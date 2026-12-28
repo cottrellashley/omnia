@@ -2,11 +2,9 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import {
   FACES_A_PAGE,
   type LivesEntry,
-  OWN_BYTES,
+  levelOfStay,
   SHAPES_A_PAGE,
-  STAY_BYTES,
   STAYS_A_PAGE,
-  STEPS_ACROSS,
   type Stays,
 } from '../../contract/lives.ts';
 import type { StaysHeader } from '../../contract/pages.ts';
@@ -14,72 +12,17 @@ import { type Direction, FACES, pixelAt, type Tile } from '../../contract/tiles.
 import { addSpan, compareDates, type ExactDate, spanBetween, spanOf } from '../../contract/time/dates.ts';
 import type { DateWithDoubt } from '../../contract/time/given.ts';
 import { notchAt } from '../../contract/time/notches.ts';
-import { type Directory, directoryOn } from '../../cook/directory/reader.ts';
-import { type Lives, livesOn } from '../../cook/lives/lives.ts';
+import { livesOn } from '../../cook/lives/lives.ts';
 import type { Standing, Stands } from '../../cook/lives/standing.ts';
-import { directoryPage } from '../../cook/page.ts';
 import { faultsIn } from '../../cook/prove.ts';
-import { type Shelf, shelfInMemory } from '../../cook/shelf.ts';
 import { randomWholes } from '../random.ts';
-import { type Cooked, cooked, copyOf, entriesAt, readOnce, smallWorld } from './cooked.ts';
+import { type Cooked, cooked, copyOf, entriesAt, smallWorld } from './cooked.ts';
 import { opened, staysNamed } from './loader.ts';
 import { namesOn } from './names.ts';
+import { type CookedLives, cookedLives, type Told, toldBy } from './stays.ts';
 import { type InTown, RADIUS, TOWN_RELEASE, townCarried, townsfolk } from './town.ts';
 
 const whole = randomWholes(1_818n);
-
-/** What has been cooked of some that stand, on a shelf, with the number of each in the bytes that are left to it. */
-interface CookedLives extends Lives {
-  readonly shelf: Shelf;
-  readonly read: Directory;
-}
-
-async function cookedLives(standing: readonly Standing[]): Promise<CookedLives> {
-  const lives = await livesOn(townCarried(standing), TOWN_RELEASE);
-  if (!lives) throw new Error('Nothing stands here.');
-  const shelf = shelfInMemory(lives.pages);
-  for (const page of lives.directory) shelf.put(await directoryPage(page));
-  return { ...lives, shelf, read: readOnce(directoryOn(shelf, TOWN_RELEASE.name)) };
-}
-
-/** One stay as a page tells of it. */
-interface Told {
-  readonly number: number;
-  readonly start: number;
-  readonly end: number;
-  /** Its place on the whole face, as shares from the left and from the bottom. */
-  readonly face: number;
-  readonly across: number;
-  readonly up: number;
-  readonly turn: number;
-  readonly height: number;
-  readonly size: number;
-  readonly chance: number;
-  readonly lasts: number;
-}
-
-function toldBy({ tile, base, entries }: StaysHeader, { table }: Stays): Told[] {
-  const view = new DataView(table.buffer);
-  return Array.from({ length: entries }, (_, row): Told => {
-    const byte = row * STAY_BYTES;
-    const onFace = (tileAt: number, at: number) => {
-      return (tileAt + (view.getUint32(byte + at, true) & 0xffffff) / STEPS_ACROSS) / 2 ** tile.level;
-    };
-    return {
-      number: view.getUint32(byte + STAY_BYTES - OWN_BYTES, true),
-      start: view.getUint16(byte, true),
-      end: view.getUint16(byte + 2, true),
-      face: tile.face,
-      across: onFace(tile.x, 4),
-      up: onFace(tile.y, 8),
-      turn: view.getUint16(byte + 20, true),
-      height: base + (view.getUint32(byte + 24, true) & 0xffffff) / 512,
-      size: view.getUint8(byte + 22),
-      chance: view.getUint8(byte + 23),
-      lasts: view.getFloat32(byte + 16, true),
-    };
-  });
-}
 
 /** The place under a direction as shares of its face, worked out with the angles that the machine itself has. */
 function shareOf(way: Direction): Pick<Told, 'face' | 'across' | 'up'> {
@@ -91,8 +34,30 @@ function shareOf(way: Direction): Pick<Told, 'face' | 'across' | 'up'> {
   return { face, across: share(right), up: share(up) };
 }
 
+/** Another place on the ball, as far from the first as something of this size may lean over. */
+function besides(way: Direction, size: number): Direction {
+  const angle = (whole(0, 3_600) / 1_800) * Math.PI;
+  const far = (whole(0, 1_000) / 1_000) * 1.99 * (size / RADIUS);
+  // Any two directions at right angles to the way will do.
+  const aside = withLength(crossed(way, Math.abs(way[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]));
+  const above = crossed(way, aside);
+  return withLength(
+    [0, 1, 2].map((axis) => {
+      const [out, x, y] = [way[axis], aside[axis], above[axis]] as [number, number, number];
+      return out + far * (Math.cos(angle) * x + Math.sin(angle) * y);
+    }) as [number, number, number],
+  );
+}
+
+function withLength([x, y, z]: Direction): Direction {
+  const length = Math.hypot(x, y, z);
+  return [x / length, y / length, z / length];
+}
+
 function tileAt({ face, across, up }: Pick<Told, 'face' | 'across' | 'up'>, level: number): Tile {
-  return { face, level, x: Math.floor(across * 2 ** level), y: Math.floor(up * 2 ** level) };
+  // What lies on the last line of a face lies in its last tile.
+  const along = (share: number) => Math.min(2 ** level - 1, Math.floor(share * 2 ** level));
+  return { face, level, x: along(across), y: along(up) };
 }
 
 function isIn({ face, level, x, y }: Tile, place: Pick<Told, 'face' | 'across' | 'up'>): boolean {
@@ -119,6 +84,15 @@ describe('the town', { timeout: 60_000 }, () => {
       }),
     );
     pages = new Map(open);
+  });
+
+  test('is found from beside it as well, by whoever looks at the ground that it leans over', async () => {
+    for (let round = 0; round < 2_000; round += 1) {
+      const one = town[whole(0, town.length)] as InTown;
+      const tile = tileAt(shareOf(besides(one.way, one.size)), levelOfStay(RADIUS, one.size) + whole(0, 6));
+      const there = await thereIn(tile, one.life.start.date);
+      expect(there.map(({ number }) => number)).toContain(one.number);
+    }
   });
 
   /** Everybody that the pages for a tile have there on a date. */
@@ -244,6 +218,45 @@ function directionAt(face: number, across: number, up: number): Direction {
 function crossed(a: Direction, b: Direction): Direction {
   return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 }
+
+describe('where faces of the cube meet', { timeout: 60_000 }, () => {
+  test('everybody is found from the other face too', async () => {
+    const corners: readonly Direction[] = [
+      [1, 1, 0],
+      [1, 0, -1],
+      [1, 1, 1],
+      [-1, 1, 1],
+    ];
+    const standing = townsfolk(3_000)
+      .slice(0, 400)
+      .map((one, at): Standing => {
+        const corner = withLength(corners[at % corners.length] as Direction);
+        return { ...one, size: 2 ** (whole(0, 1_200) / 100), way: besides(corner, whole(0, 2) * 4_000) };
+      });
+    const { outside, pages, shelf, read } = await cookedLives(standing);
+    const numbers = new Map<string, readonly number[]>();
+    for (const { name } of pages) {
+      const page = await opened(shelf, name);
+      if ('stays' in page)
+        numbers.set(
+          name,
+          toldBy(page.header, page.stays).map((told) => told.number),
+        );
+    }
+    const lives = { of: 'block:town/ball', ...outside };
+    let across = 0;
+    for (const [number, { way, size, life }] of standing.entries()) {
+      for (let round = 0; round < 20; round += 1) {
+        const at = shareOf(besides(way, size));
+        const tile = tileAt(at, levelOfStay(RADIUS, size) + whole(0, 4));
+        const named = await staysNamed(read, lives, tile, life.start.date);
+        expect(named.flatMap(({ page }) => numbers.get(page))).toContain(number);
+        if (at.face !== shareOf(way).face) across += 1;
+      }
+    }
+    expect(across).toBeGreaterThan(200);
+  });
+});
 
 describe('a smaller town', { timeout: 60_000 }, () => {
   const town = townsfolk(6_000);

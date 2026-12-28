@@ -11,11 +11,11 @@ export type CookedPage = Content | { readonly entries: readonly Entries[keyof En
 export const cookedForm: Form<CookedPage> = {
   async content(file, name) {
     const content = sound(await contentIn(name, sound(await unpacked(file))));
-    const grids = gridsOf(content);
+    const given = forTheChip(content);
     return {
       unpacked: content,
-      bytes: grids.reduce((sum, { byteLength }) => sum + byteLength, 0),
-      given: grids.map(({ buffer }) => buffer),
+      bytes: given.reduce((sum, { byteLength }) => sum + byteLength, 0),
+      given: given.map(({ buffer }) => buffer),
     };
   },
   async directory(file, address) {
@@ -25,9 +25,10 @@ export const cookedForm: Form<CookedPage> = {
   },
 };
 
-/** Of all that a page holds, the grids go to the chip. */
-function gridsOf(content: Content): readonly Uint8Array<ArrayBuffer>[] {
+/** What of a page goes to the chip: its grids, or the table of what stands on the ground, with the shapes in it. */
+export function forTheChip(content: Content): readonly Uint8Array<ArrayBuffer>[] {
   if ('grid' in content) return [content.grid];
+  if ('stays' in content) return [content.stays.table, content.stays.shapes];
   return 'grids' in content ? content.grids : [];
 }
 
