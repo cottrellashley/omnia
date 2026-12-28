@@ -60,3 +60,9 @@ material: sand
 names: [{ name: Sand, language: en }]
 states: [{ state: solid, sample: block:matter/sand/block }]
 evidence: [{ source: block:matter/source/sand-of-long-island, sure: measured }]
+
+---
+material: gravel
+names: [{ name: Gravel, language: en }]
+states: [{ state: solid, sample: block:matter/gravel/block }]
+evidence: [{ source: block:matter/source/gravel-of-roofs, sure: measured }]

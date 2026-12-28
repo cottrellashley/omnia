@@ -56,7 +56,7 @@ fn stony(speck: Speck, plainly: Looked) -> Looked {
   let pit = lying_at(TURNED * at / 0.62 + 90, 0.30, 0.08, 0.34);
   let hole = smoothstep(0.0, 0.35, pit.inside) * smoothstep(1.5, 4.0, 0.22 / pixel);
   wash *= 1 - 0.42 * hole;
-  bumps -= 0.75 * hole * (pit.out * TURNED / pit.radius);
+  bumps += 0.75 * hole * (pit.out * TURNED / pit.radius);
 
   // Dust and clay stick to it in patches, most of all in what is hollow.
   let dust = smoothstep(-0.08, 0.36, 0.55 * broad.w + 0.50 * fine.w + 0.30 * hole + 0.18 * speck.same.y);
