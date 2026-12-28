@@ -45,6 +45,13 @@ fn corner(@builtin(vertex_index) corner: u32, @builtin(instance_index) one: u32)
     let is_disc = smoothstep(2.0, 4.0, radius);
     return Drawn(vec4f(point.at + way * step, 0, 1), reaches, shared_out, vec3f(), vec3f(), vec4f(is_disc, round, wound, armed));
   }
+  if (point.lean == 0 && point.own == SOFT) {
+    // Its light is shared out over all of it, and thins out toward its edge.
+    let spread = 1 + radius * radius / 4;
+    let way = 3.5 * off;
+    let core = light * min(1, MOST_CORE / bright) / spread;
+    return Drawn(vec4f(point.at + sqrt(spread) * way * step, 0, 1), way, core, vec3f(), vec3f(0, 1, 0), vec4f());
+  }
   // The brighter a point is, the wider its glare: as much wider again for each tenfold of its light.
   let edge = select(radius, 0.0, point.lean > 0);
   let wide = max(GLARE * (1 + log2(1 + bright / 10) / log2(10.0)), 0.6 * edge);

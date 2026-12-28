@@ -4,15 +4,16 @@ import { amountOfAll, crowdOf, fallOf } from '../../contract/crowds.ts';
 import { dot } from '../../contract/directions.ts';
 import { lawOf } from '../../contract/laws.ts';
 import { periodsOf, type Rule } from '../../contract/members.ts';
-import type { CloudOutside, SwarmOutside } from '../../contract/outside.ts';
+import type { CloudOutside, Outside, SwarmOutside } from '../../contract/outside.ts';
 import { radiusOf, type Spread } from '../../contract/spreads.ts';
 import { compareDates, type ExactDate, spanBetween, toNanoseconds } from '../../contract/time/dates.ts';
 import { isThere } from '../../contract/time/life.ts';
 import { shareGone } from '../../contract/time/notches.ts';
 import type { CloudSeen, Focus, Strewn, SwarmSeen } from '../plan/plan.ts';
-import { eyeFrom, FAINTEST, ROOM, TOGETHER } from '../plan/space.ts';
-import { cellsInSight, type Eye, membersInSight } from './cells.ts';
+import { coreOf, eyeFrom, FAINTEST, LOOKS, ROOM, THINNEST, TOGETHER } from '../plan/space.ts';
+import { cellsInSight, type Eye, lotsInSight, membersInSight } from './cells.ts';
 import type { Shining } from './exposure.ts';
+import { sizeAt } from './fixed.ts';
 import type { Extent } from './perspective.ts';
 import type { Here } from './round.ts';
 import { type Halves, inShares } from './shares.ts';
@@ -45,9 +46,10 @@ export function strewnRound(here: Here, stand: Stand, date: ExactDate): Round[] 
   // What the picture lies in is all round the eye, so it never stands in the way.
   const isInside = along !== undefined && here.width < GROUND_JOIN * sizeOf(outside);
   const strength = out * (isInside ? 1 : shown);
+  const grown = grownTo(outside, date);
   const part = (part: SwarmOutside | CloudOutside, at: number) => ({
     part: at,
-    radius: radiusOf(part.spread) / width,
+    radius: (radiusOf(part.spread) * grown) / width,
     arms: armsRound(part.spread, date),
     there: isThere(date, part.life ?? outside.life) ? shareThere(part.there, date) : 0,
   });
@@ -56,7 +58,8 @@ export function strewnRound(here: Here, stand: Stand, date: ExactDate): Round[] 
       ...part(rule, at),
       rule,
       rounds: roundsAt(rule, date),
-      ...focusOn(rule.spread, stand),
+      ...focusOn(rule.spread, grown, stand),
+      left: leftOf(rule, width),
     })),
     clouds: clouds.map((rule, at) => ({ ...part(rule, at), rule })),
   };
@@ -72,19 +75,38 @@ export function strewnRound(here: Here, stand: Stand, date: ExactDate): Round[] 
   return [{ thing: { of: outside.id, at, axes: [x, y, z], strength }, ...there, radius, away }];
 }
 
+/** How large a thing is at a date, against how large it is once it has come to the last of its sizes. */
+function grownTo(thing: Outside, date: ExactDate): number {
+  const last = thing.growth?.sizes.at(-1);
+  return last ? sizeAt(thing, date) / last.metres : 1;
+}
+
 /**
  * How deep a picture looks into a swarm. A web shows its threads only where the picture looks through few of them, so all
  * that shows lies about as deep as the middle.
  */
-function focusOn(spread: Spread, { width, perspective }: Extent): Pick<SwarmSeen, 'faintest' | 'focus'> {
+function focusOn(
+  spread: Spread,
+  grown: number,
+  { width, perspective }: Extent,
+): Pick<SwarmSeen, 'faintest' | 'focus'> {
   if (!('web' in spread)) return { faintest: FAINTEST.star };
   const { voids } = spread.web;
-  const deep = (DEEP.voids * voids) / width + DEEP.widths;
+  const deep = (DEEP.voids * voids * grown) / width + DEEP.widths;
   return { faintest: FAINTEST.inWeb, focus: { away: 1 / perspective, deep } };
 }
 
+/** The share of its light that is left of what stands for many smaller things, while those come near. */
+function leftOf({ look, each: { radius } }: SwarmSeen['rule'], width: number): number {
+  if (!radius || look !== LOOKS.crowd) return 1;
+  return 1 / (1 + (Math.sqrt(radius.least * radius.most) / (HALF_LEFT * width)) ** 4);
+}
+
+/** Half of it is left when its radius takes this share of the width. */
+const HALF_LEFT = 1 / 300;
+
 /** So deep a picture looks into a web: so many empty places, and so many widths besides. */
-const DEEP = { voids: 1.2, widths: 0.08 } as const;
+const DEEP = { voids: 0.8, widths: 0.015 } as const;
 
 /** The share of a swarm or a cloud that is there. It goes evenly from each of the dates to the next. */
 function shareThere(keys: readonly ShareByDate[] | undefined, date: ExactDate): number {
@@ -150,16 +172,27 @@ export function shiningIn(
     return [
       ...swarms.map((swarm) => {
         const [light, { focus, radius }] = [lightIn(swarm.rule), swarm];
-        const inFocus = focus && { focus: { away: focus.away / radius, deep: focus.deep / radius } };
-        return [swarm, light && { ...lies(swarm), ...light, ...inFocus }] as const;
+        const inFocus = focus && {
+          focus: { away: focus.away / radius, deep: focus.deep / radius },
+          beside: besideOf(swarm.rule.spread),
+        };
+        return [swarm, light && { ...lies(swarm), ...light, ...inFocus, left: swarm.left }] as const;
       }),
       ...clouds.map((cloud) => {
         const { light } = cloud.rule;
-        return [cloud, light && { ...lies(cloud), watts: light.watts }] as const;
+        return [cloud, light && { ...lies(cloud), watts: light.watts, left: 1 }] as const;
       }),
     ];
   });
   return new Map(shining.flatMap(([of, light]) => (light ? [[of, light]] : [])));
+}
+
+/**
+ * How far beside a picture the members of a web have to be looked for, as a share of its radius: as far as they stray from
+ * where they start out, and half of the cell that they start in.
+ */
+function besideOf(spread: Spread): number {
+  return 'web' in spread ? (1.4 * spread.web.voids) / spread.web.radius : 0;
 }
 
 /** A picture takes in a little more than it shows, so that the glare of a point beside it still reaches in. */
@@ -219,17 +252,14 @@ export function strewnIn(
   extent: Extent,
   exposure: number,
   halves: Halves,
-  /** The exposure at which each swarm looks well alone. No fainter members of it are looked for than there. */
-  alone: (swarm: Swarm) => number | undefined,
+  /** How many times brighter than elsewhere the members of a swarm have to be to be looked for. */
+  held: (swarm: Swarm) => number,
 ): readonly Strewn[] {
   const { perspective } = extent;
   const inPicture = all.filter(({ thing, radius }) => isInSight(eyeOn(thing, radius, halves, perspective)));
   const kept = withinRoom(inPicture).sort((a, b) => b.away - a.away);
   const sought = kept.map((round) => {
-    const swarms = round.swarms.map((swarm) => {
-      const over = Math.max(1, exposure / (alone(swarm) ?? exposure));
-      return { ...swarm, faintest: swarm.faintest * over };
-    });
+    const swarms = round.swarms.map((swarm) => ({ ...swarm, faintest: swarm.faintest * held(swarm) }));
     return { ...round, swarms };
   });
   return withCells(sought, extent, exposure, halves);
@@ -256,7 +286,7 @@ function withinRoom(all: readonly Round[]): Round[] {
 
 /**
  * The same with every cell of which the picture shows anything. Where that is more than the chip has room for, the
- * faintest members are left out: a few more of them for each that is too many, so that none goes out at once.
+ * faintest members are left out: just so many that the others fit. So as a view moves, they go out one by one.
  */
 function withCells(
   all: readonly Round[],
@@ -264,55 +294,75 @@ function withCells(
   exposure: number,
   halves: Halves,
 ): readonly Strewn[] {
-  const near = all.map(({ thing, swarms }) => {
+  const sought = all.map(({ thing, swarms }) => {
     return swarms.map((swarm) => {
       const { rule, radius, rounds, focus } = swarm;
       const { light } = rule.each;
-      if (!light) return [];
+      if (!light || isTooThin(swarm, perspective, exposure)) return { swarm, near: [] };
       const eye = eyeOn(thing, radius, halves, perspective, focus);
       const eyes = rounds.map((degrees) => eyeOnBand(eye, degrees));
-      return cellsInSight(rule, eyes, light.watts, seenFrom(swarm, width, exposure));
+      return { swarm, near: cellsInSight(rule, eyes, light.watts, seenFrom(swarm, width, exposure)), light };
     });
   });
-  let leftOut = 1;
-  while (true) {
-    const found = all.map(({ swarms }, one) => {
-      return swarms.map((swarm, at): SwarmSeen => {
-        const { rule } = swarm;
-        const faintest = swarm.faintest * leftOut;
-        const from = seenFrom({ ...swarm, faintest }, width, exposure);
-        const { light } = rule.each;
-        const cells = light ? membersInSight(rule, near[one]?.[at] ?? [], light.watts, from) : [];
-        return { ...swarm, faintest, cells };
-      });
-    });
-    const over = overRoom(found.flat());
-    if (over <= 1) {
-      return all.map(({ thing, clouds }, one): Strewn => ({ ...thing, swarms: found[one] ?? [], clouds }));
+  const everyOne = sought.flat();
+  /** How many times over the members of all these cells fill the room, where they have to be so many times brighter. */
+  const over = (brighter: number) => {
+    let [cells, eighths] = [0, 0];
+    for (const { swarm, near, light } of everyOne) {
+      if (!light || near.length === 0) continue;
+      const from = seenFrom(swarm, width, exposure / brighter);
+      const [some, lots] = lotsInSight(swarm.rule, near, light.watts, from, TOGETHER);
+      cells += some;
+      eighths += lots;
     }
-    leftOut *= A_LITTLE_MORE * over ** FEWER;
-  }
+    return Math.max(cells / ROOM.cells, eighths / ROOM.eighths);
+  };
+  const brighter = whereItFits(over);
+  return all.map(({ thing, clouds }, one): Strewn => {
+    const swarms = (sought[one] ?? []).map(({ swarm, near, light }): SwarmSeen => {
+      const from = seenFrom(swarm, width, exposure / brighter);
+      const cells = light ? membersInSight(swarm.rule, near, light.watts, from) : [];
+      return { ...swarm, faintest: swarm.faintest * brighter, cells };
+    });
+    return { ...thing, swarms, clouds };
+  });
 }
+
+/** How many times brighter the faintest have to be, so that there is room for all. It is 1 where there is anyway. */
+function whereItFits(over: (brighter: number) => number): number {
+  let [low, high] = [1, 1];
+  while (over(high) > 1) [low, high] = [high, high * 2];
+  if (high === 1) return 1;
+  for (let step = 0; step < CLOSER; step += 1) {
+    const middle = Math.sqrt(low * high);
+    if (over(middle) > 1) low = middle;
+    else high = middle;
+  }
+  return high;
+}
+
+/** After so many halvings of what is between two and one, nobody sees that it goes in steps. */
+const CLOSER = 7;
+
+/**
+ * Whether the light of each member is shared out over so much that nobody could see any. Once it has a size, the nearer
+ * one comes, the more of its light arrives and the more pixels share that, so its distance does not count.
+ */
+function isTooThin({ rule, left }: Swarm, perspective: number, exposure: number): boolean {
+  const { light, radius } = rule.each;
+  if (!light || !radius || left === 1) return false;
+  const most = Math.max(light.watts.most / radius.most ** 2, light.watts.least / radius.least ** 2);
+  return (exposure * left * most * (perspective * CORE) ** 2) / Math.PI < THINNEST;
+}
+
+/** The share of the short side of a picture that the core of a point takes. */
+const CORE = coreOf(720) / 720;
 
 /** How far away a member is still seen that gives one watt, in radii of its swarm. */
 function seenFrom(
-  { radius, faintest }: Pick<SwarmSeen, 'radius' | 'faintest'>,
+  { radius, faintest, left }: Pick<SwarmSeen, 'radius' | 'faintest' | 'left'>,
   width: number,
   exposure: number,
 ): number {
-  return Math.sqrt(exposure / (4 * Math.PI * faintest)) / (radius * width);
-}
-
-/** By which power of what is too many the faintest that shows grows. The first try mostly comes to about the right one. */
-const FEWER = 2 / 3;
-const A_LITTLE_MORE = 1.03;
-
-/** How many times over the members of all these cells fill the room that there is for them on the chip. */
-function overRoom(swarms: readonly Pick<SwarmSeen, 'cells'>[]): number {
-  let [cells, eighths] = [0, 0];
-  for (const swarm of swarms) {
-    cells += swarm.cells.length;
-    for (const { members } of swarm.cells) eighths += Math.ceil(members / TOGETHER);
-  }
-  return Math.max(cells / ROOM.cells, eighths / ROOM.eighths);
+  return Math.sqrt((exposure * left) / (4 * Math.PI * faintest)) / (radius * width);
 }

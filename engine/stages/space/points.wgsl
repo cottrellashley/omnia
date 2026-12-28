@@ -11,9 +11,10 @@ struct Point {
   radius: f32,
   // Which way a galaxy leans, and how round that makes it look.
   lean: u32,
-  // Thrown for whoever draws it.
+  // Thrown for whoever draws a galaxy. What does not lean is a soft glow where this is `SOFT`.
   own: u32,
 }
+const SOFT = 1u;
 
 struct Lens {
   // How far the core of a point reaches, in pixels.

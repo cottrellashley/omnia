@@ -34,12 +34,13 @@ export function spaceIn(
   const halves = halvesOf(window);
   const all = seen.things.flatMap((one) => strewnRound(one, stand, date));
   const shining = shiningIn(all, stand);
-  const taken = { short: Math.min(across, down), perspective, share: shareTaken(halves, perspective) };
+  const share = shareTaken(halves, perspective);
+  const taken = { short: Math.min(across, down), perspective, share, halves };
   const inTheDark = exposureOf([...shining.values()], taken, byBrightest(seen, stand));
   const exposure = inTheDark.all / (1 + DAZZLED * Math.sqrt(litShare(seen, lamps, stand, halves)));
-  const alone = (swarm: Swarm) => inTheDark.alone.get(shining.get(swarm) as Shining);
+  const held = (swarm: Swarm) => inTheDark.held(shining.get(swarm) as Shining);
   return {
-    strewn: strewnIn(all, stand, exposure, halves, alone),
+    strewn: strewnIn(all, stand, exposure, halves, held),
     points: pointsIn(seen, lamps, stand, exposure, halves),
     exposure,
   };

@@ -23,7 +23,10 @@ export const TOGETHER = 64;
  * The least light that a point needs to be seen, where 1 is the light of one whose middle is white. Nearly all galaxies of
  * a web are about as bright as each other, so there the least has to be more, or all of them would hardly show.
  */
-export const FAINTEST = { star: 0.05, inWeb: 0.2 } as const;
+export const FAINTEST = { star: 0.05, inWeb: 0.4 } as const;
+
+/** One that is so many times brighter than that shows in its full light. Fainter ones fade, so that none comes at once. */
+export const FULL = { star: 2, inWeb: 1.25 } as const;
 
 /** How far the core of a point reaches, in pixels of a picture that is 720 pixels high. It is never less than one half. */
 const CORE = 0.6;
@@ -39,6 +42,16 @@ export const GLARE = { bright: 0.012, reach: 3.6 } as const;
 export function coreOf(short: number): number {
   return Math.max(LEAST_CORE, (CORE * short) / 720);
 }
+
+/**
+ * How the members of a swarm are drawn that have a size: as a leaning disc where the look is `disc`, and as a soft glow
+ * with any other. Of `crowd`, each stands for a great many things that are too far off to be seen one by one, and it melts
+ * away before those as they come near.
+ */
+export const LOOKS = { disc: 'galaxies', crowd: 'crowds' } as const;
+
+/** What shares out its light over so much that less than this arrives at any pixel is left out. */
+export const THINNEST = 0.002;
 
 /**
  * How bright an evenly lit sky is drawn, against a point. Both send the same light through a unit at the eye: the point

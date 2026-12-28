@@ -20,7 +20,10 @@ fn corner(@builtin(vertex_index) corner: u32, @builtin(instance_index) one: u32)
   if (bright <= 0) { return Drawn(vec4f(9, 9, 0, 1), vec2f(), vec3f()); }
   let off = vec2f(f32(corner & 1), f32(corner >> 1)) * 2 - 1;
   // One that is very bright has a glare of its own already.
-  let shared_out = light * min(1, 2 / bright) * SHARE * 2 / (REACH * REACH / 6);
+  var shared_out = light * min(1, 2 / bright) * SHARE * 2 / (REACH * REACH / 6);
+  // A soft glow that is wider than a halo has none.
+  let wide = radius_of(point) / REACH;
+  if (point.lean == 0 && point.own == SOFT) { shared_out /= 1 + 16 * wide * wide; }
   return Drawn(vec4f(point.at + REACH * off * 2 * lens.core / eye.pixels, 0, 1), off, shared_out);
 }
 

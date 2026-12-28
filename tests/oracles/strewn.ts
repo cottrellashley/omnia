@@ -88,11 +88,11 @@ function ofSwarm(
       }) as [number, number, number];
       const away = 1 / perspective - at[2];
       const metres = Math.hypot(at[0], at[1], away) * width;
-      let light = (exposure * amountAt(fall, member.rank)) / (4 * Math.PI * metres * metres);
+      let light = (exposure * swarm.left * amountAt(fall, member.rank)) / (4 * Math.PI * metres * metres);
       light *= inArms(rule.spread, place, swarm.arms);
       if (focus) light *= Math.exp(-(((away - focus.away) / focus.deep) ** 2));
       light *= Math.min(1, Math.max(0, (1.01 * swarm.there - member.comes) * 100));
-      light *= rising(light / faintest - 1);
+      light *= rising((light / faintest - 1) / ('web' in rule.spread ? 0.25 : 1));
       const on = [at[0] / (perspective * away), at[1] / (perspective * away)] as const;
       const name = `${thing.of} ${swarm.part} ${cell.band} ${cell.level} ${cell.seed} ${member.number}`;
       return [{ name, on, away, light: away > 0 ? light * thing.strength : 0 }];

@@ -77,19 +77,44 @@ export function membersInSight(
   watts: Range,
   seenFrom: number,
 ): readonly CellSeen[] {
-  const tree = treeOf(rule);
+  const inSight = countedIn(treeOf(rule), watts, seenFrom);
+  return near.flatMap((one): CellSeen[] => {
+    const members = inSight(one);
+    return members > 0 ? [{ cell: one.cell, members }] : [];
+  });
+}
+
+/** How many cells that would be, and into how many lots of so many members each of them would come. */
+export function lotsInSight(
+  rule: Rule,
+  near: readonly Near[],
+  watts: Range,
+  seenFrom: number,
+  together: number,
+): readonly [cells: number, lots: number] {
+  const inSight = countedIn(treeOf(rule), watts, seenFrom);
+  let [cells, lots] = [0, 0];
+  for (const one of near) {
+    const members = inSight(one);
+    if (members === 0) continue;
+    cells += 1;
+    lots += Math.ceil(members / together);
+  }
+  return [cells, lots];
+}
+
+function countedIn(tree: Tree, watts: Range, seenFrom: number): (near: Near) => number {
   const { firsts, crowd } = tree;
   const fall = fallOf(watts, crowd);
   const reaches = reachesOf(tree, fall, seenFrom);
-  return near.flatMap(({ cell, away }): CellSeen[] => {
-    const { level } = cell;
-    if (away >= (reaches[level] as number)) return [];
-    if (away < (reaches[level + 1] as number)) return [{ cell, members: IN_CELL }];
+  return ({ cell: { level }, away }) => {
+    if (away >= (reaches[level] as number)) return 0;
+    if (away < (reaches[level + 1] as number)) return IN_CELL;
     const first = firsts[level] as number;
-    const over = howManyOver(fall, (away / seenFrom) ** 2) - first;
-    const share = over / ((firsts[level + 1] as number) - first);
-    return share > 0 ? [{ cell, members: Math.min(IN_CELL, Math.ceil(share * IN_CELL)) }] : [];
-  });
+    const share =
+      (howManyOver(fall, (away / seenFrom) ** 2) - first) / ((firsts[level + 1] as number) - first);
+    return share > 0 ? Math.min(IN_CELL, Math.ceil(share * IN_CELL)) : 0;
+  };
 }
 
 /** How far away the greatest member of each level is seen. Where a level has none, that is nowhere. */

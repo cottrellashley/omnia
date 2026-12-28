@@ -1,7 +1,8 @@
 import type { Fall } from '../../contract/crowds.ts';
 import { coverAt, coverAtHalf, type Law, shareBelow } from '../../contract/laws.ts';
 import type { Focus } from '../plan/plan.ts';
-import { FAINTEST, skyOf } from '../plan/space.ts';
+import { coreOf, FAINTEST, FULL, ROOM, skyOf, TOGETHER } from '../plan/space.ts';
+import type { Halves } from './shares.ts';
 import { lengthOf, type Vector } from './vectors.ts';
 
 /*
@@ -28,8 +29,12 @@ export interface Shining {
   readonly watts: number;
   /** What its members give, where it has any. */
   readonly members?: Fall;
+  /** The share of their light that is left. */
+  readonly left: number;
   /** Where only what lies about so far from the eye shows, in radii of its spread. */
   readonly focus?: Focus;
+  /** How far beside the picture its members have to be looked for, in radii of its spread. */
+  readonly beside?: number;
 }
 
 /** How a picture takes in what the eye sees. */
@@ -39,11 +44,13 @@ export interface Taken {
   readonly perspective: number;
   /** The angle that it takes in, as a share of all that lies round the eye. */
   readonly share: number;
+  /** How far it reaches from its middle to its right side and to its top, in widths. */
+  readonly halves: Halves;
 }
 
 /** So many points look well in a picture: stars, and what makes up a web, whose threads show only by a great many. */
 const STARS = 9000;
-const IN_WEB = 20_000;
+const IN_WEB = 24_000;
 
 /** How bright a thing that fills the picture is drawn at the distance from its middle that half of it lies within. */
 const FULL = 1;
@@ -51,27 +58,35 @@ const FULL = 1;
 export interface Exposure {
   /** How bright a light of one watt is drawn that is one metre away. Nothing shines where it is 0. */
   readonly all: number;
-  /** For each thing that has members, the exposure at which it looks well alone. */
-  readonly alone: ReadonlyMap<Shining, number>;
+  /**
+   * How many times brighter than in other swarms a member of this one has to be to be seen. That is more than once where
+   * a swarm is drawn so weakly that far more of it would be looked for than anybody could see.
+   */
+  readonly held: (one: Shining) => number;
 }
 
 /**
- * Each swarm has an exposure at which it looks well alone, and so has each thing that glows. The least of these counts the
- * most. What is hardly there, or hardly drawn, counts for less. So nothing changes the light of all at once as it comes.
- * Where there is none of them, the picture goes by its lamps. Those have an exposure too, or 0 where there are none.
+ * All swarms of a picture together show as many members as look well, and what glows is no brighter than looks well. Of
+ * what is hardly there, or hardly drawn, little counts. So nothing changes the light of all at once as it comes. Where
+ * there is none of them, the picture goes by its lamps. Those have an exposure too, or 0 where there are none.
  */
 export function exposureOf(all: readonly Shining[], taken: Taken, byLamps: number): Exposure {
-  const alone = new Map<Shining, number>();
-  let [dims, counted] = [0, 0];
-  for (const one of all) {
-    const byItself = byCount(one, taken);
-    if (byItself !== undefined) alone.set(one, byItself);
-    const counts = Math.sqrt(Math.min(1, one.there * SOUGHT) * one.strength);
-    counted += counts;
-    dims += counts * ((byItself === undefined ? 0 : 1 / byItself) + glareOf(one, taken));
-  }
-  if (byLamps > 0) dims += Math.max(0, 1 - counted) / byLamps;
-  return { all: dims === 0 ? 0 : 1 / dims, alone };
+  const crowds = all.flatMap((one) => crowdIn(one, taken) ?? []);
+  const byMembers = byCount(crowds);
+  const counted = all.reduce((sum, { there, strength }) => sum + strength * Math.min(1, there * SOUGHT), 0);
+  const dims =
+    (byMembers > 0 ? 1 / byMembers : 0) +
+    all.reduce((sum, one) => sum + one.there * one.strength * glareOf(one, taken), 0) +
+    (byLamps > 0 ? Math.max(0, 1 - counted) / byLamps : 0);
+  const exposure = dims === 0 ? 0 : 1 / dims;
+  return {
+    all: exposure,
+    held: (one) => {
+      const crowd = crowds.find(({ of }) => of === one);
+      if (!crowd || exposure === 0 || crowd.seenAt(Math.log(exposure)) <= SOUGHT) return 1;
+      return exposure / Math.exp(whereSeen([crowd], (seen) => seen.seenAt, SOUGHT));
+    },
+  };
 }
 
 /**
@@ -80,35 +95,120 @@ export function exposureOf(all: readonly Shining[], taken: Taken, byLamps: numbe
  */
 const SOUGHT = 3;
 
+/** The members of a swarm, by how many of them a picture shows. */
+interface Crowd {
+  readonly of: Shining;
+  /** How many there are in the picture, against how many look well in one, and how many of those are seen. */
+  readonly most: number;
+  readonly seenAt: (exposure: number) => number;
+  /** How many have to be laid out for that, against how many there is room for. */
+  readonly laidAt: (exposure: number) => number;
+  /** How bright they make all of the picture together, against how bright looks well. */
+  readonly glowAt: (exposure: number) => number;
+  /** The exposures between which all of them come into sight, as logarithms. */
+  readonly low: number;
+  readonly high: number;
+}
+
 /** The members of a swarm that lie about as far from the eye as each other. */
 interface Shell {
   /** How many of them there are, against how many look well in a picture. */
   readonly much: number;
   /** The exposure at which all of them are seen, as a logarithm. */
   readonly all: number;
+  /** How many have to be laid out to find them, against how many there is room for. */
+  readonly laid: number;
 }
 
-/** The exposure at which a picture shows as many members of a swarm as look well. */
-function byCount(one: Shining, taken: Taken): number | undefined {
-  const { members, there } = one;
-  if (!members || there === 0) return undefined;
+function crowdIn(one: Shining, taken: Taken): Crowd | undefined {
+  const { members, there, strength } = one;
+  if (!members || there * strength === 0) return undefined;
   const shells = one.focus ? shellsInFocus(one, members, one.focus, taken) : shellsOf(one, members, taken);
   const most = shells.reduce((sum, { much }) => sum + much, 0);
   if (most === 0) return undefined;
-  // Where there are too few of them for a picture, only the greater ones are shown.
-  const wanted = Math.min(SOUGHT, (1 - Math.exp(-OF_FEW * most * there)) / there);
   const { least, most: brightest } = members;
-  const seenAt = sharesSeen(members);
-  let high = Math.max(...shells.map(({ all }) => all));
-  let low = Math.min(...shells.map(({ all }) => all)) - Math.log(brightest / least) - 1;
+  const { share, light } = whatIsSeen(members);
+  const glows = one.focus ? glowInWeb(taken) : 0;
+  return {
+    of: one,
+    most,
+    seenAt: (exposure) => shells.reduce((sum, { much, all }) => sum + much * share(exposure - all), 0),
+    laidAt: (exposure) => shells.reduce((sum, { laid, all }) => sum + laid * share(exposure - all), 0),
+    glowAt: (exposure) => {
+      return glows && shells.reduce((sum, { much, all }) => sum + glows * much * light(exposure - all), 0);
+    },
+    low: Math.min(...shells.map(({ all }) => all)) - Math.log(brightest / least) - 1,
+    high: Math.max(...shells.map(({ all }) => all)),
+  };
+}
+
+/** The exposure at which a picture shows as many members of all swarms together as look well, or 0 where it has none. */
+function byCount(crowds: readonly Crowd[]): number {
+  if (crowds.length === 0) return 0;
+  const all = crowds.reduce((sum, { of, most }) => sum + of.strength * of.there * most, 0);
+  // Where there are too few of them for a picture, only the greater ones are shown.
+  const wanted = 1 - Math.exp(-OF_FEW * all);
+  const there = whereSeen(
+    crowds,
+    ({ of, seenAt }) =>
+      (at) =>
+        of.strength * of.there * seenAt(at),
+    wanted,
+  );
+  const sought = whereSeen(
+    crowds,
+    ({ of, seenAt }) =>
+      (at) =>
+        of.strength * seenAt(at),
+    SOUGHT,
+  );
+  const laid = whereSeen(crowds, ({ laidAt }) => laidAt, 1);
+  const glows = whereSeen(
+    crowds,
+    ({ of, glowAt }) =>
+      (at) =>
+        of.strength * of.there * glowAt(at),
+    1,
+  );
+  return Math.exp(Math.min(there, sought, laid + Math.log(BRIGHTER), glows));
+}
+
+/**
+ * How bright a picture is all over that shows as many members of a web as look well, each just bright enough to be seen.
+ * It is counted against how bright looks well.
+ */
+function glowInWeb({ short, halves: [aside, up] }: Taken): number {
+  const pixels = 4 * aside * up * short * short;
+  return (IN_WEB * FAINTEST.inWeb * SHOWS * 2 * Math.PI * coreOf(short) ** 2) / pixels / IN_WEB_FULL;
+}
+
+/** One that is only just bright enough does not show yet. So many times brighter, it shows in half of its light. */
+const SHOWS = (1 + FULL.inWeb) / 2;
+
+/** A web is made up of points on black, so all of it together is no brighter than this. */
+const IN_WEB_FULL = 0.12;
+
+/**
+ * Where there is no room on the chip for as many as look well, the others are drawn so many times brighter, and those that
+ * would then come into sight are left out.
+ */
+const BRIGHTER = 4;
+
+/** The exposure at which so many of some crowds are seen, as a logarithm. That is where all are if there are fewer. */
+function whereSeen(
+  crowds: readonly Crowd[],
+  counted: (crowd: Crowd) => (exposure: number) => number,
+  wanted: number,
+): number {
+  const all = crowds.map(counted);
+  let low = Math.min(...crowds.map((crowd) => crowd.low));
+  let high = Math.max(...crowds.map((crowd) => crowd.high));
   for (let step = 0; step < HALVINGS; step += 1) {
     const middle = (low + high) / 2;
-    let seen = 0;
-    for (const { much, all } of shells) seen += much * seenAt(middle - all);
-    if (seen > wanted) high = middle;
+    if (all.reduce((sum, seenAt) => sum + seenAt(middle), 0) > wanted) high = middle;
     else low = middle;
   }
-  return Math.exp((low + high) / 2);
+  return (low + high) / 2;
 }
 
 /** After so many halvings, the exposure is known to a thousandth of what anybody could see. */
@@ -116,15 +216,25 @@ const HALVINGS = 24;
 
 /**
  * Which share of the members of a shell is seen at an exposure, by how far that is over the one at which all of them are,
- * as a logarithm. It is the law of the crowd, put so that it takes no more than one power of e.
+ * as a logarithm. And how much light all of those give together, against that of as many of the faintest as there are in
+ * the shell, at the exposure at which all are seen. It is the law of the crowd, put so that it takes few powers of e.
  */
-function sharesSeen({ count, greatest, power }: Fall): (over: number) => number {
-  const all = 1 + (count - 1) / greatest;
+function whatIsSeen({ count, greatest, least, most, power }: Fall): {
+  readonly share: (over: number) => number;
+  readonly light: (over: number) => number;
+} {
+  const all = Math.log(1 + (count - 1) / greatest);
   // Where all give the same, all of them come into sight nearly at once.
   const times = power < 0 ? Math.min(MOST_AT_ONCE, -1 / power) : MOST_AT_ONCE;
-  return (over) => {
-    if (over >= 0) return 1;
-    return Math.max(0, ((all * Math.exp(times * over) - 1) * greatest) / count);
+  /** The logarithm of 1 and how many times the greatest there are of those that are seen. */
+  const seen = (over: number) => Math.max(0, Math.min(all, all + times * over));
+  const rises = Math.abs(1 + power) < 1e-3 ? 1e-3 : 1 + power;
+  return {
+    share: (over) => (over >= 0 ? 1 : ((Math.exp(seen(over)) - 1) * greatest) / count),
+    light: (over) => {
+      const given = (most * greatest * (Math.exp(rises * seen(over)) - 1)) / (rises * count);
+      return Math.exp(over) * (given / least);
+    },
   };
 }
 
@@ -136,7 +246,7 @@ const OF_FEW = 1 / 3;
 /** So many shells are laid round the eye. Each is so many times larger than the one before. */
 const SHELLS = 24;
 
-function shellsOf({ law, radius, eye }: Shining, { least, count }: Fall, taken: Taken): Shell[] {
+function shellsOf({ law, radius, eye, left }: Shining, { least, count }: Fall, taken: Taken): Shell[] {
   const from = lengthOf(eye);
   // Nearer than this there is hardly ever one.
   const near = Math.max(from - 1, 0.1 * Math.cbrt(1 / count));
@@ -151,8 +261,8 @@ function shellsOf({ law, radius, eye }: Shining, { least, count }: Fall, taken: 
   const found = held > 0 ? shells : [{ middle: from, held: 1 }];
   const much = (count * inPicture(from, taken)) / STARS / (held || 1);
   return found.map(({ middle, held }) => {
-    const all = Math.log((4 * Math.PI * FAINTEST.star * (middle * radius) ** 2) / least);
-    return { much: much * held, all };
+    const all = Math.log((4 * Math.PI * FAINTEST.star * (middle * radius) ** 2) / (least * left));
+    return { much: much * held, all, laid: 0 };
   });
 }
 
@@ -161,10 +271,10 @@ function shellsOf({ law, radius, eye }: Shining, { least, count }: Fall, taken: 
  * as if the eye stood amid them. So whoever looks past a web sees nothing, and no picture is drawn brighter for that.
  */
 function shellsInFocus(
-  { radius }: Shining,
+  { radius, left, beside = 0 }: Shining,
   { least, count }: Fall,
   { away, deep }: Focus,
-  { share }: Taken,
+  { share, perspective, halves: [aside, up] }: Taken,
 ): Shell[] {
   const near = Math.max(0, away - 2 * deep);
   const thick = (away + 2 * deep - near) / SHELLS;
@@ -172,8 +282,11 @@ function shellsInFocus(
     const middle = near + (at + 0.5) * thick;
     const off = (middle - away) / deep;
     const much = (count * share * 3 * middle * middle * thick) / IN_WEB;
-    const all = Math.log((4 * Math.PI * FAINTEST.inWeb * (middle * radius) ** 2) / least) + off * off;
-    return { much, all };
+    const all = Math.log((4 * Math.PI * FAINTEST.inWeb * SHOWS * (middle * radius) ** 2) / (least * left));
+    // All of its members would fill a ball with radius 1.
+    const [across, high] = [2 * middle * perspective * aside, 2 * middle * perspective * up];
+    const laid = (3 * count * (across + 2 * beside) * (high + 2 * beside) * thick) / (4 * Math.PI);
+    return { much, all: all + off * off, laid: laid / (ROOM.eighths * TOGETHER) };
   });
 }
 

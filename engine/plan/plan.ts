@@ -4,6 +4,7 @@ import type { Id } from '../../contract/names.ts';
 import type { PageAddress, PageName } from '../../contract/pages.ts';
 import type { Light } from '../../contract/parts.ts';
 import type { Pair } from '../../contract/places.ts';
+import type { Swarm } from '../../contract/swarms.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Frame, Window } from '../../contract/view.ts';
@@ -401,7 +402,7 @@ interface Part {
 
 /** A great many things of one sort. Each is laid out on the chip, from the rule. */
 export interface SwarmSeen extends Part {
-  readonly rule: Rule;
+  readonly rule: Rule & Pick<Swarm, 'look'>;
   /** How far each of its bands has gone round, in degrees, from the innermost out. */
   readonly rounds: readonly number[];
   /** Its cells of which the picture shows anything. */
@@ -410,6 +411,8 @@ export interface SwarmSeen extends Part {
   readonly faintest: number;
   /** Where only those show that lie about as deep as the middle of the picture. */
   readonly focus?: Focus;
+  /** The share of their light that is left. Where they stand for much that is smaller, they melt away before that. */
+  readonly left: number;
 }
 
 /**

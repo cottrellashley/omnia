@@ -38,6 +38,10 @@ struct Swarm {
   radius: f32,
   // How many are about as great as the greatest.
   greatest: f32,
+  // 1 where each is drawn as a soft glow, and 0 where those that have a size are galaxies.
+  soft: u32,
+  // How many reaches of the core the radius of the greatest takes, seen from as far as the radius of the spread.
+  reaches: f32,
 }
 
 // The members of a band go round together. All places here are along its own axes, in shares of the radius of the spread.
@@ -77,8 +81,11 @@ const TOGETHER = 64;
 const THROWS = 16;
 const TURN = 6.283185307179586;
 // Places are counted in whole steps of this grid, so that the way from the eye to a near one is exact.
-const GRID = 1073741824.0;
+const GRID = 536870912.0;
 const HIDDEN = Point(vec2f(), 0, 0, 0, 0, 0);
+override THINNEST: f32;
+override FULL_OF_STAR: f32;
+override FULL_IN_WEB: f32;
 
 var<workgroup> laid_out: array<Point, TOGETHER>;
 
@@ -126,15 +133,23 @@ fn seen(cell: Cell, at: u32) -> Point {
   light *= exp(-off * off);
   // Each comes at a share of its own, and grows bright over the next hundredth of all.
   light *= saturate((swarm.share * 1.01 - thrown(cell.seed, throws + 5)) * 100);
-  // What is fainter than this belongs to the glow.
-  light *= smoothstep(swarm.faintest, 2 * swarm.faintest, light);
+  // What is fainter than this belongs to the glow. A web has none, and nearly all in it are as bright as each other.
+  light *= smoothstep(1, select(FULL_OF_STAR, FULL_IN_WEB, swarm.sort == 2), light / swarm.faintest);
   if (light <= 0) { return HIDDEN; }
   let colour = colour_at(swarm, thrown(cell.seed, throws + 4));
   let widths = away * swarm.radius;
   let deep = (eye.deep.x + eye.deep.y * (1 / eye.perspective - widths)) / (eye.perspective * widths);
-  var point = Point(on, max(deep, FURTHEST), light_packed(colour * light * swarm.strength), 0, 0, 0);
+  var point = Point(on, max(deep, FURTHEST), 0, 0, 0, 0);
   if (swarm.wide > 0) {
-    point.radius = swarm.wide * pow(below, swarm.narrows) / (eye.perspective * away);
+    let narrower = pow(below, swarm.narrows);
+    point.radius = swarm.wide * narrower / (eye.perspective * away);
+    let reaches = swarm.reaches * narrower / away;
+    // Light that is shared out over so much that nobody would see it is left out.
+    light *= smoothstep(THINNEST, 2 * THINNEST, light / (1 + reaches * reaches / 4));
+    if (light <= 0) { return HIDDEN; }
+  }
+  point.light = light_packed(colour * light * swarm.strength);
+  if (swarm.soft == 1) { point.own = SOFT; } else if (swarm.wide > 0) {
     let up = axis(thrown(cell.seed, throws + 8), thrown(cell.seed, throws + 9));
     let seen_up = vec3f(dot(up, band.right), dot(up, band.up), dot(up, band.toward));
     point.lean = pack2x16unorm(vec2f(atan2(seen_up.y, seen_up.x) / TURN + 0.5, abs(seen_up.z)));

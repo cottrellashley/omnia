@@ -1,7 +1,7 @@
 import { fallOf } from '../../../contract/crowds.ts';
 import { cutOf, greaterThan, IN_CELL } from '../../../contract/members.ts';
 import type { Strewn, SwarmSeen } from '../../plan/plan.ts';
-import { eyeFrom, ROOM, TOGETHER } from '../../plan/space.ts';
+import { eyeFrom, LOOKS, ROOM, TOGETHER } from '../../plan/space.ts';
 import { colourOfHeat } from './colours.ts';
 import type { Lens } from './lens.ts';
 import { type Room, roomFor } from './room.ts';
@@ -11,7 +11,7 @@ import { armsOf, crossingOf, SORTS, windingOf } from './spreads.ts';
 const BYTES = { swarm: 160, band: 80, cell: 48, eighth: 4 } as const;
 
 /** Places are counted in steps of a grid that is so many times finer than the radius of a spread. */
-const GRID = 2 ** 30;
+const GRID = 2 ** 29;
 
 /** What the chip needs to lay out the members that a picture shows. The brain names no more than there is room for. */
 export class Laying {
@@ -81,7 +81,7 @@ function writeSwarm(
       law.sort === 'disc' ? law.hole : 0,
       law.sort === 'disc' ? law.high : 0,
       law.sort === 'web' ? law.voids : 0,
-      (lens.exposure * (each.light?.watts.most ?? 0)) / (4 * Math.PI * radius * radius),
+      (lens.exposure * swarm.left * (each.light?.watts.most ?? 0)) / (4 * Math.PI * radius * radius),
       swarm.there,
       arms?.number ?? 0,
       arms ? windingOf(arms) : 0,
@@ -105,6 +105,8 @@ function writeSwarm(
     ],
     start + 32,
   );
+  into.whole[start + 38] = each.radius && swarm.rule.look !== LOOKS.disc ? 1 : 0;
+  into.real[start + 39] = ((each.radius?.most ?? 0) / radius / lens.perspective) * lens.reaches;
 }
 
 /** The colours of a swarm from its coolest member to its hottest, in even steps of 1 / kelvin. */
@@ -131,8 +133,8 @@ function writeBand(
     z,
   ] as const;
   const eye = eyeFrom(axes, thing.at, swarm.radius, lens.perspective);
-  // Only near ones need the grid, and further out its steps would not fit into whole numbers.
-  const steps = eye.map((along) => (Math.abs(along) < 1.9 ? Math.round(along * GRID) : 0));
+  // Only near ones need the grid. From further out, the steps to the far side would not fit into whole numbers.
+  const steps = eye.map((along) => (Math.abs(along) < 2.9 ? Math.round(along * GRID) : 0));
   into.signed.set(steps, start);
   into.real[start + 3] = (swarm.arms - degrees) / 360;
   into.real.set(
