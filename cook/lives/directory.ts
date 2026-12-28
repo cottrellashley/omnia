@@ -1,4 +1,4 @@
-import { type LivesEntry, type LivesOutside, STEPS_KEPT, type StaysPage } from '../../contract/lives.ts';
+import type { LivesEntry, LivesOutside, StaysPage } from '../../contract/lives.ts';
 import type { PageLink } from '../../contract/pages.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import { addSpan, type ExactDate, spanOf } from '../../contract/time/dates.ts';
@@ -7,6 +7,7 @@ import { wordOf } from '../map/entries.ts';
 import type { DirectoryPage } from '../page.ts';
 import { type Cell, cellRound, stretchRound } from './cut.ts';
 import type { StaysOnPage } from './pages.ts';
+import { type ReachOnFace, reachesInto, reachesOf, tilesReached } from './place.ts';
 import type { Carried } from './standing.ts';
 
 /** Where a page of the directory would name more pages of stays than this, the dates are cut into pieces. */
@@ -23,19 +24,32 @@ export interface DirectoryOfLives {
 
 /** Writes the directory of what stands on a plate: a page for each tile with anything in it, and each piece of the dates. */
 export function directoryOfLives(
-  { of, plate }: Carried,
+  { of, radius, plate }: Carried,
   onPages: readonly StaysOnPage[],
   release: { readonly name: string; readonly start: ExactDate },
 ): DirectoryOfLives {
   const levels = onPages.map(({ kept }) => kept);
   const [coarsest, finest] = [Math.min(...levels), Math.max(...levels)];
-  const tree = treeOfTiles(coarsest);
-  const named = onPages.map((page) => namedIn(tree, page, finest, release.start)).sort(byPlace);
+  const tree = new Tree();
+  const placed = onPages.map((page) => {
+    const reaches = page.stays.flatMap((stay) => reachesOf(stay, radius));
+    const own = new Set(
+      reaches.flatMap((one) => tilesReached(one, page.kept).map((tile) => tree.numberOf(tile))),
+    );
+    return { page, reaches, own: [...own] };
+  });
+  // Every tile that may have a page has a number now, so each page can say which of them it is named in.
+  const named = placed
+    .map(({ page, reaches, own }) => {
+      return { ...namedBy(page, release.start), own, all: tree.reachedBy(reaches, page.kept) };
+    })
+    .sort(byPlace);
   const lasts = stretchRound(named);
   const pieces = cutInTime(cellRound(named), named, tree).pieces.filter((cell) => isIn(cell, lasts));
   return {
     outside: {
       plate,
+      radius,
       coarsest,
       finest,
       pieces: pieces.map(({ from }, piece) => {
@@ -44,7 +58,7 @@ export function directoryOfLives(
     },
     pages: pieces.flatMap((cell, piece) => {
       const there = named.filter((page) => isIn(cell, page));
-      return entriesOf(there, tree).map(([tile, entry]): DirectoryPage => {
+      return entriesOf(there, tree, coarsest).map(([tile, entry]): DirectoryPage => {
         const address = { release: release.name, holds: 'lives', of, part: plate, tile, piece } as const;
         return { address, entries: [entry] };
       });
@@ -59,12 +73,14 @@ interface Named {
   /** The dates that it serves, in nanoseconds since the start of the release. */
   readonly from: bigint;
   readonly to: bigint;
-  /** The tiles that its stays stand in, by their numbers in the tree: those of the level that it is kept at, and all from there down. */
+  /** The tiles of the level that it is kept at that its stays stand in or reach into, by their numbers in the tree. */
   readonly own: readonly number[];
+  /** All such tiles from that level down. */
   readonly all: readonly number[];
 }
 
-function namedIn(tree: Tree, page: StaysOnPage, finest: number, start: ExactDate): Named {
+/** What the directory says of a page wherever it names it. */
+function namedBy(page: StaysOnPage, start: ExactDate): Omit<Named, 'own' | 'all'> {
   const { cell, kept, stays, tile } = page;
   let [from, to, longest, largest] = [endOf(cell), cell.from, 0n, 0];
   for (const stay of stays) {
@@ -76,13 +92,6 @@ function namedIn(tree: Tree, page: StaysOnPage, finest: number, start: ExactDate
   if (from < cell.from) from = cell.from;
   if (to > endOf(cell)) to = endOf(cell);
   const models = new Map(stays.flatMap(({ model }) => (model ? [[model.page, linkOf(model)]] : [])));
-  const all: number[] = [];
-  let own: readonly number[] = [];
-  for (let at = tilesOf(tree, stays, finest), level = finest; level >= kept; level -= 1) {
-    all.push(...at);
-    own = at;
-    at = [...new Set(at.map((number) => tree.over(number)))];
-  }
   return {
     entry: {
       ...linkOf(page),
@@ -95,8 +104,6 @@ function namedIn(tree: Tree, page: StaysOnPage, finest: number, start: ExactDate
     kept,
     from,
     to,
-    own,
-    all,
   };
 }
 
@@ -104,44 +111,55 @@ function linkOf({ page, bytes }: PageLink): PageLink {
   return { page, bytes };
 }
 
-/** The tiles of a level that some stays stand in, by their numbers in the tree. */
-function tilesOf(tree: Tree, stays: StaysOnPage['stays'], level: number): readonly number[] {
-  const numbers = stays.map((stay) => {
-    const steps = STEPS_KEPT * 2 ** (stay.level - level);
-    const [x, y] = [Math.floor(stay.across / steps), Math.floor(stay.up / steps)];
-    return tree.numberOf({ face: stay.face, level, x, y });
-  });
-  return [...new Set(numbers)];
-}
+/** Every tile that may have a page, and all that these lie in, each under a number. */
+class Tree {
+  readonly #numbers = new Map<string, number>();
+  readonly #tiles: { readonly tile: Tile; readonly over: number; readonly quarters: number[] }[] = [];
 
-/** Every tile that the directory may speak of, each under a number. */
-interface Tree {
-  numberOf(tile: Tile): number;
-  /** The tile of a number, and the number of the tile over it. Over those of the coarsest level lies none, and that is -1. */
-  tile(number: number): Tile;
-  over(number: number): number;
-  size(): number;
-}
+  get size(): number {
+    return this.#tiles.length;
+  }
 
-function treeOfTiles(coarsest: number): Tree {
-  const numbers = new Map<string, number>();
-  const tiles: { readonly tile: Tile; readonly over: number }[] = [];
-  const numberOf = (tile: Tile): number => {
-    const known = numbers.get(wordOf(tile));
+  numberOf(tile: Tile): number {
+    const known = this.#numbers.get(wordOf(tile));
     if (known !== undefined) return known;
     const { face, level, x, y } = tile;
     const above = { face, level: level - 1, x: Math.floor(x / 2), y: Math.floor(y / 2) };
-    const over = level > coarsest ? numberOf(above) : -1;
-    numbers.set(wordOf(tile), tiles.length);
-    return tiles.push({ tile, over }) - 1;
-  };
-  const at = (number: number) => tiles[number] as { readonly tile: Tile; readonly over: number };
-  return {
-    numberOf,
-    tile: (number) => at(number).tile,
-    over: (number) => at(number).over,
-    size: () => tiles.length,
-  };
+    const over = level > 0 ? this.numberOf(above) : -1;
+    const number = this.#tiles.push({ tile, over, quarters: [] }) - 1;
+    this.#numbers.set(wordOf(tile), number);
+    this.#tiles[over]?.quarters.push(number);
+    return number;
+  }
+
+  tile(number: number): Tile {
+    return this.#at(number).tile;
+  }
+
+  /** The number of the tile that a tile is a quarter of. A whole face has none, and that is -1. */
+  over(number: number): number {
+    return this.#at(number).over;
+  }
+
+  /** The tiles from a level down that something stands in, or reaches into. */
+  reachedBy(reaches: readonly ReachOnFace[], level: number): number[] {
+    const reached: number[] = [];
+    const goInto = (number: number, there: readonly ReachOnFace[]): void => {
+      const { tile, quarters } = this.#at(number);
+      const inside = there.filter((one) => reachesInto(one, tile));
+      if (inside.length === 0) return;
+      if (tile.level >= level) reached.push(number);
+      for (const quarter of quarters) goInto(quarter, inside);
+    };
+    for (const [number, { over }] of this.#tiles.entries()) if (over < 0) goInto(number, reaches);
+    return reached;
+  }
+
+  #at(number: number) {
+    const known = this.#tiles[number];
+    if (!known) throw new Error(`The directory knows no tile ${number}.`);
+    return known;
+  }
 }
 
 /** Cuts a stretch of dates in halves, and those again, until no page of the directory names too many pages of stays. */
@@ -170,7 +188,7 @@ interface Pieces {
 }
 
 function fullestOf(there: readonly Named[], tree: Tree): number {
-  const named = new Uint32Array(tree.size());
+  const named = new Uint32Array(tree.size);
   for (const { all } of there) for (const number of all) named[number] = (named[number] as number) + 1;
   return named.reduce((most, count) => Math.max(most, count), 0);
 }
@@ -184,12 +202,15 @@ function isIn(cell: Cell, { from, to }: Pick<Named, 'from' | 'to'>): boolean {
 }
 
 /** What the directory says of each tile that has a page of its own, in one piece of the dates. */
-function entriesOf(there: readonly Named[], tree: Tree): [Tile, LivesEntry][] {
-  // A tile has one where something of its level or of a finer one stands in it.
+function entriesOf(there: readonly Named[], tree: Tree, coarsest: number): [Tile, LivesEntry][] {
+  // A tile has one where something of its level or of a finer one stands in it or reaches into it.
   const pages = new Map<number, StaysPage[]>();
   for (const { own } of there) {
     for (const number of own) {
-      for (let at = number; at >= 0 && !pages.has(at); at = tree.over(at)) pages.set(at, []);
+      for (let at = number; at >= 0 && !pages.has(at); at = tree.over(at)) {
+        if (tree.tile(at).level < coarsest) break;
+        pages.set(at, []);
+      }
     }
   }
   for (const { entry, all } of there) for (const number of all) pages.get(number)?.push(entry);

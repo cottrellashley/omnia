@@ -35,6 +35,8 @@ export const FACES_A_PAGE = 8_192;
 export interface LivesOutside {
   /** The plate that carries it, or `none`. */
   readonly plate: Carrier;
+  /** The radius of the body in metres that `levelOfStay` counted with. */
+  readonly radius: number;
   /** The level of the tiles that the largest of it is kept under, by `levelOfStay`, and that for the smallest. */
   readonly coarsest: number;
   readonly finest: number;
@@ -47,17 +49,25 @@ export interface LivesOutside {
 
 /**
  * The one entry in a page of the directory about what stands in a tile, in one piece of the dates. It names every page
- * with anything in the tile that is kept under tiles of this level, or of a coarser one. So whoever holds it needs no
- * other to show all that is large enough to be seen in a picture about as wide as the tile.
+ * with anything that is kept under tiles of this level, or of a coarser one, and that stands in the tile or reaches into
+ * it by `REACH`. So whoever holds it needs no other to show all that is large enough to be seen in a picture about as wide
+ * as the tile.
  *
- * There is a page for a tile only where something is kept at its level or at a finer one. Where there is none, what the
- * page of the tile over it says holds for it too.
+ * There is a page for a tile only where it would name something of its level or of a finer one. Where there is none, what
+ * the page of the tile over it says holds for it too.
  */
 export interface LivesEntry {
   readonly pages: readonly StaysPage[];
   /** For each quarter of the tile whether it has a page of its own: the lower two from the left, then the upper two. */
   readonly below: readonly [boolean, boolean, boolean, boolean];
 }
+
+/**
+ * What stands beside a tile can be seen over it. The eye leans back by 45 degrees at most, so the top of a stay lies over
+ * ground that is as far away as the stay is high, and no side of it is longer than its size. So a stay is counted among
+ * those of a tile where it stands no further from it than so many times its own size.
+ */
+export const REACH = 2;
 
 /** What the directory says of one page of stays. */
 export interface StaysPage extends PageLink {
@@ -127,6 +137,11 @@ const SIZES = Array.from({ length: 256 }, (_, step) => {
 export function firstStepFrom(metres: number): number {
   const step = SIZES.findIndex((size) => size >= metres);
   return step < 0 ? SIZES.length : step;
+}
+
+/** The size of a step, in metres. It is the least that a stay with this step has. */
+export function sizeOfStep(step: number): number {
+  return SIZES[step] ?? Number.POSITIVE_INFINITY;
 }
 
 /** The step of a size in metres, rounded down. What is smaller than the first step has the first one. */

@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import {
   FACES_A_PAGE,
   type LivesEntry,
+  levelOfStay,
   OWN_BYTES,
   SHAPES_A_PAGE,
   STAY_BYTES,
@@ -91,8 +92,30 @@ function shareOf(way: Direction): Pick<Told, 'face' | 'across' | 'up'> {
   return { face, across: share(right), up: share(up) };
 }
 
+/** Another place on the ball, as far from the first as something of this size may lean over. */
+function besides(way: Direction, size: number): Direction {
+  const angle = (whole(0, 3_600) / 1_800) * Math.PI;
+  const far = (whole(0, 1_000) / 1_000) * 1.99 * (size / RADIUS);
+  // Any two directions at right angles to the way will do.
+  const aside = withLength(crossed(way, Math.abs(way[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]));
+  const above = crossed(way, aside);
+  return withLength(
+    [0, 1, 2].map((axis) => {
+      const [out, x, y] = [way[axis], aside[axis], above[axis]] as [number, number, number];
+      return out + far * (Math.cos(angle) * x + Math.sin(angle) * y);
+    }) as [number, number, number],
+  );
+}
+
+function withLength([x, y, z]: Direction): Direction {
+  const length = Math.hypot(x, y, z);
+  return [x / length, y / length, z / length];
+}
+
 function tileAt({ face, across, up }: Pick<Told, 'face' | 'across' | 'up'>, level: number): Tile {
-  return { face, level, x: Math.floor(across * 2 ** level), y: Math.floor(up * 2 ** level) };
+  // What lies on the last line of a face lies in its last tile.
+  const along = (share: number) => Math.min(2 ** level - 1, Math.floor(share * 2 ** level));
+  return { face, level, x: along(across), y: along(up) };
 }
 
 function isIn({ face, level, x, y }: Tile, place: Pick<Told, 'face' | 'across' | 'up'>): boolean {
@@ -119,6 +142,15 @@ describe('the town', { timeout: 60_000 }, () => {
       }),
     );
     pages = new Map(open);
+  });
+
+  test('is found from beside it as well, by whoever looks at the ground that it leans over', async () => {
+    for (let round = 0; round < 2_000; round += 1) {
+      const one = town[whole(0, town.length)] as InTown;
+      const tile = tileAt(shareOf(besides(one.way, one.size)), levelOfStay(RADIUS, one.size) + whole(0, 6));
+      const there = await thereIn(tile, one.life.start.date);
+      expect(there.map(({ number }) => number)).toContain(one.number);
+    }
   });
 
   /** Everybody that the pages for a tile have there on a date. */
@@ -244,6 +276,45 @@ function directionAt(face: number, across: number, up: number): Direction {
 function crossed(a: Direction, b: Direction): Direction {
   return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 }
+
+describe('where faces of the cube meet', { timeout: 60_000 }, () => {
+  test('everybody is found from the other face too', async () => {
+    const corners: readonly Direction[] = [
+      [1, 1, 0],
+      [1, 0, -1],
+      [1, 1, 1],
+      [-1, 1, 1],
+    ];
+    const standing = townsfolk(3_000)
+      .slice(0, 400)
+      .map((one, at): Standing => {
+        const corner = withLength(corners[at % corners.length] as Direction);
+        return { ...one, size: 2 ** (whole(0, 1_200) / 100), way: besides(corner, whole(0, 2) * 4_000) };
+      });
+    const { outside, pages, shelf, read } = await cookedLives(standing);
+    const numbers = new Map<string, readonly number[]>();
+    for (const { name } of pages) {
+      const page = await opened(shelf, name);
+      if ('stays' in page)
+        numbers.set(
+          name,
+          toldBy(page.header, page.stays).map((told) => told.number),
+        );
+    }
+    const lives = { of: 'block:town/ball', ...outside };
+    let across = 0;
+    for (const [number, { way, size, life }] of standing.entries()) {
+      for (let round = 0; round < 20; round += 1) {
+        const at = shareOf(besides(way, size));
+        const tile = tileAt(at, levelOfStay(RADIUS, size) + whole(0, 4));
+        const named = await staysNamed(read, lives, tile, life.start.date);
+        expect(named.flatMap(({ page }) => numbers.get(page))).toContain(number);
+        if (at.face !== shareOf(way).face) across += 1;
+      }
+    }
+    expect(across).toBeGreaterThan(200);
+  });
+});
 
 describe('a smaller town', { timeout: 60_000 }, () => {
   const town = townsfolk(6_000);
