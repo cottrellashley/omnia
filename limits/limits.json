@@ -274,6 +274,14 @@
       "howItIsMeasured": "The cook proves it from the directory",
       "fromTheRoot": 2,
       "forTheFirstPage": 1
+    },
+    "directory": {
+      "limit": "Pages of the directory that a picture of 1280 x 720 needs",
+      "proposed": "20 or fewer",
+      "howItIsMeasured": "Counted over random pictures, with the eye straight above and at the fixed tilt (D-0060)",
+      "widthPixels": 1280,
+      "heightPixels": 720,
+      "atMostPages": 20
     }
   },
   "content": {

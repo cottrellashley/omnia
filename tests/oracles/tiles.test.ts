@@ -7,6 +7,7 @@ import type { View, Window } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { randomWholes } from '../random.ts';
+import { above } from '../sights.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { clicked, zoomed } from './moves.ts';
 import { pictureOf, seenAt } from './picture.ts';
@@ -17,20 +18,6 @@ import { wayTo } from './sides.ts';
 import { levelFor, type Sight, tilesFor, tilesSeen } from './tiles.ts';
 
 const DEGREE = Math.PI / 180;
-
-/** A globe seen from straight above a place. The picture reaches so many radii to each side, and up and down. */
-function above([longitude, latitude]: Pair, across: number, high: number): Sight {
-  const [cosine, sine] = [Math.cos(longitude * DEGREE), Math.sin(longitude * DEGREE)];
-  const [level, rise] = [Math.cos(latitude * DEGREE), Math.sin(latitude * DEGREE)];
-  return {
-    eye: [
-      [-sine, cosine, 0],
-      [-rise * cosine, -rise * sine, level],
-      [level * cosine, level * sine, rise],
-    ],
-    edges: { left: -across, right: across, bottom: -high, top: high },
-  };
-}
 
 /** Tiles in short: the face, then the count from the left and the count from the bottom. */
 function inShort(tiles: readonly Tile[]): string[] {
