@@ -42,6 +42,8 @@ export function levelsInTime(
 ): readonly number[] {
   const speed = inSeconds(pace);
   if (speed === 0) return layers.map(() => 0);
+  // Above 60 pictures a second nothing finer is read. So a chip that gets more pictures, or loses them, loads nothing new.
+  const covers = 1 / Math.min(pictures, limits.pictures.fastScreen.moreThan);
   const coarsest = layers.map(({ tiles }) =>
     Math.max(0, ...tiles.map((entries) => entries.at(-1)?.halved ?? 0)),
   );
@@ -49,7 +51,7 @@ export function levelsInTime(
   function* readingsOf(said: LayerSaid, layer: number, from = 0): Generator<Reading> {
     const last = coarsest[layer] ?? 0;
     for (let halved = from; halved <= last; halved += 1) {
-      const asks = bytesASecond(said, halved, date, speed, halved < last ? 1 / pictures : 0);
+      const asks = bytesASecond(said, halved, date, speed, halved < last ? covers : 0);
       if (asks <= LINE) yield { layer, halved, asks };
     }
   }

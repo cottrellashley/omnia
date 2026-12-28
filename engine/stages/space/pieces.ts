@@ -1,6 +1,7 @@
 import type { ShaderPiece } from '../../gpu/shaders.ts';
 import armsCode from './arms.wgsl?raw';
 import behindCode from './behind.wgsl?raw';
+import partsCode from './parts.wgsl?raw';
 import pointsCode from './points.wgsl?raw';
 import seenCode from './seen.wgsl?raw';
 
@@ -16,6 +17,9 @@ export const ARMS = piece('arms', armsCode);
 
 /** How deep the picture lies under a pixel of the glow. */
 export const BEHIND = piece('behind', behindCode);
+
+/** Which pixels of the glow a picture works out, and where it takes the others from. */
+export const PARTS = piece('parts', partsCode);
 
 /** What a point of light is made of, and how its light is packed. */
 export const POINTS = piece('points', pointsCode);

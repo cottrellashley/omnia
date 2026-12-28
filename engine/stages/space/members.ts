@@ -96,8 +96,8 @@ export async function buildMembers(
     },
     pass: {
       name: 'members laid out',
+      isNeeded: () => laying.count.eighths > 0,
       work(pass) {
-        if (laying.count.eighths === 0) return;
         pass.setPipeline(layingOut);
         pass.setBindGroup(0, layingOutReads);
         pass.dispatchWorkgroups(laying.count.eighths);

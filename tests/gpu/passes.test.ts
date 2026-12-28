@@ -27,6 +27,7 @@ function runsOf(passes: Parameters<typeof fixPasses>[1]): () => Ran[] {
     beginComputePass: begin,
     resolveQuerySet() {},
     copyBufferToBuffer() {},
+    clearBuffer() {},
     finish() {},
   };
   const device = {
@@ -74,14 +75,19 @@ test('a group runs its passes in their order, and is timed from the first that a
   ]);
 });
 
+test('what a picture does without writes nothing down, and takes no pass of the chip', () => {
+  const run = runsOf([
+    draws('shadows', () => false),
+    draws('ground'),
+    { ...works('sort'), isNeeded: () => false },
+  ]);
+  expect(run()).toEqual([['ground', 2, 3]]);
+});
+
 test('a group that is not built yet takes no time, and runs from the picture on that follows its building', () => {
   let group: Pass[] = [];
   const run = runsOf([draws('ground'), { name: 'samples', passes: () => group }]);
-  // A picture tells no times where one of them is missing, so both are written down where nothing runs.
-  expect(run()).toEqual([
-    ['ground', 0, 1],
-    ['samples', 2, 3],
-  ]);
+  expect(run()).toEqual([['ground', 0, 1]]);
   group = [draws('near')];
   expect(run()[1]).toEqual(['near', 2, 3]);
 });

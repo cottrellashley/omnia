@@ -1,7 +1,7 @@
 import type { Browser } from 'playwright-core';
 import type { Window } from '../browser/browser.ts';
 import { linkInPage, paceInPage, restInPage, writeInPage, zoomInPage } from './drive.ts';
-import { CHANNEL, type Gathered, listenInPage, listenInWorker } from './listen.ts';
+import { type Built, CHANNEL, type Gathered, listenInPage, listenInWorker } from './listen.ts';
 import { type Route, ZOOM } from './route.ts';
 import { type Jump, jumpOf, type Told, toldOf, widthInWords } from './told.ts';
 import { CATEGORIES } from './trace.ts';
@@ -19,6 +19,8 @@ export interface Ridden {
   readonly isSoftware: boolean;
   /** The page from nothing: its first picture, and the first that is as fine as it gets. */
   readonly opening: Jump;
+  /** The shaders that were built for it. */
+  readonly built: readonly Built[];
   readonly legs: readonly Told[];
   readonly jumps: readonly Jump[];
   /** What went wrong on the way, in the words of the page and of the browser. */
@@ -32,13 +34,15 @@ export interface Way {
   readonly window?: Window | null;
   /** A file into which Chrome writes what each of its threads did on the way down. It makes that leg slower. */
   readonly trace?: string;
+  /** Whether every shader is built anew, as on the first visit of somebody whose machine has never seen the page. */
+  readonly isFirst?: boolean;
 }
 
 /** Opens the page at an address in a browser, and takes it along the whole route. */
 export async function rideAlong(
   browser: Browser,
   address: string,
-  { route, window = null, trace }: Way,
+  { route, window = null, trace, isFirst = false }: Way,
   say: (line: string) => void,
 ): Promise<Ridden> {
   const context = await browser.newContext({ viewport: window });
@@ -51,7 +55,8 @@ export async function rideAlong(
     });
     await page.addInitScript(listenInPage, CHANNEL);
     // The start of each worker is the only place from which its thread and its chip can be watched.
-    const listener = `(${listenInWorker})(${JSON.stringify(CHANNEL)});\n`;
+    const salt = isFirst ? `, ${1 + Math.floor(9999 * Math.random())}` : '';
+    const listener = `(${listenInWorker})(${JSON.stringify(CHANNEL)}${salt});\n`;
     await page.route(/\/assets\/worker[^/]*\.js$/, async (asked) => {
       const response = await asked.fetch();
       await asked.fulfill({ response, body: listener + (await response.text()) });
@@ -117,12 +122,12 @@ export async function rideAlong(
         page.evaluate(linkInPage, { width: `${width}` }),
       );
     }
-    for (const { width, paces } of route.running) {
+    for (const { width, paces, from = route.runningFrom } of route.running) {
       await page.evaluate(linkInPage, { width: `${width}` });
       for (const pace of paces) {
         // Each starts from the same date, and far enough from the present that time does not run into it.
         await rest();
-        await page.evaluate(writeInPage, ['when', route.runningFrom] as const);
+        await page.evaluate(writeInPage, ['when', from] as const);
         await rest();
         await ride(`${widthInWords(width)}, ${pace}`, async () => {
           const began = await page.evaluate(paceInPage, pace);
@@ -137,6 +142,7 @@ export async function rideAlong(
       chip: chip.slice(5),
       isSoftware: !chip.startsWith('chip real'),
       opening,
+      built: first.built,
       legs,
       jumps,
       faults: [...new Set(faults)],

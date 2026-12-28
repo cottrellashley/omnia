@@ -85,7 +85,9 @@ describe('on the way into a piece of brick', { timeout: 60_000 }, () => {
     const screen: Screen = {
       pools: madeUpPools().pools,
       drawnAt: (size) => size,
-      isHalved: false,
+      often: 'as a rule',
+      leansBack: false,
+      late: () => {},
       isWhole: true,
       hasMore: false,
       draw: (plan) => drawn.push(plan),

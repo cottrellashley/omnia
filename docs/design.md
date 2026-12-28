@@ -155,15 +155,12 @@ A release names the calendar that shows its dates. The first is the Gregorian ca
 
 Scale has a fixed ruler with both ends defined. Time needs the same care, because a plain slider of 1,000 pixels over 13.8 billion years gives 13.8 million years to each pixel.
 
-- **The line is drawn by the page,** from the index of time. It is a control, and no part of the picture.
-- **It has an overview and a window.** The overview shows all of time. The window is the stretch a person works in, and they widen or narrow it. A drag moves the date by the same share of the window, whatever its size.
-- **Zooming the line at the pointer keeps the instant under the pointer.**
-- **It can give each second of watching the same room.** With the same room for each year, the first second after the Bang has none. By the flow of a thing, every stretch of its life gets as much room as it takes to watch ([D-0027](decisions/0027-each-thing-has-a-flow-of-time.md)).
+- **The line is drawn by the page,** from what the engine tells. It is a control, and no part of the picture.
+- **It is the line of the thing in front.** It goes over the life of that thing, so the zoom is also the window on time: over the whole universe it begins with the Bang, and over the Earth with the Earth ([D-0096](decisions/0096-what-stands-round-the-picture.md)). When the picture goes over to another thing, that one's line comes, and the date stays.
+- **It gives each second of watching the same room.** With the same room for each year, the first second after the Bang has none. By the flow of a thing, every stretch of its life gets as much room as it takes to watch ([D-0027](decisions/0027-each-thing-has-a-flow-of-time.md)).
 - **An exact date can be typed.**
 - **The pace runs from a still, through one second a second, to a proposed top** that crosses the whole line in about a minute: about 230 million years a second.
-- **Ticks on the line are happenings,** shown by rank at the width of the window.
-
-The line of time is designed in full before milestone 2. Part 1a needs only the actions that set the date and the pace.
+- **Ticks on the line are round dates for now.** Later they are happenings, by rank. The index of time that they come from is designed in full before milestone 2.
 
 ## When time runs too fast to show
 
@@ -181,7 +178,7 @@ Six rules govern it.
 
 1. **Each kind has a look for speed, made by rule from what the cook knows.** A track becomes a ring, brighter where the thing dwells. A turning thing becomes its average about its axis. Many small changes become the summary of the level above. A recipe may give a look of its own instead, such as the long strokes of the Sun's cloud ([look.md](look.md), "In space"). The look for speed is a designed stand-in. It never shows light where none could be seen, and it is not promised to equal the true average (assumed: question 2).
 2. **What repeats is worked out and never sent.** Orbits, spins, days and seasons state their rhythm, or the cook works it out. The engine compares the rhythm with the pace.
-3. **What does not repeat is read at a level in time that the line can bring.** The cook keeps coarser levels in time as it keeps coarser tiles in space. The level read is the finest whose keys are no shorter than the time one picture covers, and which the line can bring at this pace. The layers of a picture share the whole line, and the lightest comes first ([D-0161](decisions/0161-the-layers-share-the-whole-line.md)). Between keys the chip blends.
+3. **What does not repeat is read at a level in time that the line can bring.** The cook keeps coarser levels in time as it keeps coarser tiles in space. The level read is the finest whose keys are no shorter than the time one picture covers, at 60 pictures a second or fewer, and which the line can bring at this pace. The layers of a picture share the whole line, and the lightest comes first ([D-0161](decisions/0161-the-layers-share-the-whole-line.md)). Between keys the chip blends.
 4. **False motion is faded before it can lie.** Motion keeps its strength up to 0.3 of the pictures shown each second, and is gone above 0.5. At 60 pictures a second that is 18 and 30 cycles. What goes round in space has changed its look long before that.
 5. **Nothing flashes.** A change of brightness over more than a quarter of the picture is faded into its average from 2 cycles a second, and is gone by 3. For a person whose system asks for reduced motion, this holds at any size.
 6. **A drag is a pace, and a jump starts afresh.** While the date is dragged, the pace is the rate of the drag. A click on the line of time, an opened link and a stop of a story that is opened by itself are jumps, and a jump averages nothing. On a leg of a journey the date runs, at the pace that the leg gives it.
@@ -310,7 +307,7 @@ How sure a thing is reaches the picture through the look. An example, a typical 
 
 Names on the picture are a system of their own: letters for every script that places are written in, which names show at a width, how they avoid each other, how they hold still through a zoom, and how a name changes with the date. A name is also how a body smaller than a pixel is picked.
 
-In milestone 1 the page draws at most 40 names, by rank, at positions that the engine gives. Who draws names after that is decided by a note before milestone 2: the engine on the chip, from letters that the cook prepares, or the page over the picture. The trial of the look draws them on the chip, as strokes of an alphabet of its own.
+In milestone 1 the page draws at most 40 names, by rank, at positions that the engine gives. [D-0096](decisions/0096-what-stands-round-the-picture.md) says where each stands and what a click hits. Who draws names after that is decided by a note before milestone 2: the engine on the chip, from letters that the cook prepares, or the page over the picture. The trial of the look draws them on the chip, as strokes of an alphabet of its own.
 
 ## Crossings
 
@@ -561,6 +558,8 @@ A page is one file in milestone 1. Its head says what it is, then comes what it 
 The brain, the loader's swaps and the chip side live in one worker. It draws to a canvas that the page hands over. Fetching and unpacking run in other workers. The page starts them, and each keeps the pages that it fetched, still packed. So they go on when the worker of the engine loses its chip ([D-0069](decisions/0069-how-pages-are-fetched-and-taken-in.md)). The page holds the actions, the names on the picture and everything built on top. The same code can run in the page, for a browser that cannot draw from a worker.
 
 The worker draws 60 pictures a second, or as few above that as the screen allows. On a screen that can show 120, it draws 120 while something moves and the chip has room to spare ([D-0092](decisions/0092-as-sharp-and-as-smooth-as-the-screen.md)). On a chip that is too slow, what moves gets fewer pixels, and what stands gets all of them ([D-0164](decisions/0164-how-pixels-give-way.md)). A picture that would come out as the one that stands is not drawn ([D-0064](decisions/0064-when-a-picture-is-drawn.md)). For each picture it takes in what came, does what was asked, lets the date run on by the count of the pictures, draws, and then tells of it. A turn that breaks has done nothing, and the next goes on from the last sound one ([D-0053](decisions/0053-one-door.md)).
+
+The first picture waits only for the shaders that draw a globe. All others are built behind the pictures, and what a picture lacks comes first ([D-0166](decisions/0166-the-first-picture-waits-for-a-globe-alone.md)). While something moves, a picture works out one pixel in four of the glow of a galaxy, and takes the others from the picture before. When the move ends, one more picture comes that has all of them ([D-0167](decisions/0167-a-glow-in-parts.md)).
 
 When the worker loses its chip, the page ends it, starts another on a fresh canvas, and hands it the view that stood. After a real breakdown of the chip a new one is not enough, because Chrome gives the old worker no refresh any more ([D-0051](decisions/0051-when-the-chip-breaks-down.md)).
 

@@ -7,6 +7,7 @@ import { readGivenDate } from '../../contract/time/given.ts';
 import { type ByFlow, isByFlow, isStill, type Pace } from '../../contract/time/pace.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import type { AboutChip, AboutLine, Refused, Shown } from '../../engine/act/notices.ts';
+import { byId } from './by-id.ts';
 import { pacesOf, stepped } from './paces.ts';
 import {
   BROKEN,
@@ -89,13 +90,11 @@ export function makePanel({ act, stopOrGoOn, going, linkNow, paint }: Asks): Pan
   const forget = () => byId('wrong').replaceChildren();
   const warn = (...sentences: readonly string[]) => {
     byId('wrong').append(...sentences.map((words) => element('p', words)));
-    unfold();
   };
   /** Says what is wrong with something that the page has a line for, or takes it back. */
   const sayWrong = (id: string, words = '') => {
     write(id, words);
     sayOpening();
-    if (words !== '') unfold();
   };
   const ask = (action: Action) => {
     forget();
@@ -123,17 +122,18 @@ export function makePanel({ act, stopOrGoOn, going, linkNow, paint }: Asks): Pan
     },
   });
   const choice = byId<HTMLSelectElement>('paces');
+  const setPace = (pace: Pace | ByFlow) => ask({ glide: { pace } });
   const offered = (): readonly (Pace | ByFlow)[] => [...BY_FLOW.map(([flow]) => flow), ...paces];
   choice.addEventListener('change', () => {
     const pace = offered()[choice.selectedIndex];
-    if (pace) ask({ pace });
+    if (pace) setPace(pace);
   });
   const steps = (['slower', 'faster'] as const).map((to) => {
     const button = byId<HTMLButtonElement>(to);
     const next = () => last && stepped(paces, last.pace, to, going());
     button.addEventListener('click', () => {
       const pace = next();
-      if (pace) ask({ pace });
+      if (pace) setPace(pace);
     });
     return { button, next };
   });
@@ -189,6 +189,7 @@ export function makePanel({ act, stopOrGoOn, going, linkNow, paint }: Asks): Pan
         if (last && !isStill(view.pace)) write('said', `Time: ${words}`);
         choice.selectedIndex = offered().findIndex((pace) => isSamePace(pace, view.pace));
         write('pause', isStill(view.pace) ? 'Go on' : 'Pause');
+        byId('pause').dataset.time = isStill(view.pace) ? 'still' : 'runs';
       }
       byId('shown').hidden = false;
       last = shown;
@@ -219,7 +220,7 @@ function isSamePace(one: Pace | ByFlow, other: Pace | ByFlow): boolean {
   return compareSpans(one, other) === 0;
 }
 
-function calendarIn(release: Pick<Release, 'calendar'>): Calendar {
+export function calendarIn(release: Pick<Release, 'calendar'>): Calendar {
   const { value, fault } = calendarOf(release.calendar);
   if (fault !== undefined) throw new Error(fault);
   return value;
@@ -288,11 +289,6 @@ async function copy(link: string): Promise<void> {
   }, 2000);
 }
 
-/** Whoever has folded the panel away still sees what went wrong. */
-function unfold(): void {
-  byId<HTMLDetailsElement>('panel').open = true;
-}
-
 function write(id: string, words: string): void {
   const line = byId(id);
   if (line.textContent !== words) line.textContent = words;
@@ -302,10 +298,4 @@ function element(name: string, words: string): HTMLElement {
   const made = document.createElement(name);
   made.textContent = words;
   return made;
-}
-
-export function byId<Kind extends HTMLElement>(id: string): Kind {
-  const found = document.getElementById(id);
-  if (found === null) throw new Error(`The page has lost its "${id}".`);
-  return found as Kind;
 }
