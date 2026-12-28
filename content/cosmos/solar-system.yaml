@@ -343,30 +343,57 @@ frame:
   lean: { by: 23.439, toward: -6.406 }
   turn: { period: 23.934469592 hours, zero: 2026-12-31 23:43:59 }
 rank: 100
+# It passes slowly where much happens on it: the great impact minute by minute, the times when the lands race, those when
+# all of it froze, and the ice ages. The whole of its life takes some nine minutes.
 flow:
   - { pace: 300000 years }
   - { date: -4560000000, pace: 1000000 years }
   - { date: -4521000000, pace: 3000000 years }
-  - { date: "-4519000000-05-30 12:00", pace: 2 hours }
-  - { date: "-4519000000-06-01 04:00", pace: 15 minutes }
-  - { date: "-4519000000-06-01 17:00", pace: 15 minutes }
-  - { date: "-4519000000-06-03 12:00", pace: 2 hours }
+  - { date: "-4519000000-05-31 18:00", pace: 6 hours }
+  - { date: "-4519000000-06-01 10:20", pace: 10 minutes }
+  - { date: "-4519000000-06-01 12:20", pace: 10 minutes }
+  - { date: "-4519000000-06-01 17:00", pace: 1 hour }
+  - { date: "-4519000000-06-02 12:00", pace: 6 hours }
   - { date: -4518999000, pace: 1000 years }
   - { date: -4517000000, pace: 1000000 years }
   - { date: -4400000000, pace: 20000000 years }
   - { date: -4000000000, pace: 50000000 years }
   - { date: -2500000000, pace: 50000000 years }
-  - { date: -2400000000, pace: 20000000 years }
-  - { date: -2060000000, pace: 20000000 years }
-  - { date: -1800000000, pace: 50000000 years }
+  - { date: -2470000000, pace: 10000000 years }
+  - { date: -2410000000, pace: 10000000 years }
+  - { date: -2300000000, pace: 50000000 years }
+  - { date: -1300000000, pace: 50000000 years }
+  - { date: -1230000000, pace: 20000000 years }
+  - { date: -900000000, pace: 20000000 years }
+  - { date: -840000000, pace: 50000000 years }
   - { date: -760000000, pace: 50000000 years }
-  - { date: -717000000, pace: 5000000 years }
-  - { date: -635000000, pace: 5000000 years }
+  - { date: -722000000, pace: 3000000 years }
+  - { date: -717000000, pace: 1500000 years }
+  - { date: -712000000, pace: 12000000 years }
+  - { date: -664000000, pace: 12000000 years }
+  - { date: -659300000, pace: 1000000 years }
+  - { date: -657000000, pace: 1000000 years }
+  - { date: -650000000, pace: 3000000 years }
+  - { date: -640000000, pace: 3000000 years }
+  - { date: -636000000, pace: 1000000 years }
+  - { date: -634000000, pace: 1000000 years }
+  - { date: -620000000, pace: 5000000 years }
+  - { date: -575000000, pace: 5000000 years }
   - { date: -540000000, pace: 10000000 years }
+  - { date: -460000000, pace: 10000000 years }
+  - { date: -447000000, pace: 4000000 years }
+  - { date: -440000000, pace: 4000000 years }
+  - { date: -430000000, pace: 10000000 years }
   - { date: -66000000, pace: 10000000 years }
-  - { date: -2600000, pace: 200000 years }
+  - { date: -40000000, pace: 5000000 years }
+  - { date: -34500000, pace: 1500000 years }
+  - { date: -32000000, pace: 1500000 years }
+  - { date: -25000000, pace: 5000000 years }
+  - { date: -3600000, pace: 150000 years }
+  - { date: -2600000, pace: 100000 years }
   - { date: -800000, pace: 50000 years }
-  - { date: -128000, pace: 10000 years }
+  - { date: -128000, pace: 8000 years }
+  - { date: -26000, pace: 2000 years }
   - { date: -20000, pace: 1000 years }
   - { date: -6000, pace: 500 years }
   - { date: 1600, pace: 50 years }
@@ -414,8 +441,9 @@ phases:
       material: rock,
       state: molten,
     }
-  # The last of the melted rock freezes some two million years after the impact.
-  - { date: -4518800000, takes: 1800000 years, radius: 6.371008e6, look: bare rock, material: rock }
+  # The last of the melted rock freezes some two million years after the impact. All the water still hangs over it as
+  # steam, so nothing is seen of the Earth but a ball of cloud.
+  - { date: -4518800000, takes: 1800000 years, radius: 6.371008e6, look: thick cloud, material: gas }
   # The steam has rained down, and a sea covers nearly all of it.
   - { date: -4430000000, takes: 30000000 years, radius: 6.371008e6, look: sea, material: water }
 evidence:
