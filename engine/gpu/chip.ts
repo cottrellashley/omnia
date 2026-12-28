@@ -1,4 +1,5 @@
 import { guardMaking } from './guard.ts';
+import { makeSending, type Sending } from './sending.ts';
 
 /** The graphics chip, opened. Everything that is drawn goes through one of these, and it is replaced when it is lost. */
 export interface Chip {
@@ -9,6 +10,8 @@ export interface Chip {
    * keeps count of its own.
    */
   readonly held: Map<string, number>;
+  /** How pixels get to the chip. Pools send what is written to them this way. */
+  readonly sending: Sending;
   /** Runs the work of one picture. Nothing can be made on the chip while it runs, because making holds a picture up. */
   drawing(work: () => void): void;
 }
@@ -50,6 +53,7 @@ export async function openChip(): Promise<Chip> {
   const isSoftware = isSoftwareChip(adapter);
   const limits: Record<string, number> = {};
   for (const name in adapter.limits) limits[name] = Number(adapter.limits[name as keyof GPUSupportedLimits]);
+  const sending = makeSending(device);
   return {
     device,
     about: {
@@ -60,7 +64,8 @@ export async function openChip(): Promise<Chip> {
       hasTimer,
       offers: { features: [...adapter.features].sort(), limits },
     },
-    held: new Map(),
+    held: new Map([['on its way to the chip', sending.bytes]]),
+    sending,
     drawing: guardMaking(device),
   };
 }

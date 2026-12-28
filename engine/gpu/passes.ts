@@ -35,6 +35,7 @@ export function fixPasses(
     chip.drawing(() => {
       picture += 1;
       const view = screen.createView();
+      chip.sending.carry();
       const encoder = device.createCommandEncoder({ label: `picture ${picture}` });
       const timed = timers?.timersFor(picture);
       for (const [at, pass] of passes.entries()) run(encoder, pass, view, timed?.writesOf(at));

@@ -204,6 +204,7 @@ export function pretendLaptop(truth: Truth): Pretend {
     device,
     about: { vendor: '', architecture: '', description: '', isSoftware: false, hasTimer },
     held: new Map(),
+    sending: { bytes: 0, send() {}, carry() {} },
     drawing: (work: () => void) => work(),
   } as unknown as Chip;
   const rhythm: Rhythm = { refresh, every: 1 };

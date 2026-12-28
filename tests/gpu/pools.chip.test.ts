@@ -46,6 +46,7 @@ test('each brick of a pile holds what was written to it, along all three of its 
 test('the engine keeps count of what it holds on the chip', async () => {
   // A slot of numbers takes 256 bytes however little it holds, because a chip reads from such steps only.
   expect(await shown.page.evaluate(() => globalThis.pools.held)).toEqual({
+    'on its way to the chip': 2 ** 23,
     numbers: SLOTS * 256,
     pictures: SLOTS * PICTURE.width * PICTURE.height * 4,
     bricks: BRICKS * SIDE ** 3 * 4,

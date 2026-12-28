@@ -503,6 +503,8 @@ A chip device and its buffers cannot be passed between threads, so this is decid
 
 Everything the engine holds fits in a room of a fixed size, counted from the engine's own pools, because no browser reports the memory in use on the chip. In milestone 1 the room is a table of slots for each role, with two rules: the oldest goes out first, and the only parent is never dropped.
 
+Pixels go into the room through buffers that lie open for writing, and the chip copies them to their slots at the start of the next picture ([D-0063](decisions/0063-pixels-go-through-open-buffers.md)). That costs the thread of the engine less than half of what the browser's own call does.
+
 ### What a release is
 
 A release names its data, the engine that draws it, and the look. It holds the root of the directory, the instant at which it starts, the present instant, the two ends of the ruler, the clocks, and the first view a visitor sees. Old releases are kept for as long as the owner chooses.
