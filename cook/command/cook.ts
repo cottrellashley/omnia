@@ -4,7 +4,7 @@ import type { FaultInFile } from '../../contract/fit/records.ts';
 import type { World } from '../../contract/world.ts';
 import { CannotCook } from '../cannot.ts';
 import { standsOn } from '../lives/stands.ts';
-import { looksInTheKit } from '../looks.ts';
+import { namesInTheKit } from '../looks.ts';
 import { faultsIn } from '../prove.ts';
 import { cookWorld, type Kitchen } from '../release.ts';
 import { type Shelf, shelfIn, writeWhole } from '../shelf.ts';
@@ -25,13 +25,13 @@ export type Say = (line: string) => void;
  * Cooks the recipes of a world into pages, proves them, and leaves them in the folder of the release. Whatever an
  * earlier cook has left there is used again where it still holds. It answers whether all went well.
  *
- * A look that the kit does not have is told, and does not stop it. The recipes and the kit are written side by side, and
- * a world with some grey ground is better than no world.
+ * A look or a part that the kit does not have is told, and does not stop it. The recipes and the kit are written side by
+ * side, and a world with some grey ground is better than no world.
  */
 export async function cook(given: readonly string[], cooked: string, say: Say): Promise<boolean> {
   const strange: FaultInFile[] = [];
   const asked = worldAsked('cook', given, (records) => {
-    strange.push(...looksInTheKit(records));
+    strange.push(...namesInTheKit(records));
     return [];
   });
   if ('fault' in asked) {
@@ -41,7 +41,7 @@ export async function cook(given: readonly string[], cooked: string, say: Say): 
   const { world, folder } = asked;
   say(`The recipes in ${folder} are sound. ${describedBy(world)}\n`);
   if (strange.length > 0) {
-    const names = strange.length === 1 ? 'one look' : `${strange.length} looks`;
+    const names = strange.length === 1 ? 'one thing' : `${strange.length} things`;
     say(`They name ${names} that the kit does not have. They are cooked all the same.\n\n${told(strange)}\n`);
   }
   const own = join(cooked, world.release.name);

@@ -422,7 +422,8 @@ class Gathered(unittest.TestCase):
     def test_every_material_is_described(self):
         described = set(re.findall(r"^material: (.+)$", self.materials, re.M))
         styles = self.ground["styles"]
-        used = {one["material"] for one in [*self.ground["layers"], *styles, *[style["roof"] for style in styles]]}
+        told = [*self.ground["layers"], *self.ground["parts"], *styles, *[style["roof"] for style in styles]]
+        used = {one["material"] for one in told}
         used |= set(re.findall(r"material: (\w+)", self.world))
         used |= {material for _, material in LAYERS.values()}
         used |= {wall.material for region in REGIONS.values() for wall in region.walls.values()}

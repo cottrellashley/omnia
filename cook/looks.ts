@@ -3,11 +3,16 @@ import { inList, type Path } from '../contract/reading.ts';
 import { NAMES_OF_LOOKS } from '../kit/looks/names.ts';
 import { NAMES_OF_PARTS } from '../kit/looks/parts.ts';
 
+/** Every look and every part that a recipe names is one that the kit has. */
+export function namesInTheKit(records: Pick<Records, 'parts'>): Faults {
+  return [...looksInTheKit(records), ...partsInTheKit(records)];
+}
+
 /**
  * Every look that a ball or a map names is one that the kit has. The engine shows any other as plain grey ground, and by
  * then nobody can tell why.
  */
-export function looksInTheKit({ parts }: Pick<Records, 'parts'>): Faults {
+function looksInTheKit({ parts }: Pick<Records, 'parts'>): Faults {
   return parts.flatMap((held) => {
     return namedBy(held).flatMap(({ look, path }) => {
       if (NAMES_OF_LOOKS.includes(look)) return [];
@@ -25,7 +30,7 @@ export function looksInTheKit({ parts }: Pick<Records, 'parts'>): Faults {
 }
 
 /** Every part that a ground says something of is one that the kit draws. Any other would never be met. */
-export function partsInTheKit({ parts }: Pick<Records, 'parts'>): Faults {
+function partsInTheKit({ parts }: Pick<Records, 'parts'>): Faults {
   return parts.flatMap((held) => {
     if (held.value.kind !== 'ground') return [];
     return held.value.parts.flatMap(({ name }, at) => {
