@@ -255,6 +255,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
       'pictures.wayIn',
       { 'between # times and # times the distance': ['fromTimes', 'toTimes'] },
     ],
+    'What stands in front of the chosen thing': [
+      'pictures.inFront',
+      { 'whole up to # width of the picture in front': 'wholeTo', 'gone from # widths': 'goneFrom' },
+    ],
     'What a click leaves over': [
       'pictures.leftOver',
       { 'gone at a #th of the width of the click, and at # times that width': ['partOf', 'times'] },

@@ -115,6 +115,11 @@ Zooming in from far away therefore arrives over whatever part of a body faces th
 
 The view is parallel in all four stages for the first thread, so the width means the same thing everywhere and both sides of a crossing match in scale (assumed: question 3). Space then looks flatter than through a lens with depth. A lens for deep space is a later decision, judged on the still of the sky.
 
+In a parallel view the eye stands nowhere, so two things have to be said that a lens would settle by itself ([D-0081](decisions/0081-what-stands-in-front-and-behind.md)).
+
+- **What stands in front goes clear.** A body or a gas between the eye and the chosen thing shows whole as long as it is no more than one width of the picture nearer. It is gone from four widths on. Its shadow and its light stay (assumed: question 32).
+- **The stars behind a body are a backdrop.** No star lies in the thin column that a picture of a planet looks along. So they are drawn by their directions, as part of the sky that a parent gives its child (assumed: question 3).
+
 ### When the date stands still
 
 At a still date the picture is a still, except for what moves on the beat: specimens in their prepared loops, and gentle loops of water and of people, each marked as a loop (assumed: question 10). Where nothing moves on the beat, nothing is drawn, and the picture that stands stays. A photograph in a test is taken at phase zero of the beat.
@@ -214,6 +219,7 @@ The Surface stage is a pyramid of tiles on a sphere, and a settled picture is dr
 
 - **Levels.** A cube round the sphere cuts it into six tiles, and each level cuts a tile in four ([D-0017](decisions/0017-places-up-and-tiles.md)). Nineteen halvings take the side of a tile of the Earth from a quarter of the way round down to 19 metres, which is 7 cm to a pixel at 256 pixels a tile. The count of levels follows from the radius of the body and its finest data, which its recipe states.
 - **The level of a picture.** It is the coarsest one whose pixels are no larger than those of the picture. Close in, at the fixed tilt, a picture of 1280 x 720 then holds about 117 tiles as a level first comes and 145 at most, and about 36 of them are still in view when the next one comes. Where most of a globe is in view it can hold 136.
+- **From one level to the next.** A level counts for nothing as it comes in, and for everything one doubling later. Its parent counts for the rest. One share, from the width alone, serves the whole picture. It mixes colour and light, and never strokes, identities or depth ([D-0080](decisions/0080-how-a-place-is-added-up.md)).
 - **Tiles end, and detail does not.** That finest level is sharp down to a view about 54 metres across. Closer than that, the picture is carried by the thing's own model and by the outside of its material, until a specimen takes over. The section on the middle of the zoom says what fills the scales where a place has no data of its own.
 - **Tilt.** The eye looks straight down from far away, and turns to 45° while only maps are on the screen. The two widths between which it turns follow from the radius of the body, and are data in its recipe: to keep the edge of a globe out of a picture at 45°, the width must stay under about 0.29 of the radius. For the Earth a first trial turns between 2,000 km and 100 km across. From there on the view never turns. Things prepared for that angle appear only once it is locked. Where typical ground begins before that, it is flat patches alone until then.
 - **Heading.** Each region has one heading, written in its recipe. A stated rule holds within a few degrees of a pole, where north has no meaning (assumed: question 12).
@@ -665,7 +671,7 @@ A test knows the answer without the engine wherever the answer is a decision. Pi
 | 22 | The cook repeats itself | The same inputs give the same page names on two machines. A partial cook gives exactly what a clean cook gives |
 | 23 | Any page is two requests away | From the root and the page of the chosen thing, every page of the tiny worlds is reached in at most two requests one after another, and the first page of a thing just chosen in one |
 
-Places stay exact for a plain reason. Each node counts in its own numbers from its own middle, and no picture spans more than the range of one node and the mark of its child. Three reviewers checked the spacing of 64-bit numbers at each range and found it enough: about 1 nm at the Earth's radius, and a millimetre or two across the Solar System.
+Places stay exact for a plain reason. Each node counts in its own numbers from its own middle, and no picture spans more than the range of one node and the mark of its child. How two things lie to each other is added up only as far as the nearest thing that both lie in, and never from the root ([D-0080](decisions/0080-how-a-place-is-added-up.md)). Three reviewers checked the spacing of 64-bit numbers at each range and found it enough: about 1 nm at the Earth's radius, and a millimetre or two across the Solar System.
 
 ## Build order
 
