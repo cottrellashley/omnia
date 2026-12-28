@@ -1,26 +1,29 @@
+import type { EarlierLooks } from '../../contract/looks.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Child, Outside } from '../../contract/outside.ts';
 import { VERSION } from '../../contract/pages.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
-import type { MapWithKeys } from '../map/draw.ts';
 import { contentPage, type PageFile } from '../page.ts';
 import { inKiB } from '../words.ts';
-import { emptyGrids, looksOf } from './looks.ts';
+import { counted, emptyGrids, type Looks } from './looks.ts';
 
-/** A child as its parent is to hold it: its outside, and the maps on its ground with the keys of their coarse looks. */
+/** A child as its parent is to hold it: its outside, and of each map on its ground the coarse look. */
 export interface ChildToHold {
   readonly outside: Outside;
-  readonly maps: readonly MapWithKeys[];
+  readonly looks: readonly Looks[];
+  /** Where the looks of its maps on earlier dates stand. */
+  readonly earlier: readonly EarlierLooks[];
 }
 
 /** The page with all that lies directly in a thing, as it is seen from outside. */
 export function pageOfChildren(of: Id, children: readonly ChildToHold[]): Promise<PageFile> {
   const grids = emptyGrids();
-  const entries = children.map(({ outside, maps }): Child => {
-    const looks = maps.flatMap((map) => {
-      return map.sheets.flatMap((sheet, at) => looksOf(map, sheet, map.looks[at] ?? [], grids));
-    });
-    return { outside, looks };
+  const entries = children.map(({ outside, looks, earlier }): Child => {
+    return {
+      outside,
+      looks: looks.flatMap(({ entries, grids: all }) => entries.map((entry) => counted(entry, all, grids))),
+      ...(earlier.length > 0 && { earlier }),
+    };
   });
   const [count, ofGrids] = [entries.length, grids.all.length];
   return contentPage(
@@ -52,6 +55,6 @@ export async function tooLarge(
     `What "${of}" holds of the things in it takes ${inKiB(file.length)}, and it may take no more than ${MOST_KIB} KiB.`,
     'Whoever chooses one of them waits for this page. Each of them takes, by itself:',
     ...byWeight,
-    'Give the maps of the largest fewer layers, or fewer dates. Or put some of the things into one of their own.',
+    'Give the maps of the largest fewer layers. Or put some of the things into one of their own.',
   ].join('\n');
 }

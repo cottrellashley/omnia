@@ -2,16 +2,18 @@ import type { Id } from '../../contract/names.ts';
 import type { PageAddress, PageName } from '../../contract/pages.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
-import type { Centre, Chosen, Crossing, Eye, Need, Plan } from '../plan/plan.ts';
+import type { Ball, Centre, Chosen, Crossing, Eye, Need, Plan } from '../plan/plan.ts';
+import { pagesOf } from './cuts.ts';
 import { type BallSeen, type GlobesRead, globesRead } from './globe.ts';
 import { lightIn } from './light.ts';
 import { staysRead } from './lives.ts';
+import { type LooksAsked, looksAsked } from './looks.ts';
 import { fromMiddle } from './perspective.ts';
 import { goneInto, type Here, middleOfSubject, type PageInside, roundOf } from './round.ts';
 import { halvesOf, inShares } from './shares.ts';
 import { NO_SPACE, spaceIn } from './space.ts';
 import { type Stand, standOf } from './stand.ts';
-import { ballsCloseBy, orbitsSeen, thingsSeen } from './things.ts';
+import { ballsCloseBy, ballsWithLooks, orbitsSeen, thingsSeen } from './things.ts';
 import { bodyUnder, lastOf, wayTo } from './tree.ts';
 import { type Along, waysThrough } from './ways.ts';
 import { GROUND_JOIN, leftSince, sizeOf } from './widths.ts';
@@ -29,6 +31,8 @@ interface Scene {
   readonly closest: readonly (Here | undefined)[];
   /** The balls whose maps are drawn from tiles, from the middle of the picture outward. */
   readonly balls: readonly BallSeen[];
+  /** The pages with coarse looks on dates that the pages with outsides do not tell. */
+  readonly looks: LooksAsked;
 }
 
 /** What lies in a picture, or nothing while it is not known where the chosen thing is. */
@@ -38,8 +42,10 @@ function sceneOf(known: Known, view: View, window: Window): Scene | undefined {
   const ways = waysThrough(known, view, stand);
   const { things: here, lamps: shining, pages } = roundOf(known, ways, view);
   const closest = ways.map((along) => closestOn(along, here));
-  const balls = ballsCloseBy(here, stand, view, halvesOf(window));
-  return { stand, ways, here, shining, pages, closest, balls };
+  const halves = halvesOf(window);
+  const balls = ballsCloseBy(here, stand, view, halves);
+  const looks = looksAsked(known, ballsWithLooks(here, stand, halves), view);
+  return { stand, ways, here, shining, pages, closest, balls, looks };
 }
 
 /** What a picture has to be known by before anybody can say which tiles it shows. A plan says far more. */
@@ -47,11 +53,26 @@ export interface Outlook {
   readonly balls: readonly BallSeen[];
   /** The pages that say what is there, as far as they are not held. */
   readonly needs: readonly Need[];
+  /** Pages with coarse looks that are good to have besides, held or not. */
+  readonly besides: readonly Need[];
 }
 
 export function outlookOf(known: Known, view: View, window: Window): Outlook {
   const scene = sceneOf(known, view, window);
-  return { balls: scene?.balls ?? [], needs: needsOfThings(pagesOfThings(known, view), scene) };
+  const { balls = [], looks: { now, besides } = NO_LOOKS } = scene ?? {};
+  const needs = needsOfThings(pagesOfThings(known, view), scene);
+  return {
+    balls,
+    needs: [...needs, ...needsOfLooks(known, now)],
+    besides: [...new Set(besides)].map((page) => ({ looks: page })),
+  };
+}
+
+const NO_LOOKS: LooksAsked = { now: [], besides: [] };
+
+/** Of some pages with coarse looks, those that are not held. */
+function needsOfLooks(known: Known, pages: readonly PageName[]): readonly Need[] {
+  return [...new Set(pages)].flatMap((page) => (known.looks(page) ? [] : [{ looks: page }]));
 }
 
 /** The pages that say what is there and are not held, first things first. */
@@ -70,12 +91,12 @@ function needsOfThings({ missing }: PagesOfThings, scene: Scene | undefined): re
 export function planOf(known: Known, view: View, window: Window): Plan {
   const scene = sceneOf(known, view, window);
   if (!scene) return planOfNothing(known, view, window);
-  const { stand, here, shining, pages, closest, balls } = scene;
+  const { stand, here, shining, pages, closest, balls, looks } = scene;
   const { width } = stand;
   const halves = halvesOf(window);
   const read = globesRead(known, view, window, balls);
   const standing = staysRead(known, view, window, balls);
-  const things = thingsSeen(here, stand, view, halves, read);
+  const things = thingsSeen(known, here, stand, view, halves, read);
   const drawnAsBall = new Set(things.flatMap(({ thing, ball }) => (ball ? [thing] : [])));
   const asked = pagesOfThings(known, view);
   const light = lightIn(here, width, (thing) => drawnAsBall.has(thing));
@@ -100,13 +121,24 @@ export function planOf(known: Known, view: View, window: Window): Plan {
         ...new Set([
           ...asked.outsides,
           ...pages.filter(({ isHeld }) => isHeld).map(({ page }) => page),
+          ...things.flatMap(({ ball }) => (ball ? pagesOfLooks(ball) : [])),
           ...read.restsOn.pages,
           ...standing.restsOn.pages,
         ]),
       ],
     },
-    needs: [...needsOfThings(asked, scene), ...read.needs, ...standing.needs],
+    needs: [
+      ...needsOfThings(asked, scene),
+      ...needsOfLooks(known, looks.now),
+      ...read.needs,
+      ...standing.needs,
+    ],
   };
+}
+
+/** The pages that the coarse looks of a ball are read from. */
+function pagesOfLooks({ layers }: Ball): readonly PageName[] {
+  return layers.flatMap(({ faces }) => faces.flatMap((shown) => [...pagesOf(shown)]));
 }
 
 /** The plan while it is not known where the chosen thing is, or where the release holds no such thing. */

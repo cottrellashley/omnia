@@ -1,6 +1,6 @@
 import { directionOf } from '../../contract/directions.ts';
 import type { Id } from '../../contract/names.ts';
-import type { Child, Outside } from '../../contract/outside.ts';
+import type { Outside } from '../../contract/outside.ts';
 import type { PageName } from '../../contract/pages.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import { isThere } from '../../contract/time/life.ts';
@@ -8,6 +8,7 @@ import type { View } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
 import { type BallAt, ballAt, lightOf } from './balls.ts';
 import { type Fixed, fixedIn, fromParent } from './fixed.ts';
+import type { HeldBall } from './looks.ts';
 import { type PlaceOnGround, placeOnGround, sideAt } from './over.ts';
 import { eyeOverPlace, inTheWay, widthAt } from './perspective.ts';
 import { type GroundSeen, groundSeen, type Stand, seenIn } from './stand.ts';
@@ -45,7 +46,7 @@ export interface Here {
   /** The way that it lies on. Of a thing beside the ways, nobody knows what lies in it. */
   readonly along?: Along;
   /** The record that its parent holds of it, and the page that this is on. */
-  readonly held?: { readonly child: Child; readonly page: PageName };
+  readonly held?: HeldBall;
 }
 
 /** The page that holds all that lies in a thing on a way. */

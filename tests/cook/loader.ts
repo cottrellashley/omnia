@@ -1,17 +1,19 @@
 import { type TileEntry, type TileKey, tilesByKey } from '../../contract/directory.ts';
 import { acrossGrid, distanceOf } from '../../contract/grids.ts';
 import type { LivesOutside, StaysPage } from '../../contract/lives.ts';
+import { pageOfLooksAt } from '../../contract/looks.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Cut, MapOutside } from '../../contract/outside.ts';
 import { type Content, contentIn, unpacked } from '../../contract/page-file.ts';
 import { type PageLink, type PageName, tileOver } from '../../contract/pages.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import { pieceAt } from '../../contract/tiles-by-date.ts';
-import { type ExactDate, isDuring } from '../../contract/time/dates.ts';
+import { compareDates, type ExactDate, isDuring } from '../../contract/time/dates.ts';
 import { notchAt, shareGone } from '../../contract/time/notches.ts';
 import type { Directory } from '../../cook/directory/reader.ts';
 import type { Shelf } from '../../cook/shelf.ts';
-import { fileOf } from './cooked.ts';
+import { type Cooked, entriesAt, fileOf } from './cooked.ts';
+import type { Sheet } from './truth.ts';
 
 /*
  * Reads a cooked world as the engine will: by the contract alone. It knows nothing of how the cook works, so what it
@@ -79,6 +81,33 @@ export function distanceAt<Grid>(
   };
   const [first, second] = [readerOf(cut), next && readerOf(next)];
   return (place) => (second ? (1 - share) * first(place) + share * second(place) : first(place));
+}
+
+/**
+ * Finds the coarse look of a sheet on a face at a date: on the page of all that lies in the same thing, or on the page of
+ * a level in time that this one names for earlier dates.
+ */
+export async function lookAt(
+  { directory, shelf }: Pick<Cooked, 'directory' | 'shelf'>,
+  { map, layer, plate }: Sheet,
+  face: number,
+  date: ExactDate,
+  halved = 0,
+) {
+  const [entry] = await entriesAt(directory, { holds: 'thing', of: map.of });
+  const page = await opened(shelf, entry?.way.at(-2)?.inside ?? '');
+  const child = 'children' in page && page.children.find(({ outside }) => outside.id === map.of);
+  if (!child) throw new Error(`No page holds "${map.of}" for its parent.`);
+  const earlier = child.earlier?.find((earlier) => earlier.map === map.name);
+  const isEarlier = earlier && compareDates(date, earlier.until) < 0;
+  const link = isEarlier && pageOfLooksAt(earlier.levels[halved] ?? [], date);
+  const other = link && (await opened(shelf, link.page));
+  const { looks, grids } = other && 'looks' in other ? other : { looks: child.looks, grids: page.grids };
+  const look = looks.find((look) => {
+    return look.map === map.name && look.layer === layer.name && look.plate === plate && look.face === face;
+  });
+  const shown = shownAt(look?.cuts ?? [], date);
+  return { shown, read: distanceAt(shown, ({ grid }) => grids[grid] as Uint8Array) };
 }
 
 /** Every grid that some cuts name, opened. */

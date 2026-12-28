@@ -434,7 +434,7 @@ export interface CloudSeen extends Part {
 export interface RestsOn {
   /** The pages of the directory. */
   readonly directory: readonly PageAddress[];
-  /** The pages of content: the outsides, the tiles that are drawn, and what stands on the ground. */
+  /** The pages of content: the outsides, the coarse looks, the tiles that are drawn, and what stands on the ground. */
   readonly pages: readonly PageName[];
 }
 
@@ -442,5 +442,6 @@ export interface RestsOn {
 export type Need =
   | { readonly directory: PageAddress }
   | { readonly outsides: PageName }
+  | { readonly looks: PageName }
   | { readonly tile: PageName; readonly bytes: number }
   | { readonly stays: PageName; readonly bytes: number };

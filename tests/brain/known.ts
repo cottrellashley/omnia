@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { Cloud } from '../../contract/clouds.ts';
 import type { ThingEntry, TileEntry } from '../../contract/directory.ts';
+import type { EarlierLooks, LooksLink } from '../../contract/looks.ts';
 import type { Id } from '../../contract/names.ts';
 import type {
   Child,
@@ -44,6 +45,8 @@ export interface Block {
   readonly world: World;
   readonly things: ReadonlyMap<Id, ThingEntry>;
   readonly outsides: ReadonlyMap<PageName, readonly Child[]>;
+  /** The coarse looks on dates that the outsides do not tell. */
+  readonly looks: ReadonlyMap<PageName, readonly LookEntry[]>;
   /** What the directory says of the tiles in one tile. Where it has no page for them, it says nothing. */
   tilesIn(address: PageAddress): readonly TileEntry[];
 }
@@ -72,6 +75,7 @@ export function blockOf(world: World): Block {
     world,
     things: new Map(things),
     outsides: new Map(children),
+    looks: new Map(),
     tilesIn(address) {
       const key = wordOf(address);
       const known = pages.get(key);
@@ -124,7 +128,7 @@ export function cutByDate(block: Block): Block {
   );
   const pages = new Map<string, readonly TileEntry[]>();
   return {
-    world: block.world,
+    ...block,
     things: new Map(things),
     outsides: new Map(outsides),
     tilesIn({ piece, ...address }) {
@@ -140,6 +144,70 @@ export function cutByDate(block: Block): Block {
       return made;
     },
   };
+}
+
+/** How many keys the coarse look of a map has in `withHistory`, and how many of them stand on a page. */
+export const HISTORY = { keys: 80, onAPage: 5 };
+
+/**
+ * The same block with a long history of the coarse look of every map, up to the present or to its end. The keys lie
+ * closer together the later they are, and each names a grid of its own number, from 0. The page of the parent tells the
+ * last of them, and the others stand on pages of their own.
+ */
+export function withHistory(block: Block): Block {
+  const looks = new Map<PageName, readonly LookEntry[]>();
+  const { keys, onAPage } = HISTORY;
+  const aged = (child: Child): Child => {
+    const { outside } = child;
+    const earlier = outside.maps.map((map): EarlierLooks => {
+      const dates = datesOfLooks(block, outside, map);
+      const until = dates[keys - onAPage] as ExactDate;
+      const levels: LooksLink[][] = [];
+      for (let halved = 0; levels.at(-1)?.length !== 1; halved += 1) {
+        const kept = [...dates.keys()].filter((at) => at < keys - onAPage && at % 2 ** halved === 0);
+        const pages = Array.from({ length: Math.ceil(kept.length / onAPage) }, (_, at) => {
+          const told = kept.slice(at * onAPage, (at + 1) * onAPage);
+          const page = nameFrom('looks', outside.id, map.name, halved, at);
+          const next = kept[(at + 1) * onAPage];
+          looks.set(page, historyOf(child, map.name, told, dates, next === undefined ? until : dates[next]));
+          return { from: dates[told[0] as number] as ExactDate, page };
+        });
+        levels.push(pages);
+      }
+      return { map: map.name, until, levels };
+    });
+    const last = Array.from({ length: onAPage }, (_, at) => keys - onAPage + at);
+    const inside = outside.maps.flatMap((map) =>
+      historyOf(child, map.name, last, datesOfLooks(block, outside, map)),
+    );
+    return { outside, looks: inside, ...(earlier.length > 0 && { earlier }) };
+  };
+  const outsides = [...block.outsides].map(([page, children]): [PageName, Child[]] => {
+    return [page, children.map(aged)];
+  });
+  return { ...block, outsides: new Map(outsides), looks };
+}
+
+/** The dates of the keys that the coarse look of a map has in `withHistory`. Each step is shorter than the one before it. */
+export function datesOfLooks({ world }: Block, { life }: Outside, map: MapOutside): ExactDate[] {
+  const { start, end } = map.life ?? life;
+  const last = end?.date ?? world.release.present;
+  return Array.from({ length: HISTORY.keys }, (_, at) => {
+    const left = Math.round((last.day - start.date.day) * (1 - at / HISTORY.keys) ** 3);
+    return at === 0 ? start.date : { day: last.day - left, nanoseconds: 0 };
+  });
+}
+
+/** What a page says of a map whose keys stand on it. */
+function historyOf(
+  { looks }: Child,
+  map: string,
+  told: readonly number[],
+  dates: readonly ExactDate[],
+  end: ExactDate = AFTER_ALL,
+): LookEntry[] {
+  const cuts = told.map((grid) => ({ from: dates[grid] as ExactDate, grid }));
+  return looks.filter((look) => look.map === map).map((look) => ({ ...look, cuts, end }));
 }
 
 function latest(one: ExactDate, other: ExactDate): ExactDate {
@@ -168,7 +236,7 @@ export interface Held {
   readonly directory: ReadonlySet<string>;
 }
 
-export function knownIn({ world, things, outsides, tilesIn }: Block, held?: Held): Known {
+export function knownIn({ world, things, outsides, looks, tilesIn }: Block, held?: Held): Known {
   const { name: release, firstView } = world.release;
   const isHeld = (page: PageName) => held === undefined || held.pages.has(page);
   const has = (address: PageAddress) => held === undefined || held.directory.has(wordOf(address));
@@ -200,6 +268,7 @@ export function knownIn({ world, things, outsides, tilesIn }: Block, held?: Held
     outside: (id) => outsideOn(id)?.outside,
     outsideFrom: (id) => outsideOn(id)?.page,
     children: (inside) => (isHeld(inside) ? outsides.get(inside) : undefined),
+    looks: (page) => (isHeld(page) ? looks.get(page) : undefined),
     tiles(of, map, over, piece) {
       const address: PageAddress = {
         release,
@@ -237,6 +306,7 @@ export function isIn({ pages, directory }: Held, page: Need): boolean {
 /** The name of a page of content. */
 function nameOf(need: Exclude<Need, { readonly directory: PageAddress }>): PageName {
   if ('outsides' in need) return need.outsides;
+  if ('looks' in need) return need.looks;
   return 'stays' in need ? need.stays : need.tile;
 }
 
