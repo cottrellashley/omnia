@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { addSpan } from '../../contract/time/dates.ts';
+import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import type { Shown } from '../../engine/act/notices.ts';
@@ -26,8 +27,8 @@ import { Visitor } from './visitor.ts';
 
 afterEach(() => vi.unstubAllGlobals());
 
-/** So few places that a picture of the ground wants more than there are. */
-const NARROW: Places = { tiles: 24, outsides: 6, stays: 6, directory: 40 };
+/** So little room that a picture of the ground wants more than there is. */
+const NARROW: Places = { tiles: 24, outsides: 6, stays: 6, directory: 2 * 2 ** 20 };
 
 interface Fault {
   readonly name: string;
@@ -212,6 +213,52 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       expect(visitor.untilSettled()).toBeLessThan(3_000);
     }
     expect(coarse).toBeGreaterThan(5);
+  });
+
+  test('over a dead line a choice waits, and all else is done at once', () => {
+    const date = addSpan(world.release.start, { days: 1, nanoseconds: 0 });
+    const others: Action[] = [
+      { date },
+      { zoom: 0.5 },
+      { turn: [0.1, 0] },
+      { pace: { days: 1, nanoseconds: 0 } },
+    ];
+    let waited = 0;
+    for (const { id } of world.things) {
+      const host = new Host(pages);
+      const { visitor, shown } = watched(host);
+      visitor.untilSettled();
+      visitor.goOn(1_000);
+      expect(visitor.lines).toEqual([{ line: 'sound' }]);
+      host.line = 'cut';
+      const choice = visitor.act({ choose: id });
+      visitor.goOn(1_500);
+      if (!visitor.isWaiting(choice)) continue;
+      waited += 1;
+      shown.length = 0;
+      const { chosen } = visitor.view;
+      others.push(others.shift() as Action);
+      for (const action of others) {
+        const number = visitor.act(action);
+        visitor.goOn(40);
+        expect(visitor.isWaiting(number), JSON.stringify(action)).toBe(false);
+      }
+      // Nor does a link to it take away the picture that stands. And after a breakdown of the chip that is back.
+      visitor.act({ pace: STILL });
+      visitor.act({ open: { ...firstView, angles: { stars: [0, 0] }, chosen: id, date } });
+      visitor.goOn(5_000);
+      expect(visitor.waiting).toBe(1);
+      expect(shown.every(({ view, settled }) => view.chosen === chosen && settled !== 'not here yet')).toBe(
+        true,
+      );
+      expect(visitor.lines.at(-1)).toEqual({ line: 'dead', why: 'The line is cut.' });
+      const { view } = visitor;
+      const { visitor: again } = watched(host, { first: view });
+      again.goOn(500);
+      expect(again.shown).toMatchObject({ view, settled: visitor.shown?.settled });
+      host.line = 'sound';
+    }
+    expect(waited).toBeGreaterThan(1);
   });
 
   test('in a room that holds one picture and no more, what was on its way for the view before drives nothing out', () => {

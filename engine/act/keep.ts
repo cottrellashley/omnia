@@ -34,6 +34,8 @@ export function keepWorker({ freshCanvas, opening, hear, onStays }: Needs): Kept
   let fetchers: KeptFetchers | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let wait = 0;
+  /** Whether the last worker could not be loaded. */
+  let isUnloaded = false;
   start();
   return {
     say: (message) => running?.port.postMessage(message),
@@ -54,6 +56,8 @@ export function keepWorker({ freshCanvas, opening, hear, onStays }: Needs): Kept
       running = { worker, port };
       port.postMessage({ opening: opening() } satisfies ToEngine);
       port.onmessage = ({ data }: MessageEvent<Notice | { stayEvent: StayEvent }>) => {
+        if (isUnloaded) hear({ line: 'sound' });
+        isUnloaded = false;
         if ('stayEvent' in data) {
           tellStays(data.stayEvent);
           return;
@@ -62,10 +66,12 @@ export function keepWorker({ freshCanvas, opening, hear, onStays }: Needs): Kept
         hear(data);
       };
       port.onmessageerror = () => broke('said something', 'This page cannot read it.');
-      // A browser that cannot load the worker gives no message.
       worker.onerror = ({ message }) => {
-        if (message) broke('broke', message);
-        else broke('could not be loaded', 'Load the page again.');
+        if (message) return broke('broke', message);
+        // A browser that cannot load the worker gives no message. Mostly the line is down, and it may come back.
+        isUnloaded = true;
+        hear({ line: 'dead', why: 'The engine could not be loaded.' });
+        startAnother(0);
       };
     } catch (error) {
       broke('could not be started', error instanceof Error ? error.message : String(error));

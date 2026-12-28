@@ -1,7 +1,7 @@
 # D-0054: The engine is joined, and two small worlds lie at a public link
 
 - Date: 28 December 2026
-- Status: accepted. It ends what [D-0053](0053-one-door.md) and [D-0069](0069-how-pages-are-fetched-and-taken-in.md) left open. How many pages the page holds is a proposal, as every limit is until a laptop has measured it
+- Status: accepted. It ends what [D-0053](0053-one-door.md) and [D-0069](0069-how-pages-are-fetched-and-taken-in.md) left open. How many pages the page holds is a proposal, as every limit is until a laptop has measured it. The room for the directory goes by bytes since [D-0163](0163-each-map-has-its-own-pages.md), and no longer by 128 pages
 - Decided by: the agent that searches for faults, for changes 0010 and 0011
 - Raised by: change 0010. The cook, the loader, the brain, the loop and the page were each built and tested alone, and nothing said how a question of the brain reaches the loader
 
@@ -42,7 +42,7 @@
 
 ## What it gives up
 
-- **While the page of a thing is not here, a click on it changes nothing yet.** Over a dead line it waits until the line is back. Only the page can say so, because it knows that its action has no answer. Gate 7 asked for a plain "not here yet" at once after a jump, and now asks for it from the first page on.
+- **While the page of a thing is not here, a click on it changes nothing yet.** Over a dead line it waits until the line is back, and the page says that nothing comes ([D-0056](0056-the-page-says-what-it-waits-for.md)). Gate 7 asked for a plain "not here yet" at once after a jump, and now asks for it from the first page on.
 - **The notice cannot tell a globe of which nothing has come from one that is coarse.** For both it says "still coarse". The plan has to say of a ball that its looks are not held, and that is being built.
 - **The page of outlines and the page of what lies in a thing do not say how long they are.** The loader takes them for 4,000 bytes. In the tiny worlds they have from 300 to 15,500.
 - **No limit holds the size of a page of the directory.** The heaviest here has 21.5 KB over the line. A map with many more dates could have one that is far heavier, and then 128 of them would not fit.

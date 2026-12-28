@@ -265,6 +265,45 @@ describe('what fails', () => {
     expect(one.wanted.map((page) => one.loader.whyNot(page))).toEqual(Array(30).fill(undefined));
   });
 
+  test('a line that brings nothing for a second is told of, until it brings something or nothing is missing', () => {
+    const one = new Rehearsal();
+    expect(one.loader.line).toBeUndefined();
+    one.wanted = pages(0, 5);
+    one.untilHeld();
+    expect(one.loader.line).toEqual({ line: 'sound' });
+    const dead = { line: 'dead', why: 'The line is cut.' };
+    one.isCut = true;
+    one.jumpTo(pages(5, 5));
+    one.goOn(900);
+    expect(one.loader.line).toBeUndefined();
+    one.goOn(200);
+    expect(one.loader.line).toEqual(dead);
+    // The view goes back to where all of it is here. Nobody waits for the line there.
+    one.jumpTo(pages(0, 5));
+    one.goOn(1_100);
+    expect(one.loader.line).toEqual({ line: 'sound' });
+    one.jumpTo(pages(5, 5));
+    one.goOn(1_100);
+    expect(one.loader.line).toEqual(dead);
+    one.isCut = false;
+    one.untilHeld();
+    expect(one.loader.line).toEqual({ line: 'sound' });
+  });
+
+  test('a line that falls silent is told of once a page is given up, and a kept page says nothing of the line', () => {
+    const one = new Rehearsal();
+    one.line.become(0, 60);
+    one.wanted = pages(0, 5);
+    one.goOn(9_900);
+    expect(one.loader.line).toBeUndefined();
+    one.goOn(200);
+    expect(one.loader.line).toMatchObject({ line: 'dead' });
+    one.kept.add('page 0');
+    one.goOn(2_000);
+    expect(one.held).toEqual(new Set(['page 0']));
+    expect(one.loader.line).toMatchObject({ line: 'dead' });
+  });
+
   test('what never comes is given up, called back and asked for again. If it comes after all, nobody looks at it', () => {
     const one = new Rehearsal();
     one.wanted = pages(0, 5);

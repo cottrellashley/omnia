@@ -138,7 +138,7 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
       'line.directory',
       { 'a picture of # x #': ['widthPixels', 'heightPixels'], '# or fewer': 'atMostPages' },
     ],
-    'Pages of the directory that it needs for its tiles in all, over both levels that it mixes and all the plates in it':
+    'Pages of the directory that it needs for the tiles of each map, over both levels that it mixes and all the plates in the map':
       ['line.directoryInAll', { '# or fewer': 'atMostPages' }],
     'Pages of the directory that it needs besides, for what stands on the ground': [
       'line.directoryOfLives',

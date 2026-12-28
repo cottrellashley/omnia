@@ -27,6 +27,7 @@ let going: Pace | ByFlow = 'flow';
 // The build cooks both worlds into the site, each into a folder under the name of its release.
 const release = new URL(`/worlds/${world}/`, location.href).href;
 const place = byId('place');
+byId('unstarted').remove();
 const engine = openEngine(place, { release, ...(asked?.value && { view: asked.value }) });
 const act = (action: Action) => engine.act(action);
 
@@ -57,6 +58,7 @@ function hear(notice: Notice): void {
   if ('opened' in notice) panel.opened(notice.opened);
   else if ('refused' in notice) panel.refused(notice);
   else if ('chip' in notice) panel.chip(notice);
+  else if ('line' in notice) panel.line(notice);
   else if ('broken' in notice) panel.broken(notice.broken);
   else {
     last = notice;
