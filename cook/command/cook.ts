@@ -82,6 +82,7 @@ const SORTS: Readonly<Record<CookRecord['makings'][number]['sort'], string>> = {
   tile: 'Tiles of maps',
   heights: 'Tiles of heights',
   outsides: 'What a thing holds of those in it',
+  looks: 'Coarse looks of maps, on earlier dates',
   outlines: 'Outlines of maps, whole',
   stays: 'What stands on the ground',
   root: 'The directory: its root',

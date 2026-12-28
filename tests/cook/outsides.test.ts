@@ -10,6 +10,7 @@ import type { World } from '../../contract/world.ts';
 import { blockOf } from '../../cook/block.ts';
 import { withKeys } from '../../cook/map/draw.ts';
 import { mapsToCut } from '../../cook/map/sheets.ts';
+import { looksOf } from '../../cook/outside/looks.ts';
 import { naming, outsideOf } from '../../cook/outside/outside.ts';
 import { pageOfChildren, tooLarge } from '../../cook/outside/page.ts';
 import { distanceTo, reachOf } from '../../cook/outside/sizes.ts';
@@ -221,7 +222,8 @@ async function pageIn(world: World) {
   const maps = await Promise.all(mapsToCut(block).map((map) => withKeys(map, memory)));
   const children = block.children('block:small/space').map((id) => ({
     outside: outsideOf(block, id),
-    maps: maps.filter(({ map }) => map.of === id),
+    looks: maps.filter(({ map }) => map.of === id).map((map) => looksOf(map).inside),
+    earlier: [],
   }));
   return { children, page: await pageOfChildren('block:small/space', children) };
 }
@@ -229,18 +231,21 @@ async function pageIn(world: World) {
 test('a page of outsides that is too large is refused, and says which child weighs how much', async () => {
   const few = await pageIn(crowded([4]));
   expect(await tooLarge('block:small/space', few.children, few.page)).toBeUndefined();
-  const many = await pageIn(crowded([10, 60, 30]));
+  // The page has room for the looks of a few globes. It tells each of them on as many dates as fit a share of it.
+  const many = await pageIn(crowded([4, 30, 30, 30, 30, 30, 30]));
   const [first, wait, ...weights] =
     (await tooLarge('block:small/space', many.children, many.page))?.split('\n') ?? [];
   expect(first).toMatch(
     /^What "block:small\/space" holds of the things in it takes \d+\.\d KiB, and it may take no more than 128 KiB\.$/,
   );
   expect(wait).toBe('Whoever chooses one of them waits for this page. Each of them takes, by itself:');
-  expect(weights.slice(0, -1).map((line) => line.replace(/^ +[\d.]+ KiB {2}/, ''))).toEqual([
-    '"block:small/globe-1"',
-    '"block:small/globe-2"',
-    '"block:small/globe-0"',
-    '"block:small/globe"',
+  const told = weights.slice(0, -1).map((line) => / +([\d.]+) KiB {2}"block:small\/(.*)"/.exec(line) ?? []);
+  expect(told.map(([, , name]) => name).sort()).toEqual([
+    'globe',
+    ...[0, 1, 2, 3, 4, 5, 6].map((at) => `globe-${at}`),
   ]);
-  expect(weights.at(-1)).toMatch(/^Give the maps of the largest fewer layers, or fewer dates\./);
+  const sizes = told.map(([, size]) => Number(size));
+  expect(sizes).toEqual(sizes.toSorted((one, other) => other - one));
+  expect(told.at(-1)?.[2]).toBe('globe');
+  expect(weights.at(-1)).toMatch(/^Give the maps of the largest fewer layers\./);
 });
