@@ -40,7 +40,9 @@ interface Look {
   /** Set where such a body has no ground: what is seen of it is light, gas or cloud. So it is never drawn in ink. */
   readonly groundless?: true;
   /** What goes on below the finest pixel of a map of such a body: one of the patterns in `grains.wgsl`. */
-  readonly grain?: 'struck' | 'dusty' | 'cracked' | 'rough' | 'cloudy';
+  readonly grain?: 'struck' | 'cracked' | 'rough' | 'cloudy';
+  /** How strong that is. Without it, 1. */
+  readonly grained?: number;
   /** Whether plants grow on its land. Then the colours in a picture of it are told fuller than they are. */
   readonly living?: boolean;
   /** Its colour from so far off that nothing else of it is seen. The most of the three is 1, as a mark is always bright. */
@@ -68,7 +70,14 @@ const LOOKS: Readonly<Record<string, Look>> = {
   plains: { code: plainsCode, afar: [1, 0.74, 0.5] },
   heights: { code: heightsCode, afar: [1, 0.68, 0.48] },
   dust: { code: dustCode, afar: [1, 0.8, 0.56] },
-  'red dust': { code: redDustCode, air: DUSTY_AIR, hills: DUSTY, grain: 'dusty', afar: [1, 0.59, 0.34] },
+  'red dust': {
+    code: redDustCode,
+    air: DUSTY_AIR,
+    hills: DUSTY,
+    grain: 'struck',
+    grained: 0.6,
+    afar: [1, 0.59, 0.34],
+  },
   'pale gas': { code: paleGasCode, groundless: true, grain: 'cloudy', afar: [1, 0.85, 0.6] },
   'blue gas': { code: blueGasCode, groundless: true, grain: 'cloudy', afar: [0.36, 0.67, 1] },
   'hazy gas': { code: hazyGasCode, groundless: true, grain: 'cloudy', afar: [0.64, 0.95, 1] },
@@ -134,7 +143,16 @@ export function piecesOfLooks(
     const numbers = looks.filter(([, look]) => look.grain === grain).map(([name]) => numberOfLook(name));
     return `    case ${numbers.join(', ')}: { return ${grain}_grain(spot, mapped); }`;
   });
+  const much = looks.flatMap(([name, { grained }]) => {
+    return grained === undefined ? [] : [`    case ${numberOfLook(name)}: { return ${grained}; }`];
+  });
   const patterns = `
+fn much_of_pattern(look: u32) -> f32 {
+  switch look {
+${much.join('\n')}
+    default: { return 1; }
+  }
+}
 fn pattern_of(look: u32, spot: Spot, mapped: f32) -> vec4f {
   switch look {
 ${grains.join('\n')}

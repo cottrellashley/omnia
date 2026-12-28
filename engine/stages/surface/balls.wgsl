@@ -352,19 +352,25 @@ fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) ->
   if PICTURED { seen = picture_at(ball, spot, toward, square, pixel); }
   var ground = matt(vec3f(0));
   let look = balls[ball].look;
+  // A chip builds all looks and all patterns anew for each place that asks for one. So there is one place here for the
+  // pattern below a map and for that below a look, and one for the look that the body has and for the one that it comes from.
+  let is_mapped = PICTURED && seen.share > 0;
+  let grain = grain_of(look, bare, select(LOOKS_END, seen.mapped, is_mapped));
   // Land in a picture hides the body, so nobody works out how that one looks there.
   if !hides_body(seen) {
     let changed = balls[ball].changed;
-    ground = skin_of(look, bare);
-    if changed < 1 { ground = mixed(skin_of(balls[ball].look_before, bare), ground, changed); }
-    let grain = changed * grain_of(look, bare, LOOKS_END);
-    ground.leans += grain.xyz;
-    ground.colour *= max(1 + grain.w, 0.2);
+    for (var turn = select(1u, 0u, changed < 1); turn < 2; turn += 1) {
+      let one = skin_of(select(look, balls[ball].look_before, turn == 0), bare);
+      ground = mixed(ground, one, select(changed, 1.0, turn == 0));
+    }
+    if !is_mapped {
+      ground.leans += changed * grain.xyz;
+      ground.colour *= max(1 + changed * grain.w, 0.2);
+    }
   }
-  if !PICTURED || seen.share <= 0 { return added(skin, ground, axes, left); }
-  let finer = grained(seen, grain_of(look, bare, seen.mapped));
-  var over = with_picture(ground, finer, balls[ball].living);
-  if seen.share >= 1 { return added(skin, over, axes, left); }
+  if !is_mapped { return added(skin, ground, axes, left); }
+  var over = with_picture(ground, grained(seen, grain), balls[ball].living);
+  if seen.share > 0.999 { return added(skin, over, axes, left); }
   // All that lies under the picture, laid together first: the layers that began before it, and the body itself.
   var under = Skin(vec3f(0), 0, vec3f(0), 1, vec3f(0), 0);
   var rest = 1.0;
