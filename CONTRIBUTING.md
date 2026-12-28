@@ -16,10 +16,11 @@ npm run verify
 
 It runs every check and prints one line for each. A line that says `FAIL` is followed by what is wrong, where, and what to do. A change is ready when every line says `ok` on a clean copy, and GitHub runs the same command on every push and pull request.
 
-Eight more commands help on the way.
+Nine more commands help on the way.
 
 | Command | Does |
 |---|---|
+| `npm test -- tests/cook` | Runs the tests of one folder or one file, and gives each as long as the one command does |
 | `npm run fix` | Lays the code out again, and mends the mistakes that a tool can mend safely |
 | `npm run tables` | Makes the files that code reads again, from the tables of limits, gates and folders in `docs/` |
 | `npm run approve` | Draws every photograph again, and makes it the last picture on purpose. "The photographs" below says when |
@@ -69,7 +70,7 @@ The cook gives the same recipes the same pages on every machine. So `tests/cook/
 Where you change a recipe of a tiny world, or the cook, on purpose, make these files again and look at which lines differ:
 
 ```
-npx vitest run tests/cook/worlds.test.ts -u --testTimeout=60000 --hookTimeout=60000
+npm test -- tests/cook/worlds.test.ts -u
 ```
 
 A line that you did not mean to change is a fault. If only the other processor differs, the cook has used a sum that machines round in their own way. `contract/angles.ts` says which do not.
