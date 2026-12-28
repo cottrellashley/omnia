@@ -13,13 +13,17 @@ interface Told {
 
 /** Opens the chip of a browser that tells this of it. Older browsers tell some of it outside of `info`. */
 async function opened(info: Told, outside: Told = {}) {
+  const device = {
+    createBuffer: ({ size }: GPUBufferDescriptor) => ({ getMappedRange: () => new ArrayBuffer(size) }),
+  };
   const adapter = {
     info: { vendor: '', architecture: '', device: '', description: '', ...info },
     ...outside,
     features: new Set(['timestamp-query', 'shader-f16']),
     limits: { maxTextureDimension2D: 8192 },
-    requestDevice: async () => ({}),
+    requestDevice: async () => device,
   };
+  vi.stubGlobal('GPUBufferUsage', { MAP_WRITE: 1, COPY_SRC: 2 });
   vi.stubGlobal('navigator', { gpu: { requestAdapter: async () => adapter } });
   return (await openChip()).about;
 }

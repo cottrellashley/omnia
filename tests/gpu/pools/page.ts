@@ -29,6 +29,9 @@ const numbers = makeBufferPool(chip, 'numbers', {
   usage: GPUBufferUsage.UNIFORM,
 });
 const pictures = makeTexturePool(chip, 'pictures', { slots: SLOTS, ...PICTURE, format: 'rgba8unorm' });
+// More is sent than the open buffers take, all of it to one slot. What is written to it after that has to stay.
+const old = new Uint8Array(4 * PICTURE.width * PICTURE.height);
+for (let sent = 0; sent < chip.sending.bytes; sent += 512) pictures.write(0, old);
 // The slots are filled from the last to the first, so that one written over another would show.
 for (let slot = SLOTS - 1; slot >= 0; slot -= 1) {
   numbers.write(slot, new Float32Array([...colourOf(slot, 'numbers').map((part) => part / 255), 1]));

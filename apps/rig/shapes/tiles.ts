@@ -12,8 +12,10 @@ export const TILE_BYTES = 4 * PIXELS * PIXELS;
 
 export interface Wall {
   readonly pass: DrawPass;
-  /** Sends so many tiles to the chip, over the ones that came longest ago. */
+  /** Sends so many tiles to the chip at once, over the ones that came longest ago. */
   send(tiles: number): void;
+  /** The same with the call that the browser has for it, to compare with. */
+  sendByBrowser(tiles: number): void;
 }
 
 /** A pool of tiles, and a pass that shows them side by side. */
@@ -44,6 +46,11 @@ export async function buildWall(chip: Chip, format: GPUTextureFormat): Promise<W
     entries: [{ binding: 0, resource: pool.texture.createView({ dimension: '2d-array' }) }],
   });
   let sent = 0;
+  const each = (count: number, write: (slot: number, tile: Uint8Array<ArrayBuffer>) => void) => {
+    for (const end = sent + count; sent < end; sent += 1) {
+      write(sent % slots, tiles[Math.floor(sent / 7) % tiles.length] ?? new Uint8Array());
+    }
+  };
   return {
     pass: {
       name: 'tiles',
@@ -55,9 +62,16 @@ export async function buildWall(chip: Chip, format: GPUTextureFormat): Promise<W
       },
     },
     send(count) {
-      for (const end = sent + count; sent < end; sent += 1) {
-        pool.write(sent % slots, tiles[Math.floor(sent / 7) % tiles.length] ?? new Uint8Array());
-      }
+      each(count, pool.write);
+      // The next picture would do this first. It belongs to the sending, so it is timed with it.
+      chip.sending.carry();
+    },
+    sendByBrowser(count) {
+      const { texture } = pool;
+      each(count, (slot, tile) => {
+        const layout = { bytesPerRow: 4 * PIXELS };
+        device.queue.writeTexture({ texture, origin: [0, 0, slot] }, tile, layout, [PIXELS, PIXELS]);
+      });
     },
   };
 }
