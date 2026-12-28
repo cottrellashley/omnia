@@ -5,6 +5,9 @@ import type { Outside } from '../../contract/outside.ts';
 import type { Fault } from '../../contract/reading.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
+import { blockOf } from '../../cook/block.ts';
+import { thingEntry } from '../../cook/directory/things.ts';
+import { outsideOf } from '../../cook/outside/outside.ts';
 import { dateIn, inOne } from '../oracles/time.ts';
 import { filesOf, tinyWorld, WORLDS, worldIn } from '../worlds/worlds.ts';
 
@@ -62,6 +65,18 @@ test.for([
     { away: { since: 1e300, by: [0, 0, 0], turned: 0 } },
     ['away', 'since'],
     OFF_THE_RULER,
+  ],
+  [
+    'with a layer that no map has',
+    { layers: ['borders', 'votes'] },
+    ['layers', 'votes'],
+    'No map has a layer "votes" that is shown only when asked. Correct the name, or leave it out.',
+  ],
+  [
+    'with a layer that is always shown',
+    { layers: ['land'] },
+    ['layers', 'land'],
+    'No map has a layer "land" that is shown only when asked. Correct the name, or leave it out.',
   ],
 ] as [what: string, rest: Partial<View>, path: Fault['path'], said: string][])(
   'a view %s does not open',
@@ -136,15 +151,9 @@ phases: [{ radius: 1e20, look: rock, material: rock }]
 evidence: [{ source: block:two/made-up, sure: made up }]
 `;
 
-/** The outside of each thing on the way to another, from the root of the tree on. It is empty where there is no such thing. */
-function wayTo(world: World, id: Id): Outside[] {
-  const thing = world.things.find((thing) => thing.id === id);
-  if (!thing) return [];
-  const parts = world.parts.filter(({ of }) => of === id);
-  const outside: Outside = {
-    ...thing,
-    phases: parts.flatMap((part) => (part.kind === 'body' ? part.phases : [])),
-    maps: parts.flatMap((part) => (part.kind === 'map on a globe' ? part : [])),
-  };
-  return [...(thing.parent === undefined ? [] : wayTo(world, thing.parent)), outside];
+/** The outside of each thing on the way to another, as the cook writes it. There is none where there is no such thing. */
+function wayTo(world: World, id: Id): readonly Outside[] {
+  const block = blockOf(world);
+  if (!block.things.includes(id)) return [];
+  return thingEntry(block, id, (id) => outsideOf(block, id)).way;
 }

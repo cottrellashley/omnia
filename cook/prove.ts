@@ -1,0 +1,82 @@
+import { calendarOf } from '../contract/time/calendar.ts';
+import type { World } from '../contract/world.ts';
+import limits from '../limits/limits.json' with { type: 'json' };
+import { type Block, blockOf } from './block.ts';
+import { holesInCover } from './cover/proof.ts';
+import { requestsTo } from './directory/reach.ts';
+import { type Directory, directoryOn } from './directory/reader.ts';
+import { tilePagesOf } from './directory/tiles.ts';
+import { heaviestOf } from './directory/weights.ts';
+import { mapsToCut } from './map/sheets.ts';
+import type { Shelf } from './shelf.ts';
+import { bytesInWords, datesInWords, widthsInWords } from './words.ts';
+
+/**
+ * Proves a cooked release from its directory, and answers with all that is wrong with it, in words. With no answer, it
+ * is proved that there is something true to show on every date and at every width, that every page is found with few
+ * enough requests, and that no tile is too heavy for the line.
+ */
+export async function faultsIn(world: World, shelf: Shelf): Promise<string[]> {
+  const block = blockOf(world);
+  const directory = directoryOn(shelf, world.release.name);
+  return [
+    ...(await holesInWords(block, directory)),
+    ...(await outOfReach(block, directory, shelf)),
+    ...(await tooHeavy(block, directory)),
+  ];
+}
+
+async function holesInWords(block: Block, directory: Directory): Promise<string[]> {
+  const { value: calendar, fault } = calendarOf(block.release.calendar);
+  if (fault !== undefined) return [fault];
+  const holes = await holesInCover(block, directory);
+  return holes.map(({ thing, dates, widths, said }) => {
+    return [
+      `While "${thing}" is chosen, there is a hole in what the zoom shows`,
+      `  ${datesInWords(dates, calendar)},`,
+      `  ${widthsInWords(widths)}.`,
+      `  ${said}`,
+    ].join('\n');
+  });
+}
+
+const MOST_REQUESTS = limits.line.requests.fromTheRoot;
+
+/** Every page that is there has to be found, and every page that is named has to be there. */
+async function outOfReach(block: Block, directory: Directory, shelf: Shelf): Promise<string[]> {
+  const requests = await requestsTo(directory, block.things);
+  const late = [...requests].filter(([, after]) => after > MOST_REQUESTS);
+  return [
+    ...shelf
+      .names()
+      .flatMap((name) => (requests.has(name) ? [] : [`Nothing in the directory leads to page ${name}.`])),
+    ...[...requests.keys()].flatMap((name) =>
+      shelf.has(name) ? [] : [`The directory leads to page ${name}, and there is none.`],
+    ),
+    ...late.map(([name, after]) => {
+      return `It takes ${after} requests, one after another, to have page ${name}. It may take ${MOST_REQUESTS}.`;
+    }),
+  ];
+}
+
+const MOST_BYTES = limits.content.tile.aboutKB * 1000;
+
+async function tooHeavy(block: Block, directory: Directory): Promise<string[]> {
+  const { value: calendar } = calendarOf(block.release.calendar);
+  const faults: string[] = [];
+  for (const { map, finest } of mapsToCut(block)) {
+    const pages = await tilePagesOf(directory, { of: map.of, name: map.name, finest });
+    const heaviest = heaviestOf(pages.flatMap(({ entries = [] }) => entries));
+    if (!heaviest || heaviest.bytes <= MOST_BYTES) continue;
+    const { bytes, date, tile, most } = heaviest;
+    faults.push(
+      [
+        `A tile of the map "${map.name}" of "${map.of}" takes ${bytesInWords(bytes)} over the line, all its layers together.`,
+        `  A steady zoom leaves room for about ${bytesInWords(MOST_BYTES)}. It is tile ${tile.x}, ${tile.y} of face ${tile.face}`,
+        `  at level ${tile.level}, on ${calendar?.inWords(date)}. Its heaviest layer is "${most.layer}", with ${bytesInWords(most.bytes)}.`,
+        '  Give the map fewer layers, or simpler outlines there.',
+      ].join('\n'),
+    );
+  }
+  return faults;
+}

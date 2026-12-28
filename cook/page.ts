@@ -1,0 +1,54 @@
+import { deflateRawSync } from 'node:zlib';
+import type { AddressOf, Entries } from '../contract/directory.ts';
+import { layOut, listOf } from '../contract/page-file.ts';
+import {
+  type ContentHeader,
+  type DirectoryHeader,
+  hashOf,
+  nameAt,
+  type PageName,
+  VERSION,
+} from '../contract/pages.ts';
+
+/** A page as it goes into its file, with the name that the file bears. */
+export interface PageFile {
+  readonly name: PageName;
+  /** Packed, just as it comes over the line. */
+  readonly file: Uint8Array<ArrayBuffer>;
+}
+
+/** A page of content. It is named by the hash of what it holds. */
+export async function contentPage(
+  head: ContentHeader,
+  entries: readonly unknown[],
+  grids: readonly Uint8Array[],
+): Promise<PageFile> {
+  const page = layOut(head, entries, grids);
+  return { name: await hashOf(page), file: packed(page) };
+}
+
+/** What a page of the directory is to say, and at which address. */
+export type DirectoryPage = {
+  readonly [Sort in keyof Entries]: {
+    readonly address: AddressOf<Sort>;
+    readonly entries: readonly Entries[Sort][];
+  };
+}[keyof Entries];
+
+/** A page of the directory. It is named by the hash of its address. */
+export async function directoryPage({ address, entries }: DirectoryPage): Promise<PageFile> {
+  const head: DirectoryHeader = {
+    contract: VERSION,
+    address,
+    hash: await hashOf(listOf(entries)),
+    entries: entries.length,
+  };
+  return { name: await nameAt(address), file: packed(layOut(head, entries)) };
+}
+
+/** The last level, 9, makes a tile smaller by 2 parts in 100 and takes twice as long. */
+const EFFORT = 8;
+
+function packed(page: Uint8Array): Uint8Array<ArrayBuffer> {
+  return new Uint8Array(deflateRawSync(page, { level: EFFORT }));
+}

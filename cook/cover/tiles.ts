@@ -1,0 +1,217 @@
+import { sineAndCosine } from '../../contract/angles.ts';
+import type { TileEntry } from '../../contract/directory.ts';
+import type { Cut } from '../../contract/outside.ts';
+import { type PageLink, tilesUnder } from '../../contract/pages.ts';
+import type { MapKey } from '../../contract/parts.ts';
+import { NO_PLATE } from '../../contract/places.ts';
+import { timesRound } from '../../contract/shapes.ts';
+import { type Direction, directionIn, TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
+import { compareDates, type ExactDate, type Stretch } from '../../contract/time/dates.ts';
+import { type Notches, notchAt, shareGone } from '../../contract/time/notches.ts';
+import type { Directory } from '../directory/reader.ts';
+import { tilePagesOf } from '../directory/tiles.ts';
+import { type OnTheWay, ringsOnTheWay, WHOLE_WAY } from '../globe/growth.ts';
+import { type Edge, edgesOf, sineSquared } from '../globe/ring.ts';
+import { wordOf } from '../map/entries.ts';
+import { carriedBy } from '../map/keys.ts';
+import type { MapToCut, Sheet } from '../map/sheets.ts';
+import { tilesPassed } from './passed.ts';
+
+/*
+ * What the directory says of the tiles of a map, held against the recipe of the map.
+ *
+ * Each tile has to have something for every date on which the map is there. Where an outline passes through it, that is
+ * a page. Elsewhere it may be a word instead, and the recipe says which: `whole` inside the outlines, and `nothing`
+ * outside all of them. So a gap cannot be hidden by the word "nothing".
+ *
+ * The directory does not say what a page shows. But no page is right both before and after an outline in it has moved, so
+ * one that goes on all the same is found as well.
+ */
+
+/** Something that the directory leaves out or says wrongly, of one tile and for some dates. */
+export interface TileFault {
+  readonly sheet: Sheet;
+  readonly tile: Tile;
+  readonly dates: Stretch;
+  readonly said: string;
+}
+
+export async function faultsInTiles(directory: Directory, cut: MapToCut): Promise<TileFault[]> {
+  const { map, lasts, finest, sheets } = cut;
+  const read = await tilePagesOf(directory, { of: map.of, name: map.name, finest });
+  const pages = read.map((page) => ({
+    ...page,
+    tiles: tilesUnder(page.over).filter(({ level }) => level <= finest),
+  }));
+  return sheets.flatMap((sheet) => {
+    const missing = pages.flatMap(({ tiles, fault: said }): TileFault[] => {
+      return said === undefined ? [] : tiles.map((tile) => ({ sheet, tile, dates: lasts, said }));
+    });
+    const told = pages.flatMap(({ tiles, entries }) => (entries ? toldBy(entries, tiles, sheet) : []));
+    return [...missing, ...faultsInSheet(cut, sheet, told)];
+  });
+}
+
+/** A tile that a page has to speak of, with all that the page says of it in one sheet. */
+interface Told {
+  readonly tile: Tile;
+  readonly entries: readonly TileEntry[];
+}
+
+/** What a page says of each of its tiles. If it speaks of any other, that counts for nothing: nobody looks for it there. */
+function toldBy(entries: readonly TileEntry[], tiles: readonly Tile[], { layer, carrier }: Sheet): Told[] {
+  const ofSheet = entries.filter(({ layer: name, plate = NO_PLATE }) => {
+    return name === layer.name && plate === carrier;
+  });
+  const byTile = Map.groupBy(ofSheet, ({ tile }) => wordOf(tile));
+  return tiles.map((tile) => ({ tile, entries: byTile.get(wordOf(tile)) ?? [] }));
+}
+
+function faultsInSheet(cut: MapToCut, sheet: Sheet, told: readonly Told[]): TileFault[] {
+  return [...Map.groupBy(told, ({ tile }) => tile.level)].flatMap(([level, told]) => {
+    const entries = told.flatMap(({ entries }) => entries);
+    const truth = truthAt(cut, sheet, level, entries);
+    return told.flatMap((tile) => faultsInTile(cut, sheet, tile, truth));
+  });
+}
+
+/** What is true of the tiles of a level at some dates, worked out from the recipe. */
+interface Truth {
+  /** Every date at which the recipe has another key, or at which anything on the level changes, in order. */
+  readonly dates: Notches;
+  /** What a tile has to show at a date. */
+  of(tile: Tile, date: ExactDate): 'page' | 'whole' | 'nothing';
+  /** Whether an outline in a tile lies so far from all that are there at another date that no page is right on both. */
+  differs(tile: Tile, date: ExactDate, other: ExactDate): boolean;
+}
+
+/** By how many pixels an outline has moved when its old page is wrong. The numbers of a grid tell far less apart. */
+const APART = 2;
+
+/** The outlines of a sheet at a date, and the tiles of a level that they pass through. */
+interface Lay {
+  readonly rings: ReturnType<typeof ringsOnTheWay>;
+  readonly edges: readonly Edge[];
+  readonly passed: ReturnType<typeof tilesPassed>;
+}
+
+function truthAt({ lasts }: MapToCut, sheet: Sheet, level: number, entries: readonly TileEntry[]): Truth {
+  const ofRecipe = sheet.layer.keys.flatMap(({ date }) => (date ? [date.date] : []));
+  const ofCuts = entries.flatMap(({ cuts }) => cuts.map(({ from }) => from));
+  const all = [...ofRecipe, ...ofCuts].sort(compareDates);
+  const dates = all.filter((date, at) => at === 0 || compareDates(all[at - 1] as ExactDate, date) < 0);
+  const known = new Map<string, Lay>();
+  const at = (date: ExactDate) => {
+    const word = `${date.day} ${date.nanoseconds}`;
+    const held = known.get(word);
+    if (held) return held;
+    const rings = ringsOnTheWay(shownBy(sheet, date, lasts.from));
+    const found = { rings, edges: rings.flatMap(edgesOf), passed: tilesPassed(rings, level) };
+    known.set(word, found);
+    return found;
+  };
+  const [apart] = sineAndCosine((APART * 90) / TILE_PIXELS / 2 ** level);
+  const isFar = (place: Direction, { edges }: Lay) => {
+    return edges.every((edge) => sineSquared(place, edge) > apart * apart);
+  };
+  return {
+    dates,
+    of(tile, date) {
+      const { rings, passed } = at(date);
+      if (passed.has(wordOf(tile))) return 'page';
+      const middle = directionIn(tile, 0.5, 0.5);
+      return rings.some((ring) => timesRound(ring, middle) !== 0) ? 'whole' : 'nothing';
+    },
+    differs(tile, date, other) {
+      const [one, two] = [at(date), at(other)];
+      const inTile = ({ passed }: Lay) => passed.get(wordOf(tile)) ?? [];
+      return inTile(one).some((place) => isFar(place, two)) || inTile(two).some((place) => isFar(place, one));
+    },
+  };
+}
+
+/** What the recipe says that a sheet shows at a date. */
+function shownBy({ layer, carrier }: Sheet, date: ExactDate, start: ExactDate): OnTheWay {
+  const { keys, change } = layer;
+  const outlines = (key: MapKey | undefined) => (key ? carriedBy(carrier, key) : []);
+  const dateOf = ({ date }: MapKey) => date?.date ?? start;
+  const at = keys.findLastIndex((key) => compareDates(dateOf(key), date) <= 0);
+  const [key, next] = [keys[at], keys[at + 1]];
+  if (change !== 'grows' || !key || !next) return { from: outlines(key), gone: 0 };
+  const share = shareGone(dateOf(key), dateOf(next), date);
+  return { from: outlines(key), to: outlines(next), gone: Math.round(share * WHOLE_WAY) };
+}
+
+/** What is wrong with what the directory says of a tile, at every level in time. */
+function faultsInTile({ lasts }: MapToCut, sheet: Sheet, { tile, entries }: Told, truth: Truth): TileFault[] {
+  const fault = (from: ExactDate, to: ExactDate, said: string) => ({
+    sheet,
+    tile,
+    dates: { from, to },
+    said,
+  });
+  if (!entries.some(({ halved }) => halved === 0)) {
+    return [fault(lasts.from, lasts.to, 'The directory says nothing of it.')];
+  }
+  return entries.flatMap(({ halved, cuts, end }) => {
+    const first = cuts[0]?.from ?? end;
+    const isLate = compareDates(lasts.from, first) < 0;
+    const isShort = compareDates(end, lasts.to) < 0;
+    return [
+      ...(isLate ? [fault(lasts.from, first, 'Nothing serves it yet.')] : []),
+      ...(isShort ? [fault(end, lasts.to, 'Nothing serves it any more.')] : []),
+      ...cuts.flatMap((cut, at) => {
+        const next = cuts[at + 1];
+        const until = next?.from ?? end;
+        // A coarser level in time leaves out dates on purpose.
+        const passed = halved === 0 ? datesBetween(truth.dates, cut.from, until) : [];
+        const wrong = whatIsWrong(tile, cut, next, passed, truth);
+        return wrong ? [fault(wrong.from, until, wrong.said)] : [];
+      }),
+    ];
+  });
+}
+
+/** The dates of a list that come after one and before another. */
+function datesBetween(dates: Notches, from: ExactDate, to: ExactDate): readonly ExactDate[] {
+  const upTo = dates.slice(notchAt(dates, from) + 1, notchAt(dates, to) + 1);
+  return upTo.filter((date) => compareDates(date, to) < 0);
+}
+
+/** What the recipe says of a tile, against a word in the directory that says something else. */
+const HOW_IT_LIES = {
+  page: 'An outline passes through it',
+  whole: 'It lies inside the outlines',
+  nothing: 'It lies outside the outlines',
+} as const;
+
+/**
+ * What is wrong with one cut of a tile, if anything, and from when on. It is looked at on its own date, and on every date
+ * that it passes on its way to the next one.
+ */
+function whatIsWrong(
+  tile: Tile,
+  cut: Cut<PageLink>,
+  next: Cut<PageLink> | undefined,
+  passed: readonly ExactDate[],
+  truth: Truth,
+): { readonly from: ExactDate; readonly said: string } | undefined {
+  const { from } = cut;
+  if (cut.blends) {
+    const hasPage = 'page' in cut || (next && 'page' in next);
+    if (!hasPage) return { from, said: 'It goes over from one word to another.' };
+    if (passed.length > 0) {
+      return { from, said: 'It goes past a date at which the outlines are to be shown.' };
+    }
+  }
+  if ('page' in cut) {
+    const late = passed.find((date) => truth.differs(tile, from, date));
+    return (
+      late && { from: late, said: 'An outline has moved, and it goes on showing what was there before.' }
+    );
+  }
+  const shows = 'whole' in cut ? 'whole' : 'nothing';
+  const wrong = [from, ...passed].find((date) => truth.of(tile, date) !== shows);
+  if (!wrong) return undefined;
+  return { from: wrong, said: `${HOW_IT_LIES[truth.of(tile, wrong)]}, and the directory says "${shows}".` };
+}

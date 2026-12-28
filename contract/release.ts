@@ -18,14 +18,16 @@ export interface Release {
   readonly ruler: Ruler;
   /** The account of the past that a recipe belongs to where it names no other. */
   readonly account: string;
+  /** The layers that no view shows unless it asks for them. Each name stands here once, whichever maps have it. */
+  readonly layers: readonly string[];
   /** The finer clocks that its happenings carry. */
   readonly clocks: readonly Clock[];
   /** What a visitor sees before doing anything. */
   readonly firstView: View;
 }
 
-/** What the recipe of a release says. When it starts, and which clocks it has, is written in other recipes. */
-export type ReleaseInRecipe = Omit<Release, 'start' | 'clocks'>;
+/** What the recipe of a release says. Its start, its layers and its clocks are written in other recipes. */
+export type ReleaseInRecipe = Omit<Release, 'start' | 'layers' | 'clocks'>;
 
 /** The two ends of the zoom, as widths in metres. */
 export interface Ruler {

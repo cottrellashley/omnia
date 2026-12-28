@@ -9,14 +9,11 @@ import {
   nameAt,
   type PageAddress,
   pageName,
-  type ThingEntry,
-  type TileEntry,
-  thingEntry,
-  tileEntry,
   tileOver,
+  tilesUnder,
 } from '../../contract/pages.ts';
 import type { Pair } from '../../contract/places.ts';
-import { read } from '../../contract/reading.ts';
+import { type Reader, read } from '../../contract/reading.ts';
 import { TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { tilesSeen } from '../oracles/tiles.ts';
@@ -34,48 +31,41 @@ const TILES: PageAddress = {
   tile: { face: 4, level: 4, x: 15, y: 2 },
 };
 
-const CONTENT: ContentHeader = {
-  contract: 0,
-  holds: 'tile',
-  of: 'block:up/ball',
-  part: 'map',
-  layer: 'land',
-  plate: 'north',
-  tile: TILE,
-  dates: { from: { day: -900, nanoseconds: 0 }, to: { day: 12, nanoseconds: 5 } },
-  notches: [
-    { day: -1200, nanoseconds: 0 },
-    { day: -20, nanoseconds: 1 },
-    { day: 12, nanoseconds: 5 },
-  ],
-  entries: 3,
-};
+const CONTENT: readonly ContentHeader[] = [
+  {
+    contract: 0,
+    holds: 'tile',
+    of: 'block:up/ball',
+    part: 'map',
+    layer: 'land',
+    plate: 'north',
+    tile: TILE,
+  },
+  { contract: 0, holds: 'outsides', of: 'block:up/all', entries: 3, grids: 12 },
+  { contract: 0, holds: 'outlines', of: 'block:up/ball', part: 'map', entries: 2 },
+];
 
 const DIRECTORY: DirectoryHeader = { contract: 0, address: TILES, hash: HASH, entries: 41 };
 
-const WAY: ThingEntry = {
-  way: [{ thing: 'block:up/all', inside: { page: HASH, bytes: 20_480 } }, { thing: 'block:up/ball' }],
-};
-
-const ENTRY: TileEntry = {
-  layer: 'land',
-  plate: 'north',
-  tile: TILE,
-  halved: 1,
-  cuts: [
-    { from: { day: -900, nanoseconds: 0 }, page: HASH, bytes: 20_480 },
-    { from: { day: -20, nanoseconds: 1 }, whole: true },
-    { from: { day: 3, nanoseconds: 0 }, nothing: true },
-  ],
-  end: { day: 12, nanoseconds: 5 },
-};
-
-test('the head of a page and an entry of the directory come back as they were written', () => {
+test('the head of a page comes back as it was written', () => {
   const written = <Value>(value: Value): unknown => JSON.parse(JSON.stringify(value));
-  expect(read(contentHeader, written(CONTENT))).toEqual({ value: CONTENT });
+  for (const head of CONTENT) expect(read(contentHeader, written(head))).toEqual({ value: head });
   expect(read(directoryHeader, written(DIRECTORY))).toEqual({ value: DIRECTORY });
-  expect(read(thingEntry, written(WAY))).toEqual({ value: WAY });
-  expect(read(tileEntry, written(ENTRY))).toEqual({ value: ENTRY });
+});
+
+test('a head of another version is refused by its version, and by nothing else that is strange in it', () => {
+  const said = [
+    '"contract" is 1. This code reads version 0 of the contract. Cook the page again.',
+    '"contract" is missing. This code reads version 0 of the contract. Cook the page again.',
+  ];
+  for (const reader of [contentHeader, directoryHeader] as readonly Reader<unknown>[]) {
+    for (const [at, head] of [{ contract: 1, holds: 'sounds', notes: 7 }, { holds: 'tile' }].entries()) {
+      expect(read(reader, head).faults).toEqual([{ path: ['contract'], said: said[at] }]);
+    }
+    for (const strange of [null, undefined, 7, 'page', []]) {
+      expect(read(reader, strange).faults).toHaveLength(1);
+    }
+  }
 });
 
 /** What everybody else works out for the hash of some words. A name is the first half of it. */
@@ -95,6 +85,10 @@ test('an address always gives the same name, and two addresses never share one',
     { ...TILES, holds: 'thing' },
     { ...TILES, of: 'block:up/ball2' },
     { ...TILES, part: 'map2' },
+    { ...TILES, tile: { face: 5, level: 4, x: 15, y: 2 } },
+    { ...TILES, tile: { face: 4, level: 8, x: 15, y: 2 } },
+    { ...TILES, tile: { face: 4, level: 4, x: 14, y: 2 } },
+    { ...TILES, tile: { face: 4, level: 4, x: 15, y: 3 } },
     { ...TILES, tile: { face: 4, level: 4, x: 2, y: 15 } },
     { release: 'up', holds: 'tiles', of: 'block:up/ball', part: 'map' },
     { release: 'up', holds: 'root' },
@@ -109,14 +103,18 @@ test('an address always gives the same name, and two addresses never share one',
   expect(await nameAt({ release: 'up', holds: 'root' })).toBe(firstHalf('["up","root","","",[],0]'));
 });
 
+/** Every tile of a level on one face. */
+function tilesOf(level: number): Tile[] {
+  const across = 2 ** level;
+  return Array.from({ length: across ** 2 }, (_, at) => {
+    return { face: 2, level, x: at % across, y: Math.floor(at / across) };
+  });
+}
+
+const wordOf = ({ level, x, y }: Tile) => `${level}: ${x} ${y}`;
+
 test('a page of the directory speaks of the 16 tiles two levels below its own, and that of a face of the face too', () => {
-  const spokenOf = (level: number) => {
-    const across = 2 ** level;
-    const tiles = Array.from({ length: across ** 2 }, (_, at): Tile => {
-      return { face: 2, level, x: at % across, y: Math.floor(at / across) };
-    });
-    return Map.groupBy(tiles.map(tileOver), ({ level, x, y }) => `${level}: ${x} ${y}`);
-  };
+  const spokenOf = (level: number) => Map.groupBy(tilesOf(level).map(tileOver), wordOf);
   for (const level of [0, 1, 2]) expect([...spokenOf(level).keys()]).toEqual(['0: 0 0']);
   for (const level of [3, 4, 5]) {
     const pages = [...spokenOf(level)];
@@ -133,6 +131,19 @@ test('a page of the directory speaks of the 16 tiles two levels below its own, a
     x: 2 ** 28 - 1,
     y: 0,
   });
+});
+
+test('the tiles that a page speaks of are those that lead back to it, and no others', () => {
+  const pages = Map.groupBy([0, 1, 2, 3, 4, 5].flatMap(tilesOf), (tile) => wordOf(tileOver(tile)));
+  for (const over of [0, 1, 2, 3].flatMap(tilesOf)) {
+    expect(tilesUnder(over).map(wordOf).sort()).toEqual(pages.get(wordOf(over))?.map(wordOf).sort());
+  }
+  // The coarsest come first, so whoever goes through them finds each tile before its quarters.
+  expect(tilesUnder({ face: 4, level: 0, x: 0, y: 0 }).slice(0, 3)).toEqual([
+    { face: 4, level: 0, x: 0, y: 0 },
+    { face: 4, level: 1, x: 0, y: 0 },
+    { face: 4, level: 1, x: 1, y: 0 },
+  ]);
 });
 
 test('a picture needs few pages of the directory, at every level and with the eye straight above or leaning', () => {

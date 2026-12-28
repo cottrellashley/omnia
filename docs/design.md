@@ -82,7 +82,7 @@ A view is the whole state of where a person is. Links, photographs, saved plans,
 | The layers | Which layers are shown beside those that always are: sets of data, filters on them, and what a map shows only when asked, such as borders |
 | The marks | Which things are marked, and in which named style |
 
-A link is a view with the pace at zero. The same view is always written as the same link. An opened link is held against the release before anything is shown: its width lies on the ruler, its date lies between the start and the present, and the release has the thing, the ground and the plate that it asks for. Where that is not so, the first view opens, and the page says in plain words what was wrong with the link (assumed: question 28). Decision note [D-0043](decisions/0043-an-opened-link-fits-its-release.md) says what shows each fault.
+A link is a view with the pace at zero. The same view is always written as the same link. An opened link is held against the release before anything is shown: its width lies on the ruler, its date lies between the start and the present, and the release has the thing, the ground, the plate and the layers that it asks for. Where that is not so, the first view opens, and the page says in plain words what was wrong with the link (assumed: question 28). Decision note [D-0043](decisions/0043-an-opened-link-fits-its-release.md) says what shows each fault.
 
 A window is the size of the picture in pixels, the quality in force, and the phase of the beat that specimens and gentle loops move on. A picture follows from a view and a window, and from nothing else. That is promised only of a settled picture: one for which everything it needs has arrived. A live picture may be coarser than a settled one, and never shows another date. So any view can be opened directly, and drawn again in a test.
 
@@ -225,6 +225,7 @@ The Surface stage is a pyramid of tiles on a sphere, and a settled picture is dr
 - **Heading.** Each region has one heading, written in its recipe. A stated rule holds within a few degrees of a pole, where north has no meaning (assumed: question 12).
 - **One scale.** In a parallel view, flat ground has the same scale everywhere on the screen. So one level serves the picture, with its coarser parents kept behind it. Whether one level is enough on steep or crowded ground has to be tested.
 - **What a level holds.** Far levels hold pictures and outlines with dates: land and sea, ice, plates, borders. Near levels add heights, cover, roads, rivers and props. This is why the Earth through its ages is simple. It is two dimensions on a sphere, as several histories laid over each other, each with its own sources and its own pace. Each layer says how it changes with the date. Land moves, carried on plates that turn. Ice grows and shrinks. A border jumps at its date and is never blended. Whatever lies on the ground names the plate that carries it, so a border, a road and the hole of an impact go with their land through any time. Or it says that none does, as the ice round a pole ([D-0049](decisions/0049-what-lies-on-a-plate-goes-with-it.md)). Blending two maps of a coast would show two faint coasts, and no coast that moves.
+- **How a tile holds an outline.** As a grid of numbers, each of which says how far its pixel lies from the nearest outline. So the outline stays clean where a tile is enlarged, and where one key goes over into the next. Where a layer covers a whole tile, or nothing of it is near, there is no page. In each layer the outlines on one plate have tiles of their own, which the engine turns with the plate, and so have the outlines that no plate carries. For a layer that grows, the cook adds keys between those of the recipe, as many as keep the outline within half a pixel of the true one ([D-0023](decisions/0023-pages-and-grids-of-distances.md)).
 - **Detail is drawn for each band, as a map-maker does it.** A town is a mark and a name, then a built-up shape, then blocks, then houses. The cook makes each band so that it reads well at its own scale. Going in, the finer strokes grow out of the coarser ones. Making a smaller-scale map from a larger one by machine is an old and hard problem. It begins with the plainest rule that the bands allow, and has a bar of its own in milestone 4.
 - **Props.** An author hands in a model, and the cook prepares it for the one fixed angle. Plain shared models come first. Hidden faces are removed only from things that are always placed at the same turn. A picture with depth is used where it costs fewer bytes for the same look, which is decided in milestone 4. A picture alone cannot show the yard that appears when the house next door is pulled down.
 - **Time.** Every entry carries the years it stood. Time is kept exact, and whether a thing is there is settled exactly before anything is blended. The chip gets the notch that the date has reached in the page.
@@ -277,7 +278,7 @@ In milestone 1 the page draws at most 40 names, by rank, at positions that the e
 
 A crossing is a change of what draws the centre. In scale it is the moment when the centre passes to a thing inside the present one, or back out. In time it is the moment when the date changes what a thing is drawn from. Most crossings need a match, and no effect. Decision note [D-0010](decisions/0010-the-real-scope.md) gives the reasons for the tables here.
 
-1. **A parent always holds the outside of its children, at every date.** Their mark, track, size, light and shadow, and a coarse look. So the Solar System runs through billions of years without one page of the Earth, and a click on the Earth has a true picture to show at once.
+1. **A parent always holds the outside of its children, at every date.** Their mark, track, size, light and shadow, and a coarse look. All the children of a thing are in one page. So the Solar System runs through billions of years without one page of the Earth, and a click on the Earth has a true picture to show at once.
 2. **For a stretch of scale or of time the two sides overlap, and they must agree.** Same place, same turn, same phase, same light, same look. The cook makes the outside by reducing the inside wherever it can. `tools/prove` then draws both and compares them, and a mismatch stops the build.
 3. **Every pixel has one owner.** Identity and depth are never blended. Colour is joined after light, and no light is counted twice. Two whole scenes are never faded across each other.
 4. **Then the zoom does the rest.** Going in, the inner thing grows until it fills the picture, and the rest of the outer one leaves by the edges.
@@ -296,7 +297,7 @@ Six more rules keep a crossing cheap and whole.
 
 - **At most two things are drawn in detail, in one shared room.** The room also holds the marks of everything else, what is being unpacked, and what waits to be freed. A finer thing that fits only by dropping its parent too soon is refused.
 - **Other bodies still act through their marks.** The Moon can darken the ground during a descent into a stone, and none of its own surface is loaded for that.
-- **The inner one loads early.** A click sends for its first page at once. The mark that the parent holds carries the address of that page, so it needs one request. As a first target the page is no more than 128 KiB.
+- **The inner one loads early.** A click sends for its first page at once. What the parent holds of the child names that page, so it needs one request. As a first target the page is no more than 128 KiB.
 - **A child takes its setting from its parent.** Its lamps and its sky.
 - **The check cuts date and scale at every start and end.** A hole can be one tick long and one step of zoom wide, and photographs at a few dates miss it.
 - **The frame of the angles changes at a stated width,** by the rules of the view.
@@ -485,7 +486,7 @@ The engine has six parts, and the fixed view makes three of them far simpler tha
 | Part | Does | Made simple by |
 |---|---|---|
 | The cook | Turns records and parts into pages: tiles by level in space and in time, props for the fixed angle, prepared happenings, the tree, the directory and the indexes. Runs the checks that need no picture | It runs before anyone visits, at any cost |
-| The directory | Says where every page is. A small root for each release, always held, and directory pages under it | Any page is at most two requests from the root |
+| The directory | Says where every page is. A small root for each release, always held, a page for each thing, and more pages under those | Once the root and the page of the chosen thing are there, any page is at most two requests away |
 | The brain | Turns a view into a plan: which nodes, which level, which tiles and keys, and how far a crossing has gone | The tile is found by arithmetic, and the date by a short search in a sorted list. Detail is not judged thing by thing |
 | The loader | Fetches pages by name, checks them, fills a fixed room, and swaps whole groups | Tiles are asked for in one fixed order: what makes every place true, the picture itself, what lies round it, and what lies further on ([D-0066](decisions/0066-the-order-of-loading.md)). It learns from the pages that come how many bytes may be under way at once ([D-0067](decisions/0067-how-much-is-under-way.md)). What does not come is asked for again, and nothing else is held up by it ([D-0069](decisions/0069-how-pages-are-fetched-and-taken-in.md)) |
 | The stages and the shared half | Fill the picture, then work light, tone and the look | One scale, one side, no horizon |
@@ -495,13 +496,16 @@ The brain ends in one plan for each picture. The chip side carries the plan out 
 
 ### The directory
 
-- Each release has a small root. It is fetched first and always held, and it does not grow with what is in the block.
+- Each release has a small root. It is fetched first and always held. It says what is true of the whole release, and does not grow with what is in the block.
 - A page of the directory is found by its address: the release, and what it speaks of. Its name is the hash of that, so nobody has to be told it ([D-0022](decisions/0022-notches-and-addresses.md)).
-- One directory page speaks of the 16 tiles two levels below its own ([D-0060](decisions/0060-small-pages-of-the-directory.md)), so a picture needs few of them. The page of a whole face speaks of the face and its quarters too. For each layer it lists the dates where pages are cut, with the name and the size of each page. Where the layer covers a whole tile, or shows nothing in it, it says so and there is no page.
-- The mark that a parent holds of a child carries the address of the child's first page.
-- Three more indexes are pages under the same root: the index of time (happenings by date and rank), the list of names, and the map of where the zoom has something to show.
+- Each thing has a page. It holds the outside of everything from the root of the tree down to the thing, and of whatever can stand in for it. So the root and this page together say, for any date, which other pages a view needs. A link names the release and the thing, so both are asked for at once. The root also says what the page of the first view's thing says, for a visitor who brings no link.
+- One directory page speaks of the 16 tiles two levels below its own ([D-0060](decisions/0060-small-pages-of-the-directory.md)), so a picture needs few of them. The page of a whole face speaks of the face and its quarters too. For each layer it lists the dates where pages are cut, with the name and the size of each page. Where the layer covers a whole tile, or shows nothing in it, it says so and there is no page. Where nothing finer is to be said, there is no page of the directory either, and each tile looks like the one over it. All the pages over one place are asked for at once.
+- What a parent holds of a child names the child's first page.
+- Three more indexes are pages under the same root: the index of time (happenings by date and rank), the list of names, and the map of where the zoom has something to show. A long index lies in pieces. The first holds what ranks highest, and says where every other piece begins.
 
-A page is one file in milestone 1. A page of content is named by the first half of the SHA-256 of what it holds. Packs and reading by byte range are decided after the hosting test, before milestone 2, behind the loader's one interface.
+Decision note [D-0032](decisions/0032-the-directory-cover-and-the-record.md) says what each page holds, how requests are counted, and what real worlds will need besides.
+
+A page is one file in milestone 1. Its head says what it is, then comes what it says, and then its grids. A page of content is named by the first half of the SHA-256 of what it holds before it is packed. Packs and reading by byte range are decided after the hosting test, before milestone 2, behind the loader's one interface.
 
 ### One engine worker
 
@@ -523,7 +527,7 @@ Pixels go into the room through buffers that lie open for writing, and the chip 
 
 ### What a release is
 
-A release names its data, the engine that draws it, and the look. It holds the root of the directory, the instant at which it starts, the present instant, the two ends of the ruler, the clocks, and the first view a visitor sees. Old releases are kept for as long as the owner chooses.
+A release names its data, the engine that draws it, and the look. It holds the root of the directory, the instant at which it starts, the present instant, the two ends of the ruler, the clocks, the names of the layers that are shown only when asked, and the first view a visitor sees. Old releases are kept for as long as the owner chooses.
 
 ## What the universe tells
 
@@ -665,7 +669,7 @@ A test knows the answer without the engine wherever the answer is a decision. Pi
 | 20 | Lines and places hold still | Through a zoom and a change of band, strokes stray at most 0.5 pixel for 95% of cases, and none jumps more than 1 pixel without a cause. A pinned point drifts at most 0.1 pixel |
 | 21 | A link outlives a correction and a removal | Cook a release and make links. Cook a second with one correction and one removal. Each link opens the same view in the second, and says what changed |
 | 22 | The cook repeats itself | The same inputs give the same page names on two machines. A partial cook gives exactly what a clean cook gives |
-| 23 | Any page is two requests away | From the root, every page of the tiny worlds is reached in at most two requests one after another, and the first page of a thing just chosen in one |
+| 23 | Any page is two requests away | From the root and the page of the chosen thing, every page of the tiny worlds is reached in at most two requests one after another, and the first page of a thing just chosen in one |
 
 Places stay exact for a plain reason. Each node counts in its own numbers from its own middle, and no picture spans more than the range of one node and the mark of its child. How two things lie to each other is added up only as far as the nearest thing that both lie in, and never from the root ([D-0080](decisions/0080-how-a-place-is-added-up.md)). Three reviewers checked the spacing of 64-bit numbers at each range and found it enough: about 1 nm at the Earth's radius, and a millimetre or two across the Solar System.
 

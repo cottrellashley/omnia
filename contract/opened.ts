@@ -16,8 +16,8 @@ import type { View } from './view.ts';
  * A view as it opens in a release, or what is wrong with it as far as the root of that release can tell. The view may
  * have been made in another release. Opened, it names this one, because its pages are looked up there.
  */
-export function openedIn(view: View, release: Release): Reading<View> {
-  const faults = [...pastTheEnds(view, release)];
+export function openedIn(view: View, release: Omit<Release, 'clocks'>): Reading<View> {
+  const faults = [...notInRelease(view, release)];
   return faults.length > 0 ? { faults } : { value: { ...view, release: release.name } };
 }
 
@@ -31,7 +31,7 @@ export function faultsOnWay(view: View, way: readonly Outside[]): readonly Fault
     const said = `This release holds no "${view.chosen}". Correct the id, or choose another thing.`;
     return [{ path: ['chosen'], said }];
   }
-  const { under } = groundsOf(outsides, (id) => hasGround(outsides.get(id)?.phases));
+  const { under } = groundsOf(outsides, (id) => hasGround(outsides.get(id)?.body?.phases));
   const hasPlate = (body: Id, plate: string) => {
     const { maps = [] } = outsides.get(body) ?? {};
     return maps.some(({ plates }) => plates.some(({ name }) => name === plate));
@@ -39,10 +39,19 @@ export function faultsOnWay(view: View, way: readonly Outside[]): readonly Fault
   return [...offTheGround(view, under, hasPlate)];
 }
 
-/** Each width in a view that lies off the ruler of its release, and each date in it that lies outside its time. */
-export function* pastTheEnds(
-  { width, away, date }: View,
-  { calendar, start, present, ruler }: Pick<Release, 'calendar' | 'start' | 'present' | 'ruler'>,
+/**
+ * What a view asks for that its release does not have: a width that lies off its ruler, a date outside its time, or a
+ * layer that no map of it shows when asked.
+ */
+export function* notInRelease(
+  { width, away, date, layers }: View,
+  {
+    calendar,
+    start,
+    present,
+    ruler,
+    layers: known,
+  }: Pick<Release, 'calendar' | 'start' | 'present' | 'ruler' | 'layers'>,
 ): Iterable<Fault> {
   const widths = [
     { path: ['width'], length: width },
@@ -53,10 +62,16 @@ export function* pastTheEnds(
     const said = `This width lies off the ruler, which runs from ${ruler.smallest} to ${ruler.largest} metres. Give one on it.`;
     yield { path, said };
   }
-  if (compareDates(start, date) <= 0 && compareDates(date, present) <= 0) return;
-  const { value: words } = calendarOf(calendar);
-  const said = `This date lies outside the release, which runs from ${words?.inWords(start)} to ${words?.inWords(present)}. Give one within it.`;
-  yield { path: ['date'], said };
+  if (compareDates(date, start) < 0 || compareDates(present, date) < 0) {
+    const { value: words } = calendarOf(calendar);
+    const said = `This date lies outside the release, which runs from ${words?.inWords(start)} to ${words?.inWords(present)}. Give one within it.`;
+    yield { path: ['date'], said };
+  }
+  for (const layer of layers) {
+    if (known.includes(layer)) continue;
+    const said = `No map has a layer "${layer}" that is shown only when asked. Correct the name, or leave it out.`;
+    yield { path: ['layers', layer], said };
+  }
 }
 
 /** What is wrong with the pin of a view. A place needs ground to lie on, and rides a plate of that ground or none. */

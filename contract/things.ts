@@ -7,6 +7,9 @@ import type { Terms } from './release.ts';
 import type { DateWithDoubt } from './time/given.ts';
 import { date, endsLater, type Life, life } from './time/life.ts';
 
+/** What a recipe gives as the material of a thing where nothing is. So nothing that shows can be made of it. */
+export const NOTHING = 'nothing';
+
 /** Something that can be in the block: a galaxy, a planet, a town, a building. */
 export interface Thing {
   readonly id: Id;
@@ -17,7 +20,10 @@ export interface Thing {
   /** Where it is in its parent. Without this, it lies at the middle. */
   readonly place?: Place;
   readonly frame: OwnFrame;
-  /** What it is made of, wherever none of its parts says otherwise. */
+  /**
+   * What it is made of, wherever none of its parts says otherwise. The word `nothing` says that nothing is there. Left
+   * out, there is something, and nobody has said yet what.
+   */
   readonly material?: string;
   /**
    * What it turned into when it ended. From then on, a view of it shows that in its place. Without this, the view stays

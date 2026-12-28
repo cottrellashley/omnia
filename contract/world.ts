@@ -1,7 +1,7 @@
 import { type Descent, descent } from './descent.ts';
 import { type Source, source } from './evidence.ts';
 import { misfits } from './fit/fit.ts';
-import { type FaultInFile, type Held, type Records, startOf } from './fit/records.ts';
+import { type FaultInFile, type Held, layersToAsk, type Records, startOf } from './fit/records.ts';
 import { type Happening, happening } from './happenings.ts';
 import { type Journey, journey } from './journeys.ts';
 import { type Part, part } from './parts.ts';
@@ -104,7 +104,7 @@ function worldOf(records: Records): World {
   const happenings = values(records.happenings);
   const clocks = happenings.flatMap(({ clock }) => clock ?? []);
   return {
-    release: { ...records.release.value, start: startOf(records), clocks },
+    release: { ...records.release.value, start: startOf(records), layers: layersToAsk(records), clocks },
     sources: values(records.sources),
     things: values(records.things),
     happenings,

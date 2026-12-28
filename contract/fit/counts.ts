@@ -5,7 +5,7 @@ import { finestPixel } from '../tiles.ts';
 import { addSpan, compareDates, type Span } from '../time/dates.ts';
 import type { DateWithDoubt } from '../time/given.ts';
 import type { Life } from '../time/life.ts';
-import { groundsIn, isStable } from './ground.ts';
+import { groundsIn, largestGround } from './ground.ts';
 import type { Faults, Held, Records } from './records.ts';
 
 /* Whatever a recipe gives counts for something. What counts for nothing is refused, and not passed over in silence. */
@@ -108,7 +108,7 @@ export function* detailsCount(records: Records): Faults {
     if (held.value.kind !== 'map on a globe') continue;
     const ball = ballOf(under(held.value.of));
     if (!ball) continue;
-    const radius = Math.max(...ball.phases.filter(isStable).map((phase) => phase.radius));
+    const radius = largestGround(ball.phases);
     const [finest, across] = [finestPixel(radius), 2 * radius];
     if (held.value.detail < finest) {
       const said = `The ground here is cut no finer than ${roundedUp(finest)} metres. Give the size of the smallest thing that the map shows, and no less than that.`;

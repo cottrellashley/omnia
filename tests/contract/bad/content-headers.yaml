@@ -1,50 +1,52 @@
 # A page from another version of the contract, that holds something unknown
-contract: 1 # says: "contract" is 1. This code reads version 0. Cook the page again.
-holds: sounds # says: "holds" is "sounds". Give one of these: tile, outsides.
+contract: 1 # says: "contract" is 1. This code reads version 0 of the contract. Cook the page again.
+holds: sounds
 of: block:bad/x
-dates: { from: { day: 0, nanoseconds: 0 }, to: { day: 1, nanoseconds: 0 } }
-notches: []
-entries: 1
+
+---
+# A page that holds something unknown
+contract: 0
+holds: sounds # says: "holds" is "sounds". Give one of these: tile, outsides, outlines.
+of: block:bad/x
 
 ---
 # Tiles that no globe has
 contract: 0
 holds: tile
 of: block:bad/x
+part: map
 layer: land
 tile: { face: 6, level: 2, x: 0, y: 0 } # says: "face" is 6. Give a whole number from 0 to 5.
-dates: { from: { day: 0, nanoseconds: 0 }, to: { day: 1, nanoseconds: 0 } }
-notches: []
-entries: 1
 
 ---
 # A tile past the end of its face
 contract: 0
 holds: tile
 of: block:bad/x
+part: map
 layer: land
 tile: { face: 5, level: 2, x: 3, y: 4 } # says: "tile" is {"face":5,"level":2,"x":3,"y":4}. At level 2 a face is 4 tiles across, so count from 0 to 3.
-dates: { from: { day: 0, nanoseconds: 0 }, to: { day: 1, nanoseconds: 0 } }
-notches: []
-entries: 1
 
 ---
-# Dates that end as they begin, notches out of order, and fewer entries than none
+# A tile of nothing that is named
+contract: 0 # says: "layer" is missing. Give a name, in letters, digits, spaces, dots and hyphens.
+holds: tile
+of: block:bad/x
+part: map
+tile: { face: 0, level: 0, x: 0, y: 0 }
+
+---
+# Fewer entries than none, and a tile where none belongs
 contract: 0
 holds: outsides
 of: block:bad/x
-dates: { from: { day: 5, nanoseconds: 0 }, to: { day: 5, nanoseconds: 0 } } # says: This stretch ends before it begins, or as it begins. Give a "to" later than the "from".
-notches:
-  - { day: 5, nanoseconds: 0 }
-  - { day: 5, nanoseconds: 1 }
-  - { day: 5, nanoseconds: 1 } # says: This is no later than the notch before it.
+tile: { face: 0, level: 0, x: 0, y: 0 } # says: There is no "tile" here. The fields are "contract", "holds", "of", "entries" and "grids".
 entries: -1 # says: "entries" is -1. Give a whole number, 0 or more.
+grids: 0
 
 ---
-# Dates that are no whole numbers
-contract: 0
-holds: outsides
+# Outlines of no map
+contract: 0 # says: "part" is missing. Give a name, in letters, digits, spaces, dots and hyphens.
+holds: outlines
 of: block:bad/x
-dates: { from: { day: 0.5, nanoseconds: 0 }, to: { day: 5, nanoseconds: -1 } } # says: The day is 0.5. Give a whole number of days, counted from day 0 of the release. # says: The nanoseconds are -1. Give a whole number from 0 to 86,399,999,999,999, counted from the start of the day.
-notches: []
-entries: 0
+entries: 2

@@ -1,7 +1,7 @@
 # D-0022: A page is notched at its dates, and a page of the directory is found by its address
 
 - Date: 28 December 2026
-- Status: accepted, for version 0 of the contract. It replaces how dates reach the chip in [D-0003](0003-exact-time.md) and [D-0015](0015-exact-time-in-words-and-numbers.md), and how the directory is found in [D-0006](0006-the-directory.md)
+- Status: accepted, for version 0 of the contract. It replaces how dates reach the chip in [D-0003](0003-exact-time.md) and [D-0015](0015-exact-time-in-words-and-numbers.md), and how the directory is found in [D-0006](0006-the-directory.md). [D-0032](0032-the-directory-cover-and-the-record.md) lets the root name the pages on the way to the first view, and no others. The page of a tile has no notches, because it holds one date only ([D-0023](0023-pages-and-grids-of-distances.md))
 - Decided by: the agent that builds the changes
 - Raised by: a search for faults in the merged plan, before the cook and the brain were built. Both faults were shown with numbers
 

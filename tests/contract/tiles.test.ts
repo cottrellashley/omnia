@@ -1,5 +1,13 @@
 import { expect, test } from 'vitest';
-import { type Direction, directionIn, type Tile } from '../../contract/tiles.ts';
+import {
+  type Direction,
+  directionIn,
+  finestPixel,
+  levelFor,
+  pixelAt,
+  type Tile,
+} from '../../contract/tiles.ts';
+import { randomWholes } from '../random.ts';
 
 const FACES = [0, 1, 2, 3, 4, 5];
 
@@ -71,3 +79,19 @@ function dot(a: Direction, b: Direction): number {
 function cross(a: Direction, b: Direction): Direction {
   return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 }
+
+test('the level for a pixel is the coarsest whose own pixels are no larger', () => {
+  const random = randomWholes(41n);
+  for (let round = 0; round < 1000; round += 1) {
+    const radius = random(1, 10_000) * 10 ** random(0, 6);
+    const pixel = radius / 2 ** random(0, 40) / random(1, 9);
+    const level = levelFor(radius, pixel);
+    // Two levels are apart by a factor of two, and the finest that there is has to serve for whatever is finer.
+    expect(pixelAt(radius, level) <= pixel || pixelAt(radius, level) === finestPixel(radius)).toBe(true);
+    if (level > 0) expect(pixelAt(radius, level - 1)).toBeGreaterThan(pixel);
+    expect(levelFor(radius, pixelAt(radius, level))).toBe(level);
+  }
+  // At level 0 a face is a quarter of the way round, shared out over 256 pixels.
+  expect(pixelAt(1024 / Math.PI, 0)).toBe(2);
+  expect(pixelAt(1024 / Math.PI, 3)).toBe(0.25);
+});

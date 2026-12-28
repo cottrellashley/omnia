@@ -50,6 +50,8 @@ Notes 0001 to 0013 were written on 28 December 2026. They apply the ten blocking
 | [0019](0019-the-rig.md) | The rig, its ten numbers, and what it cannot tell |
 | [0020](0020-where-the-pages-are-published.md) | Where the pages are published |
 | [0022](0022-notches-and-addresses.md) | A page is notched at its dates, and a page of the directory is found by its address |
+| [0023](0023-pages-and-grids-of-distances.md) | How a page is laid out, and how an outline becomes a tile |
+| [0032](0032-the-directory-cover-and-the-record.md) | How the directory is shared out, how cover is proved, and what the cook remembers |
 | [0040](0040-what-is-in-front-and-what-stands-in.md) | Which frame is in front, where the eye stands, and what stands in for a chosen thing |
 | [0041](0041-the-middle-of-the-picture.md) | Where the middle of the picture is, and what a click leaves over |
 | [0042](0042-what-counts-for-nothing-is-refused.md) | What counts for nothing in a recipe is refused |

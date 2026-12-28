@@ -19,9 +19,17 @@ export function isStable({ surface }: Phase): boolean {
   return surface === 'stable';
 }
 
+/**
+ * The radius of the ground of a body, where that is largest. It is the same on every date. How finely a map can be cut
+ * goes by it, and not by the size of a cloud from before.
+ */
+export function largestGround(phases: readonly Phase[]): number {
+  return Math.max(...phases.filter(isStable).map(({ radius }) => radius));
+}
+
 /** Whose ground it is that something lies on, by the place of each thing and by which of them have one of their own. */
 export function groundsOf(
-  things: ReadonlyMap<Id, Pick<Thing, 'place' | 'parent'>>,
+  things: Pick<ReadonlyMap<Id, Pick<Thing, 'place' | 'parent'>>, 'get'>,
   hasOwn: (id: Id) => boolean,
 ) {
   /** Whether a thing lies on the ground of another. One without a place of its own lies where its parent does. */
