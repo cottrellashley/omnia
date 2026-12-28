@@ -9,7 +9,7 @@
 
 **On each date the ruler ends where the whole of the release is as large in the picture as it is at the end of the ruler today.** The whole is the root of the tree. For us that is all that can be seen, and it grows with its age ([D-0143](0143-how-a-thing-grows.md)). Where a recipe gives the root no size by date, nothing here counts, and the ruler ends in the same place on every date.
 
-**1. At the very start the whole swells.** Over the first 7th of all the doublings by which it ever grows, the end of the ruler stands still. In a picture as wide as that the whole comes out of a spark and grows, until it is as large as it will ever be there. From then on the end goes along with it.
+**1. At the very start the whole swells.** Over the first 7th of all the doublings by which it ever grows, and over 7 of them at most, the end of the ruler stands still. In a picture as wide as that the whole comes out of a spark and grows, until it is as large as it will ever be there. From then on the end goes along with it.
 
 **2. A view that shows most of the whole goes along too.** That is any view within 8 times of the end. It goes on showing as large a part of the whole as before, on every date.
 
@@ -27,14 +27,16 @@ The date is no zoom. What a click left over counts as much as before, and so doe
 
 | Seconds into history | Age of the universe by then | With a fixed ruler | Now |
 |---|---|---|---|
-| 0 to 9 | A hundred-thousandth of a second | Black | A spark, which swells to a ball |
-| 9 to 54 | 500,000 years | Black | The glow, blue, then white, then gold |
-| 54 to 72 | 460 million years | Black | The glow goes out, gas gathers in threads, the first stars |
-| 72 to 126 | Today | The web of galaxies grows from a point | The web of galaxies, as large as today |
+| 0 to 4 | 8 × 10⁻³⁴ of a second | Black | A spark, which swells to a ball |
+| 4 to 19 | 500,000 years | Black | The glow, blue, then white, then gold |
+| 19 to 37 | 460 million years | Black | The glow goes out, gas gathers in threads, the first stars |
+| 37 to 88 | Today | The web of galaxies grows from a point | The web of galaxies, as large as today |
 
 **Why the whole does not grow in the picture after its first moments.** The numbers beside the ruler tell how wide the picture is, and they go up by 12 powers of ten. In the picture itself, everything in the universe moves apart alike, and what a person comes to see is what fills it: the glow, the gas, the stars and the web.
 
-**Why it swells at first.** If the end went along from the first instant, history would open on a full picture. A beginning is to look like one. A 7th of the doublings is some 9 seconds of our own flow.
+**Why it swells at first.** If the end went along from the first instant, history would open on a full picture. A beginning is to look like one. In 7 doublings the whole goes from a spark of a few pixels to the size that it keeps.
+
+**Why 7 at most.** Our own universe grew by 180 doublings in all, 87 of them in inflation ([D-0142](0142-growth-by-doubling.md)). A 7th of those is 25. Something that swells by 25 doublings is smaller than a pixel for the first 16, so history would open on a black picture once more. Seven are 4 seconds of our own flow.
 
 **Why 8 times.** Closer in than that, the picture shows less than a sixth of the whole across, and a person looks at something in it. A thing that is as large as it is in metres must not swell or shrink then.
 

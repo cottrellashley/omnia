@@ -110,7 +110,7 @@ export function sizeOf(world: World, id: Id): number {
 /**
  * Where the ruler ends on a date, in metres. The whole is what lies in nothing else. On each date it is as large in the
  * picture there as at the end of the ruler of the release, where it is at its largest. As long as it has gone through less
- * than a seventh of all its doublings, the end stands where it is after those.
+ * than a seventh of all its doublings, and through less than seven, the end stands where it is after those.
  */
 export function widestOn(world: World, id: Id, date: ExactDate): number {
   const { largest } = world.release.ruler;
@@ -119,7 +119,8 @@ export function widestOn(world: World, id: Id, date: ExactDate): number {
   if (!reach) return largest;
   const least = Math.min(...reach.sizes.map(({ metres }) => metres));
   const isWithin = (metres: number) => Math.log2(metres / largestSize(world, id));
-  const first = isWithin(least) * (1 - 1 / limits.pictures.whole.standsForPartOf);
+  const { standsForPartOf, standsForDoublings } = limits.pictures.whole;
+  const first = isWithin(least) + Math.min(standsForDoublings, -isWithin(least) / standsForPartOf);
   return largest * 2 ** Math.max(first, isWithin(toNumber(sizeAt(world, id, date))));
 }
 
