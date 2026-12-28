@@ -186,8 +186,8 @@ describe.for(Object.keys(PAINTS) as Painted[])('the theme %s', (theme) => {
     const [deep, light] = (await ask(
       'water',
       [
-        [0.2, 0.2, 0, 150],
-        [0.9, 0.9, 0, 150],
+        [-0.5, 0, 0],
+        [0.5, 0.5, 0],
       ],
       theme,
     )) as [Colour, Colour];
@@ -268,9 +268,9 @@ test('the ink of things is whole close by, and a fifth of that from far off', as
 
 test('water is blue, paler at the shore, and darker far out', async () => {
   const [shore, near, far] = (await ask('water', [
-    [0.5, 0.5, 0, 0],
-    [0.5, 0.5, 0, 12],
-    [0.5, 0.5, 0, 150],
+    [0, 0, 1],
+    [0, 0, 0.4],
+    [0, 0, 0],
   ])) as [Colour, Colour, Colour];
   for (const [red, green, blue] of [shore, near, far]) {
     expect(green).toBeGreaterThan(red);

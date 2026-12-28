@@ -80,7 +80,9 @@ fn shore_round(at: vec2f, gloss: f32, pen: f32) -> Shore {
   let toward = vec2f(aside.x - aside.y, aside.z - aside.w);
   let far = length(toward);
   if far <= 0 { return Shore(0, 0); }
-  return Shore((1 - wet_in(gloss)) * wet_at(at + toward / far * step), 0);
+  // The pictures are read between their pixels, so the edge of water is a little soft. With some more ink the line is as
+  // dark where it lies on two pixels as where it lies on one.
+  return Shore(saturate(1.3 * (1 - wet_in(gloss)) * wet_at(at + toward / far * step)), 0);
 }
 
 fn wet_beside(at: vec2f, aside: vec2f) -> f32 {

@@ -149,7 +149,11 @@ export async function buildLight(
   chip: Chip,
   sight: GPUBufferBinding,
   shade: Pick<ShadePass, 'numbers' | 'picture'>,
-  { theme, paint, brick }: { readonly theme: ThemeOnChip; readonly paint: PaintOnChip; readonly brick: GPUTexture },
+  {
+    theme,
+    paint,
+    brick,
+  }: { readonly theme: ThemeOnChip; readonly paint: PaintOnChip; readonly brick: GPUTexture },
   drawn: () => readonly [width: number, height: number],
 ): Promise<LightPass> {
   const { device } = chip;

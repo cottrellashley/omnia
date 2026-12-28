@@ -39,11 +39,18 @@ export async function buildFit(
   });
   const module = await buildShader(chip, 'engine/shared/shade-fit.wgsl', fitCode, EYE, SHADE);
   const pipelineFor = (entryPoint: string) => {
-    return device.createComputePipelineAsync({ label: entryPoint, layout: 'auto', compute: { module, entryPoint } });
+    return device.createComputePipelineAsync({
+      label: entryPoint,
+      layout: 'auto',
+      compute: { module, entryPoint },
+    });
   };
   const [look, lay] = await Promise.all([pipelineFor('look'), pipelineFor('lay')]);
   const readsOf = (pipeline: GPUComputePipeline, resources: Readonly<Record<number, GPUBindingResource>>) => {
-    const entries = Object.entries(resources).map(([binding, resource]) => ({ binding: Number(binding), resource }));
+    const entries = Object.entries(resources).map(([binding, resource]) => ({
+      binding: Number(binding),
+      resource,
+    }));
     return device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries });
   };
   const readsToLay = readsOf(lay, { 2: shade.numbers, 3: shade.grids, 4: seen.at(0) });

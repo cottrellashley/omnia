@@ -110,30 +110,31 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   const casts: Casts[] = [];
   const shade = buildShade(chip, casts, drawn);
   const [themes, paint] = [holdTheme(chip), holdPaint(chip)];
-  const [surface, cover, land, ground, crowds, fit, light, space, rings, ink, system, finish] = await Promise.all([
-    bricks.then((made) => buildSurface(chip, sights.at(0), pools, { bricks: made, sky: sky.map }, looks)),
-    bricks.then((made) => buildCover(chip, sights.at(0), pools, made, slots.stays)),
-    buildLand(chip, sights.at(0), pools.heights),
-    bricks.then((made) =>
-      buildGround(chip, sights.at(0), pools, slots.stays, shade.numbers, made, style.pens),
-    ),
-    buildCrowds(chip, sights.at(0), pools, slots.stays, shade.numbers),
-    buildFit(chip, sights.at(0), shade),
-    bricks.then(([brick]) => {
-      if (!brick) throw new Error('The brick of soft hills is missing.');
-      return buildLight(chip, sights.at(0), shade, { theme: themes, paint, brick }, () => drawn);
-    }),
-    buildSpace(chip, sights.at(0), LIGHT_FORMAT),
-    buildRings(chip, sights.at(0)),
-    buildInk(chip, sights.at(0)),
-    buildSystem(chip, {
-      below: sights.at(0),
-      screen: sights.at(1),
-      light: LIGHT_FORMAT,
-      shown: shownAs(format),
-    }),
-    buildFinish(chip, shownAs(format)),
-  ]);
+  const [surface, cover, land, ground, crowds, fit, light, space, rings, ink, system, finish] =
+    await Promise.all([
+      bricks.then((made) => buildSurface(chip, sights.at(0), pools, { bricks: made, sky: sky.map }, looks)),
+      bricks.then((made) => buildCover(chip, sights.at(0), pools, made, slots.stays)),
+      buildLand(chip, sights.at(0), pools.heights),
+      bricks.then((made) =>
+        buildGround(chip, sights.at(0), pools, slots.stays, shade.numbers, made, style.pens),
+      ),
+      buildCrowds(chip, sights.at(0), pools, slots.stays, shade.numbers),
+      buildFit(chip, sights.at(0), shade),
+      bricks.then(([brick]) => {
+        if (!brick) throw new Error('The brick of soft hills is missing.');
+        return buildLight(chip, sights.at(0), shade, { theme: themes, paint, brick }, () => drawn);
+      }),
+      buildSpace(chip, sights.at(0), LIGHT_FORMAT),
+      buildRings(chip, sights.at(0)),
+      buildInk(chip, sights.at(0)),
+      buildSystem(chip, {
+        below: sights.at(0),
+        screen: sights.at(1),
+        light: LIGHT_FORMAT,
+        shown: shownAs(format),
+      }),
+      buildFinish(chip, shownAs(format)),
+    ]);
   casts.push(ground, crowds);
   let samples: SpecimenStage | undefined;
   let prepared: Promise<void> | undefined;

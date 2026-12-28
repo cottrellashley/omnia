@@ -56,12 +56,12 @@ fn things(@builtin(global_invocation_id) at: vec3u) {
   answers[at.x] = vec4f(ink_of_things(questions[at.x].first.x), 0, 0, 1);
 }
 
-// Three patterns of chance, and how far the shore is.
+// How light the strokes of the wind are there, how much of a lighter stroke, and how near the shore is. It is day.
 @compute @workgroup_size(64)
 fn water(@builtin(global_invocation_id) at: vec3u) {
   if at.x >= arrayLength(&questions) { return; }
   let asked = questions[at.x].first;
-  answers[at.x] = vec4f(water_of(asked.x, asked.y, asked.z, asked.w, theme), 1);
+  answers[at.x] = vec4f(water_wash(asked.xy, asked.z, 1, 0.6, theme), 1);
 }
 
 // What a satellite saw, and how much of it is leaves.
