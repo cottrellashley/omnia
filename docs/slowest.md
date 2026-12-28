@@ -20,7 +20,7 @@ None of these numbers is a measure in the sense of [limits.md](limits.md), becau
 
 | Where | What is slow | Why | Who mends it |
 |---|---|---|---|
-| The real Earth with its pictures from above, zooming at 3.3 doublings a second between 8,000 km and 30 km | The picture stays coarse: 47% of all pictures from 14,000 km down to 1 m, and 42% on the way back. It is sharp at once when the hand stops | The engine sends 1 MiB to the chip for a picture at most while the view moves. That is three tiles of a picture from above, and the way needs up to seven | The thread that keeps this page |
+| The real Earth with its pictures from above, zooming at 3.3 doublings a second between 8,000 km and 30 km | The picture is coarse. On the way out every picture from 130 km to 8,400 km lacked a tile, and 42% of all. On the way in it was 47% | On the way out the engine let too few tiles in, and the picture fell up to five levels behind. On the way in only a strip at the edge is missing, for a sixth of a second | Mended in [D-0165](decisions/0165-a-zoom-out-that-stays-sharp.md), and not yet ridden. In a simulation 3% are left on the way out |
 
 **Under the bar everywhere else.** The pages that are public, engine `05900f3`, with the real Solar System and the first real Earth:
 
