@@ -114,6 +114,34 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     expect(held).toBeGreaterThan(120);
   });
 
+  test('nothing but a date changes the date, and nothing but a zoom the width, over 10,000 actions', () => {
+    const lots = lotsOf(world, 1105n);
+    const { smallest, largest } = world.release.ruler;
+    const visitor = new Visitor(new Host(pages), release);
+    visitor.untilSettled();
+    let { width, date } = visitor.view;
+    for (let at = 0; at < 1_000; at += 1) {
+      for (let more = 0; more < 10; more += 1) {
+        const kind = lots.whole(0, 4);
+        if (kind === 0) {
+          // It stays on the ruler, where a zoom would stop.
+          const zoom = (smallest * (largest / smallest) ** lots.share()) / width;
+          visitor.act({ zoom });
+          width *= zoom;
+        } else if (kind === 1) {
+          date = lots.date(lots.thing());
+          visitor.act({ date });
+        } else if (kind === 2) visitor.act({ turn: [lots.between(-0.5, 0.5), lots.between(-0.5, 0.5)] });
+        else visitor.act({ choose: lots.thing() });
+      }
+      visitor.goOn(17);
+      expect(visitor.view).toMatchObject({ width, date });
+    }
+    // What was chosen while another choice still waited is refused, and nothing else is.
+    expect(visitor.refused.filter(({ refused }) => !('choose' in refused))).toEqual([]);
+    expect(visitor.untilSettled()).toBeLessThan(2_000);
+  });
+
   test('a link to a thing that is not there opens the first view, after one request for that thing', () => {
     const host = new Host(pages);
     const visitor = new Visitor(host, release, { first: { ...firstView, chosen: 'nobody' } });
