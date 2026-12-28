@@ -121,7 +121,7 @@ test('check refuses a look that the kit does not have, and cook says it and goes
   });
   const strange = [
     `${own}/world.yaml:39`,
-    `  There is no look "open sea", so this would show as plain grey ground. Did you mean "sea"? ${ALL_LOOKS}`,
+    `  There is no look "open sea", so this would show as plain grey ground. Did you mean "sea" or "shallow sea"? ${ALL_LOOKS}`,
     '',
     `${own}/world.yaml:49`,
     `  There is no look "lnad", so this would show as plain grey ground. Did you mean "land"? ${ALL_LOOKS}`,
