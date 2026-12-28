@@ -17,7 +17,7 @@
 | All that lies in a thing, and the outlines of maps | 32 | In the memory of the page |
 | The directory | 128 | In the memory of the page |
 
-**A move that needs a page which is not here wishes for it.** What is wished for comes first in the order, before anything that a picture lacks. There are two such moves. A click on a thing waits until the page of that thing is here. And when the date starts to move, the pin takes up the place under the eye at once, and rides its plate as soon as the outlines say which plate that is. `engine/brain/plate.ts` finds it from the page of outlines for that date.
+**A move that needs a page which is not here wishes for it.** What is wished for comes first in the order, before anything that a picture lacks. There are two such moves. A click on a thing waits until the page of that thing is here. And when the date starts to move, the pin takes up the place under the eye at once, and rides its plate as soon as the outlines say which plate that is. `engine/brain/plate.ts` finds it from the page of outlines for that date. However many dates and zooms lie between, the view is then the one that it would be if the plate had been known at once. For that, the place keeps from where and at which width the date went over each instant at which something else can come in front.
 
 **Until the first page of a new place is here, the picture before stays.** Somebody who opens a link in the middle of a visit, or clicks on a thing, goes on seeing what they saw, and can go on moving in it. At the very start the page says that the world is being opened. This is what a visitor sees, so it is question 33 for the owner, with this as the answer taken.
 

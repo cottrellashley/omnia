@@ -103,5 +103,11 @@ export function weighedTableOf(most: number, heaviest: number): WeighedTable {
       use(page);
       return out;
     },
+    drop(page) {
+      const own = held.get(page) ?? 0;
+      held.delete(page);
+      bytes -= own;
+      if (inUse.delete(page)) bytesInUse -= own;
+    },
   };
 }
