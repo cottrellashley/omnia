@@ -24,17 +24,37 @@ export function standsAgainst(
   own: readonly number[] = [...all.keys()],
 ): Uint8Array[] {
   const { near } = finderOf(all.map(placeOf), CELL);
+  const known = new Map<Standing, readonly Beside[]>();
+  const bodiesOf = (standing: Standing): readonly Beside[] => {
+    const found = known.get(standing) ?? besideWith(standing);
+    known.set(standing, found);
+    return found;
+  };
   return own.map((of) => {
     const standing = all[of] as Standing;
     const [left, right, low, high] = placeOf(standing);
-    const neighbours = near([left - CLOSE, right + CLOSE, low - CLOSE, high + CLOSE])
+    const beside = near([left - CLOSE, right + CLOSE, low - CLOSE, high + CLOSE])
       .filter((at) => at !== of && outlasts(all[at] as Standing, standing))
-      .map((at) => all[at] as Standing);
-    return Uint8Array.from(standing.faces, (face) => (isCovered(standing, face, neighbours) ? 1 : 0));
+      .flatMap((at) => bodiesOf(all[at] as Standing));
+    return Uint8Array.from(standing.faces, (face) => (isCovered(standing, face, beside) ? 1 : 0));
   });
 }
 
-function isCovered({ at }: Standing, { sort, corners }: Face, neighbours: readonly Standing[]): boolean {
+/** A part of a neighbour, and from which height up to which it is there all over its plan. */
+interface Beside {
+  readonly body: Upright;
+  readonly at: Corner;
+  readonly from: number;
+  readonly to: number;
+}
+
+function besideWith({ at, bodies }: Standing): Beside[] {
+  return bodies.map((body) => {
+    return { body, at, from: at[2] + Math.max(0, body.from), to: at[2] + lowestOver(body) };
+  });
+}
+
+function isCovered({ at }: Standing, { sort, corners }: Face, beside: readonly Beside[]): boolean {
   if (sort !== 'wall' && sort !== 'bare wall') return false;
   const [from, to] = [corners[0], corners[1]] as readonly [Corner, Corner];
   const [east, north] = [to[0] - from[0], to[1] - from[1]];
@@ -44,14 +64,12 @@ function isCovered({ at }: Standing, { sort, corners }: Face, neighbours: readon
   const least = Math.min(COVERED, (top - foot) / 2);
   // A line beside the wall, as long as it is and just outside of it.
   const start: Offset = [at[0] + from[0] + (CLOSE * north) / long, at[1] + from[1] - (CLOSE * east) / long];
-  const shares = neighbours.flatMap((other) =>
-    other.bodies.flatMap((body) => {
-      const lower = Math.max(at[2] + foot, other.at[2] + Math.max(0, body.from));
-      const upper = Math.min(at[2] + top, other.at[2] + lowestOver(body));
-      const share = upper - lower < least ? undefined : shareWithin(body, other.at, start, [east, north]);
-      return share ? [share] : [];
-    }),
-  );
+  const shares: Share[] = [];
+  for (const { body, at: its, from, to } of beside) {
+    if (Math.min(at[2] + top, to) - Math.max(at[2] + foot, from) < least) continue;
+    const share = shareWithin(body, its, start, [east, north]);
+    if (share) shares.push(share);
+  }
   return lengthOf(shares) >= MOST;
 }
 

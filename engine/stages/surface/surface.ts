@@ -7,6 +7,7 @@ import {
   FILLED,
   FILLED_FORMATS,
   LAID,
+  LIVING,
   MAPPED,
   NEAR,
   NOISE,
@@ -75,6 +76,7 @@ export async function buildSurface(
     NEAR,
     NOISE,
     MAPPED,
+    LIVING,
     CLOUDS,
     ...piecesOfLooks(only),
   ];

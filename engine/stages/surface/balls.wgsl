@@ -33,6 +33,8 @@ struct Ball {
   steeper: f32,
   // How far under it the lowest of the ground lies that is drawn by itself.
   under: f32,
+  // Whether plants grow on its land: 1 or 0.
+  living: f32,
   // What lies in the sky over it.
   @align(16) sky: Sky,
   // How flat it is, as kit/shaders/pressed.wgsl reads it.
@@ -334,7 +336,8 @@ fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) ->
     ground.colour *= max(1 + grain.w, 0.2);
   }
   if PICTURED && seen.share > 0 {
-    ground = with_picture(ground, grained(seen, grain_of(look, bare, seen.mapped)), bare.at, pixel);
+    let finer = grained(seen, grain_of(look, bare, seen.mapped));
+    ground = with_picture(ground, finer, bare.at, pixel, balls[ball].living);
   }
   return added(skin, ground, axes, left);
 }
