@@ -152,14 +152,23 @@ export function aimOf(world: World, view: View): Picture {
 }
 
 /**
- * How high the middle of the picture that a view has of its own lies over what the eye looks at. Over a thing on the ground
- * it rises to the height that this lies at, as everything on the ground does.
+ * How high the middle of the picture that a view has of its own lies over what the eye looks at. It rises to the height
+ * that this place lies at, as everything on the ground does.
  */
 function highOfOwn(world: World, view: View): number {
   const { about } = aboutAt(world, view.chosen, view.date);
   const { radius = 0 } = ballOf(world, about, view.date) ?? {};
-  const { height = 0 } = (frameOf(world, view) === 'ground' && ownPlace(world, view)) || {};
-  return highOver(radius, view.width, height * risenAt(view.width));
+  return highOver(radius, view.width, heightOfMiddle(world, view) * risenAt(view.width));
+}
+
+/**
+ * How high over the ball the place in the middle of a view of its own lies, in metres: that of the thing that the view is
+ * about, or the one that the view names. Among the stars it lies on the ball.
+ */
+export function heightOfMiddle(world: World, view: View): number {
+  if (frameOf(world, view) === 'stars') return 0;
+  const { height = 0 } = ownPlace(world, view) ?? view.angles;
+  return height;
 }
 
 /** How far everything on the ground has risen to its own height. From afar all of it lies on the ball. */

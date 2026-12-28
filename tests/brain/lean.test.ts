@@ -25,8 +25,8 @@ import {
 import { groundUnder, placeOnGround, thingIn, widthsOfLean } from '../oracles/ground.ts';
 import { heightOf } from '../oracles/heights.ts';
 import { headingsOn } from '../oracles/lean.ts';
-import { inFull, middleIn, pictureOf, seenAt } from '../oracles/picture.ts';
-import { middleOf, starAxes } from '../oracles/pin.ts';
+import { inFull, middleIn, pictureOf, risenAt, seenAt } from '../oracles/picture.ts';
+import { middleOf, onGround, starAxes } from '../oracles/pin.ts';
 import { toNumber } from '../oracles/precise.ts';
 import { dot, subtract } from '../oracles/vectors.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
@@ -86,6 +86,35 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
         expect.closeTo(0, 5),
         expect.closeTo(0, 5),
       ]);
+    }
+  });
+
+  test('a place that a view names stays in the middle at the height that it lies at, while the ground rises and after', () => {
+    const lots = chances(12n);
+    for (let at = 0; at < 300; at += 1) {
+      const place: Pair = [lots.between(-180, 180), lots.between(-80, 80)];
+      const height = lots.between(-400, 9000);
+      const view = asHigh(over(place, from * 2 ** lots.between(-20, 1)), height);
+      const [right, up] = seenAt(pictureOf(world, view), placeOf(view));
+      expect(Math.hypot(right, up), JSON.stringify(view)).toBeLessThan(1e-6);
+    }
+  });
+
+  test('once a drag has let go of a town that lies high, what is in the middle stays there on the way in', () => {
+    const height = 2000;
+    const raised = withRaised(world, ground.of, height);
+    const seeing = knownIn(blockOf(raised));
+    for (const width of [9000, 1000, 100]) {
+      let view: View = { ...over(town, width), chosen: ground.of, angles: { stars: [0, 0] } };
+      for (let step = 0; view.chosen !== body && step < 20; step += 1) {
+        view = turnBy(seeing, view, WINDOW, [0.1, 0.05]);
+      }
+      expect([view.chosen, view.angles.height]).toEqual([body, height]);
+      for (let step = 0; step <= 20; step += 1) {
+        const closer = widthTo(seeing, view, width * 2 ** (-step / 4));
+        const [right, up] = seenAt(pictureOf(raised, closer), placeOf(closer));
+        expect(Math.hypot(right, up), `${width} m wide, after ${step} steps`).toBeLessThan(1e-6);
+      }
     }
   });
 
@@ -252,6 +281,13 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     expect(highest).toBeLessThan((4 / 3) * most + roofed + 11);
   });
 
+  const asHigh = (view: View, height: number): View => ({ ...view, angles: { ...view.angles, height } });
+
+  /** The place that a view of the body names, risen as far as the ground has by then. */
+  function placeOf({ angles: { ground = [0, 0], height = 0 }, width }: View) {
+    return onGround(world, body, { ground, height: height * risenAt(width) }, date);
+  }
+
   /** Where the place in some direction from the middle of the body is seen, in widths from the middle of the picture. */
   function seenOf(picture: Stand, way: Vector, width: number): Hand {
     const middle = seenIn(picture, picture.ground?.depth ?? 0) as Vector;
@@ -272,6 +308,15 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
 function turnBetween(eye: Axes, other: Axes): number {
   const apart = Math.hypot(...eye.map((axis, at) => lengthOf(minus(axis, other[at] ?? axis))));
   return 2 * Math.asin(Math.min(1, apart / Math.sqrt(8)));
+}
+
+/** The same world with something on the ground raised to a height. */
+function withRaised(world: World, id: Id, height: number): World {
+  const things = world.things.map((thing) => {
+    const { place } = thing;
+    return thing.id === id && place && 'ground' in place ? { ...thing, place: { ...place, height } } : thing;
+  });
+  return { ...world, things };
 }
 
 /** The same world with one thing more, right over something on the ground and so far from the middle of its body. */

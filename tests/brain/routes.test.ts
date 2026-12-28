@@ -120,11 +120,15 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
 
   /**
    * The eye on the side from which a target is seen in a frame, and the pin on the place under it if the target has it so.
-   * Drags bring it there, and this sets the last digits, which no hand can do.
+   * Drags bring it there, and this sets the last digits, which no hand can do. The place under the eye lies as high as
+   * that of the target.
    */
   function turned({ view, held }: Stop, { view: { pin, angles } }: Target): Stop {
     const frame = frameOf(world, view);
-    return { view: { ...view, pin, angles: { ...view.angles, [frame]: angles[frame] } }, held };
+    const { height: _h, ...pairs } = view.angles;
+    const { height } = frame === 'ground' ? angles : view.angles;
+    const turned = { ...pairs, [frame]: angles[frame], ...(height !== undefined && { height }) };
+    return { view: { ...view, pin, angles: turned }, held };
   }
 
   /** So far out that nothing is left of a click, nor of a join. There among the stars the eye goes to the side of the target. */

@@ -13,6 +13,7 @@ import { leant, tiltOf, toHeading } from './lean.ts';
 import {
   aimOf,
   drawnAt,
+  heightOfMiddle,
   howFlat,
   leaningOver,
   leftOver,
@@ -20,6 +21,7 @@ import {
   measuredAt,
   type Picture,
   pictureOf,
+  risenAt,
   seenAt,
   turnLeft,
   widthAt,
@@ -70,7 +72,23 @@ export function clicked(world: World, view: View, id: Id): View {
   // Over the ground that comes in front, the eye may lean by another angle. The pair names the place from which it does.
   const above = leant(picture.eye, -tiltOf(world, next, howFlat(picture.perspective)));
   const stars = inDegrees(sideFrom(starAxes(world, id), above));
-  return showing(world, withGroundPair(world, { ...next, angles: { stars } }), picture);
+  const named = withGroundPair(world, { ...next, angles: { stars } });
+  return showing(world, asHigh(named, heightAfter(world, view, next)), picture);
+}
+
+/**
+ * How high over the ball a place lies that a click or a drag has a view name: as high as the middle of the picture before
+ * it. That counts where the same ground was in front, and had begun to rise. From further out all of it lies on the ball.
+ */
+function heightAfter(world: World, view: View, next: View): number {
+  const body = bodyInFront(world, view);
+  const isSame = body !== undefined && body === bodyInFront(world, next);
+  return isSame && risenAt(view.width) > 0 ? heightOfMiddle(world, view) : 0;
+}
+
+/** A view of which the place on the ground lies so high over the ball. A zoom and another date change nothing about that. */
+function asHigh({ angles: { height: _, ...angles }, ...view }: View, height: number): View {
+  return { ...view, angles: { ...angles, ...(angles.ground && height !== 0 && { height }) } };
 }
 
 /**
@@ -138,7 +156,8 @@ export function withChosen(world: World, view: View, id: Id, times = 1): View {
 export function dragged(world: World, view: View, of: Id, to: Pair): View {
   const picture = pictureOf(world, view);
   const eye = goneTo(starAxes(world, of), picture.eye, side(to));
-  return goingOn(world, view, seenFrom(world, released(view), eye), { ...picture, eye, above: eye });
+  const next = asHigh(seenFrom(world, released(view), eye), 0);
+  return goingOn(world, view, next, { ...picture, eye, above: eye });
 }
 
 /**
@@ -159,7 +178,7 @@ export function slid(world: World, view: View, place: Pair): View {
   const [right, up, nearer] = picture.eye.map((axis) => {
     return dot(subtract(globe, picture.middle), axis);
   }) as [Precise, Precise, Precise];
-  const next = naming(world, released(view), body, side(place));
+  const next = asHigh(naming(world, released(view), body, side(place)), heightAfter(world, view, view));
   return goingOn(world, view, next, {
     ...picture,
     middle: subtract(globe, along(eye, [right, up, nearer])),
