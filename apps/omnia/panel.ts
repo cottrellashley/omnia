@@ -107,16 +107,15 @@ export function makePanel({ act, linkNow }: Asks): Panel {
         write('pace', `${paceInWords(view.pace, calendar)}.`);
         choice.selectedIndex = paces.findIndex((pace) => compareSpans(pace, view.pace) === 0);
       }
-      if (!last) {
-        byId('opening').hidden = true;
-        byId('shown').hidden = false;
-      }
+      byId('opening').hidden = true;
+      byId('shown').hidden = false;
       last = shown;
     },
     sayAloud: () => write('said', accountOf(byId('account'))),
     chip(about) {
       const words = chipInWords(about) ?? '';
       write('chip', words);
+      byId('opening').hidden = last !== undefined || words !== '';
       if (words !== '') unfold();
     },
   };
