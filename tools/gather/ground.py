@@ -3,7 +3,7 @@
 import numpy as np
 import shapely
 from PIL import Image, ImageDraw
-from raw import numbers, polygons, words
+from raw import corners, numbers, polygons, words
 from scipy import ndimage
 from shapely.ops import substring
 
@@ -32,6 +32,8 @@ GREEN = (
 ).split()
 # These are often paved, so they are green only where the satellite saw them so.
 OFTEN_GREEN = ("park", "recreation_ground", "dog_park")
+# Every place of a layer lies on a grid of this many metres, so that no line crosses itself once it is rounded.
+STEP = 0.1
 NOT_WATER = ("swimming_pool", "shoal", "cape", "bay", "strait", "fairway")
 
 # From the lowest to the highest: what each layer looks like, and what it is made of.
@@ -62,9 +64,9 @@ def layers_of(raw, houses):
 
     def patch(layer, shapes, grain=0.3):
         cut = shapely.intersection(shapely.make_valid(shapes), circle)
-        for piece in polygons(shapely.simplify(cut, grain))[0]:
+        for piece in polygons(shapely.set_precision(shapely.simplify(cut, grain), STEP))[0]:
             if piece.area > 1:
-                found[layer] += [{"outline": outline(whole)} for whole in without_holes(piece)]
+                found[layer] += [{"outline": corners(whole.exterior, 1)} for whole in without_holes(piece)]
 
     def way(layer, line, width):
         for piece in shapely.get_parts(shapely.intersection(line, circle)):
@@ -127,7 +129,9 @@ def greenness(raw, shapes, is_there):
             xy = shapely.get_coordinates(part.exterior)
             cells = np.stack([xy[:, 0] - raw.west, raw.north - xy[:, 1]], 1) / red.step
             draw.polygon([tuple(cell) for cell in cells], fill=int(at) + 1)
-    return ndimage.mean(green, np.asarray(image), np.arange(len(shapes)) + 1) if len(shapes) else np.zeros(0)
+    # A shape too small for a cell of its own has no light to go by, and comes out as NaN.
+    with np.errstate(invalid="ignore"):
+        return ndimage.mean(green, np.asarray(image), np.arange(len(shapes)) + 1)
 
 
 def water(raw, patch, way):
@@ -220,18 +224,18 @@ def apart(line, wet):
 class Room:
     """How much room there is between the houses along a line."""
 
-    STEP = 2.0
+    GRAIN = 2.0
 
     def __init__(self, raw, houses):
-        self.side = int(raw.across / self.STEP) + 8
+        self.side = int(raw.across / self.GRAIN) + 8
         image = Image.new("L", (self.side, self.side), 1)
         draw = ImageDraw.Draw(image)
         rings = shapely.get_exterior_ring(houses)
         xy, whose = shapely.get_coordinates(rings, return_index=True)
-        cells = np.stack([xy[:, 0], -xy[:, 1]], 1) / self.STEP + self.side / 2
+        cells = np.stack([xy[:, 0], -xy[:, 1]], 1) / self.GRAIN + self.side / 2
         for ring in np.split(cells, np.flatnonzero(np.diff(whose)) + 1):
             draw.polygon(ring.ravel().tolist(), fill=0)
-        self.far = ndimage.distance_transform_edt(np.asarray(image)).astype(np.float32) * self.STEP
+        self.far = ndimage.distance_transform_edt(np.asarray(image)).astype(np.float32) * self.GRAIN
 
     def for_street(self, line, kind, part, is_link, given):
         """The width of a street and of the pavement on each side of it, in metres."""
@@ -240,7 +244,7 @@ class Room:
         count = max(int(line.length / 6), 2)
         shares = (np.arange(count) + 0.5) / count
         xy = shapely.get_coordinates(shapely.line_interpolate_point(line, shares, normalized=True))
-        cells = np.clip(np.stack([-xy[:, 1], xy[:, 0]], 1) / self.STEP + self.side / 2, 0, self.side - 1).astype(int)
+        cells = np.clip(np.stack([-xy[:, 1], xy[:, 0]], 1) / self.GRAIN + self.side / 2, 0, self.side - 1).astype(int)
         gap = 2 * float(np.percentile(self.far[cells[:, 0], cells[:, 1]], 40))
         least, most = LANES.get(part) or STREETS.get(kind, (5, 9))
         if is_link:
@@ -248,10 +252,6 @@ class Room:
         width = min(max(0.58 * gap, least), most) if given is None else min(max(given, 2.5), 30)
         has_walk = kind not in NO_WALKS and part not in ("driveway", "parking_aisle")
         return width, min(max((gap - width) / 2, 1.2), 6.5) if has_walk else 0
-
-
-def outline(polygon):
-    return np.round(shapely.get_coordinates(polygon.exterior)[:-1], 1).tolist()
 
 
 def without_holes(polygon, lap=0.4):
@@ -279,5 +279,5 @@ def without_holes(polygon, lap=0.4):
             halves = ((west, south, east, y + lap), (west, y - lap, east, north))
         for half in halves:
             cut = shapely.intersection(shapely.Polygon(piece.exterior, holes), shapely.box(*half))
-            waiting += [part for part in polygons([cut])[0] if part.area > 1]
+            waiting += [part for part in polygons([shapely.set_precision(cut, STEP)])[0] if part.area > 1]
     return whole

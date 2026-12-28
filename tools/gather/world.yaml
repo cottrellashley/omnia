@@ -45,9 +45,11 @@ evidence: [{ source: block:<SLUG>/made-up, sure: made up }]
 ---
 thing: block:<SLUG>/town
 names: [{ name: <NAME>, language: en }]
-life: { start: 1624 }
+life: { start: <SINCE> }
 parent: block:<SLUG>/earth
 place: { ground: [<LON>, <LAT>], height: <HEIGHT>, plate: none }
 material: concrete
 rank: 60
-evidence: [{ source: block:<SLUG>/map, sure: measured }]
+evidence:
+  - { source: block:<SLUG>/map, sure: measured }
+  - { source: block:<SLUG>/made-up, sure: made up, facts: [life, material] }

@@ -52,6 +52,7 @@ def main():
     ask.add_argument("raw", type=Path, help="the folder with place.json and the raw files")
     ask.add_argument("recipes", type=Path, help="the folder for the recipes")
     ask.add_argument("--across", type=float, default=13000, help="how wide the round ground is, in metres")
+    ask.add_argument("--since", type=int, help="the year from which the town is shown; without it, that of the light")
     ask.add_argument("--apart", type=float, default=15, help="how far one height lies from the next, in metres")
     given = ask.parse_args()
     began = time.time()
@@ -85,8 +86,9 @@ def main():
         "styles": styles,
         "buildings": buildings,
         "evidence": [
-            {"source": f"block:{slug}/map", "sure": "measured"},
-            {"source": f"block:{slug}/heights", "sure": "measured", "facts": ["heights"]},
+            {"source": f"block:{slug}/heights", "sure": "worked out"},
+            {"source": f"block:{slug}/map", "sure": "worked out", "facts": ["layers", "buildings"]},
+            {"source": f"block:{slug}/light", "sure": "worked out", "facts": ["layers", "buildings"]},
         ],
     }
     given.recipes.mkdir(parents=True, exist_ok=True)
@@ -101,6 +103,8 @@ def main():
             "LAT": f"{raw.lat:.7f}",
             "HEIGHT": f"{middle:.1f}",
             "WIDTH": f"{given.across:g}",
+            "SINCE": str(given.since or place["summer"][:4]),
+            "TODAY": time.strftime("%Y-%m-%d", time.gmtime()),
         }.items():
             words = words.replace(f"<{blank}>", value)
         (given.recipes / f"{name}.yaml").write_text(words)
