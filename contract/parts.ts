@@ -160,8 +160,8 @@ export interface Course {
   readonly plate?: Carrier;
 }
 
-/** The ten kinds. One without a reader is known, and cannot be used yet. */
-const KINDS: Readonly<Record<string, ((terms: Terms) => Reader<Part>) | undefined>> = {
+/** The ten kinds. One without a reader is known, and cannot be used yet. One with words is told in another way. */
+const KINDS: Readonly<Record<string, ((terms: Terms) => Reader<Part>) | string | undefined>> = {
   'map on a globe': mapOnGlobe,
   ground: undefined,
   prop: undefined,
@@ -170,7 +170,8 @@ const KINDS: Readonly<Record<string, ((terms: Terms) => Reader<Part>) | undefine
   cloud: undefined,
   lines,
   clip: undefined,
-  specimen: undefined,
+  specimen:
+    'A specimen serves many things, and is a part of none. Its recipe begins with "specimen" and gives an id. The recipe of a material leads to it.',
   'set of data': undefined,
 };
 
@@ -181,8 +182,9 @@ export function part(terms: Terms): Reader<Part> {
     if (known === undefined)
       return refuse(kind, `Give one of the ten kinds: ${Object.keys(KINDS).join(', ')}.`);
     const reader = KINDS[known];
+    if (typeof reader === 'string') return say(kind, reader);
     if (reader) return reader(terms)(given);
-    const open = Object.keys(KINDS).filter((name) => KINDS[name]);
+    const open = Object.keys(KINDS).filter((name) => typeof KINDS[name] === 'function');
     return say(kind, `The kind "${known}" cannot be used yet. These can: ${open.join(', ')}.`);
   };
 }

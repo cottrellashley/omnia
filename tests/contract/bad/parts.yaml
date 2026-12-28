@@ -34,8 +34,8 @@ of: block:good/ball
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
-# A specimen, before its time
-part: specimen # says: The kind "specimen" cannot be used yet. These can: map on a globe, body, lines.
+# A specimen given as a part of one thing
+part: specimen # says: A specimen serves many things, and is a part of none. Its recipe begins with "specimen" and gives an id. The recipe of a material leads to it.
 of: block:good/ball
 evidence: [{ source: block:good/source, sure: made up }]
 
