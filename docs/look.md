@@ -52,7 +52,7 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 
 **What takes over looks like what was there, only sharper.** It has the same average colour, the same edges and the same shade. So nothing jumps when one form gives its place to the next ([D-0170](decisions/0170-who-draws-what-on-the-way-down.md)).
 
-**At the other end the drawing goes back into nature.** A sample of a material is seen in natural light. So `drawn` goes back from 1 to 0 on the last way into the wall, between 80 and 18 cm. Along the shorter side that is 45 to 10 cm ([D-0173](decisions/0173-a-wall-close-by.md)).
+**At the other end the drawing goes back into nature.** A sample of a material is seen in natural light. So `drawn` goes back from 1 to 0 on the last way into the wall, between 80 and 18 cm. Along the shorter side that is 45 to 10 cm ([D-0173](decisions/0173-a-wall-close-by.md)). An eye so close looks through hardly any air, so the brick keeps its own colour.
 
 ## Washes
 
@@ -114,7 +114,7 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 
 *The middle of Cusco in Peru, 700 m across, by the same rules as New York. Of the 75,178 buildings on the map there, 39 have a known height. © OpenStreetMap contributors, Overture Maps Foundation.*
 
-Most of the world is known by outlines alone. Heights, roofs, colours and windows then come from the way of building of that place and that time, and from one number for chance that belongs to the building ([D-0171](decisions/0171-what-todays-earth-is-made-from.md)). A town looks right as a town. A single house in it is a guess.
+Most of the world is known by outlines alone. Heights, roofs, colours and windows then come from the way of building of that place and that time, and from one number for chance that belongs to the building ([D-0171](decisions/0171-what-todays-earth-is-made-from.md)). Where a map has no more than a word for a colour, such as blue, the wall gets a paint, a brick or a glass that people call by that word. A town looks right as a town. A single house in it is a guess.
 
 ## A part has three looks
 
