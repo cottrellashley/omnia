@@ -26,6 +26,8 @@ export interface Standing {
   readonly size: number;
   /** No part of it lies further from its place than this, in metres. */
   readonly reach: number;
+  /** Where it stands in for others, how large those count as, in metres. Once they are out, it goes. */
+  readonly standsFor?: number;
   readonly sure: Sureness;
   /** Five bytes that only whoever draws it understands. */
   readonly own: Uint8Array;

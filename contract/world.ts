@@ -9,10 +9,13 @@ import {
   type Records,
   startOf,
 } from './fit/records.ts';
+import type { Ground } from './ground.ts';
 import { type Happening, happening } from './happenings.ts';
 import { type Journey, journey } from './journeys.ts';
 import { readRecords } from './json.ts';
 import { type Material, material } from './materials.ts';
+import { moreGround, withMore } from './more-ground.ts';
+import type { Id } from './names.ts';
 import { perhaps } from './nearest.ts';
 import { type Part, part } from './parts.ts';
 import { inList, type Reader, read } from './reading.ts';
@@ -47,6 +50,7 @@ const SORTS = [
   'thing',
   'happening',
   'part',
+  'more ground',
   'material',
   'specimen',
   'descent',
@@ -142,11 +146,23 @@ function worldIn(files: readonly RecipeFile[], ownCheck: OwnCheck): WorldReading
   const [settled] = all('release', terms);
   if (!settled) return { faults };
   const [released] = all('release', release(settled.value));
+  const parts = all('part', part(settled.value));
+  const grounds = new Map(
+    parts.flatMap(({ value }): [Id, Ground][] => (value.kind === 'ground' ? [[value.of, value]] : [])),
+  );
+  // A ground with something wrong in it has been told of already, and nothing can be held against it.
+  const isSound = faults.length === 0;
+  const more = isSound
+    ? all(
+        'more ground',
+        moreGround(settled.value, (thing) => grounds.get(thing)),
+      )
+    : [];
   const records = {
     sources: all('source', source),
     things: all('thing', thing(settled.value)),
     happenings: all('happening', happening(settled.value)),
-    parts: all('part', part(settled.value)).map(withItsFiles),
+    parts: withMore(parts, more).map(withItsFiles),
     materials: all('material', material(settled.value)),
     specimens: all('specimen', specimen(settled.value)),
     descents: all('descent', descent(settled.value)),

@@ -59,6 +59,7 @@ const address = keepAddress(({ view, theme: named }) => {
   if (view.value) act({ open: view.value });
   else panel.wrongLink(view.faults);
 });
+const nameOnPicture = listSources(byId<HTMLDetailsElement>('sources'), byId('owed'), release);
 const atRest = onceStill(({ view }) => {
   address.write(view, theme);
   panel.sayAloud();
@@ -68,7 +69,6 @@ if (world !== wanted) panel.warn(`There is no world "${wanted}" here, so this is
 if (asked.view?.faults) panel.wrongLink(asked.view.faults);
 engine.listen(hear);
 followHands(place, { act, stopOrGoOn });
-listSources(byId<HTMLDetailsElement>('sources'), release);
 
 function hear(notice: Notice): void {
   if ('opened' in notice) panel.opened(notice.opened);
@@ -80,6 +80,7 @@ function hear(notice: Notice): void {
     last = notice;
     if (!isStill(notice.view.pace)) going = notice.view.pace;
     panel.shown(notice);
+    if (notice.settled !== 'not here yet') nameOnPicture();
     atRest(notice);
   }
 }
