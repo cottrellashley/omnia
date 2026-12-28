@@ -19,7 +19,8 @@ import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
  */
 
 const REPOSITORY = resolve(import.meta.dirname, '../..');
-const WINDOW = { width: 800, height: 600 };
+/** Nobody looks at the pictures here, and the software chip draws one for each step of a glide. So they have few pixels. */
+const WINDOW = { width: 800, height: 600, ratio: 0.5 };
 /** What the oracles take the window for. */
 const SIZE = { across: WINDOW.width, down: WINDOW.height };
 const PICTURE = { ...SIZE, quality: { ...SIZE, pictures: 60 }, beat: 0 };
