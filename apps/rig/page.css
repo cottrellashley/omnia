@@ -109,6 +109,10 @@ td {
   vertical-align: top;
 }
 
+tbody th {
+  padding-top: 1.6rem;
+}
+
 .wrong {
   color: #ffa98f;
 }

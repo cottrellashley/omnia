@@ -1,7 +1,7 @@
 # D-0019: The rig, its ten numbers, and what it cannot tell
 
 - Date: 28 December 2026
-- Status: accepted. No laptop has run it yet. [D-0062](0062-ground-as-heavy-as-real-ground.md) makes the ground of the trials heavier, and adds an eleventh trial
+- Status: accepted. No laptop has run it yet. [D-0062](0062-ground-as-heavy-as-real-ground.md) makes the ground of the trials heavier, and adds an eleventh trial. [D-0026](0026-the-rules-of-the-ink.md) adds the films of the look
 - Decided by: the agent that built change 0005
 - Raised by: change 0005, which asks for the number of each trial before any laptop has run it
 
@@ -28,7 +28,7 @@ The engine draws from a worker, so only the numbers of the worker decide. Those 
 
 ### One page that runs itself
 
-The rig is one page. It runs each trial twice, once with the chip driven from a worker and once from the page. Then it plays a journey and takes the chip away, both twice as well. These are 24 steps. Each has a canvas, a thread and a chip of its own, and the laptop rests for a second before it. A step that fails is told in plain words, and stops no other. A full run is reckoned at about six minutes, and no laptop has been timed at it yet.
+The rig is one page. It runs each trial twice, once with the chip driven from a worker and once from the page. Then it plays a journey and takes the chip away, both twice as well. Between the two it plays the three films of the look, once each and from a worker. These are 29 steps. Each has a canvas, a thread and a chip of its own, and the laptop rests for a second before it. A step that fails is told in plain words, and stops no other. A full run is reckoned at about eleven minutes, and no laptop has been timed at it yet.
 
 The journey goes over a field of plain shapes. One picture of it holds the ground, the copies, the gas and the last pass of the trials together. With each trial at its number that comes to about 13.8 ms, and the limit for the chip is 13.5 ms. So the journey shows how much room the limits leave. It decides nothing alone, because it draws nothing in the final look.
 
@@ -85,7 +85,7 @@ These are the things that a run cannot tell. Whoever reads a file has to know th
 
 - **At which refresh a picture truly came.** Chrome says how soon words on a page are seen, and the rig takes the same for every picture. A canvas may need one refresh more or less. So the answer to an input can be wrong by about 17 ms, in the same direction for every picture. The times between pictures are not touched by this.
 - **That a held page changed its picture.** The trial shows that the worker went on drawing while the page was held. That the browser went on showing it has to be seen by eye, in the films of change 0006.
-- **What a laptop does when it is hot.** A trial lasts some seconds, and the plain journey one minute. The journeys of 20 minutes come later.
+- **What a laptop does when it is hot.** A trial lasts some seconds, and the plain journey and each film about one minute. The journeys of 20 minutes come later.
 - **What one pass, or one picture, costs alone.** The number is what it adds to a chip that is busy.
 - **What a hand feels.** An input starts in the page here. The time from the finger to the page is not in the number.
 - **What the journey costs at 2560 x 1600.** Its last pass is drawn at the size that the browser has for the page, which on a Mac is often larger than the screen itself. The file gives that size. The trial of filling pixels always draws 2560 x 1600.

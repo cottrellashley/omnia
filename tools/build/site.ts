@@ -9,7 +9,7 @@ import { build, type Plugin } from 'vite';
  * The pages that are published, by their files under apps/. Each stands on the site where it stands there, so
  * `rig/index.html` is found at `/rig/`.
  */
-const PAGES = ['rig/index.html', 'rig/first/index.html'];
+const PAGES = ['rig/index.html', 'rig/first/index.html', 'look/index.html'];
 
 /** Builds the pages into a folder, as plain files that any host can serve. What was in the folder is taken out first. */
 export async function buildSite(repository: string, into: string): Promise<void> {

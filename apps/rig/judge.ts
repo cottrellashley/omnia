@@ -56,65 +56,111 @@ export function judgeTrials(numbers: Numbers): Verdict[] {
   });
 }
 
-/** Holds one journey of a run against the limits of a journey. They are meant for the finished engine. */
-export function judgeJourney(numbers: Numbers, journey: string): Verdict[] {
-  const { time, memory } = limits;
-  const { chip, interval, longestGap, answer, onTime } = time;
-  const of = (read: (ride: JourneyRead) => number | undefined) => (thread: Thread) => {
-    const ride = numbers.journeys.find((one) => one.journey === journey && one.thread === thread);
-    return ride && read(ride);
-  };
-  const forChip = (atMost: number, percent: number): Limited => ({
+/** A limit on a journey, and how it is read out of a ride. */
+interface JourneyLimit extends Omit<Limited, 'read'> {
+  readonly read: (ride: JourneyRead) => number | undefined;
+  /** Whether a ride has what is limited. A film answers no input, and only some films have strokes that lie on things. */
+  readonly isFor?: (ride: JourneyRead) => boolean;
+}
+
+const { onTime, interval, longestGap, answer, chip } = limits.time;
+const { strokes } = limits.pictures;
+const { surfacesMs, inkMs } = limits.chipShares.townThroughHistory;
+
+function forChip(atMost: number, percent: number): JourneyLimit {
+  return {
     what: chip.limit,
     limit: `${atMost} ms or less, for ${percent}%`,
     unit: 'ms',
     // What the chip took as the journey went is no less than this, and it may be far more on a chip with room to spare.
-    read: of((ride) => ride.needed && share(ride.needed, percent)),
+    read: (ride) => ride.needed && share(ride.needed, percent),
     holds: (ms) => ms <= atMost,
     needsTimer: true,
-  });
-  const limited: readonly Limited[] = [
-    {
-      what: onTime.limit,
-      limit: onTime.proposed,
-      unit: '%',
-      read: of(({ punctual }) => punctual),
-      holds: (percent) => percent >= onTime.atLeastPercent,
+  };
+}
+
+function forShare(name: 'surfaces' | 'ink', what: string, atMost: number): JourneyLimit {
+  return {
+    ...{ what, limit: `${atMost} ms or less, for ${chip.forPercent}%`, unit: 'ms', needsTimer: true },
+    isFor: ({ shares }) => shares !== undefined,
+    read: ({ shares }) => shares && share(shares[name], chip.forPercent),
+    holds: (ms) => ms <= atMost,
+  };
+}
+
+const ON_JOURNEYS: readonly JourneyLimit[] = [
+  {
+    what: onTime.limit,
+    limit: onTime.proposed,
+    unit: '%',
+    read: ({ punctual }) => punctual,
+    holds: (percent) => percent >= onTime.atLeastPercent,
+  },
+  {
+    what: interval.limit,
+    limit: interval.proposed,
+    unit: 'ms',
+    read: (ride) => share(ride.interval, interval.forPercent),
+    holds: (ms) => ms <= ROOM * interval.atMostMs,
+  },
+  {
+    what: longestGap.limit,
+    limit: `None above ${longestGap.atMostMs} ms by the engine`,
+    unit: 'ms',
+    read: ({ gaps }) => {
+      return Math.max(0, ...gaps.filter(({ cause }) => cause === 'engine').map(({ ms }) => ms));
     },
-    {
-      what: interval.limit,
-      limit: interval.proposed,
-      unit: 'ms',
-      read: of((ride) => share(ride.interval, interval.forPercent)),
-      holds: (ms) => ms <= ROOM * interval.atMostMs,
+    holds: (ms) => ms <= ROOM * longestGap.atMostMs,
+  },
+  {
+    what: answer.limit,
+    limit: answer.proposed,
+    unit: 'ms',
+    isFor: ({ parts }) => parts === undefined,
+    read: (ride) => ride.answer && share(ride.answer, answer.forPercent),
+    holds: (ms) => ms <= answer.atMostMs,
+  },
+  forChip(chip.atMostMs, chip.forPercent),
+  forChip(chip.hardestAtMostMs, chip.hardestForPercent),
+  forShare('surfaces', 'Of that, surfaces and direct light in a town', surfacesMs),
+  forShare('ink', 'Of that, ink and the final picture in a town', inkMs),
+  {
+    what: strokes.limit,
+    limit: `Stray ${strokes.strayAtMostPixels} pixel or less, for ${strokes.forPercent}%`,
+    unit: 'pixels',
+    isFor: (ride) => ride.strokes !== undefined,
+    read: (ride) => ride.strokes && share(ride.strokes.stray, strokes.forPercent),
+    holds: (pixels) => pixels <= strokes.strayAtMostPixels,
+  },
+  {
+    what: strokes.limit,
+    limit: `None jumps more than ${strokes.jumpAtMostPixels} pixel without a cause`,
+    unit: 'pixels',
+    isFor: (ride) => ride.strokes !== undefined,
+    read: (ride) => ride.strokes?.jump.most,
+    holds: (pixels) => pixels <= strokes.jumpAtMostPixels,
+  },
+  {
+    what: limits.memory.chip.limit,
+    limit: limits.memory.chip.proposed,
+    unit: 'MiB',
+    read: ({ held }) => held,
+    holds: (mebibytes) => mebibytes <= limits.memory.chip.atMostMiB,
+  },
+];
+
+/** Holds one journey of a run against the limits of a journey. They are meant for the finished engine. */
+export function judgeJourney(numbers: Numbers, journey: string): Verdict[] {
+  const rides = numbers.journeys.filter((one) => one.journey === journey);
+  return ON_JOURNEYS.filter(({ isFor = () => true }) => rides.some(isFor)).map(
+    ({ isFor: _, read, ...limited }) => {
+      const readFrom = (thread: Thread) => {
+        const ride = rides.find((one) => one.thread === thread);
+        return ride && read(ride);
+      };
+      return verdictOn(numbers, { ...limited, read: readFrom });
     },
-    {
-      what: longestGap.limit,
-      limit: `None above ${longestGap.atMostMs} ms by the engine`,
-      unit: 'ms',
-      read: of(({ gaps }) => {
-        return Math.max(0, ...gaps.filter(({ cause }) => cause === 'engine').map(({ ms }) => ms));
-      }),
-      holds: (ms) => ms <= ROOM * longestGap.atMostMs,
-    },
-    {
-      what: answer.limit,
-      limit: answer.proposed,
-      unit: 'ms',
-      read: of((ride) => ride.answer && share(ride.answer, answer.forPercent)),
-      holds: (ms) => ms <= answer.atMostMs,
-    },
-    forChip(chip.atMostMs, chip.forPercent),
-    forChip(chip.hardestAtMostMs, chip.hardestForPercent),
-    {
-      what: memory.chip.limit,
-      limit: memory.chip.proposed,
-      unit: 'MiB',
-      read: of(({ held }) => held),
-      holds: (mebibytes) => mebibytes <= memory.chip.atMostMiB,
-    },
-  ];
-  return limited.map((one) => verdictOn(numbers, one));
+  );
 }
 
 /** Holds the loss of the chip against its limit. */

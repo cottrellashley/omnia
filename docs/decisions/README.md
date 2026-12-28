@@ -54,6 +54,7 @@ Notes 0001 to 0013 were written on 28 December 2026. They apply the ten blocking
 | [0023](0023-pages-and-grids-of-distances.md) | How a page is laid out, and how an outline becomes a tile |
 | [0024](0024-what-shows-on-the-way-in.md) | What a picture shows on the way in, by its width alone |
 | [0025](0025-what-a-click-keeps-and-what-a-plan-holds.md) | What a click keeps in detail, what a plan holds, and what the brain may ask |
+| [0026](0026-the-rules-of-the-ink.md) | The rules of the ink: where strokes begin, what the picture holds that every stage fills, and what the moving town showed |
 | [0032](0032-the-directory-cover-and-the-record.md) | How the directory is shared out, how cover is proved, and what the cook remembers |
 | [0040](0040-what-is-in-front-and-what-stands-in.md) | Which frame is in front, where the eye stands, and what stands in for a chosen thing |
 | [0041](0041-the-middle-of-the-picture.md) | Where the middle of the picture is, and what a click leaves over |

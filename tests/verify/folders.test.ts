@@ -22,6 +22,7 @@ test.for([
   ['apps/omnia/page.ts', 'engine/act/commands.ts'],
   ['apps/omnia/page.ts', 'top/cues.yaml'],
   ['apps/rig/trial.ts', 'engine/gpu/device.ts'],
+  ['apps/rig/journeys/films.ts', 'apps/look/films.ts'],
   ['tools/prove/crossing.ts', 'cook/reduce.ts'],
   ['tools/prove/crossing.ts', 'engine/draw/draw.ts'],
   ['tests/oracles/pin.ts', 'engine/brain/pin.ts'],
@@ -34,7 +35,12 @@ test.for([
   ['contract/time/date.ts', 'limits/limits.json', 'contract may use nothing of ours.'],
   ['kit/looks/ink.ts', 'cook/reduce.ts', 'kit may use only contract.'],
   ['engine/gpu/device.ts', 'contract/time/date.ts', 'engine/gpu may use nothing of ours.'],
-  ['apps/rig/trial.ts', 'cook/reduce.ts', 'apps/rig may use only engine, contract, limits.'],
+  ['apps/rig/trial.ts', 'cook/reduce.ts', 'apps/rig may use only engine, contract, limits, apps/look.'],
+  [
+    'engine/draw/draw.ts',
+    'apps/look/draw/ink.ts',
+    'engine/draw may use only engine/gpu, engine/stages, engine/shared, engine/plan.',
+  ],
   ['tools/browser/browser.ts', 'contract/time/date.ts', 'tools/browser may use nothing of ours.'],
   ['tools/verify/verify.ts', 'contract/time/date.ts', 'tools/verify may use only tools/browser.'],
 ] as const)('%s may not use %s, by the table alone', ([from, to, reason]) => {

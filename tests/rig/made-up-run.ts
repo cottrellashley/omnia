@@ -73,6 +73,24 @@ function rideFrom(thread: Thread): JourneyRead {
   };
 }
 
+/** The same run, with a film of a town that was drawn from the worker alone, as the rig plays its films. */
+export function withFilm(other: Partial<JourneyRead> = {}): Numbers {
+  const { answer: _, ...ride } = rideFrom('worker');
+  const film: JourneyRead = {
+    ...{ ...ride, journey: FILM, seconds: 72 },
+    passes: { surfaces: all(3), 'ink and paper': all(2) },
+    parts: [
+      { shows: 'a zoom', needed: all(6), passes: { surfaces: all(4), 'ink and paper': all(2) } },
+      { shows: 'a day and a night', needed: all(4), passes: { surfaces: all(2), 'ink and paper': all(2) } },
+    ],
+    shares: { surfaces: all(4), ink: all(2) },
+    strokes: { stray: { ...all(0.2), p95: 0.4, p99: 0.5, most: 0.55 }, jump: { ...all(0), most: 0.02 } },
+    ...other,
+  };
+  return { ...GOOD_RUN, journeys: [...GOOD_RUN.journeys, film] };
+}
+export const FILM = 'through a made-up town';
+
 /** The same run, with something else read by one trial from one thread. */
 export function withTrial(trial: TrialName, thread: Thread, ms: Spread | undefined): Numbers {
   const others = GOOD_RUN.trials.filter((one) => one.trial !== trial || one.thread !== thread);

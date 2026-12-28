@@ -8,6 +8,7 @@ import { type Drawn, type Rhythm, type Smoothness, shown, smoothnessOf } from '.
 import { buildScene, type Weight } from '../shapes/scene.ts';
 import type { Eye } from '../shapes/surfaces.ts';
 import { type Spread, spreadOf } from '../spread.ts';
+import type { Strays } from '../strays.ts';
 import { timeScene } from '../timing.ts';
 import { lengthOf, viewAt } from './way.ts';
 
@@ -30,6 +31,19 @@ export interface Ride extends Smoothness {
   readonly doings: Readonly<Record<string, Spread>>;
   /** What the engine held on the chip, in MiB, by its own count. */
   readonly held: number;
+  /** What each part of a film needs of the chip. A journey over the plain field has no parts. */
+  readonly parts?: readonly PartRead[];
+  /** What the chip needs for the surfaces of one picture and their light, and for its ink and its sheet. */
+  readonly shares?: Readonly<Record<'surfaces' | 'ink', Spread>>;
+  /** How the strokes of a film held to their things. */
+  readonly strokes?: Strays;
+}
+
+/** One part of a film, by what it shows, with what the chip needs for one picture of it and for each pass. */
+export interface PartRead {
+  readonly shows: string;
+  readonly needed: Spread;
+  readonly passes: Readonly<Record<string, Spread>>;
 }
 
 /** An input, and which picture was the first to show it. */
@@ -55,7 +69,7 @@ const FULL: Weight = {
 };
 const TINY: Weight = { ...FULL, width: 128, height: 72, squares: 8, copies: 50, steps: 4, pile: [2, 2, 1] };
 /** A tiny ride goes this many times as fast. */
-const HURRY = 40;
+export const HURRY = 40;
 
 /** How far one degree on the ground of the plain field is, in metres. */
 const METRES_A_DEGREE = 10_000;
@@ -99,12 +113,21 @@ export async function ride(bench: Bench, journey: Journey): Promise<Ridden> {
     },
   });
   const ridden = { journey: journey.name, seconds: length / hurry, ...rideOf(bench, pictures, answered) };
-  try {
+  const costs = await orTrouble(async () => {
     const needed = await timeScene(bench, passes, (share) => lookAt(share * length));
-    return { ...ridden, ...(needed && { needed }) };
+    return needed ? { needed } : {};
+  });
+  return { ...ridden, ...costs };
+}
+
+/** What a timing gives, or why it gave no number. What the ride has told before it stays true. */
+export async function orTrouble<Costs extends Partial<Ride>>(
+  timing: () => Promise<Costs>,
+): Promise<Costs | Pick<Ridden, 'trouble'>> {
+  try {
+    return await timing();
   } catch (error) {
-    // What the ride has told stays true.
-    return { ...ridden, trouble: error instanceof Error ? error.message : String(error) };
+    return { trouble: error instanceof Error ? error.message : String(error) };
   }
 }
 
@@ -137,7 +160,7 @@ function answersIn(pictures: readonly Drawn[], answered: readonly Answered[], rh
 }
 
 /** The spread of each name over many records. */
-function spreadsOf(records: readonly Readonly<Record<string, number>>[]): Record<string, Spread> {
+export function spreadsOf(records: readonly Readonly<Record<string, number>>[]): Record<string, Spread> {
   const names = new Set(records.flatMap((record) => Object.keys(record)));
   return Object.fromEntries(
     [...names].map((name) => [name, spreadOf(records.map((record) => record[name] ?? 0))]),
