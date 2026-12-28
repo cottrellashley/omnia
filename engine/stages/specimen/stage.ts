@@ -145,7 +145,7 @@ export async function buildSpecimenStage(
   };
   const matter = [own('bricks', bricksCode), NOISE, ...piecesOfMatter()];
   const [formShader, clearShader, darkShader, lightShader, dotShader, shownShader] = await Promise.all([
-    shaderOf(FORMS, EVERYWHERE, ...matter),
+    shaderOf(FORMS, EVERYWHERE, LAMP, ...matter),
     shaderOf(own('clear', clearCode), FORMS, LAMP, ...matter),
     shaderOf(own('dark', darkCode), EVERYWHERE),
     shaderOf(own('light', lightCode), EVERYWHERE, LAMP),
