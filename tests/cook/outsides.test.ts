@@ -36,7 +36,8 @@ test('a thing without a ball reaches as far as the farthest that lies in it, wit
 
 test('an outside is all that its recipes say of how it looks from outside, and nothing of the evidence', () => {
   const world = tinyWorld('one');
-  const pages = { inside: 'the page of what lies in it', outlines: new Map([['map', 'its outlines']]) };
+  const outlines = [{ from: { day: -900, nanoseconds: 0 }, page: 'its outlines' }];
+  const pages = { inside: 'the page of what lies in it', outlines: new Map([['map', outlines]]) };
   const home = naming(outsideOf(blockOf(world), 'block:one/home'), pages);
   const thing = world.things.find(({ id }) => id === 'block:one/home');
   expect(home).toMatchObject({ id: thing?.id, names: thing?.names, life: thing?.life, place: thing?.place });
@@ -53,7 +54,7 @@ test('an outside is all that its recipes say of how it looks from outside, and n
   expect(home.track).toEqual({ look: 'orbit' });
   expect(home.inside).toBe('the page of what lies in it');
   const [map] = home.maps;
-  expect(map).toMatchObject({ finest: 3, outlines: 'its outlines' });
+  expect(map).toMatchObject({ finest: 3, outlines });
   const carriersIn = (map?: MapOutside) => {
     return map?.layers.map(({ name, carriers }) => [name, ...carriers.map(({ plate }) => plate)]);
   };
