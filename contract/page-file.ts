@@ -1,6 +1,7 @@
 import { type Checked, shown } from './checked.ts';
 import type { AddressOf, Entries } from './directory.ts';
 import { gridsIn, LOOK_PIXELS } from './grids.ts';
+import { type Stays, staysIn } from './lives.ts';
 import type { LayerOutlines } from './outlines.ts';
 import type { Child } from './outside.ts';
 import {
@@ -12,6 +13,7 @@ import {
   type OutlinesHeader,
   type OutsidesHeader,
   type PageName,
+  type StaysHeader,
   type TileHeader,
 } from './pages.ts';
 import { type Reader, read } from './reading.ts';
@@ -25,8 +27,8 @@ import { TILE_PIXELS } from './tiles.ts';
  * | 4 bytes | How many bytes the head takes, the lowest byte first |
  * | the head | What the page is, in JSON |
  * | 4 bytes | How many bytes the list takes |
- * | the list | The entries, as a list in JSON. A tile has none |
- * | the rest | The grids of distances, one after another. Only tiles and outsides have any |
+ * | the list | The entries, as a list in JSON. A tile and a page of stays have none |
+ * | the rest | The grids of distances of a tile and of outsides, one after another, or the stays with their dates |
  *
  * The first two never change, in any version of the contract, because the head is where a page says which version it is.
  *
@@ -42,15 +44,16 @@ export type Content =
       readonly children: readonly Child[];
       readonly grids: readonly Uint8Array<ArrayBuffer>[];
     }
-  | { readonly header: OutlinesHeader; readonly layers: readonly LayerOutlines[] };
+  | { readonly header: OutlinesHeader; readonly layers: readonly LayerOutlines[] }
+  | { readonly header: StaysHeader; readonly stays: Stays };
 
-/** Lays out a page. The grids are written as `asDifferences` gives them. */
+/** Lays out a page. Grids are written as `asDifferences` gives them, and stays as `asColumns` does. */
 export function layOut(
   head: object,
   entries: readonly unknown[],
-  grids: readonly Uint8Array[] = [],
+  rest: readonly Uint8Array[] = [],
 ): Uint8Array<ArrayBuffer> {
-  return joined([sized(head), listOf(entries), ...grids]);
+  return joined([sized(head), listOf(entries), ...rest]);
 }
 
 /** The list of a page with the grids after it, which is what the hash in the head of a directory page is made from. */
@@ -98,6 +101,10 @@ export async function contentIn(name: PageName, page: Uint8Array<ArrayBuffer>): 
   if (header.holds === 'tile') {
     const { value: grids, fault } = gridsIn(rest, 1, TILE_PIXELS);
     return grids ? { value: { header, grid: grids[0] as Uint8Array<ArrayBuffer> } } : { fault };
+  }
+  if (header.holds === 'stays') {
+    const { value: stays, fault } = staysIn(header, rest);
+    return stays ? { value: { header, stays } } : { fault };
   }
   // The hash says that these are the bytes that the cook wrote, and the cook writes no other form in this version.
   const entries: unknown = JSON.parse(textOf(list));

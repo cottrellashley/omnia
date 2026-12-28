@@ -471,12 +471,14 @@ Everything in the block has a life, with a start and often an end. Far out, a th
 Five rules make fast change cheap.
 
 - **Every entry carries its own years.** Moving the date inside a page loads nothing. An entry is there or not there at an exact tick, and a building is never faded in from nothing.
-- **Entries are sorted into bands by the length of their lives.** Each band is a few times longer than the one before, and a page in a band covers about as long as the lives in it. A cathedral that stands 800 years sits in a long band, and is not copied into every short page round it. No entry then sits in more than about two pages.
-- **Pages are filled by count, and not by the calendar.** A page holds a bounded number of entries. A billion quiet years make one page, and a busy century in Rome makes many.
+- **Entries are sorted into bands by the length of their lives.** Each band is a few times longer than the one before, and a page in a band covers about as long as the lives in it. A cathedral that stands 800 years sits in a long band, and is not copied into every short page round it. No entry then sits in more than three pages, and most sit in one.
+- **Pages are filled by count, and not by the calendar.** A page holds a bounded number of entries, all of like size, in one tile and one stretch of dates. A billion quiet years make one page, and a busy century in Rome makes many.
 - **Any date opens from a few pages, one for each band.** Nothing is replayed from the beginning, and going backwards costs the same as going forwards. The long bands are usually held already.
 - **At speed, many small changes become one summary.** A town racing through centuries shows its built-up shape growing and shrinking, and its houses return when the pace drops.
 
 The size is manageable on paper. One reviewer's estimate for a city of 48,000 buildings renewed every 40 to 80 years over 2,000 years is 1.2 to 2.4 million lives, or 38 to 77 MB of entries at 32 bytes each. Part 1c tests the bands on a made-up town of 100,000 lives.
+
+Decision note [D-0130](decisions/0130-what-stands-on-the-ground.md) says how the pages are cut, and gives the counts for that town. Models and real buildings go through the same pages.
 
 A town is not a world of its own. It is a named part of the one surface, made of entries with places and years. So Rome can gain a building every year, and a town can vanish whole, and nothing in the engine is torn down.
 
@@ -505,6 +507,7 @@ The brain ends in one plan for each picture. The chip side carries the plan out 
 - A page of the directory is found by its address: the release, and what it speaks of. Its name is the hash of that, so nobody has to be told it ([D-0022](decisions/0022-notches-and-addresses.md)).
 - Each thing has a page. It holds the outside of everything from the root of the tree down to the thing, and of whatever can stand in for it. So the root and this page together say, for any date, which other pages a view needs. A link names the release and the thing, so both are asked for at once. The root also says what the page of the first view's thing says, for a visitor who brings no link.
 - One directory page speaks of the 16 tiles two levels below its own ([D-0060](decisions/0060-small-pages-of-the-directory.md)), so a picture needs few of them. The page of a whole face speaks of the face and its quarters too. For each layer it lists the dates where pages are cut, with the name and the size of each page. Where the layer covers a whole tile, or shows nothing in it, it says so and there is no page. Where nothing finer is to be said, there is no page of the directory either, and each tile looks like the one over it. All the pages over one place are asked for at once.
+- What stands on the ground has pages of its own in the directory. Each speaks of one tile and one piece of the dates, and names all that a picture about as wide as the tile can show there. The outside of the body says between which levels there are any, and where each piece begins ([D-0130](decisions/0130-what-stands-on-the-ground.md)).
 - What a parent holds of a child names the child's first page.
 - Three more indexes are pages under the same root: the index of time (happenings by date and rank), the list of names, and the map of where the zoom has something to show. A long index lies in pieces. The first holds what ranks highest, and says where every other piece begins.
 
