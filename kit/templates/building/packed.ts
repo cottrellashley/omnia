@@ -94,7 +94,7 @@ export function bytesOf(solid: Solid, sight: Sight): Uint8Array {
   for (const ring of linesOf(plan)) pushRing(bytes, ring);
   for (let at = 0; at < edges; at += 4) {
     const four = sight.walls.slice(at, at + 4).map(({ look }) => LOOKS_OF_WALLS.indexOf(look));
-    bytes.push(four.reduce((sum, look, place) => sum + look * 4 ** place, 0));
+    bytes.push(four.reduceRight((sum, look) => 4 * sum + look, 0));
   }
   for (const { look, rise, gap } of sight.walls) if (look !== 'unseen') bytes.push(rise, gap);
   if (sight.roof !== undefined) bytes.push(sight.roof);

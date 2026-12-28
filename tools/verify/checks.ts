@@ -1,4 +1,5 @@
 import type { Check } from './check.ts';
+import { chips } from './chips.ts';
 import { folders } from './folders.ts';
 import { ids } from './ids.ts';
 import { links } from './links.ts';
@@ -18,6 +19,7 @@ export const checks: readonly Check[] = [
   ids,
   ourWorld,
   waits,
+  chips,
   limits,
   gates,
   links,

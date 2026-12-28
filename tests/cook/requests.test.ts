@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import type { AddressOf, Entries } from '../../contract/directory.ts';
+import type { LivesOutside } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
 import { faultsOnWay, openedIn } from '../../contract/opened.ts';
 import type { Outside } from '../../contract/outside.ts';
@@ -10,6 +11,8 @@ import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import { requestsTo } from '../../cook/directory/reach.ts';
 import type { InRelease } from '../../cook/directory/reader.ts';
+import { standsOn } from '../../cook/lives/stands.ts';
+import { firstTiles, type TileInPiece } from '../../cook/lives/walk.ts';
 import gates from '../gates.json' with { type: 'json' };
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { type Cooked, coarser, cooked, entriesAt, fileOf, smallWorld } from './cooked.ts';
@@ -20,7 +23,8 @@ const { requests: MOST } = gates['23'];
  * Counts requests as whoever loads a world makes them. It holds the root and the page of the thing that a link names.
  * At each turn it asks for all that it has heard of so far, all at once, and reads what comes.
  */
-async function turnsTo({ directory, shelf }: Cooked, chosen: Id): Promise<Map<PageName, number>> {
+async function turnsTo(world: Cooked, chosen: Id): Promise<Map<PageName, number>> {
+  const { directory, shelf } = world;
   const turns = new Map<PageName, number>();
   /** Asks for a page of the directory. One that nobody made is no page, and answers nothing. */
   const ask = async <Sort extends keyof Entries>(address: InRelease<Sort>, turn: number) => {
@@ -41,6 +45,27 @@ async function turnsTo({ directory, shelf }: Cooked, chosen: Id): Promise<Map<Pa
   for (const outside of [...(entry?.way ?? []), ...(entry?.standIns ?? [])]) {
     if (outside.inside !== undefined) turns.set(outside.inside, 1);
     for (const { page } of outside.maps.flatMap(({ outlines = [] }) => outlines)) turns.set(page, 1);
+    for (const on of outside.lives ?? []) {
+      // The address of what stands in a tile follows from the outside. A loader asks for the tiles in view.
+      let tiles = standingIn(world)(outside.id, on);
+      while (tiles.length > 0) {
+        const below: TileInPiece[] = [];
+        for (const { tile, piece } of tiles) {
+          const address = { holds: 'lives', of: outside.id, part: on.plate, tile, piece } as const;
+          for (const entry of await ask<'lives'>(address, 1)) {
+            heardOf.push(
+              ...entry.pages.flatMap(({ page, models }) => [page, ...models.map((model) => model.page)]),
+            );
+            below.push(
+              ...quartersOf(tile).flatMap((quarter, at) =>
+                entry.below[at] ? [{ tile: quarter, piece }] : [],
+              ),
+            );
+          }
+        }
+        tiles = below;
+      }
+    }
     for (const [part, finest] of finestOf(outside)) {
       // Where no page speaks of a tile, none speaks of anything in it. A loader asks for the pages of those in view.
       const asked = new Set<string>();
@@ -63,6 +88,11 @@ async function turnsTo({ directory, shelf }: Cooked, chosen: Id): Promise<Map<Pa
   }
   for (const page of heardOf) if (!turns.has(page)) turns.set(page, 2);
   return turns;
+}
+
+/** The tiles of the coarsest level that something stands in. */
+function standingIn({ block }: Cooked): (of: Id, on: LivesOutside) => TileInPiece[] {
+  return (of, on) => firstTiles(block, standsOn, of, on);
 }
 
 /** What the tiles of a thing go by in the directory, and the finest level there. Heights go by the name of their ground. */
@@ -101,7 +131,7 @@ describe.each(CASES)('in %s', (_, worldOf) => {
     }
     expect([...fewest.keys()].sort()).toEqual([...world.shelf.names()].sort());
     expect(Math.max(...fewest.values())).toBe(MOST);
-    const counted = await requestsTo(world.directory, world.block.things);
+    const counted = await requestsTo(world.directory, world.block.things, standingIn(world));
     expect([...counted].sort()).toEqual([...fewest].sort());
   });
 
