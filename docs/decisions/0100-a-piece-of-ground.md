@@ -29,7 +29,7 @@ One file for the angle keeps the cook and the engine from ever disagreeing about
 
 ## What it gives up
 
-- A piece wider than a tenth of the radius has to be cut in two. At the edge of the widest one, a length is off by 1 part in 800.
+- A piece wider than a tenth of the radius has to be cut in two. At the edge of the widest one, a place lies off by 1 part in 1,200, and a length by up to 1 part in 400.
 - Heights do not change with the date yet. A hill that is dug away waits for the effects of part 1c.
 - A roof has one of six shapes. Anything else is a model.
 

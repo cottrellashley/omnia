@@ -47,7 +47,7 @@ export function* fitTheirGlobes(records: Records): Faults {
   }
 }
 
-/** Told in metres on a flat sheet, a place at the edge of so wide a piece lies off by 1 part in 800. */
+/** Told in metres on a flat sheet, a place at the edge of so wide a piece lies off by 1 part in 1,200, and a length there by up to 1 in 400. */
 const WIDEST = 0.1;
 
 /** What lies on a piece of ground is there only while that piece is. */
