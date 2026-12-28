@@ -12,7 +12,7 @@ import { townsfolk } from '../cook/town.ts';
 
 /* What stands on the ground, on its way to the chip. The pools are made up, and keep whatever is written to them. */
 
-const PLACES = { tiles: 1024, outsides: 4, stays: 8, directory: 4 };
+const PLACES = { tiles: 1024, outsides: 4, heights: 8, stays: 8, directory: 4 };
 
 /** What was written to the slots of some pools. */
 interface Written {

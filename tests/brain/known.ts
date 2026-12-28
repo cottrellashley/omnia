@@ -133,6 +133,8 @@ export function knownIn({ world, things, outsides, tilesIn }: Block, held?: Held
     // Nothing stands on the ground of these worlds.
     lives: () => 'none',
     stays: () => undefined,
+    // And none of their ground is seen from close by.
+    heights: () => undefined,
     isHeld,
   };
 }
@@ -156,6 +158,7 @@ export function isIn({ pages, directory }: Held, page: Need): boolean {
 /** The name of a page of content. */
 function nameOf(need: Exclude<Need, { readonly directory: PageAddress }>): PageName {
   if ('outsides' in need) return need.outsides;
+  if ('heights' in need) return need.heights;
   return 'stays' in need ? need.stays : need.tile;
 }
 
