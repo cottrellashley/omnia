@@ -158,9 +158,10 @@ describe('the town', { timeout: 60_000 }, () => {
   });
 
   test('says the same of whoever lies in two pages, in both of them', () => {
-    const known = new Map<number, Omit<Told, 'start' | 'end'>>();
+    const known = new Map<number, Omit<Told, 'start' | 'end' | 'began'>>();
     for (const { told } of pages.values()) {
-      for (const { start: _, end: __, ...one } of told) {
+      // What is counted along the dates of a page says something else in another one.
+      for (const { start: _, end: __, began: ___, ...one } of told) {
         const before = known.get(one.number);
         if (before) expect(one).toEqual(before);
         known.set(one.number, one);
