@@ -167,7 +167,7 @@ def tops_of(solids, area, habits, luck):
 
 
 def walls_of(solids, area, top, start, habits, luck):
-    """The sort of its walls, which follows from how high it is and from what it is for."""
+    """The sort of its walls, by the names that the kit gives to walls. It follows from how high it is and from what it is for."""
     kind, group, made_of = solids["class"], solids["subtype"], solids["facade_material"]
     highest = np.zeros(solids["whose"].max(initial=-1) + 1)
     np.maximum.at(highest, solids["whose"], top)
@@ -177,20 +177,20 @@ def walls_of(solids, area, top, start, habits, luck):
     is_hall = np.isin(kind, HALLS) | (group == "industrial") | ((area > 1400) & (high < 16))
     is_masonry = np.isin(made_of, ("brick", "stone"))
 
-    low = np.select([high < 13, r < 0.86, r < 0.93], ["brick", "brick", "bands"], "glass")
-    middle = np.select([r < 0.42, r < 0.62, r < 0.78, r < 0.9], ["piers", "slabs", "bands", "glass"], "fins")
-    tall = np.select([r < 0.36, r < 0.68, r < 0.86], ["piers", "glass", "fins"], "bands")
+    low = np.select([high < 13, r < 0.86, r < 0.93], ["punched", "punched", "ribbon"], "glass")
+    middle = np.select([r < 0.42, r < 0.62, r < 0.78, r < 0.9], ["piers", "slab", "ribbon", "glass"], "fins")
+    tall = np.select([r < 0.36, r < 0.68, r < 0.86], ["piers", "glass", "fins"], "ribbon")
     sort = np.select([high < 42, high < 95], [low, middle], tall)
-    flats = np.select([r < 0.45, r < 0.8], ["slabs", "piers"], "glass")
+    flats = np.select([r < 0.45, r < 0.8], ["slab", "piers"], "glass")
     sort = np.where(is_flats & (high >= 30), np.where(high > 140, np.where(r < 0.7, "glass", "piers"), flats), sort)
-    offices = np.select([r < 0.4, r < 0.6, r < 0.75], ["glass", "fins", "bands"], "piers")
+    offices = np.select([r < 0.4, r < 0.6, r < 0.75], ["glass", "fins", "ribbon"], "piers")
     sort = np.where(is_office & (high >= 42), offices, sort)
     sort = np.where(np.isin(kind, HOUSES), "house", sort)
     sort = np.where(is_hall, "works", sort)
     sort = np.where((high < 6) & (area < 50), "plain", sort)
     sort = np.where(made_of == "glass", "glass", sort)
-    sort = np.where((made_of == "brick") & (high < 42), "brick", sort)
-    sort = np.where(is_masonry & (high >= 42) & np.isin(sort, ("glass", "fins", "bands")), "piers", sort)
+    sort = np.where((made_of == "brick") & (high < 42), "punched", sort)
+    sort = np.where(is_masonry & (high >= 42) & np.isin(sort, ("glass", "fins", "ribbon")), "piers", sort)
     return np.where(np.isin(kind, COVERS) | (top - start < 2.6), "plain", sort)
 
 
@@ -248,8 +248,8 @@ def ridges_of(solids, shape, ahead):
 
 
 def roof_looks(solids, shape, sort):
-    """What covers each roof. Few towers have shingles, and few houses have a roof of metal."""
-    is_low = np.isin(sort, ("house", "brick", "works"))
+    """What covers each roof, by the names that the kit gives to roofs. Few towers have shingles, and few houses have metal."""
+    is_low = np.isin(sort, ("house", "punched", "works"))
     return np.select(
         [shape != "flat", solids["roof_material"] == "grass"],
         [np.where(is_low, "shingles", "metal"), "grass"],
@@ -279,9 +279,9 @@ def colours_of(raw, solids, area, top, shape, sort, east, north, habits, luck):
     wall = np.zeros((len(sort), 3))
     for name, look in habits.walls.items():
         its = sort == name
-        wall[its] = pick(look.colours, (near if name in ("brick", "house") else luck.of(22))[its])
+        wall[its] = pick(look.colours, (near if name in ("punched", "house") else luck.of(22))[its])
     is_brick = (sort == "piers") & (luck.of(26) < 0.45)
-    wall[is_brick] = pick(habits.walls["brick"].colours, luck.of(27)[is_brick])
+    wall[is_brick] = pick(habits.walls["punched"].colours, luck.of(27)[is_brick])
     wall *= (0.88 + 0.24 * luck.of(23))[:, None]
     said, is_said = light_of(solids["facade_color"])
     wall = np.where(is_said[:, None], np.clip(said, 0.012, 0.72) * np.where(sort == "glass", 0.55, 0.95)[:, None], wall)

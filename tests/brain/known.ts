@@ -131,6 +131,9 @@ export function knownIn({ world, things, outsides, tilesIn }: Block, held?: Held
       const address: PageAddress = { release, holds: 'tiles', of, part: map, tile: over };
       return has(address) ? tilesIn(address) : undefined;
     },
+    // Nothing stands on the ground of these worlds.
+    lives: () => 'none',
+    stays: () => undefined,
     isHeld,
   };
 }
@@ -141,15 +144,20 @@ export function withAll(held: Held, needs: readonly Need[]): Held {
   const directory = new Set(held.directory);
   for (const need of needs) {
     if ('directory' in need) directory.add(wordOf(need.directory));
-    else pages.add('tile' in need ? need.tile : need.outsides);
+    else pages.add(nameOf(need));
   }
   return { pages, directory };
 }
 
 /** Whether a page is held. */
 export function isIn({ pages, directory }: Held, page: Need): boolean {
-  if ('directory' in page) return directory.has(wordOf(page.directory));
-  return pages.has('tile' in page ? page.tile : page.outsides);
+  return 'directory' in page ? directory.has(wordOf(page.directory)) : pages.has(nameOf(page));
+}
+
+/** The name of a page of content. */
+function nameOf(need: Exclude<Need, { readonly directory: PageAddress }>): PageName {
+  if ('outsides' in need) return need.outsides;
+  return 'stays' in need ? need.stays : need.tile;
 }
 
 export const NOTHING_HELD: Held = { pages: new Set(), directory: new Set() };

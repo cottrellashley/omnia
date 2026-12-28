@@ -49,6 +49,12 @@ export async function knownFrom(
       // Where the cook writes no page, each tile looks like the one over it. The loader says so with an empty one.
       return tiles.get(JSON.stringify([of, map, over])) ?? [];
     },
+    lives: () => {
+      throw new Error(
+        'Something stands on the ground of this world. Only `town.ts` answers for that so far.',
+      );
+    },
+    stays: () => undefined,
     isHeld: (page) => shelf.has(page) && !isMissing(page),
   };
 }

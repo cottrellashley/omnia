@@ -315,6 +315,12 @@
       "proposed": "12 or fewer",
       "howItIsMeasured": "Counted in the same way (D-0130)",
       "atMostPages": 12
+    },
+    "stays": {
+      "limit": "Pages with what stands on the ground, for one picture",
+      "proposed": "192 or fewer. Where a place needs more, the smallest things are left out",
+      "howItIsMeasured": "The brain lets no more in (D-0131)",
+      "atMostPages": 192
     }
   },
   "content": {
@@ -490,6 +496,11 @@
       "proposed": "A new pace comes in over 1 s, and a pause over 0.5 s",
       "comesInSeconds": 1,
       "pauseSeconds": 0.5
+    },
+    "tooShort": {
+      "limit": "Something that stands on the ground, while time runs",
+      "proposed": "Drawn by itself where it lasts at least 0.5 s of watching",
+      "seconds": 0.5
     }
   },
   "pictures": {
@@ -634,6 +645,11 @@
       "proposed": "5.2 radii from the middle of a ball, 30 degrees beside the line to its brightest lamp",
       "radii": 5.2,
       "degreesBesideLamp": 30
+    },
+    "standing": {
+      "limit": "Something that stands on the ground",
+      "proposed": "It begins to come out at 2.7 pixels, and is out in full at twice that",
+      "fromPixels": 2.7
     },
     "names": {
       "limit": "Names drawn by the page in milestone 1",

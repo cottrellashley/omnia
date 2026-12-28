@@ -193,14 +193,15 @@ export function wire({ release, link, fetchersFor, now, screen, places }: Wiring
     if (!shown) return;
     const going = isMoving ? speed.now(now()) : AT_REST;
     const wait = loader.wait + UNPACKED_AND_IN;
-    /** The tiles that were asked about. Once there are as many as there are slots, the rest would only drive them out. */
-    const about = new Set<string>();
+    /** What was asked about. Once there are as many pages as there are slots for them, the rest would only drive them out. */
+    const about = { tiles: new Set<string>(), stays: new Set<string>() };
     const isComing = (need: Need): boolean => {
       const wanted = wantedFor(need);
       const key = keyOf(wanted);
-      if ('tile' in need && !about.has(key)) {
-        if (about.size >= held.places.tiles) return true;
-        about.add(key);
+      const role = 'tile' in need ? 'tiles' : 'stays' in need ? 'stays' : undefined;
+      if (role && !about[role].has(key)) {
+        if (about[role].size >= held.places[role]) return true;
+        about[role].add(key);
       }
       held.use(key);
       return loader.isComing(wanted);
@@ -219,6 +220,7 @@ function thingsIn(view: View | undefined): readonly Id[] {
 function wantedFor(need: Need): Wanted {
   if ('directory' in need) return { address: need.directory };
   if ('outsides' in need) return { page: need.outsides, bytes: NAMED_BYTES, holds: 'outsides' };
+  if ('stays' in need) return { page: need.stays, bytes: need.bytes, holds: 'stays' };
   return { page: need.tile, bytes: need.bytes };
 }
 

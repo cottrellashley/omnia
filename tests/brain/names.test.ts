@@ -77,6 +77,8 @@ function knownRenamed(known: Known): Known {
     outsideFrom: (id) => answer(known.outsideFrom(old(id) as Id)),
     children: (inside) => answer(known.children(inside)),
     tiles: (of, map, over) => answer(known.tiles(old(of) as Id, old(map), over)),
+    lives: (of, plate, tile, piece) => answer(known.lives(old(of) as Id, old(plate), tile, piece)),
+    stays: known.stays,
     isHeld: known.isHeld,
   };
 }

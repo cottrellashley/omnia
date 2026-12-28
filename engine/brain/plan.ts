@@ -5,6 +5,7 @@ import type { Known } from '../plan/known.ts';
 import type { Centre, Chosen, Crossing, Eye, Need, Plan } from '../plan/plan.ts';
 import { type BallSeen, type GlobesRead, globesRead } from './globe.ts';
 import { lightIn } from './light.ts';
+import { staysRead } from './lives.ts';
 import { goneInto, type Here, middleOfSubject, type PageInside, roundOf } from './round.ts';
 import { fromMiddle, halvesOf, inShares } from './shares.ts';
 import { type Stand, standOf } from './stand.ts';
@@ -68,6 +69,7 @@ export function planOf(known: Known, view: View, window: Window): Plan {
   const { width, date } = view;
   const halves = halvesOf(window);
   const read = globesRead(known, view, window, balls);
+  const standing = staysRead(known, view, window, balls);
   const things = thingsSeen(here, stand, view, halves, read);
   const drawnAsBall = new Set(things.flatMap(({ thing, ball }) => (ball ? [thing] : [])));
   const asked = pagesOfThings(known, view);
@@ -84,17 +86,19 @@ export function planOf(known: Known, view: View, window: Window): Plan {
     orbits: orbitsSeen(here, stand, view, halves),
     ...lightIn(here, width, (thing) => drawnAsBall.has(thing)),
     globes: [...read.globes.values()].map(({ globe }) => globe),
+    stays: standing.stays,
     restsOn: {
-      directory: [...asked.held, ...read.restsOn.directory],
+      directory: [...asked.held, ...read.restsOn.directory, ...standing.restsOn.directory],
       pages: [
         ...new Set([
           ...asked.outsides,
           ...pages.filter(({ isHeld }) => isHeld).map(({ page }) => page),
           ...read.restsOn.pages,
+          ...standing.restsOn.pages,
         ]),
       ],
     },
-    needs: [...needsOfThings(asked, scene), ...read.needs],
+    needs: [...needsOfThings(asked, scene), ...read.needs, ...standing.needs],
   };
 }
 
@@ -115,6 +119,7 @@ function planOfNothing(known: Known, view: View, window: Window): Plan {
     lamps: [],
     shadows: [],
     globes: [],
+    stays: [],
     restsOn: { directory: asked.held, pages: asked.outsides },
     needs: needsOfThings(asked, undefined),
   };
