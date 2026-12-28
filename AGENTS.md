@@ -68,6 +68,7 @@ The owner is not an engineer. When you ask the owner for something, use plain wo
 
 - **Decisions.** Plain functions, tested against the slow and obviously right oracles in `tests/oracles/`.
 - **Pictures.** The one command draws them on a software chip, in one pinned version of Chrome. The file of a test that draws is named like `tests/gpu/ball.chip.test.ts`, and opens its page through `tools/browser`. Draw small, and compare only within one stack.
+- **Photographs.** Each picture that the engine draws has a view on the list in `tests/photographs/list.ts`, and is held against its last picture. [CONTRIBUTING.md](CONTRIBUTING.md), "The photographs", says how to add a view and how to approve a picture that has changed. Look at each picture before you approve it, and say in the pull request why it changed.
 - If the software chip will not start on your machine, say so in one loud line. Never let a check pass in silence because it could not run.
 
 ## When the design is wrong, or silent

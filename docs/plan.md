@@ -127,7 +127,7 @@ The four plain trials of the first plan stay, as calibration. The limits file is
 
 The rig drives itself, so it runs in any browser by opening a link. It times each pass with the browser's own timer where one is offered, and the whole picture as well, because on some chips passes overlap and their sum is not the time of a picture. Chrome rounds the timer to 0.1 ms unless a developer flag is set, so a trial does its work many times in one picture and shares the time out. [D-0019](decisions/0019-the-rig.md) says how each thing is read, and what the rig cannot tell.
 
-The photographs prove that a picture is right, and say nothing of speed. One pinned version of headless Chrome draws WebGPU on a software chip, behind flags that Chrome labels unsafe ([D-0018](decisions/0018-the-chip-layer.md)). Baselines are kept for each stack and compared only within a stack, and a second route is kept in reserve.
+The photographs prove that a picture is right, and say nothing of speed. One pinned version of headless Chrome draws WebGPU on a software chip, behind flags that Chrome labels unsafe ([D-0018](decisions/0018-the-chip-layer.md)). Each stack has last pictures of its own, and a picture has to be the same as the last one of its stack to the last bit ([D-0021](decisions/0021-the-photographs.md)). A second route is kept in reserve.
 
 **It ends when** both laptops have reported, the owner has approved the stills and the two films, the limits file is written from the numbers, and the one command is green.
 

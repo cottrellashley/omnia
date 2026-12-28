@@ -8,6 +8,9 @@ coverage/
 # Cooked pages are built, and never committed
 /cooked/
 
+# Photographs that differ from their last pictures, each beside the last one
+/tests/photographs/altered/
+
 # Worktrees that an agent makes inside the repository
 /.claude/worktrees/
 

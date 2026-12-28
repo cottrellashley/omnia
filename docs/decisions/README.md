@@ -49,6 +49,7 @@ Notes 0001 to 0013 were written on 28 December 2026. They apply the ten blocking
 | [0018](0018-the-chip-layer.md) | The chip layer, and the browser that draws its pictures |
 | [0019](0019-the-rig.md) | The rig, its ten numbers, and what it cannot tell |
 | [0020](0020-where-the-pages-are-published.md) | Where the pages are published |
+| [0021](0021-the-photographs.md) | The photographs, and when two pictures are the same |
 | [0022](0022-notches-and-addresses.md) | A page is notched at its dates, and a page of the directory is found by its address |
 | [0023](0023-pages-and-grids-of-distances.md) | How a page is laid out, and how an outline becomes a tile |
 | [0032](0032-the-directory-cover-and-the-record.md) | How the directory is shared out, how cover is proved, and what the cook remembers |

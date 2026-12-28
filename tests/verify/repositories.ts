@@ -21,6 +21,13 @@ export function holding(files: Readonly<Record<string, string>>): Repository {
   };
 }
 
+/** A file of this repository, with one passage changed. */
+export function changed(path: string, passage: string | RegExp, planted: string): Record<string, string> {
+  const pieces = here.text(path).split(passage);
+  if (pieces.length !== 2) throw new Error(`${path} should say "${passage}" once.`);
+  return { [path]: pieces.join(planted) };
+}
+
 /** What stands in a copy for a file of tests. The real ones would make copies of their own, without end. */
 const A_TEST_THAT_PASSES =
   "import { test } from 'vitest';\n\ntest('stands in for the real tests', () => {});\n";
@@ -31,15 +38,26 @@ const PAGES = here.files
   .map((path) => here.text(path))
   .join('\n');
 
+/** What a command answered: whether it was content, and all that it said. */
 export interface Answer {
   readonly passed: boolean;
-  /** The checks whose line said FAIL. */
-  readonly failed: readonly string[];
   readonly said: string;
 }
 
-/** Runs the one command on a copy of this repository, with some files added to it or changed. */
-export async function verifyWith(planted: Readonly<Record<string, string>>): Promise<Answer> {
+/** Runs the one command on a copy of this repository, and gives the checks whose line said FAIL. */
+export async function verifyWith(
+  planted: Readonly<Record<string, string>>,
+): Promise<Answer & { readonly failed: readonly string[] }> {
+  const answer = await inACopy(planted, (copy) => npmRun(copy, 'verify'));
+  const failed = [...answer.said.matchAll(/^FAIL {2}(\S+(?: \S+)*)/gm)].map(([, name = '']) => name);
+  return { ...answer, failed };
+}
+
+/** Does some work in a copy of this repository, with some files added to it or changed. */
+export async function inACopy<Result>(
+  planted: Readonly<Record<string, string>>,
+  work: (copy: string) => Promise<Result>,
+): Promise<Result> {
   const copy = mkdtempSync(join(realpathSync(tmpdir()), 'omnia-copy-'));
   try {
     for (const path of here.files) {
@@ -49,7 +67,7 @@ export async function verifyWith(planted: Readonly<Record<string, string>>): Pro
     for (const [path, text] of Object.entries(planted)) write(copy, path, text);
     symlinkSync(join(here.root, 'node_modules'), join(copy, 'node_modules'), 'junction');
     execFileSync('git', ['init', '--quiet'], { cwd: copy, env: ownSettings() });
-    return await verify(copy);
+    return await work(copy);
   } finally {
     rmSync(copy, { recursive: true, force: true });
   }
@@ -60,17 +78,14 @@ function write(folder: string, path: string, text: string): void {
   writeFileSync(join(folder, path), text);
 }
 
-function verify(folder: string): Promise<Answer> {
+/** Runs one of the commands of `package.json` in a folder. */
+export function npmRun(folder: string, command: string): Promise<Answer> {
   return new Promise((resolve) => {
     execFile(
       'npm',
-      ['run', '--silent', 'verify'],
+      ['run', '--silent', command],
       { cwd: folder, env: ownSettings(), shell: process.platform === 'win32' },
-      (error, out, wrong) => {
-        const said = out + wrong;
-        const failed = [...said.matchAll(/^FAIL {2}(\S+(?: \S+)*)/gm)].map(([, name = '']) => name);
-        resolve({ passed: error === null, failed, said });
-      },
+      (error, out, wrong) => resolve({ passed: error === null, said: out + wrong }),
     );
   });
 }
