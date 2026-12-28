@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { wrongIn } from '../../tools/verify/chips.ts';
 import { ids, idsIn } from '../../tools/verify/ids.ts';
 import { numbersIn, type OurNumber, ourWorld, whatIs } from '../../tools/verify/our-world.ts';
 import { waits, waitsIn } from '../../tools/verify/waits.ts';
@@ -317,4 +318,11 @@ test('the check for waits says so when there is no code in the engine yet', asyn
     said: 'nothing to scan yet: no code in engine/',
     faults: [],
   });
+});
+
+test('what a chip gets wrong is found in a shader, on its line, and may be named in a comment', () => {
+  const shader =
+    'fn one(v: vec4f) -> u32 {\n  // pack4x8unorm (v) would be lost.\n  return pack4x8unorm(v);\n}\n';
+  expect(wrongIn('kit/shaders/one.wgsl', shader)).toMatchObject([{ name: 'pack4x8unorm', line: 3 }]);
+  expect(wrongIn('kit/shaders/one.wgsl', 'let v = unpack4x8unorm(w) + repack2x16unorm(w);')).toEqual([]);
 });

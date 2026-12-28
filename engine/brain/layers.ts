@@ -63,7 +63,7 @@ function stateAt({ states = [] }: LayerOutside, date: ExactDate): string | undef
 }
 
 /** The axes of a ground, turned with a plate since what lies on it was drawn. */
-function axesOfPlate(plate: string, outside: Outside, axes: AxesSeen, date: ExactDate): AxesSeen {
+export function axesOfPlate(plate: string, outside: Outside, axes: AxesSeen, date: ExactDate): AxesSeen {
   const carried = carriedBy(plate, outside, date);
   return carried ? seenAxes(eachTurned(axes, outOf(axes, carried.pole), carried.degrees)) : axes;
 }

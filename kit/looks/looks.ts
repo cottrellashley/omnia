@@ -1,6 +1,7 @@
-import { type Air, CLEAR_AIR, THICK_AIR } from './air.ts';
+import { type Air, airBetween, CLEAR_AIR, THICK_AIR } from './air.ts';
 import bandedGasCode from './banded-gas.wgsl?raw';
 import bareRockCode from './bare-rock.wgsl?raw';
+import cloudsCode from './clouds.wgsl?raw';
 import iceCode from './ice.wgsl?raw';
 import landCode from './land.wgsl?raw';
 import moltenCode from './molten.wgsl?raw';
@@ -39,9 +40,13 @@ export function numberOfLook(name: string): number {
   return Math.max(0, NAMES.indexOf(name));
 }
 
-/** The air round a body with a look, where there is any. */
-export function airOfLook(name: string): Air | undefined {
-  return LOOKS[name]?.air;
+/** The air round a body with a look, where there is any. It may be on its way there from another look. */
+export function airRound(
+  look: string,
+  from?: { readonly look: string; readonly gone: number },
+): Air | undefined {
+  const air = LOOKS[look]?.air;
+  return from ? airBetween(LOOKS[from.look]?.air, air, from.gone) : air;
 }
 
 /** The files of all looks, and the function that asks the right one. A shader that uses them needs the noise as well. */
@@ -60,5 +65,10 @@ ${cases.slice(1).join('\n')}
   }
 }
 `;
-  return [{ file: 'kit/looks/skin.wgsl', code: skinCode }, ...looks, { file: 'kit/looks/looks.ts', code }];
+  return [
+    { file: 'kit/looks/skin.wgsl', code: skinCode },
+    { file: 'kit/looks/clouds.wgsl', code: cloudsCode },
+    ...looks,
+    { file: 'kit/looks/looks.ts', code },
+  ];
 }

@@ -40,8 +40,9 @@ struct Shadow {
 @group(0) @binding(6) var rest: texture_2d<u32>;
 @group(0) @binding(7) var depths: texture_depth_2d;
 
-// Where no lamp reaches, the ground shows in a dim and cool light. That is a convention, and no source gives it.
-const NIGHT = vec3f(0.0066, 0.009, 0.0138);
+// Where no lamp reaches, the ground shows in a dim and cool light that comes from where the eye is, so hills still have a
+// shape at night. That is a convention, and no source gives it.
+const NIGHT = vec3f(0.024, 0.033, 0.05);
 // A parallel view has no place that the eye stands at. For the air it stands so many widths before what it looks at.
 const STANDS = 1.2;
 
@@ -96,7 +97,8 @@ fn lit(surface: Surface, point: vec3f, toward: vec3f) -> vec3f {
     sum += reaches * is_up * thrown_back(surface, way, toward);
     night -= is_up * max(max(reaches.r, reaches.g), reaches.b);
   }
-  return sum + surface.colour * NIGHT * saturate(night);
+  let seen = max(dot(surface.faces, toward), 0);
+  return sum + surface.colour * NIGHT * (0.25 + 0.75 * seen * seen) * saturate(night);
 }
 
 // How much of the light that comes one way is thrown back another: evenly from what is rough, and as a shine from what

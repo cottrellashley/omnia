@@ -6,6 +6,7 @@ import type { Direction } from '../../contract/tiles.ts';
 import type { Life } from '../../contract/time/life.ts';
 import type { Block } from '../block.ts';
 import type { Made } from '../made.ts';
+import type { Memory } from '../work/record.ts';
 
 /**
  * Something that stands at one place on the ground, from its start to its end. Whoever knows a kind makes this out of
@@ -42,6 +43,11 @@ export interface Carried {
   readonly radius: number;
   readonly plate: Carrier;
   readonly standing: readonly Standing[];
+  /**
+   * Makes the shapes of all that stands there, one for each of them in their order. That may take long, so whoever only
+   * asks what stands where and when does without. Left out where nothing has a shape of its own, or has it already.
+   */
+  readonly shapes?: (memory: Memory) => Promise<readonly (Shape | undefined)[]>;
   /** Puts the shapes of a page together, in the order in which their stays lie in the page. */
   readonly join?: (shapes: readonly Uint8Array[]) => Uint8Array;
 }
@@ -49,5 +55,13 @@ export interface Carried {
 /** Gives what stands on the ground of a thing, by the plates that carry it, with the pieces of the recipes that say so. */
 export type Stands = (block: Block, of: Id) => readonly Made<Carried>[];
 
-/** No recipe can say yet what stands on the ground. */
-export const standsOn: Stands = () => [];
+/** The same, with the shape of each. */
+export async function withShapes({ shapes, ...carried }: Carried, memory: Memory): Promise<Carried> {
+  if (!shapes) return carried;
+  const made = await shapes(memory);
+  const standing = carried.standing.map((one, at): Standing => {
+    const shape = made[at];
+    return shape ? { ...one, shape } : one;
+  });
+  return { ...carried, standing };
+}

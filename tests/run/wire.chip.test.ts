@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import type { Page } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { doublingsOf } from '../../apps/omnia/hand.ts';
 import { lengthInWords } from '../../apps/omnia/words.ts';
 import { linkOf, readLink } from '../../contract/link.ts';
 import type { View } from '../../contract/view.ts';
@@ -76,6 +77,16 @@ describe.each(WORLDS)('tiny world %s', { timeout: 3 * PATIENCE }, (name) => {
     return linked() as View;
   }
 
+  /** Turns the wheel by so many pixels, and waits until the picture has come to rest. */
+  async function wheeled(page: Page, pixels: number): Promise<View> {
+    await page.mouse.move(500, 300);
+    await page.mouse.wheel(0, pixels);
+    // It takes some refreshes to get there, and a picture on the way can be settled too.
+    const doublings = doublingsOf({ deltaY: pixels, deltaMode: 0, ctrlKey: false }, WINDOW.height);
+    const end = firstView.width * 2 ** doublings;
+    return settled(page, ({ width }) => Math.abs(width / end - 1) < 1e-5);
+  }
+
   /** The brain works in round numbers of its own, so its picture may be off by what nobody can see. */
   function expectSame(view: View, exact: View): void {
     expect([view.chosen, view.date]).toEqual([exact.chosen, exact.date]);
@@ -93,9 +104,7 @@ describe.each(WORLDS)('tiny world %s', { timeout: 3 * PATIENCE }, (name) => {
     expect(view).toEqual(firstView);
     expect(await page.textContent('#width')).toBe(lengthInWords(firstView.width));
 
-    await page.mouse.move(500, 300);
-    await page.mouse.wheel(0, -240);
-    const closer = await settled(page, ({ width }) => width < firstView.width);
+    const closer = await wheeled(page, -240);
     expectSame(closer, zoomed(world, view, closer.width));
 
     await page.mouse.down();
@@ -136,9 +145,7 @@ describe.each(WORLDS)('tiny world %s', { timeout: 3 * PATIENCE }, (name) => {
     try {
       const { page, sent } = await openPage('', breaking);
       await settled(page, () => true);
-      await page.mouse.move(500, 300);
-      await page.mouse.wheel(0, -480);
-      const stood = await settled(page, ({ width }) => width < firstView.width);
+      const stood = await wheeled(page, -480);
       const before = sent.length;
       const first = page.workers();
       await breaking.breakDown();

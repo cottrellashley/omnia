@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { TILT } from '../../contract/tilt.ts';
 import { seenFrom } from '../../cook/ground/hidden.ts';
-import { lengthOf, skyAt, skyOver } from '../../cook/ground/sky.ts';
+import { skyAt, skyOver } from '../../cook/ground/sky.ts';
 import { outlasts, type Standing } from '../../cook/ground/standing.ts';
+import { lengthOf } from '../../kit/templates/building/packed.ts';
 import type { Corner, Face } from '../../kit/templates/building/solid.ts';
 import type { Spot } from '../oracles/rays.ts';
 import { countedSky } from '../oracles/sky.ts';

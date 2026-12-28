@@ -8,6 +8,7 @@ Gathers a small town that is made up, and holds the recipes against what was lai
 
 import json
 import math
+import re
 import subprocess
 import sys
 import tempfile
@@ -21,7 +22,8 @@ import pyarrow
 import pyarrow.parquet as parquet
 import shapely
 
-from ground import without_holes
+from ground import LAYERS, without_holes
+from habits import REGIONS
 from plane import Plane
 
 LON, LAT, SIDE = 20.0, 45.0, 1000
@@ -183,6 +185,7 @@ class Gathered(unittest.TestCase):
             subprocess.run(command, check=True, capture_output=True)
             [cls.ground] = json.loads((recipes / "ground.json").read_text())
             cls.world = (recipes / "world.yaml").read_text()
+            cls.materials = (recipes / "materials.yaml").read_text()
         cls.layers = {layer["name"]: layer["shapes"] for layer in cls.ground["layers"]}
 
     def covered(self, name):
@@ -216,6 +219,15 @@ class Gathered(unittest.TestCase):
         self.assertAlmostEqual(rows[0][-1] - rows[0][0], (len(rows) - 1) * 20 / 100, delta=0.2)
         self.assertIn("height: 20.0", self.world)
         self.assertIn("life: { start: 2020 }", self.world)
+
+    def test_every_material_is_described(self):
+        described = set(re.findall(r"^material: (.+)$", self.materials, re.M))
+        styles = self.ground["styles"]
+        used = {one["material"] for one in [*self.ground["layers"], *styles, *[style["roof"] for style in styles]]}
+        used |= set(re.findall(r"material: (\w+)", self.world))
+        used |= {material for _, material in LAYERS.values()}
+        used |= {wall.material for region in REGIONS.values() for wall in region.walls.values()}
+        self.assertLessEqual(used, described)
 
     def test_everything_lies_within_the_ground(self):
         lines = [shape.get("outline") or shape["along"] for shapes in self.layers.values() for shape in shapes]

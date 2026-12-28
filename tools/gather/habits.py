@@ -51,12 +51,12 @@ _ANDEAN_PLASTER = ("#e6dfd0", "#ded3bd", "#cdb58f", "#d9c39a", "#efe9dd", "#c4a5
 def _walls(brick, house):
     return {
         "plain": Wall("concrete", 3.4, 3.0, _PANEL),
-        "brick": Wall("brick", 3.25, 2.35, brick),
+        "punched": Wall("brick", 3.25, 2.35, brick),
         "piers": Wall("stone", 3.75, 1.95, _STONE),
         "glass": Wall("glass", 4.05, 1.55, _GLASS),
-        "bands": Wall("concrete", 3.85, 3.0, _PANEL),
+        "ribbon": Wall("concrete", 3.85, 3.0, _PANEL),
         "fins": Wall("steel", 3.9, 1.6, _FINS),
-        "slabs": Wall("concrete", 2.95, 3.7, _SLABS),
+        "slab": Wall("concrete", 2.95, 3.7, _SLABS),
         "works": Wall("concrete", 4.6, 4.2, _WORKS),
         "house": Wall("wood", 2.85, 2.7, house),
     }

@@ -1,0 +1,267 @@
+import {
+  firstStepFrom,
+  type Heights,
+  type LivesEntry,
+  type LivesOutside,
+  levelOfStay,
+  type StaysPage,
+  sizeOfStep,
+  stepOfSize,
+} from '../../contract/lives.ts';
+import type { Id } from '../../contract/names.ts';
+import type { PageAddress, PageName } from '../../contract/pages.ts';
+import { pixelAt, type Tile } from '../../contract/tiles.ts';
+import { inSeconds, isDuring } from '../../contract/time/dates.ts';
+import { notchAt } from '../../contract/time/notches.ts';
+import type { View, Window } from '../../contract/view.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
+import type { Known } from '../plan/known.ts';
+import { quarterOf } from './entries.ts';
+import { paceOf } from './flow.ts';
+import type { BallSeen } from './globe.ts';
+import { axesOfPlate } from './layers.ts';
+import { halvesOf } from './shares.ts';
+import { type Among, isTileSeen, type Sight, tilesUpTo } from './tiles.ts';
+
+/*
+ * What a picture asks for of all that stands on the ground.
+ *
+ * `contract/lives.ts` says how all of it is cut into pages: by size, by how long it lasts, by place and by date. A
+ * picture asks for what is large enough to be seen in it, and lasts long enough at the pace of the view. One level of the
+ * directory names all of that, so a few pages say what is there at any date.
+ */
+
+const { pictures, fastTime, line } = limits;
+
+/** Something begins to come out as soon as it is so large, in widths of the picture. */
+const COMES_OUT = pictures.standing.fromPixels / pictures.size.highPixels;
+
+/** Whatever is over in less than so many seconds of watching is not drawn by itself. */
+const TOO_SHORT = fastTime.tooShort.seconds;
+
+/** How many pages a picture may have. Where a place needs more, the smallest things are left out. */
+const MOST_PAGES = line.stays.atMostPages;
+
+/**
+ * How many tiles of the directory a picture may ask about. One from above asks about a few. Near the edge of a large globe
+ * the tiles lie almost on edge to the eye, and there it asks about coarser ones.
+ */
+const FEW: Among = { shareOf: () => 'all', most: 4 * line.directoryOfLives.atMostPages };
+
+/** What stands on one plate of a ball, or on none, as far as the directory tells of it in a picture. */
+export interface Standing {
+  readonly ball: BallSeen;
+  readonly lives: LivesOutside;
+  /** Which piece of the directory speaks of the date. */
+  readonly piece: number;
+  /** How the tiles lie in the picture, at the height of the ball. */
+  readonly sight: Sight;
+  /** How long a metre is, in widths. */
+  readonly metre: number;
+  /** What is smaller than this in metres is not drawn by itself, and neither is what lasts less long, in seconds. */
+  readonly seenFrom: number;
+  readonly shortest: number;
+  /** What the directory says of each tile in the picture, from its middle outward. */
+  readonly entries: readonly LivesEntry[];
+  /** The pages of the directory that say it, and those that may say more and are not held. */
+  readonly read: readonly PageAddress[];
+  readonly missing: readonly PageAddress[];
+}
+
+/** What stands on some balls, as far as a picture can show it. */
+export function standingOn(
+  known: Known,
+  view: View,
+  window: Window,
+  balls: readonly BallSeen[],
+): readonly Standing[] {
+  const { date, width } = view;
+  const halves = halvesOf(window);
+  const metre = 1 / width;
+  // The table of a page tells how long something lasts as a small number, so the two are held against each other as such.
+  const shortest = Math.fround(TOO_SHORT * Math.abs(inSeconds(paceOf(known, view))));
+  return balls.flatMap((ball) => {
+    const { outside, at, radius } = ball;
+    return (outside.lives ?? []).flatMap((lives): Standing[] => {
+      const piece = notchAt(lives.pieces, date);
+      const level = Math.min(levelOfStay(lives.radius, COMES_OUT * width), lives.finest);
+      if (piece < 0 || level < lives.coarsest) return [];
+      const axes = axesOfPlate(lives.plate, outside, ball.axes, date);
+      const sight = { axes, at, radius, halves };
+      const said = directoryOf(known, outside.id, lives, piece);
+      const found = foundIn(sight, metre, lives, level, said);
+      if (!found) return [];
+      // The pages of a coarser level do not name what is kept under the finer ones.
+      const left = found.level < level ? pixelAt(lives.radius, found.level + 1) : 0;
+      const seenFrom = Math.max(COMES_OUT * width, left);
+      return [{ ball, lives, piece, sight, metre, seenFrom, shortest, ...found }];
+    });
+  });
+}
+
+/**
+ * Finds the tiles that a picture shows any part of, and what the directory says of them.
+ *
+ * To an eye that leans back, high ground lies further up in the picture than low ground. How high it is here, the
+ * directory alone can say. So this begins with the ground in the middle of the picture. Whatever the directory says of
+ * the heights in the tiles there leads on to the tiles beside them, until no other height comes up.
+ */
+function foundIn(
+  sight: Sight,
+  metre: number,
+  { radius, coarsest, heights: [lowest, highest] }: LivesOutside,
+  finest: number,
+  saidOf: (tile: Tile) => Said,
+): (Pick<Standing, 'entries' | 'read' | 'missing'> & { readonly level: number }) | undefined {
+  // The middle of the picture lies on the ground, where the ground is in front.
+  const middle = Math.hypot(...sight.at) / metre - radius;
+  const start = Math.min(highest, Math.max(lowest, middle));
+  let level = finest;
+  let heights: Heights = [start, start];
+  while (level >= coarsest) {
+    const tiles = tilesUpTo(between(sight, heights, metre), level, FEW);
+    if (!tiles) {
+      level -= 1;
+      continue;
+    }
+    const said = tiles.map(saidOf);
+    const by = [...new Set(said.flatMap(({ by }) => by ?? []))];
+    const entries = by.flatMap(({ entry }) => entry ?? []);
+    const [low, high] = entries.reduce<Heights>((all, { heights }) => bothHeights(all, heights), heights);
+    if (low === heights[0] && high === heights[1]) {
+      const missing = [...new Set(said.flatMap(({ missing }) => missing))];
+      return { level, entries, read: by.map(({ address }) => address), missing };
+    }
+    heights = [low, high];
+  }
+  return undefined;
+}
+
+function bothHeights(one: Heights, other: Heights): Heights {
+  return [Math.min(one[0], other[0]), Math.max(one[1], other[1])];
+}
+
+/**
+ * The sight that takes in all ground between two heights that the picture shows. Whatever lies higher is seen further out
+ * from the middle of the ball. Where a picture is so narrow that a height counts, that is one way all over it.
+ */
+function between(sight: Sight, [low, high]: Heights, metre: number): Sight {
+  const { at, radius, halves } = sight;
+  const far = Math.hypot(...at);
+  const half = ((high - low) / 2) * metre;
+  const along = (part: number) => (far > 0 ? (Math.abs(part) / far) * half : 0);
+  return {
+    ...sight,
+    radius: radius + ((low + high) / 2) * metre,
+    halves: [halves[0] + along(at[0]), halves[1] + along(at[1])],
+  };
+}
+
+/** What is known of all that stands in one tile. */
+interface Said {
+  /** The page that says it. While others are missing, it is the finest that is held, and names only what is larger. */
+  readonly by?: { readonly address: PageAddress; readonly entry?: LivesEntry };
+  /** The pages that are not held and may say more, the coarsest first. */
+  readonly missing: readonly PageAddress[];
+}
+
+/** What the directory says of any tile in one piece of the dates, as far as it is held. */
+function directoryOf(
+  known: Known,
+  of: Id,
+  { plate, coarsest }: LivesOutside,
+  piece: number,
+): (tile: Tile) => Said {
+  const { name: release } = known.release;
+  const met = new Map<string, Said>();
+
+  function said(tile: Tile): Said {
+    const { face, level, x, y } = tile;
+    const key = `${level} ${face} ${x} ${y}`;
+    const found = met.get(key) ?? look(tile);
+    met.set(key, found);
+    return found;
+  }
+
+  function look(tile: Tile): Said {
+    const address: PageAddress = { release, holds: 'lives', of, part: plate, tile, piece };
+    const own = known.lives(of, plate, tile, piece);
+    if (own !== undefined && own !== 'none') return { by: { address, entry: own }, missing: [] };
+    const quarter = tile.level > coarsest ? quarterOf(tile) : undefined;
+    if (!quarter) return own === 'none' ? { by: { address }, missing: [] } : { missing: [address] };
+    // Where a tile has no page, what the page of the tile over it says holds for it too.
+    const over = said(quarter);
+    const isKnown = over.missing.length === 0 && !namesPageOf(over, tile);
+    return own === 'none' || isKnown ? over : { ...over, missing: [...over.missing, address] };
+  }
+
+  return said;
+}
+
+/** Whether what is known of the tile over a tile says that this one has a page of its own. */
+function namesPageOf({ by }: Said, { level, x, y }: Tile): boolean {
+  const isRightOver = by?.address.tile?.level === level - 1;
+  return isRightOver && by?.entry?.below[(x & 1) + 2 * (y & 1)] === true;
+}
+
+/**
+ * Of the pages that the directory names, those that `serves` lets through and that hold anything to be drawn by itself.
+ * Each comes once: those of the middle of the picture first, and among them the largest things before the smaller ones.
+ */
+export function pagesOn(
+  { entries, sight, metre, seenFrom, shortest }: Standing,
+  serves: (page: StaysPage) => boolean,
+): readonly StaysPage[] {
+  const least = sizeOfStep(firstStepFrom(seenFrom));
+  const met = new Set<PageName>();
+  const isWanted = (page: StaysPage) => {
+    if (met.has(page.page)) return false;
+    met.add(page.page);
+    if (page.largest < least || (page.longest && Math.fround(inSeconds(page.longest)) < shortest))
+      return false;
+    return isInPicture(page, sight, metre);
+  };
+  return entries.flatMap(({ pages }) => pages.filter((page) => serves(page) && isWanted(page)));
+}
+
+/** Whether a picture may show any part of what stands in a page. It can reach into the picture from beside it. */
+function isInPicture({ tile, heights, largest }: StaysPage, sight: Sight, metre: number): boolean {
+  const there = between(sight, heights, metre);
+  const reach = LEANS_OVER * largest * metre;
+  const [aside, up] = there.halves;
+  return isTileSeen({ ...there, halves: [aside + reach, up + reach] }, tile);
+}
+
+/**
+ * No part of a stay is further from its own place than so many times its size. It is as high as that at most, and as
+ * wide, and a corner of its roof is the furthest: that is the root of 1.5.
+ */
+const LEANS_OVER = 1.25;
+
+/** What a picture asks for of what stands on one plate. */
+export interface Asked extends Standing {
+  /** The pages that serve its date. */
+  readonly pages: readonly StaysPage[];
+}
+
+/** What a picture asks for of all that stands on its balls. Where that is too much, it leaves out the smallest things. */
+export function staysAsked(
+  known: Known,
+  view: View,
+  window: Window,
+  balls: readonly BallSeen[],
+): readonly Asked[] {
+  const asked = standingOn(known, view, window, balls).map((standing): Asked => {
+    return { ...standing, pages: pagesOn(standing, ({ dates }) => isDuring(view.date, dates)) };
+  });
+  const [tooMany] = asked
+    .flatMap(({ pages }) => pages.map(({ largest }) => largest))
+    .sort((a, b) => b - a)
+    .slice(MOST_PAGES);
+  if (tooMany === undefined) return asked;
+  const least = sizeOfStep(stepOfSize(tooMany) + 1);
+  return asked.map((one) => {
+    const pages = one.pages.filter(({ largest }) => largest >= least);
+    return { ...one, seenFrom: Math.max(one.seenFrom, least), pages };
+  });
+}

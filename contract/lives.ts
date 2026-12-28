@@ -2,7 +2,7 @@ import type { Checked } from './checked.ts';
 import type { Sureness } from './evidence.ts';
 import { count, type PageLink, pageLink, pageName, type StaysHeader } from './pages.ts';
 import { type Carrier, metres } from './places.ts';
-import { andThen, list, optional, type Reader, record, refuse } from './reading.ts';
+import { andThen, list, number, optional, type Reader, record, refuse } from './reading.ts';
 import { FINEST, pixelAt, type Tile, tile } from './tiles.ts';
 import {
   type ExactDate,
@@ -31,10 +31,21 @@ export const STAYS_A_PAGE = 512;
 export const SHAPES_A_PAGE = 65_536;
 export const FACES_A_PAGE = 8_192;
 
+/**
+ * How high the ground lies under some of what stands on it: the lowest and the highest, in whole metres over the ball. The
+ * one is rounded down, and the other up. To an eye that leans back, high ground lies further up in the picture than low
+ * ground does. So nobody can say what lies in a picture without them.
+ */
+export type Heights = readonly [lowest: number, highest: number];
+
 /** What has to be known of all that stands on one plate to find the pages that hold it. */
 export interface LivesOutside {
   /** The plate that carries it, or `none`. */
   readonly plate: Carrier;
+  /** The radius of the body in metres that `levelOfStay` counted with. */
+  readonly radius: number;
+  /** The heights of the ground under all of it. */
+  readonly heights: Heights;
   /** The level of the tiles that the largest of it is kept under, by `levelOfStay`, and that for the smallest. */
   readonly coarsest: number;
   readonly finest: number;
@@ -47,22 +58,34 @@ export interface LivesOutside {
 
 /**
  * The one entry in a page of the directory about what stands in a tile, in one piece of the dates. It names every page
- * with anything in the tile that is kept under tiles of this level, or of a coarser one. So whoever holds it needs no
- * other to show all that is large enough to be seen in a picture about as wide as the tile.
+ * with anything that is kept under tiles of this level, or of a coarser one, and that stands in the tile or reaches into
+ * it by `REACH`. So whoever holds it needs no other to show all that is large enough to be seen in a picture about as wide
+ * as the tile.
  *
- * There is a page for a tile only where something is kept at its level or at a finer one. Where there is none, what the
- * page of the tile over it says holds for it too.
+ * There is a page for a tile only where it would name something of its level or of a finer one. Where there is none, what
+ * the page of the tile over it says holds for it too.
  */
 export interface LivesEntry {
   readonly pages: readonly StaysPage[];
+  /** The heights of the ground under all that stands in the tile or reaches into it, however small it is. */
+  readonly heights: Heights;
   /** For each quarter of the tile whether it has a page of its own: the lower two from the left, then the upper two. */
   readonly below: readonly [boolean, boolean, boolean, boolean];
 }
+
+/**
+ * What stands beside a tile can be seen over it. The eye leans back by 45 degrees at most, so the top of a stay lies over
+ * ground that is as far away as the stay is high, and no side of it is longer than its size. So a stay is counted among
+ * those of a tile where it stands no further from it than so many times its own size.
+ */
+export const REACH = 2;
 
 /** What the directory says of one page of stays. */
 export interface StaysPage extends PageLink {
   /** A tile that all of its stays stand in. */
   readonly tile: Tile;
+  /** The heights of the ground under its stays. */
+  readonly heights: Heights;
   /** The dates that it serves. */
   readonly dates: Stretch;
   /** The size of the largest of its stays, in metres. In a picture where that is too small to be seen, nobody needs it. */
@@ -73,10 +96,20 @@ export interface StaysPage extends PageLink {
   readonly models: readonly PageLink[];
 }
 
+const metre = number('a whole number of metres', Number.isInteger);
+
+const heights: Reader<Heights> = andThen(list(metre), ([lowest, highest, ...more], given) => {
+  if (lowest === undefined || highest === undefined || more.length > 0 || lowest > highest) {
+    return refuse(given, 'Give [lowest, highest] in metres over the ball.');
+  }
+  return [lowest, highest];
+});
+
 const staysPage = record<StaysPage>({
   page: pageName,
   bytes: count,
   tile,
+  heights,
   dates: stretch,
   largest: metres,
   longest: optional(exactSpan),
@@ -89,6 +122,7 @@ const yesOrNo: Reader<boolean> = (given) => {
 
 export const livesEntry: Reader<LivesEntry> = record<LivesEntry>({
   pages: list(staysPage),
+  heights,
   below: andThen(list(yesOrNo), (quarters, given) => {
     const [first, second, third, fourth, ...more] = quarters;
     if (fourth === undefined || more.length > 0) {
@@ -127,6 +161,11 @@ const SIZES = Array.from({ length: 256 }, (_, step) => {
 export function firstStepFrom(metres: number): number {
   const step = SIZES.findIndex((size) => size >= metres);
   return step < 0 ? SIZES.length : step;
+}
+
+/** The size of a step, in metres. It is the least that a stay with this step has. */
+export function sizeOfStep(step: number): number {
+  return SIZES[step] ?? Number.POSITIVE_INFINITY;
 }
 
 /** The step of a size in metres, rounded down. What is smaller than the first step has the first one. */
