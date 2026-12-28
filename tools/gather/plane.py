@@ -73,9 +73,22 @@ class Grid:
         """The values at some places. Between the middles of four cells they go over evenly."""
         column = (np.asarray(east) - self.west) / self.step - 0.5
         row = (self.north - np.asarray(north)) / self.step - 0.5
+        if column.size == 0:
+            return np.zeros(column.shape)
+        # Only the cells round these places are looked at, because a grid can be as wide as a city.
+        down, over = (cells_round(places, size) for places, size in zip((row, column), self.values.shape))
         return ndimage.map_coordinates(
-            self.values.astype(np.float64), [row, column], order=1 if smooth else 0, mode="nearest"
+            self.values[down, over].astype(np.float64),
+            [row - down.start, column - over.start],
+            order=1 if smooth else 0,
+            mode="nearest",
         )
+
+
+def cells_round(places, size):
+    """The cells of a row of so many that some places lie between, and one more on each side."""
+    first = int(np.clip(places.min() - 1, 0, size - 1))
+    return slice(first, int(np.clip(places.max() + 3, first + 1, size)))
 
 
 def chance(who, sort):
