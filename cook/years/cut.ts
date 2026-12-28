@@ -1,3 +1,5 @@
+import { acrossGrid } from '../../contract/grids.ts';
+import { TILE_PIXELS } from '../../contract/tiles.ts';
 import { addSpan, type ExactDate } from '../../contract/time/dates.ts';
 import type { Notches } from '../../contract/time/notches.ts';
 import { MOST_DATES, NOT_YET, type Years } from '../../contract/years.ts';
@@ -38,8 +40,11 @@ export interface Lasting {
   readonly until: number;
 }
 
-/** Cuts the history of a tile into pages, from the first date on which anything stands there. */
-export function cutByDate(runs: Runs, { from: first }: Lasting, dates: Notches): CutOfYears[] {
+/**
+ * Cuts the history of a tile into pages, from the first date on which anything stands there. None takes many more bytes
+ * over the line than there is room for, as long as fewer dates make it lighter.
+ */
+export function cutByDate(runs: Runs, { from: first }: Lasting, dates: Notches, room: number): CutOfYears[] {
   const own = withOwnDates(runs, first, dates.length);
   const bridged = withoutShortGaps(own.runs, own.places.length);
   const chosen = chooseDates(bridged, own.places.length);
@@ -48,8 +53,10 @@ export function cutByDate(runs: Runs, { from: first }: Lasting, dates: Notches):
     const date = dates[own.places[at] as number] as ExactDate;
     return isBefore ? addSpan(date, AN_INSTANT_BACK) : date;
   });
-  return pageEnds(rounded, chosen.length).map(({ from, to }): CutOfYears => {
-    return { dates: exact.slice(from, to + 1), years: yearsBetween(rounded, from, to) };
+  return pageEnds(rounded, chosen.length).flatMap((ends) => {
+    return pagesWithin(rounded, ends, room).map(({ from, to, years }): CutOfYears => {
+      return { dates: exact.slice(from, to + 1), years };
+    });
   });
 }
 
@@ -261,8 +268,14 @@ function roundedTo({ starts, list }: Runs, chosen: readonly Chosen[]): Runs {
   });
 }
 
-/** Where each page begins and ends among the chosen dates. The next one begins where it ends. */
-function pageEnds({ starts, list }: Runs, dates: number): { from: number; to: number }[] {
+/** The dates of a page, as the places of its first and of its last one among those that were chosen. */
+interface Ends {
+  readonly from: number;
+  readonly to: number;
+}
+
+/** Where each page begins and ends. The next one begins where it ends. */
+function pageEnds({ starts, list }: Runs, dates: number): Ends[] {
   /** For each date, since when a pixel had been bare that is covered again on it: the latest of those. */
   const bareSince = new Int32Array(dates).fill(-1);
   for (let pixel = 0; pixel + 1 < starts.length; pixel += 1) {
@@ -271,15 +284,43 @@ function pageEnds({ starts, list }: Runs, dates: number): { from: number; to: nu
       bareSince[date] = Math.max(bareSince[date] as number, list[run - 1] as number);
     }
   }
-  const ends: { from: number; to: number }[] = [];
+  const isAgainOn = (date: number, from: number) => (bareSince[date] as number) > from;
+  const ends: Ends[] = [];
   for (let from = 0; ; ) {
     let to = Math.min(dates - 1, from + MOST_DATES - 1);
-    // A pixel that is covered for a second time on the last date of a page is told by the next one.
-    for (let date = from + 1; date < to; date += 1) if ((bareSince[date] as number) > from) to = date;
+    for (let date = from + 1; date < to; date += 1) if (isAgainOn(date, from)) to = date;
     ends.push({ from, to });
-    if (to >= dates - 1) return ends;
+    // A pixel that is covered for a second time on the last date of a page is told by the next one.
+    if (to === dates - 1 && !isAgainOn(to, from)) return ends;
     from = to;
   }
+}
+
+/**
+ * How many bytes a page takes over the line for each of its numbers that is not as the one to its left and the one over it.
+ * Pages of real outlines that take more than 10 KB need from 0.7 to 0.92. It is worked out from the numbers, and not from
+ * the packed page, because two machines may pack one page to two sizes, and have to cut it alike.
+ */
+const BYTES_EACH = 0.92;
+
+/** The page between two ends, or two of half as many dates in its place wherever it takes more than there is room for. */
+function pagesWithin(runs: Runs, { from, to }: Ends, room: number): (Ends & { readonly years: Years })[] {
+  const years = yearsBetween(runs, from, to);
+  const unlike = numbersUnlike(years.from) + numbersUnlike(years.until);
+  if (to - from < 2 || unlike * BYTES_EACH <= room) return [{ from, to, years }];
+  const middle = Math.floor((from + to) / 2);
+  return [...pagesWithin(runs, { from, to: middle }, room), ...pagesWithin(runs, { from: middle, to }, room)];
+}
+
+const ACROSS = acrossGrid(TILE_PIXELS);
+
+/** How many numbers of a grid are not as the one to their left or not as the one over them. */
+function numbersUnlike(grid: Uint8Array): number {
+  let unlike = 0;
+  for (let at = ACROSS; at < grid.length; at += 1) {
+    if (grid[at] !== grid[at - 1] || grid[at] !== grid[at - ACROSS]) unlike += 1;
+  }
+  return unlike;
 }
 
 /** The numbers of a page that serves from one of the chosen dates up to another. */

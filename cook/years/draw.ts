@@ -20,6 +20,8 @@ export interface YearsToDraw extends Pick<YearsHeader, 'of' | 'part' | 'layer' |
   readonly gaps: number;
   /** The finest level of the tiles. */
   readonly finest: number;
+  /** About how many bytes each page of them may take over the line. */
+  readonly room: number;
   /** Every date on which anything is begun or gone, in order. */
   readonly dates: Notches;
   readonly sheets: readonly SheetToDraw[];
@@ -45,7 +47,7 @@ export interface DrawnYears {
 
 /** Draws the shape on the tiles of every level, and gives the files of their pages with them. */
 export async function drawYears(given: YearsToDraw): Promise<{ drawn: DrawnYears; files: PageFile[] }> {
-  const { radius, gaps, finest, dates, sheets, ...head } = given;
+  const { radius, gaps, finest, room, dates, sheets, ...head } = given;
   const [told, files]: [DrawnYears['told'][number][], PageFile[]] = [[], []];
   for (const { face } of GLOBE) {
     let squares = finestSquares(face, given);
@@ -53,7 +55,7 @@ export async function drawYears(given: YearsToDraw): Promise<{ drawn: DrawnYears
       for (const tile of tilesWith(squares, face, level)) {
         const cuts: Cut<PageLink>[] = [];
         const { runs, lasting } = tile;
-        for (const { dates: chosen, years } of cutByDate(runs, lasting, dates)) {
+        for (const { dates: chosen, years } of cutByDate(runs, lasting, dates, room)) {
           const header: YearsHeader = {
             contract: VERSION,
             holds: 'years',

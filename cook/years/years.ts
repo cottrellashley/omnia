@@ -2,13 +2,14 @@ import type { TileEntry } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
 import type { CarrierOutside, LayerOutside, MapOutside } from '../../contract/outside.ts';
 import { tilesUnder } from '../../contract/pages.ts';
-import { type Carrier, NO_PLATE } from '../../contract/places.ts';
+import { NO_PLATE } from '../../contract/places.ts';
 import { compassAt, type Offset, pairOf, wayTo } from '../../contract/plane.ts';
 import type { Release } from '../../contract/release.ts';
 import { levelFor, type Tile } from '../../contract/tiles.ts';
 import { compareDates, type ExactDate, type Stretch } from '../../contract/time/dates.ts';
 import { type Notches, notchAt } from '../../contract/time/notches.ts';
 import { BUILT_UP } from '../../contract/years.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Block } from '../block.ts';
 import { circleRound } from '../globe/circle.ts';
 import type { Made } from '../made.ts';
@@ -30,6 +31,9 @@ import type { Builds, BuiltUp } from './plans.ts';
 /** How many pixels of the finest level go to one gap, at least. */
 const PIXELS_A_GAP = 4;
 
+/** So many bytes a tile may take over the line, all the layers of its map together. */
+const MOST_BYTES = limits.content.tile.aboutKB * 1000;
+
 /** What the cook makes of all that is built on a ball. */
 export interface BuiltUpMap {
   readonly outside: MapOutside;
@@ -39,6 +43,31 @@ export interface BuiltUpMap {
   readonly drawn: readonly Made<DrawnYears>[];
 }
 
+/** One shape on a ball, with the layer that it is on the map, and the pieces of the recipes that it rests on. */
+export interface ShapeOnMap extends Pick<TileEntry, 'layer' | 'plate'> {
+  readonly shape: BuiltUp;
+  readonly from: readonly string[];
+}
+
+/**
+ * Every shape on a ball. A layer has the name of its look. Where one look closes gaps of two widths, the width stands in
+ * the name as well.
+ */
+export function shapesOn(block: Block, of: Id, builds: Builds): ShapeOnMap[] {
+  const all = builds(block, of).filter(({ value }) => value.sheets.some(({ plans }) => plans.length > 0));
+  return all.map(({ value: shape, from }) => {
+    const { look, gaps, plate } = shape;
+    const isAlone = all.every(({ value }) => value.look !== look || value.gaps === gaps);
+    const layer = isAlone ? look : `${look} ${gaps} m`;
+    return { layer, ...(plate !== NO_PLATE && { plate }), shape, from };
+  });
+}
+
+/** From when until when the map of a ball serves. */
+export function lastsOn(block: Block, of: Id): Stretch {
+  return stretchOf(block.ball(of)?.life ?? block.thing(of).life, block.release.present);
+}
+
 /** Makes that map, or nothing where no building of a ball shows so. */
 export async function builtUpOn(
   block: Block,
@@ -46,27 +75,26 @@ export async function builtUpOn(
   builds: Builds,
   memory: Memory,
 ): Promise<BuiltUpMap | undefined> {
-  const all = builds(block, of).filter(({ value }) => value.sheets.some(({ plans }) => plans.length > 0));
-  if (all.length === 0) return undefined;
-  const lasts = stretchOf(block.ball(of)?.life ?? block.thing(of).life, block.release.present);
-  const detail = Math.min(...all.map(({ value }) => value.gaps));
-  const { radius } = (all[0] as Made<BuiltUp>).value;
-  const finest = levelFor(radius, detail / PIXELS_A_GAP);
-  const nameOf = namesFor(all.map(({ value }) => value));
+  const all = shapesOn(block, of, builds);
+  const [first] = all;
+  if (!first) return undefined;
+  const lasts = lastsOn(block, of);
+  const detail = Math.min(...all.map(({ shape }) => shape.gaps));
+  const finest = levelFor(first.shape.radius, detail / PIXELS_A_GAP);
   const sheets = await Promise.all(
-    all.map(async ({ value, from }) => {
-      const cutFrom = { layer: nameOf(value), ...(value.plate !== NO_PLATE && { plate: value.plate }) };
+    all.map(async ({ shape, from, ...sheet }) => {
       const drawn = await memory.work('draw years', {
         of,
         part: BUILT_UP,
-        ...cutFrom,
-        ...toDraw(value, lasts),
+        ...sheet,
+        ...toDraw(shape, lasts),
         finest,
+        room: MOST_BYTES / all.length,
       });
-      return { ...cutFrom, drawn, from };
+      return { ...sheet, drawn, from };
     }),
   );
-  const layers = [...Map.groupBy(all, ({ value }) => nameOf(value))].sort(([a], [b]) => (a < b ? -1 : 1));
+  const layers = [...Map.groupBy(all, ({ layer }) => layer)].sort(([a], [b]) => (a < b ? -1 : 1));
   return {
     outside: {
       name: BUILT_UP,
@@ -74,9 +102,9 @@ export async function builtUpOn(
       plates: [],
       finest,
       layers: layers.map(([name, alike]): LayerOutside => {
-        const [{ value }] = alike as [Made<BuiltUp>];
-        const carriers = alike.map(({ value }) => carrierOf(value));
-        return { name, look: value.look, shown: 'always', change: 'comes and goes', carriers };
+        const [{ shape }] = alike as [ShapeOnMap];
+        const carriers = alike.map(({ shape }) => carrierOf(shape));
+        return { name, look: shape.look, shown: 'always', change: 'comes and goes', carriers };
       }),
     },
     pages: pagesFor(sheets, finest, lasts),
@@ -84,14 +112,6 @@ export async function builtUpOn(
       value: drawn,
       from: [...from, ...fieldsIn<Release>(calledRelease(), 'present'), `${calledThing(of)}: life`],
     })),
-  };
-}
-
-/** Names each layer by its look. Where one look closes gaps of two widths, the width stands in the name as well. */
-function namesFor(all: readonly BuiltUp[]): (one: BuiltUp) => string {
-  return ({ look, gaps }) => {
-    const isAlone = all.every((other) => other.look !== look || other.gaps === gaps);
-    return isAlone ? look : `${look} ${gaps} m`;
   };
 }
 
@@ -154,9 +174,7 @@ const EIGHT_CORNERS: readonly Offset[] = [
 /** A figure with eight even sides holds a circle where its corners lie so much further out, and a little more. */
 const ROUND_A_CIRCLE = 1.083;
 
-interface Sheet {
-  readonly layer: string;
-  readonly plate?: Carrier;
+interface Sheet extends Pick<TileEntry, 'layer' | 'plate'> {
   readonly drawn: DrawnYears;
 }
 
