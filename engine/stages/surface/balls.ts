@@ -89,6 +89,8 @@ export class BallNumbers {
   readonly table = new Rows(32_768, 1);
   /** How many of the balls the eye is near to, so that their places are counted from the middle of the picture. */
   near = 0;
+  /** Whether one of them has a picture of its ground. */
+  isPictured = false;
   /** Whether something was left out, because there was no room for it. */
   isCut = false;
   #held: GridsHeld = { tile: () => undefined, picture: () => undefined, look: () => undefined };
@@ -103,6 +105,7 @@ export class BallNumbers {
     this.isCut = drawn !== inPicture;
     const near = drawn.filter(({ seen }) => isNear(seen, sight));
     this.near = near.length;
+    this.isPictured = false;
     for (const { at, seen, ball, box } of [...drawn.filter((one) => !near.includes(one)), ...near]) {
       const { thing, at: middle, radius, strength } = seen;
       const globe = seen.drawn === 'globe' ? plan.globes.find(({ of }) => of === thing) : undefined;
@@ -125,7 +128,9 @@ export class BallNumbers {
         0,
       );
       this.balls.broken(row + 28, strength, cloudsOver(ball, radius));
-      this.balls.whole(row + 30, TOLD[toldOf(plan, seen)], this.#picture(globe?.picture, ground));
+      const picture = this.#picture(globe?.picture, ground);
+      this.isPictured ||= picture > 0;
+      this.balls.whole(row + 30, TOLD[toldOf(plan, seen)], picture);
       this.balls.broken(row + 32, steeperAt(plan.width, sight.drawn, hillsOf(look)), under);
     }
   }

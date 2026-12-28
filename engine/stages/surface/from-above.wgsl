@@ -20,52 +20,61 @@ struct FromAbove {
   land: f32,
   ink: f32,
   off: f32,
-  // How many metres the ground rises for each metre to the right on the face, and for each metre up.
+  // How many metres the ground rises for each metre to the right on the face, and for each metre up. Then the same as the
+  // way in which it leans on its body, as steep as it is told there.
   rises: vec2f,
+  leans: vec3f,
   // How strong the line of a river is there, and that of a road.
   lines: vec2f,
 }
 
-// The ground of a body with its picture over it, where it has one. `ground`: what the body is like by itself.
-fn with_picture(ground: Skin, ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) -> Skin {
-  // A ball without a picture has no sheet for it, and then none of this is worked out.
-  var skin = ground;
+// What the picture of a ball says of a spot. A ball without one has no sheet for it, and then nothing shows.
+fn picture_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) -> FromAbove {
+  var seen = FromAbove();
   for (var which = balls[ball].picture; which > 0; which = 0) {
     let axes = balls[ball].axes;
-    let own = spot.up * axes;
-    let under = Under(own, on_carrier(sheets[which - 1].carrier, spot), toward * axes, square, pixel);
+    let under = Under(spot.up * axes, on_carrier(sheets[which - 1].carrier, spot), toward * axes, square, pixel);
     let pen = max(1, min(eye.pixels.x, eye.pixels.y) / 720);
-    let seen = from_above(which - 1, under, balls[ball].tiled, pen);
-    if seen.share <= 0 { break; }
-
-    let land = seen.land;
-    let cube = under.on.cube;
-    let rises = balls[ball].steeper * way_up(seen.rises / sqrt(1 + cube.place.yx * cube.place.yx), own, cube);
-    let natural = mixed(ground, Skin(seen.colour, 0, rises, 1, vec3f(0)), land);
-    skin = mixed(ground, natural, seen.share);
-    if eye.drawn <= 0 { break; }
-
-    // In ink and colour. Open water is told by how smooth it is, and any other pixel by its colour.
-    let across = pixel * min(eye.pixels.x, eye.pixels.y);
-    let tone = strokes(own, across, pixel, -seen.off / pen);
-    let water = select(ground.colour, mix(DEEP, LIGHT, tone), ground.gloss > 0.5);
-    let river = seen.lines.x * land;
-    let road = seen.lines.y;
-    let ink = seen.ink * (1 - road);
-    var colour = mix(water, mix(seen.colour * wash_lies(own, across, pixel), water, river), land);
-    colour = mix(mix(colour, ROAD, road), vec3f(0), ink);
-    let is_open = land <= 0 && road <= 0 && ink <= 0;
-    let gloss = select(0.0, select(ground.gloss, gloss_of_water(tone), ground.gloss > 0.5), is_open);
-    let drawn = Skin(colour, gloss, rises * land, 1, ground.gives * (1 - land));
-    skin = mixed(skin, drawn, seen.share * eye.drawn);
-    break;
+    seen = from_above(which - 1, under, balls[ball].tiled, balls[ball].steeper, pen);
   }
-  return skin;
+  return seen;
+}
+
+// Whether nothing of the body itself is seen through its picture: the pixel is land, and no line of a river runs there.
+fn hides_body(seen: FromAbove) -> bool {
+  return seen.share >= 1 && seen.land >= 1 && (eye.drawn <= 0 || seen.lines.x <= 0);
+}
+
+// The ground of a body with its picture over it. `ground`: what the body is like by itself, `own`: the place on a ball of
+// radius 1, and `pixel`: how large a pixel is there.
+fn with_picture(ground: Skin, seen: FromAbove, own: vec3f, pixel: f32) -> Skin {
+  let land = seen.land;
+  let natural = mixed(ground, Skin(seen.colour, 0, seen.leans, 1, vec3f(0)), land);
+  let skin = mixed(ground, natural, seen.share);
+  if eye.drawn <= 0 { return skin; }
+
+  // In ink and colour. Open water is told by how smooth it is, and any other pixel by its colour.
+  let short = min(eye.pixels.x, eye.pixels.y);
+  let across = pixel * short;
+  let river = seen.lines.x * land;
+  let road = seen.lines.y;
+  let ink = seen.ink * (1 - road);
+  var tone = 0.0;
+  if land < 1 || river > 0 { tone = strokes(own, across, pixel, -seen.off / max(1, short / 720)); }
+  var dry = seen.colour;
+  if land > 0 { dry *= wash_lies(own, across, pixel); }
+  let water = select(ground.colour, mix(DEEP, LIGHT, tone), ground.gloss > 0.5);
+  var colour = mix(water, mix(dry, water, river), land);
+  colour = mix(mix(colour, ROAD, road), vec3f(0), ink);
+  let is_open = land <= 0 && road <= 0 && ink <= 0;
+  let gloss = select(0.0, select(ground.gloss, gloss_of_water(tone), ground.gloss > 0.5), is_open);
+  let drawn = Skin(colour, gloss, seen.leans * land, 1, ground.gives * (1 - land));
+  return mixed(skin, drawn, seen.share * eye.drawn);
 }
 
 // Reads the tile under a spot. While its level comes in, the tile over it counts for the rest.
-fn from_above(which: u32, under: Under, tiled: f32, pen: f32) -> FromAbove {
-  var sum = FromAbove(0, vec3f(0), 0, 0, 0, vec2f(0), vec2f(0));
+fn from_above(which: u32, under: Under, tiled: f32, steeper: f32, pen: f32) -> FromAbove {
+  var sum = FromAbove();
   let level = sheets[which].level;
   let place = on_tiles(which, under.on);
   let at = place_of_tile(which, under.on.cube.face, place.tile);
@@ -78,6 +87,8 @@ fn from_above(which: u32, under: Under, tiled: f32, pen: f32) -> FromAbove {
   add_tile(&sum, shown.grid - FIRST_SLOT, level - coarser, over_tile(place, first, coarser), 1 - rest, under, pen);
   if rest > 0 { add_tile(&sum, shown.over - FIRST_SLOT, level - 1, over_tile(place, first, 1), rest, under, pen); }
   sum.share = tiled;
+  let cube = under.on.cube;
+  sum.leans = steeper * way_up(sum.rises / sqrt(1 + cube.place.yx * cube.place.yx), under.own, cube);
   return sum;
 }
 
@@ -103,7 +114,8 @@ fn add_tile(sum: ptr<function, FromAbove>, slot: u32, level: u32, place: OnTile,
   // Small rises are told more finely than great ones.
   let roots = (textureSampleLevel(grounds, round_again, pixel / size, layer, 0).xy * 255 - 128) / 127;
   (*sum).rises += counts * roots * abs(roots);
-  // A river that only one of two levels has comes in as strongly as that level counts.
+  // Lines are for ink and colour alone. A river that only one of two levels has comes in as strongly as that level counts.
+  if eye.drawn <= 0 { return; }
   let wider = four_round(halved(place), 128);
   let round = (start + 2 * (vec2f(wider.first) + 1)) / size;
   let long = 2 * wide / under.pixel;
