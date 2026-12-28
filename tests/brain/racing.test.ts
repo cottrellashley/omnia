@@ -437,12 +437,11 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       if (!seen || !after) continue;
       const [way, other] = [seen.lamp, after.lamp].map((lamp) => lamp.map((part) => part / long(lamp)));
       const off = Math.hypot(...(way ?? []).map((part, on) => part - (other?.[on] ?? 9)));
-      // The lamp itself may go round something as well, and is not on the way.
+      // The lamp itself may go round something as well, and is not on the way. No two places on its orbit lie further apart
+      // than the long way across, and the way to it turns by twice that at most, as a share of both its distances together.
       const { place } = thingIn(world, seen.of);
-      const aside =
-        place && 'orbit' in place
-          ? (2 * radiusAt(place.orbit, view.date)) / (long(seen.lamp) * running.width)
-          : 0;
+      const across = place && 'orbit' in place ? 2 * radiusAt(place.orbit, view.date) : 0;
+      const aside = (2 * across) / (long(seen.lamp) * running.width + long(after.lamp) * rests.width);
       // Whatever goes round has gone on by the time in which the hour comes, and what does not stand still by all of it.
       const slack = periods.reduce((sum, period) => {
         return sum + (7 * (still.includes(period) ? day : moved)) / period;
