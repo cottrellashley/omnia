@@ -53,7 +53,7 @@ These were left alone:
 
 ## What it changes
 
-- `contract/places.ts` has the forms and `contract/turns.ts` the sums: `degreesRound`, `periodAt`, `radiusAt` and `radiiOf`. `contract/fit/counts.ts` and `contract/fit/sizes.ts` have the checks.
+- `contract/places.ts` has the forms and `contract/turns.ts` the sums: `degreesRound`, `periodAt`, `radiusAt` and `distancesOf`. `contract/fit/counts.ts` and `contract/fit/sizes.ts` have the checks.
 - `cook/outside/sizes.ts`, `engine/brain/fixed.ts`, `engine/brain/round.ts` and `engine/brain/things.ts` ask for the radius at a date, or for the furthest.
 - `docs/design.md`: "Three frames". `docs/glossary.md`: a key. `docs/contract-gaps.md`: one row is shorter.
 - In the first tiny world the moon drifts off from the collision on, and the days of its planet have grown from 6 hours to 24.

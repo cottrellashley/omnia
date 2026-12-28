@@ -21,10 +21,10 @@ import {
   starAxes,
   starsToGround,
 } from './pin.ts';
-import { precise, root, toNumber } from './precise.ts';
+import { exactly, precise, root, toNumber } from './precise.ts';
 import { radiusAt } from './rounds.ts';
 import { inDegrees as degreesOf } from './sides.ts';
-import { type Axes, dot, subtract, type Vector } from './vectors.ts';
+import { type Axes, dot, scaled, subtract, type Vector } from './vectors.ts';
 
 /*
  * A world whose places can be worked out by hand. The ball turns once a day, and faces along x at every midnight. All
@@ -382,13 +382,21 @@ describe.for(WORLDS)('tiny world %s', (name) => {
     }
   });
 
-  test('what goes round keeps its distance, on any date', () => {
+  test('what goes round keeps the sum of its distances from the two foci of its orbit, on any date', () => {
     for (const { id, parent = '', place } of world.things) {
       if (!place || !('orbit' in place)) continue;
+      const { zero, eccentricity = 0 } = place.orbit;
+      const away = (date: ExactDate) => subtract(middleOf(world, id, date), middleOf(world, parent, date));
+      const long = (way: Vector) => root(dot(way, way));
+      const nearest = away(zero);
       for (const [date] of randomSides(world, body, 5)) {
-        const away = subtract(middleOf(world, id, date), middleOf(world, parent, date));
+        // The parent lies in one focus. The other lies across the middle, away from the nearest place. On a circle both are
+        // the middle, so what goes round keeps its distance.
         const radius = toNumber(precise(radiusAt(place.orbit, date)));
-        expect(toNumber(root(dot(away, away))) / radius).toBeCloseTo(1, 14);
+        const between = precise(exactly((-2 * eccentricity * radius) / toNumber(long(nearest))));
+        const now = away(date);
+        const both = toNumber(long(now)) + toNumber(long(subtract(now, scaled(nearest, between))));
+        expect(both / (2 * radius), `${id} at ${JSON.stringify(date)}`).toBeCloseTo(1, 14);
       }
     }
   });

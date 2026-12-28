@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import type { Id } from '../../contract/names.ts';
 import { pixelAt } from '../../contract/tiles.ts';
+import { addSpan, spanOf, toNanoseconds } from '../../contract/time/dates.ts';
+import { periodAt } from '../../contract/turns.ts';
 import type { View } from '../../contract/view.ts';
 import { turnBy } from '../../engine/brain/hand.ts';
 import { choose } from '../../engine/brain/moves.ts';
@@ -11,7 +13,7 @@ import { aboutAt } from '../oracles/about.ts';
 import { besidePicture, beyond } from '../oracles/balls.ts';
 import { whatExists } from '../oracles/exists.ts';
 import { shownInFront } from '../oracles/front.ts';
-import { ballAt, bodyUnder, groundUnder, placeOnGround } from '../oracles/ground.ts';
+import { ballAt, bodyUnder, groundUnder, placeOnGround, thingIn } from '../oracles/ground.ts';
 import {
   drawnAt,
   eyeOverPlace,
@@ -23,7 +25,7 @@ import {
 } from '../oracles/picture.ts';
 import { frameOf, groundAxes, middleOf } from '../oracles/pin.ts';
 import { toNumber } from '../oracles/precise.ts';
-import { type Axes, dot, type Vector } from '../oracles/vectors.ts';
+import { type Axes, dot, subtract, type Vector } from '../oracles/vectors.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { blockOf, knownIn, NOTHING_HELD, wayTo, widthTo, withAll } from './known.ts';
 import { extentOf, flattened, type Lots, lotsOf, WINDOW, wayToGo } from './views.ts';
@@ -32,6 +34,17 @@ import { extentOf, flattened, type Lots, lotsOf, WINDOW, wayToGo } from './views
 const HAIR = limits.pictures.pin.atMostPixels / 720 / 1000;
 /** How far a picture reaches from its middle, in widths. */
 const [ASIDE, ABOVE] = [WINDOW.across, WINDOW.down].map((side) => side / WINDOW.down / 2) as [number, number];
+
+/** How much of each of two ways a third one is made of, and how long the rest is that neither of them has. */
+function partsOf(way: Spot, one: Spot, two: Spot): readonly [one: number, two: number, left: number] {
+  const times = (a: Spot, b: Spot) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const [both, ofOne, ofTwo] = [times(one, two), times(way, one), times(way, two)];
+  const [square, other] = [times(one, one), times(two, two)];
+  const room = square * other - both * both;
+  const parts = [(other * ofOne - both * ofTwo) / room, (square * ofTwo - both * ofOne) / room] as const;
+  const left = way.map((part, on) => part - parts[0] * (one[on] ?? 0) - parts[1] * (two[on] ?? 0));
+  return [...parts, Math.hypot(...left)];
+}
 
 describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   const world = tinyWorld(name);
@@ -84,12 +97,19 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       for (const { of, at, out, along } of orbits) {
         count.orbit += 1;
         expectAt(of, at);
-        // The way out from the middle is at right angles to the way that the thing goes, and as long.
-        const radius = Math.hypot(...out);
-        expect(Math.hypot(...along) / radius).toBeCloseTo(1, 9);
-        expect(
-          out.reduce((sum, share, on) => sum + (share / radius) * ((along[on] ?? 0) / radius), 0),
-        ).toBeCloseTo(0, 9);
+        // After any share of its round the thing is elsewhere on the same line: so much of the one way from the middle of its
+        // orbit and so much of the other as the cosine and the sine of one angle say. At first it goes toward the second.
+        for (const share of [0.2, 0.55, 0.9]) {
+          const goes = wayAfter(share, of, view, picture);
+          const [cosine, sine, left] = partsOf(
+            goes.map((part, on) => part + (out[on] ?? 0)) as unknown as Spot,
+            out,
+            along,
+          );
+          expect(left / Math.hypot(...out, ...along), `${of} in ${words}`).toBeLessThan(1e-9);
+          expect(Math.hypot(cosine, sine), `${of} in ${words}`).toBeCloseTo(1, 6);
+          if (share < 0.5) expect(sine, `${of} in ${words}`).toBeGreaterThan(0);
+        }
       }
       for (const { thing, at, radius } of lamps) {
         count.lamp += 1;
@@ -120,6 +140,17 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   /** Where the oracle sees the middle of a thing. */
   function spotOf(view: View, picture: Picture, id: Id): Spot {
     return seenAt(picture, middleOf(world, id, view.date));
+  }
+
+  /** The way from where something on an orbit is to where it is after a share of its round, as a picture shows it. */
+  function wayAfter(share: number, id: Id, { date }: View, { eye, width }: Picture): Spot {
+    const { parent = id, place } = thingIn(world, id);
+    if (!place || !('orbit' in place)) throw new Error(`"${id}" goes round nothing.`);
+    const round = Number(toNanoseconds(periodAt(place.orbit, date)));
+    const [now, then] = [date, addSpan(date, spanOf(BigInt(Math.round(share * round))))].map((at) => {
+      return subtract(middleOf(world, id, at), middleOf(world, parent, at));
+    }) as [Vector, Vector];
+    return eye.map((axis) => toNumber(dot(subtract(then, now), axis)) / width) as unknown as Spot;
   }
 
   function axesOf(eye: Axes, id: Id, date: View['date']): number[] {
