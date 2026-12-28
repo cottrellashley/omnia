@@ -12,13 +12,14 @@ import {
   toNanoseconds,
 } from '../../contract/time/dates.ts';
 import { isStill } from '../../contract/time/pace.ts';
-import { degreesRound, periodAt } from '../../contract/turns.ts';
+import { periodAt } from '../../contract/turns.ts';
 import type { View } from '../../contract/view.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
 import { ballAt, lightOf } from './balls.ts';
 import { type Fixed, farAt, fixedAlong, fixedIn, fromParent, groundAxes } from './fixed.ts';
 import { paceOf } from './flow.ts';
+import { degreesRound, onceRoundAt } from './gone-round.ts';
 import { atRest, goneRoundOn, heldAt, type Rounds, roundsASecond, settling } from './rounds.ts';
 import { type Stand, standOf } from './stand.ts';
 import { groundUnder, subjectAt, type Way } from './tree.ts';
@@ -101,11 +102,7 @@ function groundFacing(body: Outside, { circle, axes }: Fixed, rounds: Rounds): R
 function showsOneSide({ frame: { turn }, place }: Outside, date: ExactDate): boolean {
   const orbit = orbitOf(place);
   if (!turn || !orbit) return false;
-  const [day, month] = [turn, orbit].map((round) => Number(toNanoseconds(periodAt(round, date)))) as [
-    number,
-    number,
-  ];
-  return Math.abs(day / month - 1) < ONE_SIDE;
+  return Math.abs(onceRoundAt(turn, date) / onceRoundAt(orbit, date) - 1) < ONE_SIDE;
 }
 
 /** Two periods are taken for one where they differ by less than this share. */
@@ -153,7 +150,7 @@ function goneOn(round: Orbit | Turn, from: ExactDate, degrees: number): ExactDat
 
 /** The time in which something goes round by so many degrees, as fast as it does at a date. */
 function timeOf(round: Orbit | Turn, date: ExactDate, degrees: number): Span {
-  return spanOf(BigInt(Math.round((degrees / 360) * Number(toNanoseconds(periodAt(round, date))))));
+  return spanOf(BigInt(Math.round((degrees / 360) * onceRoundAt(round, date))));
 }
 
 function longitudeOf(axes: Axes, way: Vector): number {

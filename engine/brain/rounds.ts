@@ -3,8 +3,8 @@ import type { Id } from '../../contract/names.ts';
 import type { Orbit, Turn } from '../../contract/places.ts';
 import { type ExactDate, toNanoseconds } from '../../contract/time/dates.ts';
 import { type Pace, STILL } from '../../contract/time/pace.ts';
-import { degreesRound, periodAt } from '../../contract/turns.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
+import { degreesRound, onceRoundAt } from './gone-round.ts';
 import { type Axes, asLongitude, type Vector } from './vectors.ts';
 import { softly } from './widths.ts';
 
@@ -53,7 +53,7 @@ type Running = Pick<Rounds, 'date' | 'pace'>;
 
 /** How many times something goes round in a second of watching, on or back. */
 export function roundsASecond(round: Orbit | Turn, { date, pace }: Running): number {
-  return Math.abs(Number(toNanoseconds(pace)) / Number(toNanoseconds(periodAt(round, date))));
+  return Math.abs(Number(toNanoseconds(pace)) / onceRoundAt(round, date));
 }
 
 /** How far something has come to a stand, from 0 up to 1, that goes round so many times in a second of watching. */
