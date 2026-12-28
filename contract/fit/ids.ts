@@ -18,9 +18,21 @@ export function* oneOfEach(records: Records): Faults {
 
 type Named = [held: Held<unknown>, path: Path, what: string, otherwise?: string | undefined];
 
-function* namedIn({ sources, things, happenings, parts, descents, journeys }: Records): Generator<Named> {
-  for (const held of [...sources, ...things, ...happenings])
+function* namedIn({
+  sources,
+  things,
+  happenings,
+  parts,
+  materials,
+  specimens,
+  descents,
+  journeys,
+}: Records): Generator<Named> {
+  for (const held of [...sources, ...things, ...happenings, ...specimens])
     yield [held, [], `recipe for "${held.value.id}"`];
+  for (const held of materials) {
+    yield [held, [], `material "${held.value.name}"`, 'and give all its states in it'];
+  }
   for (const held of descents) {
     yield [held, [], `descent of "${held.value.of}"`, 'and name all that this came from in it'];
   }
@@ -55,11 +67,14 @@ function* namedIn({ sources, things, happenings, parts, descents, journeys }: Re
 /** Each id that a recipe mentions is described, and as what the recipe takes it for. */
 export function* described(records: Records): Faults {
   const sorts = new Map<Id, string>();
+  for (const { value } of records.specimens) sorts.set(value.id, 'specimen');
   for (const { value } of records.sources) sorts.set(value.id, 'source');
   for (const { value } of records.things) sorts.set(value.id, 'thing');
   for (const { value } of records.happenings) sorts.set(value.id, 'happening');
   for (const held of Object.values(records).flat()) {
     for (const { id, path } of mentionsIn(held.given)) {
+      // Its own id describes it. Where another record has taken that id, `oneOfEach` tells.
+      if (path.length === 1 && 'id' in held.value && held.value.id === id) continue;
       const field = path.findLast((step) => typeof step === 'string') ?? '';
       const asked = ASKED[field] ?? ['thing'];
       const sort = sorts.get(id);
@@ -77,6 +92,8 @@ const ASKED: Readonly<Record<string, readonly string[]>> = {
   source: ['source'],
   happening: ['happening'],
   of: ['thing', 'happening'],
+  specimen: ['specimen'],
+  sample: ['specimen'],
 };
 
 /** Every id in a recipe, wherever it stands, with the way to it. No field is listed here, so none can be forgotten. */

@@ -60,7 +60,8 @@ layers:
             outline: [[104, -12], [131, -4], [152, -19], [147, -41], [118, -44], [101, -30]]
   - name: ice
     look: ice
-    material: ice
+    material: water
+    state: frozen
     change: grows
     keys:
       - date: -120000

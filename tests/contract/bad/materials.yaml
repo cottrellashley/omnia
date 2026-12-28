@@ -1,0 +1,153 @@
+# A record for the word that says that nothing is there
+material: nothing # says: "material" is "nothing". That word says that nothing is there, and needs no record. Take this recipe out.
+names: [{ name: Nothing, language: en }]
+states: [{ state: empty }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A material in no state at all, with no name to show
+material: clay # says: "names" is missing. Give a list of 1 or more.
+states: [] # says: "states" is []. Give a list of 1 or more.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# One state given twice, and an outside that belongs elsewhere
+material: clay
+names: [{ name: Clay, language: en }]
+look: brown # says: There is no "look" here. The fields are "material", "names", "life", "states", "evidence" and "account".
+states:
+  - { state: wet }
+  - { state: dry }
+  - { state: wet } # says: The state "wet" is in this list already. Keep one of the two.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A sample that is given by its name, and not by its id
+material: clay
+names: [{ name: Clay, language: en }]
+states:
+  - state: wet
+    sample: block of clay # says: "sample" is "block of clay". Give an id: "block:" and then letters, digits, dots, hyphens and slashes, with no space.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A material that has a record already
+material: rock # says: There is a material "rock" already, in good.yaml:182. Keep one of the two, and give all its states in it.
+names: [{ name: Rock, language: en }]
+states: [{ state: solid }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A way down that starts at a thing, and one that starts at nothing known
+material: clay
+names: [{ name: Clay, language: en }]
+states:
+  - state: wet
+    sample: block:good/ball # says: "block:good/ball" is a thing. This asks for a specimen.
+  - state: dry
+    sample: block:bad/x # says: No recipe here describes "block:bad/x". Correct the id, or add the recipe.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A ball of a material that nobody has described, because its name is spelt wrong
+part: body
+of: block:good/old
+phases: [{ radius: 5, look: rock, material: roc }] # says: No recipe here describes the material "roc". These have one: bronze, gas, rock. Correct the name, or add a recipe that begins with "material: roc".
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A layer of a material that nobody has described, in a state that is told of its keys
+part: map on a globe
+name: second
+of: block:good/ball
+detail: 1000
+layers:
+  - name: sea
+    look: sea
+    material: water # says: No recipe here describes the material "water". These have one: bronze, gas, rock. Correct the name, or add a recipe that begins with "material: water".
+    change: jumps
+    keys: [{ state: frozen, shapes: [] }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# States that the record does not know, of a ball, of a layer, of one of its keys and of a thing
+part: body
+of: block:good/old
+phases:
+  - { radius: 5, look: rock, material: rock, state: loose } # says: The recipe for "rock" knows no state "loose". It has these: solid, molten. Correct the word, or add the state there.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A layer in a state that its material does not have, and a key in another
+part: map on a globe
+name: second
+of: block:good/ball
+detail: 1000
+layers:
+  - name: lava
+    look: lava
+    material: rock
+    state: liquid # says: The recipe for "rock" knows no state "liquid". It has these: solid, molten. Correct the word, or add the state there.
+    change: jumps
+    keys:
+      - shapes: []
+      - date: 1200
+        state: frozen # says: The recipe for "rock" knows no state "frozen". It has these: solid, molten. Correct the word, or add the state there.
+        shapes: []
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A thing in a state, and nothing says what is in it
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+state: frozen # says: This names a state, and nothing says of what. Give the "material" too.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A thing of nothing, that is in a state
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+material: nothing
+state: frozen # says: Nothing is here, so it is in no state. Leave "state" out.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A tool of bronze from before anybody had bronze, that is there for ever
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 900 } # says: This starts before the material "bronze", which starts on 1000-07-02 12:00:00. Correct one of the two dates. # says: This goes on after the material "bronze", which ends on 1700-07-02 12:00:00. Correct one of the two dates.
+parent: block:good/all
+material: bronze
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A ball that turns to bronze after the last of it is gone
+part: body
+of: block:good/town
+phases:
+  - { radius: 5, look: rock, material: rock }
+  - { date: 1800, radius: 5, look: rock, material: bronze } # says: This goes on after the material "bronze", which ends on 1700-07-02 12:00:00. Correct one of the two dates.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A layer of bronze from long before anybody had bronze, that is gone before the last of it
+part: map on a globe
+name: second
+of: block:good/ball
+detail: 1000
+layers:
+  - name: shield # says: This starts before the material "bronze", which starts on 1000-07-02 12:00:00. Correct one of the two dates.
+    look: shield
+    material: bronze
+    change: jumps
+    keys:
+      - shapes: [{ outline: [[0, 0], [9, 0], [0, 9]], plate: east }]
+      - { date: 1650, shapes: [] }
+evidence: [{ source: block:good/source, sure: made up }]

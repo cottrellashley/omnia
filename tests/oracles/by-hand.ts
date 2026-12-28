@@ -2,7 +2,7 @@ import { expect } from 'vitest';
 import type { Pair } from '../../contract/places.ts';
 import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
-import { worldIn } from '../worlds/worlds.ts';
+import { materialsOf, worldIn } from '../worlds/worlds.ts';
 import { groundUnder } from './ground.ts';
 import { pictureOf } from './picture.ts';
 import { middleOf, onGround } from './pin.ts';
@@ -150,6 +150,7 @@ evidence: [{ source: block:hand/source, sure: made up }]
 `,
     ].join('---'),
   },
+  materialsOf('block:hand/source', 'rock'),
 ]);
 
 function thing(name: string, rest: string, life = 'start: 1999-01-01 00:00'): string {

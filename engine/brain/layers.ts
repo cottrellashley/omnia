@@ -2,7 +2,7 @@ import type { Child, LayerOutside, MapOutside, Outside } from '../../contract/ou
 import type { PageName } from '../../contract/pages.ts';
 import { NO_PLATE } from '../../contract/places.ts';
 import { FACES } from '../../contract/tiles.ts';
-import type { ExactDate } from '../../contract/time/dates.ts';
+import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import { isThere } from '../../contract/time/life.ts';
 import type { View } from '../../contract/view.ts';
 import type { AxesSeen, LayerSeen, LookSeen, Shown } from '../plan/plan.ts';
@@ -23,6 +23,8 @@ export interface LayerShown {
   readonly map: MapOutside;
   readonly layer: LayerOutside;
   readonly plate?: string;
+  /** The state that its material is in at the date. Without one, it is in the first one of its record. */
+  readonly state?: string;
   /** The axes that its pieces are cut along. Those of a plate are turned with it. */
   readonly axes: AxesSeen;
 }
@@ -40,11 +42,18 @@ export function layersShown({ outside, axes }: GroundTurned, { date, layers }: V
   return maps.flatMap((map) => {
     const shown = map.layers.filter(({ name, shown }) => shown === 'always' || layers.includes(name));
     return shown.flatMap((layer) => {
+      const state = stateAt(layer, date);
       return layer.carriers.map(({ plate }): LayerShown => {
-        return { map, layer, ...(plate !== NO_PLATE && { plate }), axes: axesOf(plate) };
+        const own = { ...(plate !== NO_PLATE && { plate }), ...(state !== undefined && { state }) };
+        return { map, layer, ...own, axes: axesOf(plate) };
       });
     });
   });
+}
+
+/** The state that the material of a layer is in at a date. */
+function stateAt({ states = [] }: LayerOutside, date: ExactDate): string | undefined {
+  return states.findLast(({ from }) => !from || compareDates(from, date) <= 0)?.state;
 }
 
 /** The axes of a ground, turned with a plate since what lies on it was drawn. */
@@ -59,7 +68,7 @@ export function seenAxes([x, y, z]: Axes): AxesSeen {
 }
 
 /** What a plan says of a layer, however it is cut. */
-export function layerSeen({ map, layer, plate, axes }: LayerShown): LayerSeen {
+export function layerSeen({ map, layer, plate, state, axes }: LayerShown): LayerSeen {
   const { name, look, material } = layer;
   return {
     map: map.name,
@@ -67,6 +76,7 @@ export function layerSeen({ map, layer, plate, axes }: LayerShown): LayerSeen {
     ...(plate !== undefined && { plate }),
     look,
     ...(material !== undefined && { material }),
+    ...(state !== undefined && { state }),
     axes,
   };
 }

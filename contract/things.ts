@@ -25,6 +25,8 @@ export interface Thing {
    * out, there is something, and nobody has said yet what.
    */
   readonly material?: string;
+  /** Which of its states that is in. Without this, it is in the first one of its record. */
+  readonly state?: string;
   /**
    * What it turned into when it ended. From then on, a view of it shows that in its place. Without this, the view stays
    * where the thing was, and shows what lies round it.
@@ -47,10 +49,21 @@ export function thing(terms: Terms): Reader<Thing> {
     place: optional(place(terms)),
     frame: optional(ownFrame(terms), {}),
     material: optional(name),
+    state: optional(name),
     becomes: optional(id),
     rank,
     effects: optional(list(effect(terms), 0), []),
-    evidence: evidenceFor('names', 'life', 'parent', 'place', 'frame', 'material', 'becomes', 'effects'),
+    evidence: evidenceFor(
+      'names',
+      'life',
+      'parent',
+      'place',
+      'frame',
+      'material',
+      'state',
+      'becomes',
+      'effects',
+    ),
     account: optional(name, terms.account),
   });
 }

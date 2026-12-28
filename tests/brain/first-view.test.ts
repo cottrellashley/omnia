@@ -50,11 +50,13 @@ test('the planet is a globe, and only the end of its crossing is still to come',
 test('its map is read from the coarsest tiles, and the face behind it is left out', () => {
   const [{ layers } = { layers: [] }] = plan.globes;
   // The land lies on two plates and the ice on none. Nobody has asked for the borders.
-  const carried = layers.map(({ layer, plate, look, material }) => [layer, plate, look, material]);
+  const carried = layers.map(({ layer, plate, look, material, state }) => {
+    return [layer, plate, look, material, state];
+  });
   expect(carried).toEqual([
-    ['land', 'north', 'land', 'rock'],
-    ['land', 'south', 'land', 'rock'],
-    ['ice', undefined, 'ice', 'ice'],
+    ['land', 'north', 'land', 'rock', undefined],
+    ['land', 'south', 'land', 'rock', undefined],
+    ['ice', undefined, 'ice', 'water', 'frozen'],
   ]);
   for (const { level, halved, stretched, axes, tiles } of layers) {
     // A quarter of the way round is 256 pixels of a tile, and 180 of the picture. So level 0 is fine enough.

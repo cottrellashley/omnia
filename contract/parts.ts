@@ -62,6 +62,8 @@ export interface Phase {
   readonly look: string;
   /** What it is made of, from the date on. That changes in one step. */
   readonly material: string;
+  /** Which of its states that is in. Without this, it is in the first one of its record. */
+  readonly state?: string;
   readonly light?: Light;
   /**
    * Whether its surface holds still enough for a ground. A body without one, such as a planet in the hours after a
@@ -111,6 +113,8 @@ export interface MapLayer {
   readonly shown: 'always' | 'when asked';
   /** What it is made of. A border is made of nothing, and there the ground under it counts. */
   readonly material?: string;
+  /** Which of its states that is in, wherever a key does not say otherwise. */
+  readonly state?: string;
   /**
    * What happens to its outlines between two keys, beside what their plates do. In a layer that moves, plates carry them
    * and nothing else changes. In one that grows, each point goes to its place in the next key, the shortest way and at
@@ -123,6 +127,8 @@ export interface MapLayer {
 /** The outlines of a layer from one date on. A first key without a date stands at the start of the map. */
 export interface MapKey {
   readonly date?: DateWithDoubt;
+  /** Which state the material of the layer is in until the next key. So a lake can freeze. */
+  readonly state?: string;
   readonly shapes: readonly MapShape[];
 }
 
@@ -217,6 +223,7 @@ function body(terms: Terms): Reader<Body> {
           radius: metres,
           look: name,
           material: substance('Say what the ball is made of.'),
+          state: optional(name),
           light: optional(
             record<Light>({ watts: moreThanNothing('watts'), kelvin: moreThanNothing('kelvin') }),
           ),
@@ -239,7 +246,7 @@ function substance(advice: string): Reader<string> {
 /** Every phase after the first changes something. What shows of it takes some time, and is over when the next begins. */
 function oneAfterAnother(phases: readonly Phase[], given: Given): readonly Phase[] {
   for (const [at, phase] of phases.entries()) {
-    const { date, takes, material } = phase;
+    const { date, takes, material, state } = phase;
     const [before, next] = [phases[at - 1], phases[at + 1]];
     if (!before) {
       if (!takes) continue;
@@ -249,7 +256,7 @@ function oneAfterAnother(phases: readonly Phase[], given: Given): readonly Phase
       );
     }
     const shows = looksOther(before, phase);
-    if (!shows && material === before.material) {
+    if (!shows && material === before.material && state === before.state) {
       say(inside(given, at), 'Nothing changes in this phase. Correct it, or leave it out.');
     }
     if (!shows && takes) {
@@ -313,10 +320,12 @@ function layer(terms: Terms): Reader<MapLayer> {
     look: name,
     shown: optional(oneOf('always', 'when asked'), 'always'),
     material: optional(substance('Where a layer is made of nothing, as a border is, leave "material" out.')),
+    state: optional(name),
     change: oneOf('moves', 'grows', 'jumps'),
     keys: inOrder(
       record<MapKey>({
         date: optional(date(terms)),
+        state: optional(name),
         shapes: list(record<MapShape>({ outline, plate: optional(name) }), 0),
       }),
     ),

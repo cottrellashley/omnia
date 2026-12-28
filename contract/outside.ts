@@ -14,7 +14,7 @@ import type { Life } from './time/life.ts';
 export interface Outside
   extends Pick<
     Thing,
-    'id' | 'names' | 'life' | 'parent' | 'place' | 'frame' | 'material' | 'becomes' | 'rank'
+    'id' | 'names' | 'life' | 'parent' | 'place' | 'frame' | 'material' | 'state' | 'becomes' | 'rank'
   > {
   /** What it came from, which stands in for it before its start. */
   readonly cameFrom?: readonly Origin[];
@@ -46,9 +46,21 @@ export interface MapOutside extends Pick<MapOnGlobe, 'name' | 'detail' | 'life' 
   readonly outlines?: PageName;
 }
 
-export interface LayerOutside extends Omit<MapLayer, 'keys'> {
+export interface LayerOutside extends Omit<MapLayer, 'keys' | 'state'> {
+  /**
+   * Which state its material is in, from when on, in order of date. Before the first of them, and where there is none, it
+   * is in the first state of its record.
+   */
+  readonly states?: readonly StateFrom[];
   /** What carries anything in it. Each of them has tiles of its own, and nothing else has any. */
   readonly carriers: readonly CarrierOutside[];
+}
+
+/** The state of a material from a date on. An entry without a state says that it is in the first one of its record again. */
+export interface StateFrom {
+  /** Left out where the first key of the layer has no date either: from the start of the map. */
+  readonly from?: ExactDate;
+  readonly state?: string;
 }
 
 /** All that one plate carries in a layer, or all in it that lies on no plate. */
