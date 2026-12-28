@@ -44,6 +44,11 @@ const [FIRST_WAIT, LONGEST_WAIT] = [2_000, 64_000];
 const [WRONG_WITHIN, RIGHT_AFTER] = [5_000, 10_000];
 /** Once pictures take so much less than they did before a step up that was wrong, that step says nothing any more. */
 const MUCH_LESS = 0.75;
+/**
+ * A step up to more pictures was right for as long as it held, if it held for so long and pictures now take so many times
+ * what they took before it. Then the way has become harder, and an easy stretch may follow soon.
+ */
+const [HELD_FOR, MUCH_MORE, SOON] = [1_000, 1.5, 500];
 /** A step up has at most so many times the pixels, because a guess from far below is a poor one. */
 const MOST_AT_ONCE = 2;
 
@@ -118,8 +123,9 @@ export function makeEase(): Ease {
   }
 
   function down(to: number, now: number): void {
-    if (rose !== undefined && now - rose < WRONG_WITHIN) {
-      wait = Math.min(LONGEST_WAIT, 2 * wait);
+    if (hasBecomeHarder(now)) wait = SOON;
+    else if (rose !== undefined && now - rose < WRONG_WITHIN) {
+      wait = Math.min(LONGEST_WAIT, Math.max(FIRST_WAIT, 2 * wait));
       tookBeforeWrong = tookBefore;
     }
     rose = undefined;
@@ -127,6 +133,12 @@ export function makeEase(): Ease {
     else if (steps < lowest) steps = Math.min(lowest, Math.max(steps + 1, to));
     else often = 'half';
     startAfresh(now);
+  }
+
+  function hasBecomeHarder(now: number): boolean {
+    if (often !== 'more' || rose === undefined || now - rose < HELD_FOR) return false;
+    // A picture that came late for another reason says nothing of how long the chip takes.
+    return middleOf(times.filter(Number.isFinite).slice(-FEW)) > MUCH_MORE * tookBefore;
   }
 
   function up(now: number): void {

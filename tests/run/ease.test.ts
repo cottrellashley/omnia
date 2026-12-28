@@ -164,6 +164,25 @@ test('a hard stretch of the way does not keep the next one, which is easy, at 60
   expect(pictures.at(-1)?.often).toBe('more');
 });
 
+test('a short hard stretch on the way in costs little more than itself at 120 a second', () => {
+  // A ride on the owner's Mac: a globe at 2 ms, a town that comes out of it at 8 ms, and then its streets at 4.5 ms.
+  const [TOWN, STREETS] = [4000, 4400];
+  const chip = (now: number) => (now < TOWN ? 2 : now < STREETS ? 8 : 4.5);
+  const pictures = drawn(makeEase(), (_, now) => chip(now), 8);
+  const fewer = pictures.filter(({ now, often }) => now > TOWN && often !== 'more');
+  expect(fewer[0]?.now).toBeLessThan(TOWN + 100);
+  expect(fewer.at(-1)?.now).toBeLessThan(STREETS + 700);
+  expect(pictures.at(-1)?.often).toBe('more');
+});
+
+test('hard and easy pictures in quick turns do not take it to and fro with them', () => {
+  for (const turn of [150, 300, 600, 900]) {
+    const chip = (now: number) => (Math.floor(now / turn) % 2 === 0 ? 3 : 8);
+    const pictures = drawn(makeEase(), (_, now) => chip(now), 60);
+    expect(changesOf(pictures), `with turns of ${turn} ms`).toBeLessThanOrEqual(12);
+  }
+});
+
 function changesOf(pictures: readonly { readonly often: Often }[]): number {
   return pictures.filter(({ often }, at) => at > 0 && often !== pictures[at - 1]?.often).length;
 }
