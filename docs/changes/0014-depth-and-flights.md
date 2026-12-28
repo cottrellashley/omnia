@@ -4,7 +4,7 @@
 - Needs: change 9 for the depth, and change 11 for the actions
 - Needs the owner: no. It is the first to build on one assumed answer: what goes clear in front of the eye ([open-questions.md](../open-questions.md), question 32)
 - Gates it moves: 1, 2, 4 and 10
-- Built so far: all that stands under "Depth" below. "Moving" comes next
+- Built so far: all that stands under "Depth" below, and of "Moving" all that lies in the engine: the glide, the pick, flights with time running, the change of pace, and the names in a picture. The page does not use them yet. The straight way of a flight and the page come next
 
 ## Why
 

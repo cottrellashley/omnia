@@ -2,31 +2,40 @@ import type { Id } from '../../contract/names.ts';
 import { faultsOnWay, openedIn } from '../../contract/opened.ts';
 import type { Fault, Reading } from '../../contract/reading.ts';
 import type { Release } from '../../contract/release.ts';
-import { isByFlow, isStill } from '../../contract/time/pace.ts';
+import { type ByFlow, type Pace, STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
-import type { Action } from '../act/actions.ts';
+import type { Action, Glided, Goal } from '../act/actions.ts';
 import type { Refused } from '../act/notices.ts';
 import type { Asked, Size } from '../act/threads.ts';
-import type { Run } from '../brain/clock.ts';
-import { type Moved, type PlaceTakenUp, placeAfter } from '../brain/time.ts';
+import { runWithChange } from '../brain/clock.ts';
+import { type Glide, turnOn, zoomOn } from '../brain/glide.ts';
+import { withoutPick } from '../brain/moves.ts';
+import {
+  afterTime,
+  altered,
+  type During,
+  flown,
+  type Going,
+  glided,
+  landed,
+  movedTo,
+  paceNow,
+} from './going.ts';
 import type { PictureTime } from './loop.ts';
-import type { Parts } from './parts.ts';
+import type { Moves, Parts } from './parts.ts';
 
 /** Where a visit stands between two pictures. It is a plain value, and the next follows from it and from what is asked. */
-export interface Visit {
+export interface Visit extends Omit<Going, 'view'> {
   /** There is none before the release is here, nor while the first thing to open waits for its pages. */
   readonly view?: View;
   /** The number of the last picture. */
   readonly picture: number;
   /** The picture at which a person last did something. */
   readonly touched: number;
-  /** While time runs. */
-  readonly run?: Run;
-  /** A place that the pin took up as the date moved, until a page has said which plate carries it. */
-  readonly place?: PlaceTakenUp;
   /**
-   * What waits for a page that is not here yet. Once there is a view, that is one thing at most, to open or to choose, and
-   * all else goes on meanwhile. Only while it is not known what the view is about do all of its moves wait, in their order.
+   * What waits for a page that is not here yet. Once there is a view, that is one thing at most: to open, to choose or to
+   * fly to. All else goes on meanwhile. Only while it is not known what the view is about do all of its moves wait, in
+   * their order.
    */
   readonly waits: readonly Asked[];
 }
@@ -56,18 +65,24 @@ const TOO_LATE = [
   },
 ];
 
-/** Where a visit stands at its next picture: first all that was asked is done, and then time goes on. */
+/**
+ * Where a visit stands at its next picture. What goes on by itself does so up to the picture before it. Then all that was
+ * asked is done, and whatever that sets going begins with the time of this one picture, also where the picture came late.
+ * So what a visit shows follows from the numbers of the pictures in which something was asked.
+ */
 export function nextVisit(visit: Visit, between: Between, known: Known): Next {
   const { moves, release } = known;
+  const during: During = { ...between, passed: 1, moves };
   const picture = visit.picture + between.passed;
   const done: number[] = [];
   const refused: Refused[] = [];
-  let { view, touched, run, place } = visit;
-  let [waits, hasJumped]: [readonly Asked[], boolean] = [[], false];
   const line = [...visit.waits, ...between.asked];
+  let { touched } = visit;
+  let now = riding(goingIn(visit), moves);
+  if (now && between.passed > 1) now = goneOn(now, { ...during, passed: between.passed - 1 });
+  let [waits, hasJumped]: [readonly Asked[], boolean] = [[], false];
 
-  ridePlate();
-  if (!view) {
+  if (!now) {
     // Of all that was opened before anything is shown, the last that is ready counts.
     const ready = line.findLastIndex(({ action }) => 'open' in action && opened(action.open, known)?.value);
     for (const one of line.splice(0, Math.max(0, ready))) refuse(one, []);
@@ -78,9 +93,9 @@ export function nextVisit(visit: Visit, between: Between, known: Known): Next {
       refuse(one, TOO_LATE);
       continue;
     }
-    if (!view && !('open' in action)) [view, hasJumped] = [release.firstView, true];
-    const reading = view ? after(view, action) : 'open' in action ? opened(action.open, known) : undefined;
-    if (reading === undefined && (!view || !('open' in action || 'choose' in action))) {
+    if (!now && !('open' in action)) [now, hasJumped] = [{ view: release.firstView }, true];
+    const reading = 'open' in action ? opened(action.open, known) : now && after(now, action, during, known);
+    if (reading === undefined && (!now || !mayWait(action))) {
       waits = [...waits, ...line.slice(at)];
       break;
     }
@@ -88,103 +103,151 @@ export function nextVisit(visit: Visit, between: Between, known: Known): Next {
       refuse(one, reading.faults);
       continue;
     }
-    if ('open' in action || 'choose' in action) {
+    if (mayWait(action)) {
       // Whoever asks for something else no longer waits for what was asked before.
       for (const other of waits) refuse(other, []);
       waits = reading ? [] : [one];
     }
     if (!reading) continue;
-    if ('open' in action) place = undefined;
-    view = reading.value;
+    now = reading.value;
     done.push(number);
     if (answers === undefined && number > 0) touched = picture;
     if ('open' in action || 'date' in action) hasJumped = true;
-    // The run counts its pictures from here on.
-    if ('open' in action || 'date' in action || 'pace' in action) run = undefined;
-    // Which flow counts goes by what is chosen and by the width. So a run by the flow goes on from here by another one.
-    else if (run && isByFlow(view.pace) && !('turn' in action))
-      run = { ...run, from: view.date, pictures: 0 };
   }
-  if (!view && waits.length === 0) [view, hasJumped] = [release.firstView, true];
-  if (view) [view, run] = afterTime(view);
-  // The page may have been here all along.
-  ridePlate();
-  return {
-    visit: {
-      ...(view && { view }),
-      picture,
-      touched,
-      ...(run && { run }),
-      ...(place && { place }),
-      waits,
-    },
-    done,
-    refused,
-    hasJumped,
-  };
+  if (!now && waits.length === 0) [now, hasJumped] = [{ view: release.firstView }, true];
+  const next = now && goneOn(now, during);
+  return { visit: { ...next, picture, touched, waits }, done, refused, hasJumped };
 
   function refuse({ action, number }: Asked, why: readonly Fault[]): void {
     refused.push({ refused: action, number, why });
   }
+}
 
-  /** A page that has come since may say which plate carries the place that the pin took up. */
-  function ridePlate(): void {
-    const riding = view && place && moves.riding(view, place);
-    if (riding) [view, place] = [riding, undefined];
-  }
+/** Whether an action waits by itself for a page, while all else that is asked for goes on. */
+function mayWait(action: Action): boolean {
+  return 'open' in action || 'choose' in action || 'fly' in action;
+}
 
-  /** A view after its date has moved. On the way its pin may have taken up a place. */
-  function goneTo(before: View, next: Moved | undefined): View | undefined {
-    if (next) place = placeAfter(place, before, next);
-    return next?.view;
-  }
+function goingIn({ view, picture: _, touched: __, waits: ___, ...rest }: Visit): Going | undefined {
+  return view && { ...rest, view };
+}
 
-  /** The view after an action, or what is wrong with that. Nothing, while a page that says so is not here yet. */
-  function after(view: View, action: Action): Reading<View> | undefined {
-    if ('open' in action) return opened(action.open, known);
-    if ('choose' in action) return chosen(view, action.choose, known);
-    if ('zoom' in action) return made(moves.zoomed(view, view.width * action.zoom));
-    if ('turn' in action) return made(moves.turned(view, action.turn, between.size));
-    if ('date' in action) return made(goneTo(view, moves.dated(view, action.date)));
-    return made({ ...view, pace: action.pace });
-  }
+/** First a glide goes on, then the time, and then a flight, which goes by the date of the picture. */
+function goneOn(going: Going, during: During): Going {
+  const next = flown(afterTime(glided(going, during), during), during);
+  // The page of a plate may have been here all along.
+  return riding(next, during.moves);
+}
 
-  /** The view once time has gone on. The picture in which it begins to run still shows the date that it runs from. */
-  function afterTime(view: View): [View, Run | undefined] {
-    if (isStill(view.pace)) return [view, undefined];
-    const { aSecond, passed } = between;
-    const now: Run =
-      run?.aSecond === aSecond
-        ? { ...run, pictures: run.pictures + passed }
-        : { from: view.date, aSecond, pictures: run ? passed : 0 };
-    const next = goneTo(view, moves.ran(view, now));
-    // While no page says what the view is about, it waits at its date, and the pictures go on to count.
-    if (!next) return [view, now];
-    return isStill(next.pace) ? [next, undefined] : [next, now];
-  }
+/** A page that has come since may say which plate carries the place that the pin took up. */
+function riding<T extends Going | undefined>(going: T, moves: Moves): T;
+function riding(going: Going | undefined, moves: Moves): Going | undefined {
+  if (!going?.place) return going;
+  const { place, ...rest } = going;
+  const view = moves.riding(going.view, place);
+  return view ? { ...rest, view } : going;
 }
 
 /** A view as it opens in the release, or what is wrong with it. Nothing, while the way to its thing is not here yet. */
-function opened(view: View, { release, wayTo }: Known): Reading<View> | undefined {
+function opened(view: View, { release, wayTo }: Known): Reading<Going> | undefined {
   const reading = openedIn(view, release);
   if (reading.faults) return reading;
   const way = wayTo(view.chosen);
   const wayToKept = view.kept ? wayTo(view.kept.thing) : [];
   if (!way || !wayToKept) return undefined;
   const faults = faultsOnWay(view, way, wayToKept);
-  return faults.length > 0 ? { faults } : reading;
+  return faults.length > 0 ? { faults } : { value: { view: reading.value } };
 }
 
-function chosen(view: View, id: Id, { wayTo, moves }: Known): Reading<View> | undefined {
-  const way = wayTo(id);
-  if (!way) return undefined;
+/**
+ * Where a visit stands after an action, or what is wrong with that. Nothing, while a page that says so is not here yet.
+ *
+ * A glide goes on whatever else is done. A flight goes on where somebody picks a thing or sets a pace, and all else ends it.
+ */
+function after(
+  going: Going,
+  action: Exclude<Action, { open: View }>,
+  { size, aSecond }: During,
+  known: Known,
+): Reading<Going> | undefined {
+  const { moves } = known;
+  const { view } = going;
+  if ('pick' in action) return picked(going, action.pick, known);
+  if ('pace' in action) return { value: atPace(going, action.pace, moves) };
+  if ('fly' in action) return setOff(going, action.fly, known);
+  if ('choose' in action) {
+    const faults = faultsOfChoice(view, action.choose, known);
+    if (!faults || faults.length > 0) return faults && { faults };
+    const { flight: _, ...rest } = going;
+    return moved(rest, moves.chosen(view, action.choose));
+  }
+
+  if ('glide' in action) {
+    const { glide: more } = action;
+    if ('pace' in more) return { value: atPace(going, more.pace, moves, aSecond) };
+    const here = landed(going, moves);
+    return { value: { ...here, glide: glidingOn(here, more) } };
+  }
+
+  const here = landed(going, moves);
+  if ('zoom' in action) return moved(here, moves.zoomed(here.view, here.view.width * action.zoom));
+  if ('turn' in action) return moved(here, moves.turned(here.view, action.turn, size));
+  const next = moves.dated(here.view, action.date);
+  if (!next) return undefined;
+  // The run counts its pictures from here on.
+  const { run: _, ...still } = here;
+  return { value: movedTo(still, next) };
+
+  function moved(from: Going, view: View | undefined): Reading<Going> | undefined {
+    return view && { value: altered(from, view, moves) };
+  }
+}
+
+/** What is wrong with choosing a thing, or with flying to it. Nothing at all, while the way to it is not here yet. */
+function faultsOfChoice({ kept: _, ...view }: View, id: Id, { wayTo }: Known): readonly Fault[] | undefined {
   // What a click has kept was found in the release when it was kept.
-  const { kept: _, ...bare } = view;
-  const faults = faultsOnWay({ ...bare, chosen: id, pin: { follows: 'body' } }, way);
-  return faults.length > 0 ? { faults } : made(moves.chosen(view, id));
+  const way = wayTo(id);
+  return way && faultsOnWay({ ...view, chosen: id, pin: { follows: 'body' } }, way);
 }
 
-/** What a move has made of a view, or nothing while it cannot be made yet. */
-function made(view: View | undefined): Reading<View> | undefined {
-  return view && { value: view };
+/** What is still to go once a hand has asked for more. */
+function glidingOn({ view, glide = {} }: Going, more: Exclude<Glided, { pace: Pace | ByFlow }>): Glide {
+  return 'zoom' in more ? zoomOn(glide, view.width, more.zoom) : turnOn(glide, more.turn);
+}
+
+/** The ring goes round a thing at once. Only where the release is known to have no such thing is it refused. */
+function picked(going: Going, id: Id | 'nothing', known: Known): Reading<Going> {
+  const view = withoutPick(going.view);
+  if (id === 'nothing') return { value: { ...going, view } };
+  const faults = faultsOfChoice(view, id, known) ?? [];
+  return faults.length > 0 ? { faults } : { value: { ...going, view: { ...view, picked: id } } };
+}
+
+/**
+ * Time at another pace. With a count of pictures that are shown in a second, it comes in by and by, and else at once. A
+ * flight goes on, and ends at the date to which that pace leads.
+ */
+function atPace(going: Going, pace: Pace | ByFlow, moves: Moves, aSecond?: number): Going {
+  const { run: before, flight: underWay, ...rest } = going;
+  const view = { ...going.view, pace };
+  const speed = before ? paceNow(going, moves) : STILL;
+  const run = aSecond === undefined ? undefined : runWithChange(view.date, speed, pace, aSecond);
+  const onward = { ...rest, view, ...(run && { run }) };
+  if (!underWay) return onward;
+  const { flight, gone } = underWay;
+  const next = moves.flightAtPace(flight, view, gone / flight.seconds, run) ?? flight;
+  return { ...onward, flight: { flight: next, gone } };
+}
+
+/** The eye sets off. What was picked has done its work, and whatever still glides ends here. */
+function setOff(
+  { glide: _, flight: __, ...going }: Going,
+  goal: Goal,
+  known: Known,
+): Reading<Going> | undefined {
+  const { view, run } = going;
+  const faults = 'to' in goal ? faultsOfChoice(view, goal.to, known) : [];
+  if (!faults || faults.length > 0) return faults && { faults };
+  const flight = known.moves.flightTo(view, goal, run);
+  return flight && { value: { ...going, view: withoutPick(view), flight: { flight, gone: 0 } } };
 }

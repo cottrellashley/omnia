@@ -4,10 +4,12 @@ import type { Release } from '../../contract/release.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Pace } from '../../contract/time/pace.ts';
 import type { View, Window } from '../../contract/view.ts';
-import type { Hand } from '../act/actions.ts';
-import type { AboutLine, StateOfChosen } from '../act/notices.ts';
+import type { Goal, Hand } from '../act/actions.ts';
+import type { AboutLine, Named, StateOfChosen } from '../act/notices.ts';
 import type { Size } from '../act/threads.ts';
 import type { Run } from '../brain/clock.ts';
+import type { Flight } from '../brain/flight.ts';
+import type { SteppedIn } from '../brain/moves.ts';
 import type { Moved, PlaceTakenUp } from '../brain/time.ts';
 
 /**
@@ -36,6 +38,8 @@ export interface Parts {
   readonly isHalved?: boolean;
   /** Works out one picture and draws it, and says how much of what it shows is here. */
   show(view: View, window: Window): Held;
+  /** What has a name in the picture that was shown last. */
+  readonly names?: readonly Named[];
   /** Told at the end of each turn whether the view is moving, and whether it went somewhere else at once. */
   moved(isMoving: boolean, hasJumped: boolean): void;
 }
@@ -61,4 +65,21 @@ export interface Moves {
   ran(view: View, run: Run): Moved | undefined;
   /** The view once it is known which plate carries a place that its pin took up. Nothing, while no page here says so. */
   riding(view: View, place: PlaceTakenUp): View | undefined;
+  /**
+   * A step of a hand further in. It goes to what a click has picked, where that is near enough, and to a ball that lies in
+   * the middle of what is chosen. Nothing, while a page is not here yet that says what the view is about.
+   */
+  steppedIn(view: View, width: number): SteppedIn | undefined;
+  /**
+   * The flight to a thing or to a width, by the run of the date that is under way. Nothing, while a page is not here yet
+   * that says where a thing lies.
+   */
+  flightTo(view: View, goal: Goal, run?: Run): Flight | undefined;
+  /**
+   * The view after another part of a flight, from one share of its time to another. The date has moved already. Nothing,
+   * while a page is not here yet that says where a thing lies.
+   */
+  flownOn(flight: Flight, view: View, before: number, now: number): View | undefined;
+  /** The same flight at the pace of the view and by another run of the date, once a share of its time is over. */
+  flightAtPace(flight: Flight, view: View, gone: number, run?: Run): Flight | undefined;
 }

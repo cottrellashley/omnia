@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import type { Cloud } from '../../contract/clouds.ts';
 import type { ThingEntry, TileEntry } from '../../contract/directory.ts';
 import type { EarlierLooks, LooksLink } from '../../contract/looks.ts';
@@ -26,6 +25,7 @@ import { zoomTo } from '../../engine/brain/moves.ts';
 import { goTo, type Moved, withPlate } from '../../engine/brain/time.ts';
 import type { Known, PageOfThings } from '../../engine/plan/known.ts';
 import type { Need, Plan } from '../../engine/plan/plan.ts';
+import { digestOf } from '../digest.ts';
 import { aboutAt } from '../oracles/about.ts';
 import { largestRadius } from '../oracles/ground.ts';
 import { reachOf } from '../oracles/growth.ts';
@@ -377,7 +377,7 @@ export function wordOf({ release, holds, of = '', part = '', tile, piece = 0 }: 
 
 /** A name for a page, made from what it is about and not from what it holds, because it holds nothing here. */
 export function nameFrom(...words: readonly unknown[]): PageName {
-  return createHash('sha256').update(JSON.stringify(words)).digest('hex').slice(0, 32);
+  return digestOf(JSON.stringify(words)).slice(0, 32);
 }
 
 function thingIn({ things }: World, id: Id): Thing {
