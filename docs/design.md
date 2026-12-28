@@ -375,7 +375,7 @@ Under a town the tree forks by what a thing is. A living thing and a material ha
 
 Below these rungs everything shares the same ones: molecules, atoms, the nucleus, and then the labelled diagrams down to the Planck length. Gas and plasma have no grains, so they lead straight to those shared rungs.
 
-Two questions choose the specimen. What kind of thing is it, and what state is it in at this place and date: solid, liquid, gas or plasma, and for life, living or no longer alive. The states are names in recipes, and the engine holds no list of them. The same lake is water in one age and ice in another, and the thatch of a roof is plant tissue whose cells are empty walls.
+Two questions choose the specimen. What kind of thing is it, and what state is it in at this place and date: solid, liquid, gas or plasma, and for life, living or no longer alive. The states are names in recipes, and the engine holds no list of them. A recipe writes `state: frozen` beside `material: water`, and the record of the material names the first specimen of each state ([D-0110](decisions/0110-what-a-thing-is-made-of.md)). The same lake is water in one age and ice in another, and the thatch of a roof is plant tissue whose cells are empty walls.
 
 Each part of a prop, a body or a stretch of ground names what it is made of, and that name leads to its specimens. The recipe for an oak says wood and leaf, and the block holds the way down.
 
@@ -408,13 +408,15 @@ Kinds are not what an author thinks in. A river uses four of them: from far away
 
 ## Things, happenings and templates
 
-An author thinks in subjects: a river, a building, an impact. Three records and a layer of templates stand between an author and the ten kinds. Decision note [D-0005](decisions/0005-authors-layer.md) gives the reasons.
+An author thinks in subjects: a river, a building, an impact. Five records and a layer of templates stand between an author and the ten kinds. Decision note [D-0005](decisions/0005-authors-layer.md) gives the reasons.
 
 | Record | Holds |
 |---|---|
 | A thing | Its id, its names by date, its life, its place and the frame that carries it, its parent, what it came from and what it became, what it is made of, its sources, its rights, how sure each fact is, its rank |
 | A happening | Its id, a moment or a span, where it was (a thing, a place, or everywhere), its rank, its sources and rights, what shows it, what it changes, what it begins and what it ends |
 | A part | One of the ten kinds, with its data |
+| A material | Its name, its names by date, from when to when it is there, its states, and the first specimen under each state |
+| A specimen | Its id, its names, how far it reaches, whether it is a true picture or a labelled diagram, and which specimen lies where inside it |
 
 Decision note [D-0016](decisions/0016-how-a-recipe-is-written.md) says how a recipe writes each of them, and how a wrong one is refused. What would never show is refused as well ([D-0042](decisions/0042-what-counts-for-nothing-is-refused.md)).
 
@@ -509,7 +511,7 @@ The engine has six parts, and the fixed view makes three of them far simpler tha
 | The cook | Turns records and parts into pages: tiles by level in space and in time, props for the fixed angle, prepared happenings, the tree, the directory and the indexes. Runs the checks that need no picture | It runs before anyone visits, at any cost |
 | The directory | Says where every page is. A small root for each release, always held, a page for each thing, and more pages under those | Once the root and the page of the chosen thing are there, any page is at most two requests away |
 | The brain | Turns a view into a plan: which nodes, which level, which tiles and keys, and how far a crossing has gone | The tile is found by arithmetic, and the date by a short search in a sorted list. Detail is not judged thing by thing |
-| The loader | Fetches pages by name, checks them, fills a fixed room, and swaps whole groups | Tiles are asked for in one fixed order: what makes every place true, the picture itself, what lies round it, and what lies further on ([D-0066](decisions/0066-the-order-of-loading.md)). It learns from the pages that come how many bytes may be under way at once ([D-0067](decisions/0067-how-much-is-under-way.md)). What does not come is asked for again, and nothing else is held up by it ([D-0069](decisions/0069-how-pages-are-fetched-and-taken-in.md)) |
+| The loader | Fetches pages by name, checks them, fills a fixed room, and swaps whole groups | Tiles are asked for in one fixed order: what makes every place true, the picture itself, what lies round it, and what lies further on ([D-0066](decisions/0066-the-order-of-loading.md)). That order is worked out in three parts, one after each picture, so that the brain keeps to its time ([D-0160](decisions/0160-the-order-of-loading-in-parts.md)). It learns from the pages that come how many bytes may be under way at once ([D-0067](decisions/0067-how-much-is-under-way.md)). What does not come is asked for again, and nothing else is held up by it ([D-0069](decisions/0069-how-pages-are-fetched-and-taken-in.md)) |
 | The stages and the shared half | Fill the picture, then work light, tone and the look | One scale, one side, no horizon |
 | The actions | Open a view, zoom, turn, choose, travel, set the date and the pace, show layers, mark things, and ask what is there. Tells what is shown | One set serves the page, the tests and the agent |
 
@@ -543,7 +545,7 @@ A chip device and its buffers cannot be passed between threads, so this is decid
 
 Everything the engine holds fits in a room of a fixed size, counted from the engine's own pools, because no browser reports the memory in use on the chip. In milestone 1 the room is a table of slots for each role, with two rules: the oldest goes out first, and the only parent is never dropped.
 
-A picture at the fixed tilt reads up to 144 tiles of one level, and 223 with all the coarser ones over them. The room for ground has 384 slots, so the next level and the way back fit as well ([D-0065](decisions/0065-several-slots-in-a-layer.md)).
+A picture at the fixed tilt reads up to 144 tiles of one level, and 223 with all the coarser ones over them. The room for ground has 384 slots, so the next level and the way back fit as well ([D-0065](decisions/0065-several-slots-in-a-layer.md)). Beside it, the memory of the page has room for 32 pages with all that lies in a thing or with the outlines of a map, and for 128 pages of the directory ([D-0054](decisions/0054-the-engine-is-joined.md)).
 
 Pixels go into the room through buffers that lie open for writing, and the chip copies them to their slots at the start of the next picture ([D-0063](decisions/0063-pixels-go-through-open-buffers.md)). That costs the thread of the engine less than half of what the browser's own call does.
 
@@ -677,7 +679,7 @@ A test knows the answer without the engine wherever the answer is a decision. Pi
 | 4 | A crossing matches, in scale and in time | `tools/prove` draws both sides of every sort of crossing and compares them against the pass mark. Each is filmed going in, coming out, with tiles arriving late, and with the date run across it |
 | 5 | A parent stands alone | Withhold every page of the Earth and run the Solar System. Its mark, light and shadow are right, and nothing of its inside is asked for. A choice made when it is 32, 128, 192 and 256 pixels across always has a dated picture to show |
 | 6 | Time is exact, and any date opens directly | 10,000 random dates, and every birth and end one tick before, on and after, checked against a search through everything |
-| 7 | There is always something true to draw | Withhold all new data for 2 s during a zoom and a change of date together. No hole appears, and nothing from another age stands in. What is held may be stretched, and is told as coarse. After a cold jump with nothing held, the view shows a plain "not here yet" with the ruler and the date right, and never a wrong picture |
+| 7 | There is always something true to draw | Withhold all new data for 2 s during a zoom and a change of date together. No hole appears, and nothing from another age stands in. What is held may be stretched, and is told as coarse. After a cold jump with nothing held, the picture before stays until the first page of the new place is here. From then on the ruler and the date are right, and whatever has not come is told as a plain "not here yet". There is never a wrong picture |
 | 8 | The room is fixed | Two things in detail at most, and everything else that is held, inside one limit counted from the engine's own pools. Load changes how fine a picture is, and never what is in it |
 | 9 | Nothing waits | No step on the path of a picture blocks on the network, on a shader being built, or on an answer from the chip. A run with data and shaders made slow shows no late picture |
 | 10 | Everything is an action | No button does what a program cannot. A person's session, replayed as actions, gives equal settled plans |

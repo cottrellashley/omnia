@@ -1,6 +1,8 @@
 import { withCommas } from '../../contract/checked.ts';
 import type { AddressOf, Entries, TileEntry } from '../../contract/directory.ts';
+import type { LivesEntry } from '../../contract/lives.ts';
 import { listOf } from '../../contract/page-file.ts';
+import type { Tile } from '../../contract/tiles.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { DirectoryPage } from '../page.ts';
 import { inKiB } from '../words.ts';
@@ -14,7 +16,14 @@ const MOST_KIB = limits.line.pageOfDirectory.atMostKiB;
 export function pageTooLarge({ address, entries }: DirectoryPage, unpacked: number): string | undefined {
   if (unpacked <= MOST_KIB * 1024) return undefined;
   const said = `The directory takes ${inKiB(unpacked)}, unpacked, for ${WORDS[address.holds](address as never)}. One page of it may take no more than ${MOST_KIB} KiB.`;
-  return address.holds === 'tiles' ? [said, ...byLayer(entries as readonly TileEntry[])].join('\n') : said;
+  if (address.holds === 'tiles') return [said, ...byLayer(entries as readonly TileEntry[])].join('\n');
+  if (address.holds === 'lives') return [said, crowdIn(entries as readonly LivesEntry[])].join('\n');
+  return said;
+}
+
+function crowdIn(entries: readonly LivesEntry[]): string {
+  const named = entries.flatMap(({ pages }) => pages).length;
+  return `It names ${withCommas(named)} pages of what stands there. Put fewer things there, or let more of them share a model.`;
 }
 
 /** What each layer takes of a page for tiles, the heaviest first, and what to do. */
@@ -36,12 +45,13 @@ function byLayer(entries: readonly TileEntry[]): string[] {
 const WORDS: { readonly [Sort in keyof Entries]: (address: AddressOf<Sort>) => string } = {
   root: () => 'its root',
   thing: ({ of }) => `"${of}"`,
-  tiles: ({ of, part, tile }) => {
-    const { face = 0, level = 0, x = 0, y = 0 } = tile ?? {};
-    return `the tiles in tile ${x}, ${y} of face ${face} at level ${level} of the map "${part}" of "${of}"`;
-  },
-  lives: ({ of }) => `what stands on the ground of "${of}"`,
+  tiles: ({ of, part, tile }) => `the tiles in ${placeOf(tile)} of the map "${part}" of "${of}"`,
+  lives: ({ of, tile }) => `what stands on "${of}" in ${placeOf(tile)}`,
   cover: ({ of }) => `what the zoom shows of "${of}"`,
   times: ({ piece = 0 }) => `piece ${piece} of the index of times`,
   names: ({ piece = 0 }) => `piece ${piece} of the index of names`,
 };
+
+function placeOf({ face, level, x, y }: Tile = { face: 0, level: 0, x: 0, y: 0 }): string {
+  return `tile ${x}, ${y} of face ${face} at level ${level}`;
+}

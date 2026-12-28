@@ -2,10 +2,12 @@ import type { Descent } from '../descent.ts';
 import type { Source } from '../evidence.ts';
 import type { Happening } from '../happenings.ts';
 import type { Journey } from '../journeys.ts';
+import type { Material } from '../materials.ts';
 import type { Id } from '../names.ts';
 import type { Part } from '../parts.ts';
 import type { Path } from '../reading.ts';
 import type { ReleaseInRecipe } from '../release.ts';
+import type { Specimen } from '../specimens.ts';
 import type { Thing } from '../things.ts';
 import type { ExactDate } from '../time/dates.ts';
 import type { View } from '../view.ts';
@@ -34,6 +36,8 @@ export interface Records {
   readonly things: readonly Held<Thing>[];
   readonly happenings: readonly Held<Happening>[];
   readonly parts: readonly Held<Part>[];
+  readonly materials: readonly Held<Material>[];
+  readonly specimens: readonly Held<Specimen>[];
   readonly descents: readonly Held<Descent>[];
   readonly journeys: readonly Held<Journey>[];
 }

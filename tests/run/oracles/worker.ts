@@ -4,10 +4,12 @@ import { runEngine } from '../../../engine/run/run.ts';
 import { whenStarted } from '../../../engine/run/threads.ts';
 import farOfOne from '../../worlds/one/far.yaml?raw';
 import homeOfOne from '../../worlds/one/home.yaml?raw';
+import materialsOfOne from '../../worlds/one/materials.yaml?raw';
 import releaseOfOne from '../../worlds/one/release.yaml?raw';
 import systemOfOne from '../../worlds/one/system.yaml?raw';
 import dryOfTwo from '../../worlds/two/dry.yaml?raw';
 import farOfTwo from '../../worlds/two/far.yaml?raw';
+import materialsOfTwo from '../../worlds/two/materials.yaml?raw';
 import releaseOfTwo from '../../worlds/two/release.yaml?raw';
 import twinsOfTwo from '../../worlds/two/twins.yaml?raw';
 import { partsOn } from './parts.ts';
@@ -19,8 +21,8 @@ import { partsOn } from './parts.ts';
  */
 
 const WORLDS = {
-  one: [farOfOne, homeOfOne, releaseOfOne, systemOfOne],
-  two: [dryOfTwo, farOfTwo, releaseOfTwo, twinsOfTwo],
+  one: [farOfOne, homeOfOne, materialsOfOne, releaseOfOne, systemOfOne],
+  two: [dryOfTwo, farOfTwo, materialsOfTwo, releaseOfTwo, twinsOfTwo],
 };
 
 /** The instant at which each picture was worked out, for the test to look at. */

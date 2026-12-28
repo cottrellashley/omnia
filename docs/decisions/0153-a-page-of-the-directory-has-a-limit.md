@@ -7,13 +7,13 @@
 
 ## Decision
 
-A page of the directory takes 256 KiB or less once it is unpacked. The number is a proposal. The cook refuses a larger page. Its message names the thing, the map and the tile, and says of each layer how much it takes and how many dates it lists.
+A page of the directory takes 256 KiB or less once it is unpacked. The number is a proposal. The cook refuses a larger page. Its message names the thing, the map and the tile, and says of each layer how much it takes and how many dates it lists. For what stands on the ground it says how many pages are named.
 
 The limit goes by the unpacked size, for two reasons. The page lies open for as long as anybody looks there, and that is what fills the memory. And two machines may pack a page to different sizes, while the unpacked page is the same on both.
 
 ## Why
 
-- **It fits what there is.** The heaviest page of the two tiny worlds takes 205 KiB. It is one of tiles, in the first world. All pages that are not of tiles take less than 7 KiB.
+- **It fits what there is.** The heaviest page of the two tiny worlds takes 205 KiB. It is one of tiles, in the first world. All their pages that are not of tiles take less than 7 KiB. The made-up town of 100,000 has one of 125 KiB, which names 169 pages of what stands there.
 - **It fits the memory.** Read into objects, that page takes 0.33 MB, so one at the limit takes about 0.4 MB. A picture needs 20 pages of tiles at most ([D-0060](0060-small-pages-of-the-directory.md)). Those are 8 MB, and the directory and the indexes have 48 MiB.
 - **Nobody would have heard of it.** A map with ten times as many dates makes pages that are ten times as heavy, and the engine would only have become slow.
 

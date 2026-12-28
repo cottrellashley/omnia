@@ -9,8 +9,15 @@ describe.for(WORLDS)('tiny world %s', (name) => {
   });
 
   test('says of all it holds that it is made up, or an example', () => {
-    const { things, happenings, parts, descents } = tinyWorld(name);
-    for (const { evidence } of [...things, ...happenings, ...parts, ...descents]) {
+    const { things, happenings, parts, materials, specimens, descents } = tinyWorld(name);
+    for (const { evidence } of [
+      ...things,
+      ...happenings,
+      ...parts,
+      ...materials,
+      ...specimens,
+      ...descents,
+    ]) {
       for (const { source, sure } of evidence) {
         expect(source).toBe(`block:${name}/made-up`);
         expect(['made up', 'example', 'untested']).toContain(sure);

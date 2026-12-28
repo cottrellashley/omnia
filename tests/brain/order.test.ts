@@ -1,11 +1,22 @@
 import { describe, expect, test } from 'vitest';
 import type { Pair } from '../../contract/places.ts';
 import type { Tile } from '../../contract/tiles.ts';
-import { type Ahead, nextTiles, type Wanted } from '../../engine/brain/order.ts';
+import { nextTiles, type Wanted } from '../../engine/brain/order.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { HomeLine } from '../home-line.ts';
 import { randomWholes } from '../random.ts';
-import { CLOSEST, coarser, type Look, lookAt, nameOf, type Ride, ride, WIDEST } from './ride.ts';
+import {
+  aheadFrom,
+  CLOSEST,
+  coarser,
+  type Look,
+  lookAt,
+  nameOf,
+  type Ride,
+  ride,
+  type Shows,
+  WIDEST,
+} from './ride.ts';
 
 const whole = randomWholes(66n);
 const share = () => whole(0, 2 ** 40) / 2 ** 40;
@@ -14,11 +25,12 @@ const somewhere = (): Pair => [360 * share() - 180, (Math.asin(2 * share() - 1) 
 const someWidth = () => WIDEST * (CLOSEST / WIDEST) ** share();
 
 /** All that is asked for when the line has room for it, in order. What is here at the start stays here. */
-function allNext(ahead: Ahead<Tile>, isHere: (tile: Tile, after: number) => boolean = () => false) {
+function allNext(ahead: Shows<Tile>, isHere: (tile: Tile, after: number) => boolean = () => false) {
   const taken = new Set<string>();
   const given: Wanted<Tile>[] = [];
-  const next = nextTiles(ahead, (tile, after) => isHere(tile, after) || taken.has(nameOf(tile)));
+  const next = nextTiles(aheadFrom(ahead), (tile, after) => isHere(tile, after) || taken.has(nameOf(tile)));
   for (const wanted of next) {
+    if (wanted === 'pause') continue;
     taken.add(nameOf(wanted.tile));
     given.push(wanted);
   }
@@ -26,7 +38,7 @@ function allNext(ahead: Ahead<Tile>, isHere: (tile: Tile, after: number) => bool
 }
 
 /** The pictures that lie ahead of a width that changes by so many powers of ten a second. */
-const going = (look: Look, width: number, speed: number): Ahead<Tile> => ({
+const going = (look: Look, width: number, speed: number): Shows<Tile> => ({
   after: (ms) => look(width * 10 ** ((speed * ms) / 1000)),
   wider: (times) => look(width * times),
 });
@@ -112,6 +124,41 @@ test('what a date that runs will show is asked for before the date comes to it',
   expect(names(given.map(({ tile }) => tile))).toEqual(both(coarse(look(width), 2), names(look(width))));
 });
 
+test('it pauses once the picture itself is asked for, and once more after what lies round it', () => {
+  const look = lookAt([25, -30]);
+  for (const speed of [0, -1, 1]) {
+    const ahead = going(look, 4e4, speed);
+    const taken = new Set<string>();
+    const parts: Set<string>[] = [new Set()];
+    for (const wanted of nextTiles(aheadFrom(ahead), (tile) => taken.has(nameOf(tile)))) {
+      if (wanted === 'pause') parts.push(new Set());
+      else {
+        taken.add(nameOf(wanted.tile));
+        parts.at(-1)?.add(nameOf(wanted.tile));
+      }
+    }
+    expect(parts).toHaveLength(3);
+    const [picture, round] = parts as [Set<string>, Set<string>, Set<string>];
+    const [now, soon] = [ahead.after(0), ahead.after(150)];
+    const levels = Math.max(0, (soon[0]?.level ?? 0) - (now[0]?.level ?? 0));
+    for (const tile of coarse(soon, levels)) expect(picture).toContain(tile);
+    const wide = [coarse(ahead.wider(2), 1), ...[4, 8, 16].map((times) => coarse(ahead.wider(times), 2))];
+    for (const tile of wide.reduce(both)) expect(both(picture, round)).toContain(tile);
+  }
+});
+
+test('while the view stands still, no tile is looked at twice at one level of one picture', () => {
+  const look = lookAt([100, 5]);
+  const lists: Shows<Tile> = { after: () => look(4e4), wider: (times) => look(4e4 * times) };
+  const standing = aheadFrom(lists).after(0);
+  const ahead = { after: () => standing, wider: aheadFrom(lists).wider };
+  const about: string[] = [];
+  const next = nextTiles(ahead, (tile) => about.push(nameOf(tile)) > 0);
+  expect([...next]).toEqual(['pause', 'pause']);
+  const own = about.filter((name) => names(standing.at(standing.level)).has(name));
+  expect(own).toHaveLength(standing.at(standing.level).length);
+});
+
 test('a view over no ground asks for nothing', () => {
   expect(allNext({ after: () => [], wider: () => [] })).toEqual([]);
 });
@@ -124,8 +171,9 @@ test('each plate of a map that moves has tiles of its own', () => {
   const ahead = { after: () => onPlates(look(3e6)), wider: (times: number) => onPlates(look(3e6 * times)) };
   const taken = new Set<string>();
   const nameWithPlate = (tile: Tile & { plate: string }) => `${tile.plate} ${nameOf(tile)}`;
-  for (const { tile } of nextTiles(ahead, (tile) => taken.has(nameWithPlate(tile))))
-    taken.add(nameWithPlate(tile));
+  for (const wanted of nextTiles(aheadFrom(ahead), (tile) => taken.has(nameWithPlate(tile)))) {
+    if (wanted !== 'pause') taken.add(nameWithPlate(wanted.tile));
+  }
   for (const tile of ahead.after()) expect(taken).toContain(nameWithPlate(tile));
 });
 

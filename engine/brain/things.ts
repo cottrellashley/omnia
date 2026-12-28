@@ -98,7 +98,7 @@ function signOf({ outside, along }: Here, drawn: ThingSeen['drawn'], radius: num
 function ballSeen(here: Here, ball: BallAt, stand: Stand, view: View, tiled: GlobeRead | undefined): Ball {
   const { outside, held } = here;
   const { phase, from, share: gone } = ball;
-  const { look, material } = phase;
+  const { look, material, state } = phase;
   const axes = tiled?.globe.axes ?? seenAxes(groundAxesSeen(here, stand, view));
   const isCovered = tiled?.isWhole === true && tiled.globe.gone === 1;
   const isBare = !held || isCovered;
@@ -106,6 +106,7 @@ function ballSeen(here: Here, ball: BallAt, stand: Stand, view: View, tiled: Glo
     look,
     ...(from && from.look !== look && { from: { look: from.look, gone } }),
     material,
+    ...(state !== undefined && { state }),
     axes,
     layers: isBare ? [] : looksOn(held.child, held.page, layersShown({ outside, axes }, view), view.date),
   };

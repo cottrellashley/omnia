@@ -13,7 +13,7 @@ A note is not needed for ordinary code inside one folder, behind its interface a
 
 ## How a note is written
 
-Copy `0000-template.md` to the next free number. Fill in every heading. The same change that adds the note also updates the text it changes, in `docs/design.md`, `docs/plan.md`, `docs/gates.md` or `docs/limits.md`. A note never stands in for an out-of-date document.
+Copy `0000-template.md` to a free number. Agents that build side by side each have a block of numbers of their own. Fill in every heading. The same change that adds the note also updates the text it changes, in `docs/design.md`, `docs/plan.md`, `docs/gates.md` or `docs/limits.md`. A note never stands in for an out-of-date document.
 
 ## Who decides
 
@@ -23,7 +23,11 @@ Copy `0000-template.md` to the next free number. Fill in every heading. The same
 | How the engine is built | The agent doing the change, by a note, within the design |
 | A proposed limit that a laptop has now measured | The numbers decide. The note records them and the file they came from |
 
-## The notes so far
+## Where the list of notes is
+
+The folder is the list. The name of each note says what it decides, and its first line says it in words. The table below holds the notes up to 28 December 2026, and no line is added to it.
+
+## The first notes
 
 Notes 0001 to 0013 were written on 28 December 2026. They apply the ten blocking fixes of the three independent reviews in `docs/review/`.
 
@@ -70,6 +74,7 @@ Notes 0001 to 0013 were written on 28 December 2026. They apply the ten blocking
 | [0051](0051-when-the-chip-breaks-down.md) | What follows when the chip fails, breaks down or refuses, and what a pool refuses |
 | [0052](0052-the-build-goes-on.md) | The build goes on while it waits for a laptop or an answer, and a view may say "not made yet" |
 | [0053](0053-one-door.md) | One door to the engine, one notice for each picture, and what becomes of an action |
+| [0054](0054-the-engine-is-joined.md) | How the cook's pages, the loader, the brain and the loop are joined, and where two small worlds can be moved about in |
 | [0060](0060-small-pages-of-the-directory.md) | A page of the directory speaks of 16 tiles, and a name has 32 digits |
 | [0062](0062-ground-as-heavy-as-real-ground.md) | The trials draw and unpack as much ground as a real picture holds |
 | [0063](0063-pixels-go-through-open-buffers.md) | Pixels go to the chip through buffers that lie open |

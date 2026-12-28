@@ -3,7 +3,7 @@ import type { MapLayer } from '../../contract/parts.ts';
 import type { Pair } from '../../contract/places.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import { randomWholes } from '../random.ts';
-import { tinyWorld, WORLDS, worldIn } from '../worlds/worlds.ts';
+import { materialsOf, tinyWorld, WORLDS, worldIn } from '../worlds/worlds.ts';
 import { midnight, near, noon } from './by-hand.ts';
 import { between, layersOver, outlinesAt } from './layers.ts';
 import { side } from './sides.ts';
@@ -81,6 +81,7 @@ layers:
 evidence: [{ source: block:hand/source, sure: made up }]
 `,
   },
+  materialsOf('block:hand/source', 'rock'),
 ]);
 const layersIn = ({ parts }: typeof HAND) => {
   return parts.flatMap((part) => (part.kind === 'map on a globe' ? part.layers : []));

@@ -98,14 +98,15 @@ function dueOf(block: Block, id: Id): Due {
 
 /**
  * The pages that an outside in the directory names, each from the date on which it has to begin. Whether they are there
- * is asked elsewhere. Where it names none at all, that is told apart.
+ * is asked elsewhere, and so is whether all that stands on the ground is told of. Where it names none at all, that is
+ * told apart.
  */
 function pagesNamedIn({ outlines }: Due, held: Outside | undefined): PagesNamed {
   const named = [...outlines].flatMap(([map, starts]) => {
     const pages = held?.maps.find(({ name }) => name === map)?.outlines;
     return pages ? [[map, starts.map((from, at) => ({ from, page: pages[at]?.page ?? '' }))] as const] : [];
   });
-  return { inside: held?.inside, outlines: new Map(named) };
+  return { inside: held?.inside, outlines: new Map(named), lives: held?.lives };
 }
 
 /** What a thing has, and what its outside names no page for. Nobody could ever ask for that. */

@@ -1,0 +1,34 @@
+# What everything in this world is made of. Water is there in two states: a sea, and the ice over the pole.
+
+material: rock
+names: [{ name: Rock, language: en }]
+states: [{ state: solid }, { state: molten }]
+evidence: [{ source: block:one/made-up, sure: made up }]
+
+---
+material: water
+names: [{ name: Water, language: en }]
+states:
+  - { state: liquid }
+  - { state: frozen, names: [{ name: Ice, language: en }] }
+evidence: [{ source: block:one/made-up, sure: made up }]
+
+---
+# Nobody made any before there was somebody to make it.
+material: brick
+names: [{ name: Brick, language: en }]
+life: { start: { from: -8500, to: -7500, best: -8000 } }
+states: [{ state: fired }]
+evidence: [{ source: block:one/made-up, sure: made up }]
+
+---
+material: plasma
+names: [{ name: Plasma, language: en }]
+states: [{ state: hot }]
+evidence: [{ source: block:one/made-up, sure: made up }]
+
+---
+material: gas
+names: [{ name: Gas, language: en }]
+states: [{ state: thin }]
+evidence: [{ source: block:one/made-up, sure: made up }]

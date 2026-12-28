@@ -23,6 +23,8 @@ export function pages(from: number, count: number, bytes = PACKED): Wanted[] {
 export class Rehearsal {
   /** What is wanted now, first things first. */
   wanted: readonly Wanted[] = [];
+  /** The order pauses after so many pages of that, each time that it is gone through. */
+  pauses: ReadonlySet<number> = new Set();
   isMoving = false;
   /** While the line is cut, every request fails at once. */
   isCut = false;
@@ -51,7 +53,7 @@ export class Rehearsal {
     this.#places = places;
     this.loader = new Loader<string>({
       now: () => this.now,
-      order: () => this.wanted[Symbol.iterator]() as Iterator<Wanted, void>,
+      order: () => this.#inOrder(),
       fetchers: this.#fetchers(),
       room: {
         has: (key) => this.held.has(key) || this.nothing.includes(key),
@@ -70,6 +72,13 @@ export class Rehearsal {
         },
       },
     });
+  }
+
+  *#inOrder(): Generator<Wanted | 'pause', void> {
+    for (const [at, wanted] of this.wanted.entries()) {
+      if (this.pauses.has(at)) yield 'pause';
+      yield wanted;
+    }
   }
 
   /** The view goes elsewhere at once, and wants other pages. */

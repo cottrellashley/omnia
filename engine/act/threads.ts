@@ -6,10 +6,14 @@ import type { Action } from './actions.ts';
  */
 export type Thread = 'worker' | 'page';
 
-/** What the page gives the engine to start with: a canvas to draw on, and a port to talk to the page through. */
+/** What the page gives the engine to start with. */
 export interface Start {
+  /** The canvas to draw on. */
   readonly canvas: HTMLCanvasElement | OffscreenCanvas;
+  /** A port to talk to the page through. */
   readonly port: MessagePort;
+  /** A port to each worker that fetches pages. The rig has none, because it draws what it has made itself. */
+  readonly fetchers: readonly MessagePort[];
 }
 
 /** The size of the picture on the screen, in pixels. */
@@ -29,7 +33,7 @@ export interface Asked {
 
 /** What the page says first. */
 export interface Opening {
-  /** Where the root of the release lies. */
+  /** The address of the folder of the release, which bears its name. */
   readonly release: string;
   readonly size: Size;
   /** What is to be done before anything is shown. A link stands here, or what stood before a breakdown. */
@@ -42,16 +46,21 @@ export interface Opening {
 export type ToEngine = { readonly opening: Opening } | Asked | { readonly size: Size };
 
 /** Starts the engine in a worker, which must call `whenStarted`. Gives back the port to talk to it through. */
-export function startInWorker(canvas: HTMLCanvasElement, worker: Worker): MessagePort {
+export function startInWorker(
+  canvas: HTMLCanvasElement,
+  worker: Worker,
+  fetchers: readonly MessagePort[] = [],
+): MessagePort {
   const { port1, port2 } = new MessageChannel();
   const offscreen = canvas.transferControlToOffscreen();
-  worker.postMessage({ canvas: offscreen, port: port2 } satisfies Start, [offscreen, port2]);
+  const start: Start = { canvas: offscreen, port: port2, fetchers };
+  worker.postMessage(start, [offscreen, port2, ...fetchers]);
   return port1;
 }
 
 /** Starts the engine in the page. The page talks to it in the same way as to one in a worker. */
 export function startInPage(canvas: HTMLCanvasElement, run: (start: Start) => void): MessagePort {
   const { port1, port2 } = new MessageChannel();
-  run({ canvas, port: port2 });
+  run({ canvas, port: port2, fetchers: [] });
   return port1;
 }

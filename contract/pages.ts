@@ -92,6 +92,8 @@ export interface StaysHeader {
   /** How many dates they name, and the day of the first. */
   readonly dates: number;
   readonly first: number;
+  /** The height that the heights of the ground under them count from, in whole metres above the ball of the body. */
+  readonly base: number;
   /** The pages of the models that they are copies of. */
   readonly models: readonly PageName[];
   /** How many bytes their own shapes take. */
@@ -135,6 +137,7 @@ const staysHeader = record<StaysHeader>({
   entries: count,
   dates: count,
   first: number('a whole number of days', Number.isSafeInteger),
+  base: number('a whole number of metres', Number.isSafeInteger),
   models: list(pageName, 0),
   shapes: count,
 });

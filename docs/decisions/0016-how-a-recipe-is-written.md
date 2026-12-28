@@ -37,7 +37,7 @@
 
 - YAML can name a piece of a file and repeat it by that name. The check refuses this, because a recipe should say all that it means where it stands.
 - A name made only of digits has to stand in quotes. The message says so.
-- Looks, materials and the styles of marks are only names so far. Nothing checks yet that they exist.
+- Looks and the styles of marks are only names so far. Nothing checks yet that they exist. A material has a record ([D-0110](0110-what-a-thing-is-made-of.md)).
 - An effect says what it changes, where and when, and not yet how deep or how steep. That comes with the kind that draws it.
 - A map on a globe holds outlines. Pictures come with the first outside data, in milestone 2.
 

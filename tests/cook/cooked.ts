@@ -3,6 +3,7 @@ import type { Entries } from '../../contract/directory.ts';
 import type { World } from '../../contract/world.ts';
 import { type Block, blockOf } from '../../cook/block.ts';
 import { type Directory, directoryOn, type InRelease } from '../../cook/directory/reader.ts';
+import type { Stands } from '../../cook/lives/standing.ts';
 import { type DirectoryPage, directoryPage } from '../../cook/page.ts';
 import { cookWorld } from '../../cook/release.ts';
 import { type Shelf, shelfInMemory } from '../../cook/shelf.ts';
@@ -20,16 +21,27 @@ export interface Cooked {
 }
 
 /** Cooks a world on a shelf that is gone after the test. A cook before it leaves its shelf as it was. */
-export async function cooked(world: World, crew: Crew = ALONE, before?: Cooked): Promise<Cooked> {
+export async function cooked(
+  world: World,
+  crew: Crew = ALONE,
+  before?: Cooked,
+  stands?: Stands,
+): Promise<Cooked> {
   const shelf = copyOf(before?.shelf ?? shelfInMemory());
   const cook = 'the cook of these tests';
-  const record = await cookWorld(world, { shelf, crew, cook, before: before?.record });
+  const record = await cookWorld(world, {
+    shelf,
+    crew,
+    cook,
+    before: before?.record,
+    ...(stands && { stands }),
+  });
   const directory = readOnce(directoryOn(shelf, world.release.name));
   return { world, block: blockOf(world), shelf, directory, record };
 }
 
 /** The same directory, which opens no page a second time. */
-function readOnce({ release, read }: Directory): Directory {
+export function readOnce({ release, read }: Directory): Directory {
   const pages = new Map<string, ReturnType<Directory['read']>>();
   return {
     release,

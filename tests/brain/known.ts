@@ -1,7 +1,15 @@
 import { createHash } from 'node:crypto';
 import type { ThingEntry, TileEntry } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
-import type { Child, Cut, LayerOutside, LookEntry, MapOutside, Outside } from '../../contract/outside.ts';
+import type {
+  Child,
+  Cut,
+  LayerOutside,
+  LookEntry,
+  MapOutside,
+  Outside,
+  StateFrom,
+} from '../../contract/outside.ts';
 import { type PageAddress, type PageLink, type PageName, tilesUnder } from '../../contract/pages.ts';
 import type { MapLayer, MapOnGlobe } from '../../contract/parts.ts';
 import { NO_PLATE } from '../../contract/places.ts';
@@ -43,14 +51,15 @@ export function blockOf(world: World): Block {
     const standIns = [...kinOf(world, id)]
       .filter((kin) => !way.some((thing) => thing.id === kin))
       .map(outside);
-    return [id, { way, standIns }];
+    // Every page has records of its own, as it is with pages that are read one by one.
+    return [id, structuredClone({ way, standIns })];
   });
   const children = world.things.flatMap(({ id }): [PageName, Child[]][] => {
     const { inside } = outside(id);
     const inIt = world.things.filter(({ parent }) => parent === id).map((child) => outside(child.id));
     return inside === undefined
       ? []
-      : [[inside, inIt.map((outside) => ({ outside, looks: looksOf(outside) }))]];
+      : [[inside, structuredClone(inIt.map((outside) => ({ outside, looks: looksOf(outside) })))]];
   });
   const maps = world.parts.filter((part) => part.kind === 'map on a globe');
   const pages = new Map<string, readonly TileEntry[]>();
@@ -204,7 +213,7 @@ function kinOf(world: World, id: Id, seen = new Set<Id>()): Set<Id> {
 }
 
 function outsideOf(world: World, thing: Thing): Outside {
-  const { id, names, life, parent, place, frame, material, becomes, rank } = thing;
+  const { id, names, life, parent, place, frame, material, state, becomes, rank } = thing;
   const cameFrom = world.descents.filter(({ of }) => of === id).flatMap(({ from }) => from);
   const body = world.parts.find((part) => part.kind === 'body' && part.of === id);
   const reach = reachOf(world, id);
@@ -224,6 +233,7 @@ function outsideOf(world: World, thing: Thing): Outside {
     ...(parent !== undefined && { parent }),
     ...(place && { place }),
     ...(material !== undefined && { material }),
+    ...(state !== undefined && { state }),
     ...(becomes !== undefined && { becomes }),
     ...(cameFrom.length > 0 && { cameFrom }),
     ...(body?.kind === 'body' && { body: { phases: body.phases, ...(body.life && { life: body.life }) } }),
@@ -253,9 +263,18 @@ function mapOutside(world: World, { of, name, detail, life, plates, layers }: Ma
   return { name, detail, plates, finest, layers: layers.map(layerOutside), ...(life && { life }) };
 }
 
-function layerOutside({ keys, ...layer }: MapLayer): LayerOutside {
+function layerOutside({ keys, state, ...layer }: MapLayer): LayerOutside {
   const carriers = keys.flatMap(({ shapes }) => shapes.map(({ plate = NO_PLATE }) => plate));
-  return { ...layer, carriers: [...new Set(carriers)].map((plate) => ({ plate })) };
+  // One entry for each key says the same as one for each change.
+  const states = keys.map((key): StateFrom => {
+    const own = key.state ?? state;
+    return { ...(key.date && { from: key.date.date }), ...(own !== undefined && { state: own }) };
+  });
+  return {
+    ...layer,
+    ...(states.some(({ state }) => state !== undefined) && { states }),
+    carriers: [...new Set(carriers)].map((plate) => ({ plate })),
+  };
 }
 
 /** What has tiles of its own: all that one plate carries in a layer, or all in it that none does. */
