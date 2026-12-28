@@ -32,3 +32,29 @@ material: gas
 names: [{ name: Gas, language: en }]
 states: [{ state: thin }]
 evidence: [{ source: block:one/made-up, sure: made up }]
+
+---
+material: earth
+names: [{ name: Earth, language: en }]
+states: [{ state: dry }]
+evidence: [{ source: block:one/made-up, sure: made up }]
+
+---
+material: basalt
+names: [{ name: Basalt, language: en }]
+states: [{ state: solid }]
+evidence: [{ source: block:one/made-up, sure: made up }]
+
+---
+material: marble
+names: [{ name: Marble, language: en }]
+states: [{ state: solid }]
+evidence: [{ source: block:one/made-up, sure: made up }]
+
+---
+# There was none before somebody could make it in great pieces.
+material: steel
+names: [{ name: Steel, language: en }]
+life: { start: 1850 }
+states: [{ state: cold }]
+evidence: [{ source: block:one/made-up, sure: made up }]

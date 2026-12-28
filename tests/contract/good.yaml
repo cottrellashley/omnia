@@ -178,6 +178,27 @@ phases: [{ radius: 10, look: rock, material: rock, surface: not stable }]
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
+part: ground
+of: block:good/town
+across: 400
+heading: 20
+detail: 1
+heights: { apart: 200, rows: [[1, 2, 1], [0, 0.5, 2], [0, 0, 0]] }
+layers:
+  - name: fields
+    look: field
+    material: rock
+    shapes: [{ outline: [[-90, 20], [-30, 20], [-30, 80]], life: { start: 1100, end: 1500 } }]
+  - name: roads
+    look: road
+    shapes: [{ along: [[-150, 0], [0, 0], [90, 40]], width: 5, bends: smoothly }]
+styles:
+  - { name: hut, walls: planks, roof: { shape: gabled, look: thatch, pitch: 50 } }
+buildings:
+  - { style: hut, outline: [[10, 10], [18, 10], [18, 15], [10, 15]], height: 3, life: { start: 1300 } }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
 # What the balls here are made of. A block of the rock leads down to a grain, and to what is inside that.
 material: rock
 names: [{ name: Rock, language: en }]

@@ -163,14 +163,29 @@ export function isPole([, latitude]: Pair): boolean {
 /**
  * The shorter way round to the same direction, in degrees. Where both ways are as long, or as good as, it is the one of
  * 180. So what is rounded off never sends a picture round the other way.
+ *
+ * For the way to a direction in a picture, `seen` is how long that is there. The shorter it is, the more of the angle is
+ * rounded off.
  */
-export function shorterWay(degrees: number): number {
+export function shorterWay(degrees: number, seen = 1): number {
   const way = asLongitude(degrees);
-  return way < AS_LONG - 180 ? way + 360 : way;
+  const asLong = Math.min(AT_MOST_AS_LONG, Math.max(AS_LONG, ROUNDED / seen));
+  return way < asLong - 180 ? way + 360 : way;
 }
 
 /** Ways round that differ by no more than twice this count as equally long, in degrees. */
 const AS_LONG = 1e-9;
+
+/** The same where a direction points almost right at the eye, so that hardly any digits of its angle are left. */
+const AT_MOST_AS_LONG = 0.1;
+
+/** More than is rounded off of the angle to a direction that is seen in its full length, in degrees. */
+const ROUNDED = 1e-13;
+
+/** How long a direction is in the picture of an eye: 1 where it lies right across, and 0 where it points at the eye. */
+export function lengthSeen([right, up]: Axes, way: Vector): number {
+  return Math.hypot(dot(way, right), dot(way, up));
+}
 
 /** An angle as a longitude, from -180 up to 180. One that is a longitude already comes back as it is. */
 export function asLongitude(degrees: number): number {

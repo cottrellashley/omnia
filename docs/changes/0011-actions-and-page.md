@@ -13,14 +13,14 @@ Every command is an action, and the engine tells what it shows. A page, a test a
 
 In `engine/act` and `engine/run`, and a plain page in `apps/omnia`. `engine/run/parts.ts` names what the loop asks of the other parts of the engine. `engine/run/wire.ts` fills that with the loader and the brain, and `tests/run/oracles/parts.ts` with the oracles.
 
-- **Actions**: open a view, zoom, turn, choose, set the date, set the pace. Each is plain data. A turn says how far the hand has gone, to the right and upward, in widths of the picture, and the brain works out the rest (D-0047). A zoom and a date stop at the ends of the release. A view that is opened and does not fit the release changes nothing, and is answered in plain words. Every action is answered once: it is done or it is refused (D-0053).
+- **Actions**: open a view, zoom, turn, choose, set the date, set the pace. Each is plain data. A turn says how far the hand has gone, to the right and upward, in widths of the picture, and the brain works out the rest (D-0047). A zoom and a date stop at the ends of the release. A view that is opened and does not fit the release changes nothing, and is answered in plain words. An action for which the brain gives nothing yet waits for its page, and is made once that is here. Every action is answered once: it is done or it is refused (D-0053).
 - **Notices**: the view, what is settled and why, and the state of what is chosen: there, not there yet, gone. Each says which picture and which release it belongs to, and leaves after the picture is sent.
 - **`engine/run`**: the loop, the clock and the wiring, inside the worker. It is the only folder that joins the parts of the engine. The loop makes a plan for each picture, at the pace of `everyPicture`, and nothing draws it before change 0012. It makes none where the last one still holds (D-0064).
 - `engine/act` starts the worker of `engine/run`, so the page has one door ([plan.md](../plan.md), "The repository").
 - The page hands its canvas to the worker, sends actions and listens to notices. It draws nothing into the picture.
 - After a breakdown of the chip the page starts another worker on a fresh canvas. It opens the view that stood, and hands on what nobody has seen done (D-0051).
 - A wheel makes the picture 4.9% wider or narrower at each notch, and two fingers take it with them. Time stands still or runs in 15 named steps each way, with buttons for faster, slower, a pause and the present (D-0053).
-- A link for the view in the address of the page, written when the view settles and read when the page opens. One that does not fit the release opens the first view, and the page says what was wrong with it (D-0043).
+- A link for the view in the address of the page, written when the view settles and read when the page opens. One that does not fit the release opens the first view, and the page says what was wrong with it (D-0043). Where a link says what a click has kept in detail, the way to that thing is asked for as well as the way to the chosen one.
 - A thing is chosen by its id. Choosing moves nothing, and a drag straight after it turns the eye about the place in the middle of the picture (D-0041). A click on the picture, and the mark on the chosen thing, come with change 0012.
 
 ## Tests

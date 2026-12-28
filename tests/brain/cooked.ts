@@ -42,6 +42,7 @@ export async function knownFrom(
     release: root.release,
     thing: (id) => things.get(id) ?? 'none',
     outside: (id) => outsides.get(id),
+    outsideFrom: (of) => ({ directory: { release: root.release.name, holds: 'thing', of } }),
     children: (inside) => children.get(inside),
     tiles: (of, map, over) => tiles.get(JSON.stringify([of, map, over])),
     isHeld: (page) => shelf.has(page) && !isMissing(page),

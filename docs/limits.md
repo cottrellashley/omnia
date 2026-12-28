@@ -95,6 +95,7 @@ The town through its history has the smallest margin, so it is the first test of
 | Bytes a second while travelling, on a 30 Mbit/s line | 2.4 MB, and at most 48 MB over any 20 s | The loader's own count |
 | The first page of a thing just chosen | 128 KiB or less, with everything it needs inside it | The cook refuses a larger one |
 | A page with the outlines of a map | 128 KiB or less. A long history is cut by dates into several pages | The cook refuses a larger one ([D-0150](decisions/0150-outlines-are-cut-by-dates.md)) |
+| A page of the directory, once it is unpacked | 256 KiB or less | The cook refuses a larger one ([D-0153](decisions/0153-a-page-of-the-directory-has-a-limit.md)) |
 | Requests in a row to reach any page | Two from the root and the page of the chosen thing, which are asked for together. One for the first page of a thing just chosen. Three for the first tiles of a link, with nothing held but the root | The cook proves it from the directory |
 | Pages of the directory that a picture of 1280 x 720 needs | 20 or fewer | Counted over random pictures, with the eye straight above and at the fixed tilt ([D-0060](decisions/0060-small-pages-of-the-directory.md)) |
 | Pages of the directory that it needs besides, for what stands on the ground | 12 or fewer | Counted in the same way ([D-0130](decisions/0130-what-stands-on-the-ground.md)) |
@@ -169,7 +170,7 @@ In another picture it is the same share of the short side. So in a small picture
 | Where the view flattens over a ball | On the way in, between a width of 0.3 and of 0.1 radii |
 | The sharpness of ground on a sharper screen | The level of the tiles counts for a picture no more than 720 pixels high |
 | A screen that can show more than 60 pictures a second | It gets up to 120 while something moves and the chip needs no more than 6.75 ms for one picture |
-| What a click leaves over | It is gone at a 16th of the width of the click, and at 16 times that width |
+| What a click leaves over | It is gone at a 16th of the width of the click, and at 16 times that width. A drag leaves that width as it is, for as long as more than a 16th of it still counts |
 | A drag | What faces the eye goes with the hand. While the hand goes one width, the picture turns by no more than 360 degrees |
 | The wheel | 100 pixels of it change the width by 4.9% |
 | The glide | 63% of a move is done after 0.2 s, and the rest goes on in the same way. The last 0.01% goes at once |

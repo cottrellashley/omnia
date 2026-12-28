@@ -147,7 +147,18 @@ export interface Ball {
   readonly state?: string;
   /** The axes of its ground. */
   readonly axes: AxesSeen;
-  /** The coarse looks of the layers on its ground, from the lowest up. */
+  /**
+   * The light that it gives at the date. It shines by that also where it is none of the lamps, which are the brightest few.
+   * It is left out where the body gives none.
+   */
+  readonly light?: Light;
+  /**
+   * Whether the coarse looks of its ground are held, or it has none. While they are not, `layers` is empty because nobody
+   * knows yet what lies there, and not because nothing does. So a part of the ground that no tile shows either is not here
+   * yet, and nothing of it may be drawn.
+   */
+  readonly areLooksHeld: boolean;
+  /** The coarse looks of the layers on its ground, from the lowest up. Where tiles cover all of it, they are left out. */
   readonly layers: readonly LookSeen[];
 }
 
@@ -186,7 +197,7 @@ export interface Globe {
 export interface TiledLayer extends LayerSeen {
   /** The level of the picture. All its tiles are of this one. */
   readonly level: number;
-  /** The level in time that is read. */
+  /** The level in time that is read. The picture asks for the grids of this one. */
   readonly halved: number;
   /** How many pixels of the picture one pixel of a tile is across, at the size at which colour is worked. */
   readonly stretched: number;
@@ -201,7 +212,10 @@ export interface TiledLayer extends LayerSeen {
 
 export interface TileSeen {
   readonly tile: Tile;
-  /** What is drawn there. Without it nothing that is true at the date is held, and the coarse look shows. */
+  /**
+   * What is drawn there. While the grids of the level in time that the layer asks for are on their way, it can be read at
+   * another one. Without it nothing that is true at the date is held, and the coarse look shows.
+   */
   readonly shown?: Shown;
   /** Whose grid that is, where it is not that of the tile itself: a coarser one that lies over it. Then it counts in full. */
   readonly over?: Tile;

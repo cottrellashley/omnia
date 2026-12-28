@@ -21,7 +21,7 @@
 | The same, but the ground is in front before or after, and something on that ground stands in | Nothing. Both pairs wait for the way back |
 | A thing on the ground is chosen | Nothing, on any date |
 
-What is left over never changes with the date. So of the three cases in which it counts anew (D-0041), the third is one for a zoom alone. Another date and back then gives the same picture, whatever starts, ends or changes in between.
+What is left over never changes with the date. So where the ground comes in front, it counts anew at a zoom alone (D-0041). Another date and back then gives the same picture, whatever starts, ends or changes in between.
 
 **What sets the ground pair of a pin that rides a plate also sets the date of the ride.** The place lay at that pair on the date on which it was set.
 

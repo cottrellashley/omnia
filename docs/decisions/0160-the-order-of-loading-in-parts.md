@@ -21,6 +21,7 @@ Between two parts the order says `pause`. There the loader stops, and goes on af
 
 - Each is worked out once for all the maps, and not once for each map.
 - It is not planned. A plan also says how strong everything shows and which tile stands in for one that is missing, and the order asks for neither.
+- It is looked at as sharply as it will be drawn, also where a globe is seen on edge and drawn coarser than the screen could show. `engine/brain/sharpness.ts` says how sharp for both. So nothing is asked for that no picture draws.
 - The tiles of all levels of a picture come out of one search, from the coarsest down.
 - The search does not go on into a tile where the directory says that everything in it looks alike all over. Such a tile has no pages.
 - A tile that was gone through at a level is not gone through again.
@@ -55,7 +56,7 @@ The brain has 2 ms for one picture ([limits.md](../limits.md)), and its plan is 
 ## How it is tested
 
 - `tests/brain/speed.test.ts`: over a journey through each tiny world, a plan and the longest part of the order stay near the limit of the brain. The order in one piece took 7 to 10 ms there for 95%, and fails.
-- `tests/brain/ahead.test.ts`: the pages of a map come in the order of D-0066, picture by picture, held against whole plans.
+- `tests/brain/ahead.test.ts`: the pages of a map come in the order of D-0066, picture by picture, held against whole plans. Of a planet that is seen on edge past a small moon, no tile is asked for that is finer than those of the picture.
 - `tests/brain/order.test.ts`: where the two pauses lie, and that at rest nothing is looked at twice. The rides over the imitated line go through the pauses too.
 - `tests/load/loader.test.ts`: an order that pauses goes on after the next picture, on the move and at rest.
 - It belongs to gates 7 and 16.

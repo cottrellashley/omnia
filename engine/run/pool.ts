@@ -8,15 +8,11 @@ import type { Table } from '../plan/room.ts';
  * interface.
  */
 export class Pool<Page> {
-  readonly #count: number;
   readonly #table: Table;
   /** What stands in each slot. */
   readonly #slots: { readonly key: string; readonly page: Page }[] = [];
-  /** The pages that have been in use since the picture started. The table knows them too, and nobody can ask it. */
-  readonly #inUse = new Set<string>();
 
   constructor(count: number) {
-    this.#count = count;
     this.#table = tableOf(count);
   }
 
@@ -36,21 +32,16 @@ export class Pool<Page> {
 
   /** Starts a picture. What it rests on stays for as long as it stands, and so does what is used from now on. */
   start(restsOn: readonly string[]): void {
-    const held = restsOn.filter((key) => this.has(key));
-    this.#table.start(held);
-    this.#inUse.clear();
-    for (const key of held) this.#inUse.add(key);
+    this.#table.start(restsOn);
   }
 
   /** Says of a page that is held that a picture still wants it. */
   use(key: string): void {
-    if (!this.has(key)) return;
-    this.#table.letIn(key);
-    this.#inUse.add(key);
+    if (this.has(key)) this.#table.letIn(key);
   }
 
   hasPlaceFor(key: string): boolean {
-    return this.has(key) || this.#inUse.size < this.#count;
+    return this.#table.hasPlaceFor(key);
   }
 
   /** Lets a page in where there is a place for it, and says which page went out for it. */
@@ -58,7 +49,6 @@ export class Pool<Page> {
     const isHeld = this.has(key);
     const slot = this.#table.letIn(key);
     if (slot === undefined) return undefined;
-    this.#inUse.add(key);
     const before = isHeld ? undefined : this.#slots[slot];
     if (!isHeld) this.#slots[slot] = { key, page };
     return before?.page;

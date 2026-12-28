@@ -153,6 +153,37 @@ describe('what is asked for', () => {
     expect(next.visit.view).toEqual(clicked(ONE, view as View, TOWN));
   });
 
+  test('makes no move while it is not known what the view is about, and then makes all of them in their order', () => {
+    const [moves, running] = [movesIn(ONE), { ...FIRST, pace: { days: -1, nanoseconds: 0 } }];
+    const unknown = { ...moves, zoomed: () => undefined, dated: () => undefined };
+    const late = walk({ from: { view: running }, moves: unknown });
+    const date = dateIn(inOne(FIRST.date) - 1000n * inOne({ days: 1, nanoseconds: 0 }));
+    const asks = [asked(1, { zoom: 0.5 }), asked(2, { turn: [0.1, 0] }), asked(3, { date })];
+    for (const some of [asks.slice(0, 2), asks.slice(2)]) {
+      const next = late.next(some);
+      // Time runs on by the count of its pictures, and the view stays at its date.
+      expect(next).toMatchObject({ done: [], refused: [], hasJumped: false, visit: { view: running } });
+    }
+    expect(late.now.waits).toEqual(asks);
+    expect(late.now.run).toMatchObject({ from: FIRST.date, pictures: 1 });
+
+    const next = walk({ from: late.now }).next();
+    expect(next).toMatchObject({ done: [1, 2, 3], visit: { waits: [] } });
+    expect(next.visit.view).toEqual(walk({ from: { view: running } }).next(asks).visit.view);
+  });
+
+  test('refuses a view that says that a click has kept what is not in the release', () => {
+    const kept = { thing: 'block:one/nobody', since: 1e9 };
+    const next = walk().next([asked(1, { open: { ...FIRST, kept } })]);
+    expect(next.refused).toMatchObject([{ number: 1, why: [{ path: ['kept', 'thing'] }] }]);
+    // While the way to it is not known, the view waits.
+    const visit = walk({ unknown: [TOWN] });
+    const open = asked(1, { open: { ...FIRST, kept: { thing: TOWN, since: 1e9 } } });
+    expect(visit.next([open]).visit).toMatchObject({ waits: [{ number: 1 }] });
+    visit.learns(TOWN);
+    expect(visit.next()).toMatchObject({ done: [1], visit: { view: { kept: { thing: TOWN } } } });
+  });
+
   test('waits no longer once something else is to be opened or chosen', () => {
     for (const other of [{ choose: HOME }, { open: { ...FIRST, width: 1e7 } }]) {
       const visit = walk({ unknown: [TOWN] });

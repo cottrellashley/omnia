@@ -148,6 +148,8 @@ function* allOnGround(records: Records): Generator<OnGround> {
       });
       yield { held, on, place: ['of'], life, lasts: ['life'], carried };
     }
+    // The plate that carries a piece of ground is that of its thing, which says it.
+    if (held.value.kind === 'ground') yield { held, on, place: ['of'], life, lasts: ['life'], carried: [] };
     if (held.value.kind !== 'lines') continue;
     for (const [at, line] of held.value.lines.entries()) {
       if (!('points' in line)) continue;

@@ -1,0 +1,220 @@
+import { type OfAnyKind, ofAnyKind, substance } from './any-part.ts';
+import { type Building, building, type Style, styles, withStyles } from './buildings.ts';
+import { metres } from './places.ts';
+import { type Offset, offset } from './plane.ts';
+import {
+  andThen,
+  eachNamed,
+  type Given,
+  inside,
+  list,
+  name,
+  number,
+  oneForm,
+  oneOf,
+  optional,
+  type Path,
+  type Reader,
+  record,
+  say,
+} from './reading.ts';
+import type { Terms } from './release.ts';
+import { type Life, life } from './time/life.ts';
+
+/*
+ * A piece of ground, as it is seen from close by: how high it lies, what covers it, and what is built on it.
+ *
+ * It belongs to a thing that lies on the ground of a body, such as a town, and the place of that thing is its middle.
+ * All of it is told in metres from there (`plane.ts`). It goes with the plate that carries its thing.
+ */
+export interface Ground extends OfAnyKind<'ground'> {
+  /** How wide it is, in metres. It is round. */
+  readonly across: number;
+  /** The way that is up in every picture of it, in degrees from north toward east. */
+  readonly heading: number;
+  /** The size in metres of the smallest thing that its layers show. */
+  readonly detail: number;
+  /** Without them it is flat, at the height of its thing. */
+  readonly heights?: Heights;
+  /** What covers it, from the lowest layer to the highest. Where none lies, the maps of the body show. */
+  readonly layers: readonly GroundLayer[];
+  /** What the buildings on it have in common, and the buildings. */
+  readonly styles: readonly Style[];
+  readonly buildings: readonly Building[];
+}
+
+/** Heights at even steps both ways, in metres above the ball of the body. Between them the ground goes over smoothly. */
+export interface Heights {
+  /** How far one lies from the next, in metres. */
+  readonly apart: number;
+  /** The rows from north to south, each from west to east. The middle of them all is the middle of the ground. */
+  readonly rows: readonly (readonly number[])[];
+}
+
+export interface GroundLayer {
+  readonly name: string;
+  readonly look: string;
+  /** Whether every view shows it, or only a view that names it among its layers. */
+  readonly shown: 'always' | 'when asked';
+  readonly material?: string;
+  readonly shapes: readonly GroundShape[];
+}
+
+/** A piece of a layer: all that lies inside a line, or a way of some width, such as a road. */
+export type GroundShape = Patch | Way;
+
+interface Lasting {
+  /** Whether the line goes round its corners smoothly, as a shore does, or bends in each of them. */
+  readonly bends: 'smoothly' | 'sharply';
+  /** When it is there. Without this, for as long as the ground is. */
+  readonly life?: Life;
+}
+
+export interface Patch extends Lasting {
+  readonly outline: readonly Offset[];
+}
+
+export interface Way extends Lasting {
+  readonly along: readonly Offset[];
+  /** Its width in metres. */
+  readonly width: number;
+}
+
+/** No layer goes by these, because the pages of a ground call something else so. */
+const TAKEN = ['heights', 'sky'];
+
+export function ground(terms: Terms): Reader<Ground> {
+  const lasting = { bends: optional(oneOf('smoothly', 'sharply'), 'sharply'), life: optional(life(terms)) };
+  const layer = record<GroundLayer>({
+    name: andThen(name, (name, given) => {
+      if (!TAKEN.includes(name)) return name;
+      return say(given, `The name "${name}" is taken in every ground. Give this layer another.`);
+    }),
+    look: name,
+    shown: optional(oneOf('always', 'when asked'), 'always'),
+    material: optional(substance('Where a layer is made of nothing, leave "material" out.')),
+    shapes: list(
+      oneForm<GroundShape>({
+        outline: record<Patch>({ outline: list(offset, 3), ...lasting }),
+        along: record<Way>({ along: list(offset, 2), width: metres, ...lasting }),
+      }),
+    ),
+  });
+  const fields = record<Ground>({
+    ...ofAnyKind('ground', terms, 'heights', 'layers', 'buildings'),
+    name: (given) => {
+      if (given.value === undefined) return 'ground';
+      return say(given, 'A thing has one ground, so it goes by no name of its own. Leave the "name" out.');
+    },
+    across: metres,
+    heading: optional(
+      number('degrees, from 0 up to 360', (angle) => angle >= 0 && angle < 360),
+      0,
+    ),
+    detail: metres,
+    heights: optional(heights),
+    layers: optional(eachNamed(layer, 0), []),
+    styles: optional(styles, []),
+    buildings: optional(list(building(terms), 0), []),
+  });
+  return andThen(fields, (ground, given) => {
+    withStyles(ground.buildings, ground.styles, given);
+    withinIt(ground, given);
+    return ground;
+  });
+}
+
+const heights: Reader<Heights> = andThen(
+  record<Heights>({
+    apart: metres,
+    rows: list(
+      list(
+        number('metres above the ball of the body', () => true),
+        2,
+      ),
+      2,
+    ),
+  }),
+  (heights, given) => {
+    const across = heights.rows[0]?.length;
+    const other = heights.rows.findIndex((row) => row.length !== across);
+    if (other < 0) return heights;
+    return say(
+      inside(given, 'rows', other),
+      `This row holds ${heights.rows[other]?.length} heights, and the first holds ${across}. Give each row as many.`,
+    );
+  },
+);
+
+/** Refuses what lies outside of the ground that it is told of, and heights that do not reach over all of it. */
+function withinIt({ across, heights, layers, buildings }: Ground, given: Given): void {
+  const reach = across / 2;
+  for (const { at, path } of placesIn(layers, buildings)) {
+    const far = Math.sqrt(at[0] * at[0] + at[1] * at[1]);
+    if (far <= reach) continue;
+    say(
+      inside(given, ...path),
+      `This place lies ${Math.round(far)} m from the middle, and the ground reaches ${reach} m. Move it, or give a wider ground.`,
+    );
+  }
+  if (!heights) return;
+  const { apart, rows } = heights;
+  for (const [field, count] of [
+    ['rows', rows.length],
+    ['heights in a row', rows[0]?.length ?? 0],
+  ] as const) {
+    if ((count - 1) * apart >= across) continue;
+    say(
+      inside(given, 'heights', 'rows'),
+      `The ${count} ${field} reach over ${(count - 1) * apart} m, and the ground is ${across} m wide. Give more of them.`,
+    );
+  }
+}
+
+/** Every place that a ground names, with the way to it. */
+function* placesIn(
+  layers: readonly GroundLayer[],
+  buildings: readonly Building[],
+): Generator<{ readonly at: Offset; readonly path: Path }> {
+  for (const [l, { shapes }] of layers.entries()) {
+    for (const [s, shape] of shapes.entries()) {
+      const [field, line] = 'outline' in shape ? ['outline', shape.outline] : ['along', shape.along];
+      for (const [p, at] of line.entries())
+        yield { at, path: ['layers', l, 'shapes', s, field as string, p] };
+    }
+  }
+  for (const [b, { outline }] of buildings.entries()) {
+    for (const [p, at] of outline.entries()) yield { at, path: ['buildings', b, 'outline', p] };
+  }
+}
+
+/**
+ * How high a piece of ground lies at a place, in metres above the ball. Between four heights it goes over smoothly, by
+ * the curve that comes through each of them (Catmull and Rom, 1974). Past the last row it keeps on level.
+ */
+export function heightAt({ apart, rows }: Heights, [east, north]: Offset): number {
+  const [down, over] = [rows.length, rows[0]?.length ?? 0];
+  const column = east / apart + (over - 1) / 2;
+  const row = (down - 1) / 2 - north / apart;
+  const [left, top] = [Math.floor(column), Math.floor(row)];
+  const [toRight, toBottom] = [curve(column - left), curve(row - top)];
+  let height = 0;
+  for (const [r, ofRow] of toBottom.entries()) {
+    const held = rows[Math.min(down - 1, Math.max(0, top - 1 + r))] ?? [];
+    for (const [c, ofColumn] of toRight.entries()) {
+      height += ofRow * ofColumn * (held[Math.min(over - 1, Math.max(0, left - 1 + c))] ?? 0);
+    }
+  }
+  return height;
+}
+
+/** How much each of four numbers in a row counts at a share of the way from the second to the third. */
+function curve(share: number): readonly [number, number, number, number] {
+  const [square, cube] = [share * share, share * share * share];
+  return [
+    (2 * square - cube - share) / 2,
+    (3 * cube - 5 * square + 2) / 2,
+    (4 * square - 3 * cube + share) / 2,
+    (cube - square) / 2,
+  ];
+}

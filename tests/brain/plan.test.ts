@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import type { Id } from '../../contract/names.ts';
 import type { View } from '../../contract/view.ts';
 import { turnBy } from '../../engine/brain/hand.ts';
-import { choose, zoomTo } from '../../engine/brain/moves.ts';
+import { choose } from '../../engine/brain/moves.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import { isSettled, type Plan, SIGN, type Spot, type ThingSeen } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
@@ -15,7 +15,7 @@ import { frameOf, groundAxes, middleOf } from '../oracles/pin.ts';
 import { toNumber } from '../oracles/precise.ts';
 import { type Axes, dot } from '../oracles/vectors.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
-import { blockOf, knownIn, NOTHING_HELD, wayTo, withAll } from './known.ts';
+import { blockOf, knownIn, NOTHING_HELD, wayTo, widthTo, withAll } from './known.ts';
 import { type Lots, lotsOf, WINDOW } from './views.ts';
 
 /** What a picture may be off by, in widths of it, from what is rounded off. It is far less than a pixel. */
@@ -179,7 +179,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       const width = Math.min(largest, Math.max(smallest, view.width * (lots.isSo() ? step : 1 / step)));
       const deep = depthOfGround(view);
       const drag = 1e-10;
-      const next = lots.isSo(3) ? turnBy(known, view, WINDOW, [drag, -drag]) : zoomTo(known, view, width);
+      const next = lots.isSo(3) ? turnBy(known, view, WINDOW, [drag, -drag]) : widthTo(known, view, width);
       const [before, after] = [view, next].map((side) => planOf(known, side, WINDOW)) as [Plan, Plan];
       const words = JSON.stringify([view, next]);
       const far = deep + wayToGo(view);
