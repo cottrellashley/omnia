@@ -38,6 +38,14 @@ export function sharedBy(one: Area, other: Area): Area | undefined {
   return { dates: { from, to }, widths: widthsBetween(least, most) };
 }
 
+/** What lies in an area, each piece of it cut off at the edges. */
+export function within<Any extends Area>(whole: Area, areas: readonly Any[]): Any[] {
+  return areas.flatMap((area) => {
+    const shared = sharedBy(whole, area);
+    return shared ? [{ ...area, ...shared }] : [];
+  });
+}
+
 /** The end of some widths. Those that go up to the top of the ruler end nowhere. */
 export function topOf({ to = Number.POSITIVE_INFINITY }: Widths): number {
   return to;
