@@ -9,17 +9,19 @@ struct Cover {
   // How smooth it is, and how fast it rises to the right and up. Then again how much it covers. The look of the ball that
   // lies under all else does not count there.
   @location(1) rest: vec4f,
-  // How much of the light of the street lamps falls on it at night. The picture keeps the first of these numbers alone.
+  // How much of the light of the street lamps falls on it at night, and how strong the ink is that lies on it. The picture
+  // keeps the first two of these numbers alone.
   @location(2) lamps: vec4f,
 }
 
 // Something that covers so much of a pixel. `leans` is how fast it rises to the right and up, against ground that lies
-// level, and `lamps` how much of the light of the street lamps falls on it at night, from 0 to 1.
-fn covering(colour: vec3f, gloss: f32, leans: vec2f, lamps: f32, much: f32) -> Cover {
+// level. `lamps`: how much of the light of the street lamps falls on it at night, and how strong the ink is that lies on it,
+// each from 0 to 1.
+fn covering(colour: vec3f, gloss: f32, leans: vec2f, lamps: vec2f, much: f32) -> Cover {
   return Cover(
     vec4f(sqrt(colour), 1) * much,
     vec4f(gloss, told_leans(leans), 1) * much,
-    vec4f(lamps, 0, 0, 1) * much,
+    vec4f(lamps, 0, 1) * much,
   );
 }
 

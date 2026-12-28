@@ -5,9 +5,9 @@ struct Surface {
   // Which thing it is, by its number in the plan. 0 is nothing at all. What stands on the ground of a thing has the number
   // of that thing, together with ON_GROUND. The ground that is raised there has LAND besides.
   thing: u32,
-  // Where on the thing it lies, as two shares from 0 to 1. Of what stands on the ground, the first says how much it sees
-  // of the sky and of the lamp, as `sky_and_lamp` tells it. The second says where the nearest edge of its face runs, as
-  // `told_edge` does.
+  // Two shares from 0 to 1. The first says how much it sees of the sky and of the lamp, as `sky_and_lamp` tells it. Of what
+  // stands on the ground, the second says where the nearest edge of its face runs, as `told_edge` does. Of a ball, and of the
+  // ground itself, it says how strong the ink is that lies there.
   spot: vec2f,
   // Which way it faces: to the right, up, and toward the eye. Its length is 1.
   faces: vec3f,
@@ -57,6 +57,21 @@ fn lamp_left(surface: Surface) -> f32 {
 
 fn told_of_light(surface: Surface) -> u32 {
   return u32(round(surface.spot.x * 65535));
+}
+
+// Water is told by how smooth it is. All else on the ground is duller than 0.3, and open water is smoother than 0.8. So on
+// the edge of water the share of a pixel that it covers can be told as well.
+fn wet_in(gloss: f32) -> f32 {
+  return saturate((gloss - 0.3) / 0.4);
+}
+
+// In ink and colour water is told a little duller beside a shore. This says how near that is, from 0 to 1.
+fn gloss_near_shore(near: f32) -> f32 {
+  return 0.8 - 0.1 * near;
+}
+
+fn near_shore_in(gloss: f32) -> f32 {
+  return saturate((0.8 - gloss) / 0.1);
 }
 
 // How much deeper the picture holds a ball than it lies, where some of its ground lies so far under it. So the ball never

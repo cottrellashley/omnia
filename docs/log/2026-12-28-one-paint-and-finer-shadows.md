@@ -1,0 +1,5 @@
+# One paint for every scale, ink along the shore, and finer shadows
+
+A piece of [change 0020](../changes/0020-the-near-ground-drawn.md), on 28 December 2026.
+
+The whole way from the satellite down to a wall has one paint now. Washes have a fine grain, and water lies in long strokes in the way of the wind, as large in the picture of a city as in that of a coast. Before, only the globe had them. A dark line runs along every shore, at piers and under bridges too, and the water beside it is a little paler. Lawns are calmer. Their green and that of the water were measured from the still that the owner chose. Shadows are up to ten times as fine close by, so a straight roof throws a straight edge, and the shadow of a tree shows its leaves. All of it is proved on the software chip: the paint and the shadows stay on the ground while the view slides, and the edge of a shadow is straight to less than a pixel beside a tower of 700 m. How long it takes has not been measured on a laptop. The decision notes are [D-0175](../decisions/0175-one-paint-for-every-scale.md) and [D-0176](../decisions/0176-the-lamp-shows-what-the-eye-sees.md).

@@ -1,5 +1,8 @@
 import { expect, test } from 'vitest';
+import type { Id } from '../../contract/names.ts';
+import type { Plan, Spot } from '../../engine/plan/plan.ts';
 import { penFor, strengthAt } from '../../engine/shared/ink.ts';
+import { riseInTheMiddle } from '../../engine/shared/light.ts';
 
 /* The pen that lays the lines of ink, without a chip. */
 
@@ -23,4 +26,20 @@ test('lines are whole up to 3 km, fall off without a jump, and a fifth of them i
     expect(before - now).toBeLessThan(0.02);
     before = now;
   }
+});
+
+test('the hour of the ink is that of the ground in the middle of the picture', () => {
+  const [ground, sun] = ['block:made-up/ground' as Id, 'block:made-up/sun' as Id];
+  // The ground faces the eye, and its body reaches 4 widths down.
+  const things = [{ thing: ground, at: [0, 0, -4] }] as unknown as Plan['things'];
+  const centre = { thing: ground } as NonNullable<Plan['centre']>;
+  const rise = (at: Spot) => {
+    const lamps = [{ thing: sun, at, radius: 1, watts: 1, kelvin: 5800 }] as unknown as Plan['lamps'];
+    return riseInTheMiddle({ centre, things, lamps });
+  };
+  expect(rise([0, 0, 996])).toBeCloseTo(1, 9);
+  expect(rise([1000, 0, -4])).toBeCloseTo(0, 9);
+  expect(rise([0, 0, -1004])).toBeCloseTo(-1, 9);
+  expect(rise([800, 0, 596])).toBeCloseTo(0.6, 9);
+  expect(riseInTheMiddle({ centre, things, lamps: [] })).toBe(-1);
 });
