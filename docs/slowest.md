@@ -32,6 +32,7 @@ None of these numbers is a measure in the sense of [limits.md](limits.md), becau
 
 | Where | Before | Now | How |
 |---|---|---|---|
+| Everywhere, once somebody had been down in New York and out again | 30 pictures a second with a sixth of the pixels, for as long as the page was open | Not ridden yet | No time is believed that an older picture left behind ([the log](log/2026-12-28-smoother-on-the-way-in.md)) |
 | A first visit | 5.9 s until the first picture | 1.6 to 1.7 s | [D-0166](decisions/0166-the-first-picture-waits-for-a-globe-alone.md) |
 | From 22,000 km out to a million light-years | 9 to 12 ms of the chip for a picture | 3 to 5 ms | [D-0167](decisions/0167-a-glow-in-parts.md) |
 | Everywhere | 522 MiB on the chip | 357 in space, and up to 457 in New York | [D-0168](decisions/0168-room-by-need.md) |

@@ -12,6 +12,8 @@ Then the large join of that day was measured on the same machine, and that showe
 
 **From 11 to 6 km a picture took 9 ms of the chip.** The globe was worked out a second time under all of the ground, also where nobody sees it, and streets were painted far past the edge of the picture. Now both are done only where they show: 6.6 ms at 6 km, and 7.1 at 11 ([D-0169](../decisions/0169-the-ball-under-the-ground.md)). No pixel of any picture changed.
 
+**On the way back out Omnia fell to 30 pictures a second, with a sixth of the pixels, and stayed there.** The chip was not too slow. On its way out of New York nobody is left in the streets, and the step that looks for people ran without any work. A chip may write no time down for such a step, so the time of an older picture still stood there. The engine believed it, and thought that a picture took three seconds. Now that step does not run where there is nobody, and no time is believed that an older picture left behind (`engine/gpu/timers.ts`).
+
 **Bare sea showed for a moment where there is land.** That was so on a globe whose picture from above had not come yet, though the coarser land under it was there. Now that land shows.
 
 **The first visit of all is shorter.** Before the first picture 10 shaders are built, and it was 15. Building them takes 1.06 s, and took 1.76. A link into New York waits only for the shaders that its own picture is drawn with ([D-0166](../decisions/0166-the-first-picture-waits-for-a-globe-alone.md)).

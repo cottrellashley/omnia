@@ -45,6 +45,8 @@ The cover and the ball under it, measured in the same way on the join of 28 Dece
 
 At 8 km the ground was on its way up in that join. There the ball shows through all of it, so only the part past the picture is saved.
 
+**What was tried and left out.** The ball could be worked out only under the pixels where some street or park lies. That saves 0.7 ms of 8.0 at 8 km. But whoever looks for a shore reads the pixels beside its own as well. Where the ball was missing there, a line of ink ran through open water.
+
 ## What it gives up
 
 Two more shaders for the ball, which are built behind the pictures together with all that draws the ground close by.
