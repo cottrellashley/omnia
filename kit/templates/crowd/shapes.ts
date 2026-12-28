@@ -1,6 +1,6 @@
 /*
- * Shapes made of flat faces, for all that is there by the many: boats, cars, lamps and people. They stand here in metres,
- * and nothing in them knows of a chip.
+ * Shapes made of faces, for all that is there by the many: boats, cars, lamps and people. They stand here in metres, and
+ * nothing in them knows of a chip.
  */
 
 /** A place on a thing, in metres from its middle on the ground: to its right, ahead, and up. */

@@ -232,7 +232,7 @@ None of this is a time. The reads are counted, and the bytes come from real plac
 
 - **The four marks, names, people and the changes of time** in this look.
 - **Other materials close by** than brick: stone, glass in a frame of steel, concrete, wood, plaster, metal, asphalt, leaves, grass and water.
-- **Other parts close by** than a brick front: iron stairs, shops, tiled roofs, glass towers, trees, cars and people.
+- **Other parts close by** than a brick front: iron stairs, shops, tiled roofs and glass towers. Trees, cars and people are drawn ([D-0137](decisions/0137-what-is-there-by-the-many-close-by.md)).
 - Deserts, high mountains and snow at the fixed tilt. Seasons and weather.
 - A thing of uneven shape that a person turns freely, such as a sample.
 - Any script but Latin capitals.
