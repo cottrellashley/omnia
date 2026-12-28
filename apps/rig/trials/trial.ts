@@ -2,7 +2,7 @@ import limits from '../../../limits/limits.json' with { type: 'json' };
 import type { Bench } from '../bench.ts';
 import type { Spread } from '../spread.ts';
 
-/** The ten trials, by the names that limits/limits.json has for them. */
+/** The trials, by the names that limits/limits.json has for them. */
 export type TrialName = keyof (typeof limits)['trials'];
 export const TRIALS = Object.keys(limits.trials) as TrialName[];
 /** The ones whose number is told by the timer of the chip. A browser that offers none leaves them without a number. */

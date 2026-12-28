@@ -47,7 +47,7 @@ export function accountOf(numbers: Numbers): Account {
       ...(reasons.length > 0 ? ['THESE NUMBERS DO NOT COUNT.', ...reasons, ''] : []),
       ...aboutRun(numbers),
       '',
-      ...tableOf('The ten trials', trials),
+      ...tableOf('The trials', trials),
       ...journeys.flatMap(({ name, verdicts }) => ['', ...tableOf(`The journey ${name}`, verdicts)]),
       '',
       ...tableOf('A lost chip', [loss]),

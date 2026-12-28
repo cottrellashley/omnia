@@ -8,6 +8,7 @@ import { type Ridden, ride } from './journeys/ride.ts';
 import { journeyIn } from './journeys/way.ts';
 import { loseChip } from './lost.ts';
 import type { Rhythm } from './pictures.ts';
+import { ground } from './trials/ground.ts';
 import { held } from './trials/held.ts';
 import { pixel } from './trials/pixel.ts';
 import { sending } from './trials/sending.ts';
@@ -26,6 +27,7 @@ const TRIALS = {
   shaders,
   pixel,
   unpacking,
+  ground,
   held,
 } satisfies Record<Exclude<TrialName, 'first'>, Trial>;
 

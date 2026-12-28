@@ -3,19 +3,12 @@ import limits from '../../../limits/limits.json' with { type: 'json' };
 import { amount, type Bench } from '../bench.ts';
 import { film } from '../film.ts';
 import { ALL_GAS, buildGas } from '../shapes/gas.ts';
+import { buildGround, makeGroundTiles } from '../shapes/ground.ts';
 import { buildInk } from '../shapes/ink.ts';
 import { shareDrawn } from '../shapes/share.ts';
-import {
-  buildCopies,
-  buildGround,
-  type Eye,
-  FIELD,
-  makeEyes,
-  makeInner,
-  surfacesPass,
-} from '../shapes/surfaces.ts';
-import { again, timeOne, type Work } from '../timing.ts';
-import type { Readings, Trial } from './trial.ts';
+import { buildCopies, type Eye, FIELD, makeEyes, makeInner, surfacesPass } from '../shapes/surfaces.ts';
+import { again, type Took, timeOne, type Work } from '../timing.ts';
+import type { Trial } from './trial.ts';
 
 /* The four trials that time the chip on plain shapes. */
 
@@ -30,12 +23,13 @@ const WHOLE_FIELD: Eye = { middle: [0, 0], reach: [885, 498], lamp: LAMP };
 export const filling: Trial = async (bench) => {
   const { chip } = bench;
   const { eyes, inner, size } = look(bench, WHOLE_FIELD);
+  const tiles = makeGroundTiles(chip, eyes, amount(bench, FIELD.tilesAcross ** 2, 4));
   const [ground, domes, gas] = await Promise.all([
-    buildGround(chip, eyes, { tiles: amount(bench, FIELD.tilesAcross ** 2, 4), squares: 8 }),
+    buildGround(chip, tiles, { squares: 8 }),
     buildCopies(chip, eyes, amount(bench, trials.copies.copies, 50)),
     buildGas(chip, eyes, { width: size.width / 2, height: size.height / 2, steps: 8, pile: [2, 2, 1] }),
   ]);
-  const beneath = [surfacesPass('surfaces', inner, [ground.shape, domes]), gas.pass('gas')];
+  const beneath = [surfacesPass('surfaces', inner, [ground, domes]), gas.pass('gas')];
   await film(bench, { passes: beneath, enough: (drawn) => drawn > 0 });
 
   const { widthPixels, heightPixels } = trials.filling;
@@ -64,14 +58,35 @@ export const gas: Trial = async (bench) => {
 };
 
 export const heights: Trial = async (bench) => {
-  const { tiles, acrossSquares } = trials.heights;
-  // The tiles fill the field row by row from its near edge, and the eye looks at the middle of those that there are.
-  const rows = Math.ceil(tiles / FIELD.tilesAcross);
+  const { chip } = bench;
+  const { acrossSquares } = trials.heights;
+  // The tiles lie row by row from the near edge of the field on, and the eye looks at the middle of those that there are.
+  const rows = Math.ceil(trials.heights.tiles / FIELD.tilesAcross);
   const middle = 0.5 * (rows - FIELD.tilesAcross) * FIELD.side;
   const { eyes, inner } = look(bench, { middle: [0, middle], reach: [640, 360], lamp: LAMP });
-  const ground = await buildGround(bench.chip, eyes, { tiles, squares: amount(bench, acrossSquares, 8) });
-  return timeDrawing(bench, again(surfacesPass('ground', inner, [ground.shape])), inner.identities, 95);
+  const tiles = makeGroundTiles(chip, eyes, trials.heights.tiles);
+  const timed = async (squares: number, isPlain: boolean) => {
+    const ground = await buildGround(chip, tiles, { squares: amount(bench, squares, squares / 8), isPlain });
+    return timeDrawing(bench, again(surfacesPass('ground', inner, [ground])), inner.identities, 95);
+  };
+  const whole = await timed(acrossSquares, false);
+  // Two lighter grounds tell which part of the work costs what. Without them the number stands all the same.
+  const plain = await timed(acrossSquares, true).catch(() => undefined);
+  const coarse = await timed(acrossSquares / 2, false).catch(() => undefined);
+  return {
+    ...whole,
+    also: {
+      ...whole.also,
+      ...(plain && { 'ms where a pixel reads nothing of its tile': middleOf(plain) }),
+      ...(coarse && { [`ms with ${acrossSquares / 2} squares along a tile`]: middleOf(coarse) }),
+    },
+  };
 };
+
+/** What the timer of the chip says in the middle case, or the clock of the thread where there is no timer. */
+function middleOf({ ms, also }: Took): number {
+  return ms?.middle ?? also['ms by the clock of the thread'] ?? 0;
+}
 
 /** An eye that looks at one place, and the pictures that it is drawn into. */
 function look(bench: Bench, eye: Eye) {
@@ -86,7 +101,7 @@ function look(bench: Bench, eye: Eye) {
  * Times some work, and then looks at what it drew. A driver that draws nothing is quick as well. So the time counts
  * only where at least so many of every hundred pixels hold something.
  */
-async function timeDrawing(bench: Bench, work: Work, picture: GPUTexture, least: number): Promise<Readings> {
+async function timeDrawing(bench: Bench, work: Work, picture: GPUTexture, least: number): Promise<Took> {
   const took = await timeOne(bench, work);
   const share = await shareDrawn(bench.chip, picture);
   // A tiny run has few things to draw, and they cover little.

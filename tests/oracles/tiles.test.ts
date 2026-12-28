@@ -83,24 +83,28 @@ test('agrees with a globe that is looked at point by point', () => {
   }
 });
 
-test('a picture holds about 30 tiles after a change of level, and about 85 before the next', () => {
-  const random = randomWholes(6n);
-  const counts = (pixel: number) => {
-    // The picture is 1280 pixels across and 720 down, and a pixel of level 7 is the measure.
-    const size = ((Math.PI / 2 / 2 ** 7 / 256) * pixel) / 2;
-    return Array.from({ length: 200 }, () => {
-      const latitude = Math.asin(random(-1000, 1001) / 1000) / DEGREE;
-      return tilesSeen(above([random(-180, 180), latitude], 1280 * size, 720 * size), 7).length;
-    });
-  };
-  const mean = (all: readonly number[]) => all.reduce((sum, count) => sum + count, 0) / all.length;
-  const [after, before] = [counts(1), counts(1.999)];
-  expect(mean(after)).toBeGreaterThan(25);
-  expect(mean(after)).toBeLessThan(32);
-  expect(mean(before)).toBeGreaterThan(80);
-  expect(mean(before)).toBeLessThan(90);
-  expect(Math.max(...before)).toBeLessThan(130);
-});
+test.for([
+  { from: 'straight above', lean: 0, after: 27, before: 87, most: 110 },
+  { from: 'the fixed tilt', lean: 45, after: 36, before: 117, most: 145 },
+])(
+  'a picture from $from holds about $after tiles after a change of level, and about $before before the next',
+  (seen) => {
+    const random = randomWholes(6n);
+    const counts = (pixel: number) => {
+      // The picture is 1280 pixels across and 720 down, and a pixel of level 7 is the measure.
+      const size = ((Math.PI / 2 / 2 ** 7 / 256) * pixel) / 2;
+      return Array.from({ length: 200 }, () => {
+        const latitude = Math.asin(random(-1000, 1001) / 1000) / DEGREE;
+        return tilesSeen(above([random(-180, 180), latitude], 1280 * size, 720 * size, seen.lean), 7).length;
+      });
+    };
+    const mean = (all: readonly number[]) => all.reduce((sum, count) => sum + count, 0) / all.length;
+    const [after, before] = [counts(1), counts(1.999)];
+    expect(Math.abs(mean(after) - seen.after)).toBeLessThan(1.5);
+    expect(Math.abs(mean(before) - seen.before)).toBeLessThan(3);
+    expect(Math.max(...before)).toBeLessThanOrEqual(seen.most);
+  },
+);
 
 describe.for(WORLDS)('tiny world %s', (name) => {
   const world = tinyWorld(name);
