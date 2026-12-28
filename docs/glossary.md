@@ -7,7 +7,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | Word | Means |
 |---|---|
 | The block | The whole prepared universe: everything that is known, at every date, as data. Nothing in it is simulated while a person watches |
-| A release | One cooked edition of the block. It names its data, the engine that draws it and the look, and holds its present instant, the two ends of its ruler and its first view |
+| A release | One cooked edition of the block. It names its data, the engine that draws it and the look. It holds its start, which is that of the root of its tree, its present instant, the two ends of its ruler and its first view |
 | A thing | Something that can be in the block: a galaxy, a planet, a town, a building. It has an id, a life, a place and a rank |
 | A happening | Something that took place: a moment or a span, with a rank and sources. It may have a picture, or none |
 | A moment | A happening that is over within one nanosecond |
@@ -49,7 +49,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A finer clock | A clock that one happening carries, for steps shorter than a nanosecond or counted from its own start |
 | The pace | How much of the block's time passes in one second of watching |
 | The line of time | The control that moves the date. The page draws it |
-| A link | A view with the pace at zero, written as an address |
+| A link | A view with the pace at zero, written as an address. The same view is always written as the same link |
 | A window | The size of the picture in pixels, the quality in force, and the phase of the beat |
 | The beat | The clock that specimens and gentle loops move on. It is no part of the date |
 | A picture | What is drawn for one view and one window |

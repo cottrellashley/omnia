@@ -1,6 +1,6 @@
 import { shown } from './checked.ts';
 
-/** The way to a value inside a record: names of fields, and places in lists. */
+/** The way to a value inside a record: names of fields, and in a list a place, or the very word that stands there. */
 export type Path = readonly (string | number)[];
 
 /** What is wrong with a value, in plain words, and where the value stands. */
@@ -178,6 +178,21 @@ export function eachNamed<Entry extends { readonly name: string }>(
       inside(given, twice, 'name'),
       `The name "${names[twice]}" is taken in this list. Give another.`,
     );
+  });
+}
+
+/**
+ * Reads a list whose order says nothing. It comes out in the order of its words, so that the same entries never make two
+ * different lists. Each of them stands in it once.
+ */
+export function inAnyOrder<Entry>(
+  item: Reader<Entry>,
+  wordsOf: (entry: Entry) => string,
+): Reader<readonly Entry[]> {
+  return andThen(list(item, 0), (entries, given) => {
+    const twice = repeatIn(entries.map(wordsOf));
+    if (twice < 0) return entries.toSorted((a, b) => (wordsOf(a) < wordsOf(b) ? -1 : 1));
+    return say(inside(given, twice), `${shown(entries[twice])} is given twice here. Keep one of the two.`);
   });
 }
 

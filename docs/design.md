@@ -80,7 +80,7 @@ A view is the whole state of where a person is. Links, photographs, saved plans,
 | The layers | Which layers are shown beside those that always are: sets of data, filters on them, and what a map shows only when asked, such as borders |
 | The marks | Which things are marked, and in which named style |
 
-A link is a view with the pace at zero.
+A link is a view with the pace at zero. The same view is always written as the same link. An opened link is held against the release before anything is shown: its width lies on the ruler, its date lies between the start and the present, and the release has the thing, the ground and the plate that it asks for. Where that is not so, the first view opens, and the page says in plain words what was wrong with the link (assumed: question 28). Decision note [D-0043](decisions/0043-an-opened-link-fits-its-release.md) says what shows each fault.
 
 A window is the size of the picture in pixels, the quality in force, and the phase of the beat that specimens and gentle loops move on. A picture follows from a view and a window, and from nothing else. That is promised only of a settled picture: one for which everything it needs has arrived. A live picture may be coarser than a settled one, and never shows another date. So any view can be opened directly, and drawn again in a test.
 
@@ -504,7 +504,7 @@ Everything the engine holds fits in a room of a fixed size, counted from the eng
 
 ### What a release is
 
-A release names its data, the engine that draws it, and the look. It holds the root of the directory, the present instant, the two ends of the ruler, the clocks, and the first view a visitor sees. Old releases are kept for as long as the owner chooses.
+A release names its data, the engine that draws it, and the look. It holds the root of the directory, the instant at which it starts, the present instant, the two ends of the ruler, the clocks, and the first view a visitor sees. Old releases are kept for as long as the owner chooses.
 
 ## What the universe tells
 

@@ -53,18 +53,23 @@ function repeatsIn(document: Document.Parsed): { message: string; pos: [number, 
   return found;
 }
 
-/** Where a value stands in its file: at the name of its field, or at the start of its place in a list. */
+/** Where a value stands in its file: at the name of its field, or at its place in a list. */
 function positionOf(path: Path, { contents }: Document.Parsed): number {
   let held: unknown = contents;
   let position = startOf(held);
   for (const step of path) {
     const field = isMap(held) ? held.items.find(({ key }) => isScalar(key) && key.value === step) : undefined;
-    const item = isSeq(held) ? held.items[Number(step)] : undefined;
+    const item = isSeq(held) ? held.items.find((item, at) => at === step || isWord(item, step)) : undefined;
     if (field === undefined && item === undefined) break;
     position = startOf(field?.key ?? item);
     held = field?.value ?? item;
   }
   return position;
+}
+
+/** Whether a word of a list is the one that is meant. A number in a path is always a place, and never what stands there. */
+function isWord(item: unknown, step: string | number): boolean {
+  return typeof step === 'string' && isScalar(item) && item.value === step;
 }
 
 function startOf(node: unknown): number {

@@ -25,6 +25,13 @@ describe.for(WORLDS)('tiny world %s', (name) => {
     expect(carried.length).toBeGreaterThan(0);
   });
 
+  test('starts with the root of its tree', () => {
+    const { release, things } = tinyWorld(name);
+    const root = things.find(({ parent }) => parent === undefined);
+    expect(release.start).toEqual(root?.life.start.date);
+    expect(compareDates(release.start, release.present)).toBeLessThan(0);
+  });
+
   test('holds together with any one happening taken out', () => {
     const { happenings } = tinyWorld(name);
     for (const { id } of happenings) {
