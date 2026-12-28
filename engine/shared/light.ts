@@ -6,6 +6,7 @@ import type { Chip } from '../gpu/chip.ts';
 import type { DrawPass } from '../gpu/passes.ts';
 import { makeBufferPool } from '../gpu/pools.ts';
 import { buildShader } from '../gpu/shaders.ts';
+import { risenIn } from '../plan/land.ts';
 import type { Lamp, Plan, Spot } from '../plan/plan.ts';
 import { toldOf } from '../plan/waiting.ts';
 import airCode from './air.wgsl?raw';
@@ -48,7 +49,7 @@ export class LightNumbers {
       const lamps = lampsOn(thing, middle, plan.lamps);
       this.#counts.set([this.#used.lamps, 0, this.#used.shadows, 0], row + 12);
       const under = plan.lands.filter(({ on }) => on === thing).map((land) => land.under);
-      this.#bodies[row + 16] = Math.max(0, ...under);
+      this.#bodies.set([Math.max(0, ...under), risenIn(plan, thing)], row + 16);
       for (const lamp of lamps) this.#lamp(lamp, row);
       this.#shadowsOn(thing, lamps, plan, row);
       const air = airRound(ball.look, ball.from);

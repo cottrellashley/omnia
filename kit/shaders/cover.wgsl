@@ -36,6 +36,11 @@ fn cover_at(point: vec3f, eye: Eye) -> Covered {
   return Covered(colours.a, root * root, rest.x, leans_in(rest.yz));
 }
 
+// The way that something faces, once it leans so much more. `faces` has the length 1, and so has what comes out.
+fn leaning(faces: vec3f, leans: vec2f) -> vec3f {
+  return normalize(faces - vec3f(leans, -dot(leans, faces.xy) / max(faces.z, 0.05)));
+}
+
 // Where the first pixel of the picture lies in the pictures of the cover. It is a whole number of pixels from their corner.
 // So where the ground is flat, each pixel of the one is one of the others, and nothing is blurred.
 fn cover_begins(eye: Eye) -> vec2f {

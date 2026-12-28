@@ -86,10 +86,8 @@ fn fill(drawn: Drawn) -> Filled {
   let cover = cover_at(drawn.flat_ground, eye);
   // A pixel shows the land or the ball, and never half of each. The line of ink that goes there hides the steps.
   if cover.much < 0.5 { discard; }
-  let raised = normalize(drawn.faces);
   // The look of the ball may lie on it still, and that says by itself how the ground leans.
-  let leans = vec3f(cover.leans, -dot(cover.leans, raised.xy) / max(raised.z, 0.05));
-  let faces = normalize(raised - leans);
+  let faces = leaning(normalize(drawn.faces), cover.leans);
   // Its colours have soft edges already, so no edge of a face runs through it.
   let spot = vec2f(1, NO_EDGE_TOLD);
   return packed(Surface(drawn.ball | ON_GROUND | LAND, spot, faces, cover.colour, cover.gloss, vec3f(0), 1));

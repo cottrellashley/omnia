@@ -72,7 +72,9 @@ fn stand(@builtin(vertex_index) at: u32, @builtin(instance_index) face: u32) -> 
   let first = corner_of(face, 0);
   let next = corner_of(face, 1);
   drawn.turned = normalize(cross(corner_of(face, 2) - first, corner_of(face, 3) - next));
-  drawn.faces = standing.axes * drawn.turned;
+  // A roof that has not come out all the way lies flatter. A wall stands upright all the same.
+  let lies = vec3f(drawn.turned.xy * grown.z, drawn.turned.z);
+  drawn.faces = standing.axes * select(drawn.turned, normalize(lies), drawn.turned.z > 0.01);
   // Whoever stands outside a wall and looks at it has this on the right.
   let right = cross(standing.axes[2], drawn.faces);
   let behind = vec2f(right.z, standing.axes[2].z) / max(drawn.faces.z, 0.2);
@@ -97,22 +99,20 @@ fn fill(drawn: Drawn) -> Filled {
   } else {
     painted = roof_there(drawn, solid, dress, mat2x3f(across, down));
   }
-  if drawn.under.w < 1 { painted = coming_up(painted, cover_at(drawn.under.xyz, eye), drawn.under.w); }
+  var open = sky_over(face, drawn.spot.z) * painted.open;
+  var faces = drawn.faces;
+  // On the way in it comes up with its ground. So it begins as what lies there already, and turns into what it is.
+  let risen = drawn.under.w;
+  if risen < 1 {
+    let ground = cover_at(drawn.under.xyz, eye);
+    let root = mix(sqrt(ground.colour), sqrt(painted.colour), risen);
+    painted = Painted(root * root, risen * painted.glass, risen * painted.gives, 1);
+    open = mix(1, open, risen);
+    if sort != WALL && sort != BARE_WALL { faces = leaning(faces, (1 - risen) * ground.leans); }
+  }
   // The rim of a roof is narrow. What counts of it is the edge on its outer side, and that at its foot on the inner one.
-  let open = mix(1, sky_over(face, drawn.spot.z) * painted.open, drawn.under.w);
   let spot = vec2f(open, told_edge(drawn.edges, sort == RIM));
-  return packed(Surface(drawn.of_whom.z | ON_GROUND, spot, drawn.faces, painted.colour, painted.glass, painted.gives, 1));
-}
-
-// What a spot of a building shows while it comes up with its ground. It begins in the colour that lies there already.
-fn coming_up(whole: Painted, ground: Covered, risen: f32) -> Painted {
-  if ground.much <= 0 { return whole; }
-  var shown = whole;
-  let root = mix(sqrt(ground.colour), sqrt(whole.colour), risen);
-  shown.colour = root * root;
-  shown.glass *= risen;
-  shown.gives *= risen;
-  return shown;
+  return packed(Surface(drawn.of_whom.z | ON_GROUND, spot, faces, painted.colour, painted.glass, painted.gives, 1));
 }
 
 fn wall_there(drawn: Drawn, solid: Solid, dress: Dress, moves: mat2x3f) -> Painted {
