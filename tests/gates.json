@@ -161,7 +161,7 @@
   },
   "20": {
     "promise": "Lines and places hold still",
-    "theTest": "The moving town, and then the town tile, zoomed slowly through its changes of band, with a low Sun and with tiles arriving late",
+    "theTest": "The moving town, and then the town tile, zoomed slowly through its changes of band, with a low Sun and with tiles arriving late. A line that is found in the picture is followed by laying one picture over the next",
     "runsOn": "Laptops, and software chip for the counts",
     "passesWhen": "Strokes stray 0.5 pixel or less for 95% of cases. None jumps more than 1 pixel without a cause that the plan explains. A pinned point drifts 0.1 pixel or less. No side of a thing that the fixed view forbids is ever shown",
     "firstMustPass": "Milestone 0 on the moving town. Part 1b on the town tile",

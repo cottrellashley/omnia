@@ -59,6 +59,23 @@ Read on 28 December 2026: the first two for [change 0001](changes/0001-repositor
 |---|---|---|
 | [Natural Earth](https://www.naturalearthdata.com/), version 5.1.2, read on 28 December 2026 | In the public domain. It asks for nothing, not even a credit | The coasts, lakes, rivers, ice and cities of the globe in [change 0006](changes/0006-the-look-moving.md), thinned to 210 KB in `apps/look/globe/earth.json`. It goes away with that throwaway page ([D-0026](decisions/0026-the-rules-of-the-ink.md)) |
 
+### Data that the trial of today's Earth used
+
+These stand behind the stills in [look.md](look.md) ([D-0171](decisions/0171-what-todays-earth-is-made-from.md)). **None of the data is in this repository, and no source is chosen.** Which licences are welcome is question N4 of [open-questions.md](open-questions.md). Each was read on 28 December 2026, at the page that is linked.
+
+| Source | Used for | Its licence, and what it asks of whoever publishes |
+|---|---|---|
+| [Overture Maps](https://docs.overturemaps.org/attribution), buildings, roads, water and land use | Outlines of buildings, their heights where known, streets, bridges, shores and parks | [ODbL](https://opendatacommons.org/licenses/odbl/summary/). A credit: "© OpenStreetMap contributors, Overture Maps Foundation". Whoever publishes a data base made from it has to offer that under the same licence. A picture needs only the credit. Some outlines come from Microsoft (ODbL), from Google and from Esri (both CC BY 4.0) |
+| [Copernicus GLO-30](https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf) | Heights, every 30 m | Free, also for commercial use. A notice: "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved". A sentence that these organisations carry no liability. Nobody may suggest that they endorse the work |
+| U.S. Geological Survey, 3D Elevation Program, a third of an arc second | The bare ground of New York | Work of the U.S. government, in the public domain. It asks to be named. Its own page has not been read yet |
+| Copernicus Sentinel-2, mosaics of three months | The colour of the ground, every 10 m | Free, also for commercial use. A credit: "Contains modified Copernicus Sentinel data 2025" |
+| [ESA WorldCover 2021](https://worldcover2021.esa.int/download) | What covers the ground, every 10 m | CC BY 4.0. A credit: "© ESA WorldCover project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium" |
+| Meta, heights of leaves, version 2 | Where trees stand, and how high | CC BY 4.0. A credit to Meta and to Taylor Geospatial, a link to the licence, and a word on what was changed |
+| [NASA Blue Marble](https://www.visibleearth.nasa.gov/image-use-policy) | The globe from afar | Free, also for commercial use. "The only mandatory credit is NASA." |
+| [Natural Earth](https://www.naturalearthdata.com/about/) | Rivers and main roads from afar | In the public domain |
+
+[GlobalBuildingAtlas](https://tubvsig-so2sat-vm1.srv.mwn.de/terms_of_use.html) has a height for nearly every building on Earth. Its heights may not be used commercially (CC BY-NC 4.0), so it was not used.
+
 ## Public sources that the reviewers read
 
 The reviewers read these on 27 December 2026 and cite them in [review/](review/README.md). The designer has not read them again.

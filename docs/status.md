@@ -8,10 +8,10 @@ Last updated: 28 December 2026.
 
 | | |
 |---|---|
-| Milestone | 1, in two halves. Milestone 0 is built, and ends once the owner has judged the look and both laptops have run the rig |
+| Milestone | 1, in two halves. Milestone 0 is built, and ends once the owner has seen the look in motion and both laptops have run the rig |
 | The upper half | [0014: Depth in space, the glide and flights](changes/0014-depth-and-flights.md), the rest of [0012: A globe from afar](changes/0012-surface-far.md) and [0013: The system and the first crossings](changes/0013-system-and-first-crossings.md), side by side. [0017: Deep space](changes/0017-deep-space.md) beside them, and a recipe of the real Solar System |
 | The lower half | [0015: The near ground](changes/0015-the-near-ground.md) in the cook, the drawing of it, and New York from the satellite view down |
-| For both | [0019: What a recipe could not say](changes/0019-what-a-recipe-could-not-say.md) closes the gaps in the contract one by one. [0006: The look](changes/0006-the-look-moving.md) is built, and ends once the owner has judged it and both laptops have run it |
+| For both | [0019: What a recipe could not say](changes/0019-what-a-recipe-could-not-say.md) closes the gaps in the contract one by one. [0006: The look](changes/0006-the-look-moving.md) is built, and ends once both laptops have run it. The owner has since chosen another look for the ground, ink and colour ([D-0140](decisions/0140-ink-and-colour-on-the-ground.md)) |
 | The one command | Built. It checks the style, the types, the folder lines, the two scans, that nothing waits, that no shader uses what a chip gets wrong, the limits, the gates and the links, runs every test, draws pictures on a software chip, and holds each photograph against its last picture |
 | The rig | Built, in `apps/rig`, and published at https://omnia-zeta-six.vercel.app/rig/. It runs eleven trials, a journey, the loss of the chip and the films of the look, and ends in one file of numbers. It has run on a software chip, and twice on a MacBook Pro that is no measure laptop |
 | Measured numbers | None. Every limit in [limits.md](limits.md) is a proposal, and so are the eleven numbers that would change the design |
@@ -21,7 +21,7 @@ Last updated: 28 December 2026.
 | The map importer | [`tools/gather`](../CONTRIBUTING.md#when-buildings-change) can join a register of years to building outlines and their parts. A replacement takes its own place in time. Other ground layers still show one map at every date |
 | The local journey | [From a survey to a material](../CONTRIBUTING.md#from-a-survey-to-a-material), in `apps/omnia`. One WebGL 2 picture shows the globe, the satellite map, dated buildings from the engine's plan and pages, and a material on a chosen face. [D-0107](decisions/0107-from-survey-to-material.md) says what remains to join and to test |
 | The brain | Built, in `engine/plan` and `engine/brain`. It turns a view into a plan: what is there, where it lies, how strong it shows, which tiles are read at which level and date, what lights it, and which pages are missing. It also says what a click, a drag, a zoom and a date make of a view, and what to ask for next. It runs without a chip |
-| The look | Its rules are written in [look.md](look.md), and drawn in three stills and two films, at https://omnia-zeta-six.vercel.app/look/. All of it is a proposal until the owner has judged it, and no laptop has timed it. The page is in `apps/look` and is thrown away later. The engine draws no look yet |
+| The look | The owner has chosen it: light as a camera has it from space, and ink and colour on the ground. [look.md](look.md) has the rules, and stills of New York from the globe down to a brick, which a throwaway program drew. `kit/shaders/drawn.wgsl` holds the rules as code. The engine works its washes, its light and its water, and not yet its lines. No laptop has timed any of it. The two films at https://omnia-zeta-six.vercel.app/look/ show the look before. They are in `apps/look`, still run in the rig as a load, and are thrown away later |
 | The oracles | Fifteen are written, in `tests/oracles`: what exists at a date, what a ball and its ground are at a date, how large all else is that grows, what a view is about at a date, the pin and the eye, what lies inside an outline, what the layers of a map show, what the plates carry, the picture of a view, what a click, a drag, a zoom and another date do to a view, what a hand on the picture does, what a journey shows between two stops, how much shows of what stands in front, cover, and the tiles of a view |
 | The chip layer | Built, in `engine/gpu` and `engine/run`: the device and what happens when it is lost, pools, passes with their timers, and a worker or the page to draw from. It has run on a software chip only |
 | The loader | Built, in `engine/load`: the order, the gauge, the fetchers in their workers, and the faults that can be switched on. It fetches the pages of the cook into a room of a fixed size, from which the brain is answered. It has run over an imitated line, with every fault, and in the pinned Chrome. Asking for what comes next takes longer than the limit on a machine in the cloud, and that is being mended |
@@ -37,15 +37,15 @@ Last updated: 28 December 2026.
 
 **Two small worlds.** At https://omnia-zeta-six.vercel.app/omnia/ a person can move about in the first tiny world, and at https://omnia-zeta-six.vercel.app/omnia/?world=two in the second. The wheel zooms, a drag turns, a thing is chosen by its id, and the date can be set or left to run. Balls are drawn: planets, moons and stars, with their maps, their air and their light. So are their orbits, a mark for each body that is too small to be seen, and the glare of the stars. Everything else in the two worlds is told in words.
 
-**The look, as it is proposed.** A town at the fixed tilt, a globe, and a sky with a galaxy in it. Code drew all three on the software chip. The town and the cloud of the Sun can be seen moving at https://omnia-zeta-six.vercel.app/look/, in Chrome on a computer. [look.md](look.md) shows the town by night, at four widths and through its years.
+**The look, as the owner chose it.** New York at twelve widths, from the whole Earth down to four bricks. A throwaway program drew these stills on the software chip, from open maps and by rule. They are what the engine is to draw. [look.md](look.md) shows more: three hours of a day, lines from close by, and Cusco in Peru by the same rules.
 
-![A small town on a river, late in the afternoon, in ink and pale washes, with long hatched shadows](look/town.jpg)
+![Twelve stills from the whole Earth down to four bricks of one wall](look/way-down.jpg)
 
-![A globe in ink and pale washes, with the line between day and night across it, and the lamps of cities on the dark side](look/globe.jpg)
+![Streets of New York from above at a slant: brick houses, taller blocks, trees and cars, in flat colours with fine dark lines](look/new-york.jpg)
 
-![A galaxy with two bright arms, drawn in short pale strokes on a dark sheet, with three small ones far behind it](look/sky.jpg)
+*© OpenStreetMap contributors, Overture Maps Foundation. Contains modified Copernicus Sentinel data. NASA Blue Marble. Full credits stand in [sources.md](sources.md).*
 
-**The engine itself draws no look yet.** Its first picture is one lit ball, drawn by the software chip. It stands for nothing in any world. It proves that a picture gets from the engine to a screen.
+**The engine itself does not draw this yet.** Its first picture is one lit ball, drawn by the software chip. It stands for nothing in any world. It proves that a picture gets from the engine to a screen.
 
 ![One lit ball with painted bands, on a dark ground](pictures/lit-ball.png)
 
@@ -62,7 +62,7 @@ Nothing here stops the next changes from being built. These are needed before th
 | A run of the measuring page on the M1 MacBook Air | Change 0006 can end, and again at the end of part 1a | Plug the laptop in, and close every other program. Open https://omnia-zeta-six.vercel.app/rig/ in Chrome. Write which laptop it is, press Start, and leave it alone for about eleven minutes, until the page says that it has finished. Press "Save the file", and give the file to the agent. [measurements/README.md](measurements/README.md) has the same steps in full |
 | The exact Windows laptop that is to be the measure | Change 0006 can end | Tell the agent its maker and model, its processor, how its memory is fitted, and how many times a second its screen refreshes. It needs an Intel or AMD processor and no separate graphics chip |
 | The same run on that Windows laptop | Change 0006 can end, and again at the end of part 1a | The same steps as on the MacBook Air |
-| The owner's eye on the stills and the two films | Change 0006 can end | Look at the three stills above. Then open https://omnia-zeta-six.vercel.app/look/ in Chrome and watch the town, and https://omnia-zeta-six.vercel.app/look/?show=cloud for the cloud of the Sun. Say whether the look is right, or what feels wrong |
+| The owner's eye on speed in space | Change 0006 can end | Open https://omnia-zeta-six.vercel.app/look/?show=cloud in Chrome and watch the cloud that becomes the Sun. Say whether speed may look like that in space, or what feels wrong. The look of the ground is chosen already |
 
 [open-questions.md](open-questions.md) holds everything else that is the owner's to decide, with the answer that the design has taken as assumed for each.
 
@@ -91,7 +91,7 @@ Nothing here stops the next changes from being built. These are needed before th
 - **Gate 16, on time.** The instrument that will measure it is built. The gate passes only by runs on the two measure laptops.
 - **Gate 9, nothing waits.** The rule is a check of the one command. With data made slow there is still a plan for every picture. The run with slow shaders comes with change 0012.
 - **Gates 10 and 11, the actions and the telling.** What part 1a asks of them holds, now with the real brain and loader: the page calls nothing but `act`, a session that is played again gives the same views, a slow listener makes no plan late, and plans go on while the page is held. What gate 11 asks of a picture comes with change 0012.
-- **Gate 20, the ink holds still.** The measure is built, and the town on the throwaway page passes by it on the software chip. The strokes that the engine draws itself come in part 1b.
+- **Gate 20, the ink holds still.** The measure is built, and the town on the throwaway page passes by it on the software chip. The lines that the engine finds in its own picture come in part 1b, and are measured anew ([D-0140](decisions/0140-ink-and-colour-on-the-ground.md)).
 - No other gate has been run.
 
 ## Log

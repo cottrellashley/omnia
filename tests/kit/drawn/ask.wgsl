@@ -1,0 +1,65 @@
+// Asks the functions of the look one question after the other, and writes each answer down. A question is eight numbers,
+// and an answer is four.
+
+struct Question {
+  first: vec4f,
+  second: vec4f,
+}
+
+@group(0) @binding(0) var<storage, read> questions: array<Question>;
+@group(0) @binding(1) var<storage, read_write> answers: array<vec4f>;
+
+// A colour of the ground: red, green and blue.
+@compute @workgroup_size(64)
+fn wash(@builtin(global_invocation_id) at: vec3u) {
+  if at.x >= arrayLength(&questions) { return; }
+  answers[at.x] = vec4f(wash_of(questions[at.x].first.rgb), 1);
+}
+
+// A colour, then how squarely the light falls, how open the sky is, how far the side faces up, and how high the lamp stands.
+@compute @workgroup_size(64)
+fn light(@builtin(global_invocation_id) at: vec3u) {
+  if at.x >= arrayLength(&questions) { return; }
+  let asked = questions[at.x];
+  let falls = asked.first.a;
+  let given = asked.second;
+  answers[at.x] = vec4f(in_light(wash_of(asked.first.rgb), falls, given.x, given.y, given.z, vec3f(1)), 1);
+}
+
+// How much further what lies behind is, and how wide a pixel is there, in metres.
+@compute @workgroup_size(64)
+fn edge(@builtin(global_invocation_id) at: vec3u) {
+  if at.x >= arrayLength(&questions) { return; }
+  let asked = questions[at.x].first;
+  answers[at.x] = vec4f(line_at_an_edge(asked.x, asked.y), 0, 0, 1);
+}
+
+// The angle between two sides, in radians.
+@compute @workgroup_size(64)
+fn fold(@builtin(global_invocation_id) at: vec3u) {
+  if at.x >= arrayLength(&questions) { return; }
+  let angle = questions[at.x].first.x;
+  answers[at.x] = vec4f(line_at_a_fold(vec3f(0, 0, 1), vec3f(sin(angle), 0, cos(angle))), 0, 0, 1);
+}
+
+// How many metres lie across the picture.
+@compute @workgroup_size(64)
+fn things(@builtin(global_invocation_id) at: vec3u) {
+  if at.x >= arrayLength(&questions) { return; }
+  answers[at.x] = vec4f(ink_of_things(questions[at.x].first.x), 0, 0, 1);
+}
+
+// Three patterns of chance, and how far the shore is.
+@compute @workgroup_size(64)
+fn water(@builtin(global_invocation_id) at: vec3u) {
+  if at.x >= arrayLength(&questions) { return; }
+  let asked = questions[at.x].first;
+  answers[at.x] = vec4f(water_of(asked.x, asked.y, asked.z, asked.w), 1);
+}
+
+// What a satellite saw, and how much of it is leaves.
+@compute @workgroup_size(64)
+fn ground(@builtin(global_invocation_id) at: vec3u) {
+  if at.x >= arrayLength(&questions) { return; }
+  answers[at.x] = vec4f(ground_of(questions[at.x].first.rgb, questions[at.x].first.a), 1);
+}

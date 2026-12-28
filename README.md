@@ -26,10 +26,10 @@ An agent has no graphics chip, so a few things only the owner can do. [docs/open
 
 1. **Name the Windows laptop** that is to be the measure, beside an M1 MacBook Air. It needs an Intel or AMD processor and no separate graphics chip.
 2. **Run the measuring page on both laptops.** Open [the page](https://omnia-zeta-six.vercel.app/rig/) on each, press Start, wait about eleven minutes, and hand back the file it makes. [docs/measurements/](docs/measurements/README.md) gives the steps.
-3. **Judge the look.** Three stills first: [a town](docs/look/town.jpg), [a globe](docs/look/globe.jpg) and [a sky](docs/look/sky.jpg). Then two short films on [the page of the look](https://omnia-zeta-six.vercel.app/look/): a town, and the cloud of the Sun.
+3. **Judge the look in motion.** You have chosen the look of the ground from stills, and [docs/look.md](docs/look.md) shows it. Left are [the cloud of the Sun](https://omnia-zeta-six.vercel.app/look/?show=cloud), and the way down to a brick once the engine draws it.
 4. **Choose the licences** before any outside data is added.
 
-Twenty-seven more choices have an answer that the design has taken as assumed, so that work can begin. Read them in [docs/open-questions.md](docs/open-questions.md), and change any of them with a word.
+Twenty-eight more choices have an answer that the design has taken as assumed, so that work can begin. Read them in [docs/open-questions.md](docs/open-questions.md), and change any of them with a word.
 
 ## The pages
 
@@ -37,7 +37,7 @@ Twenty-seven more choices have an answer that the design has taken as assumed, s
 |---|---|
 | [docs/requirements.md](docs/requirements.md) | What the owner requires. It outranks everything else |
 | [docs/design.md](docs/design.md) | How the engine works |
-| [docs/look.md](docs/look.md) | How everything is drawn: the rules of the ink, with pictures |
+| [docs/look.md](docs/look.md) | How everything is drawn: ink and colour on the ground, with pictures |
 | [docs/plan.md](docs/plan.md) | The order of work, the milestones, and the folders |
 | [docs/gates.md](docs/gates.md) | The twenty-three promises, the test for each, and when each must first pass |
 | [docs/limits.md](docs/limits.md) | Every limit, and whether it has been measured |
