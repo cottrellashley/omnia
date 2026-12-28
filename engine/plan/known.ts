@@ -2,7 +2,7 @@ import type { ThingEntry, TileEntry } from '../../contract/directory.ts';
 import type { LivesEntry, Stays } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Child, Outside } from '../../contract/outside.ts';
-import type { PageAddress, PageName, StaysHeader } from '../../contract/pages.ts';
+import type { HeightsHeader, PageAddress, PageName, StaysHeader } from '../../contract/pages.ts';
 import type { Carrier } from '../../contract/places.ts';
 import type { Release } from '../../contract/release.ts';
 import type { Tile } from '../../contract/tiles.ts';
@@ -14,6 +14,13 @@ export type PageOfThings = { readonly directory: PageAddress } | { readonly outs
 export interface StaysHeld {
   readonly header: Pick<StaysHeader, 'base' | 'entries'>;
   readonly stays: Pick<Stays, 'dates'>;
+}
+
+/** What the brain has to know of a page with the heights of a tile. The numbers themselves lie on the chip. */
+export interface HeightsHeld {
+  readonly header: Pick<HeightsHeader, 'step' | 'lowest'>;
+  /** The largest number on it. */
+  readonly most: number;
 }
 
 /**
@@ -45,6 +52,8 @@ export interface Known {
   lives(of: Id, plate: Carrier, tile: Tile, piece: number): LivesEntry | 'none' | undefined;
   /** A page with some of what stands on the ground. */
   stays(page: PageName): StaysHeld | undefined;
+  /** A page with the heights of a tile. */
+  heights(page: PageName): HeightsHeld | undefined;
   /** Whether the page of a tile is held, so that the chip can read it in this picture. */
   isHeld(page: PageName): boolean;
 }

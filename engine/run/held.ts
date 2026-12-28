@@ -11,7 +11,8 @@ import type { Held, Pools } from '../draw/draw.ts';
 import { type CookedPage, forTheChip, type StaysPage } from '../load/fetcher/cooked.ts';
 import { keyOf, type Wanted } from '../load/fetching.ts';
 import type { Room } from '../load/loader.ts';
-import type { Known, PageOfThings, StaysHeld } from '../plan/known.ts';
+import type { HeightsHeld, Known, PageOfThings, StaysHeld } from '../plan/known.ts';
+import { MOST_LANDS } from '../plan/land.ts';
 import type { RestsOn } from '../plan/plan.ts';
 import { type Grid, LooksOnChip } from './looks.ts';
 import { Pool } from './pool.ts';
@@ -24,19 +25,22 @@ export interface Places {
    * thing on its two ways at most. The second sort is asked for only until it is known which plate lies under a place.
    */
   readonly outsides: number;
+  /** Pages with the heights of the ground. */
+  readonly heights: number;
   /** Pages with what stands on the ground. */
   readonly stays: number;
   readonly directory: number;
 }
 
 /**
- * The tiles have the slots that the design gives the ground, on the chip. Of what stands on the ground there is room for
- * two pictures, so that the next one can come while this one stands. The pages of the other two lie in the memory of the
+ * The tiles have the slots that the design gives the ground, on the chip. Of the heights and of what stands on the ground
+ * there is room for two pictures, so that the next one can come while this one stands. The pages of the other two lie in the memory of the
  * page. So many of the heaviest in the two tiny worlds stay inside the 48 MiB that the limits give the directory (D-0054).
  */
 export const PLACES: Places = {
   tiles: 1024,
   outsides: 32,
+  heights: 2 * MOST_LANDS,
   stays: 2 * limits.line.stays.atMostPages,
   directory: 128,
 };
@@ -75,6 +79,11 @@ interface HeldTile {
   readonly waits: Grid | undefined;
 }
 
+/** The heights of a tile. The numbers are kept here in the same way. */
+interface HeldHeights extends HeightsHeld {
+  readonly waits: Uint16Array<ArrayBuffer> | undefined;
+}
+
 /** A page with what stands on the ground. Its table and its faces are kept here in the same way. */
 interface HeldStays extends StaysHeld {
   readonly faces: { readonly seen: number; readonly all: number };
@@ -92,6 +101,7 @@ export class HeldPages implements Room<CookedPage>, Held {
   readonly #root: string;
   #tiles: Pool<HeldTile>;
   readonly #outsides: Pool<PageOf<'outsides'> | PageOf<'outlines'>>;
+  #heights: Pool<HeldHeights>;
   #stays: Pool<HeldStays>;
   readonly #directory: Pool<Said>;
   /**
@@ -113,13 +123,14 @@ export class HeldPages implements Room<CookedPage>, Held {
     this.places = places;
     this.#tiles = new Pool(places.tiles);
     this.#outsides = new Pool(places.outsides);
+    this.#heights = new Pool(places.heights);
     this.#stays = new Pool(places.stays);
     this.#directory = new Pool(places.directory);
   }
 
   /** Every pool, whatever it holds. */
   get #pools(): readonly Pool<unknown>[] {
-    return [this.#directory, this.#outsides, this.#stays, this.#tiles];
+    return [this.#directory, this.#outsides, this.#heights, this.#stays, this.#tiles];
   }
 
   /**
@@ -131,10 +142,12 @@ export class HeldPages implements Room<CookedPage>, Held {
     this.#onChip = pools;
     this.#looks = pools && new LooksOnChip(pools.looks.pool);
     this.#waiting = 0;
-    const [tiles, stays] = [this.#tiles.all, this.#stays.all];
+    const [tiles, heights, stays] = [this.#tiles.all, this.#heights.all, this.#stays.all];
     this.#tiles = new Pool(this.places.tiles);
+    this.#heights = new Pool(this.places.heights);
     this.#stays = new Pool(this.places.stays);
     for (const { key, page } of tiles) if (page.waits) this.#letInTile(key, page.waits);
+    for (const { key, page } of heights) if (page.waits) this.#letInHeights(key, page.header, page.waits);
     for (const { key, page } of stays) if (page.waits) this.#letInStays(key, page.waits);
     this.#hasNews = true;
   }
@@ -142,6 +155,11 @@ export class HeldPages implements Room<CookedPage>, Held {
   /** The slot of a tile on the chip. */
   tile(page: PageName): number | undefined {
     return this.#tiles.slotOf(page);
+  }
+
+  /** The slot of the heights of a tile. */
+  heights(page: PageName): number | undefined {
+    return this.#heights.slotOf(page);
   }
 
   /** The slot of a table of what stands on the ground. */
@@ -181,6 +199,7 @@ export class HeldPages implements Room<CookedPage>, Held {
     return {
       tiles: this.#tiles.size,
       outsides: this.#outsides.size,
+      heights: this.#heights.size,
       stays: this.#stays.size,
       directory: this.#directory.size,
     };
@@ -195,7 +214,7 @@ export class HeldPages implements Room<CookedPage>, Held {
   /** Starts a picture. Nothing that it rests on goes out while it stands. */
   start({ directory, pages }: RestsOn): void {
     this.#directory.start(directory.map((address) => keyOf({ address })));
-    for (const pool of [this.#outsides, this.#stays, this.#tiles]) pool.start(pages);
+    for (const pool of [this.#outsides, this.#heights, this.#stays, this.#tiles]) pool.start(pages);
     this.#looks?.show(this.#looksIn(pages));
   }
 
@@ -221,9 +240,11 @@ export class HeldPages implements Room<CookedPage>, Held {
 
   hasPlaceFor(key: string, wanted: Wanted): boolean {
     if ('address' in wanted) return key === this.#root || this.#directory.hasPlaceFor(key);
-    if (wanted.holds !== undefined && wanted.holds !== 'stays') return this.#outsides.hasPlaceFor(key);
+    const { holds } = wanted;
+    if (holds === 'outsides' || holds === 'outlines') return this.#outsides.hasPlaceFor(key);
     if (!this.#onChip && this.#waiting + NUMBERS_IN_TILE > WAITING) return false;
-    return (wanted.holds === 'stays' ? this.#stays : this.#tiles).hasPlaceFor(key);
+    if (holds === 'heights') return this.#heights.hasPlaceFor(key);
+    return (holds === 'stays' ? this.#stays : this.#tiles).hasPlaceFor(key);
   }
 
   /** Says how many bytes went to the chip. */
@@ -235,9 +256,8 @@ export class HeldPages implements Room<CookedPage>, Held {
       if ('address' in wanted) this.#letInDirectory(wanted.address, page.entries);
       return 0;
     }
-    // Nothing asks for heights before change 0020.
-    if ('numbers' in page) return 0;
     if ('grid' in page) this.#letInTile(key, page.grid);
+    else if ('numbers' in page) this.#letInHeights(key, page.header, page.numbers);
     else if ('stays' in page) this.#letInStays(key, page);
     else {
       const out = this.#outsides.letIn(key, page);
@@ -253,6 +273,16 @@ export class HeldPages implements Room<CookedPage>, Held {
     this.#changedPlaces(waits ? [waits] : [], out?.waits ? [out.waits] : []);
     const slot = this.#tiles.slotOf(page);
     if (slot !== undefined) this.#onChip?.tiles.pool.write(slot, grid);
+  }
+
+  /** Only what the brain asks about stays here. */
+  #letInHeights(page: PageName, header: HeldHeights['header'], numbers: Uint16Array<ArrayBuffer>): void {
+    const waits = this.#onChip ? undefined : numbers;
+    const most = numbers.reduce((most, number) => Math.max(most, number), 0);
+    const out = this.#heights.letIn(page, { header, most, waits });
+    this.#changedPlaces(waits ? [waits] : [], out?.waits ? [out.waits] : []);
+    const slot = this.#heights.slotOf(page);
+    if (slot !== undefined) this.#onChip?.heights.write(slot, numbers);
   }
 
   /** Of the page itself, only what the brain asks about stays here, and how many faces it has. */
@@ -353,6 +383,7 @@ export class HeldPages implements Room<CookedPage>, Held {
         return page && 'lives' in page ? page.lives : undefined;
       },
       stays: (page) => this.#stays.get(page),
+      heights: (page) => this.#heights.get(page),
       isHeld: (page) => this.#tiles.has(page),
     };
   }

@@ -4,6 +4,7 @@ import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
 import type { Centre, Chosen, Crossing, Eye, Need, Plan } from '../plan/plan.ts';
 import { type BallSeen, type GlobesRead, globesRead } from './globe.ts';
+import { type GroundOnBall, groundsOn, landsRead } from './land.ts';
 import { lightIn } from './light.ts';
 import { staysRead } from './lives.ts';
 import { goneInto, type Here, middleOfSubject, type PageInside, roundOf } from './round.ts';
@@ -25,6 +26,8 @@ interface Scene {
   readonly closest: readonly (Here | undefined)[];
   /** The balls whose maps are drawn from tiles, from the middle of the picture outward. */
   readonly balls: readonly BallSeen[];
+  /** The pieces of their ground that are seen from close by. */
+  readonly grounds: readonly GroundOnBall[];
 }
 
 /** What lies in a picture, or nothing while it is not known where the chosen thing is. */
@@ -34,19 +37,22 @@ function sceneOf(known: Known, view: View, window: Window): Scene | undefined {
   const ways = waysThrough(known, view, stand);
   const { things: here, pages } = roundOf(known, ways, view);
   const closest = ways.map((along) => closestOn(along, here, view.width));
-  return { stand, ways, here, pages, closest, balls: ballsCloseBy(here, stand, view, halvesOf(window)) };
+  const balls = ballsCloseBy(here, stand, view, halvesOf(window));
+  return { stand, ways, here, pages, closest, balls, grounds: groundsOn(known, here, balls, view.date) };
 }
 
 /** What a picture has to be known by before anybody can say which tiles it shows. A plan says far more. */
 export interface Outlook {
   readonly balls: readonly BallSeen[];
+  readonly grounds: readonly GroundOnBall[];
   /** The pages that say what is there, as far as they are not held. */
   readonly needs: readonly Need[];
 }
 
 export function outlookOf(known: Known, view: View, window: Window): Outlook {
   const scene = sceneOf(known, view, window);
-  return { balls: scene?.balls ?? [], needs: needsOfThings(pagesOfThings(known, view), scene) };
+  const { balls = [], grounds = [] } = scene ?? {};
+  return { balls, grounds, needs: needsOfThings(pagesOfThings(known, view), scene) };
 }
 
 /** The pages that say what is there and are not held, first things first. */
@@ -65,10 +71,11 @@ function needsOfThings({ missing }: PagesOfThings, scene: Scene | undefined): re
 export function planOf(known: Known, view: View, window: Window): Plan {
   const scene = sceneOf(known, view, window);
   if (!scene) return planOfNothing(known, view, window);
-  const { stand, here, pages, closest, balls } = scene;
+  const { stand, here, pages, closest, balls, grounds } = scene;
   const { width, date } = view;
   const halves = halvesOf(window);
   const read = globesRead(known, view, window, balls);
+  const land = landsRead(known, view, window, grounds);
   const standing = staysRead(known, view, window, balls);
   const things = thingsSeen(here, stand, view, halves, read);
   const drawnAsBall = new Set(things.flatMap(({ thing, ball }) => (ball ? [thing] : [])));
@@ -86,19 +93,26 @@ export function planOf(known: Known, view: View, window: Window): Plan {
     orbits: orbitsSeen(here, stand, view, halves),
     ...lightIn(here, width, (thing) => drawnAsBall.has(thing)),
     globes: [...read.globes.values()].map(({ globe }) => globe),
+    lands: land.lands,
     stays: standing.stays,
     restsOn: {
-      directory: [...asked.held, ...read.restsOn.directory, ...standing.restsOn.directory],
+      directory: [
+        ...asked.held,
+        ...read.restsOn.directory,
+        ...land.restsOn.directory,
+        ...standing.restsOn.directory,
+      ],
       pages: [
         ...new Set([
           ...asked.outsides,
           ...pages.filter(({ isHeld }) => isHeld).map(({ page }) => page),
           ...read.restsOn.pages,
+          ...land.restsOn.pages,
           ...standing.restsOn.pages,
         ]),
       ],
     },
-    needs: [...needsOfThings(asked, scene), ...read.needs, ...standing.needs],
+    needs: [...needsOfThings(asked, scene), ...read.needs, ...land.needs, ...standing.needs],
   };
 }
 
@@ -119,6 +133,7 @@ function planOfNothing(known: Known, view: View, window: Window): Plan {
     lamps: [],
     shadows: [],
     globes: [],
+    lands: [],
     stays: [],
     restsOn: { directory: asked.held, pages: asked.outsides },
     needs: needsOfThings(asked, undefined),

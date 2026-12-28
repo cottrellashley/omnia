@@ -14,7 +14,7 @@ import { colourOfWarmth } from './warmth.ts';
 /* The pass that works out light from the picture that the stages have filled. */
 
 /** The words of 4 bytes in each number of `light.wgsl`, and for how many of each there is room. */
-const [BODY, LAMP, SHADOW] = [16, 8, 8] as const;
+const [BODY, LAMP, SHADOW] = [20, 8, 8] as const;
 const [BODIES, LAMPS, SHADOWS] = [1024, 1024, 1024] as const;
 /** So many bodies are drawn with their air at once: those that fill the most of the picture. */
 const WITH_AIR = 8;
@@ -44,6 +44,8 @@ export class LightNumbers {
       this.#bodies.set([...middle, radius], row);
       const lamps = lampsOn(thing, middle, plan.lamps);
       this.#counts.set([this.#used.lamps, 0, this.#used.shadows, 0], row + 12);
+      const under = plan.lands.filter(({ on }) => on === thing).map((land) => land.under);
+      this.#bodies[row + 16] = Math.max(0, ...under);
       for (const lamp of lamps) this.#lamp(lamp, row);
       this.#shadowsOn(thing, lamps, plan, row);
       const air = airRound(ball.look, ball.from);

@@ -110,24 +110,39 @@ struct Placed {
 // there as the numbers of a chip are, however close the eye comes and however large the ball is.
 fn placed(stay: Stay, page: StaysPage) -> Placed {
   let steps = vec2u(stay.across, stay.up) & vec2u(STEPS_ACROSS_MASK);
-  let further = on_face(vec2f(vec2i(steps) - vec2i(page.near_steps)) * page.step, page.near_on_face);
-  // The way to the place near the middle, and from its end to that of the way to this one. Neither has the length 1.
-  let start = page.face * vec3f(page.near_on_face, 1);
-  let on = page.face * vec3f(further, 0);
-  // How much longer the second way is than the first, both squared.
-  let longer = dot(further, 2 * page.near_on_face + further);
-  let squared = 1 + dot(page.near_on_face, page.near_on_face);
-  let far = vec2f(sqrt(squared), sqrt(squared + longer));
-  let moved = page.radius * (on / far.y - start * (longer / ((far.x + far.y) * far.x * far.y)));
-
-  let out = (start + on) / far.y;
+  let angles = vec2f(vec2i(steps) - vec2i(page.near_steps)) * page.step;
+  let way = way_on(page.face, page.near_on_face, angles, page.radius);
+  let out = way.out;
   let high = f32(stay.high & 0xffffff) / 512;
   let right = normalize(cross(page.face[1], out));
   let ahead = cross(out, right);
   // Read as a number that may be less than 0, so it is half a turn either way at most. Chips are exact only there.
   let turn = f32(i32(stay.turned << 16) >> 16) * (3.1415927 / 32768);
   let faces = cos(turn) * ahead + sin(turn) * right;
-  return Placed(page.near + moved + out * (high * page.metre), mat3x3f(cross(faces, out), faces, out));
+  return Placed(page.near + way.moved + out * (high * page.metre), mat3x3f(cross(faces, out), faces, out));
+}
+
+struct WayOn {
+  // How far one place lies from the other, on a ball of that radius.
+  moved: vec3f,
+  // Out from the ground at the place that it leads to. Its length is 1.
+  out: vec3f,
+}
+
+// The way from a place on a face of the cube, which is told by its two tangents, to the one that lies so much further to
+// the right and up, in radians. The nearer the two are, the more exact it is.
+fn way_on(face: mat3x3f, tangents: vec2f, angles: vec2f, radius: f32) -> WayOn {
+  let further = on_face(angles, tangents);
+  // The way from the middle of the ball to the first place, and from its end to that of the way to the second one.
+  // Neither has the length 1.
+  let start = face * vec3f(tangents, 1);
+  let on = face * vec3f(further, 0);
+  // How much longer the second way is than the first, both squared.
+  let longer = dot(further, 2 * tangents + further);
+  let squared = 1 + dot(tangents, tangents);
+  let far = vec2f(sqrt(squared), sqrt(squared + longer));
+  let moved = radius * (on / far.y - start * (longer / ((far.x + far.y) * far.x * far.y)));
+  return WayOn(moved, (start + on) / far.y);
 }
 
 // How much further two tangents are once their angles have grown by so much. It is exact for the smallest angles, and

@@ -48,11 +48,12 @@ function withFaces(content: Content): Exclude<CookedPage, { readonly entries: un
   return { header, stays: { dates, table }, buildings: buildingsForChip(stays, FACING) };
 }
 
-/** What of a page goes to the chip: its grids, or the table of what stands on the ground, with all that draws it. */
+/** What of a page goes to the chip: grids, heights, or the table of what stands on the ground with all that draws it. */
 export function forTheChip(
   content: Exclude<CookedPage, { readonly entries: unknown }>,
-): readonly Uint8Array<ArrayBuffer>[] {
+): readonly (Uint8Array<ArrayBuffer> | Uint16Array<ArrayBuffer>)[] {
   if ('grid' in content) return [content.grid];
+  if ('numbers' in content) return [content.numbers];
   if ('stays' in content) return [content.stays.table, content.buildings.faces, content.buildings.solids];
   return 'grids' in content ? content.grids : [];
 }

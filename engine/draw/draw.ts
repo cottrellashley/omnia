@@ -1,8 +1,9 @@
 import type { Chip } from '../gpu/chip.ts';
 import { fixPasses } from '../gpu/passes.ts';
-import { type BufferPool, makeBufferPool } from '../gpu/pools.ts';
+import { type BufferPool, makeBufferPool, type TexturePool } from '../gpu/pools.ts';
 import type { PictureTimes } from '../gpu/timers.ts';
 import { numbersOf, SIGHT_BYTES, sightOf } from '../plan/eye.ts';
+import type { HeightsOnChip } from '../plan/land.ts';
 import { TABLE_BYTES, type TablesHeld } from '../plan/lives.ts';
 import type { Plan } from '../plan/plan.ts';
 import { buildFinish, NATURAL, type Style } from '../shared/finish.ts';
@@ -11,6 +12,7 @@ import { buildLight } from '../shared/light.ts';
 import { makeSharedPicture, type Size } from '../shared/picture.ts';
 import { buildGround } from '../stages/ground/buildings.ts';
 import { type BuildingPools, type FacesHeld, makeBuildingPools } from '../stages/ground/faces.ts';
+import { buildLand, coverOfOneColour, makeHeightsPool } from '../stages/ground/land.ts';
 import { type GridPools, type GridsHeld, makeGridPools } from '../stages/surface/grids.ts';
 import { buildSurface } from '../stages/surface/surface.ts';
 
@@ -24,17 +26,19 @@ export interface Drawing {
 
 /** Where the pages that plans name are put on the chip. */
 export interface Pools extends GridPools, BuildingPools {
+  /** The heights of the ground. */
+  readonly heights: TexturePool;
   /** The tables of what stands on the ground. A shader is given all of them as one list of stays. */
   readonly stays: BufferPool;
 }
 
 /** Which slot of those pools each of them stands in. */
-export interface Held extends GridsHeld, TablesHeld, FacesHeld {}
+export interface Held extends GridsHeld, HeightsOnChip, TablesHeld, FacesHeld {}
 
 /** What a drawing is built for. */
 export interface Built {
   /** For how many there is room in each pool. The faces of a page have the slot that its table has. */
-  readonly slots: Readonly<Record<'tiles' | 'looks' | 'stays', number>>;
+  readonly slots: Readonly<Record<'tiles' | 'looks' | 'heights' | 'stays', number>>;
   /** The format of the textures that it draws on. */
   readonly format: GPUTextureFormat;
   /** The size that the first picture will have. For one of another size the inner pictures are made anew. */
@@ -51,6 +55,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   const { slots, format, first, perspective = 0, style = NATURAL, tell = () => {} } = built;
   const pools: Pools = {
     ...makeGridPools(chip, slots),
+    heights: makeHeightsPool(chip, slots.heights),
     stays: makeBufferPool(chip, 'what stands on the ground', {
       slots: slots.stays,
       bytes: TABLE_BYTES,
@@ -66,12 +71,15 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   let picture = makeSharedPicture(chip, roomFor(first));
   let drawn: readonly [number, number] = [first.width, first.height];
 
-  const [surface, ground, light, finish] = await Promise.all([
+  const [surface, land, ground, light, finish] = await Promise.all([
     bakeHills(chip).then((bricks) => buildSurface(chip, sights.at(0), pools, bricks)),
+    buildLand(chip, sights.at(0), pools.heights),
     buildGround(chip, sights.at(0), pools, slots.stays),
     buildLight(chip, sights.at(0), () => drawn),
     buildFinish(chip, format),
   ]);
+  // Nobody draws the streets, the parks and the water yet, so the land is laid in one warm grey.
+  land.over(coverOfOneColour(chip, [0.46, 0.43, 0.38]));
   const later = [light, finish];
   for (const pass of later) pass.over(picture);
   const drawPicture = fixPasses(
@@ -83,6 +91,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
         draw(pass) {
           pass.setViewport(0, 0, ...drawn, 0, 1);
           ground.draw(pass);
+          land.draw(pass);
           surface.draw(pass);
         },
       },
@@ -111,6 +120,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       const sight = sightOf(plan, drawn, perspective);
       sights.write(0, numbersOf(sight));
       surface.take(plan, sight, held);
+      land.take(plan, held);
       ground.take(plan, held);
       light.take(plan, (2 * sight.reach[1]) / down);
       finish.take(style, drawn, [screen.width, screen.height], sight.drawn);

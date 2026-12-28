@@ -32,6 +32,12 @@ fn sky_seen(surface: Surface) -> f32 {
   return select(1, surface.spot.x, surface.thing >= ON_GROUND);
 }
 
+// How much deeper the picture holds a ball than it lies, where some of its ground lies so far under it. So the ball never
+// hides that ground, which is drawn by itself. The eye looks down on the ball with so much of its way, from 0 to 1.
+fn sunk(under: f32, down: f32) -> f32 {
+  return under / max(down, 0.05);
+}
+
 // The same in 20 bytes. A pass of WebGPU is sure to have room for 32.
 struct Filled {
   @location(0) thing: u32,
