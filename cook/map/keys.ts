@@ -1,0 +1,129 @@
+import type { MapKey, MapLayer } from '../../contract/parts.ts';
+import { type Carrier, NO_PLATE } from '../../contract/places.ts';
+import type { Outline } from '../../contract/shapes.ts';
+import {
+  addSpan,
+  compareDates,
+  type ExactDate,
+  type Stretch,
+  spanBetween,
+  spanOf,
+  toNanoseconds,
+} from '../../contract/time/dates.ts';
+import type { Life } from '../../contract/time/life.ts';
+import { type OnTheWay, stepsGone, WHOLE_WAY } from '../globe/growth.ts';
+
+/** What a layer shows from a date on. The recipe gave this key, or the cook put it between two of the recipe's. */
+export interface Key {
+  readonly from: ExactDate;
+  /** The place in the recipe of the last key up to this date, or -1 before the first. */
+  readonly given: number;
+  readonly shows: OnTheWay;
+  /** Whether it goes over into the next key. Otherwise it holds until then. */
+  readonly blends: boolean;
+}
+
+const A_NANOSECOND = { days: 0, nanoseconds: 1 };
+
+/** When something is there. What has not ended is there in the present instant still, which is the last of a release. */
+export function stretchOf({ start, end }: Life, present: ExactDate): Stretch {
+  return { from: start.date, to: end?.date ?? addSpan(present, A_NANOSECOND) };
+}
+
+/** The outlines that a plate carries in a key of a layer, or those that none does. */
+export function carriedBy(carrier: Carrier, { shapes }: MapKey): Outline[] {
+  return shapes.flatMap(({ plate = NO_PLATE, outline }) => (plate === carrier ? [outline] : []));
+}
+
+/**
+ * Every key of all that a plate carries in a layer, or none does, for as long as the map is there. For a layer that
+ * grows, `steps` says how many the cook makes on the way from each of the recipe's keys to the next.
+ */
+export function keysOf(
+  { change, keys }: MapLayer,
+  carrier: Carrier,
+  lasts: Stretch,
+  steps: readonly number[],
+): Key[] {
+  const all = keys.map((key, given): Given => {
+    return { given, from: key.date?.date ?? lasts.from, outlines: carriedBy(carrier, key) };
+  });
+  // Before the first key of a layer nothing of it is there, and that is something to show as well.
+  const isBare = all.every(({ from }) => compareDates(lasts.from, from) < 0);
+  const bare: Given = { given: -1, from: lasts.from, outlines: [] };
+  return thatCount(
+    (isBare ? [bare, ...all] : all).flatMap((key): Key[] => {
+      const { given, from, outlines } = key;
+      const next = all[given + 1];
+      if (change === 'grows' && next && given >= 0) return keysBetween(key, next, steps[given] ?? 1);
+      return [{ from, given, shows: { from: outlines, gone: 0 }, blends: false }];
+    }),
+    lasts,
+  );
+}
+
+interface Given extends Pick<Key, 'from' | 'given'> {
+  readonly outlines: readonly Outline[];
+}
+
+/** The keys from one of the recipe's up to the next, in equal steps of the way. */
+function keysBetween(key: Given, next: Given, steps: number): Key[] {
+  const way = toNanoseconds(spanBetween(key.from, next.from));
+  const all = Array.from({ length: steps }, (_, step): Key => {
+    const gone = stepsGone(step, steps);
+    const after = spanOf(way * BigInt(gone), BigInt(WHOLE_WAY));
+    return {
+      from: addSpan(key.from, after),
+      given: key.given,
+      shows: { from: key.outlines, to: next.outlines, gone },
+      blends: true,
+    };
+  });
+  // Two keys that are fewer nanoseconds apart than there are steps between them get some steps on one date.
+  return all.filter(({ from }, at) => compareDates(from, (all[at + 1] ?? next).from) < 0);
+}
+
+/** Leaves out the keys that are over before a stretch begins, and those after its end that nothing in it goes over into. */
+function thatCount(keys: readonly Key[], { from, to }: Stretch): Key[] {
+  const first = keys.findLastIndex((key) => compareDates(key.from, from) <= 0);
+  const later = keys.findIndex((key) => compareDates(key.from, to) >= 0);
+  const end = later < 0 ? keys.length : later + (keys[later - 1]?.blends ? 1 : 0);
+  return keys.slice(first, end).map((key, at, kept) => {
+    // What the last one would go over into is not there, and by then nobody looks.
+    return at === kept.length - 1 ? { ...key, blends: false } : key;
+  });
+}
+
+/** The first instant that the keys of a layer do not serve. */
+export function endOf(keys: readonly Key[], { to }: Stretch): ExactDate {
+  const last = keys.at(-1)?.from ?? to;
+  return compareDates(last, to) < 0 ? to : addSpan(last, A_NANOSECOND);
+}
+
+/** A key that a level in time keeps: its place among all the keys, and whether it goes over into the next one kept. */
+export interface Kept {
+  readonly at: number;
+  readonly blends: boolean;
+}
+
+/**
+ * The levels in time, from all the keys down to one. Each keeps half as many as the one before, or one more. Those that
+ * are close together go first: always the key whose going leaves the shortest time between its neighbours. The first
+ * stays, because nothing would serve its dates.
+ */
+export function levelsInTime(keys: readonly Pick<Key, 'from' | 'blends'>[], end: ExactDate): Kept[][] {
+  const levels = [keys.map(({ blends }, at): Kept => ({ at, blends }))];
+  for (let kept = [...(levels[0] as Kept[])]; kept.length > 1; ) {
+    const dateOf = (place: number) => keys[kept[place]?.at ?? -1]?.from ?? end;
+    for (const half = Math.ceil(kept.length / 2); kept.length > half; ) {
+      const times = kept.slice(1).map((_, at) => toNanoseconds(spanBetween(dateOf(at), dateOf(at + 2))));
+      const shortest = times.reduce((least, time, at) => (time < (times[least] as bigint) ? at : least), 0);
+      const [before, gone] = [kept[shortest], kept[shortest + 1]] as [Kept, Kept];
+      // One key goes over into another that lies further on only if all between them did so in their turn.
+      kept.splice(shortest, 2, { at: before.at, blends: before.blends && gone.blends });
+    }
+    levels.push(kept);
+    kept = [...kept];
+  }
+  return levels;
+}

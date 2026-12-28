@@ -1,0 +1,154 @@
+import { expect, test } from 'vitest';
+import type { Id } from '../../contract/names.ts';
+import type { LayerOutside, MapOutside, Outside } from '../../contract/outside.ts';
+import type { MapKey, MapLayer, MapOnGlobe } from '../../contract/parts.ts';
+import type { Outline } from '../../contract/shapes.ts';
+import type { Thing } from '../../contract/things.ts';
+import type { World } from '../../contract/world.ts';
+import { blockOf } from '../../cook/block.ts';
+import { withKeys } from '../../cook/map/draw.ts';
+import { mapsToCut } from '../../cook/map/sheets.ts';
+import { outsideOf } from '../../cook/outside/outside.ts';
+import { pageOfChildren, tooLarge } from '../../cook/outside/page.ts';
+import { reachOf } from '../../cook/outside/sizes.ts';
+import { shelfInMemory } from '../../cook/shelf.ts';
+import { gatherCrew } from '../../cook/work/crew.ts';
+import { rememberedBy } from '../../cook/work/record.ts';
+import { randomWholes } from '../random.ts';
+import { tinyWorld } from '../worlds/worlds.ts';
+import { smallWorld } from './cooked.ts';
+import { randomOutline, randomPlace } from './shapes.ts';
+
+test('a thing without a ball reaches as far as the farthest that lies in it, with all of that', () => {
+  const one = blockOf(tinyWorld('one'));
+  expect(reachOf(one, 'block:one/moon')).toBe(1.7374e6);
+  // Its largest moon goes round at 3.844e8 m, and the town on its ground does not count.
+  expect(reachOf(one, 'block:one/home')).toBe(3.844e8 + 1.7374e6);
+  expect(reachOf(one, 'block:one/system')).toBe(7.785e11 + 6.9911e7);
+  expect(reachOf(one, 'block:one/galaxy')).toBe(2.5e20 + (7.785e11 + 6.9911e7));
+  // Only what has no ball needs to say so.
+  const said = (id: Id) => outsideOf(one, id, undefined).reach;
+  expect(said('block:one/home')).toBeUndefined();
+  expect(said('block:one/system')).toBe(7.785e11 + 6.9911e7);
+  // A town holds nothing, so there is nothing to say.
+  expect(said('block:one/town')).toBeUndefined();
+});
+
+test('an outside is all that its recipes say of how it looks from outside, and nothing of the evidence', () => {
+  const world = tinyWorld('one');
+  const home = outsideOf(blockOf(world), 'block:one/home', 'the page of what lies in it');
+  const thing = world.things.find(({ id }) => id === 'block:one/home');
+  expect(home).toMatchObject({ id: thing?.id, names: thing?.names, life: thing?.life, place: thing?.place });
+  expect(home).not.toHaveProperty('evidence');
+  // It is broken up while the striker falls into it, and comes to rest at another size.
+  expect(home.body?.phases.map(({ radius, surface }) => [radius, surface])).toEqual([
+    [6.1e6, 'stable'],
+    [6.1e6, 'stable'],
+    [6.371e6, 'not stable'],
+    [6.371e6, 'stable'],
+    [6.371e6, 'stable'],
+    [6.371e6, 'stable'],
+  ]);
+  expect(home.track).toEqual({ look: 'orbit' });
+  expect(home.inside).toBe('the page of what lies in it');
+  const [map] = home.maps;
+  expect(map?.finest).toBe(3);
+  const carriersIn = (map?: MapOutside) => map?.layers.map(({ name, carriers }) => [name, ...carriers]);
+  expect(carriersIn(map)).toEqual([
+    ['land', 'north', 'south'],
+    ['ice', 'none'],
+    ['borders', 'north'],
+  ]);
+  const dry = outsideOf(blockOf(tinyWorld('two')), 'block:two/सूखा', undefined);
+  expect(carriersIn(dry.maps[0])).toEqual([
+    ['heights', 'крыша'],
+    ['dust', 'none', 'крыша'],
+  ]);
+  const moon = outsideOf(blockOf(world), 'block:one/moon', undefined);
+  expect(moon.cameFrom?.map(({ thing }) => thing)).toEqual(['block:one/striker', 'block:one/home']);
+  expect(moon).not.toHaveProperty('inside');
+});
+
+/** What a thing, a ball, a map or a layer says of itself, in its recipe or in an outside. */
+const thingIn = ({ id, names, life, parent, place, frame, material, becomes, rank }: Thing | Outside) => {
+  return [id, names, life, parent, place, frame, material, becomes, rank];
+};
+const partIn = ({ life, fastLook }: Pick<MapOnGlobe, 'life' | 'fastLook'>) => [life, fastLook];
+const mapIn = (map: MapOnGlobe | MapOutside) => [map.name, map.detail, map.plates, ...partIn(map)];
+const layerIn = ({ name, look, shown, material, change }: MapLayer | LayerOutside) => {
+  return [name, look, shown, material, change];
+};
+
+test.each(['one', 'two'] as const)('the outsides of world %s say what its recipes say', (name) => {
+  const world = tinyWorld(name);
+  const block = blockOf(world);
+  for (const thing of world.things) {
+    const outside = outsideOf(block, thing.id, undefined);
+    const { body, maps } = outside;
+    const [ball, recipes] = [block.ball(thing.id), block.maps(thing.id)];
+    expect(thingIn(outside)).toEqual(thingIn(thing));
+    expect(body && [body.phases, ...partIn(body)]).toEqual(ball && [ball.phases, ...partIn(ball)]);
+    expect(maps.map(mapIn)).toEqual(recipes.map(mapIn));
+    expect(maps.map(({ layers }) => layers.map(layerIn))).toEqual(
+      recipes.map(({ layers }) => layers.map(layerIn)),
+    );
+  }
+});
+
+/** The small world with more globes, each with a map whose outlines jump so many times. */
+function crowded(jumps: readonly number[]): World {
+  const world = smallWorld();
+  const [globe, map, ball] = [
+    world.things.find(({ id }) => id === 'block:small/globe'),
+    world.parts.find((part) => part.kind === 'map on a globe'),
+    world.parts.find((part) => part.kind === 'body'),
+  ];
+  if (!globe || !map || !ball) throw new Error('The small world has a globe with a map.');
+  const random = randomWholes(71n);
+  const more = jumps.map((count, at) => {
+    const id = `block:small/globe-${at}`;
+    const keys = Array.from({ length: count }, (_, day): MapKey => {
+      const outline: Outline = randomOutline(random, randomPlace(random), 80, 60);
+      const date = { day: day - 90_000, nanoseconds: 0 };
+      return { date: { date, doubt: { days: 0, nanoseconds: 0 } }, shapes: [{ outline }] };
+    });
+    const layers = map.layers.map((layer) => ({ ...layer, change: 'jumps' as const, keys }));
+    const itsMap: MapOnGlobe = { ...map, of: id, detail: 1e5, layers };
+    return { thing: { ...globe, id }, parts: [{ ...ball, of: id }, itsMap] };
+  });
+  return {
+    ...world,
+    things: [...world.things, ...more.map(({ thing }) => thing)],
+    parts: [...world.parts, ...more.flatMap(({ parts }) => parts)],
+  };
+}
+
+async function pageIn(world: World) {
+  const block = blockOf(world);
+  const memory = rememberedBy(gatherCrew(1), shelfInMemory(), undefined);
+  const maps = await Promise.all(mapsToCut(block).map((map) => withKeys(map, memory)));
+  const children = block.children('block:small/space').map((id) => ({
+    outside: outsideOf(block, id, undefined),
+    maps: maps.filter(({ map }) => map.of === id),
+  }));
+  return { children, page: await pageOfChildren('block:small/space', children) };
+}
+
+test('a page of outsides that is too large is refused, and says which child weighs how much', async () => {
+  const few = await pageIn(crowded([4]));
+  expect(await tooLarge('block:small/space', few.children, few.page)).toBeUndefined();
+  const many = await pageIn(crowded([10, 60, 30]));
+  const [first, wait, ...weights] =
+    (await tooLarge('block:small/space', many.children, many.page))?.split('\n') ?? [];
+  expect(first).toMatch(
+    /^What "block:small\/space" holds of the things in it takes \d+\.\d KiB, and it may take no more than 128 KiB\.$/,
+  );
+  expect(wait).toBe('Whoever chooses one of them waits for this page. Each of them takes, by itself:');
+  expect(weights.slice(0, -1).map((line) => line.replace(/^ +[\d.]+ KiB {2}/, ''))).toEqual([
+    '"block:small/globe-1"',
+    '"block:small/globe-2"',
+    '"block:small/globe-0"',
+    '"block:small/globe"',
+  ]);
+  expect(weights.at(-1)).toMatch(/^Give the maps of the largest fewer layers, or fewer dates\./);
+});

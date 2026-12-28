@@ -1,0 +1,58 @@
+import type { Entries } from '../../contract/directory.ts';
+import type { Id } from '../../contract/names.ts';
+import { nameAt, type PageName } from '../../contract/pages.ts';
+import type { Directory, InRelease } from './reader.ts';
+import { tilePagesOf } from './tiles.ts';
+
+/**
+ * How many requests, one after another, it takes to have each page of a release.
+ *
+ * It starts from what everybody has: the root, and the page of the thing that is chosen. A link names the release and
+ * the thing, so both are asked for at once. Whatever those two name, or give the address of, takes one request, and
+ * whatever that names takes two. Requests that need not wait for each other count as one.
+ */
+export async function requestsTo(
+  directory: Directory,
+  things: readonly Id[],
+): Promise<Map<PageName, number>> {
+  const requests = new Map<PageName, number>();
+  const maps = new Set<string>();
+  const reach = (page: PageName, after: number) => {
+    requests.set(page, Math.min(after, requests.get(page) ?? after));
+  };
+  const nameOf = (address: InRelease<keyof Entries>) => {
+    return nameAt({ ...address, release: directory.release });
+  };
+  const reachAt = async <Sort extends keyof Entries>(address: InRelease<Sort>, after: number) => {
+    reach(await nameOf(address), after);
+    const { value = [] } = await directory.read(address);
+    return value;
+  };
+
+  await reachAt({ holds: 'root' }, 0);
+  for (const holds of ['times', 'names'] as const) {
+    const [first] = await reachAt({ holds, piece: 0 }, 1);
+    for (const { piece } of first?.further ?? []) await reachAt({ holds, piece }, 2);
+  }
+  for (const of of things) {
+    await reachAt({ holds: 'cover', of }, 1);
+    const [entry] = await reachAt({ holds: 'thing', of }, 0);
+    for (const outside of [...(entry?.way ?? []), ...(entry?.standIns ?? [])]) {
+      if (outside.inside !== undefined) reach(outside.inside, 1);
+      for (const { name, finest } of outside.maps) {
+        const word = JSON.stringify([outside.id, name]);
+        if (maps.has(word)) continue;
+        maps.add(word);
+        for (const { over: tile, entries = [] } of await tilePagesOf(directory, {
+          of: outside.id,
+          name,
+          finest,
+        })) {
+          reach(await nameOf({ holds: 'tiles', of: outside.id, part: name, tile }), 1);
+          for (const { cuts } of entries) for (const cut of cuts) if ('page' in cut) reach(cut.page, 2);
+        }
+      }
+    }
+  }
+  return requests;
+}

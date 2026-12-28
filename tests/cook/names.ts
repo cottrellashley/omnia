@@ -1,0 +1,58 @@
+import { createHash } from 'node:crypto';
+import { inflateRawSync } from 'node:zlib';
+import type { ContentHeader, DirectoryHeader } from '../../contract/pages.ts';
+import type { Shelf } from '../../cook/shelf.ts';
+import { fileOf } from './cooked.ts';
+
+/**
+ * The names of all the pages of a cooked world, in lines that a person can compare: how many pages there are of one
+ * sort, a hash of their names, and what they hold. A page of the directory is named by its address, whatever it says,
+ * so there the hash is of what it says. How many bytes a page takes is left out of that, because two machines may pack
+ * one page to two sizes.
+ */
+export function namesOn(shelf: Shelf): string {
+  const lines = new Map<string, string[]>();
+  for (const name of shelf.names()) {
+    const { head, list } = headAndList(shelf, name);
+    const line = 'address' in head ? directoryLine(head) : contentLine(head);
+    const says =
+      'address' in head ? JSON.stringify(list, (key, value) => (key === 'bytes' ? undefined : value)) : name;
+    lines.set(line, [...(lines.get(line) ?? []), says]);
+  }
+  const written = [...lines].map(([line, says]) => {
+    const hash = createHash('sha256').update(says.sort().join('\n')).digest('hex').slice(0, 16);
+    return `${line}: ${says.length === 1 ? 'one page' : `${says.length} pages`}, ${hash}\n`;
+  });
+  return written.sort().join('');
+}
+
+function headAndList(shelf: Shelf, name: string) {
+  const page = inflateRawSync(fileOf(shelf, name));
+  const pieces: unknown[] = [];
+  for (let at = 0; pieces.length < 2; ) {
+    const size = page.readUInt32LE(at);
+    pieces.push(JSON.parse(page.toString('utf8', at + 4, at + 4 + size)));
+    at += 4 + size;
+  }
+  const [head, list] = pieces as [ContentHeader | DirectoryHeader, unknown[]];
+  return { head, list };
+}
+
+function contentLine(head: ContentHeader): string {
+  if (head.holds === 'outsides') return `What lies in ${head.of}`;
+  const { of, part, layer, plate, tile } = head;
+  const carried = plate === undefined ? '' : ` on plate "${plate}"`;
+  return `Tiles of ${of}, map "${part}", layer "${layer}"${carried}, level ${tile.level}`;
+}
+
+function directoryLine({ address }: DirectoryHeader): string {
+  const { holds, of, part, tile, piece } = address;
+  const words = [
+    holds,
+    of,
+    part && `"${part}"`,
+    tile && JSON.stringify(tile),
+    piece !== undefined && `piece ${piece}`,
+  ];
+  return `Directory, ${words.filter(Boolean).join(' ')}`;
+}
