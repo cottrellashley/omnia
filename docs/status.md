@@ -35,7 +35,7 @@ Last updated: 28 December 2026.
 
 **[Choose a theme](../CONTRIBUTING.md#choose-a-theme).** Open **Settings > Theme** in the local journey. The browser remembers your choice for this site. A link can open a specific theme. The default is Sunbeam.
 
-**Two small worlds.** At https://omnia-zeta-six.vercel.app/omnia/ a person can move about in the first tiny world, and at https://omnia-zeta-six.vercel.app/omnia/?world=two in the second. The wheel zooms, a drag turns, a thing is chosen by its id, and the date can be set or left to run. Balls are drawn: planets, moons and stars, with their maps, their air and their light. Everything else in the two worlds is told in words.
+**Two small worlds.** At https://omnia-zeta-six.vercel.app/omnia/ a person can move about in the first tiny world, and at https://omnia-zeta-six.vercel.app/omnia/?world=two in the second. The wheel zooms, a drag turns, a thing is chosen by its id, and the date can be set or left to run. Balls are drawn: planets, moons and stars, with their maps, their air and their light. So are their orbits, a mark for each body that is too small to be seen, and the glare of the stars. Everything else in the two worlds is told in words.
 
 **The look, as it is proposed.** A town at the fixed tilt, a globe, and a sky with a galaxy in it. Code drew all three on the software chip. The town and the cloud of the Sun can be seen moving at https://omnia-zeta-six.vercel.app/look/, in Chrome on a computer. [look.md](look.md) shows the town by night, at four widths and through its years.
 
