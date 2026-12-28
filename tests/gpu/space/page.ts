@@ -102,7 +102,8 @@ globalThis.space = {
     stage.over({ room: { width, height }, ...picture });
     sights.write(0, numbersOf(sight));
     stage.take(seen as Plan, sight);
-    fixPasses(chip, [await walled(chip, wall, picture, sight, deep), ...stage.passes], () => {})(light);
+    const behind = await walled(chip, wall, picture, sight, deep);
+    fixPasses(chip, [behind, ...stage.passes, stage.pass], () => {})(light);
     const drawn = await readTexture(chip, 'of_picture', picture.light, [width, height, 1]);
     for (const texture of [light, depths]) texture.destroy();
     return inBase64(drawn);

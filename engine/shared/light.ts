@@ -98,7 +98,7 @@ export class LightNumbers {
 }
 
 /** A lamp as a body has it in its sky. */
-interface LampOn {
+export interface LampOn {
   readonly of: Id;
   /** The way to it from the middle of the body, in widths. */
   readonly way: Spot;
@@ -116,7 +116,7 @@ export function brightestOn(thing: Id, middle: Spot, lamps: readonly Lamp[]): La
  * The lamps that shine on a body. Together they give it a light of 1, however far they are. So a picture shows a body far
  * out as well as one close to its star, as a camera does that is set anew for each.
  */
-function lampsOn(thing: Id, middle: Spot, lamps: readonly Lamp[]): readonly LampOn[] {
+export function lampsOn(thing: Id, middle: Spot, lamps: readonly Lamp[]): readonly LampOn[] {
   const others = lamps
     .filter((lamp) => lamp.thing !== thing)
     .map((lamp) => {

@@ -117,7 +117,7 @@ const HALF_LEFT = 1 / 300;
 const DEEP = { voids: 0.8, widths: 0.015 } as const;
 
 /** The share of a swarm or a cloud that is there. It goes evenly from each of the dates to the next. */
-function shareThere(keys: readonly ShareByDate[] | undefined, date: ExactDate): number {
+export function shareThere(keys: readonly ShareByDate[] | undefined, date: ExactDate): number {
   if (!keys) return 1;
   const after = keys.findIndex((key) => key.date && compareDates(key.date.date, date) > 0);
   const [before, next] = [keys[after < 0 ? keys.length - 1 : after - 1], keys[after]];

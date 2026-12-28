@@ -8,6 +8,7 @@ import type { Swarm } from '../../contract/swarms.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Frame, Window } from '../../contract/view.ts';
+import type { RingsSeen } from './rings.ts';
 import type { SamplesSeen } from './samples.ts';
 
 /*
@@ -56,6 +57,8 @@ export interface Plan {
   /** The bodies that give light, from the brightest at the middle of the picture down. */
   readonly lamps: readonly Lamp[];
   readonly shadows: readonly Shadow[];
+  /** The rings round the balls. Left out where no ball in the picture has any. */
+  readonly rings?: readonly RingsSeen[];
   /** The globes that are drawn from tiles: two at most, from the middle of the picture outward. */
   readonly globes: readonly Globe[];
   /** What is strewn round the things in the picture, such as the stars of a galaxy and its gas. The farthest comes first. */

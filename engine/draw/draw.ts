@@ -11,6 +11,7 @@ import { bakeHills } from '../shared/hills.ts';
 import { buildInk } from '../shared/ink.ts';
 import { buildLight } from '../shared/light.ts';
 import { LIGHT_FORMAT, makeSharedPicture, type Size, shownAs } from '../shared/picture.ts';
+import { buildRings } from '../shared/rings.ts';
 import { buildShade, type Casts } from '../shared/shade.ts';
 import { SkyMap } from '../shared/sky.ts';
 import { holdTheme, seenIn, type Theme } from '../shared/theme.ts';
@@ -107,7 +108,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   const casts: Casts[] = [];
   const shade = buildShade(chip, casts, drawn);
   const themes = holdTheme(chip);
-  const [surface, cover, land, ground, crowds, light, space, ink, system, finish] = await Promise.all([
+  const [surface, cover, land, ground, crowds, light, space, rings, ink, system, finish] = await Promise.all([
     bricks.then((made) => buildSurface(chip, sights.at(0), pools, { bricks: made, sky: sky.map }, looks)),
     bricks.then((made) => buildCover(chip, sights.at(0), pools, made, slots.stays)),
     buildLand(chip, sights.at(0), pools.heights),
@@ -117,6 +118,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     buildCrowds(chip, sights.at(0), pools, slots.stays, shade.numbers),
     buildLight(chip, sights.at(0), shade, themes, () => drawn),
     buildSpace(chip, sights.at(0), LIGHT_FORMAT),
+    buildRings(chip, sights.at(0)),
     buildInk(chip, sights.at(0)),
     buildSystem(chip, {
       below: sights.at(0),
@@ -131,13 +133,18 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   let prepared: Promise<void> | undefined;
   /** Tells everything that reads the inner pictures which ones those are. */
   function readFrom(): void {
-    for (const pass of [light, space, ink, finish]) pass.over(picture);
+    for (const pass of [light, space, rings, ink, finish]) pass.over(picture);
     system.over(picture.depths);
     cover.makeRoomFor(picture.room);
     for (const stage of [land, ground]) stage.over(cover);
     samples?.over(picture);
   }
   readFrom();
+  /** Rings lie before the stars, and the glare of a lamp lies over both. So they come with the last pass that adds light. */
+  function overLight(pass: GPURenderPassEncoder): void {
+    rings.draw(pass);
+    system.glare(pass);
+  }
   const drawPicture = fixPasses(
     chip,
     [
@@ -154,8 +161,11 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
           surface.draw(pass);
         },
       },
-      withMore(light.pass, system.glare),
+      withMore(light.pass, (pass) => {
+        if (!space.pass.isNeeded?.()) overLight(pass);
+      }),
       ...space.passes,
+      withMore(space.pass, overLight),
       ink.pass,
       { name: 'samples of matter', passes: () => samples?.passes ?? [] },
       withMore(finish.pass, system.lines),
@@ -213,6 +223,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       if (shade.take(plan, sight)) light.over(picture);
       light.take(plan, sight.drawn > 0);
       space.take(plan, sight);
+      rings.take(plan, sight);
       ink.take(plan, sight, style, paints.ink);
       system.take(plan, onScreen);
       samples?.take(plan, held, { width: across, height: down });
