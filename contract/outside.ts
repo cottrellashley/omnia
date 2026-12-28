@@ -94,6 +94,9 @@ export interface GroundOutside extends Pick<Ground, 'name' | 'across' | 'heading
 export interface HeightsLevels {
   readonly coarsest: number;
   readonly finest: number;
+  /** No part of that ground lies lower than this, or higher than that, in metres above the ball. The ball lies between. */
+  readonly lowest: number;
+  readonly highest: number;
 }
 
 /** What has to be known of a map to find its tiles, and to find the plate that lies under a place. */

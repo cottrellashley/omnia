@@ -20,15 +20,26 @@ export function isNamed(known: Known, { holds, of, part, tile, piece }: PageAddr
   if (holds === 'thing') return known.outside(of) !== undefined;
   if (part === undefined || !tile) return false;
   if (holds === 'lives' && piece !== undefined) return isNamedOfLives(known, of, part, tile, piece);
-  const map = holds === 'tiles' && known.outside(of)?.maps.find(({ name }) => name === part);
+  const map = holds === 'tiles' && tiledOf(known, of, part);
   return map ? isNamedOfTiles(known, of, map, tile, piece) : false;
+}
+
+type Tiled = Pick<MapOutside, 'name' | 'finest' | 'pieces'>;
+
+/** A map with all its tiles. The heights of a ground stand in the pages of its cover, and go on to finer levels. */
+function tiledOf(known: Known, of: Id, part: string): Tiled | undefined {
+  const { maps = [], ground } = known.outside(of) ?? {};
+  const map = maps.find(({ name }) => name === part);
+  const heights = ground?.name === part ? ground.heights : undefined;
+  if (!heights) return map;
+  return { name: part, ...map, finest: Math.max(heights.finest, map?.finest ?? 0) };
 }
 
 /**
  * Each face of a map has a page. Any other tile has one where a grid lies on a quarter of it, on any of its dates, and
  * there are finer tiles under that.
  */
-function isNamedOfTiles(known: Known, of: Id, map: MapOutside, tile: Tile, piece?: number): boolean {
+function isNamedOfTiles(known: Known, of: Id, map: Tiled, tile: Tile, piece?: number): boolean {
   if (tile.level === 0) return true;
   if (tile.level + 1 >= map.finest) return false;
   const quarters = quartersOf(tile);
@@ -40,7 +51,7 @@ function isNamedOfTiles(known: Known, of: Id, map: MapOutside, tile: Tile, piece
 }
 
 /** The pieces of the dates of the page over one tile that share a date with a piece of the page over another. */
-function piecesWith({ pieces }: MapOutside, over: Tile, tile: Tile, piece = 0): (number | undefined)[] {
+function piecesWith({ pieces }: Tiled, over: Tile, tile: Tile, piece = 0): (number | undefined)[] {
   if (!pieces) return [undefined];
   const [wide, own] = [over, tile].map(({ level }) => pieces.together[level] ?? 1) as [number, number];
   const first = Math.floor((piece * own) / wide);

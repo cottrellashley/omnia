@@ -41,7 +41,7 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
   const clock = clockFor(chip, (lasted, pixels) => ease.took(lasted, pixels, performance.now()));
   const first = drawnAt({ across: canvas.width, down: canvas.height });
   const { pools, draw } = await buildDrawing(chip, {
-    slots: { tiles: PLACES.tiles, looks: LOOKS, stays: PLACES.stays },
+    slots: { tiles: PLACES.tiles, looks: LOOKS, heights: PLACES.heights, stays: PLACES.stays },
     format,
     first: { width: first.across, height: first.down },
     tell: clock.tell,

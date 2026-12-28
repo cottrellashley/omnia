@@ -38,7 +38,7 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     const [start] = journey.stops;
     if (!start) throw new Error('This journey has no stops.');
     const plans: Plan[] = [];
-    const most = { tiles: 0, outsides: 0, stays: 0, directory: 0 };
+    const most = { tiles: 0, outsides: 0, heights: 0, stays: 0, directory: 0 };
     const host = new Host(pages);
     const visitor: Visitor = new Visitor(host, world.release.name, {
       first: start.view,

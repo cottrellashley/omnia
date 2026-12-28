@@ -2,11 +2,11 @@ import { createHash } from 'node:crypto';
 import { describe, expect, test } from 'vitest';
 import type { Style } from '../../../contract/buildings.ts';
 import { axesOnGround, type Facing, TILT } from '../../../contract/tilt.ts';
-import { BYTES_A_FACE, facesForChip } from '../../../kit/templates/building/chip.ts';
+import { BYTES_A_FACE, facesForChip, type OnPage } from '../../../kit/templates/building/chip.ts';
 import { facesOf } from '../../../kit/templates/building/faces.ts';
 import { type Placed, solidOf } from '../../../kit/templates/building/from-recipe.ts';
-import { bytesOf, type Sight } from '../../../kit/templates/building/packed.ts';
-import type { Corner, Solid } from '../../../kit/templates/building/solid.ts';
+import { bytesOf, type Sight, solidAt } from '../../../kit/templates/building/packed.ts';
+import type { Corner } from '../../../kit/templates/building/solid.ts';
 import { SORTS_OF_FACE } from '../../../kit/templates/building/solid.ts';
 import { randomBuildings, randomSight } from './forms.ts';
 
@@ -30,11 +30,19 @@ function blockOf(town: readonly Entry[]): Uint8Array {
   return Buffer.concat(town.map(({ placed, sight }) => bytesOf(placed.solid, sight)));
 }
 
-function drawn(town: readonly Entry[]) {
-  const faces = facesForChip(blockOf(town), facing, (building) => {
-    const { place, ground } = (town[building] as Entry).placed;
-    return [...place, ground];
+/** What a page has of a town, read back from its bytes. */
+function pageOf(town: readonly Entry[]): readonly OnPage[] {
+  const block = blockOf(town);
+  let at = 0;
+  return town.map(({ placed: { place, ground } }, row) => {
+    const { solid, sight, next } = solidAt(block, at);
+    at = next;
+    return { solid, sight, row, place: [...place, ground] };
   });
+}
+
+function drawn(town: readonly Entry[]) {
+  const faces = facesForChip(pageOf(town), facing);
   const view = new DataView(faces.bytes.buffer);
   const rows = Array.from({ length: faces.bytes.length / BYTES_A_FACE }, (_, row) => {
     const at = row * BYTES_A_FACE;
@@ -83,7 +91,7 @@ describe('the faces of a page for the chip', () => {
       if (sight.roof === undefined) expect(kept).toEqual([]);
       else expect(kept.length).toBeGreaterThan(roofs.length === 0 ? -1 : 0);
     }
-    expect(all.solids).toEqual(town.map(({ placed }) => placed.solid));
+    expect(pageOf(town).map(({ solid }) => solid)).toEqual(town.map(({ placed }) => placed.solid));
   });
 
   test('tell what each wall sees of the sky, and how many bays it has', () => {
@@ -180,6 +188,6 @@ test('are the same whole numbers on every machine', async () => {
 
 /** A solid with everything off, to see that nothing is made of nothing. */
 test('of an empty page are none', () => {
-  const { bytes, seen, onlyShadows, solids } = facesForChip(new Uint8Array(0), facing, () => [0, 0, 0]);
-  expect([bytes.length, seen, onlyShadows, (solids as Solid[]).length]).toEqual([0, 0, 0, 0]);
+  const { bytes, seen, onlyShadows } = facesForChip([], facing);
+  expect([bytes.length, seen, onlyShadows]).toEqual([0, 0, 0]);
 });

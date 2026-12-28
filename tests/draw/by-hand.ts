@@ -18,6 +18,7 @@ export function planByHand(shows: Partial<Plan>, below = SIDE): Plan {
     lamps: [],
     shadows: [],
     globes: [],
+    lands: [],
     stays: [],
     restsOn: { directory: [], pages: [] },
     needs: [],
