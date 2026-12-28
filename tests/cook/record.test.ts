@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import type { MapOnGlobe } from '../../contract/parts.ts';
 import type { DateWithDoubt } from '../../contract/time/given.ts';
 import type { World } from '../../contract/world.ts';
+import { CannotCook } from '../../cook/cannot.ts';
 import { cookWorld } from '../../cook/release.ts';
 import { type Shelf, shelfInMemory } from '../../cook/shelf.ts';
 import type { Crew } from '../../cook/work/crew.ts';
@@ -11,6 +12,7 @@ import { randomWholes } from '../random.ts';
 import { filesOf, tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { everyChangeOf, type ShareOfChanges, sortsOfRecipe, withoutOneKey } from './changes.ts';
 import { type Cooked, coarser, cooked, copyOf, fileOf, smallWorld } from './cooked.ts';
+import { MATTER, matterWorld } from './samples.ts';
 
 /*
  * Cook, change one recipe, and cook again. The record of the first cook lets the second leave out most of the work. The
@@ -90,6 +92,86 @@ describe.each(WORLDS)('a cook of world %s that remembers gives what a clean one 
     const others = withoutOneKey(tinyWorld(name));
     expect(others.length).toBeGreaterThan(3);
     for (const { world } of others) await reachedBy(coarser(world, 8), before, crew);
+  });
+});
+
+describe('a cook of samples that remembers gives what a clean one gives', () => {
+  const crew = byHeart();
+
+  test.each(['material', 'specimen'])('after any change in a recipe of this sort: %s', async (sort) => {
+    const before = await cooked(matterWorld(), crew);
+    let count = 0;
+    for (const { said, world } of everyChangeOf([MATTER], sort, randomWholes(16n), { share: 0, of: 1 })) {
+      try {
+        await reachedBy(world, before, crew);
+        count += 1;
+      } catch (fault) {
+        // Some samples are sound as recipes, and no page can hold them. Those stop every cook alike.
+        if (fault instanceof CannotCook) continue;
+        if (fault instanceof Error) fault.message = `${said}: ${fault.message}`;
+        throw fault;
+      }
+    }
+    expect(count).toBeGreaterThan(sort === 'specimen' ? 40 : 5);
+  });
+
+  test.each<[string, readonly (readonly [Making['sort'], number])[], Readonly<Record<string, string>>]>([
+    // Both ways down end in the idea, and only that of the rock goes through the grain.
+    [
+      'the colour of a bead reaches its page, and the one way that leads there',
+      [
+        ['material', 1],
+        ['specimen', 1],
+      ],
+      { 'wash: "#caa46a"': 'wash: "#caa46b"' },
+    ],
+    [
+      'the colour of a dot in the idea reaches both ways',
+      [
+        ['material', 2],
+        ['specimen', 1],
+      ],
+      { 'within: 5e-8 }, wash: "#ffffff"': 'within: 5e-8 }, wash: "#fffffe"' },
+    ],
+    [
+      'the words in a sample stand on no page but that of the material',
+      [['material', 1]],
+      { 'A bead': 'A pearl' },
+    ],
+    [
+      'how sure a sample is stands on no page but that either',
+      [['material', 1]],
+      { 'sure: worked out': 'sure: disputed' },
+    ],
+    [
+      'how far a sample reaches changes the widths at which it shows',
+      [
+        ['cover', 3],
+        ['material', 1],
+        ['specimen', 1],
+      ],
+      { 'reach: 1e-4': 'reach: 1.1e-4' },
+    ],
+  ])('%s', async (_, sorts, others) => {
+    const reached = await reachedBy(matterWorld(others), await cooked(matterWorld(), crew), crew);
+    const bySort = Map.groupBy(reached, ({ sort }) => sort);
+    expect([...bySort].map(([sort, makings]) => [sort, makings.length]).sort()).toEqual(sorts);
+  });
+
+  test('no sample is laid out again but the one that has changed', async () => {
+    const asked: string[] = [];
+    const listening: Crew = {
+      work: (name, given) => {
+        asked.push('id' in given ? `${name}: ${given.id}` : name);
+        return doStep(name, given);
+      },
+      dismiss: async () => {},
+    };
+    const before = await cooked(matterWorld(), crew);
+    await cooked(matterWorld({ 'A bead': 'A pearl' }), listening, before);
+    expect(asked).toEqual([]);
+    await cooked(matterWorld({ 'wash: "#caa46a"': 'wash: "#caa46b"' }), listening, before);
+    expect(asked).toEqual(['lay out a sample: block:matter/grain']);
   });
 });
 

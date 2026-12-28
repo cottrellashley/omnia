@@ -1,9 +1,11 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join } from 'node:path';
 import { build, type Plugin } from 'vite';
+import type { Say } from '../../cook/command/cook.ts';
+import { cookWorlds } from './worlds.ts';
 
 /**
  * The pages that are published, by their files under apps/. Each stands on the site where it stands there, so
@@ -11,29 +13,47 @@ import { build, type Plugin } from 'vite';
  */
 const PAGES = ['omnia/index.html', 'rig/index.html', 'rig/first/index.html', 'look/index.html'];
 
-/** Builds the pages into a folder, as plain files that any host can serve. What was in the folder is taken out first. */
-export async function buildSite(repository: string, into: string): Promise<void> {
+/**
+ * Builds the pages into a folder, as plain files that any host can serve, and cooks worlds beside them. What was in the
+ * folder is taken out first. The page finds each world at `/worlds/`, under the name of its release.
+ */
+export async function buildSite(
+  repository: string,
+  into: string,
+  worlds: readonly string[] = [],
+  say: Say = console.warn,
+): Promise<void> {
+  rmSync(into, { recursive: true, force: true });
+  const told: Record<string, string> = { engine: commitOf(repository) };
+  if (worlds.length > 0) {
+    const { first, there } = await cookWorlds(repository, join(into, 'worlds'), worlds, say);
+    Object.assign(told, { world: first, worlds: there.join(' ') });
+  }
   const apps = join(repository, 'apps');
   await build({
     root: apps,
     configFile: false,
     logLevel: 'warn',
     publicDir: false,
-    plugins: [writeEngine(commitOf(repository))],
+    plugins: [tellPages(told)],
     worker: { format: 'es' },
     build: {
       outDir: into,
-      emptyOutDir: true,
+      emptyOutDir: false,
       rolldownOptions: { input: PAGES.map((page) => join(apps, page)) },
     },
   });
 }
 
-/** Writes into each page which engine it was built from, for the file of numbers. */
-function writeEngine(commit: string): Plugin {
+/** Writes into each page which engine it was built from, for the file of numbers, and which worlds lie beside it. */
+function tellPages(told: Readonly<Record<string, string>>): Plugin {
   return {
-    name: 'the commit of the engine',
-    transformIndexHtml: () => [{ tag: 'meta', attrs: { name: 'engine', content: commit }, injectTo: 'head' }],
+    name: 'what the build knows',
+    transformIndexHtml: () => {
+      return Object.entries(told).map(([name, content]) => {
+        return { tag: 'meta', attrs: { name, content }, injectTo: 'head' as const };
+      });
+    },
   };
 }
 

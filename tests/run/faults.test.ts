@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+import type { PageAddress } from '../../contract/pages.ts';
 import { addSpan } from '../../contract/time/dates.ts';
 import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
@@ -13,7 +14,7 @@ import { PLACES, type Places } from '../../engine/run/held.ts';
 import type { Wired } from '../../engine/run/wire.ts';
 import { knownFrom } from '../brain/cooked.ts';
 import { type Lots, lotsOf, WINDOW } from '../brain/views.ts';
-import { coarser, cooked } from '../cook/cooked.ts';
+import { coarser, cooked, smallWorld } from '../cook/cooked.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { Host, pagesOn } from './host.ts';
 import { type Partly, partlyOf } from './partly.ts';
@@ -315,6 +316,12 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     expect(wrong).toBeGreaterThan(10);
   });
 
+  test('where the host says once that a page is not there, the picture is coarse until that page has come', () => {
+    const lots = lotsOf(world, 1206n);
+    const views = Array.from({ length: 4 }, () => viewOfGround(lots));
+    expect(eachMissingOnce({ release, pages, whole }, views).missing).toBeGreaterThan(20);
+  });
+
   test.for(['cut', 'silent', 'wrong', 'late'] as const)(
     'a link to a thing that is there opens in the end, though at first the line is %s',
     (fault) => {
@@ -335,3 +342,101 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     },
   );
 });
+
+describe('a small world whose map has pages of the directory at four levels', { timeout: 60_000 }, () => {
+  const world = smallWorld();
+  const { name: release, firstView } = world.release;
+  // From the whole globe down to the island, at once.
+  const views = [firstView, { ...firstView, width: 1e5 }];
+  let released: Released;
+  beforeAll(async () => {
+    const all = await cooked(world);
+    const [pages, whole] = await Promise.all([pagesOn(all.shelf), knownFrom(all)]);
+    released = { release, pages, whole };
+  }, 60_000);
+
+  test.for([
+    { when: 'as the others come', late: 0 },
+    { when: 'before the page comes that names it', late: 500 },
+  ])(
+    'where the host says once that a page is not there, $when, the picture is coarse until it has come',
+    ({ late }) => {
+      const { missing, takenAtFirst } = eachMissingOnce(released, views, late);
+      expect(missing).toBeGreaterThan(20);
+      if (late > 0) expect(takenAtFirst).toBeGreaterThan(2);
+    },
+  );
+});
+
+/** The pages of a release, and what is known by all of them. */
+interface Released {
+  readonly release: string;
+  readonly pages: Awaited<ReturnType<typeof pagesOn>>;
+  readonly whole: Known;
+}
+
+/**
+ * Somebody goes from view to view, once for each page that this asks for. The host says once that it does not have that
+ * page, and then it is sound again. All other answers are late by so many ms. A picture may be told as settled only where
+ * it is the true one, and each has to come to that.
+ */
+function eachMissingOnce(released: Released, views: readonly View[], late = 0) {
+  const { release, pages, whole } = released;
+  const count = { missing: 0, takenAtFirst: 0 };
+  const sound = new Host(pages);
+  const untilTrue = (host: Host, words: string, each: (visitor: Visitor) => void = () => {}) => {
+    const visitor: Visitor = new Visitor(host, release, {
+      sees({ view, settled }, { plan }) {
+        if (settled !== 'yes') return;
+        const truth = planOf(whole, view, visitor.window);
+        if (JSON.stringify(plan) !== JSON.stringify(truth)) expect(plan, words).toEqual(truth);
+      },
+    });
+    for (const view of views) {
+      visitor.act({ open: view });
+      const from = host.now;
+      do {
+        visitor.goOn(1);
+        each(visitor);
+        if (host.now - from > 10_000)
+          throw new Error(`After ten seconds the picture is still coarse: ${words}`);
+      } while (visitor.shown?.settled !== 'yes' || visitor.waiting > 0);
+    }
+    return visitor;
+  };
+  untilTrue(sound, 'nothing is missing');
+  for (const key of new Set(sound.asked.map(({ key }) => key))) {
+    if (isUnsaid(released, key)) continue;
+    const host = new Host(pages);
+    let [isTold, isTaken] = [false, false];
+    host.lateOf = (asked) => (asked === key ? 0 : late);
+    host.faultOf = (asked) => {
+      if (asked !== key || isTold) return undefined;
+      isTold = true;
+      return 'not there';
+    };
+    const times = () => host.asked.filter((asked) => asked.key === key).length;
+    const { refused } = untilTrue(host, key, ({ parts }) => {
+      isTaken ||= isTold && parts.held.has(key) && times() === 1;
+    });
+    // What a link names, and no page that is held, is not in the release, for all that anybody can tell.
+    if (!key.includes('"thing"')) expect(refused, key).toEqual([]);
+    if (isTold) count.missing += 1;
+    if (isTaken && times() > 1) count.takenAtFirst += 1;
+  }
+  return count;
+}
+
+/** Whether no other page says of one that it is there: the root, and what stands in a tile of the coarsest level. */
+function isUnsaid({ whole }: Released, key: string): boolean {
+  if (!key.startsWith('[')) return false;
+  const [, holds, of, part, tile] = JSON.parse(key) as [
+    string,
+    PageAddress['holds'],
+    string,
+    string,
+    number[],
+  ];
+  const lives = whole.outside(of)?.lives?.find(({ plate }) => plate === part);
+  return holds === 'root' || (holds === 'lives' && tile[1] === lives?.coarsest);
+}

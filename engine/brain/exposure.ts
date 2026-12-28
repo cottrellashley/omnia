@@ -53,7 +53,7 @@ const STARS = 9000;
 const IN_WEB = 24_000;
 
 /** How bright a thing that fills the picture is drawn at the distance from its middle that half of it lies within. */
-const FULL = 1;
+const FULL_THING = 1;
 
 export interface Exposure {
   /** How bright a light of one watt is drawn that is one metre away. Nothing shines where it is 0. */
@@ -101,6 +101,8 @@ interface Crowd {
   /** How many there are in the picture, against how many look well in one, and how many of those are seen. */
   readonly most: number;
   readonly seenAt: (exposure: number) => number;
+  /** The same, where those that are brighter than they need be count for more than one each. */
+  readonly fillAt: (exposure: number) => number;
   /** How many have to be laid out for that, against how many there is room for. */
   readonly laidAt: (exposure: number) => number;
   /** How bright they make all of the picture together, against how bright looks well. */
@@ -133,6 +135,10 @@ function crowdIn(one: Shining, taken: Taken): Crowd | undefined {
     of: one,
     most,
     seenAt: (exposure) => shells.reduce((sum, { much, all }) => sum + much * share(exposure - all), 0),
+    fillAt: (exposure) => {
+      const fills = (over: number) => share(over) + TOO_BRIGHT * Math.max(0, over);
+      return shells.reduce((sum, { much, all }) => sum + much * fills(exposure - all), 0);
+    },
     laidAt: (exposure) => shells.reduce((sum, { laid, all }) => sum + laid * share(exposure - all), 0),
     glowAt: (exposure) => {
       return glows && shells.reduce((sum, { much, all }) => sum + glows * much * light(exposure - all), 0);
@@ -146,23 +152,20 @@ function crowdIn(one: Shining, taken: Taken): Crowd | undefined {
 function byCount(crowds: readonly Crowd[]): number {
   if (crowds.length === 0) return 0;
   const all = crowds.reduce((sum, { of, most }) => sum + of.strength * of.there * most, 0);
+  // Beside others, what is hardly there or hardly drawn has little say, however long looking for it takes.
+  const drawn = Math.max(...crowds.map(({ of }) => of.strength * of.there));
+  const says = ({ of }: Crowd) => (of.strength * of.there) / drawn;
   // Where there are too few of them for a picture, only the greater ones are shown.
   const wanted = 1 - Math.exp(-OF_FEW * all);
   const there = whereSeen(
     crowds,
-    ({ of, seenAt }) =>
+    ({ of, fillAt }) =>
       (at) =>
-        of.strength * of.there * seenAt(at),
+        of.strength * of.there * fillAt(at),
     wanted,
   );
-  const sought = whereSeen(
-    crowds,
-    ({ of, seenAt }) =>
-      (at) =>
-        of.strength * seenAt(at),
-    SOUGHT,
-  );
-  const laid = whereSeen(crowds, ({ laidAt }) => laidAt, 1);
+  const sought = whereSeen(crowds, (crowd) => (at) => says(crowd) * crowd.seenAt(at), SOUGHT);
+  const laid = whereSeen(crowds, (crowd) => (at) => says(crowd) * crowd.laidAt(at), 1);
   const glows = whereSeen(
     crowds,
     ({ of, glowAt }) =>
@@ -242,6 +245,12 @@ const MOST_AT_ONCE = 40;
 
 /** Of a few, so large a share is shown. The others would only be as bright as those in a crowd by being drawn too bright. */
 const OF_FEW = 1 / 3;
+
+/**
+ * Once all members about as far away as each other are in sight, each of them counts for so much more for every time that
+ * the exposure grows by a factor of e. So a full picture is not drawn far too bright for the sake of a few more.
+ */
+const TOO_BRIGHT = 0.4;
 
 /** So many shells are laid round the eye. Each is so many times larger than the one before. */
 const SHELLS = 24;
@@ -349,7 +358,7 @@ function glareOf({ law, radius, eye, watts }: Shining, { short, perspective }: T
   const wide = 2 / (perspective * lengthOf(eye));
   const fills = (wide * wide) / (wide * wide + 0.05 ** 2);
   const all = (watts * skyOf(short, perspective)) / (4 * Math.PI * radius * radius);
-  return (outside * fills * all * coverAtHalf(law)) / FULL;
+  return (outside * fills * all * coverAtHalf(law)) / FULL_THING;
 }
 
 /** How far the eye stands from a disc, or from the inner part of a ball, in radii. */

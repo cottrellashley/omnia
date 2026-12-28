@@ -21,6 +21,7 @@ import { randomWholes } from '../random.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { withoutOneKey } from './changes.ts';
 import { type Cooked, coarser, cooked, copyOf, entriesAt, fileOf, smallWorld, withPage } from './cooked.ts';
+import { matterWorld } from './samples.ts';
 
 /*
  * Holes put into the directory of a cooked world by hand. The proof of cover has to find each, and to name the thing,
@@ -75,11 +76,13 @@ function pierced({ shows, dates, widths }: CoverEntry): {
 
 const NO_RECIPE = /^The index of cover says "(picture|diagram)", and no recipe gives one\.$/;
 const PROMISED = /^The index of cover says "(diagram|nothing|not made yet)", and the recipes promise .+\.$/;
+const A_DIAGRAM =
+  /^The index of cover says "(picture|nothing|not made yet)", and the recipes promise a diagram there, on the way down into ".+"\.$/;
 
 /** What is said of each wrong answer, by what is true. The middle of a rock is never "nothing". */
 const WRONG: Readonly<Record<CoverEntry['shows'], Readonly<Partial<Record<CoverEntry['shows'], RegExp>>>>> = {
   picture: { diagram: PROMISED, nothing: PROMISED, 'not made yet': PROMISED },
-  diagram: {},
+  diagram: { picture: A_DIAGRAM, nothing: A_DIAGRAM, 'not made yet': A_DIAGRAM },
   nothing: {
     picture: NO_RECIPE,
     diagram: NO_RECIPE,
@@ -94,6 +97,7 @@ const WRONG: Readonly<Record<CoverEntry['shows'], Readonly<Partial<Record<CoverE
 
 const CASES = [
   { name: 'the small world', worldOf: smallWorld },
+  { name: 'the world of matter', worldOf: () => matterWorld() },
   ...WORLDS.map((name) => ({ name: `world ${name}`, worldOf: () => coarser(tinyWorld(name), 4) })),
 ];
 
@@ -128,7 +132,9 @@ describe.each(CASES)('in $name', ({ worldOf }) => {
       }
     }
     const saysNothing = world.block.things.some((id) => world.block.thing(id).material === NOTHING);
-    expect(met).toEqual(new Set(['picture', 'not made yet', ...(saysNothing ? ['nothing'] : [])]));
+    const hasDiagram = world.world.specimens.some(({ shows }) => shows === 'diagram');
+    const others = [...(saysNothing ? ['nothing'] : []), ...(hasDiagram ? ['diagram'] : [])];
+    expect(met).toEqual(new Set(['picture', 'not made yet', ...others]));
   });
 
   test('a page of a thing that lacks what lies round it, or what stands in for it, is found', async () => {
@@ -182,8 +188,8 @@ test.each(CASES)(
         named.map(({ name }) => `Its page names no page with the outlines of the map "${name}" of "${id}".`),
       );
     }
-    // The land of both tiny worlds moves, and that of the small world does not.
-    expect(maps).toBe(world.world.release.name === 'small' ? 0 : 1);
+    // The land of both tiny worlds moves, and what is on the other two globes does not.
+    expect(maps).toBe(['small', 'matter'].includes(world.world.release.name) ? 0 : 1);
   },
 );
 

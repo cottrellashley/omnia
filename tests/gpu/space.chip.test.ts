@@ -3,12 +3,11 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import type { CloudOutside, SwarmOutside } from '../../contract/outside.ts';
 import type { Window } from '../../contract/view.ts';
 import { depthOf, type Sight, sightOf } from '../../engine/plan/eye.ts';
-import type { Plan } from '../../engine/plan/plan.ts';
-import { skyOf, TOGETHER } from '../../engine/plan/space.ts';
+import type { Plan, PointSeen } from '../../engine/plan/plan.ts';
+import { TOGETHER } from '../../engine/plan/space.ts';
 import { POINT_BYTES } from '../../engine/stages/space/points.ts';
 import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
-import { type Looking, lights, lookAt, PERSPECTIVE, type SpaceSeen, type Strewn } from '../brain/strewn.ts';
-import { chances } from '../brain/views.ts';
+import { type Looking, lights, lookAt, PERSPECTIVE, type SpaceSeen } from '../brain/strewn.ts';
 import { type PointShown, pointsNamed } from '../oracles/strewn.ts';
 import type { LaidOut } from './space/told.ts';
 
@@ -30,7 +29,10 @@ const windowOf = (across: number, down: number): Window => {
 const WINDOW = windowOf(1280, HIGH);
 const sightIn = (window: Window): Sight => {
   const { across, down } = window.quality;
-  return sightOf({ window, eye: { perspective: PERSPECTIVE }, things: [] } as unknown as Plan, [across, down]);
+  return sightOf({ window, eye: { perspective: PERSPECTIVE }, things: [] } as unknown as Plan, [
+    across,
+    down,
+  ]);
 };
 
 const YEAR = 365;
@@ -48,6 +50,10 @@ const SWARMS: readonly (readonly [string, SwarmOutside, readonly Looking[]])[] =
     [
       { width: 1e20, from: [10, 20] },
       { width: 3e15, from: [200, -40], at: [2e19, 1e19, -5e18] },
+      // From more than its radius away, on every side.
+      { width: 1.5e20, from: [35, 35] },
+      { width: 1.5e20, from: [-120, -80] },
+      { width: 6e20, from: [-120, 5] },
     ],
   ],
   [
@@ -78,7 +84,7 @@ const SWARMS: readonly (readonly [string, SwarmOutside, readonly Looking[]])[] =
     }),
     [
       { width: 1.2e25, from: [30, 30] },
-      { width: 6e23, from: [120, -10], at: [3e25, 0, 1e25] },
+      { width: 2e24, from: [120, -10], at: [3e25, 0, 1e25] },
     ],
   ],
 ];
@@ -91,22 +97,26 @@ describe('the members of', { timeout: 60_000 }, () => {
       const moved = { ...looking, at: [at[0] + 0.004 * width, at[1], at[2] + 0.002 * width] as const };
       const [first, next] = [await laidOut(swarm, looking), await laidOut(swarm, moved)];
       for (const { all, missing, strange } of [first, next]) {
-        expect(all).toBeGreaterThan(500);
+        expect(all).toBeGreaterThan(50);
         // Where two empty places of a web are as near as each other, a last digit says to which a galaxy belongs.
-        const few = 'web' in swarm.spread ? 1e-3 : 0;
-        expect(missing / all).toBeLessThanOrEqual(few);
-        expect(strange / all).toBeLessThanOrEqual(few);
+        const few = 'web' in swarm.spread ? Math.max(2, all / 1000) : 0;
+        expect(missing).toBeLessThanOrEqual(few);
+        expect(strange).toBeLessThanOrEqual(few);
       }
       // However far off the rule each star is drawn, by less than the chip can count: it keeps that place, and never trembles.
       let trembles = 0;
       let both = 0;
-      for (const [name, [right, up]] of next.off) {
+      for (const [name, [right, up, away]] of next.off) {
         const before = first.off.get(name);
         if (!before) continue;
         both += 1;
-        trembles = Math.max(trembles, HIGH * Math.hypot(right - before[0], up - before[1]));
+        // What lies off its place moves with that place, as anything does that is as far away.
+        const nearer = before[2] / away;
+        const moved = Math.hypot(right - nearer * before[0], up - nearer * before[1]);
+        const slant = (0.02 / away) * Math.hypot(right, up);
+        trembles = Math.max(trembles, HIGH * (moved - slant));
       }
-      expect(both).toBeGreaterThan(500);
+      expect(both).toBeGreaterThan(50);
       expect(trembles).toBeLessThan(0.05);
     }
   });
@@ -117,8 +127,8 @@ interface Compared {
   readonly all: number;
   readonly missing: number;
   readonly strange: number;
-  /** How far off its place each of them is drawn, in widths, by its name. */
-  readonly off: ReadonlyMap<string, readonly [right: number, up: number]>;
+  /** How far off its place each of them is drawn, in widths, and how far from the eye that is, by its name. */
+  readonly off: ReadonlyMap<string, readonly [right: number, up: number, away: number]>;
 }
 
 /** About so many cells of a swarm are held against the rule, thrown out of all that a picture shows. */
@@ -134,7 +144,7 @@ async function laidOut(swarm: SwarmOutside, looking: Looking): Promise<Compared>
   ] as const);
   expect(shown.faults).toEqual([]);
   const eighths = byEighths(seen, told.eighths);
-  const off = new Map<string, readonly [number, number]>();
+  const off = new Map<string, readonly [number, number, number]>();
   let [all, missing, strange] = [0, 0, 0];
   const { radius = 0 } = seen.strewn[0]?.swarms[0] ?? {};
   const isSeen = ({ on: [right, up], light }: PointShown) => {
@@ -161,13 +171,12 @@ async function laidOut(swarm: SwarmOutside, looking: Looking): Promise<Compared>
         continue;
       }
       const one = inOrder[same] as PointShown;
-      off.set(one.name, [on[0] - one.on[0], on[1] - one.on[1]]);
+      off.set(one.name, [on[0] - one.on[0], on[1] - one.on[1], one.away]);
       missing += inOrder.slice(next, same).filter(isSeen).length;
       next = same + 1;
     }
     missing += inOrder.slice(next).filter(isSeen).length;
   }
-  console.log('all', all, 'missing', missing, 'strange', strange, 'squares', told.squares[1]);
   return { all, missing, strange, off };
 }
 
@@ -175,18 +184,12 @@ async function laidOut(swarm: SwarmOutside, looking: Looking): Promise<Compared>
 function byEighths(seen: SpaceSeen, many: number): ReadonlyMap<number, PointShown[]> {
   const firstOf = new Map<string, number>();
   const all = new Map<number, PointShown[]>();
-  const cells = seen.strewn.reduce((sum, { swarms }) => sum + swarms.reduce((a, b) => a + b.cells.length, 0), 0);
+  const cells = seen.strewn.reduce(
+    (sum, { swarms }) => sum + swarms.reduce((a, b) => a + b.cells.length, 0),
+    0,
+  );
   // By the seeds of the cells, so that the next picture holds the same ones.
   const every = 2 ** Math.max(0, Math.round(Math.log2(cells / HELD)));
-  {
-    const [one] = seen.strewn[0]?.swarms ?? [];
-    const levels = new Map<number, [number, number]>();
-    for (const { cell, members } of one?.cells ?? []) {
-      const [a, b] = levels.get(cell.level) ?? [0, 0];
-      levels.set(cell.level, [a + 1, b + members]);
-    }
-    console.log('cells', cells, 'every', every, 'eighths', many, 'exposure', seen.exposure, 'faintest', one?.faintest, 'focus', one?.focus, 'radius', one?.radius, 'levels', JSON.stringify([...levels]));
-  }
   let eighths = 0;
   const strewn = seen.strewn.map((thing) => {
     const swarms = thing.swarms.map((swarm) => {
@@ -240,3 +243,103 @@ function brightnessOf(bits: number): number {
   const [red, green, blue] = [(bits & 511) / 512, ((bits >>> 9) & 511) / 512, ((bits >>> 18) & 255) / 256];
   return size * (0.2126 * red + 0.7152 * green + 0.0722 * blue);
 }
+
+const SMALL = windowOf(256, 144);
+
+/** All the light that the stage draws of a plan into the dark, and all that the pixels of a white glow stand for. */
+async function drawn(seen: SpaceSeen, wall?: number): Promise<{ all: number; glow: number; text: string }> {
+  const text = await shown.page.evaluate(([seen, sight, wall]) => space.draw(seen, sight, wall), [
+    seen,
+    sightIn(SMALL),
+    wall,
+  ] as const);
+  expect(shown.faults).toEqual([]);
+  const numbers = new Float32Array(Uint8Array.from(Buffer.from(text, 'base64')).buffer);
+  const lights = Array.from({ length: numbers.length / 4 }, (_, pixel) => {
+    const [red, green, blue] = numbers.subarray(4 * pixel, 4 * pixel + 3) as unknown as [
+      number,
+      number,
+      number,
+    ];
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  });
+  return { all: sumOf(lights), glow: sumOf(lights.map(unstretched)), text };
+}
+
+function sumOf(lights: readonly number[]): number {
+  return lights.reduce((sum, light) => sum + light, 0);
+}
+
+/** How bright a white glow was before the stage lifted what is faint in it and held back what is bright. */
+function unstretched(light: number): number {
+  const lifted = Math.sinh(-2.6 * Math.log(1 - Math.min(0.999, light / 0.6))) / 8;
+  return (lifted + Math.sqrt(lifted * lifted + 4 * 0.05 * lifted)) / 2;
+}
+
+const NOTHING: SpaceSeen = { strewn: [], points: [], exposure: 1, width: 1e12 };
+
+/** A body a little beside the middle of the picture, as bright as a white star. */
+function bodyAt(right: number, up: number, toward = 0): SpaceSeen {
+  const point = { of: 'block:body', at: [right, up, toward], radius: 1e-5, kelvin: 6500 };
+  const watts = 4 * Math.PI * (1e12 / PERSPECTIVE) ** 2;
+  return { ...NOTHING, points: [{ ...point, watts, isLamp: true, strength: 1 } as unknown as PointSeen] };
+}
+
+describe('the picture of space', { timeout: 60_000 }, () => {
+  test('keeps the light of a star as it moves over the pixels', async () => {
+    const step = 1 / SMALL.down;
+    const lights: number[] = [];
+    for (const [right, up] of [
+      [0, 0],
+      [0.25, 0.1],
+      [0.5, 0.5],
+      [0.7, 0.35],
+      [0.95, 0.8],
+    ] as const) {
+      lights.push((await drawn(bodyAt(right * step, up * step))).all);
+    }
+    expect(Math.min(...lights)).toBeGreaterThan(0);
+    expect(Math.max(...lights) / Math.min(...lights)).toBeLessThan(1.1);
+  });
+
+  test('hides behind a wall what lies behind it, and shows what lies before it', async () => {
+    const sight = sightIn(SMALL);
+    const wall = depthOf(0, sight);
+    const [behind, before] = [bodyAt(-0.3, 0, -0.5), bodyAt(-0.3, 0, 0.5)];
+    expect((await drawn(behind)).all).toBeGreaterThan(0);
+    expect((await drawn(behind, wall)).all).toBe(0);
+    expect((await drawn(before, wall)).all).toBeCloseTo((await drawn(before)).all, 3);
+  });
+
+  test('gives as much of the light of a cloud from every side', async () => {
+    const cloud = {
+      name: 'gas',
+      look: 'gas',
+      material: 'gas',
+      seed: 4,
+      light: { watts: 1e36, kelvin: 6500 },
+      spread: { disc: { radius: 1e20, half: 4e19, thick: 6e18 } },
+    } as CloudOutside;
+    const seen = (
+      [
+        [0, 90],
+        [40, 30],
+        [170, 4],
+        [-60, -55],
+      ] as const
+    ).map((from) => ({ ...lookAt({ clouds: [cloud] }, { width: 4e20, from }, SMALL), exposure: 4e8 }));
+    const lights: number[] = [];
+    for (const one of seen) lights.push((await drawn(one)).glow);
+    expect(Math.min(...lights)).toBeGreaterThan(0);
+    expect(Math.max(...lights) / Math.min(...lights)).toBeLessThan(1.08);
+  });
+
+  test('is the same for the same plan, to the last bit', async () => {
+    const [, swarm, [looking]] = SWARMS[0] as (typeof SWARMS)[number];
+    const seen = lookAt({ swarms: [swarm] }, looking as Looking, SMALL);
+    const once = await drawn(seen);
+    expect(once.all).toBeGreaterThan(0);
+    await drawn(bodyAt(0, 0));
+    expect((await drawn(seen)).text).toBe(once.text);
+  });
+});

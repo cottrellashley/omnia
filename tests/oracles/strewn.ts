@@ -78,6 +78,7 @@ function ofSwarm(
   const { watts } = rule.each.light ?? { watts: { least: 0, most: 0 } };
   const cut = cutOf(rule);
   const fall = fallOf(watts, cut);
+  const wide = rule.each.radius && fallOf(rule.each.radius, cut);
   return swarm.cells.flatMap(({ cell, members }) => {
     return numbered(rule, cut, cell).flatMap((member): PointShown[] => {
       if (member.number >= members) return [];
@@ -93,12 +94,20 @@ function ofSwarm(
       if (focus) light *= Math.exp(-(((away - focus.away) / focus.deep) ** 2));
       light *= Math.min(1, Math.max(0, (1.01 * swarm.there - member.comes) * 100));
       light *= rising((light / faintest - 1) / ('web' in rule.spread ? 0.25 : 1));
+      if (wide) {
+        // The light of a point is shared out over so many times more pixels than that of one without a size.
+        const reaches = (amountAt(wide, member.rank) / (away * width * perspective)) * ACROSS;
+        light *= rising(light / (1 + reaches ** 2 / 4) / 0.002 - 1);
+      }
       const on = [at[0] / (perspective * away), at[1] / (perspective * away)] as const;
       const name = `${thing.of} ${swarm.part} ${cell.band} ${cell.level} ${cell.seed} ${member.number}`;
       return [{ name, on, away, light: away > 0 ? light * thing.strength : 0 }];
     });
   });
 }
+
+/** The short side of a picture takes so many times how far the core of a point reaches. */
+const ACROSS = 1200;
 
 /** Eastward about the third axis, from the first toward the second. */
 function turnedEast([x, y, z]: Spot, degrees: number): Spot {

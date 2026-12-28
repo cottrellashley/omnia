@@ -61,6 +61,12 @@ function sorted(entries: readonly TileEntry[]): Sorted {
   return layers;
 }
 
+/** Whether a page says of a tile that any layer has a grid on it. Then there is more to say of its quarters. */
+export function isCutIn(entries: readonly TileEntry[], tile: Tile): boolean {
+  const place = placeInPage(tile);
+  return [...sorted(entries).values()].some((tiles) => tiles[place]?.of?.isCut);
+}
+
 /** What tells the layers of a map apart, and what each plate carries in them. No name holds a line break. */
 function layerKey(layer: string, plate = ''): string {
   return `${layer}\n${plate}`;

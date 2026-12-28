@@ -31,28 +31,51 @@ export function sidesOf(
 ): Sides[] {
   const seen = seenFrom(facing, all, own);
   const against = standsAgainst(all, own);
-  const sky = skyOver(all, seen, own);
+  const asked = own.map((of, place) => askedOf((all[of] as Standing).faces, seen[place] as Uint8Array));
+  const sky = skyOver(all, asked, own);
   return own.map((of, place) => {
-    const walls: WallSide[] = [];
+    const { faces } = all[of] as Standing;
+    const edges = faces.reduce((most, { edge = -1 }) => Math.max(most, edge + 1), 0);
+    const walls: WallSide[] = Array(edges).fill(UNSEEN);
     let [light, area] = [0, 0];
-    for (const [at, face] of (all[of] as Standing).faces.entries()) {
-      const isSeen = seen[place]?.[at] === 1;
+    for (const [at, face] of faces.entries()) {
+      if (asked[place]?.[at] !== 1) continue;
       const [first, second] = [0, 1].map((byte) => sky[place]?.[at * BYTES_A_SIDE + byte]) as [
         number,
         number,
       ];
       if (face.edge !== undefined) {
-        // Under a gable a wall is made of several faces. The first one that shows speaks for all.
-        const known = walls[face.edge] ?? UNSEEN;
         const look = against[place]?.[at] === 1 ? 'bare' : 'seen';
-        walls[face.edge] = isSeen && known === UNSEEN ? { look, rise: first, gap: second } : known;
-      } else if (isSeen) {
+        walls[face.edge] = { look, rise: first, gap: second };
+      } else {
         const share = areaOnGround(face) + A_LITTLE;
         light += share * first;
         area += share;
       }
     }
     return area > 0 ? { walls, roof: Math.round(light / area) } : { walls };
+  });
+}
+
+/**
+ * The faces of a building whose sky is asked for, with 1 for each. To find that out takes long, and only two things of it
+ * go onto a page.
+ *
+ * - Each wall is told once. Under a gable it is made of several faces, and the first one that shows speaks for all.
+ * - The roof is told as one. That goes by its flats and slopes. The rim round it and what stands on it are more than half
+ *   of all faces of a town, and count only where nothing else of the roof shows.
+ */
+function askedOf(faces: readonly Face[], seen: Uint8Array): Uint8Array {
+  const isRoof = ({ sort }: Face) => sort === 'deck' || sort === 'slope';
+  const showsRoof = faces.some((face, at) => seen[at] === 1 && isRoof(face));
+  const told = new Set<number>();
+  return Uint8Array.from(faces, (face, at) => {
+    if (seen[at] !== 1) return 0;
+    const { edge } = face;
+    if (edge === undefined) return isRoof(face) || !showsRoof ? 1 : 0;
+    if (told.has(edge)) return 0;
+    told.add(edge);
+    return 1;
   });
 }
 

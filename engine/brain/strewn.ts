@@ -298,19 +298,24 @@ function withCells(
     return swarms.map((swarm) => {
       const { rule, radius, rounds, focus } = swarm;
       const { light } = rule.each;
-      if (!light || isTooThin(swarm, perspective, exposure)) return { swarm, near: [] };
+      const drawn = swarm.there * thing.strength;
+      if (!light || isTooThin(swarm, perspective, exposure)) return { swarm, drawn, near: [] };
       const eye = eyeOn(thing, radius, halves, perspective, focus);
       const eyes = rounds.map((degrees) => eyeOnBand(eye, degrees));
-      return { swarm, near: cellsInSight(rule, eyes, light.watts, seenFrom(swarm, width, exposure)), light };
+      const near = cellsInSight(rule, eyes, light.watts, seenFrom(swarm, width, exposure));
+      return { swarm, drawn, near, light };
     });
   });
   const everyOne = sought.flat();
+  const most = Math.max(...everyOne.map(({ drawn }) => drawn));
+  // What is hardly there beside others gives way first.
+  const cut = (drawn: number, brighter: number) => Math.min(MOST_CUT, brighter ** (most / drawn));
   /** How many times over the members of all these cells fill the room, where they have to be so many times brighter. */
   const over = (brighter: number) => {
     let [cells, eighths] = [0, 0];
-    for (const { swarm, near, light } of everyOne) {
+    for (const { swarm, drawn, near, light } of everyOne) {
       if (!light || near.length === 0) continue;
-      const from = seenFrom(swarm, width, exposure / brighter);
+      const from = seenFrom(swarm, width, exposure / cut(drawn, brighter));
       const [some, lots] = lotsInSight(swarm.rule, near, light.watts, from, TOGETHER);
       cells += some;
       eighths += lots;
@@ -319,10 +324,12 @@ function withCells(
   };
   const brighter = whereItFits(over);
   return all.map(({ thing, clouds }, one): Strewn => {
-    const swarms = (sought[one] ?? []).map(({ swarm, near, light }): SwarmSeen => {
-      const from = seenFrom(swarm, width, exposure / brighter);
-      const cells = light ? membersInSight(swarm.rule, near, light.watts, from) : [];
-      return { ...swarm, faintest: swarm.faintest * brighter, cells };
+    const swarms = (sought[one] ?? []).map(({ swarm, drawn, near, light }): SwarmSeen => {
+      const times = cut(drawn, brighter);
+      const cells = light
+        ? membersInSight(swarm.rule, near, light.watts, seenFrom(swarm, width, exposure / times))
+        : [];
+      return { ...swarm, faintest: swarm.faintest * times, cells };
     });
     return { ...thing, swarms, clouds };
   });
@@ -340,6 +347,9 @@ function whereItFits(over: (brighter: number) => number): number {
   }
   return high;
 }
+
+/** Nothing is left of a swarm whose faintest members have to be so many times brighter. */
+const MOST_CUT = 1e12;
 
 /** After so many halvings of what is between two and one, nobody sees that it goes in steps. */
 const CLOSER = 7;
