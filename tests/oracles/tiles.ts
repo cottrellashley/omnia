@@ -3,21 +3,29 @@ import { type Direction, directionIn, TILE_PIXELS, type Tile } from '../../contr
 import type { View, Window } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import type { Ground } from './ground.ts';
-import { eyeOf, groundAxes, groundOf, middleOf, seen } from './pin.ts';
+import { pictureOf, seenAt } from './picture.ts';
+import { groundOf, middleOf, onGround } from './pin.ts';
 import { toNumber } from './precise.ts';
-import { dot as preciseDot, type Vector } from './vectors.ts';
+import { dot as preciseDot, subtract, type Vector } from './vectors.ts';
 
 /**
- * The tiles of a map that a view needs: all those of one level which the picture shows any part of. A view that lies
- * over no ground, or over that of another body, needs none.
+ * The tiles of a map that a view needs: all those of one level which the picture shows any part of. A layer that moves
+ * has tiles of its own for each plate, and there a plate is named. A view that lies over no ground, or over that of
+ * another body, needs none.
  */
-export function tilesFor(world: World, view: View, window: Window, { of, detail }: MapOnGlobe): Tile[] {
+export function tilesFor(
+  world: World,
+  view: View,
+  window: Window,
+  { of, detail }: MapOnGlobe,
+  plate?: string,
+): Tile[] {
   const ground = groundOf(world, view);
   if (ground?.body !== of) return [];
   const pixel = view.width / Math.min(window.quality.across, window.quality.down);
   // A map has no level that is finer than its data.
   const level = Math.min(levelFor(ground.radius, pixel), levelFor(ground.radius, detail));
-  return tilesSeen(sightOf(world, view, window, ground), level);
+  return tilesSeen(sightOf(world, view, window, ground, plate), level);
 }
 
 /** The coarsest level of a globe whose pixels are no larger than this. At level 0 a tile goes a quarter of the way round. */
@@ -29,7 +37,7 @@ export function levelFor(radius: number, pixel: number): number {
 
 /** How a globe lies in a picture. All lengths are in radii of the globe. */
 export interface Sight {
-  /** Right and up in the picture, and the way to the eye, along the axes of the ground. */
+  /** Right and up in the picture, and the way to the eye, along the axes that the globe is cut by. */
   readonly eye: readonly [right: Direction, up: Direction, toEye: Direction];
   /** How far each edge of the picture lies from the middle of the globe. To the left and down, that is less than 0. */
   readonly edges: {
@@ -40,22 +48,36 @@ export interface Sight {
   };
 }
 
-function sightOf(world: World, view: View, window: Window, { body, radius }: Ground): Sight {
-  const [x, y, z] = groundAxes(world, body, view.date);
-  const [right, up, toEye] = eyeOf(world, view, 'ground');
-  const alongGround = (way: Vector): Direction => {
-    return [toNumber(preciseDot(way, x)), toNumber(preciseDot(way, y)), toNumber(preciseDot(way, z))];
+/** The places of a globe that its axes go through: longitude 0, longitude 90, and the pole. */
+const ON_AXES = [
+  [0, 0],
+  [90, 0],
+  [0, 90],
+] as const;
+
+function sightOf(world: World, view: View, window: Window, { body, radius }: Ground, plate?: string): Sight {
+  const { date, width } = view;
+  const picture = pictureOf(world, view);
+  const middle = middleOf(world, body, date);
+  // The globe of a plate is cut as it lies when that has turned by 0, so the plate has carried its axes along.
+  const axes = ON_AXES.map((ground) => {
+    return subtract(onGround(world, body, { ground, ...(plate !== undefined && { plate }) }, date), middle);
+  });
+  const alongGlobe = (way: Vector): Direction => {
+    const [x = 0, y = 0, z = 0] = axes.map((axis) => toNumber(preciseDot(way, axis)) / radius);
+    return [x, y, z];
   };
-  const [aside, above] = seen(world, view, 'ground', middleOf(world, body, view.date));
-  const pixel = view.width / Math.min(window.across, window.down);
-  const edge = (side: number, middle: number) => (side * pixel - middle) / radius;
+  const [right, up, toEye] = picture.eye;
+  const [aside, above] = seenAt(picture, width, middle);
+  const short = Math.min(window.across, window.down);
+  const edge = (side: number, middle: number) => ((side / short - middle) * width) / radius;
   return {
-    eye: [alongGround(right), alongGround(up), alongGround(toEye)],
+    eye: [alongGlobe(right), alongGlobe(up), alongGlobe(toEye)],
     edges: {
-      left: edge(-window.across / 2, toNumber(aside)),
-      right: edge(window.across / 2, toNumber(aside)),
-      bottom: edge(-window.down / 2, toNumber(above)),
-      top: edge(window.down / 2, toNumber(above)),
+      left: edge(-window.across / 2, aside),
+      right: edge(window.across / 2, aside),
+      bottom: edge(-window.down / 2, above),
+      top: edge(window.down / 2, above),
     },
   };
 }
