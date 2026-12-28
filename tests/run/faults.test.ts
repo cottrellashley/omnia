@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import type { PageAddress } from '../../contract/pages.ts';
-import { addSpan } from '../../contract/time/dates.ts';
+import { addSpan, spanOf } from '../../contract/time/dates.ts';
 import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import type { Action } from '../../engine/act/actions.ts';
@@ -141,7 +141,9 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
         // Nothing that the last picture drew has gone before this one stood.
         const gone = plans.at(-1)?.restsOn.pages.filter((page) => !held.has(page)) ?? [];
         expect(gone).toEqual([]);
-        expectTrue({ plan, held }, notice.view, visitor, places);
+        // While time slows down, a picture is drawn at the speed that time has in it.
+        const pace = spanOf(BigInt(Math.round(plan.pace * 1e9)));
+        expectTrue({ plan, held }, { ...notice.view, pace }, visitor, places);
         plans.push(plan);
         shown.push(notice);
       },

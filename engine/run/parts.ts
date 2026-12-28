@@ -81,6 +81,8 @@ export interface Moves {
   ran(view: View, run: Run): Moved | undefined;
   /** The run that brings the date to rest from the speed that it has, where the picture at rest looks the same. */
   stopping(view: View, speed: Pace, aSecond: number): Run;
+  /** The run that brings it to rest on an end of the release. Nothing, while there is still some way to go to that. */
+  intoEnd(view: View, speed: Pace, aSecond: number): Run | undefined;
   /**
    * The view once its date has moved from another one: as wide as it is, but for where the whole of the release is of
    * another size by then. `inFull` is what this gave with the view before. It gives nothing where another zoom does not.

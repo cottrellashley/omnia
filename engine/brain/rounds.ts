@@ -4,7 +4,7 @@ import type { Orbit, Turn } from '../../contract/places.ts';
 import { type ExactDate, inNanoseconds } from '../../contract/time/dates.ts';
 import { type Pace, STILL } from '../../contract/time/pace.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
-import { degreesRound, onceRoundAt } from './gone-round.ts';
+import { degreesRound, onceRoundAt, whenGone } from './gone-round.ts';
 import { type Axes, asLongitude, type Vector } from './vectors.ts';
 import { softly } from './widths.ts';
 
@@ -24,6 +24,8 @@ const DEGREES = 180 / Math.PI;
 export interface Rounds {
   readonly date: ExactDate;
   readonly pace: Pace;
+  /** While time slows down into an end of the release. */
+  readonly ending?: Ending;
   /**
    * How far the middle of the picture has come to what the view is about, and to each thing that this lies in, from 0 up to
    * 1. So far they stand still at speed. From further off they are like anything beside them.
@@ -35,12 +37,27 @@ export interface Rounds {
   readonly hour?: Hour;
 }
 
+/**
+ * How time slows down into an end of the release. Whatever stood still at the speed that it had before goes on standing
+ * still, and comes by and by to where it is on that date. So nothing swings round while time comes to rest.
+ */
+export interface Ending {
+  /** The date at which time comes to rest. */
+  readonly date: ExactDate;
+  /** How many times as fast it ran before it began to slow down. */
+  readonly faster: number;
+  /** How far everything has gone over from where it stands at speed to where it is on that date, from 0 up to 1. */
+  readonly share: number;
+}
+
 /** The hour that a picture at speed has over a ground. */
 export interface Hour {
   /** The way from the middle of the body to the lamp that gives it the most light, along the axes of the root. */
   readonly lamp: Vector;
   /** How far that has come to a stand: more than 0, and up to 1. */
   readonly held: number;
+  /** While time slows down into an end of the release: over which longitude of the ground the lamp stands on that date. */
+  readonly comesOver?: number;
 }
 
 /** Everything as it is at a date. */
@@ -56,9 +73,12 @@ export function roundsASecond(round: Orbit | Turn, { date, pace }: Running): num
   return Math.abs(inNanoseconds(pace) / onceRoundAt(round, date));
 }
 
-/** How far something has come to a stand, from 0 up to 1, that goes round so many times in a second of watching. */
-export function heldAt(aSecond: number): number {
-  return comesIn(standsStill, aSecond);
+/**
+ * How far something has come to a stand, from 0 up to 1, that goes round so many times in a second of watching. While time
+ * slows down into an end of the release, the speed that it had before counts.
+ */
+export function heldAt(aSecond: number, { ending }: Pick<Rounds, 'ending'>): number {
+  return comesIn(standsStill, aSecond * (ending?.faster ?? 1));
 }
 
 /** How far the line of an orbit has become an even ring, from 0 up to 1, because something goes round on it so fast. */
@@ -100,10 +120,18 @@ export function goneRoundOn(circle: Axes, up: Vector, id: Id, orbit: Orbit, roun
   const near = rounds.stands.get(id) ?? 0;
   // What becomes its ring comes to a stand as well, but only once little of itself is left to be seen.
   const isFaint = softly(Math.max(0, 2 * whirls(orbit, rounds) - 1));
-  const held = heldAt(roundsASecond(orbit, rounds)) * (near + (1 - near) * isFaint);
+  const held = heldAt(roundsASecond(orbit, rounds), rounds) * (near + (1 - near) * isFaint);
   if (held === 0) return goes;
-  const stop = goneAt(orbit, overEquator(circle, up));
+  const stop = comingTo(orbit, goneAt(orbit, overEquator(circle, up)), rounds);
   return stop + settling(asLongitude(goes - stop), held);
+}
+
+/**
+ * Where something stands still that has gone round so far at speed, in degrees. While time slows down into an end of the
+ * release, it goes over from there to where it is on that date, by the shorter way.
+ */
+function comingTo(round: Orbit | Turn, stop: number, { ending }: Pick<Rounds, 'ending'>): number {
+  return ending ? stop + ending.share * asLongitude(degreesRound(round, ending.date) - stop) : stop;
 }
 
 /** How far something has gone round where it lies toward a longitude of its orbit, in degrees of its time. */
@@ -130,5 +158,8 @@ const LEVEL = 1e-9;
 
 /** The date at which the turn of a ground is told. */
 export function dateOfTurn(rounds: Rounds, id: Id, turn: Turn): ExactDate {
-  return rounds.grounds.get(id) ?? (heldAt(roundsASecond(turn, rounds)) === 1 ? turn.zero : rounds.date);
+  const told = rounds.grounds.get(id);
+  if (told) return told;
+  if (heldAt(roundsASecond(turn, rounds), rounds) < 1) return rounds.date;
+  return rounds.ending ? whenGone(turn, turn.zero, comingTo(turn, 0, rounds)) : turn.zero;
 }

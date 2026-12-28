@@ -1,14 +1,16 @@
-import { type ExactDate, inSteps, spanBetween } from '../../contract/time/dates.ts';
-import { isStill, type Pace, STILL } from '../../contract/time/pace.ts';
+import { compareSpans } from '../../contract/time/dates.ts';
+import { secondsBetween } from '../../contract/time/flowing.ts';
+import { isByFlow, isStill, type Pace, STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
-import { dateOf, type Run, runInto, runWithChange } from './clock.ts';
+import { dateOf, type Run, runInto, runWithChange, secondsInto } from './clock.ts';
+import { flowIn, paceOf } from './flow.ts';
 import { landing } from './racing.ts';
 import { goTo } from './time.ts';
 
-/** As long as time takes to come to rest where nothing stands still at speed. */
-const { stopsInSeconds } = limits.pictures.changeOfPace;
+/** As long as time takes to come to rest where nothing stands still at speed, and at an end of the release. */
+const { stopsInSeconds, endsInSeconds } = limits.pictures.changeOfPace;
 
 /** Where a date would be reached in less than this share of that time, the next one is taken. */
 const LEAST = 0.6;
@@ -39,7 +41,21 @@ export function runToRest(known: Known, view: View, speed: Pace, aSecond: number
   return plain;
 }
 
-/** How long time takes to come to rest at a date, if its speed goes down evenly. Of a date that lies behind, less than 0. */
-function secondsInto(from: ExactDate, rest: ExactDate, speed: Pace): number {
-  return (2 * Number(inSteps(spanBetween(from, rest)))) / Number(inSteps(speed));
+/**
+ * The run that brings time to rest right on an end of the release, once that is so near that its speed has to go down from
+ * here on. Nothing, while there is still some way to go, or while time is on its way to turn round.
+ *
+ * A flow may slow down toward an end by itself, as it does toward the first instant of everything. So it is not enough that
+ * the end is near for the speed of this moment. It has to be near for whoever watches, as well.
+ */
+export function runIntoEnd(known: Known, view: View, speed: Pace, aSecond: number): Run | undefined {
+  const { start, present } = known.release;
+  const [way, wanted] = [speed, paceOf(known, view)].map((pace) => Math.sign(compareSpans(pace, STILL)));
+  if (!way || wanted !== way) return undefined;
+  const end = way < 0 ? start : present;
+  const seconds = secondsInto(view.date, end, speed);
+  if (seconds <= 0 || seconds > endsInSeconds) return undefined;
+  const flow = isByFlow(view.pace) ? flowIn(known, view) : undefined;
+  if (flow && Math.abs(secondsBetween(flow, view.date, end)) > endsInSeconds / 2) return undefined;
+  return runInto(view.date, speed, end, seconds, aSecond);
 }

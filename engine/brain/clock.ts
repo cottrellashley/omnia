@@ -30,7 +30,10 @@ export interface Change {
   readonly before: Pace;
   /** How long the change takes from there on, in halves of a picture. */
   readonly halves: number;
-  /** The date at which time comes to rest at the end of the change, where that is to be a certain one. */
+  /**
+   * The date at which time comes to rest at the end of the change, where that is to be a certain one. It does so whatever
+   * pace the view still names.
+   */
   readonly rest?: ExactDate;
 }
 
@@ -54,6 +57,11 @@ export function runInto(
   return { from, pictures: 0, aSecond, change: { before, halves, rest } };
 }
 
+/** How long time takes to come to rest at a date, if its speed goes down evenly. Of a date that lies behind, less than 0. */
+export function secondsInto(from: ExactDate, rest: ExactDate, speed: Pace): number {
+  return (2 * Number(inSteps(spanBetween(from, rest)))) / Number(inSteps(speed));
+}
+
 /** How much of a change is still to come at a run, in halves of a picture. */
 function toCome({ pictures, change }: Run): number {
   return change ? Math.max(0, change.halves - 2 * pictures) : 0;
@@ -67,10 +75,10 @@ export function isChanging(run: Run): boolean {
 /** How fast time runs at a run on its way to a pace. */
 export function speedOf(run: Run, pace: Pace): Pace {
   const { change } = run;
-  const left = BigInt(toCome(run));
-  if (!change || left === 0n) return pace;
+  const [left, to] = [BigInt(toCome(run)), change?.rest ? STILL : pace];
+  if (!change || left === 0n) return to;
   const halves = BigInt(change.halves);
-  return spanOfSteps(inSteps(change.before) * left + inSteps(pace) * (halves - left), halves);
+  return spanOfSteps(inSteps(change.before) * left + inSteps(to) * (halves - left), halves);
 }
 
 /**

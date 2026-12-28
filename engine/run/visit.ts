@@ -13,6 +13,7 @@ import { withoutPick } from '../brain/moves.ts';
 import {
   afterTime,
   altered,
+  byRun,
   type During,
   flown,
   type Going,
@@ -232,15 +233,9 @@ function picked(going: Going, id: Id | 'nothing', known: Known): Reading<Going> 
  * flight goes on, and ends at the date to which that pace leads.
  */
 function atPace(going: Going, pace: Pace | ByFlow, moves: Moves, aSecond?: number): Going {
-  const { run: before, flight: underWay, ...rest } = going;
   const view = { ...going.view, pace };
-  const speed = before ? paceNow(going, moves) : STILL;
-  const run = aSecond === undefined ? undefined : changing(aSecond);
-  const onward = { ...rest, view, ...(run && { run }) };
-  if (!underWay) return onward;
-  const { flight, gone } = underWay;
-  const next = moves.flightAtPace(flight, view, gone / flight.seconds, run) ?? flight;
-  return { ...onward, flight: { flight: next, gone } };
+  const speed = going.run ? paceNow(going, moves) : STILL;
+  return byRun({ ...going, view }, aSecond === undefined ? undefined : changing(aSecond), moves);
 
   function changing(aSecond: number): Run {
     return isStill(pace)

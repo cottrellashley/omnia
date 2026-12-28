@@ -7,7 +7,7 @@ import { calledAround } from '../../../engine/brain/called.ts';
 import { flightAtPace, flightTo, flownOn } from '../../../engine/brain/flight.ts';
 import { lineOfTime } from '../../../engine/brain/flow.ts';
 import { stepIn } from '../../../engine/brain/moves.ts';
-import { runToRest } from '../../../engine/brain/stopping.ts';
+import { runIntoEnd, runToRest } from '../../../engine/brain/stopping.ts';
 import { runTo } from '../../../engine/brain/time.ts';
 import type { Known } from '../../../engine/plan/known.ts';
 import type { Held, Moves, Parts } from '../../../engine/run/parts.ts';
@@ -57,6 +57,7 @@ export function movesIn(world: World): Moves {
       return { view: { ...dated(world, view, date), pace } };
     },
     stopping: (view, speed, aSecond) => runToRest(known(), view, speed, aSecond),
+    intoEnd: (view, speed, aSecond) => runIntoEnd(known(), view, speed, aSecond),
     widened(view, from, inFull = ownWidth(world, view.chosen, view.width, from)) {
       const width = wideWith(world, view.chosen, inFull, view.date);
       const isAsWide = Math.abs(width / view.width - 1) < 1e-12;
