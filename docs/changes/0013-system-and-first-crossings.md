@@ -41,7 +41,7 @@ In `engine/stages/system`, `engine/brain`, `tools/prove` and `apps/rig`.
 - [status.md](../status.md) says what was learned about the join at a fast pace.
 - The pages for the changes of part 1b are written, and the first of them is begun.
 
-Part 1a has its exit once those gates pass on both laptops too. Files of numbers then lie in `docs/measurements`, on plain content and on synthetic content at the full proposed weight, and [status.md](../status.md) says what they show. The build does not wait for that ([D-0052](../decisions/0052-the-build-waits-for-nobody.md)).
+Part 1a has its exit once those gates pass on both laptops too. Files of numbers then lie in `docs/measurements`, on plain content and on synthetic content at the full proposed weight, and [status.md](../status.md) says what they show. The build does not wait for that ([D-0052](../decisions/0052-the-build-goes-on.md)).
 
 ## Do not
 

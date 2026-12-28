@@ -1,4 +1,4 @@
-# D-0052: The build waits for nobody, and a view may say "not made yet"
+# D-0052: The build goes on while it waits, and a view may say "not made yet"
 
 - Date: 28 December 2026
 - Status: accepted. One part is assumed until the owner confirms it: question 31 in [open-questions.md](../open-questions.md). It changes when a part begins in [D-0011](0011-milestone-1-in-three.md), what an agent does with an assumed answer in [D-0013](0013-owner-answers-assumed.md), how many requests a link takes in [D-0006](0006-the-directory.md), points 3 and 7 of [D-0009](0009-the-middle-of-the-zoom.md), and what gate 4 asks where [D-0040](0040-what-is-in-front-and-what-stands-in.md) lets another thing stand in
@@ -7,10 +7,10 @@
 
 ## Decision
 
-### What the build does not wait for
+### While the build waits for a laptop or an answer
 
-1. **No laptop.** The changes of a part are written and begun as soon as the part before it is built. Only the exit of a part waits for its numbers. If a number comes back bad, what it blames is mended before more is built on that. Milestones 2 to 6 still begin only when milestone 1 has ended, and that needs both laptops.
-2. **No answer.** The build goes on with the answers that are taken as assumed. [open-questions.md](../open-questions.md) says which change or part first builds on each. The choices stay the owner's.
+1. **A laptop.** The changes of a part are written and begun as soon as the part before it is built. Only the exit of a part waits for its numbers. If a number comes back bad, what it blames is mended before more is built on that. Milestones 2 to 6 still begin only when milestone 1 has ended, and that needs both laptops.
+2. **An answer.** The choices stay the owner's, and the owner is asked. [open-questions.md](../open-questions.md) says before which change or part. While an answer is awaited, the build goes on with the one that is taken as assumed.
 
 ### What a view may say
 
@@ -32,7 +32,7 @@
 ## Why
 
 - **Waiting.** The page of change 0013 forbade part 1b until both laptops had reported, and one of the two is not named yet. The plan let work go on that needs no laptop. An agent could not follow both.
-- **Asking.** For 15 of the 30 questions the column "Ask before" named a later point than the one that first builds on the answer. Change 0009 alone is the first to build on eight. Two were built in already.
+- **Asking.** An agent was to ask before it built, and the owner said that the build does not stop (R34). Nothing said which of the two gives way. And for 15 of the 30 questions the column "Ask before" named a later point than the one that first builds on the answer. Change 0009 alone is the first to build on eight. Two were built in already.
 - **"Nothing here".** The design stops the cook at a path that ends early. The samples that end those paths come in milestone 5. So from milestone 2 on the cook would have stopped, or a view into a rock would have said that nothing is there.
 - **The marks of a crossing.** Two rules met. A chosen thing that ends hands the picture to another one, which lies elsewhere (D-0040). Gate 4 allowed a jump of 0.25 pixel at every birth and end. In the first tiny world the striker ends 2.89 × 10¹¹ m from the planet that it strikes. With the moon chosen, a picture 10,000 km wide moves by 28,800 of its widths there. In the second world a moon splits, and the same picture moves by 0.5 and by 1.2 widths.
 - **The requests.** Which maps lie at a place, and on which plates, is told by the outside of the body. The way to that is told by the page of the thing. Neither can be worked out from a link.
@@ -49,7 +49,7 @@
 
 ## What it changes
 
-`AGENTS.md`. `docs/requirements.md`: R36. `docs/plan.md`: the milestones, parts 1b and 1c, milestones 2 to 6, and "Still to settle". `docs/design.md`: "How a person moves", "Four stages draw everything", "The middle of the zoom", "The look", "The pass mark of a crossing", "Into matter", and promise 3. `docs/gates.md`: gates 3, 4 and 6. `docs/limits.md`: what gives way first, and the requests in a row. `docs/open-questions.md`. `docs/glossary.md`. `docs/measurements/README.md`. The pages of changes 0006, 0008, 0009, 0010, 0012 and 0013. `docs/contract-gaps.md` is new.
+`docs/requirements.md`: R36. `docs/plan.md`: the milestones, parts 1b and 1c, milestones 2 to 6, and "Still to settle". `docs/design.md`: "How a person moves", "Four stages draw everything", "The middle of the zoom", "The look", "The pass mark of a crossing", "Into matter", and promise 3. `docs/gates.md`: gates 3, 4 and 6. `docs/limits.md`: what gives way first, and the requests in a row. `docs/open-questions.md`. `docs/glossary.md`. `docs/measurements/README.md`. The pages of changes 0006, 0008, 0009, 0010, 0012 and 0013. `docs/contract-gaps.md` is new.
 
 ## How it is tested
 

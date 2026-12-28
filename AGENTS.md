@@ -8,7 +8,7 @@ Omnia is a browser engine that lets a person zoom from the Planck length to the 
 
 1. Read [docs/status.md](docs/status.md). It says where the build stands, which change is next, and what waits on the owner.
 2. Read the page of that change in [docs/changes/](docs/changes/README.md), and the sections of the design it names.
-3. Read [docs/open-questions.md](docs/open-questions.md). The build goes on with the answers that it takes as assumed, and does not wait for the owner. If your change is the first to build on one, say so in the pull request, in plain words.
+3. Read [docs/open-questions.md](docs/open-questions.md). If the change rests on an answer marked "ask before" that change, ask the owner first.
 4. Do the change. Then update `docs/status.md` before you stop.
 
 On your first session, also read [docs/requirements.md](docs/requirements.md) in full, the lead of [docs/design.md](docs/design.md), and [docs/plan.md](docs/plan.md) as far as "Milestone 1".
@@ -60,7 +60,7 @@ You have no graphics chip. Three kinds of proof are therefore not yours.
 | That a picture is right on a real chip | The same run | The same way |
 | That the look is beautiful | The owner's eye | Say which stills or films to look at, and where |
 
-The build does not stop for a laptop. The changes of a part are written and begun as soon as the part before it is built. Do not claim the exit of a milestone or of a part until the numbers are in, and do not start milestones 2 to 6 before milestone 1 has ended. If a number comes back bad, mend what it blames before more is built on that.
+While you wait, go on with work that needs no laptop. Do not claim the exit of a milestone or of a part until the numbers are in, and do not start milestones 2 to 6 before milestone 1 has ended.
 
 The owner is not an engineer. When you ask the owner for something, use plain words, give exact steps, and ask for one thing at a time.
 
@@ -75,7 +75,7 @@ The owner is not an engineer. When you ask the owner for something, use plain wo
 Do not quietly build something else.
 
 - If the choice is about how the engine is built, write a decision note, change the design in the same pull request, and go on.
-- If the choice changes what a visitor sees or can do, it is the owner's. Write the note as "assumed until the owner confirms", and add a row to `docs/open-questions.md` with the answer that you recommend. Tell the owner in plain words, and go on with that answer until the owner gives another.
+- If the choice changes what a visitor sees or can do, it is the owner's. Write the note as "proposed", add a row to `docs/open-questions.md` with your recommended answer, and ask the owner.
 - If a number in `docs/limits.md` or `docs/gates.md` cannot be met, say so with the evidence. Do not change the number on your own.
 
 ## Writing

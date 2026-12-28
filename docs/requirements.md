@@ -98,7 +98,7 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R27 | Design: "Lives long and short". Promise 15 |
 | R28 | Design: "When time runs too fast to show". Promises 12 and 18 |
 | R29, R33 | This repository, and [status.md](status.md) |
-| R34, R35, R36 | [AGENTS.md](../AGENTS.md): "How to do a change". What the build does not wait for is in [D-0052](decisions/0052-the-build-waits-for-nobody.md) |
+| R34, R35, R36 | [AGENTS.md](../AGENTS.md): "How to do a change". [D-0052](decisions/0052-the-build-goes-on.md) says how the build goes on while it waits for a laptop or an answer |
 | R30 | [sources.md](sources.md), [review/](review/README.md) and [decisions/](decisions/README.md) |
 | R32 | [open-questions.md](open-questions.md) |
 

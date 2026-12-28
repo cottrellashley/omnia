@@ -44,7 +44,7 @@ Milestone 0 builds what will tell us whether the engine is right, fast and beaut
 | 5. Everywhere | The library of specimens, and typical ground for every kind of cover | The check of "always" passes for the whole block, and nothing in it is "not made yet" |
 | 6. Open to all | The guide, the templates and the bench, for strangers | A stranger adds one subject from each template and one bare part of each kind |
 
-A part does not claim its exit before its numbers are in from both laptops. The build does not stop for them. The changes of a part are written and begun as soon as the part before it is built. If a number comes back bad, what it blames is mended before more is built on that ([D-0052](decisions/0052-the-build-waits-for-nobody.md)). Nothing in milestones 2 to 6 starts before milestone 1 has ended.
+A part does not claim its exit before its numbers are in from both laptops. The build does not stop for them. The changes of a part are written and begun as soon as the part before it is built. If a number comes back bad, what it blames is mended before more is built on that ([D-0052](decisions/0052-the-build-goes-on.md)). Nothing in milestones 2 to 6 starts before milestone 1 has ended.
 
 The first honest dates come at the end of part 1a, when one of every part has been built once.
 

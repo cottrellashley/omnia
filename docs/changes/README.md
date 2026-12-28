@@ -21,7 +21,7 @@ A change is one small piece of work that leaves the one command green. This fold
 ## How a change is done
 
 1. Read the page of the change, and the sections of the design it names.
-2. Read [../open-questions.md](../open-questions.md). The build goes on with the answers taken as assumed. If the change is the first to build on one, its pull request says so.
+2. Read [../open-questions.md](../open-questions.md). If the change rests on an answer marked "ask before" this change, ask the owner first.
 3. Work on a branch named `change/NNNN-short-name`.
 4. Write the tests with the code. A decision is tested against its oracle, or against properties that must always hold.
 5. If the change alters the contract, a limit or a pass mark, write a decision note and update the documents in the same change.
@@ -38,4 +38,4 @@ A change is one small piece of work that leaves the one command green. This fold
 
 ## After change 13
 
-The agent that finishes change 13 writes the pages for part 1b, from [../plan.md](../plan.md), [../contract-gaps.md](../contract-gaps.md) and what was learned, and begins on them at once. Each later part is planned the same way: its changes are written down when the part before it is built, and not earlier. Only the exit of a part waits for the laptops. If a number comes back bad, what it blames is mended before more is built on that ([D-0052](../decisions/0052-the-build-waits-for-nobody.md)).
+The agent that finishes change 13 writes the pages for part 1b, from [../plan.md](../plan.md), [../contract-gaps.md](../contract-gaps.md) and what was learned, and begins on them at once. Each later part is planned the same way: its changes are written down when the part before it is built, and not earlier. Only the exit of a part waits for the laptops. If a number comes back bad, what it blames is mended before more is built on that ([D-0052](../decisions/0052-the-build-goes-on.md)).

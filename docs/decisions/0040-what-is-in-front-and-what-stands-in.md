@@ -1,7 +1,7 @@
 # D-0040: Which frame is in front, where the eye stands, and what stands in for a chosen thing
 
 - Date: 28 December 2026
-- Status: accepted, for version 0 of the contract. It restates the first three rules of the frames in [D-0002](0002-the-view.md). One part is assumed until the owner confirms it: question 11 in [open-questions.md](../open-questions.md). [D-0041](0041-the-middle-of-the-picture.md) adds to the third rule: the ground of another body gets its pair anew as well. [D-0044](0044-where-two-rules-of-a-view-meet.md) says where the date converts nothing, and which origin is the nearest. [D-0048](0048-how-a-ball-changes-with-time.md) says where the join lies while a body changes. [D-0052](0052-the-build-waits-for-nobody.md) says what the marks of a crossing ask where another thing comes to stand in
+- Status: accepted, for version 0 of the contract. It restates the first three rules of the frames in [D-0002](0002-the-view.md). One part is assumed until the owner confirms it: question 11 in [open-questions.md](../open-questions.md). [D-0041](0041-the-middle-of-the-picture.md) adds to the third rule: the ground of another body gets its pair anew as well. [D-0044](0044-where-two-rules-of-a-view-meet.md) says where the date converts nothing, and which origin is the nearest. [D-0048](0048-how-a-ball-changes-with-time.md) says where the join lies while a body changes. [D-0052](0052-the-build-goes-on.md) says what the marks of a crossing ask where another thing comes to stand in
 - Decided by: the agent that searches for faults
 - Raised by: a search for faults in the merged plan, before the brain was built. Each fault was shown with the oracles and the tiny worlds
 

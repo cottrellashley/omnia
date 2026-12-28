@@ -1,7 +1,7 @@
 # D-0009: Typical ground fills the scales that no data covers
 
 - Date: 28 December 2026
-- Status: assumed until the owner confirms (D-0013, question 1). [D-0046](0046-marks-and-when-gates-fall-due.md) narrows point 7 to settled pictures. [D-0052](0052-the-build-waits-for-nobody.md) gives a typical thing a mark of its own in point 3, and adds "not made yet" to point 7
+- Status: assumed until the owner confirms (D-0013, question 1). [D-0046](0046-marks-and-when-gates-fall-due.md) narrows point 7 to settled pictures. [D-0052](0052-the-build-goes-on.md) gives a typical thing a mark of its own in point 3, and adds "not made yet" to point 7
 - Decided by: the designer
 - Raised by: review, blocking fix 9 (all three reviewers; blocking for Opus xhigh)
 
