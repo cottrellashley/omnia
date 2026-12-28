@@ -1,0 +1,116 @@
+import { type Reading, read } from '../../contract/reading.ts';
+import type { View } from '../../contract/view.ts';
+import { type Action, action } from './actions.ts';
+import { keepWorker } from './keep.ts';
+import { type Hear, makeListeners } from './listeners.ts';
+import type { Notice, Shown } from './notices.ts';
+import { fillPlace } from './place.ts';
+import type { Asked, Opening } from './threads.ts';
+
+export type { Hear };
+
+/** The one door to the engine. Whatever is built on it can do what a person can do, and hears what is shown. */
+export interface Engine {
+  /**
+   * Does what a person could do. An action may answer what a picture showed. Such an answer counts for nothing once a
+   * person has done something since that picture.
+   */
+  act(action: Action, answers?: Shown): void;
+  /** Hears the engine from now on, until what this gives back is called. */
+  listen(hear: Hear): () => void;
+  /** Ends the engine, and takes its canvas out of the page. */
+  end(): void;
+}
+
+export interface Wanted {
+  /** The address of the folder of the release, which bears its name. The cook leaves it so. */
+  readonly release: string;
+  /** What is to be seen first. Where there is none, or where it does not fit the release, its first view is. */
+  readonly view?: View;
+}
+
+/** After a breakdown it can take a moment until there is a chip again. The page hears of none after so many ms. */
+const PATIENCE = 5_000;
+
+const NOT_OURS = [
+  { path: [], said: 'This answers a picture that this engine never showed. Answer one that it told of.' },
+];
+
+/**
+ * Starts the engine in a worker, on a canvas of its own that fills the place it is given. A canvas is replaced after a
+ * breakdown of the chip. So whoever listens to the hand of a person listens to the place, and not to the canvas.
+ */
+export function openEngine(place: HTMLElement, { release, view }: Wanted): Engine {
+  const listeners = makeListeners();
+  /** What was asked for and is neither done nor refused yet, by its number. */
+  const asked = new Map<number, Asked>();
+  /** The views of the pictures that this engine told of. Each notice has one of its own. */
+  const ours = new WeakSet<View>();
+  let last: Shown | undefined;
+  let count = 0;
+  let isLost = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  if (view) ask({ open: view });
+  const picture = fillPlace(place, (size) => worker.say({ size }));
+  const worker = keepWorker({ freshCanvas: picture.freshCanvas, opening, hear });
+  return {
+    act(given, answers) {
+      const next = ask(given, answers);
+      if (next) worker.say(next);
+    },
+    listen: listeners.add,
+    end() {
+      clearTimeout(timer);
+      worker.end();
+      picture.end();
+      listeners.end();
+    },
+  };
+
+  /** Counts an action, and answers one that is not sound. */
+  function ask(given: Action, answers?: Shown): Asked | undefined {
+    count += 1;
+    const number = count;
+    const reading: Reading<Action> =
+      answers && !ours.has(answers.view) ? { faults: NOT_OURS } : read(action, given);
+    const { value, faults } = reading;
+    if (faults) {
+      // Whoever opens an engine can only listen to it afterwards, so no answer comes at once.
+      queueMicrotask(() => listeners.tell({ refused: given, number, why: faults }));
+      return undefined;
+    }
+    const next: Asked = { action: value, number, ...(answers && { answers: answers.picture }) };
+    asked.set(number, next);
+    return next;
+  }
+
+  /** The view that stood comes first, and then all that nobody has seen done. */
+  function opening(): Opening {
+    const stood: Asked[] = last ? [{ action: { open: last.view }, number: 0 }] : [];
+    return {
+      release: new URL(release, document.baseURI).href,
+      size: picture.size,
+      first: [...stood, ...asked.values()],
+      picture: last?.picture ?? 0,
+    };
+  }
+
+  function hear(notice: Notice): void {
+    if ('view' in notice) {
+      for (const number of notice.done) asked.delete(number);
+      ours.add(notice.view);
+      last = notice;
+    }
+    if ('refused' in notice) asked.delete(notice.number);
+    if ('chip' in notice) {
+      clearTimeout(timer);
+      if (notice.chip === 'missing' && isLost) {
+        timer = setTimeout(() => listeners.tell(notice), PATIENCE);
+        return;
+      }
+      isLost = notice.chip === 'lost';
+    }
+    listeners.tell(notice);
+  }
+}

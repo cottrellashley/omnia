@@ -1,0 +1,66 @@
+# A sample of no size, that shows neither of the two things that one can show
+specimen: block:bad/x
+names: [{ name: X, language: en }]
+shows: film # says: "shows" is "film". Give one of these: picture, diagram.
+reach: 0 # says: "reach" is 0. Give metres, more than 0.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A next one that lies at no place, and one that is named by a word
+specimen: block:bad/x
+names: [{ name: X, language: en }]
+reach: 1
+next:
+  specimen: grain # says: "specimen" is "grain". Give an id: "block:" and then letters, digits, dots, hyphens and slashes, with no space.
+  at: [0, 1] # says: "at" is [0,1]. Give three distances [x, y, z], in metres from the middle.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# An id that a thing has taken
+specimen: block:good/ball # says: There is a recipe for "block:good/ball" already, in good.yaml:24. Keep one of the two, or rename this one.
+names: [{ name: X, language: en }]
+reach: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A way that goes on into a thing
+specimen: block:bad/x
+names: [{ name: X, language: en }]
+reach: 1
+next: { specimen: block:good/ball } # says: "block:good/ball" is a thing. This asks for a specimen.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A way that goes on into something nearly as large
+specimen: block:bad/x
+names: [{ name: X, language: en }]
+reach: 0.05
+next: { specimen: block:good/block } # says: "block:good/block" reaches 0.01 m, and this reaches 0.05 m. A sample opens inside one that reaches at least 8 times as far. Correct one of the two, or name another.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A way that comes back to where it started
+specimen: block:bad/x
+names: [{ name: X, language: en }]
+reach: 0.05
+next: { specimen: block:bad/x } # says: "block:bad/x" reaches 0.05 m, and this reaches 0.05 m. A sample opens inside one that reaches at least 8 times as far. Correct one of the two, or name another.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A way that goes on outside of the sample
+specimen: block:bad/x
+names: [{ name: X, language: en }]
+reach: 0.1
+next:
+  specimen: block:good/block
+  at: [0.06, 0, 0.08] # says: This place lies 0.1 m from the middle, and "block:good/block" reaches 0.01 m round it. This sample ends 0.1 m from its middle. Give a place further in.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A thing inside of a sample
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/block # says: "block:good/block" is a specimen. This asks for a thing.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]

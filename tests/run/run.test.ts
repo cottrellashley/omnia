@@ -1,0 +1,400 @@
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { STILL } from '../../contract/time/pace.ts';
+import type { View, Window } from '../../contract/view.ts';
+import type { Action } from '../../engine/act/actions.ts';
+import type { Notice, Refused, Shown } from '../../engine/act/notices.ts';
+import type { Asked, Opening, ToEngine } from '../../engine/act/threads.ts';
+import type { Held, Parts } from '../../engine/run/parts.ts';
+import { runEngine } from '../../engine/run/run.ts';
+import { nextVisit, type Visit } from '../../engine/run/visit.ts';
+import { randomWholes } from '../random.ts';
+import { wayTo } from '../worlds/way.ts';
+import { tinyWorld } from '../worlds/worlds.ts';
+import { movesIn, partsOn, type Waits } from './oracles/parts.ts';
+
+/*
+ * The engine from its port to its pictures. The screen and the page are made up, and the oracles stand where the loader
+ * and the brain do.
+ */
+
+const ONE = tinyWorld('one');
+const FIRST = ONE.release.firstView;
+const HOME = 'block:one/home';
+const SIZE = { across: 800, down: 600 };
+const A_DAY = { days: 1, nanoseconds: 0 };
+
+afterEach(() => vi.unstubAllGlobals());
+
+interface MadeUp {
+  /** What the page has heard, in its order. */
+  readonly heard: Notice[];
+  /** What the loader was told at the end of each turn. */
+  readonly moved: [isMoving: boolean, hasJumped: boolean][];
+  /** What was to be drawn, with its window. */
+  readonly drawn: { readonly view: View; readonly window: Window }[];
+  /** What the browser reported as errors. */
+  readonly reported: unknown[];
+  says(...messages: readonly ToEngine[]): void;
+  /** Lets the screen refresh so many times, at 60 a second, and gives what the page hears meanwhile. */
+  refresh(times?: number): Notice[];
+  /** Nobody handles a promise that breaks. */
+  breaksPromise(reason: unknown): void;
+}
+
+interface Settings extends Waits {
+  readonly opening?: Partial<Opening>;
+  readonly parts?: Partial<Parts>;
+}
+
+function start({ opening = {}, parts = {}, show = () => 'all', ...waits }: Settings = {}): MadeUp {
+  const [heard, moved, drawn, reported]: [Notice[], MadeUp['moved'], MadeUp['drawn'], unknown[]] = [
+    [],
+    [],
+    [],
+    [],
+  ];
+  let next: ((now: number) => void) | undefined;
+  let now = 0;
+  let onBroken: ((event: { reason: unknown }) => void) | undefined;
+  vi.stubGlobal('requestAnimationFrame', (turn: (now: number) => void) => {
+    next = turn;
+    return 1;
+  });
+  vi.stubGlobal('addEventListener', (sort: string, hear: typeof onBroken) => {
+    if (sort === 'unhandledrejection') onBroken = hear;
+  });
+  const port = { onmessage: null, postMessage: (notice: Notice) => heard.push(structuredClone(notice)) };
+  const says = (message: ToEngine) => {
+    const { onmessage } = port as unknown as MessagePort;
+    onmessage?.call(port as unknown as MessagePort, { data: structuredClone(message) } as MessageEvent);
+  };
+  const oracles = partsOn(ONE, {
+    ...waits,
+    show(view, window) {
+      drawn.push({ view, window });
+      return show(view, window);
+    },
+  });
+  // The release is not here at first, so whoever gives it has to be asked each time.
+  const made: Parts = Object.create(oracles, {
+    moved: { value: (isMoving: boolean, hasJumped: boolean) => moved.push([isMoving, hasJumped]) },
+    ...Object.getOwnPropertyDescriptors(parts),
+  });
+  runEngine(port as unknown as MessagePort, () => made);
+  says({ opening: { release: '', size: SIZE, first: [], picture: 0, ...opening } });
+  return {
+    heard,
+    moved,
+    drawn,
+    reported,
+    says: (...messages) => messages.forEach(says),
+    refresh(times = 1) {
+      const before = heard.length;
+      for (let at = 0; at < times; at += 1) {
+        now += 1000 / 60;
+        try {
+          next?.(now);
+        } catch (error) {
+          reported.push(error);
+        }
+      }
+      return heard.slice(before);
+    },
+    breaksPromise: (reason) => onBroken?.({ reason }),
+  };
+}
+
+function shownIn(notices: readonly Notice[]): Shown[] {
+  return notices.filter((notice) => 'view' in notice);
+}
+
+function refusedIn(notices: readonly Notice[]): [number: number, faults: number][] {
+  return notices
+    .filter((notice): notice is Refused => 'refused' in notice)
+    .map(({ number, why }) => [number, why.length]);
+}
+
+describe('the engine', () => {
+  test('says nothing before the root is here, then what it opened and what it shows', () => {
+    const engine = start({ root: 3 });
+    expect(engine.refresh(3)).toEqual([]);
+    const notices = engine.refresh();
+    expect(notices).toEqual([
+      { opened: ONE.release },
+      {
+        picture: 4,
+        view: FIRST,
+        quality: { ...SIZE, pictures: 60 },
+        chosen: { state: 'there', about: FIRST.chosen },
+        settled: 'yes',
+        done: [],
+      },
+    ]);
+  });
+
+  test('does what was asked for before the root was here, once it is', () => {
+    const engine = start({
+      root: 3,
+      opening: { first: [{ action: { open: { ...FIRST, width: 2e7 } }, number: 1 }] },
+    });
+    engine.refresh(2);
+    engine.says({ action: { zoom: 0.5 }, number: 2 });
+    engine.refresh();
+    const [shown, ...more] = shownIn(engine.refresh(5));
+    expect(shown).toMatchObject({ view: { width: 1e7 }, done: [1, 2] });
+    expect(more).toEqual([]);
+  });
+
+  test('draws nothing while nothing changes, and shows the next thing that is asked for in the next picture', () => {
+    const engine = start();
+    engine.refresh();
+    expect(engine.refresh(120)).toEqual([]);
+    expect(engine.drawn).toHaveLength(1);
+    engine.says({ action: { zoom: 0.5 }, number: 1 });
+    expect(engine.refresh()).toMatchObject([{ picture: 122, view: { width: FIRST.width / 2 }, done: [1] }]);
+    expect(engine.refresh(10)).toEqual([]);
+  });
+
+  test('draws again where the size of the window changes, with the same view', () => {
+    const engine = start();
+    engine.refresh();
+    engine.says({ size: { across: 1024, down: 768 } });
+    const quality = { across: 1024, down: 768, pictures: 60 };
+    expect(engine.refresh(5)).toMatchObject([{ view: FIRST, quality, done: [] }]);
+    expect(engine.drawn.at(-1)?.window).toEqual({ across: 1024, down: 768, quality, beat: 0 });
+  });
+
+  test('draws again where something came, and says what is still missing', () => {
+    let [held, hasNews]: [Held, boolean] = ['not here yet', false];
+    const engine = start({
+      show: () => held,
+      parts: {
+        takeIn: () => hasNews,
+        release: ONE.release,
+        wayTo: (id) => wayTo(ONE, id),
+      },
+    });
+    expect(shownIn(engine.refresh())).toMatchObject([{ settled: 'not here yet' }]);
+    expect(engine.refresh(5)).toEqual([]);
+    [held, hasNews] = ['still coarse', true];
+    expect(engine.refresh()).toMatchObject([{ settled: 'still coarse' }]);
+    held = 'all';
+    expect(engine.refresh()).toMatchObject([{ settled: 'yes' }]);
+  });
+
+  test('shows each picture while time runs, and none more once it stands still', () => {
+    const engine = start();
+    engine.refresh();
+    engine.says(
+      { action: { date: { day: 0, nanoseconds: 0 } }, number: 1 },
+      { action: { pace: A_DAY }, number: 2 },
+    );
+    const running = shownIn(engine.refresh(61));
+    expect(running).toHaveLength(61);
+    expect(new Set(running.map(({ settled }) => settled))).toEqual(new Set(['time runs']));
+    expect(running.at(-1)?.view.date).toEqual({ day: 1, nanoseconds: 0 });
+    engine.says({ action: { pace: STILL }, number: 3 });
+    expect(engine.refresh(60)).toMatchObject([
+      { view: { date: { day: 1, nanoseconds: 0 }, pace: STILL }, settled: 'yes', done: [3] },
+    ]);
+  });
+
+  test('says of a wrong action what is wrong with it, and that is all that changes', () => {
+    const engine = start();
+    engine.refresh();
+    engine.says({ action: { choose: 'block:one/nowhere' }, number: 1 });
+    const notices = engine.refresh(5);
+    expect(refusedIn(notices)).toEqual([[1, 1]]);
+    expect(notices).toHaveLength(1);
+  });
+});
+
+describe('the loader is told', () => {
+  test('that the view moves until it has stood for a tenth of a second', () => {
+    const engine = start();
+    engine.refresh(10);
+    expect(engine.moved).toEqual([[false, true], ...Array(9).fill([false, false])]);
+    engine.moved.length = 0;
+    // A slow hand moves in every third picture.
+    for (let step = 1; step <= 5; step += 1) {
+      engine.says({ action: { turn: [0.01, 0] }, number: step });
+      engine.refresh(3);
+    }
+    engine.refresh(10);
+    const moving = engine.moved.map(([isMoving]) => isMoving);
+    // The last step is in the third picture from the end, and the view has stood for six pictures after it.
+    expect(moving).toEqual([...Array(12 + 6).fill(true), ...Array(3 + 10 - 6).fill(false)]);
+    expect(engine.moved.every(([, hasJumped]) => !hasJumped)).toBe(true);
+  });
+
+  test('that the view went somewhere else at once, and not that it moves', () => {
+    const engine = start();
+    engine.refresh(10);
+    engine.moved.length = 0;
+    engine.says({ action: { date: { day: 0, nanoseconds: 0 } }, number: 1 });
+    engine.refresh(2);
+    engine.says({ action: { open: FIRST }, number: 2 });
+    engine.refresh(2);
+    expect(engine.moved).toEqual([
+      [false, true],
+      [false, false],
+      [false, true],
+      [false, false],
+    ]);
+  });
+
+  test('of every turn, also before the root is here', () => {
+    const engine = start({ root: 5 });
+    engine.refresh(5);
+    expect(engine.moved).toEqual(Array(5).fill([false, false]));
+  });
+});
+
+describe('where something breaks', () => {
+  test('a turn has done nothing, whoever asked is told so, and the next turn goes on from where the last one was', () => {
+    let isBroken = false;
+    const engine = start({
+      show() {
+        if (isBroken) throw new Error('The plan broke.');
+        return 'all';
+      },
+    });
+    engine.refresh();
+    isBroken = true;
+    engine.says({ action: { zoom: 0.5 }, number: 1 }, { action: { choose: 'block:one/nowhere' }, number: 2 });
+    expect(engine.refresh()).toMatchObject([
+      { number: 1, why: [] },
+      { number: 2, why: [] },
+    ]);
+    expect(engine.reported).toEqual([new Error('The plan broke.')]);
+    isBroken = false;
+    expect(engine.refresh(5)).toEqual([]);
+    engine.says({ action: { zoom: 0.5 }, number: 3 });
+    expect(engine.refresh()).toMatchObject([{ view: { width: FIRST.width / 2 }, done: [3] }]);
+  });
+
+  test('what waited for its page and then breaks each turn is let go of, and the engine goes on', () => {
+    const { chosen, ...moves } = movesIn(ONE);
+    const engine = start({
+      way: 3,
+      parts: {
+        moves: {
+          ...moves,
+          chosen(view, id) {
+            if (id === 'block:one/town') throw new Error('The brain broke.');
+            return chosen(view, id);
+          },
+        },
+      },
+    });
+    engine.refresh();
+    engine.says({ action: { choose: 'block:one/town' }, number: 1 });
+    expect(engine.refresh(3)).toEqual([]);
+    expect(engine.refresh(5)).toMatchObject([{ number: 1, why: [] }]);
+    expect(engine.reported).toEqual([new Error('The brain broke.')]);
+    engine.says({ action: { zoom: 0.5 }, number: 2 });
+    expect(engine.refresh()).toMatchObject([{ view: { width: FIRST.width / 2 }, done: [2] }]);
+  });
+
+  test('a link that waits for the root is still opened where something breaks before the root is here', () => {
+    let turns = 0;
+    const engine = start({
+      opening: { first: [{ action: { open: { ...FIRST, width: 2e7 } }, number: 1 }] },
+      parts: {
+        takeIn() {
+          turns += 1;
+          if (turns === 2) throw new Error('A page is not sound.');
+          return turns === 4;
+        },
+        get release() {
+          return turns < 4 ? undefined : ONE.release;
+        },
+        wayTo: (id) => wayTo(ONE, id),
+      },
+    });
+    expect(engine.refresh(3)).toEqual([]);
+    expect(engine.reported).toHaveLength(1);
+    expect(shownIn(engine.refresh())).toMatchObject([{ view: { width: 2e7 }, done: [1] }]);
+  });
+
+  test('each action is answered once, also where a turn breaks after its picture', () => {
+    let isBroken = false;
+    const engine = start({
+      parts: {
+        moved() {
+          if (isBroken) throw new Error('The loader broke.');
+        },
+      },
+    });
+    engine.refresh();
+    isBroken = true;
+    engine.says({ action: { zoom: 0.5 }, number: 1 });
+    const notices = engine.refresh(3);
+    expect(engine.reported).toHaveLength(3);
+    expect(shownIn(notices).flatMap(({ done }) => done)).toEqual([1]);
+    expect(refusedIn(notices)).toEqual([]);
+  });
+
+  test('the page hears of a promise that nobody handles', () => {
+    const engine = start();
+    engine.breaksPromise(new Error('The page of the root is not sound.'));
+    expect(engine.heard).toEqual([{ broken: 'The engine broke. Error: The page of the root is not sound.' }]);
+  });
+});
+
+test('after a breakdown the pictures are counted on, and only an answer to the last one counts', () => {
+  const stood = { ...FIRST, width: 2e7 };
+  const engine = start({
+    opening: {
+      first: [
+        { action: { open: stood }, number: 0 },
+        { action: { zoom: 0.5 }, number: 7, answers: 80 },
+        { action: { zoom: 0.5 }, number: 8, answers: 90 },
+      ],
+      picture: 90,
+    },
+  });
+  const notices = engine.refresh();
+  expect(refusedIn(notices)).toEqual([[7, 1]]);
+  expect(shownIn(notices)).toMatchObject([{ picture: 91, view: { width: 1e7 }, done: [0, 8] }]);
+});
+
+test('a session that was written down ends in the same views when its actions are done again', () => {
+  const whole = randomWholes(83n);
+  const share = () => whole(0, 2 ** 53) / 2 ** 53;
+  const things = ONE.things.map(({ id }) => id);
+  const paces = [STILL, A_DAY, { days: -400, nanoseconds: 0 }, { days: 36_500_000, nanoseconds: 0 }];
+  const engine = start({ way: 4 });
+  const asked = new Map<number, Action>();
+  for (let number = 1; number <= 200; number += 1) {
+    const action = [
+      { zoom: 2 ** (6 * share() - 3) },
+      { turn: [share() - 0.5, share() - 0.5] as const },
+      { choose: things[whole(0, things.length)] ?? HOME },
+      { date: { day: whole(-400_000, 9_000), nanoseconds: 0 } },
+      { pace: paces[whole(0, paces.length)] ?? STILL },
+    ][whole(0, 5)] as Action;
+    asked.set(number, action);
+    engine.says({ action, number });
+    engine.refresh(whole(0, 5));
+  }
+  engine.refresh(20);
+
+  // Whoever writes a session down needs its notices and its actions, and no clock.
+  const known = { release: ONE.release, moves: movesIn(ONE), wayTo: (id: string) => wayTo(ONE, id) };
+  let visit: Visit = { picture: 0, touched: 0, waits: [] };
+  const shown = shownIn(engine.heard);
+  for (const { picture, view, quality, done } of shown) {
+    const again: Asked[] = done.map((number) => ({ number, action: asked.get(number) as Action }));
+    const time = { aSecond: quality.pictures, passed: picture - visit.picture };
+    visit = nextVisit(visit, { asked: again, size: quality, ...time }, known).visit;
+    expect(visit.view).toEqual(view);
+  }
+  expect(shown.flatMap(({ done }) => done).length).toBeGreaterThan(100);
+  // Every action was answered, and only once.
+  const answered = [
+    ...shown.flatMap(({ done }) => done),
+    ...refusedIn(engine.heard).map(([number]) => number),
+  ];
+  expect(answered.toSorted((one, other) => one - other)).toEqual([...asked.keys()]);
+});

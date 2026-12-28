@@ -9,7 +9,7 @@
 
 Everything in the block comes in through recipes. A gap in the contract is either something true that no recipe can say, or something impossible that passes in silence. [../contract-gaps.md](../contract-gaps.md) lists them, and by the end of milestone 1 each has to be closed, because the contract is then frozen.
 
-The owner sees the block as a tree that changes over time, in which a new node can always be put between two others (R42). So the widest gap of all is that a thing has one parent, one place and one rank for its whole life.
+The owner sees the block as a tree that changes over time, in which a new node can always be put between two others (R45). So the widest gap of all is that a thing has one parent, one place and one rank for its whole life.
 
 ## How each gap is closed
 

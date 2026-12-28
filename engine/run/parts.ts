@@ -1,0 +1,45 @@
+import type { Id } from '../../contract/names.ts';
+import type { Outside } from '../../contract/outside.ts';
+import type { Release } from '../../contract/release.ts';
+import type { ExactDate } from '../../contract/time/dates.ts';
+import type { View, Window } from '../../contract/view.ts';
+import type { Hand } from '../act/actions.ts';
+import type { StateOfChosen } from '../act/notices.ts';
+import type { Size } from '../act/threads.ts';
+import type { Moved, PlaceTakenUp } from '../brain/time.ts';
+
+/**
+ * What the loop asks of the other parts of the engine. The wiring fills it with the loader and the brain, and a test
+ * with the oracles. Nothing in it waits: what nobody knows yet is given as nothing, and is asked for again later.
+ */
+export interface Parts {
+  /** Takes in whatever came since the last turn, and says whether there was anything. */
+  takeIn(): boolean;
+  /** What the root of the release says of all of it, once it is here. */
+  readonly release: Omit<Release, 'clocks'> | undefined;
+  /**
+   * The outside of each thing on the way to another, from the root of the tree down to that one. The way is empty where
+   * the release has no such thing.
+   */
+  wayTo(id: Id): readonly Outside[] | undefined;
+  readonly moves: Moves;
+  /** Works out one picture and draws it, and says how much of what it shows is here. */
+  show(view: View, window: Window): Held;
+  /** Told at the end of each turn whether the view is moving, and whether it went somewhere else at once. */
+  moved(isMoving: boolean, hasJumped: boolean): void;
+}
+
+export type Held = 'all' | 'still coarse' | 'not here yet';
+
+/** What each move makes of a view. Each is a plain function, and stops at the ends of the release. */
+export interface Moves {
+  aboutAt(view: View): StateOfChosen;
+  /** Nothing, while a page is not here yet that says where the thing is at the date, or what stands in for it. */
+  chosen(view: View, id: Id): View | undefined;
+  turned(view: View, hand: Hand, size: Size): View;
+  zoomed(view: View, width: number): View;
+  /** On the way the pin can take up the place under the eye. Which plate carries that is asked apart. */
+  dated(view: View, date: ExactDate): Moved;
+  /** The view once it is known which plate carries a place that its pin took up. Nothing, while no page here says so. */
+  riding(view: View, place: PlaceTakenUp): View | undefined;
+}

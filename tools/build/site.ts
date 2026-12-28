@@ -9,7 +9,7 @@ import { build, type Plugin } from 'vite';
  * The pages that are published, by their files under apps/. Each stands on the site where it stands there, so
  * `rig/index.html` is found at `/rig/`.
  */
-const PAGES = ['rig/index.html', 'rig/first/index.html', 'look/index.html'];
+const PAGES = ['omnia/index.html', 'rig/index.html', 'rig/first/index.html', 'look/index.html'];
 
 /** Builds the pages into a folder, as plain files that any host can serve. What was in the folder is taken out first. */
 export async function buildSite(repository: string, into: string): Promise<void> {
@@ -49,13 +49,25 @@ export function commitOf(repository: string): string {
 }
 
 /** What vercel.json says of how the site is served. */
-interface Settings {
+interface Settings extends Readonly<Record<string, unknown>> {
   readonly headers: readonly {
     readonly source: string;
     readonly headers: readonly { readonly key: string; readonly value: string }[];
   }[];
   readonly redirects: readonly { readonly source: string; readonly destination: string }[];
 }
+
+/** All that vercel.json may say here, with what tells the host how to build and says nothing of how it serves. */
+const KNOWN = [
+  '$schema',
+  'framework',
+  'installCommand',
+  'buildCommand',
+  'outputDirectory',
+  'github',
+  'headers',
+  'redirects',
+];
 
 export interface ServedSite {
   readonly address: string;
@@ -67,11 +79,19 @@ const TYPES: Readonly<Record<string, string>> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
+  // The pages of a world have names of their own, and none of them is about a sort of file.
+  '': 'application/octet-stream',
 };
 
 /** Serves a folder of built pages on this machine, with the headers and the redirects that vercel.json gives them. */
 export async function serveSite(repository: string, folder: string): Promise<ServedSite> {
   const settings: Settings = JSON.parse(readFileSync(join(repository, 'vercel.json'), 'utf8'));
+  for (const name of Object.keys(settings)) {
+    if (KNOWN.includes(name)) continue;
+    throw new Error(
+      `vercel.json sets "${name}", and tools/build/site.ts cannot do as the host does there yet.`,
+    );
+  }
   const headers = settings.headers.map(({ source, headers }) => ({ paths: pathsOf(source), headers }));
   const redirects = settings.redirects.map(({ source, destination }) => ({
     paths: pathsOf(source),

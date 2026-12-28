@@ -25,7 +25,7 @@
 
 **A page that is there tells every layer of each of its tiles,** also where that is a plain "nothing" at every date. So whoever holds it needs no other to read it. That makes the pages of the tiny worlds 4% larger at most.
 
-**An index comes in two levels.** The first piece holds the 128 entries of highest rank, and gives the first key of every other piece. So what matters most takes one request, and everything else two. A name is looked for in small letters and without accents, so "enee" finds "Énée".
+**An index comes in two levels.** The first piece holds the 128 entries of highest rank, and gives the first key of every other piece. So what matters most takes one request, and everything else two. A name is looked for by what a person types, so "enee" finds "Énée" and "lodz" finds "Łódź" ([D-0151](0151-how-a-name-is-typed.md)).
 
 **The root lists the layers that are shown only when asked,** each name once. An opened link that asks for a layer which no map has is refused, as one with a date outside the release is. A mark on a thing that the release does not hold is found out as a chosen thing is: the directory has no page for it. The root of the tree has a page like every other thing.
 
@@ -36,13 +36,16 @@
 - A ball gives one from the width of its own radius up, in each of its phases. While it goes from one phase to the next ([D-0048](0048-how-a-ball-changes-with-time.md)), the larger of its two sizes counts. So a picture is promised only where there is one on every date of the change.
 - A map gives one from each of its levels. The finest serves until it is enlarged four times.
 - A child in the middle of a thing gives its own pictures. One that lies elsewhere gives its mark, from twice its distance up. What lies in a ball is hidden by it, and gives nothing.
+- A ball that is not in the middle gives its pictures from twice the way to its near edge up. Where it is only a mark by then, its middle counts. That goes for a child, and for what lies round a thing in space that is no ball itself ([D-0152](0152-cover-round-a-thing-in-space.md)).
 - What lies on the ground shows that ground.
 
 Then date and width are cut wherever anything starts or ends, and in every piece the promise is held against the directory. These are holes: a piece of which the directory says nothing, a plain answer where a picture is promised, "nothing here" where no recipe says that nothing is, and "a picture" where nothing gives one. A tile without its page counts as the last of these, and so does a thing without its outside. So nobody passes the proof by writing "nothing here" into every gap. The message names the thing, the dates, the widths and what is missing.
 
-**"Nothing here" is only for a place where a recipe says that nothing is** ([D-0052](0052-the-build-goes-on.md)). A recipe says so with the word `nothing` as the material of a thing. Nothing that shows can be made of that. Everywhere else, where no picture is promised, something is there and nobody has made its picture. Then the answer is "not made yet". Both commands count those places and list them.
+**"Nothing here" is only for a place where a recipe says that nothing is** ([D-0052](0052-the-build-goes-on.md)). A recipe says so with the word `nothing` as the material of a thing. Nothing that shows can be made of that. Everywhere else, where no picture is promised, something is there and nobody has made its picture. Then the answer is "not made yet". Both commands count those places and list them. Where a picture may reach something beside such a place, the answer is "not made yet" as well (D-0152).
 
 **An old page that goes on is a hole as well.** The directory does not say what a page shows. But no page is right both before and after an outline in it has moved by 2 pixels. So from then on the tile needs another page.
+
+**How a tile goes over from one cut to the next has to be as its layer changes.** In a layer that grows, a cut from the first key of the recipe up to its last blends wherever the next cut shows something else. Nowhere else may one blend. So land that slides over between two dates is found, where the recipe moves it on one day. So is ice that jumps from key to key. That holds at every level in time.
 
 **A picture is about a thing up to the width at which what lies round it takes over.** That is 45 radii of its ball at its largest ([D-0040](0040-what-is-in-front-and-what-stands-in.md)), or 45 times as far as anything in it reaches where it is no ball. From there up the thing is a mark in the picture of its parent, and the cover of the parent counts.
 
@@ -81,7 +84,7 @@ None of the following stops the tiny worlds. The first three need a change to th
 
 ## How it is tested
 
-- **Gate 3, for cover.** A hole of one nanosecond and one step of zoom is planted for every thing of three worlds, and in single tiles. Each is found, with the right thing, dates and widths. A "nothing here" over a promised picture is found, and so are one where something is, and a lie that two pages of the directory agree on. A cook that forgot any one key of a layer is found too.
+- **Gate 3, for cover.** A hole of one nanosecond and one step of zoom is planted for every thing of three worlds, and in single tiles. Each is found, with the right thing, dates and widths. A "nothing here" over a promised picture is found, and so are one where something is, and a lie that two pages of the directory agree on. A cook that forgot any one key of a layer is found too. So is each single cut that blends where its layer does not grow, or that does not where it grows.
 - **Gate 22.** 138 changes to world one and 111 to world two, spread over every field that their recipes have, are each cooked twice: once after the cook before, and once from nothing. So is each world without any one key of a layer. Twelve larger changes to a small world, such as a globe that loses its map, are cooked there and back. The pages and the record come out the same byte for byte, and every new page is one that the record names.
 - **Gate 23.** The requests are counted as a loader makes them. The root has the same size for a globe with four times as many tiles, and for a world with 1,000 more things and happenings.
 - The cut of dates and widths agrees with the oracle of cover, for random pieces.

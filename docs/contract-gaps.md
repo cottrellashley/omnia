@@ -6,7 +6,7 @@ The contract is at version 0 until milestone 1 ends, and is then frozen. This pa
 - **Whoever closes a gap** writes a decision note, puts the case into a tiny world or among the bad examples, and takes the line out of this page.
 - **[Change 0019](changes/0019-what-a-recipe-could-not-say.md)** closes them one by one, those of part 1a first. It says what each new form is to look like, and which gaps come with another change.
 
-Seven of the ten kinds cannot be used yet: ground, a prop, a swarm, a cloud, a clip, a specimen and a set of data. Each gets its form in the part that builds it, and is no gap.
+Six of the ten kinds cannot be used yet: ground, a prop, a swarm, a cloud, a clip and a set of data. A specimen has a record, which does not say yet what is in it. Each gets its form in the part that builds it, and is no gap.
 
 ## To be closed in part 1a
 
@@ -26,7 +26,7 @@ Seven of the ten kinds cannot be used yet: ground, a prop, a swarm, a cloud, a c
 
 | What goes wrong | The mend proposed |
 |---|---|
-| A material is a word, and no record stands behind it. One that is spelt wrong passes. It has no dates, so a lake cannot be water now and ice in an ice age. Nothing leads from it to its samples | A record for each material: its outside in bands of width, its samples and its dates. A name without one is refused |
+| The record of a material leads into it, and says nothing of how it looks from outside. So nothing fills the widths between the last tile and the first specimen | The outside of a material in bands of width, in the same record |
 | One line of evidence speaks for a whole ball or a whole map. So no recipe can say that one phase, one key or one outline is less sure than the rest, or that borders of two ages come from two sources. The outside that a parent holds has no evidence at all | A phase, a key and an outline may have evidence of their own, and the outside hands it on. Gate 17 needs it |
 | The design says that recipes give the two widths between which the tilt turns, the heading of a region, what fills the widths of a star or a cloud down to its first sample, and a solid shape that is no ball. No recipe can | A field for each, or a rule in the design that works it out |
 
@@ -38,6 +38,7 @@ Seven of the ten kinds cannot be used yet: ground, a prop, a swarm, a cloud, a c
 | A thing cannot become an older one, or one that comes later. A town that was taken into an older town is refused first for having no record of descent, and then for having one. A temple that burned down cannot name the one that was built in its place 46 years later | Ask for a record of descent only where the heir starts later. Let an heir start after the end |
 | What meets in a happening need not meet. The striker of the first tiny world ends 2.89 × 10¹¹ m from the planet that it strikes. With its moon chosen in a picture 10,000 km wide, going back over that date moves the picture by 28,800 of its widths | What a happening begins or ends lies where it takes place, at that date. The message gives the `zero` that brings an orbit there. The striker gets an orbit that meets its planet |
 | One date stands in several recipes, and none can lean on another. A collision stands in four of them. Where three are corrected, nothing says that the fourth is wrong | A recipe may give a date as so long after another one, or as a tick of the clock of a happening |
+| No thing can carry a flow of time of its own, and the owner asks for one in each (R41). Time then runs at one pace from the Bang on, so either the first instants or the ages after them are lost | A thing may hold a list of dates with a pace at each. Between two of them the pace changes by equal shares ([D-0091](decisions/0091-how-moving-feels.md)) |
 | Nobody can stand inside the first nanosecond after the Bang. The design says that a view shows the exact time inside a happening, and a view has no field for it | The date of a view may name a clock and a tick |
 | A thing may be without a name for a while, or have two in one language at once, and nothing is said. A wrong sign before a year does the same | A recipe says where no name is known. Of two at once, the first in the list is shown |
 | Two accounts cannot stand side by side. A second recipe for one thing is refused, and a thing of another account shows beside the first, at the same place | An id counts once in each account, and a release shows one account |
@@ -55,6 +56,5 @@ Seven of the ten kinds cannot be used yet: ground, a prop, a swarm, a cloud, a c
 | Where a list may name a thing once, the check holds each entry against all those before it. With 32,000 entries that took 7 s on a machine in the cloud | It keeps a table of the names that it has seen |
 | Two honest dates can be refused. A tower that started in 1889 did not open on 31 March of that year, because a bare year counts as its middle | Where the doubts of two dates overlap, the message shows the form that says it: `{ from: 1889, to: 1890, best: 1889-03-31 }` |
 | A link with a malformed date is answered with "Give a record with day and nanoseconds" | The message says what a date in a link looks like |
-| A person who types "lodz" does not find Łódź, nor "tromso" Tromsø, because no accent can be taken off such a letter | A short table of the letters that are typed otherwise |
 | With more than some 100,000 faults in one file, the check breaks down and tells none of them | It gathers them one after another |
 | Some messages lead astray. `753 BC`, `66 Ma`, `-13,787,000,000` and `present` are all answered with "Write the year first". `1904-05`, meant as two years, passes as the month of May | The message says what to write in place of each. The small stranger's test comes after that |

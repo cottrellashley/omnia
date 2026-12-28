@@ -1,5 +1,5 @@
 import { type Id, id } from './names.ts';
-import { name, number, oneOf, optional, type Reader, record, refuse, under, words } from './reading.ts';
+import { list, name, number, oneOf, optional, type Reader, record, refuse, under, words } from './reading.ts';
 import { type Tile, tile } from './tiles.ts';
 
 /*
@@ -36,7 +36,7 @@ const version: Reader<typeof VERSION> = (given) => {
 };
 
 /** What stands at the head of a page of content. */
-export type ContentHeader = TileHeader | OutsidesHeader | OutlinesHeader;
+export type ContentHeader = TileHeader | OutsidesHeader | OutlinesHeader | StaysHeader;
 
 /**
  * The head of a page that holds one tile of one layer, as it is at one date. The page does not say when that is. The
@@ -65,7 +65,10 @@ export interface OutsidesHeader {
   readonly grids: number;
 }
 
-/** The head of a page that holds the outlines of a map, whole, in all its layers that move and are always shown. */
+/**
+ * The head of a page that holds the outlines of a map, whole, in all its layers that move and are always shown. It holds
+ * them for a stretch of dates, which the outside of the map gives.
+ */
 export interface OutlinesHeader {
   readonly contract: typeof VERSION;
   readonly holds: 'outlines';
@@ -75,7 +78,29 @@ export interface OutlinesHeader {
   readonly entries: number;
 }
 
-const contentSort = oneOf('tile', 'outsides', 'outlines');
+/** The head of a page that holds some of what stands on the ground, each with its years. `lives.ts` says how. */
+export interface StaysHeader {
+  readonly contract: typeof VERSION;
+  readonly holds: 'stays';
+  /** The body that they stand on, and the plate that carries them, or `none`. */
+  readonly of: Id;
+  readonly plate: string;
+  /** A tile that all of them stand in, and that their places are counted in. */
+  readonly tile: Tile;
+  /** How many stays there are. */
+  readonly entries: number;
+  /** How many dates they name, and the day of the first. */
+  readonly dates: number;
+  readonly first: number;
+  /** The height that the heights of the ground under them count from, in whole metres above the ball of the body. */
+  readonly base: number;
+  /** The pages of the models that they are copies of. */
+  readonly models: readonly PageName[];
+  /** How many bytes their own shapes take. */
+  readonly shapes: number;
+}
+
+const contentSort = oneOf('tile', 'outsides', 'outlines', 'stays');
 
 const tileHeader = record<TileHeader>({
   contract: version,
@@ -103,7 +128,26 @@ const outlinesHeader = record<OutlinesHeader>({
   entries: count,
 });
 
-const contentHeaders = { tile: tileHeader, outsides: outsidesHeader, outlines: outlinesHeader };
+const staysHeader = record<StaysHeader>({
+  contract: version,
+  holds: oneOf('stays'),
+  of: id,
+  plate: name,
+  tile,
+  entries: count,
+  dates: count,
+  first: number('a whole number of days', Number.isSafeInteger),
+  base: number('a whole number of metres', Number.isSafeInteger),
+  models: list(pageName, 0),
+  shapes: count,
+});
+
+const contentHeaders = {
+  tile: tileHeader,
+  outsides: outsidesHeader,
+  outlines: outlinesHeader,
+  stays: staysHeader,
+};
 
 export const contentHeader: Reader<ContentHeader> = inThisVersion((given) => {
   return contentHeaders[contentSort(under(given, 'holds'))](given);
@@ -113,21 +157,22 @@ export const contentHeader: Reader<ContentHeader> = inThisVersion((given) => {
 export interface PageAddress {
   readonly release: string;
   /**
-   * The root of the release, one thing in the tree, the tiles of a map, what the zoom has to show of one thing, or a
-   * piece of one of the two indexes, which are of times and of names.
+   * The root of the release, one thing in the tree, the tiles of a map, what stands on the ground, what the zoom has to
+   * show of one thing, or a piece of one of the two indexes, which are of times and of names.
    */
-  readonly holds: 'root' | 'thing' | 'tiles' | 'cover' | 'times' | 'names';
+  readonly holds: 'root' | 'thing' | 'tiles' | 'lives' | 'cover' | 'times' | 'names';
   readonly of?: Id;
+  /** The map that the tiles are of, or the plate that carries what stands on the ground. */
   readonly part?: string;
-  /** For tiles, the one that stands over all that the page speaks of. */
+  /** For tiles and for what stands on the ground, the tile that stands over all that the page speaks of. */
   readonly tile?: Tile;
-  /** Which piece of an index, counted from 0. */
+  /** Which piece of an index, or of the dates of what stands on the ground, counted from 0. */
   readonly piece?: number;
 }
 
 const pageAddress = record<PageAddress>({
   release: name,
-  holds: oneOf('root', 'thing', 'tiles', 'cover', 'times', 'names'),
+  holds: oneOf('root', 'thing', 'tiles', 'lives', 'cover', 'times', 'names'),
   of: optional(id),
   part: optional(name),
   tile: optional(tile),

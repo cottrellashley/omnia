@@ -1,12 +1,16 @@
 import { describe, expect, test } from 'vitest';
-import { tileOver } from '../../contract/pages.ts';
+import type { Id } from '../../contract/names.ts';
+import { type PageName, tileOver } from '../../contract/pages.ts';
+import type { Tile } from '../../contract/tiles.ts';
 import { addSpan, compareDates, spanOf, toNanoseconds } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
 import { AT_REST, type Going, nextPages, viewAfter } from '../../engine/brain/ahead.ts';
 import { pagesOf } from '../../engine/brain/cuts.ts';
 import { zoomTo } from '../../engine/brain/moves.ts';
 import { planOf } from '../../engine/brain/plan.ts';
-import { isSettled, type Need, type Plan } from '../../engine/plan/plan.ts';
+import { halvesOf } from '../../engine/brain/shares.ts';
+import { tilesIn } from '../../engine/brain/tiles.ts';
+import { type Globe, isSettled, type Need, type Plan } from '../../engine/plan/plan.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { blockOf, finelyMapped, type Held, isIn, knownIn, NOTHING_HELD, withAll } from './known.ts';
 import { type Lots, lotsOf, WINDOW } from './views.ts';
@@ -32,6 +36,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     let now = held;
     const isComing = (page: Need) => isIn(now, page);
     for (const page of nextPages(knownIn(block, held), view, WINDOW, { going, wait: WAIT }, isComing)) {
+      if (page === 'pause') continue;
       asked.push(page);
       now = withAll(now, [page]);
     }
@@ -163,6 +168,97 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     }
   });
 
+  test('the pages of a map come in the order that is written in D-0066, picture by picture', () => {
+    const lots = lotsOf(world, 106n);
+    const count = { wanted: 0, more: 0 };
+    for (let at = 0; at < 60; at += 1) {
+      const { view, going } = onTheMove(lots);
+      const about: PageName[] = [];
+      const next = nextPages(known, view, WINDOW, { going, wait: WAIT }, (page) => {
+        if ('tile' in page) about.push(page.tile);
+        return true;
+      });
+      expect([...next].filter((page) => page !== 'pause')).toEqual([]);
+      const given = new Set(about);
+      const maps = stepsOf(view, going);
+      for (const steps of maps) {
+        const turn = new Map<PageName, number>();
+        for (const [number, pages] of steps.entries()) {
+          for (const page of pages) if (!turn.has(page)) turn.set(page, number);
+        }
+        const words = `with ${JSON.stringify(going)} from ${JSON.stringify(view)}`;
+        expect(
+          [...turn.keys()].filter((page) => !given.has(page)),
+          words,
+        ).toEqual([]);
+        const turns = [...given].flatMap((page) => turn.get(page) ?? []);
+        expect(turns, words).toEqual(turns.toSorted((a, b) => a - b));
+        count.wanted += turn.size;
+      }
+      const all = new Set(maps.flat(2));
+      count.more += [...given].filter((page) => !all.has(page)).length;
+    }
+    expect(count.wanted).toBeGreaterThan(2_000);
+    // Of a coarse tile a picture may show only a part in which there is nothing. Such a tile is asked for as well.
+    expect(count.more / count.wanted).toBeLessThan(0.05);
+  });
+
+  /** For each map in the pictures ahead: the pages of its tiles that each step of the order wants, out of whole plans. */
+  function stepsOf(view: View, going: Going): PageName[][][] {
+    const ahead = (ms: number) => planOf(known, viewAfter(known, view, WINDOW, going, WAIT + ms), WINDOW);
+    const first = viewAfter(known, view, WINDOW, going, WAIT);
+    const wider = (times: number) => planOf(known, zoomTo(known, first, view.width * times), WINDOW);
+    const [now, soon, later, last] = [ahead(0), ahead(150), ahead(300), ahead(450)];
+    const maps = new Set(
+      [now, soon, later].flatMap(({ globes }) =>
+        globes.flatMap(({ of, layers }) => layers.map(({ map }) => JSON.stringify([of, map]))),
+      ),
+    );
+    return Array.from(maps, (key) => {
+      const [of, map] = JSON.parse(key) as [Id, string];
+      const layersIn = ({ globes }: Plan) => {
+        const globe = globes.find((globe) => globe.of === of) as Globe;
+        const layers = globe?.layers.filter((layer) => layer.map === map) ?? [];
+        return layers.map((layer) => {
+          return { ...layer, sight: { ...globe, axes: layer.axes, halves: halvesOf(WINDOW) } };
+        });
+      };
+      const levelIn = (plan: Plan) => layersIn(plan)[0]?.level ?? 0;
+      const own = Math.min(levelIn(now), levelIn(soon));
+      const steps: [Plan, number][] = [
+        [soon, levelIn(soon) - 2],
+        [later, levelIn(later) - 2],
+        [soon, own],
+        [soon, own - 1],
+        [wider(2), levelIn(wider(2)) - 1],
+        ...[4, 8, 16].map((times): [Plan, number] => [wider(times), levelIn(wider(times)) - 2]),
+        [later, Math.min(levelIn(soon), levelIn(later))],
+        [last, Math.min(levelIn(later), levelIn(last))],
+      ];
+      return steps.map(([plan, level]) => {
+        return layersIn(plan).flatMap(({ layer, plate, sight, ...own }) => {
+          // All the pictures are read at the level in time of the next one that shows the layer.
+          const next = layersIn(soon).find((other) => other.layer === layer && other.plate === plate);
+          const { halved } = next ?? own;
+          return tilesIn(sight, Math.max(0, level)).flatMap((over) => {
+            const entries = known.tiles(of, map, tileOver(over)) ?? [];
+            const own = entries.filter((entry) => {
+              return entry.layer === layer && entry.plate === plate && isSameTile(entry.tile, over);
+            });
+            const entry = own
+              .filter((entry) => entry.halved <= halved)
+              .toSorted((a, b) => a.halved - b.halved)
+              .at(-1);
+            const cuts = entry?.cuts ?? [];
+            const cut = cuts.findLastIndex(({ from }) => compareDates(from, plan.date) <= 0);
+            const read = [cuts[cut], cuts[cut]?.blends && cuts[cut + 1]];
+            return read.flatMap((cut) => (cut && 'page' in cut ? [cut.page] : []));
+          });
+        });
+      });
+    });
+  }
+
   test('whoever loads is asked about every page that is wanted, also about those that are here', () => {
     const lots = lotsOf(world, 105n);
     let count = 0;
@@ -173,7 +269,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
         if ('tile' in page) about.add(page.tile);
         return true;
       });
-      expect([...next]).toEqual([]);
+      expect([...next].filter((page) => page !== 'pause')).toEqual([]);
       const { globes } = planOf(known, view, WINDOW);
       const shown = globes.flatMap(({ layers }) =>
         layers.flatMap(({ tiles }) => tiles.map(({ shown }) => shown)),
@@ -185,3 +281,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     expect(count).toBeGreaterThan(500);
   });
 });
+
+function isSameTile(one: Tile, other: Tile): boolean {
+  return one.face === other.face && one.level === other.level && one.x === other.x && one.y === other.y;
+}

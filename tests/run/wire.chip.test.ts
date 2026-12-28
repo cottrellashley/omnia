@@ -1,0 +1,157 @@
+import { resolve } from 'node:path';
+import type { Page } from 'playwright-core';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { lengthInWords } from '../../apps/omnia/words.ts';
+import { linkOf, readLink } from '../../contract/link.ts';
+import type { View } from '../../contract/view.ts';
+import { type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
+import { JUMP, pixelsApart } from '../brain/apart.ts';
+import { type Cooked, coarser, cooked, fileOf } from '../cook/cooked.ts';
+import { draggedBy } from '../oracles/hand.ts';
+import { clicked, dated, zoomed } from '../oracles/moves.ts';
+import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
+
+/*
+ * The plain page on a cooked world, with every part of the engine as a person gets it: the page, the worker of the
+ * engine, and the workers that fetch. Only the host is made up. Nothing is drawn yet, so the page tells in words what
+ * there would be to see.
+ */
+
+const REPOSITORY = resolve(import.meta.dirname, '../..');
+const WINDOW = { width: 800, height: 600 };
+/** What the oracles take the window for. */
+const SIZE = { across: WINDOW.width, down: WINDOW.height };
+const PICTURE = { ...SIZE, quality: { ...SIZE, pictures: 60 }, beat: 0 };
+const PATIENCE = 20_000;
+/** What the browser says by itself where the host has no such page. Some tiles have none, and that is an answer. */
+const NOT_THERE = /^Failed to load resource: the server responded with a status of 404/;
+
+let browser: PinnedBrowser;
+beforeAll(async () => {
+  browser = await startBrowser(REPOSITORY);
+}, 60_000);
+afterAll(() => browser?.close());
+
+describe.each(WORLDS)('tiny world %s', { timeout: 3 * PATIENCE }, (name) => {
+  const world = coarser(tinyWorld(name), 4);
+  const { firstView } = world.release;
+  let whole: Cooked;
+  beforeAll(async () => {
+    whole = await cooked(world);
+  }, 60_000);
+
+  interface AtHost {
+    readonly page: Page;
+    /** The files that came over the line, and those that are not there. */
+    readonly sent: string[];
+    readonly missed: string[];
+    /** What went wrong on the page, but for a file that is not there. */
+    faults(): string[];
+  }
+
+  /** Opens the page at a link, on a host that has the pages of this world and nothing else. */
+  async function openPage(link = '', from = browser): Promise<AtHost> {
+    const { page, faults } = await from.open('', WINDOW);
+    const [sent, missed]: [string[], string[]] = [[], []];
+    await page.context().route(/\/worlds\/[^/]+\/pages\//, async (route) => {
+      const { pathname } = new URL(route.request().url());
+      const file = pathname.slice(pathname.lastIndexOf('/') + 1);
+      const isThere = pathname === `/worlds/${name}/pages/${file}` && whole.shelf.has(file);
+      (isThere ? sent : missed).push(file);
+      if (isThere) await route.fulfill({ status: 200, body: Buffer.from(fileOf(whole.shelf, file)) });
+      else await route.fulfill({ status: 404 });
+    });
+    await page.goto(new URL(`/apps/omnia/index.html?world=${name}#${link}`, page.url()).href);
+    return { page, sent, missed, faults: () => faults.filter((fault) => !NOT_THERE.test(fault)) };
+  }
+
+  /** Waits until all that is shown is here, and the page has written a link that is wanted. It gives the view of it. */
+  async function settled(page: Page, isWanted: (view: View) => boolean): Promise<View> {
+    const linked = () => readLink(new URL(page.url()).hash.slice(1)).value;
+    const isSettled = async () => {
+      const view = linked();
+      return (await page.textContent('#settled')) === 'It is settled.' && !!view && isWanted(view);
+    };
+    await expect.poll(isSettled, { timeout: PATIENCE }).toBe(true);
+    return linked() as View;
+  }
+
+  /** The brain works in round numbers of its own, so its picture may be off by what nobody can see. */
+  function expectSame(view: View, exact: View): void {
+    expect([view.chosen, view.date]).toEqual([exact.chosen, exact.date]);
+    expect(pixelsApart(world, view, exact)).toBeLessThan(JUMP);
+  }
+
+  async function enter(page: Page, id: string, words: string): Promise<void> {
+    await page.fill(`#${id}`, words);
+    await page.press(`#${id}`, 'Enter');
+  }
+
+  test('the page opens on the pages of the cook, and follows whatever a person does', async () => {
+    const { page, faults } = await openPage();
+    let view = await settled(page, () => true);
+    expect(view).toEqual(firstView);
+    expect(await page.textContent('#width')).toBe(lengthInWords(firstView.width));
+
+    await page.mouse.move(500, 300);
+    await page.mouse.wheel(0, -240);
+    const closer = await settled(page, ({ width }) => width < firstView.width);
+    expectSame(closer, zoomed(world, view, closer.width));
+
+    await page.mouse.down();
+    await page.mouse.move(560, 270);
+    await page.mouse.up();
+    const turned = await settled(page, (view) => linkOf(view) !== linkOf(closer));
+    expectSame(turned, draggedBy(world, closer, [0.1, 0.05], PICTURE));
+
+    // A thing that is there at the date, so that nothing stands in for it.
+    const other = firstView.chosen === `block:${name}/sun` ? `block:${name}/home` : `block:${name}/sun`;
+    const id = world.things.some((thing) => thing.id === other) ? other : (world.things[0]?.id ?? '');
+    await enter(page, 'thing', id);
+    view = await settled(page, ({ chosen }) => chosen === id);
+    expectSame(view, clicked(world, turned, id));
+
+    await enter(page, 'when', '1900-01-01 06:00');
+    const earlier = await settled(page, ({ date }) => date.day < 0);
+    expectSame(earlier, dated(world, view, earlier.date));
+    expect(faults()).toEqual([]);
+    await page.close();
+  });
+
+  test('a link to a thing that is not there opens the first view, and the page says so', async () => {
+    const { page, missed, faults } = await openPage(linkOf({ ...firstView, chosen: 'block:nobody' }));
+    expect(await settled(page, ({ chosen }) => chosen === firstView.chosen)).toEqual(firstView);
+    expect(await page.locator('#wrong p').allTextContents()).toEqual([
+      'The link could not be opened, so this is the first view.',
+      'This release holds no "block:nobody". Correct the id, or choose another thing.',
+    ]);
+    expect(missed.length).toBe(new Set(missed).size);
+    expect(faults()).toEqual([]);
+    await page.close();
+  });
+
+  test('after a breakdown of the chip the same view is back, and no page comes over the line again', async () => {
+    // After a second breakdown Chrome gives no chip for a while, so this browser is used for nothing else.
+    const breaking = await startBrowser(REPOSITORY);
+    try {
+      const { page, sent } = await openPage('', breaking);
+      await settled(page, () => true);
+      await page.mouse.move(500, 300);
+      await page.mouse.wheel(0, -480);
+      const stood = await settled(page, ({ width }) => width < firstView.width);
+      const before = sent.length;
+      const first = page.workers();
+      await breaking.breakDown();
+      const isAnother = () => page.workers().some((worker) => !first.includes(worker));
+      await expect.poll(isAnother, { timeout: PATIENCE }).toBe(true);
+      await enter(page, 'when', '1900-01-01 06:00');
+      const back = await settled(page, ({ date }) => date.day < 0);
+      expectSame(back, dated(world, stood, back.date));
+      const again = sent.slice(before).filter((file) => sent.indexOf(file) < before);
+      expect(again).toEqual([]);
+      expect(page.workers()).toHaveLength(first.length);
+    } finally {
+      await breaking.close();
+    }
+  });
+});

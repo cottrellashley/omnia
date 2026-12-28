@@ -16,17 +16,18 @@ npm run verify
 
 It runs every check and prints one line for each. A line that says `FAIL` is followed by what is wrong, where, and what to do. A change is ready when every line says `ok` on a clean copy, and GitHub runs the same command on every push and pull request.
 
-Eight more commands help on the way.
+Nine more commands help on the way.
 
 | Command | Does |
 |---|---|
+| `npm test -- tests/cook` | Runs the tests of one folder or one file, and gives each as long as the one command does |
 | `npm run fix` | Lays the code out again, and mends the mistakes that a tool can mend safely |
 | `npm run tables` | Makes the files that code reads again, from the tables of limits, gates and folders in `docs/` |
 | `npm run approve` | Draws every photograph again, and makes it the last picture on purpose. "The photographs" below says when |
 | `npm run check -- tests/worlds/one` | Reads the recipes of a world, and says what is wrong with them and on which line. Name any folder of recipes |
 | `npm run cook -- tests/worlds/one` | Turns those recipes into pages, proves that every date and every width has something to show, and says what it took. The pages lie in `cooked/`, which is not kept in the repository. A second cook makes only what has changed |
 | `npm run pages` | Serves the pages of the repository to your own browser, on your own graphics chip. The lit ball is then at `http://127.0.0.1:5173/tests/gpu/ball/index.html`, and the rig at `http://127.0.0.1:5173/apps/rig/index.html` |
-| `npm run build` | Builds the pages that are published into `dist/`, as the host does at every merge into `main` |
+| `npm run build` | Builds the pages that are published into `dist/`, and cooks both tiny worlds beside them, as the host does at every merge into `main` |
 | `npm run numbers -- <file>` | Reads a file of numbers from the rig, and says which limits it holds and which it misses |
 
 A file of tests is named like `tests/oracles/pin.test.ts`, and one that draws like `tests/gpu/ball.chip.test.ts`. Under any other name its tests would never run, so the command refuses it. It also refuses a test that is skipped or still to be written.
@@ -69,7 +70,7 @@ The cook gives the same recipes the same pages on every machine. So `tests/cook/
 Where you change a recipe of a tiny world, or the cook, on purpose, make these files again and look at which lines differ:
 
 ```
-npx vitest run tests/cook/worlds.test.ts -u --testTimeout=60000 --hookTimeout=60000
+npm test -- tests/cook/worlds.test.ts -u
 ```
 
 A line that you did not mean to change is a fault. If only the other processor differs, the cook has used a sum that machines round in their own way. `contract/angles.ts` says which do not.

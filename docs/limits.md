@@ -48,13 +48,17 @@ From the second design, in milliseconds, for four journeys. Each row sums to 13.
 
 When load rises, the engine gives up these in order (assumed: question 7).
 
-1. Detail. The whole picture is drawn one level coarser, and gas in fewer steps. A settled picture is drawn at one level, so detail cannot give way in one part of it alone.
-2. Pixels inside the picture, down to 960 x 540. Ink and names stay at the size of the screen.
-3. A named mode at 30 pictures a second, reported as a result of its own.
+1. The pictures above 60 a second.
+2. In space, the size at which colour and light are worked, from that of the screen down to 1280 x 720.
+3. Detail. The whole picture is drawn one level coarser, and gas in fewer steps. A settled picture is drawn at one level, so detail cannot give way in one part of it alone.
+4. Pixels inside the picture, down to 960 x 540. Ink and names stay at the size of the screen.
+5. A named mode at 30 pictures a second, reported as a result of its own.
 
-These never give way: the date, the chosen thing, and that every input is answered in the next picture to start. A laptop that cannot hold the third step with content at the full proposed weight means the design changes.
+The first two hold only what a fast screen and a view of space get on top ([D-0092](decisions/0092-as-sharp-and-as-smooth-as-the-screen.md)). Every limit below is for the picture that is left without them.
 
-In the third step half as many pictures are drawn ([D-0064](decisions/0064-when-a-picture-is-drawn.md)), and they are counted against that. On a screen of 60 refreshes a second a picture then comes at every second one. So four limits are longer there, and every other limit stays as it is. The lowest quality means the end of the second step, in this mode as at 60 pictures a second. [D-0046](decisions/0046-marks-and-when-gates-fall-due.md) says what that gives up.
+These never give way: the date, the chosen thing, and that every input is answered in the next picture to start. A laptop that cannot hold the fifth step with content at the full proposed weight means the design changes.
+
+In the fifth step half as many pictures are drawn ([D-0064](decisions/0064-when-a-picture-is-drawn.md)), and they are counted against that. On a screen of 60 refreshes a second a picture then comes at every second one. So four limits are longer there, and every other limit stays as it is. The lowest quality means the end of the fourth step, in this mode as at 60 pictures a second. [D-0046](decisions/0046-marks-and-when-gates-fall-due.md) says what that gives up.
 
 | Limit | Proposed | The sum |
 |---|---|---|
@@ -90,8 +94,10 @@ The town through its history has the smallest margin, so it is the first test of
 | First useful picture, on a 15 Mbit/s line with a 60 ms round trip | 3 s for 95% of cold starts, within 1.5 MB | 100 cold starts on a clean profile, for each pair of laptop and browser. Building the first shaders is inside the 3 s |
 | Bytes a second while travelling, on a 30 Mbit/s line | 2.4 MB, and at most 48 MB over any 20 s | The loader's own count |
 | The first page of a thing just chosen | 128 KiB or less, with everything it needs inside it | The cook refuses a larger one |
+| A page with the outlines of a map | 128 KiB or less. A long history is cut by dates into several pages | The cook refuses a larger one ([D-0150](decisions/0150-outlines-are-cut-by-dates.md)) |
 | Requests in a row to reach any page | Two from the root and the page of the chosen thing, which are asked for together. One for the first page of a thing just chosen. Three for the first tiles of a link, with nothing held but the root | The cook proves it from the directory |
 | Pages of the directory that a picture of 1280 x 720 needs | 20 or fewer | Counted over random pictures, with the eye straight above and at the fixed tilt ([D-0060](decisions/0060-small-pages-of-the-directory.md)) |
+| Pages of the directory that it needs besides, for what stands on the ground | 12 or fewer | Counted in the same way ([D-0130](decisions/0130-what-stands-on-the-ground.md)) |
 
 These follow by arithmetic, and the cook enforces them as limits on content.
 
@@ -138,6 +144,7 @@ Milestone 0 runs eleven trials on plain shapes, before the engine is built round
 | Motion is gone | Above 0.5 of the pictures shown each second: 30 cycles at 60 |
 | A change of brightness over more than a quarter of the picture | Fades from 2 cycles a second, and is gone by 3 |
 | A mark for a passed happening | Shown while the date is within half a second of watching of it |
+| A change of the pace | A new pace comes in over 1 s, and a pause over 0.5 s |
 
 ## Pictures
 
@@ -157,8 +164,18 @@ In another picture it is the same share of the short side. So in a small picture
 | The join between the stars and the ground | At a width of 45 radii of the body. Its disc is then 32 pixels across in a picture 720 pixels high |
 | The way in to a thing from what lies round it | The middle of the picture goes from the one to the other between 4 times and 1 times the distance between them. The top starts to turn with it, and is done at a 32nd of that distance |
 | What stands in front of the chosen thing | It shows whole up to 1 width of the picture in front, and is gone from 4 widths in front |
+| What the eye would fly into | It shows whole from 6 of its radii from the eye, and is gone at 1.5. It goes clear in full where the way of the eye passes within 1 radius of its middle, and not at all from 2 radii on. That counts in full once it lies 0.33 of its radius before the middle of the picture |
+| Perspective in space | The short side of the picture takes in 45 degrees |
+| Where the view flattens over a ball | On the way in, between a width of 0.3 and of 0.1 radii |
+| The sharpness of ground on a sharper screen | The level of the tiles counts for a picture no more than 720 pixels high |
+| A screen that can show more than 60 pictures a second | It gets up to 120 while something moves and the chip needs no more than 6.75 ms for one picture |
 | What a click leaves over | It is gone at a 16th of the width of the click, and at 16 times that width |
-| A drag | What faces the eye goes with the hand. While the hand goes one width, the picture turns by no more than 180 degrees |
+| A drag | What faces the eye goes with the hand. While the hand goes one width, the picture turns by no more than 360 degrees |
+| The wheel | 100 pixels of it change the width by 4.9% |
+| The glide | 63% of a move is done after 0.2 s, and the rest goes on in the same way. The last 0.01% goes at once |
+| What was picked | The first step in goes to it where it lies no more than 16 times as far from the eye as the middle of the picture |
+| A flight | It takes 2.6 s, and 1 s more for each 32 doublings of the way, up to 4.5 s |
+| Where a flight arrives | 5.2 radii from the middle of a ball, 30 degrees beside the line to its brightest lamp |
 | Names drawn by the page in milestone 1 | At most 40 |
 
 ## Still to be given a limit

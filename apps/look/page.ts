@@ -1,4 +1,4 @@
-import { startInPage, startInWorker } from '../../engine/run/threads.ts';
+import { startInPage, startInWorker } from '../../engine/act/threads.ts';
 import { draws, type FromDraws, type ToDraws } from './draws.ts';
 import { type Held, SCENES, type SceneName } from './scenes.ts';
 

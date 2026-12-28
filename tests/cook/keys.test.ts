@@ -78,6 +78,18 @@ test('two keys that are three nanoseconds apart have no two steps on one date', 
   expect(keys.map(({ from }) => from.nanoseconds)).toEqual([0, 7, 8, 9, 10]);
 });
 
+test('a step that falls on a whole nanosecond shows how far the way is by then', () => {
+  const growing = layer('grows', key(day(0), outline(1)), key(day(0, 4), outline(2)));
+  const keys = keysOf(growing, NO_PLATE, between(0, 1), [3]);
+  // Even steps lie at 1.33 and 2.67 nanoseconds, and exact time is rounded down.
+  expect(keys.map(({ from, shows }) => [from.nanoseconds, shows.gone])).toEqual([
+    [0, 0],
+    [1, WHOLE_WAY / 4],
+    [2, WHOLE_WAY / 2],
+    [4, 0],
+  ]);
+});
+
 test('in a layer that moves each plate has only what it carries', () => {
   const shapes = [
     { outline: outline(1), plate: 'north' },

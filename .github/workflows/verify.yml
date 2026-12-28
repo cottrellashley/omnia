@@ -37,4 +37,4 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
-      - run: npx vitest run tests/contract tests/cook --testTimeout=60000 --hookTimeout=60000
+      - run: npm test -- tests/contract tests/cook

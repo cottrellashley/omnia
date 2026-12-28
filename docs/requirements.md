@@ -47,7 +47,7 @@ The owner offered this picture as an idea and asked for it to be improved where 
 | R18 | From orbit, the Earth through its ages is simple to show: "it's just 2d on sphere". The warm early Earth, the plates, animals and dinosaurs, the ice ages, early civilisations, and the borders of all nations as they change |
 | R19 | Stopping at a time and zooming in on a place enters that place as it was at that time, at the fixed angle. Time still moves the shadows, which should be cheap |
 | R20 | Below a town there is a level for the state of matter and the kind of life. A person can zoom into a plant, a tree or grass, an animal, water, stone, walls or roofs, and each shows its own cellular or material structure |
-| R42 | The block is a tree that changes over time, and a node can always be put between two others: "it's quite literally just a tree which changes over time or even if needed a tree which ALSO has time as a node parameter", and "at each node we can always place a new node in between nodes within the tree". Given on 28 December 2026 |
+| R45 | The block is a tree that changes over time, and a node can always be put between two others: "it's quite literally just a tree which changes over time or even if needed a tree which ALSO has time as a node parameter", and "at each node we can always place a new node in between nodes within the tree". Given on 28 December 2026 |
 
 ## What the engine must make possible
 
@@ -68,6 +68,19 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R26 | Things can always be added, removed and edited, and that must not require the whole code to be redesigned and refactored |
 | R27 | The closer to the human level, the more often things change, so nodes there can appear and then disappear. At the scale of Saturn or the Earth they appear and are then always there. The engine should deal with fast changes efficiently, and take advantage of what is known to stay, if that is worth optimising at all |
 | R28 | When time moves much too fast for a thing, it is acceptable to define a "time is moving too fast" look for it, so that the disc of the cloud becomes a blur until the pace drops |
+
+## How it is to feel
+
+| No. | Requirement |
+|---|---|
+| R37 | From the planets up to the observable universe, a visitor is to feel no difference from [Cosmoscope](https://www.cosmoscope.space). "We're ESSENTIALLY GOING FOR EXATLY THIS" as a user experience, and "they should feel NO difference at planets scales or hight then this". That is to zoom from the observable universe down to a planet of the Solar System, "and then change how fast time flows". "it's smooth, fast, it's high fidelity, it's zoom in and zoom out". Given on 28 December 2026 |
+| R38 | Omnia has fewer things to go to, and goes much further into them: "in ours, only a FEW objects can be zoomed in on... The difference is we can go MUCH smaller and in more detail WITHIN the planets". Given on 28 December 2026 |
+| R39 | Code and behaviour may come from open source tools: "find other open source tools which you CAN take the code and behaviour TOO AND ALSO ON TOP OF CosmosScope". Of the three that were offered with an open licence, "the ONLY ONLY ONE which is remotetly good is OpenSpacwe". Given on 28 December 2026 |
+| R40 | Omnia has a look of its own, and does not copy reality: "We need to have our OWN ink/animated look so that we can get away with lower quality whilst still keeping that visually stunning benefits. When we make something look exactly LIKe reality we loose peple as it TRIES and can never get there". Given on 27 December 2026. The engine itself forces no "level of visual fidelity or style and look or assets" on anybody. Given on 28 December 2026 |
+| R41 | Each thing in the tree has a scale and a flow of time of its own: "within each node we STILL have time flow and scale of their own so at the START of the universe time flows VERY slow since inflation happens in a fraction of a second, then it sppeds up". Given on 28 December 2026 |
+| R42 | OpenSpace is the engine to learn from: "OpenSpace is the reference engine we should have been studying from the beginning", and it "should become Omnia's primary architectural reference". Of three ways, to fork it, to take over its strongest parts, or to make an engine of our own after its example, "My current preference is option 2 combined with option 3, particularly because of Omnia's unusual temporal requirements, artist-facing framework and extreme scale range". Given on 28 December 2026 |
+| R43 | Time goes on while the eye flies: "Continuous flight while simulation time advances". A flight that pauses time "would conflict with Omnia's requirements". Given on 28 December 2026 |
+| R44 | The look is to be awesome and never childish, and today's Earth is to look real: "I'm not so bothered on the style... I'm just concerned we pick on which looks AWESOME and not childreny... Whilst ALSO being easy for us to then need to essentially BUILD an entire MAP of the earth on top of... i.e. today's earth should look like building and stuff realistically". Where it disagrees with R40, it counts. Given on 28 December 2026 |
 
 ## How the work is to be done
 
@@ -93,13 +106,20 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R6, R9 | Design: "Crossings", "When time runs too fast to show". Promises 4, 7, 9, 12 and 16 |
 | R10, R11, R12, R13 | Design: "How a person moves", "The view", "One surface, from orbit to a street" |
 | R15, R16, R17 | Design: "The picture, with six refinements", and the rule that a parent holds the outside of its children |
-| R42 | Design: "The picture, with six refinements", "Things, happenings and templates". [Change 0019](changes/0019-what-a-recipe-could-not-say.md) lets the parent and the place of a thing change by date |
+| R45 | Design: "The picture, with six refinements", "Things, happenings and templates". [Change 0019](changes/0019-what-a-recipe-could-not-say.md) lets the parent and the place of a thing change by date |
 | R18, R19, R20 | Design: "One surface, from orbit to a street", "Into matter, and why the zoom never ends" |
 | R21, R22, R23, R24 | Design: "What the universe tells", "What sits on top", and the two sections that follow it. Promises 11 and 13 |
 | R25, R26 | Design: "The engine knows kinds, and never things". Promise 14 |
 | R27 | Design: "Lives long and short". Promise 15 |
 | R28 | Design: "When time runs too fast to show". Promises 12 and 18 |
 | R29, R33 | This repository, and [status.md](status.md) |
+| R37, R38 | Design: "How a person moves", "Depth in space", "The look". [D-0090](decisions/0090-space-is-seen-in-perspective.md), [D-0091](decisions/0091-how-moving-feels.md) and [D-0092](decisions/0092-as-sharp-and-as-smooth-as-the-screen.md) |
+| R39 | [D-0093](decisions/0093-what-is-taken-from-openspace.md) |
+| R40 | Design: "The look". [look.md](look.md) |
+| R41 | Design: "How a person moves", and [contract-gaps.md](contract-gaps.md), because no recipe can say it yet |
+| R42 | [D-0094](decisions/0094-openspace-is-the-main-reference.md) holds the three ways against each other, and names the file of OpenSpace for each part |
+| R43 | Design: "How a person moves". [D-0091](decisions/0091-how-moving-feels.md) |
+| R44 | Design: "The look", for a globe that is seen from space. How the ground of today looks real is still to be written |
 | R34, R35, R36 | [AGENTS.md](../AGENTS.md): "How to do a change". [D-0052](decisions/0052-the-build-goes-on.md) says how the build goes on while it waits for a laptop or an answer |
 | R30 | [sources.md](sources.md), [review/](review/README.md) and [decisions/](decisions/README.md) |
 | R32 | [open-questions.md](open-questions.md) |

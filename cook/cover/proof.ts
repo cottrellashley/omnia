@@ -2,6 +2,7 @@ import type { CoverEntry, ThingEntry } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Outside } from '../../contract/outside.ts';
 import { NO_PLATE } from '../../contract/places.ts';
+import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Block } from '../block.ts';
 import type { Directory } from '../directory/reader.ts';
 import { thingEntry } from '../directory/things.ts';
@@ -29,10 +30,10 @@ export interface Hole extends Area {
 
 export async function holesInCover(block: Block, directory: Directory): Promise<Hole[]> {
   const holes: Hole[] = [];
-  const outsides = new Map(block.things.map((id) => [id, outsideOf(block, id)]));
+  const dues = new Map(block.things.map((id) => [id, dueOf(block, id)]));
   for (const thing of block.things) {
     holes.push(
-      ...(await holesInWay(block, directory, thing, outsides)),
+      ...(await holesInWay(block, directory, thing, dues)),
       ...(await holesInClaims(block, directory, thing)),
     );
   }
@@ -48,7 +49,7 @@ async function holesInWay(
   block: Block,
   directory: Directory,
   thing: Id,
-  outsides: ReadonlyMap<Id, Outside>,
+  dues: ReadonlyMap<Id, Due>,
 ): Promise<Hole[]> {
   const hole = (said: string): Hole => ({ thing, ...wholeOf(block, thing), said });
   const { value, fault } = await directory.read({ holds: 'thing', of: thing });
@@ -56,7 +57,8 @@ async function holesInWay(
   const { way = [], standIns = [] }: Partial<ThingEntry> = value[0] ?? {};
   const held = new Map([...way, ...standIns].map((outside) => [outside.id, outside]));
   const truth = thingEntry(block, thing, (id) => {
-    return naming(outsides.get(id) as Outside, pagesNamedIn(held.get(id)));
+    const due = dues.get(id) as Due;
+    return naming(due.outside, pagesNamedIn(due, held.get(id)));
   });
   const untrue = (['way', 'standIns'] as const).flatMap((which) => {
     return truth[which].flatMap((outside, at) => {
@@ -64,29 +66,57 @@ async function holesInWay(
       return [`does not hold "${outside.id}" as the recipe of that has it`];
     });
   });
-  const unnamed = [...held.values()].flatMap((outside) => notNamedIn(block, outside));
+  const unnamed = [...held.values()].flatMap((outside) => {
+    const due = dues.get(outside.id);
+    return due ? notNamedIn(due, outside) : [];
+  });
   return [...untrue, ...unnamed.map((what) => `names no page with ${what}`)].map((lack) => {
     return hole(`Its page ${lack}.`);
   });
 }
 
-/** The pages that an outside in the directory names. Whether they are there is asked elsewhere. */
-function pagesNamedIn({ inside, maps }: Pick<Outside, 'inside' | 'maps'> = { maps: [] }): PagesNamed {
-  const outlines = maps.flatMap(({ name, outlines }) =>
-    outlines === undefined ? [] : [[name, outlines] as const],
-  );
-  return { inside, outlines: new Map(outlines) };
+/** What the directory has to hold of a thing. */
+interface Due {
+  /** Its outside, without the pages that it names. */
+  readonly outside: Outside;
+  readonly hasInside: boolean;
+  /** The dates on which the pages with the outlines of each of its maps begin, for the maps that have any. */
+  readonly outlines: ReadonlyMap<string, readonly ExactDate[]>;
+}
+
+function dueOf(block: Block, id: Id): Due {
+  const outlines = block.maps(id).flatMap((map) => {
+    const pages = outlinesIn(block, map);
+    return pages.length === 0 ? [] : [[map.name, pages.map(({ from }) => from)] as const];
+  });
+  return {
+    outside: outsideOf(block, id),
+    hasInside: block.children(id).length > 0,
+    outlines: new Map(outlines),
+  };
+}
+
+/**
+ * The pages that an outside in the directory names, each from the date on which it has to begin. Whether they are there
+ * is asked elsewhere, and so is whether all that stands on the ground is told of. Where it names none at all, that is
+ * told apart.
+ */
+function pagesNamedIn({ outlines }: Due, held: Outside | undefined): PagesNamed {
+  const named = [...outlines].flatMap(([map, starts]) => {
+    const pages = held?.maps.find(({ name }) => name === map)?.outlines;
+    return pages ? [[map, starts.map((from, at) => ({ from, page: pages[at]?.page ?? '' }))] as const] : [];
+  });
+  return { inside: held?.inside, outlines: new Map(named), lives: held?.lives };
 }
 
 /** What a thing has, and what its outside names no page for. Nobody could ever ask for that. */
-function notNamedIn(block: Block, { id, inside, maps }: Outside): string[] {
-  const without = block.maps(id).filter((map) => {
-    const isNamed = maps.some(({ name, outlines }) => name === map.name && outlines !== undefined);
-    return !isNamed && outlinesIn(block, map).length > 0;
+function notNamedIn({ hasInside, outlines }: Due, { id, inside, maps }: Outside): string[] {
+  const without = [...outlines.keys()].filter((map) => {
+    return !maps.some(({ name, outlines }) => name === map && outlines !== undefined);
   });
   return [
-    ...(inside === undefined && block.children(id).length > 0 ? [`what lies in "${id}"`] : []),
-    ...without.map(({ name }) => `the outlines of the map "${name}" of "${id}"`),
+    ...(inside === undefined && hasInside ? [`what lies in "${id}"`] : []),
+    ...without.map((name) => `the outlines of the map "${name}" of "${id}"`),
   ];
 }
 
@@ -132,7 +162,9 @@ function untrueIn(
 /** The faults in the tiles of a map, as the dates and the widths at which somebody would see them. */
 async function holesInMap(block: Block, directory: Directory, cut: MapToCut): Promise<Hole[]> {
   const { map } = cut;
-  const pictures = promisedFor(block, map.of).filter(({ tiles }) => tiles?.map === map.name);
+  const pictures = promisedFor(block, map.of).filter(({ tiles }) => {
+    return tiles?.of === map.of && tiles.map === map.name;
+  });
   const faults = await faultsInTiles(directory, cut);
   const alike = Map.groupBy(faults, ({ sheet, tile, dates, said }) => {
     return JSON.stringify([sheet.layer.name, sheet.carrier, tile.level, dates, said]);

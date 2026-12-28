@@ -1,7 +1,7 @@
 # D-0024: What a picture shows on the way in, by its width alone
 
 - Date: 28 December 2026
-- Status: accepted. The numbers are proposals. It takes the place of one sentence of [D-0041](0041-the-middle-of-the-picture.md), on when the top of the picture turns, and it says from where [D-0081](0081-what-stands-in-front-and-behind.md) counts
+- Status: accepted. The numbers are proposals. It takes the place of one sentence of [D-0041](0041-the-middle-of-the-picture.md), on when the top of the picture turns, and it says from where [D-0081](0081-what-stands-in-front-and-behind.md) counts. [D-0161](0161-the-layers-share-the-whole-line.md) says how the layers of a picture share the line
 - Decided by: the agent that built change 0009
 - Raised by: change 0009. The design says that a crossing follows from the width alone, and leaves open where each one begins and ends
 
@@ -26,7 +26,7 @@ Everything here goes by doublings of the width, and the date enters none of it. 
 
 **Two globes are drawn from tiles at most,** the two nearest to the middle of the picture. Four lamps light a picture at most, the brightest at its middle.
 
-**All tiles of a layer are read at one level in time.** It is the finest whose keys last at least as long as one picture covers, and whose pages the line can bring at this pace. The layers of a picture share the line evenly.
+**All tiles of a layer are read at one level in time.** It is the finest whose keys last at least as long as one picture covers, and whose pages the line can bring at this pace. How the layers of a picture share the line is said in [D-0161](0161-the-layers-share-the-whole-line.md).
 
 ## Why
 

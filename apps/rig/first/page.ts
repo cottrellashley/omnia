@@ -1,4 +1,4 @@
-import { startInPage, startInWorker } from '../../../engine/run/threads.ts';
+import { startInPage, startInWorker } from '../../../engine/act/threads.ts';
 import { toShared } from '../clock.ts';
 import { askedOf, tellRig } from '../frames.ts';
 import { covered, fetchesHere } from './line.ts';
