@@ -289,7 +289,7 @@ Above a globe almost nothing goes over the line. The recipe of a galaxy weighs a
 
 | | |
 |---|---|
-| A person sees | Sheets and threads of galaxies round great empty places, turning in depth. At the widest it is one ball, seen from outside. Beyond its edge the ruler shows a labelled diagram, and never just black |
+| A person sees | Sheets and threads of galaxies round great empty places, turning in depth. At the widest it is one ball, seen from outside. Beyond its edge the ruler shows a labelled diagram with a ring for each age, and never just black |
 | They can | Turn it, go toward any part of it, pick a galaxy that has a recipe, and run time from the Bang to now |
 | It looks like | Points and small discs of light, each leaning its own way, in the colours of their stars |
 | Time | The whole grows. A galaxy keeps its share of the way from the middle, so it rides outward by itself ([D-0143](decisions/0143-how-a-thing-grows.md)). Early on the whole is smaller than the ruler, and the ruler stays as long as it is |
@@ -306,7 +306,7 @@ Above a globe almost nothing goes over the line. The recipe of a galaxy weighs a
 
 | | |
 |---|---|
-| A person sees | A wide disc with a golden middle, blue arms and dark lanes of dust. The first contents are the Milky Way, with Andromeda, Triangulum and the Magellanic Clouds round it (planned) |
+| A person sees | A wide disc with a golden middle, blue arms and dark lanes of dust. The first contents are to be the Milky Way and its nearest neighbours, such as Andromeda (planned) |
 | They can | Turn it until it is seen from the edge, go in anywhere among its stars, and fly to a neighbour |
 | It looks like | Light that gathers toward the middle. Old stars are golden and young ones blue, and dust takes light away. A star is a point, and never swells into a disc from afar |
 | Time | At a hundred million years a second it turns. Stars go round at their own speeds. The arms are light that goes round, because arms made of the same stars would soon be wound up into a blur. Run back, the disc becomes gas with the first stars in it |
@@ -323,7 +323,7 @@ Above a globe almost nothing goes over the line. The recipe of a galaxy weighs a
 
 | | |
 |---|---|
-| A person sees | Suns on every side, with depth. The brightest and nearest true stars are to stand at their true places, about a hundred of them by name (planned). The rest are typical. From close by, a star is a burning ball with a surface of its own. A black hole is a dark disc that bends the light of whatever lies behind it |
+| A person sees | Suns on every side, with depth. The brightest and the nearest true stars are to stand at their true places, each with its name (planned). The rest are typical. From close by, a star is a burning ball with a surface of its own. A black hole is a dark disc that bends the light of whatever lies behind it |
 | They can | Pick a star that has a name, fly to it, go round it, and see what goes round it |
 | It looks like | Blue for the hottest, then white, gold, and red for the coolest. Far off there is a glare, and from close by the face of the star |
 | Time | A star comes out of a cloud, burns, swells and ends. Each of these is a phase with a date, a size and a light. A birth or an end happens at one exact instant, however far off the eye is |
