@@ -152,10 +152,16 @@ fn seen(cell: Cell, at: u32) -> Point {
   if (swarm.soft == 1) { point.own = SOFT; } else if (swarm.wide > 0) {
     let up = axis(thrown(cell.seed, throws + 8), thrown(cell.seed, throws + 9));
     let seen_up = vec3f(dot(up, band.right), dot(up, band.up), dot(up, band.toward));
-    point.lean = pack2x16unorm(vec2f(atan2(seen_up.y, seen_up.x) / TURN + 0.5, abs(seen_up.z)));
+    point.lean = both_packed(vec2f(atan2(seen_up.y, seen_up.x) / TURN + 0.5, abs(seen_up.z)));
     point.own = seed_in(cell.seed, throws + 10);
   }
   return point;
+}
+
+// Two numbers from 0 to 1 in 16 bits each, the first in the lower ones.
+fn both_packed(both: vec2f) -> u32 {
+  let whole = vec2u(clamp(both, vec2f(0), vec2f(1)) * 65535 + 0.5);
+  return whole.x | (whole.y << 16);
 }
 
 // Whether something in a web cannot be seen by whoever stands at the eye, wherever it is gathered from this place.

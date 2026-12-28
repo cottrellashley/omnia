@@ -127,14 +127,9 @@ While the view moves, 1 MiB goes to the chip for one picture at most, which is w
 
 The brain keeps to these, and the memory on the chip is laid out for them ([D-0121](decisions/0121-how-deep-space-is-drawn.md)). All of them are proposals, and no laptop has timed any.
 
-| Limit | Proposed |
-|---|---|
-| Cells of swarms that a picture names | 4,096 |
-| Members that are laid out for a picture | 524,288, in 8,192 lots of 64 |
-| Memory for them | 17 MB on the chip |
-| Things with something strewn round them | 8, with 16 swarms and 32 swarms and clouds in all |
-| Steps through a cloud along one line of sight | 64 at most, at half of the size of the picture |
-| The first plan of a view with a web | Not measured on a laptop. On the machine that built it, 3 to 22 ms on one core |
+- A picture names up to 4,096 cells of swarms, and lays out up to 524,288 of their members, 64 at a time. They take 17 MB on the chip.
+- Up to 8 things in a picture have something strewn round them, with up to 16 swarms, and 32 swarms and clouds together.
+- A line of sight goes through a cloud in 64 steps at most, at half of the size of the picture.
 
 ## The trials
 
