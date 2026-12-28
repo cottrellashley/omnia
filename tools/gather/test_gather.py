@@ -634,13 +634,13 @@ class Pieces(unittest.TestCase):
         ends = [[round(float(end), 1) for end in (block.coords[0][at], block.coords[-1][at])] for at, block in blocks]
         self.assertEqual(ends, [[0, 40.5], [59.5, 120], [-60, -10.5], [10.5, 60]])
 
-    def test_a_street_that_the_ground_leaves_out_has_no_crowds(self):
-        """Two streets cross, and the ground shows one of them. The middle of the other lies on it all the same."""
-        lines = [np.array([(0, -100), (0, 100)], float), np.array([(-50, 0), (50, 0)], float)]
-        streets = [Street(xy, "residential", "side", False, 12, 3, 20) for xy in lines]
-        town = Town(None, [], [{"name": "carriageways", "shapes": [{"along": lines[0].tolist(), "width": 12}]}])
-        [shown] = town.shown(streets)
-        self.assertIs(shown, streets[0])
+    def test_a_street_has_crowds_as_far_as_the_ground_shows_it(self):
+        """The ground shows the first 200 m of one street. The middle of another, which it leaves out, lies on it."""
+        lines = [np.array([(0, 150), (0, -100)], float), np.array([(-50, 0), (50, 0)], float)]
+        streets = [Street(xy, "residential", "side", True, 12, 3, 20) for xy in lines]
+        shape = {"along": [[0, -100], [0, 100]], "width": 12}
+        [shown] = Town(None, [], [{"name": "carriageways", "shapes": [shape]}]).shown(streets)
+        self.assertEqual(shown.xy.tolist(), [[0, 100], [0, -100]])
 
     def test_pieces_without_holes_cover_the_same_ground(self):
         holes = [box(10 * at + 2, 10 * row + 3, 10 * at + 7, 10 * row + 8) for at in range(9) for row in range(7)]

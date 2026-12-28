@@ -1,10 +1,13 @@
 """What stands and moves in a town in great numbers: trees, each at its own place, and what a line lays out by rule."""
 
+from dataclasses import replace
+
 import numpy as np
 import shapely
 from PIL import Image, ImageDraw
 from scipy import ndimage
 from scipy.spatial import cKDTree
+from shapely.ops import substring
 
 from plane import Grid, chance
 from raw import numbers, outlines, polygons, words
@@ -106,16 +109,29 @@ class Town:
         return shapely.buffer(shapely.simplify(free, 0.5), -SHORE)
 
     def shown(self, streets):
-        """The streets that the ground shows. One that holds only a part of a town leaves out the others."""
+        """The streets that the ground shows, each as far as it shows it. A ground may hold only a part of a town."""
         if not streets:
             return streets
-        lines = [shapely.LineString(street.xy) for street in streets]
-        # Its middle alone may lie on another street, which crosses above it.
-        shown = np.ones(len(streets), dtype=bool)
-        for part in (0.1, 0.5, 0.9):
-            places = shapely.line_interpolate_point(lines, part, normalized=True)
-            shown &= np.isin(np.arange(len(streets)), self.paved.query(places, predicate="intersects")[0])
-        return [street for street, is_shown in zip(streets, shown) if is_shown]
+        lines = np.array([shapely.LineString(street.xy) for street in streets])
+        long, seen = shapely.length(lines), np.zeros(len(lines), dtype=int)
+        edge = np.minimum(3, long / 10)
+        for place in (edge, long / 2, long - edge):
+            places = shapely.line_interpolate_point(lines, place)
+            seen[np.unique(self.paved.query(places, predicate="intersects")[0])] += 1
+        kept = []
+        for street, line, count in zip(streets, lines, seen):
+            if count == 3:
+                kept.append(street)
+            elif count:
+                near = self.paved.geometries[self.paved.query(line, predicate="intersects")]
+                pieces = shapely.get_parts(shapely.line_merge(shapely.intersection(line, shapely.union_all(near))))
+                sizes = shapely.length(pieces)
+                # Where it shows less than half, that is another street which crosses this one.
+                if sizes.max(initial=0) >= line.length / 2:
+                    ends = shapely.points(shapely.get_coordinates(pieces[sizes.argmax()])[[0, -1]])
+                    piece = substring(line, *np.sort(shapely.line_locate_point(line, ends)))
+                    kept.append(replace(street, xy=shapely.get_coordinates(piece)))
+        return kept
 
 
 def covered(shapes):
