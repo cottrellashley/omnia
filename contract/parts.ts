@@ -5,6 +5,7 @@ import { type Ground, ground } from './ground.ts';
 import { type Id, id } from './names.ts';
 import { perhaps } from './nearest.ts';
 import { areOpposite, type Carrier, metres, NO_PLATE, type Pair, pair } from './places.ts';
+import { quaternionOf, sharePole, turnBetween } from './plates.ts';
 import {
   andThen,
   eachNamed,
@@ -83,20 +84,23 @@ export interface MapOnGlobe extends OfAnyKind<'map on a globe'> {
   readonly layers: readonly MapLayer[];
 }
 
-/** A piece of the crust, which turns about a pole and carries what lies on it. */
+/** A piece of the crust, which turns about a pole, or about one after another, and carries what lies on it. */
 export interface Plate {
   readonly name: string;
-  readonly pole: Pair;
   /**
-   * How far it has turned at some dates. It turns at one speed between two of them, and rests before the first and
-   * after the last.
+   * How it lies at some dates. It rests before the first and after the last. Between two of them it turns at one speed:
+   * about their pole where they share one, and otherwise the shortest way from how it lies at the one to how it lies at
+   * the other.
    */
   readonly turns: readonly PlateTurn[];
 }
 
+/** How a plate lies at a date: turned so far about a pole, counted from how its outlines are drawn. */
 export interface PlateTurn {
   readonly date: DateWithDoubt;
-  /** In degrees, eastward about the pole. Outlines are drawn where they lie at 0. */
+  /** A recipe gives it once, at the plate, where turns share it. */
+  readonly pole: Pair;
+  /** In degrees, eastward about the pole. */
   readonly by: number;
 }
 
@@ -286,14 +290,48 @@ function mapOnGlobe(terms: Terms): Reader<MapOnGlobe> {
 }
 
 function plate(terms: Terms): Reader<Plate> {
-  return record<Plate>({
-    name: andThen(name, (name, given) => {
-      if (name !== NO_PLATE) return name;
-      return refuse(given, 'That word says that no plate carries something. Give another name.');
-    }),
-    pole: pair,
-    turns: inOrder(record<PlateTurn>({ date: date(terms), by: number('degrees', () => true) })),
+  const named = andThen(name, (name, given) => {
+    if (name !== NO_PLATE) return name;
+    return refuse(given, 'That word says that no plate carries something. Give another name.');
   });
+  const turn = record<Written<PlateTurn, 'pole'>>({
+    date: date(terms),
+    pole: optional(pair),
+    by: number('degrees', () => true),
+  });
+  const fields = record<{ name: string; pole?: Pair; turns: readonly Written<PlateTurn, 'pole'>[] }>({
+    name: named,
+    pole: optional(pair),
+    turns: inOrder(turn),
+  });
+  return andThen(fields, ({ name, pole: shared, turns }, given) => {
+    const without = turns.findIndex(({ pole = shared }) => !pole);
+    if (without >= 0) {
+      say(
+        inside(given, 'turns', without),
+        'Nothing says about which pole the plate has turned here. Give this turn a "pole", or give the plate one for all of its turns.',
+      );
+    }
+    const all = turns.map((turn): PlateTurn => ({ ...turn, pole: turn.pole ?? shared ?? [0, 90] }));
+    const halfway = all.findIndex((turn, at) => at > 0 && isHalfTurn(all[at - 1] as PlateTurn, turn));
+    if (without < 0 && halfway >= 0) {
+      say(
+        inside(given, 'turns', halfway),
+        'From how the plate lies at the date before, it is half a turn to here, so no way is the shortest. Put another date between the two.',
+      );
+    }
+    return { name, turns: all };
+  });
+}
+
+/** A record as a recipe may write it, where one field can be left out. */
+type Written<Whole, Field extends keyof Whole> = Omit<Whole, Field> & Partial<Pick<Whole, Field>>;
+
+/** Whether a plate lies about half a turn from how it lay, where it has to go the shortest way from the one to the other. */
+function isHalfTurn(before: PlateTurn, turn: PlateTurn): boolean {
+  if (sharePole(before, turn)) return false;
+  // The last number is the cosine of half of the angle, so it comes down to 0 as that angle grows to half a turn.
+  return turnBetween(quaternionOf(before), quaternionOf(turn))[3] < 1e-6;
 }
 
 function layer(terms: Terms): Reader<MapLayer> {

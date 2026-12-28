@@ -1,11 +1,9 @@
 import { sineAndCosine } from '../../contract/angles.ts';
-import { directionOf } from '../../contract/directions.ts';
-import type { Outside } from '../../contract/outside.ts';
-import type { Plate } from '../../contract/parts.ts';
+import type { Outside, PlateOutside } from '../../contract/outside.ts';
 import { type Carrier, NO_PLATE, type Pair, type Place } from '../../contract/places.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import { isOnGround, type Way } from './tree.ts';
-import { degreesOfPlate } from './turns.ts';
+import { type Carried, turnedBy } from './turns.ts';
 import {
   type Axes,
   asLongitude,
@@ -31,21 +29,12 @@ export function placeOnGround(way: Way): PlaceOnGround | undefined {
   return place && 'ground' in place ? place : undefined;
 }
 
-/** What a plate has done to the ground on it by some date: turned it about a pole. */
-export interface Carried {
-  readonly pole: Vector;
-  readonly degrees: number;
-}
-
 /** What has been done by a date to whatever some plate carries. Nothing has where no plate does, or it has turned by 0. */
 export function carriedBy(plate: Carrier | undefined, body: Outside, date: ExactDate): Carried | undefined {
-  if (plate === undefined || plate === NO_PLATE) return undefined;
-  const turning = plateOf(body, plate);
-  const degrees = degreesOfPlate(turning, date);
-  return degrees === 0 ? undefined : { pole: directionOf(turning.pole), degrees };
+  return plate === undefined || plate === NO_PLATE ? undefined : turnedBy(plateOf(body, plate), date);
 }
 
-function plateOf({ id, maps }: Outside, name: string): Plate {
+function plateOf({ id, maps }: Outside, name: string): PlateOutside {
   const plate = maps.flatMap(({ plates }) => plates).find((plate) => plate.name === name);
   if (!plate) throw new Error(`No map of "${id}" has a plate "${name}". Name one that it has.`);
   return plate;

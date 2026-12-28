@@ -342,7 +342,7 @@
       "perSecond": 3.3
     },
     "tile": {
-      "whatFollows": "About 24 KB for each tile, all layers together, during a steady zoom",
+      "whatFollows": "About 24 KB for each tile, all layers together, during a steady zoom. The 30 heaviest of a level take no more than 30 times that together",
       "theSum": "2.4 MB a second, over 3.3 levels of about 30 tiles",
       "aboutKB": 24,
       "tilesInView": 30

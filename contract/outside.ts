@@ -6,7 +6,7 @@ import type { LivesOutside } from './lives.ts';
 import type { EarlierLooks } from './looks.ts';
 import type { OutlinesLink } from './outlines.ts';
 import type { PageName } from './pages.ts';
-import type { Body, Light, MapLayer, MapOnGlobe, Track } from './parts.ts';
+import type { Body, Light, MapLayer, MapOnGlobe, Plate, PlateTurn, Track } from './parts.ts';
 import type { Carrier, Pair } from './places.ts';
 import type { Swarm } from './swarms.ts';
 import type { Thing } from './things.ts';
@@ -97,7 +97,8 @@ export interface HeightsLevels {
 }
 
 /** What has to be known of a map to find its tiles, and to find the plate that lies under a place. */
-export interface MapOutside extends Pick<MapOnGlobe, 'name' | 'detail' | 'life' | 'fastLook' | 'plates'> {
+export interface MapOutside extends Pick<MapOnGlobe, 'name' | 'detail' | 'life' | 'fastLook'> {
+  readonly plates: readonly PlateOutside[];
   /** The finest level of its tiles. Nothing in the map is smaller than what that level shows. */
   readonly finest: number;
   /**
@@ -112,6 +113,15 @@ export interface MapOutside extends Pick<MapOnGlobe, 'name' | 'detail' | 'life' 
    * `pageOfOutlinesAt` finds the page for a date.
    */
   readonly outlines?: readonly OutlinesLink[];
+}
+
+/** A plate, with how it lies at each of its dates. How sure those are is left out, because no picture shows it. */
+export interface PlateOutside extends Pick<Plate, 'name'> {
+  readonly turns: readonly PlateLies[];
+}
+
+export interface PlateLies extends Pick<PlateTurn, 'pole' | 'by'> {
+  readonly date: ExactDate;
 }
 
 export interface LayerOutside extends Omit<MapLayer, 'keys' | 'state'> {

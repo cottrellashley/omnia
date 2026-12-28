@@ -270,7 +270,7 @@ Between the maps from orbit and the first specimen lie scales that almost no dat
 
 Typical ground is no eleventh kind. It is a rule of the Ground kind, and its things are props and swarms placed by rule.
 
-The content also needs limits of its own, which the cook enforces. At one power of ten a second, 3.3 levels pass each second. About 30 tiles of a level are still in view when the next one comes, and the line brings 2.4 MB a second. That leaves about 24 KB for each tile, all layers together. A steady zoom will therefore be coarser at its edges and sharpen when it stops, so the look must hold on coarse data.
+The content also needs limits of its own, which the cook enforces. At one power of ten a second, 3.3 levels pass each second. About 30 tiles of a level are still in view when the next one comes, and the line brings 2.4 MB a second. That leaves about 24 KB for each tile, all layers together. One may take more where those in view beside it take less ([D-0181](decisions/0181-a-tile-is-weighed-with-those-beside-it.md)). A steady zoom will therefore be coarser at its edges and sharpen when it stops, so the look must hold on coarse data.
 
 ## The look
 

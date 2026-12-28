@@ -111,7 +111,7 @@ These follow by arithmetic, and the cook enforces them as limits on content.
 | What follows | The sum |
 |---|---|
 | At one power of ten a second, 3.3 levels pass each second | The base-2 logarithm of 10 |
-| About 24 KB for each tile, all layers together, during a steady zoom | 2.4 MB a second, over 3.3 levels of about 30 tiles |
+| About 24 KB for each tile, all layers together, during a steady zoom. The 30 heaviest of a level take no more than 30 times that together | 2.4 MB a second, over 3.3 levels of about 30 tiles |
 | A descent of 19 levels lasts 5.7 s and can bring 13.7 MB | 19 over 3.3, times 2.4 MB |
 | A thing that grows from 32 to 256 pixels at three doublings a second leaves 1 s, and at most about 2 MB can arrive in it | The second design's sum, with two round trips of 60 ms and 50 ms to unpack and hand over |
 

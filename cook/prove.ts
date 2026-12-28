@@ -8,7 +8,7 @@ import { waysUntold } from './directory/materials.ts';
 import { requestsTo } from './directory/reach.ts';
 import { type Directory, directoryOn } from './directory/reader.ts';
 import { tilePagesOf } from './directory/tiles.ts';
-import { heaviestOf, type Weight } from './directory/weights.ts';
+import { heaviestOf, heaviestSight, type Weight } from './directory/weights.ts';
 import type { Stands } from './lives/standing.ts';
 import { standsOn } from './lives/stands.ts';
 import { firstTiles, platesUntold } from './lives/walk.ts';
@@ -21,7 +21,7 @@ import { bytesInWords, datesInWords, widthsInWords } from './words.ts';
  * Proves a cooked release from its directory, and answers with all that is wrong with it, in words. With no answer, it
  * is proved that there is something true to show on every date and at every width, that every way down into matter is
  * told in full, that every page is found with few enough requests, that a globe seen from afar has a look on every date,
- * and that no tile is too heavy for the line.
+ * and that no picture needs more tiles, or heavier ones, than the line can bring.
  */
 export async function faultsIn(world: World, shelf: Shelf, stands: Stands = standsOn): Promise<string[]> {
   const block = blockOf(world);
@@ -83,7 +83,8 @@ async function outOfReach(
   ];
 }
 
-const MOST_BYTES = limits.content.tile.aboutKB * 1000;
+const { tilesInView: IN_VIEW, aboutKB } = limits.content.tile;
+const MOST_BYTES = aboutKB * 1000;
 
 async function tooHeavy(block: Block, directory: Directory): Promise<string[]> {
   const { value: calendar } = calendarOf(block.release.calendar);
@@ -100,12 +101,18 @@ async function tooHeavy(block: Block, directory: Directory): Promise<string[]> {
       .flatMap(({ entries = [] }) => heaviestOf(entries) ?? [])
       .reduce<Weight | undefined>((most, tile) => (tile.bytes > (most?.bytes ?? 0) ? tile : most), undefined);
     if (!heaviest || heaviest.bytes <= MOST_BYTES) continue;
+    // One tile may take more than its share where those in view beside it take less.
+    const sight = heaviestSight(pages, IN_VIEW);
+    if (!sight || sight.bytes <= IN_VIEW * MOST_BYTES) continue;
     const { bytes, date, tile, most } = heaviest;
+    const all = sight.tiles === 1 ? 'one tile takes' : `the ${sight.tiles} heaviest tiles take`;
     faults.push(
       [
-        `A tile of the map "${map.name}" of "${map.of}" takes ${bytesInWords(bytes)} over the line, all its layers together.`,
-        `  A steady zoom leaves room for about ${bytesInWords(MOST_BYTES)}. It is tile ${tile.x}, ${tile.y} of face ${tile.face}`,
-        `  at level ${tile.level}, on ${calendar?.inWords(date)}. Its heaviest layer is "${most.layer}", with ${bytesInWords(most.bytes)}.`,
+        `A picture of the map "${map.name}" of "${map.of}" can need ${bytesInWords(sight.bytes)} over the line for one level, all its layers together.`,
+        `  A steady zoom leaves room for about ${bytesInWords(IN_VIEW * MOST_BYTES)}, which is ${bytesInWords(MOST_BYTES)} for each of ${IN_VIEW} tiles.`,
+        `  That is what ${all} at level ${sight.level} on ${calendar?.inWords(sight.date)}.`,
+        `  The heaviest tile of all takes ${bytesInWords(bytes)}. It is tile ${tile.x}, ${tile.y} of face ${tile.face} at level ${tile.level},`,
+        `  on ${calendar?.inWords(date)}. Its heaviest layer is "${most.layer}", with ${bytesInWords(most.bytes)}.`,
         '  Give the map fewer layers, or simpler outlines there.',
       ].join('\n'),
     );

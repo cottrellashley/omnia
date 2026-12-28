@@ -18,7 +18,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A template | What turns an author's knowledge of one sort of subject, such as a river, into parts |
 | An effect | A change that one recipe declares on another's ground: carve, flatten, cover, veil, gap, crater |
 | Descent | The record of what came from what |
-| A plate | A piece of the ground that turns about a pole, and carries what lies on it: outlines, lines, things, and the places of happenings and effects. It can carry the place under the eye as well |
+| A plate | A piece of the ground that turns about a pole, or about one after another, and carries what lies on it: outlines, lines, things, and the places of happenings and effects. It can carry the place under the eye as well |
 | A swarm | A great many things of one sort that have no recipes of their own, such as the stars of a galaxy. They are laid out by rule |
 | A member | One of a swarm. It is typical, and cannot be chosen |
 | A seed | A whole number that a rule starts from. The same seed always lays out the same members |

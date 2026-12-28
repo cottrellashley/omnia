@@ -292,6 +292,30 @@ lines:
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
+# A plate that turns about nobody knows what, and one that has gone round by half a turn, about another pole
+part: map on a globe
+of: block:good/ball
+name: turning
+detail: 1000
+plates:
+  - name: west
+    turns:
+      - { date: 1000, pole: [0, 90], by: 10 }
+      - { date: 1100, by: 20 } # says: Nothing says about which pole the plate has turned here. Give this turn a "pole", or give the plate one for all of its turns.
+  - name: south
+    turns:
+      - { date: 1000, pole: [0, 90], by: 0 }
+      - { date: 1100, pole: [0, 0], by: 180 } # says: From how the plate lies at the date before, it is half a turn to here, so no way is the shortest. Put another date between the two.
+layers:
+  - {
+      name: land,
+      look: land,
+      change: jumps,
+      keys: [{ shapes: [{ outline: [[0, 0], [9, 0], [0, 9]], plate: west }] }],
+    }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
 # A road from pole to pole, and one half way round the globe
 part: lines
 of: block:good/ball
