@@ -36,9 +36,10 @@ struct Picture {
   face: vec4f,
   // The colour of the whole sample in white light, and how rough it is.
   wash: vec4f,
-  // Where the first sample is a block that was cut out, the surface goes on round it in the look of that block. How far this
-  // bed has sunk under the face, in widths, how much of the light of the surface at each pixel the face still has, and how
-  // far from the middle of the face that look has spread. Without a bed that is 0.
+  // The surface goes on round the first sample. How far this bed has sunk under the face, in widths, and how much of the light
+  // of the surface at each pixel the face still has. Where the sample is a block that was cut out, the bed looks as that block
+  // does, and this is how far from the middle of the face that look has spread. For any other sample it is less than 0, and
+  // without a bed it is 0.
   sunk: f32,
   stays: f32,
   spread: f32,

@@ -511,6 +511,9 @@ fn laid_out(@builtin(vertex_index) corner: u32, @builtin(instance_index) who: u3
   return BedCorner(corner_of_all(corner), who | BED);
 }
 
+// What a bed gives back of white light where it has no look of its own.
+const PLAIN_BED = vec3f(0.5);
+
 // How far along the line of sight through a point the bed lies.
 fn to_bed(point: vec2f) -> f32 {
   let sight = sight_at(point);
@@ -567,8 +570,10 @@ fn washed(@builtin(position) corner: vec4f) -> Drawn {
   return Drawn(vec4f(sqrt(look.wash * lit), mix(1.0, look.rough, lit)), vec4f(normalize(look.facing), own));
 }
 
-// The bed looks as the face of the block does, and goes on past its edges. It keeps that look while it sinks.
+// The bed looks as the face of the block does, and goes on past its edges. It keeps that look while it sinks. Round a sample
+// that is no block it is of one colour, and only shadows show on it.
 fn bed_at(form: Form, point: vec2f) -> Drawn {
+  if (picture.spread < 0) { return Drawn(vec4f(sqrt(PLAIN_BED), 1), vec4f(picture.face.xyz, 0)); }
   let sight = sight_at(point);
   let place = sight.start + to_bed(point) * sight.way;
   var speck = speck_at(form, point, place + picture.sunk * picture.face.xyz, picture.face.xyz);

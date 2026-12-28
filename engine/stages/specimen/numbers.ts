@@ -78,15 +78,16 @@ export interface PictureNumbers {
   readonly lamp: Point;
   readonly opening?: Opening | undefined;
   readonly cut?: Cut | undefined;
-  /** Whether the surface that the first sample is cut from goes on round it in the look of the sample. */
-  readonly hasBed?: boolean;
+  /** What the surface looks like that goes on round the first sample: as the block that was cut out of it, or plain. */
+  readonly bed?: 'as the block' | 'plain' | undefined;
 }
 
 /** The picture as the eye sees it. */
 export function pictureNumbers(numbers: PictureNumbers) {
-  const { width, height, perspective, beat, lamp, opening, cut, hasBed } = numbers;
+  const { width, height, perspective, beat, lamp, opening, cut, bed } = numbers;
   const short = Math.min(width, height);
   const [middle, out] = [cut?.middle ?? NOWHERE, cut?.out ?? NOWHERE];
+  const spread = bed === 'as the block' ? (cut?.spread ?? 0) : bed ? -1 : 0;
   return new Written(BYTES.picture)
     .numbers(width, height, width / short / 2, height / short / 2)
     .numbers(perspective, 1 / short, 1 / 720, beat)
@@ -97,7 +98,7 @@ export function pictureNumbers(numbers: PictureNumbers) {
     .numbers(middle[0], middle[1], cut?.radius ?? 0, cut?.shows ?? 0)
     .numbers(...out, dot(middle, out))
     .numbers(...lightOf(cut?.wash ?? '#000000'), cut?.rough ?? 1)
-    .numbers(cut?.sunk ?? 0, cut?.stays ?? 0, hasBed ? (cut?.spread ?? 0) : 0, cut?.dusk ?? 0).view;
+    .numbers(cut?.sunk ?? 0, cut?.stays ?? 0, spread, cut?.dusk ?? 0).view;
 }
 
 /** How far to each side of the middle the lamp sees, in widths. */
