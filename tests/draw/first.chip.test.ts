@@ -32,24 +32,27 @@ let town: DrawnWorld;
 beforeAll(async () => {
   const cooking = [cooked(coarser(tinyWorld('one'), 4)), cooked(giants())] as const;
   browser = await startBrowser(resolve(import.meta.dirname, '../..'));
-  globe = await openDrawing(browser, await cooking[0], { width: 256, height: 180 });
+  // A page that has drawn before has all its shaders, and would begin none.
+  globe = await openDrawing(browser, await cooking[0], { width: 256, height: 180 }, noteWhatIsBuilt);
   town = await openDrawing(browser, await cooking[1], { width: 256, height: 180 });
 }, PATIENCE);
 afterAll(() => browser?.close());
 
+/** Runs in a page before all else there. */
+function noteWhatIsBuilt(): void {
+  globalThis.begun = [];
+  for (const kind of ['createRenderPipelineAsync', 'createComputePipelineAsync'] as const) {
+    const build = GPUDevice.prototype[kind] as (how: GPUObjectDescriptorBase) => Promise<never>;
+    GPUDevice.prototype[kind] = function (this: GPUDevice, how: GPUObjectDescriptorBase) {
+      globalThis.begun.push(how.label ?? '');
+      return build.call(this, how);
+    };
+  }
+}
+
 test('the first picture waits for what draws a globe from space, and for nothing else', {
   timeout: PATIENCE,
 }, async () => {
-  await globe.page.evaluate(() => {
-    globalThis.begun = [];
-    for (const kind of ['createRenderPipelineAsync', 'createComputePipelineAsync'] as const) {
-      const build = GPUDevice.prototype[kind] as (how: GPUObjectDescriptorBase) => Promise<never>;
-      GPUDevice.prototype[kind] = function (this: GPUDevice, how: GPUObjectDescriptorBase) {
-        globalThis.begun.push(how.label ?? '');
-        return build.call(this, how);
-      };
-    }
-  });
   await globe.draw(globe.planOf({}));
   expect(globe.faults).toEqual([]);
   const begun = await globe.page.evaluate(() => globalThis.begun);
