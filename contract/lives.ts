@@ -109,6 +109,32 @@ export function levelOfStay(radius: number, size: number): number {
   return level;
 }
 
+/*
+ * A page keeps the size of a stay in steps, of which eight double it. So one byte reaches from less than the width of a
+ * hair up to 60 km. A size is rounded down to a step. So whatever is large enough by its step is large enough by its
+ * metres too, and lies in the pages that were asked for.
+ */
+const STEPS_A_DOUBLING = 8;
+const SMALLEST_SIZE = 2 ** -16;
+const ONE_STEP = Math.sqrt(Math.sqrt(Math.sqrt(2)));
+const SIZES = Array.from({ length: 256 }, (_, step) => {
+  let size = SMALLEST_SIZE * 2 ** Math.floor(step / STEPS_A_DOUBLING);
+  for (let more = step % STEPS_A_DOUBLING; more > 0; more -= 1) size *= ONE_STEP;
+  return size;
+});
+
+/** The first step that is no smaller than a size in metres. What has this step or a higher one is at least so large. */
+export function firstStepFrom(metres: number): number {
+  const step = SIZES.findIndex((size) => size >= metres);
+  return step < 0 ? SIZES.length : step;
+}
+
+/** The step of a size in metres, rounded down. What is smaller than the first step has the first one. */
+export function stepOfSize(metres: number): number {
+  const step = firstStepFrom(metres);
+  return SIZES[step] === metres ? step : Math.max(0, step - 1);
+}
+
 /**
  * One stay as a page holds it. Every page that holds the same stay says the same of it, so nothing moves in the picture
  * when one page takes over from another.
@@ -126,6 +152,10 @@ export interface Stay {
    * which way is north there.
    */
   readonly turn: number;
+  /** How high the ground lies under it, in steps from the `base` of the page. */
+  readonly height: number;
+  /** Its height or its width, whichever is larger, by `stepOfSize`. */
+  readonly size: number;
   /** Which of the models of the page it is a copy of. Left out where it has a shape of its own. */
   readonly model?: number;
   readonly sure: Sureness;
@@ -144,8 +174,15 @@ export const STEPS_ROUND = 2 ** 16;
  */
 export const STEPS_KEPT = 2 ** 20;
 
+/**
+ * A metre of height has this many steps. A page counts them from a whole number of metres, so a stay is as high in one
+ * page as in another. What stands in one page may lie up to 32 km higher than the lowest of it.
+ */
+export const STEPS_A_METRE = 2 ** 9;
+export const STEPS_HIGH = 2 ** 24;
+
 /** How many bytes of a stay are left to whoever draws it. */
-export const OWN_BYTES = 8;
+export const OWN_BYTES = 5;
 
 /** How many models the stays of a page are copies of, at most. */
 export const MODELS_A_PAGE = 255;
@@ -176,9 +213,12 @@ export interface Stays {
    * | 0 to 3 | The notches of its start and its end, two bytes each |
    * | 4 to 7 | How far across it stands, in three bytes, and its model |
    * | 8 to 11 | How far up, in three bytes, and how sure it is |
-   * | 12 to 19 | Its start and its end in seconds from `middleOf` the dates, each a small number. They tell how far a house is built, and never whether it is there |
-   * | 20 to 23 | Its turn, and a number that it has by chance, two bytes each |
-   * | 24 to 31 | What only whoever draws it understands |
+   * | 12 to 15 | When it started, in seconds from `middleOf` the dates, as a small number. It tells how far a house is built, and never whether it is there |
+   * | 16 to 19 | How long it lasts in seconds, as a small number |
+   * | 20 to 21 | Its turn |
+   * | 22 and 23 | Its size, and a number that it has by chance |
+   * | 24 to 26 | The height of the ground under it, in steps from the base of the page |
+   * | 27 to 31 | What only whoever draws it understands |
    */
   readonly table: Uint8Array<ArrayBuffer>;
   /** The shapes of those that are no copy of a model, in the form of whoever draws them. */
@@ -188,7 +228,7 @@ export interface Stays {
 /** How many bytes a stay takes on the chip. */
 export const STAY_BYTES = 32;
 
-/** The end of what is there still, in seconds. It is later than any date, and a small number holds it. */
+/** How long that lasts which is there still, in seconds. It is longer than all of time, and a small number holds it. */
 const FOR_GOOD = 2 ** 100;
 
 /** The date that the small numbers of a table count from. It lies among the others, so that the numbers stay small. */
@@ -204,25 +244,37 @@ export function secondsBetween(from: ExactDate, to: ExactDate): number {
 /*
  * In the file of a page stand the dates, then the stays, then the shapes. Of the dates and of the stays every byte has a
  * column to itself, because bytes of one sort pack best next to each other. A date is written as what it adds to the one
- * before it. A start is written as what its notch adds to that of the stay before, and an end as what its notch adds to
- * that of the start, or 0 where there is no end.
+ * before it. A start is written as what its notch adds to that of the stay before, counted on from 0 after 65,535. An end
+ * is written as what its notch adds to that of the start, or as 0 where there is no end.
  */
 
 const DATE_COLUMNS = { days: 6, nanoseconds: 6 };
-const STAY_COLUMNS = { start: 2, end: 2, across: 3, up: 3, turn: 2, model: 1, sure: 1, own: OWN_BYTES };
+const STAY_COLUMNS = {
+  start: 2,
+  end: 2,
+  across: 3,
+  up: 3,
+  turn: 2,
+  height: 3,
+  size: 1,
+  model: 1,
+  sure: 1,
+  own: OWN_BYTES,
+};
 
 const widthOf = (columns: Readonly<Record<string, number>>) => {
   return Object.values(columns).reduce((sum, bytes) => sum + bytes, 0);
 };
 
-/** Writes the dates and the stays of a page. The dates are in order, and so are the stays by their starts. */
+/** Writes the dates and the stays of a page. The dates are in order. The stays pack best where their starts are too. */
 export function asColumns(dates: Notches, stays: readonly Stay[]): Uint8Array<ArrayBuffer> {
   const written = new Uint8Array(dates.length * widthOf(DATE_COLUMNS) + stays.length * widthOf(STAY_COLUMNS));
   let at = 0;
   const column = (bytes: number, numbers: readonly number[]) => {
     for (let place = 0; place < bytes; place += 1) {
+      const unit = 256 ** place;
       for (const number of numbers) {
-        written[at] = Math.floor(number / 256 ** place) % 256;
+        written[at] = Math.floor(number / unit);
         at += 1;
       }
     }
@@ -251,6 +303,14 @@ export function asColumns(dates: Notches, stays: readonly Stay[]): Uint8Array<Ar
   column(
     STAY_COLUMNS.turn,
     each(({ turn }) => turn),
+  );
+  column(
+    STAY_COLUMNS.height,
+    each(({ height }) => height),
+  );
+  column(
+    STAY_COLUMNS.size,
+    each(({ size }) => size),
   );
   column(
     STAY_COLUMNS.model,
@@ -300,11 +360,9 @@ export function staysIn(
   }
   const [starts, ends] = [column(STAY_COLUMNS.start, many), column(STAY_COLUMNS.end, many)];
   const [across, up] = [column(STAY_COLUMNS.across, many), column(STAY_COLUMNS.up, many)];
-  const [turn, model, sure] = [
-    column(STAY_COLUMNS.turn, many),
-    column(STAY_COLUMNS.model, many),
-    column(STAY_COLUMNS.sure, many),
-  ];
+  const [turn, height] = [column(STAY_COLUMNS.turn, many), column(STAY_COLUMNS.height, many)];
+  const [size, model] = [column(STAY_COLUMNS.size, many), column(STAY_COLUMNS.model, many)];
+  const sure = column(STAY_COLUMNS.sure, many);
   const own = Array.from({ length: OWN_BYTES }, () => column(1, many));
   const table = new Uint8Array(many * STAY_BYTES);
   const into = new DataView(table.buffer);
@@ -312,7 +370,7 @@ export function staysIn(
   let start = 0;
   for (let row = 0; row < many; row += 1) {
     const byte = row * STAY_BYTES;
-    start += starts(row);
+    start = (start + starts(row)) % 256 ** STAY_COLUMNS.start;
     const lasts = ends(row);
     const [from, to] = [dates[start] as ExactDate, dates[start + lasts] as ExactDate];
     into.setUint16(byte, start, true);
@@ -320,10 +378,12 @@ export function staysIn(
     into.setUint32(byte + 4, across(row) + model(row) * STEPS_ACROSS, true);
     into.setUint32(byte + 8, up(row) + sure(row) * STEPS_ACROSS, true);
     into.setFloat32(byte + 12, secondsBetween(middle, from), true);
-    into.setFloat32(byte + 16, lasts === 0 ? FOR_GOOD : secondsBetween(middle, to), true);
+    into.setFloat32(byte + 16, lasts === 0 ? FOR_GOOD : secondsBetween(from, to), true);
     into.setUint16(byte + 20, turn(row), true);
-    into.setUint16(byte + 22, chanceOf(tile, across(row), up(row), from), true);
-    for (const [place, byteOf] of own.entries()) table[byte + 24 + place] = byteOf(row);
+    into.setUint8(byte + 22, size(row));
+    into.setUint8(byte + 23, chanceOf(tile, across(row), up(row), from));
+    into.setUint32(byte + 24, height(row), true);
+    for (const [place, byteOf] of own.entries()) table[byte + STAY_BYTES - OWN_BYTES + place] = byteOf(row);
   }
   return { value: { dates, table, shapes: written.slice(inColumns) } };
 }
@@ -335,7 +395,7 @@ const PRIME = 67_108_859;
 const FINEST_STEPS = STEPS_KEPT * 2 ** FINEST;
 
 /**
- * A number of two bytes that a stay has by chance. It follows from where it stands and when it came, so it is the same in
+ * A number from 0 to 255 that a stay has by chance. It follows from where it stands and when it came, so it is the same in
  * every page and after every cook. Only whole numbers go into it, so every machine works out the same.
  */
 function chanceOf({ face, level, x, y }: Tile, across: number, up: number, came: ExactDate): number {
@@ -346,5 +406,5 @@ function chanceOf({ face, level, x, y }: Tile, across: number, up: number, came:
     const sum = mixed + (((part % PRIME) + PRIME) % PRIME);
     mixed = ((sum % PRIME) * (sum % PRIME) + 1) % PRIME;
   }
-  return mixed % 2 ** 16;
+  return mixed % 256;
 }

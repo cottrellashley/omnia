@@ -52,6 +52,7 @@ const CONTENT: readonly ContentHeader[] = [
     entries: 512,
     dates: 700,
     first: -90_000,
+    base: -430,
     models: [HASH],
     shapes: 0,
   },

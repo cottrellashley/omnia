@@ -1,0 +1,346 @@
+import { beforeAll, describe, expect, test } from 'vitest';
+import {
+  FACES_A_PAGE,
+  type LivesEntry,
+  OWN_BYTES,
+  SHAPES_A_PAGE,
+  STAY_BYTES,
+  STAYS_A_PAGE,
+  STEPS_ACROSS,
+  type Stays,
+} from '../../contract/lives.ts';
+import type { StaysHeader } from '../../contract/pages.ts';
+import { type Direction, FACES, pixelAt, type Tile } from '../../contract/tiles.ts';
+import { addSpan, compareDates, type ExactDate, spanBetween, spanOf } from '../../contract/time/dates.ts';
+import type { DateWithDoubt } from '../../contract/time/given.ts';
+import { notchAt } from '../../contract/time/notches.ts';
+import { type Directory, directoryOn } from '../../cook/directory/reader.ts';
+import { type Lives, livesOn } from '../../cook/lives/lives.ts';
+import type { Standing, Stands } from '../../cook/lives/standing.ts';
+import { directoryPage } from '../../cook/page.ts';
+import { faultsIn } from '../../cook/prove.ts';
+import { type Shelf, shelfInMemory } from '../../cook/shelf.ts';
+import { randomWholes } from '../random.ts';
+import { type Cooked, cooked, copyOf, entriesAt, readOnce, smallWorld } from './cooked.ts';
+import { opened, staysNamed } from './loader.ts';
+import { namesOn } from './names.ts';
+import { type InTown, RADIUS, TOWN_RELEASE, townCarried, townsfolk } from './town.ts';
+
+const whole = randomWholes(1_818n);
+
+/** What has been cooked of some that stand, on a shelf, with the number of each in the bytes that are left to it. */
+interface CookedLives extends Lives {
+  readonly shelf: Shelf;
+  readonly read: Directory;
+}
+
+async function cookedLives(standing: readonly Standing[]): Promise<CookedLives> {
+  const lives = await livesOn(townCarried(standing), TOWN_RELEASE);
+  if (!lives) throw new Error('Nothing stands here.');
+  const shelf = shelfInMemory(lives.pages);
+  for (const page of lives.directory) shelf.put(await directoryPage(page));
+  return { ...lives, shelf, read: readOnce(directoryOn(shelf, TOWN_RELEASE.name)) };
+}
+
+/** One stay as a page tells of it. */
+interface Told {
+  readonly number: number;
+  readonly start: number;
+  readonly end: number;
+  /** Its place on the whole face, as shares from the left and from the bottom. */
+  readonly face: number;
+  readonly across: number;
+  readonly up: number;
+  readonly turn: number;
+  readonly height: number;
+  readonly size: number;
+  readonly chance: number;
+  readonly lasts: number;
+}
+
+function toldBy({ tile, base, entries }: StaysHeader, { table }: Stays): Told[] {
+  const view = new DataView(table.buffer);
+  return Array.from({ length: entries }, (_, row): Told => {
+    const byte = row * STAY_BYTES;
+    const onFace = (tileAt: number, at: number) => {
+      return (tileAt + (view.getUint32(byte + at, true) & 0xffffff) / STEPS_ACROSS) / 2 ** tile.level;
+    };
+    return {
+      number: view.getUint32(byte + STAY_BYTES - OWN_BYTES, true),
+      start: view.getUint16(byte, true),
+      end: view.getUint16(byte + 2, true),
+      face: tile.face,
+      across: onFace(tile.x, 4),
+      up: onFace(tile.y, 8),
+      turn: view.getUint16(byte + 20, true),
+      height: base + (view.getUint32(byte + 24, true) & 0xffffff) / 512,
+      size: view.getUint8(byte + 22),
+      chance: view.getUint8(byte + 23),
+      lasts: view.getFloat32(byte + 16, true),
+    };
+  });
+}
+
+/** The place under a direction as shares of its face, worked out with the angles that the machine itself has. */
+function shareOf(way: Direction): Pick<Told, 'face' | 'across' | 'up'> {
+  const along = (side: Direction) => way[0] * side[0] + way[1] * side[1] + way[2] * side[2];
+  const toward = FACES.map(({ middle }) => along(middle));
+  const face = toward.indexOf(Math.max(...toward));
+  const { middle, right, up } = FACES[face] as (typeof FACES)[number];
+  const share = (side: Direction) => Math.atan2(along(side), along(middle)) / (Math.PI / 2) + 0.5;
+  return { face, across: share(right), up: share(up) };
+}
+
+function tileAt({ face, across, up }: Pick<Told, 'face' | 'across' | 'up'>, level: number): Tile {
+  return { face, level, x: Math.floor(across * 2 ** level), y: Math.floor(up * 2 ** level) };
+}
+
+function isIn({ face, level, x, y }: Tile, place: Pick<Told, 'face' | 'across' | 'up'>): boolean {
+  const tiles = 2 ** level;
+  return place.face === face && Math.floor(place.across * tiles) === x && Math.floor(place.up * tiles) === y;
+}
+
+describe('the town', { timeout: 60_000 }, () => {
+  let town: readonly InTown[];
+  let onShelf: CookedLives;
+  let pages: ReadonlyMap<
+    string,
+    { readonly header: StaysHeader; readonly stays: Stays; readonly told: readonly Told[] }
+  >;
+
+  beforeAll(async () => {
+    town = townsfolk();
+    onShelf = await cookedLives(town);
+    const open = await Promise.all(
+      onShelf.pages.map(async ({ name }) => {
+        const page = await opened(onShelf.shelf, name);
+        if (!('stays' in page)) throw new Error('This is no page of stays.');
+        return [name, { ...page, told: toldBy(page.header, page.stays) }] as const;
+      }),
+    );
+    pages = new Map(open);
+  });
+
+  /** Everybody that the pages for a tile have there on a date. */
+  async function thereIn(tile: Tile, date: ExactDate): Promise<Told[]> {
+    const lives = { of: 'block:town/ball', ...onShelf.outside };
+    const named = await staysNamed(onShelf.read, lives, tile, date);
+    return named.flatMap(({ page }) => {
+      const { stays, told } = pages.get(page) as { stays: Stays; told: readonly Told[] };
+      const reached = notchAt(stays.dates, date);
+      return told.filter(({ start, end }) => start <= reached && reached < end);
+    });
+  }
+
+  test('is found again, on any date and in any tile, by whoever reads the directory', async () => {
+    const places = town.map(({ way }) => shareOf(way));
+    const sizes = Float64Array.from(town, ({ size }) => size);
+    const isThere = (number: number, date: ExactDate) => {
+      const { start, end } = (town[number] as InTown).life;
+      return compareDates(start.date, date) <= 0 && (!end || compareDates(date, end.date) < 0);
+    };
+    let found = 0;
+    for (let round = 0; round < 300; round += 1) {
+      const level = whole(onShelf.outside.coarsest - 2, onShelf.outside.finest + 3);
+      const tile = tileAt(places[whole(0, town.length)] as Told, level);
+      const { life } = town[whole(0, town.length)] as InTown;
+      // The very instant at which something comes or goes, one nanosecond before it, and one after.
+      const at = whole(0, 2) === 0 ? (life.end?.date ?? TOWN_RELEASE.present) : life.start.date;
+      const near = addSpan(at, spanOf(BigInt(whole(-1, 2))));
+      // No view goes beyond the present.
+      const date = compareDates(near, TOWN_RELEASE.present) > 0 ? TOWN_RELEASE.present : near;
+      // What is kept under tiles of this level or of a coarser one is larger than a pixel of the next finer level.
+      const least = pixelAt(RADIUS, level + 1);
+      const expected = [...sizes.keys()].filter((number) => {
+        return (
+          (sizes[number] as number) > least && isIn(tile, places[number] as Told) && isThere(number, date)
+        );
+      });
+      const there = await thereIn(tile, date);
+      const inTile = there.filter((one) => (sizes[one.number] as number) > least && isIn(tile, one));
+      expect(inTile.map(({ number }) => number).sort((a, b) => a - b)).toEqual(expected);
+      expect(there.every(({ number }) => isThere(number, date))).toBe(true);
+      found += expected.length;
+    }
+    expect(found).toBeGreaterThan(10_000);
+  });
+
+  test('has no page that is too full, and nobody in more than three', () => {
+    const copies = new Uint8Array(town.length);
+    for (const { header, told } of pages.values()) {
+      expect(header.entries).toBeLessThanOrEqual(STAYS_A_PAGE);
+      // Whoever joins the shapes of the town puts a byte before each.
+      expect(header.shapes).toBeLessThanOrEqual(SHAPES_A_PAGE + header.entries);
+      const faces = told.reduce((sum, { number }) => sum + (town[number]?.shape?.faces ?? 0), 0);
+      expect(faces).toBeLessThanOrEqual(FACES_A_PAGE);
+      for (const { number } of told) copies[number] = (copies[number] as number) + 1;
+    }
+    expect(copies.every((many) => many >= 1 && many <= 3)).toBe(true);
+    expect(copies.reduce((sum, many) => sum + many, 0) / town.length).toBeLessThan(1.5);
+    for (const { entries } of onShelf.directory) {
+      const [entry] = entries as readonly LivesEntry[];
+      expect(entry?.pages.length).toBeLessThanOrEqual(256);
+    }
+  });
+
+  test('says the same of whoever lies in two pages, in both of them', () => {
+    const known = new Map<number, Omit<Told, 'start' | 'end'>>();
+    for (const { told } of pages.values()) {
+      for (const { start: _, end: __, ...one } of told) {
+        const before = known.get(one.number);
+        if (before) expect(one).toEqual(before);
+        known.set(one.number, one);
+      }
+    }
+    expect(known.size).toBe(town.length);
+  });
+
+  test('stands where the recipe says, turned as it says', () => {
+    for (const { header, told } of pages.values()) {
+      const one = told[whole(0, told.length)] as Told;
+      const { way, facing, size, height } = town[one.number] as InTown;
+      const { face, across, up } = one;
+      expect(face).toBe(shareOf(way).face);
+      const at = directionAt(face, across, up);
+      const off = Math.hypot(...at.map((along, axis) => along - (way[axis] as number)));
+      expect(off * RADIUS).toBeLessThan(size / 1_000);
+      expect(Math.abs(one.height - height)).toBeLessThanOrEqual(1 / 1_024);
+      // Upward in the tile is a little further up on the face, and to the right of that is the turn.
+      const further = directionAt(face, across, up + 1e-7);
+      const ahead = further.map((along, axis) => (along - (at[axis] as number)) * 1e7) as [
+        number,
+        number,
+        number,
+      ];
+      const angle = (one.turn / 65_536) * 2 * Math.PI;
+      const right = crossed(ahead, at);
+      const faces = ahead.map(
+        (along, axis) => Math.cos(angle) * along + Math.sin(angle) * (right[axis] as number),
+      );
+      const [toward, long] = [
+        faces.reduce((sum, along, axis) => sum + along * (facing[axis] as number), 0),
+        Math.hypot(...faces),
+      ];
+      expect(toward / long).toBeGreaterThan(1 - 1e-7);
+      expect(header.plate).toBe('none');
+    }
+  });
+
+  test('gets the same names on every machine', async () => {
+    await expect(namesOn(onShelf.shelf)).toMatchFileSnapshot('names/town.txt');
+  });
+});
+
+function directionAt(face: number, across: number, up: number): Direction {
+  const { middle, right, up: top } = FACES[face] as (typeof FACES)[number];
+  const [u, v] = [Math.tan((across - 0.5) * (Math.PI / 2)), Math.tan((up - 0.5) * (Math.PI / 2))];
+  const [x, y, z] = [0, 1, 2].map((axis) => {
+    return (middle[axis] as number) + u * (right[axis] as number) + v * (top[axis] as number);
+  }) as [number, number, number];
+  const length = Math.hypot(x, y, z);
+  return [x / length, y / length, z / length];
+}
+
+function crossed(a: Direction, b: Direction): Direction {
+  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+}
+
+describe('a smaller town', { timeout: 60_000 }, () => {
+  const town = townsfolk(6_000);
+  const namesOf = async (standing: readonly Standing[]) => {
+    return (await livesOn(townCarried(standing), TOWN_RELEASE))?.pages.map(({ name }) => name) ?? [];
+  };
+
+  test('gets the same pages in whatever order its recipes stand', async () => {
+    const shuffled = town
+      .map((one) => ({ one, at: whole(0, 1_000_000) }))
+      .sort((a, b) => a.at - b.at)
+      .map(({ one }) => one);
+    expect((await namesOf(shuffled)).sort()).toEqual((await namesOf(town)).sort());
+  });
+
+  test('keeps the names of nearly all its pages when one more comes', async () => {
+    const before = await namesOf(town);
+    const others = townsfolk(6_000, 7n);
+    for (let round = 0; round < 20; round += 1) {
+      const after = new Set(await namesOf([...town, others[whole(0, others.length)] as InTown]));
+      expect(before.filter((name) => !after.has(name)).length).toBeLessThanOrEqual(3);
+    }
+  });
+
+  test('is not cooked where a page could not hold it, and the message says why', async () => {
+    const [one] = town as readonly [InTown];
+    const { model: _, ...rest } = one;
+    const shape = { bytes: new Uint8Array(70_000), faces: 12 };
+    await expect(namesOf([{ ...rest, shape }])).rejects.toThrow(
+      'Something on "block:town/ball" has a shape of 70000 bytes with 12 faces. A page holds 65536 bytes and 8192 faces. Make it simpler, or cut it in two.',
+    );
+    await expect(namesOf([{ ...one, height: 40_000 }, one])).rejects.toThrow(
+      'The ground on "block:town/ball" rises by',
+    );
+    await expect(namesOf(Array.from({ length: 600 }, () => one))).rejects.toThrow(
+      '600 things stand on one spot at one time, and a page holds 512. Give them places of their own.',
+    );
+    const early = { date: addSpan(TOWN_RELEASE.start, spanOf(-1n)), doubt: spanOf(0n) };
+    await expect(namesOf([{ ...one, life: { start: early } }])).rejects.toThrow(
+      'from before the release starts',
+    );
+  });
+});
+
+describe('a world with a town on it', { timeout: 60_000 }, () => {
+  const world = smallWorld();
+  const { present, start } = world.release;
+  /** What came to the town in its last 700 years, with those years shifted to where this world has them. */
+  const standing = townsfolk(3_000).flatMap(({ life, model: _, ...one }): Standing[] => {
+    const moved = ({ date, doubt }: DateWithDoubt) => {
+      return { date: addSpan(date, spanBetween(TOWN_RELEASE.present, present)), doubt };
+    };
+    const from = moved(life.start);
+    if (compareDates(from.date, addSpan(start, { days: 110_000, nanoseconds: 0 })) < 0) return [];
+    const shape = one.shape ?? { bytes: Uint8Array.of(1, 2, 3), faces: 1 };
+    return [{ ...one, shape, life: { start: from, ...(life.end && { end: moved(life.end) }) } }];
+  });
+  const stands: Stands = (_, of) => {
+    if (of !== 'block:small/globe') return [];
+    return [{ value: { ...townCarried(standing), of, radius: 1e6 }, from: ['the town'] }];
+  };
+  let whole: Cooked;
+  beforeAll(async () => {
+    whole = await cooked(world, undefined, undefined, stands);
+  });
+
+  test('is proved: each page is two requests away, and none is missing or too many', async () => {
+    const pages = whole.record.makings.filter(({ sort }) => sort === 'stays' || sort === 'lives');
+    expect(pages.length).toBeGreaterThan(10);
+    expect(await faultsIn(world, whole.shelf, stands)).toEqual(
+      await faultsIn(world, (await cooked(world)).shelf),
+    );
+  });
+
+  test('is not proved where a page of stays, or one of the directory for them, is gone', async () => {
+    for (const sort of ['stays', 'lives']) {
+      const making = whole.record.makings.find((making) => making.sort === sort);
+      const [name = ''] = making?.pages ?? [];
+      const shelf = copyOf(whole.shelf);
+      shelf.take(name);
+      const faults = await faultsIn(world, shelf, stands);
+      expect(faults).toContain(`The directory leads to page ${name}, and there is none.`);
+    }
+  });
+
+  test('tells in the outside of its globe between which levels something stands, and from when on', async () => {
+    const [entry] = await entriesAt(whole.directory, { holds: 'thing', of: 'block:small/globe' });
+    const outside = entry?.way.find(({ id }) => id === 'block:small/globe');
+    expect(outside?.lives).toHaveLength(1);
+    const first = standing.map(({ life }) => life.start.date).sort(compareDates)[0];
+    expect(outside?.lives?.[0]?.pieces[0]).toEqual(first);
+    expect(outside?.lives?.[0]?.plate).toBe('none');
+  });
+
+  test('comes out the same after an earlier cook', async () => {
+    const again = await cooked(world, undefined, whole, stands);
+    expect([...again.shelf.names()].sort()).toEqual([...whole.shelf.names()].sort());
+    expect(again.record).toEqual(whole.record);
+  });
+});

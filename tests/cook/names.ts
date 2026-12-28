@@ -50,6 +50,8 @@ function contentLine(head: ContentHeader): string {
 
 function directoryLine({ address }: DirectoryHeader): string {
   const { holds, of, part, tile, piece } = address;
+  if (holds === 'lives')
+    return `Directory, lives of ${of}, plate "${part}", piece ${piece}, level ${tile?.level}`;
   const words = [
     holds,
     of,

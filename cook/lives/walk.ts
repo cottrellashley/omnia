@@ -1,0 +1,76 @@
+import { type LivesEntry, type LivesOutside, STEPS_KEPT } from '../../contract/lives.ts';
+import type { Id } from '../../contract/names.ts';
+import type { Tile } from '../../contract/tiles.ts';
+import { addSpan, spanOf } from '../../contract/time/dates.ts';
+import { notchAt } from '../../contract/time/notches.ts';
+import type { Block } from '../block.ts';
+import type { Directory } from '../directory/reader.ts';
+import { wordOf } from '../map/entries.ts';
+import { stretchOf } from '../map/keys.ts';
+import { placed } from './pages.ts';
+import type { Stands } from './standing.ts';
+
+/** What a page of the directory for what stands on the ground speaks of. */
+export interface TileInPiece {
+  readonly tile: Tile;
+  readonly piece: number;
+}
+
+/** Such a page, or nothing where one should be there and is not. */
+export interface LivesPageRead extends TileInPiece {
+  readonly entry: LivesEntry | undefined;
+}
+
+/**
+ * The tiles of the coarsest level that anything stands in, for each piece of the dates. They are worked out from the
+ * recipes, so nothing can be missing from the directory without being missed here.
+ */
+export function firstTiles(
+  block: Block,
+  stands: Stands,
+  of: Id,
+  { plate, coarsest, pieces }: LivesOutside,
+): TileInPiece[] {
+  const { release } = block;
+  const found = new Map<string, TileInPiece>();
+  for (const { value: carried } of stands(block, of)) {
+    if (carried.plate !== plate) continue;
+    for (const { face, level, across, up, life } of placed(carried, release)) {
+      const steps = STEPS_KEPT * 2 ** (level - coarsest);
+      const tile = { face, level: coarsest, x: Math.floor(across / steps), y: Math.floor(up / steps) };
+      const { from, to } = stretchOf(life, release.present);
+      const last = notchAt(pieces, addSpan(to, spanOf(-1n)));
+      for (let piece = notchAt(pieces, from); piece <= last; piece += 1) {
+        found.set(`${piece} ${wordOf(tile)}`, { tile, piece });
+      }
+    }
+  }
+  return [...found.values()];
+}
+
+/** Every page of the directory for what stands on a plate, from some tiles down. */
+export async function livesPagesOf(
+  directory: Directory,
+  of: Id,
+  { plate }: LivesOutside,
+  first: readonly TileInPiece[],
+): Promise<LivesPageRead[]> {
+  const pages: LivesPageRead[] = [];
+  for (let next = first; next.length > 0; ) {
+    const read = await Promise.all(
+      next.map(async ({ tile, piece }): Promise<LivesPageRead> => {
+        const { value } = await directory.read({ holds: 'lives', of, part: plate, tile, piece });
+        return { tile, piece, entry: value?.[0] };
+      }),
+    );
+    pages.push(...read);
+    next = read.flatMap(({ tile, piece, entry }) => {
+      const { face, level, x, y } = tile;
+      return (entry?.below ?? []).flatMap((isThere, at): TileInPiece[] => {
+        const quarter = { face, level: level + 1, x: 2 * x + (at % 2), y: 2 * y + Math.floor(at / 2) };
+        return isThere ? [{ tile: quarter, piece }] : [];
+      });
+    });
+  }
+  return pages;
+}
