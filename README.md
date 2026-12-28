@@ -31,7 +31,7 @@ An agent has no graphics chip, so a few things only the owner can do. [docs/open
 3. **Judge the look.** Three stills first: [a town](docs/look/town.jpg), [a globe](docs/look/globe.jpg) and [a sky](docs/look/sky.jpg). Then two short films on [the page of the look](https://omnia-zeta-six.vercel.app/look/): a town, and the cloud of the Sun.
 4. **Choose the licences** before any outside data is added.
 
-Twenty-seven more choices have an answer that the design has taken as assumed, so that work can begin. Read them in [docs/open-questions.md](docs/open-questions.md), and change any of them with a word.
+Twenty-nine more choices have an answer that the design has taken as assumed, so that work can begin. Read them in [docs/open-questions.md](docs/open-questions.md), and change any of them with a word.
 
 ## The pages
 

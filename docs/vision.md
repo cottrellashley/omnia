@@ -19,6 +19,8 @@ Six words say how far a thing has come.
 | Tried | It can be seen at work, and is not yet drawn by the engine's own stages, or not yet proved as the design asks |
 | Designed | It is written down, and nobody has built it |
 
+Most of what is tried is in **the local journey**, a trial in `apps/omnia`. It goes from the globe down to a wall in New York on one's own machine, and draws all of it by itself, beside the engine's own stages ([D-0107](decisions/0107-from-survey-to-material.md)).
+
 What is said here of the state of the work is that of 28 December 2026. [status.md](status.md) has the newest.
 
 ## What is on this page
@@ -118,7 +120,7 @@ These twelve rules hold from the whole universe down to the last diagram. Whoeve
 5. **The same place at the same date gives the same picture,** whether a person came there from a later date, from an earlier one or by a link (R47).
 6. **There is always a way in, and always a way out** (R7). No zoom ends at a wall. Where nobody has made the next piece yet, the view says "not made yet". Where nothing is, it says "nothing here".
 7. **There are laws, and no scenes** (R46). A train that goes by behind a tree is partly hidden because of where both stand and how large they are. Nobody ever writes that down.
-8. **There are no favourites** (R25). To the engine the Earth is one ball among others. How much a thing matters is a number in its recipe, which says when its name shows.
+8. **There are no favourites** (R25). To the engine the Earth is one ball among others. How much a thing matters is a number in its recipe, which says when its name shows. A second, made-up world proves it: the engine has to draw that one just as well, and nothing in it is ours.
 9. **Only what can be seen is loaded,** no finer than the screen can show, and a few megabytes at a time. Everything held fits into a room of fixed size.
 10. **Nothing waits.** Where the line or the chip is slow, the picture gets coarser. It never stops, never goes blank, and never shows another date.
 11. **Nothing pretends.** What is known, what is only typical, what is an example, what is slowed down and what nobody has tested can be told apart in the picture ([look](look.md#the-four-marks)).
@@ -189,7 +191,7 @@ From end to end that is 62 powers of ten. At one power of ten a second the whole
 
 ## Above the satellite view: what those scales share
 
-Two models stand behind the upper half. [Cosmoscope](https://www.cosmoscope.space) is the model of how it feels: smooth, fast, sharp and deep. [OpenSpace](https://github.com/OpenSpace/OpenSpace) is the model of how it is built. Omnia takes over its strongest parts and stays an engine of its own, because OpenSpace cannot run in a browser and has neither the ages since the Bang nor anything below the ground ([D-0094](decisions/0094-openspace-is-the-main-reference.md)).
+Two models stand behind the upper half. [Cosmoscope](https://www.cosmoscope.space) is the model of how it feels. It is a site on which one zooms from everything that can be seen down to any star or planet, and sets how fast time goes. It is smooth, fast, sharp and deep. [OpenSpace](https://github.com/OpenSpace/OpenSpace) is the model of how it is built. Omnia takes over its strongest parts and stays an engine of its own, because OpenSpace cannot run in a browser and has neither the ages since the Bang nor anything below the ground ([D-0094](decisions/0094-openspace-is-the-main-reference.md)).
 
 ### Depth
 
@@ -201,7 +203,7 @@ What stands in front hides what lies behind it. It goes clear when the eye would
 
 | What a person does | What happens |
 |---|---|
-| Turns the wheel | The width changes by equal shares, and glides. Most of the way is done after a fifth of a second, and it ends exactly where the hand asked |
+| Turns the wheel, or pinches | The width changes by equal shares, and glides. Most of the way is done after a fifth of a second, and it ends exactly where the hand asked |
 | Drags | Among the stars the whole picture turns. Round a planet the globe turns. What faces the eye goes with the hand |
 | Clicks on a thing | It gets a ring and its name, and nothing else moves. The first step in then goes to it |
 | Presses "Fly here" | The eye leaves the one thing and arrives at the other within about three to five seconds. It is fast where all is empty and slow at both ends. It arrives over the lit side, with the thing filling about half of the height |
@@ -732,6 +734,8 @@ Here the zoom ends, and only here. At the other end it stops at the width of wha
 
 **The date is exact.** It is a day and the nanoseconds since the start of that day, for all 13.8 billion years. Whether a thing is there is settled at the exact instant, before anything is drawn ([D-0003](decisions/0003-exact-time.md)).
 
+**Any date opens directly.** It can be typed, picked on the line of time, or opened by a link.
+
 **Time runs forward, backward or not at all.** Its steps go from a second in each second of watching, through an hour, a day, a month and a year, up to a hundred million years. A new pace comes in gently, and every pace works backward as well.
 
 **What is too fast to be seen gets a look for speed** (R28).
@@ -871,6 +875,7 @@ These are what all of it is for in the end, and none of them is part of the engi
 - One tree that grows with time, with room for a new thing between any two (R15, R45), each with a scale and a flow of its own (R41).
 - Laws are written once, and as little as possible is stored (R46, R47).
 - What stands at a place and a date follows from today's facts by rules: "function ( state ) -> output". The engine draws the list that comes out, and every asset has its own way into its material.
+- The city changes with the year at every width, with its roads, banks, ports and boats (R53).
 - Globes from space in the light of a camera, and the ground of today's Earth in ink and colour, as an illustration of the real place ([D-0070](decisions/0070-the-picture-that-every-stage-fills.md)).
 - Every visitor can choose a theme in the settings. One theme draws the whole view at a time, and the owner prefers the look of animated illustration (R52).
 - One thin slice through everything first (R50), the whole Earth free from above (R51), and all of New York (R48).
@@ -879,7 +884,7 @@ These are what all of it is for in the end, and none of them is part of the engi
 ### Assumed, until the owner says otherwise
 
 - New York as it is today is filled first, and its past after that. The thin slice already moves through the years of its buildings.
-- Below an object, materials and atoms are seen in natural light, and not in ink.
+- Below an object, materials and atoms are seen in natural light, and not in ink (question 35).
 - Where nothing is known, typical ground and typical things may be shown, marked as typical.
 - Water and people move in a gentle loop while the date stands still.
 - Twenty-odd smaller answers, each with what would change if it were another: [open-questions.md](open-questions.md).
@@ -889,7 +894,7 @@ These are what all of it is for in the end, and none of them is part of the engi
 | Point | What hangs on it |
 |---|---|
 | **May the packed map data of New York be free for anyone to take?** The open map asks for that. Which licences Omnia itself gets (N4) | The city can be built and shown on one machine, and not put online |
-| **How a theme and natural light go together above the satellite view.** Both are the owner's words, and the themes are the newer ones | Whether a theme also paints space, or only the Earth |
+| **How a theme and natural light go together above the satellite view** (question 34). Both are the owner's words, and the themes are the newer ones | Whether a theme also paints space, or only the Earth |
 | **Which Windows laptop is the measure, and a run of the measuring page on both** (N1, N2) | Every limit stays a proposal until then |
 | **Where the eye begins to lean, and where it has leaned all the way.** The design, the plan for New York and the local journey each have other widths | The whole way from the satellite view to an eagle's view |
 | **Which way is up in a town:** north, or along its streets (question 12) | From which side every building is made |
@@ -899,7 +904,7 @@ These are what all of it is for in the end, and none of them is part of the engi
 
 ### Where two pages do not agree yet
 
-[look.md](look.md) describes the first trial of the look. It inks space, and asks that no line is ever looked for in a finished picture. The owner has since chosen the light of a camera for space. The themes of the local journey find some of their lines in the picture, and those can shift while the view moves ([D-0108](decisions/0108-one-view-several-looks.md)). Until look.md is rewritten, the later words count, and the proof that strokes hold still is owed by whichever way is taken (promise 20).
+[look.md](look.md) describes the first trial of the look. It inks space and what is held up as a sample, and asks that no line is ever looked for in a finished picture. The owner has since chosen the light of a camera for space. The themes of the local journey find some of their lines in the picture, and those can shift while the view moves ([D-0108](decisions/0108-one-view-several-looks.md)). Until look.md is rewritten, the later words count, and the proof that strokes hold still is owed by whichever way is taken (promise 20).
 
 The design asks that a coast moves and is never blended. The local journey blends its shores from one estimate to the next (D-0109). That holds for the trial alone.
 
@@ -918,7 +923,7 @@ As of 28 December 2026. [status.md](status.md) is always newer.
 | Matter | Records of materials, states and samples | Seven materials on the face that was clicked | Samples that open and turn, down to the last diagram |
 | On top | The actions and the notices | | The Spotlight, lenses, stories |
 
-**Measured: nothing.** The measuring page is built, and no measure laptop has run it. The first globe has been called smooth on one MacBook Pro, which is no measure laptop ([measurements](measurements/README.md)).
+**Measured: nothing.** The measuring page is built, and no measure laptop has run it. The owner tried the first globe on a MacBook Pro, which is no measure laptop, and called it "very nice and smooth". A test holds it to the work that it took on that day ([D-0071](decisions/0071-the-speed-that-was-liked.md)).
 
 **How to see it.** Two made-up worlds are [open to everybody](https://omnia-zeta-six.vercel.app/omnia/). The local journey opens from a prepared release on one's own machine, and [CONTRIBUTING.md](../CONTRIBUTING.md#from-a-survey-to-a-material) says how. Its city is not published, because of the licences.
 
