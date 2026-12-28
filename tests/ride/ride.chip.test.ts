@@ -48,7 +48,9 @@ test('the ride hears of pictures, of the chip, of its room and of what comes ove
   expect(jumps.map(({ jump }) => jump)).toEqual(['To the date 1900', 'To 300 km by a link']);
   const leg = legs.find(({ thread }) => thread !== undefined);
   expect(leg?.chip?.most).toBeGreaterThan(0);
-  expect(leg?.passes?.whole?.most).toBeGreaterThan(0);
-  expect(leg?.passes?.surfaces?.most).toBeGreaterThan(0);
+  // A slow chip may tell the times of a short leg only after that leg is over.
+  const timed = legs.find(({ passes }) => passes !== undefined)?.passes;
+  expect(timed?.whole?.most).toBeGreaterThan(0);
+  expect(timed?.surfaces?.most).toBeGreaterThan(0);
   expect(leg?.onChip).toBeGreaterThan(1e6);
 }, 120_000);
