@@ -4,11 +4,12 @@ import type { View, Window } from '../../contract/view.ts';
 import type { StateOfChosen } from '../act/notices.ts';
 import type { Size } from '../act/threads.ts';
 import { AT_REST, nextPages } from '../brain/ahead.ts';
+import { paceOf } from '../brain/flow.ts';
 import { turnBy } from '../brain/hand.ts';
 import { choose, zoomTo } from '../brain/moves.ts';
 import { planOf } from '../brain/plan.ts';
 import { pagesOfPlates, plateUnder } from '../brain/plate.ts';
-import { goTo, withPlate } from '../brain/time.ts';
+import { goTo, runTo, withPlate } from '../brain/time.ts';
 import { lastOf, subjectAt, wayTo } from '../brain/tree.ts';
 import type { CookedPage } from '../load/fetcher/cooked.ts';
 import { type Fetchers, keyOf, type Told, type Wanted } from '../load/fetching.ts';
@@ -78,6 +79,7 @@ export function wire({ release, link, fetchersFor, now, places }: Wiring): Wired
 
   const moves: Moves = {
     aboutAt: (view) => aboutAt(known(), view),
+    paceOf: (view) => paceOf(known(), view),
     chosen(view, id) {
       const next = choose(known(), view, id);
       if (!next) wishForThing(id);
@@ -95,6 +97,11 @@ export function wire({ release, link, fetchersFor, now, places }: Wiring): Wired
     },
     dated(view, date) {
       const next = goTo(known(), view, date);
+      if (!next) wishForThing(view.chosen);
+      return next;
+    },
+    ran(view, run) {
+      const next = runTo(known(), view, run);
       if (!next) wishForThing(view.chosen);
       return next;
     },

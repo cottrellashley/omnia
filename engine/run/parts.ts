@@ -2,10 +2,12 @@ import type { Id } from '../../contract/names.ts';
 import type { Outside } from '../../contract/outside.ts';
 import type { Release } from '../../contract/release.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
+import type { Pace } from '../../contract/time/pace.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Hand } from '../act/actions.ts';
 import type { StateOfChosen } from '../act/notices.ts';
 import type { Size } from '../act/threads.ts';
+import type { Run } from '../brain/clock.ts';
 import type { Moved, PlaceTakenUp } from '../brain/time.ts';
 
 /**
@@ -34,6 +36,8 @@ export type Held = 'all' | 'still coarse' | 'not here yet';
 /** What each move makes of a view. Each is a plain function, and stops at the ends of the release. */
 export interface Moves {
   aboutAt(view: View): StateOfChosen;
+  /** How much of the block's time passes in a second of watching, whether a person set that or the flow says it. */
+  paceOf(view: View): Pace;
   /** Nothing, while a page is not here yet that says where the thing is at the date, or what stands in for it. */
   chosen(view: View, id: Id): View | undefined;
   turned(view: View, hand: Hand, size: Size): View;
@@ -44,6 +48,8 @@ export interface Moves {
    * while a page is not here yet that says what the view is about on the way to the date.
    */
   dated(view: View, date: ExactDate): Moved | undefined;
+  /** The view after a run of its date, at its pace. It gives nothing where another date does not. */
+  ran(view: View, run: Run): Moved | undefined;
   /** The view once it is known which plate carries a place that its pin took up. Nothing, while no page here says so. */
   riding(view: View, place: PlaceTakenUp): View | undefined;
 }

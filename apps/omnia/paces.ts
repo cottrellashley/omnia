@@ -7,7 +7,7 @@ import {
   spanOf,
   toNanoseconds,
 } from '../../contract/time/dates.ts';
-import { type Pace, STILL } from '../../contract/time/pace.ts';
+import { type ByFlow, isByFlow, type Pace, STILL } from '../../contract/time/pace.ts';
 
 /* The steps in which time runs on the page: how much of the block's time goes by in a second of watching. */
 
@@ -37,6 +37,11 @@ export function pacesOf(calendar: Calendar): readonly Pace[] {
   return [...on.map((pace) => spanOf(-toNanoseconds(pace))).reverse(), STILL, ...on];
 }
 
+/** Whether time runs back at a pace. */
+export function isBackward(pace: Pace | ByFlow): boolean {
+  return isByFlow(pace) ? pace === 'flow back' : compareSpans(pace, STILL) < 0;
+}
+
 /**
  * The next pace that the page offers, faster or slower than the one that stands, and the same way. Nothing, where there
  * is none. While time stands still, `last` says which way it ran before.
@@ -45,11 +50,11 @@ export function stepped(
   paces: readonly Pace[],
   pace: Pace,
   to: 'faster' | 'slower',
-  last: Pace,
+  last: Pace | ByFlow,
 ): Pace | undefined {
   const isStill = compareSpans(pace, STILL) === 0;
   if (isStill && to === 'slower') return undefined;
-  const isBack = compareSpans(isStill ? last : pace, STILL) < 0;
+  const isBack = isBackward(isStill ? last : pace);
   return isBack === (to === 'faster')
     ? paces.findLast((other) => compareSpans(other, pace) < 0)
     : paces.find((other) => compareSpans(other, pace) > 0);

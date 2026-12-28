@@ -1,5 +1,5 @@
 import type { Terms } from '../release.ts';
-import { detailsCount, partsCount, turnsCount } from './counts.ts';
+import { detailsCount, flowsCount, partsCount, turnsCount } from './counts.ts';
 import { onGround, onOrbits, onPlates, roundGlobes, turnsWithGround, withGround } from './ground.ts';
 import { described, oneOfEach } from './ids.ts';
 import { withHappenings, withHeirs, withNames, withOrigins, withoutCircles, withParents } from './lives.ts';
@@ -19,6 +19,7 @@ const ROUNDS: readonly (readonly Check[])[] = [
   [
     withoutCircles,
     partsCount,
+    flowsCount,
     onGround,
     turnsWithGround,
     roundGlobes,

@@ -3,8 +3,9 @@ import type { World } from '../../../contract/world.ts';
 import type { Size } from '../../../engine/act/threads.ts';
 import type { Held, Moves, Parts } from '../../../engine/run/parts.ts';
 import { aboutAt } from '../../oracles/about.ts';
+import { paceIn } from '../../oracles/flow.ts';
 import { draggedBy } from '../../oracles/hand.ts';
-import { clicked, dated, zoomed } from '../../oracles/moves.ts';
+import { clicked, dated, ran, zoomed } from '../../oracles/moves.ts';
 import { wayTo } from '../../worlds/way.ts';
 
 /** How long the parts wait, each in turns of the loop, and what a picture comes to. */
@@ -20,11 +21,16 @@ export interface Waits {
 export function movesIn(world: World): Moves {
   return {
     aboutAt: ({ chosen, date }) => aboutAt(world, chosen, date),
+    paceOf: (view) => paceIn(world, view),
     chosen: (view, id) => clicked(world, view, id),
     turned: (view, hand, size) => draggedBy(world, view, hand, windowOf(size)),
     zoomed: (view, width) => zoomed(world, view, width),
     // The oracles know at once which plate carries a place, so nobody has to ask.
     dated: (view, date) => ({ view: dated(world, view, date) }),
+    ran(view, { from, pictures, aSecond }) {
+      const { date, pace } = ran(world, { ...view, date: from }, aSecond, pictures);
+      return { view: { ...dated(world, view, date), pace } };
+    },
     riding: () => undefined,
   };
 }

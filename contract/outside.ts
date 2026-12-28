@@ -17,7 +17,17 @@ import type { Life } from './time/life.ts';
 export interface Outside
   extends Pick<
     Thing,
-    'id' | 'names' | 'life' | 'parent' | 'place' | 'frame' | 'material' | 'state' | 'becomes' | 'rank'
+    | 'id'
+    | 'names'
+    | 'life'
+    | 'parent'
+    | 'place'
+    | 'frame'
+    | 'material'
+    | 'state'
+    | 'becomes'
+    | 'rank'
+    | 'flow'
   > {
   /** What it came from, which stands in for it before its start. */
   readonly cameFrom?: readonly Origin[];

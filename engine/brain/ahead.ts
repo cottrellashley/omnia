@@ -1,11 +1,13 @@
 import type { Id } from '../../contract/names.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
+import { isStill } from '../../contract/time/pace.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
 import type { AxesSeen, Need } from '../plan/plan.ts';
 import { linksAt } from './cuts.ts';
 import { type Directory, directoryOf, type Said, type Says } from './entries.ts';
+import { paceOf } from './flow.ts';
 import { type Hand, turnBy } from './hand.ts';
 import { type LayerShown, layersShown } from './layers.ts';
 import { zoomTo } from './moves.ts';
@@ -128,7 +130,8 @@ function outlooksOn(known: Known, window: Window): (view: View) => Outlook {
   }
 
   return keptBy((view: View): Outlook => {
-    const { date, pace } = view;
+    const { date } = view;
+    const pace = paceOf(known, view);
     const { balls, needs } = outlookOf(known, view, window);
     const grounds = balls.map((ball) => ({ ball, shown: layersShown(ball, view) }));
     const read = grounds.flatMap(({ ball, shown }) => {
@@ -146,7 +149,6 @@ function outlooksOn(known: Known, window: Window): (view: View) => Outlook {
         return { layer, level: Math.min(closest, layer.map.finest), tilesAt: searchOn(axes) };
       });
     });
-    const isStill = pace.days === 0 && pace.nanoseconds === 0;
     /** The levels in time of all layers of this picture. A layer that has its level already keeps that. */
     let levels: readonly number[] | undefined;
     const findLevels = () => {
@@ -160,7 +162,7 @@ function outlooksOn(known: Known, window: Window): (view: View) => Outlook {
     };
     const sheets = read.map(({ layer, level, tilesAt }, place): Sheet => {
       const halved = () => {
-        if (isStill) return 0;
+        if (isStill(pace)) return 0;
         if (layer.halved === undefined) levels ??= findLevels();
         return layer.halved ?? levels?.[place] ?? 0;
       };

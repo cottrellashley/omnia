@@ -65,6 +65,8 @@ parent: block:two/सूखा
 place: { ground: [0, 90], plate: крыша }
 material: granite
 rank: 30
+# Its whole life passes in about a minute and a half.
+flow: [{ pace: 4 years }]
 evidence: [{ source: block:two/made-up, sure: made up }]
 
 ---

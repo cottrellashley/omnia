@@ -3,7 +3,7 @@ import { metres, type Pair, pair, three } from './places.ts';
 import { andThen, inAnyOrder, name, number, oneOf, optional, type Reader, record, say } from './reading.ts';
 import type { ExactDate } from './time/dates.ts';
 import { exactDate, exactSpan } from './time/exact.ts';
-import { type Pace, STILL } from './time/pace.ts';
+import { type ByFlow, type Pace, paceOrFlow, STILL } from './time/pace.ts';
 
 /**
  * The whole state of where a person is. Links, photographs, saved plans, the stops of a story and the journeys of the
@@ -26,8 +26,11 @@ export interface View {
   /** The length of the short side of the picture in metres, measured across the line of sight at the pin. */
   readonly width: number;
   readonly date: ExactDate;
-  /** How much of the block's time passes in one second of watching. */
-  readonly pace: Pace;
+  /**
+   * How much of the block's time passes in one second of watching, where somebody has set it. A pace that was set stays
+   * until it is set anew. Otherwise the date runs by the flow of what the picture is about, on or back.
+   */
+  readonly pace: Pace | ByFlow;
   /** The layers that are shown beside those that always are, by name. Each stands here once, in the order of the names. */
   readonly layers: readonly string[];
   /** Each of these stands here once, in the order of their things and then of their styles. */
@@ -124,7 +127,7 @@ export interface Mark {
 interface Writing {
   readonly release: Reader<string>;
   readonly date: Reader<ExactDate>;
-  readonly pace: Reader<Pace>;
+  readonly pace: Reader<Pace | ByFlow>;
 }
 
 export function viewIn({ release, date, pace }: Writing): Reader<View> {
@@ -179,7 +182,7 @@ const pin: Reader<Pin> = andThen(
 export const view = viewIn({
   release: name,
   date: exactDate,
-  pace: optional(exactSpan, STILL),
+  pace: optional(paceOrFlow(exactSpan), STILL),
 });
 
 /** What a view is drawn into. */

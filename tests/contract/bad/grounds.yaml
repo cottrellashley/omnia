@@ -16,7 +16,7 @@ evidence: [{ source: block:good/source, sure: made up }]
 
 ---
 # A second ground for one town
-part: ground # says: There is a part "ground" of "block:good/town" already, in good.yaml:181. Keep one of the two, and put all that lies on it into that one.
+part: ground # says: There is a part "ground" of "block:good/town" already, in good.yaml:188. Keep one of the two, and put all that lies on it into that one.
 of: block:good/town
 across: 100
 detail: 1

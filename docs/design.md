@@ -71,7 +71,7 @@ Far out, the middle of the picture is the middle of what lies round the chosen t
 
 The zoom crosses an equal number of powers of ten each second. On a journey each leg has a speed of its own, so its author can go faster through empty stretches. A speed, a pace or a date that a person has set is never changed for them. Only a run that comes to the start of the release or to its present is over there, and the pace is then zero.
 
-The pace has named steps: a second, a minute, an hour, a day, a week, a month and a year in each second of watching, then by tens up to 100 million years, each backward as well. A new pace comes in over a second, so the date never jerks. Each thing can carry a flow of time of its own, which is a short list of dates with a pace at each (R41). So the first instants after the Bang go by slowly, and the ages after them faster and faster. It holds until a person sets a pace, and from then on theirs counts.
+The pace has named steps: a second, a minute, an hour, a day, a week, a month and a year in each second of watching, then by tens up to 100 million years, each backward as well. A new pace comes in over a second, so the date never jerks. Each thing can carry a flow of time of its own, which is a short list of dates with a pace at each (R41). So the first instants after the Bang go by slowly, and the ages after them faster and faster. It is the flow of the narrowest thing that the picture has begun to go into. It holds until a person sets a pace, and from then on theirs counts ([D-0027](decisions/0027-each-thing-has-a-flow-of-time.md)).
 
 A journey shows each of its stops as its author saw it. On the leg between two of them, the width goes through equal numbers of doublings in equal shares of the leg, and the date through equal stretches of time. The way is told outward from the closer stop, as for a person who only zooms and lets time run. What sets the picture of the wider stop apart from that wears off evenly on the way in. The picture never jumps on a leg, and a person who takes over goes on from what they see. A leg between two things that are never in one picture flies through all that lies between, so an author goes out until both are seen, and in again. Decision note [D-0050](decisions/0050-what-a-journey-shows-between-two-stops.md) gives the rule.
 
@@ -90,7 +90,7 @@ A view is the whole state of where a person is. Links, photographs, saved plans,
 | What a click has kept | The thing that was chosen before, while it stays in detail. Most views hold none |
 | The width | The length of the short side of the picture, in metres, measured in the middle of the picture. Over a ball that is where the line of sight meets it, on the side that faces the eye |
 | The date | An exact date |
-| The pace | How much of the block's time passes in one second of watching. Zero for a still |
+| The pace | How much of the block's time passes in one second of watching, where somebody has set it. Zero for a still. Otherwise a word, by which time runs by the flow of what is shown, on or back |
 | The layers | Which layers are shown beside those that always are: sets of data, filters on them, and what a map shows only when asked, such as borders |
 | The marks | Which things are marked, and in which named style |
 
@@ -158,6 +158,7 @@ Scale has a fixed ruler with both ends defined. Time needs the same care, becaus
 - **The line is drawn by the page,** from the index of time. It is a control, and no part of the picture.
 - **It has an overview and a window.** The overview shows all of time. The window is the stretch a person works in, and they widen or narrow it. A drag moves the date by the same share of the window, whatever its size.
 - **Zooming the line at the pointer keeps the instant under the pointer.**
+- **It can give each second of watching the same room.** With the same room for each year, the first second after the Bang has none. By the flow of a thing, every stretch of its life gets as much room as it takes to watch ([D-0027](decisions/0027-each-thing-has-a-flow-of-time.md)).
 - **An exact date can be typed.**
 - **The pace runs from a still, through one second a second, to a proposed top** that crosses the whole line in about a minute: about 230 million years a second.
 - **Ticks on the line are happenings,** shown by rank at the width of the window.

@@ -7,6 +7,7 @@ import type { Known } from '../plan/known.ts';
 import type { Globe, Need, RestsOn, Shown, Spot, TiledLayer, TileSeen } from '../plan/plan.ts';
 import { NOTHING, pagesOf } from './cuts.ts';
 import { type Directory, directoryOf, quarterOf, type Said, type Says } from './entries.ts';
+import { paceOf } from './flow.ts';
 import { heldIn, onlyGrid, shownIn } from './held.ts';
 import { type GroundTurned, type LayerShown, layerSeen, layersShown } from './layers.ts';
 import { type LayerSaid, levelsInTime } from './pace.ts';
@@ -69,7 +70,7 @@ export function globesRead(known: Known, view: View, window: Window, balls: read
   const picture: Picture = { known, date: view.date, window, asked };
   const found = mapped.map(({ ball, layers }) => globeFound(picture, ball, layers));
   const all = found.flatMap(({ layers }) => layers);
-  const levels = levelsInTime(all.map(saidOfLayer), view.date, view.pace, window.quality.pictures);
+  const levels = levelsInTime(all.map(saidOfLayer), view.date, paceOf(known, view), window.quality.pictures);
   const halvedOf = new Map(all.map((layer, at) => [layer, levels[at] ?? 0]));
   const read = found.map((globe) => globeRead(picture, globe, halvedOf));
   const directories = read.flatMap((globe) => globe.directories);
