@@ -30,7 +30,7 @@ With 0 that is the flat view, so one formula serves every picture. What makes th
 | The sign of a mark | It lies where its middle is drawn, and keeps its size in the picture |
 | A ball | It is found along the line of sight of each pixel. That starts at `[x, y, 0]` and goes along `[perspective * x, perspective * y, -1]`. Its outline is that of the cone that touches it |
 | An orbit | Point by point, counted from where the thing is, so it is exact there. It ends where the divisor falls under 1/16, close beside the eye |
-| A tile | Each corner by its own depth. From level 8 on the view is flat, so nothing changes there |
+| A tile | The ground under each pixel, found along the same line of sight as the ball. Close in it is counted from the middle of the picture ([D-0055](0055-the-ground-is-told-round-the-middle-of-the-picture.md)), and that asks nothing of the perspective |
 | A star | By its true place. Seen from inside a system its direction is as good as fixed, so a parent hands the sky to its children as directions |
 | Depth | The order of depth goes by the divisor. Nothing is cut off for lying far behind |
 | Light and shadow | They are worked in space, before the perspective, so nothing changes |

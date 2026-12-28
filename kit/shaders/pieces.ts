@@ -4,6 +4,7 @@ import eyeCode from './eye.wgsl?raw';
 import filledCode from './filled.wgsl?raw';
 import hillsCode from './hills.wgsl?raw';
 import livesCode from './lives.wgsl?raw';
+import nearCode from './near.wgsl?raw';
 import noiseCode from './noise.wgsl?raw';
 
 /* The parts of shaders that more than one shader uses. Each is joined to the end of a shader that needs it. */
@@ -25,6 +26,9 @@ export const DEPTH_FORMAT = 'depth32float';
 
 /** Which tile of a globe lies under a direction. */
 export const CUBE = { file: 'kit/shaders/cube.wgsl', code: cubeCode };
+
+/** The same for an eye that is close to the globe. A shader that uses it is given `CUBE` as well. */
+export const NEAR = { file: 'kit/shaders/near.wgsl', code: nearCode };
 
 /** What stands on the ground: who of it is drawn at a date, and where. */
 export const LIVES = { file: 'kit/shaders/lives.wgsl', code: livesCode };

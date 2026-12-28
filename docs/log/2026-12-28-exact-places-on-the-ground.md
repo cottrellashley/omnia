@@ -1,0 +1,5 @@
+# Places on the ground are exact down to the street
+
+28 December 2026. Part of [change 0012](../changes/0012-surface-far.md).
+
+The way from the satellite view of the Earth down to a street can now be drawn without the ground trembling. So far a globe was told from its own middle, and in the small numbers of the chip that puts the ground 4 pixels beside its place in a picture 640 m across, and hundreds in one of a few metres. Now the engine works out where the middle of the picture lies on the tiles, and the chip adds only the little way from there to each pixel. Held against numbers of more than 80 digits, the ground is then right within a hundredth of a pixel, and within a tenth where a map ends early and a pixel of it covers a million of the picture. It takes over long before the old way fails, so nothing jumps between the two. The part for the chip was run on the software chip. Still missing: the shader of a globe does not use it yet, so nothing on the screen has changed. Decision note [D-0055](../decisions/0055-the-ground-is-told-round-the-middle-of-the-picture.md).
