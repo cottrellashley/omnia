@@ -13,8 +13,10 @@ import type { Plan } from './polygon.ts';
  */
 export interface Solid {
   readonly plan: Plan;
-  /** Where its walls begin. One that stands on the ground begins at 0, and its walls then go on into the ground. */
+  /** Where its walls begin. One that stands on the ground begins at 0. */
   readonly from: number;
+  /** How far the walls of one that stands on the ground go on into it, so that no gap opens where it falls away. */
+  readonly foot: number;
   /** Where its walls end: at the foot of a roof that slopes, and at the top of the rim of a flat one. */
   readonly height: number;
   readonly roof: Roof;
@@ -29,7 +31,10 @@ export interface Roof {
   readonly shape: RoofShape;
   /** How far its highest line lies over the walls. */
   readonly height: number;
-  /** The way that this line runs, in degrees from north toward east. */
+  /**
+   * The way that this line runs, in degrees from north toward east. A shed roof falls away to the right of whoever walks
+   * along it that way.
+   */
   readonly along: number;
   /** How high the rim round a flat roof stands over the roof, or 0. */
   readonly rim: number;
