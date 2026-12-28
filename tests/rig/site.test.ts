@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -52,6 +52,18 @@ describe('a site on this machine', () => {
 
   test.for(['/nowhere/', '/notes.txt', '/../vercel.json'])('has nothing at %s', async (path) => {
     expect((await asked(path, {})).status).toBe(404);
+  });
+
+  test('lets a browser keep the pages of a world, and nothing else', async () => {
+    const settings = JSON.parse(readFileSync(resolve(import.meta.dirname, '../../vercel.json'), 'utf8'));
+    const page = 'worlds/one/pages/0f0e0d0c0b0a09080706050403020100';
+    mkdirSync(join(folder, 'dist/worlds/one/pages'), { recursive: true });
+    writeFileSync(join(folder, 'dist', page), 'a page');
+    writeFileSync(join(folder, 'dist/worlds/one/sources.json'), '[]');
+    const keeps = async (path: string) => (await asked(path, settings)).headers.get('cache-control');
+    expect(await keeps(`/${page}`)).toBe('public, max-age=31536000, immutable');
+    expect(await keeps('/worlds/one/sources.json')).toBe('no-store');
+    expect(await keeps('/rig/')).toBe('no-store');
   });
 
   test('refuses a rule that it cannot read, and does not pass over it', async () => {
