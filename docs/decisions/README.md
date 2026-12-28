@@ -90,3 +90,4 @@ Notes 0001 to 0013 were written on 28 December 2026. They apply the ten blocking
 | [0130](0130-what-stands-on-the-ground.md) | What stands on the ground, and how it is cut into pages |
 | [0150](0150-outlines-are-cut-by-dates.md) | The outlines of a map are cut by dates into pages with a limit |
 | [0151](0151-how-a-name-is-typed.md) | What a person types when looking for a name, and so what a name is sorted by |
+| [0152](0152-cover-round-a-thing-in-space.md) | What the index of cover says of the space round a thing, from whichever side it is seen |
