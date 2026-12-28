@@ -4,6 +4,7 @@
 - Needs: change 9 for the depth, and change 11 for the actions
 - Needs the owner: no. It is the first to build on one assumed answer: what goes clear in front of the eye ([open-questions.md](../open-questions.md), question 32)
 - Gates it moves: 1, 2, 4 and 10
+- Built so far: all that stands under "Depth" below. "Moving" comes next
 
 ## Why
 
@@ -46,7 +47,7 @@ The owner wants moving about in Omnia to feel as it does in Cosmoscope, from the
 ## Do not
 
 - Do not add a way to move that is no zoom, no turn and no date. A flight is a zoom and a turn.
-- Do not draw anything new. The stages take up the number for perspective in changes 12 and 13.
+- Do not draw anything new. The drawing reads the number for perspective from the plan.
 
 ## Read first
 

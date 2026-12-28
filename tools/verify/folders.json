@@ -24,6 +24,7 @@
     "tools/gather": [],
     "tools/numbers": ["apps/rig"],
     "tools/prove": ["cook", "engine", "kit", "contract", "limits", "tools/browser"],
+    "tools/ride": ["tools/browser", "tools/build", "apps/rig"],
     "tools/verify": ["tools/browser"],
     "tests": ["*"],
     "docs": []

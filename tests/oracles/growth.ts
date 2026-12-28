@@ -1,7 +1,8 @@
 import type { Id } from '../../contract/names.ts';
+import { radiusOf } from '../../contract/spreads.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { World } from '../../contract/world.ts';
-import { thingIn } from './ground.ts';
+import { largestRadius, placeOnGround, radiiOf, thingIn } from './ground.ts';
 import {
   divide,
   exactly,
@@ -65,4 +66,33 @@ export function largestSize(world: World, id: Id): number {
 export function furthestByShare(world: World, id: Id): number {
   const { place, parent = '' } = thingIn(world, id);
   return place && 'share' in place ? Math.hypot(...place.share) * largestSize(world, parent) : 0;
+}
+
+/**
+ * How far a thing ever reaches from its middle, in metres, as its recipe says. Where that gives no size, it is as far as
+ * everything that lies in it in space, or is strewn round it, lies at most.
+ */
+export function reachOf(world: World, id: Id): number {
+  if (thingIn(world, id).reach) return largestSize(world, id);
+  const inIt = world.things.filter((thing) => thing.parent === id && !placeOnGround(world, thing.id));
+  const reaches = inIt.map(({ id, place }) => {
+    const distance = place && 'orbit' in place ? place.orbit.radius : 0;
+    const point = place && 'point' in place ? Math.hypot(...place.point) : 0;
+    const lies = distance + point + furthestByShare(world, id);
+    return lies + Math.max(...radiiOf(world, id), reachOf(world, id));
+  });
+  const strewn = world.parts.flatMap((part) => {
+    return (part.kind === 'swarm' || part.kind === 'cloud') && part.of === id ? [radiusOf(part.spread)] : [];
+  });
+  return Math.max(0, ...reaches, ...strewn);
+}
+
+/**
+ * How large a thing is: its ground where that is largest, or its ball where it never has a ground. What is no ball is as
+ * large as it ever reaches.
+ */
+export function sizeOf(world: World, id: Id): number {
+  const radii = radiiOf(world, id);
+  if (radii.length === 0) return reachOf(world, id);
+  return largestRadius(world, id) || Math.max(...radii);
 }

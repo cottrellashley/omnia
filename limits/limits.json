@@ -617,6 +617,14 @@
       "proposed": "The level of the tiles counts for a picture no more than 720 pixels high",
       "atMostPixels": 720
     },
+    "tilesOfLayer": {
+      "limit": "The tiles of one layer of a globe",
+      "proposed": "At most 140 where the view is flat, as many as are timed with heights, and 200 where it has all of its depth. A picture with more than 1280 x 720 pixels may have as many more",
+      "flat": 140,
+      "deep": 200,
+      "widthPixels": 1280,
+      "heightPixels": 720
+    },
     "fastScreen": {
       "limit": "A screen that can show more than 60 pictures a second",
       "proposed": "It gets up to 120 while something moves and the chip needs no more than 6.75 ms for one picture",

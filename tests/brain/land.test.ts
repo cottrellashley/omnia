@@ -95,6 +95,10 @@ describe.each(WORLDS)('the land of the town in world %s', { timeout: 60_000 }, (
       axes: axesUnder([along(0), along(1), along(2)], place.plate ?? NO_PLATE, under),
       at: [right, up, toward].map((axis) => (-far / look.width) * dot(way, axis)) as unknown as Spot,
       radius: laid.radius / look.width,
+      metre: 1 / look.width,
+      // So close to the ground the picture is flat, and as wide in front as it is at its middle.
+      perspective: 0,
+      wide: 1,
       gone: 1,
     } as BallSeen;
     const view = { width: look.width, date: life.start.date } as View;

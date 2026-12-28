@@ -21,6 +21,8 @@
 | The width of the picture at the click | All of the rest counts at this width |
 | Three lengths, in widths of the picture | Where the middle that the view is on its way to lay, seen from the middle of the picture: to the right, upward, and toward the eye |
 | One angle | How far the picture was turned against the one that it is on its way to |
+| How deep the picture was, where it is not as deep as the rest of the view gives | In space a click can go from what is seen flat to what is seen deep ([D-0090](0090-space-is-seen-in-perspective.md)) |
+| How wide the picture was before the click, where that is another width | In space a click measures the width anew, at what it chooses. What stands in front still counts from where the middle was |
 
 **It wears off by the width alone.** At a 16th of the width of the click nothing of it is left, and at 16 times that width as well. On the way in, the three lengths also shrink with the width, so they never grow in the picture. Once nothing is left the view holds it no longer, and going back to the width of the click does not bring it back.
 

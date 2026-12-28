@@ -87,10 +87,18 @@ export interface Look {
   /** The way on the ground that is up in the picture, in degrees from north toward east, and how far the eye leans back. */
   readonly heading: number;
   readonly tilt: number;
+  /** How many widths more the picture takes in for each width that one goes further off. */
+  readonly perspective: number;
+}
+
+/** How wide the picture is at the side of the ball that faces the eye, as a share of its width at its middle. */
+export function wideAtBall({ height, width, perspective }: Look): number {
+  return 1 + (perspective * height) / width;
 }
 
 /** The ball as that eye sees it. */
-export function ballFrom(outside: Outside, { spot, height, width, heading, tilt }: Look): BallSeen {
+export function ballFrom(outside: Outside, look: Look): BallSeen {
+  const { spot, height, width, heading, tilt, perspective } = look;
   const way = wayTo(spot);
   const { right, up, toward } = axesOver(pairOf(way), { heading, tilt });
   const along = (axis: 0 | 1 | 2): Spot => [right[axis], up[axis], toward[axis]];
@@ -98,5 +106,14 @@ export function ballFrom(outside: Outside, { spot, height, width, heading, tilt 
   const seen = [right, up, toward].map((axis) => {
     return (-(RADIUS + height) / width) * (out[0] * axis[0] + out[1] * axis[1] + out[2] * axis[2]);
   }) as unknown as Spot;
-  return { outside, axes: [along(0), along(1), along(2)], at: seen, radius: RADIUS / width, gone: 1 };
+  return {
+    outside,
+    axes: [along(0), along(1), along(2)],
+    at: seen,
+    radius: RADIUS / width,
+    perspective,
+    wide: wideAtBall(look),
+    metre: 1 / width,
+    gone: 1,
+  };
 }

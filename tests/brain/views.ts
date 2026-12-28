@@ -5,14 +5,15 @@ import { addSpan, compareDates, type ExactDate, spanBetween, spanOf } from '../.
 import type { Life } from '../../contract/time/life.ts';
 import type { Away, Kept, View, Window } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
+import type { Plan } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { comeTo } from '../oracles/ground.ts';
-import { furthestByShare } from '../oracles/growth.ts';
+import { furthestByShare, reachOf } from '../oracles/growth.ts';
+import { inFull, type Picture } from '../oracles/picture.ts';
 import { middleOf, starAxes } from '../oracles/pin.ts';
 import { toNumber } from '../oracles/precise.ts';
 import { dot, subtract } from '../oracles/vectors.ts';
 import { randomWholes } from '../random.ts';
-import { reachOf } from './known.ts';
 
 /** Every instant at which anything in a world starts, ends or changes, each once and in order. */
 export function instantsOf({ things, happenings, parts, release }: World): ExactDate[] {
@@ -71,6 +72,30 @@ export const WINDOW: Window = {
   quality: { across: 1280, down: 720, pictures: 60 },
   beat: 0,
 };
+
+/** The same view right after a click in a flat picture. So it has no depth, however wide it is. */
+export function flattened({ away, ...view }: View): View {
+  const { by = [0, 0, 0], turned = 0 } = away ?? {};
+  return { ...view, away: { since: view.width, by, turned, perspective: 0 } };
+}
+
+/** How wide and how deep a picture is. */
+type Extent = Pick<Picture, 'width' | 'perspective'>;
+
+/**
+ * How many widths a picture still has to go to what a click has chosen, aside and along the line of sight. All that is seen
+ * is counted from there. So it is known to as many digits less.
+ */
+export function wayToGo({ away, width: wide }: View, { width, perspective }: Extent): number {
+  if (!away) return 0;
+  const deep = perspective > 0 ? Math.abs(wide - width) / perspective : 0;
+  return (Math.hypot(...away.by) * away.since + deep) / width;
+}
+
+/** The extent of the picture that a plan draws. */
+export function extentOf({ width, eye }: Plan): Extent {
+  return { width, perspective: eye?.perspective ?? 0 };
+}
 
 export interface Chances {
   whole(from: number, to: number): number;
@@ -189,13 +214,17 @@ export function lotsOf(world: World, seed: bigint): Lots {
     return { thing: oneOf(isSo(3) || others.length === 0 ? things : others).id, since: since(width) };
   }
 
-  /** Something that a click left over. */
+  /** Something that a click left over. Now and then the picture had another depth, or another width. */
   function away(width: number): Away {
     const part = () => between(-0.5, 0.5);
+    const click = since(width);
     return {
-      since: since(width),
+      since: click,
       by: isSo(4) ? [0, 0, 0] : [part(), part(), isSo() ? part() : between(-1000, 1000)],
       turned: isSo(4) ? 0 : between(-180, 180),
+      ...(isSo(3) && { perspective: oneOf([0, inFull()]) }),
+      // A click goes no further in at once than to a 16th, and out to whatever lies far behind.
+      ...(isSo(3) && { before: onRuler(click * 2 ** between(-20, 4)) }),
     };
   }
 
@@ -259,11 +288,12 @@ export function lotsOf(world: World, seed: bigint): Lots {
 
 /** The widths at which something begins or ends on the way in to a thing, or changes what is in front. */
 export function turningPointsOf(world: World, id: Id): number[] {
-  const { groundJoin, wayIn } = limits.pictures;
+  const { groundJoin, wayIn, flattens } = limits.pictures;
   const { radii, distances, reaches } = sizesOf(world, id);
   const last = groundJoin.atRadii;
+  const ofRadii = [4 * 32 * last, last, last / 2, last / 8, flattens.fromRadii, flattens.toRadii];
   return [
-    ...radii.flatMap((radius) => [4 * 32 * last, last, last / 2, last / 8].map((times) => times * radius)),
+    ...radii.flatMap((radius) => ofRadii.map((times) => times * radius)),
     ...distances.flatMap((far) => {
       const { fromTimes, toTimes, topAtPartOf } = wayIn;
       return [fromTimes, toTimes, 1 / topAtPartOf, last, last / 2].map((times) => times * far);

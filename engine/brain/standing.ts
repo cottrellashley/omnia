@@ -75,25 +75,26 @@ export function standingOn(
   window: Window,
   balls: readonly BallSeen[],
 ): readonly Standing[] {
-  const { date, width } = view;
+  const { date } = view;
   const halves = halvesOf(window);
-  const metre = 1 / width;
   // The table of a page tells how long something lasts as a small number, so the two are held against each other as such.
   const shortest = Math.fround(TOO_SHORT * Math.abs(inSeconds(paceOf(known, view))));
   return balls.flatMap((ball) => {
-    const { outside, at, radius } = ball;
+    const { outside, at, radius, perspective, wide, metre } = ball;
+    // What is so large in metres begins to come out, where the ground is nearest to the eye.
+    const comesOut = (COMES_OUT * wide) / metre;
     return (outside.lives ?? []).flatMap((lives): Standing[] => {
       const piece = notchAt(lives.pieces, date);
-      const level = Math.min(levelOfStay(lives.radius, COMES_OUT * width), lives.finest);
+      const level = Math.min(levelOfStay(lives.radius, comesOut), lives.finest);
       if (piece < 0 || level < lives.coarsest) return [];
       const axes = axesOfPlate(lives.plate, outside, ball.axes, date);
-      const sight = { axes, at, radius, halves };
+      const sight = { axes, at, radius, halves, perspective };
       const said = directoryOf(known, outside.id, lives, piece);
       const found = foundIn(sight, metre, lives, level, said);
       if (!found) return [];
       // The pages of a coarser level do not name what is kept under the finer ones.
       const left = found.level < level ? pixelAt(lives.radius, found.level + 1) : 0;
-      const seenFrom = Math.max(COMES_OUT * width, left);
+      const seenFrom = Math.max(comesOut, left);
       return [{ ball, lives, piece, sight, metre, seenFrom, shortest, ...found }];
     });
   });
@@ -146,16 +147,24 @@ function bothHeights(one: Heights, other: Heights): Heights {
  * from the middle of the ball. Where a picture is so narrow that a height counts, that is one way all over it.
  */
 export function between(sight: Sight, [low, high]: Heights, metre: number): Sight {
-  const { at, radius, halves } = sight;
+  const { at, halves, perspective } = sight;
   const far = Math.hypot(...at);
   const half = ((high - low) / 2) * metre;
-  const along = (part: number) => (far > 0 ? (Math.abs(part) / far) * half : 0);
-  return {
-    ...sight,
-    radius: radius + ((low + high) / 2) * metre,
-    halves: [halves[0] + along(at[0]), halves[1] + along(at[1])],
+  // With depth, whatever lies higher is nearer to the eye as well, and that takes it outward too.
+  const along = (axis: 0 | 1) => {
+    const leans = far > 0 ? Math.abs(at[axis]) / far : 0;
+    return halves[axis] + ((leans + halves[axis] * perspective) * half) / wideAt(sight, high * metre);
   };
+  return { ...sight, radius: sight.radius + ((low + high) / 2) * metre, halves: [along(0), along(1)] };
 }
+
+/** How wide the picture is where the ground comes nearest to the eye, so high over the ball. Its middle counts as 1. */
+function wideAt({ at, radius, perspective }: Sight, high: number): number {
+  return Math.max(NEAREST, 1 - perspective * (at[2] + radius + high));
+}
+
+/** What is nearer to the eye than this counts as no nearer. The picture is that much of a width wide there. */
+const NEAREST = 1 / 1024;
 
 /** What is known of all that stands in one tile. */
 interface Said {
@@ -227,8 +236,9 @@ export function pagesOn(
 /** Whether a picture may show any part of what stands in a page. It can reach into the picture from beside it. */
 function isInPicture({ tile, heights, reach }: StaysPage, sight: Sight, metre: number): boolean {
   const there = between(sight, heights, metre);
+  const leans = (reach * metre) / wideAt(sight, (heights[1] + reach) * metre);
   const [aside, up] = there.halves;
-  return isTileSeen({ ...there, halves: [aside + reach * metre, up + reach * metre] }, tile);
+  return isTileSeen({ ...there, halves: [aside + leans, up + leans] }, tile);
 }
 
 /** What a picture asks for of what stands on one plate. */

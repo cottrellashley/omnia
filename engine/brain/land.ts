@@ -18,7 +18,7 @@ import { axesOfPlate } from './layers.ts';
 import { nearest } from './lives.ts';
 import type { Here } from './round.ts';
 import { halvesOf } from './shares.ts';
-import { pixelIn } from './sharpness.ts';
+import { pixelOn } from './sharpness.ts';
 import { between } from './standing.ts';
 import { isTileSeen, type Sight, tilesUpTo } from './tiles.ts';
 
@@ -151,8 +151,11 @@ interface TileAsked {
 /** Finds the tiles of the net, and the pages that raise it. Where the picture shows none of the ground, there is nothing. */
 function landAsked(known: Known, view: View, window: Window, on: GroundOnBall): Asked | undefined {
   const { ball, outside, ground, place } = on;
-  const { date, width } = view;
-  const [metre, pixel, plate] = [1 / width, pixelIn(window), place.plate ?? NO_PLATE];
+  // The net is made for the one tilt. Where the picture still has depth, the ground is only a mark on the ball.
+  if (ball.perspective > 0) return undefined;
+  const { date } = view;
+  const { metre } = ball;
+  const [pixel, plate] = [pixelOn(ball, window), place.plate ?? NO_PLATE];
   // A ground that is no larger than two squares of the net is a speck on the ball.
   if (ground.across * metre < 2 * PIXELS_A_SQUARE * pixel) return undefined;
   const sight: Sight = {
@@ -160,6 +163,7 @@ function landAsked(known: Known, view: View, window: Window, on: GroundOnBall): 
     at: ball.at,
     radius: ball.radius,
     halves: halvesOf(window),
+    perspective: 0,
   };
   const { lowest, highest, coarsest, finest } = ground.heights ?? FLAT;
   const all = between(sight, [lowest, highest], metre);
