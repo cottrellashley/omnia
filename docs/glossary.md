@@ -112,14 +112,15 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A page | One unit of prepared data that can be fetched and unpacked alone. A page of content is named by the hash of what it holds, and a page of the directory by the hash of its address |
 | An address | What a page of the directory speaks of: the release, and a thing, some tiles or a piece of an index in it |
 | A notch | One of the dates that a page speaks of, in order. What the page holds names a date by the count of its notch |
-| A pack | A file that holds many pages, read by byte range. Not used in milestone 1 |
+| A pack | A piece of ground that was cooked beforehand, such as a whole city: its finished pages in one file, with a light recipe of that ground. The build of the page unpacks it |
+| The key of a pack | What says which cook a pack fits. It is the hash of what that cook makes of a small sample |
 | The directory | What says where every page is |
 | An index | A list in the directory that goes by dates, or by letters. It lies in pieces, and the first of them holds what ranks highest |
 | The brain | The part that turns a view into a plan. It runs with no graphics chip |
 | A plan | What to draw for one picture, as a value that can be saved and drawn again |
 | The loader | The part that fetches pages, checks them, and fills the room |
 | A fetcher | A worker of the loader that fetches pages, checks them and unpacks them |
-| A source | Where a fetcher gets its pages from. Files today, and packs perhaps later |
+| A source | Where a fetcher gets its pages from. Files today, and perhaps parts of a larger file later |
 | Under way | Said of a page that was asked for and is not here yet |
 | A wish | A page that a move of the view needs and that is not here. It is asked for first |
 | The gauge | The part of the loader that learns from the pages that come how many bytes may be under way at once |

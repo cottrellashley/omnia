@@ -6,7 +6,7 @@ import { allOf, CODE, lineOf, quotedText, syntaxOf, withoutComments } from './sy
 /** The folders that know kinds of thing, and never particular things. */
 const NAMELESS = ['engine', 'cook', 'contract', 'kit'];
 
-const DATA = /\.(?:json|ya?ml)$/;
+const DATA = /\.(?:json|ya?ml|pack)$/;
 
 /** No id from the block stands in the code. Every id in the block starts with `block:`. */
 export const ids: Check = {

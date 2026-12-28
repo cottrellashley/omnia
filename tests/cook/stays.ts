@@ -1,7 +1,7 @@
 import { OWN_BYTES, STAY_BYTES, STEPS_ACROSS, type Stays } from '../../contract/lives.ts';
 import type { StaysHeader } from '../../contract/pages.ts';
 import { type Directory, directoryOn } from '../../cook/directory/reader.ts';
-import { type Lives, livesOn } from '../../cook/lives/lives.ts';
+import { type Lives, livesOn, pagesOfStays } from '../../cook/lives/lives.ts';
 import type { Standing } from '../../cook/lives/standing.ts';
 import { directoryPage } from '../../cook/page.ts';
 import { type Shelf, shelfInMemory } from '../../cook/shelf.ts';
@@ -14,10 +14,16 @@ export interface CookedLives extends Lives {
   readonly read: Directory;
 }
 
-export async function cookedLives(standing: readonly Standing[]): Promise<CookedLives> {
-  const lives = await livesOn(townCarried(standing), TOWN_RELEASE);
+/** Cooks some that stand on the ball of the town. The pages of any `others` are made before, each group for itself. */
+export async function cookedLives(
+  standing: readonly Standing[],
+  ...others: readonly (readonly Standing[])[]
+): Promise<CookedLives> {
+  const before = await Promise.all(others.map((some) => pagesOfStays(townCarried(some), TOWN_RELEASE)));
+  const made = before.map(({ list }) => list);
+  const lives = await livesOn({ ...townCarried(standing), made }, TOWN_RELEASE);
   if (!lives) throw new Error('Nothing stands here.');
-  const shelf = shelfInMemory(lives.pages);
+  const shelf = shelfInMemory([...before.flatMap(({ files }) => files), ...lives.pages]);
   for (const page of lives.directory) shelf.put(await directoryPage(page));
   return { ...lives, shelf, read: readOnce(directoryOn(shelf, TOWN_RELEASE.name)) };
 }

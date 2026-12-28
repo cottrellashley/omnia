@@ -15,7 +15,7 @@ import { addSpan, compareDates, type ExactDate, spanBetween, spanOf } from '../.
 import type { DateWithDoubt } from '../../contract/time/given.ts';
 import { notchAt } from '../../contract/time/notches.ts';
 import { CannotCook } from '../../cook/cannot.ts';
-import { livesOn } from '../../cook/lives/lives.ts';
+import { livesOn, pagesOfStays } from '../../cook/lives/lives.ts';
 import type { Shape, Standing, Stands } from '../../cook/lives/standing.ts';
 import { faultsIn } from '../../cook/prove.ts';
 import { randomWholes } from '../random.ts';
@@ -57,83 +57,104 @@ function isIn({ face, level, x, y }: Tile, place: Pick<Told, 'face' | 'across' |
   return place.face === face && Math.floor(place.across * tiles) === x && Math.floor(place.up * tiles) === y;
 }
 
+/** What has been cooked of a town, with all its pages of stays read. */
+interface Opened {
+  readonly onShelf: CookedLives;
+  readonly pages: ReadonlyMap<string, OpenedPage>;
+}
+
+interface OpenedPage {
+  readonly header: StaysHeader;
+  readonly stays: Stays;
+  readonly told: readonly Told[];
+}
+
+async function opening(onShelf: CookedLives): Promise<Opened> {
+  const names = [...onShelf.there, ...onShelf.pages.map(({ name }) => name)];
+  const open = await Promise.all(
+    names.map(async (name) => {
+      const page = await opened(onShelf.shelf, name);
+      if (!('stays' in page)) throw new Error('This is no page of stays.');
+      return [name, { ...page, told: toldBy(page.header, page.stays) }] as const;
+    }),
+  );
+  return { onShelf, pages: new Map(open) };
+}
+
+/** Everybody that the pages for a tile have there on a date. */
+async function thereIn({ onShelf, pages }: Opened, tile: Tile, date: ExactDate): Promise<Told[]> {
+  const lives = { of: 'block:town/ball', ...onShelf.outside };
+  const named = await staysNamed(onShelf.read, lives, tile, date);
+  return named.flatMap(({ page }) => {
+    const { stays, told } = pages.get(page) as OpenedPage;
+    const reached = notchAt(stays.dates, date);
+    return told.filter(({ start, end }) => start <= reached && reached < end);
+  });
+}
+
+/** Looks for many of a town from beside them, and finds each. */
+async function foundFromBeside(town: readonly InTown[], known: Opened, rounds: number): Promise<void> {
+  for (let round = 0; round < rounds; round += 1) {
+    const one = town[whole(0, town.length)] as InTown;
+    const tile = tileAt(shareOf(besides(one.way, one.reach)), levelOfStay(RADIUS, one.size) + whole(0, 6));
+    const there = await thereIn(known, tile, one.life.start.date);
+    expect(there.map(({ number }) => number)).toContain(one.number);
+  }
+}
+
+/** Reads many tiles on many dates, and holds who is there against the recipe. It gives how many it has found. */
+async function foundAgain(town: readonly InTown[], known: Opened, rounds: number): Promise<number> {
+  const { coarsest, finest } = known.onShelf.outside;
+  const places = town.map(({ way }) => shareOf(way));
+  const sizes = Float64Array.from(town, ({ size }) => size);
+  const isThere = (number: number, date: ExactDate) => {
+    const { start, end } = (town[number] as InTown).life;
+    return compareDates(start.date, date) <= 0 && (!end || compareDates(date, end.date) < 0);
+  };
+  let found = 0;
+  for (let round = 0; round < rounds; round += 1) {
+    const level = whole(coarsest - 2, finest + 3);
+    const tile = tileAt(places[whole(0, town.length)] as Told, level);
+    const { life } = town[whole(0, town.length)] as InTown;
+    // The very instant at which something comes or goes, one nanosecond before it, and one after.
+    const at = whole(0, 2) === 0 ? (life.end?.date ?? TOWN_RELEASE.present) : life.start.date;
+    const near = addSpan(at, spanOf(BigInt(whole(-1, 2))));
+    // No view goes beyond the present.
+    const date = compareDates(near, TOWN_RELEASE.present) > 0 ? TOWN_RELEASE.present : near;
+    // What is kept under tiles of this level or of a coarser one is larger than a pixel of the next finer level.
+    const least = pixelAt(RADIUS, level + 1);
+    const expected = [...sizes.keys()].filter((number) => {
+      return (sizes[number] as number) > least && isIn(tile, places[number] as Told) && isThere(number, date);
+    });
+    const there = await thereIn(known, tile, date);
+    const inTile = there.filter((one) => (sizes[one.number] as number) > least && isIn(tile, one));
+    expect(inTile.map(({ number }) => number).sort((a, b) => a - b)).toEqual(expected);
+    expect(there.every(({ number }) => isThere(number, date))).toBe(true);
+    found += expected.length;
+  }
+  return found;
+}
+
 describe('the town', { timeout: 60_000 }, () => {
   let town: readonly InTown[];
-  let onShelf: CookedLives;
-  let pages: ReadonlyMap<
-    string,
-    { readonly header: StaysHeader; readonly stays: Stays; readonly told: readonly Told[] }
-  >;
+  let known: Opened;
 
   beforeAll(async () => {
     town = townsfolk();
-    onShelf = await cookedLives(town);
-    const open = await Promise.all(
-      onShelf.pages.map(async ({ name }) => {
-        const page = await opened(onShelf.shelf, name);
-        if (!('stays' in page)) throw new Error('This is no page of stays.');
-        return [name, { ...page, told: toldBy(page.header, page.stays) }] as const;
-      }),
-    );
-    pages = new Map(open);
+    known = await opening(await cookedLives(town));
   });
 
   test('is found from beside it as well, by whoever looks at the ground that it leans over', async () => {
-    for (let round = 0; round < 2_000; round += 1) {
-      const one = town[whole(0, town.length)] as InTown;
-      const tile = tileAt(shareOf(besides(one.way, one.reach)), levelOfStay(RADIUS, one.size) + whole(0, 6));
-      const there = await thereIn(tile, one.life.start.date);
-      expect(there.map(({ number }) => number)).toContain(one.number);
-    }
+    await foundFromBeside(town, known, 2_000);
   });
 
-  /** Everybody that the pages for a tile have there on a date. */
-  async function thereIn(tile: Tile, date: ExactDate): Promise<Told[]> {
-    const lives = { of: 'block:town/ball', ...onShelf.outside };
-    const named = await staysNamed(onShelf.read, lives, tile, date);
-    return named.flatMap(({ page }) => {
-      const { stays, told } = pages.get(page) as { stays: Stays; told: readonly Told[] };
-      const reached = notchAt(stays.dates, date);
-      return told.filter(({ start, end }) => start <= reached && reached < end);
-    });
-  }
-
   test('is found again, on any date and in any tile, by whoever reads the directory', async () => {
-    const places = town.map(({ way }) => shareOf(way));
-    const sizes = Float64Array.from(town, ({ size }) => size);
-    const isThere = (number: number, date: ExactDate) => {
-      const { start, end } = (town[number] as InTown).life;
-      return compareDates(start.date, date) <= 0 && (!end || compareDates(date, end.date) < 0);
-    };
-    let found = 0;
-    for (let round = 0; round < 300; round += 1) {
-      const level = whole(onShelf.outside.coarsest - 2, onShelf.outside.finest + 3);
-      const tile = tileAt(places[whole(0, town.length)] as Told, level);
-      const { life } = town[whole(0, town.length)] as InTown;
-      // The very instant at which something comes or goes, one nanosecond before it, and one after.
-      const at = whole(0, 2) === 0 ? (life.end?.date ?? TOWN_RELEASE.present) : life.start.date;
-      const near = addSpan(at, spanOf(BigInt(whole(-1, 2))));
-      // No view goes beyond the present.
-      const date = compareDates(near, TOWN_RELEASE.present) > 0 ? TOWN_RELEASE.present : near;
-      // What is kept under tiles of this level or of a coarser one is larger than a pixel of the next finer level.
-      const least = pixelAt(RADIUS, level + 1);
-      const expected = [...sizes.keys()].filter((number) => {
-        return (
-          (sizes[number] as number) > least && isIn(tile, places[number] as Told) && isThere(number, date)
-        );
-      });
-      const there = await thereIn(tile, date);
-      const inTile = there.filter((one) => (sizes[one.number] as number) > least && isIn(tile, one));
-      expect(inTile.map(({ number }) => number).sort((a, b) => a - b)).toEqual(expected);
-      expect(there.every(({ number }) => isThere(number, date))).toBe(true);
-      found += expected.length;
-    }
-    expect(found).toBeGreaterThan(10_000);
+    expect(await foundAgain(town, known, 300)).toBeGreaterThan(10_000);
   });
 
   test('has no page that is too full, and nobody in more than three', () => {
     const copies = new Uint8Array(town.length);
-    for (const { header, told } of pages.values()) {
+    for (const { header, told } of known.pages.values()) {
       expect(header.entries).toBeLessThanOrEqual(STAYS_A_PAGE);
       expect(header.shapes).toBeLessThanOrEqual(SHAPES_A_PAGE);
       const faces = told.reduce((sum, { number }) => sum + (town[number]?.shape?.faces ?? 0), 0);
@@ -142,27 +163,27 @@ describe('the town', { timeout: 60_000 }, () => {
     }
     expect(copies.every((many) => many >= 1 && many <= 3)).toBe(true);
     expect(copies.reduce((sum, many) => sum + many, 0) / town.length).toBeLessThan(1.5);
-    for (const { entries } of onShelf.directory) {
+    for (const { entries } of known.onShelf.directory) {
       const [entry] = entries as readonly LivesEntry[];
       expect(entry?.pages.length).toBeLessThanOrEqual(256);
     }
   });
 
   test('says the same of whoever lies in two pages, in both of them', () => {
-    const known = new Map<number, unknown>();
-    for (const { header, told } of pages.values()) {
+    const seen = new Map<number, unknown>();
+    for (const { header, told } of known.pages.values()) {
       // Each page counts along its own dates, and has a list of models of its own.
       for (const { start: _, end: __, began: ___, model, ...one } of told) {
         const same = { ...one, model: header.models[model] };
-        if (known.has(one.number)) expect(same).toEqual(known.get(one.number));
-        known.set(one.number, same);
+        if (seen.has(one.number)) expect(same).toEqual(seen.get(one.number));
+        seen.set(one.number, same);
       }
     }
-    expect(known.size).toBe(town.length);
+    expect(seen.size).toBe(town.length);
   });
 
   test('stands where the recipe says, turned as it says', () => {
-    for (const { header, told } of pages.values()) {
+    for (const { header, told } of known.pages.values()) {
       const one = told[whole(0, told.length)] as Told;
       const { way, facing, size, height } = town[one.number] as InTown;
       const { face, across, up } = one;
@@ -193,9 +214,21 @@ describe('the town', { timeout: 60_000 }, () => {
   });
 
   test('gets the same names on every machine', async () => {
-    await expect(namesOn(onShelf.shelf)).toMatchFileSnapshot('names/town.txt');
+    await expect(namesOn(known.onShelf.shelf)).toMatchFileSnapshot('names/town.txt');
   });
 });
+
+test('a town whose pages were made at three times is found again as one that was cooked at once', async () => {
+  const town = townsfolk(20_000);
+  // The large ones, those in the west, and all others. So the three differ in how deep they go, and in where they lie.
+  const [large = [], ...others] = [0, 1, 2].map((part) => {
+    return town.filter(({ size, spot }) => part === (size > 20 ? 0 : spot[0] < 0 ? 1 : 2));
+  });
+  for (const some of [large, ...others]) expect(some.length).toBeGreaterThan(200);
+  const known = await opening(await cookedLives(large, ...others));
+  expect(await foundAgain(town, known, 200)).toBeGreaterThan(1_000);
+  await foundFromBeside(town, known, 500);
+}, 60_000);
 
 describe('where faces of the cube meet', { timeout: 60_000 }, () => {
   test('everybody is found from the other face too', async () => {
@@ -275,6 +308,20 @@ describe('a smaller town', { timeout: 60_000 }, () => {
       .sort((a, b) => a.at - b.at)
       .map(({ one }) => one);
     expect((await namesOf(shuffled)).sort()).toEqual((await namesOf(town)).sort());
+  });
+
+  test('has each of its pages once where all of it lasts through a cut in time', async () => {
+    const start = { date: dateOf(1_800), doubt };
+    const lasting = town.map((one): Standing => ({ ...one, life: { start } }));
+    const names = await namesOf(lasting);
+    expect(names.length).toBeGreaterThan(10);
+    expect(new Set(names).size).toBe(names.length);
+    // One that comes later parts the dates of its own page alone.
+    const later = { start: { date: dateOf(1_900), doubt } };
+    const [first, ...others] = lasting as [Standing, ...Standing[]];
+    const { list } = await pagesOfStays(townCarried([{ ...first, life: later }, ...others]), TOWN_RELEASE);
+    const pages = list.pages.map(({ entry }) => entry.page);
+    expect(pages.length - new Set(pages).size).toBeLessThanOrEqual(1);
   });
 
   test('keeps the names of nearly all its pages when one more comes', async () => {
