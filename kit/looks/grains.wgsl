@@ -10,19 +10,14 @@
 fn grain_of(look: u32, spot: Spot, mapped: f32) -> vec4f {
   let comes = smoothstep(1.5, 5, mapped / spot.pixel);
   if comes <= 0 { return vec4f(0); }
-  return comes * pattern_of(look, spot, mapped);
+  return comes * much_of_pattern(look) * pattern_of(look, spot, mapped);
 }
 // The looks by themselves end at about this size, as a map with such pixels would.
 const LOOKS_END = 0.0002;
 
 // Ground that has been struck for as long as it is there.
 fn struck_grain(spot: Spot, mapped: f32) -> vec4f {
-  return pitted(spot, mapped, 0.055, 1);
-}
-
-// The same under dust, which has half filled the craters and smoothed what lies between them.
-fn dusty_grain(spot: Spot, mapped: f32) -> vec4f {
-  return pitted(spot, mapped, 0.04, 0.5);
+  return pitted(spot, mapped, 0.055);
 }
 
 // Ice that slides and tears: long narrow cracks, and soft hills between them.
@@ -61,7 +56,7 @@ const FROM_PIXELS = 22.0;
 
 // Craters of every size that lies between a pixel of the map and one of the picture, on rough ground. No more than seven
 // sizes are asked at once, so it looks at 56 cells at most.
-fn pitted(spot: Spot, mapped: f32, steep: f32, deep: f32) -> vec4f {
+fn pitted(spot: Spot, mapped: f32, steep: f32) -> vec4f {
   let hilly = 0.16 / mapped;
   let rough = hills_on_hills(hilly * spot.at, hilly * spot.pixel, 4, 0.17);
   var sum = vec4f(steep * rough.xyz, 0.1 * rough.w);
@@ -76,7 +71,7 @@ fn pitted(spot: Spot, mapped: f32, steep: f32, deep: f32) -> vec4f {
     let seen = saturate(2 - FROM_PIXELS * spot.pixel * often) * saturate(1.6 * (rung - coarsest)) * saturate(7 - finest + rung);
     if seen <= 0 { continue; }
     let one = craters(often * spot.at + 0.012 * rough.xyz, often, u32(rung) + 3);
-    sum += seen * saturate(2 - often / MOST_OFTEN) * deep * vec4f(one.xyz, 0.5 * min(one.w, 0) + 0.7 * max(one.w, 0));
+    sum += seen * saturate(2 - often / MOST_OFTEN) * vec4f(one.xyz, 0.5 * min(one.w, 0) + 0.7 * max(one.w, 0));
   }
   return sum;
 }
