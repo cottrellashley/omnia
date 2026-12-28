@@ -27,7 +27,10 @@ export type Spread = { readonly ball: Ball } | { readonly disc: Disc } | { reado
 export interface Ball {
   /** Nothing lies farther out. */
   readonly radius: number;
-  /** Half of all lies nearer to the middle than this, ever closer together. Without this, the ball is filled evenly. */
+  /**
+   * Half of all lies nearer to the middle than this, ever closer together, and the ball thins out to nothing at its edge.
+   * Without this, it is filled evenly and its edge is sharp.
+   */
   readonly half?: number;
 }
 
@@ -75,8 +78,11 @@ export function spread(dating: Dating): Reader<Spread> {
   });
 }
 
+/** Half of what thins out to nothing at its edge lies nearer to the middle than this, as a share of its radius. */
+const EVENEST = Math.sqrt(1 - Math.sqrt(1 / 2));
+
 const ball = andThen(record<Ball>({ radius: metres, half: optional(metres) }), (ball, given) => {
-  return withHalf(ball, [0, ball.radius * Math.sqrt(1 / 2)], given);
+  return withHalf(ball, [0, ball.radius * EVENEST], given);
 });
 
 function disc(dating: Dating): Reader<Disc> {

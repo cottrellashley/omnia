@@ -63,7 +63,7 @@ material: plasma
 seed: 1
 count: 100
 each: { radius: { least: 1, most: 2 } }
-spread: { ball: { radius: 1000, half: 900 } } # says: Half of all cannot lie within 900 metres here. Give less than 707, or leave "half" out for an even spread.
+spread: { ball: { radius: 1000, half: 900 } } # says: Half of all cannot lie within 900 metres here. Give less than 541, or leave "half" out for an even spread.
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---

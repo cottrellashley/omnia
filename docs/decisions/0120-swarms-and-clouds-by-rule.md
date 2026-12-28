@@ -13,7 +13,7 @@
 
 | Shape | What it is for | Where the members lie |
 |---|---|---|
-| `ball` | A cluster, the bulge of a galaxy, a halo of comets | Evenly in the ball. With a `half`, the share within the distance r is the square of r / (r + a), and a follows from the half |
+| `ball` | A cluster, the bulge of a galaxy, a halo of comets | Evenly in the ball, up to a sharp edge. With a `half`, it is fullest in the middle and thins out to nothing at its edge. For a radius of 1, with v for r (1 + a) / (r + a), the share within r is then 1 - (1 - v²)², and a follows from the half |
 | `disc` | A galaxy, a belt, a ring | Evenly over its face, up to a sharp edge. With a `half`, it is fullest in the middle and thins out to nothing at its edge. For a radius of 1, with s for r², the share within r is then s ((1 + c)² / (s + c) - c), and c follows from the half. Across the plane, the share goes as z / √(z² + h²), up to ten times h |
 | `web` | The galaxies of our part of the universe | In sheets and threads round empty places. The middles of the empty places are strewn by the seed, `voids` apart, and each member lies where two, three or four of them are equally far |
 
