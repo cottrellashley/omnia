@@ -284,7 +284,7 @@ function mapOnGlobe(terms: Terms): Reader<MapOnGlobe> {
     ...ofAnyKind('map on a globe', terms, 'detail', 'plates', 'picture', 'layers'),
     detail: metres,
     plates: optional(eachNamed(plate(terms), 0), []),
-    picture: optional(mapPicture),
+    picture: optional(mapPicture(terms)),
     layers: optional(eachNamed(layer(terms)), []),
   });
   return andThen(fields, (map, given) => {

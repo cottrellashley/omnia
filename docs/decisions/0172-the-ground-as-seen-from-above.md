@@ -7,7 +7,7 @@
 
 ## Decision
 
-**A map may have a picture under its layers.** The recipe gives it in `picture`, for the whole life of that map. It shows the land. Where there is water, the look of the body itself shows. A tile of it tells these for each place:
+**A map may have a picture under its layers.** The recipe gives it in `picture`. It shows for the whole life of that map, and its sheets can have years of their own ([D-0186](0186-the-ground-from-above-by-date.md)). It shows the land. Where there is water, the look of the body itself shows. A tile of it tells these for each place:
 
 | What | How finely |
 |---|---|
@@ -42,7 +42,6 @@ Every file is named with the first 32 digits of its SHA-256, so a recipe says wh
 
 - Folding loses what an eye hardly sees. A picture cannot be got back from its folded sheet as it was drawn.
 - When the steps of a colour change, every folded sheet has to be made anew from the drawn ones. Those lie on the machine of whoever made them. `tools/bodies` makes the ones of the planets again out of the maps of NASA and the USGS.
-- A picture has one look for the whole life of its map. A crossing from one picture to another by date is still to come.
 - Each map in the repository stays in its history, also after it is replaced. So a map goes in when it is right.
 
 ## What it changes

@@ -222,6 +222,11 @@ export interface LayerSeen {
   readonly state?: string;
   /** The axes that its tiles are cut along: those of the ground, turned with the plate. */
   readonly axes: AxesSeen;
+  /**
+   * Whether it lies under the picture of the ground. That is so where its map began before the one with the picture. All
+   * such layers stand before the others.
+   */
+  readonly isBeneath?: true;
 }
 
 /** A whole globe that is drawn from tiles. */
@@ -235,12 +240,18 @@ export interface Globe {
   /** The axes of its ground. */
   readonly axes: AxesSeen;
   /**
-   * The land as it is seen from above, under all the layers. It is its own look, and beyond its shores the body itself
-   * shows. A grid of it is a page with a picture, and never `whole`.
+   * The land as it is seen from above. It lies over the layers of the maps that began before its own, and under all others.
+   * It is its own look, and beyond its shores the body itself shows. A grid of it is a page with a picture, and never
+   * `whole`.
    */
-  readonly picture?: TiledLayer;
+  readonly picture?: PictureSeen;
   /** The layers that are shown, from the lowest up. Where none lies, the picture shows, or else the body itself. */
   readonly layers: readonly TiledLayer[];
+}
+
+export interface PictureSeen extends TiledLayer {
+  /** While it comes in, how much of it shows over what lies under it: more than 0, and less than 1. */
+  readonly come?: number;
 }
 
 export interface TiledLayer extends LayerSeen {

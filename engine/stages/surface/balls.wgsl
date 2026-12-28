@@ -35,6 +35,9 @@ struct Ball {
   under: f32,
   // Whether plants grow on its land: 1 or 0.
   living: f32,
+  // How many of its layers lie under that picture, from the lowest up, and how much of the picture shows over them.
+  beneath: u32,
+  pictured: f32,
   // What lies in the sky over it.
   @align(16) sky: Sky,
 }
@@ -268,22 +271,59 @@ fn is_missing(which: u32, spot: Ground) -> bool {
 
 // What the ground shows at a spot of a ball. How it leans is told along the axes of the picture.
 //
-// It keeps nothing for each layer: where every pixel has lists of its own, some chips take a quarter longer for the whole
-// picture.
+// It goes from the top down, so that no look is worked out that something else hides: the clouds, the layers, the picture
+// from above, the layers that lie under that one, and at last the body itself.
 fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) -> Skin {
   let up = spot.up;
   let axes = balls[ball].axes;
-  let north = dot(up, axes[2]);
-  let seen_at = pixel / max(pow(square, 0.75), 0.1);
+  let bare = Spot(up * axes, dot(up, axes[2]), pixel / max(pow(square, 0.75), 0.1), square);
   var skin = Skin(vec3f(0), 0, vec3f(0), 1, vec3f(0));
-  // From the top down, so that no look is worked out that something else hides.
   var left = 1.0;
   if balls[ball].sky.share > 0 {
-    let over = clouds(Spot(up * axes, north, seen_at, square), balls[ball].sky);
+    let over = clouds(bare, balls[ball].sky);
     skin = added(skin, over, axes, over.hides);
     left -= over.hides;
   }
-  for (var above = balls[ball].layers; above > 0 && left > 0.002; above -= 1) {
+  let beneath = select(0u, balls[ball].beneath, PICTURED);
+  add_layers(&skin, &left, ball, vec2u(beneath, balls[ball].layers), spot, toward, bare, pixel);
+  if left <= 0.002 { return skin; }
+  var seen = FromAbove();
+  if PICTURED { seen = picture_at(ball, spot, toward, square, pixel); }
+  var ground = matt(vec3f(0));
+  // Land in a picture hides the body, so nobody works out how that one looks there.
+  if !hides_body(seen) {
+    let changed = balls[ball].changed;
+    ground = skin_of(balls[ball].look, bare);
+    if changed < 1 { ground = mixed(skin_of(balls[ball].look_before, bare), ground, changed); }
+  }
+  if PICTURED && seen.share > 0 {
+    let share = left * seen.share;
+    seen.share = 1;
+    skin = added(skin, with_picture(ground, seen, up * axes, pixel, balls[ball].living), axes, share);
+    left -= share;
+    if left <= 0.002 { return skin; }
+    add_layers(&skin, &left, ball, vec2u(0, beneath), spot, toward, bare, pixel);
+  }
+  return added(skin, ground, axes, left);
+}
+
+// Adds some layers of a ball, from the top down: those from the first of two places in its list up to the second. `left` is
+// how much still shows of what lies under them.
+//
+// It keeps nothing for each layer: where every pixel has lists of its own, some chips take a quarter longer for the whole
+// picture.
+fn add_layers(
+  skin: ptr<function, Skin>,
+  left: ptr<function, f32>,
+  ball: u32,
+  places: vec2u,
+  spot: Ground,
+  toward: vec3f,
+  bare: Spot,
+  pixel: f32,
+) {
+  let up = spot.up;
+  for (var above = places.y; above > places.x && *left > 0.002; above -= 1) {
     let layer = layers[balls[ball].first + above - 1];
     var covers = 0.0;
     // Of the sheets that meet here, the one that covers the most says how the ground looks.
@@ -293,7 +333,7 @@ fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) ->
       if dot(up, sheets[which].round.xyz) < sheets[which].round.w { continue; }
       let turned = carriers[sheets[which].carrier].axes;
       let on = on_carrier(sheets[which].carrier, spot);
-      let cover = cover_of(which, balls[ball].tiled, Under(up * turned, on, toward * turned, square, pixel));
+      let cover = cover_of(which, balls[ball].tiled, Under(up * turned, on, toward * turned, bare.square, pixel));
       if cover > most {
         most = cover;
         by = which;
@@ -303,24 +343,11 @@ fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) ->
     }
     if covers <= 0 { continue; }
     let turned = carriers[sheets[by].carrier].axes;
-    let one = skin_of(sheets[by].look, Spot(up * turned, north, seen_at, square));
-    let share = left * covers * one.hides;
-    skin = added(skin, one, turned, share);
-    left -= share;
+    let one = skin_of(sheets[by].look, Spot(up * turned, bare.north, bare.pixel, bare.square));
+    let share = *left * covers * one.hides;
+    *skin = added(*skin, one, turned, share);
+    *left -= share;
   }
-  if left <= 0.002 { return skin; }
-  var seen = FromAbove();
-  if PICTURED { seen = picture_at(ball, spot, toward, square, pixel); }
-  var ground = matt(vec3f(0));
-  // Land in a picture hides the body, so nobody works out how that one looks there.
-  if !hides_body(seen) {
-    let bare = Spot(up * axes, north, seen_at, square);
-    let changed = balls[ball].changed;
-    ground = skin_of(balls[ball].look, bare);
-    if changed < 1 { ground = mixed(skin_of(balls[ball].look_before, bare), ground, changed); }
-  }
-  if PICTURED && seen.share > 0 { ground = with_picture(ground, seen, up * axes, pixel, balls[ball].living); }
-  return added(skin, ground, axes, left);
 }
 
 // Adds a share of one more skin, which tells how it leans along axes of its own.

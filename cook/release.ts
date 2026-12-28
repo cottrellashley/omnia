@@ -291,7 +291,7 @@ async function makeOutsides(
 /** What lies on the tiles of a map beside its layers, at every level, and what it rests on. */
 interface Beside extends Pick<Making, 'from'> {
   readonly sort: 'picture' | 'heights';
-  readonly levels: readonly DrawnLayer[];
+  readonly levels: readonly (readonly DrawnLayer[])[];
 }
 
 /** The picture of a map. And the heights of a piece of ground, which lie on the map of what covers it. */
@@ -303,7 +303,11 @@ async function besideLayers(block: Block, cut: MapToCut, memory: Memory): Promis
   ];
   if (ground?.name === map.name) {
     const levels = await drawnHeights(block, ground, memory);
-    beside.push({ sort: 'heights', levels, from: heightsRestOn(block, ground) });
+    beside.push({
+      sort: 'heights',
+      levels: levels.map((layer) => [layer]),
+      from: heightsRestOn(block, ground),
+    });
   }
   // One without any level stays here as well: that it has none also follows from what it rests on.
   return beside;
@@ -313,13 +317,13 @@ async function besideLayers(block: Block, cut: MapToCut, memory: Memory): Promis
 function withBeside(levels: readonly (readonly DrawnLayer[])[], beside: readonly Beside[]): DrawnLayer[][] {
   const count = Math.max(levels.length, ...beside.map(({ levels }) => levels.length));
   return Array.from({ length: count }, (_, level) => {
-    return [...(levels[level] ?? []), ...beside.flatMap(({ levels }) => levels.slice(level, level + 1))];
+    return [...(levels[level] ?? []), ...beside.flatMap(({ levels }) => levels[level] ?? [])];
   });
 }
 
 function makingOf({ sort, levels, from }: Beside): Making {
-  const tiles = levels.flatMap(({ drawn }) => drawn.flatMap(({ tiles }) => tiles));
-  return { sort, pages: tiles.map(({ page }) => page), from };
+  const tiles = levels.flat().flatMap(({ drawn }) => drawn.flatMap(({ tiles }) => tiles));
+  return { sort, pages: [...new Set(tiles.map(({ page }) => page))], from };
 }
 
 /** What the tiles of a map were made from. Those that show one stretch of a layer rest on the same pieces. */

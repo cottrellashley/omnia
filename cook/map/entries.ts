@@ -10,6 +10,11 @@ import { type Key, levelsInTime } from './keys.ts';
 export interface DrawnLayer {
   readonly layer: string;
   readonly plate?: string;
+  /**
+   * Whether it tells a tile, which is given in one word. Without this it tells every tile. A picture has some lots of tiles
+   * that change on dates of their own. Then each lot is told by one of these, and they all go by one name.
+   */
+  tells?(tile: string): boolean;
   readonly keys: readonly Key[];
   /** The first instant that the last key does not serve. */
   readonly end: ExactDate;
@@ -61,10 +66,11 @@ interface ToldTile {
 }
 
 /** Tells all that there is to say of a layer on any tile of its level, at every level in time. */
-function tellerOf({ layer, plate, keys, end, drawn }: DrawnLayer): (tile: Tile) => ToldTile {
+function tellerOf({ layer, plate, keys, end, drawn, tells }: DrawnLayer): (tile: Tile) => ToldTile {
   const levels = levelsInTime(keys, end);
   const lookers = drawn.map(lookerInto);
   return (tile) => {
+    if (tells && !tells(wordOf(tile))) return { tile, entries: [], hasPage: false };
     const shown = lookers.map((look) => look(tile));
     const entries: TileEntry[] = [];
     for (const [halved, kept] of levels.entries()) {

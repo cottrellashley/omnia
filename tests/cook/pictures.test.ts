@@ -168,6 +168,54 @@ function middleOf(tile: Tile, column: number, row: number): Direction {
   return [sum[0] / length, sum[1] / length, sum[2] / length];
 }
 
+describe('a picture with a sheet for some years', () => {
+  /** All of the first face in another colour, and a piece of its finer ground, which is always the same. */
+  const [WHOLE, FINER] = [FACES_WHOLE[0] as OnSheet, SHEETS[6] as OnSheet];
+  const folder = ownFolder();
+  let still: Cooked;
+  let dated: Cooked;
+  beforeAll(async () => {
+    const usual = drawSheets(folder, ground, [...FACES_WHOLE, FINER]);
+    const [old] = drawSheets(`${folder}/old`, (way) => ({ ...ground(way), colour: [90, 90, 90] }), [WHOLE]);
+    const other = { ...(old as DrawnSheet), colour: `old/${old?.colour}`, ground: `old/${old?.ground}` };
+    const inTime = { sheets: { [usual.length]: { life: { start: 1300, end: 1500 }, takes: '20 years' } } };
+    const worldOf = (sheets: readonly PictureSheet[], dated = {}) => {
+      const map = { of: GLOBE, source: 'block:small/made-up', detail: 1e4 };
+      const recipe = pictureRecipe(folder, map, sheets, dated);
+      return worldIn([{ path: `${folder}/world.yaml`, text: SMALL }, recipe]);
+    };
+    still = await cooked(worldOf(usual));
+    dated = await cooked(worldOf([...usual, other], inTime));
+  });
+
+  const saidOf = async ({ directory }: Cooked) => {
+    const pages = await tilePagesOf(directory, { of: GLOBE, name: 'from above', finest: 1 });
+    const entries = pages.flatMap(({ entries = [] }) => entries).filter(({ layer }) => layer === 'picture');
+    return Map.groupBy(entries, ({ tile }) => wordOf(tile));
+  };
+
+  test('says of a tile that never changes what it says without that sheet', async () => {
+    const [before, now] = [await saidOf(still), await saidOf(dated)];
+    expect([...now.keys()].sort()).toEqual([...before.keys()].sort());
+    const other = wordOf(WHOLE);
+    for (const [tile, said] of now) if (tile !== other) expect(said).toEqual(before.get(tile));
+    expect(await faultsIn(dated.world, dated.shelf)).toEqual([]);
+  });
+
+  test('has one page more, and names it for the years in which it shows', async () => {
+    const pagesOf = ({ record }: Cooked) => {
+      return record.makings.filter(({ sort }) => sort === 'picture').flatMap(({ pages }) => pages);
+    };
+    const before = new Set(pagesOf(still));
+    const added = pagesOf(dated).filter((page) => !before.has(page));
+    expect(added).toHaveLength(1);
+    const [finest] = (await saidOf(dated)).get(wordOf(WHOLE)) ?? [];
+    const cuts = (finest?.cuts ?? []).map((cut) => ('page' in cut ? cut.page : ''));
+    // It is on its way there, is there, is on its way back, and is gone.
+    expect(cuts.map((page) => page === added[0])).toEqual([false, false, true, true, false]);
+  });
+});
+
 describe('a sheet that is not as its recipe says', () => {
   const folder = ownFolder();
   const [sheet, ...others] = drawSheets(folder, ground, FACES_WHOLE) as [DrawnSheet, ...DrawnSheet[]];
