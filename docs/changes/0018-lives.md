@@ -50,7 +50,7 @@ Done:
 
 Next, in this order: ferries and ships, cars, lamps, people, leaves and branches close by, the seasons, and how a crowd looks while time races.
 
-Parked, until New York is there: **the built-up shape**. It is made and proved in the cook, with its place in the contract, and nothing draws it. It is not in `main`, because nobody would use it there. It lies in the history of `main` at commit `7915599`, with its decision note D-0133 and a list of what is left to do.
+Parked, until New York is there: **the built-up shape**. It is made and proved in the cook, with its place in the contract, and nothing draws it. It is not in `main`, because nobody would use it there. It lies in the history of `main` at commit `7915599`, with its decision note D-0133 and a list of what is left to do. The commit after that one, `981061c`, took it out, so `git revert 981061c` brings all of it back.
 
 ## Do not
 
