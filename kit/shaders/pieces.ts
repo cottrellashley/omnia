@@ -10,6 +10,7 @@ import filesCode from './files.wgsl?raw';
 import filledCode from './filled.wgsl?raw';
 import hillsCode from './hills.wgsl?raw';
 import laidCode from './laid.wgsl?raw';
+import leavesCode from './leaves.wgsl?raw';
 import livesCode from './lives.wgsl?raw';
 import mappedCode from './mapped.wgsl?raw';
 import nearCode from './near.wgsl?raw';
@@ -72,9 +73,13 @@ export const FILES = { file: 'kit/shaders/files.wgsl', code: filesCode };
 /** How a tree stands. A shader that uses it is given `LIVES` and `CROWDS` as well. */
 export const TREES = { file: 'kit/shaders/trees.wgsl', code: treesCode };
 
+/** Where the leaves and the branches of a crown are, by rule. */
+export const LEAVES = { file: 'kit/shaders/leaves.wgsl', code: leavesCode };
+
 /**
- * A shader by itself, which paints the crowns of trees, so many of them and so many pixels across. Each takes so many
- * strips of four corners. There are so many smaller copies of all of them.
+ * A shader that paints the crowns of trees, so many of them and so many pixels across. It is given `LEAVES`. Each crown
+ * takes so many strips of four corners. There are so many smaller copies of all of them, and a list with room for so many
+ * of the leaves of each that show from outside.
  */
 export const CROWNS = {
   file: 'kit/shaders/crowns.wgsl',
@@ -83,6 +88,7 @@ export const CROWNS = {
   side: 256,
   copies: 7,
   strips: 14 + 112 * 240,
+  shown: 8192,
 } as const;
 
 /** The pictures of the cover reach so many times as far as the picture itself, to every side. */

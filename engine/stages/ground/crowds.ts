@@ -31,6 +31,9 @@ export interface CrowdsStage extends DrawCrowds, Pick<GroundStage, 'between'>, P
   take(plan: Plan, held: TablesHeld & CrowdsHeld, pixels: readonly [across: number, down: number]): void;
 }
 
+/** No crown looks more than so many times as wide as its tree is high, not even where it stands near to the eye. */
+const WIDEST = 2;
+
 /** The rows of crowds stand in the slot of the faces of their page, so there is room for so many. */
 export const ROWS_A_SLOT = (FACES_A_PAGE * BYTES_A_FACE) / BYTES_A_ROW;
 
@@ -73,7 +76,13 @@ export async function buildCrowds(
   const rowOfSlot = new Uint32Array(slots);
   let between: CrowdsStage['between'];
   return {
-    who: files.who,
+    who: {
+      name: files.who.name,
+      work(pass) {
+        files.who.work(pass);
+        trees.find(pass);
+      },
+    },
     get between() {
       return between;
     },
@@ -84,6 +93,7 @@ export async function buildCrowds(
       /** How far the ground in the middle of the picture lies from the middle of the body. */
       const ground = Math.hypot(...middle);
       const [stood, blocks]: [Drawn[], BlocksDrawn[]] = [[], []];
+      let highest = 0;
       for (const { of, metre, risen, comesOut, pages } of plan.stays) {
         for (const { page, radius } of pages) {
           const [slot, row, crowds] = [held.stays(page), numbers.rowOf(page), held.crowds(page)];
@@ -95,15 +105,19 @@ export async function buildCrowds(
             between = between ? [Math.min(between[0], low), Math.max(between[1], high)] : [low, high];
           }
           const first = slot * ROWS_A_SLOT + crowds.behind;
-          if (crowds.trees > 0) stood.push({ first, many: crowds.trees });
+          if (crowds.trees > 0) {
+            stood.push({ first, many: crowds.trees });
+            highest = Math.max(highest, crowds.high);
+          }
           for (const { look, ...some } of crowds.blocks) {
             if (isTooSmall(look, comesOut / metre)) continue;
             blocks.push({ sort: look, first: first + some.first, many: some.many });
           }
         }
       }
-      trees.take(stood);
-      files.take(blocks, plan.date, Math.min(...pixels) / plan.width);
+      const metre = Math.min(...pixels) / plan.width;
+      trees.take(stood, WIDEST * highest * metre);
+      files.take(blocks, plan.date, metre);
       if (stood.length + blocks.length === 0) return;
       pages.write(0, numbers.rows.written);
       pageOfSlot.write(0, rowOfSlot);

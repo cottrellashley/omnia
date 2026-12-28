@@ -38,6 +38,21 @@ fn throw_shadow(@builtin(vertex_index) corner: u32, @builtin(instance_index) at:
   return thrown;
 }
 
+// The stem: a strip that turns its broad side to the lamp.
+@vertex
+fn throw_stem(@builtin(vertex_index) corner: u32, @builtin(instance_index) at: u32) -> @builtin(position) vec4f {
+  let page = pages[page_of_slot[at / ROWS_A_SLOT]];
+  let tree = tree_in(rows[at]);
+  let stay = stays[page.first + tree.row];
+  if !is_drawn(stay, page) { return vec4f(0); }
+  let grown = grown_of(tree, stay, page);
+  let aside = cross(placed(stay, page).axes[2], shade.toward);
+  let half = 0.05 * grown.half * page.metre * select(1.2, 0.7, corner > 1);
+  let middle = select(grown.foot, grown.middle, corner > 1);
+  let side = select(-1.0, 1.0, (corner & 1) == 1);
+  return drawn_for_lamp(middle + side * half * aside / max(length(aside), 0.01), shade);
+}
+
 @fragment
 fn keep(thrown: Cast) {
   if textureSample(leaves, smoothly, thrown.on_crown, thrown.which).a < 0.5 { discard; }
