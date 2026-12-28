@@ -152,6 +152,25 @@ button:disabled {
   font-size: 0.86rem;
 }
 
+/* Whoever asks to be named on the picture itself. It keeps clear of the panel, and says no more than it has to. */
+#owed:not([hidden]) {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  max-width: min(46rem, 100vw);
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.1rem 0.5rem;
+  background: color-mix(in srgb, var(--ground) 72%, transparent);
+  font-size: 0.68rem;
+}
+
+#owed button {
+  padding: 0;
+  background: none;
+  text-decoration: underline;
+}
+
 #sources {
   margin-top: 0.65rem;
   font-size: 0.86rem;

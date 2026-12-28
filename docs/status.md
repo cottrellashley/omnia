@@ -2,7 +2,7 @@
 
 Last updated: 28 December 2026.
 
-**The engine draws its first globe, and it is not finished.** The one command, the contract at version 0, the oracles, two tiny worlds, the chip layer, the rig, the photographs, the cook, the brain and the loader are built and joined. Two small worlds can be moved about in at a public link, and their planets, moons and stars are drawn there. From here on the engine is made in two halves, the upper one from the universe down to the satellite view of the Earth, and the lower one from there through New York to materials ([plan.md](plan.md), "Two halves and the join"). The rig is the page that measures speed, and neither measure laptop has run it yet, so no limit has been measured.
+**The engine draws its first globe, and it is not finished.** The one command, the contract at version 0, the oracles, two tiny worlds, the chip layer, the rig, the photographs, the cook, the brain and the loader are built and joined. Our own universe with the real Earth and the middle of New York can be moved about in at a public link, and so can two small made-up worlds. From here on the engine is made in two halves, the upper one from the universe down to the satellite view of the Earth, and the lower one from there through New York to materials ([plan.md](plan.md), "Two halves and the join"). The rig is the page that measures speed, and neither measure laptop has run it yet, so no limit has been measured.
 
 ## Now
 
@@ -33,6 +33,8 @@ Last updated: 28 December 2026.
 
 ## What there is to see
 
+**From the whole Earth into New York.** https://omnia-zeta-six.vercel.app/omnia/ opens on the Earth of 22 September 2026, with New York under the eye. Turn the wheel, and light as a camera has it goes over into ink and colour. Between 12 and 6 km the city rises out of its own picture, 13 km wide, with its harbour, its streets and parks, 125,710 buildings and 108,976 trees. From there it goes on down to the roofs. The map lies in [`content/new-york`](../content/new-york/README.md). All of it is seen from straight above, because the lean of the eye is not in `main` yet. So nobody sees into a wall, and the brick at which the way ends is only a mark. From 100 to 12 km the ground is soft until finer pictures of it are in. No laptop has timed the way.
+
 **The whole Earth and one neighbourhood, locally.** In the [prepared release](../CONTRIBUTING.md#from-a-survey-to-a-material), drag the globe and zoom over any place. NASA imagery is on disk. Finer tiles from EOX need a connection and coverage varies. Outside the study area the closest view is about 3.2 km across. Use the marker or the return button to reach New York. Set the year at **City** or **Aerial**, then choose **Buildings**. Click a roof or wall and choose **Material**. The private release stays off the public site.
 
 **[New York through time](../CONTRIBUTING.md#dated-city-and-aerial-views).** The local trial has 381 building records with full outlines and faces in one neighbourhood, including seven that end. A wider map uses 56,038 present-day building records and their start years where known. Dates for selected crossings and estimates of urban growth and shoreline changes give context. Piers and boats illustrate the harbour at different dates. A blank site in an early year can mean a missing record. Coverage of the whole city through history is still a goal.
@@ -53,7 +55,7 @@ Last updated: 28 December 2026.
 
 *© OpenStreetMap contributors, Overture Maps Foundation. Contains modified Copernicus Sentinel data. NASA Blue Marble. Full credits stand in [sources.md](sources.md).*
 
-**The engine draws the city itself.** Here is the southern end of Manhattan out of its own stages, on the software chip, in each theme and at night. The slant comes from a trial, because the lean of the eye is not in `main` yet. The city is on no public page yet.
+**The engine draws the city itself.** Here is the southern end of Manhattan out of its own stages, on the software chip, in each theme and at night. The slant comes from a trial, because the lean of the eye is not in `main` yet.
 
 ![The southern end of Manhattan six times: with cool shade, in bright colours with violet shade, as a soft model with blurred edges, as a camera sees it, in violet and gold, and by night with lit windows](look/themes.jpg)
 

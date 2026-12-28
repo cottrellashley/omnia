@@ -64,7 +64,7 @@ If every guess had the mark, nearly the whole Earth would be drawn in broken lin
 - One source of heights, GlobalBuildingAtlas, forbids commercial use. It was not used.
 - All the others ask for a credit, or for nothing. None of those that were used forbids to charge money or to show advertising.
 
-No outside data goes into this repository until the owner has answered.
+No outside data goes into this repository until the owner has answered. *[D-0210](0210-a-map-that-is-free-to-take.md) has since changed that for New York.*
 
 ## Why
 
