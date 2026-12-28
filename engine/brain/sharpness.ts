@@ -57,11 +57,17 @@ export function searchOn<Found>(
 }
 
 /**
- * How large a pixel is at which colour is worked, in widths, at the side of a globe that faces the eye. On a sharper screen
- * the ground is no sharper than on one that is so many pixels high.
+ * How many pixels of the tiles go along the short side of a picture. On a sharper screen the ground is no sharper than on
+ * one that is so many pixels high (D-0092). The size at which colour is worked does not count, because it goes up and down
+ * with the time that the chip has, and the tiles are not to come and go with it (D-0164).
  */
-export function pixelOn({ wide }: Pick<Placed, 'wide'>, { quality: { across, down } }: Window): number {
-  return wide / Math.min(across, down, limits.pictures.groundLevel.atMostPixels);
+function tilePixelsIn({ across, down }: Window): number {
+  return Math.min(across, down, limits.pictures.groundLevel.atMostPixels);
+}
+
+/** How large a pixel of a tile may be, in widths, at the side of a globe that faces the eye. */
+export function pixelOn({ wide }: Pick<Placed, 'wide'>, window: Window): number {
+  return wide / tilePixelsIn(window);
 }
 
 const { flat, deep, widthPixels, heightPixels } = limits.pictures.tilesOfLayer;
@@ -71,9 +77,12 @@ const { flat, deep, widthPixels, heightPixels } = limits.pictures.tilesOfLayer;
  * globe that has just filled a picture with depth needs more. Ground that is seen from above stays below it, and so does a
  * whole globe.
  */
-function mostTiles({ quality: { across, down } }: Window, perspective: number): number {
+function mostTiles(window: Window, perspective: number): number {
   const most = flat + (deep - flat) * (perspective / inFull());
-  return most * Math.max(1, (across * down) / (widthPixels * heightPixels));
+  const { across, down } = window;
+  const pixels = across * down * (tilePixelsIn(window) / Math.min(across, down)) ** 2;
+  // The chip has to hold them all at once, however large the window is.
+  return Math.min(deep, most * Math.max(1, pixels / (widthPixels * heightPixels)));
 }
 
 /**

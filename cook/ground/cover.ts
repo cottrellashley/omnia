@@ -63,12 +63,12 @@ export function mapOfGround(ground: Ground, lie: Lie): CoverMap {
 
 /** A layer whose shapes keep still, with a key at every date on which one of them comes or goes. */
 function layerOf({ shapes, ...layer }: GroundLayer, most: number, lie: Lie): CoverLayer {
-  const { name, look, shown, material } = layer;
+  const { name, look, shown, material, state: usual } = layer;
   const compass = compassAt(lie.middle);
   const toPair = (offset: Offset): Pair => pairOf(wayTo(compass, offset, lie.radius));
   const outlines = shapes.map((shape) => {
     const flat = outlineOf(shape, most);
-    return { flat, onGlobe: flat.map(toPair), life: shape.life };
+    return { flat, onGlobe: flat.map(toPair), life: shape.life, state: shape.state };
   });
   const carrier = lie.plate === undefined ? {} : { plate: lie.plate };
   const keyAt = (at: ExactDate, date?: DateWithDoubt): CoverKey => {
@@ -76,8 +76,11 @@ function layerOf({ shapes, ...layer }: GroundLayer, most: number, lie: Lie): Cov
       if (!life) return true;
       return compareDates(life.start.date, at) <= 0 && (!life.end || compareDates(at, life.end.date) < 0);
     });
+    // All that is there at one date is in one state. Where nothing is, no state is told.
+    const state = there[0]?.state;
     return {
       ...(date && { date }),
+      ...(state !== undefined && { state }),
       shapes: there.map(({ onGlobe }) => ({ outline: onGlobe, ...carrier })),
       borders: bordersOf(there.map(({ flat }) => flat)).map(([from, to]) => [toPair(from), toPair(to)]),
     };
@@ -87,6 +90,7 @@ function layerOf({ shapes, ...layer }: GroundLayer, most: number, lie: Lie): Cov
     look,
     shown,
     ...(material !== undefined && { material }),
+    ...(usual !== undefined && { state: usual }),
     change: 'jumps',
     keys: [keyAt(lie.start), ...datesAfter(lie.start, shapes).map((date) => keyAt(date.date, date))],
   };

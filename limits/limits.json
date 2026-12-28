@@ -636,7 +636,7 @@
     },
     "tilesOfLayer": {
       "limit": "The tiles of one layer of a globe",
-      "proposed": "At most 140 where the view is flat, as many as are timed with heights, and 200 where it has all of its depth. A picture with more than 1280 x 720 pixels may have as many more",
+      "proposed": "At most 140 where the view is flat, as many as are timed with heights, and 200 where it has all of its depth. A flat picture that is longer for its height than 1280 x 720 pixels may have as many more, up to the number with depth",
       "flat": 140,
       "deep": 200,
       "widthPixels": 1280,
