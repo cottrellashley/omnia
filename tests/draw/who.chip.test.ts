@@ -2,11 +2,13 @@ import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import type { Id } from '../../contract/names.ts';
 import type { PageName } from '../../contract/pages.ts';
+import type { Offset } from '../../contract/plane.ts';
 import { FACES, type Face } from '../../contract/tiles.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Sight } from '../../engine/plan/eye.ts';
 import type { Spot, StaysSeen } from '../../engine/plan/plan.ts';
-import { CROWDS, numberOfCrowd } from '../../kit/looks/crowds.ts';
+import { CROWDS, numberOfCrowd, sortOfCrowd } from '../../kit/looks/crowds.ts';
+import { LAID } from '../../kit/shaders/pieces.ts';
 import {
   BYTES_A_ROW,
   type CrowdsForChip,
@@ -17,6 +19,7 @@ import type { Stretch } from '../../kit/templates/crowd/packed.ts';
 import type { OpenPage, PinnedBrowser } from '../../tools/browser/browser.ts';
 import { type OnPage, pageOf, someStretch } from '../kit/crowd/some.ts';
 import { type OnStretch, waysAlong, whoIsOn } from '../oracles/goers.ts';
+import { lamplightAt, type Thrower } from '../oracles/lamplight.ts';
 import { randomWholes } from '../random.ts';
 import { startBrowser } from './kept.ts';
 import type { Found } from './who/page.ts';
@@ -52,6 +55,8 @@ interface Held {
   readonly made: CrowdsForChip;
   /** Has the chip find who of this page is in a picture that looks straight down on its place. */
   find(nanoseconds: number, look: Look): Promise<readonly Found[]>;
+  /** Has it lay their light on the ground of that picture. It is told for each pixel, from 0 to 255. */
+  light(nanoseconds: number, look: Look): Promise<{ readonly across: number; readonly light: Uint8Array }>;
 }
 
 async function hold(all: readonly OnPage[]): Promise<Held> {
@@ -62,19 +67,30 @@ async function hold(all: readonly OnPage[]): Promise<Held> {
     table: inBase64(table),
     rows: inBase64(made.rows),
   });
+  const askedFor = (nanoseconds: number, look: Look) => ({
+    stays: seenAt(look, all.length),
+    date: { day: 9760, nanoseconds } satisfies ExactDate,
+    sight: SIGHT,
+    blocks: made.blocks.map(({ look, first, many }) => ({ sort: look, first, many })),
+  });
   return {
     all,
     made,
     async find(nanoseconds, look) {
-      const asked = {
-        stays: seenAt(look, all.length),
-        date: { day: 9760, nanoseconds } satisfies ExactDate,
-        sight: SIGHT,
-        blocks: made.blocks.map(({ look, first, many }) => ({ sort: look, first, many })),
-      };
-      const found = await shown.page.evaluate((asked) => globalThis.who.find(asked), asked);
+      const found = await shown.page.evaluate(
+        (asked) => globalThis.who.find(asked),
+        askedFor(nanoseconds, look),
+      );
       expect(shown.faults).toEqual([]);
       return found;
+    },
+    async light(nanoseconds, look) {
+      const { across, light } = await shown.page.evaluate(
+        (asked) => globalThis.who.light(asked),
+        askedFor(nanoseconds, look),
+      );
+      expect(shown.faults).toEqual([]);
+      return { across, light: new Uint8Array(Buffer.from(light, 'base64')) };
     },
   };
 }
@@ -184,11 +200,14 @@ describe('whoever goes along a line', { timeout: PATIENCE }, () => {
           // and so does somebody far beside the line.
           const off = told.isTurning ? 1 + 2 * Math.abs(told.aside) : 0.1 + 0.04 * Math.abs(told.aside);
           expect(farFrom(one.foot, foot) * width).toBeLessThan(off);
+          const level: Spot = [right / width, ahead / width, -falls / width];
+          expect(farFrom(one.onLevel, level) * width).toBeLessThan(off);
           const { rounds, long } = told.of.some as Stretch;
           expect(one.speed).toBeCloseTo((rounds * long) / 86_400, 2);
           // Its axes are as long as a metre of it, and square to one another.
           const much = Math.hypot(...one.ahead) * width;
           expect(Math.abs(much - told.much)).toBeLessThan(0.01);
+          expect(one.much).toBeCloseTo(much, 4);
           const faces = one.ahead.map((part) => (part * width) / much) as unknown as Spot;
           if (!told.isTurning) expect(farFrom(faces, told.faces)).toBeLessThan(0.04);
           expect(one.right[0] * one.ahead[0] + one.right[1] * one.ahead[1]).toBeCloseTo(0, 9);
@@ -267,6 +286,50 @@ describe('whoever goes along a line', { timeout: PATIENCE }, () => {
     expect(going.at(-1)).toBe(0);
     expect(going).toEqual(going.toSorted((one, other) => other - one));
     expect(new Set(going).size).toBeGreaterThan(3);
+  });
+});
+
+describe('the light that they throw by night', { timeout: PATIENCE }, () => {
+  /** The place on the ground that a pixel of the cover shows, in metres from the middle of the picture. */
+  function placeOf(at: number, across: number, width: number): Offset {
+    const [right, up] = SIGHT.reach;
+    const [wide, high] = SIGHT.pixels;
+    // The cover reaches further than the picture to every side, by a whole number of pixels.
+    const [left, top] = [wide, high].map((many) => Math.ceil(((LAID.reaches - 1) / 2) * many)) as [
+      number,
+      number,
+    ];
+    const [x, y] = [(at % across) - left + 0.5, Math.floor(at / across) - top + 0.5];
+    return [((2 * x) / wide - 1) * right * width, (1 - (2 * y) / high) * up * width];
+  }
+
+  test('lies on the ground where their lamps are, and is that of all of them together', async () => {
+    let [lit, driving] = [0, 0];
+    for (let round = 0; round < 8; round += 1) {
+      const held = await hold(somePage());
+      const look = { width: random(80, 400) };
+      const { width } = look;
+      const moment = random(0, DAY / 1000) * 1000;
+      const { across, light } = await held.light(moment, look);
+      const throwers = (await held.find(moment, look)).map(({ sort, foot, ahead, speed }): Thrower => {
+        const metres = ([east, north]: Spot): Offset => [east * width, north * width];
+        return { at: metres(foot), ahead: metres(ahead), speed, light: sortOfCrowd(sort)?.light };
+      });
+      driving += throwers.filter(({ light, speed }) => light?.beam && speed > 0).length;
+      const [aside, up] = SIGHT.reach;
+      for (let more = 0; more < 4000; more += 1) {
+        const at = random(0, light.length);
+        const place = placeOf(at, across, width);
+        // Whoever is well outside the picture is not found, so what he would light there stays dark.
+        if (Math.abs(place[0]) > aside * width || Math.abs(place[1]) > up * width) continue;
+        const told = 255 * lamplightAt(place, throwers);
+        // Each light is rounded by itself as it is laid over the others.
+        expect(Math.abs((light[at] as number) - told)).toBeLessThan(6);
+        if (told > 6) lit += 1;
+      }
+    }
+    expect(lit).toBeGreaterThan(1000);
+    expect(driving).toBeGreaterThan(20);
   });
 });
 

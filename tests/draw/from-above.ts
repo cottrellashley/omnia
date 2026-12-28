@@ -3,6 +3,7 @@ import { expect } from 'vitest';
 import type { Id } from '../../contract/names.ts';
 import { compassAt, type Offset, pairOf, wayTo } from '../../contract/plane.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
+import type { World } from '../../contract/world.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
 import type { PinnedBrowser } from '../../tools/browser/browser.ts';
 import { type Cooked, coarser, cooked } from '../cook/cooked.ts';
@@ -18,9 +19,9 @@ import { seenFromAbove } from './straight.ts';
  * pictures are laid over each other that differ in one thing alone, and then all that differs in them comes from that.
  */
 
-const WINDOW = { width: 400, height: 300 };
+export const WINDOW = { width: 400, height: 300 };
 /** So many metres the short side shows. */
-const WIDTH = 90;
+export const WIDTH = 90;
 
 /** The colours of a picture, four bytes for each pixel, row by row from the top. */
 export type Picture = Uint8Array;
@@ -36,8 +37,12 @@ export class TownFromAbove {
     this.#drawn = drawn;
   }
 
-  static async open(browser: PinnedBrowser): Promise<TownFromAbove> {
-    const whole = await cooked(seenFromAbove(coarser(tinyWorld('one'), 16), WIDTH));
+  /** Without a world of the test's own, the eye looks straight down on the town of tiny world one. */
+  static async open(
+    browser: PinnedBrowser,
+    world = seenFromAbove(townToDraw(), WIDTH),
+  ): Promise<TownFromAbove> {
+    const whole = await cooked(world);
     return new TownFromAbove(whole, await openDrawing(browser, whole, WINDOW));
   }
 
@@ -58,6 +63,13 @@ export class TownFromAbove {
     return dates.reduce((best, date) => (shadowAt(date) < shadowAt(best) ? date : best));
   }
 
+  /** The same day by the hour that has the lamp furthest below the town. */
+  midnightOf(day: number, place: Offset): ExactDate {
+    const dates = Array.from({ length: 24 }, (_, hour) => ({ day, nanoseconds: hour * 3.6e12 }));
+    const riseAt = (date: ExactDate) => riseOf(this.planAt(place, date));
+    return dates.reduce((best, date) => (riseAt(date) < riseAt(best) ? date : best));
+  }
+
   async pictureOf(plan: Plan): Promise<Picture> {
     await this.#drawn.draw(plan);
     expect(this.#drawn.faults).toEqual([]);
@@ -65,10 +77,21 @@ export class TownFromAbove {
   }
 }
 
+/** Tiny world one with little of all that lies round its town, so that it is quick to cook. */
+export function townToDraw(): World {
+  return coarser(tinyWorld('one'), 16);
+}
+
 /** How long the shadow of something is that is 1 m high. By night it goes on without an end. */
 export function shadowOf({ lamps }: Plan): number {
   const [x, y, z] = lamps[0]?.at ?? [0, 0, 0];
   return z > 0 ? Math.hypot(x, y) / z : Number.POSITIVE_INFINITY;
+}
+
+/** How high the lamp stands over the middle of a picture that looks straight down, as the sine of its height. */
+export function riseOf({ lamps }: Plan): number {
+  const at = lamps[0]?.at ?? [0, 0, -1];
+  return at[2] / Math.hypot(...at);
 }
 
 /** Every pixel by where it lies on the ground, in a picture that looks at this place. */

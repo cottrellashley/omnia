@@ -209,8 +209,10 @@ fn lamps_over(look: u32, spot: Spot, out: f32) -> f32 {
   if spot.wide == 0 { return 0.3 * (1 - out); }
   let is_wide = spot.wide > 9;
   // From afar a street is one even band of light.
-  let even = select(0.3, min(7.2 / spot.wide, 0.55), is_wide);
-  let is_even = smoothstep(0.08, 0.3, spot.pixel / LAMPS_APART);
+  let even = select(0.32, min(7.2 / spot.wide, 0.55), is_wide);
+  // So it is at its ends too, because the next street begins there with lamps of its own.
+  let to_end = min(spot.own.x, spot.long - spot.own.x) / LAMPS_APART;
+  let is_even = max(smoothstep(0.08, 0.3, spot.pixel / LAMPS_APART), 1 - smoothstep(0.0, 0.5, to_end));
   if is_even == 1 { return even * (1 - out); }
   // The lamps hang over the outer edge of the street, and only the two closest to a spot reach it.
   let beside = spot.wide / 2 - 1;
