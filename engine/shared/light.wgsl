@@ -121,7 +121,7 @@ fn beyond(surface: Surface, pixel: vec2f, place: vec2f, far: f32) -> vec3f {
 // The same spot in ink and colour: a wash in the light of its hour, as the kit lays it on everything near the ground. Of
 // several lamps the brightest gives the hour. What the ground gives by itself stands over the wash.
 fn washed(surface: Surface, point: vec3f) -> vec3f {
-  let stands = surface.thing >= ON_GROUND;
+  let stands = is_standing(surface);
   let body = bodies[thing_under(surface) - 1];
   let up = normalize(point - body.middle);
   var way = -up;
@@ -145,8 +145,8 @@ fn washed(surface: Surface, point: vec3f) -> vec3f {
   // Level ground is equally light at every hour of the day, as on a map, and a level roof with it.
   let falls = LEVEL * max(dot(surface.faces, comes), 0) / max(dot(up, comes), 0.2);
   if falls > 0 && seen > 0 {
-    // The ground is as even as its body here. How it is drawn leans more than it does.
-    let even = select(up, surface.faces, stands);
+    // The ground of a ball is as even as that here. How it is drawn leans more than it does.
+    let even = select(up, surface.faces, surface.thing >= ON_GROUND);
     seen *= lamp_seen(point, even, pixel_at(point.z, eye), shade, lamps_picture, plain);
   }
   let level = dot(surface.faces, up);

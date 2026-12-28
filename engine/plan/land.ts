@@ -1,4 +1,5 @@
 import { SQUARES } from '../../contract/heights.ts';
+import type { Id } from '../../contract/names.ts';
 import type { PageName } from '../../contract/pages.ts';
 import { FACES, type Face } from '../../contract/tiles.ts';
 import { seenBy } from './lives.ts';
@@ -16,6 +17,21 @@ import { Rows } from './rows.ts';
  * any side. Where there would be more, the net is coarser.
  */
 export const MOST_LANDS = 64;
+
+/**
+ * How far the ground has risen out of the picture from above, of all balls in a picture or of one. It is 1 as well where
+ * no ground is close by, because then nothing is on its way.
+ */
+export function risenIn({ lands, stays }: Pick<Plan, 'lands' | 'stays'>, ball?: Id): number {
+  const on = [
+    ...lands.map(({ on, risen }) => ({ on, risen })),
+    ...stays.map(({ of, risen }) => ({ on: of, risen })),
+  ];
+  return on.reduce(
+    (least, one) => (ball === undefined || one.on === ball ? Math.min(least, one.risen) : least),
+    1,
+  );
+}
 
 /** Where the heights that a plan names stand on the chip: the slot of each, or nothing where they are not there. */
 export interface HeightsOnChip {

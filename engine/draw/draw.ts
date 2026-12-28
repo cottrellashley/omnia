@@ -101,13 +101,13 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     for (const pass of [light, ink, finish]) pass.over(picture);
     system.over(picture.depths);
     cover.makeRoomFor(picture.room);
-    land.over(cover);
+    for (const stage of [land, ground]) stage.over(cover);
   }
   readFrom();
   const drawPicture = fixPasses(
     chip,
     [
-      cover.pass,
+      withMore(cover.pass, surface.lay),
       shade.pass,
       {
         name: 'surfaces',

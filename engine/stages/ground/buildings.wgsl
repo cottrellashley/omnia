@@ -18,6 +18,10 @@ override FACES_A_SLOT: u32;
 @group(0) @binding(7) var brick: texture_3d<f32>;
 @group(0) @binding(8) var ranges: texture_3d<f32>;
 @group(0) @binding(9) var cells: texture_3d<f32>;
+// What covers the ground, as `cover.wgsl` in the kit reads it.
+@group(0) @binding(10) var cover_colours: texture_2d<f32>;
+@group(0) @binding(11) var cover_rest: texture_2d<f32>;
+@group(0) @binding(12) var cover_between: sampler;
 
 struct Drawn {
   @builtin(position) at: vec4f,
@@ -34,6 +38,9 @@ struct Drawn {
   @location(4) @interpolate(flat) of_whom: vec3u,
   // How far it is from here to each edge of the face, in pixels.
   @location(5) @interpolate(linear) edges: vec4f,
+  // The place on the ground right under this one, as the cover is drawn: as if all ground lay as high as the middle of the
+  // picture. Then how far the ground has risen out of the picture from above.
+  @location(6) under: vec4f,
 }
 
 @vertex
@@ -56,6 +63,8 @@ fn stand(@builtin(vertex_index) at: u32, @builtin(instance_index) face: u32) -> 
     if next == which { drawn.at = landed; }
   }
   drawn.edges = from_edges(corners, which);
+  let foot = standing.foot + page.metre * (standing.axes * vec3f(corner.xy, 0));
+  drawn.under = vec4f(foot - standing.axes[2] * over_flat(foot, page), page.risen);
 
   let part = edge_of(face);
   drawn.spot = vec4f(corner, mix(part.x, part.y, select(0.0, 1.0, which == 1 || which == 2)));
@@ -87,9 +96,22 @@ fn fill(drawn: Drawn) -> Filled {
   } else {
     painted = roof_there(drawn, solid, dress, mat2x3f(across, down));
   }
+  if drawn.under.w < 1 { painted = coming_up(painted, cover_at(drawn.under.xyz, eye), drawn.under.w); }
   // The rim of a roof is narrow. What counts of it is the edge on its outer side, and that at its foot on the inner one.
-  let spot = vec2f(sky_over(face, drawn.spot.z) * painted.open, told_edge(drawn.edges, sort == RIM));
+  let open = mix(1, sky_over(face, drawn.spot.z) * painted.open, drawn.under.w);
+  let spot = vec2f(open, told_edge(drawn.edges, sort == RIM));
   return packed(Surface(drawn.of_whom.z | ON_GROUND, spot, drawn.faces, painted.colour, painted.glass, painted.gives, 1));
+}
+
+// What a spot of a building shows while it comes up with its ground. It begins in the colour that lies there already.
+fn coming_up(whole: Painted, ground: Covered, risen: f32) -> Painted {
+  if ground.much <= 0 { return whole; }
+  var shown = whole;
+  let root = mix(sqrt(ground.colour), sqrt(whole.colour), risen);
+  shown.colour = root * root;
+  shown.glass *= risen;
+  shown.gives *= risen;
+  return shown;
 }
 
 fn wall_there(drawn: Drawn, solid: Solid, dress: Dress, moves: mat2x3f) -> Painted {

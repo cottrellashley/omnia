@@ -2,6 +2,7 @@ import { NO_PLATE } from '../../../contract/places.ts';
 import { FACES } from '../../../contract/tiles.ts';
 import { airRound, numberOfLook } from '../../../kit/looks/looks.ts';
 import { type Box, boxRound, type Sight } from '../../plan/eye.ts';
+import { risenIn } from '../../plan/land.ts';
 import { isNear, type MiddleOn, middleOn, onTiles } from '../../plan/near.ts';
 import type {
   AxesSeen,
@@ -84,6 +85,8 @@ export class BallNumbers {
   readonly table = new Rows(32_768, 1);
   /** How many of the balls the eye is near to, so that their places are counted from the middle of the picture. */
   near = 0;
+  /** The rows of the balls whose ground is rising out of the picture from above, and shows through its cover till then. */
+  readonly rising: number[] = [];
   /** Whether something was left out, because there was no room for it. */
   isCut = false;
   #held: GridsHeld = { tile: () => undefined, look: () => undefined };
@@ -93,6 +96,7 @@ export class BallNumbers {
     this.#held = held;
     for (const rows of [this.balls, this.layers, this.sheets, this.carriers, this.tiles, this.table])
       rows.count = 0;
+    this.rising.length = 0;
     const inPicture = ballsIn(plan, sight);
     const drawn = inPicture.length > BALLS ? mostOf(inPicture, plan) : inPicture;
     this.isCut = drawn !== inPicture;
@@ -101,11 +105,13 @@ export class BallNumbers {
     for (const { at, seen, ball, box } of [...drawn.filter((one) => !near.includes(one)), ...near]) {
       const { thing, at: middle, radius, strength } = seen;
       const globe = seen.drawn === 'globe' ? plan.globes.find(({ of }) => of === thing) : undefined;
+      const count = this.balls.count;
       const row = this.balls.add() ?? 0;
       const { look, from, axes } = ball;
       const first = this.layers.count;
       const tiled = globe?.gone ?? 0;
       const ground = { at: middle, radius, isNear: isNear(seen, sight), tiled, carriers: new Map() };
+      if (ground.isNear && risenIn(plan, thing) < 1) this.rising.push(count);
       for (const sheets of layersOn(ball, globe)) this.#layer(sheets, ground);
       const [right, up, nearer] = middle;
       this.balls.axes(row, axes);

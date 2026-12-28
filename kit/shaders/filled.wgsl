@@ -3,7 +3,7 @@
 
 struct Surface {
   // Which thing it is, by its number in the plan. 0 is nothing at all. What stands on the ground of a thing has the number
-  // of that thing, together with ON_GROUND.
+  // of that thing, together with ON_GROUND. The ground that is raised there has LAND besides.
   thing: u32,
   // Where on the thing it lies, as two shares from 0 to 1. Of what stands on the ground, the first says how much of the
   // sky it sees, and the second where the nearest edge of its face runs, as `told_edge` tells it.
@@ -21,10 +21,17 @@ struct Surface {
 }
 
 const ON_GROUND = 0x10000u;
+// The ground itself has this as well, where it is raised by its heights. So it is lit as the ball is that it lies on.
+const LAND = 0x20000u;
 
 // The thing that something is, or that it stands on, by its number in the plan.
 fn thing_under(surface: Surface) -> u32 {
   return surface.thing & (ON_GROUND - 1);
+}
+
+// Whether something stands on the ground, and is no part of it.
+fn is_standing(surface: Surface) -> bool {
+  return surface.thing >= ON_GROUND && (surface.thing & LAND) == 0;
 }
 
 // How much of the sky something sees, from 0 to 1. The ground sees all of it, as long as nobody has worked it out.

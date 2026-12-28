@@ -48,7 +48,10 @@ fn draw_ink(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
   let wide = pixel_at(toward_at(depth, eye), eye);
   let here = piece_at(pixel.xy, wide);
   let round = round_the_nearer(here, pixel.xy, wide, depth);
-  if here.thing < ON_GROUND { return vec4f(vec3f(round.line * ink.strong), told_cut(round.cut)); }
+  // A ball and the ground on it have no faces, so they have no lines of their own.
+  if here.thing < ON_GROUND || (here.thing & LAND) != 0 {
+    return vec4f(vec3f(round.line * ink.strong), told_cut(round.cut));
+  }
   var line = 0.0;
   if here.edge.far < ink.pen + 0.5 {
     line = line_at_own_edge(here, pixel.xy, wide);

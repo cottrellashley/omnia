@@ -6,6 +6,7 @@ import eyeCode from './eye.wgsl?raw';
 import facesCode from './faces.wgsl?raw';
 import filledCode from './filled.wgsl?raw';
 import hillsCode from './hills.wgsl?raw';
+import laidCode from './laid.wgsl?raw';
 import livesCode from './lives.wgsl?raw';
 import nearCode from './near.wgsl?raw';
 import noiseCode from './noise.wgsl?raw';
@@ -53,12 +54,16 @@ export const FACES_OF_BUILDINGS = { file: 'kit/shaders/faces.wgsl', code: facesC
 /** The pictures of the cover reach so many times as far as the picture itself, to every side. */
 const REACHES = 1.25;
 
-/** What covers the ground close by. A shader binds the two pictures of it, and a sampler, by name. It needs `EYE` too. */
-export const COVER = {
-  file: 'kit/shaders/cover.wgsl',
-  code: `${coverCode}\nconst COVER_REACHES = ${REACHES};\n`,
+/** The two pictures of what covers the ground close by, for whoever lays something into them. */
+export const LAID = {
+  file: 'kit/shaders/laid.wgsl',
+  code: `${laidCode}\nconst COVER_REACHES = ${REACHES};\n`,
   reaches: REACHES,
-};
+  format: 'rgba8unorm',
+} as const;
+
+/** What covers the ground at a place. A shader binds those pictures, and a sampler, by name. It needs `EYE` and `LAID` too. */
+export const COVER = { file: 'kit/shaders/cover.wgsl', code: coverCode };
 
 /** Patterns that people make: whatever comes again and again, such as windows, tiles and slabs. */
 export const STRIPES = { file: 'kit/shaders/stripes.wgsl', code: stripesCode };
