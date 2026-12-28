@@ -108,10 +108,12 @@ export async function buildSurface(
     depthStencil: { format: DEPTH_FORMAT, depthCompare: 'greater', depthWriteEnabled: true },
   } as const;
   const under = { format: LAID.format, blend: { color: UNDER, alpha: UNDER } } as const;
+  // The second picture goes on telling how much of a pixel something else than the ball covers.
+  const underTheRest = { ...under, writeMask: GPUColorWrite.ALL & ~GPUColorWrite.ALPHA };
   const [far, near, laid] = await Promise.all([
     built('balls', false, ['box', 'fill'], filling),
     built('balls close by', true, ['box', 'fill'], filling),
-    built('balls under their cover', true, ['all_round', 'lay_under'], { targets: [under, under] }),
+    built('balls under their cover', true, ['all_round', 'lay_under'], { targets: [under, underTheRest] }),
   ]);
   return {
     take(plan, sight, held) {

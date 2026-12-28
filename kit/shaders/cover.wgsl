@@ -10,6 +10,8 @@
 struct Covered {
   // How much of the ground is covered here, from 0 to 1. All else is true only where this is more than 0.
   much: f32,
+  // How much of that is no look of the ball. While the ground rises, what covers it counts as far as it has risen.
+  own: f32,
   // How much of the light it throws back, for red, green and blue.
   colour: vec3f,
   // How smooth it is, as in Surface. Water has more than 0.55, and nothing else has more than 0.45.
@@ -25,15 +27,15 @@ fn cover_at(point: vec3f, eye: Eye) -> Covered {
   let pixel = (lands.xy / lands.w * vec2f(0.5, -0.5) + 0.5) * eye.pixels + cover_begins(eye);
   // There may be room for more pixels than are drawn. No pixel past the last that is drawn may be read.
   let drawn = eye.pixels * COVER_REACHES;
-  if any(pixel < vec2f(0)) || any(pixel > drawn) { return Covered(0, vec3f(0), 0, vec2f(0)); }
+  if any(pixel < vec2f(0)) || any(pixel > drawn) { return Covered(0, 0, vec3f(0), 0, vec2f(0)); }
   let at = clamp(pixel, vec2f(0.5), drawn - 0.5) / vec2f(textureDimensions(cover_colours));
   let colours = textureSampleLevel(cover_colours, cover_between, at, 0);
   let others = textureSampleLevel(cover_rest, cover_between, at, 0);
-  if colours.a < 0.002 { return Covered(0, vec3f(0), 0, vec2f(0)); }
+  if colours.a < 0.002 { return Covered(0, 0, vec3f(0), 0, vec2f(0)); }
   // Both are kept times how much is covered. Of the colour the root is kept, as in filled.wgsl.
   let root = colours.rgb / colours.a;
-  let rest = others.xyz / max(others.a, 0.002);
-  return Covered(colours.a, root * root, rest.x, leans_in(rest.yz));
+  let rest = others.xyz / colours.a;
+  return Covered(colours.a, others.a, root * root, rest.x, leans_in(rest.yz));
 }
 
 // The way that something faces, once it leans so much more. `faces` has the length 1, and so has what comes out.

@@ -65,7 +65,7 @@ export class LandNumbers {
   }
 
   #tile(
-    { axes }: LandSeen,
+    { axes, risen }: LandSeen,
     { tile, heights, radius, near }: LandTile,
     { slot, ball, flat }: { readonly slot: number; readonly ball: number; readonly flat: number },
   ): void {
@@ -83,6 +83,7 @@ export class LandNumbers {
       return Math.tan(((place + squares / SQUARES) / across - 0.5) * (Math.PI / 2));
     };
     rows.axes(at, [seenBy(axes, right), seenBy(axes, up), seenBy(axes, middle)]);
+    rows.broken(at + 3, risen);
     rows.broken(at + 12, ...near.at, radius);
     rows.broken(at + 16, near.across, near.up, tangent(tile.x, near.across), tangent(tile.y, near.up));
     rows.broken(at + 20, Math.PI / 2 / across / SQUARES, heights?.step ?? 0, flat, share, ...first);

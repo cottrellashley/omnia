@@ -6,7 +6,8 @@
 struct Cover {
   // The root of its colour, as in filled.wgsl. Then how much of the pixel it covers.
   @location(0) colour: vec4f,
-  // How smooth it is, and how fast it rises to the right and up. Then again how much it covers.
+  // How smooth it is, and how fast it rises to the right and up. Then again how much it covers. The look of the ball that
+  // lies under all else does not count there.
   @location(1) rest: vec4f,
 }
 
