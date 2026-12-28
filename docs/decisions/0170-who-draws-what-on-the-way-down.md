@@ -1,7 +1,7 @@
 # D-0170: Who draws what on the way down, and the three looks of a part
 
 - Date: 28 December 2026
-- Status: accepted as the plan of the lower half. The widths are proposals, tried on one real place in stills
+- Status: accepted as the plan of the lower half. The widths are proposals, tried on one real place in stills. [D-0193](0193-a-theme-ends-slowly-before-a-wall.md) has the drawing end over a longer way
 - Decided by: the owner for the order, for one form at each scale and for the close looks (R48, R58 and R59). The agent that draws today's Earth set the widths
 - Raised by: the owner's words "from satelite level view to plane eyes view to eagle's eye (The ones you shown me) view to CLOSE asset object view to material level view", and [D-0140](0140-ink-and-colour-on-the-ground.md)
 
