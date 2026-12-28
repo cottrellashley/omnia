@@ -14,10 +14,15 @@ export interface PictureTimes {
 }
 
 export interface Timers {
+  /** The timers for a picture. There are none while too many pictures wait for their times. */
+  timersFor(picture: number): PictureTimers | undefined;
+}
+
+export interface PictureTimers {
   /** Where the chip writes down when a pass starts and ends. */
   writesOf(pass: number): GPURenderPassTimestampWrites;
-  /** Ends the work of a picture with its times. Gives back what sends for them, once the work is on its way. */
-  gather(encoder: GPUCommandEncoder, picture: number): () => void;
+  /** Ends the work of the picture with its times. Gives back what sends for them, once the work is on its way. */
+  gather(encoder: GPUCommandEncoder): () => void;
 }
 
 /** How many pictures may wait for their times at once. Beyond that a picture goes untimed, and never waits. */
@@ -32,33 +37,42 @@ export function makeTimers(
 ): Timers {
   const count = 2 * passes.length;
   const size = count * BYTES_A_STAMP;
-  const stamps = device.createQuerySet({ label: 'timers', type: 'timestamp', count });
+  const stamps = device.createQuerySet({ label: 'timers', type: 'timestamp', count: WAITING * count });
   const resolved = device.createBuffer({
     label: 'timers',
     size,
     usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC,
   });
+  // A chip may start on a picture before it has handed out the times of the last one. So each picture on its way has
+  // stamps of its own, and none is written over.
   const free = Array.from({ length: WAITING }, (_, at) => {
     const usage = GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ;
-    return device.createBuffer({ label: `timers, on their way ${at}`, size, usage });
+    const buffer = device.createBuffer({ label: `timers, on their way ${at}`, size, usage });
+    return { first: at * count, buffer };
   });
 
   return {
-    writesOf: (pass) => ({
-      querySet: stamps,
-      beginningOfPassWriteIndex: 2 * pass,
-      endOfPassWriteIndex: 2 * pass + 1,
-    }),
-    gather(encoder, picture) {
-      const buffer = free.pop();
-      if (buffer === undefined) return () => {};
-      encoder.resolveQuerySet(stamps, 0, count, resolved, 0);
-      encoder.copyBufferToBuffer(resolved, 0, buffer, 0, size);
-      return () => void read(buffer, picture);
+    timersFor(picture) {
+      const own = free.pop();
+      if (own === undefined) return undefined;
+      const { first, buffer } = own;
+      return {
+        writesOf: (pass) => ({
+          querySet: stamps,
+          beginningOfPassWriteIndex: first + 2 * pass,
+          endOfPassWriteIndex: first + 2 * pass + 1,
+        }),
+        gather(encoder) {
+          encoder.resolveQuerySet(stamps, first, count, resolved, 0);
+          encoder.copyBufferToBuffer(resolved, 0, buffer, 0, size);
+          return () => void read(own, picture);
+        },
+      };
     },
   };
 
-  async function read(buffer: GPUBuffer, picture: number): Promise<void> {
+  async function read(own: (typeof free)[number], picture: number): Promise<void> {
+    const { buffer } = own;
     try {
       await buffer.mapAsync(GPUMapMode.READ);
     } catch {
@@ -67,7 +81,7 @@ export function makeTimers(
     }
     const times = timesFrom(new BigInt64Array(buffer.getMappedRange()), passes);
     buffer.unmap();
-    free.push(buffer);
+    free.push(own);
     if (times !== undefined) tell({ picture, ...times });
   }
 }

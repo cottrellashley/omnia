@@ -43,19 +43,13 @@ export const filling: Trial = async (bench) => {
   const whole = makeInnerPicture(chip, 'a whole screen', { ...screen, format: 'rgba8unorm' });
   const view = whole.createView();
   const ink = await buildInk(chip, inner, gas.picture, 'rgba8unorm');
-  return timeDrawing(
-    bench,
-    again((name) => ink(name, () => view), 'ink'),
-    whole,
-    99,
-  );
+  return timeDrawing(bench, again(ink('ink', () => view)), whole, 99);
 };
 
 export const copies: Trial = async (bench) => {
   const { eyes, inner } = look(bench, WHOLE_FIELD);
   const domes = await buildCopies(bench.chip, eyes, amount(bench, trials.copies.copies, 50));
-  const work = again((name) => surfacesPass(name, inner, [domes]), 'copies');
-  return timeDrawing(bench, work, inner.identities, 50);
+  return timeDrawing(bench, again(surfacesPass('copies', inner, [domes])), inner.identities, 50);
 };
 
 export const gas: Trial = async (bench) => {
@@ -66,7 +60,7 @@ export const gas: Trial = async (bench) => {
     steps: amount(bench, trials.gas.steps, 4),
     pile: bench.isTiny ? [2, 2, 1] : [8, 8, 4],
   });
-  return timeDrawing(bench, again(pass, 'gas'), picture, 95);
+  return timeDrawing(bench, again(pass('gas')), picture, 95);
 };
 
 export const heights: Trial = async (bench) => {
@@ -76,8 +70,7 @@ export const heights: Trial = async (bench) => {
   const middle = 0.5 * (rows - FIELD.tilesAcross) * FIELD.side;
   const { eyes, inner } = look(bench, { middle: [0, middle], reach: [640, 360], lamp: LAMP });
   const ground = await buildGround(bench.chip, eyes, { tiles, squares: amount(bench, acrossSquares, 8) });
-  const work = again((name) => surfacesPass(name, inner, [ground.shape]), 'ground');
-  return timeDrawing(bench, work, inner.identities, 95);
+  return timeDrawing(bench, again(surfacesPass('ground', inner, [ground.shape])), inner.identities, 95);
 };
 
 /** An eye that looks at one place, and the pictures that it is drawn into. */

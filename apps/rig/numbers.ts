@@ -179,6 +179,7 @@ const numbers = record<Numbers>({
       answer: optional(spread),
       chip: optional(spread),
       passes: byName(spread),
+      needed: optional(spread),
       doings: byName(spread),
       held: positive,
       causes: record<JourneyRead['causes']>({ engine: whole, system: whole }),

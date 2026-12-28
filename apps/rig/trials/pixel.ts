@@ -27,7 +27,7 @@ export const pixel: Trial = async (bench) => {
   const eyes = makeEyes(chip);
   eyes.look(ALL_GAS);
   const gas = await buildGas(chip, eyes, { ...size, steps: amount(bench, 8, 2), pile: [2, 2, 1] });
-  const load = again(gas.pass, 'gas');
+  const load = again(gas.pass('gas'));
   const times = await timesToFill(bench, load, atMostMs);
 
   const identities = makeInnerPicture(chip, 'identities', { ...size, format: 'r32uint' });

@@ -8,6 +8,7 @@ import { type Drawn, type Rhythm, type Smoothness, shown, smoothnessOf } from '.
 import { buildScene, type Weight } from '../shapes/scene.ts';
 import type { Eye } from '../shapes/surfaces.ts';
 import { type Spread, spreadOf } from '../spread.ts';
+import { timeScene } from '../timing.ts';
 import { lengthOf, viewAt } from './way.ts';
 
 /** What a journey has shown of the engine that played it. */
@@ -17,9 +18,14 @@ export interface Ride extends Smoothness {
   readonly pictures: number;
   /** From an input to the first picture that shows it. Where no input came there is none. */
   readonly answer?: Spread;
-  /** The work of the chip on one picture, and on each pass of it. Without a timer on the chip there is none. */
+  /**
+   * How long the chip took over one picture, and over each pass of it, as the journey went. A chip with room to spare
+   * slows itself down, so this can be far more than it needs. Without a timer on the chip there is none.
+   */
   readonly chip?: Spread;
   readonly passes: Readonly<Record<string, Spread>>;
+  /** How long the chip needs for one picture at its full speed, at some views along the way. */
+  readonly needed?: Spread;
   /** What the engine did in its own thread for one picture, by name. */
   readonly doings: Readonly<Record<string, Spread>>;
   /** What the engine held on the chip, in MiB, by its own count. */
@@ -56,12 +62,21 @@ const METRES_A_DEGREE = 10_000;
 /** How far one input moves the eye, as a share of the width of the picture. The next one moves it back. */
 const NUDGE = 0.002;
 
-/** Plays a journey over the plain scene, while tiles arrive and inputs come in, and gathers how it went. */
-export async function ride(bench: Bench, journey: Journey): Promise<Ride> {
+/** A ride, and why the timing at the end of it gave no number, where it did not. */
+export type Ridden = Ride & { readonly trouble?: string };
+
+/**
+ * Plays a journey over the plain scene, while tiles arrive and inputs come in, and gathers how it went. Then it times
+ * the chip at some views along the same way.
+ */
+export async function ride(bench: Bench, journey: Journey): Promise<Ridden> {
   const { chip, format, isTiny, inputs } = bench;
   const { eyes, ground, passes } = await buildScene(chip, format, isTiny ? TINY : FULL);
   const { width, height } = bench.screen.canvas;
   const [length, hurry] = [lengthOf(journey), isTiny ? HURRY : 1];
+  const lookAt = (seconds: number, nudged = 0) => {
+    eyes.look(eyeOf(viewAt(journey, seconds), width / height, nudged));
+  };
   const answered: Answered[] = [];
   let [began, nudged] = [0, 0];
 
@@ -78,13 +93,19 @@ export async function ride(bench: Bench, journey: Journey): Promise<Ride> {
         }
       });
       doing('finding the view', () => {
-        const seconds = picture < 0 ? 0 : ((performance.now() - began) / 1000) * hurry;
-        eyes.look(eyeOf(viewAt(journey, seconds), width / height, nudged));
+        lookAt(picture < 0 ? 0 : ((performance.now() - began) / 1000) * hurry, nudged);
       });
       doing('sending tiles', () => ground.send(1));
     },
   });
-  return { journey: journey.name, seconds: length / hurry, ...rideOf(bench, pictures, answered) };
+  const ridden = { journey: journey.name, seconds: length / hurry, ...rideOf(bench, pictures, answered) };
+  try {
+    const needed = await timeScene(bench, passes, (share) => lookAt(share * length));
+    return { ...ridden, ...(needed && { needed }) };
+  } catch (error) {
+    // What the ride has told stays true.
+    return { ...ridden, trouble: error instanceof Error ? error.message : String(error) };
+  }
 }
 
 /** What some pictures show of the engine that drew them, and of how it answered the inputs that came in meanwhile. */

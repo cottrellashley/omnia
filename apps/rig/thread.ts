@@ -4,7 +4,7 @@ import { type ChipSeen, seeChip } from './about.ts';
 import { type Bench, openScreen } from './bench.ts';
 import { fromShared, type Stretch } from './clock.ts';
 import plain from './journeys/plain.yaml?raw';
-import { type Ride, ride } from './journeys/ride.ts';
+import { type Ridden, ride } from './journeys/ride.ts';
 import { journeyIn } from './journeys/way.ts';
 import { loseChip } from './lost.ts';
 import type { Rhythm } from './pictures.ts';
@@ -32,7 +32,7 @@ const TRIALS = {
 /** What each thing that the page can ask for gives back. */
 export interface Answers extends Record<keyof typeof TRIALS, Readings> {
   readonly 'the chip': ChipSeen;
-  readonly 'the journey': Ride;
+  readonly 'the journey': Ridden;
   /** From having a chip again to having the picture again, in milliseconds. */
   readonly 'a lost chip': number;
 }

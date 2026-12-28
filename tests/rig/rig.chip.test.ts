@@ -114,7 +114,7 @@ describe('a whole run', () => {
   test('plays a journey from each thread, and times each pass of it', () => {
     const { journeys } = ended.numbers;
     expect(journeys.map(({ thread }) => thread)).toEqual(THREADS);
-    for (const { pictures, passes, doings, answer, chip } of journeys) {
+    for (const { pictures, passes, doings, answer, chip, needed } of journeys) {
       expect(pictures).toBeGreaterThan(2);
       expect(Object.keys(passes)).toEqual(['surfaces', 'gas', 'ink and the last picture']);
       expect(Object.keys(doings)).toEqual([
@@ -125,6 +125,9 @@ describe('a whole run', () => {
       ]);
       expect(answer?.middle).toBeGreaterThan(0);
       expect(chip?.middle).toBeGreaterThan(Math.max(...Object.values(passes).map(({ middle }) => middle)));
+      // Two loads at each of two views along the way, and the ones that still waited then.
+      expect(needed?.count).toBeGreaterThanOrEqual(4);
+      expect(needed?.middle).toBeGreaterThan(0);
     }
   });
 
@@ -219,7 +222,29 @@ test('a browser with no timer, and none that draws from a worker, still gives wh
   const [filling, , , , sending] = judgeTrials(numbers).map(({ from }) => from.page.said);
   expect([filling, sending]).toEqual(['not offered', 'does not count']);
   expect(numbers.journeys).toMatchObject([{ thread: 'page', passes: {} }]);
-  expect(numbers.journeys[0]).not.toHaveProperty('chip');
+  for (const timed of ['chip', 'needed']) expect(numbers.journeys[0]).not.toHaveProperty(timed);
+});
+
+test('a journey whose chip cannot be timed at the end keeps what it has told, and says why', {
+  timeout: PATIENCE,
+}, async () => {
+  const { numbers } = await runRig('&only=journey', () => {
+    // The page asks for a timer once for the journey itself. After that there is none to be had.
+    const { createQuerySet } = GPUDevice.prototype;
+    let asked = 0;
+    GPUDevice.prototype.createQuerySet = function (of) {
+      asked += 1;
+      if (asked > 1) throw new Error('The chip has no more timers.');
+      return createQuerySet.call(this, of);
+    };
+  });
+  const [worker, page] = numbers.journeys;
+  expect(worker).toHaveProperty('needed');
+  expect(page).toMatchObject({ thread: 'page', chip: { count: expect.any(Number) } });
+  expect(page).not.toHaveProperty('needed');
+  expect(numbers.troubles).toEqual([
+    'A journey over a plain field, drawn from the page: The chip has no more timers.',
+  ]);
 });
 
 test('a slow line makes a first picture no slower, because its time is taken out', {

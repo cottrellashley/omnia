@@ -20,7 +20,7 @@ In `apps/rig`.
 - It ends by writing one file of numbers, in a stated format, and offers it as a download and as text to copy.
 - **Ten trials on plain shapes**: filling pixels; drawing many copies; reading bricks of gas; reading heights; sending tiles to the chip; building a set of shaders from cold; reading back one pixel of identities; unpacking in a worker; drawing while the page's thread is held for one second; a first picture from cold.
 - Before a trial is run on a laptop, a decision note states the number for it that means "change the design" ([D-0019](../decisions/0019-the-rig.md)).
-- The pages are published at a link from `main` ([D-0020](../decisions/0020-where-the-pages-are-published.md)). A workflow runs the rig there after each publication.
+- The pages are published at a link from `main` ([D-0020](../decisions/0020-where-the-pages-are-published.md)). A workflow runs the rig there after each merge.
 - [measurements/README.md](../measurements/README.md) is brought up to date with the real link and the real steps.
 
 ## Tests

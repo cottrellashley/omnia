@@ -14,7 +14,7 @@ export async function seeChip(bench: Bench): Promise<ChipSeen> {
   const { about } = bench.chip;
   if (!about.hasTimer) return about;
   const { pass } = await buildWall(bench.chip, bench.format);
-  const passes = again((name) => ({ ...pass, name }), 'tiles')(4);
+  const passes = again(pass)(4);
   const pictures = await film(bench, { passes, enough: (drawn) => drawn >= (bench.isTiny ? 3 : 40) });
   const times = pictures.flatMap(({ chip }) => (chip ? Object.values(chip.passes) : []));
   return { ...about, timerStep: stepOf(times) };

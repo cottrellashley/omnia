@@ -68,7 +68,8 @@ export function judgeJourney(numbers: Numbers, journey: string): Verdict[] {
     what: chip.limit,
     limit: `${atMost} ms or less, for ${percent}%`,
     unit: 'ms',
-    read: of((ride) => ride.chip && share(ride.chip, percent)),
+    // What the chip took as the journey went is no less than this, and it may be far more on a chip with room to spare.
+    read: of((ride) => ride.needed && share(ride.needed, percent)),
     holds: (ms) => ms <= atMost,
     needsTimer: true,
   });

@@ -19,7 +19,7 @@
 
 **A pull request gets a copy of the pages of its own,** which only members of the project can open. The public link shows `main` alone.
 
-**The pages are looked at where they are published.** After each publication the workflow `published` opens them as anybody can, runs the rig there to its end on a software chip, and sees that the link in [measurements/README.md](../measurements/README.md) gives the engine that was just merged.
+**The pages are looked at where they are published.** After each merge into `main` the workflow `published` waits until the link in [measurements/README.md](../measurements/README.md) gives the engine that was just merged. Then it opens the pages there as anybody can, and runs the rig to its end on a software chip. It turns red where the pages do not come within five minutes, or the rig does not come to its end.
 
 **The page carries the commit it was built from.** The file of numbers names it, so it is known which engine ran.
 
@@ -28,6 +28,7 @@
 - The owner works with git worktrees, GitHub and Vercel, and wants nothing beside them.
 - GitHub Pages cannot send headers of our own, so the clock would be a coarse one. The owner would also have to switch it on by hand.
 - A link that never changes is easier for the owner than one for each version.
+- The workflow asks the link itself, and waits for no word from the host. So a publication that fails is seen too, and the proof is had at the very link that the owner opens.
 
 ## What it gives up
 

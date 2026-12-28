@@ -33,6 +33,8 @@ async function draw(canvas: Start['canvas'], { isTiny, rhythm }: FirstWanted): P
   const { screen, format } = openScreen(chip, canvas);
   const looks = await buildLooks(chip, format, isTiny ? 2 : limits.trials.first.shaders);
   const pictures = await film({ chip, screen, rhythm }, { passes: [looks], enough: (drawn) => drawn > 0 });
+  // The next page of this kind finds the chip as empty as this one did.
+  chip.device.destroy();
   const [seen] = shown(pictures, rhythm);
   if (seen === undefined) throw new Error('No picture was drawn.');
   return { seen: toShared(seen.at), fetches: fetchesHere() };

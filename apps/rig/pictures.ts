@@ -48,8 +48,8 @@ export interface Gap {
   readonly at: number;
   readonly ms: number;
   /**
-   * The engine, where its own work round the gap was too long for one picture. Otherwise the browser, the system or
-   * another program held the picture up.
+   * The engine, where its own work round the gap was long enough to make it. Otherwise the browser, the system or another
+   * program held the picture up.
    */
   readonly cause: 'engine' | 'system';
   /** Where the time went, by name, in milliseconds. */
@@ -122,7 +122,7 @@ export function smoothnessOf(pictures: readonly Drawn[], rhythm: Rhythm): Smooth
     .filter(({ step }) => 2 * step >= 3 * every)
     .map(({ picture, at, step }): Gap => {
       const near = pictures.slice(Math.max(0, picture - 1), picture + 2);
-      return { at: (at - first.at) / 1000, ms: step * refresh, ...whoseFault(near, rhythm) };
+      return { at: (at - first.at) / 1000, ms: step * refresh, ...whoseFault(near, step, rhythm) };
     });
   const by = (cause: Gap['cause']) => gaps.filter((gap) => gap.cause === cause);
   const longest = (cause: Gap['cause']) => {
@@ -141,11 +141,13 @@ export function smoothnessOf(pictures: readonly Drawn[], rhythm: Rhythm): Smooth
 }
 
 /**
- * Who held a picture up, out of the pictures round the gap: the one before it, which may have kept the chip or the
- * thread busy, the one that ended it, and the one after it.
+ * Who made a gap of so many refreshes, out of the pictures round it: the one before it, which may have kept the chip or
+ * the thread busy, the one that ended it, and the one after it. The engine did only where its own work on one of them
+ * was long enough for such a gap. A chip with room to spare slows itself down, until light work seems just too long.
  */
 function whoseFault(
   near: readonly Drawn[],
+  step: number,
   { refresh: length, every }: Rhythm,
 ): Pick<Gap, 'cause' | 'doing'> {
   const parts = near.map((picture, at) => {
@@ -164,7 +166,8 @@ function whoseFault(
     };
   });
   const [slowest] = parts.toSorted((one, other) => other.ours - one.ours);
-  if (slowest && slowest.ours > every * length) return { cause: 'engine', doing: slowest.doing };
+  const enough = Math.max(every, step - every) * length;
+  if (slowest && slowest.ours > enough) return { cause: 'engine', doing: slowest.doing };
   const [latest] = parts.toSorted((one, other) => other.late - one.late);
   return { cause: 'system', doing: latest?.doing ?? {} };
 }

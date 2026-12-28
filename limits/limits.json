@@ -43,7 +43,7 @@
     "chip": {
       "limit": "Chip work for one picture, at 1280 x 720",
       "proposed": "13.5 ms or less for 95%, and 16 ms or less for 99%",
-      "howItIsMeasured": "The whole picture, timed on the chip where the browser offers a timer, over many pictures. Each pass is timed as well",
+      "howItIsMeasured": "The whole picture, timed on the chip where the browser offers a timer, over many pictures. A chip with room to spare slows itself down, so it is given no rest while it is timed. What it takes as a journey goes is told apart, and so is each pass",
       "laptopA": "Not measured",
       "laptopB": "Not measured",
       "widthPixels": 1280,

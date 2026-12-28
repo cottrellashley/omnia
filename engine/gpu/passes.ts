@@ -36,8 +36,9 @@ export function fixPasses(
       picture += 1;
       const view = screen.createView();
       const encoder = device.createCommandEncoder({ label: `picture ${picture}` });
-      for (const [at, pass] of passes.entries()) run(encoder, pass, view, timers?.writesOf(at));
-      const sendForTimes = timers?.gather(encoder, picture);
+      const timed = timers?.timersFor(picture);
+      for (const [at, pass] of passes.entries()) run(encoder, pass, view, timed?.writesOf(at));
+      const sendForTimes = timed?.gather(encoder);
       device.queue.submit([encoder.finish()]);
       sendForTimes?.();
     });

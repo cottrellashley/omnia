@@ -80,7 +80,11 @@ export async function run({ laptop, engine, isTiny, only, stage, tell }: Wanted)
     {
       name: 'journey',
       doing: 'A journey over a plain field',
-      run: async (thread) => journeys.push({ thread, ...(await ask(place, 'the journey', thread)) }),
+      async run(thread) {
+        const { trouble, ...ride } = await ask(place, 'the journey', thread);
+        journeys.push({ thread, ...ride });
+        if (trouble !== undefined) throw new Error(trouble);
+      },
     },
     {
       name: 'lost',

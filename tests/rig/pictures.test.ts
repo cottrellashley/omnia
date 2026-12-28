@@ -91,6 +91,18 @@ test.for<{ what: string; seen: readonly Drawn[]; gap: Partial<Gap> }>([
       doing: { 'until the thread was free': 15, thinking: 1, 'the chip': 5 },
     },
   },
+  {
+    // A chip with room to spare slows itself down, until its work and that of the thread seem too long together.
+    what: 'the browser left refreshes out while the chip took its time',
+    seen: Array.from({ length: 30 }, (_, turn) => turn)
+      .filter((turn) => ![10, 11, 12].includes(turn))
+      .map((turn) => pictureFor(turn, { chip: 16 })),
+    gap: {
+      ms: times(4),
+      cause: 'system',
+      doing: { 'refreshes that the browser left out': 3 * REFRESH, thinking: 1, 'the chip': 16 },
+    },
+  },
 ])('a gap says who made it: $what', ({ seen, gap }) => {
   const { gaps, causes } = smoothnessOf(seen, RHYTHM);
   const near = (doing: Gap['doing']) => {

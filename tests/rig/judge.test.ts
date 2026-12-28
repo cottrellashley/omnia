@@ -101,14 +101,15 @@ describe('a journey', () => {
     },
     {
       what: time.chip.limit,
-      held: { chip: { ...all(13.5), p99: 16, most: 40 } },
-      missed: { chip: { ...all(13), p95: 13.6 } },
+      held: { needed: { ...all(13.5), p99: 16, most: 40 } },
+      missed: { needed: { ...all(13), p95: 13.6 } },
       read: 13.6,
     },
     {
       what: time.chip.limit,
-      held: { chip: { ...all(13.5), p99: 16 } },
-      missed: { chip: { ...all(13), p99: 16.1 } },
+      // A chip that has slowed itself down takes longer than it needs, and that is no fault of the engine.
+      held: { needed: { ...all(13.5), p99: 16 }, chip: all(16.5) },
+      missed: { needed: { ...all(13), p99: 16.1 }, chip: all(16.5) },
       read: 16.1,
     },
     { what: memory.chip.limit, held: { held: 512 }, missed: { held: 512.1 }, read: 512.1 },
@@ -148,7 +149,7 @@ describe('without a timer on the chip', () => {
     trials: trials.map(({ ms, ...one }) => {
       return ['filling', 'copies', 'gas', 'heights'].includes(one.trial) || !ms ? one : { ...one, ms };
     }),
-    journeys: journeys.map(({ chip: _, ...ride }) => ({ ...ride, passes: {} })),
+    journeys: journeys.map(({ chip: _, needed: __, ...ride }) => ({ ...ride, passes: {} })),
   };
 
   test('what only the timer can tell is said to be not offered, and everything else is held', () => {

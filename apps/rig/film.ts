@@ -14,8 +14,6 @@ export interface Filming {
   readonly enough: (drawn: number) => boolean;
   /** So many pictures are drawn first and not given back, because the browser and the chip have to get going. */
   readonly warm?: number;
-  /** How many pictures may wait for the chip at once. While so many wait, no new one is drawn. */
-  readonly waiting?: number;
   /**
    * What else the engine does in its thread for a picture, before it hands the picture over. Pictures are counted from
    * 0, and the ones that are not given back have numbers below that.
@@ -23,6 +21,11 @@ export interface Filming {
   readonly before?: (picture: number, doing: Doing) => void;
 }
 
+/**
+ * How many pictures may wait for the chip at once. While so many wait, no new one is drawn. With fewer than two the chip
+ * would rest whenever a picture takes it a little longer than a refresh, and so slow itself down.
+ */
+const WAITING = 2;
 /** How long the last times may take to arrive after the last picture, in milliseconds. */
 const LAST_TIMES = 250;
 
@@ -32,7 +35,7 @@ export async function film(
   filming: Filming,
 ): Promise<Drawn[]> {
   const { chip, screen, rhythm } = bench;
-  const { passes, enough, warm = 0, waiting = 2, before } = filming;
+  const { passes, enough, warm = 0, before } = filming;
   const times = new Map<number, PictureTimes>();
   const pictures: Omit<Drawn, 'chip'>[] = [];
   const drawPicture = fixPasses(chip, passes, (timed) => times.set(timed.picture, timed));
@@ -60,7 +63,7 @@ export async function film(
       isOver ||= enough(handedOver - warm);
       if (isOver && inFlight === 0) end(finish);
       if (isOver) return;
-      if (inFlight >= waiting) {
+      if (inFlight >= WAITING) {
         leftOut += 1;
         return;
       }

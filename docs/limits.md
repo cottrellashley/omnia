@@ -24,7 +24,7 @@ These hold over four 20-minute journeys after warm-up, at 60 pictures a second, 
 | From one picture to the next | 20 ms or less, for 99% | The interval between pictures as shown, and not as scheduled | Not measured | Not measured |
 | The longest gap | None above 33.4 ms that the rig attributes to the engine. Every gap is reported, and a stall of the system is logged apart | The rig marks each gap with what the engine was doing | Not measured | Not measured |
 | From an input to a change that is seen | 50 ms or less, for 95% | From the input event to the first picture that shows its effect | Not measured | Not measured |
-| Chip work for one picture, at 1280 x 720 | 13.5 ms or less for 95%, and 16 ms or less for 99% | The whole picture, timed on the chip where the browser offers a timer, over many pictures. Each pass is timed as well | Not measured | Not measured |
+| Chip work for one picture, at 1280 x 720 | 13.5 ms or less for 95%, and 16 ms or less for 99% | The whole picture, timed on the chip where the browser offers a timer, over many pictures. A chip with room to spare slows itself down, so it is given no rest while it is timed. What it takes as a journey goes is told apart, and so is each pass | Not measured | Not measured |
 | The brain, for one picture | 2 ms | In the worker, on a warm view | Not measured | Not measured |
 | The page's own thread, for one picture | 2 ms | Handing over and the page's own drawing | Not measured | Not measured |
 | The lowest quality in force | Under 5% of the time of a journey | The rig logs the quality in force for each picture | Not measured | Not measured |

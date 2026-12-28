@@ -62,8 +62,10 @@ function rideFrom(thread: Thread): JourneyRead {
     interval: all(16.667),
     asked: all(16.667),
     answer: all(30),
-    chip: all(9),
-    passes: { surfaces: all(4), 'ink and the last picture': all(2) },
+    // A chip with room to spare that has slowed itself down, as most do.
+    chip: all(14.2),
+    passes: { surfaces: all(6.3), 'ink and the last picture': all(3.2) },
+    needed: { ...all(9), count: 160 },
     doings: { drawing: all(0.4) },
     held: 210.5,
     causes: { engine: 0, system: 1 },
