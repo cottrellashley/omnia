@@ -1,4 +1,5 @@
 import { FACES_A_PAGE } from '../../../contract/lives.ts';
+import { piecesOfBuildings } from '../../../kit/looks/buildings.ts';
 import {
   DEPTH_FORMAT,
   EYE,
@@ -6,6 +7,8 @@ import {
   FILLED,
   FILLED_FORMATS,
   LIVES,
+  NOISE,
+  STRIPES,
 } from '../../../kit/shaders/pieces.ts';
 import type { Chip } from '../../gpu/chip.ts';
 import { type BufferPool, makeBufferPool } from '../../gpu/pools.ts';
@@ -29,11 +32,15 @@ interface PageDrawn {
   readonly seen: number;
 }
 
+const ROUND_AGAIN = { addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat' } as const;
+const SMOOTH = { magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' } as const;
+
 export async function buildGround(
   chip: Chip,
   sight: GPUBufferBinding,
   { stays, faces, solids }: BuildingPools & { readonly stays: BufferPool },
   most: number,
+  [brick]: readonly GPUTexture[],
 ): Promise<GroundStage> {
   const { device } = chip;
   const usage = GPUBufferUsage.STORAGE;
@@ -42,7 +49,8 @@ export async function buildGround(
   const pages = makeBufferPool(chip, 'pages of stays', { slots: 1, bytes: numbers.rows.bytes, usage });
   const pageOfSlot = makeBufferPool(chip, 'page of each slot', { slots: 1, bytes: 4 * slots, usage });
   const file = 'engine/stages/ground/buildings.wgsl';
-  const module = await buildShader(chip, file, buildingsCode, EYE, FILLED, LIVES, FACES_OF_BUILDINGS);
+  const pieces = [EYE, FILLED, LIVES, FACES_OF_BUILDINGS, STRIPES, NOISE, ...piecesOfBuildings()];
+  const module = await buildShader(chip, file, buildingsCode, ...pieces);
   const constants = { FACES_A_SLOT: FACES_A_PAGE };
   const pipeline = await device.createRenderPipelineAsync({
     label: 'buildings',
@@ -55,9 +63,16 @@ export async function buildGround(
   const whole = ({ buffer }: BufferPool) => ({ buffer });
   const reads = device.createBindGroup({
     layout: pipeline.getBindGroupLayout(0),
-    entries: [sight, whole(stays), whole(solids), whole(faces), pages.at(0), pageOfSlot.at(0)].map(
-      (resource, binding) => ({ binding, resource }),
-    ),
+    entries: [
+      sight,
+      whole(stays),
+      whole(solids),
+      whole(faces),
+      pages.at(0),
+      pageOfSlot.at(0),
+      device.createSampler({ ...ROUND_AGAIN, ...SMOOTH }),
+      (brick as GPUTexture).createView(),
+    ].map((resource, binding) => ({ binding, resource })),
   });
   const rowOfSlot = new Uint32Array(slots);
   let drawn: readonly PageDrawn[] = [];

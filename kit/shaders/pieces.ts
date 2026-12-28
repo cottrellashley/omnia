@@ -6,6 +6,7 @@ import filledCode from './filled.wgsl?raw';
 import hillsCode from './hills.wgsl?raw';
 import livesCode from './lives.wgsl?raw';
 import noiseCode from './noise.wgsl?raw';
+import stripesCode from './stripes.wgsl?raw';
 
 /* The parts of shaders that more than one shader uses. Each is joined to the end of a shader that needs it. */
 
@@ -32,6 +33,9 @@ export const LIVES = { file: 'kit/shaders/lives.wgsl', code: livesCode };
 
 /** The faces of buildings, and what the faces of one building share. A shader binds both lists by name. */
 export const FACES_OF_BUILDINGS = { file: 'kit/shaders/faces.wgsl', code: facesCode };
+
+/** Patterns that people make: whatever comes again and again, such as windows, tiles and slabs. */
+export const STRIPES = { file: 'kit/shaders/stripes.wgsl', code: stripesCode };
 
 /** Patterns that look like nature. A shader that uses them is given the three bricks as well, and binds them by name. */
 export const NOISE = { file: 'kit/shaders/noise.wgsl', code: noiseCode };

@@ -66,9 +66,10 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   let picture = makeSharedPicture(chip, roomFor(first));
   let drawn: readonly [number, number] = [first.width, first.height];
 
+  const bricks = bakeHills(chip);
   const [surface, ground, light, finish] = await Promise.all([
-    bakeHills(chip).then((bricks) => buildSurface(chip, sights.at(0), pools, bricks)),
-    buildGround(chip, sights.at(0), pools, slots.stays),
+    bricks.then((bricks) => buildSurface(chip, sights.at(0), pools, bricks)),
+    bricks.then((bricks) => buildGround(chip, sights.at(0), pools, slots.stays, bricks)),
     buildLight(chip, sights.at(0), () => drawn),
     buildFinish(chip, format),
   ]);

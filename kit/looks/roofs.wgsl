@@ -1,0 +1,136 @@
+// What a roof is like at a spot of it: one function for each sort in roofs.ts, and what stands on a flat one.
+
+// A spot of a roof, and what is known of the roof there. Lengths are in metres.
+struct OnRoof {
+  // Along the longest side of the building and across it. On a slope: along its foot, and up on it.
+  at: vec2f,
+  pixel: vec2f,
+  // The colour of the roof, and that of the walls under it.
+  colour: vec3f,
+  walls: vec3f,
+  // A number by chance that the building has, and three shares.
+  seed: i32,
+  own: vec3f,
+}
+
+// A roof without anything on it: the wash of its colour, a little uneven, with stains that rain has left.
+fn bare_roof(on: OnRoof) -> Painted {
+  let at = vec3f(on.at, f32(on.seed & 0xff) * 3.7);
+  let pixel = max(on.pixel.x, on.pixel.y);
+  let patches = hills(at / 17, pixel / 17).w;
+  let stains = hills(at / 5 + 40, pixel / 5).w;
+  let colour = on.colour * (1 + 0.12 * patches) * (1 - 0.2 * smoothstep(0.15, 0.6, stains)) * (1 + 0.12 * smoothstep(0.1, 0.6, -stains));
+  return Painted(colour, 0, vec3f(0), 1);
+}
+
+fn plain_roof(on: OnRoof) -> Painted {
+  return bare_roof(on);
+}
+
+// Strips of felt under gravel: their seams, a tone for each of them, and a few patches of another age.
+fn gravel_roof(on: OnRoof) -> Painted {
+  var roof = bare_roof(on);
+  let wide = on.pixel / STRIP;
+  let strip = floor(on.at.x / STRIP.x);
+  let shifted = on.at.y / STRIP.y + strewn(vec3i(i32(strip), on.seed, 3)).x;
+  let tone = strewn(vec3i(i32(strip), i32(floor(shifted)), on.seed)).x;
+  roof.colour *= mix(0.92 + 0.16 * tone, 1, lost(wide.x));
+  let seams = stripe(on.at.x / STRIP.x, 0, 0.05, wide.x) + 0.6 * stripe(shifted, 0, 0.012, wide.y);
+  roof.colour *= 1 - 0.2 * seams * (1 - lost(wide.x));
+
+  let place = on.at / PATCH;
+  let chance = strewn(vec3i(vec2i(floor(place)), on.seed + 11));
+  let sides = 0.1 + 0.75 * chance.yz;
+  let patch_ = stripe(place.x, 0.1, max(sides.x, 0.1), on.pixel.x / PATCH.x) * stripe(place.y, 0.1, max(sides.y, 0.1), on.pixel.y / PATCH.y);
+  let grey = dot(roof.colour, vec3f(0.3, 0.55, 0.15));
+  let other = mix(roof.colour * 0.62, vec3f(1.4 * grey + 0.03), step(0.9, chance.x));
+  let is_one = step(0.78, chance.x) * (1 - lost(on.pixel.x / PATCH.x));
+  roof.colour = mix(roof.colour, other, 0.5 * patch_ * is_one);
+  return roof;
+}
+// How wide a strip of felt is, how long, and how far one patch lies from the next at most, in metres.
+const STRIP = vec2f(1.9, 9);
+const PATCH = vec2f(7, 5);
+
+// Rows of tiles, each over the one below it and set half a tile aside, with moss here and there.
+fn tiles_roof(on: OnRoof) -> Painted {
+  return in_rows(on, vec2f(0.3, 0.34), 0.3);
+}
+
+fn shingles_roof(on: OnRoof) -> Painted {
+  return in_rows(on, vec2f(0.24, 0.2), 0.24);
+}
+
+fn in_rows(on: OnRoof, piece: vec2f, deep: f32) -> Painted {
+  var roof = bare_roof(on);
+  let wide = on.pixel / piece;
+  let row = floor(on.at.y / piece.y);
+  let along = on.at.x / piece.x + 0.5 * (row % 2);
+  let tone = strewn(vec3i(i32(floor(along)), i32(row), on.seed)).x;
+  let edges = stripe(on.at.y / piece.y, 0, 0.2, wide.y) + 0.5 * stripe(along, 0, 0.07, wide.x);
+  // Rows far apart are seen from further off than the single tiles in them.
+  roof.colour *= mix(0.84 + 0.32 * tone, 1, lost(max(wide.x, wide.y)));
+  roof.colour *= 1 - deep * edges;
+  let moss = smoothstep(0.2, 0.7, hills(vec3f(on.at, f32(on.seed & 0xff)) / 9, max(on.pixel.x, on.pixel.y) / 9).w);
+  roof.colour = mix(roof.colour, roof.colour * vec3f(0.8, 0.88, 0.7), 0.4 * moss);
+  return roof;
+}
+
+// Sheets of metal that run down the slope, with a rib where two of them meet.
+fn metal_roof(on: OnRoof) -> Painted {
+  var roof = bare_roof(on);
+  let wide = on.pixel.x / 0.55;
+  roof.colour *= 0.96 + 0.3 * stripe(on.at.x / 0.55, 0, 0.09, wide) - 0.2 * stripe(on.at.x / 0.55, 0.09, 0.18, wide);
+  return roof;
+}
+
+fn grass_roof(on: OnRoof) -> Painted {
+  var roof = bare_roof(on);
+  let at = vec3f(on.at, f32(on.seed & 0xff));
+  let pixel = max(on.pixel.x, on.pixel.y);
+  roof.colour *= (1 + 0.24 * hills(at / 6, pixel / 6).w) * (1 + 0.2 * hills(at / 1.1, pixel / 1.1).w);
+  return roof;
+}
+
+// Straw, combed downward.
+fn thatch_roof(on: OnRoof) -> Painted {
+  var roof = bare_roof(on);
+  roof.colour *= 1 + 0.22 * hills(vec3f(on.at * vec2f(7, 0.8), 1), 0.8 * max(on.pixel.x * 7, on.pixel.y)).w;
+  return roof;
+}
+
+// Panes in a frame, with the light of the room below at night.
+fn glass_roof(on: OnRoof) -> Painted {
+  let wide = on.pixel / 1.6;
+  let pane = stripe(on.at.x / 1.6, 0.07, 1, wide.x) * stripe(on.at.y / 1.6, 0.07, 1, wide.y);
+  let colour = mix(vec3f(0.42), on.colour * 0.5, pane);
+  return Painted(colour, 0.9 * pane, vec3f(1, 0.85, 0.6) * 0.45 * pane, 1);
+}
+
+// The rim round a flat roof is closed with stone or metal, in long pieces.
+fn rim_of(on: OnRoof) -> Painted {
+  let stone = mix(on.walls * 1.08, vec3f(0.44, 0.43, 0.41), 0.35 + 0.4 * on.own.x);
+  return Painted(stone * 1.04, 0, vec3f(0), 1);
+}
+
+// The houses of lifts and the machines on a roof. Most are of pale metal, and some are walled like the house. The sides
+// have slits for the air, and the lid is a little lighter.
+fn unit_of(on: OnRoof, is_lid: bool, high: f32) -> Painted {
+  let grey = mix(vec3f(0.33, 0.335, 0.33), vec3f(0.47, 0.465, 0.44), on.own.y);
+  var colour = select(grey, mix(on.walls, vec3f(0.4), 0.12), on.own.z > 0.72);
+  if is_lid { return Painted(colour * 1.12, 0, vec3f(0), 1); }
+  let slits = stripe(on.at.y / 0.22, 0, 0.4, on.pixel.y / 0.22) * select(0.0, 1.0, on.own.z <= 0.72);
+  colour *= 1 - 0.14 * slits;
+  return Painted(colour, 0, vec3f(0), 1);
+}
+
+// A water tank: staves of wood in iron hoops, under a lid that comes to a point, on dark legs.
+fn tank_of(on: OnRoof, is_lid: bool, is_leg: bool) -> Painted {
+  if is_leg { return Painted(vec3f(0.07, 0.065, 0.065), 0, vec3f(0), 1); }
+  let wood = mix(vec3f(0.27, 0.15, 0.075), vec3f(0.33, 0.21, 0.12), on.own.x);
+  if is_lid { return Painted(wood * vec3f(0.72, 0.76, 0.84), 0, vec3f(0), 1); }
+  let staves = stripe(on.at.x / 0.2, 0, 0.14, on.pixel.x / 0.2);
+  let hoops = stripe(on.at.y / 0.7, 0, 0.09, on.pixel.y / 0.7);
+  let tone = 0.9 + 0.2 * mix(strewn(vec3i(i32(floor(on.at.x / 0.2)), on.seed, 1)).x, 0.5, lost(on.pixel.x / 0.2));
+  return Painted(wood * tone * (1 - 0.3 * staves) * (1 - 0.55 * hoops), 0, vec3f(0), 1);
+}
