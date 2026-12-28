@@ -73,7 +73,7 @@ fn in_palette(wash: vec3f, stands: bool, theme: Theme) -> vec3f {
   let all = far.x + far.y + far.z + far.w;
   let sea = theme.light.rgb / grey_of(theme.light.rgb);
   let to = far.x * theme.leaf.rgb + far.y * theme.warm.rgb + far.z * sea + far.w * greys.rgb;
-  return mix(wash, to * (grey / grey_of(to)), all);
+  return mix(wash, to * (grey / max(grey_of(to), 0.0001)), all);
 }
 
 // A pane of glass by day. It shows the sky, which is a little lighter on the side that the lamp stands on.

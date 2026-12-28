@@ -175,7 +175,11 @@ Open `http://127.0.0.1:41877/omnia/?journey=sample` in Chrome with WebGL 2 and w
 
 ### Choose a theme
 
-In a prepared journey, open **Settings > Theme**. Choose Survey (`survey`), Ink & wash (`ink`), Sunbeam (`sunbeam`), Diorama (`diorama`) or Nocturne (`nocturne`). The theme applies across the whole journey. Choose **Aerial** between City and Buildings for a closer look at the street pattern.
+**On the page of the engine** open **Settings**, and choose under **Theme**: Ink and colour (`ink`), Survey (`survey`), Sunbeam (`sunbeam`), Diorama (`diorama`) or Nocturne (`nocturne`). The next picture is drawn in it. **Copy the link** writes the theme behind the view, as `&style=<id>`. Without a theme in the link or a saved choice the page opens in Ink and colour.
+
+To add a theme, add its name to `contract/theme.ts`, a row of numbers to `kit/looks/themes.ts`, and its words to `apps/omnia/words.ts`. `kit/looks/themes.ts` says what each number is for. `npm test -- tests/kit/drawn.chip.test.ts` then says whether all holds that must hold for every theme.
+
+**In a prepared journey** open **Settings > Theme**. Choose Survey (`survey`), Ink & wash (`ink`), Sunbeam (`sunbeam`), Diorama (`diorama`) or Nocturne (`nocturne`). The theme applies across the whole journey. Choose **Aerial** between City and Buildings for a closer look at the street pattern.
 
 Choosing a theme in Settings saves it in that browser for the same origin (scheme, host and port). A link with `#style=<id>` takes precedence when opened. For example, `http://127.0.0.1:41877/omnia/?journey=sample#style=ink` opens Ink & wash and leaves your saved preference intact. Older links keep the theme previously shown on the right. Without a valid link theme or saved choice, the journey opens in Sunbeam.
 
