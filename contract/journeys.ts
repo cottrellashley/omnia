@@ -1,6 +1,6 @@
 import { andThen, inside, list, name, number, oneOf, optional, type Reader, record, say } from './reading.ts';
 import { type Terms, viewInRecipe } from './release.ts';
-import { addSpan, type ExactDate, type Span, spanBetween, spanOf, toNanoseconds } from './time/dates.ts';
+import { type ExactDate, goneOn, inSteps, type Span, spanBetween, spanOfSteps } from './time/dates.ts';
 import { type ByFlow, isStill, type Pace, STILL } from './time/pace.ts';
 import type { View } from './view.ts';
 
@@ -86,7 +86,7 @@ export function progressAt({ stops }: Journey, seconds: number): Progress {
         share,
         // Equal shares of the way are equal numbers of doublings.
         width: from.width * (to.width / from.width) ** share,
-        date: addSpan(from.date, partOf(way, share)),
+        date: goneOn(from.date, partOf(way, share)),
         pace: partOf(way, (isSteady ? 1 : 6 * gone * (1 - gone)) / leg),
       };
     }
@@ -103,5 +103,5 @@ function standing(view: View, pace: Pace | ByFlow): Progress {
 /** So much of a span. The share is taken as a whole number of small parts, so that the sum is exact. */
 function partOf(span: Span, share: number): Span {
   const parts = 2 ** 52;
-  return spanOf(toNanoseconds(span) * BigInt(Math.round(share * parts)), BigInt(parts));
+  return spanOfSteps(inSteps(span) * BigInt(Math.round(share * parts)), BigInt(parts));
 }

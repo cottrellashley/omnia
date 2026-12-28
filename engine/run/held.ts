@@ -23,6 +23,7 @@ import type { CoverOnPage } from '../stages/ground/cover.ts';
 import type { CrowdsInSlot } from '../stages/ground/crowds.ts';
 import { type FacesOfPage, MOST_BYTES_OF_FACES, piecesFor, ROOM_FOR_FACES } from '../stages/ground/faces.ts';
 import { formsOf } from '../stages/ground/forms.ts';
+import { shapesOf } from '../stages/ground/shapes.ts';
 import { type Grid, LooksOnChip } from './looks.ts';
 import { PiecedPool, Pool, WeighedPool } from './pool.ts';
 
@@ -426,24 +427,35 @@ export class HeldPages implements Room<CookedPage>, Held {
     this.#onChip?.pictures.ground.write(slot, picture.ground);
   }
 
-  /** Only what the brain asks about stays here. */
+  /** They stay here as well, because the brain asks how high the ground lies under the middle of a picture. */
   #letInHeights(page: PageName, header: HeldHeights['header'], numbers: Uint16Array<ArrayBuffer>): void {
     const waits = this.#usesChip && !this.#onChip ? numbers : undefined;
     const most = numbers.reduce((most, number) => Math.max(most, number), 0);
-    const out = this.#heights.letIn(page, { header, most, waits });
+    const out = this.#heights.letIn(page, { header, most, numbers, waits });
     this.#changedPlaces(waits ? [waits] : [], out?.waits ? [out.waits] : []);
     const slot = this.#heights.slotOf(page);
     if (slot !== undefined) this.#onChip?.heights.write(slot, numbers);
   }
 
-  /** Of the page itself, only what the brain asks about stays here, and how many faces it has. */
+  /** Its table and its shapes stay here for the brain, and how many faces it has. The faces themselves do not. */
   #letInStays(page: PageName, content: StaysPage): void {
-    const { header, stays, buildings, cover: layers, crowds } = content;
+    const { header, stays, buildings, cover: layers, crowds, reaches } = content;
     const { dates, table } = stays;
     const faces = { seen: buildings.seen, all: buildings.many, high: buildings.high };
     const cover = { behind: buildings.many, layers };
     const waits = this.#usesChip && !this.#onChip ? content : undefined;
-    const held = { page, header, stays: { dates }, faces, cover, crowds, waits };
+    const held: HeldStays = {
+      page,
+      header,
+      stays: { dates, table },
+      far: reaches.far,
+      high: reaches.high,
+      shapeOf: shapesOf(stays, reaches),
+      faces,
+      cover,
+      crowds,
+      waits,
+    };
     const gone = this.#stays.letIn(page, held, piecesFor(buildings.faces));
     this.#changedPlaces(
       waits ? forTheChip(waits) : [],

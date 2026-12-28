@@ -2,7 +2,7 @@ import type { Id } from '../../contract/names.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Life } from '../../contract/time/life.ts';
 import type { World } from '../../contract/world.ts';
-import { inOne } from './time.ts';
+import { isBefore } from './time.ts';
 
 /** Every thing and every happening that is there at a date, found by asking all of them in turn. */
 export function whatExists(
@@ -18,6 +18,6 @@ export function whatExists(
 
 /** From its start on, and until its end. At the instant of its end it is gone. */
 export function isDuring({ start, end }: Life, date: ExactDate): boolean {
-  if (inOne(date) < inOne(start.date)) return false;
-  return end === undefined || inOne(date) < inOne(end.date);
+  if (isBefore(date, start.date)) return false;
+  return end === undefined || isBefore(date, end.date);
 }

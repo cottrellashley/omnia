@@ -115,9 +115,17 @@ test('both commands refuse recipes with faults, and say where each lies', async 
   }
 });
 
-test('check refuses a look that the kit does not have, and cook says it and goes on', async () => {
+test('check refuses a look or a part that the kit does not have, and cook says it and goes on', async () => {
   const own = recipes('looks', (text) => {
-    return text.replace('look: sea', 'look: open sea').replace('look: land', 'look: lnad');
+    return `${text.replace('look: sea', 'look: open sea').replace('look: land', 'look: lnad')}
+---
+part: ground
+of: block:small/tower
+across: 100
+detail: 1
+parts: [{ name: pain, material: rock }]
+evidence: [{ source: block:small/made-up, sure: made up }]
+`;
   });
   const strange = [
     `${own}/world.yaml:39`,
@@ -125,11 +133,14 @@ test('check refuses a look that the kit does not have, and cook says it and goes
     '',
     `${own}/world.yaml:49`,
     `  There is no look "lnad", so this would show as plain grey ground. Did you mean "land"? ${ALL_LOOKS}`,
+    '',
+    `${own}/world.yaml:100`,
+    '  There is no part "pain", so nobody would ever come to it. Did you mean "pane"? The kit draws these: "pane", "rim", "unit" and "tank".',
   ];
   const checked = await checkOnly([own]);
   expect(checked.isFine).toBe(false);
   expect(checked.text.split('\n')).toEqual([
-    '2 things are wrong in the recipes. Nothing can be cooked until they are mended.',
+    '3 things are wrong in the recipes. Nothing can be cooked until they are mended.',
     '',
     ...strange,
   ]);
@@ -137,7 +148,7 @@ test('check refuses a look that the kit does not have, and cook says it and goes
   const cooked = await cookOnly([own]);
   expect(cooked.isFine).toBe(true);
   const lines = cooked.text.split('\n');
-  const at = lines.indexOf('They name 2 looks that the kit does not have. They are cooked all the same.');
+  const at = lines.indexOf('They name 3 things that the kit does not have. They are cooked all the same.');
   expect(lines.slice(at + 2, at + 2 + strange.length)).toEqual(strange);
 });
 

@@ -19,7 +19,7 @@ import {
   words,
 } from './reading.ts';
 import type { Terms } from './release.ts';
-import { isWithin, type Life, life } from './time/life.ts';
+import { isWithin, type Life, lifeOnGround } from './time/life.ts';
 
 /*
  * A building, by what somebody can know of it who has only a map: the line round its foot, how high it stands, what its
@@ -173,8 +173,8 @@ export function building(terms: Terms): Reader<Building> {
     along: optional(degrees),
     wallColour: optional(colour),
     roofColour: optional(colour),
-    life: optional(life(terms)),
-    whole: optional(life(terms)),
+    life: optional(lifeOnGround(terms)),
+    whole: optional(lifeOnGround(terms)),
     sure: optional(sureness),
   });
   return andThen(fields, (building, given) => {
