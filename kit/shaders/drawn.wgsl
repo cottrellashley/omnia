@@ -16,6 +16,7 @@ struct Theme {
   full: vec4f,
   between: vec4f,
   night: vec4f,
+  lamps: vec4f,
   deep: vec4f,
   light: vec4f,
   pane: vec4f,
@@ -41,7 +42,7 @@ fn grey_of(colour: vec3f) -> f32 {
 // light it is stays, so whatever could be told apart can still be told apart.
 fn in_palette(wash: vec3f, stands: bool, theme: Theme) -> vec3f {
   let grey = max(grey_of(wash), 0.0001);
-  let leaf = smoothstep(0.02, 0.22, (wash.g - 0.6 * wash.r - 0.4 * wash.b) / grey);
+  let leaf = smoothstep(0.08, 0.3, (wash.g - 0.6 * wash.r - 0.4 * wash.b) / grey);
   let warm = smoothstep(0.12, 0.6, (wash.r - wash.b) / grey) * (1 - leaf);
   let neither = 1 - max(leaf, warm);
   let greys = select(theme.street, theme.grey, stands);
@@ -87,7 +88,7 @@ fn in_light(
 
 // How many of the windows and lamps are lit.
 fn lamps_lit(rise: f32, theme: Theme) -> f32 {
-  return max(1 - by_day(rise), theme.wash.w);
+  return max(1 - by_day(rise), theme.lamps.a);
 }
 
 // Water in the light of its hour. `tone`: how light it is, from 0 to 1. `seen`: how much of the lamp is seen from it.

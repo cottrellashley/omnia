@@ -162,7 +162,7 @@ fn washed(surface: Surface, point: vec3f) -> vec3f {
     wash = mix(wash, pane_wash(toward, theme), 0.74 * surface.gloss);
   }
   // Windows and lamps are lit as it grows dark. What the ground of a body gives by itself is not a lamp.
-  let gives = surface.gives * select(1, lamps_lit(rise, theme), stands);
+  let gives = surface.gives * select(vec3f(1), theme.lamps.rgb * lamps_lit(rise, theme), stands);
   let lit = in_light(wash, falls, seen, sky_seen(surface), level, rise, glow, theme);
   if !is_ground { return lit + gives; }
   // Water is what shines on the ground. How smooth it is there says how light its wash is, so its look can lay strokes on
@@ -182,12 +182,14 @@ fn lit(surface: Surface, point: vec3f, toward: vec3f) -> vec3f {
   let stands = IS_BUILT && surface.thing >= ON_GROUND;
   var open = 1.0;
   if stands { open = sky_seen(surface); }
-  var sum = surface.gives;
+  var sum = vec3f(0);
   var night = 1.0;
+  var day = 0.0;
   for (var next = 0u; next < body.lamps.y; next += 1) {
     let lamp = lamps[body.lamps.x + next];
     let way = normalize(lamp.way - up * body.radius);
     let rise = dot(up, way);
+    if next == 0 { day = by_day(rise); }
     var reaches = left_of_shadows(body, next, point, lamp) * lamp.gives;
     if body.air.high > 0 {
       // Before the lamp comes up, the air over the ground is lit already.
@@ -208,6 +210,8 @@ fn lit(surface: Surface, point: vec3f, toward: vec3f) -> vec3f {
     sum += reaches * is_up * thrown_back(surface, way, toward);
     night -= is_up * max(max(reaches.r, reaches.g), reaches.b);
   }
+  // Windows and street lamps are lit as it grows dark.
+  sum += surface.gives * select(1, 1 - day, stands);
   let seen = max(dot(surface.faces, toward), 0);
   return sum + surface.colour * NIGHT * (0.25 + 0.75 * seen * seen) * saturate(night);
 }

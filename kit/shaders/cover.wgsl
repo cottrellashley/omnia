@@ -14,6 +14,8 @@ struct Covered {
   colour: vec3f,
   // How smooth it is, as in Surface. Water has more than 0.55, and nothing else has more than 0.45.
   gloss: f32,
+  // How much of the light of the street lamps falls on it at night, from 0 to 1.
+  lamps: f32,
 }
 
 // What covers the ground at a point. The point is counted as in eye.wgsl, and has the place that the ground has there
@@ -27,8 +29,9 @@ fn cover_at(point: vec3f, eye: Eye) -> Covered {
   let at = pixel / vec2f(textureDimensions(cover_colours));
   let colours = textureSampleLevel(cover_colours, cover_between, at, 0);
   let others = textureSampleLevel(cover_rest, cover_between, at, 0);
-  if colours.a < 0.002 || any(across != saturate(across)) { return Covered(0, vec3f(0), 0); }
+  if colours.a < 0.002 || any(across != saturate(across)) { return Covered(0, vec3f(0), 0, 0); }
   // Both are kept times how much is covered. Of the colour the root is kept, as in filled.wgsl.
   let root = colours.rgb / colours.a;
-  return Covered(colours.a, root * root, others.r / max(others.a, 0.002));
+  let rest = others.rg / max(others.a, 0.002);
+  return Covered(colours.a, root * root, rest.x, rest.y);
 }

@@ -15,9 +15,9 @@ export interface Paints {
   readonly paper: Drawn;
   /**
    * What a wash makes of the colour of its thing: how many times as full it is, the power that lifts what is dark, and how
-   * light it is. Then how many of the windows and lamps are lit by day.
+   * light it is.
    */
-  readonly wash: readonly [full: number, lifts: number, light: number, lit: number];
+  readonly wash: readonly [full: number, lifts: number, light: number];
   /** What plants, warm colours and greys are drawn to, on what stands on the ground. */
   readonly leaf: Drawn;
   readonly warm: Drawn;
@@ -33,6 +33,8 @@ export interface Paints {
   readonly between: Colour;
   /** What the night leaves of a colour, before the lamps are lit. */
   readonly night: Colour;
+  /** What becomes of the light of windows and street lamps, and how many of them are lit by day. */
+  readonly lamps: readonly [...Colour, byDay: number];
   /** Water, where it is deep and where it is lighter. */
   readonly deep: Colour;
   readonly light: Colour;
@@ -47,7 +49,7 @@ export const PAINTS: Readonly<Record<Exclude<Theme, 'survey'>, Paints>> = {
   ink: {
     ink: [0.03, 0.026, 0.05, 1],
     paper: [0.95, 0.87, 0.72, 0.055],
-    wash: [1.62, 0.77, 1.06, 0],
+    wash: [1.62, 0.77, 1.06],
     leaf: [1, 1, 1, 0],
     warm: [1, 1, 1, 0],
     grey: [1, 1, 1, 0],
@@ -57,6 +59,7 @@ export const PAINTS: Readonly<Record<Exclude<Theme, 'survey'>, Paints>> = {
     full: [1.36, 1.36, 1.36],
     between: [0.62, 0.6, 0.72],
     night: [0.125, 0.15, 0.3],
+    lamps: [1, 1, 1, 0],
     deep: [0.066, 0.178, 0.226],
     light: [0.122, 0.282, 0.318],
     pane: [0.085, 0.15, 0.205, 0.05],
@@ -65,16 +68,17 @@ export const PAINTS: Readonly<Record<Exclude<Theme, 'survey'>, Paints>> = {
   sunbeam: {
     ink: [0.045, 0.022, 0.1, 0.92],
     paper: [1, 0.93, 0.78, 0.04],
-    wash: [2.1, 0.66, 1.04, 0],
+    wash: [2.1, 0.66, 1.04],
     leaf: [0.42, 0.86, 0.2, 0.62],
     warm: [1, 0.52, 0.32, 0.4],
     grey: [1, 0.92, 0.78, 0.35],
     street: [0.92, 0.9, 1, 0.4],
-    shade: [0.36, 0.34, 0.84, 0],
-    aslant: [1.14, 1, 0.84],
-    full: [1.66, 1.5, 1.2],
+    shade: [0.4, 0.37, 0.88, 0],
+    aslant: [1.2, 1.02, 0.8],
+    full: [1.76, 1.54, 1.14],
     between: [0.66, 0.6, 0.82],
     night: [0.1, 0.12, 0.36],
+    lamps: [1.15, 0.95, 0.72, 0],
     deep: [0.012, 0.17, 0.42],
     light: [0.03, 0.44, 0.62],
     pane: [0.05, 0.23, 0.44, 0.08],
@@ -82,17 +86,18 @@ export const PAINTS: Readonly<Record<Exclude<Theme, 'survey'>, Paints>> = {
   },
   diorama: {
     ink: [1, 0.9, 0.74, 0.18],
-    paper: [0.93, 0.8, 0.62, 0.16],
-    wash: [1.25, 0.62, 0.92, 0],
-    leaf: [0.46, 0.62, 0.28, 0.7],
-    warm: [0.95, 0.46, 0.28, 0.5],
-    grey: [0.98, 0.86, 0.68, 0.55],
-    street: [0.9, 0.8, 0.68, 0.6],
-    shade: [0.46, 0.4, 0.5, 1],
-    aslant: [1.05, 0.98, 0.88],
-    full: [1.34, 1.26, 1.12],
-    between: [0.6, 0.52, 0.52],
+    paper: [0.96, 0.82, 0.62, 0.14],
+    wash: [1.5, 0.58, 1],
+    leaf: [0.46, 0.66, 0.26, 0.7],
+    warm: [1, 0.47, 0.27, 0.5],
+    grey: [1, 0.85, 0.63, 0.6],
+    street: [0.95, 0.82, 0.66, 0.6],
+    shade: [0.5, 0.43, 0.47, 1],
+    aslant: [1.08, 0.98, 0.86],
+    full: [1.5, 1.38, 1.18],
+    between: [0.62, 0.53, 0.5],
     night: [0.16, 0.14, 0.24],
+    lamps: [1.1, 0.92, 0.66, 0],
     deep: [0.03, 0.2, 0.24],
     light: [0.07, 0.34, 0.36],
     pane: [0.06, 0.12, 0.16, 0.03],
@@ -101,7 +106,7 @@ export const PAINTS: Readonly<Record<Exclude<Theme, 'survey'>, Paints>> = {
   nocturne: {
     ink: [0.95, 0.62, 0.22, 0.42],
     paper: [0, 0, 0, 0],
-    wash: [1.9, 0.8, 0.95, 1],
+    wash: [1.9, 0.8, 0.95],
     leaf: [0.2, 0.55, 0.5, 0.6],
     warm: [0.75, 0.28, 0.42, 0.5],
     grey: [0.42, 0.4, 0.85, 0.7],
@@ -111,6 +116,7 @@ export const PAINTS: Readonly<Record<Exclude<Theme, 'survey'>, Paints>> = {
     full: [0.24, 0.21, 0.46],
     between: [0.55, 0.55, 0.75],
     night: [0.06, 0.07, 0.17],
+    lamps: [1.25, 0.86, 0.45, 1],
     deep: [0.004, 0.014, 0.05],
     light: [0.01, 0.045, 0.11],
     pane: [0.02, 0.03, 0.09, 0.02],
@@ -120,11 +126,12 @@ export const PAINTS: Readonly<Record<Exclude<Theme, 'survey'>, Paints>> = {
 
 /** The paints as the chip reads them. */
 export function inNumbers(paints: Paints): Float32Array<ArrayBuffer> {
-  const { ink, paper, wash, leaf, warm, grey, street, shade, aslant, full, between, night, deep, light, pane } =
-    paints;
-  const all = [ink, paper, wash, leaf, warm, grey, street, shade, aslant, full, between, night, deep, light, pane];
+  const { ink, paper, wash, leaf, warm, grey, street, shade, aslant, full, between, night } = paints;
+  const { lamps, deep, light, pane } = paints;
+  const colours = [ink, paper, wash, leaf, warm, grey, street, shade, aslant, full, between, night];
+  const all = [...colours, lamps, deep, light, pane];
   return new Float32Array(all.flatMap(([red, green, blue, more = 0]) => [red, green, blue, more]));
 }
 
 /** The size of those numbers in bytes. */
-export const PAINT_BYTES = 15 * 16;
+export const PAINT_BYTES = 16 * 16;
