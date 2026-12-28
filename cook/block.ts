@@ -63,7 +63,16 @@ export interface KeyInBlock extends MapKey {
 /** The look of the line, and when it is there. */
 export type OrbitLine = Pick<Track, 'look'> & Pick<Lines, 'life' | 'fastLook'>;
 
+/** The block of each world. The cook and its proof ask for the same one, and what is known of a city hangs on it. */
+const BLOCKS = new WeakMap<World, Block>();
+
 export function blockOf(world: World): Block {
+  const block = BLOCKS.get(world) ?? laidOut(world);
+  BLOCKS.set(world, block);
+  return block;
+}
+
+function laidOut(world: World): Block {
   const { release, things, happenings, parts, descents } = world;
   const { clocks: _, ...ownWords } = release;
   const byId = new Map(things.toSorted(byTheirIds).map((thing) => [thing.id, thing]));

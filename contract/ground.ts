@@ -370,17 +370,26 @@ export function heightAt({ apart, rows }: Heights, [east, north]: Offset): numbe
   const [column, row] = [east / apart + lastColumn / 2, lastRow / 2 - north / apart];
   const [left, top] = [Math.floor(column), Math.floor(row)];
   const [toRight, toBottom] = [column - left, row - top];
+  // The cook asks this many million times for one city, so it goes by plain counts, and works out each share once.
+  const [first, second] = [part(0, toRight), part(1, toRight)];
+  const [third, fourth] = [part(2, toRight), part(3, toRight)];
+  const [before, from] = [within(left - 1, lastColumn), within(left, lastColumn)];
+  const [to, after] = [within(left + 1, lastColumn), within(left + 2, lastColumn)];
   let height = 0;
-  // The cook asks this a few million times for one city, so it goes by plain counts.
   for (let r = 0; r < 4; r += 1) {
-    const held = rows[Math.min(lastRow, Math.max(0, top - 1 + r))] as readonly number[];
-    let along = 0;
-    for (let c = 0; c < 4; c += 1) {
-      along += part(c, toRight) * (held[Math.min(lastColumn, Math.max(0, left - 1 + c))] as number);
-    }
+    const held = rows[within(top - 1 + r, lastRow)] as readonly number[];
+    const along =
+      first * (held[before] as number) +
+      second * (held[from] as number) +
+      third * (held[to] as number) +
+      fourth * (held[after] as number);
     height += part(r, toBottom) * along;
   }
   return height;
+}
+
+function within(at: number, last: number): number {
+  return Math.min(last, Math.max(0, at));
 }
 
 /** How much one of four numbers in a row counts at a share of the way from the second to the third. */
