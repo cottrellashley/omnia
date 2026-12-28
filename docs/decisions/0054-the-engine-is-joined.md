@@ -1,7 +1,7 @@
 # D-0054: The engine is joined, and two small worlds lie at a public link
 
 - Date: 28 December 2026
-- Status: accepted. It ends what [D-0053](0053-one-door.md) and [D-0069](0069-how-pages-are-fetched-and-taken-in.md) left open. How many pages the page holds is a proposal, as every limit is until a laptop has measured it
+- Status: accepted. It ends what [D-0053](0053-one-door.md) and [D-0069](0069-how-pages-are-fetched-and-taken-in.md) left open. How many pages the page holds is a proposal, as every limit is until a laptop has measured it. The room for the directory goes by bytes since [D-0163](0163-each-map-has-its-own-pages.md), and no longer by 128 pages
 - Decided by: the agent that searches for faults, for changes 0010 and 0011
 - Raised by: change 0010. The cook, the loader, the brain, the loop and the page were each built and tested alone, and nothing said how a question of the brain reaches the loader
 
