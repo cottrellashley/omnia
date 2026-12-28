@@ -44,4 +44,4 @@ In `engine/plan` and `engine/brain`.
 
 ## Read first
 
-[design.md](../design.md): "The view", "Crossings", "The parts of the engine". Decision notes [D-0002](../decisions/0002-the-view.md), [D-0012](../decisions/0012-simplifications.md) and [D-0017](../decisions/0017-places-up-and-tiles.md).
+[design.md](../design.md): "The view", "Crossings", "The parts of the engine". Decision notes [D-0002](../decisions/0002-the-view.md), [D-0012](../decisions/0012-simplifications.md), [D-0017](../decisions/0017-places-up-and-tiles.md) and [D-0040](../decisions/0040-what-is-in-front-and-what-stands-in.md).

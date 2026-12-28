@@ -93,15 +93,15 @@ The two angles have to be measured against something, and it differs by stage.
 | The ground | Surface | The ground of the body. The sky and the light move | The place under the middle of the picture |
 | The sample | Specimen | The sample | The turn of the sample |
 
-A pair of angles is a longitude and a latitude: the side from which the middle is seen. The top of the picture lies the way that latitude grows. The pairs of the stars and of the ground are counted along the axes of the chosen thing, or of the body that it lies on, so between those two only the longitude changes. Decision note [D-0017](decisions/0017-places-up-and-tiles.md) says how the axes lie.
+A pair of angles is a longitude and a latitude: the side from which the middle is seen. The top of the picture lies the way that latitude grows. The pairs of the stars and of the ground are counted along the axes of the chosen thing, or of the body that it lies on, so between those two only the longitude changes. With the ground in front, the eye stands over the place under the middle of the picture. That is the place that the ground pair names, or the chosen thing's own place where the pin follows a thing on the ground. Decision note [D-0017](decisions/0017-places-up-and-tiles.md) says how the axes lie, and [D-0040](decisions/0040-what-is-in-front-and-what-stands-in.md) which frame is in front.
 
 Each centre's recipe says whether its frame turns, about which axis and how fast, and which way is up. Round a planet the ground must hold still: at the equator the ground moves at 465 m/s, and would cross a view of 54 m in 0.12 s of the block's time. Among the planets the stars must hold still, or the whole system would swing round once a day.
 
 Six rules join the frames.
 
-1. **One frame is in front.** Which one follows from what is chosen and the width. Its pair of angles sets the eye.
-2. **Zooming across a join converts.** As the width passes the stated width of a crossing, the pair of the frame that comes in front is set from the eye as it stands, so the picture does not jump. Between the stars and the ground the conversion depends on the date.
-3. **The join between the stars and the ground lies where the body's disc is 32 pixels across.** That number is a proposal. Inside that width the ground holds still. Outside it the stars hold still and the body turns.
+1. **One frame is in front.** Which one follows from what is chosen, the date and the width, and from nothing of the window. Its pair of angles sets the eye.
+2. **Crossing a join converts.** The pair of the frame that comes in front is set from the eye as it stands, so the picture does not jump. That is so where the width passes the stated width of a crossing, and where the date gives a chosen body its ground or takes it away. Between the stars and the ground the conversion depends on the date.
+3. **The join between the stars and the ground lies at a width of 45 radii of the body.** Its disc is then 32 pixels across in a picture 720 pixels high. That number is a proposal. Inside that width the ground holds still. Outside it the stars hold still and the body turns.
 4. **A return without a zoom restores.** Coming out of a sample returns to the place that was kept. A chosen thing that exists again, after the date left its life, gets its kept pair back.
 5. **A locked angle is freed by the width alone.** The tilt turns between two stated widths. The free turn of a sample counts for nothing at the join and for everything one stated step inside. Going out retraces coming in.
 6. **Up turns on the way in.** While the chosen thing is only a mark in the picture of what lies round it, up is that of what lies round it, so a click turns nothing. On the way in, up turns to that of the chosen thing, between two stated widths and by the width alone. It is done before the ground comes in front (assumed: question 26).
@@ -313,7 +313,7 @@ Six more rules keep a crossing cheap and whole.
 |---|---|
 | A thing is born or ends while it is chosen | Far out, its mark appears or goes at the exact tick. Close in, the view shows what it came from or what lies round it, with the thing marked as not there yet or as gone. The width and the date do not move, and the angles are kept for its return |
 | A happening hands over to a stable form: a collision to a surface, a cloud to a system | An overlap in time, as in scale. The cook prepares both for a stretch of dates, and `tools/prove` draws both and compares them. A body keeps its prepared form until the globe matches it |
-| Things merge or split | The recipe says which successor a chosen thing passes to. With no answer, the parent is chosen (assumed: question 11) |
+| Things merge or split | The chosen thing stays chosen. The recipe says what it became, and from its end on the view shows that in its place. With no answer, the view stays where the thing was, and shows what lies round it (assumed: question 11). [D-0040](decisions/0040-what-is-in-front-and-what-stands-in.md) gives the order |
 | The substance under the pin changes with the date | An exact cut, with the specimen marked as changed. Tested one tick before, on and after |
 
 ### The pass mark of a crossing

@@ -11,6 +11,7 @@ import { tinyWorld, WORLDS, worldIn } from '../worlds/worlds.ts';
 import {
   type ExactPair,
   eyeOf,
+  frameOf,
   groundToStars,
   middleOf,
   onGround,
@@ -177,6 +178,53 @@ test('a pin rides its plate from where it lay on the date of the ride', () => {
   expectNear(over[2], [0, 0, 1]);
 });
 
+test('the eye stands straight above a thing on the ground that the pin follows, whatever the ground pair names', () => {
+  // On 11 January the plate has come to rest, and the town lies at longitude 0. Five days before, it lay halfway.
+  for (const [date, way] of [
+    ['2000-01-11 00:00', [1, 0, 0]],
+    ['2000-01-06 00:00', [Math.SQRT1_2, Math.SQRT1_2, 0]],
+  ] as const) {
+    for (const ground of [undefined, [0, 0], [-120, 65]] as const) {
+      const angles = { stars: [10, 20], ...(ground && { ground }) } as const;
+      const view = viewOf('town', date, { angles });
+      expectNear(eyeOf(HAND, view, 'ground')[2], way);
+      expectNear(eyeOf(HAND, view, 'ground')[1], [0, 0, 1]);
+    }
+  }
+  // Where the pin follows a place, the eye stands above that, and the town lies elsewhere in the picture.
+  const place = viewOf('town', '2000-01-11 00:00', {
+    pin: { follows: 'place' },
+    angles: { stars: [10, 20], ground: [-90, 0] },
+  });
+  expectNear(eyeOf(HAND, place, 'ground')[2], [0, -1, 0]);
+  expectNear(seen(HAND, place, 'ground', middleOf(HAND, 'block:hand/town', place.date)), [10, 0, -10]);
+});
+
+test('without a pair for the ground, the eye looks from where the stars have it at the date', () => {
+  for (const stars of [
+    [30, 20],
+    [-180, -45],
+    [70, 90],
+    [70, -90],
+  ] as const) {
+    const view = viewOf('ball', '2000-01-01 05:00', { angles: { stars } });
+    expectSameEye(eyeOf(HAND, view, 'ground'), eyeOf(HAND, view, 'stars'));
+  }
+});
+
+test('the ground is in front where the view is less than 45 radii wide', () => {
+  const frame = (chosen: string, width: number) =>
+    frameOf(HAND, viewOf(chosen, '2000-01-11 00:00', { width }));
+  expect([frame('ball', 449.9), frame('ball', 450)]).toEqual(['ground', 'stars']);
+  // It goes by the body that is stood on, and not by the size of what is chosen.
+  expect([frame('town', 449.9), frame('model', 449.9), frame('model', 450)]).toEqual([
+    'ground',
+    'ground',
+    'stars',
+  ]);
+  expect(frame('round', 0.001)).toBe('stars');
+});
+
 test('the eye sees east to the right and north above, from every side of the stars', () => {
   const sees = (stars: Pair, name: string) => {
     const view = viewOf('ball', '2000-01-01 00:00', { angles: { stars } });
@@ -210,7 +258,7 @@ test('a ball that stands in a town has no ground of its own', () => {
 
 test('what goes round in space has no ground', () => {
   const view = viewOf('round', '2000-01-01 00:00', { angles: { stars: [0, 0], ground: [0, 0] } });
-  expect(() => eyeOf(HAND, view, 'ground')).toThrow('"block:hand/round" has no ground.');
+  expect(() => eyeOf(HAND, view, 'ground')).toThrow('"block:hand/round" has no ground at this date.');
 });
 
 /**
@@ -224,6 +272,12 @@ test('what goes round in space has no ground', () => {
 const TURNING = {
   one: { body: 'block:one/home', zero: '2000-01-01 17:19', quarter: '2000-01-01 23:18:01.05' },
   two: { body: 'block:two/सूखा', zero: '1066-10-01 07:00', quarter: '1066-10-01 14:55:30' },
+} as const;
+
+/** Which frame is in front in the first view of each world, and then at each stop of its journeys, by hand. */
+const IN_FRONT = {
+  one: ['ground', 'stars', 'ground', 'ground', 'ground', 'stars'],
+  two: ['stars', 'stars', 'ground', 'ground'],
 } as const;
 
 describe.for(WORLDS)('tiny world %s', (name) => {
@@ -256,6 +310,24 @@ describe.for(WORLDS)('tiny world %s', (name) => {
       const [right, up, toEye] = seen(world, view, 'ground', onGround(world, body, { ground }, date)).map(
         toNumber,
       );
+      expect([right, up]).toEqual([expect.closeTo(0, 40), expect.closeTo(0, 40)]);
+      expect(toEye).toBeGreaterThan(0);
+    }
+  });
+
+  test('every view that a recipe gives has an eye, and what is chosen on the ground lies straight under it', () => {
+    const stops = world.journeys.flatMap(({ stops }) => stops.map(({ view }) => view));
+    const views = [world.release.firstView, ...stops];
+    expect(views.map((view) => frameOf(world, view))).toEqual(IN_FRONT[name]);
+    for (const view of views) {
+      const eye = eyeOf(world, view, frameOf(world, view));
+      expect(eye.map((axis) => toNumber(dot(axis, axis)))).toEqual(
+        [1, 1, 1].map((one) => expect.closeTo(one, 60)),
+      );
+      const { place } = world.things.find(({ id }) => id === view.chosen) ?? {};
+      if (!place || !('ground' in place)) continue;
+      const above = subtract(pinOf(world, view), middleOf(world, body, view.date));
+      const [right, up, toEye] = eye.map((axis) => toNumber(dot(above, axis)));
       expect([right, up]).toEqual([expect.closeTo(0, 40), expect.closeTo(0, 40)]);
       expect(toEye).toBeGreaterThan(0);
     }

@@ -339,8 +339,10 @@
     },
     "groundJoin": {
       "limit": "The join between the stars and the ground",
-      "proposed": "Where the body's disc is 32 pixels across",
-      "discPixels": 32
+      "proposed": "At a width of 45 radii of the body. Its disc is then 32 pixels across in a picture 720 pixels high",
+      "atRadii": 45,
+      "discPixels": 32,
+      "highPixels": 720
     },
     "names": {
       "limit": "Names drawn by the page in milestone 1",

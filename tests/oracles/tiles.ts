@@ -2,17 +2,22 @@ import type { MapOnGlobe } from '../../contract/parts.ts';
 import { type Direction, directionIn, TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
-import { bodyUnder, eyeOf, groundAxes, middleOf, radiusOf, seen } from './pin.ts';
+import type { Ground } from './ground.ts';
+import { eyeOf, groundAxes, groundOf, middleOf, seen } from './pin.ts';
 import { toNumber } from './precise.ts';
 import { dot as preciseDot, type Vector } from './vectors.ts';
 
-/** The tiles of a map that a view needs: all those of one level which the picture shows any part of. */
+/**
+ * The tiles of a map that a view needs: all those of one level which the picture shows any part of. A view that lies
+ * over no ground, or over that of another body, needs none.
+ */
 export function tilesFor(world: World, view: View, window: Window, { of, detail }: MapOnGlobe): Tile[] {
-  const radius = radiusOf(world, of, view.date);
+  const ground = groundOf(world, view);
+  if (ground?.body !== of) return [];
   const pixel = view.width / Math.min(window.quality.across, window.quality.down);
   // A map has no level that is finer than its data.
-  const level = Math.min(levelFor(radius, pixel), levelFor(radius, detail));
-  return tilesSeen(sightOf(world, view, window), level);
+  const level = Math.min(levelFor(ground.radius, pixel), levelFor(ground.radius, detail));
+  return tilesSeen(sightOf(world, view, window, ground), level);
 }
 
 /** The coarsest level of a globe whose pixels are no larger than this. At level 0 a tile goes a quarter of the way round. */
@@ -35,14 +40,12 @@ export interface Sight {
   };
 }
 
-export function sightOf(world: World, view: View, window: Window): Sight {
-  const body = bodyUnder(world, view.chosen);
+function sightOf(world: World, view: View, window: Window, { body, radius }: Ground): Sight {
   const [x, y, z] = groundAxes(world, body, view.date);
   const [right, up, toEye] = eyeOf(world, view, 'ground');
   const alongGround = (way: Vector): Direction => {
     return [toNumber(preciseDot(way, x)), toNumber(preciseDot(way, y)), toNumber(preciseDot(way, z))];
   };
-  const radius = radiusOf(world, body, view.date);
   const [aside, above] = seen(world, view, 'ground', middleOf(world, body, view.date));
   const pixel = view.width / Math.min(window.across, window.down);
   const edge = (side: number, middle: number) => (side * pixel - middle) / radius;
