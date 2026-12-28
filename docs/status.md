@@ -78,6 +78,7 @@ Nothing here stops the next changes from being built. These are needed before th
 - **Gate 22, the same names.** Passes: the pages have the same names again and again, after a partial cook, and on two sorts of processor.
 - **Gate 23, any page is two requests away.** Passes in both tiny worlds.
 - **Gate 14, the scans.** Both run at every change, on the contract and on the first code of the engine. The rest of the gate is not due yet.
+- **Gate 15, change costs only what changes.** Passes on any machine. A drag through the busiest century of a made-up town of 100,000 lives fetches 2 to 21 small pages, forwards or backwards. All that lies in them is there for less than 40 years, and none is fetched twice. Any date opens in less than a second over an imitated home line.
 - **Gate 16, on time.** The instrument that will measure it is built. The gate passes only by runs on the two measure laptops.
 - **Gate 9, nothing waits.** The rule is a check of the one command. With data made slow there is still a plan for every picture. The run with slow shaders comes with change 0012.
 - **Gates 10 and 11, the actions and the telling.** What part 1a asks of them holds, now with the real brain and loader: the page calls nothing but `act`, a session that is played again gives the same views, a slow listener makes no plan late, and plans go on while the page is held. What gate 11 asks of a picture comes with change 0012.
