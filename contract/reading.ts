@@ -1,4 +1,6 @@
+import { numberMeant } from './as-meant.ts';
 import { shown } from './checked.ts';
+import { perhaps } from './nearest.ts';
 
 /** The way to a value inside a record: names of fields, and in a list a place, or the very word that stands there. */
 export type Path = readonly (string | number)[];
@@ -121,7 +123,10 @@ export function record<Value extends object>(fields: Fields<Value>): Reader<Valu
     const entries = every([
       ...strange.map(
         (field) => () =>
-          say(under(given, field), `There is no "${field}" here. The fields are ${inList(known, 'and')}.`),
+          say(
+            under(given, field),
+            `There is no "${field}" here. The fields are ${inList(known, 'and')}.${perhaps(field, known)}`,
+          ),
       ),
       ...readers.map(
         ({ name, reader, field }) =>
@@ -147,7 +152,10 @@ export function list<Value>(item: Reader<Value>, least = 1): Reader<readonly Val
   return (given) => {
     const { value, path, called } = given;
     if (!Array.isArray(value) || value.length < least) {
-      return refuse(given, least > 0 ? `Give a list of ${least} or more.` : 'Give a list.');
+      const alone = isRecord(value)
+        ? ' Here stands one with no list round it. Start it with a hyphen and a space, or put square brackets round it.'
+        : '';
+      return refuse(given, `${least > 0 ? `Give a list of ${least} or more.` : 'Give a list.'}${alone}`);
     }
     const ofList = called.replace(/^Number/, 'number');
     return every(
@@ -203,7 +211,8 @@ export function number(words: string, keeps: (value: number) => boolean): Reader
   return (given) => {
     const { value } = given;
     if (typeof value !== 'number' || !Number.isFinite(value) || !keeps(value)) {
-      return refuse(given, `Give ${words}.`);
+      const meant = numberMeant(value, words, keeps);
+      return refuse(given, `Give ${words}.${meant === undefined ? '' : ` ${meant}`}`);
     }
     // There is one zero, so that -0 and 0 are never two different things.
     return value + 0;
@@ -218,7 +227,12 @@ export function words(advice: string, pattern: RegExp): Reader<string> {
       return refuse(given, `Give ${advice}. Put it in quotes, as in "${value}".`);
     // Letters that look the same are made the same, however they were typed.
     const held = typeof value === 'string' ? value.trim().normalize() : '';
-    return pattern.test(held) ? held : refuse(given, `Give ${advice}.`);
+    if (pattern.test(held)) return held;
+    const small = held.toLowerCase();
+    return refuse(
+      given,
+      `Give ${advice}.${pattern.test(small) ? ` Write it in small letters: "${small}".` : ''}`,
+    );
   };
 }
 
@@ -233,7 +247,7 @@ export const name = words(
 export function oneOf<Choice extends string>(...choices: readonly Choice[]): Reader<Choice> {
   return (given) =>
     choices.find((choice) => choice === given.value) ??
-    refuse(given, `Give one of these: ${choices.join(', ')}.`);
+    refuse(given, `Give one of these: ${choices.join(', ')}.${perhaps(given.value, choices)}`);
 }
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {

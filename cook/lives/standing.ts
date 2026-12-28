@@ -13,6 +13,8 @@ import type { Memory } from '../work/record.ts';
  * its recipe: a house, a tree, a ship at anchor. From here on nobody asks what it is.
  */
 export interface Standing {
+  /** The thing of the tree that it is, where it is one. So whoever is shown it can choose it. Most have none. */
+  readonly id?: Id;
   /** The direction from the middle of the body to its place, along the axes of the body. */
   readonly way: Direction;
   /** The direction along the ground that it faces, along the same axes. What this has toward the sky does not count. */
@@ -27,6 +29,11 @@ export interface Standing {
   readonly sure: Sureness;
   /** Five bytes that only whoever draws it understands. */
   readonly own: Uint8Array;
+  /**
+   * The life of the whole thing, where that is told in several of these, one after another, because it changes now and
+   * then. What it has by chance follows from this, and so does whether it lasts long enough to be watched at speed.
+   */
+  readonly whole?: Life;
   /** The page of the model that it is a copy of. Without one it has a shape of its own. */
   readonly model?: PageLink;
   readonly shape?: Shape;

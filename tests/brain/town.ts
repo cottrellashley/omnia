@@ -12,7 +12,7 @@ import type { Known } from '../../engine/plan/known.ts';
 import type { Spot } from '../../engine/plan/plan.ts';
 import { opened } from '../cook/loader.ts';
 import { cookedLives, type Told, toldBy } from '../cook/stays.ts';
-import { RADIUS, type Spot as SpotInTown, TOWN_RELEASE, wayTo } from '../cook/town.ts';
+import { MIDDLE, RADIUS, type Spot as SpotInTown, TOWN_RELEASE, wayTo } from '../cook/town.ts';
 
 /** The body that the town stands on. It is the only thing there is. */
 export const BALL: Id = 'block:town/ball';
@@ -100,7 +100,7 @@ export function wideAtBall({ height, width, perspective }: Look): number {
 export function ballFrom(outside: Outside, look: Look): BallSeen {
   const { spot, height, width, heading, tilt, perspective } = look;
   const way = wayTo(spot);
-  const { right, up, toward } = axesOver(pairOf(way), { heading, tilt });
+  const { right, up, toward } = axesOver({ middle: MIDDLE }, { heading, tilt });
   const along = (axis: 0 | 1 | 2): Spot => [right[axis], up[axis], toward[axis]];
   const { up: out } = compassAt(pairOf(way));
   const seen = [right, up, toward].map((axis) => {

@@ -7,6 +7,8 @@ import { type Direction, FACES, type Face } from '../../contract/tiles.ts';
 import { TILT } from '../../contract/tilt.ts';
 import { type ExactDate, isDuring } from '../../contract/time/dates.ts';
 import type { World } from '../../contract/world.ts';
+import { ballUnder, blockOf } from '../../cook/block.ts';
+import { buildingsOn } from '../../cook/ground/buildings.ts';
 import { reliefOf } from '../../cook/ground/heights.ts';
 import { sidesOf } from '../../cook/ground/sides.ts';
 import { standingOf } from '../../cook/ground/standing.ts';
@@ -200,6 +202,31 @@ describe.each(WORLDS)('the buildings of the town in world %s', { timeout: 60_000
     await cooked(taller, crew, whole);
     expect(new Set(asked)).toEqual(new Set(['look at buildings']));
   });
+});
+
+test('a building that gets one more storey is two stays, and both know how long the whole of it is there', () => {
+  const day = (day: number) => ({ date: { day, nanoseconds: 0 }, doubt: { days: 0, nanoseconds: 0 } });
+  const whole = { start: day(600_000), end: day(640_000) };
+  const world = tinyWorld('one');
+  const parts = world.parts.map((part) => {
+    if (part.kind !== 'ground') return part;
+    const [one] = part.buildings as [Building];
+    const lower = { ...one, height: 6, life: { ...whole, end: day(610_000) }, whole };
+    return {
+      ...part,
+      buildings: [one, lower, { ...lower, height: 9, life: { ...whole, start: day(610_000) } }],
+    };
+  });
+  const block = blockOf({ ...world, parts });
+  const [ground] = block.things.flatMap((id) => block.ground(id) ?? []);
+  const ball = ballUnder(block, (ground as Ground).of)?.of as string;
+  const [carried] = buildingsOn(block, ball);
+  const [alone, lower, higher] = carried?.value.standing ?? [];
+  expect(alone).not.toHaveProperty('whole');
+  for (const step of [lower, higher]) expect(step?.whole).toEqual(whole);
+  // The same place is what gives them the same number by chance.
+  expect(higher?.way).toEqual(lower?.way);
+  expect(higher?.size).toBeGreaterThan(lower?.size as number);
 });
 
 function sameDate(one: ExactDate, other: ExactDate): boolean {

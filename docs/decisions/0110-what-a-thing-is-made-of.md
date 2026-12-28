@@ -11,7 +11,7 @@
 
 **A material may have a life.** Bronze and brick have not always been there. Nothing can be made of a material before it is there, or after it is gone. A material that gives no life is there at every date.
 
-**A material lists its states**, and a recipe says beside the material which of them it is in: `material: water` and `state: frozen`. A thing can say so, and a phase of a ball, a layer of a map, and one key of a layer. Where nobody says it, the material is in the first state of its record. A state may have names of its own, as frozen water is called ice.
+**A material lists its states**, and a recipe says beside the material which of them it is in: `material: water` and `state: frozen`. A thing can say so, and a phase of a ball, a layer of a map, and one key of a layer. So can every other piece that names a material ([D-0059](0059-a-state-beside-every-material.md)). Where nobody says it, the material is in the first state of its record. A state may have names of its own, as frozen water is called ice.
 
 **A state changes at one tick, and never halfway.** A layer is in the state of its newest key. What the ground looks like still goes over as the layer says.
 

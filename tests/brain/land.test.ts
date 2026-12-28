@@ -86,7 +86,7 @@ describe.each(WORLDS)('the land of the town in world %s', { timeout: 60_000 }, (
   /** What the brain is given: the ball as the eye sees it, with the ground on it. */
   function asked(look: Look): { readonly view: View; readonly on: GroundOnBall } {
     const { way, far } = middleOf(look);
-    const { right, up, toward } = axesOver(pairOf(way), look);
+    const { right, up, toward } = axesOver({ middle: pairOf(way) }, look);
     const along = (axis: 0 | 1 | 2): Spot => [right[axis], up[axis], toward[axis]];
     const place = outside.place as GroundOnBall['place'];
     const under = known.outside(outside.parent as string) as Outside;
@@ -125,7 +125,7 @@ describe.each(WORLDS)('the land of the town in world %s', { timeout: 60_000 }, (
   function inPicture(look: Look, at: Offset): { readonly x: number; readonly y: number } {
     const { ground, flat, radius } = laid;
     const { way: middle, far } = middleOf(look);
-    const { right, up } = axesOver(pairOf(middle), look);
+    const { right, up } = axesOver({ middle: pairOf(middle) }, look);
     const way = wayTo(compass, at, radius);
     const high = radius + heightOf(ground as Ground, flat, at);
     const from = [0, 1, 2].map((axis) => {

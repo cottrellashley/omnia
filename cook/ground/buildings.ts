@@ -93,6 +93,7 @@ function townOn(block: Block, lying: Lying): Town {
       size: sizeOf(solid),
       reach: reachOf(solid),
       sure,
+      ...(building.whole && { whole: building.whole }),
       own: dressOf(building, style),
     });
   }
