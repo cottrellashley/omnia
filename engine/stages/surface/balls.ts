@@ -6,7 +6,7 @@ import { steeperAt } from '../../../kit/looks/relief.ts';
 import { skyAt } from '../../../kit/looks/sky.ts';
 import { type Box, boxRound, type Sight } from '../../plan/eye.ts';
 import { risenIn } from '../../plan/land.ts';
-import { isNear, type MiddleOn, middleOn, onTiles } from '../../plan/near.ts';
+import { fillsPicture, isNear, type MiddleOn, middleOn, onTiles } from '../../plan/near.ts';
 import type {
   AxesSeen,
   Ball,
@@ -81,7 +81,7 @@ interface Sheet {
   readonly coarse?: LookSeen;
 }
 
-/** The numbers of the balls of one picture. Those that the eye is near to come last. */
+/** The numbers of the balls of one picture. Those that the eye is near to come last, and at the very end the covered ones. */
 export class BallNumbers {
   readonly balls = new Rows(BALLS, 44);
   readonly layers = new Rows(4096, 2);
@@ -91,6 +91,8 @@ export class BallNumbers {
   readonly table = new Rows(32_768, 1);
   /** How many of the balls the eye is near to, so that their places are counted from the middle of the picture. */
   near = 0;
+  /** How many of those fill the whole picture and have ground close by on them, which hides them where it lies. */
+  covered = 0;
   /** Whether one of them has a picture of its ground. */
   isPictured = false;
   /** The rows of the balls whose ground is rising out of the picture from above, and shows through its cover till then. */
@@ -113,9 +115,15 @@ export class BallNumbers {
     this.isCut = drawn !== inPicture;
     const sky = skyAt(plan.date, plan.pace);
     const near = drawn.filter(({ seen }) => isNear(seen, sight));
+    const covered = near.filter(({ seen }) => {
+      return plan.lands.some((land) => land.on === seen.thing) && fillsPicture(seen, sight);
+    });
     this.near = near.length;
+    this.covered = covered.length;
     this.isPictured = false;
-    for (const { at, seen, ball, box } of [...drawn.filter((one) => !near.includes(one)), ...near]) {
+    const others = drawn.filter((one) => !near.includes(one));
+    const inOrder = [...others, ...near.filter((one) => !covered.includes(one)), ...covered];
+    for (const { at, seen, ball, box } of inOrder) {
       const { thing, at: middle, radius, strength } = seen;
       const globe = seen.drawn === 'globe' ? plan.globes.find(({ of }) => of === thing) : undefined;
       const count = this.balls.count;

@@ -30,7 +30,7 @@ struct Ground {
 }
 
 fn ground_at(look: u32, spot: Spot) -> Ground {
-  let colour = GROUND_COLOURS[look];
+  let colour = colour_of_ground(look);
   switch look {
     case PAVING: { return dry(paving(colour, spot)); }
     case ASPHALT: { return dry(asphalt(colour, spot)); }
@@ -57,8 +57,9 @@ fn dry(colour: vec3f) -> Ground {
 }
 
 // Soft hills of so many metres, from about -1 to 1. A size is a power of 2 up to 1,024, so that they close where the
-// pattern of the ground comes again. Each `sort` has hills of its own.
+// pattern of the ground comes again. Each `sort` has hills of its own. Nothing is read of hills that no pixel can show.
 fn soft(spot: Spot, size: f32, sort: f32) -> f32 {
+  if spot.pixel > SMALLEST * size { return 0; }
   return hills(vec3f(spot.at / size, 1.37 * sort + 0.21), spot.pixel / size).w;
 }
 
@@ -161,7 +162,7 @@ fn marsh(colour: vec3f, spot: Spot) -> Ground {
 
 // A hard court is painted green, red or blue.
 fn court(spot: Spot) -> vec3f {
-  let paint = COURTS[min(u32(spot.chance * 4), 3)];
+  let paint = colour_of_court(min(u32(spot.chance * 4), 3));
   return paint * (1 + 0.06 * soft(spot, 16, 23)) * (1 + 0.05 * soft(spot, 2, 24));
 }
 
@@ -207,7 +208,7 @@ fn deck(colour: vec3f, spot: Spot) -> vec3f {
   var street = spot;
   street.wide = spot.wide - 2.4;
   let is_street = band(spot.own.y, -street.wide / 2, street.wide / 2, spot.fine.y);
-  return mix(paving(colour, spot), asphalt(GROUND_COLOURS[ASPHALT], street), is_street);
+  return mix(paving(colour, spot), asphalt(colour_of_ground(ASPHALT), street), is_street);
 }
 
 // How much of the light of the street lamps falls on a spot at night, from 0 to 1. Lamps stand on both sides of a way in

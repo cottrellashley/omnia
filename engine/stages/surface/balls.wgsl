@@ -129,6 +129,10 @@ const WHAT_TILES_TELL = 1u;
 
 const QUARTER = 1.5707964;
 
+// The squares of the net on which a ball lies under the ground close by.
+const COLUMNS = 48u;
+const ROWS = 32u;
+
 struct Seen {
   @builtin(position) pixel: vec4f,
   // The place on the plane through the middle of the picture.
@@ -191,9 +195,37 @@ struct Out {
 fn fill(seen: Seen) -> Out {
   let met = meet(seen.place, seen.ball);
   if met.cover <= 0 { discard; }
+  let filled = filled_with(seen, met);
+  return Out(filled.thing, filled.rest, depth_on(seen, met));
+}
+
+// A ball that fills the whole picture, as a net of flat squares. It lies under the ground close by, which is drawn before it.
+// A shader that finds the depth of its pixels by itself is asked for each of them, even where something lies in front. So
+// here the corners tell the depth, and the chip leaves out what nobody sees. Such a square is so much smaller than the ball
+// that it is flat to a small part of a pixel.
+@vertex
+fn net(@builtin(vertex_index) along: u32, @builtin(instance_index) row: u32) -> Seen {
+  let corner = vec2u(along >> 1, row % ROWS + (along & 1));
+  let at = vec2f(corner) / vec2f(f32(COLUMNS), f32(ROWS)) * 2 - 1;
+  var seen = Seen(vec4f(at, 0, 1), at * eye.reach, row / ROWS);
+  seen.pixel.z = depth_on(seen, meet(seen.place, seen.ball));
+  return seen;
+}
+
+@fragment
+fn fill_under(seen: Seen) -> Filled {
+  return filled_with(seen, meet(seen.place, seen.ball));
+}
+
+fn depth_on(seen: Seen, met: Met) -> f32 {
+  let down = -dot(met.ground.up, way_at(seen.place, eye));
+  return depth_of(met.near - sunk(balls[seen.ball].under, down), eye);
+}
+
+// What the picture is told of the spot where a pixel meets a ball.
+fn filled_with(seen: Seen, met: Met) -> Filled {
   let ball = balls[seen.ball];
-  let way = way_at(seen.place, eye);
-  let toward = -normalize(way);
+  let toward = -normalize(way_at(seen.place, eye));
   let up = met.ground.up;
   let square = max(dot(up, toward), 0);
   var skin = not_here_yet(square);
@@ -202,8 +234,7 @@ fn fill(seen: Seen) -> Out {
   }
   let faces = normalize(up - along_ground(skin.leans, up));
   let spot = on_square(up * ball.axes) * 0.5 + 0.5;
-  let filled = packed(Surface(ball.thing, spot, faces, skin.colour, skin.gloss, skin.gives, met.cover));
-  return Out(filled.thing, filled.rest, depth_of(met.near - sunk(ball.under, -dot(up, way)), eye));
+  return packed(Surface(ball.thing, spot, faces, skin.colour, skin.gloss, skin.gives, met.cover));
 }
 
 // What is left of a way once it is laid on ground that goes out this way.

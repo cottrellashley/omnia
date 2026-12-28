@@ -151,6 +151,19 @@ test('neither a chip at the edge of its room nor a laptop that comes too late go
   expect(pictures.filter(({ often }) => often === 'more').length).toBeLessThan(80);
 });
 
+test('a hard stretch of the way does not keep the next one, which is easy, at 60 a second', () => {
+  const ease = makeEase();
+  const EASY = 35_000;
+  // Out among the stars the chip has just no room: each try fails, and the next one waits for twice as long.
+  const chip = (now: number) => (ease.often === 'more' ? 7.2 : 5.4) * (now > EASY ? 0.4 : 1);
+  const pictures = drawn(ease, (_, now) => chip(now), 50);
+  const tries = pictures.filter(({ often }, at) => often === 'more' && pictures[at - 1]?.often !== 'more');
+  expect(tries.filter(({ now }) => now < EASY).length).toBeLessThanOrEqual(4);
+  const back = tries.find(({ now }) => now > EASY);
+  expect(back?.now).toBeLessThan(EASY + 3500);
+  expect(pictures.at(-1)?.often).toBe('more');
+});
+
 function changesOf(pictures: readonly { readonly often: Often }[]): number {
   return pictures.filter(({ often }, at) => at > 0 && often !== pictures[at - 1]?.often).length;
 }
