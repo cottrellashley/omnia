@@ -16,6 +16,7 @@ import {
   drawnAt,
   eyeOverPlace,
   leftSince,
+  middleIn,
   type Picture,
   pictureOf,
   seenAt,
@@ -119,7 +120,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
 
   /** Where the oracle sees the middle of a thing. */
   function spotOf(view: View, picture: Picture, id: Id): Spot {
-    return seenAt(picture, middleOf(world, id, view.date));
+    return seenAt(picture, middleIn(world, view, id));
   }
 
   function axesOf(eye: Axes, id: Id, date: View['date']): number[] {
@@ -146,7 +147,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
         const isOut = [...along.slice(1, along.indexOf(parent) + 1), id].every((inner) => {
           return there.has(inner) && isFarFromParent(inner, date, picture);
         });
-        const [right, up] = drawnAt(picture, middleOf(world, id, date)) ?? [Number.POSITIVE_INFINITY, 0];
+        const [right, up] = drawnAt(picture, middleIn(world, view, id)) ?? [Number.POSITIVE_INFINITY, 0];
         if (!isOut || isSeenFromTheSide(id, view, picture)) continue;
         if (Math.abs(right) > ASIDE || Math.abs(up) > ABOVE) continue;
         const seen = plan.things.find(({ thing }) => thing === id);

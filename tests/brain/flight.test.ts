@@ -15,7 +15,7 @@ import { aboutAt } from '../oracles/about.ts';
 import { ballOf, placeOnGround } from '../oracles/ground.ts';
 import { sizeAt, sizeOf } from '../oracles/growth.ts';
 import { zoomed } from '../oracles/moves.ts';
-import { pictureOf, seenAt } from '../oracles/picture.ts';
+import { middleIn, pictureOf, seenAt } from '../oracles/picture.ts';
 import { frameOf, lengthOf, middleOf, onGround } from '../oracles/pin.ts';
 import { toNumber } from '../oracles/precise.ts';
 import { dot, subtract } from '../oracles/vectors.ts';
@@ -101,7 +101,7 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (_, worldOf) => {
         // While a ground comes or goes under it, the eye is on its way there.
         const ground = groundUnder(wayTo(known, about) ?? [], end.date);
         if (frameOf(world, end) !== 'ground' || ground?.ball.from) continue;
-        const [right, up] = seenAt(picture, onGround(world, about, place, end.date));
+        const [right, up] = seenAt(picture, middleIn(world, end, about));
         expect(Math.hypot(right, up), words).toBeLessThan(1e-6);
         count['a place on a ground'] += 1;
       } else if (ball) {

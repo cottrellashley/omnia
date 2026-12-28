@@ -9,7 +9,7 @@ import { drawnAt, pictureOf, seenAt, widthBeside } from './picture.ts';
 import { frameOf, groundAxes, groundOf, middleOf, sideFrom } from './pin.ts';
 import { exactly, precise, toNumber } from './precise.ts';
 import { add, scaled } from './vectors.ts';
-import { expectSame, isSeen, randomClicks, randomViews } from './walks.ts';
+import { digitsOf, expectSame, isSeen, randomClicks, randomViews } from './walks.ts';
 
 const DEGREE = Math.PI / 180;
 /** A picture that is wider than it is high, so that its width is counted from the bottom to the top. */
@@ -33,6 +33,25 @@ test('close to the ground, the ground goes with the hand', () => {
   // Halfway to the pole the longitudes lie half as far apart.
   expectOver(drag(over(20, 60), [1, 0]), [20 - 2 * tenth, 60]);
   expectOver(drag(over(-179, 0), [1, 0]), [181 - tenth, 0]);
+});
+
+test('where the eye leans back, a hand that goes up goes further over the ground than over the picture', () => {
+  // A picture 0.0002 m wide shows 0.004 radians of the planet. By then the eye has leaned back by all of 45 degrees.
+  const over = (latitude: number, turned: number) => {
+    const away = { since: 0.0002, by: [0, 0, 0], turned } as const;
+    return viewOf('planet', 0.0002, { stars: ALONG_Y, ground: [10, latitude] }, { away });
+  };
+  const level = 0.0004 / DEGREE;
+  const up = level * Math.SQRT2;
+  // North is at the top. At 60 degrees the longitudes lie half as far apart.
+  expectOver(drag(over(60, 0), [0.1, 0]), [10 - 2 * level, 60]);
+  expectOver(drag(over(60, 0), [0, 0.1]), [10, 60 - up]);
+  // A click has left the picture turned to the left by a quarter. So east is at the top, and the eye leans away from there.
+  expectOver(drag(over(60, 90), [0.1, 0]), [10, 60 + level]);
+  expectOver(drag(over(60, 90), [0, 0.1]), [10 - 2 * up, 60]);
+  // Beside a pole that would be many turns. There a hand turns the picture by one turn for each width, and by no more.
+  const [longitude, latitude] = drag(over(89.9999, 90), [0, 0.1]).angles.ground ?? [];
+  expect([longitude, latitude]).toEqual(near([10 - 36, 89.9999]));
 });
 
 test('a globe that is seen whole goes round by a whole turn for each width, and stops at its poles', () => {
@@ -138,10 +157,11 @@ describe.for(WORLDS)('tiny world %s', (name) => {
         pictureOf(world, view),
         pictureOf(world, draggedBy(world, view, hand, WINDOW)),
       ];
-      // The front of the globe, or of a ball round the middle of the picture that is half as large as the picture.
+      // The front of the globe, or of a ball round the middle of the picture that is half as large as the picture. On a
+      // globe it is the place under the eye, however that leans back.
       const middle = isGround ? middleOf(world, body, view.date) : before.middle;
       const far = isGround ? radius : view.width / Math.PI;
-      const front = add(middle, scaled(before.eye[2], precise(exactly(far))));
+      const front = add(middle, scaled(before.above[2], precise(exactly(far))));
       const [from, to] = [drawnAt(before, front), drawnAt(after, front)];
       // In perspective, what was clicked may lie beside the eye.
       if (!from || !to) continue;
@@ -151,7 +171,7 @@ describe.for(WORLDS)('tiny world %s', (name) => {
       expect(along).toBeGreaterThan(0);
       if (!isGround) continue;
       // Further out than this, or as close to a pole, the globe would turn faster than it may.
-      const [, { cosine }] = sideFrom(groundAxes(world, body, view.date), before.eye);
+      const [, { cosine }] = sideFrom(groundAxes(world, body, view.date), before.above);
       if (widthBeside(before, front) > Math.PI * radius * toNumber(cosine)) continue;
       expect([along, aside]).toEqual([expect.closeTo(1, 4), expect.closeTo(0, 4)]);
     }
@@ -180,7 +200,8 @@ describe.for(WORLDS)('tiny world %s', (name) => {
       const [from, to] = [view, after].map((at) => {
         return seenAt(pictureOf(world, at), middle).slice(0, 2);
       });
-      expect(to).toEqual(from?.map((widths) => expect.closeTo(widths, 9)));
+      const digits = Math.min(...[view, after].map((at) => digitsOf(at, pictureOf(world, at))));
+      expect(to).toEqual(from?.map((widths) => expect.closeTo(widths, digits)));
     }
   });
 });

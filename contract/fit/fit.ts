@@ -9,6 +9,7 @@ import {
   fitTheirGlobes,
   haveMiddles,
   lastWithTheirGround,
+  leanCloseBy,
   standOnPieces,
   standOnTheirGround,
 } from './pieces.ts';
@@ -54,6 +55,7 @@ const ROUNDS: readonly (readonly Check[])[] = [
     withGround,
     turnsCount,
     detailsCount,
+    leanCloseBy,
     fitTheirGlobes,
     lastWithTheirGround,
     standOnTheirGround,

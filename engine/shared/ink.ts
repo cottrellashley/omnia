@@ -64,7 +64,8 @@ export async function buildInk(chip: Chip, sight: GPUBufferBinding): Promise<Ink
       isNeeded = metre !== undefined && inked * risen > 0;
       if (metre === undefined) return;
       const long = Math.max(...pixels) / Math.min(...pixels) / metre;
-      numbers.write(0, new Float32Array([penFor(pixels, pens), metre, inked * risen * strengthAt(long)]));
+      const strong = inked * risen * strengthAt(long);
+      numbers.write(0, new Float32Array([penFor(pixels, pens), metre, strong, risen]));
     },
     over({ things, rest, depths, light }) {
       const entries = [sight, numbers.at(0), things, rest, depths].map((resource, binding) => ({

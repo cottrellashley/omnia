@@ -8,7 +8,7 @@ import type { Known } from '../plan/known.ts';
 import { ballAt } from './balls.ts';
 import { fromMiddle, widthAt } from './perspective.ts';
 import { middleOfSubject } from './round.ts';
-import { HAIR, isLeft, isSameEye, released, sidesOf, withLeft, withSides } from './showing.ts';
+import { HAIR, isLeft, isSameEye, released, sidesFor, withLeft, withSides } from './showing.ts';
 import { joinOf, type Stand, seenIn, standOf } from './stand.ts';
 import { ballUnder, isOnGround, type Subject, subjectAt, type Way } from './tree.ts';
 import { NO_WAY } from './vectors.ts';
@@ -18,8 +18,8 @@ import { withOwnSample } from './within.ts';
 
 /*
  * What a click and a zoom make of a view. A drag is in `hand.ts`, and another date in `time.ts`. Each of them is a plain
- * function from one view to the next, and holds the rules of decision notes D-0025, D-0040, D-0041, D-0044, D-0047, D-0048
- * and D-0090.
+ * function from one view to the next, and holds the rules of decision notes D-0025, D-0040, D-0041, D-0044, D-0047,
+ * D-0048, D-0090 and D-0101.
  *
  * None changes what another one sets. The width is changed by a zoom, and the date by another date or a run of it. What is
  * chosen is changed by a click, and by a drag that takes a thing on the ground out of the picture. In perspective a click
@@ -67,7 +67,7 @@ function aboutElse(
     angles: { stars: view.angles.stars },
     width,
   };
-  const angles = sidesOf(known, next, picture.eye);
+  const angles = sidesFor(known, next, picture);
   return angles && withLeft(known, withOwnSample(view, { ...next, angles }), picture);
 }
 

@@ -1,15 +1,17 @@
 import { sineAndCosine } from '../../contract/angles.ts';
+import { dot } from '../../contract/directions.ts';
 import type { Pair } from '../../contract/places.ts';
 import type { View, Window } from '../../contract/view.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
+import { straightUp, toHeading } from './lean.ts';
 import { choose } from './moves.ts';
 import { placeOnGround } from './over.ts';
-import { drawnAt, eyeOverPlace } from './perspective.ts';
+import { drawnAt, eyeOverPlace, toEyeFrom } from './perspective.ts';
 import { spotOn } from './round.ts';
 import { halvesOf } from './shares.ts';
 import { goingOn, goneRound, pairNaming, released, sidesOf, withGroundPair } from './showing.ts';
-import { type Stand, standOf } from './stand.ts';
+import { type Stand, seenIn, standOf } from './stand.ts';
 import { wayTo } from './tree.ts';
 import {
   type Axes,
@@ -18,14 +20,17 @@ import {
   eachOutOf,
   isPole,
   lookingFrom,
+  minus,
+  plus,
   rightOfTop,
   sideFrom,
+  times,
   turnedLeft,
 } from './vectors.ts';
 import { waysThrough } from './ways.ts';
 import { turnWithin } from './within.ts';
 
-/* What a hand on the picture does, by decision note D-0047. */
+/* What a hand on the picture does, by decision notes D-0047 and D-0101. */
 
 /** How far a hand has gone over a picture: to the right and upward, in widths of the picture. */
 export type Hand = readonly [right: number, up: number];
@@ -71,38 +76,66 @@ export function turnBy(known: Known, view: View, window: Window, hand: Hand): Vi
  * The eye goes to another side of the thing whose up is at the top of the picture. All that is seen turns with the
  * picture as one, so the top keeps what is left of its turn. Among the stars it goes round what is in the middle of the
  * picture. Where the widths would have the top elsewhere from the new side, that is left over.
+ *
+ * Over a ground, up is the heading that holds over the new place.
  */
 function turnedBy(known: Known, view: View, picture: Stand, hand: Hand): View {
-  const { eye, top } = picture;
+  const { above, frame, ground, top } = picture;
   const { axes } = top;
   // Where the pair of the frame in front is counted along these axes, it says the new side to the last digit. Right over a
   // pole there is no north to go by, so there the hand goes by the top of the picture.
   const isSaid = top.isOwn && !isPole(picture.from);
-  const from = isSaid ? picture.from : sideFrom(eachInto(axes, eye));
-  const turned = isSaid ? picture.turned : (rightOfTop(looking(axes, from), eye[1]) ?? 0);
-  const side = sideAfter(from, turned, hand, rateOf(picture));
-  const next = goneRound(picture, turnedLeft(looking(axes, side), turned));
+  const from = isSaid ? picture.from : sideFrom(eachInto(axes, above));
+  const turned = isSaid ? picture.turned : (rightOfTop(looking(axes, from), above[1]) ?? 0);
+  const { way, rate } = overFront(picture, hand);
+  const side = sideAfter(from, turned, way, rate);
+  const headingOver = (place: Pair) => {
+    return frame === 'ground' && ground ? toHeading({ ...ground, ...view }, lookingFrom(place)) : 0;
+  };
+  const turn = headingOver(side) - headingOver(from);
+  const next = goneRound(picture, turnedLeft(looking(axes, side), turned + turn));
   return goingOn(known, view, seenFrom(known, released(view), next, side), next, side);
 }
 
+/** What a hand on a picture does to what faces the eye. */
+interface OverFront {
+  /** Which way it goes there: to the right and upward, as far as the hand goes over the picture. */
+  readonly way: Hand;
+  /** How far each width of that turns the picture, in radians. */
+  readonly rate: number;
+}
+
 /**
- * How far a picture turns while the hand goes one width, in radians. The front of a globe goes with the hand. In perspective
- * a hand goes the further there the further off that is.
+ * The front of a globe goes with the hand: the place on it under the eye, however that leans back. In perspective a hand
+ * goes the further there the further off that is.
+ *
+ * An eye that leans back sees the ground shortened upward. From where the hand has gone to, the line of sight leads on until
+ * it meets the ground, which lies level there. So a hand that goes up goes further over the ground than over the picture.
  */
-function rateOf({ frame, ground, places, high, width, perspective }: Stand): number {
-  const middle = ground && places[ground.depth];
-  if (frame !== 'ground' || !middle) return AT_MOST;
+function overFront(picture: Stand, hand: Hand): OverFront {
+  const { frame, ground, width, perspective, tilt } = picture;
+  const middle = ground && seenIn(picture, ground.depth);
+  if (frame !== 'ground' || !middle) return { way: hand, rate: AT_MOST };
   const { radius } = ground.ball;
-  const atFront = width - perspective * (middle[2] - high + radius);
-  return Math.min(Math.abs(atFront) / radius, AT_MOST);
+  const up = straightUp(tilt);
+  const front = plus(middle, times(radius, up));
+  const atFront = Math.abs(width - perspective * front[2]) / radius;
+  const toEye = toEyeFrom(picture, front);
+  const high = dot(toEye, up);
+  if (tilt === 0 || high === 0) return { way: hand, rate: Math.min(atFront, AT_MOST) };
+  const [, sine, cosine] = up;
+  const level = minus([...hand, 0], times((hand[1] * sine) / high, toEye));
+  const over: Hand = [level[0], level[1] * cosine - level[2] * sine];
+  const further = Math.hypot(...over) / Math.hypot(...hand) || 1;
+  return { way: [over[0] / further, over[1] / further], rate: Math.min(further * atFront, AT_MOST) };
 }
 
 /** A view whose pair of the frame in front is that of a picture, in which the eye has gone to some side. */
-function seenFrom(known: Known, view: View, { eye, frame, ground, top }: Stand, side: Pair): View {
+function seenFrom(known: Known, view: View, { above, frame, ground, top }: Stand, side: Pair): View {
   if (frame === 'ground' && ground) {
     return withGroundPair(view, pairNaming(view, wayTo(known, view.chosen) ?? [], ground.body, side));
   }
-  const stars = top.isOwn ? side : sidesOf(known, view, eye)?.stars;
+  const stars = top.isOwn ? side : sidesOf(known, view, above)?.stars;
   return stars ? { ...view, angles: { ...view.angles, stars } } : view;
 }
 
