@@ -8,6 +8,7 @@ import { calendarOf } from '../contract/time/calendar.ts';
 import type { World } from '../contract/world.ts';
 import { type Block, blockOf, type MapInBlock } from './block.ts';
 import { CannotCook } from './cannot.ts';
+import { pageTooLarge } from './directory/heavy.ts';
 import { pageOfTiles, pagesOfBlock, sourcesOfTiles } from './directory/pages.ts';
 import { livesOn } from './lives/lives.ts';
 import { type Stands, standsOn } from './lives/standing.ts';
@@ -18,9 +19,10 @@ import { mapsToCut, restsOf } from './map/sheets.ts';
 import { outlinesIn, outlinesTooLarge, pageOfOutlines } from './outside/outlines.ts';
 import { naming, outsideOf } from './outside/outside.ts';
 import { type ChildToHold, pageOfChildren, tooLarge } from './outside/page.ts';
-import { directoryPage, type PageFile } from './page.ts';
+import { type DirectoryPage, directoryPage, type PageFile } from './page.ts';
 import { calledRelease, fieldsIn, ofWhat, piecesOf } from './pieces.ts';
 import type { Shelf } from './shelf.ts';
+import { inShort } from './words.ts';
 import type { Crew } from './work/crew.ts';
 import { type CookRecord, type Making, rememberedBy } from './work/record.ts';
 
@@ -64,7 +66,10 @@ export async function cookWorld(world: World, kitchen: Kitchen): Promise<CookRec
   const levels = await stage('Draw the tiles of the maps', () => {
     return Promise.all(maps.map((map) => drawn(map, memory)));
   });
-  const lives = await stage('Share out what stands on the ground', () => writeLives(block, stands, write));
+  const directory = weighing(write);
+  const lives = await stage('Share out what stands on the ground', () => {
+    return writeLives(block, stands, write, directory);
+  });
   const outsides = await stage('Make the outside of every thing', () => {
     return makeOutsides(block, maps, lives, write);
   });
@@ -73,11 +78,10 @@ export async function cookWorld(world: World, kitchen: Kitchen): Promise<CookRec
       const pages = tilePages(levels[at] ?? []);
       makings.push(...makingsOfTiles(block, map, levels[at] ?? [], pages));
       const from = sourcesOfTiles(block, map.map);
-      for (const page of pages) write('tiles', await directoryPage(pageOfTiles(block, map.map, page)), from);
+      for (const page of pages) await directory.put(pageOfTiles(block, map.map, page), from);
     }
-    for (const { value, from } of pagesOfBlock(block, outsides)) {
-      write(value.address.holds, await directoryPage(value), from);
-    }
+    for (const { value, from } of pagesOfBlock(block, outsides)) await directory.put(value, from);
+    directory.end();
   });
 
   const named = new Set(makings.flatMap(({ pages }) => pages));
@@ -87,10 +91,37 @@ export async function cookWorld(world: World, kitchen: Kitchen): Promise<CookRec
 
 type Write = (sort: Making['sort'], page: PageFile, from: readonly string[]) => PageName;
 
+/** Writes the pages of the directory. */
+interface DirectoryWriter {
+  put(page: DirectoryPage, from: readonly string[]): Promise<void>;
+  /** Stops the cook if any of them was too large, and tells of each. */
+  end(): void;
+}
+
+function weighing(write: Write): DirectoryWriter {
+  const wrong: string[] = [];
+  return {
+    async put(page, from) {
+      const made = await directoryPage(page);
+      const fault = pageTooLarge(page, made.unpacked);
+      if (fault !== undefined) wrong.push(fault);
+      write(page.address.holds, made, from);
+    },
+    end() {
+      if (wrong.length > 0) throw new CannotCook(inShort(wrong));
+    },
+  };
+}
+
 type LivesByThing = ReadonlyMap<Id, Made<readonly LivesOutside[]>>;
 
 /** Writes the pages of all that stands on the ground, with their directory, and gives what the outside of each thing tells of it. */
-async function writeLives(block: Block, stands: Stands, write: Write): Promise<LivesByThing> {
+async function writeLives(
+  block: Block,
+  stands: Stands,
+  write: Write,
+  directory: DirectoryWriter,
+): Promise<LivesByThing> {
   const lives = new Map<Id, Made<readonly LivesOutside[]>>();
   const sources = fieldsIn<Release>(calledRelease(), 'name', 'start', 'present');
   for (const of of block.things) {
@@ -101,7 +132,7 @@ async function writeLives(block: Block, stands: Stands, write: Write): Promise<L
       if (!made) continue;
       const restsOn = [...sources, ...from];
       for (const page of made.pages) write('stays', page, restsOn);
-      for (const page of made.directory) write('lives', await directoryPage(page), restsOn);
+      for (const page of made.directory) await directory.put(page, restsOn);
       outsides.push(made.outside);
       rests.push(...restsOn);
     }
@@ -160,7 +191,7 @@ async function makeOutsides(block: Block, maps: readonly MapWithKeys[], lives: L
     ];
   }
   await make(block.root);
-  if (wrong.length > 0) throw new CannotCook(wrong.join('\n\n'));
+  if (wrong.length > 0) throw new CannotCook(inShort(wrong));
   return outsides;
 }
 
