@@ -72,18 +72,52 @@ licence: CC BY 4.0
 credit: Nimmo, Kleine and Morbidelli, 2024
 
 ---
+source: block:cosmos/young-sun
+title: "The first million years of the Sun: a calculation of formation and early evolution of a solar-mass star"
+by: G. Wuchterl and R. S. Klessen, in Astrophysical Journal Letters
+link: https://arxiv.org/abs/astro-ph/0109051
+licence: Facts. Only the numbers are used.
+credit: Wuchterl and Klessen, 2001
+
+---
+source: block:cosmos/sun-through-time
+title: "Solar models: current epoch and time dependences, neutrinos, and helioseismological properties"
+by: J. N. Bahcall, M. H. Pinsonneault and S. Basu, in Astrophysical Journal
+link: https://arxiv.org/abs/astro-ph/0010346
+licence: Facts. Only the numbers are used.
+credit: Bahcall, Pinsonneault and Basu, 2001
+
+---
+source: block:cosmos/jupiters-birth
+title: Age of Jupiter inferred from the distinct genetics and formation times of meteorites
+by: T. S. Kruijer and others, in PNAS 114
+link: https://doi.org/10.1073/pnas.1704461114
+licence: Facts. Only the numbers are used.
+credit: Kruijer and others, 2017
+
+---
+source: block:cosmos/young-earth
+title: Emergence of a habitable planet
+by: K. Zahnle and others, in Space Science Reviews 129
+link: https://doi.org/10.1007/s11214-007-9225-z
+licence: Facts. Only the numbers are used.
+credit: Zahnle and others, 2007
+
+---
 thing: block:cosmos/solar-system
 names:
   - { name: The Solar System, language: en }
 life: { start: { year: -4590000000, doubt: 10000000 } }
 parent: block:cosmos/near-stars
 rank: 98
-# The planets gather slowly. Toward the present the pace comes down until one can see them go round.
+# The disc and the first planets pass slowly. Toward the present the pace comes down until one can see them go round.
 flow:
-  - { pace: 1000000 years }
-  - { after: 60000000 years, pace: 30000000 years }
-  - { date: -30000000, pace: 30000000 years }
-  - { date: 1900, pace: 10 years }
+  - { pace: 2000000 years }
+  - { date: -4568000000, pace: 200000 years }
+  - { date: -4562000000, pace: 500000 years }
+  - { date: -4500000000, pace: 5000000 years }
+  - { date: -4000000000, pace: 100000000 years }
+  - { date: -100000000, pace: 100000000 years }
   - { date: "2027-01-01 00:00", pace: 10 days }
 evidence:
   - { source: block:cosmos/suns-birthplace, sure: disputed }
@@ -114,10 +148,10 @@ frame:
   turn: { period: 25.379995 days, zero: 2026-12-17 18:23:40 }
 rank: 96
 flow:
-  - { pace: 1000000 years }
-  - { after: 60000000 years, pace: 30000000 years }
-  - { date: -30000000, pace: 30000000 years }
-  - { date: 1900, pace: 10 years }
+  - { pace: 300000 years }
+  - { date: -4500000000, pace: 5000000 years }
+  - { date: -4000000000, pace: 100000000 years }
+  - { date: -100000000, pace: 100000000 years }
   - { date: "2027-01-01 00:00", pace: 2 days }
 evidence:
   - { source: block:cosmos/iau-spins, sure: measured }
@@ -127,16 +161,85 @@ evidence:
 part: body
 of: block:cosmos/sun
 phases:
-  - { radius: 6.957e8, look: star, material: plasma, light: { watts: 3.828e26, kelvin: 5772 } }
+  # It grows as gas falls onto it, hidden in its cloud. This first light is a guess.
+  - { radius: 3.48e9, look: star, material: plasma, light: { watts: 3.8e24, kelvin: 3000 } }
+  - {
+      date: -4567850000,
+      takes: 500000 years,
+      radius: 3.48e9,
+      look: star,
+      material: plasma,
+      light: { watts: 7.7e27, kelvin: 3400 },
+    }
+  # Large, orange and restless. It shines because it shrinks.
+  - {
+      date: -4567300000,
+      takes: 1000000 years,
+      radius: 1.88e9,
+      look: star,
+      material: plasma,
+      light: { watts: 1.53e27, kelvin: 4950 },
+    }
+  - {
+      date: -4566300000,
+      takes: 1000000 years,
+      radius: 1.39e9,
+      look: star,
+      material: plasma,
+      light: { watts: 7.7e26, kelvin: 4880 },
+    }
+  - {
+      date: -4565300000,
+      takes: 8000000 years,
+      radius: 8.35e8,
+      look: star,
+      material: plasma,
+      light: { watts: 1.68e26, kelvin: 4325 },
+    }
+  # From here on hydrogen burns in its middle, and it grows brighter very slowly.
+  - {
+      date: -4557300000,
+      takes: 30300000 years,
+      radius: 6.053e8,
+      look: star,
+      material: plasma,
+      light: { watts: 2.6e26, kelvin: 5596 },
+    }
+  - {
+      date: -4526900000,
+      takes: 2159000000 years,
+      radius: 6.463e8,
+      look: star,
+      material: plasma,
+      light: { watts: 3.18e26, kelvin: 5718 },
+    }
+  - {
+      date: -2367000000,
+      takes: 1800000000 years,
+      radius: 6.825e8,
+      look: star,
+      material: plasma,
+      light: { watts: 3.65e26, kelvin: 5759 },
+    }
+  - {
+      date: -566900000,
+      takes: 566000000 years,
+      radius: 6.957e8,
+      look: star,
+      material: plasma,
+      light: { watts: 3.828e26, kelvin: 5772 },
+    }
 evidence:
-  - { source: block:cosmos/omnia, sure: worked out }
   - { source: block:cosmos/jpl-planets, sure: measured, facts: [phases] }
+  - { source: block:cosmos/young-sun, sure: disputed, facts: [phases] }
+  - { source: block:cosmos/sun-through-time, sure: worked out, facts: [phases] }
+  - { source: block:cosmos/omnia, sure: worked out }
 
 ---
 thing: block:cosmos/mercury
 names:
   - { name: Mercury, language: en }
-life: { start: { year: -4540000000, doubt: 25000000 } }
+life: { start: { year: -4566000000, doubt: 1000000 } }
 parent: block:cosmos/solar-system
 place:
   orbit:
@@ -149,10 +252,10 @@ frame:
   turn: { period: 58.6461459 days, zero: 2026-11-13 10:48 }
 rank: 74
 flow:
-  - { pace: 1000000 years }
-  - { after: 60000000 years, pace: 30000000 years }
-  - { date: -30000000, pace: 30000000 years }
-  - { date: 1900, pace: 10 years }
+  - { pace: 300000 years }
+  - { date: -4500000000, pace: 5000000 years }
+  - { date: -4000000000, pace: 100000000 years }
+  - { date: -100000000, pace: 100000000 years }
   - { date: "2027-01-01 00:00", pace: 3 days }
 evidence:
   - { source: block:cosmos/jpl-planets, sure: worked out }
@@ -163,10 +266,19 @@ evidence:
 part: body
 of: block:cosmos/mercury
 phases:
-  - { radius: 2.4394e6, look: bare rock, material: rock }
+  - { radius: 1.6e6, look: molten, material: rock, state: molten }
+  - {
+      date: -4562000000,
+      takes: 20000000 years,
+      radius: 2.4394e6,
+      look: molten,
+      material: rock,
+      state: molten,
+    }
+  - { date: -4540000000, takes: 30000000 years, radius: 2.4394e6, look: bare rock, material: rock }
 evidence:
-  - { source: block:cosmos/omnia, sure: worked out }
   - { source: block:cosmos/jpl-planets, sure: measured, facts: [phases] }
+  - { source: block:cosmos/omnia, sure: worked out }
 
 ---
 # It turns the other way round than the others. Here every ground goes round eastward, so its axis is told as one that has
@@ -174,7 +286,7 @@ evidence:
 thing: block:cosmos/venus
 names:
   - { name: Venus, language: en }
-life: { start: { year: -4540000000, doubt: 25000000 } }
+life: { start: { year: -4566000000, doubt: 1000000 } }
 parent: block:cosmos/solar-system
 place:
   orbit:
@@ -187,10 +299,10 @@ frame:
   turn: { period: 243.018484 days, zero: 2026-08-25 21:38 }
 rank: 78
 flow:
-  - { pace: 1000000 years }
-  - { after: 60000000 years, pace: 30000000 years }
-  - { date: -30000000, pace: 30000000 years }
-  - { date: 1900, pace: 10 years }
+  - { pace: 300000 years }
+  - { date: -4500000000, pace: 5000000 years }
+  - { date: -4000000000, pace: 100000000 years }
+  - { date: -100000000, pace: 100000000 years }
   - { date: "2027-01-01 00:00", pace: 10 days }
 evidence:
   - { source: block:cosmos/jpl-planets, sure: worked out }
@@ -201,16 +313,26 @@ evidence:
 part: body
 of: block:cosmos/venus
 phases:
-  - { radius: 6.0518e6, look: thick cloud, material: gas }
+  # It grows by blows of smaller worlds, as the Earth does.
+  - { radius: 4.1e6, look: molten, material: rock, state: molten }
+  - { date: -4563384000, takes: 1 day, radius: 4.4e6, look: molten, material: rock, state: molten }
+  - { date: -4563334000, takes: 250000 years, radius: 4.4e6, look: bare rock, material: rock }
+  - { date: -4562823000, takes: 1 day, radius: 4.73e6, look: molten, material: rock, state: molten }
+  - { date: -4562706000, takes: 1 day, radius: 5.14e6, look: molten, material: rock, state: molten }
+  - { date: -4562656000, takes: 250000 years, radius: 5.14e6, look: bare rock, material: rock }
+  - { date: -4548310000, takes: 1 day, radius: 6.0518e6, look: molten, material: rock, state: molten }
+  - { date: -4548260000, takes: 250000 years, radius: 6.0518e6, look: bare rock, material: rock }
+  # Its water is lost, and its air grows thick.
+  - { date: -4540000000, takes: 100000000 years, radius: 6.0518e6, look: thick cloud, material: gas }
 evidence:
-  - { source: block:cosmos/omnia, sure: worked out }
   - { source: block:cosmos/jpl-planets, sure: measured, facts: [phases] }
+  - { source: block:cosmos/omnia, sure: worked out }
 
 ---
 thing: block:cosmos/earth
 names:
   - { name: The Earth, language: en }
-life: { start: { year: -4540000000, doubt: 25000000 } }
+life: { start: { year: -4566000000, doubt: 1000000 } }
 parent: block:cosmos/solar-system
 place:
   orbit:
@@ -222,10 +344,34 @@ frame:
   turn: { period: 23.934469592 hours, zero: 2026-12-31 23:43:59 }
 rank: 100
 flow:
-  - { pace: 1000000 years }
-  - { after: 60000000 years, pace: 30000000 years }
-  - { date: -30000000, pace: 30000000 years }
+  - { pace: 300000 years }
+  - { date: -4560000000, pace: 1000000 years }
+  - { date: -4521000000, pace: 3000000 years }
+  - { date: "-4519000000-05-30 12:00", pace: 2 hours }
+  - { date: "-4519000000-06-01 04:00", pace: 15 minutes }
+  - { date: "-4519000000-06-01 17:00", pace: 15 minutes }
+  - { date: "-4519000000-06-03 12:00", pace: 2 hours }
+  - { date: -4518999000, pace: 1000 years }
+  - { date: -4517000000, pace: 1000000 years }
+  - { date: -4400000000, pace: 20000000 years }
+  - { date: -4000000000, pace: 50000000 years }
+  - { date: -2500000000, pace: 50000000 years }
+  - { date: -2400000000, pace: 20000000 years }
+  - { date: -2060000000, pace: 20000000 years }
+  - { date: -1800000000, pace: 50000000 years }
+  - { date: -760000000, pace: 50000000 years }
+  - { date: -717000000, pace: 5000000 years }
+  - { date: -635000000, pace: 5000000 years }
+  - { date: -540000000, pace: 10000000 years }
+  - { date: -66000000, pace: 10000000 years }
+  - { date: -2600000, pace: 200000 years }
+  - { date: -800000, pace: 50000 years }
+  - { date: -128000, pace: 10000 years }
+  - { date: -20000, pace: 1000 years }
+  - { date: -6000, pace: 500 years }
+  - { date: 1600, pace: 50 years }
   - { date: 1900, pace: 10 years }
+  - { date: 2010, pace: 10 years }
   - { date: "2027-01-01 00:00", pace: 2 hours }
 evidence:
   - { source: block:cosmos/jpl-planets, sure: worked out }
@@ -236,16 +382,52 @@ evidence:
 part: body
 of: block:cosmos/earth
 phases:
-  - { radius: 6.371008e6, look: sea, material: water }
+  # A small world among many. Each blow by another melts it and makes it larger.
+  - { radius: 3.2e6, look: molten, material: rock, state: molten }
+  - { date: -4563426000, takes: 1 day, radius: 3.6e6, look: molten, material: rock, state: molten }
+  - { date: -4563376000, takes: 250000 years, radius: 3.6e6, look: bare rock, material: rock }
+  - { date: -4563029000, takes: 1 day, radius: 4.2e6, look: molten, material: rock, state: molten }
+  - { date: -4562979000, takes: 250000 years, radius: 4.2e6, look: bare rock, material: rock }
+  - { date: -4561831000, takes: 1 day, radius: 4.9e6, look: molten, material: rock, state: molten }
+  - { date: -4561781000, takes: 250000 years, radius: 4.9e6, look: bare rock, material: rock }
+  - { date: -4560010000, takes: 1 day, radius: 5.1e6, look: molten, material: rock, state: molten }
+  - { date: -4559960000, takes: 250000 years, radius: 5.1e6, look: bare rock, material: rock }
+  - { date: -4550166000, takes: 1 day, radius: 6e6, look: molten, material: rock, state: molten }
+  - { date: -4550116000, takes: 250000 years, radius: 6e6, look: bare rock, material: rock }
+  - { date: -4540966000, takes: 1 day, radius: 6.16e6, look: molten, material: rock, state: molten }
+  - { date: -4540916000, takes: 250000 years, radius: 6.16e6, look: bare rock, material: rock }
+  # The great impact. For two days nothing of it holds still.
+  - {
+      date: { from: -4530000000, to: -4430000000, best: "-4519000000-06-01 11:22" },
+      takes: 5 hours,
+      radius: 6.371008e6,
+      look: molten,
+      material: rock,
+      state: molten,
+      surface: not stable,
+    }
+  - {
+      date: { from: -4530000000, to: -4430000000, best: "-4519000000-06-03 12:00" },
+      takes: 1000 years,
+      radius: 6.371008e6,
+      look: molten,
+      material: rock,
+      state: molten,
+    }
+  # The last of the melted rock freezes some two million years after the impact.
+  - { date: -4518800000, takes: 1800000 years, radius: 6.371008e6, look: bare rock, material: rock }
+  # The steam has rained down, and a sea covers nearly all of it.
+  - { date: -4430000000, takes: 30000000 years, radius: 6.371008e6, look: sea, material: water }
 evidence:
-  - { source: block:cosmos/omnia, sure: worked out }
   - { source: block:cosmos/jpl-planets, sure: measured, facts: [phases] }
+  - { source: block:cosmos/young-earth, sure: disputed, facts: [phases] }
+  - { source: block:cosmos/omnia, sure: worked out }
 
 ---
 thing: block:cosmos/mars
 names:
   - { name: Mars, language: en }
-life: { start: { year: -4565000000, doubt: 2000000 } }
+life: { start: { year: -4566600000, doubt: 1000000 } }
 parent: block:cosmos/solar-system
 place:
   orbit:
@@ -258,10 +440,10 @@ frame:
   turn: { period: 24.622962143 hours, zero: 2026-12-31 15:35:53 }
 rank: 82
 flow:
-  - { pace: 1000000 years }
-  - { after: 60000000 years, pace: 30000000 years }
-  - { date: -30000000, pace: 30000000 years }
-  - { date: 1900, pace: 10 years }
+  - { pace: 300000 years }
+  - { date: -4500000000, pace: 5000000 years }
+  - { date: -4000000000, pace: 100000000 years }
+  - { date: -100000000, pace: 100000000 years }
   - { date: "2027-01-01 00:00", pace: 2 hours }
 evidence:
   - { source: block:cosmos/jpl-planets, sure: worked out }
@@ -272,10 +454,15 @@ evidence:
 part: body
 of: block:cosmos/mars
 phases:
-  - { radius: 3.3895e6, look: red dust, material: rock }
+  # It grew in a few million years, and then no more. It is one of the small worlds that were left over.
+  - { radius: 1.6e6, look: molten, material: rock, state: molten }
+  - { date: -4566500000, takes: 2500000 years, radius: 3.3895e6, look: molten, material: rock, state: molten }
+  - { date: -4562000000, takes: 20000000 years, radius: 3.3895e6, look: bare rock, material: rock }
+  # Its water goes, and its dust rusts.
+  - { date: -3700000000, takes: 700000000 years, radius: 3.3895e6, look: red dust, material: rock }
 evidence:
-  - { source: block:cosmos/omnia, sure: worked out }
   - { source: block:cosmos/jpl-planets, sure: measured, facts: [phases] }
+  - { source: block:cosmos/omnia, sure: worked out }
 
 ---
 thing: block:cosmos/jupiter
@@ -294,10 +481,10 @@ frame:
   turn: { period: 9.9249198195 hours, zero: 2026-12-31 22:24:49 }
 rank: 84
 flow:
-  - { pace: 1000000 years }
-  - { after: 60000000 years, pace: 30000000 years }
-  - { date: -30000000, pace: 30000000 years }
-  - { date: 1900, pace: 10 years }
+  - { pace: 300000 years }
+  - { date: -4500000000, pace: 5000000 years }
+  - { date: -4000000000, pace: 100000000 years }
+  - { date: -100000000, pace: 100000000 years }
   - { date: "2027-01-01 00:00", pace: 1 hour }
 evidence:
   - { source: block:cosmos/jpl-planets, sure: worked out }
@@ -308,10 +495,17 @@ evidence:
 part: body
 of: block:cosmos/jupiter
 phases:
-  - { radius: 6.9911e7, look: banded gas, material: gas }
+  # A core of ice and rock, which grows to some twenty Earths within a million years.
+  - { radius: 6e6, look: ice, material: water, state: frozen }
+  - { date: -4566990000, takes: 690000 years, radius: 1.6e7, look: ice, material: water, state: frozen }
+  # Gas pours onto it. Then it shrinks, for ever more slowly.
+  - { date: -4564300000, takes: 1500000 years, radius: 1.4e8, look: banded gas, material: gas }
+  - { date: -4562700000, takes: 100000000 years, radius: 7.6e7, look: banded gas, material: gas }
+  - { date: -4462000000, takes: 4460000000 years, radius: 6.9911e7, look: banded gas, material: gas }
 evidence:
-  - { source: block:cosmos/omnia, sure: worked out }
   - { source: block:cosmos/jpl-planets, sure: measured, facts: [phases] }
+  - { source: block:cosmos/jupiters-birth, sure: disputed, facts: [phases] }
+  - { source: block:cosmos/omnia, sure: worked out }
 
 ---
 thing: block:cosmos/saturn
@@ -330,10 +524,10 @@ frame:
   turn: { period: 10.656222222 hours, zero: 2026-12-31 20:33:46 }
 rank: 83
 flow:
-  - { pace: 1000000 years }
-  - { after: 60000000 years, pace: 30000000 years }
-  - { date: -30000000, pace: 30000000 years }
-  - { date: 1900, pace: 10 years }
+  - { pace: 300000 years }
+  - { date: -4500000000, pace: 5000000 years }
+  - { date: -4000000000, pace: 100000000 years }
+  - { date: -100000000, pace: 100000000 years }
   - { date: "2027-01-01 00:00", pace: 1 hour }
 evidence:
   - { source: block:cosmos/jpl-planets, sure: worked out }
@@ -344,17 +538,21 @@ evidence:
 part: body
 of: block:cosmos/saturn
 phases:
-  - { radius: 5.8232e7, look: pale gas, material: gas }
+  - { radius: 6e6, look: ice, material: water, state: frozen }
+  - { date: -4565990000, takes: 1500000 years, radius: 1.4e7, look: ice, material: water, state: frozen }
+  - { date: -4563900000, takes: 1200000 years, radius: 1.1e8, look: pale gas, material: gas }
+  - { date: -4562600000, takes: 100000000 years, radius: 6.4e7, look: pale gas, material: gas }
+  - { date: -4462000000, takes: 4460000000 years, radius: 5.8232e7, look: pale gas, material: gas }
 evidence:
-  - { source: block:cosmos/omnia, sure: worked out }
   - { source: block:cosmos/jpl-planets, sure: measured, facts: [phases] }
+  - { source: block:cosmos/omnia, sure: worked out }
 
 ---
 # It lies on its side. The pole round which it turns eastward is the one that maps call south.
 thing: block:cosmos/uranus
 names:
   - { name: Uranus, language: en }
-life: { start: { year: -4564000000, doubt: 2000000 } }
+life: { start: { year: -4565500000, doubt: 1000000 } }
 parent: block:cosmos/solar-system
 place:
   orbit:
@@ -367,10 +565,10 @@ frame:
   turn: { period: 17.24 hours, zero: 2026-12-31 16:41:27 }
 rank: 72
 flow:
-  - { pace: 1000000 years }
-  - { after: 60000000 years, pace: 30000000 years }
-  - { date: -30000000, pace: 30000000 years }
-  - { date: 1900, pace: 10 years }
+  - { pace: 300000 years }
+  - { date: -4500000000, pace: 5000000 years }
+  - { date: -4000000000, pace: 100000000 years }
+  - { date: -100000000, pace: 100000000 years }
   - { date: "2027-01-01 00:00", pace: 1.5 hours }
 evidence:
   - { source: block:cosmos/jpl-planets, sure: worked out }
@@ -381,16 +579,17 @@ evidence:
 part: body
 of: block:cosmos/uranus
 phases:
-  - { radius: 2.5362e7, look: hazy gas, material: gas }
+  - { radius: 7e6, look: ice, material: water, state: frozen }
+  - { date: -4563900000, takes: 1500000 years, radius: 2.5362e7, look: hazy gas, material: gas }
 evidence:
-  - { source: block:cosmos/omnia, sure: worked out }
   - { source: block:cosmos/jpl-planets, sure: measured, facts: [phases] }
+  - { source: block:cosmos/omnia, sure: worked out }
 
 ---
 thing: block:cosmos/neptune
 names:
   - { name: Neptune, language: en }
-life: { start: { year: -4564000000, doubt: 2000000 } }
+life: { start: { year: -4565500000, doubt: 1000000 } }
 parent: block:cosmos/solar-system
 place:
   orbit:
@@ -403,10 +602,10 @@ frame:
   turn: { period: 15.966299999 hours, zero: 2026-12-31 08:33:28 }
 rank: 73
 flow:
-  - { pace: 1000000 years }
-  - { after: 60000000 years, pace: 30000000 years }
-  - { date: -30000000, pace: 30000000 years }
-  - { date: 1900, pace: 10 years }
+  - { pace: 300000 years }
+  - { date: -4500000000, pace: 5000000 years }
+  - { date: -4000000000, pace: 100000000 years }
+  - { date: -100000000, pace: 100000000 years }
   - { date: "2027-01-01 00:00", pace: 1.5 hours }
 evidence:
   - { source: block:cosmos/jpl-planets, sure: worked out }
@@ -417,10 +616,11 @@ evidence:
 part: body
 of: block:cosmos/neptune
 phases:
-  - { radius: 2.4622e7, look: blue gas, material: gas }
+  - { radius: 7e6, look: ice, material: water, state: frozen }
+  - { date: -4563900000, takes: 1500000 years, radius: 2.4622e7, look: blue gas, material: gas }
 evidence:
-  - { source: block:cosmos/omnia, sure: worked out }
   - { source: block:cosmos/jpl-planets, sure: measured, facts: [phases] }
+  - { source: block:cosmos/omnia, sure: worked out }
 
 ---
 thing: block:cosmos/pluto
@@ -439,10 +639,10 @@ frame:
   turn: { period: 6.387223 days, zero: 2026-12-30 18:17:32 }
 rank: 68
 flow:
-  - { pace: 1000000 years }
-  - { after: 60000000 years, pace: 30000000 years }
-  - { date: -30000000, pace: 30000000 years }
-  - { date: 1900, pace: 10 years }
+  - { pace: 300000 years }
+  - { date: -4500000000, pace: 5000000 years }
+  - { date: -4000000000, pace: 100000000 years }
+  - { date: -100000000, pace: 100000000 years }
   - { date: "2027-01-01 00:00", pace: 12 hours }
 evidence:
   - { source: block:cosmos/jpl-planets, sure: worked out }
@@ -455,8 +655,8 @@ of: block:cosmos/pluto
 phases:
   - { radius: 1.1883e6, look: ice, material: water, state: frozen }
 evidence:
-  - { source: block:cosmos/omnia, sure: worked out }
   - { source: block:cosmos/jpl-planets, sure: measured, facts: [phases] }
+  - { source: block:cosmos/omnia, sure: worked out }
 
 ---
 part: lines
@@ -472,7 +672,7 @@ evidence: [{ source: block:cosmos/jpl-moons, sure: worked out }]
 thing: block:cosmos/moon
 names:
   - { name: The Moon, language: en }
-life: { start: { from: -4530000000, to: -4430000000, best: -4519000000 } }
+life: { start: { from: -4530000000, to: -4430000000, best: "-4519000000-06-02 02:00" } }
 parent: block:cosmos/earth
 place:
   orbit:
@@ -485,10 +685,12 @@ frame:
   turn: { period: 27.321661547 days, zero: 2026-12-10 03:29:56 }
 rank: 90
 flow:
-  - { pace: 1000000 years }
-  - { after: 60000000 years, pace: 30000000 years }
-  - { date: -30000000, pace: 30000000 years }
-  - { date: 1900, pace: 10 years }
+  - { pace: 2 hours }
+  - { after: 1000 years, pace: 1000 years }
+  - { after: 2000000 years, pace: 1000000 years }
+  - { date: -4300000000, pace: 20000000 years }
+  - { date: -3000000000, pace: 50000000 years }
+  - { date: -100000000, pace: 100000000 years }
   - { date: "2027-01-01 00:00", pace: 12 hours }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: worked out }
@@ -499,10 +701,14 @@ evidence:
 part: body
 of: block:cosmos/moon
 phases:
-  - { radius: 1.7374e6, look: bare rock, material: rock }
+  # It gathers from what the great impact threw out, and is melted for about a million years.
+  - { radius: 1.7374e6, look: molten, material: rock, state: molten }
+  # Pale crystals float up and become its crust.
+  - { date: -4518000000, takes: 20000000 years, radius: 1.7374e6, look: bare rock, material: rock }
 evidence:
-  - { source: block:cosmos/omnia, sure: worked out }
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
+  - { source: block:cosmos/moons-age, sure: disputed, facts: [phases] }
+  - { source: block:cosmos/omnia, sure: worked out }
 
 ---
 part: lines
@@ -539,8 +745,8 @@ of: block:cosmos/phobos
 phases:
   - { radius: 11080, look: bare rock, material: rock }
 evidence:
-  - { source: block:cosmos/omnia, sure: worked out }
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
+  - { source: block:cosmos/omnia, sure: worked out }
 
 ---
 thing: block:cosmos/deimos
@@ -568,8 +774,8 @@ of: block:cosmos/deimos
 phases:
   - { radius: 6200, look: bare rock, material: rock }
 evidence:
-  - { source: block:cosmos/omnia, sure: worked out }
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
+  - { source: block:cosmos/omnia, sure: worked out }
 
 ---
 part: lines
@@ -608,8 +814,8 @@ of: block:cosmos/io
 phases:
   - { radius: 1.82149e6, look: sulphur, material: rock }
 evidence:
-  - { source: block:cosmos/omnia, sure: worked out }
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
+  - { source: block:cosmos/omnia, sure: worked out }
 
 ---
 thing: block:cosmos/europa
@@ -628,10 +834,7 @@ frame:
   turn: { period: 3.55118108 days, zero: 2026-12-29 04:35:53 }
 rank: 62
 flow:
-  - { pace: 1000000 years }
-  - { after: 60000000 years, pace: 30000000 years }
-  - { date: -30000000, pace: 30000000 years }
-  - { date: 1900, pace: 10 years }
+  - { date: -100000000, pace: 100000000 years }
   - { date: "2027-01-01 00:00", pace: 6 hours }
 evidence:
   - { source: block:cosmos/iau-spins, sure: worked out }
@@ -643,8 +846,8 @@ of: block:cosmos/europa
 phases:
   - { radius: 1.5608e6, look: ice, material: water, state: frozen }
 evidence:
-  - { source: block:cosmos/omnia, sure: worked out }
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
+  - { source: block:cosmos/omnia, sure: worked out }
 
 ---
 thing: block:cosmos/ganymede
@@ -663,10 +866,7 @@ frame:
   turn: { period: 7.15455312 days, zero: 2026-12-30 13:07:44 }
 rank: 61
 flow:
-  - { pace: 1000000 years }
-  - { after: 60000000 years, pace: 30000000 years }
-  - { date: -30000000, pace: 30000000 years }
-  - { date: 1900, pace: 10 years }
+  - { date: -100000000, pace: 100000000 years }
   - { date: "2027-01-01 00:00", pace: 12 hours }
 evidence:
   - { source: block:cosmos/iau-spins, sure: worked out }
@@ -678,8 +878,8 @@ of: block:cosmos/ganymede
 phases:
   - { radius: 2.6312e6, look: bare rock, material: water, state: frozen }
 evidence:
-  - { source: block:cosmos/omnia, sure: worked out }
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
+  - { source: block:cosmos/omnia, sure: worked out }
 
 ---
 thing: block:cosmos/callisto
@@ -698,10 +898,7 @@ frame:
   turn: { period: 16.689018 days, zero: 2026-12-26 04:51:50 }
 rank: 58
 flow:
-  - { pace: 1000000 years }
-  - { after: 60000000 years, pace: 30000000 years }
-  - { date: -30000000, pace: 30000000 years }
-  - { date: 1900, pace: 10 years }
+  - { date: -100000000, pace: 100000000 years }
   - { date: "2027-01-01 00:00", pace: 1 day }
 evidence:
   - { source: block:cosmos/iau-spins, sure: worked out }
@@ -713,8 +910,8 @@ of: block:cosmos/callisto
 phases:
   - { radius: 2.4103e6, look: bare rock, material: water, state: frozen }
 evidence:
-  - { source: block:cosmos/omnia, sure: worked out }
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
+  - { source: block:cosmos/omnia, sure: worked out }
 
 ---
 part: lines
@@ -756,8 +953,8 @@ of: block:cosmos/mimas
 phases:
   - { radius: 198200, look: ice, material: water, state: frozen }
 evidence:
-  - { source: block:cosmos/omnia, sure: worked out }
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
+  - { source: block:cosmos/omnia, sure: worked out }
 
 ---
 thing: block:cosmos/enceladus
@@ -785,8 +982,8 @@ of: block:cosmos/enceladus
 phases:
   - { radius: 252100, look: ice, material: water, state: frozen }
 evidence:
-  - { source: block:cosmos/omnia, sure: worked out }
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
+  - { source: block:cosmos/omnia, sure: worked out }
 
 ---
 thing: block:cosmos/tethys
@@ -814,8 +1011,8 @@ of: block:cosmos/tethys
 phases:
   - { radius: 531100, look: ice, material: water, state: frozen }
 evidence:
-  - { source: block:cosmos/omnia, sure: worked out }
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
+  - { source: block:cosmos/omnia, sure: worked out }
 
 ---
 thing: block:cosmos/dione
@@ -843,8 +1040,8 @@ of: block:cosmos/dione
 phases:
   - { radius: 561400, look: ice, material: water, state: frozen }
 evidence:
-  - { source: block:cosmos/omnia, sure: worked out }
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
+  - { source: block:cosmos/omnia, sure: worked out }
 
 ---
 thing: block:cosmos/rhea
@@ -863,10 +1060,7 @@ frame:
   turn: { period: 4.51750262 days, zero: 2026-12-28 20:15:09 }
 rank: 48
 flow:
-  - { pace: 1000000 years }
-  - { after: 60000000 years, pace: 30000000 years }
-  - { date: -30000000, pace: 30000000 years }
-  - { date: 1900, pace: 10 years }
+  - { date: -100000000, pace: 100000000 years }
   - { date: "2027-01-01 00:00", pace: 6 hours }
 evidence:
   - { source: block:cosmos/iau-spins, sure: worked out }
@@ -878,8 +1072,8 @@ of: block:cosmos/rhea
 phases:
   - { radius: 763500, look: ice, material: water, state: frozen }
 evidence:
-  - { source: block:cosmos/omnia, sure: worked out }
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
+  - { source: block:cosmos/omnia, sure: worked out }
 
 ---
 thing: block:cosmos/titan
@@ -898,10 +1092,7 @@ frame:
   turn: { period: 15.9454476 days, zero: 2026-12-31 01:08:50 }
 rank: 63
 flow:
-  - { pace: 1000000 years }
-  - { after: 60000000 years, pace: 30000000 years }
-  - { date: -30000000, pace: 30000000 years }
-  - { date: 1900, pace: 10 years }
+  - { date: -100000000, pace: 100000000 years }
   - { date: "2027-01-01 00:00", pace: 1 day }
 evidence:
   - { source: block:cosmos/iau-spins, sure: worked out }
@@ -913,8 +1104,8 @@ of: block:cosmos/titan
 phases:
   - { radius: 2.57476e6, look: orange haze, material: water, state: frozen }
 evidence:
-  - { source: block:cosmos/omnia, sure: worked out }
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
+  - { source: block:cosmos/omnia, sure: worked out }
 
 ---
 thing: block:cosmos/iapetus
@@ -933,10 +1124,7 @@ frame:
   turn: { period: 79.3308496 days, zero: 2026-12-19 06:08 }
 rank: 49
 flow:
-  - { pace: 1000000 years }
-  - { after: 60000000 years, pace: 30000000 years }
-  - { date: -30000000, pace: 30000000 years }
-  - { date: 1900, pace: 10 years }
+  - { date: -100000000, pace: 100000000 years }
   - { date: "2027-01-01 00:00", pace: 4 days }
 evidence:
   - { source: block:cosmos/iau-spins, sure: worked out }
@@ -948,8 +1136,8 @@ of: block:cosmos/iapetus
 phases:
   - { radius: 734300, look: ice, material: water, state: frozen }
 evidence:
-  - { source: block:cosmos/omnia, sure: worked out }
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
+  - { source: block:cosmos/omnia, sure: worked out }
 
 ---
 part: lines
@@ -989,8 +1177,8 @@ of: block:cosmos/miranda
 phases:
   - { radius: 235800, look: ice, material: water, state: frozen }
 evidence:
-  - { source: block:cosmos/omnia, sure: worked out }
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
+  - { source: block:cosmos/omnia, sure: worked out }
 
 ---
 thing: block:cosmos/ariel
@@ -1018,8 +1206,8 @@ of: block:cosmos/ariel
 phases:
   - { radius: 578900, look: ice, material: water, state: frozen }
 evidence:
-  - { source: block:cosmos/omnia, sure: worked out }
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
+  - { source: block:cosmos/omnia, sure: worked out }
 
 ---
 thing: block:cosmos/umbriel
@@ -1047,8 +1235,8 @@ of: block:cosmos/umbriel
 phases:
   - { radius: 584700, look: ice, material: water, state: frozen }
 evidence:
-  - { source: block:cosmos/omnia, sure: worked out }
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
+  - { source: block:cosmos/omnia, sure: worked out }
 
 ---
 thing: block:cosmos/titania
@@ -1067,10 +1255,7 @@ frame:
   turn: { period: 8.70586546 days, zero: 2026-12-30 04:06:52 }
 rank: 45
 flow:
-  - { pace: 1000000 years }
-  - { after: 60000000 years, pace: 30000000 years }
-  - { date: -30000000, pace: 30000000 years }
-  - { date: 1900, pace: 10 years }
+  - { date: -100000000, pace: 100000000 years }
   - { date: "2027-01-01 00:00", pace: 12 hours }
 evidence:
   - { source: block:cosmos/iau-spins, sure: worked out }
@@ -1082,8 +1267,8 @@ of: block:cosmos/titania
 phases:
   - { radius: 788900, look: ice, material: water, state: frozen }
 evidence:
-  - { source: block:cosmos/omnia, sure: worked out }
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
+  - { source: block:cosmos/omnia, sure: worked out }
 
 ---
 thing: block:cosmos/oberon
@@ -1102,10 +1287,7 @@ frame:
   turn: { period: 13.463232 days, zero: 2026-12-30 02:16:01 }
 rank: 43
 flow:
-  - { pace: 1000000 years }
-  - { after: 60000000 years, pace: 30000000 years }
-  - { date: -30000000, pace: 30000000 years }
-  - { date: 1900, pace: 10 years }
+  - { date: -100000000, pace: 100000000 years }
   - { date: "2027-01-01 00:00", pace: 18 hours }
 evidence:
   - { source: block:cosmos/iau-spins, sure: worked out }
@@ -1117,8 +1299,8 @@ of: block:cosmos/oberon
 phases:
   - { radius: 761400, look: ice, material: water, state: frozen }
 evidence:
-  - { source: block:cosmos/omnia, sure: worked out }
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
+  - { source: block:cosmos/omnia, sure: worked out }
 
 ---
 part: lines
@@ -1145,10 +1327,7 @@ frame:
   turn: { period: 5.87685408 days, zero: 2026-12-31 14:50:49 }
 rank: 59
 flow:
-  - { pace: 1000000 years }
-  - { after: 60000000 years, pace: 30000000 years }
-  - { date: -30000000, pace: 30000000 years }
-  - { date: 1900, pace: 10 years }
+  - { date: -100000000, pace: 100000000 years }
   - { date: "2027-01-01 00:00", pace: 8 hours }
 evidence:
   - { source: block:cosmos/iau-spins, sure: worked out }
@@ -1160,8 +1339,8 @@ of: block:cosmos/triton
 phases:
   - { radius: 1.3526e6, look: ice, material: water, state: frozen }
 evidence:
-  - { source: block:cosmos/omnia, sure: worked out }
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
+  - { source: block:cosmos/omnia, sure: worked out }
 
 ---
 part: lines
@@ -1197,5 +1376,5 @@ of: block:cosmos/charon
 phases:
   - { radius: 606000, look: ice, material: water, state: frozen }
 evidence:
-  - { source: block:cosmos/omnia, sure: worked out }
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
+  - { source: block:cosmos/omnia, sure: worked out }

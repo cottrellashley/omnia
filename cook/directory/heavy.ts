@@ -1,32 +1,76 @@
 import { withCommas } from '../../contract/checked.ts';
 import type { AddressOf, Entries, TileEntry } from '../../contract/directory.ts';
-import type { LivesEntry } from '../../contract/lives.ts';
+import type { LivesEntry, StaysPage } from '../../contract/lives.ts';
 import { listOf } from '../../contract/page-file.ts';
-import type { Tile } from '../../contract/tiles.ts';
+import { directionIn, type Tile } from '../../contract/tiles.ts';
+import type { Calendar } from '../../contract/time/calendar.ts';
+import { isDuring } from '../../contract/time/dates.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { DirectoryPage } from '../page.ts';
-import { inKiB } from '../words.ts';
+import { inKiB, placeInWords } from '../words.ts';
 
 const MOST_KIB = limits.line.pageOfDirectory.atMostKiB;
 
 /** How many bytes a page of the directory may take once it is unpacked. */
 export const MOST_UNPACKED = MOST_KIB * 1024;
 
+/** What a page of the directory holds beside its entries takes no more than this. */
+export const BESIDE = 1024;
+
 /**
  * What is wrong with a page of the directory where it is too large. It goes by what the page takes once it is unpacked,
  * because it lies open for as long as anybody looks there, and because every machine then says the same.
  */
-export function pageTooLarge({ address, entries }: DirectoryPage, unpacked: number): string | undefined {
+export function pageTooLarge(
+  { address, entries }: DirectoryPage,
+  unpacked: number,
+  calendar?: Calendar,
+): string | undefined {
   if (unpacked <= MOST_UNPACKED) return undefined;
   const said = `The directory takes ${inKiB(unpacked)}, unpacked, for ${WORDS[address.holds](address as never)}. One page of it may take no more than ${MOST_KIB} KiB.`;
   if (address.holds === 'tiles') return [said, ...byLayer(entries as readonly TileEntry[])].join('\n');
-  if (address.holds === 'lives') return [said, crowdIn(entries as readonly LivesEntry[])].join('\n');
+  if (address.holds === 'lives')
+    return [said, ...crowdIn(entries as readonly LivesEntry[], address.tile, calendar)].join('\n');
   return said;
 }
 
-function crowdIn(entries: readonly LivesEntry[]): string {
-  const named = entries.flatMap(({ pages }) => pages).length;
-  return `It names ${withCommas(named)} pages of what stands there. Put fewer things there, or let more of them share a model.`;
+/** What a page of the directory takes for one page of stays: its entry, and the comma after it. */
+export function bytesToName(page: StaysPage): number {
+  return JSON.stringify(page).length + 1;
+}
+
+/** On which date most stands in a tile, how much the directory takes for that, and what to do. */
+function crowdIn(
+  entries: readonly LivesEntry[],
+  tile: Tile | undefined,
+  calendar: Calendar | undefined,
+): string[] {
+  const pages = entries.flatMap(({ pages }) => pages);
+  // The most stands there when something has just come.
+  const crowds = pages.map(({ dates: { from } }) => {
+    const there = pages.filter(({ dates }) => isDuring(from, dates));
+    return { from, many: there.length, bytes: total(there.map(bytesToName)), there };
+  });
+  const fullest = crowds.reduce((most, crowd) => (crowd.bytes > most.bytes ? crowd : most));
+  const { from, many, bytes, there } = fullest;
+  const models = total(there.map(({ models }) => JSON.stringify(models).length));
+  const where = tile ? `, round ${placeInWords(directionIn(tile, 0.5, 0.5))}` : '';
+  const found = `Most stands there on ${calendar?.inWords(from)}${where}. For that date alone it names ${withCommas(many)} pages of what stands there. That takes ${inKiB(bytes)}, of which ${inKiB(models)} are the names of models.`;
+  if (bytes <= MOST_UNPACKED - BESIDE) {
+    return [
+      found,
+      'So this page has room for one date. The dates are cut for all tiles together, and another tile of this body still takes too much on one date. Mend that one first.',
+    ];
+  }
+  const advice =
+    bytes - models <= MOST_UNPACKED - BESIDE
+      ? 'Let more of what stands there share a model, or put fewer things there on that date.'
+      : 'Put fewer things there on that date, or put them further apart.';
+  return [found, `The dates are cut until each page has room, and one date cannot be cut. ${advice}`];
+}
+
+function total(numbers: readonly number[]): number {
+  return numbers.reduce((sum, number) => sum + number, 0);
 }
 
 /** What each layer takes of a page for tiles, the heaviest first, and what to do. */

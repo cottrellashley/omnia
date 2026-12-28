@@ -81,7 +81,7 @@ layers:
           - plate: none
             outline: [[0, 80], [60, 82], [120, 79], [180, 81], [-120, 78], [-60, 81]]
   - name: borders
-    look: border
+    look: plain
     shown: when asked
     change: jumps
     keys:

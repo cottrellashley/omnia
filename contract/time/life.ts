@@ -1,5 +1,6 @@
 import type { Checked } from '../checked.ts';
 import { andThen, inside, list, optional, type Reader, record, refuse, say } from '../reading.ts';
+import { lengthOfTimeMeant } from './as-meant.ts';
 import type { Calendar } from './calendar.ts';
 import {
   compareDates,
@@ -58,6 +59,12 @@ export function inOrder<Entry extends { readonly date?: DateWithDoubt }>(
   });
 }
 
+/** Whether a life lies within another one, from its start to its end. */
+export function isWithin({ start, end }: Life, whole: Life): boolean {
+  if (compareDates(start.date, whole.start.date) < 0) return false;
+  return !whole.end || (end !== undefined && compareDates(end.date, whole.end.date) <= 0);
+}
+
 /** Whether something is there at a date. */
 export function isThere(date: ExactDate, { start, end }: Life): boolean {
   return compareDates(start.date, date) <= 0 && (end === undefined || compareDates(date, end.date) < 0);
@@ -92,9 +99,10 @@ export function lengthOfTime({ calendar }: Dating): Reader<Span> {
   return (given) => {
     const { whole, part = '', unit = '' } = LENGTH.exec(String(given.value))?.groups ?? {};
     if (whole === undefined) {
+      const meant = lengthOfTimeMeant(given.value);
       return refuse(
         given,
-        'Give a length of time in seconds, minutes, hours, days or years, as in 23.5 hours.',
+        `Give a length of time in seconds, minutes, hours, days or years, as in 23.5 hours.${meant === undefined ? '' : ` ${meant}`}`,
       );
     }
     // The digits after the point are counted as if they stood before it, and the whole is then shared out.

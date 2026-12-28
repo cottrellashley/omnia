@@ -1,0 +1,56 @@
+import type { Faults, Held, Records } from '../contract/fit/records.ts';
+import { inList, type Path } from '../contract/reading.ts';
+import { NAMES_OF_LOOKS } from '../kit/looks/names.ts';
+
+/**
+ * Every look that a ball or a map names is one that the kit has. The engine shows any other as plain grey ground, and by
+ * then nobody can tell why.
+ */
+export function looksInTheKit({ parts }: Pick<Records, 'parts'>): Faults {
+  return parts.flatMap((held) => {
+    return namedBy(held).flatMap(({ look, path }) => {
+      if (NAMES_OF_LOOKS.includes(look)) return [];
+      const near = nearTo(look, NAMES_OF_LOOKS);
+      const maybe = near.length > 0 ? ` Did you mean ${inList(near, 'or')}?` : '';
+      const all = `The kit has these: ${inList(NAMES_OF_LOOKS, 'and')}.`;
+      return [
+        held.wrong(
+          path,
+          `There is no look "${look}", so this would show as plain grey ground.${maybe} ${all}`,
+        ),
+      ];
+    });
+  });
+}
+
+function namedBy({ value }: Held<Records['parts'][number]['value']>): { look: string; path: Path }[] {
+  if (value.kind === 'body')
+    return value.phases.map(({ look }, at) => ({ look, path: ['phases', at, 'look'] }));
+  if (value.kind === 'map on a globe') {
+    return value.layers.map(({ look }, at) => ({ look, path: ['layers', at, 'look'] }));
+  }
+  return [];
+}
+
+/** The names that somebody may have meant by another one: those that share a word with it, or nearly all its letters. */
+function nearTo(name: string, names: readonly string[]): string[] {
+  const words = name.toLowerCase().split(/[\s_-]+/);
+  return names.filter((other) => {
+    if (other.split(' ').some((word) => words.includes(word))) return true;
+    return lettersApart(name.toLowerCase(), other) <= Math.max(2, Math.floor(other.length / 3));
+  });
+}
+
+/** How many letters have to be put in, taken out or changed to make one word of another. */
+function lettersApart(one: string, other: string): number {
+  let row = Array.from({ length: other.length + 1 }, (_, at) => at);
+  for (const [down, letter] of [...one].entries()) {
+    const next = [down + 1];
+    for (const [across, its] of [...other].entries()) {
+      const [left = 0, over = 0, both = 0] = [next[across], row[across + 1], row[across]];
+      next.push(Math.min(left + 1, over + 1, both + (letter === its ? 0 : 1)));
+    }
+    row = next;
+  }
+  return row[other.length] ?? 0;
+}

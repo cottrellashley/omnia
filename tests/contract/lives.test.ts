@@ -49,6 +49,7 @@ const headerOf = (dates: Notches, stays: readonly Stay[], shapes: number): Stays
   first: dates[0]?.day ?? 0,
   base: -430,
   models: [HASH],
+  wholes: stays.filter(({ whole }) => whole).length,
   shapes,
 });
 
@@ -73,7 +74,7 @@ function randomStays(many: number, dates: number): Stay[] {
       turn: whole(0, STEPS_ROUND - 1),
       height: whole(0, STEPS_HIGH - 1),
       size: whole(0, 255),
-      ...(whole(0, 1) > 0 && { model: whole(0, NO_MODEL - 1) }),
+      ...(whole(0, 2) > 0 && { model: whole(0, NO_MODEL - 1) }),
       sure: SURENESS[whole(0, SURENESS.length - 1)] as Stay['sure'],
       own: Uint8Array.from({ length: OWN_BYTES }, () => whole(0, 255)),
     };
@@ -119,7 +120,11 @@ describe('a page of stays', () => {
       const dates = randomDates(700, first);
       const stays = randomStays(400, dates.length);
       const shapes = Uint8Array.from({ length: 1_000 }, () => whole(0, 255));
-      const header = headerOf(dates, stays, shapes.length);
+      const things = [
+        { row: 0, id: 'block:up/temple' },
+        { row: 399, id: 'block:up/well' },
+      ];
+      const header = { ...headerOf(dates, stays, shapes.length), things };
       const page = layOut(header, [], [asColumns(dates, stays), shapes]);
       const { value } = await contentIn(await hashOf(page), page);
       if (!value || !('stays' in value)) throw new Error('This is no page of stays.');
@@ -183,6 +188,31 @@ describe('a page of stays', () => {
     for (let eighth = 0; eighth < 8; eighth += 1) {
       const inIt = numbers.filter((number) => Math.floor(number / 32) === eighth).length;
       expect(Math.abs(inIt - 64)).toBeLessThan(32);
+    }
+  });
+
+  test('says of one of several stays that tell of one thing what goes by the whole of it, and nothing else of it', () => {
+    const dates = randomDates(300, { day: 5, nanoseconds: 0 });
+    const alone = randomStays(200, dates.length);
+    const lasts = () => (whole(0, 2) > 0 ? spanOf(BigInt(whole(1, 1e9)) ** BigInt(whole(1, 3))) : undefined);
+    const stays = alone.map((stay): Stay => {
+      if (whole(0, 2) === 0) return stay;
+      const all = lasts();
+      return { ...stay, whole: { chance: whole(0, 256), ...(all && { lasts: all }) } };
+    });
+    const [one, two] = [through(dates, alone), through(dates, stays, Uint8Array.of(1, 2, 3))];
+    expect(two.shapes).toEqual(Uint8Array.of(1, 2, 3));
+    expect(stays.filter(({ whole }) => whole).length).toBeGreaterThan(50);
+    for (const [row, { whole }] of stays.entries()) {
+      const before = rowOf(one, row);
+      if (!whole) expect(rowOf(two, row)).toEqual(before);
+      else {
+        const { chance, lasts } = whole;
+        const { lasts: read, ...rest } = rowOf(two, row);
+        expect({ ...rest, lasts: 0 }).toEqual({ ...before, chance, lasts: 0 });
+        if (lasts) expect(read).toBe(Math.fround(lasts.days * 86_400 + lasts.nanoseconds / 1e9));
+        else expect(read).toBeGreaterThan(1e30);
+      }
     }
   });
 

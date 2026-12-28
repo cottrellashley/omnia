@@ -1,16 +1,21 @@
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Size } from '../act/threads.ts';
 import { buildDrawing, type Held, type Pools } from '../draw/draw.ts';
-import type { AboutChip, Chip } from '../gpu/chip.ts';
+import type { Chip } from '../gpu/chip.ts';
+import type { PictureTimes } from '../gpu/timers.ts';
 import type { Plan } from '../plan/plan.ts';
 import { BYTES_A_PIXEL, shownAs } from '../shared/picture.ts';
+import { makeEase } from './ease.ts';
 import { PLACES } from './held.ts';
 
 /** The canvas of the page with a chip behind it, and all that draws there. A lost chip takes it along. */
 export interface Screen {
   /** Where the pages stand on the chip. */
   readonly pools: Pools;
-  drawnAt(size: Size): Size;
+  /** While something moves, a chip that is too slow gets fewer pixels. */
+  drawnAt(size: Size, isMoving?: boolean): Size;
+  /** Whether even the fewest pixels are too many, so that pictures are to come half as often. */
+  readonly isHalved: boolean;
   /** Draws a plan. The page shows it at the end of this turn. */
   draw(plan: Plan, held: Held): void;
 }
@@ -28,28 +33,77 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
     throw new Error('This browser offers WebGPU, and cannot show in a page what is drawn with it.');
   const format = navigator.gpu.getPreferredCanvasFormat();
   context.configure({ device: chip.device, format, viewFormats: [shownAs(format)], alphaMode: 'opaque' });
-  const drawnAt = (size: Size) => within(mostPixels(chip.about), size);
+  const ease = makeEase();
+  const drawnAt = (size: Size, isMoving = false) => {
+    const best = within(MOST_PIXELS, size);
+    return isMoving ? within(ease.pixelsOf(best.across * best.down), best) : best;
+  };
+  const clock = clockFor(chip, (lasted, pixels) => ease.took(lasted, pixels, performance.now()));
   const first = drawnAt({ across: canvas.width, down: canvas.height });
   const { pools, draw } = await buildDrawing(chip, {
     slots: { tiles: PLACES.tiles, looks: LOOKS, heights: PLACES.heights, stays: PLACES.stays },
     format,
     first: { width: first.across, height: first.down },
+    tell: clock.tell,
   });
   return {
     pools,
     drawnAt,
+    get isHalved() {
+      return ease.isHalved;
+    },
     draw(plan, held) {
       const { across, down } = plan.window;
       // A canvas is wiped when it is given a size. The picture that follows fills it again before anybody sees that.
       if (canvas.width !== across) canvas.width = across;
       if (canvas.height !== down) canvas.height = down;
       draw(plan, held, context.getCurrentTexture());
+      const { quality } = plan.window;
+      clock.drew(quality.across * quality.down);
     },
   };
 }
 
-function mostPixels(_: AboutChip): number {
-  return MOST_PIXELS;
+/** Says how long the chip took for each picture, and how many pixels that one had. Nothing waits for it. */
+interface Clock {
+  readonly tell: (times: PictureTimes) => void;
+  /** Called after each picture that was handed over. */
+  drew(pixels: number): void;
+}
+
+/** So many pictures are remembered until their times come. A picture whose time never comes is forgotten. */
+const REMEMBERED = 16;
+
+function clockFor({ about, device }: Chip, took: (lasted: number, pixels: number) => void): Clock {
+  const pixelsOf = new Map<number, number>();
+  let count = 0;
+  let isUnderWay = false;
+  return {
+    tell({ picture, whole }) {
+      const pixels = pixelsOf.get(picture);
+      pixelsOf.delete(picture);
+      if (pixels !== undefined) took(whole, pixels);
+    },
+    drew(pixels) {
+      count += 1;
+      if (about.hasTimer) {
+        pixelsOf.set(count, pixels);
+        pixelsOf.delete(count - REMEMBERED);
+        return;
+      }
+      // Without a timer it is the time until the chip says that it is done. That is a little too long.
+      if (isUnderWay) return;
+      isUnderWay = true;
+      const from = performance.now();
+      const done = () => {
+        isUnderWay = false;
+      };
+      device.queue.onSubmittedWorkDone().then(() => {
+        done();
+        took(performance.now() - from, pixels);
+      }, done);
+    },
+  };
 }
 
 /** A size of the same shape that has no more pixels than this. */

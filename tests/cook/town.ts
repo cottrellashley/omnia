@@ -32,6 +32,7 @@ export const BUSIEST = { from: 1_760, to: 1_860 };
 
 export const TOWN_RELEASE = {
   name: 'town',
+  calendar: { name: 'gregorian', dayZero: '0000-01-01' },
   start: { day: -1_600_000_000_000, nanoseconds: 0 },
   present: dateOf(YEARS),
 };
