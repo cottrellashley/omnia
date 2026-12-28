@@ -15,9 +15,9 @@ import { allOf, lineOf, syntaxOf } from '../../tools/verify/syntax.ts';
 /*
  * A page is named by the hash of what it holds, so one bit that differs between two machines gives it two names. Every
  * machine rounds these alike, and may round the others as it likes. So the cook, and all that it leans on in the
- * contract, uses no other.
+ * contract, uses no other. `imul` rounds nothing: it multiplies whole numbers, and keeps the last 32 bits.
  */
-const ALIKE = ['PI', 'abs', 'ceil', 'floor', 'max', 'min', 'round', 'sign', 'sqrt'];
+const ALIKE = ['PI', 'abs', 'ceil', 'floor', 'imul', 'max', 'min', 'round', 'sign', 'sqrt'];
 
 const ROOT = resolve(import.meta.dirname, '../..');
 

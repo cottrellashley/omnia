@@ -6,22 +6,29 @@ import { read } from '../../contract/reading.ts';
 import { terms } from '../../contract/release.ts';
 import { BYTES_A_ROW, ROWS } from '../../contract/specimen-page.ts';
 import { type Specimen, specimen } from '../../contract/specimens.ts';
-import type { World } from '../../contract/world.ts';
+import type { RecipeFile, World } from '../../contract/world.ts';
 import type { PageFile } from '../../cook/page.ts';
 import { pageOfSpecimen } from '../../cook/specimen/page.ts';
 import { worldIn } from '../worlds/worlds.ts';
 
 /* Made-up samples of matter, and the pages that the cook makes of them. */
 
-/** A world with one globe, a lake that freezes, and ways down into both. A test can put other words in its recipes. */
+const PATH = 'matter/world.yaml';
+
+/** The recipes of a world with one globe, a lake that freezes, and ways down into both. */
+export const MATTER: RecipeFile = {
+  path: PATH,
+  text: readFileSync(new URL(PATH, import.meta.url), 'utf8'),
+};
+
+/** That world. A test can put other words in the place of some that stand in its recipes. */
 export function matterWorld(others: Readonly<Record<string, string>> = {}): World {
-  const path = 'matter/world.yaml';
-  let text = readFileSync(new URL(path, import.meta.url), 'utf8');
+  let { text } = MATTER;
   for (const [words, other] of Object.entries(others)) {
     if (!text.includes(words)) throw new Error(`The recipes of the world of matter do not say "${words}".`);
     text = text.replace(words, other);
   }
-  return worldIn([{ path, text }]);
+  return worldIn([{ path: PATH, text }]);
 }
 
 const KNOWN = read(terms, {

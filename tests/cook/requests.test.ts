@@ -13,6 +13,7 @@ import type { InRelease } from '../../cook/directory/reader.ts';
 import gates from '../gates.json' with { type: 'json' };
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { type Cooked, coarser, cooked, entriesAt, fileOf, smallWorld } from './cooked.ts';
+import { matterWorld } from './samples.ts';
 
 const { requests: MOST } = gates['23'];
 
@@ -82,6 +83,7 @@ function pagesOfTiles({ maps }: Outside): { part: string; tile: Tile }[] {
 
 const CASES: readonly [string, () => World][] = [
   ['the small world', smallWorld],
+  ['the world of matter', matterWorld],
   ...WORLDS.map((name): [string, () => World] => [`world ${name}`, () => coarser(tinyWorld(name), 4)]),
 ];
 
