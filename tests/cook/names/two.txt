@@ -11,23 +11,23 @@ Directory, cover block:two/銀河: one page, 03e34626eaacd1ea
 Directory, cover block:two/오른쪽: one page, 986c52e3538fc3e6
 Directory, cover block:two/왼쪽: one page, 0a2095c5213efa86
 Directory, cover block:two/하나: one page, d932b2c046027e84
-Directory, lives of block:two/सूखा, plate "крыша", piece 0, level 10: 4 pages, d4dcde36066b7698
-Directory, lives of block:two/सूखा, plate "крыша", piece 0, level 11: 4 pages, a386f6753ee3be84
+Directory, lives of block:two/सूखा, plate "крыша", piece 0, level 10: 4 pages, f2a3d36a8a83f44b
+Directory, lives of block:two/सूखा, plate "крыша", piece 0, level 11: 4 pages, e5651ad1584b20d6
 Directory, names piece 0: one page, 5b4ef0fe61e3d25a
-Directory, root: one page, 7189a375772b4023
-Directory, thing block:two/δίδυμοι: one page, bf339b71e93362d0
-Directory, thing block:two/παν: one page, 47a03dcdfe750ab1
-Directory, thing block:two/месяц: one page, 2559f56feb0d745e
-Directory, thing block:two/половина-1: one page, 2ef57c96f8bb1a22
-Directory, thing block:two/половина-2: one page, 4064df26700aeeb4
-Directory, thing block:two/सूखा: one page, c47a7d33ca498fa7
-Directory, thing block:two/เมือง: one page, af81b303cb51b593
-Directory, thing block:two/兄: one page, aac9787db0ec6e22
-Directory, thing block:two/弟: one page, 9c059c4671405528
-Directory, thing block:two/銀河: one page, 17a122d923a12baa
-Directory, thing block:two/오른쪽: one page, d504aa01be1a59ed
-Directory, thing block:two/왼쪽: one page, 514af2096a1ca76e
-Directory, thing block:two/하나: one page, 13238c01db8043e7
+Directory, root: one page, 8b1cd8f840977a0b
+Directory, thing block:two/δίδυμοι: one page, fc0629295ab06c21
+Directory, thing block:two/παν: one page, dcac86bf9e70964f
+Directory, thing block:two/месяц: one page, 2c8b7cd36b4fbbd5
+Directory, thing block:two/половина-1: one page, a172acc73136f5cc
+Directory, thing block:two/половина-2: one page, 2905398affe58edf
+Directory, thing block:two/सूखा: one page, 8264fdbaf2b470df
+Directory, thing block:two/เมือง: one page, 0a1fb3080b5cde72
+Directory, thing block:two/兄: one page, 09dc3c2f3d124801
+Directory, thing block:two/弟: one page, d4f1d1a3905d56f0
+Directory, thing block:two/銀河: one page, 94d3507044d323c0
+Directory, thing block:two/오른쪽: one page, 7ec5148ad94ed487
+Directory, thing block:two/왼쪽: one page, 3f7df5702197ae30
+Directory, thing block:two/하나: one page, 643c403683b71d7e
 Directory, tiles block:two/सूखा "ground" {"face":0,"level":0,"x":0,"y":0}: one page, abb29415bad05664
 Directory, tiles block:two/सूखा "ground" {"face":0,"level":1,"x":0,"y":0}: one page, 5f2d93a0bc86448a
 Directory, tiles block:two/सूखा "ground" {"face":1,"level":0,"x":0,"y":0}: one page, e1e257ed63da9a33
@@ -45,64 +45,60 @@ Directory, tiles block:two/सूखा "ground" {"face":4,"level":1,"x":1,"y":0
 Directory, tiles block:two/सूखा "ground" {"face":4,"level":1,"x":1,"y":1}: one page, f748c11571b3e90a
 Directory, tiles block:two/सूखा "ground" {"face":5,"level":0,"x":0,"y":0}: one page, 7e43dccdff502975
 Directory, tiles block:two/सूखा "ground" {"face":5,"level":1,"x":0,"y":1}: one page, 790e2f0296f85c6f
-Directory, tiles block:two/เมือง "ground" {"face":0,"level":0,"x":0,"y":0}: one page, a3cc251c85459508
-Directory, tiles block:two/เมือง "ground" {"face":1,"level":0,"x":0,"y":0}: one page, 4c5458650f27eea5
-Directory, tiles block:two/เมือง "ground" {"face":2,"level":0,"x":0,"y":0}: one page, 81791ab5860d0972
-Directory, tiles block:two/เมือง "ground" {"face":3,"level":0,"x":0,"y":0}: one page, 115960caee061c2c
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":0,"x":0,"y":0}: one page, 2ce1c40555162970
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":1,"x":0,"y":0}: one page, e767475186b0c0d3
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":1,"x":0,"y":1}: one page, 2609f5cb2e27f4ba
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":1,"x":1,"y":0}: one page, ada7e9129d7a311c
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":1,"x":1,"y":1}: one page, 07827ac1a891087e
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":10,"x":511,"y":511}: one page, ac434639c3654551
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":10,"x":511,"y":512}: one page, 3c11e733447509a0
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":10,"x":512,"y":511}: one page, 2a81ae8c1c66746b
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":10,"x":512,"y":512}: one page, 16db920d7e63b3ef
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":11,"x":1023,"y":1023}: one page, 99f7efeabe5ab63f
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":11,"x":1023,"y":1024}: one page, 5eb2e2e892871ae1
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":11,"x":1024,"y":1023}: one page, 64ba5797ce4c5072
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":11,"x":1024,"y":1024}: one page, 783230313c6a8192
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":12,"x":2047,"y":2047}: one page, b8ab6a2872b6bfe4
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":12,"x":2047,"y":2048}: one page, e80c6dcf72ebcd40
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":12,"x":2048,"y":2047}: one page, 8b5ebac1a8f88c74
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":12,"x":2048,"y":2048}: one page, c2d59f1fa7384599
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":13,"x":4095,"y":4095}: one page, 7c4cf87c477b4fd9
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":13,"x":4095,"y":4096}: one page, bd78fdca28eebd92
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":13,"x":4096,"y":4095}: one page, 648bc6501069a475
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":13,"x":4096,"y":4096}: one page, 8ea06272058aa20d
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":2,"x":1,"y":1}: one page, 4c8c2f8dc61abad8
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":2,"x":1,"y":2}: one page, 5e292d916b9dd292
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":2,"x":2,"y":1}: one page, a163d68723964176
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":2,"x":2,"y":2}: one page, 1e72d9d87c44f369
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":3,"x":3,"y":3}: one page, 82a71f881ffa0fc2
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":3,"x":3,"y":4}: one page, 125f5bcb18950cc5
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":3,"x":4,"y":3}: one page, c1b55ef98b461eaf
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":3,"x":4,"y":4}: one page, c811cd82dafbf13b
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":4,"x":7,"y":7}: one page, 6dbe28e878471335
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":4,"x":7,"y":8}: one page, 960e2850f53c49ea
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":4,"x":8,"y":7}: one page, 11567489efbde6e6
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":4,"x":8,"y":8}: one page, c45e99a74fd10842
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":5,"x":15,"y":15}: one page, a9805eb4c8c287b9
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":5,"x":15,"y":16}: one page, 79177ed2636b399b
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":5,"x":16,"y":15}: one page, 960c8823302e7451
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":5,"x":16,"y":16}: one page, 4c090f1d9584a8f2
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":6,"x":31,"y":31}: one page, dedf2388af1f0296
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":6,"x":31,"y":32}: one page, 3a47246d020e4d30
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":6,"x":32,"y":31}: one page, f417f6e0900ef8df
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":6,"x":32,"y":32}: one page, 01b8e5a1d657738a
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":7,"x":63,"y":63}: one page, 68532ed38869d6bf
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":7,"x":63,"y":64}: one page, cedaf9fd7f549595
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":7,"x":64,"y":63}: one page, a208805796d6ad5e
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":7,"x":64,"y":64}: one page, 8a8f33537e9768a6
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":8,"x":127,"y":127}: one page, 7caf1820af605c44
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":8,"x":127,"y":128}: one page, 62cf31386fc4ff77
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":8,"x":128,"y":127}: one page, 5075f0927933e665
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":8,"x":128,"y":128}: one page, 7ec1e138cb51d415
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":9,"x":255,"y":255}: one page, eab35de19168f78f
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":9,"x":255,"y":256}: one page, 85a1444e6646b8d0
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":9,"x":256,"y":255}: one page, dc0d0849441f740d
-Directory, tiles block:two/เมือง "ground" {"face":4,"level":9,"x":256,"y":256}: one page, bc0746469b617371
-Directory, tiles block:two/เมือง "ground" {"face":5,"level":0,"x":0,"y":0}: one page, dff15295ce1c304e
+Directory, tiles block:two/เมือง "ground" {"face":0,"level":0,"x":0,"y":0}: one page, 30ec5b082b371038
+Directory, tiles block:two/เมือง "ground" {"face":1,"level":0,"x":0,"y":0}: one page, 5ad2352e205c1a80
+Directory, tiles block:two/เมือง "ground" {"face":2,"level":0,"x":0,"y":0}: one page, 47c0a00793d64253
+Directory, tiles block:two/เมือง "ground" {"face":3,"level":0,"x":0,"y":0}: one page, 6d89fde78322cd53
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":0,"x":0,"y":0}: one page, a5a1d4939bdd557c
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":1,"x":0,"y":0}: one page, 2987624db29780ff
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":1,"x":0,"y":1}: one page, 4e6efe16545a726e
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":1,"x":1,"y":0}: one page, d1a8601919895222
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":1,"x":1,"y":1}: one page, 323757695d3b0d23
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":10,"x":511,"y":511}: one page, 82c03812b28cea70
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":10,"x":511,"y":512}: one page, 9c8641dab7dd7a3a
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":10,"x":512,"y":511}: one page, bcc7be216c064442
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":10,"x":512,"y":512}: one page, 7f4a945586bb9629
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":11,"x":1023,"y":1023}: one page, 2513b437af61b14c
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":11,"x":1023,"y":1024}: one page, b1ebd6c264a0eb0e
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":11,"x":1024,"y":1023}: one page, c5f882319dd67c7f
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":11,"x":1024,"y":1024}: one page, 5aa53b0d6d4eb249
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":12,"x":2047,"y":2047}: one page, dba5c55d83d17f09
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":12,"x":2047,"y":2048}: one page, 1692b30b759b11eb
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":12,"x":2048,"y":2047}: one page, d09dead69f1c6f0b
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":12,"x":2048,"y":2048}: one page, c68bafb37ff6f118
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":2,"x":1,"y":1}: one page, f3534bef78014921
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":2,"x":1,"y":2}: one page, 2c8906cfb02994df
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":2,"x":2,"y":1}: one page, ed301338133ca5a4
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":2,"x":2,"y":2}: one page, 6e0fead346f7e637
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":3,"x":3,"y":3}: one page, e5f8d044e20fab68
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":3,"x":3,"y":4}: one page, f9a8b7ec5aa88567
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":3,"x":4,"y":3}: one page, 466150f1e9185b84
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":3,"x":4,"y":4}: one page, 74f6f1c2babcbfa4
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":4,"x":7,"y":7}: one page, a06a33e538129f6d
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":4,"x":7,"y":8}: one page, 3c7fdbc62cc511bb
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":4,"x":8,"y":7}: one page, 0e00e1432be39e36
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":4,"x":8,"y":8}: one page, e43078b55086ceaa
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":5,"x":15,"y":15}: one page, a9d60683623788c3
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":5,"x":15,"y":16}: one page, 920eb970cb786790
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":5,"x":16,"y":15}: one page, ad48d6f289f1690b
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":5,"x":16,"y":16}: one page, 66386137ba3a1128
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":6,"x":31,"y":31}: one page, 57dd175f1959165b
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":6,"x":31,"y":32}: one page, 10e8f8ca271589e5
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":6,"x":32,"y":31}: one page, bc180a8cbc483756
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":6,"x":32,"y":32}: one page, 5748d6a43187d3d7
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":7,"x":63,"y":63}: one page, d91ae81b23df79f5
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":7,"x":63,"y":64}: one page, d64855a36b3c36b1
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":7,"x":64,"y":63}: one page, 2177caeac0144fb8
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":7,"x":64,"y":64}: one page, a06e606cd6496503
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":8,"x":127,"y":127}: one page, 34f1e269373d3bc4
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":8,"x":127,"y":128}: one page, 6a7127859892b65c
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":8,"x":128,"y":127}: one page, 7aaae60c4bbec6a1
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":8,"x":128,"y":128}: one page, 0a9c6ae2f11ade37
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":9,"x":255,"y":255}: one page, 1b6651c23f86112f
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":9,"x":255,"y":256}: one page, 3f82f0f2c37b4b18
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":9,"x":256,"y":255}: one page, ede24311e06f00c1
+Directory, tiles block:two/เมือง "ground" {"face":4,"level":9,"x":256,"y":256}: one page, 4ddc59deedd0f33a
+Directory, tiles block:two/เมือง "ground" {"face":5,"level":0,"x":0,"y":0}: one page, ef971891d9714250
 Directory, times piece 0: one page, 0d12a05ab59717ed
 Outlines of block:two/सूखा, map "ground", whole: one page, a82def065f269278
 Tiles of block:two/सूखा, map "ground", layer "dust" on plate "крыша", level 0: 6 pages, 86da1056e245d5bd
@@ -132,41 +128,9 @@ Tiles of block:two/เมือง, map "ground", layer "heights" on plate "кр
 Tiles of block:two/เมือง, map "ground", layer "heights" on plate "крыша", level 7: 4 pages, 611c52d6e02788d3
 Tiles of block:two/เมือง, map "ground", layer "heights" on plate "крыша", level 8: 4 pages, 0803f037ca3f4e4e
 Tiles of block:two/เมือง, map "ground", layer "heights" on plate "крыша", level 9: 4 pages, 55fdaa07813aca84
-Tiles of block:two/เมือง, map "ground", layer "ถนน" on plate "крыша", level 0: one page, 2adc20e2bb5e4142
-Tiles of block:two/เมือง, map "ground", layer "ถนน" on plate "крыша", level 10: 4 pages, 19607cef1844cfcc
-Tiles of block:two/เมือง, map "ground", layer "ถนน" on plate "крыша", level 11: 4 pages, bc8c094d2c29e0fa
-Tiles of block:two/เมือง, map "ground", layer "ถนน" on plate "крыша", level 12: 4 pages, 33d89da6b58d5d4a
-Tiles of block:two/เมือง, map "ground", layer "ถนน" on plate "крыша", level 13: 4 pages, f12545eaf230180c
-Tiles of block:two/เมือง, map "ground", layer "ถนน" on plate "крыша", level 14: 4 pages, 0b541cfeed1b6968
-Tiles of block:two/เมือง, map "ground", layer "ถนน" on plate "крыша", level 15: 4 pages, 1c938423253f9ac2
-Tiles of block:two/เมือง, map "ground", layer "ถนน" on plate "крыша", level 1: 4 pages, b41e09cfe9abdf8e
-Tiles of block:two/เมือง, map "ground", layer "ถนน" on plate "крыша", level 2: 4 pages, 9ba7af363bdb6de8
-Tiles of block:two/เมือง, map "ground", layer "ถนน" on plate "крыша", level 3: 4 pages, 73d1a476e6730187
-Tiles of block:two/เมือง, map "ground", layer "ถนน" on plate "крыша", level 4: 4 pages, 5d38d9b26d30ca4e
-Tiles of block:two/เมือง, map "ground", layer "ถนน" on plate "крыша", level 5: 4 pages, 4fc4f952450fdc96
-Tiles of block:two/เมือง, map "ground", layer "ถนน" on plate "крыша", level 6: 4 pages, 1b954be3c10c5524
-Tiles of block:two/เมือง, map "ground", layer "ถนน" on plate "крыша", level 7: 4 pages, b6a586ac715f3a79
-Tiles of block:two/เมือง, map "ground", layer "ถนน" on plate "крыша", level 8: 4 pages, cb599e877c22b0bd
-Tiles of block:two/เมือง, map "ground", layer "ถนน" on plate "крыша", level 9: 4 pages, 3c4e69d052d13a58
-Tiles of block:two/เมือง, map "ground", layer "ลาน" on plate "крыша", level 0: one page, bbcf80ccd42c0b56
-Tiles of block:two/เมือง, map "ground", layer "ลาน" on plate "крыша", level 10: 4 pages, 8a20121d9db3bc82
-Tiles of block:two/เมือง, map "ground", layer "ลาน" on plate "крыша", level 11: 4 pages, a6a357fd9c18c7d6
-Tiles of block:two/เมือง, map "ground", layer "ลาน" on plate "крыша", level 12: 4 pages, bd2604b98747eef9
-Tiles of block:two/เมือง, map "ground", layer "ลาน" on plate "крыша", level 13: 4 pages, 4343fd8d2c7c84f5
-Tiles of block:two/เมือง, map "ground", layer "ลาน" on plate "крыша", level 14: 4 pages, 0cb7eb286680d7cb
-Tiles of block:two/เมือง, map "ground", layer "ลาน" on plate "крыша", level 15: 2 pages, d12a2ee3eb3c172e
-Tiles of block:two/เมือง, map "ground", layer "ลาน" on plate "крыша", level 1: 4 pages, f54970297243781b
-Tiles of block:two/เมือง, map "ground", layer "ลาน" on plate "крыша", level 2: 4 pages, 3a1cce805bc4703c
-Tiles of block:two/เมือง, map "ground", layer "ลาน" on plate "крыша", level 3: 4 pages, 5dfeca39143c5991
-Tiles of block:two/เมือง, map "ground", layer "ลาน" on plate "крыша", level 4: 4 pages, 29efbb6bcabb53c3
-Tiles of block:two/เมือง, map "ground", layer "ลาน" on plate "крыша", level 5: 4 pages, fd41f89a5001f0fa
-Tiles of block:two/เมือง, map "ground", layer "ลาน" on plate "крыша", level 6: 4 pages, 126d56c9f9e540e5
-Tiles of block:two/เมือง, map "ground", layer "ลาน" on plate "крыша", level 7: 4 pages, 9ba0d8df7ab7bac7
-Tiles of block:two/เมือง, map "ground", layer "ลาน" on plate "крыша", level 8: 4 pages, cd172679c7936fdd
-Tiles of block:two/เมือง, map "ground", layer "ลาน" on plate "крыша", level 9: 4 pages, 94b1bad460bf736e
-What lies in block:two/δίδυμοι: one page, 35cdb7eb47ece44f
-What lies in block:two/παν: one page, 5557898eb07231e6
-What lies in block:two/सूखा: one page, aee7069673aafe6b
-What lies in block:two/銀河: one page, d0f824b9a609d295
-What stands on block:two/सूखा, plate "крыша", level 6: one page, c873de01ee8d723b
-What stands on block:two/सूखा, plate "крыша", level 7: 2 pages, 85e43b4ad73c1a56
+What lies in block:two/δίδυμοι: one page, 1348e76b5add432e
+What lies in block:two/παν: one page, b0c23713e4204c94
+What lies in block:two/सूखा: one page, 59f1011339829a08
+What lies in block:two/銀河: one page, 61d94403f5dc2204
+What stands on block:two/सूखा, plate "крыша", level 6: 2 pages, ea0f110674c34903
+What stands on block:two/सूखा, plate "крыша", level 7: 2 pages, e05a1120aa510ed0
