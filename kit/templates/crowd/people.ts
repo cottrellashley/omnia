@@ -1,11 +1,11 @@
 import {
+  asPart,
   block,
   type Colour,
   type Cut,
   colourOf,
   type Face,
   level,
-  madeOf,
   mirrored,
   sides,
   skin,
@@ -144,19 +144,19 @@ const BAG: readonly Cut[] = [
 
 /** Close by they are round. Their legs and their arms swing. */
 export function personCloseBy(looks: Looks): readonly Face[] {
-  const leg = [...madeOf('leather', skin(SHOE, looks.shoes)), ...skin(LEG, looks.legs)];
-  const arm = [...skin(SLEEVE, 'own', 6), ...madeOf('skin', skin(HAND, looks.skin, 6))];
+  const leg = [...asPart('leather', skin(SHOE, looks.shoes)), ...skin(LEG, looks.legs)];
+  const arm = [...skin(SLEEVE, 'own', 6), ...asPart('skin', skin(HAND, looks.skin, 6))];
   const head = [...skin(NECK, looks.skin), ...skin(HEAD, looks.skin, 12), ...skin(NOSE, looks.skin, 6)];
   const hair = skin(looks.hasLongHair ? [...LONG_HAIR, ...HAIR.slice(1)] : HAIR, looks.hair, 12);
-  return madeOf('cloth', [
+  return asPart('cloth', [
     ...swinging('right leg', leg),
     ...swinging('left leg', mirrored(leg)),
     ...swinging('right arm', arm),
     ...swinging('left arm', mirrored(arm)),
     ...skin([...CUTS[looks.wears], ...CHEST], 'own', 12),
-    ...madeOf('skin', head),
-    ...madeOf('hair', hair),
-    ...(looks.bag ? madeOf('leather', skin(BAG, looks.bag)) : []),
+    ...asPart('skin', head),
+    ...asPart('hair', hair),
+    ...(looks.bag ? asPart('leather', skin(BAG, looks.bag)) : []),
   ]);
 }
 

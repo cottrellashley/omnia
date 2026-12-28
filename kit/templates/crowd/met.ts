@@ -1,6 +1,8 @@
+import type { ExactDate } from '../../../contract/time/dates.ts';
 import { sortOfCrowd } from '../../looks/crowds.ts';
+import type { NameOfPart } from '../../looks/parts.ts';
 import { chanceOfTree } from './chip.ts';
-import { type GoerThere, type Ground, goersOn } from './goers.ts';
+import { type GoerThere, type Ground, goersOn, shareOfDay } from './goers.ts';
 import { crownOf, metInCrown } from './leaves.ts';
 import { type CloseShape, closeShapeOf, reachOf } from './models.ts';
 import type { Stretch, TreeStood } from './packed.ts';
@@ -10,7 +12,8 @@ import { type Corner, crossed, type Face, from, outOf } from './shapes.ts';
  * What of a crowd a line of sight meets first: a leaf, the bark of a stem, or a face of a car, a boat, a lamp or somebody on
  * foot. Whoever goes in there on the way down comes into what that is made of.
  *
- * Everything is told from the place of a stay, in metres: to the right of the way that it faces, ahead, and up.
+ * Everything is told from the place of a stay, in metres: to the right of the way that it faces, ahead, and up. Pictures
+ * from so close by have no depth, so the eye lies as far off as one likes along the line.
  */
 
 /** A line of sight. */
@@ -20,8 +23,6 @@ export interface Glance {
   readonly toEye: Corner;
   /** Which way lies to the right in the picture. */
   readonly right: Corner;
-  /** How far the eye is from that place, in metres. */
-  readonly eye: number;
 }
 
 /** What else it takes to know where everybody is. */
@@ -32,8 +33,7 @@ export interface About {
   readonly row: number;
   /** How large the ball is that they stand on, in metres. The ground falls away to every side. */
   readonly radius: number;
-  /** How much of the day is gone, in steps of 1/4294967296 of it. */
-  readonly day: number;
+  readonly date: ExactDate;
   /** Whoever goes faster than this, in metres a second, is gone before anybody has come near, and is not met. */
   readonly fastest: number;
 }
@@ -41,8 +41,7 @@ export interface About {
 export interface MetInCrowd {
   /** How far it lies from the place on the line, toward the eye, in metres. */
   readonly nearer: number;
-  /** What it is made of, by the name of a material. */
-  readonly material: string;
+  readonly part: NameOfPart;
   /** The way out of its surface. It is 1 long. */
   readonly out: Corner;
 }
@@ -64,7 +63,7 @@ const POINTED = 1;
 function treesMet(
   trees: readonly TreeStood[],
   { look, row, radius }: About,
-  { at, toEye, right, eye }: Glance,
+  { at, toEye, right }: Glance,
 ): readonly MetInCrowd[] {
   const top = crossed(toEye, right);
   const seen = (way: Corner): Corner => [dot(way, right), dot(way, top), dot(way, toEye)];
@@ -75,18 +74,17 @@ function treesMet(
     const crownAt = Math.max(high - halfHigh, 0.72 * half);
     const foot: Corner = [place[0] - at[0], place[1] - at[1], up - fallen(place, radius) - at[2]];
     const [begins, middle] = [seen(foot), seen([foot[0], foot[1], foot[2] + crownAt])];
-    const met = stemMet(begins, middle, half, toEye).filter(({ nearer }) => nearer < eye);
+    const met = stemMet(begins, middle, half, toEye);
     // A crown is longer than wide to whoever sees it aslant.
     const long = Math.hypot((halfHigh / half) * Math.hypot(toEye[0], toEye[1]), toEye[2]);
-    const crown = metInCrown(
-      crownOf(chanceOfTree(row, tree), look === POINTED),
-      [-middle[0] / half, -middle[1] / (half * long)],
-      (eye - middle[2]) / half,
-    );
+    const crown = metInCrown(crownOf(chanceOfTree(row, tree), look === POINTED), [
+      -middle[0] / half,
+      -middle[1] / (half * long),
+    ]);
     if (!crown) return met;
     const [one, other] = crown.along.map(([x, y, z]): Corner => [x, y * long, z]) as [Corner, Corner];
     const out = outOfAxes([right, top, toEye], ofLength1(crossed(one, other)));
-    return [...met, { nearer: middle[2] + half * crown.toward, material: crown.part, out }];
+    return [...met, { nearer: middle[2] + half * crown.toward, part: crown.part, out }];
   });
 }
 
@@ -95,18 +93,21 @@ function treesMet(
  * are told as the eye sees them, from the place on the line.
  */
 function stemMet(begins: Corner, ends: Corner, half: number, toEye: Corner): MetInCrowd[] {
-  const share = -begins[1] / (ends[1] - begins[1]);
-  if (!(share >= 0 && share <= 1)) return [];
+  const place = -begins[1] / (ends[1] - begins[1]);
+  if (!(place <= 1)) return [];
+  const share = Math.max(place, 0);
   const thick = share < 0.07 ? 1.6 - (0.5 * share) / 0.07 : 1.1 - (0.4 * (share - 0.07)) / 0.93;
   const wide = 0.05 * half * thick;
   const across = -begins[0] / wide;
   if (Math.abs(across) > 1) return [];
-  const [x, y] = ofLength1([toEye[0], toEye[1], 0]);
   const deep = Math.sqrt(1 - across * across);
+  // The front of its foot is seen below the middle of that, and is as round as the pole.
+  if (place < 0 && begins[1] > deep * wide * toEye[2]) return [];
+  const [x, y] = ofLength1([toEye[0], toEye[1], 0]);
   return [
     {
       nearer: begins[2] + share * (ends[2] - begins[2]) + wide,
-      material: 'bark',
+      part: 'bark',
       out: [deep * x - across * y, deep * y + across * x, 0],
     },
   ];
@@ -114,8 +115,8 @@ function stemMet(begins: Corner, ends: Corner, half: number, toEye: Corner): Met
 
 function goersMet(
   stretch: Stretch,
-  { look, day, radius, fastest }: About,
-  { at, toEye, eye }: Glance,
+  { look, date, radius, fastest }: About,
+  { at, toEye }: Glance,
 ): readonly MetInCrowd[] {
   const sort = sortOfCrowd(look);
   if (!sort || sort.measures === 'its own') return [];
@@ -123,7 +124,7 @@ function goersMet(
   const ups = stretch.corners.map(({ up }) => up);
   const heights = [Math.min(...ups) - DEEP, Math.max(...ups) + high] as const;
   const ground = groundUnder(at, toEye, heights, aside);
-  return goersOn(stretch, sort.measures, day, ground).flatMap((goer): MetInCrowd[] => {
+  return goersOn(stretch, sort.measures, shareOfDay(date), ground).flatMap((goer): MetInCrowd[] => {
     const { foot, axes, speed, chance } = goer;
     const shape = closeShapeOf(look, chance);
     if (speed > fastest || !shape) return [];
@@ -133,17 +134,19 @@ function goersMet(
     const own = (way: Corner): Corner => {
       return [dot(way, axes[0]) / much, dot(way, axes[1]) / much, dot(way, axes[2]) / much];
     };
-    const line = { at: own(rest), toEye: own(toEye), eye };
+    const line = { at: own(rest), toEye: own(toEye) };
     if (!comesNear(line, shape)) return [];
     const met = faceMet(posed(shape.faces, shape.high, goer), line);
     if (!met) return [];
-    const { material = isPane(met.face) ? 'glass' : 'painted steel' } = met.face;
-    return [{ nearer: met.nearer, material, out: ofLength1(outOfAxes(axes, met.out)) }];
+    const { part = isPane(met.face) ? 'pane' : 'paint' } = met.face;
+    return [{ nearer: met.nearer, part, out: ofLength1(outOfAxes(axes, met.out)) }];
   });
 }
 
 /** Nothing reaches further under its own ground than so many metres. That is a boat, and the ground its water. */
 const DEEP = 1;
+
+type Line = Pick<Glance, 'at' | 'toEye'>;
 
 function isPane({ paint }: Face): boolean {
   return paint === 'glass' || paint === 'white lamp' || paint === 'red lamp';
@@ -160,7 +163,7 @@ function groundUnder(at: Corner, toEye: Corner, heights: readonly [number, numbe
 }
 
 /** Whether a line passes through the block that a shape fills. It is told by the axes of whoever has that shape. */
-function comesNear({ at, toEye }: Pick<Glance, 'at' | 'toEye'>, { from, to }: CloseShape): boolean {
+function comesNear({ at, toEye }: Line, { from, to }: CloseShape): boolean {
   let enters = Number.NEGATIVE_INFINITY;
   let leaves = Number.POSITIVE_INFINITY;
   for (const axis of [0, 1, 2] as const) {
@@ -207,7 +210,7 @@ const [STEP_TWICE, HIP, KNEE, SHOULDER, ELBOW] = [1.4, 0.84, 0.46, 1.36, 1.08];
 /** The first face that a line meets from its outer side, and the way out of it. */
 function faceMet(
   faces: readonly Face[],
-  { at, toEye, eye }: Omit<Glance, 'right'>,
+  { at, toEye }: Line,
 ): { readonly nearer: number; readonly out: Corner; readonly face: Face } | undefined {
   let first: { readonly nearer: number; readonly out: Corner; readonly face: Face } | undefined;
   for (const face of faces) {
@@ -221,7 +224,7 @@ function faceMet(
       const toward = dot(out, toEye);
       if (toward <= 0) continue;
       const nearer = dot(out, from(at, a)) / toward;
-      if (nearer >= eye || (first && first.nearer >= nearer)) continue;
+      if (first && first.nearer >= nearer) continue;
       const place: Corner = [at[0] + nearer * toEye[0], at[1] + nearer * toEye[1], at[2] + nearer * toEye[2]];
       if (isLeftOf(a, b, place, out) && isLeftOf(b, c, place, out) && isLeftOf(c, a, place, out)) {
         first = { nearer, out: ofLength1(outOf(face.corners)), face };

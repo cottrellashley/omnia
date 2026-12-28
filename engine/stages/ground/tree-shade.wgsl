@@ -32,11 +32,16 @@ fn throw_shadow(@builtin(vertex_index) corner: u32, @builtin(instance_index) at:
   let grown = grown_of(tree, stay, page);
   let half = grown.half * page.metre;
   let side = vec2f(vec2u(corner, corner >> 1) & vec2u(1)) * 2 - 1;
-  // A little behind the middle of the crown, so that the side of it which faces the lamp is lit.
-  let long = stretched(grown, dot(placed(stay, page).axes[2], shade.toward));
-  let aside = (side.x * shade.right + side.y * long * shade.up) * REACHES - 0.25 * shade.toward;
-  thrown.at = drawn_for_lamp(grown.middle + half * aside, shade);
-  thrown.on_crown = side * 0.5 + 0.5;
+  // A little behind the middle of the crown, so that the side of it which faces the lamp is lit. A crown that runs to a
+  // point has its tip nearer to a high lamp than its lowest branches, by as much as the lamp is high.
+  let down = dot(placed(stay, page).axes[2], shade.toward);
+  let long = stretched(grown, down);
+  let leans = select(0.0, min(down / sqrt(max(1 - down * down, 0.01)), 1.5), picture_of(tree) >= ROUND_PICTURES);
+  let place = side * vec2f(1, long) * REACHES;
+  let behind = place.y * leans - 0.25;
+  thrown.at = drawn_for_lamp(grown.middle + half * mat3x3f(shade.right, shade.up, shade.toward) * vec3f(place, behind), shade);
+  // The picture has its first row at the top of the crown. In a mirror the eye sees it as well.
+  thrown.on_crown = vec2f(select(1.0, -1.0, (tree.chance & 1) == 1) * side.x, -side.y) * 0.5 + 0.5;
   thrown.which = picture_of(tree);
   let cell = A_FLECK * page.metre;
   thrown.in_cells = side * vec2f(1, long) * half * REACHES / cell;

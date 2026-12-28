@@ -1,4 +1,4 @@
-import { SECONDS_A_DAY } from '../../../contract/time/dates.ts';
+import { type ExactDate, inSeconds, SECONDS_A_DAY } from '../../../contract/time/dates.ts';
 import { AXLE, type SortOfCrowd } from '../../looks/crowds.ts';
 import { numberOfFile, SHIFTED } from './chip.ts';
 import type { Stretch } from './packed.ts';
@@ -23,6 +23,11 @@ export interface GoerThere {
   /** How far it has come on its line, in metres, and how fast it goes, in metres a second. Whoever stands has 0. */
   readonly behind: number;
   readonly speed: number;
+}
+
+/** How much of the day is gone at a date, in steps of 1/4294967296 of it. */
+export function shareOfDay({ nanoseconds }: ExactDate): number {
+  return Math.floor((inSeconds({ days: 0, nanoseconds }) / SECONDS_A_DAY) * 2 ** 32);
 }
 
 /** A piece of ground: from its left to its right, and from its back to its front. */

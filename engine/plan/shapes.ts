@@ -1,5 +1,6 @@
 import type { BuildingFace } from '../../contract/building-form.ts';
 import type { Offset } from '../../contract/plane.ts';
+import type { ExactDate } from '../../contract/time/dates.ts';
 
 /*
  * What stands on the ground, for whoever asks what a line meets there. The chip draws the same out of the same bytes.
@@ -8,7 +9,8 @@ import type { Offset } from '../../contract/plane.ts';
  */
 
 /** What stands in one row of a page. */
-export type ShapeOnGround = { readonly building: BuildingToMeet } | { readonly cover: CoverToMeet };
+export type ShapeOnGround =
+  { readonly building: BuildingToMeet } | { readonly cover: CoverToMeet } | { readonly crowd: CrowdToMeet };
 
 export interface BuildingToMeet {
   /** Flat pieces, their corners leftward for somebody who stands outside. */
@@ -24,7 +26,21 @@ export interface BuildingToMeet {
 export type PartOfBuilding =
   { readonly walls: string } | { readonly roof: string } | { readonly part: PartName };
 
-export type PartName = 'pane' | 'rim' | 'unit' | 'tank';
+export type PartName =
+  | 'pane'
+  | 'rim'
+  | 'unit'
+  | 'tank'
+  | 'leaf'
+  | 'bark'
+  | 'paint'
+  | 'tyre'
+  | 'hull'
+  | 'sail'
+  | 'cloth'
+  | 'skin'
+  | 'hair'
+  | 'leather';
 
 /** A piece of what covers the ground. */
 export interface CoverToMeet {
@@ -35,3 +51,36 @@ export interface CoverToMeet {
   /** How wide a way is. Its ends are round. */
   readonly width?: number;
 }
+
+/** Trees, or all who stand or go along a line. There are many in a row, and the clock says where each of them is. */
+export interface CrowdToMeet {
+  /** The first thing that a line of sight meets of any of them. */
+  metBy(line: LineAtStay, when: WhenMet): MetOfCrowd | undefined;
+}
+
+/** A line of sight as it is told from the place of a stay. */
+export interface LineAtStay {
+  /** Where it goes through the middle of the picture, and the way along it to the eye. That way is 1 long. */
+  readonly at: Vector;
+  readonly toEye: Vector;
+  /** The way to the right in the picture, 1 long. The leaves of a tree lie by that. */
+  readonly right: Vector;
+}
+
+export interface WhenMet {
+  readonly date: ExactDate;
+  /** How far the place of the stay lies from the middle of its ball, in metres. The ground falls away to every side. */
+  readonly radius: number;
+  /** Whoever goes faster than this, in metres a second, is gone before anybody has come near, and is not met. */
+  readonly fastest: number;
+}
+
+export interface MetOfCrowd {
+  /** How far before the middle of the picture it lies, toward the eye. */
+  readonly nearer: number;
+  /** The way out of its surface, 1 long. */
+  readonly out: Vector;
+  readonly part: PartName;
+}
+
+type Vector = readonly [right: number, ahead: number, up: number];

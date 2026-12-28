@@ -46,25 +46,20 @@ export function crownOf(chance: number, isPointed: boolean): CrownOfTree {
   };
 }
 
-/**
- * The first leaf or branch that shows at a place in the picture of a crown, and lies no further toward the eye than `eye`.
- * Where one sees through, it is nothing.
- */
+/** The first leaf or branch that shows at a place of a crown, or nothing where one sees through it. */
 export function metInCrown(
   { crown, isMirrored, leaf }: CrownOfTree,
   [right, up]: readonly [number, number],
-  eye = Number.POSITIVE_INFINITY,
 ): MetInCrown | undefined {
   if (Math.max(Math.abs(right), Math.abs(up)) > REACHES + 2 * LEAF[0]) return undefined;
   const at = [isMirrored ? -right : right, up] as const;
   const [long, wide] = SQUARES[leaf];
   const front = leavesNear(crown, at, LEAF[0] * Math.hypot(long, wide))
     .flatMap((near) => coverOf(near, at, leaf, isMirrored) ?? [])
-    .filter(({ toward }) => toward < eye)
     .sort((one, other) => other.toward - one.toward)
     // It takes a while to find out whether a leaf is drawn, so that is asked of the foremost one first.
     .find(({ near }) => showsFromOutside(crown, near));
-  const wood = woodAt(crown, at, eye);
+  const wood = woodAt(crown, at);
   if (front && front.toward > wood) {
     const [one, other] = front.along;
     return {
@@ -73,8 +68,13 @@ export function metInCrown(
       along: isMirrored ? [mirrored(other), mirrored(one)] : front.along,
     };
   }
-  return wood > NOTHING ? { part: 'bark', toward: wood, along: ACROSS } : undefined;
+  if (wood > NOTHING) return { part: 'bark', toward: wood, along: ACROSS };
+  const painted = frontAt(crown, [at[0] / SMALLER, at[1] / SMALLER]);
+  return painted > NOTHING ? { part: 'leaf', toward: painted - DEEPER, along: ACROSS } : undefined;
 }
+
+/** Behind the leaves that are drawn one by one there is still the picture of the crown, a little smaller and deep in it. */
+const [SMALLER, DEEPER] = [0.94, 0.22];
 
 const NOTHING = Number.NEGATIVE_INFINITY;
 const ACROSS = [
@@ -162,14 +162,10 @@ export function frontAt(crown: number, [right, up]: readonly [number, number]): 
 }
 
 /**
- * How far toward the eye the foremost branch lies at a place, of those that lie before `eye`. Each is a strip that leads
- * from where the stem forks to the middle of a clump, and gets thinner on the way.
+ * How far toward the eye the foremost branch lies at a place. Each is a strip that leads from where the stem forks to the
+ * middle of a clump, and gets thinner on the way.
  */
-function woodAt(
-  crown: number,
-  [right, up]: readonly [number, number],
-  eye = Number.POSITIVE_INFINITY,
-): number {
+function woodAt(crown: number, [right, up]: readonly [number, number]): number {
   const [x, y, z] = asSeen([0, 0, -0.95]);
   return clumpsOf(crown)
     .slice(0, BRANCHES)
@@ -179,7 +175,7 @@ function woodAt(
       const share = ((right - x) * ahead + (up - y) * above) / (long * long);
       const aside = Math.abs((up - y) * ahead - (right - x) * above) / long;
       const toward = mix(z, seen[2], share);
-      const isUnder = share >= 0 && share <= 1 && aside <= mix(0.03, 0.006, share) && toward < eye;
+      const isUnder = share >= 0 && share <= 1 && aside <= mix(0.03, 0.006, share);
       return isUnder ? Math.max(front, toward) : front;
     }, NOTHING);
 }

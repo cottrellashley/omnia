@@ -1,9 +1,9 @@
 import { NO_MODEL, STAY_BYTES, type Stays } from '../../contract/lives.ts';
 import type { Offset } from '../../contract/plane.ts';
-import { heightOfCrowd, sortOfCrowd } from '../looks/crowds.ts';
 import { solidAt } from './building/packed.ts';
 import { mostStandingOn } from './building/standing.ts';
 import { coverAt, shapeAt } from './cover/packed.ts';
+import { reachOf } from './crowd/models.ts';
 import { someOfCrowdAt } from './crowd/packed.ts';
 
 /*
@@ -60,19 +60,27 @@ function reachOfCover(shapes: Uint8Array, at: number): Reach {
   return [furthest(line) + width / 2, 0];
 }
 
-/** Whoever goes along a line may be anywhere on it, and turns with it. */
+/** So far from its middle the leaves of a crown reach, in halves of its width or of its height, whichever is more. */
+const CROWN = 1.5;
+
+/**
+ * Whoever goes along a line may be anywhere on it, and turns with it. A line of sight leans by a half of a right angle. So
+ * whatever stands lower than the place of the stay is met further off from that, by as much as it is lower.
+ */
 function reachOfCrowd(shapes: Uint8Array, at: number, look: number): Reach {
   const some = someOfCrowdAt(shapes, at);
-  if (!('files' in some)) {
-    const trees = some.map(({ at, wide }) => furthest([at]) + wide / 2);
-    return [Math.max(0, ...trees), Math.max(0, ...some.map(({ up, high }) => up + high))];
+  if ('files' in some) {
+    const [wide, high] = reachOf(look);
+    const aside = Math.max(0, ...some.files.map(({ aside }) => Math.abs(aside)));
+    const ups = some.corners.map(({ up }) => up);
+    const far = furthest(some.corners.map(({ at }) => at)) + aside + wide;
+    return [far + Math.max(0, -Math.min(...ups)), Math.max(0, ...ups) + high];
   }
-  const measures = sortOfCrowd(look)?.measures;
-  const [long, wide] = measures && measures !== 'its own' ? measures : [0, 0];
-  const aside = Math.max(0, ...some.files.map(({ aside }) => Math.abs(aside)));
-  const up = Math.max(0, ...some.corners.map(({ up }) => up));
-  const corners = some.corners.map(({ at }) => at);
-  return [furthest(corners) + aside + Math.sqrt(long * long + wide * wide) / 2, up + heightOfCrowd(look)];
+  const each = some.map(({ at, up, high, wide }) => {
+    const crown = CROWN * Math.max(wide / 2, high / 3);
+    return [furthest([at]) + crown + Math.max(0, -up), up + high + crown] as const;
+  });
+  return [Math.max(0, ...each.map(([far]) => far)), Math.max(0, ...each.map(([, high]) => high))];
 }
 
 function furthest(corners: readonly Offset[]): number {

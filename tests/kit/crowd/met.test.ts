@@ -17,7 +17,7 @@ import { someStretch } from './some.ts';
 const random = randomWholes(1801n);
 const RADIUS = 6_400_000;
 const DAY = 86_400;
-const EYE = Number.POSITIVE_INFINITY;
+const MIDNIGHT = { day: 0, nanoseconds: 0 };
 const FAST = Number.POSITIVE_INFINITY;
 
 const less = (one: Corner, other: Corner): Corner => [
@@ -35,7 +35,6 @@ function glanceAt(at: Corner, turn = (random(0, 360) / 180) * Math.PI): Glance {
     at,
     toEye: [flat * Math.sin(turn), -flat * Math.cos(turn), flat],
     right: [Math.cos(turn), Math.sin(turn), 0],
-    eye: EYE,
   };
 }
 
@@ -105,7 +104,9 @@ describe('whoever stands or goes along a line', () => {
         // The street is no steeper than streets are, and no line turns right back.
         const { corners, ...stretch } = someStretch(random);
         const line = { ...stretch, corners: corners.map(({ at, up }) => ({ at, up: Math.round(up) / 16 })) };
-        const day = random(0, DAY) / DAY;
+        const second = random(0, DAY);
+        const day = second / DAY;
+        const date = { day: 9000, nanoseconds: second * 1e9 };
         const everybody = line.files.flatMap((file, at) => {
           const number = numberOfFile(line.chance, at, file.many);
           return whoIsOn(line, { ...file, file: number }, { size: longOf(look), day });
@@ -114,7 +115,7 @@ describe('whoever stands or goes along a line', () => {
           const { at } = everybody[random(0, everybody.length)] as (typeof everybody)[number];
           const near = (part: number) => part + random(-60, 61) / 40;
           const glance = glanceAt([near(at[0]), near(at[1]), at[2] + random(0, 60) / 20]);
-          const about = { look, row: 0, radius: RADIUS, day: Math.floor(day * 2 ** 32), fastest: FAST };
+          const about = { look, row: 0, radius: RADIUS, date, fastest: FAST };
           const quickly = metOf(line, about, glance);
           const slow = slowly(line, look, day, glance);
           if (quickly) {
@@ -162,20 +163,26 @@ describe('whoever stands or goes along a line', () => {
       { size: 1, day: 0 },
     );
     const foot = one?.at as Corner;
-    const about = { look: numberOfCrowd(look) as number, row: 0, radius: RADIUS, day: 0, fastest: FAST };
+    const about = {
+      look: numberOfCrowd(look) as number,
+      row: 0,
+      radius: RADIUS,
+      date: MIDNIGHT,
+      fastest: FAST,
+    };
     const fallen = (foot[0] ** 2 + foot[1] ** 2) / (2 * RADIUS);
     return metOf(line, about, glanceAt([foot[0] + right, foot[1] + ahead, foot[2] + up - fallen], turn));
   }
 
-  test('says what each part is made of', () => {
+  test('says which part of it that is', () => {
     // The eye looks from behind, and the line begins on the axis of whoever walks before it.
-    expect(on('person', [0, 0, 1.75], 0)?.material).toBe('hair');
-    expect(on('person', [0, 0, 1.2], 0)?.material).toMatch(/cloth|leather/);
+    expect(on('person', [0, 0, 1.75], 0)?.part).toBe('hair');
+    expect(on('person', [0, 0, 1.2], 0)?.part).toMatch(/cloth|leather/);
     // From the front it meets the face.
-    expect(on('person', [0, 0.08, 1.6], Math.PI)?.material).toMatch(/skin|hair/);
-    expect(on('car', [0, 0, 1.4], 0)?.material).toMatch(/painted steel|glass/);
-    expect(on('sail', [-0.5, -2, 5], -Math.PI / 2)?.material).toBe('cloth');
-    expect(on('yacht', [0, 5, 1.5], 0)?.material).toBe('glass fibre');
+    expect(on('person', [0, 0.08, 1.6], Math.PI)?.part).toMatch(/skin|hair/);
+    expect(on('car', [0, 0, 1.4], 0)?.part).toMatch(/paint|pane/);
+    expect(on('sail', [-0.5, -2, 5], -Math.PI / 2)?.part).toBe('sail');
+    expect(on('yacht', [0, 5, 1.5], 0)?.part).toBe('hull');
   });
 
   test('is left out where it goes too fast for anybody to come near', () => {
@@ -184,7 +191,7 @@ describe('whoever stands or goes along a line', () => {
       const number = numberOfFile(goes.chance, 0, 1);
       const [one] = whoIsOn(goes, { aside: 0, many: 1, file: number }, { size: 4.7, day: 0 });
       const foot = one?.at as Corner;
-      const about = { look: numberOfCrowd('car') as number, row: 0, radius: RADIUS, day: 0, fastest };
+      const about = { look: numberOfCrowd('car') as number, row: 0, radius: RADIUS, date: MIDNIGHT, fastest };
       return metOf(goes, about, glanceAt([foot[0], foot[1], 0.6], 0));
     };
     expect(at(1.1)).toBeDefined();
@@ -194,11 +201,11 @@ describe('whoever stands or goes along a line', () => {
 
 describe('a tree', () => {
   const tree: TreeStood = { at: [3, -2], up: 0.5, high: 12, wide: 8 };
-  const about = { look: 0, row: 4, radius: RADIUS, day: 0, fastest: FAST };
+  const about = { look: 0, row: 4, radius: RADIUS, date: MIDNIGHT, fastest: FAST };
 
   test('is met at its stem under the crown, and by its leaves over that', () => {
     const under = metOf([tree], about, glanceAt([3, -2, 1.2], 0)) as MetInCrowd;
-    expect(under.material).toBe('bark');
+    expect(under.part).toBe('bark');
     expect(under.out[2]).toBe(0);
     expect(under.nearer).toBeGreaterThan(0);
     expect(under.nearer).toBeLessThan(0.6);
@@ -216,7 +223,7 @@ describe('a tree', () => {
         expect(Math.hypot(...less(place, [3, -2, 8.5]))).toBeLessThan(1.3 * 4);
         expect(Math.hypot(...met.out)).toBeCloseTo(1, 6);
         expect(dot(met.out, glance.toEye)).toBeGreaterThan(0.1);
-        if (met.material === 'leaf') leaves += 1;
+        if (met.part === 'leaf') leaves += 1;
         else branches += 1;
       }
     }
@@ -224,13 +231,5 @@ describe('a tree', () => {
     expect(branches).toBeLessThan(40);
     expect(nothing).toBeLessThan(80);
     expect(metOf([tree], about, glanceAt([3 + 5.2, -2, 8.6], 0))).toBeUndefined();
-  });
-
-  test('is seen past where the eye is in it already', () => {
-    const glance = glanceAt([3, -2, 8.6], 0.3);
-    const first = metOf([tree], about, glance) as MetInCrowd;
-    const eye = first.nearer - 0.01;
-    const next = metOf([tree], about, { ...glance, eye });
-    expect(next?.nearer ?? Number.NEGATIVE_INFINITY).toBeLessThan(eye);
   });
 });

@@ -1,3 +1,5 @@
+import type { NameOfPart } from '../../looks/parts.ts';
+
 /*
  * Shapes made of faces, for all that is there by the many: boats, cars, lamps and people. They stand here in metres, and
  * nothing in them knows of a chip.
@@ -22,8 +24,8 @@ export type Limb = 'left leg' | 'right leg' | 'left arm' | 'right arm';
 export interface Face {
   readonly corners: readonly [Corner, Corner, Corner, Corner];
   readonly paint: Paint;
-  /** What it is made of, by the name of a material. Without this, panes are glass, and all else is painted steel. */
-  readonly material?: string;
+  /** Which part it belongs to. Without this it is a pane if it shows glass or a lamp, and painted metal if not. */
+  readonly part?: NameOfPart;
   readonly limb?: Limb;
   /** Which way the thing looks at each of the four corners, where it is round. Without this the face is lit as it lies. */
   readonly round?: readonly [Corner, Corner, Corner, Corner];
@@ -195,9 +197,9 @@ export function mirrored(faces: readonly Face[]): readonly Face[] {
   });
 }
 
-/** The same faces, made of something. Those that say already what they are made of keep that. */
-export function madeOf(material: string, faces: readonly Face[]): readonly Face[] {
-  return faces.map((face) => ({ material, ...face }));
+/** The same faces as some part. Those that say already which part they belong to keep that. */
+export function asPart(part: NameOfPart, faces: readonly Face[]): readonly Face[] {
+  return faces.map((face) => ({ part, ...face }));
 }
 
 /** The same faces as part of a limb. */
