@@ -13,7 +13,7 @@
 |---|---|
 | `snow` | How low the lamp has to stand for snow to lie on land, or ice on water. At one end never, at the other always |
 | `leaves` | In which half of the year the land is green, and how much of that it loses in the other half |
-| `deep` | Under water how deep that is, down to 600 m. On land how much light its lamps give |
+| `deep` | Under water how deep that is, down to 600 m. On land how much light its lamps give, told as the fourth root of the light, so that a village stands out of the dark once its tile was folded |
 | `ice` | How much of the most ice has to lie on the world before some of it lies here |
 
 **One picture so serves every date.** Nothing is drawn beforehand for a month or an age, and nothing is loaded when the date moves. Snow comes down a mountain as evenly as the date goes.

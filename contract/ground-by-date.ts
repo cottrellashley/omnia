@@ -64,11 +64,12 @@ export function depthOf(number: number): number {
 }
 
 /**
- * The number of land that gives this share of the most light that lamps give anywhere. It tells the root of the light, so
- * that a village is told as well as a city. A bridge is told in the same way, though there is water under it.
+ * The number of land that gives this share of the most light that lamps give anywhere. It tells the fourth root of the
+ * light, so that a village still stands out of the dark once its tile was folded. A bridge is told in the same way, though
+ * there is water under it.
  */
 export function numberOfLamps(light: number): number {
-  return Math.round(MIDDLE + 127 * Math.sqrt(bounded(light, 0, 1)));
+  return Math.round(MIDDLE + 127 * bounded(light, 0, 1) ** (1 / 4));
 }
 
 /** The number of a place that ice covers once this share of the most ice lies on the world. None ever does at 1. */
