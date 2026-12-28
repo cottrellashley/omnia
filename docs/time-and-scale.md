@@ -104,9 +104,9 @@ The Bang stands at 13,787 million years ago, give or take 20 million. A recipe g
 
 The sum is that of a flat universe with the numbers of [Planck, 2018](https://arxiv.org/abs/1807.06209), last column of its table 2, and with today's heat of 2.7255 K from [Fixsen, 2009](https://arxiv.org/abs/0911.1955). For the first minute it goes by the count of the sorts of particles that were there, as in chapter 5 of [Räsänen's lectures](https://www.mv.helsinki.fi/home/syrasane/cosmo2018/lect2018_05.pdf). The steps of the first second are those of table 1 in [Baumann's lectures](https://arxiv.org/abs/0907.5424). It comes to an age of 13,786 million years.
 
-## What the earlier repository holds
+## Sources
 
-Theory Space (`context-space`) has dates, sources and data for most of the two tables. Much of it lies on branches. A recipe takes the date and names the source that stands beside it there.
+The earlier repository, Theory Space (`context-space`), has dates, sources and data for most of the two tables. Much of it lies on branches. A recipe takes the date and names the source that stands beside it there.
 
 | For | Branch and folder | What it is |
 |---|---|---|
