@@ -1,12 +1,11 @@
 import type { Id } from '../../contract/names.ts';
-import { type Air, airBetween } from '../../kit/looks/air.ts';
-import { airOfLook } from '../../kit/looks/looks.ts';
+import { airRound } from '../../kit/looks/looks.ts';
 import { EYE, FILLED } from '../../kit/shaders/pieces.ts';
 import type { Chip } from '../gpu/chip.ts';
 import type { DrawPass } from '../gpu/passes.ts';
 import { makeBufferPool } from '../gpu/pools.ts';
 import { buildShader } from '../gpu/shaders.ts';
-import type { Ball, Lamp, Plan, Spot } from '../plan/plan.ts';
+import type { Lamp, Plan, Spot } from '../plan/plan.ts';
 import airCode from './air.wgsl?raw';
 import lightCode from './light.wgsl?raw';
 import { LIGHT_FORMAT, type SharedPicture } from './picture.ts';
@@ -47,7 +46,7 @@ export class LightNumbers {
       this.#counts.set([this.#used.lamps, 0, this.#used.shadows, 0], row + 12);
       for (const lamp of lamps) this.#lamp(lamp, row);
       this.#shadowsOn(thing, lamps, plan, row);
-      const air = airRound(ball);
+      const air = airRound(ball.look, ball.from);
       if (!air || radius * 9 * air.high < THIN * pixel) continue;
       const { scatters, high, haze, hazeHigh } = air;
       this.#bodies.set([...scatters, high, haze, hazeHigh], row + 4);
@@ -120,11 +119,6 @@ function lampsOn(thing: Id, middle: Spot, lamps: readonly Lamp[]): readonly Lamp
     const [red, green, blue] = colourOfWarmth(lamp.kelvin);
     return [{ of: lamp.thing, way, radius: lamp.radius, gives: [share * red, share * green, share * blue] }];
   });
-}
-
-function airRound({ look, from }: Ball): Air | undefined {
-  const air = airOfLook(look);
-  return from ? airBetween(airOfLook(from.look), air, from.gone) : air;
 }
 
 export interface LightPass {

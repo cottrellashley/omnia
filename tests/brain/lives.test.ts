@@ -1,0 +1,150 @@
+import { beforeAll, describe, expect, test } from 'vitest';
+import { addSpan, compareDates, type ExactDate, isDuring, spanOf } from '../../contract/time/dates.ts';
+import { type Pace, STILL } from '../../contract/time/pace.ts';
+import type { View } from '../../contract/view.ts';
+import { type StaysRead, staysRead } from '../../engine/brain/lives.ts';
+import type { StaysSeen } from '../../engine/plan/plan.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
+import type { Told } from '../cook/stays.ts';
+import { type InTown, RADIUS, type Spot, TOWN_RELEASE, townsfolk } from '../cook/town.ts';
+import { ballFrom, type Look, type TownOnBall, townOnBall } from './town.ts';
+import { chances, WINDOW } from './views.ts';
+
+/** How large something has to be to come out, in widths. */
+const COMES_OUT = limits.pictures.standing.fromPixels / limits.pictures.size.highPixels;
+
+/** How far a picture reaches from its middle, in widths. */
+const [ASIDE, ABOVE] = [WINDOW.across, WINDOW.down].map((side) => side / WINDOW.down / 2) as [number, number];
+
+const DAY = 86_400;
+
+/** The town on hills of up to 60 metres, so steep in places that they rise by 4 metres in 10. */
+function onHills(town: readonly InTown[]): InTown[] {
+  return town.map((one) => {
+    const [east, north] = one.spot;
+    return { ...one, height: 300 + 60 * Math.sin(east / 150) * Math.cos(north / 130) };
+  });
+}
+
+const GROUNDS: readonly [string, (town: readonly InTown[]) => readonly InTown[]][] = [
+  ['the town', (town) => town],
+  ['the same town on hills', onHills],
+];
+
+describe.each(GROUNDS)('%s', { timeout: 60_000 }, (_, laid) => {
+  const town = laid(townsfolk());
+  const lots = chances(1_800n);
+  let on: TownOnBall;
+  beforeAll(async () => {
+    on = await townOnBall(town);
+  }, 60_000);
+
+  /** Where somebody stands, while time stands still or runs. */
+  function randomLook(widest = 4): { look: Look; view: Pick<View, 'date' | 'width'> & { pace: Pace } } {
+    const { spot, height } = lots.oneOf(town);
+    const width = 10 ** lots.between(1, widest);
+    const { life } = lots.oneOf(town);
+    // The very instant at which something comes or goes, one nanosecond before it, and one after.
+    const at = addSpan(
+      life.end && lots.isSo() ? life.end.date : life.start.date,
+      spanOf(BigInt(lots.whole(-1, 2))),
+    );
+    const date = compareDates(at, TOWN_RELEASE.present) > 0 ? TOWN_RELEASE.present : at;
+    const days = Math.floor(10 ** lots.between(0, 5));
+    return {
+      look: { spot, height, width, heading: lots.between(0, 360), tilt: lots.isSo(4) ? 0 : 45 },
+      view: { width, date, pace: lots.isSo(3) ? { days, nanoseconds: 0 } : STILL },
+    };
+  }
+
+  test('in any picture, on any date and at any pace, the pages show whoever is there, and nobody else', () => {
+    let shown = 0;
+    for (let round = 0; round < 250; round += 1) {
+      const { look, view } = randomLook();
+      const words = JSON.stringify({ look, view });
+      const read = staysRead(on.known(), view as View, WINDOW, [ballFrom(on.ball, look)]);
+      expect(read.needs, words).toEqual([]);
+      const all = shownBy(read);
+      const numbers = new Set(all.map(({ number }) => number));
+      // Whoever lies in several pages is shown by one of them.
+      expect(all.length, words).toBe(numbers.size);
+      const shortest = 0.5 * view.pace.days * DAY;
+      const expected = town.filter((one) => {
+        return (
+          isThere(one, view.date) && stepped(one.size) >= COMES_OUT * view.width && lastsIn(one) >= shortest
+        );
+      });
+      const those = new Set(expected.map(({ number }) => number));
+      expect(
+        [...numbers].filter((number) => !those.has(number)),
+        words,
+      ).toEqual([]);
+      const seen = inPicture(expected, look).filter(({ number }) => !numbers.has(number));
+      expect(seen, words).toEqual([]);
+      shown += numbers.size;
+    }
+    expect(shown).toBeGreaterThan(20_000);
+  });
+
+  test('a picture asks for a few pages of the directory, and for no more pages than it may have', () => {
+    for (let round = 0; round < 1_000; round += 1) {
+      const { look, view } = randomLook();
+      const { restsOn } = staysRead(on.known(), view as View, WINDOW, [ballFrom(on.ball, look)]);
+      expect(restsOn.directory.length).toBeLessThanOrEqual(limits.line.directoryOfLives.atMostPages);
+      expect(restsOn.pages.length).toBeLessThanOrEqual(limits.line.stays.atMostPages);
+    }
+  });
+
+  /** All that a plan shows, as the chip will find it out. */
+  function shownBy({ stays }: Pick<StaysRead, 'stays'>): Told[] {
+    return stays.flatMap(({ least, shortest, pages }: StaysSeen) => {
+      return pages.flatMap(({ page, reached }) => {
+        return (on.pages.get(page)?.told ?? []).filter(({ start, end, size, lasts }) => {
+          return start <= reached && reached < end && size >= least && lasts >= shortest;
+        });
+      });
+    });
+  }
+});
+
+function isThere({ life: { start, end } }: InTown, date: ExactDate): boolean {
+  if (!end) return compareDates(start.date, date) <= 0;
+  return isDuring(date, { from: start.date, to: end.date });
+}
+
+/** How long somebody is there, in seconds. */
+function lastsIn({ life: { start, end } }: InTown): number {
+  if (!end) return Number.POSITIVE_INFINITY;
+  return (end.date.day - start.date.day) * DAY + (end.date.nanoseconds - start.date.nanoseconds) / 1e9;
+}
+
+/** A size as the pages tell it, rounded down to a step of which eight double it. */
+function stepped(size: number): number {
+  return 2 ** (Math.floor(Math.log2(size) * 8) / 8);
+}
+
+/** Those of whom a picture shows the foot, the top, or a side. */
+function inPicture(all: readonly InTown[], { spot, height, width, heading, tilt }: Look): InTown[] {
+  const [sine, cosine] = [Math.sin((heading * Math.PI) / 180), Math.cos((heading * Math.PI) / 180)];
+  const [lean, over] = [Math.sin((tilt * Math.PI) / 180), Math.cos((tilt * Math.PI) / 180)];
+  /** Whether a place is in the picture: so many metres to the east and the north of its middle, and over it. */
+  const isSeen = ([east, north]: Spot, high: number) => {
+    const aside = east * cosine - north * sine;
+    const ahead = east * sine + north * cosine;
+    return Math.abs(aside) <= ASIDE * width && Math.abs(ahead * over + high * lean) <= ABOVE * width;
+  };
+  return all.filter((one) => {
+    const [east, north] = [one.spot[0] - spot[0], one.spot[1] - spot[1]];
+    // The ground bends away under the eye.
+    const high = one.height - height - (east * east + north * north) / (2 * RADIUS);
+    const half = one.size / 2;
+    return (
+      isSeen([east, north], high) ||
+      isSeen([east, north], high + one.size) ||
+      isSeen([east + half, north], high) ||
+      isSeen([east - half, north], high) ||
+      isSeen([east, north + half], high) ||
+      isSeen([east, north - half], high)
+    );
+  });
+}

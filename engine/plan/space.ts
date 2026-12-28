@@ -29,8 +29,11 @@ export const FAINTEST = { star: 0.05, inWeb: 0.2 } as const;
 const CORE = 0.6;
 const LEAST_CORE = 0.5;
 
-/** How bright the glare is in the middle of a point, against its core, and how far it reaches in reaches of the core. */
-export const GLARE = { bright: 0.012, reach: 2.6 } as const;
+/**
+ * How bright the glare is in the middle of a point, against its core, and how far out it has fallen to an eighth of that,
+ * in reaches of the core.
+ */
+export const GLARE = { bright: 0.012, reach: 3.6 } as const;
 
 /** How far the core of a point reaches, in pixels, where the short side of the picture has so many of them. */
 export function coreOf(short: number): number {
@@ -44,7 +47,7 @@ export function coreOf(short: number): number {
 export function skyOf(short: number, perspective: number): number {
   const core = coreOf(short);
   // The light that a point gives to all pixels together, against that of its middle.
-  const all = 2 * Math.PI * core * core * (1 + GLARE.bright * GLARE.reach * GLARE.reach);
+  const all = 2 * Math.PI * core * core * (1 + (GLARE.bright * GLARE.reach * GLARE.reach) / 2);
   return all * (perspective / short) ** 2;
 }
 

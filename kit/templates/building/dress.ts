@@ -1,0 +1,56 @@
+import type { Building, Colour, Style } from '../../../contract/buildings.ts';
+import { numberOfRoofing, ROOFINGS } from '../../looks/roofs.ts';
+import { numberOfWalls, WALLS } from '../../looks/walls.ts';
+
+/*
+ * What a building looks like, apart from its shape, in the five bytes that a page leaves to whoever draws it:
+ *
+ *   2 bytes   the colour of its walls, the lowest byte first: 5 bits of blue, then 6 of green, then 5 of red
+ *   2 bytes   the colour of its roof, in the same way
+ *   1 byte    four bits for the sort of its walls, by their place in WALLS, and four for that of its roof, in ROOFINGS
+ */
+
+export interface Dress {
+  readonly walls: number;
+  readonly wallColour: Rgb;
+  readonly roofing: number;
+  readonly roofColour: Rgb;
+}
+
+/** Red, green and blue as a screen shows them, each from 0 to 255. */
+export type Rgb = readonly [red: number, green: number, blue: number];
+
+/** The dress of a building. What it says itself comes before what its style says, and that before the usual. */
+export function dressOf({ wallColour, roofColour }: Building, { walls, colour, roof }: Style): Uint8Array {
+  const [ofWalls, ofRoof] = [numberOfWalls(walls), numberOfRoofing(roof.look, roof.shape === 'flat')];
+  const wall = inSixteen(wallColour ?? colour ?? (WALLS[ofWalls]?.colour as Colour));
+  const over = inSixteen(roofColour ?? roof.colour ?? (ROOFINGS[ofRoof]?.colour as Colour));
+  return Uint8Array.of(wall % 256, wall >> 8, over % 256, over >> 8, ofWalls + 16 * ofRoof);
+}
+
+/** The dress that five bytes tell. The shader reads it in the same way. */
+export function dressIn(bytes: Uint8Array): Dress {
+  const [low = 0, high = 0, lowOver = 0, highOver = 0, sorts = 0] = bytes;
+  return {
+    walls: sorts % 16,
+    wallColour: outOfSixteen(low + 256 * high),
+    roofing: sorts >> 4,
+    roofColour: outOfSixteen(lowOver + 256 * highOver),
+  };
+}
+
+function inSixteen(colour: Colour): number {
+  const [red, green, blue] = [1, 3, 5].map((at) => Number.parseInt(colour.slice(at, at + 2), 16)) as [
+    number,
+    number,
+    number,
+  ];
+  return (
+    Math.round((red / 255) * 31) * 2048 + Math.round((green / 255) * 63) * 32 + Math.round((blue / 255) * 31)
+  );
+}
+
+function outOfSixteen(number: number): Rgb {
+  const [red, green, blue] = [number >> 11, (number >> 5) % 64, number % 32];
+  return [Math.round((red * 255) / 31), Math.round((green * 255) / 63), Math.round((blue * 255) / 31)];
+}

@@ -46,19 +46,22 @@ fn corner(@builtin(vertex_index) corner: u32, @builtin(instance_index) one: u32)
     return Drawn(vec4f(point.at + way * step, 0, 1), reaches, shared_out, vec3f(), vec3f(), vec4f(is_disc, round, wound, armed));
   }
   // The brighter a point is, the wider its glare: as much wider again for each tenfold of its light.
-  let glare = MOST_GLARE * (1 - exp(-lens.glare * bright / MOST_GLARE));
   let edge = select(radius, 0.0, point.lean > 0);
   let wide = max(GLARE * (1 + log2(1 + bright / 10) / log2(10.0)), 0.6 * edge);
+  // Where a body shows its face, an eye has got used to it. Then the glare only lies round it, in a deeper colour.
+  let faced = smoothstep(2.0, 30.0, edge);
+  let glare = mix(1 - exp(-lens.glare * bright / MOST_GLARE), 0.3, faced) * MOST_GLARE;
+  let colour = pow(light / bright, vec3f(1 + 2 * faced));
   // The core is gone at three reaches. The glare goes on for as long as it can be seen.
-  let cut = max(3.2, wide * sqrt(max(pow(300 * glare, 2 / 3.0) - 1, 0)));
+  let cut = max(3.2, wide * max(pow(300 * glare, 1 / 3.0) - 1, 0));
   // A body that shows a disc is drawn by whoever draws bodies, and leaves only its glare here.
-  let core = min(1, MOST_CORE / bright) * (1 - smoothstep(0.7, 1.7, edge));
+  let core = min(1, MOST_CORE / bright) * (1 - smoothstep(1.2, 2.6, edge));
   let far = edge + cut;
-  return Drawn(vec4f(point.at + far * off * step, 0, 1), far * off, light * core, light * (glare / bright), vec3f(edge, wide, cut), vec4f());
+  return Drawn(vec4f(point.at + far * off * step, 0, 1), far * off, light * core, colour * glare, vec3f(edge, wide, cut), vec4f());
 }
 
-// The glare is half as bright as in its middle about this far out, in reaches of the core.
-const GLARE = 2.6;
+// The glare has fallen to an eighth of what it is in its middle this far out, in reaches of the core.
+override GLARE: f32;
 // However bright a point is, its core and its glare come to no more than this.
 const MOST_CORE = 30.0;
 const MOST_GLARE = 0.9;
@@ -67,14 +70,14 @@ const MOST_GLARE = 0.9;
 fn point(drawn: Drawn) -> @location(0) vec4f {
   if (drawn.disc.x > 0) { return vec4f(1 - exp(-drawn.core * disc(drawn.off, drawn.disc)), 0); }
   let square = dot(drawn.off, drawn.off);
-  let out = max(sqrt(square) - drawn.reaches.x, 0);
+  let out = sqrt(square) - drawn.reaches.x;
   let falls = max(glare(out / drawn.reaches.y) - glare(drawn.reaches.z / drawn.reaches.y), 0);
   return vec4f(drawn.core * exp(-square / 2) + drawn.glare * falls, 0);
 }
 
 fn glare(out: f32) -> f32 {
-  let square = 1 + out * out;
-  return 1 / (square * sqrt(square));
+  let away = 1 + max(out, 0);
+  return 1 / (away * away * away);
 }
 
 // A small galaxy: old and golden in the middle, and young and blue in its arms.

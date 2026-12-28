@@ -95,7 +95,7 @@ def main():
     given.recipes.mkdir(parents=True, exist_ok=True)
     (given.recipes / "ground.json").write_text(f"[{ground_written(ground)}]\n")
     middle = float(rows[rows.shape[0] // 2, rows.shape[1] // 2])
-    for name in ("release", "world"):
+    for name in ("release", "world", "materials"):
         words = (HERE / f"{name}.yaml").read_text()
         for blank, value in {
             "SLUG": slug,

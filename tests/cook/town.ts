@@ -3,6 +3,7 @@ import type { Sureness } from '../../contract/evidence.ts';
 import { OWN_BYTES } from '../../contract/lives.ts';
 import type { PageLink } from '../../contract/pages.ts';
 import type { Pair } from '../../contract/places.ts';
+import { compassAt, wayTo as wayOnBall } from '../../contract/plane.ts';
 import type { Direction } from '../../contract/tiles.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import type { Carried, Shape, Standing } from '../../cook/lives/standing.ts';
@@ -54,24 +55,11 @@ const LOTS = [
 /** A place in the town: so many metres to the east and to the north of its middle. */
 export type Spot = readonly [east: number, north: number];
 
-/** The direction from the middle of the body to a spot in the town. */
-export function wayTo([east, north]: Spot): Direction {
-  const { eastward, northward, up } = compass();
-  const along = (axis: 0 | 1 | 2) => {
-    return up[axis] + (east / RADIUS) * eastward[axis] + (north / RADIUS) * northward[axis];
-  };
-  const [x, y, z] = [along(0), along(1), along(2)];
-  const length = Math.sqrt(x * x + y * y + z * z);
-  return [x / length, y / length, z / length];
-}
+const COMPASS = compassAt(MIDDLE);
 
-function compass() {
-  const [toY, toX] = sineAndCosine(MIDDLE[0]);
-  const [high, level] = sineAndCosine(MIDDLE[1]);
-  const eastward: Direction = [0 - toY, toX, 0];
-  const northward: Direction = [0 - high * toX, 0 - high * toY, level];
-  const up: Direction = [level * toX, level * toY, high];
-  return { eastward, northward, up };
+/** The direction from the middle of the body to a spot in the town. */
+export function wayTo(spot: Spot): Direction {
+  return wayOnBall(COMPASS, spot, RADIUS);
 }
 
 /** Something in the town. The bytes that the cook leaves to others hold its number, so a test knows it again anywhere. */
@@ -85,7 +73,7 @@ export function townsfolk(many = TOWNSFOLK, seed = 18n): readonly InTown[] {
   const whole = randomWholes(seed);
   const all: InTown[] = [];
   const part = many / TOWNSFOLK;
-  const { eastward, northward } = compass();
+  const { east: eastward, north: northward } = COMPASS;
   /** A share from 0 to 1, in a million steps. */
   const share = () => whole(0, 1_000_001) / 1_000_000;
   const between = (least: number, most: number) => least + (most - least) * share();

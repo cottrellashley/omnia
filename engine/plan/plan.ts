@@ -51,6 +51,8 @@ export interface Plan {
   readonly points: readonly PointSeen[];
   /** How bright a light of one watt is drawn that is one metre away. No point shines where it is 0. */
   readonly exposure: number;
+  /** What stands on the ground of the same balls: for each of them, all that lies on one plate, and all that lies on none. */
+  readonly stays: readonly StaysSeen[];
   /** What the plan was made from, and what it draws. None of it may go out while the picture stands. */
   readonly restsOn: RestsOn;
   /**
@@ -244,6 +246,56 @@ export interface Shown {
 /** A grid of a page, by its place in that page. Or no grid, where the layer covers the whole piece or none of it. */
 export type Grid = { readonly page: PageName; readonly grid: number } | 'whole' | 'nothing';
 
+/**
+ * What stands on the ground of a ball and comes and goes: all that one plate carries, or all that none does.
+ *
+ * The chip asks two things of each stay in the pages. Is it there at the date: `reached` is no less than the notch of its
+ * start, and less than that of its end. And is it to be drawn by itself: it is at least so large, and lasts at least so
+ * long.
+ */
+export interface StaysSeen {
+  readonly of: Id;
+  readonly plate?: string;
+  /** How far the crossing into that ball has gone: more than 0, and up to 1. */
+  readonly gone: number;
+  /** The axes that the tiles are cut along: those of the ground, turned with the plate. */
+  readonly axes: AxesSeen;
+  /** How long a metre is. */
+  readonly metre: number;
+  /**
+   * How large something is as it begins to come out. At twice that it is out in full. So nothing is there all at once as
+   * the view comes nearer.
+   */
+  readonly comesOut: number;
+  /** The first step of size that is drawn, by `stepOfSize`. Whatever has it is at least so large. */
+  readonly least: number;
+  /**
+   * How long something has to last to be drawn by itself, in seconds of the block. It is 0 while time stands still. When
+   * time runs, whatever would come and go before anybody has seen it is summed up in the ground.
+   */
+  readonly shortest: number;
+  /** The pages that are held, each once. */
+  readonly pages: readonly StaysPageSeen[];
+}
+
+/** A page with some of what stands on the ground, by its place and by the date. */
+export interface StaysPageSeen {
+  readonly page: PageName;
+  /** The tile that the places in the page are counted in. */
+  readonly tile: Tile;
+  /** How far the height that the page counts from lies from the middle of the ball. */
+  readonly radius: number;
+  /** The last notch of the page that the date has reached, or -1. */
+  readonly reached: number;
+  /** The date in seconds from the middle of the notches. It tells how far something is built, never whether it is there. */
+  readonly now: number;
+  /**
+   * A place in the tile, in whole steps of the page, and where it lies in the picture. It lies as near to the middle of
+   * the picture as the tile does. All else in the page is worked out from here, so it is exact where it is seen.
+   */
+  readonly near: { readonly across: number; readonly up: number; readonly at: Spot };
+}
+
 /** The circle that a thing goes round on. */
 export interface OrbitSeen {
   readonly of: Id;
@@ -350,7 +402,7 @@ export interface CloudSeen extends Part {
 export interface RestsOn {
   /** The pages of the directory. */
   readonly directory: readonly PageAddress[];
-  /** The pages of content: the outsides, and the tiles that are drawn. */
+  /** The pages of content: the outsides, the tiles that are drawn, and what stands on the ground. */
   readonly pages: readonly PageName[];
 }
 
@@ -358,4 +410,5 @@ export interface RestsOn {
 export type Need =
   | { readonly directory: PageAddress }
   | { readonly outsides: PageName }
-  | { readonly tile: PageName; readonly bytes: number };
+  | { readonly tile: PageName; readonly bytes: number }
+  | { readonly stays: PageName; readonly bytes: number };

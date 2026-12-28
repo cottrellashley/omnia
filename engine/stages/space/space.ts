@@ -67,6 +67,8 @@ const BEHIND = piece('behind', behindCode);
 const POINTS = piece('points', pointsCode);
 const SEEN = piece('seen', seenCode);
 
+const NO_SKY = { strewn: [], points: [] } as const;
+
 /** The members of swarms come first in the list of points, and after them the bodies. */
 const FIRST_BODY = ROOM.eighths * TOGETHER;
 
@@ -95,14 +97,17 @@ export async function buildSpace(
       label,
       layout: 'auto',
       vertex: { module, constants },
-      fragment: { module, targets: [{ format: onto, blend }] },
+      fragment: { module, constants, targets: [{ format: onto, blend }] },
       primitive: { topology: 'triangle-strip' },
     });
   };
   const [members, counted, stars, halos, glow, laid, billows] = await Promise.all([
     working('members', shader('members', membersCode, EYE, POINTS, ARMS)),
     working('points counted', shader('counted', countedCode, POINTS)),
-    drawing('stars', shader('stars', starsCode, EYE, POINTS, SEEN), format, ADD, { FIRST_BODY }),
+    drawing('stars', shader('stars', starsCode, EYE, POINTS, SEEN), format, ADD, {
+      FIRST_BODY,
+      GLARE: GLARE.reach,
+    }),
     drawing('halos', shader('halos', halosCode, EYE, POINTS, SEEN), INNER, ADD, { FIRST_BODY }),
     drawing('glow', shader('glow', glowCode, EYE, POINTS, ARMS, BEHIND), INNER, LAY),
     drawing('laid', shader('laid', laidCode, EYE, BEHIND), format, LAY),
@@ -158,7 +163,8 @@ export async function buildSpace(
   };
   return {
     take(plan, sight) {
-      const { strewn, points: seen, exposure, width } = plan;
+      // A flat picture is one of the ground, and no sky shows over it.
+      const { strewn, points: seen, exposure, width } = sight.perspective > 0 ? plan : { ...plan, ...NO_SKY };
       drawn = sight.pixels;
       const lensNow = lensOf(sight, exposure);
       laying.take(strewn, width, lensNow);

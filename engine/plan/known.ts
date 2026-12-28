@@ -1,12 +1,20 @@
 import type { ThingEntry, TileEntry } from '../../contract/directory.ts';
+import type { LivesEntry, Stays } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Child, Outside } from '../../contract/outside.ts';
-import type { PageAddress, PageName } from '../../contract/pages.ts';
+import type { PageAddress, PageName, StaysHeader } from '../../contract/pages.ts';
+import type { Carrier } from '../../contract/places.ts';
 import type { Release } from '../../contract/release.ts';
 import type { Tile } from '../../contract/tiles.ts';
 
 /** A page that says what is there: that of a thing in the directory, or the one with all that lies in a thing. */
 export type PageOfThings = { readonly directory: PageAddress } | { readonly outsides: PageName };
+
+/** What the brain has to know of a page with some of what stands on the ground. The rest of it lies on the chip. */
+export interface StaysHeld {
+  readonly header: Pick<StaysHeader, 'base'>;
+  readonly stays: Pick<Stays, 'dates'>;
+}
 
 /**
  * What the brain may ask of the block. The loader answers, and a test answers from a world directly.
@@ -30,6 +38,13 @@ export interface Known {
   children(inside: PageName): readonly Child[] | undefined;
   /** What the directory says of the tiles of a map: all that the page over one tile says, by `tileOver`. */
   tiles(of: Id, map: string, over: Tile): readonly TileEntry[] | undefined;
+  /**
+   * What the directory says of all that stands on a plate, in a tile and in a piece of the dates, or `none` where it has
+   * no page for that. `contract/lives.ts` says what holds there then.
+   */
+  lives(of: Id, plate: Carrier, tile: Tile, piece: number): LivesEntry | 'none' | undefined;
+  /** A page with some of what stands on the ground. */
+  stays(page: PageName): StaysHeld | undefined;
   /** Whether the page of a tile is held, so that the chip can read it in this picture. */
   isHeld(page: PageName): boolean;
 }

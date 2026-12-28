@@ -78,7 +78,8 @@ export function rememberedBy(crew: Crew, shelf: Shelf, before: CookRecord | unde
   };
 }
 
-/** Whether the pages that a step made are there, and none was cut short. A step that only counts has made none. */
+/** Whether the pages that a step made are there, and none was cut short. A step that gives only an answer has made none. */
 function isOnShelf(gave: Gave<StepName>, shelf: Shelf): boolean {
-  return typeof gave === 'number' || gave.tiles.every(({ page, bytes }) => shelf.bytes(page) === bytes);
+  if (typeof gave === 'number' || !('tiles' in gave)) return true;
+  return gave.tiles.every(({ page, bytes }) => shelf.bytes(page) === bytes);
 }

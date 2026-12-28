@@ -1,4 +1,4 @@
-import { type LivesEntry, type LivesOutside, STEPS_KEPT } from '../../contract/lives.ts';
+import type { LivesEntry, LivesOutside } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import { addSpan, spanOf } from '../../contract/time/dates.ts';
@@ -8,6 +8,7 @@ import type { Directory } from '../directory/reader.ts';
 import { wordOf } from '../map/entries.ts';
 import { stretchOf } from '../map/keys.ts';
 import { placed } from './pages.ts';
+import { reachesOf, tilesReached } from './place.ts';
 import type { Stands } from './standing.ts';
 
 /** What a page of the directory for what stands on the ground speaks of. */
@@ -22,26 +23,26 @@ export interface LivesPageRead extends TileInPiece {
 }
 
 /**
- * The tiles of the coarsest level that anything stands in, for each piece of the dates. They are worked out from the
- * recipes, so nothing can be missing from the directory without being missed here.
+ * The tiles of the coarsest level that anything stands in or reaches into, for each piece of the dates. They are worked
+ * out from the recipes, so nothing can be missing from the directory without being missed here.
  */
 export function firstTiles(
   block: Block,
   stands: Stands,
   of: Id,
-  { plate, coarsest, pieces }: LivesOutside,
+  { plate, radius, coarsest, pieces }: LivesOutside,
 ): TileInPiece[] {
   const { release } = block;
   const found = new Map<string, TileInPiece>();
   for (const { value: carried } of stands(block, of)) {
     if (carried.plate !== plate) continue;
-    for (const { face, level, across, up, life } of placed(carried, release)) {
-      const steps = STEPS_KEPT * 2 ** (level - coarsest);
-      const tile = { face, level: coarsest, x: Math.floor(across / steps), y: Math.floor(up / steps) };
-      const { from, to } = stretchOf(life, release.present);
-      const last = notchAt(pieces, addSpan(to, spanOf(-1n)));
-      for (let piece = notchAt(pieces, from); piece <= last; piece += 1) {
-        found.set(`${piece} ${wordOf(tile)}`, { tile, piece });
+    for (const stay of placed(carried, release)) {
+      const { from, to } = stretchOf(stay.life, release.present);
+      const [first, last] = [notchAt(pieces, from), notchAt(pieces, addSpan(to, spanOf(-1n)))];
+      for (const tile of reachesOf(stay, radius).flatMap((one) => tilesReached(one, coarsest))) {
+        for (let piece = first; piece <= last; piece += 1) {
+          found.set(`${piece} ${wordOf(tile)}`, { tile, piece });
+        }
       }
     }
   }

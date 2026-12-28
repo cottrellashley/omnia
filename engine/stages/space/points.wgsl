@@ -28,11 +28,12 @@ struct Lens {
 
 // Three amounts of light in 32 bits: nine for red and for green, eight for blue, and six for how large all of them are.
 fn light_packed(light: vec3f) -> u32 {
-  let most = max(max(light.r, light.g), max(light.b, 1e-7));
-  let size = clamp(i32(ceil(log2(most))), -20, 43);
+  let most = clamp(max(light.r, max(light.g, light.b)), 1e-7, MOST_LIGHT);
+  let size = max(i32(ceil(log2(most))), -20);
   let parts = vec3u(clamp(light * exp2(-f32(size)) * vec3f(512, 512, 256), vec3f(0), vec3f(511, 511, 255)));
   return parts.r | (parts.g << 9) | (parts.b << 18) | (u32(size + 20) << 26);
 }
+const MOST_LIGHT = 8796093022208.0;
 
 fn light_unpacked(bits: u32) -> vec3f {
   let parts = vec3f(vec3u(bits, bits >> 9, bits >> 18) & vec3u(511, 511, 255));
