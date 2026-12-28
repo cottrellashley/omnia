@@ -202,7 +202,7 @@ The width is the length of the short side of the picture. Where one scale ends a
 
 From end to end that is 62 powers of ten. At one power of ten a second the whole way takes about a minute.
 
-**A person can also choose how all of this is painted** (R52). The settings offer five themes, and one theme draws the whole view at a time. It changes neither the place nor the date nor what is chosen ([D-0174](decisions/0174-a-theme-is-a-row-of-numbers.md)). The engine opens in ink and colour, and the last column of the table says what that one shows. Survey keeps natural light all the way down. Sunbeam, Diorama and Nocturne paint space as well as the ground.
+**A person can also choose how all of this is painted** (R52). The settings offer five themes, and one at a time draws the Earth. It changes neither the place nor the date nor what is chosen ([D-0174](decisions/0174-a-theme-is-a-row-of-numbers.md)). The engine opens in ink and colour, and the last column of the table says what that one shows. Survey keeps natural light all the way down. Sunbeam, Diorama and Nocturne come in where the globe goes over into ink and colour, and space is the same in all five.
 
 ## Above the satellite view: what those scales share
 
@@ -1020,7 +1020,7 @@ These are what all of it is for in the end, and none of them is part of the engi
 
 - New York as it is today is filled first, and its past after that. The thin slice already moves through the years of its buildings.
 - Below an object, materials and atoms are seen in natural light, and not in ink (question 35).
-- In the theme that opens first, space keeps the light of a camera. Three of the five themes paint it as well (question 34).
+- No theme paints space. It keeps the light of a camera (question 34).
 - Where nothing is known, typical ground and typical things may be shown, marked as typical.
 - Water and people move in a gentle loop while the date stands still.
 - Twenty-odd smaller answers, each with what would change if it were another: [open-questions.md](open-questions.md).

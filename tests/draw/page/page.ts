@@ -1,4 +1,5 @@
 import type { PageName } from '../../../contract/pages.ts';
+import type { Theme } from '../../../contract/theme.ts';
 import { buildDrawing, type Drawing } from '../../../engine/draw/draw.ts';
 import { type Chip, openChip } from '../../../engine/gpu/chip.ts';
 import type { PictureTimes } from '../../../engine/gpu/timers.ts';
@@ -18,8 +19,9 @@ export interface DrawingPage {
   plain(): Promise<number>;
 }
 
-/** How a drawing is built, where that is not as the engine builds it. */
+/** How a drawing is built, where that is not as the engine builds it, and the theme of the picture. */
 export interface How {
+  readonly theme?: Theme;
   readonly style?: Partial<Style>;
   readonly looks?: readonly string[];
 }
@@ -48,7 +50,7 @@ const heights = new Map<PageName, number>();
 const stays = new Map<PageName, FacesOfPage & { readonly slot: number; readonly cover: CoverOnPage }>();
 
 globalThis.drawing = {
-  async draw(plan, { style, ...others } = {}) {
+  async draw(plan, { theme, style, ...others } = {}) {
     const how = JSON.stringify({ style, ...others });
     if (built?.how !== how) {
       chip?.device.destroy();
@@ -91,7 +93,7 @@ globalThis.drawing = {
     };
     const context = canvas.getContext('webgpu') as GPUCanvasContext;
     const start = performance.now();
-    drawing.draw(plan, held, context.getCurrentTexture());
+    drawing.draw(plan, held, context.getCurrentTexture(), theme);
     await chip?.device.queue.onSubmittedWorkDone();
     const took = performance.now() - start;
     await new Promise(requestAnimationFrame);

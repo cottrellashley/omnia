@@ -10,7 +10,6 @@ import type { SamplesSeen } from '../../../engine/plan/samples.ts';
 import { buildFinish, NATURAL } from '../../../engine/shared/finish.ts';
 import { bakeHills } from '../../../engine/shared/hills.ts';
 import { LIGHT_FORMAT, makeSharedPicture, shownAs } from '../../../engine/shared/picture.ts';
-import { holdTheme } from '../../../engine/shared/theme.ts';
 import { buildSpecimenStage, type SpecimenStage } from '../../../engine/stages/specimen/stage.ts';
 import wallCode from './wall.wgsl?raw';
 
@@ -66,11 +65,9 @@ async function open(): Promise<Open> {
   const size = { width: canvas.width, height: canvas.height };
   // There is room for more pixels than are drawn, as there is in the engine once a window has been made smaller.
   const picture = makeSharedPicture(chip, { width: size.width + 64, height: size.height + 32 });
-  const theme = holdTheme(chip);
-  theme.take('survey');
   const [stage, finish, wall] = await Promise.all([
     bakeHills(chip).then((bricks) => buildSpecimenStage(chip, bricks, LIGHT_FORMAT)),
-    buildFinish(chip, shownAs(format), theme),
+    buildFinish(chip, shownAs(format)),
     buildWall(chip, picture.light, [size.width, size.height]),
   ]);
   stage.over(picture);

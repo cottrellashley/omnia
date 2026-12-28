@@ -201,18 +201,17 @@ The word for the mark can stand beside it, in the letters of the names: *Typical
 
 *One place in each theme. Above: Ink and colour, Sunbeam and Diorama. Below: Survey, Nocturne, and Ink and colour at night. The engine's own stages drew them, at the slant that the ground is to be seen at. © OpenStreetMap contributors, Overture Maps Foundation. Heights of the ground: U.S. Geological Survey. Full credits stand in [sources.md](sources.md).*
 
-A theme draws the whole view (R52). All that this page says about places, shapes, shadows and lines holds in each of them. What differs is a row of numbers ([D-0174](decisions/0174-a-theme-is-a-row-of-numbers.md)).
+A theme draws the Earth on the way down to the ground, and all that stands on it (R52). It comes in as ink and colour does, between 1,911 and 637 km across. **Space is the same in every theme,** as a camera sees it. All that this page says about places, shapes, shadows and lines holds in each of them. What differs is a row of numbers ([D-0174](decisions/0174-a-theme-is-a-row-of-numbers.md)).
 
-| Theme | How it looks | In space |
-|---|---|---|
-| **Ink and colour.** It opens first | As the rest of this page says | As a camera sees it |
-| **Survey** | Real colours in real light, without a line. It never becomes a drawing | As a camera sees it |
-| **Sunbeam** | A bright and warm day. Plants are fresh green, shade is violet, and the sea is turquoise | The dark is violet |
-| **Diorama** | A small model under a soft lamp. Greys are warm, lines are pale and faint, and the upper and lower edges are out of focus | The dark is warm |
-| **Nocturne** | Every hour looks like night. Windows and streets are lit, and lines are gold | The dark is deep blue |
+| Theme | How it looks |
+|---|---|
+| **Ink and colour.** It opens first | As the rest of this page says |
+| **Survey** | Real colours in real light, without a line. It never becomes a drawing |
+| **Sunbeam** | A bright and warm day. Plants are fresh green, shade is violet, and the sea is turquoise |
+| **Diorama** | A small model under a soft lamp. Greys are warm, lines are pale and faint, and the upper and lower edges are out of focus |
+| **Nocturne** | Every hour looks like night. Windows and streets are lit, and lines are gold |
 
 - **A palette moves the hue of a colour, and leaves how light it is.** So whatever can be told apart in one theme can be told apart in all.
-- **Where a theme paints space, light and shade stay as they fall there.** The colours go to its palette, the dark gets a colour, and a body gets a thin outline.
 - **A new theme is a new row of numbers.** [The guide](../CONTRIBUTING.md#choose-a-theme) says how to add one, and what must hold for it.
 
 ## What it costs
