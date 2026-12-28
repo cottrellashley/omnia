@@ -7,12 +7,14 @@ import type { Child, Outside } from '../../contract/outside.ts';
 import type { Content } from '../../contract/page-file.ts';
 import type { PageAddress, PageName } from '../../contract/pages.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
+import type { HearStays } from '../act/stays.ts';
 import type { Held, Pools } from '../draw/draw.ts';
 import { type CookedPage, forTheChip } from '../load/fetcher/cooked.ts';
 import { keyOf, type Wanted } from '../load/fetching.ts';
 import type { Room } from '../load/loader.ts';
 import type { Known, PageOfThings, StaysHeld } from '../plan/known.ts';
 import type { RestsOn } from '../plan/plan.ts';
+import { formsOf } from '../stages/ground/forms.ts';
 import { type Grid, LooksOnChip } from './looks.ts';
 import { Pool } from './pool.ts';
 
@@ -77,6 +79,7 @@ interface HeldTile {
 
 /** A page with what stands on the ground, and its table, which is kept here in the same way. */
 interface HeldStays extends StaysHeld {
+  readonly page: PageName;
   readonly waits: Stays['table'] | undefined;
 }
 
@@ -92,6 +95,9 @@ export class HeldPages implements Room<CookedPage>, Held {
   #tiles: Pool<HeldTile>;
   readonly #outsides: Pool<PageOf<'outsides'> | PageOf<'outlines'>>;
   #stays: Pool<HeldStays>;
+  readonly #onStays: HearStays | undefined;
+  /** A worker that will never open a chip need not save grids and tables to send to it. */
+  readonly #usesChip: boolean;
   readonly #directory: Pool<Said>;
   /**
    * Everything that a page which is held says of a thing from outside, by the thing. The pages stand in the order of their
@@ -107,7 +113,9 @@ export class HeldPages implements Room<CookedPage>, Held {
   #hasNoRoot = false;
   #hasNews = false;
 
-  constructor(release: string, places = PLACES) {
+  constructor(release: string, places = PLACES, onStays?: HearStays, usesChip = true) {
+    this.#onStays = onStays;
+    this.#usesChip = usesChip;
     this.#root = keyOf({ address: { release, holds: 'root' } });
     this.places = places;
     this.#tiles = new Pool(places.tiles);
@@ -134,7 +142,10 @@ export class HeldPages implements Room<CookedPage>, Held {
     this.#tiles = new Pool(this.places.tiles);
     this.#stays = new Pool(this.places.stays);
     for (const { key, page } of tiles) if (page.waits) this.#letInTile(key, page.waits);
-    for (const { key, page } of stays) if (page.waits) this.#letInStays(key, page, page.waits);
+    for (const { key, page } of stays) {
+      if (page.waits) this.#letInStays(key, page, page.waits);
+      else this.#onStays?.({ evicted: key });
+    }
     this.#hasNews = true;
   }
 
@@ -232,8 +243,15 @@ export class HeldPages implements Room<CookedPage>, Held {
     // Nothing asks for heights before change 0020.
     if ('numbers' in page) return 0;
     if ('grid' in page) this.#letInTile(key, page.grid);
-    else if ('stays' in page) this.#letInStays(key, page, page.stays.table);
-    else {
+    else if ('stays' in page) {
+      this.#letInStays(key, page, page.stays.table);
+      this.#onStays?.({
+        page: key,
+        header: page.header,
+        stays: page.stays,
+        forms: formsOf(page.header, page.stays),
+      });
+    } else {
       const out = this.#outsides.letIn(key, page);
       if (out && 'children' in out) this.#forget(outsidesOn(out.children));
       if ('children' in page) this.#note({ outsides: key }, outsidesOn(page.children));
@@ -242,7 +260,7 @@ export class HeldPages implements Room<CookedPage>, Held {
   }
 
   #letInTile(page: PageName, grid: Grid): void {
-    const waits = this.#onChip ? undefined : grid;
+    const waits = this.#usesChip && !this.#onChip ? grid : undefined;
     this.#changedPlaces(waits, this.#tiles.letIn(page, { waits })?.waits);
     const slot = this.#tiles.slotOf(page);
     if (slot !== undefined) this.#onChip?.tiles.pool.write(slot, grid);
@@ -250,8 +268,10 @@ export class HeldPages implements Room<CookedPage>, Held {
 
   /** Of the page itself, only what the brain asks about stays here. */
   #letInStays(page: PageName, { header, stays: { dates } }: StaysHeld, table: Stays['table']): void {
-    const waits = this.#onChip ? undefined : table;
-    this.#changedPlaces(waits, this.#stays.letIn(page, { header, stays: { dates }, waits })?.waits);
+    const waits = this.#usesChip && !this.#onChip ? table : undefined;
+    const out = this.#stays.letIn(page, { page, header, stays: { dates }, waits });
+    this.#changedPlaces(waits, out?.waits);
+    if (out) this.#onStays?.({ evicted: out.page });
     const slot = this.#stays.slotOf(page);
     if (slot !== undefined) this.#onChip?.stays.write(slot, table);
   }

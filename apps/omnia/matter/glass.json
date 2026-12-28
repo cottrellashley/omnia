@@ -1,0 +1,13 @@
+{
+  "name": "Window glass",
+  "shadow": "#082e40",
+  "body": "#487c92",
+  "light": "#e7ffff",
+  "layers": [
+    { "form": "glaze", "metres": 4.6, "relief": 0.05, "strength": 1 },
+    { "form": "glaze", "metres": 0.41, "relief": 0.07, "strength": 0.26 },
+    { "form": "glaze", "metres": 0.027, "relief": 0.12, "strength": 0.44 },
+    { "form": "glaze", "metres": 0.0042, "relief": 0.12, "strength": 0.53 },
+    { "form": "glaze", "metres": 0.00036, "relief": 0.19, "strength": 0.67 }
+  ]
+}

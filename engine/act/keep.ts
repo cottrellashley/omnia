@@ -1,5 +1,6 @@
 import { type KeptFetchers, keepFetchers } from './fetchers.ts';
 import type { Notice } from './notices.ts';
+import type { HearStays, StayEvent } from './stays.ts';
 import { type Opening, startInWorker, type ToEngine } from './threads.ts';
 
 /** The worker of the engine, and any other that takes its place. */
@@ -15,6 +16,7 @@ interface Needs {
   /** What a worker is told first, at the time at which it starts. */
   opening(): Opening;
   hear(notice: Notice): void;
+  readonly onStays?: HearStays;
 }
 
 /** A chip that has lasted this long is sound, in milliseconds. If it is lost, another worker is started at once. */
@@ -26,7 +28,7 @@ const [FIRST_WAIT, LONGEST_WAIT] = [50, 2_000];
  * Starts the engine in a worker, and starts another when that one loses its chip. After a breakdown the browser gives
  * the old worker no refresh any more, and nobody can tell a breakdown from a mere loss. Decision note D-0051 says so.
  */
-export function keepWorker({ freshCanvas, opening, hear }: Needs): KeptWorker {
+export function keepWorker({ freshCanvas, opening, hear, onStays }: Needs): KeptWorker {
   let running: { readonly worker: Worker; readonly port: MessagePort } | undefined;
   /** They go on while one engine takes the place of another. */
   let fetchers: KeptFetchers | undefined;
@@ -51,7 +53,11 @@ export function keepWorker({ freshCanvas, opening, hear }: Needs): KeptWorker {
       const port = startInWorker(freshCanvas(), worker, fetchers.ports());
       running = { worker, port };
       port.postMessage({ opening: opening() } satisfies ToEngine);
-      port.onmessage = ({ data }: MessageEvent<Notice>) => {
+      port.onmessage = ({ data }: MessageEvent<Notice | { stayEvent: StayEvent }>) => {
+        if ('stayEvent' in data) {
+          tellStays(data.stayEvent);
+          return;
+        }
         if ('chip' in data && data.chip === 'lost') startAnother(performance.now() - started);
         hear(data);
       };
@@ -81,6 +87,15 @@ export function keepWorker({ freshCanvas, opening, hear }: Needs): KeptWorker {
     port.close();
     worker.terminate();
     running = undefined;
+    if (onStays) tellStays({ reset: true });
+  }
+
+  function tellStays(event: StayEvent): void {
+    try {
+      onStays?.(event);
+    } catch (error) {
+      reportError(error);
+    }
   }
 }
 

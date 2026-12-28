@@ -7,9 +7,14 @@ import { whenStarted } from './threads.ts';
 /* The worker of the engine, and the one place that joins its parts. */
 
 whenStarted(({ canvas, port, fetchers }) => {
-  const kept = keepChip(
-    (chip) => openScreen(chip, canvas),
-    (notice) => port.postMessage(notice),
-  );
-  runEngine(port, (opening) => partsFor(opening, fetchers, () => kept.built));
+  runEngine(port, (opening) => {
+    if (opening.followStays) {
+      return partsFor(opening, fetchers, undefined, (stayEvent) => port.postMessage({ stayEvent }));
+    }
+    const kept = keepChip(
+      (chip) => openScreen(chip, canvas),
+      (notice) => port.postMessage(notice),
+    );
+    return partsFor(opening, fetchers, () => kept.built);
+  });
 });
