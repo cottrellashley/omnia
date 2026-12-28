@@ -2,7 +2,7 @@
 
 On 28 December 2026, the fifth piece of [change 0021](../changes/0021-the-block-through-time.md).
 
-Ice comes and goes on the Earth now, from 2,465 million years ago until the picture of today begins in 6000 BC.
+Ice comes and goes on the Earth now, from 2,465 million years ago until the picture of today is all there, in 6000 BC. That picture comes in softly from 10,000 BC on, while the last of the ice melts and the sea fills up ([D-0186](../decisions/0186-the-ground-from-above-by-date.md)). Before this it stood there from one moment to the next.
 
 - **The ice ages of the north.** In the last 3.3 million years ice comes over America, Europe and Siberia some 30 times and goes again. How far it came in each is after Batchelor and others (2019), when it came is after the sea level of Berends and others (2020), and the last 25,000 years follow a model of 2026, ICE-NADI-1. It grows slowly and melts within some 10,000 years. While it stands, the sea lies up to 130 m lower, and the shelves round the lands are dry.
 - **The ice of Antarctica.** It comes 34 million years ago, first in the east. The west follows, and comes and goes until 3 million years ago.
