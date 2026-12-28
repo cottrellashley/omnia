@@ -22,8 +22,9 @@ import { Pool } from './pool.ts';
 export interface Places {
   readonly tiles: number;
   /**
-   * Pages with all that lies in a thing, or with the outlines of a map. A picture rests on one of the first sort for each
-   * thing on its two ways at most. The second sort is asked for only until it is known which plate lies under a place.
+   * Pages with all that lies in a thing, or with the coarse look or the outlines of a map. A picture rests on one of the
+   * first sort for each thing on its two ways at most, and on one of the second for each map with a long history. The third
+   * is asked for only until it is known which plate lies under a place.
    */
   readonly outsides: number;
   /** Pages with what stands on the ground. */
@@ -93,7 +94,7 @@ export class HeldPages implements Room<CookedPage>, Held {
   readonly places: Places;
   readonly #root: string;
   #tiles: Pool<HeldTile>;
-  readonly #outsides: Pool<PageOf<'outsides'> | PageOf<'outlines'>>;
+  readonly #outsides: Pool<PageOf<'outsides'> | PageOf<'looks'> | PageOf<'outlines'>>;
   #stays: Pool<HeldStays>;
   readonly #onStays: HearStays | undefined;
   /** A worker that will never open a chip need not save grids and tables to send to it. */
@@ -348,6 +349,10 @@ export class HeldPages implements Room<CookedPage>, Held {
       children: (inside) => {
         const page = this.#outsides.get(inside);
         return page && 'children' in page ? page.children : undefined;
+      },
+      looks: (name) => {
+        const page = this.#outsides.get(name);
+        return page && 'looks' in page ? page.looks : undefined;
       },
       tiles: (of, part, tile, piece) => {
         const page = said({ holds: 'tiles', of, part, tile, ...(piece !== undefined && { piece }) });

@@ -4,13 +4,14 @@ import { gridsIn, LOOK_PIXELS } from './grids.ts';
 import { fromGuesses, NUMBERS_IN_HEIGHTS } from './heights.ts';
 import { type Stays, staysIn } from './lives.ts';
 import type { LayerOutlines } from './outlines.ts';
-import type { Child } from './outside.ts';
+import type { Child, LookEntry } from './outside.ts';
 import {
   type ContentHeader,
   contentHeader,
   directoryHeader,
   type HeightsHeader,
   hashOf,
+  type LooksHeader,
   nameAt,
   type OutlinesHeader,
   type OutsidesHeader,
@@ -30,7 +31,7 @@ import { TILE_PIXELS } from './tiles.ts';
  * | the head | What the page is, in JSON |
  * | 4 bytes | How many bytes the list takes |
  * | the list | The entries, as a list in JSON. A tile has none, and nor have heights and a page of stays |
- * | the rest | The grids of distances of a tile and of outsides, one after another. Or the heights of a tile. Or the stays with their dates |
+ * | the rest | The grids of distances of a tile, of outsides and of coarse looks, one after another. Or the heights of a tile. Or the stays with their dates |
  *
  * The first two never change, in any version of the contract, because the head is where a page says which version it is.
  *
@@ -45,6 +46,11 @@ export type Content =
   | {
       readonly header: OutsidesHeader;
       readonly children: readonly Child[];
+      readonly grids: readonly Uint8Array<ArrayBuffer>[];
+    }
+  | {
+      readonly header: LooksHeader;
+      readonly looks: readonly LookEntry[];
       readonly grids: readonly Uint8Array<ArrayBuffer>[];
     }
   | { readonly header: OutlinesHeader; readonly layers: readonly LayerOutlines[] }
@@ -118,7 +124,9 @@ export async function contentIn(name: PageName, page: Uint8Array<ArrayBuffer>): 
   const entries: unknown = JSON.parse(textOf(list));
   if (header.holds === 'outlines') return { value: { header, layers: entries as readonly LayerOutlines[] } };
   const { value: grids, fault: ofGrids } = gridsIn(rest, header.grids, LOOK_PIXELS);
-  return grids ? { value: { header, children: entries as readonly Child[], grids } } : { fault: ofGrids };
+  if (!grids) return { fault: ofGrids };
+  if (header.holds === 'looks') return { value: { header, looks: entries as readonly LookEntry[], grids } };
+  return { value: { header, children: entries as readonly Child[], grids } };
 }
 
 /** Reads a page of the directory, once it has been unpacked, and proves that it lies at this address and is whole. */
