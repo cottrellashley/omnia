@@ -4,6 +4,7 @@ import { misfits } from './fit/fit.ts';
 import { type FaultInFile, type Held, layersToAsk, type Records, startOf } from './fit/records.ts';
 import { type Happening, happening } from './happenings.ts';
 import { type Journey, journey } from './journeys.ts';
+import { readRecords } from './json.ts';
 import { type Part, part } from './parts.ts';
 import { inList, type Reader, read } from './reading.ts';
 import { type Recipe, readRecipes } from './recipes.ts';
@@ -21,7 +22,7 @@ export interface World {
   readonly journeys: readonly Journey[];
 }
 
-/** A file of recipes: where it lies, and what it holds. */
+/** A file of recipes: where it lies, and what it holds. One that ends in ".json" is JSON, and any other is YAML. */
 export interface RecipeFile {
   readonly path: string;
   readonly text: string;
@@ -47,7 +48,7 @@ export function readWorld(files: readonly RecipeFile[]): WorldReading {
 function worldIn(files: readonly RecipeFile[]): WorldReading {
   const faults: FaultInFile[] = [];
   const recipes = files.flatMap(({ path, text }) => {
-    const found = readRecipes(text);
+    const found = path.endsWith('.json') ? readRecords(text) : readRecipes(text);
     faults.push(...found.faults.map((fault) => ({ path, ...fault })));
     return found.recipes.map((recipe) => heldIn(path, recipe));
   });

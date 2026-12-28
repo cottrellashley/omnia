@@ -83,7 +83,7 @@ test.each([
   [
     'a folder without recipes',
     () => [mkdtempSync(join(folder, 'empty-'))],
-    'holds no recipes. They lie in files that end in ".yaml".',
+    'holds no recipes. They lie in files that end in ".yaml" or ".json".',
   ],
 ] as const)('both commands refuse %s, and say what to do', async (_, given, words) => {
   for (const run of [checkOnly, cookOnly]) {

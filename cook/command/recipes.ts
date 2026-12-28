@@ -6,7 +6,7 @@ import { inOrder } from '../block.ts';
 /** Every file of recipes in a folder and in the folders under it, in the order of their paths. */
 export function recipesIn(folder: string): RecipeFile[] {
   return readdirSync(folder, { recursive: true, encoding: 'utf8' })
-    .filter((path) => /\.ya?ml$/.test(path))
+    .filter((path) => /\.(?:ya?ml|json)$/.test(path))
     .map((path) => join(folder, path))
     .sort(inOrder)
     .map((path) => ({ path: path.split(sep).join('/'), text: readFileSync(path, 'utf8') }));
@@ -27,7 +27,7 @@ export function worldAsked(command: string, given: readonly string[]): Asked {
   }
   const files = recipesIn(folder);
   if (files.length === 0) {
-    return { fault: `The folder "${folder}" holds no recipes. They lie in files that end in ".yaml".` };
+    return { fault: `The folder "${folder}" holds no recipes. They lie in files that end in ".yaml" or ".json".` };
   }
   const { world, faults } = readWorld(files);
   if (world) return { world, folder };
