@@ -5,6 +5,7 @@ import type { Pair } from '../../contract/places.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Frame, Window } from '../../contract/view.ts';
+import type { RingsSeen } from './rings.ts';
 
 /*
  * A plan says what the chip is to draw for one picture, and leaves it nothing to decide.
@@ -47,6 +48,8 @@ export interface Plan {
   /** The bodies that give light, from the brightest at the middle of the picture down. */
   readonly lamps: readonly Lamp[];
   readonly shadows: readonly Shadow[];
+  /** The rings round the balls. Left out where no ball in the picture has any. */
+  readonly rings?: readonly RingsSeen[];
   /** The globes that are drawn from tiles: two at most, from the middle of the picture outward. */
   readonly globes: readonly Globe[];
   /** How the ground lies where a piece of it is seen from close by, one for each of those pieces. */

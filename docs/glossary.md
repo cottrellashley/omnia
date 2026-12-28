@@ -20,6 +20,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | Descent | The record of what came from what |
 | A plate | A piece of the ground that turns about a pole, and carries what lies on it: outlines, lines, things, and the places of happenings and effects. It can carry the place under the eye as well |
 | A swarm | A great many things of one sort that have no recipes of their own, such as the stars of a galaxy. They are laid out by rule |
+| A ring | A swarm that lies flat round a ball and gives no light by itself, as rubble does. It is drawn as one thin sheet |
 | A member | One of a swarm. It is typical, and cannot be chosen |
 | A seed | A whole number that a rule starts from. The same seed always lays out the same members |
 | A cloud | Gas or dust. It has no surface, and what lies behind it shows through. It never stands for stars: also those too faint to be told apart shine as their swarm does |

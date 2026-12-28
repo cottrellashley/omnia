@@ -10,6 +10,7 @@ import { lightIn } from './light.ts';
 import { staysRead } from './lives.ts';
 import { type LooksAsked, looksAsked } from './looks.ts';
 import { fromMiddle } from './perspective.ts';
+import { ringsIn } from './rings.ts';
 import { goneInto, type Here, middleOfSubject, type PageInside, roundOf } from './round.ts';
 import { halvesOf, inShares } from './shares.ts';
 import { type Stand, standOf } from './stand.ts';
@@ -101,6 +102,7 @@ export function planOf(known: Known, view: View, window: Window): Plan {
   const land = landsRead(known, view, window, grounds);
   const standing = staysRead(known, view, window, balls);
   const things = thingsSeen(known, here, stand, view, halves, read);
+  const rings = ringsIn(here, stand, view.date, halves);
   const drawnAsBall = new Set(things.flatMap(({ thing, ball }) => (ball ? [thing] : [])));
   const asked = pagesOfThings(known, view);
   return {
@@ -115,6 +117,7 @@ export function planOf(known: Known, view: View, window: Window): Plan {
     things,
     orbits: orbitsSeen(here, stand, view, halves),
     ...lightIn(here, width, (thing) => drawnAsBall.has(thing)),
+    ...(rings.length > 0 && { rings }),
     globes: [...read.globes.values()].map(({ globe }) => globe),
     lands: land.lands,
     stays: standing.stays,

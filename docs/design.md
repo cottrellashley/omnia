@@ -287,6 +287,8 @@ The content also needs limits of its own, which the cook enforces. At one power 
 
 **What is thin in space is light.** An orbit is the trail of its body, in the colour that the body has from afar, and it is fainter the longer ago the body was there. A mark is a point of that colour in a thin ring. Both are drawn at the size of the screen, and whatever stands before them hides them. A star has a glare, and that goes as much as something hides the star ([D-0033](decisions/0033-what-is-thin-in-space.md)).
 
+**A ring is one sheet of rubble.** Its pieces are far too small to be seen, so it is drawn by how much light all of them stop. From the side of its lamp it is bright, and from the other side only what gets through it shows. It throws its shadow on its ball, and its ball throws one on it ([D-0180](decisions/0180-how-rings-are-drawn.md)).
+
 In Deep space nothing has a surface, so there the look lives in the pass for clear things: the light of stars, gas and dust. How speed shows there is question 23.
 
 On the way in to a globe the light of a camera goes over into ink and colour, between the two widths where the view flattens. So the globe lays itself flat and becomes a drawing in one movement. One number, from the width alone, says how far that has gone ([D-0070](decisions/0070-the-picture-that-every-stage-fills.md)).

@@ -11,6 +11,7 @@ import { bakeHills } from '../shared/hills.ts';
 import { buildInk } from '../shared/ink.ts';
 import { buildLight } from '../shared/light.ts';
 import { LIGHT_FORMAT, makeSharedPicture, type Size, shownAs } from '../shared/picture.ts';
+import { buildRings } from '../shared/rings.ts';
 import { buildShade, type Casts } from '../shared/shade.ts';
 import { buildGround } from '../stages/ground/buildings.ts';
 import { buildCover, type CoverHeld } from '../stages/ground/cover.ts';
@@ -80,7 +81,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   // Whatever throws shadows joins this list once it is built.
   const casts: Casts[] = [];
   const shade = buildShade(chip, casts, drawn);
-  const [surface, cover, land, ground, light, ink, system, finish] = await Promise.all([
+  const [surface, cover, land, ground, light, ink, system, finish, rings] = await Promise.all([
     bricks.then((made) => buildSurface(chip, sights.at(0), pools, made, looks)),
     bricks.then((made) => buildCover(chip, sights.at(0), pools, made, slots.stays)),
     buildLand(chip, sights.at(0), pools.heights),
@@ -94,11 +95,12 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       shown: shownAs(format),
     }),
     buildFinish(chip, shownAs(format)),
+    buildRings(chip, sights.at(0)),
   ]);
   casts.push(ground);
   /** Tells everything that reads the inner pictures which ones those are. */
   function readFrom(): void {
-    for (const pass of [light, ink, finish]) pass.over(picture);
+    for (const pass of [light, rings, ink, finish]) pass.over(picture);
     system.over(picture.depths);
     cover.makeRoomFor(picture.room);
     land.over(cover);
@@ -119,7 +121,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
           surface.draw(pass);
         },
       },
-      withMore(light.pass, system.glare),
+      withMore(withMore(light.pass, rings.draw), system.glare),
       ink.pass,
       withMore(finish.pass, system.lines),
     ],
@@ -154,6 +156,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       if (shade.take(plan, sight)) light.over(picture);
       light.take(plan, (2 * sight.reach[1]) / down);
       ink.take(plan, sight, style);
+      rings.take(plan, sight);
       system.take(plan, onScreen);
       finish.take(style, drawn, [screen.width, screen.height], sight.drawn);
       drawPicture(screen);

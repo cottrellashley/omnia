@@ -187,6 +187,7 @@ In another picture it is the same share of the short side. So in a small picture
 | What was picked | The first step in goes to it where it lies no more than 16 times as far from the eye as the middle of the picture |
 | A flight | It takes 2.6 s, and 1 s more for each 32 doublings of the way, up to 4.5 s |
 | Where a flight arrives | 5.2 radii from the middle of a ball, 30 degrees beside the line to its brightest lamp |
+| Rings | Those of 8 balls in one picture, and 24 rings and 4 lamps for each. What is narrower than 1/720 of the short side is left out |
 | Something that stands on the ground | It begins to come out at 2.7 pixels, and is out in full at twice that |
 | Names drawn by the page in milestone 1 | At most 40 |
 
