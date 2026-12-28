@@ -120,6 +120,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
       'line.requests',
       { '# from the root': 'fromTheRoot', '# for the first page': 'forTheFirstPage' },
     ],
+    'Pages of the directory that a picture of # x # needs': [
+      'line.directory',
+      { 'a picture of # x #': ['widthPixels', 'heightPixels'], '# or fewer': 'atMostPages' },
+    ],
     'At one power of ten a second, # levels pass each second': [
       'content.levels',
       { '# levels pass each second': 'perSecond' },

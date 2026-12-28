@@ -1,7 +1,7 @@
 # D-0016: How a recipe is written, and how it is refused
 
 - Date: 28 December 2026
-- Status: accepted, for version 0 of the contract. [D-0042](0042-what-counts-for-nothing-is-refused.md) adds to what is refused
+- Status: accepted, for version 0 of the contract. [D-0042](0042-what-counts-for-nothing-is-refused.md) adds to what is refused, and [D-0060](0060-small-pages-of-the-directory.md) keeps the first 32 digits of a name
 - Decided by: the agent that built change 0003
 - Raised by: change 0003. The design names the records and says what each holds. It leaves open how they are written, and what becomes of one that is wrong
 

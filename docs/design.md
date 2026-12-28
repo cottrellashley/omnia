@@ -486,11 +486,11 @@ The brain ends in one plan for each picture. The chip side carries the plan out 
 
 - Each release has a small root. It is fetched first and always held, and it does not grow with what is in the block.
 - A page of the directory is found by its address: the release, and what it speaks of. Its name is the hash of that, so nobody has to be told it ([D-0022](decisions/0022-notches-and-addresses.md)).
-- One directory page covers a tile and the three levels below it. For each layer it lists the dates where pages are cut, with the name and the size of each page. Where the layer covers a whole tile, or shows nothing in it, it says so and there is no page.
+- One directory page speaks of the 16 tiles two levels below its own ([D-0060](decisions/0060-small-pages-of-the-directory.md)), so a picture needs few of them. The page of a whole face speaks of the face and its quarters too. For each layer it lists the dates where pages are cut, with the name and the size of each page. Where the layer covers a whole tile, or shows nothing in it, it says so and there is no page.
 - The mark that a parent holds of a child carries the address of the child's first page.
 - Three more indexes are pages under the same root: the index of time (happenings by date and rank), the list of names, and the map of where the zoom has something to show.
 
-A page is one file in milestone 1. A page of content is named by the SHA-256 of what it holds. Packs and reading by byte range are decided after the hosting test, before milestone 2, behind the loader's one interface.
+A page is one file in milestone 1. A page of content is named by the first half of the SHA-256 of what it holds. Packs and reading by byte range are decided after the hosting test, before milestone 2, behind the loader's one interface.
 
 ### One engine worker
 

@@ -32,12 +32,12 @@ import type { Notches } from './time/notches.ts';
 /** The version of the contract that this code speaks. A page of another version is refused, and never guessed at. */
 export const VERSION = 0;
 
-/** The name of a page, which says where it lies: a hash by SHA-256, in 64 digits. */
+/** The name of a page, which says where it lies: a hash of 128 bits, in 32 digits. */
 export type PageName = string;
 
 export const pageName: Reader<PageName> = words(
-  'the hash of the page, as 64 digits from 0 to 9 and a to f',
-  /^[\da-f]{64}$/,
+  'the hash of the page, as 32 digits from 0 to 9 and a to f',
+  /^[\da-f]{32}$/,
 );
 
 const count = number('a whole number, 0 or more', (count) => Number.isSafeInteger(count) && count >= 0);
@@ -135,19 +135,28 @@ export function nameAt({
   return hashOf(new TextEncoder().encode(JSON.stringify([release, holds, of, part, place, piece])));
 }
 
-/** The hash of some bytes, by SHA-256. */
+/**
+ * How many bytes of a hash are kept. Names are most of what the directory holds, and they do not pack. The chance that
+ * two of a million million pages share a name of this length is about one in 10 ** 15.
+ */
+const HASH_BYTES = 16;
+
+/** The hash of some bytes: the first half of their SHA-256. */
 export async function hashOf(bytes: Uint8Array<ArrayBuffer>): Promise<PageName> {
-  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes), 0, HASH_BYTES);
   return Array.from(hash, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-/** How many levels one page of tiles in the directory speaks of: that of its own tile, and the three below it. */
-const LEVELS_TOGETHER = 4;
+/** A page of the directory speaks of the tiles that lie so many levels below its own. */
+const LEVELS_BELOW = 2;
 
-/** The tile whose page of the directory speaks of this one. */
+/**
+ * The tile whose page of the directory speaks of this one, which lies two levels above it. Nothing lies above a whole
+ * face, so the page of a face speaks of the face and of its quarters too.
+ */
 export function tileOver({ face, level, x, y }: Tile): Tile {
-  const above = level % LEVELS_TOGETHER;
-  return { face, level: level - above, x: x >> above, y: y >> above };
+  const up = Math.min(level, LEVELS_BELOW);
+  return { face, level: level - up, x: x >> up, y: y >> up };
 }
 
 /** A page of content, and how many bytes come over the line for it. */
