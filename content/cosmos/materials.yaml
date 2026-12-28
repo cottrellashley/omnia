@@ -1,0 +1,27 @@
+# What the things of this block are made of, by the names that its recipes use.
+
+material: rock
+names: [{ name: Rock, language: en }]
+states: [{ state: solid }, { state: molten, names: [{ name: Lava, language: en }] }]
+evidence: [{ source: block:cosmos/omnia, sure: worked out }]
+
+---
+material: water
+names: [{ name: Water, language: en }]
+states:
+  - { state: liquid }
+  - { state: frozen, names: [{ name: Ice, language: en }] }
+evidence: [{ source: block:cosmos/omnia, sure: worked out }]
+
+---
+material: gas
+names: [{ name: Gas, language: en }]
+states: [{ state: thin }]
+evidence: [{ source: block:cosmos/omnia, sure: worked out }]
+
+---
+# Gas that is so hot that it has come apart into charged pieces.
+material: plasma
+names: [{ name: Plasma, language: en }]
+states: [{ state: hot }]
+evidence: [{ source: block:cosmos/omnia, sure: worked out }]

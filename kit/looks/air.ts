@@ -32,6 +32,33 @@ export const THICK_AIR: Air = {
   clouds: 0,
 };
 
+/** Thin air with fine dust in it: hardly a veil, and a pale and dusty rim. */
+export const DUSTY_AIR: Air = {
+  scatters: [0.0012, 0.0016, 0.0026],
+  high: 0.0033,
+  haze: 0.022,
+  hazeHigh: 0.0026,
+  clouds: 0,
+};
+
+/** The haze over cloud that never opens. It lies low, and gives a soft and bright edge. */
+export const HAZE_OVER_CLOUD: Air = {
+  scatters: [0.016, 0.016, 0.015],
+  high: 0.0014,
+  haze: 0.05,
+  hazeHigh: 0.0012,
+  clouds: 0,
+};
+
+/** Haze as deep as a small body can hold it: orange below, and a thin blue veil far over that. */
+export const DEEP_HAZE: Air = {
+  scatters: [0.005, 0.008, 0.021],
+  high: 0.017,
+  haze: 0.036,
+  hazeHigh: 0.006,
+  clouds: 0,
+};
+
 /** The air between two looks: so much of the way from the one to the other. */
 export function airBetween(from: Air | undefined, to: Air | undefined, gone: number): Air | undefined {
   if (from === to || gone >= 1) return to;

@@ -1,0 +1,16 @@
+# The neighbourhood that the Sun goes round the galaxy with.
+#
+# Its axes are those of the Solar System, which lies right at its middle: up is the north pole of the ecliptic of 2000. So the
+# planets go round level in the picture, from the first look at them on.
+
+thing: block:cosmos/near-stars
+names:
+  - { name: The nearest stars, language: en }
+life: { start: { from: -13000000000, to: -12000000000 } }
+parent: block:cosmos/milky-way
+place: { orbit: { radius: 2.523e20, period: 230000000 years, zero: 2000-01-01 00:00 } }
+reach: 1.5e18
+frame: { lean: { by: 119.811, toward: 83.616 } }
+rank: 80
+flow: [{ pace: 1000000 years }]
+evidence: [{ source: block:cosmos/gravity-2019, sure: worked out }]
