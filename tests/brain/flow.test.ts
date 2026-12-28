@@ -3,7 +3,7 @@ import type { Id } from '../../contract/names.ts';
 import { addSpan, compareDates, type ExactDate, spanBetween, spanOf } from '../../contract/time/dates.ts';
 import { type ByFlow, isStill, STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
-import { flowIn, flownTo, paceOf } from '../../engine/brain/flow.ts';
+import { flowIn, flownTo, lineOfTime, paceOf } from '../../engine/brain/flow.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import { runTo } from '../../engine/brain/time.ts';
 import { flowed, flowOver, paceOn } from '../oracles/flow.ts';
@@ -59,8 +59,17 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       const view = anyView(lots);
       const flow = flowOver(world, view);
       expect(flowIn(known, view), JSON.stringify(view)).toEqual(flow);
-      const whose = flowing.find((thing) => thing.flow === flow)?.id ?? 'none';
+      const owner = flowing.find((thing) => thing.flow === flow);
+      const whose = owner?.id ?? 'none';
       count.set(whose, (count.get(whose) ?? 0) + 1);
+      // The line of time goes over the whole life of its thing, as far as the release does.
+      const { start: born, end: gone } = owner?.life ?? {};
+      expect(lineOfTime(known, view)).toEqual({
+        of: owner?.id ?? world.things.find(({ parent }) => parent === undefined)?.id,
+        from: born && compareDates(born.date, start) > 0 ? born.date : start,
+        to: gone && compareDates(gone.date, present) < 0 ? gone.date : present,
+        flow,
+      });
     }
     // Whatever a recipe gives counts for something. Only where the root has no flow does a view ever come to none.
     const hasRoot = flowing.some(({ parent }) => parent === undefined);

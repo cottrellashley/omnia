@@ -1,4 +1,5 @@
 import { readWorld } from '../../../contract/world.ts';
+import type { Named } from '../../../engine/act/notices.ts';
 import { keepChip } from '../../../engine/gpu/keep.ts';
 import { runEngine } from '../../../engine/run/run.ts';
 import { whenStarted } from '../../../engine/run/threads.ts';
@@ -25,6 +26,12 @@ const WORLDS = {
   two: [dryOfTwo, farOfTwo, materialsOfTwo, releaseOfTwo, twinsOfTwo],
 };
 
+/** What is told to be in every picture of the first world: the globe in the middle, and a mark before it. */
+const NAMES: readonly Named[] = [
+  { thing: 'block:one/home', name: 'A globe', at: [0, 0], radius: 0.4, strength: 1 },
+  { thing: 'block:one/moon', name: 'A mark', at: [-0.2, -0.1], radius: 0.02, strength: 1 },
+];
+
 /** The instant at which each picture was worked out, for the test to look at. */
 const plans: number[] = [];
 Object.assign(globalThis, { plans });
@@ -32,12 +39,14 @@ Object.assign(globalThis, { plans });
 whenStarted(({ port }) => {
   runEngine(port, ({ release }) => {
     const { searchParams } = new URL(import.meta.url);
-    const recipes = WORLDS[release.includes('/two/') ? 'two' : 'one'];
+    const name = release.includes('/two/') ? 'two' : 'one';
+    const recipes = WORLDS[name];
     const { world } = readWorld(recipes.map((text, at) => ({ path: `${at}.yaml`, text })));
     if (!world) throw new Error('The recipes of the tiny world are not sound.');
     return partsOn(world, {
       root: Number(searchParams.get('root')),
       way: Number(searchParams.get('way')),
+      ...(name === 'one' && { names: NAMES }),
       show() {
         plans.push(performance.now());
         return 'all';

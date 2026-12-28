@@ -66,7 +66,7 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 
 - **The paint has a grain.** It makes a wash up to 8% lighter or darker in broad blots, 0.074 of the picture wide, and up to 6% in small ones, 0.019 wide. The blots lie on the things and move with them. As the eye comes closer, smaller ones take over from the larger.
 - **Glass is a dark blue wash** with two slanted lights across it.
-- **From afar woods and towns get back their own colour.** A satellite sees them through the air, and sees leaves, roofs and streets through each other, so both come out grey.
+- **From afar woods and towns get back their own colour.** A satellite sees them through the air, and sees leaves, roofs and streets through each other, so both come out grey. `kit/shaders/living.wgsl` says how much they get back, from space and in ink ([D-0075](decisions/0075-the-ground-round-new-york.md)).
 
 **Water is laid in long strokes in the way of the wind.** Broad ones are 0.42 of the picture long and fine ones 0.06. They go between #497583 and #629199. Along a shore the water is paler, #6FA0A2, and far out it is darker by a fifth. A ship draws a white wake.
 
