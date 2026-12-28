@@ -113,7 +113,14 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A stand-in | What a view shows while the chosen thing is not there |
 | A mark | The small sign of a thing that is too far away, or passed too fast, to be drawn in full. Also a ring of light round a thing that the page asked to have marked |
 | The look | The inked, lit and toned style of every picture |
-| A stroke | One inked line of the look. It belongs to a thing |
+| A stroke | One pull of the pen: a gentle curve with a start, a bend and an end. It belongs to a thing or to the ground, and never to the screen |
+| The sheet | What a picture is drawn on. It is white paper by day, and dark at night and in space |
+| A wash | Thin colour laid on the sheet. It says what colour a thing has, and where the light falls |
+| An outline | The stroke along an edge between a side of a thing that is seen and one that is hidden |
+| A crease | The stroke along an edge between two sides that are both seen |
+| A row of shade | One of many strokes side by side that show where no light falls |
+| To stray, to jump | A stroke strays by how far it lies from its place on its thing. It jumps by how much that changes from one picture to the next |
+| The four marks | How a picture shows that a thing is typical, or an example, or slowed, or an idea that nobody has tested |
 | A look for speed | What a thing shows when time runs too fast for it to be drawn as it is |
 
 ## What the engine says and takes
@@ -140,6 +147,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A stack | What draws a picture: the browser, the chip, the system and the sort of processor. Two stacks may round a colour differently, so each has last pictures of its own |
 | The rig | The page that measures speed on a real laptop and writes a file of numbers. The owner knows it as the measuring page |
 | A trial | One measurement by the rig, with a number that would mean "change the design" |
+| A film | A short way through the look, drawn live, and the same every time. The rig plays the town twice and the cloud of the Sun once |
 | A file of numbers | What one run of the rig has read, and on which laptop, browser and engine |
 | The line | The network between a visitor's machine and where the pages are kept |
 | The bench | The page that shows one asset alone, with what it costs |

@@ -1,8 +1,10 @@
 import { openChip } from '../../engine/gpu/chip.ts';
 import type { Start } from '../../engine/run/threads.ts';
+import { FILMS, type FilmName } from '../look/films.ts';
 import { type ChipSeen, seeChip } from './about.ts';
 import { type Bench, openScreen } from './bench.ts';
 import { fromShared, type Stretch } from './clock.ts';
+import { play } from './journeys/films.ts';
 import plain from './journeys/plain.yaml?raw';
 import { type Ridden, ride } from './journeys/ride.ts';
 import { journeyIn } from './journeys/way.ts';
@@ -32,7 +34,7 @@ const TRIALS = {
 } satisfies Record<Exclude<TrialName, 'first'>, Trial>;
 
 /** What each thing that the page can ask for gives back. */
-export interface Answers extends Record<keyof typeof TRIALS, Readings> {
+export interface Answers extends Record<keyof typeof TRIALS, Readings>, Record<FilmName, Ridden> {
   readonly 'the chip': ChipSeen;
   readonly 'the journey': Ridden;
   /** From having a chip again to having the picture again, in milliseconds. */
@@ -97,7 +99,11 @@ export function serve({ canvas, port }: Start): void {
 function workOf(task: Exclude<Task, 'a lost chip'>, bench: Bench): Promise<Answers[Task]> {
   if (task === 'the chip') return seeChip(bench);
   if (task === 'the journey') return ride(bench, journeyIn(plain));
-  return TRIALS[task](bench);
+  return isFilm(task) ? play(bench, task) : TRIALS[task](bench);
+}
+
+function isFilm(task: Task): task is FilmName {
+  return FILMS.some((film) => film === task);
 }
 
 /** Opens a chip for one task alone, so that nothing of the task before is left on it. */

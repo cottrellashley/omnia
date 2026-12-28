@@ -1,5 +1,6 @@
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { makeTimers, timesFrom } from '../../engine/gpu/timers.ts';
+import { randomWholes } from '../random.ts';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -17,14 +18,33 @@ test('each pass is timed from its start to its end, and the picture from its fir
   });
 });
 
-test('passes that overlap are not added up', () => {
-  const times = timesFrom(at(0, 3_000_000, 1_000_000, 2_000_000), ['surfaces', 'light']);
-  expect(times).toEqual({ from: told(0), until: told(3), whole: 3, passes: { surfaces: 3, light: 1 } });
+test('where two passes run at once, the moment counts for the one that started first', () => {
+  const inside = timesFrom(at(0, 3_000_000, 1_000_000, 2_000_000), ['surfaces', 'light']);
+  expect(inside).toEqual({ from: told(0), until: told(3), whole: 3, passes: { surfaces: 3, light: 0 } });
+  const beyond = timesFrom(at(0, 3_000_000, 1_000_000, 5_000_000), ['surfaces', 'light']);
+  expect(beyond).toEqual({ from: told(0), until: told(5), whole: 5, passes: { surfaces: 3, light: 2 } });
+});
+
+test('the passes add up to the moments in which the chip was at work, however they overlap', () => {
+  const random = randomWholes(11n);
+  for (let round = 0; round < 500; round += 1) {
+    const spans = Array.from({ length: random(1, 6) }, () => {
+      const start = random(0, 30);
+      return [start, start + random(0, 12)] as const;
+    });
+    const names = spans.map((_, pass) => `pass ${pass}`);
+    const times = timesFrom(at(...spans.flat().map((instant) => 1e6 * instant)), names);
+    const isAtWork = (moment: number) => spans.some(([start, end]) => start <= moment && moment < end);
+    const atWork = Array.from({ length: 42 }, (_, moment) => moment).filter(isAtWork).length;
+    const each = Object.values(times?.passes ?? {});
+    expect(Math.min(...each)).toBeGreaterThanOrEqual(0);
+    expect(each.reduce((sum, ms) => sum + ms, 0)).toBeCloseTo(atWork, 6);
+  }
 });
 
 test('a picture starts with whichever of its passes the chip took up first', () => {
   const times = timesFrom(at(500_000, 2_000_000, 0, 1_000_000), ['surfaces', 'light']);
-  expect(times).toEqual({ from: told(0), until: told(2), whole: 2, passes: { surfaces: 1.5, light: 1 } });
+  expect(times).toEqual({ from: told(0), until: told(2), whole: 2, passes: { surfaces: 1, light: 1 } });
 });
 
 test('a pass that ends before it starts leaves the picture untimed', () => {

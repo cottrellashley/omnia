@@ -2,21 +2,22 @@
 
 Last updated: 28 December 2026.
 
-**The engine is not built.** The plan, the one command, the contract at version 0, the oracles, the first records of two tiny worlds, the chip layer, the rig, the photographs, the cook and the brain are in place. The rig is the page that measures speed. It is at a public link, and neither measure laptop has run it yet. The cook makes the pages of both tiny worlds. The brain says for any view what is to be drawn from them, and nothing draws it yet. The other changes up to 13 are being built side by side.
+**The engine is not built.** The plan, the one command, the contract at version 0, the oracles, the first records of two tiny worlds, the chip layer, the rig, the photographs, the cook and the brain are in place. The rules of the look are written and drawn on a page that is thrown away later, and the owner has not judged them yet. The rig is the page that measures speed. It is at a public link, and neither measure laptop has run it yet. The cook makes the pages of both tiny worlds. The brain says for any view what is to be drawn from them, and nothing draws it yet. The other changes up to 13 are being built side by side.
 
 ## Now
 
 | | |
 |---|---|
 | Milestone | 0, the instruments |
-| Next changes | [0006: The look, on paper and moving](changes/0006-the-look-moving.md), [0010: The loader](changes/0010-the-loader.md), [0011: The actions and a plain page](changes/0011-actions-and-page.md) and [0012: A globe from afar](changes/0012-surface-far.md), side by side. Each comes into `main` when it is ready |
+| Next changes | [0010: The loader](changes/0010-the-loader.md), [0011: The actions and a plain page](changes/0011-actions-and-page.md) and [0012: A globe from afar](changes/0012-surface-far.md), side by side. Each comes into `main` when it is ready. [0006: The look](changes/0006-the-look-moving.md) is built, and ends once the owner has judged it and both laptops have run it |
 | The one command | Built. It checks the style, the types, the folder lines, the two scans, that nothing waits, the limits, the gates and the links, runs every test, draws pictures on a software chip, and holds each photograph against its last picture |
-| The rig | Built, in `apps/rig`, and published at https://omnia-zeta-six.vercel.app/rig/. It runs eleven trials, a journey and the loss of the chip, and ends in one file of numbers. It has run on a software chip, and twice on a MacBook Pro that is no measure laptop |
+| The rig | Built, in `apps/rig`, and published at https://omnia-zeta-six.vercel.app/rig/. It runs eleven trials, a journey, the loss of the chip and the films of the look, and ends in one file of numbers. It has run on a software chip, and twice on a MacBook Pro that is no measure laptop |
 | Measured numbers | None. Every limit in [limits.md](limits.md) is a proposal, and so are the eleven numbers that would change the design |
 | The contract | Version 0 is written: exact time, the records of a recipe, the view, its link and whether it fits the release, the tiles of a globe, the header of a page, and an entry of the directory. It stays at version 0 until milestone 1 ends |
 | The photographs | Built, in `tests/photographs`. One view is on the list, the lit ball. Its last picture is kept for one stack so far, the software chip on 64-bit Linux, which GitHub uses too |
 | The cook | Built, in `cook/`. `npm run check` reads the recipes of a world, and `npm run cook` turns them into pages, each a file. It cuts maps into tiles, levels and keys, makes what a parent holds of its children, writes the directory, and proves that every date and every width has an answer. Lines along the ground, effects, journeys and sources have no page yet |
 | The brain | Built, in `engine/plan` and `engine/brain`. It turns a view into a plan: what is there, where it lies, how strong it shows, which tiles are read at which level and date, what lights it, and which pages are missing. It also says what a click, a drag, a zoom and a date make of a view, and what to ask for next. It runs without a chip |
+| The look | Its rules are written in [look.md](look.md), and drawn in three stills and two films, at https://omnia-zeta-six.vercel.app/look/. All of it is a proposal until the owner has judged it, and no laptop has timed it. The page is in `apps/look` and is thrown away later. The engine draws no look yet |
 | The oracles | Fourteen are written, in `tests/oracles`: what exists at a date, what a ball and its ground are at a date, what a view is about at a date, the pin and the eye, what lies inside an outline, what the layers of a map show, what the plates carry, the picture of a view, what a click, a drag, a zoom and another date do to a view, what a hand on the picture does, what a journey shows between two stops, how much shows of what stands in front, cover, and the tiles of a view |
 | The chip layer | Built, in `engine/gpu` and `engine/run`: the device and what happens when it is lost, pools, passes with their timers, and a worker or the page to draw from. It has run on a software chip only |
 | The loader | Its first part is built, in `engine/load`: the order, the gauge, the fetchers in their workers, and the faults that can be switched on. It has run over an imitated line, and in the pinned Chrome against a host on the same machine. The rest of [change 0010](changes/0010-the-loader.md) joins it to the pages of the cook and to the brain |
@@ -24,7 +25,15 @@ Last updated: 28 December 2026.
 
 ## What there is to see
 
-The first picture is one lit ball, drawn by the software chip. It stands for nothing in any world, and shows no look. It proves that a picture gets from the engine to a screen.
+**The look, as it is proposed.** A town at the fixed tilt, a globe, and a sky with a galaxy in it. Code drew all three on the software chip. The town and the cloud of the Sun can be seen moving at https://omnia-zeta-six.vercel.app/look/, in Chrome on a computer. [look.md](look.md) shows the town by night, at four widths and through its years.
+
+![A small town on a river, late in the afternoon, in ink and pale washes, with long hatched shadows](look/town.jpg)
+
+![A globe in ink and pale washes, with the line between day and night across it, and the lamps of cities on the dark side](look/globe.jpg)
+
+![A galaxy with two bright arms, drawn in short pale strokes on a dark sheet, with three small ones far behind it](look/sky.jpg)
+
+**The engine itself draws no look yet.** Its first picture is one lit ball, drawn by the software chip. It stands for nothing in any world. It proves that a picture gets from the engine to a screen.
 
 ![One lit ball with painted bands, on a dark ground](pictures/lit-ball.png)
 
@@ -38,10 +47,10 @@ Nothing here stops the next changes from being built. These are needed before th
 
 | Needed | Before | In plain words |
 |---|---|---|
-| A run of the measuring page on the M1 MacBook Air | Change 0006 can end, and again at the end of part 1a | Plug the laptop in, and close every other program. Open https://omnia-zeta-six.vercel.app/rig/ in Chrome. Write which laptop it is, press Start, and leave it alone for about seven minutes, until the page says that it has finished. Press "Save the file", and give the file to the agent. [measurements/README.md](measurements/README.md) has the same steps in full |
+| A run of the measuring page on the M1 MacBook Air | Change 0006 can end, and again at the end of part 1a | Plug the laptop in, and close every other program. Open https://omnia-zeta-six.vercel.app/rig/ in Chrome. Write which laptop it is, press Start, and leave it alone for about eleven minutes, until the page says that it has finished. Press "Save the file", and give the file to the agent. [measurements/README.md](measurements/README.md) has the same steps in full |
 | The exact Windows laptop that is to be the measure | Change 0006 can end | Tell the agent its maker and model, its processor, how its memory is fitted, and how many times a second its screen refreshes. It needs an Intel or AMD processor and no separate graphics chip |
 | The same run on that Windows laptop | Change 0006 can end, and again at the end of part 1a | The same steps as on the MacBook Air |
-| The owner's eye on the stills and the two films | Change 0006 can end | Look, and say whether the look is right |
+| The owner's eye on the stills and the two films | Change 0006 can end | Look at the three stills above. Then open https://omnia-zeta-six.vercel.app/look/ in Chrome and watch the town, and https://omnia-zeta-six.vercel.app/look/?show=cloud for the cloud of the Sun. Say whether the look is right, or what feels wrong |
 
 [open-questions.md](open-questions.md) holds everything else that is the owner's to decide, with the answer that the design has taken as assumed for each.
 
@@ -66,6 +75,7 @@ Nothing here stops the next changes from being built. These are needed before th
 - **Gate 14, the scans.** Both run at every change, on the contract and on the first code of the engine. The rest of the gate is not due yet.
 - **Gate 16, on time.** The instrument that will measure it is built. The gate passes only by runs on the two measure laptops.
 - **Gate 9, nothing waits.** The rule is a check of the one command. The run with slow data comes with change 0010, and the one with slow shaders with change 0012.
+- **Gate 20, the ink holds still.** The measure is built, and the town on the throwaway page passes by it on the software chip. The strokes that the engine draws itself come in part 1b.
 - No other gate has been run.
 
 ## Log
@@ -74,6 +84,7 @@ One line for each change, newest first. The agent that does a change adds its li
 
 | Date | Change | What happened |
 |---|---|---|
+| 28 December 2026 | [0006](changes/0006-the-look-moving.md), all but what needs the owner | The look, on paper and moving. [look.md](look.md) has the rules of the ink, so that whoever draws something new draws it in the same way. A town can be watched from 2 km down to one wall, through its years, by day and by night, and so can the cloud that becomes the Sun. Strokes belong to things and hold still: 95% of them stray by at most 0.2 pixels through the whole film, where 0.5 are allowed. Outlines on the ground are prepared, because the tilt never changes, and none is looked for in a finished picture. The rig plays both films. The strokes of a dense town are too heavy to be sent one by one, and that is to be settled in part 1b. Decision note [D-0026](decisions/0026-the-rules-of-the-ink.md) |
 | 28 December 2026 | [0009](changes/0009-the-brain.md) | The brain. For any view it says what is to be drawn, out of what is held, and what is missing. 10,000 changes of date, choice and width at once lose nothing. Three routes to 1,000 views give plans that are equal field by field. A click changes nothing that is seen, and so the view holds one more word, for what was chosen before. A planet that leans now turns over seven doublings of the zoom and not over two. Decision notes [D-0024](decisions/0024-what-shows-on-the-way-in.md) and [D-0025](decisions/0025-what-a-click-keeps-and-what-a-plan-holds.md) |
 | 28 December 2026 | [0007](changes/0007-photographs.md) | The photographs. Each picture on a list is held against the last one that was approved, and not one pixel may differ. The first is the lit ball. A shift of one pixel, and one step in 8 bits over 1% of a picture, each turn the one command red. One command, `npm run approve`, replaces a picture on purpose. The comparison that comes with the test tool was tried first, and as it comes it let changes through. Decision note [D-0021](decisions/0021-the-photographs.md) says when two pictures are the same, and what is kept for each stack |
 | 28 December 2026 | [0008](changes/0008-the-cook.md) | The cook. The recipes of a world become pages: 3,104 for the first tiny world and 2,761 for the second, 4 MB each, in about 5 seconds on a machine in the cloud. A tile holds distances to an outline, so it stays clean where it is enlarged or goes over into another. Each thing has a page that says all that a view of it needs to know first. A hole of one nanosecond and one step of zoom is found, and named with its thing, its dates and its widths. The same recipes give the same pages on two sorts of processor. By the sums, a real history of ice does not fit this form, and that is to be settled before milestone 2. Decision notes [D-0023](decisions/0023-pages-and-grids-of-distances.md) and [D-0032](decisions/0032-the-directory-cover-and-the-record.md) |

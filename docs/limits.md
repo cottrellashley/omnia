@@ -169,4 +169,5 @@ In another picture it is the same share of the short side. So in a small picture
 | The seconds that `tools/prove` takes for each changed entry | Recorded from part 1a |
 | How far a photograph from a laptop may be from its last picture | The end of part 1a, once the same view has been drawn there twice |
 | The number of looks in one release, and the time to build them | Part 1b |
+| The bytes that the strokes of one tile may take on the line. In the moving town of milestone 0, packed one by one, they take up to 146 KiB ([D-0026](decisions/0026-the-rules-of-the-ink.md)) | Part 1b |
 | The bending of light round a black hole | Before milestone 3 |

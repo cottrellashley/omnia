@@ -1,7 +1,7 @@
 # D-0008: Strokes live on things, drawings change at bands, ink is drawn at the screen's size
 
 - Date: 28 December 2026
-- Status: proposed. The moving town of milestone 0 confirms it or changes it, before any limit is set
+- Status: proposed. The moving town is drawn, and holds on the software chip. [D-0026](0026-the-rules-of-the-ink.md) says what it showed and what it changes here: every outline is prepared, where on the thing a pixel lies needs no bytes, and a band begins by the size of its parts. The two measure laptops and the owner's eye still have to confirm it
 - Decided by: the designer
 - Raised by: review, blocking fix 2 (all three reviewers)
 

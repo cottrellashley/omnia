@@ -14,10 +14,11 @@ import {
 import { type LineFault, readRecipes } from '../../contract/recipes.ts';
 import type { AboutChip } from '../../engine/gpu/chip.ts';
 import type { Thread } from '../../engine/run/threads.ts';
-import type { Ride } from './journeys/ride.ts';
+import type { PartRead, Ride } from './journeys/ride.ts';
 import type { Browser } from './machine.ts';
 import type { Gap, Rhythm } from './pictures.ts';
 import type { Spread } from './spread.ts';
+import type { Strays } from './strays.ts';
 import { type Readings, TRIALS, type TrialName } from './trials/trial.ts';
 
 /** The one name of this form of file, and its version. The version goes up when an older file can no longer be read. */
@@ -184,6 +185,9 @@ const numbers = record<Numbers>({
       held: positive,
       causes: record<JourneyRead['causes']>({ engine: whole, system: whole }),
       gaps: list(gap, 0),
+      parts: optional(list(record<PartRead>({ shows: text, needed: spread, passes: byName(spread) }), 0)),
+      shares: optional(record<Required<JourneyRead>['shares']>({ surfaces: spread, ink: spread })),
+      strokes: optional(record<Strays>({ stray: spread, jump: spread })),
     }),
     0,
   ),
