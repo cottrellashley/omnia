@@ -3,6 +3,7 @@ import type { GroundOutside, LayerOutside, Substance } from '../../contract/outs
 import { NO_PLATE } from '../../contract/places.ts';
 import { pairOf } from '../../contract/plane.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
 import type { Need, RestsOn } from '../plan/plan.ts';
 import type { PartOfBuilding } from '../plan/shapes.ts';
@@ -151,14 +152,13 @@ function metOf(
 }
 
 /**
- * While something is watched for as short as anything may last, nobody whom the line meets crosses more than this share of
- * the picture. Else whoever goes in on a street would come to everybody in turn who passes there.
+ * How fast somebody may go to be met, in metres a second. In the shortest time for which anything still shows they cross no
+ * more than a small share of the picture. Else whoever goes in on a street would come to everybody in turn who passes there.
+ * While the clock stands still, so does everybody.
  */
-const GOES_BY = 1 / 50;
-
-/** How fast somebody may go to be met, in metres a second. While the clock stands still, so does everybody. */
 function fastestIn(metre: number, shortest: number): number {
-  return shortest === 0 ? Number.POSITIVE_INFINITY : GOES_BY / (metre * shortest);
+  const { crossesAtMostOneIn } = limits.pictures.underMiddle;
+  return shortest === 0 ? Number.POSITIVE_INFINITY : 1 / (crossesAtMostOneIn * metre * shortest);
 }
 
 /** What a part is made of, by what its ground says of all that look like it. */

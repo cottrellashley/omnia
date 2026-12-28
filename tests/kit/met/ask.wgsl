@@ -10,7 +10,8 @@ override CROWN: u32 = 0;
 fn crown(@builtin(global_invocation_id) at: vec3u) {
   let side = textureDimensions(painted).x;
   if any(at.xy >= vec2u(side)) { return; }
-  pixels[at.y * side + at.x] = pack4x8unorm(textureLoad(painted, at.xy, CROWN, 0));
+  let steps = vec4u(round(saturate(textureLoad(painted, at.xy, CROWN, 0)) * 255));
+  pixels[at.y * side + at.x] = steps.x | (steps.y << 8) | (steps.z << 16) | (steps.w << 24);
 }
 
 struct Walks {
