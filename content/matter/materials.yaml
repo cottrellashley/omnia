@@ -54,3 +54,9 @@ material: turf
 names: [{ name: Turf, language: en }]
 states: [{ state: solid, sample: block:matter/turf/block }]
 evidence: [{ source: block:matter/source/shoots-of-a-lawn, sure: measured }]
+
+---
+material: sand
+names: [{ name: Sand, language: en }]
+states: [{ state: solid, sample: block:matter/sand/block }]
+evidence: [{ source: block:matter/source/sand-of-long-island, sure: measured }]

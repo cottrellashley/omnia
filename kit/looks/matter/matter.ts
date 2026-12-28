@@ -10,6 +10,7 @@ import livingCode from './living.wgsl?raw';
 import luminousCode from './luminous.wgsl?raw';
 import matterCode from './matter.wgsl?raw';
 import metalCode from './metal.wgsl?raw';
+import sandCode from './sand.wgsl?raw';
 import strewnCode from './strewn.wgsl?raw';
 import woodCode from './wood.wgsl?raw';
 
@@ -46,6 +47,7 @@ const LOOKS = [
   'stony',
   'leafy',
   'dewy',
+  'frosted',
 ] as const;
 
 /** The number that shaders know a look by. One that the kit does not have shows as the plain one. */
@@ -82,6 +84,7 @@ ${patterns.map((name) => `    case ${name.toUpperCase()}: { return ${name}(speck
     { file: 'kit/looks/matter/wood.wgsl', code: woodCode },
     { file: 'kit/looks/matter/earth.wgsl', code: earthCode },
     { file: 'kit/looks/matter/strewn.wgsl', code: strewnCode },
+    { file: 'kit/looks/matter/sand.wgsl', code: sandCode },
     { file: 'kit/looks/matter/leaf.wgsl', code: leafCode },
     { file: 'kit/looks/matter/drop.wgsl', code: dropCode },
     { file: 'kit/looks/matter/matter.ts', code },
