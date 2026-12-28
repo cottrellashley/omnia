@@ -86,18 +86,78 @@ test('a body has the same colour as a ball and as a point of light', { timeout: 
   }
 });
 
+/** One body that fills the picture, from four sides, a quarter of a turn apart. */
+async function roundAbout(look: string, light?: { watts: number; kelvin: number }): Promise<Light[][]> {
+  const sides: Light[][] = [];
+  for (const [cos, sin] of [
+    [1, 0],
+    [0, 1],
+    [-1, 0],
+    [0, -1],
+  ] as const) {
+    const axes = [0, 1, 2].map((row) => {
+      const [along = 0, beside = 0, up = 0] = AXES[row] ?? [];
+      return [cos * along - sin * beside, sin * along + cos * beside, up];
+    }) as unknown as AxesSeen;
+    const body = ballWith(ballAt(look, [0, 0, 0], 0.45), { look, axes, ...(light && { light }) });
+    const lamps = light ? [] : [lampAt('lamp', [-50, 30, 80], 0.1)];
+    sides.push(...(await lightFrom(planByHand({ things: [body], lamps }))));
+  }
+  return sides;
+}
+
 describe('the face of a star', { timeout: PATIENCE }, () => {
+  const light = { watts: 1, kelvin: 5800 };
+  /** How bright the middle of a side is in red, and which share of all sides has less than so much of that. */
+  const spotsOn = (sides: readonly Light[][]) => {
+    const [bright] = meanOf(
+      sides.flatMap((pixels) => pixels.slice(0.45 * pixels.length, 0.55 * pixels.length)),
+    );
+    const all = sides.flat();
+    return all.filter(([red = 0]) => red < 0.4 * (bright ?? 0)).length / all.length;
+  };
+
   test('is dimmer and redder toward its edge, and has a few dark spots', async () => {
-    const light = { watts: 1, kelvin: 5800 };
-    const star = ballWith(ballAt('star', [0, 0, 0], 0.45), { look: 'star', axes: AXES, light });
-    const [pixels = []] = await lightFrom(planByHand({ things: [star] }));
-    const middle = meanOf(pixels.slice(Math.floor(0.45 * pixels.length), Math.floor(0.55 * pixels.length)));
-    const edge = meanOf([...pixels.slice(0, 2000), ...pixels.slice(-2000)]);
-    const [bright, dim] = [middle[0] ?? 0, edge[0] ?? 0];
-    expect(dim).toBeLessThan(0.8 * bright);
-    expect((edge[2] ?? 1) / dim).toBeLessThan((middle[2] ?? 0) / bright);
-    const spots = pixels.filter(([red = 0]) => red < 0.4 * bright).length / pixels.length;
-    expect(spots).toBeGreaterThan(0.0003);
-    expect(spots).toBeLessThan(0.02);
+    const sides = await roundAbout('star', light);
+    for (const pixels of sides) {
+      const middle = meanOf(pixels.slice(0.45 * pixels.length, 0.55 * pixels.length));
+      const edge = meanOf([...pixels.slice(0, 2000), ...pixels.slice(-2000)]);
+      const [bright, dim] = [middle[0] ?? 0, edge[0] ?? 0];
+      expect(dim).toBeLessThan(0.8 * bright);
+      expect((edge[2] ?? 1) / dim).toBeLessThan((middle[2] ?? 0) / bright);
+    }
+    expect(spotsOn(sides)).toBeGreaterThan(0.0003);
+    expect(spotsOn(sides)).toBeLessThan(0.02);
+  });
+
+  test('has more spots and is redder where the star is young', async () => {
+    const [grown, young] = [await roundAbout('star', light), await roundAbout('young star', light)];
+    expect(spotsOn(young)).toBeGreaterThan(3 * spotsOn(grown));
+    const [redOf, greenOf] = [0, 1].map((part) => (sides: Light[][]) => meanOf(sides.flat())[part] ?? 0) as [
+      (sides: Light[][]) => number,
+      (sides: Light[][]) => number,
+    ];
+    expect(greenOf(young) / redOf(young)).toBeLessThan((0.95 * greenOf(grown)) / redOf(grown));
   });
 });
+
+test(
+  'land without plants has no green on it, and is otherwise like land that has them',
+  async () => {
+    const greens = (sides: readonly Light[][]) => {
+      const all = sides.flat();
+      return (
+        all.filter(([red = 0, green = 0, blue = 0]) => green > 1.05 * red && green > blue).length / all.length
+      );
+    };
+    const [grown, bare] = [await roundAbout('land'), await roundAbout('bare land')];
+    expect(greens(grown)).toBeGreaterThan(0.03);
+    expect(greens(bare)).toBeLessThan(0.001);
+    const [lighter, darker] = [meanOf(bare.flat()), meanOf(grown.flat())];
+    for (const part of [0, 1, 2]) {
+      expect((lighter[part] ?? 0) / (darker[part] ?? 1)).toBeGreaterThan(0.8);
+      expect((lighter[part] ?? 0) / (darker[part] ?? 1)).toBeLessThan(1.6);
+    }
+  },
+  PATIENCE,
+);
