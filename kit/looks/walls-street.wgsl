@@ -14,11 +14,20 @@ fn with_stone(wall: Painted, on: OnWall, stone: vec3f) -> Painted {
     let last = floors.y - on.cell.y;
     courses += band(on.at.y, last - 0.3, last + 0.12, on.pixel.y);
   }
-  return covered_by(covered_by(wall, stone, 0.75 * foot), stone * 1.1, 0.8 * saturate(courses));
+  let faced = covered_by(wall, mix(on.colour, stone, 0.75), foot);
+  return covered_by(faced, mix(on.colour, stone * 1.1, 0.8), saturate(courses));
 }
 
 // The ledge that closes a front at its top, on small blocks, and the shade under it.
 fn with_ledge(wall: Painted, on: OnWall, stone: vec3f) -> Painted {
+  let close = close_to(on);
+  if close == 0 { return with_flat_ledge(wall, on, stone); }
+  let deep = with_deep_ledge(wall, on, stone);
+  if close == 1 { return deep; }
+  return mixed(with_flat_ledge(wall, on, stone), deep, close);
+}
+
+fn with_flat_ledge(wall: Painted, on: OnWall, stone: vec3f) -> Painted {
   let top = on.walls.y;
   let high = top - on.floors.y;
   let ledge = band(on.at.y, top - 0.6 * high, top + 0.1, on.pixel.y);
@@ -50,7 +59,7 @@ fn with_shops(wall: Painted, on: OnWall) -> Painted {
   let sign = stripe(at, 0.04, 0.96, wide) * band(on.at.y, 0.69 * high, 0.88 * high, on.pixel.y);
   let cloth = stripe(at, 0.03, 0.97, wide) * band(on.at.y, 0.52 * high, 0.76 * high, on.pixel.y) * step_of(shop.y, 0.62, known);
 
-  let front = covered_by(wall, wall.colour * 0.8, foot);
+  let front = covered_by(wall, mix(on.colour, stone_beside(on.colour), 0.4) * 0.8, foot);
   var colour = mix(front.colour, vec3f(0.025, 0.027, 0.03), pane);
   colour = mix(colour, front.colour, bars);
   colour = mix(colour, mix(vec3f(0.14, 0.13, 0.13), sign_of(shop.x), known), 0.9 * sign);
@@ -59,7 +68,7 @@ fn with_shops(wall: Painted, on: OnWall) -> Painted {
   // Three of four shops leave a lamp on at night.
   let warm = mix(vec3f(1, 0.8, 0.54), vec3f(0.85, 0.93, 1), step(0.7, shop.x));
   let gives = warm * (clear + 0.3 * sign * step_of(shop.x, 0.5, known)) * mix(0.75, step(0.25, shop.z), known);
-  return Painted(colour, max(front.glass, 0.95 * clear), front.gives + gives, front.open * (1 - 0.25 * cloth));
+  return Painted(colour, max(front.glass, 0.95 * clear), front.gives + gives, front.open * (1 - 0.25 * cloth), front.lamp);
 }
 
 // Whether a share by chance is over a limit. Where the eye has lost the single pieces, it is how many of them are.
@@ -83,6 +92,20 @@ fn cloth_of(share: f32) -> vec3f {
 // Boxes that cool a room, in the lower half of a window here and there, with their shade under them.
 fn with_air_units(wall: Painted, on: OnWall, window: Window) -> Painted {
   if on.own.z < 0.35 { return wall; }
+  let close = close_to(on);
+  if close == 0 { return with_flat_air_units(wall, on, window); }
+  // It stands on the sill, and most of it hangs out over the street.
+  let foot = middle_of(window, on) - vec2f(0, (window.ends.y - window.begins.y) / 2 * on.cell.y);
+  let unit = Block(foot + vec2f(0, 0.2), vec2f(0.32, 0.2), 0.3);
+  let is_one = has_floors(on) * step(0.72, on.chance.z);
+  let slats = 1 - 0.22 * stripe(on.at.y / 0.034, 0, 0.4, on.pixel.y / 0.034) * (1 - lost(on.pixel.y / 0.034));
+  let shaded = shaded_by(wall, on.here, unit, is_one, on);
+  let boxed = with_block(shaded, on.here, unit, vec3f(0.46, 0.46, 0.44) * slats, is_one, on);
+  if close == 1 { return boxed; }
+  return mixed(with_flat_air_units(wall, on, window), boxed, close);
+}
+
+fn with_flat_air_units(wall: Painted, on: OnWall, window: Window) -> Painted {
   let is_one = has_floors(on) * mix(step(0.72, on.chance.z), 0.28, on.lost);
   let high = 0.42 / on.cell.y;
   let half = 0.33 / on.cell.x;
