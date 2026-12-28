@@ -217,3 +217,80 @@ detail: 1
 heading: 20
 heights: { apart: 20, rows: [[9, 9, 9], [9, 0.5, 9], [9, 9, 30]] } # says: This lies over the ground of "block:good/town" in good.yaml:188, and the two give different heights: 15 m to the east and 13 m to the south of its middle, this lies at 20 m, and that one at 0.6 m. Give both the same heights where they meet, or move them apart.
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A yard that lies outside of its house, one that is larger than it, and a foot that crosses itself
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+styles: [{ name: hut, walls: planks, roof: { shape: gabled, look: tar } }]
+buildings:
+  - style: hut
+    outline: [[0, 0], [9, 0], [9, 9], [0, 9]]
+    yards: [[[2, 2], [4, 2], [4, 4]], [[7, 2], [14, 2], [14, 4], [7, 4]]] # says: More than half of this yard lies outside of its building. A yard is a hole in the building round it. Move it, or leave it out.
+    height: 4
+  - style: hut
+    outline: [[20, 0], [29, 0], [29, 9], [20, 9]]
+    yards: [[[19, -1], [30, -1], [30, 10], [19, 10]]] # says: This yard holds 121 square metres, and the line round the building 81, so nothing would be left to build. Correct one of the two lines.
+    height: 4
+  - { style: hut, outline: [[0, 20], [9, 20], [0, 28], [9, 28]], height: 4 } # says: This line crosses itself at [4.5, 24], so part of the building would be inside out. Give the corners in order, as somebody meets them who walks round it.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A flat roof with a height, as if it had a slope
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+styles: [{ name: hut, walls: planks, roof: { shape: flat, look: tar } }]
+buildings: [{ style: hut, outline: [[0, 0], [9, 0], [0, 9]], height: 4, roof height: 3 }] # says: The style "hut" has a flat roof, and that has no height of its own. Leave "roof height" out, or give a style with another roof.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Walls and a roof made of nothing
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+styles:
+  - name: hut
+    walls: planks
+    material: nothing # says: "material" is "nothing". That word says that nothing is there. A building is made of something. Name that, or leave "material" out.
+    roof: { shape: flat, look: tar, material: nothing } # says: "material" is "nothing". That word says that nothing is there. A building is made of something. Name that, or leave "material" out.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A field whose corners lie in one row
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+layers:
+  - { name: field, look: field, shapes: [{ outline: [[0.1, 0.1], [0.7, 0.7], [30.3, 30.3]] }] } # says: Nothing lies inside this line. Give the corners in order. Something long and thin is given as "along", with a "width".
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Houses with their corners as a longitude and a latitude
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+styles: [{ name: hut, walls: planks, roof: { shape: flat, look: tar } }]
+buildings:
+  - { style: hut, outline: [[0, 0], [9, 0], [0, 9]], height: 4 }
+  - { style: hut, outline: [[3.0001, 3.0001], [3.0003, 3.0001], [3.0003, 3.0002]], height: 4 } # says: This building is 0.00020 m long, one of 2 here that are as small. A place on a ground is [east, north] in metres from its middle, and not a longitude and a latitude.
+  - { style: hut, outline: [[3.0005, 3.0001], [3.0007, 3.0001], [3.0007, 3.0002]], height: 4 }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A park with its corners as a longitude and a latitude
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+layers:
+  - name: parks
+    look: field
+    shapes: [{ outline: [[3.001, 3.001], [3.003, 3.001], [3.003, 3.0025]] }] # says: Nothing in this layer is longer than 0.0020 m. A place on a ground is [east, north] in metres from its middle, and not a longitude and a latitude.
+evidence: [{ source: block:good/source, sure: made up }]

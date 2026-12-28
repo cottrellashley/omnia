@@ -1,3 +1,5 @@
+import { substance } from './any-part.ts';
+import { areaOf, type Corners, crossingIn, holdsNothing, shareWithin } from './footprints.ts';
 import { type Offset, offset } from './plane.ts';
 import {
   andThen,
@@ -106,6 +108,9 @@ const pitch = number('degrees, more than 0 and less than 85', (angle) => angle >
 const rim = number('metres, more than 0 and up to 5', (height) => height > 0 && height <= 5);
 const likely = number('how likely it is, from 0 to 1', (share) => share >= 0 && share <= 1);
 
+/** What the walls or the roof of a style are made of. */
+const builtOf = optional(substance('A building is made of something. Name that, or leave "material" out.'));
+
 /** What only a flat roof can have. */
 const ON_FLAT_ROOFS = ['rim', 'lifts', 'plant', 'tanks'] as const;
 
@@ -113,7 +118,7 @@ const roofStyle: Reader<RoofStyle> = andThen(
   record<RoofStyle>({
     shape: oneOf(...ROOFS),
     look: name,
-    material: optional(name),
+    material: builtOf,
     state: optional(name),
     colour: optional(colour),
     pitch: optional(pitch),
@@ -144,7 +149,7 @@ export const styles: Reader<readonly Style[]> = eachNamed(
   record<Style>({
     name,
     walls: name,
-    material: optional(name),
+    material: builtOf,
     state: optional(name),
     colour: optional(colour),
     roof: roofStyle,
@@ -169,7 +174,7 @@ export function building(terms: Terms): Reader<Building> {
     whole: optional(life(terms)),
   });
   return andThen(fields, (building, given) => {
-    const { from = 0, height, outline } = building;
+    const { from = 0, height, outline, yards = [] } = building;
     if (from >= height) {
       say(inside(given, 'from'), `This begins at ${from} m, and its walls end at ${height} m. Give less.`);
     }
@@ -182,32 +187,49 @@ export function building(terms: Terms): Reader<Building> {
         'The whole of a building is there for all of its "life". Let this start no later, and end no earlier.',
       );
     }
-    if (areaOf(outline) === 0) {
+    const crossing = crossingIn(outline);
+    if (crossing) {
+      const [east, north] = crossing.map((metres) => Math.round(metres * 10) / 10 + 0);
+      const said = `This line crosses itself at [${east}, ${north}], so part of the building would be inside out. Give the corners in order, as somebody meets them who walks round it.`;
+      say(inside(given, 'outline'), said);
+    }
+    if (holdsNothing(outline)) {
       say(inside(given, 'outline'), 'Nothing lies inside this line. Give the corners in order.');
     }
+    withinWalls(outline, yards, given);
     return building;
   });
 }
 
-/** The area inside a line of corners, in square metres: more than 0 where it goes round leftward. */
-export function areaOf(outline: readonly Offset[]): number {
-  let sum = 0;
-  let [x, y] = outline.at(-1) as Offset;
-  for (const [nextX, nextY] of outline) {
-    sum += x * nextY - nextX * y;
-    [x, y] = [nextX, nextY];
+/** Refuses a yard that no building could have. One that touches a wall, or lies a little over it, is no such yard. */
+function withinWalls(outline: Corners, yards: readonly Corners[], given: Given): void {
+  for (const [at, yard] of yards.entries()) {
+    const [own, all] = [Math.abs(areaOf(yard)), Math.abs(areaOf(outline))];
+    if (own >= all) {
+      const said = `This yard holds ${Math.round(own)} square metres, and the line round the building ${Math.round(all)}, so nothing would be left to build. Correct one of the two lines.`;
+      say(inside(given, 'yards', at), said);
+    }
+    if (shareWithin(yard, outline) >= 0.5) continue;
+    const said =
+      'More than half of this yard lies outside of its building. A yard is a hole in the building round it. Move it, or leave it out.';
+    say(inside(given, 'yards', at), said);
   }
-  return sum / 2;
 }
 
-/** Refuses a building whose style nobody describes. */
+/** Refuses a building whose style nobody describes, and one that asks for what its style cannot have. */
 export function withStyles(buildings: readonly Building[], styles: readonly Style[], given: Given): void {
-  const known = new Set(styles.map((style) => style.name));
-  for (const [at, { style }] of buildings.entries()) {
-    if (known.has(style)) continue;
-    say(
-      inside(given, 'buildings', at, 'style'),
-      `This ground has no style "${style}". Correct the name, or add it to its "styles".`,
-    );
+  const known = new Map(styles.map((style) => [style.name, style]));
+  for (const [at, { style, roofHeight }] of buildings.entries()) {
+    const shape = known.get(style)?.roof.shape;
+    if (shape === undefined) {
+      say(
+        inside(given, 'buildings', at, 'style'),
+        `This ground has no style "${style}". Correct the name, or add it to its "styles".`,
+      );
+    }
+    if (shape === 'flat' && roofHeight !== undefined) {
+      const said = `The style "${style}" has a flat roof, and that has no height of its own. Leave "roof height" out, or give a style with another roof.`;
+      say(inside(given, 'buildings', at, 'roof height'), said);
+    }
   }
 }

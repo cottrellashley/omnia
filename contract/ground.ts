@@ -1,5 +1,7 @@
 import { type OfAnyKind, ofAnyKind, substance } from './any-part.ts';
 import { type Building, building, type Style, styles, withStyles } from './buildings.ts';
+import { withCommas } from './checked.ts';
+import { holdsNothing, lengthOf } from './footprints.ts';
 import { metres } from './places.ts';
 import { type Offset, offset } from './plane.ts';
 import {
@@ -92,6 +94,13 @@ export interface Way extends Lasting {
 /** No layer goes by these, because the pages of a ground call something else so. */
 const TAKEN = ['heights', 'sky'];
 
+const patch = andThen(list(offset, 3), (outline, given) => {
+  if (!holdsNothing(outline)) return outline;
+  const said =
+    'Nothing lies inside this line. Give the corners in order. Something long and thin is given as "along", with a "width".';
+  return say(given, said);
+});
+
 export function ground(terms: Terms): Reader<Ground> {
   const lasting = {
     bends: optional(oneOf('smoothly', 'sharply'), 'sharply'),
@@ -109,7 +118,7 @@ export function ground(terms: Terms): Reader<Ground> {
     state: optional(name),
     shapes: list(
       oneForm<GroundShape>({
-        outline: record<Patch>({ outline: list(offset, 3), ...lasting }),
+        outline: record<Patch>({ outline: patch, ...lasting }),
         along: record<Way>({ along: list(offset, 2), width: metres, ...lasting }),
       }),
     ),
@@ -133,6 +142,7 @@ export function ground(terms: Terms): Reader<Ground> {
   });
   return andThen(fields, (ground, given) => {
     withStyles(ground.buildings, ground.styles, given);
+    inMetres(ground, given);
     withinIt(ground, given);
     return ground;
   });
@@ -197,6 +207,34 @@ function inWords(state: string | undefined): string {
 
 function isLater(one: DateWithDoubt, other: DateWithDoubt): boolean {
   return compareDates(one.date, other.date) > 0;
+}
+
+/** Nobody builds a house that is not even so long, in metres. */
+const SHORTEST = 0.1;
+
+/**
+ * Refuses corners that are given in degrees, as a longitude and a latitude. Maps of the web have them so. Read as metres,
+ * a whole town would be as small as a coin.
+ */
+function inMetres({ detail, layers, buildings }: Ground, given: Given): void {
+  const advice =
+    'A place on a ground is [east, north] in metres from its middle, and not a longitude and a latitude.';
+  const small = buildings.flatMap(({ outline }, at) => (lengthOf(outline) < SHORTEST ? [at] : []));
+  const [first] = small;
+  if (first !== undefined) {
+    const long = lengthOf(buildings[first]?.outline ?? []).toPrecision(2);
+    const others = small.length > 1 ? `, one of ${withCommas(small.length)} here that are as small` : '';
+    say(inside(given, 'buildings', first, 'outline'), `This building is ${long} m long${others}. ${advice}`);
+  }
+  for (const [at, { shapes }] of layers.entries()) {
+    // A map that is cut at the edge of a ground may keep a speck of something. So this asks for the longest of them.
+    const longest = shapes.reduce((most, shape) => {
+      return Math.max(most, lengthOf('outline' in shape ? shape.outline : shape.along));
+    }, 0);
+    if (shapes.length === 0 || longest >= Math.min(SHORTEST, detail)) continue;
+    const said = `Nothing in this layer is longer than ${longest.toPrecision(2)} m. ${advice}`;
+    say(inside(given, 'layers', at, 'shapes'), said);
+  }
 }
 
 /** Refuses what lies outside of the ground that it is told of, and heights that do not reach over all of it. */

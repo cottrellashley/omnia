@@ -159,6 +159,50 @@ describe('two pieces that share ground', () => {
   });
 });
 
+test('a real map is not clean, and what a careful survey still gives is no fault', () => {
+  const house = (east: number, more: object = {}) => ({
+    style: 'hut',
+    outline: [
+      [east, 0],
+      [east + 10, 0],
+      [east + 10, 10],
+      [east, 10],
+    ],
+    height: 5,
+    ...more,
+  });
+  const ground = {
+    across: 1000,
+    styles: [{ name: 'hut', walls: 'plain', roof: { shape: 'flat', look: 'plain' } }],
+    layers: [{ name: 'field', look: 'field', shapes: [strip(30, 5), strip(0.02, 0.01)] }],
+    buildings: [
+      // One that stands 40 cm in its neighbour, and one whose yard touches one wall and lies over another.
+      house(0),
+      house(9.6),
+      house(40, { yards: [strip(6, 3, 40).outline, strip(3, 2, 47.2).outline] }),
+      // One after another in one place, one on top of another, and one that two maps have.
+      house(80, { life: { start: 1000, end: 1200 } }),
+      house(80, { life: { start: 1200 } }),
+      house(80, { from: 5, height: 9 }),
+      house(120),
+      house(120),
+    ],
+  };
+  expect(faultsIn([thing('town', { ground: [10, 50] }), piece('town', ground)])).toEqual([]);
+});
+
+/** A patch that is so long and so wide. */
+function strip(long: number, wide: number, east = 0) {
+  return {
+    outline: [
+      [east, 3],
+      [east + long, 3],
+      [east + long, 3 + wide],
+      [east, 3 + wide],
+    ],
+  };
+}
+
 /** What the check says of a ball with some things on it. All of them are there from the year 1000 on. */
 function faultsIn(records: readonly object[]): string[] {
   const { faults = [] } = readWorld([
