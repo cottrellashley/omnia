@@ -9,16 +9,16 @@ import type { PageAddress, PageName } from '../../contract/pages.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { HearStays } from '../act/stays.ts';
 import type { Held, Pools } from '../draw/draw.ts';
-import { type CookedPage, forTheChip } from '../load/fetcher/cooked.ts';
+import { type CookedDirectory, type CookedPage, forTheChip } from '../load/fetcher/cooked.ts';
 import { keyOf, type Wanted } from '../load/fetching.ts';
 import type { Room } from '../load/loader.ts';
 import type { Known, PageOfThings, StaysHeld } from '../plan/known.ts';
 import type { RestsOn } from '../plan/plan.ts';
 import { formsOf } from '../stages/ground/forms.ts';
 import { type Grid, LooksOnChip } from './looks.ts';
-import { Pool } from './pool.ts';
+import { Pool, WeighedPool } from './pool.ts';
 
-/** How many pages there is a slot for, by their role. */
+/** How much there is room for, by the role of the pages. Those of the directory go by their bytes, and all others by number. */
 export interface Places {
   readonly tiles: number;
   /**
@@ -28,20 +28,29 @@ export interface Places {
   readonly outsides: number;
   /** Pages with what stands on the ground. */
   readonly stays: number;
+  /** How many bytes the pages of the directory may take, as they lie in the memory of the page. */
   readonly directory: number;
 }
 
 /**
  * The tiles have the slots that the design gives the ground, on the chip. Of what stands on the ground there is room for
  * two pictures, so that the next one can come while this one stands. The pages of the other two lie in the memory of the
- * page. So many of the heaviest in the two tiny worlds stay inside the 48 MiB that the limits give the directory (D-0054).
+ * page, and share what the limits give the directory. The 32 with things or outlines take 6 MB in the two tiny worlds, at
+ * most (D-0054), and have 8 MiB of it. All the rest is for the directory (D-0163).
  */
 export const PLACES: Places = {
   tiles: 1024,
   outsides: 32,
   stays: 2 * limits.line.stays.atMostPages,
-  directory: 128,
+  directory: (limits.memory.page.indexesMiB - 8) * 2 ** 20,
 };
+
+/** A page of the directory that is read into objects takes so many times the bytes that it had, unpacked. */
+const AS_OBJECTS = 1.8;
+/** So many bytes the heaviest takes. The cook writes none that is larger. */
+const HEAVIEST = AS_OBJECTS * limits.line.pageOfDirectory.atMostKiB * 1024;
+/** And so many the word that nothing lies at an address. */
+const NOTHING = 1024;
 
 /** So many bytes may wait in the memory of the page while no chip is open. */
 const WAITING = limits.memory.page.waitingMiB * 2 ** 20;
@@ -96,9 +105,10 @@ export class HeldPages implements Room<CookedPage>, Held {
   readonly #outsides: Pool<PageOf<'outsides'> | PageOf<'outlines'>>;
   #stays: Pool<HeldStays>;
   readonly #onStays: HearStays | undefined;
+  readonly #deferForms: boolean;
   /** A worker that will never open a chip need not save grids and tables to send to it. */
   readonly #usesChip: boolean;
-  readonly #directory: Pool<Said>;
+  readonly #directory: WeighedPool<Said>;
   /**
    * Everything that a page which is held says of a thing from outside, by the thing. The pages stand in the order of their
    * keys, so that an answer follows from what is held, and never from the order in which it came.
@@ -113,7 +123,8 @@ export class HeldPages implements Room<CookedPage>, Held {
   #hasNoRoot = false;
   #hasNews = false;
 
-  constructor(release: string, places = PLACES, onStays?: HearStays, usesChip = true) {
+  constructor(release: string, places = PLACES, onStays?: HearStays, usesChip = true, deferForms = false) {
+    this.#deferForms = deferForms;
     this.#onStays = onStays;
     this.#usesChip = usesChip;
     this.#root = keyOf({ address: { release, holds: 'root' } });
@@ -121,11 +132,11 @@ export class HeldPages implements Room<CookedPage>, Held {
     this.#tiles = new Pool(places.tiles);
     this.#outsides = new Pool(places.outsides);
     this.#stays = new Pool(places.stays);
-    this.#directory = new Pool(places.directory);
+    this.#directory = new WeighedPool(places.directory, HEAVIEST);
   }
 
   /** Every pool, whatever it holds. */
-  get #pools(): readonly Pool<unknown>[] {
+  get #pools(): readonly Pick<Pool<unknown>, 'has' | 'use'>[] {
     return [this.#directory, this.#outsides, this.#stays, this.#tiles];
   }
 
@@ -181,13 +192,13 @@ export class HeldPages implements Room<CookedPage>, Held {
     return had;
   }
 
-  /** How many pages are held, by their role. */
+  /** How much is held, by the role of the pages, counted as in `Places`. */
   get count(): Places {
     return {
       tiles: this.#tiles.size,
       outsides: this.#outsides.size,
       stays: this.#stays.size,
-      directory: this.#directory.size,
+      directory: this.#directory.bytes,
     };
   }
 
@@ -237,7 +248,7 @@ export class HeldPages implements Room<CookedPage>, Held {
     if (this.has(key) || !this.hasPlaceFor(key, wanted)) return 0;
     this.#hasNews = true;
     if ('entries' in page) {
-      if ('address' in wanted) this.#letInDirectory(wanted.address, page.entries);
+      if ('address' in wanted) this.#letInDirectory(wanted.address, page);
       return 0;
     }
     // Nothing asks for heights before change 0020.
@@ -249,7 +260,7 @@ export class HeldPages implements Room<CookedPage>, Held {
         page: key,
         header: page.header,
         stays: page.stays,
-        forms: formsOf(page.header, page.stays),
+        forms: this.#deferForms ? [] : formsOf(page.header, page.stays),
       });
     } else {
       const out = this.#outsides.letIn(key, page);
@@ -284,30 +295,31 @@ export class HeldPages implements Room<CookedPage>, Held {
   nothingAt(key: string, address: PageAddress): void {
     this.#hasNews = true;
     if (key === this.#root) this.#hasNoRoot = true;
-    else if (address.holds === 'thing') this.#hold(address, { thing: 'none' });
-    else if (address.holds === 'tiles') this.#hold(address, NO_TILES);
-    else this.#hold(address, address.holds === 'lives' ? NO_LIVES : { other: [] });
+    else if (address.holds === 'thing') this.#hold(address, { thing: 'none' }, NOTHING);
+    else if (address.holds === 'tiles') this.#hold(address, NO_TILES, NOTHING);
+    else this.#hold(address, address.holds === 'lives' ? NO_LIVES : { other: [] }, NOTHING);
   }
 
-  #letInDirectory(address: PageAddress, entries: readonly Entries[keyof Entries][]): void {
+  #letInDirectory(address: PageAddress, { entries, size }: CookedDirectory): void {
     const { holds } = address;
+    const bytes = AS_OBJECTS * size;
     if (holds === 'root') {
       const [root] = entries as readonly RootEntry[];
       if (root) this.#openWith(root);
     } else if (holds === 'thing') {
       const [thing] = entries as readonly ThingEntry[];
-      if (thing) this.#hold(address, { thing });
+      if (thing) this.#hold(address, { thing }, bytes);
     } else if (holds === 'lives') {
       const [lives] = entries as readonly LivesEntry[];
-      if (lives) this.#hold(address, { lives });
-    } else if (holds === 'tiles') this.#hold(address, { tiles: entries as readonly TileEntry[] });
-    else this.#hold(address, { other: entries });
+      if (lives) this.#hold(address, { lives }, bytes);
+    } else if (holds === 'tiles') this.#hold(address, { tiles: entries as readonly TileEntry[] }, bytes);
+    else this.#hold(address, { other: entries }, bytes);
   }
 
-  #hold(directory: PageAddress, said: Said): void {
-    const out = this.#directory.letIn(keyOf({ address: directory }), said);
-    if (out) this.#forget(outsidesIn(out));
-    this.#note({ directory }, outsidesIn(said));
+  #hold(directory: PageAddress, said: Said, bytes: number): void {
+    const key = keyOf({ address: directory });
+    for (const out of this.#directory.letIn(key, said, bytes)) this.#forget(outsidesIn(out));
+    if (this.#directory.has(key)) this.#note({ directory }, outsidesIn(said));
   }
 
   #note(page: PageOfThings, outsides: readonly Outside[]): void {
