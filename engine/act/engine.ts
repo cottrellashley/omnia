@@ -8,6 +8,7 @@ import { fillPlace } from './place.ts';
 import type { HearStays } from './stays.ts';
 import type { Asked, Opening } from './threads.ts';
 
+export { type PlanPage, preloadPlans } from './preload.ts';
 export type { HearStays, StayEvent, StaysInView } from './stays.ts';
 export type { Hear };
 
@@ -34,6 +35,8 @@ export interface Wanted {
    * of stays as it arrives, then the choices of the brain for each picture. The engine canvas still measures the place.
    */
   readonly onStays?: HearStays;
+  /** In a stage using preloadPlans, admit stays normally but leave their forms to the preloader. */
+  readonly deferForms?: boolean;
 }
 
 /** After a breakdown it can take a moment until there is a chip again. The page hears of none after so many ms. */
@@ -47,7 +50,7 @@ const NOT_OURS = [
  * Starts the engine in a worker, on a canvas of its own that fills the place it is given. A canvas is replaced after a
  * breakdown of the chip. So whoever listens to the hand of a person listens to the place, and not to the canvas.
  */
-export function openEngine(place: HTMLElement, { release, view, onStays }: Wanted): Engine {
+export function openEngine(place: HTMLElement, { release, view, onStays, deferForms }: Wanted): Engine {
   const listeners = makeListeners();
   /** What was asked for and is neither done nor refused yet, by its number. */
   const asked = new Map<number, Asked>();
@@ -100,7 +103,7 @@ export function openEngine(place: HTMLElement, { release, view, onStays }: Wante
       size: picture.size,
       first: [...stood, ...asked.values()],
       picture: last?.picture ?? 0,
-      ...(onStays && { followStays: true }),
+      ...(onStays && { followStays: true, ...(deferForms && { deferForms: true }) }),
     };
   }
 

@@ -43,6 +43,11 @@ export function ballAt(name: string, at: Spot, radius: number, more: Partial<Thi
   return { thing, drawn: 'ball', at, radius, strength: 1, sign: 0, rank: 1, ball, marks: [], ...more };
 }
 
+/** The same body with something else on it or of it. */
+export function ballWith(seen: ThingSeen, changes: Partial<Ball>): ThingSeen {
+  return seen.ball ? { ...seen, ball: { ...seen.ball, ...changes } } : seen;
+}
+
 /** A body that is no more than its mark. */
 export function markAt(name: string, at: Spot, more: Partial<ThingSeen> = {}): ThingSeen {
   const thing = `block:hand/${name}`;

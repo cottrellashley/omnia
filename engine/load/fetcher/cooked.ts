@@ -19,10 +19,13 @@ export interface StaysPage extends Extract<Content, { readonly stays: unknown }>
 }
 
 /** A page of the cook, taken apart: what a page of content holds, or what one of the directory says. */
-export type CookedPage =
-  | Exclude<Content, { readonly stays: unknown }>
-  | StaysPage
-  | { readonly entries: readonly Entries[keyof Entries][] };
+export type CookedPage = Exclude<Content, { readonly stays: unknown }> | StaysPage | CookedDirectory;
+
+export interface CookedDirectory {
+  readonly entries: readonly Entries[keyof Entries][];
+  /** How many bytes the page takes, unpacked. */
+  readonly size: number;
+}
 
 /** Close to the ground the eye looks from one side for ever, and north is up in the picture. */
 const FACING = { heading: 0, tilt: TILT };
@@ -42,7 +45,7 @@ export const cookedForm: Form<CookedPage> = {
   async directory(file, address) {
     const page = sound(await unpacked(file));
     const entries = sound(await directoryIn(address as AddressOf<keyof Entries>, page));
-    return { unpacked: { entries }, bytes: page.byteLength, given: [] };
+    return { unpacked: { entries, size: page.byteLength }, bytes: page.byteLength, given: [] };
   },
 };
 

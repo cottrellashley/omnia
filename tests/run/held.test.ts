@@ -1,18 +1,23 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import { NUMBERS_IN_TILE } from '../../contract/grids.ts';
-import type { PageName } from '../../contract/pages.ts';
+import type { PageAddress, PageName } from '../../contract/pages.ts';
+import { planOf } from '../../engine/brain/plan.ts';
 import type { Pools } from '../../engine/draw/draw.ts';
 import type { CookedPage } from '../../engine/load/fetcher/cooked.ts';
+import { keyOf } from '../../engine/load/fetching.ts';
+import type { Known } from '../../engine/plan/known.ts';
 import { StaysNumbers } from '../../engine/plan/lives.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
-import { HeldPages } from '../../engine/run/held.ts';
+import { HeldPages, PLACES as REAL_PLACES } from '../../engine/run/held.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
+import { platedWorld } from '../brain/plated.ts';
 import { type PageOfTown, townOnBall } from '../brain/town.ts';
+import { lotsOf, WINDOW } from '../brain/views.ts';
 import { townsfolk } from '../cook/town.ts';
 
-/* What stands on the ground, on its way to the chip. The pools are made up, and keep whatever is written to them. */
+/* The room for the pages. The pools on the chip are made up, and keep whatever is written to them. */
 
-const PLACES = { tiles: 1024, outsides: 4, heights: 8, stays: 8, directory: 4 };
+const PLACES = { tiles: 1024, outsides: 4, heights: 8, stays: 8, directory: 2 ** 20 };
 
 /** What was written to the slots of some pools. */
 interface Written {
@@ -131,5 +136,45 @@ describe('pages with what stands on the ground', () => {
     expect([numbers.rows.count, numbers.rowOf(one[0]), numbers.rowOf(other[0])]).toEqual([1, undefined, 0]);
     numbers.take(plan, { stays: () => 0 });
     expect([numbers.rows.count, numbers.rowOf(one[0]), numbers.rowOf(other[0])]).toEqual([2, 0, 1]);
+  });
+});
+
+describe('pages of the directory', { timeout: 60_000 }, () => {
+  /** What the directory says of the tiles at an address, as a page of the cook. */
+  function pageAt(whole: Known, { of = '', part = '', tile }: PageAddress): CookedPage {
+    const entries = (tile && whole.tiles(of, part, tile)) ?? [];
+    return { entries, size: JSON.stringify(entries).length } as unknown as CookedPage;
+  }
+
+  test('all find a place that a picture needs of a globe with six maps, each with six plates of its own', () => {
+    const { world, known } = platedWorld(6, 7n, 6);
+    const whole = known(true);
+    const { name: release } = world.release;
+    const held = new HeldPages(release);
+    const partly: Known = {
+      ...whole,
+      tiles(of, part, tile) {
+        const isHeld = held.has(keyOf({ address: { release, holds: 'tiles', of, part, tile } }));
+        return isHeld ? whole.tiles(of, part, tile) : undefined;
+      },
+    };
+    const lots = lotsOf(world, 1301n);
+    const counts: number[] = [];
+    for (let at = 0; at < 30; at += 1) {
+      const view = lots.viewOfGround();
+      let asked = 1;
+      while (asked > 0) {
+        const plan = planOf(partly, view, WINDOW);
+        held.start(plan.restsOn);
+        const missing = plan.needs.flatMap((need) => ('directory' in need ? [need.directory] : []));
+        const before = held.count.directory;
+        for (const address of missing) held.letIn(keyOf({ address }), { address }, pageAt(whole, address));
+        asked = missing.length;
+        if (asked > 0) expect(held.count.directory, `${asked} pages find no place`).not.toBe(before);
+        else counts.push(plan.restsOn.directory.filter(({ holds }) => holds === 'tiles').length);
+      }
+      expect(held.count.directory).toBeLessThanOrEqual(REAL_PLACES.directory);
+    }
+    expect(Math.max(...counts)).toBeGreaterThan(150);
   });
 });

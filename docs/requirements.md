@@ -102,6 +102,7 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R50 | Prove one route in the existing engine first, a "FULL thin slice of the WHOLE pie". Start with the Earth, zoom through the satellite view into one part of New York, load the places and assets from disk, move through time and zoom into the material of a building. Extend the area after the whole route works. Given on 28 December 2026 |
 | R51 | Make the whole Earth free to explore at satellite scale, as on a satellite map. The first trial needs deeper detail only in New York. The move from the globe to the map and on into the city should feel seamless. Given on 28 December 2026 |
 | R52 | Let every visitor choose a theme in Settings. One theme draws the whole view at a time. The owner prefers the look of animated illustration. Given on 28 December 2026 |
+| R53 | Make City and Aerial respond to time. Draw the same buildings from above and close up. Roads, river banks, ports and boats should change with the year as well. Given on 28 December 2026 |
 
 ## Where each requirement is answered
 
@@ -134,6 +135,7 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R48, R49 | Plan: "Two halves and the join". [D-0030](decisions/0030-two-halves-that-meet.md) |
 | R50, R51 | Plan, "Two halves and the join". [D-0107](decisions/0107-from-survey-to-material.md) describes the first local trial |
 | R52 | [The look](design.md#the-look) and [D-0108](decisions/0108-one-view-several-looks.md) describe the theme setting |
+| R53 | [D-0109](decisions/0109-the-city-through-time.md) describes the shared building pages and the limits of the [dated survey](../CONTRIBUTING.md#dated-city-and-aerial-views) |
 | R34, R35, R36 | [AGENTS.md](../AGENTS.md): "How to do a change". [D-0052](decisions/0052-the-build-goes-on.md) says how the build goes on while it waits for a laptop or an answer |
 | R30 | [sources.md](sources.md), [review/](review/README.md) and [decisions/](decisions/README.md) |
 | R32 | [open-questions.md](open-questions.md) |

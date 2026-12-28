@@ -16,7 +16,7 @@ import type { ShadePass } from './shade.ts';
 
 /** The words of 4 bytes in each number of `light.wgsl`, and for how many of each there is room. */
 const [BODY, LAMP, SHADOW] = [20, 8, 8] as const;
-const [BODIES, LAMPS, SHADOWS] = [1024, 1024, 1024] as const;
+const [BODIES, LAMPS, SHADOWS] = [4096, 1024, 1024] as const;
 /** So many bodies are drawn with their air at once: those that fill the most of the picture. */
 const WITH_AIR = 8;
 /** A lamp that gives less than this share of the light on a body is left out. */

@@ -25,16 +25,18 @@ export async function buildSurface(
   sight: GPUBufferBinding,
   { tiles, looks }: GridPools,
   bricks: readonly GPUTexture[],
+  only?: readonly string[],
 ): Promise<SurfaceStage> {
   const { device } = chip;
   const numbers = new BallNumbers();
-  const lists = [numbers.balls, numbers.carriers, numbers.sheets, numbers.tiles, numbers.table];
-  const names = ['balls', 'what carries sheets', 'sheets', 'tiles shown', 'table of tiles'];
+  const { balls, layers, sheets, carriers, table } = numbers;
+  const lists = [balls, layers, sheets, carriers, numbers.tiles, table];
+  const names = ['balls', 'layers', 'sheets', 'what carries sheets', 'tiles shown', 'table of tiles'];
   const pools = lists.map(({ bytes }, at) => {
     return makeBufferPool(chip, names[at] ?? '', { slots: 1, bytes, usage: GPUBufferUsage.STORAGE });
   });
   const file = 'engine/stages/surface/balls.wgsl';
-  const pieces = [EYE, FILLED, CUBE, NOISE, ...piecesOfLooks()];
+  const pieces = [EYE, FILLED, CUBE, NOISE, ...piecesOfLooks(only)];
   const module = await buildShader(chip, file, ballsCode, ...pieces);
   const pipeline = await device.createRenderPipelineAsync({
     label: 'balls',
