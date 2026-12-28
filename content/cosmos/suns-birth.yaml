@@ -1,0 +1,149 @@
+# The cloud that the Sun was born in, the stars that were born beside it, and the disc in which its planets grew.
+#
+# How wide they are, how much there is and when it goes is after the sources. Where each rag of a cloud and each star lies
+# follows from a rule, so that is an example. The first solids of the Solar System are 4,567.3 million years old, and all
+# the dates here count from them.
+
+source: block:cosmos/discs-end
+title: "History of the solar nebula from meteorite paleomagnetism"
+by: B. P. Weiss, X.-N. Bai and R. R. Fu, in Science Advances 7
+link: https://doi.org/10.1126/sciadv.aba5967
+licence: Facts. Only the numbers are used.
+credit: Weiss, Bai and Fu, 2021
+
+---
+source: block:cosmos/lane-of-jupiter
+title: "The late formation of chondrites as a consequence of Jupiter-induced gaps and rings"
+by: B. Srivastava and A. Izidoro, in Science Advances 11
+link: https://doi.org/10.1126/sciadv.ady4823
+licence: Facts. Only the numbers are used.
+credit: Srivastava and Izidoro, 2025
+
+---
+# A dark and cold cloud. Nothing shines in it, and it hides the stars behind it. The young stars blow it away.
+part: cloud
+name: cloud that the Sun was born in
+of: block:cosmos/near-stars
+look: dust
+material: dust
+seed: 31
+rags: 0.9
+dims: 0.97
+spread: { ball: { radius: 1.2e17, half: 4e16 } }
+there:
+  - { date: -4615000000, share: 0 }
+  - { date: -4590000000, share: 1 }
+  - { date: -4567000000, share: 1 }
+  - { date: -4559000000, share: 0 }
+evidence: [{ source: block:cosmos/suns-birthplace, sure: example }]
+
+---
+# The hottest of the young stars make what is left of it glow.
+part: cloud
+name: glowing gas round the young stars
+of: block:cosmos/near-stars
+look: gas
+material: gas
+seed: 32
+rags: 0.9
+light:
+  watts: 1e31
+  lines:
+    - { wave: 6.563e-7, share: 0.75 }
+    - { wave: 4.861e-7, share: 0.25 }
+spread: { ball: { radius: 1e17, half: 3e16 } }
+there:
+  - { date: -4570000000, share: 0 }
+  - { date: -4566000000, share: 1 }
+  - { date: -4564000000, share: 0.5 }
+  - { date: -4562600000, share: 0.04 }
+  - { date: -4559000000, share: 0 }
+evidence: [{ source: block:cosmos/suns-birthplace, sure: example }]
+
+---
+# Some thousand stars came out of the same cloud. They drifted apart over a hundred million years.
+part: swarm
+name: stars born with the Sun
+of: block:cosmos/near-stars
+look: stars
+material: plasma
+seed: 33
+count: 2000
+greatest: 3
+each: { light: { watts: { least: 1e25, most: 2e31 }, kelvin: { least: 3400, most: 26000 } } }
+spread: { ball: { radius: 9e16, half: 2.2e16 } }
+there:
+  - { date: -4572000000, share: 0 }
+  - { date: -4566000000, share: 1 }
+  - { date: -4550000000, share: 0.6 }
+  - { date: -4470000000, share: 0 }
+evidence: [{ source: block:cosmos/suns-birthplace, sure: disputed }]
+
+---
+# The disc round the young Sun, before any planet has cleared a lane in it. Its gas and dust are warm near to the Sun, and
+# throw its light back farther out. No planet of today is there yet.
+part: cloud
+name: young disc
+of: block:cosmos/solar-system
+look: dust
+material: dust
+seed: 34
+rags: 0.6
+dims: 0.85
+light: { watts: 1e26, kelvin: 3000 }
+spread: { disc: { radius: 7e12, hole: 3e10, half: 1.8e12, thick: 1e11 } }
+there:
+  - { date: -4568000000, share: 0 }
+  - { date: -4567600000, share: 1 }
+  - { date: -4566300000, share: 1 }
+  - { date: -4565000000, share: 0 }
+evidence:
+  - { source: block:cosmos/discs-end, sure: worked out }
+  - { source: block:cosmos/planets-birth, sure: example, facts: [spread] }
+
+---
+# The hot middle of the disc, as far out as the lane of Jupiter. It shines much brighter than the rest, and its gas is the
+# first to go.
+part: cloud
+name: hot middle of the disc
+of: block:cosmos/solar-system
+look: dust
+material: dust
+seed: 35
+rags: 0.5
+dims: 0.6
+light: { watts: 7e24, kelvin: 3600 }
+spread: { disc: { radius: 7e11, hole: 3e10, half: 1.8e11, thick: 1.6e10 } }
+there:
+  - { date: -4568000000, share: 0 }
+  - { date: -4567600000, share: 1 }
+  - { date: -4565000000, share: 0.8 }
+  - { date: -4564000000, share: 0.4 }
+  - { date: -4563600000, share: 0.02 }
+  - { date: -4563000000, share: 0 }
+evidence:
+  - { source: block:cosmos/discs-end, sure: worked out }
+  - { source: block:cosmos/planets-birth, sure: example, facts: [spread] }
+
+---
+# Two million years after the first solids Jupiter is so heavy that it clears a lane all round its way, and this is what is
+# left beyond it. When that was is disputed. The gas out here goes last, and quickly.
+part: cloud
+name: disc beyond the lane of Jupiter
+of: block:cosmos/solar-system
+look: dust
+material: dust
+seed: 36
+rags: 0.6
+dims: 0.8
+light: { watts: 1.3e26, kelvin: 2800 }
+spread: { disc: { radius: 7e12, hole: 9.5e11, half: 2.2e12, thick: 1e11 } }
+there:
+  - { date: -4566300000, share: 0 }
+  - { date: -4565000000, share: 1 }
+  - { date: -4563600000, share: 0.3 }
+  - { date: -4562800000, share: 0.01 }
+  - { date: -4562400000, share: 0 }
+evidence:
+  - { source: block:cosmos/discs-end, sure: worked out }
+  - { source: block:cosmos/lane-of-jupiter, sure: disputed }
