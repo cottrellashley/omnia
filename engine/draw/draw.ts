@@ -9,6 +9,8 @@ import { buildFinish, NATURAL, type Style } from '../shared/finish.ts';
 import { bakeHills } from '../shared/hills.ts';
 import { buildLight } from '../shared/light.ts';
 import { makeSharedPicture, type Size } from '../shared/picture.ts';
+import { buildGround } from '../stages/ground/buildings.ts';
+import { type BuildingPools, type FacesHeld, makeBuildingPools } from '../stages/ground/faces.ts';
 import { type GridPools, type GridsHeld, makeGridPools } from '../stages/surface/grids.ts';
 import { buildSurface } from '../stages/surface/surface.ts';
 
@@ -21,18 +23,18 @@ export interface Drawing {
 }
 
 /** Where the pages that plans name are put on the chip. */
-export interface Pools extends GridPools {
+export interface Pools extends GridPools, BuildingPools {
   /** The tables of what stands on the ground. A shader is given all of them as one list of stays. */
   readonly stays: BufferPool;
 }
 
 /** Which slot of those pools each of them stands in. */
-export interface Held extends GridsHeld, TablesHeld {}
+export interface Held extends GridsHeld, TablesHeld, FacesHeld {}
 
 /** What a drawing is built for. */
 export interface Built {
-  /** For how many there is room in each pool. */
-  readonly slots: Readonly<Record<keyof Pools, number>>;
+  /** For how many there is room in each pool. The faces of a page have the slot that its table has. */
+  readonly slots: Readonly<Record<'tiles' | 'looks' | 'stays', number>>;
   /** The format of the textures that it draws on. */
   readonly format: GPUTextureFormat;
   /** The size that the first picture will have. For one of another size the inner pictures are made anew. */
@@ -54,6 +56,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       bytes: TABLE_BYTES,
       usage: GPUBufferUsage.STORAGE,
     }),
+    ...makeBuildingPools(chip, slots.stays),
   };
   const sights = makeBufferPool(chip, 'sight', {
     slots: 1,
@@ -63,8 +66,9 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   let picture = makeSharedPicture(chip, roomFor(first));
   let drawn: readonly [number, number] = [first.width, first.height];
 
-  const [surface, light, finish] = await Promise.all([
+  const [surface, ground, light, finish] = await Promise.all([
     bakeHills(chip).then((bricks) => buildSurface(chip, sights.at(0), pools, bricks)),
+    buildGround(chip, sights.at(0), pools, slots.stays),
     buildLight(chip, sights.at(0), () => drawn),
     buildFinish(chip, format),
   ]);
@@ -78,6 +82,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
         onto: () => picture.onto,
         draw(pass) {
           pass.setViewport(0, 0, ...drawn, 0, 1);
+          ground.draw(pass);
           surface.draw(pass);
         },
       },
@@ -106,6 +111,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       const sight = sightOf(plan, drawn, perspective);
       sights.write(0, numbersOf(sight));
       surface.take(plan, sight, held);
+      ground.take(plan, held);
       light.take(plan, (2 * sight.reach[1]) / down);
       finish.take(style, drawn, [screen.width, screen.height], sight.drawn);
       drawPicture(screen);

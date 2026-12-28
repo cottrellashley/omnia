@@ -1,6 +1,6 @@
 import type { Entries, RootEntry, ThingEntry, TileEntry } from '../../contract/directory.ts';
 import { NUMBERS_IN_TILE } from '../../contract/grids.ts';
-import type { LivesEntry, Stays } from '../../contract/lives.ts';
+import type { LivesEntry } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
 import type { LayerOutlines } from '../../contract/outlines.ts';
 import type { Child, Outside } from '../../contract/outside.ts';
@@ -8,7 +8,7 @@ import type { Content } from '../../contract/page-file.ts';
 import type { PageAddress, PageName } from '../../contract/pages.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Held, Pools } from '../draw/draw.ts';
-import { type CookedPage, forTheChip } from '../load/fetcher/cooked.ts';
+import { type CookedPage, forTheChip, type StaysPage } from '../load/fetcher/cooked.ts';
 import { keyOf, type Wanted } from '../load/fetching.ts';
 import type { Room } from '../load/loader.ts';
 import type { Known, PageOfThings, StaysHeld } from '../plan/known.ts';
@@ -75,9 +75,10 @@ interface HeldTile {
   readonly waits: Grid | undefined;
 }
 
-/** A page with what stands on the ground, and its table, which is kept here in the same way. */
+/** A page with what stands on the ground. Its table and its faces are kept here in the same way. */
 interface HeldStays extends StaysHeld {
-  readonly waits: Stays['table'] | undefined;
+  readonly faces: { readonly seen: number; readonly all: number };
+  readonly waits: StaysPage | undefined;
 }
 
 /**
@@ -134,7 +135,7 @@ export class HeldPages implements Room<CookedPage>, Held {
     this.#tiles = new Pool(this.places.tiles);
     this.#stays = new Pool(this.places.stays);
     for (const { key, page } of tiles) if (page.waits) this.#letInTile(key, page.waits);
-    for (const { key, page } of stays) if (page.waits) this.#letInStays(key, page, page.waits);
+    for (const { key, page } of stays) if (page.waits) this.#letInStays(key, page.waits);
     this.#hasNews = true;
   }
 
@@ -146,6 +147,11 @@ export class HeldPages implements Room<CookedPage>, Held {
   /** The slot of a table of what stands on the ground. */
   stays(page: PageName): number | undefined {
     return this.#stays.slotOf(page);
+  }
+
+  /** How many faces of buildings a page has. */
+  faces(page: PageName): HeldStays['faces'] | undefined {
+    return this.#stays.get(page)?.faces;
   }
 
   /** The slot of a coarse look on the chip. A picture finds there what its plan rests on. */
@@ -232,7 +238,7 @@ export class HeldPages implements Room<CookedPage>, Held {
     // Nothing asks for heights before change 0020.
     if ('numbers' in page) return 0;
     if ('grid' in page) this.#letInTile(key, page.grid);
-    else if ('stays' in page) this.#letInStays(key, page, page.stays.table);
+    else if ('stays' in page) this.#letInStays(key, page);
     else {
       const out = this.#outsides.letIn(key, page);
       if (out && 'children' in out) this.#forget(outsidesOn(out.children));
@@ -243,22 +249,31 @@ export class HeldPages implements Room<CookedPage>, Held {
 
   #letInTile(page: PageName, grid: Grid): void {
     const waits = this.#onChip ? undefined : grid;
-    this.#changedPlaces(waits, this.#tiles.letIn(page, { waits })?.waits);
+    const out = this.#tiles.letIn(page, { waits });
+    this.#changedPlaces(waits ? [waits] : [], out?.waits ? [out.waits] : []);
     const slot = this.#tiles.slotOf(page);
     if (slot !== undefined) this.#onChip?.tiles.pool.write(slot, grid);
   }
 
-  /** Of the page itself, only what the brain asks about stays here. */
-  #letInStays(page: PageName, { header, stays: { dates } }: StaysHeld, table: Stays['table']): void {
-    const waits = this.#onChip ? undefined : table;
-    this.#changedPlaces(waits, this.#stays.letIn(page, { header, stays: { dates }, waits })?.waits);
+  /** Of the page itself, only what the brain asks about stays here, and how many faces it has. */
+  #letInStays(page: PageName, content: StaysPage): void {
+    const { header, stays, buildings } = content;
+    const { dates, table } = stays;
+    const faces = { seen: buildings.seen, all: buildings.many };
+    const waits = this.#onChip ? undefined : content;
+    const out = this.#stays.letIn(page, { header, stays: { dates }, faces, waits });
+    this.#changedPlaces(waits ? forTheChip(waits) : [], out?.waits ? forTheChip(out.waits) : []);
     const slot = this.#stays.slotOf(page);
-    if (slot !== undefined) this.#onChip?.stays.write(slot, table);
+    if (slot === undefined || !this.#onChip) return;
+    this.#onChip.stays.write(slot, table);
+    this.#onChip.faces.write(slot, buildings.faces);
+    this.#onChip.solids.write(slot, buildings.solids);
   }
 
   /** Counts what waits for a chip, as one page has come in and another has gone out for it. */
-  #changedPlaces(comes: ArrayBufferView | undefined, goes: ArrayBufferView | undefined): void {
-    this.#waiting += (comes?.byteLength ?? 0) - (goes?.byteLength ?? 0);
+  #changedPlaces(comes: readonly ArrayBufferView[], goes: readonly ArrayBufferView[]): void {
+    const bytesOf = (some: typeof comes) => some.reduce((sum, { byteLength }) => sum + byteLength, 0);
+    this.#waiting += bytesOf(comes) - bytesOf(goes);
   }
 
   nothingAt(key: string, address: PageAddress): void {

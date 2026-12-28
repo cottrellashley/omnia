@@ -1,8 +1,8 @@
-import { contentIn, unpacked } from '../../../contract/page-file.ts';
 import type { PageName } from '../../../contract/pages.ts';
 import { buildDrawing, type Drawing } from '../../../engine/draw/draw.ts';
 import { type Chip, openChip } from '../../../engine/gpu/chip.ts';
 import type { PictureTimes } from '../../../engine/gpu/timers.ts';
+import { cookedForm } from '../../../engine/load/fetcher/cooked.ts';
 import type { Grid, Plan, Shown } from '../../../engine/plan/plan.ts';
 import { NATURAL, type Style } from '../../../engine/shared/finish.ts';
 
@@ -30,6 +30,7 @@ let built: { readonly drawing: Drawing; readonly look: string } | undefined;
 let times: PictureTimes | undefined;
 const tiles = new Map<PageName, number>();
 const looks = new Map<string, number>();
+const stays = new Map<PageName, { readonly slot: number; readonly seen: number; readonly all: number }>();
 
 globalThis.drawing = {
   async draw(plan, { perspective = 0, style = {} } = {}) {
@@ -42,7 +43,7 @@ globalThis.drawing = {
       const format = navigator.gpu.getPreferredCanvasFormat();
       context.configure({ device: chip.device, format, alphaMode: 'opaque' });
       const drawing = await buildDrawing(chip, {
-        slots: { tiles: 1024, looks: 4096, stays: 1 },
+        slots: { tiles: 1024, looks: 4096, stays: 192 },
         format,
         first: canvas,
         perspective,
@@ -51,15 +52,17 @@ globalThis.drawing = {
           times = told;
         },
       });
-      for (const held of [tiles, looks]) held.clear();
+      for (const held of [tiles, looks, stays]) held.clear();
       built = { drawing, look };
     }
     const { drawing } = built;
-    await Promise.all([...gridsIn(plan)].map(({ page }) => hold(page, drawing)));
+    const standing = plan.stays.flatMap(({ pages }) => pages);
+    await Promise.all([...gridsIn(plan), ...standing].map(({ page }) => hold(page, drawing)));
     const held = {
       tile: (page: PageName) => tiles.get(page),
       look: (page: PageName, grid: number) => looks.get(`${page} ${grid}`),
-      stays: () => undefined,
+      stays: (page: PageName) => stays.get(page)?.slot,
+      faces: (page: PageName) => stays.get(page),
     };
     const context = canvas.getContext('webgpu') as GPUCanvasContext;
     const start = performance.now();
@@ -73,18 +76,24 @@ globalThis.drawing = {
 
 /** Fetches a page and puts its grids into the pools. */
 async function hold(page: PageName, drawing: Drawing): Promise<void> {
-  if (tiles.has(page) || looks.has(`${page} 0`)) return;
+  if (tiles.has(page) || stays.has(page) || looks.has(`${page} 0`)) return;
   const answer = await fetch(`/pages/${page}`);
-  const { value: whole, fault: packed } = await unpacked(new Uint8Array(await answer.arrayBuffer()));
-  if (!whole) throw new Error(packed);
-  const { value, fault } = await contentIn(page, whole);
-  if (!value) throw new Error(fault);
+  const { unpacked: value } = await cookedForm.content(new Uint8Array(await answer.arrayBuffer()), page);
   const chipOpen = chip as Chip;
   if ('grid' in value) {
     if (tiles.has(page)) return;
     const slot = drawing.pools.tiles.pool.slots.take() as number;
     drawing.pools.tiles.pool.write(slot, value.grid);
     tiles.set(page, slot);
+  } else if ('buildings' in value) {
+    if (stays.has(page)) return;
+    const { pools } = drawing;
+    const { faces, solids, seen, many } = value.buildings;
+    const slot = pools.stays.slots.take() as number;
+    pools.stays.write(slot, value.stays.table);
+    pools.faces.write(slot, faces);
+    pools.solids.write(slot, solids);
+    stays.set(page, { slot, seen, all: many });
   } else if ('grids' in value) {
     if (looks.has(`${page} 0`)) return;
     for (const [at, grid] of value.grids.entries()) {

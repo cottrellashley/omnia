@@ -1,6 +1,7 @@
 import cubeCode from './cube.wgsl?raw';
 import drawnCode from './drawn.wgsl?raw';
 import eyeCode from './eye.wgsl?raw';
+import facesCode from './faces.wgsl?raw';
 import filledCode from './filled.wgsl?raw';
 import hillsCode from './hills.wgsl?raw';
 import livesCode from './lives.wgsl?raw';
@@ -28,6 +29,9 @@ export const CUBE = { file: 'kit/shaders/cube.wgsl', code: cubeCode };
 
 /** What stands on the ground: who of it is drawn at a date, and where. */
 export const LIVES = { file: 'kit/shaders/lives.wgsl', code: livesCode };
+
+/** The faces of buildings, and what the faces of one building share. A shader binds both lists by name. */
+export const FACES_OF_BUILDINGS = { file: 'kit/shaders/faces.wgsl', code: facesCode };
 
 /** Patterns that look like nature. A shader that uses them is given the three bricks as well, and binds them by name. */
 export const NOISE = { file: 'kit/shaders/noise.wgsl', code: noiseCode };
