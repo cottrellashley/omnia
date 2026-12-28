@@ -262,7 +262,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
     ],
     'The way in to a thing from what lies round it': [
       'pictures.wayIn',
-      { 'between # times and # times the distance': ['fromTimes', 'toTimes'] },
+      {
+        'between # times and # times the distance': ['fromTimes', 'toTimes'],
+        'is done at a #nd of that distance': 'topAtPartOf',
+      },
     ],
     'What stands in front of the chosen thing': [
       'pictures.inFront',

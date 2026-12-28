@@ -1,0 +1,368 @@
+import { createHash } from 'node:crypto';
+import type { ThingEntry, TileEntry } from '../../contract/directory.ts';
+import type { Id } from '../../contract/names.ts';
+import type { Child, Cut, LayerOutside, LookEntry, MapOutside, Outside } from '../../contract/outside.ts';
+import { type PageAddress, type PageLink, type PageName, tilesUnder } from '../../contract/pages.ts';
+import type { MapLayer, MapOnGlobe } from '../../contract/parts.ts';
+import { NO_PLATE } from '../../contract/places.ts';
+import type { Thing } from '../../contract/things.ts';
+import { TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
+import type { ExactDate } from '../../contract/time/dates.ts';
+import type { View } from '../../contract/view.ts';
+import type { World } from '../../contract/world.ts';
+import { goTo, type Moved, withPlate } from '../../engine/brain/time.ts';
+import type { Known } from '../../engine/plan/known.ts';
+import type { Need, Plan } from '../../engine/plan/plan.ts';
+import { aboutAt } from '../oracles/about.ts';
+import { largestRadius, placeOnGround } from '../oracles/ground.ts';
+import { plateUnder } from '../oracles/plates.ts';
+import { side } from '../oracles/sides.ts';
+
+/*
+ * What the brain asks for, answered from a world directly. No cook and no loader is in between, so a fault of theirs
+ * cannot hide one of the brain.
+ *
+ * The outsides are made from the records. The tiles are not: which of them holds a picture, which is covered and which
+ * is empty is drawn by lot, so that all three come up in every view.
+ */
+
+/** Everything that the loader could ever bring of a world, by the page that it is on. */
+export interface Block {
+  readonly world: World;
+  readonly things: ReadonlyMap<Id, ThingEntry>;
+  readonly outsides: ReadonlyMap<PageName, readonly Child[]>;
+  /** What the directory says of the tiles in one tile. Where it has no page for them, it says nothing. */
+  tilesIn(address: PageAddress): readonly TileEntry[];
+}
+
+export function blockOf(world: World): Block {
+  const outsides = new Map(world.things.map((thing) => [thing.id, outsideOf(world, thing)]));
+  const outside = (id: Id) => outsides.get(id) as Outside;
+  const things = world.things.map(({ id }): [Id, ThingEntry] => {
+    const way = wayTo(world, id).map(outside);
+    const standIns = [...kinOf(world, id)]
+      .filter((kin) => !way.some((thing) => thing.id === kin))
+      .map(outside);
+    return [id, { way, standIns }];
+  });
+  const children = world.things.flatMap(({ id }): [PageName, Child[]][] => {
+    const { inside } = outside(id);
+    const inIt = world.things.filter(({ parent }) => parent === id).map((child) => outside(child.id));
+    return inside === undefined
+      ? []
+      : [[inside, inIt.map((outside) => ({ outside, looks: looksOf(outside) }))]];
+  });
+  const maps = world.parts.filter((part) => part.kind === 'map on a globe');
+  const pages = new Map<string, readonly TileEntry[]>();
+  return {
+    world,
+    things: new Map(things),
+    outsides: new Map(children),
+    tilesIn(address) {
+      const key = wordOf(address);
+      const known = pages.get(key);
+      if (known) return known;
+      const map = maps.find(({ of, name }) => of === address.of && name === address.part) as MapOnGlobe;
+      const made = entriesIn(map, outside(map.of), address.tile as Tile);
+      pages.set(key, made);
+      return made;
+    },
+  };
+}
+
+/** The same world with its maps drawn so many times finer. So the pages of their tiles go many levels down. */
+export function finelyMapped(world: World, times = 60): World {
+  const parts = world.parts.map((part) => {
+    return part.kind === 'map on a globe' ? { ...part, detail: part.detail / times } : part;
+  });
+  return { ...world, parts };
+}
+
+/** What is held of a block. Without a list of pages, all of it is. */
+export interface Held {
+  readonly pages: ReadonlySet<PageName>;
+  readonly directory: ReadonlySet<string>;
+}
+
+export function knownIn({ world, things, outsides, tilesIn }: Block, held?: Held): Known {
+  const { name: release, firstView } = world.release;
+  const isHeld = (page: PageName) => held === undefined || held.pages.has(page);
+  const has = (address: PageAddress) => held === undefined || held.directory.has(wordOf(address));
+  const entryOf = (id: Id) => {
+    // The root of the release holds the thing of the first view, and is always held.
+    return id === firstView.chosen || has({ release, holds: 'thing', of: id }) ? things.get(id) : undefined;
+  };
+  return {
+    release: world.release,
+    thing: (id) =>
+      entryOf(id) ?? (held === undefined || has({ release, holds: 'thing', of: id }) ? 'none' : undefined),
+    outside(id) {
+      for (const { id: other } of world.things) {
+        const { way = [], standIns = [] } = entryOf(other) ?? {};
+        const found = [...way, ...standIns].find((outside) => outside.id === id);
+        if (found) return found;
+      }
+      for (const [page, children] of outsides) {
+        const found = isHeld(page) && children.find(({ outside }) => outside.id === id);
+        if (found) return found.outside;
+      }
+      return undefined;
+    },
+    children: (inside) => (isHeld(inside) ? outsides.get(inside) : undefined),
+    tiles(of, map, over) {
+      const address: PageAddress = { release, holds: 'tiles', of, part: map, tile: over };
+      return has(address) ? tilesIn(address) : undefined;
+    },
+    isHeld,
+  };
+}
+
+/** Holds what a plan asked for, as if the line had brought it. */
+export function withAll(held: Held, needs: readonly Need[]): Held {
+  const pages = new Set(held.pages);
+  const directory = new Set(held.directory);
+  for (const need of needs) {
+    if ('directory' in need) directory.add(wordOf(need.directory));
+    else pages.add('tile' in need ? need.tile : need.outsides);
+  }
+  return { pages, directory };
+}
+
+/** Whether a page is held. */
+export function isIn({ pages, directory }: Held, page: Need): boolean {
+  if ('directory' in page) return directory.has(wordOf(page.directory));
+  return pages.has('tile' in page ? page.tile : page.outsides);
+}
+
+export const NOTHING_HELD: Held = { pages: new Set(), directory: new Set() };
+
+/** What a picture rests on, and nothing else. */
+export function heldBy({ restsOn: { pages, directory } }: Plan): Held {
+  return { pages: new Set(pages), directory: new Set(directory.map(wordOf)) };
+}
+
+/**
+ * What is known while all that lies in anything else is withheld: the page of its inside, and all of its tiles. What a
+ * view is about, and what that lies in, is told by its picture and by nothing else that a view may name.
+ */
+export function withoutOthers(known: Known, world: World, { chosen, kept, date }: View): Known {
+  const named = [chosen, ...(kept ? [kept.thing] : [])];
+  const open = new Set(named.flatMap((id) => wayTo(world, aboutAt(world, id, date).about)));
+  const insides = new Set([...open].map((id) => known.outside(id)?.inside));
+  return {
+    ...known,
+    thing: (id) => (named.includes(id) ? known.thing(id) : undefined),
+    children: (inside) => (insides.has(inside) ? known.children(inside) : undefined),
+    tiles: (of, map, over) => (open.has(of) ? known.tiles(of, map, over) : undefined),
+  };
+}
+
+/** Another date, with the plate under a place that the pin takes up known at once. */
+export function dateTo(known: Known, world: World, view: View, date: ExactDate): View {
+  return answered(known, world, goTo(known, view, date));
+}
+
+/** A view after the date has moved, once the pages of the map have said which plate lies under the place of its pin. */
+export function answered(known: Known, world: World, moved: Moved, now = moved.view): View {
+  const { of, view } = moved.takenUp ?? {};
+  const place = view?.angles.ground;
+  const plate = of && view && place && plateUnder(world, of, side(place), view.date);
+  return moved.takenUp && plate ? withPlate(known, now, moved.takenUp, plate) : now;
+}
+
+export function wordOf({ release, holds, of = '', part = '', tile, piece = 0 }: PageAddress): string {
+  return JSON.stringify([release, holds, of, part, tile ? Object.values(tile) : [], piece]);
+}
+
+/** A name for a page, made from what it is about and not from what it holds, because it holds nothing here. */
+export function nameFrom(...words: readonly unknown[]): PageName {
+  return createHash('sha256').update(JSON.stringify(words)).digest('hex').slice(0, 32);
+}
+
+function thingIn({ things }: World, id: Id): Thing {
+  return things.find((thing) => thing.id === id) as Thing;
+}
+
+/** The names of everything that a thing lies in, from the root of the tree down to the thing itself. */
+export function wayTo(world: World, id: Id): Id[] {
+  const { parent } = thingIn(world, id);
+  return parent === undefined ? [id] : [...wayTo(world, parent), id];
+}
+
+/** Everything that can ever stand in for a thing, and all that those lie in. */
+function kinOf(world: World, id: Id, seen = new Set<Id>()): Set<Id> {
+  for (const near of wayTo(world, id)) {
+    if (seen.has(near)) continue;
+    seen.add(near);
+    const { becomes } = thingIn(world, near);
+    const origins = world.descents.filter(({ of }) => of === near).flatMap(({ from }) => from);
+    for (const next of [...(becomes ? [becomes] : []), ...origins.map(({ thing }) => thing)]) {
+      kinOf(world, next, seen);
+    }
+  }
+  return seen;
+}
+
+function outsideOf(world: World, thing: Thing): Outside {
+  const { id, names, life, parent, place, frame, material, becomes, rank } = thing;
+  const cameFrom = world.descents.filter(({ of }) => of === id).flatMap(({ from }) => from);
+  const body = world.parts.find((part) => part.kind === 'body' && part.of === id);
+  const reach = reachOf(world, id);
+  const lines = world.parts.find((part) => {
+    return part.kind === 'lines' && part.lines.some((line) => 'track' in line && line.track === id);
+  });
+  const track = lines?.kind === 'lines' && lines.lines.find((line) => 'track' in line && line.track === id);
+  const maps = world.parts.filter((part) => part.kind === 'map on a globe' && part.of === id) as MapOnGlobe[];
+  const hasChildren = world.things.some((child) => child.parent === id);
+  return {
+    id,
+    names,
+    life,
+    frame,
+    rank,
+    maps: maps.map((map) => mapOutside(world, map)),
+    ...(parent !== undefined && { parent }),
+    ...(place && { place }),
+    ...(material !== undefined && { material }),
+    ...(becomes !== undefined && { becomes }),
+    ...(cameFrom.length > 0 && { cameFrom }),
+    ...(body?.kind === 'body' && { body: { phases: body.phases, ...(body.life && { life: body.life }) } }),
+    ...(!body && reach > 0 && { reach }),
+    ...(track && { track: { look: track.look, ...(lines?.life && { life: lines.life }) } }),
+    ...(hasChildren && { inside: nameFrom(world.release.name, 'inside', id) }),
+  };
+}
+
+/** How far everything that lies in a thing in space lies from its middle at most, in metres. */
+export function reachOf(world: World, id: Id): number {
+  const inIt = world.things.filter((thing) => thing.parent === id && !placeOnGround(world, thing.id));
+  const reaches = inIt.map(({ id, place }) => {
+    const distance = place && 'orbit' in place ? place.orbit.radius : 0;
+    const point = place && 'point' in place ? Math.hypot(...place.point) : 0;
+    const ball = world.parts.flatMap((part) => (part.kind === 'body' && part.of === id ? part.phases : []));
+    return distance + point + Math.max(...ball.map(({ radius }) => radius), reachOf(world, id));
+  });
+  return Math.max(0, ...reaches);
+}
+
+function mapOutside(world: World, { of, name, detail, life, plates, layers }: MapOnGlobe): MapOutside {
+  // The pixels of the finest level are no larger than the detail of the map, where the ground is largest.
+  let finest = 0;
+  for (let tile = (Math.PI / 2) * largestRadius(world, of); tile / TILE_PIXELS > detail; tile /= 2)
+    finest += 1;
+  return { name, detail, plates, finest, layers: layers.map(layerOutside), ...(life && { life }) };
+}
+
+function layerOutside({ keys, ...layer }: MapLayer): LayerOutside {
+  const carriers = keys.flatMap(({ shapes }) => shapes.map(({ plate = NO_PLATE }) => plate));
+  return { ...layer, carriers: [...new Set(carriers)].map((plate) => ({ plate })) };
+}
+
+/** What has tiles of its own: all that one plate carries in a layer, or all in it that none does. */
+interface Sheet {
+  readonly layer: MapLayer;
+  readonly plate?: string;
+}
+
+function sheetsOf({ layers }: MapOnGlobe): Sheet[] {
+  return layers.flatMap((layer) => {
+    return layerOutside(layer).carriers.map(({ plate }): Sheet => {
+      return { layer, ...(plate !== NO_PLATE && { plate }) };
+    });
+  });
+}
+
+/** How many levels in time each layer has here at most. */
+const LEVELS_IN_TIME = 3;
+
+/**
+ * What a page of the directory says. There is one for each face. For any other tile there is one only where something is
+ * drawn on a quarter of it. It speaks of every sheet, also where that is covered or empty.
+ */
+function entriesIn(map: MapOnGlobe, { maps, life }: Outside, over: Tile): TileEntry[] {
+  const { finest = 0 } = maps.find(({ name }) => name === map.name) ?? {};
+  const start = (map.life ?? life).start.date;
+  const sheets = sheetsOf(map);
+  const isDrawn = (tile: Tile) => sheets.some((sheet) => lotOf(map, sheet, tile) === 'pages');
+  if (over.level > 0 && !quartersOf(over).some(isDrawn)) return [];
+  const tiles = tilesUnder(over).filter(({ level }) => level <= finest);
+  return sheets.flatMap((sheet) => tiles.flatMap((tile) => entriesOf(map, sheet, tile, start)));
+}
+
+/** What is said of one tile of a sheet, by level in time. A level that would say the same as the one before is left out. */
+function entriesOf(map: MapOnGlobe, sheet: Sheet, tile: Tile, start: ExactDate): TileEntry[] {
+  const lot = lotOf(map, sheet, tile);
+  const { layer, plate } = sheet;
+  const all = lot === 'pages' ? datesOf(layer, start) : [start];
+  const entries = Array.from({ length: LEVELS_IN_TIME }, (_, halved): TileEntry => {
+    const dates = all.filter((_, at) => at === 0 || (all.length - at) % 2 ** halved === 0);
+    const cuts = cutsAt(dates, layer, (from) => {
+      if (lot !== 'pages') return { [lot]: true } as { readonly whole: true };
+      return pageAt(map, layer.name, plate, tile, from);
+    });
+    return {
+      layer: layer.name,
+      ...(plate !== undefined && { plate }),
+      tile,
+      halved,
+      cuts,
+      end: AFTER_ALL,
+    };
+  });
+  return entries.filter(({ cuts }, at) => cuts.length !== entries[at - 1]?.cuts.length);
+}
+
+/** An instant that is later than all that any world here holds. */
+const AFTER_ALL: ExactDate = { day: 10 ** 9, nanoseconds: 0 };
+
+function datesOf({ keys }: MapLayer, start: ExactDate): ExactDate[] {
+  return keys.map(({ date }) => date?.date ?? start);
+}
+
+function cutsAt<Grid>(
+  dates: readonly ExactDate[],
+  { change }: Pick<MapLayer, 'change'>,
+  gridAt: (from: ExactDate) => Grid,
+): Cut<Grid>[] {
+  return dates.map((from, at): Cut<Grid> => {
+    const blends = change === 'grows' && at < dates.length - 1;
+    return { from, ...(blends && { blends: true }), ...gridAt(from) } as Cut<Grid>;
+  });
+}
+
+/** What a tile shows: pages, or nothing but one answer at every date. The coarsest tiles always have pages. */
+function lotOf(map: MapOnGlobe, sheet: Sheet, tile: Tile): 'pages' | 'whole' | 'nothing' {
+  if (tile.level === 0) return 'pages';
+  const over = lotOf(map, sheet, quarterOver(tile));
+  if (over !== 'pages') return over;
+  const lot = Number.parseInt(nameFrom('lot', map.of, sheet.layer.name, sheet.plate, tile).slice(0, 4), 16);
+  return (['whole', 'nothing'] as const)[lot % 8] ?? 'pages';
+}
+
+function pageAt(map: MapOnGlobe, ...rest: readonly unknown[]): PageLink {
+  return { page: nameFrom(map.of, map.name, ...rest), bytes: 9_000 };
+}
+
+export function quarterOver({ face, level, x, y }: Tile): Tile {
+  return { face, level: level - 1, x: x >> 1, y: y >> 1 };
+}
+
+function quartersOf({ face, level, x, y }: Tile): Tile[] {
+  return [0, 1, 2, 3].map((at) => ({ face, level: level + 1, x: 2 * x + (at % 2), y: 2 * y + (at >> 1) }));
+}
+
+function looksOf(outside: Outside): LookEntry[] {
+  let grid = 0;
+  return outside.maps.flatMap((map) => {
+    const from = (map.life ?? outside.life).start.date;
+    return map.layers.flatMap(({ name, carriers }) => {
+      return carriers.flatMap(({ plate }) => {
+        return [0, 1, 2, 3, 4, 5].map((face): LookEntry => {
+          grid += 1;
+          const on = plate !== NO_PLATE && { plate };
+          return { map: map.name, layer: name, ...on, face, cuts: [{ from, grid }], end: AFTER_ALL };
+        });
+      });
+    });
+  });
+}

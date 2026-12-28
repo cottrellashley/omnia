@@ -3,14 +3,15 @@ import type { View } from '../../contract/view.ts';
 import { tinyWorld } from '../worlds/worlds.ts';
 import { DAY, HAND, midnight, near, viewOf } from './by-hand.ts';
 import { shownInFront } from './front.ts';
+import { clicked, zoomed } from './moves.ts';
 
 /*
  * The young lies 100 m to the left of the star and stands upright. An eye that looks from longitude 0 has the star
  * between itself and the young, and one that looks from longitude 180 has it behind.
  */
 describe('What stands in front of the chosen thing', () => {
-  const star = (width: number, longitude: number, rest?: Partial<View>) => {
-    return shownInFront(HAND, viewOf('young', width, { stars: [longitude, 0] }, rest), 'block:hand/star');
+  const star = (width: number, longitude: number) => {
+    return shownInFront(HAND, viewOf('young', width, { stars: [longitude, 0] }), 'block:hand/star');
   };
 
   test('shows whole up to one width in front, and is gone from four on', () => {
@@ -26,10 +27,25 @@ describe('What stands in front of the chosen thing', () => {
     expect([100, 25, 1].flatMap((width) => [star(width, 90), star(width, 180)])).toEqual([1, 1, 1, 1, 1, 1]);
   });
 
-  test('is told from the pin, and not from the middle of the picture', () => {
-    // The click left the young a whole width behind the middle. How it lies to the star is the same.
-    const away: View['away'] = { since: 50, by: [0, 0, -1], turned: 0 };
-    expect(star(50, 0, { away })).toBeCloseTo(0.5, 10);
+  test('is told from the middle of the picture, so a click takes nothing out of sight', () => {
+    const before = viewOf('star', 40, { stars: [0, 0] });
+    const after = clicked(HAND, before, 'block:hand/young');
+    const shown = (width: number) => shownInFront(HAND, zoomed(HAND, after, width), 'block:hand/star');
+    // The young lies two and a half widths behind the star. The click leaves the middle of the picture at the star.
+    expect(shownInFront(HAND, before, 'block:hand/star')).toBe(1);
+    expect(shown(40)).toBe(1);
+    // At half that width 27 parts in 32 of half the way are still left, so the star stands 57.8 m in front of the middle.
+    expect(shown(20)).toBeCloseTo(0.139, 3);
+    expect(shown(10)).toBe(0);
+  });
+
+  test('is not told of what was just chosen, wherever that stands', () => {
+    // From the other side the young stands ten widths in front of the star, and is gone.
+    const before = viewOf('star', 10, { stars: [180, 0] });
+    const shown = (view: View, name: string) => shownInFront(HAND, view, `block:hand/${name}`);
+    expect(['star', 'young'].map((name) => shown(before, name))).toEqual([1, 0]);
+    const after = clicked(HAND, before, 'block:hand/young');
+    expect(['star', 'young'].map((name) => shown(after, name))).toEqual([1, 1]);
   });
 
   test('counts from the thing itself, also where that lies on the ground', () => {

@@ -166,10 +166,10 @@ test('a pin rides its plate, and its pair says where the place lies when that ha
   expectNear(halfway[0], [-1, 0, 0]);
   expectNear(halfway[1], [0, -Math.SQRT1_2, Math.SQRT1_2]);
   expectNear(halfway[2], [0, Math.SQRT1_2, Math.SQRT1_2]);
-  // Over a pole the top of the picture lies away from longitude 0.
+  // Right over the pole there is no north to go by, and the top stays as the plate has brought it there.
   const over = eyeOf(HAND, viewOf('ball', '2000-01-01 00:00', riding), 'ground');
-  expectNear(over[0], [0, 1, 0]);
-  expectNear(over[1], [-1, 0, 0]);
+  expectNear(over[0], [-1, 0, 0]);
+  expectNear(over[1], [0, -1, 0]);
   expectNear(over[2], [0, 0, 1]);
 });
 

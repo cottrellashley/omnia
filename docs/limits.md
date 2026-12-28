@@ -160,7 +160,7 @@ In another picture it is the same share of the short side. So in a small picture
 | The same settled view, reached by different routes on one stack | At least 99.9% of pixels within one step in 8 bits |
 | A tile counts as true in a settled picture | Up to four times its own size. A live picture may stretch what it holds further, and says that it is still coarse |
 | The join between the stars and the ground | At a width of 45 radii of the body. Its disc is then 32 pixels across in a picture 720 pixels high |
-| The way in to a thing from what lies round it | The middle of the picture goes from the one to the other between 4 times and 1 times the distance between them |
+| The way in to a thing from what lies round it | The middle of the picture goes from the one to the other between 4 times and 1 times the distance between them. The top starts to turn with it, and is done at a 32nd of that distance |
 | What stands in front of the chosen thing | It shows whole up to 1 width of the picture in front, and is gone from 4 widths in front |
 | What the eye would fly into | It shows whole from 6 of its radii from the eye, and is gone at 1.5. It goes clear in full where the way of the eye passes within 1 radius of its middle, and not at all from 2 radii on. That counts in full once it lies 0.33 of its radius before the middle of the picture |
 | Perspective in space | The short side of the picture takes in 45 degrees |

@@ -35,6 +35,17 @@ width: 1
 date: { day: 0, nanoseconds: 0 }
 
 ---
+# Something that stays in detail, with no sound id and since no width
+release: bad
+chosen: block:bad/x
+angles: { stars: [0, 0] }
+kept:
+  thing: x # says: "thing" is "x". Give an id: "block:" and then letters, digits, dots, hyphens and slashes, with no space.
+  since: -1 # says: "since" is -1. Give metres, more than 0.
+width: 1
+date: { day: 0, nanoseconds: 0 }
+
+---
 # A layer that is named twice, and a mark that is made twice. One thing can have two marks of different styles
 release: bad
 chosen: block:bad/x

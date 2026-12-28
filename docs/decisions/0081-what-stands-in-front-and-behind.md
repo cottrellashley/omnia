@@ -1,7 +1,7 @@
 # D-0081: What stands in front of the chosen thing, and what lies behind it
 
 - Date: 28 December 2026
-- Status: assumed until the owner confirms: question 32 in [open-questions.md](../open-questions.md). The widths are proposals. [D-0090](0090-space-is-seen-in-perspective.md) gives space its depth. So this note holds where the view is flat, and the stars are drawn at their true places
+- Status: assumed until the owner confirms: question 32 in [open-questions.md](../open-questions.md). The widths are proposals. [D-0090](0090-space-is-seen-in-perspective.md) gives space its depth. So this note holds where the view is flat, and the stars are drawn at their true places. [D-0024](0024-what-shows-on-the-way-in.md) says that nearness counts from the middle of the picture
 - Decided by: the agent that read the two OpenSpace papers
 - Raised by: holding the design against the first of those papers ([review/openspace.md](../review/openspace.md)). Its eye stands at a place, so it flies past what is in the way and has the stars behind what it looks at. A parallel view has no such place, and the design did not say what then happens
 

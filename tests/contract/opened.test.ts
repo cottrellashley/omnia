@@ -67,6 +67,12 @@ test.for([
     OFF_THE_RULER,
   ],
   [
+    'with something in detail since a click that was made nowhere',
+    { kept: { thing: 'block:one/moon', since: 1e-300 } },
+    ['kept', 'since'],
+    OFF_THE_RULER,
+  ],
+  [
     'with a layer that no map has',
     { layers: ['borders', 'votes'] },
     ['layers', 'votes'],

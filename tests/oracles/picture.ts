@@ -1,82 +1,92 @@
 import type { Id } from '../../contract/names.ts';
-import type { Pair } from '../../contract/places.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Away, View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from './about.ts';
-import { largestRadius, thingIn } from './ground.ts';
+import { ballOf, largestRadius, thingIn } from './ground.ts';
 import {
+  between,
   eyeOf,
+  eyeOver,
   frameOf,
-  groundAxes,
   groundOf,
-  lookingFrom,
+  lengthOf,
   middleOf,
   noGround,
+  overGround,
+  overNamed,
   ownPlace,
-  pinOf,
-  sideNamed,
-  sideUnder,
+  rightOfTop,
   starAxes,
+  turnedLeft,
 } from './pin.ts';
-import { carried } from './plates.ts';
-import { exactly, ONE, type Precise, precise, root, toNumber } from './precise.ts';
-import { gently, inDegrees, inTurns, onTheWay, type Side, shorterWay } from './sides.ts';
-import { type Axes, add, along, dot, scaled, subtract, turned, type Vector } from './vectors.ts';
+import { exactly, type Precise, precise, toNumber } from './precise.ts';
+import { gently, shorterWay } from './sides.ts';
+import { type Axes, add, along, dot, scaled, subtract, type Vector } from './vectors.ts';
 
 /*
  * What a view shows: which place is in the middle of the picture, and which way right and up in it lie. Each step is a
- * sentence of decision note D-0041 or D-0044. Nothing here tips the eye over yet. What a person does to a view is in
- * `moves.ts`.
+ * sentence of decision note D-0024, D-0041 or D-0044. Nothing here tips the eye over yet. What a person does to a view
+ * is in `moves.ts`.
  */
 
 export interface Picture {
+  /** What the eye looks at. For a ball that is its middle, however close the view is to its surface. */
   readonly middle: Vector;
+  /** How high over that the place in the middle of the picture lies, toward the eye. How near a place is counts from there. */
+  readonly high: Precise;
   /** Right and up in the picture, and the way to the eye. */
   readonly eye: Axes;
 }
 
 /** The picture of a view. What a click left over moves it and turns it. */
 export function pictureOf(world: World, view: View): Picture {
-  const { middle, eye } = aimOf(world, view);
-  if (!view.away) return { middle, eye };
+  const aim = aimOf(world, view);
+  if (!view.away) return aim;
   const { since, by, turned } = view.away;
   const left = leftOver(view);
-  const seen = turnedLeft(eye, left.turn * turned);
+  const eye = turnedLeft(aim.eye, left.turn * turned);
   const [right, up, nearer] = by.map((widths) => metres(left.length * widths * since));
-  return { middle: subtract(middle, along(seen, [right ?? 0n, up ?? 0n, nearer ?? 0n])), eye: seen };
+  return { ...aim, middle: subtract(aim.middle, along(eye, [right ?? 0n, up ?? 0n, nearer ?? 0n])), eye };
 }
 
-/** The eye for which the picture is turned to the left by so many degrees, against what this eye sees. */
-export function turnedLeft([right, up, toEye]: Axes, degrees: number): Axes {
-  const back = inTurns(-degrees);
-  return [turned(right, toEye, back), turned(up, toEye, back), toEye];
+/** How much a click at some width still counts: all of it there, and nothing at 16 times or a 16th of that width. */
+export function leftSince(click: number, width: number): number {
+  return 1 - gently(Math.abs(Math.log2(width / click)) / Math.log2(limits.pictures.leftOver.times));
 }
 
 /**
- * How much of what was left over still counts: all of it at the width where it was left, and nothing at 16 times or a
- * 16th of that. On the way in a length also shrinks with the width, so that it never grows in the picture.
+ * How much of what was left over still counts, of a turn and of a length. On the way in a length also shrinks with the
+ * width, so that it never grows in the picture.
  */
 export function leftOver({ width, away }: View): { readonly turn: number; readonly length: number } {
   if (!away) return { turn: 0, length: 0 };
-  const { times } = limits.pictures.leftOver;
-  const turn = 1 - gently(Math.abs(Math.log2(width / away.since)) / Math.log2(times));
+  const turn = leftSince(away.since, width);
   return { turn, length: turn * Math.min(1, width / away.since) };
 }
 
 /** The picture that a view is on its way to. */
 export function aimOf(world: World, view: View): Picture {
   const { chosen, date, width } = view;
+  const { about } = aboutAt(world, chosen, date);
+  const high = highOver(world, about, date, width);
   if (frameOf(world, view) === 'stars') {
-    const { about } = aboutAt(world, chosen, date);
-    return { middle: middleOnTheWay(world, about, date, width), eye: eyeOnTheWay(world, view) };
+    return { middle: middleOnTheWay(world, about, date, width), high, eye: eyeOnTheWay(world, view) };
   }
   const { body } = groundOf(world, view) ?? noGround(chosen);
-  const eye = lookingFrom(groundAxes(world, body, date), sideOnTheWay(world, view, body));
-  // The place under the middle lies on the line from the middle of the body to the eye.
-  const high = lengthOf(subtract(pinOf(world, view), middleOf(world, body, date)));
-  return { middle: add(middleOnTheWay(world, body, date, width), scaled(eye[2], high)), eye };
+  return { middle: middleOnTheWay(world, body, date, width), high, eye: eyeOnItsWay(world, view, body) };
+}
+
+/**
+ * How high the place in the middle of a picture lies over the middle of a ball. It rises to the surface that faces the
+ * eye. It begins to at a width of 45 radii, which is where the ground of a body at rest comes in front, and it is there
+ * at half that width. So nothing jumps on the way in, not even how near it is.
+ */
+function highOver(world: World, id: Id, date: ExactDate, width: number): Precise {
+  const { radius = 0 } = ballOf(world, id, date) ?? {};
+  const from = limits.pictures.groundJoin.atRadii * radius;
+  return metres(radius * gone(width, from, from / 2));
 }
 
 /**
@@ -119,66 +129,53 @@ export function turnsOfTop(world: World, view: View): readonly Turn[] {
   const { chosen, date, width } = view;
   const eye = eyeOf(world, view, 'stars');
   let id = aboutAt(world, chosen, date).about;
-  let own = upIn(eye, starAxes(world, id)[2]) ?? 0;
+  let own = rightOfTop(eye, starAxes(world, id)[2]) ?? 0;
   const turns: Turn[] = [{ to: id, by: own, toGo: 1 }];
   for (let done = 0; ; ) {
     const { parent } = thingIn(world, id);
     if (parent === undefined) return turns;
-    const around = upIn(eye, starAxes(world, parent)[2]) ?? own;
+    const around = rightOfTop(eye, starAxes(world, parent)[2]) ?? own;
     done = Math.max(done, upOnTheWay(world, id, date, width));
     turns.push({ to: parent, by: shorterWay(around - own), toGo: 1 - done });
     [id, own] = [parent, around];
   }
 }
 
-/** Which way in the picture an axis goes: degrees to the right of the top. One that is seen end on goes no way in it. */
-function upIn([right, up]: Axes, axis: Vector): number | undefined {
-  const [across, high] = [dot(axis, right), dot(axis, up)];
-  if (lengthOf([across, high, 0n]) < ONE / 10n ** 30n) return undefined;
-  return (Math.atan2(toNumber(across), toNumber(high)) * 180) / Math.PI;
-}
-
 /**
  * How far up has turned to that of a thing. It has done so before the ground comes in front, however close the two lie,
- * and however large the ball becomes. So nothing turns as a ball comes, goes or grows.
+ * and however large the ball becomes. So nothing turns as a ball comes, goes or grows. It takes as many doublings
+ * wherever it ends.
  */
 function upOnTheWay(world: World, id: Id, date: ExactDate, width: number): number {
   const { parent = id } = thingIn(world, id);
   const far = toNumber(lengthOf(subtract(middleOf(world, id, date), middleOf(world, parent, date))));
-  const { fromTimes, toTimes } = limits.pictures.wayIn;
-  const last = Math.max(far, (limits.pictures.groundJoin.atRadii * largestRadius(world, id)) / toTimes);
-  return gone(width, fromTimes * last, toTimes * last);
+  const { groundJoin, wayIn } = limits.pictures;
+  const last = Math.max(far / wayIn.topAtPartOf, groundJoin.atRadii * largestRadius(world, id));
+  return gone(width, wayIn.fromTimes * wayIn.topAtPartOf * last, last);
 }
 
 /**
- * The place under the middle of the picture, as it lies at the date. After a click or a drag it is on its way from the
- * place that the ground pair names to the thing's own.
+ * The eye over the ground. After a click or a drag it is on its way from the place that the ground pair names to the
+ * thing's own. The plate under the thing carries the whole way.
  */
-function sideOnTheWay(world: World, view: View, body: Id): Side {
-  const own = ownPlace(world, view);
-  const left = leftOver(view).length;
-  if (left === 0 || !own) return sideUnder(world, view, body);
-  // The plate under the thing carries the whole way, so the way is gone as the globe lies when that has turned by 0.
-  const [from, to] = [sideNamed(world, view, body), sideUnder(world, view, body)].map((place) => {
-    return inDegrees(carried(world, body, place, own.plate, view.date, 'back'));
-  }) as [Pair, Pair];
-  return carried(world, body, onTheWay(from, to, 1 - left), own.plate, view.date);
+function eyeOnItsWay(world: World, view: View, body: Id): Axes {
+  const [own, left] = [ownPlace(world, view), leftOver(view).length];
+  const to = overGround(world, view, body);
+  if (left === 0 || !own) return eyeOver(world, view, body, to);
+  return eyeOver(world, view, body, between(overNamed(world, view, body, own.plate), to, 1 - left));
 }
 
 /** Where a place is seen from the middle of the picture: to the right, upward and toward the eye, in widths of it. */
-export function seenAt({ middle, eye }: Picture, width: number, place: Vector): Away['by'] {
+export function seenAt({ middle, high, eye }: Picture, width: number, place: Vector): Away['by'] {
   const away = subtract(place, middle);
-  const [right, up, nearer] = eye.map((axis) => toNumber(dot(away, axis)) / width);
-  return [right ?? 0, up ?? 0, nearer ?? 0];
+  const [right = 0n, up = 0n, nearer = 0n] = eye.map((axis) => dot(away, axis));
+  const [aside = 0, above = 0, toward = 0] = [right, up, nearer - high].map(toNumber);
+  return [aside / width, above / width, toward / width];
 }
 
 /** How much of a change is done that begins at one width and ends at another. It starts and stops gently. */
 function gone(width: number, from: number, to: number): number {
   return from === 0 ? 0 : gently(Math.log2(from / width) / Math.log2(from / to));
-}
-
-export function lengthOf(vector: Vector): Precise {
-  return root(dot(vector, vector));
 }
 
 function metres(length: number): Precise {
