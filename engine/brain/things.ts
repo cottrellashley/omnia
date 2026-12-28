@@ -39,7 +39,7 @@ export function ballsCloseBy(
     // An eye that is inside a ball sees nothing of its ground.
     if (!here.ball || gone === 0 || here.shown === 0 || here.width <= 0) return [];
     const [at, radius] = [inShares(here.at, width), here.ball.radius / width];
-    if (!isInPicture(at, radius, halves, perspective) || at[2] + radius < ground) return [];
+    if (!isInPicture(at, radius, halves, perspective) || frontOf(at, radius) < ground) return [];
     const axes = seenAxes(groundAxesSeen(here, stand, view));
     const [wide, metre] = [here.width / width, 1 / width];
     return [{ outside: here.outside, axes, at, radius, perspective, wide, metre, gone }];
@@ -59,15 +59,22 @@ function lowestOfGround(things: readonly Here[], extent: Extent, [aside, up]: Ha
     // What is still coming out, or goes clear, hides nothing.
     if (!ball || out * shown < 1) return [];
     const found = corners.flatMap((corner) => depthAt(extent, corner, at, ball.radius) ?? []);
-    return found.length === corners.length ? [Math.min(...found) / width] : [];
+    // No place on a ball is nearer than its front. Close to the ground, what is rounded off would say that one is.
+    const front = frontOf(inShares(at, width), ball.radius / width);
+    return found.length === corners.length ? [Math.min(front, ...found.map((deep) => deep / width))] : [];
   });
   return Math.max(Number.NEGATIVE_INFINITY, ...depths);
+}
+
+/** How deep the front of a ball lies. No place on it is nearer to the eye than that. */
+function frontOf([, , toward]: Spot, radius: number): number {
+  return toward + radius;
 }
 
 /** The balls in a picture that are large enough for a coarse look, as far as their parents hold them. */
 export function ballsWithLooks(
   things: readonly Here[],
-  { width, perspective }: Extent,
+  { width, perspective }: Stand,
   halves: Halves,
 ): readonly BallLooked[] {
   return things.flatMap((here) => {

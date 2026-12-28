@@ -175,5 +175,6 @@ export function goneFrom(from: number, to: number, width: number): number {
 
 /** The same way, begun and ended without a jerk. */
 export function softly(gone: number): number {
-  return gone * gone * (3 - 2 * gone);
+  // Just before the end, the last digit would go beyond it.
+  return Math.min(1, gone * gone * (3 - 2 * gone));
 }

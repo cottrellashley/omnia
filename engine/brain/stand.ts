@@ -54,6 +54,7 @@ import {
 import {
   asDeep,
   highOver,
+  inFull,
   joinIn,
   leftOver,
   perspectiveOver,
@@ -186,7 +187,8 @@ function extentOver(radius: number, { away, width }: View): ExtentOver {
   if (!away) return extent;
   const { since, before = since, perspective: then = perspectiveOver(radius, since) } = away;
   const { turn } = leftOver(away, width);
-  const perspective = turn * (away.perspective ?? own) + (1 - turn) * own;
+  // The last digit of a mix may go beyond both of what it is made of.
+  const perspective = Math.min(inFull(), turn * (away.perspective ?? own) + (1 - turn) * own);
   const doublings = turn * Math.log2(before / since) * asDeep(perspective, then);
   return measuredAt({ ...extent, perspective }, width * 2 ** doublings);
 }

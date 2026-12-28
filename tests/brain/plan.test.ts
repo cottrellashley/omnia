@@ -279,6 +279,25 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     return sign > 0 && isJustIn(Math.hypot(beyond(right, ASIDE), beyond(up, ABOVE)), SIGN);
   }
 
+  test('the ground under the eye is drawn at every width, down to a tenth of a millimetre', () => {
+    const lots = lotsOf(world, 47n);
+    let count = 0;
+    for (let at = 0; at < 40; at += 1) {
+      const view = lots.viewOfGround();
+      const body = bodyUnder(world, view.chosen);
+      if (frameOf(world, { ...view, width: 1000 }) !== 'ground' || body === undefined) continue;
+      for (let width = 1000; width > 1e-4; width *= 0.93) {
+        const { globes } = planOf(known, widthTo(known, view, width), WINDOW);
+        expect(
+          globes.map(({ of }) => of),
+          JSON.stringify([view, width]),
+        ).toContain(body);
+        count += 1;
+      }
+    }
+    expect(count).toBeGreaterThan(1000);
+  });
+
   test('a plan is plain data: it comes back from its text as it was', () => {
     const lots = lotsOf(world, 44n);
     for (let at = 0; at < 500; at += 1) {

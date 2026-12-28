@@ -140,14 +140,15 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A coarse look | A small grid for each side of the globe of a child, at each of its keys. A parent holds the last ones, and names the pages with those of earlier dates |
 | A stand-in | What a view shows while the chosen thing is not there |
 | A mark | The small sign of a thing that is too far away, or passed too fast, to be drawn in full. Also a ring of light round a thing that the page asked to have marked |
-| The look | The inked, lit and toned style of every picture |
-| A stroke | One pull of the pen: a gentle curve with a start, a bend and an end. It belongs to a thing or to the ground, and never to the screen |
-| The sheet | What a picture is drawn on. It is white paper by day, and dark at night and in space |
-| A wash | Thin colour laid on the sheet. It says what colour a thing has, and where the light falls |
-| An outline | The stroke along an edge between a side of a thing that is seen and one that is hidden |
-| A crease | The stroke along an edge between two sides that are both seen |
-| A row of shade | One of many strokes side by side that show where no light falls |
-| To stray, to jump | A stroke strays by how far it lies from its place on its thing. It jumps by how much that changes from one picture to the next |
+| The look | How every picture is drawn. In space it is the light that a camera has, and on the ground it is ink and colour |
+| Ink and colour | The look of the ground. Each thing has its real colour laid flat, all shade is one cool wash, and a dark line lies where a thing ends |
+| A wash | A colour laid flat. One says what colour a thing has, and a cool one lies over it where no light falls |
+| A line | Dark ink where a thing ends or turns. It is found in the picture, and nobody prepares it |
+| A pen | How thick a line is: one pixel for every 1,700 pixels of the long side of a picture |
+| A stroke | One pull of the pen: a gentle curve with a start, a bend and an end. The letters of names are made of strokes, and so is gas at speed |
+| A form | What stands for a thing in one range of widths: a wash, a plain block, a whole house with its windows, or one wall |
+| A way of building | What the houses of one place and time have in common, as numbers and names: floors, bays, roofs, colours and windows |
+| To stray, to jump | A line strays by how far it lies from its place on its thing. It jumps by how much that changes from one picture to the next |
 | The four marks | How a picture shows that a thing is typical, or an example, or slowed, or an idea that nobody has tested |
 | A look for speed | What a thing shows when time runs too fast for it to be drawn as it is |
 
