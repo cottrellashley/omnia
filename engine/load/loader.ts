@@ -1,0 +1,342 @@
+import type { PageAddress } from '../../contract/pages.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
+import { type Errand, type Failure, type Fetchers, keyOf, type Told, type Wanted } from './fetching.ts';
+import { type Asked, Gauge } from './gauge.ts';
+
+const MIB = 2 ** 20;
+/**
+ * How much goes to the chip for one picture at most, in bytes. While the view rests nothing can stutter, and what is
+ * missing is seen. So four times as much goes then.
+ */
+const [WHILE_MOVING, AT_REST] = [
+  limits.trials.sending.sentMiB * MIB,
+  4 * limits.trials.sending.sentMiB * MIB,
+];
+/** How much may wait for that at most, in bytes. */
+const WAITING = limits.memory.page.waitingMiB * MIB;
+/** So many pages may wait to be unpacked. With more, a view that jumps would wait for those of the one before. */
+const UNPACKING = 32;
+/** While the view moves, so many bytes may be asked for in a ms, and what was not used is saved up for so many ms. */
+const [TRAVELLING, SAVED_FOR] = [1000 * limits.line.travelling.perSecondMB, 100];
+/** A page of the directory does not say beforehand how long it is. Most are about as long as this. */
+const DIRECTORY_BYTES = 2_100;
+/** While the view moves, the order is made anew for every so many pictures. */
+const ANEW = 3;
+/** What has not come after so many ms is given up. */
+const OVERDUE = 10_000;
+/** The waits before a page is asked for again, in ms. Each is twice the one before, up to the longest. */
+const [FIRST_WAIT, LONGEST_WAIT] = [500, 30_000];
+/** The same for the next page over a line that brought nothing. */
+const [FIRST_TRY, LONGEST_TRY] = [250, 1_000];
+
+/** Where the pages go once they are unpacked. What is in it changes only while `letIn` or `nothingAt` runs. */
+export interface Room<Unpacked> {
+  /** Whether a page is held, or nothing lies at its address. */
+  has(key: string): boolean;
+  /** Whether it would take a page in now. It would not where all that is held is needed more. */
+  hasPlaceFor(key: string, wanted: Wanted): boolean;
+  /** Takes a page in, and lets others go for it. Says how many bytes went to the chip. */
+  letIn(key: string, wanted: Wanted, unpacked: Unpacked): number;
+  /** Takes note that nothing lies at an address. The host says so, and that is an answer and no fault (D-0043). */
+  nothingAt(key: string, address: PageAddress): void;
+}
+
+export interface LoaderParts<Unpacked> {
+  readonly fetchers: Fetchers;
+  readonly room: Room<Unpacked>;
+  /** The pages that are wanted now, first things first. The loader takes from it as long as the line has room. */
+  readonly order: () => Iterator<Wanted, void>;
+  /** The instant in ms since 1970. */
+  readonly now: () => number;
+}
+
+/** A page that was asked for and is not unpacked yet. */
+interface Coming {
+  readonly key: string;
+  readonly wanted: Wanted;
+  /** What the gauge gave for it, until its last byte is here. A page that a fetcher has kept needs no line. */
+  asked: Asked | undefined;
+  readonly since: number;
+  /** When it is given up. */
+  readonly until: number;
+}
+
+/** A page that is unpacked, and waits for a picture that has time to send it to the chip. */
+interface Ready<Unpacked> {
+  readonly key: string;
+  readonly wanted: Wanted;
+  readonly unpacked: Unpacked;
+  readonly bytes: number;
+}
+
+/** A page that did not come. */
+interface Failed {
+  readonly times: number;
+  readonly failure: Failure;
+  /** Until then it is not asked for again. */
+  readonly until: number;
+  readonly why: string;
+}
+
+/** What is known of a line that brings nothing. */
+interface Dead {
+  /** How often it was tried. */
+  readonly times: number;
+  /** When it is tried again. */
+  readonly until: number;
+  readonly why: string;
+}
+
+/**
+ * Asks for the pages that are wanted, first things first, and takes them in when they come (D-0069). What is wanted is
+ * not decided here, and nothing here ever waits.
+ */
+export class Loader<Unpacked> {
+  readonly #parts: LoaderParts<Unpacked>;
+  readonly #gauge = new Gauge();
+  readonly #coming = new Map<number, Coming>();
+  readonly #ready: Ready<Unpacked>[] = [];
+  /** The keys of all that is coming or ready. */
+  readonly #keys = new Set<string>();
+  readonly #failed = new Map<string, Failed>();
+  #underWay = 0;
+  #readyBytes = 0;
+  #errands = 0;
+  #order: Iterator<Wanted, void> | undefined;
+  #pictures = 0;
+  #isMoving = false;
+  /** How many bytes may be asked for while the view moves, and since when that has been counted. */
+  #saved = { bytes: 0, at: 0 };
+  #dead: Dead | undefined;
+  /** Pages that no fetcher has kept. While the line is dead, only the next try asks for one of them. */
+  readonly #notKept = new Set<string>();
+  /** When the first page may be asked for again that did not come. */
+  #nextTry = Number.POSITIVE_INFINITY;
+
+  constructor(parts: LoaderParts<Unpacked>) {
+    this.#parts = parts;
+  }
+
+  /** How long it takes until a page is here that is asked for now, in ms. */
+  get wait(): number {
+    return this.#gauge.wait;
+  }
+
+  /** Whether something is ready that the next picture can take in. */
+  get hasNews(): boolean {
+    return this.#ready.length > 0;
+  }
+
+  /** Whether a page is held or on its way. */
+  isComing(wanted: Wanted): boolean {
+    const key = keyOf(wanted);
+    return this.#keys.has(key) || this.#parts.room.has(key);
+  }
+
+  /** Why a page is not here, in the words of whoever tried to fetch it. Nothing, if it only takes its time. */
+  whyNot(wanted: Wanted): string | undefined {
+    return this.#failed.get(keyOf(wanted))?.why ?? this.#dead?.why;
+  }
+
+  /**
+   * Takes in what is ready, as much as one picture has time for. This comes before each picture is planned, and what
+   * is on the chip changes at no other time.
+   */
+  takeIn(): void {
+    const most = this.#isMoving ? WHILE_MOVING : AT_REST;
+    let sent = 0;
+    while (this.#ready[0] && (sent === 0 || sent + this.#ready[0].bytes <= most)) {
+      const { key, wanted, unpacked, bytes } = this.#ready[0];
+      this.#ready.shift();
+      this.#readyBytes -= bytes;
+      this.#keys.delete(key);
+      // What was asked for before the view went elsewhere may find no place any more, and then it is dropped.
+      if (this.#parts.room.hasPlaceFor(key, wanted)) sent += this.#parts.room.letIn(key, wanted, unpacked);
+    }
+  }
+
+  /**
+   * Asks for what is wanted, after a picture. `hasJumped` says that the view is another one, and not a little further
+   * on, or that the chip has lost what it held.
+   */
+  moved(isMoving: boolean, hasJumped = false): void {
+    const now = this.#parts.now();
+    this.#giveUpOverdue(now);
+    const isAnother = hasJumped || isMoving !== this.#isMoving;
+    if (isAnother) {
+      this.#isMoving = isMoving;
+      this.#pictures = 0;
+      this.#saved = { bytes: SAVED_FOR * TRAVELLING, at: now };
+      if (this.#dead) this.#dead = { ...this.#dead, until: now };
+    }
+    if (hasJumped) this.#failed.clear();
+    this.#pictures += 1;
+    const isDue = (isMoving && this.#pictures % ANEW === 0) || now >= this.#nextTry;
+    if (isAnother || isDue) this.#order = undefined;
+    this.#askForMore(now);
+  }
+
+  /** Takes note of what the fetchers tell. All that has come is handed over at once, before more is asked for. */
+  told(news: readonly Told<Unpacked>[]): void {
+    const now = this.#parts.now();
+    for (const one of news) {
+      const coming = this.#coming.get(one.errand);
+      // It was given up, so this comes too late.
+      if (!coming) continue;
+      if ('here' in one) this.#arrive(coming, one.here, one.cameOverLine);
+      else {
+        this.#coming.delete(one.errand);
+        if ('failed' in one) this.#fail(coming, one.failed, one.why, now);
+        else this.#keep(coming, one.unpacked, one.bytes);
+      }
+    }
+    // A page that came without the line, or that nobody has kept, leaves the next try to the first that is missing.
+    if (this.#isTryDue(now)) this.#order = undefined;
+    this.#askForMore(now);
+  }
+
+  #arrive(coming: Coming, at: number, cameOverLine: boolean): void {
+    if (!coming.asked) return;
+    if (cameOverLine) {
+      this.#gauge.came(coming.asked, at);
+      this.#lineIsBack();
+    } else this.#gauge.leave(coming.asked);
+    this.#underWay -= 1;
+    coming.asked = undefined;
+  }
+
+  #lineIsBack(): void {
+    if (!this.#dead) return;
+    // Pages that did not come while the line was dead were not at fault, so none of them has to wait any longer.
+    if (this.#dead.times > 1) {
+      for (const [key, { failure }] of this.#failed) if (failure === 'no answer') this.#failed.delete(key);
+    }
+    this.#dead = undefined;
+    this.#notKept.clear();
+    this.#order = undefined;
+  }
+
+  #keep({ key, wanted }: Coming, unpacked: Unpacked, bytes: number): void {
+    this.#failed.delete(key);
+    if ('page' in wanted) {
+      this.#ready.push({ key, wanted, unpacked, bytes });
+      this.#readyBytes += bytes;
+      return;
+    }
+    // Nothing of the directory goes to the chip, and it names what to ask for next. So it is taken in at once.
+    this.#keys.delete(key);
+    this.#parts.room.letIn(key, wanted, unpacked);
+    this.#order = undefined;
+  }
+
+  #fail({ key, wanted, asked }: Coming, failure: Failure, why: string, now: number): void {
+    if (asked) {
+      this.#gauge.leave(asked);
+      this.#underWay -= 1;
+    }
+    this.#keys.delete(key);
+    if (failure === 'not kept') {
+      if (this.#dead) this.#notKept.add(key);
+      // The line is back already, and the order has passed this page over because it was on its way.
+      else this.#order = undefined;
+      return;
+    }
+    if (failure === 'not there') {
+      this.#lineIsBack();
+      if ('address' in wanted) {
+        this.#parts.room.nothingAt(key, wanted.address);
+        this.#order = undefined;
+        return;
+      }
+    }
+    const before = this.#failed.get(key);
+    const times = before?.times ?? 0;
+    // A wrong copy may lie in the browser's own store. So the first time it is asked for again at once, from the host.
+    const isAtOnce = failure === 'wrong' && before?.failure !== 'wrong';
+    const wait = isAtOnce ? 0 : waitAfter(times, FIRST_WAIT, LONGEST_WAIT);
+    if (isAtOnce) this.#order = undefined;
+    this.#failed.set(key, { times: times + 1, failure, until: now + wait, why });
+    this.#nextTry = Math.min(this.#nextTry, now + wait);
+    if (failure !== 'no answer') return;
+    // When a line dies, all that was under way fails at once. That counts as one try.
+    const { times: tries, until } = this.#dead ?? { times: 0, until: now };
+    if (now < until) return;
+    this.#dead = { times: tries + 1, until: now + waitAfter(tries, FIRST_TRY, LONGEST_TRY), why };
+    this.#nextTry = Math.min(this.#nextTry, this.#dead.until);
+  }
+
+  #giveUpOverdue(now: number): void {
+    for (const [errand, coming] of this.#coming) {
+      if (now < coming.until) continue;
+      this.#parts.fetchers.callBack(errand);
+      this.#coming.delete(errand);
+      this.#fail(coming, 'no answer', `Nothing came within ${Math.round(now - coming.since)} ms.`, now);
+    }
+  }
+
+  #askForMore(now: number): void {
+    while (this.#mayAsk(now)) {
+      this.#order ??= this.#newOrder(now);
+      const { value } = this.#order.next();
+      if (!value) return;
+      this.#ask(value, now);
+    }
+  }
+
+  #newOrder(now: number): Iterator<Wanted, void> {
+    // Whatever failed and is still wanted sets this again as the order comes to it. A dead line that is due is tried
+    // right now, if anything is missing.
+    const { until = now } = this.#dead ?? {};
+    this.#nextTry = now < until ? until : Number.POSITIVE_INFINITY;
+    return this.#parts.order();
+  }
+
+  #mayAsk(now: number): boolean {
+    const unpacking = this.#coming.size - this.#underWay;
+    if (unpacking >= UNPACKING || this.#readyBytes >= WAITING) return false;
+    // What the fetchers have kept needs no line.
+    if (this.#dead) return true;
+    if (!this.#gauge.mayAsk) return false;
+    if (!this.#isMoving) return true;
+    const { bytes, at } = this.#saved;
+    this.#saved = { bytes: Math.min(SAVED_FOR * TRAVELLING, bytes + (now - at) * TRAVELLING), at: now };
+    return this.#saved.bytes > 0;
+  }
+
+  /** Over a line that brings nothing, one page at a time finds out when it is back. */
+  #isTryDue(now: number): boolean {
+    return this.#dead !== undefined && this.#underWay === 0 && now >= this.#dead.until;
+  }
+
+  #ask(wanted: Wanted, now: number): void {
+    const key = keyOf(wanted);
+    const { room } = this.#parts;
+    if (this.#keys.has(key) || room.has(key) || !room.hasPlaceFor(key, wanted)) return;
+    const { failure, until = now } = this.#failed.get(key) ?? {};
+    if (this.#dead) {
+      if (!this.#notKept.has(key)) this.#send(key, wanted, 'kept', now);
+      else if (this.#isTryDue(now)) this.#send(key, wanted, 'anywhere', now);
+    } else if (now < until) this.#nextTry = Math.min(this.#nextTry, until);
+    else this.#send(key, wanted, failure === 'wrong' ? 'host' : 'anywhere', now);
+  }
+
+  #send(key: string, wanted: Wanted, from: Errand['from'], now: number): void {
+    this.#errands += 1;
+    this.#keys.add(key);
+    let asked: Asked | undefined;
+    if (from !== 'kept') {
+      const bytes = 'page' in wanted ? wanted.bytes : DIRECTORY_BYTES;
+      asked = this.#gauge.ask(bytes, now);
+      this.#underWay += 1;
+      this.#saved.bytes -= bytes;
+    }
+    const until = now + OVERDUE * 2 ** (this.#failed.get(key)?.times ?? 0);
+    this.#coming.set(this.#errands, { key, wanted, asked, since: now, until });
+    const get = 'page' in wanted ? { page: wanted.page } : { address: wanted.address };
+    this.#parts.fetchers.send({ errand: this.#errands, get, from });
+  }
+}
+
+function waitAfter(times: number, first: number, longest: number): number {
+  return Math.min(longest, first * 2 ** times);
+}

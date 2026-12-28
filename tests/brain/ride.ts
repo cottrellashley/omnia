@@ -1,8 +1,9 @@
-import { tileOver } from '../../contract/pages.ts';
+import { type PageAddress, tileOver } from '../../contract/pages.ts';
 import type { Pair } from '../../contract/places.ts';
 import { type Direction, directionIn, type Tile } from '../../contract/tiles.ts';
-import { nextTiles, type Wanted } from '../../engine/brain/order.ts';
-import { type Asked, Gauge } from '../../engine/load/gauge.ts';
+import { type Ahead, nextTiles } from '../../engine/brain/order.ts';
+import { keyOf, type Told, type Wanted } from '../../engine/load/fetching.ts';
+import { Loader } from '../../engine/load/loader.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { HomeLine } from '../home-line.ts';
 import { levelFor, tilesSeen } from '../oracles/tiles.ts';
@@ -61,105 +62,101 @@ export interface Ride {
   readonly settled: boolean;
   /** The bytes of a tile, all layers together. */
   readonly tileBytes: number;
-  readonly line: HomeLine<string>;
+  readonly line: HomeLine<number>;
 }
 
 /** The bytes of a page of the directory, which names 16 tiles with four layers each. */
 const DIRECTORY_BYTES = 2_100;
 
-/** From the last byte of a page to the first picture that can show it, in ms. */
+/** From the last byte of a page until it is unpacked, in ms. */
 const UNPACKING = limits.trials.unpacking.atMostMs;
 
-/** After how many pictures the order is made anew. */
-const ANEW = 3;
+/** The bytes of a tile once it is unpacked: 256 x 256 pixels of 4 bytes. */
+const UNPACKED = 2 ** 18;
 
 /**
- * Loads tiles over a line while the view moves, by the rules of D-0066 and D-0067. It gives for each picture, of 60 a
- * second, how many levels its worst place lies behind. A picture with none behind is sharp, and with up to two it is
- * still true.
+ * Loads tiles over a line while the view moves, with the loader of the engine and the order of the brain. It gives for
+ * each picture, of 60 a second, how many levels its worst place lies behind. A picture with none behind is sharp, and
+ * with up to two it is still true.
  */
 export function ride({ look, from, legs, settled, tileBytes, line }: Ride): number[] {
-  const gauge = new Gauge();
-  const underWay = new Map<string, Asked>();
-  const asked = new Set<string>();
   const here = new Set<string>();
-  let now = 0;
   if (settled) {
-    const tiles = look(from).flatMap((tile) => {
-      return Array.from({ length: tile.level + 1 }, (_, levels) => coarser(tile, levels));
-    });
-    for (const page of tiles.flatMap((tile) => [nameOf(tile), directoryOf(tile)])) {
-      asked.add(page);
-      here.add(page);
+    for (const tile of look(from)) {
+      for (let levels = 0; levels <= tile.level; levels += 1) {
+        const over = coarser(tile, levels);
+        here.add(nameOf(over)).add(keyOf(directoryOf(over)));
+      }
     }
   }
-  const ask = (page: string, bytes: number) => {
-    if (asked.has(page)) return;
-    asked.add(page);
-    underWay.set(page, gauge.ask(bytes, now));
-    line.ask(page, bytes);
-  };
-  /** The pages that are whole after 1 ms more. The gauge learns from each. */
-  const come = () => {
-    const pages = line.step();
-    for (const page of pages) {
-      const known = underWay.get(page);
-      if (known) gauge.came(known, now + 1);
-      underWay.delete(page);
+  let [now, width, speed] = [0, from, 0];
+  const loader: Loader<undefined> = new Loader({
+    now: () => now,
+    fetchers: {
+      send: ({ errand, get }) => line.ask(errand, 'page' in get ? tileBytes : DIRECTORY_BYTES),
+      callBack: () => {},
+    },
+    room: {
+      has: (key) => here.has(key),
+      hasPlaceFor: () => true,
+      letIn(key, wanted) {
+        here.add(key);
+        return 'page' in wanted ? UNPACKED : 0;
+      },
+      nothingAt: () => {},
+    },
+    order: () => pagesInOrder(),
+  });
+
+  /** The pages of the tiles that come next. A tile whose page of the directory is not here cannot be asked for yet. */
+  function* pagesInOrder(): Generator<Wanted, void> {
+    const wait = loader.wait + UNPACKING;
+    const ahead: Ahead<Tile> = {
+      after: (ms) => look(width * 10 ** ((speed * (wait + ms)) / 1000)),
+      wider: (times) => look(width * times),
+    };
+    const pageOf = (tile: Tile): Wanted => {
+      return here.has(keyOf(directoryOf(tile)))
+        ? { page: nameOf(tile), bytes: tileBytes }
+        : directoryOf(tile);
+    };
+    for (const { tile } of nextTiles(ahead, (tile) => loader.isComing(pageOf(tile)))) {
+      const page = pageOf(tile);
+      yield page;
+      // With a tile comes the page that names its quarters.
+      if ('page' in page) yield directoryOf(coarser(tile, -1));
     }
-    return pages;
-  };
-  /** A tile waits while its page of the directory is on its way, and is asked for when the order is made anew. */
-  const isComing = (tile: Tile) => {
-    const directory = directoryOf(tile);
-    return asked.has(nameOf(tile)) || (asked.has(directory) && !here.has(directory));
-  };
+  }
+
   const behind = (tile: Tile) => {
     let levels = 0;
     while (levels <= tile.level && !here.has(nameOf(coarser(tile, levels)))) levels += 1;
     return levels;
   };
-
-  const perMs = 1000 * limits.line.travelling.perSecondMB;
-  const unpacking: { page: string; at: number }[] = [];
+  const unpacking: { readonly errand: number; readonly until: number }[] = [];
   const pictures: number[] = [];
-  let [width, allowed] = [from, 0];
-  let order: Generator<Wanted<Tile>, void> | undefined;
-  for (const { ms, speed } of legs) {
-    order = undefined;
-    for (const end = now + ms; now < end; now += 1) {
-      for (const page of come()) unpacking.push({ page, at: now + UNPACKING });
-      while (unpacking[0] && unpacking[0].at <= now) {
-        const { page } = unpacking[0];
-        unpacking.shift();
-        here.add(page);
-        if (page.startsWith('directory')) order = undefined;
-      }
+  let hasJumped = true;
+  for (const leg of legs) {
+    speed = leg.speed;
+    for (const end = now + leg.ms; now < end; ) {
       if (now >= (1000 * pictures.length) / 60) {
-        if (pictures.length % ANEW === 0) order = undefined;
+        loader.takeIn();
         pictures.push(Math.max(...look(width).map(behind)));
+        loader.moved(speed !== 0, hasJumped);
+        hasJumped = false;
       }
-      const widthAfter = (by: number) => width * 10 ** ((speed * by) / 1000);
-      const wait = gauge.wait + UNPACKING;
-      order ??= nextTiles(
-        { after: (by) => look(widthAfter(wait + by)), wider: (times) => look(width * times) },
-        isComing,
-      );
-      // At rest the whole line is used. While the view moves, a share of it is, and no more than a tenth of a second is saved up.
-      allowed = speed === 0 ? Number.POSITIVE_INFINITY : Math.min(100 * perMs, allowed + perMs);
-      while (gauge.mayAsk && allowed > 0) {
-        const { value } = order.next();
-        if (!value) break;
-        const before = line.underWay;
-        ask(directoryOf(value.tile), DIRECTORY_BYTES);
-        if (here.has(directoryOf(value.tile))) {
-          ask(nameOf(value.tile), tileBytes);
-          // With it comes the page that names its quarters.
-          ask(directoryOf(coarser(value.tile, -1)), DIRECTORY_BYTES);
-        }
-        allowed -= line.underWay - before;
+      now += 1;
+      width *= 10 ** (speed / 1000);
+      const news: Told<undefined>[] = [];
+      for (const errand of line.step()) {
+        news.push({ errand, here: now, cameOverLine: true });
+        unpacking.push({ errand, until: now + UNPACKING });
       }
-      width = widthAfter(1);
+      while (unpacking[0] && unpacking[0].until <= now) {
+        news.push({ errand: unpacking[0].errand, unpacked: undefined, bytes: UNPACKED });
+        unpacking.shift();
+      }
+      if (news.length > 0) loader.told(news);
     }
   }
   return pictures;
@@ -175,6 +172,6 @@ export function nameOf({ face, level, x, y }: Tile): string {
   return `tile ${face} ${level} ${x} ${y}`;
 }
 
-function directoryOf(tile: Tile): string {
-  return `directory ${nameOf(tileOver(tile))}`;
+function directoryOf(tile: Tile): { readonly address: PageAddress } {
+  return { address: { release: 'pretend', holds: 'tiles', tile: tileOver(tile) } };
 }

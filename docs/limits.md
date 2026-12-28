@@ -110,6 +110,8 @@ A link takes four requests in a row: the page of the directory for its thing, th
 
 How many bytes are under way at once is no limit, because no one number serves every line. The loader learns it from the pages that come ([D-0067](decisions/0067-how-much-is-under-way.md)).
 
+While the view moves, 1 MiB goes to the chip for one picture at most, which is what the trial of sending times. While it rests, 4 MiB may ([D-0069](decisions/0069-how-pages-are-fetched-and-taken-in.md)).
+
 ## The trials
 
 Milestone 0 runs eleven trials on plain shapes, before the engine is built round them. Each has one number, written down before any laptop ran it. Where a measure laptop goes beyond it, with the chip driven from a worker, the design changes in the way that the row says. [D-0019](decisions/0019-the-rig.md) says where each number comes from, how it is read, and what it cannot tell. [D-0062](decisions/0062-ground-as-heavy-as-real-ground.md) says why the ground weighs what it does.
@@ -154,6 +156,7 @@ In another picture it is the same share of the short side. So in a small picture
 | A tile counts as true in a settled picture | Up to four times its own size. A live picture may stretch what it holds further, and says that it is still coarse |
 | The join between the stars and the ground | At a width of 45 radii of the body. Its disc is then 32 pixels across in a picture 720 pixels high |
 | The way in to a thing from what lies round it | The middle of the picture goes from the one to the other between 4 times and 1 times the distance between them |
+| What stands in front of the chosen thing | It shows whole up to 1 width of the picture in front, and is gone from 4 widths in front |
 | What a click leaves over | It is gone at a 16th of the width of the click, and at 16 times that width |
 | A drag | What faces the eye goes with the hand. While the hand goes one width, the picture turns by no more than 180 degrees |
 | Names drawn by the page in milestone 1 | At most 40 |

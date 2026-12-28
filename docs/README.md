@@ -37,5 +37,5 @@ Where two pages disagree, the higher one in this list wins, and the lower one is
 | [changes/](changes/README.md) | One page for each planned change | A part ends, and the next is planned |
 | [decisions/](decisions/README.md) | One note for each decision, with its reason | A decision is made |
 | [measurements/](measurements/README.md) | The files of numbers from the measure laptops | The rig is run |
-| [review/](review/README.md) | Three independent reviews of 27 December 2026, and what was done about them | Never. It is a record |
+| [review/](review/README.md) | Three independent reviews of 27 December 2026, and what was done about them. The design held against two papers on OpenSpace | Never. It is a record |
 | [sources.md](sources.md) | Every source, and what was taken from it | A new source is used |
