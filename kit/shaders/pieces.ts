@@ -1,4 +1,5 @@
 import cubeCode from './cube.wgsl?raw';
+import drawnCode from './drawn.wgsl?raw';
 import eyeCode from './eye.wgsl?raw';
 import filledCode from './filled.wgsl?raw';
 import hillsCode from './hills.wgsl?raw';
@@ -11,6 +12,9 @@ export const EYE = { file: 'kit/shaders/eye.wgsl', code: eyeCode };
 
 /** The picture that every stage fills. */
 export const FILLED = { file: 'kit/shaders/filled.wgsl', code: filledCode };
+
+/** Ink and colour: the washes that everything on the ground is laid in, close to it. */
+export const DRAWN = { file: 'kit/shaders/drawn.wgsl', code: drawnCode };
 
 /** The formats of that picture, in the order in which a stage gives them: which thing it is, and the rest of it. */
 export const FILLED_FORMATS = ['r32uint', 'rgba32uint'] as const;

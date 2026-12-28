@@ -286,7 +286,9 @@ Decision notes [D-0008](decisions/0008-the-look.md) and [D-0026](decisions/0026-
 
 In Deep space nothing has a surface, so there the look lives in the pass for clear things. All of it is ink: strokes along the paths of gas and stars, orbits, and the outlines of bodies.
 
-The picture that every stage fills must fit the 32 bytes a pixel that WebGPU guarantees for one pass. The trial lays it out in 16, which WebGPU counts as 20. It counts four channels of 8 bits as 8 bytes, although they lie in 4 ([D-0026](decisions/0026-the-rules-of-the-ink.md)).
+On the way in to a globe the light of a camera goes over into ink and colour, between the two widths where the view flattens. So the globe lays itself flat and becomes a drawing in one movement. One number, from the width alone, says how far that has gone ([D-0070](decisions/0070-the-picture-that-every-stage-fills.md)).
+
+The picture that every stage fills must fit the 32 bytes a pixel that WebGPU guarantees for one pass. It is laid out in 20 of them: which thing it is, where on it the pixel lies, which way it faces, what it throws back, and what light it gives. It holds no light yet. That is worked out from it once, the same for every stage ([D-0070](decisions/0070-the-picture-that-every-stage-fills.md)).
 
 How sure a thing is reaches the picture through the look. An example, a typical thing, a slowed motion, a loop and an untested idea each have a mark. [look.md](look.md) says what four of them are, and the mark of a loop comes with the first loop.
 
