@@ -235,6 +235,7 @@ export function isIn({ pages, directory }: Held, page: Need): boolean {
 /** The name of a page of content. */
 function nameOf(need: Exclude<Need, { readonly directory: PageAddress }>): PageName {
   if ('outsides' in need) return need.outsides;
+  if ('picture' in need) return need.picture;
   return 'stays' in need ? need.stays : need.tile;
 }
 

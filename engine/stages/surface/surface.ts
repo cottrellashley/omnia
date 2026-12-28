@@ -1,5 +1,13 @@
 import { piecesOfLooks } from '../../../kit/looks/looks.ts';
-import { CUBE, DEPTH_FORMAT, EYE, FILLED, FILLED_FORMATS, NOISE } from '../../../kit/shaders/pieces.ts';
+import {
+  CUBE,
+  DEPTH_FORMAT,
+  EYE,
+  FILLED,
+  FILLED_FORMATS,
+  MAPPED,
+  NOISE,
+} from '../../../kit/shaders/pieces.ts';
 import type { Chip } from '../../gpu/chip.ts';
 import { makeBufferPool } from '../../gpu/pools.ts';
 import { buildShader } from '../../gpu/shaders.ts';
@@ -7,6 +15,7 @@ import type { Sight } from '../../plan/eye.ts';
 import type { Plan } from '../../plan/plan.ts';
 import { BallNumbers } from './balls.ts';
 import ballsCode from './balls.wgsl?raw';
+import fromAboveCode from './from-above.wgsl?raw';
 import type { GridPools, GridsHeld } from './grids.ts';
 
 /* The Surface stage: balls, and all that lies on their ground. It fills the shared picture in one draw. */
@@ -23,7 +32,7 @@ const SMOOTH = { magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear
 export async function buildSurface(
   chip: Chip,
   sight: GPUBufferBinding,
-  { tiles, looks }: GridPools,
+  { tiles, looks, pictures }: GridPools,
   bricks: readonly GPUTexture[],
   only?: readonly string[],
 ): Promise<SurfaceStage> {
@@ -35,7 +44,8 @@ export async function buildSurface(
     return makeBufferPool(chip, names[at] ?? '', { slots: 1, bytes, usage: GPUBufferUsage.STORAGE });
   });
   const file = 'engine/stages/surface/balls.wgsl';
-  const pieces = [EYE, FILLED, CUBE, NOISE, ...piecesOfLooks(only)];
+  const fromAbove = { file: 'engine/stages/surface/from-above.wgsl', code: fromAboveCode };
+  const pieces = [fromAbove, EYE, FILLED, CUBE, NOISE, MAPPED, ...piecesOfLooks(only)];
   const module = await buildShader(chip, file, ballsCode, ...pieces);
   const pipeline = await device.createRenderPipelineAsync({
     label: 'balls',
@@ -44,7 +54,11 @@ export async function buildSurface(
     fragment: {
       module,
       targets: FILLED_FORMATS.map((format) => ({ format })),
-      constants: { TILES_ACROSS: tiles.across, LOOKS_ACROSS: looks.across },
+      constants: {
+        TILES_ACROSS: tiles.across,
+        LOOKS_ACROSS: looks.across,
+        PICTURES_ACROSS: pictures.across,
+      },
     },
     primitive: { topology: 'triangle-strip' },
     depthStencil: { format: DEPTH_FORMAT, depthCompare: 'greater', depthWriteEnabled: true },
@@ -60,6 +74,8 @@ export async function buildSurface(
       device.createSampler(),
       device.createSampler({ ...ROUND_AGAIN, ...SMOOTH }),
       ...bricks.map((brick) => brick.createView()),
+      pictures.colour.texture.createView(all),
+      pictures.ground.texture.createView(all),
     ].map((resource, binding) => ({ binding, resource })),
   });
   return {

@@ -1,17 +1,6 @@
 import type { Checked } from './checked.ts';
 import { acrossGrid } from './grids.ts';
-import {
-  andThen,
-  type Given,
-  inside,
-  list,
-  name,
-  number,
-  type Reader,
-  record,
-  say,
-  words,
-} from './reading.ts';
+import { andThen, type Given, inside, list, number, type Reader, record, say, words } from './reading.ts';
 import { FACES, FINEST, TILE_PIXELS, type Tile } from './tiles.ts';
 
 /*
@@ -24,7 +13,7 @@ import { FACES, FINEST, TILE_PIXELS, type Tile } from './tiles.ts';
  * |---|---|
  * | its colour | red, green and blue: the share of the light that it throws back, coded as a screen codes them |
  * | the shore | how far it is, as a grid of distances has it. Inside is land, and outside is water |
- * | how it leans | how many metres it rises for each metre to the right on the face, and for each metre up |
+ * | how it leans | how many metres it rises for each metre that one goes to the right on the face, and for each metre up |
  * | a river, a road | how far the nearest one is, where it is too narrow to have two shores |
  *
  * Distances stay clean when they are enlarged. So a shore, a river and a road can be drawn as a line of any width, in
@@ -45,7 +34,11 @@ export const ACROSS_GROUND = ACROSS_COLOUR / 2;
 const LEVEL = 128;
 const STEEPEST = 1;
 
-/** A distance to a river or a road counts in eighths of a pixel, as one to an outline does. This one says that none is near. */
+/**
+ * A distance to the middle of a river or of a road counts in these parts of a pixel. They are finer than those of a shore,
+ * because nothing says on which side of a line a pixel lies. The largest number says that none is near.
+ */
+export const LINE_STEPS_A_PIXEL = 32;
 export const NONE_NEAR = 255;
 
 /** A tile of a picture, as the chip reads it. Each pixel is 4 bytes. */
@@ -55,6 +48,9 @@ export interface Picture {
   /** How the ground leans to the right and up, and how far a river and a road are. */
   readonly ground: Uint8Array<ArrayBuffer>;
 }
+
+/** How many bytes a tile of a picture takes as the chip reads it. */
+export const BYTES_ON_CHIP = 4 * (ACROSS_COLOUR ** 2 + ACROSS_GROUND ** 2);
 
 /** How far the ground rises for each metre, out of a number of a picture. Small slopes are told more finely than large ones. */
 export function slopeOf(number: number): number {
@@ -68,10 +64,11 @@ export function numberOfSlope(slope: number): number {
   return LEVEL + Math.round(127 * (slope < 0 ? -root : root));
 }
 
-/** The picture of a map, as a recipe gives it: in sheets, which are cut into tiles. */
+/**
+ * The picture of a map, as a recipe gives it: in sheets, which are cut into tiles. It shows the land. Beyond its shores the
+ * body itself shows, so a body with seas has the look of a sea.
+ */
 export interface MapPicture {
-  /** The look of whatever lies beyond the shore. */
-  readonly water: string;
   readonly sheets: readonly PictureSheet[];
 }
 
@@ -129,7 +126,6 @@ const sheet: Reader<PictureSheet> = andThen(
 );
 
 export const mapPicture: Reader<MapPicture> = record<MapPicture>({
-  water: name,
   sheets: andThen(list(sheet), eachUnderAnother),
 });
 
@@ -309,18 +305,25 @@ function piecesOf({ across, step }: Plane): Piece[] {
   return pieces;
 }
 
-/** Writes a picture as its page holds it. The low bytes of all numbers come first, and then the high ones, nearly all 0. */
-export function asFolded(picture: Picture): Uint8Array<ArrayBuffer> {
+/**
+ * Writes a picture as its page holds it. The low bytes of all numbers come first, and then the high ones, nearly all 0.
+ * What tells the finest pixels apart is left out where it is less than `least` steps. So a picture with very many small
+ * things in it can be made lighter, and only the faintest of them go.
+ */
+export function asFolded(picture: Picture, least = 1): Uint8Array<ArrayBuffer> {
   const written = new Uint8Array(BYTES_IN_PICTURE);
   const planes = planesOf(picture);
   let at = 0;
   for (const name of NAMES) {
     const [numbers, plane] = [planes[name], PLANES[name]];
     fold(numbers, plane.across);
+    const finest = Math.ceil(plane.across / 2);
     for (const { left, top, right, bottom, step } of piecesOf(plane)) {
+      const isFinest = Math.max(left, top) >= finest;
       for (let row = top * plane.across; row < bottom * plane.across; row += plane.across) {
         for (let place = row + left; place < row + right; place += 1) {
-          const steps = Math.trunc((numbers[place] as number) / step);
+          const share = (numbers[place] as number) / step;
+          const steps = isFinest && Math.abs(share) < least ? 0 : Math.trunc(share);
           const counted = (steps << 1) ^ (steps >> 31);
           written[at] = counted;
           written[NUMBERS + at] = counted >> 8;

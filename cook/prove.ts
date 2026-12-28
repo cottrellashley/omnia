@@ -1,3 +1,4 @@
+import { PICTURE } from '../contract/pictures.ts';
 import { calendarOf } from '../contract/time/calendar.ts';
 import type { World } from '../contract/world.ts';
 import limits from '../limits/limits.json' with { type: 'json' };
@@ -96,7 +97,9 @@ async function tooHeavy(block: Block, directory: Directory): Promise<string[]> {
         `A tile of the map "${map.name}" of "${map.of}" takes ${bytesInWords(bytes)} over the line, all its layers together.`,
         `  A steady zoom leaves room for about ${bytesInWords(MOST_BYTES)}. It is tile ${tile.x}, ${tile.y} of face ${tile.face}`,
         `  at level ${tile.level}, on ${calendar?.inWords(date)}. Its heaviest layer is "${most.layer}", with ${bytesInWords(most.bytes)}.`,
-        '  Give the map fewer layers, simpler outlines there, or a picture with fewer small things in it.',
+        most.layer === PICTURE
+          ? '  Give the map a picture with fewer small things in it, or fewer layers over that.'
+          : '  Give the map fewer layers, or simpler outlines there.',
       ].join('\n'),
     );
   }

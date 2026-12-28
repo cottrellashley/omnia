@@ -103,7 +103,7 @@ function mapOutside(block: Block, map: MapInBlock): MapOutside {
     ...lifeAndLook(map),
     plates,
     finest: finestLevel(block, map),
-    ...(picture && { picture: { water: picture.water, finest: finestOfPicture(picture.sheets) } }),
+    ...(picture && { picture: { finest: finestOfPicture(picture.sheets) } }),
     layers: layers.map((layer): LayerOutside => {
       const { name, look, shown, material, change, carriers } = layer;
       const states = statesIn(layer);

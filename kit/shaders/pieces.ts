@@ -4,6 +4,7 @@ import eyeCode from './eye.wgsl?raw';
 import filledCode from './filled.wgsl?raw';
 import hillsCode from './hills.wgsl?raw';
 import livesCode from './lives.wgsl?raw';
+import mappedCode from './mapped.wgsl?raw';
 import noiseCode from './noise.wgsl?raw';
 
 /* The parts of shaders that more than one shader uses. Each is joined to the end of a shader that needs it. */
@@ -16,6 +17,9 @@ export const FILLED = { file: 'kit/shaders/filled.wgsl', code: filledCode };
 
 /** Ink and colour: the washes that everything on the ground is laid in, close to it. */
 export const DRAWN = { file: 'kit/shaders/drawn.wgsl', code: drawnCode };
+
+/** What a map draws on the ground in ink and colour. A shader that uses it needs the noise as well. */
+export const MAPPED = { file: 'kit/shaders/mapped.wgsl', code: mappedCode };
 
 /** The formats of that picture, in the order in which a stage gives them: which thing it is, and the rest of it. */
 export const FILLED_FORMATS = ['r32uint', 'rgba32uint'] as const;

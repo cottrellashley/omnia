@@ -6,6 +6,7 @@ import { contentIn, unpacked } from '../../contract/page-file.ts';
 import {
   ACROSS_COLOUR,
   ACROSS_GROUND,
+  LINE_STEPS_A_PIXEL,
   type Picture,
   type PictureSheet,
   slopeOf,
@@ -56,7 +57,7 @@ const SHEETS: readonly OnSheet[] = [
 ];
 
 function worldWith(folder: string, sheets: readonly PictureSheet[]): World {
-  const map = { of: GLOBE, source: 'block:small/made-up', detail: 1e4, water: 'sea' };
+  const map = { of: GLOBE, source: 'block:small/made-up', detail: 1e4 };
   return worldIn([{ path: `${folder}/world.yaml`, text: SMALL }, pictureRecipe(folder, map, sheets)]);
 }
 
@@ -124,8 +125,10 @@ describe('a map with a picture', () => {
         expect(Math.abs(slopeOf(picture.ground[place] as number) - lean[0])).toBeLessThan(0.1);
         expect(Math.abs(slopeOf(picture.ground[place + 1] as number) - lean[1])).toBeLessThan(0.1);
         const far = river / angle;
-        if (far > 2 && far < 25) {
-          expect(Math.abs((picture.ground[place + 2] as number) / 8 - far)).toBeLessThan(1);
+        if (far > 1 && far < 7) {
+          expect(Math.abs((picture.ground[place + 2] as number) / LINE_STEPS_A_PIXEL - far)).toBeLessThan(
+            0.5,
+          );
         }
       }
     }

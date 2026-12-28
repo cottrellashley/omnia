@@ -217,11 +217,11 @@ export function wire({
     const going = isMoving ? speed.now(now()) : AT_REST;
     const wait = loader.wait + UNPACKED_AND_IN;
     /** What was asked about. Once there are as many pages as there are slots for them, the rest would only drive them out. */
-    const about = { tiles: new Set<string>(), stays: new Set<string>() };
+    const about = { tiles: new Set<string>(), pictures: new Set<string>(), stays: new Set<string>() };
     const isComing = (need: Need): boolean => {
       const wanted = wantedFor(need);
       const key = keyOf(wanted);
-      const role = 'tile' in need ? 'tiles' : 'stays' in need ? 'stays' : undefined;
+      const role = roleOf(need);
       if (role && !about[role].has(key)) {
         if (about[role].size >= held.places[role]) return true;
         about[role].add(key);
@@ -240,10 +240,18 @@ function thingsIn(view: View | undefined): readonly Id[] {
   return view ? [view.chosen, ...(view.kept ? [view.kept.thing] : [])] : [];
 }
 
+/** Which of the pools whose pages go to the chip one by one a page would stand in. */
+function roleOf(need: Need): 'tiles' | 'pictures' | 'stays' | undefined {
+  if ('tile' in need) return 'tiles';
+  if ('picture' in need) return 'pictures';
+  return 'stays' in need ? 'stays' : undefined;
+}
+
 function wantedFor(need: Need): Wanted {
   if ('directory' in need) return { address: need.directory };
   if ('outsides' in need) return { page: need.outsides, bytes: NAMED_BYTES, holds: 'outsides' };
   if ('stays' in need) return { page: need.stays, bytes: need.bytes, holds: 'stays' };
+  if ('picture' in need) return { page: need.picture, bytes: need.bytes, holds: 'picture' };
   return { page: need.tile, bytes: need.bytes };
 }
 

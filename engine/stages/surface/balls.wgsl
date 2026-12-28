@@ -29,6 +29,10 @@ struct Ball {
   strength: f32,
   // How cloudy its sky is, from 0 to 1.
   clouds: f32,
+  // The sheet that holds the picture of its ground, counted from 1. Without a picture this is 0.
+  picture: u32,
+  // How many times as steep as they are the slopes of that picture are told.
+  steeper: f32,
 }
 
 // What carries some sheets: a plate, or the ground itself.
@@ -204,8 +208,9 @@ fn ground_at(ball: u32, up: vec3f, toward: vec3f, square: f32, pixel: f32) -> Sk
   if left <= 0.002 { return skin; }
   let spot = Spot(up * axes, north, seen_at, square);
   let changed = balls[ball].changed;
-  if changed < 1 { skin = added(skin, skin_of(balls[ball].look_before, spot), axes, left * (1 - changed)); }
-  return added(skin, skin_of(balls[ball].look, spot), axes, left * changed);
+  var ground = skin_of(balls[ball].look, spot);
+  if changed < 1 { ground = mixed(skin_of(balls[ball].look_before, spot), ground, changed); }
+  return added(skin, with_picture(ground, ball, up, toward, square, pixel), axes, left);
 }
 
 // Adds a share of one more skin, which tells how it leans along axes of its own.
@@ -237,10 +242,7 @@ fn cover_of(which: u32, tiled: f32, under: Under) -> f32 {
   if abs(far.x) * square >= 0.5 * under.pixel { return select(0.0, 1.0, far.x > 0); }
 
   // Along the way to the outline a pixel is as long as the ground lies aslant there.
-  let growth = way_up(far.yz, under.own, under.cube);
-  let along = dot(growth, under.toward);
-  let size = dot(growth, growth) * square * square;
-  let cover = saturate(0.5 + far.x / (under.pixel * sqrt(1 + select(0.0, along * along / size, size > 1e-9))));
+  let cover = saturate(0.5 + far.x / (under.pixel * aslant(far.yz, under)));
   if far.x <= 0 { return cover; }
 
   // Two outlines of one sheet may share an edge, and there the distance falls to 0 with ground on both sides. So this
@@ -252,17 +254,20 @@ fn cover_of(which: u32, tiled: f32, under: Under) -> f32 {
   return select(cover, 1.0, beyond.x > 0);
 }
 
+// How many times as long as from straight above a pixel is along the way in which something grows on the ground.
+fn aslant(grows: vec2f, under: Under) -> f32 {
+  let square = max(under.square, 0.05);
+  let growth = way_up(grows, under.own, under.cube);
+  let along = dot(growth, under.toward);
+  let size = dot(growth, growth) * square * square;
+  return sqrt(1 + select(0.0, along * along / size, size > 1e-9));
+}
+
 // How far inside the outlines of a sheet a point of the ground lies, in radii of the ball. Outside them it is less than
 // 0. The other two numbers say how fast that grows to the right and up on the face: by about 1, away from the outline.
 fn far_inside(which: u32, tiled: f32, face: u32, share: vec2f) -> vec3f {
   let level = sheets[which].level;
-  let tile = vec2u(clamp(share * f32(1u << level), vec2f(0), vec2f(f32((1u << level) - 1))));
-  let window = sheets[which].tiles[face];
-  let size = vec2u(window.w & 0xffff, window.w >> 16);
-  // For a tile that lies before the first one this goes round to a very large number.
-  let spot = tile - window.yz;
-  var at = 0u;
-  if all(spot < size) { at = table[window.x + spot.y * size.x + spot.x]; }
+  let at = place_of_tile(which, level, face, share);
   if at == 0 && tiled >= 1 { return vec3f(-1, 0, 0); }
 
   var far = vec3f(-1, 0, 0);
@@ -280,6 +285,17 @@ fn far_inside(which: u32, tiled: f32, face: u32, share: vec2f) -> vec3f {
   }
   if is_held && tiled >= 1 { return far; }
   return mix(in_look(which, face, share), far, select(0.0, tiled, is_held));
+}
+
+// The place of a tile of a sheet in the list, counted from 1. Where the sheet has none, this is 0.
+fn place_of_tile(which: u32, level: u32, face: u32, share: vec2f) -> u32 {
+  let tile = vec2u(clamp(share * f32(1u << level), vec2f(0), vec2f(f32((1u << level) - 1))));
+  let window = sheets[which].tiles[face];
+  let size = vec2u(window.w & 0xffff, window.w >> 16);
+  // For a tile that lies before the first one this goes round to a very large number.
+  let spot = tile - window.yz;
+  if any(spot >= size) { return 0; }
+  return table[window.x + spot.y * size.x + spot.x];
 }
 
 fn in_tiles(grid: u32, next: u32, gone: f32, level: u32, share: vec2f) -> vec3f {
@@ -310,7 +326,11 @@ fn read_grid(pool: texture_2d_array<f32>, slots: u32, pixels: f32, grid: u32, wi
   let place = corner + GUTTER + vec2f(within.x, 1 - within.y) * pixels - 0.5;
   let first = floor(place);
   let share = place - first;
-  let four = textureGather(0, pool, by_itself, (first + 1) / (side * f32(slots)), slot / (slots * slots));
+  return of_four(textureGather(0, pool, by_itself, (first + 1) / (side * f32(slots)), slot / (slots * slots)), share);
+}
+
+// The same out of the four pixels round a place, which lies so far from the first of them to the right and down.
+fn of_four(four: vec4f, share: vec2f) -> vec3f {
   let top = mix(four.w, four.z, share.x);
   let bottom = mix(four.x, four.y, share.x);
   let right = mix(four.z - four.w, four.y - four.x, share.y);

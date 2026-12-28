@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
 import { GUTTER, STEPS_A_PIXEL } from '../contract/grids.ts';
-import { numberOfSlope, type PictureSheet } from '../contract/pictures.ts';
+import { LINE_STEPS_A_PIXEL, numberOfSlope, type PictureSheet } from '../contract/pictures.ts';
 import { type Direction, directionIn, TILE_PIXELS, type Tile } from '../contract/tiles.ts';
 import type { RecipeFile } from '../contract/world.ts';
 
@@ -55,8 +55,8 @@ function drawnOn({ across, up, ...first }: OnSheet, ground: MadeUpGround) {
     ground: inPixels(2, ({ lean: [right, up], river, road }) => [
       numberOfSlope(right),
       numberOfSlope(up),
-      (STEPS_A_PIXEL * river) / angle,
-      (STEPS_A_PIXEL * road) / angle,
+      (LINE_STEPS_A_PIXEL * river) / angle,
+      (LINE_STEPS_A_PIXEL * road) / angle,
     ]),
   };
 }
@@ -85,10 +85,10 @@ export function ownFolder(): string {
 /** A recipe that lies in a folder, for a map with nothing but a picture. */
 export function pictureRecipe(
   folder: string,
-  map: { readonly of: string; readonly source: string; readonly detail: number; readonly water: string },
+  map: { readonly of: string; readonly source: string; readonly detail: number },
   sheets: readonly PictureSheet[],
 ): RecipeFile {
-  const { of, source, detail, water } = map;
+  const { of, source, detail } = map;
   const evidence = [{ source, sure: 'made up' }];
   const inWords = sheets.map(({ colourHash, groundHash, ...sheet }) => {
     return { ...sheet, 'colour hash': colourHash, 'ground hash': groundHash };
@@ -98,7 +98,7 @@ export function pictureRecipe(
     name: 'from above',
     of,
     detail,
-    picture: { water, sheets: inWords },
+    picture: { sheets: inWords },
     evidence,
   };
   return { path: `${folder}/from-above.json`, text: JSON.stringify([part]) };

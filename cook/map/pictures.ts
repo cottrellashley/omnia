@@ -6,11 +6,13 @@ import {
   ACROSS_GROUND,
   asFolded,
   PICTURE,
+  type Picture,
   type PictureSheet,
 } from '../../contract/pictures.ts';
 import type { Release } from '../../contract/release.ts';
 import type { Thing } from '../../contract/things.ts';
 import { TILE_PIXELS } from '../../contract/tiles.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
 import { CannotCook } from '../cannot.ts';
 import { contentPage, type PageFile } from '../page.ts';
 import { calledPart, calledRelease, calledThing, fieldsIn } from '../pieces.ts';
@@ -77,12 +79,27 @@ export async function cutPicture({
         ground: squareIn(ground, column, row, ACROSS_GROUND),
       };
       const header: PictureHeader = { contract: VERSION, holds: 'picture', ...head, tile };
-      const page = await contentPage(header, [], [asFolded(picture)]);
+      const page = await lightEnough(header, picture);
       tiles.push({ tile, page: page.name, bytes: page.file.length });
       files.push(page);
     }
   }
   return { drawn: { tiles, whole: [] }, files };
+}
+
+/** A page with a picture may take so many bytes over the line, so that there is still some room for the layers over it. */
+const MOST_BYTES = 0.9 * limits.content.tile.aboutKB * 1000;
+/** How many steps tell the finest pixels apart, at least, where a page would be too heavy. The first leaves nothing out. */
+const LEAST = [1, 1.5, 2, 3, 4, 6] as const;
+
+/** The page of a tile. Where very many small things lie in it, the faintest of them are left out. */
+async function lightEnough(header: PictureHeader, picture: Picture): Promise<PageFile> {
+  let page: PageFile | undefined;
+  for (const least of LEAST) {
+    page = await contentPage(header, [], [asFolded(picture, least)]);
+    if (page.file.length <= MOST_BYTES) break;
+  }
+  return page as PageFile;
 }
 
 /** How many pixels one tile lies from the next in a sheet that has so many across a tile with what lies round it. */

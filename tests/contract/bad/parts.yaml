@@ -422,7 +422,6 @@ name: second map
 of: block:good/ball
 detail: 1000
 picture:
-  water: sea
   sheets:
     - face: 0
       level: 0
@@ -443,7 +442,6 @@ name: second map
 of: block:good/ball
 detail: 1000
 picture:
-  water: sea
   sheets:
     - face: 0 # says: At level 1 a face is 2 tiles across, and this sheet goes beyond its edge.
       level: 1
@@ -464,7 +462,6 @@ name: second map
 of: block:good/ball
 detail: 1000
 picture:
-  water: sea
   sheets:
     - face: 2
       level: 0
@@ -495,7 +492,6 @@ name: second map
 of: block:good/ball
 detail: 1000
 picture:
-  water: sea
   sheets:
     - face: 2
       level: 0

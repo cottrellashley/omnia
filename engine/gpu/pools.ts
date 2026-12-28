@@ -7,6 +7,7 @@ const BYTES_A_PIXEL = {
   r8uint: 1,
   r16sint: 2,
   rgba8unorm: 4,
+  'rgba8unorm-srgb': 4,
   rgba8snorm: 4,
   r32uint: 4,
   rgba32uint: 16,

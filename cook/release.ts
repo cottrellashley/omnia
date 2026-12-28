@@ -93,7 +93,7 @@ export async function cookWorld(world: World, kitchen: Kitchen): Promise<CookRec
     for (const [at, map] of maps.entries()) {
       const { value: { pages } = { pages: [] }, from = [] } = tiles[at] ?? {};
       makings.push(...makingsOfTiles(block, map, levels[at] ?? [], pages));
-      makings.push(...(beside[at] ?? []).map(makingOf));
+      makings.push(...(beside[at] ?? []).filter(({ levels }) => levels.length > 0).map(makingOf));
       for (const page of pages) await directory.put(pageOfTiles(block, map.map, page), from);
     }
     for (const { value, from } of pagesOfBlock(block, outsides)) await directory.put(value, from);
@@ -255,7 +255,8 @@ async function besideLayers(block: Block, cut: MapToCut, memory: Memory): Promis
     const levels = await drawnHeights(block, ground, memory);
     beside.push({ sort: 'heights', levels, from: heightsRestOn(block, ground) });
   }
-  return beside.filter(({ levels }) => levels.length > 0);
+  // One without any level stays here as well: that it has none also follows from what it rests on.
+  return beside;
 }
 
 /** The layers of a map at every level, with what lies beside them. Any of these can go further down than the others. */

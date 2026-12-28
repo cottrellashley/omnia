@@ -198,8 +198,8 @@ export interface Globe {
   /** The axes of its ground. */
   readonly axes: AxesSeen;
   /**
-   * The ground as it is seen from above, under all the layers. Its look is that of the water beyond its shores. A grid of
-   * it is a page with a picture, and never `whole`.
+   * The land as it is seen from above, under all the layers. It is its own look, and beyond its shores the body itself
+   * shows. A grid of it is a page with a picture, and never `whole`.
    */
   readonly picture?: TiledLayer;
   /** The layers that are shown, from the lowest up. Where none lies, the picture shows, or else the body itself. */

@@ -5,7 +5,6 @@ import type { LivesOutside } from './lives.ts';
 import type { OutlinesLink } from './outlines.ts';
 import type { PageName } from './pages.ts';
 import type { Body, Light, MapLayer, MapOnGlobe, Track } from './parts.ts';
-import type { MapPicture } from './pictures.ts';
 import type { Carrier, Pair } from './places.ts';
 import type { Thing } from './things.ts';
 import type { MapPieces } from './tiles-by-date.ts';
@@ -103,8 +102,8 @@ export interface MapOutside extends Pick<MapOnGlobe, 'name' | 'detail' | 'life' 
   readonly outlines?: readonly OutlinesLink[];
 }
 
-/** What has to be known of the picture of a map to find its tiles and to draw them. */
-export interface PictureOutside extends Pick<MapPicture, 'water'> {
+/** What has to be known of the picture of a map to find its tiles. */
+export interface PictureOutside {
   /**
    * The finest level that any of its tiles has. It can be finer than that of the layers. Where a tile of some level is not
    * there, the ground shows what the nearest tile over it does.

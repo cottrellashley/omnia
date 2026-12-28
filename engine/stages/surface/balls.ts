@@ -1,6 +1,8 @@
+import type { PageName } from '../../../contract/pages.ts';
 import { NO_PLATE } from '../../../contract/places.ts';
 import { FACES } from '../../../contract/tiles.ts';
 import { airRound, numberOfLook } from '../../../kit/looks/looks.ts';
+import { steeperAt } from '../../../kit/looks/relief.ts';
 import { boxRound, type Sight } from '../../plan/eye.ts';
 import type {
   AxesSeen,
@@ -33,6 +35,9 @@ const SPARE = 1 / 1024;
 /** Stands for a circle that holds the whole globe. No cosine is less than this. */
 const EVERYWHERE = -2;
 
+/** Where the grid of a tile stands in the pool of its sort, by its page. */
+type SlotOf = (page: PageName) => number | undefined;
+
 /** One layer of a map, or what one plate carries in it: from its tiles, as a coarse look, or as both. */
 interface Sheet {
   /** Its layer, counted from the lowest. */
@@ -44,14 +49,14 @@ interface Sheet {
 
 /** The numbers of the balls of one picture. */
 export class BallNumbers {
-  readonly balls = new Rows(256, 32);
+  readonly balls = new Rows(256, 36);
   readonly carriers = new Rows(1024, 20);
   readonly sheets = new Rows(2048, 52);
   readonly tiles = new Rows(4096, 7);
   readonly table = new Rows(32_768, 1);
   /** Whether something was left out, because there was no room for it. */
   isCut = false;
-  #held: GridsHeld = { tile: () => undefined, look: () => undefined };
+  #held: GridsHeld = { tile: () => undefined, picture: () => undefined, look: () => undefined };
 
   /** Writes the balls of a plan in the place of those of the last one. */
   take(plan: Plan, sight: Sight, held: GridsHeld): void {
@@ -82,6 +87,8 @@ export class BallNumbers {
       this.balls.broken(row + 24, ...box);
       this.balls.whole(row + 28, layers);
       this.balls.broken(row + 29, strength, cloudsOver(ball, radius));
+      this.balls.whole(row + 31, this.#picture(globe?.picture));
+      this.balls.broken(row + 32, steeperAt(plan.width, sight.drawn));
     }
   }
 
@@ -100,6 +107,22 @@ export class BallNumbers {
     this.carriers.whole(row + 16, first, this.sheets.count - first);
   }
 
+  /** The sheet with the picture of a ground, counted from 1, or 0 where there is none. Nothing carries it: it lies on all of it. */
+  #picture(tiled: TiledLayer | undefined): number {
+    if (!tiled) return 0;
+    const at = this.sheets.count;
+    const row = this.sheets.add();
+    if (row === undefined) {
+      this.isCut = true;
+      return 0;
+    }
+    this.sheets.whole(row, 0, 0, tiled.level);
+    this.sheets.broken(row + 3, tiled.counts);
+    const slotOf = (page: PageName) => this.#held.picture(page);
+    for (const face of FACES.keys()) this.#window(row + 4 + 4 * face, tiled, face, slotOf);
+    return at + 1;
+  }
+
   #sheet({ layer, seen, tiled, coarse }: Sheet, gone: number, corners: Spot[]): void {
     const row = this.sheets.add();
     if (row === undefined) {
@@ -108,8 +131,9 @@ export class BallNumbers {
     }
     this.sheets.whole(row, layer, numberOfLook(seen.look), tiled?.level ?? 0);
     this.sheets.broken(row + 3, tiled?.counts ?? 1);
+    const slotOf = (page: PageName) => this.#held.tile(page);
     for (const face of FACES.keys()) {
-      if (tiled) this.#window(row + 4 + 4 * face, tiled, face, corners);
+      if (tiled) corners.push(...this.#window(row + 4 + 4 * face, tiled, face, slotOf));
       const shown = coarse?.faces[face];
       if (!shown || (shown.now === 'nothing' && !shown.next)) continue;
       if (gone < 1 && !tiled) corners.push(...cornersOf(face, 0, 0, 1, 1, 1));
@@ -119,49 +143,52 @@ export class BallNumbers {
     }
   }
 
-  /** The tiles of one face: a table with a place for each of them, from the first one to the last one both ways. */
-  #window(row: number, { level, tiles }: TiledLayer, face: number, corners: Spot[]): void {
+  /**
+   * The tiles of one face: a table with a place for each of them, from the first one to the last one both ways. Gives the
+   * corners of all that the table holds.
+   */
+  #window(row: number, { level, tiles }: TiledLayer, face: number, slotOf: SlotOf): readonly Spot[] {
     let [left, bottom, right, top] = [Infinity, Infinity, -1, -1];
     for (const { tile } of tiles) {
       if (tile.face !== face) continue;
       [left, bottom] = [Math.min(left, tile.x), Math.min(bottom, tile.y)];
       [right, top] = [Math.max(right, tile.x), Math.max(top, tile.y)];
     }
-    if (right < 0) return;
+    if (right < 0) return [];
     const [across, up] = [right - left + 1, top - bottom + 1];
     const first = this.table.add(across * up);
     if (first === undefined) {
       this.isCut = true;
-      return;
+      return [];
     }
     this.sheets.whole(row, first, left, bottom, across + up * 2 ** 16);
-    corners.push(...cornersOf(face, left, bottom, right + 1, top + 1, 2 ** level));
     for (const seen of tiles) {
       const { x, y } = seen.tile;
       if (seen.tile.face !== face) continue;
-      const at = this.#tile(seen);
+      const at = this.#tile(seen, slotOf);
       if (at !== undefined) this.table.whole(first + (y - bottom) * across + x - left, at + 1);
     }
+    return cornersOf(face, left, bottom, right + 1, top + 1, 2 ** level);
   }
 
   /** What one tile shows. Gives its place in the list. */
-  #tile({ tile, shown, over, behind }: TileSeen): number | undefined {
+  #tile({ tile, shown, over, behind }: TileSeen, slotOf: SlotOf): number | undefined {
     const at = this.tiles.count;
     const row = this.tiles.add();
     if (row === undefined) {
       this.isCut = true;
       return undefined;
     }
-    this.#shown(row, shown);
+    this.#shown(row, shown, slotOf);
     this.tiles.whole(row + 3, over ? tile.level - over.level : 0);
-    this.#shown(row + 4, behind);
+    this.#shown(row + 4, behind, slotOf);
     return at;
   }
 
-  #shown(row: number, shown: Shown | undefined): void {
+  #shown(row: number, shown: Shown | undefined, slotOf: SlotOf): void {
     const [now, next] = [
-      shown ? this.#grid(shown.now) : NOT_HELD,
-      shown?.next ? this.#grid(shown.next.grid) : NOTHING,
+      shown ? numberOfGrid(shown.now, slotOf) : NOT_HELD,
+      shown?.next ? numberOfGrid(shown.next.grid, slotOf) : NOTHING,
     ];
     // Half of a blend would show the ground of another date.
     const isHeld = now !== NOT_HELD && next !== NOT_HELD;
@@ -169,17 +196,17 @@ export class BallNumbers {
     this.tiles.broken(row + 2, isHeld ? (shown?.next?.gone ?? 0) : 0);
   }
 
-  #grid(grid: Grid): number {
-    if (typeof grid === 'string') return grid === 'whole' ? WHOLE : NOTHING;
-    const slot = this.#held.tile(grid.page);
-    return slot === undefined ? NOT_HELD : FIRST_SLOT + slot;
-  }
-
   #look(grid: Grid): number {
     if (typeof grid === 'string') return grid === 'whole' ? WHOLE : NOTHING;
     const slot = this.#held.look(grid.page, grid.grid);
     return slot === undefined ? NOTHING : FIRST_SLOT + slot;
   }
+}
+
+function numberOfGrid(grid: Grid, slotOf: SlotOf): number {
+  if (typeof grid === 'string') return grid === 'whole' ? WHOLE : NOTHING;
+  const slot = slotOf(grid.page);
+  return slot === undefined ? NOT_HELD : FIRST_SLOT + slot;
 }
 
 /** Clouds clear away while the view goes nearer, because the ground is what it goes to: between these widths, in radii. */

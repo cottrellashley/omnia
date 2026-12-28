@@ -65,10 +65,10 @@ export function layersShown({ outside, axes }: GroundTurned, { date, layers }: V
 export function pictureShown({ outside, axes }: GroundTurned, { date }: View): LayerShown | undefined {
   const map = outside.maps.findLast(({ picture, life }) => picture && isThere(date, life ?? outside.life));
   if (!map?.picture) return undefined;
-  const { finest, water } = map.picture;
+  const { finest } = map.picture;
   const layer: LayerOutside = {
     name: PICTURE,
-    look: water,
+    look: PICTURE,
     shown: 'always',
     change: 'jumps',
     carriers: [{ plate: NO_PLATE }],
