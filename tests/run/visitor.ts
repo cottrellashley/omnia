@@ -3,11 +3,21 @@ import type { View, Window } from '../../contract/view.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import type { Notice, Refused, Shown } from '../../engine/act/notices.ts';
 import type { Asked, Size, ToEngine } from '../../engine/act/threads.ts';
+import type { Places } from '../../engine/run/held.ts';
 import { runEngine } from '../../engine/run/run.ts';
 import { type Wired, wire } from '../../engine/run/wire.ts';
 import type { Host } from './host.ts';
 
 const SIZE: Size = { across: 1280, down: 720 };
+
+interface Arrival {
+  /** What the link of the page opens. */
+  readonly first?: View;
+  /** How many pages the room of the engine takes. */
+  readonly places?: Places;
+  /** Is told of each picture right as it is shown, before anything else can come. */
+  readonly sees?: (shown: Shown, parts: Wired) => void;
+}
 
 /**
  * Someone who visits a release: a page and a screen that are made up, the engine as it is wired behind them, and an
@@ -17,6 +27,7 @@ export class Visitor {
   readonly parts: Wired;
   readonly refused: Refused[] = [];
   shown: Shown | undefined;
+  readonly #sees: Arrival['sees'];
   readonly #host: Host;
   readonly #port: MessagePort;
   #refresh: ((now: number) => void) | undefined;
@@ -26,12 +37,14 @@ export class Visitor {
   /** What was asked and has no answer yet. */
   readonly #waits = new Set<number>();
 
-  constructor(host: Host, release: string, first?: View) {
+  constructor(host: Host, release: string, { first, places, sees }: Arrival = {}) {
     this.#host = host;
+    this.#sees = sees;
     this.#refreshes = Math.ceil((host.now * 60) / 1000);
     this.parts = wire({
       release,
       ...(first && { link: first.chosen }),
+      ...(places && { places }),
       fetchersFor: (hear) => host.fetchersFor(hear),
       now: () => host.now,
     });
@@ -53,6 +66,11 @@ export class Visitor {
 
   get window(): Window {
     return { ...this.#size, quality: { ...this.#size, pictures: 60 }, beat: 0 };
+  }
+
+  /** How many of the actions have no answer yet. */
+  get waiting(): number {
+    return this.#waits.size;
   }
 
   act(action: Action): void {
@@ -109,6 +127,7 @@ export class Visitor {
     } else if ('view' in notice) {
       this.shown = notice;
       for (const number of notice.done) this.#waits.delete(number);
+      this.#sees?.(notice, this.parts);
     }
   }
 

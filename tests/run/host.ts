@@ -3,7 +3,7 @@ import type { PageAddress, PageName } from '../../contract/pages.ts';
 import type { Shelf } from '../../cook/shelf.ts';
 import { type CookedPage, cookedForm } from '../../engine/load/fetcher/cooked.ts';
 import type { Opened } from '../../engine/load/fetcher/fetcher.ts';
-import { type Errand, type Fetchers, keyOf, type Told } from '../../engine/load/fetching.ts';
+import { type Errand, type Failure, type Fetchers, keyOf, type Told } from '../../engine/load/fetching.ts';
 import { fileOf } from '../cook/cooked.ts';
 import { HomeLine } from '../home-line.ts';
 
@@ -48,9 +48,17 @@ export interface AskedOfHost {
  */
 export class Host {
   now = 0;
+  /** While the line is cut, every request fails at once. While it is silent nothing comes, and nobody says so. */
+  line: 'sound' | 'cut' | 'silent' = 'sound';
+  /** What goes wrong with an answer, if anything does. */
+  faultOf: (key: string) => Failure | undefined = () => undefined;
+  /** By how many ms an answer is late. */
+  lateOf: (key: string) => number = () => 0;
+  /** How many answers did not come, or came late or not as they have to be. */
+  wentWrong = 0;
   readonly asked: AskedOfHost[] = [];
   readonly #pages: ReadonlyMap<string, PageAtHost>;
-  readonly #line: HomeLine<Errand>;
+  readonly #homeLine: HomeLine<Errand>;
   readonly #kept = new Set<string>();
   #hear: (news: readonly Told<CookedPage>[]) => void = () => {};
   #news: { readonly at: number; readonly told: Told<CookedPage> }[] = [];
@@ -60,7 +68,7 @@ export class Host {
 
   constructor(pages: ReadonlyMap<string, PageAtHost>, [megabits, roundTrip] = [30, 60]) {
     this.#pages = pages;
-    this.#line = new HomeLine(megabits, roundTrip);
+    this.#homeLine = new HomeLine(megabits, roundTrip);
   }
 
   /** The fetchers, for an engine that starts. Whatever the one before asked for goes unheard. */
@@ -82,10 +90,13 @@ export class Host {
           this.#unpack(errand, page);
         } else if (errand.from === 'kept') {
           say({ errand: errand.errand, failed: 'not kept', why: 'It is not kept.' }, 1);
+        } else if (this.line === 'cut') {
+          this.wentWrong += 1;
+          say({ errand: errand.errand, failed: 'no answer', why: 'The line is cut.' }, 1);
         } else {
           this.asked.push({ key, at: this.now, after: this.#after });
           this.#afterOf.set(errand.errand, this.#after + 1);
-          this.#line.ask(errand, page?.file ?? NOT_THERE);
+          this.#homeLine.ask(errand, page?.file ?? NOT_THERE);
         }
       },
       callBack: (errand) => calledBack.add(errand),
@@ -94,14 +105,15 @@ export class Host {
 
   #say: (told: Told<CookedPage>, after: number) => void = () => {};
 
+  /** The bytes that were asked for over the line and have not come. */
+  get underWay(): number {
+    return this.#homeLine.underWay;
+  }
+
   step(): void {
     this.now += 1;
-    for (const errand of this.#line.step()) {
-      const page = this.#pages.get(keyOfErrand(errand));
-      this.#say({ errand: errand.errand, here: this.now, cameOverLine: true }, 0);
-      if (page) this.#unpack(errand, page);
-      else this.#say({ errand: errand.errand, failed: 'not there', why: 'Nothing lies there.' }, 0);
-    }
+    if (this.line !== 'silent') for (const errand of this.#homeLine.step()) this.#bring(errand);
+    else if (this.#homeLine.underWay > 0) this.wentWrong += 1;
     const due = this.#news.filter(({ at }) => at <= this.now);
     if (due.length === 0) return;
     this.#news = this.#news.filter(({ at }) => at > this.now);
@@ -111,9 +123,24 @@ export class Host {
     this.#hear(due.map(({ told }) => told));
   }
 
-  #unpack(errand: Errand, { unpacked, bytes }: PageAtHost): void {
+  #bring(errand: Errand): void {
+    const key = keyOfErrand(errand);
+    const [late, fault] = [this.lateOf(key), this.faultOf(key)];
+    if (this.line === 'cut' || late > 0 || fault) this.wentWrong += 1;
+    if (this.line === 'cut') {
+      this.#say({ errand: errand.errand, failed: 'no answer', why: 'The line was cut.' }, 0);
+      return;
+    }
+    this.#say({ errand: errand.errand, here: this.now + late, cameOverLine: true }, late);
+    const page = this.#pages.get(key);
+    if (fault) this.#say({ errand: errand.errand, failed: fault, why: `It is ${fault}.` }, late + UNPACKING);
+    else if (page) this.#unpack(errand, page, late);
+    else this.#say({ errand: errand.errand, failed: 'not there', why: 'Nothing lies there.' }, late);
+  }
+
+  #unpack(errand: Errand, { unpacked, bytes }: PageAtHost, late = 0): void {
     this.#kept.add(keyOfErrand(errand));
-    this.#say({ errand: errand.errand, unpacked, bytes }, UNPACKING);
+    this.#say({ errand: errand.errand, unpacked, bytes }, late + UNPACKING);
   }
 }
 

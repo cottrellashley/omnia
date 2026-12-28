@@ -35,6 +35,8 @@ export interface Wiring {
 export interface Wired extends Parts {
   /** What was worked out last. */
   readonly plan: Plan | undefined;
+  /** The room, with every page in it. */
+  readonly held: Pick<HeldPages, 'has' | 'count' | 'places'>;
 }
 
 /**
@@ -103,6 +105,7 @@ export function wire({ release, link, fetchersFor, now, places }: Wiring): Wired
   };
 
   return {
+    held,
     get plan() {
       return plan;
     },
@@ -163,7 +166,7 @@ export function wire({ release, link, fetchersFor, now, places }: Wiring): Wired
       const wanted = wantedFor(need);
       const key = keyOf(wanted);
       if ('tile' in need && !about.has(key)) {
-        if (about.size >= held.places) return true;
+        if (about.size >= held.places.tiles) return true;
         about.add(key);
       }
       held.use(key);

@@ -116,7 +116,7 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
 
   test('a link to a thing that is not there opens the first view, after one request for that thing', () => {
     const host = new Host(pages);
-    const visitor = new Visitor(host, release, { ...firstView, chosen: 'nobody' });
+    const visitor = new Visitor(host, release, { first: { ...firstView, chosen: 'nobody' } });
     visitor.untilSettled();
     expect(visitor.view).toEqual(firstView);
     expect(visitor.refused).toMatchObject([{ number: 1, why: [{ path: ['chosen'] }] }]);
@@ -132,7 +132,7 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     for (let at = 0; at < 30; at += 1) {
       const view = viewOfGround(lots);
       const host = new Host(pages);
-      const visitor = new Visitor(host, release, view);
+      const visitor = new Visitor(host, release, { first: view });
       expect(visitor.untilSettled()).toBeLessThan(1_000);
       expect(visitor.refused, JSON.stringify(view)).toEqual([]);
       expectWhole(visitor);
@@ -146,14 +146,14 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   test('after a lost chip the same plan is back, and nothing comes over the line', () => {
     const lots = lotsOf(world, 1103n);
     const host = new Host(pages);
-    const visitor = new Visitor(host, release, viewOfGround(lots));
+    const visitor = new Visitor(host, release, { first: viewOfGround(lots) });
     for (let at = 0; at < 8; at += 1) {
       visitor.untilSettled();
       randomMove(lots, visitor.view).act(visitor);
     }
     visitor.untilSettled();
     host.asked.length = 0;
-    const other = new Visitor(host, release, visitor.view);
+    const other = new Visitor(host, release, { first: visitor.view });
     expect(other.untilSettled()).toBeLessThan(100);
     expect(other.view).toEqual(visitor.view);
     expect(other.parts.plan).toEqual(visitor.parts.plan);
@@ -162,7 +162,7 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   });
 
   test('a larger window has what it shows more, though nobody moves the view', () => {
-    const visitor = new Visitor(new Host(pages), release, viewOfGround(lotsOf(world, 1104n)));
+    const visitor = new Visitor(new Host(pages), release, { first: viewOfGround(lotsOf(world, 1104n)) });
     visitor.untilSettled();
     visitor.goOn(500);
     visitor.resize({ across: 2560, down: 1440 });

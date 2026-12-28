@@ -20,10 +20,6 @@ export class Pool<Page> {
     this.#table = tableOf(count);
   }
 
-  get count(): number {
-    return this.#count;
-  }
-
   /** How many pages are held. */
   get size(): number {
     return this.#slots.length;

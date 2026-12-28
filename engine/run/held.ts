@@ -45,6 +45,7 @@ type PageOf<Holds extends Content['header']['holds']> = Extract<
  * The root of the release never goes out. Of all else, what was in use the longest time ago does.
  */
 export class HeldPages implements Room<CookedPage> {
+  readonly places: Places;
   readonly #root: string;
   readonly #tiles: Pool<PageOf<'tile'>>;
   readonly #outsides: Pool<PageOf<'outsides'> | PageOf<'outlines'>>;
@@ -55,11 +56,12 @@ export class HeldPages implements Room<CookedPage> {
   #hasNoRoot = false;
   #hasNews = false;
 
-  constructor(release: string, { tiles, outsides, directory } = PLACES) {
+  constructor(release: string, places = PLACES) {
     this.#root = keyOf({ address: { release, holds: 'root' } });
-    this.#tiles = new Pool(tiles);
-    this.#outsides = new Pool(outsides);
-    this.#directory = new Pool(directory);
+    this.places = places;
+    this.#tiles = new Pool(places.tiles);
+    this.#outsides = new Pool(places.outsides);
+    this.#directory = new Pool(places.directory);
   }
 
   /** What the brain may ask. There is nothing to ask before the root of the release is here. */
@@ -79,9 +81,9 @@ export class HeldPages implements Room<CookedPage> {
     return had;
   }
 
-  /** How many tiles there is a slot for. */
-  get places(): number {
-    return this.#tiles.count;
+  /** How many pages are held, by their role. */
+  get count(): Places {
+    return { tiles: this.#tiles.size, outsides: this.#outsides.size, directory: this.#directory.size };
   }
 
   /** The outlines of a map, whole, from the lowest layer up. */
