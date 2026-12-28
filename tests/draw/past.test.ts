@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { Spot } from '../../engine/plan/plan.ts';
-import { type Past, pastOf, type Stand, wasAt } from '../../engine/stages/space/past.ts';
+import { blocksFor, type Past, pastOf, type Stand, wasAt } from '../../engine/stages/space/past.ts';
 import { randomWholes } from '../random.ts';
 
 /* Where the matter behind a pixel of the glow lay in the picture before. The oracle puts a point into both pictures. */
@@ -121,5 +121,20 @@ describe('where the light of the glow comes from', () => {
   ])('is not looked for after a jump from %s', (_, before) => {
     expect(pastOf(standOf(here), standOf(here))).toBeDefined();
     expect(pastOf(standOf(here), before)).toBeUndefined();
+  });
+});
+
+describe('the parts of a glow', () => {
+  test.each([
+    [60, 4],
+    [120, 8],
+  ])('at %i pictures a second give each pixel of a block its turn in every %i pictures', (aSecond, many) => {
+    const { across, down, turns } = blocksFor(aSecond);
+    expect(across * down).toBe(many);
+    expect(turns.length % many).toBe(0);
+    for (let first = 0; first < turns.length; first += many) {
+      const run = turns.slice(first, first + many);
+      expect(run.toSorted((one, other) => one - other)).toEqual(Array.from({ length: many }, (_, at) => at));
+    }
   });
 });

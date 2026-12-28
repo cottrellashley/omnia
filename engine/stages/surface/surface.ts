@@ -24,9 +24,9 @@ import fromAboveCode from './from-above.wgsl?raw';
 import type { GridPools, GridsHeld } from './grids.ts';
 
 /*
- * The Surface stage: balls, and all that lies on their ground. It fills the shared picture in two draws at most: one for the
- * balls that the eye is near to, and one for all others. Each has a shader for balls with a picture of their ground, and one
- * that knows of none, which is quicker. They take a machine that has never seen them a second or more to build, so the first
+ * The Surface stage: balls, and all that lies on their ground. It fills the shared picture in three draws at most: one for the
+ * balls that the eye is near to, one for a ball that lies under the ground close by, and one for all others. Each has a shader
+ * for balls with a picture of their ground, and one that knows of none, which is quicker. They take a machine that has never seen them a second or more to build, so the first
  * picture waits for one of them alone.
  */
 
@@ -44,13 +44,17 @@ export interface SurfaceStage {
   lay(pass: GPURenderPassEncoder): void;
   /**
    * More shaders, which are built behind the pictures. The first one that is there draws every ball, but not to the pixel
-   * where the eye is near, and `close` does that. With `laid` a ball can be laid under its cover. `quicker` is for
-   * pictures with no ball that has a picture of its ground.
+   * where the eye is near, and `close` does that. With `laid` a ball can be laid under its cover, and nothing of it is worked
+   * out that lies under the ground close by. `quicker` is for pictures with no ball that has a picture of its ground.
    */
   readonly more: Readonly<Record<'close' | 'laid' | 'quicker', () => Promise<void>>>;
 }
 
-type Form = 'far' | 'near' | 'laid';
+type Form = 'far' | 'near' | 'under' | 'laid';
+
+/** The net on which a ball lies under the ground close by, as the shader has it: its rows, and the corners of each. */
+const ROWS = 32;
+const CORNERS_A_ROW = 2 * (48 + 1);
 
 /** What comes later lies under what is there. The colours are kept times how much they cover. */
 const UNDER = { srcFactor: 'one-minus-dst-alpha', dstFactor: 'one' } as const;
@@ -154,6 +158,8 @@ export async function buildSurface(
     far: (isPictured: boolean) => built('balls', { isNear: false, isPictured }, ['box', 'fill'], filling),
     near: (isPictured: boolean) =>
       built('balls close by', { isNear: true, isPictured }, ['box', 'fill'], filling),
+    under: (isPictured: boolean) =>
+      built('balls under the ground close by', { isNear: true, isPictured }, ['net', 'fill_under'], filling),
     laid: (isPictured: boolean) =>
       built('balls under their cover', { isNear: true, isPictured }, ['all_round', 'lay_under'], under),
   } as const;
@@ -168,10 +174,10 @@ export async function buildSurface(
         pictured.near = await build.near(true);
       },
       async laid() {
-        pictured.laid = await build.laid(true);
+        [pictured.laid, pictured.under] = await Promise.all([build.laid(true), build.under(true)]);
       },
       async quicker() {
-        for (const form of ['far', 'near', 'laid'] as const) plain[form] = await build[form](false);
+        for (const form of ['far', 'near', 'under', 'laid'] as const) plain[form] = await build[form](false);
       },
     },
     take(plan, sight, held, clouds) {
@@ -181,15 +187,18 @@ export async function buildSurface(
       return numbers.isCloudy;
     },
     draw(pass) {
-      const others = numbers.balls.count - numbers.near;
-      for (const [how, count, first] of [
-        [way('far'), others, 0],
-        [way('near') ?? way('far'), numbers.near, others],
+      const under = way('under');
+      const covered = under ? numbers.covered : 0;
+      const [others, near] = [numbers.balls.count - numbers.near, numbers.near - covered];
+      for (const [how, count, first, corners, rows] of [
+        [way('far'), others, 0, 4, 1],
+        [way('near') ?? way('far'), near, others, 4, 1],
+        [under, covered, others + near, CORNERS_A_ROW, ROWS],
       ] as const) {
         if (!how || count === 0) continue;
         pass.setPipeline(how.pipeline);
         pass.setBindGroup(0, how.reads);
-        pass.draw(4, count, 0, first);
+        pass.draw(corners, count * rows, 0, first * rows);
       }
     },
     lay(pass) {

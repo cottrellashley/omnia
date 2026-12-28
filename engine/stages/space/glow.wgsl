@@ -75,11 +75,11 @@ struct Drawn {
 
 @vertex
 fn corner(@builtin(vertex_index) corner: u32, @builtin(instance_index) one: u32) -> Drawn {
-  // Where a pixel stands for four, the edge lies one of them further out, so that none is left out there.
-  let more = (parts.wide - 1) * 8 / eye.pixels;
+  // Where a pixel stands for a whole block, the edge lies one block further out, so that none is left out there.
+  let more = (parts.block - 1) * 8 / eye.pixels;
   let at = mix(things[one].least - more, things[one].most + more, vec2f(f32(corner & 1), f32(corner >> 1)));
   // From the pixels of the whole glow to those that are worked out.
-  let pixel = (at * vec2f(1, -1) + 1) / 2 * (eye.pixels / 2) / parts.wide;
+  let pixel = (at * vec2f(1, -1) + 1) / 2 * (eye.pixels / 2) / parts.block;
   return Drawn(vec4f((pixel / parts.size * 2 - 1) * vec2f(1, -1), 0, 1), one);
 }
 
@@ -94,7 +94,7 @@ const STEPS = 64;
 @fragment
 fn followed(seen: Drawn) -> @location(0) vec4f {
   let thing = things[seen.one];
-  let spot = floor(seen.place.xy) * parts.wide + parts.spot;
+  let spot = floor(seen.place.xy) * parts.block + parts.spot;
   let at = ((spot + 0.5) / (eye.pixels / 2) * 2 - 1) * vec2f(1, -1);
   let across = at * eye.reach * eye.perspective;
   let slant = 1 / sqrt(1 + dot(across, across));
