@@ -3,7 +3,7 @@
 - Date: 28 December 2026
 - Status: accepted, for version 0 of the contract. The cook makes the shape, and nothing draws it yet. Every limit here is a proposal that no laptop has measured
 - Decided by: the agent that builds change 0018, with the thread that writes the contract
-- Raised by: change 0018. From afar a town is seen where none of its houses is large enough to show, and at speed where none lasts long enough. The design asks for one built-up shape in both cases, and no page could hold one that changes every year
+- Raised by: change 0018. From a satellite a town is a wash ([D-0170](0170-who-draws-what-on-the-way-down.md)), because none of its houses is large enough to show. At speed none lasts long enough, and the design asks for one shape that grows and shrinks. No page could hold either for a town that changes every year
 
 ## Decision
 

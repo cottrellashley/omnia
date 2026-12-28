@@ -52,8 +52,8 @@ Left, in this order:
 1. A pool on the chip for the pages of the shape: two numbers of one byte for each pixel, 264 x 264 of them.
 2. The shape in the plan. `reachedIn` in `contract/years.ts` gives the one number that a picture needs for each page. `mapsShown` in `engine/brain/layers.ts` leaves such a layer out until then, and `engine/run/held.ts` keeps none of its pages.
 3. The shader: `insideYears` at the four pixels round a place, blended.
-4. The look `town` in `kit/looks`. Until then a layer of that look has none.
-5. The hand-over from the shape to single houses, which begin to come out at 2.7 pixels ([D-0131](../decisions/0131-who-is-drawn-and-when.md)). At speed it goes the other way, as soon as the houses are too short to be watched.
+4. The look `town` in `kit/looks`: the wash that a town has from a satellite ([D-0170](../decisions/0170-who-draws-what-on-the-way-down.md)). Until then a layer of that look has none.
+5. The hand-over from the wash to plain blocks and single houses. A house begins to come out at 2.7 pixels ([D-0131](../decisions/0131-who-is-drawn-and-when.md)). At speed it goes the other way, as soon as the houses are too short to be watched.
 6. A photograph of a town at three dates, and a test on the software chip that reads the shape back one nanosecond before and on the day of a fire.
 7. A look for speed for whatever stands on the ground and is no building, such as people, ships and trees. No note says yet how a crowd shows its paths.
 
