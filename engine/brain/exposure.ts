@@ -60,7 +60,8 @@ export interface Exposure {
   readonly all: number;
   /**
    * How many times brighter than in other swarms a member of this one has to be to be seen. That is more than once where
-   * a swarm is drawn so weakly that far more of it would be looked for than anybody could see.
+   * a swarm is drawn so weakly that far more of it would be looked for than anybody could see, and where hardly any of all
+   * that the picture shows are its members.
    */
   readonly held: (one: Shining) => number;
 }
@@ -79,15 +80,25 @@ export function exposureOf(all: readonly Shining[], taken: Taken, byLamps: numbe
     all.reduce((sum, one) => sum + one.there * one.strength * glareOf(one, taken), 0) +
     (byLamps > 0 ? Math.max(0, 1 - counted) / byLamps : 0);
   const exposure = dims === 0 ? 0 : 1 / dims;
+  const shown = ({ of, seenAt }: Crowd) => of.strength * of.there * seenAt(Math.log(exposure));
+  const shownOfAll = crowds.reduce((sum, crowd) => sum + shown(crowd), 0);
   return {
     all: exposure,
     held: (one) => {
       const crowd = crowds.find(({ of }) => of === one);
-      if (!crowd || exposure === 0 || crowd.seenAt(Math.log(exposure)) <= SOUGHT) return 1;
-      return exposure / Math.exp(whereSeen([crowd], (seen) => seen.seenAt, SOUGHT));
+      if (!crowd || exposure === 0) return 1;
+      const few = 1 + (HARDLY_ANY * (shownOfAll / shown(crowd))) ** 2;
+      if (crowd.seenAt(Math.log(exposure)) <= SOUGHT) return few;
+      return (few * exposure) / Math.exp(whereSeen([crowd], (seen) => seen.seenAt, SOUGHT));
     },
   };
 }
+
+/**
+ * Looking for the few galaxies that stand among the stars of a sky would take longer than all of its stars. So where a
+ * swarm has a smaller share than this of all that a picture shows, only its brightest are looked for, and soon none.
+ */
+const HARDLY_ANY = 0.003;
 
 /**
  * Of a swarm that is only there in part, fainter members are shown, so that there are as many. But no more than so many

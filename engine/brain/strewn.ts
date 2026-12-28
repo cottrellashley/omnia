@@ -299,7 +299,8 @@ function withCells(
       const { rule, radius, rounds, focus } = swarm;
       const { light } = rule.each;
       const drawn = swarm.there * thing.strength;
-      if (!light || isTooThin(swarm, perspective, exposure)) return { swarm, drawn, near: [] };
+      const isLeftOut = swarm.faintest > NONE_LEFT || isTooThin(swarm, perspective, exposure);
+      if (!light || isLeftOut) return { swarm, drawn, near: [] };
       const eye = eyeOn(thing, radius, halves, perspective, focus);
       const eyes = rounds.map((degrees) => eyeOnBand(eye, degrees));
       const near = cellsInSight(rule, eyes, light.watts, seenFrom(swarm, width, exposure));
@@ -347,6 +348,9 @@ function whereItFits(over: (brighter: number) => number): number {
   }
   return high;
 }
+
+/** A swarm is left out whose faintest members would have to be so bright. A picture may show one of them, if any. */
+const NONE_LEFT = 500;
 
 /** Nothing is left of a swarm whose faintest members have to be so many times brighter. */
 const MOST_CUT = 1e12;
