@@ -444,7 +444,7 @@ export class HeldPages implements Room<CookedPage>, Held {
     const faces = { seen: buildings.seen, all: buildings.many, high: buildings.high };
     const cover = { behind: buildings.many, layers };
     const waits = this.#usesChip && !this.#onChip ? content : undefined;
-    const held = {
+    const held: HeldStays = {
       page,
       header,
       stays: { dates, table },

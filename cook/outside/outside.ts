@@ -120,18 +120,6 @@ function madeOutside(block: Block, ground: Ground): GroundOutside {
   };
 }
 
-/** How high the highest building on a ground reaches over its foot, in metres, and which of them it is. */
-export function highestOn({ styles, buildings }: Ground): { readonly top: number; readonly at?: number } {
-  const roofs = new Map(styles.map(({ name, roof }) => [name, roof]));
-  let highest: { top: number; at?: number } = { top: 0 };
-  for (const [at, building] of buildings.entries()) {
-    const roof = roofs.get(building.style) as RoofStyle;
-    const top = building.height + lineOfRoof(building, roof).height + mostStandingOn(roof);
-    if (top > highest.top) highest = { top, at };
-  }
-  return highest;
-}
-
 /** What the things on a ground are made of. Of the buildings with one look, those count that are made of the same. */
 function builtOn({ styles, buildings, parts }: Ground): { readonly built?: BuiltOutside } {
   const counts = new Map<string, number>();
@@ -171,6 +159,18 @@ function builtOn({ styles, buildings, parts }: Ground): { readonly built?: Built
     parts: Object.fromEntries(parts.map(({ name, ...of }) => [name, of])),
   };
   return Object.values(built).some((said) => Object.keys(said).length > 0) ? { built } : {};
+}
+
+/** How high the highest building on a ground reaches over its foot, in metres, and which of them it is. */
+export function highestOn({ styles, buildings }: Ground): { readonly top: number; readonly at?: number } {
+  const roofs = new Map(styles.map(({ name, roof }) => [name, roof]));
+  let highest: { top: number; at?: number } = { top: 0 };
+  for (const [at, building] of buildings.entries()) {
+    const roof = roofs.get(building.style) as RoofStyle;
+    const top = building.height + lineOfRoof(building, roof).height + mostStandingOn(roof);
+    if (top > highest.top) highest = { top, at };
+  }
+  return highest;
 }
 
 /** What an outside says of the pages of a thing. They are made before it. */
