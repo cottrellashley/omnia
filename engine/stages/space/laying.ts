@@ -1,7 +1,8 @@
 import { fallOf } from '../../../contract/crowds.ts';
 import { cutOf, greaterThan, IN_CELL } from '../../../contract/members.ts';
+import { radiusOf } from '../../../contract/spreads.ts';
 import type { Strewn, SwarmSeen } from '../../plan/plan.ts';
-import { eyeFrom, LOOKS, ROOM, TOGETHER } from '../../plan/space.ts';
+import { DISCS, eyeFrom, isGasOfWeb, ROOM, TOGETHER } from '../../plan/space.ts';
 import { colourOfHeat } from './colours.ts';
 import type { Lens } from './lens.ts';
 import { type Room, roomFor } from './room.ts';
@@ -71,6 +72,8 @@ function writeSwarm(
   const { spread, seed, each } = swarm.rule;
   const { law, ...crowd } = cutOf(swarm.rule);
   const radius = swarm.radius * width;
+  // Its members grow with the swarm.
+  const wide = (each.radius?.most ?? 0) / radiusOf(spread);
   const arms = armsOf(spread);
   into.whole.set([SORTS[law.sort], seed], start);
   into.real.set(
@@ -88,7 +91,7 @@ function writeSwarm(
       arms?.strength ?? 0,
       crossingOf(spread),
       strength,
-      (each.radius?.most ?? 0) / radius,
+      wide,
     ],
     start + 2,
   );
@@ -105,8 +108,8 @@ function writeSwarm(
     ],
     start + 32,
   );
-  into.whole[start + 38] = each.radius && swarm.rule.look !== LOOKS.disc ? 1 : 0;
-  into.real[start + 39] = ((each.radius?.most ?? 0) / radius / lens.perspective) * lens.reaches;
+  into.whole[start + 38] = isGasOfWeb(swarm.rule) ? 2 : each.radius && swarm.rule.look !== DISCS ? 1 : 0;
+  into.real[start + 39] = (wide / lens.perspective) * lens.reaches;
 }
 
 /** The colours of a swarm from its coolest member to its hottest, in even steps of 1 / kelvin. */

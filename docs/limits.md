@@ -134,7 +134,7 @@ While the view moves, 1 MiB goes to the chip for one picture, which is what the 
 The brain keeps to these, and the memory on the chip is laid out for them ([D-0121](decisions/0121-how-deep-space-is-drawn.md)). All of them are proposals, and no laptop has timed any.
 
 - A picture names up to 4,096 cells of swarms, and lays out up to 524,288 of their members, 64 at a time. They take 17 MB on the chip.
-- Up to 8 things in a picture have something strewn round them, with up to 16 swarms, and 32 swarms and clouds together.
+- Up to 8 things in a picture have something strewn round them, with up to 32 swarms, and 48 swarms and clouds together. The gas of a web takes at most half of the room for members, and three tenths of it where a coarser one stands in for it ([D-0122](decisions/0122-the-gas-of-a-web.md)).
 - Up to 8 balls in a picture have rings, with up to 24 rings and 4 lamps for each ([D-0180](decisions/0180-how-rings-are-drawn.md)). What is narrower than 1/720 of the short side of the picture is left out.
 - A line of sight goes through a cloud in 64 steps at most, at half of the size of the picture.
 

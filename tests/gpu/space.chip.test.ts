@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { type BallLaw, lawOf } from '../../contract/laws.ts';
 import type { CloudOutside, SwarmOutside } from '../../contract/outside.ts';
 import type { Window } from '../../contract/view.ts';
 import { depthOf, type Sight, sightOf } from '../../engine/plan/eye.ts';
@@ -74,6 +75,7 @@ const SWARMS: readonly (readonly [string, SwarmOutside, readonly Looking[]])[] =
   [
     'a web of galaxies',
     lights({
+      look: 'galaxies',
       seed: 3,
       count: 2e12,
       greatest: 1e10,
@@ -86,6 +88,25 @@ const SWARMS: readonly (readonly [string, SwarmOutside, readonly Looking[]])[] =
     [
       { width: 1.2e25, from: [30, 30] },
       { width: 2e24, from: [120, -10], at: [3e25, 0, 1e25] },
+    ],
+  ],
+  [
+    'the gas of a web',
+    lights({
+      look: 'gas',
+      seed: 4,
+      count: 8e7,
+      greatest: 4e7,
+      each: {
+        is: 'wisp',
+        radius: { least: 5e23, most: 1.5e24 },
+        light: { watts: { least: 1e35, most: 2e35 }, kelvin: { least: 3200, most: 40_000 } },
+      },
+      spread: { web: { radius: 4.4e26, voids: 9e24 } },
+    }),
+    [
+      { width: 5e25, from: [30, 30] },
+      { width: 1e25, from: [120, -10], at: [3e25, 0, 1e25] },
     ],
   ],
 ];
@@ -300,6 +321,21 @@ function sumOf(lights: readonly number[]): number {
   return lights.reduce((sum, light) => sum + light, 0);
 }
 
+/** How much of a ball a straight line meets that passes its middle at a distance. It is added up shell by shell. */
+function throughBall({ core }: BallLaw, out: number): number {
+  const [shells, half] = [4000, Math.sqrt(1 - out * out)];
+  /** The share of the ball that lies within a distance from the middle, as `contract/laws.ts` gives it. */
+  const within = (from: number) => 1 - (1 - ((from * (1 + core)) / (from + core)) ** 2) ** 2;
+  let sum = 0;
+  for (let at = 0; at < shells; at += 1) {
+    const from = Math.hypot(out, (half * (at + 0.5)) / shells);
+    const [inner, outer] = [from - 1e-4, Math.min(1, from + 1e-4)];
+    const shell = (4 / 3) * Math.PI * (outer ** 3 - inner ** 3);
+    sum += (within(outer) - within(inner)) / shell;
+  }
+  return (2 * half * sum) / shells;
+}
+
 /** How bright a white glow was before the stage lifted what is faint in it and held back what is bright. */
 function unstretched(light: number): number {
   const lifted = Math.sinh(-2.6 * Math.log(1 - Math.min(0.999, light / 0.6))) / 8;
@@ -362,6 +398,30 @@ describe('the picture of space', { timeout: 60_000 }, () => {
     for (const one of seen) lights.push((await drawn(one)).glow);
     expect(Math.min(...lights)).toBeGreaterThan(0);
     expect(Math.max(...lights) / Math.min(...lights)).toBeLessThan(1.08);
+  });
+
+  test('thins out toward the edge of a ball as its law says, however evenly that is', async () => {
+    const [radius, width] = [1e20, 2.4e20];
+    const lights: number[] = [];
+    for (const half of [0.08, 0.3, 0.52]) {
+      const spread = { ball: { radius, half: half * radius } };
+      const light = { watts: 1e36, kelvin: 6500 };
+      const cloud = { name: 'gas', look: 'gas', material: 'gas', seed: 4, light, spread } as CloudOutside;
+      const seen = lookAt({ clouds: [cloud] }, { width, from: [20, 10] }, SMALL);
+      for (const out of [0.2, 0.5, 0.8, 0.9]) {
+        // The line of sight to this pixel passes the middle so far out. The picture is the brighter the less that meets.
+        const right = out / Math.sqrt((width / radius) ** 2 - (out * PERSPECTIVE) ** 2);
+        const slant = 1 / Math.sqrt(1 + (right * PERSPECTIVE) ** 2);
+        const exposure = 1e9 / slant ** 3 / throughBall(lawOf(spread) as BallLaw, out);
+        const glow = (await lightsOf({ ...seen, exposure })).map(unstretched);
+        const { across, down } = SMALL;
+        const at = across / 2 + right * down - 0.5;
+        const [before = 0, after = 0] = glow.slice((down / 2) * across + Math.floor(at));
+        lights.push(before + (at % 1) * (after - before));
+      }
+    }
+    expect(Math.min(...lights)).toBeGreaterThan(0.1);
+    expect(Math.max(...lights) / Math.min(...lights)).toBeLessThan(1.1);
   });
 
   test.each([

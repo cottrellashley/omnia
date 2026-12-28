@@ -324,14 +324,14 @@ Above a globe almost nothing goes over the line. The recipe of a galaxy weighs a
 
 | | |
 |---|---|
-| A person sees | A wide disc with a golden middle, blue arms and dark lanes of dust. The first contents are to be the Milky Way and its nearest neighbours, such as Andromeda (planned) |
+| A person sees | A wide disc with a golden middle, blue arms and dark lanes of dust. The first contents are the Milky Way and its nearest great neighbours: Andromeda, the Triangulum galaxy and the two Clouds of Magellan |
 | They can | Turn it until it is seen from the edge, go in anywhere among its stars, and fly to a neighbour |
 | It looks like | Light that gathers toward the middle. Old stars are golden and young ones blue, and dust takes light away. A star is a point, and never swells into a disc from afar |
 | Time | At a hundred million years a second it turns. Stars go round at their own speeds. The arms are light that goes round, because arms made of the same stars would soon be wound up into a blur. Run back, the disc becomes gas with the first stars in it |
 | Stored | About 200 bytes: a seed, how many stars, the brightest and the faintest, the shape, how it turns, its gas and its dust |
 | Made by rule | Where each star is at any date, how bright it is, and its colour |
 | Loaded | Nothing more. Stars are made in small cells as the eye comes near them |
-| How far it is | Built: the recipes for crowds of stars and for gas. Being built: the drawing of both (change 0017) |
+| How far it is | Built: the recipes for crowds of stars and for gas, the drawing of both (change 0017), and the five galaxies |
 
 **On into its stars.** The disc has no wall to go through. As the eye goes in, stars that were too faint come out of the glow, and the glow gives up as much light as they bring. So the light stays the same, and no star ever pops up. By and by the disc is a band of light all round, and the nearest stars pass by.
 
