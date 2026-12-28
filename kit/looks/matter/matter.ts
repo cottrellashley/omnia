@@ -1,0 +1,64 @@
+import builtCode from './built.wgsl?raw';
+import crystalCode from './crystal.wgsl?raw';
+import grainsCode from './grains.wgsl?raw';
+import hollowCode from './hollow.wgsl?raw';
+import livingCode from './living.wgsl?raw';
+import luminousCode from './luminous.wgsl?raw';
+import matterCode from './matter.wgsl?raw';
+
+/*
+ * How the outside of matter looks from close by: the patterns that a recipe can name for a surface of a specimen, under
+ * the names that it gives them. Each is a function of the same name in one of the files beside this one.
+ */
+
+/** The names, each in the place of the number that a shader knows it by. The first stands in for what the kit lacks. */
+const LOOKS = [
+  'plain',
+  'glassy',
+  'milky',
+  'flaky',
+  'hollow',
+  'soft',
+  'ribbed',
+  'beaded',
+  'wound',
+  'rimmed',
+  'netted',
+  'celled',
+  'luminous',
+  'downy',
+  'fired',
+] as const;
+
+/** The number that shaders know a look by. One that the kit does not have shows as the plain one. */
+export function numberOfMatter(name = 'plain'): number {
+  return Math.max(0, (LOOKS as readonly string[]).indexOf(name));
+}
+
+/**
+ * The files of all these looks, and the function that asks the right one. A shader that uses them says what a `Stuff` is,
+ * and binds the rows of the specimen, because a grain is found among them.
+ */
+export function piecesOfMatter(): readonly { readonly file: string; readonly code: string }[] {
+  const patterns = LOOKS.slice(1);
+  const code = `
+${LOOKS.map((name, number) => `const ${name.toUpperCase()} = ${number}u;`).join('\n')}
+
+fn look_of(speck: Speck, plainly: Looked) -> Looked {
+  switch speck.stuff.look {
+${patterns.map((name) => `    case ${name.toUpperCase()}: { return ${name}(speck, plainly); }`).join('\n')}
+    default: { return plainly; }
+  }
+}
+`;
+  return [
+    { file: 'kit/looks/matter/matter.wgsl', code: matterCode },
+    { file: 'kit/looks/matter/built.wgsl', code: builtCode },
+    { file: 'kit/looks/matter/crystal.wgsl', code: crystalCode },
+    { file: 'kit/looks/matter/grains.wgsl', code: grainsCode },
+    { file: 'kit/looks/matter/hollow.wgsl', code: hollowCode },
+    { file: 'kit/looks/matter/living.wgsl', code: livingCode },
+    { file: 'kit/looks/matter/luminous.wgsl', code: luminousCode },
+    { file: 'kit/looks/matter/matter.ts', code },
+  ];
+}
