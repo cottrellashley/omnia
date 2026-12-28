@@ -2,7 +2,7 @@
 
 - Date: 28 December 2026
 - Status: accepted as the plan of the lower half. The widths are proposals, tried on one real place in stills
-- Decided by: the owner for the order, for one form at each scale and for the close looks (R48, R55 and R56). The agent that draws today's Earth set the widths
+- Decided by: the owner for the order, for one form at each scale and for the close looks (R48, R58 and R59). The agent that draws today's Earth set the widths
 - Raised by: the owner's words "from satelite level view to plane eyes view to eagle's eye (The ones you shown me) view to CLOSE asset object view to material level view", and [D-0140](0140-ink-and-colour-on-the-ground.md)
 
 ## Decision
@@ -12,8 +12,8 @@
 | Metres across the long side of the picture | What is seen | What draws it |
 |---|---|---|
 | More than 1,900 km | A globe as a camera sees it | The globe |
-| 1,900 to 640 km | The globe lays itself flat, turns to the fixed tilt and becomes a drawing, in one movement | The globe |
-| 640 to 40 km, from a satellite | Coasts, rivers, main roads, woods, and towns as a wash | The map |
+| 1,900 to 640 km | The globe lays itself flat and becomes a drawing, in one movement | The globe |
+| 640 to 40 km, from a satellite | Coasts, rivers, main roads, woods, and towns as a wash. The eye leans back to the fixed tilt | The map |
 | 40 to 5 km, from a plane | Streets, bridges, every tower and then every building as a plain block | The map, and blocks |
 | 5 km to 150 m, as an eagle | Whole buildings with their windows, and all that stands on roofs and in streets | Buildings, trees and props |
 | 150 to 10 m | One building with its frames, sills, stairs and bricks | The close form of its parts |
@@ -23,7 +23,9 @@
 
 **These widths count along the long side of a picture of 16 to 9,** because the pictures were made so. The width of a view counts along the shorter side, which is 9/16 of it.
 
-**For the first change the widths of [D-0070](0070-the-picture-that-every-stage-fills.md) hold,** 1,911 to 637 km along the shorter side for the Earth. The pictures have it closer in, between 1,069 and 360 km. They show how each stage of the change looks, and not where it comes. The turn to the fixed tilt goes by the same two widths, so all of it is one movement.
+**For the first change the widths of [D-0070](0070-the-picture-that-every-stage-fills.md) hold,** 1,911 to 637 km along the shorter side for the Earth. The pictures have it closer in, between 1,069 and 360 km. They show how each stage of the change looks, and not where it comes.
+
+**The eye leans back only after that,** between 637 and 25 km along the shorter side. That is 0.1 to 0.004 radii, as `contract/tilt.ts` has it. So the picture in which the two halves meet is seen from straight above ([D-0030](0030-two-halves-that-meet.md)), one thing changes at a time, and the eye has leaned all the way before the first tower comes. In the pictures it leans together with the first change, over less than two doublings. That is too quick for a swing of 45 degrees.
 
 **A part has three looks.** The number of parts is small and fixed, and the world is built out of them again and again. So each of them can be made to hold up very close.
 
@@ -67,7 +69,7 @@
 
 ## What it changes
 
-[look.md](../look.md): "The way down" and "A part has three looks". [design.md](../design.md): "One surface, from orbit to a street". [requirements.md](../requirements.md): R55 and R56.
+[look.md](../look.md): "The way down" and "A part has three looks". [design.md](../design.md): "One surface, from orbit to a street". [requirements.md](../requirements.md): R58 and R59.
 
 ## How it is tested
 

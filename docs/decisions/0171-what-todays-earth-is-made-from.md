@@ -1,7 +1,7 @@
 # D-0171: What today's Earth is made from, everywhere and in every century
 
 - Date: 28 December 2026
-- Status: accepted as the way to go. No source is chosen for good, because which licences are welcome is the owner's to say (N4). How doubt is shown is a proposal (question 34)
+- Status: accepted as the way to go. No source is chosen for good, because which licences are welcome is the owner's to say (N4). How doubt is shown is a proposal (question 36)
 - Decided by: the agent that draws today's Earth
 - Raised by: R44, "easy for us to then need to essentially BUILD an entire MAP of the earth on top of", R46 and R47
 
@@ -52,7 +52,7 @@ How the facts of a region and a date become what stands there is still being wor
 
 ### How doubt is shown
 
-**A real building with a guessed roof wears no mark. Whoever points at it is told what is known and what is guessed.** Only what a rule placed as a whole has the mark of a typical thing. This changes what a visitor sees, so it is the owner's to decide (question 34).
+**A real building with a guessed roof wears no mark. Whoever points at it is told what is known and what is guessed.** Only what a rule placed as a whole has the mark of a typical thing. This changes what a visitor sees, so it is the owner's to decide (question 36).
 
 If every guess had the mark, nearly the whole Earth would be drawn in broken lines, and the mark would say nothing any more.
 
@@ -82,7 +82,7 @@ No outside data goes into this repository until the owner has answered.
 
 ## What it changes
 
-[sources.md](../sources.md): "Data that the trial of today's Earth used". [open-questions.md](../open-questions.md): N4 and question 34. [design.md](../design.md): "One surface, from orbit to a street". [requirements.md](../requirements.md): where R44 is answered.
+[sources.md](../sources.md): "Data that the trial of today's Earth used". [open-questions.md](../open-questions.md): N4 and question 36. [design.md](../design.md): "One surface, from orbit to a street". [requirements.md](../requirements.md): where R44 is answered.
 
 ## How it is tested
 

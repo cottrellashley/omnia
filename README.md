@@ -31,7 +31,7 @@ An agent has no graphics chip, so a few things only the owner can do. [docs/open
 3. **Judge the look in motion.** You have chosen the look of the ground from stills, and [docs/look.md](docs/look.md) shows it. Left are [the cloud of the Sun](https://omnia-zeta-six.vercel.app/look/?show=cloud), and the way down to a brick once the engine draws it.
 4. **Choose the licences** before any outside data is added.
 
-Twenty-eight more choices have an answer that the design has taken as assumed, so that work can begin. Read them in [docs/open-questions.md](docs/open-questions.md), and change any of them with a word.
+Thirty more choices have an answer that the design has taken as assumed, so that work can begin. Read them in [docs/open-questions.md](docs/open-questions.md), and change any of them with a word.
 
 ## The pages
 

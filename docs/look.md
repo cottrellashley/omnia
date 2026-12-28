@@ -37,8 +37,8 @@ The rules stand as code in `kit/shaders/drawn.wgsl`. Whatever draws on the groun
 | Width | What is seen |
 |---|---|
 | More than 1,900 km | A globe as a camera sees it, with its air and the shine on its seas |
-| 1,900 to 640 km | The globe lays itself flat, leans over and becomes a drawing, in one movement |
-| 640 to 40 km, from a satellite | Coasts, rivers, main roads, hills, woods, and towns as a wash |
+| 1,900 to 640 km | The globe lays itself flat and becomes a drawing, in one movement |
+| 640 to 40 km, from a satellite | Coasts, rivers, main roads, hills, woods, and towns as a wash. The eye leans back |
 | 40 to 5 km, from a plane | Streets and bridges. Towers first, then every building, as plain blocks |
 | 5 km to 150 m, as an eagle | Whole buildings with their windows, what stands on their roofs, trees and cars |
 | 150 to 10 m | One building with its frames, sills, stairs and bricks |
@@ -46,7 +46,7 @@ The rules stand as code in `kit/shaders/drawn.wgsl`. Whatever draws on the groun
 | 80 to 5 cm | One brick. The drawing goes back into natural light, and a sample of the material comes in over the wall |
 | Less than 5 cm | The sample alone, which can be turned ([D-0110](decisions/0110-what-a-thing-is-made-of.md)) |
 
-**The widths of the first change are those of [D-0070](decisions/0070-the-picture-that-every-stage-fills.md).** The number `drawn` goes there from 0 at 0.3 radii to 1 at 0.1 radii. For the Earth that is 1,911 to 637 km along the shorter side. The stills have it closer in. They show what each stage of the change looks like, and not at which width it comes.
+**The widths of the first change are those of [D-0070](decisions/0070-the-picture-that-every-stage-fills.md).** The number `drawn` goes there from 0 at 0.3 radii to 1 at 0.1 radii. For the Earth that is 1,911 to 637 km along the shorter side. The eye leans back after that, between 637 and 25 km along the shorter side. The stills have the change closer in, and lean in the same movement. They show what each stage looks like, and not at which width it comes.
 
 **What takes over looks like what was there, only sharper.** It has the same average colour, the same edges and the same shade. So nothing jumps when one form gives its place to the next ([D-0170](decisions/0170-who-draws-what-on-the-way-down.md)).
 
@@ -119,7 +119,7 @@ Most of the world is known by outlines alone. Heights, roofs, colours and window
 
 *One wall at three widths. The outline of the house is on the map. Its windows and bricks are made by rule.*
 
-The Earth is built out of a small number of parts, again and again. So each part can be made to hold up very close (R55).
+The Earth is built out of a small number of parts, again and again. So each part can be made to hold up very close (R58).
 
 1. **From above:** its size, its colour, its windows as a pattern, and whatever tells it from others.
 2. **Close by:** its real shapes, down to about a millimetre.
@@ -192,7 +192,7 @@ How sure a thing is can be seen from how it is drawn. The four marks differ in f
 
 The word for the mark can stand beside it, in the letters of the names: *Typical*, *An example*, *Slowed*, *Not tested*. Typical ground has a mark of its own, because it is no example: an example is a true one of its kind, and a typical house may never have stood.
 
-**A real building with a guessed roof wears no mark.** Whoever points at it is told what is known of it and what is guessed (assumed: [question 34](open-questions.md)).
+**A real building with a guessed roof wears no mark.** Whoever points at it is told what is known of it and what is guessed (assumed: [question 36](open-questions.md)).
 
 ## What it costs
 
