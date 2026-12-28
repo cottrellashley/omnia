@@ -30,8 +30,8 @@ import { stretchOf } from '../map/keys.ts';
 import { contentPage, type PageFile } from '../page.ts';
 import { bandOf, type Cuttable, type Leaf } from './cut.ts';
 import { placeOnFace, turnOnFace } from './place.ts';
-import { refuseTooEarly, type Times } from './refused.ts';
 import type { Carried, Standing } from './standing.ts';
+import { refuseTooEarly, type Times } from './unfit.ts';
 
 /** Something that stands, once its place and its years are whole numbers. */
 export interface Placed extends Omit<Standing, 'whole'>, Cuttable {

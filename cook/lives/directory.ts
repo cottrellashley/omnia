@@ -1,7 +1,7 @@
 import type { Heights, LivesEntry, LivesOutside, StaysPage } from '../../contract/lives.ts';
 import type { PageLink } from '../../contract/pages.ts';
 import type { Tile } from '../../contract/tiles.ts';
-import { addSpan, compareSpans, type ExactDate, type Span, spanOf } from '../../contract/time/dates.ts';
+import { addSpan, type ExactDate, spanOf, toNanoseconds } from '../../contract/time/dates.ts';
 import { inOrder } from '../block.ts';
 import { BESIDE, bytesToName, MOST_UNPACKED } from '../directory/heavy.ts';
 import { wordOf } from '../map/entries.ts';
@@ -53,7 +53,9 @@ export function directoryOfLives(
   // Every tile that may have a page has a number now, so each page can say which of them it is named in.
   const named = placed
     .map(({ page, reaches, own }) => {
-      return { ...namedBy(page, release.start), own, reached: tree.reachedBy(reaches, coarsest) };
+      const named = namedBy(page, release.start);
+      const bytes = bytesToName(named.entry);
+      return { ...named, bytes, own, reached: tree.reachedBy(reaches, coarsest) };
     })
     .sort(byPlace);
   const lasts = stretchRound(named);
@@ -117,32 +119,34 @@ function bothHeights(one: Heights, other: Heights): Heights {
   return [Math.min(one[0], other[0]), Math.max(one[1], other[1])];
 }
 
-const NOTHING: Span = { days: 0, nanoseconds: 0 };
-
 /** What the directory says of a page wherever it names it. */
-function namedBy(page: StaysOnPage, start: ExactDate): Omit<Named, 'own' | 'reached'> {
+function namedBy(page: StaysOnPage, start: ExactDate): Omit<Named, 'bytes' | 'own' | 'reached'> {
   const { cell, kept, stays, tile } = page;
-  let [from, to, longest, largest] = [endOf(cell), cell.from, NOTHING, 0];
+  let [from, to, longest, largest] = [endOf(cell), cell.from, 0n, 0];
   for (const stay of stays) {
     if (stay.from < from) from = stay.from;
     if (stay.to > to) to = stay.to;
     const lasts = lastsOf(stay);
-    if (lasts && compareSpans(lasts, longest) > 0) longest = lasts;
+    if (lasts && toNanoseconds(lasts) > longest) longest = toNanoseconds(lasts);
     largest = Math.max(largest, stay.size);
   }
   if (from < cell.from) from = cell.from;
   if (to > endOf(cell)) to = endOf(cell);
   const models = new Map(stays.flatMap(({ model }) => (model ? [[model.page, linkOf(model)]] : [])));
-  const entry: StaysPage = {
-    ...linkOf(page),
-    tile,
-    heights: heightsOf(stays),
-    dates: { from: addSpan(start, spanOf(from)), to: addSpan(start, spanOf(to)) },
-    largest,
-    ...(stays.every(lastsOf) && { longest }),
-    models: [...models.values()],
+  return {
+    entry: {
+      ...linkOf(page),
+      tile,
+      heights: heightsOf(stays),
+      dates: { from: addSpan(start, spanOf(from)), to: addSpan(start, spanOf(to)) },
+      largest,
+      ...(stays.every(lastsOf) && { longest: spanOf(longest) }),
+      models: [...models.values()],
+    },
+    kept,
+    from,
+    to,
   };
-  return { entry, bytes: bytesToName(entry), kept, from, to };
 }
 
 function linkOf({ page, bytes }: PageLink): PageLink {
