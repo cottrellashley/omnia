@@ -371,8 +371,8 @@ export function heightAt({ apart, rows }: Heights, [east, north]: Offset): numbe
   const [left, top] = [Math.floor(column), Math.floor(row)];
   const [toRight, toBottom] = [column - left, row - top];
   // The cook asks this many million times for one city, so it goes by plain counts, and works out each share once.
-  const [first, second] = [part(0, toRight), part(1, toRight)];
-  const [third, fourth] = [part(2, toRight), part(3, toRight)];
+  const [first, second] = [partOfFour(0, toRight), partOfFour(1, toRight)];
+  const [third, fourth] = [partOfFour(2, toRight), partOfFour(3, toRight)];
   const [before, from] = [within(left - 1, lastColumn), within(left, lastColumn)];
   const [to, after] = [within(left + 1, lastColumn), within(left + 2, lastColumn)];
   let height = 0;
@@ -383,7 +383,7 @@ export function heightAt({ apart, rows }: Heights, [east, north]: Offset): numbe
       second * (held[from] as number) +
       third * (held[to] as number) +
       fourth * (held[after] as number);
-    height += part(r, toBottom) * along;
+    height += partOfFour(r, toBottom) * along;
   }
   return height;
 }
@@ -393,7 +393,7 @@ function within(at: number, last: number): number {
 }
 
 /** How much one of four numbers in a row counts at a share of the way from the second to the third. */
-function part(which: number, share: number): number {
+export function partOfFour(which: number, share: number): number {
   const [square, cube] = [share * share, share * share * share];
   if (which === 0) return (2 * square - cube - share) / 2;
   if (which === 1) return (3 * cube - 5 * square + 2) / 2;

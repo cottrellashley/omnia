@@ -1,4 +1,3 @@
-import { dot } from '../../contract/directions.ts';
 import {
   firstStepFrom,
   middleOf,
@@ -8,7 +7,7 @@ import {
   sunkAt,
 } from '../../contract/lives.ts';
 import { NO_PLATE } from '../../contract/places.ts';
-import { type Direction, directionIn, FACES, type Face, type Tile } from '../../contract/tiles.ts';
+import { directionIn, type Tile } from '../../contract/tiles.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import { notchAt } from '../../contract/time/notches.ts';
 import type { View, Window } from '../../contract/view.ts';
@@ -16,7 +15,7 @@ import type { Known, StaysHeld } from '../plan/known.ts';
 import type { Near, Need, RestsOn, Spot, StaysPageSeen, StaysSeen } from '../plan/plan.ts';
 import type { BallSeen } from './globe.ts';
 import { type Asked, staysAsked } from './standing.ts';
-import type { Sight } from './tiles.ts';
+import { placeIn, type Sight } from './tiles.ts';
 import { into, outOf, plain, plus, times } from './vectors.ts';
 
 /* What a plan says of all that stands on the ground and comes and goes. `standing.ts` finds the pages that hold it. */
@@ -101,21 +100,12 @@ export function nearest(tile: Tile, sight: Sight, height: number, steps: number,
   return { across, up, at: plain(plus(sight.at, times(height, outOf(sight.axes, way)))) as Spot };
 }
 
-/**
- * Where in a tile the ground under the middle of the picture lies, in shares of the tile from its left and its bottom.
- * They are less than 0 or more than 1 where it lies beside the tile. There is no such place where the ball lies beside
- * the middle, or where the face of the tile looks the other way.
- */
+/** Where in a tile the ground under the middle of the picture lies. There is none where the ball lies beside the middle. */
 function underMiddle(
-  { face, level, x, y }: Tile,
+  tile: Tile,
   { axes, at: [right, up], radius }: Sight,
 ): readonly [across: number, up: number] | undefined {
   const rest = radius * radius - right * right - up * up;
   if (rest < 0) return undefined;
-  const way = into(axes, [-right, -up, Math.sqrt(rest)]);
-  const { middle, right: aside, up: above } = FACES[face] as Face;
-  const toward = dot(way, middle);
-  if (toward <= 0) return undefined;
-  const share = (side: Direction) => (Math.atan2(dot(way, side), toward) / (Math.PI / 2) + 0.5) * 2 ** level;
-  return [share(aside) - x, share(above) - y];
+  return placeIn(tile, into(axes, [-right, -up, Math.sqrt(rest)]));
 }
