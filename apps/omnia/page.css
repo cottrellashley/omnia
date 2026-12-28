@@ -164,6 +164,18 @@ button:disabled {
   display: none;
 }
 
+/* The script of the page takes this out as it starts. Where it never does, this shows itself after ten seconds. */
+#unstarted {
+  animation: come 0s 10s backwards;
+}
+
+@keyframes come {
+  from {
+    position: absolute;
+    visibility: hidden;
+  }
+}
+
 /* Words for a program that reads the page aloud. */
 .unseen {
   position: fixed;

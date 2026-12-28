@@ -1,6 +1,14 @@
 import type { PageAddress } from '../../contract/pages.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
-import { type Errand, type Failure, type Fetchers, keyOf, type Told, type Wanted } from './fetching.ts';
+import {
+  type Errand,
+  type Failure,
+  type Fetchers,
+  keyOf,
+  type Line,
+  type Told,
+  type Wanted,
+} from './fetching.ts';
 import { type Asked, Gauge } from './gauge.ts';
 
 const MIB = 2 ** 20;
@@ -28,6 +36,8 @@ const OVERDUE = 10_000;
 const [FIRST_WAIT, LONGEST_WAIT] = [500, 30_000];
 /** The same for the next page over a line that brought nothing. */
 const [FIRST_TRY, LONGEST_TRY] = [250, 1_000];
+/** A line that brought nothing for so many ms is worth a word to the visitor. Before that it may be a mere hiccup. */
+const WORTH_A_WORD = 1_000;
 
 /** Where the pages go once they are unpacked. What is in it changes only while `letIn` or `nothingAt` runs. */
 export interface Room<Unpacked> {
@@ -83,6 +93,8 @@ interface Failed {
 
 /** What is known of a line that brings nothing. */
 interface Dead {
+  /** When the first page was asked for that it did not bring. */
+  readonly since: number;
   /** How often it was tried. */
   readonly times: number;
   /** When it is tried again. */
@@ -113,6 +125,10 @@ export class Loader<Unpacked> {
   /** How many bytes may be asked for while the view moves, and since when that has been counted. */
   #saved = { bytes: 0, at: 0 };
   #dead: Dead | undefined;
+  /** Whether the line has brought an answer, or nothing was missing. A page that was kept says nothing about the line. */
+  #isLineFine = false;
+  /** Whether the order has named a page so far that is neither held nor on its way. */
+  #isMissingSome = false;
   /** Pages that no fetcher has kept. While the line is dead, only the next try asks for one of them. */
   readonly #notKept = new Set<string>();
   /** When the first page may be asked for again that did not come. */
@@ -146,6 +162,13 @@ export class Loader<Unpacked> {
   /** Why a page is not here, in the words of whoever tried to fetch it. Nothing, if it only takes its time. */
   whyNot(wanted: Wanted): string | undefined {
     return this.#failed.get(keyOf(wanted))?.why ?? this.#dead?.why;
+  }
+
+  /** What has become of the line, as soon as anybody can tell. */
+  get line(): Line | undefined {
+    if (!this.#dead) return this.#isLineFine ? { line: 'sound' } : undefined;
+    const isLong = this.#parts.now() - this.#dead.since >= WORTH_A_WORD;
+    return isLong ? { line: 'dead', why: this.#dead.why } : undefined;
   }
 
   /**
@@ -213,13 +236,15 @@ export class Loader<Unpacked> {
     if (!coming.asked) return;
     if (cameOverLine) {
       this.#gauge.came(coming.asked, at);
-      this.#lineIsBack();
+      this.#lineIsFine();
     } else this.#gauge.leave(coming.asked);
     this.#underWay -= 1;
     coming.asked = undefined;
   }
 
-  #lineIsBack(): void {
+  /** The line has brought an answer. Or nothing is missing, and then nobody waits for it, whatever has become of it. */
+  #lineIsFine(): void {
+    this.#isLineFine = true;
     if (!this.#dead) return;
     // Pages that did not come while the line was dead were not at fault, so none of them has to wait any longer.
     if (this.#dead.times > 1) {
@@ -243,7 +268,7 @@ export class Loader<Unpacked> {
     this.#order = undefined;
   }
 
-  #fail({ key, wanted, asked }: Coming, failure: Failure, why: string, now: number): void {
+  #fail({ key, wanted, asked, since }: Coming, failure: Failure, why: string, now: number): void {
     if (asked) {
       this.#gauge.leave(asked);
       this.#underWay -= 1;
@@ -256,7 +281,7 @@ export class Loader<Unpacked> {
       return;
     }
     if (failure === 'not there') {
-      this.#lineIsBack();
+      this.#lineIsFine();
       if ('address' in wanted) {
         this.#parts.room.nothingAt(key, wanted.address);
         this.#order = undefined;
@@ -273,9 +298,10 @@ export class Loader<Unpacked> {
     this.#nextTry = Math.min(this.#nextTry, now + wait);
     if (failure !== 'no answer') return;
     // When a line dies, all that was under way fails at once. That counts as one try.
-    const { times: tries, until } = this.#dead ?? { times: 0, until: now };
+    const { since: first, times: tries, until } = this.#dead ?? { since, times: 0, until: now };
     if (now < until) return;
-    this.#dead = { times: tries + 1, until: now + waitAfter(tries, FIRST_TRY, LONGEST_TRY), why };
+    const next = now + waitAfter(tries, FIRST_TRY, LONGEST_TRY);
+    this.#dead = { since: first, times: tries + 1, until: next, why };
     this.#nextTry = Math.min(this.#nextTry, this.#dead.until);
   }
 
@@ -294,6 +320,7 @@ export class Loader<Unpacked> {
       this.#order ??= this.#newOrder(now);
       const { value } = this.#order.next();
       this.#isPaused = value === 'pause';
+      if (!value && !this.#isMissingSome) this.#lineIsFine();
       if (!value || value === 'pause') return;
       this.#ask(value, now);
     }
@@ -304,6 +331,7 @@ export class Loader<Unpacked> {
     // right now, if anything is missing.
     const { until = now } = this.#dead ?? {};
     this.#nextTry = now < until ? until : Number.POSITIVE_INFINITY;
+    this.#isMissingSome = false;
     return this.#parts.order();
   }
 
@@ -328,6 +356,7 @@ export class Loader<Unpacked> {
     const key = keyOf(wanted);
     const { room } = this.#parts;
     if (this.#keys.has(key) || room.has(key) || !room.hasPlaceFor(key, wanted)) return;
+    this.#isMissingSome = true;
     const { failure, until = now } = this.#failed.get(key) ?? {};
     if (this.#dead) {
       if (!this.#notKept.has(key)) this.#send(key, wanted, 'kept', now);
