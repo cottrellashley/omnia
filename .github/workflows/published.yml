@@ -1,0 +1,25 @@
+# Opens the pages where they are published, as anybody can, and runs the rig there to its end. The host says each time
+# that it has published something, and only what comes from `main` is looked at.
+name: published
+on: deployment_status
+
+permissions:
+  contents: read
+
+jobs:
+  rig:
+    if: github.event.deployment_status.state == 'success' && startsWith(github.event.deployment.environment, 'Production')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.deployment.sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run tests/rig/rig.chip.test.ts --reporter=verbose
+        env:
+          OMNIA_SITE: ${{ github.event.deployment_status.environment_url }}

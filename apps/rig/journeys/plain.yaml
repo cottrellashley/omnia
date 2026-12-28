@@ -1,0 +1,46 @@
+# The journey over the plain field: from all of it down to a few domes, along the ground, through a day, and back out.
+# A journey belongs to a release, so the first record says what this one is read by. Nothing here stands for a real place.
+
+release: plain
+calendar: { name: gregorian, day zero: 2000-01-01 }
+present: 2000-01-03 00:00
+account: made up
+
+---
+journey: over the plain field
+stops:
+  - view:
+      chosen: block:plain/field
+      pin: { follows: place }
+      angles: { stars: [0, 0], ground: [0, 0] }
+      width: 780
+      date: 2000-01-01 09:00
+  - view:
+      chosen: block:plain/field
+      pin: { follows: place }
+      angles: { stars: [0, 0], ground: [0.02, 0.01] }
+      width: 60
+      date: 2000-01-01 09:00
+    leg: 15
+  - view:
+      chosen: block:plain/field
+      pin: { follows: place }
+      angles: { stars: [0, 0], ground: [-0.02, -0.015] }
+      width: 120
+      date: 2000-01-01 09:00
+    leg: 10
+  - view:
+      chosen: block:plain/field
+      pin: { follows: place }
+      angles: { stars: [0, 0], ground: [-0.02, -0.015] }
+      width: 120
+      date: 2000-01-02 15:00
+    leg: 15
+    ease: steady
+  - view:
+      chosen: block:plain/field
+      pin: { follows: place }
+      angles: { stars: [0, 0], ground: [0, 0] }
+      width: 780
+      date: 2000-01-02 15:00
+    leg: 20

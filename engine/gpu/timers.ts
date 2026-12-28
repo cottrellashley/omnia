@@ -2,7 +2,13 @@
 export interface PictureTimes {
   /** Which picture it was, counted from 1 on each chip. */
   readonly picture: number;
-  /** From the start of the first pass to the end of the last. It is not the sum of them, because passes may overlap. */
+  /**
+   * When its first pass started and its last one ended, by the clock of the chip. That clock starts anywhere, so only
+   * the time between two such instants means something. A chip may start on a picture before the last one has ended.
+   */
+  readonly from: number;
+  readonly until: number;
+  /** From the one to the other. It is not the sum of the passes, because they may overlap. */
   readonly whole: number;
   readonly passes: Readonly<Record<string, number>>;
 }
@@ -68,19 +74,23 @@ export function makeTimers(
 
 /**
  * The times of a picture, from the instants at which its passes started and ended, in nanoseconds. A chip may give
- * instants that run backwards, for example after it slept, and then there is no time to tell.
+ * instants that run backwards, for example after it slept. An instant that it never wrote down reads as 0. In both
+ * cases there is no time to tell.
  */
 export function timesFrom(
   stamps: BigInt64Array,
   passes: readonly string[],
 ): Omit<PictureTimes, 'picture'> | undefined {
   const [origin = 0n] = stamps;
+  if (stamps.includes(0n)) return undefined;
   const instant = (at: number) => Number((stamps[at] ?? origin) - origin);
   const spans = passes.map((name, at) => ({ name, start: instant(2 * at), end: instant(2 * at + 1) }));
   if (spans.some(({ start, end }) => end < start)) return undefined;
   const first = Math.min(...spans.map(({ start }) => start));
   const last = Math.max(...spans.map(({ end }) => end));
   return {
+    from: Number(origin + BigInt(first)) / 1e6,
+    until: Number(origin + BigInt(last)) / 1e6,
     whole: (last - first) / 1e6,
     passes: Object.fromEntries(spans.map(({ name, start, end }) => [name, (end - start) / 1e6])),
   };

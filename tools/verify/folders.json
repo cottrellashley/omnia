@@ -19,6 +19,8 @@
     "apps/bench": ["engine", "contract", "limits"],
     "apps/rig": ["engine", "contract", "limits"],
     "tools/browser": [],
+    "tools/build": [],
+    "tools/numbers": ["apps/rig"],
     "tools/prove": ["cook", "engine", "kit", "contract", "limits", "tools/browser"],
     "tools/verify": ["tools/browser"],
     "tests": ["*"],

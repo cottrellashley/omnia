@@ -94,6 +94,23 @@ These follow by arithmetic, and the cook enforces them as limits on content.
 
 So the outside that a parent holds must carry the first pictures of a thing just chosen, and a steady zoom shows coarse levels and sharpens when it stops.
 
+## The ten trials
+
+Milestone 0 runs ten trials on plain shapes, before the engine is built round them. Each has one number, written down before any laptop ran it. Where a measure laptop goes beyond it, with the chip driven from a worker, the design changes in the way that the row says. [D-0019](decisions/0019-the-rig.md) says where each number comes from, how it is read, and what it cannot tell.
+
+| Trial | What is timed | The number | What changes beyond it |
+|---|---|---|---|
+| Filling pixels | One pass over a picture of 2560 x 1600. For each pixel it reads 9 of what was drawn, one of its colour and one of the gas | 2.5 ms or less, for 95% | Ink is drawn at the inner size of the picture, and enlarged with it |
+| Drawing many copies | 10,000 copies of a shape of 100 triangles | 2.5 ms or less, for 95% | The cook joins small things that stand far off into one shape |
+| Reading bricks of gas | 64 steps along one ray for each square of 2 x 2 pixels, at 1280 x 720 | 5.5 ms or less, for 95% | Fewer steps, and gas far away is a prepared picture |
+| Reading heights | The ground of 87 tiles, each a grid of 64 x 64 squares that a picture of heights raises | 2.4 ms or less, for 95% | A coarser grid, and small hills are shading alone |
+| Sending tiles to the chip | 1 MiB sent for each picture, in the thread of the engine | 1 ms or less, for 95% | Tiles go to the chip in smaller pieces, over more pictures |
+| Building shaders from cold | 8 shaders that this chip has never built, all at once | 1,000 ms or less, for 95% | A first picture has fewer looks, and the plain look of a kind stands in for longer |
+| Reading back one pixel | From asking what is under a pixel to having the answer | 50 ms or less, for 95% | The brain answers from its plan, and not from the picture |
+| Unpacking in a worker | A packed page of 128 KiB, from handing it over to having it back | 50 ms or less, for 95% | Pages are smaller, or packed in a lighter way |
+| Drawing while the page is held | From one picture to the next, while the thread of the page is held for 1,000 ms | 33.4 ms or less, for 100% | The choice of thread in D-0007 is opened again |
+| A first picture from cold | From opening a page to a picture that uses 8 new shaders, less the time that the line took | 1,500 ms or less, for 95% | A picture made beforehand stands in until the engine has drawn its own |
+
 ## Fast time, and flashing
 
 | Limit | Proposed |
@@ -122,7 +139,6 @@ So the outside that a parent holds must carry the first pictures of a thing just
 
 | What | When |
 |---|---|
-| Each of the ten trials of milestone 0: the number that means "change the design" | Before the trial is run |
 | The hours a cook may take, its bytes, and the bytes that one edit renames | The end of milestone 2 |
 | The seconds that `tools/prove` takes for each changed entry | Recorded from part 1a |
 | The number of looks in one release, and the time to build them | Part 1b |

@@ -47,6 +47,8 @@ Notes 0001 to 0013 were written on 28 December 2026. They apply the ten blocking
 | [0016](0016-how-a-recipe-is-written.md) | How a recipe is written, and how it is refused |
 | [0017](0017-places-up-and-tiles.md) | How places are measured, which way is up, and how a globe is cut |
 | [0018](0018-the-chip-layer.md) | The chip layer, and the browser that draws its pictures |
+| [0019](0019-the-rig.md) | The rig, its ten numbers, and what it cannot tell |
+| [0020](0020-where-the-pages-are-published.md) | Where the pages are published |
 | [0022](0022-notches-and-addresses.md) | A page is notched at its dates, and a page of the directory is found by its address |
 | [0040](0040-what-is-in-front-and-what-stands-in.md) | Which frame is in front, where the eye stands, and what stands in for a chosen thing |
 | [0041](0041-the-middle-of-the-picture.md) | Where the middle of the picture is, and what a click leaves over |

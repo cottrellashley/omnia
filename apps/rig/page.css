@@ -1,0 +1,137 @@
+body {
+  margin: 0;
+  background: #10141d;
+  color: #e6e2d8;
+  font:
+    17px / 1.55 system-ui,
+    sans-serif;
+}
+
+main {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 4rem 1.5rem;
+}
+
+h1 {
+  font-size: 1.9rem;
+  line-height: 1.2;
+}
+
+h2 {
+  margin-top: 2.6rem;
+  font-size: 1.2rem;
+}
+
+li {
+  margin: 0.4rem 0;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.3rem 1.4rem;
+  margin: 1.8rem 0;
+}
+
+dt,
+dd {
+  margin: 0;
+}
+
+dt {
+  color: #a9adb8;
+}
+
+dd {
+  grid-column: 2;
+}
+
+label {
+  display: block;
+  margin: 2rem 0 0.4rem;
+}
+
+input,
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid #5b6272;
+  border-radius: 4px;
+  background: #171c27;
+  color: inherit;
+  font: inherit;
+}
+
+textarea {
+  font:
+    13px / 1.5 ui-monospace,
+    monospace;
+}
+
+::placeholder {
+  color: #8d93a0;
+}
+
+button,
+#save {
+  display: inline-block;
+  margin-top: 1rem;
+  padding: 0.55rem 1.4rem;
+  border: 0;
+  border-radius: 4px;
+  background: #e0b45c;
+  color: #17130a;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+#copy {
+  background: #2b3344;
+  color: inherit;
+}
+
+table {
+  width: 100%;
+  margin-top: 1.2rem;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+th,
+td {
+  padding: 0.45rem 0.6rem 0.45rem 0;
+  border-bottom: 1px solid #2b3344;
+  text-align: left;
+  vertical-align: top;
+}
+
+.wrong {
+  color: #ffa98f;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+  cursor: none;
+}
+
+#stage > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+#step {
+  position: fixed;
+  left: 1.5rem;
+  bottom: 1.2rem;
+  margin: 0;
+  padding: 0.5rem 0.9rem;
+  border-radius: 4px;
+  background: #10141d;
+}

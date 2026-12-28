@@ -16,13 +16,15 @@ npm run verify
 
 It runs every check and prints one line for each. A line that says `FAIL` is followed by what is wrong, where, and what to do. A change is ready when every line says `ok` on a clean copy, and GitHub runs the same command on every push and pull request.
 
-Three more commands help on the way.
+Five more commands help on the way.
 
 | Command | Does |
 |---|---|
 | `npm run fix` | Lays the code out again, and mends the mistakes that a tool can mend safely |
 | `npm run tables` | Makes the files that code reads again, from the tables of limits, gates and folders in `docs/` |
-| `npm run pages` | Serves the pages of the repository to your own browser, on your own graphics chip. The lit ball is then at `http://127.0.0.1:5173/tests/gpu/ball/index.html` |
+| `npm run pages` | Serves the pages of the repository to your own browser, on your own graphics chip. The lit ball is then at `http://127.0.0.1:5173/tests/gpu/ball/index.html`, and the rig at `http://127.0.0.1:5173/apps/rig/index.html` |
+| `npm run build` | Builds the pages that are published into `dist/`, as the host does at every merge into `main` |
+| `npm run numbers -- <file>` | Reads a file of numbers from the rig, and says which limits it holds and which it misses |
 
 A new check comes with a planted fault in `tests/verify/planted-faults.test.ts`, which proves that the check still catches it.
 

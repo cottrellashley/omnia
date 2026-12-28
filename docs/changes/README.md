@@ -8,7 +8,7 @@ A change is one small piece of work that leaves the one command green. This fold
 | [0002](0002-exact-time.md) | Exact time | 0 | No |
 | [0003](0003-contract-and-oracles.md) | The contract at version 0, the oracles, and two tiny worlds | 0 | No |
 | [0004](0004-chip-layer.md) | The chip layer in its worker | 0 | No |
-| [0005](0005-the-rig.md) | The rig and its ten trials | 0 | To switch on the link, and to run it |
+| [0005](0005-the-rig.md) | The rig and its ten trials | 0 | No. The runs on the laptops are for change 6 |
 | [0006](0006-the-look-moving.md) | The look, on paper and moving | 0 | Yes: to run both laptops and to judge the look |
 | [0007](0007-photographs.md) | The photographs | 0 | No |
 | [0008](0008-the-cook.md) | The cook, the directory and the proof of cover | 1a | No |

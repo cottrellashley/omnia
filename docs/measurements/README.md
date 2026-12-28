@@ -2,31 +2,37 @@
 
 This folder holds the files of numbers that the rig writes on the two measure laptops. They are the only source of any claim of speed in this repository.
 
-**There are no files yet.** The rig is built in change 0005, and first run in change 0006.
+**There are no files yet.** The measuring page is ready, and no laptop has run it.
+
+## For the owner: how to run the measuring page
+
+The page is at **https://omnia-zeta-six.vercel.app/rig/**. A run takes about six minutes, and nothing has to be installed. Do this on the M1 MacBook Air, and in the same way on the Windows laptop once you have named it.
+
+1. Plug the laptop in. Unplug any other screen. Close every other program.
+2. Open the link in Chrome, and close every other tab.
+3. The page says what it sees of the laptop. Where it says in red that something is wrong, do what it says there and open the page again.
+4. Write which laptop this is, such as "MacBook Air, M1, 8 GB", and press Start. The page fills the screen.
+5. Leave the laptop alone until the page says "It has finished". For about the first minute the screen stays dark but for one line of words. After that you see plain shapes, and never the look of Omnia.
+6. Press "Save the file". Give the file to the agent, in the chat.
+
+If the page says that the numbers do not count, it gives the reason. Mend what it names, open the page again and press Start.
+
+Nothing is sent anywhere by the page. The file stays on the laptop until you hand it over. It holds the name that you gave the laptop, the browser and its version, the graphics chip, the size of the screen, and the times that were read. The agent then puts it into this folder, which anybody can read.
 
 ## What goes here
 
 | File | Holds |
 |---|---|
-| One file for each run of the rig | The laptop, the browser, the chip and its limits, the date, the version of the engine, and every number the run measured |
+| One file for each run of the rig that counts | The laptop, the browser, the chip and its limits, the date, the commit of the engine, and every number that the run read |
 | A table of the hosting test | A cold range, a neighbouring range and a warm repeat on each candidate host |
 
 A file is never edited by hand. A number is never copied from memory into another page: a page that states a measured number names the file it came from.
 
-## For the owner: how to run the rig
-
-These steps are a sketch until change 0005 has built the rig. That change replaces this section with the real link and the real steps.
-
-1. Close other programs on the laptop, plug it in, and wait a minute.
-2. Open the link that the agent gives you, in the browser it names.
-3. Leave the laptop alone until the page says it has finished. A full run takes about an hour and a half, because it plays four journeys of 20 minutes.
-4. The page then offers a file. Save it, and give it to the agent in your session.
-5. Do the same on the other laptop.
-
-Nothing is sent anywhere by the page. The file stays on the laptop until you hand it over.
-
 ## For an agent
 
-- Put each file here unchanged, named by the laptop, the browser and the date.
-- Compare it with [../limits.md](../limits.md) using the check from change 0005.
-- If a limit is now measured, write a decision note that marks it as measured and names the file. If a limit is missed, say so in [../status.md](../status.md), and do not change the limit on your own.
+1. Put the file here unchanged, under the name that the page gave it. That is the day and the minute that the run began, by the clock of Greenwich, then the laptop and the browser.
+2. Run `npm run numbers -- docs/measurements/<the file>`. It says which limits the run holds and which it misses, with the chip driven from a worker and from the page. It fails where one is missed from a worker. A test reads every file in this folder, and refuses one from a run that does not count.
+3. Before you say what a number means, read "What it gives up" in [D-0019](../decisions/0019-the-rig.md). It lists what a run cannot tell.
+4. If a limit is now measured, write a decision note that marks it as measured and names the file. If a limit is missed, say so in [../status.md](../status.md), and do not change the limit on your own.
+
+Two words after the address of the page help when you build on it. `?size=tiny` makes everything small and short, and measures nothing. `?only=gas,journey` runs those steps alone. The steps are `filling`, `copies`, `gas`, `heights`, `sending`, `shaders`, `pixel`, `unpacking`, `held`, `first`, `journey` and `lost`.

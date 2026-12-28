@@ -2,16 +2,17 @@
 
 Last updated: 28 December 2026.
 
-**The engine is not built.** The plan, the one command, the contract at version 0, the oracles, the first records of two tiny worlds and the chip layer are in place. The next piece of work is [change 0005](changes/0005-the-rig.md).
+**The engine is not built.** The plan, the one command, the contract at version 0, the oracles, the first records of two tiny worlds, the chip layer and the rig are in place. The rig is the page that measures speed. It is at a public link, and no laptop has run it yet. Changes 6 to 9 are being built side by side.
 
 ## Now
 
 | | |
 |---|---|
 | Milestone | 0, the instruments |
-| Next change | [0005: The rig and its ten trials](changes/0005-the-rig.md) |
+| Next changes | [0006: The look, on paper and moving](changes/0006-the-look-moving.md), [0007: The photographs](changes/0007-photographs.md), [0008: The cook](changes/0008-the-cook.md) and [0009: The brain](changes/0009-the-brain.md), side by side. Each comes into `main` when it is ready |
 | The one command | Built. It checks the style, the types, the folder lines, the two scans, the limits, the gates and the links, runs every test, and draws pictures on a software chip |
-| Measured numbers | None. Every limit in [limits.md](limits.md) is a proposal |
+| The rig | Built, in `apps/rig`, and published at https://omnia-zeta-six.vercel.app/rig/. It runs ten trials, a journey and the loss of the chip, and ends in one file of numbers. It has run on a software chip only |
+| Measured numbers | None. Every limit in [limits.md](limits.md) is a proposal, and so are the ten numbers that would change the design |
 | The contract | Version 0 is written: exact time, the records of a recipe, the view and its link, the tiles of a globe, the header of a page, and an entry of the directory. It stays at version 0 until milestone 1 ends |
 | The oracles | Seven are written, in `tests/oracles`: what exists at a date, what a view is about at a date, the pin and the eye, the picture of a view, what a click, a drag, a zoom and another date do to a view, cover, and the tiles of a view |
 | The chip layer | Built, in `engine/gpu` and `engine/run`: the device and what happens when it is lost, pools, passes with their timers, and a worker or the page to draw from. It has run on a software chip only |
@@ -23,15 +24,19 @@ The first picture is one lit ball, drawn by the software chip. It stands for not
 
 ![One lit ball with painted bands, on a dark ground](pictures/lit-ball.png)
 
+The rig draws a field of plain shapes: ground, 10,000 domes, and gas above them. It is there to give the chip as much to do as the engine may ever give it, and it shows no look either.
+
+![Part of a field of ground with many small domes on it, under thin bands of gas](pictures/plain-field.png)
+
 ## Waiting on the owner
 
-Nothing stops change 0005 from being built. These are needed before the changes named can end.
+Nothing here stops the next changes from being built. These are needed before the changes named can end.
 
 | Needed | Before | In plain words |
 |---|---|---|
+| A run of the measuring page on the M1 MacBook Air | Change 0006 can end, and again at the end of part 1a | Plug the laptop in, and close every other program. Open https://omnia-zeta-six.vercel.app/rig/ in Chrome. Write which laptop it is, press Start, and leave it alone for about six minutes, until the page says that it has finished. Press "Save the file", and give the file to the agent. [measurements/README.md](measurements/README.md) has the same steps in full |
 | The exact Windows laptop that is to be the measure | Change 0006 can end | Tell the agent its maker and model, its processor and how its memory is fitted. It needs an Intel or AMD processor and no separate graphics chip |
-| The measuring page switched on at a link | Change 0005 can end | The agent will say exactly which setting to switch on in the repository on GitHub, once |
-| A run of the measuring page on both laptops | Change 0006 can end, and again at the end of part 1a | Open the link on each laptop, wait until it finishes, and give the agent the file it makes |
+| The same run on that Windows laptop | Change 0006 can end, and again at the end of part 1a | The same steps as on the MacBook Air |
 | The owner's eye on the stills and the two films | Change 0006 can end | Look, and say whether the look is right |
 
 [open-questions.md](open-questions.md) holds everything else that is the owner's to decide, with the answer that the design has taken as assumed for each.
@@ -50,6 +55,7 @@ Nothing stops change 0005 from being built. These are needed before the changes 
 - **Gate 6, exact time.** The part that change 0002 owes passes. The search through everything that starts and ends is written as an oracle. The rest of the gate waits for part 1a, when there is a brain to hold against it.
 - **Gate 2, never lost.** Its oracles are written. The gate waits for the brain as well.
 - **Gate 14, the scans.** Both run at every change, on the contract and on the first code of the engine. The rest of the gate is not due yet.
+- **Gate 16, on time.** The instrument that will measure it is built. The gate passes only by runs on the two measure laptops.
 - No other gate has been run.
 
 ## Log
@@ -58,6 +64,7 @@ One line for each change, newest first. The agent that does a change adds its li
 
 | Date | Change | What happened |
 |---|---|---|
+| 28 December 2026 | [0005](changes/0005-the-rig.md) | The rig: one page that times ten trials, a journey and the loss of the chip, each from a worker and from the page, and hands back one file of numbers. Where it doubts a number it gives none. `npm run numbers` holds a file against the limits. The ten numbers that mean "change the design" were written before any laptop ran it. Vercel publishes the page from `main`, and a workflow runs it there. Decision note [D-0019](decisions/0019-the-rig.md) says where each number comes from and what the rig cannot tell, and [D-0020](decisions/0020-where-the-pages-are-published.md) where it is published |
 | 28 December 2026 | Where the middle of the picture is, before change 0009 | A click was to move nothing, and the middle was to follow from what is chosen and the width. With the fields of a view both could not hold: one click in the first tiny world would have moved the picture by 522 of its widths. The view now holds what a click leaves over, and it wears off as the width changes. Two more oracles say what every view shows, and what a click, a drag, a zoom and another date do to it. Decision note [D-0041](decisions/0041-the-middle-of-the-picture.md). Question 27 is new |
 | 28 December 2026 | Two faults in the one command | The first run on a machine fetched the browser inside a hook that had 10 seconds, so GitHub turned red on a sound change. Where the browser did not start, the command never ended. Both now have a planted fault |
 | 28 December 2026 | Fourteen slips that passed in silence | Thousands of broken recipes were tried on the check. None stopped it, but fourteen sorts of slip got no message, such as a name that was never in use while its thing was there. Each now has a message and a bad example. Decision note [D-0042](decisions/0042-what-counts-for-nothing-is-refused.md) |

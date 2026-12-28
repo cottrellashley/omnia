@@ -51,6 +51,9 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | The line of time | The control that moves the date. The page draws it |
 | A link | A view with the pace at zero, written as an address |
 | A window | The size of the picture in pixels, the quality in force, and the phase of the beat |
+| A refresh | The instant at which the screen takes up what it shows next. Most screens have 60 a second |
+| The rhythm | How long it is from one refresh to the next, and at how many of them a new picture is drawn |
+| A gap between pictures | A stretch without a new picture that is longer than it should be |
 | The beat | The clock that specimens and gentle loops move on. It is no part of the date |
 | A picture | What is drawn for one view and one window |
 | Settled | Said of a picture for which everything it needs has arrived |
@@ -81,6 +84,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A pass | One step of work on the chip, with a name and a timer |
 | A level | One step of fineness in the tiles of a surface, or in time |
 | A tile | One square piece of a surface at one level |
+| A brick | A small cube of a cloud, held on the chip. A pile of bricks is the one block on the chip that holds them all |
 | A key | The state of something at one date, between which the chip blends |
 | A band | A range of levels over which the drawing of a place stays the same drawing |
 | A crossing | A change of what draws the centre: in scale, into a thing inside another, or in time, when the date changes what a thing is drawn from |
@@ -110,8 +114,10 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | The contract | The few shared words that every part of the code uses, with their checks |
 | An oracle | A slow and obviously right version of a decision, which the fast version is tested against |
 | A photograph | A picture of a listed view, compared with its last approved picture |
-| The rig | The page that measures speed on a real laptop and writes a file of numbers |
+| The rig | The page that measures speed on a real laptop and writes a file of numbers. The owner knows it as the measuring page |
 | A trial | One measurement by the rig, with a number that would mean "change the design" |
+| A file of numbers | What one run of the rig has read, and on which laptop, browser and engine |
+| The line | The network between a visitor's machine and where the pages are kept |
 | The bench | The page that shows one asset alone, with what it costs |
 | The measure laptops | The two laptops on which every limit is set and tested |
 | A gate | The test of one promise, with its pass mark and the point at which it must first pass |
