@@ -1,7 +1,7 @@
 # D-0011: Milestone 1 is built in three parts, on a contract at version 0
 
 - Date: 28 December 2026
-- Status: accepted
+- Status: accepted. [D-0046](0046-marks-and-when-gates-fall-due.md) says which gates end which part. Part 1b has a picture for every doubling from a system down, and part 1c for the rest
 - Decided by: the designer
 - Raised by: review, blocking fix 10 (all three reviewers)
 

@@ -22,22 +22,11 @@ The engine exists so that everyone after it can forget the mechanics and think o
 
 Three constraints are fixed and the plan relies on them. A person only zooms, turns two angles and moves the date. The ground is always seen at one fixed tilt. Only certain things can be chosen.
 
-## What smooth means, in numbers
+## What smooth means
 
-Smooth is a measured property. [limits.md](limits.md) holds every limit, how each is measured, and a column for each measure laptop. None is measured yet. The headline limits are these, for four 20-minute journeys at 60 pictures a second.
+Smooth is a measured property. [limits.md](limits.md) holds every limit on it, how each is measured, and a column for each measure laptop. The limits cover the pictures that arrive on time, the time from one picture to the next, the longest gap, the answer to an input, the work of the chip, what is held, and what the line brings. None is measured yet.
 
-| Measure | Proposed limit |
-|---|---|
-| Pictures that arrive on time | At least 99% |
-| Time from one picture to the next | 20 ms or less, for 99% of pictures |
-| The longest gap between two pictures | None above 33.4 ms that the rig attributes to the engine. Every gap is reported |
-| From an input to a change the person can see | 50 ms or less, for 95% of inputs |
-| Work on the chip for one picture, at 1280 x 720 | 13.5 ms or less, for 95% of pictures |
-| Held on the chip, and in the page | 512 MiB, and 256 MiB |
-| First useful picture on a 15 Mbit/s line | 3 s, within 1.5 MB |
-| Bytes a second while travelling, on a 30 Mbit/s line | 2.4 MB |
-
-When load rises, detail away from the chosen thing gives way first, then the number of pixels inside the picture, and then a named mode at 30 pictures a second (assumed: question 7). The date, the chosen thing and the answer to input never give way. A laptop that cannot hold the limits gets a named lower quality that it can hold, reported as a result of its own.
+The same page says what gives way when load rises, in which order, and what never does (assumed: question 7). A laptop that cannot hold the limits gets a named lower quality that it can hold, reported as a result of its own.
 
 ## The milestones
 
@@ -47,8 +36,8 @@ Milestone 0 builds what will tell us whether the engine is right, fast and beaut
 |---|---|---|
 | 0. The instruments | The repository and its checks, exact time, the contract at version 0, the oracles, the chip layer, the rig and its trials, the look tried in motion, the photographs | Both laptops have reported. The owner has approved the stills and the two films. The limits file is written from the numbers |
 | 1a. One join | A mark in a system that grows into a globe, at two dates, in two tiny worlds | Equal plans by three routes. The parent stands alone. One crossing in scale and one in time pass their marks |
-| 1b. Down | The turn to the fixed tilt, one inked tile of a town, typical ground, water, one stone to the last diagram | Every doubling has a picture, going in and coming out. The strokes hold still |
-| 1c. Time, and the rest | Lives that come and go, the looks for speed, Deep space, the notices and actions in full, the bench | The five exits listed under milestone 1, and the contract frozen at version 1 |
+| 1b. Down | The turn to the fixed tilt, one inked tile of a town, typical ground, water, one stone to the last diagram | Every doubling from a system down has a picture, going in and coming out. The strokes hold still |
+| 1c. Time, and the rest | Lives that come and go, the looks for speed, Deep space and the top of the ruler, the notices and actions in full, the bench | Every doubling of the ruler has a picture. The five exits listed under milestone 1, and the contract frozen at version 1 |
 | 2. The Earth from orbit | The far levels of the Surface stage, the line of time, lenses, and one of each thing on top | Any date since the birth of the Earth opens directly and runs smoothly |
 | 3. Up and out | The System and Deep space stages, and two happenings made to the full standard | A person goes out to the whole ruler and back, at any date, and no crossing fails its mark |
 | 4. Down to a street | The near levels, and one town through its years | The town is watched as it grows, within the room, on both laptops |
@@ -121,13 +110,13 @@ Before the engine, build what will tell us whether the engine is right, fast and
 | Repository and checks | Strict TypeScript, and one command that runs style, types and tests. The test of the six folder lines. The scan for ids from the block and for numbers of our world. The limits as one file that code reads, made from [limits.md](limits.md). A check of the links in `docs/` | The command fails on a planted fault of each sort |
 | Exact time | A date as a day number and nanoseconds, finer clocks, the calendar, and dates with a doubt | Every start and end one tick before, on and after. Day arithmetic across day 0, the first day of the block and the present instant |
 | The contract, version 0 | The release, the view with its frames, things, happenings, parts, effects, descent, a journey, the directory and the header of a page, evidence with rights. The first records of both tiny worlds | Every wrong recipe in a folder of bad examples gets a plain message, with its line |
-| The oracles | Slow, plain versions of four things: what exists at a date, where the pin is in high precision, which pieces of date and scale are covered, and which tiles a view needs | They agree with cases worked by hand |
+| The oracles | Slow, plain versions of what the brain and the cook decide: what exists at a date, what a view is about at a date, the pin and the eye in high precision, the picture of a view, what a click, a drag, a zoom and another date do to a view, which pieces of date and scale are covered, and which tiles a view needs | They agree with cases worked by hand |
 | The chip layer | The device in its worker, pools, the fixed list of passes, each with a timer, and one lit ball. The same code runs in the page | One picture on the software chip, inside the one command |
 | The rig | A page that reports the chip and its limits, plays a journey, times every pass and the whole picture, and writes one file of numbers. It runs every trial in the page and in a worker. It is published at a link, which [measurements/README.md](measurements/README.md) gives | A file from each measure laptop lies in `docs/measurements` |
 | Ten trials on plain shapes | Filling pixels. Drawing many copies. Reading bricks of gas. Reading heights. Sending tiles to the chip. Building a set of shaders from cold. Reading back one pixel of identities. Unpacking in a worker. Drawing while the page's thread is held for a second. A first picture from cold | Each has a number, written before any laptop ran it, that means "change the design" ([limits.md](limits.md), "The ten trials") |
 | The look, on paper | Three stills and the written rules of the ink: a sky, a globe, and a town at the fixed tilt. Any tool may make them | The owner approves them |
 | The look, moving | Two throwaway WebGPU pages, run through the rig: a town, and the cloud of the Sun | The owner approves both films on a measure laptop. The town meets the marks for strokes inside the limit for one picture |
-| The photographs | A list of views. Each is drawn settled on a software chip and compared with its last picture. They are drawn small at every change, and at full size on a measure laptop at the end of each part | A planted shift of one pixel is caught |
+| The photographs | A list of views. Each is drawn settled on a software chip and compared with its last picture. They are drawn small at every change, and at full size on a measure laptop at the end of each part | A planted shift of one pixel is caught, and so is a planted change of one step in 8 bits |
 | Hosting | A cold range, a neighbouring range and a warm repeat, from two regions, on each candidate host. What the origin was charged for. Whether each browser's own cache serves the same range again | A table of results in `docs/measurements`, and a decision note. This test waits on the owner to name the candidate hosts. It has no change of its own yet, does not hold up the exit of milestone 0, and must be done before milestone 2 |
 
 **The moving town** is one hand-made piece of town, about 200 m square, in the final look, with light, shadow and ink. It zooms from 2 km to 50 m across, through at least three changes of level, with tiles withheld for one second. It drags the date across the birth and the end of one building, moves a low Sun across the town, and dissolves one wall into its stone. It runs twice on each laptop: enlarged from 1280 x 720, and with ink and names at the screen's own size.
@@ -167,37 +156,39 @@ Changes 8 to 13 are this part.
 | The Surface stage, far levels | Tiles of a globe at two dates, with a first look | The photographs |
 | The System stage and the first crossings | Balls on tracks. A mark that grows into the globe and back, with the change of frame. One crossing in time | `tools/prove` draws both sides and compares them against the pass mark |
 
-**It ends when** the gates that [gates.md](gates.md) lists for part 1a pass on both tiny worlds: 1, 2, 3 for cover, 4 for one crossing in scale and one in time with the date running, 5 to 9, 11 in plain form, 14 for the worlds, 19, 22 and 23. Gate 16 then passes on both laptops, on plain content and on synthetic content at the full proposed weight.
+**It ends when** every gate that [gates.md](gates.md) lists for part 1a passes, on both tiny worlds. Gate 16 passes on both laptops, on plain content and on synthetic content at the full proposed weight.
 
 ### Part 1b: down
 
 | Work | Delivers | Proved by |
 |---|---|---|
 | The turn to the tilt, and one near tile | Heights, cover and props, inked by bands | The strokes hold still through a change of band (gate 20) |
-| Typical ground | One place with no data of its own, filled by rule and marked | A sweep finds no empty picture and no tile stretched beyond four times its size (gates 3 and 17) |
-| Water and one stone | The Specimen stage. The crossings from the ground into a sample, between samples, and into the last diagrams | Every doubling has a picture, going in and coming out |
+| Typical ground | One place with no data of its own, filled by rule and marked. What is under a pixel is told, with its source or its mark | A sweep from a system down, once settled, finds no empty picture and no tile stretched beyond four times its size (gate 3). 1,000 random pixels each have a source or a mark (gate 17) |
+| Water and one stone | The Specimen stage. The crossings from the ground into a sample, between samples, and into the last diagrams | Every doubling from a system down has a picture, going in and coming out. Both sides of each new crossing match (gate 4) |
 | The way back out | The place that was kept | From orbit into the stone, a change of date, and out again arrives at the same spot on the same wall |
 | One decision | Whether the three stages that turn freely are one program | A decision note |
+| Two journeys for the rig | "A globe to a town" and "The ground into a specimen", with synthetic content at the full proposed weight | Both laptops play them (gate 16) |
 
-**It ends when** every doubling from the top of the tiny world to its last diagram has a picture, going in and coming out, late tiles leave no hole, gate 20 passes on the town tile, and both laptops have reported.
+**It ends when** every gate that [gates.md](gates.md) lists for part 1b passes, and both laptops have reported. Every doubling from the system down to the last diagram then has a picture, going in and coming out, and late tiles leave no hole.
 
 ### Part 1c: time, and the rest
 
 | Work | Delivers | Proved by |
 |---|---|---|
 | Lives | Entries in bands by the length of their lives. A made-up town of 100,000 lives | Dragging the date through its busiest century fetches only the short bands (gate 15) |
-| The prepared happening and the looks for speed | The collision, read at the level in time that suits the pace. Rings, even light and marks at speed | Gates 12 and 18, with the four fixtures and the flash meter |
-| Deep space and the ends of the ruler | Marks and one cloud. The remaining crossings in scale, and the remaining crossings in time | Gate 4 for every row of both tables |
-| The notices and actions in full | A journey, layers, marks, the questions, and the notices that the design lists. At most 40 names, drawn by the page | Gates 10, 11 and 13 in plain form |
+| The prepared happening and the looks for speed | The collision, read at the level in time that suits the pace. Rings, even light and marks at speed | Gates 12 and 18, with the four fixtures and the flash meter. Gate 5 with the flash of the collision, while the pages of the planet are withheld |
+| Deep space and the top of the ruler | Marks and one cloud, up to the diagram at the top. The remaining crossings in scale, and the remaining crossings in time | Gate 4 for every row of both tables. A sweep of the whole ruler finds a picture at every doubling, going in and coming out (gate 3) |
+| The notices and actions in full | A journey, layers, marks, the questions, and the notices that the design lists. At most 40 names, drawn by the page | Gates 10 and 11 in full, and gate 13 in plain form |
+| Two more journeys for the rig | "A disc of gas to an impact" and "A town through its history", with synthetic content at the full proposed weight | Both laptops play all four (gate 16) |
 | The bench | One asset alone at its place and date, swept through width, date and pace, with what it costs | Every asset of both tiny worlds opens in it |
 | A small stranger's test | An agent that has not read the engine adds a happening, a building and a set of data to a tiny world | Nothing under `engine/` changes |
 
-**It ends when** five things hold on both measure laptops.
+**It ends when** every gate that [gates.md](gates.md) lists for part 1c passes, and five things hold on both measure laptops.
 
 1. For 1,000 random settled views, three routes to each give equal plans: travel and then set the date, set the date and then travel, and open the link.
 2. The Solar System runs through named stretches of its life with every page of the Earth withheld. At a million years a second it shows rings and a mark for the collision, inside the limits. The whole life at that pace would take 76 minutes, so the stretches are named.
 3. Nothing is lost when the zoom, the date and a late tile all change together.
-4. The numbers are inside the limits file, with synthetic content at the full proposed weight. What may be given up is named: pixels inside, down to 960 x 540, and then 30 pictures a second as a named mode. What may not be given up: the date, the chosen thing, the answer to input. A laptop that cannot hold the lower mode means the design changes.
+4. The numbers are inside the limits file, with synthetic content at the full proposed weight. Nothing has given way but what [limits.md](limits.md) names under "What gives way, and in what order". A laptop that cannot hold the last of those steps means the design changes.
 5. The second world passes the same tests with no change in the engine, and so does the first with its collision taken out.
 
 The crossings in time are filmed, the small stranger's test has passed, and the contract is then frozen at version 1.

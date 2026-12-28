@@ -52,7 +52,16 @@ When load rises, the engine gives up these in order (assumed: question 7).
 2. Pixels inside the picture, down to 960 x 540. Ink and names stay at the size of the screen.
 3. A named mode at 30 pictures a second, reported as a result of its own.
 
-These never give way: the date, the chosen thing, and the answer to input. A laptop that cannot hold the third step with content at the full proposed weight means the design changes.
+These never give way: the date, the chosen thing, and that every input is answered in the next picture to start. A laptop that cannot hold the third step with content at the full proposed weight means the design changes.
+
+In the third step a picture comes at every second refresh of the screen, and is counted against those. So four limits are longer there, and every other limit stays as it is. The lowest quality means the end of the second step, in this mode as at 60 pictures a second. [D-0046](decisions/0046-marks-and-when-gates-fall-due.md) says what that gives up.
+
+| Limit | Proposed | The sum |
+|---|---|---|
+| From one picture to the next | 36.7 ms or less, for 99% | The limit at 60 pictures a second, and one refresh of 16.7 ms more |
+| The longest gap | None above 50.1 ms that the rig attributes to the engine | The limit at 60 pictures a second, and one refresh of 16.7 ms more |
+| From an input to a change that is seen | 66.7 ms or less, for 95% | Four refreshes: up to two until the next picture starts, and two until that one is seen |
+| Chip work for one picture | 27 ms or less for 95%, and 32 ms or less for 99% | Twice the limit at 60 pictures a second |
 
 ## Memory
 
@@ -122,14 +131,19 @@ Milestone 0 runs ten trials on plain shapes, before the engine is built round th
 
 ## Pictures
 
+Every mark in pixels counts in a picture 720 pixels high.
+
+In another picture it is the same share of the short side. So in a small picture of 320 x 180 each mark is a quarter of its number, and on a screen of 2560 x 1600 it is 2.2 times its number.
+
 | Limit | Proposed |
 |---|---|
 | A jump at the handover of a crossing | 0.25 pixel or less |
 | A pinned point, against a high-precision answer | Drifts 0.1 pixel or less |
 | Light on the two sides of a crossing | Within 2% |
 | Strokes, through a zoom and a change of band | Stray 0.5 pixel or less for 95% of cases. None jumps more than 1 pixel without a cause |
-| The same settled view, twice on one stack | At least 99.9% of pixels within one step in 8 bits |
-| A tile counts as a true picture | Up to four times its own size |
+| A photograph on the software chip, against its last picture | 0 pixels differ, by even one step in 8 bits |
+| The same settled view, reached by different routes on one stack | At least 99.9% of pixels within one step in 8 bits |
+| A tile counts as true in a settled picture | Up to four times its own size. A live picture may stretch what it holds further, and says that it is still coarse |
 | The join between the stars and the ground | At a width of 45 radii of the body. Its disc is then 32 pixels across in a picture 720 pixels high |
 | The way in to a thing from what lies round it | The middle of the picture goes from the one to the other between 4 times and 1 times the distance between them |
 | What a click leaves over | It is gone at a 16th of the width of the click, and at 16 times that width |
@@ -141,5 +155,6 @@ Milestone 0 runs ten trials on plain shapes, before the engine is built round th
 |---|---|
 | The hours a cook may take, its bytes, and the bytes that one edit renames | The end of milestone 2 |
 | The seconds that `tools/prove` takes for each changed entry | Recorded from part 1a |
+| How far a photograph from a laptop may be from its last picture | The end of part 1a, once the same view has been drawn there twice |
 | The number of looks in one release, and the time to build them | Part 1b |
 | The bending of light round a black hole | Before milestone 3 |

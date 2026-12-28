@@ -3,11 +3,11 @@
 - Milestone: 1, part 1a
 - Needs: changes 7, 10 and 11
 - Needs the owner: no
-- Gates it moves: 5, in part
+- Gates it moves: 1, 7, 8, 9, 11 in plain form and 19, in what they ask of a picture, for the views that a globe fills
 
 ## Why
 
-The first real picture: a globe drawn from tiles, at two dates, in two worlds. It is the far end of the one surface that later reaches a street.
+The first real picture: a globe drawn from tiles, at two dates, in two worlds. It is the far end of the one surface that later reaches a street. It is also the first picture on which a person can zoom and click, and on which the loader's faults and the notices can be seen.
 
 ## Build
 
@@ -20,6 +20,8 @@ In `engine/stages/surface`, `engine/shared` and `engine/draw`.
 - A first look: tone, and the outer outline from the picture of identities.
 - `engine/draw`: a plan goes in, a picture comes out.
 - Two dates of each tiny world, with land carried between its keys as the recipe says.
+- What is under a pixel, read back from the picture of identities a moment later, and never waited for. With it a click chooses the thing that it lands on, and moves nothing. The chosen thing is marked in the picture.
+- What is shown after a jump with nothing held: a plain "not here yet", with the ruler and the date right.
 
 ## Tests
 
@@ -29,9 +31,20 @@ In `engine/stages/surface`, `engine/shared` and `engine/draw`.
 - The second world, with two suns and another radius, draws with no change in the code.
 - The count of draws does not grow with the count of looks.
 
+Changes 0010 and 0011 proved these on plans. Here each is proved on pictures of both globes.
+
+- With each fault switched on: no hole, nothing from another age, and nothing from another release. The room is never passed, with the pictures that are drawn into counted.
+- The line is cut for 2 s during a zoom and a change of date together. What is held is stretched, and the notice says that the picture is still coarse.
+- With data and shaders made slow, no picture is late because something was waited for. A shader that is not built yet is replaced by the plain look of its kind.
+- After a lost device, the same picture returns within 3 s of getting a device again.
+- Three routes to one settled view give the same picture, by the mark of gate 1.
+- A listener that takes a second to answer makes no picture late. With the page's thread held for a second, pictures go on and input waits.
+
 ## Done when
 
 - Both globes draw at both dates on the software chip.
+- A person can open a view of either globe, zoom, turn, choose a thing with a click and move the date, on the software chip.
+- What the gates named above ask of a picture passes there, in both tiny worlds.
 - The one command is green, with the new photographs.
 
 ## Do not
@@ -41,4 +54,4 @@ In `engine/stages/surface`, `engine/shared` and `engine/draw`.
 
 ## Read first
 
-[design.md](../design.md): "Four stages draw everything", "One surface, from orbit to a street", "The look". Decision notes [D-0008](../decisions/0008-the-look.md) and [D-0010](../decisions/0010-the-real-scope.md).
+[design.md](../design.md): "Four stages draw everything", "One surface, from orbit to a street", "The look", and promises 1, 7, 8, 9, 11 and 19. Decision notes [D-0008](../decisions/0008-the-look.md), [D-0010](../decisions/0010-the-real-scope.md) and [D-0041](../decisions/0041-the-middle-of-the-picture.md).

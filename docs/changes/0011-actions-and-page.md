@@ -3,7 +3,7 @@
 - Milestone: 1, part 1a
 - Needs: changes 9 and 10
 - Needs the owner: no. Three assumed answers are used: a click chooses and moves nothing, what was clicked keeps its place in the picture while time runs, and a wrong link opens the first view ([open-questions.md](../open-questions.md), questions 5, 27 and 28)
-- Gates it moves: 10 and 11, in plain form
+- Gates it moves: 10 in plain form, and 11 in all that needs no picture. What gate 11 asks of a picture passes in [change 0012](0012-surface-far.md), which draws the first plan
 
 ## Why
 
@@ -15,16 +15,17 @@ In `engine/act` and `engine/run`, and a plain page in `apps/omnia`.
 
 - **Actions**: open a view, zoom, turn, choose, set the date, set the pace. Each is plain data. One that gives a view outside the release changes nothing, and is answered in plain words.
 - **Notices**: the view, what is settled and why, and the state of what is chosen: there, not there yet, gone. Each says which picture and which release it belongs to, and leaves after the picture is sent.
-- **`engine/run`**: the loop, the clock and the wiring, inside the worker. It is the only folder that joins the parts of the engine.
+- **`engine/run`**: the loop, the clock and the wiring, inside the worker. It is the only folder that joins the parts of the engine. The loop makes a plan for each picture, and nothing draws it before change 0012.
+- `engine/act` starts the worker of `engine/run`, so the page has one door ([plan.md](../plan.md), "The repository").
 - The page hands its canvas to the worker, sends actions and listens to notices. It draws nothing into the picture.
 - A link for the view in the address of the page, written when the view settles and read when the page opens. One that does not fit the release opens the first view, and the page says what was wrong with it (D-0043).
-- A click chooses and moves nothing. The chosen thing is marked. A drag straight after a click turns the eye about the place in the middle of the picture (D-0041).
+- A thing is chosen by its id. Choosing moves nothing, and a drag straight after it turns the eye about the place in the middle of the picture (D-0041). A click on the picture, and the mark on the chosen thing, come with change 0012.
 
 ## Tests
 
 - The scan of the site finds no call into the engine except through `act`.
-- A listener that takes a second to answer makes no picture late.
-- With the page's thread held for a second, pictures go on and input waits.
+- A listener that takes a second to answer makes no plan late.
+- With the page's thread held for a second, plans go on and input waits.
 - A notice from an older picture is never acted on.
 - A recorded session, replayed as actions, gives equal settled plans.
 - 10,000 random actions never change a date or a width that the person set.
@@ -32,8 +33,8 @@ In `engine/act` and `engine/run`, and a plain page in `apps/omnia`.
 
 ## Done when
 
-- A person can open a view of a tiny world, zoom, turn, choose a thing and move the date, on the software chip.
-- Gates 10 and 11 pass in plain form.
+- The page opens a view of each tiny world, zooms, turns, chooses a thing by its id and moves the date. Its notices say what the view is, whether it is settled and why, and whether the chosen thing is there.
+- Gate 10 passes in plain form, and what gate 11 asks holds for the plans.
 - The one command is green.
 
 ## Do not

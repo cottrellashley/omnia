@@ -189,7 +189,7 @@ Lamps are data. Which bodies light a place, and from where, is read from the blo
 
 ### Kinds against stages
 
-A kind is drawn in more than one stage, and each cell below is a path on the chip. This is the count to plan by: about fifteen paths. It is corrected as each is built.
+A kind can be drawn in more than one stage, and some stages share one path on the chip. The last column counts the paths. This is the count to plan by: about fifteen. It is corrected as each is built.
 
 | Kind | Deep space | System | Surface, far | Surface, near | Specimen | Paths |
 |---|---|---|---|---|---|---|
@@ -199,7 +199,7 @@ A kind is drawn in more than one stage, and each cell below is a path on the chi
 | Body | as a mark | yes | | | | 1 |
 | Swarm | yes | yes | | yes | | 3 |
 | Cloud | yes | yes | yes | | | 3 |
-| Lines | yes | yes | yes | yes | | 3 |
+| Lines | yes | yes | yes | yes | | 3, one for Deep space and System together |
 | Clip | | through its parts | through its parts | | | 0 |
 | Specimen | | | | | yes | 1 |
 | Set of data | | | yes | yes | | 2 |
@@ -213,7 +213,7 @@ The Surface stage is a pyramid of tiles on a sphere, and the whole picture is al
 - **Levels.** A cube round the sphere cuts it into six tiles, and each level cuts a tile in four ([D-0017](decisions/0017-places-up-and-tiles.md)). Nineteen halvings take the side of a tile of the Earth from a quarter of the way round down to 19 metres, which is 7 cm to a pixel at 256 pixels a tile. The count of levels follows from the radius of the body and its finest data, which its recipe states.
 - **The level of a picture.** It is the coarsest one whose pixels are no larger than those of the picture. Close in, a picture of 1280 x 720 then holds about 87 tiles as a level first comes, and about 27 of them are still in view when the next one comes. Where most of a globe is in view it can hold 136.
 - **Tiles end, and detail does not.** That finest level is sharp down to a view about 54 metres across. Closer than that, the picture is carried by the thing's own model and by the outside of its material, until a specimen takes over. The section on the middle of the zoom says what fills the scales where a place has no data of its own.
-- **Tilt.** The eye looks straight down from far away, and turns to 45° while only maps are on the screen. The two widths between which it turns follow from the radius of the body, and are data in its recipe: to keep the edge of a globe out of a picture at 45°, the width must stay under about 0.29 of the radius. For the Earth a first trial turns between 2,000 km and 100 km across. From there on the view never turns. Things prepared for that angle appear only once it is locked.
+- **Tilt.** The eye looks straight down from far away, and turns to 45° while only maps are on the screen. The two widths between which it turns follow from the radius of the body, and are data in its recipe: to keep the edge of a globe out of a picture at 45°, the width must stay under about 0.29 of the radius. For the Earth a first trial turns between 2,000 km and 100 km across. From there on the view never turns. Things prepared for that angle appear only once it is locked. Where typical ground begins before that, it is flat patches alone until then.
 - **Heading.** Each region has one heading, written in its recipe. A stated rule holds within a few degrees of a pole, where north has no meaning (assumed: question 12).
 - **One scale.** In a parallel view, flat ground has the same scale everywhere on the screen. So one level serves the picture, with its coarser parents kept behind it. Whether one level is enough on steep or crowded ground has to be tested.
 - **What a level holds.** Far levels hold pictures and outlines with dates: land and sea, ice, plates, borders. Near levels add heights, cover, roads, rivers and props. This is why the Earth through its ages is simple. It is two dimensions on a sphere, as several histories laid over each other, each with its own sources and its own pace. Each layer says how it changes with the date. Land moves, carried on plates that turn. Ice grows and shrinks. A border jumps at its date and is never blended. Blending two maps of a coast would show two faint coasts, and no coast that moves.
@@ -238,7 +238,7 @@ Between the maps from orbit and the first specimen lie scales that almost no dat
 - **What is known beats what is typical.** Where a record exists, the typical gives way to it.
 - **The outside of a material is made in bands of width.** A patch, then an element such as a blade, a cobble or a roof tile, then a surface. Each prepared piece states the widths it serves.
 - **A body or a cloud without tiles says what fills the widths** between its last prepared picture and its first sample. The molten Earth, the Sun, a gas giant and a cloud of gas are of this sort.
-- **A stretched tile is not a true picture.** Beyond four times its own size a tile stops counting toward promise 3. The view must then show typical ground, a labelled diagram, or a plain "nothing here".
+- **A stretched tile is not a true picture.** In a settled picture a tile counts toward promise 3 up to four times its own size. Beyond that the view must show typical ground, a labelled diagram, or a plain "nothing here". A live picture may stretch what it holds further, until finer tiles come, and the notice "Settled" says that it is still coarse ([D-0046](decisions/0046-marks-and-when-gates-fall-due.md)).
 
 Typical ground is no eleventh kind. It is a rule of the Ground kind, and its things are props and swarms placed by rule.
 
@@ -319,7 +319,7 @@ Six more rules keep a crossing cheap and whole.
 
 ### The pass mark of a crossing
 
-A jump of at most 0.25 pixel at the handover. A pinned point that drifts at most 0.1 pixel against a high-precision answer. Light that agrees within 2%. All three are proposals. Each crossing is filmed going in, coming out, with its tiles arriving late, and with the date run forward and back across every birth, end and change of stage, at three widths.
+A jump of at most 0.25 pixel at the handover. A pinned point that drifts at most 0.1 pixel against a high-precision answer. Light that agrees within 2%. All three are proposals, and [limits.md](limits.md) says in which picture a pixel counts. Each crossing is filmed going in, coming out, with its tiles arriving late, and with the date run forward and back across every birth, end and change of stage, at three widths.
 
 The risk of a tree is a scene for each scale, joined by fades set by hand, which is what the first engine became. Three things prevent it. A node is data and never code. There is one engine, one clock and one date. And no crossing is a fade: both sides are really drawn, and really agree.
 
@@ -626,11 +626,11 @@ A test knows the answer without the engine wherever the answer is a decision. Pi
 |---|---|---|
 | 1 | A settled picture follows from the view and the window alone | 1,000 random settled views, each reached by three routes: travel and then set the date, set the date and then travel, and open the link. The plans are equal field by field, and pixels are compared on a sample |
 | 2 | The visitor is never lost | 10,000 changes of date, choice and width at once, and every start and end one tick before, on and after. No date or width is ever changed for the person, the chosen thing is never swapped for a neighbour, and the angles return when the chosen thing exists again |
-| 3 | Always in, always out | The cook cuts date and scale at every start and end. In every piece it finds a true picture, typical ground, a labelled diagram, or a plain "nothing here". A tile stretched beyond four times its size does not count |
+| 3 | Always in, always out | The cook cuts date and scale at every start and end. In every piece it finds a true picture, typical ground, a labelled diagram, or a plain "nothing here". In a settled picture, a tile stretched beyond four times its size does not count |
 | 4 | A crossing matches, in scale and in time | `tools/prove` draws both sides of every sort of crossing and compares them against the pass mark. Each is filmed going in, coming out, with tiles arriving late, and with the date run across it |
 | 5 | A parent stands alone | Withhold every page of the Earth and run the Solar System. Its mark, light and shadow are right, and nothing of its inside is asked for. A choice made when it is 32, 128, 192 and 256 pixels across always has a dated picture to show |
 | 6 | Time is exact, and any date opens directly | 10,000 random dates, and every birth and end one tick before, on and after, checked against a search through everything |
-| 7 | There is always something true to draw | Withhold all new data for 2 s during a zoom and a change of date together. No hole appears, and nothing from another age stands in. After a cold jump with nothing held, the view shows a plain "not here yet" with the ruler and the date right, and never a wrong picture |
+| 7 | There is always something true to draw | Withhold all new data for 2 s during a zoom and a change of date together. No hole appears, and nothing from another age stands in. What is held may be stretched, and is told as coarse. After a cold jump with nothing held, the view shows a plain "not here yet" with the ruler and the date right, and never a wrong picture |
 | 8 | The room is fixed | Two things in detail at most, and everything else that is held, inside one limit counted from the engine's own pools. Load changes how fine a picture is, and never what is in it |
 | 9 | Nothing waits | No step on the path of a picture blocks on the network, on a shader being built, or on an answer from the chip. A run with data and shaders made slow shows no late picture |
 | 10 | Everything is an action | No button does what a program cannot. A person's session, replayed as actions, gives equal settled plans |
@@ -641,7 +641,7 @@ A test knows the answer without the engine wherever the answer is a decision. Pi
 | 15 | Change costs only what changes | Drag the date through the busiest century of a town. Only the short bands are fetched, and what stayed is not fetched again while it is held |
 | 16 | It is on time | Four 20-minute journeys on each measure laptop, inside every limit of [limits.md](limits.md) |
 | 17 | What is shown says how sure it is | For 1,000 random pixels of settled views, "ask what is there" returns a source or one of the marks: an example, typical, slowed, untested |
-| 18 | Nothing flashes | A flash meter runs over every journey of the rig and every story. Brightness over a quarter of the picture never alternates more than three times a second, at any pace |
+| 18 | Nothing flashes | A flash meter runs over every journey of the rig and every story. Brightness over a quarter of the picture never rises and falls again more than three times a second, at any pace |
 | 19 | A lost device comes back | Lose the device in mid-journey. The same view returns within 3 s of getting a device again |
 | 20 | Lines and places hold still | Through a zoom and a change of band, strokes stray at most 0.5 pixel for 95% of cases, and none jumps more than 1 pixel without a cause. A pinned point drifts at most 0.1 pixel |
 | 21 | A link outlives a correction and a removal | Cook a release and make links. Cook a second with one correction and one removal. Each link opens the same view in the second, and says what changed |
