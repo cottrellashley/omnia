@@ -211,6 +211,12 @@ const faults: readonly Fault[] = [
     ],
   },
   {
+    name: 'a function in a shader that a chip gets wrong',
+    check: 'chips',
+    files: { 'kit/shaders/planted.wgsl': 'fn planted(v: vec2f) -> u32 {\n  return pack2x16unorm(v);\n}\n' },
+    says: ['kit/shaders/planted.wgsl:2 uses pack2x16unorm.', 'Round and shift by hand'],
+  },
+  {
     name: 'a limit that differs from the page',
     check: 'limits',
     files: changed('docs/limits.md', /(?<=\| Held on the chip \| )\d+/, '1'),

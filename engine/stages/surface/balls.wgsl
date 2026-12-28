@@ -27,6 +27,8 @@ struct Ball {
   layers: u32,
   // How strong it is drawn.
   strength: f32,
+  // How cloudy its sky is, from 0 to 1.
+  clouds: f32,
 }
 
 // What carries some sheets: a plate, or the ground itself.
@@ -185,6 +187,11 @@ fn ground_at(ball: u32, up: vec3f, toward: vec3f, square: f32, pixel: f32) -> Sk
   var skin = Skin(vec3f(0), 0, vec3f(0), 1, vec3f(0));
   // From the top down, so that no look is worked out that something else hides.
   var left = 1.0;
+  if balls[ball].clouds > 0 {
+    let over = clouds(Spot(up * axes, north, seen_at, square), balls[ball].clouds);
+    skin = added(skin, over, axes, over.hides);
+    left -= over.hides;
+  }
   for (var above = balls[ball].layers; above > 0 && left > 0.002; above -= 1) {
     let layer = above - 1;
     if covers[layer] <= 0 { continue; }

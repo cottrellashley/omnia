@@ -1,6 +1,6 @@
 import { NO_PLATE } from '../../../contract/places.ts';
 import { FACES } from '../../../contract/tiles.ts';
-import { numberOfLook } from '../../../kit/looks/looks.ts';
+import { airRound, numberOfLook } from '../../../kit/looks/looks.ts';
 import { boxRound, type Sight } from '../../plan/eye.ts';
 import type {
   AxesSeen,
@@ -126,7 +126,7 @@ export class BallNumbers {
       this.balls.whole(row + 22, first, this.carriers.count - first);
       this.balls.broken(row + 24, ...box);
       this.balls.whole(row + 28, layers);
-      this.balls.broken(row + 29, strength);
+      this.balls.broken(row + 29, strength, cloudsOver(ball, radius));
     }
   }
 
@@ -225,6 +225,16 @@ export class BallNumbers {
     const slot = this.#held.look(grid.page, grid.grid);
     return slot === undefined ? NOTHING : FIRST_SLOT + slot;
   }
+}
+
+/** Clouds clear away while the view goes nearer, because the ground is what it goes to: between these widths, in radii. */
+const [CLEAR, CLOUDY] = [0.35, 1.4] as const;
+
+/** How cloudy the sky over a ball is in a picture. */
+function cloudsOver({ look, from }: Ball, radius: number): number {
+  const air = airRound(look, from);
+  const far = Math.min(1, Math.max(0, (1 / radius - CLEAR) / (CLOUDY - CLEAR)));
+  return (air?.clouds ?? 0) * far * far * (3 - 2 * far);
 }
 
 /** How many layers lie on a ball, and all their sheets by what carries them. */

@@ -29,10 +29,10 @@ fn packed(surface: Surface) -> Filled {
   return Filled(
     surface.thing,
     vec4u(
-      pack2x16unorm(surface.spot),
+      in_halves(surface.spot),
       faces.x | (faces.y << 12) | (u32(round(saturate(surface.cover) * 255)) << 24),
       // Dark colours need finer steps than bright ones, so the root is kept.
-      pack4x8unorm(vec4f(sqrt(saturate(surface.colour)), saturate(surface.gloss))),
+      in_quarters(vec4f(sqrt(saturate(surface.colour)), surface.gloss)),
       with_one_power(surface.gives),
     ),
   );
@@ -50,6 +50,18 @@ fn unpacked(thing: u32, rest: vec4u) -> Surface {
     from_one_power(rest.w),
     f32(rest.y >> 24) / 255,
   );
+}
+
+// Shares from 0 to 1, side by side in one whole number. WGSL has functions of its own for this. But where a pass writes
+// what they give into a picture of whole numbers, Apple's chips lose it, and say nothing.
+fn in_halves(shares: vec2f) -> u32 {
+  let steps = vec2u(round(saturate(shares) * 65535));
+  return steps.x | (steps.y << 16);
+}
+
+fn in_quarters(shares: vec4f) -> u32 {
+  let steps = vec4u(round(saturate(shares) * 255));
+  return steps.x | (steps.y << 8) | (steps.z << 16) | (steps.w << 24);
 }
 
 // A direction as a place on a square: the eight faces of a double pyramid, folded open.
