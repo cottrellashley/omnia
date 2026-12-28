@@ -100,6 +100,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A limit | A number that the engine must stay inside. A proposal until a laptop has measured it |
 | A change | One small piece of work that leaves the one command green |
 | The one command | `npm run verify`. It runs every check |
+| A planted fault | A mistake put into a copy of the repository on purpose, to prove that a check still catches it |
 | A decision note | A short record of one choice, with its reason and what it gives up |
 | A tiny world | A small made-up block that the engine is tested on. There are two, and they differ in structure |
 | A stranger | Somebody who adds to Omnia without knowing the engine |

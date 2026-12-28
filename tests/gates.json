@@ -1,0 +1,197 @@
+{
+  "1": {
+    "promise": "A settled picture follows from the view and the window alone",
+    "theTest": "1,000 random settled views in each tiny world. Each is reached by three routes: travel and then set the date, set the date and then travel, and open the link. Repeat for today's date and in reverse",
+    "runsOn": "Any machine for plans. Software chip for a sample of pictures",
+    "passesWhen": "The plans are equal field by field: the same ids, dates, phases, levels and marks of evidence. On one stack, at least 99.9% of pixels are within one step in 8 bits. Nothing depends on what was held before",
+    "firstMustPass": "Part 1a",
+    "views": 1000,
+    "routes": 3,
+    "samePercent": 99.9,
+    "withinSteps": 1,
+    "bits": 8
+  },
+  "2": {
+    "promise": "The visitor is never lost",
+    "theTest": "Every interval of date and scale of a tiny world, cut at every start and end. Then 10,000 changes of date, choice and width at once, and every start and end one tick before, on and after. Include the first date, the smallest width, the gaps where only a diagram stands, and the present instant",
+    "runsOn": "Any machine",
+    "passesWhen": "No date or width was changed for the person. No thing that is not there was shown as there. No piece was left without a state. No neighbour was chosen in place of the chosen thing. The angles return when the chosen thing exists again",
+    "firstMustPass": "Part 1a",
+    "changes": 10000
+  },
+  "3": {
+    "promise": "Always in, always out",
+    "theTest": "The cook cuts date and scale at every start and end, and looks in every piece. Then a sweep from the top of the ruler to the bottom at 100 random things and dates, settled",
+    "runsOn": "Any machine",
+    "passesWhen": "Every piece holds a true picture, typical ground, a labelled diagram, or a plain \"nothing here\". No tile is stretched beyond four times its size. A planted hole one tick long and one step of zoom wide is found",
+    "firstMustPass": "Part 1a for cover. Part 1b for the sweep",
+    "sweeps": 100,
+    "stretchTimes": 4
+  },
+  "4": {
+    "promise": "A crossing matches, in scale and in time",
+    "theTest": "tools/prove draws both sides of every sort of crossing and compares outline, place and brightness. Each is filmed going in, coming out, with its tiles arriving late, and with the date run forward and back across every birth, end and change of stage, at three widths",
+    "runsOn": "Software chip. Laptops for the films",
+    "passesWhen": "A jump of 0.25 pixel or less at the handover. A pinned point drifts 0.1 pixel or less. Light agrees within 2%. No light is counted twice, and nothing hidden is drawn in front",
+    "firstMustPass": "Part 1a for one crossing in scale and one in time. Part 1c for every row",
+    "widths": 3,
+    "jumpPixels": 0.25,
+    "driftPixels": 0.1,
+    "lightPercent": 2
+  },
+  "5": {
+    "promise": "A parent stands alone",
+    "theTest": "Withhold every page of the Earth and run the Solar System. Repeat with a moon crossing the planet, a body that throws a shadow without being chosen, and the flash of a collision. Then choose the planet when it is 32, 128, 192 and 256 pixels across",
+    "runsOn": "Any machine for requests. Software chip for pictures",
+    "passesWhen": "Nothing of an unchosen inside is asked for. The mark, the light and the shadow are right. A late choice always has a dated picture to show",
+    "firstMustPass": "Part 1a",
+    "chosenAtPixels": [32, 128, 192, 256]
+  },
+  "6": {
+    "promise": "Time is exact, and any date opens directly",
+    "theTest": "10,000 random dates, and every birth and end one tick before, on and after, checked against a search through everything. Day arithmetic across day 0, the first day of the block and the present instant. A finer clock whose place on the main line has a doubt",
+    "runsOn": "Any machine",
+    "passesWhen": "Every answer equals the search. No date is ever held as one decimal number. Nothing is replayed from the beginning",
+    "firstMustPass": "Change 2 for time. Part 1a for the rest",
+    "dates": 10000
+  },
+  "7": {
+    "promise": "There is always something true to draw",
+    "theTest": "Cut the line for 2 s during a zoom and a change of date together. Lose a page that others need, reverse, deliver a packet that is out of date, return a wrong or cut-short answer, and overflow the list of things to draw",
+    "runsOn": "Any machine, then software chip",
+    "passesWhen": "No hole, and nothing from another age or another release. Input is never blocked, and memory stays inside the room. After a cold jump with nothing held, the view shows a plain \"not here yet\" with the ruler and the date right",
+    "firstMustPass": "Part 1a",
+    "cutSeconds": 2
+  },
+  "8": {
+    "promise": "The room is fixed",
+    "theTest": "Every journey of the rig, with the engine's own count of what it holds",
+    "runsOn": "Any machine, then laptops",
+    "passesWhen": "Two things in detail at most. The count never passes the limits for the chip and for the page. The only parent is never dropped. The same inputs give the same choice of what is held",
+    "firstMustPass": "Part 1a",
+    "thingsInDetail": 2
+  },
+  "9": {
+    "promise": "Nothing waits",
+    "theTest": "A rule in the checks forbids waiting on the network, on a shader or on the chip on the path of a picture. A run with data and shaders made slow backs it",
+    "runsOn": "Any machine for the rule. Software chip for the run",
+    "passesWhen": "No picture is late because something was waited for. A shader that is not built yet is replaced by the plain look of its kind",
+    "firstMustPass": "Part 1a"
+  },
+  "10": {
+    "promise": "Everything is an action",
+    "theTest": "A scan of the site for calls into the engine. A person's session, recorded and replayed as actions",
+    "runsOn": "Any machine",
+    "passesWhen": "The site calls nothing but act. The replay gives equal settled plans",
+    "firstMustPass": "Part 1c"
+  },
+  "11": {
+    "promise": "The universe tells what it shows",
+    "theTest": "A panel built only on the notices and the actions. A listener that takes a second to answer. A fault that holds the page's thread for a second",
+    "runsOn": "Software chip, then laptops",
+    "passesWhen": "The panel stays in step with the picture. A slow listener makes no picture late. With the page's thread held, pictures go on and input waits. No listener acts on an answer from an older picture or another release",
+    "firstMustPass": "Part 1a in plain form. Part 1c in full"
+  },
+  "12": {
+    "promise": "Any pace can be drawn",
+    "theTest": "Named stretches of a system's life at a million years a second. Four fixtures with exact answers: a wheel, an orbit, a lamp behind a door, smoke across a bright source, swept through 59, 60, 61 and 119 cycles a second, forward and backward",
+    "runsOn": "Software chip, then laptops",
+    "passesWhen": "Nothing flickers or runs backwards. The cost stays inside the limits. Each fixture matches its exact answer, with light within 5%. A lamp that shines only behind a closed door adds nothing",
+    "firstMustPass": "Part 1c",
+    "cyclesPerSecond": [59, 60, 61, 119],
+    "lightPercent": 5
+  },
+  "13": {
+    "promise": "What sits on top needs nothing new",
+    "theTest": "A Spotlight, a lens and a story are built in the site with the notices and the actions alone",
+    "runsOn": "Any machine",
+    "passesWhen": "Nothing under engine/ changed for them. Any input stops a story within one picture",
+    "firstMustPass": "Part 1c in plain form. Milestone 2 in full"
+  },
+  "14": {
+    "promise": "The engine names nothing",
+    "theTest": "A scan for ids from the block, and a scan of engine/ for lengths, years and angles not read from the release. The second, made-up world. Rename every name and id in the first world. Take out any one top thing. Add and then remove a happening",
+    "runsOn": "Any machine",
+    "passesWhen": "No id and no number of our world is in the code. The second world passes every test unchanged. Renaming gives equal plans. Adding and removing changes exactly the pages that the cook's record of dependencies predicts",
+    "firstMustPass": "Change 1 for the scans. Part 1a for the worlds. Part 1c in full"
+  },
+  "15": {
+    "promise": "Change costs only what changes",
+    "theTest": "Drag the date through the busiest century of a made-up town of 100,000 lives",
+    "runsOn": "Any machine",
+    "passesWhen": "Only the short bands are fetched. What stayed is not fetched again while it is held. Any date opens from a few pages, one for each band",
+    "firstMustPass": "Part 1c",
+    "lives": 100000
+  },
+  "16": {
+    "promise": "It is on time",
+    "theTest": "Four 20-minute journeys after warm-up, at 60 pictures a second, on each measure laptop, with synthetic content at the full proposed weight. From milestone 2, with the site on top. 100 cold starts for each pair of laptop and browser",
+    "runsOn": "Laptops",
+    "passesWhen": "Every limit of limits.md. A laptop that cannot hold them reports the lower quality it can hold, as a result of its own",
+    "firstMustPass": "The exit of every part from 1a",
+    "journeys": 4,
+    "minutesEach": 20,
+    "picturesPerSecond": 60,
+    "coldStarts": 100
+  },
+  "17": {
+    "promise": "What is shown says how sure it is",
+    "theTest": "For 1,000 random pixels of settled views, ask what is there",
+    "runsOn": "Software chip",
+    "passesWhen": "Each answer is a source with its rights, or one of the marks: an example, typical, slowed, untested. Unknown, typical and measured stay distinct. Every mark is on the list of photographs",
+    "firstMustPass": "Part 1b",
+    "pixels": 1000
+  },
+  "18": {
+    "promise": "Nothing flashes",
+    "theTest": "A flash meter over every journey of the rig and every story the site ships. Day and night at a town at every pace from an hour a second to a year a second",
+    "runsOn": "Software chip, then laptops",
+    "passesWhen": "Brightness over a quarter of the picture never alternates more than three times a second, at any pace",
+    "firstMustPass": "Part 1c",
+    "overShare": 0.25,
+    "timesPerSecond": 3
+  },
+  "19": {
+    "promise": "A lost device comes back",
+    "theTest": "Lose the device in mid-journey",
+    "runsOn": "Software chip, then laptops",
+    "passesWhen": "The same view returns within 3 s of getting a device again",
+    "firstMustPass": "Part 1a",
+    "withinSeconds": 3
+  },
+  "20": {
+    "promise": "Lines and places hold still",
+    "theTest": "The moving town, and then the town tile, zoomed slowly through its changes of band, with a low Sun and with tiles arriving late",
+    "runsOn": "Laptops, and software chip for the counts",
+    "passesWhen": "Strokes stray 0.5 pixel or less for 95% of cases. None jumps more than 1 pixel without a cause that the plan explains. A pinned point drifts 0.1 pixel or less. No side of a thing that the fixed view forbids is ever shown",
+    "firstMustPass": "Milestone 0 on the moving town. Part 1b on the town tile",
+    "strayPixels": 0.5,
+    "forPercent": 95,
+    "jumpPixels": 1,
+    "driftPixels": 0.1
+  },
+  "21": {
+    "promise": "A link outlives a correction and a removal",
+    "theTest": "Cook a release and make links. Cook a second with one correction, one removal and one withdrawal",
+    "runsOn": "Any machine",
+    "passesWhen": "Each link opens the same view in the second release. Where what it shows was corrected, removed or withdrawn, it says so, and a thing that is gone opens what lies round it",
+    "firstMustPass": "Milestone 2"
+  },
+  "22": {
+    "promise": "The cook repeats itself",
+    "theTest": "Cook both tiny worlds on two machines. Cook, change one recipe, cook again, and compare with a clean cook",
+    "runsOn": "Any machine",
+    "passesWhen": "The same inputs give the same page names. A partial cook gives exactly what a clean cook gives",
+    "firstMustPass": "Part 1a"
+  },
+  "23": {
+    "promise": "Any page is two requests away",
+    "theTest": "The cook reads the directory of both tiny worlds",
+    "runsOn": "Any machine",
+    "passesWhen": "From the root, every page is reached in at most two requests one after another. The first page of a thing just chosen needs one, and is 128 KiB or less",
+    "firstMustPass": "Part 1a",
+    "requests": 2,
+    "firstPageRequests": 1,
+    "firstPageKiB": 128
+  }
+}

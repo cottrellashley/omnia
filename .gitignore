@@ -7,6 +7,9 @@ coverage/
 # Cooked pages are built, and never committed
 /cooked/
 
+# Worktrees that an agent makes inside the repository
+/.claude/worktrees/
+
 # Files left by editors and systems
 .DS_Store
 Thumbs.db

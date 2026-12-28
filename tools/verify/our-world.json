@@ -1,0 +1,112 @@
+[
+  {
+    "what": "the radius of the Earth",
+    "between": [6356.7, 6378.2],
+    "in": { "km": 1, "m": 1000 }
+  },
+  {
+    "what": "the width of the Earth",
+    "between": [12713.4, 12756.4],
+    "in": { "km": 1, "m": 1000 }
+  },
+  {
+    "what": "the way round the Earth",
+    "between": [40007.8, 40075.1],
+    "in": { "km": 1, "m": 1000 }
+  },
+  {
+    "what": "half of the way round the Earth",
+    "between": [20003.9, 20037.6],
+    "in": { "km": 1, "m": 1000 }
+  },
+  {
+    "what": "the radius of the Moon",
+    "between": [1736, 1738.2],
+    "in": { "km": 1, "m": 1000 }
+  },
+  {
+    "what": "the radius of the Sun",
+    "between": [695500, 696500],
+    "in": { "km": 1, "m": 1000 }
+  },
+  {
+    "what": "the distance from the Earth to the Moon",
+    "between": [384399, 385001],
+    "in": { "km": 1, "m": 1000 }
+  },
+  {
+    "what": "the distance from the Earth to the Sun",
+    "between": [149590000, 149610000],
+    "in": { "km": 1, "m": 1000 }
+  },
+  {
+    "what": "a light year, which is counted in years of the Earth",
+    "between": [9460000000000, 9461000000000],
+    "in": { "km": 1, "m": 1000 }
+  },
+  {
+    "what": "a parsec, which is counted from the path of the Earth",
+    "between": [30850000000000, 30870000000000],
+    "in": { "km": 1, "m": 1000 }
+  },
+  {
+    "what": "the length of the year on the Earth",
+    "between": [365, 366],
+    "in": { "days": 1, "hours": 24, "minutes": 1440, "s": 86400, "ms": 86400000, "ns": 86400000000000 }
+  },
+  {
+    "what": "the time that the Earth takes to turn once",
+    "between": [86164, 86164.2],
+    "in": { "s": 1, "ms": 1000, "ns": 1000000000 }
+  },
+  {
+    "what": "the length of a day, which is told by contract/time for a date and by a recipe for a body",
+    "between": [86400, 86400],
+    "in": { "s": 1, "ms": 1000, "ns": 1000000000 }
+  },
+  {
+    "what": "how fast the Earth turns",
+    "between": [0.0000729, 0.00007293],
+    "in": { "radians a second": 1 }
+  },
+  {
+    "what": "the lean of the axis of the Earth",
+    "between": [23.4, 23.5],
+    "in": { "degrees": 1, "radians": 0.017453292519943295 }
+  },
+  {
+    "what": "the age of the universe",
+    "between": [13700000000, 13900000000],
+    "in": { "years": 1, "days": 365.25, "s": 31557600 }
+  },
+  {
+    "what": "the age of the Earth",
+    "between": [4500000000, 4600000000],
+    "in": { "years": 1, "days": 365.25, "s": 31557600 }
+  },
+  {
+    "what": "the bottom of the ruler, the Planck length",
+    "between": [1.6e-35, 1.62e-35],
+    "in": { "m": 1 }
+  },
+  {
+    "what": "the top of the ruler, the width of the observable universe",
+    "between": [8.7e26, 8.9e26],
+    "in": { "m": 1, "light years": 1.057e-16 }
+  },
+  {
+    "what": "half of the width of the observable universe",
+    "between": [4.35e26, 4.45e26],
+    "in": { "m": 1, "light years": 1.057e-16 }
+  },
+  {
+    "what": "day 0 of our own world, 1 January 2000",
+    "between": [10957, 10957],
+    "in": { "days since 1970": 1, "s since 1970": 86400, "ms since 1970": 86400000 }
+  },
+  {
+    "what": "day 0 of our own world, 1 January 2000",
+    "between": [2451544.5, 2451545],
+    "in": { "days in the count of astronomers": 1 }
+  }
+]

@@ -6,7 +6,7 @@ This repository is its engine: a purpose-built engine for space, scale and time,
 
 ## Where it stands
 
-**Nothing is built yet.** The repository holds the complete plan: what the owner requires, the design, the order of work, the tests that end each step, and the first thirteen changes written out. No speed in it has been measured, and every limit is a proposal.
+**The engine is not built yet.** The repository holds the complete plan: what the owner requires, the design, the order of work, the tests that end each step, and the first thirteen changes written out. It also holds the one command that every change must pass. No speed in it has been measured, and every limit is a proposal.
 
 The design was reviewed on 27 December 2026 by three independent reviewers. All three said: start after ten blocking fixes. Those fixes are applied, and [docs/review/](docs/review/README.md) holds the reviews.
 

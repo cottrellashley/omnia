@@ -1,6 +1,6 @@
 # The pages of the plan
 
-Everything a builder needs is in this folder. Nothing here has been built or measured.
+Everything a builder needs is in this folder. [status.md](status.md) says what has been built and measured.
 
 ## Read in this order
 

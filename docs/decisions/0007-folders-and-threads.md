@@ -1,7 +1,7 @@
 # D-0007: Corrected folder lines, and one engine worker that owns the canvas
 
 - Date: 28 December 2026
-- Status: accepted. The choice of thread is confirmed or reversed by the rig's trial in milestone 0
+- Status: accepted. The choice of thread is confirmed or reversed by the rig's trial in milestone 0. [D-0014](0014-the-one-command.md) adds two rows to the table of folders
 - Decided by: the designer
 - Raised by: review, blocking fix 5 (all three reviewers)
 

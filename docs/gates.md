@@ -4,7 +4,7 @@ One gate for each of the twenty-three promises in [design.md](design.md). A gate
 
 **Every pass mark here is a proposal.** Most were taken from the second design of 27 December 2026. None has been tried. A mark changes only by a decision note.
 
-Change 1 turns this page into a file that the tests read, so that a gate cannot pass in the code and fail on this page.
+The tests read these marks from `tests/gates.json`, which is made from this page. The one command fails if the two differ, so that a gate cannot pass in the code and fail on this page.
 
 ## Where a gate runs
 

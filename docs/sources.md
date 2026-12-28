@@ -36,6 +36,15 @@ These are not in the repository. The repository is public, and they are the owne
 | [GitHub-hosted runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) and [larger runners](https://docs.github.com/en/actions/reference/runners/larger-runners), GitHub Docs | The standard hosted Macs list no graphics chip |
 | [macOS Tahoe is compatible with these computers](https://support.apple.com/en-mz/122867), Apple, 14 September 2026 | An M1 MacBook Air runs macOS 26 |
 
+## Public sources for the tools
+
+The agent that built [change 0001](changes/0001-repository-and-checks.md) read these on 28 December 2026.
+
+| Source | Used for |
+|---|---|
+| [Announcing TypeScript 7.1 Beta](https://devblogs.microsoft.com/typescript/announcing-typescript-7-1-beta/), Microsoft, 20 October 2026 | TypeScript offers its own reading of code to other programs, as a preview |
+| [actions/checkout](https://github.com/actions/checkout) and [actions/setup-node](https://github.com/actions/setup-node), GitHub | The versions that the workflow uses |
+
 ## Public sources that the reviewers read
 
 The reviewers read these on 27 December 2026 and cite them in [review/](review/README.md). The designer has not read them again.

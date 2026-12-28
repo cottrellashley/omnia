@@ -1,0 +1,35 @@
+{
+  "mayUse": {
+    "contract": [],
+    "limits": [],
+    "kit": ["contract"],
+    "cook": ["contract", "kit", "limits"],
+    "engine/act": ["contract"],
+    "engine/plan": ["contract"],
+    "engine/brain": ["contract", "limits", "engine/plan"],
+    "engine/gpu": [],
+    "engine/load": ["contract", "limits", "engine/gpu", "engine/plan"],
+    "engine/stages": ["contract", "kit", "engine/gpu", "engine/plan"],
+    "engine/shared": ["contract", "kit", "engine/gpu", "engine/plan"],
+    "engine/draw": ["engine/gpu", "engine/stages", "engine/shared", "engine/plan"],
+    "engine/run": ["engine"],
+    "content": ["contract"],
+    "top": ["contract"],
+    "apps/omnia": ["engine/act", "contract", "limits", "top"],
+    "apps/bench": ["engine", "contract", "limits"],
+    "apps/rig": ["engine", "contract", "limits"],
+    "tools/prove": ["cook", "engine", "kit", "contract", "limits"],
+    "tools/verify": [],
+    "tests": ["*"],
+    "docs": []
+  },
+  "dataOnly": ["limits", "content", "top"],
+  "lines": [
+    "Content never uses the engine, and never refers to what is told on top of it.",
+    "A stage never uses another stage.",
+    "The brain never touches the chip.",
+    "The site, and everything built on top, reaches the engine only through act.",
+    "The cook never uses the engine. Only tools/prove joins them.",
+    "Only engine/run joins the parts of the engine."
+  ]
+}
