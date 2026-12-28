@@ -3,9 +3,7 @@ import type { Table } from '../plan/room.ts';
 
 /**
  * The pages of one role, each in a slot of its own. The table of the brain settles which of them goes out for another.
- *
- * Nothing is drawn before change 0012, so a slot holds the page itself. The pools of the chip come behind the same
- * interface.
+ * What goes to the chip stands there in the slot of the same number.
  */
 export class Pool<Page> {
   readonly #table: Table;
@@ -25,9 +23,18 @@ export class Pool<Page> {
     return this.#table.slotOf(key) !== undefined;
   }
 
+  slotOf(key: string): number | undefined {
+    return this.#table.slotOf(key);
+  }
+
   get(key: string): Page | undefined {
-    const slot = this.#table.slotOf(key);
+    const slot = this.slotOf(key);
     return slot === undefined ? undefined : this.#slots[slot]?.page;
+  }
+
+  /** All that are held, by their slots. */
+  get all(): readonly { readonly key: string; readonly page: Page }[] {
+    return this.#slots;
   }
 
   /** Starts a picture. What it rests on stays for as long as it stands, and so does what is used from now on. */

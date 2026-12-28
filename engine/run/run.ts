@@ -74,7 +74,7 @@ function runVisit(port: MessagePort, { first, size: opened, picture }: Opening, 
     const known = { release, moves, wayTo: (id: string) => parts.wayTo(id) };
     const next = nextVisit(visit, { asked, size, ...time }, known);
     const { view, run } = next.visit;
-    const quality: Quality = { ...size, pictures: time.aSecond };
+    const quality: Quality = { ...parts.drawnAt(size), pictures: time.aSecond };
     const isAsBefore = shown !== undefined && view === shown.view && isSame(quality, shown.quality);
     let notice: Notice | undefined;
     if (view && (!isAsBefore || hasNews || next.done.length > 0)) {
