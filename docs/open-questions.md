@@ -1,6 +1,6 @@
 # Questions for the owner
 
-Six things are needed from the owner and cannot be assumed. Twenty-seven more choices have an answer that the design has taken as assumed, so that work can begin. Any of them can be changed by a word from the owner.
+Six things are needed from the owner and cannot be assumed. Twenty-eight more choices have an answer that the design has taken as assumed, so that work can begin. Any of them can be changed by a word from the owner.
 
 An agent reads this page before it starts. It asks the owner before building anything in the column "Ask before".
 
@@ -21,7 +21,7 @@ Until N1 to N3 are done, an agent can still build and test everything that needs
 
 ## Answers taken as assumed
 
-Questions 1 to 8 shape the blocking fixes of the review, and each was shown to the owner with this answer on 27 December 2026. Questions 9 to 20 came from the reviews as well. Questions 21 to 24 are recommendations of the first design that the owner has not yet confirmed. Question 25 came from change 0002, question 26 from change 0003, and question 27 from a search for faults.
+Questions 1 to 8 shape the blocking fixes of the review, and each was shown to the owner with this answer on 27 December 2026. Questions 9 to 20 came from the reviews as well. Questions 21 to 24 are recommendations of the first design that the owner has not yet confirmed. Question 25 came from change 0002, question 26 from change 0003, and questions 27 and 28 from a search for faults.
 
 | No. | Question | Answer taken | Where it lands | If the owner answers differently | Ask before |
 |---|---|---|---|---|---|
@@ -52,6 +52,7 @@ Questions 1 to 8 shape the blocking fixes of the review, and each was shown to t
 | 25 | How does the site word a date for a visitor? | As people say it: 9 March 120, 44 BC, 300 million years ago. The exact form, such as 0120-03-09 14:30, is for recipes and for typing a date | D-0015 | Only the site changes | Milestone 2 |
 | 26 | When somebody zooms in on a planet that leans, does the picture turn until the planet's north is at the top? | Yes, gently on the way in, so that north is at the top before the map can be read. A click alone turns nothing | Design, "The view", the sixth rule of the frames. D-0017 | The planet keeps its lean in the picture, and north is at the top only on the ground | Change 13 |
 | 27 | After a click on something that moves, what keeps its place in the picture while time runs? | The thing that was clicked. What was chosen before it moves away | Design, "How a person moves". D-0041 | What was chosen before keeps its place until the person zooms | Change 11 |
+| 28 | What does somebody see who opens a link that asks for what is not there: a date after the present, a width off the ruler, or a thing that Omnia does not have? | The first view, with a line that says in plain words what was wrong with the link | Design, "The view". D-0043 | The nearest view that can be shown opens instead, with the same line | Change 11 |
 
 ## How an answer is recorded
 

@@ -27,13 +27,16 @@ test('a view is written so that a person can read most of it', () => {
   expect(readLink(LINK)).toEqual({ value: VIEW });
 });
 
-test('10,000 random views go to a link and back unchanged', () => {
+test('10,000 random views go to a link and back unchanged, whatever order its words stand in', () => {
   const views = randomViews(3n, 10_000);
   expect(views).toHaveLength(10_000);
   for (const view of views) {
-    const { value } = readLink(linkOf(view));
-    // A plain comparison first, because the test's own is slow.
-    if (JSON.stringify(value) !== JSON.stringify(view)) expect(value).toEqual(view);
+    const link = linkOf(view);
+    for (const words of [link, link.split('&').toReversed().join('&')]) {
+      const { value } = readLink(words);
+      // A plain comparison first, because the test's own is slow.
+      if (JSON.stringify(value) !== JSON.stringify(view)) expect(value).toEqual(view);
+    }
   }
 });
 
@@ -44,9 +47,7 @@ test('a link opens on a still', () => {
 
 test('a link leaves alone what it does not know, and reads its words in any order', () => {
   const words = LINK.split('&').toReversed();
-  // The names of layers and of marks keep the order that they stand in.
-  const { value } = readLink(`?from=a-friend&${words.join('&')}`);
-  expect(value).toEqual({ ...VIEW, layers: VIEW.layers.toReversed() });
+  expect(readLink(`?from=a-friend&${words.join('&')}`)).toEqual({ value: VIEW });
 });
 
 test.for([
@@ -73,6 +74,7 @@ test.for([
     '"away" is "6e21,0.25,-0.5,-45". Give a record with "since", "by" and "turned".',
   ],
   [LINK.replace('3e22,-45', '3e22,-181'), '"turned" is -181. Give degrees, from -180 to 180.'],
+  [`${LINK}&layer=borders`, '"borders" is given twice here. Keep one of the two.'],
 ] as [link: string, said: string][])('the link "%s" is refused in plain words', ([link, said]) => {
   expect(readLink(link).faults?.map((fault) => fault.said)).toContain(said);
 });

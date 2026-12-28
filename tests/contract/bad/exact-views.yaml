@@ -33,3 +33,19 @@ away:
   turned: 270 # says: "turned" is 270. Give degrees, from -180 to 180.
 width: 1
 date: { day: 0, nanoseconds: 0 }
+
+---
+# A layer that is named twice, and a mark that is made twice. One thing can have two marks of different styles
+release: bad
+chosen: block:bad/x
+angles: { stars: [0, 0] }
+width: 1
+date: { day: 0, nanoseconds: 0 }
+layers:
+  - votes
+  - borders
+  - votes # says: "votes" is given twice here. Keep one of the two.
+marks:
+  - { thing: block:bad/x, style: ring }
+  - { thing: block:bad/x, style: glow }
+  - { thing: block:bad/x, style: ring } # says: {"thing":"block:bad/x","style":"ring"} is given twice here. Keep one of the two.

@@ -1,29 +1,43 @@
 import type { Id } from '../names.ts';
 import type { Path } from '../reading.ts';
 import type { Terms } from '../release.ts';
+import type { Thing } from '../things.ts';
 import { compareDates } from '../time/dates.ts';
 import type { Life } from '../time/life.ts';
 import { keepsWithin } from './lives.ts';
-import { type Faults, type Held, type Records, thingsById, viewsIn } from './records.ts';
+import { type Faults, type Held, type Records, thingsById } from './records.ts';
 
-/** Whose ground it is that something lies on, and when that ground is there. */
+/** Whose ground it is that something lies on, by the place of each thing and by which of them are balls. */
+export function groundsOf(
+  things: ReadonlyMap<Id, Pick<Thing, 'place' | 'parent'>>,
+  isBall: (id: Id) => boolean,
+) {
+  /** Whether a thing lies on the ground of another. One without a place of its own lies where its parent does. */
+  function isOnGround(id: Id): boolean {
+    const { place, parent } = things.get(id) ?? {};
+    return place ? 'ground' in place : parent !== undefined && isOnGround(parent);
+  }
+  /** The body whose ground is meant where something lies on a thing: its own, or that of the body under it. */
+  function under(id: Id): Id | undefined {
+    const { place, parent } = things.get(id) ?? {};
+    if (isBall(id) && !isOnGround(id)) return id;
+    const isInSpace = place !== undefined && !('ground' in place);
+    return isInSpace || parent === undefined ? undefined : under(parent);
+  }
+  return { isOnGround, under };
+}
+
+/** The grounds of a world: whose each is, when it is there, and which plates it has. */
 export function groundsIn(records: Records) {
   const byId = thingsById(records);
   const balls = new Map(
     records.parts.flatMap(({ value }) => (value.kind === 'body' ? [[value.of, value] as const] : [])),
   );
-  /** Whether a thing lies on the ground of another. One without a place of its own lies where its parent does. */
-  function isOnGround(id: Id): boolean {
-    const { place, parent } = byId.get(id) ?? {};
-    return place ? 'ground' in place : parent !== undefined && isOnGround(parent);
-  }
-  /** The body whose ground is meant where something lies on a thing: its own, or that of the body under it. */
-  function under(id: Id): Id | undefined {
-    const { place, parent } = byId.get(id) ?? {};
-    if (balls.has(id) && !isOnGround(id)) return id;
-    const isInSpace = place !== undefined && !('ground' in place);
-    return isInSpace || parent === undefined ? undefined : under(parent);
-  }
+  const plates = new Set(
+    records.parts.flatMap(({ value }) => {
+      return value.kind === 'map on a globe' ? value.plates.map(({ name }) => `${name} of ${value.of}`) : [];
+    }),
+  );
   /** From the first phase of a body on, for as long as its ball is there. */
   function lifeOfGround(body: Id): Life | undefined {
     const ball = balls.get(body);
@@ -31,7 +45,12 @@ export function groundsIn(records: Records) {
     const start = ball?.phases[0]?.date;
     return life && start && compareDates(life.start.date, start.date) < 0 ? { ...life, start } : life;
   }
-  return { isOnGround, under, lifeOfGround, ballOf: (body?: Id) => balls.get(body ?? '') };
+  return {
+    ...groundsOf(byId, (id) => balls.has(id)),
+    lifeOfGround,
+    ballOf: (body?: Id) => balls.get(body ?? ''),
+    hasPlate: (body: Id, plate: string) => plates.has(`${plate} of ${body}`),
+  };
 }
 
 /** Something on the ground of a thing, with the way to its place in the recipe and the way to its life. */
@@ -132,26 +151,16 @@ export function* roundGlobes(records: Records): Faults {
   }
 }
 
-/** A plate that is named is on a map of the body that is meant. */
+/** The plate that carries a thing is on a map of the body that the thing lies on. */
 export function* onPlates(records: Records): Faults {
-  const { under } = groundsIn(records);
-  const plates = new Set(
-    records.parts.flatMap(({ value }) => {
-      return value.kind === 'map on a globe' ? value.plates.map(({ name }) => `${name} of ${value.of}`) : [];
-    }),
-  );
-  function* onPlate(held: Held<unknown>, path: Path, on: Id, plate: string | undefined): Faults {
-    const body = under(on);
-    if (plate === undefined || body === undefined || plates.has(`${plate} of ${body}`)) return;
-    const said = `No map of "${body}" has a plate "${plate}". Correct the name, or describe it on a map.`;
-    yield held.wrong(path, said);
-  }
+  const { under, hasPlate } = groundsIn(records);
   for (const held of records.things) {
     const { place, parent = '' } = held.value;
-    if (place && 'ground' in place) yield* onPlate(held, ['place', 'plate'], parent, place.plate);
-  }
-  for (const { held, path, view } of viewsIn(records)) {
-    yield* onPlate(held, [...path, 'pin', 'rides', 'plate'], view.chosen, view.pin.rides?.plate);
+    if (!place || !('ground' in place) || place.plate === undefined) continue;
+    const body = under(parent);
+    if (body === undefined || hasPlate(body, place.plate)) continue;
+    const said = `No map of "${body}" has a plate "${place.plate}". Correct the name, or describe it on a map.`;
+    yield held.wrong(['place', 'plate'], said);
   }
 }
 

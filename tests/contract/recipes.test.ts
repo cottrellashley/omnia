@@ -47,6 +47,14 @@ test('what is missing is told on the line of what should hold it', () => {
   expect(ball?.lineOf(['names', 7])).toBe(3);
 });
 
+test('an entry of a list is found by its place, and a word also by itself', () => {
+  const [list] = readRecipes('words:\n  - sea\n  - ice\nnumbers:\n  - 1\n  - 0\n').recipes;
+  expect(list?.lineOf(['words', 1])).toBe(3);
+  expect(list?.lineOf(['words', 'ice'])).toBe(3);
+  expect(list?.lineOf(['numbers', 0])).toBe(5);
+  expect(list?.lineOf(['numbers', 1])).toBe(6);
+});
+
 test('lines are counted the same where each ends in the way of Windows', () => {
   const [ball] = readRecipes(TWO.replaceAll('\n', '\r\n')).recipes;
   expect(ball?.lineOf(['life', 'start'])).toBe(8);

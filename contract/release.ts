@@ -11,6 +11,8 @@ import { type View, viewIn } from './view.ts';
 export interface Release {
   readonly name: string;
   readonly calendar: CalendarOfRelease;
+  /** The instant at which the root of its tree starts. No date of a view is earlier. */
+  readonly start: ExactDate;
   /** The instant that it calls now. Nothing in it is later. */
   readonly present: ExactDate;
   readonly ruler: Ruler;
@@ -21,6 +23,9 @@ export interface Release {
   /** What a visitor sees before doing anything. */
   readonly firstView: View;
 }
+
+/** What the recipe of a release says. When it starts, and which clocks it has, is written in other recipes. */
+export type ReleaseInRecipe = Omit<Release, 'start' | 'clocks'>;
 
 /** The two ends of the zoom, as widths in metres. */
 export interface Ruler {
@@ -51,9 +56,9 @@ export const terms: Reader<Terms> = (given) => {
   };
 };
 
-/** Reads the recipe of a release. Its clocks are written in the happenings that carry them, and join it later. */
-export function release(terms: Terms): Reader<Omit<Release, 'clocks'>> {
-  return record<Omit<Release, 'clocks'>>({
+/** Reads the recipe of a release. */
+export function release(terms: Terms): Reader<ReleaseInRecipe> {
+  return record<ReleaseInRecipe>({
     name: { field: 'release', reader: name },
     calendar,
     present: instant(terms),
