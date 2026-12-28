@@ -167,7 +167,7 @@ export function pretendLaptop(truth: Truth): Pretend {
     lost: new Promise((answer) => {
       lose = answer;
     }),
-    queue: { submit, onSubmittedWorkDone: heard },
+    queue: { submit, onSubmittedWorkDone: heard, writeBuffer() {} },
     createQuerySet: (): Stamps => new Map(),
     createTexture: ({ size, format }: Pick<GPUTextureDescriptor, 'size' | 'format'>) => {
       return { createView: () => ({ size, format }), destroy() {} };

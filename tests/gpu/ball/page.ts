@@ -12,26 +12,38 @@ declare global {
   var ball: BallPage;
 }
 
-const canvas = document.querySelector('canvas') as HTMLCanvasElement;
-canvas.width = innerWidth;
-canvas.height = innerHeight;
-
 /** The one setting: ?thread=page draws from the page, and anything else from a worker. */
-const port =
-  new URLSearchParams(location.search).get('thread') === 'page'
-    ? startInPage(canvas, runBall)
-    : startInWorker(canvas, new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }));
+const isInPage = new URLSearchParams(location.search).get('thread') === 'page';
+const happened: Happened[] = [];
+let port = start(document.querySelector('canvas') as HTMLCanvasElement);
+
+function start(canvas: HTMLCanvasElement): MessagePort {
+  canvas.width = innerWidth;
+  canvas.height = innerHeight;
+  if (isInPage) return hear(startInPage(canvas, runBall), () => {});
+  const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+  return hear(startInWorker(canvas, worker), () => {
+    // After a breakdown of the graphics process no refresh comes to this worker, and its canvas stays empty (D-0051).
+    worker.terminate();
+    const fresh = canvas.cloneNode() as HTMLCanvasElement;
+    canvas.replaceWith(fresh);
+    port = start(fresh);
+  });
+}
+
+/** Writes down all that the thread tells. */
+function hear(port: MessagePort, onLost: () => void): MessagePort {
+  port.onmessage = ({ data }: MessageEvent<Happened>) => {
+    happened.push(data);
+    if ('chip' in data && data.chip === 'lost') onLost();
+  };
+  return port;
+}
 
 globalThis.ball = {
-  loseTheChip: () => ask('lose the chip'),
-  whatHappened: () => {
-    ask('what happened');
-    return new Promise((answer) => {
-      port.onmessage = ({ data }: MessageEvent<Happened[]>) => answer(data);
-    });
+  loseTheChip: () => port.postMessage('lose the chip' satisfies Asked),
+  async whatHappened() {
+    await new Promise(requestAnimationFrame);
+    return happened.splice(0);
   },
 };
-
-function ask(what: Asked): void {
-  port.postMessage(what);
-}

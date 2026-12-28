@@ -5,7 +5,7 @@ export type ChipNotice =
   | { readonly chip: 'open'; readonly about: AboutChip }
   /** The chip is gone, and another is being asked for. */
   | { readonly chip: 'lost'; readonly why: string }
-  /** There is no chip to draw with, so there will be no picture. */
+  /** There is no chip to draw with, and so no picture. One is still asked for, so `open` may follow. */
   | { readonly chip: 'missing'; readonly why: string }
   /** The engine asked the chip for something wrong. The mistake is in the engine, and not in the machine. */
   | { readonly chip: 'misused'; readonly why: string };
@@ -13,7 +13,10 @@ export type ChipNotice =
 export interface KeptChip<Built> {
   /** What was built on the chip. There is nothing before the first chip is open, and while a lost one is replaced. */
   readonly built: Built | undefined;
-  /** A fault that the tests and the rig switch on: the chip is lost, as when its driver breaks down. */
+  /**
+   * A fault that the tests and the rig switch on: the chip is lost, and nothing else. A real breakdown takes the
+   * refreshes and the canvas of a worker as well, and then only the page can help (D-0051).
+   */
   lose(): void;
   close(): void;
 }
@@ -22,6 +25,8 @@ export interface KeptChip<Built> {
 const SOUND = 10_000;
 /** The waits before asking again, in milliseconds. They grow from the first to the longest. */
 const [FIRST_WAIT, LONGEST_WAIT] = [50, 2_000];
+/** How long word of a lost chip may take, in milliseconds. What was being built on it may fail before that. */
+const WORD_OF_LOSS = 200;
 
 /**
  * Opens the chip, and builds on it everything that draws. When the chip is lost, it opens another and builds
@@ -47,23 +52,40 @@ export function keepChip<Built>(
   };
 
   async function keep(): Promise<void> {
-    try {
-      chip = await openChip();
-    } catch (error) {
-      tell({ chip: 'missing', why: wordsOf(error) });
-      return;
-    }
     let wait = 0;
     while (!isClosed) {
+      chip = await openAnother(wait);
+      if (chip === undefined) return;
       const opened = performance.now();
       const why = await buildUntilLost(chip);
       if (isClosed) return;
       tell({ chip: 'lost', why });
       // A chip that is lost again and again is asked for less and less often, so that a poor driver is not driven hard.
       wait = performance.now() - opened > SOUND ? 0 : longer(wait);
-      chip = await openAnother(wait);
     }
-    chip.device.destroy();
+  }
+
+  /**
+   * Asks until there is a chip, or until nobody wants one any more. It may take a moment, for example while a driver
+   * starts anew. The page hears once that there is none: at once where there never was one, and else after some seconds.
+   */
+  async function openAnother(first: number): Promise<Chip | undefined> {
+    let isTold = false;
+    for (let wait = first; ; wait = longer(wait)) {
+      if (wait > 0) await pause(wait);
+      if (isClosed) return undefined;
+      try {
+        const another = await openChip();
+        if (!isClosed) return another;
+        another.device.destroy();
+        return undefined;
+      } catch (error) {
+        const isTime = chip === undefined || wait === LONGEST_WAIT;
+        if (isClosed || isTold || !isTime) continue;
+        isTold = true;
+        tell({ chip: 'missing', why: wordsOf(error) });
+      }
+    }
   }
 
   /** Builds on the chip, and answers only when the chip is lost: with the reason. */
@@ -78,7 +100,8 @@ export function keepChip<Built>(
         tell({ chip: 'open', about });
       }
     } catch (error) {
-      tell({ chip: 'misused', why: wordsOf(error) });
+      const isLost = await Promise.race([lost.then(() => true), pause(WORD_OF_LOSS)]);
+      if (!isLost) tell({ chip: 'misused', why: wordsOf(error) });
     }
     const why = await lost;
     built = undefined;
@@ -86,14 +109,8 @@ export function keepChip<Built>(
   }
 }
 
-/** Asks until there is a chip again. It may take a moment, for example while a driver starts anew. */
-async function openAnother(wait: number): Promise<Chip> {
-  await new Promise((go) => setTimeout(go, wait));
-  try {
-    return await openChip();
-  } catch {
-    return openAnother(longer(wait));
-  }
+function pause(ms: number): Promise<void> {
+  return new Promise((go) => setTimeout(go, ms));
 }
 
 function longer(wait: number): number {

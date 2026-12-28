@@ -37,7 +37,7 @@ Omnia had the central idea already, and reached it without these papers: a tree 
 |---|---|---|
 | **Something stands in the way** | Their camera is at a place, and flies past a planet to reach its moon. Our eye is nowhere, so the planet stays in front and fills the picture | What stands in front goes clear on the way in. D-0081, and question 32 for the owner |
 | **The stars behind a planet** | Through a lens they are there by themselves. In a parallel view the column behind a planet holds no star at all | They are a backdrop, drawn by directions. D-0081, and question 3 for the owner |
-| **A thing that goes from one parent to another** | DSG, section 4.3, moves a spacecraft from the Earth to Jupiter and on to Pluto. In the contract a thing has one parent and one place for its whole life ([D-0017](../decisions/0017-places-up-and-tiles.md)) | Nothing yet. A probe, a moon that is caught and a stone that falls each need it. It has to be settled before version 1 of the contract is frozen, and [status.md](../status.md) lists it |
+| **A thing that goes from one parent to another** | DSG, section 4.3, moves a spacecraft from the Earth to Jupiter and on to Pluto. In the contract a thing has one parent and one place for its whole life ([D-0017](../decisions/0017-places-up-and-tiles.md)) | Nothing yet. A probe, a moon that is caught and a stone that falls each need it. It has to be settled before version 1 of the contract is frozen, and [contract-gaps.md](../contract-gaps.md) lists it, with a mend proposed |
 
 ## Where Omnia goes further
 
