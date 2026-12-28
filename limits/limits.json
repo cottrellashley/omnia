@@ -282,6 +282,12 @@
       "widthPixels": 1280,
       "heightPixels": 720,
       "atMostPages": 20
+    },
+    "directoryOfLives": {
+      "limit": "Pages of the directory that it needs besides, for what stands on the ground",
+      "proposed": "12 or fewer",
+      "howItIsMeasured": "Counted in the same way (D-0130)",
+      "atMostPages": 12
     }
   },
   "content": {

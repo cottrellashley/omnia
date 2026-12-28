@@ -9,59 +9,67 @@
 
 **One thing that stands at one place, from its start to its end, is a stay.** A house is one stay, and the house that is built in its place is another. A stay is a copy of a model, or it has a shape of its own, as a real building has. Both go through the same pages. What never changes, such as a rock, is a stay with a long life.
 
-**A page holds up to 512 stays, and up to 64 KiB of shapes.** It holds the exact date of every start and every end, and each stay names its two by their notches. So the chip compares small whole numbers, and is right to the nanosecond. A stay takes 32 bytes on the chip. Eight of them belong to whoever draws it.
+**A page holds up to 512 stays.** The shapes in it take up to 64 KiB, and have up to 8,192 faces. It holds the exact date of every start and every end, and each stay names its two by their notches. So the chip compares small whole numbers, and is right to the nanosecond. A stay takes 32 bytes on the chip. Eight of them belong to whoever draws it.
 
 **A page serves one tile and one stretch of dates, for stays of like size and like length of life.**
 
-- **By size.** A stay is kept under the finest tile that is 1,024 times as wide as it is large, or a little wider. Only every third level is used, so there is one row of tiles for each eightfold step in size. A picture asks only for the rows of what is large enough to be seen in it.
-- **By length of life.** Each band is eight times as long as the one before. The cook works a band out from the length in nanoseconds alone.
-- **By date, and then by place.** Where a band has too many stays for a page, its stretch of dates is halved. That goes on until a stretch is half as long as the longest life of the band. From there the tile is cut into quarters.
-- **Bands go together** in one page where all that is left fits.
+- **By size.** A stay is kept under the finest tile on which it is no larger than a pixel. That tile is 256 to 512 times as wide as the stay. So each level of tiles keeps what is up to twice as large as what the next one keeps, and a picture asks only for the levels of what is large enough to be seen in it. Where all that is left in a tile fits in one page, whatever its size, it goes into one.
+- **By length of life.** Each band is eight times as long as the one before. The cook works a band out from the length in nanoseconds alone. Where all bands that are left fit in one page, they go into one.
+- **By date, and then by place.** Where a band has too many stays for a page, its stretch of dates is halved. That goes on until a stretch is half as long as the longest life that the band can hold. From there the tile is cut into quarters.
 
 A halving always falls on the same date and a quarter on the same line, whatever is in the block. So one house more changes only the pages that it lies in, and all the others keep their names.
 
-**A page of the directory speaks of one tile and one piece of the dates.** The outside of the body says at which levels anything is kept, how large it is at most, and from when on each piece speaks. So one request leads to the directory, and one more to any page of stays. Where the directory has no page, nothing stands there. The directory also names the models of each page, so that they come along with it.
+**A page of the directory speaks of one tile and one piece of the dates.** It names every page of stays with anything in that tile, from the largest sizes down to those of its own level. So a picture needs the pages of one level and no others. A tile has such a page only where something of its level or a finer one stands in it, and each page says which of its quarters have one. Where there is none, the page of the tile over it holds. The outside of the body says between which levels there are any, and from when on each piece speaks. So the pages of all levels over a place are asked for at once, and any page of stays is two requests away. The directory names the models too, so they come along.
 
 **What is there still has no end in its page.** The present of the release is not written into it. So a later release keeps the pages of all that has not changed.
 
 ## Why
 
-A throwaway script made up a town of 99,411 stays over 2,000 years, and cut it in more than 80 ways. These are counts and not times, so they hold on any machine. In the busiest century 38,303 stays began or ended. All pages held up to 512 stays. The middle of the town lay where four tiles meet, which is the worst place for it.
+A throwaway script made up a town of 99,411 stays over 2,000 years, and a dense city of a million buildings as it stands today. It cut both in more than 100 ways. These are counts and not times, so they hold on any machine.
 
-| Way | Pages in all | Most pages for one stay | The whole town at one date: pages, and stays in them | One street at one date | Through the busiest century, whole town |
+**The town.** 38,303 stays began or ended in its busiest century. The view of the whole town is 1,600 metres wide and shows 1,889 stays at one date. The view of a street is 100 metres wide and shows 94.
+
+| Way | Pages in all | Most pages for one stay | The whole town at one date | A street at one date | The whole town through its busiest century |
 |---|---|---|---|---|---|
-| By place alone, each page for all dates | 427 | 1 | 387, 89,427 | 46, 10,899 | none more |
-| By date and place, no bands, a page for 128 years or more | 529 | 6 | 66, 13,466 | 12, 3,079 | 105, 30,083 |
-| By date and place, no bands, a page for 32 years or more | 876 | 10 | 38, 5,742 | 9, 2,442 | 130, 23,891 |
-| **Eightfold bands, a page for half the longest life or more** | 565 | 3 | 41, 8,894 | 15, 3,927 | 104, 23,948 |
-| The same, for the longest life or more | 466 | 2 | 65, 14,382 | 15, 3,922 | 67, 18,800 |
-| The same, for a quarter of it or more | 820 | 5 | 30, 6,618 | 14, 3,920 | 134, 30,228 |
+| By place alone, each page for all dates | 434 | 1 | 325 pages with 72,013 stays | 99 with 23,707 | none more |
+| No bands, a page for 32 years or more | 810 | 6 | 39 with 5,519 | 21 with 5,398 | 155 with 21,907 |
+| **Eightfold bands, a page for half the longest life or more** | 497 | 3 | 46 with 9,744 | 31 with 8,474 | 94 with 21,945 |
+| The same, for the longest life or more | 423 | 2 | 63 with 13,053 | 32 with 8,505 | 72 with 17,697 |
+| The same, for a quarter of it or more | 725 | 5 | 37 with 8,131 | 31 with 8,327 | 126 with 27,503 |
 
-About 1,930 stays stood in the town at one date, and 72 in the street.
+- Without dates in the cut, one look at the town fetches most of its history.
+- Without bands a good answer needs a length of page that fits the town. 32 years fits this one. A cathedral is then fetched again with every page. With bands the length follows from the lives themselves, and no page of a long band is fetched in the busiest century.
+- In the chosen way a stay lies in 1.34 pages on average.
 
-- Without dates in the cut, one look at the town fetches nearly all of its history.
-- Without bands a good answer needs a length of page that fits the town. 32 years fits this one. A cathedral is then fetched again with every page, ten times over. With bands the length follows from the lives themselves, and in the busiest century no page of a long band is fetched at all.
-- In the chosen way a stay lies in 1.4 pages on average.
-- With pages of 256 stays a street fetches half as much, and the whole town needs twice as many requests. With pages of 1,024 it is the other way round.
-- A city of 597,000 stays, cut in the same way, opened from 54 pages and 23 for a street. So what a view fetches hardly grows with the size of the history.
+**The city** decided how sizes are sorted. Its buildings are 12 metres large in the middle case, and one in 200 is larger than 75.
+
+| Width of the view | Large enough to be seen | A level for each doubling of size, as chosen | A level for each eightfold step |
+|---|---|---|---|
+| 20 km | 3,356 | 36 pages with 7,430 stays | 861 with 294,432 |
+| 5 km | 27,195 | 154 with 51,851 | 136 with 45,687 |
+| 1,250 m | 6,086 | 49 with 16,165 | 37 with 12,976 |
+| 100 m | 42 | 13 with 3,910 | 7 with 2,104 |
+
+With wide steps, whoever sees the towers of a city from afar fetches every shed in it.
 
 **Why sizes are in metres, and no width of a view is written down.** When a thing begins to show is a rule of the brain. It can change without a new cook.
 
 ## What it gives up
 
-- Whoever opens a view in the past fetches about four stays for each one that stands there, because a page also holds those before and after it.
+- A page also holds stays from before and after the date of a view, and from beside its picture. A street of 94 fetches 8,474, about 150 KB on the line by a rough count of 17 bytes each. With smaller pages it is less, and needs more requests.
+- A picture needs 5 pages of the directory for what stands on the ground in the middle case, and 12 at most, counted over 12,000 random pictures. They come on top of the 20 for the ground itself, and [limits.md](../limits.md) has a line of its own for them.
 - A stay stands still. What moves, such as a ship on its way, is a line with something on it, or a swarm.
-- A page of the directory is asked for at each row of tiles, up to four at each. A town has three such rows.
 - 255 models at most in one page, and 65,536 directions to be turned in.
-- What stands across the edge of its tile is looked for only by its middle. So a view asks for tiles a little beyond its edge.
+- A stay is looked for by its middle. So a view asks a little beyond its edge.
+- What is there still counts as long-lived only up to the present. As the years go by it moves to a longer band, and a few pages get another name.
 
 ## What it changes
 
-New: `contract/lives.ts`. A sort of page in `contract/pages.ts` and `contract/page-file.ts`, one in `contract/directory.ts`, and a field in `contract/outside.ts`. [design.md](../design.md): "Lives long and short" and "The directory". [glossary.md](../glossary.md).
+New: `contract/lives.ts`. A sort of page in `contract/pages.ts` and `contract/page-file.ts`, one in `contract/directory.ts`, and a field in `contract/outside.ts`. [design.md](../design.md): "Lives long and short" and "The directory". [limits.md](../limits.md): "The line". [glossary.md](../glossary.md).
 
 ## How it is tested
 
 - A page comes back from its file with every date, stay and shape. At each of its dates, one nanosecond before and one after, the table says who is there just as the dates themselves do.
-- A stay gets the same number by chance in every page that holds it.
+- A stay gets the same number by chance in every page that holds it, whichever tile the page lies under.
 - A wrong head and a wrong entry of the directory each get a plain message.
 - The cutting is tested with the cook in change 0018, on the made-up town. It belongs to gates 15, 22 and 23.

@@ -10,6 +10,7 @@ import {
   OWN_BYTES,
   STAY_BYTES,
   STEPS_ACROSS,
+  STEPS_KEPT,
   STEPS_ROUND,
   type Stay,
   type Stays,
@@ -19,11 +20,15 @@ import {
 } from '../../contract/lives.ts';
 import { contentIn, layOut } from '../../contract/page-file.ts';
 import { hashOf, type StaysHeader } from '../../contract/pages.ts';
+import type { Pair } from '../../contract/places.ts';
 import { read } from '../../contract/reading.ts';
-import { pixelAt, TILE_PIXELS } from '../../contract/tiles.ts';
+import { FINEST, pixelAt, TILE_PIXELS } from '../../contract/tiles.ts';
 import { addSpan, compareDates, type ExactDate, spanOf } from '../../contract/time/dates.ts';
 import { type Notches, notchAt } from '../../contract/time/notches.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
+import { tilesSeen } from '../oracles/tiles.ts';
 import { randomWholes } from '../random.ts';
+import { above } from '../sights.ts';
 
 const HASH = '0123456789abcdef'.repeat(2);
 const TILE = { face: 2, level: 12, x: 100, y: 200 };
@@ -179,8 +184,8 @@ describe('a page of stays', () => {
   });
 });
 
-test('what the directory says of a page of stays comes back as it was written', () => {
-  const entry: LivesEntry = {
+test('what the directory says of a tile comes back as it was written', () => {
+  const page: LivesEntry['pages'][number] = {
     page: HASH,
     bytes: 9_000,
     tile: TILE,
@@ -189,19 +194,61 @@ test('what the directory says of a page of stays comes back as it was written', 
     longest: { days: 400, nanoseconds: 0 },
     models: [{ page: HASH, bytes: 3_000 }],
   };
+  const { longest: _, ...endless } = page;
+  const entry: LivesEntry = { pages: [page, endless], below: [true, false, false, true] };
   expect(read(livesEntry, JSON.parse(JSON.stringify(entry)))).toEqual({ value: entry });
-  const { longest, ...endless } = entry;
-  expect(read(livesEntry, JSON.parse(JSON.stringify(endless)))).toEqual({ value: endless });
 });
 
-test('a stay is kept under the finest third level whose tiles are 1,024 times as wide', () => {
+test('a stay is kept under the finest tiles that are 256 times as wide, or a little wider', () => {
   for (const radius of [1, 1_000, 6_000_000, 70_000_000]) {
     const side = (level: number) => pixelAt(radius, level) * TILE_PIXELS;
-    for (let size = radius; size > radius / 1e8; size /= 1.7) {
+    for (let size = radius; size > radius / 1e9; size /= 1.7) {
       const level = levelOfStay(radius, size);
-      expect(level % 3).toBe(0);
-      if (level > 0) expect(side(level)).toBeGreaterThanOrEqual(1_024 * size);
-      if (level < 30) expect(side(level + 3)).toBeLessThan(1_024 * size);
+      if (level > 0) expect(side(level)).toBeGreaterThanOrEqual(256 * size);
+      if (level < FINEST) expect(side(level)).toBeLessThan(512 * size);
     }
   }
+});
+
+test('the same place gives the same number by chance, whichever tile the page lies under', () => {
+  const dates = randomDates(40, { day: 5, nanoseconds: 0 });
+  for (let round = 0; round < 200; round += 1) {
+    const level = whole(4, FINEST);
+    const tile = { face: whole(0, 5), level, x: whole(0, 2 ** level - 1), y: whole(0, 2 ** level - 1) };
+    // One of the steps that a place is kept to.
+    const [across, up] = [16 * whole(0, STEPS_KEPT - 1), 16 * whole(0, STEPS_KEPT - 1)];
+    const [stay] = randomStays(1, dates.length) as [Stay];
+    const chanceIn = (levels: number) => {
+      const wide = 2 ** levels;
+      const over = {
+        ...tile,
+        level: level - levels,
+        x: Math.floor(tile.x / wide),
+        y: Math.floor(tile.y / wide),
+      };
+      const moved = {
+        ...stay,
+        across: ((tile.x % wide) * STEPS_ACROSS + across) / wide,
+        up: ((tile.y % wide) * STEPS_ACROSS + up) / wide,
+      };
+      const header = { ...headerOf(dates, [moved], 0), tile: over };
+      return rowOf(staysIn(header, asColumns(dates, [moved])).value as Stays, 0).chance;
+    };
+    expect([1, 2, 3, 4].map(chanceIn)).toEqual(Array(4).fill(chanceIn(0)));
+  }
+});
+
+test('a picture needs few pages of the directory for what stands on the ground, at every width', () => {
+  const { widthPixels, heightPixels } = limits.line.directory;
+  const share = () => whole(0, 1_000_001) / 1_000_000;
+  const counts = Array.from({ length: 600 }, (_, at) => {
+    // How wide the short side of the picture is, as a share of the radius: from a tenth down to a ten millionth.
+    const width = 10 ** (-1 - 6 * share());
+    const place: Pair = [360 * share() - 180, (180 / Math.PI) * Math.asin(2 * share() - 1)];
+    const across = ((width / 2) * widthPixels) / heightPixels;
+    // Six pixels of a picture that is 1,600 pixels high are the least that anything is drawn with.
+    const level = levelOfStay(1, (width * 6) / 1_600);
+    return tilesSeen(above(place, across, width / 2, at % 2 === 0 ? 45 : 0), level).length;
+  });
+  expect(Math.max(...counts)).toBeLessThanOrEqual(limits.line.directoryOfLives.atMostPages);
 });

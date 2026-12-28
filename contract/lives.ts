@@ -1,10 +1,9 @@
 import type { Checked } from './checked.ts';
 import type { Sureness } from './evidence.ts';
-import type { Circle } from './outside.ts';
 import { count, type PageLink, pageLink, pageName, type StaysHeader } from './pages.ts';
 import { type Carrier, metres } from './places.ts';
-import { list, optional, type Reader, record } from './reading.ts';
-import { FINEST, pixelAt, TILE_PIXELS, type Tile, tile } from './tiles.ts';
+import { andThen, list, optional, type Reader, record, refuse } from './reading.ts';
+import { FINEST, pixelAt, type Tile, tile } from './tiles.ts';
 import {
   type ExactDate,
   NANOSECONDS_A_SECOND,
@@ -27,39 +26,46 @@ import type { Notches } from './time/notches.ts';
  * in a short time, only what changes is fetched.
  */
 
-/** How many stays a page holds at most, and how many bytes their own shapes may take in it. */
+/** How many stays a page holds at most, how many bytes their own shapes take in it, and how many faces they have. */
 export const STAYS_A_PAGE = 512;
 export const SHAPES_A_PAGE = 65_536;
+export const FACES_A_PAGE = 8_192;
 
 /** What has to be known of all that stands on one plate to find the pages that hold it. */
 export interface LivesOutside {
   /** The plate that carries it, or `none`. */
   readonly plate: Carrier;
-  /** From the coarsest level to the finest. A level under whose tiles nothing is kept is left out. */
-  readonly levels: readonly LevelOfLives[];
-}
-
-/** All that is kept under the tiles of one level, by the rule of `levelOfStay`. */
-export interface LevelOfLives {
-  readonly level: number;
-  /** The size of the largest of them, in metres. */
-  readonly largest: number;
+  /** The level of the tiles that the largest of it is kept under, by `levelOfStay`, and that for the smallest. */
+  readonly coarsest: number;
+  readonly finest: number;
   /**
-   * From when on each piece of the directory speaks. There is a page for each tile and each piece, and none where nothing
-   * stands. The first piece begins with the first stay of all, and the last one goes on for good.
+   * From when on each piece of the directory speaks. The first piece begins with the first stay of all, and the last one
+   * goes on for good.
    */
   readonly pieces: readonly ExactDate[];
-  /** A circle that all of them stand in, as the globe lies when the plate has turned by 0. */
-  readonly circle?: Circle;
+}
+
+/**
+ * The one entry in a page of the directory about what stands in a tile, in one piece of the dates. It names every page
+ * with anything in the tile that is kept under tiles of this level, or of a coarser one. So whoever holds it needs no
+ * other to show all that is large enough to be seen in a picture about as wide as the tile.
+ *
+ * There is a page for a tile only where something is kept at its level or at a finer one. Where there is none, what the
+ * page of the tile over it says holds for it too.
+ */
+export interface LivesEntry {
+  readonly pages: readonly StaysPage[];
+  /** For each quarter of the tile whether it has a page of its own: the lower two from the left, then the upper two. */
+  readonly below: readonly [boolean, boolean, boolean, boolean];
 }
 
 /** What the directory says of one page of stays. */
-export interface LivesEntry extends PageLink {
-  /** A tile that all of its stays stand in. It is the tile of the page of the directory, or lies under it. */
+export interface StaysPage extends PageLink {
+  /** A tile that all of its stays stand in. */
   readonly tile: Tile;
-  /** The dates that it serves. All that stands in the tile then, of the same sizes and lengths of life, is in it. */
+  /** The dates that it serves. */
   readonly dates: Stretch;
-  /** The size of the largest of its stays, in metres. */
+  /** The size of the largest of its stays, in metres. In a picture where that is too small to be seen, nobody needs it. */
   readonly largest: number;
   /** How long the longest of its stays lasts. Left out where one of them has no end. */
   readonly longest?: Span;
@@ -67,7 +73,7 @@ export interface LivesEntry extends PageLink {
   readonly models: readonly PageLink[];
 }
 
-export const livesEntry: Reader<LivesEntry> = record<LivesEntry>({
+const staysPage = record<StaysPage>({
   page: pageName,
   bytes: count,
   tile,
@@ -77,18 +83,29 @@ export const livesEntry: Reader<LivesEntry> = record<LivesEntry>({
   models: list(pageLink, 0),
 });
 
-/** The tiles of the directory lie this many levels apart, and are this many times as wide as what is kept under them. */
-const LEVELS_APART = 3;
-const TIMES_AS_WIDE = 1_024;
+const yesOrNo: Reader<boolean> = (given) => {
+  return typeof given.value === 'boolean' ? given.value : refuse(given, 'Give true or false.');
+};
+
+export const livesEntry: Reader<LivesEntry> = record<LivesEntry>({
+  pages: list(staysPage),
+  below: andThen(list(yesOrNo), (quarters, given) => {
+    const [first, second, third, fourth, ...more] = quarters;
+    if (fourth === undefined || more.length > 0) {
+      return refuse(given, 'Give four, one for each quarter of the tile.');
+    }
+    return [first as boolean, second as boolean, third as boolean, fourth];
+  }),
+});
 
 /**
- * The level of the tiles that a stay of this size is kept under, in metres: of every third level, the finest whose tiles
- * are 1,024 times as wide as the stay. A thing is seen when it is some pixels large, and a picture is then no wider than
- * a few hundred times that. So a picture touches four tiles of a level at most.
+ * The level of the tiles that a stay is kept under, by its size in metres: the finest one on which it is no larger than a
+ * pixel. So its tile is 256 to 512 times as wide as it is, and each level keeps what is up to twice as large as what the
+ * next finer one keeps.
  */
 export function levelOfStay(radius: number, size: number): number {
-  let level = FINEST - (FINEST % LEVELS_APART);
-  while (level > 0 && pixelAt(radius, level) * TILE_PIXELS < TIMES_AS_WIDE * size) level -= LEVELS_APART;
+  let level = 0;
+  while (level < FINEST && pixelAt(radius, level + 1) >= size) level += 1;
   return level;
 }
 
@@ -101,7 +118,7 @@ export interface Stay {
   readonly start: number;
   /** Left out where it is there still. */
   readonly end?: number;
-  /** Its place in the tile of the page of the directory, in steps from the left and from the bottom. */
+  /** Its place in the tile of the page, in steps from the left and from the bottom. It is rounded by `STEPS_KEPT`. */
   readonly across: number;
   readonly up: number;
   /**
@@ -119,6 +136,13 @@ export interface Stay {
 /** A tile is this many steps across, and a whole turn has this many. */
 export const STEPS_ACROSS = 2 ** 24;
 export const STEPS_ROUND = 2 ** 16;
+
+/**
+ * A place is kept to one part in so many of the tile that the stay is kept under by its size, which is 1/2,000 of the
+ * size of the stay or less. A page may lie under a tile that is up to 16 times as wide. Its steps are as much finer, so
+ * it says the same place to the last bit.
+ */
+export const STEPS_KEPT = 2 ** 20;
 
 /** How many bytes of a stay are left to whoever draws it. */
 export const OWN_BYTES = 8;
@@ -153,7 +177,7 @@ export interface Stays {
    * | 4 to 7 | How far across it stands, in three bytes, and its model |
    * | 8 to 11 | How far up, in three bytes, and how sure it is |
    * | 12 to 19 | Its start and its end in seconds from `middleOf` the dates, each a small number. They tell how far a house is built, and never whether it is there |
-   * | 20 to 23 | Its turn, and a number that is its own by chance, two bytes each |
+   * | 20 to 23 | Its turn, and a number that it has by chance, two bytes each |
    * | 24 to 31 | What only whoever draws it understands |
    */
   readonly table: Uint8Array<ArrayBuffer>;
@@ -247,7 +271,7 @@ export function asColumns(dates: Notches, stays: readonly Stay[]): Uint8Array<Ar
 
 /** Reads what follows the head of a page of stays, and writes the table for the chip. */
 export function staysIn(
-  { first, dates: dated, entries: many, shapes }: StaysHeader,
+  { tile, first, dates: dated, entries: many, shapes }: StaysHeader,
   written: Uint8Array,
 ): Checked<Stays> {
   const inColumns = dated * widthOf(DATE_COLUMNS) + many * widthOf(STAY_COLUMNS);
@@ -298,7 +322,7 @@ export function staysIn(
     into.setFloat32(byte + 12, secondsBetween(middle, from), true);
     into.setFloat32(byte + 16, lasts === 0 ? FOR_GOOD : secondsBetween(middle, to), true);
     into.setUint16(byte + 20, turn(row), true);
-    into.setUint16(byte + 22, chanceOf(across(row), up(row), from), true);
+    into.setUint16(byte + 22, chanceOf(tile, across(row), up(row), from), true);
     for (const [place, byteOf] of own.entries()) table[byte + 24 + place] = byteOf(row);
   }
   return { value: { dates, table, shapes: written.slice(inColumns) } };
@@ -307,13 +331,18 @@ export function staysIn(
 /** The largest prime number below 2 ** 26. A number below it can be squared with nothing lost. */
 const PRIME = 67_108_859;
 
+/** The finest step on which any place is kept: 2 ** 20 of them across a tile of the finest level. */
+const FINEST_STEPS = STEPS_KEPT * 2 ** FINEST;
+
 /**
  * A number of two bytes that a stay has by chance. It follows from where it stands and when it came, so it is the same in
  * every page and after every cook. Only whole numbers go into it, so every machine works out the same.
  */
-function chanceOf(across: number, up: number, { day, nanoseconds }: ExactDate): number {
-  let mixed = 1;
-  for (const part of [across, up, day, nanoseconds]) {
+function chanceOf({ face, level, x, y }: Tile, across: number, up: number, came: ExactDate): number {
+  // The place on the whole face, so that it does not matter under which tile the page lies.
+  const onFace = (tile: number, step: number) => ((tile + step / STEPS_ACROSS) / 2 ** level) * FINEST_STEPS;
+  let mixed = 1 + face;
+  for (const part of [onFace(x, across), onFace(y, up), came.day, came.nanoseconds]) {
     const sum = mixed + (((part % PRIME) + PRIME) % PRIME);
     mixed = ((sum % PRIME) * (sum % PRIME) + 1) % PRIME;
   }

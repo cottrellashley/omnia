@@ -82,7 +82,7 @@ export interface StaysHeader {
   /** The body that they stand on, and the plate that carries them, or `none`. */
   readonly of: Id;
   readonly plate: string;
-  /** The tile that their places are counted in, which is that of the page of the directory. */
+  /** A tile that all of them stand in, and that their places are counted in. */
   readonly tile: Tile;
   /** How many stays there are. */
   readonly entries: number;
