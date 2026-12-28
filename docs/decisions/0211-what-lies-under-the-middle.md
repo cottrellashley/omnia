@@ -39,7 +39,7 @@
 
 ## How it is tested
 
-- `tests/brain/under.test.ts`: at 100 places on each of three dates, in three small worlds, the brain finds what a slow search finds that goes along the line step by step and tries every face (`tests/oracles/under.ts`).
+- `tests/brain/under.test.ts`: at 100 places on each of three dates, in three small worlds, the brain finds what a slow search finds that goes along the line step by step and tries every face (`tests/oracles/under-middle.ts`).
 - `tests/brain/within.test.ts`: from a wall of brick, a wall of granite, a pavement and a pond the way leads down by the wheel alone. It leads nowhere where nobody says what something is made of. A page that is missing is asked for, and a hand lets go of the sample.
 - `tests/cook/made-of.test.ts` and `tests/cook/commands.test.ts`: what the looks and the parts of a ground are made of, and a part that the kit does not have.
 - `tests/kit/reaches.test.ts`: no shape reaches further than the page says, or the line would miss it.

@@ -1,166 +1,60 @@
-import type { Building, Style } from '../../contract/buildings.ts';
-import type { Ground } from '../../contract/ground.ts';
-import type { Pair } from '../../contract/places.ts';
-import { type Compass, compassAt, type Offset, offsetOf, wayTo } from '../../contract/plane.ts';
-import type { ExactDate } from '../../contract/time/dates.ts';
+import type { Id } from '../../contract/names.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
-import { facesOf } from '../../kit/templates/building/faces.ts';
-import { solidOf } from '../../kit/templates/building/from-recipe.ts';
-import type { SortOfFace } from '../../kit/templates/building/solid.ts';
 import { isDuring } from './exists.ts';
 import { placeOnGround } from './ground.ts';
-import { heightOf } from './heights.ts';
-import { pictureOf } from './picture.ts';
-import { groundAxes, groundOf, middleOf, noGround } from './pin.ts';
-import { carriedAlong } from './plates.ts';
+import { sizeAt } from './growth.ts';
+import { eyeOverPlace, middleIn, type Picture, pictureOf, seenAt } from './picture.ts';
+import { middleOf } from './pin.ts';
 import { toNumber } from './precise.ts';
-import { type Flat, firstMet, type Spot, squareTo } from './rays.ts';
-import { type Covering, coveringOf } from './sheet.ts';
-import { add, along, dot, scaled, subtract, UPRIGHT, type Vector } from './vectors.ts';
+import { gently } from './sides.ts';
 
-/*
- * What lies under the middle of a picture that is seen from close by, found in the plainest way. It follows the line of
- * sight down in small steps until that is in the ground, and tries every face of every building. It reads the recipes, and
- * knows of no page and of no tile.
- */
+/* Which places on the ground have the middle of a picture in them, and how far in. */
 
-/** What the line comes to, in metres and as the eye sees it. */
-export interface UnderMiddle {
-  /** It is missing where the recipe does not say what is there. */
-  readonly material?: string | undefined;
-  /** How far before the middle of the picture it lies, toward the eye. */
-  readonly nearer: number;
-  readonly out: Spot;
-  /** What it is, for a test that says what it has seen. */
-  readonly sort: SortOfFace | 'cover' | 'bare ground';
-  /** On the ground, how far it is from there to the nearest edge of anything that covers it. */
-  readonly edge?: number;
+/** How a place on the ground lies to the middle of a picture. */
+export interface Under {
+  /**
+   * How far in the place that middle lies: from 0 at its edge up to 1, and less than 0 outside of it. All that the place
+   * lies in counts as well, so it is the least of them.
+   */
+  readonly far: number;
+  /** How much shows of all that lies in the place, because the middle lies in it. */
+  readonly shows: number;
 }
 
-/** A piece of ground, ready for as many lines as a test follows. */
-export interface GroundToMeet {
-  readonly ground: Ground;
-  readonly compass: Compass;
-  readonly radius: number;
-  readonly date: ExactDate;
-  /** How high it lies at its own place, where its recipe gives no heights. */
-  readonly flat: number;
-  readonly faces: readonly { readonly corners: Flat; readonly sort: SortOfFace; readonly of: Style }[];
-  /** What each layer covers, from the highest to the lowest. */
-  readonly layers: readonly { readonly material?: string | undefined; readonly covering: Covering }[];
-}
+/** A place that the middle misses by more than this has nothing in it either. It is what rounding could do. */
+const HAIR = 1e-6;
 
-export function groundToMeet(world: World, ground: Ground, radius: number, date: ExactDate): GroundToMeet {
-  const { ground: middle = [0, 0], height: flat = 0 } = placeOnGround(world, ground.of) ?? {};
-  const compass = compassAt(middle as Pair);
-  const there = ground.buildings.filter(({ life }) => !life || isDuring(life, date));
-  const faces = there.flatMap((building: Building) => {
-    const of = ground.styles.find(({ name }) => name === building.style) as Style;
-    const placed = solidOf(building, of, (place) => heightOf(ground, flat, place));
-    if (!placed) return [];
-    const { place, ground: high, solid } = placed;
-    // Each corner is put on the ball by itself.
-    const onBall = ([right, ahead, up]: Spot): Spot => {
-      const way = wayTo(compass, [place[0] + right, place[1] + ahead], radius);
-      return way.map((axis) => axis * (radius + high + up)) as unknown as Spot;
-    };
-    return facesOf(solid).map(({ sort, corners }) => ({ sort, corners: corners.map(onBall), of }));
-  });
-  const layers = ground.layers
-    .filter(({ shown }) => shown === 'always')
-    .map(({ name, material }) => ({ material, covering: coveringOf(ground, name, date) }))
-    .reverse();
-  return { ground, compass, radius, date, flat, faces, layers };
-}
-
-/**
- * The line of sight through the middle of a picture: the place there, and the way to the eye. They are told along the axes
- * of a piece of ground: those of its body, as the plate has carried them that this ground lies on.
- */
-export interface LineOfSight {
-  readonly at: Spot;
-  readonly toEye: Spot;
-  /** The way that is to the right in the picture, and the way that is up. */
-  readonly right: Spot;
-  readonly up: Spot;
-}
-
-export function lineOfSight(world: World, view: View, { of }: Ground): LineOfSight {
-  const { date } = view;
-  const { body } = groundOf(world, view) ?? noGround(view.chosen);
-  const axes = groundAxes(world, body, date);
-  const plate = placeOnGround(world, of)?.plate;
-  const carried = UPRIGHT.map((way) => along(axes, carriedAlong(world, body, way, plate, date)));
-  const told = (way: Vector) => carried.map((axis) => toNumber(dot(way, axis))) as unknown as Spot;
-  const { middle, high, eye } = pictureOf(world, view);
-  const at = add(subtract(middle, middleOf(world, body, date)), scaled(eye[2], high));
-  return { at: told(at), toEye: told(eye[2]), right: told(eye[0]), up: told(eye[1]) };
-}
-
-/**
- * The line goes down in steps of so many metres at least. High over the ground they are longer, but never by more than a
- * tenth of the way down. No ground here is so steep that the line could step over it.
- */
-const STEP = 0.05;
-/** It begins so far before the middle, and is followed so far behind it. */
-const [BEFORE, BEHIND] = [600, 200];
-
-export function metUnder(told: GroundToMeet, { at, toEye, right, up }: LineOfSight): UnderMiddle | undefined {
-  const { compass, radius, ground, flat, faces, layers } = told;
-  const spotAt = (nearer: number): Spot => {
-    return [at[0] + nearer * toEye[0], at[1] + nearer * toEye[1], at[2] + nearer * toEye[2]];
+/** The places on the ground of a body that have the middle of a picture in them, and those beside it that lie in them. */
+export function placesUnder(
+  world: World,
+  view: View,
+  body: Id,
+  picture = pictureOf(world, view),
+): ReadonlyMap<Id, Under> {
+  const all = new Map<Id, Under>();
+  const goInto = (round: Id, { far, shows }: Under) => {
+    for (const { id, parent, life, reach } of world.things) {
+      if (parent !== round || !placeOnGround(world, id) || !isDuring(life, view.date)) continue;
+      const own = reach ? 1 - offFrom(world, view, body, id, picture) : -1;
+      const under = { far: Math.min(far, own), shows: shows * gently(Math.min(1, Math.max(0, 4 * own))) };
+      all.set(id, under);
+      if (under.far > -HAIR) goInto(id, under);
+    }
   };
-  const offsetAt = (spot: Spot): Offset => offsetOf(compass, spot, radius);
-  const highOver = (spot: Spot) => Math.hypot(...spot) - radius - heightOf(ground, flat, offsetAt(spot));
-  const seen = (way: Spot): Spot => {
-    const [across, high, toward] = [right, up, toEye].map((axis) => {
-      return (way[0] * axis[0] + way[1] * axis[1] + way[2] * axis[2]) / Math.hypot(...way);
-    }) as unknown as Spot;
-    return [across, high, toward];
-  };
-  let [above, below] = [BEFORE, BEFORE];
-  for (let high = highOver(spotAt(below)); high > 0; high = highOver(spotAt(below))) {
-    [above, below] = [below, below - Math.max(STEP, high / 10)];
-    if (below < -BEHIND) return undefined;
-  }
-  for (let half = 0; half < 30; half += 1) {
-    const middle = (above + below) / 2;
-    if (highOver(spotAt(middle)) > 0) above = middle;
-    else below = middle;
-  }
-  const met = firstMet(faces, spotAt(BEFORE), toEye.map((axis) => 0 - axis) as unknown as Spot);
-  if (met && BEFORE - met.far > below) {
-    const { sort, of, corners } = met.face;
-    return {
-      material: madeOf(ground, sort, of),
-      nearer: BEFORE - met.far,
-      out: seen(squareTo(corners)),
-      sort,
-    };
-  }
-  const spot = spotAt(below);
-  const deep = layers.map(({ material, covering }) => ({ material, depth: covering.depth(offsetAt(spot)) }));
-  const top = deep.find(({ depth }) => depth > 0);
-  return {
-    material: top?.material,
-    nearer: below,
-    out: seen(spot),
-    sort: top ? 'cover' : 'bare ground',
-    edge: Math.min(...deep.map(({ depth }) => Math.abs(depth))),
-  };
+  goInto(body, { far: 1, shows: 1 });
+  return all;
 }
 
-function madeOf({ parts }: Ground, sort: SortOfFace, { material, roof }: Style): string | undefined {
-  if (sort === 'wall') return material;
-  if (sort === 'deck' || sort === 'slope') return roof.material;
-  return parts.find(({ name }) => name === sort)?.material;
+/** How far the line of sight goes by a place, in sizes of it. The far side of the globe counts as out of reach. */
+function offFrom(world: World, view: View, body: Id, id: Id, picture: Picture): number {
+  const place = middleIn(world, view, id);
+  if (eyeOverPlace(picture, place, middleOf(world, body, view.date)) <= 0) return 2;
+  const [right, up] = seenAt(picture, place);
+  return (Math.hypot(right, up) * picture.width) / toNumber(sizeAt(world, id, view.date));
 }
 
-/** The same line, so many metres to the right in the picture and so many up. */
-export function aside({ at, ...line }: LineOfSight, [right, up]: Offset): LineOfSight {
-  const moved = at.map((axis, nth) => {
-    return axis + right * (line.right[nth] as number) + up * (line.up[nth] as number);
-  });
-  return { ...line, at: moved as unknown as Spot };
+/** A view at the end of a zoom in, with nothing left over of any click. */
+export function goneIn({ release: { ruler } }: World, { away: _, kept: __, ...view }: View): View {
+  return { ...view, width: ruler.smallest };
 }

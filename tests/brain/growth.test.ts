@@ -8,7 +8,7 @@ import type { Plan } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { whatExists } from '../oracles/exists.ts';
 import { furthestByShare, largestSize, sizeAt } from '../oracles/growth.ts';
-import { middleIn, pictureOf, seenAt } from '../oracles/picture.ts';
+import { gone, middleIn, pictureOf, seenAt } from '../oracles/picture.ts';
 import { lengthOf, middleOf } from '../oracles/pin.ts';
 import { toNumber } from '../oracles/precise.ts';
 import { subtract } from '../oracles/vectors.ts';
@@ -158,18 +158,20 @@ describe.for(WORLDS)('tiny world %s with more that grows', { timeout: 60_000 }, 
     const lots = lotsOf(world, 63n);
     const [village, mill] = [inIt('village'), inIt('mill')];
     const starts = limits.pictures.groundJoin.atRadii * largestSize(world, village);
+    // So wide is the picture that a flight to the village ends with.
+    const filled = (2 * largestSize(world, village)) / (limits.pictures.arrival.percentOfPicture / 100);
     let between = 0;
     for (let at = 0; at < 200; at += 1) {
-      const width = starts * 2 ** lots.between(-9, 2);
+      const width = lots.isSo(4) ? filled * lots.between(0.4, 1.1) : starts * 2 ** lots.between(-9, 2);
       const over = { pin: { follows: 'body' }, date: dateOf(lots, mill), width } as const;
       const { centre, things } = planOf(known, { ...plainView(lots, mill), ...over }, WINDOW);
       expect(centre).toEqual({ thing: width < starts ? village : globe, stage: 'surface' });
       const sign = things.find(({ thing }) => thing === village)?.sign ?? 0;
       const strength = things.find(({ thing }) => thing === mill)?.strength ?? 0;
-      // The one fades as the other comes out, until the view is half as wide.
-      expect(sign + strength).toBeCloseTo(1, 9);
+      // The one stands until the picture lies in the village. By then the other has come out.
+      expect(sign).toBeCloseTo(1 - gone(width, filled, filled / 2), 9);
       expect([strength > 0, strength === 1]).toEqual([width < starts, width <= starts / 2]);
-      if (sign > 0 && strength > 0) between += 1;
+      if (sign > 0 && sign < 1) between += 1;
     }
     expect(between).toBeGreaterThan(10);
   });
