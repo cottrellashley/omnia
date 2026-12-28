@@ -18,7 +18,7 @@ import { firstTiles, type TileInPiece } from '../../cook/lives/walk.ts';
 import { childrenOn } from '../../cook/outside/children.ts';
 import gates from '../gates.json' with { type: 'json' };
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
-import { type Cooked, coarser, cooked, entriesAt, fileOf, smallWorld } from './cooked.ts';
+import { type Cooked, coarser, cooked, entriesAt, fileOf, noMemory, smallWorld } from './cooked.ts';
 import { opened } from './loader.ts';
 import { restless } from './restless.ts';
 import { matterWorld } from './samples.ts';
@@ -64,7 +64,7 @@ async function turnsTo(world: Cooked, chosen: Id): Promise<Map<PageName, number>
     for (const { page } of outside.maps.flatMap(({ outlines = [] }) => outlines)) turns.set(page, 1);
     for (const on of outside.lives ?? []) {
       // The address of what stands in a tile follows from the outside. A loader asks for the tiles in view.
-      let tiles = standingIn(world)(outside.id, on);
+      let tiles = await standingIn(world)(outside.id, on);
       while (tiles.length > 0) {
         const below: TileInPiece[] = [];
         for (const { tile, piece } of tiles) {
@@ -113,8 +113,9 @@ async function turnsTo(world: Cooked, chosen: Id): Promise<Map<PageName, number>
 }
 
 /** The tiles of the coarsest level that something stands in. */
-function standingIn({ block }: Cooked): (of: Id, on: LivesOutside) => TileInPiece[] {
-  return (of, on) => firstTiles(block, standsOn, of, on);
+function standingIn({ block }: Cooked): (of: Id, on: LivesOutside) => Promise<TileInPiece[]> {
+  const memory = noMemory();
+  return (of, on) => firstTiles(block, standsOn, memory, of, on);
 }
 
 /** Any date will do for a map that has one page for all of them. */

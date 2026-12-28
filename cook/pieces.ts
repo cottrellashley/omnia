@@ -169,6 +169,18 @@ export function changedPieces(
   return [...all].filter((piece) => before[piece] !== after[piece]).sort();
 }
 
+/** A hash of plain data. A long list goes in part by part, because a whole city is longer than any one text can be. */
 export function hashOf(value: unknown): string {
-  return createHash('sha256').update(JSON.stringify(value)).digest('hex');
+  const hash = createHash('sha256');
+  if (!Array.isArray(value) || value.length <= IN_ONE_GO) {
+    return hash.update(JSON.stringify(value)).digest('hex');
+  }
+  for (let from = 0; from < value.length; from += IN_ONE_GO) {
+    const part = JSON.stringify(value.slice(from, from + IN_ONE_GO));
+    hash.update(from === 0 ? '[' : ',').update(part.slice(1, -1));
+  }
+  return hash.update(']').digest('hex');
 }
+
+/** So many entries of a list become one text. The hash is the same as that of the whole list in one. */
+const IN_ONE_GO = 4096;

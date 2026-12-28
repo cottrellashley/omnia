@@ -1,24 +1,21 @@
+import type { Building, Style } from '../../contract/buildings.ts';
 import type { Ground } from '../../contract/ground.ts';
-import { wayTo } from '../../contract/plane.ts';
-import { type Facing, TILT } from '../../contract/tilt.ts';
+import { type Offset, wayTo } from '../../contract/plane.ts';
+import { TILT } from '../../contract/tilt.ts';
 import type { Stretch } from '../../contract/time/dates.ts';
 import { dressOf } from '../../kit/templates/building/dress.ts';
-import { facesOf } from '../../kit/templates/building/faces.ts';
-import { solidOf } from '../../kit/templates/building/from-recipe.ts';
-import { bytesOf } from '../../kit/templates/building/packed.ts';
-import { boxRound } from '../../kit/templates/building/polygon.ts';
-import type { Corner, Solid } from '../../kit/templates/building/solid.ts';
-import { mostStandingOn } from '../../kit/templates/building/standing.ts';
-import type { Block } from '../block.ts';
-import { joined, type Shape, type Stands, type Standing as Stay } from '../lives/standing.ts';
+import { middleOf, type Shaped, type ShapedStyle } from '../../kit/templates/building/from-recipe.ts';
+import { joined, type Stands, type Standing as Stay } from '../lives/standing.ts';
 import { stretchOf } from '../map/keys.ts';
 import { calledPart, fieldsIn } from '../pieces.ts';
 import type { Memory } from '../work/record.ts';
+import { inTurns } from '../work/turns.ts';
 import { heightsRestOn } from './heights.ts';
 import { groundsOn, type Lying, surenessOf } from './lying.ts';
-import { sidesOf } from './sides.ts';
-import { squaresOf } from './squares.ts';
-import { type Standing, standingOf } from './standing.ts';
+import { plotsUnder } from './plots.ts';
+import type { BuildingsToRaise } from './raise.ts';
+import { pieceUnder } from './relief.ts';
+import { both, type Plot, type Square, squaresOf } from './squares.ts';
 
 /*
  * The buildings of a piece of ground, as something that stands there for some years.
@@ -28,153 +25,134 @@ import { type Standing, standingOf } from './standing.ts';
  * visitor's machine. So a building takes few bytes, and a town of any size is made by the same few rules.
  */
 
-/** So wide are the squares of ground whose buildings are looked at in one go, in metres. */
+/** So wide are the squares of ground whose buildings are made and looked at in one go, in metres. */
 const SQUARE = 500;
 
-/** A building with its solid, where it stands on its piece of ground, and when. */
-interface Built extends Stretch {
-  readonly solid: Solid;
-  readonly at: Corner;
-}
-
-/** All that is built on one piece of ground. */
-interface Town {
-  readonly facing: Facing;
-  readonly built: readonly Built[];
-  /** The same buildings in the same order, as the pages have them, but for their shapes. */
-  readonly stays: readonly Stay[];
-  readonly from: readonly string[];
-}
+/** So many squares are handed out at once. More than there are processors, so that none waits for its next one. */
+const AT_ONCE = 32;
 
 /** The buildings that stand on a ball, by the plates that carry them. */
-export const buildingsOn: Stands = (block, of) => {
+export const buildingsOn: Stands = (block, of, memory) => {
   const towns = groundsOn(block, of).filter(({ ground }) => ground.buildings.length > 0);
-  return [...Map.groupBy(towns, ({ plate }) => plate)].map(([plate, lying]) => {
-    const towns = lying.map((one) => townOn(block, one));
-    return {
-      value: {
-        of,
-        radius: (lying[0] as Lying).radius,
-        plate,
-        standing: towns.flatMap(({ stays }) => stays),
-        shapes: async (memory) => {
-          const shapes = await Promise.all(towns.map((town) => shapesOf(town, memory)));
-          return shapes.flat();
-        },
-        join: joined,
-      },
-      from: [...new Set(towns.flatMap(({ from }) => from))],
-    };
-  });
+  const byPlate = [...Map.groupBy(towns, ({ plate }) => plate)];
+  return Promise.all(
+    byPlate.map(async ([plate, lying]) => {
+      const { present } = block.release;
+      const standing = await Promise.all(lying.map((one) => townOn(one, present, memory)));
+      return {
+        value: { of, radius: (lying[0] as Lying).radius, plate, standing: standing.flat(), join: joined },
+        from: [
+          ...new Set(
+            lying.flatMap(({ ground }) => [
+              ...heightsRestOn(block, ground),
+              ...fieldsIn<Ground>(calledPart(ground), 'heading', 'styles', 'buildings', 'evidence'),
+            ]),
+          ),
+        ],
+      };
+    }),
+  );
 };
 
-/** The town of each ground. To make the solids of a city takes seconds, and the cook and its proof ask again and again. */
-const TOWNS = new WeakMap<Lying, Town>();
+/** What one memory knows of each ground. The cook asks for a town, and its proof asks for the same one again. */
+const TOWNS = new WeakMap<Memory, Map<Ground, Promise<readonly Stay[]>>>();
 
-function townOn(block: Block, lying: Lying): Town {
-  const known = TOWNS.get(lying);
-  if (known) return known;
-  const { ground, compass, radius } = lying;
-  const styles = new Map(ground.styles.map((style) => [style.name, style]));
-  const sure = surenessOf(ground.evidence, 'buildings');
-  const [built, stays]: [Built[], Stay[]] = [[], []];
-  for (const building of ground.buildings) {
-    const style = styles.get(building.style);
-    const placed = style && solidOf(building, style, lying.heightAt);
-    if (!placed) continue;
-    const { solid, place: at, ground: height } = placed;
-    const life = building.life ?? lying.life;
-    built.push({ solid, at: [...at, height], ...stretchOf(life, block.release.present) });
-    stays.push({
-      way: wayTo(compass, at, radius),
-      facing: compass.north,
-      height,
-      life,
-      size: sizeOf(solid),
-      reach: reachOf(solid),
-      sure,
-      ...(building.whole && { whole: building.whole }),
-      own: dressOf(building, style),
-    });
-  }
-  const town = {
-    facing: { heading: ground.heading, tilt: TILT },
-    built,
-    stays,
-    from: [
-      ...heightsRestOn(block, ground),
-      ...fieldsIn<Ground>(calledPart(ground), 'heading', 'styles', 'buildings', 'evidence'),
-    ],
-  };
-  TOWNS.set(lying, town);
+function townOn(lying: Lying, present: Present, memory: Memory): Promise<readonly Stay[]> {
+  const known = TOWNS.get(memory) ?? new Map<Ground, Promise<readonly Stay[]>>();
+  TOWNS.set(memory, known);
+  const town = known.get(lying.ground) ?? staysOf(lying, present, memory);
+  known.set(lying.ground, town);
   return town;
 }
 
-/** The height of a building with its roof, or how long it is, whichever is more. */
-function sizeOf({ plan, height, roof }: Solid): number {
-  return Math.max(height + roof.height, 2 * boxRound(plan.outline).long);
-}
+type Present = Parameters<typeof stretchOf>[1];
 
-/** How far the furthest corner of its outline lies from its place, at the height of the highest thing on its roof. */
-function reachOf({ plan, height, roof }: Solid): number {
-  const high = height + roof.height + mostStandingOn(roof);
-  const far = plan.outline.reduce((far, [east, north]) => Math.max(far, east * east + north * north), 0);
-  return Math.sqrt(far + high * high);
-}
-
-/** The shapes of a town, in the order of its buildings. */
-async function shapesOf({ facing, built }: Town, memory: Memory): Promise<Shape[]> {
-  // Where a building stands and what it hides is all that the cut goes by, so its faces are not kept.
-  const standing = built.map((one) => ({ ...standingBy(one), faces: [] }));
-  const shapes: Shape[] = Array(built.length);
-  await Promise.all(
-    squaresOf(facing, standing, SQUARE).map(async ({ near, own }) => {
-      const given = { facing, near: near.map((of) => built[of] as Built), own };
-      const { bytes, lengths, faces } = await memory.work('look at buildings', given);
-      const all = Buffer.from(bytes, 'base64');
-      let from = 0;
-      for (const [at, length] of lengths.entries()) {
-        const shape = {
+/** Makes all that is built on a ground, square by square. What is too small to be seen is left out. */
+async function staysOf(lying: Lying, present: Present, memory: Memory): Promise<readonly Stay[]> {
+  const { ground, compass, radius } = lying;
+  const { buildings, heading } = ground;
+  const facing = { heading, tilt: TILT };
+  const styles = new Map(ground.styles.map((style, at) => [style.name, { at, style }]));
+  const styleOf = ({ style }: Building) => styles.get(style) as { at: number; style: Style };
+  const shapedStyles = ground.styles.map(shapedStyle);
+  const plotUnder = plotsUnder(facing);
+  const places = buildings.map((building) => {
+    const at = middleOf(building.outline);
+    return { at, height: lying.heightAt(at) };
+  });
+  const plots = buildings.map((building, of) => {
+    const { at, height } = places[of] as { at: Offset; height: number };
+    return plotUnder(building, styleOf(building).style.roof, at, height);
+  });
+  function givenFor({ near, own }: Square): BuildingsToRaise {
+    const its = near.map((of) => buildings[of] as Building);
+    const lasts = oneOfEach(its.map(({ life = lying.life }) => stretchOf(life, present)));
+    const box = near.map((of) => (plots[of] as Plot).onGround).reduce(both);
+    return {
+      facing,
+      near: its.map(shapedOf),
+      styled: its.map((building) => styleOf(building).at),
+      styles: shapedStyles,
+      lasting: lasts.places,
+      stretches: lasts.each,
+      own,
+      ...(lying.relief && { relief: pieceUnder(lying.relief, box) }),
+    };
+  }
+  const sure = surenessOf(ground.evidence, 'buildings');
+  const stays: (Stay | undefined)[] = Array(buildings.length);
+  await inTurns(squaresOf(plots, SQUARE), AT_ONCE, async (square) => {
+    const raised = await memory.work('raise buildings', givenFor(square));
+    const [all, sizes] = [Buffer.from(raised.bytes, 'base64'), numbersIn(raised.sizes)];
+    let from = 0;
+    for (const [place, length] of raised.lengths.entries()) {
+      if (length === 0) continue;
+      const of = square.near[square.own[place] as number] as number;
+      const [building, { at, height }] = [buildings[of] as Building, places[of] as (typeof places)[number]];
+      stays[of] = {
+        way: wayTo(compass, at, radius),
+        facing: compass.north,
+        height,
+        life: building.life ?? lying.life,
+        ...(building.whole && { whole: building.whole }),
+        size: sizes[2 * place] as number,
+        reach: sizes[2 * place + 1] as number,
+        sure,
+        own: dressOf(building, styleOf(building).style),
+        shape: {
           bytes: Uint8Array.from(all.subarray(from, from + length)),
-          faces: faces[at] as number,
-        };
-        shapes[near[own[at] as number] as number] = shape;
-        from += length;
-      }
-    }),
-  );
-  return shapes;
+          faces: raised.faces[place] as number,
+        },
+      };
+      from += length;
+    }
+  });
+  return stays.filter((stay) => stay !== undefined);
 }
 
-/** A square of ground, whose buildings are looked at from the one angle. */
-export interface BuildingsToLookAt {
-  readonly facing: Facing;
-  /** The buildings of the square, and all that may hide something of them or take sky away from them. */
-  readonly near: readonly Built[];
-  /** Those of the square, as places in that list. */
-  readonly own: readonly number[];
+function shapedOf(building: Building): Shaped {
+  const { style: _, wallColour: __, roofColour: ___, life: ____, whole: _____, ...shaped } = building;
+  return shaped;
 }
 
-/** What was found of the buildings of a square, each with what is seen of it. */
-export interface LookedAt {
-  /** Their bytes, one building after another, as text in base 64. */
-  readonly bytes: string;
-  /** How many of those bytes each building takes, and how many faces are made out of them. */
-  readonly lengths: readonly number[];
-  readonly faces: readonly number[];
+/** Each stretch once, and for every one that was given its place among them. */
+function oneOfEach(stretches: readonly Stretch[]): { each: Stretch[]; places: number[] } {
+  const [each, known]: [Stretch[], Map<string, number>] = [[], new Map()];
+  const places = stretches.map((stretch) => {
+    const { from, to } = stretch;
+    const word = `${from.day} ${from.nanoseconds} ${to.day} ${to.nanoseconds}`;
+    const place = known.get(word) ?? each.push(stretch) - 1;
+    known.set(word, place);
+    return place;
+  });
+  return { each, places };
 }
 
-export function lookAt({ facing, near, own }: BuildingsToLookAt): LookedAt {
-  const standing = near.map(standingBy);
-  const sides = sidesOf(facing, standing, own);
-  const all = own.map((of, at) => bytesOf((near[of] as Built).solid, sides[at] as (typeof sides)[number]));
-  return {
-    bytes: Buffer.from(joined(all)).toString('base64'),
-    lengths: all.map(({ length }) => length),
-    faces: own.map((of) => (standing[of] as Standing).faces.length),
-  };
+function shapedStyle({ floor, bay, roof }: Style): ShapedStyle {
+  const { look: _, material: __, state: ___, colour: ____, ...shape } = roof;
+  return { roof: shape, ...(floor !== undefined && { floor }), ...(bay !== undefined && { bay }) };
 }
 
-function standingBy({ solid, at, from, to }: Built): Standing {
-  return standingOf(solid, facesOf(solid), at, { from, to });
+function numbersIn(text: string): Float64Array {
+  return new Float64Array(Uint8Array.from(Buffer.from(text, 'base64')).buffer);
 }

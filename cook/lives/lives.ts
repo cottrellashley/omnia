@@ -1,11 +1,15 @@
 import type { LivesOutside } from '../../contract/lives.ts';
 import type { Release } from '../../contract/release.ts';
 import type { DirectoryPage, PageFile } from '../page.ts';
+import { inTurns } from '../work/turns.ts';
 import { sharedOut } from './cut.ts';
 import { directoryOfLives } from './directory.ts';
 import { pageOfStays, placed } from './pages.ts';
 import type { Carried } from './standing.ts';
 import { refuseCrowds } from './unfit.ts';
+
+/** So many pages are packed at once. The packing goes on beside the thread of the cook. */
+const AT_ONCE = 8;
 
 /** All that the cook makes of what stands on one plate of a body. */
 export interface Lives {
@@ -23,8 +27,7 @@ export async function livesOn(
   if (carried.standing.length === 0) return undefined;
   const { leaves, crowds } = sharedOut(placed(carried, release));
   refuseCrowds(carried.of, crowds, release);
-  const onPages = [];
-  for (const leaf of leaves) onPages.push(await pageOfStays(carried, leaf));
+  const onPages = await inTurns(leaves, AT_ONCE, (leaf) => pageOfStays(carried, leaf));
   const { outside, pages } = directoryOfLives(carried, onPages, release);
   return { outside, pages: onPages.map(({ file }) => file), directory: pages };
 }

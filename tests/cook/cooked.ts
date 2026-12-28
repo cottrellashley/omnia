@@ -10,7 +10,7 @@ import { type DirectoryPage, directoryPage } from '../../cook/page.ts';
 import { cookWorld } from '../../cook/release.ts';
 import { type Shelf, shelfInMemory } from '../../cook/shelf.ts';
 import { type Crew, gatherCrew } from '../../cook/work/crew.ts';
-import type { CookRecord } from '../../cook/work/record.ts';
+import { type CookRecord, type Memory, rememberedBy } from '../../cook/work/record.ts';
 import { worldIn } from '../worlds/worlds.ts';
 
 /** A world that has been cooked, with all that this left. */
@@ -58,6 +58,11 @@ export function readOnce({ release, read }: Directory): Directory {
 
 /** A crew of nobody but the test itself. */
 const ALONE = gatherCrew(1);
+
+/** The memory of a cook that has done nothing yet, for a test that asks what stands on the ground. */
+export function noMemory(): Memory {
+  return rememberedBy(ALONE, shelfInMemory(), undefined);
+}
 
 export function copyOf(shelf: Shelf): Shelf {
   return shelfInMemory(shelf.names().map((name) => ({ name, file: fileOf(shelf, name) })));

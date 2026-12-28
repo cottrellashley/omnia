@@ -22,7 +22,7 @@ import { bytesOf, type Sight, solidAt } from '../../kit/templates/building/packe
 import type { Solid } from '../../kit/templates/building/solid.ts';
 import { placeOnGround } from '../oracles/ground.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
-import { type Cooked, coarser, cooked, entriesAt } from './cooked.ts';
+import { type Cooked, coarser, cooked, entriesAt, noMemory } from './cooked.ts';
 import { laidIn } from './laid.ts';
 import { staysNamed } from './loader.ts';
 import { rowsOnPages } from './on-pages.ts';
@@ -200,11 +200,11 @@ describe.each(WORLDS)('the buildings of the town in world %s', { timeout: 60_000
     }
     const taller = withBuildings(world, (building) => ({ ...building, height: building.height + 1 }));
     await cooked(taller, crew, whole);
-    expect(new Set(asked)).toEqual(new Set(['look at buildings']));
+    expect(new Set(asked)).toEqual(new Set(['raise buildings']));
   });
 });
 
-test('a building that gets one more storey is two stays, and both know how long the whole of it is there', () => {
+test('a building that gets one more storey is two stays, and both know how long the whole of it is there', async () => {
   const day = (day: number) => ({ date: { day, nanoseconds: 0 }, doubt: { days: 0, nanoseconds: 0 } });
   const whole = { start: day(600_000), end: day(640_000) };
   const world = tinyWorld('one');
@@ -220,7 +220,7 @@ test('a building that gets one more storey is two stays, and both know how long 
   const block = blockOf({ ...world, parts });
   const [ground] = block.things.flatMap((id) => block.ground(id) ?? []);
   const ball = ballUnder(block, (ground as Ground).of)?.of as string;
-  const [carried] = buildingsOn(block, ball);
+  const [carried] = await buildingsOn(block, ball, noMemory());
   const [alone, lower, higher] = carried?.value.standing ?? [];
   expect(alone).not.toHaveProperty('whole');
   for (const step of [lower, higher]) expect(step?.whole).toEqual(whole);
