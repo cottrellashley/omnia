@@ -106,6 +106,8 @@ So the outside that a parent holds must carry the first pictures of a thing just
 
 Travelling is what the second row speaks of. While the view rests, or has just jumped, the loader uses the whole line. After a jump a whole picture of up to 144 tiles has to come, and not the 30 of a steady zoom. In a simulation it is true after 0.43 s and sharp after 1.13 s with 24 KB for each tile, and after 0.38 s and 0.75 s with 12 KB, for 95% of jumps ([D-0066](decisions/0066-the-order-of-loading.md)).
 
+How many bytes are under way at once is no limit, because no one number serves every line. The loader learns it from the pages that come ([D-0067](decisions/0067-how-much-is-under-way.md)).
+
 ## The trials
 
 Milestone 0 runs eleven trials on plain shapes, before the engine is built round them. Each has one number, written down before any laptop ran it. Where a measure laptop goes beyond it, with the chip driven from a worker, the design changes in the way that the row says. [D-0019](decisions/0019-the-rig.md) says where each number comes from, how it is read, and what it cannot tell. [D-0062](decisions/0062-ground-as-heavy-as-real-ground.md) says why the ground weighs what it does.

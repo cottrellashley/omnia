@@ -58,7 +58,7 @@ This is no scheduler that prices worth against cost, which [change 0009](../chan
 - It asks for what may never be seen: up to 5% of the bytes of a zoom, about a quarter of those of a drag, and a third of those of a jump that nothing follows.
 - A zoom out by two powers of ten a second is not solved. In 9% of its pictures some place is stretched more than four times.
 - The numbers are for one connection that loses nothing. With one packet in 10,000 lost, one answer in twenty 0.3 s late and tiles of many sizes, 95% of jumps were true after 0.6 s and sharp after 1.5 s.
-- How the loader finds out what a line can bring is not decided here.
+- How the loader finds out what a line can bring is not decided here. [D-0067](0067-how-much-is-under-way.md) does that.
 
 ## What it changes
 

@@ -67,3 +67,4 @@ Notes 0001 to 0013 were written on 28 December 2026. They apply the ten blocking
 | [0064](0064-when-a-picture-is-drawn.md) | How often a picture is drawn on a fast or a slow screen, and that none is drawn where nothing is new |
 | [0065](0065-several-slots-in-a-layer.md) | A pool can have more slots than a texture has layers, and the room for ground has 384 |
 | [0066](0066-the-order-of-loading.md) | The order in which tiles are asked for, and how much is under way at once |
+| [0067](0067-how-much-is-under-way.md) | How the loader learns how many bytes may be under way at once |

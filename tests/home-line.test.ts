@@ -55,3 +55,14 @@ test('it says how many bytes were asked for and are not here', () => {
   while (line.step().length === 0);
   expect(line.underWay).toBe(7_000);
 });
+
+test('it can become another line, and what was asked for still comes', () => {
+  const line = new HomeLine<number>(30, 60);
+  line.ask(0, 3_000);
+  line.become(15, 100);
+  // It takes 30 ms to the host as before, 1 ms more to be sent at half the speed, and 50 ms back.
+  let ms = 1;
+  while (line.step().length === 0) ms += 1;
+  expect(ms).toBe(81);
+  expect(arrivals([3_000], line)).toEqual([101]);
+});

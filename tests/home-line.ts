@@ -19,11 +19,10 @@ const REST = 200;
  * rests. No packet is lost.
  */
 export class HomeLine<Page> {
-  /** The most bytes of answers that come in 1 ms. */
-  readonly speed: number;
-  readonly roundTrip: number;
   /** The bytes of all pages that were asked for and are not here. */
   underWay = 0;
+  #speed = 0;
+  #roundTrip = 0;
   #now = 0;
   #window = FIRST_WINDOW;
   #heldBackAt = Number.NEGATIVE_INFINITY;
@@ -33,13 +32,27 @@ export class HomeLine<Page> {
   readonly #coming: { page: Page; bytes: number; at: number }[] = [];
 
   constructor(megabitsPerSecond: number, roundTripMs: number) {
-    this.speed = Math.floor((megabitsPerSecond * 1e6 * FOR_ANSWERS) / 8 / 1000);
-    this.roundTrip = roundTripMs;
+    this.become(megabitsPerSecond, roundTripMs);
+  }
+
+  /** The most bytes of answers that come in 1 ms. */
+  get speed(): number {
+    return this.#speed;
+  }
+
+  get roundTrip(): number {
+    return this.#roundTrip;
+  }
+
+  /** Changes the line, as when a visitor goes from one network to another. What is on its way still comes as it was sent. */
+  become(megabitsPerSecond: number, roundTripMs: number): void {
+    this.#speed = Math.floor((megabitsPerSecond * 1e6 * FOR_ANSWERS) / 8 / 1000);
+    this.#roundTrip = roundTripMs;
   }
 
   ask(page: Page, bytes: number): void {
     this.underWay += bytes;
-    this.#asked.push({ page, bytes, left: bytes + HEAD, from: this.#now + this.roundTrip / 2 });
+    this.#asked.push({ page, bytes, left: bytes + HEAD, from: this.#now + this.#roundTrip / 2 });
   }
 
   /** Goes on by 1 ms, and gives the pages that are whole by then. */
@@ -56,9 +69,9 @@ export class HomeLine<Page> {
   #confirm(): void {
     while (this.#unconfirmed[0] && this.#unconfirmed[0].until <= this.#now) {
       const confirmed = this.#unconfirmed.shift()?.bytes ?? 0;
-      if (this.#now - this.#heldBackAt <= this.roundTrip) this.#window += confirmed;
+      if (this.#now - this.#heldBackAt <= this.#roundTrip) this.#window += confirmed;
     }
-    const isResting = this.#unconfirmed.length === 0 && this.#now - this.#sentAt > this.roundTrip + REST;
+    const isResting = this.#unconfirmed.length === 0 && this.#now - this.#sentAt > this.#roundTrip + REST;
     if (!isResting) return;
     this.#window = Math.max(FIRST_WINDOW, this.#window / 2);
     this.#sentAt = this.#now;
@@ -66,7 +79,7 @@ export class HomeLine<Page> {
 
   #send(): void {
     const open = this.#unconfirmed.reduce((sum, { bytes }) => sum + bytes, 0);
-    const most = Math.min(this.speed, this.#window - open);
+    const most = Math.min(this.#speed, this.#window - open);
     let sent = 0;
     while (this.#asked[0] && this.#asked[0].from <= this.#now) {
       const [answer] = this.#asked;
@@ -74,14 +87,14 @@ export class HomeLine<Page> {
       answer.left -= some;
       sent += some;
       if (answer.left > 0) {
-        if (most < this.speed) this.#heldBackAt = this.#now;
+        if (most < this.#speed) this.#heldBackAt = this.#now;
         break;
       }
-      this.#coming.push({ page: answer.page, bytes: answer.bytes, at: this.#now + this.roundTrip / 2 });
+      this.#coming.push({ page: answer.page, bytes: answer.bytes, at: this.#now + this.#roundTrip / 2 });
       this.#asked.shift();
     }
     if (sent === 0) return;
-    this.#unconfirmed.push({ bytes: sent, until: this.#now + this.roundTrip });
+    this.#unconfirmed.push({ bytes: sent, until: this.#now + this.#roundTrip });
     this.#sentAt = this.#now;
   }
 }
