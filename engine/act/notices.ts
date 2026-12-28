@@ -6,7 +6,7 @@ import type { Quality, View } from '../../contract/view.ts';
 import type { Action } from './actions.ts';
 
 /** What the engine tells a page, as plain data. */
-export type Notice = Opened | Shown | Refused | AboutChip | Broken;
+export type Notice = Opened | Shown | Refused | AboutChip | AboutLine | Broken;
 
 /** The root of the release is here. This holds for all that is shown from now on. */
 export interface Opened {
@@ -60,6 +60,12 @@ export interface Refused {
 /** What has become of the chip. While there is none, no picture is drawn. */
 export type AboutChip =
   { readonly chip: 'open' } | { readonly chip: 'lost' | 'missing' | 'misused'; readonly why: string };
+
+/**
+ * What has become of the line over which the pages come. While it is dead, what is here can still be moved about in, and
+ * the engine goes on trying by itself. It counts as sound again once it brings something, or once nothing is missing.
+ */
+export type AboutLine = { readonly line: 'sound' } | { readonly line: 'dead'; readonly why: string };
 
 /** Something in the engine itself broke. The mistake is in the engine, and not in the machine or in what a person did. */
 export interface Broken {

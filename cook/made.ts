@@ -49,6 +49,10 @@ export function madeFrom<Value>(block: Block, make: (block: Block) => Value): Ma
       const ball = ask(ofWhat(of, 'ball'), block.ball(of));
       return ball && noting(calledPart(ball), ball, read);
     },
+    matter(of) {
+      const matter = ask(ofWhat(of, 'matter'), block.matter(of));
+      return matter.map((part) => noting(calledPart(part), part, read));
+    },
     maps: (of) => ask(ofWhat(of, 'maps'), block.maps(of)).map((map) => notingMap(map, read)),
     ground(of) {
       const ground = ask(ofWhat(of, 'ground'), block.ground(of));

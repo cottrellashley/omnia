@@ -406,12 +406,13 @@ describe('a listener', () => {
     const page = madeUpPage();
     const engine = open(page);
     await settled();
-    page.workers[0]?.tells({ opened: release }, { chip: 'open' }, shown(1));
-    page.workers[0]?.tells({ refused: { zoom: 2 }, number: 1, why: [] }, shown(2));
+    const dead: Notice = { line: 'dead', why: 'No answer came.' };
+    page.workers[0]?.tells({ opened: release }, { chip: 'open' }, { line: 'sound' }, shown(1));
+    page.workers[0]?.tells({ refused: { zoom: 2 }, number: 1, why: [] }, dead, shown(2));
     await settled();
     const heard = listen(engine);
     await settled();
-    expect(heard).toEqual([{ opened: release }, { chip: 'open' }, shown(2)]);
+    expect(heard).toEqual([{ opened: release }, { chip: 'open' }, dead, shown(2)]);
   });
 
   test.for([
@@ -625,19 +626,13 @@ describe('after its chip is lost', () => {
 });
 
 describe('an engine that breaks', () => {
-  test.for([
-    { how: 'in a turn', message: 'Uncaught Error: No.', said: 'The engine broke. Uncaught Error: No.' },
-    {
-      how: 'before it runs',
-      message: undefined,
-      said: 'The engine could not be loaded. Load the page again.',
-    },
-  ])('$how says so in words, and says the same thing once', async ({ message, said }) => {
+  test('in a turn says so in words, and says the same thing once', async () => {
     const page = madeUpPage();
     const engine = open(page);
     const heard = listen(engine);
     await settled();
-    for (let turn = 0; turn < 3; turn += 1) page.workers[0]?.breaks(message);
+    const said = 'The engine broke. Uncaught Error: No.';
+    for (let turn = 0; turn < 3; turn += 1) page.workers[0]?.breaks('Uncaught Error: No.');
     await settled();
     expect(heard).toEqual([{ broken: said }]);
     // It is not started anew, and it goes on where it can.
@@ -647,6 +642,32 @@ describe('an engine that breaks', () => {
     await settled();
     expect(heard.slice(1)).toEqual([shown(1)]);
     expect(late).toEqual([{ broken: said }, shown(1)]);
+  });
+
+  test('that cannot be loaded is started again until it can, less and less often, and with all that was asked', async () => {
+    const page = madeUpPage();
+    const engine = open(page);
+    const heard = listen(engine);
+    await settled();
+    engine.act({ zoom: 2 });
+    const dead = { line: 'dead', why: 'The engine could not be loaded.' };
+    for (const [at, wait] of [50, 100, 200, 400, 800, 1_600, 2_000, 2_000].entries()) {
+      page.workers[at]?.breaks();
+      await settled();
+      await vi.advanceTimersByTimeAsync(wait - 10);
+      expect(page.workers).toHaveLength(at + 1);
+      await vi.advanceTimersByTimeAsync(20);
+      expect(page.workers).toHaveLength(at + 2);
+      expect(page.workers[at]?.isEnded).toBe(true);
+    }
+    await settled();
+    expect(heard).toEqual([dead]);
+    expect(page.children).toHaveLength(1);
+    const last = page.workers.at(-1);
+    expect(last?.told).toMatchObject([{ opening: { first: [{ action: { zoom: 2 }, number: 1 }] } }]);
+    last?.tells(shown(1));
+    await settled();
+    expect(heard.slice(1)).toEqual([{ line: 'sound' }, shown(1)]);
   });
 
   test('as it is started says so to whoever listens afterwards', async () => {

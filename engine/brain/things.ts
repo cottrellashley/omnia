@@ -1,7 +1,7 @@
 import { isThere } from '../../contract/time/life.ts';
 import type { View } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
-import { type Ball, type OrbitSeen, SIGN, type Spot, type ThingSeen } from '../plan/plan.ts';
+import { type Afar, type Ball, type OrbitSeen, SIGN, type Spot, type ThingSeen } from '../plan/plan.ts';
 import { type BallAt, lightOf } from './balls.ts';
 import { groundAxes, onCircle, sizeAt } from './fixed.ts';
 import type { BallSeen, GlobeRead, GlobesRead } from './globe.ts';
@@ -104,6 +104,7 @@ export function thingsSeen(
         sign,
         rank: outside.rank,
         ...(isBall && { ball: ballSeen(known, here, ball, stand, view, tiled) }),
+        ...(ball && !isBall && { afar: fromAfar(ball) }),
         marks: view.marks.flatMap(({ thing, style }) => (thing === outside.id ? [style] : [])),
       },
     ];
@@ -140,22 +141,30 @@ function ballSeen(
   tiled: GlobeRead | undefined,
 ): Ball {
   const { outside, held } = here;
-  const { phase, from, share: gone } = ball;
-  const { look, material, state } = phase;
+  const { material, state } = ball.phase;
   const axes = tiled?.globe.axes ?? seenAxes(groundAxesSeen(here, stand, view));
-  const light = lightOf(ball);
   const isCovered = tiled?.isWhole === true && tiled.globe.gone === 1;
   const layers = held && isCovered ? [] : layersShown({ outside, axes }, view);
   const looks = layers.length === 0 ? [] : held && looksOn(known, held, layers, view);
   return {
-    look,
-    ...(from && from.look !== look && { from: { look: from.look, gone } }),
+    ...fromAfar(ball),
     material,
     ...(state !== undefined && { state }),
     axes,
-    ...(light && { light }),
     areLooksHeld: looks !== undefined,
     layers: looks ?? [],
+  };
+}
+
+/** What a ball shows of itself however far off it is. */
+function fromAfar(ball: BallAt): Afar {
+  const { phase, from, share: gone } = ball;
+  const { look } = phase;
+  const light = lightOf(ball);
+  return {
+    look,
+    ...(from && from.look !== look && { from: { look: from.look, gone } }),
+    ...(light && { light }),
   };
 }
 
@@ -166,7 +175,7 @@ export function orbitsSeen(
   { width, date }: View,
   halves: Halves,
 ): readonly OrbitSeen[] {
-  return things.flatMap(({ outside, fixed, at: spot, share }): OrbitSeen[] => {
+  return things.flatMap(({ outside, fixed, ball, at: spot, share }): OrbitSeen[] => {
     const { track } = outside;
     const strength = track ? share * strengthOfOrbit(fixed.distance, width) : 0;
     if (!track || strength === 0 || !isThere(date, track.life ?? outside.life)) return [];
@@ -176,7 +185,8 @@ export function orbitsSeen(
     ];
     const at = inShares(spot, width);
     if (!isCircleInPicture(at, out, along, halves)) return [];
-    return [{ of: outside.id, look: track.look, at, out, along, strength }];
+    const afar = ball && { afar: fromAfar(ball) };
+    return [{ of: outside.id, look: track.look, ...afar, at, out, along, strength }];
   });
 }
 

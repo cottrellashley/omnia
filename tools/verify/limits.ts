@@ -127,6 +127,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
       'line.pageOfDirectory',
       { '# KiB or less': 'atMostKiB' },
     ],
+    'Dates on which the light of all that lies in a thing is told': [
+      'line.lightByDate',
+      { '# or fewer': 'atMostDates' },
+    ],
     'Requests in a row to reach any page': [
       'line.requests',
       { '# from the root': 'fromTheRoot', '# for the first page': 'forTheFirstPage' },

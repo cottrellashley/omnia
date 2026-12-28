@@ -4,6 +4,7 @@ import { distance } from './globe.ts';
 import type { Target } from './ground.ts';
 import { type Building, type Camera, ease, inFrame, type Journey, meshOf, SHADOW, STRIDE } from './ground.ts';
 import { makeSurface, materialCode } from './matter/surface.ts';
+import { studio } from './styles/studio.ts';
 import { surveyFor } from './survey.ts';
 
 // Keep one curve, a cool fill and a warm key as the field of view changes.
@@ -25,13 +26,18 @@ void main(){
 const sphere = `#version 300 es
 precision highp float;
 in vec2 uv;
-out vec4 frag;
+layout(location=0) out vec4 frag;
+layout(location=1) out vec4 geography;
+layout(location=2) out vec4 architecture;
 uniform sampler2D picture0,picture1,picture2,picture3;
 uniform vec4 bounds0,bounds1,bounds2,bounds3;
 uniform float amount1,amount2,amount3;
 uniform vec2 span,center,angle;
 uniform vec3 at;
 uniform float radius,ink,streetSize;
+uniform sampler2D globalCoast,portCoast,avenues;
+uniform float lineSpan,lineWeight;
+uniform float coastWeight,portWeight,portSpan;
 uniform sampler2D streets;
 uniform sampler2D clouds;
 uniform float cloudWeight,streetWeight,away;
@@ -51,7 +57,7 @@ void main(){
  vec3 space=vec3(.017,.032,.066)+vec3(.011,.022,.038)*(uv.y+.5)+vec3(.8)*pow(star,1100.)*.70;
  if(r>1.){
   vec3 halo=vec3(.066,.26,.52)*exp(-52.*(r-1.))+vec3(.35,.55,.73)*exp(-315.*(r-1.));
-  frag=vec4(space+halo,1.);return;
+  frag=vec4(space+halo,1.);geography=vec4(1.,0.,0.,1.);architecture=vec4(0.,0.,0.,1.);return;
  }
  vec3 n=vec3(p,sqrt(max(0.,1.-dot(p,p))));
  float ca=cos(radians(center.y)),sa=sin(radians(center.y));
@@ -64,12 +70,17 @@ void main(){
  col=layer(col,picture1,bounds1,amount1,ll);
  col=layer(col,picture2,bounds2,amount2,ll);
  col=layer(col,picture3,bounds3,amount3,ll);
+ // Retain the original colours for small features below the world mask's resolution.
+ float depthHint=1.-smoothstep(.20,.40,dot(col,vec3(.25,.65,.10)));
+ float waterHint=depthHint*smoothstep(.001,.066,max(col.g,col.b)-col.r)*smoothstep(-.061,.013,col.b-col.g);
  float rim=pow(1.-n.z,3.4);
  float lit=dot(n,normalize(vec3(-.88,-.36,.81)));
  float global=smoothstep(radius*.22,radius*1.6,span.y);
  float veil=cloudWeight*smoothstep(radius*.25,radius*1.7,min(span.x,span.y));
+ float cloud=0.;
  if(veil>0.){
    float cloudsHere=texture(clouds,globe).r;
+   cloud=cloudsHere*veil;
    float shade=texture(clouds,globe+vec2(.0011,.00084)).r;
    col*=1.-.35*veil*shade;
    col=mix(col,vec3(.895,.932,1.),veil*.88*pow(cloudsHere,1.45));
@@ -84,15 +95,37 @@ void main(){
  float approach=1.-smoothstep(.42,.96,max(abs(place.x),abs(place.y))/max(streetSize*.5,700.));
  float block=hash(floor(place*.3))*.04+hash(floor(place*.021))*.052;
  vec3 ground=vec3(.219,.242,.251)+block+grain;
+ float road=0.;
  if(streetSize>0.&&ink>0.){
    vec2 st=place*vec2(1.,-1.)/streetSize+.5;
    vec3 plan=texture(streets,st).rgb*streetWeight;
+   road=plan.r*approach*ink;
    vec3 paving=vec3(.49,.464,.411)+.036*hash(floor(place*1.5));
    ground=mix(ground,paving,plan.g);
    ground=mix(ground,vec3(.155,.18,.198)+grain*.45,plan.r);
    ground=mix(ground,vec3(.79,.73,.59),plan.b*.78);
  }
  col=mix(col,mix(street,ground,approach),ink);
+ // Retain geographic classes before the photographic detail is abstracted.
+ float wet=smoothstep(.012,.112,col.b-col.r)*smoothstep(.01,.13,col.b-col.g*.85);
+ float coarse=1.-texture(globalCoast,globe).r;
+ float regional=1.-smoothstep(14000.,360000.,min(span.x,span.y));
+ float separated=smoothstep(.025,.83,waterHint+.36*(coarse-.5));
+ wet=mix(wet,mix(coarse,separated,regional*.89),coastWeight);
+ if(portSpan>0.&&portWeight>0.){
+   vec2 d=place*vec2(1.,-1.)/portSpan;
+   float close=(1.-smoothstep(.39,.5,max(abs(d.x),abs(d.y))))*(1.-smoothstep(1.,2.8,min(span.x,span.y)/portSpan));
+   float river=1.-texture(portCoast,d+.5).r;
+   wet=mix(wet,mix(river,smoothstep(.24,.76,river),regional),portWeight*close);
+ }
+ float grid=0.;
+ if(lineSpan>0.&&lineWeight>0.){
+   vec2 d=place*vec2(1.,-1.)/lineSpan;
+   float fade=(1.-smoothstep(.41,.50,max(abs(d.x),abs(d.y))))*(1.-smoothstep(1.,2.25,min(span.x,span.y)/lineSpan));
+   grid=texture(avenues,d+.5).r*fade*lineWeight*(1.-approach*ink);
+ }
+ geography=vec4(0.,wet,cloud,grid);
+ architecture=vec4(.2*road,0.,mix(.81,smoothstep(-.28,.67,lit),global),1.);
  frag=vec4(finish(col)*(1.-.23*dot(uv,uv))+grain*.4,1.);
 }`;
 
@@ -121,7 +154,9 @@ const detail = `#version 300 es
 precision highp float;
 in vec3 coord,colour,world,facing,relative;
 in vec2 tile;
-out vec4 frag;
+layout(location=0) out vec4 frag;
+layout(location=1) out vec4 geography;
+layout(location=2) out vec4 architecture;
 uniform float shadow,strength,selected;
 uniform float nearSurface;
 ${materialCode}
@@ -130,14 +165,14 @@ float noise(vec2 p){return fract(sin(dot(p,vec2(11.553,24.13)))*4242.47);}
 void main(){
  float grain=noise(gl_FragCoord.xy)-.5;
  if(shadow>.5){
-  frag=vec4(.018,.053,.105,.49*strength);return;
+  frag=vec4(.018,.053,.105,.49*strength);geography=vec4(0.);architecture=vec4(0.);return;
  }
  float sun=max(0.,dot(normalize(facing),normalize(vec3(-.79,-.45,1.))));
  vec3 stone=vec3(.99,.85,.69);
  vec3 ink=vec3(.045,.081,.11);
  vec3 blue=vec3(.17,.294,.366);
  vec3 light=mix(colour,stone,.14);
- float seed=coord.y,kind=coord.x;
+ float seed=coord.y,kind=coord.x,glazing=0.;
  vec3 col;
  if(kind==0.){
   vec2 at=mat2(.867,-.498,.498,.867)*tile;
@@ -170,6 +205,11 @@ void main(){
    if(kind==7.)frame=vec2(.41,.345);
    if(kind==8.)frame=vec2(.4,.41);
    float pane=1.-smoothstep(-.018,.028,max(q.x-frame.x,q.y-frame.y));
+   // The glass mask also drives the illustrated finishes. Integrate its edges
+   // over a pixel before narrow mullions turn into speckles at block scale.
+   vec2 halfPixel=clamp(fwidth(tile)*.52,vec2(.01),vec2(.46));
+   vec2 cover=1.-smoothstep(frame-halfPixel,frame+halfPixel,q);
+   glazing=cover.x*cover.y*fine;
    vec3 glass=mix(ink,blue,.18+randomness*.83);
    glass+=.18*step(.55,t.y)*sun+.07*step(.5,t.x);
    if(kind==3.){
@@ -198,6 +238,8 @@ void main(){
    col=mix(col,grainColour*key,nearSurface);
  }
  col=mix(col,vec3(.97,.63,.30),.12*step(2.5,selected));
+ geography=vec4(0.,0.,0.,strength);
+ architecture=vec4(roof?.44:.7+.26*glazing,fract(seed*.61803),sun,1.);
  frag=vec4(finish(col)+grain*.015,strength);
 }`;
 function program(gl: WebGL2RenderingContext, v: string, f: string) {
@@ -235,6 +277,7 @@ export function landscape(
   });
   if (!context) throw new Error('This view needs WebGL 2. Enable hardware acceleration and reopen it.');
   const gl = context;
+  const art = studio(gl, quad, program);
   const photos = surveyFor(gl, route, base, changed, fail);
   const atlas = makeAtlas(gl, base, route.planet, changed);
   const matter = makeSurface(gl, changed);
@@ -290,8 +333,10 @@ export function landscape(
     eye: Pair,
     local: boolean,
     loaded: boolean,
+    paint: number,
   ) {
     const g = gl;
+    art.begin(canvas.width, canvas.height);
     g.viewport(0, 0, canvas.width, canvas.height);
     g.clear(g.DEPTH_BUFFER_BIT);
     g.disable(g.DEPTH_TEST);
@@ -338,6 +383,7 @@ export function landscape(
       }
       g.bindVertexArray(null);
     }
+    art.finish(paint, width, route.radius, strength, blend, camera.at[0], camera.at[1]);
     return { ...stats, drawn, blend, tiles };
   }
   return {
@@ -347,6 +393,7 @@ export function landscape(
     dispose() {
       for (const key of residents.keys()) drop(key);
       photos.dispose();
+      art.dispose();
       atlas.dispose();
       matter.dispose();
       gl.deleteProgram(globe);

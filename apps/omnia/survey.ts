@@ -39,7 +39,8 @@ export function surveyFor(
         texture = gl.createTexture();
         gl.activeTexture(gl.TEXTURE0 + slot);
         gl.bindTexture(gl.TEXTURE_2D, texture);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
+        if (slot >= 9) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, bitmap);
+        else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
         bitmap.close();
         gl.generateMipmap(gl.TEXTURE_2D);
         gl.activeTexture(gl.TEXTURE0);
@@ -66,6 +67,9 @@ export function surveyFor(
   }
   const streets = overlay('streets.png', 7),
     clouds = overlay('clouds.jpg', 8);
+  const world = overlay('land.png', 9),
+    port = overlay('harbour.png', 10),
+    avenues = overlay('avenues.png', 11);
   const loaded = new Map<number, Texture>(),
     loading = new Map<number, AbortController>(),
     missed = new Set<number>();
@@ -143,6 +147,22 @@ export function surveyFor(
   function bind(program: WebGLProgram, width: number, eye: Pair) {
     prepare(width, eye);
     const roads = streets.show(program, 'streets', !!route.streets && target.length > 1 && width < 18000);
+    const area = port.show(
+      program,
+      'portCoast',
+      !!route.land && target.length > 1 && width < route.land.span * 3,
+    );
+    const lines = avenues.show(
+      program,
+      'avenues',
+      !!route.avenues && target.length > 1 && width < route.avenues.span * 3,
+    );
+    gl.uniform1f(gl.getUniformLocation(program, 'lineWeight'), lines);
+    gl.uniform1f(gl.getUniformLocation(program, 'lineSpan'), route.avenues?.span ?? 0);
+    const map = world.show(program, 'globalCoast', !!route.land);
+    gl.uniform1f(gl.getUniformLocation(program, 'coastWeight'), map);
+    gl.uniform1f(gl.getUniformLocation(program, 'portWeight'), area);
+    gl.uniform1f(gl.getUniformLocation(program, 'portSpan'), route.land?.span ?? 0);
     const cover = clouds.show(program, 'clouds', !!route.clouds && width > route.radius * 0.23);
     gl.uniform1f(gl.getUniformLocation(program, 'streetSize'), route.streets?.span ?? 0);
     gl.uniform1f(gl.getUniformLocation(program, 'streetWeight'), roads);
@@ -180,6 +200,9 @@ export function surveyFor(
     disposed = true;
     request.abort();
     streets.dispose();
+    world.dispose();
+    port.dispose();
+    avenues.dispose();
     clouds.dispose();
     for (const ctrl of loading.values()) ctrl.abort();
     for (const t of loaded.values()) gl.deleteTexture(t.texture);

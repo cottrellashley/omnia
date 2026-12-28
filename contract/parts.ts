@@ -26,7 +26,7 @@ import type { Terms } from './release.ts';
 import { type Outline, outline, row, wayRound } from './shapes.ts';
 import { type Swarm, swarm } from './swarms.ts';
 import type { Tilting } from './tilt.ts';
-import { addSpan, compareDates, type Span } from './time/dates.ts';
+import { addSpan, compareDates, type ExactDate, type Span } from './time/dates.ts';
 import type { DateWithDoubt } from './time/given.ts';
 import { date, duration, inOrder } from './time/life.ts';
 
@@ -180,6 +180,11 @@ export function part(terms: Terms): Reader<Part> {
     const open = Object.keys(KINDS).filter((name) => typeof KINDS[name] === 'function');
     return say(kind, `The kind "${known}" cannot be used yet. These can: ${open.join(', ')}.`);
   };
+}
+
+/** The instant at which a body has come to a phase. A phase without a date is there from the start. */
+export function comeTo({ date, takes }: Phase): ExactDate | undefined {
+  return date && takes ? addSpan(date.date, takes) : date?.date;
 }
 
 function body(terms: Terms): Reader<Body> {

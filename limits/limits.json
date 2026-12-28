@@ -295,6 +295,12 @@
       "howItIsMeasured": "The cook refuses a larger one (D-0153, D-0154)",
       "atMostKiB": 256
     },
+    "lightByDate": {
+      "limit": "Dates on which the light of all that lies in a thing is told",
+      "proposed": "64 or fewer",
+      "howItIsMeasured": "The cook leaves out the smallest changes (D-0028)",
+      "atMostDates": 64
+    },
     "requests": {
       "limit": "Requests in a row to reach any page",
       "proposed": "Two from the root and the page of the chosen thing, which are asked for together. One for the first page of a thing just chosen. Three for the first tiles of a link, with nothing held but the root",

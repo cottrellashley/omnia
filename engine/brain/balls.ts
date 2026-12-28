@@ -1,7 +1,8 @@
 import { isStable } from '../../contract/fit/ground.ts';
+import { lightOnTheWay } from '../../contract/light.ts';
 import type { Outside } from '../../contract/outside.ts';
-import type { Light, Phase } from '../../contract/parts.ts';
-import { addSpan, compareDates, type ExactDate } from '../../contract/time/dates.ts';
+import { comeTo, type Light, type Phase } from '../../contract/parts.ts';
+import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import { isThere } from '../../contract/time/life.ts';
 import { shareGone } from '../../contract/time/notches.ts';
 
@@ -32,28 +33,9 @@ export function ballAt({ life, body }: Outside, date: ExactDate): BallAt | undef
     return { phase, share: 1, radius, ...(light && { light }) };
   }
   const share = shareGone(phase.date.date, end, date);
-  const seen = lightBetween(from.light, light, share);
-  return { phase, from, share, radius: between(from.radius, radius, share), ...(seen && { light: seen }) };
-}
-
-/** The instant at which a body has come to a phase. A phase without a date is there from the start. */
-export function comeTo({ date, takes }: Phase): ExactDate | undefined {
-  return date && takes ? addSpan(date.date, takes) : date?.date;
-}
-
-/** A light that comes or goes has its own colour all the while. */
-function lightBetween(from: Light | undefined, to: Light | undefined, share: number): Light | undefined {
-  const [first, last] = [from ?? to, to ?? from];
-  if (!first || !last) return undefined;
-  return {
-    watts: between(from?.watts ?? 0, to?.watts ?? 0, share),
-    kelvin: between(first.kelvin, last.kelvin, share),
-  };
-}
-
-/** So much of the way from one amount to another, gone at one speed. */
-function between(from: number, to: number, share: number): number {
-  return from + share * (to - from);
+  const seen = lightOnTheWay(from.light, light, share);
+  const size = from.radius + share * (radius - from.radius);
+  return { phase, from, share, radius: size, ...(seen && { light: seen }) };
 }
 
 /** The light that a ball gives. At the very instant at which a light begins to come, it gives nothing yet. */

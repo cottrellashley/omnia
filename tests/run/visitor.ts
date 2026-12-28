@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
 import type { View, Window } from '../../contract/view.ts';
 import type { Action } from '../../engine/act/actions.ts';
-import type { Notice, Refused, Shown } from '../../engine/act/notices.ts';
+import type { AboutLine, Notice, Refused, Shown } from '../../engine/act/notices.ts';
 import type { Asked, Size, ToEngine } from '../../engine/act/threads.ts';
 import type { Places } from '../../engine/run/held.ts';
 import { runEngine } from '../../engine/run/run.ts';
@@ -26,6 +26,8 @@ export interface Arrival {
 export class Visitor {
   readonly parts: Wired;
   readonly refused: Refused[] = [];
+  /** All that was told of the line. */
+  readonly lines: AboutLine[] = [];
   shown: Shown | undefined;
   readonly #sees: Arrival['sees'];
   readonly #host: Host;
@@ -136,7 +138,7 @@ export class Visitor {
       this.shown = notice;
       for (const number of notice.done) this.#waits.delete(number);
       this.#sees?.(notice, this.parts);
-    }
+    } else if ('line' in notice) this.lines.push(notice);
   }
 
   /** The screen is one for all, and the last who asked it for a refresh has it. */

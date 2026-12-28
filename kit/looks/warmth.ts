@@ -4,7 +4,7 @@
  * Sloan and Shirley fitted to them in 2013.
  */
 
-type Colour = readonly [red: number, green: number, blue: number];
+export type Colour = readonly [red: number, green: number, blue: number];
 
 /** The light that is shown as white: that of a clear day. */
 const WHITE = 6000;

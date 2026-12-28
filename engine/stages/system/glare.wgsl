@@ -1,0 +1,78 @@
+// Draws the glare round the lamps in a picture, as an eye or a camera has it. It comes about in the eye and not out there,
+// so it lies over everything. What hides a part of a lamp takes as much away from its glare.
+
+struct Glare {
+  // Where the lamp is, counted from the middle of the picture, and its radius.
+  at: vec3f,
+  radius: f32,
+  light: vec3f,
+  // How far its glare is drawn, in widths of the picture.
+  reach: f32,
+  // The colour of the glare far out.
+  tint: vec3f,
+}
+
+@group(0) @binding(0) var<uniform> eye: Eye;
+@group(0) @binding(1) var<storage, read> glares: array<Glare>;
+@group(0) @binding(2) var depths: texture_depth_2d;
+
+struct OnGlare {
+  @builtin(position) position: vec4f,
+  @location(0) aside: vec2f,
+  @location(1) @interpolate(flat) glare: u32,
+  // The radius of the lamp as the picture shows it, and how much of the lamp is to be seen.
+  @location(2) @interpolate(flat) radius: f32,
+  @location(3) @interpolate(flat) seen: f32,
+}
+
+@vertex
+fn square(@builtin(vertex_index) corner: u32, @builtin(instance_index) which: u32) -> OnGlare {
+  let glare = glares[which];
+  let away = 1 - eye.perspective * glare.at.z;
+  let aside = (vec2f(vec2u(corner, corner >> 1) & vec2u(1)) * 2 - 1) * glare.reach;
+  // A lamp behind the eye has no glare in the picture.
+  if away <= 0 { return OnGlare(vec4f(0, 0, 0, 1), aside, which, 0, 0); }
+  let middle = glare.at.xy / away;
+  let radius = glare.radius / away;
+  return OnGlare(vec4f((middle + aside) / eye.reach, 0, 1), aside, which, radius, left_of_lamp(glare, middle, radius));
+}
+
+const LOOKS = 24u;
+
+// How much of a lamp nothing hides, by a look at 24 places of its disc.
+fn left_of_lamp(glare: Glare, middle: vec2f, radius: f32) -> f32 {
+  // The disc of a lamp far off is smaller than a pixel. So that its glare does not go out at once, it counts as larger.
+  let wide = max(radius, 3 * pixel_at(0, eye));
+  let front = depth_of(glare.at.z + glare.radius, eye) * 1.00001;
+  var seen = 0.0;
+  for (var look = 0u; look < LOOKS; look += 1) {
+    let far = wide * sqrt((f32(look) + 0.5) / f32(LOOKS));
+    // Each lies a golden angle further round than the one before, so they are spread evenly over the disc.
+    let turn = 2.3999632 * f32(look);
+    let place = middle + far * vec2f(cos(turn), sin(turn));
+    let at = (place / eye.reach * vec2f(1, -1) * 0.5 + 0.5) * eye.pixels;
+    let is_outside = any(at < vec2f(0)) || any(at >= eye.pixels);
+    if is_outside || textureLoad(depths, vec2u(clamp(at, vec2f(0), eye.pixels - 1)), 0) <= front { seen += 1; }
+  }
+  return seen / f32(LOOKS);
+}
+
+@fragment
+fn draw(at: OnGlare) -> @location(0) vec4f {
+  let glare = glares[at.glare];
+  let radius = at.radius;
+  let far = length(at.aside);
+  // How far outside of the edge of the lamp.
+  let beyond = max(far - radius, 0);
+  // From far off a lamp is a white and burning point. Up close its face can be seen, and there is less glare round it.
+  let close = smoothstep(0.012, 0.16, radius);
+  let near = mix(2.6, 0.3, close) * pow(1 + beyond / (0.007 + 0.22 * radius), -3);
+  let fills = smoothstep(0.16, 0.6, radius);
+  let wide = mix(0.2, 0.13, close) * (1 - 0.75 * fills) / (1 + pow(beyond / (0.016 + 0.8 * radius), 2));
+  let ends = 1 - smoothstep(0.2 * glare.reach, glare.reach, far);
+  // Its face is bright by itself.
+  let face = mix(1.0, 0.1, close * smoothstep(1.005, 0.985, far / radius));
+  // The further out, the more the glare takes on its own colour.
+  let near_colour = mix(glare.tint, glare.light, saturate(0.6 * near));
+  return vec4f(at.seen * ends * ends * (near_colour * near * face + glare.tint * wide), 0);
+}
