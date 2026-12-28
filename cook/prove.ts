@@ -108,7 +108,7 @@ async function tooHeavy(block: Block, directory: Directory): Promise<string[]> {
       of: map.of,
       name: map.name,
       finest: deepest,
-      ...(pieces && { pieces }),
+      pieces,
     });
     const heaviest = pages
       .flatMap(({ entries = [] }) => heaviestOf(entries) ?? [])

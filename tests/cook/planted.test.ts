@@ -251,6 +251,7 @@ describe.each(WORLDS)('in the tiles of world %s', (name) => {
         of,
         name: part,
         finest,
+        pieces: undefined,
       })) {
         const others = entries.map((entry): TileEntry => {
           if (!changing.has(entry.layer)) return entry;
@@ -295,7 +296,12 @@ describe('in the tiles of the small world', () => {
 
   /** The first tile of a level that has a page, as the directory speaks of it when nothing is left out in time. */
   async function tileAt(level: number): Promise<TileEntry> {
-    const pages = await tilePagesOf(world.directory, { of, name: 'ground', finest: 5 });
+    const pages = await tilePagesOf(world.directory, {
+      of,
+      name: 'ground',
+      finest: 5,
+      pieces: undefined,
+    });
     const entries = pages.flatMap(({ entries = [] }) => entries);
     const found = entries.find(({ tile, cuts, halved }) => {
       return tile.level === level && halved === 0 && cuts.some((cut) => 'page' in cut);
