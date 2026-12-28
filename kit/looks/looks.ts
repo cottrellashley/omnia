@@ -1,5 +1,6 @@
 import { type Air, airBetween, CLEAR_AIR, DEEP_HAZE, DUSTY_AIR, HAZE_OVER_CLOUD, THICK_AIR } from './air.ts';
 import bandedGasCode from './banded-gas.wgsl?raw';
+import bareLandCode from './bare-land.wgsl?raw';
 import bareRockCode from './bare-rock.wgsl?raw';
 import blueGasCode from './blue-gas.wgsl?raw';
 import cloudsCode from './clouds.wgsl?raw';
@@ -20,6 +21,7 @@ import starCode from './star.wgsl?raw';
 import sulphurCode from './sulphur.wgsl?raw';
 import thickCloudCode from './thick-cloud.wgsl?raw';
 import type { Colour } from './warmth.ts';
+import youngStarCode from './young-star.wgsl?raw';
 
 interface Look {
   /**
@@ -27,8 +29,12 @@ interface Look {
    * is given a spot of a thing, and says what the ground is like there.
    */
   readonly code: string;
+  /** The look whose file that function needs beside its own, because the two are the same but for a number. */
+  readonly on?: string;
   /** The air round a body that looks like this. */
   readonly air?: Air;
+  /** How much steeper its hills are told, beside those of the land under clear air. Without it, as much. */
+  readonly hills?: number;
   /** Its colour from so far off that nothing else of it is seen. The most of the three is 1, as a mark is always bright. */
   readonly afar: Colour;
 }
@@ -36,14 +42,17 @@ interface Look {
 /** The colour of what is no body, and of a look that the kit does not have. */
 export const PALE: Colour = [0.78, 0.88, 1];
 
+/** How much steeper hills are told where nothing veils them, and where thin air with dust in it does. */
+const [BARE, DUSTY] = [0.06, 0.1] as const;
+
 /** The standard looks, by the names that recipes give them. */
 const LOOKS: Readonly<Record<string, Look>> = {
   // The first one stands in for every look that the kit does not have.
   plain: { code: plainCode, afar: PALE },
   sea: { code: seaCode, air: CLEAR_AIR, afar: [0.3, 0.55, 1] },
   land: { code: landCode, air: CLEAR_AIR, afar: [1, 0.86, 0.52] },
-  ice: { code: iceCode, afar: [0.84, 0.94, 1] },
-  'bare rock': { code: bareRockCode, afar: [1, 0.93, 0.86] },
+  ice: { code: iceCode, hills: BARE, afar: [0.84, 0.94, 1] },
+  'bare rock': { code: bareRockCode, hills: BARE, afar: [1, 0.93, 0.86] },
   molten: { code: moltenCode, air: THICK_AIR, afar: [1, 0.4, 0.14] },
   // One that gives light has the colour of that.
   star: { code: starCode, afar: [1, 0.9, 0.75] },
@@ -51,13 +60,15 @@ const LOOKS: Readonly<Record<string, Look>> = {
   plains: { code: plainsCode, afar: [1, 0.74, 0.5] },
   heights: { code: heightsCode, afar: [1, 0.68, 0.48] },
   dust: { code: dustCode, afar: [1, 0.8, 0.56] },
-  'red dust': { code: redDustCode, air: DUSTY_AIR, afar: [1, 0.59, 0.34] },
+  'red dust': { code: redDustCode, air: DUSTY_AIR, hills: DUSTY, afar: [1, 0.59, 0.34] },
   'pale gas': { code: paleGasCode, afar: [1, 0.85, 0.6] },
   'blue gas': { code: blueGasCode, afar: [0.18, 0.41, 1] },
   'hazy gas': { code: hazyGasCode, afar: [0.64, 0.95, 1] },
   'thick cloud': { code: thickCloudCode, air: HAZE_OVER_CLOUD, afar: [1, 0.88, 0.64] },
   'orange haze': { code: orangeHazeCode, air: DEEP_HAZE, afar: [1, 0.65, 0.31] },
-  sulphur: { code: sulphurCode, afar: [1, 0.83, 0.5] },
+  sulphur: { code: sulphurCode, hills: BARE, afar: [1, 0.83, 0.5] },
+  'bare land': { code: bareLandCode, on: 'land', air: CLEAR_AIR, afar: [1, 0.8, 0.6] },
+  'young star': { code: youngStarCode, on: 'star', afar: [1, 0.76, 0.5] },
 };
 
 const NAMES = Object.keys(LOOKS);
@@ -76,6 +87,11 @@ export function airRound(
   return from ? airBetween(LOOKS[from.look]?.air, air, from.gone) : air;
 }
 
+/** How much steeper the hills of a body with a look are told, beside those of the land under clear air. */
+export function hillsOf(name: string): number {
+  return LOOKS[name]?.hills ?? 1;
+}
+
 /** The colour of a look from very far off. */
 export function colourOfLook(name: string): Colour {
   return LOOKS[name]?.afar ?? PALE;
@@ -88,7 +104,8 @@ export function colourOfLook(name: string): Colour {
 export function piecesOfLooks(
   only: readonly string[] = NAMES,
 ): readonly { readonly file: string; readonly code: string }[] {
-  const looks = Object.entries(LOOKS).filter(([name], number) => number === 0 || only.includes(name));
+  const needed = new Set([...only, ...only.map((name) => LOOKS[name]?.on)]);
+  const looks = Object.entries(LOOKS).filter(([name], number) => number === 0 || needed.has(name));
   const cases = looks.map(([name]) => {
     return `    case ${numberOfLook(name)}: { return ${name.replaceAll(' ', '_')}(spot); }`;
   });

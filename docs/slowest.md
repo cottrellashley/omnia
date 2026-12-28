@@ -16,11 +16,25 @@ The owner called the globe of 28 December 2026 "very nice and smooth". Every par
 
 ## The worst places now
 
-None of these numbers is a measure in the sense of [limits.md](limits.md), because the owner's MacBook Pro is not one of the two measure laptops. They say where to look.
+None of these numbers is a measure in the sense of [limits.md](limits.md), because the owner's MacBook Pro is not one of the two measure laptops. They say where to look. All are from 28 December 2026, in Chrome 159 on that MacBook Pro (M4 Pro, 20 cores for graphics, screen 3024 x 1964, on the mains).
 
-**The small made-up world that is published:** no place is over the bar. On the owner's MacBook Pro (M4 Pro), in the browser of the Claude app and at 2304 x 1296 pixels, engine `5a8835a` left out 2 of 1,773 pictures from 8 × 10²⁶ m down to 7 km. The longest gap was 22 ms. The first picture came after 0.23 s. With time running at three widths, from a day to 100 million years a second, the longest gap was 21 ms.
+| Where | What is slow | Why | Who mends it |
+|---|---|---|---|
+| The real Earth with its pictures from above, zooming at 3.3 doublings a second between 8,000 km and 30 km | The picture is coarse. On the way out nearly every picture from 33 km to 8,400 km lacks a tile, and 42% of all. On the way in it is 32%, and it was 47% | On the way in only a strip at the edge is missing, for a sixth of a second. On the way out the engine let too few tiles in, which [D-0165](decisions/0165-a-zoom-out-that-stays-sharp.md) mends. And a tile takes too long to unpack | The thread that keeps this page |
 
-**The real Earth, the city and the galaxies** have not been ridden yet.
+**Under the bar everywhere else.** The pages that are public, engine `05900f3`, with the real Solar System and the first real Earth:
+
+| What a person feels | The number |
+|---|---|
+| From one picture to the next | 16.7 ms in the middle, 19.4 ms or less for 99 of 100. The longest gap was 26.7 ms, and no picture was left out, from 9 × 10¹⁰ light-years down to 1 m and back |
+| The first picture of the page | 0.34 s, and sharp after 0.47 s, within 0.25 MB |
+| After a jump, in place or in time | 21 ms or less, 15 jumps |
+| Time running at five widths, from an hour to 100 million years a second | The same as standing in one place |
+| The engine's own thread, for one picture | 2.0 ms in the middle of the dearest leg |
+| The chip, for one picture | 5.1 ms in the middle at the dearest width, 2,100 km |
+| Held on the chip | 216 MiB |
+
+**What nobody knows yet:** how any of this feels on a slower laptop. An M1 is estimated to be about four times slower than this chip. At the dearest width it would need about 20 ms for a picture as large as this screen, where 13.5 ms is the limit. Then the engine draws fewer pixels ([D-0164](decisions/0164-how-pixels-give-way.md)). A real one has to say so.
 
 ## How it is read
 

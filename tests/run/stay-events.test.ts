@@ -28,18 +28,18 @@ const window = { ...size, quality: { ...size, pictures: 60 }, beat: 0 };
 
 /**
  * Each form has to describe the faces, colours and dimensions of its own row in the original page. What covers the ground
- * stands on the same page, and has none.
+ * and what is there by the many stand on the same page, and have none.
  */
 function checkForms({ forms, header, stays }: Admission): void {
   const byRow = new Map(forms.map((form) => [form.row, form]));
   let next = 0;
   for (let row = 0; row < header.entries; row += 1) {
     const from = next;
-    const { isCover, next: after } = shapeAt(stays.shapes, from);
+    const { isCover, isCrowd, next: after } = shapeAt(stays.shapes, from);
     next = after;
     const form = byRow.get(row);
     byRow.delete(row);
-    if (isCover) {
+    if (isCover || isCrowd) {
       expect(form).toBeUndefined();
       continue;
     }

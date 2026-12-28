@@ -52,7 +52,10 @@ export async function knownFrom(
       }
       const { ground } = outside;
       const raised = ground?.heights ? [{ name: ground.name, finest: ground.heights.finest }] : [];
-      for (const { name, finest } of [...outside.maps, ...raised]) {
+      const mapped = outside.maps.map(({ name, finest, picture }) => {
+        return { name, finest: Math.max(finest, picture?.finest ?? 0) };
+      });
+      for (const { name, finest } of [...mapped, ...raised]) {
         maps.add(JSON.stringify([outside.id, name]));
         for (const { over, piece, entries = [] } of await tilePagesOf(directory, {
           of: outside.id,

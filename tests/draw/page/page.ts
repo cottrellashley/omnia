@@ -7,6 +7,7 @@ import type { Grid, Plan, Shown } from '../../../engine/plan/plan.ts';
 import { NATURAL, type Style } from '../../../engine/shared/finish.ts';
 import { shownAs } from '../../../engine/shared/picture.ts';
 import type { CoverOnPage } from '../../../engine/stages/ground/cover.ts';
+import type { CrowdsInSlot } from '../../../engine/stages/ground/crowds.ts';
 import type { FacesOfPage } from '../../../engine/stages/ground/faces.ts';
 import { buildPlain } from './plain.ts';
 
@@ -42,9 +43,16 @@ let built: { readonly drawing: Drawing; readonly how: string } | undefined;
 let plain: ReturnType<typeof buildPlain> | undefined;
 let times: PictureTimes | undefined;
 const tiles = new Map<PageName, number>();
+const pictures = new Map<PageName, number>();
 const looks = new Map<string, number>();
 const heights = new Map<PageName, number>();
-const stays = new Map<PageName, FacesOfPage & { readonly slot: number; readonly cover: CoverOnPage }>();
+const stays = new Map<PageName, StaysOnPage>();
+
+interface StaysOnPage extends FacesOfPage {
+  readonly slot: number;
+  readonly cover: CoverOnPage;
+  readonly crowds: CrowdsInSlot;
+}
 
 globalThis.drawing = {
   async draw(plan, { style, ...others } = {}) {
@@ -62,7 +70,7 @@ globalThis.drawing = {
         alphaMode: 'opaque',
       });
       const drawing = await buildDrawing(chip, {
-        slots: { tiles: 1024, looks: 4096, heights: 128, stays: 192 },
+        slots: { tiles: 1024, looks: 4096, pictures: 512, heights: 128, stays: 192 },
         format,
         first: canvas,
         ...others,
@@ -71,7 +79,7 @@ globalThis.drawing = {
           times = told;
         },
       });
-      for (const held of [tiles, looks, heights, stays]) held.clear();
+      for (const held of [tiles, pictures, looks, heights, stays]) held.clear();
       built = { drawing, how };
       plain = undefined;
     }
@@ -81,11 +89,13 @@ globalThis.drawing = {
     await Promise.all([...gridsIn(plan), ...raised, ...standing].map(({ page }) => hold(page, drawing)));
     const held = {
       tile: (page: PageName) => tiles.get(page),
+      picture: (page: PageName) => pictures.get(page),
       look: (page: PageName, grid: number) => looks.get(`${page} ${grid}`),
       heights: (page: PageName) => heights.get(page),
       stays: (page: PageName) => stays.get(page)?.slot,
       faces: (page: PageName) => stays.get(page),
       cover: (page: PageName) => stays.get(page)?.cover,
+      crowds: (page: PageName) => stays.get(page)?.crowds,
     };
     const context = canvas.getContext('webgpu') as GPUCanvasContext;
     const start = performance.now();
@@ -104,7 +114,8 @@ globalThis.drawing = {
 
 /** Fetches a page and puts what it holds into the pools. */
 async function hold(page: PageName, drawing: Drawing): Promise<void> {
-  if (tiles.has(page) || heights.has(page) || stays.has(page) || looks.has(`${page} 0`)) return;
+  const isHere = [tiles, pictures, heights, stays].some((held) => held.has(page));
+  if (isHere || looks.has(`${page} 0`)) return;
   const answer = await fetch(`/pages/${page}`);
   const { unpacked: value } = await cookedForm.content(new Uint8Array(await answer.arrayBuffer()), page);
   const chipOpen = chip as Chip;
@@ -113,6 +124,13 @@ async function hold(page: PageName, drawing: Drawing): Promise<void> {
     const slot = drawing.pools.tiles.pool.slots.take() as number;
     drawing.pools.tiles.pool.write(slot, value.grid);
     tiles.set(page, slot);
+  } else if ('picture' in value) {
+    if (pictures.has(page)) return;
+    const { colour, ground } = drawing.pools.pictures;
+    const slot = colour.slots.take() as number;
+    colour.write(slot, value.picture.colour);
+    ground.write(slot, value.picture.ground);
+    pictures.set(page, slot);
   } else if ('numbers' in value) {
     if (heights.has(page)) return;
     const slot = drawing.pools.heights.slots.take() as number;
@@ -126,7 +144,8 @@ async function hold(page: PageName, drawing: Drawing): Promise<void> {
     pools.stays.write(slot, value.stays.table);
     pools.faces.write(slot, faces);
     pools.solids.write(slot, solids);
-    stays.set(page, { slot, seen, all: many, high, cover: { behind: many, layers: value.cover } });
+    const cover = { behind: many, layers: value.cover };
+    stays.set(page, { slot, seen, all: many, high, cover, crowds: value.crowds });
   } else if ('grids' in value) {
     if (looks.has(`${page} 0`)) return;
     for (const [at, grid] of value.grids.entries()) {
@@ -146,8 +165,10 @@ function* gridsIn({ globes, things }: Plan): Generator<Exclude<Grid, string>> {
   };
   const seen = new Set<string>();
   const all = [
-    ...globes.flatMap(({ layers }) =>
-      layers.flatMap(({ tiles }) => tiles.flatMap((one) => [one.shown, one.behind])),
+    ...globes.flatMap(({ layers, picture }) =>
+      [...layers, ...(picture ? [picture] : [])].flatMap(({ tiles }) =>
+        tiles.flatMap((one) => [one.shown, one.behind]),
+      ),
     ),
     ...things.flatMap(({ ball }) => ball?.layers.flatMap(({ faces }) => faces) ?? []),
   ];

@@ -11,7 +11,7 @@ import { CODE, withoutComments } from './syntax.ts';
 const NAMES_PATHS = /\.(?:json|geojson|gltf|ya?ml|html|css|svg|wgsl|py)$/;
 /** Files that name no other. */
 const NAMES_NOTHING =
-  /\.(?:md|txt|csv|tsv|png|jpe?g|webp|avif|gif|ktx2|woff2?|mp3|ogg|wav|mp4|webm|glb|bin|pdf)$/;
+  /\.(?:md|txt|csv|tsv|png|jpe?g|webp|avif|gif|ktx2|woff2?|mp3|ogg|wav|mp4|webm|glb|bin|folded|pdf)$/;
 
 /** Every file lies in a folder of the table in docs/plan.md, and uses only what the table allows. */
 export const folders: Check = {

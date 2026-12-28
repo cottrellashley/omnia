@@ -8,7 +8,7 @@ import { ballAt, ballWith, markAt, planByHand, SIDE } from './by-hand.ts';
 
 function numbersOf(plan: Plan): BallNumbers {
   const numbers = new BallNumbers();
-  const held = { tile: () => 0, look: () => 0 };
+  const held = { tile: () => 0, picture: () => 0, look: () => 0 };
   numbers.take(plan, sightOf(plan, [SIDE, SIDE]), held);
   return numbers;
 }
