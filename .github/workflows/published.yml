@@ -1,20 +1,24 @@
-# Opens the pages where they are published, as anybody can, and runs the rig there to its end. The host says each time
-# that it has published something, and only what comes from `main` is looked at.
+# Opens the pages at the link that the owner is given, as anybody can, and runs the rig there to its end. It waits until
+# the link gives the pages of the commit that has just come into `main`. So a publication that never comes turns this red.
 name: published
-on: deployment_status
+on:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
 
+# The link gives the newest pages alone, so only the newest commit is waited for.
+concurrency:
+  group: published
+  cancel-in-progress: true
+
 jobs:
   rig:
-    if: github.event.deployment_status.state == 'success' && startsWith(github.event.deployment.environment, 'Production')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.deployment.sha }}
       - uses: actions/setup-node@v7
         with:
           node-version: 26
@@ -22,4 +26,4 @@ jobs:
       - run: npm ci
       - run: npx vitest run tests/rig/rig.chip.test.ts --reporter=verbose
         env:
-          OMNIA_SITE: ${{ github.event.deployment_status.environment_url }}
+          OMNIA_PUBLISHED: "yes"
