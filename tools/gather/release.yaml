@@ -1,0 +1,37 @@
+release: <SLUG>
+calendar: { name: gregorian, day zero: 2000-01-01 }
+present: <TODAY> 00:00
+ruler: { smallest: 1.6e-35, largest: 8.8e26 }
+account: science
+first view:
+  chosen: block:<SLUG>/town
+  angles: { stars: [30, 20], ground: [0, 0] }
+  width: <WIDTH>
+
+---
+source: block:<SLUG>/map
+title: Overture Maps, the themes of buildings, transportation and base
+by: Overture Maps Foundation
+link: https://docs.overturemaps.org/attribution/
+licence: Open Database Licence 1.0 for what comes from OpenStreetMap, and the terms that the page behind the link names for the rest
+credit: © OpenStreetMap contributors, Overture Maps Foundation
+
+---
+source: block:<SLUG>/heights
+title: Heights of the bare ground, worked out from a grid that holds roofs and tree tops as well
+licence: Not known yet. The raw files do not say where the grid comes from.
+credit: To be named with the source of the grid
+
+---
+source: block:<SLUG>/light
+title: Sentinel-2, the light of a summer in four bands
+by: European Union, Copernicus programme
+link: https://sentinels.copernicus.eu
+licence: Free, full and open, on the terms of the Copernicus Sentinel data
+credit: Contains modified Copernicus Sentinel data
+
+---
+source: block:<SLUG>/made-up
+title: What the recipes of this place need besides its ground
+licence: None has been chosen yet. It is part of Omnia, and falls under whatever its owner chooses.
+credit: Omnia
