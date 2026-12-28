@@ -28,6 +28,7 @@ These commands help on the way.
 | `npm run approve` | Draws every photograph again, and makes it the last picture on purpose. "The photographs" below says when |
 | `npm run check -- tests/worlds/one` | Reads the recipes of a world, and says what is wrong with them and on which line. Name any folder of recipes |
 | `npm run cook -- tests/worlds/one` | Turns those recipes into pages, proves that every date and every width has something to show, and says what it took. The pages lie in `cooked/`, which is not kept in the repository. A second cook makes only what has changed |
+| `npm run pack -- content/cosmos <recipes>` | Cooks a [pack](#a-whole-city-in-a-pack) out of the whole recipe of a ground, and proves the world with it |
 | `npm run prove -- tests/worlds/one` | Cooks a world and draws each crossing in it, from the mark of a body to its globe, going in and at every date. It says what jumps, and writes a picture of it into `cooked/`. Add the id of a thing to prove that one alone. It takes minutes, and a second run draws only what has changed ([D-0034](docs/decisions/0034-how-a-crossing-is-proved.md)) |
 | `npm run journey -- <recipes> <survey> apps/omnia/matter` | Cooks a [local journey](#from-a-survey-to-a-material) with its survey and materials |
 | `npm run visit -- <name> [port]` | Builds and serves a local copy of the app with that release |
@@ -109,6 +110,17 @@ The second command folds every drawn sheet of a world into one file that is abou
 It also says where the trees, cars, lamps, boats and people of the place are. These are the `crowds` of its ground. Each tree has a place of its own, and all the others are laid out by rule along streets and shores. To find the trees by their crowns, put `chm.npz` beside `place.json`: a grid `a` with the height of whatever grows, in metres, over the box of the place, its first row in the north. Without it the ground has only the trees that the map knows. Run `python tools/gather/gather.py /path/to/raw /path/to/recipes --only crowds` to put new crowds beside a ground that is there already. Nothing else in it changes. Crowds are laid out for the whole place at once, and that takes more memory than all the rest. `--without crowds` leaves them out.
 
 **The raw data stay out of the repository.** The recipes that are made out of them go in where the makers of the data allow it. Each place then has a folder of its own under `content/`, with its sources, and with a page that says under which terms the map is free to take. [`content/new-york`](content/new-york/README.md) is the first ([D-0210](docs/decisions/0210-a-map-that-is-free-to-take.md)).
+
+### A whole city in a pack
+
+A city may be too large for the repository and for the build of the page. Its pages are then made beforehand, and a build fetches them ([D-0157](docs/decisions/0157-a-whole-city-comes-in-a-pack.md)). A smaller piece of the city stays in `content/`, for a build that finds no pack that fits.
+
+1. **Say where the packs lie.** Put a file that ends in `.pack` beside the smaller piece. [`content/new-york/town.pack`](content/new-york/town.pack) shows its form.
+2. **Gather the whole city** into a folder outside the repository. Leave in it only what is about that ground: `ground.json`, the folder `ground`, and any thing or source that has to come with it. If the middle of the ground is another than that of the smaller piece, the thing that it is the ground of has to come too, with its new place.
+3. **Cook the pack** on the newest `main`, with `npm run pack -- content/cosmos /path/to/city`. It ends with the folder of the pack and the address where a build looks for it.
+4. **Put the pack there,** as one file. `tar -cf <key>.tar -C cooked/packs/<key> .` makes it. The file `README.txt` in it has the terms and the credits, and they go into the notes of the release too.
+
+Build the page again after that. Its log says `comes out of the pack` where all went well, and `NO PACK.` with the reason where the page shows the smaller piece. A change to how a town is cooked changes the key. Then the city needs a new pack.
 
 ### When buildings change
 

@@ -551,7 +551,9 @@ The brain ends in one plan for each picture. The chip side carries the plan out 
 
 Decision note [D-0032](decisions/0032-the-directory-cover-and-the-record.md) says what each page holds, how requests are counted, and what real worlds will need besides.
 
-A page is one file in milestone 1. Its head says what it is, then comes what it says, and then its grids. A page of content is named by the first half of the SHA-256 of what it holds before it is packed. Packs and reading by byte range are decided after the hosting test, before milestone 2, behind the loader's one interface.
+A page is one file in milestone 1. Its head says what it is, then comes what it says, and then its grids. A page of content is named by the first half of the SHA-256 of what it holds before it is packed. To read pages out of one large file by byte range is decided after the hosting test, before milestone 2, behind the loader's one interface.
+
+A large piece of ground, such as a whole city, may be cooked beforehand. Its finished pages then lie in a pack beside a light recipe of the ground, and a build brings the pack to the world. A pack is taken only where the cook of that day would make the same pages. Without one, the world keeps the ground that its own recipes tell of ([D-0157](decisions/0157-a-whole-city-comes-in-a-pack.md)).
 
 ### One engine worker
 

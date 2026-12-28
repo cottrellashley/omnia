@@ -183,6 +183,12 @@ describe('a world that takes a pack in', { timeout: 60_000 }, () => {
     ['is not there', 'There is none at', () => ({ fault: `There is none at ${address}` })],
     ['has come only in part', 'It cannot be opened', () => file.slice(0, file.length / 3)],
     ['has a page that was changed', 'is damaged', () => changed(file)],
+    ['holds words that nobody can read', 'It cannot be opened', () => withWords('pack.json', '{')],
+    [
+      'has a list that is not the one it was packed with',
+      'is not what was',
+      () => withWords('lives.json', ''),
+    ],
   ])('keeps its own ground, and says so loudly, where the pack %s', async (_, why, comes) => {
     const [without, { stays, said }] = [await built(), await built(async () => comes())];
     expect(without.said).toBe('');
@@ -191,6 +197,15 @@ describe('a world that takes a pack in', { timeout: 60_000 }, () => {
     expect(said).toContain(why);
     expect(stays).toBe(without.stays);
   });
+
+  /** The pack with other words in one of its files. */
+  function withWords(name: string, words: string): Uint8Array {
+    const [other, path] = [mkdtempSync(join(folder, 'other-')), join(folder, 'other.tar')];
+    execFileSync('tar', ['-xf', join(folder, 'made.tar'), '-C', other]);
+    writeFileSync(join(other, name), words);
+    execFileSync('tar', ['-cf', path, '-C', other, '.']);
+    return new Uint8Array(readFileSync(path));
+  }
 
   test('has another key as soon as a page could come out otherwise, and only then', async () => {
     const keyIn = async (folder: string) => {
