@@ -34,7 +34,7 @@ In this order. A form here is a plan. The decision note of each gap settles it.
 | How sure one phase, one key or one outline is | `evidence` inside each of them |
 | What changes about a thing from a date on | `later:`, a list with a date in each entry, and with a new parent, place, rank or material |
 | An orbit that is no circle | `eccentricity` beside the radius, and the side on which it comes nearest |
-| A day or a month that was once shorter, and a moon that drifts off | A period or a radius with dates |
+| A day or a month that was once shorter, and a moon that drifts off | `keys` in an orbit or a turn: a date in each, and a radius and a period, or a day |
 | Something under way | A place that goes on with dates, from point to point |
 | Whose an outline is, and that one comes or goes | A name of its thing, and a name of its own in a layer that grows |
 | A happening over a region, and a line through space | An outline in `where`, and points in space in a line |

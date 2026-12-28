@@ -133,7 +133,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A grid | Numbers in rows, one for each pixel of a tile. Each says how far the pixel lies from the nearest outline |
 | A cut | A date from which another page serves a tile, or none has to |
 | A brick | A small cube of a cloud, held on the chip. A pile of bricks is the one block on the chip that holds them all |
-| A key | The state of something at one date, between which the chip blends |
+| A key | The state of something at one date. What lies between two of them is blended on the chip, or worked out by the brain |
 | A band | A range of levels over which the drawing of a place stays the same drawing |
 | A stay | One thing that stands at one place on the ground, from its start to its end. It is a copy of a model, or has a shape of its own. The house that is built where another stood is another stay |
 | The whole of a stay | The thing that several stays tell of, one after another, because it changes now and then. A house that gets one more storey is two stays of one whole |

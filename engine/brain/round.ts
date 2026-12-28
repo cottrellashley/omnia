@@ -4,6 +4,7 @@ import type { Outside } from '../../contract/outside.ts';
 import type { PageName } from '../../contract/pages.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import { isThere } from '../../contract/time/life.ts';
+import { radiusAt } from '../../contract/turns.ts';
 import type { View } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
 import { type BallAt, ballAt } from './balls.ts';
@@ -116,7 +117,7 @@ export function roundOf(known: Known, ways: readonly [Along, ...Along[]], view: 
         const further = onWay?.along;
         if (!isThere(date, outside.life)) continue;
         const lies = fixedIn(stand.fixed[depth], outside, parent);
-        const out = share * comesOut(apartFrom(parent, outside, lies), round.width);
+        const out = share * comesOut(apartFrom(parent, outside, lies, date), round.width);
         if (out === 0) continue;
         const lit = spot(outside, lies, further === along);
         const ball = ballAt(outside, date);
@@ -157,9 +158,10 @@ export function goneInto({ outside, along, width }: Here): number {
 }
 
 /** How far a thing lies from the mark of what it lies in. All that lies in what is no ball comes out together. */
-function apartFrom(parent: Outside, { place }: Outside, { distance }: Fixed): number {
+function apartFrom(parent: Outside, { place }: Outside, { distance }: Fixed, date: ExactDate): number {
   if (place && 'ground' in place) return sizeOf(parent);
-  return (parent.body && distance) || sizeOf(parent);
+  const apart = place && 'orbit' in place ? radiusAt(place.orbit, date) : distance;
+  return (parent.body && apart) || sizeOf(parent);
 }
 
 /** Where a thing is seen, and the sine of how high the eye stands over the ground that it lies on. In space there is none. */

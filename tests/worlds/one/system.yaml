@@ -39,7 +39,14 @@ place:
   orbit: { radius: 1.496e11, period: 365.25636 days, zero: 2000-09-22 17:28 }
 frame:
   lean: { by: 23.4, toward: 90 }
-  turn: { day: 24 hours, noon: 2000-01-01 12:00 }
+  # Its moon has slowed it down ever since the collision, so its days have grown longer. For all that people have counted
+  # they last 24 hours.
+  turn:
+    keys:
+      - { date: "-4510000000-03-10 06:00", day: 6 hours }
+      - { date: -1000000000, day: 19 hours }
+      - { date: -10000, day: 24 hours }
+    noon: 2000-01-01 12:00
 material: rock
 rank: 100
 # The two days of the collision pass as slowly as the last days before the present.
@@ -61,15 +68,24 @@ names:
 life: { start: { from: -4520000000, to: -4500000000, best: "-4510000000-03-10 06:00" } }
 parent: block:one/home
 place:
+  # It goes ever further out, and ever more slowly.
   orbit:
-    radius: 3.844e8
-    period: 27.321661 days
+    keys:
+      - { date: "-4510000000-03-10 06:00", radius: 2.4e7, period: 10.28 hours }
+      - { date: -1000000000, radius: 3.3e8, period: 21.84 days }
+      - { date: -10000, radius: 3.844e8, period: 27.321661 days }
     zero: 2000-01-06 18:14
     lean: { by: 5.1, toward: 90, against: orbit }
 frame:
   lean: { by: 6.7, toward: -90, against: orbit }
-  # Half a round after the zero of its orbit. So its longitude 0 faces the planet for good.
-  turn: { period: 27.321661 days, zero: 2000-01-20 10:06 }
+  # It turns once in each round, and half a round after the zero of its orbit it is at its own. So its longitude 0 faces the
+  # planet for good.
+  turn:
+    keys:
+      - { date: "-4510000000-03-10 06:00", period: 10.28 hours }
+      - { date: -1000000000, period: 21.84 days }
+      - { date: -10000, period: 27.321661 days }
+    zero: 2000-01-20 10:06
 rank: 85
 evidence: [{ source: block:one/made-up, sure: made up }]
 

@@ -58,8 +58,9 @@ export function* daysCount(records: Records): Faults {
   const turnOf = turnsByDay(records);
   for (const held of records.things) {
     const { id, frame } = held.value;
-    const { fault } = frame.turn && 'day' in frame.turn ? turnOf(id, frame.turn) : {};
-    if (fault !== undefined) yield held.wrong(['frame', 'turn', 'day'], fault);
+    if (!frame.turn || !('noon' in frame.turn)) continue;
+    const { fault } = turnOf(id, frame.turn);
+    if (fault !== undefined) yield held.wrong(['frame', 'turn', 'day' in frame.turn ? 'day' : 'keys'], fault);
   }
 }
 
@@ -69,7 +70,7 @@ export function againstStars(records: Records): Thing[] {
   return records.things.map(({ value }): Thing => {
     const { turn, ...frame } = value.frame;
     if (!turn) return { ...value, frame };
-    const { value: plain, fault } = 'day' in turn ? turnOf(value.id, turn) : { value: turn };
+    const { value: plain, fault } = 'noon' in turn ? turnOf(value.id, turn) : { value: turn };
     if (fault !== undefined) throw new Error(fault);
     return { ...value, frame: { ...frame, turn: plain } };
   });

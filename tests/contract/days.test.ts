@@ -1,11 +1,13 @@
 import { expect, test } from 'vitest';
 import type { Id } from '../../contract/names.ts';
+import type { Orbit, Turn } from '../../contract/places.ts';
 import { type Calendar, calendarOf } from '../../contract/time/calendar.ts';
-import { addSpan, type ExactDate, type Span, spanBetween, spanOf } from '../../contract/time/dates.ts';
+import { addSpan, type ExactDate, type Span } from '../../contract/time/dates.ts';
 import { type RecipeFile, readWorld, type World } from '../../contract/world.ts';
 import { thingIn } from '../oracles/ground.ts';
 import { circleOf, groundAxes, middleOf, starAxes } from '../oracles/pin.ts';
-import { toNumber } from '../oracles/precise.ts';
+import { precise, toNumber } from '../oracles/precise.ts';
+import { turnsSince } from '../oracles/rounds.ts';
 import { inDegrees, sideAlong } from '../oracles/sides.ts';
 import { inOne } from '../oracles/time.ts';
 import { dot, subtract } from '../oracles/vectors.ts';
@@ -55,38 +57,53 @@ frame: { ${BY_DAY} }`,
   }
 });
 
-test('the lamp stands over longitude 0 at noon, and near it at every other noon', () => {
+test('the lamp stands over longitude 0 at noon, and goes over the ground as its days do, also where they change', () => {
   const [lamp, ball] = ['block:leaning/lamp', 'block:leaning/ball'];
   const random = randomWholes(141n);
+  const count = { 'always the same': 0, 'days by keys': 0, 'years by keys': 0, 'both by keys': 0 };
   let furthest = 0;
   for (let round = 0; round < 150; round += 1) {
     const { world, byDay } = leaningWorld(random);
-    for (const { of, day, noon } of byDay) {
+    for (const { of, byLamp } of byDay) {
       const words = `${of} in ${JSON.stringify(world.things)}`;
       const upright = toNumber(dot(starAxes(world, of)[2], circleOf(world, ball)[2]));
-      const [once, mean, year] = [turnIn(world, of).period, day, yearOf(world, ball)].map(inOne) as [
-        bigint,
-        bigint,
-        bigint,
-      ];
-      // The nearest whole number to a fraction lies no further from it than a half.
-      const turns = upright > 0 ? year + mean : year - mean;
-      const off = once * turns - mean * year;
-      expect(2n * (off < 0n ? -off : off), words).toBeLessThanOrEqual(turns);
+      const [turn, year, noon] = [turnIn(world, of), orbitIn(world, ball), byLamp.zero];
+      if ('period' in byLamp && 'period' in year) {
+        const [once, mean, whole] = [periodOf(turn), byLamp.period, year.period].map(inOne) as [
+          bigint,
+          bigint,
+          bigint,
+        ];
+        // The nearest whole number to a fraction lies no further from it than a half.
+        const turns = upright > 0 ? whole + mean : whole - mean;
+        const off = once * turns - mean * whole;
+        expect(2n * (off < 0n ? -off : off), words).toBeLessThanOrEqual(turns);
+        count['always the same'] += 1;
+      } else {
+        count['keys' in byLamp ? ('keys' in year ? 'both by keys' : 'days by keys') : 'years by keys'] += 1;
+      }
 
-      // The moon is so near to its ball that both have their noon at once. So the lamp is looked at from the ball.
-      const over = (date: ExactDate) => Math.abs(placeUnder(world, of, lamp, date, ball)[0]);
-      expect(over(noon), words).toBeLessThan(1e-9);
+      // In the mean over its rounds the lamp goes over the ground once a day, toward the west. The moon is so near to its
+      // ball that both have their noon at once. So the lamp is looked at from the ball.
+      const strays = (date: ExactDate) => {
+        const { over, under } = turnsSince(byLamp, date);
+        const sinceNoon = (360 * Number(((over % under) * 2n ** 60n) / under)) / 2 ** 60;
+        return Math.abs(asLongitude(placeUnder(world, of, lamp, date, ball)[0] + sinceNoon));
+      };
+      expect(strays(noon), words).toBeLessThan(1e-9);
       const stray = 2 * strayOf(upright);
+      const shortest = 'keys' in turn ? turn.keys.map(({ period }) => period) : [turn.period];
+      const once = Math.min(...shortest.map((period) => Number(inOne(period))));
       for (let other = 0; other < 5; other += 1) {
-        const date = addSpan(noon, spanOf(BigInt(random(-1_000_000, 1_000_000)) * mean));
-        const turned = Math.abs(Number(inOne(spanBetween(noon, date))) / Number(once));
-        // The period may be off by half a nanosecond, and that adds up from turn to turn.
-        expect(over(date), words).toBeLessThan(stray + (turned * 180) / Number(once) + 1e-9);
-        if (stray < 90) furthest = Math.max(furthest, over(date) / stray);
+        const date = addSpan(noon, { days: random(-40, 40), nanoseconds: random(0, 86_400_000_000_000) });
+        const turned = toNumber(precise(turnsSince(turn, date)));
+        // Each period may be off by half a nanosecond, and that adds up from turn to turn.
+        expect(strays(date), words).toBeLessThan(stray + (Math.abs(turned) * 180) / once + 1e-9);
+        if (stray < 90) furthest = Math.max(furthest, strays(date) / stray);
       }
     }
   }
+  expect(Math.min(...Object.values(count))).toBeGreaterThan(30);
   // It strays as far as that, so nothing less can be promised.
   expect(furthest).toBeGreaterThan(0.95);
 });
@@ -140,8 +157,8 @@ function placeUnder(world: World, id: Id, lamp: Id, date: ExactDate, from = id) 
 }
 
 function turnOf(world: World, name: string) {
-  const { period, zero } = turnIn(world, `block:days/${name}`);
-  return { hours: Number(inOne(period)) / 3.6e12, zero: calendarIn(world).inWords(zero) };
+  const turn = turnIn(world, `block:days/${name}`);
+  return { hours: Number(inOne(periodOf(turn))) / 3.6e12, zero: calendarIn(world).inWords(turn.zero) };
 }
 
 function turnIn(world: World, id: Id) {
@@ -150,10 +167,20 @@ function turnIn(world: World, id: Id) {
   return turn;
 }
 
-function yearOf(world: World, id: Id): Span {
+function orbitIn(world: World, id: Id): Orbit {
   const { place } = thingIn(world, id);
   if (!place || !('orbit' in place)) throw new Error(`"${id}" goes round nothing.`);
-  return place.orbit.period;
+  return place.orbit;
+}
+
+function periodOf(turn: Turn): Span {
+  if (!('period' in turn)) throw new Error('This turns by keys.');
+  return turn.period;
+}
+
+/** Degrees as a longitude, from -180 up to 180. */
+function asLongitude(degrees: number): number {
+  return ((((degrees + 180) % 360) + 360) % 360) - 180;
 }
 
 function calendarIn({ release }: World): Calendar {

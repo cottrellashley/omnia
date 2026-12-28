@@ -4,6 +4,7 @@ import type { Id } from '../../contract/names.ts';
 import type { Body } from '../../contract/parts.ts';
 import { lengthOf, type Place } from '../../contract/places.ts';
 import { radiusOf } from '../../contract/spreads.ts';
+import { radiiOf } from '../../contract/turns.ts';
 import { type Block, ballUnder } from '../block.ts';
 
 /** The radius of a ball at its largest, whether its surface is stable then or not. */
@@ -26,7 +27,11 @@ export function distancesTo(block: Block, id: Id): HowFar | undefined {
     const all = sizes.map(({ metres }) => metres * lengthOf(place.share));
     return { nearest: Math.min(...all), furthest: Math.max(...all) };
   }
-  const distance = place ? ('orbit' in place ? place.orbit.radius : lengthOf(place.point)) : 0;
+  if (place && 'orbit' in place) {
+    const { least, most } = radiiOf(place.orbit);
+    return { nearest: least, furthest: most };
+  }
+  const distance = place ? lengthOf(place.point) : 0;
   return { nearest: distance, furthest: distance };
 }
 

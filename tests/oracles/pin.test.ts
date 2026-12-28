@@ -22,6 +22,7 @@ import {
   starsToGround,
 } from './pin.ts';
 import { precise, root, toNumber } from './precise.ts';
+import { radiusAt } from './rounds.ts';
 import { inDegrees as degreesOf } from './sides.ts';
 import { type Axes, dot, subtract, type Vector } from './vectors.ts';
 
@@ -386,7 +387,8 @@ describe.for(WORLDS)('tiny world %s', (name) => {
       if (!place || !('orbit' in place)) continue;
       for (const [date] of randomSides(world, body, 5)) {
         const away = subtract(middleOf(world, id, date), middleOf(world, parent, date));
-        expect(toNumber(root(dot(away, away))) / place.orbit.radius).toBeCloseTo(1, 14);
+        const radius = toNumber(precise(radiusAt(place.orbit, date)));
+        expect(toNumber(root(dot(away, away))) / radius).toBeCloseTo(1, 14);
       }
     }
   });

@@ -1,7 +1,7 @@
 import type { Id } from '../../contract/names.ts';
 import type { Phase } from '../../contract/parts.ts';
 import type { Lean, Pair } from '../../contract/places.ts';
-import type { ExactDate, Span } from '../../contract/time/dates.ts';
+import type { ExactDate } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
@@ -30,6 +30,7 @@ import {
   root,
   toNumber,
 } from './precise.ts';
+import { radiusAt, turnsSince } from './rounds.ts';
 import {
   gently,
   inDegrees,
@@ -41,7 +42,6 @@ import {
   sideAlong,
   wayTo,
 } from './sides.ts';
-import { inOne } from './time.ts';
 import {
   type Axes,
   add,
@@ -74,9 +74,9 @@ export function middleOf(world: World, id: Id, date: ExactDate): Vector {
     const way = along(starAxes(world, parent), inMetres(place.share));
     return add(middle, scaled(way, sizeAt(world, parent, date)));
   }
-  const { radius, period, zero } = place.orbit;
   const [start, , up] = circleOf(world, id);
-  return add(middle, scaled(turned(start, up, turnsSince(zero, date, period)), metres(radius)));
+  const out = turned(start, up, turnsSince(place.orbit, date));
+  return add(middle, scaled(out, precise(radiusAt(place.orbit, date))));
 }
 
 /**
@@ -122,7 +122,7 @@ export function groundAxes(world: World, body: Id, date: ExactDate): Axes {
 /** How far the ground of a body has turned at a date, in whole turns. */
 function turnOf(world: World, body: Id, date: ExactDate): Fraction {
   const { turn } = thingIn(world, body).frame;
-  return turn ? turnsSince(turn.zero, date, turn.period) : NOTHING;
+  return turn ? turnsSince(turn, date) : NOTHING;
 }
 
 /** Where a place on the ground is. */
@@ -410,11 +410,6 @@ function leaned(axes: Axes, lean?: Lean): Axes {
   const about = cross(up, along(axes, wayTo(side([lean.toward, 0]))));
   const by = inTurns(lean.by);
   return [turned(x, about, by), turned(y, about, by), turned(up, about, by)];
-}
-
-/** How often something has gone round since it was at its zero. */
-function turnsSince(zero: ExactDate, date: ExactDate, period: Span): Fraction {
-  return { over: inOne(date) - inOne(zero), under: inOne(period) };
 }
 
 function metres(length: number): Precise {

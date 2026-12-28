@@ -5,7 +5,7 @@ import type { World } from '../../contract/world.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from './about.ts';
 import { ballOf, largestRadius, placeOnGround, thingIn } from './ground.ts';
-import { furthestByShare } from './growth.ts';
+import { furthestOut } from './growth.ts';
 import {
   between,
   eyeOf,
@@ -169,7 +169,7 @@ function middleOnTheWay(world: World, id: Id, date: ExactDate, width: number, at
   if (parent === undefined) return middle;
   const away = subtract(middle, middleOf(world, parent, date));
   const { fromTimes, toTimes } = limits.pictures.wayIn;
-  const far = Math.max(toNumber(lengthOf(away)), furthestByShare(world, id));
+  const far = Math.max(toNumber(lengthOf(away)), furthestOut(world, id));
   const share = Math.max(atLeast, gone(width, fromTimes * far, toTimes * far));
   return add(middleOnTheWay(world, parent, date, width, share), scaled(away, precise(exactly(share))));
 }
@@ -219,7 +219,7 @@ export function turnsOfTop(world: World, view: View): readonly Turn[] {
 function upOnTheWay(world: World, id: Id, date: ExactDate, width: number): number {
   const { parent = id } = thingIn(world, id);
   const now = toNumber(lengthOf(subtract(middleOf(world, id, date), middleOf(world, parent, date))));
-  const far = Math.max(now, furthestByShare(world, id));
+  const far = Math.max(now, furthestOut(world, id));
   const { groundJoin, wayIn } = limits.pictures;
   const last = Math.max(far / wayIn.topAtPartOf, groundJoin.atRadii * largestRadius(world, id));
   return gone(width, wayIn.fromTimes * wayIn.topAtPartOf * last, last);

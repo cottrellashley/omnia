@@ -1,4 +1,5 @@
 import { isThere } from '../../contract/time/life.ts';
+import { radiusAt } from '../../contract/turns.ts';
 import type { View } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
 import { type Afar, type Ball, type OrbitSeen, SIGN, type Spot, type ThingSeen } from '../plan/plan.ts';
@@ -193,9 +194,10 @@ export function orbitsSeen(
   halves: Halves,
 ): readonly OrbitSeen[] {
   return things.flatMap(({ outside, fixed, ball, at: spot, share, widthRound }): OrbitSeen[] => {
-    const { track } = outside;
-    const strength = track ? share * strengthOfOrbit(fixed.distance, widthRound, width) : 0;
-    if (!track || strength === 0 || !isThere(date, track.life ?? outside.life)) return [];
+    const { track, place } = outside;
+    if (!track || !place || !('orbit' in place) || !isThere(date, track.life ?? outside.life)) return [];
+    const strength = share * strengthOfOrbit(radiusAt(place.orbit, date), widthRound, width);
+    if (strength === 0) return [];
     const [out, along] = onCircle(outside, fixed, date).map((way) => inShares(into(eye, way), width)) as [
       Spot,
       Spot,

@@ -1,6 +1,7 @@
 import {
   andThen,
   type Given,
+  inside,
   name,
   number,
   oneForm,
@@ -9,10 +10,13 @@ import {
   type Reader,
   record,
   refuse,
+  say,
   under,
 } from './reading.ts';
 import { type ExactDate, type Span, toNanoseconds } from './time/dates.ts';
-import { type Dating, date, duration, instant } from './time/life.ts';
+import type { DateWithDoubt } from './time/given.ts';
+import { type Dating, date, duration, inOrder, instant } from './time/life.ts';
+import { againstTheLamp, periodAt } from './turns.ts';
 
 /*
  * How places are measured.
@@ -118,18 +122,43 @@ const lean = record<Lean>({
   against: optional(oneOf('axes', 'orbit')),
 });
 
-/** A turning about up, eastward and always at one speed. */
-export interface Turn {
-  /** The time of one whole turn, against the stars. */
+/**
+ * What always holds, or what holds on each of some dates, in order. From each of them to the next, a length goes over
+ * evenly with the date, and so does the number of times that something comes round in a day. So how far round it has come
+ * is a plain sum, and nothing jumps. Before the first of the dates all is as on the first, and after the last as on that.
+ */
+type ByDate<What> = What | ByKeys<What>;
+
+interface ByKeys<What> {
+  readonly keys: readonly (What & Dated)[];
+}
+
+interface Dated {
+  readonly date: DateWithDoubt;
+}
+
+/** The time in which something comes round once, against the stars. */
+interface Period {
   readonly period: Span;
+}
+
+/** A turning about up, eastward. */
+export type Turn = ByDate<Period> & Zero;
+
+interface Zero {
   /** The date on which longitude 0 of the ground lies toward x. */
   readonly zero: ExactDate;
 }
 
-/** The same turning as people count it, by a lamp that rises and sets. A recipe may give it so. */
-export interface Day {
-  /** The time from one noon to the next, in the mean over a year. */
+/** The time from one noon to the next, in the mean over a year. */
+interface NoonToNoon {
   readonly day: Span;
+}
+
+/** The same turning as people count it, by a lamp that rises and sets. A recipe may give it so. */
+export type Day = ByDate<NoonToNoon> & Noon;
+
+interface Noon {
   /** An instant at which the lamp stands over longitude 0. */
   readonly noon: ExactDate;
 }
@@ -147,15 +176,14 @@ export interface OwnFrameInRecipe extends Omit<OwnFrame, 'turn'> {
 }
 
 export function ownFrame(dating: Dating): Reader<OwnFrameInRecipe> {
+  const [against, byDay] = [turn(dating), day(dating)];
   return record<OwnFrameInRecipe>({
     lean: optional(lean),
     turn: optional(
       oneForm<Turn | Day>({
-        period: turn(dating),
-        day: andThen(
-          record<Day>({ day: duration(dating), noon: instant(dating) }),
-          sureEnough('noon', ({ day }) => day, dating),
-        ),
+        period: against,
+        day: byDay,
+        keys: oneForm<Turn | Day>({ zero: against, noon: byDay }),
       }),
     ),
   });
@@ -163,10 +191,47 @@ export function ownFrame(dating: Dating): Reader<OwnFrameInRecipe> {
 
 /** Reads how something comes round against the stars. */
 export function turn(dating: Dating): Reader<Turn> {
+  const [period, zero] = [duration(dating), instant(dating)];
+  const key = record<Period & Dated>({ date: date(dating), period });
   return andThen(
-    record<Turn>({ period: duration(dating), zero: instant(dating) }),
-    sureEnough('zero', ({ period }) => period, dating),
+    oneForm<Turn>({
+      period: record<Period & Zero>({ period, zero }),
+      keys: record<ByKeys<Period> & Zero>({ keys: keys(key), zero }),
+    }),
+    sureEnough('zero', (turn) => periodAt(turn, turn.zero), dating),
   );
+}
+
+function day(dating: Dating): Reader<Day> {
+  const [day, noon] = [duration(dating), instant(dating)];
+  const key = record<NoonToNoon & Dated>({ date: date(dating), day });
+  return andThen(
+    oneForm<Day>({
+      day: record<NoonToNoon & Noon>({ day, noon }),
+      keys: record<ByKeys<NoonToNoon> & Noon>({ keys: keys(key), noon }),
+    }),
+    sureEnough('noon', (day) => periodAt(againstTheLamp(day), day.noon), dating),
+  );
+}
+
+/** Reads what holds on each of two dates or more. Without any one of them something would be otherwise on some date. */
+function keys<Key extends Dated>(key: Reader<Key>): Reader<readonly Key[]> {
+  return andThen(inOrder(key), (keys, given) => {
+    if (keys.length < 2) {
+      const said =
+        'With one key nothing changes. Give what it says by itself, without a "date" and without "keys".';
+      return say(given, said);
+    }
+    const idle = keys.findIndex((key, at) => saysNoMore(key, keys[at - 1]) && saysNoMore(key, keys[at + 1]));
+    if (idle < 0) return keys;
+    return say(inside(given, idle), 'Nothing changes with this key. Correct it, or leave it out.');
+  });
+}
+
+/** Whether a key says the same as one beside it. Where there is none beside it, all stays as this one says. */
+function saysNoMore(key: Dated, beside: Dated | undefined): boolean {
+  const said = ({ date: _, ...rest }: Dated) => JSON.stringify(rest);
+  return !beside || said(key) === said(beside);
 }
 
 /** What comes round is counted from an instant that is in doubt by no more than this part of the way round: 10 degrees. */
@@ -188,14 +253,32 @@ function sureEnough<Round>(field: string, onceOf: (round: Round) => Span, { cale
   };
 }
 
-/** A circle round the middle of the parent, gone round eastward at one speed. */
-export interface Orbit {
+/** How far from the middle something goes round, and how long that takes once. */
+interface Circle extends Period {
   readonly radius: number;
-  readonly period: Span;
+}
+
+/** A circle round the middle of the parent, gone round eastward. It may grow or shrink from each of some dates to the next. */
+export type Orbit = ByDate<Circle> & HowItLies;
+
+interface HowItLies {
   /** The date on which the thing lies toward longitude 0 of the circle. */
   readonly zero: ExactDate;
   /** The lean of the circle. Without one it lies round the middle of the parent, level with its longitudes. */
   readonly lean?: Lean;
+}
+
+function orbit(dating: Dating): Reader<Orbit> {
+  const circle = { radius: metres, period: duration(dating) };
+  const rest = { zero: instant(dating), lean: optional(lean) };
+  const key = record<Circle & Dated>({ date: date(dating), ...circle });
+  return andThen(
+    oneForm<Orbit>({
+      radius: record<Circle & HowItLies>({ ...circle, ...rest }),
+      keys: record<ByKeys<Circle> & HowItLies>({ keys: keys(key), ...rest }),
+    }),
+    sureEnough('zero', (orbit) => periodAt(orbit, orbit.zero), dating),
+  );
 }
 
 /**
@@ -227,17 +310,7 @@ export function place(dating: Dating): Reader<Place> {
   return oneForm<Place>({
     point: record<{ point: Point }>({ point }),
     share: record<{ share: Point }>({ share }),
-    orbit: record<{ orbit: Orbit }>({
-      orbit: andThen(
-        record<Orbit>({
-          radius: metres,
-          period: duration(dating),
-          zero: instant(dating),
-          lean: optional(lean),
-        }),
-        sureEnough('zero', ({ period }) => period, dating),
-      ),
-    }),
+    orbit: record<{ orbit: Orbit }>({ orbit: orbit(dating) }),
     ground: record<{ ground: Pair; height?: number; plate?: Carrier }>({
       ground: pair,
       height: optional(number('metres above the ball of the body, less than 0 for below it', () => true)),

@@ -16,7 +16,7 @@ import { tilesIn } from '../../engine/brain/tiles.ts';
 import type { Known } from '../../engine/plan/known.ts';
 import { type Globe, isSettled, type Need, type Plan } from '../../engine/plan/plan.ts';
 import { levelFor } from '../oracles/tiles.ts';
-import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
+import { alwaysAt, tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import {
   blockOf,
   finelyMapped,
@@ -213,7 +213,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       things: world.things.map((thing) => {
         const { place } = thing;
         return thing.id === moon && place && 'orbit' in place
-          ? { ...thing, place: { orbit: { ...place.orbit, radius } } }
+          ? { ...thing, place: { orbit: alwaysAt(radius, place.orbit) } }
           : thing;
       }),
       parts: world.parts.map((part) => {

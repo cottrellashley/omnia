@@ -10,6 +10,7 @@ import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from './about.ts';
 import { isDuring } from './exists.ts';
 import { isStable, placeOnGround, thingIn } from './ground.ts';
+import { furthestOut } from './growth.ts';
 import { dateIn, inOne } from './time.ts';
 
 /*
@@ -153,11 +154,7 @@ function sizeOf(world: World, id: Id): number {
  */
 function reachOf(world: World, id: Id): number {
   const inIt = world.things.filter((thing) => thing.parent === id && !placeOnGround(world, thing.id));
-  const reaches = inIt.map(({ id, place }) => {
-    const [x, y, z] = place && 'point' in place ? place.point : [0, 0, 0];
-    const far = place && 'orbit' in place ? place.orbit.radius : Math.hypot(x, y, z);
-    return far + reachOf(world, id);
-  });
+  const reaches = inIt.map(({ id }) => furthestOut(world, id) + reachOf(world, id));
   const strewn = world.parts.flatMap((part) => {
     return (part.kind === 'swarm' || part.kind === 'cloud') && part.of === id ? [radiusOf(part.spread)] : [];
   });

@@ -12,9 +12,10 @@ import { blockOf } from './known.ts';
 /** How far a place may be off, for each metre that it lies from the middle of its parent, and an axis for its length. */
 const HAIR = 1e-13;
 
-test('everything lies and turns as the precise oracle says, whether its leans count from axes or from orbits', () => {
+test('everything lies and turns as the precise oracle says, wherever its leans count from, and also by keys', () => {
   const random = randomWholes(142n);
   const met = new Set<string>();
+  const byKeys = { orbits: 0, turns: 0 };
   for (let round = 0; round < 150; round += 1) {
     const { world } = leaningWorld(random);
     const { things } = blockOf(world);
@@ -30,8 +31,10 @@ test('everything lies and turns as the precise oracle says, whether its leans co
       for (const [at, axis] of groundAxes(thing, lies, date).entries()) {
         expect(off(axis, axes[at] as Exact), words).toBeLessThan(HAIR);
       }
-      const orbit = place && 'orbit' in place ? place.orbit.lean?.against : undefined;
-      met.add(`${orbit}, ${frame.lean?.against}`);
+      const orbit = place && 'orbit' in place ? place.orbit : undefined;
+      met.add(`${orbit?.lean?.against}, ${frame.lean?.against}`);
+      if (orbit && 'keys' in orbit) byKeys.orbits += 1;
+      if (frame.turn && 'keys' in frame.turn) byKeys.turns += 1;
     }
   }
   expect([...met].sort()).toEqual([
@@ -41,6 +44,7 @@ test('everything lies and turns as the precise oracle says, whether its leans co
     'orbit, orbit',
     'undefined, undefined',
   ]);
+  expect(Math.min(...Object.values(byKeys))).toBeGreaterThan(100);
 });
 
 /** How far a way lies from the exact one at most, along any one of the three axes. */

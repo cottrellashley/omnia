@@ -11,7 +11,7 @@ import {
 import { reachAt } from '../../contract/growth.ts';
 import type { Outside } from '../../contract/outside.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
-import { degreesRound } from '../../contract/turns.ts';
+import { degreesRound, radiiOf, radiusAt } from '../../contract/turns.ts';
 import type { Way } from './tree.ts';
 import { lengthOf, minus, NO_WAY, times } from './vectors.ts';
 import { sizeOf } from './widths.ts';
@@ -48,7 +48,7 @@ function placedIn(
     const share = { way: outOf(axes, place.share), of: parent };
     return { share, distance: lengthOf(place.share) * sizeOf(parent) };
   }
-  return { distance: place && 'orbit' in place ? place.orbit.radius : 0 };
+  return { distance: place && 'orbit' in place ? radiiOf(place.orbit).most : 0 };
 }
 
 /** The last size that was worked out for each record. All that lies at shares of one thing asks for the same one. */
@@ -85,12 +85,13 @@ export function fromParent(thing: Outside, fixed: Fixed, date: ExactDate): Vecto
  */
 export function onCircle(
   { place }: Outside,
-  { circle, distance }: Fixed,
+  { circle }: Fixed,
   date: ExactDate,
 ): readonly [out: Vector, along: Vector] {
   if (!circle || !place || !('orbit' in place)) return [NO_WAY, NO_WAY];
   const [out, along] = turnedOnZ(circle, degreesRound(place.orbit, date));
-  return [times(distance, out), times(distance, along)];
+  const radius = radiusAt(place.orbit, date);
+  return [times(radius, out), times(radius, along)];
 }
 
 /** The axes of the ground of a body at a date: those that keep still, turned eastward. */
