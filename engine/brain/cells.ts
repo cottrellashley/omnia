@@ -1,5 +1,5 @@
 import type { Range } from '../../contract/amounts.ts';
-import { type Crowd, fallOf } from '../../contract/crowds.ts';
+import { type Crowd, type Fall, fallOf } from '../../contract/crowds.ts';
 import type { Law, Measures } from '../../contract/laws.ts';
 import {
   amountAt,
@@ -33,44 +33,68 @@ export interface Eye {
   readonly focus?: Focus & { readonly way: Vector };
 }
 
+/** A cell that lies in the picture, and how far away it counts as lying where it is nearest, in shares of the radius. */
+export interface Near {
+  readonly cell: Cell;
+  readonly away: number;
+}
+
 /**
- * Every cell that lies in the picture and has a member that is bright enough where it is nearest, and how many of its
- * members may be. There is one eye for each band. `watts` says what the greatest and the least of all give, and
- * `seenFrom` how far away one is still seen that gives one watt, in shares of the radius.
+ * Every cell that lies in the picture and has a member that is bright enough where it is nearest. There is one eye for
+ * each band. `watts` says what the greatest and the least of all give, and `seenFrom` how far away one is still seen that
+ * gives one watt, in shares of the radius.
  */
 export function cellsInSight(
   rule: Rule,
   eyes: readonly Eye[],
   watts: Range,
   seenFrom: number,
+): readonly Near[] {
+  const tree = treeOf(rule);
+  const reaches = reachesOf(tree, fallOf(watts, tree.crowd), seenFrom);
+  const near: Near[] = [];
+  const look = (node: Node, eye: Eye) => {
+    const { cell } = node;
+    const from = reaches[cell.level] as number;
+    const away = awayInSight(node.holder, eye, from);
+    if (away >= from) return;
+    near.push({ cell, away });
+    if (away >= (reaches[cell.level + 1] as number)) return;
+    for (const under of tree.under(node)) look(under, eye);
+  };
+  tree.begin();
+  for (const [band, eye] of eyes.entries()) look(tree.first[band] as Node, eye);
+  return near;
+}
+
+/**
+ * How many members of each of these cells are bright enough, from the greatest of the cell on. Where they have to be
+ * brighter than those that the cells were searched for, some cells have none, and those are left out.
+ */
+export function membersInSight(
+  rule: Rule,
+  near: readonly Near[],
+  watts: Range,
+  seenFrom: number,
 ): readonly CellSeen[] {
   const tree = treeOf(rule);
   const { firsts, crowd } = tree;
   const fall = fallOf(watts, crowd);
-  /** How far away the greatest member of each level is seen. Where a level has none, that is nowhere. */
-  const reaches = firsts.map((first) => {
-    return first < crowd.count ? seenFrom * Math.sqrt(amountAt(fall, first)) : 0;
-  });
-  const found: CellSeen[] = [];
-  const look = (node: Node, eye: Eye) => {
-    const { cell } = node;
+  const reaches = reachesOf(tree, fall, seenFrom);
+  return near.flatMap(({ cell, away }): CellSeen[] => {
     const { level } = cell;
-    const [from, next] = [reaches[level] as number, reaches[level + 1] as number];
-    const away = awayInSight(node.holder, eye, from);
-    if (away >= from) return;
-    if (away < next) {
-      found.push({ cell, members: IN_CELL });
-      for (const under of tree.under(node)) look(under, eye);
-      return;
-    }
+    if (away >= (reaches[level] as number)) return [];
+    if (away < (reaches[level + 1] as number)) return [{ cell, members: IN_CELL }];
     const first = firsts[level] as number;
     const over = howManyOver(fall, (away / seenFrom) ** 2) - first;
     const share = over / ((firsts[level + 1] as number) - first);
-    if (share > 0) found.push({ cell, members: Math.min(IN_CELL, Math.ceil(share * IN_CELL)) });
-  };
-  tree.begin();
-  for (const [band, eye] of eyes.entries()) look(tree.first[band] as Node, eye);
-  return found;
+    return share > 0 ? [{ cell, members: Math.min(IN_CELL, Math.ceil(share * IN_CELL)) }] : [];
+  });
+}
+
+/** How far away the greatest member of each level is seen. Where a level has none, that is nowhere. */
+function reachesOf({ firsts, crowd }: Tree, fall: Fall, seenFrom: number): readonly number[] {
+  return firsts.map((first) => (first < crowd.count ? seenFrom * Math.sqrt(amountAt(fall, first)) : 0));
 }
 
 /** What holds a cell: a box that lies along three directions, by its middle and by how far it reaches along each. */

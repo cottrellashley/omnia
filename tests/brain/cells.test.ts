@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { fallOf } from '../../contract/crowds.ts';
 import { cross, dot } from '../../contract/directions.ts';
 import { amountAt, cutOf, IN_CELL, type Rule } from '../../contract/members.ts';
-import { cellsInSight, type Eye } from '../../engine/brain/cells.ts';
+import { cellsInSight, type Eye, membersInSight } from '../../engine/brain/cells.ts';
 import type { Vector } from '../../engine/brain/vectors.ts';
 import { everyMember } from '../oracles/strewn.ts';
 import { type Chances, chances } from './views.ts';
@@ -52,7 +52,9 @@ describe.each(RULES)('the cells of %s', (_, rule) => {
     for (let turn = 0; turn < 60; turn += 1) {
       const eyes = anyEyes(lot, cut.bands, 'web' in rule.spread && lot.isSo());
       const seenFrom = 0.002 * 10 ** lot.between(0, 2.5);
-      const cells = cellsInSight(rule, eyes, watts, seenFrom);
+      // Where a picture has no room for all, the cells found for fainter ones are looked through for the brighter ones.
+      const near = cellsInSight(rule, eyes, watts, seenFrom * lot.between(1, 3));
+      const cells = membersInSight(rule, near, watts, seenFrom);
       const many = new Map(cells.map(({ cell, members }) => [`${cell.level} ${cell.seed}`, members]));
       expect(many.size).toBe(cells.length);
       for (const { place, rank, cell, number } of members) {
@@ -69,9 +71,11 @@ describe.each(RULES)('the cells of %s', (_, rule) => {
 
   test('are named the same whoever asked before', () => {
     const eyes = anyEyes(lot, cut.bands, false);
-    const first = cellsInSight(rule, eyes, watts, 0.05);
+    const seen = () => membersInSight(rule, cellsInSight(rule, eyes, watts, 0.05), watts, 0.05);
+    const first = seen();
     for (let turn = 0; turn < 5; turn += 1) cellsInSight(rule, anyEyes(lot, cut.bands, false), watts, 0.1);
-    expect(cellsInSight(rule, eyes, watts, 0.05)).toEqual(first);
+    expect(seen()).toEqual(first);
+    expect(first.length).toBeGreaterThan(0);
     expect(first.every(({ members }) => members > 0 && members <= IN_CELL)).toBe(true);
   });
 });

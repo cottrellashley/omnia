@@ -10,9 +10,9 @@ import { compareDates, type ExactDate, spanBetween, toNanoseconds } from '../../
 import { isThere } from '../../contract/time/life.ts';
 import { shareGone } from '../../contract/time/notches.ts';
 import type { View } from '../../contract/view.ts';
-import type { AxesSeen, CellSeen, CloudSeen, Focus, Strewn, SwarmSeen } from '../plan/plan.ts';
+import type { CloudSeen, Focus, Strewn, SwarmSeen } from '../plan/plan.ts';
 import { eyeFrom, FAINTEST, ROOM, TOGETHER } from '../plan/space.ts';
-import { cellsInSight, type Eye } from './cells.ts';
+import { cellsInSight, type Eye, membersInSight } from './cells.ts';
 import type { Shining } from './exposure.ts';
 import type { Here } from './round.ts';
 import { type Halves, inShares } from './shares.ts';
@@ -101,40 +101,52 @@ function armsRound(spread: Spread, date: ExactDate): number {
 /** The day from which the rounds of a swarm are counted. */
 const DAY_0: ExactDate = { day: 0, nanoseconds: 0 };
 
-/** How long one round of each band takes. It follows from the rule alone. */
-const PERIODS = new WeakMap<Rule, readonly bigint[]>();
-
 /** How far each band of a swarm has gone round since day 0 of the calendar, in degrees. */
 function roundsAt(rule: Rule, date: ExactDate): readonly number[] {
-  let periods = PERIODS.get(rule);
-  if (!periods) {
-    periods = periodsOf(rule);
-    PERIODS.set(rule, periods);
-  }
+  const periods = periodsIn(rule);
   if (periods.length === 0) return [0];
   const since = toNanoseconds(spanBetween(DAY_0, date));
   return periods.map((period) => degreesSince(since, period));
 }
 
+/** What follows from a rule alone is worked out once, and kept for as long as the page that holds the rule. */
+function onceForEach<From extends object, To>(work: (from: From) => To): (from: From) => To {
+  const known = new WeakMap<From, { readonly is: To }>();
+  return (from) => {
+    const found = known.get(from) ?? { is: work(from) };
+    known.set(from, found);
+    return found.is;
+  };
+}
+
+const periodsIn = onceForEach(periodsOf);
+const lawIn = onceForEach((spread: Spread) => lawOf(spread));
+
+/** What the members of a swarm give, and what all of them give together. */
+const lightIn = onceForEach((rule: Rule) => {
+  const { light } = rule.each;
+  if (!light) return undefined;
+  const members = fallOf(light.watts, crowdOf(rule));
+  return { members, watts: amountOfAll(members) };
+});
+
 /** What shines of all that is strewn round a thing, as the exposure counts it. */
 export function shiningIn({ thing, swarms, clouds }: Round, width: number, perspective: number): Shining[] {
   const lies = ({ rule, radius, there }: Omit<SwarmSeen, 'cells'> | CloudSeen) => ({
-    law: lawOf(rule.spread),
+    law: lawIn(rule.spread),
     radius: radius * width,
     eye: eyeFrom(thing.axes, thing.at, radius, perspective),
     shown: there * thing.strength,
   });
   return [
     ...swarms.flatMap((swarm): Shining[] => {
-      const { each } = swarm.rule;
-      if (!each.light) return [];
-      const members = fallOf(each.light.watts, crowdOf(swarm.rule));
+      const light = lightIn(swarm.rule);
+      if (!light) return [];
       const { focus, radius } = swarm;
       return [
         {
           ...lies(swarm),
-          watts: amountOfAll(members),
-          members,
+          ...light,
           ...(focus && { focus: { away: focus.away / radius, deep: focus.deep / radius } }),
         },
       ];
@@ -149,24 +161,22 @@ export function shiningIn({ thing, swarms, clouds }: Round, width: number, persp
 /** A picture takes in a little more than it shows, so that the glare of a point beside it still reaches in. */
 const MARGIN = 1.03;
 
-/** How the eye sees what is strewn round a thing, along its axes turned eastward by so many degrees. */
+/** How the eye sees what is strewn round a thing, along the axes of that. */
 function eyeOn(
   { axes, at }: Pick<Strewn, 'axes' | 'at'>,
   radius: number,
-  degrees: number,
   [aside, up]: Halves,
   perspective: number,
   focus?: Focus,
 ): Eye {
-  const turned = turnedBy(axes, degrees);
-  const along = (side: 0 | 1 | 2): Vector => [turned[0][side], turned[1][side], turned[2][side]];
+  const along = (side: 0 | 1 | 2): Vector => [axes[0][side], axes[1][side], axes[2][side]];
   const [right, above, back] = [along(0), along(1), along(2)];
   const side = (way: Vector, half: number): Vector => {
     const inward = minus(way, times(half * MARGIN * perspective, back));
     return times(1 / lengthOf(inward), inward);
   };
   return {
-    at: eyeFrom(turned, at, radius, perspective),
+    at: eyeFrom(axes, at, radius, perspective),
     sides: [
       side(right, aside),
       side(times(-1, right), aside),
@@ -178,15 +188,17 @@ function eyeOn(
   };
 }
 
-function turnedBy(axes: AxesSeen, degrees: number): AxesSeen {
-  if (degrees === 0) return axes;
-  const [x, y, z] = axes;
+/** The same eye, for members that have gone round eastward by so many degrees. */
+function eyeOnBand(eye: Eye, degrees: number): Eye {
+  if (degrees === 0) return eye;
   const [sine, cosine] = sineAndCosine(degrees);
-  return [
-    [x[0] * cosine + y[0] * sine, x[1] * cosine + y[1] * sine, x[2] * cosine + y[2] * sine],
-    [y[0] * cosine - x[0] * sine, y[1] * cosine - x[1] * sine, y[2] * cosine - x[2] * sine],
-    z,
-  ];
+  const turned = ([x, y, z]: Vector): Vector => [x * cosine + y * sine, y * cosine - x * sine, z];
+  const { at, sides, focus } = eye;
+  return {
+    at: turned(at),
+    sides: sides.map(turned),
+    ...(focus && { focus: { ...focus, way: turned(focus.way) } }),
+  };
 }
 
 /** Whether the picture shows any part of the ball with radius 1 round the middle. */
@@ -205,9 +217,7 @@ export function strewnIn(
   halves: Halves,
   perspective: number,
 ): readonly Strewn[] {
-  const inPicture = all.filter(({ thing, radius }) =>
-    isInSight(eyeOn(thing, radius, 0, halves, perspective)),
-  );
+  const inPicture = all.filter(({ thing, radius }) => isInSight(eyeOn(thing, radius, halves, perspective)));
   const kept = withinRoom(inPicture).sort((a, b) => b.away - a.away);
   return withCells(kept, width, exposure, halves, perspective);
 }
@@ -242,21 +252,26 @@ function withCells(
   halves: Halves,
   perspective: number,
 ): readonly Strewn[] {
-  const eyes = all.map(({ thing, swarms }) => {
-    return swarms.map(({ radius, rounds, focus }) => {
-      return rounds.map((degrees) => eyeOn(thing, radius, degrees, halves, perspective, focus));
+  const near = all.map(({ thing, swarms }) => {
+    return swarms.map((swarm) => {
+      const { rule, radius, rounds, focus } = swarm;
+      const { light } = rule.each;
+      if (!light) return [];
+      const eye = eyeOn(thing, radius, halves, perspective, focus);
+      const eyes = rounds.map((degrees) => eyeOnBand(eye, degrees));
+      return cellsInSight(rule, eyes, light.watts, seenFrom(swarm, width, exposure));
     });
   });
   let leftOut = 1;
   while (true) {
     const found = all.map(({ swarms }, one) => {
-      return swarms.map((swarm, at) => {
+      return swarms.map((swarm, at): SwarmSeen => {
+        const { rule } = swarm;
         const faintest = swarm.faintest * leftOut;
-        return {
-          ...swarm,
-          faintest,
-          cells: seenOf({ ...swarm, faintest }, eyes[one]?.[at] ?? [], width, exposure),
-        };
+        const from = seenFrom({ ...swarm, faintest }, width, exposure);
+        const { light } = rule.each;
+        const cells = light ? membersInSight(rule, near[one]?.[at] ?? [], light.watts, from) : [];
+        return { ...swarm, faintest, cells };
       });
     });
     const over = overRoom(found.flat());
@@ -265,6 +280,15 @@ function withCells(
     }
     leftOut *= A_LITTLE_MORE * over ** FEWER;
   }
+}
+
+/** How far away a member is still seen that gives one watt, in radii of its swarm. */
+function seenFrom(
+  { radius, faintest }: Pick<SwarmSeen, 'radius' | 'faintest'>,
+  width: number,
+  exposure: number,
+): number {
+  return Math.sqrt(exposure / (4 * Math.PI * faintest)) / (radius * width);
 }
 
 /** By which power of what is too many the faintest that shows grows. The first try mostly comes to about the right one. */
@@ -279,15 +303,4 @@ function overRoom(swarms: readonly Pick<SwarmSeen, 'cells'>[]): number {
     for (const { members } of swarm.cells) eighths += Math.ceil(members / TOGETHER);
   }
   return Math.max(cells / ROOM.cells, eighths / ROOM.eighths);
-}
-
-function seenOf(
-  { rule, radius, faintest }: Omit<SwarmSeen, 'cells'>,
-  eyes: readonly Eye[],
-  width: number,
-  exposure: number,
-): readonly CellSeen[] {
-  if (!rule.each.light) return [];
-  const seenFrom = Math.sqrt(exposure / (4 * Math.PI * faintest)) / (radius * width);
-  return cellsInSight(rule, eyes, rule.each.light.watts, seenFrom);
 }

@@ -1,6 +1,5 @@
 import type { Fall } from '../../contract/crowds.ts';
 import { coverAt, coverAtHalf, type Law, shareBelow } from '../../contract/laws.ts';
-import { howManyOver } from '../../contract/members.ts';
 import type { Focus } from '../plan/plan.ts';
 import { FAINTEST, skyOf } from '../plan/space.ts';
 import { lengthOf, type Vector } from './vectors.ts';
@@ -77,25 +76,37 @@ function byCount(one: Shining, taken: Taken): number | undefined {
   // Where there are too few of them for a picture, only the greater ones are shown.
   const wanted = 1 - Math.exp(-OF_FEW * most);
   const { least, most: brightest } = members;
+  const seenAt = sharesSeen(members);
   let high = Math.max(...shells.map(({ all }) => all));
   let low = Math.min(...shells.map(({ all }) => all)) - Math.log(brightest / least) - 1;
-  for (let step = 0; step < 32; step += 1) {
+  for (let step = 0; step < HALVINGS; step += 1) {
     const middle = (low + high) / 2;
     let seen = 0;
-    for (const { much, all } of shells) seen += much * shareSeen(members, middle - all);
+    for (const { much, all } of shells) seen += much * seenAt(middle - all);
     if (seen > wanted) high = middle;
     else low = middle;
   }
   return Math.exp((low + high) / 2);
 }
 
-/** Which share of the members of a shell is seen at an exposure, by how far that is over the one at which all of them are. */
-function shareSeen(members: Fall, over: number): number {
-  if (over >= 0) return 1;
+/** After so many halvings, the exposure is known to a thousandth of what anybody could see. */
+const HALVINGS = 24;
+
+/**
+ * Which share of the members of a shell is seen at an exposure, by how far that is over the one at which all of them are,
+ * as a logarithm. It is the law of the crowd, put so that it takes no more than one power of e.
+ */
+function sharesSeen({ count, greatest, power }: Fall): (over: number) => number {
+  const all = 1 + (count - 1) / greatest;
   // Where all give the same, all of them come into sight nearly at once.
-  if (members.power === 0) return Math.exp(40 * over);
-  return howManyOver(members, members.least * Math.exp(-over)) / members.count;
+  const times = power < 0 ? Math.min(MOST_AT_ONCE, -1 / power) : MOST_AT_ONCE;
+  return (over) => {
+    if (over >= 0) return 1;
+    return Math.max(0, ((all * Math.exp(times * over) - 1) * greatest) / count);
+  };
 }
+
+const MOST_AT_ONCE = 40;
 
 /** Of a few, so large a share is shown. The others would only be as bright as those in a crowd by being drawn too bright. */
 const OF_FEW = 1 / 3;
