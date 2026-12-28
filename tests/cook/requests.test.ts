@@ -87,7 +87,7 @@ describe.each(CASES)('in %s', (_, worldOf) => {
     }
     expect([...fewest.keys()].sort()).toEqual([...world.shelf.names()].sort());
     expect(Math.max(...fewest.values())).toBe(MOST);
-    const counted = await requestsTo(world.directory, world.block.things);
+    const counted = await requestsTo(world.directory, world.block);
     expect([...counted].sort()).toEqual([...fewest].sort());
   });
 
@@ -167,7 +167,7 @@ test('the root is no larger for a world with a thousand more things and happenin
   expect(await sizeOfRoot(crowded)).toBe(await sizeOfRoot(await cooked(world)));
   const [names] = await entriesAt(crowded.directory, { holds: 'names', piece: 0 });
   expect(names?.further).toHaveLength(7);
-  const requests = await requestsTo(crowded.directory, crowded.block.things);
+  const requests = await requestsTo(crowded.directory, crowded.block);
   expect(Math.max(...requests.values())).toBe(MOST);
   expect([...requests.keys()].sort()).toEqual([...crowded.shelf.names()].sort());
 });

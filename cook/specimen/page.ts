@@ -47,6 +47,10 @@ interface FormInRows {
 /** All that settles the page of a specimen. Its names, its words and its evidence are told in the directory. */
 export type SampleToLayOut = Pick<Specimen, 'id' | 'shows' | 'reach' | 'next' | 'medium' | 'pieces'>;
 
+export function toLayOut({ id, shows, reach, next, medium, pieces }: Specimen): SampleToLayOut {
+  return { id, shows, reach, ...(next && { next }), medium, pieces };
+}
+
 /** Makes the page of a specimen. */
 export function pageOfSpecimen(specimen: SampleToLayOut): Promise<PageFile> {
   const { entry, rows, head } = onPage(specimen);
