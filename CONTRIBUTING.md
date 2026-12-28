@@ -16,12 +16,14 @@ npm run verify
 
 It runs every check and prints one line for each. A line that says `FAIL` is followed by what is wrong, where, and what to do. A change is ready when every line says `ok` on a clean copy, and GitHub runs the same command on every push and pull request.
 
-Five more commands help on the way.
+Seven more commands help on the way.
 
 | Command | Does |
 |---|---|
 | `npm run fix` | Lays the code out again, and mends the mistakes that a tool can mend safely |
 | `npm run tables` | Makes the files that code reads again, from the tables of limits, gates and folders in `docs/` |
+| `npm run check -- tests/worlds/one` | Reads the recipes of a world, and says what is wrong with them and on which line. Name any folder of recipes |
+| `npm run cook -- tests/worlds/one` | Turns those recipes into pages, proves that every date and every width has something to show, and says what it took. The pages lie in `cooked/`, which is not kept in the repository. A second cook makes only what has changed |
 | `npm run pages` | Serves the pages of the repository to your own browser, on your own graphics chip. The lit ball is then at `http://127.0.0.1:5173/tests/gpu/ball/index.html`, and the rig at `http://127.0.0.1:5173/apps/rig/index.html` |
 | `npm run build` | Builds the pages that are published into `dist/`, as the host does at every merge into `main` |
 | `npm run numbers -- <file>` | Reads a file of numbers from the rig, and says which limits it holds and which it misses |
@@ -44,3 +46,15 @@ GitHub runs the same check at every push, so its answer is there even when your 
 ## Recipes
 
 The two tiny worlds in `tests/worlds` are made of recipes, and show each sort of record in use. `tests/contract/bad` holds the wrong ones. Each stands under a comment that says what is wrong with it, and the message that it must get is written at the end of the line at fault. A new rule for recipes comes with such an example.
+
+## The pages of the tiny worlds
+
+The cook gives the same recipes the same pages on every machine. So `tests/cook/names` holds one line for each sort of page of both tiny worlds: how many there are, and a hash of them all. The one command cooks both worlds and compares. GitHub does so once more on another sort of processor.
+
+Where you change a recipe of a tiny world, or the cook, on purpose, make these files again and look at which lines differ:
+
+```
+npx vitest run tests/cook/worlds.test.ts -u --testTimeout=60000 --hookTimeout=60000
+```
+
+A line that you did not mean to change is a fault. If only the other processor differs, the cook has used a sum that machines round in their own way. `contract/angles.ts` says which do not.

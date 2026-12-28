@@ -90,7 +90,7 @@ The town through its history has the smallest margin, so it is the first test of
 | First useful picture, on a 15 Mbit/s line with a 60 ms round trip | 3 s for 95% of cold starts, within 1.5 MB | 100 cold starts on a clean profile, for each pair of laptop and browser. Building the first shaders is inside the 3 s |
 | Bytes a second while travelling, on a 30 Mbit/s line | 2.4 MB, and at most 48 MB over any 20 s | The loader's own count |
 | The first page of a thing just chosen | 128 KiB or less, with everything it needs inside it | The cook refuses a larger one |
-| Requests in a row to reach any page | Two from the root. One for the first page of a thing just chosen | The cook proves it from the directory |
+| Requests in a row to reach any page | Two from the root and the page of the chosen thing, which are asked for together. One for the first page of a thing just chosen | The cook proves it from the directory |
 | Pages of the directory that a picture of 1280 x 720 needs | 20 or fewer | Counted over random pictures, with the eye straight above and at the fixed tilt ([D-0060](decisions/0060-small-pages-of-the-directory.md)) |
 
 These follow by arithmetic, and the cook enforces them as limits on content.

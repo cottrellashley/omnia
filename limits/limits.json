@@ -270,7 +270,7 @@
     },
     "requests": {
       "limit": "Requests in a row to reach any page",
-      "proposed": "Two from the root. One for the first page of a thing just chosen",
+      "proposed": "Two from the root and the page of the chosen thing, which are asked for together. One for the first page of a thing just chosen",
       "howItIsMeasured": "The cook proves it from the directory",
       "fromTheRoot": 2,
       "forTheFirstPage": 1
