@@ -46,3 +46,4 @@ Notes 0001 to 0013 were written on 28 December 2026. They apply the ten blocking
 | [0015](0015-exact-time-in-words-and-numbers.md) | How exact time is written, rounded and refused |
 | [0016](0016-how-a-recipe-is-written.md) | How a recipe is written, and how it is refused |
 | [0017](0017-places-up-and-tiles.md) | How places are measured, which way is up, and how a globe is cut |
+| [0018](0018-the-chip-layer.md) | The chip layer, and the browser that draws its pictures |

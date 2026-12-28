@@ -1,0 +1,87 @@
+/** How long the chip worked on one picture, in milliseconds. A browser may round these: Chrome does, to 0.1 ms. */
+export interface PictureTimes {
+  /** Which picture it was, counted from 1 on each chip. */
+  readonly picture: number;
+  /** From the start of the first pass to the end of the last. It is not the sum of them, because passes may overlap. */
+  readonly whole: number;
+  readonly passes: Readonly<Record<string, number>>;
+}
+
+export interface Timers {
+  /** Where the chip writes down when a pass starts and ends. */
+  writesOf(pass: number): GPURenderPassTimestampWrites;
+  /** Ends the work of a picture with its times. Gives back what sends for them, once the work is on its way. */
+  gather(encoder: GPUCommandEncoder, picture: number): () => void;
+}
+
+/** How many pictures may wait for their times at once. Beyond that a picture goes untimed, and never waits. */
+const WAITING = 4;
+
+const BYTES_A_STAMP = 8;
+
+export function makeTimers(
+  device: GPUDevice,
+  passes: readonly string[],
+  tell: (times: PictureTimes) => void,
+): Timers {
+  const count = 2 * passes.length;
+  const size = count * BYTES_A_STAMP;
+  const stamps = device.createQuerySet({ label: 'timers', type: 'timestamp', count });
+  const resolved = device.createBuffer({
+    label: 'timers',
+    size,
+    usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC,
+  });
+  const free = Array.from({ length: WAITING }, (_, at) => {
+    const usage = GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ;
+    return device.createBuffer({ label: `timers, on their way ${at}`, size, usage });
+  });
+
+  return {
+    writesOf: (pass) => ({
+      querySet: stamps,
+      beginningOfPassWriteIndex: 2 * pass,
+      endOfPassWriteIndex: 2 * pass + 1,
+    }),
+    gather(encoder, picture) {
+      const buffer = free.pop();
+      if (buffer === undefined) return () => {};
+      encoder.resolveQuerySet(stamps, 0, count, resolved, 0);
+      encoder.copyBufferToBuffer(resolved, 0, buffer, 0, size);
+      return () => void read(buffer, picture);
+    },
+  };
+
+  async function read(buffer: GPUBuffer, picture: number): Promise<void> {
+    try {
+      await buffer.mapAsync(GPUMapMode.READ);
+    } catch {
+      // The chip was lost while the times were on their way, and they were lost with it.
+      return;
+    }
+    const times = timesFrom(new BigInt64Array(buffer.getMappedRange()), passes);
+    buffer.unmap();
+    free.push(buffer);
+    if (times !== undefined) tell({ picture, ...times });
+  }
+}
+
+/**
+ * The times of a picture, from the instants at which its passes started and ended, in nanoseconds. A chip may give
+ * instants that run backwards, for example after it slept, and then there is no time to tell.
+ */
+export function timesFrom(
+  stamps: BigInt64Array,
+  passes: readonly string[],
+): Omit<PictureTimes, 'picture'> | undefined {
+  const [origin = 0n] = stamps;
+  const instant = (at: number) => Number((stamps[at] ?? origin) - origin);
+  const spans = passes.map((name, at) => ({ name, start: instant(2 * at), end: instant(2 * at + 1) }));
+  if (spans.some(({ start, end }) => end < start)) return undefined;
+  const first = Math.min(...spans.map(({ start }) => start));
+  const last = Math.max(...spans.map(({ end }) => end));
+  return {
+    whole: (last - first) / 1e6,
+    passes: Object.fromEntries(spans.map(({ name, start, end }) => [name, (end - start) / 1e6])),
+  };
+}

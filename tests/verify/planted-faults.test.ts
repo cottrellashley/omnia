@@ -35,6 +35,24 @@ const faults: readonly Fault[] = [
     says: ['tests/planted.test.ts > one is two', 'expected 1 to be 2'],
   },
   {
+    name: 'a shader that does not build',
+    check: 'software chip',
+    files: {
+      ...changed('engine/gpu/ball.wgsl', 'fwidth(away)', 'fwidth(a_way)'),
+      ...drawn('tests/gpu/ball.chip.test.ts'),
+    },
+    says: ["engine/gpu/ball.wgsl:36:50 unresolved value 'a_way'"],
+  },
+  {
+    name: 'a machine where no software chip starts',
+    check: 'software chip',
+    files: {
+      ...changed('tools/browser/browser.ts', "'--enable-unsafe-webgpu'", "'--no-first-run'"),
+      ...drawn('tests/gpu/ball.chip.test.ts'),
+    },
+    says: ['NOTHING WAS DRAWN, because no software chip starts on this machine', 'offered no chip'],
+  },
+  {
     name: 'an import across line 1, from content to what is told on top',
     check: 'folders',
     files: { 'content/planted.yaml': 'shown-by: ../top/planted.yaml\n', 'top/planted.yaml': 'words: none\n' },
@@ -150,6 +168,11 @@ test.for(checks)('a fault is planted for the check of $name', ({ name }) => {
 /** A file that imports another, and the file that it imports. */
 function across(from: string, path: string, to: string): Record<string, string> {
   return { [from]: `import '${path}';\n`, [to]: 'export {};\n' };
+}
+
+/** A real file of tests, in place of the one that stands in for it in a copy. */
+function drawn(path: string): Record<string, string> {
+  return { [path]: here.text(path) };
 }
 
 /** A file of this repository, with one passage changed. */

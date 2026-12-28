@@ -1,0 +1,98 @@
+import { type Browser, chromium, type Page } from 'playwright-core';
+import { createServer, type ViteDevServer } from 'vite';
+import { CHROME, pinnedChrome } from './chrome.ts';
+
+/**
+ * What puts WebGPU on a software chip, and lets a canvas show what was drawn there. Chrome calls the first unsafe,
+ * because any page may then use the chip. This browser is shown no page but ours.
+ */
+const FLAGS = [
+  '--enable-unsafe-webgpu',
+  '--use-webgpu-adapter=swiftshader',
+  // The browser joins its own page and our canvas on the same software chip. Without these three the canvas stays empty.
+  '--enable-features=Vulkan,SkiaGraphite',
+  '--use-vulkan=swiftshader',
+  '--use-angle=swiftshader',
+];
+
+/** The size of a window in pixels. */
+export interface Window {
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface OpenPage {
+  readonly page: Page;
+  /** What has gone wrong on the page so far, in the words of the browser. */
+  readonly faults: readonly string[];
+}
+
+/** The pinned Chrome on its software chip, with our own pages to open in it. */
+export interface PinnedBrowser {
+  /** Opens a page of the repository by its path. `first` runs in the page before anything of ours does. */
+  open(path: string, window: Window, first?: () => void): Promise<OpenPage>;
+  close(): Promise<void>;
+}
+
+/** Starts the browser, or says in plain words why no software chip starts on this machine. */
+export async function startBrowser(root: string): Promise<PinnedBrowser> {
+  const [browser, server] = await Promise.all([startChrome(), servePages(root)]);
+  const [address = ''] = server.resolvedUrls?.local ?? [];
+  const close = async () => {
+    await Promise.all([browser.close(), server.close()]);
+  };
+  const chip = await chipOf(browser, address);
+  if (chip !== 'swiftshader') {
+    await close();
+    throw new Error(
+      `Chrome ${CHROME} started, and offered ${chip ?? 'no chip'} in place of its software chip.`,
+    );
+  }
+  return {
+    async open(path, window, first) {
+      const page = await browser.newPage({ viewport: window, deviceScaleFactor: 1 });
+      const faults: string[] = [];
+      page.on('pageerror', (error) => faults.push(error.stack ?? error.message));
+      page.on('console', (message) => {
+        if (['error', 'warning'].includes(message.type())) faults.push(message.text());
+      });
+      if (first) await page.addInitScript(first);
+      await page.goto(new URL(path, address).href);
+      return { page, faults };
+    },
+    close,
+  };
+}
+
+async function startChrome(): Promise<Browser> {
+  const browser = await chromium.launch({ executablePath: await pinnedChrome(), args: FLAGS });
+  if (browser.version() === CHROME) return browser;
+  await browser.close();
+  throw new Error(`Pictures are drawn by Chrome ${CHROME}, and ${browser.version()} started.`);
+}
+
+/** Serves the pages of the repository, with their TypeScript turned into JavaScript as each file is asked for. */
+async function servePages(root: string): Promise<ViteDevServer> {
+  const server = await createServer({
+    root,
+    configFile: false,
+    appType: 'mpa',
+    logLevel: 'error',
+    // Several of these may run at once, so none of them keeps anything on the disk.
+    optimizeDeps: { noDiscovery: true, include: [] },
+    server: { host: '127.0.0.1', port: 0, hmr: false, watch: null },
+  });
+  return server.listen();
+}
+
+/** The name of the chip that a page of ours is offered. */
+async function chipOf(browser: Browser, address: string): Promise<string | undefined> {
+  const page = await browser.newPage();
+  await page.goto(address);
+  const chip = await page.evaluate(async () => {
+    const adapter = await navigator.gpu?.requestAdapter();
+    return adapter?.info.architecture;
+  });
+  await page.close();
+  return chip;
+}

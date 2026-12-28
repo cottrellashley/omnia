@@ -68,7 +68,7 @@ The first honest dates come at the end of part 1a, when one of every part has be
 
 ## The repository
 
-The repository gets one folder for each part of the design, and a test keeps the lines between them. Decision notes [D-0007](decisions/0007-folders-and-threads.md) and [D-0014](decisions/0014-the-one-command.md) give the reasons.
+The repository gets one folder for each part of the design, and a test keeps the lines between them. Decision notes [D-0007](decisions/0007-folders-and-threads.md), [D-0014](decisions/0014-the-one-command.md) and [D-0018](decisions/0018-the-chip-layer.md) give the reasons.
 
 | Folder | Holds | May use |
 |---|---|---|
@@ -89,8 +89,9 @@ The repository gets one folder for each part of the design, and a test keeps the
 | `top/` | What is told on top of the block, as data: cues, lenses and stories | `contract` |
 | `apps/omnia` | The site, and what is built on top | `engine/act`, `contract`, `limits`, `top` |
 | `apps/bench`, `apps/rig` | One asset alone, and the measuring page | `engine`, `contract`, `limits` |
-| `tools/prove` | Draws both sides of a crossing, and runs the laws that need a picture | `cook`, `engine`, `kit`, `contract`, `limits` |
-| `tools/verify` | The one command and its checks | Nothing |
+| `tools/browser` | The pinned Chrome on its software chip, with our own pages to open in it | Nothing of ours |
+| `tools/prove` | Draws both sides of a crossing, and runs the laws that need a picture | `cook`, `engine`, `kit`, `contract`, `limits`, `tools/browser` |
+| `tools/verify` | The one command and its checks | `tools/browser` |
 | `tests/` | The oracles, the list of photographed views, the faults, the two tiny worlds, and the gates as a file that tests read | Everything |
 | `docs/` | This plan, the decisions, the numbers from laptops | Nothing |
 
@@ -107,7 +108,7 @@ The brain, the loader's swaps and the chip side live in one worker, which draws 
 
 Tools that read the world's data may be written in any language: a simulation in C++, plates of the Earth in Python. Each hands the cook plain files in an agreed form, and the cook itself reads nothing else.
 
-The tools are TypeScript in strict mode, Biome for the style of the code, Vitest for the tests that need no chip, and `yaml` to read recipes. Those still proposed are Vite for the pages, Playwright to drive Chrome for the photographs, and plain WGSL files joined by a small build step. All sit behind the one command, so any of them can be swapped without touching the rest. The versions of the cook's tools, and of the browser that draws the photographs, are pinned.
+The tools are TypeScript in strict mode, Biome for the style of the code, Vitest for the tests, and `yaml` to read recipes. Vite serves the pages, and Playwright drives the Chrome that draws the pictures. Shaders are plain WGSL files, and a small step that joins them is still proposed. All sit behind the one command, so any of them can be swapped without touching the rest. The versions of the cook's tools, and of the browser that draws the pictures, are pinned.
 
 ## Milestone 0: the instruments
 
@@ -135,7 +136,7 @@ The four plain trials of the first plan stay, as calibration. The limits file is
 
 The rig drives itself, so it runs in any browser by opening a link. It times each pass with the browser's own timer where one is offered, and the whole picture as well, because on some chips passes overlap and their sum is not the time of a picture. Chrome rounds the timer to 0.1 ms unless a developer flag is set.
 
-The photographs prove that a picture is right, and say nothing of speed. Headless Chrome can draw WebGPU on a software chip, behind flags that Chrome labels unsafe. Two reviewers ran it, and one stand-in picture at 1280 x 720 took about 1.4 s. The browser build is pinned, baselines are kept for each stack and compared only within a stack, and a second route is kept in reserve.
+The photographs prove that a picture is right, and say nothing of speed. One pinned version of headless Chrome draws WebGPU on a software chip, behind flags that Chrome labels unsafe ([D-0018](decisions/0018-the-chip-layer.md)). Baselines are kept for each stack and compared only within a stack, and a second route is kept in reserve.
 
 **It ends when** both laptops have reported, the owner has approved the stills and the two films, the limits file is written from the numbers, and the one command is green.
 
