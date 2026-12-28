@@ -3,11 +3,13 @@ import {
   chipInWords,
   dateInWords,
   lengthInWords,
+  lineInWords,
   linkRefused,
   paceInWords,
   refusalInWords,
   settledInWords,
   stateInWords,
+  waitInWords,
 } from '../../apps/omnia/words.ts';
 import { type Calendar, calendarOf } from '../../contract/time/calendar.ts';
 import { type Span, spanOf } from '../../contract/time/dates.ts';
@@ -97,6 +99,25 @@ test('a chip is spoken of only where something is wrong with it', () => {
   expect(chipInWords({ chip: 'misused', why: 'Wrong size.' })).toMatch(
     /not in this machine\. The browser says: Wrong size\.$/,
   );
+});
+
+test('the line is spoken of only while nothing comes over it', () => {
+  expect(lineInWords({ line: 'sound' })).toBeUndefined();
+  expect(lineInWords({ line: 'dead', why: 'No answer came' })).toMatch(
+    /^Nothing comes over the line .* What went wrong: No answer came\.$/,
+  );
+});
+
+test('a start that takes long says what it still waits for', () => {
+  const waits = ([chip, world]: [boolean, boolean]) => {
+    return / waits (.*?)\./.exec(waitInWords({ chip, world }))?.[1];
+  };
+  expect(waits([false, false])).toBe(
+    'for the graphics chip of this machine and for the first page of the world',
+  );
+  expect(waits([true, false])).toBe('for the first page of the world');
+  expect(waits([false, true])).toBe('for the graphics chip of this machine');
+  expect(waits([true, true])).toBe('for what the first picture shows');
 });
 
 test('a refusal says what could not be done, and what is shown now', () => {

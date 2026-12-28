@@ -22,7 +22,7 @@ interface Listener {
   isHearing: boolean;
 }
 
-type Sort = 'opened' | 'shown' | 'refused' | 'chip' | 'broken';
+type Sort = 'opened' | 'shown' | 'refused' | 'chip' | 'line' | 'broken';
 
 /** No engine shows two pictures closer together than this, in milliseconds. What comes faster had waited at the port. */
 const SOONEST = 5;
@@ -54,7 +54,7 @@ export function makeListeners(): Listeners {
       void serve();
     },
     add(hear) {
-      const holds = [last.opened, last.chip, last.shown ?? last.broken];
+      const holds = [last.opened, last.chip, last.line, last.shown ?? last.broken];
       const listener = { hear, waiting: holds.filter((notice) => notice !== undefined), isHearing: false };
       listeners.add(listener);
       void serve();
@@ -131,6 +131,7 @@ function sortOf(notice: Notice): Sort {
   if ('opened' in notice) return 'opened';
   if ('view' in notice) return 'shown';
   if ('refused' in notice) return 'refused';
+  if ('line' in notice) return 'line';
   return 'chip' in notice ? 'chip' : 'broken';
 }
 
