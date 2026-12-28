@@ -106,7 +106,7 @@ The town through its history has the smallest margin, so it is the first test of
 | Pages of the directory that a picture of 1280 x 720 needs for one level, along one set of axes | 20 or fewer | Counted over random pictures, with the eye straight above and at the fixed tilt ([D-0060](decisions/0060-small-pages-of-the-directory.md)) |
 | Pages of the directory that it needs for the tiles of each map, over both levels that it mixes and all the plates in the map | 64 or fewer | Counted over random pictures of globes that are all plates ([D-0162](decisions/0162-the-circles-and-the-pages-of-a-picture.md), [D-0163](decisions/0163-each-map-has-its-own-pages.md)) |
 | Pages of the directory that it needs besides, for what stands on the ground | 12 or fewer | Counted in the same way ([D-0130](decisions/0130-what-stands-on-the-ground.md)) |
-| Pages with what stands on the ground, for one picture | 192 or fewer. Where a place needs more, the smallest things are left out | The brain lets no more in ([D-0131](decisions/0131-who-is-drawn-and-when.md)) |
+| Pages with what stands on the ground, for one picture | 192 or fewer. Where a place needs more, the smallest things are left out, and sooner toward the edge of the picture | The brain lets no more in ([D-0131](decisions/0131-who-is-drawn-and-when.md), [D-0191](decisions/0191-houses-come-out-from-the-middle.md)) |
 
 These follow by arithmetic, and the cook enforces them as limits on content.
 

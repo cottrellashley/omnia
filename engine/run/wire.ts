@@ -250,9 +250,11 @@ export function wire({
       }
       onStays?.({
         view,
-        shown: plan.stays.flatMap(({ of, least, comesOut, pages, metre }) =>
-          pages.map(({ page, reached, radius }) => ({ of, page, reached, radius, least, comesOut, metre })),
-        ),
+        shown: plan.stays.flatMap(({ of, pages, metre }) => {
+          return pages.map(({ page, reached, radius, least, comesOut }) => {
+            return { of, page, reached, radius, least, comesOut, metre };
+          });
+        }),
       });
       if (!plan.eye || (screen && !on)) return 'not here yet';
       const isWhole = on?.isWhole !== false && !(on && isLacking);

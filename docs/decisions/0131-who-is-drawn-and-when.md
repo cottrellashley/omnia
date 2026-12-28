@@ -4,6 +4,7 @@
 - Status: accepted. Every number here is a proposal that no laptop has measured
 - Decided by: the agent that builds change 0018
 - Raised by: change 0018. [D-0130](0130-what-stands-on-the-ground.md) says how all that stands on the ground is cut into pages, and leaves it to the brain which of them a picture needs
+- Changed by: [D-0191](0191-houses-come-out-from-the-middle.md). Where a picture would take more than 192 pages, the smallest things are left out sooner toward its edge than in its middle
 
 ## Decision
 
