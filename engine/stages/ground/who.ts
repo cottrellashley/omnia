@@ -1,0 +1,156 @@
+import { type ExactDate, inSeconds, SECONDS_A_DAY } from '../../../contract/time/dates.ts';
+import { AXLE, CROWDS as SORTS, type SortOfCrowd, sizeOfSort } from '../../../kit/looks/crowds.ts';
+import { CROWDS, EYE, FILES, LIVES, WAYS } from '../../../kit/shaders/pieces.ts';
+import { A_BLOCK } from '../../../kit/templates/crowd/chip.ts';
+import { modelsForChip } from '../../../kit/templates/crowd/models.ts';
+import type { Chip } from '../../gpu/chip.ts';
+import type { WorkPass } from '../../gpu/passes.ts';
+import { makeBufferPool } from '../../gpu/pools.ts';
+import { buildShader } from '../../gpu/shaders.ts';
+import type { CrowdLists, Drawn } from './crowds.ts';
+import code from './who.wgsl?raw';
+
+/*
+ * Who stands or goes along a line, and where. For each picture the chip works that out anew, and lists those that lie in
+ * it. So a date costs a few bytes, however many there are, and nobody keeps account of them.
+ */
+
+/** Some blocks of one sort on a page. The first of them is counted in rows among those of all slots, two for each block. */
+export interface BlocksDrawn extends Drawn {
+  readonly sort: number;
+}
+
+/** A sort that may be in the picture, by its place in CROWDS. */
+export interface SortDrawn {
+  readonly sort: number;
+  /** Which of its three shapes it is drawn with: 0 is close by, 1 in a street, and 2 from afar. */
+  readonly far: 0 | 1 | 2;
+  /** Whether it leaves foam behind. */
+  readonly hasFoam: boolean;
+}
+
+export interface Who {
+  /** Finds who is in the picture. It runs before anything of theirs is drawn. */
+  readonly pass: WorkPass;
+  /** Who is there, the shapes of all sorts, and the moment. Every shader that draws them binds these, in this order. */
+  readonly found: readonly GPUBufferBinding[];
+  /** What the chip is told to draw of each sort. How many of it there are it finds itself. */
+  readonly draws: GPUBuffer;
+  /** Where in there a sort has its place, and where the foam behind it does. */
+  placeOf(sort: number, what: 'shape' | 'foam'): number;
+  /** Takes the blocks of each page. A metre of theirs is so many pixels long in the picture. */
+  take(blocks: readonly BlocksDrawn[], date: ExactDate, metre: number): readonly SortDrawn[];
+}
+
+/** From so many pixels on one of them is drawn as close by, and as in a street. A smaller one has its simplest shape. */
+const [CLOSE_BY, IN_A_STREET] = [48, 9];
+/** There is room for so many blocks in a picture. Where a place has more, the smallest things are left out. */
+const MOST_BLOCKS = 8192;
+/** The shader can tell of so many sorts where each begins. */
+const MOST_SORTS = 16;
+/** One group of the shader looks at so many places in blocks. */
+const GROUP = 64;
+/** What the shader keeps of one who is there, and what it is told of each sort that it draws, in bytes. */
+const [BYTES_A_GOER, BYTES_A_DRAW] = [64, 16];
+
+/** The sheet of foam behind a boat bends in so many `pieces`. */
+export async function buildWho(
+  chip: Chip,
+  sight: GPUBufferBinding,
+  { constants, resources }: CrowdLists,
+  pieces: number,
+): Promise<Who> {
+  if (SORTS.length > MOST_SORTS)
+    throw new Error(`The ground can show ${MOST_SORTS} sorts of crowds at most.`);
+  const { device } = chip;
+  const { STORAGE, UNIFORM, INDIRECT } = GPUBufferUsage;
+  const pool = (name: string, bytes: number, usage: GPUBufferUsageFlags) => {
+    return makeBufferPool(chip, name, { slots: 1, bytes, usage });
+  };
+  const { rows, most } = modelsForChip();
+  const models = pool('shapes of boats, cars and people', rows.length, STORAGE);
+  models.write(0, rows);
+  const moment = pool('the moment of the day', 16 + 4 * MOST_SORTS, UNIFORM);
+  const blocks = pool('blocks of boats, cars and people', 4 * MOST_BLOCKS, STORAGE);
+  const goers = pool('boats, cars and people in the picture', MOST_BLOCKS * A_BLOCK * BYTES_A_GOER, STORAGE);
+  const draws = pool('how many of each sort are drawn', 2 * MOST_SORTS * BYTES_A_DRAW, STORAGE | INDIRECT);
+  const file = 'engine/stages/ground/who.wgsl';
+  const finds = await device.createComputePipelineAsync({
+    label: 'who is in the picture',
+    layout: 'auto',
+    compute: {
+      module: await buildShader(chip, file, code, EYE, LIVES, CROWDS, WAYS, FILES),
+      constants: { ...constants, AXLE, SECONDS_A_DAY },
+    },
+  });
+  const lists = [models, moment, blocks, goers, draws].map((pool) => pool.at(0));
+  const reads = device.createBindGroup({
+    layout: finds.getBindGroupLayout(0),
+    entries: [sight, ...resources, ...lists].map((resource, binding) => ({ binding, resource })),
+  });
+
+  const firstRows = new Uint32Array(MOST_BLOCKS);
+  /** How many blocks there are to look through. */
+  let count = 0;
+  return {
+    pass: {
+      name: 'who is there',
+      work(pass) {
+        if (count === 0) return;
+        pass.setPipeline(finds);
+        pass.setBindGroup(0, reads);
+        pass.dispatchWorkgroups(Math.ceil((count * A_BLOCK) / GROUP));
+      },
+    },
+    found: [goers.at(0), models.at(0), moment.at(0)],
+    draws: draws.buffer,
+    placeOf: (sort, what) => (sort + (what === 'foam' ? MOST_SORTS : 0)) * BYTES_A_DRAW,
+    take(all, date, metre) {
+      const far = SORTS.map((sort) => howFar(sort, metre));
+      const begins = new Uint32Array(MOST_SORTS);
+      const told = new Uint32Array((2 * MOST_SORTS * BYTES_A_DRAW) / 4);
+      const sorts = [...Map.groupBy(all, ({ sort }) => sort)].sort(
+        ([one], [other]) => size(other) - size(one),
+      );
+      count = 0;
+      for (const [sort, own] of sorts) {
+        begins[sort] = count * A_BLOCK;
+        for (const { first, many } of own) {
+          const fit = Math.min(many, MOST_BLOCKS - count);
+          for (let at = 0; at < fit; at += 1) firstRows[count + at] = first + 2 * at;
+          count += fit;
+        }
+        // So many corners for each of them, how many of them there are, and the first corner, which tells the sort.
+        const corners = 6 * (most[sort]?.[far[sort] as 0 | 1 | 2] ?? 0);
+        told.set([corners, 0, sort * 2 ** 16], 4 * sort);
+        told.set([6 * pieces, 0, sort * 2 ** 16], 4 * (MOST_SORTS + sort));
+      }
+      if (count === 0) return [];
+      const together = far.reduce<number>((sum, far, sort) => sum + far * 4 ** sort, 0);
+      moment.write(0, Uint32Array.of(shareOfDay(date), together, count, 0, ...begins));
+      blocks.write(0, firstRows.subarray(0, count));
+      draws.write(0, told);
+      return sorts.map(([sort]) => {
+        const { foam = 0 } = SORTS[sort] as SortOfCrowd;
+        return { sort, far: far[sort] as 0 | 1 | 2, hasFoam: foam > 0 };
+      });
+    },
+  };
+}
+
+/** How large a sort is, by its place in CROWDS, in metres. */
+function size(sort: number): number {
+  return sizeOfSort(SORTS[sort] as SortOfCrowd);
+}
+
+/** Which of its three shapes a sort is drawn with, from close by to afar. */
+function howFar({ measures }: SortOfCrowd, metre: number): 0 | 1 | 2 {
+  const pixels = measures === 'its own' ? 0 : Math.max(...measures) * metre;
+  if (pixels >= CLOSE_BY) return 0;
+  return pixels >= IN_A_STREET ? 1 : 2;
+}
+
+/** How much of the day is gone at a date, in steps of 1/4294967296 of it. */
+export function shareOfDay({ nanoseconds }: ExactDate): number {
+  return Math.floor((inSeconds({ days: 0, nanoseconds }) / SECONDS_A_DAY) * 2 ** 32);
+}

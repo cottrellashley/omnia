@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest';
-import { NO_MODEL, STAY_BYTES } from '../../../contract/lives.ts';
 import {
   A_BLOCK,
   BYTES_A_ROW,
@@ -7,14 +6,8 @@ import {
   crowdsForChip,
   rowsOfStretch,
 } from '../../../kit/templates/crowd/chip.ts';
-import {
-  bytesOfStretch,
-  bytesOfTrees,
-  type Stretch,
-  type TreeStood,
-} from '../../../kit/templates/crowd/packed.ts';
 import { randomWholes } from '../../random.ts';
-import { lengthOf, someStretch, someTrees } from './some.ts';
+import { lengthOf, type OnPage, pageOf, someStretch, someTrees } from './some.ts';
 
 /*
  * The rows that the chip gets for the crowds of a page. They are read back here straight from the words above the code
@@ -22,27 +15,6 @@ import { lengthOf, someStretch, someTrees } from './some.ts';
  */
 
 const [CAR, FERRY] = [2, 6];
-
-interface OnPage {
-  readonly look: number;
-  /** In metres over the height that the page counts from. */
-  readonly ground: number;
-  readonly some: readonly TreeStood[] | Stretch;
-}
-
-/** A page as `contract/lives.ts` has it, as far as the shapes of crowds rest on it. */
-function pageOf(all: readonly OnPage[]) {
-  const table = new Uint8Array(all.length * STAY_BYTES);
-  const into = new DataView(table.buffer);
-  for (const [row, { look, ground }] of all.entries()) {
-    table[row * STAY_BYTES + 7] = NO_MODEL;
-    into.setUint32(row * STAY_BYTES + 24, Math.round(ground * 512) + look * 2 ** 24, true);
-  }
-  const shapes = all.flatMap(({ some }) => [
-    ...('files' in some ? bytesOfStretch(some) : bytesOfTrees(some)),
-  ]);
-  return { table, shapes: Uint8Array.from(shapes) };
-}
 
 const random = randomWholes(23n);
 const pages = Array.from({ length: 60 }, () => {
@@ -105,7 +77,7 @@ describe.each(pages.map((all, at) => ({ at, all })))('page $at', ({ all }) => {
         const line = some.corners.map(({ at }) => at);
         expect(length(block + 1, 0)).toBe(some.long);
         expect(length(block + 1, 1)).toBe(some.begins);
-        expect(length(block + 1, 2)).toBeCloseTo(lengthOf(line), 2);
+        expect(length(block + 1, 2)).toBe(some.own);
         const file = some.files.findIndex(({ aside, many }) => {
           return aside === length(block + 1, 3) && many === word(block, 2) % 65_536;
         });
@@ -115,7 +87,9 @@ describe.each(pages.map((all, at) => ({ at, all })))('page $at', ({ all }) => {
         expect(Math.floor(about / 2 ** 25)).toBe(own.get(key) ?? 0);
         own.set(key, (own.get(key) ?? 0) + 1);
 
-        const corners = word(block, 1);
+        const [behind, lead] = [word(block, 1) % 65_536, Math.floor(word(block, 1) / 65_536)];
+        expect(lead / 64).toBe(some.lead);
+        const corners = block + behind;
         for (const [at, { at: place, up }] of some.corners.entries()) {
           const here = (at % 2) * 4;
           const cornerRow = corners + Math.floor(at / 2);
@@ -130,7 +104,7 @@ describe.each(pages.map((all, at) => ({ at, all })))('page $at', ({ all }) => {
     for (const [row, { some }] of all.entries()) {
       if (!('files' in some)) continue;
       for (const [file, { many }] of some.files.entries()) {
-        const share = lengthOf(some.corners.map(({ at }) => at)) / some.long;
+        const share = some.own / some.long;
         const most = (own.get(`${row} ${file}`) ?? 0) * A_BLOCK;
         expect(most).toBeGreaterThanOrEqual(Math.min(many, share * many + 1));
       }

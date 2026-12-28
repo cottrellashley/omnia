@@ -149,6 +149,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     chip,
     [
       withMore(cover.pass, surface.lay),
+      crowds.who,
       shade.pass,
       {
         name: 'surfaces',
@@ -212,7 +213,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       const sight = seenIn(theme, sightOf(plan, drawn));
       const onScreen = seenIn(theme, sightOf(plan, [screen.width, screen.height]));
       ground.take(plan, held, drawn);
-      crowds.take(plan, held);
+      crowds.take(plan, held, drawn);
       const highest = Math.max(ground.between?.[1] ?? 0, crowds.between?.[1] ?? 0);
       const nearest = nearestOver(plan, sight, highest);
       sights.write(0, numbersOf(sight, nearest));
