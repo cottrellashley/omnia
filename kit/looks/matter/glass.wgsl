@@ -92,10 +92,13 @@ fn side_there(at: vec3f, flat: vec3f, pixel: f32, small: bool) -> vec3f {
   let own = 5 * flat.x + 3 * flat.y;
   // Read as if from afar, so that no more than the long waves are in it.
   let broad = hills(vec3f(run / 5.7, at.z / 4.3, own), max(pixel / 4.3, 0.16));
-  let ribs = hills(vec3f((run + 0.09 * at.z * at.z) / 0.31, at.z / 5.5, own + 2), 1.5 * pixel / 0.31);
+  // What is finer than the pixels can show is not even read.
+  var ribs = 0.0;
+  if (pixel < 0.2) { ribs = hills(vec3f((run + 0.09 * at.z * at.z) / 0.31, at.z / 5.5, own + 2), 1.5 * pixel / 0.31).x; }
   let begins = smoothstep(1.6, 2.95, at.z + 1.3 * broad.w);
-  let torn = hills(vec3f((run + 0.35 * at.z) / 0.11, at.z / 1.7, own + 4), 2 * pixel / 0.11);
-  return normalize(flat + along * (0.075 * broad.x + 0.010 * ribs.x + 0.15 * begins * torn.x) + up * (0.075 * broad.y + 0.03 * begins * torn.y));
+  var torn = vec2f(0);
+  if (pixel < 0.055 && begins > 0) { torn = hills(vec3f((run + 0.35 * at.z) / 0.11, at.z / 1.7, own + 4), 2 * pixel / 0.11).xy; }
+  return normalize(flat + along * (0.075 * broad.x + 0.010 * ribs + 0.15 * begins * torn.x) + up * (0.075 * broad.y + 0.03 * begins * torn.y));
 }
 
 // What lies on the outer face: how much of a place it covers, its colour, how rough it makes it, and how it leans there. What
