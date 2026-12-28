@@ -1,5 +1,6 @@
 import { sineAndCosine } from '../../contract/angles.ts';
 import { degreesOf, type Offset } from '../../contract/plane.ts';
+import { byteOf, lengthOf } from '../../kit/templates/building/packed.ts';
 import type { Corner, Face } from '../../kit/templates/building/solid.ts';
 import { finderOf, outlasts, placeOf, type Reach, type Standing } from './standing.ts';
 
@@ -83,11 +84,6 @@ export function skyOver(
   });
 }
 
-/** What a byte stands for, in metres. It is exact to a few centimetres close by, and reaches 508 m. */
-export function lengthOf(byte: number): number {
-  return (byte * byte) / 128;
-}
-
 /** The share of the sky that a wall sees at a height over its foot, by its two bytes. */
 export function skyAt([rise, gap]: readonly [rise: number, gap: number], height: number): number {
   const [over, off] = [Math.max(0, lengthOf(rise) - height), lengthOf(gap)];
@@ -168,17 +164,17 @@ function onWall({ at }: Standing, { corners }: Face, blocks: readonly Block[]): 
   if (1 - below < HARDLY) return [0, 0];
   const steep = steepnessOf(below);
   const gap = Math.min(2 * FAR_OFF, (middle - low) / Math.max(1e-6, steep - steepnessOf(above)));
-  return [byteOf(low - at[2] - foot + steep * gap), byteOf(gap)];
+  // What stands closer than the least length that a byte holds is not at no distance at all.
+  return [byteOf(low - at[2] - foot + steep * gap), byteOf(gap)].map((byte) => Math.max(1, byte)) as [
+    number,
+    number,
+  ];
 }
 
 /** How steeply one looks up over a long street to the upper edge of what is opposite, where this share of the sky is left. */
 function steepnessOf(sky: number): number {
   const taken = Math.min(0.999, 1 - sky);
   return taken / Math.sqrt(1 - taken * taken);
-}
-
-function byteOf(metres: number): number {
-  return Math.min(255, Math.max(1, Math.round(Math.sqrt(metres * 128))));
 }
 
 /** The share of the sky that a wall sees from a height, by what rises along each of the ways ahead. */

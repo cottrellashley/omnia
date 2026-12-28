@@ -47,7 +47,7 @@ In `contract`, `kit/templates/building`, `cook/ground` and `tests/worlds`.
 
 - Do not put a number or a name of a real place into `contract/`, `kit/` or `cook/`. A city is data.
 - Do not put data under a licence that the owner has not chosen into the repository.
-- Do not prepare strokes in bands. The owner has set the ink aside for the ground.
+- Do not prepare strokes in bands. The ground is drawn in ink and colour, and its lines are found in the picture: where the depth jumps, and where two sides of a thing meet.
 - Do not draw. The turn to the tilt and the near part of the Surface stage come next.
 
 ## Read first

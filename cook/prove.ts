@@ -7,7 +7,8 @@ import { requestsTo } from './directory/reach.ts';
 import { type Directory, directoryOn } from './directory/reader.ts';
 import { tilePagesOf } from './directory/tiles.ts';
 import { heaviestOf } from './directory/weights.ts';
-import { type Stands, standsOn } from './lives/standing.ts';
+import type { Stands } from './lives/standing.ts';
+import { standsOn } from './lives/stands.ts';
 import { firstTiles, platesUntold } from './lives/walk.ts';
 import { mapsToCut } from './map/sheets.ts';
 import type { Shelf } from './shelf.ts';
@@ -18,7 +19,7 @@ import { bytesInWords, datesInWords, widthsInWords } from './words.ts';
  * is proved that there is something true to show on every date and at every width, that every page is found with few
  * enough requests, and that no tile is too heavy for the line.
  */
-export async function faultsIn(world: World, shelf: Shelf, stands = standsOn): Promise<string[]> {
+export async function faultsIn(world: World, shelf: Shelf, stands: Stands = standsOn): Promise<string[]> {
   const block = blockOf(world);
   const directory = directoryOn(shelf, world.release.name);
   return [
