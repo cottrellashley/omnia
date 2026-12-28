@@ -22,10 +22,12 @@ export const NATURAL: Style = { ink: 0, line: 1.5, bright: 1.65 };
 
 export interface FinishPass {
   readonly pass: DrawPass;
+  /** `drawn` is how far the picture has gone to ink and colour. */
   take(
     style: Style,
-    drawn: readonly [width: number, height: number],
+    pixels: readonly [width: number, height: number],
     screen: readonly [width: number, height: number],
+    drawn: number,
   ): void;
   /** Reads this picture from now on. */
   over(picture: SharedPicture): void;
@@ -44,8 +46,8 @@ export async function buildFinish(chip: Chip, format: GPUTextureFormat): Promise
   const smooth = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
   let reads: GPUBindGroup;
   return {
-    take({ ink, line, bright }, drawn, screen) {
-      numbers.write(0, new Float32Array([...drawn, ...screen, ink, line, bright, 0]));
+    take({ ink, line, bright }, pixels, screen, drawn) {
+      numbers.write(0, new Float32Array([...pixels, ...screen, ink, line, bright, drawn]));
     },
     over({ light, things }) {
       const entries = [numbers.at(0), light, things, smooth].map((resource, binding) => ({

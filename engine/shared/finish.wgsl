@@ -3,13 +3,16 @@
 
 struct Finish {
   // How many pixels of the picture of light are drawn, and how many the screen has.
-  drawn: vec2f,
+  pixels: vec2f,
   screen: vec2f,
   // How strong the outline round each thing is inked, and how wide it is, in pixels of the screen.
   ink: f32,
   line: f32,
   // How much light reaches the eye, against what the picture holds.
   bright: f32,
+  // How far the picture has gone to ink and colour. What is drawn so stands in the picture of light as the screen is to
+  // show it, so what a film makes of light goes away with it.
+  drawn: f32,
 }
 
 @group(0) @binding(0) var<uniform> finish: Finish;
@@ -26,18 +29,20 @@ const INK = vec3f(0.012, 0.011, 0.01);
 
 @fragment
 fn show(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
-  let at = pixel.xy / finish.screen * finish.drawn;
+  let at = pixel.xy / finish.screen * finish.pixels;
   // There may be room for more pixels than are drawn. What lies beyond those is left from another picture.
-  let inside = clamp(at, vec2f(0.5), finish.drawn - 0.5) / vec2f(textureDimensions(light));
-  var sum = textureSampleLevel(light, smooth_out, inside, 0).rgb * finish.bright;
+  let inside = clamp(at, vec2f(0.5), finish.pixels - 0.5) / vec2f(textureDimensions(light));
+  var sum = textureSampleLevel(light, smooth_out, inside, 0).rgb;
+  let filmed = softened(deepened(sum * finish.bright));
+  sum = mix(filmed, sum, finish.drawn);
   if finish.ink > 0 { sum = mix(sum, INK, finish.ink * edge_at(at)); }
   let grain = (fine_grain(pixel.xy) - 0.5) / 255;
-  return vec4f(on_screen(softened(deepened(sum))) + grain, 1);
+  return vec4f(on_screen(clamp(sum, vec3f(0), vec3f(1))) + grain, 1);
 }
 
 // How much of a pixel the outline between two things covers.
 fn edge_at(at: vec2f) -> f32 {
-  let half = 0.5 * finish.line * finish.drawn / finish.screen;
+  let half = 0.5 * finish.line * finish.pixels / finish.screen;
   let here = thing_at(at);
   var differ = 0.0;
   for (var next = 0u; next < 8; next += 1) {
@@ -48,7 +53,7 @@ fn edge_at(at: vec2f) -> f32 {
 }
 
 fn thing_at(at: vec2f) -> u32 {
-  return textureLoad(things, vec2u(clamp(at, vec2f(0), finish.drawn - 1)), 0).r;
+  return textureLoad(things, vec2u(clamp(at, vec2f(0), finish.pixels - 1)), 0).r;
 }
 
 // What is dark is shown a little darker than it is, as a film does. Colours grow deeper by that, and what is bright stays.

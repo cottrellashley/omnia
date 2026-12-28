@@ -65,7 +65,9 @@ fn light(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
     let surface = unpacked(thing, textureLoad(rest, at, 0));
     far = -toward_at(textureLoad(depths, at, 0), eye);
     cover = surface.cover;
-    sum = lit(surface, vec3f(place, 0) + far * way, -normalize(way));
+    let point = vec3f(place, 0) + far * way;
+    if eye.drawn < 1 { sum = (1 - eye.drawn) * lit(surface, point, -normalize(way)); }
+    if eye.drawn > 0 { sum += eye.drawn * washed(surface, point); }
   }
   sum *= cover;
   for (var next = 1u; next <= with_air[0]; next += 1) {
@@ -73,6 +75,36 @@ fn light(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
   }
   return vec4f(sum, 1);
 }
+
+// The same spot in ink and colour: a wash in the light of its hour, as the kit lays it on everything near the ground. Of
+// several lamps the brightest gives the hour. What the ground gives by itself stands over the wash.
+fn washed(surface: Surface, point: vec3f) -> vec3f {
+  let body = bodies[surface.thing - 1];
+  let up = normalize(point - body.middle);
+  var way = -up;
+  var glow = vec3f(1);
+  var reaches = 0.0;
+  if body.lamps.y > 0 {
+    let lamp = lamps[body.lamps.x];
+    way = normalize(lamp.way - up * body.radius);
+    glow = lamp.gives;
+    if body.air.high > 0 { glow *= left_of_lamp(body.air, 1, max(dot(up, way), 0)); }
+    glow /= max(max(glow.r, glow.g), max(glow.b, 0.0001));
+    reaches = left_of_shadows(body, 0, point, lamp);
+  }
+  let rise = dot(up, way);
+  // Hills show best in a light that comes aslant, so for them the lamp stands no higher than half of the way up. Level
+  // ground is equally light at every hour of the day, as on a map.
+  let aside = way - rise * up;
+  let slant = normalize(aside + min(rise, length(aside)) * up);
+  let falls = LEVEL * max(dot(surface.faces, slant), 0) / max(dot(up, slant), 0.2) * reaches;
+  let land = in_light(wash_of(surface.colour), falls, 1, dot(surface.faces, up), rise, glow);
+  // Water is what shines. How smooth it is there says how light its wash is, so its look can lay strokes on it.
+  let tone = saturate((0.9 - surface.gloss) / 0.35);
+  let water = mix(DEEP_WATER, LIGHT_WATER, tone) * mix(NIGHT_WASH, vec3f(1), smoothstep(-0.02, 0.2, rise));
+  return mix(land, water, smoothstep(0.45, 0.55, surface.gloss)) + surface.gives;
+}
+const LEVEL = 0.52;
 
 // The light that a spot of a thing gives toward the eye.
 fn lit(surface: Surface, point: vec3f, toward: vec3f) -> vec3f {
@@ -185,5 +217,6 @@ fn behind_air(sum: vec3f, which: u32, thing: u32, cover: f32, place: vec2f, way:
       result += open * through_air(body.air, start, onward, enters, leaves, to_lamp).comes * lamp.gives;
     }
   }
-  return result - sum + sum * left;
+  // Close to the ground the picture is drawn and no longer seen through air.
+  return mix(result - sum + sum * left, sum, eye.drawn);
 }
