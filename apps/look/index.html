@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>The look of Omnia</title>
+    <link rel="stylesheet" href="./page.css" />
+    <script type="module" src="./page.ts"></script>
+  </head>
+  <body>
+    <div id="stage"></div>
+    <p id="said" role="status"></p>
+    <nav id="strip" aria-label="What is shown">
+      <div id="scenes">
+        <button type="button" data-scene="town">The town</button>
+        <button type="button" data-scene="cloud">The cloud of the Sun</button>
+        <button type="button" data-scene="globe">The globe</button>
+        <button type="button" data-scene="sky">The sky</button>
+        <button type="button" data-scene="marks">The marks</button>
+      </div>
+      <div id="film">
+        <button type="button" id="play">Stop</button>
+        <input type="range" id="at" min="0" max="1" step="0.01" value="0" aria-label="The second of the film" />
+        <label id="sharp"><input type="checkbox" id="own" checked /> Ink at the size of the screen</label>
+      </div>
+      <p id="says"></p>
+      <p id="hint">Pull the picture to turn it, and scroll to come closer.</p>
+    </nav>
+  </body>
+</html>

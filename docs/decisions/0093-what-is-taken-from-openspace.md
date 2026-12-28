@@ -9,27 +9,13 @@
 
 **Code by others comes from [OpenSpace](https://github.com/OpenSpace/OpenSpace) alone.** It is written in C++ and GLSL for a desktop. So it is carried over into TypeScript and WGSL, piece by piece, where it fits the design. The design, the folders and the tests stay ours.
 
-| Taken for | From, at commit `30d87e4` |
-|---|---|
-| The speed of a flight, its change halfway, and how the eye turns | `src/navigation/path.cpp` |
-| The side and the distance of an arrival | `src/navigation/waypoint.cpp` |
-| The zoom by the height over the ground, and the drag that slows close to it | `src/navigation/orbitalnavigator/orbitalnavigator.cpp` |
-| The glide | `include/openspace/navigation/orbitalnavigator/dampenedvelocity.inl` |
-| The steps of time, and the curve from one pace to the next | `src/util/timemanager.cpp` |
-| The air round a globe | `modules/atmosphere/shaders` |
-| The rings, with their light and shadow | `modules/globebrowsing/shaders`, `modules/globebrowsing/src/ringscomponent.cpp` |
-| The stars as points of light | `modules/space/shaders`, `modules/space/rendering/renderablestars.cpp` |
-| Orbits that fade behind the thing | `modules/base/shaders/renderabletrail_fs.glsl`, `modules/base/rendering/renderabletrailorbit.cpp` |
-
-The list says what may be taken. The first piece that is carried over brings the page of notices and the check below with it.
-
-**Not from OpenSpace:** its scene graph, its loader and its tiles. Omnia has its own for a reason, and [review/openspace.md](../review/openspace.md) holds the two against each other.
+[D-0094](0094-openspace-is-the-main-reference.md) lists the parts by file, and says what Omnia does otherwise. The first piece that is carried over brings the page of notices and the check below with it.
 
 **Every piece that was carried over says so.** OpenSpace is under the MIT licence, which asks that its copyright line and its terms go with every copy.
 
 - The file names the file and the commit of OpenSpace that it comes from, at its top.
 - `NOTICES.md`, beside the README, holds the copyright line and the terms in full, and lists each such file. The site serves it, and links to it.
-- A file of OpenSpace with another licence of its own is not taken without a line there. `misc/easing.h` is one.
+- Some files of OpenSpace hold code of others, under a licence of their own. The shaders of the air carry a notice of INRIA, which wrote the tables of light behind them. `misc/easing.h` has a licence of its own too. Such a notice goes into `NOTICES.md` as well.
 
 **From others, only the behaviour.** Cosmoscope, Universe Simulator and SpaceEngine have no code that is open. Nothing of their code, shaders, models or pictures is used.
 

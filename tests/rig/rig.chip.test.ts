@@ -20,6 +20,7 @@ const REPOSITORY = resolve(import.meta.dirname, '../..');
 const PUBLISHED = process.env.OMNIA_PUBLISHED === 'yes';
 const WINDOW = { width: 640, height: 400 };
 const LAPTOP = 'A machine with no chip';
+const PLAIN = 'over the plain field';
 const THREADS = ['worker', 'page'] as const satisfies readonly Thread[];
 /** How long a tiny run may take on a busy machine, in milliseconds. */
 const PATIENCE = 60_000;
@@ -120,7 +121,7 @@ describe('a whole run', () => {
   });
 
   test('plays a journey from each thread, and times each pass of it', () => {
-    const { journeys } = ended.numbers;
+    const journeys = ended.numbers.journeys.filter(({ journey }) => journey === PLAIN);
     expect(journeys.map(({ thread }) => thread)).toEqual(THREADS);
     for (const { pictures, passes, doings, answer, chip, needed } of journeys) {
       expect(pictures).toBeGreaterThan(2);
@@ -136,6 +137,23 @@ describe('a whole run', () => {
       // Two loads at each of two views along the way, and the ones that still waited then.
       expect(needed?.count).toBeGreaterThanOrEqual(4);
       expect(needed?.middle).toBeGreaterThan(0);
+    }
+  });
+
+  test('plays each film of the look once, from the worker, and times each pass of it', () => {
+    const films = ended.numbers.journeys.filter(({ journey }) => journey !== PLAIN);
+    const inked = ['shadow', 'surfaces', 'light', 'ink and paper'];
+    expect(films.map(({ thread, journey, passes }) => [thread, journey, Object.keys(passes)])).toEqual([
+      ['worker', 'through the town, with its ink at the size of the screen', inked],
+      ['worker', 'through the town, drawn small and enlarged', [...inked, 'enlarged']],
+      ['worker', 'through the cloud of the Sun', ['ink and paper']],
+    ]);
+    for (const { pictures, needed, parts, shares, strokes, journey } of films) {
+      expect(pictures, journey).toBeGreaterThan(2);
+      expect(needed?.count, journey).toBeGreaterThanOrEqual(2);
+      expect(parts?.length, journey).toBe(1);
+      expect(shares !== undefined, journey).toBe(journey.includes('town'));
+      expect(strokes !== undefined, journey).toBe(journey.includes('size of the screen'));
     }
   });
 
@@ -166,13 +184,15 @@ describe('a whole run', () => {
     expect(whyNoMeasure(numbers)).toContain(
       'This ran on a software chip, so its numbers say nothing of any laptop.',
     );
-    const verdicts = [
-      ...judgeTrials(numbers),
-      ...journeysIn(numbers).flatMap((journey) => judgeJourney(numbers, journey)),
-      judgeLoss(numbers),
-    ];
-    for (const { what, from } of verdicts) {
+    const { journeys } = numbers;
+    const said = [...judgeTrials(numbers), judgeLoss(numbers)].map(({ what, from }) => ({ what, from }));
+    for (const { what, from } of [...said, ...judgeJourney(numbers, PLAIN)]) {
       expect([from.worker.said, from.page.said], what).toEqual(['does not count', 'does not count']);
+    }
+    for (const film of journeysIn(numbers).filter((name) => name !== PLAIN)) {
+      expect(journeys.filter(({ journey }) => journey === film)).toHaveLength(1);
+      for (const { what, from } of judgeJourney(numbers, film))
+        expect(from.worker.said, what).toBe('does not count');
     }
   });
 
@@ -353,5 +373,14 @@ describe('the site', () => {
       expect(headers.get('cross-origin-embedder-policy'), url).toBe('require-corp');
       expect(headers.get('cache-control'), url).toBe('no-store');
     }
+  });
+
+  test('draws the look at an address of its own, where the owner judges it', {
+    timeout: PATIENCE,
+  }, async () => {
+    const { page, faults } = await browser.open('look/?size=tiny&show=cloud', WINDOW);
+    await page.waitForSelector('body[data-shown]', { state: 'attached', timeout: PATIENCE });
+    expect(await page.textContent('#said')).toBe('');
+    expect(faults).toEqual([]);
   });
 });

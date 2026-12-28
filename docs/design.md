@@ -6,6 +6,8 @@ Omnia needs a map engine for space, scale and time, and not a general 3D engine.
 
 The engine knows kinds of thing and never particular things, so anything can be added, changed or taken out as content. It tells the page what it is showing, and takes every command as an action. A Spotlight, lenses and stories can then be built on top of it, and none of them is part of it.
 
+Its main reference is [OpenSpace](https://github.com/OpenSpace/OpenSpace), which takes a person from the ground of a planet to the edge of the known universe on a desktop (R42). Omnia takes over its strongest parts and is still an engine of its own, because a browser cannot run OpenSpace, and because it has neither the ages since the Bang nor anything below the ground. Decision note [D-0094](decisions/0094-openspace-is-the-main-reference.md) holds the ways against each other, and names the file of OpenSpace for each part.
+
 Its true size is four stages, about fifteen drawing paths, ten sorts of crossing in scale and five in time. The tables in this page list them.
 
 This page is the authority for how the engine is built. [requirements.md](requirements.md) outranks it. [plan.md](plan.md), [gates.md](gates.md) and [limits.md](limits.md) follow it, and [decisions/](decisions/README.md) records each change to it. The words it uses are in [glossary.md](glossary.md).
@@ -59,7 +61,7 @@ Moving is to feel as it does in [Cosmoscope](https://www.cosmoscope.space) (R37)
 
 - **Everything glides.** What a hand asks for is added to what is still to go, and each picture goes a part of that. After 0.2 s 63% of it is done, and after 1 s more than 99%. It ends exactly where the hand asked, at any number of pictures a second.
 - **The first step in chooses what was picked.** Where the picked thing lies no more than 16 times as far from the eye as the middle of the picture, it is chosen as the zoom sets off, and comes to the middle on the way in. Something further off waits for "Fly here". A list, a search and an agent may choose a thing at once.
-- **A flight is a zoom and a turn that the engine does for the person.** It leaves the one thing and arrives at the other by equal shares of the distance, so its speed is always as large as the nearer of the two is far. Halfway the view goes over from the first to the second. The eye turns to the thing first, and arrives 5.2 radii from its middle, over the lit side. The date stands still on the way. Any input ends the flight, and the person goes on from the very picture that they see.
+- **A flight is a zoom and a turn that the engine does for the person.** It leaves the one thing and arrives at the other by equal shares of the distance, so its speed is always as large as the nearer of the two is far. Halfway the view goes over from the first to the second. The eye turns to the thing first, and arrives 5.2 radii from its middle, over the lit side. Time goes on at the pace that was set (R43), and the way follows both things to where they are at the date. Where time runs so fast that the two whirl round each other, the eye goes out until what lies round both is in the middle, and in again. Any input but a new pace ends the flight, and the person goes on from the very picture that they see.
 
 What can be chosen depends on the date. The tree at a date is read from the block like everything else, and a thing is on it from its birth to its end. When a person stays at the scale of the galaxy and runs time, the Sun and its planets appear as marks at their dates. Nothing of theirs is loaded until one of them is chosen. Its first page then comes at once, and the rest when it is close.
 
@@ -171,12 +173,12 @@ At a million years a second, one picture at 60 a second covers about 17,000 year
 | The time one picture covers | What is drawn |
 |---|---|
 | Far less than the thing's own rhythm | The thing as it is at that instant |
-| About as long as its rhythm, or longer | Its look for speed. An orbit becomes a ring, a turning disc a smooth blur, day and night an even light, a crowd its paths |
+| About as long as its rhythm, or longer | Its look for speed. An orbit becomes a ring, a turning disc long strokes along its way round, day and night an even light, a crowd its paths |
 | Longer than a whole happening | A mark at its moment, and a tick on the line of time |
 
 Six rules govern it.
 
-1. **Each kind has a look for speed, made by rule from what the cook knows.** A track becomes a ring, brighter where the thing dwells. A turning thing becomes its average about its axis. Many small changes become the summary of the level above. A recipe may give a look of its own instead, such as the blur of the Sun's cloud. The look for speed is a designed stand-in. It never shows light where none could be seen, and it is not promised to equal the true average (assumed: question 2).
+1. **Each kind has a look for speed, made by rule from what the cook knows.** A track becomes a ring, brighter where the thing dwells. A turning thing becomes its average about its axis. Many small changes become the summary of the level above. A recipe may give a look of its own instead, such as the long strokes of the Sun's cloud ([look.md](look.md), "In space"). The look for speed is a designed stand-in. It never shows light where none could be seen, and it is not promised to equal the true average (assumed: question 2).
 2. **What repeats is worked out and never sent.** Orbits, spins, days and seasons state their rhythm, or the cook works it out. The engine compares the rhythm with the pace.
 3. **What does not repeat is read at a level in time that the line can bring.** The cook keeps coarser levels in time as it keeps coarser tiles in space. The level read is the finest whose keys are no shorter than the time one picture covers, and which the line can bring at this pace. Between keys the chip blends.
 4. **False motion is faded before it can lie.** Motion keeps its strength up to 0.3 of the pictures shown each second, and is gone above 0.5. At 60 pictures a second that is 18 and 30 cycles.
@@ -200,7 +202,7 @@ A stage is a small program that draws one kind of centre. Four are planned, and 
 | Surface | One body that can be mapped: the Earth, the Moon, a planet, a neutron star, a star seen as a globe | From far away, turn the globe. Close in, slide the ground under one fixed tilt. Both against the ground | Tiles of a sphere at one level: maps from far away, and heights, cover and props close in | One level of tiles for a picture. Close in one scale on the screen, no horizon, and one side of every thing |
 | Specimen | A sample of matter: a material, a cell, a molecule, an atom, a nucleus | Turn the sample | A few dozen kinds, each made once with great care | A sample is small, has an edge, and serves everywhere |
 
-Every stage fills the same picture: which thing is under each pixel, where on the thing that pixel lies, how far away it is, which way it faces, what it is made of and what light it gives. The mark of a thing that can be chosen fills an area that is large enough to hit. Gas, glass and points of light add what they give and what they let through, in order of depth. Light, tone and the inked look are then worked once, the same for all four. That shared half is what makes a galaxy and a street look like parts of one world.
+Every stage fills the same picture: which thing is under each pixel, how far away it is, which way it faces, what it is made of and what light it gives. Where on the thing the pixel lies follows from these. The mark of a thing that can be chosen fills an area that is large enough to hit. Gas, glass and points of light add what they give and what they let through, in order of depth. Light and tone are then worked once, and one pen draws the strokes of everything, the same for all four. That shared half is what makes a galaxy and a street look like parts of one world.
 
 A body gets a surface of tiles only once it has a stable one. Each phase in its recipe says whether that is so. In the hours after a collision it is drawn from its prepared happening, on the System stage. A star and a gas giant have no ground to stand on, and count as stable once they have settled. Their far levels can still be maps on a globe, where a source gives them, and they have no near levels: below the last map, the recipe says what fills the widths down to a first sample of gas or plasma. A black hole has no surface at all. It is drawn by the System stage as a body with a look of its own, and it bends the light of what lies behind it, which gets limits of its own before milestone 3.
 
@@ -255,7 +257,7 @@ Between the maps from orbit and the first specimen lie scales that almost no dat
 
 - **Every tile of ground carries its cover,** even where nothing finer is known: what covers the ground, how rough it is, what grows there and in which season. That is a few bytes for each tile, taken from the far maps of that age.
 - **Below the finest true tile of a place, the engine draws typical ground.** Patches and typical things from the kit are laid out by a fixed rule from the place and the date. Nothing is simulated, and the same place and date give the same picture on every visit.
-- **Typical is marked as typical.** In the picture it carries the mark for a typical thing. The notice "pointed at" says that the thing is typical, and gives the source of the cover it was made from.
+- **Typical is marked as typical.** In the picture it has a mark of its own: its strokes are broken, and its washes are paler ([look.md](look.md), "The four marks"). The notice "pointed at" says that the thing is typical, and gives the source of the cover it was made from.
 - **What is known beats what is typical.** Where a record exists, the typical gives way to it.
 - **The outside of a material is made in bands of width.** A patch, then an element such as a blade, a cobble or a roof tile, then a surface. Each prepared piece states the widths it serves.
 - **A body or a cloud without tiles says what fills the widths** between its last prepared picture and its first sample. The molten Earth, the Sun, a gas giant and a cloud of gas are of this sort.
@@ -267,27 +269,29 @@ The content also needs limits of its own, which the cook enforces. At one power 
 
 ## The look
 
-The look is an inked drawing, lit and toned, and it must hold still while the view moves. The first engine failed here: its strokes lay on the screen and slid when the view moved. Decision note [D-0008](decisions/0008-the-look.md) gives the reasons for the four choices below. All four are proposals until the moving town of milestone 0 has run on both measure laptops.
+The look is an inked drawing, lit and toned, and it must hold still while the view moves. The first engine failed here: its strokes lay on the screen and slid when the view moved. **[look.md](look.md) holds the rules of the ink:** what a stroke is, how thick it is and where it begins, the washes, the shade, the hours of the day and the marks.
 
-- **Strokes live on things.** A stroke belongs to a thing or to a tile, and the cook prepares it for the fixed angle. Only the outer outline of a thing comes from the picture of identities. This is why every stage also fills in where on the thing each pixel lies.
-- **A drawing changes only at a band.** On the ground there are four bands over the nineteen levels: a mark with a name, a built-up shape, blocks, and houses. Between two bands, a finer level refines the same drawing and never replaces it.
-- **A band changes by growing.** The finer strokes grow out of the coarser ones, by a match that the cook prepares. It is never a dissolve between two drawings.
+Decision notes [D-0008](decisions/0008-the-look.md) and [D-0026](decisions/0026-the-rules-of-the-ink.md) give the reasons for the four choices below. They hold in the moving town on the software chip. All four stay proposals until it has run on both measure laptops, and the owner has judged it.
+
+- **Strokes live on things.** A stroke belongs to a thing or to a tile, and the cook prepares it for the fixed angle. That holds for outlines too, because the outline of a thing never changes under one fixed tilt. The outline of a ball follows from its middle and its radius. No stroke is looked for in a finished picture. How an uneven sample gets its outline as it turns is decided with the Specimen stage.
+- **A drawing changes only at a band.** On the ground there are four bands over the nineteen levels: a mark with a name, a built-up shape, blocks, and houses. A band begins where its parts are large enough to be drawn, so no width holds for all places. Between two bands, a finer level refines the same drawing and never replaces it.
+- **A band changes by growing.** The finer strokes grow out of the coarser ones, by a match that the cook prepares. All that take the place of one come at the same moment. It is never a dissolve between two drawings.
 - **Ink and names are drawn at the size of the screen.** Colour and light are worked at the inner size of the picture, 1280 x 720 as a first target. The panel of an M1 MacBook Air has 4.4 times as many pixels, and fine lines and names suffer first from being enlarged (assumed: question 8).
 - **In space everything is drawn at the size of the screen.** That is wherever the view is in full perspective. There is little to draw there, and nothing shows a low size as plainly as the edge of a lit planet on black. One pixel of a tile may then cover two of the screen in each direction. As the view flattens, the one size goes over to the other ([D-0092](decisions/0092-as-sharp-and-as-smooth-as-the-screen.md)).
 
-How far the ink goes on a globe that is seen from space is one number of the look. At one end the globe is an inked and toned drawing, and at the other it is what a camera would see. Light, air and shadow are the same at both (assumed: question 33).
+**From space, a globe looks as a camera would see it** (R44): with true light, air, shadow and night, and without ink. How far the ink goes there is one number of the look, so a release can choose otherwise. The owner also wants today's Earth to look real down to its buildings. That is newer than the rules for the ground above, and a note is still to settle how the two go together.
 
-In Deep space nothing has a surface, so there the look lives in the pass for clear things: tone, and lines for orbits and outlines.
+In Deep space nothing has a surface, so there the look lives in the pass for clear things. All of it is ink: strokes along the paths of gas and stars, orbits, and the outlines of bodies.
 
-The picture that every stage fills must fit the 32 bytes a pixel that WebGPU guarantees for one pass. The trial sets its layout.
+The picture that every stage fills must fit the 32 bytes a pixel that WebGPU guarantees for one pass. The trial lays it out in 16, which WebGPU counts as 20. It counts four channels of 8 bits as 8 bytes, although they lie in 4 ([D-0026](decisions/0026-the-rules-of-the-ink.md)).
 
-How sure a thing is reaches the picture through the look. An example, a typical thing, a slowed motion, a loop and an untested idea each have a mark, and the written rules of the ink say what each mark is.
+How sure a thing is reaches the picture through the look. An example, a typical thing, a slowed motion, a loop and an untested idea each have a mark. [look.md](look.md) says what four of them are, and the mark of a loop comes with the first loop.
 
 ### Names
 
 Names on the picture are a system of their own: letters for every script that places are written in, which names show at a width, how they avoid each other, how they hold still through a zoom, and how a name changes with the date. A name is also how a body smaller than a pixel is picked.
 
-In milestone 1 the page draws at most 40 names, by rank, at positions that the engine gives. Who draws names after that is decided by a note before milestone 2: the engine on the chip, from letters that the cook prepares, or the page over the picture.
+In milestone 1 the page draws at most 40 names, by rank, at positions that the engine gives. Who draws names after that is decided by a note before milestone 2: the engine on the chip, from letters that the cook prepares, or the page over the picture. The trial of the look draws them on the chip, as strokes of an alphabet of its own.
 
 ## Crossings
 

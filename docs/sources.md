@@ -53,6 +53,12 @@ Read on 28 December 2026: the first two for [change 0001](changes/0001-repositor
 | [The news of glibc 2.41](https://github.com/bminor/glibc/blob/glibc-2.41/NEWS) | Several functions of the C library round their answers otherwise from this version on |
 | [actions/upload-artifact](https://github.com/actions/upload-artifact), GitHub | How a failed run keeps the altered pictures |
 
+## Data from outside
+
+| Source | Its licence | Used for |
+|---|---|---|
+| [Natural Earth](https://www.naturalearthdata.com/), version 5.1.2, read on 28 December 2026 | In the public domain. It asks for nothing, not even a credit | The coasts, lakes, rivers, ice and cities of the globe in [change 0006](changes/0006-the-look-moving.md), thinned to 210 KB in `apps/look/globe/earth.json`. It goes away with that throwaway page ([D-0026](decisions/0026-the-rules-of-the-ink.md)) |
+
 ## Public sources that the reviewers read
 
 The reviewers read these on 27 December 2026 and cite them in [review/](review/README.md). The designer has not read them again.
@@ -83,12 +89,15 @@ Read in full on 28 December 2026, after the owner asked about them. [review/open
 
 ## The feel, and the code of OpenSpace
 
-Read and tried on 28 December 2026, after the owner's words that open R37 to R39.
+Read and tried on 28 December 2026, after the owner's words in R37 to R39 and R42.
 
 | Source | Used for |
 |---|---|
 | [Cosmoscope](https://www.cosmoscope.space), tried on the owner's Mac | How moving feels: the wheel, the glide, a drag, a click, a flight, the steps of time and the sharpness ([D-0091](decisions/0091-how-moving-feels.md), [D-0092](decisions/0092-as-sharp-and-as-smooth-as-the-screen.md)). Its numbers were read off the page. Its code is not open, and none of it was taken |
-| [OpenSpace](https://github.com/OpenSpace/OpenSpace), the source code at commit `30d87e4`, MIT licence | The camera, the flights, the glide and the steps of time ([D-0093](decisions/0093-what-is-taken-from-openspace.md)) |
+| [OpenSpace](https://github.com/OpenSpace/OpenSpace), the source code at commit `30d87e4`, MIT licence. For the change of regions on the way to Titan, commit `c506038` of 2017 | The main reference for how the engine is put together. The camera, the flights, the glide and the steps of time, the globe, the air, the stars and more ([D-0094](decisions/0094-openspace-is-the-main-reference.md)) |
+| The owner's research on OpenSpace: a report, a map of 61 places in its source, and a test of the code of 2017 with its results. They are on the owner's Mac | It led to the places in the table of D-0094, and each was read again at the source. The test was run again, with the code fetched from GitHub, and gave the same results |
+| [Emscripten, OpenGL support](https://emscripten.org/docs/porting/multimedia_and_graphics/OpenGL-support.html) | What a browser offers to a program in C++ that draws (D-0094) |
+| [A list of prices for servers with a graphics chip](https://www.doit.com/compute/spot/us-east-1/g4dn.xlarge) | What it costs to draw for one visitor on a server (D-0094). Indicative only |
 | [Universe Simulator](https://universesimulator.org), tried on the owner's Mac | A second view on the wheel and the glide. No licence and no source code was found, and none of it was taken |
 
 ## Precedents named by the second design
