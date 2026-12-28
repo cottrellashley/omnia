@@ -17,10 +17,10 @@ import type { Moves, Piece, Specimen } from '../../contract/specimens.ts';
 import { CannotCook } from '../cannot.ts';
 import { contentPage, type PageFile } from '../page.ts';
 import { type Copy, laidOut } from './arrange.ts';
-import { grown, NEAR } from './grains.ts';
+import { grown, NEAR, widthOfGrain } from './grains.ts';
 import { boxOf, type Flat, solidRound } from './solids.ts';
 import { type Stretch, stretchesOf, tangled } from './threads.ts';
-import { cubeRoot, minus, times } from './turns.ts';
+import { minus, times } from './turns.ts';
 
 /** Everything of a specimen as its page holds it, before it is written down. */
 interface Rows {
@@ -44,14 +44,21 @@ interface FormInRows {
   readonly sides: Some;
 }
 
+/** All that settles the page of a specimen. Its names, its words and its evidence are told in the directory. */
+export type SampleToLayOut = Pick<Specimen, 'id' | 'shows' | 'reach' | 'next' | 'medium' | 'pieces'>;
+
+export function toLayOut({ id, shows, reach, next, medium, pieces }: Specimen): SampleToLayOut {
+  return { id, shows, reach, ...(next && { next }), medium, pieces };
+}
+
 /** Makes the page of a specimen. */
-export function pageOfSpecimen(specimen: Specimen): Promise<PageFile> {
+export function pageOfSpecimen(specimen: SampleToLayOut): Promise<PageFile> {
   const { entry, rows, head } = onPage(specimen);
   return contentPage(head, [entry], [written(rows)]);
 }
 
 /** What the page of a specimen says, in the shares and from the place that it counts in. */
-export function onPage(specimen: Specimen): {
+export function onPage(specimen: SampleToLayOut): {
   readonly head: ContentHeader;
   readonly entry: SpecimenOnPage;
   readonly rows: Rows;
@@ -118,12 +125,12 @@ export function onPage(specimen: Specimen): {
 
   function putGrains(given: Grains, called: string): void {
     if (block) throw new CannotCook(`${called} is a second block of grains. A specimen holds one.`);
-    const { box, count, sorts } = given.grains;
+    const { box, sorts } = given.grains;
     const { seeds, cells, near } = grown(given);
     block = {
       box: shares(box),
       cells,
-      each: share(cubeRoot((8 * box[0] * box[1] * box[2]) / count)),
+      each: share(widthOfGrain(given.grains)),
       sorts: sorts.map((sort) => surfaceOf(sort)),
     };
     for (const { at, grown, sort } of seeds) rows.grains.push({ at: shares(at), grown: share(grown), sort });

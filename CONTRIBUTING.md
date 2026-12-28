@@ -67,6 +67,8 @@ GitHub draws the same pictures on every pull request, so its answer is there eve
 
 The two tiny worlds in `tests/worlds` are made of recipes, and show each sort of record in use. `tests/contract/bad` holds the wrong ones. Each stands under a comment that says what is wrong with it, and the message that it must get is written at the end of the line at fault. A new rule for recipes comes with such an example.
 
+Recipes that several worlds share lie in a folder of their own. A world names such a folder in the recipe of its release, by the way to it from the top of the repository: `with: [content/matter]`. Everything that reads the recipes of the world then reads those beside them, as if they lay in its own folder. So no two of them may describe the same thing or the same material.
+
 ## A real place out of open map data
 
 `tools/gather` turns the open map data of a place into recipes: how high its ground lies, what covers it, and its buildings. It is written in Python and names no place. The top of `tools/gather/gather.py` says how to run it, and what the folder with the raw files has to hold. `python tools/gather/test_gather.py` tests it. The one command does not, because it would need more to be set up.

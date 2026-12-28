@@ -1,5 +1,5 @@
 import { type Evidence, evidenceFor } from './evidence.ts';
-import { type Colour, colour, type Form, form, howMany, seed } from './forms.ts';
+import { type Colour, colour, type Form, form, howMany, seed, sides } from './forms.ts';
 import { type Id, id } from './names.ts';
 import { metres, type Point, three } from './places.ts';
 import {
@@ -226,7 +226,7 @@ const arrangement: Reader<Arrangement> = oneForm<Arrangement>({
   crowd: record<Crowd>({
     crowd: record<Crowd['crowd']>({
       count: howMany(MOST_COPIES),
-      box: three('how long the box is along each axis [x, y, z], in metres'),
+      box: sides('how long the box is along each axis [x, y, z], in metres'),
       apart: metres,
       free: optional(metres),
       within: optional(metres),

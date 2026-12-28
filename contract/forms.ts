@@ -56,6 +56,13 @@ export const surface = {
   look: optional(name),
 } as const;
 
+/** How long something is along each axis, in words that say of what. */
+export function sides(words: string): Reader<Point> {
+  return andThen(three(words), (sides, given) => {
+    return sides.every((side) => side > 0) ? sides : refuse(given, `Give ${words}, each more than 0.`);
+  });
+}
+
 const place = three('three distances [x, y, z], in metres from the middle of the piece');
 const middle: Point = [0, 0, 0];
 
@@ -221,7 +228,7 @@ export const form: Reader<Form> = oneForm<Form>({
   dots: record<Surface & Dots>({ dots, ...surface }),
   grains: record<Grains>({
     grains: record<Grains['grains']>({
-      box: three('how far the block reaches along each axis [x, y, z], in metres'),
+      box: sides('how far the block reaches along each axis [x, y, z], in metres'),
       count: howMany(MOST_GRAINS),
       seed: optional(seed, 1),
       sorts: eachNamed(

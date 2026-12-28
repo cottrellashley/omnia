@@ -27,11 +27,15 @@ export interface Grain {
 export const NEAR = 12;
 const MOST_CELLS = 1_728;
 
+/** How wide each grain of a block would be, if all were alike. */
+export function widthOfGrain({ box, count }: Pick<Grains['grains'], 'box' | 'count'>): number {
+  return cubeRoot((8 * box[0] * box[1] * box[2]) / count);
+}
+
 export function grown({ grains }: Grains): GrownGrains {
   const { box, count, seed, sorts } = grains;
   const chance = chanceOf(seed);
-  /** How wide one grain is, if all were alike. */
-  const each = cubeRoot((8 * box[0] * box[1] * box[2]) / count);
+  const each = widthOfGrain(grains);
   // Grains of a sort that grows large take more of the block, so fewer of them make up its share.
   const numbers = sorts.map(({ share, size }) => share / (size * size * size));
   const all = numbers.reduce((sum, number) => sum + number, 0);

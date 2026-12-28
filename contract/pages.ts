@@ -37,12 +37,7 @@ const version: Reader<typeof VERSION> = (given) => {
 
 /** What stands at the head of a page of content. */
 export type ContentHeader =
-  | TileHeader
-  | HeightsHeader
-  | OutsidesHeader
-  | OutlinesHeader
-  | StaysHeader
-  | SpecimenHeader;
+  TileHeader | HeightsHeader | OutsidesHeader | OutlinesHeader | StaysHeader | SpecimenHeader;
 
 /**
  * The head of a page that holds one tile of one layer, as it is at one date. The page does not say when that is. The
