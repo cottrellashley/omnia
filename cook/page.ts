@@ -1,4 +1,5 @@
-import { deflateRawSync } from 'node:zlib';
+import { promisify } from 'node:util';
+import { deflateRaw } from 'node:zlib';
 import type { AddressOf, Entries } from '../contract/directory.ts';
 import { layOut, listOf } from '../contract/page-file.ts';
 import {
@@ -24,7 +25,7 @@ export async function contentPage(
   grids: readonly Uint8Array[],
 ): Promise<PageFile> {
   const page = layOut(head, entries, grids);
-  return { name: await hashOf(page), file: packed(page) };
+  return { name: await hashOf(page), file: await packed(page) };
 }
 
 /** What a page of the directory is to say, and at which address. */
@@ -49,12 +50,15 @@ export async function directoryPage({ address, entries }: DirectoryPage): Promis
     entries: entries.length,
   };
   const page = layOut(head, entries);
-  return { name: await nameAt(address), file: packed(page), unpacked: page.length };
+  return { name: await nameAt(address), file: await packed(page), unpacked: page.length };
 }
 
 /** The last level, 9, makes a tile smaller by 2 parts in 100 and takes twice as long. */
 const EFFORT = 8;
 
-function packed(page: Uint8Array): Uint8Array<ArrayBuffer> {
-  return new Uint8Array(deflateRawSync(page, { level: EFFORT }));
+const deflated = promisify(deflateRaw) as (page: Uint8Array, how: { level: number }) => Promise<Uint8Array>;
+
+/** Packs a page beside the thread that asks for it, so several can be packed at once. */
+async function packed(page: Uint8Array): Promise<Uint8Array<ArrayBuffer>> {
+  return new Uint8Array(await deflated(page, { level: EFFORT }));
 }

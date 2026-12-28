@@ -14,7 +14,7 @@ import { pageTooLarge } from './directory/heavy.ts';
 import { pageOfTiles, pagesOfBlock, sourcesOfTiles } from './directory/pages.ts';
 import { drawnHeights, heightsRestOn } from './ground/heights.ts';
 import { livesOn } from './lives/lives.ts';
-import { type Stands, withShapes } from './lives/standing.ts';
+import type { Stands } from './lives/standing.ts';
 import { standsOn } from './lives/stands.ts';
 import { type Made, madeFrom } from './made.ts';
 import { type PagesByDate, pagesByDate } from './map/by-date.ts';
@@ -41,6 +41,8 @@ export interface Kitchen {
   /** Which cook this is. Another one may make other pages out of the same recipes. */
   readonly cook: string;
   readonly before?: CookRecord | undefined;
+  /** Whoever proves the pages after the cook makes it, and hands it to both. Otherwise the cook makes its own. */
+  readonly memory?: Memory;
   /** Hears of each stage of the work as it ends, and how many seconds it took. */
   readonly tell?: (stage: string, seconds: number) => void;
   /** What stands on the ground. A test puts a town of its own there. */
@@ -54,7 +56,7 @@ export interface Kitchen {
 export async function cookWorld(world: World, kitchen: Kitchen): Promise<CookRecord> {
   const { shelf, crew, cook, before, tell = () => {}, stands = standsOn } = kitchen;
   const block = blockOf(world);
-  const memory = rememberedBy(crew, shelf, before?.cook === cook ? before : undefined);
+  const memory = kitchen.memory ?? rememberedBy(crew, shelf, before?.cook === cook ? before : undefined);
   const makings: Making[] = [];
   const write = (sort: Making['sort'], { name, file }: PageFile, from: readonly string[]): PageName => {
     shelf.put({ name, file });
@@ -167,8 +169,8 @@ async function writeLives(
   for (const of of block.things) {
     const outsides: LivesOutside[] = [];
     const rests: string[] = [];
-    for (const { value: carried, from } of stands(block, of)) {
-      const made = await livesOn(await withShapes(carried, memory), block.release);
+    for (const { value: carried, from } of await stands(block, of, memory)) {
+      const made = await livesOn(carried, block.release);
       if (!made) continue;
       const restsOn = [...sources, ...from];
       for (const page of made.pages) write('stays', page, restsOn);

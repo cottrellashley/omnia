@@ -13,7 +13,7 @@ import { isDuring } from '../oracles/exists.ts';
 import { coveringOf } from '../oracles/sheet.ts';
 import { randomWholes } from '../random.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
-import { type Cooked, coarser, cooked, entriesAt } from './cooked.ts';
+import { type Cooked, coarser, cooked, entriesAt, noMemory } from './cooked.ts';
 import { type Laid, laidIn, randomOffset } from './laid.ts';
 import { type RowOnPage, rowsOnPages } from './on-pages.ts';
 
@@ -125,7 +125,7 @@ describe.each(WORLDS)('what covers the ground of the town in world %s', { timeou
     const reaches = new Map<PageName, number>();
     for (const { id, lives = [] } of entry?.way ?? []) {
       for (const on of lives) {
-        const first = firstTiles(whole.block, standsOn, id, on);
+        const first = await firstTiles(whole.block, standsOn, noMemory(), id, on);
         for (const { entry } of await livesPagesOf(whole.directory, id, on, first)) {
           for (const { page, reach } of entry?.pages ?? []) reaches.set(page, reach);
         }
