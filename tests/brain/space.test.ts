@@ -171,6 +171,19 @@ describe('what a picture asks for', { timeout: 60_000 }, () => {
     }
   });
 
+  test('is no other galaxy once the eye has come in among the stars of one, in a window of any size', () => {
+    const small = { ...WINDOW, across: 320, down: 180, quality: { across: 320, down: 180, pictures: 60 } };
+    for (const window of [WINDOW, small]) {
+      const cellsOf = (width: number) => {
+        const { strewn } = lookAt({ swarms: [WEB, GALAXY] }, { width, from: [-70, 35] }, window);
+        const swarms = strewn.flatMap(({ swarms }) => swarms);
+        return swarms.flatMap(({ rule, cells }) => (rule.seed === WEB.seed ? cells : [])).length;
+      };
+      for (const width of [1e23, 1e22, 1.5e21]) expect(cellsOf(width), `${width} m`).toBeGreaterThan(100);
+      for (const width of [1e20, 1e17, 1e13, 1e7]) expect(cellsOf(width), `${width} m`).toBe(0);
+    }
+  });
+
   test('is nothing where the picture is flat, as one of the ground is', () => {
     const outside = {
       id: 'block:strewn',

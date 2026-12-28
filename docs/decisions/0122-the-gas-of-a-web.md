@@ -34,7 +34,7 @@
 
 **Nothing in a web outshines all others because it passes the eye.** It gets no brighter once it is nearer than half of the way to the middle of the picture.
 
-**The web goes out slowly behind a galaxy that one comes nearer to.** Where fainter points no longer make up for the darker picture, the points of the web are drawn brighter: by 0.85 of a power of ten for each that the picture has lost, and by no more than 200 times. So the sky round a galaxy is never black. Among the stars of the galaxy that is not enough any more, and the web goes out.
+**The web goes out slowly behind a galaxy that one comes nearer to.** Where fainter points no longer make up for the darker picture, the points of the web are drawn brighter: by 0.85 of a power of ten for each that the picture has lost, and by no more than 200 times. So the sky round a galaxy is never black. The web goes out as the eye comes in among the stars of the galaxy. Nobody sees another galaxy there, and the chip looks for none.
 
 **A gas comes in as a whole, and faint.** Of other swarms, the share that is there at a date is so many of its members. Threads with every other wisp missing would be no threads. So all of a gas is there as soon as any of it is, and its share says how brightly it glows.
 

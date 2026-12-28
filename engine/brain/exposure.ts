@@ -4,6 +4,7 @@ import type { Focus } from '../plan/plan.ts';
 import { coreOf, FAINTEST, FULL, NEAREST, ROOM, skyOf, TOGETHER } from '../plan/space.ts';
 import type { Halves } from './shares.ts';
 import { lengthOf, type Vector } from './vectors.ts';
+import { softly } from './widths.ts';
 
 /*
  * How bright the lights of space are drawn.
@@ -153,15 +154,16 @@ function timesOfPart(crowd: Crowd, exposure: number): number {
 /**
  * Where something else holds a picture back, such as a galaxy that fills it, more of the webs behind that is shown, and
  * each point of them is fainter. `held` is how many times brighter than elsewhere their members have to be: 1 where nothing
- * holds the picture back, and never more. Where that is not enough, they are drawn so many `times` brighter as well. So the
- * web goes out slowly behind a galaxy that one comes nearer to.
+ * holds the picture back, and never more. Where that is not enough, they are drawn so many `times` brighter as well.
+ *
+ * The web goes out as the eye comes in among the stars of a galaxy. Whoever is there sees none of it, and nobody looks for it.
  */
 function lightInWebs(
   crowds: readonly Crowd[],
   exposure: number,
   room: number,
 ): { readonly held: number; readonly times: number } {
-  const webs = crowds.filter(({ of }) => of.focus);
+  const [webs, others] = [crowds.filter(({ of }) => of.focus), crowds.filter(({ of }) => !of.focus)];
   if (webs.length === 0) return { held: 1, times: 1 };
   const says = ({ of }: Crowd) => of.strength * of.there;
   const looksWell = whereSeen(webs, (web, at) => says(web) * web.fillAt(at), 1);
@@ -170,9 +172,10 @@ function lightInWebs(
   const least = FAINTEST.star / FAINTEST.inWeb;
   const held = Math.min(1, Math.max(least, asked));
   const times = Math.min(MOST_TIMES, Math.max(1, (least / asked) ** SLOWLY));
-  const [none, all] = GOES_OUT;
-  const left = Math.min(1, Math.max(0, Math.log((asked * times) / held / none) / Math.log(all / none)));
-  return { held, times: times * left * left * (3 - 2 * left) };
+  const round = countedAt(others, (crowd, at) => says(crowd) * amid(crowd.of) * crowd.seenAt(at), exposure);
+  const amidStars = round / (round + A_FEW);
+  const left = Math.min(1, Math.max(0, (GOES_OUT.none - amidStars) / (GOES_OUT.none - GOES_OUT.all)));
+  return { held, times: times * softly(left) };
 }
 
 /** A web gets so many powers of ten brighter for each one that the picture gets darker past what fainter points make up for. */
@@ -181,11 +184,20 @@ const SLOWLY = 0.85;
 /** It is never drawn more than so many times brighter. */
 const MOST_TIMES = 200;
 
-/**
- * Where that is not enough, the picture is dark for it. It goes out from the second of these shares of the light that looks
- * well down to the first. So whoever has come in among the stars of a galaxy sees none of it, and nobody looks for it.
- */
-const GOES_OUT = [0.0007, 0.006] as const;
+/** How far the eye has come in among the members of a swarm: 0 for one that sees it from outside, and 1 well within. */
+function amid({ eye }: Shining): number {
+  const [within, outside] = AMID;
+  return 1 - softly(Math.min(1, Math.max(0, (lengthOf(eye) - within) / (outside - within))));
+}
+
+/** So many radii from the middle of a swarm the eye is well within it, and outside. */
+const AMID = [0.4, 1.6] as const;
+
+/** The eye is half among stars where it has so many round it, as a share of as many as look well in a picture. */
+const A_FEW = 0.04;
+
+/** All of a web is left up to the first of these shares, and none from the second up. */
+const GOES_OUT = { all: 0.35, none: 0.7 } as const;
 
 /**
  * Looking for the few galaxies that stand among the stars of a sky would take longer than all of its stars. So where a
