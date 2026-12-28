@@ -19,8 +19,8 @@ fn face_of_star(spot: Spot, restless: f32) -> Skin {
   let grains = mud(700 * turned.zxy + 0.12 * boil.zxy, 700 * spot.pixel);
   // Where the star is stirred up, in two belts beside its middle. Spots come out there in groups.
   let belts = smoothstep(0.62, 0.4, abs(spot.north)) * smoothstep(0.03, 0.17, abs(spot.north));
-  let stirred = smoothstep(-0.02 - 0.2 * restless, 0.4, wide.w) * max(belts, 0.8 * restless);
-  let great = spot_in(mud(11 * spot.at + 0.05 * boil.xyz, 11 * spot.pixel), (0.5 + 0.06 * restless) * stirred, 0.72);
+  let stirred = smoothstep(-0.05 - 0.17 * restless, 0.36, wide.w) * max(belts, 0.8 * restless);
+  let great = spot_in(mud(11 * spot.at + 0.05 * boil.xyz, 11 * spot.pixel), 0.56 * stirred, 0.8);
   let small = spot_in(net, 0.5 * stirred * stirred, 0.4);
   let ring = max(great.x, 0.9 * small.x);
   let heart = max(great.y, small.y);
