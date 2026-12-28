@@ -14,6 +14,7 @@ import { carried } from '../oracles/plates.ts';
 import { inDegrees, side } from '../oracles/sides.ts';
 import { tinyWorld } from '../worlds/worlds.ts';
 import { type DrawnWorld, openDrawing } from './drawn.ts';
+import { seenFromAbove } from './straight.ts';
 
 /*
  * The town of tiny world one in pictures that look straight down on it, so that a pixel is a place on its ground. Two
@@ -23,6 +24,8 @@ import { type DrawnWorld, openDrawing } from './drawn.ts';
 export const WINDOW = { width: 400, height: 300 };
 /** So many metres the short side shows. */
 const WIDTH = 90;
+/** The eye leans back as far as it does in a picture of a quarter of that. */
+const LEANS = { from: WIDTH / 2, to: WIDTH / 4 };
 
 /** The colours of a picture, four bytes for each pixel, row by row from the top. */
 export type Picture = Uint8Array;
@@ -43,7 +46,7 @@ export class TownFromAbove {
     browser: PinnedBrowser,
     changed: (world: World) => World = (world) => world,
   ): Promise<TownFromAbove> {
-    const whole = await cooked(changed(seenFromAbove(coarser(tinyWorld('one'), 16))));
+    const whole = await cooked(changed(seenFromAbove(coarser(tinyWorld('one'), 16), WIDTH, LEANS)));
     return new TownFromAbove(whole, await openDrawing(browser, whole, WINDOW));
   }
 
@@ -79,15 +82,6 @@ export class TownFromAbove {
     expect(this.#drawn.faults).toEqual([]);
     return PNG.sync.read(await this.#drawn.page.screenshot()).data;
   }
-}
-
-/** The same world for an eye that still looks straight down from so near, with north up in every picture of its town. */
-function seenFromAbove(world: World): World {
-  const parts = world.parts.map((part) => {
-    if (part.kind === 'body') return { ...part, tilt: { from: WIDTH / 2, to: WIDTH / 4 } };
-    return part.kind === 'ground' ? { ...part, heading: 0 } : part;
-  });
-  return { ...world, parts };
 }
 
 /** How long the shadow of something is that is 1 m high. By night it goes on without an end. */

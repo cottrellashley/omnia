@@ -21,7 +21,7 @@
 
 - A piece of ground ends where its recipe ends, and that is no place in the world. So nobody should see it.
 - A soft rim of a fixed number of metres would be a hard line from high up, and a fog close by.
-- In a made-up town on the software chip the ground differs from its ball by about 40 of 255 steps. Along the rim that falls to 0 with no jump, at a width of 3 km and of 600 m. Past the rim no pixel differs.
+- In a made-up town on the software chip the ground differs from its ball by about 40 of 255 steps. Along the rim that falls to 0 with no jump, at a width of 3 km and of 600 m. Past the rim no pixel differs by more than 3 steps.
 
 ## What it gives up
 

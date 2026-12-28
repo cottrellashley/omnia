@@ -226,9 +226,12 @@ fn net(@builtin(vertex_index) along: u32, @builtin(instance_index) row: u32) -> 
   return seen;
 }
 
+// A place that corners tell is rounded in each square of the net by itself, and otherwise than over a whole picture. So each
+// pixel finds its own here. If it did not, single pixels of a ball would change as ground close by comes on it.
 @fragment
 fn fill_under(seen: Seen) -> Filled {
-  return filled_with(seen, meet(seen.place, seen.ball));
+  let own = Seen(seen.pixel, place_of(seen.pixel.xy, eye), seen.ball);
+  return filled_with(own, meet(own.place, own.ball));
 }
 
 fn depth_on(seen: Seen, met: Met) -> f32 {
