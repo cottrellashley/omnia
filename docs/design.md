@@ -363,7 +363,7 @@ Six more rules keep a crossing cheap and whole.
 
 ### The pass mark of a crossing
 
-A jump of at most 0.25 pixel at the handover. A pinned point that drifts at most 0.1 pixel against a high-precision answer. Light that agrees within 2%. All three are proposals, and [limits.md](limits.md) says in which picture a pixel counts. Each crossing is filmed going in, coming out, with its tiles arriving late, and with the date run forward and back across every birth, end and change of stage, at three widths.
+A jump of at most 0.25 pixel at the handover. A pinned point that drifts at most 0.1 pixel against a high-precision answer. Light that agrees within 2%. All three are proposals, and [limits.md](limits.md) says in which picture a pixel counts. Each crossing is filmed going in, coming out, with its tiles arriving late, and with the date run forward and back across every birth, end and change of stage, at three widths. From picture to picture everything moves, so whatever only moves is taken out first, and a jump is what is left ([D-0034](decisions/0034-how-a-crossing-is-proved.md)).
 
 These marks hold where both sides draw one and the same thing. At a birth, an end, a merger or a split, another thing may come to stand in for the chosen one. The picture then goes over to it in one step, at that exact tick and at no other ([D-0040](decisions/0040-what-is-in-front-and-what-stands-in.md)). The step is as long as the two lie apart, so a recipe has to keep it short: what a happening begins or ends lies where it takes place ([D-0052](decisions/0052-the-build-goes-on.md)).
 

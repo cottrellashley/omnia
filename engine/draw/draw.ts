@@ -12,6 +12,7 @@ import { buildInk } from '../shared/ink.ts';
 import { buildLight } from '../shared/light.ts';
 import { LIGHT_FORMAT, makeSharedPicture, type Size, shownAs } from '../shared/picture.ts';
 import { buildShade, type Casts } from '../shared/shade.ts';
+import { SkyMap } from '../shared/sky.ts';
 import { buildGround } from '../stages/ground/buildings.ts';
 import { buildCover, type CoverHeld } from '../stages/ground/cover.ts';
 import { type BuildingPools, type FacesHeld, makeBuildingPools } from '../stages/ground/faces.ts';
@@ -26,6 +27,12 @@ export interface Drawing {
   readonly pools: Pools;
   /** Draws a plan on a texture, such as the one that a canvas is about to show. */
   draw(plan: Plan, held: Held, screen: GPUTexture): void;
+  /** Whether the last picture had all that its looks are made of. Until that has come it lacks something, such as clouds. */
+  readonly isWhole: boolean;
+  /** Whether the same plan would make another picture by now, because more of that is here. */
+  readonly hasMore: boolean;
+  /** Waits for all that the last picture lacked. The next one has it at once. */
+  whole(): Promise<void>;
 }
 
 /** Where the pages that plans name are put on the chip. */
@@ -73,6 +80,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     bytes: SIGHT_BYTES,
     usage: GPUBufferUsage.UNIFORM,
   });
+  const sky = new SkyMap(chip);
   let picture = makeSharedPicture(chip, roomFor(first));
   let drawn: readonly [number, number] = [first.width, first.height];
 
@@ -81,7 +89,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   const casts: Casts[] = [];
   const shade = buildShade(chip, casts, drawn);
   const [surface, cover, land, ground, light, ink, system, finish] = await Promise.all([
-    bricks.then((made) => buildSurface(chip, sights.at(0), pools, made, looks)),
+    bricks.then((made) => buildSurface(chip, sights.at(0), pools, { bricks: made, sky: sky.map }, looks)),
     bricks.then((made) => buildCover(chip, sights.at(0), pools, made, slots.stays)),
     buildLand(chip, sights.at(0), pools.heights),
     bricks.then((made) => buildGround(chip, sights.at(0), pools, slots.stays, shade.numbers, made)),
@@ -139,6 +147,13 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
 
   return {
     pools,
+    get isWhole() {
+      return sky.isWhole;
+    },
+    get hasMore() {
+      return sky.hasMore;
+    },
+    whole: () => sky.whole(),
     draw(plan, held, screen) {
       const { across, down } = plan.window.quality;
       makeRoomFor({ width: across, height: down });
@@ -147,12 +162,12 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       const onScreen = sightOf(plan, [screen.width, screen.height]);
       sights.write(0, numbersOf(sight));
       sights.write(1, numbersOf(onScreen));
-      surface.take(plan, sight, held);
+      if (surface.take(plan, sight, held, sky.next())) sky.want();
       cover.take(plan, held, drawn);
       land.take(plan, held);
       ground.take(plan, held);
       if (shade.take(plan, sight)) light.over(picture);
-      light.take(plan, (2 * sight.reach[1]) / down);
+      light.take(plan);
       ink.take(plan, sight, style);
       system.take(plan, onScreen);
       finish.take(style, drawn, [screen.width, screen.height], sight.drawn);

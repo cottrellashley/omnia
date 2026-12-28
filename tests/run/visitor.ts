@@ -5,6 +5,7 @@ import type { AboutLine, Notice, Refused, Shown } from '../../engine/act/notices
 import type { Asked, Size, ToEngine } from '../../engine/act/threads.ts';
 import type { Places } from '../../engine/run/held.ts';
 import { runEngine } from '../../engine/run/run.ts';
+import type { Screen } from '../../engine/run/screen.ts';
 import { type Wired, wire } from '../../engine/run/wire.ts';
 import type { Host } from './host.ts';
 
@@ -15,6 +16,8 @@ export interface Arrival {
   readonly first?: View;
   /** How many pages the room of the engine takes. */
   readonly places?: Places;
+  /** What draws. Without it nothing is drawn. */
+  readonly screen?: Screen;
   /** Is told of each picture right as it is shown, before anything else can come. */
   readonly sees?: (shown: Shown, parts: Wired) => void;
 }
@@ -39,7 +42,7 @@ export class Visitor {
   /** What was asked and has no answer yet. */
   readonly #waits = new Set<number>();
 
-  constructor(host: Host, release: string, { first, places, sees }: Arrival = {}) {
+  constructor(host: Host, release: string, { first, places, screen, sees }: Arrival = {}) {
     this.#host = host;
     this.#sees = sees;
     this.#refreshes = Math.ceil((host.now * 60) / 1000);
@@ -47,6 +50,7 @@ export class Visitor {
       release,
       ...(first && { link: first }),
       ...(places && { places }),
+      ...(screen && { screen: () => screen }),
       fetchersFor: (hear) => host.fetchersFor(hear),
       now: () => host.now,
     });

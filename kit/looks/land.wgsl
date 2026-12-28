@@ -29,7 +29,8 @@ fn land(spot: Spot) -> Skin {
   let rain = 1 - smoothstep(0.04, 0.38, belt) + smoothstep(0.46, 0.8, belt);
   let valleys = 0.25 * (0.3 - middle.w) + 0.4 * (0.3 - small.w) + 0.45 * (0.3 - fine.w);
   let wet = saturate(rain + 0.85 * wide.w + 0.42 * rough.w + 0.6 * valleys - 0.03);
-  let cold = abs(spot.north) + 0.11 * wide.w + 0.22 * high + 0.03 * rough.w;
+  // The nearer to a pole, the lower the ground on which snow lies all year. This says how far a spot lies over that.
+  let cold = high - 2 + 1.9 * pow(abs(spot.north), 4) + 0.11 * wide.w + 0.03 * rough.w;
 
   // Dry ground goes from pale dunes to red stone.
   let red = smoothstep(-0.3, 0.35, folds.w + 0.55 * rough.w - 0.6 * wide.w + 0.3 * (middle.w - 0.3));
@@ -43,9 +44,9 @@ fn land(spot: Spot) -> Skin {
   // Bare stone shows on the ridges. Where it rains, trees climb up to a line, and only the peaks above it are bare.
   let stone = mix(vec3f(0.25, 0.165, 0.095), vec3f(0.135, 0.112, 0.055), smoothstep(0.2, 0.7, wet));
   colour = mix(colour, stone, 0.85 * smoothstep(0.2, 0.5, high + 0.25 * (small.w - 0.3) + 0.2 * (fine.w - 0.3) - 0.36 * smoothstep(0.35, 0.8, wet)));
-  colour = mix(colour, vec3f(0.17, 0.135, 0.08), smoothstep(0.76, 0.9, cold));
+  colour = mix(colour, vec3f(0.17, 0.135, 0.08), smoothstep(-0.4, -0.12, cold));
   colour *= max(1 + 0.3 * rough.w - 0.35 * foot * valleys, 0.4);
-  let snow = smoothstep(0.925, 0.965, cold + 0.07 * (middle.w - 0.4) + 0.13 * (small.w - 0.4) + 0.1 * (fine.w - 0.4));
+  let snow = smoothstep(0.0, 0.05, cold + 0.07 * (middle.w - 0.4) + 0.13 * (small.w - 0.4) + 0.1 * (fine.w - 0.4));
   colour = mix(colour, vec3f(0.8, 0.82, 0.85), snow);
 
   var skin = matt(colour);

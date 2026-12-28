@@ -3,9 +3,10 @@ import type { View } from '../../contract/view.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
 import type { PinnedBrowser, Window } from '../../tools/browser/browser.ts';
+import type { How } from '../../tools/prove/page/drawer.ts';
 import { knownFrom } from '../brain/cooked.ts';
 import { type Cooked, fileOf } from '../cook/cooked.ts';
-import type { Drawn, How } from './page/page.ts';
+import type { Drawn } from './page/page.ts';
 
 /** A cooked world whose pictures the pinned Chrome draws, with every page of it at hand. */
 export interface DrawnWorld {

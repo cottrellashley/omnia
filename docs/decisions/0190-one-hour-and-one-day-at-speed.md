@@ -19,11 +19,13 @@
 
 **5. Time stops at a date that looks the same.** Each picture at speed has a landing: the nearest date at which a picture at rest shows the same hour, and the same day of the year. Whoever stops time comes to that date, and sees nothing move. It lies less than one round away of the slowest thing that stands still.
 
+A recipe may name a look of its own for speed (`fast look`). The engine does not draw one yet, and does by the rules above whatever it says.
+
 All of this follows from the date, the pace and the width. The line of time always tells the true date. The same view gives the same picture, whichever way a person came to it.
 
 ## Why
 
-**An afternoon and not an even light.** Light from all sides has no shade. A globe in it is a flat disc and a hill cannot be seen, so a picture at speed would look like nothing that a person has seen at rest. People know pictures that are taken at the same hour of every day. The lamp of an afternoon still models the ground and throws one set of shadows.
+**An afternoon and not an even light.** The mean of a day has no shade. A globe in it is a flat disc and a hill cannot be seen, so a picture at speed would look like nothing that a person has seen at rest. It was drawn that way for the clouds of a real sky ([D-0073](0073-clouds-of-a-real-sky.md)), and taken out again. People know pictures that are taken at the same hour of every day. The lamp of an afternoon still models the ground and throws one set of shadows.
 
 **1 and 1.5 rounds, and not 2 and 3.** While the lamp comes to a stand it swings, and can pass its brightest twice in a round. Twice 1.5 is 3, and more than three flashes a second are never allowed (gate 18). One day a second and one year a second are still seen as they are.
 

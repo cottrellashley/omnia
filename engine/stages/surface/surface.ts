@@ -1,4 +1,5 @@
 import { piecesOfLooks } from '../../../kit/looks/looks.ts';
+import { CLOUDS } from '../../../kit/looks/sky.ts';
 import {
   CUBE,
   DEPTH_FORMAT,
@@ -25,8 +26,11 @@ import type { GridPools, GridsHeld } from './grids.ts';
  */
 
 export interface SurfaceStage {
-  /** Takes in the balls of a plan. They are drawn until the next plan comes. */
-  take(plan: Plan, sight: Sight, held: GridsHeld): void;
+  /**
+   * Takes in the balls of a plan. They are drawn until the next plan comes. Of their clouds only a share is shown, from 0
+   * to 1. It says whether there are any.
+   */
+  take(plan: Plan, sight: Sight, held: GridsHeld, clouds: number): boolean;
   draw(pass: GPURenderPassEncoder): void;
 }
 
@@ -37,7 +41,7 @@ export async function buildSurface(
   chip: Chip,
   sight: GPUBufferBinding,
   { tiles, looks, pictures }: GridPools,
-  bricks: readonly GPUTexture[],
+  { bricks, sky }: { readonly bricks: readonly GPUTexture[]; readonly sky: GPUTexture },
   only?: readonly string[],
 ): Promise<SurfaceStage> {
   const { device } = chip;
@@ -50,7 +54,7 @@ export async function buildSurface(
   });
   const file = 'engine/stages/surface/balls.wgsl';
   const fromAbove = { file: 'engine/stages/surface/from-above.wgsl', code: fromAboveCode };
-  const pieces = [fromAbove, EYE, FILLED, CUBE, NEAR, NOISE, MAPPED, ...piecesOfLooks(only)];
+  const pieces = [fromAbove, EYE, FILLED, CUBE, NEAR, NOISE, MAPPED, CLOUDS, ...piecesOfLooks(only)];
   const module = await buildShader(chip, file, ballsCode, ...pieces);
   const all = { dimension: '2d-array' } as const;
   const resources = [
@@ -63,6 +67,7 @@ export async function buildSurface(
     ...bricks.map((brick) => brick.createView()),
     pictures.colour.texture.createView(all),
     pictures.ground.texture.createView(all),
+    sky.createView({ dimension: 'cube' }),
   ];
   const across = {
     TILES_ACROSS: tiles.across,
@@ -91,9 +96,10 @@ export async function buildSurface(
     }),
   );
   return {
-    take(plan, sight, held) {
-      numbers.take(plan, sight, held);
+    take(plan, sight, held, clouds) {
+      numbers.take(plan, sight, held, clouds);
       for (const [at, { written }] of lists.entries()) pools[at]?.write(0, written);
+      return numbers.isCloudy;
     },
     draw(pass) {
       const others = numbers.balls.count - numbers.near;

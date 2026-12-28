@@ -75,12 +75,12 @@ export class SystemNumbers {
   }
 
   #orbit(orbit: OrbitSeen, ring: number, sight: Sight): void {
-    const { at, out, along, look, afar, even = 0 } = orbit;
+    const { at, out, along, look, afar, strength, even = 0 } = orbit;
     const { light, tinted, wide, faded: atEnd, hides } = lineOf(look);
     // An even ring gives as much light in all as the trail that it was.
     const atHead = 1 - even + even * MEAN * (1 - atEnd) + even * atEnd;
     const faded = 1 - ((1 - even) * (1 - atEnd)) / atHead;
-    const strength = orbit.strength * atHead;
+    const share = toTheEye(strength) * atHead;
     const radius = Math.max(Math.hypot(...out), Math.hypot(...along));
     // The side of a circle that comes nearest to the eye is drawn the largest.
     const nearest = at[2] - out[2] + Math.hypot(out[2], along[2]);
@@ -88,7 +88,7 @@ export class SystemNumbers {
     const pieces = piecesOf((radius * sight.pixels[1]) / (2 * sight.reach[1] * away));
     const bright = Math.max(...light);
     const colour = colourFromAfar(afar).map((part, at) => {
-      return strength * ((1 - tinted) * (light[at] ?? 0) + tinted * bright * part);
+      return share * ((1 - tinted) * (light[at] ?? 0) + tinted * bright * part);
     });
     this.pieces.push(pieces);
     const [place, way, back] = [
@@ -96,14 +96,16 @@ export class SystemNumbers {
       [...out, wide / PIXELS],
       [...along, faded],
     ];
-    this.orbits.add(...place, ...way, ...back, ...colour, strength * hides, pieces, 0, 0, 0);
+    this.orbits.add(...place, ...way, ...back, ...colour, share * hides, pieces, 0, 0, 0);
   }
 
   #mark(thing: ThingSeen, sight: Sight): void {
     const { at, strength, sign, ball, afar, radius } = thing;
     if (strength * sign === 0) return;
     // A ball takes the place of its point while it grows out of it.
-    const dot = strength * sign * (ball ? 1 - smooth(POINT, 3 * POINT, asDrawn(radius, at, sight)) : 1);
+    const dot = toTheEye(
+      strength * sign * (ball ? 1 - smooth(POINT, 3 * POINT, asDrawn(radius, at, sight)) : 1),
+    );
     this.marks.add(...at, ringOf(thing, sight), ...colourFromAfar(ball ?? afar), dot);
   }
 
@@ -122,7 +124,15 @@ export class SystemNumbers {
 
 /** How strong the ring round a thing is drawn. A ball grows into its own ring, and that is gone before the two meet. */
 function ringOf({ at, strength, sign, ball, radius }: ThingSeen, sight: Sight): number {
-  return strength * sign * (ball ? 1 - smooth(0.5 * SIGN, SIGN, asDrawn(radius, at, sight)) : 1);
+  return toTheEye(strength * sign * (ball ? 1 - smooth(0.5 * SIGN, SIGN, asDrawn(radius, at, sight)) : 1));
+}
+
+/**
+ * The light of something that is so strong. An eye takes each step of light as a share of what is there. So what comes
+ * out evenly in light would leap out of the dark at first, and hardly change after that.
+ */
+function toTheEye(strength: number): number {
+  return strength ** 2.2;
 }
 
 /** How many times as far from the eye a place lies as the middle of the picture. Behind the eye it is less than 0. */

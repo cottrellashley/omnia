@@ -152,6 +152,8 @@ Only capital letters, digits and a few names have been drawn. Which names show, 
 
 **Space is seen as through a good camera, and nothing in it is inked** (R37). A body has its air and the shine on its seas. Its orbit, its mark and the glare of a star are light ([D-0033](decisions/0033-what-is-thin-in-space.md)), and so are stars, gas and dust ([change 0017](changes/0017-deep-space.md)). No line lies on a globe before it becomes a drawing.
 
+**A globe has its form from light alone.** Its night is dark, with a soft edge where there is air. Water shines where it sees the Sun, with a small bright heart and a wide faint ring round it. The clouds are the weather of a real day, laid over the body in a way that follows from the date. They come from [D-0073](decisions/0073-clouds-of-a-real-sky.md). While days fly by, it is one afternoon over the place under the eye ([D-0190](decisions/0190-one-hour-and-one-day-at-speed.md)).
+
 What speed looks like there is still open ([question 23](open-questions.md)). It was tried in ink on the cloud of the Sun, in milestone 0. These are the rules that came out of it.
 
 ![A cloud of gas falls in at speed. A disc at rest on paper. Planets gather at speed. The sheet grows dark again round the planets](look/space.jpg)
