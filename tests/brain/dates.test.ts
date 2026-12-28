@@ -57,7 +57,7 @@ function tileOf(bytes: number, levels = 4): TileEntry[] {
 /** The level in time at a pace of so many days a second, at 60 pictures a second. */
 function levelAt(tiles: readonly (readonly TileEntry[])[], days: number, nanoseconds = 0): number {
   const date = { day: 33, nanoseconds: 5 };
-  return levelsInTime([tiles], date, { days, nanoseconds }, 60)[0] ?? 0;
+  return levelsInTime([{ tiles, isCutByDate: false }], date, { days, nanoseconds }, 60)[0] ?? 0;
 }
 
 test('the level in time is the finest whose keys last as long as a picture', () => {
@@ -179,7 +179,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       for (const { name: layer, carriers } of map.layers) {
         for (const { plate } of carriers) {
           const [whole, part] = [all, partly].map((held) => {
-            const said = directoryOf(held, body.id, map.name);
+            const said = directoryOf(held, body.id, map, world.release.present);
             return said.tilesOf(layer, plate === NO_PLATE ? undefined : plate).ask(tile);
           });
           expect(whole?.missing).toEqual([]);

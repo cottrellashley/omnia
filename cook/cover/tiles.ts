@@ -1,13 +1,13 @@
 import { sineAndCosine } from '../../contract/angles.ts';
 import { dot } from '../../contract/directions.ts';
 import type { TileEntry } from '../../contract/directory.ts';
-import type { Cut } from '../../contract/outside.ts';
+import type { Cut, MapOutside } from '../../contract/outside.ts';
 import { type PageLink, tilesUnder } from '../../contract/pages.ts';
 import type { MapKey } from '../../contract/parts.ts';
 import { NO_PLATE } from '../../contract/places.ts';
 import { type Outline, timesRound } from '../../contract/shapes.ts';
 import { type Direction, directionIn, TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
-import { compareDates, type ExactDate, type Stretch } from '../../contract/time/dates.ts';
+import { compareDates, type ExactDate, isDuring, type Stretch } from '../../contract/time/dates.ts';
 import { type Notches, notchAt, shareGone } from '../../contract/time/notches.ts';
 import type { Directory } from '../directory/reader.ts';
 import { tilePagesOf } from '../directory/tiles.ts';
@@ -25,6 +25,7 @@ import {
 import { wordOf } from '../map/entries.ts';
 import { carriedBy } from '../map/keys.ts';
 import type { MapToCut, Sheet } from '../map/sheets.ts';
+import { earlier, later } from './areas.ts';
 import { tilesPassed } from './passed.ts';
 
 /*
@@ -47,18 +48,31 @@ export interface TileFault {
   readonly said: string;
 }
 
-export async function faultsInTiles(directory: Directory, cut: MapToCut): Promise<TileFault[]> {
+/** `pieces` says how the lists of the tiles are cut by date, as the outside of the map in the directory has it. */
+export async function faultsInTiles(
+  directory: Directory,
+  cut: MapToCut,
+  { pieces }: Pick<MapOutside, 'pieces'> = {},
+): Promise<TileFault[]> {
   const { map, lasts, finest, sheets } = cut;
-  const read = await tilePagesOf(directory, { of: map.of, name: map.name, finest });
-  const pages = read.map((page) => ({
+  const read = await tilePagesOf(directory, {
+    of: map.of,
+    name: map.name,
+    finest,
+    ...(pieces && { pieces }),
+  });
+  const pages = read.map(({ from = lasts.from, to = lasts.to, ...page }) => ({
     ...page,
+    dates: { from, to },
     tiles: tilesUnder(page.over).filter(({ level }) => level <= finest),
   }));
   return sheets.flatMap((sheet) => {
-    const missing = pages.flatMap(({ tiles, fault: said }): TileFault[] => {
-      return said === undefined ? [] : tiles.map((tile) => ({ sheet, tile, dates: lasts, said }));
+    const missing = pages.flatMap(({ tiles, dates, fault: said }): TileFault[] => {
+      return said === undefined ? [] : tiles.map((tile) => ({ sheet, tile, dates, said }));
     });
-    const told = pages.flatMap(({ tiles, entries }) => (entries ? toldBy(entries, tiles, sheet) : []));
+    const told = pages.flatMap(({ tiles, dates, entries }) => {
+      return entries ? toldBy(entries, tiles, sheet).map((told) => ({ ...told, dates })) : [];
+    });
     return [...missing, ...faultsInSheet(cut, sheet, told)];
   });
 }
@@ -67,10 +81,16 @@ export async function faultsInTiles(directory: Directory, cut: MapToCut): Promis
 interface Told {
   readonly tile: Tile;
   readonly entries: readonly TileEntry[];
+  /** The dates that the page is asked for. */
+  readonly dates: Stretch;
 }
 
 /** What a page says of each of its tiles. If it speaks of any other, that counts for nothing: nobody looks for it there. */
-function toldBy(entries: readonly TileEntry[], tiles: readonly Tile[], { layer, carrier }: Sheet): Told[] {
+function toldBy(
+  entries: readonly TileEntry[],
+  tiles: readonly Tile[],
+  { layer, carrier }: Sheet,
+): Omit<Told, 'dates'>[] {
   const ofSheet = entries.filter(({ layer: name, plate = NO_PLATE }) => {
     return name === layer.name && plate === carrier;
   });
@@ -82,7 +102,7 @@ function faultsInSheet(cut: MapToCut, sheet: Sheet, told: readonly Told[]): Tile
   return [...Map.groupBy(told, ({ tile }) => tile.level)].flatMap(([level, told]) => {
     const entries = told.flatMap(({ entries }) => entries);
     const truth = truthAt(cut, sheet, level, entries);
-    return told.flatMap((tile) => faultsInTile(cut, sheet, tile, truth));
+    return told.flatMap((tile) => faultsInTile(sheet, tile, truth));
   });
 }
 
@@ -207,14 +227,12 @@ function shownBy({ layer, carrier }: Sheet, date: ExactDate, start: ExactDate): 
   return { from: outlines(key), to: outlines(next), gone: Math.round(share * WHOLE_WAY) };
 }
 
-/** What is wrong with what the directory says of a tile, at every level in time. */
-function faultsInTile({ lasts }: MapToCut, sheet: Sheet, { tile, entries }: Told, truth: Truth): TileFault[] {
-  const fault = (from: ExactDate, to: ExactDate, said: string) => ({
-    sheet,
-    tile,
-    dates: { from, to },
-    said,
-  });
+/** What is wrong with what a page of the directory says of a tile, at every level in time, on the dates of the page. */
+function faultsInTile(sheet: Sheet, { tile, entries, dates: lasts }: Told, truth: Truth): TileFault[] {
+  // What a page says of dates outside of its own is asked of the page that they belong to.
+  const fault = (from: ExactDate, to: ExactDate, said: string): TileFault => {
+    return { sheet, tile, dates: { from: later(from, lasts.from), to: earlier(to, lasts.to) }, said };
+  };
   if (!entries.some(({ halved }) => halved === 0)) {
     return [fault(lasts.from, lasts.to, 'The directory says nothing of it.')];
   }
@@ -229,7 +247,7 @@ function faultsInTile({ lasts }: MapToCut, sheet: Sheet, { tile, entries }: Told
         const next = cuts[at + 1];
         const until = next?.from ?? end;
         // A coarser level in time leaves out dates on purpose.
-        const passed = halved === 0 ? datesBetween(truth.dates, cut.from, until) : [];
+        const passed = halved === 0 ? datesBetween(truth.dates, cut.from, until, lasts) : [];
         const wrong = whatIsWrong(tile, cut, next, passed, truth) ?? howItGoesOver(cut, next, halved, truth);
         return wrong ? [fault(wrong.from, until, wrong.said)] : [];
       }),
@@ -237,10 +255,12 @@ function faultsInTile({ lasts }: MapToCut, sheet: Sheet, { tile, entries }: Told
   });
 }
 
-/** The dates of a list that come after one and before another. */
-function datesBetween(dates: Notches, from: ExactDate, to: ExactDate): readonly ExactDate[] {
-  const upTo = dates.slice(notchAt(dates, from) + 1, notchAt(dates, to) + 1);
-  return upTo.filter((date) => compareDates(date, to) < 0);
+/** The dates of a list that come after one and before another, and lie in a stretch. */
+function datesBetween(dates: Notches, from: ExactDate, to: ExactDate, lasts: Stretch): readonly ExactDate[] {
+  const [first, last] = [notchAt(dates, later(from, lasts.from)), notchAt(dates, earlier(to, lasts.to))];
+  return dates.slice(Math.max(0, first), last + 1).filter((date) => {
+    return isDuring(date, lasts) && compareDates(from, date) < 0 && compareDates(date, to) < 0;
+  });
 }
 
 /** What the recipe says of a tile, against a word in the directory that says something else. */
