@@ -64,6 +64,26 @@ export const tests: Check = {
   },
 };
 
+/** Those of these tests that one machine runs, while others run the rest. */
+export function testsWhere(isOwn: (path: string) => boolean): Check {
+  return {
+    ...tests,
+    run({ root, files }) {
+      const own = filesOfTests(files, false).filter(isOwn);
+      return runTests(root, own, own);
+    },
+  };
+}
+
+/** The name of every file that holds tests, where no single machine runs all of them. */
+export const namesOfTests: Check = {
+  name: 'names of tests',
+  run: (repository) => ({
+    said: count(filesOfTests(repository.files, false).length, 'file'),
+    faults: misnamed(repository),
+  }),
+};
+
 /** Every test that draws on a software chip, in the pinned Chrome. The photographs are a check of their own. */
 export const softwareChip: Check = {
   name: 'software chip',
@@ -72,6 +92,17 @@ export const softwareChip: Check = {
     return inTurn(() => drawTests(root, others, [ON_CHIP, `--exclude=${PHOTOGRAPHS}`]));
   },
 };
+
+/** Those of these tests that one machine runs, while others run the rest. */
+export function drawnWhere(isOwn: (path: string) => boolean): Check {
+  return {
+    ...softwareChip,
+    run({ root, files }) {
+      const own = filesOfTests(files, true).filter((path) => path !== PHOTOGRAPHS && isOwn(path));
+      return inTurn(() => drawTests(root, own, own));
+    },
+  };
+}
 
 /** Every view on the list of photographs, held against its last picture. */
 export const photographs: Check = {
