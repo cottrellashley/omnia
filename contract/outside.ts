@@ -11,7 +11,7 @@ import type { Carrier, Pair } from './places.ts';
 import type { Swarm } from './swarms.ts';
 import type { Thing } from './things.ts';
 import type { MapPieces } from './tiles-by-date.ts';
-import type { ExactDate } from './time/dates.ts';
+import type { ExactDate, Span } from './time/dates.ts';
 import type { Life } from './time/life.ts';
 
 /**
@@ -148,6 +148,10 @@ export interface PictureOutside {
    * there, the ground shows what the nearest tile over it does.
    */
   readonly finest: number;
+  /** Whether any of its tiles goes over into another one as time goes by. */
+  readonly goesOver?: true;
+  /** How long it takes to come in, from the start of its map on. Left out where it is there at once. */
+  readonly takes?: Span;
 }
 
 export interface LayerOutside extends Omit<MapLayer, 'keys' | 'state'> {

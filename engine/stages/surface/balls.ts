@@ -125,7 +125,11 @@ export class BallNumbers {
       const tiled = globe?.gone ?? 0;
       const ground = { at: middle, radius, isNear: isNear(seen, sight), tiled, carriers: new Map() };
       if (ground.isNear && risenIn(plan, thing) < 1) this.rising.push(count);
-      for (const sheets of layersOn(ball, globe)) this.#layer(sheets, ground);
+      let beneath = 0;
+      for (const sheets of layersOn(ball, globe)) {
+        this.#layer(sheets, ground);
+        if (sheets[0]?.seen.isBeneath) beneath = this.layers.count - first;
+      }
       const [right, up, nearer] = middle;
       this.balls.axes(row, axes);
       this.balls.broken(row + 12, right, up, nearer, radius);
@@ -146,6 +150,8 @@ export class BallNumbers {
       this.balls.whole(row + 29, TOLD[toldOf(plan, seen)], picture);
       const living = isLiving(look) ? 1 : 0;
       this.balls.broken(row + 31, steeperAt(plan.width, sight.drawn, hillsOf(look)), under, living);
+      this.balls.whole(row + 34, beneath);
+      this.balls.broken(row + 35, tiled * (globe?.picture?.come ?? 1));
       this.balls.broken(row + 36, ...sky.turned, ...sky.days, ...sky.strength, sky.mean, clouds * cloudy);
     }
   }

@@ -38,6 +38,8 @@ export interface LayerInTime {
   readonly date: ExactDate;
   /** Whether each key goes over into the next one. Else the layer changes in one step. */
   readonly grows: boolean;
+  /** Whether its tiles are those of a picture. */
+  readonly isPicture?: boolean;
   isHeld(page: PageName): boolean;
   /** The picture rests on this page from now on. */
   hold(page: PageName): void;
@@ -48,9 +50,12 @@ export interface LayerInTime {
  *
  * A finer level is always true. A coarser one is what was shown until now. In a layer that changes in one step that may be
  * of another age, so there no coarser one counts.
+ *
+ * Where one picture goes over into the next and only one of them is here, that one shows alone. It was there a moment ago,
+ * or is about to be, and a coarser tile would be a blur in its place.
  */
 export function heldIn(layer: LayerInTime): (said: Said) => Shown | undefined {
-  const { tiles, halved, date, grows, isHeld, hold } = layer;
+  const { tiles, halved, date, grows, isPicture, isHeld, hold } = layer;
   const coarsest = grows
     ? Math.max(halved, ...tiles.map(({ of }) => of?.entries.at(-1)?.halved ?? 0))
     : halved;
@@ -65,8 +70,16 @@ export function heldIn(layer: LayerInTime): (said: Said) => Shown | undefined {
       for (const page of pages) hold(page);
       return shown;
     }
-    return undefined;
+    const alone = isPicture && oneOf(shownIn(said, halved, date), isHeld);
+    if (alone) hold(alone.page);
+    return alone ? { now: alone } : undefined;
   };
+}
+
+/** Of two grids that a tile is between, the one that is held. */
+function oneOf(shown: Shown | undefined, isHeld: LayerInTime['isHeld']) {
+  const both = shown?.next ? [shown.now, shown.next.grid] : [];
+  return both.flatMap((grid) => (typeof grid === 'object' && isHeld(grid.page) ? [grid] : []))[0];
 }
 
 /**

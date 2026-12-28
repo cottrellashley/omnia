@@ -11,7 +11,8 @@ override PICTURES_ACROSS: u32;
 
 // What a picture says of one spot of the ground.
 struct FromAbove {
-  // How much of it shows: none where no tile is held, and a part of it while the globe goes over to its tiles.
+  // How much of it shows: none where no tile is held, and a part of it while the globe goes over to its tiles, or while the
+  // picture itself comes in.
   share: f32,
   // How much of the light the land throws back.
   colour: vec3f,
@@ -35,7 +36,7 @@ fn picture_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) -
     let axes = balls[ball].axes;
     let under = Under(spot.up * axes, on_carrier(sheets[which - 1].carrier, spot), toward * axes, square, pixel);
     let pen = max(1, min(eye.pixels.x, eye.pixels.y) / 720);
-    seen = from_above(which - 1, under, balls[ball].tiled, balls[ball].steeper, pen);
+    seen = from_above(which - 1, under, balls[ball].pictured, balls[ball].steeper, pen);
   }
   return seen;
 }
@@ -73,7 +74,7 @@ fn with_picture(ground: Skin, seen: FromAbove, living: f32) -> Skin {
 }
 
 // Reads the tile under a spot. While its level comes in, the tile over it counts for the rest.
-fn from_above(which: u32, under: Under, tiled: f32, steeper: f32, pen: f32) -> FromAbove {
+fn from_above(which: u32, under: Under, share: f32, steeper: f32, pen: f32) -> FromAbove {
   var sum = FromAbove();
   let level = sheets[which].level;
   let place = on_tiles(which, under.on);
@@ -84,12 +85,23 @@ fn from_above(which: u32, under: Under, tiled: f32, steeper: f32, pen: f32) -> F
   let rest = select(1 - sheets[which].counts, 0.0, shown.over < FIRST_SLOT);
   let first = sheets[which].tiles[under.on.cube.face].yz;
   let coarser = shown.coarser;
-  add_tile(&sum, shown.grid - FIRST_SLOT, level - coarser, over_tile(place, first, coarser), 1 - rest, under, pen);
-  if rest > 0 { add_tile(&sum, shown.over - FIRST_SLOT, level - 1, over_tile(place, first, 1), rest, under, pen); }
-  sum.share = tiled;
+  let own = over_tile(place, first, coarser);
+  add_both(&sum, vec2u(shown.grid, shown.next), shown.gone, level - coarser, own, 1 - rest, under, pen);
+  if rest > 0 {
+    let over = vec2u(shown.over, shown.over_next);
+    add_both(&sum, over, shown.over_gone, level - 1, over_tile(place, first, 1), rest, under, pen);
+  }
+  sum.share = share;
   let cube = under.on.cube;
   sum.leans = steeper * way_up(sum.rises / sqrt(1 + cube.place.yx * cube.place.yx), under.own, cube);
   return sum;
+}
+
+// Adds what a tile shows, and while that goes over into another picture of the same ground, a share of each.
+fn add_both(sum: ptr<function, FromAbove>, grids: vec2u, gone: f32, level: u32, place: OnTile, counts: f32, under: Under, pen: f32) {
+  let next = select(0.0, gone, grids.y >= FIRST_SLOT);
+  if next < 1 { add_tile(sum, grids.x - FIRST_SLOT, level, place, counts * (1 - next), under, pen); }
+  if next > 0 { add_tile(sum, grids.y - FIRST_SLOT, level, place, counts * next, under, pen); }
 }
 
 fn add_tile(sum: ptr<function, FromAbove>, slot: u32, level: u32, place: OnTile, counts: f32, under: Under, pen: f32) {

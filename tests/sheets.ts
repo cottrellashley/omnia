@@ -88,28 +88,42 @@ export function ownFolder(): string {
   return mkdtempSync(join(tmpdir(), 'omnia-'));
 }
 
+/** When a sheet shows, and how long it takes to come in, in the words of a recipe. */
+export interface InTime {
+  readonly life?: { readonly start?: number; readonly end?: number };
+  readonly takes?: string;
+}
+
+/** What a recipe says of the dates of a picture. */
+export interface Dated extends InTime {
+  /** The same for some of its sheets, each by its place in the list. */
+  readonly sheets?: Readonly<Record<number, InTime>>;
+}
+
 /** A recipe that lies in a folder, for a map with nothing but a picture. */
 export function pictureRecipe(
   folder: string,
   map: { readonly of: string; readonly source: string; readonly detail: number },
   sheets: readonly PictureSheet[],
+  { life, takes, sheets: dated = {} }: Dated = {},
 ): RecipeFile {
   const { of, source, detail } = map;
   const evidence = [{ source, sure: 'made up' }];
-  const inWords = sheets.map((sheet) => {
+  const inWords = sheets.map((sheet, at) => {
     if ('folded' in sheet) {
       const { foldedHash, ...rest } = sheet;
-      return { ...rest, 'folded hash': foldedHash };
+      return { ...rest, 'folded hash': foldedHash, ...dated[at] };
     }
     const { colourHash, groundHash, ...rest } = sheet;
-    return { ...rest, 'colour hash': colourHash, 'ground hash': groundHash };
+    return { ...rest, 'colour hash': colourHash, 'ground hash': groundHash, ...dated[at] };
   });
   const part = {
     part: 'map on a globe',
     name: 'from above',
     of,
+    ...(life && { life }),
     detail,
-    picture: { sheets: inWords },
+    picture: { sheets: inWords, ...(takes && { takes }) },
     evidence,
   };
   return { path: `${folder}/from-above.json`, text: JSON.stringify([part]) };

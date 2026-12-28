@@ -4,13 +4,13 @@ import { pixelAt, type Tile } from '../../contract/tiles.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
-import type { Globe, Need, RestsOn, Shown, TiledLayer, TileSeen } from '../plan/plan.ts';
+import type { Globe, Need, PictureSeen, RestsOn, Shown, TiledLayer, TileSeen } from '../plan/plan.ts';
 import { nearTo } from './circles.ts';
 import { NOTHING, pagesOf } from './cuts.ts';
 import { type Directory, directoryOf, quarterOf, type Said, type Says, saysOfPicture } from './entries.ts';
 import { paceOf } from './flow.ts';
 import { heldIn, onlyGrid, shownIn } from './held.ts';
-import { type GroundTurned, isPicture, type LayerShown, layerSeen, sheetsShown } from './layers.ts';
+import { comeIn, type GroundTurned, isPicture, type LayerShown, layerSeen, sheetsShown } from './layers.ts';
 import { type LayerSaid, levelsInTime } from './pace.ts';
 import { levelThatFits, type Placed, pixelOn, searchOn } from './sharpness.ts';
 import { tilesUpTo } from './tiles.ts';
@@ -126,10 +126,16 @@ function globeRead(
 ): GlobeRead {
   const { outside, gone, at, radius, axes } = ball;
   const read = (found: LayerFound) => layerRead(picture, ball, found, halvedOf.get(found) ?? 0);
-  const [below] = layers.filter(({ shown }) => isPicture(shown)).flatMap(read);
+  const fromAbove = layers
+    .filter(({ shown }) => isPicture(shown))
+    .flatMap((found): PictureSeen[] => {
+      const come = comeIn(found.shown, outside, picture.date);
+      return come > 0 ? read(found).map((seen) => ({ ...seen, ...(come < 1 && { come }) })) : [];
+    });
+  const [seen] = fromAbove;
   const drawn = layers.filter(({ shown }) => !isPicture(shown)).flatMap(read);
   return {
-    globe: { of: outside.id, gone, at, radius, axes, ...(below && { picture: below }), layers: drawn },
+    globe: { of: outside.id, gone, at, radius, axes, ...(seen && { picture: seen }), layers: drawn },
     isWhole: drawn.every(({ tiles }) => tiles.every(({ shown }) => shown)),
     directories,
   };
@@ -149,6 +155,7 @@ function layerRead(
     halved,
     date,
     grows: shown.layer.change === 'grows',
+    isPicture: isPicture(shown),
     isHeld: (page) => asked.isHeld(page),
     hold: (page) => asked.held.add(page),
   });
