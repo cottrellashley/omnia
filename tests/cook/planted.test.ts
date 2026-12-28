@@ -251,6 +251,7 @@ describe.each(WORLDS)('in the tiles of world %s', (name) => {
         of,
         name: part,
         finest,
+        pieces: undefined,
       })) {
         const others = entries.map((entry): TileEntry => {
           if (!changing.has(entry.layer)) return entry;
@@ -295,7 +296,12 @@ describe('in the tiles of the small world', () => {
 
   /** The first tile of a level that has a page, as the directory speaks of it when nothing is left out in time. */
   async function tileAt(level: number): Promise<TileEntry> {
-    const pages = await tilePagesOf(world.directory, { of, name: 'ground', finest: 5 });
+    const pages = await tilePagesOf(world.directory, {
+      of,
+      name: 'ground',
+      finest: 5,
+      pieces: undefined,
+    });
     const entries = pages.flatMap(({ entries = [] }) => entries);
     const found = entries.find(({ tile, cuts, halved }) => {
       return tile.level === level && halved === 0 && cuts.some((cut) => 'page' in cut);
@@ -581,7 +587,7 @@ test('a page that only a stand-in names, and that is not there, is found', async
   ]);
 });
 
-test('a tile that is too heavy for a steady zoom is found, with its date', async () => {
+test('tiles that are too heavy for a steady zoom are found, with their date', async () => {
   const world = await cooked(smallWorld());
   const tile = { face: 0, level: 0, x: 0, y: 0 };
   const address = { holds: 'tiles', of: 'block:small/globe', part: 'ground', tile } as const;
@@ -589,16 +595,18 @@ test('a tile that is too heavy for a steady zoom is found, with its date', async
     return entries.map((entry) => ({
       ...entry,
       cuts: entry.cuts.map((cut) =>
-        'page' in cut && entry.tile.level === 2 ? { ...cut, bytes: 13_000 } : cut,
+        'page' in cut && entry.tile.level === 2 ? { ...cut, bytes: 400_000 } : cut,
       ),
     }));
   });
   // On its way from one key to the next a tile needs the pages of both.
   expect(await faultsIn(world.world, heavy.shelf)).toEqual([
     [
-      'A tile of the map "ground" of "block:small/globe" takes 26.0 KB over the line, all its layers together.',
-      '  A steady zoom leaves room for about 24.0 KB. It is tile 2, 2 of face 0',
-      '  at level 2, on 1200-07-02 00:00:00. Its heaviest layer is "land", with 26.0 KB.',
+      'A picture of the map "ground" of "block:small/globe" can need 800.0 KB over the line for one level, all its layers together.',
+      '  A steady zoom leaves room for about 720.0 KB, which is 24.0 KB for each of 30 tiles.',
+      '  That is what one tile takes at level 2 on 1200-07-02 00:00:00.',
+      '  The heaviest tile of all takes 800.0 KB. It is tile 2, 2 of face 0 at level 2,',
+      '  on 1200-07-02 00:00:00. Its heaviest layer is "land", with 800.0 KB.',
       '  Give the map fewer layers, or simpler outlines there.',
     ].join('\n'),
   ]);

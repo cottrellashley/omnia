@@ -1,6 +1,7 @@
 import type { TileEntry } from '../../contract/directory.ts';
 import type { Tile } from '../../contract/tiles.ts';
-import type { ExactDate } from '../../contract/time/dates.ts';
+import type { MapPiece } from '../../contract/tiles-by-date.ts';
+import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import { notchAt } from '../../contract/time/notches.ts';
 import { wordOf } from '../map/entries.ts';
 
@@ -43,13 +44,71 @@ function bytesOn(entries: readonly TileEntry[], date: ExactDate): number {
   return entries.reduce((sum, entry) => sum + bytesOf(entry, date), 0);
 }
 
-/** What one entry needs on a date: one page, or two where one goes over into the next. */
+/** What one entry needs on a date. */
 function bytesOf({ cuts }: TileEntry, date: ExactDate): number {
   const at = notchAt(
     cuts.map(({ from }) => from),
     date,
   );
+  return bytesAt(cuts, at);
+}
+
+/** What serves from a cut up to the next: one page, or two where the one goes over into the other. */
+function bytesAt(cuts: TileEntry['cuts'], at: number): number {
   const [cut, next] = [cuts[at], cuts[at + 1]];
   const ofPage = (cut: TileEntry['cuts'][number] | undefined) => (cut && 'page' in cut ? cut.bytes : 0);
   return ofPage(cut) + (cut?.blends ? ofPage(next) : 0);
+}
+
+/** What one picture needs of a map at one level and on one date, if it shows the heaviest tiles that there are. */
+export interface Sight {
+  readonly level: number;
+  readonly date: ExactDate;
+  readonly bytes: number;
+  /** How many tiles that is: as many as a picture shows, or all of the level where it has fewer that need a page. */
+  readonly tiles: number;
+}
+
+/** Some pages of the directory for the tiles of a map, each with the dates that it speaks of. */
+type TilesOnDates = Pick<MapPiece, 'from' | 'to'> & { readonly entries?: readonly TileEntry[] | undefined };
+
+/** The heaviest sight of a map, where a picture shows so many tiles. No picture of it needs more of any level. */
+export function heaviestSight(pages: readonly TilesOnDates[], inView: number): Sight | undefined {
+  const changes = pages.flatMap(({ entries = [], from, to }) => {
+    return entries.flatMap((entry) => (entry.halved === 0 ? changesIn(entry, from, to) : []));
+  });
+  let heaviest: Sight | undefined;
+  for (const [level, ofLevel] of Map.groupBy(changes, ({ tile }) => tile.level)) {
+    const now = new Map<string, number>();
+    const inOrder = ofLevel.sort((a, b) => compareDates(a.date, b.date));
+    for (const [at, { tile, date, bytes }] of inOrder.entries()) {
+      const word = wordOf(tile);
+      now.set(word, (now.get(word) ?? 0) + bytes);
+      const next = inOrder[at + 1];
+      if (next && compareDates(next.date, date) === 0) continue;
+      const shown = [...now.values()].filter((bytes) => bytes > 0).sort((a, b) => b - a);
+      const most = shown.slice(0, inView);
+      const together = most.reduce((sum, bytes) => sum + bytes, 0);
+      if (together > (heaviest?.bytes ?? 0)) heaviest = { level, date, bytes: together, tiles: most.length };
+    }
+  }
+  return heaviest;
+}
+
+/** By how many bytes more or less a tile weighs from some dates on. */
+interface Change extends Pick<Weight, 'tile' | 'date' | 'bytes'> {}
+
+/** When an entry begins to need some bytes, and when it no longer does, within the dates that its page speaks of. */
+function changesIn({ tile, cuts, end }: TileEntry, from?: ExactDate, to?: ExactDate): Change[] {
+  return cuts.flatMap((cut, at): Change[] => {
+    const bytes = bytesAt(cuts, at);
+    const start = from && compareDates(cut.from, from) < 0 ? from : cut.from;
+    const next = cuts[at + 1]?.from ?? end;
+    const stop = to && compareDates(to, next) < 0 ? to : next;
+    if (bytes === 0 || compareDates(start, stop) >= 0) return [];
+    return [
+      { tile, date: start, bytes },
+      { tile, date: stop, bytes: -bytes },
+    ];
+  });
 }

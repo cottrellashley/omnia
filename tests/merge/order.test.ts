@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'vitest';
-import { type Asking, goBefore, MINUTES_OF_A_TURN } from '../../tools/merge/order.ts';
+import { type Asking, goBefore, MINUTES_TO_MERGE } from '../../tools/merge/order.ts';
 
 const NOW = new Date('2026-12-28T19:00:00Z');
 const minutesAgo = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000);
 
 function asking(number: number, more: Partial<Asking> = {}): Asking {
   const usual = { title: `Change ${number}`, isDraft: false, lines: 100, checks: 'green' } as const;
-  return { number, ...usual, pushed: minutesAgo(5), ...more };
+  return { number, ...usual, ready: minutesAgo(5), ...more };
 }
 
 const always = () => true;
@@ -47,13 +47,13 @@ describe('a larger one keeps nobody waiting', () => {
   test.each([
     ['if it is a draft', { isDraft: true }],
     ['if one of its checks failed', { checks: 'failed' }],
-    ['once its turn is over', { pushed: minutesAgo(MINUTES_OF_A_TURN) }],
+    ['once it has been green for some time', { ready: minutesAgo(MINUTES_TO_MERGE) }],
   ] as const)('%s', (_, more) => {
     expect(goBefore(own, [asking(3, { ...large, ...more })], NOW, always)).toEqual([]);
   });
 
-  test('and does so while its checks run', () => {
-    const running = asking(3, { ...large, checks: 'running' });
+  test('and does so while its checks run, however long they stand in line', () => {
+    const running = asking(3, { ...large, checks: 'running', ready: minutesAgo(60) });
     expect(goBefore(own, [running], NOW, always)).toEqual([running]);
   });
 });

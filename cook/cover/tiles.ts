@@ -59,7 +59,7 @@ export async function faultsInTiles(
     of: map.of,
     name: map.name,
     finest,
-    ...(pieces && { pieces }),
+    pieces,
   });
   const pages = read.map(({ from = lasts.from, to = lasts.to, ...page }) => ({
     ...page,

@@ -41,6 +41,15 @@ export interface Going {
 
 export const AT_REST: Going = { zoom: 0, hand: [0, 0] };
 
+/** What is known of the pictures that lie ahead. */
+export interface Ahead {
+  readonly going: Going;
+  /** How many ms it takes until a page that is asked for now can be drawn. */
+  readonly wait: number;
+  /** The view at which a flight ends that is under way. */
+  readonly end?: View | undefined;
+}
+
 /**
  * The view so many ms from now. Where the whole grows meanwhile, a view that shows most of it goes along. A view that
  * stands still stays the same one, and so does one of which it is not known yet what it is about, because no move of it is
@@ -59,15 +68,30 @@ export function viewAfter(known: Known, view: View, window: Window, { zoom, hand
  * The pages to ask for next. Whoever loads takes as many as the line has room for, and starts anew as the view moves on
  * or as a page of the directory comes. At a `pause` it may stop, and go on from there after the next picture.
  *
- * `wait` is how many ms it takes until a page that is asked for now can be drawn. `isComing` says whether a page is here
- * or on its way. It is asked about every page that is wanted, in the order in which they matter. So whoever answers can
- * count a page that is here as used, and can stop once the pages asked about fill the room.
+ * `isComing` says whether a page is here or on its way. It is asked about every page that is wanted, in the order in which
+ * they matter. So whoever answers can count a page that is here as used, and can stop once the pages asked about fill the
+ * room.
+ *
+ * Where a flight ends is known from its first picture on. So the pages of that view, and of the wider ones over which the
+ * eye comes in, are asked for in turn with those of the pictures on the way.
  */
 export function* nextPages(
   known: Known,
   view: View,
   window: Window,
-  { going, wait }: { readonly going: Going; readonly wait: number },
+  { going, wait, end }: Ahead,
+  isComing: (page: Need) => boolean,
+): Generator<Need | 'pause', void> {
+  const onTheWay = pagesAhead(known, view, window, { going, wait }, isComing);
+  if (!end) return yield* onTheWay;
+  yield* inTurn([pagesAhead(known, end, window, { going: AT_REST, wait: 0 }, isComing), onTheWay]);
+}
+
+function* pagesAhead(
+  known: Known,
+  view: View,
+  window: Window,
+  { going, wait }: Ahead,
   isComing: (page: Need) => boolean,
 ): Generator<Need | 'pause', void> {
   const outlook = outlooksOn(known, window);

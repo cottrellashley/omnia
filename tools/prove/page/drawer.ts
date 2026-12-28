@@ -33,14 +33,19 @@ interface OnChip {
   readonly stays?: FacesOfPage & { readonly cover: CoverOnPage; readonly crowds: CrowdsInSlot };
 }
 
-/** Opens a chip and builds all that draws. Pictures can go to the canvas, or to any texture of the same format. */
+/**
+ * Builds all that draws, on a chip of its own or on one that is open already. That one builds nothing a second time that
+ * another drawing on it has. Pictures can go to the canvas, or to any texture of the same format.
+ */
 export async function openDrawer(
   canvas: HTMLCanvasElement,
   { style, ...others }: How = {},
   tell: (times: PictureTimes) => void = () => {},
+  opened?: Chip,
 ): Promise<Drawer> {
-  const chip = await openChip();
-  chip.device.addEventListener('uncapturederror', ({ error }) => console.error(error.message));
+  // Each drawing keeps count of what it holds on its own.
+  const chip = opened ? { ...opened, held: new Map<string, number>() } : await openChip();
+  if (!opened) chip.device.addEventListener('uncapturederror', ({ error }) => console.error(error.message));
   const format = navigator.gpu.getPreferredCanvasFormat();
   const context = canvas.getContext('webgpu') as GPUCanvasContext;
   context.configure({ device: chip.device, format, viewFormats: [shownAs(format)], alphaMode: 'opaque' });

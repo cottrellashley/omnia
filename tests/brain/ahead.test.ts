@@ -50,16 +50,24 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   const { present, ruler } = world.release;
 
   /** All the pages that are given while none of them comes, in order. */
-  function given(held: Held, view: View, going: Going): Need[] {
-    const asked: Need[] = [];
+  function given(held: Held, view: View, going: Going, end?: View): Need[] {
+    return inParts(held, view, going, end).flat();
+  }
+
+  /** The same, from each pause to the next one. */
+  function inParts(held: Held, view: View, going: Going, end?: View): Need[][] {
+    const parts: Need[][] = [[]];
     let now = held;
     const isComing = (page: Need) => isIn(now, page);
-    for (const page of nextPages(knownIn(block, held), view, WINDOW, { going, wait: WAIT }, isComing)) {
-      if (page === 'pause') continue;
-      asked.push(page);
+    for (const page of nextPages(knownIn(block, held), view, WINDOW, { going, wait: WAIT, end }, isComing)) {
+      if (page === 'pause') {
+        parts.push([]);
+        continue;
+      }
+      parts.at(-1)?.push(page);
       now = withAll(now, [page]);
     }
-    return asked;
+    return parts;
   }
 
   /** Loads all that is asked for and starts anew when it has come, until there is nothing more to ask for. */
@@ -187,6 +195,32 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       expect(isOfMap).toEqual(isOfMap.toSorted((a, b) => Number(a) - Number(b)));
       expect(new Set(next.map((page) => JSON.stringify(page))).size).toBe(next.length);
     }
+  });
+
+  test('on a flight, every other page is one of the view at which it ends', () => {
+    const lots = lotsOf(world, 107n);
+    let count = 0;
+    for (let at = 0; at < 60; at += 1) {
+      const [{ view, going }, end] = [onTheMove(lots), afterClick(lots)];
+      // What the directory says is held, as far as it is of these pictures. So their tiles are asked for.
+      const { directory } = loaded(end, AT_REST, loaded(view, going).held).held;
+      const held: Held = { ...NOTHING_HELD, directory };
+      const flight = given(held, view, going, end);
+      const [there = []] = inParts(held, end, AT_REST);
+      const [onTheWay = []] = inParts(held, view, going);
+      const ofBoth = Math.min(there.length, onTheWay.length);
+      const isOfEnd = (page: Need) => there.some((one) => JSON.stringify(one) === JSON.stringify(page));
+      for (let many = 1; many <= ofBoth; many += 1) {
+        expect(flight.slice(0, 2 * many).filter(isOfEnd).length).toBeGreaterThanOrEqual(many);
+      }
+      // And nothing is lost, neither of the pictures on the way nor of the last one.
+      const all = withAll(held, flight);
+      for (const page of [...given(held, end, AT_REST), ...given(held, view, going)]) {
+        expect(isIn(all, page)).toBe(true);
+      }
+      count += ofBoth;
+    }
+    expect(count).toBeGreaterThan(500);
   });
 
   test('the pages of a map come in the order that is written in D-0066, picture by picture', () => {

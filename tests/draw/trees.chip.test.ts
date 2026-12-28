@@ -5,11 +5,12 @@ import type { Pair } from '../../contract/places.ts';
 import { compassAt, type Offset, pairOf, wayTo } from '../../contract/plane.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
-import { type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
+import type { PinnedBrowser } from '../../tools/browser/browser.ts';
 import { coarser, cooked } from '../cook/cooked.ts';
 import { type Laid, laidIn } from '../cook/laid.ts';
 import { tinyWorld } from '../worlds/worlds.ts';
 import { type DrawnWorld, openDrawing } from './drawn.ts';
+import { startBrowser } from './kept.ts';
 
 /*
  * The trees of a town in a picture that looks straight down on them. Two pictures are laid over each other that differ in

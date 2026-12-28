@@ -3,8 +3,9 @@ import { PNG } from 'pngjs';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import type { AxesSeen, Plan, Spot } from '../../engine/plan/plan.ts';
 import { colourOfLook } from '../../kit/looks/looks.ts';
-import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
+import type { OpenPage, PinnedBrowser } from '../../tools/browser/browser.ts';
 import { ballAt, ballWith, lampAt, planByHand, SIDE } from './by-hand.ts';
+import { startBrowser } from './kept.ts';
 
 /* What whole bodies look like from space, drawn on the software chip. */
 
