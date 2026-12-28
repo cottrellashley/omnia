@@ -265,6 +265,22 @@ describe('a listener', () => {
     ]);
   });
 
+  test('that falls behind hears of all that was done, and can answer what it hears', async () => {
+    const page = madeUpPage();
+    const engine = open(page);
+    const heard = listen(engine);
+    await settled();
+    for (const zoom of [2, 3, 4]) engine.act({ zoom });
+    const [worker] = page.workers;
+    // The page is held meanwhile.
+    worker?.tells(shown(1, { done: [1] }), shown(2, { done: [2, 3] }), shown(3), shown(4));
+    await settled();
+    expect(heard).toEqual([shown(4, { done: [1, 2, 3] })]);
+    engine.act({ zoom: 0.5 }, heard[0] as Shown);
+    await settled();
+    expect(worker?.told.at(-1)).toEqual({ action: { zoom: 0.5 }, number: 4, answers: 4 });
+  });
+
   test.for(NEXT)(
     'that holds the page itself hears the last picture next, and so do all the others, where the next message is %s',
     async (next) => {

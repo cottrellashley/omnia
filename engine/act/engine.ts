@@ -44,8 +44,8 @@ export function openEngine(place: HTMLElement, { release, view }: Wanted): Engin
   const listeners = makeListeners();
   /** What was asked for and is neither done nor refused yet, by its number. */
   const asked = new Map<number, Asked>();
-  /** The pictures that this engine told of. */
-  const ours = new WeakSet<Shown>();
+  /** The views of the pictures that this engine told of. Each notice has one of its own. */
+  const ours = new WeakSet<View>();
   let last: Shown | undefined;
   let count = 0;
   let isLost = false;
@@ -73,7 +73,7 @@ export function openEngine(place: HTMLElement, { release, view }: Wanted): Engin
     count += 1;
     const number = count;
     const reading: Reading<Action> =
-      answers && !ours.has(answers) ? { faults: NOT_OURS } : read(action, given);
+      answers && !ours.has(answers.view) ? { faults: NOT_OURS } : read(action, given);
     const { value, faults } = reading;
     if (faults) {
       // Whoever opens an engine can only listen to it afterwards, so no answer comes at once.
@@ -99,7 +99,7 @@ export function openEngine(place: HTMLElement, { release, view }: Wanted): Engin
   function hear(notice: Notice): void {
     if ('view' in notice) {
       for (const number of notice.done) asked.delete(number);
-      ours.add(notice);
+      ours.add(notice.view);
       last = notice;
     }
     if ('refused' in notice) asked.delete(notice.number);

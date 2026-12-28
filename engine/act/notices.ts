@@ -14,7 +14,7 @@ export interface Opened {
 
 /**
  * What one picture shows. It leaves after the picture. Whoever falls behind gets the last one, and none of those that
- * lay between.
+ * lay between. What was done in those is named in the last one as well, so that everybody hears what became of an action.
  */
 export interface Shown {
   /**

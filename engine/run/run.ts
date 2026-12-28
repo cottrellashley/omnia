@@ -46,11 +46,18 @@ function runVisit(port: MessagePort, { first, size: opened, picture }: Opening, 
       turn(time);
     } catch (error) {
       // Nothing of it was done, and whoever asked is not to wait for it. The next turn starts from where the last one was.
-      for (const { action, number } of asked) tell({ refused: action, number, why: [] });
+      letGo(asked);
       asked = [];
+      // What waited for a page may be what broke, and it would break each turn from now on.
+      if (parts.release) letGo(visit.waits);
+      if (parts.release) visit = { ...visit, waits: [] };
       throw error;
     }
   });
+
+  function letGo(given: readonly Asked[]): void {
+    for (const { action, number } of given) tell({ refused: action, number, why: [] });
+  }
 
   function turn(time: PictureTime): undefined {
     const hasNews = parts.takeIn();

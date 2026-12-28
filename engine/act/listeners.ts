@@ -47,9 +47,9 @@ export function makeListeners(): Listeners {
       last[sort] = notice;
       for (const listener of listeners) {
         const { waiting } = listener;
-        const older = waiting.findIndex((other) => sort === 'shown' && sortOf(other) === sort);
-        if (older >= 0) waiting.splice(older, 1);
-        waiting.push(notice);
+        const missed = waiting.findIndex((other) => 'view' in notice && 'view' in other);
+        if (missed >= 0) waiting.push(inPlaceOf(waiting.splice(missed, 1)[0] as Shown, notice as Shown));
+        else waiting.push(notice);
       }
       void serve();
     },
@@ -120,6 +120,11 @@ export function makeListeners(): Listeners {
       if (!hadWaited) rings += 1;
     }
   }
+}
+
+/** A picture for a listener that never hears of the one before it. Whatever that one was the first to show is named too. */
+function inPlaceOf(missed: Shown, shown: Shown): Shown {
+  return missed.done.length > 0 ? { ...shown, done: [...missed.done, ...shown.done] } : shown;
 }
 
 function sortOf(notice: Notice): Sort {

@@ -75,14 +75,11 @@ function start({ opening = {}, parts = {}, show = () => 'all', ...waits }: Setti
       return show(view, window);
     },
   });
-  // The getters of the oracles have to stay what they are.
-  const made = Object.create(
-    oracles,
-    Object.getOwnPropertyDescriptors({
-      moved: (isMoving: boolean, hasJumped: boolean) => moved.push([isMoving, hasJumped]),
-      ...parts,
-    }),
-  ) as Parts;
+  // The release is not here at first, so whoever gives it has to be asked each time.
+  const made: Parts = Object.create(oracles, {
+    moved: { value: (isMoving: boolean, hasJumped: boolean) => moved.push([isMoving, hasJumped]) },
+    ...Object.getOwnPropertyDescriptors(parts),
+  });
   runEngine(port as unknown as MessagePort, () => made);
   says({ opening: { release: '', size: SIZE, first: [], picture: 0, ...opening } });
   return {
@@ -274,6 +271,50 @@ describe('where something breaks', () => {
     expect(engine.refresh(5)).toEqual([]);
     engine.says({ action: { zoom: 0.5 }, number: 3 });
     expect(engine.refresh()).toMatchObject([{ view: { width: FIRST.width / 2 }, done: [3] }]);
+  });
+
+  test('what waited for its page and then breaks each turn is let go of, and the engine goes on', () => {
+    const { chosen, ...moves } = movesIn(ONE);
+    const engine = start({
+      way: 3,
+      parts: {
+        moves: {
+          ...moves,
+          chosen(view, id) {
+            if (id === 'block:one/town') throw new Error('The brain broke.');
+            return chosen(view, id);
+          },
+        },
+      },
+    });
+    engine.refresh();
+    engine.says({ action: { choose: 'block:one/town' }, number: 1 });
+    expect(engine.refresh(3)).toEqual([]);
+    expect(engine.refresh(5)).toMatchObject([{ number: 1, why: [] }]);
+    expect(engine.reported).toEqual([new Error('The brain broke.')]);
+    engine.says({ action: { zoom: 0.5 }, number: 2 });
+    expect(engine.refresh()).toMatchObject([{ view: { width: FIRST.width / 2 }, done: [2] }]);
+  });
+
+  test('a link that waits for the root is still opened where something breaks before the root is here', () => {
+    let turns = 0;
+    const engine = start({
+      opening: { first: [{ action: { open: { ...FIRST, width: 2e7 } }, number: 1 }] },
+      parts: {
+        takeIn() {
+          turns += 1;
+          if (turns === 2) throw new Error('A page is not sound.');
+          return turns === 4;
+        },
+        get release() {
+          return turns < 4 ? undefined : ONE.release;
+        },
+        wayTo: (id) => wayTo(ONE, id),
+      },
+    });
+    expect(engine.refresh(3)).toEqual([]);
+    expect(engine.reported).toHaveLength(1);
+    expect(shownIn(engine.refresh())).toMatchObject([{ view: { width: 2e7 }, done: [1] }]);
   });
 
   test('each action is answered once, also where a turn breaks after its picture', () => {
