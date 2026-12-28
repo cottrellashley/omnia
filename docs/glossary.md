@@ -54,7 +54,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 
 | Word | Means |
 |---|---|
-| A view | The whole state of where a person is: the release, what is chosen, what is picked, what the pin follows, the angles, what a click or a drag left over, what a click has kept, the width, the date, the pace, the layers and the marks |
+| A view | The whole state of where a person is: the release, what is chosen, what is picked, what the pin follows, the angles and how high the place under the eye lies, what a click or a drag left over, what a click has kept, the width, the date, the pace, the layers and the marks |
 | Chosen | The one thing the view is about |
 | Picked | The thing that was clicked, and is not chosen yet. It has a ring and its name. The first step in chooses it |
 | The pin | Where the chosen thing is at the date, or the place on its ground that the view has taken up |
@@ -70,13 +70,15 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A flight | A zoom and a turn that the engine does for a person, from one thing to another or to a width of the ruler |
 | The flow of time of a thing | A short list of dates with a pace at each, which counts until a person sets a pace |
 | The width | The length of the short side of the picture, in metres, measured in the middle of the picture. Over a ball that is on the side that faces the eye, and over a chosen thing on its ground at the height of that thing |
-| The ruler | The fixed range of widths, from the Planck length to the observable universe |
+| The ruler | The range of widths, from the Planck length to the observable universe. On each date it ends where that did then |
 | The tilt | How far the eye leans back over the ground: not at all from afar, and 45 degrees close in, where it stays |
 | The heading | The way on the ground that is up in the picture. Each piece of ground has one, and nobody turns it by hand. Far from any of them it is north |
 | A frame | What the two angles are measured against: the stars, the ground of a body, or a sample |
 | Up | The line that the ground of a thing turns about, toward its north. Each centre has its own |
 | The join | The width at which the ground of a body comes in front of the stars. It is 45 times the radius of the body |
-| A lean | How far the up of a thing is tipped over from that of its parent, and toward which longitude. The lean of the eye is the tilt |
+| A lean | How far the up of a thing or of an orbit is tipped over, and toward which longitude. It is counted from the axes of the parent, or from an orbit. The lean of the eye is the tilt |
+| The eccentricity of an orbit | How far it is from a circle: 0 for one, and nearly 1 for that of a comet. A thing comes nearer by this share of the radius, and goes as much further out |
+| Noon | An instant at which the lamp that a ground goes round stands over its longitude 0. A day of that ground goes from one noon to the next |
 | The date | An exact instant: a day number, and the nanoseconds since the start of that day |
 | A span | A length of time. A recipe gives one by its first and its last date |
 | A stretch | A piece of the line of time. Its first instant belongs to it, and its end does not |
@@ -110,14 +112,15 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A page | One unit of prepared data that can be fetched and unpacked alone. A page of content is named by the hash of what it holds, and a page of the directory by the hash of its address |
 | An address | What a page of the directory speaks of: the release, and a thing, some tiles or a piece of an index in it |
 | A notch | One of the dates that a page speaks of, in order. What the page holds names a date by the count of its notch |
-| A pack | A file that holds many pages, read by byte range. Not used in milestone 1 |
+| A pack | A piece of ground that was cooked beforehand, such as a whole city: its finished pages in one file, with a light recipe of that ground. The build of the page unpacks it |
+| The key of a pack | What says which cook a pack fits. It is the hash of what that cook makes of a small sample |
 | The directory | What says where every page is |
 | An index | A list in the directory that goes by dates, or by letters. It lies in pieces, and the first of them holds what ranks highest |
 | The brain | The part that turns a view into a plan. It runs with no graphics chip |
 | A plan | What to draw for one picture, as a value that can be saved and drawn again |
 | The loader | The part that fetches pages, checks them, and fills the room |
 | A fetcher | A worker of the loader that fetches pages, checks them and unpacks them |
-| A source | Where a fetcher gets its pages from. Files today, and packs perhaps later |
+| A source | Where a fetcher gets its pages from. Files today, and perhaps parts of a larger file later |
 | Under way | Said of a page that was asked for and is not here yet |
 | A wish | A page that a move of the view needs and that is not here. It is asked for first |
 | The gauge | The part of the loader that learns from the pages that come how many bytes may be under way at once |
@@ -135,7 +138,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A grid | Numbers in rows, one for each pixel of a tile. Each says how far the pixel lies from the nearest outline |
 | A cut | A date from which another page serves a tile, or none has to |
 | A brick | A small cube of a cloud, held on the chip. A pile of bricks is the one block on the chip that holds them all |
-| A key | The state of something at one date, between which the chip blends |
+| A key | The state of something at one date. What lies between two of them is blended on the chip, or worked out by the brain |
 | A band | A range of levels over which the drawing of a place stays the same drawing |
 | A stay | One thing that stands at one place on the ground, from its start to its end. It is a copy of a model, or has a shape of its own. The house that is built where another stood is another stay |
 | A crowd | All of one sort that is on a piece of ground by the many, such as its trees, its cars or its people. None of them can be chosen, and where each of them is follows from the date |

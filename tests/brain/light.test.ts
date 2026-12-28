@@ -12,11 +12,13 @@ import { choose } from '../../engine/brain/moves.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import type { Here } from '../../engine/brain/round.ts';
 import { UPRIGHT, type Vector } from '../../engine/brain/vectors.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
 import { whatExists } from '../oracles/exists.ts';
 import { shownInFront } from '../oracles/front.ts';
-import { ballAt } from '../oracles/ground.ts';
-import { middleOf } from '../oracles/pin.ts';
+import { ballAt, thingIn } from '../oracles/ground.ts';
+import { lengthOf, middleOf } from '../oracles/pin.ts';
 import { toNumber } from '../oracles/precise.ts';
+import { subtract } from '../oracles/vectors.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { blockOf, knownIn, withoutOthers } from './known.ts';
 import { type Chances, chances, flattened, lotsOf, WINDOW } from './views.ts';
@@ -41,7 +43,7 @@ function hereOf({ thing, at, radius, watts }: TestBall): Here {
   } as unknown as Outside;
   const light = watts === undefined ? {} : { light: { watts, kelvin: 5800 } };
   const phase: Phase = { radius, look: 'plain', material: 'rock', surface: 'stable', ...light };
-  const ball = { phase, share: 1, radius, ...light };
+  const ball = { phase, share: 1, radius, flat: 0, ...light };
   const seen = { width: 1, widthRound: 1, share: 1, out: 1, shown: 1, whirl: 0 };
   return { outside, fixed: { axes: UPRIGHT, distance: 0 }, at, ball, ...seen };
 }
@@ -236,7 +238,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
           chosen: on,
           pin: { follows: 'body' },
           angles: { stars: lots.side() },
-          width: radius * 10 ** lots.between(0, 2),
+          width: Math.min(radius * 10 ** lots.between(0, 2), outFrom(of, date)),
           date,
           pace: STILL,
           layers: [],
@@ -264,6 +266,13 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     expect(count).toBeGreaterThan(10);
     expect(Math.min(outside, clear)).toBeGreaterThan(3);
   });
+
+  /** From so near on, a body has come out of the mark of what it goes round, wherever on its round it is. */
+  function outFrom(id: Id, date: ExactDate): number {
+    const { parent = id } = thingIn(world, id);
+    const apart = lengthOf(subtract(middleOf(world, id, date), middleOf(world, parent, date)));
+    return apart > 0n ? (limits.pictures.groundJoin.atRadii / 4) * toNumber(apart) : Number.POSITIVE_INFINITY;
+  }
 
   /** Whether a thing lies on the way to another, or beside that way. */
   function isKnownFrom(id: Id, other: Id): boolean {

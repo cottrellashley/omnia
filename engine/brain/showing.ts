@@ -35,6 +35,8 @@ export interface Sides {
   readonly stars: Pair;
   /** Where the ground is in front in a view: the pair that names the place under the eye. */
   readonly ground?: Pair;
+  /** How high that place lies, where it lies over the ball or under it. */
+  readonly height?: number;
 }
 
 /** A shift by less than this counts for nothing, in widths of the picture. It is a millionth of a pixel. */
@@ -60,11 +62,21 @@ const FURTHEST = 1e9;
 /**
  * The sides that a picture is seen from, as another view counts them. Over the ground that this view has in front, the eye
  * may lean by an angle of its own: by as much of it as the picture is flat. So its pair names the place from which that eye
- * sees the picture as it stands.
+ * sees the picture as it stands. The place lies as high as the middle of the picture does.
  */
 export function sidesFor(known: Known, view: View, picture: Stand): Sides | undefined {
   const stand = standOf(known, view);
-  return stand && sidesOf(known, view, aboveFor(stand.tilt * flatWith(picture.perspective), picture));
+  const sides = stand && sidesOf(known, view, aboveFor(stand.tilt * flatWith(picture.perspective), picture));
+  const height = stand?.ground ? heightIn(picture, stand.ground.body) : 0;
+  return sides?.ground && height !== 0 ? { ...sides, height } : sides;
+}
+
+/**
+ * How high over the ball of a body the middle of a picture lies, in metres. A picture tells it where the ground of that body
+ * is in front, and has begun to rise. From further out all of it lies on the ball, and so does a place that is named there.
+ */
+export function heightIn({ ground }: Stand, body: Outside): number {
+  return ground && ground.body.id === body.id && ground.risen > 0 ? (ground.height ?? 0) : 0;
 }
 
 /** The eye of a picture before it leaned back, if it had leaned so far. */
@@ -127,6 +139,12 @@ function eyeAtJoin(known: Known, view: View, { above, left, fixed }: Stand): Axe
 /** A view with the pair that is given for its ground. */
 export function withGroundPair(view: View, ground: Pair): View {
   return { ...view, angles: { ...view.angles, ground } };
+}
+
+/** A view of which the place on the ground lies so high over the ball. */
+export function asHigh(view: View, height: number): View {
+  const { height: _, ...angles } = view.angles;
+  return { ...view, angles: { ...angles, ...(angles.ground && height !== 0 && { height }) } };
 }
 
 /** A view whose pin has let go of the place that it took up. It follows the chosen thing again. */

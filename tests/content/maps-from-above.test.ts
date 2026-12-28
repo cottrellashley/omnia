@@ -154,3 +154,45 @@ test('Triton stands on its head, with its pale south on top', () => {
   const rest = [-150, -90, -30, 30, 90, 150].map((lon) => light(at(lon, -45)));
   expect(Math.min(...cap)).toBeGreaterThan(Math.max(...rest) + 10);
 });
+
+test('the moons of Saturn are lit from the west on their maps, and have their great craters where they are', () => {
+  // The wall on the far side of a crater takes the light, and the one on the near side lies in shade.
+  for (const [body, name, near, far, lat] of [
+    ['mimas', 'Herschel', -130, -96, 1],
+    ['tethys', 'Odysseus', -150, -108, 33],
+  ] as const) {
+    const at = mapOf(body, 8);
+    expect(light(at(far, lat)), name).toBeGreaterThan(light(at(near, lat)) + 15);
+  }
+});
+
+test('one side of Dione, Rhea and Iapetus is the darker one', () => {
+  // The side that goes ahead has its middle at 90 degrees west, and the other one at 90 degrees east.
+  const [dione, rhea, iapetus] = [mapOf('dione', 8), mapOf('rhea', 8), mapOf('iapetus', 8)];
+  expect(light(dione(90, 0))).toBeLessThan(light(dione(-90, 0)) - 35);
+  expect(light(rhea(80, -25))).toBeLessThan(light(rhea(-80, -25)) - 20);
+  for (const lon of [-120, -90, -60]) {
+    expect(light(iapetus(lon, 0)), `${lon}`).toBeLessThan(light(iapetus(80, -25)) - 60);
+  }
+});
+
+test('Enceladus is the whitest of the moons of Saturn', () => {
+  const mean = (body: string) => {
+    const at = mapOf(body, 8);
+    const places = [-150, -90, -30, 30, 90, 150].flatMap((lon) =>
+      [-50, 0, 50].map((lat) => light(at(lon, lat))),
+    );
+    return places.reduce((a, b) => a + b) / places.length;
+  };
+  const others = ['mimas', 'tethys', 'dione', 'rhea', 'iapetus'].map(mean);
+  expect(mean('enceladus')).toBeGreaterThan(Math.max(...others) + 10);
+});
+
+test('Charon has its dark red north, and Phobos its one large crater', () => {
+  const [charon, phobos] = [mapOf('charon', 8), mapOf('phobos', 8)];
+  const [red = 0, , blue = 0] = charon(0, 85);
+  expect(light(charon(0, 85))).toBeLessThan(light(charon(0, 0)) - 60);
+  expect(red).toBeGreaterThan(1.25 * blue);
+  // Stickney lies at 49 degrees west.
+  expect(light(phobos(-38, 1))).toBeGreaterThan(light(phobos(-60, 1)) + 25);
+});

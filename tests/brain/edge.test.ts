@@ -18,7 +18,7 @@ import limits from '../../limits/limits.json' with { type: 'json' };
 import { depthOfBall } from '../oracles/balls.ts';
 import { drawnAt, pictureOf, seenAt } from '../oracles/picture.ts';
 import { middleOf } from '../oracles/pin.ts';
-import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
+import { alwaysAt, tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { blockOf, finelyMapped, knownIn } from './known.ts';
 import { chances, lotsOf, sideWith, WINDOW } from './views.ts';
 
@@ -177,6 +177,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       wide,
       metre: 1e-6,
       gone: 1,
+      pictured: 1,
     };
     return { ball, view: { ...overMoon(1), chosen: planet, layers } };
   }
@@ -275,7 +276,7 @@ function withMoonCloseBy(world: World): {
   const things = world.things.map((thing) => {
     const { place } = thing;
     return thing.id === moon && place && 'orbit' in place
-      ? { ...thing, place: { orbit: { ...place.orbit, radius: apart } } }
+      ? { ...thing, place: { orbit: alwaysAt(apart, place.orbit) } }
       : thing;
   });
   return { world: { ...world, things }, planet, moon, apart };

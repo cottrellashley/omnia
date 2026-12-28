@@ -17,7 +17,7 @@
 
 **4. Nothing jumps on the way there.** While the pace grows from the first number to the second, a thing lingers more and more at the place where it comes to stand, and hurries through the far side. From half of the way on it only swings to and fro.
 
-**5. Time stops at a date that looks the same.** Each picture at speed has a landing: the nearest date at which a picture at rest shows the same hour, and the same day of the year. Whoever stops time comes to that date, and sees nothing move. It lies less than one round away of the slowest thing that stands still.
+**5. Time stops at a date that looks the same.** Each picture at speed has a landing: the nearest date at which a picture at rest shows the same hour, and the same day of the year. Whoever stops time comes to that date, and sees nothing move. It lies less than one round away of the slowest thing that stands still. The pause is as long as the speed needs to go down evenly to nothing right on that date, from 0.3 up to some 2 seconds. A shorter one would have to jump there, and a longer one would let the light swing round while time comes to rest.
 
 A recipe may name a look of its own for speed (`fast look`). The engine does not draw one yet, and does by the rules above whatever it says.
 
@@ -51,10 +51,11 @@ All of this follows from the date, the pace and the width. The line of time alwa
 ## What it changes
 
 - `docs/design.md`: "When time runs too fast to show". `docs/limits.md`: three rows under "Fast time, and flashing". `docs/look.md`: "When time runs". `docs/vision.md`: "Time at every scale".
-- In the code: `engine/brain/rounds.ts` says where on its round something is drawn, and `engine/brain/racing.ts` holds the hour and the landing. The even ring is in `engine/stages/system`.
+- In the code: `engine/brain/rounds.ts` says where on its round something is drawn, `engine/brain/racing.ts` holds the hour and the landing, and `engine/brain/stopping.ts` brings time to rest there. The even ring is in `engine/stages/system`.
 
 ## How it is tested
 
 - `tests/brain/racing.test.ts`, on both tiny worlds. It is the same hour at any speed. No light rises and falls more than three times a second, at any pace, on or back. Nothing jumps as the pace grows, or where a ground comes in front. What has become a ring is the same at every date. A stop at the landing moves nothing.
+- `tests/brain/stopping.test.ts`: a pause ends right on a landing, on both tiny worlds, and its speed never jumps on the way.
 - `tests/draw/system.test.ts`: an even ring gives as much light in all as the trail.
 - Gate 12 and gate 18.

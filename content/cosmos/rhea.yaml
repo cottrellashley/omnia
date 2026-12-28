@@ -1,0 +1,200 @@
+# Rhea as an eye would see it, from the pictures of Cassini and Voyager. Its colours are ours.
+# `tools/bodies` has drawn its sheets, and `npm run fold` has made them light enough to lie here.
+
+source: block:cosmos/cassini-rhea
+title: Rhea Cassini - Voyager Global Mosaic 417m
+by: NASA, JPL, Space Science Institute, and T. Roatsch and others at the German Aerospace Center (DLR)
+link: https://astrogeology.usgs.gov/search/map/rhea_cassini_voyager_global_mosaic_417m
+licence: In the public domain. Its page asks to name the makers
+credit: "Mosaic of Rhea: NASA/JPL/Space Science Institute, DLR"
+
+---
+part: map on a globe
+name: from above
+of: block:cosmos/rhea
+detail: 1171
+life: { start: { year: -4000000000, doubt: 400000000 } }
+picture:
+  sheets:
+    - {
+        face: 0,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: rhea/0-0.folded,
+        folded hash: a172c168a7cb32807c712b885ca4e9ac,
+      }
+    - {
+        face: 1,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: rhea/0-1.folded,
+        folded hash: 5c68d9c4e5be1f3a23f5a3518a0fca18,
+      }
+    - {
+        face: 2,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: rhea/0-2.folded,
+        folded hash: 09aecc7572819fad7bb4efb2ed69dbe4,
+      }
+    - {
+        face: 3,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: rhea/0-3.folded,
+        folded hash: 2284acbd0b97248ceb0e36c1bdde6099,
+      }
+    - {
+        face: 4,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: rhea/0-4.folded,
+        folded hash: 269328d1da8929e9ec6f69dd794f0415,
+      }
+    - {
+        face: 5,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: rhea/0-5.folded,
+        folded hash: 08a5a04b11deadf1e947e0d86e7c4bbc,
+      }
+    - {
+        face: 0,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: rhea/1-0.folded,
+        folded hash: 58b156bb37899d1e03a1e3ee3de86c2f,
+      }
+    - {
+        face: 1,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: rhea/1-1.folded,
+        folded hash: a40205331ab377d85eddd22cc3aeef0a,
+      }
+    - {
+        face: 2,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: rhea/1-2.folded,
+        folded hash: 7f08c6f5a7f56e7f96b9e76887f1f2ab,
+      }
+    - {
+        face: 3,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: rhea/1-3.folded,
+        folded hash: e7888a2f6ee617a6b3c875fe954e0ec7,
+      }
+    - {
+        face: 4,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: rhea/1-4.folded,
+        folded hash: 2f30db51793037fe3c253436ac86ab7d,
+      }
+    - {
+        face: 5,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: rhea/1-5.folded,
+        folded hash: f4de312449c1573312e8a4ce3684f9af,
+      }
+    - {
+        face: 0,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: rhea/2-0.folded,
+        folded hash: f89e180a399ee5e34946f36ba3e2aafb,
+      }
+    - {
+        face: 1,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: rhea/2-1.folded,
+        folded hash: d6df25d3b353960bdb3d00d5874ee307,
+      }
+    - {
+        face: 2,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: rhea/2-2.folded,
+        folded hash: 1305830ea5de8850691c99fc8fd3c913,
+      }
+    - {
+        face: 3,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: rhea/2-3.folded,
+        folded hash: cbe4204ae4ad4c3404fa00dcf738a3ba,
+      }
+    - {
+        face: 4,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: rhea/2-4.folded,
+        folded hash: dc34f297d9ba0b2c9aef09469c7d8761,
+      }
+    - {
+        face: 5,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: rhea/2-5.folded,
+        folded hash: 6517198fa1de6920c4ff703c50892069,
+      }
+evidence:
+  - { source: block:cosmos/cassini-rhea, sure: worked out }

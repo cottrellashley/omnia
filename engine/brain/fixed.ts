@@ -1,32 +1,28 @@
-import { reachAt } from '../../contract/growth.ts';
-import type { Outside } from '../../contract/outside.ts';
-import type { ExactDate } from '../../contract/time/dates.ts';
-import { dateOfTurn, goneRoundOn, type Rounds } from './rounds.ts';
-import type { Way } from './tree.ts';
-import { degreesRound } from './turns.ts';
 import {
   type Axes,
+  axesIn,
   into,
-  leaned,
-  lengthOf,
-  minus,
-  NO_WAY,
+  type OwnAxes,
   outOf,
-  times,
   turnedOnZ,
   UPRIGHT,
   type Vector,
-} from './vectors.ts';
+} from '../../contract/axes.ts';
+import { reachAt } from '../../contract/growth.ts';
+import { type OnOrbit, onOrbit } from '../../contract/orbits.ts';
+import type { Outside } from '../../contract/outside.ts';
+import type { ExactDate } from '../../contract/time/dates.ts';
+import { distancesOf } from '../../contract/turns.ts';
+import { degreesRound, radiusAt } from './gone-round.ts';
+import { dateOfTurn, goneRoundOn, type Rounds } from './rounds.ts';
+import type { Way } from './tree.ts';
+import { lengthOf, minus, NO_WAY, times } from './vectors.ts';
 import { sizeOf } from './widths.ts';
 
 /** What never changes about how a thing in space lies in its parent. */
-export interface Fixed {
-  /** Its axes that keep still against the stars, along those of the root of the tree. */
-  readonly axes: Axes;
+export interface Fixed extends OwnAxes {
   /** Where it keeps still, the way to it from the middle of its parent. */
   readonly point?: Vector;
-  /** Where it goes round, the axes of its circle. It starts toward x and goes on toward y. */
-  readonly circle?: Axes;
   /** Where its place is a share, the way to it for each metre that its parent reaches, and that parent. */
   readonly share?: { readonly way: Vector; readonly of: Outside };
   /** How far it ever lies from the middle of its parent. What follows from the width of a view goes by this. */
@@ -40,24 +36,22 @@ const FIXED = new WeakMap<Outside, Fixed>();
 export function fixedIn(around: Fixed | undefined, thing: Outside, parent: Outside | undefined): Fixed {
   const known = FIXED.get(thing);
   if (known) return known;
-  const { place, frame } = thing;
-  const axes = around?.axes ?? UPRIGHT;
-  const fixed = { axes: leaned(axes, frame.lean), ...placedIn(axes, place, parent) };
+  const fixed = { ...axesIn(around, thing), ...placedIn(around?.axes ?? UPRIGHT, thing.place, parent) };
   FIXED.set(thing, fixed);
   return fixed;
 }
 
-function placedIn(axes: Axes, place: Outside['place'], parent: Outside | undefined): Omit<Fixed, 'axes'> {
+function placedIn(
+  axes: Axes,
+  place: Outside['place'],
+  parent: Outside | undefined,
+): Omit<Fixed, keyof OwnAxes> {
   if (place && 'point' in place) return { point: outOf(axes, place.point), distance: lengthOf(place.point) };
   if (place && 'share' in place && parent) {
     const share = { way: outOf(axes, place.share), of: parent };
     return { share, distance: lengthOf(place.share) * sizeOf(parent) };
   }
-  if (place && 'orbit' in place) {
-    const { radius, lean } = place.orbit;
-    return { circle: leaned(axes, lean), distance: radius };
-  }
-  return { distance: 0 };
+  return { distance: place && 'orbit' in place ? distancesOf(place.orbit).most : 0 };
 }
 
 /** The last size that was worked out for each record. All that lies at shares of one thing asks for the same one. */
@@ -81,25 +75,31 @@ export function fixedAlong(way: Way): readonly Fixed[] {
   return all;
 }
 
+/**
+ * How far a thing lies out in space at a date. On an orbit that is its radius, wherever on it the thing is. So nothing goes
+ * by where on its round something has come to.
+ */
+export function farAt({ place }: Outside, { distance }: Fixed, date: ExactDate): number {
+  return place && 'orbit' in place ? radiusAt(place.orbit, date) : distance;
+}
+
 /** The way to a thing in space, from the middle of its parent. */
 export function fromParent(thing: Outside, fixed: Fixed, rounds: Rounds): Vector {
   const { point, share } = fixed;
   if (share) return times(sizeAt(share.of, rounds.date), share.way);
-  return point ?? onCircle(thing, fixed, rounds)[0];
+  return point ?? onItsOrbit(thing, fixed, rounds)?.way ?? NO_WAY;
 }
 
-/**
- * Where a thing is on the circle that it goes round on: the way to it from the middle, and as far again the way that it
- * goes. For one that keeps still there is no way.
- */
-export function onCircle(
+/** Where a thing is on the orbit that it goes round on. One that keeps still is on none. */
+export function onItsOrbit(
   { id, place }: Outside,
-  { circle, distance, axes }: Fixed,
+  { circle, axes }: Fixed,
   rounds: Rounds,
-): readonly [out: Vector, along: Vector] {
-  if (!circle || !place || !('orbit' in place)) return [NO_WAY, NO_WAY];
-  const [out, along] = turnedOnZ(circle, goneRoundOn(circle, axes[2], id, place.orbit, rounds));
-  return [times(distance, out), times(distance, along)];
+): OnOrbit | undefined {
+  if (!circle || !place || !('orbit' in place)) return undefined;
+  const { orbit } = place;
+  const gone = goneRoundOn(circle, axes[2], id, orbit, rounds);
+  return onOrbit(orbit, circle, gone, radiusAt(orbit, rounds.date));
 }
 
 /** The axes of the ground of a body: those that keep still, turned eastward. */

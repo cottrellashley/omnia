@@ -2,6 +2,7 @@ import { SHADE_FORMAT } from '../../kit/shaders/pieces.ts';
 import type { Chip } from '../gpu/chip.ts';
 import type { DrawPass } from '../gpu/passes.ts';
 import { giveBackPicture, makeBufferPool, makeInnerPicture } from '../gpu/pools.ts';
+import { keptWhileNeeded } from '../gpu/spare.ts';
 import type { Sight } from '../plan/eye.ts';
 import type { Plan, Spot } from '../plan/plan.ts';
 import { brightestOn } from './light.ts';
@@ -207,14 +208,17 @@ export interface ShadePass {
   readonly numbers: GPUBufferBinding;
   /** The grids that its pixels may lie on. `shade-fit.ts` takes one of them, and writes it into the numbers. */
   readonly grids: GPUBufferBinding;
-  /** The picture of the lamp. It is another one once the size of the window has changed much. */
+  /**
+   * The picture of the lamp. It is another one once the size of the window has changed much, and only a stand-in while
+   * nothing throws a shadow.
+   */
   readonly picture: GPUTextureView;
   /** Gives whether there is another picture of the lamp now. */
   take(plan: Plan, sight: Sight): boolean;
 }
 
 /** Makes the pass that draws whatever throws a shadow, as the lamp sees it. */
-export function buildShade(chip: Chip, casts: readonly Casts[], first: Sight['pixels']): ShadePass {
+export function buildShade(chip: Chip, casts: readonly Casts[]): ShadePass {
   const numbers = makeBufferPool(chip, 'shade', {
     slots: 1,
     bytes: SHADE_BYTES,
@@ -229,7 +233,8 @@ export function buildShade(chip: Chip, casts: readonly Casts[], first: Sight['pi
   const make = (side: number) => {
     return makeInnerPicture(chip, 'the lamp', { width: side, height: side, format: SHADE_FORMAT });
   };
-  let side = sideFor(first);
+  const isKept = keptWhileNeeded();
+  let side = 1;
   let texture = make(side);
   let picture = texture.createView();
   let isNeeded = false;
@@ -241,7 +246,14 @@ export function buildShade(chip: Chip, casts: readonly Casts[], first: Sight['pi
     },
     take(plan, sight) {
       const spans = casts.flatMap(({ between }) => (between ? [between] : []));
-      const wanted = sideFor(sight.pixels);
+      const between = [
+        Math.min(...spans.map(([low]) => low)),
+        Math.max(...spans.map(([, high]) => high)),
+      ] as const;
+      const large = sideFor(sight.pixels);
+      const view = spans.length > 0 ? viewOfLamp(plan, sight, between, large) : undefined;
+      isNeeded = view !== undefined;
+      const wanted = isKept(isNeeded) ? large : 1;
       const isAnother = wanted !== side;
       if (isAnother) {
         giveBackPicture(chip, texture);
@@ -249,12 +261,6 @@ export function buildShade(chip: Chip, casts: readonly Casts[], first: Sight['pi
         texture = make(side);
         picture = texture.createView();
       }
-      const between = [
-        Math.min(...spans.map(([low]) => low)),
-        Math.max(...spans.map(([, high]) => high)),
-      ] as const;
-      const view = spans.length > 0 ? viewOfLamp(plan, sight, between, side) : undefined;
-      isNeeded = view !== undefined;
       numbers.write(0, numbersOfShade(view, side));
       if (view) grids.write(0, numbersOfGrids(view));
       return isAnother;

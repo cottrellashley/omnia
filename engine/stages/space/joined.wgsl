@@ -1,4 +1,4 @@
-// Puts the glow together. One pixel out of every square of four is new. The others are taken from the picture before, from
+// Puts the glow together. One pixel out of every block is new. The others are taken from the picture before, from
 // where the same matter lay in it.
 
 @group(0) @binding(0) var<uniform> eye: Eye;
@@ -16,7 +16,7 @@ fn everywhere(@builtin(vertex_index) corner: u32) -> @builtin(position) vec4f {
 @fragment
 fn joined(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
   let spot = floor(pixel.xy);
-  let place = (spot - parts.spot) / 2;
+  let place = (spot - parts.spot) / parts.block;
   let first = floor(place);
   let share = place - first;
   if (all(share == vec2f(0))) { return textureLoad(fresh, vec2u(first), 0); }
@@ -36,14 +36,14 @@ fn joined(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
     let counts = weights.x * weights.y;
     let at = first + step;
     if (counts == 0 || any(at < vec2f(0)) || any(at >= parts.size)) { continue; }
-    if ((nothing_behind(vec2u(2 * at + parts.spot), depths, eye) > 0) != has_surface) { continue; }
+    if ((nothing_behind(vec2u(parts.block * at + parts.spot), depths, eye) > 0) != has_surface) { continue; }
     let light = textureLoad(fresh, vec2u(at), 0);
     sum += counts * light;
     counted += counts;
     let bright = brightness(light.rgb);
     least = min(least, bright);
     most = max(most, bright);
-    let was = was_at(2 * at + parts.spot);
+    let was = was_at(parts.block * at + parts.spot);
     if (was.z == 0) { continue; }
     new_there += counts * bright;
     old_there += counts * brightness(kept(was.xy).rgb);
@@ -71,7 +71,7 @@ fn joined(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
 fn was_at(spot: vec2f) -> vec3f {
   let at = ((spot + 0.5) / (eye.pixels / 2) * 2 - 1) * vec2f(1, -1);
   let way = vec3f(at * eye.reach * eye.perspective, 1);
-  let near = clamp(dot(parts.matter.xyz, way), parts.near.x, parts.near.y);
+  let near = clamp(dot(parts.matter, way), parts.near.x, parts.near.y);
   let line = vec4f(way, near);
   let away = dot(parts.away, line);
   if (away <= 0) { return vec3f(0); }

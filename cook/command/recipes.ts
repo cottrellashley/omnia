@@ -11,14 +11,20 @@ import {
   type WorldReading,
 } from '../../contract/world.ts';
 import { inOrder } from '../block.ts';
+import { withOthers } from '../pack/recipes.ts';
 
 /** The top of the repository. The folders that worlds share are found from here. */
-const TOP = resolve(import.meta.dirname, '../..');
+export const TOP = resolve(import.meta.dirname, '../..');
 
 /** Every file of recipes in a folder and in the folders under it, in the order of their paths. */
 export function recipesIn(folder: string): RecipeFile[] {
+  return filesIn(folder, /\.(?:ya?ml|json)$/);
+}
+
+/** The files in a folder and in the folders under it whose names end in some way, in the order of their paths. */
+export function filesIn(folder: string, ending: RegExp): RecipeFile[] {
   return readdirSync(folder, { recursive: true, encoding: 'utf8' })
-    .filter((path) => /\.(?:ya?ml|json)$/.test(path))
+    .filter((path) => ending.test(path))
     .map((path) => join(folder, path))
     .sort(inOrder)
     .map((path) => ({ path: path.split(sep).join('/'), text: readFileSync(path, 'utf8') }));
@@ -68,11 +74,20 @@ function isFolder(path: string): boolean {
 /** What a command was asked to do, and what it answers where that makes no sense. */
 export type Asked = { readonly world: World; readonly folder: string } | { readonly fault: string };
 
-/**
- * Reads the world that a command names, or says what is wrong: with the command, or with the recipes. A command that knows
- * more than the contract does brings a check of its own.
- */
-export function worldAsked(command: string, given: readonly string[], ownCheck?: OwnCheck): Asked {
+/** What a command brings to the recipes of a world that it reads. */
+export interface Brought {
+  /** A command that knows more than the contract does has a check of its own. */
+  readonly check?: OwnCheck;
+  /** Recipes that take the place of those that are about the same. */
+  readonly others?: readonly RecipeFile[];
+}
+
+/** Reads the world that a command names, or says what is wrong: with the command, or with the recipes. */
+export function worldAsked(
+  command: string,
+  given: readonly string[],
+  { check, others = [] }: Brought = {},
+): Asked {
   const [folder, ...more] = given;
   if (folder === undefined || more.length > 0) {
     const example = `npm run ${command} -- tests/worlds/one`;
@@ -86,13 +101,22 @@ export function worldAsked(command: string, given: readonly string[], ownCheck?:
   const shared = recipesSharedBy(own);
   // Without a folder that is not there, much else would seem to be missing. So that is told first, and alone.
   const { world, faults }: WorldReading =
-    shared.faults.length > 0 ? { faults: shared.faults } : readWorld([...own, ...shared.files], ownCheck);
+    shared.faults.length > 0 ? { faults: shared.faults } : readWorld(filesFrom(own, shared, others), check);
   if (world) return { world, folder };
   const [count, them] =
     faults.length === 1 ? ['One thing is', 'it is'] : [`${withCommas(faults.length)} things are`, 'they are'];
   return {
     fault: `${count} wrong in the recipes. Nothing can be cooked until ${them} mended.\n\n${told(faults)}`,
   };
+}
+
+function filesFrom(
+  own: readonly RecipeFile[],
+  { files }: Shared,
+  others: readonly RecipeFile[],
+): readonly RecipeFile[] {
+  const all = [...own, ...files];
+  return others.length === 0 ? all : withOthers(all, others);
 }
 
 /** Faults in recipes, each under the file and the line where it lies. */

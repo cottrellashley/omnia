@@ -1,18 +1,11 @@
-import {
-  firstStepFrom,
-  middleOf,
-  STEPS_ACROSS,
-  type StaysPage,
-  secondsBetween,
-  sunkAt,
-} from '../../contract/lives.ts';
+import { firstStepFrom, middleOf, STEPS_ACROSS, secondsBetween } from '../../contract/lives.ts';
 import { NO_PLATE } from '../../contract/places.ts';
 import { directionIn, type Tile } from '../../contract/tiles.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import { notchAt } from '../../contract/time/notches.ts';
 import type { Known, StaysHeld } from '../plan/known.ts';
 import type { Near, Need, RestsOn, Spot, StaysPageSeen, StaysSeen } from '../plan/plan.ts';
-import type { Asked } from './standing.ts';
+import type { Asked, PageAsked } from './standing.ts';
 import { placeIn, type Sight } from './tiles.ts';
 import { into, outOf, plain, plus, times } from './vectors.ts';
 
@@ -44,7 +37,7 @@ export function staysRead(known: Known, date: ExactDate, asked: readonly Asked[]
 
 /** What stands on one plate, out of the pages that are held. Where none of them is, there is nothing to draw. */
 function staysSeen(known: Known, date: ExactDate, asked: Asked): readonly StaysSeen[] {
-  const { ball, lives, sight, metre, risen, seenFrom, shortest } = asked;
+  const { ball, lives, sight, metre, risen, shortest } = asked;
   const pages = asked.pages.flatMap((page) => {
     const held = known.stays(page.page);
     return held ? [pageSeen(page, held, asked, date)] : [];
@@ -58,8 +51,6 @@ function staysSeen(known: Known, date: ExactDate, asked: Asked): readonly StaysS
       axes: sight.axes,
       metre,
       risen,
-      comesOut: seenFrom * metre,
-      least: firstStepFrom(seenFrom),
       shortest,
       pages,
     },
@@ -68,9 +59,9 @@ function staysSeen(known: Known, date: ExactDate, asked: Asked): readonly StaysS
 
 /** How a page lies in the picture, and which of its dates have passed. */
 function pageSeen(
-  { page, tile, standsFor }: StaysPage,
+  { page, tile, seenFrom, sunk }: PageAsked,
   { header, stays: { dates } }: StaysHeld,
-  { sight, metre, risen, seenFrom }: Asked,
+  { sight, metre, risen }: Asked,
   date: ExactDate,
 ): StaysPageSeen {
   const radius = sight.radius + header.base * metre * risen;
@@ -79,9 +70,11 @@ function pageSeen(
     many: header.entries,
     tile,
     radius,
+    comesOut: seenFrom * metre,
+    least: firstStepFrom(seenFrom),
     reached: notchAt(dates, date),
     now: secondsBetween(middleOf(dates), date),
-    sunk: standsFor === undefined ? 0 : sunkAt(standsFor, seenFrom),
+    sunk,
     near: nearest(tile, sight, radius, STEPS_ACROSS, STEPS_ACROSS - 1),
   };
 }

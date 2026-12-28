@@ -25,6 +25,8 @@ class Habits:
     flat_roofs: tuple
     sloped_roofs: tuple
     walls: dict = field(repr=False)
+    # What drives in its streets, by a name that the kit of the engine has.
+    cars: str = "car"
 
 
 _PANEL = ("#c9c5bc", "#a2a19c", "#b8b2a5", "#7d7872", "#d6d2c8", "#8f8a80")
@@ -62,6 +64,22 @@ def _walls(brick, house):
     }
 
 
+# From which year on a town has any of these, and by how many years that may be off. All others were always there.
+SINCE = {
+    "ferries": (1850, 40),
+    "great ferries": (1870, 40),
+    "tugs": (1850, 20),
+    "barges": (1890, 20),
+    "yachts": (1910, 10),
+    "cars": (1905, 5),
+    "parked cars": (1920, 10),
+    "lamps": (1885, 5),
+}
+# What these are made of. Of the others it is not known, or no recipe of a place says how that material looks.
+MADE_OF = {"trees": "wood"} | dict.fromkeys(
+    ("ferries", "great ferries", "tugs", "barges", "cars", "parked cars", "lamps"), "steel"
+)
+
 REGIONS = {
     "north-american-city": Habits(
         floor=3.5,
@@ -72,6 +90,7 @@ REGIONS = {
         flat_roofs=_FLAT,
         sloped_roofs=("#4e4a47", "#6a625a", "#5a4a42", "#7a6f64", "#45474a"),
         walls=_walls(_BRICK, _BOARDS),
+        cars="car or cab",
     ),
     "andean-town": Habits(
         floor=2.8,

@@ -1,3 +1,4 @@
+import { directionOf } from '../../contract/directions.ts';
 import { HEIGHTS, heightNear, SQUARES } from '../../contract/heights.ts';
 import type { Heights } from '../../contract/lives.ts';
 import type { GroundOutside, MapOutside, Outside } from '../../contract/outside.ts';
@@ -9,7 +10,7 @@ import { isThere } from '../../contract/time/life.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { HeightsHeld, Known } from '../plan/known.ts';
 import { MOST_LANDS } from '../plan/land.ts';
-import type { LandSeen, LandTile, Need, RestsOn } from '../plan/plan.ts';
+import type { LandSeen, LandTile, Need, RestsOn, RimSeen } from '../plan/plan.ts';
 import { shareNear } from './circles.ts';
 import { linksAt } from './cuts.ts';
 import { type Directory, directoryOf, quarterOf, type Said, type Says } from './entries.ts';
@@ -21,7 +22,7 @@ import { halvesOf } from './shares.ts';
 import { pixelOn } from './sharpness.ts';
 import { between } from './standing.ts';
 import { isTileSeen, placeIn, type Sight, tilesUpTo, tileUnder } from './tiles.ts';
-import type { Vector } from './vectors.ts';
+import { lengthOf, outOf, plain, plus, times, type Vector } from './vectors.ts';
 import { risenAt } from './widths.ts';
 
 /*
@@ -35,6 +36,8 @@ import { risenAt } from './widths.ts';
  *
  * From far off there is no such net, and the ground is a part of its ball. On the way in it rises out of that by the width
  * alone, and all its heights with it.
+ *
+ * Past its rim there is the ball. So nobody sees where the one ends, the ground goes over into it there.
  */
 
 /** A square of the net is no more than so many pixels across, and more than half as many. */
@@ -42,6 +45,12 @@ const PIXELS_A_SQUARE = 8;
 
 /** Between the heights of a page the ground follows a curve. It goes over them by no more than this share of their range. */
 const CURVES_OVER = 9 / 32;
+
+/**
+ * A ground goes over into its ball along this share of the width of the view, and along no more than that share of the way
+ * from its rim to its middle. So from high up the change is soft, and close by the streets are whole almost to the last.
+ */
+const RIM = { ofWidth: 1 / 5, ofGround: 1 / 4 };
 
 /** A piece of ground that a view is close to, and the ball that it lies on. */
 export interface GroundOnBall {
@@ -286,9 +295,25 @@ function landSeen(known: Known, asked: Asked, held: Set<string>): readonly LandS
       axes: sight.axes,
       risen,
       under: Math.max(0, -lowest) * metre,
+      rim: rimOf(on, sight),
       tiles,
     },
   ];
+}
+
+/** Where a piece of ground ends in the picture. */
+function rimOf({ ball, ground, place }: GroundOnBall, { axes, at }: Sight): RimSeen {
+  const far = lengthOf(at);
+  const middle = plus(at, times(far, outOf(axes, directionOf(place.ground))));
+  /** The way straight to a place that lies so many metres from the middle, on the sheet that a ground is told on. */
+  const straight = (metres: number) => {
+    const out = (metres * ball.metre) / ball.radius;
+    const over = 1 / Math.sqrt(1 + out * out);
+    return far * out * over * Math.sqrt(2 / (1 + over));
+  };
+  const edge = ground.across / 2;
+  const soft = Math.min((RIM.ofWidth * ball.wide) / ball.metre, RIM.ofGround * edge);
+  return { middle: plain(middle), begins: straight(edge - soft), ends: straight(edge) };
 }
 
 function tileSeen(

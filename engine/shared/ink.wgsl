@@ -101,6 +101,7 @@ fn round_the_nearer(here: Piece, at: vec2f, wide: f32, depth: f32) -> Found {
       if textureLoad(depths, vec2u(place), 0) <= depth { continue; }
       let there = piece_at(place, wide);
       if there.thing < ON_GROUND { continue; }
+      if here.thing < ON_GROUND && (there.thing & GOES_OVER) != 0 { continue; }
       if step == 1 {
         let cut = cut_beside(there.edge, side);
         if cut.much > found.cut.much { found.cut = cut; }

@@ -2,12 +2,12 @@ import type { Id } from '../../contract/names.ts';
 import { faultsOnWay, openedIn } from '../../contract/opened.ts';
 import type { Fault, Reading } from '../../contract/reading.ts';
 import type { Release } from '../../contract/release.ts';
-import { type ByFlow, type Pace, STILL } from '../../contract/time/pace.ts';
+import { type ByFlow, isStill, type Pace, STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import type { Action, Glided, Goal } from '../act/actions.ts';
 import type { Refused } from '../act/notices.ts';
 import type { Asked, Size } from '../act/threads.ts';
-import { runWithChange } from '../brain/clock.ts';
+import { type Run, runWithChange } from '../brain/clock.ts';
 import { type Glide, turnOn, zoomOn } from '../brain/glide.ts';
 import { withoutPick } from '../brain/moves.ts';
 import {
@@ -149,14 +149,17 @@ function riding(going: Going | undefined, moves: Moves): Going | undefined {
 }
 
 /** A view as it opens in the release, or what is wrong with it. Nothing, while the way to its thing is not here yet. */
-function opened(view: View, { release, wayTo }: Known): Reading<Going> | undefined {
+function opened(view: View, { release, wayTo, moves }: Known): Reading<Going> | undefined {
   const reading = openedIn(view, release);
   if (reading.faults) return reading;
   const way = wayTo(view.chosen);
   const wayToKept = view.kept ? wayTo(view.kept.thing) : [];
   if (!way || !wayToKept) return undefined;
   const faults = faultsOnWay(view, way, wayToKept);
-  return faults.length > 0 ? { faults } : { value: { view: reading.value } };
+  if (faults.length > 0) return { faults };
+  // It is no wider than the ruler goes on its date.
+  const value = moves.widened(reading.value, view.date);
+  return value && { value };
 }
 
 /**
@@ -196,7 +199,8 @@ function after(
   if (!next) return undefined;
   // The run counts its pictures from here on.
   const { run: _, ...still } = here;
-  return { value: movedTo(still, next) };
+  const value = movedTo(still, next, moves);
+  return value && { value };
 
   function moved(from: Going, view: View | undefined): Reading<Going> | undefined {
     return view && { value: altered(from, view, moves) };
@@ -231,12 +235,18 @@ function atPace(going: Going, pace: Pace | ByFlow, moves: Moves, aSecond?: numbe
   const { run: before, flight: underWay, ...rest } = going;
   const view = { ...going.view, pace };
   const speed = before ? paceNow(going, moves) : STILL;
-  const run = aSecond === undefined ? undefined : runWithChange(view.date, speed, pace, aSecond);
+  const run = aSecond === undefined ? undefined : changing(aSecond);
   const onward = { ...rest, view, ...(run && { run }) };
   if (!underWay) return onward;
   const { flight, gone } = underWay;
   const next = moves.flightAtPace(flight, view, gone / flight.seconds, run) ?? flight;
   return { ...onward, flight: { flight: next, gone } };
+
+  function changing(aSecond: number): Run {
+    return isStill(pace)
+      ? moves.stopping(view, speed, aSecond)
+      : runWithChange(view.date, speed, pace, aSecond);
+  }
 }
 
 /** The eye sets off. What was picked has done its work, and whatever still glides ends here. */

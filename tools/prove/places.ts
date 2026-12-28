@@ -5,7 +5,18 @@ import { inShares } from '../../engine/brain/shares.ts';
 import { standOf } from '../../engine/brain/stand.ts';
 import { waysThrough } from '../../engine/brain/ways.ts';
 import type { Known } from '../../engine/plan/known.ts';
-import type { Lamp, LayerSeen, OrbitSeen, Plan, Shadow, Spot, ThingSeen } from '../../engine/plan/plan.ts';
+import type {
+  Globe,
+  Lamp,
+  LayerSeen,
+  OrbitSeen,
+  Plan,
+  PointSeen,
+  Shadow,
+  Spot,
+  ThingSeen,
+} from '../../engine/plan/plan.ts';
+import type { RingsSeen } from '../../engine/plan/rings.ts';
 
 /** Where everything lies that a view could show, by the id of each thing. A plan leaves out what lies beside the picture. */
 export type Spots = ReadonlyMap<Id, Spot>;
@@ -43,13 +54,33 @@ export function inPlacesOf(plan: Plan, other: Plan, spots: Spots): Plan {
       const { at, radius } = same ?? scaled<Shadow>(one, nearer);
       return { ...one, at, radius };
     }),
+    ...(plan.rings && {
+      rings: plan.rings.map((one) => {
+        const { at, radius, up } =
+          other.rings?.find(({ of }) => of === one.of) ?? scaled<RingsSeen>(one, nearer);
+        return { ...one, at, radius, up };
+      }),
+    }),
     globes: plan.globes.map((one) => {
       const same = other.globes.find(({ of }) => of === one.of);
       if (!same) return scaled(one, nearer);
-      const { at, radius, axes } = same;
-      return { ...one, at, radius, axes, layers: one.layers.map((layer) => turned(layer, same.layers)) };
+      const { at, radius, axes, picture } = same;
+      const layers = one.layers.map((layer) => turned(layer, same.layers));
+      const below = one.picture && { picture: turned(one.picture, picture ? [picture] : []) };
+      return { ...one, at, radius, axes, ...below, layers } satisfies Globe;
+    }),
+    points: plan.points.map((one) => {
+      const same = other.points.find(({ of }) => of === one.of);
+      if (same) return { ...one, at: same.at, radius: same.radius };
+      const there = scaled<PointSeen>(one, nearer);
+      return { ...there, at: spots.get(one.of) ?? there.at };
     }),
   };
+}
+
+/** A picture without what lies behind it all, such as the stars of a galaxy and its gas. Those have proofs of their own. */
+export function withoutStars(plan: Plan): Plan {
+  return { ...plan, strewn: [] };
 }
 
 /** The part of a plan that another one has as well, or the part that this one has alone. */
@@ -64,19 +95,24 @@ export function partOf(plan: Plan, other: Plan, which: 'in both' | 'here alone')
     orbits: part(plan.orbits, other.orbits, ({ of }) => of),
     lamps: part(plan.lamps, other.lamps, ({ thing }) => thing),
     shadows: part(plan.shadows, other.shadows, ({ of, on, lamp }) => `${of} ${on} ${lamp}`),
+    ...(plan.rings && { rings: part(plan.rings, other.rings ?? [], ({ of }) => of) }),
     globes: part(plan.globes, other.globes, ({ of }) => of),
+    points: part(plan.points, other.points, ({ of }) => of),
   };
 }
 
 /** A plan with all that is there in another one as well. */
 export function together(plan: Plan, more: Plan): Plan {
+  const rings = [...(plan.rings ?? []), ...(more.rings ?? [])];
   return {
     ...plan,
     things: [...plan.things, ...more.things],
     orbits: [...plan.orbits, ...more.orbits],
     lamps: [...plan.lamps, ...more.lamps],
     shadows: [...plan.shadows, ...more.shadows],
+    ...(rings.length > 0 && { rings }),
     globes: [...plan.globes, ...more.globes],
+    points: [...plan.points, ...more.points],
   };
 }
 

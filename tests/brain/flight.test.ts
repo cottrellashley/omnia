@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { linkOf, readLink } from '../../contract/link.ts';
 import type { Id } from '../../contract/names.ts';
 import { faultsOnWay } from '../../contract/opened.ts';
+import type { Swarm } from '../../contract/swarms.ts';
 import type { Thing } from '../../contract/things.ts';
 import { addSpan, compareDates, spanOf, toNanoseconds } from '../../contract/time/dates.ts';
 import { type Pace, STILL } from '../../contract/time/pace.ts';
@@ -13,12 +14,12 @@ import { groundUnder, wayTo } from '../../engine/brain/tree.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from '../oracles/about.ts';
 import { ballOf, placeOnGround } from '../oracles/ground.ts';
-import { sizeAt, sizeOf } from '../oracles/growth.ts';
+import { largestSize, ownWidth, sizeAt, sizeOf, widestOn, wideWith } from '../oracles/growth.ts';
 import { zoomed } from '../oracles/moves.ts';
 import { middleIn, pictureOf, seenAt } from '../oracles/picture.ts';
-import { frameOf, lengthOf, middleOf, onGround } from '../oracles/pin.ts';
-import { toNumber } from '../oracles/precise.ts';
-import { dot, subtract } from '../oracles/vectors.ts';
+import { frameOf, lengthOf, middleOf, onGround, starAxes } from '../oracles/pin.ts';
+import { divide, ONE, toNumber } from '../oracles/precise.ts';
+import { dot, scaled, subtract, type Vector } from '../oracles/vectors.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { JUMP, pixelsApart } from './apart.ts';
 import { blockOf, knownIn, made } from './known.ts';
@@ -30,7 +31,8 @@ const { arrival, flight: takes } = limits.pictures;
 
 /**
  * The first tiny world with two planets as far out as Jupiter and Saturn, and a moon round each. From the one moon to the
- * other it is 1.65 billion km at the most of times: the distance of the paper on the scene graph of OpenSpace.
+ * other it is 1.65 billion km at the most of times: the distance of the paper on the scene graph of OpenSpace. Rings of
+ * ice go round both planets.
  */
 function farMoons(): World {
   const world = tinyWorld('one');
@@ -53,7 +55,27 @@ function farMoons(): World {
     const part = world.parts.find(({ kind, of }) => kind === 'body' && of === like) as World['parts'][number];
     return { ...part, of: id };
   });
-  return { ...world, things: [...world.things, ...more], parts: [...world.parts, ...balls] };
+  const rings = [giant.id, 'block:one/ringed'].map((of) => ringsRound(world, of, giant.id));
+  return { ...world, things: [...world.things, ...more], parts: [...world.parts, ...balls, ...rings] };
+}
+
+/** Rings round something that is as large as a ball of a world. They reach from two radii of that out to four. */
+function ringsRound({ parts }: World, of: Id, like: Id): Swarm {
+  const swarm = parts.find((part) => part.kind === 'swarm') as Swarm;
+  const body = parts.find((part) => part.kind === 'body' && part.of === like);
+  const radius = Math.max(...((body?.kind === 'body' && body.phases) || []).map(({ radius }) => radius));
+  const { life: _, there: __, rounds: ___, ...plain } = swarm;
+  return {
+    ...plain,
+    name: 'rings',
+    of,
+    look: 'ice rings',
+    material: 'ice',
+    count: 200_000,
+    greatest: 20_000,
+    each: { radius: { least: 0.0005 * radius, most: 0.005 * radius } },
+    spread: { disc: { radius: 4 * radius, hole: 2 * radius, thick: 0.001 * radius } },
+  };
 }
 
 const CASES: readonly [string, () => World][] = [
@@ -85,7 +107,17 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (_, worldOf) => {
 
   test('it ends where the thing is well seen: a ball from its lit side, a place from above, all else from over its level', () => {
     const lots = lotsOf(world, 1501n);
-    const count = { 'a lit ball': 0, 'a place on a ground': 0, 'what is no ball': 0 };
+    const ringed = new Set(
+      world.parts.flatMap(({ kind, name, of }) => {
+        return kind === 'swarm' && name === 'rings' ? [of] : [];
+      }),
+    );
+    const count = {
+      'a lit ball': 0,
+      'a place on a ground': 0,
+      'what is no ball': 0,
+      ...(ringed.size > 0 && { 'a ball with rings': 0 }),
+    };
     for (let at = 0; at < 600; at += 1) {
       const { from, to, flight } = anyFlight(lots);
       const { end } = flight;
@@ -96,7 +128,8 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (_, worldOf) => {
       const middle = middleOf(world, about, end.date);
       const place = placeOnGround(world, about);
       const ball = ballOf(world, about, end.date);
-      const isOnRuler = end.width > ruler.smallest && end.width < ruler.largest;
+      const widest = widestOn(world, to, end.date);
+      const isOnRuler = end.width > ruler.smallest && end.width < widest * (1 - 1e-9);
       if (place) {
         // While a ground comes or goes under it, the eye is on its way there.
         const ground = groundUnder(wayTo(known, about) ?? [], end.date);
@@ -113,13 +146,29 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (_, worldOf) => {
         // Over a ground that is in front already, the eye stays where it is.
         if (!lamp || !flight.turn) continue;
         const way = subtract(middleOf(world, lamp, end.date), middle);
-        const cosine = toNumber(dot(way, picture.eye[2])) / toNumber(lengthOf(way));
-        const degrees = (Math.acos(Math.min(1, cosine)) * 180) / Math.PI;
-        expect(degrees, words).toBeLessThan(arrival.degreesBesideLamp + arrival.degreesOverLamp / 4);
+        const [, , up] = starAxes(world, about);
+        const [toLamp, toEye] = [scaled(way, divide(ONE, lengthOf(way))), picture.eye[2]];
+        if (ringed.has(about)) {
+          // The eye sees the side of the rings that is lit, and the lamp stands beside it as over any other ball.
+          const [lit, over] = [toLamp, toEye].map((to) => asDegrees(Math.asin(toNumber(dot(to, up)))));
+          expect(over, words).toBeCloseTo(arrival.degreesOverRings * Math.sign(lit as number), 6);
+          const [one, other] = [toLamp, toEye].map((to) => subtract(to, scaled(up, dot(to, up))));
+          expect(degreesBetween(one as Vector, other as Vector), words).toBeCloseTo(
+            arrival.degreesBesideLamp,
+            6,
+          );
+          count['a ball with rings'] = (count['a ball with rings'] ?? 0) + 1;
+          continue;
+        }
+        const most = arrival.degreesBesideLamp + arrival.degreesOverLamp / 4;
+        expect(degreesBetween(toLamp, toEye), words).toBeLessThan(most);
         count['a lit ball'] += 1;
       } else {
-        const { reach } = world.things.find(({ id }) => id === about) as Thing;
-        const size = reach?.sizes ? toNumber(sizeAt(world, about, end.date)) : sizeOf(world, about);
+        const { reach, parent } = world.things.find(({ id }) => id === about) as Thing;
+        const own = reach?.sizes ? toNumber(sizeAt(world, about, end.date)) : sizeOf(world, about);
+        // The whole is seen where it fills the picture once it has swelled up.
+        const isWhole = reach?.sizes && parent === undefined;
+        const size = isWhole ? largestSize(world, about) * (widest / ruler.largest) : own;
         if (size > 0 && isOnRuler) {
           expect((2 * size) / end.width, words).toBeCloseTo(arrival.percentOfPicture / 100, 9);
         }
@@ -130,6 +179,13 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (_, worldOf) => {
     }
     for (const [what, times] of Object.entries(count)) expect(times, what).toBeGreaterThan(20);
   });
+
+  const asDegrees = (angle: number) => (angle * 180) / Math.PI;
+
+  function degreesBetween(one: Vector, other: Vector): number {
+    const cosine = toNumber(dot(one, other)) / (toNumber(lengthOf(one)) * toNumber(lengthOf(other)));
+    return asDegrees(Math.acos(Math.min(1, cosine)));
+  }
 
   /** What gives a thing the most light, of all in the world that is a ball. A lamp itself is lit by nothing. */
   function brightestFor(id: Id, { date }: View): Id | undefined {
@@ -314,7 +370,11 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (_, worldOf) => {
           }
           view = next;
         }
-        expect(view, inWords(from, to, 1)).toMatchObject({ chosen: to, width: flight.end.width });
+        expect(view.chosen, inWords(from, to, 1)).toBe(to);
+        // A whole that grows has done so to the very date, and the last picture may miss the end of the time by a half.
+        const { width, date } = flight.end;
+        const wide = wideWith(world, to, ownWidth(world, to, width, date), view.date);
+        expect(view.width / wide, inWords(from, to, 1)).toBeCloseTo(1, 11);
       }
     }
     expect(count.over).toBeGreaterThan(20);

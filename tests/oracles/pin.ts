@@ -1,7 +1,7 @@
 import type { Id } from '../../contract/names.ts';
 import type { Phase } from '../../contract/parts.ts';
-import type { Lean, Pair } from '../../contract/places.ts';
-import type { ExactDate, Span } from '../../contract/time/dates.ts';
+import type { Lean, Orbit, Pair } from '../../contract/places.ts';
+import type { ExactDate } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
@@ -31,6 +31,7 @@ import {
   root,
   toNumber,
 } from './precise.ts';
+import { placeOnEllipse, radiusAt, turnsSince } from './rounds.ts';
 import {
   gently,
   inDegrees,
@@ -75,22 +76,64 @@ export function middleOf(world: World, id: Id, date: ExactDate): Vector {
     const way = along(starAxes(world, parent), inMetres(place.share));
     return add(middle, scaled(way, sizeAt(world, parent, date)));
   }
-  const { radius, period, zero, lean } = place.orbit;
-  const [start, , up] = leaned(starAxes(world, parent), lean);
-  return add(middle, scaled(turned(start, up, turnsSince(zero, date, period)), metres(radius)));
+  return add(middle, wayOnOrbit(world, id, place.orbit, date));
+}
+
+/** The way from the middle of its parent to a thing that goes round it. */
+function wayOnOrbit(world: World, id: Id, orbit: Orbit, date: ExactDate): Vector {
+  const known = LAST_WAYS.get(world) ?? new Map<Id, WayOnDate>();
+  LAST_WAYS.set(world, known);
+  const last = known.get(id);
+  if (last && inOne(last.date) === inOne(date)) return last.way;
+  const [start, , up] = circleOf(world, id);
+  // The first way goes toward the nearest place, and the other one on from there.
+  const toNearest = turned(start, up, inTurns(orbit.nearest ?? 0));
+  const [out, on] = placeOnEllipse(turnsSince(orbit, date), exactly(orbit.eccentricity ?? 0));
+  const onIt = add(scaled(toNearest, out), scaled(cross(up, toNearest), on));
+  const way = scaled(onIt, precise(radiusAt(orbit, date)));
+  known.set(id, { date, way });
+  return way;
+}
+
+interface WayOnDate {
+  readonly date: ExactDate;
+  readonly way: Vector;
+}
+
+/** All that is asked about one picture is asked at one date. So the last way of each thing is kept. */
+const LAST_WAYS = new WeakMap<World, Map<Id, WayOnDate>>();
+
+/**
+ * The axes of the circle that a thing goes round on. It starts toward the first and goes on toward the second. They are
+ * the axes of its parent, or those of the circle that its parent goes round on, leaned as the orbit says.
+ */
+export function circleOf(world: World, id: Id): Axes {
+  const { parent = '', place } = thingIn(world, id);
+  if (!place || !('orbit' in place)) throw new Error(`"${id}" goes round nothing.`);
+  const { lean } = place.orbit;
+  return leaned(lean?.against === 'orbit' ? circleOf(world, parent) : starAxes(world, parent), lean);
 }
 
 /** The date never changes these axes, and nearly every answer asks for them. So they are worked out once for a world. */
 const STAR_AXES = new WeakMap<World, Map<Id, Axes>>();
 
-/** The axes of a thing that keep still against the stars: those of its parent, leaned as its frame says. */
+/**
+ * The axes of a thing that keep still against the stars: those of its parent, or those of the circle that it goes round
+ * on, leaned as its frame says.
+ */
 export function starAxes(world: World, id: Id): Axes {
   const known = STAR_AXES.get(world) ?? new Map<Id, Axes>();
   STAR_AXES.set(world, known);
-  const { parent, frame } = thingIn(world, id);
-  const axes = known.get(id) ?? leaned(parent === undefined ? UPRIGHT : starAxes(world, parent), frame.lean);
+  const axes = known.get(id) ?? leaned(leanedFrom(world, id), thingIn(world, id).frame.lean);
   known.set(id, axes);
   return axes;
+}
+
+/** The axes that the lean of the frame of a thing is counted from. */
+function leanedFrom(world: World, id: Id): Axes {
+  const { parent, frame } = thingIn(world, id);
+  if (frame.lean?.against === 'orbit') return circleOf(world, id);
+  return parent === undefined ? UPRIGHT : starAxes(world, parent);
 }
 
 /** The axes of the ground of a body: those that keep still, turned about up. */
@@ -103,7 +146,7 @@ export function groundAxes(world: World, body: Id, date: ExactDate): Axes {
 /** How far the ground of a body has turned at a date, in whole turns. */
 function turnOf(world: World, body: Id, date: ExactDate): Fraction {
   const { turn } = thingIn(world, body).frame;
-  return turn ? turnsSince(turn.zero, date, turn.period) : NOTHING;
+  return turn ? turnsSince(turn, date) : NOTHING;
 }
 
 /** Where a place on the ground is. */
@@ -404,11 +447,6 @@ function leaned(axes: Axes, lean?: Lean): Axes {
   const about = cross(up, along(axes, wayTo(side([lean.toward, 0]))));
   const by = inTurns(lean.by);
   return [turned(x, about, by), turned(y, about, by), turned(up, about, by)];
-}
-
-/** How often something has gone round since it was at its zero. */
-function turnsSince(zero: ExactDate, date: ExactDate, period: Span): Fraction {
-  return { over: inOne(date) - inOne(zero), under: inOne(period) };
 }
 
 function metres(length: number): Precise {

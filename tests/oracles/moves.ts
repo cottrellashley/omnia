@@ -8,11 +8,12 @@ import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from './about.ts';
 import { flowed } from './flow.ts';
 import { comeTo, placeOnGround, thingIn } from './ground.ts';
-import { sizeOf } from './growth.ts';
+import { sizeOf, widestOn } from './growth.ts';
 import { leant, tiltOf, toHeading } from './lean.ts';
 import {
   aimOf,
   drawnAt,
+  heightOfMiddle,
   howFlat,
   leaningOver,
   leftOver,
@@ -20,6 +21,7 @@ import {
   measuredAt,
   type Picture,
   pictureOf,
+  risenAt,
   seenAt,
   turnLeft,
   widthAt,
@@ -70,7 +72,23 @@ export function clicked(world: World, view: View, id: Id): View {
   // Over the ground that comes in front, the eye may lean by another angle. The pair names the place from which it does.
   const above = leant(picture.eye, -tiltOf(world, next, howFlat(picture.perspective)));
   const stars = inDegrees(sideFrom(starAxes(world, id), above));
-  return showing(world, withGroundPair(world, { ...next, angles: { stars } }), picture);
+  const named = withGroundPair(world, { ...next, angles: { stars } });
+  return showing(world, asHigh(named, heightAfter(world, view, next)), picture);
+}
+
+/**
+ * How high over the ball a place lies that a click or a drag has a view name: as high as the middle of the picture before
+ * it. That counts where the same ground was in front, and had begun to rise. From further out all of it lies on the ball.
+ */
+function heightAfter(world: World, view: View, next: View): number {
+  const body = bodyInFront(world, view);
+  const isSame = body !== undefined && body === bodyInFront(world, next);
+  return isSame && risenAt(view.width) > 0 ? heightOfMiddle(world, view) : 0;
+}
+
+/** A view of which the place on the ground lies so high over the ball. A zoom and another date change nothing about that. */
+function asHigh({ angles: { height: _, ...angles }, ...view }: View, height: number): View {
+  return { ...view, angles: { ...angles, ...(angles.ground && height !== 0 && { height }) } };
 }
 
 /**
@@ -78,7 +96,8 @@ export function clicked(world: World, view: View, id: Id): View {
  * at its ends. A width that differs by less than a billionth is the same one.
  */
 function widthOfClick(world: World, { width, date }: View, picture: Picture, id: Id): number {
-  const { smallest, largest } = world.release.ruler;
+  const { smallest } = world.release.ruler;
+  const largest = widestOn(world, id, date);
   const { about } = aboutAt(world, id, date);
   const least = Math.max(picture.width / limits.pictures.leftOver.partOf, smallest);
   const anew = Math.min(Math.max(widthAt(world, picture, about, date), least), largest);
@@ -138,7 +157,8 @@ export function withChosen(world: World, view: View, id: Id, times = 1): View {
 export function dragged(world: World, view: View, of: Id, to: Pair): View {
   const picture = pictureOf(world, view);
   const eye = goneTo(starAxes(world, of), picture.eye, side(to));
-  return goingOn(world, view, seenFrom(world, released(view), eye), { ...picture, eye, above: eye });
+  const next = asHigh(seenFrom(world, released(view), eye), 0);
+  return goingOn(world, view, next, { ...picture, eye, above: eye });
 }
 
 /**
@@ -159,7 +179,7 @@ export function slid(world: World, view: View, place: Pair): View {
   const [right, up, nearer] = picture.eye.map((axis) => {
     return dot(subtract(globe, picture.middle), axis);
   }) as [Precise, Precise, Precise];
-  const next = naming(world, released(view), body, side(place));
+  const next = asHigh(naming(world, released(view), body, side(place)), heightAfter(world, view, view));
   return goingOn(world, view, next, {
     ...picture,
     middle: subtract(globe, along(eye, [right, up, nearer])),
@@ -210,16 +230,36 @@ function leftOf([right, up]: Axes, [, top]: Axes): number {
   return (Math.atan2(toNumber(dot(top, right)), toNumber(dot(top, up))) * 180) / Math.PI;
 }
 
-/** A zoom to another width. It stops at the two ends of the ruler. */
+/** A zoom to another width. It stops at the two ends that the ruler has on the date. */
 export function zoomed(world: World, view: View, to: number): View {
-  const { smallest, largest } = world.release.ruler;
-  const width = Math.min(Math.max(to, smallest), largest);
+  const width = Math.min(Math.max(to, world.release.ruler.smallest), widestOn(world, view.chosen, view.date));
   const outside = joinOf(world, view);
   if (view.width < outside === width < outside) return letGo(world, { ...view, width });
   const inside = outside * (1 - 2 ** -53);
   const [before, after] = width < outside ? [outside, inside] : [inside, outside];
   const over = overWidth(world, { ...view, width: before }, { ...released(view), width: after });
   return letGo(world, { ...over, width });
+}
+
+/**
+ * A view that the size of the whole has made as wide as this. That is no zoom, so of what a click left over, and of what it
+ * kept, as much counts as before. Both go by how many times as wide the view is as it was at that click.
+ */
+export function grownTo(world: World, view: View, width: number): View {
+  const { away, kept, ...rest } = view;
+  const times = width / view.width;
+  const { before } = away ?? {};
+  return zoomed(
+    world,
+    {
+      ...rest,
+      ...(away && {
+        away: { ...away, since: away.since * times, ...(before && { before: before * times }) },
+      }),
+      ...(kept && { kept: { ...kept, since: kept.since * times } }),
+    },
+    width,
+  );
 }
 
 /**

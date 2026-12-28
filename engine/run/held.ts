@@ -10,6 +10,7 @@ import { BYTES_ON_CHIP, type Picture } from '../../contract/pictures.ts';
 import type { WayDown } from '../../contract/way-down.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { HearStays } from '../act/stays.ts';
+import { COMES_OUT } from '../brain/coming.ts';
 import { isNamed } from '../brain/named.ts';
 import type { Held, Pools } from '../draw/draw.ts';
 import { type CookedDirectory, type CookedPage, forTheChip, type StaysPage } from '../load/fetcher/cooked.ts';
@@ -20,11 +21,11 @@ import { MOST_LANDS } from '../plan/land.ts';
 import type { RestsOn } from '../plan/plan.ts';
 import type { CoverOnPage } from '../stages/ground/cover.ts';
 import type { CrowdsInSlot } from '../stages/ground/crowds.ts';
-import { MOST_BYTES_OF_FACES } from '../stages/ground/faces.ts';
+import { type FacesOfPage, MOST_BYTES_OF_FACES, piecesFor, ROOM_FOR_FACES } from '../stages/ground/faces.ts';
 import { formsOf } from '../stages/ground/forms.ts';
 import { shapesOf } from '../stages/ground/shapes.ts';
 import { type Grid, LooksOnChip } from './looks.ts';
-import { Pool, WeighedPool } from './pool.ts';
+import { PiecedPool, Pool, WeighedPool } from './pool.ts';
 
 /** How much there is room for, by the role of the pages. Those of the directory go by their bytes, and all others by number. */
 export interface Places {
@@ -78,6 +79,9 @@ const WAITING = limits.memory.page.waitingMiB * 2 ** 20;
 /** And so many of them the heaviest page with what stands on the ground takes. */
 const HEAVIEST_STAYS = STAYS_A_PAGE * STAY_BYTES + MOST_BYTES_OF_FACES;
 
+/** For so many seconds it is known when a tile came, however many others keep on coming out in its place. */
+const KNOWN_LATE = 8 * COMES_OUT;
+
 /** What a page of the directory says, or that nothing lies at an address. Then that address stands beside it. */
 type Said = { readonly nothingAt?: PageAddress } & (
   | { readonly thing: ThingEntry | 'none' }
@@ -118,7 +122,7 @@ interface HeldHeights extends HeightsHeld {
 /** A page with what stands on the ground. Its table and its faces are kept here in the same way. */
 interface HeldStays extends StaysHeld {
   readonly page: PageName;
-  readonly faces: { readonly seen: number; readonly all: number; readonly high: number };
+  readonly faces: Pick<FacesOfPage, 'seen' | 'all' | 'high'>;
   readonly cover: CoverOnPage;
   readonly crowds: CrowdsInSlot;
   readonly waits: StaysPage | undefined;
@@ -137,7 +141,7 @@ export class HeldPages implements Room<CookedPage>, Held {
   #pictures: Pool<HeldPicture>;
   readonly #outsides: Pool<PageOf<'outsides'> | PageOf<'looks'> | PageOf<'outlines'>>;
   #heights: Pool<HeldHeights>;
-  #stays: Pool<HeldStays>;
+  #stays: PiecedPool<HeldStays>;
   readonly #specimens: Pool<PageOf<'specimen'>>;
   readonly #onStays: HearStays | undefined;
   readonly #deferForms: boolean;
@@ -157,6 +161,12 @@ export class HeldPages implements Room<CookedPage>, Held {
   #known: Known | undefined;
   #hasNoRoot = false;
   #hasNews = false;
+  /** The instant of this turn, in ms. */
+  #now = 0;
+  /** When each tile came that the picture has had to do without, until it has come out in full. */
+  readonly #came = new Map<PageName, number>();
+  /** The same tiles, each with the seconds that have gone by since then. */
+  readonly #late = new Map<PageName, number>();
 
   constructor(release: string, places = PLACES, onStays?: HearStays, usesChip = true, deferForms = false) {
     this.#deferForms = deferForms;
@@ -168,7 +178,7 @@ export class HeldPages implements Room<CookedPage>, Held {
     this.#pictures = new Pool(places.pictures);
     this.#outsides = new Pool(places.outsides);
     this.#heights = new Pool(places.heights);
-    this.#stays = new Pool(places.stays);
+    this.#stays = roomForStays(places);
     this.#specimens = new Pool(places.specimens);
     this.#directory = new WeighedPool(places.directory, HEAVIEST);
   }
@@ -193,11 +203,11 @@ export class HeldPages implements Room<CookedPage>, Held {
     this.#tiles = new Pool(this.places.tiles);
     this.#pictures = new Pool(this.places.pictures);
     this.#heights = new Pool(this.places.heights);
-    this.#stays = new Pool(this.places.stays);
+    this.#stays = roomForStays(this.places);
     for (const { key, page } of tiles) if (page.waits) this.#letInTile(key, page.waits);
     for (const { key, page } of pictures) if (page.waits) this.#letInPicture(key, page.waits);
     for (const { key, page } of heights) if (page.waits) this.#letInHeights(key, page.header, page.waits);
-    for (const { key, page } of stays) {
+    for (const [key, page] of stays) {
       if (page.waits) this.#letInStays(key, page.waits);
       else this.#onStays?.({ evicted: key });
     }
@@ -221,12 +231,13 @@ export class HeldPages implements Room<CookedPage>, Held {
 
   /** The slot of a table of what stands on the ground. */
   stays(page: PageName): number | undefined {
-    return this.#stays.slotOf(page);
+    return this.#stays.standOf(page)?.slot;
   }
 
-  /** How many faces of buildings a page has. */
-  faces(page: PageName): HeldStays['faces'] | undefined {
-    return this.#stays.get(page)?.faces;
+  /** How many faces of buildings a page has, and where they stand. */
+  faces(page: PageName): FacesOfPage | undefined {
+    const [held, stand] = [this.#stays.get(page), this.#stays.standOf(page)];
+    return held && stand && { ...held.faces, first: stand.first, pieces: stand.pieces };
   }
 
   /** What a page holds of the cover of the ground. */
@@ -264,6 +275,22 @@ export class HeldPages implements Room<CookedPage>, Held {
     return this.#hasNoRoot;
   }
 
+  /** Begins a turn, at an instant in ms. Whatever comes from now on came then. */
+  begin(now: number): void {
+    this.#now = now;
+    for (const [page, came] of this.#came) {
+      const seconds = (now - came) / 1000;
+      if (seconds < KNOWN_LATE) this.#late.set(page, seconds);
+      else this.#isOut(page);
+    }
+  }
+
+  /** From now on a tile counts as one that was there all along. */
+  #isOut(page: PageName): void {
+    this.#came.delete(page);
+    this.#late.delete(page);
+  }
+
   /** Says whether anything has come since this was last asked. */
   takeNews(): boolean {
     const had = this.#hasNews;
@@ -290,8 +317,15 @@ export class HeldPages implements Room<CookedPage>, Held {
     return held && 'layers' in held ? held.layers : undefined;
   }
 
-  /** Starts a picture. Nothing that it rests on goes out while it stands. */
-  start({ directory, pages }: RestsOn): void {
+  /**
+   * Starts a picture. Nothing that it rests on goes out while it stands. A tile that has just come and that it does not
+   * show came in time. And once nothing in a picture is still coming out, all has come out in full.
+   */
+  start({ directory, pages }: RestsOn, isComingOut = false): void {
+    const shown = new Set(isComingOut ? pages : []);
+    for (const [page, came] of this.#came) {
+      if (!isComingOut || (came === this.#now && !shown.has(page))) this.#isOut(page);
+    }
     this.#directory.start(directory.map((address) => keyOf({ address })));
     const onGround = [this.#heights, this.#stays, this.#tiles, this.#pictures];
     for (const pool of [this.#outsides, this.#specimens, ...onGround]) pool.start(pages);
@@ -348,6 +382,10 @@ export class HeldPages implements Room<CookedPage>, Held {
     if ('specimen' in page) {
       this.#specimens.letIn(key, page);
       return 0;
+    }
+    if ('grid' in page || 'picture' in page) {
+      this.#came.set(key, this.#now);
+      this.#late.set(key, 0);
     }
     if ('grid' in page) this.#letInTile(key, page.grid);
     else if ('picture' in page) this.#letInPicture(key, page.picture);
@@ -406,7 +444,7 @@ export class HeldPages implements Room<CookedPage>, Held {
     const faces = { seen: buildings.seen, all: buildings.many, high: buildings.high };
     const cover = { behind: buildings.many, layers };
     const waits = this.#usesChip && !this.#onChip ? content : undefined;
-    const out = this.#stays.letIn(page, {
+    const held: HeldStays = {
       page,
       header,
       stays: { dates, table },
@@ -417,14 +455,18 @@ export class HeldPages implements Room<CookedPage>, Held {
       cover,
       crowds,
       waits,
-    });
-    this.#changedPlaces(waits ? forTheChip(waits) : [], out?.waits ? forTheChip(out.waits) : []);
-    if (out) this.#onStays?.({ evicted: out.page });
-    const slot = this.#stays.slotOf(page);
-    if (slot === undefined || !this.#onChip) return;
-    this.#onChip.stays.write(slot, table);
-    this.#onChip.faces.write(slot, buildings.faces);
-    this.#onChip.solids.write(slot, buildings.solids);
+    };
+    const gone = this.#stays.letIn(page, held, piecesFor(buildings.faces));
+    this.#changedPlaces(
+      waits ? forTheChip(waits) : [],
+      gone.flatMap((out) => (out.waits ? forTheChip(out.waits) : [])),
+    );
+    for (const out of gone) this.#onStays?.({ evicted: out.page });
+    const stand = this.#stays.standOf(page);
+    if (!stand || !this.#onChip) return;
+    this.#onChip.stays.write(stand.slot, table);
+    this.#onChip.faces.write(stand.first, buildings.faces);
+    this.#onChip.solids.write(stand.slot, buildings.solids);
   }
 
   /** Counts what waits for a chip, as one page has come in and another has gone out for it. */
@@ -534,6 +576,7 @@ export class HeldPages implements Room<CookedPage>, Held {
         return page && 'material' in page ? page.material : undefined;
       },
       isHeld: (page) => [this.#tiles, this.#pictures, this.#specimens].some((pool) => pool.has(page)),
+      late: this.#late,
     };
   }
 }
@@ -550,4 +593,9 @@ function outsidesIn(said: Said): readonly Outside[] {
 
 function outsidesOn(children: readonly Child[]): readonly Outside[] {
   return children.map(({ outside }) => outside);
+}
+
+/** The room for what stands on the ground. Each page has a slot for its table, and pieces of a shelf for its faces. */
+function roomForStays({ stays }: Places): PiecedPool<HeldStays> {
+  return new PiecedPool({ slots: stays, ...ROOM_FOR_FACES });
 }

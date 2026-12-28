@@ -1,5 +1,6 @@
 import type { Checked } from './checked.ts';
 import { acrossGrid } from './grids.ts';
+import { tooSoon, turnsOf } from './pictures-by-date.ts';
 import {
   andThen,
   type Given,
@@ -7,12 +8,15 @@ import {
   list,
   number,
   oneForm,
+  optional,
   type Reader,
   record,
   say,
   words,
 } from './reading.ts';
 import { FACES, FINEST, TILE_PIXELS, type Tile } from './tiles.ts';
+import { compareDates, type Span } from './time/dates.ts';
+import { type Dating, date, duration, endsLater, type Life } from './time/life.ts';
 import { rowsOfLifts, unfoldOnce } from './unfolding.ts';
 
 /*
@@ -82,6 +86,11 @@ export function numberOfSlope(slope: number): number {
  */
 export interface MapPicture {
   readonly sheets: readonly PictureSheet[];
+  /**
+   * How long the whole picture takes to come in, from the start of its map on. While it does, all that lies under it goes
+   * out: the body, and the layers of every map that began before its own. Without this it is there at once.
+   */
+  readonly takes?: Span;
 }
 
 /**
@@ -93,7 +102,20 @@ export type PictureSheet = DrawnSheet | FoldedSheet;
 export interface TilesOfSheet extends Tile {
   readonly across: number;
   readonly up: number;
+  /**
+   * From when to when the ground looks like this. Without a start it has done so since its map began, and without an end it
+   * still does. A sheet without a life shows how the ground usually looks: on each date for which no other one does.
+   */
+  readonly life?: LifeOfSheet;
+  /**
+   * How long it takes from the start of that life on until this sheet has come in, in place of what showed there before.
+   * At the end of that life the usual look comes back as slowly. Without this, each comes at once.
+   */
+  readonly takes?: Span;
 }
+
+/** Either end can be left out, and not both. */
+export type LifeOfSheet = Partial<Life>;
 
 /**
  * A sheet as whoever makes it draws it, in two files. Each is a PNG with four numbers of 8 bits for a pixel, laid out as
@@ -144,42 +166,65 @@ const tilesOfSheet = {
   up: whole(1, 2 ** FINEST),
 };
 
-const sheet: Reader<PictureSheet> = andThen(
-  oneForm<PictureSheet>({
-    colour: record<DrawnSheet>({
-      ...tilesOfSheet,
-      colour: file,
-      colourHash: hash,
-      ground: file,
-      groundHash: hash,
-    }),
-    folded: record<FoldedSheet>({ ...tilesOfSheet, folded: foldedFile, foldedHash: hash }),
-  }),
-  (sheet, given) => {
-    const { level, x, y, across, up } = sheet;
+const sheet = (dating: Dating): Reader<PictureSheet> => {
+  const tiles = {
+    ...tilesOfSheet,
+    life: optional(lifeOfSheet(dating)),
+    takes: optional(duration(dating)),
+  };
+  const oneOfBoth = oneForm<PictureSheet>({
+    colour: record<DrawnSheet>({ ...tiles, colour: file, colourHash: hash, ground: file, groundHash: hash }),
+    folded: record<FoldedSheet>({ ...tiles, folded: foldedFile, foldedHash: hash }),
+  });
+  return andThen(oneOfBoth, (sheet, given) => {
+    const { level, x, y, across, up, life, takes } = sheet;
     const side = 2 ** level;
-    if (x + across <= side && y + up <= side) return sheet;
-    return say(
-      given,
-      `At level ${level} a face is ${side} tiles across, and this sheet goes beyond its edge.`,
-    );
-  },
-);
+    if (x + across > side || y + up > side) {
+      say(given, `At level ${level} a face is ${side} tiles across, and this sheet goes beyond its edge.`);
+    }
+    if (takes && !life) {
+      say(
+        inside(given, 'takes'),
+        'This sheet shows how the ground usually looks, so it never comes in place of another. Leave "takes" out, or say in "life" from when to when the ground looks like this.',
+      );
+    }
+    return sheet;
+  });
+};
 
-export const mapPicture: Reader<MapPicture> = record<MapPicture>({
-  sheets: andThen(list(sheet), eachUnderAnother),
-});
+function lifeOfSheet(dating: Dating): Reader<LifeOfSheet> {
+  const ends = record<LifeOfSheet>({ start: optional(date(dating)), end: optional(date(dating)) });
+  return andThen(endsLater(ends), (life, given) => {
+    if (life.start || life.end) return life;
+    return say(given, 'Give a "start", an "end" or both. A sheet that always shows has no "life".');
+  });
+}
 
-/** Refuses sheets that lie over each other, and those that show ground which no coarser one shows. */
+export function mapPicture(dating: Dating): Reader<MapPicture> {
+  return record<MapPicture>({
+    sheets: andThen(list(sheet(dating)), eachUnderAnother),
+    takes: optional(duration(dating)),
+  });
+}
+
+/**
+ * Refuses sheets that show on one tile at one time, and those that show ground which no coarser one shows. On every date
+ * something has to show, and no change may begin before the last one is over.
+ */
 function eachUnderAnother(sheets: readonly PictureSheet[], given: Given): readonly PictureSheet[] {
-  const held = new Set<string>();
+  const held = new Map<string, number[]>();
+  const clashing = new Set<string>();
   const byLevel = [...sheets.entries()].sort(([, one], [, other]) => one.level - other.level);
-  for (const [at, { face, level, x: left, y: bottom, across, up }] of byLevel) {
+  for (const [at, { face, level, x: left, y: bottom, across, up, life }] of byLevel) {
     for (let y = bottom; y < bottom + up; y += 1) {
       for (let x = left; x < left + across; x += 1) {
         const called = `tile ${x}, ${y} of face ${face} at level ${level}`;
-        if (held.has(called))
-          say(inside(given, at), `Another sheet holds ${called} as well. Let one of them have it.`);
+        const own = held.get(called) ?? [];
+        if (own.some((other) => shareADate(sheets[other]?.life, life))) {
+          const when = life ? ' on some of these dates' : '';
+          say(inside(given, at), `Another sheet holds ${called} as well${when}. Let one of them have it.`);
+          clashing.add(called);
+        }
         const over = `tile ${x >> 1}, ${y >> 1} of face ${face} at level ${level - 1}`;
         if (level > 0 && !held.has(over)) {
           say(
@@ -187,11 +232,39 @@ function eachUnderAnother(sheets: readonly PictureSheet[], given: Given): readon
             `This sheet holds ${called}, and none holds the one over it: ${over}. Give that one too.`,
           );
         }
-        held.add(called);
+        held.set(called, [...own, at]);
       }
     }
   }
+  // The same sheets often meet on very many tiles, and what is wrong with them is said once.
+  const sound = [...held].filter(([called]) => !clashing.has(called));
+  const together = new Map(sound.map(([called, own]) => [own.join(' '), { called, own }]));
+  for (const { called, own } of together.values()) {
+    const turns = turnsOf(own.map((at) => sheets[at] as PictureSheet));
+    const [first = 0] = own;
+    if (turns.some(({ sheet }) => sheet === undefined)) {
+      say(
+        inside(given, first),
+        `On some dates no sheet says how ${called} looks. Give one without a "life", which shows whenever no other does. Or let the first leave "start" out and the last "end", and each of the others start as the one before it ends.`,
+      );
+    }
+    const soon = tooSoon(turns)?.sheet;
+    if (soon === undefined) continue;
+    say(
+      inside(given, own[soon] ?? first),
+      `On ${called} this sheet comes in before the last change there is over. Let that one take a shorter time.`,
+    );
+  }
   return sheets;
+}
+
+/** Whether two sheets for the same ground would show on one date. The usual look keeps out of the way of any other. */
+function shareADate(one: LifeOfSheet | undefined, other: LifeOfSheet | undefined): boolean {
+  if (!one || !other) return !one && !other;
+  const isOverBy = ({ end }: LifeOfSheet, { start }: LifeOfSheet) => {
+    return end !== undefined && start !== undefined && compareDates(end.date, start.date) <= 0;
+  };
+  return !isOverBy(one, other) && !isOverBy(other, one);
 }
 
 /*

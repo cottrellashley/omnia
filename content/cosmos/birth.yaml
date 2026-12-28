@@ -3,8 +3,8 @@
 #
 # Nobody knows the ways of these worlds. The ones here are an example of how it goes, from a run that followed 24 small worlds
 # round the young Sun for 45 million years. It says which two met, and when. Each goes round on the circle that it had on
-# average, because the contract knows no way round that changes with the date yet. So a small world vanishes from its own
-# circle on the day on which it falls into another. The weights are scaled so that Venus and the Earth end with their own.
+# average, and not on the way that led it into the other. So a small world vanishes from its own circle on the day on which it
+# falls into another. The weights are scaled so that Venus and the Earth end with their own.
 
 source: block:cosmos/run-of-small-worlds
 title: A run of 24 small worlds that go round the young Sun, worked out for Theory Space
@@ -46,7 +46,7 @@ place:
   orbit:
     radius: 239360000000
     period: 739.2269 days
-    zero: -4566000000
+    zero: "-4566000000-07-02 00:00"
     lean: { by: 0.5, toward: 40 }
 becomes: block:cosmos/small-world-9
 rank: 40
@@ -70,7 +70,7 @@ place:
   orbit:
     radius: 158570000000
     period: 398.6177 days
-    zero: -4566000000
+    zero: "-4566000000-07-02 00:00"
     lean: { by: 0.3, toward: 110 }
 becomes: block:cosmos/earth
 rank: 40
@@ -94,7 +94,7 @@ place:
   orbit:
     radius: 129100000000
     period: 292.8289 days
-    zero: -4566000000
+    zero: "-4566000000-07-02 00:00"
     lean: { by: 0.3, toward: -60 }
 becomes: block:cosmos/small-world-8
 rank: 40
@@ -118,7 +118,7 @@ place:
   orbit:
     radius: 105020000000
     period: 214.8342 days
-    zero: -4566000000
+    zero: "-4566000000-07-02 00:00"
     lean: { by: 0.6, toward: 15 }
 becomes: block:cosmos/venus
 rank: 40
@@ -142,7 +142,7 @@ place:
   orbit:
     radius: 172040000000
     period: 450.4479 days
-    zero: -4566000000
+    zero: "-4566000000-07-02 00:00"
     lean: { by: 0.5, toward: 170 }
 becomes: block:cosmos/small-world-13
 rank: 40
@@ -166,7 +166,7 @@ place:
   orbit:
     radius: 276760000000
     period: 919.0844 days
-    zero: -4566000000
+    zero: "-4566000000-07-02 00:00"
     lean: { by: 1.2, toward: -130 }
 becomes: block:cosmos/small-world-9
 rank: 40
@@ -190,7 +190,7 @@ place:
   orbit:
     radius: 175030000000
     period: 462.2496 days
-    zero: -4566000000
+    zero: "-4566000000-07-02 00:00"
     lean: { by: 1.8, toward: 75 }
 becomes: block:cosmos/earth
 rank: 40
@@ -214,7 +214,7 @@ place:
   orbit:
     radius: 136730000000
     period: 319.1663 days
-    zero: -4566000000
+    zero: "-4566000000-07-02 00:00"
     lean: { by: 1.8, toward: -15 }
 becomes: block:cosmos/earth
 rank: 40
@@ -240,7 +240,7 @@ place:
   orbit:
     radius: 213920000000
     period: 624.5998 days
-    zero: -4566000000
+    zero: "-4566000000-07-02 00:00"
     lean: { by: 2.5, toward: 140 }
 becomes: block:cosmos/small-world-13
 rank: 40
@@ -268,7 +268,7 @@ place:
   orbit:
     radius: 119680000000
     period: 261.3562 days
-    zero: -4566000000
+    zero: "-4566000000-07-02 00:00"
     lean: { by: 2.5, toward: -95 }
 becomes: block:cosmos/venus
 rank: 40
@@ -292,7 +292,7 @@ place:
   orbit:
     radius: 117140000000
     period: 253.0699 days
-    zero: -4566000000
+    zero: "-4566000000-07-02 00:00"
     lean: { by: 2.2, toward: 60 }
 becomes: block:cosmos/venus
 rank: 40
@@ -316,7 +316,7 @@ place:
   orbit:
     radius: 190590000000
     period: 525.2329 days
-    zero: -4566000000
+    zero: "-4566000000-07-02 00:00"
     lean: { by: 4, toward: -170 }
 becomes: block:cosmos/small-world-13
 rank: 40
@@ -340,7 +340,7 @@ place:
   orbit:
     radius: 181010000000
     period: 486.1562 days
-    zero: -4566000000
+    zero: "-4566000000-07-02 00:00"
     lean: { by: 2.5, toward: 25 }
 becomes: block:cosmos/earth
 rank: 40
@@ -370,7 +370,7 @@ place:
   orbit:
     radius: 123420000000
     period: 273.7025 days
-    zero: -4566000000
+    zero: "-4566000000-07-02 00:00"
     lean: { by: 4.4, toward: 100 }
 becomes: block:cosmos/earth
 rank: 40
@@ -394,7 +394,7 @@ place:
   orbit:
     radius: 252820000000
     period: 802.4682 days
-    zero: -4566000000
+    zero: "-4566000000-07-02 00:00"
     lean: { by: 4.6, toward: -40 }
 becomes: block:cosmos/venus
 rank: 40
@@ -418,7 +418,7 @@ place:
   orbit:
     radius: 194480000000
     period: 541.3932 days
-    zero: -4566000000
+    zero: "-4566000000-07-02 00:00"
     lean: { by: 4.7, toward: 0 }
 becomes: block:cosmos/earth
 rank: 40

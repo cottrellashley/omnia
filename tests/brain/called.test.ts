@@ -80,9 +80,9 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     return (!start || inOne(start.date) <= at) && (!end || at < inOne(end.date));
   }
 
-  test('whatever is drawn has its name, but for what a ball hides and what the picture lies in', () => {
+  test('whatever is drawn has its name, but for what a ball hides, what the picture lies in and a mark that made room', () => {
     const lots = lotsOf(world, 302n);
-    const count = { called: 0, hidden: 0, around: 0 };
+    const count = { called: 0, hidden: 0, around: 0, 'no room': 0 };
     for (let at = 0; at < 1500; at += 1) {
       const view = lots.isSo(3) ? viewOfTwo(lots) : anyView(lots);
       const { plan, called } = namesOf(view);
@@ -96,7 +96,10 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
         expect(one === undefined, `${words}: ${why}`).toBe(why !== undefined);
         if (why !== 'behind the eye') count[why ?? 'called'] += 1;
         if (!one) continue;
-        expect(one.strength).toBe(seen.strength * (seen.drawn === 'contents' ? seen.sign : 1));
+        const { strength, drawn, sign, clear = 1 } = seen;
+        // The name goes with the ring that makes room, as far as there is a ring.
+        const shown = strength * (drawn === 'contents' ? sign : 1);
+        expect(one.strength).toBeCloseTo(shown * (1 - sign + sign * clear), 12);
         const isDisc = seen.drawn === 'ball' || seen.drawn === 'globe';
         if (!isDisc) expect(one.radius).toBe(seen.sign > 0 ? SIGN : 0);
         else expect(one.radius).toBeGreaterThan(seen.sign > 0 ? SIGN - HAIR : 0);
@@ -109,12 +112,13 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   function whyNot(
     { eye, things }: Plan,
     seen: ThingSeen,
-  ): 'hidden' | 'around' | 'behind the eye' | 'nobody can tell' | undefined {
+  ): 'hidden' | 'around' | 'no room' | 'behind the eye' | 'nobody can tell' | undefined {
     const { perspective = 0 } = eye ?? {};
     const [right, up, toward] = seen.at;
     const less = 1 - perspective * toward;
     if (less <= 0) return 'behind the eye';
     if (seen.drawn === 'contents' && seen.sign === 0) return 'around';
+    if (seen.sign === 1 && seen.clear === 0) return 'no room';
     /** How deep it lies behind the front of each ball that is drawn before it, in radii of that. */
     const depths = things.flatMap((ball) => {
       if (ball === seen || !ball.ball || ball.strength < 1) return [];

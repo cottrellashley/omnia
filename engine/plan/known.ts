@@ -78,4 +78,9 @@ export interface Known {
   material(name: string): readonly WayDown[] | undefined;
   /** Whether the page of a tile, or that of a sample of matter, is held, so that the chip can read it in this picture. */
   isHeld(page: PageName): boolean;
+  /**
+   * The pages of tiles that a picture has had to do without and that have only just come, each with the seconds that have
+   * gone by since then. Such a tile comes out over what was drawn in its place. All others were there all along.
+   */
+  readonly late?: ReadonlyMap<PageName, number>;
 }

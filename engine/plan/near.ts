@@ -49,6 +49,24 @@ function furthestSeen([right, up, toward]: Spot, radius: number, { reach, perspe
   return Math.hypot(corner, Math.max(Math.abs(nearest), Math.abs(furthest)));
 }
 
+/** Whether every pixel sees a ball that the eye is outside of. Its outline has no dents, so the four corners tell it. */
+export function fillsPicture({ at, radius }: Pick<Globe, 'at' | 'radius'>, sight: Sight): boolean {
+  const [right, up, toward] = at;
+  const beyond = right * right + up * up + (toward - radius) * (toward + radius);
+  return [-1, 1].every((aside) =>
+    [-1, 1].every((above) => {
+      const [x, y] = [aside * sight.reach[0], above * sight.reach[1]];
+      // Where the way that a pixel looks goes through the ball. It is worked out as `meet` in balls.wgsl does it.
+      const [ahead, higher] = [x * sight.perspective, y * sight.perspective];
+      const steep = ahead * ahead + higher * higher + 1;
+      const toMiddle = (x - right) * ahead + (y - up) * higher + toward;
+      const past = x * (x - 2 * right) + y * (y - 2 * up) + beyond;
+      const isAhead = toMiddle * sight.perspective < steep;
+      return isAhead && toMiddle * toMiddle > steep * past;
+    }),
+  );
+}
+
 /** The middle of the picture as `MiddleOn` of the shader holds it. All who are cut along the same axes share one. */
 export interface MiddleOn {
   /** The way to it from the middle of the globe, in radii, along the axes that the tiles are cut along. */

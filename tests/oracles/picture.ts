@@ -5,7 +5,7 @@ import type { World } from '../../contract/world.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from './about.ts';
 import { ballOf, largestRadius, placeOnGround, thingIn } from './ground.ts';
-import { furthestByShare } from './growth.ts';
+import { furthestOut } from './growth.ts';
 import { leant, tiltOf, toHeading } from './lean.ts';
 import {
   between,
@@ -152,14 +152,23 @@ export function aimOf(world: World, view: View): Picture {
 }
 
 /**
- * How high the middle of the picture that a view has of its own lies over what the eye looks at. Over a thing on the ground
- * it rises to the height that this lies at, as everything on the ground does.
+ * How high the middle of the picture that a view has of its own lies over what the eye looks at. It rises to the height
+ * that this place lies at, as everything on the ground does.
  */
 function highOfOwn(world: World, view: View): number {
   const { about } = aboutAt(world, view.chosen, view.date);
   const { radius = 0 } = ballOf(world, about, view.date) ?? {};
-  const { height = 0 } = (frameOf(world, view) === 'ground' && ownPlace(world, view)) || {};
-  return highOver(radius, view.width, height * risenAt(view.width));
+  return highOver(radius, view.width, heightOfMiddle(world, view) * risenAt(view.width));
+}
+
+/**
+ * How high over the ball the place in the middle of a view of its own lies, in metres: that of the thing that the view is
+ * about, or the one that the view names. Among the stars it lies on the ball.
+ */
+export function heightOfMiddle(world: World, view: View): number {
+  if (frameOf(world, view) === 'stars') return 0;
+  const { height = 0 } = ownPlace(world, view) ?? view.angles;
+  return height;
 }
 
 /** How far everything on the ground has risen to its own height. From afar all of it lies on the ball. */
@@ -256,7 +265,7 @@ function middleOnTheWay(world: World, id: Id, date: ExactDate, width: number, at
   if (parent === undefined) return middle;
   const away = subtract(middle, middleOf(world, parent, date));
   const { fromTimes, toTimes } = limits.pictures.wayIn;
-  const far = Math.max(toNumber(lengthOf(away)), furthestByShare(world, id));
+  const far = Math.max(toNumber(lengthOf(away)), furthestOut(world, id));
   const share = Math.max(atLeast, gone(width, fromTimes * far, toTimes * far));
   return add(middleOnTheWay(world, parent, date, width, share), scaled(away, precise(exactly(share))));
 }
@@ -306,7 +315,7 @@ export function turnsOfTop(world: World, view: View): readonly Turn[] {
 function upOnTheWay(world: World, id: Id, date: ExactDate, width: number): number {
   const { parent = id } = thingIn(world, id);
   const now = toNumber(lengthOf(subtract(middleOf(world, id, date), middleOf(world, parent, date))));
-  const far = Math.max(now, furthestByShare(world, id));
+  const far = Math.max(now, furthestOut(world, id));
   const { groundJoin, wayIn } = limits.pictures;
   const last = Math.max(far / wayIn.topAtPartOf, groundJoin.atRadii * largestRadius(world, id));
   return gone(width, wayIn.fromTimes * wayIn.topAtPartOf * last, last);

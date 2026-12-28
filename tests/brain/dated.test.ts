@@ -1,0 +1,168 @@
+import { readFileSync } from 'node:fs';
+import { beforeAll, describe, expect, test } from 'vitest';
+import type { PageName } from '../../contract/pages.ts';
+import { type Calendar, calendarOf } from '../../contract/time/calendar.ts';
+import type { ExactDate } from '../../contract/time/dates.ts';
+import { readGivenDate } from '../../contract/time/given.ts';
+import type { World } from '../../contract/world.ts';
+import { planOf } from '../../engine/brain/plan.ts';
+import type { Known } from '../../engine/plan/known.ts';
+import type { Globe, Plan } from '../../engine/plan/plan.ts';
+import { type Cooked, cooked } from '../cook/cooked.ts';
+import { opened } from '../cook/loader.ts';
+import { drawSheets, FACES_WHOLE, type MadeUpGround, ownFolder, pictureRecipe } from '../sheets.ts';
+import { worldIn } from '../worlds/worlds.ts';
+import { knownFrom } from './cooked.ts';
+import { WINDOW } from './views.ts';
+
+/*
+ * What a view shows of a picture whose sheets go over into each other by date: the two that a date lies between, and how
+ * far the way from the one to the other is gone.
+ */
+
+const SMALL = readFileSync(new URL('../cook/small/world.yaml', import.meta.url), 'utf8');
+const MAP = { of: 'block:small/globe', source: 'block:small/made-up', detail: 1e4 };
+
+/** A globe of nothing but land, and all of it of one colour. */
+const plain = (colour: readonly [number, number, number]): MadeUpGround => {
+  return () => ({ colour, shore: 1, river: 1, road: 1, lean: [0, 0] });
+};
+const USUAL = [40, 90, 30] as const;
+const OLD = [170, 120, 60] as const;
+
+/** The face that the globe turns to whoever looks. */
+const NEAR = 0;
+
+/** The date that a recipe means by a year. */
+function dateIn(year: number, { release }: World): ExactDate {
+  const { value: calendar } = calendarOf(release.calendar);
+  const { value: given } = readGivenDate(year, calendar as Calendar);
+  if (!given) throw new Error(`There is no year ${year}.`);
+  return given.date;
+}
+
+describe('a face that looked otherwise from 1400 to 1600', { timeout: 60_000 }, () => {
+  let whole: Cooked;
+  let known: Known;
+  /** The pages of the face: the one with its usual look, and the one with its old look. */
+  let pages: { readonly usual: PageName; readonly old: PageName };
+  beforeAll(async () => {
+    const folder = ownFolder();
+    const usual = drawSheets(folder, plain(USUAL), FACES_WHOLE);
+    const old = drawSheets(`${folder}/old`, plain(OLD), FACES_WHOLE.slice(NEAR, NEAR + 1)).map((sheet) => {
+      return { ...sheet, colour: `old/${sheet.colour}`, ground: `old/${sheet.ground}` };
+    });
+    const dated = { [usual.length]: { life: { start: 1400, end: 1600 }, takes: '50 years' } };
+    const recipe = pictureRecipe(folder, MAP, [...usual, ...old], { sheets: dated });
+    whole = await cooked(worldIn([{ path: `${folder}/world.yaml`, text: SMALL }, recipe]));
+    known = await knownFrom(whole);
+    const [before, then] = [shownIn(1300), shownIn(1500)].map((shown) => shown?.now);
+    if (typeof before !== 'object' || typeof then !== 'object') throw new Error('Each shows a page.');
+    pages = { usual: before.page, old: then.page };
+  }, 60_000);
+
+  const planIn = (year: number, by = known): Plan => {
+    return planOf(by, { ...whole.world.release.firstView, date: dateIn(year, whole.world) }, WINDOW);
+  };
+  const globeIn = (year: number, by = known): Globe => {
+    const [globe] = planIn(year, by).globes;
+    if (!globe) throw new Error('The view shows no globe.');
+    return globe;
+  };
+  /** What the face shows in a year. */
+  const shownIn = (year: number, by = known) => {
+    const tiles = globeIn(year, by).picture?.tiles ?? [];
+    return tiles.find(({ tile }) => tile.face === NEAR)?.shown;
+  };
+
+  const alone = (page: PageName) => ({ now: { page, grid: 0 } });
+
+  test('shows each look in its own time', async () => {
+    const colourOf = async (page: PageName) => {
+      const content = await opened(whole.shelf, page);
+      if (!('picture' in content)) throw new Error('It holds no picture.');
+      return [...content.picture.colour.subarray(0, 3)];
+    };
+    for (const [page, colour] of [
+      [pages.usual, USUAL],
+      [pages.old, OLD],
+    ] as const) {
+      const seen = await colourOf(page);
+      for (const [part, value] of colour.entries()) {
+        expect(Math.abs((seen[part] as number) - value)).toBeLessThan(6);
+      }
+    }
+    for (const year of [1200, 1399, 1700, 2000]) expect(shownIn(year)).toEqual(alone(pages.usual));
+    for (const year of [1451, 1599]) expect(shownIn(year)).toEqual(alone(pages.old));
+  });
+
+  test('goes over from the one into the other, at both ends, as time goes by', () => {
+    for (const [begins, from, to] of [
+      [1400, pages.usual, pages.old],
+      [1600, pages.old, pages.usual],
+    ] as const) {
+      for (const years of [0, 10, 25, 49]) {
+        const shown = shownIn(begins + years);
+        expect(shown).toMatchObject({ now: { page: from }, next: { grid: { page: to } } });
+        expect(shown?.next?.gone).toBeCloseTo(years / 50, 3);
+      }
+    }
+  });
+
+  test('leaves every other face as it always is', () => {
+    const others = (year: number) => {
+      return globeIn(year).picture?.tiles.filter(({ tile }) => tile.face !== NEAR);
+    };
+    const usually = others(1300);
+    expect(usually?.length).toBeGreaterThan(0);
+    for (const year of [1425, 1500, 1625]) expect(others(year)).toEqual(usually);
+  });
+
+  test('shows the one look alone while the other is on its way, and asks for that', async () => {
+    for (const missing of ['usual', 'old'] as const) {
+      const held = missing === 'usual' ? pages.old : pages.usual;
+      const partly = await knownFrom(whole, (page) => page === pages[missing]);
+      expect(shownIn(1425, partly)).toEqual(alone(held));
+      const plan = planIn(1425, partly);
+      expect(plan.needs).toMatchObject([{ picture: pages[missing] }]);
+      expect(plan.restsOn.pages).toContain(held);
+    }
+  });
+});
+
+describe('a picture that comes in from 1300 to 1400', { timeout: 60_000 }, () => {
+  let known: Known;
+  let whole: Cooked;
+  beforeAll(async () => {
+    const folder = ownFolder();
+    const sheets = drawSheets(folder, plain(USUAL), FACES_WHOLE);
+    const recipe = pictureRecipe(folder, MAP, sheets, { life: { start: 1300 }, takes: '100 years' });
+    whole = await cooked(worldIn([{ path: `${folder}/world.yaml`, text: SMALL }, recipe]));
+    known = await knownFrom(whole);
+  }, 60_000);
+  const globeIn = (year: number): Globe | undefined => {
+    const { world } = whole;
+    return planOf(known, { ...world.release.firstView, date: dateIn(year, world) }, WINDOW).globes[0];
+  };
+
+  test('shows over the older maps more and more, and hides them once it is there', () => {
+    expect(globeIn(1299)?.picture).toBeUndefined();
+    for (const year of [1310, 1350, 1399]) {
+      expect(globeIn(year)?.picture?.come).toBeCloseTo((year - 1300) / 100, 3);
+    }
+    for (const year of [1401, 2000]) {
+      const picture = globeIn(year)?.picture;
+      expect(picture?.tiles.length).toBeGreaterThan(0);
+      expect(picture).not.toHaveProperty('come');
+    }
+  });
+
+  test('lies over the layers of the maps that began before its own', () => {
+    const layersIn = (year: number) => {
+      return globeIn(year)?.layers.map(({ layer, isBeneath = false }) => ({ layer, isBeneath }));
+    };
+    // Until it begins, nothing lies over them.
+    expect(layersIn(1299)).toEqual([{ layer: 'land', isBeneath: false }]);
+    expect(layersIn(1350)).toEqual([{ layer: 'land', isBeneath: true }]);
+  });
+});

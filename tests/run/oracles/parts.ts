@@ -7,14 +7,16 @@ import { calledAround } from '../../../engine/brain/called.ts';
 import { flightAtPace, flightTo, flownOn } from '../../../engine/brain/flight.ts';
 import { lineOfTime } from '../../../engine/brain/flow.ts';
 import { stepIn } from '../../../engine/brain/moves.ts';
+import { runToRest } from '../../../engine/brain/stopping.ts';
 import { runTo } from '../../../engine/brain/time.ts';
 import type { Known } from '../../../engine/plan/known.ts';
 import type { Held, Moves, Parts } from '../../../engine/run/parts.ts';
 import { blockOf, knownIn } from '../../brain/known.ts';
 import { aboutAt } from '../../oracles/about.ts';
 import { paceIn } from '../../oracles/flow.ts';
+import { ownWidth, wideWith } from '../../oracles/growth.ts';
 import { draggedBy } from '../../oracles/hand.ts';
-import { clicked, dated, ran, zoomed } from '../../oracles/moves.ts';
+import { clicked, dated, grownTo, ran, zoomed } from '../../oracles/moves.ts';
 import { wayTo } from '../../worlds/way.ts';
 
 /** How long the parts wait, each in turns of the loop, and what a picture comes to. */
@@ -24,8 +26,8 @@ export interface Waits {
   /** Until the way to a thing is known, from the turn in which somebody first asks for it. */
   readonly way?: number;
   readonly show?: (view: View, window: Window, theme: Theme) => Held;
-  /** What every picture tells of the things in it. The oracles name none. */
-  readonly names?: readonly Named[];
+  /** What the picture of a view tells of the things in it. The oracles name none. */
+  readonly names?: (view: View) => readonly Named[];
 }
 
 /**
@@ -54,6 +56,12 @@ export function movesIn(world: World): Moves {
       const { date, pace } = ran(world, { ...view, date: from }, aSecond, pictures);
       return { view: { ...dated(world, view, date), pace } };
     },
+    stopping: (view, speed, aSecond) => runToRest(known(), view, speed, aSecond),
+    widened(view, from, inFull = ownWidth(world, view.chosen, view.width, from)) {
+      const width = wideWith(world, view.chosen, inFull, view.date);
+      const isAsWide = Math.abs(width / view.width - 1) < 1e-12;
+      return { view: isAsWide ? view : grownTo(world, view, width), inFull };
+    },
     riding: () => undefined,
     steppedIn: (view, width) => stepIn(known(), view, width),
     flightTo: (view, goal, run) => flightTo(known(), view, goal, run),
@@ -65,9 +73,10 @@ export function movesIn(world: World): Moves {
 /** The other parts of the engine as the loop sees them, on the oracles. They load nothing and draw nothing. */
 export function partsOn(
   world: World,
-  { root = 0, way = 0, show = () => 'all', names = [] }: Waits = {},
+  { root = 0, way = 0, show = () => 'all', names = () => [] }: Waits = {},
 ): Parts {
   let turn = 0;
+  let shown: View | undefined;
   /** The turn from which on each way is known, by the id of its thing. */
   const known = new Map<string, number>();
   return {
@@ -84,9 +93,14 @@ export function partsOn(
       return turn < from ? undefined : wayTo(world, id);
     },
     moves: movesIn(world),
-    names,
+    get names() {
+      return shown ? names(shown) : [];
+    },
     drawnAt: (size) => size,
-    show,
+    show(view, window, theme) {
+      shown = view;
+      return show(view, window, theme);
+    },
     moved: () => {},
   };
 }

@@ -7,7 +7,7 @@ import {
   toEyeFrom,
   widthAt,
 } from '../../engine/brain/perspective.ts';
-import { halvesOf, isCircleInPicture, isInPicture, isSignInPicture } from '../../engine/brain/shares.ts';
+import { halvesOf, isInPicture, isOrbitInPicture, isSignInPicture } from '../../engine/brain/shares.ts';
 import type { Vector } from '../../engine/brain/vectors.ts';
 import { highOver, inFull } from '../../engine/brain/widths.ts';
 import { LINE, LINE_ENDS, SIGN, type Spot } from '../../engine/plan/plan.ts';
@@ -128,7 +128,7 @@ test('no orbit is left out of a picture that it crosses, and one is only where a
       return [ASIDE * wide - right, ASIDE * wide + right, ABOVE * wide - up, ABOVE * wide + up, wide];
     });
     const words = JSON.stringify({ at, out, along, perspective });
-    const isKept = isCircleInPicture(at as Spot, out, along, HALVES, perspective);
+    const isKept = isOrbitInPicture(at as Spot, out, along, HALVES, perspective);
     if (inside.some((room) => room.every((left) => left > 0) && (room[4] ?? 0) >= LINE_ENDS)) {
       expect(isKept, words).toBe(true);
       count.crosses += 1;
@@ -147,7 +147,7 @@ test('the line of an orbit is in the picture as soon as its edge is, and not onl
     const [away, wide] = perspective === 0 ? [0, 1] : [-1 / perspective, 2];
     const isKept = [0.9, 1.1].map((lines) => {
       const nearest = wide * (ASIDE + lines * LINE);
-      return isCircleInPicture([nearest, 0, away], [-1, 0, 0], [0, 1, 0], HALVES, perspective);
+      return isOrbitInPicture([nearest, 0, away], [-1, 0, 0], [0, 1, 0], HALVES, perspective);
     });
     expect(isKept).toEqual([true, false]);
   }

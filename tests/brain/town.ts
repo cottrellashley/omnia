@@ -122,6 +122,7 @@ export function ballFrom(outside: Outside, look: Look): BallSeen {
     wide: wideAtBall(look),
     metre: 1 / width,
     gone: 1,
+    pictured: 1,
   };
 }
 

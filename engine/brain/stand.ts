@@ -142,6 +142,8 @@ export interface GroundSeen extends Ground {
   readonly near: { readonly way: Vector; readonly at: Vector; readonly height: number };
   /** How far everything on it has risen to its own height, from 0 up to 1. From afar all of it lies on the ball. */
   readonly risen: number;
+  /** While this ground is in front: how high over the ball the middle of the picture comes to lie, in metres. */
+  readonly height?: number;
   /** The place of the subject on this ground, where that is the one that the direction leads to. */
   readonly of?: PlaceOnGround;
   /** While this ground is in front: the place under the eye, as it lies when the plate that carries it has turned by 0. */
@@ -396,8 +398,10 @@ function overGround(view: View, meant: Meant, ground: Ground, join: number): Sta
   const heading = toHeading({ ...ground, width, date }, turnedLeft(looks, over.top));
   const fromAbove = turnedLeft(looks, over.top + heading + left.turned);
   const risen = risenAt(width);
-  // The middle of the picture comes to the thing at the height that this lies at, so it stays there however the eye leans.
-  const height = risen * (own?.height ?? 0);
+  // The middle of the picture comes to the height of the thing, or of the place that the view names. So what is there stays
+  // there, however the eye leans.
+  const { height: comesTo = 0 } = own ?? view.angles;
+  const height = risen * comesTo;
   const extent = extentOver(radius, view, height);
   const tilt = TILT * leaning(ground, width) * flatWith(extent.perspective);
   const seen = leant(fromAbove, tilt);
@@ -423,6 +427,7 @@ function overGround(view: View, meant: Meant, ground: Ground, join: number): Sta
       axes: eachInto(seen, UPRIGHT),
       near: { way: plus(up, further), at: plus(under, times(radius + height, further)), height },
       risen,
+      height: comesTo,
       ...(own && { of: own }),
       under: over.side,
       cameIn: softly(goneFrom(join, join / 2, width)),

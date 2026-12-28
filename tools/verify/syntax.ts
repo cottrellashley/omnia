@@ -54,7 +54,7 @@ const BETWEEN: readonly string[] = [CST.DOCUMENT, CST.FLOW_END, CST.SCALAR];
 
 /** A shader or a file of YAML without its comments, which say things and do nothing. Each line stays where it was. */
 export function withoutComments(path: string, text: string): string {
-  if (/\.ya?ml$/.test(path)) {
+  if (/\.(?:ya?ml|pack)$/.test(path)) {
     const pieces = [...new Lexer().lex(text)].filter((piece) => !BETWEEN.includes(piece));
     return pieces.filter((piece) => !piece.startsWith('#')).join('');
   }

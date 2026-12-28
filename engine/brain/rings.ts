@@ -1,6 +1,6 @@
 import { amountOfAll, crowdOf, fallOf } from '../../contract/crowds.ts';
 import { coverAt, lawOf } from '../../contract/laws.ts';
-import type { SwarmOutside } from '../../contract/outside.ts';
+import type { Outside, SwarmOutside } from '../../contract/outside.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import { isThere } from '../../contract/time/life.ts';
 import type { RingSeen, RingsSeen } from '../plan/rings.ts';
@@ -16,11 +16,16 @@ import { inFull } from './widths.ts';
  * to be seen one by one, so a picture is told how much light all of them stop.
  */
 
-/** Rings that would be narrower than this are not drawn. It is a share of the width, as for the balls. */
+/** Rings that would be narrower than this are not drawn. It is a share of the short side of the picture. */
 const LEAST = 1 / 720;
 
 /** A ring that stops less than this share of the light shows nothing. So belts of rocks far apart are none. */
 const THINNEST = 1 / 5000;
+
+/** Whether anything goes round a thing at a date that a picture shows as a ring. */
+export function hasRings({ swarms = [], life }: Outside, date: ExactDate): boolean {
+  return swarms.some((swarm) => ringAt(swarm, life, date) !== undefined);
+}
 
 export function ringsIn(
   things: readonly Here[],
@@ -32,22 +37,34 @@ export function ringsIn(
     const { swarms } = outside;
     if (!swarms || !ball || out === 0) return [];
     const rings = swarms.flatMap((swarm): RingSeen[] => {
-      const there = isThere(date, swarm.life ?? outside.life) ? shareThere(swarm.there, date) : 0;
-      const ring = there > 0 && ringOf(swarm);
-      if (!ring || there * ring.fullest < THINNEST) return [];
-      const { look, seed, inner, outer, core, thick } = ring;
+      const shown = ringAt(swarm, outside.life, date);
+      if (!shown) return [];
+      const { there, look, seed, inner, outer, core, thick } = shown;
       const [from, to] = [inner / ball.radius, outer / ball.radius];
       return [{ look, seed, from, to, thick: there * thick, ...(core > 0 && { core }) }];
     });
     const furthest = Math.max(0, ...rings.map(({ to }) => to)) * (ball.radius / width);
     const at = inShares(spot, width);
-    if (furthest < LEAST || !isInPicture(at, furthest, halves, perspective)) return [];
+    // Further off than its middle the picture takes in more, so there the same rings are narrower in it.
+    const wide = 1 - perspective * at[2];
+    if (furthest < LEAST * wide || !isInPicture(at, furthest, halves, perspective)) return [];
     const [radius, up] = [ball.radius / width, plain(into(eye, fixed.axes[2]))];
     // A flat view looks at a ground from far above, and rings would stand in its way wherever it looks.
     const strength = out * shown * Math.min(1, perspective / inFull());
     rings.sort((a, b) => a.from - b.from);
     return [{ of: outside.id, at, radius, up, strength, shade: out, rings }];
   });
+}
+
+/** A swarm as a ring, and how much of it is there at a date. Nothing, where it is none or shows nothing then. */
+function ringAt(
+  swarm: SwarmOutside,
+  life: Outside['life'],
+  date: ExactDate,
+): (Ring & { readonly there: number }) | undefined {
+  const there = isThere(date, swarm.life ?? life) ? shareThere(swarm.there, date) : 0;
+  const ring = there > 0 ? ringOf(swarm) : undefined;
+  return ring && there * ring.fullest >= THINNEST ? { ...ring, there } : undefined;
 }
 
 /** What a swarm is as a ring, once all of it is there. Lengths are in metres. */

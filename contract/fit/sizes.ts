@@ -1,10 +1,12 @@
 import { lengthInWords } from '../checked.ts';
-import { type Growth, reachAt } from '../growth.ts';
+import { reachAt } from '../growth.ts';
 import type { Id } from '../names.ts';
-import { lengthOf, type Place } from '../places.ts';
+import { lengthOf } from '../places.ts';
 import type { Terms } from '../release.ts';
 import { addSpan, type ExactDate, spanOf } from '../time/dates.ts';
+import type { DateWithDoubt } from '../time/given.ts';
 import { isThere, type Life } from '../time/life.ts';
+import { distancesAt } from '../turns.ts';
 import { type Faults, type Records, thingsById } from './records.ts';
 
 /* How large things are, and that what lies in them lies within that. */
@@ -46,30 +48,30 @@ export function* withinSizes(records: Records, { calendar }: Terms): Faults {
   for (const held of records.things) {
     const { place, parent = '', life } = held.value;
     const { reach, life: around } = byId.get(parent) ?? {};
-    const far = metresAway(place);
-    if (!reach || !around || far === undefined) continue;
+    const isInMetres = place && ('point' in place || 'orbit' in place);
+    if (!reach || !around || !isInMetres) continue;
     const sizeAt = (date: ExactDate) => reachAt(reach, around.start.date, date);
-    const date = turningPoints(reach, life).find((date) => far > sizeAt(date) * (1 + HAIR));
+    const farAt = (date: ExactDate) =>
+      'orbit' in place ? distancesAt(place.orbit, date).most : lengthOf(place.point);
+    const changes = [...reach.sizes, ...('orbit' in place && 'keys' in place.orbit ? place.orbit.keys : [])];
+    const date = turningPoints(changes, life).find((date) => farAt(date) > sizeAt(date) * (1 + HAIR));
     if (!date) continue;
-    const [lies, reaches] = toldApart(far, sizeAt(date));
+    const [lies, reaches] = toldApart(farAt(date), sizeAt(date));
     const said = `This lies ${lies} from the middle of "${parent}", which reaches only ${reaches} on ${calendar.inWords(date)}. Correct one of the two.`;
     yield held.wrong(['place'], said);
   }
 }
 
-/** How many metres something in space lies from the middle of its parent, where its place is given in metres. */
-function metresAway(place: Place | undefined): number | undefined {
-  if (place && 'point' in place) return lengthOf(place.point);
-  return place && 'orbit' in place ? place.orbit.radius : undefined;
-}
-
 /**
- * The dates in a life on which something can be at its smallest: the first and the last one, and each on which it comes to
- * a size. Between two of them its size goes one way.
+ * The dates in a life on which something can be at its smallest, or furthest out: the first and the last one, and each on
+ * which it comes to a size or to a key. Between two of them it goes one way.
  */
-function turningPoints({ sizes }: Growth, life: Life): readonly ExactDate[] {
+function turningPoints(
+  changes: readonly { readonly date?: DateWithDoubt }[],
+  life: Life,
+): readonly ExactDate[] {
   const { start, end } = life;
-  const during = sizes.flatMap(({ date }) => (date && isThere(date.date, life) ? [date.date] : []));
+  const during = changes.flatMap(({ date }) => (date && isThere(date.date, life) ? [date.date] : []));
   return [start.date, ...during, ...(end ? [addSpan(end.date, spanOf(-1n))] : [])];
 }
 

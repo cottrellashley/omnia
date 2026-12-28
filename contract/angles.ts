@@ -32,6 +32,21 @@ export function tangent(degrees: number): number {
   return sine / cosine;
 }
 
+/**
+ * The angle from 0 up to 360 degrees whose sine and cosine are to each other as these two are, however large both are.
+ * It is closed in on by halving a half turn, as `Math.atan2` too only has to come close to the true answer.
+ */
+export function angleOf(sine: number, cosine: number): number {
+  let [from, to] = sine < 0 ? [180, 360] : [0, 180];
+  for (let halvings = 0; halvings < 64; halvings += 1) {
+    const middle = (from + to) / 2;
+    const [up, along] = sineAndCosine(middle);
+    if (sine * along >= cosine * up) from = middle;
+    else to = middle;
+  }
+  return from;
+}
+
 /** Both are sums that never end. For up to an eighth of a turn, ten pieces give all that a number can hold. */
 function withinAnEighth(radians: number): [sine: number, cosine: number] {
   const square = radians * radians;

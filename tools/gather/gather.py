@@ -9,8 +9,9 @@ The folder holds `place.json` with the name, the middle and the box of the place
 Overture Maps, and grids of heights and of light. In `place.json`, "heights" is the record of the source of the heights,
 as a release holds it. It needs numpy, scipy, shapely, pyarrow and pillow.
 For dates of individual buildings, add building-years.json as described in CONTRIBUTING.md and set --since.
-A grid of the heights of crowns in chm.npz tells where the trees stand. With --only crowds, the trees, the cars, the
-lamps, the boats and the people of the place join the recipes that are in their folder already.
+A grid of the heights of crowns in chm.npz tells where the trees stand, and crowns.json beside it names its source. With
+--only crowds, the trees, the cars, the lamps, the boats and the people of the place join the recipes that are in their
+folder already.
 
 A square needs nothing that was found in another one. So a place of any size takes no more memory than its largest
 squares, and they are worked on side by side. Crowds go along streets and shores from one square into the next, so they
@@ -47,7 +48,8 @@ HERE = Path(__file__).resolve().parent
 CLUSTERS = {"gaps": 8, "up to": 30, "size": 9}
 # What the parts are made of that the kit draws on every building with them: `kit/looks/parts.ts` names them.
 PARTS = {"pane": "glass", "rim": "stone", "unit": "steel", "tank": "wood"}
-# What the release says of the grid of heights where `place.json` does not say under "heights" where it comes from.
+# What the release says of the grid of heights where `place.json` does not say under "heights" where it comes from. It says
+# the same of the grid of crowns where crowns.json is missing.
 UNNAMED = {
     "title": "Heights of the bare ground",
     "licence": "Not known yet. The raw files do not say where the grid comes from.",
@@ -155,7 +157,7 @@ def main():
     if not given.only:
         whole_place(given, place, since, years, today, say)
     if not given.without:
-        crowds_alone(given, place, years, say)
+        crowds_alone(given, place, since, years, say)
     files = [given.recipes / "ground.json", *(given.recipes / "ground").glob("*.json")]
     size = sum(path.stat().st_size for path in files)
     say(f"{size / 1e6:.1f} MB in {len(files)} files of {given.recipes}")
@@ -230,8 +232,20 @@ def whole_place(given, place, since, years, today, say):
     say(f"{len(styles)} styles")
 
 
-def crowds_alone(given, place, years, say):
-    """Puts the crowds of the raw data beside a ground that is there already. All else in it stays as it is."""
+def source_of_crowns(folder, slug):
+    """The source of the grid of crowns as a record of a recipe, or nothing where there is no such grid."""
+    if not (folder / "chm.npz").exists():
+        return None
+    path = folder / "crowns.json"
+    source = json.loads(path.read_text()) if path.exists() else {**UNNAMED, "title": "Heights of the crowns of trees"}
+    return {"source": f"block:{slug}/crowns", **source}
+
+
+def crowds_alone(given, place, since, years, say):
+    """
+    Puts the crowds of the raw data beside a ground that is there already, and their source into its release. All else
+    stays as it is.
+    """
     path = given.recipes / "ground.json"
     if not path.exists():
         raise SystemExit(f"There is no {path} yet. Leave out --only to gather the whole place first.")
@@ -249,7 +263,7 @@ def crowds_alone(given, place, years, say):
     with tempfile.TemporaryDirectory() as scratch:
         raw = Raw(given.raw, place, ground["across"], Path(scratch), given.square)
         raw.open(*TABLES)
-        crowds = told(crowds_of(raw, standing, layers, years), say)
+        crowds = told(crowds_of(raw, standing, layers, years, since, REGIONS[place["kit"]]), say)
     evidence = ground.pop("evidence")
     ground.pop("crowds", None)
     if crowds:
@@ -260,6 +274,14 @@ def crowds_alone(given, place, years, say):
         for line in evidence:
             if {"layers", "buildings"} <= set(line.get("facts", [])) and "crowds" not in line["facts"]:
                 line["facts"].append("crowds")
+        crowns = source_of_crowns(given.raw, ground["of"].removeprefix("block:").split("/")[0])
+        if crowns:
+            speaks = {"source": crowns["source"], "sure": "worked out", "facts": ["crowds"]}
+            evidence += [speaks] if speaks not in evidence else []
+            release = given.recipes / "release.yaml"
+            if release.exists() and f'"{crowns["source"]}"' not in release.read_text():
+                with release.open("a") as words:
+                    words.write("\n---\n" + json.dumps(crowns, ensure_ascii=False) + "\n")
     else:
         its_crowds.unlink(missing_ok=True)
     path.write_text(f"[{ground_written({**ground, 'evidence': evidence})}]\n")
@@ -303,7 +325,7 @@ def crowd_written(crowd, most=100):
             groups.append('{"stand":[\n' + ",\n".join(rows) + "\n]}")
         else:
             groups.append(json.dumps(group, separators=(",", ":")))
-    told = json.dumps({**crowd, "groups": []})
+    told = json.dumps({**{name: value for name, value in crowd.items() if name != "groups"}, "groups": []})
     return told.removesuffix("]}") + "\n" + ",\n".join(groups) + "\n]}"
 
 

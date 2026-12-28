@@ -234,6 +234,28 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     expect(await page.isVisible('#card')).toBe(false);
   });
 
+  test('the card stands still while time runs, and goes back to its thing once that rests', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    await page.mouse.click(...MARK);
+    await until(() => page.isVisible('#card')).toBe(true);
+    const boxOf = async (id: string) => {
+      const { x = 0, y = 0, width = 0 } = (await page.locator(id).boundingBox()) ?? {};
+      return { x, y, width };
+    };
+    const [card, ring] = [await boxOf('#card'), await boxOf('#ring')];
+    await runAt(page, '1 day back each second');
+    await until(async () => Math.abs((await boxOf('#ring')).x - ring.x)).toBeGreaterThan(5);
+    expect(await boxOf('#card')).toEqual(card);
+    await runAt(page, 'It stands still');
+    await untilSaid(page, { settled: 'It is settled.' });
+    const besideBy = async () => {
+      const [card, ring] = [await boxOf('#card'), await boxOf('#ring')];
+      return card.x > ring.x ? card.x - ring.x - ring.width : ring.x - card.x - card.width;
+    };
+    await until(besideBy).toBeCloseTo(14, 0);
+  });
+
   test('a click on nothing, the cross and Escape let go of what is picked', async () => {
     const page = await openPage('one');
     await untilSaid(page, saidOf('one', FIRST));

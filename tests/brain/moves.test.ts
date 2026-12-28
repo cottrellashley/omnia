@@ -12,6 +12,7 @@ import type { Spot } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from '../oracles/about.ts';
 import { groundUnder, placeOnGround } from '../oracles/ground.ts';
+import { widestOn } from '../oracles/growth.ts';
 import { draggedBy, type Hand } from '../oracles/hand.ts';
 import { clicked, dated, ran, zoomed } from '../oracles/moves.ts';
 import { drawnAt, facesEye, type Picture, pictureOf } from '../oracles/picture.ts';
@@ -129,7 +130,9 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     expectAsWide(picture.width, aim.width);
     expect(picture.perspective, words).toBeCloseTo(aim.perspective, 9);
     // Right over a pole, a longitude and a turn can say the same. So one of the two may have nothing left over there.
-    const isOverPole = Object.values(exact.angles).some(([, latitude]) => 90 - Math.abs(latitude) < 1e-9);
+    const { height, ...pairs } = exact.angles;
+    expect(mine.angles.height, words).toBe(height);
+    const isOverPole = Object.values(pairs).some(([, latitude]) => 90 - Math.abs(latitude) < 1e-9);
     const [left, exactLeft] = [mine, exact].map(({ away }) => away ?? { since: 0, by: [0, 0, 0], turned: 0 });
     if (isOverPole || !left || !exactLeft) return;
     const off = left.by.map((share, at) => share * left.since - (exactLeft.by[at] ?? 9) * exactLeft.since);
@@ -192,7 +195,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       const { about } = aboutAt(world, view.chosen, view.date);
       const join = joinOf(world, view);
       if (join === 0) continue;
-      const out = Math.min(largest, join * 2 ** lots.between(0, 9));
+      const out = Math.min(widestOn(world, view.chosen, view.date), join * 2 ** lots.between(0, 9));
       const close = join * 2 ** -lots.between(1e-9, 9);
       const first: View = { ...view, width: out };
       const there = widthTo(known, first, close);
@@ -239,7 +242,10 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       expect(goTo(known, view, beyond)?.view.date).toEqual(end);
       expect(goTo(known, view, end)?.view.date).toEqual(end);
     }
-    expect(widthTo(known, view, largest * 2).width).toBe(largest);
+    expect(widthTo(known, { ...view, date: present }, largest * 2).width).toBe(largest);
+    const widest = widestOn(world, view.chosen, start);
+    expect(widest).toBeLessThan(largest / 100);
+    expect(widthTo(known, { ...view, date: start }, largest * 2).width / widest).toBeCloseTo(1, 9);
     expect(widthTo(known, view, smallest / 2).width).toBe(smallest);
   });
 
@@ -401,8 +407,9 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     const lots = lotsOf(world, 14n);
     let view = lots.view();
     for (let step = 0; step < 10_000; step += 1) {
-      const [date, width] = [lots.date(view.chosen), lots.width(view.chosen)];
       const { chosen, layers, marks, pace } = view;
+      const widest = widestOn(world, chosen, view.date) * (1 - 1e-12);
+      const [date, width] = [lots.date(chosen), Math.min(lots.width(chosen), widest)];
       view = widthTo(known, view, width);
       expect(view).toMatchObject({ chosen, layers, marks, pace, width });
       view = made(goTo(known, view, date)).view;
