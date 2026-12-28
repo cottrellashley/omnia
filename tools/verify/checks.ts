@@ -4,7 +4,7 @@ import { ids } from './ids.ts';
 import { links } from './links.ts';
 import { gates, limits } from './made-files.ts';
 import { ourWorld } from './our-world.ts';
-import { softwareChip, style, tests, types } from './tools.ts';
+import { photographs, softwareChip, style, tests, types } from './tools.ts';
 import { waits } from './waits.ts';
 
 /**
@@ -23,4 +23,5 @@ export const checks: readonly Check[] = [
   links,
   tests,
   softwareChip,
+  photographs,
 ];

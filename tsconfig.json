@@ -26,5 +26,5 @@
     "noUnusedParameters": true
   },
   "include": ["**/*"],
-  "exclude": ["**/node_modules", "**/dist", "**/.vite", "**/coverage", "cooked"]
+  "exclude": ["**/node_modules", "**/dist", "**/.vite", "**/coverage", "cooked", "tests/photographs/altered"]
 }

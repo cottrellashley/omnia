@@ -135,6 +135,8 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | The contract | The few shared words that every part of the code uses, with their checks |
 | An oracle | A slow and obviously right version of a decision, which the fast version is tested against |
 | A photograph | A picture of a listed view, compared with its last approved picture |
+| The last picture | The picture of a listed view that was approved last. It is kept in the repository |
+| A stack | What draws a picture: the browser, the chip, the system and the sort of processor. Two stacks may round a colour differently, so each has last pictures of its own |
 | The rig | The page that measures speed on a real laptop and writes a file of numbers. The owner knows it as the measuring page |
 | A trial | One measurement by the rig, with a number that would mean "change the design" |
 | A file of numbers | What one run of the rig has read, and on which laptop, browser and engine |

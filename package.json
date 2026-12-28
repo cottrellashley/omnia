@@ -7,6 +7,7 @@
   },
   "scripts": {
     "verify": "node tools/verify/verify.ts",
+    "approve": "node tests/photographs/approve.ts",
     "fix": "biome check --write",
     "tables": "node tools/verify/make-tables.ts",
     "check": "node cook/check.ts",

@@ -7,6 +7,12 @@ import { type Check, count, type Outcome } from './check.ts';
 import { CODE } from './syntax.ts';
 import { filesOfTests, misnamed, ON_CHIP } from './test-files.ts';
 
+/** The one file that draws the photographs. Each of its tests is one view on their list. */
+const PHOTOGRAPHS = 'tests/photographs/photographs.chip.test.ts';
+
+/** How long the photographs may take, in seconds, before their list has to be split. */
+const TEN_MINUTES = 600;
+
 /** How the code is laid out, and the common mistakes that Biome knows. */
 export const style: Check = {
   name: 'style',
@@ -58,22 +64,58 @@ export const tests: Check = {
   },
 };
 
-/** Every test that draws on a software chip, in the pinned Chrome. */
+/** Every test that draws on a software chip, in the pinned Chrome. The photographs are a check of their own. */
 export const softwareChip: Check = {
   name: 'software chip',
-  async run({ root, files }) {
-    // The first run on a machine fetches the browser. That may take minutes, and no test waits so long.
-    const unfetched = await whyNot(pinnedChrome);
-    if (unfetched !== undefined) return nothingDrawn(unfetched);
-    // One file at a time, because each keeps the whole machine busy.
-    const outcome = await runTests(root, filesOfTests(files, true), [ON_CHIP, '--no-file-parallelism']);
-    if (outcome.faults.length === 0) return { said: `${outcome.said}, in Chrome ${CHROME}`, faults: [] };
-    // What drives the browser takes half a second to load, and only a failure needs it here.
-    const { startBrowser } = await import('../browser/browser.ts');
-    const unstarted = await whyNot(async () => (await startBrowser(root)).close());
-    return unstarted === undefined ? outcome : nothingDrawn(unstarted);
+  run({ root, files }) {
+    const others = filesOfTests(files, true).filter((path) => path !== PHOTOGRAPHS);
+    return inTurn(() => drawTests(root, others, [ON_CHIP, `--exclude=${PHOTOGRAPHS}`]));
   },
 };
+
+/** Every view on the list of photographs, held against its last picture. */
+export const photographs: Check = {
+  name: 'photographs',
+  run: ({ root }) =>
+    inTurn(async () => {
+      const started = performance.now();
+      const { said, faults } = await drawTests(root, [PHOTOGRAPHS], [PHOTOGRAPHS], 'photograph');
+      return { said: `${said}. ${timeSaid((performance.now() - started) / 1000)}`, faults };
+    }),
+};
+
+/** Says how long the photographs took, and what to do once that is too long. */
+export function timeSaid(seconds: number): string {
+  const took = `This took ${seconds.toFixed(1)} s`;
+  return seconds > TEN_MINUTES ? `${took}, MORE THAN TEN MINUTES. Split the list, by a decision note` : took;
+}
+
+/** The last work that draws. The next begins after it, because each keeps the whole machine busy. */
+let drawing: Promise<unknown> = Promise.resolve();
+
+function inTurn(work: () => Promise<Outcome>): Promise<Outcome> {
+  const outcome = drawing.then(work);
+  drawing = outcome.catch(() => {});
+  return outcome;
+}
+
+/** Runs tests that draw, one file at a time, and says so loudly where nothing can be drawn. */
+async function drawTests(
+  root: string,
+  files: readonly string[],
+  which: readonly string[],
+  thing?: string,
+): Promise<Outcome> {
+  // The first run on a machine fetches the browser. That may take minutes, and no test waits so long.
+  const unfetched = await whyNot(pinnedChrome);
+  if (unfetched !== undefined) return nothingDrawn(unfetched);
+  const outcome = await runTests(root, files, [...which, '--no-file-parallelism'], thing);
+  if (outcome.faults.length === 0) return { said: `${outcome.said}, in Chrome ${CHROME}`, faults: [] };
+  // What drives the browser takes half a second to load, and only a failure needs it here.
+  const { startBrowser } = await import('../browser/browser.ts');
+  const unstarted = await whyNot(async () => (await startBrowser(root)).close());
+  return unstarted === undefined ? outcome : nothingDrawn(unstarted);
+}
 
 function nothingDrawn(why: string): Outcome {
   return {
@@ -108,7 +150,12 @@ interface Report {
 }
 
 /** Runs some of the tests. Every one of these files has to be among them, and no test may be passed over. */
-async function runTests(root: string, files: readonly string[], which: readonly string[]): Promise<Outcome> {
+async function runTests(
+  root: string,
+  files: readonly string[],
+  which: readonly string[],
+  thing = 'test',
+): Promise<Outcome> {
   const folder = mkdtempSync(join(tmpdir(), 'omnia-tests-'));
   try {
     const report = join(folder, 'report.json');
@@ -131,8 +178,8 @@ async function runTests(root: string, files: readonly string[], which: readonly 
     const run = new Set(told.testResults.map(({ name }) => fromRoot(root, name)));
     return {
       said: passed
-        ? `${count(told.numPassedTests, 'test')} passed in ${count(run.size, 'file')}`
-        : 'a test failed',
+        ? `${count(told.numPassedTests, thing)} passed in ${count(run.size, 'file')}`
+        : `a ${thing} failed`,
       faults: [
         ...(passed ? [] : [output.replace(/^.*JSON report written.*$/m, '')]),
         ...passedOver(root, told),

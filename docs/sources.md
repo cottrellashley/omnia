@@ -38,7 +38,7 @@ These are not in the repository. The repository is public, and they are the owne
 
 ## Public sources for the tools
 
-Read on 28 December 2026: the first two for [change 0001](changes/0001-repository-and-checks.md), the third for [change 0003](changes/0003-contract-and-oracles.md), and the rest for [change 0004](changes/0004-chip-layer.md).
+Read on 28 December 2026: the first two for [change 0001](changes/0001-repository-and-checks.md), the third for [change 0003](changes/0003-contract-and-oracles.md), the next two for [change 0004](changes/0004-chip-layer.md), and the rest for [change 0007](changes/0007-photographs.md).
 
 | Source | Used for |
 |---|---|
@@ -47,6 +47,11 @@ Read on 28 December 2026: the first two for [change 0001](changes/0001-repositor
 | [yaml](https://registry.npmjs.org/yaml), the npm registry, version 2.9.1 of 11 September 2026 | It reads the recipes. Its licence is ISC, and it uses no other package |
 | [Chrome for Testing](https://developer.chrome.com/blog/chrome-for-testing), Chrome for Developers | A Chrome made for tests. It never updates itself, and each version is kept in a public store |
 | [GPUDevice: lost](https://developer.mozilla.org/docs/Web/API/GPUDevice/lost), MDN | A lost device often comes back, everything on it must be made again, and the new one may be lost already |
+| [Visual regression testing](https://github.com/vitest-dev/vitest/blob/v5.1.2/docs/guide/browser/visual-regression-testing.md), the guide of Vitest 5.1.2 | How Vitest compares screenshots. It was tried, and is not used |
+| [The versions that Chrome 159.0.8154.112 is built from](https://github.com/chromium/chromium/blob/159.0.8154.112/DEPS), Chromium | Which version of the software chip is inside the pinned Chrome |
+| [SwiftShader](https://github.com/google/swiftshader/tree/cddb5c91b23ff70a1f607ea31610aa0d7f4b5ad5), Google, at that version | What the software chip asks of a processor, and what it takes from the C library |
+| [The news of glibc 2.41](https://github.com/bminor/glibc/blob/glibc-2.41/NEWS) | Several functions of the C library round their answers otherwise from this version on |
+| [actions/upload-artifact](https://github.com/actions/upload-artifact), GitHub | How a failed run keeps the altered pictures |
 
 ## Public sources that the reviewers read
 

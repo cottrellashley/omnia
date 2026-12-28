@@ -13,7 +13,7 @@ A picture has no oracle. It is held by comparing it with its last approved pictu
 
 In `tests/photographs`.
 
-- A list of views. Each entry is a view, a window, and a reason for being on the list.
+- A list of views. Each entry is a name, the page that draws it, what that page is told (a view and a window), and a reason for being on the list. The lit ball stands for nothing in any world, so its page is told no view.
 - Each view is drawn settled, on the software chip, at phase zero of the beat, and compared with its last picture. The mark is that 0 pixels differ, by even one step in 8 bits. Code reads it from `limits/limits.json`, as `pictures.photograph`. The wider mark in the row below it in [limits.md](../limits.md) is for two routes to one view, and would let the second planted fault below pass ([D-0046](../decisions/0046-marks-and-when-gates-fall-due.md)).
 - Pictures are drawn small at every change: 320 x 180. A mark in pixels is a quarter of its number there, because it counts in a picture 720 pixels high. Pictures are drawn at full size on a measure laptop at the end of each part.
 - A set of last pictures is kept for each stack, and pictures are compared only within a stack. A stack is one build of a browser, on one graphics chip with its driver. Two machines that do not give the same picture are two stacks, even with the same browser.
