@@ -9,6 +9,8 @@ import type { Plan } from '../../plan/plan.ts';
 import { GLARE } from '../../plan/space.ts';
 import { BILLOWS, makeBillows } from './billows.ts';
 import { Bodies } from './bodies.ts';
+import { Gases } from './gas.ts';
+import gasCode from './gas.wgsl?raw';
 import glowCode from './glow.wgsl?raw';
 import halosCode from './halos.wgsl?raw';
 import joinedCode from './joined.wgsl?raw';
@@ -17,10 +19,11 @@ import { lensOf } from './lens.ts';
 import { Matters } from './matters.ts';
 import { buildMembers, FIRST_BODY } from './members.ts';
 import { blocksFor, PARTS_BYTES, Parts, pastOf, type Stand } from './past.ts';
-import { ARMS, BEHIND, PARTS, POINTS, SEEN } from './pieces.ts';
+import { ARMS, BEHIND, GRID, PARTS, POINTS, SEEN } from './pieces.ts';
 import { POINT_BYTES } from './points.ts';
 import { roomFor } from './room.ts';
 import starsCode from './stars.wgsl?raw';
+import { buildThreads } from './threads.ts';
 
 /*
  * The stage of deep space: stars, galaxies and rocks by rule, gas and dust, and bodies too far away to show a disc. It
@@ -94,13 +97,14 @@ export async function buildSpace(
   };
   const lens = pool('lens', 16, GPUBufferUsage.UNIFORM);
   const ofParts = pool('parts of the glow', PARTS_BYTES, GPUBufferUsage.UNIFORM);
-  const [members, stars, halos, glow, joined, laid, billows] = await Promise.all([
+  const [members, stars, halos, gas, glow, joined, laid, billows, threadsOfWebs] = await Promise.all([
     buildMembers(chip, sight, lens.at(0)),
     drawing('stars', shader('stars', starsCode, EYE, POINTS, SEEN), format, ADD, {
       FIRST_BODY,
       GLARE: GLARE.reach,
     }),
     drawing('halos', shader('halos', halosCode, EYE, POINTS, SEEN), INNER, ADD, { FIRST_BODY }),
+    drawing('gas', shader('gas', gasCode, EYE, BEHIND, PARTS, GRID), INNER, LAY),
     drawing('glow', shader('glow', glowCode, EYE, ARMS, BEHIND, PARTS), INNER, LAY, {
       SIDE: BILLOWS.side,
       LAST: BILLOWS.levels - 1,
@@ -108,11 +112,13 @@ export async function buildSpace(
     drawing('joined', shader('joined', joinedCode, EYE, BEHIND, PARTS), INNER),
     drawing('laid', shader('laid', laidCode, EYE, BEHIND), format, { color: COVER, alpha: UNTOLD }),
     makeBillows(chip),
+    buildThreads(chip),
   ]);
 
-  const [matters, bodies, ofLens] = [new Matters(), new Bodies(), roomFor(16)];
+  const [matters, gases, bodies, ofLens] = [new Matters(), new Gases(), new Bodies(), roomFor(16)];
   const things = pool('things that glow', matters.things.bytes.byteLength);
   const allMatters = pool('what glows and what dims', matters.matters.bytes.byteLength);
+  const allGases = pool('gas of webs', gases.bytes);
   const between = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
 
   const reading = (pipeline: GPURenderPipeline, all: readonly GPUBindingResource[]) => {
@@ -137,7 +143,8 @@ export async function buildSpace(
     if (members.eighths > 0) pass.drawIndirect(members.squares.buffer, 0);
     if (bodies.count > 0) pass.draw(4, bodies.count, 0, FIRST_BODY);
   };
-  const isNeeded = () => members.eighths + matters.count.things + bodies.count > 0;
+  const isGlowing = () => matters.count.things + gases.count > 0;
+  const isNeeded = () => members.eighths + bodies.count > 0 || isGlowing();
 
   let onto: LightAndDepth | undefined;
   /** The pictures of the glow and of the halos are large, and close to a ground nothing needs them. */
@@ -163,6 +170,7 @@ export async function buildSpace(
     };
     const listed = [sight, lens.at(0), members.points.at(0), members.before.at(0), depths];
     const shining = [things.at(0), allMatters.at(0), billows.view, billows.sampler];
+    let readsGas: GPUBindGroup | undefined;
     return {
       light,
       glows,
@@ -172,6 +180,18 @@ export async function buildSpace(
         stars: reading(stars, listed),
         halos: reading(halos, listed),
         glow: reading(glow, [sight, ...shining, depths, ofParts.at(0)]),
+        gas() {
+          const tornBy = [billows.view, billows.sampler];
+          readsGas ??= reading(gas, [
+            sight,
+            allGases.at(0),
+            ...threadsOfWebs(),
+            ...tornBy,
+            depths,
+            ofParts.at(0),
+          ]);
+          return readsGas;
+        },
         joined: eachOf((_, before) => {
           return reading(joined, [sight, ofParts.at(0), freshView, before, depths, between]);
         }),
@@ -194,14 +214,23 @@ export async function buildSpace(
       const lensNow = lensOf(sight, exposure);
       members.take(strewn, width, lensNow);
       matters.take(strewn, width, sight, lensNow);
+      gases.take(strewn, sight);
       bodies.take(seen, width, sight, exposure);
       if (matters.count.things > 0) {
         things.write(0, matters.written.things);
         allMatters.write(0, matters.written.matters);
       }
       keepPictures();
+      if (gases.count > 0) {
+        allGases.write(0, gases.written);
+        // Nothing may be made any more once the picture is being drawn.
+        held(inner).reads.gas();
+      }
       const { stand } = matters;
-      const past = aSecond && stand && stood ? pastOf(stand, stood) : undefined;
+      // The threads of a web are thin, and lie before and behind each other. As the eye moves, no one place of the picture
+      // before has all of them that a pixel shows. So a picture of a web works out every pixel.
+      const isSoft = gases.count === 0;
+      const past = aSecond && isSoft && stand && stood ? pastOf(stand, stood) : undefined;
       leansBack = past !== undefined;
       if (aSecond && stand && stood && past) parts.some(past, stand, stood, blocksFor(aSecond));
       else parts.whole(drawn);
@@ -229,11 +258,19 @@ export async function buildSpace(
         isNeeded,
         onto: () => cleared(leansBack ? held(inner).fresh : held(inner).glows[now]),
         draw(pass) {
-          if (matters.count.things === 0) return;
+          if (!isGlowing()) return;
           pass.setViewport(0, 0, ...parts.size, 0, 1);
-          pass.setPipeline(glow);
-          pass.setBindGroup(0, held(inner).reads.glow);
-          pass.draw(4, matters.count.things);
+          // The gas of a web lies behind all that has come together in it.
+          if (gases.count > 0) {
+            pass.setPipeline(gas);
+            pass.setBindGroup(0, held(inner).reads.gas());
+            pass.draw(3, gases.count);
+          }
+          if (matters.count.things > 0) {
+            pass.setPipeline(glow);
+            pass.setBindGroup(0, held(inner).reads.glow);
+            pass.draw(4, matters.count.things);
+          }
         },
       },
       {
@@ -284,7 +321,10 @@ interface Inner {
   readonly halos: GPUTextureView;
   readonly reads: Readonly<Record<'stars' | 'halos' | 'glow', GPUBindGroup>> &
     /** One for each of the two pictures that the glow may be in. */
-    Readonly<Record<'joined' | 'laid', readonly [GPUBindGroup, GPUBindGroup]>>;
+    Readonly<Record<'joined' | 'laid', readonly [GPUBindGroup, GPUBindGroup]>> & {
+      /** The first time that it is asked for, the chip works out where the threads of all webs lie. */
+      gas(): GPUBindGroup;
+    };
   giveBack(): void;
 }
 

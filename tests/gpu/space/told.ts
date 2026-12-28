@@ -17,6 +17,9 @@ export interface LaidOut {
   readonly squares: readonly number[];
 }
 
+/** The four numbers of a pixel. */
+export type Pixel = readonly [number, number, number, number];
+
 /** What a pattern holds on the whole, and how far it strays from that, squared. */
 export interface Strays {
   readonly mean: number;

@@ -121,20 +121,17 @@ there:
 evidence:
   - { source: block:cosmos/fixsen-2009, sure: worked out }
 ---
-# The dark ages. The gas that fills everything draws together into threads and knots, large ones and small ones. It gives
-# next to no light that an eye could see, and it is drawn all the same, so that one can see what happens.
-part: swarm
-name: dark gas in the great threads
+# The dark ages. The gas that fills everything draws together into threads and knots, great ones and small ones. It gives
+# next to no light that an eye could see, and it is drawn all the same, so that one can see what happens. It lies along the
+# same threads as the galaxies that will be born in it, because it has the same seed and the same web as they have.
+part: cloud
+name: dark gas of the great threads
 of: block:cosmos/universe
 look: gas
 material: gas
 seed: 5
-count: 40000
-greatest: 20000
-each:
-  is: wisp
-  radius: { least: 5.5e24, most: 1.9e25 }
-  light: { watts: { least: 1e36, most: 2e36 }, kelvin: { least: 1500, most: 2600 } }
+rags: 1
+light: { watts: 6e40, kelvin: 2600, knots: 1500 }
 spread: { web: { radius: 4.4e26, voids: 7e25 } }
 there:
   - { date: -13786400000, share: 0 }
@@ -145,19 +142,33 @@ there:
 evidence:
   - { source: block:cosmos/klessen-2023, sure: worked out }
 ---
-part: swarm
-name: dark gas in the threads between
+part: cloud
+name: dark gas of the threads between
 of: block:cosmos/universe
 look: gas
 material: gas
 seed: 13
-count: 80000000
-greatest: 40000000
-each:
-  is: wisp
-  radius: { least: 4.4e23, most: 1.5e24 }
-  light: { watts: { least: 1e33, most: 2e33 }, kelvin: { least: 1500, most: 2600 } }
+rags: 1
+light: { watts: 6e40, kelvin: 2600, knots: 1500 }
 spread: { web: { radius: 4.4e26, voids: 8.8e24 } }
+there:
+  - { date: -13786400000, share: 0 }
+  - { date: -13780000000, share: 0.25 }
+  - { date: -13700000000, share: 0.8 }
+  - { date: -13500000000, share: 0.8 }
+  - { date: -12900000000, share: 0 }
+evidence:
+  - { source: block:cosmos/klessen-2023, sure: worked out }
+---
+part: cloud
+name: dark gas of the small threads
+of: block:cosmos/universe
+look: gas
+material: gas
+seed: 21
+rags: 1
+light: { watts: 6e40, kelvin: 2600, knots: 1500 }
+spread: { web: { radius: 4.4e26, voids: 2e24 } }
 there:
   - { date: -13786400000, share: 0 }
   - { date: -13780000000, share: 0.25 }
@@ -169,18 +180,14 @@ evidence:
 ---
 # Half of all the matter that stars are made of still lies between the galaxies, as a thin hot gas along the threads of the
 # web. It too is too faint for an eye, and is drawn so that one can see how all of this hangs together.
-part: swarm
+part: cloud
 name: gas of the great threads
 of: block:cosmos/universe
 look: gas
 material: plasma
 seed: 5
-count: 156000
-greatest: 78000
-each:
-  is: wisp
-  radius: { least: 3.5e24, most: 1.2e25 }
-  light: { watts: { least: 1e38, most: 2e38 }, kelvin: { least: 3200, most: 40000 } }
+rags: 1
+light: { watts: 2.3e43, kelvin: 40000, knots: 3200 }
 spread: { web: { radius: 4.4e26, voids: 7e25 } }
 there:
   - { date: -13600000000, share: 0 }
@@ -189,18 +196,14 @@ there:
 evidence:
   - { source: block:cosmos/driver-2016, sure: worked out }
 ---
-part: swarm
+part: cloud
 name: gas of the threads between
 of: block:cosmos/universe
 look: gas
 material: plasma
 seed: 13
-count: 80000000
-greatest: 40000000
-each:
-  is: wisp
-  radius: { least: 4.4e23, most: 1.5e24 }
-  light: { watts: { least: 1e35, most: 2e35 }, kelvin: { least: 3200, most: 40000 } }
+rags: 1
+light: { watts: 2.3e43, kelvin: 40000, knots: 3200 }
 spread: { web: { radius: 4.4e26, voids: 8.8e24 } }
 there:
   - { date: -13600000000, share: 0 }
@@ -209,60 +212,14 @@ there:
 evidence:
   - { source: block:cosmos/driver-2016, sure: worked out }
 ---
-# In an eighth as many wisps, each twice as wide, for a view that holds too many of the smaller ones.
-part: swarm
-name: coarser gas of the threads between
-of: block:cosmos/universe
-look: gas
-material: plasma
-seed: 13
-count: 10000000
-greatest: 5000000
-each:
-  is: wisp
-  radius: { least: 8.8e23, most: 3e24 }
-  light: { watts: { least: 1e35, most: 2e35 }, kelvin: { least: 3200, most: 40000 } }
-spread: { web: { radius: 4.4e26, voids: 8.8e24 } }
-there:
-  - { date: -13600000000, share: 0 }
-  - { date: -13100000000, share: 0.7 }
-  - { date: -9000000000, share: 1 }
-evidence:
-  - { source: block:cosmos/driver-2016, sure: worked out }
----
-part: swarm
+part: cloud
 name: gas of the small threads
 of: block:cosmos/universe
 look: gas
 material: plasma
 seed: 21
-count: 5140000000
-greatest: 2570000000
-each:
-  is: wisp
-  radius: { least: 1e23, most: 3.4e23 }
-  light: { watts: { least: 1e33, most: 2e33 }, kelvin: { least: 3200, most: 40000 } }
-spread: { web: { radius: 4.4e26, voids: 2e24 } }
-there:
-  - { date: -13600000000, share: 0 }
-  - { date: -13100000000, share: 0.7 }
-  - { date: -9000000000, share: 1 }
-evidence:
-  - { source: block:cosmos/driver-2016, sure: worked out }
----
-# Fewer and wider ones, as for the threads between.
-part: swarm
-name: coarser gas of the small threads
-of: block:cosmos/universe
-look: gas
-material: plasma
-seed: 21
-count: 640000000
-greatest: 320000000
-each:
-  is: wisp
-  radius: { least: 2e23, most: 6.8e23 }
-  light: { watts: { least: 1e33, most: 2e33 }, kelvin: { least: 3200, most: 40000 } }
+rags: 1
+light: { watts: 2.3e43, kelvin: 40000, knots: 3200 }
 spread: { web: { radius: 4.4e26, voids: 2e24 } }
 there:
   - { date: -13600000000, share: 0 }

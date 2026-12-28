@@ -27,9 +27,9 @@ fn corner(@builtin(vertex_index) corner: u32, @builtin(instance_index) one: u32)
     // narrower than such a pixel, or it would come and go as it moves.
     let share = in_small(radius_of(point));
     if (share == 0) { return Drawn(vec4f(9, 9, 0, 1), vec2f(), vec3f(), 0); }
-    let lies = softly(point, NARROWEST / lens.core);
-    let way = SOFT_REACH * (off.x * lies.long_way + off.y * lies.short_way);
-    return Drawn(vec4f(point.at + way * 2 * lens.core / eye.pixels, 0, 1), off, light * share * lies.middle, 1);
+    let wide = softly(point, NARROWEST / lens.core);
+    let way = SOFT_REACH * wide * off;
+    return Drawn(vec4f(point.at + way * 2 * lens.core / eye.pixels, 0, 1), off, light * share / (wide * wide), 1);
   }
   // One that is very bright has a glare of its own already.
   let shared_out = light * min(1, 2 / bright) * SHARE * 2 / (REACH * REACH / 6);
