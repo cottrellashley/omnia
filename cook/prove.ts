@@ -16,22 +16,30 @@ import { firstTiles, platesUntold } from './lives/walk.ts';
 import { finestOfPicture } from './map/pictures.ts';
 import { mapsToCut } from './map/sheets.ts';
 import { childrenOn, looksOutOfOrder } from './outside/children.ts';
-import type { Shelf } from './shelf.ts';
+import { type Shelf, shelfInMemory } from './shelf.ts';
 import { bytesInWords, datesInWords, widthsInWords } from './words.ts';
+import { gatherCrew } from './work/crew.ts';
+import { type Memory, rememberedBy } from './work/record.ts';
 
 /**
  * Proves a cooked release from its directory, and answers with all that is wrong with it, in words. With no answer, it
  * is proved that there is something true to show on every date and at every width, that every way down into matter is
  * told in full, that every page is found with few enough requests, that a globe seen from afar has a look on every date,
- * and that no picture needs more tiles, or heavier ones, than the line can bring.
+ * and that no picture needs more tiles, or heavier ones, than the line can bring. Right after a cook, its memory saves
+ * working out again what stands on the ground.
  */
-export async function faultsIn(world: World, shelf: Shelf, stands: Stands = standsOn): Promise<string[]> {
+export async function faultsIn(
+  world: World,
+  shelf: Shelf,
+  stands: Stands = standsOn,
+  memory: Memory = rememberedBy(gatherCrew(1), shelfInMemory(), undefined),
+): Promise<string[]> {
   const block = blockOf(world);
   const directory = directoryOn(shelf, world.release.name);
   return [
     ...(await holesInWords(block, directory)),
     ...(await waysUntold(block, directory)),
-    ...(await outOfReach(block, directory, shelf, stands)),
+    ...(await outOfReach(block, directory, shelf, stands, memory)),
     ...(await tooHeavy(block, directory)),
   ];
 }
@@ -58,6 +66,7 @@ async function outOfReach(
   directory: Directory,
   shelf: Shelf,
   stands: Stands,
+  memory: Memory,
 ): Promise<string[]> {
   const unordered: string[] = [];
   const maps = mapsToCut(block);
@@ -67,12 +76,12 @@ async function outOfReach(
     return children;
   };
   const requests = await requestsTo(directory, block, inside, (of, lives) => {
-    return firstTiles(block, stands, of, lives);
+    return firstTiles(block, stands, memory, of, lives);
   });
   const late = [...requests].filter(([, after]) => after > MOST_REQUESTS);
   return [
     ...unordered,
-    ...(await platesUntold(block, directory, stands)),
+    ...(await platesUntold(block, directory, stands, memory)),
     ...shelf
       .names()
       .flatMap((name) => (requests.has(name) ? [] : [`Nothing in the directory leads to page ${name}.`])),

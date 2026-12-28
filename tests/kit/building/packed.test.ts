@@ -49,7 +49,7 @@ describe('a solid as bytes', () => {
       [8, 14],
       [-4, 9],
     ] as const;
-    const { solid } = solidOf({ style: 'house', outline, height: 7 }, style, () => 0) as Placed;
+    const { solid } = solidOf({ outline, height: 7 }, style, () => 0) as Placed;
     const wall = { look: 'seen', rise: 12, gap: 40 } as const;
     const unseen = { look: 'unseen', rise: 0, gap: 0 } as const;
     expect(bytesOf(solid, { walls: [wall, unseen, unseen, wall], roof: 200 }).length).toBe(34);
