@@ -17,6 +17,7 @@
     "visit": "node tools/build/visit.ts",
     "journey": "node tools/build/journey.ts",
     "build": "node tools/build/build.ts",
+    "merge": "node tools/merge/merge.ts",
     "numbers": "node tools/numbers/numbers.ts",
     "ride": "node tools/ride/ride.ts"
   },

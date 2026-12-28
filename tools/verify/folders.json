@@ -22,6 +22,7 @@
     "tools/browser": [],
     "tools/build": ["cook"],
     "tools/gather": [],
+    "tools/merge": [],
     "tools/numbers": ["apps/rig"],
     "tools/prove": ["cook", "engine", "kit", "contract", "limits", "tools/browser"],
     "tools/ride": ["tools/browser", "tools/build", "apps/rig"],
