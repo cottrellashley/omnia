@@ -8,7 +8,7 @@ import { type Directory, directoryOn } from './directory/reader.ts';
 import { tilePagesOf } from './directory/tiles.ts';
 import { heaviestOf } from './directory/weights.ts';
 import { type Stands, standsOn } from './lives/standing.ts';
-import { firstTiles } from './lives/walk.ts';
+import { firstTiles, platesUntold } from './lives/walk.ts';
 import { mapsToCut } from './map/sheets.ts';
 import type { Shelf } from './shelf.ts';
 import { bytesInWords, datesInWords, widthsInWords } from './words.ts';
@@ -56,6 +56,7 @@ async function outOfReach(
   });
   const late = [...requests].filter(([, after]) => after > MOST_REQUESTS);
   return [
+    ...(await platesUntold(block, directory, stands)),
     ...shelf
       .names()
       .flatMap((name) => (requests.has(name) ? [] : [`Nothing in the directory leads to page ${name}.`])),

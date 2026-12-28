@@ -163,16 +163,21 @@ export interface Stay {
   readonly own: Uint8Array;
 }
 
-/** A tile is this many steps across, and a whole turn has this many. */
-export const STEPS_ACROSS = 2 ** 24;
-export const STEPS_ROUND = 2 ** 16;
-
 /**
  * A place is kept to one part in so many of the tile that the stay is kept under by its size, which is 1/2,000 of the
- * size of the stay or less. A page may lie under a tile that is up to 16 times as wide. Its steps are as much finer, so
- * it says the same place to the last bit.
+ * size of the stay or less.
  */
 export const STEPS_KEPT = 2 ** 20;
+
+/**
+ * A page may lie under a tile that is up to so many levels coarser. The tile of a page has as many more steps across, so
+ * it says the same place to the last bit.
+ */
+export const LEVELS_OVER = 4;
+export const STEPS_ACROSS = STEPS_KEPT * 2 ** LEVELS_OVER;
+
+/** A whole turn has this many steps. */
+export const STEPS_ROUND = 2 ** 16;
 
 /**
  * A metre of height has this many steps. A page counts them from a whole number of metres, so a stay is as high in one
@@ -272,7 +277,7 @@ export function asColumns(dates: Notches, stays: readonly Stay[]): Uint8Array<Ar
   let at = 0;
   const column = (bytes: number, numbers: readonly number[]) => {
     for (let place = 0; place < bytes; place += 1) {
-      const unit = 256 ** place;
+      const unit = 2 ** (8 * place);
       for (const number of numbers) {
         written[at] = Math.floor(number / unit);
         at += 1;
@@ -370,7 +375,7 @@ export function staysIn(
   let start = 0;
   for (let row = 0; row < many; row += 1) {
     const byte = row * STAY_BYTES;
-    start = (start + starts(row)) % 256 ** STAY_COLUMNS.start;
+    start = (start + starts(row)) % 2 ** (8 * STAY_COLUMNS.start);
     const lasts = ends(row);
     const [from, to] = [dates[start] as ExactDate, dates[start + lasts] as ExactDate];
     into.setUint16(byte, start, true);

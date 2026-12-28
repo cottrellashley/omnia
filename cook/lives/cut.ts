@@ -1,9 +1,9 @@
 import {
   FACES_A_PAGE,
+  LEVELS_OVER,
   MODELS_A_PAGE,
   SHAPES_A_PAGE,
   STAYS_A_PAGE,
-  STEPS_ACROSS,
   STEPS_KEPT,
 } from '../../contract/lives.ts';
 import { FACES, FINEST, type Tile } from '../../contract/tiles.ts';
@@ -48,9 +48,6 @@ export interface Leaf<Stay extends Cuttable> {
 
 /** Each band holds lives of up to so many times the length of the shortest, as a power of two. */
 const TIMES_AS_LONG = 3;
-
-/** A page may lie at most so many levels over the tile that a stay in it is kept under. Its steps are fine enough then. */
-const LEVELS_OVER = Math.log2(STEPS_ACROSS / STEPS_KEPT);
 
 /** Shares stays out over pages. */
 export function leavesOf<Stay extends Cuttable>(stays: readonly Stay[]): Leaf<Stay>[] {

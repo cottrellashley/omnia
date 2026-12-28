@@ -48,6 +48,22 @@ export function firstTiles(
   return [...found.values()];
 }
 
+/** Says of which plates something stands on, and the outside of the body tells nobody. */
+export async function platesUntold(block: Block, directory: Directory, stands: Stands): Promise<string[]> {
+  const untold: string[] = [];
+  for (const of of block.things) {
+    const plates = stands(block, of).flatMap(({ value }) => (value.standing.length > 0 ? [value.plate] : []));
+    if (plates.length === 0) continue;
+    const { value } = await directory.read({ holds: 'thing', of });
+    const outside = value?.[0]?.way.find(({ id }) => id === of);
+    for (const plate of plates) {
+      if (outside?.lives?.some((lives) => lives.plate === plate)) continue;
+      untold.push(`The outside of "${of}" does not say that anything stands on its plate "${plate}".`);
+    }
+  }
+  return untold;
+}
+
 /** Every page of the directory for what stands on a plate, from some tiles down. */
 export async function livesPagesOf(
   directory: Directory,

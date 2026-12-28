@@ -318,6 +318,12 @@ describe('a world with a town on it', { timeout: 60_000 }, () => {
     );
   });
 
+  test('is not proved where the outside of its globe forgets the town', async () => {
+    const { shelf } = await cooked(world);
+    const said = 'The outside of "block:small/globe" does not say that anything stands on its plate "none".';
+    expect(await faultsIn(world, shelf, stands)).toContain(said);
+  });
+
   test('is not proved where a page of stays, or one of the directory for them, is gone', async () => {
     for (const sort of ['stays', 'lives']) {
       const making = whole.record.makings.find((making) => making.sort === sort);
