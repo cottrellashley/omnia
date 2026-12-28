@@ -1,5 +1,5 @@
 import { directionOf } from '../../contract/directions.ts';
-import type { LayerOutlines } from '../../contract/outlines.ts';
+import { type LayerOutlines, pageOfOutlinesAt } from '../../contract/outlines.ts';
 import type { MapOutside, Outside } from '../../contract/outside.ts';
 import type { PageName } from '../../contract/pages.ts';
 import type { MapShape } from '../../contract/parts.ts';
@@ -13,7 +13,7 @@ import { carriedBy, carry } from './over.ts';
 
 /** The pages that say which plate carries what, on the ground of a body at a date. */
 export function pagesOfPlates(body: Outside, date: ExactDate): readonly PageName[] {
-  return mapsOn(body, date).flatMap(({ outlines }) => outlines ?? []);
+  return mapsOn(body, date).flatMap((map) => pageOfOutlinesAt(map, date) ?? []);
 }
 
 /**
