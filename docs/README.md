@@ -25,7 +25,7 @@ Where two pages disagree, the higher one in this list wins, and the lower one is
 
 | Page | Holds | Changes when |
 |---|---|---|
-| [requirements.md](requirements.md) | What the owner requires, numbered R1 to R45 | The owner says something new |
+| [requirements.md](requirements.md) | What the owner requires, each with a number | The owner says something new |
 | [design.md](design.md) | The design of the engine, and its twenty-three promises | A decision note changes it |
 | [look.md](look.md) | The rules of the ink: how everything in Omnia is drawn, with pictures | A decision note changes a rule |
 | [plan.md](plan.md) | The goals, the milestones, the folders, the risks, the first fourteen changes | A decision note changes it |
