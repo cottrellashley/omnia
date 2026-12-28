@@ -181,3 +181,99 @@ styles:
     walls: planks
     roof: { shape: flat, look: metal, material: copper } # says: No recipe here describes the material "copper". These have one: bronze, gas, rock. Correct the name, or add a recipe that begins with "material: copper".
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A ring in a state that its material does not have
+part: swarm
+name: ring
+of: block:good/all
+look: rubble
+material: rock
+state: frozen # says: The recipe for "rock" knows no state "frozen". It has these: solid, molten. Correct the word, or add the state there.
+seed: 1
+count: 100
+each: { radius: { least: 1, most: 2 } }
+spread: { disc: { radius: 1e10, thick: 1e3 } }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A cloud in a state that its material does not have
+part: cloud
+name: steam
+of: block:good/all
+look: gas
+material: gas
+state: steam # says: The recipe for "gas" knows no state "steam". It has these: thin. Correct the word, or add the state there.
+seed: 1
+spread: { ball: { radius: 1e10 } }
+dims: 0.5
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# States that no material has, of a layer of a ground, of a pond in it, of a wall and of a roof
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+layers:
+  - name: ponds
+    look: pond
+    material: rock
+    state: hard # says: The recipe for "rock" knows no state "hard". It has these: solid, molten. Correct the word, or add the state there.
+    shapes:
+      - outline: [[0, 0], [9, 0], [0, 9]]
+        state: frozen # says: The recipe for "rock" knows no state "frozen". It has these: solid, molten. Correct the word, or add the state there.
+styles:
+  - name: hall
+    walls: planks
+    material: rock
+    state: baked # says: The recipe for "rock" knows no state "baked". It has these: solid, molten. Correct the word, or add the state there.
+    roof:
+      shape: flat
+      look: metal
+      material: bronze
+      state: bent # says: The recipe for "bronze" knows no state "bent". It has these: cast. Correct the word, or add the state there.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A pond in a state, in a layer that does not say of what it is
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+layers:
+  - name: ponds
+    look: pond
+    shapes:
+      - { outline: [[0, 0], [9, 0], [0, 9]], state: molten } # says: This names a state, and nothing says of what. Give the "material" too.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Ice on a roof, and nothing says that it is of water. It is not of the material of the walls
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+styles:
+  - name: hall
+    walls: planks
+    material: rock
+    roof: { shape: flat, look: ice, state: molten } # says: This names a state, and nothing says of what. Give the "material" too.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Two ponds in one layer, one of them frozen from a date on at which the other is not
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+layers:
+  - name: ponds
+    look: pond
+    material: rock
+    shapes:
+      - { outline: [[0, 0], [9, 0], [0, 9]], life: { start: 1300, end: 1350 } }
+      - { outline: [[0, 0], [9, 0], [0, 9]], state: molten, life: { start: 1350, end: 1360 } }
+      - { outline: [[20, 0], [29, 0], [20, 9]], life: { start: 1360, end: 1380 } }
+      - { outline: [[20, 0], [29, 0], [20, 9]], state: molten, life: { start: 1379 } } # says: Something else in this layer is there at the same time in the first state of its material, and this is in the state "molten". A layer is in one state at a date. Give this a layer of its own, or correct the dates. Where both are meant to be in one, name it for both.
+evidence: [{ source: block:good/source, sure: made up }]

@@ -4,6 +4,7 @@ import { FACES } from '../../../contract/tiles.ts';
 import { airRound, hillsOf, numberOfLook } from '../../../kit/looks/looks.ts';
 import { steeperAt } from '../../../kit/looks/relief.ts';
 import { type Box, boxRound, type Sight } from '../../plan/eye.ts';
+import { isNear, type MiddleOn, middleOn, onTiles } from '../../plan/near.ts';
 import type {
   AxesSeen,
   Ball,
@@ -19,6 +20,7 @@ import type {
   TileSeen,
 } from '../../plan/plan.ts';
 import { Rows } from '../../plan/rows.ts';
+import { type Told, toldOf } from '../../plan/waiting.ts';
 import type { GridsHeld } from './grids.ts';
 
 /*
@@ -28,6 +30,9 @@ import type { GridsHeld } from './grids.ts';
 
 /** What stands in the place of a grid where there is none, as in the shader. */
 const [NOTHING, WHOLE, NOT_HELD, FIRST_SLOT] = [0, 1, 2, 3] as const;
+
+/** How much of the ground of a ball may be drawn, as the shader has it. */
+const TOLD: Readonly<Record<Told, number>> = { all: 0, 'what its tiles tell': 1, nothing: 2 };
 
 /** Beside the tiles that show an outline, its coarse look may still reach a little further: two of its pixels, in radians. */
 const SOFT_EDGE = Math.PI / 64;
@@ -50,6 +55,23 @@ interface InPicture {
   readonly box: Box;
 }
 
+/** What carries sheets of a ball: its row, and where the middle of the picture lies on it, where the eye is near. */
+interface Carrier {
+  readonly at: number;
+  readonly middle?: MiddleOn;
+}
+
+/** What all sheets of one ball have in common. */
+interface Ground {
+  readonly at: Spot;
+  readonly radius: number;
+  readonly isNear: boolean;
+  /** How far the crossing has gone from its coarse looks to its tiles. */
+  readonly tiled: number;
+  /** What carries something on it, by the name of the plate. */
+  readonly carriers: Map<string, Carrier>;
+}
+
 /** One layer of a map, or what one plate carries in it: from its tiles, as a coarse look, or as both. */
 interface Sheet {
   readonly seen: LayerSeen;
@@ -57,14 +79,16 @@ interface Sheet {
   readonly coarse?: LookSeen;
 }
 
-/** The numbers of the balls of one picture. */
+/** The numbers of the balls of one picture. Those that the eye is near to come last. */
 export class BallNumbers {
-  readonly balls = new Rows(BALLS, 32);
+  readonly balls = new Rows(BALLS, 36);
   readonly layers = new Rows(4096, 2);
-  readonly sheets = new Rows(2048, 56);
-  readonly carriers = new Rows(1024, 12);
+  readonly sheets = new Rows(2048, 80);
+  readonly carriers = new Rows(1024, 20);
   readonly tiles = new Rows(4096, 7);
   readonly table = new Rows(32_768, 1);
+  /** How many of the balls the eye is near to, so that their places are counted from the middle of the picture. */
+  near = 0;
   /** Whether something was left out, because there was no room for it. */
   isCut = false;
   #held: GridsHeld = { tile: () => undefined, picture: () => undefined, look: () => undefined };
@@ -77,15 +101,17 @@ export class BallNumbers {
     const inPicture = ballsIn(plan, sight);
     const drawn = inPicture.length > BALLS ? mostOf(inPicture, plan) : inPicture;
     this.isCut = drawn !== inPicture;
-    for (const { at, seen, ball, box } of drawn) {
+    const near = drawn.filter(({ seen }) => isNear(seen, sight));
+    this.near = near.length;
+    for (const { at, seen, ball, box } of [...drawn.filter((one) => !near.includes(one)), ...near]) {
       const { thing, at: middle, radius, strength } = seen;
       const globe = seen.drawn === 'globe' ? plan.globes.find(({ of }) => of === thing) : undefined;
       const row = this.balls.add() ?? 0;
       const { look, from, axes } = ball;
       const first = this.layers.count;
       const tiled = globe?.gone ?? 0;
-      const carriers = new Map<string, number>();
-      for (const sheets of layersOn(ball, globe)) this.#layer(sheets, tiled, carriers);
+      const ground = { at: middle, radius, isNear: isNear(seen, sight), tiled, carriers: new Map() };
+      for (const sheets of layersOn(ball, globe)) this.#layer(sheets, ground);
       const [right, up, nearer] = middle;
       this.balls.axes(row, axes);
       this.balls.broken(row + 12, right, up, nearer, radius);
@@ -95,52 +121,52 @@ export class BallNumbers {
       this.balls.whole(row + 22, first, this.layers.count - first);
       this.balls.broken(row + 24, ...box);
       this.balls.broken(row + 28, strength, cloudsOver(ball, radius));
-      this.balls.whole(row + 30, this.#picture(globe?.picture));
-      this.balls.broken(row + 31, steeperAt(plan.width, sight.drawn, hillsOf(look)));
+      this.balls.whole(row + 30, TOLD[toldOf(plan, seen)], this.#picture(globe?.picture, ground));
+      this.balls.broken(row + 32, steeperAt(plan.width, sight.drawn, hillsOf(look)));
     }
   }
 
-  /** All sheets of one layer. `carriers` has the rows of the plates that carry something on this ball. */
-  #layer(sheets: readonly Sheet[], tiled: number, carriers: Map<string, number>): void {
+  /** All sheets of one layer. */
+  #layer(sheets: readonly Sheet[], ground: Ground): void {
     const first = this.sheets.count;
-    for (const sheet of sheets) this.#sheet(sheet, tiled, carriers);
+    for (const sheet of sheets) this.#sheet(sheet, ground);
     if (this.sheets.count === first) return;
     const row = this.layers.add();
     if (row === undefined) this.isCut = true;
     else this.layers.whole(row, first, this.sheets.count - first);
   }
 
-  /** The sheet with the picture of a ground, counted from 1, or 0 where there is none. Nothing carries it: it lies on all of it. */
-  #picture(tiled: TiledLayer | undefined): number {
+  /** The sheet with the picture of a ground, counted from 1, or 0 where there is none. The ground itself carries it. */
+  #picture(tiled: TiledLayer | undefined, ground: Ground): number {
     if (!tiled) return 0;
-    const at = this.sheets.count;
-    const row = this.sheets.add();
-    if (row === undefined) {
+    const carrier = this.#carrier(tiled, ground);
+    const [at, row] = [this.sheets.count, this.sheets.add()];
+    if (row === undefined || carrier === undefined) {
       this.isCut = true;
       return 0;
     }
-    this.sheets.whole(row + 6, tiled.level);
+    this.sheets.whole(row + 4, carrier.at, 0, tiled.level);
     this.sheets.broken(row + 7, tiled.counts);
     const slotOf = (page: PageName) => this.#held.picture(page);
-    for (const face of FACES.keys()) this.#window(row + 8 + 4 * face, tiled, face, slotOf);
+    for (const face of FACES.keys()) this.#window(row, tiled, face, carrier, slotOf);
     return at + 1;
   }
 
-  #sheet({ seen, tiled, coarse }: Sheet, gone: number, carriers: Map<string, number>): void {
-    const carrier = this.#carrier(seen, carriers);
+  #sheet({ seen, tiled, coarse }: Sheet, ground: Ground): void {
+    const carrier = this.#carrier(seen, ground);
     const row = this.sheets.add();
     if (row === undefined || carrier === undefined) {
       this.isCut = true;
       return;
     }
-    this.sheets.whole(row + 4, carrier, numberOfLook(seen.look), tiled?.level ?? 0);
+    this.sheets.whole(row + 4, carrier.at, numberOfLook(seen.look), tiled?.level ?? 0);
     this.sheets.broken(row + 7, tiled?.counts ?? 1);
     const corners: Spot[] = [];
     // Without any tile in the picture, a coarse look may still be on its way out.
-    const isCoarse = gone < 1 && !tiled?.tiles.length;
+    const isCoarse = ground.tiled < 1 && !tiled?.tiles.length;
     const slotOf = (page: PageName) => this.#held.tile(page);
     for (const face of FACES.keys()) {
-      if (tiled) corners.push(...this.#window(row + 8 + 4 * face, tiled, face, slotOf));
+      if (tiled) corners.push(...this.#window(row, tiled, face, carrier, slotOf));
       const shown = coarse?.faces[face];
       if (!shown || (shown.now === 'nothing' && !shown.next)) continue;
       if (isCoarse) corners.push(...cornersOf(face, 0, 0, 1, 1, 1));
@@ -150,25 +176,40 @@ export class BallNumbers {
     }
     // What shows nothing in this picture is not asked at any pixel.
     if (corners.length === 0) this.sheets.count -= 1;
-    else this.sheets.broken(row, ...circleRound(corners, seen.axes, gone < 1 ? SOFT_EDGE + SPARE : SPARE));
+    else
+      this.sheets.broken(
+        row,
+        ...circleRound(corners, seen.axes, ground.tiled < 1 ? SOFT_EDGE + SPARE : SPARE),
+      );
   }
 
-  /** The row of what carries a sheet: a plate, or the ground itself. */
-  #carrier({ plate = NO_PLATE, axes }: LayerSeen, carriers: Map<string, number>): number | undefined {
-    const known = carriers.get(plate);
-    if (known !== undefined) return known;
+  /** What carries a sheet: a plate, or the ground itself. */
+  #carrier({ plate = NO_PLATE, axes }: LayerSeen, ground: Ground): Carrier | undefined {
+    const known = ground.carriers.get(plate);
+    if (known) return known;
     const [at, row] = [this.carriers.count, this.carriers.add()];
     if (row === undefined) return undefined;
     this.carriers.axes(row, axes);
-    carriers.set(plate, at);
-    return at;
+    const carrier = ground.isNear ? { at, middle: middleOn(axes, ground) } : { at };
+    if (carrier.middle) {
+      this.carriers.broken(row + 12, ...carrier.middle.way);
+      this.carriers.broken(row + 16, ...carrier.middle.further);
+    }
+    ground.carriers.set(plate, carrier);
+    return carrier;
   }
 
   /**
-   * The tiles of one face: a table with a place for each of them, from the first one to the last one both ways. Gives the
-   * corners of all that the table holds.
+   * The tiles of one face of a sheet: a table with a place for each of them, from the first one to the last one both ways.
+   * Gives the corners of all that the table holds.
    */
-  #window(row: number, { level, tiles }: TiledLayer, face: number, slotOf: SlotOf): readonly Spot[] {
+  #window(
+    sheet: number,
+    { level, tiles }: TiledLayer,
+    face: number,
+    { middle }: Carrier,
+    slotOf: SlotOf,
+  ): readonly Spot[] {
     let [left, bottom, right, top] = [Infinity, Infinity, -1, -1];
     for (const { tile } of tiles) {
       if (tile.face !== face) continue;
@@ -182,7 +223,12 @@ export class BallNumbers {
       this.isCut = true;
       return [];
     }
-    this.sheets.whole(row, first, left, bottom, across + up * 2 ** 16);
+    this.sheets.whole(sheet + 8 + 4 * face, first, left, bottom, across + up * 2 ** 16);
+    if (middle) {
+      const { pixel, share } = onTiles(middle, { face, level, x: left, y: bottom });
+      this.sheets.whole(sheet + 56 + 4 * face, ...pixel);
+      this.sheets.broken(sheet + 58 + 4 * face, ...share);
+    }
     for (const seen of tiles) {
       const { x, y } = seen.tile;
       if (seen.tile.face !== face) continue;

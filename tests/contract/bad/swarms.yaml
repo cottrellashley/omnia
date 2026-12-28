@@ -285,3 +285,107 @@ count: 100
 each: { radius: { least: 1, most: 2 } }
 spread: { ball: { radius: 1000 } }
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A ring that lies inside its ball
+part: swarm
+name: ring
+of: block:good/ball
+look: rubble
+material: rock
+seed: 1
+count: 100
+each: { radius: { least: 1, most: 2 } }
+spread:
+  disc:
+    radius: 4e6 # says: This ends 4,000 km from the middle of "block:good/ball", which is a ball with a radius of 5,000 km. So all of it lies inside the ball, and nobody sees it. Count from the middle, and give more.
+    hole: 2e6
+    thick: 10
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A ring that is counted from the ground, and not from the middle
+part: swarm
+name: ring
+of: block:good/ball
+look: rubble
+material: rock
+seed: 1
+count: 100
+each: { radius: { least: 1, most: 2 } }
+spread:
+  disc:
+    radius: 9e6
+    hole: 4.9999e6 # says: This hole ends 4,999.9 km from the middle of "block:good/ball", which is a ball with a radius of 5,000 km. So the ring would begin inside the ball. Count from the middle, and give no less than the radius of the ball.
+    thick: 10
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Members as large as all that they fill
+part: swarm
+name: ring
+of: block:good/all
+look: rubble
+material: rock
+seed: 1
+count: 100
+each:
+  radius: { least: 1, most: 1e13 } # says: The largest of them has a radius of 1e13 m, and what they fill has room for one of 1e13 m. Give smaller ones, or a wider "spread".
+spread: { ball: { radius: 1e13 } }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Members that are wider than their ring
+part: swarm
+name: ring
+of: block:good/all
+look: rubble
+material: rock
+seed: 1
+count: 100
+each:
+  radius: { least: 1, most: 60 } # says: The largest of them has a radius of 60 m, and what they fill has room for one of 50 m. Give smaller ones, or a wider "spread".
+spread: { disc: { radius: 1000, hole: 900, thick: 5 } }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Members that go round faster than light
+part: swarm
+name: ring
+of: block:good/all
+look: rubble
+material: rock
+seed: 1
+count: 100
+each: { radius: { least: 1, most: 2 } }
+spread: { disc: { radius: 5e20, thick: 1e19 } }
+rounds: { way: at one speed, period: 3300 years, radius: 2.5e20 } # says: At 2.5e20 m from the middle these go round 50 times as fast as light, and nothing can. Give a longer "period", or correct the lengths.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Members that go round as one piece, whose outer ones are faster than light
+part: swarm
+name: ring
+of: block:good/all
+look: rubble
+material: rock
+seed: 1
+count: 100
+each: { radius: { least: 1, most: 2 } }
+spread: { ball: { radius: 1e12 } }
+rounds: { way: as one piece, period: 5 hours } # says: At 1e12 m from the middle these go round 1.2 times as fast as light, and nothing can. Give a longer "period", or correct the lengths.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Members that go round as planets do, whose inner ones are faster than light
+part: swarm
+name: ring
+of: block:good/all
+look: rubble
+material: rock
+seed: 1
+count: 100
+each: { radius: { least: 1, most: 2 } }
+spread: { disc: { radius: 1e12, hole: 1e8, thick: 1e6 } }
+rounds: { way: as planets do, period: 1 hour, radius: 1e11 } # says: At 100,000 km from the middle these go round 18 times as fast as light, and nothing can. Give a longer "period", or correct the lengths.
+evidence: [{ source: block:good/source, sure: made up }]

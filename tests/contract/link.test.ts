@@ -57,7 +57,10 @@ test.for([
   ['', '"release" is missing. Give a name, in letters, digits, spaces, dots and hyphens.'],
   [LINK.replace('width=4.5e21', 'width=wide'), '"width" is "wide". Give metres, more than 0.'],
   [LINK.replace('width=4.5e21', 'width='), '"width" is "". Give metres, more than 0.'],
-  [LINK.replace('width=4.5e21', 'width=40,000'), '"width" is "40,000". Give metres, more than 0.'],
+  [
+    LINK.replace('width=4.5e21', 'width=40,000'),
+    '"width" is "40,000". Give metres, more than 0. A number has no commas, and a point before its parts. Write 40000 or 40.000.',
+  ],
   [LINK.replace('&width=4.5e21', ''), '"width" is missing. Give metres, more than 0.'],
   [
     LINK.replace('stars=30,-20.5', 'stars=30'),

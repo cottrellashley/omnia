@@ -139,8 +139,18 @@ export interface StaysHeader {
   readonly base: number;
   /** The pages of the models that they are copies of. */
   readonly models: readonly PageName[];
+  /** How many of them are one of several stays that tell of one thing. Left out where none is. */
+  readonly wholes?: number;
+  /** Which things of the tree some of them are. Left out where none is one, as in most pages. */
+  readonly things?: readonly StayOfThing[];
   /** How many bytes their own shapes take. */
   readonly shapes: number;
+}
+
+/** Which thing a stay is: its place in the table of its page, counted from 0, and the id of the thing. */
+export interface StayOfThing {
+  readonly row: number;
+  readonly id: Id;
 }
 
 /** The head of a page that holds a specimen. `specimen-page.ts` says how. */
@@ -212,6 +222,8 @@ const outlinesHeader = record<OutlinesHeader>({
   entries: count,
 });
 
+const stayOfThing = record<StayOfThing>({ row: count, id });
+
 const staysHeader = record<StaysHeader>({
   contract: version,
   holds: oneOf('stays'),
@@ -223,6 +235,8 @@ const staysHeader = record<StaysHeader>({
   first: number('a whole number of days', Number.isSafeInteger),
   base: number('a whole number of metres', Number.isSafeInteger),
   models: list(pageName, 0),
+  wholes: optional(count),
+  things: optional(list(stayOfThing)),
   shapes: count,
 });
 

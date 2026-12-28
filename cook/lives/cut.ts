@@ -7,7 +7,6 @@ import {
   STEPS_KEPT,
 } from '../../contract/lives.ts';
 import { FACES, FINEST, type Tile } from '../../contract/tiles.ts';
-import { CannotCook } from '../cannot.ts';
 import type { Standing } from './standing.ts';
 
 /*
@@ -46,48 +45,70 @@ export interface Leaf<Stay extends Cuttable> {
   readonly stays: readonly Stay[];
 }
 
+/**
+ * What no page has room for, in a tile of the finest level: it stands on one spot, during a cell that is as short as its
+ * lives let any page be.
+ */
+export interface Crowd<Stay extends Cuttable> {
+  readonly tile: Tile;
+  readonly cell: Cell;
+  readonly stays: readonly Stay[];
+}
+
+/** Stays that have been shared out over pages, and those that could not be. */
+export interface SharedOut<Stay extends Cuttable> {
+  readonly leaves: readonly Leaf<Stay>[];
+  readonly crowds: readonly Crowd<Stay>[];
+}
+
+/** The same, while it is made. */
+interface Sharing<Stay extends Cuttable> {
+  readonly leaves: Leaf<Stay>[];
+  readonly crowds: Crowd<Stay>[];
+}
+
 /** Each band holds lives of up to so many times the length of the shortest, as a power of two. */
 const TIMES_AS_LONG = 3;
 
 /** Shares stays out over pages. */
-export function leavesOf<Stay extends Cuttable>(stays: readonly Stay[]): Leaf<Stay>[] {
-  const leaves: Leaf<Stay>[] = [];
+export function sharedOut<Stay extends Cuttable>(stays: readonly Stay[]): SharedOut<Stay> {
+  const out: Sharing<Stay> = { leaves: [], crowds: [] };
   for (const [face, inside] of partedBy(stays, FACES.length, (stay) => stay.face).entries()) {
-    bySize(leaves, { face, level: 0, x: 0, y: 0 }, inside);
+    bySize(out, { face, level: 0, x: 0, y: 0 }, inside);
   }
-  return leaves;
+  return out;
 }
 
 /** Shares out what stands in a tile, from the largest size down. None of it is kept at a coarser level. */
-function bySize<Stay extends Cuttable>(leaves: Leaf<Stay>[], tile: Tile, inside: readonly Stay[]): void {
+function bySize<Stay extends Cuttable>(out: Sharing<Stay>, tile: Tile, inside: readonly Stay[]): void {
   if (inside.length === 0) return;
   const finest = inside.reduce((level, stay) => Math.max(level, stay.level), 0);
   if (finest <= tile.level + LEVELS_OVER && fits(inside)) {
-    leaves.push(leafOf(tile, cellRound(inside), inside));
+    out.leaves.push(leafOf(tile, cellRound(inside), inside));
     return;
   }
   const [own, finer] = parted(inside, (stay) => stay.level === tile.level);
-  if (own.length > 0) byLife(leaves, tile, cellRound(own), own);
-  for (const [quarter, rest] of quartersOf(tile, finer)) bySize(leaves, quarter, rest);
+  if (own.length > 0) byLife(out, tile, cellRound(own), own);
+  for (const [quarter, rest] of quartersOf(tile, finer)) bySize(out, quarter, rest);
 }
 
 /** Shares out what is of like size, by how long it lasts, by date and by place. */
 function byLife<Stay extends Cuttable>(
-  leaves: Leaf<Stay>[],
+  out: Sharing<Stay>,
   tile: Tile,
   cell: Cell,
   inside: readonly Stay[],
 ): void {
   if (inside.length === 0) return;
   if (fits(inside)) {
-    leaves.push(leafOf(tile, cell, inside));
+    out.leaves.push(leafOf(tile, cell, inside));
     return;
   }
   const longest = inside.reduce((most, { band }) => Math.max(most, band), 0);
   const [own, shorter] = parted(inside, ({ band }) => band === longest);
   if (fits(own)) {
-    leaves.push(leafOf(tile, cell, own));
-    byLife(leaves, tile, cell, shorter);
+    out.leaves.push(leafOf(tile, cell, own));
+    byLife(out, tile, cell, shorter);
     return;
   }
   const half = cell.length / 2n;
@@ -97,17 +118,16 @@ function byLife<Stay extends Cuttable>(
       inside.filter(({ from }) => from < middle),
       inside.filter(({ to }) => to > middle),
     ];
-    byLife(leaves, tile, { from: cell.from, length: half }, before);
-    byLife(leaves, tile, { from: middle, length: half }, after);
+    byLife(out, tile, { from: cell.from, length: half }, before);
+    byLife(out, tile, { from: middle, length: half }, after);
     return;
   }
   if (tile.level < FINEST) {
-    for (const [quarter, rest] of quartersOf(tile, inside)) byLife(leaves, quarter, cell, rest);
+    for (const [quarter, rest] of quartersOf(tile, inside)) byLife(out, quarter, cell, rest);
     return;
   }
-  throw new CannotCook(
-    `${own.length} things stand on one spot at one time, and a page holds ${STAYS_A_PAGE}. Give them places of their own.`,
-  );
+  out.crowds.push({ tile, cell, stays: own });
+  byLife(out, tile, cell, shorter);
 }
 
 function leafOf<Stay extends Cuttable>(tile: Tile, cell: Cell, stays: readonly Stay[]): Leaf<Stay> {
@@ -117,6 +137,12 @@ function leafOf<Stay extends Cuttable>(tile: Tile, cell: Cell, stays: readonly S
 /** Whether some stays are few and light enough for one page. */
 function fits(stays: readonly Cuttable[]): boolean {
   if (stays.length > STAYS_A_PAGE) return false;
+  const { bytes, faces, models } = loadOf(stays);
+  return bytes <= SHAPES_A_PAGE && faces <= FACES_A_PAGE && models <= MODELS_A_PAGE;
+}
+
+/** How much some stays bring into a page: the bytes and the faces of their shapes, and how many models they are copies of. */
+export function loadOf(stays: readonly Cuttable[]): Record<'bytes' | 'faces' | 'models', number> {
   let [bytes, faces] = [0, 0];
   const models = new Set<string>();
   for (const { model, shape } of stays) {
@@ -124,7 +150,7 @@ function fits(stays: readonly Cuttable[]): boolean {
     faces += shape?.faces ?? 0;
     if (model) models.add(model.page);
   }
-  return bytes <= SHAPES_A_PAGE && faces <= FACES_A_PAGE && models.size <= MODELS_A_PAGE;
+  return { bytes, faces, models: models.size };
 }
 
 /** The band of a stay by the length of its life. It is counted from the digits of the length alone. */

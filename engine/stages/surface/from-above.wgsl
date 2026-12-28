@@ -15,8 +15,11 @@ struct FromAbove {
   share: f32,
   // How much of the light the land throws back.
   colour: vec3f,
-  // How far inside the land the spot lies, in radii of the ball. Then how fast that grows to the right and up on the face.
-  shore: vec3f,
+  // How much of the pixel is land, how strong the ink of the shore is there, and how far inside the land the pixel lies, in
+  // pixels. A pond that only the finer of two levels has comes in as strongly as that level counts, and so does its ink.
+  land: f32,
+  ink: f32,
+  off: f32,
   // How many metres the ground rises for each metre to the right on the face, and for each metre up.
   rises: vec2f,
   // How strong the line of a river is there, and that of a road.
@@ -24,32 +27,31 @@ struct FromAbove {
 }
 
 // The ground of a body with its picture over it, where it has one. `ground`: what the body is like by itself.
-fn with_picture(ground: Skin, ball: u32, up: vec3f, toward: vec3f, square: f32, pixel: f32) -> Skin {
+fn with_picture(ground: Skin, ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) -> Skin {
   // A ball without a picture has no sheet for it, and then none of this is worked out.
   var skin = ground;
   for (var which = balls[ball].picture; which > 0; which = 0) {
     let axes = balls[ball].axes;
-    let own = up * axes;
-    let under = Under(own, on_cube(own), toward * axes, square, pixel);
+    let own = spot.up * axes;
+    let under = Under(own, on_carrier(sheets[which - 1].carrier, spot), toward * axes, square, pixel);
     let pen = max(1, min(eye.pixels.x, eye.pixels.y) / 720);
     let seen = from_above(which - 1, under, balls[ball].tiled, pen);
     if seen.share <= 0 { break; }
 
-    // Along the way to the shore a pixel is as long as the ground lies aslant there.
-    let off = seen.shore.x / (pixel * aslant(seen.shore.yz, under));
-    let land = saturate(0.5 + off);
-    let rises = balls[ball].steeper * way_up(seen.rises / sqrt(1 + under.cube.place.yx * under.cube.place.yx), own, under.cube);
+    let land = seen.land;
+    let cube = under.on.cube;
+    let rises = balls[ball].steeper * way_up(seen.rises / sqrt(1 + cube.place.yx * cube.place.yx), own, cube);
     let natural = mixed(ground, Skin(seen.colour, 0, rises, 1, vec3f(0)), land);
     skin = mixed(ground, natural, seen.share);
     if eye.drawn <= 0 { break; }
 
     // In ink and colour. Open water is told by how smooth it is, and any other pixel by its colour.
     let across = pixel * min(eye.pixels.x, eye.pixels.y);
-    let tone = strokes(own, across, pixel, -off / pen);
+    let tone = strokes(own, across, pixel, -seen.off / pen);
     let water = select(ground.colour, mix(DEEP, LIGHT, tone), ground.gloss > 0.5);
     let river = seen.lines.x * land;
     let road = seen.lines.y;
-    let ink = shore_line(off, pen) * (1 - road);
+    let ink = seen.ink * (1 - road);
     var colour = mix(water, mix(seen.colour * wash_lies(own, across, pixel), water, river), land);
     colour = mix(mix(colour, ROAD, road), vec3f(0), ink);
     let is_open = land <= 0 && road <= 0 && ink <= 0;
@@ -63,45 +65,50 @@ fn with_picture(ground: Skin, ball: u32, up: vec3f, toward: vec3f, square: f32, 
 
 // Reads the tile under a spot. While its level comes in, the tile over it counts for the rest.
 fn from_above(which: u32, under: Under, tiled: f32, pen: f32) -> FromAbove {
-  var sum = FromAbove(0, vec3f(0), vec3f(0), vec2f(0), vec2f(0));
+  var sum = FromAbove(0, vec3f(0), 0, 0, 0, vec2f(0), vec2f(0));
   let level = sheets[which].level;
-  let at = place_of_tile(which, level, under.cube.face, under.cube.share);
+  let place = on_tiles(which, under.on);
+  let at = place_of_tile(which, under.on.cube.face, place.tile);
   if at == 0 { return sum; }
   let shown = tiles[at - 1];
   if shown.grid < FIRST_SLOT { return sum; }
   let rest = select(1 - sheets[which].counts, 0.0, shown.over < FIRST_SLOT);
-  add_tile(&sum, shown.grid - FIRST_SLOT, level - shown.coarser, 1 - rest, under, pen);
-  if rest > 0 { add_tile(&sum, shown.over - FIRST_SLOT, level - 1, rest, under, pen); }
+  let first = sheets[which].tiles[under.on.cube.face].yz;
+  let coarser = shown.coarser;
+  add_tile(&sum, shown.grid - FIRST_SLOT, level - coarser, over_tile(place, first, coarser), 1 - rest, under, pen);
+  if rest > 0 { add_tile(&sum, shown.over - FIRST_SLOT, level - 1, over_tile(place, first, 1), rest, under, pen); }
   sum.share = tiled;
   return sum;
 }
 
-fn add_tile(sum: ptr<function, FromAbove>, slot: u32, level: u32, counts: f32, under: Under, pen: f32) {
-  let across = f32(1u << level);
-  let place = under.cube.share * across;
-  let within = place - clamp(floor(place), vec2f(0), vec2f(across - 1));
+fn add_tile(sum: ptr<function, FromAbove>, slot: u32, level: u32, place: OnTile, counts: f32, under: Under, pen: f32) {
   let layer = slot / (PICTURES_ACROSS * PICTURES_ACROSS);
   let in_layer = slot % (PICTURES_ACROSS * PICTURES_ACROSS);
   let corner = vec2f(vec2u(in_layer % PICTURES_ACROSS, in_layer / PICTURES_ACROSS)) * (TILE_PIXELS + 2 * GUTTER);
+  let start = corner + GUTTER;
   // The rows run from the top down. The second texture has half as many pixels, and each spot has the same place in both.
-  let pixel = corner + GUTTER + vec2f(within.x, 1 - within.y) * TILE_PIXELS;
+  let within = vec2f(place.pixel) + place.share;
+  let pixel = start + vec2f(within.x, TILE_PIXELS - within.y);
   let size = (TILE_PIXELS + 2 * GUTTER) * f32(PICTURES_ACROSS);
   (*sum).colour += counts * textureSampleLevel(pictures, round_again, pixel / size, layer, 0).rgb;
 
-  let first = floor(pixel - 0.5);
-  let shore = of_four(textureGather(3, pictures, by_itself, (first + 1) / size, layer), pixel - 0.5 - first);
-  let wide = QUARTER / TILE_PIXELS / across;
-  (*sum).shore += counts * shore * vec3f(wide, 1, 1);
+  let four = four_round(place, 256);
+  let shore = steps_in(textureGather(3, pictures, by_itself, (start + vec2f(four.first) + 1) / size, layer), four.share) / STEPS_A_PIXEL;
+  let wide = QUARTER / TILE_PIXELS / f32(1u << level);
+  // Along the way to the shore a pixel is as long as the ground lies aslant there.
+  let off = shore.x * wide / (under.pixel * aslant(shore.yz, under));
+  (*sum).land += counts * saturate(0.5 + off);
+  (*sum).ink += counts * shore_line(off, pen);
+  (*sum).off += counts * off;
   // Small rises are told more finely than great ones.
   let roots = (textureSampleLevel(grounds, round_again, pixel / size, layer, 0).xy * 255 - 128) / 127;
   (*sum).rises += counts * roots * abs(roots);
   // A river that only one of two levels has comes in as strongly as that level counts.
-  let start = floor(pixel / 2 - 0.5);
-  let share = pixel / 2 - 0.5 - start;
-  let four = 2 * (start + 1) / size;
+  let wider = four_round(halved(place), 128);
+  let round = (start + 2 * (vec2f(wider.first) + 1)) / size;
   let long = 2 * wide / under.pixel;
-  let river = long * from_line(textureGather(2, grounds, by_itself, four, layer) * LINE_STEPS, share);
-  let road = long * from_line(textureGather(3, grounds, by_itself, four, layer) * LINE_STEPS, share);
+  let river = long * from_line(textureGather(2, grounds, by_itself, round, layer) * LINE_STEPS, wider.share);
+  let road = long * from_line(textureGather(3, grounds, by_itself, round, layer) * LINE_STEPS, wider.share);
   (*sum).lines += counts * vec2f(river_line(river, pen), road_line(road, pen));
 }
 

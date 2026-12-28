@@ -9,7 +9,7 @@ test('the axes of a picture are 1 long and lie at right angles, at every place, 
   const random = randomWholes(1511n);
   for (let round = 0; round < 500; round += 1) {
     const facing = { heading: random(0, 359), tilt: random(0, TILT) };
-    const { right, up, toward } = axesOver(randomPlace(random), facing);
+    const { right, up, toward } = axesOver({ middle: randomPlace(random) }, facing);
     for (const axis of [right, up, toward]) expect(dot(axis, axis)).toBeCloseTo(1, 12);
     for (const [one, other] of [
       [right, up],
@@ -29,7 +29,7 @@ test('the axes of a picture are 1 long and lie at right angles, at every place, 
 
 test('from straight above, the heading alone says which way is up, and the eye lies over the place', () => {
   const place = [12, 41] as const;
-  expect(axesOver(place, { heading: 0, tilt: 0 }).toward).toEqual(directionOf(place));
+  expect(axesOver({ middle: place }, { heading: 0, tilt: 0 }).toward).toEqual(directionOf(place));
   expect(axesOnGround({ heading: 0, tilt: 0 })).toEqual({
     right: [1, 0, 0],
     up: [0, 1, 0],
