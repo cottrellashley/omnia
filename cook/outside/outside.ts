@@ -1,4 +1,5 @@
 import type { Id } from '../../contract/names.ts';
+import type { OutlinesLink } from '../../contract/outlines.ts';
 import type { CarrierOutside, LayerOutside, MapOutside, Outside } from '../../contract/outside.ts';
 import type { PageName } from '../../contract/pages.ts';
 import type { MapLayer, MapOnGlobe } from '../../contract/parts.ts';
@@ -36,15 +37,15 @@ export function outsideOf(block: Block, id: Id): Outside {
 export interface PagesNamed {
   /** The page with all that lies in the thing. */
   readonly inside?: PageName | undefined;
-  /** The pages with the outlines of its maps, whole, by the names of the maps. */
-  readonly outlines: ReadonlyMap<string, PageName>;
+  /** The pages with the outlines of its maps, whole, in order of date and by the names of the maps. */
+  readonly outlines: ReadonlyMap<string, readonly OutlinesLink[]>;
 }
 
 /** An outside with the pages that it is to name. */
 export function naming(outside: Outside, { inside, outlines }: PagesNamed): Outside {
   const maps = outside.maps.map((map): MapOutside => {
-    const page = outlines.get(map.name);
-    return { ...map, ...(page !== undefined && { outlines: page }) };
+    const pages = outlines.get(map.name);
+    return { ...map, ...(pages !== undefined && { outlines: pages }) };
   });
   return { ...outside, maps, ...(inside !== undefined && { inside }) };
 }

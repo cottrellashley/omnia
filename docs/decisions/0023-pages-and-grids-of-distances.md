@@ -32,7 +32,7 @@
 
 **There are levels in time as there are levels in space.** Each holds half of the keys of the one before it, rounded up. Those that lie closest together go first, because at a fast pace they are the ones that would rush past.
 
-**Which plate lies under a place is read from the outlines themselves.** The pin asks for it as the date starts to move ([D-0047](0047-a-drag-and-the-place-under-the-eye.md)). No tile can say it, because a tile shows one plate, and only as finely as its level. So the outlines of a map lie whole in one page of their own, for its layers that move and are always shown, at every key. The outside of the map names that page. Where two outlines of a layer lie over each other, the first of them counts.
+**Which plate lies under a place is read from the outlines themselves.** The pin asks for it as the date starts to move ([D-0047](0047-a-drag-and-the-place-under-the-eye.md)). No tile can say it, because a tile shows one plate, and only as finely as its level. So the outlines of a map lie whole in pages of their own, for its layers that move and are always shown, at every key. They are cut by dates, and the outside of the map names each page with the date from which it serves ([D-0150](0150-outlines-are-cut-by-dates.md)). Where two outlines of a layer lie over each other, the first of them counts.
 
 **Everything that an outline goes round is inside it.** That settles an outline that crosses itself, which [D-0042](0042-what-counts-for-nothing-is-refused.md) left open. The check of recipes refuses three more slips: an outline that cuts the globe into two halves of one size, one that would turn inside out on its way to the next key, and a second line for one orbit.
 
@@ -77,7 +77,7 @@ A steady zoom from the root to the ground was added up for world one, in a pictu
 
 **128 KiB for all the children of a thing will not hold the Earth.** A coarse grid of a rough coast takes 2 to 2.4 KB. So there is room for about 55 of them, over all children, layers, faces and dates together. The plainest way out is to cut the page into stretches of dates. That changes the contract, so it has to be done before version 1 is frozen.
 
-**The outlines of a real map are too much for one page.** The page of outlines holds every corner at every key. In the tiny worlds that is 300 bytes. A fine coast has hundreds of thousands of corners. So for a real world the page has to be cut by dates, or hold coarser corners than the tiles do. That has to be settled before the first real coast is cooked, in milestone 2.
+**The outlines of a real map can be too much for one page.** The pages of outlines hold every corner at every key. In the tiny worlds that is 300 bytes. They are cut by dates ([D-0150](0150-outlines-are-cut-by-dates.md)), but a fine coast has hundreds of thousands of corners on one date alone, and the cook refuses such a map. So for a real world these pages have to hold coarser corners than the tiles do, or be cut by place as well. That has to be settled before the first real coast is cooked, in milestone 2.
 
 ## What it changes
 
@@ -89,6 +89,6 @@ A steady zoom from the root to the ground was added up for world one, in a pictu
 - Between two keys that the cook adds, the blend is held against the exact outline, in both worlds and for random ones.
 - 300 random tiles of each world, on random dates, are found through the directory as a loader finds them, and held against the recipes. So are 150 coarse looks.
 - At 1,000 random places and dates of each world, the pages show the layers that the oracle of layers names there. Close to half of the places lie within 16 pixels of an outline, and more than 100 of the dates between two keys of a layer that grows. The same is done where an island grows on a plate that turns by 70 degrees meanwhile, beside one that lies on no plate.
-- At 1,000 random places and dates of each world, the outlines in their own page give the plate that the oracle of plates names. No outline reaches out of its circle, at a key or between two.
+- At 1,000 random places and dates of each world, the outlines in their own pages give the plate that the oracle of plates names. No outline reaches out of its circle, at a key or between two.
 - A page with one bit changed, one cut short, one under another name and one of another version are each refused in plain words.
 - A scan of the code that the cook reaches finds any use of a sum that machines round in their own way.

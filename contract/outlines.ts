@@ -1,5 +1,8 @@
+import type { MapOutside } from './outside.ts';
+import type { PageName } from './pages.ts';
 import type { MapShape } from './parts.ts';
 import type { ExactDate } from './time/dates.ts';
+import { notchAt } from './time/notches.ts';
 
 /**
  * The outlines of one layer of a map, whole. Whoever has to know which plate lies under a place asks for them, because no
@@ -17,4 +20,22 @@ export interface OutlinesFrom {
   readonly from: ExactDate;
   /** In the order of the recipe. Each is given as the globe lies when its plate has turned by 0. */
   readonly shapes: readonly MapShape[];
+}
+
+/** The page with the outlines of a map from a date on. It serves until the next one starts, or the map is gone. */
+export interface OutlinesLink {
+  readonly from: ExactDate;
+  readonly page: PageName;
+}
+
+/**
+ * The page that tells which plate lies under a place at a date. It holds what each layer shows from its own date on, and
+ * every later key up to the next page. A map without a layer that moves and is always shown has none.
+ */
+export function pageOfOutlinesAt(
+  { outlines = [] }: Pick<MapOutside, 'outlines'>,
+  date: ExactDate,
+): PageName | undefined {
+  const starts = outlines.map(({ from }) => from);
+  return outlines[notchAt(starts, date)]?.page;
 }
