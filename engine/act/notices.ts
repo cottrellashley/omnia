@@ -1,6 +1,8 @@
 import type { Id } from '../../contract/names.ts';
 import type { Fault } from '../../contract/reading.ts';
 import type { Release } from '../../contract/release.ts';
+import type { ExactDate } from '../../contract/time/dates.ts';
+import type { Flow } from '../../contract/time/flow.ts';
 import type { Pace } from '../../contract/time/pace.ts';
 import type { Quality, View } from '../../contract/view.ts';
 import type { Action } from './actions.ts';
@@ -32,6 +34,10 @@ export interface Shown {
   readonly settled: Settled;
   /** What has a name in the picture, the most important first. */
   readonly names: readonly Named[];
+  /** What lies round the thing that the picture is about, from the root of the tree down to that thing itself. */
+  readonly around: readonly Around[];
+  /** The line of time of what is in front. It is missing while nobody knows yet what that is. */
+  readonly time?: LineOfTime;
   /** The actions that this picture is the first to show, by their numbers and in the order in which they were done. */
   readonly done: readonly number[];
 }
@@ -52,16 +58,36 @@ export interface Named {
   readonly name: string;
   /** Where its middle is drawn: so far to the right of the middle of the picture, and so far up, in widths of the picture. */
   readonly at: readonly [right: number, up: number];
-  /** How far it reaches from there as it is drawn. It is 0 for what is only a mark. */
+  /** How far it reaches from there as it is drawn: the disc of a ball, or the ring of a mark. */
   readonly radius: number;
   /** How strong it is drawn: more than 0, and up to 1. Its name is to be as strong. */
   readonly strength: number;
 }
 
+/** Something that the picture lies in, or the thing that it is about. */
+export interface Around {
+  readonly thing: Id;
+  readonly name: string;
+  /** How wide the view is that shows it whole, in metres. A flight to that width leads there. */
+  readonly width: number;
+}
+
 /**
- * Whether the picture is the one that its view shows for good, and if not, why. A glide or a flight can be under way, and
- * while time runs the next picture is another one. It is coarse while something finer is on its way, and before that there
- * may be nothing to show at all.
+ * How time runs for what is in front, from the first date of its life in the release to the last. A page that gives each
+ * second of watching the same room can draw a line of time by it: decision note D-0027.
+ */
+export interface LineOfTime {
+  /** The thing whose time this is. */
+  readonly of: Id;
+  readonly from: ExactDate;
+  readonly to: ExactDate;
+  readonly flow: Flow;
+}
+
+/**
+ * Whether the picture is the one that its view shows for good, and if not, why. A glide or a flight can be under way,
+ * or a hand can just have moved the view. While time runs the next picture is another one. It is coarse while something
+ * finer is on its way, and before that there may be nothing to show at all.
  */
 export type Settled = 'yes' | 'on its way' | 'time runs' | 'still coarse' | 'not here yet';
 

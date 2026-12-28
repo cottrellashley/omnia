@@ -10,6 +10,7 @@ import type { Plan } from '../plan/plan.ts';
 import { BYTES_A_PIXEL, shownAs } from '../shared/picture.ts';
 import { makeEase } from './ease.ts';
 import { PLACES } from './held.ts';
+import type { Often } from './loop.ts';
 
 /** The canvas of the page with a chip behind it, and all that draws there. A lost chip takes it along. */
 export interface Screen {
@@ -17,10 +18,14 @@ export interface Screen {
   readonly pools: Pools;
   /** While something moves, a chip that is too slow gets fewer pixels. */
   drawnAt(size: Size, isMoving?: boolean): Size;
-  /** Whether even the fewest pixels are too many, so that pictures are to come half as often. */
-  readonly isHalved: boolean;
-  /** Draws a plan in a theme. The page shows it at the end of this turn. */
-  draw(plan: Plan, held: Held, theme: Theme): void;
+  /** How often pictures are to come, by the time that the chip has. */
+  readonly often: Often;
+  /** Told of a picture that came late while something moved. */
+  late(): void;
+  /** Draws a plan in a theme. The page shows it at the end of this turn. `follows` is for one of many, as time or a view moves. */
+  draw(plan: Plan, held: Held, theme: Theme, follows?: boolean): void;
+  /** Whether the last picture took something over from the one before. At rest it has to be drawn anew. */
+  readonly leansBack: boolean;
   /** How the last picture goes on moving on the beat, or nothing where all of it stands still. */
   readonly loops?: Loops | undefined;
   /** Whether all is built that a plan asks for. Once it is, a picture that lacked something has to be drawn anew. */
@@ -64,18 +69,20 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
     format,
     first: { width: first.across, height: first.down },
     tell: clock.tell,
+    watch: (work) => void unlessLost(chip, work),
   });
   let isPreparing = false;
   return {
     pools: drawing.pools,
     drawnAt,
+    get often() {
+      return ease.often;
+    },
+    late: () => ease.late(performance.now()),
     canDraw: drawing.canDraw,
     prepareForSamples() {
       if (!isPreparing) void unlessLost(chip, drawing.prepareForSamples());
       isPreparing = true;
-    },
-    get isHalved() {
-      return ease.isHalved;
     },
     get loops() {
       return drawing.loops;
@@ -86,12 +93,15 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
     get hasMore() {
       return drawing.hasMore;
     },
-    draw(plan, held, theme) {
+    get leansBack() {
+      return drawing.leansBack;
+    },
+    draw(plan, held, theme, follows) {
       const { across, down } = plan.window;
       // A canvas is wiped when it is given a size. The picture that follows fills it again before anybody sees that.
       if (canvas.width !== across) canvas.width = across;
       if (canvas.height !== down) canvas.height = down;
-      drawing.draw(plan, held, context.getCurrentTexture(), theme);
+      drawing.draw(plan, held, context.getCurrentTexture(), theme, follows);
       const { quality } = plan.window;
       clock.drew(quality.across * quality.down);
     },

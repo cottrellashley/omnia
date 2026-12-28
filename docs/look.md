@@ -66,7 +66,7 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 
 - **The paint has a grain.** It makes a wash up to 8% lighter or darker, and mostly within 3%, in blots of about 0.05 of the picture with finer ones of about 0.012 between them. The blots lie on the ground and move with it. As the eye comes closer, smaller ones take over from the larger, so they look the same from a satellite and from a roof ([D-0175](decisions/0175-one-paint-for-every-scale.md)).
 - **Glass is a dark blue wash** with two slanted lights across it.
-- **From afar woods and towns get back their own colour.** A satellite sees them through the air, and sees leaves, roofs and streets through each other, so both come out grey.
+- **From afar woods and towns get back their own colour.** A satellite sees them through the air, and sees leaves, roofs and streets through each other, so both come out grey. `kit/shaders/living.wgsl` says how much they get back, from space and in ink ([D-0075](decisions/0075-the-ground-round-new-york.md)).
 
 **Water is laid in long strokes in the way of the wind.** Broad ones are about 0.6 of the picture long and fine ones 0.08, at every width. They go between #446E82 and #5F8D9C. Along a shore the water is paler, up to #6796A2, for about ten pixels. The strokes move on the beat, in 12 drawings a second as in a film that is drawn by hand: they grow, shrink and give way to others in the place where they lie ([D-0177](decisions/0177-water-moves-on-the-beat.md)). A ship draws a white wake.
 
@@ -100,7 +100,7 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 | Along a coast, a bank or a pier | 0.9 of the ink, at every width. It lies on the land |
 | Round a brick, a pane, or the stones of a street | By the material, which says how far its edge is |
 
-- **Lines are dark by day and by night,** #302D3F, and cover nine tenths of what is under them.
+- **Lines are dark by day and by night.** They are #302D3F by day and cover nine tenths of what is under them. The washes of the night are as dark as that, so by then a fifth of the light of the ink is left.
 - **A line begins at a step in depth.** It begins at 0.55 m and 1.2 pens, and is whole at 1.6 m and 2.4 pens. Close by the steps are smaller: 5.5 pens in place of 0.55 m, and 16 in place of 1.6 m, where that is less. A step of 65 cm has its whole line at 60 m across, and one of 1.6 cm at 1.5 m.
 - **The ink of things grows as they do.** It is whole up to 3 km across, 0.89 at 5.5 km, 0.69 at 9 km, 0.38 at 18 km, and 0.2 from 40 km on. A house that is three pixels wide would be nothing but lines.
 

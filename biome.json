@@ -6,7 +6,13 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/*.md", "!tests/contract/bad", "!docs/measurements"]
+    "includes": [
+      "**",
+      "!**/*.md",
+      "!tests/contract/bad",
+      "!docs/measurements",
+      "!content/new-york/ground.json"
+    ]
   },
   "formatter": {
     "indentStyle": "space",

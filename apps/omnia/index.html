@@ -5,14 +5,79 @@
     <meta name="viewport" content="width=device-width" />
     <title>Omnia</title>
     <link rel="stylesheet" href="./page.css" />
+    <link rel="stylesheet" href="./omnia.css" />
     <link rel="stylesheet" href="./journey.css" />
     <link rel="stylesheet" href="./styles/controls.css" />
     <script type="module" src="./start.ts"></script>
   </head>
-  <body>
+  <body class="omnia">
     <div id="place" role="application" aria-label="The picture" aria-describedby="hands"></div>
-    <details id="panel" open>
-      <summary><h1>Omnia</h1></summary>
+    <div id="names" aria-hidden="true"></div>
+    <i id="ring" hidden></i>
+    <section id="card" aria-label="Picked" hidden>
+      <strong id="card-name"></strong>
+      <button id="fly" type="button">Fly here</button>
+      <button id="let-go" type="button" aria-label="Let go"></button>
+    </section>
+
+    <header>
+      <p id="wordmark" data-over-picture><i></i>Omnia</p>
+      <nav id="steps-around" aria-label="What lies round it" data-over-picture></nav>
+    </header>
+
+    <aside id="side" data-over-picture>
+      <div
+        id="ruler"
+        role="slider"
+        tabindex="0"
+        aria-label="How wide the picture is"
+        aria-orientation="vertical"
+        aria-valuemin="-35"
+        aria-valuemax="27"
+        aria-valuenow="0"
+      >
+        <div id="ruler-marks"></div>
+        <div id="ruler-steps"></div>
+        <i id="width-here"><span id="width-now"></span></i>
+      </div>
+      <button id="closer" type="button" aria-label="Closer">+</button>
+      <button id="further" type="button" aria-label="Further away">−</button>
+    </aside>
+
+    <footer>
+      <div id="what" data-over-picture>
+        <p id="title"></p>
+        <p id="scale"><i id="scale-bar"></i><span id="scale-words"></span></p>
+      </div>
+      <div id="time" data-over-picture>
+        <p id="moment"></p>
+        <button id="now" type="button">Now</button>
+        <div id="running">
+          <button id="flow" type="button" hidden>By itself</button>
+          <button id="back" type="button" aria-label="Run back by itself" title="Run back"></button>
+          <button id="pause" type="button" data-time="still">Go on</button>
+          <button id="slower" type="button" title="Slower">Slower</button>
+          <span id="speed"></span>
+          <button id="faster" type="button" title="Faster">Faster</button>
+        </div>
+      </div>
+      <div
+        id="ages"
+        data-over-picture
+        role="slider"
+        tabindex="0"
+        aria-label="The line of time"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="0"
+      >
+        <i id="date-here"></i>
+        <div id="ticks"></div>
+      </div>
+      <p id="owed" hidden></p>
+    </footer>
+
+    <div id="told">
       <p id="opening" role="status">The world is being opened.</p>
       <noscript>Omnia needs JavaScript, and this browser has it switched off.</noscript>
       <p id="unstarted" class="wrong">
@@ -22,6 +87,10 @@
       <p id="chip" class="wrong" role="alert"></p>
       <p id="line" class="wrong" role="alert"></p>
       <div id="wrong" class="wrong" role="alert"></div>
+    </div>
+
+    <details id="panel">
+      <summary><h1>Details</h1></summary>
       <div id="shown" hidden>
         <dl id="account">
           <dt>Chosen</dt>
@@ -50,12 +119,6 @@
         <form>
           <label for="paces">How time runs</label>
           <select id="paces"></select>
-          <div id="steps">
-            <button id="slower" type="button">Slower</button>
-            <button id="pause" type="button">Pause</button>
-            <button id="faster" type="button">Faster</button>
-            <button id="now" type="button">Now</button>
-          </div>
         </form>
         <form>
           <label for="themes">Theme</label>
@@ -64,8 +127,8 @@
         <button id="copy" type="button">Copy the link</button>
       </div>
       <p id="hands">
-        Drag to turn. Zoom with the wheel or two fingers. The arrows turn as well, plus and minus zoom, and the space bar
-        stops and starts time.
+        Drag to turn. Zoom with the wheel or two fingers. Click a thing to pick it, and click it twice to fly there. The
+        arrows turn as well, plus and minus zoom, Enter flies to what is picked, and the space bar stops and starts time.
       </p>
       <details id="sources">
         <summary>Sources and credits</summary>

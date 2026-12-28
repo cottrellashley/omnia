@@ -56,20 +56,22 @@ function runVisit(
     else if ('size' in data) size = data.size;
     else if ('theme' in data) theme = data.theme;
   };
-  const isHalved = () => parts.isHalved ?? false;
-  everyPicture((_, time) => {
-    try {
-      turn(time);
-    } catch (error) {
-      // Nothing of it was done, and whoever asked is not to wait for it. The next turn starts from where the last one was.
-      letGo(asked);
-      asked = [];
-      // What waited for a page may be what broke, and it would break each turn from now on.
-      if (parts.release) letGo(visit.waits);
-      if (parts.release) visit = { ...visit, waits: [] };
-      throw error;
-    }
-  }, isHalved);
+  everyPicture(
+    (_, time) => {
+      try {
+        turn(time);
+      } catch (error) {
+        // Nothing of it was done, and whoever asked is not to wait for it. The next turn starts from where the last one was.
+        letGo(asked);
+        asked = [];
+        // What waited for a page may be what broke, and it would break each turn from now on.
+        if (parts.release) letGo(visit.waits);
+        if (parts.release) visit = { ...visit, waits: [] };
+        throw error;
+      }
+    },
+    () => parts.often ?? 'as a rule',
+  );
 
   function letGo(given: readonly Asked[]): void {
     for (const { action, number } of given) tell({ refused: action, number, why: [] });
@@ -97,7 +99,7 @@ function runVisit(
     const best = parts.drawnAt(size);
     const drawn = isMoving ? parts.drawnAt(size, true) : best;
     const quality: Quality = { ...drawn, pictures: time.aSecond };
-    const isEased = drawn.across < best.across;
+    if (isMoving && time.passed > 1) parts.late?.();
     // While another pace comes in, the picture is drawn at the speed that time has in it.
     const drawing = view && run && isChanging(run) ? { ...view, pace: paceNow({ view, run }, moves) } : view;
     const isAsBefore =
@@ -116,19 +118,22 @@ function runVisit(
       const settled = settledAs(held, {
         isOnItsWay: Boolean(glide ?? flight),
         isRunning: Boolean(run),
-        isEased,
+        isEased: drawn.across < best.across,
+        leansBack: parts.leansBack === true,
       });
       // Where only the beat has gone on, the page has heard all of it.
       if (isAsked || settled !== shown?.settled) {
-        const [chosen, pace, names] = [moves.aboutAt(view), moves.paceOf(view), parts.names ?? []];
+        const lineOfTime = moves.timeAt(view);
         notice = {
           picture: next.visit.picture,
           view,
           quality,
-          chosen,
-          pace,
+          chosen: moves.aboutAt(view),
+          pace: moves.paceOf(view),
           settled,
-          names,
+          names: parts.names ?? [],
+          around: moves.aroundAt(view),
+          ...(lineOfTime && { time: lineOfTime }),
           done: next.done,
         };
       }
@@ -164,11 +169,14 @@ interface Under {
   readonly isRunning: boolean;
   /** It is drawn with fewer pixels than the view gets at rest. */
   readonly isEased: boolean;
+  /** Some of it comes from the picture before, because the view was on the move. */
+  readonly leansBack: boolean;
 }
 
-function settledAs(held: Held, { isOnItsWay, isRunning, isEased }: Under): Settled {
+function settledAs(held: Held, { isOnItsWay, isRunning, isEased, leansBack }: Under): Settled {
   if (held !== 'all') return held;
   if (isOnItsWay) return 'on its way';
   if (isRunning) return 'time runs';
-  return isEased ? 'still coarse' : 'yes';
+  if (isEased) return 'still coarse';
+  return leansBack ? 'on its way' : 'yes';
 }

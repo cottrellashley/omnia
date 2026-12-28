@@ -98,8 +98,10 @@ test('the Moon is full and new when it was, and always shows the Earth one face'
 });
 
 test('each large moon turns one face to its planet, and goes round over its equator', () => {
-  const moons = cosmos.things.filter(({ parent, id }) => {
-    return planets.some((planet) => parent === `block:cosmos/${planet}`) && id !== 'block:cosmos/moon';
+  const moons = cosmos.things.filter(({ parent, id, place }) => {
+    // A town belongs to its planet as well, and lies on the ground.
+    if (place === undefined || !('orbit' in place) || id === 'block:cosmos/moon') return false;
+    return planets.some((planet) => parent === `block:cosmos/${planet}`);
   });
   expect(moons).toHaveLength(19);
   for (const { id, parent } of moons) {

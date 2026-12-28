@@ -95,6 +95,11 @@ export function placeOn({ compass, radius }: Lying, at: Offset, size: number, re
 export function surenessOf(evidence: readonly Evidence[], fact: string): Sureness {
   const own = evidence.filter(({ facts }) => facts?.includes(fact));
   const lines = own.length > 0 ? own : evidence.filter(({ facts }) => facts === undefined);
-  const least = Math.max(...lines.map(({ sure }) => SURENESS.indexOf(sure)));
+  return leastSure(lines.map(({ sure }) => sure));
+}
+
+/** The least sure of some. */
+export function leastSure(all: readonly Sureness[]): Sureness {
+  const least = Math.max(...all.map((sure) => SURENESS.indexOf(sure)));
   return SURENESS[least] ?? 'untested';
 }

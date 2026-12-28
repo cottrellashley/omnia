@@ -48,7 +48,7 @@ Two are written for the trial: one for a city of North America, and one for a to
 - No satellite saw the ground of 1200. Its colour comes from its cover at the date and from its climate, by the colours that such ground has today.
 - Where a coast ran, or a wood stood, is a fact with dates like any other.
 
-How the facts of a region and a date become what stands there is still being worked out, and will have a note of its own.
+How the facts of a region and a date become what stands there is told in [D-0182](0182-what-stood-here-before.md).
 
 ### How doubt is shown
 
@@ -64,7 +64,7 @@ If every guess had the mark, nearly the whole Earth would be drawn in broken lin
 - One source of heights, GlobalBuildingAtlas, forbids commercial use. It was not used.
 - All the others ask for a credit, or for nothing. None of those that were used forbids to charge money or to show advertising.
 
-No outside data goes into this repository until the owner has answered.
+No outside data goes into this repository until the owner has answered. *[D-0210](0210-a-map-that-is-free-to-take.md) has since changed that for New York.*
 
 ## Why
 

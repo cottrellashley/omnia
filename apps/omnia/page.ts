@@ -4,16 +4,21 @@ import type { Action } from '../../engine/act/actions.ts';
 import { openEngine } from '../../engine/act/engine.ts';
 import type { Notice, Shown } from '../../engine/act/notices.ts';
 import { addressOf, askedFor, keepAddress } from './address.ts';
+import { byId } from './by-id.ts';
+import { makeFoot } from './foot.ts';
 import { followHands } from './hand.ts';
-import { byId, makePanel } from './panel.ts';
+import { makeNames } from './names.ts';
+import { calendarIn, makePanel } from './panel.ts';
+import { makeRuler } from './ruler.ts';
 import { listSources } from './sources.ts';
+import { makeSteps } from './steps.ts';
 import { onceStill } from './still.ts';
 import { keepTheme, keptTheme } from './theme.ts';
 import { worldFor } from './world.ts';
 
 /*
- * The plain page. It opens a world, takes to the engine what a person does, and says in words what the engine tells. It
- * is there to try the engine out. The site is built in milestone 2.
+ * The page. It opens a world, takes to the engine what a person does, and shows round the picture what the engine tells:
+ * the names in it, how wide it is, what lies round it, and when it is. The engine draws the picture alone.
  */
 
 const asked = askedFor();
@@ -45,7 +50,9 @@ const paint = (chosen: Theme) => {
   panel.painted(chosen);
 };
 
-const stopOrGoOn = () => act({ pace: last === undefined || isStill(last.view.pace) ? going : STILL });
+const stopOrGoOn = () => {
+  act({ glide: { pace: last === undefined || isStill(last.view.pace) ? going : STILL } });
+};
 
 const panel = makePanel({
   act,
@@ -65,27 +72,58 @@ const address = keepAddress(({ view, theme: named }) => {
   if (view.value) act({ open: view.value });
   else panel.wrongLink(view.faults);
 });
+const nameOnPicture = listSources(byId<HTMLDetailsElement>('sources'), byId('owed'), release);
 const atRest = onceStill(({ view }) => {
   address.write(view, theme);
   panel.sayAloud();
 });
 
+const names = makeNames(place, act);
+const [ruler, foot, steps] = [makeRuler(act), makeFoot(place, act), makeSteps(act)];
+for (const [id, zoom] of [
+  ['closer', 0.5],
+  ['further', 2],
+] as const) {
+  byId(id).addEventListener('click', () => act({ glide: { zoom } }));
+}
+
 if (world !== wanted) panel.warn(`There is no world "${wanted}" here, so this is the world "${world}".`);
 if (asked.view?.faults) panel.wrongLink(asked.view.faults);
 engine.listen(hear);
-followHands(place, { act, stopOrGoOn });
-listSources(byId<HTMLDetailsElement>('sources'), release);
+followHands(place, {
+  act,
+  stopOrGoOn,
+  pointAt: names.pointAt,
+  click(x, y) {
+    const pick = names.hitAt(x, y) ?? 'nothing';
+    if (pick !== (last?.view.picked ?? 'nothing')) act({ pick });
+  },
+  doubleClick(x, y) {
+    const to = names.hitAt(x, y);
+    if (to !== undefined) act({ fly: { to } });
+  },
+  flyOrLetGo(what) {
+    const picked = last?.view.picked;
+    if (picked !== undefined) act(what === 'fly' ? { fly: { to: picked } } : { pick: 'nothing' });
+  },
+});
 
 function hear(notice: Notice): void {
-  if ('opened' in notice) panel.opened(notice.opened);
-  else if ('refused' in notice) panel.refused(notice);
+  if ('opened' in notice) {
+    const { opened } = notice;
+    panel.opened(opened);
+    ruler.opened(opened.ruler);
+    foot.opened({ release: opened, calendar: calendarIn(opened) });
+  } else if ('refused' in notice) panel.refused(notice);
   else if ('chip' in notice) panel.chip(notice);
   else if ('line' in notice) panel.line(notice);
   else if ('broken' in notice) panel.broken(notice.broken);
   else {
     last = notice;
     if (!isStill(notice.view.pace)) going = notice.view.pace;
-    panel.shown(notice);
+    document.body.dataset.shown = notice.settled;
+    for (const shown of [panel.shown, names.shown, ruler.shown, foot.shown, steps]) shown(notice);
+    if (notice.settled !== 'not here yet') nameOnPicture();
     atRest(notice);
   }
 }

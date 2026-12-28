@@ -1,0 +1,27 @@
+# New York as it stands today, from the harbour to the middle of Manhattan. The Earth that carries it is told by the world
+# that takes this folder in. What lies on its ground is told in ground.json, which a program wrote.
+
+thing: block:new-york/town
+names: [{ name: New York, language: en }]
+life: { start: 2025 }
+parent: block:cosmos/earth
+place: { ground: [-74.0080000, 40.7192564], height: 16.3, plate: none }
+material: concrete
+rank: 60
+evidence:
+  - { source: block:new-york/map, sure: measured }
+  - { source: block:new-york/made-up, sure: made up, facts: [life, material] }
+
+---
+# The end of the way down: one brick in a front of SoHo, 9.2 m over the street. It is the ninth brick from the left in its
+# row, and lies between two windows. The wall works out its bricks by rule, so this one is there at every visit.
+thing: block:new-york/brick
+names: [{ name: A brick in SoHo, language: en }]
+life: { start: 2025 }
+parent: block:cosmos/earth
+place: { ground: [-74.004002287, 40.722588781], height: 14.506, faces: 212.891, plate: none }
+material: brick
+rank: 40
+evidence:
+  - { source: block:new-york/map, sure: worked out, facts: [place] }
+  - { source: block:new-york/made-up, sure: made up }

@@ -49,6 +49,13 @@ fn fold(@builtin(global_invocation_id) at: vec3u) {
   answers[at.x] = vec4f(line_at_a_fold(vec3f(0, 0, 1), other, asked.y), 0, 0, 1);
 }
 
+// How high the lamp stands, as the sine of its height.
+@compute @workgroup_size(64)
+fn ink(@builtin(global_invocation_id) at: vec3u) {
+  if at.x >= arrayLength(&questions) { return; }
+  answers[at.x] = vec4f(ink_at(questions[at.x].first.x, theme), 1);
+}
+
 // How many metres lie across the picture.
 @compute @workgroup_size(64)
 fn things(@builtin(global_invocation_id) at: vec3u) {
@@ -64,9 +71,15 @@ fn water(@builtin(global_invocation_id) at: vec3u) {
   answers[at.x] = vec4f(water_wash(asked.xy, asked.z, 1, 0.6, theme), 1);
 }
 
-// What a satellite saw, and how much of it is leaves.
+// Living land as a satellite saw it. The answers are its colour from space, and the one that it has in ink.
 @compute @workgroup_size(64)
-fn ground(@builtin(global_invocation_id) at: vec3u) {
+fn from_space(@builtin(global_invocation_id) at: vec3u) {
   if at.x >= arrayLength(&questions) { return; }
-  answers[at.x] = vec4f(ground_of(questions[at.x].first.rgb, questions[at.x].first.a), 1);
+  answers[at.x] = vec4f(land_from_space(questions[at.x].first.rgb), 1);
+}
+
+@compute @workgroup_size(64)
+fn in_ink(@builtin(global_invocation_id) at: vec3u) {
+  if at.x >= arrayLength(&questions) { return; }
+  answers[at.x] = vec4f(land_in_ink(questions[at.x].first.rgb), 1);
 }

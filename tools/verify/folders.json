@@ -25,8 +25,9 @@
     "tools/bodies": [],
     "tools/merge": [],
     "tools/numbers": ["apps/rig"],
+    "tools/past": ["contract"],
     "tools/prove": ["cook", "engine", "kit", "contract", "limits", "tools/browser"],
-    "tools/ride": ["tools/browser", "tools/build", "apps/rig"],
+    "tools/ride": ["tools/browser", "tools/build", "apps/rig", "engine"],
     "tools/verify": ["tools/browser"],
     "tests": ["*"],
     "docs": []

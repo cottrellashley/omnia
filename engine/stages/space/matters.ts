@@ -2,11 +2,12 @@ import { amountOfAll, crowdOf, fallOf } from '../../../contract/crowds.ts';
 import { type BallLaw, coverAt, coverAtHalf, type DiscLaw, lawOf } from '../../../contract/laws.ts';
 import type { SpreadRound } from '../../../contract/spreads.ts';
 import { type Box, boxRound, type Sight } from '../../plan/eye.ts';
-import type { CloudSeen, Strewn, SwarmSeen } from '../../plan/plan.ts';
+import type { AxesSeen, CloudSeen, Spot, Strewn, SwarmSeen } from '../../plan/plan.ts';
 import { eyeFrom, ROOM } from '../../plan/space.ts';
 import { type Colour, colourOfHeat, colourOfLines } from './colours.ts';
 import { coloursOf } from './laying.ts';
 import type { Lens } from './lens.ts';
+import type { Stand } from './past.ts';
 import { type Room, roomFor } from './room.ts';
 import { armsOf, crossingOf, SORTS, windingOf } from './spreads.ts';
 
@@ -22,10 +23,13 @@ export class Matters {
   readonly matters = roomFor(ROOM.matters * BYTES.matter);
   /** How many of each are written. */
   count = { things: 0, matters: 0 };
+  /** From where the picture sees the thing that fills most of it. There is none where nothing glows. */
+  stand: Stand | undefined;
 
   /** Writes the things with all that is strewn round them in the place of the last ones. `width` is in metres. */
   take(strewn: readonly Strewn[], width: number, sight: Sight, lens: Lens): void {
-    let [things, matters] = [0, 0];
+    let [things, matters, most] = [0, 0, 0];
+    this.stand = undefined;
     for (const thing of strewn) {
       // What lies in a web is seen member by member, down to the faintest, and leaves no glow of its own.
       const swarms = thing.swarms.flatMap((swarm) => {
@@ -39,6 +43,12 @@ export class Matters {
       writeThing(this.things, things, thing, all, radius, box, matters, sight);
       for (const [one, matter] of all.entries()) {
         writeMatter(this.matters, matters + one, matter, one, radius, thing.strength, width, lens);
+      }
+      const [left, bottom, right, top] = box;
+      const fills = (right - left) * (top - bottom);
+      if (fills > most) {
+        most = fills;
+        this.stand = standBefore(thing, all, radius, width, sight, lens);
       }
       things += 1;
       matters += all.length;
@@ -118,6 +128,40 @@ function ofSwarm(
   };
 }
 
+/** From where a picture sees a thing. */
+function standBefore(
+  { of, at, axes, strength }: Strewn,
+  all: readonly Matter[],
+  radius: number,
+  width: number,
+  { reach, perspective, pixels }: Sight,
+  { sky }: Lens,
+): Stand {
+  const [right, up, toward] = waysAlong(axes);
+  const discs = all.filter(({ law }) => law.sort === 'disc').map((one) => one.radius);
+  // A thin ball of old stars may lie round a galaxy, many times as wide as its disc.
+  const counts = discs.length > 0 ? Math.max(...discs) : radius;
+  const eye = eyeFrom(axes, at, 1 / width, perspective);
+  return {
+    of,
+    eye,
+    right,
+    up,
+    toward,
+    radius: counts * width,
+    isFlat: discs.length > 0,
+    leaned: [reach[0] * perspective, reach[1] * perspective],
+    pixels,
+    bright: sky * strength,
+  };
+}
+
+/** The three ways of the picture, along the axes of a thing. */
+function waysAlong(axes: AxesSeen): readonly [right: Spot, up: Spot, toward: Spot] {
+  const along = (side: 0 | 1 | 2): Spot => [axes[0][side], axes[1][side], axes[2][side]];
+  return [along(0), along(1), along(2)];
+}
+
 function writeThing(
   into: Room,
   at: number,
@@ -126,10 +170,10 @@ function writeThing(
   radius: number,
   [left, bottom, right, top]: Box,
   first: number,
-  { reach: [aside, up], perspective }: Sight,
+  { reach: [aside, high], perspective }: Sight,
 ): void {
   const start = (at * BYTES.thing) / 4;
-  const sides = [0, 1, 2].map((side) => thing.axes.map((axis) => axis[side] as number));
+  const [toRight, toUp, toEye] = waysAlong(thing.axes);
   const heights = all.flatMap((one) =>
     one.law.sort === 'disc' ? [(one.law.high * one.radius) / radius] : [],
   );
@@ -138,13 +182,13 @@ function writeThing(
   );
   const wound = all.find(({ spread }) => armsOf(spread));
   const arms = wound && armsOf(wound.spread);
-  into.real.set([left / aside, bottom / up, right / aside, top / up], start);
+  into.real.set([left / aside, bottom / high, right / aside, top / high], start);
   into.real.set(eyeFrom(thing.axes, thing.at, radius, perspective), start + 4);
   into.whole[start + 7] = first;
-  into.real.set(sides[0] as number[], start + 8);
+  into.real.set(toRight, start + 8);
   into.whole[start + 11] = first + all.length;
-  into.real.set([...(sides[1] as number[]), heights.length > 0 ? Math.min(...heights) : 0], start + 12);
-  into.real.set([...(sides[2] as number[]), heights.length > 0 ? Math.max(...heights) : 0], start + 16);
+  into.real.set([...toUp, heights.length > 0 ? Math.min(...heights) : 0], start + 12);
+  into.real.set([...toEye, heights.length > 0 ? Math.max(...heights) : 0], start + 16);
   const seed = thing.clouds[0]?.rule.seed ?? 0;
   into.real.set(
     [

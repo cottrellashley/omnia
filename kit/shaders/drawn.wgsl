@@ -91,6 +91,12 @@ fn in_light(
   return mix(night, day, by_day(rise));
 }
 
+// The ink at its hour. The washes of the night are as dark as ink is by day. So dark ink gets darker still, or nobody would
+// see its lines. Light ink stays as it is.
+fn ink_at(rise: f32, theme: Theme) -> vec3f {
+  return theme.ink.rgb * mix(theme.night.a, 1, by_day(rise));
+}
+
 // How many of the windows and lamps are lit.
 fn lamps_lit(rise: f32, theme: Theme) -> f32 {
   return max(1 - by_day(rise), theme.lamps.a);
@@ -136,12 +142,4 @@ fn line_at_a_fold(faces: vec3f, other: vec3f, pixel: f32) -> f32 {
 // itself, on coasts and beside roads, is always whole.
 fn ink_of_things(across: f32) -> f32 {
   return mix(1, 0.2, smoothstep(log2(1690.0), log2(22500.0), log2(across)));
-}
-
-// The colour of the ground from afar, before it becomes a wash. A satellite sees woods and towns through the air, and
-// leaves, roofs and streets through each other, so both come out grey. This gives each back a little of its own.
-// `colour` is what the satellite saw, and `leaf` how much of it is covered by plants, from 0 to 1.
-fn ground_of(colour: vec3f, leaf: f32) -> vec3f {
-  let grey = max(dot(colour, vec3f(0.3, 0.55, 0.15)), 0.004);
-  return colour * pow(grey / 0.075, 0.30) * mix(vec3f(1.17, 1.08, 1), vec3f(0.76, 1.14, 0.54), leaf);
 }
