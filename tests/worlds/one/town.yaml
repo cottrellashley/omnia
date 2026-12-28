@@ -1,0 +1,166 @@
+# The ground of the town: a river, a hill and a few houses, all of it made up. The town goes on from the first houses by
+# the river to a tower of our own days, so that something of every age stands in front of something of another.
+
+part: ground
+of: block:one/town
+across: 600
+heading: 20
+detail: 2
+heights:
+  apart: 50
+  rows:
+    - [27.5, 26.5, 31, 34.5, 35.5, 36, 37, 38.5, 41, 43, 43, 41.5, 39]
+    - [29, 26, 30, 34, 35.5, 36.5, 38, 42, 48, 53, 52.5, 47.5, 42]
+    - [30.5, 26, 28.5, 33.5, 35.5, 36.5, 39.5, 46.5, 56.5, 64, 63.5, 55, 45.5]
+    - [31.5, 27, 27.5, 32.5, 35.5, 37, 40.5, 48.5, 60.5, 69.5, 68.5, 58.5, 47.5]
+    - [32.5, 28, 26.5, 31.5, 35, 36.5, 39.5, 46.5, 56.5, 64, 63.5, 55, 45.5]
+    - [33.5, 29, 26, 30, 34.5, 36, 38, 42, 48, 53, 52.5, 47.5, 42]
+    - [34, 30.5, 26.5, 29, 33.5, 36, 37, 38.5, 41, 43, 43, 41.5, 39]
+    - [34.5, 31.5, 27, 27.5, 33, 35.5, 36, 37, 38, 38.5, 38.5, 38, 38]
+    - [34.5, 33, 28, 27, 31.5, 35, 36, 36.5, 36.5, 37, 37, 37, 37.5]
+    - [34.5, 33.5, 29.5, 26.5, 30.5, 34.5, 36, 36, 36.5, 36.5, 37, 37, 37]
+    - [34.5, 34, 30.5, 26.5, 29, 34, 36, 36, 36.5, 36.5, 37, 37, 37]
+    - [35, 34.5, 32, 27, 28, 33, 35.5, 36, 36.5, 36.5, 37, 37, 37]
+    - [35, 34.5, 33, 28.5, 27, 32, 35.5, 36, 36.5, 36.5, 37, 37, 37]
+layers:
+  - name: river
+    look: water
+    material: water
+    shapes:
+      - outline:
+          [
+            [-262, 140],
+            [-205, 90],
+            [-190, 0],
+            [-170, -90],
+            [-150, -190],
+            [-130, -255],
+            [-90, -250],
+            [-112, -180],
+            [-128, -90],
+            [-150, 0],
+            [-168, 95],
+            [-232, 170],
+          ]
+        bends: smoothly
+  - name: park
+    look: grass
+    material: earth
+    shapes:
+      - {
+          outline: [[60, 60], [150, 70], [170, 150], [90, 170], [50, 120]],
+          bends: smoothly,
+          life: { start: 1790 },
+        }
+  - name: roads
+    look: road
+    material: basalt
+    shapes:
+      - {
+          along: [[-290, 40], [-160, 12], [0, 0], [120, -45], [285, -60]],
+          width: 6,
+          bends: smoothly,
+          life: { start: -312 },
+        }
+      - { along: [[10, -280], [4, -120], [0, 0], [-20, 130], [-40, 280]], width: 4, life: { start: 120 } }
+styles:
+  - { name: hut, walls: daub, roof: { shape: hipped, look: thatch, pitch: 50 } }
+  - name: house
+    walls: plaster
+    material: brick
+    colour: "#d9b99b"
+    roof: { shape: gabled, look: tiles, colour: "#a4563c", pitch: 28 }
+    floor: 3.1
+    bay: 2.4
+  - { name: temple, walls: stone, material: marble, roof: { shape: gabled, look: tiles, pitch: 14 } }
+  - {
+      name: tower,
+      walls: glass,
+      material: steel,
+      colour: "#8fa6b5",
+      roof: { shape: flat, look: gravel },
+      floor: 3.8,
+      bay: 1.5,
+    }
+  - {
+      name: mill,
+      walls: brick,
+      material: brick,
+      roof: { shape: shed, look: slate, pitch: 12 },
+      floor: 4,
+      bay: 3,
+    }
+  - { name: chapel, walls: stone, material: marble, roof: { shape: dome, look: copper } }
+buildings:
+  - {
+      style: hut,
+      outline: [[-96, 30], [-88, 32], [-90, 38], [-98, 36]],
+      height: 2.2,
+      life: { start: -752, end: -200 },
+    }
+  - {
+      style: hut,
+      outline: [[-84, 44], [-77, 44], [-77, 50], [-84, 50]],
+      height: 2.2,
+      life: { start: -752, end: -312 },
+    }
+  - {
+      style: temple,
+      outline: [[96, 92], [118, 100], [110, 122], [88, 114]],
+      height: 9,
+      along: 340,
+      life: { start: -290, end: 1300 },
+    }
+  - {
+      style: chapel,
+      outline: [[120, 60], [128, 60], [132, 66], [128, 72], [120, 72], [116, 66]],
+      height: 7,
+      roof height: 5,
+      life: { start: 1420 },
+    }
+  - { style: house, outline: [[8, 8], [28, 8], [28, 20], [8, 20]], height: 9.5, life: { start: 1310 } }
+  - { style: house, outline: [[28, 8], [44, 8], [44, 20], [28, 20]], height: 12.5, life: { start: 1520 } }
+  - {
+      style: house,
+      outline: [[8, 24], [44, 24], [44, 58], [8, 58]],
+      yards: [[[18, 34], [34, 34], [34, 48], [18, 48]]],
+      height: 15.5,
+      wall colour: "#c98f6b",
+      life: { start: 1610 },
+    }
+  - {
+      style: house,
+      outline: [[-34, 10], [-14, 12], [-16, 32], [-26, 31], [-27, 22], [-35, 21]],
+      height: 12.5,
+      life: { start: 1704 },
+    }
+  - {
+      style: house,
+      outline: [[-40, -30], [-12, -28], [-13, -14], [-41, -16]],
+      height: 9.5,
+      roof height: 4,
+      life: { start: 1650, end: 1944 },
+    }
+  - { style: tower, outline: [[14, -44], [40, -44], [40, -18], [14, -18]], height: 57, life: { start: 1971 } }
+  - {
+      style: tower,
+      outline: [[8, -52], [58, -52], [58, -10], [8, -10]],
+      height: 7.6,
+      wall colour: "#7c8488",
+      life: { start: 1971 },
+    }
+  - {
+      style: mill,
+      outline: [[-108, -110], [-72, -104], [-76, -84], [-112, -90]],
+      height: 13,
+      along: 100,
+      life: { start: 1846, end: 1990-05 },
+    }
+  - {
+      style: tower,
+      outline: [[60, -96], [86, -90], [80, -64], [54, -70]],
+      from: 6,
+      height: 22,
+      life: { start: 2004 },
+    }
+evidence: [{ source: block:one/made-up, sure: made up }]

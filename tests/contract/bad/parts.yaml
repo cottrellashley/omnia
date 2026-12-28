@@ -4,32 +4,26 @@ of: block:good/ball
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
-# Ground, which waits for the near levels of the Surface stage
-part: ground # says: The kind "ground" cannot be used yet. These can: map on a globe, body, lines.
-of: block:good/ball
-evidence: [{ source: block:good/source, sure: made up }]
-
----
 # A prop, before its time
-part: prop # says: The kind "prop" cannot be used yet. These can: map on a globe, body, lines.
+part: prop # says: The kind "prop" cannot be used yet. These can: map on a globe, ground, body, lines.
 of: block:good/ball
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
 # A swarm, before its time
-part: swarm # says: The kind "swarm" cannot be used yet. These can: map on a globe, body, lines.
+part: swarm # says: The kind "swarm" cannot be used yet. These can: map on a globe, ground, body, lines.
 of: block:good/ball
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
 # A cloud, before its time
-part: cloud # says: The kind "cloud" cannot be used yet. These can: map on a globe, body, lines.
+part: cloud # says: The kind "cloud" cannot be used yet. These can: map on a globe, ground, body, lines.
 of: block:good/ball
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
 # A clip, before its time
-part: clip # says: The kind "clip" cannot be used yet. These can: map on a globe, body, lines.
+part: clip # says: The kind "clip" cannot be used yet. These can: map on a globe, ground, body, lines.
 of: block:good/ball
 evidence: [{ source: block:good/source, sure: made up }]
 
@@ -41,7 +35,7 @@ evidence: [{ source: block:good/source, sure: made up }]
 
 ---
 # A set of data, before its time
-part: set of data # says: The kind "set of data" cannot be used yet. These can: map on a globe, body, lines.
+part: set of data # says: The kind "set of data" cannot be used yet. These can: map on a globe, ground, body, lines.
 of: block:good/ball
 evidence: [{ source: block:good/source, sure: made up }]
 
