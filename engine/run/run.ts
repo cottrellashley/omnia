@@ -10,6 +10,8 @@ import { nextVisit, type Visit } from './visit.ts';
  * of its steps, and the loader is not to start afresh at each of them.
  */
 const A_MOMENT = 0.1;
+/** A view that has stood for so long is drawn with all its pixels, whatever that costs the chip, in seconds. */
+const AT_REST = 0.3;
 
 /**
  * Runs the engine at one end of a port, once the page has said its opening. For each picture it takes in what came,
@@ -43,6 +45,7 @@ function runVisit(port: MessagePort, { first, size: opened, picture }: Opening, 
     if ('action' in data) asked = [...asked, data];
     else if ('size' in data) size = data.size;
   };
+  const isHalved = () => parts.isHalved ?? false;
   everyPicture((_, time) => {
     try {
       turn(time);
@@ -55,7 +58,7 @@ function runVisit(port: MessagePort, { first, size: opened, picture }: Opening, 
       if (parts.release) visit = { ...visit, waits: [] };
       throw error;
     }
-  });
+  }, isHalved);
 
   function letGo(given: readonly Asked[]): void {
     for (const { action, number } of given) tell({ refused: action, number, why: [] });
@@ -78,12 +81,17 @@ function runVisit(port: MessagePort, { first, size: opened, picture }: Opening, 
     const known = { release, moves, wayTo: (id: string) => parts.wayTo(id) };
     const next = nextVisit(visit, { asked, size, ...time }, known);
     const { view, run } = next.visit;
-    const quality: Quality = { ...parts.drawnAt(size), pictures: time.aSecond };
+    // A jump is seen as a still, and so is what stands. Only what moves is drawn with fewer pixels on a slow chip.
+    const isMoving = !next.hasJumped && (view !== visit.view || stood < AT_REST * time.aSecond);
+    const best = parts.drawnAt(size);
+    const drawn = isMoving ? parts.drawnAt(size, true) : best;
+    const quality: Quality = { ...drawn, pictures: time.aSecond };
+    const isEased = drawn.across < best.across;
     const isAsBefore = shown !== undefined && view === shown.view && isSame(quality, shown.quality);
     let notice: Notice | undefined;
     if (view && (!isAsBefore || hasNews || next.done.length > 0)) {
       // Nothing moves on the beat yet.
-      const settled = settledAs(parts.show(view, { ...size, quality, beat: 0 }), run !== undefined);
+      const settled = settledAs(parts.show(view, { ...size, quality, beat: 0 }), run !== undefined, isEased);
       const [chosen, pace] = [moves.aboutAt(view), moves.paceOf(view)];
       notice = { picture: next.visit.picture, view, quality, chosen, pace, settled, done: next.done };
       shown = { view, quality };
@@ -102,7 +110,9 @@ function isSame(one: Quality, other: Quality): boolean {
   return one.across === other.across && one.down === other.down && one.pictures === other.pictures;
 }
 
-function settledAs(held: Held, isRunning: boolean): Settled {
+/** A picture with fewer pixels than its view gets at rest is not yet the one that the view shows for good. */
+function settledAs(held: Held, isRunning: boolean, isEased: boolean): Settled {
   if (held !== 'all') return held;
-  return isRunning ? 'time runs' : 'yes';
+  if (isRunning) return 'time runs';
+  return isEased ? 'still coarse' : 'yes';
 }

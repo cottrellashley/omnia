@@ -7,6 +7,8 @@ import type { Tile } from '../../contract/tiles.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
 import { pagesOf } from '../../engine/brain/cuts.ts';
+import type { Said } from '../../engine/brain/entries.ts';
+import { heldIn } from '../../engine/brain/held.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import { isSettled, type Plan, type TiledLayer } from '../../engine/plan/plan.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
@@ -124,6 +126,51 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       return cut && 'page' in cut ? [cut.page] : [];
     });
   }
+});
+
+/*
+ * Ice that came and went between two keys. The finest level in time names the grids of a tile, and the next one keeps
+ * none of those keys, so there the tile is empty. No page tells whether that was shown until now. Its neighbours do.
+ */
+describe('a tile that is empty at a coarser level in time', () => {
+  const day = (day: number): ExactDate => ({ day, nanoseconds: 0 });
+
+  function tileWith(x: number, ...cuts: readonly TileEntry['cuts'][]): Said {
+    const tile = { face: 0, level: 2, x, y: 0 };
+    const entries = cuts.map((cuts, halved) => ({ layer: 'ice', tile, halved, cuts, end: day(20) }));
+    return { missing: [], of: { isCut: true, entries } };
+  }
+
+  const grids = (name: string): TileEntry['cuts'] => [
+    { from: day(0), blends: true, page: `${name} at first`, bytes: 1 },
+    { from: day(10), page: `${name} at last`, bytes: 1 },
+  ];
+  const [ice, neighbour] = [
+    tileWith(0, grids('ice'), [{ from: day(0), nothing: true }]),
+    tileWith(1, grids('neighbour'), grids('coarser neighbour')),
+  ];
+
+  /** What the tile shows at a pace that asks for the finest level, while some pages are held. */
+  function shownWhile(held: readonly PageName[]) {
+    return heldIn({
+      tiles: [ice, neighbour],
+      halved: 0,
+      date: day(5),
+      grows: true,
+      isHeld: (page) => held.includes(page),
+      hold: () => {},
+    })(ice);
+  }
+
+  test('does not stand for grids that are on their way, unless that level was shown until now', () => {
+    // Without an answer the tile over it stands in, which is coarse and true.
+    expect(shownWhile([])).toBeUndefined();
+    expect(shownWhile(['neighbour at first', 'neighbour at last'])).toBeUndefined();
+    const nothing = shownWhile(['coarser neighbour at first', 'coarser neighbour at last']);
+    expect(nothing && [...pagesOf(nothing)]).toEqual([]);
+    const grid = shownWhile(['ice at first', 'ice at last']);
+    expect(grid && [...pagesOf(grid)]).toEqual(['ice at first', 'ice at last']);
+  });
 });
 
 /** Every tile of a plan, under a name that is the same in each plan of one place. */

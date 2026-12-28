@@ -32,7 +32,9 @@ export function coveringOf(ground: Ground, layer: string, date: ExactDate): Cove
   const { shapes = [] } = ground.layers.find(({ name }) => name === layer) ?? {};
   const laid = shapes.filter(({ life }) => !life || isDuring(life, date)).map(layOut);
   const deepest = (place: Offset) => Math.max(-Infinity, ...laid.map(({ depth }) => depth(place)));
-  const ends = laid.flatMap(({ edge }) => edge.filter((place) => deepest(place) < 1e-2));
+  // A step along a line that bends leaves its edge a little way inside of it.
+  const slip = ground.detail / 200;
+  const ends = laid.flatMap(({ edge }) => edge.filter((place) => deepest(place) < slip));
   return {
     depth(place) {
       const far = ends.reduce((least, end) => Math.min(least, between(place, end)), Infinity);

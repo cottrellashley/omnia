@@ -6,7 +6,7 @@ The contract is at version 0 until milestone 1 ends, and is then frozen. This pa
 - **Whoever closes a gap** writes a decision note, puts the case into a tiny world or among the bad examples, and takes the line out of this page.
 - **[Change 0019](changes/0019-what-a-recipe-could-not-say.md)** closes them one by one, those of part 1a first. It says what each new form is to look like, and which gaps come with another change.
 
-Three of the ten kinds cannot be used yet: a prop, a clip and a set of data. A swarm and a cloud can lie only in space so far. A specimen has a record, which does not say yet what is in it. Each gets its form in the part that builds it, and is no gap.
+Three of the ten kinds cannot be used yet: a prop, a clip and a set of data. A swarm and a cloud can lie only in space so far. Each gets its form in the part that builds it, and is no gap.
 
 ## To be closed in part 1a
 
@@ -67,4 +67,4 @@ Three of the ten kinds cannot be used yet: a prop, a clip and a set of data. A s
 | Two honest dates can be refused. A tower that started in 1889 did not open on 31 March of that year, because a bare year counts as its middle | Where the doubts of two dates overlap, the message shows the form that says it: `{ from: 1889, to: 1890, best: 1889-03-31 }` |
 | A link with a malformed date is answered with "Give a record with day and nanoseconds" | The message says what a date in a link looks like |
 | With more than some 100,000 faults in one file, the check breaks down and tells none of them | It gathers them one after another |
-| Some messages lead astray. `753 BC`, `66 Ma`, `-13,787,000,000` and `present` are all answered with "Write the year first". `1904-05`, meant as two years, passes as the month of May | The message says what to write in place of each. The small stranger's test comes after that |
+| `1904-05`, meant as two years, passes as the month of May | The notes for authors say how a span is written. The small stranger's test shows whether that is enough |

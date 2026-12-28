@@ -2,6 +2,7 @@ import { expect } from 'vitest';
 import type { Pair } from '../../contract/places.ts';
 import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
 import { materialsOf, worldIn } from '../worlds/worlds.ts';
 import { groundUnder } from './ground.ts';
 import { pictureOf } from './picture.ts';
@@ -170,6 +171,23 @@ export const ALONG_Y: Pair = [-90, 0];
 export const DAY = { day: 1, nanoseconds: 0 };
 export const midnight = (day: number) => ({ day, nanoseconds: 0 });
 export const noon = (day: number) => ({ day, nanoseconds: 43_200_000_000_000 });
+
+/**
+ * A test whose numbers are worked out for a flat picture. All pictures are flat near a ground, and the rules are the same
+ * there as further out, only that nothing looks smaller for being further away.
+ */
+export function inFlat(test: () => void): () => void {
+  return () => {
+    const { perspective } = limits.pictures;
+    const { degrees } = perspective;
+    perspective.degrees = 0;
+    try {
+      test();
+    } finally {
+      perspective.degrees = degrees;
+    }
+  };
+}
 
 /** The eye of a view stands straight over a place on the ground of the planet, or of another body. */
 export function expectOver(view: View, ground: Pair, name = 'planet'): void {

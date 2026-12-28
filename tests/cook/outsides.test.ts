@@ -190,6 +190,47 @@ evidence: [{ source: block:one/made-up, sure: made up }]
   ]);
 });
 
+test('a pond on a piece of ground that freezes says from when on it is in which state', () => {
+  const pond = '{ outline: [[0, 0], [9, 0], [0, 9]]';
+  const text = `
+part: ground
+of: block:small/tower
+across: 100
+detail: 1
+layers:
+  - name: ponds
+    look: sea
+    material: water
+    state: liquid
+    shapes:
+      - ${pond}, life: { start: 1600, end: 1650 } }
+      - ${pond}, life: { start: 1700, end: 1800 }, state: frozen }
+      - ${pond}, life: { start: 1650, end: 1700 } }
+  - { name: rink, look: ice, material: water, state: frozen, shapes: [${pond} }] }
+  - { name: puddles, look: sea, material: water, shapes: [${pond} }] }
+evidence: [{ source: block:small/made-up, sure: made up }]
+`;
+  const world = smallWorld({
+    '[{ state: liquid }]': '[{ state: liquid }, { state: frozen }]',
+    '---\nmaterial: rock': `---${text}\n---\nmaterial: rock`,
+  });
+  const { value: gregorian } = calendarOf(world.release.calendar);
+  const [ground] = outsideOf(blockOf(world), 'block:small/tower').maps;
+  const said = ground?.layers.map(({ states }) => {
+    return states?.map(({ from, state }) => [from && gregorian?.inWords(from).slice(0, 4), state]);
+  });
+  expect(said).toEqual([
+    [
+      [undefined, 'liquid'],
+      ['1700', 'frozen'],
+      ['1800', 'liquid'],
+    ],
+    [[undefined, 'frozen']],
+    // Nobody says of these which state they are in, so they are in the first one.
+    undefined,
+  ]);
+});
+
 /** The small world with more globes, each with a map whose outlines jump so many times. */
 function crowded(jumps: readonly number[]): World {
   const world = smallWorld();

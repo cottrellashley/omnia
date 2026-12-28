@@ -41,6 +41,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A state | What a material is in at a date, such as liquid or frozen. Each material lists its own |
 | A specimen, a sample | A piece of matter that is held up and can be turned: a cube of rock, a drop, a molecule. It is made once, and stands for many of its kind. A labelled diagram is one too |
 | The way down | The specimens under a material, each inside the one before it, down to the last diagrams |
+| A form | What a specimen is made of: a ball, an egg, a rod, a solid with flat sides, a block that was cut out of something, a thread, a cloud of dots, or a block of grains. A few forms that move together are a piece |
 | Reach | How far everything in a thing or a specimen lies from its middle at most |
 | Typical | Laid out by rule from what is known of a place and a date, where no record exists. Always marked |
 | Nothing here | What a view says of a place where nothing is |
@@ -134,6 +135,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A key | The state of something at one date, between which the chip blends |
 | A band | A range of levels over which the drawing of a place stays the same drawing |
 | A stay | One thing that stands at one place on the ground, from its start to its end. It is a copy of a model, or has a shape of its own. The house that is built where another stood is another stay |
+| The whole of a stay | The thing that several stays tell of, one after another, because it changes now and then. A house that gets one more storey is two stays of one whole |
 | A band of lives | All stays whose lives are of like length. The longest in it lasts up to eight times as long as the shortest |
 | A crossing | A change of what draws the centre: in scale, into a thing inside another, or in time, when the date changes what a thing is drawn from |
 | The outside | What a parent holds of a child: its mark, track, size, light and a coarse look |

@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { Entries } from '../../contract/directory.ts';
+import type { GroundShape } from '../../contract/ground.ts';
+import type { Offset } from '../../contract/plane.ts';
 import type { World } from '../../contract/world.ts';
 import { type Block, blockOf } from '../../cook/block.ts';
 import { type Directory, directoryOn, type InRelease } from '../../cook/directory/reader.ts';
@@ -88,6 +90,32 @@ export function smallWorld(others: Readonly<Record<string, string>> = {}): World
 export function coarser(world: World, times: number): World {
   const parts = world.parts.map((part) => {
     return part.kind === 'map on a globe' ? { ...part, detail: part.detail * times } : part;
+  });
+  return { ...world, parts };
+}
+
+/**
+ * The same world with so many times as large a town, and nothing built in it. The map of a ground shows only what is broad
+ * enough for a wide picture, and the streets of a tiny town are not.
+ */
+export function withLargerTown(world: World, times: number): World {
+  const larger = (line: readonly Offset[]) =>
+    line.map(([east, north]): Offset => [east * times, north * times]);
+  const shapeOf = (shape: GroundShape): GroundShape => {
+    if ('outline' in shape) return { ...shape, outline: larger(shape.outline) };
+    return { ...shape, along: larger(shape.along), width: shape.width * times };
+  };
+  const parts = world.parts.map((part) => {
+    if (part.kind !== 'ground') return part;
+    const { across, detail, heights, layers } = part;
+    return {
+      ...part,
+      across: across * times,
+      detail: detail * times,
+      ...(heights && { heights: { ...heights, apart: heights.apart * times } }),
+      layers: layers.map((layer) => ({ ...layer, shapes: layer.shapes.map(shapeOf) })),
+      buildings: [],
+    };
   });
   return { ...world, parts };
 }

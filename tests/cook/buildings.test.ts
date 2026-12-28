@@ -1,22 +1,14 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import type { Building, Style } from '../../contract/buildings.ts';
-import { cross } from '../../contract/directions.ts';
 import { type Ground, heightAt } from '../../contract/ground.ts';
-import {
-  NEVER,
-  NO_MODEL,
-  STAY_BYTES,
-  STEPS_A_METRE,
-  STEPS_ACROSS,
-  STEPS_ROUND,
-  SURENESS,
-  stepOfSize,
-} from '../../contract/lives.ts';
-import { compassAt, type Offset, offsetOf, wayTo } from '../../contract/plane.ts';
-import { type Direction, directionIn, FACES, type Face } from '../../contract/tiles.ts';
+import { STEPS_A_METRE, stepOfSize } from '../../contract/lives.ts';
+import { compassAt, type Offset, wayTo } from '../../contract/plane.ts';
+import { type Direction, FACES, type Face } from '../../contract/tiles.ts';
 import { TILT } from '../../contract/tilt.ts';
 import { type ExactDate, isDuring } from '../../contract/time/dates.ts';
 import type { World } from '../../contract/world.ts';
+import { ballUnder, blockOf } from '../../cook/block.ts';
+import { buildingsOn } from '../../cook/ground/buildings.ts';
 import { reliefOf } from '../../cook/ground/heights.ts';
 import { sidesOf } from '../../cook/ground/sides.ts';
 import { standingOf } from '../../cook/ground/standing.ts';
@@ -32,7 +24,8 @@ import { placeOnGround } from '../oracles/ground.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { type Cooked, coarser, cooked, entriesAt } from './cooked.ts';
 import { laidIn } from './laid.ts';
-import { opened, staysNamed } from './loader.ts';
+import { staysNamed } from './loader.ts';
+import { rowsOnPages } from './on-pages.ts';
 
 /* The buildings of a town, from its recipe onto the pages, read back as the engine will read them. */
 
@@ -51,59 +44,14 @@ interface OnPage {
   readonly sight: Sight;
 }
 
-async function onPagesOf({ shelf, record }: Cooked, middle: Offset, radius: number): Promise<OnPage[]> {
-  const compass = compassAt(middle);
-  const found: OnPage[] = [];
-  for (const name of record.makings.flatMap(({ sort, pages }) => (sort === 'stays' ? pages : []))) {
-    const page = await opened(shelf, name);
-    if (!('stays' in page)) throw new Error('This is no page of stays.');
-    const { header, stays } = page;
-    const view = new DataView(stays.table.buffer);
-    let next = 0;
-    for (let row = 0; row < header.entries; row += 1) {
-      const byte = row * STAY_BYTES;
-      const three = (at: number) => view.getUint32(byte + at, true) % 2 ** 24;
-      const way = directionIn(header.tile, three(4) / STEPS_ACROSS, three(8) / STEPS_ACROSS);
-      const [start, end] = [view.getUint16(byte, true), view.getUint16(byte + 2, true)];
-      expect(view.getUint8(byte + 7)).toBe(NO_MODEL);
-      const { solid, sight, next: after } = solidAt(stays.shapes, next);
-      next = after;
-      const facing = facingOf(header.tile.face, way, view.getUint16(byte + 20, true));
-      const at = offsetOf(compass, way, radius);
-      const further = [0, 1, 2].map((axis) => {
-        return (way[axis] as number) + (facing[axis] as number) / radius;
-      }) as unknown as Direction;
-      const [east, north] = offsetOf(compass, further, radius);
-      found.push({
-        from: stays.dates[start] as ExactDate,
-        ...(end !== NEVER && { to: stays.dates[end] as ExactDate }),
-        at,
-        north: [east - at[0], north - at[1]],
-        height: header.base + three(24) / STEPS_A_METRE,
-        size: view.getUint8(byte + 22),
-        sure: SURENESS[view.getUint8(byte + 11)] as string,
-        dress: dressIn(stays.table.subarray(byte + 27, byte + 32)),
-        solid,
-        sight,
-      });
-    }
-    expect(next).toBe(header.shapes);
-  }
-  return found;
-}
-
-/** The way that something faces which is turned so far from the way up on its face of the cube. */
-function facingOf(face: number, way: Direction, turn: number): Direction {
-  const right = unit(cross((FACES[face] as Face).up, way));
-  const ahead = cross(way, right);
-  const angle = (turn / STEPS_ROUND) * 2 * Math.PI;
-  const along = (axis: 0 | 1 | 2) => Math.sin(angle) * right[axis] + Math.cos(angle) * ahead[axis];
-  return [along(0), along(1), along(2)];
-}
-
-function unit(way: Direction): Direction {
-  const length = Math.hypot(...way);
-  return [way[0] / length, way[1] / length, way[2] / length];
+/** The buildings among all that the pages hold. What covers the ground stands between them. */
+async function onPagesOf(whole: Cooked, middle: Offset, radius: number): Promise<OnPage[]> {
+  const rows = await rowsOnPages(whole, middle, radius);
+  return rows.flatMap(({ isCover, own, shape, ahead, ...row }) => {
+    if (isCover) return [];
+    const { solid, sight } = solidAt(shape.bytes, shape.begins);
+    return [{ ...row, north: ahead, dress: dressIn(own), solid, sight }];
+  });
 }
 
 describe.each(WORLDS)('the buildings of the town in world %s', { timeout: 60_000 }, (name) => {
@@ -254,6 +202,31 @@ describe.each(WORLDS)('the buildings of the town in world %s', { timeout: 60_000
     await cooked(taller, crew, whole);
     expect(new Set(asked)).toEqual(new Set(['look at buildings']));
   });
+});
+
+test('a building that gets one more storey is two stays, and both know how long the whole of it is there', () => {
+  const day = (day: number) => ({ date: { day, nanoseconds: 0 }, doubt: { days: 0, nanoseconds: 0 } });
+  const whole = { start: day(600_000), end: day(640_000) };
+  const world = tinyWorld('one');
+  const parts = world.parts.map((part) => {
+    if (part.kind !== 'ground') return part;
+    const [one] = part.buildings as [Building];
+    const lower = { ...one, height: 6, life: { ...whole, end: day(610_000) }, whole };
+    return {
+      ...part,
+      buildings: [one, lower, { ...lower, height: 9, life: { ...whole, start: day(610_000) } }],
+    };
+  });
+  const block = blockOf({ ...world, parts });
+  const [ground] = block.things.flatMap((id) => block.ground(id) ?? []);
+  const ball = ballUnder(block, (ground as Ground).of)?.of as string;
+  const [carried] = buildingsOn(block, ball);
+  const [alone, lower, higher] = carried?.value.standing ?? [];
+  expect(alone).not.toHaveProperty('whole');
+  for (const step of [lower, higher]) expect(step?.whole).toEqual(whole);
+  // The same place is what gives them the same number by chance.
+  expect(higher?.way).toEqual(lower?.way);
+  expect(higher?.size).toBeGreaterThan(lower?.size as number);
 });
 
 function sameDate(one: ExactDate, other: ExactDate): boolean {

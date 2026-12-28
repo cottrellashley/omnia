@@ -6,7 +6,7 @@ of: block:bad/x
 ---
 # A page that holds something unknown
 contract: 0
-holds: sounds # says: "holds" is "sounds". Give one of these: tile, years, heights, outsides, looks, outlines, stays.
+holds: sounds # says: "holds" is "sounds". Give one of these: tile, years, heights, outsides, looks, outlines, stays, specimen.
 of: block:bad/x
 
 ---
@@ -50,6 +50,21 @@ contract: 0 # says: "part" is missing. Give a name, in letters, digits, spaces, 
 holds: outlines
 of: block:bad/x
 entries: 2
+
+---
+# Stays of which one is a thing without an id, and one lies in no row
+contract: 0
+holds: stays
+of: block:bad/x
+plate: none
+tile: { face: 0, level: 12, x: 9, y: 9 }
+entries: 3
+dates: 5
+first: 12
+base: 0
+models: []
+things: [{ row: 1, id: temple }, { row: -1, id: block:bad/temple }] # says: "id" is "temple". Give an id: "block:" and then letters, digits, dots, hyphens and slashes, with no space. # says: "row" is -1. Give a whole number, 0 or more.
+shapes: 0
 
 ---
 # Stays on no plate, on a first day that is no day, and with a model that is named by hand

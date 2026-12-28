@@ -275,7 +275,7 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
   function placeUnder(view: View, { body, radius }: Ground): (point: Point) => Direction | undefined {
     const { width, date } = view;
     const picture = pictureOf(world, view);
-    const [aside, above] = seenAt(picture, width, middleOf(world, body, date));
+    const [aside, above] = seenAt(picture, middleOf(world, body, date));
     const axes = groundAxes(world, body, date).map((axis) => {
       return picture.eye.map((way) => toNumber(dot(axis, way)));
     });

@@ -6,25 +6,22 @@ import { addressOf, askedFor, keepAddress } from './address.ts';
 import { followHands } from './hand.ts';
 import { byId, makePanel } from './panel.ts';
 import { onceStill } from './still.ts';
+import { worldFor } from './world.ts';
 
 /*
  * The plain page. It opens a world, takes to the engine what a person does, and says in words what the engine tells. It
  * is there to try the engine out. The site is built in milestone 2.
  */
 
-/** The worlds that `?world=` can name. Where it names none, the first is opened. */
-const WORLDS = ['one', 'two'];
-
-const wanted = new URLSearchParams(location.search).get('world') ?? 'one';
-const world = WORLDS.includes(wanted) ? wanted : 'one';
 const asked = askedFor();
+const { wanted, world } = worldFor(new URLSearchParams(location.search).get('world'), asked?.value?.release);
 
 /** The last picture that was told of. */
 let last: Shown | undefined;
 /** How time runs once it is let go on. Until somebody sets a pace, it runs by the flow of what is shown. */
 let going: Pace | ByFlow = 'flow';
 
-// The build cooks both worlds into the site, each into a folder under the name of its release.
+// The build cooks the worlds into the site, each into a folder under the name of its release.
 const release = new URL(`/worlds/${world}/`, location.href).href;
 const place = byId('place');
 byId('unstarted').remove();

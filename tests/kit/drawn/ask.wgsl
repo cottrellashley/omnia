@@ -16,14 +16,16 @@ fn wash(@builtin(global_invocation_id) at: vec3u) {
   answers[at.x] = vec4f(wash_of(questions[at.x].first.rgb), 1);
 }
 
-// A colour, then how squarely the light falls, how open the sky is, how far the side faces up, and how high the lamp stands.
+// A colour, then how squarely the light falls, how open the sky is, how far the side faces up, how high the lamp stands,
+// and how much of the lamp is hidden.
 @compute @workgroup_size(64)
 fn light(@builtin(global_invocation_id) at: vec3u) {
   if at.x >= arrayLength(&questions) { return; }
   let asked = questions[at.x];
   let falls = asked.first.a;
   let given = asked.second;
-  answers[at.x] = vec4f(in_light(wash_of(asked.first.rgb), falls, given.x, given.y, given.z, vec3f(1)), 1);
+  let lit = in_light(wash_of(asked.first.rgb), falls, 1 - given.w, given.x, given.y, given.z, vec3f(1));
+  answers[at.x] = vec4f(lit, 1);
 }
 
 // How much further what lies behind is, and how wide a pixel is there, in metres.
@@ -34,12 +36,13 @@ fn edge(@builtin(global_invocation_id) at: vec3u) {
   answers[at.x] = vec4f(line_at_an_edge(asked.x, asked.y), 0, 0, 1);
 }
 
-// The angle between two sides, in radians.
+// The angle between two sides, in radians, and how wide a pixel is there, in metres.
 @compute @workgroup_size(64)
 fn fold(@builtin(global_invocation_id) at: vec3u) {
   if at.x >= arrayLength(&questions) { return; }
-  let angle = questions[at.x].first.x;
-  answers[at.x] = vec4f(line_at_a_fold(vec3f(0, 0, 1), vec3f(sin(angle), 0, cos(angle))), 0, 0, 1);
+  let asked = questions[at.x].first;
+  let other = vec3f(sin(asked.x), 0, cos(asked.x));
+  answers[at.x] = vec4f(line_at_a_fold(vec3f(0, 0, 1), other, asked.y), 0, 0, 1);
 }
 
 // How many metres lie across the picture.

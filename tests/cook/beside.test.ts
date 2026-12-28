@@ -10,9 +10,11 @@ import { blockOf } from '../../cook/block.ts';
 import { topOf } from '../../cook/cover/areas.ts';
 import { claimsFor } from '../../cook/cover/claims.ts';
 import { wholeOf } from '../../cook/cover/promises.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
+import { besidePicture, coversPicture } from '../oracles/balls.ts';
 import { isDuring } from '../oracles/exists.ts';
 import { ballAt, thingIn } from '../oracles/ground.ts';
-import { pictureOf, seenAt } from '../oracles/picture.ts';
+import { drawnAt, pictureOf, seenAt, widthAt } from '../oracles/picture.ts';
 import { lengthOf, middleOf } from '../oracles/pin.ts';
 import { toNumber } from '../oracles/precise.ts';
 import { dateIn, inOne } from '../oracles/time.ts';
@@ -26,8 +28,10 @@ import type { Random } from './shapes.ts';
  * are made up at random: things in things, at a point or on an orbit, with a ball or without one, each with a life.
  */
 
+const { groundJoin } = limits.pictures;
+
 /** How far a picture of 16 to 9 goes from its middle to each side, and up and down. */
-const [ASIDE, ABOVE] = [8 / 9, 1 / 2];
+const REACH = [8 / 9, 1 / 2] as const;
 
 test('where the index says "picture", something is in it from every side, and where it says "nothing" all is far off', () => {
   const random = randomWholes(152n);
@@ -53,7 +57,7 @@ test('where the index says "picture", something is in it from every side, and wh
           seen.some(({ isIn }) => isIn),
           where,
         ).toBe(true);
-      const near = seen.filter(({ isEmpty, gap }) => !isEmpty && gap < Math.hypot(ASIDE, ABOVE));
+      const near = seen.filter(({ isEmpty, gap }) => !isEmpty && gap < Math.hypot(...REACH));
       if (shows === 'nothing') expect(near, where).toEqual([]);
     }
   }
@@ -75,7 +79,7 @@ interface Seen {
   readonly id: Id;
   /** Whether a recipe says that nothing is there. The name of the thing shows all the same. */
   readonly isEmpty: boolean;
-  /** Whether it is in the picture: the edge of a ball, or the middle of a mark. */
+  /** Whether it is in the picture: the edge of a ball, or the middle of a mark. What goes clear counts as well. */
   readonly isIn: boolean;
   /** How far it is from what the eye looks at, in widths of the picture. */
   readonly gap: number;
@@ -91,17 +95,18 @@ function seenIn(world: World, view: View): Seen[] {
   return world.things.flatMap(({ id, life, material }) => {
     if (!isDuring(life, view.date)) return [];
     const place = middleOf(world, id, view.date);
-    const [right, up] = seenAt(picture, view.width, place).map(Math.abs) as [number, number];
+    const [at, { perspective }] = [seenAt(picture, place), picture];
     const radius = (ballAt(world, id, view.date)?.radius ?? 0) / view.width;
     const gap = toNumber(lengthOf(subtract(place, picture.middle))) / view.width - radius;
     const isEmpty = radius === 0 && material === 'nothing';
-    if (radius === 0) {
-      return round.includes(id) ? [] : [{ id, isEmpty, isIn: right <= ASIDE && up <= ABOVE, gap }];
+    // A ball is only a mark where the view is wide enough there.
+    if (radius === 0 || widthAt(world, picture, id, view.date) >= groundJoin.atRadii * radius * view.width) {
+      const drawn = drawnAt(picture, place)?.map(Math.abs);
+      const isIn = drawn?.every((far, on) => far <= (REACH[on] ?? 0)) ?? false;
+      return round.includes(id) ? [] : [{ id, isEmpty, isIn, gap }];
     }
-    const [beside, above] = [Math.max(0, right - ASIDE), Math.max(0, up - ABOVE)];
-    // The corner that is furthest from its middle lies on it as well where a ball fills the whole picture.
-    const isFull = Math.hypot(right + ASIDE, up + ABOVE) < radius * 0.999;
-    return [{ id, isEmpty, isIn: !isFull && Math.hypot(beside, above) <= radius, gap }];
+    const isFull = coversPicture(at, radius * 0.999, perspective, REACH);
+    return [{ id, isEmpty, isIn: !isFull && besidePicture(at, perspective, REACH) <= radius, gap }];
   });
 }
 

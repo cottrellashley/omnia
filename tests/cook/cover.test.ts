@@ -13,20 +13,24 @@ import { type Covering, coveringOf, onGlobe } from '../oracles/sheet.ts';
 import { dateIn, inOne } from '../oracles/time.ts';
 import { randomWholes } from '../random.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
-import { type Cooked, cooked, entriesAt } from './cooked.ts';
+import { type Cooked, cooked, entriesAt, withLargerTown } from './cooked.ts';
 import { distanceAt, entryOf, gridsOf, placeIn, shownAt } from './loader.ts';
 import { type Random, spotUnder } from './shapes.ts';
 
 /*
- * What covers the ground of the towns in both tiny worlds. The pages are read as the engine will read them, and held
- * against an oracle that walks along the lines of the recipe on a flat sheet, and knows of no tile.
+ * What covers the ground of the towns in both tiny worlds, on the map that a wide picture is drawn from. The pages are read
+ * as the engine will read them, and held against an oracle that walks along the lines of the recipe on a flat sheet, and
+ * knows of no tile. The towns are made larger first, so that all their streets are on that map.
  */
+
+/** So many times as large. The narrowest way in the tiny towns is 4 m wide, and the map shows nothing below 80 m. */
+const LARGER = 64;
 
 /** How far a pixel may lie from the place that it is read for, and the line in it from the true one, in pixels. */
 const TOO_NEAR = Math.SQRT1_2 + MOST_STRAY + 1 / 16;
 
 describe.each(WORLDS)('the ground of the town in world %s', (name) => {
-  const world = withoutMaps(tinyWorld(name));
+  const world = withLargerTown(withoutMaps(tinyWorld(name)), LARGER);
   const ground = world.parts.find((part) => part.kind === 'ground') as Ground;
   const middle = placeOnGround(world, ground.of)?.ground ?? [0, 0];
   const radius = largestRadius(world, ground.of);
@@ -69,7 +73,7 @@ describe.each(WORLDS)('the ground of the town in world %s', (name) => {
 });
 
 describe('the proof of the ground of the town in world one', () => {
-  const world = withoutMaps(tinyWorld('one'));
+  const world = withLargerTown(withoutMaps(tinyWorld('one')), LARGER);
   const ground = world.parts.find((part) => part.kind === 'ground') as Ground;
   const roads = ground.layers.find(({ name }) => name === 'roads') as GroundLayer;
   let whole: Cooked;
@@ -79,16 +83,16 @@ describe('the proof of the ground of the town in world one', () => {
 
   const across: GroundShape = {
     along: [
-      [-150, -150],
-      [150, 150],
+      [-150 * LARGER, -150 * LARGER],
+      [150 * LARGER, 150 * LARGER],
     ],
-    width: 12,
+    width: 12 * LARGER,
     bends: 'sharply',
   };
   const late = { date: { day: -1000, nanoseconds: 0 }, doubt: { days: 0, nanoseconds: 0 } };
   test.each<[string, readonly GroundShape[]]>([
     ['one road more', [...roads.shapes, across]],
-    ['wider roads', roads.shapes.map((shape) => ({ ...shape, width: 60 }))],
+    ['wider roads', roads.shapes.map((shape) => ({ ...shape, width: 60 * LARGER }))],
     ['roads from a later date', roads.shapes.map((shape) => ({ ...shape, life: { start: late } }))],
   ])('it finds that the pages do not show %s', async (_, shapes) => {
     const layers = ground.layers.map((layer) => (layer === roads ? { ...roads, shapes } : layer));
@@ -125,7 +129,7 @@ function randomDate(random: Random, { things, release }: World, { of, life, laye
 }
 
 /** A place anywhere on a ground, or more often one near a line of a layer. */
-function randomPlace(random: Random, { across, layers }: Ground, layer: string): Offset {
+function randomPlace(random: Random, { across, detail, layers }: Ground, layer: string): Offset {
   const anywhere = () => ((random(0, 10_001) - 5000) / 10_000) * across;
   if (random(0, 5) === 0) return [anywhere(), anywhere()];
   const shapes = layers.find(({ name }) => name === layer)?.shapes ?? [];
@@ -134,7 +138,8 @@ function randomPlace(random: Random, { across, layers }: Ground, layer: string):
   if (!line) return [anywhere(), anywhere()];
   const at = random(0, line.length - 1);
   const [from, to] = [line[at], line[at + 1]] as [Offset, Offset];
-  const [share, east, north] = [random(0, 1001) / 1000, random(-1500, 1501) / 100, random(-1500, 1501) / 100];
+  const beside = () => (random(-1000, 1001) / 200) * detail;
+  const [share, east, north] = [random(0, 1001) / 1000, beside(), beside()];
   return [from[0] + share * (to[0] - from[0]) + east, from[1] + share * (to[1] - from[1]) + north];
 }
 

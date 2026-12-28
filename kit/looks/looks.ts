@@ -1,17 +1,24 @@
-import { type Air, airBetween, CLEAR_AIR, THICK_AIR } from './air.ts';
+import { type Air, airBetween, CLEAR_AIR, DEEP_HAZE, DUSTY_AIR, HAZE_OVER_CLOUD, THICK_AIR } from './air.ts';
 import bandedGasCode from './banded-gas.wgsl?raw';
 import bareRockCode from './bare-rock.wgsl?raw';
+import blueGasCode from './blue-gas.wgsl?raw';
 import cloudsCode from './clouds.wgsl?raw';
 import dustCode from './dust.wgsl?raw';
+import hazyGasCode from './hazy-gas.wgsl?raw';
 import heightsCode from './heights.wgsl?raw';
 import iceCode from './ice.wgsl?raw';
 import landCode from './land.wgsl?raw';
 import moltenCode from './molten.wgsl?raw';
+import orangeHazeCode from './orange-haze.wgsl?raw';
+import paleGasCode from './pale-gas.wgsl?raw';
 import plainCode from './plain.wgsl?raw';
 import plainsCode from './plains.wgsl?raw';
+import redDustCode from './red-dust.wgsl?raw';
 import seaCode from './sea.wgsl?raw';
 import skinCode from './skin.wgsl?raw';
 import starCode from './star.wgsl?raw';
+import sulphurCode from './sulphur.wgsl?raw';
+import thickCloudCode from './thick-cloud.wgsl?raw';
 import type { Colour } from './warmth.ts';
 
 interface Look {
@@ -44,6 +51,13 @@ const LOOKS: Readonly<Record<string, Look>> = {
   plains: { code: plainsCode, afar: [1, 0.74, 0.5] },
   heights: { code: heightsCode, afar: [1, 0.68, 0.48] },
   dust: { code: dustCode, afar: [1, 0.8, 0.56] },
+  'red dust': { code: redDustCode, air: DUSTY_AIR, afar: [1, 0.59, 0.34] },
+  'pale gas': { code: paleGasCode, afar: [1, 0.85, 0.6] },
+  'blue gas': { code: blueGasCode, afar: [0.18, 0.41, 1] },
+  'hazy gas': { code: hazyGasCode, afar: [0.64, 0.95, 1] },
+  'thick cloud': { code: thickCloudCode, air: HAZE_OVER_CLOUD, afar: [1, 0.88, 0.64] },
+  'orange haze': { code: orangeHazeCode, air: DEEP_HAZE, afar: [1, 0.65, 0.31] },
+  sulphur: { code: sulphurCode, afar: [1, 0.83, 0.5] },
 };
 
 const NAMES = Object.keys(LOOKS);

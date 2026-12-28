@@ -47,4 +47,6 @@ export interface WeighedTable {
    * picture started. Then none goes out either.
    */
   letIn(page: string, bytes: number): readonly string[] | undefined;
+  /** Lets go of a page before its time. Its bytes are free at once. */
+  drop(page: string): void;
 }

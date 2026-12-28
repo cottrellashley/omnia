@@ -1,0 +1,20 @@
+# Our galaxy, as a place for the Sun to go round in.
+#
+# Its axes: x leads from its middle to the Sun of the year 2000, and up is its south pole, because it turns eastward so.
+
+source: block:cosmos/gravity-2019
+title: A geometric distance measurement to the Galactic center black hole with 0.3% uncertainty
+by: The GRAVITY Collaboration, in Astronomy and Astrophysics 625, L10
+link: https://arxiv.org/abs/1904.05721
+licence: Facts. Only the numbers are used.
+credit: ESO and the GRAVITY Collaboration
+
+---
+thing: block:cosmos/milky-way
+names:
+  - { name: The Milky Way, language: en }
+life: { start: { from: -13600000000, to: -13000000000 } }
+parent: block:cosmos/universe
+rank: 97
+flow: [{ pace: 20000000 years }]
+evidence: [{ source: block:cosmos/gravity-2019, sure: worked out }]

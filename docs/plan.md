@@ -84,7 +84,7 @@ The repository gets one folder for each part of the design, and a test keeps the
 | `engine/plan` | The plan of a picture: the format between the brain and the chip side | `contract` |
 | `engine/brain` | From a view to a plan | `contract`, `limits`, `engine/plan` |
 | `engine/gpu` | A thin layer on WebGPU: the device, pools, passes and their timers | Nothing of ours |
-| `engine/load` | Fetch, check, unpack, the fixed room, whole swaps | `contract`, `limits`, `engine/gpu`, `engine/plan` |
+| `engine/load` | Fetch, check, unpack, the fixed room, whole swaps | `contract`, `limits`, `kit`, `engine/gpu`, `engine/plan` |
 | `engine/stages` | Deep space, System, Surface, Specimen | `contract`, `kit`, `engine/gpu`, `engine/plan` |
 | `engine/shared` | Light, clear things in order, the look, tone | `contract`, `kit`, `engine/gpu`, `engine/plan` |
 | `engine/draw` | Carries a plan out: a plan goes in, a picture comes out | `engine/gpu`, `engine/stages`, `engine/shared`, `engine/plan` |
@@ -100,6 +100,7 @@ The repository gets one folder for each part of the design, and a test keeps the
 | `tools/gather` | Turns open map data of a place into recipes: its heights, what covers it, and its buildings. It names no place, and is written in Python | Nothing of ours |
 | `tools/numbers` | Reads a file of numbers from the rig, and says which limits it holds | `apps/rig` |
 | `tools/prove` | Draws both sides of a crossing, and runs the laws that need a picture | `cook`, `engine`, `kit`, `contract`, `limits`, `tools/browser` |
+| `tools/ride` | Takes the page along the whole way in a real browser, and says how it felt | `tools/browser`, `tools/build`, `apps/rig` |
 | `tools/verify` | The one command and its checks | `tools/browser` |
 | `tests/` | The oracles, the list of photographed views, the faults, the two tiny worlds, and the gates as a file that tests read | Everything |
 | `docs/` | This plan, the decisions, the numbers from laptops | Nothing, and it may name any file |
@@ -299,7 +300,7 @@ The reviews raised these besides the ten blocking fixes. None stops the first ch
 | The proof of cover, at the size of a city | Each page is proved alone, and a parent checks that its children's proofs fit together | Milestone 4 |
 | A release, rights and doubt | A release names its data, its engine and its look. Every recipe states its rights. Doubt reaches the picture as a mark | Part 1c |
 | Looks as shaders | Each new look is new code for the chip. Cap them, build them ahead of need, and keep a plain look for each kind that is always ready | Part 1b |
-| The heading of a region, and the rule near a pole | One heading for each region, written in its recipe (assumed: question 12). A piece of ground holds one now (D-0100). The rule near a pole is not written | Part 1b |
+| The heading of a region, and the rule near a pole | One heading for each region, written in its recipe (assumed: question 12). A piece of ground holds one now, and it counts from the north of its middle, near a pole too (D-0100) | Part 1b |
 | Water near a coast | No kind covers it yet | Part 1b |
 | The broad colour of a town | The tiles of a town are made from its houses, and those round them from another source. In an earlier trial the town then showed as a square of another colour. Proposed: the coarse level owns the broad colour, and a finer one adds only what is finer | Part 1b |
 | Bodies with no ground | A black hole is a body with a look of its own | Milestone 3 |

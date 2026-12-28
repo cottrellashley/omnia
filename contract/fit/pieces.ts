@@ -1,10 +1,13 @@
 import { withCommas } from '../checked.ts';
+import { directionOf } from '../directions.ts';
 import { type Ground, heightAt } from '../ground.ts';
+import { NO_PLATE } from '../places.ts';
 import type { Path } from '../reading.ts';
 import type { Terms } from '../release.ts';
 import { finestPixel } from '../tiles.ts';
 import type { Life } from '../time/life.ts';
 import { groundsIn, largestGround } from './ground.ts';
+import { areThereTogether, heightOf, inTenths, NEAR, piecesLaid, within } from './laid.ts';
 import { keepsWithin } from './lives.ts';
 import { type Faults, type Held, type Records, thingsById } from './records.ts';
 
@@ -76,8 +79,35 @@ export function* standOnTheirGround(records: Records): Faults {
     const { place } = byId.get(of) ?? {};
     if (!heights || !place || !('ground' in place)) continue;
     const [there, given] = [heightAt(heights, [0, 0]), place.height ?? 0];
-    if (Math.abs(there - given) <= 1) continue;
+    if (Math.abs(there - given) <= NEAR) continue;
     const said = `In its middle this ground lies at ${there.toFixed(1)} m, and "${of}" is placed at ${given} m. Give that thing the "height" of its ground.`;
     yield held.wrong(['heights'], said);
+  }
+}
+
+/**
+ * All else that is placed on a piece of ground stands on it too. The middle of a picture goes to the height that a thing
+ * gives. So one that lies in a hill or over it would leave the picture as somebody zooms in on it.
+ */
+export function* standOnPieces(records: Records): Faults {
+  const { under } = groundsIn(records);
+  const pieces = piecesLaid(records);
+  const owners = new Set(pieces.map(({ held }) => held.value.of));
+  for (const held of records.things) {
+    const { id, place, life } = held.value;
+    // One with a ground of its own stands on that. Whether the two grounds agree is another question.
+    if (!place || !('ground' in place) || owners.has(id)) continue;
+    const { ground, height = 0, plate = NO_PLATE } = place;
+    const way = directionOf(ground);
+    for (const piece of pieces) {
+      const at = piece.plate === plate && areThereTogether(piece.life, life) && within(piece, way);
+      if (!at || piece.body !== under(id)) continue;
+      const there = heightOf(piece, at);
+      if (Math.abs(there - height) <= NEAR) continue;
+      const lies = `${inTenths(Math.abs(there - height))} m ${height < there ? 'under' : 'over'} it`;
+      const said = `The ground of "${piece.held.value.of}" lies ${inTenths(there)} m above the ball here. This is placed at ${height} m, and so ${lies}. A height counts from the ball, so give this "height: ${inTenths(there)}".`;
+      yield held.wrong(['place', 'height'], said);
+      break;
+    }
   }
 }

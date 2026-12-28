@@ -1,4 +1,4 @@
-import type { ContentHeader, PageAddress, PageName } from '../../contract/pages.ts';
+import type { ContentHeader, PageAddress, PageLink, PageName } from '../../contract/pages.ts';
 import { changedPieces, hashOf } from '../pieces.ts';
 import type { Shelf } from '../shelf.ts';
 import type { Crew } from './crew.ts';
@@ -78,8 +78,14 @@ export function rememberedBy(crew: Crew, shelf: Shelf, before: CookRecord | unde
   };
 }
 
-/** Whether the pages that a step made are there, and none was cut short. A step that gives only an answer has made none. */
+/** Whether the pages that a step made are there, and none was cut short. */
 function isOnShelf(gave: Gave<StepName>, shelf: Shelf): boolean {
-  if (typeof gave === 'number' || !('tiles' in gave)) return true;
-  return gave.tiles.every(({ page, bytes }) => shelf.bytes(page) === bytes);
+  return madeBy(gave).every(({ page, bytes }) => shelf.bytes(page) === bytes);
+}
+
+/** The pages that a step made. One that gives only an answer, or that found a fault, has made none. */
+function madeBy(gave: Gave<StepName>): readonly PageLink[] {
+  if (typeof gave === 'number') return [];
+  if ('tiles' in gave) return gave.tiles;
+  return 'page' in gave ? [gave] : [];
 }

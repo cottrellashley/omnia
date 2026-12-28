@@ -21,6 +21,7 @@ import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { type Cooked, coarser, cooked, entriesAt, fileOf, smallWorld } from './cooked.ts';
 import { opened } from './loader.ts';
 import { restless } from './restless.ts';
+import { matterWorld } from './samples.ts';
 
 const { requests: MOST } = gates['23'];
 
@@ -48,6 +49,11 @@ async function turnsTo(world: Cooked, chosen: Id): Promise<Map<PageName, number>
     for (const { piece } of first?.further ?? []) await ask({ holds, piece }, 2);
   }
   for (const outside of [...(entry?.way ?? []), ...(entry?.standIns ?? [])]) {
+    for (const part of materialsIn(outside)) {
+      for (const { steps } of await ask<'material'>({ holds: 'material', part }, 1)) {
+        heardOf.push(...steps.map(({ page }) => page));
+      }
+    }
     if (outside.inside !== undefined) {
       turns.set(outside.inside, 1);
       const inside = await opened(shelf, outside.inside);
@@ -132,9 +138,18 @@ function eachOnce(tiles: readonly Tile[]): Tile[] {
   return [...new Map(tiles.map((tile) => [JSON.stringify(tile), tile])).values()];
 }
 
+/** Every material that the outside of a thing names: its own, those of its phases, and those of the layers on it. */
+function materialsIn({ material, body, maps }: Outside): string[] {
+  const all = [material, ...(body?.phases ?? []), ...maps.flatMap(({ layers }) => layers)].map((made) => {
+    return typeof made === 'object' ? made.material : made;
+  });
+  return [...new Set(all.flatMap((name) => name ?? []))];
+}
+
 const CASES: readonly [string, () => World][] = [
   ['the small world', smallWorld],
   ['a world with a map that is cut by date', () => restless(100)],
+  ['the world of matter', matterWorld],
   ...WORLDS.map((name): [string, () => World] => [`world ${name}`, () => coarser(tinyWorld(name), 4)]),
 ];
 
@@ -151,11 +166,16 @@ describe.each(CASES)('in %s', (_, worldOf) => {
         fewest.set(name, Math.min(turn, fewest.get(name) ?? turn));
       }
     }
+    // A material that nothing here is made of has its page all the same, for whoever knows its name.
+    for (const part of world.block.materials) {
+      const page = await nameAt({ release: world.directory.release, holds: 'material', part });
+      if (!fewest.has(page)) fewest.set(page, 1);
+    }
     expect([...fewest.keys()].sort()).toEqual([...world.shelf.names()].sort());
     expect(Math.max(...fewest.values())).toBe(MOST);
     const counted = await requestsTo(
       world.directory,
-      world.block.things,
+      world.block,
       (page) => childrenOn(world.shelf, page),
       standingIn(world),
     );
@@ -238,7 +258,7 @@ test('the root is no larger for a world with a thousand more things and happenin
   expect(await sizeOfRoot(crowded)).toBe(await sizeOfRoot(await cooked(world)));
   const [names] = await entriesAt(crowded.directory, { holds: 'names', piece: 0 });
   expect(names?.further).toHaveLength(7);
-  const requests = await requestsTo(crowded.directory, crowded.block.things, (page) => {
+  const requests = await requestsTo(crowded.directory, crowded.block, (page) => {
     return childrenOn(crowded.shelf, page);
   });
   expect(Math.max(...requests.values())).toBe(MOST);

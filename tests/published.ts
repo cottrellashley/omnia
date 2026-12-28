@@ -1,8 +1,8 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { buildSite, commitOf, serveSite } from '../tools/build/site.ts';
-import { cookWorlds } from '../tools/build/worlds.ts';
+import { WORLDS } from '../tools/build/worlds.ts';
 
 /** Whether to open the pages where they are published. The workflow says so. Anywhere else they are built and served here. */
 const PUBLISHED = process.env.OMNIA_PUBLISHED === 'yes';
@@ -17,6 +17,8 @@ export interface Site {
   readonly address: string;
   /** What the pages are built from. It is read once, because somebody may commit something while the tests run. */
   readonly commit: string;
+  /** The names of the worlds that have to be there. The first is the one that opens where nobody names another. */
+  readonly worlds: readonly string[];
   close(): Promise<void>;
 }
 
@@ -26,18 +28,34 @@ export interface Site {
  */
 export async function openSite(repository: string, worlds: readonly string[] = []): Promise<Site> {
   const commit = commitOf(repository);
-  if (PUBLISHED) return { address: await sitePublished(repository, commit), commit, close: async () => {} };
+  if (PUBLISHED) {
+    const all = WORLDS.filter((world) => existsSync(join(repository, world)));
+    return {
+      address: await sitePublished(repository, commit),
+      commit,
+      worlds: namesOf(all),
+      close: async () => {},
+    };
+  }
   const folder = mkdtempSync(join(tmpdir(), 'omnia-site-'));
   const clear = () => rmSync(folder, { recursive: true, force: true });
   try {
-    await buildSite(repository, folder);
-    if (worlds.length > 0) await cookWorlds(repository, folder, worlds);
+    await buildSite(repository, folder, worlds);
     const site = await serveSite(repository, folder);
-    return { address: site.address, commit, close: () => site.close().finally(clear) };
+    return {
+      address: site.address,
+      commit,
+      worlds: namesOf(worlds),
+      close: () => site.close().finally(clear),
+    };
   } catch (error) {
     clear();
     throw error;
   }
+}
+
+function namesOf(worlds: readonly string[]): string[] {
+  return worlds.map((world) => basename(world));
 }
 
 /** The site behind the link that the owner is given, as soon as it gives the pages of this very commit. */

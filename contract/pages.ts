@@ -54,7 +54,14 @@ const version: Reader<typeof VERSION> = (given) => {
 
 /** What stands at the head of a page of content. */
 export type ContentHeader =
-  TileHeader | YearsHeader | HeightsHeader | OutsidesHeader | LooksHeader | OutlinesHeader | StaysHeader;
+  | TileHeader
+  | YearsHeader
+  | HeightsHeader
+  | OutsidesHeader
+  | LooksHeader
+  | OutlinesHeader
+  | StaysHeader
+  | SpecimenHeader;
 
 /**
  * The head of a page that holds one tile of one layer, as it is at one date. The page does not say when that is. The
@@ -151,11 +158,34 @@ export interface StaysHeader {
   readonly base: number;
   /** The pages of the models that they are copies of. */
   readonly models: readonly PageName[];
+  /** How many of them are one of several stays that tell of one thing. Left out where none is. */
+  readonly wholes?: number;
+  /** Which things of the tree some of them are. Left out where none is one, as in most pages. */
+  readonly things?: readonly StayOfThing[];
   /** How many bytes their own shapes take. */
   readonly shapes: number;
 }
 
-const contentSort = oneOf('tile', 'years', 'heights', 'outsides', 'looks', 'outlines', 'stays');
+/** Which thing a stay is: its place in the table of its page, counted from 0, and the id of the thing. */
+export interface StayOfThing {
+  readonly row: number;
+  readonly id: Id;
+}
+
+/** The head of a page that holds a specimen. `specimen-page.ts` says how. */
+export interface SpecimenHeader {
+  readonly contract: typeof VERSION;
+  readonly holds: 'specimen';
+  readonly of: Id;
+  /** How many of each there are: forms, flat sides, copies, grains, and cells of the block that the grains fill. */
+  readonly forms: number;
+  readonly sides: number;
+  readonly copies: number;
+  readonly grains: number;
+  readonly cells: number;
+}
+
+const contentSort = oneOf('tile', 'years', 'heights', 'outsides', 'looks', 'outlines', 'stays', 'specimen');
 
 const ofTile = { of: id, part: name, layer: name, plate: optional(name), tile };
 
@@ -217,6 +247,8 @@ const outlinesHeader = record<OutlinesHeader>({
   entries: count,
 });
 
+const stayOfThing = record<StayOfThing>({ row: count, id });
+
 const staysHeader = record<StaysHeader>({
   contract: version,
   holds: oneOf('stays'),
@@ -228,7 +260,20 @@ const staysHeader = record<StaysHeader>({
   first: number('a whole number of days', Number.isSafeInteger),
   base: number('a whole number of metres', Number.isSafeInteger),
   models: list(pageName, 0),
+  wholes: optional(count),
+  things: optional(list(stayOfThing)),
   shapes: count,
+});
+
+const specimenHeader = record<SpecimenHeader>({
+  contract: version,
+  holds: oneOf('specimen'),
+  of: id,
+  forms: count,
+  sides: count,
+  copies: count,
+  grains: count,
+  cells: count,
 });
 
 const contentHeaders = {
@@ -239,6 +284,7 @@ const contentHeaders = {
   looks: looksHeader,
   outlines: outlinesHeader,
   stays: staysHeader,
+  specimen: specimenHeader,
 };
 
 export const contentHeader: Reader<ContentHeader> = inThisVersion((given) => {
@@ -250,11 +296,12 @@ export interface PageAddress {
   readonly release: string;
   /**
    * The root of the release, one thing in the tree, the tiles of a map, what stands on the ground, what the zoom has to
-   * show of one thing, or a piece of one of the two indexes, which are of times and of names.
+   * show of one thing, the way down into a material, or a piece of one of the two indexes, which are of times and of
+   * names.
    */
-  readonly holds: 'root' | 'thing' | 'tiles' | 'lives' | 'cover' | 'times' | 'names';
+  readonly holds: 'root' | 'thing' | 'tiles' | 'lives' | 'cover' | 'material' | 'times' | 'names';
   readonly of?: Id;
-  /** The map that the tiles are of, or the plate that carries what stands on the ground. */
+  /** The map that the tiles are of, the plate that carries what stands on the ground, or the material by its name. */
   readonly part?: string;
   /** For tiles and for what stands on the ground, the tile that stands over all that the page speaks of. */
   readonly tile?: Tile;
@@ -264,7 +311,7 @@ export interface PageAddress {
 
 const pageAddress = record<PageAddress>({
   release: name,
-  holds: oneOf('root', 'thing', 'tiles', 'lives', 'cover', 'times', 'names'),
+  holds: oneOf('root', 'thing', 'tiles', 'lives', 'cover', 'material', 'times', 'names'),
   of: optional(id),
   part: optional(name),
   tile: optional(tile),

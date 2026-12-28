@@ -4,9 +4,10 @@ import { GUTTER } from '../../contract/grids.ts';
 import type { Circle } from '../../contract/outside.ts';
 import { directionIn, TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
 import type { AxesSeen, Spot } from '../plan/plan.ts';
+import { horizonOf } from './perspective.ts';
 import { type Halves, isInPicture } from './shares.ts';
 import type { Share } from './tiles.ts';
-import { outOf } from './vectors.ts';
+import { outOf, plus, times } from './vectors.ts';
 
 /*
  * What a plate carries keeps within a circle on the ground, and so does what no plate carries. A tile that lies far enough
@@ -51,10 +52,11 @@ export function nearTo(circle: Circle | undefined): (tile: Tile) => boolean {
   return (tile) => shareOf(tile) !== 'none';
 }
 
-/** How a globe lies in a picture, and the level that its tiles are drawn at. */
+/** How a globe lies in a picture and is seen there, and the level that its tiles are drawn at. */
 interface GlobeSeen {
   readonly at: Spot;
   readonly radius: number;
+  readonly perspective: number;
   readonly level: number;
 }
 
@@ -65,19 +67,20 @@ interface GlobeSeen {
 export function showsAnyOf(
   circle: Circle | undefined,
   axes: AxesSeen,
-  { at, radius, level }: GlobeSeen,
+  { at, radius, perspective, level }: GlobeSeen,
   halves: Halves,
 ): boolean {
   if (!circle) return true;
   const reach = circle.degrees + (2 * HALF_ACROSS + BESIDE) / 2 ** Math.max(0, level - 1);
   if (reach >= 90) return true;
   const [sine, cosine] = sineAndCosine(reach);
-  const [right, up, toEye] = outOf(axes, directionOf(circle.middle));
-  // All of it lies on the far side.
-  if (toEye < -sine) return false;
+  const middle = outOf(axes, directionOf(circle.middle));
+  // The horizon lies so far from the place that the eye stands over, as a cosine. All of the circle may lie beyond it.
+  const { along, least } = horizonOf({ width: 1, perspective }, at, radius);
+  if (dot(middle, along) < cosine * least - sine * Math.sqrt(Math.max(0, 1 - least * least))) return false;
   // The ball round everything that lies in the circle has its middle under that of the circle.
-  const under = radius * cosine;
-  return isInPicture([at[0] + under * right, at[1] + under * up, 0], radius * sine, halves);
+  const under = plus(at, times(radius * cosine, middle));
+  return isInPicture(under, radius * sine, halves, perspective);
 }
 
 /** The cosine of an angle that is half a turn at most. Nothing lies as near as less than 0 degrees. */

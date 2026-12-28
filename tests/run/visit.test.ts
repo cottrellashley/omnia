@@ -331,7 +331,8 @@ describe('time', () => {
 });
 
 test('a turn lets go of a thing on the ground that it takes out of the picture', () => {
-  const view = viewOf('village', 0.05, { stars: [0, 0], ground: [10, 15] }, { date: DAY });
+  // So close to the ground the picture is flat, and all of it moves with the hand.
+  const view = viewOf('village', 0.005, { stars: [0, 0], ground: [10, 15] }, { date: DAY });
   const visit = walk({ world: HAND });
   const chosenAfter = (number: number, action: Action) => {
     expect(visit.next([asked(number, action)]).done).toEqual([number]);
@@ -395,7 +396,7 @@ describe.for(WORLDS)('in tiny world %s', (name) => {
     { count: 10_000, by: 'plain moves', moves: PLAIN },
     { count: 300, by: 'the moves of the oracles', moves: undefined },
   ])(
-    'nothing but a date changes the date, and nothing but a zoom the width, over $count actions with $by',
+    'nothing but a date changes the date, and nothing but a zoom or another choice the width, over $count actions with $by',
     ({ count, moves }) => {
       const world = tinyWorld(name);
       const { firstView, start, present, ruler } = world.release;
@@ -418,9 +419,13 @@ describe.for(WORLDS)('in tiny world %s', (name) => {
           action = { date };
         } else if (kind === 2) action = { turn: [share() - 0.5, share() - 0.5] };
         else if (kind === 3) action = { choose: world.things[whole(0, world.things.length)]?.id ?? '' };
+        const { chosen } = visit.now.view as View;
         visit.next(action && [asked(number, action)]);
-        expect(visit.now.view?.width).toBe(width);
-        expect(visit.now.view?.date).toEqual(date);
+        const now = visit.now.view as View;
+        // The width is measured at what is chosen. A turn can let go of that, and so choose the body that it lies on.
+        if (now.chosen !== chosen && (kind === 2 || kind === 3)) ({ width } = now);
+        expect(now.width).toBe(width);
+        expect(now.date).toEqual(date);
       }
     },
   );

@@ -25,6 +25,8 @@ import { seed } from './swarms.ts';
 export interface Cloud extends OfAnyKind<'cloud'> {
   readonly look: string;
   readonly material: string;
+  /** Which of its states that is in. Without this, it is in the first one of its record. */
+  readonly state?: string;
   /** What the rule starts from. Another seed tears it otherwise. */
   readonly seed: number;
   readonly spread: SpreadRound;
@@ -57,9 +59,10 @@ export interface Line {
 
 export function cloud(terms: Terms): Reader<Cloud> {
   const fields = record<Cloud>({
-    ...ofAnyKind('cloud', terms, 'material', 'spread', 'rags', 'light', 'dims', 'there'),
+    ...ofAnyKind('cloud', terms, 'material', 'state', 'spread', 'rags', 'light', 'dims', 'there'),
     look: name,
     material: substance('Say what the cloud is made of.'),
+    state: optional(name),
     seed,
     spread: spreadRound(terms),
     rags: optional(share, 0),

@@ -54,6 +54,8 @@ When load rises, the engine gives up these in order (assumed: question 7).
 4. Pixels inside the picture, down to 960 x 540. Ink and names stay at the size of the screen.
 5. A named mode at 30 pictures a second, reported as a result of its own.
 
+The size falls by a fifth of the pixels at a time, and only while something moves. It falls when the middle one of the last five pictures took the chip longer than its limit, or more than four of the last 40 did. It goes back up after 2 s with room to spare. A step up that proves wrong within 5 s doubles that wait, up to 64 s. A view that has stood for 0.3 s is drawn with all its pixels. The first and the third step are not built yet ([D-0164](decisions/0164-how-pixels-give-way.md)).
+
 The first two hold only what a fast screen and a view of space get on top ([D-0092](decisions/0092-as-sharp-and-as-smooth-as-the-screen.md)). Every limit below is for the picture that is left without them.
 
 These never give way: the date, the chosen thing, and that every input is answered in the next picture to start. A laptop that cannot hold the fifth step with content at the full proposed weight means the design changes.
@@ -169,11 +171,14 @@ In another picture it is the same share of the short side. So in a small picture
 | A tile counts as true in a settled picture | Up to four times its own size. A live picture may stretch what it holds further, and says that it is still coarse |
 | The join between the stars and the ground | At a width of 45 radii of the body. Its disc is then 32 pixels across in a picture 720 pixels high |
 | The way in to a thing from what lies round it | The middle of the picture goes from the one to the other between 4 times and 1 times the distance between them. The top starts to turn with it, and is done at a 32nd of that distance |
+| A sample of matter that opens in what it lies in | It begins to show at a width of 45 times its reach, and hides all of that at 2.2 times. It never begins before what it lies in has hidden the last one |
+| The loop that samples of matter move on | 12 s from one beat to the next |
 | What stands in front of the chosen thing | It shows whole up to 1 width of the picture in front, and is gone from 4 widths in front |
 | What the eye would fly into | It shows whole from 6 of its radii from the eye, and is gone at 1.5. It goes clear in full where the way of the eye passes within 1 radius of its middle, and not at all from 2 radii on. That counts in full once it lies 0.33 of its radius before the middle of the picture |
 | Perspective in space | The short side of the picture takes in 45 degrees |
 | Where the view flattens over a ball | On the way in, between a width of 0.3 and of 0.1 radii |
 | The sharpness of ground on a sharper screen | The level of the tiles counts for a picture no more than 720 pixels high |
+| The tiles of one layer of a globe | At most 140 where the view is flat, as many as are timed with heights, and 200 where it has all of its depth. A flat picture that is longer for its height than 1280 x 720 pixels may have as many more, up to the number with depth |
 | A screen that can show more than 60 pictures a second | It gets up to 120 while something moves and the chip needs no more than 6.75 ms for one picture |
 | What a click leaves over | It is gone at a 16th of the width of the click, and at 16 times that width. A drag leaves that width as it is, for as long as more than a 16th of it still counts |
 | A drag | What faces the eye goes with the hand. While the hand goes one width, the picture turns by no more than 360 degrees |

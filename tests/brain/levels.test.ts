@@ -20,9 +20,12 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   const block = blockOf(finelyMapped(world));
   const known = knownIn(block);
 
-  /** A view of mapped ground, and the width at which its map goes over from some level to the next finer one. */
+  /**
+   * A view of mapped ground, and the width at which its map goes over from some level to the next finer one. Nothing is left
+   * over of a click, so the view is as wide at that ground as it says.
+   */
   function overLevel(lots: Lots, level: number): { readonly view: View; readonly changesAt: number } {
-    const view = lots.viewOfGround();
+    const { away: _, ...view } = lots.viewOfGround();
     const { body = '', radius = 1 } = groundUnder(world, view.chosen, view.date) ?? {};
     if (!known.outside(body)?.maps.length) return overLevel(lots, level);
     return { view, changesAt: pixelAt(radius, level) * WINDOW.quality.down };

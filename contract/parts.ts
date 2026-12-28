@@ -3,6 +3,7 @@ import { type OfAnyKind, ofAnyKind, substance } from './any-part.ts';
 import { type Cloud, cloud } from './clouds.ts';
 import { type Ground, ground } from './ground.ts';
 import { type Id, id } from './names.ts';
+import { perhaps } from './nearest.ts';
 import { areOpposite, type Carrier, metres, NO_PLATE, type Pair, pair } from './places.ts';
 import {
   andThen,
@@ -174,7 +175,10 @@ export function part(terms: Terms): Reader<Part> {
     const kind = under(given, 'part');
     const known = Object.keys(KINDS).find((name) => name === kind.value);
     if (known === undefined)
-      return refuse(kind, `Give one of the ten kinds: ${Object.keys(KINDS).join(', ')}.`);
+      return refuse(
+        kind,
+        `Give one of the ten kinds: ${Object.keys(KINDS).join(', ')}.${perhaps(kind.value, Object.keys(KINDS))}`,
+      );
     const reader = KINDS[known];
     if (typeof reader === 'string') return say(kind, reader);
     if (reader) return reader(terms)(given);

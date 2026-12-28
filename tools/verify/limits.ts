@@ -288,6 +288,14 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
         'is done at a #nd of that distance': 'topAtPartOf',
       },
     ],
+    'A sample of matter that opens in what it lies in': [
+      'pictures.sample',
+      { 'a width of # times its reach': 'opensAtReaches', 'hides all of that at # times': 'hidesAtReaches' },
+    ],
+    'The loop that samples of matter move on': [
+      'pictures.beat',
+      { '# s from one beat to the next': 'seconds' },
+    ],
     'What stands in front of the chosen thing': [
       'pictures.inFront',
       { 'whole up to # width of the picture in front': 'wholeTo', 'gone from # widths': 'goneFrom' },
@@ -310,6 +318,14 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
     'The sharpness of ground on a sharper screen': [
       'pictures.groundLevel',
       { 'a picture no more than # pixels high': 'atMostPixels' },
+    ],
+    'The tiles of one layer of a globe': [
+      'pictures.tilesOfLayer',
+      {
+        'At most # where the view is flat': 'flat',
+        '# where it has all of its depth': 'deep',
+        'than # x # pixels': ['widthPixels', 'heightPixels'],
+      },
     ],
     'A screen that can show more than # pictures a second': [
       'pictures.fastScreen',

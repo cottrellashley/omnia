@@ -3,10 +3,13 @@ import type { Sureness } from '../../contract/evidence.ts';
 import { OWN_BYTES } from '../../contract/lives.ts';
 import type { PageLink } from '../../contract/pages.ts';
 import type { Pair } from '../../contract/places.ts';
-import { compassAt, wayTo as wayOnBall } from '../../contract/plane.ts';
+import { compassAt, type Offset, wayTo as wayOnBall } from '../../contract/plane.ts';
 import type { Direction } from '../../contract/tiles.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
-import type { Carried, Shape, Standing } from '../../cook/lives/standing.ts';
+import { type Carried, joined, type Shape, type Standing } from '../../cook/lives/standing.ts';
+import { facesOf } from '../../kit/templates/building/faces.ts';
+import { bytesOf } from '../../kit/templates/building/packed.ts';
+import type { Solid } from '../../kit/templates/building/solid.ts';
 import { randomWholes } from '../random.ts';
 
 /*
@@ -29,6 +32,7 @@ export const BUSIEST = { from: 1_760, to: 1_860 };
 
 export const TOWN_RELEASE = {
   name: 'town',
+  calendar: { name: 'gregorian', dayZero: '0000-01-01' },
   start: { day: -1_600_000_000_000, nanoseconds: 0 },
   present: dateOf(YEARS),
 };
@@ -104,14 +108,32 @@ export function townsfolk(many = TOWNSFOLK, seed = 18n): readonly InTown[] {
         ...(compareDates(end, present) < 0 && { end: { date: end, doubt: NONE } }),
       },
       size,
+      // The furthest corner of a roof that is as high as it is wide.
+      reach: 1.25 * size,
       sure,
       own: Uint8Array.from({ length: OWN_BYTES }, (_, byte) => all.length / 256 ** byte),
       ...(hasShape ? { shape: shapeOf(size) } : { model: modelOf(kind, whole(0, models)) }),
     });
   }
+  /** A house with a flat roof. The larger it is, the more corners it has. */
   function shapeOf(size: number): Shape {
     const corners = 4 + Math.floor(size / 8) + whole(0, 5);
-    return { bytes: Uint8Array.from({ length: 8 + 4 * corners }, () => whole(0, 256)), faces: 3 * corners };
+    const outline = Array.from({ length: corners }, (_, at): Offset => {
+      const [sine, cosine] = sineAndCosine((360 / corners) * at);
+      return [inSteps((size / 2) * cosine), inSteps((size / 2) * sine)];
+    });
+    const solid: Solid = {
+      plan: { outline, yards: [] },
+      from: 0,
+      foot: 1,
+      height: inSteps(size),
+      floor: 3,
+      bay: 2.5,
+      chance: whole(0, 256),
+      roof: { shape: 'flat', height: 0, along: 0, rim: 0, lifts: 0, plant: 0, tanks: 0 },
+    };
+    const walls = outline.map(() => ({ look: 'seen', rise: whole(0, 256), gap: whole(0, 256) }) as const);
+    return { bytes: bytesOf(solid, { walls, roof: whole(0, 256) }), faces: facesOf(solid).length };
   }
 
   for (let rock = 0; rock < 60; rock += 1) {
@@ -215,19 +237,24 @@ const KINDS: Readonly<Record<Kind, { readonly models: number; readonly sure: Sur
   person: { models: 8, sure: 'made up' },
 };
 
+/** A length as a building holds it, in steps of 1/32 m. */
+function inSteps(length: number): number {
+  return Math.round(length * 32) / 32;
+}
+
 /** The page of a model that nobody has made. */
 function modelOf(kind: Kind, at: number): PageLink {
   const place = Object.keys(KINDS).indexOf(kind) * 16 + at;
   return { page: place.toString(16).padStart(32, 'f'), bytes: 1_000 + place };
 }
 
-/** The town as the cook is given it. The shapes of a page stand one after another, each after the count of its bytes. */
+/** The town as the cook is given it. */
 export function townCarried(standing: readonly Standing[]): Carried {
   return {
     of: 'block:town/ball',
     radius: RADIUS,
     plate: 'none',
     standing,
-    join: (shapes) => Uint8Array.from(shapes.flatMap((shape) => [shape.length, ...shape])),
+    join: joined,
   };
 }

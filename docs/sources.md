@@ -58,6 +58,9 @@ Read on 28 December 2026: the first two for [change 0001](changes/0001-repositor
 | Source | Its licence | Used for |
 |---|---|---|
 | [Natural Earth](https://www.naturalearthdata.com/), version 5.1.2, read on 28 December 2026 | In the public domain. It asks for nothing, not even a credit | The coasts, lakes, rivers, ice and cities of the globe in [change 0006](changes/0006-the-look-moving.md), thinned to 210 KB in `apps/look/globe/earth.json`. It goes away with that throwaway page ([D-0026](decisions/0026-the-rules-of-the-ink.md)) |
+| The same | In the public domain | The coasts of today's Earth and its two great sheets of ice in `content/cosmos/earth.yaml`: 137 coasts, thinned to within 0.2 degrees, without islands smaller than 4,000 km² |
+| [Approximate positions of the planets](https://ssd.jpl.nasa.gov/planets/approx_pos.html), [their physical parameters](https://ssd.jpl.nasa.gov/planets/phys_par.html) and [those of the moons](https://ssd.jpl.nasa.gov/sats/phys_par/), Jet Propulsion Laboratory, read on 28 December 2026 | Only numbers are used, and numbers belong to nobody | The sizes of the Sun, the planets and the moons, and where each planet stands, in `content/cosmos/solar-system.yaml` |
+| [The file pck00011](https://naif.jpl.nasa.gov/pub/naif/pds/pds4/bc/bc_spice/spice_kernels/pck/pck00011_bc_v00.tpc) of NAIF, with the numbers of [the report of the IAU for 2015](https://doi.org/10.1007/s10569-017-9805-5), read on 28 December 2026 | The same | How each body leans and turns, and where each moon stands. A moon that turns one face to its planet stands on the far side of its own longitude 0 |
 
 ### Data that the trial of today's Earth used
 

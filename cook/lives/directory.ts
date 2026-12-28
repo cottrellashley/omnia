@@ -1,19 +1,29 @@
 import type { Heights, LivesEntry, LivesOutside, StaysPage } from '../../contract/lives.ts';
 import type { PageLink } from '../../contract/pages.ts';
 import type { Tile } from '../../contract/tiles.ts';
-import { addSpan, type ExactDate, spanOf } from '../../contract/time/dates.ts';
+import { addSpan, type ExactDate, spanOf, toNanoseconds } from '../../contract/time/dates.ts';
 import { inOrder } from '../block.ts';
+import { BESIDE, bytesToName, MOST_UNPACKED } from '../directory/heavy.ts';
 import { wordOf } from '../map/entries.ts';
 import type { DirectoryPage } from '../page.ts';
 import { type Cell, cellRound, stretchRound } from './cut.ts';
-import type { StaysOnPage } from './pages.ts';
+import { lastsOf, type StaysOnPage } from './pages.ts';
 import { type ReachOnFace, reachesInto, reachesOf, tilesReached } from './place.ts';
 import type { Carried } from './standing.ts';
 
-/** Where a page of the directory would name more pages of stays than this, the dates are cut into pieces. */
-const PAGES_NAMED = 256;
+/** What the names of the pages of stays may take in one page of the directory. */
+const ROOM = MOST_UNPACKED - BESIDE;
 
-/** The dates are cut only where the fullest page of the directory then names no more than this share of what it did. */
+/**
+ * Where they would take more than this, the dates are cut into pieces. It is well under what a page has room for, because
+ * whoever looks at a town waits for all of the page.
+ */
+const HEAVY = (3 / 4) * MOST_UNPACKED;
+
+/**
+ * A page that has room for them all is cut only where the fullest page then takes no more than this share of what it did.
+ * One that has no room for them is cut wherever that makes it any smaller.
+ */
 const WORTH_A_CUT = 3 / 4;
 
 /** What the outside of a body tells of all that stands on a plate, and the pages of the directory that lead to it. */
@@ -43,7 +53,9 @@ export function directoryOfLives(
   // Every tile that may have a page has a number now, so each page can say which of them it is named in.
   const named = placed
     .map(({ page, reaches, own }) => {
-      return { ...namedBy(page, release.start), own, reached: tree.reachedBy(reaches, coarsest) };
+      const named = namedBy(page, release.start);
+      const bytes = bytesToName(named.entry);
+      return { ...named, bytes, own, reached: tree.reachedBy(reaches, coarsest) };
     })
     .sort(byPlace);
   const lasts = stretchRound(named);
@@ -72,6 +84,8 @@ export function directoryOfLives(
 /** A page of stays, as the directory goes by it. */
 interface Named {
   readonly entry: StaysPage;
+  /** How many bytes the entry takes in a page of the directory. */
+  readonly bytes: number;
   readonly kept: number;
   /** The dates that it serves, in nanoseconds since the start of the release. */
   readonly from: bigint;
@@ -106,14 +120,16 @@ function bothHeights(one: Heights, other: Heights): Heights {
 }
 
 /** What the directory says of a page wherever it names it. */
-function namedBy(page: StaysOnPage, start: ExactDate): Omit<Named, 'own' | 'reached'> {
+function namedBy(page: StaysOnPage, start: ExactDate): Omit<Named, 'bytes' | 'own' | 'reached'> {
   const { cell, kept, stays, tile } = page;
-  let [from, to, longest, largest] = [endOf(cell), cell.from, 0n, 0];
+  let [from, to, longest, largest, reach] = [endOf(cell), cell.from, 0n, 0, 0];
   for (const stay of stays) {
     if (stay.from < from) from = stay.from;
     if (stay.to > to) to = stay.to;
-    if (stay.to - stay.from > longest) longest = stay.to - stay.from;
+    const lasts = lastsOf(stay);
+    if (lasts && toNanoseconds(lasts) > longest) longest = toNanoseconds(lasts);
     largest = Math.max(largest, stay.size);
+    reach = Math.max(reach, stay.reach);
   }
   if (from < cell.from) from = cell.from;
   if (to > endOf(cell)) to = endOf(cell);
@@ -125,13 +141,19 @@ function namedBy(page: StaysOnPage, start: ExactDate): Omit<Named, 'own' | 'reac
       heights: heightsOf(stays),
       dates: { from: addSpan(start, spanOf(from)), to: addSpan(start, spanOf(to)) },
       largest,
-      ...(stays.every(({ life }) => life.end) && { longest: spanOf(longest) }),
+      reach: upToMillimetres(reach),
+      ...(stays.every(lastsOf) && { longest: spanOf(longest) }),
       models: [...models.values()],
     },
     kept,
     from,
     to,
   };
+}
+
+/** A length that says no less than it should, in few digits. */
+function upToMillimetres(length: number): number {
+  return Math.ceil(length * 1000) / 1000;
 }
 
 function linkOf({ page, bytes }: PageLink): PageLink {
@@ -189,39 +211,40 @@ class Tree {
   }
 }
 
-/** Cuts a stretch of dates in halves, and those again, until no page of the directory names too many pages of stays. */
-function cutInTime(cell: Cell, there: readonly Named[], tree: Tree): Pieces {
+/**
+ * Cuts a stretch of dates in halves, and those again, until the names in no page of the directory take more than `most`.
+ * A half that is not yet so light that the cut was worth it is cut again as well, before anybody says that it was not.
+ */
+function cutInTime(cell: Cell, there: readonly Named[], tree: Tree, most = HEAVY): Pieces {
   const whole = { pieces: [cell], fullest: fullestOf(there, tree) };
   const isParted = there.some(({ from, to }) => from > cell.from || to < endOf(cell));
-  if (whole.fullest <= PAGES_NAMED || !isParted) return whole;
+  if (whole.fullest <= most || !isParted) return whole;
   const length = cell.length / 2n;
+  const light = whole.fullest * WORTH_A_CUT;
   const halves = [cell.from, cell.from + length].map((from) => {
     const half = { from, length };
-    return cutInTime(
-      half,
-      there.filter((page) => isIn(half, page)),
-      tree,
-    );
+    const inHalf = there.filter((page) => isIn(half, page));
+    return cutInTime(half, inHalf, tree, Math.min(most, light));
   });
   const fullest = Math.max(...halves.map((half) => half.fullest));
-  if (fullest > whole.fullest * WORTH_A_CUT) return whole;
-  return { pieces: halves.flatMap(({ pieces }) => pieces), fullest };
+  const isWorthIt = whole.fullest > ROOM ? fullest < whole.fullest : fullest <= light;
+  return isWorthIt ? { pieces: halves.flatMap(({ pieces }) => pieces), fullest } : whole;
 }
 
 interface Pieces {
   readonly pieces: readonly Cell[];
-  /** How many pages of stays the fullest page of the directory names. */
+  /** How many bytes the names of pages of stays take in the fullest page of the directory. */
   readonly fullest: number;
 }
 
 function fullestOf(there: readonly Named[], tree: Tree): number {
-  const named = new Uint32Array(tree.size);
+  const taken = new Float64Array(tree.size);
   for (const page of there) {
     for (const number of page.reached.keys()) {
-      if (isNamedFor(page, tree.tile(number))) named[number] = (named[number] as number) + 1;
+      if (isNamedFor(page, tree.tile(number))) taken[number] = (taken[number] as number) + page.bytes;
     }
   }
-  return named.reduce((most, count) => Math.max(most, count), 0);
+  return taken.reduce((most, bytes) => Math.max(most, bytes), 0);
 }
 
 function endOf({ from, length }: Cell): bigint {

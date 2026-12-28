@@ -23,7 +23,7 @@ first view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 5 }
 # A present that is no date
 release: bad
 calendar: { name: gregorian, day zero: 1900-01-01 }
-present: now # says: "now" is no date of this calendar. Write the year first, as in 120, 120-03, 120-03-09 or 120-03-09 14:30:05.25.
+present: now # says: "now" is no date of this calendar. No word stands for the present here. A release gives its day, and what is there still has no "end".
 ruler: { smallest: 1, largest: 1e9 }
 account: first
 first view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 5 }
@@ -44,7 +44,7 @@ calendar: { name: gregorian, day zero: 1900-01-01 }
 present: 1950-01-01
 ruler: { smallest: 10, largest: 1 } # says: "ruler" is {"smallest":10,"largest":1}. Give a "largest" that is more than the "smallest".
 account: first
-colour: blue # says: There is no "colour" here. The fields are "release", "calendar", "present", "ruler", "account" and "first view".
+colour: blue # says: There is no "colour" here. The fields are "release", "calendar", "present", "ruler", "account", "first view" and "with".
 first view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 5 }
 
 ---
@@ -72,3 +72,27 @@ first view:
   angles: { stars: [0, 0] }
   width: 2e9 # says: This width lies off the ruler, which runs from 1 to 1000000000 metres. Give one on it.
   date: 1951 # says: This date lies outside the release, which runs from -1000000-07-02 00:00:00 to 1950-01-01 00:00:00. Give one within it.
+
+---
+# Folders that lie outside of the repository
+release: bad
+calendar: { name: gregorian, day zero: 1900-01-01 }
+present: 1950-01-01
+ruler: { smallest: 1, largest: 1e9 }
+account: first
+first view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 5 }
+with:
+  - ../others # says: Number 1 of "with" is "../others". Give the way to a folder from the top of the repository, as in content/matter.
+  - /home/others # says: Number 2 of "with" is "/home/others". Give the way to a folder from the top of the repository, as in content/matter.
+
+---
+# A folder that is named twice
+release: bad
+calendar: { name: gregorian, day zero: 1900-01-01 }
+present: 1950-01-01
+ruler: { smallest: 1, largest: 1e9 }
+account: first
+first view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 5 }
+with:
+  - content/matter
+  - content/matter # says: "content/matter" is given twice here. Keep one of the two.

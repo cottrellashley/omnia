@@ -19,6 +19,7 @@ import {
   placeOnGround,
   seenFurther,
 } from './over.ts';
+import type { Extent } from './perspective.ts';
 import {
   ballUnder,
   bodyUnder,
@@ -51,9 +52,12 @@ import {
   type Vector,
 } from './vectors.ts';
 import {
+  asDeep,
   highOver,
+  inFull,
   joinIn,
   leftOver,
+  perspectiveOver,
   radiusOfGround,
   slidTo,
   softly,
@@ -67,7 +71,7 @@ import {
  * Every place in it is told as the eye sees it, in metres: to the right, up and toward the eye. All of them are counted
  * from near the middle of the picture. So what lies there keeps its place exactly, however far that is from all else.
  */
-export interface Stand {
+export interface Stand extends Extent {
   readonly subject: Subject;
   /** How everything on the way to the subject lies in space. */
   readonly fixed: readonly Fixed[];
@@ -80,7 +84,7 @@ export interface Stand {
    * close the view is to its surface.
    */
   readonly places: readonly Vector[];
-  /** How high over that the middle of the picture lies. How near a thing is counts from there. */
+  /** How high over that the middle of the picture lies. The width counts there, and so does how near a thing is. */
   readonly high: number;
   /** The ground that the subject lies on or has. */
   readonly ground?: GroundSeen;
@@ -170,6 +174,35 @@ function restOfClick({ away, width }: View): Left {
   return { turned: turn * away.turned, moved: times(length * away.since, away.by) };
 }
 
+/** The extent of a picture, and how high its middle, where the width counts, lies over what the eye looks at. */
+type ExtentOver = Extent & Pick<Stand, 'high'>;
+
+/**
+ * The extent of a view over a ball of some radius, which is 0 where there is none. What a click left over may give it more
+ * perspective or less, and may tell the picture at another place on the line of sight.
+ */
+function extentOver(radius: number, { away, width }: View): ExtentOver {
+  const own = perspectiveOver(radius, width);
+  const extent = { high: highOver(radius, width), width, perspective: own };
+  if (!away) return extent;
+  const { since, before = since, perspective: then = perspectiveOver(radius, since) } = away;
+  const { turn } = leftOver(away, width);
+  // The last digit of a mix may go beyond both of what it is made of.
+  const perspective = Math.min(inFull(), turn * (away.perspective ?? own) + (1 - turn) * own);
+  const doublings = turn * Math.log2(before / since) * asDeep(perspective, then);
+  return measuredAt({ ...extent, perspective }, width * 2 ** doublings);
+}
+
+/**
+ * The same picture, with its middle taken to where it is so wide. The eye stays where it is, and so does all that is seen.
+ * In a flat picture every place on the line of sight is as wide.
+ */
+export function measuredAt<Seen extends ExtentOver>(seen: Seen, width: number): Seen {
+  const { perspective, high } = seen;
+  if (perspective === 0) return seen;
+  return { ...seen, width, high: high + (seen.width - width) / perspective };
+}
+
 /**
  * With the stars in front, the eye looks from the side that the pair names along the axes of the chosen thing. While
  * what the picture is about is only a mark, up is that of what it lies in, and on the way in it turns to its own.
@@ -184,16 +217,16 @@ function amongStars(view: View, { subject, fixed, chosenWay }: Meant, ground: Gr
   const eye = turnedLeft(own, fromOwn);
   const depth = way.findLastIndex((_, at) => !isOnGround(way, at));
   const last = plus(into(eye, restOfWay(way, fixed, depth, width, date)), left.moved);
-  const high = highOver(ballUnder(way, date)?.radius ?? 0, width);
+  const extent = extentOver(ballUnder(way, date)?.radius ?? 0, view);
   const places = backUp(way, fixed, depth, last, eye, date);
-  const middle = ground && seenIn({ places, high }, ground.depth);
+  const middle = ground && seenIn({ places, high: extent.high }, ground.depth);
   return {
     subject,
     fixed,
     frame: 'stars',
     eye,
     places,
-    high,
+    ...extent,
     ...(middle && { ground: groundSeen(ground, fixed, middle, eye, date) }),
     from: angles.stars,
     turned: asLongitude(fromOwn),
@@ -303,9 +336,9 @@ function overGround(view: View, meant: Meant, ground: Ground): Stand {
   const seen = turnedLeft(looks, over.top + left.turned);
   const eye = eachOutOf(axes, seen);
   const side = carry(over.side, carried);
-  const high = highOver(radius, width);
+  const extent = extentOver(radius, view);
   const middle = plus(into(eye, restOfWay(subject.way, fixed, depth, width, date)), left.moved);
-  const under = plus(middle, [0, 0, radius - high]);
+  const under = plus(middle, [0, 0, radius - extent.high]);
   // The place of the thing is told from the one under the eye, along right and up there as the plate has turned them.
   const further = into(seen, outOf(looks, seenFurther(over)));
   return {
@@ -314,7 +347,7 @@ function overGround(view: View, meant: Meant, ground: Ground): Stand {
     frame: 'ground',
     eye,
     places: backUp(subject.way, fixed, depth, middle, eye, date),
-    high,
+    ...extent,
     ground: {
       ...ground,
       axes: eachInto(seen, UPRIGHT),

@@ -177,11 +177,14 @@ export function wire({
       if (!entry) wishForThing(id);
       return entry?.way;
     },
-    drawnAt: (size) => on?.drawnAt(size) ?? size,
+    drawnAt: (size, isMoving) => on?.drawnAt(size, isMoving) ?? size,
+    get isHalved() {
+      return on?.isHalved ?? false;
+    },
     show(view, window) {
       plan = planOf(known(), view, window);
       held.start(plan.restsOn);
-      if (shown && !isSameSize(shown.window, window)) loader.wantsElse();
+      if (shown && !isSameWindow(shown.window, window)) loader.wantsElse();
       const isAsBefore = view === shown?.view && drawn !== undefined && isSamePicture(plan, drawn);
       shown = { view, window };
       if (on && !isAsBefore) {
@@ -220,11 +223,11 @@ export function wire({
     const going = isMoving ? speed.now(now()) : AT_REST;
     const wait = loader.wait + UNPACKED_AND_IN;
     /** What was asked about. Once there are as many pages as there are slots for them, the rest would only drive them out. */
-    const about = { tiles: new Set<string>(), stays: new Set<string>() };
+    const about = { tiles: new Set<string>(), heights: new Set<string>(), stays: new Set<string>() };
     const isComing = (need: Need): boolean => {
       const wanted = wantedFor(need);
       const key = keyOf(wanted);
-      const role = 'tile' in need ? 'tiles' : 'stays' in need ? 'stays' : undefined;
+      const role = roleOf(need);
       if (role && !about[role].has(key)) {
         if (about[role].size >= held.places[role]) return true;
         about[role].add(key);
@@ -243,11 +246,19 @@ function thingsIn(view: View | undefined): readonly Id[] {
   return view ? [view.chosen, ...(view.kept ? [view.kept.thing] : [])] : [];
 }
 
+/** The room on the chip that a page goes to, where it goes to one. */
+function roleOf(need: Need): 'tiles' | 'heights' | 'stays' | undefined {
+  if ('tile' in need) return 'tiles';
+  if ('heights' in need) return 'heights';
+  return 'stays' in need ? 'stays' : undefined;
+}
+
 function wantedFor(need: Need): Wanted {
   if ('directory' in need) return { address: need.directory };
   if ('outsides' in need) return { page: need.outsides, bytes: NAMED_BYTES, holds: 'outsides' };
   if ('looks' in need) return { page: need.looks, bytes: LOOKS_BYTES, holds: 'looks' };
   if ('stays' in need) return { page: need.stays, bytes: need.bytes, holds: 'stays' };
+  if ('heights' in need) return { page: need.heights, bytes: need.bytes, holds: 'heights' };
   return { page: need.tile, bytes: need.bytes };
 }
 
@@ -289,5 +300,10 @@ function isSamePicture(one: Plan, other: Plan): boolean {
 
 function isSameSize(one: Window, other: Window): boolean {
   const [a, b] = [one.quality, other.quality];
-  return one.across === other.across && one.down === other.down && a.across === b.across && a.down === b.down;
+  return isSameWindow(one, other) && a.across === b.across && a.down === b.down;
+}
+
+/** Which tiles are wanted goes by the window, and not by how many pixels the chip has time for. */
+function isSameWindow(one: Window, other: Window): boolean {
+  return one.across === other.across && one.down === other.down;
 }

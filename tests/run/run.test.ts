@@ -165,6 +165,42 @@ describe('the engine', () => {
     expect(engine.drawn.at(-1)?.window).toEqual({ across: 1024, down: 768, quality, beat: 0 });
   });
 
+  test('on a slow chip, draws what moves with fewer pixels, and with all of them once it stands', () => {
+    const engine = start({
+      parts: { drawnAt: (size, isMoving) => (isMoving ? { across: 400, down: 300 } : size) },
+    });
+    expect(shownIn(engine.refresh())).toMatchObject([{ quality: { across: 800 }, settled: 'yes' }]);
+    engine.says({ action: { zoom: 0.5 }, number: 1 });
+    expect(engine.refresh()).toMatchObject([{ quality: { across: 400 }, settled: 'still coarse' }]);
+    // It stands for 0.3 s, and then it is drawn once more.
+    expect(engine.refresh(17)).toEqual([]);
+    expect(engine.refresh(20)).toMatchObject([{ quality: { across: 800 }, settled: 'yes', done: [] }]);
+  });
+
+  test('on a slow chip, draws the picture after a jump with all its pixels', () => {
+    const engine = start({
+      parts: { drawnAt: (size, isMoving) => (isMoving ? { across: 400, down: 300 } : size) },
+    });
+    engine.refresh();
+    engine.says({ action: { open: { ...FIRST, width: 2e7 } }, number: 1 });
+    expect(engine.refresh(30)).toMatchObject([{ quality: { across: 800 }, settled: 'yes', done: [1] }]);
+  });
+
+  test('draws every second picture where the chip has no time for more, and time runs as fast', () => {
+    const engine = start({ parts: { isHalved: true } });
+    engine.refresh();
+    engine.says(
+      { action: { date: { day: 0, nanoseconds: 0 } }, number: 1 },
+      { action: { pace: A_DAY }, number: 2 },
+    );
+    const running = shownIn(engine.refresh(62));
+    expect(running).toHaveLength(31);
+    expect(running.at(-1)).toMatchObject({
+      view: { date: { day: 1, nanoseconds: 0 } },
+      quality: { pictures: 30 },
+    });
+  });
+
   test('draws again where something came, and says what is still missing', () => {
     let [held, hasNews]: [Held, boolean] = ['not here yet', false];
     const engine = start({

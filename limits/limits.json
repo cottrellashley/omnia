@@ -575,6 +575,17 @@
       "toTimes": 1,
       "topAtPartOf": 32
     },
+    "sample": {
+      "limit": "A sample of matter that opens in what it lies in",
+      "proposed": "It begins to show at a width of 45 times its reach, and hides all of that at 2.2 times. It never begins before what it lies in has hidden the last one",
+      "opensAtReaches": 45,
+      "hidesAtReaches": 2.2
+    },
+    "beat": {
+      "limit": "The loop that samples of matter move on",
+      "proposed": "12 s from one beat to the next",
+      "seconds": 12
+    },
     "inFront": {
       "limit": "What stands in front of the chosen thing",
       "proposed": "It shows whole up to 1 width of the picture in front, and is gone from 4 widths in front",
@@ -605,6 +616,14 @@
       "limit": "The sharpness of ground on a sharper screen",
       "proposed": "The level of the tiles counts for a picture no more than 720 pixels high",
       "atMostPixels": 720
+    },
+    "tilesOfLayer": {
+      "limit": "The tiles of one layer of a globe",
+      "proposed": "At most 140 where the view is flat, as many as are timed with heights, and 200 where it has all of its depth. A flat picture that is longer for its height than 1280 x 720 pixels may have as many more, up to the number with depth",
+      "flat": 140,
+      "deep": 200,
+      "widthPixels": 1280,
+      "heightPixels": 720
     },
     "fastScreen": {
       "limit": "A screen that can show more than 60 pictures a second",

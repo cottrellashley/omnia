@@ -4,6 +4,8 @@ import { type BuildingsToLookAt, type LookedAt, lookAt } from '../ground/buildin
 import { drawHeights, type HeightsToDraw } from '../ground/heights.ts';
 import { drawKey } from '../map/drawing.ts';
 import type { PageFile } from '../page.ts';
+import { type LaidOutSample, layOut } from '../specimen/lay-out.ts';
+import type { SampleToLayOut } from '../specimen/page.ts';
 import { type DrawnYears, drawYears, type YearsToDraw } from '../years/draw.ts';
 
 /** Two keys of a layer that grows, and the pixels of the grids that show it on the way from one to the other. */
@@ -36,6 +38,10 @@ export const STEPS = {
   },
   'look at buildings': async (buildings: BuildingsToLookAt): Promise<Done<LookedAt>> => {
     return { gave: lookAt(buildings), files: [] };
+  },
+  'lay out a sample': async (sample: SampleToLayOut): Promise<Done<LaidOutSample>> => {
+    const { laidOut, files } = await layOut(sample);
+    return { gave: laidOut, files };
   },
 };
 

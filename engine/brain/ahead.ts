@@ -11,6 +11,7 @@ import { linksAt } from './cuts.ts';
 import { type Directory, directoryOf, type Said, type Says } from './entries.ts';
 import { paceOf } from './flow.ts';
 import { type Hand, turnBy } from './hand.ts';
+import { nextLands } from './land-ahead.ts';
 import { type LayerShown, layersShown } from './layers.ts';
 import { nextStays, type PictureAhead } from './lives-ahead.ts';
 import { zoomTo } from './moves.ts';
@@ -25,8 +26,8 @@ import { runTo } from './time.ts';
  * What to ask for next, first things first.
  *
  * `order.ts` puts the tiles of one map in order, by decision note D-0066. Here stands what it goes by: the pictures that
- * lie ahead of a view, and the pages that each of their tiles is read from. `lives-ahead.ts` does the same for what stands
- * on the ground.
+ * lie ahead of a view, and the pages that each of their tiles is read from. `land-ahead.ts` does the same for the heights of
+ * the ground, and `lives-ahead.ts` for what stands on it.
  */
 
 /** How a view goes on from now, if nobody does anything else. Its date runs at the pace of the view. */
@@ -79,6 +80,9 @@ export function* nextPages(
   );
   const maps = new Set(soon.flatMap(({ sheets }) => sheets.map(({ layer }) => layer.map)));
   const orders = Array.from(maps, (map) => nextOn(map, { after, wider }, isComing));
+  if (soon.some(({ grounds }) => grounds.length > 0)) {
+    orders.push(nextLands(known, window, { after, wider }, isComing));
+  }
   const hasStays = soon.some(({ balls }) => balls.some(({ outside }) => outside.lives?.length));
   if (hasStays) orders.push(nextStays(known, window, { after, wider }, isComing));
   orders.push(
@@ -167,7 +171,7 @@ function outlooksOn(known: Known, window: Window): (view: View) => Outlook {
   return keptBy((view: View): Outlook => {
     const { date } = view;
     const pace = paceOf(known, view);
-    const { balls, needs, besides } = outlookOf(known, view, window);
+    const { balls, grounds: near, needs, besides } = outlookOf(known, view, window);
     const grounds = balls.map((ball) => ({ ball, shown: layersShown(ball, view) }));
     const read = grounds.flatMap(({ ball, shown }) => {
       if (shown.length === 0) return [];
@@ -207,7 +211,7 @@ function outlooksOn(known: Known, window: Window): (view: View) => Outlook {
       };
       return { layer, says, level, tilesAt, date, halved };
     });
-    return { view, balls, needs, besides, sheets };
+    return { view, balls, grounds: near, needs, besides, sheets };
   });
 }
 

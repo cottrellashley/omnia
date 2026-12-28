@@ -1,0 +1,13 @@
+# The block of our own universe.
+
+release: cosmos
+calendar: { name: gregorian, day zero: 2000-01-01 }
+present: 2027-01-01 00:00
+ruler: { smallest: 1.6e-35, largest: 8.8e26 }
+account: what is known today
+# It opens on the Earth with the Atlantic under the eye, on the longest day of the north, with New York before noon.
+first view:
+  chosen: block:cosmos/earth
+  angles: { stars: [30, 20], ground: [-50, 30] }
+  date: 2026-06-21 15:00
+  width: 2.2e7
