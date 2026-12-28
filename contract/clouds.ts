@@ -19,11 +19,24 @@ export interface Cloud extends OfAnyKind<'cloud'> {
   /** How torn it is: 0 for an even haze, and 1 for threads with nothing between them. */
   readonly rags: number;
   /** All the light that it gives out by itself. */
-  readonly light?: Light;
+  readonly light?: Light | PureLight;
   /** The share of the light from behind that is lost on the straight way through its middle, from above to below. */
   readonly dims?: number;
   /** The share of it that is there. Without this, all of it is. */
   readonly there?: readonly ShareByDate[];
+}
+
+/** The light of a thin gas that hot stars shine on. It comes in a few pure colours only. */
+export interface PureLight {
+  readonly watts: number;
+  readonly lines: readonly Line[];
+}
+
+export interface Line {
+  /** The length of its waves. */
+  readonly metres: number;
+  /** Which share of the light comes in it. */
+  readonly share: number;
 }
 
 export function cloud(terms: Terms): Reader<Cloud> {

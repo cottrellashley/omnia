@@ -12,13 +12,24 @@ import limits from '../../limits/limits.json' with { type: 'json' };
  * Every change goes by doublings of the width. Decision notes D-0024, D-0041 and D-0048 give the reasons for the numbers.
  */
 
-const { groundJoin, wayIn, inFront, leftOver: leaves } = limits.pictures;
+const { groundJoin, wayIn, inFront, leftOver: leaves, perspective, flattens } = limits.pictures;
 
 /**
  * The ground of a body comes in front where the view is less than so many of its radii wide. What lies in a thing comes
  * out of its mark at the same count of its sizes, so there is one such number.
  */
 export const GROUND_JOIN = groundJoin.atRadii;
+
+/** How many widths more a picture in space takes in for each width that one goes further off. */
+const IN_SPACE = 2 * Math.tan((perspective.degrees * Math.PI) / 360);
+
+/**
+ * How many widths more a picture takes in for each width that one goes further off, over a ball with some radius. Near its
+ * ground the view is flat, and this is 0.
+ */
+export function perspectiveOver(radius: number, width: number): number {
+  return IN_SPACE * (1 - softly(goneFrom(flattens.fromRadii * radius, flattens.toRadii * radius, width)));
+}
 
 /** The width at which the ground of a body in some phase comes in front, and 0 where its surface is not stable. */
 export function joinIn(phase: Phase): number {

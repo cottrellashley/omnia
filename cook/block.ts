@@ -1,3 +1,4 @@
+import type { Cloud } from '../contract/clouds.ts';
 import type { Origin } from '../contract/descent.ts';
 import type { Ground } from '../contract/ground.ts';
 import type { Happening } from '../contract/happenings.ts';
@@ -5,6 +6,7 @@ import type { Id } from '../contract/names.ts';
 import type { Body, Lines, MapLayer, MapOnGlobe, Track } from '../contract/parts.ts';
 import { type Carrier, NO_PLATE } from '../contract/places.ts';
 import type { Release } from '../contract/release.ts';
+import type { Swarm } from '../contract/swarms.ts';
 import type { Thing } from '../contract/things.ts';
 import type { World } from '../contract/world.ts';
 
@@ -22,6 +24,9 @@ export interface Block {
   ball(of: Id): Body | undefined;
   /** The maps on the ground of a thing, in the order of their names. */
   maps(of: Id): readonly MapInBlock[];
+  /** The swarms and the clouds of a thing, each in the order of their names. */
+  swarms(of: Id): readonly Swarm[];
+  clouds(of: Id): readonly Cloud[];
   /** The piece of ground that lies round a thing, as it is seen from close by. */
   ground(of: Id): Ground | undefined;
   /** What a thing came from. */
@@ -51,9 +56,17 @@ export function blockOf({ release, things, happenings, parts, descents }: World)
   const grounds = new Map(parts.flatMap((part) => (part.kind === 'ground' ? [[part.of, part]] : [])));
   const maps = parts
     .filter((part) => part.kind === 'map on a globe')
-    .toSorted((a, b) => inOrder(a.name, b.name))
+    .toSorted(byTheirNames)
     .map((map): MapInBlock => ({ ...map, layers: map.layers.map(withCarriers) }));
   const mapsOf = Map.groupBy(maps, ({ of }) => of);
+  const swarmsOf = Map.groupBy(
+    parts.filter((part) => part.kind === 'swarm').toSorted(byTheirNames),
+    ({ of }) => of,
+  );
+  const cloudsOf = Map.groupBy(
+    parts.filter((part) => part.kind === 'cloud').toSorted(byTheirNames),
+    ({ of }) => of,
+  );
   const from = new Map(descents.map(({ of, from }) => [of, from]));
   const orbits = new Map(
     parts.flatMap((part) => {
@@ -78,6 +91,8 @@ export function blockOf({ release, things, happenings, parts, descents }: World)
     children: (of) => (children.get(of) ?? []).map(({ id }) => id),
     ball: (of) => balls.get(of),
     maps: (of) => mapsOf.get(of) ?? [],
+    swarms: (of) => swarmsOf.get(of) ?? [],
+    clouds: (of) => cloudsOf.get(of) ?? [],
     ground: (of) => grounds.get(of),
     origins: (of) => from.get(of),
     orbit: (of) => orbits.get(of),
@@ -97,6 +112,10 @@ function withCarriers(layer: MapLayer): LayerInBlock {
 
 function byTheirIds(a: { readonly id: Id }, b: { readonly id: Id }): number {
   return inOrder(a.id, b.id);
+}
+
+function byTheirNames(a: { readonly name: string }, b: { readonly name: string }): number {
+  return inOrder(a.name, b.name);
 }
 
 /** One order for everybody. The order of the letters in some language would differ from machine to machine. */

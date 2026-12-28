@@ -1,0 +1,284 @@
+// Lays out the members of the cells that a picture shows, and says where each is seen and how bright it is. The rule is
+// that of `contract/members.ts`, and a test holds the two against each other.
+
+struct Picture {
+  // Half the width and half the height of the picture, as shares of its short side.
+  reach: vec2f,
+  // How much wider the view gets for each step away from the eye.
+  perspective: f32,
+  // The least light that a point needs to be seen.
+  faintest: f32,
+}
+
+struct Swarm {
+  // 0 is a ball, 1 a disc and 2 a web.
+  sort: u32,
+  seed: u32,
+  // How many candidates there are, and how the light falls off from the brightest: by this power of the rank.
+  count: f32,
+  falls: f32,
+  core: f32,
+  hole: f32,
+  high: f32,
+  voids: f32,
+  // The light of the brightest, seen from as far as the radius of the spread.
+  brightest: f32,
+  // The share of all members that is there.
+  share: f32,
+  // Of the arms: how many, how much further round they are for each step outward, and how much is missing between them.
+  arms: f32,
+  winding: f32,
+  gap: f32,
+  // The distance at which an arm crosses longitude 0.
+  crossing: f32,
+  strength: f32,
+  // The radius of the greatest, or 0 where none has a size. It falls off like the light, by a power of its own.
+  wide: f32,
+  // From the coolest to the hottest, in even steps of 1 / kelvin.
+  colours: array<vec4f, 4>,
+  narrows: f32,
+}
+
+// The members of a band go round together. All places here are along its own axes, in shares of the radius of the spread.
+struct Band {
+  // Where the eye stands: in whole steps of a grid, and what is left over.
+  eye_steps: vec3i,
+  // How far the arms are ahead of the band, in rounds.
+  arms_ahead: f32,
+  eye_rest: vec3f,
+  right: vec3f,
+  up: vec3f,
+  toward: vec3f,
+}
+
+struct Cell {
+  low: vec3f,
+  seed: u32,
+  size: vec3f,
+  band: u32,
+  // The rank at which its level starts, and how many ranks each of its members has to itself.
+  first: f32,
+  strip: f32,
+  swarm: u32,
+}
+
+struct Star {
+  // From the middle of the picture to its edges it goes from -1 to 1.
+  at: vec2f,
+  // How far away it is, in radii of its spread.
+  away: f32,
+  // Its colour and light.
+  light: u32,
+  // Its radius, as a share of the short side of the picture.
+  radius: f32,
+  // Which way it leans, and how round that makes it look.
+  lean: u32,
+  // Thrown for whoever draws it.
+  own: u32,
+}
+
+@group(0) @binding(0) var<uniform> picture: Picture;
+@group(0) @binding(1) var<storage, read> swarms: array<Swarm>;
+@group(0) @binding(2) var<storage, read> bands: array<Band>;
+@group(0) @binding(3) var<storage, read> cells: array<Cell>;
+// Which 64 members of which cell are laid out: the cell, times 8, and which eighth of it.
+@group(0) @binding(4) var<storage, read> eighths: array<u32>;
+@group(0) @binding(5) var<storage, read_write> stars: array<Star>;
+
+const TOGETHER = 64;
+const THROWS = 16;
+const TURN = 6.283185307179586;
+// Places are counted in whole steps of this grid, so that the way from the eye to a near one is exact.
+const GRID = 1073741824.0;
+const HIDDEN = Star(vec2f(9), 0, 0, 0, 0, 0);
+
+@compute @workgroup_size(TOGETHER)
+fn lay_out(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index) one: u32) {
+  let eighth = eighths[group.x];
+  stars[group.x * TOGETHER + one] = seen(cells[eighth / 8], (eighth % 8) * TOGETHER + one);
+}
+
+fn seen(cell: Cell, at: u32) -> Star {
+  let swarm = swarms[cell.swarm];
+  let band = bands[cell.band];
+  let throws = THROWS * (at + 1);
+  let rank = cell.first + (f32(at) + thrown(cell.seed, throws + 3)) * cell.strip;
+  if (rank >= swarm.count) { return HIDDEN; }
+
+  let numbers = cell.low + cell.size * vec3f(
+    thrown(cell.seed, throws), thrown(cell.seed, throws + 1), thrown(cell.seed, throws + 2));
+  var place = place_of(swarm, numbers);
+  if (swarm.sort == 2) {
+    place = gathered(swarm, place, thrown(cell.seed, throws + 6), thrown(cell.seed, throws + 7));
+    if (dot(place, place) > 1) { return HIDDEN; }
+  }
+  // Whole numbers are taken from each other without a loss, and no compiler may put this in another order.
+  let way = vec3f(vec3i(place * GRID) - band.eye_steps) / GRID - band.eye_rest;
+  let away = -dot(way, band.toward);
+  if (away <= 0) { return HIDDEN; }
+  let on = vec2f(dot(way, band.right), dot(way, band.up)) / (picture.perspective * away) / picture.reach;
+  if (any(abs(on) > vec2f(1.1))) { return HIDDEN; }
+
+  var light = swarm.brightest * pow(rank + 1, swarm.falls) / dot(way, way);
+  if (swarm.arms > 0) { light *= arms(swarm, place, band.arms_ahead); }
+  // Each comes at a share of its own, and grows bright over the next hundredth of all.
+  light *= saturate((swarm.share * 1.01 - thrown(cell.seed, throws + 5)) * 100);
+  // What is fainter than this belongs to the glow.
+  light *= smoothstep(picture.faintest, 2 * picture.faintest, light);
+  if (light <= 0) { return HIDDEN; }
+  let colour = colour_at(swarm, thrown(cell.seed, throws + 4));
+  var star = Star(on, away, packed(colour * light * swarm.strength), 0, 0, 0);
+  if (swarm.wide > 0) {
+    star.radius = swarm.wide * pow(rank + 1, swarm.narrows) / (picture.perspective * away);
+    let up = axis(thrown(cell.seed, throws + 8), thrown(cell.seed, throws + 9));
+    let seen_up = vec3f(dot(up, band.right), dot(up, band.up), dot(up, band.toward));
+    star.lean = pack2x16unorm(vec2f(atan2(seen_up.y, seen_up.x) / TURN + 0.5, abs(seen_up.z)));
+    star.own = seed_in(cell.seed, throws + 10);
+  }
+  return star;
+}
+
+// A direction, every one as likely as any other.
+fn axis(high: f32, round: f32) -> vec3f {
+  let up = 2 * high - 1;
+  return vec3f(sqrt(1 - up * up) * round_by(round), up);
+}
+
+fn colour_at(swarm: Swarm, share: f32) -> vec3f {
+  let step = share * 3;
+  let below = min(u32(step), 2);
+  return mix(swarm.colours[below].rgb, swarm.colours[below + 1].rgb, step - f32(below));
+}
+
+// How bright the light of the arms makes a place in a disc.
+fn arms(swarm: Swarm, place: vec3f, ahead: f32) -> f32 {
+  let steps = log(max(length(place.xy), 1e-6) / swarm.crossing);
+  let round = atan2(place.y, place.x) / TURN - ahead + swarm.winding * steps;
+  return arm_light(swarm.arms, swarm.gap, round, steps);
+}
+
+// How bright the arms are at a place: a crest for each of them, and a weaker one between every two further out. They
+// fade out toward the middle, and none is quite even.
+fn arm_light(number: f32, gap: f32, round: f32, steps: f32) -> f32 {
+  let uneven = 0.018 * sin(TURN * (3 * round + 0.9 * steps)) + 0.012 * sin(TURN * (7 * round - 1.7 * steps) + 2);
+  let phase = TURN * number * (round + uneven);
+  let crest = exp(2.6 * (cos(phase) - 1));
+  let between = 0.45 * smoothstep(0.0, 0.9, steps) * exp(4 * (cos(phase + 0.5 * TURN + 0.8 * steps) - 1));
+  let shows = smoothstep(-2.2, -0.7, steps);
+  return 1 - gap * shows * (1 - min(crest + between, 1));
+}
+
+// The place that three numbers from 0 to 1 lead to, as `contract/laws.ts` says.
+fn place_of(swarm: Swarm, numbers: vec3f) -> vec3f {
+  let across = 2 * numbers.z - 1;
+  switch swarm.sort {
+    case 0: {
+      var out = pow(numbers.x, 1 / 3.0);
+      if (swarm.core > 0) {
+        let v = sqrt(numbers.x / (1 + sqrt(1 - numbers.x)));
+        out = swarm.core * v / (1 + swarm.core - v);
+      }
+      return vec3f(out * sqrt(1 - across * across) * round_by(numbers.y), out * across);
+    }
+    case 1: {
+      let inner = swarm.hole * swarm.hole;
+      var square = inner + numbers.x * (1 - inner);
+      if (swarm.core > 0) {
+        let fall = swarm.core * swarm.core;
+        let first = inner * ((1 + fall) * (1 + fall) / (inner + fall) - fall);
+        let share = first + numbers.x * (1 - first);
+        let both = 1 + 2 * fall - share;
+        square = 2 * share * fall / (both + sqrt(max(0, both * both - 4 * fall * fall * share)));
+      }
+      let up = across * HALFWAY_UP;
+      return vec3f(sqrt(square) * round_by(numbers.y), swarm.high * up / sqrt(1 - up * up));
+    }
+    default: { return 2 * numbers - 1; }
+  }
+}
+
+const HIGHEST = 10.0;
+const HALFWAY_UP = 0.9950371902099893;
+
+fn round_by(share: f32) -> vec2f {
+  return vec2f(cos(TURN * share), sin(TURN * share));
+}
+
+const LARGER = 0.7;
+const BENT = 0.22;
+const FURTHEST = 0.9;
+const IN_SHEETS = 0.3;
+const IN_THREADS = 0.42;
+const IN_KNOTS = 0.2;
+
+// Where something comes to lie in a web, as `contract/webs.ts` says.
+fn gathered(swarm: Swarm, start: vec3f, where_to: f32, behind: f32) -> vec3f {
+  return start + swarm.voids * (1 - 0.55 * behind * behind) * way_into(swarm.seed, bent(start / swarm.voids), where_to);
+}
+
+fn bent(place: vec3f) -> vec3f {
+  let one = place.yzx;
+  let other = place.zxy;
+  return place + BENT * (sin(1.1 * one + 0.7 * other) + 0.6 * sin(2.3 * other - 1.7 * one));
+}
+
+fn way_into(seed: u32, place: vec3f, where_to: f32) -> vec3f {
+  if (where_to >= IN_SHEETS + IN_THREADS + IN_KNOTS) { return vec3f(); }
+  // The ways to the middles of the four nearest empty places, with the square of each.
+  var near = array<vec4f, 4>(vec4f(1e9), vec4f(1e9), vec4f(1e9), vec4f(1e9));
+  let cube = floor(place);
+  for (var x = -1; x <= 1; x += 1) {
+    for (var y = -1; y <= 1; y += 1) {
+      for (var z = -1; z <= 1; z += 1) {
+        let at = vec3i(cube) + vec3i(x, y, z);
+        let own = seed_in(seed_in(seed_in(seed, bitcast<u32>(at.x)), bitcast<u32>(at.y)), bitcast<u32>(at.z));
+        let way = vec3f(at) - place + vec3f(thrown(own, 0), thrown(own, 1), thrown(own, 2));
+        var one = vec4f(way, dot(way, way) - LARGER * thrown(own, 3));
+        for (var place_among = 0; place_among < 4; place_among += 1) {
+          if (one.w < near[place_among].w) {
+            let further = near[place_among];
+            near[place_among] = one;
+            one = further;
+          }
+        }
+      }
+    }
+  }
+  let a = near[1].xyz - near[0].xyz;
+  let b = near[2].xyz - near[0].xyz;
+  let c = near[3].xyz - near[0].xyz;
+  let far = (vec3f(near[1].w, near[2].w, near[3].w) - near[0].w) / 2;
+  let sheet = a * (far.x / dot(a, a));
+  if (where_to < IN_SHEETS) { return kept(sheet, vec3f()); }
+  let flat_to = cross(a, b);
+  let thread = (far.x * cross(b, flat_to) + far.y * cross(flat_to, a)) / dot(flat_to, flat_to);
+  if (where_to < IN_SHEETS + IN_THREADS) { return kept(thread, sheet); }
+  let knot = (far.x * cross(b, c) + far.y * cross(c, a) + far.z * flat_to) / dot(flat_to, c);
+  return kept(knot, thread);
+}
+
+fn kept(way: vec3f, instead: vec3f) -> vec3f {
+  let most = FURTHEST * FURTHEST;
+  if (dot(way, way) <= most) { return way; }
+  return select(vec3f(), instead, dot(instead, instead) <= most);
+}
+
+// As `contract/seeds.ts` says.
+fn seed_in(seed: u32, part: u32) -> u32 {
+  var bits = seed + (part + 1) * 0x9e3779b9u;
+  bits = (bits ^ (bits >> 16)) * 0x21f0aaadu;
+  bits = (bits ^ (bits >> 15)) * 0x735a2d97u;
+  return bits ^ (bits >> 15);
+}
+
+fn thrown(seed: u32, at: u32) -> f32 {
+  return f32(seed_in(seed, at) >> 8) / 16777216.0;
+}
+
+// Three amounts of light in 32 bits: nine for each, and five for how large all of them are.
+fn packed(light: vec3f) -> u32 {
+  let most = max(max(light.r, light.g), max(light.b, 1e-7));
+  let size = clamp(i32(ceil(log2(most))), -15, 16);
+  let parts = vec3u(clamp(light * exp2(f32(9 - size)), vec3f(0), vec3f(511)));
+  return parts.r | (parts.g << 9) | (parts.b << 18) | (u32(size + 15) << 27);
+}

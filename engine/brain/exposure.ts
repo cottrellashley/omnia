@@ -1,0 +1,183 @@
+import type { Range } from '../../contract/amounts.ts';
+import { coverAt, type Law, measured, shareBelow } from '../../contract/laws.ts';
+import { FAINTEST, skyOf } from '../plan/space.ts';
+import { lengthOf, type Vector } from './vectors.ts';
+
+/*
+ * How bright the lights of space are drawn.
+ *
+ * An eye gets used to what it sees, and so does a picture. It shows as many stars as look well, whether they are the
+ * suns round a planet or all the galaxies there are. So there is one number for a picture: how bright a light of one watt
+ * is drawn that is one metre away. It follows from where the eye stands, and never from which way it looks. So nothing
+ * grows brighter or darker while a picture is turned.
+ */
+
+/** Something that shines in a picture, whether it is a great many things or a gas. */
+export interface Shining {
+  readonly law: Law;
+  /** The radius of its spread, in metres. */
+  readonly radius: number;
+  /** Where the eye stands, along its axes and in shares of its radius. */
+  readonly eye: Vector;
+  /** How much of it is drawn: the share that is there, and how strong. */
+  readonly shown: number;
+  /** All of its light, in watts. */
+  readonly watts: number;
+  /** What its members give, where it has any, and how many they are. */
+  readonly members?: { readonly watts: Range; readonly count: number };
+}
+
+/** How a picture takes in what the eye sees. */
+export interface Taken {
+  /** The pixels along its short side. */
+  readonly short: number;
+  readonly perspective: number;
+  /** The angle that it takes in, as a share of all that lies round the eye. */
+  readonly share: number;
+}
+
+/** So many points look well in a picture: stars, and what makes up a web, whose threads show only by a great many. */
+const STARS = 9000;
+const IN_WEB = 40_000;
+
+/** How bright a thing that fills the picture is drawn at the distance from its middle that half of it lies within. */
+const FULL = 1;
+
+/** How bright a light of one watt is drawn that is one metre away. Nothing shines where it is 0. */
+export function exposureOf(all: readonly Shining[], taken: Taken): number {
+  const counted = byCount(all, taken);
+  const dimmed = all.reduce((sum, one) => sum + glareOf(one, taken), counted === 0 ? 0 : 1 / counted);
+  return dimmed === 0 ? 0 : 1 / dimmed;
+}
+
+/** The members of a swarm that lie about as far from the eye as each other. */
+interface Shell {
+  /** How many of them there are, against how many look well in a picture. */
+  readonly much: number;
+  /** The exposure at which all of them are seen, as a logarithm. */
+  readonly all: number;
+  /** Each time that the exposure grows by a factor, so many times this factor more are seen. */
+  readonly grows: number;
+}
+
+/** The exposure at which a picture shows as many points as look well. */
+function byCount(all: readonly Shining[], taken: Taken): number {
+  const shells = all.flatMap((one) => shellsOf(one, taken));
+  const most = shells.reduce((sum, { much }) => sum + much, 0);
+  if (most === 0) return 0;
+  // Where there are too few of them for a picture, nearly all are shown.
+  const wanted = Math.min(1, NEARLY_ALL * most);
+  let [low, high] = [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
+  for (const { all, grows } of shells) {
+    low = Math.min(low, all - 40 / grows);
+    high = Math.max(high, all);
+  }
+  for (let step = 0; step < 40; step += 1) {
+    const middle = (low + high) / 2;
+    let seen = 0;
+    for (const { much, all, grows } of shells)
+      seen += middle >= all ? much : much * Math.exp(grows * (middle - all));
+    if (seen > wanted) high = middle;
+    else low = middle;
+  }
+  return Math.exp((low + high) / 2);
+}
+
+const NEARLY_ALL = 0.9;
+
+/** So many shells are laid round the eye. Each is so many times larger than the one before. */
+const SHELLS = 24;
+
+function shellsOf({ law, radius, eye, shown, members }: Shining, { share }: Taken): Shell[] {
+  if (!members || shown === 0) return [];
+  const { watts, count } = members;
+  const from = lengthOf(eye);
+  // Nearer than this there is hardly ever one.
+  const near = Math.max(from - 1, 0.1 * Math.cbrt(1 / count));
+  const wider = ((from + 1) / near) ** (1 / SHELLS);
+  const inPicture = share / (share + shareRound(from));
+  const much = (count * shown * inPicture) / (law.sort === 'web' ? IN_WEB : STARS);
+  const grows = watts.most > watts.least ? Math.log(count) / Math.log(watts.most / watts.least) : AT_ONCE;
+  return Array.from({ length: SHELLS }, (_, at) => {
+    const inner = near * wider ** at;
+    const middle = inner * Math.sqrt(wider);
+    const held = shareAt(law, eye, from, middle) * inner * (wider - 1);
+    const all = Math.log((4 * Math.PI * FAINTEST * (middle * radius) ** 2) / watts.least);
+    return { much: much * held, all, grows };
+  });
+}
+
+/** Where all give the same, all of them come into sight nearly at once. */
+const AT_ONCE = 40;
+
+/** Which share of all that lies round the eye most of a ball takes, whose middle is so many of its radii away. */
+function shareRound(away: number): number {
+  return away <= 1 ? 1 - (away * away) / 2 : (1 - Math.sqrt(1 - 1 / (away * away))) / 2;
+}
+
+/** The share of all that lies at a distance from the eye, for each unit of that distance. */
+export function shareAt(law: Law, eye: Vector, from: number, away: number): number {
+  if (law.sort === 'disc') return shareInDisc(law, eye, away);
+  // All of it that lies at a distance from the middle is spread evenly over a sphere. The eye's own sphere cuts a ring out
+  // of each of those.
+  const core = law.sort === 'ball' ? law.core : 0;
+  const near = Math.max(from, 1e-6);
+  const within = heldBy(core, Math.min(1, near + away)) - heldBy(core, Math.min(1, Math.abs(near - away)));
+  return ((2 * Math.PI * away) / near) * within;
+}
+
+/** What comes together, from the middle of a ball outward, of its fullness times the distance from the middle. */
+function heldBy(core: number, distance: number): number {
+  if (core === 0) return (3 * distance * distance) / (8 * Math.PI);
+  const [u, wide] = [distance + core, (1 + core) ** 2];
+  const falls = -1 / (2 * u * u);
+  const inner = falls + (2 * core) / (3 * u ** 3) - core ** 2 / (4 * u ** 4);
+  return ((core * wide) / Math.PI) * (falls - wide * inner);
+}
+
+/** So many places are looked at on each circle in which a sphere round the eye cuts a disc. */
+const ON_CIRCLE = 8;
+
+function shareInDisc(law: Extract<Law, { sort: 'disc' }>, [x, y, z]: Vector, away: number): number {
+  const across = shareBelow(law, z + away) - shareBelow(law, z - away);
+  if (across <= 0) return 0;
+  const out = Math.hypot(x, y);
+  const level = Math.sqrt(Math.max(0, away * away - z * z));
+  // Only so much of the circle lies over the disc.
+  const [both, square] = [2 * out * level, out * out + level * level];
+  const outer =
+    both === 0 ? (square < 1 ? Math.PI : 0) : Math.acos(Math.min(1, Math.max(-1, (square - 1) / both)));
+  let sum = 0;
+  for (let at = 0; at < ON_CIRCLE; at += 1) {
+    const round = (outer * (at + 0.5)) / ON_CIRCLE;
+    sum += coverAt(law, square - both * Math.cos(round));
+  }
+  return 2 * away * across * outer * (sum / ON_CIRCLE);
+}
+
+/** How bright a thing is where it fills the picture, for each unit of exposure and against how bright it may be. */
+function glareOf({ law, radius, eye, shown, watts }: Shining, { short, perspective }: Taken): number {
+  if (law.sort === 'web' || watts === 0) return 0;
+  const over = heightOver(law, eye);
+  // Whoever stands in the middle of it sees its stars, and not a disc.
+  const outside = (over * over) / (over * over + 0.15 ** 2);
+  // Against half of the picture.
+  const wide = 2 / (perspective * lengthOf(eye));
+  const fills = (wide * wide) / (wide * wide + 0.25 ** 2);
+  const all = (watts * shown * skyOf(short, perspective)) / (4 * Math.PI * radius * radius);
+  return (outside * fills * all * thickOf(law)) / FULL;
+}
+
+/** How far the eye stands from a disc, or from the inner part of a ball, in radii. */
+function heightOver(law: Law, [x, y, z]: Vector): number {
+  if (law.sort !== 'disc') return Math.max(0, lengthOf([x, y, z]) - INNER);
+  return Math.hypot(z, Math.max(0, Math.hypot(x, y) - INNER));
+}
+
+const INNER = 0.7;
+
+/** How much of all lies behind a unit of the picture, at the distance from the middle that half of it lies within. */
+function thickOf(law: Law): number {
+  const half = measured(law, 0, 1 / 2);
+  return law.sort === 'disc' ? coverAt(law, half * half) : 0.12 / (half * half);
+}

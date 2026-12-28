@@ -1,3 +1,4 @@
+import { radiusOf } from '../../contract/laws.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Body } from '../../contract/parts.ts';
 import type { Place } from '../../contract/places.ts';
@@ -25,5 +26,6 @@ export function reachOf(block: Block, id: Id): number {
     // What lies on the ground lies on the ball, and that counts already.
     return distance === undefined ? 0 : distance + reachOf(block, child);
   });
-  return Math.max(ball ? largestRadius(ball) : 0, ...inside);
+  const strewn = [...block.swarms(id), ...block.clouds(id)].map(({ spread }) => radiusOf(spread));
+  return Math.max(ball ? largestRadius(ball) : 0, ...inside, ...strewn);
 }

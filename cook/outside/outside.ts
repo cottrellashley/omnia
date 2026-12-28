@@ -1,5 +1,6 @@
 import { tangent } from '../../contract/angles.ts';
 import { type Building, type RoofStyle, USUAL_PITCH } from '../../contract/buildings.ts';
+import type { Cloud } from '../../contract/clouds.ts';
 import type { Ground } from '../../contract/ground.ts';
 import type { LivesOutside } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
@@ -15,6 +16,7 @@ import type {
 import type { PageName } from '../../contract/pages.ts';
 import type { MapLayer, MapOnGlobe } from '../../contract/parts.ts';
 import type { Carrier } from '../../contract/places.ts';
+import type { Swarm } from '../../contract/swarms.ts';
 import type { Block, MapInBlock } from '../block.ts';
 import { circleRound } from '../globe/circle.ts';
 import { carriedBy } from '../map/keys.ts';
@@ -27,6 +29,7 @@ export function outsideOf(block: Block, id: Id): Outside {
   const [ball, orbit, cameFrom] = [block.ball(id), block.orbit(id), block.origins(id)];
   const ground = block.ground(id);
   const reach = ball ? 0 : reachOf(block, id);
+  const [swarms, clouds] = [block.swarms(id).map(withoutSources), block.clouds(id).map(withoutSources)];
   return {
     id,
     names,
@@ -43,8 +46,16 @@ export function outsideOf(block: Block, id: Id): Outside {
     ...(reach > 0 && { reach }),
     ...(orbit && { track: orbit }),
     maps: block.maps(id).map((map) => mapOutside(block, map)),
+    ...(swarms.length > 0 && { swarms }),
+    ...(clouds.length > 0 && { clouds }),
     ...(ground && { ground: groundOutside(block, ground) }),
   };
+}
+
+/** A swarm or a cloud as an outside holds it: all that it follows from, and not where anybody has it from. */
+function withoutSources<Part extends Swarm | Cloud>(part: Part) {
+  const { kind: _, of: __, evidence: ___, account: ____, ...rest } = part;
+  return rest;
 }
 
 function groundOutside(block: Block, ground: Ground): GroundOutside {

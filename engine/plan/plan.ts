@@ -1,3 +1,5 @@
+import type { Cloud } from '../../contract/clouds.ts';
+import type { Cell, Rule } from '../../contract/members.ts';
 import type { Id } from '../../contract/names.ts';
 import type { PageAddress, PageName } from '../../contract/pages.ts';
 import type { Light } from '../../contract/parts.ts';
@@ -43,6 +45,10 @@ export interface Plan {
   readonly shadows: readonly Shadow[];
   /** The globes that are drawn from tiles: two at most, from the middle of the picture outward. */
   readonly globes: readonly Globe[];
+  /** What is strewn round the things in the picture, such as the stars of a galaxy and its gas. The farthest comes first. */
+  readonly strewn: readonly Strewn[];
+  /** How bright a light of one watt is drawn that is one metre away. Nothing that is strewn shines where it is 0. */
+  readonly exposure: number;
   /** What the plan was made from, and what it draws. None of it may go out while the picture stands. */
   readonly restsOn: RestsOn;
   /**
@@ -266,6 +272,49 @@ export interface Shadow {
   readonly radius: number;
   /** How strong it falls: as strong as the body that throws it is drawn, before the eye comes too near to that. */
   readonly strength: number;
+}
+
+/** What is strewn round one thing: the swarms and the clouds that are a part of it. */
+export interface Strewn {
+  readonly of: Id;
+  /** The middle of that thing. */
+  readonly at: Spot;
+  /** Its axes, which keep still. */
+  readonly axes: AxesSeen;
+  /** How strong all of it is drawn: more than 0, and up to 1. */
+  readonly strength: number;
+  readonly swarms: readonly SwarmSeen[];
+  readonly clouds: readonly CloudSeen[];
+}
+
+interface Part {
+  /** Which of the swarms, or of the clouds, of that thing it is. */
+  readonly part: number;
+  /** The radius of what it is spread over. */
+  readonly radius: number;
+  /** How far its arms have gone round, in degrees. */
+  readonly arms: number;
+  /** The share of it that is there at the date. */
+  readonly there: number;
+}
+
+/** A great many things of one sort. Each is laid out on the chip, from the rule. */
+export interface SwarmSeen extends Part {
+  readonly rule: Rule;
+  /** How far each of its bands has gone round, in degrees, from the innermost out. */
+  readonly rounds: readonly number[];
+  /** Its cells of which the picture shows anything. */
+  readonly cells: readonly CellSeen[];
+}
+
+export interface CellSeen {
+  readonly cell: Cell;
+  /** How many of its members may be seen, from the greatest on. */
+  readonly members: number;
+}
+
+export interface CloudSeen extends Part {
+  readonly rule: Pick<Cloud, 'seed' | 'spread' | 'rags' | 'light' | 'dims'>;
 }
 
 export interface RestsOn {

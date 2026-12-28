@@ -1,0 +1,50 @@
+import type { AxesSeen, Spot } from './plan.ts';
+
+/*
+ * What the brain and the stage that draws deep space both go by: where the eye stands, how a point of light looks, and
+ * how much there is room for on the chip.
+ */
+
+/** So much of each has room on the chip in one picture. Members are laid out 64 at a time, which is one eighth of a cell. */
+export const ROOM = { things: 8, matters: 32, swarms: 16, bands: 256, cells: 4096, eighths: 8192 } as const;
+
+/** So many members are laid out together. */
+export const TOGETHER = 64;
+
+/** The least light that a point needs to be seen, where 1 is the light of one whose middle is white. */
+export const FAINTEST = 0.05;
+
+/** How far the core of a point reaches, in pixels of a picture that is 720 pixels high. It is never less than one half. */
+const CORE = 0.6;
+const LEAST_CORE = 0.5;
+
+/** How bright the glare is in the middle of a point, against its core, and how far it reaches in reaches of the core. */
+export const GLARE = { bright: 0.012, reach: 2.6 } as const;
+
+/** How far the core of a point reaches, in pixels, where the short side of the picture has so many of them. */
+export function coreOf(short: number): number {
+  return Math.max(LEAST_CORE, (CORE * short) / 720);
+}
+
+/**
+ * How bright an evenly lit sky is drawn, against a point. Both send the same light through a unit at the eye: the point
+ * all of it, and the sky from all round.
+ */
+export function skyOf(short: number, perspective: number): number {
+  const core = coreOf(short);
+  // The light that a point gives to all pixels together, against that of its middle.
+  const all = 2 * Math.PI * core * core * (1 + GLARE.bright * GLARE.reach * GLARE.reach);
+  return all * (perspective / short) ** 2;
+}
+
+/** Where the eye stands, along some axes that lie round a spot, and in shares of a radius. */
+export function eyeFrom(
+  axes: AxesSeen,
+  [right, up, toward]: Spot,
+  radius: number,
+  perspective: number,
+): Spot {
+  const away = 1 / perspective - toward;
+  const along = (axis: Spot) => (axis[2] * away - axis[0] * right - axis[1] * up) / radius;
+  return [along(axes[0]), along(axes[1]), along(axes[2])];
+}
