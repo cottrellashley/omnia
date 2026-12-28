@@ -16,12 +16,13 @@ override FACES_A_SLOT: u32;
 // What patterns are made of. Only `brick` is read here.
 @group(0) @binding(6) var round_again: sampler;
 @group(0) @binding(7) var brick: texture_3d<f32>;
-@group(0) @binding(8) var ranges: texture_3d<f32>;
-@group(0) @binding(9) var cells: texture_3d<f32>;
 // What covers the ground, as `cover.wgsl` in the kit reads it.
-@group(0) @binding(10) var cover_colours: texture_2d<f32>;
-@group(0) @binding(11) var cover_rest: texture_2d<f32>;
-@group(0) @binding(12) var cover_between: sampler;
+@group(0) @binding(8) var cover_colours: texture_2d<f32>;
+@group(0) @binding(9) var cover_rest: texture_2d<f32>;
+@group(0) @binding(10) var cover_between: sampler;
+// The noise names these two as well. Nothing here reads them, so nothing is bound to them.
+@group(0) @binding(11) var ranges: texture_3d<f32>;
+@group(0) @binding(12) var cells: texture_3d<f32>;
 
 struct Drawn {
   @builtin(position) at: vec4f,
