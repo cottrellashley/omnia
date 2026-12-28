@@ -50,7 +50,9 @@ fn draw_ink(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
   let round = round_the_nearer(here, pixel.xy, wide, depth);
   if here.thing < ON_GROUND { return vec4f(vec3f(round.line * ink.strong), told_cut(round.cut)); }
   var line = 0.0;
-  if here.edge.far < ink.pen + 0.5 {
+  if is_rough(here) {
+    // Its sides do not meet in lines.
+  } else if here.edge.far < ink.pen + 0.5 {
     line = line_at_own_edge(here, pixel.xy, wide);
   } else {
     line = line_at_foot(here, pixel.xy, wide);
@@ -65,7 +67,12 @@ fn piece_at(at: vec2f, wide: f32) -> Piece {
   let surface = unpacked(textureLoad(things, pixel, 0).r, textureLoad(rest, pixel, 0));
   let toward = toward_at(textureLoad(depths, pixel, 0), eye) / wide;
   let runs = vec2f(-surface.faces.x, surface.faces.y) / max(surface.faces.z, 0.04);
-  return Piece(surface.thing, surface.faces, toward, runs, edge_in(surface.spot.y));
+  let edge = edge_in(surface.spot.y);
+  return Piece(surface.thing, surface.faces, toward, select(runs, vec2f(0), (surface.thing & ROUGH) != 0), edge);
+}
+
+fn is_rough(piece: Piece) -> bool {
+  return (piece.thing & ROUGH) != 0;
 }
 
 // The line round everything that lies nearer to the eye than this pixel does. It lies beside the thing and not on it, so

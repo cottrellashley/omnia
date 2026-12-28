@@ -2,8 +2,10 @@ import type { Checked } from '../../../contract/checked.ts';
 import type { AddressOf, Entries } from '../../../contract/directory.ts';
 import { type Content, contentIn, directoryIn, unpacked } from '../../../contract/page-file.ts';
 import { TILT } from '../../../contract/tilt.ts';
+import { heightOfCrowd } from '../../../kit/looks/crowds.ts';
 import { type BuildingsForChip, buildingsForChip } from '../../../kit/templates/building/page.ts';
 import { coverForChip, type LayerOnPage } from '../../../kit/templates/cover/chip.ts';
+import { BYTES_A_ROW, type CrowdsOnPage, crowdsForChip } from '../../../kit/templates/crowd/chip.ts';
 import type { Form } from './fetcher.ts';
 import { PageFailed } from './source.ts';
 
@@ -12,10 +14,12 @@ import { PageFailed } from './source.ts';
  * it for a page that draws by itself.
  */
 export interface StaysPage extends Extract<Content, { readonly stays: unknown }> {
-  /** Behind the faces stand the rows of the cover. */
+  /** Behind the faces stand the rows of the cover, and behind those the rows of the crowds. */
   readonly buildings: BuildingsForChip;
   /** What the page holds of each layer of the ground, from the lowest up. */
   readonly cover: readonly LayerOnPage[];
+  /** What it holds of trees, cars and all else that is there by the many, and how many rows stand before all of that. */
+  readonly crowds: CrowdsOnPage & { readonly behind: number };
 }
 
 /** A page of the cook, taken apart: what a page of content holds, or what one of the directory says. */
@@ -55,23 +59,42 @@ export async function opened(file: Uint8Array<ArrayBuffer>, name: string): Promi
 }
 
 /**
- * Makes the faces of all buildings of a page, and the rows of its cover. That takes a while, so it is done here, where no
- * picture waits for it. A page is never so full that both together would not fit into the slot of its faces.
+ * Makes the faces of all buildings of a page, the rows of its cover and those of its crowds. That takes a while, so it is
+ * done here, where no picture waits for it. A page is never so full that all of them together would not fit into the slot
+ * of its faces.
  */
 function withFaces(content: Content): Exclude<CookedPage, { readonly entries: unknown }> {
   if (!('stays' in content)) return content;
   const buildings = buildingsForChip(content.stays, FACING);
-  const { rows, layers } = coverForChip(content.stays);
-  const faces = joined(buildings.faces, rows);
-  return { ...content, buildings: { ...buildings, faces }, cover: layers };
+  const cover = coverForChip(content.stays);
+  const { rows, ...crowds } = crowdsForChip(content.stays, heightOfCrowd);
+  const before = buildings.faces.length + cover.rows.length;
+  // Some of the crowds take two rows, and have to begin at an even one.
+  const behind = rows.length > 0 ? 2 * Math.ceil(before / BYTES_A_ROW / 2) : 0;
+  const faces = laidOut(
+    [0, buildings.faces],
+    [buildings.faces.length, cover.rows],
+    [behind * BYTES_A_ROW, rows],
+  );
+  return {
+    ...content,
+    buildings: { ...buildings, faces },
+    cover: cover.layers,
+    crowds: { ...crowds, behind },
+  };
 }
 
-function joined(one: Uint8Array<ArrayBuffer>, other: Uint8Array<ArrayBuffer>): Uint8Array<ArrayBuffer> {
-  if (other.length === 0) return one;
-  const both = new Uint8Array(one.length + other.length);
-  both.set(one);
-  both.set(other, one.length);
-  return both;
+/** Some bytes, each from its own place on. */
+function laidOut(
+  ...all: readonly (readonly [at: number, bytes: Uint8Array<ArrayBuffer>])[]
+): Uint8Array<ArrayBuffer> {
+  const [first, ...others] = all.filter(([, { length }]) => length > 0);
+  if (!first) return new Uint8Array(0);
+  if (others.length === 0 && first[0] === 0) return first[1];
+  const [lastAt, last] = others.at(-1) ?? first;
+  const whole = new Uint8Array(lastAt + last.length);
+  for (const [at, bytes] of [first, ...others]) whole.set(bytes, at);
+  return whole;
 }
 
 /** What of a page goes to the chip: grids, a picture, heights, or the table of what stands on the ground with all that draws it. */

@@ -86,6 +86,8 @@ The second command folds every drawn sheet of a world into one file that is abou
 
 `tools/gather` turns the open map data of a place into recipes: how high its ground lies, what covers it, and its buildings. It is written in Python and names no place. The top of `tools/gather/gather.py` says how to run it, and what the folder with the raw files has to hold. `python tools/gather/test_gather.py` tests it. The one command does not, because it would need more to be set up.
 
+It also says where the trees, cars, lamps, boats and people of the place are. These are the `crowds` of its ground. Each tree has a place of its own, and all the others are laid out by rule along streets and shores. To find the trees by their crowns, put `chm.npz` beside `place.json`: a grid `a` with the height of whatever grows, in metres, over the box of the place, its first row in the north. Without it the ground has only the trees that the map knows. Run `python tools/gather/gather.py /path/to/raw /path/to/recipes --only crowds` to put new crowds into a `ground.json` that is there already. Nothing else in it changes.
+
 **Neither the raw data nor the recipes made out of it go into the repository.** What may be done with them depends on a licence that the owner has not chosen yet.
 
 ### When buildings change

@@ -8,6 +8,7 @@ import type { Grid, Plan, Shown } from '../../../engine/plan/plan.ts';
 import { NATURAL, type Style } from '../../../engine/shared/finish.ts';
 import { shownAs } from '../../../engine/shared/picture.ts';
 import type { CoverOnPage } from '../../../engine/stages/ground/cover.ts';
+import type { CrowdsInSlot } from '../../../engine/stages/ground/crowds.ts';
 import type { FacesOfPage } from '../../../engine/stages/ground/faces.ts';
 
 /* Draws plans in a page that has no engine: on a chip of its own, from cooked pages that it fetches by their names. */
@@ -29,7 +30,7 @@ export interface Drawer {
 interface OnChip {
   readonly slots: readonly number[];
   readonly from: Slots;
-  readonly stays?: FacesOfPage & { readonly cover: CoverOnPage };
+  readonly stays?: FacesOfPage & { readonly cover: CoverOnPage; readonly crowds: CrowdsInSlot };
 }
 
 /** Opens a chip and builds all that draws. Pictures can go to the canvas, or to any texture of the same format. */
@@ -75,6 +76,7 @@ export async function openDrawer(
         stays: first,
         faces: (page) => here.get(page)?.stays,
         cover: (page) => here.get(page)?.stays?.cover,
+        crowds: (page) => here.get(page)?.stays?.crowds,
       };
     },
   };
@@ -120,13 +122,13 @@ function written(
     return put;
   }
   if (!('buildings' in page)) return undefined;
-  const { buildings, cover: layers } = page;
+  const { buildings, cover: layers, crowds } = page;
   const { seen, many, high } = buildings;
   const put = into(stays.slots);
   stays.write(put.slots[0] as number, page.stays.table);
   faces.write(put.slots[0] as number, buildings.faces);
   solids.write(put.slots[0] as number, buildings.solids);
-  return { ...put, stays: { seen, all: many, high, cover: { behind: many, layers } } };
+  return { ...put, stays: { seen, all: many, high, cover: { behind: many, layers }, crowds } };
 }
 
 /** Takes so many slots. Where too few are free, pages go out that this picture does not need. */

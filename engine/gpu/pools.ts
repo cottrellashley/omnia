@@ -255,6 +255,30 @@ export function makeCubeMap(
   });
 }
 
+/**
+ * Pictures of one size that the chip paints by itself, once, before the first picture. Each is a layer of one texture. Each
+ * of the smaller copies is half as large as the one before.
+ */
+export function makeBakedSheet(
+  chip: Chip,
+  name: string,
+  sheet: { readonly side: number; readonly layers: number; readonly copies: number },
+): GPUTexture {
+  const { side, layers, copies } = sheet;
+  const format = 'rgba8unorm';
+  let pixels = 0;
+  for (let copy = 0; copy <= copies; copy += 1) pixels += layers * Math.floor(side / 2 ** copy) ** 2;
+  hold(chip, name, pixels * BYTES_A_PIXEL[format]);
+  return chip.device.createTexture({
+    label: name,
+    size: [side, side, layers],
+    mipLevelCount: 1 + copies,
+    format,
+    usage:
+      GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
+  });
+}
+
 /** Writes down what the engine holds on the chip. */
 function hold({ held }: Chip, name: string, bytes: number): void {
   if (held.has(name)) throw new Error(`Two things on the chip are called "${name}". Give one another name.`);

@@ -22,6 +22,9 @@ struct Surface {
 }
 
 const ON_GROUND = 0x10000u;
+// It is made of many small parts, such as the leaves of a tree. No two of its pixels lie on one plane, so the ink goes by
+// how deep they lie alone.
+const ROUGH = 0x20000u;
 
 // The thing that something is, or that it stands on, by its number in the plan.
 fn thing_under(surface: Surface) -> u32 {
