@@ -6,7 +6,7 @@ import type { Chip } from '../gpu/chip.ts';
 import type { DrawPass } from '../gpu/passes.ts';
 import { makeBufferPool } from '../gpu/pools.ts';
 import { buildShader } from '../gpu/shaders.ts';
-import type { Lamp, Plan, Spot } from '../plan/plan.ts';
+import type { Ball, Lamp, Plan, Spot } from '../plan/plan.ts';
 import { toldOf } from '../plan/waiting.ts';
 import airCode from './air.wgsl?raw';
 import lightCode from './light.wgsl?raw';
@@ -15,12 +15,14 @@ import { LIGHT_FORMAT, type SharedPicture } from './picture.ts';
 /* The pass that works out light from the picture that the stages have filled. */
 
 /** The words of 4 bytes in each number of `light.wgsl`, and for how many of each there is room. */
-const [BODY, LAMP, SHADOW] = [16, 8, 8] as const;
+const [BODY, LAMP, SHADOW] = [20, 8, 8] as const;
 const [BODIES, LAMPS, SHADOWS] = [4096, 1024, 1024] as const;
 /** So many bodies are drawn with their air at once: those that fill the most of the picture. */
 const WITH_AIR = 8;
 /** A lamp that gives less than this share of the light on a body is left out. */
 const FAINT = 1 / 512;
+/** Light that comes and goes so often a second is still seen to do so, and at so many times only the mean of it is left. */
+const [SEEN, BLURRED] = [2, 3] as const;
 
 /** The numbers of the light in one picture. */
 export class LightNumbers {
@@ -42,8 +44,9 @@ export class LightNumbers {
       if (!ball) continue;
       const row = at * BODY;
       this.#bodies.set([...middle, radius], row);
-      const lamps = lampsOn(thing, middle, plan.lamps);
+      const lamps = overYears(lampsOn(thing, middle, plan.lamps), ball);
       this.#counts.set([this.#used.lamps, 0, this.#used.shadows, 0], row + 12);
+      this.#bodies.set([...ball.axes[2], meanOf(ball.rhythm?.days ?? 0)], row + 16);
       for (const lamp of lamps) this.#lamp(lamp, row);
       this.#shadowsOn(thing, lamps, plan, row);
       const air = airRound(ball.look, ball.from);
@@ -120,6 +123,41 @@ function lampsOn(thing: Id, middle: Spot, lamps: readonly Lamp[]): readonly Lamp
     const [red, green, blue] = colourOfWarmth(lamp.kelvin);
     return [{ of: lamp.thing, way, radius: lamp.radius, gives: [share * red, share * green, share * blue] }];
   });
+}
+
+/** How much is seen as the mean of it, of what comes and goes so often a second: from 0 to 1. */
+function meanOf(often: number): number {
+  const share = Math.min(1, Math.max(0, (often - SEEN) / (BLURRED - SEEN)));
+  return share * share * (3 - 2 * share);
+}
+
+/**
+ * The lamps of a body whose years fly by. Over a year a lamp stands now north of its equator and now south of it. Two
+ * lamps that stand at 0.7071 of the furthest that it goes, one on each side, give the ground the mean of all that.
+ */
+function overYears(lamps: readonly LampOn[], { rhythm, axes }: Ball): readonly LampOn[] {
+  const mean = meanOf(rhythm?.years ?? 0);
+  if (!rhythm || mean === 0) return lamps;
+  const height = rhythm.lean * Math.SQRT1_2;
+  const level = Math.sqrt(1 - height * height);
+  const [, , up] = axes;
+  return lamps.flatMap((lamp): LampOn[] => {
+    const [x, y, z] = lamp.way;
+    const far = Math.hypot(x, y, z);
+    const along = x * up[0] + y * up[1] + z * up[2];
+    const flat: Spot = [x - along * up[0], y - along * up[1], z - along * up[2]];
+    const wide = Math.hypot(...flat) || 1;
+    const standing = (side: 1 | -1): LampOn => {
+      const over = (axis: 0 | 1 | 2) => far * ((level * flat[axis]) / wide + side * height * up[axis]);
+      return { ...lamp, way: [over(0), over(1), over(2)], gives: dimmed(lamp.gives, mean / 2) };
+    };
+    const rest = mean < 1 ? [{ ...lamp, gives: dimmed(lamp.gives, 1 - mean) }] : [];
+    return [...rest, standing(1), standing(-1)];
+  });
+}
+
+function dimmed([red, green, blue]: Spot, share: number): Spot {
+  return [red * share, green * share, blue * share];
 }
 
 export interface LightPass {

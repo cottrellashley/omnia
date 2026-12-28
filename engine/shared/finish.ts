@@ -18,7 +18,7 @@ export interface Style {
 }
 
 /** No ink, and light as a camera has it. */
-export const NATURAL: Style = { ink: 0, line: 1.5, bright: 1.65 };
+export const NATURAL: Style = { ink: 0, line: 1.5, bright: 1.8 };
 
 export interface FinishPass {
   readonly pass: DrawPass;

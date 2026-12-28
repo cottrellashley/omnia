@@ -58,6 +58,7 @@ export function planOf({ width, height }: Window, shows: Partial<Plan>): Plan {
     release: 'made',
     window: { ...size, quality: { ...size, pictures: 60 }, beat: 0 },
     date: { day: 0, nanoseconds: 0 },
+    pace: 0,
     width: 1,
     chosen: { thing: 'block:made/first', state: 'there' },
     crossings: [],

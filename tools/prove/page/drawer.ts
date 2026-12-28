@@ -42,6 +42,8 @@ export async function openDrawer(
     style: { ...NATURAL, ...style },
     tell,
   });
+  // Else the first pictures would show a clear sky, and the clouds would come in over the next ones.
+  await drawing.whole();
   // The slots of each page, with the one that was asked for the longest ago at the front.
   const [tiles, looks] = [new Map<PageName, readonly number[]>(), new Map<PageName, readonly number[]>()];
   return {

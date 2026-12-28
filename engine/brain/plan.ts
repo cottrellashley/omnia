@@ -1,9 +1,11 @@
 import type { Id } from '../../contract/names.ts';
 import type { PageAddress, PageName } from '../../contract/pages.ts';
+import { inSeconds } from '../../contract/time/dates.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
 import type { Ball, Centre, Chosen, Crossing, Eye, Need, Plan } from '../plan/plan.ts';
 import { pagesOf } from './cuts.ts';
+import { paceOf } from './flow.ts';
 import { type BallSeen, type GlobesRead, globesRead } from './globe.ts';
 import { lightIn } from './light.ts';
 import { staysRead } from './lives.ts';
@@ -93,13 +95,15 @@ export function planOf(known: Known, view: View, window: Window): Plan {
   const halves = halvesOf(window);
   const read = globesRead(known, view, window, balls);
   const standing = staysRead(known, view, window, balls);
-  const things = thingsSeen(known, here, stand, view, halves, read);
+  const pace = inSeconds(paceOf(known, view));
+  const things = thingsSeen(known, here, stand, view, halves, read, pace);
   const drawnAsBall = new Set(things.flatMap(({ thing, ball }) => (ball ? [thing] : [])));
   const asked = pagesOfThings(known, view);
   return {
     release: view.release,
     window,
     date: view.date,
+    pace,
     width,
     chosen: chosenIn(stand, view),
     eye: eyeOf(stand),
@@ -145,6 +149,7 @@ function planOfNothing(known: Known, view: View, window: Window): Plan {
     release,
     window,
     date,
+    pace: 0,
     width,
     chosen: { thing: chosen, state: isNone ? 'not in the release' : 'not known yet' },
     crossings: [],

@@ -165,7 +165,10 @@ export function wire({
         isToldOfNone = true;
         throw new Error(`No release "${release}" lies at the address that was given.`);
       }
-      return held.takeNews();
+      const hasNews = held.takeNews();
+      if (!on?.hasMore) return hasNews;
+      drawn = undefined;
+      return true;
     },
     wayTo(id) {
       const known = held.known;
@@ -198,7 +201,7 @@ export function wire({
         ),
       });
       if (!plan.eye || (screen && !on)) return 'not here yet';
-      return isSettled(plan) ? 'all' : 'still coarse';
+      return isSettled(plan) && on?.isWhole !== false ? 'all' : 'still coarse';
     },
     moved(isOnTheMove, hasJumped) {
       isMoving = isOnTheMove;

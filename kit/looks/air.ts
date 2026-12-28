@@ -20,7 +20,7 @@ export const CLEAR_AIR: Air = {
   high: 0.0016,
   haze: 0.007,
   hazeHigh: 0.0005,
-  clouds: 0.5,
+  clouds: 1,
 };
 
 /** The thick and glowing air of a body that has not cooled yet. */

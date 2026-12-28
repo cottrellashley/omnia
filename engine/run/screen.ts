@@ -18,6 +18,10 @@ export interface Screen {
   readonly isHalved: boolean;
   /** Draws a plan. The page shows it at the end of this turn. */
   draw(plan: Plan, held: Held): void;
+  /** Whether the last picture had all that its looks are made of, such as clouds. */
+  readonly isWhole: boolean;
+  /** Whether the same plan would make another picture by now, because more of that is here. */
+  readonly hasMore: boolean;
 }
 
 /** For so many coarse looks there is room. They take 21 MiB. */
@@ -40,24 +44,30 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
   };
   const clock = clockFor(chip, (lasted, pixels) => ease.took(lasted, pixels, performance.now()));
   const first = drawnAt({ across: canvas.width, down: canvas.height });
-  const { pools, draw } = await buildDrawing(chip, {
+  const drawing = await buildDrawing(chip, {
     slots: { tiles: PLACES.tiles, looks: LOOKS, stays: PLACES.stays },
     format,
     first: { width: first.across, height: first.down },
     tell: clock.tell,
   });
   return {
-    pools,
+    pools: drawing.pools,
     drawnAt,
     get isHalved() {
       return ease.isHalved;
+    },
+    get isWhole() {
+      return drawing.isWhole;
+    },
+    get hasMore() {
+      return drawing.hasMore;
     },
     draw(plan, held) {
       const { across, down } = plan.window;
       // A canvas is wiped when it is given a size. The picture that follows fills it again before anybody sees that.
       if (canvas.width !== across) canvas.width = across;
       if (canvas.height !== down) canvas.height = down;
-      draw(plan, held, context.getCurrentTexture());
+      drawing.draw(plan, held, context.getCurrentTexture());
       const { quality } = plan.window;
       clock.drew(quality.across * quality.down);
     },

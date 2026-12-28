@@ -25,10 +25,10 @@ struct Ball {
   box: vec4f,
   // How strong it is drawn.
   strength: f32,
-  // How cloudy its sky is, from 0 to 1.
-  clouds: f32,
   // How much of its ground may be drawn: ALL of it, only WHAT_TILES_TELL, or nothing yet.
   told: u32,
+  // What lies in the sky over it.
+  @align(16) sky: Sky,
 }
 
 // The sheets of one layer: the first in the list, and how many.
@@ -91,6 +91,7 @@ struct Tile {
 @group(0) @binding(11) var brick: texture_3d<f32>;
 @group(0) @binding(12) var ranges: texture_3d<f32>;
 @group(0) @binding(13) var cells: texture_3d<f32>;
+@group(0) @binding(14) var sky_map: texture_cube<f32>;
 
 // How many slots of the two pools lie side by side in one layer of their textures.
 override TILES_ACROSS: u32;
@@ -219,8 +220,8 @@ fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) ->
   var skin = Skin(vec3f(0), 0, vec3f(0), 1, vec3f(0));
   // From the top down, so that no look is worked out that something else hides.
   var left = 1.0;
-  if balls[ball].clouds > 0 {
-    let over = clouds(Spot(up * axes, north, seen_at, square), balls[ball].clouds);
+  if balls[ball].sky.share > 0 {
+    let over = clouds(Spot(up * axes, north, seen_at, square), balls[ball].sky);
     skin = added(skin, over, axes, over.hides);
     left -= over.hides;
   }

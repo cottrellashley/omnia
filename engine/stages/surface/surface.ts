@@ -1,4 +1,5 @@
 import { piecesOfLooks } from '../../../kit/looks/looks.ts';
+import { CLOUDS } from '../../../kit/looks/sky.ts';
 import { CUBE, DEPTH_FORMAT, EYE, FILLED, FILLED_FORMATS, NEAR, NOISE } from '../../../kit/shaders/pieces.ts';
 import type { Chip } from '../../gpu/chip.ts';
 import { makeBufferPool } from '../../gpu/pools.ts';
@@ -15,8 +16,11 @@ import type { GridPools, GridsHeld } from './grids.ts';
  */
 
 export interface SurfaceStage {
-  /** Takes in the balls of a plan. They are drawn until the next plan comes. */
-  take(plan: Plan, sight: Sight, held: GridsHeld): void;
+  /**
+   * Takes in the balls of a plan. They are drawn until the next plan comes. Of their clouds only a share is shown, from 0
+   * to 1. It says whether there are any.
+   */
+  take(plan: Plan, sight: Sight, held: GridsHeld, clouds: number): boolean;
   draw(pass: GPURenderPassEncoder): void;
 }
 
@@ -27,7 +31,7 @@ export async function buildSurface(
   chip: Chip,
   sight: GPUBufferBinding,
   { tiles, looks }: GridPools,
-  bricks: readonly GPUTexture[],
+  { bricks, sky }: { readonly bricks: readonly GPUTexture[]; readonly sky: GPUTexture },
   only?: readonly string[],
 ): Promise<SurfaceStage> {
   const { device } = chip;
@@ -39,7 +43,7 @@ export async function buildSurface(
     return makeBufferPool(chip, names[at] ?? '', { slots: 1, bytes, usage: GPUBufferUsage.STORAGE });
   });
   const file = 'engine/stages/surface/balls.wgsl';
-  const pieces = [EYE, FILLED, CUBE, NEAR, NOISE, ...piecesOfLooks(only)];
+  const pieces = [EYE, FILLED, CUBE, NEAR, NOISE, CLOUDS, ...piecesOfLooks(only)];
   const module = await buildShader(chip, file, ballsCode, ...pieces);
   const all = { dimension: '2d-array' } as const;
   const resources = [
@@ -50,6 +54,7 @@ export async function buildSurface(
     device.createSampler(),
     device.createSampler({ ...ROUND_AGAIN, ...SMOOTH }),
     ...bricks.map((brick) => brick.createView()),
+    sky.createView({ dimension: 'cube' }),
   ];
   const [far, near] = await Promise.all(
     [false, true].map(async (isNear) => {
@@ -73,9 +78,10 @@ export async function buildSurface(
     }),
   );
   return {
-    take(plan, sight, held) {
-      numbers.take(plan, sight, held);
+    take(plan, sight, held, clouds) {
+      numbers.take(plan, sight, held, clouds);
       for (const [at, { written }] of lists.entries()) pools[at]?.write(0, written);
+      return numbers.isCloudy;
     },
     draw(pass) {
       const others = numbers.balls.count - numbers.near;

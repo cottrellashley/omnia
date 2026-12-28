@@ -1,13 +1,22 @@
 import { isThere } from '../../contract/time/life.ts';
 import type { View } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
-import { type Afar, type Ball, type OrbitSeen, SIGN, type Spot, type ThingSeen } from '../plan/plan.ts';
+import {
+  type Afar,
+  type Ball,
+  type OrbitSeen,
+  type Rhythm,
+  SIGN,
+  type Spot,
+  type ThingSeen,
+} from '../plan/plan.ts';
 import { type BallAt, lightOf } from './balls.ts';
 import { groundAxes, onCircle, sizeAt } from './fixed.ts';
 import type { BallSeen, GlobeRead, GlobesRead } from './globe.ts';
 import { layersShown, seenAxes } from './layers.ts';
 import { type BallLooked, looksOn } from './looks.ts';
 import { depthAt, type Extent, fromMiddle } from './perspective.ts';
+import { rhythmOf } from './rhythm.ts';
 import { goneInto, type Here } from './round.ts';
 import { type Halves, inShares, isCircleInPicture, isInPicture, isSignInPicture } from './shares.ts';
 import type { Stand } from './stand.ts';
@@ -85,7 +94,7 @@ export function ballsWithLooks(
   });
 }
 
-/** The things in the picture. */
+/** The things in the picture, while so many seconds of the block pass in a second of watching. */
 export function thingsSeen(
   known: Known,
   things: readonly Here[],
@@ -93,6 +102,7 @@ export function thingsSeen(
   view: View,
   halves: Halves,
   { globes }: GlobesRead,
+  pace: number,
 ): readonly ThingSeen[] {
   const { width, perspective } = stand;
   const { date } = view;
@@ -120,7 +130,9 @@ export function thingsSeen(
         strength,
         sign,
         rank: outside.rank,
-        ...(isBall && { ball: ballSeen(known, here, ball, stand, view, tiled) }),
+        ...(isBall && {
+          ball: ballSeen(known, here, ball, stand, view, tiled, rhythmOf(here, things, pace)),
+        }),
         ...(ball && !isBall && { afar: fromAfar(ball) }),
         marks: view.marks.flatMap(({ thing, style }) => (thing === outside.id ? [style] : [])),
       },
@@ -156,6 +168,7 @@ function ballSeen(
   stand: Stand,
   view: View,
   tiled: GlobeRead | undefined,
+  rhythm: Rhythm | undefined,
 ): Ball {
   const { outside, held } = here;
   const { material, state } = ball.phase;
@@ -168,6 +181,7 @@ function ballSeen(
     material,
     ...(state !== undefined && { state }),
     axes,
+    ...(rhythm && { rhythm }),
     areLooksHeld: looks !== undefined,
     layers: looks ?? [],
   };

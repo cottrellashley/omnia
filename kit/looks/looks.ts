@@ -2,7 +2,6 @@ import { type Air, airBetween, CLEAR_AIR, DEEP_HAZE, DUSTY_AIR, HAZE_OVER_CLOUD,
 import bandedGasCode from './banded-gas.wgsl?raw';
 import bareRockCode from './bare-rock.wgsl?raw';
 import blueGasCode from './blue-gas.wgsl?raw';
-import cloudsCode from './clouds.wgsl?raw';
 import dustCode from './dust.wgsl?raw';
 import hazyGasCode from './hazy-gas.wgsl?raw';
 import heightsCode from './heights.wgsl?raw';
@@ -102,7 +101,6 @@ ${cases.slice(1).join('\n')}
 `;
   return [
     { file: 'kit/looks/skin.wgsl', code: skinCode },
-    { file: 'kit/looks/clouds.wgsl', code: cloudsCode },
     ...looks.map(([name, { code }]) => ({ file: `kit/looks/${name.replaceAll(' ', '-')}.wgsl`, code })),
     { file: 'kit/looks/looks.ts', code },
   ];

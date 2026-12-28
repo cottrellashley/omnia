@@ -10,6 +10,10 @@ struct Body {
   // Its lamps and the shadows on it: the first in the list, and how many.
   lamps: vec2u,
   shadows: vec2u,
+  // The axis that its ground turns about, as the eye sees it.
+  axis: vec3f,
+  // How much of its days is seen as the mean of them, because they pass too fast: from 0 to 1.
+  even: f32,
 }
 
 struct Lamp {
@@ -42,7 +46,7 @@ struct Shadow {
 
 // Where no lamp reaches, the ground shows in a dim and cool light that comes from where the eye is, so hills still have a
 // shape at night. That is a convention, and no source gives it.
-const NIGHT = vec3f(0.024, 0.033, 0.05);
+const NIGHT = vec3f(0.016, 0.023, 0.036);
 // A parallel view has no place that the eye stands at. For the air it stands so many widths before what it looks at.
 const STANDS = 1.2;
 
@@ -57,7 +61,9 @@ fn light(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
   let thing = textureLoad(things, at, 0).r;
   let place = place_of(pixel.xy, eye);
   let way = way_at(place, eye);
+  // What a camera sees there, and the same spot as a drawing.
   var sum = vec3f(0);
+  var wash = vec3f(0);
   // How far the eye sees along this way, in widths.
   var far = 1e30;
   var cover = 0.0;
@@ -65,40 +71,58 @@ fn light(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
     let surface = unpacked(thing, textureLoad(rest, at, 0));
     far = -toward_at(textureLoad(depths, at, 0), eye);
     cover = surface.cover;
-    sum = given_by(surface, place, far);
-    if cover < 1 { sum += (1 - cover) * beyond(surface, pixel.xy, place, far); }
+    let own = given_by(surface, place, far);
+    sum = own.seen;
+    wash = own.drawn;
+    if cover < 1 {
+      let other = beyond(surface, pixel.xy, place, far);
+      sum += (1 - cover) * other.seen;
+      wash += (1 - cover) * other.drawn;
+    }
   }
   // Close to the ground the picture is drawn and no longer seen through air.
   if eye.drawn < 1 {
     for (var next = 1u; next <= with_air[0]; next += 1) {
-      sum = mix(behind_air(sum, with_air[next], thing, cover, place, way, far), sum, eye.drawn);
+      sum = behind_air(sum, with_air[next], thing, cover, place, way, far);
     }
   }
-  return vec4f(sum, 1);
+  if eye.drawn <= 0 { return vec4f(sum, 1); }
+  if eye.drawn >= 1 { return vec4f(wash, 1); }
+  // One goes over into the other by the roots of their light, because a screen and an eye tell light by about its root. By
+  // the light itself the brighter of the two would take the picture over at once.
+  let root = mix(sqrt(sum), sqrt(wash), eye.drawn);
+  return vec4f(root * root, 1);
+}
+
+// The light of one spot: as a camera sees it, and as a drawing has it.
+struct Given {
+  seen: vec3f,
+  drawn: vec3f,
 }
 
 // The light that comes from what a pixel holds, as far as that covers it.
-fn given_by(surface: Surface, place: vec2f, far: f32) -> vec3f {
+fn given_by(surface: Surface, place: vec2f, far: f32) -> Given {
   let way = way_at(place, eye);
   let point = vec3f(place, 0) + far * way;
-  var sum = vec3f(0);
-  if eye.drawn < 1 { sum = (1 - eye.drawn) * lit(surface, point, -normalize(way)); }
-  if eye.drawn > 0 { sum += eye.drawn * washed(surface, point); }
-  return surface.cover * sum;
+  var given = Given(vec3f(0), vec3f(0));
+  if eye.drawn < 1 { given.seen = surface.cover * lit(surface, point, -normalize(way)); }
+  if eye.drawn > 0 { given.drawn = surface.cover * washed(surface, point); }
+  return given;
 }
 
 // The light of what lies behind a thing, past its edge. A pixel holds one thing, so on an edge the rest of the pixel shows
 // what a pixel a little further out holds, if that lies further away. Without this a dark line runs round whatever stands
 // before something bright.
-fn beyond(surface: Surface, pixel: vec2f, place: vec2f, far: f32) -> vec3f {
+fn beyond(surface: Surface, pixel: vec2f, place: vec2f, far: f32) -> Given {
   let up = vec3f(place, 0) + far * way_at(place, eye) - bodies[surface.thing - 1].middle;
   let aside = (up.xy + eye.perspective * place * up.z) * vec2f(1, -1);
   // The least step that leaves the edge behind whichever way it goes, once it is cut to whole pixels.
   let next_to = pixel + 1.6 * aside / max(length(aside), 1e-30);
-  if any(next_to < vec2f(0)) || any(next_to >= eye.pixels) { return vec3f(0); }
+  let nothing = Given(vec3f(0), vec3f(0));
+  if any(next_to < vec2f(0)) || any(next_to >= eye.pixels) { return nothing; }
   let thing = textureLoad(things, vec2u(next_to), 0).r;
   let depth = textureLoad(depths, vec2u(next_to), 0);
-  if thing == 0 || thing == surface.thing || depth > depth_of(-far, eye) { return vec3f(0); }
+  if thing == 0 || thing == surface.thing || depth > depth_of(-far, eye) { return nothing; }
   let other = unpacked(thing, textureLoad(rest, vec2u(next_to), 0));
   return given_by(other, place_of(floor(next_to) + 0.5, eye), -toward_at(depth, eye));
 }
@@ -114,6 +138,7 @@ fn washed(surface: Surface, point: vec3f) -> vec3f {
   if body.lamps.y > 0 {
     let lamp = lamps[body.lamps.x];
     way = normalize(lamp.way - up * body.radius);
+    if body.even > 0 { way = normalize(mix(way, day_of(body, up, lamp).noon, body.even)); }
     glow = lamp.gives;
     if body.air.high > 0 { glow *= left_of_lamp(body.air, 1, max(dot(up, way), 0)); }
     glow /= max(max(glow.r, glow.g), max(glow.b, 0.0001));
@@ -145,24 +170,72 @@ fn lit(surface: Surface, point: vec3f, toward: vec3f) -> vec3f {
   var night = 1.0;
   for (var next = 0u; next < body.lamps.y; next += 1) {
     let lamp = lamps[body.lamps.x + next];
-    let way = normalize(lamp.way - up * body.radius);
-    let rise = dot(up, way);
-    var reaches = left_of_shadows(body, next, ground, lamp) * lamp.gives;
-    if body.air.high > 0 {
-      // Before the lamp comes up, the air over the ground is lit already. Air that only just gathers gives next to nothing.
-      let thick = 0.02 * saturate(body.air.scatters.g / 0.02) + 0.5 * (1 - exp(-3.5 * body.air.scatters));
-      let sky = thick * smoothstep(-0.12, 0.5, rise) * reaches;
-      sum += surface.colour * sky;
-      reaches *= left_of_lamp(body.air, 1, rise);
+    if body.even < 1 {
+      let way = normalize(lamp.way - up * body.radius);
+      let rise = dot(up, way);
+      var reaches = (1 - body.even) * left_of_shadows(body, next, ground, lamp) * lamp.gives;
+      if body.air.high > 0 {
+        sum += surface.colour * sky_over(body.air, rise) * reaches;
+        reaches *= left_of_lamp(body.air, 1, rise);
+      }
+      // A lamp has a size, so it does not go down all at once. Where there is air, clouds and hills stand in each other's
+      // light long before that.
+      let size = lamp.radius / length(lamp.way);
+      let is_up = mix(saturate(0.5 + rise / max(2 * size, 0.01)), smoothstep(-0.02, 0.16, rise), gathered(body.air));
+      sum += reaches * is_up * thrown_back(surface, way, toward, pixel);
+      night -= is_up * max(max(reaches.r, reaches.g), reaches.b);
     }
-    // A lamp has a size, so it does not go down all at once.
-    let size = lamp.radius / length(lamp.way);
-    let is_up = saturate(0.5 + rise / max(2 * size, 0.01));
-    sum += reaches * is_up * thrown_back(surface, way, toward, pixel);
-    night -= is_up * max(max(reaches.r, reaches.g), reaches.b);
+    if body.even > 0 {
+      let day = day_of(body, up, lamp);
+      var reaches = body.even * lamp.gives;
+      let rise = dot(up, day.mean) / max(day.long, 0.001);
+      if body.air.high > 0 {
+        sum += surface.colour * sky_over(body.air, rise) * day.long * reaches;
+        reaches *= left_of_lamp(body.air, 1, rise);
+      }
+      sum += reaches * surface.colour * max(dot(surface.faces, day.mean), 0);
+      night -= saturate(2 * day.long) * max(max(reaches.r, reaches.g), reaches.b);
+    }
   }
   let seen = max(dot(surface.faces, toward), 0);
   return sum + surface.colour * NIGHT * (0.25 + 0.75 * seen * seen) * saturate(night);
+}
+
+// How much light the sky over a spot gives, for a lamp that stands so high. Before it comes up, the air is lit already.
+fn sky_over(air: Air, rise: f32) -> vec3f {
+  return (0.02 * gathered(air) + 0.5 * (1 - exp(-3.5 * air.scatters))) * smoothstep(-0.12, 0.5, rise);
+}
+
+// Air that only just gathers round a body does next to nothing yet. This says how far it has come, from 0 to 1.
+fn gathered(air: Air) -> f32 {
+  return saturate(air.scatters.g / 0.02);
+}
+
+// A lamp as a spot of the ground has it in a whole day.
+struct Day {
+  // The way to the lamp at noon.
+  noon: vec3f,
+  // The mean over the day of the way to it while it is up.
+  mean: vec3f,
+  // For how much of the day it is up, from 0 to 1.
+  long: f32,
+}
+
+// While days fly by, no lamp is seen to go round. What is left of it is the sum of a day, and that is the same all along a
+// circle of latitude.
+fn day_of(body: Body, up: vec3f, lamp: Lamp) -> Day {
+  let way = normalize(lamp.way);
+  let north = dot(up, body.axis);
+  let out = normalize(up - north * body.axis + vec3f(0, 0, 1e-6));
+  // How far north of its equator the lamp stands over the body.
+  let height = clamp(dot(way, body.axis), -0.999, 0.999);
+  let level = sqrt(1 - height * height);
+  let noon = level * out + height * body.axis;
+  let far = sqrt(max(1 - north * north, 1e-6));
+  let half = acos(clamp(-north * height / (far * level), -1, 1));
+  // A mean day is three times as dim as its noon. The picture is made lighter, as a camera is set anew for it.
+  let mean = 0.8 * (sin(half) * level * out + half * height * body.axis);
+  return Day(noon, mean, half / 3.1415927);
 }
 
 // How much of the light that comes one way is thrown back another: evenly from what is rough, and as a shine from what
@@ -176,15 +249,15 @@ fn thrown_back(surface: Surface, way: vec3f, toward: vec3f, pixel: f32) -> vec3f
   // A smooth surface is taken as many small mirrors that lean each their own way, as waves do. This says how much. On a
   // small ball the ground itself turns within a pixel, and its mirrors with it.
   let sees = max(dot(faces, toward), 0.001);
-  let leans = max((1 - surface.gloss) * (1 - surface.gloss) * 1.6, 0.0004) + pixel * pixel / (6 * max(sees, 0.1));
+  let leans = max((1 - surface.gloss) * (1 - surface.gloss) * 0.45, 0.0004) + pixel * pixel / (6 * max(sees, 0.1));
   let half = normalize(way + toward);
   let square = max(dot(faces, half), 0.001);
   // Most of them lean a little, and some a good deal. So a shine has a bright heart, and a wide and faint ring round it.
   let steep = 1 / (square * square) - 1;
-  let turned = (0.72 * exp(-steep / leans) + 0.28 / 6 * exp(-steep / (6 * leans))) / (leans * pow(square, 4));
+  let turned = (0.86 * exp(-steep / leans) + 0.14 / 5 * exp(-steep / (5 * leans))) / (leans * pow(square, 4));
   // Two hundredths come back from water that is seen from straight above, and nearly all from water seen along its face.
   let mirror = 0.02 + 0.98 * pow(1 - max(dot(half, toward), 0), 5);
-  let shine = mirror * turned * not_hidden(falls, leans) * not_hidden(sees, leans) / (4 * sees);
+  let shine = 0.75 * mirror * turned * not_hidden(falls, leans) * not_hidden(sees, leans) / (4 * sees);
   // A mirror for the lamp would burn a white hole into the picture. So it comes near to a limit, as on a film.
   return even + shine / (1 + 0.5 * shine);
 }
@@ -252,7 +325,13 @@ fn behind_air(sum: vec3f, which: u32, thing: u32, cover: f32, place: vec2f, way:
   var left = vec3f(1);
   for (var next = 0u; next < body.lamps.y; next += 1) {
     let lamp = lamps[body.lamps.x + next];
-    let to_lamp = normalize(lamp.way);
+    var to_lamp = normalize(lamp.way);
+    if body.even > 0 {
+      // While days fly by, the lamp stands over each place as at its noon.
+      let there = select(closest, min(apart, 1) * aside + max(ends, stands) * onward, is_ground);
+      let noon = day_of(body, normalize(there), lamp).noon;
+      to_lamp = normalize(mix(to_lamp, noon, body.even));
+    }
     if is_ground {
       var comes = vec4f(0);
       var goes_on = vec3f(0);

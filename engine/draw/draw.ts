@@ -9,6 +9,7 @@ import { buildFinish, NATURAL, type Style } from '../shared/finish.ts';
 import { bakeHills } from '../shared/hills.ts';
 import { buildLight } from '../shared/light.ts';
 import { LIGHT_FORMAT, makeSharedPicture, type Size, shownAs } from '../shared/picture.ts';
+import { SkyMap } from '../shared/sky.ts';
 import { type GridPools, type GridsHeld, makeGridPools } from '../stages/surface/grids.ts';
 import { buildSurface } from '../stages/surface/surface.ts';
 import { buildSystem } from '../stages/system/system.ts';
@@ -19,6 +20,12 @@ export interface Drawing {
   readonly pools: Pools;
   /** Draws a plan on a texture, such as the one that a canvas is about to show. */
   draw(plan: Plan, held: Held, screen: GPUTexture): void;
+  /** Whether the last picture had all that its looks are made of. Until that has come it lacks something, such as clouds. */
+  readonly isWhole: boolean;
+  /** Whether the same plan would make another picture by now, because more of that is here. */
+  readonly hasMore: boolean;
+  /** Waits for all that the last picture lacked. The next one has it at once. */
+  whole(): Promise<void>;
 }
 
 /** Where the pages that plans name are put on the chip. */
@@ -62,11 +69,14 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     bytes: SIGHT_BYTES,
     usage: GPUBufferUsage.UNIFORM,
   });
+  const sky = new SkyMap(chip);
   let picture = makeSharedPicture(chip, roomFor(first));
   let drawn: readonly [number, number] = [first.width, first.height];
 
   const [surface, light, system, finish] = await Promise.all([
-    bakeHills(chip).then((bricks) => buildSurface(chip, sights.at(0), pools, bricks, looks)),
+    bakeHills(chip).then((bricks) =>
+      buildSurface(chip, sights.at(0), pools, { bricks, sky: sky.map }, looks),
+    ),
     buildLight(chip, sights.at(0), () => drawn),
     buildSystem(chip, {
       below: sights.at(0),
@@ -112,6 +122,13 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
 
   return {
     pools,
+    get isWhole() {
+      return sky.isWhole;
+    },
+    get hasMore() {
+      return sky.hasMore;
+    },
+    whole: () => sky.whole(),
     draw(plan, held, screen) {
       const { across, down } = plan.window.quality;
       makeRoomFor({ width: across, height: down });
@@ -120,7 +137,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       const onScreen = sightOf(plan, [screen.width, screen.height]);
       sights.write(0, numbersOf(sight));
       sights.write(1, numbersOf(onScreen));
-      surface.take(plan, sight, held);
+      if (surface.take(plan, sight, held, sky.next())) sky.want();
       light.take(plan);
       system.take(plan, onScreen);
       finish.take(style, drawn, [screen.width, screen.height], sight.drawn);

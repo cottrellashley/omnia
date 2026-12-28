@@ -30,6 +30,11 @@ export interface Plan {
   /** The date that the picture shows. The page may tell it. The chip gets no date. */
   readonly date: ExactDate;
   /**
+   * How many seconds of the block pass in a second of watching. It is 0 while time stands still, and less than 0 where it
+   * runs back. What comes and goes too fast to be seen is drawn as the mean of it.
+   */
+  readonly pace: number;
+  /**
    * What the short side of the picture takes in at its middle, in metres. After a click it can be another one than that of
    * the view, which counts at the chosen thing.
    */
@@ -166,6 +171,8 @@ export interface Ball {
   readonly state?: string;
   /** The axes of its ground. */
   readonly axes: AxesSeen;
+  /** How fast its days and its years go by. It is left out while time stands still, and where the body has neither. */
+  readonly rhythm?: Rhythm;
   /**
    * The light that it gives at the date. It shines by that also where it is none of the lamps, which are the brightest few.
    * It is left out where the body gives none.
@@ -179,6 +186,19 @@ export interface Ball {
   readonly areLooksHeld: boolean;
   /** The coarse looks of the layers on its ground, from the lowest up. Where tiles cover all of it, they are left out. */
   readonly layers: readonly LookSeen[];
+}
+
+/**
+ * How fast the days and the years of a body go by. From some pace on, the light that they bring comes and goes too fast to be
+ * seen, and the mean of it is drawn.
+ */
+export interface Rhythm {
+  /** So many of its days pass in a second of watching. */
+  readonly days: number;
+  /** So many of its years. */
+  readonly years: number;
+  /** How far its axis leans over against the circle that it goes round on, as a sine. That is what gives it seasons. */
+  readonly lean: number;
 }
 
 /** What is seen of a body from so far off that it is no more than a point: the colour of its look, and its light. */

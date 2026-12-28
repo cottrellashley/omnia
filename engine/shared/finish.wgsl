@@ -58,7 +58,7 @@ fn thing_at(at: vec2f) -> u32 {
 
 // What is dark is shown a little darker than it is, as a film does. Colours grow deeper by that, and what is bright stays.
 fn deepened(light: vec3f) -> vec3f {
-  return light * (light + 0.006) / (light + 0.02);
+  return light * (light + 0.01) / (light + 0.02);
 }
 
 // Bright light comes near to white and never reaches it, and what is not so bright stays as it is. The colour of the
