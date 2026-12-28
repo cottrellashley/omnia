@@ -10,6 +10,8 @@ export interface Route {
   /** At each of these widths time runs in each of these ways, for some seconds. */
   readonly running: readonly { readonly width: number; readonly paces: readonly string[] }[];
   readonly secondsOfRunning: number;
+  /** The date from which time runs. */
+  readonly runningFrom: string;
   /** The dates that are jumped to and from, one after the other, at the width of the first view. */
   readonly dates: readonly string[];
   /** The widths that are jumped to by a link, one after the other. */
@@ -31,6 +33,7 @@ export const WHOLE: Route = {
     { width: 1e21, paces: ['1 million years on each second', '100 million years back each second'] },
   ],
   secondsOfRunning: 3,
+  runningFrom: '2020-06-01',
   dates: ['1900', '-20000', '-66000000', '-250000000', '-4000000000', '-13000000000', '2026-12-30'],
   widths: [5e3, 1e21, 50, 3e6, 3e11, 100, 8.8e26, 2.2e7],
 };
@@ -41,6 +44,7 @@ export const SHORT: Route = {
   narrowest: 1e6,
   running: [{ width: 2.2e7, paces: ['1 year back each second'] }],
   secondsOfRunning: 1,
+  runningFrom: '2020-06-01',
   dates: ['1900', '2026-12-30'],
   widths: [3e5],
 };

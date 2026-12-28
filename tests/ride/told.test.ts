@@ -15,14 +15,26 @@ function shown(
   }));
 }
 
-const nothing: Gathered = { heard: [], turns: [], chip: [], files: [], room: [], said: [] };
+const nothing: Gathered = {
+  heard: [],
+  turns: [],
+  chip: [],
+  files: [],
+  room: [],
+  page: [],
+  engine: [],
+  said: [],
+};
 
 test('a leg tells of its longest gap, where that was, and how many pictures were left out', () => {
-  const told = toldOf('In', {
+  const told = toldOf('In', 990, {
     ...nothing,
-    heard: shown([1000, 7, 80], [1016, 8, 40, 'still coarse'], [1066, 11, 20], [1083, 12, 10]),
+    // The first is from before the leg, and the gap after it is nobody's.
+    heard: shown([100, 1, 80], [1000, 7, 80], [1016, 8, 40, 'still coarse'], [1066, 11, 20], [1083, 12, 10]),
+    page: [[900], [995], [1011], [1080]],
+    engine: [[1000], [1016], [1032]],
     turns: [
-      [1000, 2],
+      [995, 2],
       [1016, 4],
     ],
     files: [
@@ -36,6 +48,7 @@ test('a leg tells of its longest gap, where that was, and how many pictures were
     ],
   });
   expect(told).toMatchObject({ pictures: 4, seconds: 0.083, leftOut: 2, worstAt: 20, coarse: 0.25 });
+  expect(told).toMatchObject({ answered: 10, pageHeld: 69, engineHeld: 16 });
   expect(told?.gap).toMatchObject({ middle: 17, most: 50 });
   expect(told?.thread).toMatchObject({ middle: 2, most: 4 });
   expect(told?.chip).toBeUndefined();
@@ -43,8 +56,8 @@ test('a leg tells of its longest gap, where that was, and how many pictures were
 });
 
 test('a leg with fewer than two pictures tells nothing', () => {
-  expect(toldOf('In', nothing)).toBeUndefined();
-  expect(toldOf('In', { ...nothing, heard: shown([1, 1, 1]) })).toBeUndefined();
+  expect(toldOf('In', 0, nothing)).toBeUndefined();
+  expect(toldOf('In', 0, { ...nothing, heard: shown([1, 1, 1]) })).toBeUndefined();
 });
 
 test('a jump is seen with the first picture after it, and sharp with the first after the last coarse one', () => {
@@ -83,7 +96,7 @@ test('the most in a second is found wherever that second begins', () => {
 });
 
 test('a table has a row for each leg, and says widths in words', () => {
-  const leg = toldOf('In', { ...nothing, heard: shown([0, 1, 4.4e7], [17, 2, 2.2e7]) });
+  const leg = toldOf('In', 0, { ...nothing, heard: shown([0, 1, 4.4e7], [17, 2, 2.2e7]) });
   if (!leg) throw new Error('There is a leg.');
   const [head, , row, ...more] = tableOf([leg]).split('\n');
   expect(more).toEqual([]);

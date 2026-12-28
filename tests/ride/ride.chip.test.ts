@@ -15,6 +15,7 @@ const ROUTE: Route = {
   narrowest: 1.4e7,
   running: [],
   secondsOfRunning: 0,
+  runningFrom: '2020-06-01',
   dates: ['1900'],
   widths: [3e5],
 };

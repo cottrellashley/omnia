@@ -1,5 +1,5 @@
 import { type Spread, spreadOf } from '../../apps/rig/spread.ts';
-import type { Gathered, Took } from './listen.ts';
+import type { Gathered, Refresh, Took } from './listen.ts';
 
 /* From all that was gathered on a leg of the ride to the few numbers that say how it felt. */
 
@@ -14,6 +14,11 @@ export interface Told {
   readonly leftOut: number;
   /** How wide the view was at the longest gap, in metres. */
   readonly worstAt: number;
+  /** From what a person did until the first picture that can answer it. */
+  readonly answered: number;
+  /** The longest that each thread was too busy for a refresh of the screen. It says whose a long gap is. */
+  readonly pageHeld: number;
+  readonly engineHeld: number;
   /** The share of pictures that something finer was still on its way for. */
   readonly coarse: number;
   /** The engine's thread, for each picture. */
@@ -29,7 +34,14 @@ export interface Told {
   readonly pixels: number;
 }
 
-export function toldOf(leg: string, { heard, turns, chip, files, room }: Gathered): Told | undefined {
+/** A leg that somebody began at an instant. What was there before that is no part of it. */
+export function toldOf(leg: string, began: number, gathered: Gathered): Told | undefined {
+  const since = <Entry extends readonly [number, ...unknown[]]>(entries: readonly Entry[]) => {
+    return entries.filter(([at]) => at >= began);
+  };
+  const heard = gathered.heard.filter(({ at }) => at >= began);
+  const { room } = gathered;
+  const [turns, chip, files] = [since(gathered.turns), since(gathered.chip), since(gathered.files)];
   const [first, last] = [heard[0], heard.at(-1)];
   if (!first || !last || first === last) return undefined;
   const steps = heard.slice(1).map((shown, index) => {
@@ -46,6 +58,9 @@ export function toldOf(leg: string, { heard, turns, chip, files, room }: Gathere
     gap: spreadOf(steps.map(({ lasted }) => lasted)),
     leftOut: steps.reduce((sum, step) => sum + Math.max(0, step.leftOut), 0),
     worstAt: worst.at,
+    answered: first.at - began,
+    pageHeld: longestStep(since(gathered.page)),
+    engineHeld: longestStep(since(gathered.engine)),
     coarse: heard.filter(({ settled }) => /coarse|not here/.test(settled)).length / heard.length,
     ...(thread && { thread }),
     ...(onTheChip && { chip: onTheChip }),
@@ -55,6 +70,11 @@ export function toldOf(leg: string, { heard, turns, chip, files, room }: Gathere
     onChip: Math.max(0, ...room.map(([, bytes]) => bytes)),
     pixels: Math.min(...heard.map(({ pixels }) => pixels)),
   };
+}
+
+function longestStep(refreshes: readonly Refresh[]): number {
+  const steps = refreshes.slice(1).map(([at], index) => at - (refreshes[index]?.[0] ?? at));
+  return Math.max(0, ...steps);
 }
 
 function spreadOfTook(took: readonly Took[]): Spread | undefined {
@@ -124,6 +144,8 @@ export function tableOf(legs: readonly Told[]): string {
       `${fine(gap.middle)}, ${fine(gap.p99)}, ${fine(gap.most)}`,
       `${leg.leftOut}`,
       widthInWords(leg.worstAt),
+      `${fine(leg.pageHeld)}, ${fine(leg.engineHeld)}`,
+      fine(leg.answered),
       `${Math.round(100 * leg.coarse)}%`,
       spread(thread),
       spread(chip),
@@ -138,6 +160,8 @@ export function tableOf(legs: readonly Told[]): string {
       'Gap in ms: middle, 99%, longest',
       'Left out',
       'Longest at',
+      'Longest without a refresh in ms: page, engine',
+      'First answer in ms',
       'Still coarse',
       'Thread in ms: middle, 95%, most',
       'Chip in ms: middle, 95%, most',

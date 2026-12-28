@@ -25,6 +25,9 @@ export type Came = readonly [at: number, lasted: number, bytes: number];
 /** How many bytes the textures and the buffers on the chip take, each time that a new one is made. */
 export type Room = readonly [at: number, bytes: number];
 
+/** The instant of a refresh. */
+export type Refresh = readonly [at: number];
+
 export interface Gathered {
   readonly heard: readonly Heard[];
   /** The turns of the engine's thread that handed a picture over. */
@@ -33,6 +36,9 @@ export interface Gathered {
   readonly chip: readonly Took[];
   readonly files: readonly Came[];
   readonly room: readonly Room[];
+  /** When the thread of the page and that of the engine each had a refresh of the screen. A thread that is busy has none. */
+  readonly page: readonly Refresh[];
+  readonly engine: readonly Refresh[];
   /** What went wrong, and what the engine told of its chip. */
   readonly said: readonly string[];
 }
@@ -72,6 +78,7 @@ export function listenInWorker(name: string): void {
   globalThis.requestAnimationFrame = (turn) =>
     plainRefresh((time) => {
       const [at, before] = [now(), handedOver];
+      channel.postMessage({ engine: [at] });
       turn(time);
       if (handedOver > before) channel.postMessage({ turns: [at, now() - at] });
     });
@@ -109,8 +116,11 @@ export function listenInWorker(name: string): void {
 
 /** Runs in the page, before anything of ours does. The engine tells the page of each picture through a port. */
 export function listenInPage(name: string): void {
-  const fresh = () => ({ heard: [], turns: [], chip: [], files: [], room: [], said: [] });
+  const fresh = () => {
+    return { heard: [], turns: [], chip: [], files: [], room: [], page: [], engine: [], said: [] };
+  };
   let gathered: Record<string, unknown[]> = fresh();
+  let last: unknown;
   const own = Object.getOwnPropertyDescriptor(MessagePort.prototype, 'onmessage');
   if (!own?.set) throw new Error('This browser has no ports that can be listened at.');
   const { set } = own;
@@ -122,7 +132,8 @@ export function listenInPage(name: string): void {
         if (data?.settled !== undefined && data.view) {
           const { picture, settled, view, quality } = data;
           const pixels = quality.across * quality.down;
-          gathered.heard?.push({ at: performance.now(), picture, settled, width: view.width, pixels });
+          last = { at: performance.now(), picture, settled, width: view.width, pixels };
+          gathered.heard?.push(last);
         } else if (data?.chip === 'open') {
           const { vendor, architecture, isSoftware } = data.about;
           gathered.said?.push(`chip ${isSoftware ? 'software' : 'real'} ${vendor} ${architecture}`);
@@ -136,15 +147,19 @@ export function listenInPage(name: string): void {
       gathered[kind]?.push([at - performance.timeOrigin, ...rest]);
     }
   };
+  const refresh = (): undefined => {
+    gathered.page?.push([performance.now()]);
+    requestAnimationFrame(refresh);
+  };
+  requestAnimationFrame(refresh);
   Object.assign(globalThis, {
     ridden: {
       /** The last picture that was told of. */
-      last: () => gathered.heard?.at(-1),
+      last: () => last,
       take() {
         const taken = gathered;
-        // The next leg begins where this one ends.
-        const last = (kind: string) => taken[kind]?.slice(-1) ?? [];
-        gathered = { ...fresh(), heard: last('heard'), room: last('room') };
+        // What the chip holds stays as it was until something else is made.
+        gathered = { ...fresh(), room: taken.room?.slice(-1) ?? [] };
         return taken;
       },
     },

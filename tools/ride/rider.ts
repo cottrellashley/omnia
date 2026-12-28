@@ -65,14 +65,14 @@ export async function rideAlong(
 
     const legs: Told[] = [];
     const jumps: Jump[] = [];
-    const ride = async (name: string, go: () => Promise<unknown>) => {
+    const ride = async (name: string, go: () => Promise<number>) => {
       say(name);
       await rest();
       said.push(...(await take()).said);
-      await go();
+      const began = await go();
       const gathered = await take();
       said.push(...gathered.said);
-      const told = toldOf(name, gathered);
+      const told = toldOf(name, began, gathered);
       if (told) legs.push(told);
       else faults.push(`No picture came on the leg "${name}".`);
     };
@@ -106,10 +106,14 @@ export async function rideAlong(
     for (const { width, paces } of route.running) {
       await page.evaluate(linkInPage, { width: `${width}` });
       for (const pace of paces) {
+        // Each starts from the same date, and far enough from the present that time does not run into it.
+        await rest();
+        await page.evaluate(writeInPage, ['when', route.runningFrom] as const);
         await rest();
         await ride(`${widthInWords(width)}, ${pace}`, async () => {
-          await page.evaluate(paceInPage, pace);
+          const began = await page.evaluate(paceInPage, pace);
           await page.waitForTimeout(1000 * route.secondsOfRunning);
+          return began;
         });
         await page.evaluate(paceInPage, 'It stands still');
       }

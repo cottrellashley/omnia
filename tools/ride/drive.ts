@@ -15,8 +15,8 @@ export interface Zoom {
   readonly aPixel: number;
 }
 
-/** Turns the wheel steadily, a little at each refresh, until the view is that wide. */
-export async function zoomInPage({ to, aSecond, aPixel }: Zoom): Promise<void> {
+/** Turns the wheel steadily, a little at each refresh, until the view is that wide. Gives back when it began. */
+export async function zoomInPage({ to, aSecond, aPixel }: Zoom): Promise<number> {
   const { ridden } = globalThis as unknown as { ridden: Ridden };
   const place = document.getElementById('place');
   const from = ridden.last()?.width;
@@ -25,8 +25,8 @@ export async function zoomInPage({ to, aSecond, aPixel }: Zoom): Promise<void> {
   const { left, top, width, height } = place.getBoundingClientRect();
   const middle = { clientX: left + width / 2, clientY: top + height / 2 };
   const longest = 2000 + (1500 * Math.abs(Math.log2(to / from))) / aSecond;
+  const began = performance.now();
   await new Promise<void>((done) => {
-    const began = performance.now();
     let last = began;
     const turn = () => {
       const now = performance.now();
@@ -40,6 +40,7 @@ export async function zoomInPage({ to, aSecond, aPixel }: Zoom): Promise<void> {
     };
     requestAnimationFrame(turn);
   });
+  return began;
 }
 
 /** Waits until the picture has been settled for a moment. Gives back whether it came to that in time. */
