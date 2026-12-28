@@ -7,8 +7,14 @@ import { recipesSharedBy } from '../../cook/command/recipes.ts';
 export const WORLDS = ['one', 'two'] as const;
 export type TinyWorld = (typeof WORLDS)[number];
 
-/** The files of a tiny world, and after them those in the folders that it shares with other worlds. */
-export function filesOf(world: TinyWorld): RecipeFile[] {
+/**
+ * Two small worlds with samples of matter in them: lumps that float in space, and a place on a ground. The samples are
+ * those of the block itself.
+ */
+export type WorldOfMatter = 'matter' | 'wall';
+
+/** The files of a small world, and after them those in the folders that it shares with other worlds. */
+export function filesOf(world: TinyWorld | WorldOfMatter): RecipeFile[] {
   const folder = new URL(`./${world}/`, import.meta.url);
   const own = readdirSync(folder)
     .sort()
@@ -19,6 +25,10 @@ export function filesOf(world: TinyWorld): RecipeFile[] {
 }
 
 export function tinyWorld(name: TinyWorld): World {
+  return worldIn(filesOf(name));
+}
+
+export function worldOfMatter(name: WorldOfMatter): World {
   return worldIn(filesOf(name));
 }
 

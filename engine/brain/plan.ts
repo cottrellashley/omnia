@@ -2,7 +2,7 @@ import type { Id } from '../../contract/names.ts';
 import type { PageAddress, PageName } from '../../contract/pages.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
-import type { Ball, Centre, Chosen, Crossing, Eye, Need, Plan } from '../plan/plan.ts';
+import type { Ball, Centre, Chosen, Crossing, Eye, Need, OrbitSeen, Plan, ThingSeen } from '../plan/plan.ts';
 import { pagesOf } from './cuts.ts';
 import { type BallSeen, type GlobesRead, globesRead } from './globe.ts';
 import { type GroundOnBall, groundsOn, landsRead } from './land.ts';
@@ -17,6 +17,7 @@ import { ballsCloseBy, ballsWithLooks, orbitsSeen, thingsSeen } from './things.t
 import { bodyUnder, lastOf, wayTo } from './tree.ts';
 import { type Along, waysThrough } from './ways.ts';
 import { GROUND_JOIN, leftSince, sizeOf } from './widths.ts';
+import { type MatterRead, matterRead } from './within.ts';
 
 /** What lies in a picture, before it is said how any of it is drawn. */
 interface Scene {
@@ -63,11 +64,12 @@ export function outlookOf(known: Known, view: View, window: Window): Outlook {
   const scene = sceneOf(known, view, window);
   const { balls = [], grounds = [], looks: { now, besides } = NO_LOOKS } = scene ?? {};
   const needs = needsOfThings(pagesOfThings(known, view), scene);
+  const matter = matterRead(known, view, window, scene?.ways ?? [], () => []);
   return {
     balls,
     grounds,
-    needs: [...needs, ...needsOfLooks(known, now)],
-    besides: [...new Set(besides)].map((page) => ({ looks: page })),
+    needs: [...needs, ...needsOfLooks(known, now), ...matter.needs],
+    besides: [...[...new Set(besides)].map((page) => ({ looks: page })), ...matter.besides],
   };
 }
 
@@ -94,13 +96,16 @@ function needsOfThings({ missing }: PagesOfThings, scene: Scene | undefined): re
 export function planOf(known: Known, view: View, window: Window): Plan {
   const scene = sceneOf(known, view, window);
   if (!scene) return planOfNothing(known, view, window);
-  const { stand, here, pages, closest, balls, grounds, looks } = scene;
+  const { stand, ways, here, pages, closest, balls, grounds, looks } = scene;
   const { width } = stand;
+  const matter = matterRead(known, view, window, ways, () => lightIn(here, width, () => false).lamps);
+  // Where a sample stands alone nothing of all else is seen, and nothing of it is asked for.
+  if (matter.shown && !matter.shown.samples.cut) return planWithin(known, view, window, scene, matter);
   const halves = halvesOf(window);
   const read = globesRead(known, view, window, balls);
   const land = landsRead(known, view, window, grounds);
   const standing = staysRead(known, view, window, balls);
-  const things = thingsSeen(known, here, stand, view, halves, read);
+  const things = signsBeside(matter, thingsSeen(known, here, stand, view, halves, read));
   const drawnAsBall = new Set(things.flatMap(({ thing, ball }) => (ball ? [thing] : [])));
   const asked = pagesOfThings(known, view);
   return {
@@ -113,17 +118,19 @@ export function planOf(known: Known, view: View, window: Window): Plan {
     centre: centreOf(closest, here, stand, read),
     crossings: crossingsAmong(here),
     things,
-    orbits: orbitsSeen(here, stand, view, halves),
+    orbits: orbitsBeside(matter, orbitsSeen(here, stand, view, halves)),
     ...lightIn(here, width, (thing) => drawnAsBall.has(thing)),
     globes: [...read.globes.values()].map(({ globe }) => globe),
     lands: land.lands,
     stays: standing.stays,
+    ...(matter.shown && { samples: matter.shown.samples }),
     restsOn: {
       directory: [
         ...asked.held,
         ...read.restsOn.directory,
         ...land.restsOn.directory,
         ...standing.restsOn.directory,
+        ...matter.restsOn.directory,
       ],
       pages: [
         ...new Set([
@@ -133,6 +140,7 @@ export function planOf(known: Known, view: View, window: Window): Plan {
           ...read.restsOn.pages,
           ...land.restsOn.pages,
           ...standing.restsOn.pages,
+          ...matter.restsOn.pages,
         ]),
       ],
     },
@@ -142,7 +150,69 @@ export function planOf(known: Known, view: View, window: Window): Plan {
       ...read.needs,
       ...land.needs,
       ...standing.needs,
+      ...matter.needs,
     ],
+  };
+}
+
+/** How much is left of all else beside a sample that is laid over it. */
+function leftBeside({ shown }: MatterRead): number {
+  return shown ? (shown.samples.cut?.rest ?? 0) : 1;
+}
+
+/**
+ * The signs of things beside a sample, which are drawn over everything there is. They go into the dark with what they
+ * stand for. The thing that leads down has lost its own as soon as the sample shows, because it lies right there.
+ */
+function signsBeside(matter: MatterRead, things: readonly ThingSeen[]): readonly ThingSeen[] {
+  const { shown } = matter;
+  if (!shown) return things;
+  const left = leftBeside(matter);
+  const own = Math.min(left, 1 - (shown.samples.cut?.shows ?? 1));
+  return things
+    .map((seen) => ({ ...seen, sign: seen.sign * (seen.thing === shown.thing ? own : left) }))
+    .filter(({ drawn, sign }) => drawn !== 'mark' || sign > 0);
+}
+
+/** The same of the lines on which things go round. */
+function orbitsBeside(matter: MatterRead, orbits: readonly OrbitSeen[]): readonly OrbitSeen[] {
+  const left = leftBeside(matter);
+  if (left === 1) return orbits;
+  return left === 0 ? [] : orbits.map((orbit) => ({ ...orbit, strength: orbit.strength * left }));
+}
+
+/** The plan once a sample stands alone. It hides everything else that is there, however much that is. */
+function planWithin(
+  known: Known,
+  view: View,
+  window: Window,
+  { stand, pages }: Scene,
+  { shown, restsOn, needs }: MatterRead,
+): Plan {
+  const asked = pagesOfThings(known, view);
+  const { release, date } = view;
+  const held = pages.filter(({ isHeld }) => isHeld).map(({ page }) => page);
+  return {
+    release,
+    window,
+    date,
+    width: stand.width,
+    chosen: chosenIn(stand, view),
+    eye: eyeOf(stand),
+    ...(shown && { centre: { thing: shown.thing, stage: 'specimen' }, samples: shown.samples }),
+    crossings: [],
+    things: [],
+    orbits: [],
+    lamps: [],
+    shadows: [],
+    globes: [],
+    lands: [],
+    stays: [],
+    restsOn: {
+      directory: [...asked.held, ...restsOn.directory],
+      pages: [...new Set([...asked.outsides, ...held, ...restsOn.pages])],
+    },
+    needs: [...asked.missing.map((directory) => ({ directory })), ...needs],
   };
 }
 

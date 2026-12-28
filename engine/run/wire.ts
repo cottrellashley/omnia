@@ -86,6 +86,8 @@ export function wire({
   /** What draws in this turn, and the last plan that it has drawn. */
   let on: Screen | undefined;
   let drawn: Plan | undefined;
+  /** Whether that picture lacks something, because what draws it was not built yet. */
+  let isLacking = false;
   let isMoving = false;
   /** Whether it was said that there is no release. It is said once, and not again at every picture. */
   let isToldOfNone = false;
@@ -93,6 +95,9 @@ export function wire({
   let [wishes, before] = [new Map<string, Wanted>(), new Map<string, Wanted>()];
   const wish = (wanted: Wanted) => wishes.set(keyOf(wanted), wanted);
   const wishForThing = (of: Id) => wish({ address: { release, holds: 'thing', of } });
+
+  /** Whether what the last picture lacks is built by now. */
+  const isBuilt = () => isLacking && drawn !== undefined && on?.canDraw(drawn) === true;
 
   const known = (): Known => {
     if (!held.known) throw new Error('No release is here, so there is nothing to move about in.');
@@ -161,11 +166,13 @@ export function wire({
         held.onto(on?.pools);
       }
       loader.takeIn();
+      if (held.hasSpecimens) on?.prepareForSamples();
       if (held.hasNoRoot && !isToldOfNone) {
         isToldOfNone = true;
         throw new Error(`No release "${release}" lies at the address that was given.`);
       }
-      return held.takeNews();
+      const hasNews = held.takeNews();
+      return hasNews || isBuilt();
     },
     wayTo(id) {
       const known = held.known;
@@ -185,11 +192,13 @@ export function wire({
       plan = planOf(known(), view, window);
       held.start(plan.restsOn);
       if (shown && !isSameWindow(shown.window, window)) loader.wantsElse();
-      const isAsBefore = view === shown?.view && drawn !== undefined && isSamePicture(plan, drawn);
+      const isAsBefore =
+        view === shown?.view && drawn !== undefined && !isBuilt() && isSamePicture(plan, drawn);
       shown = { view, window };
       if (on && !isAsBefore) {
         on.draw(plan, held);
         drawn = plan;
+        isLacking = !on.canDraw(plan);
       }
       onStays?.({
         view,
@@ -198,7 +207,7 @@ export function wire({
         ),
       });
       if (!plan.eye || (screen && !on)) return 'not here yet';
-      return isSettled(plan) ? 'all' : 'still coarse';
+      return isSettled(plan) && !(on && isLacking) ? 'all' : 'still coarse';
     },
     moved(isOnTheMove, hasJumped) {
       isMoving = isOnTheMove;
@@ -223,7 +232,12 @@ export function wire({
     const going = isMoving ? speed.now(now()) : AT_REST;
     const wait = loader.wait + UNPACKED_AND_IN;
     /** What was asked about. Once there are as many pages as there are slots for them, the rest would only drive them out. */
-    const about = { tiles: new Set<string>(), heights: new Set<string>(), stays: new Set<string>() };
+    const about = {
+      tiles: new Set<string>(),
+      heights: new Set<string>(),
+      stays: new Set<string>(),
+      specimens: new Set<string>(),
+    };
     const isComing = (need: Need): boolean => {
       const wanted = wantedFor(need);
       const key = keyOf(wanted);
@@ -246,11 +260,12 @@ function thingsIn(view: View | undefined): readonly Id[] {
   return view ? [view.chosen, ...(view.kept ? [view.kept.thing] : [])] : [];
 }
 
-/** The room on the chip that a page goes to, where it goes to one. */
-function roleOf(need: Need): 'tiles' | 'heights' | 'stays' | undefined {
+/** The pool that a page goes to, where a picture may want more of its sort than there is room for. */
+function roleOf(need: Need): 'tiles' | 'heights' | 'stays' | 'specimens' | undefined {
   if ('tile' in need) return 'tiles';
   if ('heights' in need) return 'heights';
-  return 'stays' in need ? 'stays' : undefined;
+  if ('stays' in need) return 'stays';
+  return 'specimen' in need ? 'specimens' : undefined;
 }
 
 function wantedFor(need: Need): Wanted {
@@ -258,6 +273,7 @@ function wantedFor(need: Need): Wanted {
   if ('outsides' in need) return { page: need.outsides, bytes: NAMED_BYTES, holds: 'outsides' };
   if ('looks' in need) return { page: need.looks, bytes: LOOKS_BYTES, holds: 'looks' };
   if ('stays' in need) return { page: need.stays, bytes: need.bytes, holds: 'stays' };
+  if ('specimen' in need) return { page: need.specimen, bytes: need.bytes, holds: 'specimen' };
   if ('heights' in need) return { page: need.heights, bytes: need.bytes, holds: 'heights' };
   return { page: need.tile, bytes: need.bytes };
 }

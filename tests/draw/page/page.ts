@@ -2,7 +2,7 @@ import type { PageName } from '../../../contract/pages.ts';
 import { buildDrawing, type Drawing } from '../../../engine/draw/draw.ts';
 import { type Chip, openChip } from '../../../engine/gpu/chip.ts';
 import type { PictureTimes } from '../../../engine/gpu/timers.ts';
-import { cookedForm } from '../../../engine/load/fetcher/cooked.ts';
+import { type CookedPage, cookedForm } from '../../../engine/load/fetcher/cooked.ts';
 import type { Grid, Plan, Shown } from '../../../engine/plan/plan.ts';
 import { NATURAL, type Style } from '../../../engine/shared/finish.ts';
 import { shownAs } from '../../../engine/shared/picture.ts';
@@ -45,6 +45,7 @@ const tiles = new Map<PageName, number>();
 const looks = new Map<string, number>();
 const heights = new Map<PageName, number>();
 const stays = new Map<PageName, FacesOfPage & { readonly slot: number; readonly cover: CoverOnPage }>();
+const specimens = new Map<PageName, Extract<CookedPage, { readonly specimen: unknown }>>();
 
 globalThis.drawing = {
   async draw(plan, { style, ...others } = {}) {
@@ -78,7 +79,11 @@ globalThis.drawing = {
     const { drawing } = built;
     const standing = plan.stays.flatMap(({ pages }) => pages);
     const raised = plan.lands.flatMap(({ tiles }) => tiles.flatMap(({ heights }) => heights ?? []));
-    await Promise.all([...gridsIn(plan), ...raised, ...standing].map(({ page }) => hold(page, drawing)));
+    const within = plan.samples?.samples ?? [];
+    await Promise.all(
+      [...gridsIn(plan), ...raised, ...standing, ...within].map(({ page }) => hold(page, drawing)),
+    );
+    if (plan.samples) await drawing.prepareForSamples();
     const held = {
       tile: (page: PageName) => tiles.get(page),
       look: (page: PageName, grid: number) => looks.get(`${page} ${grid}`),
@@ -86,6 +91,7 @@ globalThis.drawing = {
       stays: (page: PageName) => stays.get(page)?.slot,
       faces: (page: PageName) => stays.get(page),
       cover: (page: PageName) => stays.get(page)?.cover,
+      specimen: (page: PageName) => specimens.get(page),
     };
     const context = canvas.getContext('webgpu') as GPUCanvasContext;
     const start = performance.now();
@@ -104,9 +110,14 @@ globalThis.drawing = {
 
 /** Fetches a page and puts what it holds into the pools. */
 async function hold(page: PageName, drawing: Drawing): Promise<void> {
-  if (tiles.has(page) || heights.has(page) || stays.has(page) || looks.has(`${page} 0`)) return;
+  const isHere = [tiles, heights, stays, specimens].some((pages) => pages.has(page));
+  if (isHere || looks.has(`${page} 0`)) return;
   const answer = await fetch(`/pages/${page}`);
   const { unpacked: value } = await cookedForm.content(new Uint8Array(await answer.arrayBuffer()), page);
+  if ('specimen' in value) {
+    specimens.set(page, value);
+    return;
+  }
   const chipOpen = chip as Chip;
   if ('grid' in value) {
     if (tiles.has(page)) return;

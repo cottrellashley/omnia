@@ -2,6 +2,7 @@ import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Size } from '../act/threads.ts';
 import { buildDrawing, type Held, type Pools } from '../draw/draw.ts';
 import type { Chip } from '../gpu/chip.ts';
+import { unlessLost } from '../gpu/keep.ts';
 import type { PictureTimes } from '../gpu/timers.ts';
 import type { Plan } from '../plan/plan.ts';
 import { BYTES_A_PIXEL, shownAs } from '../shared/picture.ts';
@@ -18,6 +19,10 @@ export interface Screen {
   readonly isHalved: boolean;
   /** Draws a plan. The page shows it at the end of this turn. */
   draw(plan: Plan, held: Held): void;
+  /** Whether all is built that a plan asks for. Once it is, a picture that lacked something has to be drawn anew. */
+  canDraw(plan: Plan): boolean;
+  /** Told that a picture may soon come to a sample of matter. What draws those is built only then. */
+  prepareForSamples(): void;
 }
 
 /** For so many coarse looks there is room. They take 21 MiB. */
@@ -40,15 +45,22 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
   };
   const clock = clockFor(chip, (lasted, pixels) => ease.took(lasted, pixels, performance.now()));
   const first = drawnAt({ across: canvas.width, down: canvas.height });
-  const { pools, draw } = await buildDrawing(chip, {
+  const drawing = await buildDrawing(chip, {
     slots: { tiles: PLACES.tiles, looks: LOOKS, heights: PLACES.heights, stays: PLACES.stays },
     format,
     first: { width: first.across, height: first.down },
     tell: clock.tell,
   });
+  const { pools, draw, canDraw } = drawing;
+  let isPreparing = false;
   return {
     pools,
     drawnAt,
+    canDraw,
+    prepareForSamples() {
+      if (!isPreparing) void unlessLost(chip, drawing.prepareForSamples());
+      isPreparing = true;
+    },
     get isHalved() {
       return ease.isHalved;
     },

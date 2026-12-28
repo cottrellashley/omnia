@@ -1,0 +1,74 @@
+import { resolve } from 'node:path';
+import { PNG } from 'pngjs';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import type { View } from '../../contract/view.ts';
+import { type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
+import { cooked } from '../cook/cooked.ts';
+import { apart, meanWhere, mostBetween, type Pixels } from '../specimen/pictures.ts';
+import { worldOfMatter } from '../worlds/worlds.ts';
+import { type DrawnWorld, openDrawing } from './drawn.ts';
+import type { How } from './page/page.ts';
+
+/*
+ * From the ground of a ball into the brick that it is made of, drawn by the engine itself out of the pages of the cook.
+ * How the brick comes out of a surface is tested in `tests/specimen`. Here the ground, its light and its ink come with it.
+ */
+
+/** How long the software chip may take to build all that draws, on a busy machine, in milliseconds. */
+const PATIENCE = 120_000;
+const SIZE = { across: 320, down: 200 };
+
+let browser: PinnedBrowser;
+let world: DrawnWorld;
+let firstView: View;
+/** The reach of the first sample, in metres. */
+let reach: number;
+beforeAll(async () => {
+  const whole = await cooked(worldOfMatter('wall'));
+  firstView = whole.world.release.firstView;
+  reach = whole.block.specimen('block:matter/brick/block').reach;
+  browser = await startBrowser(resolve(import.meta.dirname, '../..'));
+  world = await openDrawing(browser, whole, { width: SIZE.across, height: SIZE.down });
+  await world.page.waitForFunction(() => 'drawing' in globalThis);
+}, PATIENCE);
+afterAll(() => browser?.close());
+
+/** A picture that is so many reaches of the first sample wide. */
+async function drawn(width: number, changes: Partial<View> = {}, how: How = {}): Promise<Pixels> {
+  const plan = world.planOf({ ...changes, width: width * reach });
+  expect(plan.needs).toEqual([]);
+  await world.draw(plan, how);
+  const { data } = PNG.sync.read(await world.page.screenshot());
+  expect(world.faults).toEqual([]);
+  return data;
+}
+
+describe('from the ground into the brick', { timeout: PATIENCE }, () => {
+  test('nothing jumps, in or out', async () => {
+    const steps = 24;
+    for (let nth = 0; nth <= steps; nth += 1) {
+      const width = 50 * (1.6 / 50) ** (nth / steps);
+      // One small step of the wheel.
+      const [before, after] = [await drawn(width), await drawn(width / 1.004)];
+      expect(mostBetween(before, after, SIZE, 20), `${width} reaches`).toBeLessThan(6);
+    }
+  });
+
+  test('the brick has the colour of the ground while it lies in it, and its own once it stands alone', async () => {
+    const middleOf = (picture: Pixels) => meanWhere((away) => away < 0.04, picture, SIZE);
+    const isRound = (away: number) => away > 0.12 && away < 0.2;
+    const cut = await drawn(9);
+    expect(apart(middleOf(cut), meanWhere(isRound, cut, SIZE))).toBeLessThan(16);
+    const alone = await drawn(2.2);
+    const [red = 0, green = 0, blue = 0] = middleOf(alone);
+    expect(red).toBeGreaterThan(1.3 * green);
+    expect(green).toBeGreaterThan(blue);
+    // And nothing is left of the ground round it.
+    expect(Math.max(...meanWhere((away) => away > 0.6, alone, SIZE))).toBeLessThan(60);
+  });
+
+  test('a hand turns the brick', async () => {
+    const turned = await drawn(1.7, { angles: { ...firstView.angles, sample: [-40, 20] } });
+    expect(mostBetween(turned, await drawn(1.7), SIZE)).toBeGreaterThan(40);
+  });
+});

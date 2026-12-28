@@ -1,4 +1,4 @@
-import { cross, directionOf } from '../../contract/directions.ts';
+import { cross, directionOf, dot } from '../../contract/directions.ts';
 import type { Pair } from '../../contract/places.ts';
 import type { Window } from '../../contract/view.ts';
 import type { StepDown, WayDown } from '../../contract/way-down.ts';
@@ -18,6 +18,7 @@ import {
   plus,
   shorterWay,
   times,
+  turnedLeft,
   UPRIGHT,
   type Vector,
 } from './vectors.ts';
@@ -34,21 +35,36 @@ import { goneFrom, inFull, softly } from './widths.ts';
 const { opensAtReaches: OPENS, hidesAtReaches: HIDES } = limits.pictures.sample;
 
 /** How the surface is seen that the first sample lies in. */
-export interface FromOutside {
-  /** The side from which the ground is seen there. */
-  readonly side: Pair;
-  /** The way to the light that falls on it. */
-  readonly lamp: Spot;
+export interface FromOutside extends FromSide {
+  /** The way to the light that falls on it, where any does. It is 1 long. */
+  readonly lamp?: Spot;
 }
 
-export interface ViewWithin {
-  /** How wide the view is, in metres. */
-  readonly width: number;
-  /** The side that a visitor has turned to, along the axes of the ground: east, north and up. */
+/** How an eye looks at something. */
+export interface FromSide {
+  /** The side that it looks from, along the axes of the ground: east, north and up. In space they are those of the thing. */
   readonly side: Pair;
-  /** How the samples lie on that ground: the way along the surface, the way up along it, and the way out of it. */
+  /** How far the picture is turned to the left from where the up of that side is at its top, in degrees. */
+  readonly turned?: number;
+}
+
+/** How a picture sees matter from within. The side is the one that a visitor has turned to. */
+export interface ViewWithin extends FromSide {
+  /** How wide the picture is at the first sample, in metres. */
+  readonly width: number;
+  /** Where that is drawn: so far to the right of the middle of the picture and so far up, in widths. Without this, there. */
+  readonly at?: readonly [right: number, up: number];
+  /** How the samples lie on the ground: the way along the surface, the way up along it, and the way out of it. */
   readonly lies?: Axes;
+  /** How the surface is seen. What floats in space lies in none, and comes out of the dark. */
   readonly outside?: FromOutside;
+  /** How much perspective the picture has round it. Without this, as much as any has in space. */
+  readonly perspective?: number;
+  /**
+   * How much of the samples shows at all, from 0 to 1. Without this, all of them do. They come and go with what a click has
+   * chosen, and as a hand takes them out of the picture.
+   */
+  readonly share?: number;
 }
 
 /** The way to the lamp once nothing of the surface is left: from the left, from above, and from before. */
@@ -65,6 +81,10 @@ const DARKENS = [9, 3.2] as const;
 const LEFT = [3.9, 2.6] as const;
 const LIT_ALONE = [4.6, 2.4] as const;
 const TURNS = [3, 1.8] as const;
+/** What is drawn in ink and colour round it goes over to what a camera sees. */
+const TURNS_NATURAL = [36, 8] as const;
+/** A light that stands lower over the surface than this counts for less, as a sine. From behind it does not count at all. */
+const GRAZES = 0.2;
 /** How far the face shows from its middle, before and after it has grown. */
 const FACE = [0.5, 3] as const;
 /** How far the surface is lit at the end, in widths. */
@@ -90,34 +110,66 @@ interface Depth {
   readonly opened: number;
 }
 
+/** Which steps a view shows: the deepest that it has come to, and the one before it for as long as that is not hidden. */
+export function stepsAt(
+  steps: readonly StepDown[],
+  width: number,
+): { readonly from: number; readonly to: number } | undefined {
+  const depth = depthAt(steps, width);
+  return depth && { from: depth.opened < 1 && depth.at > 0 ? depth.at - 1 : depth.at, to: depth.at };
+}
+
 /** What a view shows of a way down, or nothing where it is still too wide for the first step. */
 export function samplesIn(way: WayDown, view: ViewWithin, window: Window): SamplesSeen | undefined {
   const { steps } = way;
-  const depth = depthAt(steps, view.width);
-  if (!depth) return undefined;
-  const { at, opened } = depth;
+  const [depth, seenSteps] = [depthAt(steps, view.width), stepsAt(steps, view.width)];
+  if (!depth || !seenSteps) return undefined;
+  const { from, to } = seenSteps;
   const axes = axesFor(steps, view);
   const alone = litAlone(steps, view);
-  const from = opened < 1 && at > 0 ? at - 1 : at;
-  const flat = inFull() * alone;
-  const shown = steps.slice(from, at + 1).map((step, nth): SampleSeen => {
+  const flat = perspectiveOf(steps, view);
+  const shown = steps.slice(from, to + 1).map((step, nth): SampleSeen => {
     return {
       specimen: step.specimen,
       page: step.page,
-      at: seen(axes, pinFrom(steps, from + nth, view.width)),
+      at: placed(axes, view, pinFrom(steps, from + nth, view.width)),
       reach: step.reach / view.width,
       axes: axesSeen(axes),
     };
   });
-  const opening = from < at ? openingOf(steps, depth, view, window, axes, flat) : undefined;
-  const cut = alone < 1 ? cutOf(way, view.width, window, axes, alone) : undefined;
+  const opening = from < to ? openingOf(steps, depth, view, window, axes, flat) : undefined;
+  const cut = alone < 1 ? cutOf(way, view, window, axes, alone) : laidOver(way, view, window);
   return {
     samples: shown,
     ...(opening && { opening }),
     ...(cut && { cut }),
     perspective: flat,
-    lamp: view.outside && alone < 1 ? between(view.outside.lamp, LAMP, alone) : LAMP,
+    lamp: lampFor(view, axes, alone),
+    natural: naturalIn(steps, view),
   };
+}
+
+/** How far the picture has gone from ink and colour to what a camera sees. It has before the surface goes dark. */
+function naturalIn(steps: readonly StepDown[], { width, share = 1 }: ViewWithin): number {
+  const { reach } = steps[0] as StepDown;
+  const [from, to] = TURNS_NATURAL;
+  return share * softly(goneFrom(from * reach, to * reach, width));
+}
+
+/** How much perspective the picture has. A sample that lies in a flat view of the ground is as flat, until it stands alone. */
+function perspectiveOf(steps: readonly StepDown[], view: ViewWithin): number {
+  const { outside, perspective = outside ? 0 : inFull() } = view;
+  if (!outside) return perspective;
+  const alone = litAlone(steps, view);
+  return perspective + (inFull() - perspective) * alone;
+}
+
+/** The way to the lamp: to that of the surface at first, and to its own once the sample stands alone. */
+function lampFor({ outside }: ViewWithin, axes: Axes, alone: number): Spot {
+  const { lamp } = outside ?? {};
+  if (!lamp || alone === 1) return LAMP;
+  const falls = softly(partOf(dot(lamp, seen(axes, [0, 0, 1])), 0, GRAZES));
+  return between(LAMP, lamp, falls * (1 - alone));
 }
 
 /** The words that a view shows, each at its place in the picture. */
@@ -125,14 +177,15 @@ export function wordsIn(steps: readonly StepDown[], view: ViewWithin): LabelSeen
   const depth = depthAt(steps, view.width);
   if (!depth) return [];
   const axes = axesFor(steps, view);
-  const flat = inFull() * litAlone(steps, view);
+  const flat = perspectiveOf(steps, view);
   const { words, reach } = steps[depth.at] as StepDown;
   return words.flatMap(({ names, at, widest = HIDES * reach, narrowest = 0 }) => {
     // They come and go within half a doubling of the width at either end.
     const comes = goneFrom(widest, widest / EDGE, view.width);
     const goes = narrowest > 0 ? goneFrom(narrowest * EDGE, narrowest, view.width) : 0;
-    const strength = softly(comes) * (1 - softly(goes)) * depth.opened;
-    const place = seen(axes, plus(middleFrom(steps, depth.at, view.width), times(1 / view.width, at)));
+    const strength = softly(comes) * (1 - softly(goes)) * depth.opened * (view.share ?? 1);
+    const middle = middleFrom(steps, depth.at, view.width);
+    const place = placed(axes, view, plus(middle, times(1 / view.width, at)));
     const near = 1 - flat * place[2];
     if (strength <= 0 || near <= 0) return [];
     return [{ names, at: [place[0] / near, place[1] / near], strength }];
@@ -166,12 +219,11 @@ function openingOf(
   axes: Axes,
   flat: number,
 ): Opening {
-  const [right, up, toward] = seen(axes, middleFrom(steps, at, view.width));
+  const [right, up, toward] = placed(axes, view, middleFrom(steps, at, view.width));
   const near = 1 - flat * toward;
   const reach = (steps[at] as StepDown).reach / view.width;
-  const [aside, above] = halvesOf(window);
   // At the end the part that is quite open reaches past the corners of the picture.
-  const widest = (HIDES * Math.hypot(aside, above)) / QUITE_OPEN;
+  const widest = (HIDES * toTheCorners(view, window)) / QUITE_OPEN;
   return {
     middle: [right / near, up / near],
     radius: reach * (1 + (widest - 1) * softly(partOf(opened, FILLS_IN[0], 1))),
@@ -182,23 +234,64 @@ function openingOf(
 }
 
 /** How the first sample still lies in the surface that it is cut from. */
-function cutOf({ steps, outside }: WayDown, width: number, window: Window, axes: Axes, alone: number): Cut {
+function cutOf(way: WayDown, view: ViewWithin, window: Window, axes: Axes, alone: number): Cut {
+  const { steps } = way;
+  const { width, share = 1 } = view;
   const { reach, top = 0 } = steps[0] as StepDown;
   const gone = ([from, to]: readonly [number, number]) => softly(goneFrom(from * reach, to * reach, width));
-  // At first the light reaches past the corners of the picture.
-  const widest = Math.hypot(...halvesOf(window)) / QUITE_LIT;
   const [small, whole] = FACE;
   return {
-    middle: seen(axes, plus(middleFrom(steps, 0, width), [0, 0, top / width])),
+    middle: placed(axes, view, plus(middleFrom(steps, 0, width), [0, 0, top / width])),
     out: seen(axes, [0, 0, 1]),
     radius: (reach / width) * (small + (whole - small) * gone(GROWS)),
-    shows: gone(SHOWS),
-    lit: widest * (LAST_LIT / widest) ** gone(DARKENS),
-    rest: 1 - gone(LEFT),
+    shows: share * gone(SHOWS),
+    lit: litAround(view, window, share * gone(DARKENS)),
+    rest: 1 - share * gone(LEFT),
     kept: 1 - alone,
-    wash: outside?.wash ?? '#808080',
-    rough: outside?.rough ?? 1,
+    ...ownColour(way),
   };
+}
+
+/**
+ * How the first sample is laid over all else where no surface is left that it is cut from. What floats in space lies in
+ * none from the start. So all of it lies open in a light of its own, and comes out of the dark as the rest goes into it.
+ */
+function laidOver(way: WayDown, view: ViewWithin, window: Window): Cut | undefined {
+  const { width, at: [right, up] = IN_THE_MIDDLE, outside, share = 1 } = view;
+  const { reach } = way.steps[0] as StepDown;
+  const shows = share * (outside ? 1 : softly(goneFrom(SHOWS[0] * reach, SHOWS[1] * reach, width)));
+  if (shows === 1) return undefined;
+  return {
+    // As if the surface lay behind all of it, and faced the eye.
+    middle: [right, up, -reach / width],
+    out: [0, 0, 1],
+    radius: OPEN_TO_ALL,
+    shows,
+    lit: litAround(view, window, outside ? share : 0),
+    rest: 1 - shows,
+    kept: 0,
+    ...ownColour(way),
+  };
+}
+
+/** How far round the first sample the rest is still lit, in widths. At first that reaches past the corners of the picture. */
+function litAround(view: ViewWithin, window: Window, darkened: number): number {
+  const widest = toTheCorners(view, window) / QUITE_LIT;
+  return widest * (LAST_LIT / widest) ** darkened;
+}
+
+const IN_THE_MIDDLE = [0, 0] as const;
+/** So far from the middle of a face there is nothing of a sample any more, in widths. */
+const OPEN_TO_ALL = 1e3;
+
+/** How far the furthest corner of the picture lies from where the samples are drawn, in widths. */
+function toTheCorners({ at = IN_THE_MIDDLE }: ViewWithin, window: Window): number {
+  const [aside, above] = halvesOf(window);
+  return Math.hypot(aside + Math.abs(at[0]), above + Math.abs(at[1]));
+}
+
+function ownColour({ outside }: WayDown): Pick<Cut, 'wash' | 'rough'> {
+  return { wash: outside?.wash ?? '#808080', rough: outside?.rough ?? 1 };
 }
 
 function partOf(gone: number, from: number, to: number): number {
@@ -237,8 +330,11 @@ export function sideSeen(steps: readonly StepDown[], view: ViewWithin): Pair {
 
 /** Right, up and the way to the eye, along the axes of the samples. */
 function axesFor(steps: readonly StepDown[], view: ViewWithin): Axes {
-  const eye = lookingFrom(sideSeen(steps, view));
-  return view.lies ? eachInto(view.lies, eye) : eye;
+  const { outside, turned = 0, lies } = view;
+  const free = turnsFreely(steps, view);
+  const left = outside ? (1 - free) * (outside.turned ?? 0) + free * turned : turned;
+  const eye = turnedLeft(lookingFrom(sideSeen(steps, view)), left);
+  return lies ? eachInto(lies, eye) : eye;
 }
 
 /** Where the middle of a step lies from the middle of the picture, in widths, along the axes of the samples. */
@@ -272,9 +368,14 @@ function slidIn({ reach, next }: StepDown, width: number): number {
   return softly(goneFrom(from * reach, to * reach, width));
 }
 
-/** A place in widths along the axes of the samples, as the eye sees it. */
-function seen([right, up, toEye]: Axes, place: Vector): Spot {
-  return plain(into([right, up, toEye], place));
+/** A way along the axes of the samples, as the eye sees it. */
+function seen(axes: Axes, way: Vector): Spot {
+  return plain(into(axes, way));
+}
+
+/** Where a place is seen that is told along the axes of the samples, from where the picture shows the first of them. */
+function placed(axes: Axes, { at: [right, up] = IN_THE_MIDDLE }: ViewWithin, place: Vector): Spot {
+  return plain(plus([right, up, 0], into(axes, place)));
 }
 
 function axesSeen(axes: Axes): AxesSeen {
