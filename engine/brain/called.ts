@@ -9,6 +9,7 @@ import { type Plan, SIGN, type ThingSeen } from '../plan/plan.ts';
 import { widthOfArrival } from './flight.ts';
 import { drawnAt, type Extent, throughBall } from './perspective.ts';
 import { subjectAt } from './tree.ts';
+import { widestOn } from './whole.ts';
 
 /* What the things in a picture are called, and where a page can write that. */
 
@@ -71,7 +72,7 @@ export function calledIn(known: Known, plan: Plan, { picked }: Pick<View, 'picke
  * come to it.
  */
 export function calledAround(known: Known, { chosen, date }: View): readonly CalledAround[] {
-  const { smallest, largest } = known.release.ruler;
+  const [{ smallest }, largest] = [known.release.ruler, widestOn(known, chosen, date)];
   const way = subjectAt(known, chosen, date)?.way ?? [];
   return way.flatMap(({ id, names, life }, depth) => {
     const name = nameOn(date, names ?? []);

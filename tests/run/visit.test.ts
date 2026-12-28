@@ -5,13 +5,15 @@ import type { View } from '../../contract/view.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import type { Run } from '../../engine/brain/clock.ts';
 import type { Moves } from '../../engine/run/parts.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
 import { DAY, HAND, viewOf } from '../oracles/by-hand.ts';
+import { ownWidth, widestOn, wideWith } from '../oracles/growth.ts';
 import { clicked, ran, zoomed } from '../oracles/moves.ts';
 import { dateIn, inOne } from '../oracles/time.ts';
 import { randomWholes } from '../random.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { movesIn } from './oracles/parts.ts';
-import { asked, refusals, walk } from './walk.ts';
+import { asked, refusals, type Walk, walk } from './walk.ts';
 
 /* What the actions of a person and the time make of a visit, one picture after another. The oracles know each move. */
 
@@ -304,6 +306,7 @@ const PLAIN: Moves = {
   zoomed: (view, width) => ({ ...view, width }),
   dated: (view, date) => ({ view: { ...view, date } }),
   ran: (view, run) => ({ view: { ...view, date: comeTo(view, run) } }),
+  widened: (view) => ({ view }),
   riding: () => undefined,
   steppedIn: (view, width) => ({ view: { ...view, width }, times: 1 }),
   flightTo: () => undefined,
@@ -347,12 +350,72 @@ test('a place that the pin took up rides its plate as soon as a page says which,
   expect(visit.now.view).toEqual(FIRST);
 });
 
+describe('a whole that grows', () => {
+  const WHOLE = 'block:one/all';
+  const { ruler, start, present } = ONE.release;
+  const widest = (visit: Walk) => widestOn(ONE, WHOLE, visit.view.date);
+  /** The whole as large in the picture as it ever is, at the start of all time. */
+  const opened = (pace: View['pace']) => {
+    const visit = walk();
+    const open: View = { ...FIRST, chosen: WHOLE, width: ruler.largest, date: start, pace };
+    expect(visit.next([asked(1, { open })])).toMatchObject({ done: [1], refused: [] });
+    return visit;
+  };
+
+  test('is in the picture from the start of all time to now, for whoever looks from the end of the ruler', () => {
+    const visit = opened('flow');
+    expect(visit.view.width).toBeLessThan(ruler.largest / 100);
+    let seconds = 0;
+    for (; visit.view.pace === 'flow'; seconds += 1) {
+      expect(visit.view.width / widest(visit)).toBeCloseTo(1, 9);
+      visit.next([], { aSecond: 1 });
+    }
+    expect(seconds).toBeGreaterThan(20);
+    expect(visit.view).toMatchObject({ date: present, width: ruler.largest });
+  });
+
+  test('goes on being as large in the picture after a hand has zoomed in on it, for as long as most of it is seen', () => {
+    const visit = opened(STILL);
+    visit.next([asked(2, { zoom: 0.5 })]);
+    visit.next([asked(3, { date: present })]);
+    expect(visit.view.width).toBeCloseTo(ruler.largest / 2, -15);
+    // What is still to go of a zoom counts on from there.
+    visit.next([asked(4, { glide: { zoom: 0.5 } })]);
+    visit.next([asked(5, { date: start })]);
+    while (visit.now.glide) visit.next();
+    expect(visit.view.width / widest(visit)).toBeCloseTo(1 / 4, 9);
+  });
+
+  test('leaves any other view as wide as it is, and gives it back its width where it was too small for it', () => {
+    const visit = walk({ from: { view: { ...FIRST, width: 1e25 } } });
+    visit.next([asked(1, { date: start })]);
+    const close = widest(visit) / limits.pictures.whole.goesAlongWithin;
+    expect(visit.view.width / close).toBeCloseTo(1, 9);
+    // Neither a turn nor another date makes it forget that. A zoom does.
+    visit.next([asked(2, { turn: [0.1, 0] })]);
+    visit.next([asked(3, { date: present })]);
+    expect(visit.view.width).toBe(1e25);
+    visit.next([asked(4, { date: start })]);
+    visit.next([asked(5, { zoom: 0.5 })]);
+    visit.next([asked(6, { date: present })]);
+    expect(visit.view.width / close).toBeCloseTo(0.5, 9);
+  });
+
+  test('stops a zoom out where it ends on the date', () => {
+    const visit = opened(STILL);
+    visit.next([asked(2, { zoom: 0.01 })]);
+    visit.next([asked(3, { glide: { zoom: 1e9 } })]);
+    while (visit.now.glide) visit.next();
+    expect(visit.view.width / widest(visit)).toBeCloseTo(1, 9);
+  });
+});
+
 describe.for(WORLDS)('in tiny world %s', (name) => {
   test.for([
     { count: 10_000, by: 'plain moves', moves: PLAIN },
     { count: 300, by: 'the moves of the oracles', moves: undefined },
   ])(
-    'nothing but a date changes the date, and nothing but a zoom or another choice the width, over $count actions with $by',
+    'nothing but a date changes the date, and nothing but a zoom, another choice or a whole of another size the width, over $count actions with $by',
     ({ count, moves }) => {
       const world = tinyWorld(name);
       const { firstView, start, present, ruler } = world.release;
@@ -362,12 +425,17 @@ describe.for(WORLDS)('in tiny world %s', (name) => {
       const visit = walk({ world, ...(moves && { moves }) });
       visit.next();
       let { width, date }: { width: number; date: ExactDate } = firstView;
+      // How wide it is while the whole is at its largest. The plain moves know of no size.
+      let own = width;
+      const isPlain = moves !== undefined;
       for (let number = 1; number <= count; number += 1) {
-        const kind = whole(0, 5);
+        const { chosen } = visit.now.view as View;
+        const [before, kind] = [width, whole(0, 5)];
         let action: Action | undefined;
         if (kind === 0) {
           // It stays on the ruler, where a zoom would stop.
-          const to = ruler.smallest * (ruler.largest / ruler.smallest) ** share();
+          const largest = isPlain ? ruler.largest : widestOn(world, chosen, date);
+          const to = ruler.smallest * (largest / ruler.smallest) ** share();
           action = { zoom: to / width };
           width *= action.zoom;
         } else if (kind === 1) {
@@ -375,11 +443,14 @@ describe.for(WORLDS)('in tiny world %s', (name) => {
           action = { date };
         } else if (kind === 2) action = { turn: [share() - 0.5, share() - 0.5] };
         else if (kind === 3) action = { choose: world.things[whole(0, world.things.length)]?.id ?? '' };
-        const { chosen } = visit.now.view as View;
         visit.next(action && [asked(number, action)]);
         const now = visit.now.view as View;
         // The width is measured at what is chosen. A turn can let go of that, and so choose the body that it lies on.
         if (now.chosen !== chosen && (kind === 2 || kind === 3)) ({ width } = now);
+        if (kind === 1 && !isPlain) {
+          expect(now.width / wideWith(world, chosen, own, date)).toBeCloseTo(1, 9);
+          ({ width } = now);
+        } else if (width !== before) own = isPlain ? width : ownWidth(world, now.chosen, width, date);
         expect(now.width).toBe(width);
         expect(now.date).toEqual(date);
       }

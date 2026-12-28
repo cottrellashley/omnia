@@ -11,7 +11,7 @@ import { calledAround, calledIn } from '../brain/called.ts';
 import { flightAtPace, flightTo, flownOn } from '../brain/flight.ts';
 import { lineOfTime, paceOf } from '../brain/flow.ts';
 import { turnBy } from '../brain/hand.ts';
-import { choose, stepIn, zoomTo } from '../brain/moves.ts';
+import { choose, stepIn, widened, zoomTo } from '../brain/moves.ts';
 import { planOf } from '../brain/plan.ts';
 import { pagesOfPlates, plateUnder } from '../brain/plate.ts';
 import { goTo, runTo, withPlate } from '../brain/time.ts';
@@ -134,6 +134,11 @@ export function wire({
     },
     ran(view, run) {
       const next = runTo(known(), view, run);
+      if (!next) wishForThing(view.chosen);
+      return next;
+    },
+    widened(view, from, inFull) {
+      const next = widened(known(), view, from, inFull);
       if (!next) wishForThing(view.chosen);
       return next;
     },

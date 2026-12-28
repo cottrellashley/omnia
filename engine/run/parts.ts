@@ -10,7 +10,7 @@ import type { AboutLine, Around, LineOfTime, Named, StateOfChosen } from '../act
 import type { Size } from '../act/threads.ts';
 import type { Run } from '../brain/clock.ts';
 import type { Flight } from '../brain/flight.ts';
-import type { SteppedIn } from '../brain/moves.ts';
+import type { SteppedIn, Widened } from '../brain/moves.ts';
 import type { Moved, PlaceTakenUp } from '../brain/time.ts';
 import type { Often } from './loop.ts';
 
@@ -73,6 +73,11 @@ export interface Moves {
   dated(view: View, date: ExactDate): Moved | undefined;
   /** The view after a run of its date, at its pace. It gives nothing where another date does not. */
   ran(view: View, run: Run): Moved | undefined;
+  /**
+   * The view once its date has moved from another one: as wide as it is, but for where the whole of the release is of
+   * another size by then. `inFull` is what this gave with the view before. It gives nothing where another zoom does not.
+   */
+  widened(view: View, from: ExactDate, inFull?: number): Widened | undefined;
   /** The view once it is known which plate carries a place that its pin took up. Nothing, while no page here says so. */
   riding(view: View, place: PlaceTakenUp): View | undefined;
   /**

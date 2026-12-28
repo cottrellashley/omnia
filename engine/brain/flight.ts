@@ -39,6 +39,7 @@ import {
   type Vector,
 } from './vectors.ts';
 import { inCommon } from './ways.ts';
+import { roomFor, wideOn, widestOn } from './whole.ts';
 import { inFull, radiusOfGround, sizeOf, softly, widthOfMark } from './widths.ts';
 
 /*
@@ -111,9 +112,9 @@ const BOTH_SEEN = 2;
  * Nothing, while a page is not here yet that says where one of the two things lies.
  */
 export function flightTo(known: Known, view: View, goal: Goal, run?: Run): Flight | undefined {
-  const { smallest, largest } = known.release.ruler;
-  const onRuler = (width: number) => Math.min(largest, Math.max(smallest, width));
   const { width: from, date, chosen } = view;
+  const [{ smallest }, largest] = [known.release.ruler, widestOn(known, chosen, date)];
+  const onRuler = (width: number) => Math.min(largest, Math.max(smallest, width));
   if ('width' in goal)
     return flightAlong(known, view, { from, end: { ...view, width: onRuler(goal.width) } }, run);
 
@@ -187,7 +188,10 @@ export function flightAtPace(
     const pictures = run.pictures + Math.round((share - gone) * seconds * run.aSecond);
     return dateAfter(known, { ...end, date: now, pace }, { ...run, pictures });
   };
-  const ahead: Flight = { ...flight, end: { ...end, date: dateAt(1), pace } };
+  const date = dateAt(1);
+  // An end that shows most of the whole goes on showing as much of it, however large that is by then.
+  const { width } = wideOn(known, end, date);
+  const ahead: Flight = { ...flight, end: { ...end, width, date, pace } };
   let [last, from]: [View | undefined, number] = [view, gone];
   for (const to of [...stopsOf(flight).map(whenAt), 1]) {
     if (to <= from || !last) continue;
@@ -211,7 +215,8 @@ function whenAt(share: number): number {
 
 /**
  * How wide the view is that a flight comes to. A ball is seen from so many radii off its middle. What is no ball fills most
- * of the picture. Of something nobody knows the size of, it shows a hundredth of the way to what that lies in.
+ * of the picture. The whole does so as soon as it has swelled up. Of something nobody knows the size of, the view shows a
+ * hundredth of the way to what that lies in.
  */
 export function widthOfArrival(way: Way, date: ExactDate): number {
   const thing = lastOf(way);
@@ -221,7 +226,9 @@ export function widthOfArrival(way: Way, date: ExactDate): number {
     const perspective = inFull();
     return widthAt({ width: perspective * arrival.radii * radius, perspective }, NO_WAY, radius);
   }
-  const size = sizeAt(thing, date) || (isOnGround(way) ? roundOnGround(way) : lastFar(way)) / 100;
+  const isWhole = way.length === 1;
+  const own = isWhole ? roomFor(thing, date) : sizeAt(thing, date);
+  const size = own || (isOnGround(way) ? roundOnGround(way) : lastFar(way)) / 100;
   return (2 * size) / (arrival.percentOfPicture / 100);
 }
 
@@ -286,19 +293,22 @@ export function flownOn(
 /** The view on a stretch of a flight, from one share of the way to another. */
 function onward(known: Known, flight: Flight, view: View, from: number, to: number): View | undefined {
   const { out, turn } = flight;
-  if (!out) return zoomTo(known, view, widthOn(flight, to));
+  // An end that goes along with the whole does so meanwhile, whenever the flight comes to it.
+  const grown = wideOn(known, flight.end, view.date).width / flight.end.width;
+  const width = widthOn(flight, to) * grown ** to;
+  if (!out) return zoomTo(known, view, width);
   const isTurning = turn !== undefined && from >= turn.since.share && from < turn.until.share;
   const isFirst = isTurning && from === turn.since.share && to > from;
   const set = isFirst ? offPole(known, flight, turn, view) : view;
   // What is left over goes first, because a zoom over a join counts it anew.
-  const next = set && zoomTo(known, wearing(known, set, shareOfRest(from, to)), widthOn(flight, to));
+  const next = set && zoomTo(known, wearing(known, set, shareOfRest(from, to)), width);
   if (!next || !isTurning) return next;
   const stars = sidesTo(known, flight, turn, next)?.(shareOfRest(roundAt(turn, from), roundAt(turn, to)));
   if (!stars) return undefined;
   const round = withStars(next, stars);
-  const { share, width } = turn.until;
+  const { share, width: join } = turn.until;
   // The eye has come round, so it goes over the join at once.
-  return to === share && share < 1 ? zoomTo(known, round, width * (1 - 2 ** -53)) : round;
+  return to === share && share < 1 ? zoomTo(known, round, join * (1 - 2 ** -53)) : round;
 }
 
 function withStars(view: View, stars: Pair): View {

@@ -52,10 +52,10 @@ Four controls work the same everywhere, and nothing else moves the view.
 
 | Control | What it does |
 |---|---|
-| Zoom | Changes the width in view, on whatever is chosen. Going in deepens it and heads for it. Going out shows what lies round it. The chosen thing stays chosen, so zooming back in returns to it. It stops at the two ends of the ruler. A click on the ruler flies to the width that it names |
+| Zoom | Changes the width in view, on whatever is chosen. Going in deepens it and heads for it. Going out shows what lies round it. The chosen thing stays chosen, so zooming back in returns to it. It stops at the two ends that the ruler has on the date. A click on the ruler flies to the width that it names |
 | Drag | Turns the eye by two angles, and what faces the eye goes with the hand. Among the stars it turns the whole picture. Round a planet it turns the globe. Both turn by one whole turn while the hand goes one width of the picture. Close to the ground it slides the ground along, as far as the hand goes |
 | Click | Picks a thing, and changes nothing else. It gets a ring and its name, and the view stays about what it was about. The first step in then goes to the picked thing. "Fly here" takes the eye to it at once |
-| The line of time | Moves the date, at any scale. One date holds for everything, and moving it never changes the width or what is chosen. It stops at the start of the release and at its present |
+| The line of time | Moves the date, at any scale. One date holds for everything, and moving it never changes what is chosen. Nor does it change the width, but for a view of most of the universe, which goes along as that grows ([D-0192](decisions/0192-the-ruler-ends-where-the-whole-does.md)). It stops at the start of the release and at its present |
 
 Moving is to feel as it does in [Cosmoscope](https://www.cosmoscope.space) (R37). Decision note [D-0091](decisions/0091-how-moving-feels.md) gives the rules and the reasons.
 
@@ -94,7 +94,7 @@ A view is the whole state of where a person is. Links, photographs, saved plans,
 | The layers | Which layers are shown beside those that always are: sets of data, filters on them, and what a map shows only when asked, such as borders |
 | The marks | Which things are marked, and in which named style |
 
-A link is a view with the pace at zero. The same view is always written as the same link. An opened link is held against the release before anything is shown: its width lies on the ruler, its date lies between the start and the present, and the release has the things, the ground, the plate and the layers that it asks for. Where that is not so, the first view opens, and the page says in plain words what was wrong with the link (assumed: question 28). Decision note [D-0043](decisions/0043-an-opened-link-fits-its-release.md) says what shows each fault.
+A link is a view with the pace at zero. The same view is always written as the same link. An opened link is held against the release before anything is shown: its width lies on the ruler, its date lies between the start and the present, and the release has the things, the ground, the plate and the layers that it asks for. Where that is not so, the first view opens, and the page says in plain words what was wrong with the link (assumed: question 28). A link to a wider picture than its date has opens at the end that the ruler has then. Decision note [D-0043](decisions/0043-an-opened-link-fits-its-release.md) says what shows each fault.
 
 A window is the size of the picture in pixels, the quality in force, and the phase of the beat that specimens and gentle loops move on. A picture follows from a view and a window, and from nothing else. That is promised only of a settled picture: one for which everything it needs has arrived. A live picture may be coarser than a settled one, and never shows another date. So any view can be opened directly, and drawn again in a test.
 
@@ -341,7 +341,7 @@ Six more rules keep a crossing cheap and whole.
 
 | No. | Crossing | Note |
 |---|---|---|
-| 1 | The diagram at the top of the ruler, and Deep space | Early on, our part of the universe is smaller than the ruler |
+| 1 | The diagram at the top of the ruler, and Deep space | On each date the ruler ends where our part of the universe does |
 | 2 | Deep space into Deep space | Our part of the universe into a galaxy |
 | 3 | Deep space into System | |
 | 4 | System into System | A star's system into a planet with its moons |
@@ -399,7 +399,7 @@ The same holds in empty space. Every part of a node says what fills it at each d
 
 **"Always" is a check that the cook runs.** It follows every kind of pixel, in every stretch of time, down the tree to the bottom and up to the root. A path that ends early stops the build. Where it ends only because nobody has made the next piece yet, the view says "not made yet" in plain words, and the build goes on. The cook counts each of these as a debt and lists them. The tiny worlds have none left at the end of milestone 1, and the block has none left at the end of milestone 5 (assumed: question 31). "Nothing here" is only for a place where nothing is.
 
-From the Planck length, 1.6 × 10⁻³⁵ m, to the width of the observable universe, about 8.8 × 10²⁶ m, is 62 powers of ten. At one power of ten a second the whole zoom takes about a minute. The ruler keeps that whole range at every date, so the date and the width never pull on each other. Early on, our part of the universe is drawn at the size it then had, and what lies beyond it on the ruler is a labelled diagram and not empty space.
+From the Planck length, 1.6 × 10⁻³⁵ m, to the width of the observable universe, about 8.8 × 10²⁶ m, is 62 powers of ten. At one power of ten a second the whole zoom takes about a minute. Early on, our part of the universe was far smaller, and a picture as wide as today's would show nothing of it. So on each date the ruler ends where that part is as large in the picture as it is today. A view of most of it goes along as it grows. Every other view keeps its width in metres, so there the date and the width never pull on each other ([D-0192](decisions/0192-the-ruler-ends-where-the-whole-does.md)). What lies round our part of the universe in the widest picture is a labelled diagram and not empty space.
 
 ## The ten kinds of asset
 
@@ -698,7 +698,7 @@ A test knows the answer without the engine wherever the answer is a decision. Pi
 | No. | Promise | Test |
 |---|---|---|
 | 1 | A settled picture follows from the view and the window alone | 1,000 random settled views, each reached by three routes: travel and then set the date, set the date and then travel, and open the link. The plans are equal field by field, and pixels are compared on a sample |
-| 2 | The visitor is never lost | 10,000 changes of date, choice and width at once, and every start and end one tick before, on and after. No date or width is ever changed for the person, the chosen thing is never swapped for a neighbour, and the angles return when the chosen thing exists again |
+| 2 | The visitor is never lost | 10,000 changes of date, choice and width at once, and every start and end one tick before, on and after. No date is ever changed for the person, and no width but in a view of most of the whole, which goes along as that grows. The chosen thing is never swapped for a neighbour, and the angles return when it exists again |
 | 3 | Always in, always out | The cook cuts date and scale at every start and end. In every piece it finds a true picture, typical ground, a labelled diagram, a plain "nothing here", or a plain "not made yet". In a settled picture, a tile stretched beyond four times its size does not count |
 | 4 | A crossing matches, in scale and in time | `tools/prove` draws both sides of every sort of crossing and compares them against the pass mark. Each is filmed going in, coming out, with tiles arriving late, and with the date run across it |
 | 5 | A parent stands alone | Withhold every page of the Earth and run the Solar System. Its mark, light and shadow are right, and nothing of its inside is asked for. A choice made when it is 32, 128, 192 and 256 pixels across always has a dated picture to show |

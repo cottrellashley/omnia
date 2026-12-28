@@ -1,12 +1,13 @@
 import { describe, expect, test } from 'vitest';
 import type { Id } from '../../contract/names.ts';
-import type { ExactDate } from '../../contract/time/dates.ts';
+import { addSpan, type ExactDate } from '../../contract/time/dates.ts';
 import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import { JUMP, pixelsApart } from '../brain/apart.ts';
 import { chances } from '../brain/views.ts';
+import { widestOn } from '../oracles/growth.ts';
 import { ran, zoomed } from '../oracles/moves.ts';
 import { dateIn, inOne } from '../oracles/time.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
@@ -220,6 +221,20 @@ describe('a flight', () => {
       }
       expect(visit.view).toMatchObject({ chosen: GIANT, pace });
     }
+  });
+
+  test('to a whole that grows on the way ends where that is well seen by then', () => {
+    const { start, ruler } = ONE.release;
+    const [WHOLE, date] = ['block:one/all', addSpan(start, { days: 1e8, nanoseconds: 0 })];
+    const wide = { chosen: WHOLE, width: ruler.largest, date, pace: 'flow' } as const;
+    const visit = walk();
+    visit.next([asked(1, { open: { ...FIRST, ...wide } }), asked(2, { zoom: 1e-6 })]);
+    visit.next([asked(3, { fly: { to: WHOLE } })]);
+    untilThere(visit);
+    const [then, now] = [date, visit.view.date].map((date) => widestOn(ONE, WHOLE, date)) as [number, number];
+    expect(now / then).toBeGreaterThan(1.1);
+    // This whole fills the picture at the end of the ruler, so the eye goes out as far as that.
+    expect(visit.view.width / now).toBeCloseTo(1, 9);
   });
 
   test('waits for the page of its thing, and all else goes on meanwhile', () => {

@@ -397,6 +397,13 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
         'from # degrees or more over its level': 'degreesOverLevel',
       },
     ],
+    'The end of the ruler on a date': [
+      'pictures.whole',
+      {
+        'Over the first #th of the doublings by which the whole grows': 'standsForPartOf',
+        'within # times of the end': 'goesAlongWithin',
+      },
+    ],
     'A change of pace': [
       'pictures.changeOfPace',
       { 'It comes in over # s': 'comesInSeconds', 'a pause over # s': 'stopsInSeconds' },

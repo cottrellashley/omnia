@@ -8,7 +8,7 @@ import type { World } from '../../contract/world.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { comeTo } from '../oracles/ground.ts';
-import { furthestByShare, reachOf } from '../oracles/growth.ts';
+import { furthestByShare, reachOf, widestOn } from '../oracles/growth.ts';
 import { inFull, type Picture } from '../oracles/picture.ts';
 import { middleOf, starAxes } from '../oracles/pin.ts';
 import { toNumber } from '../oracles/precise.ts';
@@ -274,7 +274,8 @@ export function lotsOf(world: World, seed: bigint): Lots {
       angles: { stars: side(), ...((isPlace || isSo()) && { ground: side() }) },
       ...(isSo(3) && { away: away(wide) }),
       ...(isSo(3) && { kept: kept(chosen, wide) }),
-      width: wide,
+      // Nobody comes to a view that is wider than the end of the ruler on its date. The engine may differ in its last digit.
+      width: Math.min(wide, widestOn(world, chosen, on) * (1 - 1e-12)),
       date: on,
       pace: { days: 0, nanoseconds: 0 },
       layers: map && isSo() ? [oneOf(map.layers).name] : [],

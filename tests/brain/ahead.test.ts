@@ -15,6 +15,7 @@ import { halvesOf } from '../../engine/brain/shares.ts';
 import { tilesIn } from '../../engine/brain/tiles.ts';
 import type { Known } from '../../engine/plan/known.ts';
 import { type Globe, isSettled, type Need, type Plan } from '../../engine/plan/plan.ts';
+import { ownWidth, widestOn, wideWith } from '../oracles/growth.ts';
 import { levelFor } from '../oracles/tiles.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import {
@@ -91,14 +92,18 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       expect(viewAfter(known, view, WINDOW, AT_REST, 400)).toBe(view);
       const zoom = lots.between(-2, 2);
       const { width } = viewAfter(known, view, WINDOW, { zoom, hand: [0, 0] }, 400);
-      const wide = Math.min(ruler.largest, Math.max(ruler.smallest, view.width * 10 ** (0.4 * zoom)));
+      const widest = widestOn(world, view.chosen, view.date);
+      const wide = Math.min(widest, Math.max(ruler.smallest, view.width * 10 ** (0.4 * zoom)));
       expect(width / wide).toBeCloseTo(1, 12);
       const pace = { days: lots.whole(-90, 90), nanoseconds: lots.whole(0, 1000) };
       const later = addSpan(view.date, spanOf(toNanoseconds(pace) * 400n, 1000n));
-      const { date } = viewAfter(known, { ...view, pace }, WINDOW, AT_REST, 400);
+      const after = viewAfter(known, { ...view, pace }, WINDOW, AT_REST, 400);
       if (compareDates(later, present) < 0 && compareDates(later, world.release.start) > 0) {
-        expect(date).toEqual(later);
+        expect(after.date).toEqual(later);
       }
+      // Whatever shows most of the whole goes along as that grows.
+      const own = ownWidth(world, view.chosen, view.width, view.date);
+      expect(after.width / wideWith(world, view.chosen, own, after.date)).toBeCloseTo(1, 9);
     }
   });
 

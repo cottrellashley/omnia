@@ -703,6 +703,12 @@
       "percentOfPicture": 80,
       "degreesOverLevel": 30
     },
+    "whole": {
+      "limit": "The end of the ruler on a date",
+      "proposed": "Where the whole is as large in the picture as at the end of the whole ruler. Over the first 7th of the doublings by which the whole grows, the end stands still. A view within 8 times of the end goes along with it",
+      "standsForPartOf": 7,
+      "goesAlongWithin": 8
+    },
     "changeOfPace": {
       "limit": "A change of pace",
       "proposed": "It comes in over 1 s, and a pause over 0.5 s",

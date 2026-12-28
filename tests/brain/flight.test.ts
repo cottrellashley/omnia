@@ -13,7 +13,7 @@ import { groundUnder, wayTo } from '../../engine/brain/tree.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from '../oracles/about.ts';
 import { ballOf, placeOnGround } from '../oracles/ground.ts';
-import { sizeAt, sizeOf } from '../oracles/growth.ts';
+import { largestSize, ownWidth, sizeAt, sizeOf, widestOn, wideWith } from '../oracles/growth.ts';
 import { zoomed } from '../oracles/moves.ts';
 import { pictureOf, seenAt } from '../oracles/picture.ts';
 import { frameOf, lengthOf, middleOf, onGround } from '../oracles/pin.ts';
@@ -96,7 +96,8 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (_, worldOf) => {
       const middle = middleOf(world, about, end.date);
       const place = placeOnGround(world, about);
       const ball = ballOf(world, about, end.date);
-      const isOnRuler = end.width > ruler.smallest && end.width < ruler.largest;
+      const widest = widestOn(world, to, end.date);
+      const isOnRuler = end.width > ruler.smallest && end.width < widest * (1 - 1e-9);
       if (place) {
         // While a ground comes or goes under it, the eye is on its way there.
         const ground = groundUnder(wayTo(known, about) ?? [], end.date);
@@ -118,8 +119,11 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (_, worldOf) => {
         expect(degrees, words).toBeLessThan(arrival.degreesBesideLamp + arrival.degreesOverLamp / 4);
         count['a lit ball'] += 1;
       } else {
-        const { reach } = world.things.find(({ id }) => id === about) as Thing;
-        const size = reach?.sizes ? toNumber(sizeAt(world, about, end.date)) : sizeOf(world, about);
+        const { reach, parent } = world.things.find(({ id }) => id === about) as Thing;
+        const own = reach?.sizes ? toNumber(sizeAt(world, about, end.date)) : sizeOf(world, about);
+        // The whole is seen where it fills the picture once it has swelled up.
+        const isWhole = reach?.sizes && parent === undefined;
+        const size = isWhole ? largestSize(world, about) * (widest / ruler.largest) : own;
         if (size > 0 && isOnRuler) {
           expect((2 * size) / end.width, words).toBeCloseTo(arrival.percentOfPicture / 100, 9);
         }
@@ -314,7 +318,11 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (_, worldOf) => {
           }
           view = next;
         }
-        expect(view, inWords(from, to, 1)).toMatchObject({ chosen: to, width: flight.end.width });
+        expect(view.chosen, inWords(from, to, 1)).toBe(to);
+        // A whole that grows has done so to the very date, and the last picture may miss the end of the time by a half.
+        const { width, date } = flight.end;
+        const wide = wideWith(world, to, ownWidth(world, to, width, date), view.date);
+        expect(view.width / wide, inWords(from, to, 1)).toBeCloseTo(1, 11);
       }
     }
     expect(count.over).toBeGreaterThan(20);
