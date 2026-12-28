@@ -1,7 +1,7 @@
 import type { Outline } from '../../contract/shapes.ts';
 import { stepsBetween } from '../globe/growth.ts';
-import { type BuildingsToLookAt, type LookedAt, lookAt } from '../ground/buildings.ts';
 import { drawHeights, type HeightsToDraw } from '../ground/heights.ts';
+import { type BuildingsToRaise, type Raised, raise } from '../ground/raise.ts';
 import { drawKey } from '../map/drawing.ts';
 import { cutPicture, foldSheet, type SheetToCut, type SheetToFold } from '../map/pictures.ts';
 import type { PageFile } from '../page.ts';
@@ -40,8 +40,8 @@ export const STEPS = {
     const folded = await foldSheet(sheet);
     return { gave: folded.file.length, files: [folded] };
   },
-  'look at buildings': async (buildings: BuildingsToLookAt): Promise<Done<LookedAt>> => {
-    return { gave: lookAt(buildings), files: [] };
+  'raise buildings': async (buildings: BuildingsToRaise): Promise<Done<Raised>> => {
+    return { gave: raise(buildings), files: [] };
   },
   'lay out a sample': async (sample: SampleToLayOut): Promise<Done<LaidOutSample>> => {
     const { laidOut, files } = await layOut(sample);

@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import type { Building, Style } from '../../contract/buildings.ts';
-import { type Ground, heightAt } from '../../contract/ground.ts';
+import { type Ground, type GroundShape, heightAt } from '../../contract/ground.ts';
 import { STEPS_A_METRE, stepOfSize } from '../../contract/lives.ts';
 import { compassAt, type Offset, wayTo } from '../../contract/plane.ts';
 import { type Direction, FACES, type Face } from '../../contract/tiles.ts';
@@ -10,8 +10,10 @@ import type { World } from '../../contract/world.ts';
 import { ballUnder, blockOf } from '../../cook/block.ts';
 import { buildingsOn } from '../../cook/ground/buildings.ts';
 import { reliefOf } from '../../cook/ground/heights.ts';
+import { patchesOn } from '../../cook/ground/patches.ts';
 import { sidesOf } from '../../cook/ground/sides.ts';
 import { standingOf } from '../../cook/ground/standing.ts';
+import type { Stands } from '../../cook/lives/standing.ts';
 import { stretchOf } from '../../cook/map/keys.ts';
 import { faultsIn } from '../../cook/prove.ts';
 import { type Crew, gatherCrew } from '../../cook/work/crew.ts';
@@ -22,7 +24,7 @@ import { bytesOf, type Sight, solidAt } from '../../kit/templates/building/packe
 import type { Solid } from '../../kit/templates/building/solid.ts';
 import { placeOnGround } from '../oracles/ground.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
-import { type Cooked, coarser, cooked, entriesAt } from './cooked.ts';
+import { type Cooked, coarser, cooked, entriesAt, noMemory } from './cooked.ts';
 import { laidIn } from './laid.ts';
 import { staysNamed } from './loader.ts';
 import { rowsOnPages } from './on-pages.ts';
@@ -47,8 +49,8 @@ interface OnPage {
 /** The buildings among all that the pages hold. What covers the ground stands between them. */
 async function onPagesOf(whole: Cooked, middle: Offset, radius: number): Promise<OnPage[]> {
   const rows = await rowsOnPages(whole, middle, radius);
-  return rows.flatMap(({ isCover, own, shape, ahead, ...row }) => {
-    if (isCover) return [];
+  return rows.flatMap(({ isCover, isCrowd, own, shape, ahead, ...row }) => {
+    if (isCover || isCrowd) return [];
     const { solid, sight } = solidAt(shape.bytes, shape.begins);
     return [{ ...row, north: ahead, dress: dressIn(own), solid, sight }];
   });
@@ -200,11 +202,11 @@ describe.each(WORLDS)('the buildings of the town in world %s', { timeout: 60_000
     }
     const taller = withBuildings(world, (building) => ({ ...building, height: building.height + 1 }));
     await cooked(taller, crew, whole);
-    expect(new Set(asked)).toEqual(new Set(['look at buildings']));
+    expect(new Set(asked)).toEqual(new Set(['raise buildings']));
   });
 });
 
-test('a building that gets one more storey is two stays, and both know how long the whole of it is there', () => {
+test('a building that gets one more storey is two stays, and both know how long the whole of it is there', async () => {
   const day = (day: number) => ({ date: { day, nanoseconds: 0 }, doubt: { days: 0, nanoseconds: 0 } });
   const whole = { start: day(600_000), end: day(640_000) };
   const world = tinyWorld('one');
@@ -220,13 +222,40 @@ test('a building that gets one more storey is two stays, and both know how long 
   const block = blockOf({ ...world, parts });
   const [ground] = block.things.flatMap((id) => block.ground(id) ?? []);
   const ball = ballUnder(block, (ground as Ground).of)?.of as string;
-  const [carried] = buildingsOn(block, ball);
+  const [carried] = await buildingsOn(block, ball, noMemory());
   const [alone, lower, higher] = carried?.value.standing ?? [];
   expect(alone).not.toHaveProperty('whole');
   for (const step of [lower, higher]) expect(step?.whole).toEqual(whole);
   // The same place is what gives them the same number by chance.
   expect(higher?.way).toEqual(lower?.way);
   expect(higher?.size).toBeGreaterThan(lower?.size as number);
+});
+
+test('a building and a shape may say how sure they are, and all others go by the evidence of their ground', async () => {
+  const world = tinyWorld('one');
+  const parts = world.parts.map((part) => {
+    if (part.kind !== 'ground') return part;
+    const [one] = part.buildings as [Building];
+    const layers = part.layers.map((layer) => {
+      const [first, ...others] = layer.shapes as [GroundShape];
+      return {
+        ...layer,
+        shown: 'always' as const,
+        shapes: [{ ...first, sure: 'measured' as const }, ...others],
+      };
+    });
+    return { ...part, layers, buildings: [one, { ...one, sure: 'example' as const }] };
+  });
+  const block = blockOf({ ...world, parts });
+  const [ground] = block.things.flatMap((id) => block.ground(id) ?? []);
+  const ball = ballUnder(block, (ground as Ground).of)?.of as string;
+  const sureOf = async (stands: Stands) => {
+    const ofBall = await stands(block, ball, noMemory());
+    return ofBall.flatMap(({ value }) => value.standing.map(({ sure }) => sure));
+  };
+  expect(await sureOf(buildingsOn)).toEqual(['made up', 'example']);
+  const cover = Object.groupBy(await sureOf(patchesOn), (sure) => sure);
+  expect(Object.keys(cover).sort()).toEqual(['made up', 'measured']);
 });
 
 function sameDate(one: ExactDate, other: ExactDate): boolean {

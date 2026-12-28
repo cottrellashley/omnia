@@ -2,7 +2,6 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import { NUMBERS_IN_TILE } from '../../contract/grids.ts';
 import type { PageAddress, PageName } from '../../contract/pages.ts';
 import { planOf } from '../../engine/brain/plan.ts';
-import type { Pools } from '../../engine/draw/draw.ts';
 import type { CookedPage } from '../../engine/load/fetcher/cooked.ts';
 import { keyOf } from '../../engine/load/fetching.ts';
 import type { Known } from '../../engine/plan/known.ts';
@@ -14,28 +13,22 @@ import { platedWorld } from '../brain/plated.ts';
 import { type PageOfTown, townOnBall } from '../brain/town.ts';
 import { lotsOf, WINDOW } from '../brain/views.ts';
 import { townsfolk } from '../cook/town.ts';
+import { madeUpPools, type Written } from './made-up-pools.ts';
 
 /* The room for the pages. The pools on the chip are made up, and keep whatever is written to them. */
 
-const PLACES = { tiles: 1024, pictures: 256, outsides: 4, heights: 8, stays: 8, directory: 2 ** 20 };
+const PLACES = {
+  tiles: 1024,
+  pictures: 256,
+  outsides: 4,
+  heights: 8,
+  stays: 8,
+  specimens: 4,
+  directory: 2 ** 20,
+};
 
 /** What a fetcher adds to such a page: the faces of its buildings, and what those of one building share. */
 const BUILT = { faces: new Uint8Array(10 * 32), solids: new Uint8Array(3 * 16), seen: 8, many: 10, high: 12 };
-
-/** What was written to the slots of some pools. */
-interface Written {
-  readonly pools: Pools;
-  readonly tables: Map<number, Uint8Array>;
-}
-
-function madeUpPools(): Written {
-  const tables = new Map<number, Uint8Array>();
-  const keeps = { write: (slot: number, table: Uint8Array) => tables.set(slot, table) };
-  const grids = { pool: { write: () => undefined }, across: 1 };
-  const forgets = { write: () => undefined };
-  const pools = { tiles: grids, looks: grids, stays: keeps, faces: forgets, solids: forgets };
-  return { pools: pools as unknown as Pools, tables };
-}
 
 describe('pages with what stands on the ground', () => {
   let pages: readonly (readonly [PageName, PageOfTown])[];
@@ -142,6 +135,61 @@ describe('pages with what stands on the ground', () => {
     numbers.take(plan, { stays: () => 0 });
     expect([numbers.rows.count, numbers.rowOf(one[0]), numbers.rowOf(other[0])]).toEqual([2, 0, 1]);
   });
+});
+
+describe('pages of matter', () => {
+  const NAMES = ['one', 'two', 'three', 'four', 'five'] as const;
+  const letIn = (held: HeldPages, page: PageName) => {
+    const content = { header: { holds: 'specimen' }, specimen: page };
+    return held.letIn(page, { page, bytes: 9, holds: 'specimen' }, content as unknown as CookedPage);
+  };
+
+  test('stay in the memory of the page, and the one that was in use the longest time ago goes first', () => {
+    const held = new HeldPages('matter', PLACES);
+    held.onto(madeUpPools().pools);
+    expect(held.hasSpecimens).toBe(false);
+    // Nothing of them is sent to the chip before a picture shows them.
+    for (const page of NAMES.slice(0, PLACES.specimens)) expect(letIn(held, page)).toBe(0);
+    expect(held.hasSpecimens).toBe(true);
+    expect(held.count.specimens).toBe(PLACES.specimens);
+    held.start({ directory: [], pages: ['one'] });
+    letIn(held, 'five');
+    expect(NAMES.filter((page) => held.specimen(page))).toEqual(['one', 'three', 'four', 'five']);
+    // A chip that is lost takes none of them along.
+    held.onto(undefined);
+    expect(held.count.specimens).toBe(PLACES.specimens);
+  });
+
+  test('say where the ways down from a material lead, and a host that has no such page is at fault', () => {
+    const { world, known } = platedWorld(1, 7n, 1);
+    const release = world.release.name;
+    const held = new HeldPages(release, PLACES);
+    const letInAt = (address: PageAddress, entries: readonly unknown[]) => {
+      held.letIn(keyOf({ address }), { address }, { entries, size: 9 } as unknown as CookedPage);
+    };
+    const first = known(true).thing(world.release.firstView.chosen);
+    letInAt({ release, holds: 'root' }, [{ release: world.release, first }]);
+    const ways = [{ state: 'fired', names: [], steps: [] }];
+    letInAt({ release, holds: 'material', part: 'clay' }, ways);
+    // The brain asks only for a material that a thing is made of, and the cook writes a page for each of those.
+    const felt: PageAddress = { release, holds: 'material', part: 'felt' };
+    expect(held.nothingAt(keyOf({ address: felt }), felt)).toBe(false);
+    expect(['clay', 'felt'].map((name) => held.known?.material(name))).toEqual([ways, undefined]);
+  });
+});
+
+test('a page of coarse looks finds no place while all that lies in the pool of its sort is in use', () => {
+  const held = new HeldPages('looks', PLACES);
+  const wantedAs = (page: PageName) => ({ page, bytes: 9, holds: 'looks' as const });
+  const pages = Array.from({ length: PLACES.outsides }, (_, at) => `looks ${at}`);
+  for (const page of pages) {
+    held.letIn(page, wantedAs(page), { looks: [], grids: [] } as unknown as CookedPage);
+  }
+  expect(held.count.outsides).toBe(PLACES.outsides);
+  held.start({ directory: [], pages });
+  expect(held.hasPlaceFor('another', wantedAs('another'))).toBe(false);
+  held.start({ directory: [], pages: pages.slice(1) });
+  expect(held.hasPlaceFor('another', wantedAs('another'))).toBe(true);
 });
 
 describe('pages of the directory', { timeout: 60_000 }, () => {

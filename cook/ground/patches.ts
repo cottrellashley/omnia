@@ -1,6 +1,5 @@
-import { dot } from '../../contract/directions.ts';
 import type { Ground, GroundShape, Heights } from '../../contract/ground.ts';
-import { type Offset, offsetOf, wayTo } from '../../contract/plane.ts';
+import type { Offset } from '../../contract/plane.ts';
 import { numberOfGround } from '../../kit/looks/grounds.ts';
 import { areaOf } from '../../kit/templates/building/polygon.ts';
 import {
@@ -11,13 +10,12 @@ import {
   rounded,
   stepOf,
 } from '../../kit/templates/cover/packed.ts';
-import { levelKept, standKept } from '../lives/place.ts';
 import { joined, type Stands, type Standing as Stay } from '../lives/standing.ts';
 import { calledPart, fieldsIn } from '../pieces.ts';
 import { STRAY } from './cover.ts';
 import { heightsRestOn } from './heights.ts';
 import { breadthOf, cornersOf, lengthOf } from './lines.ts';
-import { groundsOn, type Lying, surenessOf } from './lying.ts';
+import { groundsOn, type Lying, placeOn, surenessOf } from './lying.ts';
 
 /*
  * What covers a piece of ground close by, as something that lies there for some years.
@@ -66,12 +64,12 @@ function piecesOf(lying: Lying): readonly Stay[] {
   const known = PIECES.get(lying);
   if (known) return known;
   const { ground } = lying;
-  const sure = surenessOf(ground.evidence, 'layers');
+  const usually = surenessOf(ground.evidence, 'layers');
   const pieces = ground.layers.flatMap(({ look, shown, shapes }, order) => {
     if (shown !== 'always') return [];
     const own = Uint8Array.of(numberOfGround(look), order, 0, 0, 0);
     return shapes.flatMap((shape) => {
-      const { life = lying.life } = shape;
+      const { life = lying.life, sure = usually } = shape;
       return piecesIn(shape, ground.detail).flatMap((piece) => {
         const laid = laidOn(lying, piece);
         return laid ? [{ ...laid, life, sure, own }] : [];
@@ -107,7 +105,7 @@ function laidOn(
   lying: Lying,
   { line, width, size }: OnSheet,
 ): Pick<Stay, 'way' | 'facing' | 'height' | 'size' | 'reach' | 'shape'> | undefined {
-  const { compass, radius, relief, ground } = lying;
+  const { relief, ground } = lying;
   const box = boxOf(line);
   const middle: Offset = [(box.west + box.east) / 2, (box.south + box.north) / 2];
   const far = lengthOf([
@@ -117,21 +115,14 @@ function laidOn(
   const flat = (far + (width ?? 0)) / 2;
   const height = lying.heightAt(middle);
   const rise = relief ? mostRise(relief, box, height) : 0;
-  // A page rounds a place and the way that something faces there. The corners are told from what comes of that.
   const reach = Math.sqrt(flat * flat + rise * rise) + ground.detail;
-  const stand = standKept(wayTo(compass, middle, radius), compass.north, levelKept(radius, size, reach));
-  const [east, north] = offsetOf(compass, stand.way, radius);
-  const along = (axis: Stay['way']) => [dot(axis, compass.east), dot(axis, compass.north)] as const;
-  const [[rightEast, rightNorth], [aheadEast, aheadNorth]] = [along(stand.right), along(stand.facing)];
-  const told = line.map(([e, n]): Offset => {
-    const [x, y] = [e - east, n - north];
-    return [x * rightEast + y * rightNorth, x * aheadEast + y * aheadNorth];
-  });
+  const { way, facing, seen } = placeOn(lying, middle, size, reach);
+  const told = line.map(seen);
   const doubled = doubledFor(Math.min(2 * ground.detail * STRAY, 2 * size * CLOSE));
   const piece = rounded({ line: told, ...(width !== undefined && { width }) }, doubled);
   if (piece.line.length < (width === undefined ? 3 : 2)) return undefined;
   const shape = { bytes: bytesOfCover(piece, doubled), faces: partsOfCover(piece) };
-  return { way: stand.way, facing: stand.facing, height, size, reach, shape };
+  return { way, facing, height, size, reach, shape };
 }
 
 /** The longest step that is no longer than so many metres, as how often the shortest is doubled. */

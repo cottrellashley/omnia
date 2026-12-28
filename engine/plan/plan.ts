@@ -8,6 +8,8 @@ import type { Swarm } from '../../contract/swarms.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Frame, Window } from '../../contract/view.ts';
+import type { RingsSeen } from './rings.ts';
+import type { SamplesSeen } from './samples.ts';
 
 /*
  * A plan says what the chip is to draw for one picture, and leaves it nothing to decide.
@@ -33,6 +35,11 @@ export interface Plan {
   /** The date that the picture shows. The page may tell it. The chip gets no date. */
   readonly date: ExactDate;
   /**
+   * How many seconds of the block pass in a second of watching. It is 0 while time stands still, and less than 0 where it
+   * runs back. What comes and goes too fast to be seen is drawn as the mean of it.
+   */
+  readonly pace: number;
+  /**
    * What the short side of the picture takes in at its middle, in metres. After a click it can be another one than that of
    * the view, which counts at the chosen thing.
    */
@@ -50,6 +57,8 @@ export interface Plan {
   /** The bodies that give light, from the brightest at the middle of the picture down. */
   readonly lamps: readonly Lamp[];
   readonly shadows: readonly Shadow[];
+  /** The rings round the balls. Left out where no ball in the picture has any. */
+  readonly rings?: readonly RingsSeen[];
   /** The globes that are drawn from tiles: two at most, from the middle of the picture outward. */
   readonly globes: readonly Globe[];
   /** What is strewn round the things in the picture, such as the stars of a galaxy and its gas. The farthest comes first. */
@@ -62,6 +71,8 @@ export interface Plan {
   readonly lands: readonly LandSeen[];
   /** What stands on the ground of the same balls: for each of them, all that lies on one plate, and all that lies on none. */
   readonly stays: readonly StaysSeen[];
+  /** The samples of matter that the picture has come to, where it has. They are laid over all that the rest of it draws. */
+  readonly samples?: SamplesSeen;
   /** What the plan was made from, and what it draws. None of it may go out while the picture stands. */
   readonly restsOn: RestsOn;
   /**
@@ -131,6 +142,9 @@ export interface Crossing {
 
 /** How far the sign of a mark reaches from where its middle is drawn, as a share of the short side of the picture. */
 export const SIGN = 0.02;
+
+/** How far a line reaches to either side of its place at most, as a share of the short side of the picture. */
+export const LINE = 0.005;
 
 /** A thing in the picture. */
 export interface ThingSeen {
@@ -281,6 +295,11 @@ export interface LandSeen {
   readonly on: Id;
   /** The axes that its tiles are cut along: those of the ground of the ball, turned with the plate that carries it. */
   readonly axes: AxesSeen;
+  /**
+   * How far it has risen out of the picture from above: more than 0, and up to 1. The heights of its tiles are told as far
+   * as they have. Until it is 1, the look of the ball lies under its cover, and shows through that.
+   */
+  readonly risen: number;
   /** How far under the ball its lowest places lie. It is 0 where none lies lower. */
   readonly under: number;
   /** All of one level, from the middle of the picture outward. */
@@ -331,6 +350,11 @@ export interface StaysSeen {
   /** How long a metre is. */
   readonly metre: number;
   /**
+   * How far the ground has risen out of the picture from above: more than 0, and up to 1. All that stands on it grows by
+   * that as well. The radius of a page counts it already, and whoever adds the height of a stay to that counts it there.
+   */
+  readonly risen: number;
+  /**
    * How large something is as it begins to come out. At twice that it is out in full. So nothing is there all at once as
    * the view comes nearer.
    */
@@ -379,6 +403,11 @@ export interface OrbitSeen {
   readonly along: Spot;
   /** How strong the line is drawn: more than 0, and up to 1. */
   readonly strength: number;
+  /**
+   * How far the line has gone over from the trail of its thing into a ring that is as bright all round, because the thing
+   * goes round too fast to be followed: up to 1. Without it, it is the trail.
+   */
+  readonly even?: number;
 }
 
 /** A body that gives light. */
@@ -485,8 +514,8 @@ export interface RestsOn {
   /** The pages of the directory. */
   readonly directory: readonly PageAddress[];
   /**
-   * The pages of content: the outsides, the coarse looks, the tiles that are drawn, the heights, and what stands on the
-   * ground.
+   * The pages of content: the outsides, the coarse looks, the tiles that are drawn, the heights, what stands on the
+   * ground, and the samples of matter.
    */
   readonly pages: readonly PageName[];
 }
@@ -499,4 +528,5 @@ export type Need =
   | { readonly tile: PageName; readonly bytes: number }
   | { readonly picture: PageName; readonly bytes: number }
   | { readonly heights: PageName; readonly bytes: number }
-  | { readonly stays: PageName; readonly bytes: number };
+  | { readonly stays: PageName; readonly bytes: number }
+  | { readonly specimen: PageName; readonly bytes: number };

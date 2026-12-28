@@ -28,18 +28,18 @@ const window = { ...size, quality: { ...size, pictures: 60 }, beat: 0 };
 
 /**
  * Each form has to describe the faces, colours and dimensions of its own row in the original page. What covers the ground
- * stands on the same page, and has none.
+ * and what is there by the many stand on the same page, and have none.
  */
 function checkForms({ forms, header, stays }: Admission): void {
   const byRow = new Map(forms.map((form) => [form.row, form]));
   let next = 0;
   for (let row = 0; row < header.entries; row += 1) {
     const from = next;
-    const { isCover, next: after } = shapeAt(stays.shapes, from);
+    const { isCover, isCrowd, next: after } = shapeAt(stays.shapes, from);
     next = after;
     const form = byRow.get(row);
     byRow.delete(row);
-    if (isCover) {
+    if (isCover || isCrowd) {
       expect(form).toBeUndefined();
       continue;
     }
@@ -109,6 +109,7 @@ test('only a worker that draws waits for a chip', async ({ onTestFinished }) => 
       release: `https://omnia.test/worlds/${release.name}/`,
       size,
       picture: 0,
+      theme: 'ink',
       first: [],
       ...(draws === 'page' && { followStays: true }),
     };
@@ -161,7 +162,7 @@ describe.each(WORLDS)('a page drawing the stays of world %s', (name) => {
       let first = true;
       for (let turn = 0; turn < 100; turn++) {
         engine.takeIn();
-        const settled = engine.release && engine.show(view, window) === 'all';
+        const settled = engine.release && engine.show(view, window, 'ink') === 'all';
         engine.moved(false, first && engine.release !== undefined);
         if (engine.release) first = false;
         if (settled) break;

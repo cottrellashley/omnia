@@ -498,6 +498,23 @@
       "fadesFromCycles": 2,
       "goneByCycles": 3
     },
+    "standsStill": {
+      "limit": "What a picture is about, and the light over the ground under the eye",
+      "proposed": "Goes round as it does up to 1 round a second, and has come to a stand by 1.5",
+      "fromRounds": 1,
+      "toRounds": 1.5
+    },
+    "becomesRing": {
+      "limit": "Whatever else goes round",
+      "proposed": "Becomes an even ring between 3 and 9 rounds a second",
+      "fromRounds": 3,
+      "toRounds": 9
+    },
+    "hour": {
+      "limit": "The hour under the eye, over a ground that stands still",
+      "proposed": "The brightest lamp is 40 degrees past noon",
+      "degreesPastNoon": 40
+    },
     "passedMark": {
       "limit": "A mark for a passed happening",
       "proposed": "Shown while the date is within half a second of watching of it",
@@ -612,6 +629,12 @@
       "fromRadii": 0.3,
       "toRadii": 0.1
     },
+    "groundRises": {
+      "limit": "Where the ground close by comes out of the picture from above",
+      "proposed": "On the way in, between a width of 12,000 and of 6,000 m",
+      "fromMetres": 12000,
+      "toMetres": 6000
+    },
     "groundLevel": {
       "limit": "The sharpness of ground on a sharper screen",
       "proposed": "The level of the tiles counts for a picture no more than 720 pixels high",
@@ -673,9 +696,18 @@
     },
     "arrival": {
       "limit": "Where a flight arrives",
-      "proposed": "5.2 radii from the middle of a ball, 30 degrees beside the line to its brightest lamp",
+      "proposed": "5.2 radii from the middle of a ball, 30 degrees beside the line to its brightest lamp and 12 degrees over it. What is no ball reaches over 80% of the picture, and is seen from 30 degrees or more over its level",
       "radii": 5.2,
-      "degreesBesideLamp": 30
+      "degreesBesideLamp": 30,
+      "degreesOverLamp": 12,
+      "percentOfPicture": 80,
+      "degreesOverLevel": 30
+    },
+    "changeOfPace": {
+      "limit": "A change of pace",
+      "proposed": "It comes in over 1 s, and a pause over 0.5 s",
+      "comesInSeconds": 1,
+      "stopsInSeconds": 0.5
     },
     "standing": {
       "limit": "Something that stands on the ground",

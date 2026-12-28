@@ -1,9 +1,11 @@
 import type { Offset } from '../../../contract/plane.ts';
+import { pushSigned, pushWhole, Wholes, wholeAt } from '../whole.ts';
 
 /*
  * A piece of the cover of a ground as bytes, for a page: a park, a stretch of a street or a pool. It stands among the
  * shapes of the buildings of that page, and begins as they do, with how many bytes follow. The top bit of the next byte
- * tells the two apart: a building never has it.
+ * tells the two apart: a building never has it. Where the bit after it is set too, it is some of a crowd
+ * (`../crowd/packed.ts`).
  *
  *   how many bytes follow
  *   1 byte    128, and 1 for a way, and in three bits from the third on how long a step is: 1/32 m, or that doubled up to
@@ -11,8 +13,7 @@ import type { Offset } from '../../../contract/plane.ts';
  *             how wide it is, in steps of 1/32 m, if it is a way
  *             how many corners, and the corners in steps, each told from the one before it
  *
- * Numbers that may grow large take one byte for each seven bits, and the top bit says whether more follow. A number that
- * may be less than 0 lies between the others: 0, -1, 1, -2, 2 and so on.
+ * Whole numbers are written as `../whole.ts` has them.
  *
  * What it looks like stands in the five bytes that the table of a page leaves to whoever draws it: its look, by its place
  * in the list of the looks of a ground, and then which layer of its ground it belongs to, counted from the lowest. The
@@ -31,6 +32,8 @@ export interface PieceOfCover {
 }
 
 const COVER = 128;
+/** The head byte of some of a crowd is this or more. */
+export const CROWD = 192;
 const WAY = 1;
 /** In the head byte, the length of a step stands from this bit on. */
 const STEPS_AT = 4;
@@ -69,8 +72,7 @@ export function bytesOfCover({ line, width }: PieceOfCover, doubled: number): Ui
   let before: Offset = [0, 0];
   for (const corner of line) {
     for (const axis of [0, 1] as const) {
-      const steps = (corner[axis] - before[axis]) / step;
-      pushWhole(bytes, steps < 0 ? -2 * steps - 1 : 2 * steps);
+      pushSigned(bytes, (corner[axis] - before[axis]) / step);
     }
     before = corner;
   }
@@ -87,56 +89,33 @@ export function partsOfCover({ line, width }: PieceOfCover): number {
   return Math.max(1, width === undefined ? line.length - 2 : line.length - 1);
 }
 
-/** Whether the shape that begins at a place in some bytes is a piece of cover, and where the next shape begins. */
-export function shapeAt(bytes: Uint8Array, at: number): { readonly isCover: boolean; readonly next: number } {
+/** What a shape is, among those of a page, and where the next one begins. One that is neither of the two is a building. */
+export interface ShapeOnPage {
+  readonly isCover: boolean;
+  /** Whether it is some of a crowd. */
+  readonly isCrowd?: true;
+  readonly next: number;
+}
+
+export function shapeAt(bytes: Uint8Array, at: number): ShapeOnPage {
   const [length, from] = wholeAt(bytes, at);
-  return { isCover: (bytes[from] as number) >= COVER, next: from + length };
+  const [head, next] = [bytes[from] as number, from + length];
+  if (head >= CROWD) return { isCover: false, isCrowd: true, next };
+  return { isCover: head >= COVER, next };
 }
 
 /** The piece of cover that begins at a place in some bytes. */
 export function coverAt(bytes: Uint8Array, at: number): PieceOfCover {
-  let [, here] = wholeAt(bytes, at);
-  const head = bytes[here] as number;
-  here += 1;
-  const whole = () => {
-    const [number, next] = wholeAt(bytes, here);
-    here = next;
-    return number;
-  };
+  const [, from] = wholeAt(bytes, at);
+  const told = new Wholes(bytes, from);
+  const head = told.byte();
   const step = stepOf(Math.floor(head / STEPS_AT) % (MOST_DOUBLED + 1));
-  const width = head % 2 === WAY ? whole() * SHORTEST : undefined;
+  const width = head % 2 === WAY ? told.whole() * SHORTEST : undefined;
   let [x, y] = [0, 0];
-  const further = () => {
-    const number = whole();
-    return number % 2 === 1 ? 0 - (number + 1) / 2 : number / 2;
-  };
-  const line = Array.from({ length: whole() }, (): Offset => {
-    x += further();
-    y += further();
+  const line = Array.from({ length: told.whole() }, (): Offset => {
+    x += told.signed();
+    y += told.signed();
     return [x * step, y * step];
   });
   return { line, ...(width !== undefined && { width }) };
-}
-
-/** Seven bits a byte, the lowest first. The top bit of a byte says that more follow. */
-function pushWhole(bytes: number[], number: number): void {
-  let left = number;
-  while (left > 127) {
-    bytes.push(128 + (left % 128));
-    left = Math.floor(left / 128);
-  }
-  bytes.push(left);
-}
-
-/** The whole number that begins at a place, and where the next one does. */
-function wholeAt(bytes: Uint8Array, at: number): readonly [number: number, next: number] {
-  let [sum, worth, here] = [0, 1, at];
-  for (;;) {
-    const next = bytes[here];
-    if (next === undefined) throw new Error('What covers the ground goes on beyond the end of its page.');
-    here += 1;
-    if (next < 128) return [sum + next * worth, here];
-    sum += (next - 128) * worth;
-    worth *= 128;
-  }
 }

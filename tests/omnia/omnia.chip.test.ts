@@ -3,6 +3,7 @@ import type { Page } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
 import { BROKEN, dateInWords, lengthInWords } from '../../apps/omnia/words.ts';
 import { linkOf, readLink } from '../../contract/link.ts';
+import { THEMES } from '../../contract/theme.ts';
 import { type Calendar, calendarOf } from '../../contract/time/calendar.ts';
 import type { View } from '../../contract/view.ts';
 import type { Notice } from '../../engine/act/notices.ts';
@@ -281,13 +282,36 @@ describe('the panel', { timeout: PATIENCE }, () => {
     await untilWarned(page);
   });
 
+  test('offers every theme, and remembers the one that somebody chose', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    const themes = ['Ink and colour', 'Survey', 'Sunbeam', 'Diorama', 'Nocturne'];
+    expect(await page.locator('#themes option').allTextContents()).toEqual(themes);
+    expect(await themeOf(page)).toBe('ink');
+    await page.selectOption('#themes', 'Sunbeam');
+    await until(() => new URL(page.url()).hash).toMatch(/&style=sunbeam$/);
+    // The view is the same one. A link names the theme that somebody saw, and it changes no choice.
+    await untilSaid(page, saidOf('one', FIRST));
+    await page.goto('about:blank');
+    await page.goto(`${address}?world=one#style=nocturne`);
+    await untilSaid(page, saidOf('one', FIRST));
+    expect(await themeOf(page)).toBe('nocturne');
+    await page.goto('about:blank');
+    await page.goto(`${address}?world=one`);
+    await untilSaid(page, saidOf('one', FIRST));
+    expect(await themeOf(page)).toBe('sunbeam');
+  });
+
   test('copies the link of the view that stands', async () => {
     const page = await openPage('one', linkOf({ ...FIRST, width: 2e7 }));
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await untilSaid(page, saidOf('one', { ...FIRST, width: 2e7 }));
     await page.click('#copy');
     await untilSaid(page, { copy: 'The link is copied' });
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
+    // The address holds the same link once the view has stood for a moment.
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    await until(() => page.url()).toBe(copied);
+    expect(readLink(new URL(copied).hash.slice(1))).toEqual({ value: { ...FIRST, width: 2e7 } });
   });
 
   test('says that the world is being opened until there is something else to say', async () => {
@@ -350,6 +374,11 @@ async function openPage(world: string, link = '', worker = ON_ORACLES): Promise<
   });
   await page.goto(`${address}?world=${world}#${link}`);
   return page;
+}
+
+/** The id of the theme that the panel shows as chosen. */
+async function themeOf(page: Page): Promise<string | undefined> {
+  return THEMES[await page.locator('#themes').evaluate((list) => (list as HTMLSelectElement).selectedIndex)];
 }
 
 /** What one line of the page says now, by its id. */

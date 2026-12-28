@@ -1,8 +1,11 @@
 import type { Id } from '../../contract/names.ts';
+import type { Child, Outside } from '../../contract/outside.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
+import { isThere } from '../../contract/time/life.ts';
 import type { Kept, View } from '../../contract/view.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
+import { ballAt } from './balls.ts';
 import { fromMiddle, widthAt } from './perspective.ts';
 import { middleOfSubject } from './round.ts';
 import { HAIR, isLeft, isSameEye, released, sidesOf, withLeft, withSides } from './showing.ts';
@@ -11,6 +14,7 @@ import { ballUnder, isOnGround, type Subject, subjectAt, type Way } from './tree
 import { NO_WAY } from './vectors.ts';
 import { inCommon, standAlong, waysThrough } from './ways.ts';
 import { GROUND_JOIN, leftSince, sizeOf } from './widths.ts';
+import { withOwnSample } from './within.ts';
 
 /*
  * What a click and a zoom make of a view. A drag is in `hand.ts`, and another date in `time.ts`. Each of them is a plain
@@ -38,20 +42,133 @@ export function choose(known: Known, view: View, id: Id): View | undefined {
   const picture = standOf(known, view);
   const subject = subjectAt(known, id, view.date);
   if (!picture || !subject || subject.way.length === 0) return undefined;
-  const width = widthOfClick(known, view, picture, subject);
-  const { stars } = view.angles;
   const kept = keptAfter(known, view, picture, subject.way);
+  return aboutElse(known, view, picture, id, widthOfClick(known, view, picture, subject), kept);
+}
+
+/**
+ * The view once it is about something else, at some width. It shows the picture as that stands, so what the two differ by
+ * is left over.
+ */
+function aboutElse(
+  known: Known,
+  view: View,
+  picture: Stand,
+  id: Id,
+  width: number,
+  kept: Kept | undefined,
+): View | undefined {
   const { kept: _, ...rest } = view;
   const next: View = {
     ...rest,
     chosen: id,
     ...(kept && { kept: { ...kept, since: kept.since * (width / view.width) } }),
     pin: { follows: 'body' },
-    angles: { stars },
+    angles: { stars: view.angles.stars },
     width,
   };
   const angles = sidesOf(known, next, picture.eye);
-  return angles && withLeft(known, { ...next, angles }, picture);
+  return angles && withLeft(known, withOwnSample(view, { ...next, angles }), picture);
+}
+
+/**
+ * A flight goes over to another thing. That is a click after which the view is as wide as before, because the flight says
+ * how wide it is. What the two pictures differ by is left over. Where a flight goes over, that is next to nothing.
+ *
+ * It may lead to the chosen thing itself, which lies on a ground and is out of the middle since a drag. Then the eye goes
+ * back to that.
+ */
+export function goOver(known: Known, view: View, id: Id): View | undefined {
+  const picture = standOf(known, view);
+  const subject = subjectAt(known, id, view.date);
+  if (!picture || !subject || subject.way.length === 0) return undefined;
+  const isAside = view.pin.follows === 'place' && isOnGround(subject.way);
+  if (id === view.chosen && !isAside) return view;
+  return aboutElse(known, view, picture, id, view.width, keptAfter(known, view, picture, subject.way));
+}
+
+/** A view after a step in. */
+export interface SteppedIn {
+  readonly view: View;
+  /**
+   * How many times as wide the view counts from then on, because it is about something else. It is 1 where it is not. What
+   * a hand still has to go counts anew by as much.
+   */
+  readonly times: number;
+}
+
+/**
+ * A step in, to another width as the view counts it now. It goes to the thing that a click has picked, where that lies near
+ * enough. That is the chosen one from then on, so the picture closes in on it.
+ *
+ * Where nothing was picked and the chosen thing is no ball, a zoom would go into its middle for ever. So a ball that lies
+ * there is chosen as its ground comes in front. In the middle of a system that is the star.
+ *
+ * While a page is not here that says where the other thing lies, the view stays about what it is about.
+ */
+export function stepIn(known: Known, view: View, width: number): SteppedIn | undefined {
+  const picked = view.picked === view.chosen ? undefined : view.picked;
+  const middle = picked === undefined ? joinInMiddle(known, view) : undefined;
+  const isOver = middle !== undefined && width < middle.width;
+  // It takes that ball right where its ground comes in front, so that the number of steps on the way changes nothing.
+  const from = isOver ? zoomTo(known, view, Math.min(view.width, middle.width)) : view;
+  if (!from) return undefined;
+  const to = isOver ? middle.ball : picked !== undefined && isNear(known, view, picked) ? picked : undefined;
+  const next = to === undefined ? undefined : choose(known, from, to);
+  const times = next ? next.width / from.width : 1;
+  const stepped = zoomTo(known, next ? withoutPick(next) : from, width * times);
+  return stepped && { view: stepped, times };
+}
+
+/** A view in which nothing is picked. */
+export function withoutPick({ picked: _, ...view }: View): View {
+  return view;
+}
+
+/**
+ * Whether something lies near enough for a zoom to go to it: not many times as far from the eye as the middle of the
+ * picture, and not many pictures aside.
+ */
+function isNear(known: Known, view: View, id: Id): boolean {
+  const { date } = view;
+  const picture = standOf(known, view);
+  const subject = subjectAt(known, id, date);
+  if (!picture || !subject || subject.way.length === 0) return false;
+  const along = standAlong(picture, subject, inCommon(subject.way, picture.subject.way));
+  const middle = middleOfSubject(along, date);
+  const { timesAsFar } = limits.pictures.picked;
+  return (
+    middle !== undefined &&
+    widthOnWay(along, subject.way.length - 1, date) <= timesAsFar * picture.width &&
+    fromMiddle(picture, middle) <= timesAsFar
+  );
+}
+
+/** The ball in the middle of a chosen thing that is none, and the width at which its ground comes in front. */
+function joinInMiddle(
+  known: Known,
+  { chosen, date }: View,
+): { readonly ball: Id; readonly width: number } | undefined {
+  const { way = [] } = subjectAt(known, chosen, date) ?? {};
+  const thing = way.at(-1);
+  if (thing?.id !== chosen || isOnGround(way) || ballAt(thing, date)) return undefined;
+  return joinIn(thing);
+
+  function joinIn(thing: Outside): { ball: Id; width: number } | undefined {
+    const children: readonly Child[] = (thing.inside && known.children(thing.inside)) || [];
+    for (const { outside } of children) {
+      if (!isInMiddle(outside) || !isThere(date, outside.life)) continue;
+      const ball = ballAt(outside, date);
+      const found = ball ? { ball: outside.id, width: GROUND_JOIN * ball.radius } : joinIn(outside);
+      if (found) return found;
+    }
+    return undefined;
+  }
+}
+
+/** Whether something lies in the middle of what it is in. */
+function isInMiddle({ place }: Outside): boolean {
+  return !place || ('point' in place && place.point.every((part) => part === 0));
 }
 
 /**
@@ -67,7 +184,7 @@ function widthOfClick({ release }: Known, { width, date }: View, picture: Stand,
 
 /** How wide a picture is at something else. */
 function widthAtSubject(picture: Stand, subject: Subject, date: ExactDate): number {
-  const along = standAlong(picture, subject, inCommon(subject.way, picture.subject.way), date);
+  const along = standAlong(picture, subject, inCommon(subject.way, picture.subject.way));
   return widthOnWay(along, subject.way.length - 1, date);
 }
 
@@ -132,12 +249,12 @@ export function zoomTo(known: Known, view: View, width: number): View | undefine
   const join = joinOf(known, view);
   if (join === undefined) return undefined;
   const isGround = wide < join;
-  if (view.width < join === isGround) return letGo({ ...view, width: wide }, isGround);
+  if (view.width < join === isGround) return letGo(withOwnSample(view, { ...view, width: wide }), isGround);
   // The two sides of the join are as close as two widths can be.
   const inside = join * (1 - 2 ** -53);
   const [last, first] = isGround ? [join, inside] : [inside, join];
   const across = overWidth(known, { ...view, width: last }, { ...released(view), width: first });
-  return letGo({ ...across, width: wide }, isGround);
+  return letGo(withOwnSample(view, { ...across, width: wide }), isGround);
 }
 
 /**

@@ -127,9 +127,8 @@ describe('on the chip', { timeout: 60_000 }, () => {
       for (const { told, stays, words } of await ask(look, chosen.life.start.date, 'who and where')) {
         if (!words) continue;
         const out = seenBy(stays, wayOf(told));
-        const foot = middle.map(
-          (part, axis) => part + (out[axis] as number) * (RADIUS + told.height) * stays.metre,
-        );
+        const far = (RADIUS + told.height * stays.risen) * stays.metre;
+        const foot = middle.map((part, axis) => part + (out[axis] as number) * far);
         const off = farFrom(foot, words.broken.subarray(1, 4));
         // What stands far beside the picture is as exact for its distance.
         expect(off * highPixels).toBeLessThan(0.01 * Math.max(1, Math.hypot(...foot)));
@@ -171,7 +170,8 @@ describe('on the chip', { timeout: 60_000 }, () => {
         const exact = sizeOfStep(told.size);
         expect(size / exact).toBeCloseTo(1, 4);
         const grown = (exact * stays.metre * highPixels) / limits.pictures.standing.fromPixels - 1;
-        expect(out).toBeCloseTo(Math.min(1, Math.max(0, grown)), 3);
+        // In the widest of these pictures the ground itself is still on its way out.
+        expect(out).toBeCloseTo(Math.min(1, Math.max(0, grown)) * stays.risen, 3);
         // The further its start and the date lie from the middle of the dates of its page, the more a small number loses.
         const loses = 2 ** -23 * (Math.abs(told.began) + Math.abs(page.now) + 1);
         expect(Math.abs(age - secondsFrom(one.life.start.date, date))).toBeLessThan(loses);

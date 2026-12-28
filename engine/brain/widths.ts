@@ -16,7 +16,7 @@ import limits from '../../limits/limits.json' with { type: 'json' };
  * give the reasons for the numbers.
  */
 
-const { groundJoin, wayIn, inFront, flattens, leftOver: leaves } = limits.pictures;
+const { groundJoin, wayIn, inFront, flattens, groundRises, leftOver: leaves } = limits.pictures;
 
 /**
  * The ground of a body comes in front where the view is less than so many of its radii wide. What lies in a thing comes
@@ -65,6 +65,15 @@ export function topTurned(done: number, width: number): number {
   return softly(goneFrom(wayIn.fromTimes * wayIn.topAtPartOf * done, done, width));
 }
 
+/**
+ * The width from which on a thing is no more than a mark in the picture of what it lies in: that is about the middle of
+ * what lies round the thing, and shows nothing that lies in it. It is told by how large the thing is, and by its distance
+ * to what it lies in.
+ */
+export function widthOfMark(size: number, distance: number): number {
+  return Math.max(wayIn.fromTimes * distance, GROUND_JOIN * size);
+}
+
 /** How much still counts of what a click left at some width. All of it does there, and it wears off either way. */
 export function leftSince(click: number, width: number): number {
   const doublings = Math.abs(Math.log2(width / click));
@@ -88,6 +97,15 @@ export function leftOver(
 export function crossedInto(thing: Outside, width: number): number {
   const starts = GROUND_JOIN * sizeOf(thing);
   return goneFrom(starts, starts / OVERLAP, width);
+}
+
+/**
+ * How far a thing lies from the mark of what it lies in, at so many metres from its middle. All that lies in what is no
+ * ball comes out together.
+ */
+export function apartFrom(parent: Outside, { place }: Outside, distance: number): number {
+  if (place && 'ground' in place) return sizeOf(parent);
+  return (parent.body && distance) || sizeOf(parent);
 }
 
 /**
@@ -119,6 +137,14 @@ export function inFull(): number {
 /** How much perspective a view has of its own. It is flat near the ground of a ball. Over what is no ball it never is. */
 export function perspectiveOver(radius: number, width: number): number {
   return inFull() * (1 - softly(goneFrom(flattens.fromRadii * radius, flattens.toRadii * radius, width)));
+}
+
+/**
+ * How far the ground close by has risen out of the picture from above, where a view is so many metres wide: its streets,
+ * its hills and all that is built there. It goes by metres and not by radii, because a house is as large on every body.
+ */
+export function risenAt(width: number): number {
+  return softly(goneFrom(groundRises.fromMetres, groundRises.toMetres, width));
 }
 
 /**

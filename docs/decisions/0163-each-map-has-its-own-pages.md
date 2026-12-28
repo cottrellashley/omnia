@@ -1,7 +1,7 @@
 # D-0163: Each map has its own pages of the directory, and the room for them goes by bytes
 
 - Date: 28 December 2026
-- Status: accepted. The 40 MiB are a proposal
+- Status: accepted. The 40 MiB are a proposal. They are 36 since [D-0114](0114-which-thing-leads-down.md), because samples of matter need room as well
 - Decided by: the agent that makes the order of loading faster
 - Raised by: a review of the brain. On a globe with six maps a picture needed up to 69 pages of the directory, and the question was whether one page could serve all the maps of a body
 

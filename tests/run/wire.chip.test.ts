@@ -24,6 +24,8 @@ const WINDOW = { width: 800, height: 600 };
 const SIZE = { across: WINDOW.width, down: WINDOW.height };
 const PICTURE = { ...SIZE, quality: { ...SIZE, pictures: 60 }, beat: 0 };
 const PATIENCE = 20_000;
+/** A software chip builds every shader of the engine before the first picture, and that takes it many seconds. */
+const PATIENCE_AT_FIRST = 60_000;
 /** What the browser says by itself where the host has no such page. Some tiles have none, and that is an answer. */
 const NOT_THERE = /^Failed to load resource: the server responded with a status of 404/;
 
@@ -33,7 +35,7 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(() => browser?.close());
 
-describe.each(WORLDS)('tiny world %s', { timeout: 3 * PATIENCE }, (name) => {
+describe.each(WORLDS)('tiny world %s', { timeout: 3 * PATIENCE_AT_FIRST }, (name) => {
   const world = coarser(tinyWorld(name), 4);
   const { firstView } = world.release;
   let whole: Cooked;
@@ -67,7 +69,7 @@ describe.each(WORLDS)('tiny world %s', { timeout: 3 * PATIENCE }, (name) => {
   }
 
   /** Waits until all that is shown is here, and the page has written a link that is wanted. It gives the view of it. */
-  async function settled(page: Page, isWanted: (view: View) => boolean): Promise<View> {
+  async function settled(page: Page, isWanted: (view: View) => boolean, timeout = PATIENCE): Promise<View> {
     let accepted: View | undefined;
     const isSettled = async () => {
       // Read the panel and its link together. The worker can publish another view during a round trip.
@@ -79,7 +81,7 @@ describe.each(WORLDS)('tiny world %s', { timeout: 3 * PATIENCE }, (name) => {
       accepted = view;
       return true;
     };
-    await expect.poll(isSettled, { timeout: PATIENCE }).toBe(true);
+    await expect.poll(isSettled, { timeout }).toBe(true);
     return accepted as View;
   }
 
@@ -108,7 +110,7 @@ describe.each(WORLDS)('tiny world %s', { timeout: 3 * PATIENCE }, (name) => {
 
   test('the page opens on the pages of the cook, and follows whatever a person does', async () => {
     const { page, faults } = await openPage();
-    let view = await settled(page, () => true);
+    let view = await settled(page, () => true, PATIENCE_AT_FIRST);
     expect(view).toEqual(firstView);
     expect(await page.textContent('#width')).toBe(lengthInWords(firstView.width));
 
@@ -138,7 +140,8 @@ describe.each(WORLDS)('tiny world %s', { timeout: 3 * PATIENCE }, (name) => {
 
   test('a link to a thing that is not there opens the first view, and the page says so', async () => {
     const { page, missed, faults } = await openPage(linkOf({ ...firstView, chosen: 'block:nobody' }));
-    expect(await settled(page, ({ chosen }) => chosen === firstView.chosen)).toEqual(firstView);
+    const isFirst = ({ chosen }: View) => chosen === firstView.chosen;
+    expect(await settled(page, isFirst, PATIENCE_AT_FIRST)).toEqual(firstView);
     expect(await page.locator('#wrong p').allTextContents()).toEqual([
       'The link could not be opened, so this is the first view.',
       'This release holds no "block:nobody". Correct the id, or choose another thing.',
@@ -153,7 +156,7 @@ describe.each(WORLDS)('tiny world %s', { timeout: 3 * PATIENCE }, (name) => {
     const breaking = await startBrowser(REPOSITORY);
     try {
       const { page, sent } = await openPage('', breaking);
-      await settled(page, () => true);
+      await settled(page, () => true, PATIENCE_AT_FIRST);
       const stood = await wheeled(page, -480);
       const before = sent.length;
       const first = page.workers();
@@ -161,7 +164,7 @@ describe.each(WORLDS)('tiny world %s', { timeout: 3 * PATIENCE }, (name) => {
       const isAnother = () => page.workers().some((worker) => !first.includes(worker));
       await expect.poll(isAnother, { timeout: PATIENCE }).toBe(true);
       await enter(page, 'when', '1900-01-01 06:00');
-      const back = await settled(page, ({ date }) => date.day < 0);
+      const back = await settled(page, ({ date }) => date.day < 0, PATIENCE_AT_FIRST);
       expectSame(back, dated(world, stood, back.date));
       const again = sent.slice(before).filter((file) => sent.indexOf(file) < before);
       expect(again).toEqual([]);

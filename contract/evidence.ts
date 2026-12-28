@@ -29,6 +29,15 @@ export const source = record<Source>({
  */
 export type Sureness = 'measured' | 'worked out' | 'disputed' | 'untested' | 'example' | 'made up';
 
+export const sureness: Reader<Sureness> = oneOf(
+  'measured',
+  'worked out',
+  'disputed',
+  'untested',
+  'example',
+  'made up',
+);
+
 /** One line of evidence for the facts of a record. */
 export interface Evidence {
   readonly source: Id;
@@ -41,7 +50,7 @@ export interface Evidence {
 export function evidenceFor(...fields: readonly string[]): Reader<readonly Evidence[]> {
   const line = record<Evidence>({
     source: id,
-    sure: oneOf('measured', 'worked out', 'disputed', 'untested', 'example', 'made up'),
+    sure: sureness,
     facts: optional(list(oneOf(...fields))),
   });
   return andThen(list(line), (lines, given) => {

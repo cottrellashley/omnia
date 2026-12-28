@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { STILL } from '../../contract/time/pace.ts';
+import type { Theme } from '../../contract/theme.ts';
+import { type Pace, STILL } from '../../contract/time/pace.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import type { Notice, Refused, Shown } from '../../engine/act/notices.ts';
@@ -30,8 +31,8 @@ interface MadeUp {
   readonly heard: Notice[];
   /** What the loader was told at the end of each turn. */
   readonly moved: [isMoving: boolean, hasJumped: boolean][];
-  /** What was to be drawn, with its window. */
-  readonly drawn: { readonly view: View; readonly window: Window }[];
+  /** What was to be drawn, with its window and its theme. */
+  readonly drawn: { readonly view: View; readonly window: Window; readonly theme: Theme }[];
   /** What the browser reported as errors. */
   readonly reported: unknown[];
   says(...messages: readonly ToEngine[]): void;
@@ -70,9 +71,9 @@ function start({ opening = {}, parts = {}, show = () => 'all', ...waits }: Setti
   };
   const oracles = partsOn(ONE, {
     ...waits,
-    show(view, window) {
-      drawn.push({ view, window });
-      return show(view, window);
+    show(view, window, theme) {
+      drawn.push({ view, window, theme });
+      return show(view, window, theme);
     },
   });
   // The release is not here at first, so whoever gives it has to be asked each time.
@@ -81,7 +82,7 @@ function start({ opening = {}, parts = {}, show = () => 'all', ...waits }: Setti
     ...Object.getOwnPropertyDescriptors(parts),
   });
   runEngine(port as unknown as MessagePort, () => made);
-  says({ opening: { release: '', size: SIZE, first: [], picture: 0, ...opening } });
+  says({ opening: { release: '', size: SIZE, first: [], picture: 0, theme: 'ink', ...opening } });
   return {
     heard,
     moved,
@@ -108,6 +109,11 @@ function shownIn(notices: readonly Notice[]): Shown[] {
   return notices.filter((notice) => 'view' in notice);
 }
 
+/** A pace in days a second. */
+function inDays({ days, nanoseconds }: Pace): number {
+  return days + nanoseconds / 86_400e9;
+}
+
 function refusedIn(notices: readonly Notice[]): [number: number, faults: number][] {
   return notices
     .filter((notice): notice is Refused => 'refused' in notice)
@@ -128,6 +134,7 @@ describe('the engine', () => {
         chosen: { state: 'there', about: FIRST.chosen },
         pace: { days: 0, nanoseconds: 0 },
         settled: 'yes',
+        names: [],
         done: [],
       },
     ]);
@@ -163,6 +170,19 @@ describe('the engine', () => {
     const quality = { across: 1024, down: 768, pictures: 60 };
     expect(engine.refresh(5)).toMatchObject([{ view: FIRST, quality, done: [] }]);
     expect(engine.drawn.at(-1)?.window).toEqual({ across: 1024, down: 768, quality, beat: 0 });
+  });
+
+  test('draws the same view once more in another theme, and changes nothing else', () => {
+    const engine = start({ opening: { theme: 'sunbeam' } });
+    engine.refresh();
+    expect(engine.drawn).toMatchObject([{ view: FIRST, theme: 'sunbeam' }]);
+    engine.says({ theme: 'nocturne' });
+    expect(engine.refresh(5)).toMatchObject([{ view: FIRST, settled: 'yes', done: [] }]);
+    expect(engine.drawn.slice(1)).toMatchObject([{ view: FIRST, theme: 'nocturne' }]);
+    expect(engine.moved.slice(1).every(([isMoving]) => !isMoving)).toBe(true);
+    // The theme that stands already is no news.
+    engine.says({ theme: 'nocturne' });
+    expect(engine.refresh(5)).toEqual([]);
   });
 
   test('on a slow chip, draws what moves with fewer pixels, and with all of them once it stands', () => {
@@ -234,6 +254,73 @@ describe('the engine', () => {
     expect(engine.refresh(60)).toMatchObject([
       { view: { date: { day: 1, nanoseconds: 0 }, pace: STILL }, settled: 'yes', done: [3] },
     ]);
+  });
+
+  test.for([
+    ['a glide', { glide: { zoom: 0.25 } }, { chosen: HOME, width: FIRST.width / 4 }],
+    ['a flight', { fly: { to: 'block:one/giant' } }, { chosen: 'block:one/giant' }],
+  ] as const)('says that the view is on its way in %s, until it is there', ([, action, end]) => {
+    const engine = start();
+    engine.refresh();
+    engine.says({ action, number: 1 });
+    const shown = shownIn(engine.refresh(400));
+    expect(shown[0]).toMatchObject({ settled: 'on its way', done: [1] });
+    expect(shown.length).toBeGreaterThan(60);
+    expect(shown.map(({ settled }) => settled)).toEqual([
+      ...Array(shown.length - 1).fill('on its way'),
+      'yes',
+    ]);
+    expect(shown.at(-1)?.view).toMatchObject(end);
+    // Nothing is drawn after that.
+    expect(shown.at(-1)?.picture).toBe(1 + shown.length);
+    expect(engine.drawn).toHaveLength(1 + shown.length);
+  });
+
+  test('draws each picture at the speed that time has in it, and tells of the pace that was asked for', () => {
+    const engine = start();
+    engine.refresh();
+    engine.drawn.length = 0;
+    engine.says(
+      { action: { date: { day: 0, nanoseconds: 0 } }, number: 1 },
+      { action: { glide: { pace: A_DAY } }, number: 2 },
+    );
+    const shown = shownIn(engine.refresh(90));
+    expect(new Set(shown.map(({ settled }) => settled))).toEqual(new Set(['time runs']));
+    for (const { pace, view } of shown) expect([pace, view.pace]).toEqual([A_DAY, A_DAY]);
+    const speeds = () => engine.drawn.map(({ view }) => inDays(view.pace as Pace));
+    expect(speeds()).toEqual(speeds().toSorted((one, other) => one - other));
+    expect(speeds()[0]).toBeCloseTo(1 / 60, 9);
+    expect(speeds()[29]).toBeCloseTo(0.5, 9);
+    expect(speeds().slice(60)).toEqual(Array(30).fill(1));
+    // A pause comes in as softly, and the last picture is one of a view that stands.
+    engine.drawn.length = 0;
+    engine.says({ action: { glide: { pace: STILL } }, number: 3 });
+    const last = shownIn(engine.refresh(60)).at(-1);
+    expect(last).toMatchObject({ pace: STILL, settled: 'yes' });
+    expect(speeds()).toEqual(speeds().toSorted((one, other) => other - one));
+    expect(speeds().at(-1)).toBe(0);
+    expect(speeds().length).toBeLessThanOrEqual(31);
+  });
+
+  test('tells the names in the picture that it has just drawn', () => {
+    const named = (view: View) => [
+      { thing: HOME, name: 'Home', at: [0, view.width] as const, radius: 0.1, strength: 1 },
+    ];
+    let drawn: View = FIRST;
+    const engine = start({
+      show(view) {
+        drawn = view;
+        return 'all';
+      },
+      parts: {
+        get names() {
+          return named(drawn);
+        },
+      },
+    });
+    expect(shownIn(engine.refresh())).toMatchObject([{ names: named(FIRST) }]);
+    engine.says({ action: { zoom: 0.5 }, number: 1 });
+    expect(engine.refresh()).toMatchObject([{ names: named({ ...FIRST, width: FIRST.width / 2 }) }]);
   });
 
   test('says of a wrong action what is wrong with it, and that is all that changes', () => {
@@ -410,10 +497,16 @@ test('a session that was written down ends in the same views when its actions ar
       { choose: things[whole(0, things.length)] ?? HOME },
       { date: { day: whole(-400_000, 9_000), nanoseconds: 0 } },
       { pace: paces[whole(0, paces.length)] ?? STILL },
-    ][whole(0, 5)] as Action;
+      { glide: { zoom: 2 ** (6 * share() - 3) } },
+      { glide: { turn: [share() - 0.5, share() - 0.5] as const } },
+      { glide: { pace: paces[whole(0, paces.length)] ?? STILL } },
+      { pick: things[whole(0, things.length)] ?? HOME },
+      { fly: { to: things[whole(0, things.length)] ?? HOME } },
+      { fly: { width: 10 ** (5 + 9 * share()) } },
+    ][whole(0, 11)] as Action;
     asked.set(number, action);
     engine.says({ action, number });
-    engine.refresh(whole(0, 5));
+    engine.refresh(whole(0, 12));
   }
   engine.refresh(20);
 

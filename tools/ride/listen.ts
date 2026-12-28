@@ -9,7 +9,7 @@ export interface Heard {
   readonly at: number;
   /** It grows by one in each picture's time, so a step of more than 1 means pictures that were left out. */
   readonly picture: number;
-  readonly settled: 'yes' | 'time runs' | 'still coarse' | 'not here yet';
+  readonly settled: 'yes' | 'time runs' | 'on its way' | 'still coarse' | 'not here yet';
   /** The width of the view, in metres. */
   readonly width: number;
   /** How many pixels the chip drew. */

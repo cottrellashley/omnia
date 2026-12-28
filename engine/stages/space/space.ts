@@ -1,6 +1,6 @@
 import { EYE } from '../../../kit/shaders/pieces.ts';
 import type { Chip } from '../../gpu/chip.ts';
-import type { Pass } from '../../gpu/passes.ts';
+import type { DrawPass, Pass } from '../../gpu/passes.ts';
 import { giveBackPicture, makeBufferPool, makeInnerPicture } from '../../gpu/pools.ts';
 import { buildShader, type ShaderPiece } from '../../gpu/shaders.ts';
 import type { Sight } from '../../plan/eye.ts';
@@ -25,8 +25,10 @@ import starsCode from './stars.wgsl?raw';
  */
 
 export interface SpaceStage {
-  /** Its passes, in the order that they run. They add light to what was drawn before them, and take some of it away. */
+  /** What it works out before it draws, in the order that this runs. */
   readonly passes: readonly Pass[];
+  /** Adds light to what was drawn before, and takes some of that away. It comes after all the others. */
+  readonly pass: DrawPass;
   /** Takes in what a plan says of deep space. It is drawn until the next plan comes. */
   take(plan: Plan, sight: Sight): void;
   /** Draws onto this picture from now on. */
@@ -184,21 +186,21 @@ export async function buildSpace(
           drawPoints(pass, halos, held(inner).reads.halos);
         },
       },
-      {
-        name: 'space',
-        isNeeded,
-        onto: () => ({
-          colorAttachments: [{ view: held(inner).light, loadOp: 'load', storeOp: 'store' }],
-        }),
-        draw(pass) {
-          pass.setViewport(0, 0, ...drawn, 0, 1);
-          pass.setPipeline(laid);
-          pass.setBindGroup(0, held(inner).reads.laid);
-          pass.draw(3);
-          drawPoints(pass, stars, held(inner).reads.stars);
-        },
-      },
     ],
+    pass: {
+      name: 'space',
+      isNeeded,
+      onto: () => ({
+        colorAttachments: [{ view: held(inner).light, loadOp: 'load', storeOp: 'store' }],
+      }),
+      draw(pass) {
+        pass.setViewport(0, 0, ...drawn, 0, 1);
+        pass.setPipeline(laid);
+        pass.setBindGroup(0, held(inner).reads.laid);
+        pass.draw(3);
+        drawPoints(pass, stars, held(inner).reads.stars);
+      },
+    },
   };
 }
 

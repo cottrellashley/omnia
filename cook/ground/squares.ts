@@ -1,13 +1,21 @@
-import type { Facing } from '../../contract/tilt.ts';
+import type { Offset } from '../../contract/plane.ts';
 import { FAR_OFF } from './sky.ts';
-import { finderOf, hiderOf, placeOf, type Reach, type Standing, sightOf } from './standing.ts';
+import { finderOf, type Reach } from './standing.ts';
 
 /*
  * The cut of a ground into squares, so that a town can be worked in parts and on more than one core.
  *
  * What is found of a building does not depend on the cut, because each square brings all that could change it: whatever
- * may stand before a building of the square, and whatever may take sky away from it.
+ * may stand before a building of the square, and whatever may take sky away from it. It may bring more than that. So the
+ * cut goes by a box round each building, and nobody has to make the building first.
  */
+
+/** Where something stands, and how far it reaches at most: over the ground, and on the sheet as the picture has it. */
+export interface Plot {
+  readonly at: Offset;
+  readonly onGround: Reach;
+  readonly onSheet: Reach;
+}
 
 /** A part of the work. Everything stands in the order of the whole, which decides wherever two things are alike. */
 export interface Square {
@@ -18,30 +26,33 @@ export interface Square {
 }
 
 /** Cuts a ground into squares of so many metres. A square without a building of its own is left out. */
-export function squaresOf(facing: Facing, all: readonly Standing[], across: number): Square[] {
-  const sight = sightOf(facing);
-  const onGround = all.map(placeOf);
-  const onSheet = all.map((standing, of) =>
-    standing.bodies.map((body) => hiderOf(sight, standing, of, body).box).reduce(both),
+export function squaresOf(plots: readonly Plot[], across: number): Square[] {
+  const ground = finderOf(
+    plots.map(({ onGround }) => onGround),
+    across,
   );
-  const [ground, sheet] = [finderOf(onGround, across), finderOf(onSheet, across)];
+  const sheet = finderOf(
+    plots.map(({ onSheet }) => onSheet),
+    across,
+  );
   const squares = new Map<string, number[]>();
-  for (const [of, { at }] of all.entries()) {
+  for (const [of, { at }] of plots.entries()) {
     const name = `${Math.floor(at[0] / across)},${Math.floor(at[1] / across)}`;
     const others = squares.get(name);
     if (others) others.push(of);
     else squares.set(name, [of]);
   }
   return [...squares.values()].map((own) => {
-    const [left, right, low, high] = own.map((of) => onGround[of] as Reach).reduce(both);
+    const its = own.map((of) => plots[of] as Plot);
+    const [left, right, low, high] = its.map(({ onGround }) => onGround).reduce(both);
     const around: Reach = [left - FAR_OFF, right + FAR_OFF, low - FAR_OFF, high + FAR_OFF];
-    const before = own.map((of) => onSheet[of] as Reach).reduce(both);
+    const before = its.map(({ onSheet }) => onSheet).reduce(both);
     const near = [...new Set([...ground.near(around), ...sheet.near(before)])].sort((a, b) => a - b);
     const places = new Map(near.map((of, place) => [of, place]));
     return { near, own: own.map((of) => places.get(of) as number) };
   });
 }
 
-function both(a: Reach, b: Reach): Reach {
+export function both(a: Reach, b: Reach): Reach {
   return [Math.min(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.max(a[3], b[3])];
 }

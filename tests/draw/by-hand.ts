@@ -10,6 +10,7 @@ export function planByHand(shows: Partial<Plan>, below = SIDE): Plan {
     release: 'by hand',
     window: { across: SIDE, down: SIDE, quality: { across: below, down: below, pictures: 60 }, beat: 0 },
     date: { day: 0, nanoseconds: 0 },
+    pace: 0,
     width: 1,
     chosen: { thing: 'block:hand/first', state: 'there' },
     crossings: [],

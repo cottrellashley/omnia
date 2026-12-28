@@ -232,6 +232,18 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
         'Fades from # cycles a second, and is gone by #': ['fadesFromCycles', 'goneByCycles'],
       },
     ],
+    'What a picture is about, and the light over the ground under the eye': [
+      'fastTime.standsStill',
+      { 'up to # round a second, and has come to a stand by #': ['fromRounds', 'toRounds'] },
+    ],
+    'Whatever else goes round': [
+      'fastTime.becomesRing',
+      { 'between # and # rounds a second': ['fromRounds', 'toRounds'] },
+    ],
+    'The hour under the eye, over a ground that stands still': [
+      'fastTime.hour',
+      { '# degrees past noon': 'degreesPastNoon' },
+    ],
     'A mark for a passed happening': [
       'fastTime.passedMark',
       { 'within # second of watching': 'withinSeconds' },
@@ -316,6 +328,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
       'pictures.flattens',
       { 'between a width of # and of # radii': ['fromRadii', 'toRadii'] },
     ],
+    'Where the ground close by comes out of the picture from above': [
+      'pictures.groundRises',
+      { 'between a width of # and of # m': ['fromMetres', 'toMetres'] },
+    ],
     'The sharpness of ground on a sharper screen': [
       'pictures.groundLevel',
       { 'a picture no more than # pixels high': 'atMostPixels' },
@@ -373,8 +389,17 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
       'pictures.arrival',
       {
         '# radii from the middle of a ball': 'radii',
-        '# degrees beside the line to its brightest lamp': 'degreesBesideLamp',
+        '# degrees beside the line to its brightest lamp and # degrees over it': [
+          'degreesBesideLamp',
+          'degreesOverLamp',
+        ],
+        'What is no ball reaches over #% of the picture': 'percentOfPicture',
+        'from # degrees or more over its level': 'degreesOverLevel',
       },
+    ],
+    'A change of pace': [
+      'pictures.changeOfPace',
+      { 'It comes in over # s': 'comesInSeconds', 'a pause over # s': 'stopsInSeconds' },
     ],
     'Something that stands on the ground': [
       'pictures.standing',

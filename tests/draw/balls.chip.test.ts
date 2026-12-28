@@ -64,6 +64,36 @@ describe('a ball with many layers', { timeout: PATIENCE }, () => {
   });
 });
 
+test('a body with air grows out of a point without a flicker, and is blue from the start', {
+  timeout: PATIENCE,
+}, async () => {
+  const lamps = [lampAt('sun', [300, 100, 400], 5)];
+  /** All the light of a ball that is so many pixels large, as a share of what its disc could give, for each colour. */
+  const lightOf = async (pixels: number): Promise<Colour> => {
+    // Its middle lies on no pixel in particular.
+    const it = ballWith(ballAt('it', [0.0007, -0.0011, 0], pixels / SIDE), { look: 'sea' });
+    const at = await drawn(planByHand({ things: [it], lamps }));
+    const reach = Math.ceil(pixels) + 3;
+    const sum = [0, 0, 0];
+    for (let up = -reach; up < reach; up += 1) {
+      for (let right = -reach; right < reach; right += 1) {
+        for (const [part, value] of at(right, up).entries())
+          sum[part] = (sum[part] ?? 0) + (value / 255) ** 2.2;
+      }
+    }
+    return sum.map((all) => all / (Math.PI * pixels ** 2));
+  };
+  const lights: Colour[] = [];
+  for (let pixels = 4; pixels < 64; pixels *= 2 ** (1 / 6)) lights.push(await lightOf(pixels));
+  const blue = lights.map(([, , blue = 0]) => blue);
+  expect(Math.min(...blue)).toBeGreaterThan(0.6 * Math.max(...blue));
+  for (const [at, light] of blue.entries()) {
+    const before = blue[at - 1];
+    // Its air is far thinner than a pixel. A pixel that takes only one way through it takes too much or nothing.
+    if (before) expect(Math.abs(light / before - 1), `${at} steps on`).toBeLessThan(at < 8 ? 0.1 : 0.06);
+  }
+});
+
 test('air gives no light where something else stands before the lamp', { timeout: PATIENCE }, async () => {
   // The edge of this ball runs through the middle of the picture, and its air is 20 pixels high.
   const it = ballWith(ballAt('it', [0, -3, 0], 3), { look: 'sea' });

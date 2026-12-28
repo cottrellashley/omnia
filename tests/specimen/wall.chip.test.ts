@@ -13,6 +13,7 @@ import type { Spot } from '../../engine/plan/plan.ts';
 import type { SamplesSeen } from '../../engine/plan/samples.ts';
 import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
 import type { Wall } from './page/page.ts';
+import { apart, meanWhere, mostBetween } from './pictures.ts';
 
 /*
  * The way from a wall into its brick, drawn on the software chip. A plain wall stands in for the ones that other stages
@@ -22,6 +23,7 @@ import type { Wall } from './page/page.ts';
 /** How long the software chip may take to build all that draws, on a busy machine, in milliseconds. */
 const PATIENCE = 120_000;
 const [ACROSS, DOWN] = [320, 200];
+const SIZE = { across: ACROSS, down: DOWN };
 const ROOT = resolve(import.meta.dirname, '../..');
 
 let browser: PinnedBrowser;
@@ -90,7 +92,7 @@ async function drawn({
   const seen = samplesIn(
     way,
     { width: metres, side, lies: LIES, outside: OUTSIDE },
-    { across: ACROSS, down: DOWN, beat: 0, quality: { across: ACROSS, down: DOWN, pictures: 60 } },
+    { ...SIZE, beat: 0, quality: { ...SIZE, pictures: 60 } },
   );
   const wall: Wall = { axes: eachInto(LIES, EYE), width: metres, light, inked };
   await open.page.evaluate(
@@ -105,46 +107,7 @@ async function drawn({
   return data;
 }
 
-/** The mean colour of all the pixels whose distance from the middle, in widths, is a wanted one. */
-function meanWhere(isWanted: (away: number) => boolean, picture: Uint8Array): number[] {
-  const wanted: number[] = [];
-  for (let row = 0; row < DOWN; row += 1) {
-    for (let column = 0; column < ACROSS; column += 1) {
-      const away = Math.hypot(column + 0.5 - ACROSS / 2, row + 0.5 - DOWN / 2) / DOWN;
-      if (isWanted(away)) wanted.push(4 * (row * ACROSS + column));
-    }
-  }
-  return [0, 1, 2].map((part) => {
-    return wanted.reduce((sum, at) => sum + (picture[at + part] as number), 0) / wanted.length;
-  });
-}
-
-const middleOf = (picture: Uint8Array, far: number) => meanWhere((away) => away <= far, picture);
-
-/** By how much two colours differ in the one of their three parts that differs the most. */
-function apart(one: readonly number[], other: readonly number[]): number {
-  return Math.max(...one.map((part, at) => Math.abs(part - (other[at] as number))));
-}
-
-/** By how much the squares of so many pixels differ between two pictures: the most that any of them does. */
-function mostBetween(one: Uint8Array, other: Uint8Array, size = 1): number {
-  let most = 0;
-  for (let top = 0; top + size <= DOWN; top += size) {
-    for (let left = 0; left + size <= ACROSS; left += size) {
-      for (const part of [0, 1, 2]) {
-        let differs = 0;
-        for (let row = top; row < top + size; row += 1) {
-          for (let column = left; column < left + size; column += 1) {
-            const at = 4 * (row * ACROSS + column) + part;
-            differs += (one[at] as number) - (other[at] as number);
-          }
-        }
-        most = Math.max(most, Math.abs(differs) / size ** 2);
-      }
-    }
-  }
-  return most;
-}
+const middleOf = (picture: Uint8Array, far: number) => meanWhere((away) => away <= far, picture, SIZE);
 
 describe('from a wall into its brick', { timeout: PATIENCE }, () => {
   test('nothing of the wall changes while the sample is too small to be seen', async () => {
@@ -157,8 +120,8 @@ describe('from a wall into its brick', { timeout: PATIENCE }, () => {
     const bare = await drawn({ width: 24, without: 'sample' });
     const cut = await drawn({ width: 24 });
     const isFar = (away: number) => away > 0.05;
-    expect(meanWhere(isFar, cut)).toEqual(meanWhere(isFar, bare));
-    expect(mostBetween(cut, bare)).toBeGreaterThan(2);
+    expect(meanWhere(isFar, cut, SIZE)).toEqual(meanWhere(isFar, bare, SIZE));
+    expect(mostBetween(cut, bare, SIZE)).toBeGreaterThan(2);
     expect(apart(middleOf(cut, 0.02), middleOf(bare, 0.02))).toBeLessThan(10);
   });
 
@@ -175,8 +138,8 @@ describe('from a wall into its brick', { timeout: PATIENCE }, () => {
 
   test('nothing is left of the wall once the sample stands alone, in whatever light that was', async () => {
     const alone = await drawn({ width: 2.3, without: 'wall' });
-    expect(mostBetween(await drawn({ width: 2.3 }), alone)).toBeLessThanOrEqual(1);
-    expect(mostBetween(await drawn({ width: 2.3, light: SHADY }), alone)).toBeLessThanOrEqual(1);
+    expect(mostBetween(await drawn({ width: 2.3 }), alone, SIZE)).toBeLessThanOrEqual(1);
+    expect(mostBetween(await drawn({ width: 2.3, light: SHADY }), alone, SIZE)).toBeLessThanOrEqual(1);
   });
 
   test('nothing jumps on the way, in or out', async () => {
@@ -186,7 +149,7 @@ describe('from a wall into its brick', { timeout: PATIENCE }, () => {
     for (let nth = 0; nth <= steps; nth += 1) {
       const width = 50 * (1.6 / 50) ** (nth / steps);
       const [before, after] = [await drawn({ width }), await drawn({ width: width / 1.004 })];
-      expect(mostBetween(before, after, 20), `${width} reaches`).toBeLessThan(6);
+      expect(mostBetween(before, after, SIZE, 20), `${width} reaches`).toBeLessThan(6);
       last = before;
     }
     // Whatever was drawn before leaves nothing behind.
@@ -197,8 +160,7 @@ describe('from a wall into its brick', { timeout: PATIENCE }, () => {
   test('a visitor turns the sample once it stands alone, and not while it lies in the wall', async () => {
     const turned: Pair = [-40, 20];
     expect(await drawn({ width: 5, side: turned })).toEqual(await drawn({ width: 5 }));
-    expect(
-      mostBetween(await drawn({ width: 1.7, side: turned }), await drawn({ width: 1.7 })),
-    ).toBeGreaterThan(40);
+    const [aside, before] = [await drawn({ width: 1.7, side: turned }), await drawn({ width: 1.7 })];
+    expect(mostBetween(aside, before, SIZE)).toBeGreaterThan(40);
   });
 });

@@ -1,33 +1,69 @@
 // Ink and colour: how everything on the ground is coloured (D-0140). Flat washes of the real colours, one cool wash for all
 // shade, and deep blue washes at night. It reads no picture. What comes out is what the screen shows, as an amount of
-// light. So no curve of a film is laid over it.
+// light. So no curve of a film is laid over it. A theme has the same steps, and numbers of its own for them.
 
-// Every line is drawn in this ink, by day and by night.
-const INK = vec3f(0.030, 0.026, 0.050);
-// Warm paper that shines through each wash a little. No paper is left bare.
-const PAPER = vec3f(0.95, 0.87, 0.72);
-// The one wash for all shade. It is laid over the colour, so shade is never black and never grey.
-const SHADE = vec3f(0.35, 0.42, 0.69);
-// What the night leaves of a colour, before the lamps are lit.
-const NIGHT_WASH = vec3f(0.125, 0.15, 0.30);
-// Water, where it is deep and where it is lighter. Strokes in the way of the wind go from one to the other.
-const DEEP_WATER = vec3f(0.066, 0.178, 0.226);
-const LIGHT_WATER = vec3f(0.122, 0.282, 0.318);
+// What a theme says. `kit/looks/themes.ts` holds the numbers of each, and tells what they are for.
+struct Theme {
+  ink: vec4f,
+  paper: vec4f,
+  wash: vec4f,
+  leaf: vec4f,
+  warm: vec4f,
+  grey: vec4f,
+  street: vec4f,
+  shade: vec4f,
+  aslant: vec4f,
+  full: vec4f,
+  between: vec4f,
+  night: vec4f,
+  lamps: vec4f,
+  deep: vec4f,
+  light: vec4f,
+  pane: vec4f,
+}
+
+// Whether the theme has colours of its own that it draws things to. Ink and colour has none, so its pictures are spared
+// the work.
+override HAS_PALETTE: bool = true;
+
 // Water close to the shore.
 const SHALLOWS = vec3f(0.160, 0.350, 0.360);
 
 // The wash that stands for a real colour of the ground or of a thing. It keeps the hue, and is fuller and a little lighter.
-// `colour` is what the ground throws back of red, green and blue light, each from 0 to 1.
-fn wash_of(colour: vec3f) -> vec3f {
-  let grey = dot(colour, vec3f(0.3, 0.55, 0.15));
-  let full = 1.06 * pow(max(grey + 1.62 * (colour - grey), vec3f(0)), vec3f(0.77));
-  return mix(full, PAPER, 0.055);
+// `colour` is what the ground throws back of red, green and blue light, each from 0 to 1. `stands` says whether it is the
+// colour of a thing that stands on the ground.
+fn wash_of(colour: vec3f, stands: bool, theme: Theme) -> vec3f {
+  let grey = grey_of(colour);
+  let full = theme.wash.z * pow(max(grey + theme.wash.x * (colour - grey), vec3f(0)), vec3f(theme.wash.y));
+  return mix(in_palette(full, stands, theme), theme.paper.rgb, theme.paper.a);
+}
+
+fn grey_of(colour: vec3f) -> f32 {
+  return dot(colour, vec3f(0.3, 0.55, 0.15));
+}
+
+// A wash drawn toward the colours that a theme has for its sort: for plants, for what is warm, for what is blue, and for
+// what is grey. How light it is stays, so whatever could be told apart can still be told apart.
+fn in_palette(wash: vec3f, stands: bool, theme: Theme) -> vec3f {
+  if !HAS_PALETTE { return wash; }
+  let grey = max(grey_of(wash), 0.0001);
+  let leaf = smoothstep(0.08, 0.3, (wash.g - 0.6 * wash.r - 0.4 * wash.b) / grey);
+  let warm = smoothstep(0.12, 0.6, (wash.r - wash.b) / grey) * (1 - leaf);
+  let blue = smoothstep(0.3, 1.2, (wash.b - wash.r) / grey) * (1 - leaf);
+  let greys = select(theme.street, theme.grey, stands);
+  // How far each sort goes. What is blue goes to the lighter colour of water, as far as plants go to theirs.
+  let sorts = vec4f(leaf, warm, blue, 1 - max(leaf, max(warm, blue)));
+  let far = sorts * vec4f(theme.leaf.a, theme.warm.a, theme.leaf.a, greys.a);
+  let all = far.x + far.y + far.z + far.w;
+  let sea = theme.light.rgb / grey_of(theme.light.rgb);
+  let to = far.x * theme.leaf.rgb + far.y * theme.warm.rgb + far.z * sea + far.w * greys.rgb;
+  return mix(wash, to * (grey / max(grey_of(to), 0.0001)), all);
 }
 
 // A pane of glass by day. It shows the sky, which is a little lighter on the side that the lamp stands on.
 // `toward`: how far the pane faces that side, from -1 to 1.
-fn pane_wash(toward: f32) -> vec3f {
-  return vec3f(0.085, 0.150, 0.205) + 0.05 * toward;
+fn pane_wash(toward: f32, theme: Theme) -> vec3f {
+  return theme.pane.rgb + theme.pane.a * toward;
 }
 
 // A wash in the light of its hour.
@@ -37,16 +73,39 @@ fn pane_wash(toward: f32) -> vec3f {
 // `up`: how far the side faces up. It is 1 for level ground, 0 for a wall, and -1 for the underside of a bridge.
 // `rise`: how high the lamp stands, as the sine of its height over the ground.
 // `glow`: the colour of the light of the lamp, with the strongest of its three parts at 1.
-fn in_light(wash: vec3f, falls: f32, seen: f32, open: f32, up: f32, rise: f32, glow: vec3f) -> vec3f {
+fn in_light(
+  wash: vec3f,
+  falls: f32,
+  seen: f32,
+  open: f32,
+  up: f32,
+  rise: f32,
+  glow: vec3f,
+  theme: Theme,
+) -> vec3f {
   // Three steps, each of which goes over softly into the next: shade, light that comes aslant, and full light.
-  let lit = smoothstep(0.10, 0.34, falls) * seen;
-  let full = smoothstep(0.42, 0.60, falls);
-  let light = mix(SHADE, pow(glow, vec3f(0.6)) * mix(vec3f(1.06, 1, 0.95), vec3f(1.36), full), lit);
+  let soft = theme.shade.a;
+  let lit = smoothstep(0.10 * (1 - soft), mix(0.34, 0.62, soft), falls) * seen;
+  let full = smoothstep(mix(0.42, 0.2, soft), mix(0.60, 0.95, soft), falls);
+  let light = mix(theme.shade.rgb, pow(glow, vec3f(0.6)) * mix(theme.aslant.rgb, theme.full.rgb, full), lit);
   // Between walls that stand close it is a little darker.
-  let day = wash * light * mix(vec3f(0.62, 0.60, 0.72), vec3f(1), smoothstep(0.2, 0.95, open));
-  let night = wash * NIGHT_WASH * mix(0.6, 1.15, 0.5 + 0.5 * up);
+  let day = wash * light * mix(theme.between.rgb, vec3f(1), smoothstep(0.2, 0.95, open));
+  let night = wash * theme.night.rgb * mix(0.6, 1.15, 0.5 + 0.5 * up);
   return mix(night, day, by_day(rise));
 }
+
+// How many of the windows and lamps are lit.
+fn lamps_lit(rise: f32, theme: Theme) -> f32 {
+  return max(1 - by_day(rise), theme.lamps.a);
+}
+
+// Water in the light of its hour. `tone`: how light it is, from 0 to 1. `seen`: how much of the lamp is seen from it.
+fn water_wash(tone: f32, seen: f32, rise: f32, theme: Theme) -> vec3f {
+  let shaded = mix(IN_SHADE, vec3f(1), seen);
+  return mix(theme.deep.rgb, theme.light.rgb, tone) * mix(theme.night.rgb, shaded, by_day(rise));
+}
+// What a shadow leaves of the wash of water.
+const IN_SHADE = vec3f(0.62, 0.68, 0.84);
 
 // How far it is day, from the height of the lamp: 0 by night, and 1 by day.
 fn by_day(rise: f32) -> f32 {
@@ -86,8 +145,8 @@ fn ground_of(colour: vec3f, leaf: f32) -> vec3f {
 // Water by day: washes in long strokes that lie in the way of the wind, paler at the shore and deeper far out.
 // `broad` and `fine` are patterns of chance from 0 to 1 that lie on the water, 0.42 and 0.06 of the picture long.
 // `crest` is a second one, as long as the fine one. `off` is how far the shore is, in widths of the pen.
-fn water_of(broad: f32, fine: f32, crest: f32, off: f32) -> vec3f {
-  let deep = mix(DEEP_WATER, LIGHT_WATER, smoothstep(0.38, 0.74, 0.6 * broad + 0.4 * fine));
+fn water_of(broad: f32, fine: f32, crest: f32, off: f32, theme: Theme) -> vec3f {
+  let deep = mix(theme.deep.rgb, theme.light.rgb, smoothstep(0.38, 0.74, 0.6 * broad + 0.4 * fine));
   let stroke = deep * (1 + 0.14 * smoothstep(0.55, 0.61, crest));
   let near = mix(stroke, SHALLOWS, 0.6 * exp(-max(off, 0) / 5));
   return near * mix(1, 0.80, smoothstep(12, 150, off));

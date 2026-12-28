@@ -152,6 +152,31 @@ button:disabled {
   font-size: 0.86rem;
 }
 
+#sources {
+  margin-top: 0.65rem;
+  font-size: 0.86rem;
+}
+
+#sources ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#sources li {
+  margin-top: 0.65rem;
+}
+
+#sources small {
+  display: block;
+  color: var(--quiet);
+  font-size: inherit;
+}
+
+#sources a {
+  color: inherit;
+}
+
 .wrong {
   color: var(--wrong);
 }

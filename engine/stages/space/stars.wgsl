@@ -57,16 +57,16 @@ fn corner(@builtin(vertex_index) corner: u32, @builtin(instance_index) one: u32)
   // The brighter a point is, the wider its glare: as much wider again for each tenfold of its light.
   let edge = select(radius, 0.0, point.lean > 0);
   let wide = max(GLARE * (1 + log2(1 + bright / 10) / log2(10.0)), 0.6 * edge);
-  // Where a body shows its face, an eye has got used to it. Then the glare only lies round it, in a deeper colour.
+  // Where a lamp shows its face, whoever draws bodies draws its glare as well. That one lies round the face and leaves it
+  // clear. With both of them the face would be veiled.
   let faced = smoothstep(2.0, 30.0, edge);
-  let glare = mix(1 - exp(-lens.glare * bright / MOST_GLARE), 0.3, faced) * MOST_GLARE;
-  let colour = pow(light / bright, vec3f(1 + 2 * faced));
+  let glare = (1 - exp(-lens.glare * bright / MOST_GLARE)) * MOST_GLARE * (1 - faced);
   // The core is gone at three reaches. The glare goes on for as long as it can be seen.
   let cut = max(3.2, wide * max(pow(300 * glare, 1 / 3.0) - 1, 0));
   // A body that shows a disc is drawn by whoever draws bodies, and leaves only its glare here.
   let core = min(1, MOST_CORE / bright) * (1 - smoothstep(1.2, 2.6, edge));
   let far = edge + cut;
-  return Drawn(vec4f(point.at + far * off * step, 0, 1), far * off, light * core, colour * glare, vec3f(edge, wide, cut), vec4f());
+  return Drawn(vec4f(point.at + far * off * step, 0, 1), far * off, light * core, light / bright * glare, vec3f(edge, wide, cut), vec4f());
 }
 
 // The glare has fallen to an eighth of what it is in its middle this far out, in reaches of the core.

@@ -1,7 +1,7 @@
-import { createHash } from 'node:crypto';
 import type { Cloud } from '../../contract/clouds.ts';
 import type { ThingEntry, TileEntry } from '../../contract/directory.ts';
 import type { EarlierLooks, LooksLink } from '../../contract/looks.ts';
+import type { Material } from '../../contract/materials.ts';
 import type { Id } from '../../contract/names.ts';
 import type {
   Child,
@@ -21,11 +21,13 @@ import { TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
 import { type MapPiece, piecesOver } from '../../contract/tiles-by-date.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
+import type { WayDown } from '../../contract/way-down.ts';
 import type { World } from '../../contract/world.ts';
 import { zoomTo } from '../../engine/brain/moves.ts';
 import { goTo, type Moved, withPlate } from '../../engine/brain/time.ts';
 import type { Known, PageOfThings } from '../../engine/plan/known.ts';
 import type { Need, Plan } from '../../engine/plan/plan.ts';
+import { digestOf } from '../digest.ts';
 import { aboutAt } from '../oracles/about.ts';
 import { largestRadius } from '../oracles/ground.ts';
 import { reachOf } from '../oracles/growth.ts';
@@ -47,6 +49,8 @@ export interface Block {
   readonly outsides: ReadonlyMap<PageName, readonly Child[]>;
   /** The coarse looks on dates that the outsides do not tell. */
   readonly looks: ReadonlyMap<PageName, readonly LookEntry[]>;
+  /** The ways down from the states of each material. Nobody has made a sample for these worlds, so none leads anywhere. */
+  readonly materials: ReadonlyMap<string, readonly WayDown[]>;
   /** What the directory says of the tiles in one tile. Where it has no page for them, it says nothing. */
   tilesIn(address: PageAddress): readonly TileEntry[];
 }
@@ -76,6 +80,7 @@ export function blockOf(world: World): Block {
     things: new Map(things),
     outsides: new Map(children),
     looks: new Map(),
+    materials: new Map(world.materials.map(({ name, names, states }) => [name, waysOf(names, states)])),
     tilesIn(address) {
       const key = wordOf(address);
       const known = pages.get(key);
@@ -86,6 +91,13 @@ export function blockOf(world: World): Block {
       return made;
     },
   };
+}
+
+function waysOf(names: Material['names'], states: Material['states']): WayDown[] {
+  return states.map((state) => {
+    if (state.sample) throw new Error(`These worlds have no page for the sample "${state.sample}".`);
+    return { state: state.name, names: state.names ?? names, steps: [] };
+  });
 }
 
 /** The same world with its maps drawn so many times finer. So the pages of their tiles go many levels down. */
@@ -236,7 +248,8 @@ export interface Held {
   readonly directory: ReadonlySet<string>;
 }
 
-export function knownIn({ world, things, outsides, looks, tilesIn }: Block, held?: Held): Known {
+export function knownIn(block: Block, held?: Held): Known {
+  const { world, things, outsides, looks, materials, tilesIn } = block;
   const { name: release, firstView } = world.release;
   const isHeld = (page: PageName) => held === undefined || held.pages.has(page);
   const has = (address: PageAddress) => held === undefined || held.directory.has(wordOf(address));
@@ -283,6 +296,7 @@ export function knownIn({ world, things, outsides, looks, tilesIn }: Block, held
     // Nothing stands on the ground of these worlds.
     lives: () => 'none',
     stays: () => undefined,
+    material: (part) => (has({ release, holds: 'material', part }) ? materials.get(part) : undefined),
     // And none of their ground is seen from close by.
     heights: () => undefined,
     isHeld,
@@ -310,6 +324,7 @@ function nameOf(need: Exclude<Need, { readonly directory: PageAddress }>): PageN
   if ('outsides' in need) return need.outsides;
   if ('heights' in need) return need.heights;
   if ('looks' in need) return need.looks;
+  if ('specimen' in need) return need.specimen;
   if ('picture' in need) return need.picture;
   return 'stays' in need ? need.stays : need.tile;
 }
@@ -377,7 +392,7 @@ export function wordOf({ release, holds, of = '', part = '', tile, piece = 0 }: 
 
 /** A name for a page, made from what it is about and not from what it holds, because it holds nothing here. */
 export function nameFrom(...words: readonly unknown[]): PageName {
-  return createHash('sha256').update(JSON.stringify(words)).digest('hex').slice(0, 32);
+  return digestOf(JSON.stringify(words)).slice(0, 32);
 }
 
 function thingIn({ things }: World, id: Id): Thing {

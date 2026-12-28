@@ -90,6 +90,12 @@ test('without a name the plain page opens the first world of the site', {
   const { page, view } = await opened('omnia/');
   expect(view?.release).toBe(site.worlds[0]);
   expect(await page.locator('#wrong').textContent()).toBe('');
+
+  // Whoever made what is shown is named on the page itself.
+  await page.getByText('Sources and credits').click();
+  const credits = page.locator('#sources li');
+  await credits.first().waitFor();
+  expect(await credits.first().textContent()).toMatch(/\w.*\. .*\w/);
   await page.close();
 });
 

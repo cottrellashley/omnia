@@ -163,4 +163,66 @@ buildings:
       height: 22,
       life: { start: 2004 },
     }
+# What is there by the many. Trees stand where they are told, in the park and by themselves, and all else is laid out along
+# lines. The barge goes up the river for ever, and the ferry goes round.
+crowds:
+  - name: trees
+    look: broadleaf
+    life: { start: 1790 }
+    groups:
+      - stand:
+          - [72.4, 84.1, 11, 8]
+          - [86.2, 93.7, 14.5, 9.2]
+          - [104.8, 80.3, 6.4, 4.1]
+          - [101.5, 126.4, 17.2, 10.6]
+          - [131.9, 96.2, 5.2, 3.3]
+          - [148.3, 118.8, 9.7, 7.4]
+          - [79.6, 138.5, 12.3, 5.8]
+          - [92.1, 151.7, 3.1, 2.6]
+          - [139.4, 146.2, 21.6, 12.9]
+      - stand: [[118.3, 112.6, 24.4, 14.2], [124.8, 131.1, 7.8, 5.5]]
+        life: { start: 1650, end: 1944 }
+  - name: firs
+    look: conifer
+    groups: [{ stand: [[210.5, 60.2, 26, 7.5], [216.4, 71.3, 19.5, 6.2], [203.2, 74.9, 8.1, 3.4]] }]
+  - name: barges
+    look: barge
+    material: steel
+    life: { start: 1890 }
+    groups:
+      - along: [[-110, -252], [-130, -185], [-149, -90], [-170, 0], [-186, 92], [-247, 155]]
+        bends: smoothly
+        apart: 190
+        speed: 1.5
+  - name: ferry
+    look: ferry
+    material: steel
+    life: { start: 1925 }
+    groups:
+      [{ along: [[-152, -20], [-160, -60], [-146, -80], [-140, -50], [-152, -20]], apart: 170, speed: 2 }]
+  - name: carts
+    look: car
+    life: { start: 1910 }
+    groups:
+      - along: [[-290, 40], [-160, 12], [0, 0], [120, -45], [285, -60]]
+        bends: smoothly
+        aside: [1.5]
+        apart: 38
+        speed: 6
+      - along: [[285, -60], [120, -45], [0, 0], [-160, 12], [-290, 40]]
+        bends: smoothly
+        aside: [1.5]
+        apart: 52
+        speed: 5
+  - name: walkers
+    look: person
+    groups:
+      [
+        {
+          along: [[10, -280], [4, -120], [0, 0], [-20, 130], [-40, 280]],
+          aside: [-3.4, 3.4],
+          apart: 24,
+          speed: 1.3,
+        },
+      ]
 evidence: [{ source: block:one/made-up, sure: made up }]
