@@ -1,12 +1,13 @@
 import type { Entries, RootEntry, ThingEntry, TileEntry } from '../../contract/directory.ts';
 import { NUMBERS_IN_TILE } from '../../contract/grids.ts';
+import { UNCHANGING } from '../../contract/ground-by-date.ts';
 import { type LivesEntry, STAY_BYTES, STAYS_A_PAGE } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
 import type { LayerOutlines } from '../../contract/outlines.ts';
 import type { Child, Outside } from '../../contract/outside.ts';
 import type { Content } from '../../contract/page-file.ts';
 import type { PageAddress, PageName } from '../../contract/pages.ts';
-import { BYTES_ON_CHIP, type Picture } from '../../contract/pictures.ts';
+import { ACROSS_GROUND, BYTES_ON_CHIP, type Picture, partsOf } from '../../contract/pictures.ts';
 import type { WayDown } from '../../contract/way-down.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { HearStays } from '../act/stays.ts';
@@ -72,6 +73,9 @@ const HEAVIEST = AS_OBJECTS * limits.line.pageOfDirectory.atMostKiB * 1024;
 /** And so many the word that nothing lies at an address. */
 const NOTHING = 1024;
 
+/** What stands on the chip beside a tile of a picture that does not tell what changes with the date. */
+const NOTHING_CHANGES = new Uint8Array(4 * ACROSS_GROUND ** 2).map((_, at) => UNCHANGING[at % 4] as number);
+
 /** So many bytes may wait in the memory of the page while no chip is open. */
 const WAITING = limits.memory.page.waitingMiB * 2 ** 20;
 /** And so many of them the heaviest page with what stands on the ground takes. */
@@ -134,6 +138,8 @@ export class HeldPages implements Room<CookedPage>, Held {
   readonly #root: string;
   #tiles: Pool<HeldTile>;
   #pictures: Pool<HeldPicture>;
+  /** The slots of pictures on the chip where nothing changes. Nothing has to be sent there for one more such tile. */
+  readonly #unchanging = new Set<number>();
   readonly #outsides: Pool<PageOf<'outsides'> | PageOf<'looks'> | PageOf<'outlines'>>;
   #heights: Pool<HeldHeights>;
   #stays: Pool<HeldStays>;
@@ -191,6 +197,7 @@ export class HeldPages implements Room<CookedPage>, Held {
     const [heights, stays] = [this.#heights.all, this.#stays.all];
     this.#tiles = new Pool(this.places.tiles);
     this.#pictures = new Pool(this.places.pictures);
+    this.#unchanging.clear();
     this.#heights = new Pool(this.places.heights);
     this.#stays = new Pool(this.places.stays);
     for (const { key, page } of tiles) if (page.waits) this.#letInTile(key, page.waits);
@@ -381,11 +388,16 @@ export class HeldPages implements Room<CookedPage>, Held {
   #letInPicture(page: PageName, picture: Picture): void {
     const waits = this.#usesChip && !this.#onChip ? picture : undefined;
     const out = this.#pictures.letIn(page, { waits })?.waits;
-    this.#changedPlaces(waits ? [waits.colour, waits.ground] : [], out ? [out.colour, out.ground] : []);
+    this.#changedPlaces(waits ? partsOf(waits) : [], out ? partsOf(out) : []);
     const slot = this.#pictures.slotOf(page);
-    if (slot === undefined) return;
-    this.#onChip?.pictures.colour.write(slot, picture.colour);
-    this.#onChip?.pictures.ground.write(slot, picture.ground);
+    const pools = this.#onChip?.pictures;
+    if (slot === undefined || !pools) return;
+    pools.colour.write(slot, picture.colour);
+    pools.ground.write(slot, picture.ground);
+    if (picture.times || !this.#unchanging.has(slot))
+      pools.times.write(slot, picture.times ?? NOTHING_CHANGES);
+    if (picture.times) this.#unchanging.delete(slot);
+    else this.#unchanging.add(slot);
   }
 
   /** Only what the brain asks about stays here. */

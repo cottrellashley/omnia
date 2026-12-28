@@ -24,11 +24,13 @@ export interface GridPools {
   readonly pictures: PicturePool;
 }
 
-/** A pool of tiles of pictures. Each has one slot, which has the same number in both of its textures. */
+/** A pool of tiles of pictures. Each has one slot, which has the same number in all of its textures. */
 export interface PicturePool {
   /** Their colours and their shores, and all that is told more coarsely. */
   readonly colour: TexturePool;
   readonly ground: TexturePool;
+  /** What of the ground changes with its date. */
+  readonly times: TexturePool;
   readonly across: number;
 }
 
@@ -69,6 +71,7 @@ export function makeGridPools(
       // The chip turns such a colour into light before it mixes pixels, and leaves the fourth number as it is.
       colour: picturesOf('colours of the ground', ACROSS_COLOUR, 'rgba8unorm-srgb'),
       ground: picturesOf('lie of the ground', ACROSS_GROUND, 'rgba8unorm'),
+      times: picturesOf('ground by date', ACROSS_GROUND, 'rgba8unorm'),
       across: PICTURES_ACROSS,
     },
   };

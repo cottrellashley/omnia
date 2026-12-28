@@ -1,6 +1,7 @@
 import type { Checked } from '../../../contract/checked.ts';
 import type { AddressOf, Entries } from '../../../contract/directory.ts';
 import { type Content, contentIn, directoryIn, unpacked } from '../../../contract/page-file.ts';
+import { partsOf } from '../../../contract/pictures.ts';
 import { TILT } from '../../../contract/tilt.ts';
 import { heightOfCrowd } from '../../../kit/looks/crowds.ts';
 import { type BuildingsForChip, buildingsForChip } from '../../../kit/templates/building/page.ts';
@@ -102,7 +103,7 @@ export function forTheChip(
   content: Exclude<CookedPage, { readonly entries: unknown }>,
 ): readonly (Uint8Array<ArrayBuffer> | Uint16Array<ArrayBuffer>)[] {
   if ('grid' in content) return [content.grid];
-  if ('picture' in content) return [content.picture.colour, content.picture.ground];
+  if ('picture' in content) return partsOf(content.picture);
   if ('numbers' in content) return [content.numbers];
   if ('stays' in content) return [content.stays.table, content.buildings.faces, content.buildings.solids];
   return 'grids' in content ? content.grids : [];

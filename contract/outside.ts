@@ -1,6 +1,7 @@
 import type { Cloud } from './clouds.ts';
 import type { Origin } from './descent.ts';
 import type { Ground } from './ground.ts';
+import type { GroundByDate } from './ground-by-date.ts';
 import type { Growth } from './growth.ts';
 import type { LivesOutside } from './lives.ts';
 import type { EarlierLooks } from './looks.ts';
@@ -119,8 +120,8 @@ export interface MapOutside extends Pick<MapOnGlobe, 'name' | 'detail' | 'life' 
   readonly outlines?: readonly OutlinesLink[];
 }
 
-/** What has to be known of the picture of a map to find its tiles. */
-export interface PictureOutside {
+/** What has to be known of the picture of a map to find its tiles, and to show them as they are at a date. */
+export interface PictureOutside extends GroundByDate {
   /**
    * The finest level that any of its tiles has. It can be finer than that of the layers. Where a tile of some level is not
    * there, the ground shows what the nearest tile over it does.

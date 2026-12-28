@@ -1,11 +1,10 @@
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import type { Checked } from '../../contract/checked.ts';
-import { BYTES_IN_PICTURE } from '../../contract/pictures.ts';
 
 /*
  * The file of a sheet that is folded. Its tiles stand one after another, in rows from the top down, each row from the left
  * to the right. Each tile is 4 bytes that say how many come next, the lowest byte first, and then so many bytes: what
- * `asFolded` writes, packed with deflate, with nothing round it.
+ * `asFolded` or `timesAsFolded` writes, packed with deflate, with nothing round it.
  */
 
 /** So many bytes say how long a tile is. */
@@ -25,8 +24,12 @@ export function foldedFile(tiles: readonly Uint8Array[]): Uint8Array<ArrayBuffer
   return file;
 }
 
-/** The tiles in a file, which should hold so many, or what is wrong with it. */
-export function tilesInFolded(file: Uint8Array<ArrayBuffer>, count: number): Checked<readonly Uint8Array[]> {
+/** The tiles in a file, which should hold so many of so many bytes each, or what is wrong with it. */
+export function tilesInFolded(
+  file: Uint8Array<ArrayBuffer>,
+  count: number,
+  bytes: number,
+): Checked<readonly Uint8Array[]> {
   const tiles: Uint8Array[] = [];
   const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
   let at = 0;
@@ -34,7 +37,7 @@ export function tilesInFolded(file: Uint8Array<ArrayBuffer>, count: number): Che
     const length = view.getUint32(at, true);
     const packed = file.subarray(at + LENGTH, at + LENGTH + length);
     const tile = packed.length === length ? inflated(packed) : undefined;
-    if (tile?.length !== BYTES_IN_PICTURE) {
+    if (tile?.length !== bytes) {
       return {
         fault: `Tile ${tiles.length + 1} in it is broken off, or was folded by another version of this tool.`,
       };

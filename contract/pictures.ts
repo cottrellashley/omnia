@@ -1,5 +1,6 @@
 import type { Checked } from './checked.ts';
 import { acrossGrid } from './grids.ts';
+import { type GroundByDate, groundByDate } from './ground-by-date.ts';
 import {
   andThen,
   type Given,
@@ -7,12 +8,15 @@ import {
   list,
   number,
   oneForm,
+  optional,
   type Reader,
   record,
   say,
+  under,
   words,
 } from './reading.ts';
 import { FACES, FINEST, TILE_PIXELS, type Tile } from './tiles.ts';
+import type { Dating } from './time/life.ts';
 import { rowsOfLifts, unfoldOnce } from './unfolding.ts';
 
 /*
@@ -33,6 +37,9 @@ import { rowsOfLifts, unfoldOnce } from './unfolding.ts';
  *
  * The colour and the shore are told for every pixel of a tile, and the rest for every second one each way. Round the tile
  * lie as many pixels as round a grid of distances. The rows run from the top down.
+ *
+ * All that is the ground at its best, by day. What of it changes with the date may be told beside it: `ground-by-date.ts`
+ * says how.
  */
 
 /** The name that the picture of a map goes by in the directory, beside the layers of that map. */
@@ -59,10 +66,17 @@ export interface Picture {
   readonly colour: Uint8Array<ArrayBuffer>;
   /** How the ground leans to the right and up, and how far a river and a road are. */
   readonly ground: Uint8Array<ArrayBuffer>;
+  /** Its snow, its leaves, how deep it lies or how many lamps it has, and its old ice. Without it nothing changes. */
+  readonly times?: Uint8Array<ArrayBuffer>;
 }
 
-/** How many bytes a tile of a picture takes as the chip reads it. */
-export const BYTES_ON_CHIP = 4 * (ACROSS_COLOUR ** 2 + ACROSS_GROUND ** 2);
+/** All of a picture that goes to the chip. */
+export function partsOf({ colour, ground, times }: Picture): readonly Uint8Array<ArrayBuffer>[] {
+  return times ? [colour, ground, times] : [colour, ground];
+}
+
+/** How many bytes a tile of a picture takes at most as the chip reads it. */
+export const BYTES_ON_CHIP = 4 * (ACROSS_COLOUR ** 2 + 2 * ACROSS_GROUND ** 2);
 
 /** How far the ground rises for each metre, out of a number of a picture. Small slopes are told more finely than large ones. */
 export function slopeOf(number: number): number {
@@ -80,7 +94,7 @@ export function numberOfSlope(slope: number): number {
  * The picture of a map, as a recipe gives it: in sheets, which are cut into tiles. It shows the land. Beyond its shores the
  * body itself shows, so a body with seas has the look of a sea.
  */
-export interface MapPicture {
+export interface MapPicture extends GroundByDate {
   readonly sheets: readonly PictureSheet[];
 }
 
@@ -93,6 +107,12 @@ export type PictureSheet = DrawnSheet | FoldedSheet;
 export interface TilesOfSheet extends Tile {
   readonly across: number;
   readonly up: number;
+  /**
+   * The file that says how its ground changes with the date, and the first 32 digits of its SHA-256. It is drawn like
+   * `ground`, or folded. It stands beside the rest, so that either can be made again without the other.
+   */
+  readonly times?: string;
+  readonly timesHash?: string;
 }
 
 /**
@@ -127,6 +147,10 @@ const foldedFile = words(
   'the name of a file that "npm run fold" has made beside this recipe, or in a folder there, as in "pictures/town.folded"',
   /^(?:[\w-][\w.-]*\/)*[\w-][\w.-]*\.folded$/,
 );
+const eitherFile = words(
+  'the name of a PNG file, or of one that "npm run fold" has made, as in "pictures/town-times.png"',
+  /^(?:[\w-][\w.-]*\/)*[\w-][\w.-]*\.(?:png|folded)$/,
+);
 const hash = words('the first 32 digits of the SHA-256 of that file', /^[\da-f]{32}$/);
 
 const whole = (least: number, most: number) => {
@@ -142,6 +166,8 @@ const tilesOfSheet = {
   y: whole(0, 2 ** FINEST - 1),
   across: whole(1, 2 ** FINEST),
   up: whole(1, 2 ** FINEST),
+  times: optional(eitherFile),
+  timesHash: optional(hash),
 };
 
 const sheet: Reader<PictureSheet> = andThen(
@@ -156,19 +182,32 @@ const sheet: Reader<PictureSheet> = andThen(
     folded: record<FoldedSheet>({ ...tilesOfSheet, folded: foldedFile, foldedHash: hash }),
   }),
   (sheet, given) => {
-    const { level, x, y, across, up } = sheet;
+    const { level, x, y, across, up, times, timesHash } = sheet;
     const side = 2 ** level;
-    if (x + across <= side && y + up <= side) return sheet;
-    return say(
-      given,
-      `At level ${level} a face is ${side} tiles across, and this sheet goes beyond its edge.`,
-    );
+    if (x + across > side || y + up > side) {
+      say(given, `At level ${level} a face is ${side} tiles across, and this sheet goes beyond its edge.`);
+    }
+    if ((times === undefined) !== (timesHash === undefined)) {
+      say(given, 'This sheet has one of "times" and "times hash" without the other. Give both, or neither.');
+    }
+    return sheet;
   },
 );
 
-export const mapPicture: Reader<MapPicture> = record<MapPicture>({
-  sheets: andThen(list(sheet), eachUnderAnother),
-});
+export function mapPicture(dating: Dating): Reader<MapPicture> {
+  const fields = record<MapPicture>({
+    sheets: andThen(list(sheet), eachUnderAnother),
+    ...groundByDate(dating),
+  });
+  return andThen(fields, (picture, given) => {
+    const told = (['lamps', 'ice', 'sea'] as const).find((list) => picture[list]);
+    if (!told || picture.sheets.some(({ times }) => times)) return picture;
+    return say(
+      under(given, told),
+      `No sheet of this picture tells of any ${told}. Give its sheets "times", or leave this out.`,
+    );
+  });
+}
 
 /** Refuses sheets that lie over each other, and those that show ground which no coarser one shows. */
 function eachUnderAnother(sheets: readonly PictureSheet[], given: Given): readonly PictureSheet[] {
@@ -198,7 +237,8 @@ function eachUnderAnother(sheets: readonly PictureSheet[], given: Given): readon
  * How a picture is written.
  *
  * A picture is made of eight planes, each with one number for a pixel. The three colours are first turned into how light
- * a pixel is, and two numbers for its hue, because an eye sees a fault in the light far sooner.
+ * a pixel is, and two numbers for its hue, because an eye sees a fault in the light far sooner. What changes with the date
+ * is four planes more, which follow after them where they are told.
  *
  * Each plane is folded: cut into one of half its size that holds what the pixels have in common, and three that hold what
  * tells each from its neighbours. The small one is folded again, five times in all. This is the wavelet of Cohen,
@@ -229,7 +269,7 @@ interface Plane {
   readonly step: number;
 }
 
-const PLANES = {
+const PICTURED = {
   light: { across: ACROSS_COLOUR, step: 8 },
   orange: { across: ACROSS_COLOUR, step: 16 },
   green: { across: ACROSS_COLOUR, step: 16 },
@@ -240,14 +280,26 @@ const PLANES = {
   road: { across: ACROSS_GROUND, step: 8 },
 } as const satisfies Record<string, Plane>;
 
-type PlaneName = keyof typeof PLANES;
-type Planes = Readonly<Record<PlaneName, Float32Array>>;
+const TIMED = {
+  snow: { across: ACROSS_GROUND, step: 10 },
+  leaves: { across: ACROSS_GROUND, step: 24 },
+  deep: { across: ACROSS_GROUND, step: 12 },
+  ice: { across: ACROSS_GROUND, step: 8 },
+} as const satisfies Record<string, Plane>;
 
-const NAMES = Object.keys(PLANES) as PlaneName[];
+/** Some planes that are written together, by their names, in the order in which they stand in a page. */
+type Planes<Name extends string> = Readonly<Record<Name, Plane>>;
+/** The numbers of such planes. */
+type Numbers<Name extends string> = Readonly<Record<Name, Float32Array>>;
 
-/** How many numbers a page holds, with those of all planes. Each takes two bytes. */
-const NUMBERS = NAMES.reduce((sum, name) => sum + PLANES[name].across ** 2, 0);
-export const BYTES_IN_PICTURE = 2 * NUMBERS;
+/** How many numbers planes have together. */
+function manyIn(planes: Readonly<Record<string, Plane>>): number {
+  return Object.values(planes).reduce((sum, { across }) => sum + across ** 2, 0);
+}
+
+/** How many bytes the two parts of a picture take in a page. Each number takes two. */
+export const BYTES_IN_PICTURE = 2 * manyIn(PICTURED);
+export const BYTES_IN_TIMES = 2 * manyIn(TIMED);
 
 /** Where a number is written as so many whole steps, it was as much and some more. This much more is read. */
 const SOME_MORE = 0.4;
@@ -340,27 +392,30 @@ function piecesOf({ across, step }: Plane): Piece[] {
 }
 
 /**
- * Writes a picture as its page holds it. The low bytes of all numbers come first, and then the high ones, nearly all 0.
- * What tells the finest pixels apart is left out where it is less than `least` steps. So a picture with very many small
- * things in it can be made lighter, and only the faintest of them go.
+ * Writes planes as a page holds them. The low bytes of all numbers come first, and then the high ones, nearly all 0. What
+ * tells the finest pixels apart is left out where it is less than `least` steps.
  */
-export function asFolded(picture: Picture, least = 1): Uint8Array<ArrayBuffer> {
-  const written = new Uint8Array(BYTES_IN_PICTURE);
-  const planes = planesOf(picture);
+function written<Name extends string>(
+  planes: Planes<Name>,
+  numbers: Numbers<Name>,
+  least: number,
+): Uint8Array<ArrayBuffer> {
+  const many = manyIn(planes);
+  const written = new Uint8Array(2 * many);
   let at = 0;
-  for (const name of NAMES) {
-    const [numbers, plane] = [planes[name], PLANES[name]];
-    fold(numbers, plane.across);
+  for (const name of Object.keys(planes) as Name[]) {
+    const [own, plane] = [numbers[name], planes[name]];
+    fold(own, plane.across);
     const finest = Math.ceil(plane.across / 2);
     for (const { left, top, right, bottom, step } of piecesOf(plane)) {
       const isFinest = Math.max(left, top) >= finest;
       for (let row = top * plane.across; row < bottom * plane.across; row += plane.across) {
         for (let place = row + left; place < row + right; place += 1) {
-          const share = (numbers[place] as number) / step;
+          const share = (own[place] as number) / step;
           const steps = isFinest && Math.abs(share) < least ? 0 : Math.trunc(share);
           const counted = (steps << 1) ^ (steps >> 31);
           written[at] = counted;
-          written[NUMBERS + at] = counted >> 8;
+          written[many + at] = counted >> 8;
           at += 1;
         }
       }
@@ -369,29 +424,25 @@ export function asFolded(picture: Picture, least = 1): Uint8Array<ArrayBuffer> {
   return written;
 }
 
-/** Reads a picture out of its page. */
-export function fromFolded(written: Uint8Array): Checked<Picture> {
-  if (written.length !== BYTES_IN_PICTURE) {
-    const fault = `This page should hold a picture of ${BYTES_IN_PICTURE} bytes, and it holds ${written.length} bytes.`;
-    return { fault };
-  }
+/** Reads planes out of the bytes that `written` gave. */
+function readIn<Name extends string>(planes: Planes<Name>, written: Uint8Array): Numbers<Name> {
   // Nearly all numbers are 0, so they are looked at four at a time. That takes bytes that begin at a multiple of four.
   const bytes = written.byteOffset % 4 === 0 ? written : written.slice();
-  const fours = new Uint32Array(bytes.buffer, bytes.byteOffset, BYTES_IN_PICTURE / 4);
+  const fours = new Uint32Array(bytes.buffer, bytes.byteOffset, bytes.length / 4);
+  const many = bytes.length / 2;
   let at = 0;
-  const planeOf = (name: PlaneName): Float32Array => {
-    const plane = PLANES[name];
+  const planeOf = (plane: Plane): Float32Array => {
     const numbers = new Float32Array(plane.across ** 2);
     let isEmpty = true;
     for (const { left, top, right, bottom, step } of piecesOf(plane)) {
       for (let row = top; row < bottom; row += 1) {
         const before = row * plane.across + left - at;
         for (const end = at + right - left; at < end; at += 1) {
-          if (at % 4 === 0 && at + 4 <= end && !fours[at / 4] && !fours[(NUMBERS + at) / 4]) {
+          if (at % 4 === 0 && at + 4 <= end && !fours[at / 4] && !fours[(many + at) / 4]) {
             at += 3;
             continue;
           }
-          const counted = (bytes[at] as number) | ((bytes[NUMBERS + at] as number) << 8);
+          const counted = (bytes[at] as number) | ((bytes[many + at] as number) << 8);
           if (counted === 0) continue;
           const steps = (counted >> 1) ^ -(counted & 1);
           numbers[before + at] = step * (steps + (steps < 0 ? -SOME_MORE : SOME_MORE));
@@ -403,68 +454,87 @@ export function fromFolded(written: Uint8Array): Checked<Picture> {
     return numbers;
   };
   // They are read in the order in which they were written.
-  const [light, orange, green, shore] = [
-    planeOf('light'),
-    planeOf('orange'),
-    planeOf('green'),
-    planeOf('shore'),
-  ];
-  const [right, up, river, road] = [planeOf('right'), planeOf('up'), planeOf('river'), planeOf('road')];
-  return { value: pictureOf({ light, orange, green, shore, right, up, river, road }) };
+  const read = (Object.keys(planes) as Name[]).map((name) => [name, planeOf(planes[name])] as const);
+  return Object.fromEntries(read) as Record<Name, Float32Array>;
+}
+
+/**
+ * Writes the ground of a picture as its page holds it. With a larger `least` a picture with very many small things in it
+ * is lighter, and only the faintest of them go.
+ */
+export function asFolded(picture: Picture, least = 1): Uint8Array<ArrayBuffer> {
+  return written(PICTURED, planesOf(picture), least);
+}
+
+/** Writes what of a picture changes with the date, in the same way. In a page it follows after its ground. */
+export function timesAsFolded(times: Uint8Array, least = 1): Uint8Array<ArrayBuffer> {
+  const [snow, leaves, deep, ice] = apart(times, ACROSS_GROUND);
+  return written(TIMED, { snow, leaves, deep, ice }, least);
+}
+
+/** Reads a picture out of its page. */
+export function fromFolded(written: Uint8Array): Checked<Picture> {
+  const hasTimes = written.length === BYTES_IN_PICTURE + BYTES_IN_TIMES;
+  if (written.length !== BYTES_IN_PICTURE && !hasTimes) {
+    const fault = `This page should hold a picture of ${BYTES_IN_PICTURE} bytes, or of ${BYTES_IN_PICTURE + BYTES_IN_TIMES} with what changes in it, and it holds ${written.length} bytes.`;
+    return { fault };
+  }
+  const picture = pictureOf(readIn(PICTURED, written.subarray(0, BYTES_IN_PICTURE)));
+  if (!hasTimes) return { value: picture };
+  const { snow, leaves, deep, ice } = readIn(TIMED, written.subarray(BYTES_IN_PICTURE));
+  return { value: { ...picture, times: together([snow, leaves, deep, ice], ACROSS_GROUND) } };
 }
 
 /** The middle of what a byte can tell. The numbers of a plane count from there. */
 const MIDDLE = 128;
 
-function planesOf({ colour, ground }: Picture): Planes {
-  const empty = (across: number) => new Float32Array(across ** 2);
-  const planes: Planes = {
-    light: empty(ACROSS_COLOUR),
-    orange: empty(ACROSS_COLOUR),
-    green: empty(ACROSS_COLOUR),
-    shore: empty(ACROSS_COLOUR),
-    right: empty(ACROSS_GROUND),
-    up: empty(ACROSS_GROUND),
-    river: empty(ACROSS_GROUND),
-    road: empty(ACROSS_GROUND),
-  };
-  for (let at = 0; at < ACROSS_COLOUR ** 2; at += 1) {
-    const [red, green, blue] = [
-      colour[4 * at] as number,
-      colour[4 * at + 1] as number,
-      colour[4 * at + 2] as number,
-    ];
-    planes.light[at] = (red + blue) / 4 + green / 2 - MIDDLE;
-    planes.orange[at] = (red - blue) / 2;
-    planes.green[at] = green / 2 - (red + blue) / 4;
-    planes.shore[at] = (colour[4 * at + 3] as number) - MIDDLE;
-  }
-  for (let at = 0; at < ACROSS_GROUND ** 2; at += 1) {
-    planes.right[at] = (ground[4 * at] as number) - MIDDLE;
-    planes.up[at] = (ground[4 * at + 1] as number) - MIDDLE;
-    planes.river[at] = (ground[4 * at + 2] as number) - MIDDLE;
-    planes.road[at] = (ground[4 * at + 3] as number) - MIDDLE;
-  }
-  return planes;
+type Four<Of> = readonly [Of, Of, Of, Of];
+
+/** Four planes out of the pixels that have four numbers each. */
+function apart(pixels: Uint8Array, across: number): Four<Float32Array> {
+  const planes = [0, 1, 2, 3].map((which) => {
+    return Float32Array.from({ length: across ** 2 }, (_, at) => (pixels[4 * at + which] as number) - MIDDLE);
+  });
+  return planes as unknown as Four<Float32Array>;
 }
 
-function pictureOf(planes: Planes): Picture {
-  const colour = new Uint8ClampedArray(4 * ACROSS_COLOUR ** 2);
-  const ground = new Uint8ClampedArray(4 * ACROSS_GROUND ** 2);
+/** The pixels of four planes, with their four numbers each. */
+function together(planes: Four<Float32Array>, across: number): Uint8Array<ArrayBuffer> {
+  // What lies beyond a byte is held at its end.
+  const pixels = new Uint8ClampedArray(4 * across ** 2);
+  for (const [which, plane] of planes.entries()) {
+    for (let at = 0; at < across ** 2; at += 1) pixels[4 * at + which] = (plane[at] as number) + MIDDLE;
+  }
+  return new Uint8Array(pixels.buffer);
+}
+
+function planesOf({ colour, ground }: Picture): Numbers<keyof typeof PICTURED> {
+  const [red, green, blue, shore] = apart(colour, ACROSS_COLOUR);
+  const [right, up, river, road] = apart(ground, ACROSS_GROUND);
+  const [light, orange, greener] = [red, green, blue];
   for (let at = 0; at < ACROSS_COLOUR ** 2; at += 1) {
-    const green = planes.green[at] as number;
-    const rest = (planes.light[at] as number) + MIDDLE - green;
-    const orange = planes.orange[at] as number;
-    colour[4 * at] = rest + orange;
-    colour[4 * at + 1] = rest + 2 * green;
-    colour[4 * at + 2] = rest - orange;
-    colour[4 * at + 3] = (planes.shore[at] as number) + MIDDLE;
+    const [r, g, b] = [red[at] as number, green[at] as number, blue[at] as number];
+    light[at] = (r + b) / 4 + g / 2;
+    orange[at] = (r - b) / 2;
+    greener[at] = g / 2 - (r + b) / 4;
   }
-  for (let at = 0; at < ACROSS_GROUND ** 2; at += 1) {
-    ground[4 * at] = (planes.right[at] as number) + MIDDLE;
-    ground[4 * at + 1] = (planes.up[at] as number) + MIDDLE;
-    ground[4 * at + 2] = (planes.river[at] as number) + MIDDLE;
-    ground[4 * at + 3] = (planes.road[at] as number) + MIDDLE;
+  return { light, orange, green: greener, shore, right, up, river, road };
+}
+
+function pictureOf(planes: Numbers<keyof typeof PICTURED>): Picture {
+  const { light, orange, green, shore, right, up, river, road } = planes;
+  const colour = new Uint8ClampedArray(4 * ACROSS_COLOUR ** 2);
+  for (let at = 0; at < ACROSS_COLOUR ** 2; at += 1) {
+    const greener = green[at] as number;
+    const rest = (light[at] as number) + MIDDLE - greener;
+    const warmer = orange[at] as number;
+    colour[4 * at] = rest + warmer;
+    colour[4 * at + 1] = rest + 2 * greener;
+    colour[4 * at + 2] = rest - warmer;
+    colour[4 * at + 3] = (shore[at] as number) + MIDDLE;
   }
-  return { colour: new Uint8Array(colour.buffer), ground: new Uint8Array(ground.buffer) };
+  return {
+    colour: new Uint8Array(colour.buffer),
+    ground: together([right, up, river, road], ACROSS_GROUND),
+  };
 }

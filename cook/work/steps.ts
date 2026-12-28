@@ -3,7 +3,7 @@ import { stepsBetween } from '../globe/growth.ts';
 import { drawHeights, type HeightsToDraw } from '../ground/heights.ts';
 import { type BuildingsToRaise, type Raised, raise } from '../ground/raise.ts';
 import { drawKey } from '../map/drawing.ts';
-import { cutPicture, foldSheet, type SheetToCut, type SheetToFold } from '../map/pictures.ts';
+import { cutPicture, type FoldedNow, foldSheet, type SheetToCut } from '../map/pictures.ts';
 import type { PageFile } from '../page.ts';
 import { type LaidOutSample, layOut } from '../specimen/lay-out.ts';
 import type { SampleToLayOut } from '../specimen/page.ts';
@@ -36,9 +36,9 @@ export const STEPS = {
     const { drawn, files } = await cutPicture(sheet);
     return { gave: drawn, files };
   },
-  'fold a sheet': async (sheet: SheetToFold): Promise<Done<number>> => {
-    const folded = await foldSheet(sheet);
-    return { gave: folded.file.length, files: [folded] };
+  'fold a sheet': async (sheet: SheetToCut): Promise<Done<FoldedNow>> => {
+    const { now, files } = await foldSheet(sheet);
+    return { gave: now, files };
   },
   'raise buildings': async (buildings: BuildingsToRaise): Promise<Done<Raised>> => {
     return { gave: raise(buildings), files: [] };

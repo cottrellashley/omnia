@@ -80,7 +80,7 @@ export interface MapOnGlobe extends OfAnyKind<'map on a globe'> {
   /** The size in metres of the smallest thing that the map shows. */
   readonly detail: number;
   readonly plates: readonly Plate[];
-  /** The ground as it is seen from above. It stays as it is for as long as the map is there. */
+  /** The ground as it is seen from above. It is one picture for as long as the map is there. */
   readonly picture?: MapPicture;
   /** The layers, from the lowest to the highest. Where none lies, the picture shows, or else the body itself. */
   readonly layers: readonly MapLayer[];
@@ -284,7 +284,7 @@ function mapOnGlobe(terms: Terms): Reader<MapOnGlobe> {
     ...ofAnyKind('map on a globe', terms, 'detail', 'plates', 'picture', 'layers'),
     detail: metres,
     plates: optional(eachNamed(plate(terms), 0), []),
-    picture: optional(mapPicture),
+    picture: optional(mapPicture(terms)),
     layers: optional(eachNamed(layer(terms)), []),
   });
   return andThen(fields, (map, given) => {

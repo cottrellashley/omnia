@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseAllDocuments } from 'yaml';
 import { GUTTER } from '../../contract/grids.ts';
-import { ACROSS_COLOUR, fromFolded } from '../../contract/pictures.ts';
+import { ACROSS_COLOUR, BYTES_IN_PICTURE, fromFolded } from '../../contract/pictures.ts';
 import { type Direction, FACES, TILE_PIXELS } from '../../contract/tiles.ts';
 import { tilesInFolded } from '../../cook/map/folded.ts';
 
@@ -34,7 +34,7 @@ export function sheetsOf(body: string, wanted: number): readonly Sheet[] {
     .filter(({ level }) => level === wanted)
     .map((told) => {
       const file = new Uint8Array(readFileSync(resolve(FOLDER, told.folded)));
-      const { value = [], fault } = tilesInFolded(file, told.across * told.up);
+      const { value = [], fault } = tilesInFolded(file, told.across * told.up, BYTES_IN_PICTURE);
       if (fault) throw new Error(`${told.folded}: ${fault}`);
       return { ...told, tiles: value.map((tile) => fromFolded(tile).value?.colour ?? new Uint8Array()) };
     });

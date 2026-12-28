@@ -20,6 +20,7 @@ import type { World } from '../../contract/world.ts';
 import { tilePagesOf } from '../../cook/directory/tiles.ts';
 import { wordOf } from '../../cook/map/entries.ts';
 import { foldSheet } from '../../cook/map/pictures.ts';
+import type { PageFile } from '../../cook/page.ts';
 import { faultsIn } from '../../cook/prove.ts';
 import { gatherCrew } from '../../cook/work/crew.ts';
 import { reachedFrom } from '../../cook/work/record.ts';
@@ -210,7 +211,8 @@ describe('a sheet that is folded', () => {
           ground: join(folder, ground),
           groundHash,
         };
-        const { name, file } = await foldSheet({ of: GLOBE as Id, part: 'from above', sheet });
+        const { files } = await foldSheet({ of: GLOBE as Id, part: 'from above', sheet });
+        const [{ name, file }] = files as readonly [PageFile];
         writeFileSync(join(folder, `${name}.folded`), file);
         return { ...tiles, folded: `${name}.folded`, foldedHash: name };
       }),

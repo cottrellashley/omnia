@@ -10,10 +10,12 @@ import type {
   LayerOutside,
   MapOutside,
   Outside,
+  PictureOutside,
   StateFrom,
 } from '../../contract/outside.ts';
 import type { PageName } from '../../contract/pages.ts';
 import type { MapLayer, MapOnGlobe } from '../../contract/parts.ts';
+import type { MapPicture } from '../../contract/pictures.ts';
 import type { Carrier } from '../../contract/places.ts';
 import type { Swarm } from '../../contract/swarms.ts';
 import type { MapPieces } from '../../contract/tiles-by-date.ts';
@@ -108,6 +110,10 @@ export function naming(outside: Outside, { inside, outlines, pieces, lives }: Pa
   return { ...outside, maps, ...(lives && { lives }), ...(inside !== undefined && { inside }) };
 }
 
+function pictureOutside({ sheets, ...byDate }: MapPicture): PictureOutside {
+  return { finest: finestOfPicture(sheets), ...byDate };
+}
+
 function mapOutside(block: Block, map: MapInBlock): MapOutside {
   const { name, detail, plates, picture, layers } = map;
   return {
@@ -116,7 +122,7 @@ function mapOutside(block: Block, map: MapInBlock): MapOutside {
     ...lifeAndLook(map),
     plates,
     finest: finestLevel(block, map),
-    ...(picture && { picture: { finest: finestOfPicture(picture.sheets) } }),
+    ...(picture && { picture: pictureOutside(picture) }),
     layers: layers.map((layer): LayerOutside => {
       const { name, look, shown, material, change, carriers } = layer;
       const states = statesIn(layer);
