@@ -134,13 +134,16 @@ describe('the ground close by', { timeout: PATIENCE }, () => {
   });
 
   // Of the cover, only the part is drawn that somebody reads. High land shows cover from past the edge of the picture.
-  test.each([toMetres + 1500, toMetres, 2500, 400])('shows all of its cover, %s m wide', async (width) => {
-    const plan = steeper(town.planOf({ width }), 3);
-    const shown = await drawn(plan);
-    expect(apart(shown, await drawn(reaching(plan, [-9, 9])), 0)).toBe(0);
-    // Were the picture told that all of the land is low, some of it would stand there bare.
-    if (width === 400) expect(apart(shown, await drawn(reaching(plan, [-9, -9])), 3)).toBeGreaterThan(0.01);
-  });
+  test.each([groundRises.toMetres + 1500, groundRises.toMetres, 2500, 400])(
+    'shows all of its cover, %s m wide',
+    async (width) => {
+      const plan = steeper(town.planOf({ width }), 3);
+      const shown = await drawn(plan);
+      expect(apart(shown, await drawn(reaching(plan, [-9, 9])), 0)).toBe(0);
+      // Were the picture told that all of the land is low, some of it would stand there bare.
+      if (width === 400) expect(apart(shown, await drawn(reaching(plan, [-9, -9])), 3)).toBeGreaterThan(0.01);
+    },
+  );
 
   // The ball is 6,000 km from its middle to its ground, and the town reaches 6 km from its own. The eye leans by 45 degrees.
   test.each([3000, 600])('goes over into its ball along its rim, %s m wide', async (width) => {

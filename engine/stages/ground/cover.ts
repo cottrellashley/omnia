@@ -10,7 +10,7 @@ import type { DrawPass } from '../../gpu/passes.ts';
 import { type BufferPool, giveBackPicture, makeBufferPool, makeInnerPicture } from '../../gpu/pools.ts';
 import { buildShader } from '../../gpu/shaders.ts';
 import type { Box } from '../../plan/eye.ts';
-import { coverShown, type Reach, risenIn, showsThrough } from '../../plan/land.ts';
+import { comeOutIn, coverShown, type Reach, showsThrough } from '../../plan/land.ts';
 import type { Plan, StaysPageSeen } from '../../plan/plan.ts';
 import coverCode from './cover.wgsl?raw';
 import { FACES_A_PIECE, type FacesHeld } from './faces.ts';
@@ -204,7 +204,7 @@ export async function buildCover(
       const short = Math.min(across, down);
       const half: Reach = [across / 2 / short, down / 2 / short];
       isWhole = !showsThrough(plan, reachOfCover(half));
-      const shown = coverShown(plan, half, risenIn(plan) < 1 ? tall : undefined);
+      const shown = coverShown(plan, half, comeOutIn(plan).risen < 1 ? tall : undefined);
       read = readIn(shown, [across, down]);
       view = [beginsAt(across), beginsAt(down), across * LAID.reaches, down * LAID.reaches, 0, 1];
       const layers = new Map<number, Record<'edges' | 'fills', Go[]>>();
