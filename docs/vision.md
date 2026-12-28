@@ -30,7 +30,7 @@ What is said here of the state of the work is that of 28 December 2026. [status.
 5. [Above the satellite view: what those scales share](#above-the-satellite-view-what-those-scales-share)
 6. [The scales above, one by one](#the-scales-above-one-by-one)
 7. [The bridge: the satellite view](#the-bridge-the-satellite-view)
-8. [Below the satellite view: facts, rules and parts](#below-the-satellite-view-facts-rules-and-parts)
+8. [Below the satellite view: facts, rules and assets](#below-the-satellite-view-facts-rules-and-assets)
 9. [The scales below, one by one](#the-scales-below-one-by-one)
 10. [Time at every scale](#time-at-every-scale)
 11. [The small things that matter](#the-small-things-that-matter)
@@ -84,7 +84,7 @@ The two halves are only a way of building. Whoever uses Omnia never meets them.
 |---|---|
 | Explore "at ANY scale at ANY point in time, all of HUMAN knowledge" (R1) | One model and one way through it, and never a row of separate worlds |
 | Time and scale are always smooth, as in an open world (R6) | Nobody ever waits at a border. What has not come yet is shown coarser, and never as a hole |
-| "EFFICIENT, SMOOTH, CHEAP", and amazing to look at (R5) | It runs on an ordinary laptop. What a picture costs goes by what is in it, and not by how much the universe holds |
+| "EFFICIENT, SMOOTH, CHEAP", and amazing to look at (R5) | The goal is 60 pictures a second on two ordinary laptops, a MacBook Air and one with Windows ([limits.md](limits.md)). What a picture costs goes by what is in it, and not by how much the universe holds |
 | From the planets up it feels like [Cosmoscope](https://www.cosmoscope.space) (R37) | No difference in depth, in smoothness, in speed, or in how a hand moves things |
 | It goes much further down than Cosmoscope does (R38) | Fewer things can be entered, and each of them all the way down |
 | It looks awesome and never childish, and today's Earth can be recognised down to its buildings (R44). The owner prefers the look of animated illustration (R52) | Real buildings in their real places, drawn as an illustration. The owner's eye decides, on pictures that move |
@@ -146,6 +146,8 @@ Every handover on this page goes by the same four rules, whether it leads into a
 3. **Every point of the picture belongs to one of the two.** The inner thing owns what lies within its outline, and the outer one owns the rest. Two pictures are never faded over each other.
 4. **The zoom does the rest.** The inner thing grows until it fills the picture, and the outer one leaves by the edges. Going out, the same happens backward.
 
+**The inner thing is loaded early.** A click sends for its first page at once, and a zoom asks for what comes next before it is needed. If a page is late, what the outer thing holds is shown for longer, and gets coarser as it grows. So a slow line makes a handover less sharp, and never makes a hole.
+
 ```
         far off                on the way in               inside
 
@@ -203,6 +205,8 @@ What stands in front hides what lies behind it. It goes clear when the eye would
 | Clicks on a thing | It gets a ring and its name, and nothing else moves. The first step in then goes to it |
 | Presses "Fly here" | The eye leaves the one thing and arrives at the other within about three to five seconds. It is fast where all is empty and slow at both ends. It arrives over the lit side, with the thing filling about half of the height |
 | Does anything on the way but set a new pace | The flight is over, and the person goes on from the very picture that they see |
+
+Round the picture the page draws a ruler for the width, a line of time with its paces, names, and the settings. A click on the ruler is a flight as well.
 
 **Time goes on during a flight** (R43). The way is worked out anew for each picture, from where both things are at its date. So the eye arrives where the planet then is, and not where it was. OpenSpace stops its clock for a flight, and Omnia may not. [D-0091](decisions/0091-how-moving-feels.md) has all the numbers.
 
@@ -389,17 +393,17 @@ So the globe lays itself flat and becomes a drawing in one movement. While it do
 
 **What is there today.** The local journey already goes from the whole globe to a neighbourhood of New York in one movement. It draws all of it by itself, beside the engine's own stages. So it proves the way and the feel, and the join in the engine is still to be made (D-0107).
 
-## Below the satellite view: facts, rules and parts
+## Below the satellite view: facts, rules and assets
 
 Here is the heart of the lower half. It answers one question: what stands at this place at this date?
 
 ### One function
 
-The owner's words for it are "function ( state ) -> output". The state is always the Earth as it was measured today. The function holds a set of rules that lead back from there. Give it a place and a date, and it gives a list of what stands there: which part, where, and how large. The engine then draws that list, and always properly.
+The owner's words for it are "function ( state ) -> output". The state is always the Earth as it was measured today. The function holds a set of rules that lead back from there. Give it a place and a date, and it gives a list of what stands there: which asset, where, and how large. The engine then draws that list, and always properly.
 
 ```
 what stands there  =  rules( facts of today, dated records, place, date )
-the picture        =  engine( what stands there, library of parts, view, light )
+the picture        =  engine( what stands there, asset library, view, light )
 ```
 
 ```mermaid
@@ -407,9 +411,9 @@ flowchart LR
   facts[Facts of today] --> rules
   records[Dated records] --> rules
   when[A place and a date] --> rules[The rules]
-  rules --> list[A list: which part, where, how large, from when to when, how sure]
+  rules --> list[A list: which asset, where, how large, from when to when, how sure]
   list --> engine[The engine]
-  library[The library of parts] --> engine
+  library[The asset library] --> engine
   view[The view and the light] --> engine
   engine --> picture[The picture]
 ```
@@ -451,7 +455,7 @@ They run in one fixed order, and none looks back at a later one. The examples ar
 | 3. How far the town reached | Which ground was built on at all | "Its edge went outward by 5 m a year" |
 | 4. Plots | How the ground between the streets was shared out | "A plot is 7.5 m wide" |
 | 5. The lives of the buildings | What stood on each plot, and from when to when | "A house stands for 40 to 90 years" |
-| 6. Their forms | How wide, how deep, how high, which roof, and which part of the library | "Brick, three to five floors of 3.4 m" |
+| 6. Their forms | How wide, how deep, how high, which roof, and which asset of the library | "Brick, three to five floors of 3.4 m" |
 | 7. Trees and gardens | What grows where nothing is built | "One oak for each 45 m² of wood" |
 | 8. Traffic | Carts, cars and ships on the ways of that date | "Ten carts for each kilometre at noon" |
 
@@ -465,12 +469,22 @@ One line for each thing that ever stood there.
 
 | It says | Such as |
 |---|---|
-| Which part | A brick row house of the library, or an outline of its own |
+| Which asset | A brick row house of the library, or an outline of its own |
 | Where | So many metres to the east and to the north, how high the ground is, and which way it is turned |
 | How large | Its width, its depth, its height, its roof |
 | From when to when | Two exact dates |
-| How sure | Of the thing, and by itself of its dates |
+| How sure that is | Said twice: once for the thing, and once for its dates |
 | Why | The source, or the rule with its version. So a click can always tell where something is known from |
+
+In the words of the recipes and of the code ([glossary.md](glossary.md)):
+
+| Here | There |
+|---|---|
+| A fact, a dated record | A record in a recipe, with its source and its dates |
+| A rule | A small program in the kit with a version of its own. It gives its answer from the facts and the date alone |
+| A line of the list | A stay: one thing at one place, from its start to its end |
+| An asset | A model, a style or a look that many things share. The decision notes call it a piece of the library |
+| The list for a whole place | Pages of stays, cut by place and by how long things last |
 
 ### One block at three dates
 
@@ -488,7 +502,7 @@ What the rules make of it:
 
 - **The town came here in 1720.** Its edge went outward by 5 m a year, and 300 m take 60 years.
 - **Six plots lay where the tower stands,** because 45 m hold six plots of 7.5 m.
-- **About 23 houses stood on them, one after another,** from 1720 to 1971. A house stands for 40 to 90 years. How long each one stood is drawn from the number of its plot.
+- **About 23 houses stood on them, one after another,** from 1720 to 1971. A house stands for 40 to 90 years. How long each one stood is drawn from the number of its plot, and the last ones went when the tower came. Some five more stood where house A is now, on two plots, until 1884.
 - **Before 1720 there was a wood** of 40 trees, one for each 45 m².
 
 What the list then holds:
@@ -501,7 +515,7 @@ What the list then holds:
 
 Three of the seven lines of 1900, in full:
 
-| Part | East, north | Width, depth, height | From | To | How sure | Why |
+| Asset | East, north | Width, depth, height | From | To | How sure | Why |
 |---|---|---|---|---|---|---|
 | Its own outline | 7.5, 15 m | 15, 30, 17.5 m | 1884 | Still there | Known | Survey of 2026, register |
 | Brick row house | 18.75, 9 m | 7.5, 18, 13.6 m | 1868 | 1946 | Typical | Plot: map of 1890. The rest: the rules of steps 5 and 6 |
@@ -509,17 +523,17 @@ Three of the seven lines of 1900, in full:
 
 What this shows:
 
-- **Nobody wrote "in 1900 show six houses".** It follows from two facts, three records and a few rules.
+- **Nobody wrote "in 1900 show six houses".** It follows from what was measured, three records and a few rules.
 - **House A is the same house in 1900 and in 2026,** down to its colour and the stains on its wall.
 - **A new find changes one record.** If a photograph turns up that shows a hall on two of the plots in 1905, the hall takes the place of what the rule had made there. Everything else stays.
-- **Nobody wrote the shadows either.** At five in the afternoon the tower of 2026 lies in shadow over the houses behind it. In 1900 there is no tower, so there is no such shadow.
-- **It weighs little.** All 25 buildings since 1720 take about 1.1 KB on pages as they are made today, at 45 bytes for each ([D-0105](decisions/0105-buildings-on-pages.md)). The facts and records of the block are a few dozen bytes.
+- **Nobody wrote the shadows either.** At five in the afternoon the tower of 2026 throws its shadow over whatever stands behind it. In 1900 there is no tower, so there is no such shadow.
+- **It weighs little.** All 30 buildings since 1720 take about 1.4 KB on pages as they are made today, at 45 bytes for each ([D-0105](decisions/0105-buildings-on-pages.md)). The facts and records that they follow from come to some 100 bytes, because only two of the 30 are known.
 
 ### Where the function runs
 
-**Today it is to run in the cook,** before anyone visits. What it gives goes onto pages, like everything else that stands on the ground, and the engine needs nothing new for that. **Later the same code can run on the visitor's machine,** in a worker. Then only the facts travel, which are several times smaller. What goes on step by step, such as a fire that spreads, always runs in the cook ([D-0029](decisions/0029-the-laws-are-authored-once.md)).
+**At first it is to run in the cook,** before anyone visits. What it gives goes onto pages, like everything else that stands on the ground, and the engine needs nothing new for that. **Later the same code can run on the visitor's machine,** in a worker. Then only the facts travel, which are several times smaller. What goes on step by step, such as a fire that spreads, always runs in the cook ([D-0029](decisions/0029-the-laws-are-authored-once.md)).
 
-**This is not built.** The importer can already give single buildings their years ([D-0106](decisions/0106-years-on-the-map.md)). The contract has no form yet for the facts of a region or for the rules. The first prototype is to show the same part of New York in 2026, 1900 and 1650.
+**This is not built.** The importer can already give single buildings their years ([D-0106](decisions/0106-years-on-the-map.md)). The contract has no form yet for the facts of a region, for the rules with their versions, or for an asset that says where it suits. The first prototype is to show the same part of New York in 2026, 1900 and 1650.
 
 ### What the engine does with the list
 
@@ -527,13 +541,13 @@ It draws it, and always in the same way. It works out by itself what hides what,
 
 It asks one thing more: how sure it is. A typical thing is drawn with a mark that says so.
 
-### The library of parts
+### The asset library
 
-The list names parts, and the library holds them: houses, doors, trees, boats, carts, lamps. It is one library for the whole Earth and for all dates, with a fixed number of parts that are used again and again. That is what makes a whole world possible: a part is made once, with great care, and stands in a million places.
+The list names assets, and the library holds them: houses, doors, trees, boats, carts, lamps. It is one library for the whole Earth and for all dates, with a fixed number of assets that are used again and again. That is what makes a whole world possible: an asset is made once, with great care, and stands in a million places.
 
-**A part says where it suits,** and one rule chooses ([D-0029](decisions/0029-the-laws-are-authored-once.md), a proposal).
+**An asset says where it suits,** and one rule chooses ([D-0029](decisions/0029-the-laws-are-authored-once.md), a proposal).
 
-| A part says | The ground says for each place |
+| An asset says | The ground says for each place |
 |---|---|
 | In which climates it suits | Which climate it has |
 | In which ways of building | Which way of building is at home there, from when to when |
@@ -541,13 +555,13 @@ The list names parts, and the library holds them: houses, doors, trees, boats, c
 | With which materials | What there is to build with |
 | From when to when | |
 
-The rule takes all parts that suit, and draws one of them by the id of the thing and by the date at which it began. So one rule serves a house in New York, a hut in the hills and a coat, and it knows none of them.
+The rule takes all assets that suit, and draws one of them by the id of the thing and by the date at which it began. So one rule serves a house in New York, a hut in the hills and a coat, and it knows none of them.
 
 **What an artist gives:** a model, what may vary in it and how far, what each surface is made of, where it suits, and the sources and rights. If they like, they add a close-up of their own, and a look for when time runs too fast.
 
 **What an artist never has to think about:** the angle, the level of detail, the tiles, the loading, the light, the shadows, what stands in front, and what happens when somebody zooms in. The cook takes the model apart for the one fixed angle. It keeps what that angle sees, and of the rest only what throws a shadow.
 
-### Every part has its own way into its material
+### Every asset has its own way into its material
 
 The owner asked for this in so many words: each asset has its own animated way into its material, so that a person always has a beautiful way on when they zoom.
 
@@ -558,11 +572,13 @@ It is one movement in four steps.
 3. **The surface itself.** One brick, with its chipped edge, its pores and its grains of sand.
 4. **It opens.** A small block of the material comes free, and from then on it can be turned in the hand.
 
-**A part without a way is not to be accepted.** Each surface of a part names its material, and the check is to refuse a part that leaves one out. So there is never a dead end.
+**An asset without a way is not to be accepted.** Each surface of an asset names its material, and the check is to refuse an asset that leaves one out. So there is never a dead end.
 
-**Each sort of material has a good way of its own from the start:** brick, stone, glass, metal, wood, leaves, soil, water, asphalt, skin. An artist who makes nothing special gets that one. An artist who does replaces it for their part.
+**Each sort of material has a good way of its own from the start:** brick, stone, glass, metal, wood, leaves, soil, water, asphalt, skin. An artist who makes nothing special gets that one. An artist who does replaces it for their asset.
 
-**It costs little, because it belongs to the part and not to the place.** One close-up of a brick wall serves every brick wall on the Earth. This is a gift of building everything from a fixed number of parts: each of them can be made beautiful up to the moment at which the material takes over.
+**It costs little, because it belongs to the asset and not to the place.** One close-up of a brick wall serves every brick wall on the Earth. This is a gift of building everything from a fixed number of assets: each of them can be made beautiful up to the moment at which the material takes over.
+
+**How far it is.** Designed. No asset can say yet what its surfaces are made of ([contract-gaps.md](contract-gaps.md)). Buildings name one material for each sort of wall and roof, and the local journey shows the first three steps for seven of them. None of them opens yet.
 
 ## The scales below, one by one
 
@@ -570,7 +586,7 @@ Every scale down here has a version of its own, made for the size at which it is
 
 ### The satellite view
 
-*From 640 to about 40 km. The first contents are New York and its surroundings.*
+*From 640 to about 40 km, below the bridge. The first contents are New York and its surroundings.*
 
 | | |
 |---|---|
@@ -581,7 +597,7 @@ Every scale down here has a version of its own, made for the size at which it is
 | Stored | The colour and the lie of the land in tiles, how far each point is from the shore, and the outline of the town by date |
 | Made by rule | The light and the relief. How far the town reached between two dates that are known |
 | Loaded | One level of tiles, up to about 145 for a picture |
-| How far it is | Built: the change from a camera's light to washes ([D-0070](decisions/0070-the-picture-that-every-stage-fills.md)). Tried: satellite pictures of the whole Earth, free to move about in. Under way: the washes, the hills and the coasts of the real Earth |
+| How far it is | Built: the change from a camera's light to washes ([D-0070](decisions/0070-the-picture-that-every-stage-fills.md)). Tried: satellite pictures of the whole Earth, free to move about in. Under way: the washes, the hills and the coasts of the real Earth ([change 0012](changes/0012-surface-far.md) and [change 0015](changes/0015-the-near-ground.md)) |
 
 **On into the view from a plane.** The widest roads were lines, and now the narrower ones come in beside them. The mass of the town breaks up along them into blocks. Each block has the colour that the mass had there.
 
@@ -598,13 +614,13 @@ Every scale down here has a version of its own, made for the size at which it is
 | Stored | Nothing new. The cook sums up the buildings beforehand |
 | Made by rule | A block has the mean height and the mean colour of its houses. Whatever stands out from it is drawn by itself |
 | Loaded | A few pages. A house that would be smaller than about three pixels lies in its block |
-| How far it is | Designed: the drawing of the near ground is a change of its own, and it is being written. The local journey shows aerial pictures here |
+| How far it is | Under way: the drawing of the near ground, which is a change of its own after [change 0015](changes/0015-the-near-ground.md). Tried: the local journey shows satellite pictures and the pattern of the streets here, in the theme that was chosen |
 
 **On into an eagle's view.** Where a house gets larger than about three pixels it comes out of its block, at its true place and with its true height. The block goes at the same moment, so nothing is drawn twice.
 
 ### As an eagle sees it
 
-*From about 5 km to 150 m. This is the view that the owner has seen in pictures and chosen.*
+*From about 5 km to 150 m. The owner has seen this view in pictures, and chose ink and colour for it.*
 
 | | |
 |---|---|
@@ -615,7 +631,7 @@ Every scale down here has a version of its own, made for the size at which it is
 | Stored | About 45 bytes for a building of today: its outline, its height, its roof, its floors, its colours, its years |
 | Made by rule | Walls, windows, roofs and shadows from those bytes. The houses of the past, trees, and what goes on in the streets |
 | Loaded | Pages of up to 512 things each, for what is large enough to be seen and stands long enough to be watched ([D-0131](decisions/0131-who-is-drawn-and-when.md)) |
-| How far it is | Built: the pages, who stands there at a date, the shapes made from the facts, and what the one angle never sees. Tried: one neighbourhood of New York through its years, in the local journey. Under way: the drawing in the engine, and the other boroughs |
+| How far it is | Built: the pages, who stands there at a date, the shapes made from the facts, and what the one angle never sees. Tried: one neighbourhood of New York through its years, in the local journey. Under way: the drawing in the engine, what stands there by date ([change 0018](changes/0018-lives.md)), and the other boroughs |
 
 People and traffic need no data of their own. A rule places them by the date, the hour and the street, and a gentle loop moves them. They are typical, and marked so.
 
@@ -631,9 +647,9 @@ People and traffic need no data of their own. A rule places them by the date, th
 | They can | Click on a wall or a roof, and read what it is made of, how old it is and where that is known from |
 | It looks like | The same ink and colour, with more to see |
 | Time | The building keeps the look of the year in which it was built. Where the date leaves its life, it stays chosen, and the view says that it is gone or not there yet |
-| Stored | For most buildings nothing beyond their 45 bytes. For a part that an artist has made, its model |
+| Stored | For most buildings nothing beyond their 45 bytes. For an asset that an artist has made, its model |
 | Made by rule | Courses, panes, chips and stains, all from the number of the building. So they are the same on every visit |
-| Loaded | The close-up of the part, once for all places where it stands |
+| Loaded | The close-up of the asset, once for all places where it stands |
 | How far it is | Tried: a click finds the face of a wall or a roof and names its material. Built: the looks for walls and roofs. Designed: the library, and the close-ups that artists make |
 
 **On into the material.** Wall and material are made as one thing with two halves. The outside is how brick looks on any wall. The inside is what one finds in it. Because the wall is drawn with the outside of the very brick that opens, the two match without anybody arranging it.
@@ -713,7 +729,7 @@ Here the zoom ends, and only here. At the other end it stops at the width of wha
 
 **The date is exact.** It is a day and the nanoseconds since the start of that day, for all 13.8 billion years. Whether a thing is there is settled at the exact instant, before anything is drawn ([D-0003](decisions/0003-exact-time.md)).
 
-**Time runs forward, backward or not at all.** Its steps go from a second in each second of watching, through an hour, a day, a month and a year, up to a hundred million years. A new pace comes in gently. Nothing goes faster backward or slower forward than the other way.
+**Time runs forward, backward or not at all.** Its steps go from a second in each second of watching, through an hour, a day, a month and a year, up to a hundred million years. A new pace comes in gently, and every pace works backward as well.
 
 **What is too fast to be seen gets a look for speed** (R28).
 
@@ -770,13 +786,14 @@ These are easy to miss, and each one was asked for or was learned from a picture
 | A coast moves. It is never blended from one picture into another | Two pictures of a coast show two faint coasts |
 | A border jumps at its date | Half a border is wrong on every day |
 | No star swells into a ball from afar, and none pops up | Then a sky looks like a sky, and not like a screen saver |
-| One lamp gives all shadows in a picture | Two different suns are noticed at once |
+| All shadows in a picture come from the same lamps, that of a stone and that of a moon | Shadows that disagree are noticed at once |
 | A level has the same mean colour as the next one | Otherwise the ground flashes on the way in |
 | Two tiles agree at their edge, also in what a rule made there | Otherwise a seam shows |
 | Small differences come from the number of a thing, and not from chance | A wall has the same stains on every visit |
 | A sample is turned as it was left, when somebody comes back to it | The way back is the way in |
 | The picture says so when it is still coarse, or when something is not made yet | An honest gap is better than a hole or a lie |
-| Nothing over a quarter of the picture flashes more than three times a second | It can make people ill |
+| Names keep their size, and only the most important ones show | A picture full of names is no picture |
+| Nothing that covers a quarter of the picture flashes more than three times a second | It can make people ill |
 
 ## The engine in one picture
 
@@ -808,9 +825,24 @@ flowchart TD
 | Light and look | Are worked once, the same for all four | Ask what a thing is |
 | The door | Takes actions, and tells what is shown | Let the page reach past it |
 
+### One picture, step by step
+
+Somebody turns the wheel over New York.
+
+1. The page sends one action through the door: zoom by so much, at this point of the picture.
+2. The brain works out the new view, and from it a plan: this width, this date, these tiles at this level, these pages of buildings, and how far the look has gone from light to ink.
+3. What is held already serves at once. Where a finer tile is not here yet, the coarser one stands in for it.
+4. The loader asks for what is missing, the most needed first, and then for what the next step in will need.
+5. The four stages carry the plan out, light and look are worked once for all of them, and the picture is shown.
+6. The page hears what is shown now, and moves the names, the ruler and the line of time.
+
+All six are done anew for each picture. Nothing in them waits for the line.
+
+### What an author hands in
+
 Everything that is drawn is of one of **ten kinds**: a map on a globe, ground, a prop, a body, a swarm, a cloud, lines, a prepared happening, a sample of matter, or a set of data. An author hardly meets them. They describe a river or a house, and a template turns that into kinds ([design](design.md#the-ten-kinds-of-asset)).
 
-**Why this makes it cheap.** One fixed angle, one level of detail for a picture, at most two things in detail at once, and everything else is a mark. Rules in place of lists. Each part and each sample made once. And a picture that would come out like the last one is not drawn again.
+**Why this makes it cheap.** One fixed angle, one level of detail for a picture, at most two things in detail at once, and everything else is a mark. Rules in place of lists. Each asset and each sample made once. And a picture that would come out like the last one is not drawn again.
 
 **What can be relied on** is written down as twenty-three promises ([design](design.md#what-must-always-hold)), each with a test that decides ([gates.md](gates.md)). The limits on time, memory and bytes are in [limits.md](limits.md). When a laptop cannot keep up, detail gives way in a stated order, and the date, the chosen thing and the answer to the hand never do.
 
@@ -835,9 +867,9 @@ These are what all of it is for in the end, and none of them is part of the engi
 - The feel of Cosmoscope from the planets up (R37), with OpenSpace as the model of the engine (R42), and time that goes on during a flight (R43).
 - One tree that grows with time, with room for a new thing between any two (R15, R45), each with a scale and a flow of its own (R41).
 - Laws are written once, and as little as possible is stored (R46, R47).
-- What stands at a place and a date follows from today's facts by rules. The engine draws the list, and every part has its own way into its material.
-- The ground of today's Earth in ink and colour, as an illustration of the real place.
-- Every visitor can choose a theme in the settings. One theme draws the whole view at a time, and the owner prefers the look of animated illustration.
+- What stands at a place and a date follows from today's facts by rules: "function ( state ) -> output". The engine draws the list that comes out, and every asset has its own way into its material.
+- Globes from space in the light of a camera, and the ground of today's Earth in ink and colour, as an illustration of the real place ([D-0070](decisions/0070-the-picture-that-every-stage-fills.md)).
+- Every visitor can choose a theme in the settings. One theme draws the whole view at a time, and the owner prefers the look of animated illustration (R52).
 - One thin slice through everything first (R50), the whole Earth free from above (R51), and all of New York (R48).
 - Two halves, made smooth on their own and then joined (R49).
 
@@ -854,7 +886,7 @@ These are what all of it is for in the end, and none of them is part of the engi
 | Point | What hangs on it |
 |---|---|
 | **May the packed map data of New York be free for anyone to take?** The open map asks for that. Which licences Omnia itself gets (N4) | The city can be built and shown on one machine, and not put online |
-| **How a theme and natural light go together above the satellite view.** Natural light for globes is older than the wish for themes | Whether a theme also paints space, or only the Earth |
+| **How a theme and natural light go together above the satellite view.** Both are the owner's words, and the themes are the newer ones | Whether a theme also paints space, or only the Earth |
 | **Which Windows laptop is the measure, and a run of the measuring page on both** (N1, N2) | Every limit stays a proposal until then |
 | **Where the eye begins to lean, and where it has leaned all the way.** The design, the plan for New York and the local journey each have other widths | The whole way from the satellite view to an eagle's view |
 | **Which way is up in a town:** north, or along its streets (question 12) | From which side every building is made |
@@ -864,7 +896,7 @@ These are what all of it is for in the end, and none of them is part of the engi
 
 ### Where two pages do not agree yet
 
-[look.md](look.md) describes the first trial of the look. It inks space, and asks that no line is ever looked for in a finished picture. The owner's later words put space in natural light, and the near ground is being drawn with lines that are found in the picture. Until that page is rewritten, the later words count.
+[look.md](look.md) describes the first trial of the look. It inks space, and asks that no line is ever looked for in a finished picture. The owner has since chosen the light of a camera for space. The themes of the local journey find some of their lines in the picture, and those can shift while the view moves ([D-0108](decisions/0108-one-view-several-looks.md)). Until look.md is rewritten, the later words count, and the proof that strokes hold still is owed by whichever way is taken (promise 20).
 
 ## Built, tried and designed
 
