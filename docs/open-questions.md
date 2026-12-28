@@ -1,6 +1,6 @@
 # Questions for the owner
 
-Six things are needed from the owner and cannot be assumed. Twenty-nine more choices have an answer that the design has taken as assumed, so that work can begin. Any of them can be changed by a word from the owner.
+Six things are needed from the owner and cannot be assumed. Thirty more choices have an answer that the design has taken as assumed, so that work can begin. Any of them can be changed by a word from the owner.
 
 An agent reads this page before it starts. It asks the owner before building anything in the column "Ask before".
 
@@ -21,7 +21,7 @@ Until N1 to N3 are done, an agent can still build and test everything that needs
 
 ## Answers taken as assumed
 
-Questions 1 to 8 shape the blocking fixes of the review, and each was shown to the owner with this answer on 27 December 2026. Questions 9 to 20 came from the reviews as well. Questions 21 to 24 are recommendations of the first design that the owner has not yet confirmed. Question 25 came from change 0002, question 26 from change 0003, and questions 27 to 29 from a search for faults.
+Questions 1 to 8 shape the blocking fixes of the review, and each was shown to the owner with this answer on 27 December 2026. Questions 9 to 20 came from the reviews as well. Questions 21 to 24 are recommendations of the first design that the owner has not yet confirmed. Question 25 came from change 0002, question 26 from change 0003, questions 27 to 29 from a search for faults, and question 30 from the first run of the rig on a real chip.
 
 | No. | Question | Answer taken | Where it lands | If the owner answers differently | Ask before |
 |---|---|---|---|---|---|
@@ -54,6 +54,7 @@ Questions 1 to 8 shape the blocking fixes of the review, and each was shown to t
 | 27 | After a click on something that moves, what keeps its place in the picture while time runs? | The thing that was clicked. What was chosen before it moves away | Design, "How a person moves". D-0041 | What was chosen before keeps its place until the person zooms | Change 11 |
 | 28 | What does somebody see who opens a link that asks for what is not there: a date after the present, a width off the ruler, or a thing that Omnia does not have? | The first view, with a line that says in plain words what was wrong with the link | Design, "The view". D-0043 | The nearest view that can be shown opens instead, with the same line | Change 11 |
 | 29 | How far does a drag turn the picture? | Close to the ground, as far as the hand goes, so the ground stays under the finger. Round a whole globe and among the stars, half a turn while the hand goes one width of the picture | Design, "How a person moves". D-0047 | Another number stands in `docs/limits.md` | Change 11 |
+| 30 | On a screen that can show 120 pictures a second, does Omnia draw 60 or 120? | 60 | `docs/limits.md`. D-0064 | It draws 120 while something moves and the laptop has room, and goes back to 60 before anything else gives way. That takes up to twice the work | The exit of milestone 1 |
 
 ## How an answer is recorded
 

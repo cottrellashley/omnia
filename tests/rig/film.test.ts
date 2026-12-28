@@ -89,11 +89,10 @@ test('no moment of the chip counts for two pictures, where it starts on one befo
 
 test('a screen of 120 refreshes a second gets 60 pictures', async () => {
   const laptop = pretendLaptop({ refresh: REFRESH / 2, works: () => 6 });
-  const rhythm = { refresh: REFRESH / 2, every: 2 };
-  const pictures = await laptop.live(
-    film({ ...laptop.bench, rhythm }, { passes: [pass('work')], enough: (drawn) => drawn >= 50 }),
-  );
+  // The engine finds out within its first pictures how fast the screen is.
+  const pictures = await filmed(laptop, 50, { warm: 3 });
   for (const step of stepsIn(pictures.map(({ refresh }) => refresh))) expect(step).toBeCloseTo(REFRESH, 5);
+  const rhythm = { refresh: REFRESH / 2, every: 2 };
   expect(smoothnessOf(pictures, rhythm)).toMatchObject({ punctual: 100, causes: { engine: 0, system: 0 } });
 });
 

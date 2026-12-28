@@ -62,3 +62,4 @@ Notes 0001 to 0013 were written on 28 December 2026. They apply the ten blocking
 | [0060](0060-small-pages-of-the-directory.md) | A page of the directory speaks of 16 tiles, and a name has 32 digits |
 | [0062](0062-ground-as-heavy-as-real-ground.md) | The trials draw and unpack as much ground as a real picture holds |
 | [0063](0063-pixels-go-through-open-buffers.md) | Pixels go to the chip through buffers that lie open |
+| [0064](0064-when-a-picture-is-drawn.md) | How often a picture is drawn on a fast or a slow screen, and that none is drawn where nothing is new |

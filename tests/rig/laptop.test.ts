@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { everyFor, lengthOf, soonestOf } from '../../apps/rig/machine.ts';
+import { lengthOf, soonestOf } from '../../apps/rig/machine.ts';
 import { changedRhythm, isOnBattery, tooSmall, watchOver, wrongRhythm } from '../../apps/rig/watch.ts';
+import { everyFor } from '../../engine/run/loop.ts';
 import { randomWholes } from '../random.ts';
 
 /* What the rig sees of the laptop round the numbers. */
