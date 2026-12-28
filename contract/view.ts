@@ -1,6 +1,6 @@
 import { type Id, id } from './names.ts';
 import { metres, type Pair, pair, three } from './places.ts';
-import { andThen, list, name, number, oneOf, optional, type Reader, record, say } from './reading.ts';
+import { andThen, inAnyOrder, name, number, oneOf, optional, type Reader, record, say } from './reading.ts';
 import type { ExactDate } from './time/dates.ts';
 import { exactDate, exactSpan } from './time/exact.ts';
 import { type Pace, STILL } from './time/pace.ts';
@@ -26,8 +26,9 @@ export interface View {
   readonly date: ExactDate;
   /** How much of the block's time passes in one second of watching. */
   readonly pace: Pace;
-  /** The layers that are shown beside those that always are, by name. */
+  /** The layers that are shown beside those that always are, by name. Each stands here once, in the order of the names. */
   readonly layers: readonly string[];
+  /** Each of these stands here once, in the order of their things and then of their styles. */
   readonly marks: readonly Mark[];
 }
 
@@ -118,8 +119,14 @@ export function viewIn({ release, date, pace }: Writing): Reader<View> {
     width: metres,
     date,
     pace,
-    layers: optional(list(name, 0), []),
-    marks: optional(list(record<Mark>({ thing: id, style: name }), 0), []),
+    layers: optional(
+      inAnyOrder(name, (layer) => layer),
+      [],
+    ),
+    marks: optional(
+      inAnyOrder(record<Mark>({ thing: id, style: name }), ({ thing, style }) => `${thing} ${style}`),
+      [],
+    ),
   });
   return andThen(fields, (view, given) => {
     if (view.pin.follows === 'body' || view.angles.ground) return view;

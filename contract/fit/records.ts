@@ -5,8 +5,9 @@ import type { Journey } from '../journeys.ts';
 import type { Id } from '../names.ts';
 import type { Part } from '../parts.ts';
 import type { Path } from '../reading.ts';
-import type { Release } from '../release.ts';
+import type { ReleaseInRecipe } from '../release.ts';
 import type { Thing } from '../things.ts';
+import type { ExactDate } from '../time/dates.ts';
 import type { View } from '../view.ts';
 
 /** What is wrong in a file of recipes, in plain words, and on which line. */
@@ -28,7 +29,7 @@ export interface Held<Value> {
 
 /** The sound records of a world, before it is known whether they fit together. */
 export interface Records {
-  readonly release: Held<Omit<Release, 'clocks'>>;
+  readonly release: Held<ReleaseInRecipe>;
   readonly sources: readonly Held<Source>[];
   readonly things: readonly Held<Thing>[];
   readonly happenings: readonly Held<Happening>[];
@@ -39,6 +40,12 @@ export interface Records {
 
 export function thingsById({ things }: Pick<Records, 'things'>): ReadonlyMap<Id, Thing> {
   return new Map(things.map(({ value }) => [value.id, value]));
+}
+
+/** When a release starts: with the root of the tree, which all the rest lies in. */
+export function startOf({ release, things }: Pick<Records, 'release' | 'things'>): ExactDate {
+  const root = things.find(({ value }) => value.parent === undefined);
+  return root?.value.life.start.date ?? release.value.present;
 }
 
 /** Every view that a recipe gives, with the way to it. */

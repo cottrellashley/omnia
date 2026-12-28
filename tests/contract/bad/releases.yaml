@@ -70,5 +70,5 @@ account: first
 first view:
   chosen: block:good/ball
   angles: { stars: [0, 0] }
-  width: 2e9 # says: This lies off the ruler, which runs from 1 to 1000000000 metres. Give a width on it.
-  date: 1951 # says: This lies outside the release, which runs from -1000000-07-02 00:00:00 to 1950-01-01 00:00:00. Give a date within it.
+  width: 2e9 # says: This width lies off the ruler, which runs from 1 to 1000000000 metres. Give one on it.
+  date: 1951 # says: This date lies outside the release, which runs from -1000000-07-02 00:00:00 to 1950-01-01 00:00:00. Give one within it.
