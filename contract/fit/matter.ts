@@ -134,6 +134,17 @@ export function* waysLeadDown({ specimens }: Records): Faults {
   }
 }
 
+/** Only a way down into matter goes by where a surface faces. So something has to say what matter that is. */
+export function* facesOfMatter({ things }: Records): Faults {
+  for (const held of things) {
+    const { place, material = NOTHING } = held.value;
+    if (!place || !('ground' in place) || place.faces === undefined || material !== NOTHING) continue;
+    const said =
+      'This says which way a surface faces, and nothing says what it is made of. Give the "material" of this thing, or leave "faces" out.';
+    yield held.wrong(['place', 'faces'], said);
+  }
+}
+
 /** Some way down leads to every sample. Nobody could ever come to one that no recipe names. */
 export function* onSomeWay({ materials, specimens }: Records): Faults {
   const named = new Set([
