@@ -1,60 +1,167 @@
 import {
   block,
   type Colour,
+  type Cut,
   colourOf,
   type Face,
-  type Limb,
   level,
   mirrored,
   sides,
+  skin,
   swinging,
 } from './shapes.ts';
 
 /* People on foot, and the lamps of a street. */
 
-const HAIR: Colour = [0.06, 0.03, 0.018];
-const SKIN: Colour = [0.42, 0.24, 0.16];
-const CLOTH: Colour = [0.0045, 0.006, 0.012];
+/** How somebody looks. What they wear over the rest is in a colour of their own. */
+export interface Looks {
+  readonly skin: Colour;
+  readonly hair: Colour;
+  readonly hasLongHair?: boolean;
+  readonly legs: Colour;
+  readonly shoes: Colour;
+  /** How far down what they wear over the rest reaches. */
+  readonly wears: 'jacket' | 'coat' | 'dress';
+  readonly bag?: Colour;
+}
 
 /** Two blocks: legs, and a coat of the person's own up to the hair. */
-export function personFromAfar(): readonly Face[] {
+export function personFromAfar({ hair, legs, wears }: Looks): readonly Face[] {
+  const hem = wears === 'jacket' ? 0.77 : 0.5;
+  // As long as two legs that swing are on average.
   return [
-    ...sides(level([-0.2, 0.2, -0.13, 0.1], 0), level([-0.2, 0.2, -0.13, 0.1], 0.8), CLOTH),
-    ...block([-0.24, 0.24, -0.14, 0.14], [0.8, 1.7], 'own', { high: [-0.11, 0.11, -0.09, 0.09], top: HAIR }),
+    ...sides(level([-0.16, 0.16, -0.18, 0.18], 0), level([-0.16, 0.16, -0.13, 0.13], hem), legs),
+    ...block([-0.23, 0.23, -0.13, 0.13], [hem, 1.62], 'own', { high: [-0.11, 0.11, -0.09, 0.09], top: hair }),
   ];
 }
 
-/** Three blocks: legs, a coat of the person's own and a head. */
-export function personInAStreet(): readonly Face[] {
+/** What a coat is cut like, from its hem to the neck. */
+const CUTS: Readonly<Record<Looks['wears'], readonly Cut[]>> = {
+  jacket: [
+    [[0, 0, 0.76], 0.186, 0.138],
+    [[0, 0, 0.92], 0.176, 0.126],
+  ],
+  // The legs swing further under what is long, so it is wider from front to back.
+  coat: [
+    [[0, 0, 0.5], 0.212, 0.23],
+    [[0, 0, 0.8], 0.186, 0.15],
+  ],
+  dress: [
+    [[0, 0, 0.5], 0.24, 0.27],
+    [[0, 0, 0.8], 0.182, 0.145],
+  ],
+};
+const CHEST: readonly Cut[] = [
+  [[0, 0, 1.04], 0.152, 0.108],
+  [[0, 0.008, 1.2], 0.178, 0.12],
+  [[0, -0.004, 1.31], 0.192, 0.108],
+  [[0, -0.01, 1.37], 0.162, 0.088],
+  [[0, -0.01, 1.405], 0.09, 0.066],
+  [[0, -0.006, 1.428], 0.058, 0.057],
+];
+
+/** Legs that swing, a coat, a head and its hair, in few faces. */
+export function personInAStreet(looks: Looks): readonly Face[] {
+  const [hem, waist] = CUTS[looks.wears] as [Cut, Cut];
+  const [, chest, shoulder, , , neck] = CHEST as [Cut, Cut, Cut, Cut, Cut, Cut];
+  const leg: readonly Cut[] = [
+    [[0.09, 0.02, 0], 0.055, 0.1],
+    [[0.085, 0, 0.86], 0.085, 0.1],
+  ];
+  const arm: readonly Cut[] = [
+    [[0.25, 0.01, 0.74], 0.035, 0.045],
+    [[0.2, 0, 1.36], 0.05, 0.06],
+  ];
   return [
-    ...block([-0.2, 0.2, -0.13, 0.1], [0, 0.82], CLOTH),
-    ...block([-0.24, 0.24, -0.14, 0.14], [0.8, 1.46], 'own', { high: [-0.19, 0.19, -0.09, 0.09] }),
-    ...block([-0.1, 0.1, -0.1, 0.12], [1.48, 1.74], HAIR, { high: [-0.07, 0.07, -0.07, 0.09] }),
+    ...swinging('right leg', skin(leg, looks.legs, 4)),
+    ...swinging('left leg', mirrored(skin(leg, looks.legs, 4))),
+    ...swinging('right arm', skin(arm, 'own', 4)),
+    ...swinging('left arm', mirrored(skin(arm, 'own', 4))),
+    ...skin([hem, waist, chest, shoulder, neck], 'own', 6),
+    ...skin([HEAD[0], HEAD[2], HEAD[4]] as readonly Cut[], looks.skin, 6),
+    ...skin([HAIR[0], HAIR[2], HAIR[4]] as readonly Cut[], looks.hair, 6),
   ];
 }
 
-/** Close by the legs and the arms swing. */
-export function personCloseBy(): readonly Face[] {
-  const limb = (which: Limb, faces: readonly Face[]) => swinging(which, faces);
-  const leg = [
-    ...block([0.03, 0.17, -0.08, 0.08], [0.06, 0.86], CLOTH, { high: [0.01, 0.19, -0.1, 0.1] }),
-    ...block([0.04, 0.16, -0.08, 0.18], [0, 0.09], HAIR),
-  ];
-  const arm = [
-    ...block([0.24, 0.33, -0.05, 0.05], [0.8, 1.42], 'own', { high: [0.2, 0.31, -0.06, 0.06] }),
-    ...block([0.25, 0.32, -0.04, 0.04], [0.72, 0.8], SKIN),
-  ];
+const SHOE: readonly Cut[] = [
+  [[0.098, 0.036, 0], 0.044, 0.128],
+  [[0.098, 0.036, 0.035], 0.045, 0.128],
+  [[0.098, 0.002, 0.085], 0.042, 0.076],
+  [[0.098, -0.014, 0.12], 0.036, 0.046],
+];
+const LEG: readonly Cut[] = [
+  [[0.098, -0.014, 0.075], 0.05, 0.062],
+  [[0.098, -0.014, 0.26], 0.058, 0.066],
+  [[0.096, 0.004, 0.46], 0.062, 0.068],
+  [[0.088, 0.006, 0.66], 0.072, 0.084],
+  [[0.08, 0, 0.85], 0.074, 0.09],
+];
+const SLEEVE: readonly Cut[] = [
+  [[0.254, 0, 0.83], 0.035, 0.04],
+  [[0.25, -0.004, 0.96], 0.041, 0.046],
+  [[0.243, -0.006, 1.09], 0.047, 0.052],
+  [[0.224, -0.002, 1.24], 0.053, 0.06],
+  [[0.196, -0.002, 1.33], 0.054, 0.062],
+  [[0.166, -0.004, 1.375], 0.038, 0.044],
+  [[0.12, -0.006, 1.385], 0, 0],
+];
+const HAND: readonly Cut[] = [
+  [[0.254, 0.012, 0.675], 0.008, 0.012],
+  [[0.255, 0.012, 0.715], 0.018, 0.03],
+  [[0.256, 0.006, 0.78], 0.021, 0.04],
+  [[0.254, 0, 0.84], 0.022, 0.028],
+];
+const NECK: readonly Cut[] = [
+  [[0, -0.006, 1.39], 0.054, 0.054],
+  [[0, 0.004, 1.49], 0.05, 0.054],
+];
+const HEAD: readonly Cut[] = [
+  [[0, 0.05, 1.432], 0.022, 0.026],
+  [[0, 0.036, 1.452], 0.046, 0.056],
+  [[0, 0.022, 1.505], 0.064, 0.083],
+  [[0, 0.014, 1.565], 0.071, 0.09],
+  [[0, 0.004, 1.62], 0.062, 0.08],
+];
+const NOSE: readonly Cut[] = [
+  [[0, 0.09, 1.494], 0.016, 0.036],
+  [[0, 0.09, 1.506], 0.015, 0.036],
+  [[0, 0.08, 1.556], 0.007, 0.026],
+];
+const HAIR: readonly Cut[] = [
+  [[0, -0.044, 1.47], 0.056, 0.05],
+  [[0, -0.026, 1.53], 0.077, 0.078],
+  [[0, -0.01, 1.585], 0.08, 0.094],
+  [[0, -0.004, 1.625], 0.064, 0.078],
+  [[0, -0.004, 1.65], 0, 0],
+];
+const LONG_HAIR: readonly Cut[] = [
+  [[0, -0.095, 1.26], 0.055, 0.026],
+  [[0, -0.09, 1.36], 0.078, 0.04],
+  [[0, -0.052, 1.46], 0.084, 0.064],
+];
+const BAG: readonly Cut[] = [
+  [[0, -0.19, 0.93], 0.13, 0.075],
+  [[0, -0.2, 0.98], 0.145, 0.09],
+  [[0, -0.19, 1.24], 0.135, 0.085],
+  [[0, -0.165, 1.33], 0.1, 0.05],
+  [[0, -0.15, 1.35], 0, 0],
+];
+
+/** Close by they are round. Their legs and their arms swing. */
+export function personCloseBy(looks: Looks): readonly Face[] {
+  const leg = [...skin(SHOE, looks.shoes), ...skin(LEG, looks.legs)];
+  const arm = [...skin(SLEEVE, 'own', 6), ...skin(HAND, looks.skin, 6)];
   return [
-    ...limb('right leg', leg),
-    ...limb('left leg', mirrored(leg)),
-    ...limb('right arm', arm),
-    ...limb('left arm', mirrored(arm)),
-    ...block([-0.17, 0.17, -0.11, 0.11], [0.8, 1.3], 'own', { high: [-0.23, 0.23, -0.12, 0.12] }),
-    ...block([-0.23, 0.23, -0.12, 0.12], [1.3, 1.46], 'own', { high: [-0.08, 0.08, -0.07, 0.07] }),
-    ...block([-0.045, 0.045, -0.04, 0.05], [1.44, 1.53], SKIN),
-    ...block([-0.075, 0.075, -0.05, 0.1], [1.51, 1.66], SKIN, { high: [-0.085, 0.085, -0.06, 0.1] }),
-    ...block([-0.09, 0.09, -0.105, 0.06], [1.56, 1.7], HAIR, { high: [-0.095, 0.095, -0.1, 0.1] }),
-    ...block([-0.095, 0.095, -0.1, 0.1], [1.7, 1.76], HAIR, { high: [-0.055, 0.055, -0.06, 0.06] }),
+    ...swinging('right leg', leg),
+    ...swinging('left leg', mirrored(leg)),
+    ...swinging('right arm', arm),
+    ...swinging('left arm', mirrored(arm)),
+    ...skin([...CUTS[looks.wears], ...CHEST], 'own', 12),
+    ...skin(NECK, looks.skin),
+    ...skin(HEAD, looks.skin, 12),
+    ...skin(NOSE, looks.skin, 6),
+    ...skin(looks.hasLongHair ? [...LONG_HAIR, ...HAIR.slice(1)] : HAIR, looks.hair, 12),
+    ...(looks.bag ? skin(BAG, looks.bag) : []),
   ];
 }
 

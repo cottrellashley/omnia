@@ -11,8 +11,15 @@ import {
   van,
   vanFromAfar,
 } from './cars.ts';
-import { personCloseBy, personFromAfar, personInAStreet, streetLamp, streetLampFromAfar } from './people.ts';
-import { type Colour, colourOf, type Face, type Limb, type Paint } from './shapes.ts';
+import {
+  type Looks,
+  personCloseBy,
+  personFromAfar,
+  personInAStreet,
+  streetLamp,
+  streetLampFromAfar,
+} from './people.ts';
+import { type Colour, colourOf, type Face, type Limb, outOf, type Paint } from './shapes.ts';
 
 /*
  * What the chip needs to draw whoever stands or goes along a line, in rows of 16 bytes: four numbers of 32 bits, the lowest
@@ -27,14 +34,16 @@ import { type Colour, colourOf, type Face, type Limb, type Paint } from './shape
  *   one number     its own paint in three bytes, as the root of how much it throws back of red, green and blue, and then how
  *                  much higher it is than its shape, in steps of 1/256
  *
- * Then come the faces, two rows for each: four corners with three numbers of 16 bits each, in steps of 1/256 m, then the
+ * Then come the faces, three rows for each: four corners with three numbers of 16 bits each, in steps of 1/256 m, then the
  * colour of the face in three bytes with what it shows in the fourth, by its place in SHOWN, and the limb that it is part
- * of, by its place in LIMBS.
+ * of, by its place in LIMBS, with 8 more where the thing is round. The last row says which way the thing looks at each
+ * corner, in three bytes with signs.
  */
 
 /** So many of one sort may be told apart. */
 export const KINDS = 64;
 const ROWS_A_SORT = 1 + KINDS;
+const ROWS_A_FACE = 3;
 const BYTES_A_ROW = 16;
 const STEP = 1 / 256;
 /** A colour of a face, or what stands in its place. */
@@ -97,10 +106,57 @@ function cars(of64: number): readonly Kind[] {
 }
 
 const VANS: Kind = { shape: VAN, of64: 4, paint: [0.56, 0.56, 0.55] };
-const PERSON: Shape = [personCloseBy(), personInAStreet(), personFromAfar()];
 /** Nobody looks at the paint of what has none of its own. */
 const NONE: Colour = [0, 0, 0];
-/** The coats of people. */
+
+const BLACK: Colour = [0.011, 0.01, 0.012];
+const DENIM: Colour = [0.022, 0.036, 0.075];
+const LEATHER: Colour = [0.05, 0.026, 0.014];
+/** How the people of a street look, from the lightest skin to the darkest. */
+const PEOPLE: readonly Looks[] = [
+  {
+    skin: [0.5, 0.3, 0.21],
+    hair: [0.36, 0.24, 0.11],
+    legs: DENIM,
+    shoes: LEATHER,
+    wears: 'jacket',
+    bag: BLACK,
+  },
+  {
+    skin: [0.47, 0.27, 0.18],
+    hair: [0.09, 0.042, 0.022],
+    hasLongHair: true,
+    legs: BLACK,
+    shoes: BLACK,
+    wears: 'coat',
+  },
+  {
+    skin: [0.42, 0.24, 0.16],
+    hair: [0.34, 0.33, 0.32],
+    legs: [0.1, 0.1, 0.11],
+    shoes: BLACK,
+    wears: 'jacket',
+  },
+  {
+    skin: [0.36, 0.2, 0.12],
+    hair: BLACK,
+    legs: BLACK,
+    shoes: [0.55, 0.54, 0.52],
+    wears: 'jacket',
+    bag: LEATHER,
+  },
+  {
+    skin: [0.27, 0.14, 0.08],
+    hair: BLACK,
+    hasLongHair: true,
+    legs: [0.25, 0.13, 0.075],
+    shoes: LEATHER,
+    wears: 'dress',
+  },
+  { skin: [0.15, 0.072, 0.042], hair: BLACK, legs: [0.32, 0.25, 0.17], shoes: LEATHER, wears: 'jacket' },
+  { skin: [0.1, 0.048, 0.03], hair: BLACK, legs: DENIM, shoes: [0.5, 0.49, 0.47], wears: 'coat' },
+];
+/** The colours of what they wear. */
 const COATS = [
   [0.02, 0.02, 0.025],
   [0.04, 0.05, 0.09],
@@ -112,7 +168,25 @@ const COATS = [
   [0.62, 0.61, 0.59],
   [0.03, 0.035, 0.04],
   [0.1, 0.14, 0.24],
+  [0.42, 0.26, 0.04],
 ] as const satisfies readonly Colour[];
+/** The shapes are 1.65 m high, and the people up to 1.88 m. */
+const TALL = [1.05, 1, 1.09, 1.03, 1.12, 1.01, 1.07, 1.14] as const;
+
+/** So many people, each with a coat and a height of their own. The three lists have no common measure, so few are alike. */
+function people(): readonly Kind[] {
+  const shapes = PEOPLE.map(
+    (looks): Shape => [personCloseBy(looks), personInAStreet(looks), personFromAfar(looks)],
+  );
+  return Array.from({ length: KINDS }, (_, at): Kind => {
+    return {
+      shape: shapes[at % shapes.length] as Shape,
+      of64: 1,
+      paint: COATS[at % COATS.length] as Colour,
+      high: TALL[at % TALL.length] as number,
+    };
+  });
+}
 
 const alone = (shape: Shape, paint?: Colour): readonly Kind[] => [
   { shape, of64: KINDS, ...(paint && { paint }) },
@@ -141,7 +215,7 @@ const MODELS: Readonly<Record<Exclude<NameOfCrowd, 'broadleaf' | 'conifer'>, rea
   barge: alone(same(barge())),
   yacht: alone(same(yacht(), boatFromAfar([15, 4.3], [1.5, 2.8], [WHITE, WHITE, WHITE]))),
   sail: alone(same(sail())),
-  person: COATS.map((paint, at) => ({ shape: PERSON, of64: at < KINDS % COATS.length ? 7 : 6, paint })),
+  person: people(),
 };
 
 export interface ModelsForChip {
@@ -155,7 +229,9 @@ export function modelsForChip(): ModelsForChip {
   const sorts = CROWDS.map((sort: SortOfCrowd) => ({ ...sort, kinds: own[sort.name] ?? [] }));
   const shapes = new Set(sorts.flatMap(({ kinds }) => kinds.flatMap(({ shape }) => shape)));
   const count = [...shapes].reduce((sum, faces) => sum + faces.length, 0);
-  const into = new DataView(new ArrayBuffer((CROWDS.length * ROWS_A_SORT + 2 * count) * BYTES_A_ROW));
+  const into = new DataView(
+    new ArrayBuffer((CROWDS.length * ROWS_A_SORT + ROWS_A_FACE * count) * BYTES_A_ROW),
+  );
 
   /** The number that stands for each shape: the row of its first face, and how many it has. */
   const told = new Map<readonly Face[], number>();
@@ -164,7 +240,7 @@ export function modelsForChip(): ModelsForChip {
     told.set(faces, row + faces.length * 2 ** 20);
     for (const face of faces) {
       writeFace(into, row * BYTES_A_ROW, face);
-      row += 2;
+      row += ROWS_A_FACE;
     }
   }
   for (const [sort, { measures, foam = 0, kinds }] of sorts.entries()) {
@@ -187,13 +263,20 @@ export function modelsForChip(): ModelsForChip {
   };
 }
 
-function writeFace(into: DataView, at: number, { corners, paint, limb }: Face): void {
+function writeFace(into: DataView, at: number, { corners, paint, limb, round }: Face): void {
   for (const [place, number] of corners.flat().entries()) {
     into.setInt16(at + 2 * place, Math.round(number / STEP), true);
   }
   const shown: (typeof SHOWN)[number] = isColour(paint) ? 'colour' : paint;
   writeColour(into, at + 24, isColour(paint) ? paint : NONE, SHOWN.indexOf(shown));
-  into.setUint32(at + 28, LIMBS.indexOf(limb), true);
+  into.setUint32(at + 28, LIMBS.indexOf(limb) + (round ? 8 : 0), true);
+  const flat = outOf(corners);
+  for (const [corner, way] of (round ?? [flat, flat, flat, flat]).entries()) {
+    const long = Math.hypot(...way);
+    for (const [axis, much] of way.entries()) {
+      into.setInt8(at + 32 + 3 * corner + axis, Math.round((much / long) * 127));
+    }
+  }
 }
 
 function isColour(paint: Paint): paint is Colour {

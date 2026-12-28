@@ -1,5 +1,5 @@
-// Boats, cars, lamps and people: whoever stands or goes along a line. Each is drawn from the flat faces of its shape, and
-// each face from two triangles.
+// Boats, cars, lamps and people: whoever stands or goes along a line. Each is drawn from the faces of its shape, and each
+// face from two triangles.
 
 @group(0) @binding(0) var<uniform> eye: Eye;
 @group(0) @binding(1) var<storage, read> goers: array<Goer>;
@@ -10,7 +10,8 @@ struct Seen {
   @builtin(position) at: vec4f,
   // How far it is from here to each edge of the face, in pixels.
   @location(0) @interpolate(linear) edges: vec4f,
-  @location(1) @interpolate(flat) faces: vec3f,
+  // Which way it looks. That goes evenly from corner to corner over whatever is round.
+  @location(1) faces: vec3f,
   // How much light it throws back, and how much of it is glass.
   @location(2) @interpolate(flat) colour: vec4f,
   @location(3) @interpolate(flat) gives: vec3f,
@@ -33,14 +34,12 @@ fn show(@builtin(vertex_index) at: u32, @builtin(instance_index) which: u32) -> 
   let goer = goer_of(sort, which);
   let kind = kind_of(goer, sort);
   if place / 6 >= kind.many { return seen; }
-  let face = kind.first + 2 * (place / 6);
+  let face = kind.first + ROWS_A_FACE * (place / 6);
   let corner = corner_of_face(place);
-  var corners: array<vec3f, 4>;
   var landed: array<vec2f, 4>;
   for (var one = 0u; one < 4; one += 1) {
     let own = corner_of_goer(goer, kind, face, one);
-    corners[one] = part_of(goer, own);
-    let lands = in_picture(corners[one], eye);
+    let lands = in_picture(part_of(goer, own), eye);
     landed[one] = in_pixels(lands, eye.pixels);
     if one == corner {
       seen.at = lands;
@@ -48,8 +47,10 @@ fn show(@builtin(vertex_index) at: u32, @builtin(instance_index) which: u32) -> 
     }
   }
   seen.edges = from_edges(landed, corner);
-  seen.faces = normalize(cross(corners[2] - corners[0], corners[3] - corners[1]));
-  seen.thing = ball_of(goer) | ON_GROUND;
+  let way = way_in(face, corner);
+  seen.faces = normalize(way.x * goer.right + way.y * goer.ahead + way.z * goer.up);
+  // The faces of what is round do not meet in lines.
+  seen.thing = ball_of(goer) | ON_GROUND | select(0, ROUGH, is_round(face));
   let told = models[face + 1].z;
   let shown = told >> 24;
   seen.colour = vec4f(select(colour_in(told), kind.paint, shown == OWN), 0);
