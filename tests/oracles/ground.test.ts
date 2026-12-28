@@ -78,7 +78,8 @@ test.for<[day: number, radius: number | undefined, light: [number, number] | und
   [20, 10, [400, 3000], true],
   [FEBRUARY, 10, [400, 3000], true],
   [FEBRUARY + 10, 10, [400, 3000], true],
-  [FEBRUARY + 15, 15, [600, 4000], true],
+  // Half of the 400 W at 3000 K, and half of the 800 W at 5000 K.
+  [FEBRUARY + 15, 15, [600, 13000 / 3], true],
   [FEBRUARY + 20, 20, [800, 5000], true],
   [MARCH, 20, [800, 5000], true],
   [MARCH + 1, 25, [600, 5000], true],

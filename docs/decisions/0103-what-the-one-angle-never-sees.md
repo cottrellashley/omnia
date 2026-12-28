@@ -24,7 +24,7 @@
     over = max(0, rise - z)
     sky  = 1 - over / sqrt(over * over + gap * gap)
 
-A roof has one byte, from 0 for no sky to 255 for all of it. What stands more than 150 m off takes no sky away.
+A roof has one byte, from 0 for no sky to 255 for all of it. It goes by the flats and the slopes of the roof, and not by its rim or by what stands on it. What stands more than 150 m off takes no sky away.
 
 **A ground is worked in squares.** Each square brings all that reaches into it, so what is found does not depend on the cut.
 
@@ -32,7 +32,7 @@ The numbers of metres and the shares are proposals. No laptop has measured them.
 
 ## Why
 
-A search by rays misses thin gaps and costs a ray for each spot. On the sheet, one answer holds for a whole side. On the machine that runs the agents, one core took about 2 s for the hidden sides of a made-up city of 20,000 buildings, and 10 to 16 s for the light from the sky.
+A search by rays misses thin gaps and costs a ray for each spot. On the sheet, one answer holds for a whole side. On the machine that runs the agents, one core took about 2 s for the hidden sides of a made-up city of 20,000 buildings, and 10 to 16 s for the light from the sky. That second part takes about a thirtieth of the time since each way walks over squares of the ground, from the nearest outward, and stops where nothing further off can count (`skyline.ts`). For 4,376 sides of a real city it took 0.7 s in place of 21 s, and every one of its numbers stayed as it was. A way now ends 10 cm before the 150 m, so that no answer hangs on how the ground is cut into squares. That moved 4 of these numbers by one or two steps of 255.
 
 In a made-up city of straight rows, 50% of all sides go, and 62% of the walls. In a loose town it is 41%, and nearly all of those are turned away from the eye.
 
@@ -48,8 +48,8 @@ A row of heights along a wall would tell the sky better than two bytes, and woul
 
 ## What it changes
 
-New files in `cook/ground/`: `sheets.ts`, `standing.ts`, `hidden.ts`, `against.ts`, `sky.ts`, `sides.ts` and `squares.ts`. No page of the design changes: "Buildings" in [design.md](../design.md) already says that the cook leaves out what the one angle can never see.
+New files in `cook/ground/`: `sheets.ts`, `standing.ts`, `hidden.ts`, `against.ts`, `sky.ts`, `skyline.ts`, `sides.ts` and `squares.ts`. No page of the design changes: "Buildings" in [design.md](../design.md) already says that the cook leaves out what the one angle can never see.
 
 ## How it is tested
 
-`tests/oracles/rays.ts` shoots lines and tries every side. In twelve random towns of 60 buildings of many ages, 30,000 lines from the eye meet the same place with all sides and with the ones that are left. In six of these towns, fewer than 3 in 100 of the sides that are left are met by no line. `tests/oracles/sky.ts` counts the free directions over the half of the sky. `tests/cook/squares.test.ts` holds three cuts against no cut. Gates 14 and 22.
+`tests/oracles/rays.ts` shoots lines and tries every side. In twelve random towns of 60 buildings of many ages, 30,000 lines from the eye meet the same place with all sides and with the ones that are left. In six of these towns, fewer than 3 in 100 of the sides that are left are met by no line. `tests/cook/skyline.test.ts` holds the walk over the squares against asking every block. `tests/oracles/sky.ts` counts the free directions over the half of the sky. `tests/cook/squares.test.ts` holds three cuts against no cut. Gates 14 and 22.

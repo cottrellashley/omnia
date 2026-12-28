@@ -13,11 +13,13 @@
     "tables": "node tools/verify/make-tables.ts",
     "check": "node cook/check.ts",
     "cook": "node cook/cook.ts",
+    "fold": "node cook/fold.ts",
     "pages": "vite --host 127.0.0.1",
     "visit": "node tools/build/visit.ts",
     "journey": "node tools/build/journey.ts",
     "build": "node tools/build/build.ts",
-    "numbers": "node tools/numbers/numbers.ts"
+    "numbers": "node tools/numbers/numbers.ts",
+    "ride": "node tools/ride/ride.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

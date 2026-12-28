@@ -113,7 +113,156 @@ if (streets) {
 const cloudRecord = join(imagery, 'clouds.json');
 const clouds = existsSync(cloudRecord) ? JSON.parse(readFileSync(cloudRecord, 'utf8')) : undefined;
 if (clouds) copyFileSync(join(imagery, 'clouds.jpg'), join(out, 'images', 'clouds.jpg'));
+const coasts = join(imagery, 'land.json');
+const land = existsSync(coasts) ? JSON.parse(readFileSync(coasts, 'utf8')) : undefined;
+if (land) {
+  if (!Number.isFinite(land.span) || land.span <= 0 || !land.credit)
+    throw new Error('Give the local coast span and the sources of both masks.');
+  for (const file of ['land.png', 'harbour.png'])
+    copyFileSync(join(imagery, file), join(out, 'images', file));
+}
+const avenuesFile = join(imagery, 'avenues.json');
+const avenues = existsSync(avenuesFile) ? JSON.parse(readFileSync(avenuesFile, 'utf8')) : undefined;
+if (avenues) {
+  if (!Number.isFinite(avenues.span) || avenues.span <= 0 || !avenues.credit)
+    throw new Error('Give the regional street span and its source.');
+  copyFileSync(join(imagery, 'avenues.png'), join(out, 'images', 'avenues.png'));
+}
+
+function point(value: unknown): value is [number, number] {
+  return Array.isArray(value) && value.length === 2 && value.every(Number.isFinite);
+}
+
+function harbourData(value: unknown) {
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    !('credit' in value) ||
+    typeof value.credit !== 'string' ||
+    !value.credit.trim() ||
+    !('routes' in value) ||
+    !Array.isArray(value.routes) ||
+    !('ports' in value) ||
+    !Array.isArray(value.ports)
+  )
+    throw new Error('Give harbour.json a credit, a list of routes and a list of ports.');
+  const { routes, ports, credit } = value;
+  for (const [index, route] of routes.entries()) {
+    const line: unknown = route?.line;
+    if (
+      !Array.isArray(line) ||
+      line.length < 2 ||
+      !line.every(point) ||
+      !line.some(([x, y]) => x !== line[0]?.[0] || y !== line[0]?.[1]) ||
+      !Number.isSafeInteger(route.since) ||
+      !Number.isSafeInteger(route.density) ||
+      route.density < 1
+    )
+      throw new Error(
+        `Harbour route ${index + 1} needs a line through distinct points, a start year and a positive whole density.`,
+      );
+  }
+  for (const [index, port] of ports.entries()) {
+    if (
+      !point(port?.from) ||
+      !point(port.to) ||
+      !point(port.out) ||
+      Math.hypot(...port.out) === 0 ||
+      !Number.isSafeInteger(port.since) ||
+      !Number.isSafeInteger(port.until) ||
+      port.until <= port.since ||
+      !Number.isFinite(port.length) ||
+      port.length <= 0 ||
+      !Number.isSafeInteger(port.count) ||
+      port.count < 1
+    )
+      throw new Error(
+        `Harbour port ${index + 1} needs two points, a direction out, years in order, a positive pier length and a positive whole count.`,
+      );
+  }
+  return { routes, ports, credit };
+}
+
+/** The survey records four bounds. The shader uses the half-sizes of the centred rectangle. */
+function roofCut(bounds: unknown, span: number): [number, number] | undefined {
+  if (bounds === undefined) return;
+  if (!Array.isArray(bounds) || bounds.length !== 4 || !bounds.every(Number.isFinite))
+    throw new Error('Give the roof cut as west, south, east and north in metres.');
+  const [west, south, east, north] = bounds;
+  if (
+    east <= 0 ||
+    north <= 0 ||
+    west >= 0 ||
+    south >= 0 ||
+    Math.max(east, north) > span / 2 ||
+    Math.abs(west + east) > 1e-6 ||
+    Math.abs(south + north) > 1e-6
+  )
+    throw new Error('Centre the roof cut on the town and keep it inside the roof map.');
+  return [east, north];
+}
+
+function datedSurvey(imagery: string) {
+  const load = (name: string) => JSON.parse(readFileSync(join(imagery, `${name}.json`), 'utf8'));
+  const growth = load('growth'),
+    roofs = load('roofs'),
+    spans = load('spans');
+  if (
+    ![growth, roofs, spans].every((m) => Number.isFinite(m.span) && m.span > 0 && m.credit) ||
+    growth.span !== spans.span ||
+    growth.span !== avenues?.span ||
+    !Number.isInteger(spans.offset)
+  )
+    throw new Error(
+      'Give the dated survey a common road, regional and crossing extent and a valid year offset.',
+    );
+  for (const layer of [growth, roofs, spans]) {
+    const point = layer.center ?? layer.meta?.center;
+    if (!Array.isArray(point) || point[0] !== center[0] || point[1] !== center[1])
+      throw new Error('Centre the dated survey on the town.');
+  }
+  const record = JSON.parse(readFileSync(join(out, 'record.json'), 'utf8')) as {
+    makings: { sort: string; pages: string[] }[];
+  };
+  const pages = [...new Set(record.makings.filter((m) => m.sort === 'stays').flatMap((m) => m.pages))].sort();
+  if (!pages.length) throw new Error('Give the dated survey at least one page of stays.');
+  const cut = roofCut(roofs.cut, roofs.span);
+  const harbour = existsSync(join(imagery, 'harbour.json')) ? harbourData(load('harbour')) : undefined;
+  for (const file of ['growth.png', 'roofs.png', 'spans.png'])
+    copyFileSync(join(imagery, file), join(out, 'images', file));
+  if (!Number.isInteger(growth.first) || !Number.isInteger(growth.last) || growth.last <= growth.first)
+    throw new Error('Give the first and last years of the growth map.');
+  const rivers = existsSync(join(imagery, 'rivers.json')) ? load('rivers') : undefined;
+  if (rivers) {
+    if (
+      !rivers.credit ||
+      !Number.isFinite(rivers.span) ||
+      rivers.span <= 0 ||
+      rivers.center?.[0] !== center[0] ||
+      rivers.center?.[1] !== center[1]
+    )
+      throw new Error('Align dated shorelines to the survey.');
+    copyFileSync(join(imagery, 'rivers.png'), join(out, 'images', 'rivers.png'));
+  }
+  return {
+    pages,
+    cut,
+    harbour,
+    riverSpan: rivers?.span,
+    span: growth.span,
+    roofSpan: roofs.span,
+    first: growth.first,
+    last: growth.last,
+    offset: spans.offset,
+    credit: [growth.credit, roofs.credit, spans.credit, rivers?.credit, harbour?.credit]
+      .filter(Boolean)
+      .join(' · '),
+  };
+}
 const route = {
+  aerial: existsSync(join(imagery, 'growth.json')) ? datedSurvey(imagery) : undefined,
+  avenues,
+  land,
   clouds,
   streets,
   planet,

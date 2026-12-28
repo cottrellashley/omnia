@@ -12,7 +12,7 @@ import { choose, zoomTo } from '../brain/moves.ts';
 import { planOf } from '../brain/plan.ts';
 import { pagesOfPlates, plateUnder } from '../brain/plate.ts';
 import { goTo, runTo, withPlate } from '../brain/time.ts';
-import { lastOf, subjectAt, wayTo } from '../brain/tree.ts';
+import { lastOf, subjectAt } from '../brain/tree.ts';
 import type { CookedPage } from '../load/fetcher/cooked.ts';
 import { type Fetchers, keyOf, type Told, type Wanted } from '../load/fetching.ts';
 import { Loader } from '../load/loader.ts';
@@ -40,6 +40,7 @@ export interface Wiring {
   readonly screen?: () => Screen | undefined;
   readonly places?: Places;
   readonly onStays?: HearStays;
+  readonly deferForms?: boolean;
 }
 
 export interface Wired extends Parts {
@@ -55,12 +56,24 @@ export interface Wired extends Parts {
  */
 const NAMED_BYTES = 4_000;
 
+/** A page with coarse looks is far longer. The cook fills it to about so much, and names it without its length as well. */
+const LOOKS_BYTES = 96 * 1024;
+
 /** From the last byte of a page until it can be drawn, in ms: a picture's time to unpack it, and one to take it in. */
 const UNPACKED_AND_IN = 2 * (1000 / 60);
 
 /** Joins the loader and the brain. Nothing here waits, and a picture is worked out from what is held. */
-export function wire({ release, link, fetchersFor, now, screen, places, onStays }: Wiring): Wired {
-  const held = new HeldPages(release, places, onStays, screen !== undefined);
+export function wire({
+  release,
+  link,
+  fetchersFor,
+  now,
+  screen,
+  places,
+  onStays,
+  deferForms,
+}: Wiring): Wired {
+  const held = new HeldPages(release, places, onStays, screen !== undefined, deferForms);
   const loader: Loader<CookedPage> = new Loader({
     fetchers: fetchersFor((news) => loader.told(news)),
     room: held,
@@ -136,6 +149,9 @@ export function wire({ release, link, fetchersFor, now, screen, places, onStays 
     get release() {
       return held.known?.release;
     },
+    get line() {
+      return loader.line;
+    },
     moves,
     takeIn() {
       [before, wishes] = [wishes, new Map()];
@@ -154,16 +170,21 @@ export function wire({ release, link, fetchersFor, now, screen, places, onStays 
     wayTo(id) {
       const known = held.known;
       if (!known) return undefined;
-      if (known.thing(id) === 'none') return [];
-      const way = wayTo(known, id);
-      if (!way) wishForThing(id);
-      return way;
+      const entry = known.thing(id);
+      if (entry === 'none') return [];
+      // The page of its parent would do to choose it, but no date could be found from there. So a view never stands on a
+      // thing before its own page is here, and nothing that is done after a choice has to wait for one.
+      if (!entry) wishForThing(id);
+      return entry?.way;
     },
-    drawnAt: (size) => on?.drawnAt(size) ?? size,
+    drawnAt: (size, isMoving) => on?.drawnAt(size, isMoving) ?? size,
+    get isHalved() {
+      return on?.isHalved ?? false;
+    },
     show(view, window) {
       plan = planOf(known(), view, window);
       held.start(plan.restsOn);
-      if (shown && !isSameSize(shown.window, window)) loader.wantsElse();
+      if (shown && !isSameWindow(shown.window, window)) loader.wantsElse();
       const isAsBefore = view === shown?.view && drawn !== undefined && isSamePicture(plan, drawn);
       shown = { view, window };
       if (on && !isAsBefore) {
@@ -202,11 +223,16 @@ export function wire({ release, link, fetchersFor, now, screen, places, onStays 
     const going = isMoving ? speed.now(now()) : AT_REST;
     const wait = loader.wait + UNPACKED_AND_IN;
     /** What was asked about. Once there are as many pages as there are slots for them, the rest would only drive them out. */
-    const about = { tiles: new Set<string>(), stays: new Set<string>() };
+    const about = {
+      tiles: new Set<string>(),
+      pictures: new Set<string>(),
+      heights: new Set<string>(),
+      stays: new Set<string>(),
+    };
     const isComing = (need: Need): boolean => {
       const wanted = wantedFor(need);
       const key = keyOf(wanted);
-      const role = 'tile' in need ? 'tiles' : 'stays' in need ? 'stays' : undefined;
+      const role = roleOf(need);
       if (role && !about[role].has(key)) {
         if (about[role].size >= held.places[role]) return true;
         about[role].add(key);
@@ -225,10 +251,21 @@ function thingsIn(view: View | undefined): readonly Id[] {
   return view ? [view.chosen, ...(view.kept ? [view.kept.thing] : [])] : [];
 }
 
+/** The room on the chip that a page goes to, where it goes to one. */
+function roleOf(need: Need): 'tiles' | 'pictures' | 'heights' | 'stays' | undefined {
+  if ('tile' in need) return 'tiles';
+  if ('picture' in need) return 'pictures';
+  if ('heights' in need) return 'heights';
+  return 'stays' in need ? 'stays' : undefined;
+}
+
 function wantedFor(need: Need): Wanted {
   if ('directory' in need) return { address: need.directory };
   if ('outsides' in need) return { page: need.outsides, bytes: NAMED_BYTES, holds: 'outsides' };
+  if ('looks' in need) return { page: need.looks, bytes: LOOKS_BYTES, holds: 'looks' };
   if ('stays' in need) return { page: need.stays, bytes: need.bytes, holds: 'stays' };
+  if ('picture' in need) return { page: need.picture, bytes: need.bytes, holds: 'picture' };
+  if ('heights' in need) return { page: need.heights, bytes: need.bytes, holds: 'heights' };
   return { page: need.tile, bytes: need.bytes };
 }
 
@@ -270,5 +307,10 @@ function isSamePicture(one: Plan, other: Plan): boolean {
 
 function isSameSize(one: Window, other: Window): boolean {
   const [a, b] = [one.quality, other.quality];
-  return one.across === other.across && one.down === other.down && a.across === b.across && a.down === b.down;
+  return isSameWindow(one, other) && a.across === b.across && a.down === b.down;
+}
+
+/** Which tiles are wanted goes by the window, and not by how many pixels the chip has time for. */
+function isSameWindow(one: Window, other: Window): boolean {
+  return one.across === other.across && one.down === other.down;
 }

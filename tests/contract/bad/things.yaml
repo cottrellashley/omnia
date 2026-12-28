@@ -85,7 +85,7 @@ thing: block:bad/x
 names: [{ name: X, language: en }]
 life: { start: 1200 }
 parent: block:good/ball
-place: { ground: [41.9, 112.5], height: high } # says: "ground" is [41.9,112.5]. Give [longitude, latitude] in degrees, from -180 to 180 and from -90 to 90. # says: "height" is "high". Give metres above the ground, less than 0 for below it.
+place: { ground: [41.9, 112.5], height: high } # says: "ground" is [41.9,112.5]. Give [longitude, latitude] in degrees, from -180 to 180 and from -90 to 90. # says: "height" is "high". Give metres above the ball of the body, less than 0 for below it.
 rank: 1
 evidence: [{ source: block:good/source, sure: made up }]
 
@@ -335,6 +335,154 @@ flow:
   - { date: 1300, pace: 2 days }
   - { after: 50 years, pace: 3 days } # says: This is no later than the one before it. Put the list in order of date.
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A year before the calendar has a number for it, as books count it
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 753 BC } # says: "753 BC" is no date of this calendar. There is a year 0 here, and 1 BC is that year. So write -752.
+parent: block:good/all
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Years counted back from today
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 66 Ma } # says: "66 Ma" is no date of this calendar. Years are counted from year 0, and those before it are less than 0. Write -66000000, or with its doubt, as in { year: -66000000, doubt: 1000000 }.
+parent: block:good/all
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A day with its month in words
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 15 April 1912 } # says: "15 April 1912" is no date of this calendar. Write 1912-04-15.
+parent: block:good/all
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A day with strokes, which two countries read in two ways
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 05/04/1912 } # says: "05/04/1912" is no date of this calendar. Write 1912-04-05 or 1912-05-04.
+parent: block:good/all
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A span as a book prints it
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200-1300 } # says: "1200-1300" is no date of this calendar. For a span, write { from: 1200, to: 1300 }.
+parent: block:good/all
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A year that nobody is sure of
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: c. 1200 } # says: "c. 1200" is no date of this calendar. Say how far off it may be, in years, as in { year: 1200, doubt: 10 }.
+parent: block:good/all
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A time with its zone
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1912-04-15 14:20 UTC } # says: "1912-04-15 14:20 UTC" is no date of this calendar. The time after a day is that of a clock of 24 hours, with no zone, as in 14:30 or 14:30:05.
+parent: block:good/all
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Something that is there still, and says so
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200, end: present } # says: "present" is no date of this calendar. No word stands for the present here. A release gives its day, and what is there still has no "end".
+parent: block:good/all
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A period with a power of ten
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+place: { orbit: { radius: 1e9, period: 2.5e6 years, zero: 1900-01-01 12:00 } } # says: "period" is "2.5e6 years". Give a length of time in seconds, minutes, hours, days or years, as in 23.5 hours. Write 2500000 years.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A period as a clock shows it
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+place: { orbit: { radius: 1e9, period: 23:56, zero: 1900-01-01 12:00 } } # says: "period" is "23:56". Give a length of time in seconds, minutes, hours, days or years, as in 23.5 hours. One number and one unit are enough. Write 1436 minutes.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A period in months
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+place: { orbit: { radius: 1e9, period: 2 months, zero: 1900-01-01 12:00 } } # says: "period" is "2 months". Give a length of time in seconds, minutes, hours, days or years, as in 23.5 hours. Months are not all of one length. Give days, as in 30 days.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A field with a capital letter
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+rank: 1
+State: solid # says: There is no "State" here. The fields are "thing", "names", "life", "parent", "place", "reach", "frame", "material", "state", "becomes", "rank", "flow", "effects", "evidence" and "account". Did you mean "state"?
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A parent with a letter too few
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/al # says: No recipe here describes "block:good/al". Correct the id, or add the recipe. Did you mean "block:good/all"?
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# One name with no list round it
+thing: block:bad/x
+names: { name: X, language: en } # says: "names" is {"name":"X","language":"en"}. Give a list of 1 or more. Here stands one with no list round it. Start it with a hyphen and a space, or put square brackets round it.
+life: { start: 1200 }
+parent: block:good/all
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A language in capital letters
+thing: block:bad/x
+names: [{ name: X, language: EN }] # says: "language" is "EN". Give the short tag of a language, as in en, la or zh-Hant. Write it in small letters: "en".
+life: { start: 1200 }
+parent: block:good/all
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Evidence with a capital letter
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+rank: 1
+evidence: [{ source: block:good/source, sure: Made up }] # says: "sure" is "Made up". Give one of these: measured, worked out, disputed, untested, example, made up. Did you mean "made up"?
 
 ---
 # An orbit that is counted from somewhere within a year, and a turn from somewhere within a month

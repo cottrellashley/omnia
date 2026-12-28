@@ -1,8 +1,11 @@
+import type { PageName } from '../contract/pages.ts';
+import { PICTURE } from '../contract/pictures.ts';
 import { calendarOf } from '../contract/time/calendar.ts';
 import type { World } from '../contract/world.ts';
 import limits from '../limits/limits.json' with { type: 'json' };
 import { type Block, blockOf } from './block.ts';
 import { holesInCover, piecesTold } from './cover/proof.ts';
+import { waysUntold } from './directory/materials.ts';
 import { requestsTo } from './directory/reach.ts';
 import { type Directory, directoryOn } from './directory/reader.ts';
 import { tilePagesOf } from './directory/tiles.ts';
@@ -10,20 +13,24 @@ import { heaviestOf, type Weight } from './directory/weights.ts';
 import type { Stands } from './lives/standing.ts';
 import { standsOn } from './lives/stands.ts';
 import { firstTiles, platesUntold } from './lives/walk.ts';
+import { finestOfPicture } from './map/pictures.ts';
 import { mapsToCut } from './map/sheets.ts';
+import { childrenOn, looksOutOfOrder } from './outside/children.ts';
 import type { Shelf } from './shelf.ts';
 import { bytesInWords, datesInWords, widthsInWords } from './words.ts';
 
 /**
  * Proves a cooked release from its directory, and answers with all that is wrong with it, in words. With no answer, it
- * is proved that there is something true to show on every date and at every width, that every page is found with few
- * enough requests, and that no tile is too heavy for the line.
+ * is proved that there is something true to show on every date and at every width, that every way down into matter is
+ * told in full, that every page is found with few enough requests, that a globe seen from afar has a look on every date,
+ * and that no tile is too heavy for the line.
  */
 export async function faultsIn(world: World, shelf: Shelf, stands: Stands = standsOn): Promise<string[]> {
   const block = blockOf(world);
   const directory = directoryOn(shelf, world.release.name);
   return [
     ...(await holesInWords(block, directory)),
+    ...(await waysUntold(block, directory)),
     ...(await outOfReach(block, directory, shelf, stands)),
     ...(await tooHeavy(block, directory)),
   ];
@@ -52,11 +59,19 @@ async function outOfReach(
   shelf: Shelf,
   stands: Stands,
 ): Promise<string[]> {
-  const requests = await requestsTo(directory, block.things, (of, lives) => {
+  const unordered: string[] = [];
+  const maps = mapsToCut(block);
+  const inside = async (page: PageName) => {
+    const children = await childrenOn(shelf, page);
+    unordered.push(...looksOutOfOrder(children, maps));
+    return children;
+  };
+  const requests = await requestsTo(directory, block, inside, (of, lives) => {
     return firstTiles(block, stands, of, lives);
   });
   const late = [...requests].filter(([, after]) => after > MOST_REQUESTS);
   return [
+    ...unordered,
     ...(await platesUntold(block, directory, stands)),
     ...shelf
       .names()
@@ -76,11 +91,13 @@ async function tooHeavy(block: Block, directory: Directory): Promise<string[]> {
   const { value: calendar } = calendarOf(block.release.calendar);
   const faults: string[] = [];
   for (const { map, finest } of mapsToCut(block)) {
+    // The picture of a map can go further down than its layers.
+    const deepest = Math.max(finest, finestOfPicture(map.picture?.sheets ?? []));
     const pieces = (await piecesTold(directory, map.of)).get(map.name);
     const pages = await tilePagesOf(directory, {
       of: map.of,
       name: map.name,
-      finest,
+      finest: deepest,
       ...(pieces && { pieces }),
     });
     const heaviest = pages
@@ -93,7 +110,9 @@ async function tooHeavy(block: Block, directory: Directory): Promise<string[]> {
         `A tile of the map "${map.name}" of "${map.of}" takes ${bytesInWords(bytes)} over the line, all its layers together.`,
         `  A steady zoom leaves room for about ${bytesInWords(MOST_BYTES)}. It is tile ${tile.x}, ${tile.y} of face ${tile.face}`,
         `  at level ${tile.level}, on ${calendar?.inWords(date)}. Its heaviest layer is "${most.layer}", with ${bytesInWords(most.bytes)}.`,
-        '  Give the map fewer layers, or simpler outlines there.',
+        most.layer === PICTURE
+          ? '  Give the map a picture with fewer small things in it, or fewer layers over that.'
+          : '  Give the map fewer layers, or simpler outlines there.',
       ].join('\n'),
     );
   }

@@ -1,8 +1,11 @@
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+import type { PageAddress } from '../../contract/pages.ts';
 import { addSpan } from '../../contract/time/dates.ts';
+import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import type { Shown } from '../../engine/act/notices.ts';
+import { AT_REST, nextPages } from '../../engine/brain/ahead.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import { keyOf } from '../../engine/load/fetching.ts';
 import type { Known } from '../../engine/plan/known.ts';
@@ -11,7 +14,7 @@ import { PLACES, type Places } from '../../engine/run/held.ts';
 import type { Wired } from '../../engine/run/wire.ts';
 import { knownFrom } from '../brain/cooked.ts';
 import { type Lots, lotsOf, WINDOW } from '../brain/views.ts';
-import { coarser, cooked } from '../cook/cooked.ts';
+import { coarser, cooked, smallWorld } from '../cook/cooked.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { Host, pagesOn } from './host.ts';
 import { type Partly, partlyOf } from './partly.ts';
@@ -26,8 +29,15 @@ import { Visitor } from './visitor.ts';
 
 afterEach(() => vi.unstubAllGlobals());
 
-/** So few places that a picture of the ground wants more than there are. */
-const NARROW: Places = { tiles: 24, outsides: 6, stays: 6, directory: 40 };
+/** So little room that a picture of the ground wants more than there is. */
+const NARROW: Places = {
+  tiles: 24,
+  pictures: 8,
+  outsides: 6,
+  heights: 8,
+  stays: 6,
+  directory: 2 * 2 ** 20,
+};
 
 interface Fault {
   readonly name: string;
@@ -214,13 +224,57 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     expect(coarse).toBeGreaterThan(5);
   });
 
+  test('over a dead line a choice waits, and all else is done at once', () => {
+    const date = addSpan(world.release.start, { days: 1, nanoseconds: 0 });
+    const others: Action[] = [
+      { date },
+      { zoom: 0.5 },
+      { turn: [0.1, 0] },
+      { pace: { days: 1, nanoseconds: 0 } },
+    ];
+    let waited = 0;
+    for (const { id } of world.things) {
+      const host = new Host(pages);
+      const { visitor, shown } = watched(host);
+      visitor.untilSettled();
+      visitor.goOn(1_000);
+      expect(visitor.lines).toEqual([{ line: 'sound' }]);
+      host.line = 'cut';
+      const choice = visitor.act({ choose: id });
+      visitor.goOn(1_500);
+      if (!visitor.isWaiting(choice)) continue;
+      waited += 1;
+      shown.length = 0;
+      const { chosen } = visitor.view;
+      others.push(others.shift() as Action);
+      for (const action of others) {
+        const number = visitor.act(action);
+        visitor.goOn(40);
+        expect(visitor.isWaiting(number), JSON.stringify(action)).toBe(false);
+      }
+      // Nor does a link to it take away the picture that stands. And after a breakdown of the chip that is back.
+      visitor.act({ pace: STILL });
+      visitor.act({ open: { ...firstView, angles: { stars: [0, 0] }, chosen: id, date } });
+      visitor.goOn(5_000);
+      expect(visitor.waiting).toBe(1);
+      expect(shown.every(({ view, settled }) => view.chosen === chosen && settled !== 'not here yet')).toBe(
+        true,
+      );
+      expect(visitor.lines.at(-1)).toEqual({ line: 'dead', why: 'The line is cut.' });
+      const { view } = visitor;
+      const { visitor: again } = watched(host, { first: view });
+      again.goOn(500);
+      expect(again.shown).toMatchObject({ view, settled: visitor.shown?.settled });
+      host.line = 'sound';
+    }
+    expect(waited).toBeGreaterThan(1);
+  });
+
   test('in a room that holds one picture and no more, what was on its way for the view before drives nothing out', () => {
     const lots = lotsOf(world, 1203n);
     const views = Array.from({ length: 40 }, () => viewOfGround(lots));
-    const isTile = (page: string) => 'grid' in (pages.get(page)?.unpacked ?? {});
-    const tiles = Math.max(
-      ...views.map((view) => planOf(whole, view, WINDOW).restsOn.pages.filter(isTile).length),
-    );
+    // The coarser tiles that stand in for a picture until it is here take places too. They come first of all.
+    const tiles = Math.max(...views.map((view) => tilesUntilPause(view).size));
     let late = 0;
     for (const [at, first] of views.entries()) {
       const view = views[(at + 1) % views.length] as View;
@@ -236,10 +290,20 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     expect(late).toBeGreaterThan(20);
   });
 
+  /** The tiles that the first part of the order asks for: those of the picture, and what stands in for them. */
+  function tilesUntilPause(view: View): Set<string> {
+    const found = new Set<string>();
+    for (const need of nextPages(whole, view, WINDOW, { going: AT_REST, wait: 0 }, () => false)) {
+      if (need === 'pause') break;
+      if ('tile' in need) found.add(need.tile);
+    }
+    return found;
+  }
+
   test('an answer that is not what it has to be changes nothing, and what is right is asked for again', () => {
     const lots = lotsOf(world, 1204n);
     let wrong = 0;
-    for (let at = 0; at < 10; at += 1) {
+    for (let at = 0; at < 40; at += 1) {
       const host = new Host(pages);
       const { visitor, plans, shown } = watched(host, { first: viewOfGround(lots) });
       visitor.untilSettled();
@@ -257,6 +321,12 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       expect(visitor.untilSettled()).toBeLessThan(5_000);
     }
     expect(wrong).toBeGreaterThan(10);
+  });
+
+  test('where the host says once that a page is not there, the picture is coarse until that page has come', () => {
+    const lots = lotsOf(world, 1206n);
+    const views = Array.from({ length: 4 }, () => viewOfGround(lots));
+    expect(eachMissingOnce({ release, pages, whole }, views).missing).toBeGreaterThan(20);
   });
 
   test.for(['cut', 'silent', 'wrong', 'late'] as const)(
@@ -279,3 +349,101 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     },
   );
 });
+
+describe('a small world whose map has pages of the directory at four levels', { timeout: 60_000 }, () => {
+  const world = smallWorld();
+  const { name: release, firstView } = world.release;
+  // From the whole globe down to the island, at once.
+  const views = [firstView, { ...firstView, width: 1e5 }];
+  let released: Released;
+  beforeAll(async () => {
+    const all = await cooked(world);
+    const [pages, whole] = await Promise.all([pagesOn(all.shelf), knownFrom(all)]);
+    released = { release, pages, whole };
+  }, 60_000);
+
+  test.for([
+    { when: 'as the others come', late: 0 },
+    { when: 'before the page comes that names it', late: 500 },
+  ])(
+    'where the host says once that a page is not there, $when, the picture is coarse until it has come',
+    ({ late }) => {
+      const { missing, takenAtFirst } = eachMissingOnce(released, views, late);
+      expect(missing).toBeGreaterThan(20);
+      if (late > 0) expect(takenAtFirst).toBeGreaterThan(2);
+    },
+  );
+});
+
+/** The pages of a release, and what is known by all of them. */
+interface Released {
+  readonly release: string;
+  readonly pages: Awaited<ReturnType<typeof pagesOn>>;
+  readonly whole: Known;
+}
+
+/**
+ * Somebody goes from view to view, once for each page that this asks for. The host says once that it does not have that
+ * page, and then it is sound again. All other answers are late by so many ms. A picture may be told as settled only where
+ * it is the true one, and each has to come to that.
+ */
+function eachMissingOnce(released: Released, views: readonly View[], late = 0) {
+  const { release, pages, whole } = released;
+  const count = { missing: 0, takenAtFirst: 0 };
+  const sound = new Host(pages);
+  const untilTrue = (host: Host, words: string, each: (visitor: Visitor) => void = () => {}) => {
+    const visitor: Visitor = new Visitor(host, release, {
+      sees({ view, settled }, { plan }) {
+        if (settled !== 'yes') return;
+        const truth = planOf(whole, view, visitor.window);
+        if (JSON.stringify(plan) !== JSON.stringify(truth)) expect(plan, words).toEqual(truth);
+      },
+    });
+    for (const view of views) {
+      visitor.act({ open: view });
+      const from = host.now;
+      do {
+        visitor.goOn(1);
+        each(visitor);
+        if (host.now - from > 10_000)
+          throw new Error(`After ten seconds the picture is still coarse: ${words}`);
+      } while (visitor.shown?.settled !== 'yes' || visitor.waiting > 0);
+    }
+    return visitor;
+  };
+  untilTrue(sound, 'nothing is missing');
+  for (const key of new Set(sound.asked.map(({ key }) => key))) {
+    if (isUnsaid(released, key)) continue;
+    const host = new Host(pages);
+    let [isTold, isTaken] = [false, false];
+    host.lateOf = (asked) => (asked === key ? 0 : late);
+    host.faultOf = (asked) => {
+      if (asked !== key || isTold) return undefined;
+      isTold = true;
+      return 'not there';
+    };
+    const times = () => host.asked.filter((asked) => asked.key === key).length;
+    const { refused } = untilTrue(host, key, ({ parts }) => {
+      isTaken ||= isTold && parts.held.has(key) && times() === 1;
+    });
+    // What a link names, and no page that is held, is not in the release, for all that anybody can tell.
+    if (!key.includes('"thing"')) expect(refused, key).toEqual([]);
+    if (isTold) count.missing += 1;
+    if (isTaken && times() > 1) count.takenAtFirst += 1;
+  }
+  return count;
+}
+
+/** Whether no other page says of one that it is there: the root, and what stands in a tile of the coarsest level. */
+function isUnsaid({ whole }: Released, key: string): boolean {
+  if (!key.startsWith('[')) return false;
+  const [, holds, of, part, tile] = JSON.parse(key) as [
+    string,
+    PageAddress['holds'],
+    string,
+    string,
+    number[],
+  ];
+  const lives = whole.outside(of)?.lives?.find(({ plate }) => plate === part);
+  return holds === 'root' || (holds === 'lives' && tile[1] === lives?.coarsest);
+}

@@ -5,8 +5,9 @@ import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
 import { choose } from './moves.ts';
 import { placeOnGround } from './over.ts';
+import { drawnAt, eyeOverPlace } from './perspective.ts';
 import { spotOn } from './round.ts';
-import { halvesOf, inShares } from './shares.ts';
+import { halvesOf } from './shares.ts';
 import { goingOn, goneRound, pairNaming, released, sidesOf, withGroundPair } from './showing.ts';
 import { type Stand, standOf } from './stand.ts';
 import { wayTo } from './tree.ts';
@@ -66,17 +67,28 @@ export function turnBy(known: Known, view: View, window: Window, hand: Hand): Vi
  * picture. Where the widths would have the top elsewhere from the new side, that is left over.
  */
 function turnedBy(known: Known, view: View, picture: Stand, hand: Hand): View {
-  const { eye, frame, ground, top } = picture;
+  const { eye, top } = picture;
   const { axes } = top;
   // Where the pair of the frame in front is counted along these axes, it says the new side to the last digit. Right over a
   // pole there is no north to go by, so there the hand goes by the top of the picture.
   const isSaid = top.isOwn && !isPole(picture.from);
   const from = isSaid ? picture.from : sideFrom(eachInto(axes, eye));
   const turned = isSaid ? picture.turned : (rightOfTop(looking(axes, from), eye[1]) ?? 0);
-  const rate = frame === 'ground' && ground ? Math.min(view.width / ground.ball.radius, AT_MOST) : AT_MOST;
-  const side = sideAfter(from, turned, hand, rate);
+  const side = sideAfter(from, turned, hand, rateOf(picture));
   const next = goneRound(picture, turnedLeft(looking(axes, side), turned));
   return goingOn(known, view, seenFrom(known, released(view), next, side), next, side);
+}
+
+/**
+ * How far a picture turns while the hand goes one width, in radians. The front of a globe goes with the hand. In perspective
+ * a hand goes the further there the further off that is.
+ */
+function rateOf({ frame, ground, places, high, width, perspective }: Stand): number {
+  const middle = ground && places[ground.depth];
+  if (frame !== 'ground' || !middle) return AT_MOST;
+  const { radius } = ground.ball;
+  const atFront = width - perspective * (middle[2] - high + radius);
+  return Math.min(Math.abs(atFront) / radius, AT_MOST);
 }
 
 /** A view whose pair of the frame in front is that of a picture, in which the eye has gone to some side. */
@@ -109,11 +121,12 @@ function sideAfter([longitude, latitude]: Pair, turned: number, [right, up]: Han
 }
 
 /** Whether a thing on the ground that a picture is about can be seen in it. */
-function isThingSeen({ frame, ground, subject }: Stand, { date, width }: View, window: Window): boolean {
+function isThingSeen(picture: Stand, { date }: View, window: Window): boolean {
+  const { frame, ground, subject } = picture;
   const place = placeOnGround(subject.way);
   if (frame !== 'ground' || !ground || !place) return false;
-  const { way, at } = spotOn(ground, place, date);
-  const [right, up] = inShares(at, width);
+  const spot = spotOn(ground, place, date);
+  const [right, up] = drawnAt(picture, spot.at) ?? [Number.POSITIVE_INFINITY, 0];
   const [aside, above] = halvesOf(window);
-  return way[2] > 0 && Math.abs(right) <= aside && Math.abs(up) <= above;
+  return eyeOverPlace(picture, spot) > 0 && Math.abs(right) <= aside && Math.abs(up) <= above;
 }

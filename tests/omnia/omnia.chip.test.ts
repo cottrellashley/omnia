@@ -8,6 +8,7 @@ import type { View } from '../../contract/view.ts';
 import type { Notice } from '../../engine/act/notices.ts';
 import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
 import { draggedBy } from '../oracles/hand.ts';
+import { clicked } from '../oracles/moves.ts';
 import { expectSame } from '../oracles/walks.ts';
 import { type TinyWorld, tinyWorld, WORLDS } from '../worlds/worlds.ts';
 
@@ -93,7 +94,7 @@ describe.for(WORLDS)('in tiny world %s', { timeout: PATIENCE }, (name) => {
     const page = await openPage(name);
     await untilSaid(page, saidOf(name, firstView));
     await enter(page, 'thing', thing);
-    await untilSaid(page, { ...saidOf(name, firstView), chosen: thing, state: now });
+    await untilSaid(page, { ...saidOf(name, clicked(world, firstView, thing)), state: now });
     await enter(page, 'when', date);
     await untilSaid(page, { chosen: thing, state: once, date: `${date}:00`, end: '' });
     await page.selectOption('#paces', '1 day on each second');
@@ -291,6 +292,7 @@ describe('the panel', { timeout: PATIENCE }, () => {
 
   test('says that the world is being opened until there is something else to say', async () => {
     const waiting = await openPage('one', '', '');
+    expect(await said(waiting, 'opening')).toBe('The world is being opened.');
     expect(await waiting.isVisible('#opening')).toBe(true);
 
     const why = 'There is no adapter.';
@@ -300,18 +302,48 @@ describe('the panel', { timeout: PATIENCE }, () => {
     );
     expect(await chipless.isVisible('#opening')).toBe(false);
 
-    const broken = 'The engine could not be loaded. Load the page again.';
+    const broken = 'The engine could not be started. No worker may be started here.';
     const engineless = await openPage('one', '', saying({ broken }));
     await untilWarned(engineless, BROKEN, broken);
     expect(await engineless.isVisible('#opening')).toBe(false);
+
+    const cut = await openPage('one', '', saying({ line: 'dead', why: 'No answer came' }));
+    await until(() => said(cut, 'line')).toMatch(/^Nothing comes over the line .* No answer came\.$/);
+    expect(await cut.isVisible('#opening')).toBe(false);
+
+    // The first one still waits. After a while the page says what for.
+    await until(() => said(waiting, 'opening')).toMatch(/ the graphics chip .* and for the first page /);
+    expect(await waiting.isVisible('#opening')).toBe(true);
+  });
+
+  test('says that the page has not started where its script does nothing', async () => {
+    const started = await openPage('one');
+    await untilSaid(started, saidOf('one', FIRST));
+    expect(await started.locator('#unstarted').count()).toBe(0);
+
+    const page = await openBlank();
+    await page.route('**/apps/omnia/page.ts*', (route) => {
+      return route.fulfill({ contentType: 'text/javascript', body: '' });
+    });
+    await page.goto(address);
+    const words = page.locator('#unstarted');
+    expect(await words.isVisible()).toBe(false);
+    // Nobody waits here for the ten seconds after which it shows itself.
+    await words.evaluate((shown) => shown.getAnimations()[0]?.finish());
+    expect(await words.isVisible()).toBe(true);
   });
 });
 
-/** Opens the page on a tiny world, and at a link where one is given. */
-async function openPage(world: string, link = '', worker = ON_ORACLES): Promise<Page> {
+/** A page of the browser with nothing in it yet. It is closed after the test, and nothing may go wrong on it. */
+async function openBlank(): Promise<Page> {
   const opened = await browser.open('about:blank', WINDOW);
   open.push(opened);
-  const { page } = opened;
+  return opened.page;
+}
+
+/** Opens the page on a tiny world, and at a link where one is given. */
+async function openPage(world: string, link = '', worker = ON_ORACLES): Promise<Page> {
+  const page = await openBlank();
   // The page has no hook for tests. Where it asks for the worker of the engine, the browser is given another file.
   await page.route('**/engine/run/worker.ts*', (route) => {
     return route.fulfill({ contentType: 'text/javascript', body: worker });

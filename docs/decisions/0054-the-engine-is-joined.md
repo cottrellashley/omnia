@@ -1,7 +1,7 @@
 # D-0054: The engine is joined, and two small worlds lie at a public link
 
 - Date: 28 December 2026
-- Status: accepted. It ends what [D-0053](0053-one-door.md) and [D-0069](0069-how-pages-are-fetched-and-taken-in.md) left open. How many pages the page holds is a proposal, as every limit is until a laptop has measured it
+- Status: accepted. It ends what [D-0053](0053-one-door.md) and [D-0069](0069-how-pages-are-fetched-and-taken-in.md) left open. How many pages the page holds is a proposal, as every limit is until a laptop has measured it. The room for the directory goes by bytes since [D-0163](0163-each-map-has-its-own-pages.md), and no longer by 128 pages
 - Decided by: the agent that searches for faults, for changes 0010 and 0011
 - Raised by: change 0010. The cook, the loader, the brain, the loop and the page were each built and tested alone, and nothing said how a question of the brain reaches the loader
 
@@ -17,7 +17,7 @@
 | All that lies in a thing, and the outlines of maps | 32 | In the memory of the page |
 | The directory | 128 | In the memory of the page |
 
-**A move that needs a page which is not here wishes for it.** What is wished for comes first in the order, before anything that a picture lacks. There are two such moves. A click on a thing waits until the page of that thing is here. And when the date starts to move, the pin takes up the place under the eye at once, and rides its plate as soon as the outlines say which plate that is. `engine/brain/plate.ts` finds it from the page of outlines for that date.
+**A move that needs a page which is not here wishes for it.** What is wished for comes first in the order, before anything that a picture lacks. There are two such moves. A click on a thing waits until the page of that thing is here. And when the date starts to move, the pin takes up the place under the eye at once, and rides its plate as soon as the outlines say which plate that is. `engine/brain/plate.ts` finds it from the page of outlines for that date. However many dates and zooms lie between, the view is then the one that it would be if the plate had been known at once. For that, the place keeps from where and at which width the date went over each instant at which something else can come in front.
 
 **Until the first page of a new place is here, the picture before stays.** Somebody who opens a link in the middle of a visit, or clicks on a thing, goes on seeing what they saw, and can go on moving in it. At the very start the page says that the world is being opened. This is what a visitor sees, so it is question 33 for the owner, with this as the answer taken.
 
@@ -29,7 +29,7 @@
 
 **The page starts three fetchers** beside the worker of the engine, and gives it a port to each. They outlive that worker. So after a breakdown of the chip the same picture comes back without the line.
 
-**The plain page is published**, at https://omnia-zeta-six.vercel.app/omnia/. It opens the first tiny world, and `?world=two` opens the second. `npm run build` cooks both beside it. Nothing is drawn yet, so the page says in words what the engine shows.
+**The plain page is published**, at https://omnia-zeta-six.vercel.app/omnia/. It opens our own universe, out of `content/cosmos`, as soon as there are recipes for it. `?world=one` and `?world=two` open the tiny worlds. A link opens the world that it was made in, without a name beside it. `npm run build` cooks the worlds beside the page, and writes into it which of them are there. A world that is missing, or that cannot be cooked, does not keep the others from the site. The build says why, and the page says that another world stands in its place.
 
 **Two sets of axes are the same if their numbers are.** The brain asked whether they were one and the same object. That held only where all things on a way had been read from one page.
 
@@ -42,7 +42,7 @@
 
 ## What it gives up
 
-- **While the page of a thing is not here, a click on it changes nothing yet.** Over a dead line it waits until the line is back. Only the page can say so, because it knows that its action has no answer. Gate 7 asked for a plain "not here yet" at once after a jump, and now asks for it from the first page on.
+- **While the page of a thing is not here, a click on it changes nothing yet.** Over a dead line it waits until the line is back, and the page says that nothing comes ([D-0056](0056-the-page-says-what-it-waits-for.md)). Gate 7 asked for a plain "not here yet" at once after a jump, and now asks for it from the first page on.
 - **The notice cannot tell a globe of which nothing has come from one that is coarse.** For both it says "still coarse". The plan has to say of a ball that its looks are not held, and that is being built.
 - **The page of outlines and the page of what lies in a thing do not say how long they are.** The loader takes them for 4,000 bytes. In the tiny worlds they have from 300 to 15,500.
 - **No limit holds the size of a page of the directory.** The heaviest here has 21.5 KB over the line. A map with many more dates could have one that is far heavier, and then 128 of them would not fit.

@@ -1,7 +1,7 @@
 # D-0069: How pages are fetched, taken in and asked for again
 
 - Date: 28 December 2026
-- Status: accepted. Its times come from a simulation, and the rig has to confirm them
+- Status: accepted. Its times come from a simulation, and the rig has to confirm them. [D-0165](0165-a-zoom-out-that-stays-sharp.md) lets a quick machine take in 2 MiB for a picture while the view moves
 - Decided by: the agent that measures the engine
 - Raised by: change 0010, whose page says what the loader has to do and leaves open how
 
@@ -28,15 +28,17 @@
 | What happens | What the loader does |
 |---|---|
 | No answer comes, or the host is busy | It takes the line for dead until a page comes over it. Meanwhile it asks the fetchers for what they have kept, and tries the line with one page at a time: after 0.25 s, after 0.5 s, and then once a second. It tries at once where the view starts, stops or jumps |
-| Nothing lies at an address of the directory | That is an answer. It tells the room, and does not ask again ([D-0043](0043-an-opened-link-fits-its-release.md)) |
-| A page that the directory names is not at the host | It asks again after 0.5 s, then after twice as long each time, up to 30 s. No other page is held up |
+| Nothing lies at an address of the directory, and no page that is held says that there is one | That is an answer. It tells the room, and does not ask again ([D-0043](0043-an-opened-link-fits-its-release.md)). If a page comes later that says so after all, the room lets go of the answer, and the page is asked for again at once |
+| A page of content is not at the host, or one of the directory of which a page that is held says that it is there | It asks again after 0.5 s, then after twice as long each time, up to 30 s. No other page is held up |
 | A page is not what its name or address says, or cannot be read | It asks again at once, and has the browser pass over its own copy, which may be the wrong one. After that it waits as above |
 | Nothing has come after 10 s | It gives the page up, and takes that for no answer. The next time it waits twice as long |
 | A page comes after it was given up | Nobody looks at it |
 | A page comes after the view has gone elsewhere, and finds no place | It is dropped. The fetcher still has it packed |
 | The chip loses what it held | It asks for all of it again, and the fetchers have it packed. No line is needed |
 
-Of each page that does not come, the loader says why in plain words. The notice of what is settled can pass that on.
+**What says that a page of the directory is there.** Whatever tells of a thing says that the thing has a page. The outside of a map says that each of its six faces has one, in every piece of its dates. Below that, a grid on a quarter of a tile says that the tile has one. For what stands on the ground, the page of the tile over a tile says it, and so does the page of a quarter of it. `engine/brain/named.ts` holds the rule.
+
+Of each page that does not come, the loader says why in plain words. A notice passes on what is wrong with the line ([D-0056](0056-the-page-says-what-it-waits-for.md)).
 
 **Faults can be switched on while the engine runs.** They sit in the source, below every check, so an answer that is made wrong has to be found out like a real one. A line can be cut or silent. Answers can be late, changed, cut short or out of date, all of them or one in so many. A page can be missing at the host.
 
@@ -67,6 +69,7 @@ More than 4 MiB brings no more than 0.05 s. While the view moves the 1 MiB of th
 - The buffers that lie open for the chip hold 8 MiB, which is two such pictures. When they are full, pixels go by the slower call of the browser ([D-0063](0063-pixels-go-through-open-buffers.md)). The rig has not timed that yet.
 - A page that is on the chip is held twice, because its fetcher keeps it packed.
 - A host at another address that does not allow its pages to be timed teaches the gauge nothing. Then 200 kB are under way at once, whatever the line can bring.
+- Nothing says which tiles of the coarsest level have a page for what stands on the ground, unless a page for a quarter is held. If the host says once by mistake that there is none, what stands there is missing for the rest of the visit, and the picture is told as settled.
 - A line that goes silent, and does not say so, is known to be dead only after 10 s.
 - Where a worker breaks down, its pages are only missed after 10 s, and they go to the same worker again.
 
@@ -80,4 +83,6 @@ More than 4 MiB brings no more than 0.05 s. While the view moves the 1 MiB of th
 - `tests/brain/order.test.ts`: jumps, zooms and stops keep the marks of D-0066.
 - `tests/load/fetcher.test.ts`: each fault that can be switched on is told of as what it is, for a page of content and one of the directory, and nothing wrong is kept.
 - `tests/load/fetching.chip.test.ts`: in the pinned Chrome, against a host on the same machine, the fetchers bring 300 pages, and know of each whether it came over the line. An engine that takes the place of another finds all that they had kept, and the host hears nothing of it.
+- `tests/brain/named.test.ts` and `tests/cook/entries.test.ts`: read out of all the pages of a cooked world, what the rule says of each address is so.
+- `tests/run/faults.test.ts`: the host says once of each page of a visit that it is not there, also before the page comes that names it. No picture is told as settled before it is the true one.
 - It belongs to gates 7, 8, 9 and 16.

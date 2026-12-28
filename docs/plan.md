@@ -84,7 +84,7 @@ The repository gets one folder for each part of the design, and a test keeps the
 | `engine/plan` | The plan of a picture: the format between the brain and the chip side | `contract` |
 | `engine/brain` | From a view to a plan | `contract`, `limits`, `engine/plan` |
 | `engine/gpu` | A thin layer on WebGPU: the device, pools, passes and their timers | Nothing of ours |
-| `engine/load` | Fetch, check, unpack, the fixed room, whole swaps | `contract`, `limits`, `engine/gpu`, `engine/plan` |
+| `engine/load` | Fetch, check, unpack, the fixed room, whole swaps | `contract`, `limits`, `kit`, `engine/gpu`, `engine/plan` |
 | `engine/stages` | Deep space, System, Surface, Specimen | `contract`, `kit`, `engine/gpu`, `engine/plan` |
 | `engine/shared` | Light, clear things in order, the look, tone | `contract`, `kit`, `engine/gpu`, `engine/plan` |
 | `engine/draw` | Carries a plan out: a plan goes in, a picture comes out | `engine/gpu`, `engine/stages`, `engine/shared`, `engine/plan` |
@@ -98,8 +98,10 @@ The repository gets one folder for each part of the design, and a test keeps the
 | `tools/browser` | The pinned Chrome on its software chip, with our own pages to open in it | Nothing of ours |
 | `tools/build` | Builds the pages that are published and cooks the worlds that they open, and serves them on this machine as the host does | `cook` |
 | `tools/gather` | Turns open map data of a place into recipes: its heights, what covers it, and its buildings. It names no place, and is written in Python | Nothing of ours |
+| `tools/bodies` | Turns the open maps of whole planets and moons into recipes, with their pictures from above in sheets. Written in Python | Nothing of ours |
 | `tools/numbers` | Reads a file of numbers from the rig, and says which limits it holds | `apps/rig` |
 | `tools/prove` | Draws both sides of a crossing, and runs the laws that need a picture | `cook`, `engine`, `kit`, `contract`, `limits`, `tools/browser` |
+| `tools/ride` | Takes the page along the whole way in a real browser, and says how it felt | `tools/browser`, `tools/build`, `apps/rig` |
 | `tools/verify` | The one command and its checks | `tools/browser` |
 | `tests/` | The oracles, the list of photographed views, the faults, the two tiny worlds, and the gates as a file that tests read | Everything |
 | `docs/` | This plan, the decisions, the numbers from laptops | Nothing, and it may name any file |
@@ -132,8 +134,8 @@ Before the engine, build what will tell us whether the engine is right, fast and
 | The chip layer | The device in its worker, pools, the fixed list of passes, each with a timer, and one lit ball. The same code runs in the page | One picture on the software chip, inside the one command |
 | The rig | A page that reports the chip and its limits, plays a journey, times every pass and the whole picture, and writes one file of numbers. It runs every trial in the page and in a worker. It is published at a link, which [measurements/README.md](measurements/README.md) gives | A file from each measure laptop lies in `docs/measurements` |
 | Eleven trials on plain shapes | Filling pixels. Drawing many copies. Reading bricks of gas. Reading heights. Sending tiles to the chip. Building a set of shaders from cold. Reading back one pixel of identities. Unpacking in a worker. Unpacking the ground of a whole picture. Drawing while the page's thread is held for a second. A first picture from cold | Each has a number, written before any laptop ran it, that means "change the design" ([limits.md](limits.md), "The trials") |
-| The look, on paper | Three stills and the written rules of the ink: a sky, a globe, and a town at the fixed tilt. Any tool may make them | The owner approves them |
-| The look, moving | Two throwaway WebGPU pages, run through the rig: a town, and the cloud of the Sun | The owner approves both films on a measure laptop. The town meets the marks for strokes inside the limit for one picture |
+| The look, on paper | Stills and the written rules: a globe, a town at the fixed tilt, and what lies between them ([look.md](look.md)). Any tool may make them | The owner approves them. The look of the ground is chosen ([D-0140](decisions/0140-ink-and-colour-on-the-ground.md)) |
+| The look, moving | Two throwaway WebGPU pages, run through the rig: a town, and the cloud of the Sun. The town shows the look before ink and colour, and is now a load for the chip and no more | On a measure laptop the owner approves the cloud, and the way down in ink and colour. The marks for strokes are met inside the limit for one picture |
 | The photographs | A list of views. Each is drawn settled on a software chip and compared with its last picture. They are drawn small at every change, and at full size on a measure laptop at the end of each part | A planted shift of one pixel is caught, and so is a planted change of one step in 8 bits |
 | Hosting | A cold range, a neighbouring range and a warm repeat, from two regions, on each candidate host. What the origin was charged for. Whether each browser's own cache serves the same range again | A table of results in `docs/measurements`, and a decision note. This test waits on the owner to name the candidate hosts. It has no change of its own yet, does not hold up the exit of milestone 0, and must be done before milestone 2 |
 
@@ -289,7 +291,7 @@ The reviews raised these besides the ten blocking fixes. None stops the first ch
 | Matter | Where the design stands | Settled before |
 |---|---|---|
 | A layer that grows, at the size of a real world | The cook adds keys between those of the recipe. By the sums, a real history of ice would take more than a million pages, and too long to work out ([D-0023](decisions/0023-pages-and-grids-of-distances.md)) | Milestone 2 |
-| Pages that hold every date | The lists of tiles and the outlines of a map are cut by date ([D-0154](decisions/0154-the-lists-of-tiles-are-cut-by-date.md), [D-0150](decisions/0150-outlines-are-cut-by-dates.md)). The page of all the children of a thing holds the coarse look of each at every date, and still grows with their count (D-0023, [D-0032](decisions/0032-the-directory-cover-and-the-record.md)) | The exit of milestone 1, with version 1 of the contract |
+| Pages that hold every date | The lists of tiles and the outlines of a map are cut by date ([D-0154](decisions/0154-the-lists-of-tiles-are-cut-by-date.md), [D-0150](decisions/0150-outlines-are-cut-by-dates.md)). So is the coarse look of a map with a long history ([D-0155](decisions/0155-the-coarse-look-on-earlier-dates.md)). The page of all the children of a thing holds the outside of each, and still grows with their count (D-0023, [D-0032](decisions/0032-the-directory-cover-and-the-record.md)) | The exit of milestone 1, with version 1 of the contract |
 | The border of a tile | A grid of distances is 264 pixels across with its border, and the chip copies rows of 256 with less work (D-0023, [D-0063](decisions/0063-pixels-go-through-open-buffers.md)) | The exit of milestone 1, with version 1 of the contract |
 | What a new release writes again | Every release writes its whole directory anew, even where nothing has changed (D-0032) | The exit of milestone 1, with version 1 of the contract |
 | Names on the picture | The page draws at most 40 in milestone 1 | Milestone 2 |
@@ -299,7 +301,7 @@ The reviews raised these besides the ten blocking fixes. None stops the first ch
 | The proof of cover, at the size of a city | Each page is proved alone, and a parent checks that its children's proofs fit together | Milestone 4 |
 | A release, rights and doubt | A release names its data, its engine and its look. Every recipe states its rights. Doubt reaches the picture as a mark | Part 1c |
 | Looks as shaders | Each new look is new code for the chip. Cap them, build them ahead of need, and keep a plain look for each kind that is always ready | Part 1b |
-| The heading of a region, and the rule near a pole | One heading for each region, written in its recipe (assumed: question 12). A piece of ground holds one now (D-0100). The rule near a pole is not written | Part 1b |
+| The heading of a region, and the rule near a pole | One heading for each region, written in its recipe (assumed: question 12). A piece of ground holds one now, and it counts from the north of its middle, near a pole too (D-0100) | Part 1b |
 | Water near a coast | No kind covers it yet | Part 1b |
 | The broad colour of a town | The tiles of a town are made from its houses, and those round them from another source. In an earlier trial the town then showed as a square of another colour. Proposed: the coarse level owns the broad colour, and a finer one adds only what is finer | Part 1b |
 | Bodies with no ground | A black hole is a body with a look of its own | Milestone 3 |

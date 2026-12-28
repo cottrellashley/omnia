@@ -11,9 +11,11 @@ import type { Frame, Window } from '../../contract/view.ts';
  *
  * It is plain data. It can be saved as text, read again and drawn again, and two plans can be compared field by field.
  *
- * Every length in it is a share of the width of the view, so the short side of the picture is 1 however many pixels it
- * has. Every place is counted from the middle of the picture, so what lies near the middle keeps its place even in the
- * small numbers of the chip. With the ground in front, the middle is the place on the ground that lies under the eye.
+ * Every length in it is a share of the width of the picture at its middle, so its short side is 1 however many pixels it
+ * has. Every place is counted from that middle, so what lies near it keeps its place even in the small numbers of the
+ * chip. With the ground in front, the middle is the place on the ground that lies under the eye.
+ *
+ * Every place and every radius is told as it lies in space. The chip brings it into perspective, by `Eye.perspective`.
  */
 
 /** How far something lies from the middle of the picture as the eye sees it: to the right, up, and toward the eye. */
@@ -27,6 +29,10 @@ export interface Plan {
   readonly window: Window;
   /** The date that the picture shows. The page may tell it. The chip gets no date. */
   readonly date: ExactDate;
+  /**
+   * What the short side of the picture takes in at its middle, in metres. After a click it can be another one than that of
+   * the view, which counts at the chosen thing.
+   */
   readonly width: number;
   readonly chosen: Chosen;
   /** Where the eye stands. Nothing is drawn, and this is left out, while the chosen thing is not known. */
@@ -43,6 +49,8 @@ export interface Plan {
   readonly shadows: readonly Shadow[];
   /** The globes that are drawn from tiles: two at most, from the middle of the picture outward. */
   readonly globes: readonly Globe[];
+  /** How the ground lies where a piece of it is seen from close by, one for each of those pieces. */
+  readonly lands: readonly LandSeen[];
   /** What stands on the ground of the same balls: for each of them, all that lies on one plate, and all that lies on none. */
   readonly stays: readonly StaysSeen[];
   /** What the plan was made from, and what it draws. None of it may go out while the picture stands. */
@@ -89,6 +97,12 @@ export interface Eye {
   readonly from: Pair;
   /** How far the picture is turned to the left, in degrees, from where the north of that side is at the top. */
   readonly turned: number;
+  /**
+   * How many widths more the picture takes in for each width that one goes further off. The eye stands as many widths
+   * before the middle as this goes into 1. A place so far to the right, up and toward the eye is drawn at
+   * `[right, up] / (1 - perspective * toward)`, and is not drawn where the divisor is 0 or less. With 0 the picture is flat.
+   */
+  readonly perspective: number;
 }
 
 export interface Centre {
@@ -106,7 +120,7 @@ export interface Crossing {
   readonly gone: number;
 }
 
-/** How far the sign of a mark reaches from its middle, as a share of the width of the view. */
+/** How far the sign of a mark reaches from where its middle is drawn, as a share of the short side of the picture. */
 export const SIGN = 0.02;
 
 /** A thing in the picture. */
@@ -131,6 +145,8 @@ export interface ThingSeen {
   readonly sign: number;
   readonly rank: number;
   readonly ball?: Ball;
+  /** While only the mark of a body is drawn: what is seen of the body itself. A thing that is no body has none. */
+  readonly afar?: Afar;
   /** The styles in which the view marks it. */
   readonly marks: readonly string[];
 }
@@ -164,6 +180,9 @@ export interface Ball {
   readonly layers: readonly LookSeen[];
 }
 
+/** What is seen of a body from so far off that it is no more than a point: the colour of its look, and its light. */
+export type Afar = Pick<Ball, 'look' | 'from' | 'light'>;
+
 /** One layer on a ball, or what one plate carries in it, cut from the six faces of its globe. */
 export interface LookSeen extends LayerSeen {
   /** What each face shows, in the order of the faces. */
@@ -192,7 +211,12 @@ export interface Globe {
   readonly radius: number;
   /** The axes of its ground. */
   readonly axes: AxesSeen;
-  /** The layers that are shown, from the lowest up. Where none lies, the body itself shows. */
+  /**
+   * The land as it is seen from above, under all the layers. It is its own look, and beyond its shores the body itself
+   * shows. A grid of it is a page with a picture, and never `whole`.
+   */
+  readonly picture?: TiledLayer;
+  /** The layers that are shown, from the lowest up. Where none lies, the picture shows, or else the body itself. */
   readonly layers: readonly TiledLayer[];
 }
 
@@ -201,7 +225,10 @@ export interface TiledLayer extends LayerSeen {
   readonly level: number;
   /** The level in time that is read. The picture asks for the grids of this one. */
   readonly halved: number;
-  /** How many pixels of the picture one pixel of a tile is across, at the size at which colour is worked. */
+  /**
+   * How many pixels of the picture one pixel of a tile is across, where the globe lies nearest to the eye. They count at the
+   * size at which colour is worked, and as those of a picture 720 pixels high where that is higher.
+   */
   readonly stretched: number;
   /**
    * How much this level counts in colour and in light: from 0 as it comes in, up to 1 when its pixels are as large as
@@ -237,6 +264,46 @@ export interface Shown {
 
 /** A grid of a page, by its place in that page. Or no grid, where the layer covers the whole piece or none of it. */
 export type Grid = { readonly page: PageName; readonly grid: number } | 'whole' | 'nothing';
+
+/** A piece of ground with its heights. It is drawn as a net of even squares, tile by tile. */
+export interface LandSeen {
+  /** The thing that it belongs to, and the ball that it lies on. */
+  readonly of: Id;
+  readonly on: Id;
+  /** The axes that its tiles are cut along: those of the ground of the ball, turned with the plate that carries it. */
+  readonly axes: AxesSeen;
+  /** How far under the ball its lowest places lie. It is 0 where none lies lower. */
+  readonly under: number;
+  /** All of one level, from the middle of the picture outward. */
+  readonly tiles: readonly LandTile[];
+}
+
+/** One tile of a piece of ground. Its net has the corners at which `contract/heights.ts` gives the heights. */
+export interface LandTile {
+  readonly tile: Tile;
+  /** What is known of its heights. Without it the tile is drawn flat, because it is flat, or because no page is here yet. */
+  readonly heights?: {
+    readonly page: PageName;
+    /** Whose heights those are, where they are not those of the tile itself: a coarser one that lies over it. */
+    readonly over?: Tile;
+    /** How long one step of height is. */
+    readonly step: number;
+  };
+  /** How far the height that the page counts from lies from the middle of the ball. */
+  readonly radius: number;
+  /** The corner of the net that lies nearest to the middle of the picture, and where it is at that height. */
+  readonly near: Near;
+}
+
+/** A place in a tile, in whole steps from its left and its bottom, and where that lies in the picture. */
+export interface Near {
+  readonly across: number;
+  readonly up: number;
+  readonly at: Spot;
+}
+
+/** The line of an orbit ends close beside the eye: where the divisor of its perspective is less than this. */
+export const LINE_ENDS = 1 / 16;
 
 /**
  * What stands on the ground of a ball and comes and goes: all that one plate carries, or all that none does.
@@ -287,13 +354,15 @@ export interface StaysPageSeen {
    * A place in the tile, in whole steps of the page, and where it lies in the picture. It lies as near to the middle of
    * the picture as the tile does. All else in the page is worked out from here, so it is exact where it is seen.
    */
-  readonly near: { readonly across: number; readonly up: number; readonly at: Spot };
+  readonly near: Near;
 }
 
 /** The circle that a thing goes round on. */
 export interface OrbitSeen {
   readonly of: Id;
   readonly look: string;
+  /** What is seen from afar of the body that goes round on it, so that its line can have its colour. */
+  readonly afar?: Afar;
   /** Where the thing is on it. The rest of the circle is counted from here, so it is exact where the thing is. */
   readonly at: Spot;
   /** From the middle of the circle to the thing, and as far again the way it goes. Both are as long as the radius. */
@@ -308,6 +377,11 @@ export interface Lamp extends Light {
   readonly thing: Id;
   readonly at: Spot;
   readonly radius: number;
+  /**
+   * How much of the body itself is drawn, from 0 to 1. It gives its light all the same, but the glare round it goes with
+   * the body, as when that comes too near to the eye.
+   */
+  readonly shows: number;
 }
 
 /** A body that may stand between a lamp and another body in the picture. */
@@ -325,7 +399,10 @@ export interface Shadow {
 export interface RestsOn {
   /** The pages of the directory. */
   readonly directory: readonly PageAddress[];
-  /** The pages of content: the outsides, the tiles that are drawn, and what stands on the ground. */
+  /**
+   * The pages of content: the outsides, the coarse looks, the tiles that are drawn, the heights, and what stands on the
+   * ground.
+   */
   readonly pages: readonly PageName[];
 }
 
@@ -333,5 +410,8 @@ export interface RestsOn {
 export type Need =
   | { readonly directory: PageAddress }
   | { readonly outsides: PageName }
+  | { readonly looks: PageName }
   | { readonly tile: PageName; readonly bytes: number }
+  | { readonly picture: PageName; readonly bytes: number }
+  | { readonly heights: PageName; readonly bytes: number }
   | { readonly stays: PageName; readonly bytes: number };

@@ -113,18 +113,24 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
         '# s for #% of cold starts, within # MB': ['withinSeconds', 'forPercent', 'withinMB'],
       },
     ],
-    'Bytes a second while travelling, on a # Mbit/s line': [
+    'Bytes that are asked for while travelling': [
       'line.travelling',
       {
-        'on a # Mbit/s line': 'lineMbitPerSecond',
-        '# MB, and at most # MB over any # s': ['perSecondMB', 'burstMB', 'burstSeconds'],
+        'At most # MB over any # s': ['burstMB', 'burstSeconds'],
+        'which is # MB a second': 'perSecondMB',
+        'Up to # MB of them may come at once': 'atOnceMB',
       },
     ],
     'The first page of a thing just chosen': ['line.firstPage', { '# KiB or less': 'atMostKiB' }],
+    'A page with the coarse look of a map on earlier dates': ['line.looks', { '# KiB or less': 'atMostKiB' }],
     'A page with the outlines of a map': ['line.outlines', { '# KiB or less': 'atMostKiB' }],
     'A page of the directory, once it is unpacked': [
       'line.pageOfDirectory',
       { '# KiB or less': 'atMostKiB' },
+    ],
+    'Dates on which the light of all that lies in a thing is told': [
+      'line.lightByDate',
+      { '# or fewer': 'atMostDates' },
     ],
     'Requests in a row to reach any page': [
       'line.requests',
@@ -134,7 +140,7 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
       'line.directory',
       { 'a picture of # x #': ['widthPixels', 'heightPixels'], '# or fewer': 'atMostPages' },
     ],
-    'Pages of the directory that it needs for its tiles in all, over both levels that it mixes and all the plates in it':
+    'Pages of the directory that it needs for the tiles of each map, over both levels that it mixes and all the plates in the map':
       ['line.directoryInAll', { '# or fewer': 'atMostPages' }],
     'Pages of the directory that it needs besides, for what stands on the ground': [
       'line.directoryOfLives',
@@ -283,6 +289,14 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
         'is done at a #nd of that distance': 'topAtPartOf',
       },
     ],
+    'A sample of matter that opens in what it lies in': [
+      'pictures.sample',
+      { 'a width of # times its reach': 'opensAtReaches', 'hides all of that at # times': 'hidesAtReaches' },
+    ],
+    'The loop that samples of matter move on': [
+      'pictures.beat',
+      { '# s from one beat to the next': 'seconds' },
+    ],
     'What stands in front of the chosen thing': [
       'pictures.inFront',
       { 'whole up to # width of the picture in front': 'wholeTo', 'gone from # widths': 'goneFrom' },
@@ -305,6 +319,14 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
     'The sharpness of ground on a sharper screen': [
       'pictures.groundLevel',
       { 'a picture no more than # pixels high': 'atMostPixels' },
+    ],
+    'The tiles of one layer of a globe': [
+      'pictures.tilesOfLayer',
+      {
+        'At most # where the view is flat': 'flat',
+        '# where it has all of its depth': 'deep',
+        'than # x # pixels': ['widthPixels', 'heightPixels'],
+      },
     ],
     'A screen that can show more than # pictures a second': [
       'pictures.fastScreen',

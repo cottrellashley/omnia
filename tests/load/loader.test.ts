@@ -37,17 +37,30 @@ describe('what is asked for', () => {
     expect(named).toBeLessThan(80);
   });
 
-  test('while the view moves, it keeps to the bytes a second of the limits. At rest it uses the whole line', () => {
-    const one = new Rehearsal([100, 20]);
+  test('while the view moves, 8 MB come as fast as the line brings them, and no 20 s bring more than 48 MB', () => {
+    const one = new Rehearsal([1_000, 5]);
     one.isMoving = true;
-    one.wanted = pages(0, 1_000);
-    one.goOn(2_000);
-    const moving = one.sentIn(1_000, 2_000) * 24_000;
-    expect(moving).toBeGreaterThan(2.3e6);
-    expect(moving).toBeLessThan(2.5e6);
+    one.wanted = pages(0, 4_500);
+    one.goOn(45_000);
+    const cameIn = (from: number, seconds: number) => one.sentIn(from, from + 1_000 * seconds) * 0.024;
+    expect(cameIn(0, 1.5)).toBeGreaterThan(8);
+    const in20 = Array.from({ length: 251 }, (_, at) => cameIn(100 * at, 20));
+    expect(Math.max(...in20)).toBeLessThan(48.1);
+    expect(Math.min(...in20)).toBeGreaterThan(39);
+    // At rest it uses the whole line.
+    one.wanted = pages(5_000, 1_000);
     one.isMoving = false;
-    one.goOn(500);
-    expect(one.sentIn(2_100, 2_500) * 24_000).toBeGreaterThan(3e6);
+    one.goOn(2_000);
+    expect(cameIn(45_000, 2)).toBeCloseTo(24, 6);
+  });
+
+  test('what the fetchers have kept takes nothing of the bytes that may be asked for while the view moves', () => {
+    const one = new Rehearsal([1_000, 5]);
+    one.isMoving = true;
+    // They weigh three times as much as may come at once.
+    one.wanted = pages(0, 1_000);
+    for (const wanted of one.wanted) one.kept.add(keyOf(wanted));
+    expect(one.untilHeld()).toBeLessThan(2_500);
   });
 
   test.for([{ isMoving: true }, { isMoving: false }])(
@@ -77,19 +90,23 @@ describe('what is asked for', () => {
 
 describe('what is taken in', () => {
   test.for([
-    { isMoving: true, most: 2 ** 20 },
-    { isMoving: false, most: 2 ** 22 },
-  ])(
-    'no more than $most bytes go to the chip for one picture where isMoving is $isMoving',
-    ({ isMoving, most }) => {
-      const one = new Rehearsal([1_000, 10]);
-      one.isMoving = isMoving;
-      one.wanted = pages(0, 200);
-      one.goOn(3_000);
-      expect(one.held.size).toBe(200);
-      expect(Math.max(...one.pictures)).toBe(most);
+    { does: 'moves on a quick machine', isMoving: true, sending: 0.05, most: 2 ** 21 },
+    {
+      does: 'moves on a machine that needs all the time for 1 MiB',
+      isMoving: true,
+      sending: 0.25,
+      most: 2 ** 20,
     },
-  );
+    { does: 'rests, whatever the machine', isMoving: false, sending: 0.25, most: 2 ** 22 },
+  ])('no more than $most bytes go to the chip for one picture where the view $does', (row) => {
+    const one = new Rehearsal([1_000, 10]);
+    one.isMoving = row.isMoving;
+    one.sending = row.sending;
+    one.wanted = pages(0, 200);
+    one.goOn(3_000);
+    expect(one.held.size).toBe(200);
+    expect(Math.max(...one.pictures)).toBe(row.most);
+  });
 
   test('what is held changes between two pictures only', () => {
     const one = new Rehearsal();
@@ -263,6 +280,45 @@ describe('what fails', () => {
     one.isCut = false;
     one.untilHeld();
     expect(one.wanted.map((page) => one.loader.whyNot(page))).toEqual(Array(30).fill(undefined));
+  });
+
+  test('a line that brings nothing for a second is told of, until it brings something or nothing is missing', () => {
+    const one = new Rehearsal();
+    expect(one.loader.line).toBeUndefined();
+    one.wanted = pages(0, 5);
+    one.untilHeld();
+    expect(one.loader.line).toEqual({ line: 'sound' });
+    const dead = { line: 'dead', why: 'The line is cut.' };
+    one.isCut = true;
+    one.jumpTo(pages(5, 5));
+    one.goOn(900);
+    expect(one.loader.line).toBeUndefined();
+    one.goOn(200);
+    expect(one.loader.line).toEqual(dead);
+    // The view goes back to where all of it is here. Nobody waits for the line there.
+    one.jumpTo(pages(0, 5));
+    one.goOn(1_100);
+    expect(one.loader.line).toEqual({ line: 'sound' });
+    one.jumpTo(pages(5, 5));
+    one.goOn(1_100);
+    expect(one.loader.line).toEqual(dead);
+    one.isCut = false;
+    one.untilHeld();
+    expect(one.loader.line).toEqual({ line: 'sound' });
+  });
+
+  test('a line that falls silent is told of once a page is given up, and a kept page says nothing of the line', () => {
+    const one = new Rehearsal();
+    one.line.become(0, 60);
+    one.wanted = pages(0, 5);
+    one.goOn(9_900);
+    expect(one.loader.line).toBeUndefined();
+    one.goOn(200);
+    expect(one.loader.line).toMatchObject({ line: 'dead' });
+    one.kept.add('page 0');
+    one.goOn(2_000);
+    expect(one.held).toEqual(new Set(['page 0']));
+    expect(one.loader.line).toMatchObject({ line: 'dead' });
   });
 
   test('what never comes is given up, called back and asked for again. If it comes after all, nobody looks at it', () => {

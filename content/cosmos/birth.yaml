@@ -1,0 +1,587 @@
+# The birth of the inner planets: small worlds that ran into one another until a few were left, and the last blow of all, from
+# which the Moon came.
+#
+# Nobody knows the ways of these worlds. The ones here are an example of how it goes, from a run that followed 24 small worlds
+# round the young Sun for 45 million years. It says which two met, and when. Each goes round on the circle that it had on
+# average, because the contract knows no way round that changes with the date yet. So a small world vanishes from its own
+# circle on the day on which it falls into another. The weights are scaled so that Venus and the Earth end with their own.
+
+source: block:cosmos/run-of-small-worlds
+title: A run of 24 small worlds that go round the young Sun, worked out for Theory Space
+by: Theory Space
+licence: None has been chosen yet. It falls under whatever its owner chooses.
+credit: Theory Space
+
+---
+source: block:cosmos/great-impact-runs
+title: Immediate origin of the Moon as a post-impact satellite
+by: J. A. Kegerreis and others, in Astrophysical Journal Letters 937
+link: https://doi.org/10.3847/2041-8213/ac8d96
+licence: Facts. Only the numbers are used.
+credit: Kegerreis and others, 2022
+
+---
+source: block:cosmos/gas-of-the-disc
+title: History of the solar nebula from meteorite paleomagnetism
+by: B. P. Weiss, X.-N. Bai and R. R. Fu, in Science Advances 7
+link: https://doi.org/10.1126/sciadv.aba5967
+licence: Facts. Only the numbers are used.
+credit: Weiss, Bai and Fu, 2021
+
+---
+source: block:cosmos/giants-jump
+title: Dating the Solar System's giant planet orbital instability using enstatite meteorites
+by: C. Avdellidou and others, in Science 384
+link: https://doi.org/10.1126/science.adg8092
+licence: Facts. Only the numbers are used.
+credit: Avdellidou and others, 2024
+
+---
+thing: block:cosmos/small-world-1
+names:
+  - { name: A small world, language: en }
+life: { start: -4566000000, end: -4563430000 }
+parent: block:cosmos/solar-system
+place:
+  orbit:
+    radius: 239360000000
+    period: 739.2269 days
+    zero: "-4566000000-07-02 00:00"
+    lean: { by: 0.5, toward: 40 }
+becomes: block:cosmos/small-world-9
+rank: 40
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+part: body
+of: block:cosmos/small-world-1
+phases:
+  - { radius: 2.86e6, look: molten, material: rock, state: molten }
+  - { date: -4565000000, takes: 500000 years, radius: 2.86e6, look: bare rock, material: rock }
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+thing: block:cosmos/small-world-2
+names:
+  - { name: A small world, language: en }
+life: { start: -4566000000, end: -4563426000 }
+parent: block:cosmos/solar-system
+place:
+  orbit:
+    radius: 158570000000
+    period: 398.6177 days
+    zero: "-4566000000-07-02 00:00"
+    lean: { by: 0.3, toward: 110 }
+becomes: block:cosmos/earth
+rank: 40
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+part: body
+of: block:cosmos/small-world-2
+phases:
+  - { radius: 2.67e6, look: molten, material: rock, state: molten }
+  - { date: -4565000000, takes: 500000 years, radius: 2.67e6, look: bare rock, material: rock }
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+thing: block:cosmos/small-world-3
+names:
+  - { name: A small world, language: en }
+life: { start: -4566000000, end: -4563402000 }
+parent: block:cosmos/solar-system
+place:
+  orbit:
+    radius: 129100000000
+    period: 292.8289 days
+    zero: "-4566000000-07-02 00:00"
+    lean: { by: 0.3, toward: -60 }
+becomes: block:cosmos/small-world-8
+rank: 40
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+part: body
+of: block:cosmos/small-world-3
+phases:
+  - { radius: 3.12e6, look: molten, material: rock, state: molten }
+  - { date: -4565000000, takes: 500000 years, radius: 3.12e6, look: bare rock, material: rock }
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+thing: block:cosmos/small-world-4
+names:
+  - { name: A small world, language: en }
+life: { start: -4566000000, end: -4563384000 }
+parent: block:cosmos/solar-system
+place:
+  orbit:
+    radius: 105020000000
+    period: 214.8342 days
+    zero: "-4566000000-07-02 00:00"
+    lean: { by: 0.6, toward: 15 }
+becomes: block:cosmos/venus
+rank: 40
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+part: body
+of: block:cosmos/small-world-4
+phases:
+  - { radius: 2.75e6, look: molten, material: rock, state: molten }
+  - { date: -4565000000, takes: 500000 years, radius: 2.75e6, look: bare rock, material: rock }
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+thing: block:cosmos/small-world-5
+names:
+  - { name: A small world, language: en }
+life: { start: -4566000000, end: -4563372000 }
+parent: block:cosmos/solar-system
+place:
+  orbit:
+    radius: 172040000000
+    period: 450.4479 days
+    zero: "-4566000000-07-02 00:00"
+    lean: { by: 0.5, toward: 170 }
+becomes: block:cosmos/small-world-13
+rank: 40
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+part: body
+of: block:cosmos/small-world-5
+phases:
+  - { radius: 3.09e6, look: molten, material: rock, state: molten }
+  - { date: -4565000000, takes: 500000 years, radius: 3.09e6, look: bare rock, material: rock }
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+thing: block:cosmos/small-world-6
+names:
+  - { name: A small world, language: en }
+life: { start: -4566000000, end: -4563082000 }
+parent: block:cosmos/solar-system
+place:
+  orbit:
+    radius: 276760000000
+    period: 919.0844 days
+    zero: "-4566000000-07-02 00:00"
+    lean: { by: 1.2, toward: -130 }
+becomes: block:cosmos/small-world-9
+rank: 40
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+part: body
+of: block:cosmos/small-world-6
+phases:
+  - { radius: 2.71e6, look: molten, material: rock, state: molten }
+  - { date: -4565000000, takes: 500000 years, radius: 2.71e6, look: bare rock, material: rock }
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+thing: block:cosmos/small-world-7
+names:
+  - { name: A small world, language: en }
+life: { start: -4566000000, end: -4563029000 }
+parent: block:cosmos/solar-system
+place:
+  orbit:
+    radius: 175030000000
+    period: 462.2496 days
+    zero: "-4566000000-07-02 00:00"
+    lean: { by: 1.8, toward: 75 }
+becomes: block:cosmos/earth
+rank: 40
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+part: body
+of: block:cosmos/small-world-7
+phases:
+  - { radius: 3.3e6, look: molten, material: rock, state: molten }
+  - { date: -4565000000, takes: 500000 years, radius: 3.3e6, look: bare rock, material: rock }
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+thing: block:cosmos/small-world-8
+names:
+  - { name: A small world, language: en }
+life: { start: -4566000000, end: -4561831000 }
+parent: block:cosmos/solar-system
+place:
+  orbit:
+    radius: 136730000000
+    period: 319.1663 days
+    zero: "-4566000000-07-02 00:00"
+    lean: { by: 1.8, toward: -15 }
+becomes: block:cosmos/earth
+rank: 40
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+part: body
+of: block:cosmos/small-world-8
+phases:
+  - { radius: 3.27e6, look: molten, material: rock, state: molten }
+  - { date: -4565000000, takes: 500000 years, radius: 3.27e6, look: bare rock, material: rock }
+  - { date: -4563402000, takes: 1 day, radius: 3.88e6, look: molten, material: rock, state: molten }
+  - { date: -4563352000, takes: 200000 years, radius: 3.88e6, look: bare rock, material: rock }
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+thing: block:cosmos/small-world-9
+names:
+  - { name: A small world, language: en }
+life: { start: -4566000000, end: -4557704000 }
+parent: block:cosmos/solar-system
+place:
+  orbit:
+    radius: 213920000000
+    period: 624.5998 days
+    zero: "-4566000000-07-02 00:00"
+    lean: { by: 2.5, toward: 140 }
+becomes: block:cosmos/small-world-13
+rank: 40
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+part: body
+of: block:cosmos/small-world-9
+phases:
+  - { radius: 3.02e6, look: molten, material: rock, state: molten }
+  - { date: -4565000000, takes: 500000 years, radius: 3.02e6, look: bare rock, material: rock }
+  - { date: -4563430000, takes: 1 day, radius: 3.58e6, look: molten, material: rock, state: molten }
+  - { date: -4563380000, takes: 200000 years, radius: 3.58e6, look: bare rock, material: rock }
+  - { date: -4563082000, takes: 1 day, radius: 3.91e6, look: molten, material: rock, state: molten }
+  - { date: -4563032000, takes: 200000 years, radius: 3.91e6, look: bare rock, material: rock }
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+thing: block:cosmos/small-world-10
+names:
+  - { name: A small world, language: en }
+life: { start: -4566000000, end: -4562823000 }
+parent: block:cosmos/solar-system
+place:
+  orbit:
+    radius: 119680000000
+    period: 261.3562 days
+    zero: "-4566000000-07-02 00:00"
+    lean: { by: 2.5, toward: -95 }
+becomes: block:cosmos/venus
+rank: 40
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+part: body
+of: block:cosmos/small-world-10
+phases:
+  - { radius: 2.64e6, look: molten, material: rock, state: molten }
+  - { date: -4565000000, takes: 500000 years, radius: 2.64e6, look: bare rock, material: rock }
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+thing: block:cosmos/small-world-11
+names:
+  - { name: A small world, language: en }
+life: { start: -4566000000, end: -4562706000 }
+parent: block:cosmos/solar-system
+place:
+  orbit:
+    radius: 117140000000
+    period: 253.0699 days
+    zero: "-4566000000-07-02 00:00"
+    lean: { by: 2.2, toward: 60 }
+becomes: block:cosmos/venus
+rank: 40
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+part: body
+of: block:cosmos/small-world-11
+phases:
+  - { radius: 2.84e6, look: molten, material: rock, state: molten }
+  - { date: -4565000000, takes: 500000 years, radius: 2.84e6, look: bare rock, material: rock }
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+thing: block:cosmos/small-world-12
+names:
+  - { name: A small world, language: en }
+life: { start: -4566000000, end: -4560776000 }
+parent: block:cosmos/solar-system
+place:
+  orbit:
+    radius: 190590000000
+    period: 525.2329 days
+    zero: "-4566000000-07-02 00:00"
+    lean: { by: 4, toward: -170 }
+becomes: block:cosmos/small-world-13
+rank: 40
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+part: body
+of: block:cosmos/small-world-12
+phases:
+  - { radius: 2.71e6, look: molten, material: rock, state: molten }
+  - { date: -4565000000, takes: 500000 years, radius: 2.71e6, look: bare rock, material: rock }
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+thing: block:cosmos/small-world-13
+names:
+  - { name: A small world, language: en }
+life: { start: -4566000000, end: -4550166000 }
+parent: block:cosmos/solar-system
+place:
+  orbit:
+    radius: 181010000000
+    period: 486.1562 days
+    zero: "-4566000000-07-02 00:00"
+    lean: { by: 2.5, toward: 25 }
+becomes: block:cosmos/earth
+rank: 40
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+part: body
+of: block:cosmos/small-world-13
+phases:
+  - { radius: 3.27e6, look: molten, material: rock, state: molten }
+  - { date: -4565000000, takes: 500000 years, radius: 3.27e6, look: bare rock, material: rock }
+  - { date: -4563372000, takes: 1 day, radius: 3.87e6, look: molten, material: rock, state: molten }
+  - { date: -4563322000, takes: 200000 years, radius: 3.87e6, look: bare rock, material: rock }
+  - { date: -4560776000, takes: 1 day, radius: 4.15e6, look: molten, material: rock, state: molten }
+  - { date: -4560726000, takes: 200000 years, radius: 4.15e6, look: bare rock, material: rock }
+  - { date: -4557704000, takes: 1 day, radius: 4.9e6, look: molten, material: rock, state: molten }
+  - { date: -4557654000, takes: 200000 years, radius: 4.9e6, look: bare rock, material: rock }
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+thing: block:cosmos/small-world-14
+names:
+  - { name: A small world, language: en }
+life: { start: -4566000000, end: -4560010000 }
+parent: block:cosmos/solar-system
+place:
+  orbit:
+    radius: 123420000000
+    period: 273.7025 days
+    zero: "-4566000000-07-02 00:00"
+    lean: { by: 4.4, toward: 100 }
+becomes: block:cosmos/earth
+rank: 40
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+part: body
+of: block:cosmos/small-world-14
+phases:
+  - { radius: 3e6, look: molten, material: rock, state: molten }
+  - { date: -4565000000, takes: 500000 years, radius: 3e6, look: bare rock, material: rock }
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+thing: block:cosmos/small-world-15
+names:
+  - { name: A small world, language: en }
+life: { start: -4566000000, end: -4548310000 }
+parent: block:cosmos/solar-system
+place:
+  orbit:
+    radius: 252820000000
+    period: 802.4682 days
+    zero: "-4566000000-07-02 00:00"
+    lean: { by: 4.6, toward: -40 }
+becomes: block:cosmos/venus
+rank: 40
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+part: body
+of: block:cosmos/small-world-15
+phases:
+  - { radius: 3e6, look: molten, material: rock, state: molten }
+  - { date: -4565000000, takes: 500000 years, radius: 3e6, look: bare rock, material: rock }
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+thing: block:cosmos/small-world-16
+names:
+  - { name: A small world, language: en }
+life: { start: -4566000000, end: -4540966000 }
+parent: block:cosmos/solar-system
+place:
+  orbit:
+    radius: 194480000000
+    period: 541.3932 days
+    zero: "-4566000000-07-02 00:00"
+    lean: { by: 4.7, toward: 0 }
+becomes: block:cosmos/earth
+rank: 40
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+part: body
+of: block:cosmos/small-world-16
+phases:
+  - { radius: 3.2e6, look: molten, material: rock, state: molten }
+  - { date: -4565000000, takes: 500000 years, radius: 3.2e6, look: bare rock, material: rock }
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+# It goes round as far from the Sun as the Earth does, on a circle that leans against the Earth's. The two circles cross, and
+# on the day of the impact both worlds come to one crossing. It falls into the Earth and is never seen to stop.
+thing: block:cosmos/theia
+names:
+  - { name: Theia, language: en }
+life:
+  start: { year: -4566000000, doubt: 1000000 }
+  end: { from: -4530000000, to: -4430000000, best: "-4519000000-06-01 12:00" }
+parent: block:cosmos/solar-system
+place:
+  orbit:
+    radius: 149602500000
+    period: 366.7173925 days
+    zero: "-4519000001-07-22 20:19:25"
+    lean: { by: 8, toward: 38.889486 }
+becomes: block:cosmos/earth
+rank: 80
+evidence:
+  - { source: block:cosmos/moons-age, sure: disputed }
+  - { source: block:cosmos/omnia, sure: example, facts: [place] }
+
+---
+part: body
+of: block:cosmos/theia
+phases:
+  - { radius: 2.8e6, look: molten, material: rock, state: molten }
+  - { date: -4565000000, takes: 2000000 years, radius: 3.6e6, look: bare rock, material: rock }
+  - date: { from: -4530000000, to: -4430000000, best: "-4519000000-06-01 11:00" }
+    takes: 50 minutes
+    radius: 3.6e6
+    look: molten
+    material: rock
+    state: molten
+evidence: [{ source: block:cosmos/great-impact-runs, sure: disputed }]
+
+---
+part: lines
+name: ways of the small worlds
+of: block:cosmos/solar-system
+lines:
+  - { track: block:cosmos/small-world-1, look: orbit }
+  - { track: block:cosmos/small-world-2, look: orbit }
+  - { track: block:cosmos/small-world-3, look: orbit }
+  - { track: block:cosmos/small-world-4, look: orbit }
+  - { track: block:cosmos/small-world-5, look: orbit }
+  - { track: block:cosmos/small-world-6, look: orbit }
+  - { track: block:cosmos/small-world-7, look: orbit }
+  - { track: block:cosmos/small-world-8, look: orbit }
+  - { track: block:cosmos/small-world-9, look: orbit }
+  - { track: block:cosmos/small-world-10, look: orbit }
+  - { track: block:cosmos/small-world-11, look: orbit }
+  - { track: block:cosmos/small-world-12, look: orbit }
+  - { track: block:cosmos/small-world-13, look: orbit }
+  - { track: block:cosmos/small-world-14, look: orbit }
+  - { track: block:cosmos/small-world-15, look: orbit }
+  - { track: block:cosmos/small-world-16, look: orbit }
+  - { track: block:cosmos/theia, look: orbit }
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+happening: block:cosmos/great-impact
+names:
+  - { name: The great impact, language: en }
+life:
+  start: { from: -4530000000, to: -4430000000, best: "-4519000000-06-01 11:22" }
+  end: { from: -4530000000, to: -4430000000, best: "-4519000000-06-03 12:00" }
+where: { thing: block:cosmos/earth }
+rank: 90
+clock: { name: after the impact, tick: 1 }
+begins: [block:cosmos/moon]
+ends: [block:cosmos/theia]
+evidence:
+  - { source: block:cosmos/great-impact-runs, sure: disputed }
+  - { source: block:cosmos/moons-age, sure: disputed, facts: [life] }
+
+---
+descent: block:cosmos/small-world-9
+from:
+  - { thing: block:cosmos/small-world-1 }
+  - { thing: block:cosmos/small-world-6 }
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+descent: block:cosmos/earth
+from:
+  - { thing: block:cosmos/small-world-2 }
+  - { thing: block:cosmos/small-world-7 }
+  - { thing: block:cosmos/small-world-8 }
+  - { thing: block:cosmos/small-world-13 }
+  - { thing: block:cosmos/small-world-14 }
+  - { thing: block:cosmos/small-world-16 }
+  - { thing: block:cosmos/theia }
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+descent: block:cosmos/small-world-8
+from:
+  - { thing: block:cosmos/small-world-3 }
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+descent: block:cosmos/venus
+from:
+  - { thing: block:cosmos/small-world-4 }
+  - { thing: block:cosmos/small-world-10 }
+  - { thing: block:cosmos/small-world-11 }
+  - { thing: block:cosmos/small-world-15 }
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+descent: block:cosmos/small-world-13
+from:
+  - { thing: block:cosmos/small-world-5 }
+  - { thing: block:cosmos/small-world-9 }
+  - { thing: block:cosmos/small-world-12 }
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+descent: block:cosmos/moon
+from:
+  - { thing: block:cosmos/theia }
+  - { thing: block:cosmos/earth }
+evidence: [{ source: block:cosmos/great-impact-runs, sure: disputed }]
+
+---
+happening: block:cosmos/oldest-solids
+names:
+  - { name: The first solid grains, language: en }
+life: { start: { year: -4567300000, doubt: 160000 }, end: { year: -4567000000, doubt: 160000 } }
+where: { thing: block:cosmos/solar-system }
+rank: 60
+evidence: [{ source: block:cosmos/first-solids, sure: measured }]
+
+---
+happening: block:cosmos/gas-goes
+names:
+  - { name: The gas of the disc goes, language: en }
+life: { start: { year: -4563800000, doubt: 600000 }, end: { year: -4562400000, doubt: 600000 } }
+where: { thing: block:cosmos/solar-system }
+rank: 55
+evidence: [{ source: block:cosmos/gas-of-the-disc, sure: measured }]
+
+---
+happening: block:cosmos/giants-break-step
+names:
+  - { name: The giant planets break step, language: en }
+life:
+  start: { from: -4560000000, to: -4467000000, best: -4507300000 }
+  end: { from: -4560000000, to: -4466000000, best: -4506300000 }
+where: { thing: block:cosmos/solar-system }
+rank: 55
+evidence: [{ source: block:cosmos/giants-jump, sure: disputed }]

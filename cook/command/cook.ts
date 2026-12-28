@@ -1,7 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { FaultInFile } from '../../contract/fit/records.ts';
 import type { World } from '../../contract/world.ts';
 import { CannotCook } from '../cannot.ts';
+import { looksInTheKit } from '../looks.ts';
 import { faultsIn } from '../prove.ts';
 import { cookWorld } from '../release.ts';
 import { type Shelf, shelfIn, writeWhole } from '../shelf.ts';
@@ -9,7 +11,7 @@ import { thisCook } from '../version.ts';
 import { bytesInWords, inShort } from '../words.ts';
 import { gatherCrew } from '../work/crew.ts';
 import { type CookRecord, changesSince, reachedFrom } from '../work/record.ts';
-import { worldAsked } from './recipes.ts';
+import { told, worldAsked } from './recipes.ts';
 import { counted, describedBy, inColumns, notCooked, notMadeYet } from './summary.ts';
 
 /** How many of the pictures that nobody has made yet are named one by one. */
@@ -21,15 +23,26 @@ export type Say = (line: string) => void;
 /**
  * Cooks the recipes of a world into pages, proves them, and leaves them in the folder of the release. Whatever an
  * earlier cook has left there is used again where it still holds. It answers whether all went well.
+ *
+ * A look that the kit does not have is told, and does not stop it. The recipes and the kit are written side by side, and
+ * a world with some grey ground is better than no world.
  */
 export async function cook(given: readonly string[], cooked: string, say: Say): Promise<boolean> {
-  const asked = worldAsked('cook', given);
+  const strange: FaultInFile[] = [];
+  const asked = worldAsked('cook', given, (records) => {
+    strange.push(...looksInTheKit(records));
+    return [];
+  });
   if ('fault' in asked) {
     say(asked.fault);
     return false;
   }
   const { world, folder } = asked;
   say(`The recipes in ${folder} are sound. ${describedBy(world)}\n`);
+  if (strange.length > 0) {
+    const names = strange.length === 1 ? 'one look' : `${strange.length} looks`;
+    say(`They name ${names} that the kit does not have. They are cooked all the same.\n\n${told(strange)}\n`);
+  }
   const own = join(cooked, world.release.name);
   const [shelf, path] = [shelfIn(join(own, 'pages')), join(own, 'record.json')];
   const before = existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as CookRecord) : undefined;
@@ -52,7 +65,7 @@ export async function cook(given: readonly string[], cooked: string, say: Say): 
   for (const line of ['', ...pagesOf(record, shelf)]) say(line);
   if (before) say(`\n${sinceLast(before, record)}`);
   say(
-    '\nOn every date and at every width there is a true picture, a plain "nothing here", or a plain "not made yet".',
+    '\nOn every date and at every width there is a true picture, a labelled diagram, a plain "nothing here", or a plain "not made yet".',
   );
   for (const line of notMadeYet(world, MOST_DEBTS)) say(line);
   say(`\nNo page holds these yet: ${notCooked(world).join('; ')}.`);
@@ -81,14 +94,18 @@ function timed(stage: string, seconds: number): string {
 const SORTS: Readonly<Record<CookRecord['makings'][number]['sort'], string>> = {
   tile: 'Tiles of maps',
   heights: 'Tiles of heights',
+  picture: 'Tiles of pictures',
   outsides: 'What a thing holds of those in it',
+  looks: 'Coarse looks of maps, on earlier dates',
   outlines: 'Outlines of maps, whole',
   stays: 'What stands on the ground',
+  specimen: 'Specimens',
   root: 'The directory: its root',
   thing: 'The directory: things',
   tiles: 'The directory: tiles',
   lives: 'The directory: what stands on the ground',
   cover: 'The directory: what the zoom shows',
+  material: 'Ways down into materials',
   times: 'The directory: times',
   names: 'The directory: names',
 };

@@ -1,12 +1,21 @@
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import type { TileEntry } from '../../contract/directory.ts';
-import { OWN_BYTES } from '../../contract/lives.ts';
+import { type LivesEntry, OWN_BYTES, type StaysPage } from '../../contract/lives.ts';
+import { nameAt } from '../../contract/pages.ts';
 import type { Direction } from '../../contract/tiles.ts';
+import { calendarOf } from '../../contract/time/calendar.ts';
+import { addSpan, spanBetween } from '../../contract/time/dates.ts';
+import type { DateWithDoubt } from '../../contract/time/given.ts';
 import type { World } from '../../contract/world.ts';
 import { CannotCook } from '../../cook/cannot.ts';
 import { pageTooLarge } from '../../cook/directory/heavy.ts';
 import type { Standing, Stands } from '../../cook/lives/standing.ts';
-import { cooked, smallWorld } from './cooked.ts';
+import { directoryPage } from '../../cook/page.ts';
+import { faultsIn } from '../../cook/prove.ts';
+import { cooked, copyOf, entriesAt, smallWorld } from './cooked.ts';
+import { shareOf, tileAt } from './on-cube.ts';
+import { cookedLives } from './stays.ts';
+import { dateOf, wayTo } from './town.ts';
 
 const of = 'block:small/globe';
 const release = 'small';
@@ -46,28 +55,63 @@ test('a page for tiles that is too large is told with its place, and with what e
   ]);
 });
 
-test('a page for what stands on the ground that is too large is told with its place, and with how many pages it names', () => {
+describe('a page for what stands on the ground that is too large', () => {
   const tile = { face: 1, level: 9, x: 300, y: 12 };
-  const date = { day: 0, nanoseconds: 0 };
-  const named = {
-    page: 'a'.repeat(32),
-    bytes: 100,
-    tile,
-    heights: [0, 1],
-    dates: { from: date, to: date },
-    largest: 1,
-    models: [],
-  } as const;
-  const entry = {
-    pages: Array.from({ length: 1100 }, () => named),
-    heights: [0, 1],
-    below: [false, false, false, false],
-  } as const;
-  const address = { release, holds: 'lives', of, part: 'none', tile, piece: 0 } as const;
-  expect(pageTooLarge({ address, entries: [entry] }, MOST)).toBeUndefined();
-  expect(pageTooLarge({ address, entries: [entry] }, TOO_MUCH)).toBe(
-    'The directory takes 300.0 KiB, unpacked, for what stands on "block:small/globe" in tile 300, 12 of face 1 at level 9. One page of it may take no more than 256 KiB.\nIt names 1,100 pages of what stands there. Put fewer things there, or let more of them share a model.',
-  );
+  const on = (day: number) => ({ day, nanoseconds: 0 });
+  /** So many pages of stays that serve some days, each with copies of so many models. */
+  const pagesOf = (many: number, models: number, from = 0, to = 10): StaysPage[] => {
+    const model = { page: 'b'.repeat(32), bytes: 100 };
+    const page = {
+      page: 'a'.repeat(32),
+      bytes: 100,
+      tile,
+      heights: [0, 1],
+      dates: { from: on(from), to: on(to) },
+      largest: 1,
+      reach: 1,
+      models: Array.from({ length: models }, () => model),
+    } as const;
+    return Array.from({ length: many }, () => page);
+  };
+  const { value: calendar } = calendarOf({ name: 'gregorian', dayZero: '1900-01-01' });
+  const saidOf = (...pages: readonly StaysPage[]) => {
+    const entry = { pages, heights: [0, 1], below: [false, false, false, false] } as const;
+    const address = { release, holds: 'lives', of, part: 'none', tile, piece: 0 } as const;
+    expect(pageTooLarge({ address, entries: [entry] }, MOST, calendar)).toBeUndefined();
+    return pageTooLarge({ address, entries: [entry] }, TOO_MUCH, calendar)?.split('\n') ?? [];
+  };
+
+  test('is told with its place, with the date on which most stands there, and with what the models take', () => {
+    const [first, second, third, ...more] = saidOf(...pagesOf(100, 20), ...pagesOf(200, 20, 4, 5));
+    expect(first).toBe(
+      'The directory takes 300.0 KiB, unpacked, for what stands on "block:small/globe" in tile 300, 12 of face 1 at level 9. One page of it may take no more than 256 KiB.',
+    );
+    // The side looks toward longitude 90. The middle of the tile lies 7.8 degrees to the right on it, and 42.8 down.
+    expect(second).toBe(
+      'Most stands there on 1900-01-05 00:00:00, round longitude 97.82227, latitude -42.53581. For that date alone it names 300 pages of what stands there. That takes 393.3 KiB, of which 328.4 KiB are the names of models.',
+    );
+    expect(third).toBe(
+      'The dates are cut until each page has room, and one date cannot be cut. Let more of what stands there share a model, or put fewer things there on that date.',
+    );
+    expect(more).toEqual([]);
+  });
+
+  test('is not told to share its models where that would not help', () => {
+    const [, second, third] = saidOf(...pagesOf(1_500, 0));
+    expect(second).toContain('it names 1,500 pages of what stands there.');
+    expect(third).toBe(
+      'The dates are cut until each page has room, and one date cannot be cut. Put fewer things there on that date, or put them further apart.',
+    );
+  });
+
+  test('is told to wait for another one where it has room for any one date', () => {
+    const days = Array.from({ length: 10 }, (_, day) => pagesOf(150, 0, day, day + 1));
+    const [, second, third] = saidOf(...days.flat());
+    expect(second).toContain('it names 150 pages of what stands there.');
+    expect(third).toBe(
+      'So this page has room for one date. The dates are cut for all tiles together, and another tile of this body still takes too much on one date. Mend that one first.',
+    );
+  });
 });
 
 test('any other page that is too large is told by what it holds', () => {
@@ -107,6 +151,7 @@ test('nothing is cooked where the directory of what stands on the ground is too 
       height: 0,
       life: { start: { date: world.release.start, doubt } },
       size: 10,
+      reach: 12,
       sure: 'made up',
       own: new Uint8Array(OWN_BYTES),
       model: { page: at.toString(16).padStart(32, 'f'), bytes: 100 },
@@ -117,7 +162,109 @@ test('nothing is cooked where the directory of what stands on the ground is too 
   };
   const said = await cooked(world, undefined, undefined, stands).catch((error: Error) => error);
   expect(said).toBeInstanceOf(CannotCook);
-  expect((said as Error).message).toContain('unpacked, for what stands on "block:small/globe" in tile ');
+  const { message } = said as Error;
+  expect(message).toContain('unpacked, for what stands on "block:small/globe" in tile ');
+  expect(message).toMatch(
+    /Most stands there on [-\d]+ [:\d]+, round longitude 0(\.\d+)?, latitude 0(\.\d+)?\. For that/,
+  );
+  expect(message).toContain(
+    'Let more of what stands there share a model, or put fewer things there on that date.',
+  );
+});
+
+describe('a busy town with many models', { timeout: 60_000 }, () => {
+  const doubt = { days: 0, nanoseconds: 0 };
+  /** 250 things close together, each with a model of its own. The group says when they are there, and how large they are. */
+  const groupOf = (group: number, year: number, years: number, size: number): Standing[] => {
+    const start = { date: dateOf(year), doubt };
+    const end = { date: dateOf(year + years), doubt };
+    return Array.from({ length: 250 }, (_, at): Standing => {
+      return {
+        way: wayTo([at % 20, Math.floor(at / 20)]),
+        facing: [0, 0, 1],
+        height: 0,
+        life: { start, end },
+        size,
+        reach: size,
+        sure: 'made up',
+        own: new Uint8Array(OWN_BYTES),
+        model: { page: (group * 250 + at).toString(16).padStart(32, 'f'), bytes: 100 },
+      };
+    });
+  };
+  /** The directory of a town: its largest page, what is wrong with it, its pieces, and the pages that it names. */
+  const directoryOf = async (standing: readonly Standing[]) => {
+    const { directory, outside } = await cookedLives(standing);
+    const pages = await Promise.all(
+      directory.map(async (page) => ({ page, unpacked: (await directoryPage(page)).unpacked })),
+    );
+    return {
+      largest: Math.max(...pages.map(({ unpacked }) => unpacked)),
+      faults: pages.flatMap(({ page, unpacked }) => pageTooLarge(page, unpacked) ?? []),
+      pieces: outside.pieces.length,
+      named: new Map(
+        (directory as readonly { entries: readonly LivesEntry[] }[]).flatMap(({ entries }) => {
+          return entries.flatMap(({ pages }) => pages.map((page) => [page.page, page] as const));
+        }),
+      ),
+    };
+  };
+
+  test('is cut by date until its directory has room, and is cooked', async () => {
+    const markets = Array.from({ length: 40 }, (_, year) => groupOf(year, 1_900 + year, 0.9, 3));
+    const { largest, faults, pieces, named } = await directoryOf(markets.flat());
+    expect(faults).toEqual([]);
+    expect(largest).toBeLessThanOrEqual(MOST);
+    expect(pieces).toBeGreaterThan(1);
+    // Its pages are few, and each of them has many models. In one piece they would take far more than there is room for.
+    expect(named.size).toBeLessThan(200);
+    expect(JSON.stringify([...named.values()]).length).toBeGreaterThan(1.5 * MOST);
+  });
+
+  test('is not proved where a page of the directory is gone, whichever piece of the dates it speaks of', async () => {
+    const world = smallWorld();
+    const later = spanBetween(dateOf(2_000), world.release.present);
+    const moved = ({ date }: DateWithDoubt) => ({ date: addSpan(date, later), doubt });
+    const standing = Array.from({ length: 20 }, (_, year) => groupOf(year, 1_970 + year, 0.9, 3))
+      .flat()
+      .map(({ life: { start, end }, ...one }): Standing => {
+        return { ...one, life: { start: moved(start), ...(end && { end: moved(end) }) } };
+      });
+    const carried = { of, radius: 1e6, plate: 'none', standing };
+    const stands: Stands = (_, on) => (on === of ? [{ value: carried, from: ['a town'] }] : []);
+    const whole = await cooked(world, undefined, undefined, stands);
+    const [entry] = await entriesAt(whole.directory, { holds: 'thing', of });
+    const outside = entry?.way.find(({ id }) => id === of)?.lives?.[0];
+    if (!outside) throw new Error('No outside tells of the town.');
+    const { pieces, coarsest } = outside;
+    expect(pieces.length).toBeGreaterThan(1);
+    const tile = tileAt(shareOf((standing[0] as Standing).way), coarsest);
+    for (const piece of pieces.keys()) {
+      const name = await nameAt({ release, holds: 'lives', of, part: 'none', tile, piece });
+      const shelf = copyOf(whole.shelf);
+      shelf.take(name);
+      expect(await faultsIn(world, shelf, stands)).toContain(
+        `The directory leads to page ${name}, and there is none.`,
+      );
+    }
+  });
+
+  test('is refused only where one date alone takes too much', async () => {
+    const [sizes, lengths] = [[3, 6, 12, 24, 48, 96] as const, [1_000, 10_000, 100_000, 1_000_000] as const];
+    const outcomes: string[] = [];
+    // The more of the town is there on all of the dates, the less a cut by date can do for it.
+    for (let always = 12; always <= 21; always += 1) {
+      const there = Array.from({ length: always }, (_, group) => {
+        const years = lengths[Math.floor(group / sizes.length)] as number;
+        return groupOf(group, 1_990 - years, years, sizes[group % sizes.length] as number);
+      });
+      const comes = Array.from({ length: 4 }, (_, year) => groupOf(100 + year, 1_900 + 8 * year, 0.9, 3));
+      const { faults, pieces } = await directoryOf([...there, ...comes].flat());
+      if (faults.length > 0) expect(faults.join()).toContain('and one date cannot be cut.');
+      outcomes.push(faults.length > 0 ? 'refused' : pieces > 1 ? 'cut' : 'whole');
+    }
+    expect([...new Set(outcomes)]).toEqual(['whole', 'cut', 'refused']);
+  });
 });
 
 function toward(...[x, y, z]: Direction): Direction {

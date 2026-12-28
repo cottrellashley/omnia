@@ -1,0 +1,52 @@
+# Where Omnia is slowest
+
+One command takes Omnia along its whole way, from the largest view to a wall and through all of time, and says how it felt. This page keeps the worst places that it found, worst first. A place leaves the page once it is under the bar.
+
+## The bar
+
+The owner called the globe of 28 December 2026 "very nice and smooth". Every part of the way is held to that, in the numbers of [limits.md](limits.md).
+
+| What a person feels | The bar |
+|---|---|
+| From one picture to the next | 20 ms or less for 99 of 100, and none above 33.4 ms |
+| The first picture of the page | 3 s or less, within 1.5 MB |
+| After a jump, in place or in time | A true picture within 1 s |
+| The engine's own thread, for one picture | 2 ms or less in the middle |
+| What is held on the chip | 512 MiB or less |
+
+## The worst places now
+
+None of these numbers is a measure in the sense of [limits.md](limits.md), because the owner's MacBook Pro is not one of the two measure laptops. They say where to look. All are from 28 December 2026, in Chrome 159 on that MacBook Pro (M4 Pro, 20 cores for graphics, screen 3024 x 1964, on the mains).
+
+| Where | What is slow | Why | Who mends it |
+|---|---|---|---|
+| The real Earth with its pictures from above, zooming at 3.3 doublings a second between 8,000 km and 30 km | The picture is coarse. On the way out nearly every picture from 33 km to 8,400 km lacks a tile, and 42% of all. On the way in it is 32%, and it was 47% | On the way in only a strip at the edge is missing, for a sixth of a second. On the way out the engine let too few tiles in, which [D-0165](decisions/0165-a-zoom-out-that-stays-sharp.md) mends. And a tile takes too long to unpack | The thread that keeps this page |
+
+**Under the bar everywhere else.** The pages that are public, engine `05900f3`, with the real Solar System and the first real Earth:
+
+| What a person feels | The number |
+|---|---|
+| From one picture to the next | 16.7 ms in the middle, 19.4 ms or less for 99 of 100. The longest gap was 26.7 ms, and no picture was left out, from 9 × 10¹⁰ light-years down to 1 m and back |
+| The first picture of the page | 0.34 s, and sharp after 0.47 s, within 0.25 MB |
+| After a jump, in place or in time | 21 ms or less, 15 jumps |
+| Time running at five widths, from an hour to 100 million years a second | The same as standing in one place |
+| The engine's own thread, for one picture | 2.0 ms in the middle of the dearest leg |
+| The chip, for one picture | 5.1 ms in the middle at the dearest width, 2,100 km |
+| Held on the chip | 216 MiB |
+
+**What nobody knows yet:** how any of this feels on a slower laptop. An M1 is estimated to be about four times slower than this chip. At the dearest width it would need about 20 ms for a picture as large as this screen, where 13.5 ms is the limit. Then the engine draws fewer pixels ([D-0164](decisions/0164-how-pixels-give-way.md)). A real one has to say so.
+
+## How it is read
+
+`npm run ride` builds the pages, serves them on this machine and opens them in its Chrome, in a window of its own. It turns the wheel at 3.3 doublings a second, jumps to dates and by links, and lets time run at five widths. It takes about four minutes, and nobody should touch the window meanwhile. The engine knows nothing of it.
+
+| Words after it | What they do |
+|---|---|
+| `-- --cooked cooked/sample` | Rides through another world, from the folder that the cook made |
+| `-- --at https://omnia-zeta-six.vercel.app` | Rides the public pages |
+| `-- --into <file>` | Keeps the numbers as a file |
+| `-- --trace <file>` | Chrome writes down what each of its threads did on the way down, and the longest pieces of work are told. That leg is slower for it |
+| `-- --short` | A few seconds of the way |
+| `-- --software` | On the software chip, for a machine without a graphics chip. Only bytes and counts mean something there |
+
+Three things to know when reading the tables. "Chip" is the time from handing a picture over until it is done, and a chip with little to do is slow to start, so it is 10 to 50% too long. "Left out" counts pictures that had their time and were never drawn. A window that lies behind others can get fewer pictures from the system.

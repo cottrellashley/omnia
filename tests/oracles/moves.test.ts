@@ -7,10 +7,10 @@ import type { World } from '../../contract/world.ts';
 import { randomWholes } from '../random.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { aboutAt } from './about.ts';
-import { ALONG_Y, DAY, expectOver, HAND, midnight, near, noon, viewOf } from './by-hand.ts';
+import { ALONG_Y, DAY, expectOver, HAND, inFlat, midnight, near, noon, viewOf } from './by-hand.ts';
 import { bodyUnder, comeTo } from './ground.ts';
 import { clicked, dated, dragged, ran, slid, zoomed } from './moves.ts';
-import { type Picture, pictureOf, seenAt } from './picture.ts';
+import { drawnAt, type Picture, pictureOf, seenAt } from './picture.ts';
 import { frameOf, groundAxes, groundOf, joinOf, lookingFrom, middleOf, sideFrom, turnedLeft } from './pin.ts';
 import { toNumber } from './precise.ts';
 import { inDegrees, side } from './sides.ts';
@@ -33,15 +33,15 @@ function leftBy(degrees: number, across: number): Pair {
 
 test('on the way in, the middle goes from what lies round a thing to the thing, and the top to its own up', () => {
   const at = (width: number) => pictureOf(HAND, viewOf('planet', width));
-  expectSeen(at(400), 400, { star: [0, 0], planet: [0.25, 0] });
+  expectSeen(at(400), { star: [0, 0], planet: [0.25, 0] });
   // The middle is halfway there, 50 m from both. The picture has begun to turn, by a quarter turn in all.
   const [half, close] = [90 * TURNED[200], 90 * TURNED[100]];
-  expectSeen(at(200), 200, { star: leftBy(half, -0.25), planet: leftBy(half, 0.25) });
-  expectSeen(at(100), 100, { star: leftBy(close, -1), planet: [0, 0] });
+  expectSeen(at(200), { star: leftBy(half, -0.25), planet: leftBy(half, 0.25) });
+  expectSeen(at(100), { star: leftBy(close, -1), planet: [0, 0] });
   // At a 32nd of the distance the planet's up is at the top. It points away from the star.
-  expectSeen(at(3.125), 3.125, { star: [0, -32], planet: [0, 0] });
+  expectSeen(at(3.125), { star: [0, -32], planet: [0, 0] });
   // Far out it is the middle of all.
-  expectSeen(at(4_000), 4_000, { all: [0, 0], star: [0.25, 0] });
+  expectSeen(at(4_000), { all: [0, 0], star: [0.25, 0] });
 });
 
 test('the top comes to the up of a thing before its ground comes in front, however large its ball is', () => {
@@ -88,10 +88,10 @@ test('an up that points right at the eye turns nothing, however the last digits 
 
 test('what lies round a thing is never behind it on the way in', () => {
   const at = (name: string, width: number) => pictureOf(HAND, viewOf(name, width));
-  expectSeen(at('outer', 4_000), 4_000, { all: [0, 0] });
+  expectSeen(at('outer', 4_000), { all: [0, 0] });
   // Halfway in to the outer, the near is halfway in as well, though its own way begins at 1,200 m.
-  expectSeen(at('outer', 2_000), 2_000, { outer: [0.075, 0.25], near: [0.075, -0.25] });
-  expectSeen(at('outer', 1_000), 1_000, { outer: [0, 0] });
+  expectSeen(at('outer', 2_000), { outer: [0.075, 0.25], near: [0.075, -0.25] });
+  expectSeen(at('outer', 1_000), { outer: [0, 0] });
   // The core has no way in of its own, and its up comes to the top together with that of the globe.
   const top = (width: number) => at('globe', width).eye[1].map(toNumber);
   const toTheRight = (degrees: number) => near([Math.sin(degrees * DEGREE), 0, Math.cos(degrees * DEGREE)]);
@@ -112,50 +112,56 @@ test('the top turns without a jump where two ways in overlap', () => {
   expect(Math.max(...turns.map(Math.abs))).toBeLessThan((1.51 * 190) / 7 / 64);
 });
 
-test('a click moves nothing, and what it leaves over wears off on the way in and on the way out', () => {
-  const view = clicked(HAND, viewOf('star', 200), 'block:hand/planet');
-  expectSeen(pictureOf(HAND, view), 200, { star: [0, 0], planet: [0.5, 0] });
-  // The view is on its way to a middle halfway between the two, in a picture that has begun to turn.
-  const turned = -90 * TURNED[200];
-  expect(view).toEqual(near({ ...viewOf('planet', 200), away: { since: 200, by: [0.25, 0, 0], turned } }));
+test(
+  'a click moves nothing, and what it leaves over wears off on the way in and on the way out',
+  inFlat(() => {
+    const view = clicked(HAND, viewOf('star', 200), 'block:hand/planet');
+    expectSeen(pictureOf(HAND, view), { star: [0, 0], planet: [0.5, 0] });
+    // The view is on its way to a middle halfway between the two, in a picture that has begun to turn.
+    const turned = -90 * TURNED[200];
+    expect(view).toEqual(near({ ...viewOf('planet', 200), away: { since: 200, by: [0.25, 0, 0], turned } }));
 
-  // One doubling is a quarter of the four that it takes. By then 5 parts of 32 are gone.
-  const left = 27 / 32;
-  const further = pictureOf(HAND, zoomed(HAND, view, 100));
-  expectSeen(further, 100, { planet: [0.25 * left, 0] });
-  // The top has gone from the star's up toward the planet's, which lies a quarter turn to the right of it.
-  const top = (90 * TURNED[100] + left * turned) * DEGREE;
-  expect(further.eye[1].map(toNumber)).toEqual(near([Math.sin(top), 0, Math.cos(top)]));
-  // On the way out, what is left stays as long as it is, so in the picture it shrinks by half as well.
-  expectSeen(pictureOf(HAND, zoomed(HAND, view, 400)), 400, { star: [0.125 * left, 0] });
+    // One doubling is a quarter of the four that it takes. By then 5 parts of 32 are gone.
+    const left = 27 / 32;
+    const further = pictureOf(HAND, zoomed(HAND, view, 100));
+    expectSeen(further, { planet: [0.25 * left, 0] });
+    // The top has gone from the star's up toward the planet's, which lies a quarter turn to the right of it.
+    const top = (90 * TURNED[100] + left * turned) * DEGREE;
+    expect(further.eye[1].map(toNumber)).toEqual(near([Math.sin(top), 0, Math.cos(top)]));
+    // On the way out, what is left stays as long as it is, so in the picture it shrinks by half as well.
+    expectSeen(pictureOf(HAND, zoomed(HAND, view, 400)), { star: [0.125 * left, 0] });
 
-  // At a 16th and at 16 times the view is what it would be if it had been opened there, and it has forgotten the click.
-  for (const width of [200 / 16, 200 * 16]) {
-    const { away, ...rest } = zoomed(HAND, view, width);
-    expect(away).toBeUndefined();
-    expect(rest).toEqual(near(viewOf('planet', width)));
-    expect(zoomed(HAND, rest, 200)).toEqual(near(viewOf('planet', 200)));
-  }
-});
+    // At a 16th and at 16 times the view is what it would be if it had been opened there, and it has forgotten the click.
+    for (const width of [200 / 16, 200 * 16]) {
+      const { away, ...rest } = zoomed(HAND, view, width);
+      expect(away).toBeUndefined();
+      expect(rest).toEqual(near(viewOf('planet', width)));
+      expect(zoomed(HAND, rest, 200)).toEqual(near(viewOf('planet', 200)));
+    }
+  }),
+);
 
-test('after a drag, the place that was in the middle is still there, however far behind it the chosen thing lies', () => {
-  const view = clicked(HAND, viewOf('star', 200), 'block:hand/behind');
-  expect(view.away?.by).toEqual(near([0.1, 0, -25]));
-  for (const side of [
-    [-90, 0],
-    [-60, 30],
-    [100, -80],
-  ] as const) {
-    const after = dragged(HAND, view, 'block:hand/star', side);
-    expect(after.angles.stars).toEqual(near(side));
-    expect(placeIn(pictureOf(HAND, after), 200, 'star')).toEqual(near([0, 0, 0]));
-  }
-  // With nothing left over, a drag leaves nothing over. The other pairs wait for the way back.
-  const waiting = { stars: ALONG_Y, ground: [10, 20] } as const;
-  expect(dragged(HAND, viewOf('star', 200, waiting), 'block:hand/star', [-60, 30])).toEqual(
-    near(viewOf('star', 200, { ...waiting, stars: [-60, 30] })),
-  );
-});
+test(
+  'after a drag, the place that was in the middle is still there, however far behind it the chosen thing lies',
+  inFlat(() => {
+    const view = clicked(HAND, viewOf('star', 200), 'block:hand/behind');
+    expect(view.away?.by).toEqual(near([0.1, 0, -25]));
+    for (const side of [
+      [-90, 0],
+      [-60, 30],
+      [100, -80],
+    ] as const) {
+      const after = dragged(HAND, view, 'block:hand/star', side);
+      expect(after.angles.stars).toEqual(near(side));
+      expect(placeIn(pictureOf(HAND, after), 'star')).toEqual(near([0, 0, 0]));
+    }
+    // With nothing left over, a drag leaves nothing over. The other pairs wait for the way back.
+    const waiting = { stars: ALONG_Y, ground: [10, 20] } as const;
+    expect(dragged(HAND, viewOf('star', 200, waiting), 'block:hand/star', [-60, 30])).toEqual(
+      near(viewOf('star', 200, { ...waiting, stars: [-60, 30] })),
+    );
+  }),
+);
 
 test('in a drag all that is seen turns as one, and where the widths would turn the top otherwise is left over', () => {
   // The eye stands on the level of the star. From there the planet's up is seen a quarter turn to the right of the
@@ -186,18 +192,21 @@ test('a drag turns the top with all the rest, where the shorter way round become
   expect(dragged(HAND, after, 'block:hand/planet', [179, 45])).toEqual(near(before));
 });
 
-test('a click on something nearer to the eye says how much nearer, whichever frame comes in front', () => {
-  // The eye stands on the far side of the planet, on the line from the star through it. At the last width the ground of
-  // the planet is in front, and the place on it under the eye is what comes to the middle.
-  for (const [width, nearer] of [
-    [400, 0],
-    [100, 1],
-    [1, 100.05],
-  ] as const) {
-    const { away } = clicked(HAND, viewOf('star', width, { stars: [0, 0] }), 'block:hand/planet');
-    expect(away?.by ?? [0, 0, 0]).toEqual(near([0, 0, nearer]));
-  }
-});
+test(
+  'a click on something nearer to the eye says how much nearer, whichever frame comes in front',
+  inFlat(() => {
+    // The eye stands on the far side of the planet, on the line from the star through it. At the last width the ground of
+    // the planet is in front, and the place on it under the eye is what comes to the middle.
+    for (const [width, nearer] of [
+      [400, 0],
+      [100, 1],
+      [1, 100.05],
+    ] as const) {
+      const { away } = clicked(HAND, viewOf('star', width, { stars: [0, 0] }), 'block:hand/planet');
+      expect(away?.by ?? [0, 0, 0]).toEqual(near([0, 0, nearer]));
+    }
+  }),
+);
 
 test('the middle of the picture rises to the surface of a ball, whichever frame is in front', () => {
   // The ball of the young is 0.1 m on the first days, with no ground. On day 9 it is 0.15 m, and halfway to one.
@@ -208,7 +217,7 @@ test('the middle of the picture rises to the surface of a ball, whichever frame 
   ] as const) {
     const high = (width: number) => {
       const view = viewOf('young', width, { stars: ALONG_Y }, { date: midnight(day) });
-      const [, , nearer] = seenAt(pictureOf(HAND, view), width, middleOf(HAND, view.chosen, view.date));
+      const [, , nearer] = seenAt(pictureOf(HAND, view), middleOf(HAND, view.chosen, view.date));
       return -nearer * width;
     };
     // Half a doubling is half of the way.
@@ -266,7 +275,7 @@ test('a view with no pair for the ground stays over the same place as the date m
 test('something on the ground comes to the middle at once when its ground comes, and goes at once when that goes', () => {
   // On the first of January there is no ground yet, and the planet stands in for the town.
   const before = viewOf('town', 1, { stars: ALONG_Y }, { date: noon(0) });
-  expectSeen(pictureOf(HAND, before), 1, { planet: [0, 0] });
+  expectSeen(pictureOf(HAND, before), { planet: [0, 0] });
   const after = dated(HAND, before, noon(1));
   expectOver(after, [40, 20]);
   // The pair for the ground is written down as it comes, and the pair of the stars waits.
@@ -416,7 +425,7 @@ test('a pin lets go of its place at a drag, at a click and at the join, and take
 test('something that a plate carries keeps its place in the picture after a click, while time runs', () => {
   const view = clicked(HAND, viewOf('planet', 1, { stars: ALONG_Y, ground: [0, 0] }), 'block:hand/village');
   // The pole of the plate is the north pole, so nothing turns in the picture either.
-  const seen = (at: View) => seenAt(pictureOf(HAND, at), 1, middleOf(HAND, 'block:hand/village', at.date));
+  const seen = (at: View) => seenAt(pictureOf(HAND, at), middleOf(HAND, 'block:hand/village', at.date));
   for (const date of [noon(1), midnight(3), midnight(9), midnight(200)]) {
     expect(seen(dated(HAND, view, date))).toEqual(near(seen(view)));
   }
@@ -435,7 +444,7 @@ test('a drag on the ground brings another place under the eye, and with nothing 
   const before = pictureOf(HAND, { ...view, away });
   const after = pictureOf(HAND, slid(HAND, { ...view, away }, [30, 10]));
   const globe = middleOf(HAND, 'block:hand/planet', DAY);
-  expect(seenAt(after, 1, globe)).toEqual(near(seenAt(before, 1, globe)));
+  expect(seenAt(after, globe)).toEqual(near(seenAt(before, globe)));
   const north = turnedLeft(
     lookingFrom(groundAxes(HAND, 'block:hand/planet', DAY), side([30, 10])),
     (40 * 27) / 32,
@@ -610,7 +619,7 @@ test('in the first tiny world, a town on a plate keeps its distance from the mid
   const world = tinyWorld('one');
   const [home, town] = ['block:one/home', 'block:one/town'];
   const distance = (view: View) => {
-    const [right, up] = seenAt(pictureOf(world, view), view.width, middleOf(world, town, view.date));
+    const [right, up] = seenAt(pictureOf(world, view), middleOf(world, town, view.date));
     return Math.hypot(right, up);
   };
   const date = midnight(world.release.present.day - 1);
@@ -639,14 +648,11 @@ describe.for(WORLDS)('tiny world %s', (name) => {
     for (const { view, id } of clicks) {
       const after = clicked(world, view, id);
       const place = middleOf(world, id, view.date);
-      const fromMiddle = (at: View) => {
-        const [right, up] = seenAt(pictureOf(world, at), at.width, place);
-        return Math.hypot(right, up);
-      };
+      const fromMiddle = (at: View) => Math.hypot(...(drawnAt(pictureOf(world, at), place) ?? [9]));
       const atFirst = fromMiddle(after);
       // As the middle leaves what lies round a thing, the thing is for a moment up to 0.3 widths further out.
       for (let step = 1; step <= 4; step += 1) {
-        const on = zoomed(world, after, view.width * 2 ** -step);
+        const on = zoomed(world, after, after.width * 2 ** -step);
         expect(fromMiddle(on)).toBeLessThan(atFirst + 0.3);
       }
       expect(fromMiddle(zoomed(world, after, 1))).toBeLessThan(1e-9);
@@ -795,17 +801,13 @@ describe.for(WORLDS)('tiny world %s', (name) => {
   });
 });
 
-function placeIn(picture: Picture, width: number, name: string) {
-  return seenAt(picture, width, middleOf(HAND, `block:hand/${name}`, DAY));
+function placeIn(picture: Picture, name: string) {
+  return seenAt(picture, middleOf(HAND, `block:hand/${name}`, DAY));
 }
 
-function expectSeen(
-  picture: Picture,
-  width: number,
-  places: Readonly<Record<string, readonly number[]>>,
-): void {
+function expectSeen(picture: Picture, places: Readonly<Record<string, readonly number[]>>): void {
   for (const [name, place] of Object.entries(places)) {
-    expect(placeIn(picture, width, name).slice(0, 2)).toEqual(near(place));
+    expect(placeIn(picture, name).slice(0, 2)).toEqual(near(place));
   }
 }
 

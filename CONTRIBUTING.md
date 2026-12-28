@@ -16,7 +16,7 @@ npm run verify
 
 It runs every check and prints one line for each. A line that says `FAIL` is followed by what is wrong, where, and what to do. A change is ready when every line says `ok` on a clean copy.
 
-GitHub runs the same command on every pull request, and on `main`. There it is split into five shares, each on a machine of its own, so its answer comes after the longest of them. `npm run verify brain` runs one share alone, and `tools/verify/shares.ts` says what is in each.
+GitHub runs the same command on every pull request, and on `main`. There it is split into seven shares, each on a machine of its own, so its answer comes after the longest of them. `npm run verify brain` runs one share alone, and `tools/verify/shares.ts` says what is in each.
 
 These commands help on the way.
 
@@ -31,7 +31,8 @@ These commands help on the way.
 | `npm run journey -- <recipes> <survey> apps/omnia/matter` | Cooks a [local journey](#from-a-survey-to-a-material) with its survey and materials |
 | `npm run visit -- <name> [port]` | Builds and serves a local copy of the app with that release |
 | `npm run pages` | Serves the pages of the repository to your own browser, on your own graphics chip. The lit ball is then at `http://127.0.0.1:5173/tests/gpu/ball/index.html`, and the rig at `http://127.0.0.1:5173/apps/rig/index.html` |
-| `npm run build` | Builds the pages that are published into `dist/`, and cooks both tiny worlds beside them, as the host does at every merge into `main` |
+| `npm run build` | Builds the pages that are published into `dist/`, and cooks the worlds beside them, as the host does at every merge into `main`: our own universe out of `content/cosmos`, as soon as it is there, and both tiny worlds. If one of them cannot be cooked, the build says why and goes on with the others |
+| `npm run ride` | Takes Omnia from the whole universe to a wall in your own Chrome, and says where it is slow. [slowest.md](docs/slowest.md) tells how to read it |
 | `npm run numbers -- <file>` | Reads a file of numbers from the rig, and says which limits it holds and which it misses |
 
 A file of tests is named like `tests/oracles/pin.test.ts`, and one that draws like `tests/gpu/ball.chip.test.ts`. Under any other name its tests would never run, so the command refuses it. It also refuses a test that is skipped or still to be written.
@@ -66,6 +67,19 @@ GitHub draws the same pictures on every pull request, so its answer is there eve
 ## Recipes
 
 The two tiny worlds in `tests/worlds` are made of recipes, and show each sort of record in use. `tests/contract/bad` holds the wrong ones. Each stands under a comment that says what is wrong with it, and the message that it must get is written at the end of the line at fault. A new rule for recipes comes with such an example.
+
+Recipes that several worlds share lie in a folder of their own. A world names such a folder in the recipe of its release, by the way to it from the top of the repository: `with: [content/matter]`. Everything that reads the recipes of the world then reads those beside them, as if they lay in its own folder. So no two of them may describe the same thing or the same material.
+
+## The real map of a planet
+
+`tools/bodies` turns the open maps of whole planets and moons into recipes. It gives each the colours that an eye would see, and lays it out in sheets, as the recipe of a [map with a picture](docs/decisions/0172-the-ground-as-seen-from-above.md) wants them. It is written in Python. The top of `tools/bodies/bodies.py` says what it needs, and where the raw maps lie.
+
+```
+python tools/bodies/bodies.py /path/to/raw content/cosmos mars --look /path/for/small/pictures
+npm run fold -- content/cosmos
+```
+
+The second command folds every drawn sheet of a world into one file that is about a tenth as heavy, and writes its name into the recipe. Commit those. The drawn PNG files stay on your machine, and git leaves them out. Each map stays in the history of the repository for good, so look at it from near and far before you commit it. `python tools/bodies/test_bodies.py` tests the tool, and the one command does not.
 
 ## A real place out of open map data
 
@@ -106,7 +120,7 @@ Only buildings change here. The streets, heights and water are one map for all d
 
 ### From a survey to a material
 
-This local trial needs three inputs. Keep the map, its recipes, the survey and the cooked release out of Git. The public build ships only the two tiny worlds.
+This local trial needs three inputs. Keep the map, its recipes, the survey and the cooked release out of Git. The public build ships only what lies in `content/`, and the two tiny worlds.
 
 1. **Recipes.** Give one town on a body, with a ground, building styles and a register of years as above. Use a Gregorian calendar. Choose a release name of letters, digits, underscores or hyphens. Here the release is called `sample`.
 2. **Survey.** Give north-up images in longitude and latitude, from the whole globe down to the town. Put `manifest.json` beside them. Give the centre of the town as longitude then latitude, each image's bounds in degrees, its width (`span`) in metres and its credit. Use local filenames ending in `.jpg`, `.jpeg`, `.png` or `.webp`. This example shows the order and fields for a made-up town on the equator. Add intermediate levels so each closer image can take over while the previous one is still sharp.
@@ -144,7 +158,11 @@ The hosted EOX tiles in the private trial use the provider's [non-commercial ser
 
 **Optional cloud cover.** A global `clouds.jpg` can carry cloud opacity from black to white. Give its source and credit in `clouds.json`. The view from orbit uses the same composite at each date.
 
-**Optional street reference.** Beside the survey put `streets.json` with `{"span":2400,"credit":"Example street plan"}` and a north-up `streets.png` centred on the town. The span is in metres. Red marks streets, green marks pavements and blue marks paint. This layer serves all dates.
+**Optional coasts.** Put `land.json` with `{"span":50000,"credit":"Example sources for both masks"}` beside the survey. Supply both `land.png` covering the globe in longitude and latitude and `harbour.png` covering a square centred on the town. Use north up, white for land and black for water. The span gives the side of the local square in metres. These give the modern coast. The [dated survey](#dated-city-and-aerial-views) can supply earlier shores. Without the masks the app estimates water from colour.
+
+**Optional roads seen from above.** Where local data allows, give `avenues.json` with `{"span":50000,"credit":"Example road map"}` and a matching `avenues.png`. Use a north-up square centred on the town, with the span in metres. Brighter greys mark stronger roads. This pattern serves the illustrated styles at aerial scale.
+
+**Optional street reference.** Beside the survey put `streets.json` with `{"span":2400,"credit":"Example street plan"}` and a north-up `streets.png` centred on the town. The span is in metres. Red marks streets, green marks pavements and blue marks paint. This image describes the present street layout. A dated survey can change which streets are visible.
 
 ```sh
 npm run journey -- /path/to/recipes /path/to/survey apps/omnia/matter
@@ -154,6 +172,41 @@ npm run visit -- sample
 Open `http://127.0.0.1:41877/omnia/?journey=sample` in Chrome with WebGL 2 and worker support. To use another port, give its number after `sample`. Run the first command again when the inputs change, then restart the second.
 
 **Try the same date two ways.** Drag the globe, zoom over another region and set a year. Use the marker or the return button, then choose Buildings. Open Engine and read the count at that year and scale. Move the slider away and back. Once settled, the count should agree. Click a wall or roof and choose Material. Reload and check the same asset appears. The automated trial runs on both tiny worlds with `npm test -- tests/omnia/journey.chip.test.ts`. See [D-0107](docs/decisions/0107-from-survey-to-material.md).
+
+### Choose a theme
+
+In a prepared journey, open **Settings > Theme**. Choose Survey (`survey`), Ink & wash (`ink`), Sunbeam (`sunbeam`), Diorama (`diorama`) or Nocturne (`nocturne`). The theme applies across the whole journey. Choose **Aerial** between City and Buildings for a closer look at the street pattern.
+
+Choosing a theme in Settings saves it in that browser for the same origin (scheme, host and port). A link with `#style=<id>` takes precedence when opened. For example, `http://127.0.0.1:41877/omnia/?journey=sample#style=ink` opens Ink & wash and leaves your saved preference intact. Older links keep the theme previously shown on the right. Without a valid link theme or saved choice, the journey opens in Sunbeam.
+
+### Dated City and Aerial views
+
+The local journey can show the same building through time from above and at street scale. The town needs one patch with at least one cooked page of stays. The build finds their names in the cook's record. Keep those buildings out of the surrounding roof map. The [worker](docs/decisions/0109-the-city-through-time.md) sends the app their outlines from the packed records and makes faces when the eye comes close.
+
+To enable the dated survey, add `growth.json` to the survey folder before running `npm run journey`. Include the roads seen from above, and supply each layer below as a PNG with a JSON file of the same name. Use north-up squares centred on the town. Give each JSON file a positive `span` in metres, `center` as longitude then latitude, and a `credit`. The growth, road and crossing maps must cover the same square. Roof and river maps may have smaller extents. Use linear 8-bit channels. Keep the integer years intact when resizing or serving the files.
+
+| Layer | What to supply |
+|---|---|
+| `growth` | Give the integer years `first` and `last`, with `first` earlier. In red, 0 means no urban growth, 1 means the first year and 255 the last. Intermediate values divide that range evenly. Green and blue give the present shares of built land and tree cover from 0 to 255. |
+| `spans` | Give an integer `offset` in years. A greyscale value of 0 leaves the road under the ordinary growth rule. A positive value plus the offset gives the opening year of a crossing. Cover the whole width of that crossing on the road map. |
+| `roofs` | Use red times 256 plus green for the first year. For an unknown start use the year of observation. Blue from 1 to 255 gives a stable tone. Use zero in all three channels off the roofs. The centre may also be given in `meta.center`. An optional `cut` reserves the rectangle covered by packed plans. Give west, south, east and north in metres, centred on the town. |
+| `rivers` (optional) | Each channel gives land cover from 0 for water to 255 for land. Red is the modern shore, green the early estimate and blue the intermediate estimate. The artist chooses these shapes. The renderer blends them during the growth interval. |
+
+**Optional harbour.** A separate `harbour.json` gives examples of shipping routes and working waterfronts. Keep `harbour.png` for the modern coast if you use the optional coast masks. In the JSON, positions are pairs of east and north offsets in metres from the town centre. Each route follows a `line` of at least two points. The number of boats increases from `since` up to `density`. Each port places up to `count` piers along the segment between `from` and `to`. The vector `out` points toward the water. Give a reference `length` in metres. Piers appear in stages beginning at `since` and disappear at `until`. A given year always produces the same traffic. Here is a made-up example.
+
+```json
+{
+  "credit": "Example harbour",
+  "routes": [{ "line": [[-800, -400], [-720, 470]], "since": 1800, "density": 3 }],
+  "ports": [
+    { "from": [-550, -200], "to": [-550, 300], "out": [-1, 0], "length": 80, "count": 4, "since": 1810, "until": 1970 }
+  ]
+}
+```
+
+**Try the local New York release.** Choose **City**, open **Engine** and set 1900. Once the six building pages arrive, **2D plans** shows 238 footprints. Move to **Aerial** and try 2026, when the count is 374. Return to 1900 and check the count again. The count covers only the packed sample. The outer roofs appear in the picture without entering the count. Choose **Buildings** to see faces at that same date. An early year with few records is a good way to check what remains unknown.
+
+The optional files and the local New York release stay outside Git. The public tests use small made-up inputs. Run `npm test -- tests/act/preload.test.ts tests/omnia/journey.chip.test.ts` for the two passes over a page and the return to the same year.
 
 ## The pages of the tiny worlds
 

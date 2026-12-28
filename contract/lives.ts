@@ -6,6 +6,7 @@ import { andThen, list, number, optional, type Reader, record, refuse } from './
 import { FINEST, pixelAt, type Tile, tile } from './tiles.ts';
 import {
   type ExactDate,
+  inSeconds,
   NANOSECONDS_A_SECOND,
   SECONDS_A_DAY,
   type Span,
@@ -18,7 +19,8 @@ import type { Notches } from './time/notches.ts';
  * What stands on the ground comes and goes.
  *
  * One thing that stands at one place, from its start to its end, is a stay. A house is one stay, and the house that is
- * built in its place is another. A stay is a copy of a model, or it has a shape of its own.
+ * built in its place is another. A stay is a copy of a model, or it has a shape of its own. What covers the ground close by
+ * is told in the same way: a park is a stay, and so is a stretch of a street.
  *
  * A page holds up to 512 stays with the exact dates of them all. Whoever holds it can show any date that it serves, and
  * the chip knows to the nanosecond who is there. The pages are cut by the size of the stays, by how long they last, by
@@ -74,11 +76,12 @@ export interface LivesEntry {
 }
 
 /**
- * What stands beside a tile can be seen over it. The eye leans back by 45 degrees at most, so the top of a stay lies over
- * ground that is as far away as the stay is high, and no side of it is longer than its size. So a stay is counted among
- * those of a tile where it stands no further from it than so many times its own size.
+ * What stands beside a tile can be seen over it. The eye leans back by 45 degrees at most, so a part that lies so many
+ * metres high is seen over ground that is as many metres away. A part of a stay lies to the side of its place and over it,
+ * and both together are no more than the root of 2 times as far as the part itself. So a stay is counted among those of a
+ * tile where it stands no further from it than so many times its own reach.
  */
-export const REACH = 2;
+export const REACH = 1.5;
 
 /** What the directory says of one page of stays. */
 export interface StaysPage extends PageLink {
@@ -90,6 +93,8 @@ export interface StaysPage extends PageLink {
   readonly dates: Stretch;
   /** The size of the largest of its stays, in metres. In a picture where that is too small to be seen, nobody needs it. */
   readonly largest: number;
+  /** No part of any of its stays lies further from its own place than this, in metres. */
+  readonly reach: number;
   /** How long the longest of its stays lasts. Left out where one of them has no end. */
   readonly longest?: Span;
   /** The models that its stays are copies of, so that they can be asked for together with it. */
@@ -112,6 +117,7 @@ const staysPage = record<StaysPage>({
   heights,
   dates: stretch,
   largest: metres,
+  reach: metres,
   longest: optional(exactSpan),
   models: list(pageLink, 0),
 });
@@ -135,7 +141,7 @@ export const livesEntry: Reader<LivesEntry> = record<LivesEntry>({
 /**
  * The level of the tiles that a stay is kept under, by its size in metres: the finest one on which it is no larger than a
  * pixel. So its tile is 256 to 512 times as wide as it is, and each level keeps what is up to twice as large as what the
- * next finer one keeps.
+ * next finer one keeps. What reaches very much further than its size says may be kept under a coarser level than this.
  */
 export function levelOfStay(radius: number, size: number): number {
   let level = 0;
@@ -193,18 +199,36 @@ export interface Stay {
   readonly turn: number;
   /** How high the ground lies under it, in steps from the `base` of the page. */
   readonly height: number;
-  /** Its height or its width, whichever is larger, by `stepOfSize`. */
+  /**
+   * Its size by `stepOfSize`. It says from which width on a picture draws it, and nothing else. For what stands upright it
+   * is the height or the width, whichever is larger. What lies flat and is long and thin has a smaller one than its length.
+   */
   readonly size: number;
   /** Which of the models of the page it is a copy of. Left out where it has a shape of its own. */
   readonly model?: number;
   readonly sure: Sureness;
   /** What only whoever draws it understands. */
   readonly own: Uint8Array;
+  /** Where it is one of several stays that tell of one thing, what it says by the whole of that thing. */
+  readonly whole?: Whole;
 }
 
 /**
- * A place is kept to one part in so many of the tile that the stay is kept under by its size, which is 1/2,000 of the
- * size of the stay or less.
+ * A stay never changes. So a thing that changes now and then, such as a house that gets one more storey, is told in
+ * several stays, one after another. Each of them says these two by the whole of the thing. So the thing keeps what it has
+ * by chance from one stay to the next, and at speed it is left out no sooner than if it were one. The directory goes by
+ * the whole as well, where it says how long the longest of a page lasts.
+ */
+export interface Whole {
+  /** The number that it has by chance, by `chanceOf`, from the start of the whole. */
+  readonly chance: number;
+  /** How long the whole of it lasts. Left out where it is there still. */
+  readonly lasts?: Span;
+}
+
+/**
+ * A place is kept to one part in so many of the tile that the stay is kept under. By its size, that is 1/2,000 of the size
+ * of the stay or less.
  */
 export const STEPS_KEPT = 2 ** 20;
 
@@ -258,7 +282,7 @@ export interface Stays {
    * | 4 to 7 | How far across it stands, in three bytes, and its model |
    * | 8 to 11 | How far up, in three bytes, and how sure it is |
    * | 12 to 15 | When it started, in seconds from `middleOf` the dates, as a small number. It tells how far a house is built, and never whether it is there |
-   * | 16 to 19 | How long it lasts in seconds, as a small number |
+   * | 16 to 19 | How long it lasts in seconds, as a small number. Where several stays tell of one thing, how long all of that lasts |
    * | 20 to 21 | Its turn |
    * | 22 and 23 | Its size, and a number that it has by chance |
    * | 24 to 26 | The height of the ground under it, in steps from the base of the page |
@@ -290,6 +314,10 @@ export function secondsBetween(from: ExactDate, to: ExactDate): number {
  * column to itself, because bytes of one sort pack best next to each other. A date is written as what it adds to the one
  * before it. A start is written as what its notch adds to that of the stay before, counted on from 0 after 65,535. An end
  * is written as what its notch adds to that of the start, or as 0 where there is no end.
+ *
+ * After the stays come those of them that say something by the whole of a thing, in order. Most pages have none, and the
+ * head of the page says how many there are. A row is written as what it adds to the one before it, and a whole that has no
+ * end lasts for 0.
  */
 
 const DATE_COLUMNS = { days: 6, nanoseconds: 6 };
@@ -305,6 +333,7 @@ const STAY_COLUMNS = {
   sure: 1,
   own: OWN_BYTES,
 };
+const WHOLE_COLUMNS = { row: 2, chance: 1, days: 6, nanoseconds: 6 };
 
 const widthOf = (columns: Readonly<Record<string, number>>) => {
   return Object.values(columns).reduce((sum, bytes) => sum + bytes, 0);
@@ -312,7 +341,8 @@ const widthOf = (columns: Readonly<Record<string, number>>) => {
 
 /** Writes the dates and the stays of a page. The dates are in order. The stays pack best where their starts are too. */
 export function asColumns(dates: Notches, stays: readonly Stay[]): Uint8Array<ArrayBuffer> {
-  const written = new Uint8Array(dates.length * widthOf(DATE_COLUMNS) + stays.length * widthOf(STAY_COLUMNS));
+  const wholes = stays.flatMap(({ whole }, row) => (whole ? [{ row, ...whole }] : []));
+  const written = new Uint8Array(bytesOf(dates.length, stays.length, wholes.length));
   let at = 0;
   const column = (bytes: number, numbers: readonly number[]) => {
     for (let place = 0; place < bytes; place += 1) {
@@ -370,15 +400,33 @@ export function asColumns(dates: Notches, stays: readonly Stay[]): Uint8Array<Ar
       each(({ own }) => own[byte] as number),
     );
   }
+  column(WHOLE_COLUMNS.row, added(wholes.map(({ row }) => row)));
+  column(
+    WHOLE_COLUMNS.chance,
+    wholes.map(({ chance }) => chance),
+  );
+  column(
+    WHOLE_COLUMNS.days,
+    wholes.map(({ lasts }) => lasts?.days ?? 0),
+  );
+  column(
+    WHOLE_COLUMNS.nanoseconds,
+    wholes.map(({ lasts }) => lasts?.nanoseconds ?? 0),
+  );
   return written;
+}
+
+/** How many bytes the columns of a page take. */
+function bytesOf(dates: number, stays: number, wholes: number): number {
+  return dates * widthOf(DATE_COLUMNS) + stays * widthOf(STAY_COLUMNS) + wholes * widthOf(WHOLE_COLUMNS);
 }
 
 /** Reads what follows the head of a page of stays, and writes the table for the chip. */
 export function staysIn(
-  { tile, first, dates: dated, entries: many, shapes }: StaysHeader,
+  { tile, first, dates: dated, entries: many, wholes = 0, shapes }: StaysHeader,
   written: Uint8Array,
 ): Checked<Stays> {
-  const inColumns = dated * widthOf(DATE_COLUMNS) + many * widthOf(STAY_COLUMNS);
+  const inColumns = bytesOf(dated, many, wholes);
   if (written.length !== inColumns + shapes) {
     const fault = `This page should hold ${inColumns + shapes} bytes of stays, and it holds ${written.length}.`;
     return { fault };
@@ -425,9 +473,18 @@ export function staysIn(
     into.setFloat32(byte + 16, lasts === 0 ? FOR_GOOD : secondsBetween(from, to), true);
     into.setUint16(byte + 20, turn(row), true);
     into.setUint8(byte + 22, size(row));
-    into.setUint8(byte + 23, chanceOf(tile, across(row), up(row), from));
+    into.setUint8(byte + 23, chanceIn(tile, across(row), up(row), from));
     into.setUint32(byte + 24, height(row), true);
     for (const [place, byteOf] of own.entries()) table[byte + STAY_BYTES - OWN_BYTES + place] = byteOf(row);
+  }
+  const [rows, chance] = [column(WHOLE_COLUMNS.row, wholes), column(WHOLE_COLUMNS.chance, wholes)];
+  const [wholeDays, rest] = [column(WHOLE_COLUMNS.days, wholes), column(WHOLE_COLUMNS.nanoseconds, wholes)];
+  let row = 0;
+  for (let whole = 0; whole < wholes; whole += 1) {
+    row += rows(whole);
+    const lasts = inSeconds({ days: wholeDays(whole), nanoseconds: rest(whole) });
+    into.setFloat32(row * STAY_BYTES + 16, lasts === 0 ? FOR_GOOD : lasts, true);
+    into.setUint8(row * STAY_BYTES + 23, chance(whole));
   }
   return { value: { dates, table, shapes: written.slice(inColumns) } };
 }
@@ -438,15 +495,27 @@ const PRIME = 67_108_859;
 /** The finest step on which any place is kept: 2 ** 20 of them across a tile of the finest level. */
 const FINEST_STEPS = STEPS_KEPT * 2 ** FINEST;
 
-/**
- * A number from 0 to 255 that a stay has by chance. It follows from where it stands and when it came, so it is the same in
- * every page and after every cook. Only whole numbers go into it, so every machine works out the same.
- */
-function chanceOf({ face, level, x, y }: Tile, across: number, up: number, came: ExactDate): number {
+/** The number that a stay has by chance, from its place in the tile of its page and its own start. */
+function chanceIn({ face, level, x, y }: Tile, across: number, up: number, came: ExactDate): number {
   // The place on the whole face, so that it does not matter under which tile the page lies.
   const onFace = (tile: number, step: number) => ((tile + step / STEPS_ACROSS) / 2 ** level) * FINEST_STEPS;
+  return chanceOf({ face, across: onFace(x, across), up: onFace(y, up) }, came);
+}
+
+/** A place on a face of the cube, in the finest steps that any place is kept on, from its left and from its bottom. */
+export interface FinestPlace {
+  readonly face: number;
+  readonly across: number;
+  readonly up: number;
+}
+
+/**
+ * A number from 0 to 255 that something has by chance. It follows from where it stands and when it came, so it is the same
+ * in every page and after every cook. Only whole numbers go into it, so every machine works out the same.
+ */
+export function chanceOf({ face, across, up }: FinestPlace, came: ExactDate): number {
   let mixed = 1 + face;
-  for (const part of [onFace(x, across), onFace(y, up), came.day, came.nanoseconds]) {
+  for (const part of [across, up, came.day, came.nanoseconds]) {
     const sum = mixed + (((part % PRIME) + PRIME) % PRIME);
     mixed = ((sum % PRIME) * (sum % PRIME) + 1) % PRIME;
   }

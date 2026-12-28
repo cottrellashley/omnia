@@ -22,14 +22,15 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A swarm | A great many things of one sort that have no recipes of their own, such as the stars of a galaxy. They are laid out by rule |
 | A member | One of a swarm. It is typical, and cannot be chosen |
 | A seed | A whole number that a rule starts from. The same seed always lays out the same members |
-| A cloud | Gas, dust, or the light of what is too small to be told apart. It has no surface, and what lies behind it shows through |
+| A cloud | Gas or dust. It has no surface, and what lies behind it shows through. It never stands for stars: also those too faint to be told apart shine as their swarm does |
 | A piece of ground | A round piece of the surface of a body, told in metres round the place of a thing such as a town: its heights, what covers it, and what is built on it |
 | A footprint | The line round the foot of a building |
 | A style | What many buildings of one place share: the look of walls and roof, how high a floor is, and how far one window lies from the next |
 | Relief | How high a piece of ground lies at every place, as its tiles show it. Whatever is built there takes its height from it |
 | A solid | A building between its recipe and its picture: its plan, its heights and its roof in a few dozen bytes. One program makes the faces out of it, in the cook and on the visitor's machine |
 | A phase of a body | What a body is from one date until the next: its size, its look, what it is made of, the light it gives, and whether its surface is stable. Its recipe says how long the body takes to come to it |
-| The reach of a thing | How far it goes from its middle, where it is no ball. Its recipe gives it in metres, once or by date. Where that gives none, it is as far as all that lies in the thing |
+| The reach of a thing | How far it goes from its middle, where it is no ball. Its recipe gives it in metres, once or by date. Where that gives none, it is as far as all that lies in the thing. Of a ball, it is how far all that goes round it lies |
+| The light of a thing | What everything in it gives together, as one lamp in its middle, by date. Whoever is far off has this light, and whoever is near has that of the lamps themselves |
 | At a share | Said of a place that is so many times the reach of what it lies in. It goes outward as that grows |
 | The tree | What can be chosen at a date, and what lies inside what |
 | A node | One thing in the tree, with what is hung under it |
@@ -40,6 +41,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A state | What a material is in at a date, such as liquid or frozen. Each material lists its own |
 | A specimen, a sample | A piece of matter that is held up and can be turned: a cube of rock, a drop, a molecule. It is made once, and stands for many of its kind. A labelled diagram is one too |
 | The way down | The specimens under a material, each inside the one before it, down to the last diagrams |
+| A form | What a specimen is made of: a ball, an egg, a rod, a solid with flat sides, a block that was cut out of something, a thread, a cloud of dots, or a block of grains. A few forms that move together are a piece |
 | Reach | How far everything in a thing or a specimen lies from its middle at most |
 | Typical | Laid out by rule from what is known of a place and a date, where no record exists. Always marked |
 | Nothing here | What a view says of a place where nothing is |
@@ -134,20 +136,22 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A key | The state of something at one date, between which the chip blends |
 | A band | A range of levels over which the drawing of a place stays the same drawing |
 | A stay | One thing that stands at one place on the ground, from its start to its end. It is a copy of a model, or has a shape of its own. The house that is built where another stood is another stay |
+| The whole of a stay | The thing that several stays tell of, one after another, because it changes now and then. A house that gets one more storey is two stays of one whole |
 | A band of lives | All stays whose lives are of like length. The longest in it lasts up to eight times as long as the shortest |
 | A crossing | A change of what draws the centre: in scale, into a thing inside another, or in time, when the date changes what a thing is drawn from |
 | The outside | What a parent holds of a child: its mark, track, size, light and a coarse look |
-| A coarse look | A small grid for each side of the globe of a child, at each of its keys |
+| A coarse look | A small grid for each side of the globe of a child, at each of its keys. A parent holds the last ones, and names the pages with those of earlier dates |
 | A stand-in | What a view shows while the chosen thing is not there |
 | A mark | The small sign of a thing that is too far away, or passed too fast, to be drawn in full. Also a ring of light round a thing that the page asked to have marked |
-| The look | The inked, lit and toned style of every picture |
-| A stroke | One pull of the pen: a gentle curve with a start, a bend and an end. It belongs to a thing or to the ground, and never to the screen |
-| The sheet | What a picture is drawn on. It is white paper by day, and dark at night and in space |
-| A wash | Thin colour laid on the sheet. It says what colour a thing has, and where the light falls |
-| An outline | The stroke along an edge between a side of a thing that is seen and one that is hidden |
-| A crease | The stroke along an edge between two sides that are both seen |
-| A row of shade | One of many strokes side by side that show where no light falls |
-| To stray, to jump | A stroke strays by how far it lies from its place on its thing. It jumps by how much that changes from one picture to the next |
+| The look | How every picture is drawn. In space it is the light that a camera has, and on the ground it is ink and colour |
+| Ink and colour | The look of the ground. Each thing has its real colour laid flat, all shade is one cool wash, and a dark line lies where a thing ends |
+| A wash | A colour laid flat. One says what colour a thing has, and a cool one lies over it where no light falls |
+| A line | Dark ink where a thing ends or turns. It is found in the picture, and nobody prepares it |
+| A pen | How thick a line is: one pixel for every 1,700 pixels of the long side of a picture |
+| A stroke | One pull of the pen: a gentle curve with a start, a bend and an end. The letters of names are made of strokes, and so is gas at speed |
+| A form | What stands for a thing in one range of widths: a wash, a plain block, a whole house with its windows, or one wall |
+| A way of building | What the houses of one place and time have in common, as numbers and names: floors, bays, roofs, colours and windows |
+| To stray, to jump | A line strays by how far it lies from its place on its thing. It jumps by how much that changes from one picture to the next |
 | The four marks | How a picture shows that a thing is typical, or an example, or slowed, or an idea that nobody has tested |
 | A look for speed | What a thing shows when time runs too fast for it to be drawn as it is |
 

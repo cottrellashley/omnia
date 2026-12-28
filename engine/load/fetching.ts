@@ -5,10 +5,10 @@ export type Wanted = WantedContent | { readonly address: PageAddress };
 
 export interface WantedContent extends PageLink {
   /**
-   * Said of a page with all that lies in a thing, with the outlines of a map, or with what stands on the ground. Every
-   * other page of content is a tile.
+   * Said of a page with all that lies in a thing, with the coarse look or the outlines of a map, with a tile of its
+   * picture, with the heights of the ground, or with what stands on it. Every other page of content is a tile of a layer.
    */
-  readonly holds?: 'outsides' | 'outlines' | 'stays';
+  readonly holds?: 'outsides' | 'looks' | 'outlines' | 'picture' | 'heights' | 'stays';
 }
 
 /** What a page is known by while it is wanted, on its way or here. */
@@ -35,6 +35,9 @@ export interface Errand {
  * only to come if the fetcher had kept it.
  */
 export type Failure = 'no answer' | 'not there' | 'wrong' | 'not kept';
+
+/** What has become of the line over which the pages come, and why nothing comes over a dead one. */
+export type Line = { readonly line: 'sound' } | { readonly line: 'dead'; readonly why: string };
 
 /** What is told of an errand: that the page is here, and then that it is unpacked. Or that it failed, at any time. */
 export type Told<Unpacked> =

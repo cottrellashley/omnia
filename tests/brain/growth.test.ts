@@ -112,12 +112,13 @@ describe.for(WORLDS)('tiny world %s with more that grows', { timeout: 60_000 }, 
     const count = { evenly: 0, 'with its age': 0, 'in steps': 0, 'at a share': 0 };
     for (let at = 0; at < 1500; at += 1) {
       const view = plainView(lots, lots.oneOf(ours));
-      const { date, width } = view;
+      const { date } = view;
       const words = JSON.stringify(view);
       const picture = pictureOf(world, view);
+      const { width } = picture;
       for (const { thing: id, at, radius } of planOf(known, view, WINDOW).things) {
         const { place, reach } = world.things.find((thing) => thing.id === id) ?? {};
-        const exact = seenAt(picture, width, middleOf(world, id, date));
+        const exact = seenAt(picture, middleOf(world, id, date));
         const off = Math.hypot(...at.map((share, on) => share - (exact[on] ?? 0)));
         expect(off, `${id} in ${words}`).toBeLessThan(HAIR + Math.hypot(...exact) * 1e-9);
         if (place && 'share' in place) count['at a share'] += 1;

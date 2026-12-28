@@ -19,8 +19,9 @@ import { type NameByDate, NOTHING, names } from './things.ts';
 import { type Life, life } from './time/life.ts';
 
 /*
- * What things are made of. A thing, a phase of a ball and a layer of a map each say it by a name, as in
- * `material: water`, and may say beside it which state that is in, as in `state: frozen`. Each name has a record here.
+ * What things are made of. A thing says it by a name, as in `material: water`, and so do the pieces of its parts, such as
+ * a phase of a ball, a layer of a map or of a ground, a swarm, a cloud, a wall and a roof. Beside it may stand which state
+ * that is in, as in `state: frozen`. Each name has a record here.
  *
  * The record leads from the surface into the matter. For each state it names the first sample on the way down, and each
  * sample names the next (`specimens.ts`).

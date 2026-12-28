@@ -1,6 +1,6 @@
 import { dot } from '../../contract/directions.ts';
 import { hasGround, largestGround } from '../../contract/fit/ground.ts';
-import { type Ground, type Heights, heightAt } from '../../contract/ground.ts';
+import { EDGE, type Ground, type Heights, heightAt, heightShownAt } from '../../contract/ground.ts';
 import {
   ACROSS_HEIGHTS,
   apartAt,
@@ -42,9 +42,6 @@ import type { Memory } from '../work/record.ts';
  * the same heights along their edge to the last bit, also where two faces of the cube meet.
  */
 
-/** Over this share of its width, on every side, a ground goes over to the ball round it. */
-const EDGE = 0.1;
-
 /** How many heights there are at least over that edge, so that it stays round and even. */
 const OVER_THE_EDGE = 6;
 
@@ -52,7 +49,10 @@ const OVER_THE_EDGE = 6;
 const SHOWS = 0.5;
 
 /** The levels at which the heights of a ground show, or nothing where it lies as flat as the ball does. */
-export function levelsOfHeights(block: Block, ground: Ground): HeightsLevels | undefined {
+export function levelsOfHeights(
+  block: Block,
+  ground: Ground,
+): Pick<HeightsLevels, 'coarsest' | 'finest'> | undefined {
   const { across, heights } = ground;
   const radius = radiusUnder(block, ground);
   const apart = Math.min(heights?.apart ?? across, (across * EDGE) / OVER_THE_EDGE);
@@ -86,24 +86,15 @@ function radiusUnder(block: Block, { of }: Ground): number {
 export function reliefOf(block: Block, ground: Ground): Heights | undefined {
   const levels = levelsOfHeights(block, ground);
   if (!levels) return undefined;
-  const { across, heights } = ground;
+  const { across } = ground;
   const [apart, flat] = [apartAt(radiusUnder(block, ground), levels.finest), flatOf(block, ground)];
   // The last row on each side lies past the edge, so it is level with the ball, and so is everything beyond it.
   const half = Math.ceil(across / 2 / apart) + 1;
   const places = Array.from({ length: 2 * half + 1 }, (_, at) => (at - half) * apart);
   const rows = places.toReversed().map((north) => {
-    return places.map((east) => {
-      const inward = (across / 2 - Math.sqrt(east * east + north * north)) / (across * EDGE);
-      if (inward <= 0) return 0;
-      return toMillimetres(softly(inward) * (heights ? heightAt(heights, [east, north]) : flat));
-    });
+    return places.map((east) => toMillimetres(heightShownAt(ground, flat, [east, north])));
   });
   return { apart, rows };
-}
-
-/** From 0 up to 1, with no bend at either end. */
-function softly(share: number): number {
-  return share >= 1 ? 1 : share * share * (3 - 2 * share);
 }
 
 function toMillimetres(height: number): number {
@@ -111,11 +102,11 @@ function toMillimetres(height: number): number {
 }
 
 /**
- * How high the ground can lie at most, in metres. Between the heights of a relief it follows a curve, and that goes over
- * the 16 heights round it by no more than 9/32 of what lies between the highest and the lowest of them.
+ * How low and how high the ground can lie at most, in metres. Between the heights of a relief it follows a curve, and that
+ * goes over the 16 heights round it by no more than 9/32 of what lies between the highest and the lowest of them.
  */
-export function highestOn({ rows }: Heights): number {
-  let highest = 0;
+export function rangeOf({ rows }: Heights): Pick<HeightsLevels, 'lowest' | 'highest'> {
+  let [lowest, highest] = [0, 0];
   for (let row = 3; row < rows.length; row += 1) {
     const four = rows.slice(row - 3, row + 1);
     for (let column = 3; column < rows.length; column += 1) {
@@ -126,10 +117,12 @@ export function highestOn({ rows }: Heights): number {
           least = Math.min(least, held[at] as number);
         }
       }
-      highest = Math.max(highest, most + (9 / 32) * (most - least));
+      const over = (9 / 32) * (most - least);
+      lowest = Math.min(lowest, least - over);
+      highest = Math.max(highest, most + over);
     }
   }
-  return highest;
+  return { lowest, highest };
 }
 
 /** Heights twice as far apart: each counts twice in its own mean, and its neighbours count once. */

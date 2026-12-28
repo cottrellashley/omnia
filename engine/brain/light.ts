@@ -17,15 +17,17 @@ interface BallHere extends Pick<BallAt, 'radius' | 'light'> {
   readonly at: Vector;
   /** How far it has come out of the mark of what it lies in. */
   readonly out: number;
+  /** How much of it still shows where it stands in front. */
+  readonly shown: number;
 }
 
 type LampHere = BallHere & { readonly light: Light };
 
 function ballsAmong(things: readonly Here[]): readonly BallHere[] {
-  return things.flatMap(({ outside, at, ball, out }): BallHere[] => {
+  return things.flatMap(({ outside, at, ball, out, shown }): BallHere[] => {
     if (!ball) return [];
     const light = lightOf(ball);
-    return [{ thing: outside.id, at, radius: ball.radius, out, ...(light && { light }) }];
+    return [{ thing: outside.id, at, radius: ball.radius, out, shown, ...(light && { light }) }];
   });
 }
 
@@ -44,8 +46,8 @@ export function lightIn(
     .map(({ lamp }) => lamp);
   const inPicture = balls.filter(({ thing }) => isDrawn(thing));
   return {
-    lamps: lamps.map(({ thing, light, at, radius }) => {
-      return { thing, ...light, at: inShares(at, width), radius: radius / width };
+    lamps: lamps.map(({ thing, light, at, radius, out, shown }) => {
+      return { thing, ...light, at: inShares(at, width), radius: radius / width, shows: out * shown };
     }),
     shadows: lamps.flatMap((lamp) => {
       return inPicture.flatMap((on) => {

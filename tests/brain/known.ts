@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
+import type { Cloud } from '../../contract/clouds.ts';
 import type { ThingEntry, TileEntry } from '../../contract/directory.ts';
+import type { EarlierLooks, LooksLink } from '../../contract/looks.ts';
 import type { Id } from '../../contract/names.ts';
 import type {
   Child,
@@ -13,6 +15,7 @@ import type {
 import { type PageAddress, type PageLink, type PageName, tilesUnder } from '../../contract/pages.ts';
 import type { MapLayer, MapOnGlobe } from '../../contract/parts.ts';
 import { NO_PLATE } from '../../contract/places.ts';
+import type { Swarm } from '../../contract/swarms.ts';
 import type { Thing } from '../../contract/things.ts';
 import { TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
 import { type MapPiece, piecesOver } from '../../contract/tiles-by-date.ts';
@@ -24,8 +27,8 @@ import { goTo, type Moved, withPlate } from '../../engine/brain/time.ts';
 import type { Known, PageOfThings } from '../../engine/plan/known.ts';
 import type { Need, Plan } from '../../engine/plan/plan.ts';
 import { aboutAt } from '../oracles/about.ts';
-import { largestRadius, placeOnGround } from '../oracles/ground.ts';
-import { furthestByShare, largestSize } from '../oracles/growth.ts';
+import { largestRadius } from '../oracles/ground.ts';
+import { reachOf } from '../oracles/growth.ts';
 import { plateUnder } from '../oracles/plates.ts';
 import { side } from '../oracles/sides.ts';
 
@@ -42,6 +45,8 @@ export interface Block {
   readonly world: World;
   readonly things: ReadonlyMap<Id, ThingEntry>;
   readonly outsides: ReadonlyMap<PageName, readonly Child[]>;
+  /** The coarse looks on dates that the outsides do not tell. */
+  readonly looks: ReadonlyMap<PageName, readonly LookEntry[]>;
   /** What the directory says of the tiles in one tile. Where it has no page for them, it says nothing. */
   tilesIn(address: PageAddress): readonly TileEntry[];
 }
@@ -70,6 +75,7 @@ export function blockOf(world: World): Block {
     world,
     things: new Map(things),
     outsides: new Map(children),
+    looks: new Map(),
     tilesIn(address) {
       const key = wordOf(address);
       const known = pages.get(key);
@@ -122,7 +128,7 @@ export function cutByDate(block: Block): Block {
   );
   const pages = new Map<string, readonly TileEntry[]>();
   return {
-    world: block.world,
+    ...block,
     things: new Map(things),
     outsides: new Map(outsides),
     tilesIn({ piece, ...address }) {
@@ -138,6 +144,70 @@ export function cutByDate(block: Block): Block {
       return made;
     },
   };
+}
+
+/** How many keys the coarse look of a map has in `withHistory`, and how many of them stand on a page. */
+export const HISTORY = { keys: 80, onAPage: 5 };
+
+/**
+ * The same block with a long history of the coarse look of every map, up to the present or to its end. The keys lie
+ * closer together the later they are, and each names a grid of its own number, from 0. The page of the parent tells the
+ * last of them, and the others stand on pages of their own.
+ */
+export function withHistory(block: Block): Block {
+  const looks = new Map<PageName, readonly LookEntry[]>();
+  const { keys, onAPage } = HISTORY;
+  const aged = (child: Child): Child => {
+    const { outside } = child;
+    const earlier = outside.maps.map((map): EarlierLooks => {
+      const dates = datesOfLooks(block, outside, map);
+      const until = dates[keys - onAPage] as ExactDate;
+      const levels: LooksLink[][] = [];
+      for (let halved = 0; levels.at(-1)?.length !== 1; halved += 1) {
+        const kept = [...dates.keys()].filter((at) => at < keys - onAPage && at % 2 ** halved === 0);
+        const pages = Array.from({ length: Math.ceil(kept.length / onAPage) }, (_, at) => {
+          const told = kept.slice(at * onAPage, (at + 1) * onAPage);
+          const page = nameFrom('looks', outside.id, map.name, halved, at);
+          const next = kept[(at + 1) * onAPage];
+          looks.set(page, historyOf(child, map.name, told, dates, next === undefined ? until : dates[next]));
+          return { from: dates[told[0] as number] as ExactDate, page };
+        });
+        levels.push(pages);
+      }
+      return { map: map.name, until, levels };
+    });
+    const last = Array.from({ length: onAPage }, (_, at) => keys - onAPage + at);
+    const inside = outside.maps.flatMap((map) =>
+      historyOf(child, map.name, last, datesOfLooks(block, outside, map)),
+    );
+    return { outside, looks: inside, ...(earlier.length > 0 && { earlier }) };
+  };
+  const outsides = [...block.outsides].map(([page, children]): [PageName, Child[]] => {
+    return [page, children.map(aged)];
+  });
+  return { ...block, outsides: new Map(outsides), looks };
+}
+
+/** The dates of the keys that the coarse look of a map has in `withHistory`. Each step is shorter than the one before it. */
+export function datesOfLooks({ world }: Block, { life }: Outside, map: MapOutside): ExactDate[] {
+  const { start, end } = map.life ?? life;
+  const last = end?.date ?? world.release.present;
+  return Array.from({ length: HISTORY.keys }, (_, at) => {
+    const left = Math.round((last.day - start.date.day) * (1 - at / HISTORY.keys) ** 3);
+    return at === 0 ? start.date : { day: last.day - left, nanoseconds: 0 };
+  });
+}
+
+/** What a page says of a map whose keys stand on it. */
+function historyOf(
+  { looks }: Child,
+  map: string,
+  told: readonly number[],
+  dates: readonly ExactDate[],
+  end: ExactDate = AFTER_ALL,
+): LookEntry[] {
+  const cuts = told.map((grid) => ({ from: dates[grid] as ExactDate, grid }));
+  return looks.filter((look) => look.map === map).map((look) => ({ ...look, cuts, end }));
 }
 
 function latest(one: ExactDate, other: ExactDate): ExactDate {
@@ -166,7 +236,7 @@ export interface Held {
   readonly directory: ReadonlySet<string>;
 }
 
-export function knownIn({ world, things, outsides, tilesIn }: Block, held?: Held): Known {
+export function knownIn({ world, things, outsides, looks, tilesIn }: Block, held?: Held): Known {
   const { name: release, firstView } = world.release;
   const isHeld = (page: PageName) => held === undefined || held.pages.has(page);
   const has = (address: PageAddress) => held === undefined || held.directory.has(wordOf(address));
@@ -198,6 +268,7 @@ export function knownIn({ world, things, outsides, tilesIn }: Block, held?: Held
     outside: (id) => outsideOn(id)?.outside,
     outsideFrom: (id) => outsideOn(id)?.page,
     children: (inside) => (isHeld(inside) ? outsides.get(inside) : undefined),
+    looks: (page) => (isHeld(page) ? looks.get(page) : undefined),
     tiles(of, map, over, piece) {
       const address: PageAddress = {
         release,
@@ -212,6 +283,8 @@ export function knownIn({ world, things, outsides, tilesIn }: Block, held?: Held
     // Nothing stands on the ground of these worlds.
     lives: () => 'none',
     stays: () => undefined,
+    // And none of their ground is seen from close by.
+    heights: () => undefined,
     isHeld,
   };
 }
@@ -235,6 +308,9 @@ export function isIn({ pages, directory }: Held, page: Need): boolean {
 /** The name of a page of content. */
 function nameOf(need: Exclude<Need, { readonly directory: PageAddress }>): PageName {
   if ('outsides' in need) return need.outsides;
+  if ('heights' in need) return need.heights;
+  if ('looks' in need) return need.looks;
+  if ('picture' in need) return need.picture;
   return 'stays' in need ? need.stays : need.tile;
 }
 
@@ -340,6 +416,11 @@ function outsideOf(world: World, thing: Thing): Outside {
   const track = lines?.kind === 'lines' && lines.lines.find((line) => 'track' in line && line.track === id);
   const maps = world.parts.filter((part) => part.kind === 'map on a globe' && part.of === id) as MapOnGlobe[];
   const hasChildren = world.things.some((child) => child.parent === id);
+  const own = world.parts
+    .filter((part) => part.of === id)
+    .toSorted((a, b) => ((a.name ?? '') < (b.name ?? '') ? -1 : 1));
+  const swarms = own.filter((part) => part.kind === 'swarm').map(withoutSources);
+  const clouds = own.filter((part) => part.kind === 'cloud').map(withoutSources);
   return {
     id,
     names,
@@ -347,6 +428,8 @@ function outsideOf(world: World, thing: Thing): Outside {
     frame,
     rank,
     maps: maps.map((map) => mapOutside(world, map)),
+    ...(swarms.length > 0 && { swarms }),
+    ...(clouds.length > 0 && { clouds }),
     ...(parent !== undefined && { parent }),
     ...(place && { place }),
     ...(material !== undefined && { material }),
@@ -362,21 +445,10 @@ function outsideOf(world: World, thing: Thing): Outside {
   };
 }
 
-/**
- * How far a thing ever reaches from its middle, in metres, as its recipe says. Where that gives no size, it is as far as
- * everything that lies in it in space lies at most.
- */
-export function reachOf(world: World, id: Id): number {
-  if (thingIn(world, id).reach) return largestSize(world, id);
-  const inIt = world.things.filter((thing) => thing.parent === id && !placeOnGround(world, thing.id));
-  const reaches = inIt.map(({ id, place }) => {
-    const distance = place && 'orbit' in place ? place.orbit.radius : 0;
-    const point = place && 'point' in place ? Math.hypot(...place.point) : 0;
-    const ball = world.parts.flatMap((part) => (part.kind === 'body' && part.of === id ? part.phases : []));
-    const lies = distance + point + furthestByShare(world, id);
-    return lies + Math.max(...ball.map(({ radius }) => radius), reachOf(world, id));
-  });
-  return Math.max(0, ...reaches);
+/** A swarm or a cloud without what no picture needs. */
+function withoutSources<Strewn extends Swarm | Cloud>(part: Strewn) {
+  const { kind: _, of: __, evidence: ___, account: ____, ...rest } = part;
+  return rest;
 }
 
 function mapOutside(world: World, { of, name, detail, life, plates, layers }: MapOnGlobe): MapOutside {

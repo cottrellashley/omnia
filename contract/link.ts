@@ -7,7 +7,7 @@ import { type View, view } from './view.ts';
  * Each number is written in the fewest digits that give the very same number back.
  */
 export function linkOf(view: View): string {
-  const { release, chosen, pin, angles, away, kept, width, date, layers, marks } = view;
+  const { release, chosen, pin, angles, away, kept, picked, width, date, layers, marks } = view;
   const words: [field: string, word: string | undefined][] = [
     ['release', release],
     ['chosen', chosen],
@@ -18,7 +18,10 @@ export function linkOf(view: View): string {
     ['ground', angles.ground && inWords(angles.ground)],
     ['sample', angles.sample && inWords(angles.sample)],
     ['away', away && inWords([away.since, ...away.by, away.turned])],
+    ['perspective', inWord(away?.perspective)],
+    ['before', inWord(away?.before)],
     ['kept', kept && `${inWords([kept.since])}@${kept.thing}`],
+    ['picked', picked],
     ['width', inWords([width])],
     ['date', inWords([date.day, date.nanoseconds])],
     ...layers.map((layer): [string, string] => ['layer', layer]),
@@ -42,6 +45,8 @@ export function readLink(link: string): Reading<View> {
   const numbers = (field: string) => word(field)?.split(',').map(numberIn);
   const [since, right, up, nearer, turned, ...further] = numbers('away') ?? [];
   const isAway = turned !== undefined && further.length === 0;
+  const [perspective, before] = [word('perspective'), word('before')].map(numberIn);
+  const isMore = perspective !== undefined || before !== undefined;
   const [day, nanoseconds, ...more] = numbers('date') ?? [];
   const isDate = nanoseconds !== undefined && more.length === 0;
   const kept = word('kept');
@@ -50,8 +55,11 @@ export function readLink(link: string): Reading<View> {
     chosen: word('chosen'),
     pin: { follows: word('follows'), rides: word('plate'), substance: word('substance') },
     angles: { stars: numbers('stars'), ground: numbers('ground'), sample: numbers('sample') },
-    away: isAway ? { since, by: [right, up, nearer], turned } : word('away'),
+    away: isAway
+      ? { since, by: [right, up, nearer], turned, perspective, before }
+      : (word('away') ?? (isMore ? { perspective, before } : undefined)),
     kept: kept === undefined ? undefined : keptIn(kept),
+    picked: word('picked'),
     width: numberIn(word('width')),
     date: isDate ? { day, nanoseconds } : word('date'),
     layers: words.getAll('layer'),
@@ -82,6 +90,10 @@ function atThing(word: string): { readonly thing: string; readonly before: strin
 /** Numbers with a comma between them. A plus sign would mean a space in an address, and a number does without one. */
 function inWords(numbers: readonly number[]): string {
   return numbers.join().replaceAll('e+', 'e');
+}
+
+function inWord(number: number | undefined): string | undefined {
+  return number === undefined ? undefined : inWords([number]);
 }
 
 /** These four may stand in an address as they are, and a link is easier to read with them. */

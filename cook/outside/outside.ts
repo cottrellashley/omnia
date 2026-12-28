@@ -1,4 +1,5 @@
 import type { RoofStyle } from '../../contract/buildings.ts';
+import type { Cloud } from '../../contract/clouds.ts';
 import type { Ground } from '../../contract/ground.ts';
 import type { LivesOutside } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
@@ -14,15 +15,18 @@ import type {
 import type { PageName } from '../../contract/pages.ts';
 import type { MapLayer, MapOnGlobe } from '../../contract/parts.ts';
 import type { Carrier } from '../../contract/places.ts';
+import type { Swarm } from '../../contract/swarms.ts';
 import type { MapPieces } from '../../contract/tiles-by-date.ts';
 import { lineOfRoof } from '../../kit/templates/building/from-recipe.ts';
 import { mostStandingOn } from '../../kit/templates/building/standing.ts';
 import type { Block, MapInBlock } from '../block.ts';
 import { circleRound } from '../globe/circle.ts';
-import { highestOn, levelsOfHeights, reliefOf } from '../ground/heights.ts';
+import { levelsOfHeights, rangeOf, reliefOf } from '../ground/heights.ts';
 import { carriedBy } from '../map/keys.ts';
+import { finestOfPicture } from '../map/pictures.ts';
 import { finestLevel } from '../map/sheets.ts';
-import { reachOf } from './sizes.ts';
+import { lightIn } from './light.ts';
+import { largestRadius, reachOf } from './sizes.ts';
 
 /** What a parent holds of a thing, made out of the recipes of that thing. The pages that it is to name come after. */
 export function outsideOf(block: Block, id: Id): Outside {
@@ -30,7 +34,9 @@ export function outsideOf(block: Block, id: Id): Outside {
   const { names, life, parent, place, reach: growth, frame, material, state, becomes, rank, flow } = thing;
   const [ball, orbit, cameFrom] = [block.ball(id), block.orbit(id), block.origins(id)];
   const ground = block.ground(id);
-  const reach = ball ? 0 : reachOf(block, id);
+  const [reach, light, matter] = [reachOf(block, id), lightIn(block, id), block.matter(id)];
+  const swarms = matter.flatMap((part) => (part.kind === 'swarm' ? [withoutSources(part)] : []));
+  const clouds = matter.flatMap((part) => (part.kind === 'cloud' ? [withoutSources(part)] : []));
   return {
     id,
     names,
@@ -45,17 +51,27 @@ export function outsideOf(block: Block, id: Id): Outside {
     ...(flow && { flow }),
     ...(cameFrom && { cameFrom }),
     ...(ball && { body: { ...lifeAndLook(ball), phases: ball.phases } }),
-    ...(reach > 0 && { reach }),
+    ...(reach > (ball ? largestRadius(ball) : 0) && { reach }),
     ...(growth && growth.sizes.length > 1 && { growth }),
+    ...(light && { light }),
     ...(orbit && { track: orbit }),
     maps: block.maps(id).map((map) => mapOutside(block, map)),
+    ...(swarms.length > 0 && { swarms }),
+    ...(clouds.length > 0 && { clouds }),
     ...(ground && { ground: groundOutside(block, ground) }),
   };
+}
+
+/** A swarm or a cloud as an outside holds it: all that it follows from, and not where anybody has it from. */
+function withoutSources<Part extends Swarm | Cloud>(part: Part) {
+  const { kind: _, of: __, evidence: ___, account: ____, ...rest } = part;
+  return rest;
 }
 
 function groundOutside(block: Block, ground: Ground): GroundOutside {
   const { name, across, heading, styles, buildings } = ground;
   const [levels, relief] = [levelsOfHeights(block, ground), reliefOf(block, ground)];
+  const range = relief ? rangeOf(relief) : { lowest: 0, highest: 0 };
   const roofs = new Map(styles.map(({ name, roof }) => [name, roof]));
   const highestTop = buildings.reduce((most, building) => {
     const roof = roofs.get(building.style) as RoofStyle;
@@ -66,8 +82,8 @@ function groundOutside(block: Block, ground: Ground): GroundOutside {
     across,
     heading,
     ...lifeAndLook(ground),
-    highest: (relief ? highestOn(relief) : 0) + highestTop,
-    ...(levels && { heights: levels }),
+    highest: range.highest + highestTop,
+    ...(levels && { heights: { ...levels, ...range } }),
   };
 }
 
@@ -93,13 +109,14 @@ export function naming(outside: Outside, { inside, outlines, pieces, lives }: Pa
 }
 
 function mapOutside(block: Block, map: MapInBlock): MapOutside {
-  const { name, detail, plates, layers } = map;
+  const { name, detail, plates, picture, layers } = map;
   return {
     name,
     detail,
     ...lifeAndLook(map),
     plates,
     finest: finestLevel(block, map),
+    ...(picture && { picture: { finest: finestOfPicture(picture.sheets) } }),
     layers: layers.map((layer): LayerOutside => {
       const { name, look, shown, material, change, carriers } = layer;
       const states = statesIn(layer);

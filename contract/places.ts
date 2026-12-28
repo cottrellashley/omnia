@@ -217,8 +217,9 @@ export type Place =
   /** It goes round, in space. */
   | { readonly orbit: Orbit }
   /**
-   * It lies on the ground, so many metres above it. The ground is that of its parent, or of the body that its parent
-   * lies on.
+   * It lies on the ground. The ground is that of its parent, or of the body that its parent lies on. Its height is told
+   * in metres above the ball of that body, as the heights of a piece of ground are. So what stands on a hill has the
+   * height of the hill, and without a height it lies on the ball.
    */
   | { readonly ground: Pair; readonly height?: number; readonly plate?: Carrier };
 
@@ -239,7 +240,7 @@ export function place(dating: Dating): Reader<Place> {
     }),
     ground: record<{ ground: Pair; height?: number; plate?: Carrier }>({
       ground: pair,
-      height: optional(number('metres above the ground, less than 0 for below it', () => true)),
+      height: optional(number('metres above the ball of the body, less than 0 for below it', () => true)),
       plate: optional(name),
     }),
   });

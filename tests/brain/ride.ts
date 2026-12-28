@@ -124,7 +124,7 @@ export function ride({ look, from, legs, settled, tileBytes, line }: Ride): numb
         here.add(key);
         return 'page' in wanted ? UNPACKED : 0;
       },
-      nothingAt: () => {},
+      nothingAt: () => true,
     },
     order: () => pagesInOrder(),
   });

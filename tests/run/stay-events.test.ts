@@ -16,6 +16,7 @@ import { WALLS } from '../../kit/looks/walls.ts';
 import { dressIn } from '../../kit/templates/building/dress.ts';
 import { facesOf } from '../../kit/templates/building/faces.ts';
 import { solidAt } from '../../kit/templates/building/packed.ts';
+import { shapeAt } from '../../kit/templates/cover/packed.ts';
 import { madeUpPage, settled } from '../act/made-up-page.ts';
 import { coarser, cooked } from '../cook/cooked.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
@@ -25,13 +26,26 @@ type Admission = Extract<StayEvent, { page: string }>;
 const size = { across: 1280, down: 720 };
 const window = { ...size, quality: { ...size, pictures: 60 }, beat: 0 };
 
-/** Each form has to describe the faces, colours and dimensions of its own row in the original page. */
+/**
+ * Each form has to describe the faces, colours and dimensions of its own row in the original page. What covers the ground
+ * stands on the same page, and has none.
+ */
 function checkForms({ forms, header, stays }: Admission): void {
-  expect(forms).toHaveLength(header.entries);
+  const byRow = new Map(forms.map((form) => [form.row, form]));
   let next = 0;
-  for (const [row, form] of forms.entries()) {
-    const { solid, sight, next: after } = solidAt(stays.shapes, next);
+  for (let row = 0; row < header.entries; row += 1) {
+    const from = next;
+    const { isCover, next: after } = shapeAt(stays.shapes, from);
     next = after;
+    const form = byRow.get(row);
+    byRow.delete(row);
+    if (isCover) {
+      expect(form).toBeUndefined();
+      continue;
+    }
+    if (!form) throw new Error(`Row ${row} is a building, and nobody told its form.`);
+    const { solid, sight, next: ends } = solidAt(stays.shapes, from);
+    expect(ends).toBe(after);
     const at = row * STAY_BYTES;
     const dress = dressIn(stays.table.subarray(at + 27, at + 32));
     expect(form).toMatchObject({
@@ -54,6 +68,7 @@ function checkForms({ forms, header, stays }: Admission): void {
     }
   }
   expect(next).toBe(header.shapes);
+  expect(byRow.size).toBe(0);
 }
 
 test('only a worker that draws waits for a chip', async ({ onTestFinished }) => {
@@ -203,7 +218,8 @@ describe.each(WORLDS)('a page drawing the stays of world %s', (name) => {
       held.letIn(page, { page, bytes: given.bytes, holds: 'stays' }, given.unpacked);
     admit('first');
     admit('first');
-    held.onto({ stays: { write: () => {} }, looks: { pool: {} } } as unknown as Pools);
+    const pool = { write: () => {} };
+    held.onto({ stays: pool, faces: pool, solids: pool, looks: { pool: {} } } as unknown as Pools);
     expect(events).toHaveLength(1);
     held.start({ directory: [], pages: ['first'] });
     expect(admit('second')).toBe(0);

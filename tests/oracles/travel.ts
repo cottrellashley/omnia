@@ -4,7 +4,7 @@ import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Away, View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import { dated, instantsOf, released, seenFrom, showing, zoomed } from './moves.ts';
-import { aimOf, type Picture, pictureOf, seenAt } from './picture.ts';
+import { aimOf, asDeep, measuredAt, type Picture, pictureOf, seenAt } from './picture.ts';
 import {
   frameOf,
   groundAxes,
@@ -116,6 +116,10 @@ interface Apart {
   readonly turned: number;
   /** How far the middle that the view is on its way to lies from where the other has it, in widths of the picture. */
   readonly by: Away['by'];
+  /** The perspective that it has itself. */
+  readonly perspective: number;
+  /** How many doublings wider it is itself where its middle is told than the view is. */
+  readonly doublings: number;
 }
 
 function apart(world: World, view: View, picture: Picture): Apart {
@@ -124,6 +128,7 @@ function apart(world: World, view: View, picture: Picture): Apart {
     Apart,
   ];
   return {
+    ...one,
     side: [shorterWay(one.side[0] - other.side[0]), one.side[1] - other.side[1]],
     turned: shorterWay(one.turned - other.turned),
     by: [one.by[0] - other.by[0], one.by[1] - other.by[1], one.by[2] - other.by[2]],
@@ -150,7 +155,12 @@ function setApart(world: World, view: View, toGo: ToGo, share: number): Picture 
   });
   const aside = along(eye, [right ?? 0n, up ?? 0n, nearer ?? 0n]);
   const { middle, high } = aimFor(world, view, eye);
-  return { middle: subtract(middle, aside), high, eye };
+  const perspective = own.perspective + left * (toGo.perspective - own.perspective);
+  const [here, there] = [own, toGo].map((either) => {
+    return either.doublings * asDeep(perspective, either.perspective);
+  }) as [number, number];
+  const picture = { middle: subtract(middle, aside), high, eye, width: view.width, perspective };
+  return measuredAt(picture, view.width * 2 ** (here + left * (there - here)));
 }
 
 /** The side that a picture is seen from, how far it is turned against north at the top, and where the middle lies in it. */
@@ -159,11 +169,14 @@ function stanceOf(world: World, view: View, picture: Picture): Apart {
   const [right, up] = lookingFrom(axesOf(world, view), from);
   const [across = 0, upright = 1] = [right, up].map((axis) => toNumber(dot(picture.eye[1], axis)));
   const { middle, high } = aimFor(world, view, picture.eye);
+  const here = measuredAt(picture, view.width);
   return {
     side: inDegrees(from),
     turned: (Math.atan2(across, upright) * 180) / Math.PI,
     // How near the two middles are to the eye is counted from as high over each of them.
-    by: seenAt({ ...picture, high: picture.high - high }, view.width, middle),
+    by: seenAt({ ...here, high: here.high - high }, middle),
+    perspective: picture.perspective,
+    doublings: Math.log2(picture.width / view.width),
   };
 }
 

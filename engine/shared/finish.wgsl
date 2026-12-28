@@ -30,14 +30,16 @@ const INK = vec3f(0.012, 0.011, 0.01);
 @fragment
 fn show(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
   let at = pixel.xy / finish.screen * finish.pixels;
+  // Where the edge of a face runs through a pixel, the picture is read a little aside from it. So both sides show there.
+  let cut = textureLoad(light, vec2u(clamp(at, vec2f(0), finish.pixels - 1)), 0).a;
   // There may be room for more pixels than are drawn. What lies beyond those is left from another picture.
-  let inside = clamp(at, vec2f(0.5), finish.pixels - 0.5) / vec2f(textureDimensions(light));
+  let inside = clamp(at + aside_in(cut), vec2f(0.5), finish.pixels - 0.5) / vec2f(textureDimensions(light));
   var sum = textureSampleLevel(light, smooth_out, inside, 0).rgb;
   let filmed = softened(deepened(sum * finish.bright));
   sum = mix(filmed, sum, finish.drawn);
   if finish.ink > 0 { sum = mix(sum, INK, finish.ink * edge_at(at)); }
   let grain = (fine_grain(pixel.xy) - 0.5) / 255;
-  return vec4f(on_screen(clamp(sum, vec3f(0), vec3f(1))) + grain, 1);
+  return vec4f(as_light(on_screen(clamp(sum, vec3f(0), vec3f(1))) + grain), 1);
 }
 
 // How much of a pixel the outline between two things covers.
@@ -74,6 +76,11 @@ const SOFT = 0.62;
 // From an amount of light to the number that a screen takes for it, as the standard sRGB has it.
 fn on_screen(light: vec3f) -> vec3f {
   return select(1.055 * pow(light, vec3f(1 / 2.4)) - 0.055, 12.92 * light, light <= vec3f(0.0031308));
+}
+
+// The way back. The chip turns light into those numbers by itself, and only the grain has to be added to them.
+fn as_light(shown: vec3f) -> vec3f {
+  return select(pow((shown + 0.055) / 1.055, vec3f(2.4)), shown / 12.92, shown <= vec3f(0.04045));
 }
 
 // A fine and even pattern, always the same. It hides the steps between neighbouring colours.

@@ -28,6 +28,8 @@ export interface OfTile {
 export interface Said {
   /** What stands for it. Without it, the layer shows nothing there. */
   readonly of?: OfTile;
+  /** The tile over it that this is said of, where a picture has none of its own there. */
+  readonly from?: Tile;
   /** The pages that may say more and are not held, the coarsest first. While there are any, that is not all. */
   readonly missing: readonly PageAddress[];
 }
@@ -59,6 +61,12 @@ function sorted(entries: readonly TileEntry[]): Sorted {
   }
   SORTED.set(entries, layers);
   return layers;
+}
+
+/** Whether a page says of a tile that any layer has a grid on it. Then there is more to say of its quarters. */
+export function isCutIn(entries: readonly TileEntry[], tile: Tile): boolean {
+  const place = placeInPage(tile);
+  return [...sorted(entries).values()].some((tiles) => tiles[place]?.of?.isCut);
 }
 
 /** What tells the layers of a map apart, and what each plate carries in them. No name holds a line break. */
@@ -175,4 +183,29 @@ export function directoryOf(
 /** The coarsest levels share one page, which counts once. */
 function withPage(pages: readonly PageAddress[], page: PageAddress): readonly PageAddress[] {
   return pages.at(-1) === page ? pages : [...pages, page];
+}
+
+/**
+ * What is said of the tiles of a picture. It is finer in some places than in others. So where it has no tile, that is not
+ * because nothing is there, and the nearest tile over it that it has shows in its place.
+ */
+export function saysOfPicture(says: Says): Says {
+  const climbing = (read: (tile: Tile) => Said) => {
+    // Many tiles lie in one that stands for all of them.
+    const known = new Map<string, Said>();
+    const saidOf = (tile: Tile): Said => {
+      const said = read(tile);
+      const over = said.missing.length === 0 && !said.of?.isCut ? quarterOf(tile) : undefined;
+      if (!over) return said;
+      const word = `${over.face} ${over.level} ${over.x} ${over.y}`;
+      const found = known.get(word);
+      if (found) return found;
+      const above = saidOf(over);
+      const climbed = above.from || !above.of?.isCut ? above : { ...above, from: over };
+      known.set(word, climbed);
+      return climbed;
+    };
+    return saidOf;
+  };
+  return { ask: climbing(says.ask), look: climbing(says.look) };
 }

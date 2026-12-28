@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { planOf } from '../../engine/brain/plan.ts';
-import { tableOf } from '../../engine/brain/room.ts';
+import { tableOf, weighedTableOf } from '../../engine/brain/room.ts';
 import type { Known } from '../../engine/plan/known.ts';
 import { isSettled, type Plan } from '../../engine/plan/plan.ts';
-import type { Table } from '../../engine/plan/room.ts';
+import type { Table, WeighedTable } from '../../engine/plan/room.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { blockOf, finelyMapped, knownIn } from './known.ts';
 import { chances, lotsOf, WINDOW } from './views.ts';
@@ -88,6 +88,89 @@ test('the table is never fuller than its room, and the oldest page goes out firs
     }
   }
   expect(Math.min(...Object.values(count))).toBeGreaterThan(500);
+});
+
+/** The table that goes by bytes, slow and with nothing clever in it: a list of pages, each with when it was in use last. */
+function slowWeighedTableOf(most: number, heaviest: number): WeighedTable {
+  let pages: { readonly page: string; readonly bytes: number; readonly used: number }[] = [];
+  let [now, started] = [0, 0];
+  const sum = (some: typeof pages) => some.reduce((all, { bytes }) => all + bytes, 0);
+  const has = (page: string) => pages.some((one) => one.page === page);
+  const use = (page: string) => {
+    now += 1;
+    pages = pages.map((one) => (one.page === page ? { ...one, used: now } : one));
+  };
+  const inUse = () => pages.filter(({ used }) => used > started);
+  return {
+    get bytes() {
+      return sum(pages);
+    },
+    has,
+    use,
+    start(restsOn) {
+      started = now;
+      for (const page of restsOn) use(page);
+    },
+    hasPlaceFor: (page) => has(page) || sum(inUse()) + heaviest <= most,
+    letIn(page, bytes) {
+      const out: string[] = [];
+      if (!has(page)) {
+        if (sum(inUse()) + bytes > most) return undefined;
+        const byAge = pages.toSorted((a, b) => a.used - b.used);
+        while (sum(byAge) + bytes > most) out.push(byAge.shift()?.page ?? '');
+        pages = [...byAge, { page, bytes, used: 0 }];
+      }
+      use(page);
+      return out;
+    },
+    drop(page) {
+      pages = pages.filter((one) => one.page !== page);
+    },
+  };
+}
+
+test('the table that goes by bytes never takes more than it may, and the oldest pages go out first', () => {
+  const lot = chances(143n);
+  const count = { in: 0, 'one out': 0, 'many out': 0, refused: 0 };
+  for (let round = 0; round < 300; round += 1) {
+    const heaviest = 100;
+    const most = lot.whole(heaviest, 6 * heaviest);
+    const [table, slow] = [weighedTableOf(most, heaviest), slowWeighedTableOf(most, heaviest)];
+    const pages = Array.from({ length: 20 }, (_, at) => {
+      return { page: `page ${at}`, bytes: lot.whole(1, lot.isSo(3) ? heaviest : 10) };
+    });
+    let restsOn: string[] = [];
+    for (let step = 0; step < 60; step += 1) {
+      if (lot.isSo(5)) {
+        restsOn = pages.flatMap(({ page }) => (table.has(page) && lot.isSo() ? [page] : []));
+        for (const one of [table, slow]) one.start(lot.isSo(4) ? [...restsOn, 'no page'] : restsOn);
+      }
+      if (lot.isSo(3)) {
+        const { page } = lot.oneOf(pages);
+        for (const one of [table, slow]) one.use(page);
+      }
+      if (lot.isSo(8)) {
+        const { page } = lot.oneOf(pages);
+        for (const one of [table, slow]) one.drop(page);
+        restsOn = restsOn.filter((other) => other !== page);
+      }
+      const { page, bytes } = lot.oneOf(pages);
+      const [had, hasPlace] = [table.has(page), table.hasPlaceFor(page)];
+      expect(hasPlace).toBe(slow.hasPlaceFor(page));
+      const out = table.letIn(page, bytes);
+      expect(out).toEqual(slow.letIn(page, bytes));
+      // A page that was told that there is a place is let in, however heavy it turns out to be.
+      if (hasPlace) expect(out).toBeDefined();
+      for (const { page } of pages) expect(table.has(page)).toBe(slow.has(page));
+      expect(table.bytes).toBe(slow.bytes);
+      expect(table.bytes).toBeLessThanOrEqual(most);
+      // Nothing that the picture rests on has gone.
+      expect(restsOn.every((page) => table.has(page))).toBe(true);
+      if (!out) count.refused += 1;
+      else if (!had) count[out.length === 0 ? 'in' : out.length === 1 ? 'one out' : 'many out'] += 1;
+    }
+  }
+  expect(Math.min(...Object.values(count))).toBeGreaterThan(300);
 });
 
 describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {

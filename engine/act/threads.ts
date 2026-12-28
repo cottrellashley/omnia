@@ -42,6 +42,7 @@ export interface Opening {
   readonly picture: number;
   /** The page draws the picture and uses the worker's pages of stays. The worker opens no chip of its own. */
   readonly followStays?: true;
+  readonly deferForms?: true;
 }
 
 /** What the page says to the engine. */

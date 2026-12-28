@@ -1,10 +1,17 @@
+import coverCode from './cover.wgsl?raw';
 import cubeCode from './cube.wgsl?raw';
 import drawnCode from './drawn.wgsl?raw';
+import edgesCode from './edges.wgsl?raw';
 import eyeCode from './eye.wgsl?raw';
+import facesCode from './faces.wgsl?raw';
 import filledCode from './filled.wgsl?raw';
 import hillsCode from './hills.wgsl?raw';
 import livesCode from './lives.wgsl?raw';
+import mappedCode from './mapped.wgsl?raw';
+import nearCode from './near.wgsl?raw';
 import noiseCode from './noise.wgsl?raw';
+import shadeCode from './shade.wgsl?raw';
+import stripesCode from './stripes.wgsl?raw';
 
 /* The parts of shaders that more than one shader uses. Each is joined to the end of a shader that needs it. */
 
@@ -17,17 +24,48 @@ export const FILLED = { file: 'kit/shaders/filled.wgsl', code: filledCode };
 /** Ink and colour: the washes that everything on the ground is laid in, close to it. */
 export const DRAWN = { file: 'kit/shaders/drawn.wgsl', code: drawnCode };
 
+/** What a map draws on the ground in ink and colour. A shader that uses it needs the noise as well. */
+export const MAPPED = { file: 'kit/shaders/mapped.wgsl', code: mappedCode };
+
+/** Where the edges of flat faces run in the picture, for the ink and for smooth edges. */
+export const EDGES = { file: 'kit/shaders/edges.wgsl', code: edgesCode };
+
+/** Shadows near the ground: the ground as its brightest lamp sees it. */
+export const SHADE = { file: 'kit/shaders/shade.wgsl', code: shadeCode };
+
 /** The formats of that picture, in the order in which a stage gives them: which thing it is, and the rest of it. */
 export const FILLED_FORMATS = ['r32uint', 'rgba32uint'] as const;
 
 /** The format in which the picture holds how deep each pixel lies. */
 export const DEPTH_FORMAT = 'depth32float';
 
+/** The format of the picture of the lamp. Its depths run evenly, so 65,536 steps are as fine as they need to be. */
+export const SHADE_FORMAT = 'depth16unorm';
+
 /** Which tile of a globe lies under a direction. */
 export const CUBE = { file: 'kit/shaders/cube.wgsl', code: cubeCode };
 
+/** The same for an eye that is close to the globe. A shader that uses it is given `CUBE` as well. */
+export const NEAR = { file: 'kit/shaders/near.wgsl', code: nearCode };
+
 /** What stands on the ground: who of it is drawn at a date, and where. */
 export const LIVES = { file: 'kit/shaders/lives.wgsl', code: livesCode };
+
+/** The faces of buildings, and what the faces of one building share. A shader binds both lists by name. */
+export const FACES_OF_BUILDINGS = { file: 'kit/shaders/faces.wgsl', code: facesCode };
+
+/** The pictures of the cover reach so many times as far as the picture itself, to every side. */
+const REACHES = 1.25;
+
+/** What covers the ground close by. A shader binds the two pictures of it, and a sampler, by name. It needs `EYE` too. */
+export const COVER = {
+  file: 'kit/shaders/cover.wgsl',
+  code: `${coverCode}\nconst COVER_REACHES = ${REACHES};\n`,
+  reaches: REACHES,
+};
+
+/** Patterns that people make: whatever comes again and again, such as windows, tiles and slabs. */
+export const STRIPES = { file: 'kit/shaders/stripes.wgsl', code: stripesCode };
 
 /** Patterns that look like nature. A shader that uses them is given the three bricks as well, and binds them by name. */
 export const NOISE = { file: 'kit/shaders/noise.wgsl', code: noiseCode };

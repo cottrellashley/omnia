@@ -42,7 +42,7 @@ In this order. A form here is a plan. The decision note of each gap settles it.
 | That something was corrected, removed or withdrawn | A record of its own |
 | What an author filled in | A record that names a template and its version |
 | Rows of data | The kind "set of data" |
-| The facts of a region on the date of their measuring, and the rules that work out its past from them, each with a version (R53) | A record for each. What a rule gives back is settled with the research on the data of the Earth |
+| The facts of a region on the date of their measuring, and the rules that work out its past from them, each with a version (R61) | A record for each. What a rule gives back is settled with the research on the data of the Earth |
 | What the surfaces of a piece are made of | A material for each of them, in the record of the piece |
 
 And these are refused: an outline that holds nothing or crosses itself, one that passes the half of its globe on its way to the next key, a `zero` that is in doubt by a good part of its period, an orbit inside what it goes round, a height below the middle of a ball, a town on a sun, a plate that never comes to where its outlines are drawn, a field with nothing after it, a happening while nothing was there for it to happen to, a ball for a happening, and a click that is left over from further off than a view can say.

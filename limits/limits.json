@@ -263,18 +263,24 @@
       "withinMB": 1.5
     },
     "travelling": {
-      "limit": "Bytes a second while travelling, on a 30 Mbit/s line",
-      "proposed": "2.4 MB, and at most 48 MB over any 20 s",
-      "howItIsMeasured": "The loader's own count",
-      "lineMbitPerSecond": 30,
-      "perSecondMB": 2.4,
+      "limit": "Bytes that are asked for while travelling",
+      "proposed": "At most 48 MB over any 20 s, which is 2.4 MB a second. Up to 8 MB of them may come at once, as fast as the line brings them",
+      "howItIsMeasured": "The loader's own count (D-0165)",
       "burstMB": 48,
-      "burstSeconds": 20
+      "burstSeconds": 20,
+      "perSecondMB": 2.4,
+      "atOnceMB": 8
     },
     "firstPage": {
       "limit": "The first page of a thing just chosen",
       "proposed": "128 KiB or less, with everything it needs inside it",
       "howItIsMeasured": "The cook refuses a larger one",
+      "atMostKiB": 128
+    },
+    "looks": {
+      "limit": "A page with the coarse look of a map on earlier dates",
+      "proposed": "128 KiB or less. A long history is cut by dates into several pages",
+      "howItIsMeasured": "The cook refuses a larger one (D-0155)",
       "atMostKiB": 128
     },
     "outlines": {
@@ -289,10 +295,16 @@
       "howItIsMeasured": "The cook refuses a larger one (D-0153, D-0154)",
       "atMostKiB": 256
     },
+    "lightByDate": {
+      "limit": "Dates on which the light of all that lies in a thing is told",
+      "proposed": "64 or fewer",
+      "howItIsMeasured": "The cook leaves out the smallest changes (D-0028)",
+      "atMostDates": 64
+    },
     "requests": {
       "limit": "Requests in a row to reach any page",
       "proposed": "Two from the root and the page of the chosen thing, which are asked for together. One for the first page of a thing just chosen. Three for the first tiles of a link, with nothing held but the root",
-      "howItIsMeasured": "The cook proves it from the directory",
+      "howItIsMeasured": "The cook proves it from the directory, and from the pages with all that lies in a thing",
       "fromTheRoot": 2,
       "forTheFirstPage": 1
     },
@@ -305,9 +317,9 @@
       "atMostPages": 20
     },
     "directoryInAll": {
-      "limit": "Pages of the directory that it needs for its tiles in all, over both levels that it mixes and all the plates in it",
+      "limit": "Pages of the directory that it needs for the tiles of each map, over both levels that it mixes and all the plates in the map",
       "proposed": "64 or fewer",
-      "howItIsMeasured": "Counted over random pictures of globes that are all plates (D-0162)",
+      "howItIsMeasured": "Counted over random pictures of globes that are all plates (D-0162, D-0163)",
       "atMostPages": 64
     },
     "directoryOfLives": {
@@ -563,6 +575,17 @@
       "toTimes": 1,
       "topAtPartOf": 32
     },
+    "sample": {
+      "limit": "A sample of matter that opens in what it lies in",
+      "proposed": "It begins to show at a width of 45 times its reach, and hides all of that at 2.2 times. It never begins before what it lies in has hidden the last one",
+      "opensAtReaches": 45,
+      "hidesAtReaches": 2.2
+    },
+    "beat": {
+      "limit": "The loop that samples of matter move on",
+      "proposed": "12 s from one beat to the next",
+      "seconds": 12
+    },
     "inFront": {
       "limit": "What stands in front of the chosen thing",
       "proposed": "It shows whole up to 1 width of the picture in front, and is gone from 4 widths in front",
@@ -593,6 +616,14 @@
       "limit": "The sharpness of ground on a sharper screen",
       "proposed": "The level of the tiles counts for a picture no more than 720 pixels high",
       "atMostPixels": 720
+    },
+    "tilesOfLayer": {
+      "limit": "The tiles of one layer of a globe",
+      "proposed": "At most 140 where the view is flat, as many as are timed with heights, and 200 where it has all of its depth. A flat picture that is longer for its height than 1280 x 720 pixels may have as many more, up to the number with depth",
+      "flat": 140,
+      "deep": 200,
+      "widthPixels": 1280,
+      "heightPixels": 720
     },
     "fastScreen": {
       "limit": "A screen that can show more than 60 pictures a second",

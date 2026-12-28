@@ -29,6 +29,8 @@ export class Rehearsal {
   /** While the line is cut, every request fails at once. */
   isCut = false;
   fateOf: (key: string) => Fate = () => 'sound';
+  /** How long it takes to send a page to the chip, in ms. */
+  sending = 0;
   now = 0;
   readonly loader: Loader<string>;
   readonly line: HomeLine<number>;
@@ -47,12 +49,14 @@ export class Rehearsal {
   readonly #errands = new Map<number, string>();
   readonly #news: { readonly at: number; readonly told: Told<string> }[] = [];
   #hasJumped = true;
+  /** How long this picture has spent on sending so far, in ms. */
+  #spent = 0;
 
   constructor([megabits, roundTrip] = [30, 60], places = Number.POSITIVE_INFINITY) {
     this.line = new HomeLine(megabits, roundTrip);
     this.#places = places;
     this.loader = new Loader<string>({
-      now: () => this.now,
+      now: () => this.now + this.#spent,
       order: () => this.#inOrder(),
       fetchers: this.#fetchers(),
       room: {
@@ -64,11 +68,13 @@ export class Rehearsal {
           if (oldest !== undefined) this.held.delete(oldest);
           this.held.add(key);
           if (!('page' in wanted)) return 0;
+          this.#spent += this.sending;
           this.pictures[this.pictures.length - 1] = (this.pictures.at(-1) ?? 0) + UNPACKED;
           return UNPACKED;
         },
         nothingAt: (key) => {
           this.nothing.push(key);
+          return true;
         },
       },
     });
@@ -93,6 +99,7 @@ export class Rehearsal {
       if (this.now >= (1000 * this.pictures.length) / 60) {
         this.pictures.push(0);
         this.loader.takeIn();
+        this.#spent = 0;
         this.loader.moved(this.isMoving, this.#hasJumped);
         this.#hasJumped = false;
       }

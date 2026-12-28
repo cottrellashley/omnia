@@ -5,7 +5,7 @@ import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Pace } from '../../contract/time/pace.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Hand } from '../act/actions.ts';
-import type { StateOfChosen } from '../act/notices.ts';
+import type { AboutLine, StateOfChosen } from '../act/notices.ts';
 import type { Size } from '../act/threads.ts';
 import type { Run } from '../brain/clock.ts';
 import type { Moved, PlaceTakenUp } from '../brain/time.ts';
@@ -17,6 +17,8 @@ import type { Moved, PlaceTakenUp } from '../brain/time.ts';
 export interface Parts {
   /** Takes in whatever came since the last turn, and says whether there was anything. */
   takeIn(): boolean;
+  /** What has become of the line over which the pages come, as soon as anybody can tell. */
+  readonly line?: AboutLine | undefined;
   /** What the root of the release says of all of it, once it is here. */
   readonly release: Omit<Release, 'clocks'> | undefined;
   /**
@@ -25,8 +27,13 @@ export interface Parts {
    */
   wayTo(id: Id): readonly Outside[] | undefined;
   readonly moves: Moves;
-  /** How many pixels a picture for a window of this size is drawn with. It may be fewer than the window has. */
-  drawnAt(size: Size): Size;
+  /**
+   * How many pixels a picture for a window of this size is drawn with. It may be fewer than the window has, and fewer
+   * still while something moves on a chip that is too slow. Without `isMoving` it follows from the window alone.
+   */
+  drawnAt(size: Size, isMoving?: boolean): Size;
+  /** Whether the chip is so slow that pictures are to come half as often. */
+  readonly isHalved?: boolean;
   /** Works out one picture and draws it, and says how much of what it shows is here. */
   show(view: View, window: Window): Held;
   /** Told at the end of each turn whether the view is moving, and whether it went somewhere else at once. */

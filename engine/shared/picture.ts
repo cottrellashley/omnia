@@ -30,6 +30,14 @@ export interface SharedPicture {
 /** Light is held in numbers without an end, because the Sun is far brighter than what it shines on. */
 export const LIGHT_FORMAT = 'rgba16float';
 
+/**
+ * How a texture is seen while something is drawn on it that a screen shows. The chip then works in amounts of light, and
+ * turns them into the numbers of the screen by itself. So thin lines look as thick over the dark as over what is bright.
+ */
+export function shownAs(format: GPUTextureFormat): GPUTextureFormat {
+  return `${format}-srgb` as GPUTextureFormat;
+}
+
 /** So many bytes a pixel takes in all of them together. */
 export const BYTES_A_PIXEL = 32;
 

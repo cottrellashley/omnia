@@ -1,11 +1,14 @@
+import type { Cloud } from './clouds.ts';
 import type { Origin } from './descent.ts';
 import type { Ground } from './ground.ts';
 import type { Growth } from './growth.ts';
 import type { LivesOutside } from './lives.ts';
+import type { EarlierLooks } from './looks.ts';
 import type { OutlinesLink } from './outlines.ts';
 import type { PageName } from './pages.ts';
-import type { Body, MapLayer, MapOnGlobe, Track } from './parts.ts';
+import type { Body, Light, MapLayer, MapOnGlobe, Track } from './parts.ts';
 import type { Carrier, Pair } from './places.ts';
+import type { Swarm } from './swarms.ts';
 import type { Thing } from './things.ts';
 import type { MapPieces } from './tiles-by-date.ts';
 import type { ExactDate } from './time/dates.ts';
@@ -36,12 +39,19 @@ export interface Outside
   /** The ball that it is, and what the ball goes through. What is no body, such as a system or a town, has none. */
   readonly body?: Pick<Body, 'life' | 'fastLook' | 'phases'>;
   /**
-   * Where it has no ball: how far it ever reaches from its middle, in metres. That is the largest size that its recipe
-   * gives. Where it gives none, it is as far as everything in the thing lies at most.
+   * How far it ever reaches from its middle, in metres. Without a ball, that is the largest size that its recipe gives,
+   * and where it gives none, as far as everything in the thing lies at most. On a ground that is as far as what the same
+   * plate carries. With a ball, it is as far as all that goes round the ball lies at most, and is left out where nothing
+   * lies further out than the ball itself.
    */
   readonly reach?: number;
   /** How far it reaches by date, where its recipe gives more sizes than one. */
   readonly growth?: Growth;
+  /**
+   * All the light that everything in it gives together, as one lamp in its middle, in order of date. Before the first of
+   * them it is dark. Left out where nothing in it gives any, and where its own ball is all that does.
+   */
+  readonly light?: readonly LightFrom[];
   /** How the line of its orbit is drawn, and when. */
   readonly track?: Pick<Track, 'look'> & { readonly life?: Life; readonly fastLook?: string };
   /** The maps on its ground. The cover of a piece of ground is one of them, and goes by the name of that piece. */
@@ -51,12 +61,23 @@ export interface Outside
   /** What stands on its ground, for each plate that carries any of it. Left out where nothing does. */
   readonly lives?: readonly LivesOutside[];
   /**
+   * The swarms and the clouds that are parts of it. All of them follows from these few words and the date, so nothing
+   * more is ever asked for. Left out where it has none.
+   */
+  readonly swarms?: readonly SwarmOutside[];
+  readonly clouds?: readonly CloudOutside[];
+  /**
    * The page with the outsides of all that lies directly in it, where anything does. Its size is not given, because an
    * outside is itself in a page that is named by what it holds, and two machines may pack one page to two sizes. It is
    * never more than the limit for the first page of a thing just chosen.
    */
   readonly inside?: PageName;
 }
+
+export type SwarmOutside = Omit<Swarm, OfAnyPart>;
+export type CloudOutside = Omit<Cloud, OfAnyPart>;
+/** What a part says of itself that no picture needs. */
+type OfAnyPart = 'kind' | 'of' | 'evidence' | 'account';
 
 /** What has to be known of a piece of ground to look at it from its side, and to find what stands on it. */
 export interface GroundOutside extends Pick<Ground, 'name' | 'across' | 'heading' | 'life' | 'fastLook'> {
@@ -73,6 +94,9 @@ export interface GroundOutside extends Pick<Ground, 'name' | 'across' | 'heading
 export interface HeightsLevels {
   readonly coarsest: number;
   readonly finest: number;
+  /** No part of that ground lies lower than this, or higher than that, in metres above the ball. The ball lies between. */
+  readonly lowest: number;
+  readonly highest: number;
 }
 
 /** What has to be known of a map to find its tiles, and to find the plate that lies under a place. */
@@ -84,6 +108,8 @@ export interface MapOutside extends Pick<MapOnGlobe, 'name' | 'detail' | 'life' 
    * finds the piece for a date.
    */
   readonly pieces?: MapPieces;
+  /** The picture of the ground that lies under its layers, where it has one. */
+  readonly picture?: PictureOutside;
   readonly layers: readonly LayerOutside[];
   /**
    * The pages with the outlines, whole, of its layers that move and are always shown, in order of date. The first starts
@@ -91,6 +117,15 @@ export interface MapOutside extends Pick<MapOnGlobe, 'name' | 'detail' | 'life' 
    * `pageOfOutlinesAt` finds the page for a date.
    */
   readonly outlines?: readonly OutlinesLink[];
+}
+
+/** What has to be known of the picture of a map to find its tiles. */
+export interface PictureOutside {
+  /**
+   * The finest level that any of its tiles has. It can be finer than that of the layers. Where a tile of some level is not
+   * there, the ground shows what the nearest tile over it does.
+   */
+  readonly finest: number;
 }
 
 export interface LayerOutside extends Omit<MapLayer, 'keys' | 'state'> {
@@ -108,6 +143,11 @@ export interface StateFrom {
   /** Left out where the first key of the layer has no date either: from the start of the map. */
   readonly from?: ExactDate;
   readonly state?: string;
+}
+
+/** What a thing gives as a lamp from a date on. While it is dark, there is no light in it. */
+export interface LightFrom extends CutStart {
+  readonly light?: Light;
 }
 
 /** All that one plate carries in a layer, or all in it that lies on no plate. */
@@ -131,7 +171,10 @@ export interface Circle {
 /** A child as the page of its parent holds it: its outside, and the coarse looks of its maps. */
 export interface Child {
   readonly outside: Outside;
+  /** The looks of each map on all of its dates, or only on the last ones where this page has no room for more. */
   readonly looks: readonly LookEntry[];
+  /** For each map of which this page tells only the last dates: since when it does, and the pages with all before that. */
+  readonly earlier?: readonly EarlierLooks[];
 }
 
 /**
@@ -143,9 +186,12 @@ export interface LookEntry {
   readonly layer: string;
   readonly plate?: string;
   readonly face: number;
-  /** In order of date. A cut that names a grid gives its place among the grids of the page, counted from 0. */
+  /**
+   * In order of date. A cut that names a grid gives its place among the grids of the page, counted from 0. On a page that
+   * tells some of the dates, the first of them may have begun long before those.
+   */
   readonly cuts: readonly Cut<{ readonly grid: number }>[];
-  /** The first instant that nothing here serves. */
+  /** The first instant that nothing here serves. On a page for some of the dates it may lie after them. */
   readonly end: ExactDate;
 }
 
