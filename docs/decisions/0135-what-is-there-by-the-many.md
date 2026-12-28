@@ -23,7 +23,7 @@
 
 ## Why
 
-**The room.** A tree takes about 6 bytes on a page, and 32 if it were a stay of its own. A picture of 3 km of Lower Manhattan holds 22,700 trees in 135 KB before packing, among 1,150 KB for all that stands there. At 700 m it is some 4,000 trees in 21 KB.
+**The room.** A tree takes about 6 bytes on a page, and 32 if it were a stay of its own. A picture of 3 km of Lower Manhattan holds 22,700 trees in 135 KB before packing, among 1,150 KB for all that stands there. At 700 m it is 6,824 trees in 38 KB.
 
 **One square for a crown.** A tree of flat pieces that looks like one takes some hundred of them. Seen from the one tilt, a picture that knows its depth looks the same, down to a picture about 60 m high.
 
@@ -35,7 +35,7 @@
 - A bridge has no height yet, so what goes over it lies as low as the water ([the gaps](../contract-gaps.md)).
 - Closer than some 60 m a crown is a picture drawn too large. Real leaves and branches are a piece of their own.
 - Trees have the same leaves all year. The seasons come later.
-- Trees are the first of the crowds that are drawn. The pages hold the others already, and the engine passes over them.
+- Trees are the first of the crowds that are drawn. [D-0136](0136-whoever-goes-along-a-line.md) tells how the others are.
 
 ## What it changes
 
