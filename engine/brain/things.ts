@@ -3,19 +3,19 @@ import type { View } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
 import { type Afar, type Ball, type OrbitSeen, SIGN, type Spot, type ThingSeen } from '../plan/plan.ts';
 import { type BallAt, lightOf } from './balls.ts';
-import { farAt, groundAxes, onCircle, sizeAt } from './fixed.ts';
+import { farAt, groundAxes, onItsOrbit, sizeAt } from './fixed.ts';
 import type { BallSeen, GlobeRead, GlobesRead } from './globe.ts';
 import { layersShown, seenAxes } from './layers.ts';
 import { type BallLooked, looksOn } from './looks.ts';
 import { depthAt, type Extent, fromMiddle } from './perspective.ts';
 import { goneInto, type Here } from './round.ts';
 import { whirls } from './rounds.ts';
-import { type Halves, inShares, isCircleInPicture, isInPicture, isSignInPicture } from './shares.ts';
+import { type Halves, inShares, isInPicture, isOrbitInPicture, isSignInPicture } from './shares.ts';
 import type { Stand } from './stand.ts';
 import { type Axes, eachInto, into } from './vectors.ts';
 import { comesOut, GROUND_JOIN, sizeOf, strengthOfOrbit } from './widths.ts';
 
-/* What a plan says of the things in the picture, and of the circles that they go round on. */
+/* What a plan says of the things in the picture, and of the orbits that they go round on. */
 
 /** A body is drawn as a ball from this radius on, in shares of the width at it: a disc of 2 pixels in a picture 720 high. */
 const BALL = 1 / 720;
@@ -182,8 +182,8 @@ function fromAfar(ball: BallAt): Afar {
 }
 
 /**
- * The circles in the picture that things go round on, where a recipe asks for their lines. Whatever goes round too fast to
- * be followed becomes its circle, whether a recipe asks for that or not.
+ * The orbits in the picture that things go round on, where a recipe asks for their lines. Whatever goes round too fast to
+ * be followed becomes the line of its orbit, whether a recipe asks for that or not.
  */
 export function orbitsSeen(
   things: readonly Here[],
@@ -198,12 +198,11 @@ export function orbitsSeen(
     const far = farAt(outside, fixed, date);
     const strength = share * (isAsked ? 1 : whirl) * strengthOfOrbit(far, widthRound, width);
     if (strength === 0) return [];
-    const [out, along] = onCircle(outside, fixed, rounds).map((way) => inShares(into(eye, way), width)) as [
-      Spot,
-      Spot,
-    ];
+    const on = onItsOrbit(outside, fixed, rounds);
+    if (!on) return [];
+    const [out, along] = [on.out, on.along].map((way) => inShares(into(eye, way), width)) as [Spot, Spot];
     const at = inShares(spot, width);
-    if (!isCircleInPicture(at, out, along, halves, perspective)) return [];
+    if (!isOrbitInPicture(at, out, along, halves, perspective)) return [];
     const afar = ball && { afar: fromAfar(ball) };
     const even = whirls(place.orbit, rounds);
     const look = track?.look ?? RING;

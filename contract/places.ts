@@ -27,11 +27,11 @@ import { againstTheLamp, periodAt } from './turns.ts';
  * In a thing that gives its reach, a place may be a share of that instead. It then goes outward as the thing grows, and
  * keeps its direction.
  *
- * A circle that something goes round on has three axes as well. It starts toward x and goes on toward y. They are those of
- * the parent, leaned as the orbit says.
+ * An orbit has three axes as well. They are those of the parent, leaned as the orbit says. Its longitude 0 lies toward x,
+ * seen from the middle of the parent, and whatever goes round on it goes on from there toward y.
  *
- * Either lean may be counted from a circle in place of the axes of the parent. For an orbit that is the circle of what it
- * goes round, and for a frame it is the circle of the thing itself.
+ * Either lean may be counted from an orbit in place of the axes of the parent. For an orbit that is the orbit of what it
+ * goes round, and for a frame it is the orbit of the thing itself.
  *
  * A direction is a longitude and a latitude. Longitude 0 lies toward x, longitude 90 toward y, and latitude 90 toward z.
  *
@@ -255,29 +255,49 @@ function sureEnough<Round>(field: string, onceOf: (round: Round) => Span, { cale
 
 /** How far from the middle something goes round, and how long that takes once. */
 interface Circle extends Period {
+  /** On an orbit that is no circle this is half of the long way across. */
   readonly radius: number;
 }
 
-/** A circle round the middle of the parent, gone round eastward. It may grow or shrink from each of some dates to the next. */
+/**
+ * The way round the middle of the parent, gone round eastward. It is a circle, or an ellipse with that middle in one of the
+ * two points that it is drawn round. It may grow or shrink from each of some dates to the next, and keeps its shape.
+ */
 export type Orbit = ByDate<Circle> & HowItLies;
 
 interface HowItLies {
-  /** The date on which the thing lies toward longitude 0 of the circle. */
+  /** How far it is from a circle, from 0 for one up to less than 1. It comes nearer by this share of the radius, and goes as much further out. */
+  readonly eccentricity?: number;
+  /** The longitude of the orbit toward which it comes nearest. Without one, that is 0. */
+  readonly nearest?: number;
+  /** The date on which the thing lies toward that longitude. On a circle, where none is nearest, it is longitude 0. */
   readonly zero: ExactDate;
-  /** The lean of the circle. Without one it lies round the middle of the parent, level with its longitudes. */
+  /** The lean of the orbit. Without one it lies round the middle of the parent, level with its longitudes. */
   readonly lean?: Lean;
 }
 
 function orbit(dating: Dating): Reader<Orbit> {
   const circle = { radius: metres, period: duration(dating) };
-  const rest = { zero: instant(dating), lean: optional(lean) };
+  const rest = {
+    eccentricity: optional(number('a number from 0 up to less than 1', (share) => share >= 0 && share < 1)),
+    nearest: optional(longitude),
+    zero: instant(dating),
+    lean: optional(lean),
+  };
   const key = record<Circle & Dated>({ date: date(dating), ...circle });
   return andThen(
     oneForm<Orbit>({
       radius: record<Circle & HowItLies>({ ...circle, ...rest }),
       keys: record<ByKeys<Circle> & HowItLies>({ keys: keys(key), ...rest }),
     }),
-    sureEnough('zero', (orbit) => periodAt(orbit, orbit.zero), dating),
+    (orbit, given) => {
+      if (orbit.nearest !== undefined && !orbit.eccentricity) {
+        const said =
+          'Without an "eccentricity" this is a circle, and that comes nearest nowhere. Give one, or leave this out.';
+        return say(under(given, 'nearest'), said);
+      }
+      return sureEnough<Orbit>('zero', (orbit) => periodAt(orbit, orbit.zero), dating)(orbit, given);
+    },
   );
 }
 

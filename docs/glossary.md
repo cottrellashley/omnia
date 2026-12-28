@@ -77,6 +77,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | Up | The line that the ground of a thing turns about, toward its north. Each centre has its own |
 | The join | The width at which the ground of a body comes in front of the stars. It is 45 times the radius of the body |
 | A lean | How far the up of a thing or of an orbit is tipped over, and toward which longitude. It is counted from the axes of the parent, or from an orbit |
+| The eccentricity of an orbit | How far it is from a circle: 0 for one, and nearly 1 for that of a comet. A thing comes nearer by this share of the radius, and goes as much further out |
 | Noon | An instant at which the lamp that a ground goes round stands over its longitude 0. A day of that ground goes from one noon to the next |
 | The date | An exact instant: a day number, and the nanoseconds since the start of that day |
 | A span | A length of time. A recipe gives one by its first and its last date |

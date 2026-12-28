@@ -30,7 +30,7 @@ import {
   root,
   toNumber,
 } from './precise.ts';
-import { radiusAt, turnsSince } from './rounds.ts';
+import { placeOnEllipse, radiusAt, turnsSince } from './rounds.ts';
 import {
   gently,
   inDegrees,
@@ -74,9 +74,13 @@ export function middleOf(world: World, id: Id, date: ExactDate): Vector {
     const way = along(starAxes(world, parent), inMetres(place.share));
     return add(middle, scaled(way, sizeAt(world, parent, date)));
   }
+  const { orbit } = place;
   const [start, , up] = circleOf(world, id);
-  const out = turned(start, up, turnsSince(place.orbit, date));
-  return add(middle, scaled(out, precise(radiusAt(place.orbit, date))));
+  // The first way goes toward the nearest place, and the other one on from there.
+  const toNearest = turned(start, up, inTurns(orbit.nearest ?? 0));
+  const [out, on] = placeOnEllipse(turnsSince(orbit, date), exactly(orbit.eccentricity ?? 0));
+  const way = add(scaled(toNearest, out), scaled(cross(up, toNearest), on));
+  return add(middle, scaled(way, precise(radiusAt(orbit, date))));
 }
 
 /**

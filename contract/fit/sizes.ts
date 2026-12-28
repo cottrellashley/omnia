@@ -6,7 +6,7 @@ import type { Terms } from '../release.ts';
 import { addSpan, type ExactDate, spanOf } from '../time/dates.ts';
 import type { DateWithDoubt } from '../time/given.ts';
 import { isThere, type Life } from '../time/life.ts';
-import { radiusAt } from '../turns.ts';
+import { distancesAt } from '../turns.ts';
 import { type Faults, type Records, thingsById } from './records.ts';
 
 /* How large things are, and that what lies in them lies within that. */
@@ -52,7 +52,7 @@ export function* withinSizes(records: Records, { calendar }: Terms): Faults {
     if (!reach || !around || !isInMetres) continue;
     const sizeAt = (date: ExactDate) => reachAt(reach, around.start.date, date);
     const farAt = (date: ExactDate) =>
-      'orbit' in place ? radiusAt(place.orbit, date) : lengthOf(place.point);
+      'orbit' in place ? distancesAt(place.orbit, date).most : lengthOf(place.point);
     const changes = [...reach.sizes, ...('orbit' in place && 'keys' in place.orbit ? place.orbit.keys : [])];
     const date = turningPoints(changes, life).find((date) => farAt(date) > sizeAt(date) * (1 + HAIR));
     if (!date) continue;

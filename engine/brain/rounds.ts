@@ -89,10 +89,11 @@ export function settling(off: number, held: number): number {
 }
 
 /**
- * How far something is told to have gone round on its circle, in degrees. Up is that of the thing itself.
+ * How far something is told to have gone round on its orbit, in degrees of its time. Up is that of the thing itself.
  *
- * It stands still where the middle of its circle stands over its own equator. So neither of its poles is turned away from
- * the light, and it stands at the same place whatever the view is about. What has become its ring lies there as well.
+ * It stands still where the middle of what it goes round stands over its own equator. So neither of its poles is turned
+ * away from the light, and it stands at the same place whatever the view is about. What has become its ring lies there as
+ * well.
  */
 export function goneRoundOn(circle: Axes, up: Vector, id: Id, orbit: Orbit, rounds: Rounds): number {
   const goes = degreesRound(orbit, rounds.date);
@@ -101,11 +102,23 @@ export function goneRoundOn(circle: Axes, up: Vector, id: Id, orbit: Orbit, roun
   const isFaint = softly(Math.max(0, 2 * whirls(orbit, rounds) - 1));
   const held = heldAt(roundsASecond(orbit, rounds)) * (near + (1 - near) * isFaint);
   if (held === 0) return goes;
-  const stop = overEquator(circle, up);
+  const stop = goneAt(orbit, overEquator(circle, up));
   return stop + settling(asLongitude(goes - stop), held);
 }
 
-/** How far something has gone round where the middle of its circle stands over its equator, on its way over to the south. */
+/** How far something has gone round where it lies toward a longitude of its orbit, in degrees of its time. */
+function goneAt({ eccentricity = 0, nearest = 0 }: Orbit, longitude: number): number {
+  if (eccentricity === 0) return longitude;
+  const angle = (longitude - nearest) / DEGREES;
+  const narrow = Math.sqrt((1 - eccentricity) * (1 + eccentricity));
+  const round = Math.atan2(narrow * Math.sin(angle), Math.cos(angle) + eccentricity);
+  return (round - eccentricity * Math.sin(round)) * DEGREES;
+}
+
+/**
+ * Toward which longitude of its orbit something lies where the middle of that stands over its equator, on its way over to
+ * the south.
+ */
 function overEquator([x, y]: Axes, up: Vector): number {
   const [atStart, further] = [dot(x, up), dot(y, up)];
   // A circle that lies level with the equator has the middle over that all the way round.

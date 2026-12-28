@@ -23,7 +23,7 @@ const CALENDAR = gregorianFrom('2000-01-01');
 /**
  * A world drawn by lot in which everything leans, against the axes of what it lies in or against an orbit. A system goes
  * round in all, and has a lamp in its middle. A ball goes round the lamp, and a moon goes round the ball. Half of all that
- * goes round, and of all that turns by the day, does so by keys.
+ * goes round, and of all that turns by the day, does so by keys. Half of all orbits are stretched.
  */
 export function leaningWorld(random: (from: number, to: number) => number): Leaning {
   const lean = (against = random(0, 2) === 0 ? 'axes' : 'orbit') => {
@@ -47,7 +47,9 @@ export function leaningWorld(random: (from: number, to: number) => number): Lean
     };
     const keys = dates().map((date) => `{ date: ${date}, ${circle()} }`);
     const goes = keys.length > 1 ? `keys: [${keys.join(', ')}]` : circle();
-    return `{ ${goes}, zero: ${instant()}, lean: ${lean(against)} }`;
+    const stretched = `eccentricity: ${random(1, 950) / 1000}, nearest: ${random(-180_000, 180_001) / 1000}, `;
+    const shape = random(0, 2) === 0 ? '' : stretched;
+    return `{ ${goes}, ${shape}zero: ${instant()}, lean: ${lean(against)} }`;
   };
   const byDay = (name: string): ByDay & { readonly words: string } => {
     const [keys, noon] = [dates().map((date) => ({ date, seconds: random(600, 40 * 86_400) })), instant()];

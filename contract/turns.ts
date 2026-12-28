@@ -1,6 +1,7 @@
 import { angleOf } from './angles.ts';
-import { type Axes, into, type OwnAxes, turnedOnZ } from './axes.ts';
+import { type Axes, into, type OwnAxes } from './axes.ts';
 import { dot } from './directions.ts';
+import { onOrbit } from './orbits.ts';
 import type { Day, Orbit, Turn } from './places.ts';
 import {
   addSpan,
@@ -54,7 +55,7 @@ export function periodAt(round: Round, date: ExactDate): Span {
   return spanOf(first * last * (gone + left), last * left + first * gone);
 }
 
-/** How far from the middle of its circle something goes round at a date. */
+/** How far out something goes round at a date: the radius of a circle, or half of the long way across. */
 export function radiusAt(orbit: Orbit, date: ExactDate): number {
   if (!('keys' in orbit)) return orbit.radius;
   const { from, to } = keysAt(orbit.keys, date);
@@ -63,10 +64,23 @@ export function radiusAt(orbit: Orbit, date: ExactDate): number {
   return (1 - share) * from.radius + share * to.radius;
 }
 
-/** How far from the middle something ever goes round, over all dates: at the least, and at the most. */
-export function radiiOf(orbit: Orbit): { readonly least: number; readonly most: number } {
-  const radii = 'keys' in orbit ? orbit.keys.map(({ radius }) => radius) : [orbit.radius];
-  return { least: Math.min(...radii), most: Math.max(...radii) };
+/** How far from the middle of its parent something comes on the orbit of a date: at the least, and at the most. */
+export function distancesAt(orbit: Orbit, date: ExactDate): Distances {
+  return distancesOn(orbit, [radiusAt(orbit, date)]);
+}
+
+/** The same over all dates. */
+export function distancesOf(orbit: Orbit): Distances {
+  return distancesOn(orbit, 'keys' in orbit ? orbit.keys.map(({ radius }) => radius) : [orbit.radius]);
+}
+
+export interface Distances {
+  readonly least: number;
+  readonly most: number;
+}
+
+function distancesOn({ eccentricity = 0 }: Orbit, radii: readonly number[]): Distances {
+  return { least: (1 - eccentricity) * Math.min(...radii), most: (1 + eccentricity) * Math.max(...radii) };
 }
 
 /**
@@ -132,7 +146,7 @@ function nanosecondsBetween(from: ExactDate, to: ExactDate): bigint {
   return toNanoseconds(spanBetween(from, to));
 }
 
-/** What goes round a lamp, with a ground on it or in it: its orbit, and the axes of that circle. */
+/** What goes round a lamp, with a ground on it or in it: its orbit, and the axes of that. */
 export interface RoundLamp {
   readonly orbit: Orbit;
   readonly circle: Axes;
@@ -156,8 +170,8 @@ export function againstTheLamp(day: Day): Turn {
 export function turnByDay(day: Day, { axes }: OwnAxes, { orbit, circle }: RoundLamp): Turn | undefined {
   const turn = againstTheStars(againstTheLamp(day), orbit, dot(axes[2], circle[2]) > 0);
   // The lamp lies on the other side of its orbit than the ground, and at noon longitude 0 has come round to there.
-  const [out] = turnedOnZ(circle, degreesRound(orbit, day.noon));
-  const [x, y] = into(axes, out);
+  const { way } = onOrbit(orbit, circle, degreesRound(orbit, day.noon), 1);
+  const [x, y] = into(axes, way);
   return turn && begunEarlier(turn, angleOf(-y, -x) / 360);
 }
 

@@ -71,7 +71,7 @@ export function leaned(axes: Axes, lean: Lean | undefined): Axes {
 export interface OwnAxes {
   /** Its axes, which keep still against the stars. */
   readonly axes: Axes;
-  /** Where it goes round, the axes of its circle. It starts toward x and goes on toward y. */
+  /** Where it goes round, the axes of its orbit. From its longitude 0 toward x it goes on toward y. */
   readonly circle?: Axes;
 }
 

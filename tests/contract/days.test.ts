@@ -91,7 +91,7 @@ test('the lamp stands over longitude 0 at noon, and goes over the ground as its 
         return Math.abs(asLongitude(placeUnder(world, of, lamp, date, ball)[0] + sinceNoon));
       };
       expect(strays(noon), words).toBeLessThan(1e-9);
-      const stray = 2 * strayOf(upright);
+      const stray = 2 * (strayOf(upright) + aheadOn(year));
       const shortest = 'keys' in turn ? turn.keys.map(({ period }) => period) : [turn.period];
       const once = Math.min(...shortest.map((period) => Number(inOne(period))));
       for (let other = 0; other < 5; other += 1) {
@@ -146,6 +146,23 @@ test('an orbit may be counted from an instant that is in doubt by ten degrees of
  */
 function strayOf(cosine: number): number {
   return (Math.asin((1 - Math.abs(cosine)) / (1 + Math.abs(cosine))) * 180) / Math.PI;
+}
+
+/**
+ * How far something on an orbit is ahead at most, and behind, of where it would be if it went round evenly, in degrees. It is
+ * so where it goes round just as fast as in the mean.
+ */
+function aheadOn({ eccentricity = 0 }: Orbit): number {
+  if (eccentricity === 0) return 0;
+  const narrow = Math.sqrt(1 - eccentricity ** 2);
+  const [sine, cosine] = [Math.sin, Math.cos].map((of) =>
+    of(Math.acos((1 - Math.sqrt(narrow)) / eccentricity)),
+  ) as [number, number];
+  const [seen, inMean] = [
+    Math.atan2(narrow * sine, cosine - eccentricity),
+    Math.atan2(sine, cosine) - eccentricity * sine,
+  ];
+  return ((seen - inMean) * 180) / Math.PI;
 }
 
 /** The longitude and the latitude of a ground over which a lamp stands, as seen from the middle of that or of another. */

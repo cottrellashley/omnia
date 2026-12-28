@@ -33,7 +33,7 @@ In this order. A form here is a plan. The decision note of each gap settles it.
 | That a thing lies in the middle, or nowhere | `place: middle` or `place: none` |
 | How sure one phase, one key or one outline is | `evidence` inside each of them |
 | What changes about a thing from a date on | `later:`, a list with a date in each entry, and with a new parent, place, rank or material |
-| An orbit that is no circle | `eccentricity` beside the radius, and the side on which it comes nearest |
+| An orbit that is no circle | `eccentricity` beside the radius, and `nearest`, the longitude toward which it comes nearest |
 | A day or a month that was once shorter, and a moon that drifts off | `keys` in an orbit or a turn: a date in each, and a radius and a period, or a day |
 | Something under way | A place that goes on with dates, from point to point |
 | Whose an outline is, and that one comes or goes | A name of its thing, and a name of its own in a layer that grows |

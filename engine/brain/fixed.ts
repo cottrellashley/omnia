@@ -9,9 +9,10 @@ import {
   type Vector,
 } from '../../contract/axes.ts';
 import { reachAt } from '../../contract/growth.ts';
+import { type OnOrbit, onOrbit } from '../../contract/orbits.ts';
 import type { Outside } from '../../contract/outside.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
-import { degreesRound, radiiOf, radiusAt } from '../../contract/turns.ts';
+import { degreesRound, distancesOf, radiusAt } from '../../contract/turns.ts';
 import { dateOfTurn, goneRoundOn, type Rounds } from './rounds.ts';
 import type { Way } from './tree.ts';
 import { lengthOf, minus, NO_WAY, times } from './vectors.ts';
@@ -49,7 +50,7 @@ function placedIn(
     const share = { way: outOf(axes, place.share), of: parent };
     return { share, distance: lengthOf(place.share) * sizeOf(parent) };
   }
-  return { distance: place && 'orbit' in place ? radiiOf(place.orbit).most : 0 };
+  return { distance: place && 'orbit' in place ? distancesOf(place.orbit).most : 0 };
 }
 
 /** The last size that was worked out for each record. All that lies at shares of one thing asks for the same one. */
@@ -85,22 +86,19 @@ export function farAt({ place }: Outside, { distance }: Fixed, date: ExactDate):
 export function fromParent(thing: Outside, fixed: Fixed, rounds: Rounds): Vector {
   const { point, share } = fixed;
   if (share) return times(sizeAt(share.of, rounds.date), share.way);
-  return point ?? onCircle(thing, fixed, rounds)[0];
+  return point ?? onItsOrbit(thing, fixed, rounds)?.way ?? NO_WAY;
 }
 
-/**
- * Where a thing is on the circle that it goes round on: the way to it from the middle, and as far again the way that it
- * goes. For one that keeps still there is no way.
- */
-export function onCircle(
+/** Where a thing is on the orbit that it goes round on. One that keeps still is on none. */
+export function onItsOrbit(
   { id, place }: Outside,
   { circle, axes }: Fixed,
   rounds: Rounds,
-): readonly [out: Vector, along: Vector] {
-  if (!circle || !place || !('orbit' in place)) return [NO_WAY, NO_WAY];
-  const [out, along] = turnedOnZ(circle, goneRoundOn(circle, axes[2], id, place.orbit, rounds));
-  const radius = radiusAt(place.orbit, rounds.date);
-  return [times(radius, out), times(radius, along)];
+): OnOrbit | undefined {
+  if (!circle || !place || !('orbit' in place)) return undefined;
+  const { orbit } = place;
+  const gone = goneRoundOn(circle, axes[2], id, orbit, rounds);
+  return onOrbit(orbit, circle, gone, radiusAt(orbit, rounds.date));
 }
 
 /** The axes of the ground of a body: those that keep still, turned eastward. */

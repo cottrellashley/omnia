@@ -23,7 +23,8 @@ names:
 life: { start: -3099000000 }
 parent: block:two/δίδυμοι
 place:
-  orbit: { radius: 6.1e9, period: 31.5 days, zero: 1066-01-01 }
+  # The two come close to each other and draw apart again, always on opposite sides of the middle.
+  orbit: { radius: 6.1e9, period: 31.5 days, zero: 1066-01-01, eccentricity: 0.45 }
 frame:
   turn: { period: 31.5 days, zero: 1066-01-01 }
 rank: 80
@@ -43,7 +44,7 @@ names:
 life: { start: -3098000000 }
 parent: block:two/δίδυμοι
 place:
-  orbit: { radius: 1.83e10, period: 31.5 days, zero: 1066-01-16 18:00 }
+  orbit: { radius: 1.83e10, period: 31.5 days, zero: 1066-01-01, eccentricity: 0.45, nearest: 180 }
 rank: 78
 evidence: [{ source: block:two/made-up, sure: made up }]
 
@@ -65,6 +66,8 @@ place:
   orbit:
     radius: 2.63e11
     period: 611.8 days
+    eccentricity: 0.2
+    nearest: -110
     zero: 1066-03-01
     lean: { by: 12, toward: -40, against: axes }
 frame:

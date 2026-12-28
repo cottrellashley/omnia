@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import type { Orbit, Turn } from '../../contract/places.ts';
 import { addSpan, type ExactDate, spanBetween, spanOf } from '../../contract/time/dates.ts';
-import { degreesRound, periodAt, radiiOf, radiusAt } from '../../contract/turns.ts';
+import { degreesRound, distancesOf, periodAt, radiusAt } from '../../contract/turns.ts';
 import { chances } from '../brain/views.ts';
 import { precise, toNumber } from '../oracles/precise.ts';
 import { radiusAt as exactRadius, turnsSince } from '../oracles/rounds.ts';
@@ -60,8 +60,8 @@ test('it is counted from its zero, wherever that lies', () => {
 });
 
 test('the least and the most that it lies from the middle', () => {
-  expect(radiiOf(SLOWER)).toEqual({ least: 100, most: 300 });
-  expect(radiiOf({ radius: 7, period: { days: 1, nanoseconds: 0 }, zero: on(0) })).toEqual({
+  expect(distancesOf(SLOWER)).toEqual({ least: 100, most: 300 });
+  expect(distancesOf({ radius: 7, period: { days: 1, nanoseconds: 0 }, zero: on(0) })).toEqual({
     least: 7,
     most: 7,
   });
@@ -137,7 +137,7 @@ test('any round by keys is where the slow and exact sum says', () => {
       expect(degreesRound(turn, date), words).toBe(degreesRound(orbit, date));
       const radius = toNumber(precise(exactRadius(orbit, date)));
       expect(Math.abs(radiusAt(orbit, date) / radius - 1), words).toBeLessThan(1e-9);
-      const { least, most } = radiiOf(orbit);
+      const { least, most } = distancesOf(orbit);
       expect(radiusAt(orbit, date), words).toBeGreaterThanOrEqual(least);
       expect(radiusAt(orbit, date), words).toBeLessThanOrEqual(most);
       const isBefore = inOne(date) < inOne(dates[0] as ExactDate);

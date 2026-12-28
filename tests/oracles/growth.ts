@@ -74,7 +74,8 @@ export function furthestOut(world: World, id: Id): number {
   if (place && 'point' in place) return Math.hypot(...place.point);
   if (!place || !('orbit' in place)) return furthestByShare(world, id);
   const { orbit } = place;
-  return 'radius' in orbit ? orbit.radius : Math.max(...orbit.keys.map(({ radius }) => radius));
+  const radius = 'radius' in orbit ? orbit.radius : Math.max(...orbit.keys.map(({ radius }) => radius));
+  return (1 + (orbit.eccentricity ?? 0)) * radius;
 }
 
 /**

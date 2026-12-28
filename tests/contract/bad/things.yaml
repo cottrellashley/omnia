@@ -610,3 +610,24 @@ place:
     zero: 1200 # says: "zero" is 1200. That is in doubt by more than a 36th of the time in which this comes round, so nobody could say how far round it is at any date. Give an instant. The middle of what is given here is 1200-07-02 00:00:00.
 rank: 1
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# An orbit on which nothing would ever come back, and a ground that turns as if it went round something
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+place: { orbit: { radius: 1, period: 1 day, zero: 1900-01-01 00:00, eccentricity: 1 } } # says: "eccentricity" is 1. Give a number from 0 up to less than 1.
+frame: { turn: { period: 1 day, zero: 1900-01-01 00:00, eccentricity: 0.1 } } # says: There is no "eccentricity" here. The fields are "period" and "zero".
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A circle that comes nearest somewhere
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+place: { orbit: { radius: 1, period: 1 day, zero: 1900-01-01 00:00, nearest: 90 } } # says: Without an "eccentricity" this is a circle, and that comes nearest nowhere. Give one, or leave this out.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]

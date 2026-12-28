@@ -1,9 +1,25 @@
 import type { Orbit, Turn } from '../../contract/places.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
-import { exactly, type Fraction, minus, NOTHING, ONE, plus, precise, times } from './precise.ts';
+import {
+  divide,
+  exactly,
+  type Fraction,
+  minus,
+  multiply,
+  NOTHING,
+  ONE,
+  onCircle,
+  PI,
+  type Precise,
+  plus,
+  precise,
+  root,
+  times,
+  toNumber,
+} from './precise.ts';
 import { inOne } from './time.ts';
 
-/* How often something has gone round, and how far out it goes round, on a date. */
+/* How often something has gone round, how far out it goes round, and where on an ellipse that brings it. */
 
 /** What something is at an instant, in nanoseconds. */
 interface At {
@@ -49,4 +65,47 @@ export function turnsSince(round: Orbit | Turn, date: ExactDate): Fraction {
     turns += precise(times({ over: to - from, under: 2n }, twice));
   }
   return { over: now < zero ? -turns : turns, under: ONE };
+}
+
+/**
+ * Where on an ellipse something is that has gone round so often since it was nearest, seen from the point that it goes round
+ * and in halves of the long way across: how far toward the nearest place, and how far aside of that, the way that it goes
+ * there.
+ *
+ * Round the middle of the ellipse it has come so far that this rule of Kepler holds: that angle, less the eccentricity times
+ * its sine, is the share of its time that is gone. An angle is found by steps, and then held against the rule.
+ */
+export function placeOnEllipse(
+  turns: Fraction,
+  eccentricity: Fraction,
+): readonly [out: Precise, on: Precise] {
+  const [gone, stretched] = [
+    precise({ over: turns.over % turns.under, under: turns.under }),
+    precise(eccentricity),
+  ];
+  const off = (angle: Precise): Precise => {
+    const { sine } = onCircle({ over: angle, under: ONE });
+    return angle - divide(multiply(stretched, sine), 2n * PI) - gone;
+  };
+  let angle = precise(exactly(closeTo(toNumber(gone), toNumber(stretched))));
+  // An ordinary number has some 15 digits that are right, and each step doubles them.
+  for (let step = 0; step < 4; step += 1) {
+    const { cosine } = onCircle({ over: angle, under: ONE });
+    angle -= divide(off(angle), ONE - multiply(stretched, cosine));
+  }
+  const left = off(angle);
+  if (left * left > ONE) throw new Error(`No angle was found for ${toNumber(gone)} turns.`);
+  const { sine, cosine } = onCircle({ over: angle, under: ONE });
+  return [cosine - stretched, multiply(root(ONE - multiply(stretched, stretched)), sine)];
+}
+
+/** The same angle in whole turns, as closely as ordinary numbers tell it: closed in on by halves. */
+function closeTo(gone: number, eccentricity: number): number {
+  let [least, most] = [gone - 0.5, gone + 0.5];
+  for (let halved = 0; halved < 60; halved += 1) {
+    const middle = (least + most) / 2;
+    if (middle - (eccentricity * Math.sin(2 * Math.PI * middle)) / (2 * Math.PI) > gone) most = middle;
+    else least = middle;
+  }
+  return least;
 }
