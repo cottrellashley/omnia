@@ -30,8 +30,10 @@ const INK = vec3f(0.012, 0.011, 0.01);
 @fragment
 fn show(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
   let at = pixel.xy / finish.screen * finish.pixels;
+  // Where the edge of a face runs through a pixel, the picture is read a little aside from it. So both sides show there.
+  let cut = textureLoad(light, vec2u(clamp(at, vec2f(0), finish.pixels - 1)), 0).a;
   // There may be room for more pixels than are drawn. What lies beyond those is left from another picture.
-  let inside = clamp(at, vec2f(0.5), finish.pixels - 0.5) / vec2f(textureDimensions(light));
+  let inside = clamp(at + aside_in(cut), vec2f(0.5), finish.pixels - 0.5) / vec2f(textureDimensions(light));
   var sum = textureSampleLevel(light, smooth_out, inside, 0).rgb;
   let filmed = softened(deepened(sum * finish.bright));
   sum = mix(filmed, sum, finish.drawn);

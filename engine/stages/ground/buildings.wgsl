@@ -87,7 +87,8 @@ fn fill(drawn: Drawn) -> Filled {
   } else {
     painted = roof_there(drawn, solid, dress, mat2x3f(across, down));
   }
-  let spot = vec2f(sky_over(face, drawn.spot.z) * painted.open, told_edge(drawn.edges));
+  // The rim of a roof is narrow. What counts of it is the edge on its outer side, and that at its foot on the inner one.
+  let spot = vec2f(sky_over(face, drawn.spot.z) * painted.open, told_edge(drawn.edges, sort == RIM));
   return packed(Surface(drawn.of_whom.z | ON_GROUND, spot, drawn.faces, painted.colour, painted.glass, painted.gives, 1));
 }
 

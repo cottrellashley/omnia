@@ -51,10 +51,11 @@ fn by_day(rise: f32) -> f32 {
   return smoothstep(-0.02, 0.2, rise);
 }
 
-// How strong the line is that a pixel holds, where a thing ends before another. The line lies on the nearer of the two.
-// `behind`: how much further the other one lies, and `pixel`: how wide a pixel is there, both in metres.
-fn line_at_an_edge(behind: f32, pixel: f32) -> f32 {
-  return 0.9 * smoothstep(0.55 + 1.2 * pixel, 1.6 + 2.4 * pixel, behind);
+// How strong the line is that a pixel holds, where a thing ends before another. The line lies beside the nearer of the two.
+// `behind`: how much further the other one lies, and `pen`: how wide the pen is there, both in metres.
+fn line_at_an_edge(behind: f32, pen: f32) -> f32 {
+  let ends = smoothstep(min(0.55, 5.5 * pen) + 1.2 * pen, min(1.6, 16 * pen) + 2.4 * pen, behind);
+  return ends * mix(0.7, 1, ends);
 }
 
 // How strong the line is where one side of a thing meets another, from the ways in which the two sides face. From far off

@@ -1,3 +1,4 @@
+import { EDGES } from '../../kit/shaders/pieces.ts';
 import type { Chip } from '../gpu/chip.ts';
 import type { DrawPass } from '../gpu/passes.ts';
 import { makeBufferPool } from '../gpu/pools.ts';
@@ -36,7 +37,7 @@ export interface FinishPass {
 export async function buildFinish(chip: Chip, format: GPUTextureFormat): Promise<FinishPass> {
   const { device } = chip;
   const numbers = makeBufferPool(chip, 'finish', { slots: 1, bytes: 32, usage: GPUBufferUsage.UNIFORM });
-  const module = await buildShader(chip, 'engine/shared/finish.wgsl', finishCode);
+  const module = await buildShader(chip, 'engine/shared/finish.wgsl', finishCode, EDGES);
   const pipeline = await device.createRenderPipelineAsync({
     label: 'finish',
     layout: 'auto',

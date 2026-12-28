@@ -80,7 +80,8 @@ fn light(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
   for (var next = 1u; next <= with_air[0]; next += 1) {
     sum = behind_air(sum, with_air[next], thing & (ON_GROUND - 1), cover, place, way, far);
   }
-  return vec4f(sum, 1);
+  // The last number is for the ink, which says there how an edge cuts the pixel.
+  return vec4f(sum, 0);
 }
 
 // A ball is held deeper than it lies where some of its ground lies under it. This is how much nearer the point is.

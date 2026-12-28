@@ -10,12 +10,26 @@ import { LIGHT_FORMAT, type SharedPicture } from './picture.ts';
 
 /* The pass that lays lines of ink over the light, on what stands on the ground. */
 
+/** The colour of the ink, as amounts of light. The same stands in `drawn.wgsl`. */
+const INK = [0.03, 0.026, 0.05, 1];
+
 /** A pen is a pixel wide where the short side of the picture has so many, and wider in step with it. */
 const LINES = 720;
 
 export function penFor([across, down]: Sight['pixels']): number {
   return Math.max(1, Math.min(across, down) / LINES);
 }
+
+/**
+ * How strong the ink is in a picture that is so many metres long. A thing that is only a few pixels wide is not drawn
+ * round, or its lines would run together. It is told by its washes alone.
+ */
+export function strengthAt(long: number): number {
+  const part = Math.log(long / WHOLE) / Math.log(FAINT / WHOLE);
+  const share = Math.min(1, Math.max(0, part));
+  return 1 - 0.8 * share * share * (3 - 2 * share);
+}
+const [WHOLE, FAINT] = [3000, 40_000];
 
 export interface InkPass {
   readonly pass: DrawPass;
@@ -28,13 +42,15 @@ export async function buildInk(chip: Chip, sight: GPUBufferBinding): Promise<Ink
   const { device } = chip;
   const numbers = makeBufferPool(chip, 'ink', { slots: 1, bytes: 16, usage: GPUBufferUsage.UNIFORM });
   const module = await buildShader(chip, 'engine/shared/ink.wgsl', inkCode, EYE, FILLED, DRAWN, EDGES);
-  const over = { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' } as const;
-  const kept = { srcFactor: 'zero', dstFactor: 'one' } as const;
+  // The colour of the ink is set once for the whole pass. So the fourth number of a pixel is free to say how an edge
+  // cuts it.
+  const over = { srcFactor: 'constant', dstFactor: 'one-minus-src' } as const;
+  const told = { srcFactor: 'one', dstFactor: 'zero' } as const;
   const pipeline = await device.createRenderPipelineAsync({
     label: 'ink',
     layout: 'auto',
     vertex: { module },
-    fragment: { module, targets: [{ format: LIGHT_FORMAT, blend: { color: over, alpha: kept } }] },
+    fragment: { module, targets: [{ format: LIGHT_FORMAT, blend: { color: over, alpha: told } }] },
   });
   let onto: GPURenderPassDescriptor;
   let reads: GPUBindGroup;
@@ -45,7 +61,9 @@ export async function buildInk(chip: Chip, sight: GPUBufferBinding): Promise<Ink
       drawn = pixels;
       const metre = stays[0]?.metre;
       isNeeded = metre !== undefined && share > 0;
-      if (metre !== undefined) numbers.write(0, new Float32Array([penFor(pixels), metre]));
+      if (metre === undefined) return;
+      const long = Math.max(...pixels) / Math.min(...pixels) / metre;
+      numbers.write(0, new Float32Array([penFor(pixels), metre, share * strengthAt(long)]));
     },
     over({ things, rest, depths, light }) {
       const entries = [sight, numbers.at(0), things, rest, depths].map((resource, binding) => ({
@@ -63,6 +81,7 @@ export async function buildInk(chip: Chip, sight: GPUBufferBinding): Promise<Ink
         pass.setViewport(0, 0, ...drawn, 0, 1);
         pass.setPipeline(pipeline);
         pass.setBindGroup(0, reads);
+        pass.setBlendConstant(INK);
         pass.draw(3);
       },
     },
