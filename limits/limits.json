@@ -526,6 +526,11 @@
       "comesInSeconds": 1,
       "pauseSeconds": 0.5
     },
+    "comesAndGoes": {
+      "limit": "The mark of something that begins or ends, while time runs",
+      "proposed": "Comes out over 0.5 s of watching with its line and its light, and goes over as long",
+      "seconds": 0.5
+    },
     "tooShort": {
       "limit": "Something that stands on the ground, while time runs",
       "proposed": "Drawn by itself where it lasts at least 0.5 s of watching",

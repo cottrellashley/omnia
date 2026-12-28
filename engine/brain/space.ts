@@ -22,7 +22,7 @@ export const NO_SPACE: SpaceInPlan = { strewn: [], points: [], exposure: 0 };
 const DAZZLED = 10;
 
 export function spaceIn(
-  seen: Pick<Round, 'things' | 'lamps'>,
+  seen: Pick<Round, 'things' | 'lights'>,
   lamps: readonly Lamp[],
   stand: Stand,
   date: ExactDate,

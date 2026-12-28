@@ -33,8 +33,8 @@ interface Scene {
   /** The ways to the places that have the middle of the picture in them. */
   readonly under: readonly Along[];
   readonly here: readonly Here[];
-  /** Those that give light, from much further away too. */
-  readonly shining: readonly Here[];
+  /** The balls in space with how far their light has come out. */
+  readonly lights: readonly Here[];
   /** The pages with outsides that the picture asks for. */
   readonly pages: readonly PageInside[];
   /** On each of the ways, the narrowest thing that the view is close to. */
@@ -54,13 +54,13 @@ function sceneOf(known: Known, view: View, window: Window): Scene | undefined {
   const stand = atItsHour(standing);
   const ways = waysThrough(known, view, stand);
   const under = waysUnder(known, ways, view.date);
-  const { things: here, lamps: shining, pages } = roundOf(known, [...ways, ...under], view);
+  const { things: here, lights, pages } = roundOf(known, [...ways, ...under], view);
   const closest = ways.map((along) => closestOn(along, here));
   const halves = halvesOf(window);
   const balls = ballsCloseBy(here, stand, view.date, halves);
   const grounds = groundsOn(known, here, balls, view.date);
   const looks = looksAsked(known, ballsWithLooks(here, stand, halves), view);
-  return { stand, ways, under, here, shining, pages, closest, balls, grounds, looks };
+  return { stand, ways, under, here, lights, pages, closest, balls, grounds, looks };
 }
 
 /** What a picture has to be known by before anybody can say which tiles it shows. A plan says far more. */
@@ -109,7 +109,7 @@ function needsOfThings({ missing }: PagesOfThings, scene: Scene | undefined): re
 export function planOf(known: Known, view: View, window: Window): Plan {
   const scene = sceneOf(known, view, window);
   if (!scene) return planOfNothing(known, view, window);
-  const { stand, ways, here, shining, pages, closest, balls, grounds, looks } = scene;
+  const { stand, ways, here, lights, pages, closest, balls, grounds, looks } = scene;
   const { width } = stand;
   const matter = matterRead(known, view, window, ways, () => lightIn(here, width, () => false).lamps);
   // Where a sample stands alone nothing of all else is seen, and nothing of it is asked for.
@@ -140,7 +140,7 @@ export function planOf(known: Known, view: View, window: Window): Plan {
     orbits: orbitsBeside(matter, orbitsSeen(here, stand, view, halves)),
     ...light,
     ...(rings.length > 0 && { rings }),
-    ...spaceIn({ things: here, lamps: shining }, light.lamps, stand, view.date, window),
+    ...spaceIn({ things: here, lights }, light.lamps, stand, view.date, window),
     globes: [...read.globes.values()].map(({ globe }) => globe),
     lands: land.lands,
     stays: standing.stays,

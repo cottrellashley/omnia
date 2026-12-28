@@ -176,6 +176,7 @@ Milestone 0 runs eleven trials on plain shapes, before the engine is built round
 | The hour under the eye, over a ground that stands still | The brightest lamp is 40 degrees past noon |
 | A mark for a passed happening | Shown while the date is within half a second of watching of it |
 | A change of the pace | A new pace comes in over 1 s, and a pause over 0.5 s |
+| The mark of something that begins or ends, while time runs | Comes out over 0.5 s of watching with its line and its light, and goes over as long |
 | Something that stands on the ground, while time runs | Drawn by itself where it lasts at least 0.5 s of watching |
 
 ## Pictures
