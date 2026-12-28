@@ -1,6 +1,6 @@
 # Questions for the owner
 
-Seven things are needed from the owner and cannot be assumed. Thirty-one more choices have an answer that the design has taken as assumed. Any of them can be changed by a word from the owner.
+Seven things are needed from the owner and cannot be assumed. Thirty-two more choices have an answer that the design has taken as assumed. Any of them can be changed by a word from the owner.
 
 An agent reads this page before it starts. The column "Ask before" names the change or the part that first builds on an answer. The agent that builds it asks the owner about that answer, in plain words. The owner said that the build does not stop (R34), so while it waits the agent goes on with the answer taken here ([D-0052](decisions/0052-the-build-goes-on.md)). Before that change is built, another answer alters a few pages. After it, what stands under "If the owner answers differently" is built again.
 
@@ -22,13 +22,13 @@ Until N1 to N3 are done, an agent can still build and test everything that needs
 
 ## Answers taken as assumed
 
-Questions 1 to 8 shape the blocking fixes of the review, and each was shown to the owner with this answer on 27 December 2026. Questions 9 to 20 came from the reviews as well. Questions 21 to 24 are recommendations of the first design that the owner has not yet confirmed. Question 25 came from change 0002, question 26 from change 0003, questions 27 to 29 and 31 from a search for faults, and question 30 from the first run of the rig on a real chip.
+Questions 1 to 8 shape the blocking fixes of the review, and each was shown to the owner with this answer on 27 December 2026. Questions 9 to 20 came from the reviews as well. Questions 21 to 24 are recommendations of the first design that the owner has not yet confirmed. Question 25 came from change 0002, question 26 from change 0003, questions 27 to 29 and 31 from a search for faults, question 30 from the first run of the rig on a real chip, and question 32 from two papers on OpenSpace.
 
 | No. | Question | Answer taken | Where it lands | If the owner answers differently | Ask before |
 |---|---|---|---|---|---|
 | 1 | Where nothing is known of a place, may Omnia show typical ground and typical things, marked as typical? | Yes | Design, "The middle of the zoom". D-0009 | Such views show a plain "nothing is known at this scale". D-0009 is withdrawn, and promise 3 is reworded | Part 1b |
 | 2 | Is a designed look for "time too fast" enough, in place of a true average? | Yes | Design, "When time runs too fast to show". D-0004 | True averages are prepared for the fixed view near the ground, with a stated error where the view can turn. The cook grows | Part 1c. Tried in a film of change 6 |
-| 3 | May space be drawn with a flat, parallel view, at least at first? | Yes, for the first thread. Judged on the still of the sky | Design, "The view". D-0002 | Deep space and System get a lens with depth. Width is then exact only at the pin, and each crossing must match two scales | Change 9 |
+| 3 | May space be drawn with a flat, parallel view, at least at first? | Yes, for the first thread. Judged on the still of the sky. In a flat view no star lies behind a planet, so the stars there are drawn as a backdrop, by their directions | Design, "The view". D-0002, D-0081 | Deep space and System get a lens with depth. Width is then exact only at the pin, and each crossing must match two scales | Change 9 |
 | 4 | Through deep time, does a place follow its rock, or its latitude and longitude? | Its rock, with the other on offer | Design, "The view" | The default of what the pin follows is the other one | Change 9 |
 | 5 | On a click on a far thing, does the picture centre on it at once? | No. The picture keeps what lies round the thing until the person zooms in | Design, "How a person moves" | The click action also moves the middle of the picture | Change 9 |
 | 6 | Must an old link show the same picture for ever, or the same view drawn by today's engine? | The same view, drawn by today's engine, with a note where something was corrected or withdrawn | Design, "The engine knows kinds, and never things". Promise 21 | Every build of the engine and every release is kept and served for ever | Change 11. The note of what was corrected: milestone 2 |
@@ -57,6 +57,7 @@ Questions 1 to 8 shape the blocking fixes of the review, and each was shown to t
 | 29 | How far does a drag turn the picture? | Close to the ground, as far as the hand goes, so the ground stays under the finger. Round a whole globe and among the stars, half a turn while the hand goes one width of the picture | Design, "How a person moves". D-0047 | Another number stands in `docs/limits.md` | Change 9 |
 | 30 | On a screen that can show 120 pictures a second, does Omnia draw 60 or 120? | 60 | `docs/limits.md`. D-0064 | It draws 120 while something moves and the laptop has room, and goes back to 60 before anything else gives way. That takes up to twice the work | D-0064, which is built |
 | 31 | Where something is, and nobody has made the picture of it yet, may Omnia say "not made yet"? | Yes, in those words. "Nothing here" is only for a place where nothing is. The cook counts each one as a debt | Design, "Into matter, and why the zoom never ends". D-0052 | The cook stops until every material has all its samples, which milestone 5 makes. Until then no world but the tiny ones can be shown | Change 8 |
+| 32 | When another body stands between the eye and the thing that somebody zooms in on, such as Mars before its moon, what do they see? | The one in front goes clear on the way in, and the chosen thing shows. Its shadow stays | Design, "The view". D-0081 | It stays solid and hides the chosen thing, until the person turns the picture or time moves it away | Change 13 |
 
 ## How an answer is recorded
 

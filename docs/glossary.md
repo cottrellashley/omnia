@@ -39,6 +39,8 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | The middle of the picture | The place that the eye looks at. On the way in it goes from the middle of what lies round the chosen thing to the pin |
 | What a click or a drag leaves over | How the picture still differs from the one that the view is on its way to. A click moves nothing, so all of it is left at first. It wears off as the width changes |
 | Let go | Said of a chosen thing on the ground that a drag takes out of the picture. Its body is chosen from then on |
+| In front | Nearer to the eye than the pin. A body in front goes clear on the way in |
+| The backdrop | The stars behind a body, drawn by their directions and not at their places |
 | The width | The length of the short side of the picture, in metres, measured across the line of sight at the pin |
 | The ruler | The fixed range of widths, from the Planck length to the observable universe |
 | A frame | What the two angles are measured against: the stars, the ground of a body, or a sample |
