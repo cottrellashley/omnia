@@ -1,5 +1,6 @@
 import type { Entries } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
+import type { Outside } from '../../contract/outside.ts';
 import { nameAt, type PageName } from '../../contract/pages.ts';
 import type { Directory, InRelease } from './reader.ts';
 import { tilePagesOf } from './tiles.ts';
@@ -39,8 +40,8 @@ export async function requestsTo(
     const [entry] = await reachAt({ holds: 'thing', of }, 0);
     for (const outside of [...(entry?.way ?? []), ...(entry?.standIns ?? [])]) {
       if (outside.inside !== undefined) reach(outside.inside, 1);
-      for (const { name, finest, outlines = [] } of outside.maps) {
-        for (const { page } of outlines) reach(page, 1);
+      for (const { outlines = [] } of outside.maps) for (const { page } of outlines) reach(page, 1);
+      for (const [name, finest] of finestLevels(outside)) {
         const word = JSON.stringify([outside.id, name]);
         if (maps.has(word)) continue;
         maps.add(word);
@@ -56,4 +57,14 @@ export async function requestsTo(
     }
   }
   return requests;
+}
+
+/**
+ * The names under which the tiles of a thing stand in the directory, each with the finest level there. The heights of a
+ * ground stand under the name of that ground, and so does the map of its cover.
+ */
+function finestLevels({ maps, ground }: Outside): ReadonlyMap<string, number> {
+  const levels = new Map(maps.map(({ name, finest }) => [name, finest]));
+  if (!ground?.heights) return levels;
+  return levels.set(ground.name, Math.max(ground.heights.finest, levels.get(ground.name) ?? 0));
 }

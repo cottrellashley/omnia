@@ -82,4 +82,5 @@ Notes 0001 to 0013 were written on 28 December 2026. They apply the ten blocking
 | [0080](0080-how-a-place-is-added-up.md) | How a place is added up, how it reaches the chip, and how two levels of ground are mixed |
 | [0081](0081-what-stands-in-front-and-behind.md) | What stands in front of the chosen thing goes clear, and the stars behind a body are a backdrop |
 | [0100](0100-a-piece-of-ground.md) | A piece of ground is told in metres, a building by its footprint, and both are seen from one stated side |
+| [0102](0102-heights-in-tiles.md) | The heights of a ground lie in tiles of their own, by level, and go over to the ball at its edge |
 | [0150](0150-outlines-are-cut-by-dates.md) | The outlines of a map are cut by dates into pages with a limit |

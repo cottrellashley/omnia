@@ -1,4 +1,5 @@
 import type { TileEntry } from '../../contract/directory.ts';
+import type { Ground } from '../../contract/ground.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Outside } from '../../contract/outside.ts';
 import type { MapOnGlobe } from '../../contract/parts.ts';
@@ -6,6 +7,7 @@ import type { Release } from '../../contract/release.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import type { Block } from '../block.ts';
 import { claimsFor } from '../cover/claims.ts';
+import { heightsRestOn } from '../ground/heights.ts';
 import { type Made, madeFrom } from '../made.ts';
 import { restsOf } from '../map/sheets.ts';
 import type { DirectoryPage } from '../page.ts';
@@ -71,7 +73,7 @@ function madeOfOutsides(block: Block, id: Id, outsides: Outsides) {
 /** A page for the tiles of a map in one tile. */
 export function pageOfTiles(
   block: Block,
-  map: MapOnGlobe,
+  map: Pick<MapOnGlobe, 'of' | 'name'>,
   { over: tile, entries }: { readonly over: Tile; readonly entries: readonly TileEntry[] },
 ): DirectoryPage {
   const { of, name: part } = map;
@@ -82,4 +84,9 @@ export function pageOfTiles(
 export function sourcesOfTiles(block: Block, map: MapOnGlobe): string[] {
   const layers = map.layers.flatMap((layer) => restsOf(block, map, layer));
   return [...IN_EVERY_ADDRESS, ...fieldsIn<MapOnGlobe>(calledPart(map), 'layers'), ...new Set(layers)];
+}
+
+/** What the pages of the directory for the heights of a ground rest on. */
+export function sourcesOfHeights(block: Block, ground: Ground): string[] {
+  return [...IN_EVERY_ADDRESS, ...heightsRestOn(block, ground)];
 }

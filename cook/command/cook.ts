@@ -86,6 +86,7 @@ function inShort(faults: readonly string[]): string {
 
 const SORTS: Readonly<Record<CookRecord['makings'][number]['sort'], string>> = {
   tile: 'Tiles of maps',
+  heights: 'Tiles of heights',
   outsides: 'What a thing holds of those in it',
   outlines: 'Outlines of maps, whole',
   root: 'The directory: its root',

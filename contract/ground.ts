@@ -193,28 +193,28 @@ function* placesIn(
  * the curve that comes through each of them (Catmull and Rom, 1974). Past the last row it keeps on level.
  */
 export function heightAt({ apart, rows }: Heights, [east, north]: Offset): number {
-  const [down, over] = [rows.length, rows[0]?.length ?? 0];
-  const column = east / apart + (over - 1) / 2;
-  const row = (down - 1) / 2 - north / apart;
+  const [lastRow, lastColumn] = [rows.length - 1, (rows[0]?.length ?? 1) - 1];
+  const [column, row] = [east / apart + lastColumn / 2, lastRow / 2 - north / apart];
   const [left, top] = [Math.floor(column), Math.floor(row)];
-  const [toRight, toBottom] = [curve(column - left), curve(row - top)];
+  const [toRight, toBottom] = [column - left, row - top];
   let height = 0;
-  for (const [r, ofRow] of toBottom.entries()) {
-    const held = rows[Math.min(down - 1, Math.max(0, top - 1 + r))] ?? [];
-    for (const [c, ofColumn] of toRight.entries()) {
-      height += ofRow * ofColumn * (held[Math.min(over - 1, Math.max(0, left - 1 + c))] ?? 0);
+  // The cook asks this a few million times for one city, so it goes by plain counts.
+  for (let r = 0; r < 4; r += 1) {
+    const held = rows[Math.min(lastRow, Math.max(0, top - 1 + r))] as readonly number[];
+    let along = 0;
+    for (let c = 0; c < 4; c += 1) {
+      along += part(c, toRight) * (held[Math.min(lastColumn, Math.max(0, left - 1 + c))] as number);
     }
+    height += part(r, toBottom) * along;
   }
   return height;
 }
 
-/** How much each of four numbers in a row counts at a share of the way from the second to the third. */
-function curve(share: number): readonly [number, number, number, number] {
+/** How much one of four numbers in a row counts at a share of the way from the second to the third. */
+function part(which: number, share: number): number {
   const [square, cube] = [share * share, share * share * share];
-  return [
-    (2 * square - cube - share) / 2,
-    (3 * cube - 5 * square + 2) / 2,
-    (4 * square - 3 * cube + share) / 2,
-    (cube - square) / 2,
-  ];
+  if (which === 0) return (2 * square - cube - share) / 2;
+  if (which === 1) return (3 * cube - 5 * square + 2) / 2;
+  if (which === 2) return (4 * square - 3 * cube + share) / 2;
+  return (cube - square) / 2;
 }

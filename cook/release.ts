@@ -6,7 +6,8 @@ import { calendarOf } from '../contract/time/calendar.ts';
 import type { World } from '../contract/world.ts';
 import { type Block, blockOf, type MapInBlock } from './block.ts';
 import { CannotCook } from './cannot.ts';
-import { pageOfTiles, pagesOfBlock, sourcesOfTiles } from './directory/pages.ts';
+import { pageOfTiles, pagesOfBlock, sourcesOfHeights, sourcesOfTiles } from './directory/pages.ts';
+import { drawnHeights, heightsRestOn } from './ground/heights.ts';
 import { type Made, madeFrom } from './made.ts';
 import { drawn, type MapWithKeys, withKeys } from './map/draw.ts';
 import { type DrawnLayer, type TilePage, tilePages } from './map/entries.ts';
@@ -58,6 +59,12 @@ export async function cookWorld(world: World, kitchen: Kitchen): Promise<CookRec
   const levels = await stage('Draw the tiles of the maps', () => {
     return Promise.all(maps.map((map) => drawn(map, memory)));
   });
+  const heights = await stage('Cut the heights of the ground', () => {
+    const grounds = block.things.flatMap((id) => block.ground(id) ?? []);
+    return Promise.all(
+      grounds.map(async (ground) => ({ ground, levels: await drawnHeights(block, ground, memory) })),
+    );
+  });
   const outsides = await stage('Make the outside of every thing', () => makeOutsides(block, maps, write));
   await stage('Write the directory', async () => {
     for (const [at, map] of maps.entries()) {
@@ -65,6 +72,17 @@ export async function cookWorld(world: World, kitchen: Kitchen): Promise<CookRec
       makings.push(...makingsOfTiles(block, map, levels[at] ?? [], pages));
       const from = sourcesOfTiles(block, map.map);
       for (const page of pages) write('tiles', await directoryPage(pageOfTiles(block, map.map, page)), from);
+    }
+    for (const { ground, levels } of heights) {
+      if (levels.length === 0) continue;
+      const pages = levels.flatMap(({ drawn }) =>
+        drawn.flatMap(({ tiles }) => tiles.map(({ page }) => page)),
+      );
+      makings.push({ sort: 'heights', pages, from: heightsRestOn(block, ground) });
+      const from = sourcesOfHeights(block, ground);
+      for (const page of tilePages(levels.map((layer) => [layer]))) {
+        write('tiles', await directoryPage(pageOfTiles(block, ground, page)), from);
+      }
     }
     for (const { value, from } of pagesOfBlock(block, outsides)) {
       write(value.address.holds, await directoryPage(value), from);

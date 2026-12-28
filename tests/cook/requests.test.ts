@@ -1,18 +1,24 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import type { AddressOf, Entries } from '../../contract/directory.ts';
+import { apartAt } from '../../contract/heights.ts';
 import type { Id } from '../../contract/names.ts';
 import { faultsOnWay, openedIn } from '../../contract/opened.ts';
 import type { Outside } from '../../contract/outside.ts';
 import { unpacked } from '../../contract/page-file.ts';
 import { nameAt, type PageName, tileOver } from '../../contract/pages.ts';
+import { compassAt, wayTo } from '../../contract/plane.ts';
 import { FACES, type Tile } from '../../contract/tiles.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
+import type { Block } from '../../cook/block.ts';
 import { requestsTo } from '../../cook/directory/reach.ts';
 import type { InRelease } from '../../cook/directory/reader.ts';
+import { GLOBE } from '../../cook/map/entries.ts';
 import gates from '../gates.json' with { type: 'json' };
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { type Cooked, coarser, cooked, entriesAt, fileOf, smallWorld } from './cooked.ts';
+import { laidIn } from './laid.ts';
+import { spotUnder } from './shapes.ts';
 
 const { requests: MOST } = gates['23'];
 
@@ -20,7 +26,7 @@ const { requests: MOST } = gates['23'];
  * Counts requests as whoever loads a world makes them. It holds the root and the page of the thing that a link names.
  * At each turn it asks for all that it has heard of so far, all at once, and reads what comes.
  */
-async function turnsTo({ directory, shelf }: Cooked, chosen: Id): Promise<Map<PageName, number>> {
+async function turnsTo({ block, directory, shelf }: Cooked, chosen: Id): Promise<Map<PageName, number>> {
   const turns = new Map<PageName, number>();
   /** Asks for a page of the directory. One that nobody made is no page, and answers nothing. */
   const ask = async <Sort extends keyof Entries>(address: InRelease<Sort>, turn: number) => {
@@ -41,7 +47,7 @@ async function turnsTo({ directory, shelf }: Cooked, chosen: Id): Promise<Map<Pa
   for (const outside of [...(entry?.way ?? []), ...(entry?.standIns ?? [])]) {
     if (outside.inside !== undefined) turns.set(outside.inside, 1);
     for (const { page } of outside.maps.flatMap(({ outlines = [] }) => outlines)) turns.set(page, 1);
-    for (const { part, tile } of pagesOfTiles(outside)) {
+    for (const { part, tile } of [...pagesOfTiles(outside), ...pagesOfHeights(block, outside)]) {
       for (const { cuts } of await ask<'tiles'>({ holds: 'tiles', of: outside.id, part, tile }, 1)) {
         heardOf.push(...cuts.flatMap((cut) => ('page' in cut ? [cut.page] : [])));
       }
@@ -62,9 +68,34 @@ function pagesOfTiles({ maps }: Outside): { part: string; tile: Tile }[] {
         });
       });
     }).flat();
-    const pages = new Map(tiles.map(tileOver).map((tile) => [JSON.stringify(tile), { part, tile }]));
-    return [...pages.values()];
+    return pagesOver(tiles, part);
   });
+}
+
+/**
+ * The address of every page of the directory that may speak of the heights of a ground. They go down to levels at which a
+ * globe has millions of tiles, so only those are asked for that places close together on the ground lie in.
+ */
+function pagesOfHeights(block: Block, { id, ground }: Outside): { part: string; tile: Tile }[] {
+  const laid = laidIn(block).find(({ ground }) => ground.of === id);
+  if (!laid || !ground?.heights) return [];
+  const { middle, radius } = laid;
+  const tiles = Array.from({ length: ground.heights.finest + 1 }, (_, level) => {
+    // The coarser the level, the further its heights reach past the edge of the ground. A page speaks of all the quarters
+    // of a tile that has heights, so it is there as far as those of the level before.
+    const reach = ground.across / 2 + 3 * apartAt(radius, level - 1);
+    const steps = Array.from({ length: 65 }, (_, at) => (at / 32 - 1) * reach);
+    return steps.flatMap((east) => {
+      return steps.map((north) => spotUnder(wayTo(compassAt(middle), [east, north], radius), level).tile);
+    });
+  }).flat();
+  // Each face of the globe has a page, also those that lie on its far side.
+  return pagesOver([...GLOBE, ...tiles], ground.name);
+}
+
+/** The pages of the directory that speak of some tiles, each once. */
+function pagesOver(tiles: readonly Tile[], part: string): { part: string; tile: Tile }[] {
+  return [...new Map(tiles.map(tileOver).map((tile) => [JSON.stringify(tile), { part, tile }])).values()];
 }
 
 const CASES: readonly [string, () => World][] = [

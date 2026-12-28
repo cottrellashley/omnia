@@ -1,12 +1,14 @@
 import { type Checked, shown } from './checked.ts';
 import type { AddressOf, Entries } from './directory.ts';
 import { gridsIn, LOOK_PIXELS } from './grids.ts';
+import { fromGuesses, NUMBERS_IN_HEIGHTS } from './heights.ts';
 import type { LayerOutlines } from './outlines.ts';
 import type { Child } from './outside.ts';
 import {
   type ContentHeader,
   contentHeader,
   directoryHeader,
+  type HeightsHeader,
   hashOf,
   nameAt,
   type OutlinesHeader,
@@ -25,8 +27,8 @@ import { TILE_PIXELS } from './tiles.ts';
  * | 4 bytes | How many bytes the head takes, the lowest byte first |
  * | the head | What the page is, in JSON |
  * | 4 bytes | How many bytes the list takes |
- * | the list | The entries, as a list in JSON. A tile has none |
- * | the rest | The grids of distances, one after another. Only tiles and outsides have any |
+ * | the list | The entries, as a list in JSON. A tile has none, and nor have heights |
+ * | the rest | The grids of distances, one after another. Only tiles and outsides have any. Or the heights of a tile |
  *
  * The first two never change, in any version of the contract, because the head is where a page says which version it is.
  *
@@ -37,6 +39,7 @@ import { TILE_PIXELS } from './tiles.ts';
 /** A page of content, opened. */
 export type Content =
   | { readonly header: TileHeader; readonly grid: Uint8Array<ArrayBuffer> }
+  | { readonly header: HeightsHeader; readonly numbers: Uint16Array<ArrayBuffer> }
   | {
       readonly header: OutsidesHeader;
       readonly children: readonly Child[];
@@ -98,6 +101,11 @@ export async function contentIn(name: PageName, page: Uint8Array<ArrayBuffer>): 
   if (header.holds === 'tile') {
     const { value: grids, fault } = gridsIn(rest, 1, TILE_PIXELS);
     return grids ? { value: { header, grid: grids[0] as Uint8Array<ArrayBuffer> } } : { fault };
+  }
+  if (header.holds === 'heights') {
+    if (rest.length === 2 * NUMBERS_IN_HEIGHTS) return { value: { header, numbers: fromGuesses(rest) } };
+    const fault = `This page should hold ${NUMBERS_IN_HEIGHTS} heights of 2 bytes, and it holds ${rest.length} bytes.`;
+    return { fault };
   }
   // The hash says that these are the bytes that the cook wrote, and the cook writes no other form in this version.
   const entries: unknown = JSON.parse(textOf(list));
