@@ -49,9 +49,12 @@ export interface RoofStyle {
   readonly look: string;
   readonly material?: string;
   readonly colour?: Colour;
-  /** How steep it is, in degrees. A flat roof has none, and nor has a dome. */
+  /** How steep it is, in degrees. A flat roof has none, and nor has a dome. Without it, a roof is as steep as most are. */
   readonly pitch?: number;
 }
+
+/** How steep a roof is of which nobody has said it. */
+export const USUAL_PITCH = 30;
 
 export interface Building {
   readonly style: string;

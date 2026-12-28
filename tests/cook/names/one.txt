@@ -8,16 +8,16 @@ Directory, cover block:one/sun: one page, 237b0865ac108fcf
 Directory, cover block:one/system: one page, 4b933825d0633dfb
 Directory, cover block:one/town: one page, b511172d6dfed000
 Directory, names piece 0: one page, e370df3c41703f62
-Directory, root: one page, 250d38ffa5617ff1
-Directory, thing block:one/all: one page, c7fefe580b081090
-Directory, thing block:one/galaxy: one page, bb3b3ede103972b7
-Directory, thing block:one/giant: one page, c3c38cab7ecc6242
-Directory, thing block:one/home: one page, 8e8b0c1d2ed79a2f
-Directory, thing block:one/moon: one page, 76038151e4215db4
-Directory, thing block:one/striker: one page, ae5eaf4f83d7cda4
-Directory, thing block:one/sun: one page, 583da3e1dd8c4c9f
-Directory, thing block:one/system: one page, 8bcf626fec03f772
-Directory, thing block:one/town: one page, 980840ed5449e9f0
+Directory, root: one page, ce5033ff4584b24f
+Directory, thing block:one/all: one page, 3e80922bcc1d0e99
+Directory, thing block:one/galaxy: one page, 9dc81bbc565b6135
+Directory, thing block:one/giant: one page, 0a97098248b46bf5
+Directory, thing block:one/home: one page, 3ccbaff017e0c814
+Directory, thing block:one/moon: one page, 913e735d154fbcb8
+Directory, thing block:one/striker: one page, 677d021df20f4257
+Directory, thing block:one/sun: one page, 4209baf85670ba10
+Directory, thing block:one/system: one page, 89bc4cb11fcc46fa
+Directory, thing block:one/town: one page, a8501d2e35d729c5
 Directory, tiles block:one/home "map" {"face":0,"level":0,"x":0,"y":0}: one page, 733750668259d3f3
 Directory, tiles block:one/home "map" {"face":0,"level":1,"x":0,"y":1}: one page, 09286832ae1179a3
 Directory, tiles block:one/home "map" {"face":0,"level":1,"x":1,"y":1}: one page, 07d7bb342466b378
@@ -51,7 +51,7 @@ Tiles of block:one/home, map "map", layer "land" on plate "south", level 0: 3 pa
 Tiles of block:one/home, map "map", layer "land" on plate "south", level 1: 3 pages, 4b92640f093ef5ba
 Tiles of block:one/home, map "map", layer "land" on plate "south", level 2: 7 pages, dea1532aaf63ae66
 Tiles of block:one/home, map "map", layer "land" on plate "south", level 3: 19 pages, 440e9d18b6807bfe
-What lies in block:one/all: one page, e3865248661db940
-What lies in block:one/galaxy: one page, 633d437bd1e5cd6b
-What lies in block:one/home: one page, d14dd4baafdc83e5
-What lies in block:one/system: one page, 6064c9c64e6ba32e
+What lies in block:one/all: one page, 5404e89c1adceb47
+What lies in block:one/galaxy: one page, 0c6d5791490b1be5
+What lies in block:one/home: one page, 1bb172087b4dd100
+What lies in block:one/system: one page, ce46a0908d6fb43a
