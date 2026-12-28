@@ -1,0 +1,129 @@
+import type { Browser } from 'playwright-core';
+import type { Window } from '../browser/browser.ts';
+import { linkInPage, paceInPage, restInPage, writeInPage, zoomInPage } from './drive.ts';
+import { CHANNEL, type Gathered, listenInPage, listenInWorker } from './listen.ts';
+import { type Route, ZOOM } from './route.ts';
+import { type Jump, jumpOf, type Told, toldOf, widthInWords } from './told.ts';
+
+/** How far one pixel of the wheel goes. It is `WHEEL` in `apps/omnia/hand.ts`. */
+const A_PIXEL = 0.000477;
+/** How long the ride waits for a picture to settle, in milliseconds. */
+const PATIENCE = 10_000;
+
+export interface Ridden {
+  /** What the browser says of the chip. On a software chip no time means anything. */
+  readonly chip: string;
+  readonly isSoftware: boolean;
+  /** The page from nothing: its first picture, and the first that is as fine as it gets. */
+  readonly opening: Jump;
+  readonly legs: readonly Told[];
+  readonly jumps: readonly Jump[];
+  /** What went wrong on the way, in the words of the page and of the browser. */
+  readonly faults: readonly string[];
+}
+
+/** Opens the page at an address in a browser, and takes it along the whole route. */
+export async function rideAlong(
+  browser: Browser,
+  address: string,
+  { route, window = null }: { readonly route: Route; readonly window?: Window | null },
+  say: (line: string) => void,
+): Promise<Ridden> {
+  const context = await browser.newContext({ viewport: window });
+  try {
+    const page = await context.newPage();
+    const faults: string[] = [];
+    page.on('pageerror', (error) => faults.push(error.message));
+    page.on('console', (message) => {
+      if (message.type() === 'error') faults.push(message.text());
+    });
+    await page.addInitScript(listenInPage, CHANNEL);
+    // The start of each worker is the only place from which its thread and its chip can be watched.
+    const listener = `(${listenInWorker})(${JSON.stringify(CHANNEL)});\n`;
+    await page.route(/\/assets\/worker[^/]*\.js$/, async (asked) => {
+      const response = await asked.fetch();
+      await asked.fulfill({ response, body: listener + (await response.text()) });
+    });
+    await page.goto(address, { waitUntil: 'commit' });
+    await page.waitForFunction(() => 'ridden' in globalThis);
+    const take = () =>
+      page.evaluate(() => (globalThis as unknown as { ridden: { take(): Gathered } }).ridden.take());
+    const rest = () => page.evaluate(restInPage, PATIENCE);
+    await page.waitForFunction(
+      () => (globalThis as unknown as { ridden: { last(): unknown } }).ridden.last() !== undefined,
+      undefined,
+      { timeout: 60_000 },
+    );
+    await rest();
+    const first = await take();
+    const said = [...first.said];
+    const chip = said.find((line) => line.startsWith('chip ')) ?? 'chip unknown';
+    const opening = jumpOf('Opening the page', 0, first);
+    say(
+      `The first picture came after ${Math.round(opening.seen ?? Number.NaN)} ms, on a chip that is ${chip.slice(5)}.`,
+    );
+
+    const legs: Told[] = [];
+    const jumps: Jump[] = [];
+    const ride = async (name: string, go: () => Promise<unknown>) => {
+      say(name);
+      await rest();
+      said.push(...(await take()).said);
+      await go();
+      const gathered = await take();
+      said.push(...gathered.said);
+      const told = toldOf(name, gathered);
+      if (told) legs.push(told);
+      else faults.push(`No picture came on the leg "${name}".`);
+    };
+    const jump = async (name: string, go: () => Promise<number>) => {
+      say(name);
+      await rest();
+      await take();
+      const at = await go();
+      // A jump may show nothing new at once, so the ride waits a little before it asks whether all is still.
+      await page.waitForTimeout(100);
+      await rest();
+      const gathered = await take();
+      said.push(...gathered.said);
+      jumps.push(jumpOf(name, at, gathered));
+    };
+    const zoom = (to: number) => page.evaluate(zoomInPage, { to, aSecond: ZOOM, aPixel: A_PIXEL });
+
+    const start = first.heard.at(-1)?.width ?? 2.2e7;
+    await ride(`Out to ${widthInWords(route.widest)}`, () => zoom(route.widest));
+    await ride(`Back in to ${widthInWords(start)}`, () => zoom(start));
+    await ride(`In to ${widthInWords(route.narrowest)}`, () => zoom(route.narrowest));
+    await ride(`Back out to ${widthInWords(start)}`, () => zoom(start));
+    for (const date of route.dates) {
+      await jump(`To the date ${date}`, () => page.evaluate(writeInPage, ['when', date] as const));
+    }
+    for (const width of route.widths) {
+      await jump(`To ${widthInWords(width)} by a link`, () =>
+        page.evaluate(linkInPage, { width: `${width}` }),
+      );
+    }
+    for (const { width, paces } of route.running) {
+      await page.evaluate(linkInPage, { width: `${width}` });
+      for (const pace of paces) {
+        await rest();
+        await ride(`${widthInWords(width)}, ${pace}`, async () => {
+          await page.evaluate(paceInPage, pace);
+          await page.waitForTimeout(1000 * route.secondsOfRunning);
+        });
+        await page.evaluate(paceInPage, 'It stands still');
+      }
+    }
+    faults.push(...said.filter((line) => line.startsWith('fault ')));
+    return {
+      chip: chip.slice(5),
+      isSoftware: !chip.startsWith('chip real'),
+      opening,
+      legs,
+      jumps,
+      faults: [...new Set(faults)],
+    };
+  } finally {
+    await context.close();
+  }
+}

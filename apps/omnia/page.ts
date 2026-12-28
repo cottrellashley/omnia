@@ -16,7 +16,9 @@ import { onceStill } from './still.ts';
 const WORLDS = ['one', 'two'];
 
 const wanted = new URLSearchParams(location.search).get('world') ?? 'one';
-const world = WORLDS.includes(wanted) ? wanted : 'one';
+/** On the machine that the site is built on, any world that was cooked there can be opened. */
+const isAtHome = location.hostname === '127.0.0.1' && /^[a-z0-9-]+$/.test(wanted);
+const world = WORLDS.includes(wanted) || isAtHome ? wanted : 'one';
 const asked = askedFor();
 
 /** The last picture that was told of. */
