@@ -2,8 +2,9 @@ import { type Effect, effect } from './effects.ts';
 import { type Evidence, evidenceFor } from './evidence.ts';
 import { type Id, id } from './names.ts';
 import { type OwnFrame, ownFrame, type Place, place } from './places.ts';
-import { list, name, number, optional, type Reader, record, text, words } from './reading.ts';
+import { andThen, list, name, number, optional, type Reader, record, text, under, words } from './reading.ts';
 import type { Terms } from './release.ts';
+import { type Flow, flowOf, type StepInRecipe, stepsInRecipe } from './time/flow.ts';
 import type { DateWithDoubt } from './time/given.ts';
 import { date, endsLater, type Life, life } from './time/life.ts';
 
@@ -33,6 +34,11 @@ export interface Thing {
    */
   readonly becomes?: Id;
   readonly rank: number;
+  /**
+   * How fast time runs for it at each date of its life, while nobody has set a pace. A thing without a flow has that of
+   * what it lies in. It says how the thing is best watched, and is no fact about it.
+   */
+  readonly flow?: Flow;
   /** What it changes in its parent, or in another thing in the same parent. */
   readonly effects: readonly Effect[];
   readonly evidence: readonly Evidence[];
@@ -41,7 +47,7 @@ export interface Thing {
 }
 
 export function thing(terms: Terms): Reader<Thing> {
-  return record<Thing>({
+  const fields = record<Omit<Thing, 'flow'> & { readonly flow?: readonly StepInRecipe[] }>({
     id: { field: 'thing', reader: id },
     names: names(terms),
     life: life(terms),
@@ -52,6 +58,7 @@ export function thing(terms: Terms): Reader<Thing> {
     state: optional(name),
     becomes: optional(id),
     rank,
+    flow: optional(stepsInRecipe(terms)),
     effects: optional(list(effect(terms), 0), []),
     evidence: evidenceFor(
       'names',
@@ -65,6 +72,10 @@ export function thing(terms: Terms): Reader<Thing> {
       'effects',
     ),
     account: optional(name, terms.account),
+  });
+  return andThen(fields, ({ flow, ...thing }, given) => {
+    if (!flow) return thing;
+    return { ...thing, flow: flowOf(thing.life.start.date, flow, under(given, 'flow')) };
   });
 }
 

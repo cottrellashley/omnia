@@ -2,7 +2,7 @@ import { type Id, id } from '../../contract/names.ts';
 import { number, oneForm, type Reader, record, refuse } from '../../contract/reading.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import { exactDate, exactSpan } from '../../contract/time/exact.ts';
-import type { Pace } from '../../contract/time/pace.ts';
+import { type ByFlow, type Pace, paceOrFlow } from '../../contract/time/pace.ts';
 import { type View, view } from '../../contract/view.ts';
 
 /** How far a hand has gone over the picture: to the right and upward, in widths of the picture. */
@@ -23,8 +23,8 @@ export type Action =
   | { readonly choose: Id }
   /** Goes to another date at once. */
   | { readonly date: ExactDate }
-  /** Lets time run, on or back, or lets it stand still. */
-  | { readonly pace: Pace };
+  /** Lets time run, on or back, or lets it stand still. The word "flow" lets it run at the pace of what is shown. */
+  | { readonly pace: Pace | ByFlow };
 
 const hand: Reader<Hand> = (given) => {
   const [right, up, ...more] = Array.isArray(given.value) ? given.value : [];
@@ -43,5 +43,5 @@ export const action = oneForm<Action>({
   turn: record<{ turn: Hand }>({ turn: hand }),
   choose: record<{ choose: Id }>({ choose: id }),
   date: record<{ date: ExactDate }>({ date: exactDate }),
-  pace: record<{ pace: Pace }>({ pace: exactSpan }),
+  pace: record<{ pace: Pace | ByFlow }>({ pace: paceOrFlow(exactSpan) }),
 });

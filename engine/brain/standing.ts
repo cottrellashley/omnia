@@ -11,17 +11,17 @@ import {
 import type { Id } from '../../contract/names.ts';
 import type { PageAddress, PageName } from '../../contract/pages.ts';
 import { pixelAt, type Tile } from '../../contract/tiles.ts';
-import { isDuring } from '../../contract/time/dates.ts';
+import { inSeconds, isDuring } from '../../contract/time/dates.ts';
 import { notchAt } from '../../contract/time/notches.ts';
 import type { View, Window } from '../../contract/view.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
 import { quarterOf } from './entries.ts';
+import { paceOf } from './flow.ts';
 import type { BallSeen } from './globe.ts';
 import { axesOfPlate } from './layers.ts';
-import { secondsIn } from './pace.ts';
 import { halvesOf } from './shares.ts';
-import { isTileSeen, type Sight, tilesUpTo } from './tiles.ts';
+import { type Among, isTileSeen, type Sight, tilesUpTo } from './tiles.ts';
 
 /*
  * What a picture asks for of all that stands on the ground.
@@ -46,7 +46,7 @@ const MOST_PAGES = line.stays.atMostPages;
  * How many tiles of the directory a picture may ask about. One from above asks about a few. Near the edge of a large globe
  * the tiles lie almost on edge to the eye, and there it asks about coarser ones.
  */
-const MOST_TILES = 4 * line.directoryOfLives.atMostPages;
+const FEW: Among = { shareOf: () => 'all', most: 4 * line.directoryOfLives.atMostPages };
 
 /** What stands on one plate of a ball, or on none, as far as the directory tells of it in a picture. */
 export interface Standing {
@@ -71,14 +71,15 @@ export interface Standing {
 /** What stands on some balls, as far as a picture can show it. */
 export function standingOn(
   known: Known,
-  { date, width, pace }: Pick<View, 'date' | 'width' | 'pace'>,
+  view: View,
   window: Window,
   balls: readonly BallSeen[],
 ): readonly Standing[] {
+  const { date, width } = view;
   const halves = halvesOf(window);
   const metre = 1 / width;
   // The table of a page tells how long something lasts as a small number, so the two are held against each other as such.
-  const shortest = Math.fround(TOO_SHORT * Math.abs(secondsIn(pace)));
+  const shortest = Math.fround(TOO_SHORT * Math.abs(inSeconds(paceOf(known, view))));
   return balls.flatMap((ball) => {
     const { outside, at, radius } = ball;
     return (outside.lives ?? []).flatMap((lives): Standing[] => {
@@ -118,7 +119,7 @@ function foundIn(
   let level = finest;
   let heights: Heights = [start, start];
   while (level >= coarsest) {
-    const tiles = tilesUpTo(between(sight, heights, metre), level, MOST_TILES);
+    const tiles = tilesUpTo(between(sight, heights, metre), level, FEW);
     if (!tiles) {
       level -= 1;
       continue;
@@ -216,7 +217,7 @@ export function pagesOn(
   const isWanted = (page: StaysPage) => {
     if (met.has(page.page)) return false;
     met.add(page.page);
-    if (page.largest < least || (page.longest && Math.fround(secondsIn(page.longest)) < shortest))
+    if (page.largest < least || (page.longest && Math.fround(inSeconds(page.longest)) < shortest))
       return false;
     return isInPicture(page, sight, metre);
   };
@@ -246,7 +247,7 @@ export interface Asked extends Standing {
 /** What a picture asks for of all that stands on its balls. Where that is too much, it leaves out the smallest things. */
 export function staysAsked(
   known: Known,
-  view: Pick<View, 'date' | 'width' | 'pace'>,
+  view: View,
   window: Window,
   balls: readonly BallSeen[],
 ): readonly Asked[] {

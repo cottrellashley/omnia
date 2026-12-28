@@ -1,5 +1,5 @@
 import type { TileEntry } from '../../contract/directory.ts';
-import { type ExactDate, SECONDS_A_DAY, type Span, spanBetween } from '../../contract/time/dates.ts';
+import { type ExactDate, inSeconds, spanBetween } from '../../contract/time/dates.ts';
 import type { Pace } from '../../contract/time/pace.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { cutAt } from './cuts.ts';
@@ -36,7 +36,7 @@ export function levelsInTime(
   pace: Pace,
   pictures: number,
 ): readonly number[] {
-  const speed = secondsIn(pace);
+  const speed = inSeconds(pace);
   if (speed === 0) return layers.map(() => 0);
   const coarsest = layers.map((tiles) => Math.max(0, ...tiles.map((entries) => entries.at(-1)?.halved ?? 0)));
   /** The levels from one on that the line could bring if the layer were alone. */
@@ -99,7 +99,7 @@ function bytesASecond(
     const cut = entry?.cuts[at];
     if (!entry || !cut) continue;
     const until = entry.cuts[at + 1]?.from ?? entry.end;
-    const lasts = secondsIn(spanBetween(cut.from, until)) / Math.abs(speed);
+    const lasts = inSeconds(spanBetween(cut.from, until)) / Math.abs(speed);
     if (lasts < atLeast) return Number.POSITIVE_INFINITY;
     const coming = entry.cuts[speed > 0 ? at + 1 : at - 1];
     if (coming && 'page' in coming) asked += coming.bytes / lasts;
@@ -110,9 +110,4 @@ function bytesASecond(
 
 function sumOf(readings: readonly (Reading | undefined)[]): number {
   return readings.reduce((sum, reading) => sum + (reading?.asks ?? 0), 0);
-}
-
-/** A length of time in seconds. It is rounded, which is enough to choose a level by. */
-export function secondsIn({ days, nanoseconds }: Span): number {
-  return days * SECONDS_A_DAY + nanoseconds / 1e9;
 }

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import type { Pair } from '../../contract/places.ts';
 import { type Direction, directionIn, FACES, levelFor, type Tile } from '../../contract/tiles.ts';
-import { type Sight, tilesIn } from '../../engine/brain/tiles.ts';
+import { type Among, areFew, type Sight, tilesDownTo, tilesIn, tilesUpTo } from '../../engine/brain/tiles.ts';
 import { type Axes, eachInto, lookingFrom, turnedLeft, UPRIGHT } from '../../engine/brain/vectors.ts';
 import { type Sight as SightOfOracle, tilesSeen } from '../oracles/tiles.ts';
 import { type Chances, chances } from './views.ts';
@@ -182,6 +182,45 @@ test('the tiles come from the middle of the picture outward, so what matters mos
     });
     for (const [at, next] of far.slice(1).entries()) expect(next).toBeGreaterThan((far[at] ?? 0) - 1e-9);
   }
+});
+
+test('whether a picture shows more tiles than it may is known without a list of them', () => {
+  const lot = chances(95n);
+  const count = { few: 0, many: 0 };
+  for (let at = 0; at < 1500; at += 1) {
+    const { mine, level } = randomSights(lot);
+    const all = tilesIn(mine, level);
+    // Often the very number that there are, or one less.
+    const most = lot.isSo() ? Math.max(0, all.length - lot.whole(0, 2)) : lot.whole(0, 200);
+    const among: Among = { shareOf: () => 'all', most };
+    const words = `${JSON.stringify(mine)} at level ${level}, and ${most} at most`;
+    expect(areFew(mine, level, among), words).toBe(all.length <= most);
+    expect(tilesUpTo(mine, level, among), words).toEqual(all.length <= most ? all : undefined);
+    count[all.length <= most ? 'few' : 'many'] += 1;
+  }
+  expect(Math.min(count.few, count.many)).toBeGreaterThan(300);
+});
+
+test('one search finds the tiles of every level, without those that nobody wants and all that lie in them', () => {
+  const lot = chances(96n);
+  const over = ({ face, level, x, y }: Tile): Tile => ({ face, level: level - 1, x: x >> 1, y: y >> 1 });
+  let [found, leftOut] = [0, 0];
+  for (let at = 0; at < 400; at += 1) {
+    const { mine, level } = randomSights(lot);
+    const salt = lot.whole(0, 1000);
+    // Any fixed choice of about nine tiles in ten.
+    const isWanted = ({ face, level, x, y }: Tile) => (face + 3 * level + 7 * x + 13 * y + salt) % 10 > 0;
+    const isIn = (tile: Tile): boolean => isWanted(tile) && (tile.level === 0 || isIn(over(tile)));
+    const levels = tilesDownTo(mine, level, { shareOf: () => 'all', most: 0 }, isWanted);
+    expect(levels).toHaveLength(level + 1);
+    for (const [at, tiles] of levels.entries()) {
+      const all = tilesIn(mine, at);
+      expect(tiles, `${JSON.stringify(mine)} at level ${at}`).toEqual(all.filter(isIn));
+      found += tiles.length;
+      leftOut += all.length - tiles.length;
+    }
+  }
+  expect(Math.min(found, leftOut)).toBeGreaterThan(1000);
 });
 
 function inShort({ face, level, x, y }: Tile): string {

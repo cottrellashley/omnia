@@ -12,6 +12,8 @@ frame:
   lean: { by: 118, toward: 12 }
 material: nothing
 rank: 88
+# At this pace a billion years pass in five and a half minutes. It holds for the planets too, which give none of their own.
+flow: [{ pace: 3000000 years }]
 evidence: [{ source: block:two/made-up, sure: made up }]
 
 ---
@@ -78,6 +80,13 @@ place:
   orbit: { radius: 7.7e7, period: 4.9 days, zero: -61000000 }
 becomes: block:two/половина-1
 rank: 50
+# While it is young its rounds are seen, and then little happens for long. Toward the end the pace comes down again, so
+# that it is still seen to go round as it breaks in two.
+flow:
+  - { pace: 1 day }
+  - { after: 90000000 years, pace: 60000000 years }
+  - { date: -90000000, pace: 60000000 years }
+  - { date: -61000000, pace: 1 day }
 evidence: [{ source: block:two/made-up, sure: made up }]
 
 ---

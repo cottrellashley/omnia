@@ -1,4 +1,5 @@
 import type { Entries, RootEntry, ThingEntry, TileEntry } from '../../contract/directory.ts';
+import { NUMBERS_IN_TILE } from '../../contract/grids.ts';
 import type { LivesEntry } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
 import type { LayerOutlines } from '../../contract/outlines.ts';
@@ -11,6 +12,8 @@ import { keyOf, type Wanted } from '../load/fetching.ts';
 import type { Room } from '../load/loader.ts';
 import type { Known, PageOfThings } from '../plan/known.ts';
 import type { RestsOn } from '../plan/plan.ts';
+import type { GridPools, GridsHeld } from '../stages/surface/grids.ts';
+import { type Grid, LooksOnChip } from './looks.ts';
 import { Pool } from './pool.ts';
 
 /** How many pages there is a slot for, by their role. */
@@ -27,16 +30,19 @@ export interface Places {
 }
 
 /**
- * The tiles have the slots that the design gives the ground. The pages of the other two lie in the memory of the page. So
- * many of the heaviest in the two tiny worlds stay inside the 48 MiB that the limits give the directory (D-0054). Of what
- * stands on the ground there is room for two pictures, so that the next one can come while this one stands.
+ * The tiles have the slots that the design gives the ground, on the chip. Of what stands on the ground there is room for
+ * two pictures, so that the next one can come while this one stands. The pages of the other two lie in the memory of the
+ * page. So many of the heaviest in the two tiny worlds stay inside the 48 MiB that the limits give the directory (D-0054).
  */
 export const PLACES: Places = {
-  tiles: 384,
+  tiles: 1024,
   outsides: 32,
   stays: 2 * limits.line.stays.atMostPages,
   directory: 128,
 };
+
+/** So many tiles may wait in the memory of the page while no chip is open. */
+const WAITING = Math.floor((limits.memory.page.waitingMiB * 2 ** 20) / NUMBERS_IN_TILE);
 
 /** What a page of the directory says, or that nothing lies at its address. */
 type Said =
@@ -64,15 +70,21 @@ type PageOf<Holds extends Content['header']['holds']> = Extract<
   { readonly header: { readonly holds: Holds } }
 >;
 
+/** A tile that is held. Its grid stands on the chip, in the slot of the tile. It is kept here until there is a chip. */
+interface HeldTile {
+  readonly waits: Grid | undefined;
+}
+
 /**
- * Every page that the engine holds of a release. The loader fills it as its room, and the brain asks it what is known.
+ * Every page that the engine holds of a release. The loader fills it as its room, the brain asks it what is known, and
+ * the chip side asks it where on the chip a grid stands.
  *
  * The root of the release never goes out. Of all else, what was in use the longest time ago does.
  */
-export class HeldPages implements Room<CookedPage> {
+export class HeldPages implements Room<CookedPage>, GridsHeld {
   readonly places: Places;
   readonly #root: string;
-  readonly #tiles: Pool<PageOf<'tile'>>;
+  #tiles: Pool<HeldTile>;
   readonly #outsides: Pool<PageOf<'outsides'> | PageOf<'outlines'>>;
   readonly #stays: Pool<PageOf<'stays'>>;
   readonly #directory: Pool<Said>;
@@ -81,14 +93,12 @@ export class HeldPages implements Room<CookedPage> {
    * keys, so that an answer follows from what is held, and never from the order in which it came.
    */
   readonly #said = new Map<Id, OutsideOn[]>();
+  /** The pools of the chip, while one is open. */
+  #grids: GridPools | undefined;
+  #looks: LooksOnChip | undefined;
   #known: Known | undefined;
   #hasNoRoot = false;
   #hasNews = false;
-
-  /** Every pool, whatever it holds. */
-  get #pools(): readonly Pool<unknown>[] {
-    return [this.#directory, this.#outsides, this.#stays, this.#tiles];
-  }
 
   constructor(release: string, places = PLACES) {
     this.#root = keyOf({ address: { release, holds: 'root' } });
@@ -97,6 +107,35 @@ export class HeldPages implements Room<CookedPage> {
     this.#outsides = new Pool(places.outsides);
     this.#stays = new Pool(places.stays);
     this.#directory = new Pool(places.directory);
+  }
+
+  /** Every pool, whatever it holds. */
+  get #pools(): readonly Pool<unknown>[] {
+    return [this.#directory, this.#outsides, this.#stays, this.#tiles];
+  }
+
+  /**
+   * Says which pools the grids stand in, or that no chip is open. Whatever has waited goes to the chip at once. Tiles that
+   * stood on one that is lost stood nowhere else, so they are asked for again.
+   */
+  onto(grids: GridPools | undefined): void {
+    if (grids === this.#grids) return;
+    this.#grids = grids;
+    this.#looks = grids && new LooksOnChip(grids.looks.pool);
+    const before = this.#tiles.all;
+    this.#tiles = new Pool(this.places.tiles);
+    for (const { key, page } of before) if (page.waits) this.#letInTile(key, page.waits);
+    this.#hasNews = true;
+  }
+
+  /** The slot of a tile on the chip. */
+  tile(page: PageName): number | undefined {
+    return this.#tiles.slotOf(page);
+  }
+
+  /** The slot of a coarse look on the chip. A picture finds there what its plan rests on. */
+  look(page: PageName, grid: number): number | undefined {
+    return this.#looks?.slotOf(page, grid);
   }
 
   /** What the brain may ask. There is nothing to ask before the root of the release is here. */
@@ -136,6 +175,17 @@ export class HeldPages implements Room<CookedPage> {
   start({ directory, pages }: RestsOn): void {
     this.#directory.start(directory.map((address) => keyOf({ address })));
     for (const pool of [this.#outsides, this.#stays, this.#tiles]) pool.start(pages);
+    this.#looks?.show(this.#looksIn(pages));
+  }
+
+  /** The coarse looks in each of these pages that has any. */
+  #looksIn(pages: readonly PageName[]): ReadonlyMap<PageName, readonly Grid[]> {
+    const looks = new Map<PageName, readonly Grid[]>();
+    for (const page of pages) {
+      const held = this.#outsides.get(page);
+      if (held && 'grids' in held) looks.set(page, held.grids);
+    }
+    return looks;
   }
 
   /** Says of a page that a picture which lies ahead wants it. */
@@ -151,7 +201,8 @@ export class HeldPages implements Room<CookedPage> {
   hasPlaceFor(key: string, wanted: Wanted): boolean {
     if ('address' in wanted) return key === this.#root || this.#directory.hasPlaceFor(key);
     if (wanted.holds === 'stays') return this.#stays.hasPlaceFor(key);
-    return (wanted.holds === undefined ? this.#tiles : this.#outsides).hasPlaceFor(key);
+    if (wanted.holds !== undefined) return this.#outsides.hasPlaceFor(key);
+    return this.#tiles.hasPlaceFor(key) && (this.#grids !== undefined || this.#tiles.size < WAITING);
   }
 
   /** Says how many bytes went to the chip. */
@@ -165,7 +216,7 @@ export class HeldPages implements Room<CookedPage> {
     }
     // Nothing asks for heights before change 0020.
     if ('numbers' in page) return 0;
-    if ('grid' in page) this.#tiles.letIn(key, page);
+    if ('grid' in page) this.#letInTile(key, page.grid);
     else if ('stays' in page) this.#stays.letIn(key, page);
     else {
       const out = this.#outsides.letIn(key, page);
@@ -173,6 +224,12 @@ export class HeldPages implements Room<CookedPage> {
       if ('children' in page) this.#note({ outsides: key }, outsidesOn(page.children));
     }
     return forTheChip(page).reduce((sum, { byteLength }) => sum + byteLength, 0);
+  }
+
+  #letInTile(page: PageName, grid: Grid): void {
+    this.#tiles.letIn(page, { waits: this.#grids ? undefined : grid });
+    const slot = this.#tiles.slotOf(page);
+    if (slot !== undefined) this.#grids?.tiles.pool.write(slot, grid);
   }
 
   nothingAt(key: string, address: PageAddress): void {

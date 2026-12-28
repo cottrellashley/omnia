@@ -71,12 +71,12 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     return Math.max(0, ...behind);
   }
 
-  /** A view that goes on in one way or another, or in several at once. */
+  /** A view that goes on in one way or another, or in several at once. Its date runs at a pace, or by the flow of a thing. */
   function onTheMove(lots: Lots): { readonly view: View; readonly going: Going } {
     const speed = () => (lots.isSo() ? 0 : lots.between(-1.5, 1.5));
     const days = lots.isSo() ? 0 : Math.trunc(10 ** lots.between(0, 11)) * lots.oneOf([1, -1]);
     return {
-      view: { ...lots.viewOfGround(), pace: { days, nanoseconds: 0 } },
+      view: { ...lots.viewOfGround(), pace: lots.oneOf([{ days, nanoseconds: 0 }, 'flow', 'flow back']) },
       going: { zoom: speed(), hand: [speed(), speed()] },
     };
   }
@@ -177,7 +177,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   test('the pages of a map come in the order that is written in D-0066, picture by picture', () => {
     const lots = lotsOf(world, 106n);
     const count = { wanted: 0, more: 0 };
-    for (let at = 0; at < 60; at += 1) {
+    for (let at = 0; at < 80; at += 1) {
       const { view, going } = onTheMove(lots);
       const { wanted, more } = comparedWithPlans(known, view, going);
       count.wanted += wanted;

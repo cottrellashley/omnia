@@ -474,17 +474,38 @@ test('a run of the date goes by the pace, and is over at either end of the relea
   expect([on.date, on.pace]).toEqual([midnight(4), { days: 2, nanoseconds: 0 }]);
   expectOver(on, [30, 0]);
   const { start, present } = HAND.release;
-  for (const [view, end] of [
-    [running(2, midnight(present.day - 1)), present],
-    [running(-2, midnight(start.day + 1)), start],
+  for (const [days, near, end] of [
+    [2, midnight(present.day - 1), present],
+    [-2, midnight(start.day + 1), start],
   ] as const) {
+    const view = running(days, near);
     const over = ran(HAND, view, 60, 60);
     expect([over.date, over.pace]).toEqual([end, STILL]);
     // Another run can start there, and one that goes no further is over at once.
-    const back = { ...over, pace: { days: -view.pace.days, nanoseconds: 0 } };
+    const back = { ...over, pace: { days: -days, nanoseconds: 0 } };
     expect(ran(HAND, back, 60, 60).pace).toEqual(back.pace);
     expect(ran(HAND, { ...over, pace: view.pace }, 60, 1)).toEqual(over);
   }
+});
+
+test('while nobody has set a pace, a run goes by the flow, on or back, and is over at the same two ends', () => {
+  // No recipe here has a flow. So the release passes in a minute, from midnight on its first day to noon 731 days later.
+  const running = (date: ExactDate, pace: View['pace']) => viewOf('planet', 1, undefined, { date, pace });
+  const { start, present } = HAND.release;
+  for (const [from, pace, way] of [
+    [midnight(1), 'flow', 1],
+    [midnight(200), 'flow back', -1],
+  ] as const) {
+    const now = ran(HAND, running(from, pace), 60, 90);
+    const days = now.date.day - from.day + now.date.nanoseconds / 86_400e9;
+    expect(days).toBeCloseTo((way * 1.5 * 731.5) / 60, 6);
+    expect(now).toEqual({ ...dated(HAND, running(from, STILL), now.date), pace });
+  }
+  const ends = [ran(HAND, running(DAY, 'flow'), 60, 3601), ran(HAND, running(DAY, 'flow back'), 60, 3601)];
+  expect(ends.map(({ date, pace }) => [date, pace])).toEqual([
+    [present, STILL],
+    [start, STILL],
+  ]);
 });
 
 test('straight above a pole, the pair at the join comes from the picture that the view is on its way to', () => {

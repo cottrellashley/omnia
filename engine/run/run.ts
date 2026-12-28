@@ -74,14 +74,14 @@ function runVisit(port: MessagePort, { first, size: opened, picture }: Opening, 
     const known = { release, moves, wayTo: (id: string) => parts.wayTo(id) };
     const next = nextVisit(visit, { asked, size, ...time }, known);
     const { view, run } = next.visit;
-    const quality: Quality = { ...size, pictures: time.aSecond };
+    const quality: Quality = { ...parts.drawnAt(size), pictures: time.aSecond };
     const isAsBefore = shown !== undefined && view === shown.view && isSame(quality, shown.quality);
     let notice: Notice | undefined;
     if (view && (!isAsBefore || hasNews || next.done.length > 0)) {
       // Nothing moves on the beat yet.
       const settled = settledAs(parts.show(view, { ...size, quality, beat: 0 }), run !== undefined);
-      const chosen = moves.aboutAt(view);
-      notice = { picture: next.visit.picture, view, quality, chosen, settled, done: next.done };
+      const [chosen, pace] = [moves.aboutAt(view), moves.paceOf(view)];
+      notice = { picture: next.visit.picture, view, quality, chosen, pace, settled, done: next.done };
       shown = { view, quality };
     }
     // From here on all of it is done.

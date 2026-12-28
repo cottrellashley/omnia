@@ -152,3 +152,66 @@ life: { start: 1200 }
 parent: block:good/all
 rank: 1
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Steps of a flow whose pace is nothing, runs back or is missing, and one that comes no time after the start
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+rank: 1
+flow:
+  - { pace: 1 day }
+  - { after: 0 years, pace: 0 days } # says: "after" is "0 years". Give a length of time longer than nothing. # says: "pace" is "0 days". Give a length of time longer than nothing.
+  - { after: 10 years, pace: -2 days } # says: "pace" is "-2 days". Give a length of time longer than nothing.
+  - { after: 20 years } # says: "pace" is missing. Give a length of time in seconds, minutes, hours, days or years, as in 23.5 hours.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A flow of time with no step in it
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+rank: 1
+flow: [] # says: "flow" is []. Give a list of 1 or more.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A step of a flow that says in two ways when it comes
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+rank: 1
+flow:
+  - { pace: 1 day }
+  - pace: 2 days
+    date: 1300
+    after: 100 years # says: This has a "date" and an "after". Keep one of the two.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A second step of a flow that does not say when it comes
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+rank: 1
+flow:
+  - { pace: 1 day }
+  - { pace: 2 days } # says: This has no "date" and no "after". Only the first of a list can leave out both.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Steps of a flow out of order, one by its date and the other by how long after the start of the thing it comes
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+rank: 1
+flow:
+  - { pace: 1 day }
+  - { date: 1300, pace: 2 days }
+  - { after: 50 years, pace: 3 days } # says: This is no later than the one before it. Put the list in order of date.
+evidence: [{ source: block:good/source, sure: made up }]

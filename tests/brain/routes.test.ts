@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { linkOf, readLink } from '../../contract/link.ts';
 import type { Id } from '../../contract/names.ts';
+import { isStill } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import { turnBy } from '../../engine/brain/hand.ts';
 import { choose, zoomTo } from '../../engine/brain/moves.ts';
@@ -172,7 +173,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       expect(route(target, true, lots), words).toEqual(plan);
       if (plan.globes.length > 0) count.globe += 1;
       if (plan.eye?.frame === 'stars') count.stars += 1;
-      if (view.pace.days !== 0) count.pace += 1;
+      if (!isStill(view.pace)) count.pace += 1;
       if (plan.chosen.state !== 'there') count['something else'] += 1;
       if (isOver) count['on the ground'] += 1;
     }

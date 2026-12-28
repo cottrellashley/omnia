@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import { addSpan, compareDates, type ExactDate, isDuring, spanOf } from '../../contract/time/dates.ts';
-import { STILL } from '../../contract/time/pace.ts';
+import { type Pace, STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import { type StaysRead, staysRead } from '../../engine/brain/lives.ts';
 import type { StaysSeen } from '../../engine/plan/plan.ts';
@@ -40,7 +40,7 @@ describe.each(GROUNDS)('%s', { timeout: 60_000 }, (_, laid) => {
   }, 60_000);
 
   /** Where somebody stands, while time stands still or runs. */
-  function randomLook(widest = 4): { look: Look; view: Pick<View, 'date' | 'width' | 'pace'> } {
+  function randomLook(widest = 4): { look: Look; view: Pick<View, 'date' | 'width'> & { pace: Pace } } {
     const { spot, height } = lots.oneOf(town);
     const width = 10 ** lots.between(1, widest);
     const { life } = lots.oneOf(town);

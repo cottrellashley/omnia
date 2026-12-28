@@ -42,6 +42,16 @@ frame:
   turn: { period: 23.9345 hours, zero: 2000-01-01 17:19 }
 material: rock
 rank: 100
+# The two days of the collision pass as slowly as the last days before the present.
+flow:
+  - { date: { year: -4510300000, doubt: 1 }, pace: 1000000 years }
+  - { date: "-4510000000-03-09 00:00", pace: 2 hours }
+  - { date: "-4510000000-03-11 12:00", pace: 2 hours }
+  - { date: { year: -4509700000, doubt: 1 }, pace: 1000000 years }
+  - { date: -4400000000, pace: 40000000 years }
+  - { date: -20000000, pace: 40000000 years }
+  - { date: 1900, pace: 10 years }
+  - { date: "2027-01-01 00:00", pace: 2 hours }
 evidence: [{ source: block:one/made-up, sure: made up }]
 
 ---

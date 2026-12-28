@@ -1,14 +1,16 @@
 import type { Id } from '../../contract/names.ts';
+import type { PageAddress } from '../../contract/pages.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { StateOfChosen } from '../act/notices.ts';
 import type { Size } from '../act/threads.ts';
 import { AT_REST, nextPages } from '../brain/ahead.ts';
+import { paceOf } from '../brain/flow.ts';
 import { turnBy } from '../brain/hand.ts';
 import { choose, zoomTo } from '../brain/moves.ts';
 import { planOf } from '../brain/plan.ts';
 import { pagesOfPlates, plateUnder } from '../brain/plate.ts';
-import { goTo, withPlate } from '../brain/time.ts';
+import { goTo, runTo, withPlate } from '../brain/time.ts';
 import { lastOf, subjectAt, wayTo } from '../brain/tree.ts';
 import type { CookedPage } from '../load/fetcher/cooked.ts';
 import { type Fetchers, keyOf, type Told, type Wanted } from '../load/fetching.ts';
@@ -17,6 +19,7 @@ import type { Known } from '../plan/known.ts';
 import { isSettled, type Need, type Plan } from '../plan/plan.ts';
 import { HeldPages, type Places } from './held.ts';
 import type { Moves, Parts } from './parts.ts';
+import type { Screen } from './screen.ts';
 import { Speed } from './speed.ts';
 
 /** What the parts of the engine are joined from. */
@@ -32,6 +35,8 @@ export interface Wiring {
   readonly fetchersFor: (hear: (news: readonly Told<CookedPage>[]) => void) => Fetchers;
   /** The instant in ms since 1970. */
   readonly now: () => number;
+  /** What draws, as long as a chip is open. A test that looks at no picture leaves it out. */
+  readonly screen?: () => Screen | undefined;
   readonly places?: Places;
 }
 
@@ -52,7 +57,7 @@ const NAMED_BYTES = 4_000;
 const UNPACKED_AND_IN = 2 * (1000 / 60);
 
 /** Joins the loader and the brain. Nothing here waits, and a picture is worked out from what is held. */
-export function wire({ release, link, fetchersFor, now, places }: Wiring): Wired {
+export function wire({ release, link, fetchersFor, now, screen, places }: Wiring): Wired {
   const held = new HeldPages(release, places);
   const loader: Loader<CookedPage> = new Loader({
     fetchers: fetchersFor((news) => loader.told(news)),
@@ -63,6 +68,9 @@ export function wire({ release, link, fetchersFor, now, places }: Wiring): Wired
   const speed = new Speed();
   let plan: Plan | undefined;
   let shown: { readonly view: View; readonly window: Window } | undefined;
+  /** What draws in this turn, and the last plan that it has drawn. */
+  let on: Screen | undefined;
+  let drawn: Plan | undefined;
   let isMoving = false;
   /** Whether it was said that there is no release. It is said once, and not again at every picture. */
   let isToldOfNone = false;
@@ -78,6 +86,7 @@ export function wire({ release, link, fetchersFor, now, places }: Wiring): Wired
 
   const moves: Moves = {
     aboutAt: (view) => aboutAt(known(), view),
+    paceOf: (view) => paceOf(known(), view),
     chosen(view, id) {
       const next = choose(known(), view, id);
       if (!next) wishForThing(id);
@@ -95,6 +104,11 @@ export function wire({ release, link, fetchersFor, now, places }: Wiring): Wired
     },
     dated(view, date) {
       const next = goTo(known(), view, date);
+      if (!next) wishForThing(view.chosen);
+      return next;
+    },
+    ran(view, run) {
+      const next = runTo(known(), view, run);
       if (!next) wishForThing(view.chosen);
       return next;
     },
@@ -123,6 +137,11 @@ export function wire({ release, link, fetchersFor, now, places }: Wiring): Wired
     moves,
     takeIn() {
       [before, wishes] = [wishes, new Map()];
+      if (on !== screen?.()) {
+        on = screen?.();
+        drawn = undefined;
+        held.onto(on?.grids);
+      }
       loader.takeIn();
       if (held.hasNoRoot && !isToldOfNone) {
         isToldOfNone = true;
@@ -138,13 +157,19 @@ export function wire({ release, link, fetchersFor, now, places }: Wiring): Wired
       if (!way) wishForThing(id);
       return way;
     },
+    drawnAt: (size) => on?.drawnAt(size) ?? size,
     show(view, window) {
       plan = planOf(known(), view, window);
       held.start(plan.restsOn);
       if (shown && !isSameSize(shown.window, window)) loader.wantsElse();
+      const isAsBefore = view === shown?.view && drawn !== undefined && isSamePicture(plan, drawn);
       shown = { view, window };
-      if (isSettled(plan)) return 'all';
-      return plan.eye ? 'still coarse' : 'not here yet';
+      if (on && !isAsBefore) {
+        on.draw(plan, held);
+        drawn = plan;
+      }
+      if (!plan.eye || (screen && !on)) return 'not here yet';
+      return isSettled(plan) ? 'all' : 'still coarse';
     },
     moved(isOnTheMove, hasJumped) {
       isMoving = isOnTheMove;
@@ -219,6 +244,20 @@ function stateByLife(known: Known, id: Id, date: ExactDate): StateOfChosen['stat
 /** A drag goes by the size of the picture alone. */
 function windowOf({ across, down }: Size): Window {
   return { across, down, quality: { across, down, pictures: 60 }, beat: 0 };
+}
+
+/**
+ * Whether two plans of one view give the same picture. A plan follows from its window and from the pages that it rests on.
+ * Most pages that come are for a picture which lies ahead, and change nothing in this one.
+ */
+function isSamePicture(one: Plan, other: Plan): boolean {
+  const [a, b] = [one.restsOn, other.restsOn];
+  if (!isSameSize(one.window, other.window) || one.window.beat !== other.window.beat) return false;
+  if (a.pages.length !== b.pages.length || a.directory.length !== b.directory.length) return false;
+  if (a.pages.some((page, at) => page !== b.pages[at])) return false;
+  return a.directory.every(
+    (address, at) => keyOf({ address }) === keyOf({ address: b.directory[at] as PageAddress }),
+  );
 }
 
 function isSameSize(one: Window, other: Window): boolean {

@@ -1,11 +1,12 @@
 import { type StaysPage, secondsBetween } from '../../contract/lives.ts';
 import { addSpan, compareDates, type ExactDate, isDuring, spanOf } from '../../contract/time/dates.ts';
+import { isStill } from '../../contract/time/pace.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
 import type { Need } from '../plan/plan.ts';
+import { paceOf } from './flow.ts';
 import type { BallSeen } from './globe.ts';
 import { STEP } from './order.ts';
-import { secondsIn } from './pace.ts';
 import { type Asked, pagesOn, standingOn, staysAsked } from './standing.ts';
 
 /*
@@ -47,7 +48,7 @@ export function* nextStays(
   yield* missingFor(wider(2));
   yield* missingOf(directoryOf(askedIn(wider(1 / 2))));
   yield 'pause';
-  if (secondsIn(now.view.pace) !== 0) for (const ms of FURTHER_ON) yield* missingFor(after(ms));
+  if (!isStill(paceOf(known, now.view))) for (const ms of FURTHER_ON) yield* missingFor(after(ms));
   else for (const standing of askedIn(now)) yield* missingOf(besideInTime(known, window, now.view, standing));
 
   function askedIn({ view, balls }: PictureAhead): readonly Asked[] {

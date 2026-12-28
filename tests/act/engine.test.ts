@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { STILL } from '../../contract/time/pace.ts';
 import { type Engine, openEngine, type Wanted } from '../../engine/act/engine.ts';
 import type { Notice, Shown } from '../../engine/act/notices.ts';
 import { tinyWorld } from '../worlds/worlds.ts';
@@ -45,6 +46,7 @@ function shown(
     view: { ...VIEW, width },
     quality: { across: 800, down: 600, pictures: 60 },
     chosen: { state: 'there', about: VIEW.chosen },
+    pace: STILL,
     settled: 'yes',
     done,
   };

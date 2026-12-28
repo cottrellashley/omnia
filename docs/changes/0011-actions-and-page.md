@@ -13,7 +13,7 @@ Every command is an action, and the engine tells what it shows. A page, a test a
 
 In `engine/act` and `engine/run`, and a plain page in `apps/omnia`. `engine/run/parts.ts` names what the loop asks of the other parts of the engine. `engine/run/wire.ts` fills that with the loader and the brain, and `tests/run/oracles/parts.ts` with the oracles.
 
-- **Actions**: open a view, zoom, turn, choose, set the date, set the pace. Each is plain data. A turn says how far the hand has gone, to the right and upward, in widths of the picture, and the brain works out the rest (D-0047). A zoom and a date stop at the ends of the release. A view that is opened and does not fit the release changes nothing, and is answered in plain words. An action for which the brain gives nothing yet waits for its page, and is made once that is here. Every action is answered once: it is done or it is refused (D-0053).
+- **Actions**: open a view, zoom, turn, choose, set the date, and set the pace or let time run by the flow of what is shown (D-0027). Each is plain data. A turn says how far the hand has gone, to the right and upward, in widths of the picture, and the brain works out the rest (D-0047). A zoom and a date stop at the ends of the release. A view that is opened and does not fit the release changes nothing, and is answered in plain words. An action for which the brain gives nothing yet waits for its page, and is made once that is here. Every action is answered once: it is done or it is refused (D-0053).
 - **Notices**: the view, what is settled and why, and the state of what is chosen: there, not there yet, gone. Each says which picture and which release it belongs to, and leaves after the picture is sent.
 - **`engine/run`**: the loop, the clock and the wiring, inside the worker. It is the only folder that joins the parts of the engine. The loop makes a plan for each picture, at the pace of `everyPicture`, and nothing draws it before change 0012. It makes none where the last one still holds (D-0064).
 - `engine/act` starts the worker of `engine/run`, so the page has one door ([plan.md](../plan.md), "The repository").
@@ -31,7 +31,7 @@ In `engine/act` and `engine/run`, and a plain page in `apps/omnia`. `engine/run/
 - With a settled view at a still date and nothing that moves on the beat, two seconds go by without a plan. The next input has its plan at the next picture.
 - A notice from an older picture is never acted on.
 - A recorded session, replayed as actions, gives equal settled plans.
-- 10,000 random actions never change a date or a width that the person set. They run with plain moves and with those of the brain, and 300 with those of the oracles. A pace changes by itself in one case only: a run that comes to the start or to the present is over, and the pace is zero.
+- 10,000 random actions never change a date or a width that the person set. They run with plain moves and with those of the brain, and 300 with those of the oracles. A pace that was set changes by itself in one case only: a run that comes to the start or to the present is over, and the pace is zero.
 - A thing on the ground that a turn takes out of the picture is let go, and a notice says that its body is chosen now.
 - A link with each fault that D-0043 names opens the first view, and the page shows the words for that fault. A link from another release opens, and the view names the release at hand.
 

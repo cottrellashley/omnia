@@ -240,7 +240,7 @@ function kinOf(world: World, id: Id, seen = new Set<Id>()): Set<Id> {
 }
 
 function outsideOf(world: World, thing: Thing): Outside {
-  const { id, names, life, parent, place, frame, material, state, becomes, rank } = thing;
+  const { id, names, life, parent, place, frame, material, state, becomes, rank, flow } = thing;
   const cameFrom = world.descents.filter(({ of }) => of === id).flatMap(({ from }) => from);
   const body = world.parts.find((part) => part.kind === 'body' && part.of === id);
   const reach = reachOf(world, id);
@@ -262,6 +262,7 @@ function outsideOf(world: World, thing: Thing): Outside {
     ...(material !== undefined && { material }),
     ...(state !== undefined && { state }),
     ...(becomes !== undefined && { becomes }),
+    ...(flow && { flow }),
     ...(cameFrom.length > 0 && { cameFrom }),
     ...(body?.kind === 'body' && { body: { phases: body.phases, ...(body.life && { life: body.life }) } }),
     ...(!body && reach > 0 && { reach }),
