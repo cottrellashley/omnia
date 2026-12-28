@@ -98,6 +98,18 @@ describe('pages with what stands on the ground', () => {
     expect(held.hasPlaceFor('another', { page: 'another' as unknown as PageName, bytes: 0 })).toBe(true);
   });
 
+  test('a worker that only plans never fills the waiting room for a chip', () => {
+    const held = new HeldPages('town', PLACES, undefined, false);
+    const grid = new Uint8Array(NUMBERS_IN_TILE);
+    for (let at = 0; at < PLACES.tiles; at += 1) {
+      const page = `tile ${at}` as PageName;
+      held.letIn(page, { page, bytes: 0 }, { grid } as unknown as CookedPage);
+    }
+    expect(held.count.tiles).toBe(PLACES.tiles);
+    for (const page of pages.slice(0, PLACES.stays)) letIn(held, page);
+    expect(held.count.stays).toBe(PLACES.stays);
+  });
+
   test('have a row for a shader where they are on the chip, and none where they are not', () => {
     const [one, other] = pages as [(typeof pages)[number], (typeof pages)[number]];
     const numbers = new StaysNumbers(4);

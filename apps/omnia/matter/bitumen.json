@@ -1,0 +1,38 @@
+{
+  "name": "Bitumen",
+  "shadow": "#0c0b10",
+  "body": "#4c4953",
+  "light": "#d2bba3",
+  "layers": [
+    {
+      "form": "seam",
+      "metres": 3.2,
+      "relief": 0.15,
+      "strength": 0.6
+    },
+    {
+      "form": "split",
+      "metres": 0.27,
+      "relief": 0.63,
+      "strength": 0.85
+    },
+    {
+      "form": "angular",
+      "metres": 0.024,
+      "relief": 0.85,
+      "strength": 0.74
+    },
+    {
+      "form": "round",
+      "metres": 0.0034,
+      "relief": 0.52,
+      "strength": 0.64
+    },
+    {
+      "form": "split",
+      "metres": 0.00042,
+      "relief": 0.77,
+      "strength": 0.72
+    }
+  ]
+}

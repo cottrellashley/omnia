@@ -1,0 +1,38 @@
+{
+  "name": "Stone",
+  "shadow": "#212531",
+  "body": "#a39583",
+  "light": "#fff5d8",
+  "layers": [
+    {
+      "form": "split",
+      "metres": 1.6,
+      "relief": 0.57,
+      "strength": 0.98
+    },
+    {
+      "form": "angular",
+      "metres": 0.15,
+      "relief": 0.33,
+      "strength": 0.53
+    },
+    {
+      "form": "split",
+      "metres": 0.012,
+      "relief": 0.65,
+      "strength": 0.8
+    },
+    {
+      "form": "angular",
+      "metres": 0.0023,
+      "relief": 0.58,
+      "strength": 0.71
+    },
+    {
+      "form": "pores",
+      "metres": 0.00031,
+      "relief": 0.66,
+      "strength": 0.55
+    }
+  ]
+}

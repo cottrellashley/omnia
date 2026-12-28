@@ -3,6 +3,7 @@ import type { PageAddress } from '../../contract/pages.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { StateOfChosen } from '../act/notices.ts';
+import type { HearStays } from '../act/stays.ts';
 import type { Size } from '../act/threads.ts';
 import { AT_REST, nextPages } from '../brain/ahead.ts';
 import { paceOf } from '../brain/flow.ts';
@@ -35,9 +36,10 @@ export interface Wiring {
   readonly fetchersFor: (hear: (news: readonly Told<CookedPage>[]) => void) => Fetchers;
   /** The instant in ms since 1970. */
   readonly now: () => number;
-  /** What draws, as long as a chip is open. A test that looks at no picture leaves it out. */
+  /** What draws, as long as a chip is open. Leave it out when the page draws the picture. */
   readonly screen?: () => Screen | undefined;
   readonly places?: Places;
+  readonly onStays?: HearStays;
 }
 
 export interface Wired extends Parts {
@@ -57,8 +59,8 @@ const NAMED_BYTES = 4_000;
 const UNPACKED_AND_IN = 2 * (1000 / 60);
 
 /** Joins the loader and the brain. Nothing here waits, and a picture is worked out from what is held. */
-export function wire({ release, link, fetchersFor, now, screen, places }: Wiring): Wired {
-  const held = new HeldPages(release, places);
+export function wire({ release, link, fetchersFor, now, screen, places, onStays }: Wiring): Wired {
+  const held = new HeldPages(release, places, onStays, screen !== undefined);
   const loader: Loader<CookedPage> = new Loader({
     fetchers: fetchersFor((news) => loader.told(news)),
     room: held,
@@ -168,6 +170,12 @@ export function wire({ release, link, fetchersFor, now, screen, places }: Wiring
         on.draw(plan, held);
         drawn = plan;
       }
+      onStays?.({
+        view,
+        shown: plan.stays.flatMap(({ of, least, comesOut, pages, metre }) =>
+          pages.map(({ page, reached, radius }) => ({ of, page, reached, radius, least, comesOut, metre })),
+        ),
+      });
       if (!plan.eye || (screen && !on)) return 'not here yet';
       return isSettled(plan) ? 'all' : 'still coarse';
     },
