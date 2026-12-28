@@ -161,9 +161,13 @@ def share_the_way(streets, others, step=12):
 
 def along(lines, far):
     """The places so far along some lines, and the way that each line runs there."""
-    before, after = (shapely.get_coordinates(shapely.line_interpolate_point(lines, at)) for at in (np.maximum(far - 1, 0), far + 1))
+    before, after = (
+        shapely.get_coordinates(shapely.line_interpolate_point(lines, at)) for at in (np.maximum(far - 1, 0), far + 1)
+    )
     way = after - before
-    return shapely.get_coordinates(shapely.line_interpolate_point(lines, far)), way / np.maximum(np.hypot(*way.T), 1e-9)[:, None]
+    return shapely.get_coordinates(shapely.line_interpolate_point(lines, far)), way / np.maximum(
+        np.hypot(*way.T), 1e-9
+    )[:, None]
 
 
 def lines_of(streets):

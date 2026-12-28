@@ -27,6 +27,7 @@ from ground import LAYERS, without_holes
 from habits import REGIONS
 from plane import Plane
 from raw import Raw
+from streets import Street, blocks_of, lines_of
 from years import read_years
 
 LON, LAT, SIDE = 20.0, 45.0, 1000
@@ -34,6 +35,14 @@ AROUND = Plane(LON, LAT)
 RULES = pyarrow.list_(pyarrow.struct([("between", pyarrow.list_(pyarrow.float64())), ("value", pyarrow.float64())]))
 FLAGS = pyarrow.list_(
     pyarrow.struct([("between", pyarrow.list_(pyarrow.float64())), ("values", pyarrow.list_(pyarrow.string()))])
+)
+CLOSED = pyarrow.list_(
+    pyarrow.struct(
+        [
+            ("access_type", pyarrow.string()),
+            ("when", pyarrow.struct([("heading", pyarrow.string()), ("mode", pyarrow.list_(pyarrow.string()))])),
+        ]
+    )
 )
 WORDS = """
 id class subtype subclass surface building_id facade_color facade_material
@@ -57,6 +66,7 @@ def lay(folder, name, rows):
     columns |= {word: pyarrow.array([row.get(word) for row in rows], pyarrow.float64()) for word in NUMBERS.split()}
     columns["is_underground"] = pyarrow.array([row.get("is_underground") for row in rows], pyarrow.bool_())
     columns["road_flags"] = pyarrow.array([row.get("road_flags") for row in rows], FLAGS)
+    columns["access_restrictions"] = pyarrow.array([row.get("access_restrictions") for row in rows], CLOSED)
     for rules in ("level_rules", "width_rules"):
         columns[rules] = pyarrow.array([row.get(rules) for row in rows], RULES)
     shapes = shapely.to_wkb([on_the_ball(row["shape"]) for row in rows])
@@ -460,7 +470,169 @@ class Gathered(unittest.TestCase):
         self.assertEqual({one["style"] for one in self.ground["buildings"]}, set(names))
 
 
+def lay_crowded_town(folder):
+    """The same town on a broad river, with a ferry, two streets that cross, and crowns of trees seen from above."""
+    lay_town(folder)
+    lay(folder, "water", [{"class": "river", "shape": box(100, -600, 400, 600)}])
+    lay(folder, "infrastructure", [{"class": "pier", "shape": box(99, 200, 130, 220)}])
+    lay(
+        folder,
+        "segment",
+        [
+            {"subtype": "road", "class": "residential", "shape": shapely.LineString([(-400, 0), (-200, 0), (-100, 0)])},
+            {"subtype": "road", "class": "residential", "shape": shapely.LineString([(80, 0), (-100, 0)])},
+            {
+                "subtype": "road",
+                "class": "secondary",
+                "shape": shapely.LineString([(-200, -390), (-200, 0), (-200, 80)]),
+                "access_restrictions": [{"access_type": "denied", "when": {"heading": "backward"}}],
+            },
+            {
+                "subtype": "road",
+                "class": "primary",
+                "shape": shapely.LineString([(-300, -100), (-50, -100)]),
+                "road_flags": [{"between": None, "values": ["is_tunnel"]}],
+            },
+            {"subtype": "road", "class": "service", "shape": shapely.LineString([(-50, 210), (50, 210)])},
+            {"subtype": "road", "class": "footway", "shape": shapely.LineString([(-420, 60), (-320, 60)])},
+            {"subtype": "water", "shape": shapely.LineString([(250, -440), (250, 440)])},
+        ],
+    )
+    lay(
+        folder,
+        "land",
+        [
+            {"class": "tree", "shape": shapely.Point(*place)}
+            for place in [(-351, -201), (-350, -150), (-50, 0), (-290, 110)]
+        ],
+    )
+    east, north = np.meshgrid(np.arange(SIDE) + 0.5 - SIDE / 2, SIDE / 2 - 0.5 - np.arange(SIDE))
+    crowns = np.zeros((SIDE, SIDE))
+    for (x, y), high in CROWNS.items():
+        crowns = np.maximum(crowns, high - 1.5 * np.hypot(east - x, north - y))
+    np.savez(folder / "chm.npz", a=crowns.round().astype(np.uint8))
+
+
+# Where the crowns have their tops, and how high these are. Three stand free, one of them on a pier. Then come one on a
+# roof, one on the water, one just inside a kerb, and one in the middle of a street.
+CROWNS = {
+    (-349.5, -200.5): 12,
+    (-120.5, 300.5): 20,
+    (110.5, 210.5): 9,
+    (-289.5, 112.5): 10,
+    (250.5, 100.5): 8,
+    (-300.5, 4.5): 12,
+    (-250.5, 0.5): 12,
+}
+
+
+class Crowds(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with tempfile.TemporaryDirectory() as folder:
+            raw, recipes = Path(folder) / "raw", Path(folder) / "recipes"
+            raw.mkdir()
+            lay_crowded_town(raw)
+            command = [sys.executable, "-I", Path(__file__).with_name("gather.py"), raw, recipes, "--across", "900"]
+            subprocess.run([*command, "--apart", "20"], check=True, capture_output=True)
+            cls.written = (recipes / "ground.json").read_text()
+            [cls.ground] = json.loads(cls.written)
+            # As if it had been gathered before there were any crowds.
+            before = {name: value for name, value in cls.ground.items() if name != "crowds"}
+            before["evidence"] = [
+                {**line, "facts": line["facts"][:2]} if "facts" in line else line for line in before["evidence"]
+            ]
+            (recipes / "ground.json").write_text(json.dumps([before]))
+            subprocess.run([*command, "--only", "crowds"], check=True, capture_output=True)
+            cls.renewed = (recipes / "ground.json").read_text()
+        cls.crowds = {crowd["name"]: crowd["groups"] for crowd in cls.ground["crowds"]}
+        cls.trees = np.array([tree for group in cls.crowds["trees"] for tree in group["stand"]])
+
+    def tree_at(self, east, north, within=1.0):
+        return self.trees[np.hypot(self.trees[:, 0] - east, self.trees[:, 1] - north) < within]
+
+    def spots(self, name):
+        """Places in all files of a crowd, with the way that they go: one place for each piece of a line."""
+        for group in self.crowds[name]:
+            xy = np.array(group["along"])
+            for start, end in zip(xy[:-1], xy[1:]):
+                ahead = (end - start) / math.hypot(*(end - start))
+                for aside in group["aside"]:
+                    yield (start + end) / 2 + aside * np.array([ahead[1], -ahead[0]]), ahead
+
+    def test_a_tree_stands_where_the_top_of_its_crown_is(self):
+        for east, north in [(-349.5, -200.5), (-120.5, 300.5), (110.5, 210.5)]:
+            [tree] = self.tree_at(east, north)
+            self.assertEqual(tree[2], CROWNS[east, north])
+        self.assertEqual(len(self.trees), 5)
+
+    def test_the_map_adds_the_trees_that_the_grid_does_not_show(self):
+        [tree] = self.tree_at(-350, -150, within=0.1)
+        self.assertTrue(5 <= tree[2] <= 9)
+        # This one is the crown of 12 m beside it.
+        self.assertEqual(len(self.tree_at(-351, -201, within=5)), 1)
+
+    def test_no_tree_stands_on_a_roof_on_the_water_or_on_a_street(self):
+        for place in [(-289.5, 112.5), (250.5, 100.5), (-250.5, 0.5), (-50, 0)]:
+            self.assertEqual(len(self.tree_at(*place, within=8)), 0)
+        # A street without houses is 10.4 m wide, and this tree seems to stand 0.7 m inside of its kerb.
+        [tree] = self.tree_at(-300.5, 4.5, within=2)
+        self.assertGreater(tree[1], 5.2)
+
+    def test_a_street_of_two_pieces_is_one_line(self):
+        [there, back] = [
+            group for group in self.crowds["cars"] if len(group["along"]) == 2 and group["along"][0][1] == 0
+        ]
+        self.assertEqual({there["along"][0][0], back["along"][0][0]}, {-400, 80})
+        self.assertEqual(there["along"], back["along"][::-1])
+
+    def test_cars_keep_to_the_right(self):
+        found = 0
+        for (_, north), ahead in self.spots("cars"):
+            if abs(ahead[0]) > 0.9:
+                self.assertLess(north * ahead[0], -1)
+                found += 1
+        self.assertEqual(found, 2)
+
+    def test_a_street_with_one_way_has_no_car_that_comes_back(self):
+        ways = [ahead[1] for (east, _), ahead in self.spots("cars") if abs(east + 200) < 10]
+        self.assertGreater(min(ways), 0.9)
+        aside = [group["aside"] for group in self.crowds["cars"] if group["along"][0][0] == -200]
+        self.assertAlmostEqual(sum(aside[0]), 0, places=6)
+
+    def test_a_tunnel_and_a_service_way_have_no_cars(self):
+        for name in ("cars", "parked cars", "lamps"):
+            lines = [group["along"] for group in self.crowds.get(name, [])]
+            self.assertFalse([line for line in lines if line[0][1] == line[-1][1] != 0])
+
+    def test_a_ferry_goes_there_and_back_on_open_water(self):
+        [ferry] = self.crowds["ferries"]
+        self.assertEqual(ferry["along"][0], ferry["along"][-1])
+        course = shapely.LinearRing(ferry["along"])
+        self.assertTrue(course.is_ccw)
+        self.assertGreater(course.length, 1200)
+        self.assertTrue(box(100 + 25, -450, 400 - 25, 450).contains(course))
+
+    def test_nothing_lies_outside_of_the_ground(self):
+        places = [*self.trees[:, :2]]
+        places += [place for groups in self.crowds.values() for group in groups for place in group.get("along", [])]
+        self.assertLessEqual(max(math.hypot(*place) for place in places), 450)
+
+    def test_the_crowds_alone_come_out_the_same(self):
+        self.assertEqual(self.renewed, self.written)
+        facts = [line["facts"] for line in self.ground["evidence"] if "facts" in line]
+        self.assertTrue(all("crowds" in its for its in facts))
+
+
 class Pieces(unittest.TestCase):
+    def test_what_stands_at_a_kerb_keeps_clear_of_a_crossing(self):
+        """A street 10 m wide that one of 8 m crosses: nothing stands within 5.5 m of the kerbs of the other."""
+        ways = [(10, [(0, 0), (50, 0), (120, 0)]), (8, [(50, -60), (50, 0), (50, 60)])]
+        streets = [Street(np.array(xy, float), "residential", "side", False, wide, 3, 20) for wide, xy in ways]
+        blocks = blocks_of(streets, [], lines_of(streets), back=5.5)
+        ends = [[round(float(end), 1) for end in (block.coords[0][at], block.coords[-1][at])] for at, block in blocks]
+        self.assertEqual(ends, [[0, 40.5], [59.5, 120], [-60, -10.5], [10.5, 60]])
+
     def test_pieces_without_holes_cover_the_same_ground(self):
         holes = [box(10 * at + 2, 10 * row + 3, 10 * at + 7, 10 * row + 8) for at in range(9) for row in range(7)]
         whole = shapely.difference(box(0, 0, 90, 70), shapely.union_all(holes))

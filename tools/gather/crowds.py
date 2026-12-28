@@ -83,7 +83,11 @@ class Town:
     """What the crowds of a town have to find room between: its roofs, its open water and its carriageways."""
 
     def __init__(self, raw, buildings, layers):
-        self.raw, self.buildings = raw, buildings
+        self.raw, self.buildings, self.houses = raw, buildings, outlines(buildings)
+        self.roofs = self.houses.copy()
+        for at, building in enumerate(buildings):
+            if building.get("yards"):
+                self.roofs[at] = shapely.Polygon(building["outline"], building["yards"])
         held = {layer["name"]: layer["shapes"] for layer in layers}
         piers = shapely.union_all(covered(held.get("piers", [])))
         self.wet = shapely.difference(shapely.union_all(covered(held.get("water", []) + held.get("pools", []))), piers)
@@ -91,25 +95,22 @@ class Town:
         decks = [shape for shape in held.get("bridges", []) if shape.get("width", 0) > 6]
         self.roads = shapely.union_all(covered(held.get("carriageways", []) + decks))
         shapely.prepare([self.wet, self.roads])
-
-    def roofs(self, grid):
-        """The cells of a grid that lie under a roof."""
-        buildings = sorted(self.buildings, key=lambda one: -shapely.Polygon(one["outline"]).area)
-        return drawn(grid, ((one["outline"], one.get("yards", [])) for one in buildings))
-
-    def waters(self, grid):
-        """The cells of a grid that lie on open water."""
-        pieces = sorted(polygons([self.wet])[0], key=lambda piece: -piece.area)
-        return drawn(grid, ((piece.exterior.coords, [hole.coords for hole in piece.interiors]) for piece in pieces))
-
+        ways = [held.get(name, []) for name in ("pavements", "carriageways", "bridges")]
+        self.paved = shapely.STRtree(covered(sum(ways, [])))
 
     def open_water(self):
         """Where a boat can go: the water of the ground without what is built in it, a little way off from its shores."""
         wet = shapely.intersection(self.wet, self.raw.circle())
-        houses = outlines(self.buildings)
-        built = houses[shapely.STRtree(houses).query(wet, predicate="intersects")]
+        built = self.houses[shapely.STRtree(self.houses).query(wet, predicate="intersects")]
         free = shapely.difference(wet, shapely.union_all(built))
         return shapely.buffer(shapely.simplify(free, 0.5), -SHORE)
+
+    def shown(self, streets):
+        """The streets that the ground shows. One that holds only a part of a town leaves out the others."""
+        if not streets:
+            return streets
+        middles = [shapely.LineString(street.xy).interpolate(0.5, normalized=True) for street in streets]
+        return [streets[at] for at in np.unique(self.paved.query(middles, predicate="intersects")[0])]
 
 
 def covered(shapes):
@@ -121,14 +122,16 @@ def covered(shapes):
     return shapely.make_valid(np.array([*patches, *ways], dtype=object))
 
 
-def drawn(grid, patches):
-    """The cells of a grid that lie in some patches, each told by its outline and by the holes in it."""
+def under(grid, shapes):
+    """The cells of a grid that lie under some shapes."""
     down, over = grid.values.shape
     image = Image.new("L", (over, down))
     draw = ImageDraw.Draw(image)
-    for outline, holes in patches:
-        for ring, fill in [(outline, 1), *((hole, 0) for hole in holes)]:
-            xy = np.asarray(ring, float)
+    pieces = polygons(shapes)[0]
+    # A small one can lie in a hole of a large one, so it comes later.
+    for piece in pieces[np.argsort(-shapely.area(pieces))]:
+        for ring, fill in [(piece.exterior, 1), *((hole, 0) for hole in piece.interiors)]:
+            xy = shapely.get_coordinates(ring)
             at = np.stack([xy[:, 0] - grid.west, grid.north - xy[:, 1]], 1) / grid.step - 0.5
             draw.polygon(at.ravel().tolist(), fill=fill)
     return np.asarray(image) > 0
@@ -140,25 +143,20 @@ def trees(town):
     shapes, held = raw.table("land", "class")
     known = shapely.get_coordinates(shapes[(words(held["class"]) == "tree") & (shapely.get_dimensions(shapes) == 0)])
     places, high = known, 5 + 4 * chance(marks(known), 1)
-    bare = None
     if (raw.folder / "chm.npz").exists():
         grid = raw.grid("chm")
-        roofs, waters = town.roofs(grid), town.waters(grid)
-        bare = Grid(roofs | waters, grid.step, grid.west, grid.north)
-        shown, its_height = tops(grid, ndimage.binary_dilation(roofs) | waters)
+        shown, its_height = tops(grid, ndimage.binary_dilation(under(grid, town.roofs)) | under(grid, [town.wet]))
         # The tops of the grid lie at whole steps. Trees do not.
         who = marks(shown)
         shown = shown + 0.8 * grid.step * (np.stack([chance(who, 2), chance(who, 3)], 1) - 0.5)
         is_new = nearest(shown, known) > SAME_TREE
         places, high = np.concatenate([shown, known[is_new]]), np.concatenate([its_height, high[is_new]])
-    places, stays = beside(town.roads, places)
-    stays &= np.hypot(*places.T) < raw.reach
-    if bare is not None:
-        stays &= bare.at(*places.T, smooth=False) == 0
+    places, stays = beside(town.roads, np.round(places, 1))
+    stays &= (np.hypot(*places.T) < raw.reach) & ~shapely.contains_xy(town.wet, places)
+    stays[shapely.STRtree(town.roofs).query(shapely.points(places), predicate="intersects")[0]] = False
     places, high = places[stays], high[stays]
     wide, high = widths(places, high)
-    order = by_neighbourhood(places)
-    stand = rounded(np.column_stack([places, high, wide])[order])
+    stand = rounded(np.column_stack([places, high, wide])[by_neighbourhood(places)])
     return {"name": "trees", "look": "broadleaf", "material": "wood", "groups": [{"stand": stand}] if stand else []}
 
 
@@ -207,7 +205,7 @@ def beside(roads, places):
     kerb = shapely.get_coordinates(shapely.line_interpolate_point(near, shapely.line_locate_point(near, points)))
     away = kerb - places[inside]
     far = np.hypot(*away.T)
-    places[inside] = kerb + 0.5 * away / np.maximum(far, 1e-6)[:, None]
+    places[inside] = np.round(kerb + 0.5 * away / np.maximum(far, 1e-6)[:, None], 1)
     clear = np.ones(len(places), bool)
     clear[inside] = (far < BY_THE_KERB) & ~shapely.contains_xy(roads, places[inside])
     return places, clear
@@ -259,7 +257,9 @@ def boats(town):
             found[look].append(round_of(ring if chance(who, 7) < 0.5 else shapely.reverse(ring), speed, apart))
     names = {"ferry": "ferries", "great ferry": "great ferries"}
     return [
-        {"name": names.get(look, look + "s"), "look": look, "groups": groups} for look, groups in found.items() if groups
+        {"name": names.get(look, look + "s"), "look": look, "groups": groups}
+        for look, groups in found.items()
+        if groups
     ]
 
 
@@ -303,8 +303,8 @@ def without_corners(line):
 
 def round_of(ring, speed, apart):
     """A group that goes round and round, with as many of them as come nearest to the distance that they should have."""
-    along = rounded(shapely.get_coordinates(shapely.simplify(ring, 0.3)))
     count = max(round(ring.length / apart), 1)
+    along = rounded(tidy(shapely.get_coordinates(ring)))
     return {"along": along, "bends": "smoothly", "apart": round(ring.length / count, 1), "speed": speed}
 
 
@@ -312,7 +312,8 @@ class Traffic:
     """The streets of a town, and the long lines that they come together to."""
 
     def __init__(self, town):
-        self.streets, self.others = streets_of(town.raw, outlines(town.buildings))
+        streets, self.others = streets_of(town.raw, town.houses)
+        self.streets = town.shown(streets)
         self.lines = lines_of(self.streets)
 
 
@@ -351,7 +352,11 @@ def cars(traffic):
         half = left + right if its[0][0].is_one_way else (left + right) / 2
         count = max(int(half / LANE), 1)
         lanes = (np.arange(count) + 0.5) * half / count
-        ways = [(xy, lanes - left)] if its[0][0].is_one_way else [(xy, lanes + half - left), (xy[::-1], lanes + half - right)]
+        ways = (
+            [(xy, lanes - left)]
+            if its[0][0].is_one_way
+            else [(xy, lanes + half - left), (xy[::-1], lanes + half - right)]
+        )
         groups += [laid(way, aside, 1 / dense, speed) for way, aside in ways]
     return {"name": "cars", "look": "car", "groups": groups}
 
@@ -367,9 +372,13 @@ def parked_cars(traffic):
             continue
         aside = street.width / 2 - PARKED / 2
         if street.is_one_way:
-            groups.append(laid(xy, [side * aside for side, is_there in ((-1, left), (1, right)) if is_there], PARKED_APART))
+            groups.append(
+                laid(xy, [side * aside for side, is_there in ((-1, left), (1, right)) if is_there], PARKED_APART)
+            )
         else:
-            groups += [laid(way, [aside], PARKED_APART) for way, is_there in ((xy, right), (xy[::-1], left)) if is_there]
+            groups += [
+                laid(way, [aside], PARKED_APART) for way, is_there in ((xy, right), (xy[::-1], left)) if is_there
+            ]
     return {"name": "parked cars", "look": "car", "groups": groups}
 
 
@@ -408,7 +417,7 @@ def people(town, traffic):
     for line in traffic.lines:
         for run in pavements(traffic, line):
             walk(*run)
-    walks = walks_of(town.raw, outlines(town.buildings))
+    walks = town.shown(walks_of(town.raw, town.houses))
     for line in lines_of(walks):
         kind, aside, xy = walks[line[0][0]].kind, walks[line[0][0]].width / 5, corners_of(walks, line)
         if kind == "pedestrian":
@@ -451,11 +460,10 @@ def squares(town):
     shapes, held = town.raw.table("land_use", "class", "level")
     is_square = np.isin(words(held["class"]), ("pedestrian", "plaza")) & (shapely.get_dimensions(shapes) == 2)
     shapes = shapely.make_valid(shapes[is_square & ~(numbers(held["level"]) < 0)])
-    houses = outlines(town.buildings)
-    tree = shapely.STRtree(houses)
+    tree = shapely.STRtree(town.houses)
     rounds = []
     for shape in shapely.intersection(shapes, town.raw.circle()):
-        free = shapely.difference(shape, shapely.union_all(houses[tree.query(shape, predicate="intersects")]))
+        free = shapely.difference(shape, shapely.union_all(town.houses[tree.query(shape, predicate="intersects")]))
         for depth in (3, 9):
             pieces = polygons([shapely.buffer(free, -depth)])[0]
             rounds += [piece.exterior for piece in pieces if piece.exterior.length > 40]
@@ -464,14 +472,13 @@ def squares(town):
 
 def built_up(town, side=100):
     """How high the houses round each place would be if they were spread out over all of its ground, in metres."""
-    houses, reach = outlines(town.buildings), town.raw.reach
+    reach = town.raw.reach
     count = int(2 * reach / side) + 1
     volume = np.zeros((count, count))
-    if len(houses):
-        high = np.array([one["height"] - one.get("from", 0) for one in town.buildings])
-        middle = shapely.centroid(houses)
-        row, column = ((at / side).astype(int) for at in (reach - shapely.get_y(middle), shapely.get_x(middle) + reach))
-        np.add.at(volume, (row, column), shapely.area(houses) * high)
+    high = np.array([one["height"] - one.get("from", 0) for one in town.buildings])
+    middle = shapely.centroid(town.houses)
+    row, column = ((at / side).astype(int) for at in (reach - shapely.get_y(middle), shapely.get_x(middle) + reach))
+    np.add.at(volume, (row, column), shapely.area(town.houses) * high)
     return Grid(ndimage.gaussian_filter(volume / side**2, 1), side, -reach, reach)
 
 
@@ -483,7 +490,8 @@ def corners_of(streets, line):
 def tidy(xy, least=20):
     """The corners of a line without those that it can do without, or nothing if the line is short."""
     line = shapely.simplify(shapely.LineString(xy), 0.3)
-    return np.round(shapely.get_coordinates(line), 1) if line.length >= least else None
+    xy = np.round(shapely.get_coordinates(line), 1)
+    return xy[np.r_[True, np.any(np.diff(xy, axis=0) != 0, axis=1)]] if line.length >= least else None
 
 
 def rounded(values):
