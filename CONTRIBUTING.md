@@ -41,7 +41,7 @@ A file of tests is named like `tests/oracles/pin.test.ts`, and one that draws li
 
 A file of tests that times something is named like `tests/brain/speed.test.ts`. It runs after the others, with nothing beside it. The files that draw run one after another in one process. A new one in `tests/draw` takes its browser from `tests/draw/kept.ts`. Then it finds the page that draws with everything built already, and that saves about 20 s.
 
-A new check comes with a planted fault in `tests/verify/planted-faults.test.ts`, which proves that the check still catches it. What is sound and could be taken for a fault goes into the first copy there, which has to pass.
+A new check comes with a planted fault in `tests/verify/planted-faults.test.ts`, which proves that the check still catches it. Where the check only reads, that fault shares one copy of the repository with the others, so it needs files that no other one has. What is sound and could be taken for a fault goes into the first copy there, which has to pass.
 
 ## Merging
 
