@@ -16,7 +16,7 @@ import { joined, type Stands, type Standing as Stay } from '../lives/standing.ts
 import { calledPart, fieldsIn } from '../pieces.ts';
 import { STRAY } from './cover.ts';
 import { heightsRestOn } from './heights.ts';
-import { cornersOf } from './lines.ts';
+import { breadthOf, cornersOf, lengthOf } from './lines.ts';
 import { groundsOn, type Lying, surenessOf } from './lying.ts';
 
 /*
@@ -98,10 +98,8 @@ function piecesIn(shape: GroundShape, detail: number): OnSheet[] {
     return stretchesOf(line, LONGEST).map((line) => ({ line, width, size }));
   }
   const line = cornersOf(shape.outline, { bends, isClosed: true, most });
-  const area = areaOf(line);
-  // A square has four sides for its area, and a long strip has two for every width of it.
-  const size = (FLAT * 4 * Math.abs(area)) / lengthOf([...line, ...line.slice(0, 1)]);
-  return size > 0 ? [{ line: area < 0 ? line.toReversed() : line, size }] : [];
+  const size = FLAT * breadthOf(line);
+  return size > 0 ? [{ line: areaOf(line) < 0 ? line.toReversed() : line, size }] : [];
 }
 
 /** Lays a piece on its ground, with its corners told from its place. One that is too small to have a form is left out. */
@@ -162,15 +160,6 @@ export function stretchesOf(line: readonly Offset[], longest: number): Offset[][
     left -= way;
   }
   return [...stretches, own];
-}
-
-function lengthOf(line: readonly Offset[]): number {
-  let sum = 0;
-  for (const [at, [toEast, toNorth]] of line.entries()) {
-    const [east, north] = line[at - 1] ?? [toEast, toNorth];
-    sum += Math.sqrt((toEast - east) * (toEast - east) + (toNorth - north) * (toNorth - north));
-  }
-  return sum;
 }
 
 interface Box {

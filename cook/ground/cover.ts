@@ -6,14 +6,17 @@ import type { Outline } from '../../contract/shapes.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import type { DateWithDoubt } from '../../contract/time/given.ts';
 import { bordersOf } from './borders.ts';
-import { cornersOf, stripAlong } from './lines.ts';
+import { breadthOf, cornersOf, stripAlong } from './lines.ts';
 
 /*
- * What covers a piece of ground, as a map on the globe that it lies on.
+ * What covers a piece of ground from far off, as a map on the globe that it lies on.
  *
  * The recipe tells it on a flat sheet: streets by their middle and their width, and shores by a few points. The engine
  * draws what covers a globe from the tiles of its maps. So the layers of a ground are made into a map like any other,
  * and all that holds for a map holds for them: how it is cut, found, and proved to be whole.
+ *
+ * Close by the engine draws the lines themselves (`patches.ts`). A city would need far too many tiles for that. So this map
+ * shows only what a wide picture can.
  */
 
 /** Where a piece of ground lies, and on what. */
@@ -44,9 +47,16 @@ export interface CoverKey extends MapKey {
 /** How far a corner may stray from the line that it stands for, as a share of the smallest thing that a ground shows. */
 export const STRAY = 1 / 8;
 
+/**
+ * The map of a ground shows nothing that is smaller than this, in metres. All that is left on it is drawn by its lines in
+ * every picture up to 38 km high, and in full. In a wider one the map of a whole city takes a few light tiles.
+ */
+const FROM_AFAR = 80;
+
 /** The map that the layers of a ground make. It goes by the name of the ground, and is of the same thing. */
 export function mapOfGround(ground: Ground, lie: Lie): CoverMap {
-  const { of, name, life, fastLook, detail, layers, evidence, account } = ground;
+  const { of, name, life, fastLook, layers, evidence, account } = ground;
+  const detail = Math.max(ground.detail, FROM_AFAR);
   return {
     kind: 'map on a globe',
     of,
@@ -57,17 +67,18 @@ export function mapOfGround(ground: Ground, lie: Lie): CoverMap {
     account,
     detail,
     plates: [],
-    layers: layers.map((layer) => layerOf(layer, detail * STRAY, lie)),
+    layers: layers.map((layer) => layerOf(layer, detail, lie)),
   };
 }
 
 /** A layer whose shapes keep still, with a key at every date on which one of them comes or goes. */
-function layerOf({ shapes, ...layer }: GroundLayer, most: number, lie: Lie): CoverLayer {
+function layerOf({ shapes: all, ...layer }: GroundLayer, detail: number, lie: Lie): CoverLayer {
   const { name, look, shown, material } = layer;
   const compass = compassAt(lie.middle);
   const toPair = (offset: Offset): Pair => pairOf(wayTo(compass, offset, lie.radius));
+  const shapes = all.filter((shape) => isSeenAt(shape, detail));
   const outlines = shapes.map((shape) => {
-    const flat = outlineOf(shape, most);
+    const flat = outlineOf(shape, detail * STRAY);
     return { flat, onGlobe: flat.map(toPair), life: shape.life };
   });
   const carrier = lie.plate === undefined ? {} : { plate: lie.plate };
@@ -90,6 +101,14 @@ function layerOf({ shapes, ...layer }: GroundLayer, most: number, lie: Lie): Cov
     change: 'jumps',
     keys: [keyAt(lie.start), ...datesAfter(lie.start, shapes).map((date) => keyAt(date.date, date))],
   };
+}
+
+/** Whether a shape is broad enough to be seen on a map that shows nothing smaller than this. */
+function isSeenAt(shape: GroundShape, detail: number): boolean {
+  if ('along' in shape) return shape.width >= detail;
+  // A long strip counts as broad as two of its widths, so a patch is held against twice what a way is.
+  const corners = cornersOf(shape.outline, { bends: shape.bends, isClosed: true, most: detail * STRAY });
+  return breadthOf(corners) >= 2 * detail;
 }
 
 /** The line round all that a shape covers, on the flat sheet. */

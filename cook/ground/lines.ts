@@ -1,4 +1,5 @@
 import type { Offset } from '../../contract/plane.ts';
+import { areaOf } from '../../kit/templates/building/polygon.ts';
 
 /*
  * The lines of a piece of ground, on its flat sheet, as corners with straight ways between them.
@@ -47,6 +48,22 @@ export function cornersOf(
   }
   if (!isClosed) corners.push(apart[count - 1] as Offset);
   return corners;
+}
+
+/** How long the way through some corners is, in metres. */
+export function lengthOf(line: readonly Offset[]): number {
+  let sum = 0;
+  for (const [at, [toEast, toNorth]] of line.entries()) {
+    const [east, north] = line[at - 1] ?? [toEast, toNorth];
+    sum += Math.sqrt((toEast - east) * (toEast - east) + (toNorth - north) * (toNorth - north));
+  }
+  return sum;
+}
+
+/** How broad a patch is, in metres: a square is as broad as its side, and a long strip as two of its widths. */
+export function breadthOf(outline: readonly Offset[]): number {
+  const round = lengthOf([...outline, ...outline.slice(0, 1)]);
+  return round > 0 ? (4 * Math.abs(areaOf(outline))) / round : 0;
 }
 
 function mirrored(end: Offset, next: Offset): Offset {
