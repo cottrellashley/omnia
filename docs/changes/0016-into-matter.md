@@ -1,13 +1,20 @@
 # Change 0016: Into matter, down to the last diagrams
 
 - Milestone: 1, part 1b, "Water and one stone"
-- Needs: changes 7 to 11. [Change 13](0013-system-and-first-crossings.md) joins the stage to the one picture, and change 15 gives the ground above it. Everything else here is built and proved before those two
+- Needs: changes 7 to 12. [Change 15](0015-the-near-ground.md) and the drawing of it give the walls and the ground above it
 - Needs the owner: which stone comes first ([open-questions.md](../open-questions.md), question 16: granite is taken), whether water moves while the date stands still (question 10: in a gentle loop), and an eye on the first pictures. Nothing waits for that
 - Gates it moves: 1 and 2 for a view inside a sample, 3 for the stretch from a surface to the end of the ruler, 4 for crossings 7, 8 and 9, 17 for the marks, 22 and 23
 
 ## Why
 
 Going far down into matter is what Omnia has and others do not. A person who zooms on after the last tile of the ground goes into the water or the stone that lies there, past what lives in it, past its crystals and molecules, into one atom, and on to what people have only thought of. It has to be as smooth, as rich and as beautiful as space is.
+
+## The order
+
+1. What a specimen holds, and its page. Built.
+2. From a wall of New York into its brick, in the engine, with no jump that anybody can see.
+3. The same for whatever else New York shows most: stone, glass, asphalt, concrete and metal. A plain way down for every other kind of material, so that no part of the city is a dead end.
+4. The steps below a material, down to the end of the ruler. Pond water and granite come first.
 
 ## The way down
 
@@ -37,9 +44,9 @@ Frozen water has a way of its own: a block of ice with its bubbles, the six-side
 
 **In the cook.** It places the copies by rule, works out the corners of whatever has flat sides, and counts everything from the point where the way goes on. So a number that the chip gets is never too small for it. It proves that no width between the ground and the end of the ruler is left without an answer.
 
-**In the brain.** Which specimens show at a width, two at most. How far the inner one has opened, from which side they are seen, and how the two angles come free. What to ask for next ([D-0112](../decisions/0112-the-way-into-a-specimen.md)).
+**In the brain.** Which specimens show at a width, two at most. How far the inner one has opened, from which side they are seen, and how the two angles come free. What to ask for next.
 
-**On the chip.** The Specimen stage: balls, eggs, rods and flat-sided pieces, worked out for each pixel. Clear skins, dots that glow, and thin lines. Light from one lamp with its shadow, light from all round with the dark of narrow places, haze, and the blur of what lies far from the middle ([D-0111](../decisions/0111-matter-looks-as-a-camera-would-show-it.md)).
+**On the chip.** The Specimen stage: balls, eggs, rods and flat-sided pieces, worked out for each pixel. Clear skins, dots that glow, and thin lines. Light from one lamp with its shadow, light from all round with the dark of narrow places, haze, and the blur of what lies far from the middle.
 
 **The contents** of the three ways, each with its sources and how sure each fact is.
 

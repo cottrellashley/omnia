@@ -4,8 +4,6 @@ import { makeTimers, type PictureTimes } from './timers.ts';
 /** A pass that draws. */
 export interface DrawPass {
   readonly name: string;
-  /** Whether the next picture does without it. It is asked for each picture, and always does its work without this. */
-  idle?(): boolean;
   /** What it draws on. `screen` is where the picture is to appear, and is another texture for each picture. */
   onto(screen: GPUTextureView): GPURenderPassDescriptor;
   draw(pass: GPURenderPassEncoder): void;
@@ -14,7 +12,6 @@ export interface DrawPass {
 /** A pass that works something out for a later one, and draws nothing itself. */
 export interface WorkPass {
   readonly name: string;
-  idle?(): boolean;
   work(pass: GPUComputePassEncoder): void;
 }
 
@@ -58,10 +55,7 @@ function run(
   timestampWrites: GPURenderPassTimestampWrites | undefined,
 ): void {
   const timed = timestampWrites && { timestampWrites };
-  if (pass.idle?.()) {
-    // Its timers have to be written all the same, or those of an earlier picture would be read. This does nothing else.
-    if (timed) encoder.beginComputePass({ label: pass.name, ...timed }).end();
-  } else if ('draw' in pass) {
+  if ('draw' in pass) {
     const running = encoder.beginRenderPass({ label: pass.name, ...pass.onto(screen), ...timed });
     pass.draw(running);
     running.end();
