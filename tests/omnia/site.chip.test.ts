@@ -39,23 +39,23 @@ async function opened(path: string) {
   return { page, faults, view };
 }
 
+/** The middle of the picture, where nothing of the page lies over it. */
+const MIDDLE = { x: 440, y: 160, width: 400, height: 300 };
+
 /**
- * What the picture shows beside the panel, as a person sees it: how much of it is light enough to be seen, and how many
+ * What the middle of the picture shows, as a person sees it: how much of it is light enough to be seen, and how many
  * colours it has.
  */
 async function seen(page: Page): Promise<{ light: number; colours: number }> {
-  const panel = (await page.locator('#panel').boundingBox()) as { x: number; width: number };
-  const from = Math.ceil(panel.x + panel.width);
-  const { width, height, data } = PNG.sync.read(await page.screenshot());
+  const { width, height, data } = PNG.sync.read(await page.screenshot({ clip: MIDDLE }));
   const colours = new Set<number>();
   let light = 0;
   for (let pixel = 0; pixel < width * height; pixel += 1) {
-    if (pixel % width < from) continue;
     const [red = 0, green = 0, blue = 0] = data.subarray(4 * pixel);
     colours.add((red << 16) | (green << 8) | blue);
     if (Math.max(red, green, blue) >= 48) light += 1;
   }
-  return { light: light / ((width - from) * height), colours: colours.size };
+  return { light: light / (width * height), colours: colours.size };
 }
 
 test.for(WORLDS)(
@@ -67,10 +67,10 @@ test.for(WORLDS)(
     const { firstView } = tinyWorld(name).release;
     const first = await opened(`omnia/?world=${name}`);
     expect(first.view).toEqual(firstView);
-    // The chip may still be drawing. A twentieth of the picture is a globe of which a good half lies in the light.
+    // The chip may still be drawing. The middle is a globe of which a good half lies in the light.
     await expect
       .poll(async () => (await seen(first.page)).light, { timeout: PATIENCE / 2 })
-      .toBeGreaterThan(0.05);
+      .toBeGreaterThan(0.2);
     expect((await seen(first.page)).colours).toBeGreaterThan(1000);
     expect(first.faults).toEqual([]);
     await first.page.close();
@@ -92,6 +92,7 @@ test('without a name the plain page opens the first world of the site', {
   expect(await page.locator('#wrong').textContent()).toBe('');
 
   // Whoever made what is shown is named on the page itself.
+  await page.click('#panel > summary');
   await page.getByText('Sources and credits').click();
   const credits = page.locator('#sources li');
   await credits.first().waitFor();
@@ -109,8 +110,7 @@ test('the picture itself names whoever asks for that, and leads to all the other
   expect(asked).not.toEqual([]);
   expect(await owed.textContent()).toBe(`${asked.join('. ')}. All sources`);
 
-  // The list lies within the panel, and somebody may have folded that away.
-  await page.locator('#panel > summary').click();
+  // The list lies within the details, which are folded away until somebody opens them.
   const credits = page.locator('#sources li');
   expect(await credits.count()).toBe(0);
   await owed.getByRole('button').click();

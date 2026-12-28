@@ -1,65 +1,44 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { doublingsOf, followHands } from '../../apps/omnia/hand.ts';
-import type { Action } from '../../engine/act/actions.ts';
+import type { Action, Glided } from '../../engine/act/actions.ts';
 
-/* What a hand on the picture asks for. The place, its events and the refreshes of the screen are made up. */
+/* What a hand on the picture asks for. The place and its events are made up. */
 
 /** A picture whose short side is 720 pixels. */
 const [ACROSS, DOWN] = [1280, 720];
 
-let actions: Action[];
-let stops: number;
+let glides: Glided[];
+/** All else that a hand did, in its order. */
+let did: unknown[];
 /** Whether the browser was kept from doing what it does by itself. */
 let isKept: boolean;
-let now: number;
-let hear: Map<string, (event: never) => void>;
-let refreshes: ((now: number) => void)[];
+let hear: Map<string, ((event: never) => void)[]>;
 
 beforeEach(() => {
-  [actions, stops, isKept, now, hear, refreshes] = [[], 0, false, 1000, new Map(), []];
-  const addEventListener = (type: string, listener: (event: never) => void) => hear.set(type, listener);
+  [glides, did, isKept, hear] = [[], [], false, new Map()];
+  const addEventListener = (type: string, listener: (event: never) => void) => {
+    hear.set(type, [...(hear.get(type) ?? []), listener]);
+  };
   vi.stubGlobal('addEventListener', addEventListener);
-  vi.stubGlobal('requestAnimationFrame', (turn: (now: number) => void) => refreshes.push(turn));
   const place = { addEventListener, setPointerCapture() {}, clientWidth: ACROSS, clientHeight: DOWN };
   followHands(place as unknown as HTMLElement, {
-    act: (action) => actions.push(action),
-    stopOrGoOn: () => {
-      stops += 1;
-    },
+    act: (action: Action) => ('glide' in action ? glides.push(action.glide) : did.push(action)),
+    stopOrGoOn: () => did.push('stop or go on'),
+    click: (x, y) => did.push(['click', x, y]),
+    doubleClick: (x, y) => did.push(['double click', x, y]),
+    pointAt: (x, y) => did.push(['point at', x, y]),
+    flyOrLetGo: (what) => did.push(what),
   });
 });
 afterEach(() => vi.unstubAllGlobals());
 
 function send(type: string, event: object): void {
   const given = { preventDefault: () => (isKept = true), ctrlKey: false, metaKey: false, altKey: false };
-  hear.get(type)?.({ ...given, ...event } as never);
+  for (const listener of hear.get(type) ?? []) listener({ ...given, ...event } as never);
 }
 
 function pointer(type: 'down' | 'move' | 'up', clientX: number, clientY: number, pointerId = 1): void {
   send(`pointer${type}`, { clientX, clientY, pointerId, button: 0 });
-}
-
-/** Lets the screen refresh until nothing is left to do. Gives the actions of each refresh. */
-function untilStill(hertz = 60): Action[][] {
-  const each: Action[][] = [];
-  while (refreshes.length > 0 && each.length < 1000) {
-    now += 1000 / hertz;
-    actions = [];
-    for (const turn of refreshes.splice(0)) turn(now);
-    each.push(actions);
-  }
-  return each;
-}
-
-/** How many times some zooms double the width, all together. */
-function doubled(zooms: readonly Action[]): number {
-  return zooms.reduce((sum, action) => sum + ('zoom' in action ? Math.log2(action.zoom) : 0), 0);
-}
-
-/** How far some turns go, all together. */
-function turned(turns: readonly Action[]): [right: number, up: number] {
-  const ways = turns.flatMap((action) => ('turn' in action ? [action.turn] : []));
-  return [ways.reduce((sum, [right]) => sum + right, 0), ways.reduce((sum, [, up]) => sum + up, 0)];
 }
 
 describe('a pointer', () => {
@@ -67,16 +46,48 @@ describe('a pointer', () => {
     pointer('down', 100, 300);
     pointer('move', 172, 300);
     pointer('move', 172, 120);
-    expect(actions).toEqual([{ turn: [0.1, 0] }, { turn: [0, 0.25] }]);
+    pointer('up', 172, 120);
+    expect(glides).toEqual([{ turn: [0.1, 0] }, { turn: [0, 0.25] }]);
+    expect(did).toEqual([]);
   });
 
-  test('does nothing before it is down, after it is up, or while it stays', () => {
-    pointer('move', 10, 10);
+  test('that is not down only points at something', () => {
+    pointer('move', 10, 20);
     pointer('down', 100, 300);
+    pointer('move', 200, 300);
+    pointer('up', 200, 300);
+    pointer('move', 210, 300);
+    expect(glides).toEqual([{ turn: [100 / DOWN, 0] }]);
+    expect(did).toEqual([
+      ['point at', 10, 20],
+      ['point at', 210, 300],
+    ]);
+  });
+
+  test('clicks where it goes down and up again, also where it trembles', () => {
+    pointer('down', 100, 300);
+    pointer('move', 103, 302);
+    pointer('up', 103, 302);
+    expect(did).toEqual([['click', 100, 300]]);
+    expect(glides).toEqual([]);
+  });
+
+  test('that goes further than it can tremble turns by all of its way', () => {
+    pointer('down', 100, 300);
+    pointer('move', 104, 300);
+    expect(glides).toEqual([]);
+    pointer('move', 136, 300);
+    // Back where it went down it is still a drag.
     pointer('move', 100, 300);
     pointer('up', 100, 300);
-    pointer('move', 200, 300);
-    expect(actions).toEqual([]);
+    expect(glides).toEqual([{ turn: [0.05, 0] }, { turn: [-0.05, 0] }]);
+    expect(did).toEqual([]);
+  });
+
+  test('with another button does nothing', () => {
+    send('pointerdown', { clientX: 100, clientY: 300, pointerId: 1, button: 2 });
+    send('pointerup', { clientX: 100, clientY: 300, pointerId: 1, button: 2 });
+    expect([glides, did]).toEqual([[], []]);
   });
 
   test('and another one pinch, and what lies between them stays between them', () => {
@@ -84,7 +95,15 @@ describe('a pointer', () => {
     pointer('down', 200, 300, 2);
     pointer('move', 300, 300, 2);
     pointer('move', 0, 300, 1);
-    expect(actions).toEqual([{ zoom: 0.5 }, { zoom: 200 / 300 }]);
+    expect(glides).toEqual([{ zoom: 0.5 }, { zoom: 200 / 300 }]);
+  });
+
+  test('and another one never click', () => {
+    pointer('down', 100, 300, 1);
+    pointer('down', 200, 300, 2);
+    pointer('up', 200, 300, 2);
+    pointer('up', 100, 300, 1);
+    expect(did).toEqual([]);
   });
 
   test('turns again once the other one is up', () => {
@@ -92,7 +111,12 @@ describe('a pointer', () => {
     pointer('down', 200, 300, 2);
     pointer('up', 200, 300, 2);
     pointer('move', 100, 228, 1);
-    expect(actions).toEqual([{ turn: [0, 0.1] }]);
+    expect(glides).toEqual([{ turn: [0, 0.1] }]);
+  });
+
+  test('that clicks twice says so', () => {
+    send('dblclick', { clientX: 40, clientY: 50 });
+    expect(did).toEqual([['double click', 40, 50]]);
   });
 });
 
@@ -110,68 +134,57 @@ describe('a wheel', () => {
     expect(times(-100 * Math.log(1.3), 0, true)).toBeCloseTo(1 / 1.3, 10);
   });
 
-  test.for([60, 120])('spreads a notch over some refreshes of a screen of %i', (hertz) => {
+  test('asks for all of a notch at once, because the engine lets it glide', () => {
     send('wheel', { deltaY: 120, deltaMode: 0 });
-    expect(actions).toEqual([]);
-    const each = untilStill(hertz);
-    expect(2 ** doubled(each.flat())).toBeCloseTo(Math.exp(0.000477 * 120), 10);
-    // Each step is smaller than the one before it. The last one takes what is left, which nobody sees.
-    const steps = each.map(doubled);
-    const last = steps.pop();
-    expect(steps.every((step, at) => step > 0 && step < (steps[at - 1] ?? 1))).toBe(true);
-    expect(last).toBeLessThan(1e-3);
-    // No step is a jump, and before anybody waits for it, it is over.
-    expect(steps[0]).toBeLessThan(0.15);
-    expect(each.length / hertz).toBeLessThan(0.4);
+    expect(glides).toEqual([{ zoom: expect.closeTo(Math.exp(0.000477 * 120), 10) }]);
     expect(isKept).toBe(true);
-  });
-
-  test('adds what comes while a notch is still being done', () => {
-    send('wheel', { deltaY: 120, deltaMode: 0 });
-    for (const turn of refreshes.splice(0)) turn(now);
-    send('wheel', { deltaY: -120, deltaMode: 0 });
-    expect(refreshes.length).toBe(1);
-    const all = [...actions, ...untilStill().flat()];
-    expect(doubled(all)).toBeCloseTo(0, 10);
   });
 });
 
 describe('a key', () => {
-  const nothing = { doublings: 0, way: [0, 0] };
   test.for([
-    ['+', { doublings: -0.5, way: [0, 0] }],
-    ['=', { doublings: -0.5, way: [0, 0] }],
-    ['-', { doublings: 0.5, way: [0, 0] }],
-    ['ArrowRight', { doublings: 0, way: [-0.08, 0] }],
-    ['ArrowLeft', { doublings: 0, way: [0.08, 0] }],
-    ['ArrowUp', { doublings: 0, way: [0, -0.08] }],
-    ['ArrowDown', { doublings: 0, way: [0, 0.08] }],
-    ['a', nothing],
-  ] as const)('%s moves the picture, a little at each refresh', ([key, { doublings, way }]) => {
+    ['+', { zoom: Math.SQRT1_2 }],
+    ['=', { zoom: Math.SQRT1_2 }],
+    ['-', { zoom: Math.SQRT2 }],
+    ['_', { zoom: Math.SQRT2 }],
+    ['ArrowRight', { turn: [-0.08, 0] }],
+    ['ArrowLeft', { turn: [0.08, 0] }],
+    ['ArrowUp', { turn: [0, -0.08] }],
+    ['ArrowDown', { turn: [0, 0.08] }],
+  ] as const)('%s lets the picture glide', ([key, glided]) => {
     send('keydown', { key, target: null });
-    const all = untilStill().flat();
-    expect(doubled(all)).toBeCloseTo(doublings, 10);
-    const [right, up] = turned(all);
-    expect(right).toBeCloseTo(way[0], 10);
-    expect(up).toBeCloseTo(way[1], 10);
-    expect(isKept).toBe(key !== 'a');
+    const [way] = glides;
+    if (way && 'zoom' in way && 'zoom' in glided) expect(way.zoom).toBeCloseTo(glided.zoom, 12);
+    else expect(way).toEqual(glided);
+    expect([glides.length, isKept]).toEqual([1, true]);
+  });
+
+  test('that means nothing here is left to the browser', () => {
+    send('keydown', { key: 'a', target: null });
+    expect([glides, did, isKept]).toEqual([[], [], false]);
+  });
+
+  test('flies to what is picked, or lets go of it', () => {
+    send('keydown', { key: 'Enter', target: null });
+    send('keydown', { key: 'Escape', target: null });
+    expect(did).toEqual(['fly', 'let go']);
   });
 
   test('stops time and lets it run on, once for each press', () => {
     send('keydown', { key: ' ', target: null });
     send('keydown', { key: ' ', target: null, repeat: true });
-    expect(stops).toBe(1);
+    expect(did).toEqual(['stop or go on']);
     expect(isKept).toBe(true);
   });
 
   test('in a field, or with one that belongs to the browser, does nothing to the picture', () => {
     const field = { closest: () => field };
-    for (const key of ['+', 'ArrowUp', ' ']) {
+    for (const key of ['+', 'ArrowUp', ' ', 'Enter', 'Escape']) {
       send('keydown', { key, target: field });
       send('keydown', { key, target: null, ctrlKey: true });
       send('keydown', { key, target: null, metaKey: true });
       send('keydown', { key, target: null, altKey: true });
     }
-    expect([untilStill(), stops, isKept]).toEqual([[], 0, false]);
+    expect([glides, did, isKept]).toEqual([[], [], false]);
   });
 });
