@@ -30,7 +30,10 @@ export interface MadeUp {
 }
 
 export const form: Form<MadeUp> = {
-  content: async (bytes) => opened(new TextDecoder().decode(bytes)),
+  async content(bytes, name) {
+    if ((await hashOf(bytes)) !== name) throw new Error('It is not what its name says.');
+    return opened(new TextDecoder().decode(bytes));
+  },
   async directory(bytes, address) {
     const [head = '', ...rest] = new TextDecoder().decode(bytes).split('\n');
     const words = rest.join('\n');

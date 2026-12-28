@@ -2,7 +2,7 @@
 part: cloud # says: Nothing here says how this cloud can be seen. Give the "light" that it gives out, what it "dims", or both.
 of: block:good/all
 look: gas
-material: hydrogen
+material: gas
 seed: 1
 spread: { ball: { radius: 1e10 } }
 evidence: [{ source: block:good/source, sure: made up }]
@@ -12,7 +12,7 @@ evidence: [{ source: block:good/source, sure: made up }]
 part: cloud
 of: block:good/all
 look: gas
-material: hydrogen
+material: gas
 seed: 1
 spread: { ball: { radius: 1e10 } }
 rags: 2 # says: "rags" is 2. Give a share, from 0 to 1.
@@ -25,8 +25,20 @@ evidence: [{ source: block:good/source, sure: made up }]
 part: cloud
 of: block:good/house # says: "block:good/house" lies on the ground, and a cloud can lie only in space so far. Name a thing in space.
 look: smoke
-material: carbon
+material: gas
 seed: 1
 spread: { ball: { radius: 2 } }
+dims: 0.5
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A cloud of bronze from long before anybody had bronze, that is there for ever
+part: cloud
+name: bronze
+of: block:good/all
+look: gas
+material: bronze # says: This starts before the material "bronze", which starts on 1000-07-02 12:00:00. Correct one of the two dates. # says: This goes on after the material "bronze", which ends on 1700-07-02 12:00:00. Correct one of the two dates.
+seed: 1
+spread: { ball: { radius: 1e10 } }
 dims: 0.5
 evidence: [{ source: block:good/source, sure: made up }]

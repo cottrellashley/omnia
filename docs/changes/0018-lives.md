@@ -20,7 +20,7 @@ The first two items come in a small pull request of their own, because other cha
 - **What fast time does.** Each stay shows by the length of its own life. What is too short to be watched at the pace of the view is left out, and a page that holds nothing longer is not asked for.
 - **On the chip**, in `engine/gpu/lives.wgsl`: a table of 32 bytes for each stay, one function that says whether it is there, and one that says where it stands. Change 15 calls both from the shaders that draw models and buildings.
 - **The built-up shape**: one outline by date round all that stands close together. It is a layer of a map, and shows a town from afar, and at a pace at which its houses cannot be watched.
-- **A made-up town** of 100,000 stays over 2,000 years, in `tests/lives`. It holds houses, sheds, trees, great buildings, stalls, ships and people, and one century that is far busier than the rest.
+- **A made-up town** of 100,000 stays over 2,000 years, in `tests/cook/town.ts`. It holds houses, sheds, trees, great buildings, stalls, ships and people, and one century that is far busier than the rest.
 
 ## Tests
 
@@ -28,7 +28,7 @@ The first two items come in a small pull request of their own, because other cha
 - Gate 15. The date is dragged through the busiest century, forwards and backwards, over the imitated line. Only short bands are fetched, no page is fetched twice while it is held, and any date opens from a few pages.
 - Gate 6. Stays are drawn one nanosecond before, on and after their start and their end, and read back from the picture.
 - No stay lies in more than three pages, and every page keeps to its count and its weight.
-- One house more changes only the pages that it lies in. The others keep their names.
+- One house more changes three pages at most. The others keep their names.
 - The town cooked again, and on another sort of processor, gives the same names.
 - Any page is two requests away, and the pages of the directory for one picture are counted.
 

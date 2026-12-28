@@ -1,0 +1,38 @@
+# What everything in this world is made of. It has no gas and no brick, and its ice has names in two scripts.
+
+material: basalt
+names: [{ name: 玄武岩, language: zh-Hant }, { name: Basalt, language: en }]
+states: [{ state: solid }, { state: molten }]
+evidence: [{ source: block:two/made-up, sure: made up }]
+
+---
+material: granite
+names: [{ name: แกรนิต, language: th }, { name: Granite, language: en }]
+states: [{ state: solid }]
+evidence: [{ source: block:two/made-up, sure: made up }]
+
+---
+material: dust
+names: [{ name: Dust, language: en }]
+states: [{ state: loose }]
+evidence: [{ source: block:two/made-up, sure: made up }]
+
+---
+material: rock
+names: [{ name: Rock, language: en }]
+states: [{ state: solid }, { state: molten }]
+evidence: [{ source: block:two/made-up, sure: made up }]
+
+---
+material: water
+names: [{ name: 물, language: ko }, { name: Water, language: en }]
+states:
+  - { state: liquid }
+  - { state: frozen, names: [{ name: 얼음, language: ko }, { name: Ice, language: en }] }
+evidence: [{ source: block:two/made-up, sure: made up }]
+
+---
+material: plasma
+names: [{ name: Плазма, language: ru }, { name: Plasma, language: en }]
+states: [{ state: hot }]
+evidence: [{ source: block:two/made-up, sure: made up }]

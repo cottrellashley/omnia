@@ -1,6 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { journeysIn, judgeJourney, judgeLoss, judgeTrials, whyNoMeasure } from '../../apps/rig/judge.ts';
 import { type Numbers, nameOf, readNumbers } from '../../apps/rig/numbers.ts';
@@ -8,7 +6,7 @@ import { TRIALS } from '../../apps/rig/trials/trial.ts';
 import type { Thread } from '../../engine/act/threads.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
-import { buildSite, commitOf, serveSite } from '../../tools/build/site.ts';
+import { openSite, PATIENCE_AT_FIRST, type Site } from '../published.ts';
 
 /*
  * The rig as it is published: built, served with the headers of vercel.json, and run to its end in the pinned Chrome.
@@ -16,60 +14,22 @@ import { buildSite, commitOf, serveSite } from '../../tools/build/site.ts';
  */
 
 const REPOSITORY = resolve(import.meta.dirname, '../..');
-/** Whether to open the pages where they are published. The workflow says so. Anywhere else they are built and served here. */
-const PUBLISHED = process.env.OMNIA_PUBLISHED === 'yes';
 const WINDOW = { width: 640, height: 400 };
 const LAPTOP = 'A machine with no chip';
 const PLAIN = 'over the plain field';
 const THREADS = ['worker', 'page'] as const satisfies readonly Thread[];
-/** How long a tiny run may take on a busy machine, in milliseconds. */
-const PATIENCE = 60_000;
-/** How long the host may take to publish a commit, in milliseconds. */
-const PATIENCE_WITH_THE_HOST = 300_000;
-/** How long until there are pages and a browser. The workflow waits for the host, and has the browser still to fetch. */
-const PATIENCE_AT_FIRST = PUBLISHED ? 2 * PATIENCE_WITH_THE_HOST : PATIENCE;
-
-const started: { close(): Promise<void> | void }[] = [];
-let address: string;
+/** How long a tiny run may take in milliseconds, on a machine that does much else. Only one that hangs should fail for it. */
+const PATIENCE = 180_000;
+let site: Site;
 let browser: PinnedBrowser;
-/** What the pages are built from. It is read once, because somebody may commit something while the tests run. */
-let commit: string;
 beforeAll(async () => {
-  commit = commitOf(REPOSITORY);
-  address = PUBLISHED ? await sitePublished() : await serveHere();
-  browser = await startBrowser(address);
-  started.push(browser);
+  site = await openSite(REPOSITORY);
+  browser = await startBrowser(site.address);
 }, PATIENCE_AT_FIRST);
 afterAll(async () => {
-  for (const one of started.reverse()) await one.close();
+  await browser?.close();
+  await site?.close();
 });
-
-async function serveHere(): Promise<string> {
-  const folder = mkdtempSync(join(tmpdir(), 'omnia-site-'));
-  started.push({ close: () => rmSync(folder, { recursive: true, force: true }) });
-  await buildSite(REPOSITORY, folder);
-  const site = await serveSite(REPOSITORY, folder);
-  started.push(site);
-  return site.address;
-}
-
-/** The site behind the link that the owner is given, as soon as it gives the pages of this very commit. */
-async function sitePublished(): Promise<string> {
-  const steps = readFileSync(join(REPOSITORY, 'docs/measurements/README.md'), 'utf8');
-  const link = /https?:\/\/\S+?\/rig\//.exec(steps)?.[0] ?? '';
-  const until = Date.now() + PATIENCE_WITH_THE_HOST;
-  let there = '';
-  while (Date.now() < until) {
-    const answer = await fetch(link);
-    const engine = /name="engine" content="([^"]*)"/.exec(await answer.text())?.[1];
-    if (engine === commit) return new URL('/', link).href;
-    there = engine ?? `${answer.status} from ${answer.url}`;
-    await new Promise((later) => setTimeout(later, 5000));
-  }
-  throw new Error(
-    `${link} should give the engine of commit ${commit}, and gives "${there}". See at the host whether the commit was published.`,
-  );
-}
 
 interface Ended extends OpenPage {
   readonly text: string;
@@ -110,7 +70,7 @@ describe('a whole run', () => {
 
   test('ends in a file of numbers, with nothing gone wrong on the way', () => {
     const { numbers, faults } = ended;
-    expect(numbers).toMatchObject({ laptop: LAPTOP, size: 'tiny', engine: commit });
+    expect(numbers).toMatchObject({ laptop: LAPTOP, size: 'tiny', engine: site.commit });
     expect(numbers.troubles).toEqual([]);
     expect(faults).toEqual([]);
   });
@@ -345,7 +305,7 @@ test('a newer version that is published meanwhile costs a run its first pictures
       return route.fulfill({ status: 404 });
     }
     const response = await route.fetch();
-    const body = (await response.text()).replace(commit, 'the commit of the newer one');
+    const body = (await response.text()).replace(site.commit, 'the commit of the newer one');
     await route.fulfill({ response, body });
   });
   expect(missed).toEqual([]);
@@ -361,12 +321,14 @@ test('a newer version that is published meanwhile costs a run its first pictures
 
 describe('the site', () => {
   test('sends its first address on to the rig', async () => {
+    const { address } = site;
     const answer = await fetch(address, { redirect: 'manual' });
     expect(answer.status).toBe(307);
     expect(new URL(answer.headers.get('location') ?? '', address).href).toBe(new URL('rig/', address).href);
   });
 
   test('keeps its pages apart from others, and nobody keeps an old copy of one', async () => {
+    const { address } = site;
     const page = await fetch(new URL('rig/', address));
     const code = /src="(\/assets\/[^"]+)"/.exec(await page.text())?.[1] ?? '';
     for (const { headers, status, url } of [page, await fetch(new URL(code, address))]) {

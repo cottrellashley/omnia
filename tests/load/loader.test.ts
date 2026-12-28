@@ -50,6 +50,20 @@ describe('what is asked for', () => {
     expect(one.sentIn(2_100, 2_500) * 24_000).toBeGreaterThan(3e6);
   });
 
+  test.for([{ isMoving: true }, { isMoving: false }])(
+    'where the order pauses it goes on after the next picture, and leaves nothing out, where isMoving is $isMoving',
+    ({ isMoving }) => {
+      const one = new Rehearsal([1_000, 5]);
+      one.isMoving = isMoving;
+      one.wanted = pages(0, 6);
+      one.pauses = new Set([2, 4]);
+      one.goOn(100);
+      const at = one.wanted.map((wanted) => one.sent.find(({ key }) => key === keyOf(wanted))?.at ?? 0);
+      // A picture comes 60 times a second. What comes over the line in between is no reason to go on sooner.
+      expect(at).toEqual([0, 0, 17, 17, 34, 34]);
+    },
+  );
+
   test('a page that finds no place is not asked for', () => {
     const one = new Rehearsal([30, 60], 10);
     one.wanted = pages(0, 40);

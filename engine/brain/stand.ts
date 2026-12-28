@@ -35,6 +35,7 @@ import {
   eachInto,
   eachOutOf,
   into,
+  isSameAxes,
   lookingFrom,
   NO_WAY,
   outOf,
@@ -233,7 +234,7 @@ function topOnTheWay(
 ): { readonly top: Top; readonly turned: number } {
   const [last, chosen] = [fixed.at(-1), fixedAlong(chosenWay).at(-1)] as [Fixed, Fixed];
   // What stands in for the chosen thing may have an up of its own.
-  let isOwn = last.axes === chosen.axes;
+  let isOwn = isSameAxes(last.axes, chosen.axes);
   let inner = isOwn ? 0 : (rightOfTop(own, last.axes[2]) ?? 0);
   let [axes, turned, done] = [last.axes, inner, 0];
   for (let at = fixed.length - 1; at > 0; at -= 1) {
@@ -241,8 +242,8 @@ function topOnTheWay(
     if (!lies || !round) break;
     // What lies further out is never behind, so nothing is left of any turn when the ground comes in front.
     done = Math.max(done, widthOfUp(largestUnder(way, at), lies.distance));
-    // What has no lean of its own has the very axes of what it lies in.
-    if (lies.axes === round.axes) continue;
+    // What has no lean of its own has the axes of what it lies in.
+    if (isSameAxes(lies.axes, round.axes)) continue;
     const toGo = 1 - topTurned(done, width);
     if (toGo === 0) break;
     isOwn = false;

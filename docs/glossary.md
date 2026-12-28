@@ -29,6 +29,11 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | Rank | How much a thing or a happening matters. It is data, and decides what shows at a width |
 | An account | One telling of the past. Rival accounts can later be held side by side |
 | Evidence | Where a fact is known from, under what rights, and how sure it is |
+| A material | What something is made of, such as water or brick. Recipes call it by a name, and its record leads into it |
+| A state | What a material is in at a date, such as liquid or frozen. Each material lists its own |
+| A specimen, a sample | A piece of matter that is held up and can be turned: a cube of rock, a drop, a molecule. It is made once, and stands for many of its kind. A labelled diagram is one too |
+| The way down | The specimens under a material, each inside the one before it, down to the last diagrams |
+| Reach | How far everything in a thing or a specimen lies from its middle at most |
 | Typical | Laid out by rule from what is known of a place and a date, where no record exists. Always marked |
 | Nothing here | What a view says of a place where nothing is |
 | Not made yet | What a view says where something is, and nobody has prepared the picture of it. The cook counts each one as a debt |
@@ -100,6 +105,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A fetcher | A worker of the loader that fetches pages, checks them and unpacks them |
 | A source | Where a fetcher gets its pages from. Files today, and packs perhaps later |
 | Under way | Said of a page that was asked for and is not here yet |
+| A wish | A page that a move of the view needs and that is not here. It is asked for first |
 | The gauge | The part of the loader that learns from the pages that come how many bytes may be under way at once |
 | The room | The fixed amount of memory that everything held must fit in |
 | A pool | A row of slots of one size on the chip, made once |

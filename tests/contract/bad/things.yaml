@@ -104,7 +104,7 @@ parent: block:good/all
 rank: 1
 evidence:
   - { source: block:good/source, sure: certain } # says: "sure" is "certain". Give one of these: measured, worked out, disputed, untested, example, made up.
-  - { source: block:good/source, sure: measured, facts: [life, weight] } # says: Number 2 of "facts" is "weight". Give one of these: names, life, parent, place, frame, material, becomes, effects.
+  - { source: block:good/source, sure: measured, facts: [life, weight] } # says: Number 2 of "facts" is "weight". Give one of these: names, life, parent, place, frame, material, state, becomes, effects.
 
 ---
 # Evidence that leaves some facts without a word

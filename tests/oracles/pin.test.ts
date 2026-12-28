@@ -7,7 +7,7 @@ import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import { sound } from '../contract/time/made-up.ts';
 import { randomWholes } from '../random.ts';
-import { tinyWorld, WORLDS, worldIn } from '../worlds/worlds.ts';
+import { materialsOf, tinyWorld, WORLDS, worldIn } from '../worlds/worlds.ts';
 import {
   type ExactPair,
   eyeOf,
@@ -81,6 +81,7 @@ evidence: [{ source: block:hand/source, sure: made up }]
 `,
     ].join('---'),
   },
+  materialsOf('block:hand/source', 'rock'),
 ]);
 
 function ball(of: string, radius: number): string {

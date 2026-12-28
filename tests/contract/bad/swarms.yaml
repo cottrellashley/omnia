@@ -20,7 +20,7 @@ evidence: [{ source: block:good/source, sure: made up }]
 part: swarm
 of: block:good/all
 look: star
-material: plasma
+material: gas
 seed: 1
 count: 100
 each: {} # says: Nothing here says how one of them can be seen. Give its "radius", its "light" or both.
@@ -32,7 +32,7 @@ evidence: [{ source: block:good/source, sure: made up }]
 part: swarm
 of: block:good/all
 look: star
-material: plasma
+material: gas
 seed: 1
 count: 100
 each:
@@ -47,7 +47,7 @@ evidence: [{ source: block:good/source, sure: made up }]
 part: swarm
 of: block:good/all
 look: star
-material: plasma
+material: gas
 seed: 1
 count: 100
 each: { radius: { least: 1, most: 2 } }
@@ -59,7 +59,7 @@ evidence: [{ source: block:good/source, sure: made up }]
 part: swarm
 of: block:good/all
 look: star
-material: plasma
+material: gas
 seed: 1
 count: 100
 each: { radius: { least: 1, most: 2 } }
@@ -71,7 +71,7 @@ evidence: [{ source: block:good/source, sure: made up }]
 part: swarm
 of: block:good/all
 look: rubble
-material: ice
+material: rock
 seed: 1
 count: 100
 each: { radius: { least: 1, most: 2 } }
@@ -87,7 +87,7 @@ evidence: [{ source: block:good/source, sure: made up }]
 part: swarm
 of: block:good/all
 look: rubble
-material: ice
+material: rock
 seed: 1
 count: 100
 each: { radius: { least: 1, most: 2 } }
@@ -102,7 +102,7 @@ evidence: [{ source: block:good/source, sure: made up }]
 part: swarm
 of: block:good/all
 look: rubble
-material: ice
+material: rock
 seed: 1
 count: 100
 each: { radius: { least: 1, most: 2 } }
@@ -119,7 +119,7 @@ evidence: [{ source: block:good/source, sure: made up }]
 part: swarm
 of: block:good/all
 look: star
-material: plasma
+material: gas
 seed: 1
 count: 100
 each: { radius: { least: 1, most: 2 } }
@@ -139,7 +139,7 @@ evidence: [{ source: block:good/source, sure: made up }]
 part: swarm
 of: block:good/all
 look: galaxy
-material: plasma
+material: gas
 seed: 1
 count: 100
 each: { radius: { least: 1, most: 2 } }
@@ -151,7 +151,7 @@ evidence: [{ source: block:good/source, sure: made up }]
 part: swarm
 of: block:good/all
 look: star
-material: plasma
+material: gas
 seed: 1
 count: 100
 each: { radius: { least: 1, most: 2 } }
@@ -167,7 +167,7 @@ evidence: [{ source: block:good/source, sure: made up }]
 part: swarm
 of: block:good/all
 look: star
-material: plasma
+material: gas
 seed: 1
 count: 100
 each: { radius: { least: 1, most: 2 } }
@@ -180,7 +180,7 @@ evidence: [{ source: block:good/source, sure: made up }]
 part: swarm
 of: block:good/all
 look: star
-material: plasma
+material: gas
 seed: 1
 count: 100
 each: { radius: { least: 1, most: 2 } }
@@ -193,7 +193,7 @@ evidence: [{ source: block:good/source, sure: made up }]
 part: swarm
 of: block:good/all
 look: star
-material: plasma
+material: gas
 seed: 1
 count: 100
 each: { radius: { least: 1, most: 2 } }
@@ -208,7 +208,7 @@ evidence: [{ source: block:good/source, sure: made up }]
 part: swarm
 of: block:good/all
 look: star
-material: plasma
+material: gas
 seed: 1
 count: 100
 each: { radius: { least: 1, most: 2 } }
@@ -225,7 +225,7 @@ part: swarm
 of: block:good/ball
 life: { start: 1000 }
 look: rubble
-material: ice
+material: rock
 seed: 1
 count: 100
 each: { radius: { least: 1, most: 2 } }
@@ -241,7 +241,7 @@ evidence: [{ source: block:good/source, sure: made up }]
 part: swarm
 of: block:good/town # says: "block:good/town" lies on the ground, and a swarm can lie only in space so far. Name a thing in space.
 look: star
-material: plasma
+material: gas
 seed: 1
 count: 100
 each: { radius: { least: 1, most: 2 } }
@@ -253,7 +253,7 @@ evidence: [{ source: block:good/source, sure: made up }]
 part: swarm
 of: block:good/storm # says: "block:good/storm" is a happening, and has no middle that a swarm could lie round. Name a thing in space.
 look: star
-material: plasma
+material: gas
 seed: 1
 count: 100
 each: { radius: { least: 1, most: 2 } }

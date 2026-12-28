@@ -1,5 +1,6 @@
 # Opens the pages at the link that the owner is given, as anybody can, and runs the rig there to its end. It waits until
 # the link gives the pages of the commit that has just come into `main`. So a publication that never comes turns this red.
+# It opens the plain page as well, on a world that the host has cooked.
 name: published
 on:
   push:
@@ -24,6 +25,6 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
-      - run: npx vitest run tests/rig/rig.chip.test.ts --reporter=verbose
+      - run: npx vitest run tests/rig/rig.chip.test.ts tests/omnia/site.chip.test.ts --reporter=verbose
         env:
           OMNIA_PUBLISHED: "yes"

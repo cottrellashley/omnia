@@ -195,4 +195,19 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     }
     for (const [kind, times] of Object.entries(count)) expect(times, kind).toBeGreaterThan(50);
   });
+
+  test('a plan is the same whichever page has told of its things before', () => {
+    const lots = lotsOf(world, 33n);
+    const used = knownIn(blockOf(world));
+    for (const { id } of world.things) {
+      // While the page of a thing is missing, others tell what it is, and each has a record of its own.
+      const byOthers = { ...used, thing: (of: Id) => (of === id ? undefined : used.thing(of)) };
+      planOf(byOthers, lots.viewOf(id), WINDOW);
+    }
+    const fresh = knownIn(blockOf(world));
+    for (let at = 0; at < 300; at += 1) {
+      const view = lots.view();
+      expect(planOf(used, view, WINDOW), JSON.stringify(view)).toEqual(planOf(fresh, view, WINDOW));
+    }
+  });
 });

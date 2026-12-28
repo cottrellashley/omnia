@@ -6,7 +6,7 @@ The contract is at version 0 until milestone 1 ends, and is then frozen. This pa
 - **Whoever closes a gap** writes a decision note, puts the case into a tiny world or among the bad examples, and takes the line out of this page.
 - **Until changes 6 to 9 are in `main`,** the contract changes only for a gap that stops one of them. Any other change to it makes them do work again.
 
-Five of the ten kinds cannot be used yet: ground, a prop, a clip, a specimen and a set of data. A swarm and a cloud can lie only in space so far. Each gets its form in the part that builds it, and is no gap.
+Four of the ten kinds cannot be used yet: ground, a prop, a clip and a set of data. A swarm and a cloud can lie only in space so far. A specimen has a record, which does not say yet what is in it. Each gets its form in the part that builds it, and is no gap.
 
 ## To be closed in part 1a
 
@@ -27,7 +27,7 @@ Five of the ten kinds cannot be used yet: ground, a prop, a clip, a specimen and
 
 | What goes wrong | The mend proposed |
 |---|---|
-| A material is a word, and no record stands behind it. One that is spelt wrong passes. It has no dates, so a lake cannot be water now and ice in an ice age. Nothing leads from it to its samples | A record for each material: its outside in bands of width, its samples and its dates. A name without one is refused |
+| The record of a material leads into it, and says nothing of how it looks from outside. So nothing fills the widths between the last tile and the first specimen | The outside of a material in bands of width, in the same record |
 | One line of evidence speaks for a whole ball or a whole map. So no recipe can say that one phase, one key or one outline is less sure than the rest, or that borders of two ages come from two sources. The outside that a parent holds has no evidence at all | A phase, a key and an outline may have evidence of their own, and the outside hands it on. Gate 17 needs it |
 | The design says that recipes give the two widths between which the tilt turns, the heading of a region, what fills the widths of a star or a cloud down to its first sample, and a solid shape that is no ball. No recipe can | A field for each, or a rule in the design that works it out |
 

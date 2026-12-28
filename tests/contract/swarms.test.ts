@@ -21,7 +21,7 @@ part: swarm
 name: rubble
 of: block:good/ball
 look: rubble
-material: ice
+material: rock
 seed: 7
 count: 1e12
 each: { radius: { least: 0.01, most: 10 } }
@@ -36,7 +36,7 @@ test('a swarm holds what its recipe says, and nothing that it leaves out', () =>
     of: 'block:good/ball',
     name: 'rubble',
     look: 'rubble',
-    material: 'ice',
+    material: 'rock',
     seed: 7,
     count: 1e12,
     each: { radius: { least: 0.01, most: 10 } },
@@ -52,7 +52,7 @@ part: cloud
 name: haze
 of: block:good/all
 look: gas
-material: hydrogen
+material: gas
 seed: 0
 spread: { web: { radius: 1e20, voids: 1e18 } }
 light: { watts: 1e30, kelvin: 4000 }

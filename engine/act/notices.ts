@@ -9,7 +9,7 @@ export type Notice = Opened | Shown | Refused | AboutChip | Broken;
 
 /** The root of the release is here. This holds for all that is shown from now on. */
 export interface Opened {
-  readonly opened: Release;
+  readonly opened: Omit<Release, 'clocks'>;
 }
 
 /**

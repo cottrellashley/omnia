@@ -25,7 +25,7 @@ let last: Shown | undefined;
 /** How time runs once it is let go on. */
 let going: Pace = { days: 0, nanoseconds: NANOSECONDS_A_SECOND };
 
-// Change 0008 settles where a release lies. Until then nothing but this line knows it.
+// The build cooks both worlds into the site, each into a folder under the name of its release.
 const release = new URL(`/worlds/${world}/`, location.href).href;
 const place = byId('place');
 const engine = openEngine(place, { release, ...(asked?.value && { view: asked.value }) });

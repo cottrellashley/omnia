@@ -1,0 +1,215 @@
+import type { Entries, RootEntry, ThingEntry, TileEntry } from '../../contract/directory.ts';
+import type { Id } from '../../contract/names.ts';
+import type { LayerOutlines } from '../../contract/outlines.ts';
+import type { Child, Outside } from '../../contract/outside.ts';
+import type { Content } from '../../contract/page-file.ts';
+import type { PageAddress, PageName } from '../../contract/pages.ts';
+import type { CookedPage } from '../load/fetcher/cooked.ts';
+import { keyOf, type Wanted } from '../load/fetching.ts';
+import type { Room } from '../load/loader.ts';
+import type { Known } from '../plan/known.ts';
+import type { RestsOn } from '../plan/plan.ts';
+import { Pool } from './pool.ts';
+
+/** How many pages there is a slot for, by their role. */
+export interface Places {
+  readonly tiles: number;
+  /**
+   * Pages with all that lies in a thing, or with the outlines of a map. A picture rests on one of the first sort for each
+   * thing on its two ways at most. The second sort is asked for only until it is known which plate lies under a place.
+   */
+  readonly outsides: number;
+  readonly directory: number;
+}
+
+/**
+ * The tiles have the slots that the design gives the ground. The pages of the other two lie in the memory of the page. So
+ * many of the heaviest in the two tiny worlds stay inside the 48 MiB that the limits give the directory (D-0054).
+ */
+export const PLACES: Places = { tiles: 384, outsides: 32, directory: 128 };
+
+/** What a page of the directory says, or that nothing lies at its address. */
+type Said =
+  | { readonly thing: ThingEntry | 'none' }
+  | { readonly tiles: readonly TileEntry[] }
+  | { readonly other: readonly Entries[keyof Entries][] };
+
+/** Where the cook writes no page for some tiles, each looks like the tile over it. An empty page says so. */
+const NO_TILES: Said = { tiles: [] };
+
+type PageOf<Holds extends Content['header']['holds']> = Extract<
+  Content,
+  { readonly header: { readonly holds: Holds } }
+>;
+
+/**
+ * Every page that the engine holds of a release. The loader fills it as its room, and the brain asks it what is known.
+ *
+ * The root of the release never goes out. Of all else, what was in use the longest time ago does.
+ */
+export class HeldPages implements Room<CookedPage> {
+  readonly places: Places;
+  readonly #root: string;
+  readonly #tiles: Pool<PageOf<'tile'>>;
+  readonly #outsides: Pool<PageOf<'outsides'> | PageOf<'outlines'>>;
+  readonly #directory: Pool<Said>;
+  /** Everything that a page which is held says of a thing from outside, by the thing. */
+  readonly #said = new Map<Id, Outside[]>();
+  #known: Known | undefined;
+  #hasNoRoot = false;
+  #hasNews = false;
+
+  constructor(release: string, places = PLACES) {
+    this.#root = keyOf({ address: { release, holds: 'root' } });
+    this.places = places;
+    this.#tiles = new Pool(places.tiles);
+    this.#outsides = new Pool(places.outsides);
+    this.#directory = new Pool(places.directory);
+  }
+
+  /** What the brain may ask. There is nothing to ask before the root of the release is here. */
+  get known(): Known | undefined {
+    return this.#known;
+  }
+
+  /** Whether the host has answered that no such release lies there. */
+  get hasNoRoot(): boolean {
+    return this.#hasNoRoot;
+  }
+
+  /** Says whether anything has come since this was last asked. */
+  takeNews(): boolean {
+    const had = this.#hasNews;
+    this.#hasNews = false;
+    return had;
+  }
+
+  /** How many pages are held, by their role. */
+  get count(): Places {
+    return { tiles: this.#tiles.size, outsides: this.#outsides.size, directory: this.#directory.size };
+  }
+
+  /** The outlines of a map, whole, from the lowest layer up. */
+  outlines(page: PageName): readonly LayerOutlines[] | undefined {
+    const held = this.#outsides.get(page);
+    return held && 'layers' in held ? held.layers : undefined;
+  }
+
+  /** Starts a picture. Nothing that it rests on goes out while it stands. */
+  start({ directory, pages }: RestsOn): void {
+    this.#directory.start(directory.map((address) => keyOf({ address })));
+    this.#outsides.start(pages);
+    this.#tiles.start(pages);
+  }
+
+  /** Says of a page that a picture which lies ahead wants it. */
+  use(key: string): void {
+    for (const pool of [this.#directory, this.#outsides, this.#tiles]) pool.use(key);
+  }
+
+  has(key: string): boolean {
+    if (key === this.#root) return this.#known !== undefined || this.#hasNoRoot;
+    return this.#directory.has(key) || this.#outsides.has(key) || this.#tiles.has(key);
+  }
+
+  hasPlaceFor(key: string, wanted: Wanted): boolean {
+    if ('address' in wanted) return key === this.#root || this.#directory.hasPlaceFor(key);
+    return (wanted.holds === undefined ? this.#tiles : this.#outsides).hasPlaceFor(key);
+  }
+
+  /** Says how many bytes went to the chip: those of the grids. */
+  letIn(key: string, wanted: Wanted, page: CookedPage): number {
+    // The loader takes a page of the directory in without asking first.
+    if (this.has(key) || !this.hasPlaceFor(key, wanted)) return 0;
+    this.#hasNews = true;
+    if ('grid' in page) {
+      this.#tiles.letIn(key, page);
+      return page.grid.byteLength;
+    }
+    if ('entries' in page) {
+      if ('address' in wanted) this.#letInDirectory(key, wanted.address, page.entries);
+      return 0;
+    }
+    // Nothing asks for what stands on the ground before change 0018, which gives it a pool of its own.
+    if ('stays' in page) return 0;
+    const out = this.#outsides.letIn(key, page);
+    if (out && 'children' in out) this.#forget(outsidesOn(out.children));
+    if (!('children' in page)) return 0;
+    this.#note(outsidesOn(page.children));
+    return page.grids.reduce((sum, { byteLength }) => sum + byteLength, 0);
+  }
+
+  nothingAt(key: string, { holds }: PageAddress): void {
+    this.#hasNews = true;
+    if (key === this.#root) this.#hasNoRoot = true;
+    else if (holds === 'thing') this.#hold(key, { thing: 'none' });
+    else this.#hold(key, holds === 'tiles' ? NO_TILES : { other: [] });
+  }
+
+  #letInDirectory(key: string, { holds }: PageAddress, entries: readonly Entries[keyof Entries][]): void {
+    if (key === this.#root) {
+      const [root] = entries as readonly RootEntry[];
+      if (root) this.#openWith(root);
+    } else if (holds === 'thing') {
+      const [thing] = entries as readonly ThingEntry[];
+      if (thing) this.#hold(key, { thing });
+    } else if (holds === 'tiles') this.#hold(key, { tiles: entries as readonly TileEntry[] });
+    else this.#hold(key, { other: entries });
+  }
+
+  #hold(key: string, said: Said): void {
+    const out = this.#directory.letIn(key, said);
+    if (out) this.#forget(outsidesIn(out));
+    this.#note(outsidesIn(said));
+  }
+
+  #note(outsides: readonly Outside[]): void {
+    for (const outside of outsides) {
+      this.#said.set(outside.id, [...(this.#said.get(outside.id) ?? []), outside]);
+    }
+  }
+
+  #forget(outsides: readonly Outside[]): void {
+    for (const outside of outsides) {
+      const left = this.#said.get(outside.id)?.filter((one) => one !== outside) ?? [];
+      if (left.length > 0) this.#said.set(outside.id, left);
+      else this.#said.delete(outside.id);
+    }
+  }
+
+  #openWith({ release, first }: RootEntry): void {
+    const { name } = release;
+    const said = (address: Omit<PageAddress, 'release'>) => {
+      return this.#directory.get(keyOf({ address: { release: name, ...address } }));
+    };
+    this.#note([...first.way, ...first.standIns]);
+    this.#known = {
+      release,
+      thing: (id) => {
+        // The root of the release speaks of the thing of the first view.
+        if (id === release.firstView.chosen) return first;
+        const page = said({ holds: 'thing', of: id });
+        return page && 'thing' in page ? page.thing : undefined;
+      },
+      outside: (id) => this.#said.get(id)?.[0],
+      children: (inside) => {
+        const page = this.#outsides.get(inside);
+        return page && 'children' in page ? page.children : undefined;
+      },
+      tiles: (of, part, tile) => {
+        const page = said({ holds: 'tiles', of, part, tile });
+        return page && 'tiles' in page ? page.tiles : undefined;
+      },
+      isHeld: (page) => this.#tiles.has(page),
+    };
+  }
+}
+
+function outsidesIn(said: Said): readonly Outside[] {
+  if (!('thing' in said) || said.thing === 'none') return [];
+  return [...said.thing.way, ...said.thing.standIns];
+}
+
+function outsidesOn(children: readonly Child[]): readonly Outside[] {
+  return children.map(({ outside }) => outside);
+}

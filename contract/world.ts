@@ -4,10 +4,12 @@ import { misfits } from './fit/fit.ts';
 import { type FaultInFile, type Held, layersToAsk, type Records, startOf } from './fit/records.ts';
 import { type Happening, happening } from './happenings.ts';
 import { type Journey, journey } from './journeys.ts';
+import { type Material, material } from './materials.ts';
 import { type Part, part } from './parts.ts';
 import { inList, type Reader, read } from './reading.ts';
 import { type Recipe, readRecipes } from './recipes.ts';
 import { type Release, release, terms } from './release.ts';
+import { type Specimen, specimen } from './specimens.ts';
 import { type Thing, thing } from './things.ts';
 
 /** Everything that the recipes of one release describe. */
@@ -17,6 +19,8 @@ export interface World {
   readonly things: readonly Thing[];
   readonly happenings: readonly Happening[];
   readonly parts: readonly Part[];
+  readonly materials: readonly Material[];
+  readonly specimens: readonly Specimen[];
   readonly descents: readonly Descent[];
   readonly journeys: readonly Journey[];
 }
@@ -28,7 +32,17 @@ export interface RecipeFile {
 }
 
 /** What a recipe can describe. Its first field says which of these it is. */
-const SORTS = ['release', 'source', 'thing', 'happening', 'part', 'descent', 'journey'] as const;
+const SORTS = [
+  'release',
+  'source',
+  'thing',
+  'happening',
+  'part',
+  'material',
+  'specimen',
+  'descent',
+  'journey',
+] as const;
 
 export type WorldReading =
   | { readonly world: World; readonly faults?: undefined }
@@ -87,6 +101,8 @@ function worldIn(files: readonly RecipeFile[]): WorldReading {
     things: all('thing', thing(settled.value)),
     happenings: all('happening', happening(settled.value)),
     parts: all('part', part(settled.value)),
+    materials: all('material', material(settled.value)),
+    specimens: all('specimen', specimen(settled.value)),
     descents: all('descent', descent(settled.value)),
     journeys: all('journey', journey(settled.value)),
   };
@@ -109,6 +125,8 @@ function worldOf(records: Records): World {
     things: values(records.things),
     happenings,
     parts: values(records.parts),
+    materials: values(records.materials),
+    specimens: values(records.specimens),
     descents: values(records.descents),
     journeys: values(records.journeys),
   };

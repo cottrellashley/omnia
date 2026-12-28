@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import { randomWholes } from '../random.ts';
-import { tinyWorld, WORLDS, worldIn } from '../worlds/worlds.ts';
+import { materialsOf, tinyWorld, WORLDS, worldIn } from '../worlds/worlds.ts';
 import { HAND, midnight, near, noon } from './by-hand.ts';
 import { ballAt, bodyUnder, comeTo, groundUnder } from './ground.ts';
 import { dateIn, inOne } from './time.ts';
@@ -64,6 +64,7 @@ phases: [{ radius: 5, look: cloud, material: gas, surface: not stable }]
 evidence: [{ source: block:lamp/source, sure: made up }]
 `,
   },
+  materialsOf('block:lamp/source', 'gas', 'plasma', 'iron'),
 ]);
 const [FEBRUARY, MARCH, APRIL] = [31, 60, 91];
 

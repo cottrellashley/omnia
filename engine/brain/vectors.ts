@@ -89,6 +89,11 @@ export function eachTurned([x, y, z]: Axes, about: Vector, degrees: number): Axe
   return [turned(x, about, degrees), turned(y, about, degrees), turned(z, about, degrees)];
 }
 
+/** Whether two sets of axes are the same to the last digit. They may have been worked out apart, from two pages. */
+export function isSameAxes(one: Axes, other: Axes): boolean {
+  return one === other || one.every((way, at) => way.every((part, place) => part === other[at]?.[place]));
+}
+
 /** Three axes tipped over together, so that up goes toward a longitude. */
 export function leaned(axes: Axes, lean: Lean | undefined): Axes {
   if (!lean) return axes;

@@ -65,6 +65,8 @@ export interface Phase {
   readonly look: string;
   /** What it is made of, from the date on. That changes in one step. */
   readonly material: string;
+  /** Which of its states that is in. Without this, it is in the first one of its record. */
+  readonly state?: string;
   readonly light?: Light;
   /**
    * Whether its surface holds still enough for a ground. A body without one, such as a planet in the hours after a
@@ -114,6 +116,8 @@ export interface MapLayer {
   readonly shown: 'always' | 'when asked';
   /** What it is made of. A border is made of nothing, and there the ground under it counts. */
   readonly material?: string;
+  /** Which of its states that is in, wherever a key does not say otherwise. */
+  readonly state?: string;
   /**
    * What happens to its outlines between two keys, beside what their plates do. In a layer that moves, plates carry them
    * and nothing else changes. In one that grows, each point goes to its place in the next key, the shortest way and at
@@ -126,6 +130,8 @@ export interface MapLayer {
 /** The outlines of a layer from one date on. A first key without a date stands at the start of the map. */
 export interface MapKey {
   readonly date?: DateWithDoubt;
+  /** Which state the material of the layer is in until the next key. So a lake can freeze. */
+  readonly state?: string;
   readonly shapes: readonly MapShape[];
 }
 
@@ -157,8 +163,8 @@ export interface Course {
   readonly plate?: Carrier;
 }
 
-/** The ten kinds. One without a reader is known, and cannot be used yet. */
-const KINDS: Readonly<Record<string, ((terms: Terms) => Reader<Part>) | undefined>> = {
+/** The ten kinds. One without a reader is known, and cannot be used yet. One with words is told in another way. */
+const KINDS: Readonly<Record<string, ((terms: Terms) => Reader<Part>) | string | undefined>> = {
   'map on a globe': mapOnGlobe,
   ground: undefined,
   prop: undefined,
@@ -169,7 +175,8 @@ const KINDS: Readonly<Record<string, ((terms: Terms) => Reader<Part>) | undefine
     cloud(ofAnyKind('cloud', terms, 'material', 'spread', 'rags', 'light', 'dims', 'there'), terms),
   lines,
   clip: undefined,
-  specimen: undefined,
+  specimen:
+    'A specimen serves many things, and is a part of none. Its recipe begins with "specimen" and gives an id. The recipe of a material leads to it.',
   'set of data': undefined,
 };
 
@@ -180,8 +187,9 @@ export function part(terms: Terms): Reader<Part> {
     if (known === undefined)
       return refuse(kind, `Give one of the ten kinds: ${Object.keys(KINDS).join(', ')}.`);
     const reader = KINDS[known];
+    if (typeof reader === 'string') return say(kind, reader);
     if (reader) return reader(terms)(given);
-    const open = Object.keys(KINDS).filter((name) => KINDS[name]);
+    const open = Object.keys(KINDS).filter((name) => typeof KINDS[name] === 'function');
     return say(kind, `The kind "${known}" cannot be used yet. These can: ${open.join(', ')}.`);
   };
 }
@@ -220,6 +228,7 @@ function body(terms: Terms): Reader<Body> {
           radius: metres,
           look: name,
           material: substance('Say what the ball is made of.'),
+          state: optional(name),
           light: optional(record<Light>({ watts, kelvin })),
           surface: optional(oneOf('stable', 'not stable'), 'stable'),
         }),
@@ -232,7 +241,7 @@ function body(terms: Terms): Reader<Body> {
 /** Every phase after the first changes something. What shows of it takes some time, and is over when the next begins. */
 function oneAfterAnother(phases: readonly Phase[], given: Given): readonly Phase[] {
   for (const [at, phase] of phases.entries()) {
-    const { date, takes, material } = phase;
+    const { date, takes, material, state } = phase;
     const [before, next] = [phases[at - 1], phases[at + 1]];
     if (!before) {
       if (!takes) continue;
@@ -242,7 +251,7 @@ function oneAfterAnother(phases: readonly Phase[], given: Given): readonly Phase
       );
     }
     const shows = looksOther(before, phase);
-    if (!shows && material === before.material) {
+    if (!shows && material === before.material && state === before.state) {
       say(inside(given, at), 'Nothing changes in this phase. Correct it, or leave it out.');
     }
     if (!shows && takes) {
@@ -306,10 +315,12 @@ function layer(terms: Terms): Reader<MapLayer> {
     look: name,
     shown: optional(oneOf('always', 'when asked'), 'always'),
     material: optional(substance('Where a layer is made of nothing, as a border is, leave "material" out.')),
+    state: optional(name),
     change: oneOf('moves', 'grows', 'jumps'),
     keys: inOrder(
       record<MapKey>({
         date: optional(date(terms)),
+        state: optional(name),
         shapes: list(record<MapShape>({ outline, plate: optional(name) }), 0),
       }),
     ),

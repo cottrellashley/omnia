@@ -23,22 +23,45 @@ export interface Sight {
 
 /** The tiles of a level that a picture shows any part of, from its middle outward. */
 export function tilesIn(sight: Sight, level: number): readonly Tile[] {
+  return lookedFor(sight, level, level, () => true)[level] ?? [];
+}
+
+/**
+ * The same for each level from the coarsest down to one, by their numbers. What `goesInto` says no to is left out, with
+ * every tile that lies in it.
+ */
+export function tilesDownTo(
+  sight: Sight,
+  level: number,
+  goesInto: (tile: Tile) => boolean,
+): readonly (readonly Tile[])[] {
+  return lookedFor(sight, 0, level, goesInto);
+}
+
+function lookedFor(
+  sight: Sight,
+  coarsest: number,
+  finest: number,
+  goesInto: (tile: Tile) => boolean,
+): readonly (readonly Tile[])[] {
   const edges = edgesOf(sight);
-  const found: Found[] = [];
+  const found: Found[][] = Array.from({ length: finest + 1 }, () => []);
   for (const face of FACES.keys()) {
     const side = sideOfCube(sight.axes, face, edges);
-    search({ side, edges, level, found }, { face, level: 0, x: 0, y: 0 }, WHOLE_FACE);
+    search({ side, edges, coarsest, finest, found, goesInto }, { face, level: 0, x: 0, y: 0 }, WHOLE_FACE);
   }
-  return found.sort((a, b) => a.far - b.far).map(({ tile }) => tile);
+  return found.map((tiles) => tiles.sort((a, b) => a.far - b.far).map(({ tile }) => tile));
 }
 
 /** What goes for the whole of a search on one face. */
 interface Search {
   readonly side: Side;
   readonly edges: Edges;
-  /** The level that is looked for. */
-  readonly level: number;
-  readonly found: Found[];
+  /** The levels that are looked for. */
+  readonly coarsest: number;
+  readonly finest: number;
+  readonly found: readonly Found[][];
+  goesInto(tile: Tile): boolean;
 }
 
 interface Found {
@@ -120,18 +143,19 @@ function cornersOf({ left, right, bottom, top }: Edges): Spot[] {
 }
 
 /** Looks for tiles in one tile, whose sides lie along four lines on the side of the cube. */
-function search(on: Search, { face, level, x, y }: Tile, lines: Edges): void {
+function search(on: Search, tile: Tile, lines: Edges): void {
   const { side, edges, found } = on;
-  if (!isSeen(side, edges, lines, level)) return;
+  const { face, level, x, y } = tile;
+  if (!isSeen(side, edges, lines, level) || !on.goesInto(tile)) return;
   const across = 2 ** level;
   const { left, right, bottom, top } = lines;
   const [middle, half] = [lineAt((x + 0.5) / across), lineAt((y + 0.5) / across)];
-  if (level === on.level) {
+  if (level >= on.coarsest) {
     const [aside, up] = seenAt(side, middle, half);
     const [toSide, above] = [aside - (edges.left + edges.right) / 2, up - (edges.bottom + edges.top) / 2];
-    found.push({ tile: { face, level, x, y }, far: toSide * toSide + above * above });
-    return;
+    found[level]?.push({ tile, far: toSide * toSide + above * above });
   }
+  if (level === on.finest) return;
   const quarter = (aside: 0 | 1, up: 0 | 1) => ({ face, level: level + 1, x: 2 * x + aside, y: 2 * y + up });
   search(on, quarter(0, 0), { left, right: middle, bottom, top: half });
   search(on, quarter(1, 0), { left: middle, right, bottom, top: half });

@@ -94,9 +94,9 @@ title: >home # says: These words start with a character that has a meaning of it
 
 ---
 # A recipe that does not say what it describes
-name: Home # says: A recipe begins with what it describes: "release", "source", "thing", "happening", "part", "descent" or "journey".
+name: Home # says: A recipe begins with what it describes: "release", "source", "thing", "happening", "part", "material", "specimen", "descent" or "journey".
 rank: 3
 
 ---
 # Words in place of a recipe
-Home, a planet # says: A recipe begins with what it describes: "release", "source", "thing", "happening", "part", "descent" or "journey".
+Home, a planet # says: A recipe begins with what it describes: "release", "source", "thing", "happening", "part", "material", "specimen", "descent" or "journey".
