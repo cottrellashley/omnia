@@ -1,29 +1,290 @@
-# The part of the universe that can be seen today, from its first instant on. Only its size is told here so far.
+# Everything that can be seen, from the first billionth of a second to now.
+#
+# A person who watches it from the Big Bang sees, in this order: a glow that fills everything and cools from blue to white,
+# orange and red; the dark; gas that gathers in threads; the first points of light; and the web of galaxies, which grows
+# apart to this day.
 
-source: block:cosmos/planck-2018
-title: "Planck 2018 results. VI. Cosmological parameters"
-by: The Planck Collaboration, in Astronomy and Astrophysics 641, A6
-link: https://arxiv.org/abs/1807.06209
-licence: Facts. Only the numbers are used.
-credit: ESA and the Planck Collaboration
-
----
 thing: block:cosmos/universe
 names:
-  - { name: The visible universe, language: en }
-life: { start: { from: -13807000000, to: -13767000000, best: "-13787000000-01-01 00:00" } }
+  - { name: The observable universe, language: en }
+life:
+  start: { from: -13807000000, to: -13767000000, best: "-13787000000-01-01 00:00" }
 rank: 100
-# How far from us that lies which we see today at the edge. It has gone outward with space itself.
+# How far away the matter was, on each date, whose light reaches us today. At first light ruled how fast it all grew, then
+# matter. So the size goes by the age, and a few sizes give every other to within 3 in 100.
 reach:
   grows: with its age
   sizes:
-    - { date: "-13787000000-01-01 00:00:01", metres: 7.3e16 }
-    - { date: -13786628000, metres: 4.0e23 }
-    - { date: -13686000000, metres: 1.42e25 }
-    - { date: -12787000000, metres: 6.6e25 }
-    - { date: -8787000000, metres: 1.95e26 }
-    - { date: 2000, metres: 4.37e26 }
+    - { date: "-13787000000-01-01 00:00:00.000000001", metres: 2.28e12 }
+    - { date: "-13787000000-01-01 00:00:00.00001", metres: 2.35e14 }
+    - { date: "-13787000000-01-01 00:00:00.00002", metres: 3.7e14 }
+    - { date: "-13787000000-01-01 00:00:01", metres: 8.6e16 }
+    - { date: -13786995000, metres: 3.74e22 }
+    - { date: -13786820000, metres: 2.63e23 }
+    - { date: -13781500000, metres: 2.15e24 }
+    - { date: -8200000000, metres: 2.13e26 }
+    - { date: 2000, metres: 4.4e26 }
 flow:
   - { pace: 0.000000001 seconds }
-  - { after: 300000000 years, pace: 300000000 years }
-evidence: [{ source: block:cosmos/planck-2018, sure: worked out }]
+  - { after: 100000 years, pace: 100000 years }
+  - { after: 300000 years, pace: 60000 years }
+  - { after: 500000 years, pace: 100000 years }
+  - { after: 100000000 years, pace: 50000000 years }
+  - { after: 1000000000 years, pace: 150000000 years }
+  - { after: 4000000000 years, pace: 300000000 years }
+evidence:
+  - { source: block:cosmos/planck-2020, sure: measured, facts: [life] }
+  - { source: block:cosmos/planck-2020, sure: worked out }
+
+---
+happening: block:cosmos/big-bang
+names:
+  - { name: The Big Bang, language: en }
+moment: { from: -13807000000, to: -13767000000, best: "-13787000000-01-01 00:00" }
+where: everywhere
+rank: 100
+clock: { name: after the Big Bang, tick: 1/10^43 }
+begins: [block:cosmos/universe]
+evidence: [{ source: block:cosmos/planck-2020, sure: measured }]
+
+---
+# The glow of the young universe goes through its colours: each of these is one of them, and hands over to the next.
+part: cloud
+name: glow of the hot start
+of: block:cosmos/universe
+look: gas
+material: plasma
+seed: 1
+light: { watts: 1.0e55, kelvin: 20000 }
+spread: { ball: { radius: 4.4e26 } }
+there:
+  - { share: 1 }
+  - { date: -13786980000, share: 1 }
+  - { date: -13786930000, share: 0 }
+evidence:
+  - { source: block:cosmos/fixsen-2009, sure: worked out }
+---
+part: cloud
+name: white glow
+of: block:cosmos/universe
+look: gas
+material: plasma
+seed: 1
+light: { watts: 1.0e55, kelvin: 6500 }
+spread: { ball: { radius: 4.4e26 } }
+there:
+  - { date: -13786980000, share: 0 }
+  - { date: -13786930000, share: 1 }
+  - { date: -13786860000, share: 1 }
+  - { date: -13786720000, share: 0 }
+evidence:
+  - { source: block:cosmos/fixsen-2009, sure: worked out }
+---
+# At about 380,000 years the first atoms form. Light goes free, and the fog turns clear.
+part: cloud
+name: orange glow
+of: block:cosmos/universe
+look: gas
+material: plasma
+seed: 1
+light: { watts: 1.0e55, kelvin: 3400 }
+spread: { ball: { radius: 4.4e26 } }
+there:
+  - { date: -13786860000, share: 0 }
+  - { date: -13786720000, share: 1 }
+  - { date: -13786600000, share: 1 }
+  - { date: -13786200000, share: 0 }
+evidence:
+  - { source: block:cosmos/fixsen-2009, sure: worked out }
+---
+part: cloud
+name: red glow
+of: block:cosmos/universe
+look: gas
+material: gas
+seed: 1
+light: { watts: 1.0e55, kelvin: 1800 }
+spread: { ball: { radius: 4.4e26 } }
+there:
+  - { date: -13786600000, share: 0 }
+  - { date: -13786200000, share: 1 }
+  - { date: -13782000000, share: 0 }
+evidence:
+  - { source: block:cosmos/fixsen-2009, sure: worked out }
+---
+# The dark ages. The gas that fills everything draws together into threads and knots. It gives next to no light that an eye
+# could see, and it is drawn all the same, so that one can see what happens.
+part: swarm
+name: gathering gas
+of: block:cosmos/universe
+look: gas
+material: gas
+seed: 21
+count: 2000000000000
+greatest: 20000000000
+each:
+  radius: { least: 1e22, most: 6e22 }
+  light: { watts: { least: 1e33, most: 1e38 }, kelvin: { least: 1300, most: 2300 } }
+spread: { web: { radius: 4.4e26, voids: 1.6e24 } }
+there:
+  - { date: -13785000000, share: 0 }
+  - { date: -13740000000, share: 1 }
+  - { date: -13640000000, share: 1 }
+  - { date: -13300000000, share: 0 }
+evidence:
+  - { source: block:cosmos/klessen-2023, sure: worked out }
+---
+# The greatest walls of galaxies, and the empty places between them, are all that shows of the universe seen whole. Each
+# member is a crowd of many thousand galaxies. As one comes nearer, it thins out, and the galaxies themselves are seen.
+# Walls so large have been found, and they stand out less than they do here.
+part: swarm
+name: great walls
+of: block:cosmos/universe
+look: crowds
+material: plasma
+seed: 5
+count: 10000000
+greatest: 20
+each:
+  radius: { least: 4e23, most: 2e24 }
+  light: { watts: { least: 3e40, most: 2e42 }, kelvin: { least: 3900, most: 9500 } }
+spread: { web: { radius: 4.4e26, voids: 2.6e25 } }
+there:
+  - { date: -13000000000, share: 0 }
+  - { date: -9000000000, share: 1 }
+evidence:
+  - { source: block:cosmos/tully-2014, sure: worked out }
+  - { source: block:cosmos/driver-2016, sure: worked out, facts: [count] }
+  - { source: block:cosmos/lietzen-2016, sure: example, facts: [spread] }
+
+---
+# Between the two, what is seen of a picture are the clusters of galaxies, which lie where the threads meet.
+part: swarm
+name: clusters of galaxies
+of: block:cosmos/universe
+look: crowds
+material: plasma
+seed: 13
+count: 400000000
+greatest: 100
+each:
+  radius: { least: 2.5e22, most: 1e23 }
+  light: { watts: { least: 3e38, most: 3e40 }, kelvin: { least: 3900, most: 8000 } }
+spread: { web: { radius: 4.4e26, voids: 6.5e24 } }
+there:
+  - { date: -13180000000, share: 0 }
+  - { date: -11000000000, share: 0.2 }
+  - { date: -7000000000, share: 1 }
+evidence:
+  - { source: block:cosmos/pan-2012, sure: example }
+---
+# All the galaxies but ours, first the great ones. Nobody tells where any of them lies. That follows from the rule and the
+# seed.
+part: swarm
+name: great galaxies
+of: block:cosmos/universe
+look: galaxies
+material: plasma
+seed: 21
+count: 20000000000
+greatest: 500
+each:
+  radius: { least: 3e20, most: 1.2e21 }
+  light: { watts: { least: 1.5e37, most: 2.2e38 }, kelvin: { least: 3900, most: 11000 } }
+spread: { web: { radius: 4.4e26, voids: 1.6e24 } }
+there:
+  - { date: -13504000000, share: 0 }
+  - { date: -12600000000, share: 0.1 }
+  - { date: -9000000000, share: 1 }
+evidence:
+  - { source: block:cosmos/driver-2016, sure: worked out }
+  - { source: block:cosmos/pan-2012, sure: worked out, facts: [spread] }
+
+---
+part: swarm
+name: small galaxies
+of: block:cosmos/universe
+look: galaxies
+material: plasma
+seed: 21
+count: 2000000000000
+greatest: 40000000000
+each:
+  radius: { least: 1.5e19, most: 3e20 }
+  light: { watts: { least: 1e33, most: 1.5e37 }, kelvin: { least: 3900, most: 11000 } }
+spread: { web: { radius: 4.4e26, voids: 1.6e24 } }
+there:
+  - { date: -13688000000, share: 0 }
+  - { date: -13500000000, share: 0.02 }
+  - { date: -13200000000, share: 0.25 }
+  - { date: -12600000000, share: 0.7 }
+  - { date: -11600000000, share: 1 }
+evidence:
+  - { source: block:cosmos/conselice-2016, sure: worked out, facts: [count] }
+  - { source: block:cosmos/driver-2016, sure: worked out, facts: [each] }
+  - { source: block:cosmos/pan-2012, sure: worked out, facts: [spread] }
+  - { source: block:cosmos/klessen-2023, sure: worked out }
+
+---
+source: block:cosmos/planck-2020
+title: "Planck 2018 results. VI. Cosmological parameters"
+by: Planck Collaboration
+link: https://arxiv.org/abs/1807.06209
+licence: Only facts are taken from it
+credit: Planck Collaboration 2020, Astronomy & Astrophysics 641, A6
+
+---
+source: block:cosmos/fixsen-2009
+title: The temperature of the cosmic microwave background
+by: D. J. Fixsen
+link: https://arxiv.org/abs/0911.1955
+licence: Only facts are taken from it
+credit: Fixsen 2009, The Astrophysical Journal 707, 916
+
+---
+source: block:cosmos/klessen-2023
+title: "The first stars: formation, properties, and impact"
+by: R. S. Klessen and S. C. O. Glover
+link: https://arxiv.org/abs/2303.12500
+licence: Only facts are taken from it
+credit: Klessen & Glover 2023, Annual Review of Astronomy and Astrophysics 61
+
+---
+source: block:cosmos/conselice-2016
+title: The evolution of galaxy number density at z < 8 and its implications
+by: C. J. Conselice, A. Wilkinson, K. Duncan and A. Mortlock
+link: https://arxiv.org/abs/1607.03909
+licence: Only facts are taken from it
+credit: Conselice et al. 2016, The Astrophysical Journal 830, 83
+
+---
+source: block:cosmos/driver-2016
+title: "Galaxy And Mass Assembly (GAMA): panchromatic data release and the low-z energy budget"
+by: S. P. Driver and others
+link: https://arxiv.org/abs/1508.02076
+licence: Only facts are taken from it
+credit: Driver et al. 2016, Monthly Notices of the Royal Astronomical Society 455, 3911
+
+---
+source: block:cosmos/pan-2012
+title: Cosmic voids in Sloan Digital Sky Survey Data Release 7
+by: D. C. Pan, M. S. Vogeley, F. Hoyle, Y.-Y. Choi and C. Park
+link: https://arxiv.org/abs/1103.4156
+licence: Only facts are taken from it
+credit: Pan et al. 2012, Monthly Notices of the Royal Astronomical Society 421, 926
+
+---
+source: block:cosmos/tully-2014
+title: The Laniakea supercluster of galaxies
+by: R. B. Tully, H. Courtois, Y. Hoffman and D. Pomarède
+link: https://arxiv.org/abs/1409.0880
+licence: Only facts are taken from it
+credit: Tully et al. 2014, Nature 513, 71
+
+---
+source: block:cosmos/lietzen-2016
+title: Discovery of a massive supercluster system at z ~ 0.47
+by: H. Lietzen and others
+link: https://arxiv.org/abs/1602.08498
+licence: Only facts are taken from it
+credit: Lietzen et al. 2016, Astronomy & Astrophysics 588, L4

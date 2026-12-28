@@ -53,8 +53,8 @@ describe.each(RULES)('the cells of %s', (_, rule) => {
       const eyes = anyEyes(lot, cut.bands, 'web' in rule.spread && lot.isSo());
       const seenFrom = 0.002 * 10 ** lot.between(0, 2.5);
       // Where a picture has no room for all, the cells found for fainter ones are looked through for the brighter ones.
-      const near = cellsInSight(rule, eyes, watts, seenFrom * lot.between(1, 3));
-      const cells = membersInSight(rule, near, watts, seenFrom);
+      const { near } = cellsInSight(rule, eyes, seenFrom * lot.between(1, 3));
+      const cells = membersInSight(rule, near, seenFrom);
       const many = new Map(cells.map(({ cell, members }) => [`${cell.level} ${cell.seed}`, members]));
       expect(many.size).toBe(cells.length);
       for (const { place, rank, cell, number } of members) {
@@ -71,9 +71,9 @@ describe.each(RULES)('the cells of %s', (_, rule) => {
 
   test('are named the same whoever asked before', () => {
     const eyes = anyEyes(lot, cut.bands, false);
-    const seen = () => membersInSight(rule, cellsInSight(rule, eyes, watts, 0.05), watts, 0.05);
+    const seen = () => membersInSight(rule, cellsInSight(rule, eyes, 0.05).near, 0.05);
     const first = seen();
-    for (let turn = 0; turn < 5; turn += 1) cellsInSight(rule, anyEyes(lot, cut.bands, false), watts, 0.1);
+    for (let turn = 0; turn < 5; turn += 1) cellsInSight(rule, anyEyes(lot, cut.bands, false), 0.1);
     expect(seen()).toEqual(first);
     expect(first.length).toBeGreaterThan(0);
     expect(first.every(({ members }) => members > 0 && members <= IN_CELL)).toBe(true);

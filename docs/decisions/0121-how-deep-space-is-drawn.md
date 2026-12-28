@@ -16,7 +16,7 @@
 - It follows from where the eye stands and how wide the picture is, and never from which way it looks. So nothing grows brighter while a picture is turned.
 - All swarms count together. One that is hardly there at a date, or hardly drawn at a width, has little say. So the brightness never jumps as one of them comes.
 - Of a few, a third is shown. Points that are brighter than they need be count for more than one each. So a picture is not drawn too bright for the sake of a few more.
-- A thing that fills the picture with its glow holds the brightness back, so its middle never burns out.
+- A thing that fills the picture with its glow holds the brightness back, so its middle never burns out. The web behind it does not go out with that: more of it is shown, and each of its points is fainter.
 - Where there is no swarm, the lamps of the picture set it.
 
 **Nothing comes at once.** A star fades in over a factor of two in its light. In a web nearly all are about as bright as each other, so there it fades in over a quarter.
@@ -25,7 +25,7 @@
 
 A picture lays out up to 524,288 members, 64 at a time. Where a view asks for more, the faintest are left out of all swarms alike, just so many that the others fit. What is hardly there gives way first. As a view moves, they go one by one.
 
-**What hardly shows is not looked for.** Where a swarm has less than three of every thousand points in a picture, only its brightest are sought, and soon none. So no galaxies are laid out in the sky over a planet, and none of the walls between them in a view of one galaxy. The search goes from large cells to small ones, and ends at 16,384 of them, which is four times as many as there is room for.
+**What hardly shows is not looked for.** Where a swarm has less than three of every thousand points in a picture, only its brightest are sought, and soon none. So no galaxies are laid out in the sky over a planet, and none of the walls between them in a view of one galaxy. The search goes from large cells to small ones. Once those that it has found fill the room by themselves, whoever comes after has to be brighter, just as in the end. So it is short, however many stars there are, and loses none that would be drawn.
 
 **The sky goes out as a view flattens.** Close to a ground the eye draws back, until the picture is as flat as a map ([D-0090](0090-space-is-seen-in-perspective.md)). It looks along a narrow shaft then, with hardly a star in it. So the sky goes out between 0.8 and 0.3 of the full depth, and a flat picture has none. How bright a picture is goes by the full depth all the while.
 
