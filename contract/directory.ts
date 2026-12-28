@@ -126,14 +126,45 @@ export interface NameEntry extends NameByDate {
 }
 
 /**
- * A name as a person may type it when looking for it: in small letters, and without the accents that many leave out. So
- * "Énée" is found under "enee". Both the index and what a person has typed are written so before they are compared.
+ * Signs that Unicode does not take apart, and what a person types who does not have them on a keyboard: letters with a
+ * stroke or a hook, two letters written as one, the form that a letter takes at the end of a word, and the curly
+ * apostrophes and long dashes that a phone puts in place of the plain ones.
+ */
+const PLAIN: ReadonlyMap<string, string> = new Map([
+  ['ł', 'l'],
+  ['ø', 'o'],
+  ['đ', 'd'],
+  ['ð', 'd'],
+  ['ħ', 'h'],
+  ['ŧ', 't'],
+  ['ı', 'i'],
+  ['ŋ', 'n'],
+  ['ɓ', 'b'],
+  ['ɗ', 'd'],
+  ['ƙ', 'k'],
+  ['ƴ', 'y'],
+  ['ɛ', 'e'],
+  ['ɔ', 'o'],
+  ['ß', 'ss'],
+  ['æ', 'ae'],
+  ['œ', 'oe'],
+  ['þ', 'th'],
+  ['ς', 'σ'],
+  ...[...'‘’‛′ʻʼ`'].map((sign) => [sign, "'"] as const),
+  ...[...'‐‒–—−'].map((sign) => [sign, '-'] as const),
+]);
+
+/** The accents of Latin, Greek and Cyrillic letters, and the points over and under those of Hebrew and Arabic. */
+const ACCENTS = /(?=[\u0300-\u036f\u0590-\u06ff])\p{Mn}/gu;
+
+/**
+ * A name as a person may type it when looking for it: in small letters, without the accents that many leave out, and
+ * with plain letters in the place of those that few keyboards have. So "Énée" is found under "enee". Both the index and
+ * what a person has typed are written so before they are compared.
  */
 export function asTyped(name: string): string {
-  return name
-    .normalize('NFKD')
-    .toLowerCase()
-    .replace(/[\u0300-\u036f]/g, '');
+  const letters = name.normalize('NFKD').toLowerCase().replace(ACCENTS, '');
+  return Array.from(letters, (letter) => PLAIN.get(letter) ?? letter).join('');
 }
 
 const isTrue: Reader<true> = (given) => {
