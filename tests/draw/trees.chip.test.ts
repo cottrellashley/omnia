@@ -99,7 +99,17 @@ describe('trees', { timeout: PATIENCE }, () => {
     const plan = planAt(middle, noon);
     const later = planAt(middle, { ...noon, day: felled.day + 40 });
     expect(plan.stays.flatMap(({ pages }) => pages).length).toBeGreaterThan(0);
-    const [grown, bare] = [await pictureOf(plan), await pictureOf({ ...plan, stays: later.stays })];
+    // Of the later date only what the chip asks the trees about. Each date counts their places from another one near the
+    // middle of the picture, and a software chip puts every corner on a sixteenth of a pixel. So leaves would show anew.
+    const askedLater = plan.stays.map((stays, at) => ({
+      ...stays,
+      pages: stays.pages.map((page, nth) => {
+        const { page: name, now, reached } = later.stays[at]?.pages[nth] ?? page;
+        expect(name).toBe(page.page);
+        return { ...page, now, reached };
+      }),
+    }));
+    const [grown, bare] = [await pictureOf(plan), await pictureOf({ ...plan, stays: askedLater })];
 
     const places = changed(grown, bare, middle);
     // Seen from right above, a crown covers its circle. The leaves at its rim leave some of it open.

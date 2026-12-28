@@ -15,14 +15,14 @@ import type { View } from '../../contract/view.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import { landing } from '../../engine/brain/racing.ts';
 import { goTo, runTo } from '../../engine/brain/time.ts';
-import type { Plan, Spot, ThingSeen } from '../../engine/plan/plan.ts';
+import { isSettled, type Plan, type Spot, type ThingSeen } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from '../oracles/about.ts';
 import { groundUnder, placeOnGround, radiiOf, thingIn } from '../oracles/ground.ts';
 import { joinOf } from '../oracles/pin.ts';
 import { shorterWay } from '../oracles/sides.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
-import { blockOf, knownIn, made, wayTo, widthTo } from './known.ts';
+import { blockOf, knownIn, made, NOTHING_HELD, wayTo, widthTo, withAll } from './known.ts';
 import { instantsOf, type Lots, lotsOf, WINDOW } from './views.ts';
 
 /*
@@ -185,6 +185,26 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       Math.max(0, ...turns.map((from) => turns.filter((at) => at >= from && at < from + PICTURES).length)) / 2
     );
   }
+
+  test('no picture at speed goes by a lamp whose page it does not ask for', () => {
+    const block = blockOf(world);
+    const lots = lotsOf(world, 211n);
+    const onGrounds = world.things.filter(({ id }) => placeOnGround(world, id)).map(({ id }) => id);
+    for (let at = 0; at < 400; at += 1) {
+      const view: View = {
+        ...lots.viewOf(lots.oneOf(onGrounds)),
+        width: world.release.ruler.largest * 10 ** lots.between(-22, 0),
+        pace: { days: lots.oneOf([1, -1]) * Math.round(10 ** lots.between(0, 6)), nanoseconds: 0 },
+      };
+      let held = NOTHING_HELD;
+      let plan = planOf(knownIn(block, held), view, WINDOW);
+      while (!isSettled(plan)) {
+        held = withAll(held, plan.needs);
+        plan = planOf(knownIn(block, held), view, WINDOW);
+      }
+      expect(plan, JSON.stringify(view)).toEqual(planOf(known, view, WINDOW));
+    }
+  });
 
   test('no light flashes more than three times in a second, however fast time runs on or back', () => {
     const lots = lotsOf(world, 191n);
