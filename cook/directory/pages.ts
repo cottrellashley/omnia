@@ -11,13 +11,13 @@ import type { DirectoryPage } from '../page.ts';
 import { calledPart, calledRelease, fieldsIn } from '../pieces.ts';
 import { namesIn, timesIn } from './indexes.ts';
 import { thingEntry } from './things.ts';
-import { addressOf } from './tiles.ts';
+import { addressOf, type MapToRead } from './tiles.ts';
 
 /** The outside of everything in a block, with what each was made from. */
 export type Outsides = ReadonlyMap<Id, Made<Outside>>;
 
 /** The name of the release stands in the address of every page of the directory, so all of them rest on it. */
-const IN_EVERY_ADDRESS = fieldsIn<Release>(calledRelease(), 'name');
+export const IN_EVERY_ADDRESS = fieldsIn<Release>(calledRelease(), 'name');
 
 /** The root of a release, the pages of its things, and the three indexes. */
 export function pagesOfBlock(block: Block, outsides: Outsides): Made<DirectoryPage>[] {
@@ -69,7 +69,11 @@ function madeOfOutsides(block: Block, id: Id, outsides: Outsides) {
 }
 
 /** A page for the tiles of a map in one tile. */
-export function pageOfTiles(block: Block, map: MapOnGlobe, page: TilePageByDate): DirectoryPage {
+export function pageOfTiles(
+  block: Block,
+  map: Pick<MapToRead, 'of' | 'name'>,
+  page: TilePageByDate,
+): DirectoryPage {
   return { address: { release: block.release.name, ...addressOf(map, page) }, entries: page.entries };
 }
 

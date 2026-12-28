@@ -158,3 +158,38 @@ detail: 1
 styles: [{ name: hut, walls: planks, roof: { shape: flat, look: tar } }]
 buildings: [{ style: hut, outline: [[0, 0], [9, 0], [0, 9]], height: 4, life: { start: 1200 } }] # says: This starts before the ground that it lies on, which starts on 1300-07-02 12:00:00. Correct one of the two dates. # says: This goes on after the ground that it lies on, which ends on 1400-07-02 12:00:00. Correct one of the two dates.
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# One shape for all that is built, where nothing is
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+built up: { look: town, gaps: 40 } # says: Nothing is built on this ground, so it has no such shape. Leave "built up" out, or give the "buildings".
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# One shape for all that is built, with gaps of nothing
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+styles:
+  - { name: hut, walls: planks, roof: { shape: gabled, look: thatch, pitch: 50 } }
+buildings:
+  - { style: hut, outline: [[10, 10], [18, 10], [18, 15], [10, 15]], height: 3 }
+built up: { look: town, gaps: 0 } # says: "gaps" is 0. Give metres, more than 0.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# One shape for all that is built, finer than so wide a ground can have it
+part: ground
+of: block:good/house
+across: 50000
+detail: 1
+styles:
+  - { name: hut, walls: planks, roof: { shape: gabled, look: thatch, pitch: 50 } }
+buildings:
+  - { style: hut, outline: [[10, 10], [18, 10], [18, 15], [10, 15]], height: 3 }
+built up: { look: town, gaps: 5 } # says: This is too fine for a ground 50000 m wide. Give gaps of 12 m or more.
+evidence: [{ source: block:good/source, sure: made up }]

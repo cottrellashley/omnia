@@ -42,7 +42,9 @@ export function layersShown({ outside, axes }: GroundTurned, { date, layers }: V
     return seen;
   };
   return maps.flatMap((map) => {
-    const shown = map.layers.filter(({ name, shown }) => shown === 'always' || layers.includes(name));
+    // No stage draws a layer that comes and goes yet, so none of its pages is asked for.
+    const drawn = map.layers.filter(({ change }) => change !== 'comes and goes');
+    const shown = drawn.filter(({ name, shown }) => shown === 'always' || layers.includes(name));
     return shown.flatMap((layer) => {
       const state = stateAt(layer, date);
       return layer.carriers.map(({ plate, circle }): LayerShown => {

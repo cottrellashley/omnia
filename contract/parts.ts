@@ -29,6 +29,7 @@ import type { Tilting } from './tilt.ts';
 import { addSpan, compareDates, type Span } from './time/dates.ts';
 import type { DateWithDoubt } from './time/given.ts';
 import { date, duration, inOrder } from './time/life.ts';
+import { BUILT_UP } from './years.ts';
 
 /** One piece of how a thing or a happening is drawn. */
 export type Part = MapOnGlobe | Body | Ground | Swarm | Cloud | Lines;
@@ -268,8 +269,16 @@ function looksOther(one: Phase, other: Phase): boolean {
 }
 
 function mapOnGlobe(terms: Terms): Reader<MapOnGlobe> {
+  const ofAnyMap = ofAnyKind('map on a globe', terms, 'detail', 'plates', 'layers');
   return record<MapOnGlobe>({
-    ...ofAnyKind('map on a globe', terms, 'detail', 'plates', 'layers'),
+    ...ofAnyMap,
+    name: andThen(ofAnyMap.name as Reader<string>, (name, given) => {
+      if (name !== BUILT_UP) return name;
+      return say(
+        given,
+        'A map of this name is made out of the buildings that stand on a globe. Give this one another name.',
+      );
+    }),
     detail: metres,
     plates: optional(eachNamed(plate(terms), 0), []),
     layers: eachNamed(layer(terms)),

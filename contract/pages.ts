@@ -1,6 +1,23 @@
 import { type Id, id } from './names.ts';
-import { list, name, number, oneOf, optional, type Reader, record, refuse, under, words } from './reading.ts';
+import {
+  andThen,
+  list,
+  name,
+  number,
+  oneOf,
+  optional,
+  type Reader,
+  record,
+  refuse,
+  say,
+  under,
+  words,
+} from './reading.ts';
 import { type Tile, tile } from './tiles.ts';
+import { compareDates, type ExactDate } from './time/dates.ts';
+import { exactDate } from './time/exact.ts';
+import type { Notches } from './time/notches.ts';
+import { MOST_DATES } from './years.ts';
 
 /*
  * There are two sorts of page, and each is one file.
@@ -36,7 +53,8 @@ const version: Reader<typeof VERSION> = (given) => {
 };
 
 /** What stands at the head of a page of content. */
-export type ContentHeader = TileHeader | HeightsHeader | OutsidesHeader | OutlinesHeader | StaysHeader;
+export type ContentHeader =
+  TileHeader | YearsHeader | HeightsHeader | OutsidesHeader | OutlinesHeader | StaysHeader;
 
 /**
  * The head of a page that holds one tile of one layer, as it is at one date. The page does not say when that is. The
@@ -52,6 +70,16 @@ export interface TileHeader {
   readonly layer: string;
   readonly plate?: string;
   readonly tile: Tile;
+}
+
+/**
+ * The head of a page that says of each pixel of a tile from when until when a layer covers it. `years.ts` says how. The
+ * directory names it as it names a tile, from the date on from which it serves.
+ */
+export interface YearsHeader extends Omit<TileHeader, 'holds'> {
+  readonly holds: 'years';
+  /** The dates that its numbers count, each once and in order. The page serves from the first of them on. */
+  readonly dates: Notches;
 }
 
 /**
@@ -112,16 +140,30 @@ export interface StaysHeader {
   readonly shapes: number;
 }
 
-const contentSort = oneOf('tile', 'heights', 'outsides', 'outlines', 'stays');
+const contentSort = oneOf('tile', 'years', 'heights', 'outsides', 'outlines', 'stays');
 
-const tileHeader = record<TileHeader>({
+const ofTile = { of: id, part: name, layer: name, plate: optional(name), tile };
+
+const tileHeader = record<TileHeader>({ contract: version, holds: oneOf('tile'), ...ofTile });
+
+const notches: Reader<Notches> = andThen(list(exactDate), (dates, given) => {
+  if (dates.length > MOST_DATES) {
+    return say(
+      given,
+      `A page of years has room for ${MOST_DATES} dates, and this one names ${dates.length}.`,
+    );
+  }
+  const isInOrder = dates.every((date, at) => at === 0 || compareDates(dates[at - 1] as ExactDate, date) < 0);
+  return isInOrder
+    ? dates
+    : say(given, 'These dates are not in order. Give the earliest first, and each once.');
+});
+
+const yearsHeader = record<YearsHeader>({
   contract: version,
-  holds: oneOf('tile'),
-  of: id,
-  part: name,
-  layer: name,
-  plate: optional(name),
-  tile,
+  holds: oneOf('years'),
+  ...ofTile,
+  dates: notches,
 });
 
 const heightsHeader = record<HeightsHeader>({
@@ -167,6 +209,7 @@ const staysHeader = record<StaysHeader>({
 
 const contentHeaders = {
   tile: tileHeader,
+  years: yearsHeader,
   heights: heightsHeader,
   outsides: outsidesHeader,
   outlines: outlinesHeader,

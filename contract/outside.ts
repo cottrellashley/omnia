@@ -93,7 +93,12 @@ export interface MapOutside extends Pick<MapOnGlobe, 'name' | 'detail' | 'life' 
   readonly outlines?: readonly OutlinesLink[];
 }
 
-export interface LayerOutside extends Omit<MapLayer, 'keys' | 'state'> {
+export interface LayerOutside extends Omit<MapLayer, 'keys' | 'state' | 'change'> {
+  /**
+   * What happens to it as the date moves. In a layer that comes and goes, each place has years of its own, and its tiles
+   * are pages of years. No recipe can say that word. The cook makes such a layer out of what stands on the ground.
+   */
+  readonly change: MapLayer['change'] | 'comes and goes';
   /**
    * Which state its material is in, from when on, in order of date. Before the first of them, and where there is none, it
    * is in the first state of its record.

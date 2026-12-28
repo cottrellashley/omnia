@@ -17,9 +17,11 @@ import {
   type PageName,
   type StaysHeader,
   type TileHeader,
+  type YearsHeader,
 } from './pages.ts';
 import { type Reader, read } from './reading.ts';
 import { TILE_PIXELS } from './tiles.ts';
+import { type Years, yearsIn } from './years.ts';
 
 /*
  * A page in its file.
@@ -30,7 +32,7 @@ import { TILE_PIXELS } from './tiles.ts';
  * | the head | What the page is, in JSON |
  * | 4 bytes | How many bytes the list takes |
  * | the list | The entries, as a list in JSON. A tile has none, and nor have heights and a page of stays |
- * | the rest | The grids of distances of a tile and of outsides, one after another. Or the heights of a tile. Or the stays with their dates |
+ * | the rest | The grids of distances of a tile and of outsides, one after another. Or the two grids of a page of years. Or the heights of a tile. Or the stays with their dates |
  *
  * The first two never change, in any version of the contract, because the head is where a page says which version it is.
  *
@@ -41,6 +43,7 @@ import { TILE_PIXELS } from './tiles.ts';
 /** A page of content, opened. */
 export type Content =
   | { readonly header: TileHeader; readonly grid: Uint8Array<ArrayBuffer> }
+  | { readonly header: YearsHeader; readonly years: Years }
   | { readonly header: HeightsHeader; readonly numbers: Uint16Array<ArrayBuffer> }
   | {
       readonly header: OutsidesHeader;
@@ -104,6 +107,10 @@ export async function contentIn(name: PageName, page: Uint8Array<ArrayBuffer>): 
   if (header.holds === 'tile') {
     const { value: grids, fault } = gridsIn(rest, 1, TILE_PIXELS);
     return grids ? { value: { header, grid: grids[0] as Uint8Array<ArrayBuffer> } } : { fault };
+  }
+  if (header.holds === 'years') {
+    const { value: years, fault } = yearsIn(rest);
+    return years ? { value: { header, years } } : { fault };
   }
   if (header.holds === 'stays') {
     const { value: stays, fault } = staysIn(header, rest);
