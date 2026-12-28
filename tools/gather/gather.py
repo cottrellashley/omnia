@@ -32,6 +32,8 @@ from years import read_years
 
 HERE = Path(__file__).resolve().parent
 
+# In a wide picture, houses with no wider a gap between them than a yard are one solid. A street is wider than that.
+CLUSTERS = {"gaps": 8, "up to": 30, "size": 9}
 # What the release says of the grid of heights where `place.json` does not say under "heights" where it comes from.
 UNNAMED = {
     "title": "Heights of the bare ground",
@@ -111,6 +113,7 @@ def main():
         "layers": layers,
         "styles": styles,
         "buildings": buildings,
+        "clusters": CLUSTERS,
         "crowds": crowds,
         "evidence": [
             {"source": f"block:{slug}/heights", "sure": "worked out"},

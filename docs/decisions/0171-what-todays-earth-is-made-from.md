@@ -48,7 +48,7 @@ Two are written for the trial: one for a city of North America, and one for a to
 - No satellite saw the ground of 1200. Its colour comes from its cover at the date and from its climate, by the colours that such ground has today.
 - Where a coast ran, or a wood stood, is a fact with dates like any other.
 
-How the facts of a region and a date become what stands there is still being worked out, and will have a note of its own.
+How the facts of a region and a date become what stands there is told in [D-0182](0182-what-stood-here-before.md).
 
 ### How doubt is shown
 
