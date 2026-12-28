@@ -44,9 +44,24 @@ Milestone 0 builds what will tell us whether the engine is right, fast and beaut
 | 5. Everywhere | The library of specimens, and typical ground for every kind of cover | The check of "always" passes for the whole block, and nothing in it is "not made yet" |
 | 6. Open to all | The guide, the templates and the bench, for strangers | A stranger adds one subject from each template and one bare part of each kind |
 
-A part does not claim its exit before its numbers are in from both laptops. The build does not stop for them. The changes of a part are written and begun as soon as the part before it is built. If a number comes back bad, what it blames is mended before more is built on that ([D-0052](decisions/0052-the-build-goes-on.md)). Nothing in milestones 2 to 6 starts before milestone 1 has ended.
+A part does not claim its exit before its numbers are in from both laptops. The build does not stop for them. The changes of a part are written and begun as soon as the part before it is built. If a number comes back bad, what it blames is mended before more is built on that ([D-0052](decisions/0052-the-build-goes-on.md)). Milestones 2 to 4 may start before milestone 1 has ended, each in its own half of the engine. Milestones 5 and 6 may not.
 
 The first honest dates come at the end of part 1a, when one of every part has been built once.
+
+### Two halves and the join
+
+The engine is made smooth in two halves, side by side, and then they are connected (R48, R49). [D-0030](decisions/0030-two-halves-that-meet.md) gives the reasons.
+
+| Half | From, and down to | Parts and milestones | Its first contents |
+|---|---|---|---|
+| The upper half | The observable universe, down to the satellite view of the Earth | 1a, the sky of 1c, 2 and 3 | The Solar System as it is, with the real Earth |
+| The lower half | The satellite view, down to a plane's view, an eagle's view, one thing close up, its material, and the last diagram | 1b, the lives of 1c, and 4 | All of New York. The rest of the Earth is there as it is seen from orbit |
+
+- **The join is the satellite view,** between a width of 1,900 and of 640 km over the Earth (proposed). Both halves draw it: it is the last picture of the one and the first of the other.
+- **Each half opens on its own** and is made smooth on its own. Then the join is proved as every crossing is, by `tools/prove` and the mark of gate 4.
+- **What both share is one:** the contract, the cook, the plan, the brain, the loader, the chip layer, and the picture that every stage fills.
+
+The first trial opens **the whole Earth at satellite scale** and goes down to building materials in **one neighbourhood of New York** (R50, R51). A visitor can set the year anywhere before flying to the city. [D-0107](decisions/0107-from-survey-to-material.md) says what still draws outside the shared picture. The tests of the join and the goal of all New York remain in place.
 
 ## Four rules for building it well
 
@@ -82,6 +97,7 @@ The repository gets one folder for each part of the design, and a test keeps the
 | `apps/look` | The look tried in motion: two films, a globe and a sky. It is thrown away once the engine draws the look, so only the measuring page may use it | `engine/act`, `engine/gpu`, `engine/run`, `limits` |
 | `tools/browser` | The pinned Chrome on its software chip, with our own pages to open in it | Nothing of ours |
 | `tools/build` | Builds the pages that are published and cooks the worlds that they open, and serves them on this machine as the host does | `cook` |
+| `tools/gather` | Turns open map data of a place into recipes: its heights, what covers it, and its buildings. It names no place, and is written in Python | Nothing of ours |
 | `tools/numbers` | Reads a file of numbers from the rig, and says which limits it holds | `apps/rig` |
 | `tools/prove` | Draws both sides of a crossing, and runs the laws that need a picture | `cook`, `engine`, `kit`, `contract`, `limits`, `tools/browser` |
 | `tools/verify` | The one command and its checks | `tools/browser` |
@@ -182,6 +198,7 @@ Changes 8 to 13 are this part.
 | Lives | Entries in bands by the length of their lives. A made-up town of 100,000 lives | Dragging the date through its busiest century fetches only the short bands (gate 15) |
 | The prepared happening and the looks for speed | The collision, read at the level in time that suits the pace. Rings, even light and marks at speed | Gates 12 and 18, with the four fixtures and the flash meter. Gate 5 with the flash of the collision, while the pages of the planet are withheld |
 | Effects | One recipe that acts on the ground or the disc of another: a crater in a map, and a gap in a disc | Adding a happening and taking it out change exactly the pages that the cook predicts (gate 14) |
+| The library chooses | Pieces that say where they suit: climate, way of building, use, material and years. Layers of the ground that say what goes for a place at a date. One rule that draws from what suits, and keeps typical things off roads and out of the water ([D-0029](decisions/0029-the-laws-are-authored-once.md)) | A town of another climate and age, which no recipe was written for, gets pieces that suit. An old house keeps its face while the town round it is built anew. Pieces in another order give the same houses |
 | A set of data | Rows with a time and a source, and a place where there is one, shown when a view asks for them | Two sets from two sources lie on one globe, and each row tells its own source |
 | The records that are still missing | Templates. What was corrected, removed or withdrawn. Orbits that change or are no circles. A place that changes by date. [contract-gaps.md](contract-gaps.md) lists them, with all else that the contract lacks | Each stands in a tiny world, and each has a wrong recipe in the folder of bad examples |
 | Deep space and the top of the ruler | Marks, a swarm of stars and one cloud, up to the diagram at the top. The body with rings, in the second tiny world. The remaining crossings in scale, and the remaining crossings in time | Gate 4 for every row of both tables. A sweep of the whole ruler finds a picture at every doubling, going in and coming out (gate 3) |
@@ -272,7 +289,7 @@ The reviews raised these besides the ten blocking fixes. None stops the first ch
 | Matter | Where the design stands | Settled before |
 |---|---|---|
 | A layer that grows, at the size of a real world | The cook adds keys between those of the recipe. By the sums, a real history of ice would take more than a million pages, and too long to work out ([D-0023](decisions/0023-pages-and-grids-of-distances.md)) | Milestone 2 |
-| Pages that hold every date | A page for tiles, the page of all the children of a thing and the page of the outlines of a map grow with the count of dates. All three can be cut by dates as well (D-0023, [D-0032](decisions/0032-the-directory-cover-and-the-record.md)) | The exit of milestone 1, with version 1 of the contract |
+| Pages that hold every date | The lists of tiles and the outlines of a map are cut by date ([D-0154](decisions/0154-the-lists-of-tiles-are-cut-by-date.md), [D-0150](decisions/0150-outlines-are-cut-by-dates.md)). The page of all the children of a thing holds the coarse look of each at every date, and still grows with their count (D-0023, [D-0032](decisions/0032-the-directory-cover-and-the-record.md)) | The exit of milestone 1, with version 1 of the contract |
 | The border of a tile | A grid of distances is 264 pixels across with its border, and the chip copies rows of 256 with less work (D-0023, [D-0063](decisions/0063-pixels-go-through-open-buffers.md)) | The exit of milestone 1, with version 1 of the contract |
 | What a new release writes again | Every release writes its whole directory anew, even where nothing has changed (D-0032) | The exit of milestone 1, with version 1 of the contract |
 | Names on the picture | The page draws at most 40 in milestone 1 | Milestone 2 |
@@ -282,7 +299,7 @@ The reviews raised these besides the ten blocking fixes. None stops the first ch
 | The proof of cover, at the size of a city | Each page is proved alone, and a parent checks that its children's proofs fit together | Milestone 4 |
 | A release, rights and doubt | A release names its data, its engine and its look. Every recipe states its rights. Doubt reaches the picture as a mark | Part 1c |
 | Looks as shaders | Each new look is new code for the chip. Cap them, build them ahead of need, and keep a plain look for each kind that is always ready | Part 1b |
-| The heading of a region, and the rule near a pole | One heading for each region, written in its recipe (assumed: question 12). No recipe can hold one yet, and the rule near a pole is not written | Part 1b |
+| The heading of a region, and the rule near a pole | One heading for each region, written in its recipe (assumed: question 12). A piece of ground holds one now (D-0100). The rule near a pole is not written | Part 1b |
 | Water near a coast | No kind covers it yet | Part 1b |
 | The broad colour of a town | The tiles of a town are made from its houses, and those round them from another source. In an earlier trial the town then showed as a square of another colour. Proposed: the coarse level owns the broad colour, and a finer one adds only what is finer | Part 1b |
 | Bodies with no ground | A black hole is a body with a look of its own | Milestone 3 |

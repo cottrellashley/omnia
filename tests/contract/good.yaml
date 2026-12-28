@@ -70,7 +70,7 @@ evidence: [{ source: block:good/source, sure: made up }]
 journey: there
 stops:
   - view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 1e8 }
-  - { leg: 1, view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 1e7 } }
+  - { leg: 1, view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 1e7, pace: flow } }
 
 ---
 thing: block:good/town
@@ -142,6 +142,11 @@ names: [{ name: Restless, language: en }]
 life: { start: 500 }
 parent: block:good/all
 rank: 5
+# The first step comes before the thing, and the last one after the present. Both count on the way from one to the next.
+flow:
+  - { date: 400, pace: 1 day }
+  - { after: 100 years, pace: 10 years }
+  - { after: 9999 years, pace: 1 second }
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
@@ -169,12 +174,35 @@ names: [{ name: Loose, language: en }]
 life: { start: 500 }
 parent: block:good/all
 rank: 5
+# One step is a whole flow, whenever it comes.
+flow: [{ date: 1700, pace: 0.5 years }]
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
 part: body
 of: block:good/loose
 phases: [{ radius: 10, look: rock, material: rock, surface: not stable }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+part: ground
+of: block:good/town
+across: 400
+heading: 20
+detail: 1
+heights: { apart: 200, rows: [[1, 2, 1], [0, 0.5, 2], [0, 0, 0]] }
+layers:
+  - name: fields
+    look: field
+    material: rock
+    shapes: [{ outline: [[-90, 20], [-30, 20], [-30, 80]], life: { start: 1100, end: 1500 } }]
+  - name: roads
+    look: road
+    shapes: [{ along: [[-150, 0], [0, 0], [90, 40]], width: 5, bends: smoothly }]
+styles:
+  - { name: hut, walls: planks, roof: { shape: gabled, look: thatch, pitch: 50 } }
+buildings:
+  - { style: hut, outline: [[10, 10], [18, 10], [18, 15], [10, 15]], height: 3, life: { start: 1300 } }
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
@@ -218,3 +246,65 @@ names: [{ name: An idea, language: en }]
 shows: diagram
 reach: 1e-9
 evidence: [{ source: block:good/source, sure: untested }]
+
+---
+part: swarm
+of: block:good/all
+look: star
+material: gas
+seed: 1
+count: 1000
+each: { light: { watts: { least: 1e20, most: 1e26 }, kelvin: { least: 3000, most: 9000 } } }
+spread: { ball: { radius: 1e13, half: 3e12 } }
+rounds: { way: at one speed, radius: 3e12, period: 900 years }
+there: [{ share: 0 }, { date: -500000, share: 1 }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+part: cloud
+of: block:good/all
+look: gas
+material: gas
+seed: 1
+spread:
+  disc:
+    radius: 1e13
+    hole: 1e11
+    half: 3e12
+    thick: 2e11
+    arms: { number: 2, pitch: 15, strength: 0.8, turn: { period: 2000 years, zero: 1900 } }
+rags: 0.5
+light: { watts: 1e27, kelvin: 6000 }
+dims: 0.4
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A cloud that draws together, and spreads again. One thing keeps to its edge, and another is gone before the cloud is
+# too small for it.
+thing: block:good/cloud
+names: [{ name: Cloud, language: en }]
+life: { start: 500, end: 1600 }
+parent: block:good/all
+reach:
+  grows: evenly
+  sizes: [{ metres: 1e6 }, { date: 1200, metres: 1e3 }, { date: 1400, metres: 5e3 }]
+rank: 5
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+thing: block:good/edge
+names: [{ name: Edge, language: en }]
+life: { start: 500, end: 1600 }
+parent: block:good/cloud
+place: { share: [0.6, 0, -0.8] }
+rank: 5
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+thing: block:good/early
+names: [{ name: Early, language: en }]
+life: { start: 600, end: 700 }
+parent: block:good/cloud
+place: { point: [7e5, 0, 0] }
+rank: 5
+evidence: [{ source: block:good/source, sure: made up }]

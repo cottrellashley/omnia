@@ -1,10 +1,13 @@
 import type { Origin } from './descent.ts';
+import type { Ground } from './ground.ts';
+import type { Growth } from './growth.ts';
 import type { LivesOutside } from './lives.ts';
 import type { OutlinesLink } from './outlines.ts';
 import type { PageName } from './pages.ts';
 import type { Body, MapLayer, MapOnGlobe, Track } from './parts.ts';
 import type { Carrier, Pair } from './places.ts';
 import type { Thing } from './things.ts';
+import type { MapPieces } from './tiles-by-date.ts';
 import type { ExactDate } from './time/dates.ts';
 import type { Life } from './time/life.ts';
 
@@ -16,18 +19,35 @@ import type { Life } from './time/life.ts';
 export interface Outside
   extends Pick<
     Thing,
-    'id' | 'names' | 'life' | 'parent' | 'place' | 'frame' | 'material' | 'state' | 'becomes' | 'rank'
+    | 'id'
+    | 'names'
+    | 'life'
+    | 'parent'
+    | 'place'
+    | 'frame'
+    | 'material'
+    | 'state'
+    | 'becomes'
+    | 'rank'
+    | 'flow'
   > {
   /** What it came from, which stands in for it before its start. */
   readonly cameFrom?: readonly Origin[];
   /** The ball that it is, and what the ball goes through. What is no body, such as a system or a town, has none. */
   readonly body?: Pick<Body, 'life' | 'fastLook' | 'phases'>;
-  /** Where it has no ball: how far from its middle everything in it lies at most, in metres. */
+  /**
+   * Where it has no ball: how far it ever reaches from its middle, in metres. That is the largest size that its recipe
+   * gives. Where it gives none, it is as far as everything in the thing lies at most.
+   */
   readonly reach?: number;
+  /** How far it reaches by date, where its recipe gives more sizes than one. */
+  readonly growth?: Growth;
   /** How the line of its orbit is drawn, and when. */
   readonly track?: Pick<Track, 'look'> & { readonly life?: Life; readonly fastLook?: string };
-  /** The maps on its ground. */
+  /** The maps on its ground. The cover of a piece of ground is one of them, and goes by the name of that piece. */
   readonly maps: readonly MapOutside[];
+  /** The piece of ground round it that is seen from close by, where it has one. */
+  readonly ground?: GroundOutside;
   /** What stands on its ground, for each plate that carries any of it. Left out where nothing does. */
   readonly lives?: readonly LivesOutside[];
   /**
@@ -38,10 +58,32 @@ export interface Outside
   readonly inside?: PageName;
 }
 
+/** What has to be known of a piece of ground to look at it from its side, and to find what stands on it. */
+export interface GroundOutside extends Pick<Ground, 'name' | 'across' | 'heading' | 'life' | 'fastLook'> {
+  /** Nothing on it reaches higher than this, in metres above the ball, at any date. */
+  readonly highest: number;
+  /** Where its heights are found. Without them it lies as flat as the ball. */
+  readonly heights?: HeightsLevels;
+}
+
+/**
+ * The levels at which the heights of a ground are read. The directory names their pages as it names the tiles of its
+ * cover, under the layer `heights`. A view at a finer level reads the finest, and one at a coarser level reads none.
+ */
+export interface HeightsLevels {
+  readonly coarsest: number;
+  readonly finest: number;
+}
+
 /** What has to be known of a map to find its tiles, and to find the plate that lies under a place. */
 export interface MapOutside extends Pick<MapOnGlobe, 'name' | 'detail' | 'life' | 'fastLook' | 'plates'> {
   /** The finest level of its tiles. Nothing in the map is smaller than what that level shows. */
   readonly finest: number;
+  /**
+   * How the pages of the directory for its tiles are cut by date. Left out where each of them tells all dates. `pieceAt`
+   * finds the piece for a date.
+   */
+  readonly pieces?: MapPieces;
   readonly layers: readonly LayerOutside[];
   /**
    * The pages with the outlines, whole, of its layers that move and are always shown, in order of date. The first starts

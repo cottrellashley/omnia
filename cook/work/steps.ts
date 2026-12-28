@@ -1,5 +1,7 @@
 import type { Outline } from '../../contract/shapes.ts';
 import { stepsBetween } from '../globe/growth.ts';
+import { type BuildingsToLookAt, type LookedAt, lookAt } from '../ground/buildings.ts';
+import { drawHeights, type HeightsToDraw } from '../ground/heights.ts';
 import { drawKey } from '../map/drawing.ts';
 import type { PageFile } from '../page.ts';
 
@@ -22,6 +24,13 @@ export const STEPS = {
   'draw a key': async (key: Parameters<typeof drawKey>[0]): Promise<Done<Drawn>> => {
     const { drawn, files } = await drawKey(key);
     return { gave: drawn, files };
+  },
+  'draw heights': async (heights: HeightsToDraw): Promise<Done<Drawn>> => {
+    const { drawn, files } = await drawHeights(heights);
+    return { gave: drawn, files };
+  },
+  'look at buildings': async (buildings: BuildingsToLookAt): Promise<Done<LookedAt>> => {
+    return { gave: lookAt(buildings), files: [] };
   },
 };
 

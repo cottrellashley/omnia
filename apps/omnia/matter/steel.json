@@ -1,0 +1,38 @@
+{
+  "name": "Steel",
+  "shadow": "#0b1c27",
+  "body": "#7893a7",
+  "light": "#f3fbff",
+  "layers": [
+    {
+      "form": "seam",
+      "metres": 2.5,
+      "relief": 0.52,
+      "strength": 0.98
+    },
+    {
+      "form": "brushed",
+      "metres": 0.18,
+      "relief": 0.65,
+      "strength": 0.48
+    },
+    {
+      "form": "brushed",
+      "metres": 0.011,
+      "relief": 0.53,
+      "strength": 0.75
+    },
+    {
+      "form": "angular",
+      "metres": 0.0015,
+      "relief": 0.37,
+      "strength": 0.63
+    },
+    {
+      "form": "brushed",
+      "metres": 0.0003,
+      "relief": 0.59,
+      "strength": 0.54
+    }
+  ]
+}

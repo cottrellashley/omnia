@@ -47,6 +47,7 @@ The owner offered this picture as an idea and asked for it to be improved where 
 | R18 | From orbit, the Earth through its ages is simple to show: "it's just 2d on sphere". The warm early Earth, the plates, animals and dinosaurs, the ice ages, early civilisations, and the borders of all nations as they change |
 | R19 | Stopping at a time and zooming in on a place enters that place as it was at that time, at the fixed angle. Time still moves the shadows, which should be cheap |
 | R20 | Below a town there is a level for the state of matter and the kind of life. A person can zoom into a plant, a tree or grass, an animal, water, stone, walls or roofs, and each shows its own cellular or material structure |
+| R45 | The block is a tree that changes over time, and a node can always be put between two others: "it's quite literally just a tree which changes over time or even if needed a tree which ALSO has time as a node parameter", and "at each node we can always place a new node in between nodes within the tree". Given on 28 December 2026 |
 
 ## What the engine must make possible
 
@@ -80,12 +81,16 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R42 | OpenSpace is the engine to learn from: "OpenSpace is the reference engine we should have been studying from the beginning", and it "should become Omnia's primary architectural reference". Of three ways, to fork it, to take over its strongest parts, or to make an engine of our own after its example, "My current preference is option 2 combined with option 3, particularly because of Omnia's unusual temporal requirements, artist-facing framework and extreme scale range". Given on 28 December 2026 |
 | R43 | Time goes on while the eye flies: "Continuous flight while simulation time advances". A flight that pauses time "would conflict with Omnia's requirements". Given on 28 December 2026 |
 | R44 | The look is to be awesome and never childish, and today's Earth is to look real: "I'm not so bothered on the style... I'm just concerned we pick on which looks AWESOME and not childreny... Whilst ALSO being easy for us to then need to essentially BUILD an entire MAP of the earth on top of... i.e. today's earth should look like building and stuff realistically". Where it disagrees with R40, it counts. Given on 28 December 2026 |
+| R45 | A new node can go between two others at any place in the tree: "at each node we can always place a new node in between nodes within the tree". Given on 28 December 2026 |
+| R46 | The laws are authored once, and the world follows from them: "The overarching principle for Omnia is that we author the laws once, and the universe emerges from their application. That applies equally to visibility, movement, construction, vegetation, civilisation and the passage of time." The owner names five parts: a world database of "extremely compact geographical facts and dated changes", an asset library of "reusable visual components appropriate to geography, climate, culture and era", and temporal, physical and rendering laws. A train that goes by behind a tree "should never need to be authored as a scenario". Given on 28 December 2026 |
+| R47 | As little as possible is stored, and what is seen is made from it: "we store the minimum information necessary to describe the world and generate its visible appearance dynamically". What it costs goes by what a visitor can see at the moment. A place at a date has to be the same "whether the visitor arrived there from 2025, 1200 or a completely fresh application launch". Given on 28 December 2026, in a brief that asks for this to be investigated and improved |
+| R48 | One can zoom from the whole Earth into New York, and all of New York is there: "I want all of new yourk so I can zoom in ALL the way from EARTH level... i.e. think of it as a google earth which only new york works". The way goes from "satelite level view to plane eyes view to eagle's eye (The ones you shown me) view to CLOSE asset object view to material level view etc". Given on 28 December 2026 |
 
 ## How the work is to be done
 
 | No. | Requirement |
 |---|---|
-| R29 | The repository starts empty. No existing code is assumed |
+| R29 | The repository started empty. Now that the engine is being built, use and contribute to the existing Omnia repository. Clarified on 28 December 2026 |
 | R30 | The research is kept in full: the decisions, the constraints, the evidence, the counterexamples in numbers, the budgets and the questions still open |
 | R31 | "Do not treat proposed performance targets as measured results" |
 | R32 | The owner is not an expert in engines, and asks the builders to improve the picture where they know better, and to say so |
@@ -93,6 +98,9 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R34 | The build goes on from one change to the next: "Do not stop until it is all complete." The agent may merge its own work: "You can merege whatever you need to in main". Given on 28 December 2026 |
 | R35 | The build goes wide: "i think you are being too conservative.... we have no token sortage, find issues, find optimizations, measure things". Given on 28 December 2026 |
 | R36 | The build is to go faster: "We need to speed things up...", and "Run more agents if needed". Given on 28 December 2026 |
+| R49 | The engine is made in two halves and then joined: "there are TWO spaces here, with satelite level view being the BRIDGE from one to the other... one is bellow (THIS CURRENT MODEL) and one above (THE OpenSpace model)", and "we can kind of work on making the WHOLE thing SUPER smooth and optimal on both independently and then we CONNECT THEM". Before all else, "we need to get the game engine SPOT on and the whole thing WORKING properly". Given on 28 December 2026 |
+| R50 | Prove one route in the existing engine first, a "FULL thin slice of the WHOLE pie". Start with the Earth, zoom through the satellite view into one part of New York, load the places and assets from disk, move through time and zoom into the material of a building. Extend the area after the whole route works. Given on 28 December 2026 |
+| R51 | Make the whole Earth free to explore at satellite scale, as on a satellite map. The first trial needs deeper detail only in New York. The move from the globe to the map and on into the city should feel seamless. Given on 28 December 2026 |
 
 ## Where each requirement is answered
 
@@ -105,6 +113,7 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R6, R9 | Design: "Crossings", "When time runs too fast to show". Promises 4, 7, 9, 12 and 16 |
 | R10, R11, R12, R13 | Design: "How a person moves", "The view", "One surface, from orbit to a street" |
 | R15, R16, R17 | Design: "The picture, with six refinements", and the rule that a parent holds the outside of its children |
+| R45 | Design: "The picture, with six refinements", "Things, happenings and templates". [Change 0019](changes/0019-what-a-recipe-could-not-say.md) lets the parent and the place of a thing change by date |
 | R18, R19, R20 | Design: "One surface, from orbit to a street", "Into matter, and why the zoom never ends" |
 | R21, R22, R23, R24 | Design: "What the universe tells", "What sits on top", and the two sections that follow it. Promises 11 and 13 |
 | R25, R26 | Design: "The engine knows kinds, and never things". Promise 14 |
@@ -114,10 +123,15 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R37, R38 | Design: "How a person moves", "Depth in space", "The look". [D-0090](decisions/0090-space-is-seen-in-perspective.md), [D-0091](decisions/0091-how-moving-feels.md) and [D-0092](decisions/0092-as-sharp-and-as-smooth-as-the-screen.md) |
 | R39 | [D-0093](decisions/0093-what-is-taken-from-openspace.md) |
 | R40 | Design: "The look". [look.md](look.md) |
-| R41 | Design: "How a person moves", and [contract-gaps.md](contract-gaps.md), because no recipe can say it yet |
+| R41 | Design: "How a person moves". [D-0027](decisions/0027-each-thing-has-a-flow-of-time.md) |
 | R42 | [D-0094](decisions/0094-openspace-is-the-main-reference.md) holds the three ways against each other, and names the file of OpenSpace for each part |
 | R43 | Design: "How a person moves". [D-0091](decisions/0091-how-moving-feels.md) |
 | R44 | Design: "The look", for a globe that is seen from space. How the ground of today looks real is still to be written |
+| R45 | Design: "The engine knows kinds, and never things". [contract-gaps.md](contract-gaps.md) names the one case that does not hold yet |
+| R46 | Design: "The engine knows kinds, and never things". [D-0029](decisions/0029-the-laws-are-authored-once.md) holds the design against the five parts, and names what it lacks |
+| R47 | The same note, for the laws. How few bytes the whole Earth needs is being worked out |
+| R48, R49 | Plan: "Two halves and the join". [D-0030](decisions/0030-two-halves-that-meet.md) |
+| R50, R51 | Plan, "Two halves and the join". [D-0107](decisions/0107-from-survey-to-material.md) describes the first local trial |
 | R34, R35, R36 | [AGENTS.md](../AGENTS.md): "How to do a change". [D-0052](decisions/0052-the-build-goes-on.md) says how the build goes on while it waits for a laptop or an answer |
 | R30 | [sources.md](sources.md), [review/](review/README.md) and [decisions/](decisions/README.md) |
 | R32 | [open-questions.md](open-questions.md) |

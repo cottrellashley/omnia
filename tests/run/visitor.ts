@@ -10,7 +10,7 @@ import type { Host } from './host.ts';
 
 const SIZE: Size = { across: 1280, down: 720 };
 
-interface Arrival {
+export interface Arrival {
   /** What the link of the page opens. */
   readonly first?: View;
   /** How many pages the room of the engine takes. */
@@ -43,7 +43,7 @@ export class Visitor {
     this.#refreshes = Math.ceil((host.now * 60) / 1000);
     this.parts = wire({
       release,
-      ...(first && { link: first.chosen }),
+      ...(first && { link: first }),
       ...(places && { places }),
       fetchersFor: (hear) => host.fetchersFor(hear),
       now: () => host.now,
@@ -73,8 +73,16 @@ export class Visitor {
     return this.#waits.size;
   }
 
-  act(action: Action): void {
-    this.#say(this.#number(action));
+  /** Does something, and gives its number. */
+  act(action: Action): number {
+    const asked = this.#number(action);
+    this.#say(asked);
+    return asked.number;
+  }
+
+  /** Whether an action still waits for its page. */
+  isWaiting(number: number): boolean {
+    return this.#waits.has(number);
   }
 
   resize(size: Size): void {

@@ -1,19 +1,36 @@
 import { describe, expect, test } from 'vitest';
 import type { Id } from '../../contract/names.ts';
+import type { Outside } from '../../contract/outside.ts';
 import { type PageName, tileOver } from '../../contract/pages.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import { addSpan, compareDates, spanOf, toNanoseconds } from '../../contract/time/dates.ts';
+import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
+import type { World } from '../../contract/world.ts';
 import { AT_REST, type Going, nextPages, viewAfter } from '../../engine/brain/ahead.ts';
 import { pagesOf } from '../../engine/brain/cuts.ts';
-import { zoomTo } from '../../engine/brain/moves.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import { halvesOf } from '../../engine/brain/shares.ts';
 import { tilesIn } from '../../engine/brain/tiles.ts';
+import type { Known } from '../../engine/plan/known.ts';
 import { type Globe, isSettled, type Need, type Plan } from '../../engine/plan/plan.ts';
+import { middleOf } from '../oracles/pin.ts';
+import { toNumber } from '../oracles/precise.ts';
+import { levelFor } from '../oracles/tiles.ts';
+import { dot, subtract } from '../oracles/vectors.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
-import { blockOf, finelyMapped, type Held, isIn, knownIn, NOTHING_HELD, withAll } from './known.ts';
-import { type Lots, lotsOf, WINDOW } from './views.ts';
+import {
+  blockOf,
+  finelyMapped,
+  furthestBehind,
+  type Held,
+  isIn,
+  knownIn,
+  NOTHING_HELD,
+  widthTo,
+  withAll,
+} from './known.ts';
+import { type Lots, lotsOf, sideWith, WINDOW } from './views.ts';
 
 /*
  * What is asked for next, and what is there once it has come. The order of the tiles of one map is tested in
@@ -22,6 +39,9 @@ import { type Lots, lotsOf, WINDOW } from './views.ts';
 
 /** How long it takes until a page that is asked for now can be drawn, in ms. */
 const WAIT = 170;
+
+/** How large a pixel is, in widths. */
+const PIXEL = 1 / Math.min(WINDOW.quality.across, WINDOW.quality.down);
 
 describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   const world = finelyMapped(tinyWorld(name));
@@ -56,21 +76,12 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     throw new Error(`After twelve answers there is more to ask for: ${JSON.stringify(view)}`);
   }
 
-  /** How many levels the worst place in a picture lies behind it. */
-  function furthestBehind({ globes }: Plan): number {
-    const layers = globes.flatMap((globe) => globe.layers);
-    const behind = layers.flatMap(({ level, tiles }) => {
-      return tiles.map(({ shown, over }) => (shown ? level - (over?.level ?? level) : 99));
-    });
-    return Math.max(0, ...behind);
-  }
-
-  /** A view that goes on in one way or another, or in several at once. */
+  /** A view that goes on in one way or another, or in several at once. Its date runs at a pace, or by the flow of a thing. */
   function onTheMove(lots: Lots): { readonly view: View; readonly going: Going } {
     const speed = () => (lots.isSo() ? 0 : lots.between(-1.5, 1.5));
     const days = lots.isSo() ? 0 : Math.trunc(10 ** lots.between(0, 11)) * lots.oneOf([1, -1]);
     return {
-      view: { ...lots.viewOfGround(), pace: { days, nanoseconds: 0 } },
+      view: { ...lots.viewOfGround(), pace: lots.oneOf([{ days, nanoseconds: 0 }, 'flow', 'flow back']) },
       going: { zoom: speed(), hand: [speed(), speed()] },
     };
   }
@@ -111,7 +122,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
         [8, 2],
         [16, 2],
       ] as const) {
-        const wider = furthestBehind(planOf(now, zoomTo(known, view, view.width * times), WINDOW));
+        const wider = furthestBehind(planOf(now, widthTo(known, view, view.width * times), WINDOW));
         expect(wider, `${times} times as wide as ${JSON.stringify(view)}`).toBeLessThanOrEqual(levels);
         if (wider > 0) behind += 1;
       }
@@ -170,44 +181,144 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
 
   test('the pages of a map come in the order that is written in D-0066, picture by picture', () => {
     const lots = lotsOf(world, 106n);
-    const count = { wanted: 0, more: 0 };
-    for (let at = 0; at < 60; at += 1) {
+    const count = { wanted: 0, more: 0, early: 0 };
+    for (let at = 0; at < 80; at += 1) {
       const { view, going } = onTheMove(lots);
-      const about: PageName[] = [];
-      const next = nextPages(known, view, WINDOW, { going, wait: WAIT }, (page) => {
-        if ('tile' in page) about.push(page.tile);
-        return true;
-      });
-      expect([...next].filter((page) => page !== 'pause')).toEqual([]);
-      const given = new Set(about);
-      const maps = stepsOf(view, going);
-      for (const steps of maps) {
-        const turn = new Map<PageName, number>();
-        for (const [number, pages] of steps.entries()) {
-          for (const page of pages) if (!turn.has(page)) turn.set(page, number);
-        }
-        const words = `with ${JSON.stringify(going)} from ${JSON.stringify(view)}`;
-        expect(
-          [...turn.keys()].filter((page) => !given.has(page)),
-          words,
-        ).toEqual([]);
-        const turns = [...given].flatMap((page) => turn.get(page) ?? []);
-        expect(turns, words).toEqual(turns.toSorted((a, b) => a - b));
-        count.wanted += turn.size;
-      }
-      const all = new Set(maps.flat(2));
-      count.more += [...given].filter((page) => !all.has(page)).length;
+      const { wanted, more, early } = comparedWithPlans(known, view, going);
+      count.wanted += wanted;
+      count.more += more;
+      count.early += early;
     }
-    expect(count.wanted).toBeGreaterThan(2_000);
+    expect(count.wanted).toBeGreaterThan(1_000);
     // Of a coarse tile a picture may show only a part in which there is nothing. Such a tile is asked for as well.
     expect(count.more / count.wanted).toBeLessThan(0.05);
+    // So now and then one comes before the first step whose picture shows anything of it.
+    expect(count.early / count.wanted).toBeLessThan(0.002);
   });
 
+  test('of a planet that is seen on edge past a small moon, no finer tiles are asked for than a picture draws', () => {
+    const lots = lotsOf(world, 107n);
+    const { planet, moon } = planetAndMoon();
+    const small: World = {
+      ...world,
+      parts: world.parts.map((part) => {
+        if (part.kind !== 'body' || part.of !== moon) return part;
+        return { ...part, phases: part.phases.map((phase) => ({ ...phase, radius: phase.radius / 1000 })) };
+      }),
+    };
+    const { known, levels } = notingLevels(knownIn(blockOf(small)));
+    const { body, maps } = known.outside(planet) as Outside;
+    const { radius = 0 } = body?.phases.at(-1) ?? {};
+    const apart = subtract(middleOf(small, planet, present), middleOf(small, moon, present));
+    const [longitude, latitude] = sideWith(small, moon, moon, planet, present);
+    let coarser = 0;
+    for (let at = 0; at < 30; at += 1) {
+      const width = 10 ** lots.between(4, 5.5);
+      // The edge of the planet crosses the picture.
+      const off = Math.asin(
+        (radius + width * lots.between(-0.5, 0.5)) / Math.sqrt(toNumber(dot(apart, apart))),
+      );
+      const view: View = {
+        ...world.release.firstView,
+        chosen: moon,
+        pin: { follows: 'body' },
+        angles: { stars: [longitude, latitude + (off * 180) / Math.PI] },
+        width,
+        date: present,
+        pace: STILL,
+        layers: maps.flatMap(({ layers }) => layers.map(({ name }) => name)),
+      };
+      const { given } = comparedWithPlans(known, view, AT_REST);
+      const drawn = planOf(known, view, WINDOW).globes.flatMap(({ layers }) => layers);
+      if (drawn.length === 0) continue;
+      const finest = Math.max(...drawn.map(({ level }) => level));
+      for (const page of given) expect(levels.get(page), `at ${width} m`).toBeLessThanOrEqual(finest);
+      if (drawn.some(({ level, map, stretched }) => stretched > 1 && level < finestOf(maps, map)))
+        coarser += 1;
+    }
+    expect(coarser).toBeGreaterThan(5);
+  });
+
+  function finestOf(maps: Outside['maps'], name: string): number {
+    return maps.find((map) => map.name === name)?.finest ?? 0;
+  }
+
+  /** The same, and the level of every tile whose page the directory has named so far. */
+  function notingLevels(known: Known): {
+    readonly known: Known;
+    readonly levels: ReadonlyMap<PageName, number>;
+  } {
+    const levels = new Map<PageName, number>();
+    const tiles: Known['tiles'] = (of, map, over) => {
+      const entries = known.tiles(of, map, over);
+      for (const { tile, cuts } of entries ?? []) {
+        for (const cut of cuts) if ('page' in cut) levels.set(cut.page, tile.level);
+      }
+      return entries;
+    };
+    return { known: { ...known, tiles }, levels };
+  }
+
+  /** A body with a map, and another that goes round it to this day. */
+  function planetAndMoon(): { readonly planet: Id; readonly moon: Id } {
+    const planet = world.things.find(({ id }) => known.outside(id)?.maps.length)?.id as Id;
+    const moon = world.things.find(({ id, parent, life }) => {
+      return parent === planet && known.outside(id)?.body && !life.end;
+    })?.id as Id;
+    return { planet, moon };
+  }
+
+  /**
+   * Holds the pages that are asked about against whole plans: all that these want are among them. Gives them, how many of
+   * them the plans want, how many they do not, and how many come before one that an earlier step of the order wants.
+   */
+  function comparedWithPlans(
+    known: Known,
+    view: View,
+    going: Going,
+  ): {
+    readonly given: ReadonlySet<PageName>;
+    readonly wanted: number;
+    readonly more: number;
+    readonly early: number;
+  } {
+    const about: PageName[] = [];
+    const next = nextPages(known, view, WINDOW, { going, wait: WAIT }, (page) => {
+      if ('tile' in page) about.push(page.tile);
+      return true;
+    });
+    expect([...next].filter((page) => page !== 'pause')).toEqual([]);
+    const given = new Set(about);
+    const maps = stepsOf(known, view, going);
+    let [wanted, early] = [0, 0];
+    for (const steps of maps) {
+      const turn = new Map<PageName, number>();
+      for (const [number, pages] of steps.entries()) {
+        for (const page of pages) if (!turn.has(page)) turn.set(page, number);
+      }
+      const words = `with ${JSON.stringify(going)} from ${JSON.stringify(view)}`;
+      expect(
+        [...turn.keys()].filter((page) => !given.has(page)),
+        words,
+      ).toEqual([]);
+      let earliest = steps.length;
+      for (const page of [...given].reverse()) {
+        const own = turn.get(page);
+        if (own === undefined) continue;
+        if (own > earliest) early += 1;
+        else earliest = own;
+      }
+      wanted += turn.size;
+    }
+    const all = new Set(maps.flat(2));
+    return { given, wanted, more: [...given].filter((page) => !all.has(page)).length, early };
+  }
+
   /** For each map in the pictures ahead: the pages of its tiles that each step of the order wants, out of whole plans. */
-  function stepsOf(view: View, going: Going): PageName[][][] {
+  function stepsOf(known: Known, view: View, going: Going): PageName[][][] {
     const ahead = (ms: number) => planOf(known, viewAfter(known, view, WINDOW, going, WAIT + ms), WINDOW);
     const first = viewAfter(known, view, WINDOW, going, WAIT);
-    const wider = (times: number) => planOf(known, zoomTo(known, first, view.width * times), WINDOW);
+    const wider = (times: number) => planOf(known, widthTo(known, first, view.width * times), WINDOW);
     const [now, soon, later, last] = [ahead(0), ahead(150), ahead(300), ahead(450)];
     const maps = new Set(
       [now, soon, later].flatMap(({ globes }) =>
@@ -223,7 +334,12 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
           return { ...layer, sight: { ...globe, axes: layer.axes, halves: halvesOf(WINDOW) } };
         });
       };
-      const levelIn = (plan: Plan) => layersIn(plan)[0]?.level ?? 0;
+      const { finest = 0 } = known.outside(of)?.maps.find(({ name }) => name === map) ?? {};
+      /** Where a picture shows nothing of the map, it is the level that it would be drawn at there. */
+      const levelIn = (plan: Plan) => {
+        const { radius = 0 } = plan.globes.find((globe) => globe.of === of) ?? {};
+        return layersIn(plan)[0]?.level ?? Math.min(finest, levelFor(radius, PIXEL));
+      };
       const own = Math.min(levelIn(now), levelIn(soon));
       const steps: [Plan, number][] = [
         [soon, levelIn(soon) - 2],

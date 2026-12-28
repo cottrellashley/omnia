@@ -16,6 +16,7 @@ import {
   placeOnGround,
   thingIn,
 } from './ground.ts';
+import { sizeAt } from './growth.ts';
 import { carried, carriedAlong } from './plates.ts';
 import {
   exactly,
@@ -68,9 +69,10 @@ export function middleOf(world: World, id: Id, date: ExactDate): Vector {
   const middle = middleOf(world, parent, date);
   if (place === undefined) return middle;
   if ('ground' in place) return onGround(world, parent, place, date);
-  if ('point' in place) {
-    const [x, y, z] = place.point;
-    return add(middle, along(starAxes(world, parent), [metres(x), metres(y), metres(z)]));
+  if ('point' in place) return add(middle, along(starAxes(world, parent), inMetres(place.point)));
+  if ('share' in place) {
+    const way = along(starAxes(world, parent), inMetres(place.share));
+    return add(middle, scaled(way, sizeAt(world, parent, date)));
   }
   const { radius, period, zero, lean } = place.orbit;
   const [start, , up] = leaned(starAxes(world, parent), lean);
@@ -397,4 +399,8 @@ function turnsSince(zero: ExactDate, date: ExactDate, period: Span): Fraction {
 
 function metres(length: number): Precise {
   return precise(exactly(length));
+}
+
+function inMetres([x, y, z]: readonly [number, number, number]): Vector {
+  return [metres(x), metres(y), metres(z)];
 }

@@ -124,6 +124,32 @@ test.for([
   },
 );
 
+test('a view that keeps a thing in detail which is not in the release does not open either', () => {
+  const keeping = (thing: Id, rest: Partial<View> = {}): View => {
+    return { ...FIRST, kept: { thing, since: FIRST.width }, ...rest };
+  };
+  const faultsOf = ({ chosen, kept }: View, view = keeping(kept?.thing ?? chosen, { chosen })) => {
+    return faultsOnWay(view, wayTo(ONE, chosen), wayTo(ONE, kept?.thing ?? chosen));
+  };
+  const said =
+    'This release holds no "block:one/nowhere", which a click is said to have kept in detail. Correct the id, or leave out what is kept.';
+  const fault = { path: ['kept', 'thing'], said };
+  expect(faultsOf(keeping('block:one/moon'))).toEqual([]);
+  expect(faultsOf(keeping('block:one/nowhere'))).toEqual([fault]);
+  // Both ids can be wrong, and then both are named.
+  expect(faultsOf(keeping('block:one/nowhere', { chosen: 'block:one/never' }))).toEqual([
+    {
+      path: ['chosen'],
+      said: 'This release holds no "block:one/never". Correct the id, or choose another thing.',
+    },
+    fault,
+  ]);
+  // Whoever did not ask for the way to it is not told that the view fits.
+  expect(faultsOnWay(keeping('block:one/moon'), wayTo(ONE, FIRST.chosen))).toMatchObject([
+    { path: ['kept', 'thing'] },
+  ]);
+});
+
 test('a place can ride a plate or none, and lie on whatever ball has a stable surface, the root of the tree as well', () => {
   const onPlace = (chosen: Id, rest: Partial<View> = { pin: { follows: 'place' } }) => ({
     ...FIRST,
@@ -139,8 +165,13 @@ test('a place can ride a plate or none, and lie on whatever ball has a stable su
   }
 
   const galaxy = onPlace('block:two/銀河');
+  // A ball gives no reach, and nothing in it lies at a share of its size.
+  const files = filesOf('two').map(({ path, text }) => ({
+    path,
+    text: text.replace(/^reach:\n(?: .*\n)+/m, '').replace(/^place: \{ share.*\n/m, ''),
+  }));
   const faultsWith = (...added: string[]) => {
-    const world = worldIn([...filesOf('two'), ...added.map((text) => ({ path: 'ball.yaml', text }))]);
+    const world = worldIn([...files, ...added.map((text) => ({ path: 'ball.yaml', text }))]);
     return faultsOnWay(galaxy, wayTo(world, galaxy.chosen));
   };
   expect(faultsWith(ROOT_AS_BALL)).toEqual([]);

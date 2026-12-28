@@ -4,9 +4,9 @@ The contract is at version 0 until milestone 1 ends, and is then frozen. This pa
 
 - **Whoever writes the pages for a part** takes in every gap that is to be closed by the end of that part.
 - **Whoever closes a gap** writes a decision note, puts the case into a tiny world or among the bad examples, and takes the line out of this page.
-- **Until changes 6 to 9 are in `main`,** the contract changes only for a gap that stops one of them. Any other change to it makes them do work again.
+- **[Change 0019](changes/0019-what-a-recipe-could-not-say.md)** closes them one by one, those of part 1a first. It says what each new form is to look like, and which gaps come with another change.
 
-Six of the ten kinds cannot be used yet: ground, a prop, a swarm, a cloud, a clip and a set of data. A specimen has a record, which does not say yet what is in it. Each gets its form in the part that builds it, and is no gap.
+Three of the ten kinds cannot be used yet: a prop, a clip and a set of data. A swarm and a cloud can lie only in space so far. A specimen has a record, which does not say yet what is in it. Each gets its form in the part that builds it, and is no gap.
 
 ## To be closed in part 1a
 
@@ -21,7 +21,6 @@ Six of the ten kinds cannot be used yet: ground, a prop, a swarm, a cloud, a cli
 | A thing without a place lies in the middle of its parent, and nothing is said. An empire then lies in the middle of its planet, and a planet whose place was forgotten in the middle of its sun | In a ball, or beside one that lies in the middle, a recipe gives a place, or says `place: middle` or `place: none` |
 | Impossible numbers pass: an orbit inside the body that it goes round, a height below the middle of a ball, a town on a sun, a plate that never comes to where its outlines are drawn, and a life with nothing after `end:` | Refuse each, and name the two facts that do not fit |
 | A happening may lie before the root of the tree starts, or outside the life of the thing that it happens in. It may be given a ball, which nothing ever shows. What a click leaves over may be 1e300 widths of the picture | Refuse each |
-| The outside that a parent holds lacks the life of the ball, what the thing came from, and the address of its first page with a coarse picture. Without the second, the brain cannot tell what stands in before a birth | The cook puts all three in |
 
 ## To be closed in part 1b
 
@@ -29,7 +28,11 @@ Six of the ten kinds cannot be used yet: ground, a prop, a swarm, a cloud, a cli
 |---|---|
 | The record of a material leads into it, and says nothing of how it looks from outside. So nothing fills the widths between the last tile and the first specimen | The outside of a material in bands of width, in the same record |
 | One line of evidence speaks for a whole ball or a whole map. So no recipe can say that one phase, one key or one outline is less sure than the rest, or that borders of two ages come from two sources. The outside that a parent holds has no evidence at all | A phase, a key and an outline may have evidence of their own, and the outside hands it on. Gate 17 needs it |
-| The design says that recipes give the two widths between which the tilt turns, the heading of a region, what fills the widths of a star or a cloud down to its first sample, and a solid shape that is no ball. No recipe can | A field for each, or a rule in the design that works it out |
+| The design says that recipes give what fills the widths of a star or a cloud down to its first sample, and a solid shape that is no ball. No recipe can | A field for each, or a rule in the design that works it out |
+| A bridge lies on the ground like any other cover, because no shape says how high it hangs. Cars and ships would then go through each other | A way may give its height over the ground at each of its places |
+| A building has one shape of roof out of six, one material for its walls, and the same windows on all sides and floors. A roof in two steps, a round tower on a corner and a shop at the foot of a house cannot be told | More shapes, and an own style for a stretch of floors |
+| A yard can be cut into a building, and no hole into a patch of cover. A lake with an island is told as an island over a lake | A patch may give the lines round its holes |
+| No recipe can place a tree, a lamp or a car, and none can say that a wood is dense or old | A rule of cover sets them down, from what grows there and how densely. A record for each only where one is known |
 
 ## To be closed in part 1c, before the contract is frozen
 
@@ -39,8 +42,11 @@ Six of the ten kinds cannot be used yet: ground, a prop, a swarm, a cloud, a cli
 | A thing cannot become an older one, or one that comes later. A town that was taken into an older town is refused first for having no record of descent, and then for having one. A temple that burned down cannot name the one that was built in its place 46 years later | Ask for a record of descent only where the heir starts later. Let an heir start after the end |
 | What meets in a happening need not meet. The striker of the first tiny world ends 2.89 × 10¹¹ m from the planet that it strikes. With its moon chosen in a picture 10,000 km wide, going back over that date moves the picture by 28,800 of its widths | What a happening begins or ends lies where it takes place, at that date. The message gives the `zero` that brings an orbit there. The striker gets an orbit that meets its planet |
 | One date stands in several recipes, and none can lean on another. A collision stands in four of them. Where three are corrected, nothing says that the fourth is wrong | A recipe may give a date as so long after another one, or as a tick of the clock of a happening |
-| No thing can carry a flow of time of its own, and the owner asks for one in each (R41). Time then runs at one pace from the Bang on, so either the first instants or the ages after them are lost | A thing may hold a list of dates with a pace at each. Between two of them the pace changes by equal shares ([D-0091](decisions/0091-how-moving-feels.md)) |
-| Nobody can stand inside the first nanosecond after the Bang. The design says that a view shows the exact time inside a happening, and a view has no field for it | The date of a view may name a clock and a tick |
+| Nobody can stand inside the first nanosecond after the Bang. The design says that a view shows the exact time inside a happening, and a view has no field for it. A flow of time cannot begin there either | The date of a view, and of a step of a flow, may name a clock and a tick |
+| A new thing between two others hides the inner one from whoever stands beside it (R45). A picture shows what lies beside its way by the outside alone. So once an arm of the galaxy lies between the galaxy and a star, the star and its light are gone from the pictures of its neighbours outside the arm | What lies beside the way opens as what lies on it does: where it is large in the picture. And the outside of a thing names the lamps in it, so that their light is never lost. Decision note D-0028 is to say how |
+| No piece of the library can say where it suits. A house, a tree or a boat is shown only where a recipe names it, so every street of the world would have to be told house by house (R46) | A piece names the climates, the ways of building, the uses, the materials and the years that it suits. The ground says what goes for a place, in layers with dates. One rule draws from what suits, by the id of the thing and the date at which it began ([D-0029](decisions/0029-the-laws-are-authored-once.md)) |
+| No rule says where typical things may stand. So a tree can grow on a road, and a house can stand in a river | A piece also names the cover that it stands on. The same rule reads that cover |
+| Nothing changes by rule between two dates that are known. A wood that grows back after a fire needs a record for each of its trees | A cover may name a law and its numbers, such as how fast it fills up again. The law gives its answer directly from the date |
 | A thing may be without a name for a while, or have two in one language at once, and nothing is said. A wrong sign before a year does the same | A recipe says where no name is known. Of two at once, the first in the list is shown |
 | Two accounts cannot stand side by side. A second recipe for one thing is refused, and a thing of another account shows beside the first, at the same place | An id counts once in each account, and a release shows one account |
 | A licence is free words. So the cook cannot refuse a mix that the licences forbid, as the design says | A licence is one of a list, which says what each allows. The answer to N4 in [open-questions.md](open-questions.md) comes first |
@@ -48,13 +54,13 @@ Six of the ten kinds cannot be used yet: ground, a prop, a swarm, a cloud, a cli
 | Ice that grows can never be gone, or split in two, because every key needs as many outlines as the first | An outline may begin and end at a key |
 | An orbit is one circle at one speed for ever. A place, a turn and a rank are the same at every date. So there is no comet, no ship under way, no moon that drifts off, and no day that was once shorter | Each may have keys with dates, as a ball has phases. An orbit may be an ellipse |
 | A thing has one parent for its whole life. So a probe cannot leave the Earth and arrive at Saturn, a moon cannot be caught by a planet, and a stone cannot fall from the sky. OpenSpace moves a spacecraft from one parent to the next ([review/openspace.md](review/openspace.md)) | A thing may give its parent by date, as a list of stretches with a place in each. Where two stretches meet, both give the same place at that tick, and the check holds them to it |
-| Only a ball has a size that changes with the date. Our part of the universe is no ball, so it cannot be told as growing | A thing may give its reach by date |
 | A happening lies at a thing, at one place on the ground, or everywhere, and a line lies on the ground. So no recipe can give a plague over a region, or the way of a probe through space | A happening may have an outline, and a line may go through space |
 | No record says that something was corrected, removed or withdrawn. Gate 21 asks for it in milestone 2, when the contract is already frozen | A record with the id, the release and the reason |
 | No record holds a template, although authors are to think in templates | A record that names the template, its version and what the author filled in |
 | A view cannot hold a filter on a set of data, or a look for a layer. Lines cannot be shown only when asked, as a layer can. A window cannot say that a person asked for less motion | A field for each |
 | All that lies directly in a thing is one page for all dates. 128 KiB holds about 290 outsides as JSON, and a planet has more towns than that | Cut it by date and by place, and sort it by the length of the lives |
-| The root of a release holds the clock of every happening, so it grows with the block. The design says that it does not | A clock lies with its happening in the index of time |
 | Where a list may name a thing once, the check holds each entry against all those before it. With 32,000 entries that took 7 s on a machine in the cloud | It keeps a table of the names that it has seen |
 | Two honest dates can be refused. A tower that started in 1889 did not open on 31 March of that year, because a bare year counts as its middle | Where the doubts of two dates overlap, the message shows the form that says it: `{ from: 1889, to: 1890, best: 1889-03-31 }` |
+| A link with a malformed date is answered with "Give a record with day and nanoseconds" | The message says what a date in a link looks like |
+| With more than some 100,000 faults in one file, the check breaks down and tells none of them | It gathers them one after another |
 | Some messages lead astray. `753 BC`, `66 Ma`, `-13,787,000,000` and `present` are all answered with "Write the year first". `1904-05`, meant as two years, passes as the month of May | The message says what to write in place of each. The small stranger's test comes after that |

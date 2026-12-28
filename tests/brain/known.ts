@@ -15,14 +15,17 @@ import type { MapLayer, MapOnGlobe } from '../../contract/parts.ts';
 import { NO_PLATE } from '../../contract/places.ts';
 import type { Thing } from '../../contract/things.ts';
 import { TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
-import type { ExactDate } from '../../contract/time/dates.ts';
+import { type MapPiece, piecesOver } from '../../contract/tiles-by-date.ts';
+import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
+import { zoomTo } from '../../engine/brain/moves.ts';
 import { goTo, type Moved, withPlate } from '../../engine/brain/time.ts';
-import type { Known } from '../../engine/plan/known.ts';
+import type { Known, PageOfThings } from '../../engine/plan/known.ts';
 import type { Need, Plan } from '../../engine/plan/plan.ts';
 import { aboutAt } from '../oracles/about.ts';
 import { largestRadius, placeOnGround } from '../oracles/ground.ts';
+import { furthestByShare, largestSize } from '../oracles/growth.ts';
 import { plateUnder } from '../oracles/plates.ts';
 import { side } from '../oracles/sides.ts';
 
@@ -87,6 +90,76 @@ export function finelyMapped(world: World, times = 60): World {
   return { ...world, parts };
 }
 
+/**
+ * The same block with every map cut by date wherever a layer has a key, so that no page speaks of two of them unless it
+ * lies further down. A page for a piece tells each cut that serves on a date of the piece. Where the last of them goes
+ * over into the next one, it tells that as well, for its first instant.
+ */
+export function cutByDate(block: Block): Block {
+  const cutMap = (of: Id, map: MapOutside): MapOutside => {
+    const recipe = block.world.parts.find((part) => part.of === of && part.name === map.name) as MapOnGlobe;
+    const start = (map.life ?? thingIn(block.world, of).life).start.date;
+    const later = recipe.layers.flatMap((layer) => datesOf(layer, start)).sort(compareDates);
+    const starts = [start, ...later].filter((date, at, all) => {
+      return at === 0 || compareDates(all.slice(0, at).reduce(latest), date) < 0;
+    });
+    return {
+      ...map,
+      pieces: { starts, together: Array.from({ length: 24 }, (_, level) => 2 ** (level % 3)) },
+    };
+  };
+  const cut = (outside: Outside) => {
+    return { ...outside, maps: outside.maps.map((map) => cutMap(outside.id, map)) };
+  };
+  const things = [...block.things].map(([id, { way, standIns }]): [Id, ThingEntry] => {
+    return [id, { way: way.map(cut), standIns: standIns.map(cut) }];
+  });
+  const outsides = [...block.outsides].map(([page, children]): [PageName, Child[]] => {
+    return [page, children.map((child) => ({ ...child, outside: cut(child.outside) }))];
+  });
+  const maps = things.flatMap(([, { way }]) =>
+    way.flatMap(({ id, maps }) => maps.map((map) => ({ id, map }))),
+  );
+  const pages = new Map<string, readonly TileEntry[]>();
+  return {
+    world: block.world,
+    things: new Map(things),
+    outsides: new Map(outsides),
+    tilesIn({ piece, ...address }) {
+      const key = wordOf({ ...address, ...(piece !== undefined && { piece }) });
+      const found = maps.find(({ id, map }) => id === address.of && map.name === address.part);
+      if (!found || piece === undefined) throw new Error('A map that is cut by date is asked for a piece.');
+      const made =
+        pages.get(key) ??
+        block.tilesIn(address).map((entry) => {
+          return inPiece(entry, piecesOver(found.map, address.tile as Tile)[piece] ?? {});
+        });
+      pages.set(key, made);
+      return made;
+    },
+  };
+}
+
+function latest(one: ExactDate, other: ExactDate): ExactDate {
+  return compareDates(one, other) < 0 ? other : one;
+}
+
+/** What an entry says in a page for one piece of the dates. */
+function inPiece({ cuts, end, ...rest }: TileEntry, { from, to }: MapPiece): TileEntry {
+  const endOf = (at: number) => cuts[at + 1]?.from ?? end;
+  const serving = cuts.flatMap((cut, at) => {
+    const isOver = from && compareDates(endOf(at), from) <= 0;
+    return isOver || (to && compareDates(cut.from, to) >= 0) ? [] : [at];
+  });
+  const last = serving.at(-1) ?? 0;
+  const next = cuts[last + 1];
+  const told = serving.map((at) => cuts[at] as TileEntry['cuts'][number]);
+  if (!cuts[last]?.blends || !next) return { ...rest, cuts: told, end: endOf(last) };
+  const { blends: _, ...then } = next;
+  const tick = { day: next.from.day, nanoseconds: next.from.nanoseconds + 1 };
+  return { ...rest, cuts: [...told, then], end: tick };
+}
+
 /** What is held of a block. Without a list of pages, all of it is. */
 export interface Held {
   readonly pages: ReadonlySet<PageName>;
@@ -101,27 +174,44 @@ export function knownIn({ world, things, outsides, tilesIn }: Block, held?: Held
     // The root of the release holds the thing of the first view, and is always held.
     return id === firstView.chosen || has({ release, holds: 'thing', of: id }) ? things.get(id) : undefined;
   };
+  /** A thing from outside, out of the first page that holds it, and that page. */
+  const outsideOn = (id: Id): { outside: Outside; page: PageOfThings } | undefined => {
+    for (const { id: other } of world.things) {
+      const { way = [], standIns = [] } = entryOf(other) ?? {};
+      const outside = [...way, ...standIns].find((outside) => outside.id === id);
+      const isRoot = other === firstView.chosen;
+      const directory: PageAddress = isRoot
+        ? { release, holds: 'root' }
+        : { release, holds: 'thing', of: other };
+      if (outside) return { outside, page: { directory } };
+    }
+    for (const [inside, children] of outsides) {
+      const found = isHeld(inside) && children.find(({ outside }) => outside.id === id);
+      if (found) return { outside: found.outside, page: { outsides: inside } };
+    }
+    return undefined;
+  };
   return {
     release: world.release,
     thing: (id) =>
       entryOf(id) ?? (held === undefined || has({ release, holds: 'thing', of: id }) ? 'none' : undefined),
-    outside(id) {
-      for (const { id: other } of world.things) {
-        const { way = [], standIns = [] } = entryOf(other) ?? {};
-        const found = [...way, ...standIns].find((outside) => outside.id === id);
-        if (found) return found;
-      }
-      for (const [page, children] of outsides) {
-        const found = isHeld(page) && children.find(({ outside }) => outside.id === id);
-        if (found) return found.outside;
-      }
-      return undefined;
-    },
+    outside: (id) => outsideOn(id)?.outside,
+    outsideFrom: (id) => outsideOn(id)?.page,
     children: (inside) => (isHeld(inside) ? outsides.get(inside) : undefined),
-    tiles(of, map, over) {
-      const address: PageAddress = { release, holds: 'tiles', of, part: map, tile: over };
+    tiles(of, map, over, piece) {
+      const address: PageAddress = {
+        release,
+        holds: 'tiles',
+        of,
+        part: map,
+        tile: over,
+        ...(piece !== undefined && { piece }),
+      };
       return has(address) ? tilesIn(address) : undefined;
     },
+    // Nothing stands on the ground of these worlds.
+    lives: () => 'none',
+    stays: () => undefined,
     isHeld,
   };
 }
@@ -132,15 +222,20 @@ export function withAll(held: Held, needs: readonly Need[]): Held {
   const directory = new Set(held.directory);
   for (const need of needs) {
     if ('directory' in need) directory.add(wordOf(need.directory));
-    else pages.add('tile' in need ? need.tile : need.outsides);
+    else pages.add(nameOf(need));
   }
   return { pages, directory };
 }
 
 /** Whether a page is held. */
 export function isIn({ pages, directory }: Held, page: Need): boolean {
-  if ('directory' in page) return directory.has(wordOf(page.directory));
-  return pages.has('tile' in page ? page.tile : page.outsides);
+  return 'directory' in page ? directory.has(wordOf(page.directory)) : pages.has(nameOf(page));
+}
+
+/** The name of a page of content. */
+function nameOf(need: Exclude<Need, { readonly directory: PageAddress }>): PageName {
+  if ('outsides' in need) return need.outsides;
+  return 'stays' in need ? need.stays : need.tile;
 }
 
 export const NOTHING_HELD: Held = { pages: new Set(), directory: new Set() };
@@ -148,6 +243,16 @@ export const NOTHING_HELD: Held = { pages: new Set(), directory: new Set() };
 /** What a picture rests on, and nothing else. */
 export function heldBy({ restsOn: { pages, directory } }: Plan): Held {
   return { pages: new Set(pages), directory: new Set(directory.map(wordOf)) };
+}
+
+/** How many levels the worst place in a picture lies behind it, where 99 stands for a tile that shows nothing yet. */
+export function furthestBehind({ globes }: Plan): number {
+  const behind = globes
+    .flatMap(({ layers }) => layers)
+    .flatMap(({ level, tiles }) => {
+      return tiles.map(({ shown, over }) => (shown ? level - (over?.level ?? level) : 99));
+    });
+  return Math.max(0, ...behind);
 }
 
 /**
@@ -162,13 +267,24 @@ export function withoutOthers(known: Known, world: World, { chosen, kept, date }
     ...known,
     thing: (id) => (named.includes(id) ? known.thing(id) : undefined),
     children: (inside) => (insides.has(inside) ? known.children(inside) : undefined),
-    tiles: (of, map, over) => (open.has(of) ? known.tiles(of, map, over) : undefined),
+    tiles: (of, map, over, piece) => (open.has(of) ? known.tiles(of, map, over, piece) : undefined),
   };
+}
+
+/** What a move makes of a view while every page is here that it needs. It gives nothing only where one is missing. */
+export function made<Made>(move: Made | undefined): Made {
+  if (move === undefined) throw new Error('A move gave nothing, though the pages that it needs are here.');
+  return move;
+}
+
+/** Another width, with every page here that the zoom needs. */
+export function widthTo(known: Known, view: View, width: number): View {
+  return made(zoomTo(known, view, width));
 }
 
 /** Another date, with the plate under a place that the pin takes up known at once. */
 export function dateTo(known: Known, world: World, view: View, date: ExactDate): View {
-  return answered(known, world, goTo(known, view, date));
+  return answered(known, world, made(goTo(known, view, date)));
 }
 
 /** A view after the date has moved, once the pages of the map have said which plate lies under the place of its pin. */
@@ -213,7 +329,8 @@ function kinOf(world: World, id: Id, seen = new Set<Id>()): Set<Id> {
 }
 
 function outsideOf(world: World, thing: Thing): Outside {
-  const { id, names, life, parent, place, frame, material, state, becomes, rank } = thing;
+  const { id, names, life, parent, place, frame, material, state, becomes, rank, flow } = thing;
+  const { reach: growth } = thing;
   const cameFrom = world.descents.filter(({ of }) => of === id).flatMap(({ from }) => from);
   const body = world.parts.find((part) => part.kind === 'body' && part.of === id);
   const reach = reachOf(world, id);
@@ -235,22 +352,29 @@ function outsideOf(world: World, thing: Thing): Outside {
     ...(material !== undefined && { material }),
     ...(state !== undefined && { state }),
     ...(becomes !== undefined && { becomes }),
+    ...(flow && { flow }),
     ...(cameFrom.length > 0 && { cameFrom }),
     ...(body?.kind === 'body' && { body: { phases: body.phases, ...(body.life && { life: body.life }) } }),
     ...(!body && reach > 0 && { reach }),
+    ...(growth && growth.sizes.length > 1 && { growth }),
     ...(track && { track: { look: track.look, ...(lines?.life && { life: lines.life }) } }),
     ...(hasChildren && { inside: nameFrom(world.release.name, 'inside', id) }),
   };
 }
 
-/** How far everything that lies in a thing in space lies from its middle at most, in metres. */
+/**
+ * How far a thing ever reaches from its middle, in metres, as its recipe says. Where that gives no size, it is as far as
+ * everything that lies in it in space lies at most.
+ */
 export function reachOf(world: World, id: Id): number {
+  if (thingIn(world, id).reach) return largestSize(world, id);
   const inIt = world.things.filter((thing) => thing.parent === id && !placeOnGround(world, thing.id));
   const reaches = inIt.map(({ id, place }) => {
     const distance = place && 'orbit' in place ? place.orbit.radius : 0;
     const point = place && 'point' in place ? Math.hypot(...place.point) : 0;
     const ball = world.parts.flatMap((part) => (part.kind === 'body' && part.of === id ? part.phases : []));
-    return distance + point + Math.max(...ball.map(({ radius }) => radius), reachOf(world, id));
+    const lies = distance + point + furthestByShare(world, id);
+    return lies + Math.max(...ball.map(({ radius }) => radius), reachOf(world, id));
   });
   return Math.max(0, ...reaches);
 }
@@ -312,7 +436,11 @@ function entriesIn(map: MapOnGlobe, { maps, life }: Outside, over: Tile): TileEn
 function entriesOf(map: MapOnGlobe, sheet: Sheet, tile: Tile, start: ExactDate): TileEntry[] {
   const lot = lotOf(map, sheet, tile);
   const { layer, plate } = sheet;
-  const all = lot === 'pages' ? datesOf(layer, start) : [start];
+  const keys = datesOf(layer, start);
+  const all = lot === 'pages' ? keys : keys.slice(0, 1);
+  // Before the first key of a layer, its tiles are there and show nothing.
+  const isLate = compareDates(start, all[0] ?? start) < 0;
+  const before = isLate ? [{ from: start, nothing: true } as const] : [];
   const entries = Array.from({ length: LEVELS_IN_TIME }, (_, halved): TileEntry => {
     const dates = all.filter((_, at) => at === 0 || (all.length - at) % 2 ** halved === 0);
     const cuts = cutsAt(dates, layer, (from) => {
@@ -324,7 +452,7 @@ function entriesOf(map: MapOnGlobe, sheet: Sheet, tile: Tile, start: ExactDate):
       ...(plate !== undefined && { plate }),
       tile,
       halved,
-      cuts,
+      cuts: [...before, ...cuts],
       end: AFTER_ALL,
     };
   });

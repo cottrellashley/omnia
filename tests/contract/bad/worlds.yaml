@@ -507,6 +507,76 @@ layers: [{ name: land, look: land, change: jumps, keys: [{ shapes: [] }] }]
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
+# Steps of a flow that count at no date of a thing which is there from 1000 to 1200
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1000, end: 1200 }
+parent: block:good/all
+rank: 1
+flow:
+  - { date: 800, pace: 1 day } # says: This counts for nothing: the thing starts on 1000-07-02 12:00:00, and by then the next one has taken over. Correct the dates, or take this out.
+  - { date: 900, pace: 2 days }
+  - { after: 100 years, pace: 3 days }
+  - { date: 1300, pace: 4 days }
+  - { date: 1400, pace: 5 days } # says: This counts for nothing: the thing ends on 1200-07-02 00:00:00, and this comes later. Correct the dates, or take this out.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A step of a flow that nobody comes to, because the present lies before it. The one before it is on the way there
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1900 }
+parent: block:good/all
+rank: 1
+flow:
+  - { pace: 1 day }
+  - { after: 100 years, pace: 2 days }
+  - { after: 200 years, pace: 3 days } # says: This counts for nothing: the release ends on 1950-01-01 12:00:00, and this comes later. Correct the dates, or take this out.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Steps of a flow without which time would run just as fast: one amid three alike, and one halfway from 1 day to 3 days
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1000 }
+parent: block:good/all
+rank: 1
+flow:
+  - { pace: 10 days }
+  - { after: 100 years, pace: 1 day }
+  - { after: 150 years, pace: 1 day } # says: This changes nothing: without it, time would run as fast at this date. Give another pace, or take this out.
+  - { after: 200 years, pace: 1 day }
+  - { after: 250 years, pace: 2 days } # says: This changes nothing: without it, time would run as fast at this date. Give another pace, or take this out.
+  - { after: 300 years, pace: 3 days }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A flow that begins and ends with two steps alike. The pace stays as it is before the first step and after the last
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1000 }
+parent: block:good/all
+rank: 1
+flow:
+  - { pace: 1 day } # says: This changes nothing: without it, time would run as fast at this date. Give another pace, or take this out.
+  - { after: 100 years, pace: 1 day }
+  - { after: 200 years, pace: 5 days }
+  - { after: 300 years, pace: 5 days } # says: This changes nothing: without it, time would run as fast at this date. Give another pace, or take this out.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A flow of one pace all along. One step says that, so the first of the two can stay
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1000 }
+parent: block:good/all
+rank: 1
+flow:
+  - { pace: 1 day }
+  - { after: 100 years, pace: 1 day } # says: This changes nothing: without it, time would run as fast at this date. Give another pace, or take this out.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
 # A map that is finer than its globe can be cut
 part: map on a globe
 name: second map
@@ -522,4 +592,109 @@ name: second map
 of: block:good/ball
 detail: 1e12 # says: This is wider than the whole globe, which is 10,000,000 metres across. Give the size of the smallest thing that the map shows.
 layers: [{ name: sea, look: sea, change: jumps, keys: [{ shapes: [] }] }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A thing in steps, and two of its sizes that it never has
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1000, end: 1200 }
+parent: block:good/all
+reach:
+  grows: in steps
+  sizes:
+    - { date: 800, metres: 1 } # says: This counts for nothing: this thing starts on 1000-07-02 12:00:00, and by then the next one has taken over. Correct the dates, or take this out.
+    - { date: 900, metres: 2 }
+    - { date: 1300, metres: 3 } # says: This counts for nothing: this thing ends on 1200-07-02 00:00:00, and this comes later. Correct the dates, or take this out.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A thing that grows evenly. The first of its sizes after the end is still needed
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1000, end: 1200 }
+parent: block:good/all
+reach:
+  grows: evenly
+  sizes:
+    - { date: 800, metres: 1 } # says: This counts for nothing: this thing starts on 1000-07-02 12:00:00, and by then the next one has taken over. Correct the dates, or take this out.
+    - { date: 900, metres: 2 }
+    - { date: 1300, metres: 3 }
+    - { date: 1400, metres: 4 } # says: This counts for nothing: this thing ends on 1200-07-02 00:00:00, and this comes later. Correct the dates, or take this out.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A thing that grows with its age, from the date on which it starts
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1000 }
+parent: block:good/all
+reach:
+  grows: with its age
+  sizes:
+    - { date: 1000, metres: 1 } # says: This thing starts on 1000-07-02 12:00:00, and what grows with its age has a size to grow from only after that. Give this size a later date.
+    - { date: 1300, metres: 2 }
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A share of a thing that does not say how far it reaches
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+place: { share: [0, 0.5, 0] } # says: "block:good/all" gives no "reach", so this place would depend on what else is in the world. Give "block:good/all" a "reach", or give this a "point" in metres.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A share of a ball
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/ball
+place: { share: [0, 0.5, 0] } # says: "block:good/ball" is a ball, and a place in it is no share of its size. Give a "point" in metres.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A place in a cloud that draws together, and for some time reaches less far than that
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1000, end: 1300 }
+parent: block:good/cloud
+place: { point: [3000, 0, 4000] } # says: This lies 5,000 m from the middle of "block:good/cloud", which reaches only 1,000 m on 1200-07-02 00:00:00. Correct one of the two.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# An orbit in it that comes too early. Later there is room
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1250, end: 1500 }
+parent: block:good/cloud
+place: { orbit: { radius: 3000, period: 1 day, zero: 1900 } } # says: This lies 3,000 m from the middle of "block:good/cloud", which reaches only 2,000 m on 1250-07-02 12:00:00. Correct one of the two.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A place that is left outside in the last years of the thing that lies there
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 900, end: 1150 }
+parent: block:good/cloud
+place: { point: [-1e5, 0, 0] } # says: This lies 100 km from the middle of "block:good/cloud", which reaches only 72.36 km on 1150-07-02 11:59:59.999999999. Correct one of the two.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A place that lies outside by so little that a message has to tell seven digits
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1199, end: 1201 }
+parent: block:good/cloud
+place: { point: [0, 1000.001, 0] } # says: This lies 1,000.001 m from the middle of "block:good/cloud", which reaches only 1,000 m on 1200-07-02 00:00:00. Correct one of the two.
+rank: 1
 evidence: [{ source: block:good/source, sure: made up }]

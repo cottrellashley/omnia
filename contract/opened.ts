@@ -24,8 +24,24 @@ export function openedIn(view: View, release: Omit<Release, 'clocks'>): Reading<
 /**
  * What is wrong with a view, as far as the way to its thing can tell. That is the outside of each thing on it, from the
  * root of the tree down to the chosen one. The way is empty where the release has no page for that thing.
+ *
+ * A view that keeps another thing in detail since a click names two things. So the way to that one is asked for as well.
  */
-export function faultsOnWay(view: View, way: readonly Outside[]): readonly Fault[] {
+export function faultsOnWay(
+  view: View,
+  way: readonly Outside[],
+  wayToKept: readonly Outside[] = [],
+): readonly Fault[] {
+  return [...faultsOfChosen(view, way), ...faultsOfKept(view, wayToKept)];
+}
+
+function faultsOfKept({ kept }: View, way: readonly Outside[]): readonly Fault[] {
+  if (!kept || way.some(({ id }) => id === kept.thing)) return [];
+  const said = `This release holds no "${kept.thing}", which a click is said to have kept in detail. Correct the id, or leave out what is kept.`;
+  return [{ path: ['kept', 'thing'], said }];
+}
+
+function faultsOfChosen(view: View, way: readonly Outside[]): readonly Fault[] {
   const outsides = new Map(way.map((outside) => [outside.id, outside]));
   if (!outsides.has(view.chosen)) {
     const said = `This release holds no "${view.chosen}". Correct the id, or choose another thing.`;

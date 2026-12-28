@@ -2,7 +2,8 @@ import type { CoverEntry, ThingEntry } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Outside } from '../../contract/outside.ts';
 import { NO_PLATE } from '../../contract/places.ts';
-import type { ExactDate } from '../../contract/time/dates.ts';
+import type { MapPieces } from '../../contract/tiles-by-date.ts';
+import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import type { Block } from '../block.ts';
 import type { Directory } from '../directory/reader.ts';
 import { thingEntry } from '../directory/things.ts';
@@ -10,7 +11,7 @@ import { type MapToCut, mapsToCut } from '../map/sheets.ts';
 import { outlinesIn } from '../outside/outlines.ts';
 import { naming, outsideOf, type PagesNamed } from '../outside/outside.ts';
 import { type Area, coverOf, holesIn, sharedBy } from './areas.ts';
-import { filledFor, type Promised, promisedFor, wholeOf } from './promises.ts';
+import { filledFor, type Promised, picturesFrom, promisedFor, wholeOf } from './promises.ts';
 import { faultsInTiles, type TileFault } from './tiles.ts';
 
 /*
@@ -30,14 +31,18 @@ export interface Hole extends Area {
 
 export async function holesInCover(block: Block, directory: Directory): Promise<Hole[]> {
   const holes: Hole[] = [];
-  const dues = new Map(block.things.map((id) => [id, dueOf(block, id)]));
+  const dues = new Map<Id, Due>();
+  for (const id of block.things) dues.set(id, dueOf(block, id, await piecesTold(directory, id)));
   for (const thing of block.things) {
     holes.push(
       ...(await holesInWay(block, directory, thing, dues)),
       ...(await holesInClaims(block, directory, thing)),
     );
   }
-  for (const map of mapsToCut(block)) holes.push(...(await holesInMap(block, directory, map)));
+  for (const map of mapsToCut(block)) {
+    const pieces = dues.get(map.map.of)?.pieces.get(map.map.name);
+    holes.push(...(await holesInMap(block, directory, map, pieces)));
+  }
   return holes;
 }
 
@@ -82,9 +87,18 @@ interface Due {
   readonly hasInside: boolean;
   /** The dates on which the pages with the outlines of each of its maps begin, for the maps that have any. */
   readonly outlines: ReadonlyMap<string, readonly ExactDate[]>;
+  /** How the lists of the tiles of its maps are cut by date. Its own page says so, and every other has to say the same. */
+  readonly pieces: ReadonlyMap<string, MapPieces>;
 }
 
-function dueOf(block: Block, id: Id): Due {
+/** How the page of a thing says that the lists of the tiles of its maps are cut by date, by the names of the maps. */
+export async function piecesTold(directory: Directory, id: Id): Promise<ReadonlyMap<string, MapPieces>> {
+  const { value } = await directory.read({ holds: 'thing', of: id });
+  const maps = value?.[0]?.way.at(-1)?.maps ?? [];
+  return new Map(maps.flatMap(({ name, pieces }) => (pieces ? [[name, pieces] as const] : [])));
+}
+
+function dueOf(block: Block, id: Id, pieces: Due['pieces']): Due {
   const outlines = block.maps(id).flatMap((map) => {
     const pages = outlinesIn(block, map);
     return pages.length === 0 ? [] : [[map.name, pages.map(({ from }) => from)] as const];
@@ -93,6 +107,7 @@ function dueOf(block: Block, id: Id): Due {
     outside: outsideOf(block, id),
     hasInside: block.children(id).length > 0,
     outlines: new Map(outlines),
+    pieces,
   };
 }
 
@@ -101,12 +116,12 @@ function dueOf(block: Block, id: Id): Due {
  * is asked elsewhere, and so is whether all that stands on the ground is told of. Where it names none at all, that is
  * told apart.
  */
-function pagesNamedIn({ outlines }: Due, held: Outside | undefined): PagesNamed {
+function pagesNamedIn({ outlines, pieces }: Due, held: Outside | undefined): PagesNamed {
   const named = [...outlines].flatMap(([map, starts]) => {
     const pages = held?.maps.find(({ name }) => name === map)?.outlines;
     return pages ? [[map, starts.map((from, at) => ({ from, page: pages[at]?.page ?? '' }))] as const] : [];
   });
-  return { inside: held?.inside, outlines: new Map(named), lives: held?.lives };
+  return { inside: held?.inside, outlines: new Map(named), pieces, lives: held?.lives };
 }
 
 /** What a thing has, and what its outside names no page for. Nobody could ever ask for that. */
@@ -160,18 +175,32 @@ function untrueIn(
 }
 
 /** The faults in the tiles of a map, as the dates and the widths at which somebody would see them. */
-async function holesInMap(block: Block, directory: Directory, cut: MapToCut): Promise<Hole[]> {
-  const { map } = cut;
-  const pictures = promisedFor(block, map.of).filter(({ tiles }) => {
-    return tiles?.of === map.of && tiles.map === map.name;
-  });
-  const faults = await faultsInTiles(directory, cut);
+async function holesInMap(
+  block: Block,
+  directory: Directory,
+  cut: MapToCut,
+  pieces: MapPieces | undefined,
+): Promise<Hole[]> {
+  const { map, lasts } = cut;
+  if (pieces && !areInOrder(pieces, lasts.from)) {
+    const said = `The dates on which the pieces of the map "${map.name}" begin are not in order from its start.`;
+    return [{ thing: map.of, ...wholeOf(block, map.of), said }];
+  }
+  const pictures = picturesFrom(block, map);
+  const faults = await faultsInTiles(directory, cut, { ...(pieces && { pieces }) });
   const alike = Map.groupBy(faults, ({ sheet, tile, dates, said }) => {
     return JSON.stringify([sheet.layer.name, sheet.carrier, tile.level, dates, said]);
   });
   return [...alike.values()].flatMap((faults) =>
     seenIn(pictures, faults).map((hole) => ({ thing: map.of, ...hole })),
   );
+}
+
+/** Whether the dates on which some pieces begin go from the start of their map on. Else no search would find a piece. */
+function areInOrder({ starts }: MapPieces, start: ExactDate): boolean {
+  const [first] = starts;
+  if (!first || compareDates(first, start) !== 0) return false;
+  return starts.every((date, at) => at === 0 || compareDates(starts[at - 1] as ExactDate, date) < 0);
 }
 
 /** Where one fault, on however many tiles of a level, would be seen. */

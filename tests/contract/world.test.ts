@@ -50,7 +50,7 @@ describe.for(WORLDS)('tiny world %s', (name) => {
 });
 
 test('a release names each layer that is shown only when asked, and names it once', () => {
-  expect(WORLDS.map((name) => tinyWorld(name).release.layers)).toEqual([['borders'], []]);
+  expect(WORLDS.map((name) => tinyWorld(name).release.layers)).toEqual([['borders'], ['ลาน']]);
   const [borders, dust] = ['borders', 'dust'].map((name) => {
     return `{ name: ${name}, look: border, shown: when asked, change: jumps, keys: [{ shapes: [] }] }`;
   });
@@ -122,6 +122,30 @@ test('the root of a world lies in nothing', () => {
       path: 'far.yaml',
       line: 7,
       said: 'This is the root of the tree, and lies in nothing. Leave its "place" out.',
+    },
+  ]);
+});
+
+test('a ball says in its phases how large it is, and nowhere else', () => {
+  const text = `
+thing: block:one/stone
+names: [{ name: The stone, language: en }]
+life: { start: 1200 }
+parent: block:one/system
+reach: 5
+rank: 1
+evidence: [{ source: block:one/made-up, sure: made up }]
+---
+part: body
+of: block:one/stone
+phases: [{ radius: 5, look: rock, material: rock }]
+evidence: [{ source: block:one/made-up, sure: made up }]
+`;
+  expect(readWorld([...filesOf('one'), { path: 'stone.yaml', text }]).faults).toEqual([
+    {
+      path: 'stone.yaml',
+      line: 6,
+      said: 'This is a ball, and its phases say how large it is. Leave "reach" out.',
     },
   ]);
 });

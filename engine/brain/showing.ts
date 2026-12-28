@@ -1,6 +1,7 @@
 import type { Outside } from '../../contract/outside.ts';
 import type { Pair } from '../../contract/places.ts';
 import type { Away, View } from '../../contract/view.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
 import { type Fixed, fixedAlong, groundAxes } from './fixed.ts';
 import { carriedBy, carry } from './over.ts';
@@ -8,6 +9,7 @@ import { lookingAmongStars, plateOfPair, type Stand, standOf } from './stand.ts'
 import { type Way, wayTo } from './tree.ts';
 import {
   type Axes,
+  asLongitude,
   eachInto,
   into,
   lengthOf,
@@ -17,11 +19,13 @@ import {
   outOf,
   plus,
   rightOfTop,
+  shorterWay,
   sideFrom,
   times,
   turnedLeft,
   type Vector,
 } from './vectors.ts';
+import { leftOver } from './widths.ts';
 
 /* What a view has to hold so that it shows a picture as that stands: the pairs of angles, and what is left over. */
 
@@ -108,25 +112,65 @@ export function released({ pin: { rides: _, ...pin }, ...view }: View): View {
   return { ...view, pin: { ...pin, follows: 'body' } };
 }
 
-/** A view that shows a picture as it stands, whatever it is on its way to. Its pairs of angles are set already. */
-export function withLeft(known: Known, { away: _, ...view }: View, picture: Stand): View {
-  const away = leftIn(known, view, picture);
+/**
+ * A view that shows a picture as it stands, whatever it is on its way to. Its pairs of angles are set already. All of what
+ * is left over counts at the width of the view, or at another one that is given.
+ */
+export function withLeft(known: Known, { away: _, ...view }: View, picture: Stand, since = view.width): View {
+  const away = leftIn(known, view, picture, since);
   return away ? { ...view, away } : view;
 }
 
-/** How a picture differs from the one that a view is on its way to, where it does. The view has its sides already. */
-function leftIn(known: Known, view: View, picture: Stand): Away | undefined {
+/**
+ * How a picture differs from the one that a view is on its way to, where it does. The view has its sides already. Where
+ * all of that counts at another width, only a share of it does here. So it is divided by that share.
+ */
+function leftIn(known: Known, view: View, picture: Stand, since: number): Away | undefined {
   const { away: _, ...bare } = view;
   const { width } = view;
-  // The picture that the view gives while the eye has not set off yet over the ground, and the one that it goes to.
-  const since: Away = { since: width, by: NO_WAY, turned: 0 };
-  const [aim, last] = [standOf(known, { ...bare, away: since }), standOf(known, bare)];
+  // The picture that the view gives while nothing is left but the way over the ground, and the one that it goes to.
+  const onItsWay: Away = { since, by: NO_WAY, turned: 0 };
+  const [aim, last] = [standOf(known, { ...bare, away: onItsWay }), standOf(known, bare)];
   if (!aim || !last) return undefined;
   const by = times(1 / width, betweenMiddles(picture, aim));
   if (lengthOf(by) > FURTHEST) return undefined;
-  const turned = rightOfTop(aim.eye, picture.eye[1]) ?? 0;
-  const away = { ...since, by: withoutHairs(by), turned: isTurn(turned, by) ? turned : 0 };
+  const degrees = rightOfTop(aim.eye, picture.eye[1]) ?? 0;
+  const turned = isTurn(degrees, by) ? degrees : 0;
+  const { turn, length } = leftOver(onItsWay, width);
+  const away = { since, by: times(width / (length * since), withoutHairs(by)), turned: turned / turn };
   return isLeft(away) || hasWayToGo(aim, last, width) ? away : undefined;
+}
+
+/**
+ * A view after a drag, which shows a picture as it stands. What a click left over goes on to count from the width of that
+ * click, for as long as more than a sixteenth of it counts. So a hand that trembles while somebody zooms in holds nothing
+ * back. Where a view cannot write that down, what is left over counts anew.
+ */
+export function goingOn(known: Known, { away, width }: View, next: View, picture: Stand, side: Pair): View {
+  const { turn, length } = leftOver(away, width);
+  const from = turn > DRAG_ANEW ? settingOff(known, next, side, length) : undefined;
+  const after = from && away && withLeft(known, from, picture, away.since);
+  return after && Math.abs(after.away?.turned ?? 0) <= 180 ? after : withLeft(known, next, picture);
+}
+
+/** Once no more than this share of what a click left over still counts, a drag has it count anew. */
+const DRAG_ANEW = 1 / limits.pictures.leftOver.dragAnewAtPartOf;
+
+/**
+ * The view whose eye still has some share of its way over the ground to a thing to go, and stands over a side of that
+ * ground. Its ground pair names the place from which that way set off. The way leads no further than half round, and over
+ * no pole.
+ */
+function settingOff(known: Known, view: View, side: Pair, left: number): View | undefined {
+  const { away: _, ...bare } = view;
+  const { of, body, under: to } = standOf(known, bare)?.ground ?? {};
+  if (!of || !body || !to) return view;
+  const carried = carriedBy(of.plate, body, view.date);
+  const here = carry(side, carried, 'back');
+  const [across, high] = [shorterWay(here[0] - to[0]) / left, (here[1] - to[1]) / left];
+  if (Math.abs(across) >= 180 || Math.abs(to[1] + high) > 90) return undefined;
+  const from = carry([asLongitude(to[0] + across), to[1] + high], carried);
+  return withGroundPair(view, pairNaming(view, wayTo(known, view.chosen) ?? [], body, from));
 }
 
 function withoutHairs([right, up, nearer]: Vector): Vector {

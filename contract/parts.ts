@@ -1,10 +1,12 @@
-import { type Evidence, evidenceFor } from './evidence.ts';
+import { kelvin, watts } from './amounts.ts';
+import { type OfAnyKind, ofAnyKind, substance } from './any-part.ts';
+import { type Cloud, cloud } from './clouds.ts';
+import { type Ground, ground } from './ground.ts';
 import { type Id, id } from './names.ts';
 import { areOpposite, type Carrier, metres, NO_PLATE, type Pair, pair } from './places.ts';
 import {
   andThen,
   eachNamed,
-  type Fields,
   type Given,
   inside,
   list,
@@ -22,32 +24,23 @@ import {
 } from './reading.ts';
 import type { Terms } from './release.ts';
 import { type Outline, outline, row, wayRound } from './shapes.ts';
-import { NOTHING } from './things.ts';
+import { type Swarm, swarm } from './swarms.ts';
+import type { Tilting } from './tilt.ts';
 import { addSpan, compareDates, type Span } from './time/dates.ts';
 import type { DateWithDoubt } from './time/given.ts';
-import { date, duration, inOrder, type Life, life } from './time/life.ts';
+import { date, duration, inOrder } from './time/life.ts';
 
 /** One piece of how a thing or a happening is drawn. */
-export type Part = MapOnGlobe | Body | Lines;
-
-/** What a part says, whatever its kind. */
-interface OfAnyKind<Kind extends string> {
-  readonly kind: Kind;
-  /** The thing or the happening that it shows. */
-  readonly of: Id;
-  /** What tells it from the other parts of the same thing. Without a name of its own it goes by its kind. */
-  readonly name: string;
-  /** When it is there. Without this, it is there for as long as what it shows. */
-  readonly life?: Life;
-  /** Its look when time runs too fast to show it as it is. Without this, one is made by the rule of its kind. */
-  readonly fastLook?: string;
-  readonly evidence: readonly Evidence[];
-  readonly account: string;
-}
+export type Part = MapOnGlobe | Body | Ground | Swarm | Cloud | Lines;
 
 /** A ball, and what it goes through. A thing has no more than one, which its ground lies on. */
 export interface Body extends OfAnyKind<'body'> {
   readonly phases: readonly Phase[];
+  /**
+   * The two widths in metres between which the eye leans back over its ground: at the first it still looks straight down,
+   * and at the second it has come to the fixed tilt. Without them they follow from the radius (`tilt.ts`).
+   */
+  readonly tilt?: Tilting;
 }
 
 /** How a body is from one date until its next phase. A first phase without a date is there from the start. */
@@ -163,11 +156,11 @@ export interface Course {
 /** The ten kinds. One without a reader is known, and cannot be used yet. One with words is told in another way. */
 const KINDS: Readonly<Record<string, ((terms: Terms) => Reader<Part>) | string | undefined>> = {
   'map on a globe': mapOnGlobe,
-  ground: undefined,
+  ground,
   prop: undefined,
   body,
-  swarm: undefined,
-  cloud: undefined,
+  swarm,
+  cloud,
   lines,
   clip: undefined,
   specimen:
@@ -189,27 +182,9 @@ export function part(terms: Terms): Reader<Part> {
   };
 }
 
-function ofAnyKind<Kind extends string>(
-  kind: Kind,
-  terms: Terms,
-  ...facts: readonly string[]
-): Fields<OfAnyKind<Kind>> {
-  return {
-    kind: { field: 'part', reader: oneOf(kind) },
-    of: id,
-    name: optional(name, kind),
-    life: optional(life(terms)),
-    fastLook: optional(name),
-    evidence: evidenceFor('life', ...facts),
-    account: optional(name, terms.account),
-  };
-}
-
 function body(terms: Terms): Reader<Body> {
-  const moreThanNothing = (unit: string) =>
-    number(`a number of ${unit}, more than 0`, (amount) => amount > 0);
   return record<Body>({
-    ...ofAnyKind('body', terms, 'phases'),
+    ...ofAnyKind('body', terms, 'phases', 'tilt'),
     name: (given) => {
       if (given.value === undefined) return 'body';
       return say(
@@ -226,22 +201,18 @@ function body(terms: Terms): Reader<Body> {
           look: name,
           material: substance('Say what the ball is made of.'),
           state: optional(name),
-          light: optional(
-            record<Light>({ watts: moreThanNothing('watts'), kelvin: moreThanNothing('kelvin') }),
-          ),
+          light: optional(record<Light>({ watts, kelvin })),
           surface: optional(oneOf('stable', 'not stable'), 'stable'),
         }),
       ),
       oneAfterAnother,
     ),
-  });
-}
-
-/** What something that shows is made of. */
-function substance(advice: string): Reader<string> {
-  return andThen(name, (name, given) => {
-    if (name !== NOTHING) return name;
-    return refuse(given, `That word says that nothing is there. ${advice}`);
+    tilt: optional(
+      andThen(record<Tilting>({ from: metres, to: metres }), (widths, given) => {
+        if (widths.to < widths.from) return widths;
+        return refuse(given, 'The eye leans back on the way in. Give a "to" that is less than the "from".');
+      }),
+    ),
   });
 }
 

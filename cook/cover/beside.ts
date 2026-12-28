@@ -1,14 +1,12 @@
 import type { Id } from '../../contract/names.ts';
 import type { Block } from '../block.ts';
-import { distanceTo } from '../outside/sizes.ts';
+import { distancesTo, type HowFar } from '../outside/sizes.ts';
 
 /** Something in space, and how far it ever lies from the middle of the picture: at the least, and at the most. */
-export interface Beside {
+export interface Beside extends HowFar {
   readonly id: Id;
   /** Whether the thing that is shown lies in it. Then only its ball counts here. The rest of what is in it comes by itself. */
   readonly isRound: boolean;
-  readonly nearest: number;
-  readonly furthest: number;
 }
 
 /**
@@ -21,9 +19,9 @@ export interface Beside {
 export function* roundOf(block: Block, id: Id): Generator<Beside> {
   let [inside, middle]: [Id, Beside] = [id, { id, isRound: true, nearest: 0, furthest: 0 }];
   for (;;) {
-    const { parent, place } = block.thing(inside);
+    const { parent } = block.thing(inside);
     if (parent === undefined) return;
-    const distance = distanceTo(place);
+    const distance = distancesTo(block, inside);
     // Something that stands on the ground has all of that ground beside it.
     if (distance === undefined) {
       yield { id: parent, isRound: true, nearest: 0, furthest: Number.POSITIVE_INFINITY };
@@ -32,7 +30,7 @@ export function* roundOf(block: Block, id: Id): Generator<Beside> {
     middle = { ...beyond(middle, distance), id: parent, isRound: true };
     yield middle;
     for (const other of block.children(parent)) {
-      const far = distanceTo(block.thing(other).place);
+      const far = distancesTo(block, other);
       if (other === inside || far === undefined) continue;
       yield { ...beyond(middle, far), id: other, isRound: false };
     }
@@ -43,17 +41,16 @@ export function* roundOf(block: Block, id: Id): Generator<Beside> {
 /** What lies in space in a thing, but not in its middle. */
 export function* besideTheMiddleOf(block: Block, id: Id): Generator<Beside> {
   for (const child of block.children(id)) {
-    const distance = distanceTo(block.thing(child).place);
-    if (distance === 0) yield* besideTheMiddleOf(block, child);
-    else if (distance !== undefined)
-      yield { id: child, isRound: false, nearest: distance, furthest: distance };
+    const distance = distancesTo(block, child);
+    if (distance?.furthest === 0) yield* besideTheMiddleOf(block, child);
+    else if (distance) yield { id: child, isRound: false, ...distance };
   }
 }
 
 /** How far something lies that is so far from another, on whichever side of it. */
-function beyond({ nearest, furthest }: Pick<Beside, 'nearest' | 'furthest'>, distance: number) {
+function beyond({ nearest, furthest }: HowFar, distance: HowFar): HowFar {
   return {
-    nearest: Math.max(0, nearest - distance, distance - furthest),
-    furthest: furthest + distance,
+    nearest: Math.max(0, nearest - distance.furthest, distance.nearest - furthest),
+    furthest: furthest + distance.furthest,
   };
 }

@@ -1,17 +1,17 @@
-import type { TileEntry } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Outside } from '../../contract/outside.ts';
 import type { MapOnGlobe } from '../../contract/parts.ts';
 import type { Release } from '../../contract/release.ts';
-import type { Tile } from '../../contract/tiles.ts';
 import type { Block } from '../block.ts';
 import { claimsFor } from '../cover/claims.ts';
 import { type Made, madeFrom } from '../made.ts';
+import type { TilePageByDate } from '../map/by-date.ts';
 import { restsOf } from '../map/sheets.ts';
 import type { DirectoryPage } from '../page.ts';
 import { calledPart, calledRelease, fieldsIn } from '../pieces.ts';
 import { namesIn, timesIn } from './indexes.ts';
 import { thingEntry } from './things.ts';
+import { addressOf } from './tiles.ts';
 
 /** The outside of everything in a block, with what each was made from. */
 export type Outsides = ReadonlyMap<Id, Made<Outside>>;
@@ -69,13 +69,8 @@ function madeOfOutsides(block: Block, id: Id, outsides: Outsides) {
 }
 
 /** A page for the tiles of a map in one tile. */
-export function pageOfTiles(
-  block: Block,
-  map: MapOnGlobe,
-  { over: tile, entries }: { readonly over: Tile; readonly entries: readonly TileEntry[] },
-): DirectoryPage {
-  const { of, name: part } = map;
-  return { address: { release: block.release.name, holds: 'tiles', of, part, tile }, entries };
+export function pageOfTiles(block: Block, map: MapOnGlobe, page: TilePageByDate): DirectoryPage {
+  return { address: { release: block.release.name, ...addressOf(map, page) }, entries: page.entries };
 }
 
 /** What the pages of the directory for the tiles of a map rest on: which layers it has, and all that settles each. */

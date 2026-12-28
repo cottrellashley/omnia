@@ -1,0 +1,160 @@
+# Ground of a thing that lies nowhere on a ball
+part: ground
+of: block:good/old # says: "block:good/old" has no ground. Name a thing that has a part of the kind "body" with a stable surface, or give it one.
+across: 100
+detail: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Ground under a name of its own
+part: ground
+name: old ground # says: A thing has one ground, so it goes by no name of its own. Leave the "name" out.
+of: block:good/house
+across: 100
+detail: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A second ground for one town
+part: ground # says: There is a part "ground" of "block:good/town" already, in good.yaml:188. Keep one of the two, and put all that lies on it into that one.
+of: block:good/town
+across: 100
+detail: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Ground as wide as a country, cut finer than a globe can be
+part: ground
+of: block:good/house
+across: 9e5 # says: This is wider than a piece of ground can be here, which is 500,000 m. Give two pieces, each of a thing of its own.
+detail: 1e-8 # says: The ground here is cut no finer than 0.000029 metres. Give no less than that.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A heading that is no angle on a map
+part: ground
+of: block:good/house
+across: 100
+heading: 360 # says: "heading" is 360. Give degrees, from 0 up to 360.
+detail: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Heights in rows of two lengths
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+heights: { apart: 60, rows: [[0, 0, 0], [0, 0], [0, 0, 0]] } # says: This row holds 2 heights, and the first holds 3. Give each row as many.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Heights that end before the ground does
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+heights: { apart: 40, rows: [[2, 2, 2], [2, 2, 2], [2, 2, 2]] } # says: The 3 rows reach over 80 m, and the ground is 100 m wide. Give more of them.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Ground that lies far over the thing that it belongs to
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+heights: { apart: 60, rows: [[9, 9, 9], [9, 9, 9], [9, 9, 9]] } # says: In its middle this ground lies at 9.0 m, and "block:good/house" is placed at 2 m. Give that thing the "height" of its ground.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A layer that takes a name of the ground itself, and one of nothing
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+layers:
+  - { name: heights, look: field, shapes: [{ outline: [[0, 0], [9, 0], [0, 9]] }] } # says: The name "heights" is taken in every ground. Give this layer another.
+  - { name: field, look: field, material: nothing, shapes: [{ outline: [[0, 0], [9, 0], [0, 9]] }] } # says: "material" is "nothing". That word says that nothing is there. Where a layer is made of nothing, leave "material" out.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A road that leaves the ground
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+layers:
+  - { name: roads, look: road, shapes: [{ along: [[0, 0], [30, 45]], width: 4 }] } # says: This place lies 54 m from the middle, and the ground reaches 50 m. Move it, or give a wider ground.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A place in three numbers, and a road of no width
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+layers:
+  - { name: field, look: field, shapes: [{ outline: [[0, 0], [9, 0, 4], [0, 9]] }] } # says: Number 2 of "outline" is [9,0,4]. Give [east, north] in metres, counted from the middle of the ground.
+  - { name: roads, look: road, shapes: [{ along: [[0, 0], [30, 5]], width: 0 }] } # says: "width" is 0. Give metres, more than 0.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A building in a style that nobody describes
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+styles: [{ name: hut, walls: planks, roof: { shape: flat, look: tar } }]
+buildings: [{ style: hall, outline: [[0, 0], [9, 0], [0, 9]], height: 4 }] # says: This ground has no style "hall". Correct the name, or add it to its "styles".
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A style with a slope on a flat roof, and a colour in words
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+styles: [{ name: hut, walls: planks, colour: red, roof: { shape: flat, look: tar, pitch: 30 } }] # says: "colour" is "red". Give a colour as "#" and six digits from 0 to 9 and a to f, as in "#c8b69a". # says: "roof" is {"shape":"flat","look":"tar","pitch":30}. A roof that is flat has no slope. Leave "pitch" out.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A water tank on a roof that slopes, a rim as high as a house, and a chance of more than all
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+styles:
+  - { name: hut, walls: planks, roof: { shape: gabled, look: tar, tanks: 0.5 } } # says: "roof" is {"shape":"gabled","look":"tar","tanks":0.5}. Only a flat roof has "tanks", and this one is gabled. Leave it out.
+  - { name: hall, walls: planks, roof: { shape: flat, look: tar, rim: 9 } } # says: "rim" is 9. Give metres, more than 0 and up to 5.
+  - { name: shop, walls: planks, roof: { shape: flat, look: tar, lifts: 2 } } # says: "lifts" is 2. Give how likely it is, from 0 to 1.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A building that begins over its own walls
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+styles: [{ name: hut, walls: planks, roof: { shape: flat, look: tar } }]
+buildings: [{ style: hut, outline: [[0, 0], [9, 0], [0, 9]], height: 4, from: 5 }] # says: This begins at 5 m, and its walls end at 4 m. Give less.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A building whose corners lie in one line
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+styles: [{ name: hut, walls: planks, roof: { shape: flat, look: tar } }]
+buildings: [{ style: hut, outline: [[0, 0], [9, 0], [18, 0]], height: 4 }] # says: Nothing lies inside this line. Give the corners in order.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A building that is older than the ground it stands on
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+styles: [{ name: hut, walls: planks, roof: { shape: flat, look: tar } }]
+buildings: [{ style: hut, outline: [[0, 0], [9, 0], [0, 9]], height: 4, life: { start: 1200 } }] # says: This starts before the ground that it lies on, which starts on 1300-07-02 12:00:00. Correct one of the two dates. # says: This goes on after the ground that it lies on, which ends on 1400-07-02 12:00:00. Correct one of the two dates.
+evidence: [{ source: block:good/source, sure: made up }]

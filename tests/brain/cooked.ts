@@ -1,24 +1,35 @@
 import type { ThingEntry, TileEntry } from '../../contract/directory.ts';
+import type { LivesEntry } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Child, Outside } from '../../contract/outside.ts';
 import type { PageName } from '../../contract/pages.ts';
-import { FACES, type Tile } from '../../contract/tiles.ts';
-import type { Known } from '../../engine/plan/known.ts';
+import type { Tile } from '../../contract/tiles.ts';
+import { tilePagesOf } from '../../cook/directory/tiles.ts';
+import { standsOn } from '../../cook/lives/stands.ts';
+import { firstTiles, livesPagesOf } from '../../cook/lives/walk.ts';
+import { keyOf } from '../../engine/load/fetching.ts';
+import type { Known, StaysHeld } from '../../engine/plan/known.ts';
 import { type Cooked, entriesAt } from '../cook/cooked.ts';
 import { opened } from '../cook/loader.ts';
 
 /**
  * Answers the brain from the pages of a cooked world, as the loader will. It holds all of them, but for the pages of
- * tiles that are said to be missing.
+ * tiles and of stays that are said to be missing.
  */
 export async function knownFrom(
-  { shelf, directory, world }: Cooked,
+  { shelf, directory, world, block }: Cooked,
   isMissing: (page: PageName) => boolean = () => false,
 ): Promise<Known> {
   const things = new Map<Id, ThingEntry>();
   const outsides = new Map<Id, Outside>();
   const children = new Map<PageName, readonly Child[]>();
+  const maps = new Set<string>();
   const tiles = new Map<string, readonly TileEntry[]>();
+  const lives = new Map<string, LivesEntry>();
+  const stays = new Map<PageName, StaysHeld>();
+  const keyOfLives = (of: Id, part: string, tile: Tile, piece: number) => {
+    return keyOf({ address: { release: directory.release, holds: 'lives', of, part, tile, piece } });
+  };
   const [root] = await entriesAt(directory, { holds: 'root' });
   if (!root) throw new Error('This release has no root.');
   for (const { id } of world.things) {
@@ -29,11 +40,24 @@ export async function knownFrom(
       outsides.set(outside.id, outside);
       const page = outside.inside === undefined ? undefined : await opened(shelf, outside.inside);
       if (page && 'children' in page) children.set(outside.inside ?? '', page.children);
-      for (const { name, finest } of outside.maps) {
-        for (const over of tilesOver(finest)) {
-          const { value } = await directory.read({ holds: 'tiles', of: outside.id, part: name, tile: over });
-          // Where the cook writes no page, each tile looks like the one over it. The loader says so with an empty one.
-          tiles.set(JSON.stringify([outside.id, name, over]), value ?? []);
+      for (const map of outside.maps) {
+        maps.add(JSON.stringify([outside.id, map.name]));
+        for (const { over, piece, entries = [] } of await tilePagesOf(directory, {
+          ...map,
+          of: outside.id,
+        })) {
+          tiles.set(JSON.stringify([outside.id, map.name, over, piece]), entries);
+        }
+      }
+      for (const on of outside.lives ?? []) {
+        const first = firstTiles(block, standsOn, outside.id, on);
+        for (const { tile, piece, entry } of await livesPagesOf(directory, outside.id, on, first)) {
+          if (!entry) continue;
+          lives.set(keyOfLives(outside.id, on.plate, tile, piece), entry);
+          for (const { page } of entry.pages) {
+            const content = stays.has(page) ? undefined : await opened(shelf, page);
+            if (content && 'stays' in content) stays.set(page, content);
+          }
         }
       }
     }
@@ -42,20 +66,15 @@ export async function knownFrom(
     release: root.release,
     thing: (id) => things.get(id) ?? 'none',
     outside: (id) => outsides.get(id),
+    outsideFrom: (of) => ({ directory: { release: root.release.name, holds: 'thing', of } }),
     children: (inside) => children.get(inside),
-    tiles: (of, map, over) => tiles.get(JSON.stringify([of, map, over])),
+    tiles(of, map, over, piece) {
+      if (!maps.has(JSON.stringify([of, map]))) return undefined;
+      // Where the cook writes no page, each tile looks like the one over it. The loader says so with an empty one.
+      return tiles.get(JSON.stringify([of, map, over, piece])) ?? [];
+    },
+    lives: (of, plate, tile, piece) => lives.get(keyOfLives(of, plate, tile, piece)) ?? 'none',
+    stays: (page) => (isMissing(page) ? undefined : stays.get(page)),
     isHeld: (page) => shelf.has(page) && !isMissing(page),
   };
-}
-
-/** Every tile by which a page of the directory can be named. The finest tiles are told two levels above their own. */
-function tilesOver(finest: number): Tile[] {
-  return Array.from({ length: Math.max(1, finest - 1) }, (_, level) => {
-    const across = 2 ** level;
-    return FACES.flatMap((_, face) => {
-      return Array.from({ length: across * across }, (_, at) => {
-        return { face, level, x: at % across, y: Math.floor(at / across) };
-      });
-    });
-  }).flat();
 }

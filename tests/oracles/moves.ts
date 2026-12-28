@@ -1,10 +1,12 @@
 import type { Id } from '../../contract/names.ts';
 import type { Pair } from '../../contract/places.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
-import { STILL, timeCovered } from '../../contract/time/pace.ts';
+import { isByFlow, STILL, timeCovered } from '../../contract/time/pace.ts';
 import type { Away, Kept, View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from './about.ts';
+import { flowed } from './flow.ts';
 import { comeTo, placeOnGround, thingIn } from './ground.ts';
 import { aimOf, leftOver, leftSince, type Picture, pictureOf, seenAt } from './picture.ts';
 import {
@@ -17,6 +19,8 @@ import {
   lookingFrom,
   middleOf,
   noGround,
+  overGround,
+  overNamed,
   ownPlace,
   pairNaming,
   sideFrom,
@@ -24,9 +28,9 @@ import {
   starAxes,
   turnedLeft,
 } from './pin.ts';
-import { plateUnder } from './plates.ts';
+import { carried, plateUnder } from './plates.ts';
 import { type Precise, toNumber } from './precise.ts';
-import { inDegrees, isPole, type Side, side } from './sides.ts';
+import { inDegrees, isPole, type Side, shorterWay, side } from './sides.ts';
 import { dateIn, inOne } from './time.ts';
 import { type Axes, along, dot, subtract, type Vector } from './vectors.ts';
 
@@ -85,7 +89,7 @@ export function withChosen(world: World, view: View, id: Id): View {
 export function dragged(world: World, view: View, of: Id, to: Pair): View {
   const picture = pictureOf(world, view);
   const eye = goneTo(starAxes(world, of), picture.eye, side(to));
-  return showing(world, seenFrom(world, released(view), eye), { ...picture, eye });
+  return goingOn(world, view, seenFrom(world, released(view), eye), { ...picture, eye });
 }
 
 /**
@@ -102,11 +106,43 @@ export function slid(world: World, view: View, place: Pair): View {
     return dot(subtract(globe, picture.middle), axis);
   }) as [Precise, Precise, Precise];
   const next = naming(world, released(view), body, side(place));
-  return showing(world, next, {
+  return goingOn(world, view, next, {
     ...picture,
     middle: subtract(globe, along(eye, [right, up, nearer])),
     eye,
   });
+}
+
+/**
+ * A view that shows a picture as it stands after a drag. What a click left over goes on to count from the width of that
+ * click, for as long as more than a sixteenth of it counts. So a hand that trembles on the way in holds nothing back. Where
+ * a view cannot write that down, it counts anew.
+ */
+function goingOn(world: World, { away, width }: View, next: View, picture: Picture): View {
+  const { turn, length } = leftOver({ ...next, width, ...(away && { away }) });
+  const isKept = turn > 1 / limits.pictures.leftOver.dragAnewAtPartOf;
+  const from = isKept ? settingOff(world, next, 1 - length) : undefined;
+  const after = from && away && showing(world, from, picture, away.since);
+  return after && Math.abs(after.away?.turned ?? 0) <= 180 ? after : showing(world, next, picture);
+}
+
+/**
+ * The view whose eye has gone so much of its way over the ground to a thing, and stands over the place that is named now.
+ * It names the place from which that way set off. The way may not lead further than half round, nor over a pole.
+ */
+function settingOff(world: World, view: View, share: number): View | undefined {
+  const [body, own] = [bodyInFront(world, view), ownPlace(world, view)];
+  if (body === undefined || !own) return view;
+  const [here, to] = [overNamed(world, view, body, own.plate), overGround(world, view, body)].map(
+    ({ place }) => inDegrees(place),
+  ) as [Pair, Pair];
+  const [across, high] = [shorterWay(here[0] - to[0]), here[1] - to[1]].map((way) => way / (1 - share)) as [
+    number,
+    number,
+  ];
+  if (Math.abs(across) >= 180 || Math.abs(to[1] + high) > 90) return undefined;
+  const from = side([to[0] + across, to[1] + high]);
+  return naming(world, view, body, carried(world, body, from, own.plate, view.date));
 }
 
 /** An eye that has gone to another side of some axes. Their up stays as far from the top of the picture as it was. */
@@ -160,13 +196,26 @@ function within(least: bigint, wanted: bigint, most: bigint): bigint {
   return wanted > most ? most : wanted;
 }
 
-/** A run of the date, for so many pictures. At the start of the release and at its present it is over, and time stands still. */
+/**
+ * A run of the date, for so many pictures, at the pace that was set. By the flow, `flow.ts` says how far it comes. A run
+ * toward an end of the release that begins there is over before it begins.
+ */
 export function ran(world: World, view: View, picturesASecond: number, pictures: number): View {
+  const { date, pace } = view;
+  if (!isByFlow(pace)) {
+    const covered = inOne(timeCovered(pace, picturesASecond, pictures));
+    return ranTo(world, view, dateIn(inOne(date) + covered), Number(inOne(pace)));
+  }
+  const seconds = (pace === 'flow' ? pictures : -pictures) / picturesASecond;
+  return ranTo(world, view, flowed(world, view, seconds, instantsOf(world)), pace === 'flow' ? 1 : -1);
+}
+
+/** At the start of the release and at its present, a run that way is over, and time stands still. */
+function ranTo(world: World, view: View, date: ExactDate, way: number): View {
   const { start, present } = world.release;
-  const covered = inOne(timeCovered(view.pace, picturesASecond, pictures));
-  const next = dated(world, view, dateIn(inOne(view.date) + covered));
-  const end = covered < 0n ? start : present;
-  return covered !== 0n && inOne(next.date) === inOne(end) ? { ...next, pace: STILL } : next;
+  const next = dated(world, view, date);
+  const end = way < 0 ? start : present;
+  return way !== 0 && inOne(next.date) === inOne(end) ? { ...next, pace: STILL } : next;
 }
 
 /** Every instant at which a thing or a ball starts or ends, or a ball begins or ends a change, each of them once. */
@@ -291,15 +340,27 @@ function letGo(world: World, view: View): View {
   return { ...rest, ...(hasAway && away && { away }), ...(hasKept && { kept }) };
 }
 
-/** A view that shows a picture as it stands. What the rest of the view does not give is left over. */
-export function showing(world: World, { away: _, ...view }: View, picture: Picture): View {
+/**
+ * A view that shows a picture as it stands. What the rest of the view does not give is left over. All of it counts at the
+ * width of the view, or at another one that is given. Then it is divided by the share of it that counts here.
+ */
+export function showing(
+  world: World,
+  { away: _, ...view }: View,
+  picture: Picture,
+  since = view.width,
+): View {
   const { eye } = picture;
   const { width } = view;
-  // The picture that the view gives while all of the way over the ground is still to go.
-  const start = aimOf(world, { ...view, away: { since: width, by: [0, 0, 0], turned: 0 } });
+  // The picture that the view gives while nothing is left but the way over the ground.
+  const onItsWay: View = { ...view, away: { since, by: [0, 0, 0], turned: 0 } };
+  const [start, { turn, length }] = [aimOf(world, onItsWay), leftOver(onItsWay)];
   // How much higher the one middle lies than the other is one exact number. In two, its digits would be lost.
-  const by = seenAt({ ...picture, high: picture.high - start.high }, width, start.middle);
-  const away: Away = { since: width, by, turned: leftOf(start.eye, eye) };
+  const seen = seenAt({ ...picture, high: picture.high - start.high }, width, start.middle);
+  const [right, up, nearer] = seen;
+  const times = width / (length * since);
+  const by = [right * times, up * times, nearer * times] as const;
+  const away: Away = { since, by, turned: leftOf(start.eye, eye) / turn };
   const isStill = [...away.by, away.turned].every((left) => Math.abs(left) < 1e-12);
   return isStill && !hasWayToGo(world, view, eye) ? view : { ...view, away };
 }

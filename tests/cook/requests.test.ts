@@ -1,18 +1,24 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import type { AddressOf, Entries } from '../../contract/directory.ts';
+import type { LivesOutside } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
 import { faultsOnWay, openedIn } from '../../contract/opened.ts';
-import type { Outside } from '../../contract/outside.ts';
+import type { MapOutside, Outside } from '../../contract/outside.ts';
 import { unpacked } from '../../contract/page-file.ts';
 import { nameAt, type PageName, tileOver } from '../../contract/pages.ts';
 import { FACES, type Tile } from '../../contract/tiles.ts';
+import { pieceAt } from '../../contract/tiles-by-date.ts';
+import type { ExactDate } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import { requestsTo } from '../../cook/directory/reach.ts';
 import type { InRelease } from '../../cook/directory/reader.ts';
+import { standsOn } from '../../cook/lives/stands.ts';
+import { firstTiles, type TileInPiece } from '../../cook/lives/walk.ts';
 import gates from '../gates.json' with { type: 'json' };
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { type Cooked, coarser, cooked, entriesAt, fileOf, smallWorld } from './cooked.ts';
+import { restless } from './restless.ts';
 
 const { requests: MOST } = gates['23'];
 
@@ -20,7 +26,8 @@ const { requests: MOST } = gates['23'];
  * Counts requests as whoever loads a world makes them. It holds the root and the page of the thing that a link names.
  * At each turn it asks for all that it has heard of so far, all at once, and reads what comes.
  */
-async function turnsTo({ directory, shelf }: Cooked, chosen: Id): Promise<Map<PageName, number>> {
+async function turnsTo(world: Cooked, chosen: Id): Promise<Map<PageName, number>> {
+  const { directory, shelf } = world;
   const turns = new Map<PageName, number>();
   /** Asks for a page of the directory. One that nobody made is no page, and answers nothing. */
   const ask = async <Sort extends keyof Entries>(address: InRelease<Sort>, turn: number) => {
@@ -41,9 +48,49 @@ async function turnsTo({ directory, shelf }: Cooked, chosen: Id): Promise<Map<Pa
   for (const outside of [...(entry?.way ?? []), ...(entry?.standIns ?? [])]) {
     if (outside.inside !== undefined) turns.set(outside.inside, 1);
     for (const { page } of outside.maps.flatMap(({ outlines = [] }) => outlines)) turns.set(page, 1);
-    for (const { part, tile } of pagesOfTiles(outside)) {
-      for (const { cuts } of await ask<'tiles'>({ holds: 'tiles', of: outside.id, part, tile }, 1)) {
-        heardOf.push(...cuts.flatMap((cut) => ('page' in cut ? [cut.page] : [])));
+    for (const on of outside.lives ?? []) {
+      // The address of what stands in a tile follows from the outside. A loader asks for the tiles in view.
+      let tiles = standingIn(world)(outside.id, on);
+      while (tiles.length > 0) {
+        const below: TileInPiece[] = [];
+        for (const { tile, piece } of tiles) {
+          const address = { holds: 'lives', of: outside.id, part: on.plate, tile, piece } as const;
+          for (const entry of await ask<'lives'>(address, 1)) {
+            heardOf.push(
+              ...entry.pages.flatMap(({ page, models }) => [page, ...models.map((model) => model.page)]),
+            );
+            below.push(
+              ...quartersOf(tile).flatMap((quarter, at) =>
+                entry.below[at] ? [{ tile: quarter, piece }] : [],
+              ),
+            );
+          }
+        }
+        tiles = below;
+      }
+    }
+    for (const map of tiledIn(outside)) {
+      // On each date a loader asks for one piece of a page. On two dates between the same two starts it asks for the same.
+      for (const date of map.pieces?.starts ?? [NOW]) {
+        // Where no page speaks of a tile, none speaks of anything in it. A loader asks for the pages of those in view.
+        const asked = new Set<string>();
+        let pages = eachOnce(FACES.map((_, face) => tileOver({ face, level: 0, x: 0, y: 0 })));
+        while (pages.length > 0) {
+          const told: Tile[] = [];
+          for (const tile of pages) {
+            asked.add(JSON.stringify(tile));
+            const piece = pieceAt(map, tile, date);
+            const address = { holds: 'tiles', of: outside.id, part: map.name, tile } as const;
+            for (const entry of await ask({ ...address, ...(piece !== undefined && { piece }) }, 1)) {
+              heardOf.push(...entry.cuts.flatMap((cut) => ('page' in cut ? [cut.page] : [])));
+              told.push(entry.tile);
+            }
+          }
+          const below = eachOnce(told).filter(({ level }) => level < map.finest);
+          pages = eachOnce(below.flatMap(quartersOf).map(tileOver)).filter((page) => {
+            return !asked.has(JSON.stringify(page));
+          });
+        }
       }
     }
   }
@@ -51,24 +98,35 @@ async function turnsTo({ directory, shelf }: Cooked, chosen: Id): Promise<Map<Pa
   return turns;
 }
 
-/** The address of every page of the directory that may speak of the tiles of a thing. A loader asks for those in view. */
-function pagesOfTiles({ maps }: Outside): { part: string; tile: Tile }[] {
-  return maps.flatMap(({ name: part, finest }) => {
-    const tiles = Array.from({ length: finest + 1 }, (_, level) => {
-      const across = 2 ** level;
-      return FACES.flatMap((_, face) => {
-        return Array.from({ length: across * across }, (_, at) => {
-          return { face, level, x: at % across, y: Math.floor(at / across) };
-        });
-      });
-    }).flat();
-    const pages = new Map(tiles.map(tileOver).map((tile) => [JSON.stringify(tile), { part, tile }]));
-    return [...pages.values()];
-  });
+/** The tiles of the coarsest level that something stands in. */
+function standingIn({ block }: Cooked): (of: Id, on: LivesOutside) => TileInPiece[] {
+  return (of, on) => firstTiles(block, standsOn, of, on);
+}
+
+/** Any date will do for a map that has one page for all of them. */
+const NOW: ExactDate = { day: 0, nanoseconds: 0 };
+
+/** Whatever of a thing has tiles in the directory, with the finest level there. Heights go by the name of their ground. */
+function tiledIn({ maps, ground }: Outside): Pick<MapOutside, 'name' | 'finest' | 'pieces'>[] {
+  if (!ground?.heights) return [...maps];
+  const { name, heights } = ground;
+  const cover = maps.find((map) => map.name === name);
+  const finest = Math.max(heights.finest, cover?.finest ?? 0);
+  return [...maps.filter((map) => map !== cover), { ...cover, name, finest }];
+}
+
+/** The four tiles of the next level that lie in a tile. */
+function quartersOf({ face, level, x, y }: Tile): Tile[] {
+  return [0, 1, 2, 3].map((at) => ({ face, level: level + 1, x: 2 * x + (at % 2), y: 2 * y + (at >> 1) }));
+}
+
+function eachOnce(tiles: readonly Tile[]): Tile[] {
+  return [...new Map(tiles.map((tile) => [JSON.stringify(tile), tile])).values()];
 }
 
 const CASES: readonly [string, () => World][] = [
   ['the small world', smallWorld],
+  ['a world with a map that is cut by date', () => restless(100)],
   ...WORLDS.map((name): [string, () => World] => [`world ${name}`, () => coarser(tinyWorld(name), 4)]),
 ];
 
@@ -87,7 +145,7 @@ describe.each(CASES)('in %s', (_, worldOf) => {
     }
     expect([...fewest.keys()].sort()).toEqual([...world.shelf.names()].sort());
     expect(Math.max(...fewest.values())).toBe(MOST);
-    const counted = await requestsTo(world.directory, world.block.things);
+    const counted = await requestsTo(world.directory, world.block.things, standingIn(world));
     expect([...counted].sort()).toEqual([...fewest].sort());
   });
 

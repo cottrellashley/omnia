@@ -95,9 +95,12 @@ The town through its history has the smallest margin, so it is the first test of
 | Bytes a second while travelling, on a 30 Mbit/s line | 2.4 MB, and at most 48 MB over any 20 s | The loader's own count |
 | The first page of a thing just chosen | 128 KiB or less, with everything it needs inside it | The cook refuses a larger one |
 | A page with the outlines of a map | 128 KiB or less. A long history is cut by dates into several pages | The cook refuses a larger one ([D-0150](decisions/0150-outlines-are-cut-by-dates.md)) |
+| A page of the directory, once it is unpacked | 256 KiB or less. A long history of a map is cut by date into several pages | The cook refuses a larger one ([D-0153](decisions/0153-a-page-of-the-directory-has-a-limit.md), [D-0154](decisions/0154-the-lists-of-tiles-are-cut-by-date.md)) |
 | Requests in a row to reach any page | Two from the root and the page of the chosen thing, which are asked for together. One for the first page of a thing just chosen. Three for the first tiles of a link, with nothing held but the root | The cook proves it from the directory |
-| Pages of the directory that a picture of 1280 x 720 needs | 20 or fewer | Counted over random pictures, with the eye straight above and at the fixed tilt ([D-0060](decisions/0060-small-pages-of-the-directory.md)) |
+| Pages of the directory that a picture of 1280 x 720 needs for one level, along one set of axes | 20 or fewer | Counted over random pictures, with the eye straight above and at the fixed tilt ([D-0060](decisions/0060-small-pages-of-the-directory.md)) |
+| Pages of the directory that it needs for its tiles in all, over both levels that it mixes and all the plates in it | 64 or fewer | Counted over random pictures of globes that are all plates ([D-0162](decisions/0162-the-circles-and-the-pages-of-a-picture.md)) |
 | Pages of the directory that it needs besides, for what stands on the ground | 12 or fewer | Counted in the same way ([D-0130](decisions/0130-what-stands-on-the-ground.md)) |
+| Pages with what stands on the ground, for one picture | 192 or fewer. Where a place needs more, the smallest things are left out | The brain lets no more in ([D-0131](decisions/0131-who-is-drawn-and-when.md)) |
 
 These follow by arithmetic, and the cook enforces them as limits on content.
 
@@ -145,6 +148,7 @@ Milestone 0 runs eleven trials on plain shapes, before the engine is built round
 | A change of brightness over more than a quarter of the picture | Fades from 2 cycles a second, and is gone by 3 |
 | A mark for a passed happening | Shown while the date is within half a second of watching of it |
 | A change of the pace | A new pace comes in over 1 s, and a pause over 0.5 s |
+| Something that stands on the ground, while time runs | Drawn by itself where it lasts at least 0.5 s of watching |
 
 ## Pictures
 
@@ -169,13 +173,14 @@ In another picture it is the same share of the short side. So in a small picture
 | Where the view flattens over a ball | On the way in, between a width of 0.3 and of 0.1 radii |
 | The sharpness of ground on a sharper screen | The level of the tiles counts for a picture no more than 720 pixels high |
 | A screen that can show more than 60 pictures a second | It gets up to 120 while something moves and the chip needs no more than 6.75 ms for one picture |
-| What a click leaves over | It is gone at a 16th of the width of the click, and at 16 times that width |
+| What a click leaves over | It is gone at a 16th of the width of the click, and at 16 times that width. A drag leaves that width as it is, for as long as more than a 16th of it still counts |
 | A drag | What faces the eye goes with the hand. While the hand goes one width, the picture turns by no more than 360 degrees |
 | The wheel | 100 pixels of it change the width by 4.9% |
 | The glide | 63% of a move is done after 0.2 s, and the rest goes on in the same way. The last 0.01% goes at once |
 | What was picked | The first step in goes to it where it lies no more than 16 times as far from the eye as the middle of the picture |
 | A flight | It takes 2.6 s, and 1 s more for each 32 doublings of the way, up to 4.5 s |
 | Where a flight arrives | 5.2 radii from the middle of a ball, 30 degrees beside the line to its brightest lamp |
+| Something that stands on the ground | It begins to come out at 2.7 pixels, and is out in full at twice that |
 | Names drawn by the page in milestone 1 | At most 40 |
 
 ## Still to be given a limit

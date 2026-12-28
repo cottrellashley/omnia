@@ -43,6 +43,8 @@ export interface Plan {
   readonly shadows: readonly Shadow[];
   /** The globes that are drawn from tiles: two at most, from the middle of the picture outward. */
   readonly globes: readonly Globe[];
+  /** What stands on the ground of the same balls: for each of them, all that lies on one plate, and all that lies on none. */
+  readonly stays: readonly StaysSeen[];
   /** What the plan was made from, and what it draws. None of it may go out while the picture stands. */
   readonly restsOn: RestsOn;
   /**
@@ -113,7 +115,7 @@ export interface ThingSeen {
   /** How it is drawn: as one of the globes of the plan, as a ball, as a mark, or by what lies in it. */
   readonly drawn: 'globe' | 'ball' | 'mark' | 'contents';
   readonly at: Spot;
-  /** The radius of its ball. Without one, how far what lies in it reaches, or 0 where nothing says. */
+  /** The radius of its ball at the date. Without a ball, how far it reaches then, or 0 where nothing says. */
   readonly radius: number;
   /**
    * How strong it is drawn: more than 0, and up to 1. It grows as the thing comes out of the mark of what it lies in. It
@@ -147,7 +149,18 @@ export interface Ball {
   readonly state?: string;
   /** The axes of its ground. */
   readonly axes: AxesSeen;
-  /** The coarse looks of the layers on its ground, from the lowest up. */
+  /**
+   * The light that it gives at the date. It shines by that also where it is none of the lamps, which are the brightest few.
+   * It is left out where the body gives none.
+   */
+  readonly light?: Light;
+  /**
+   * Whether the coarse looks of its ground are held, or it has none. While they are not, `layers` is empty because nobody
+   * knows yet what lies there, and not because nothing does. So a part of the ground that no tile shows either is not here
+   * yet, and nothing of it may be drawn.
+   */
+  readonly areLooksHeld: boolean;
+  /** The coarse looks of the layers on its ground, from the lowest up. Where tiles cover all of it, they are left out. */
   readonly layers: readonly LookSeen[];
 }
 
@@ -186,7 +199,7 @@ export interface Globe {
 export interface TiledLayer extends LayerSeen {
   /** The level of the picture. All its tiles are of this one. */
   readonly level: number;
-  /** The level in time that is read. */
+  /** The level in time that is read. The picture asks for the grids of this one. */
   readonly halved: number;
   /** How many pixels of the picture one pixel of a tile is across, at the size at which colour is worked. */
   readonly stretched: number;
@@ -201,7 +214,10 @@ export interface TiledLayer extends LayerSeen {
 
 export interface TileSeen {
   readonly tile: Tile;
-  /** What is drawn there. Without it nothing that is true at the date is held, and the coarse look shows. */
+  /**
+   * What is drawn there. While the grids of the level in time that the layer asks for are on their way, it can be read at
+   * another one. Without it nothing that is true at the date is held, and the coarse look shows.
+   */
   readonly shown?: Shown;
   /** Whose grid that is, where it is not that of the tile itself: a coarser one that lies over it. Then it counts in full. */
   readonly over?: Tile;
@@ -221,6 +237,58 @@ export interface Shown {
 
 /** A grid of a page, by its place in that page. Or no grid, where the layer covers the whole piece or none of it. */
 export type Grid = { readonly page: PageName; readonly grid: number } | 'whole' | 'nothing';
+
+/**
+ * What stands on the ground of a ball and comes and goes: all that one plate carries, or all that none does.
+ *
+ * The chip asks two things of each stay in the pages. Is it there at the date: `reached` is no less than the notch of its
+ * start, and less than that of its end. And is it to be drawn by itself: it is at least so large, and lasts at least so
+ * long.
+ */
+export interface StaysSeen {
+  readonly of: Id;
+  readonly plate?: string;
+  /** How far the crossing into that ball has gone: more than 0, and up to 1. */
+  readonly gone: number;
+  /** The axes that the tiles are cut along: those of the ground, turned with the plate. */
+  readonly axes: AxesSeen;
+  /** How long a metre is. */
+  readonly metre: number;
+  /**
+   * How large something is as it begins to come out. At twice that it is out in full. So nothing is there all at once as
+   * the view comes nearer.
+   */
+  readonly comesOut: number;
+  /** The first step of size that is drawn, by `stepOfSize`. Whatever has it is at least so large. */
+  readonly least: number;
+  /**
+   * How long something has to last to be drawn by itself, in seconds of the block. It is 0 while time stands still. When
+   * time runs, whatever would come and go before anybody has seen it is summed up in the ground.
+   */
+  readonly shortest: number;
+  /** The pages that are held, each once. */
+  readonly pages: readonly StaysPageSeen[];
+}
+
+/** A page with some of what stands on the ground, by its place and by the date. */
+export interface StaysPageSeen {
+  readonly page: PageName;
+  /** How many stays it holds. */
+  readonly many: number;
+  /** The tile that the places in the page are counted in. */
+  readonly tile: Tile;
+  /** How far the height that the page counts from lies from the middle of the ball. */
+  readonly radius: number;
+  /** The last notch of the page that the date has reached, or -1. */
+  readonly reached: number;
+  /** The date in seconds from the middle of the notches. It tells how far something is built, never whether it is there. */
+  readonly now: number;
+  /**
+   * A place in the tile, in whole steps of the page, and where it lies in the picture. It lies as near to the middle of
+   * the picture as the tile does. All else in the page is worked out from here, so it is exact where it is seen.
+   */
+  readonly near: { readonly across: number; readonly up: number; readonly at: Spot };
+}
 
 /** The circle that a thing goes round on. */
 export interface OrbitSeen {
@@ -257,7 +325,7 @@ export interface Shadow {
 export interface RestsOn {
   /** The pages of the directory. */
   readonly directory: readonly PageAddress[];
-  /** The pages of content: the outsides, and the tiles that are drawn. */
+  /** The pages of content: the outsides, the tiles that are drawn, and what stands on the ground. */
   readonly pages: readonly PageName[];
 }
 
@@ -265,4 +333,5 @@ export interface RestsOn {
 export type Need =
   | { readonly directory: PageAddress }
   | { readonly outsides: PageName }
-  | { readonly tile: PageName; readonly bytes: number };
+  | { readonly tile: PageName; readonly bytes: number }
+  | { readonly stays: PageName; readonly bytes: number };

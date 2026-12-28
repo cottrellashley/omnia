@@ -2,7 +2,10 @@ import limits from '../../limits/limits.json' with { type: 'json' };
 
 /** A picture that lies ahead. */
 export interface Picture<T> {
-  /** The level that it is drawn at. Where it shows no ground, that is 0. */
+  /**
+   * The level that it is drawn at. Ground that lies wholly beside the picture has one as well, which is the one that it would
+   * be drawn at there. Without any ground it is 0.
+   */
   readonly level: number;
   /**
    * All that it shows of its ground, cut at its own level or at a coarser one, nearest to its middle first. What it shows

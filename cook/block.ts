@@ -1,11 +1,15 @@
 import type { Origin } from '../contract/descent.ts';
+import { hasGround, largestGround } from '../contract/fit/ground.ts';
+import type { Ground } from '../contract/ground.ts';
 import type { Happening } from '../contract/happenings.ts';
 import type { Id } from '../contract/names.ts';
-import type { Body, Lines, MapLayer, MapOnGlobe, Track } from '../contract/parts.ts';
+import type { Body, Lines, MapKey, MapLayer, MapOnGlobe, Track } from '../contract/parts.ts';
 import { type Carrier, NO_PLATE } from '../contract/places.ts';
 import type { Release } from '../contract/release.ts';
+import type { Outline } from '../contract/shapes.ts';
 import type { Thing } from '../contract/things.ts';
 import type { World } from '../contract/world.ts';
+import { type CoverMap, mapOfGround } from './ground/cover.ts';
 
 /** What the recipes of a world say, each at hand by what it belongs to. */
 export interface Block {
@@ -19,8 +23,10 @@ export interface Block {
   children(of: Id): readonly Id[];
   /** The ball that a thing is. What is no body has none. */
   ball(of: Id): Body | undefined;
-  /** The maps on the ground of a thing, in the order of their names. */
+  /** The maps on the ground of a thing, in the order of their names. What covers a piece of ground is one as well. */
   maps(of: Id): readonly MapInBlock[];
+  /** The piece of ground that lies round a thing, as it is seen from close by. */
+  ground(of: Id): Ground | undefined;
   /** What a thing came from. */
   origins(of: Id): readonly Origin[] | undefined;
   /** How the orbit of a thing is drawn, where a recipe says so. */
@@ -35,6 +41,12 @@ export interface MapInBlock extends MapOnGlobe {
 export interface LayerInBlock extends MapLayer {
   /** Plates by their names, and `none` where something lies on no plate, in the order in which its keys name them first. */
   readonly carriers: readonly Carrier[];
+  readonly keys: readonly KeyInBlock[];
+}
+
+/** A key of a layer. Where the shapes of a layer run into one another, it tells the lines at which all of them end. */
+export interface KeyInBlock extends MapKey {
+  readonly borders?: readonly Outline[];
 }
 
 /** The look of the line, and when it is there. */
@@ -45,11 +57,13 @@ export function blockOf({ release, things, happenings, parts, descents }: World)
   const byId = new Map(things.toSorted(byTheirIds).map((thing) => [thing.id, thing]));
   const children = Map.groupBy(byId.values(), ({ parent }) => parent);
   const balls = new Map(parts.flatMap((part) => (part.kind === 'body' ? [[part.of, part]] : [])));
+  const grounds = new Map(parts.flatMap((part) => (part.kind === 'ground' ? [[part.of, part]] : [])));
   const maps = parts
     .filter((part) => part.kind === 'map on a globe')
     .toSorted((a, b) => inOrder(a.name, b.name))
     .map((map): MapInBlock => ({ ...map, layers: map.layers.map(withCarriers) }));
   const mapsOf = Map.groupBy(maps, ({ of }) => of);
+  const covers = new Map<Id, readonly MapInBlock[]>();
   const from = new Map(descents.map(({ of, from }) => [of, from]));
   const orbits = new Map(
     parts.flatMap((part) => {
@@ -61,7 +75,7 @@ export function blockOf({ release, things, happenings, parts, descents }: World)
   );
   const [root] = children.get(undefined) ?? [];
   if (!root) throw new Error('A world that has been read has a root.');
-  return {
+  const block: Block = {
     release: ownWords,
     root: root.id,
     things: [...byId.keys()],
@@ -73,15 +87,56 @@ export function blockOf({ release, things, happenings, parts, descents }: World)
     },
     children: (of) => (children.get(of) ?? []).map(({ id }) => id),
     ball: (of) => balls.get(of),
-    maps: (of) => mapsOf.get(of) ?? [],
+    maps(of) {
+      const [ground, known] = [grounds.get(of), covers.get(of)];
+      if (!ground || known) return known ?? mapsOf.get(of) ?? [];
+      const all = [...(mapsOf.get(of) ?? []), coverOf(block, ground)];
+      const inTheirOrder = all.toSorted((a, b) => inOrder(a.name, b.name));
+      covers.set(of, inTheirOrder);
+      return inTheirOrder;
+    },
+    ground: (of) => grounds.get(of),
     origins: (of) => from.get(of),
     orbit: (of) => orbits.get(of),
   };
+  return block;
+}
+
+/** The map of what covers each piece of ground. It takes long to make for a city, and is asked for again and again. */
+const COVERS = new WeakMap<Ground, { readonly lie: string; readonly map: MapInBlock }>();
+
+/** What covers a piece of ground, as a map on the globe under it. */
+function coverOf(block: Block, ground: Ground): MapInBlock {
+  const { place, life } = block.thing(ground.of);
+  const { phases } = ballUnder(block, ground.of) ?? { phases: [] };
+  if (!place || !('ground' in place) || !hasGround(phases)) {
+    throw new Error(`"${ground.of}" has a ground and lies on none. The check of the recipes refuses that.`);
+  }
+  const { start } = ground.life ?? life;
+  const lie = {
+    middle: place.ground,
+    plate: place.plate,
+    radius: largestGround(phases),
+    start: start.date,
+  };
+  const [known, word] = [COVERS.get(ground), JSON.stringify(lie)];
+  if (known?.lie === word) return known.map;
+  const cover: CoverMap = mapOfGround(ground, lie);
+  const map = { ...cover, layers: cover.layers.map(withCarriers) };
+  COVERS.set(ground, { lie: word, map });
+  return map;
+}
+
+/** The ball that a thing is, or the one that it lies on: that of the nearest thing over it in the tree that has one. */
+export function ballUnder(block: Block, of: Id): Body | undefined {
+  const { parent } = block.thing(of);
+  return block.ball(of) ?? (parent === undefined ? undefined : ballUnder(block, parent));
 }
 
 function withCarriers(layer: MapLayer): LayerInBlock {
-  const all = layer.keys.flatMap(({ shapes }) => shapes.map(({ plate = NO_PLATE }) => plate));
-  return { ...layer, carriers: [...new Set(all)] };
+  const all = new Set<Carrier>();
+  for (const { shapes } of layer.keys) for (const { plate = NO_PLATE } of shapes) all.add(plate);
+  return { ...layer, carriers: [...all] };
 }
 
 function byTheirIds(a: { readonly id: Id }, b: { readonly id: Id }): number {

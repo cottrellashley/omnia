@@ -1,0 +1,55 @@
+# The ground of the town on the pole: a slope without water, with houses of other shapes. All of it is made up.
+
+part: ground
+of: block:two/เมือง
+across: 480
+heading: 130
+detail: 3
+heights:
+  apart: 80
+  rows:
+    - [-15, -13.5, -12, -10.5, -9, -7, -5.5]
+    - [-12, -9.5, -7, -6.5, -6, -4.5, -3]
+    - [-9, -4, 0, -2, -3, -1.5, 0]
+    - [-6.5, -2.5, 1, 0, 0, 1, 3]
+    - [-4, -2, 0, 1, 2.5, 4, 5.5]
+    - [-1, 0.5, 2, 3.5, 5, 7, 8.5]
+    - [1.5, 3, 5, 6.5, 8, 9.5, 11]
+layers:
+  - name: ถนน
+    look: gravel road
+    material: granite
+    shapes: [{ along: [[-230, -20], [-60, 10], [0, 0], [40, 90], [60, 225]], width: 8 }]
+  - name: ลาน
+    look: paving
+    material: granite
+    shown: when asked
+    shapes:
+      [{ outline: [[-30, -40], [30, -40], [30, -90], [-30, -90]], life: { start: 0731, end: 1021-02-13 } }]
+styles:
+  - { name: เจดีย์, walls: plain, material: granite, roof: { shape: pyramid, look: metal, pitch: 60 } }
+  - { name: บ้าน, walls: house, roof: { shape: gabled, look: thatch, pitch: 45 }, floor: 2.6, bay: 2 }
+  - { name: ห้อง, walls: plain, material: granite, roof: { shape: dome, look: plain } }
+buildings:
+  - {
+      style: เจดีย์,
+      outline: [[-12, -110], [12, -110], [12, -134], [-12, -134]],
+      height: 14,
+      life: { start: 0731, end: 1021-02-13 },
+    }
+  - { style: บ้าน, outline: [[20, 20], [36, 20], [36, 29], [20, 29]], from: 2, height: 5 }
+  - {
+      style: บ้าน,
+      outline: [[20, 34], [34, 36], [33, 45], [19, 43]],
+      from: 2,
+      height: 5,
+      life: { start: 0650, end: 0900 },
+    }
+  - {
+      style: ห้อง,
+      outline: [[-70, 40], [-58, 32], [-46, 40], [-46, 54], [-58, 62], [-70, 54]],
+      height: 6,
+      life: { start: 0800, end: 0988-08-02 },
+    }
+  - { style: บ้าน, outline: [[-28, 14], [-8, 18], [-10, 28], [-30, 24]], height: 6, roof height: 6 }
+evidence: [{ source: block:two/made-up, sure: made up }]

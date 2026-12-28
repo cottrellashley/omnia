@@ -21,7 +21,9 @@ Between two parts the order says `pause`. There the loader stops, and goes on af
 
 - Each is worked out once for all the maps, and not once for each map.
 - It is not planned. A plan also says how strong everything shows and which tile stands in for one that is missing, and the order asks for neither.
+- It is looked at as sharply as it will be drawn, also where a globe is seen on edge and drawn coarser than the screen could show. `engine/brain/sharpness.ts` says how sharp for both. So nothing is asked for that no picture draws.
 - The tiles of all levels of a picture come out of one search, from the coarsest down.
+- Whether a picture would show too many tiles at a level is nearly always known from those of the level over it. So no other search goes down to its own level.
 - The search does not go on into a tile where the directory says that everything in it looks alike all over. Such a tile has no pages.
 - A tile that was gone through at a level is not gone through again.
 
@@ -34,7 +36,7 @@ The brain has 2 ms for one picture ([limits.md](../limits.md)), and its plan is 
 | | Middle case | For 95% |
 |---|---|---|
 | A plan and the whole order as it was | 3.2 to 4.5 | 8.3 to 12.5 |
-| A plan and the longest part of the order now | 0.6 to 1.0 | 1.2 to 2.2 |
+| A plan and the longest part of the order now | 0.9 to 1.1 | 1.9 to 2.2 |
 
 **The same pages are asked for.** Over every fourth picture of such a journey the old order and the new were gone through to the end, with no tile held. The new one asked for every page that the old one had asked for, and for about 1% more: 5,960 in place of 5,913 in the first world, and 9,197 in place of 9,095 in the second.
 
@@ -46,7 +48,7 @@ The brain has 2 ms for one picture ([limits.md](../limits.md)), and its plan is 
 - **In about 3 of 100 cases a layer of a picture further on is loaded at another level in time than it will be read at.** The right one is asked for once that picture is near. Until then the tile over it stands in.
 - **About 1% more pages are asked for.**
 - **`moved` of the loader has to be called at every turn of the loop**, also while nothing is drawn. Otherwise the order stays at its pause. The loop does so.
-- **For 95% of the pictures the limit is met in a good hour of that machine, and not in a bad one.** Of the 2.2 ms the plan alone took 1.2. With all the other tests running beside it, 95% took up to 2.5 ms. So the test holds the middle case to the limit, and 95% to twice the limit. Whether 95% keep to 2 ms on a measure laptop is not known until the rig has run there.
+- **For 95% of the pictures the limit is met in a good hour of that machine, and not in a bad one.** Of the 2.2 ms the plan alone took up to 0.9. With all the other tests running beside it, 95% took up to 2.5 ms. So the test holds the middle case to the limit, and 95% to twice the limit. Whether 95% keep to 2 ms on a measure laptop is not known until the rig has run there.
 
 ## What it changes
 
@@ -55,7 +57,7 @@ The brain has 2 ms for one picture ([limits.md](../limits.md)), and its plan is 
 ## How it is tested
 
 - `tests/brain/speed.test.ts`: over a journey through each tiny world, a plan and the longest part of the order stay near the limit of the brain. The order in one piece took 7 to 10 ms there for 95%, and fails.
-- `tests/brain/ahead.test.ts`: the pages of a map come in the order of D-0066, picture by picture, held against whole plans.
+- `tests/brain/ahead.test.ts`: the pages of a map come in the order of D-0066, picture by picture, held against whole plans. Of a planet that is seen on edge past a small moon, no tile is asked for that is finer than those of the picture.
 - `tests/brain/order.test.ts`: where the two pauses lie, and that at rest nothing is looked at twice. The rides over the imitated line go through the pauses too.
 - `tests/load/loader.test.ts`: an order that pauses goes on after the next picture, on the move and at rest.
 - It belongs to gates 7 and 16.

@@ -122,18 +122,25 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
     ],
     'The first page of a thing just chosen': ['line.firstPage', { '# KiB or less': 'atMostKiB' }],
     'A page with the outlines of a map': ['line.outlines', { '# KiB or less': 'atMostKiB' }],
+    'A page of the directory, once it is unpacked': [
+      'line.pageOfDirectory',
+      { '# KiB or less': 'atMostKiB' },
+    ],
     'Requests in a row to reach any page': [
       'line.requests',
       { '# from the root': 'fromTheRoot', '# for the first page': 'forTheFirstPage' },
     ],
-    'Pages of the directory that a picture of # x # needs': [
+    'Pages of the directory that a picture of # x # needs for one level, along one set of axes': [
       'line.directory',
       { 'a picture of # x #': ['widthPixels', 'heightPixels'], '# or fewer': 'atMostPages' },
     ],
+    'Pages of the directory that it needs for its tiles in all, over both levels that it mixes and all the plates in it':
+      ['line.directoryInAll', { '# or fewer': 'atMostPages' }],
     'Pages of the directory that it needs besides, for what stands on the ground': [
       'line.directoryOfLives',
       { '# or fewer': 'atMostPages' },
     ],
+    'Pages with what stands on the ground, for one picture': ['line.stays', { '# or fewer': 'atMostPages' }],
     'At one power of ten a second, # levels pass each second': [
       'content.levels',
       { '# levels pass each second': 'perSecond' },
@@ -227,6 +234,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
       'fastTime.paceChange',
       { 'A new pace comes in over # s': 'comesInSeconds', 'a pause over # s': 'pauseSeconds' },
     ],
+    'Something that stands on the ground, while time runs': [
+      'fastTime.tooShort',
+      { 'lasts at least # s of watching': 'seconds' },
+    ],
   },
   Pictures: {
     'Every mark in pixels counts in a picture # pixels high.': [
@@ -305,7 +316,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
     ],
     'What a click leaves over': [
       'pictures.leftOver',
-      { 'gone at a #th of the width of the click, and at # times that width': ['partOf', 'times'] },
+      {
+        'gone at a #th of the width of the click, and at # times that width': ['partOf', 'times'],
+        'for as long as more than a #th of it still counts': 'dragAnewAtPartOf',
+      },
     ],
     'A drag': [
       'pictures.drag',
@@ -339,6 +353,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
         '# radii from the middle of a ball': 'radii',
         '# degrees beside the line to its brightest lamp': 'degreesBesideLamp',
       },
+    ],
+    'Something that stands on the ground': [
+      'pictures.standing',
+      { 'begins to come out at # pixels': 'fromPixels' },
     ],
     'Names drawn by the page in milestone 1': ['pictures.names', { 'At most #': 'atMost' }],
   },

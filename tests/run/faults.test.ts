@@ -4,6 +4,7 @@ import type { View } from '../../contract/view.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import type { Shown } from '../../engine/act/notices.ts';
 import { planOf } from '../../engine/brain/plan.ts';
+import { keyOf } from '../../engine/load/fetching.ts';
 import type { Known } from '../../engine/plan/known.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
 import { PLACES, type Places } from '../../engine/run/held.ts';
@@ -26,7 +27,7 @@ import { Visitor } from './visitor.ts';
 afterEach(() => vi.unstubAllGlobals());
 
 /** So few places that a picture of the ground wants more than there are. */
-const NARROW: Places = { tiles: 24, outsides: 6, directory: 40 };
+const NARROW: Places = { tiles: 24, outsides: 6, stays: 6, directory: 40 };
 
 interface Fault {
   readonly name: string;
@@ -85,7 +86,7 @@ const FAULTS: readonly Fault[] = [
 
 describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   const world = coarser(tinyWorld(name), 4);
-  const { name: release } = world.release;
+  const { name: release, firstView } = world.release;
   let pages: Awaited<ReturnType<typeof pagesOn>>;
   /** What is known by all pages of the release, and by some of them. */
   let whole: Known;
@@ -104,10 +105,10 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   /** Something that a person does. */
   function randomAction(lots: Lots, view: View): Action {
     const kind = lots.whole(0, 20);
-    if (kind === 0) return { open: viewOfGround(lots) };
-    if (kind === 1) return { choose: lots.thing() };
-    if (kind < 5) return { date: lots.date(view.chosen) };
-    if (kind < 12) return { turn: [lots.between(-0.1, 0.1), lots.between(-0.1, 0.1)] };
+    if (kind < 3) return { open: viewOfGround(lots) };
+    if (kind === 3) return { choose: lots.thing() };
+    if (kind < 7) return { date: lots.date(view.chosen) };
+    if (kind < 13) return { turn: [lots.between(-0.1, 0.1), lots.between(-0.1, 0.1)] };
     return { zoom: 2 ** lots.between(-0.5, 0.5) };
   }
 
@@ -161,11 +162,14 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     let fullest = 0;
     for (let at = 0; at < 200; at += 1) {
       const action = randomAction(lots, visitor.view);
-      const { waiting } = visitor;
+      const { waiting, view } = visitor;
+      const page = keyOf({ address: { release, holds: 'thing', of: view.chosen } });
+      const isKnown = view.chosen === firstView.chosen || visitor.parts.held.has(page);
       visitor.act(action);
       visitor.goOn(17, () => each?.(host, lots));
-      // Only what needs a page of the directory waits for it, and never a move of the view that is shown.
-      if (!('open' in action || 'choose' in action)) expect(visitor.waiting).toBeLessThanOrEqual(waiting);
+      // Only what needs a page of the directory waits for it. No move does once the page of the chosen thing is here.
+      const isMove = !('open' in action || 'choose' in action);
+      if (isMove && isKnown) expect(visitor.waiting).toBeLessThanOrEqual(waiting);
       visitor.goOn(lots.whole(0, 200), () => each?.(host, lots));
       fullest = Math.max(fullest, visitor.parts.held.count.tiles);
     }

@@ -7,7 +7,9 @@ const BYTES_A_PIXEL = {
   r8uint: 1,
   r16sint: 2,
   rgba8unorm: 4,
+  rgba8snorm: 4,
   r32uint: 4,
+  rgba32uint: 16,
   depth32float: 4,
   rgba16float: 8,
 } as const satisfies Partial<Record<GPUTextureFormat, number>>;
@@ -181,7 +183,7 @@ function placeOf(slot: number, across: number, down: number): [x: number, y: num
   return [slot % across, Math.floor(slot / across) % down, Math.floor(slot / (across * down))];
 }
 
-/** A picture that one pass draws into and a later one reads. It is made once, like a pool. */
+/** A picture that one pass draws into and a later one reads. It stays until it is given back. */
 export function makeInnerPicture(
   chip: Chip,
   name: string,
@@ -195,6 +197,36 @@ export function makeInnerPicture(
     format,
     // It can be copied from as well, so that one pixel of it can be read back.
     usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC,
+  });
+}
+
+/** Gives a picture back that another one takes the place of, for example because the window has grown. */
+export function giveBackPicture({ held }: Chip, picture: GPUTexture): void {
+  held.delete(picture.label);
+  // What was sent off already and draws into it is still drawn.
+  picture.destroy();
+}
+
+/**
+ * A cube that the chip works out by itself, once, before the first picture. Passes read it as they read a pool. With
+ * `copies` there is room for so many smaller copies of it, each half as large as the one before.
+ */
+export function makeBakedCube(
+  chip: Chip,
+  name: string,
+  cube: { readonly side: number; readonly format: 'rgba16float' | 'rgba8snorm'; readonly copies?: number },
+): GPUTexture {
+  const { side, format, copies = 0 } = cube;
+  let pixels = 0;
+  for (let copy = 0; copy <= copies; copy += 1) pixels += Math.floor(side / 2 ** copy) ** 3;
+  hold(chip, name, pixels * BYTES_A_PIXEL[format]);
+  return chip.device.createTexture({
+    label: name,
+    dimension: '3d',
+    size: [side, side, side],
+    mipLevelCount: 1 + copies,
+    format,
+    usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
   });
 }
 

@@ -2,10 +2,11 @@ import { type TileEntry, type TileKey, tilesByKey } from '../../contract/directo
 import { acrossGrid, distanceOf } from '../../contract/grids.ts';
 import type { LivesOutside, StaysPage } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
-import type { Cut } from '../../contract/outside.ts';
+import type { Cut, MapOutside } from '../../contract/outside.ts';
 import { type Content, contentIn, unpacked } from '../../contract/page-file.ts';
 import { type PageLink, type PageName, tileOver } from '../../contract/pages.ts';
 import type { Tile } from '../../contract/tiles.ts';
+import { pieceAt } from '../../contract/tiles-by-date.ts';
 import { type ExactDate, isDuring } from '../../contract/time/dates.ts';
 import { notchAt, shareGone } from '../../contract/time/notches.ts';
 import type { Directory } from '../../cook/directory/reader.ts';
@@ -25,20 +26,27 @@ export async function opened(shelf: Shelf, name: PageName): Promise<Content> {
   throw new Error(other);
 }
 
-/** Finds what the directory says of a tile. Where no page speaks of it, what stands of the tile over it holds for it. */
+/**
+ * Finds what the directory says of a tile at a date. Where no page speaks of it, what stands of the tile over it holds
+ * for it. A map that is not cut by date says the same at every date.
+ */
 export async function entryOf(
   directory: Directory,
-  map: { readonly of: Id; readonly name: string },
+  map: { readonly of: Id; readonly name: string } & Pick<MapOutside, 'pieces'>,
   key: TileKey,
+  date?: ExactDate,
 ): Promise<TileEntry> {
   const { of, name: part } = map;
-  const { value: entries } = await directory.read({ holds: 'tiles', of, part, tile: tileOver(key.tile) });
+  const over = tileOver(key.tile);
+  const piece = date && pieceAt(map, over, date);
+  const address = { holds: 'tiles', of, part, tile: over, ...(piece !== undefined && { piece }) } as const;
+  const { value: entries } = await directory.read(address);
   const entry = entries && tilesByKey(entries)(key);
   if (entry) return entry;
   const { face, level, x, y } = key.tile;
   // A page that is there tells every layer of each of its tiles, and each face has one.
   if (entries || level === 0) throw new Error(`The directory says nothing of ${JSON.stringify(key)}.`);
-  return entryOf(directory, map, { ...key, tile: { face, level: level - 1, x: x >> 1, y: y >> 1 } });
+  return entryOf(directory, map, { ...key, tile: { face, level: level - 1, x: x >> 1, y: y >> 1 } }, date);
 }
 
 /** What some cuts show at a date: one grid, or two and how far the first has gone over into the second. */

@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import type { ExactDate } from '../../contract/time/dates.ts';
-import { STILL } from '../../contract/time/pace.ts';
+import { addSpan, type ExactDate } from '../../contract/time/dates.ts';
+import { isByFlow, STILL, timeCovered } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import type { Asked } from '../../engine/act/threads.ts';
+import type { Run } from '../../engine/brain/clock.ts';
 import type { Moves } from '../../engine/run/parts.ts';
 import { type Between, type Next, nextVisit, type Visit } from '../../engine/run/visit.ts';
 import { DAY, HAND, viewOf } from '../oracles/by-hand.ts';
@@ -151,6 +152,37 @@ describe('what is asked for', () => {
     const next = visit.next();
     expect(next).toMatchObject({ done: [1], hasJumped: false, visit: { waits: [] } });
     expect(next.visit.view).toEqual(clicked(ONE, view as View, TOWN));
+  });
+
+  test('makes no move while it is not known what the view is about, and then makes all of them in their order', () => {
+    const [moves, running] = [movesIn(ONE), { ...FIRST, pace: { days: -1, nanoseconds: 0 } }];
+    const unknown = { ...moves, zoomed: () => undefined, dated: () => undefined, ran: () => undefined };
+    const late = walk({ from: { view: running }, moves: unknown });
+    const date = dateIn(inOne(FIRST.date) - 1000n * inOne({ days: 1, nanoseconds: 0 }));
+    const asks = [asked(1, { zoom: 0.5 }), asked(2, { turn: [0.1, 0] }), asked(3, { date })];
+    for (const some of [asks.slice(0, 2), asks.slice(2)]) {
+      const next = late.next(some);
+      // Time runs on by the count of its pictures, and the view stays at its date.
+      expect(next).toMatchObject({ done: [], refused: [], hasJumped: false, visit: { view: running } });
+    }
+    expect(late.now.waits).toEqual(asks);
+    expect(late.now.run).toMatchObject({ from: FIRST.date, pictures: 1 });
+
+    const next = walk({ from: late.now }).next();
+    expect(next).toMatchObject({ done: [1, 2, 3], visit: { waits: [] } });
+    expect(next.visit.view).toEqual(walk({ from: { view: running } }).next(asks).visit.view);
+  });
+
+  test('refuses a view that says that a click has kept what is not in the release', () => {
+    const kept = { thing: 'block:one/nobody', since: 1e9 };
+    const next = walk().next([asked(1, { open: { ...FIRST, kept } })]);
+    expect(next.refused).toMatchObject([{ number: 1, why: [{ path: ['kept', 'thing'] }] }]);
+    // While the way to it is not known, the view waits.
+    const visit = walk({ unknown: [TOWN] });
+    const open = asked(1, { open: { ...FIRST, kept: { thing: TOWN, since: 1e9 } } });
+    expect(visit.next([open]).visit).toMatchObject({ waits: [{ number: 1 }] });
+    visit.learns(TOWN);
+    expect(visit.next()).toMatchObject({ done: [1], visit: { view: { kept: { thing: TOWN } } } });
   });
 
   test('waits no longer once something else is to be opened or chosen', () => {
@@ -313,12 +345,19 @@ test('a turn lets go of a thing on the ground that it takes out of the picture',
 /** Moves that change what they are for, and nothing else. An oracle takes some milliseconds for each. */
 const PLAIN: Moves = {
   aboutAt: ({ chosen }) => ({ state: 'there', about: chosen }),
+  paceOf: () => STILL,
   chosen: (view, chosen) => ({ ...view, chosen }),
   turned: (view, [right, up]) => ({ ...view, angles: { stars: [90 * right, 45 * up] } }),
   zoomed: (view, width) => ({ ...view, width }),
   dated: (view, date) => ({ view: { ...view, date } }),
+  ran: (view, run) => ({ view: { ...view, date: comeTo(view, run) } }),
   riding: () => undefined,
 };
+
+/** The date that a run at a set pace comes to. */
+function comeTo({ pace }: View, { from, pictures, aSecond }: Run): ExactDate {
+  return isByFlow(pace) ? from : addSpan(from, timeCovered(pace, aSecond, pictures));
+}
 
 test('a place that the pin took up rides its plate as soon as a page says which, and another view forgets the question', () => {
   const taken = { of: HOME, view: FIRST };

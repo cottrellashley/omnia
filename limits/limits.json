@@ -283,6 +283,12 @@
       "howItIsMeasured": "The cook refuses a larger one (D-0150)",
       "atMostKiB": 128
     },
+    "pageOfDirectory": {
+      "limit": "A page of the directory, once it is unpacked",
+      "proposed": "256 KiB or less. A long history of a map is cut by date into several pages",
+      "howItIsMeasured": "The cook refuses a larger one (D-0153, D-0154)",
+      "atMostKiB": 256
+    },
     "requests": {
       "limit": "Requests in a row to reach any page",
       "proposed": "Two from the root and the page of the chosen thing, which are asked for together. One for the first page of a thing just chosen. Three for the first tiles of a link, with nothing held but the root",
@@ -291,18 +297,30 @@
       "forTheFirstPage": 1
     },
     "directory": {
-      "limit": "Pages of the directory that a picture of 1280 x 720 needs",
+      "limit": "Pages of the directory that a picture of 1280 x 720 needs for one level, along one set of axes",
       "proposed": "20 or fewer",
       "howItIsMeasured": "Counted over random pictures, with the eye straight above and at the fixed tilt (D-0060)",
       "widthPixels": 1280,
       "heightPixels": 720,
       "atMostPages": 20
     },
+    "directoryInAll": {
+      "limit": "Pages of the directory that it needs for its tiles in all, over both levels that it mixes and all the plates in it",
+      "proposed": "64 or fewer",
+      "howItIsMeasured": "Counted over random pictures of globes that are all plates (D-0162)",
+      "atMostPages": 64
+    },
     "directoryOfLives": {
       "limit": "Pages of the directory that it needs besides, for what stands on the ground",
       "proposed": "12 or fewer",
       "howItIsMeasured": "Counted in the same way (D-0130)",
       "atMostPages": 12
+    },
+    "stays": {
+      "limit": "Pages with what stands on the ground, for one picture",
+      "proposed": "192 or fewer. Where a place needs more, the smallest things are left out",
+      "howItIsMeasured": "The brain lets no more in (D-0131)",
+      "atMostPages": 192
     }
   },
   "content": {
@@ -478,6 +496,11 @@
       "proposed": "A new pace comes in over 1 s, and a pause over 0.5 s",
       "comesInSeconds": 1,
       "pauseSeconds": 0.5
+    },
+    "tooShort": {
+      "limit": "Something that stands on the ground, while time runs",
+      "proposed": "Drawn by itself where it lasts at least 0.5 s of watching",
+      "seconds": 0.5
     }
   },
   "pictures": {
@@ -580,9 +603,10 @@
     },
     "leftOver": {
       "limit": "What a click leaves over",
-      "proposed": "It is gone at a 16th of the width of the click, and at 16 times that width",
+      "proposed": "It is gone at a 16th of the width of the click, and at 16 times that width. A drag leaves that width as it is, for as long as more than a 16th of it still counts",
       "partOf": 16,
-      "times": 16
+      "times": 16,
+      "dragAnewAtPartOf": 16
     },
     "drag": {
       "limit": "A drag",
@@ -621,6 +645,11 @@
       "proposed": "5.2 radii from the middle of a ball, 30 degrees beside the line to its brightest lamp",
       "radii": 5.2,
       "degreesBesideLamp": 30
+    },
+    "standing": {
+      "limit": "Something that stands on the ground",
+      "proposed": "It begins to come out at 2.7 pixels, and is out in full at twice that",
+      "fromPixels": 2.7
     },
     "names": {
       "limit": "Names drawn by the page in milestone 1",

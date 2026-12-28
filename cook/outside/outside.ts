@@ -1,20 +1,35 @@
+import type { RoofStyle } from '../../contract/buildings.ts';
+import type { Ground } from '../../contract/ground.ts';
 import type { LivesOutside } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
 import type { OutlinesLink } from '../../contract/outlines.ts';
-import type { CarrierOutside, LayerOutside, MapOutside, Outside, StateFrom } from '../../contract/outside.ts';
+import type {
+  CarrierOutside,
+  GroundOutside,
+  LayerOutside,
+  MapOutside,
+  Outside,
+  StateFrom,
+} from '../../contract/outside.ts';
 import type { PageName } from '../../contract/pages.ts';
 import type { MapLayer, MapOnGlobe } from '../../contract/parts.ts';
 import type { Carrier } from '../../contract/places.ts';
+import type { MapPieces } from '../../contract/tiles-by-date.ts';
+import { lineOfRoof } from '../../kit/templates/building/from-recipe.ts';
+import { mostStandingOn } from '../../kit/templates/building/standing.ts';
 import type { Block, MapInBlock } from '../block.ts';
 import { circleRound } from '../globe/circle.ts';
+import { highestOn, levelsOfHeights, reliefOf } from '../ground/heights.ts';
 import { carriedBy } from '../map/keys.ts';
 import { finestLevel } from '../map/sheets.ts';
 import { reachOf } from './sizes.ts';
 
 /** What a parent holds of a thing, made out of the recipes of that thing. The pages that it is to name come after. */
 export function outsideOf(block: Block, id: Id): Outside {
-  const { names, life, parent, place, frame, material, state, becomes, rank } = block.thing(id);
+  const thing = block.thing(id);
+  const { names, life, parent, place, reach: growth, frame, material, state, becomes, rank, flow } = thing;
   const [ball, orbit, cameFrom] = [block.ball(id), block.orbit(id), block.origins(id)];
+  const ground = block.ground(id);
   const reach = ball ? 0 : reachOf(block, id);
   return {
     id,
@@ -27,29 +42,52 @@ export function outsideOf(block: Block, id: Id): Outside {
     ...(state !== undefined && { state }),
     ...(becomes !== undefined && { becomes }),
     rank,
+    ...(flow && { flow }),
     ...(cameFrom && { cameFrom }),
     ...(ball && { body: { ...lifeAndLook(ball), phases: ball.phases } }),
     ...(reach > 0 && { reach }),
+    ...(growth && growth.sizes.length > 1 && { growth }),
     ...(orbit && { track: orbit }),
     maps: block.maps(id).map((map) => mapOutside(block, map)),
+    ...(ground && { ground: groundOutside(block, ground) }),
   };
 }
 
-/** The pages that an outside names. They are made before it. */
+function groundOutside(block: Block, ground: Ground): GroundOutside {
+  const { name, across, heading, styles, buildings } = ground;
+  const [levels, relief] = [levelsOfHeights(block, ground), reliefOf(block, ground)];
+  const roofs = new Map(styles.map(({ name, roof }) => [name, roof]));
+  const highestTop = buildings.reduce((most, building) => {
+    const roof = roofs.get(building.style) as RoofStyle;
+    return Math.max(most, building.height + lineOfRoof(building, roof).height + mostStandingOn(roof));
+  }, 0);
+  return {
+    name,
+    across,
+    heading,
+    ...lifeAndLook(ground),
+    highest: (relief ? highestOn(relief) : 0) + highestTop,
+    ...(levels && { heights: levels }),
+  };
+}
+
+/** What an outside says of the pages of a thing. They are made before it. */
 export interface PagesNamed {
   /** The page with all that lies in the thing. */
   readonly inside?: PageName | undefined;
   /** The pages with the outlines of its maps, whole, in order of date and by the names of the maps. */
   readonly outlines: ReadonlyMap<string, readonly OutlinesLink[]>;
+  /** How the lists of the tiles of its maps are cut by date, by the names of the maps, for those that are. */
+  readonly pieces?: ReadonlyMap<string, MapPieces>;
   /** What stands on its ground, by the plates that carry it. The pages of that are found through the directory. */
   readonly lives?: readonly LivesOutside[] | undefined;
 }
 
 /** An outside with the pages that it is to name. */
-export function naming(outside: Outside, { inside, outlines, lives }: PagesNamed): Outside {
+export function naming(outside: Outside, { inside, outlines, pieces, lives }: PagesNamed): Outside {
   const maps = outside.maps.map((map): MapOutside => {
-    const pages = outlines.get(map.name);
-    return { ...map, ...(pages !== undefined && { outlines: pages }) };
+    const [pages, cut] = [outlines.get(map.name), pieces?.get(map.name)];
+    return { ...map, ...(cut && { pieces: cut }), ...(pages !== undefined && { outlines: pages }) };
   });
   return { ...outside, maps, ...(lives && { lives }), ...(inside !== undefined && { inside }) };
 }

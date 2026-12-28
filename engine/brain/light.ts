@@ -1,7 +1,7 @@
 import { dot } from '../../contract/directions.ts';
 import type { Light } from '../../contract/parts.ts';
 import type { Lamp, Shadow } from '../plan/plan.ts';
-import type { BallAt } from './balls.ts';
+import { type BallAt, lightOf } from './balls.ts';
 import type { Here } from './round.ts';
 import { inShares } from './shares.ts';
 import { lengthOf, minus, type Vector } from './vectors.ts';
@@ -24,10 +24,8 @@ type LampHere = BallHere & { readonly light: Light };
 function ballsAmong(things: readonly Here[]): readonly BallHere[] {
   return things.flatMap(({ outside, at, ball, out }): BallHere[] => {
     if (!ball) return [];
-    const { radius, light } = ball;
-    // At the very instant at which a light begins to come, it gives nothing yet.
-    const isLit = light !== undefined && light.watts > 0;
-    return [{ thing: outside.id, at, radius, out, ...(isLit && { light }) }];
+    const light = lightOf(ball);
+    return [{ thing: outside.id, at, radius: ball.radius, out, ...(light && { light }) }];
   });
 }
 

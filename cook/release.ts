@@ -3,26 +3,32 @@ import type { Id } from '../contract/names.ts';
 import type { OutlinesLink } from '../contract/outlines.ts';
 import type { Outside } from '../contract/outside.ts';
 import type { PageName } from '../contract/pages.ts';
+import type { MapOnGlobe } from '../contract/parts.ts';
 import type { Release } from '../contract/release.ts';
 import { calendarOf } from '../contract/time/calendar.ts';
 import type { World } from '../contract/world.ts';
 import { type Block, blockOf, type MapInBlock } from './block.ts';
 import { CannotCook } from './cannot.ts';
+import { pageTooLarge } from './directory/heavy.ts';
 import { pageOfTiles, pagesOfBlock, sourcesOfTiles } from './directory/pages.ts';
+import { drawnHeights, heightsRestOn } from './ground/heights.ts';
 import { livesOn } from './lives/lives.ts';
-import { type Stands, standsOn } from './lives/standing.ts';
+import { type Stands, withShapes } from './lives/standing.ts';
+import { standsOn } from './lives/stands.ts';
 import { type Made, madeFrom } from './made.ts';
+import { type PagesByDate, pagesByDate } from './map/by-date.ts';
 import { drawn, type MapWithKeys, withKeys } from './map/draw.ts';
-import { type DrawnLayer, type TilePage, tilePages } from './map/entries.ts';
+import type { DrawnLayer, TilePage } from './map/entries.ts';
 import { mapsToCut, restsOf } from './map/sheets.ts';
 import { outlinesIn, outlinesTooLarge, pageOfOutlines } from './outside/outlines.ts';
 import { naming, outsideOf } from './outside/outside.ts';
 import { type ChildToHold, pageOfChildren, tooLarge } from './outside/page.ts';
-import { directoryPage, type PageFile } from './page.ts';
+import { type DirectoryPage, directoryPage, type PageFile } from './page.ts';
 import { calledRelease, fieldsIn, ofWhat, piecesOf } from './pieces.ts';
 import type { Shelf } from './shelf.ts';
+import { inShort } from './words.ts';
 import type { Crew } from './work/crew.ts';
-import { type CookRecord, type Making, rememberedBy } from './work/record.ts';
+import { type CookRecord, type Making, type Memory, rememberedBy } from './work/record.ts';
 
 /** What it takes to cook: where the pages go, who does the work, and what an earlier cook has left. */
 export interface Kitchen {
@@ -64,20 +70,35 @@ export async function cookWorld(world: World, kitchen: Kitchen): Promise<CookRec
   const levels = await stage('Draw the tiles of the maps', () => {
     return Promise.all(maps.map((map) => drawn(map, memory)));
   });
-  const lives = await stage('Share out what stands on the ground', () => writeLives(block, stands, write));
+  const heights = await stage('Cut the heights of the ground', () => {
+    return Promise.all(maps.map(({ map }) => heightsBeside(block, map, memory)));
+  });
+  const tiles = await stage('List the tiles by date', async () => {
+    return maps.map(({ map, lasts }, at): Made<PagesByDate> => {
+      const beside = heights[at] ?? { levels: [], from: [] };
+      return {
+        value: pagesByDate(withHeights(levels[at] ?? [], beside.levels), lasts.from),
+        from: [...sourcesOfTiles(block, map), ...beside.from],
+      };
+    });
+  });
+  const directory = weighing(write);
+  const lives = await stage('Share out what stands on the ground', () => {
+    return writeLives(block, stands, memory, write, directory);
+  });
   const outsides = await stage('Make the outside of every thing', () => {
-    return makeOutsides(block, maps, lives, write);
+    return makeOutsides(block, maps, tiles, lives, write);
   });
   await stage('Write the directory', async () => {
     for (const [at, map] of maps.entries()) {
-      const pages = tilePages(levels[at] ?? []);
+      const { value: { pages } = { pages: [] }, from = [] } = tiles[at] ?? {};
       makings.push(...makingsOfTiles(block, map, levels[at] ?? [], pages));
-      const from = sourcesOfTiles(block, map.map);
-      for (const page of pages) write('tiles', await directoryPage(pageOfTiles(block, map.map, page)), from);
+      const beside = heights[at];
+      if (beside && beside.levels.length > 0) makings.push(makingOfHeights(beside));
+      for (const page of pages) await directory.put(pageOfTiles(block, map.map, page), from);
     }
-    for (const { value, from } of pagesOfBlock(block, outsides)) {
-      write(value.address.holds, await directoryPage(value), from);
-    }
+    for (const { value, from } of pagesOfBlock(block, outsides)) await directory.put(value, from);
+    directory.end();
   });
 
   const named = new Set(makings.flatMap(({ pages }) => pages));
@@ -87,21 +108,49 @@ export async function cookWorld(world: World, kitchen: Kitchen): Promise<CookRec
 
 type Write = (sort: Making['sort'], page: PageFile, from: readonly string[]) => PageName;
 
+/** Writes the pages of the directory. */
+interface DirectoryWriter {
+  put(page: DirectoryPage, from: readonly string[]): Promise<void>;
+  /** Stops the cook if any of them was too large, and tells of each. */
+  end(): void;
+}
+
+function weighing(write: Write): DirectoryWriter {
+  const wrong: string[] = [];
+  return {
+    async put(page, from) {
+      const made = await directoryPage(page);
+      const fault = pageTooLarge(page, made.unpacked);
+      if (fault !== undefined) wrong.push(fault);
+      write(page.address.holds, made, from);
+    },
+    end() {
+      if (wrong.length > 0) throw new CannotCook(inShort(wrong));
+    },
+  };
+}
+
 type LivesByThing = ReadonlyMap<Id, Made<readonly LivesOutside[]>>;
 
 /** Writes the pages of all that stands on the ground, with their directory, and gives what the outside of each thing tells of it. */
-async function writeLives(block: Block, stands: Stands, write: Write): Promise<LivesByThing> {
+async function writeLives(
+  block: Block,
+  stands: Stands,
+  memory: Memory,
+  write: Write,
+  directory: DirectoryWriter,
+): Promise<LivesByThing> {
   const lives = new Map<Id, Made<readonly LivesOutside[]>>();
   const sources = fieldsIn<Release>(calledRelease(), 'name', 'start', 'present');
   for (const of of block.things) {
     const outsides: LivesOutside[] = [];
     const rests: string[] = [];
     for (const { value: carried, from } of stands(block, of)) {
-      const made = await livesOn(carried, block.release);
+      const made = await livesOn(await withShapes(carried, memory), block.release);
       if (!made) continue;
       const restsOn = [...sources, ...from];
       for (const page of made.pages) write('stays', page, restsOn);
-      for (const page of made.directory) write('lives', await directoryPage(page), restsOn);
+      for (const page of made.directory) await directory.put(page, restsOn);
       outsides.push(made.outside);
       rests.push(...restsOn);
     }
@@ -111,7 +160,13 @@ async function writeLives(block: Block, stands: Stands, write: Write): Promise<L
 }
 
 /** Makes the outside of everything, from the leaves of the tree up, because each names the page of what lies in it. */
-async function makeOutsides(block: Block, maps: readonly MapWithKeys[], lives: LivesByThing, write: Write) {
+async function makeOutsides(
+  block: Block,
+  maps: readonly MapWithKeys[],
+  tiles: readonly Made<PagesByDate>[],
+  lives: LivesByThing,
+  write: Write,
+) {
   const outsides = new Map<Id, Made<Outside>>();
   const wrong: string[] = [];
   const { value: calendar } = calendarOf(block.release.calendar);
@@ -128,14 +183,23 @@ async function makeOutsides(block: Block, maps: readonly MapWithKeys[], lives: L
     }
     const outlines = await writeOutlines(id);
     const standing = lives.get(id);
+    const { pieces, from: ofPieces } = cutOf(id);
     const { value, from } = madeFrom(block, (block) => {
-      return naming(outsideOf(block, id), { inside, outlines, lives: standing?.value });
+      return naming(outsideOf(block, id), { inside, outlines, pieces, lives: standing?.value });
     });
     // Where nothing lies in it, its outside would come out otherwise if something did.
     const named = [...outlines.values()].flatMap((pages) => pages.map(({ page }) => page));
-    const rests = [...from, inside ?? ofWhat(id, 'children'), ...named, ...(standing?.from ?? [])];
+    const rests = [
+      ...from,
+      inside ?? ofWhat(id, 'children'),
+      ...named,
+      ...ofPieces,
+      ...(standing?.from ?? []),
+    ];
     outsides.set(id, { value, from: rests });
-    return { outside: value, maps: maps.filter(({ map }) => map.of === id) };
+    // A piece of ground is far smaller than a pixel of the coarse look of a globe, so only a ball has any.
+    const isBall = block.ball(id) !== undefined;
+    return { outside: value, maps: isBall ? maps.filter(({ map }) => map.of === id) : [] };
   }
   /** Writes the outlines of each map of a thing that has any to tell, and gives those pages by the name of the map. */
   async function writeOutlines(id: Id): Promise<ReadonlyMap<string, readonly OutlinesLink[]>> {
@@ -153,6 +217,17 @@ async function makeOutsides(block: Block, maps: readonly MapWithKeys[], lives: L
     }
     return written;
   }
+  /** How the lists of the tiles of a thing are cut by date, by the name of the map, and what that rests on. */
+  function cutOf(id: Id) {
+    const cut = maps.flatMap(({ map }, at) => {
+      const { value, from } = tiles[at] ?? {};
+      return map.of === id && value?.pieces ? [{ name: map.name, pieces: value.pieces, from }] : [];
+    });
+    return {
+      pieces: new Map(cut.map(({ name, pieces }) => [name, pieces])),
+      from: cut.flatMap(({ from = [] }) => from),
+    };
+  }
   function sourcesOfChild({ outside, maps }: ChildToHold): string[] {
     return [
       ...(outsides.get(outside.id)?.from ?? []),
@@ -160,8 +235,35 @@ async function makeOutsides(block: Block, maps: readonly MapWithKeys[], lives: L
     ];
   }
   await make(block.root);
-  if (wrong.length > 0) throw new CannotCook(wrong.join('\n\n'));
+  if (wrong.length > 0) throw new CannotCook(inShort(wrong));
   return outsides;
+}
+
+/** The heights of a piece of ground at every level, and what they rest on. Only the map of its cover has any beside it. */
+interface HeightsBeside {
+  readonly levels: readonly DrawnLayer[];
+  readonly from: readonly string[];
+}
+
+async function heightsBeside(block: Block, { of, name }: MapOnGlobe, memory: Memory): Promise<HeightsBeside> {
+  const ground = block.ground(of);
+  if (ground?.name !== name) return { levels: [], from: [] };
+  return { levels: await drawnHeights(block, ground, memory), from: heightsRestOn(block, ground) };
+}
+
+/** The layers of a map at every level, with the heights of its ground after them. One of the two can go further down. */
+function withHeights(
+  levels: readonly (readonly DrawnLayer[])[],
+  heights: readonly DrawnLayer[],
+): DrawnLayer[][] {
+  return Array.from({ length: Math.max(levels.length, heights.length) }, (_, level) => {
+    return [...(levels[level] ?? []), ...heights.slice(level, level + 1)];
+  });
+}
+
+function makingOfHeights({ levels, from }: HeightsBeside): Making {
+  const tiles = levels.flatMap(({ drawn }) => drawn.flatMap(({ tiles }) => tiles));
+  return { sort: 'heights', pages: tiles.map(({ page }) => page), from };
 }
 
 /** What the tiles of a map were made from. Those that show one stretch of a layer rest on the same pieces. */

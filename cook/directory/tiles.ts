@@ -1,41 +1,60 @@
 import type { TileEntry } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
+import type { MapOutside } from '../../contract/outside.ts';
 import type { Tile } from '../../contract/tiles.ts';
-import { eachOnce, GLOBE, pageBelow, wordOf } from '../map/entries.ts';
+import { type MapPiece, piecesOver } from '../../contract/tiles-by-date.ts';
+import { opensBelow } from '../map/by-date.ts';
+import { GLOBE } from '../map/drawing.ts';
+import { wordOf } from '../map/entries.ts';
 import type { Directory } from './reader.ts';
 
 /** A map, as whoever looks for its tiles knows it. */
-export interface MapToRead {
+export interface MapToRead extends Pick<MapOutside, 'name' | 'finest' | 'pieces'> {
   readonly of: Id;
-  readonly name: string;
-  readonly finest: number;
+}
+
+/** One page of the directory for the tiles of a map: the tile that stands over them, and the piece of the dates. */
+interface TilePagePlace extends MapPiece {
+  readonly over: Tile;
 }
 
 /** A page of the directory for the tiles in one tile, or what is wrong where it should be there and is not. */
-export type TilePageRead =
-  | { readonly over: Tile; readonly entries: readonly TileEntry[]; readonly fault?: undefined }
-  | { readonly over: Tile; readonly entries?: undefined; readonly fault: string };
+export type TilePageRead = TilePagePlace &
+  (
+    | { readonly entries: readonly TileEntry[]; readonly fault?: undefined }
+    | { readonly entries?: undefined; readonly fault: string }
+  );
 
-/** Every page of the directory for the tiles of a map, from the faces of its globe down. */
+/** Every page of the directory for the tiles of a map, on all its dates, from the faces of its globe down. */
 export async function tilePagesOf(directory: Directory, map: MapToRead): Promise<TilePageRead[]> {
   const pages: TilePageRead[] = [];
-  for (let next = GLOBE; next.length > 0; ) {
+  let next = GLOBE.flatMap((over): TilePagePlace[] => {
+    return piecesOver(map, over).map((piece) => ({ over, ...piece }));
+  });
+  while (next.length > 0) {
     const read = await Promise.all(
-      next.map(async (over): Promise<TilePageRead> => {
-        const address = { holds: 'tiles', of: map.of, part: map.name, tile: over } as const;
-        const { value: entries, fault } = await directory.read(address);
-        return entries ? { over, entries } : { over, fault };
+      next.map(async (place): Promise<TilePageRead> => {
+        const { value: entries, fault } = await directory.read(addressOf(map, place));
+        return entries ? { ...place, entries } : { ...place, fault };
       }),
     );
     pages.push(...read);
-    // Wherever a tile has a grid, there is more to say of its quarters: in the same page, or in one further down.
-    const below = read.flatMap(({ over, entries = [] }) => {
-      const open = entries.filter(({ tile, cuts }) => {
-        return tile.level < map.finest && cuts.some((cut) => 'page' in cut);
-      });
-      return open.map(({ tile }) => pageBelow(tile)).filter((next) => wordOf(next) !== wordOf(over));
-    });
-    next = eachOnce(below);
+    const below = new Map<string, TilePagePlace>();
+    for (const page of read) {
+      if (!page.entries) continue;
+      for (const { below: over, ...piece } of opensBelow(map, page)) {
+        below.set(`${wordOf(over)} ${piece.piece}`, { over, ...piece });
+      }
+    }
+    next = [...below.values()];
   }
   return pages;
+}
+
+/** Where a page of the directory for the tiles of a map lies. A map that is not cut by date names no piece. */
+export function addressOf(
+  { of, name: part }: Pick<MapToRead, 'of' | 'name'>,
+  { over, piece }: TilePagePlace,
+) {
+  return { holds: 'tiles', of, part, tile: over, ...(piece !== undefined && { piece }) } as const;
 }

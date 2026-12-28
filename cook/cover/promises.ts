@@ -1,11 +1,11 @@
-import { groundsOf } from '../../contract/fit/ground.ts';
+import { groundsOf, largestGround } from '../../contract/fit/ground.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Body, MapOnGlobe } from '../../contract/parts.ts';
 import { NOTHING } from '../../contract/things.ts';
 import { pixelAt } from '../../contract/tiles.ts';
 import { addSpan, type Stretch } from '../../contract/time/dates.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
-import type { Block } from '../block.ts';
+import { type Block, ballUnder } from '../block.ts';
 import { stretchOf } from '../map/keys.ts';
 import { finestLevel } from '../map/sheets.ts';
 import { distanceTo, largestRadius, reachOf } from '../outside/sizes.ts';
@@ -147,7 +147,7 @@ function stretchOfBall(block: Block, id: Id, { life, phases }: Body): Stretch {
 
 /** What a thing gives to a picture of what it lies in. */
 function ofChild(block: Block, id: Id): Promised[] {
-  const distance = distanceTo(block.thing(id).place);
+  const distance = distanceTo(block, id);
   // The ground that something lies on is seen from the same widths as the thing.
   if (distance === undefined) return [];
   if (distance === 0) {
@@ -176,7 +176,7 @@ function ballsIn(block: Block, id: Id, away: number): Promised[] {
 }
 
 function inTheMiddleOf(block: Block, id: Id): readonly Id[] {
-  return block.children(id).filter((child) => distanceTo(block.thing(child).place) === 0);
+  return block.children(id).filter((child) => distanceTo(block, child) === 0);
 }
 
 function markOf(block: Block, id: Id, from: number): Promised {
@@ -234,6 +234,19 @@ function sizesOf({ phases }: Body, lasts: Stretch): Size[] {
       { dates: { from: settled, to: next ?? lasts.to }, smallest: radius, radius },
     ];
   });
+}
+
+/**
+ * The pictures for which the tiles of a map are drawn. A view of a thing does not count on what covers the ground round
+ * it, so nobody is promised those. But whatever is wrong with its tiles is seen at the same widths as in any other map.
+ */
+export function picturesFrom(block: Block, map: MapOnGlobe): Promised[] {
+  if (block.ball(map.of)) {
+    return promisedFor(block, map.of).filter(({ tiles }) => tiles?.of === map.of && tiles.map === map.name);
+  }
+  const { phases } = ballUnder(block, map.of) ?? { phases: [] };
+  const dates = stretchOf(map.life ?? block.thing(map.of).life, block.release.present);
+  return ofMap(block, map, dates, largestGround(phases));
 }
 
 function ofMap(block: Block, map: MapOnGlobe, dates: Stretch, radius: number): Promised[] {

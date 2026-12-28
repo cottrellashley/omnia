@@ -1,5 +1,5 @@
 import type { TileEntry } from '../../contract/directory.ts';
-import { type ExactDate, SECONDS_A_DAY, type Span, spanBetween } from '../../contract/time/dates.ts';
+import { type ExactDate, inSeconds, spanBetween } from '../../contract/time/dates.ts';
 import type { Pace } from '../../contract/time/pace.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { cutAt } from './cuts.ts';
@@ -16,7 +16,11 @@ import { cutAt } from './cuts.ts';
 export const LINE = limits.line.travelling.perSecondMB * 1_000_000;
 
 /** What the directory says of the tiles of one layer in a picture. */
-export type LayerSaid = readonly (readonly TileEntry[])[];
+export interface LayerSaid {
+  readonly tiles: readonly (readonly TileEntry[])[];
+  /** Whether the pages tell some of the dates of the map, and others are on pages of their own. */
+  readonly isCutByDate: boolean;
+}
 
 /** A layer read at a level in time, and how many bytes a second it asks for there. */
 interface Reading {
@@ -36,27 +40,28 @@ export function levelsInTime(
   pace: Pace,
   pictures: number,
 ): readonly number[] {
-  const speed = secondsIn(pace);
+  const speed = inSeconds(pace);
   if (speed === 0) return layers.map(() => 0);
-  const coarsest = layers.map((tiles) => Math.max(0, ...tiles.map((entries) => entries.at(-1)?.halved ?? 0)));
+  const coarsest = layers.map(({ tiles }) =>
+    Math.max(0, ...tiles.map((entries) => entries.at(-1)?.halved ?? 0)),
+  );
   /** The levels from one on that the line could bring if the layer were alone. */
-  function* readingsOf(tiles: LayerSaid, layer: number, from = 0): Generator<Reading> {
+  function* readingsOf(said: LayerSaid, layer: number, from = 0): Generator<Reading> {
     const last = coarsest[layer] ?? 0;
     for (let halved = from; halved <= last; halved += 1) {
-      const asks = bytesASecond(tiles, halved, date, speed, halved < last ? 1 / pictures : 0);
+      const asks = bytesASecond(said, halved, date, speed, halved < last ? 1 / pictures : 0);
       if (asks <= LINE) yield { layer, halved, asks };
     }
   }
 
   // Mostly the line can bring each of them at the finest that it could have alone. Then nobody looks at the others.
-  const alone = layers.map((tiles, layer) => readingsOf(tiles, layer).next().value ?? undefined);
+  const alone = layers.map((said, layer) => readingsOf(said, layer).next().value ?? undefined);
   if (sumOf(alone) <= LINE) return alone.map((reading, layer) => reading?.halved ?? coarsest[layer] ?? 0);
 
-  const readings = alone
-    .flatMap((finest) => {
-      return finest
-        ? [finest, ...readingsOf(layers[finest.layer] ?? [], finest.layer, finest.halved + 1)]
-        : [];
+  const readings = layers
+    .flatMap((said, layer) => {
+      const finest = alone[layer];
+      return finest ? [finest, ...readingsOf(said, layer, finest.halved + 1)] : [];
     })
     .sort((one, other) => one.asks - other.asks || one.halved - other.halved);
   const read = new Map<number, Reading>();
@@ -84,9 +89,12 @@ export function atLevelInTime(entries: readonly TileEntry[], halved: number): Ti
  * How many bytes a second some tiles ask for at a level in time: the page that comes next for each, in the time that the
  * key of now lasts. There is no end to it where a key lasts for less than `atLeast` seconds of watching, or where it is
  * more than the line brings.
+ *
+ * Where a map is cut by date, what comes after the last date that a page tells is on another one. Until that is read, it
+ * is taken to be as large as the page of now. Else all that ends there together would seem to ask for nothing.
  */
 function bytesASecond(
-  tiles: LayerSaid,
+  { tiles, isCutByDate }: LayerSaid,
   halved: number,
   date: ExactDate,
   speed: number,
@@ -99,9 +107,9 @@ function bytesASecond(
     const cut = entry?.cuts[at];
     if (!entry || !cut) continue;
     const until = entry.cuts[at + 1]?.from ?? entry.end;
-    const lasts = secondsIn(spanBetween(cut.from, until)) / Math.abs(speed);
+    const lasts = inSeconds(spanBetween(cut.from, until)) / Math.abs(speed);
     if (lasts < atLeast) return Number.POSITIVE_INFINITY;
-    const coming = entry.cuts[speed > 0 ? at + 1 : at - 1];
+    const coming = entry.cuts[speed > 0 ? at + 1 : at - 1] ?? (isCutByDate ? cut : undefined);
     if (coming && 'page' in coming) asked += coming.bytes / lasts;
     if (asked > LINE) return Number.POSITIVE_INFINITY;
   }
@@ -110,9 +118,4 @@ function bytesASecond(
 
 function sumOf(readings: readonly (Reading | undefined)[]): number {
   return readings.reduce((sum, reading) => sum + (reading?.asks ?? 0), 0);
-}
-
-/** A length of time in seconds. It is rounded, which is enough to choose a level by. */
-function secondsIn({ days, nanoseconds }: Span): number {
-  return days * SECONDS_A_DAY + nanoseconds / 1e9;
 }

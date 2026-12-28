@@ -45,7 +45,7 @@ thing: block:bad/x
 names: [{ name: X, language: en }]
 life: { start: 1200 }
 parent: block:good/all
-place: { somewhere: [1, 2, 3] } # says: "place" is {"somewhere":[1,2,3]}. Give a record with "point", "orbit" or "ground".
+place: { somewhere: [1, 2, 3] } # says: "place" is {"somewhere":[1,2,3]}. Give a record with "point", "share", "orbit" or "ground".
 rank: 1
 evidence: [{ source: block:good/source, sure: made up }]
 
@@ -56,6 +56,26 @@ names: [{ name: X, language: en }]
 life: { start: 1200 }
 parent: block:good/all
 place: { point: [1, 2] } # says: "point" is [1,2]. Give three distances [x, y, z], in metres from the middle of the parent.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A share with two numbers
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+place: { share: [1, 2] } # says: "share" is [1,2]. Give three shares [x, y, z] of the reach of the parent.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A share that leads out of the parent, though none of its three numbers is more than 1
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+place: { share: [0.9, 0.9, 0] } # says: "share" is [0.9,0.9,0]. That lies outside of the parent. Give three shares that lie no further than 1 from its middle.
 rank: 1
 evidence: [{ source: block:good/source, sure: made up }]
 
@@ -96,6 +116,106 @@ rank: 1
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
+# A reach that is a word
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+reach: far # says: "reach" is "far". Give metres, more than 0, or a record with "grows" and "sizes".
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A reach of nothing
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+reach: 0 # says: "reach" is 0. Give metres, more than 0.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# One size that is to grow
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+reach: { grows: evenly, sizes: [{ date: 1300, metres: 1000 }] } # says: With one size nothing grows. Give 1000 by itself, and no list.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Two sizes, and not a word on how it goes from the one to the other
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+reach: { sizes: [{ metres: 1000 }, { date: 1300, metres: 2000 }] } # says: "grows" is missing. Give one of these: evenly, with its age, in steps.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Sizes that are not in order of date
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+reach:
+  grows: evenly
+  sizes:
+    - { date: 1400, metres: 1000 }
+    - { date: 1300, metres: 2000 } # says: This is no later than the one before it. Put the list in order of date.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Something that grows with its age, and has a size when it has no age
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+reach:
+  grows: with its age
+  sizes:
+    - { metres: 1000 } # says: At its start a thing has no age, so what grows with its age has no size there to grow from. Give this size a "date" after the start.
+    - { date: 1300, metres: 2000 }
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A step to the size that it has already
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+reach:
+  grows: in steps
+  sizes:
+    - { metres: 1000 }
+    - { date: 1300, metres: 1000 } # says: Nothing changes with this size. Correct it, or leave it out.
+    - { date: 1400, metres: 2000 }
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A size in the middle of a time in which nothing grows. The two at its ends are needed
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+reach:
+  grows: evenly
+  sizes:
+    - { metres: 1000 }
+    - { date: 1300, metres: 2000 }
+    - { date: 1400, metres: 2000 } # says: Nothing changes with this size. Correct it, or leave it out.
+    - { date: 1500, metres: 2000 }
+    - { date: 1600, metres: 3000 }
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
 # Evidence of a sureness that nobody knows, for a fact that is not there
 thing: block:bad/x
 names: [{ name: X, language: en }]
@@ -104,7 +224,7 @@ parent: block:good/all
 rank: 1
 evidence:
   - { source: block:good/source, sure: certain } # says: "sure" is "certain". Give one of these: measured, worked out, disputed, untested, example, made up.
-  - { source: block:good/source, sure: measured, facts: [life, weight] } # says: Number 2 of "facts" is "weight". Give one of these: names, life, parent, place, frame, material, state, becomes, effects.
+  - { source: block:good/source, sure: measured, facts: [life, weight] } # says: Number 2 of "facts" is "weight". Give one of these: names, life, parent, place, reach, frame, material, state, becomes, effects.
 
 ---
 # Evidence that leaves some facts without a word
@@ -151,4 +271,67 @@ names:
 life: { start: 1200 }
 parent: block:good/all
 rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Steps of a flow whose pace is nothing, runs back or is missing, and one that comes no time after the start
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+rank: 1
+flow:
+  - { pace: 1 day }
+  - { after: 0 years, pace: 0 days } # says: "after" is "0 years". Give a length of time longer than nothing. # says: "pace" is "0 days". Give a length of time longer than nothing.
+  - { after: 10 years, pace: -2 days } # says: "pace" is "-2 days". Give a length of time longer than nothing.
+  - { after: 20 years } # says: "pace" is missing. Give a length of time in seconds, minutes, hours, days or years, as in 23.5 hours.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A flow of time with no step in it
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+rank: 1
+flow: [] # says: "flow" is []. Give a list of 1 or more.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A step of a flow that says in two ways when it comes
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+rank: 1
+flow:
+  - { pace: 1 day }
+  - pace: 2 days
+    date: 1300
+    after: 100 years # says: This has a "date" and an "after". Keep one of the two.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A second step of a flow that does not say when it comes
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+rank: 1
+flow:
+  - { pace: 1 day }
+  - { pace: 2 days } # says: This has no "date" and no "after". Only the first of a list can leave out both.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Steps of a flow out of order, one by its date and the other by how long after the start of the thing it comes
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+rank: 1
+flow:
+  - { pace: 1 day }
+  - { date: 1300, pace: 2 days }
+  - { after: 50 years, pace: 3 days } # says: This is no later than the one before it. Put the list in order of date.
 evidence: [{ source: block:good/source, sure: made up }]

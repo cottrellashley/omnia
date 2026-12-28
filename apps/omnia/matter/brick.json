@@ -1,0 +1,38 @@
+{
+  "name": "Fired brick",
+  "shadow": "#351d20",
+  "body": "#b25d41",
+  "light": "#ffe0ae",
+  "layers": [
+    {
+      "form": "bond",
+      "metres": 0.88,
+      "relief": 0.66,
+      "strength": 1
+    },
+    {
+      "form": "split",
+      "metres": 0.14,
+      "relief": 0.33,
+      "strength": 0.24
+    },
+    {
+      "form": "pores",
+      "metres": 0.019,
+      "relief": 0.73,
+      "strength": 0.67
+    },
+    {
+      "form": "angular",
+      "metres": 0.002,
+      "relief": 0.67,
+      "strength": 0.58
+    },
+    {
+      "form": "pores",
+      "metres": 0.00023,
+      "relief": 0.76,
+      "strength": 0.6
+    }
+  ]
+}

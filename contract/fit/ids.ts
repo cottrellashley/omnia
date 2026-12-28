@@ -1,17 +1,19 @@
-import { type Id, id } from '../names.ts';
+import { type Id, id, startsLikeId } from '../names.ts';
 import { type Path, read } from '../reading.ts';
-import type { FaultInFile, Faults, Held, Records } from './records.ts';
+import type { Faults, Held, Records } from './records.ts';
 
 /** No id and no name is given twice, and no thing has two descents. */
 export function* oneOfEach(records: Records): Faults {
-  const taken = new Map<string, FaultInFile>();
-  for (const [held, path, what, otherwise = 'or rename this one'] of namedIn(records)) {
+  const taken = new Map<string, Named>();
+  for (const named of namedIn(records)) {
+    const [held, path, what, otherwise = 'or rename this one'] = named;
     const first = taken.get(what);
     if (first) {
-      const where = `${first.path}:${first.line}`;
+      const there = first[0].wrong(first[1], '');
+      const where = `${there.path}:${there.line}`;
       yield held.wrong(path, `There is a ${what} already, in ${where}. Keep one of the two, ${otherwise}.`);
     } else {
-      taken.set(what, held.wrong(path, ''));
+      taken.set(what, named);
     }
   }
 }
@@ -38,8 +40,7 @@ function* namedIn({
   }
   for (const held of parts) {
     const { kind, name, of } = held.value;
-    const otherwise = kind === 'body' ? 'and let its phases say how it changes' : undefined;
-    yield [held, ['name'], `part "${name}" of "${of}"`, otherwise];
+    yield [held, ['name'], `part "${name}" of "${of}"`, ONE_OF_A_THING[kind]];
   }
   for (const held of parts) {
     if (held.value.kind !== 'map on a globe') continue;
@@ -63,6 +64,12 @@ function* namedIn({
   }
   for (const held of journeys) yield [held, [], `journey "${held.value.name}"`];
 }
+
+/** What to do with a second part of a kind of which a thing has only one. */
+const ONE_OF_A_THING: Readonly<Record<string, string>> = {
+  body: 'and let its phases say how it changes',
+  ground: 'and put all that lies on it into that one',
+};
 
 /** Each id that a recipe mentions is described, and as what the recipe takes it for. */
 export function* described(records: Records): Faults {
@@ -97,10 +104,23 @@ const ASKED: Readonly<Record<string, readonly string[]>> = {
 };
 
 /** Every id in a recipe, wherever it stands, with the way to it. No field is listed here, so none can be forgotten. */
-function* mentionsIn(given: unknown, path: Path = []): Generator<{ id: Id; path: Path }> {
-  const { value: mentioned } = read(id, given);
-  if (mentioned !== undefined) yield { id: mentioned, path };
-  if (typeof given !== 'object' || given === null) return;
-  const steps = Array.isArray(given) ? given.entries() : Object.entries(given);
-  for (const [step, held] of steps) yield* mentionsIn(held, [...path, step]);
+function mentionsIn(given: unknown): readonly { readonly id: Id; readonly path: Path }[] {
+  const found: { id: Id; path: Path }[] = [];
+  const path: (string | number)[] = [];
+  lookInto(given);
+  return found;
+
+  function lookInto(held: unknown): void {
+    if (typeof held === 'string') {
+      // The ground of a town holds a million words and more, and nearly all of them are plainly no id.
+      const mentioned = startsLikeId(held) ? read(id, held).value : undefined;
+      if (mentioned !== undefined) found.push({ id: mentioned, path: [...path] });
+    } else if (typeof held === 'object' && held !== null) {
+      for (const [step, inner] of Array.isArray(held) ? held.entries() : Object.entries(held)) {
+        path.push(step);
+        lookInto(inner);
+        path.pop();
+      }
+    }
+  }
 }

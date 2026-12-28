@@ -1,9 +1,11 @@
 import { type Effect, effect } from './effects.ts';
 import { type Evidence, evidenceFor } from './evidence.ts';
+import { type Growth, growth } from './growth.ts';
 import { type Id, id } from './names.ts';
 import { type OwnFrame, ownFrame, type Place, place } from './places.ts';
-import { list, name, number, optional, type Reader, record, text, words } from './reading.ts';
+import { andThen, list, name, number, optional, type Reader, record, text, under, words } from './reading.ts';
 import type { Terms } from './release.ts';
+import { type Flow, flowOf, type StepInRecipe, stepsInRecipe } from './time/flow.ts';
 import type { DateWithDoubt } from './time/given.ts';
 import { date, endsLater, type Life, life } from './time/life.ts';
 
@@ -19,6 +21,11 @@ export interface Thing {
   readonly parent?: Id;
   /** Where it is in its parent. Without this, it lies at the middle. */
   readonly place?: Place;
+  /**
+   * How far from its middle it reaches, by date. All that lies in it in space lies within that. A ball gives none, because
+   * its phases say how large it is. Without one, it reaches as far as what lies in it.
+   */
+  readonly reach?: Growth;
   readonly frame: OwnFrame;
   /**
    * What it is made of, wherever none of its parts says otherwise. The word `nothing` says that nothing is there. Left
@@ -33,6 +40,11 @@ export interface Thing {
    */
   readonly becomes?: Id;
   readonly rank: number;
+  /**
+   * How fast time runs for it at each date of its life, while nobody has set a pace. A thing without a flow has that of
+   * what it lies in. It says how the thing is best watched, and is no fact about it.
+   */
+  readonly flow?: Flow;
   /** What it changes in its parent, or in another thing in the same parent. */
   readonly effects: readonly Effect[];
   readonly evidence: readonly Evidence[];
@@ -41,23 +53,26 @@ export interface Thing {
 }
 
 export function thing(terms: Terms): Reader<Thing> {
-  return record<Thing>({
+  const fields = record<Omit<Thing, 'flow'> & { readonly flow?: readonly StepInRecipe[] }>({
     id: { field: 'thing', reader: id },
     names: names(terms),
     life: life(terms),
     parent: optional(id),
     place: optional(place(terms)),
+    reach: optional(growth(terms)),
     frame: optional(ownFrame(terms), {}),
     material: optional(name),
     state: optional(name),
     becomes: optional(id),
     rank,
+    flow: optional(stepsInRecipe(terms)),
     effects: optional(list(effect(terms), 0), []),
     evidence: evidenceFor(
       'names',
       'life',
       'parent',
       'place',
+      'reach',
       'frame',
       'material',
       'state',
@@ -65,6 +80,10 @@ export function thing(terms: Terms): Reader<Thing> {
       'effects',
     ),
     account: optional(name, terms.account),
+  });
+  return andThen(fields, ({ flow, ...thing }, given) => {
+    if (!flow) return thing;
+    return { ...thing, flow: flowOf(thing.life.start.date, flow, under(given, 'flow')) };
   });
 }
 

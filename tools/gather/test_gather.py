@@ -1,0 +1,474 @@
+"""
+Gathers a small town that is made up, and holds the recipes against what was laid down.
+
+    python tools/gather/test_gather.py
+
+`npm run verify` does not run this, because the machines that run it have no Python with these packages.
+"""
+
+import json
+import math
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import numpy as np
+import pyarrow
+import pyarrow.parquet as parquet
+import shapely
+
+from buildings import buildings_of
+from ground import LAYERS, without_holes
+from habits import REGIONS
+from plane import Plane
+from raw import Raw
+from years import read_years
+
+LON, LAT, SIDE = 20.0, 45.0, 1000
+AROUND = Plane(LON, LAT)
+RULES = pyarrow.list_(pyarrow.struct([("between", pyarrow.list_(pyarrow.float64())), ("value", pyarrow.float64())]))
+FLAGS = pyarrow.list_(
+    pyarrow.struct([("between", pyarrow.list_(pyarrow.float64())), ("values", pyarrow.list_(pyarrow.string()))])
+)
+WORDS = """
+id class subtype subclass surface building_id facade_color facade_material
+roof_material roof_shape roof_orientation roof_color
+"""
+NUMBERS = "height min_height num_floors min_floor roof_direction roof_height level"
+
+
+def on_the_ball(shape):
+    """A shape in metres round the middle of the town, in longitude and latitude."""
+    return shapely.transform(shape, lambda xy: np.array([AROUND.back(*place) for place in xy]))
+
+
+def box(west, south, east, north):
+    return shapely.box(west, south, east, north)
+
+
+def lay(folder, name, rows):
+    """Writes a table of shapes. Whatever a row does not say is empty, as it is in open data."""
+    columns = {word: pyarrow.array([row.get(word) for row in rows], pyarrow.string()) for word in WORDS.split()}
+    columns |= {word: pyarrow.array([row.get(word) for row in rows], pyarrow.float64()) for word in NUMBERS.split()}
+    columns["is_underground"] = pyarrow.array([row.get("is_underground") for row in rows], pyarrow.bool_())
+    columns["road_flags"] = pyarrow.array([row.get("road_flags") for row in rows], FLAGS)
+    for rules in ("level_rules", "width_rules"):
+        columns[rules] = pyarrow.array([row.get(rules) for row in rows], RULES)
+    shapes = shapely.to_wkb([on_the_ball(row["shape"]) for row in rows])
+    columns["geometry"] = pyarrow.array(list(shapes), pyarrow.binary())
+    parquet.write_table(pyarrow.table(columns), folder / f"{name}.parquet")
+
+
+def lay_town(folder):
+    """A river with an island and a pier, a street over it, a tunnel under it, and a few houses on a slope."""
+    lay(
+        folder,
+        "building",
+        [
+            {"id": "a", "shape": box(-300, 100, -280, 120), "height": 10.0, "facade_color": "#AA5533"},
+            {"id": "told by parts", "shape": box(-200, 100, -160, 140), "height": 50.0, "class": "office"},
+            {"id": "hardly any part", "shape": box(-100, 100, -60, 140), "height": 20.0},
+            {"id": "with a yard", "shape": box(-300, 200, -260, 240) - box(-290, 210, -270, 230), "num_floors": 4.0},
+            {"id": "cellar", "shape": box(-200, 200, -180, 220), "height": 5.0, "is_underground": True},
+            {
+                "id": "shed",
+                "shape": box(-100, 200, -90, 210),
+                "height": 6.0,
+                "roof_shape": "skillion",
+                "roof_direction": 90.0,
+            },
+            {"id": "outside", "shape": box(480, 480, 495, 495), "height": 5.0},
+        ],
+    )
+    lay(
+        folder,
+        "building_part",
+        [
+            {"building_id": "told by parts", "shape": box(-200, 100, -160, 120), "height": 50.0},
+            {"building_id": "told by parts", "shape": box(-200, 120, -160, 140), "height": 30.0},
+            {"building_id": "told by parts", "shape": box(-190, 105, -170, 115), "height": 60.0, "min_height": 50.0},
+            {"building_id": "hardly any part", "shape": box(-90, 110, -80, 120), "height": 25.0, "min_height": 20.0},
+        ],
+    )
+    river, island = box(0, -600, 200, 600), box(80, -50, 120, 50)
+    lay(
+        folder,
+        "water",
+        [
+            {"class": "river", "shape": river - island},
+            {"class": "swimming_pool", "shape": box(-250, 210, -245, 215)},
+            {"class": "river", "shape": box(-400, -400, -300, -300), "level": -1.0},
+        ],
+    )
+    lay(folder, "infrastructure", [{"class": "pier", "shape": box(-1, 200, 60, 220)}])
+    lay(
+        folder,
+        "land",
+        [{"class": "beach", "shape": box(-20, -200, 0, -100)}, {"class": "tree", "shape": shapely.Point(-50, 0)}],
+    )
+    lay(
+        folder,
+        "land_use",
+        [
+            {"class": "park", "shape": box(-300, -200, -200, -100)},
+            {"class": "park", "shape": box(250, -200, 350, -100)},
+            {"class": "pitch", "shape": box(-280, -180, -260, -160)},
+        ],
+    )
+    street = shapely.LineString([(-400, 0), (400, 0)])
+    lay(
+        folder,
+        "segment",
+        [
+            {
+                "subtype": "road",
+                "class": "primary",
+                "shape": street,
+                "road_flags": [{"between": [0.5, 0.75], "values": ["is_bridge"]}],
+            },
+            {
+                "subtype": "road",
+                "class": "primary",
+                "shape": shapely.LineString([(-100, -300), (300, -300)]),
+                "road_flags": [{"between": None, "values": ["is_tunnel"]}],
+            },
+            {"subtype": "road", "class": "service", "shape": shapely.LineString([(-50, 210), (50, 210)])},
+            {
+                "subtype": "road",
+                "class": "residential",
+                "shape": shapely.LineString([(300, -400), (300, 300)]),
+                "width_rules": [{"between": None, "value": 7.0}],
+            },
+            {
+                "subtype": "road",
+                "class": "footway",
+                "subclass": "sidewalk",
+                "shape": shapely.LineString([(-400, 6), (0, 6)]),
+            },
+            {"subtype": "rail", "class": "standard_gauge", "shape": shapely.LineString([(-400, -250), (-10, -250)])},
+            {"subtype": "water", "shape": shapely.LineString([(0, 300), (200, 300)])},
+        ],
+    )
+    # The ground rises by 1 m in 100 toward the east. The west is green, and the east is not.
+    middles = np.arange(10, 1000, 20.0) - 500
+    np.savez(folder / "ground.npz", a=np.tile(20 + middles / 100, (50, 1)).astype(np.float32))
+    fine = np.arange(5, 1000, 10.0) - 500
+    for band, (west, east) in {"B02": (400, 900), "B03": (700, 900), "B04": (500, 1000), "B08": (4000, 1100)}.items():
+        np.savez(
+            folder / f"s2_2020-Q3_{band}.npz", a=np.tile(np.where(fine < 0, west, east), (100, 1)).astype(np.uint16)
+        )
+    half = SIDE / 2
+    place = {"name": "Made up", "lon": LON, "lat": LAT, "w": -half, "e": half, "s": -half, "n": half}
+    (folder / "place.json").write_text(json.dumps({**place, "summer": "2020-Q3", "kit": "north-american-city"}))
+
+
+class DatedBuildings(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.raw = Path(folder.name) / "raw"
+        self.raw.mkdir()
+        lay_town(self.raw)
+        self.source = {"title": "Town register", "licence": "Made up", "credit": "Town clerk"}
+        self.years = self.raw / "building-years.json"
+
+    def date(self, rows):
+        self.years.write_text(json.dumps({"observed": 2020, "source": self.source, "years": rows}))
+
+    def gather(self, since=1800):
+        recipes = self.raw.parent / "recipes"
+        run = subprocess.run(
+            [
+                sys.executable,
+                "-I",
+                Path(__file__).with_name("gather.py"),
+                self.raw,
+                recipes,
+                "--across",
+                "900",
+                "--apart",
+                "20",
+                "--since",
+                str(since),
+            ],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.report = run.stdout
+        self.release = (recipes / "release.yaml").read_text()
+        return json.loads((recipes / "ground.json").read_text())[0]
+
+    def buildings(self, since=1800):
+        place = json.loads((self.raw / "place.json").read_text())
+        raw = Raw(self.raw, place, 900)
+        raw.summer = place["summer"]
+        years = read_years(self.raw, since, 2025)
+        return buildings_of(raw, raw.grid("ground"), REGIONS[place["kit"]], years)[1]
+
+    def test_the_parts_share_the_dates_and_the_credit_reaches_the_release(self):
+        self.date([{"id": "a", "start": 1700}, {"id": "told by parts", "start": 1750, "end": 1960}])
+        ground = self.gather()
+        self.assertIn(
+            {"source": "block:made-up/years", "sure": "worked out", "facts": ["buildings"]}, ground["evidence"]
+        )
+        self.assertIn("Town register", self.release)
+        self.assertIn("block:made-up/years", self.release)
+        buildings = ground["buildings"]
+        for building in buildings:
+            x = shapely.Polygon(building["outline"]).centroid.x
+            if -201 < x < -159:
+                self.assertEqual(building["life"], {"start": 1800, "end": 1960})
+            elif x < -280:
+                self.assertNotIn("life", building)
+            else:
+                self.assertEqual(building["life"], {"start": 2020})
+        self.assertEqual(sum("end" in one.get("life", {}) for one in buildings), 3)
+
+    def test_the_replacement_has_its_own_dates_and_only_its_roof_takes_the_light(self):
+        plot = box(-300, 100, -260, 140)
+        lay(self.raw, "building_part", [])
+        lay(
+            self.raw,
+            "building",
+            [
+                {"id": name, "shape": plot, "height": height, "roof_shape": "flat"}
+                for name, height in [("hall", 10), ("flats", 18), ("tower", 40)]
+            ],
+        )
+        self.date(
+            [
+                {"id": "hall", "start": 1880, "end": 2020},
+                {"id": "flats", "start": 2020, "end": 2023},
+                {"id": "tower", "start": 2023},
+            ]
+        )
+        tower, flats, hall = self.buildings()
+        self.assertEqual(hall["life"], {"start": 1880, "end": 2020})
+        self.assertEqual(flats["life"], {"start": 2020, "end": 2023})
+        self.assertEqual(tower["life"], {"start": 2023})
+        np.savez(self.raw / "s2_2020-Q3_B04.npz", a=np.full((100, 100), 4500, dtype=np.uint16))
+        again = self.buildings()
+        self.assertEqual([tower, hall], [again[0], again[2]])
+        self.assertNotEqual(flats["roof colour"], again[1]["roof colour"])
+        self.assertEqual(self.buildings(2021)[1]["roof colour"], again[1]["roof colour"])
+
+    def test_an_old_house_neither_repaints_its_neighbours_nor_narrows_the_street(self):
+        lay(self.raw, "building_part", [])
+        houses = [{"id": str(x), "shape": box(x, 100, x + 20, 120)} for x in (-300, -260, -220)]
+        lay(self.raw, "building", houses)
+        self.date([])
+        before = self.gather()
+        lay(self.raw, "building", [{"id": "old", "shape": box(-300, 1, -100, 40)}, *reversed(houses)])
+        self.date([{"id": "old", "start": 1880, "end": 1900}])
+        after = self.gather()
+        standing = [one for one in after["buildings"] if "end" not in one["life"]]
+        self.assertEqual(before["buildings"], standing)
+        self.assertEqual(before["layers"], after["layers"])
+
+    def test_nothing_left_at_the_first_date(self):
+        lay(self.raw, "building_part", [])
+        lay(self.raw, "building", [{"id": "gone", "shape": box(-300, 100, -280, 120)}])
+        self.date([{"id": "gone", "start": 1700, "end": 1800}])
+        ground = self.gather()
+        self.assertEqual(ground["buildings"], [])
+        self.assertEqual(ground["styles"], [])
+        self.assertTrue(ground["layers"])
+
+    def test_a_part_can_take_its_dates_even_when_the_parent_is_outside_the_cut(self):
+        lay(self.raw, "building", [])
+        lay(self.raw, "building_part", [{"building_id": "a", "shape": box(-300, 100, -280, 120)}])
+        self.date([{"id": "a", "start": 1920}, {"id": "elsewhere", "start": 1930}])
+        [part] = self.gather()["buildings"]
+        self.assertEqual(part["life"], {"start": 1920})
+        self.assertIn("1 dated ids with no outline or part", self.report)
+
+    def test_bad_evidence_is_refused_at_its_source(self):
+        for rows, reason in [
+            ([{"id": "a"}, {"id": "a"}], "repeats"),
+            ([{"id": "a", "end": 1900}], "missing start"),
+            ([{"id": "a", "start": 1900, "end": 1900}], "earlier"),
+            ([{"id": "a", "start": 2026}], "whole year"),
+            ([{"id": "a", "start": True}], "whole year"),
+            ([{"id": "a", "stop": 1900}], "Use only"),
+            ([{"id": 3}], "map id"),
+        ]:
+            with self.subTest(rows=rows), self.assertRaisesRegex(SystemExit, reason):
+                self.date(rows)
+                read_years(self.raw, 1800, 2025)
+        del self.source["credit"]
+        self.date([])
+        with self.assertRaisesRegex(SystemExit, "credit"):
+            read_years(self.raw, 1800, 2025)
+
+    def test_a_missed_field_and_a_broken_source_are_named(self):
+        self.years.write_text("{")
+        with self.assertRaisesRegex(SystemExit, "line 1"):
+            read_years(self.raw, 1800, 2025)
+        self.source["link"] = "https://bad link"
+        self.date([])
+        with self.assertRaisesRegex(SystemExit, "link"):
+            read_years(self.raw, 1800, 2025)
+        self.source["link"] = "https://example.org/register"
+        self.date([])
+        with self.assertRaisesRegex(SystemExit, "--since"):
+            read_years(self.raw, 2026, 2025)
+        with self.assertRaisesRegex(SystemExit, "observed"):
+            read_years(self.raw, 1800, 2019)
+
+    def test_two_buildings_cannot_take_the_same_dates_by_mistake(self):
+        self.date([{"id": "same", "start": 1910}])
+        lay(self.raw, "building", [{"id": "same", "shape": box(x, 100, x + 20, 120)} for x in (-300, -260)])
+        with self.assertRaisesRegex(SystemExit, "distinct"):
+            self.buildings()
+
+
+class Gathered(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with tempfile.TemporaryDirectory() as folder:
+            raw, recipes = Path(folder) / "raw", Path(folder) / "recipes"
+            raw.mkdir()
+            lay_town(raw)
+            command = [
+                sys.executable,
+                "-I",
+                Path(__file__).with_name("gather.py"),
+                raw,
+                recipes,
+                "--across",
+                "900",
+                "--apart",
+                "20",
+            ]
+            subprocess.run(command, check=True, capture_output=True)
+            [cls.ground] = json.loads((recipes / "ground.json").read_text())
+            cls.world = (recipes / "world.yaml").read_text()
+            cls.materials = (recipes / "materials.yaml").read_text()
+        cls.layers = {layer["name"]: layer["shapes"] for layer in cls.ground["layers"]}
+
+    def covered(self, name):
+        """All that a layer covers."""
+        shapes = self.layers.get(name, [])
+        patches = [shapely.Polygon(shape["outline"]) for shape in shapes if "outline" in shape]
+        ways = [
+            shapely.LineString(shape["along"]).buffer(shape["width"] / 2, cap_style="flat")
+            for shape in shapes
+            if "along" in shape
+        ]
+        return shapely.union_all([*patches, *ways])
+
+    def building_at(self, east, north):
+        at = shapely.Point(east, north)
+        return [
+            one for one in self.ground["buildings"] if shapely.Polygon(one["outline"], one.get("yards")).contains(at)
+        ]
+
+    def test_lengths_are_true(self):
+        for degrees in range(0, 360, 30):
+            way = (6000 * math.sin(math.radians(degrees)), 6000 * math.cos(math.radians(degrees)))
+            np.testing.assert_allclose(AROUND.of(np.array([AROUND.back(*way)]))[0], way, atol=1e-3)
+        # A second of latitude is 30.87 m long at 45 degrees north.
+        self.assertAlmostEqual(AROUND.of(np.array([[LON, LAT + 1 / 3600]]))[0][1], 30.87, places=2)
+
+    def test_heights_reach_over_the_ground(self):
+        rows = self.ground["heights"]["rows"]
+        self.assertGreaterEqual((len(rows) - 1) * 20, 900)
+        self.assertEqual({len(row) for row in rows}, {len(rows)})
+        self.assertAlmostEqual(rows[0][-1] - rows[0][0], (len(rows) - 1) * 20 / 100, delta=0.2)
+        self.assertIn("height: 20.0", self.world)
+        self.assertIn("life: { start: 2020 }", self.world)
+
+    def test_every_material_is_described(self):
+        described = set(re.findall(r"^material: (.+)$", self.materials, re.M))
+        styles = self.ground["styles"]
+        used = {one["material"] for one in [*self.ground["layers"], *styles, *[style["roof"] for style in styles]]}
+        used |= set(re.findall(r"material: (\w+)", self.world))
+        used |= {material for _, material in LAYERS.values()}
+        used |= {wall.material for region in REGIONS.values() for wall in region.walls.values()}
+        self.assertLessEqual(used, described)
+
+    def test_everything_lies_within_the_ground(self):
+        lines = [shape.get("outline") or shape["along"] for shapes in self.layers.values() for shape in shapes]
+        lines += [one["outline"] for one in self.ground["buildings"]]
+        self.assertLessEqual(max(math.hypot(*place) for line in lines for place in line), 450)
+
+    def test_no_outline_crosses_itself(self):
+        outlines = [shape["outline"] for shapes in self.layers.values() for shape in shapes if "outline" in shape]
+        outlines += [one["outline"] for one in self.ground["buildings"]]
+        self.assertTrue(all(shapely.Polygon(outline).is_valid for outline in outlines))
+
+    def test_water_goes_round_an_island(self):
+        water = self.covered("water")
+        self.assertTrue(water.contains(box(5, -300, 75, 300)))
+        self.assertAlmostEqual(water.intersection(box(80, -50, 120, 50)).area, 0, delta=1)
+        self.assertAlmostEqual(water.intersection(box(-400, -400, -300, -300)).area, 0, delta=1)
+        self.assertGreater(self.covered("piers").intersection(water).area, 1100)
+
+    def test_no_street_lies_on_the_water(self):
+        dry = self.covered("water").difference(self.covered("piers"))
+        for name in ("carriageways", "pavements", "rails"):
+            self.assertAlmostEqual(self.covered(name).intersection(dry).area, 0, delta=5)
+        bridge = self.covered("bridges")
+        self.assertTrue(bridge.contains(box(2, -4, 78, 4)))
+        self.assertFalse(bridge.intersects(box(-100, -310, 300, -290)))
+        self.assertFalse(self.covered("carriageways").intersects(box(-100, -310, 290, -290)))
+
+    def test_a_width_that_is_given_counts(self):
+        widths = [shape["width"] for shape in self.layers["carriageways"] if shape.get("along", [[0]])[0][0] == 300]
+        self.assertEqual(widths, [7.0])
+
+    def test_a_park_is_green_where_the_satellite_saw_it(self):
+        grass = self.covered("grass")
+        self.assertTrue(grass.contains(box(-299, -199, -201, -101)))
+        self.assertFalse(grass.intersects(box(250, -200, 350, -100)))
+        self.assertTrue(self.covered("sand").contains(box(-19, -199, -1, -101)))
+
+    def test_parts_stand_for_a_building_that_they_cover(self):
+        [low] = self.building_at(-180, 130)
+        base, spire = sorted(self.building_at(-180, 110), key=lambda one: one["height"])
+        # All the parts stand on the ground of the whole, and each height counts from the ground under its own middle.
+        self.assertAlmostEqual(low["height"], 30, delta=0.05)
+        self.assertAlmostEqual(base["height"], 50, delta=0.05)
+        self.assertAlmostEqual(spire["from"], 50, delta=0.05)
+        self.assertNotIn("from", base)
+        self.assertEqual(len(self.building_at(-85, 115)), 2)
+
+    def test_what_is_said_of_a_building_is_kept(self):
+        self.assertTrue(all("life" not in one for one in self.ground["buildings"]))
+        [house] = self.building_at(-290, 110)
+        self.assertEqual(house["height"], 10)
+        red, green, blue = (int(house["wall colour"][at : at + 2], 16) for at in (1, 3, 5))
+        self.assertTrue(red > green > blue)
+        [round_a_yard] = [one for one in self.ground["buildings"] if "yards" in one]
+        self.assertAlmostEqual(shapely.Polygon(round_a_yard["yards"][0]).area, 400, delta=1)
+        self.assertAlmostEqual(round_a_yard["height"], 15, delta=0.05)
+        self.assertEqual(self.building_at(-190, 210), [])
+        [shed] = self.building_at(-95, 205)
+        # It falls to the east, which is to the right of whoever walks north.
+        self.assertEqual(shed["along"], 0)
+        self.assertAlmostEqual(shed["height"] + shed["roof height"], 6, delta=0.05)
+
+    def test_each_style_is_told_once(self):
+        names = [style["name"] for style in self.ground["styles"]]
+        self.assertEqual(sorted(set(names)), names)
+        self.assertEqual({one["style"] for one in self.ground["buildings"]}, set(names))
+
+
+class Pieces(unittest.TestCase):
+    def test_pieces_without_holes_cover_the_same_ground(self):
+        holes = [box(10 * at + 2, 10 * row + 3, 10 * at + 7, 10 * row + 8) for at in range(9) for row in range(7)]
+        whole = shapely.difference(box(0, 0, 90, 70), shapely.union_all(holes))
+        pieces = without_holes(whole)
+        self.assertFalse(any(piece.interiors for piece in pieces))
+        self.assertAlmostEqual(shapely.union_all(pieces).symmetric_difference(whole).area, 0, places=6)
+        self.assertLess(sum(piece.area for piece in pieces), whole.area * 1.2)
+
+
+if __name__ == "__main__":
+    unittest.main()

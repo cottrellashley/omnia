@@ -73,10 +73,11 @@ async function layersAt(
 ): Promise<ReadonlySet<string>> {
   const { directory, shelf, world } = whole;
   const shown = new Set<string>();
-  for (const { name: layer, carriers } of (await outsideOf(whole, map)).layers) {
+  const outside = await outsideOf(whole, map);
+  for (const { name: layer, carriers } of outside.layers) {
     for (const { plate } of carriers) {
       const { tile, across, up } = spotUnder(onPlate(world, map, place, plate, date), level);
-      const { cuts } = await entryOf(directory, map, { layer, plate, tile, halved: 0 });
+      const { cuts } = await entryOf(directory, outside, { layer, plate, tile, halved: 0 }, date);
       const asShown = shownAt(cuts, date);
       const read = distanceAt(asShown, await gridsOf(shelf, asShown));
       const [column, row] = [across, 1 - up].map((share) => GUTTER + Math.floor(share * TILE_PIXELS));

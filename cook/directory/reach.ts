@@ -5,7 +5,7 @@ import type { Outside } from '../../contract/outside.ts';
 import { nameAt, type PageName } from '../../contract/pages.ts';
 import { livesPagesOf, type TileInPiece } from '../lives/walk.ts';
 import type { Directory, InRelease } from './reader.ts';
-import { tilePagesOf } from './tiles.ts';
+import { addressOf, type MapToRead, tilePagesOf } from './tiles.ts';
 
 /**
  * How many requests, one after another, it takes to have each page of a release.
@@ -61,21 +61,33 @@ export async function requestsTo(
     for (const outside of [...(entry?.way ?? []), ...(entry?.standIns ?? [])]) {
       if (outside.inside !== undefined) reach(outside.inside, 1);
       if (!stood.has(outside.id)) await reachLives(outside);
-      for (const { name, finest, outlines = [] } of outside.maps) {
-        for (const { page } of outlines) reach(page, 1);
-        const word = JSON.stringify([outside.id, name]);
+      for (const { outlines = [] } of outside.maps) for (const { page } of outlines) reach(page, 1);
+      for (const map of tiledIn(outside)) {
+        const word = JSON.stringify([map.of, map.name]);
         if (maps.has(word)) continue;
         maps.add(word);
-        for (const { over: tile, entries = [] } of await tilePagesOf(directory, {
-          of: outside.id,
-          name,
-          finest,
-        })) {
-          reach(await nameOf({ holds: 'tiles', of: outside.id, part: name, tile }), 1);
-          for (const { cuts } of entries) for (const cut of cuts) if ('page' in cut) reach(cut.page, 2);
+        for (const page of await tilePagesOf(directory, map)) {
+          reach(await nameOf(addressOf(map, page)), 1);
+          for (const { cuts } of page.entries ?? []) {
+            for (const cut of cuts) if ('page' in cut) reach(cut.page, 2);
+          }
         }
       }
     }
   }
   return requests;
+}
+
+/**
+ * All of a thing that has tiles in the directory, each with the finest level there. The heights of a ground stand under the
+ * name of that ground, and so does the map of its cover.
+ */
+function tiledIn({ id: of, maps, ground }: Outside): readonly MapToRead[] {
+  const tiled = new Map(maps.map((map): [string, MapToRead] => [map.name, { ...map, of }]));
+  if (ground?.heights) {
+    const { name, heights } = ground;
+    const cover = tiled.get(name);
+    tiled.set(name, { of, name, ...cover, finest: Math.max(heights.finest, cover?.finest ?? 0) });
+  }
+  return [...tiled.values()];
 }

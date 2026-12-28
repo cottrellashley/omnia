@@ -1,15 +1,20 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import { directionOf } from '../../contract/directions.ts';
+import { tilesByKey } from '../../contract/directory.ts';
 import { distanceOf, GUTTER, LOOK_PIXELS } from '../../contract/grids.ts';
+import type { Id } from '../../contract/names.ts';
+import type { Cut } from '../../contract/outside.ts';
 import type { Content } from '../../contract/page-file.ts';
-import type { PageName } from '../../contract/pages.ts';
-import type { Pair } from '../../contract/places.ts';
-import { type Direction, TILE_PIXELS } from '../../contract/tiles.ts';
+import { type PageLink, type PageName, tileOver } from '../../contract/pages.ts';
+import { NO_PLATE, type Pair } from '../../contract/places.ts';
+import { type Direction, TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
 import { addSpan, compareDates, type ExactDate, spanBetween, spanOf } from '../../contract/time/dates.ts';
+import { shareGone } from '../../contract/time/notches.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import { MOST_STRAY } from '../../cook/globe/growth.ts';
 import { planOf } from '../../engine/brain/plan.ts';
+import type { Known } from '../../engine/plan/known.ts';
 import type { Grid, LayerSeen, LookSeen, Plan, Shown, TiledLayer } from '../../engine/plan/plan.ts';
 import { type Cooked, coarser, cooked, smallWorld } from '../cook/cooked.ts';
 import { opened, placeIn } from '../cook/loader.ts';
@@ -24,6 +29,7 @@ import { inDegrees, side } from '../oracles/sides.ts';
 import { dot } from '../oracles/vectors.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { knownFrom } from './cooked.ts';
+import { quarterOver } from './known.ts';
 import { type Lots, lotsOf, WINDOW } from './views.ts';
 
 /*
@@ -54,6 +60,8 @@ const NEAR = 1 + MOST_STRAY;
 interface Read {
   readonly told: number;
   readonly pixel: number;
+  /** The date of the outline that it was made from, where that is not the date of the view. */
+  readonly on?: ExactDate;
 }
 
 const NOTHING_THERE: Read = { told: distanceOf(0), pixel: Math.PI / 2 / TILE_PIXELS };
@@ -61,6 +69,8 @@ const NOTHING_THERE: Read = { told: distanceOf(0), pixel: Math.PI / 2 / TILE_PIX
 interface Count {
   inside: number;
   outside: number;
+  /** How often a tile was read at a level in time that is not the finest. */
+  'at another level in time'?: number;
 }
 
 describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
@@ -80,20 +90,24 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
       const view = randomView(lots);
       const plan = planOf(known, view, WINDOW);
       expect(plan.needs, JSON.stringify(view)).toEqual([]);
-      await holdToRecipes(plan, view, lots, count);
+      await holdToRecipes(known, plan, view, lots, count);
     }
     expect(Math.min(...Object.values(count))).toBeGreaterThan(100);
   });
 
+  /**
+   * What another level in time shows of a layer that grows lies between two of its keys as well, and those are further
+   * apart. So each of its grids is held against the recipe at the date of its key, and the way between the two by itself.
+   */
   test('where pages are missing, what is drawn in their place is of the same date and the same ground', async () => {
     const lots = lotsOf(world, 62n);
-    const count = { inside: 0, outside: 0, over: 0, behind: 0, bare: 0 };
+    const count = { inside: 0, outside: 0, over: 0, behind: 0, bare: 0, 'at another level in time': 0 };
     for (const missing of ['8', 'c', 'f']) {
       const known = await knownFrom(whole, (page) => page < missing);
       for (let at = 0; at < 100; at += 1) {
         const view = randomView(lots);
         const plan = planOf(known, view, WINDOW);
-        await holdToRecipes(plan, view, lots, count);
+        await holdToRecipes(known, plan, view, lots, count);
         for (const { shown, over, behind } of plan.globes.flatMap(({ layers }) =>
           layers.flatMap(({ tiles }) => tiles),
         )) {
@@ -103,7 +117,9 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
         }
       }
     }
-    expect(Math.min(...Object.values(count))).toBeGreaterThan(20);
+    const { 'at another level in time': other, ...rest } = count;
+    expect(Math.min(...Object.values(rest))).toBeGreaterThan(20);
+    expect(other).toBeGreaterThan(10);
   });
 
   // The one island of the small world is hardly larger than a pixel of a coarse look.
@@ -148,12 +164,20 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
   }
 
   /** Holds the tiles of a plan against the recipes, at some points of its picture. */
-  async function holdToRecipes(plan: Plan, view: View, lots: Lots, count: Count): Promise<void> {
+  async function holdToRecipes(
+    known: Known,
+    plan: Plan,
+    view: View,
+    lots: Lots,
+    count: Count,
+  ): Promise<void> {
     for (const globe of plan.globes) {
       const pixel = Math.max(...globe.layers.map(({ stretched }) => stretched), 1) / WINDOW.quality.down;
       await holdPoints(view, globe.of, pointsIn(lots, pixel), count, (sheet, point) => {
         const layer = globe.layers.find((layer) => isOf(layer, sheet));
-        return layer ? byTiles(layer, wayUnder(layer, globe, point)) : Promise.resolve([NOTHING_THERE]);
+        if (!layer) return Promise.resolve([NOTHING_THERE]);
+        const cutsOf = (tile: Tile, halved: number) => cutsIn(known, globe.of, layer, tile, halved);
+        return byTiles(layer, wayUnder(layer, globe, point), view.date, cutsOf, count);
       });
     }
   }
@@ -170,11 +194,12 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
       const { layer, plate = '' } = sheet;
       const isShown = isThere(sheet, view.date) && isAskedFor(sheet, view);
       const outlines = isShown ? outlinesOn(sheet, view.date) : [];
+      const earlier = (on: ExactDate) => (isShown ? outlinesOn(sheet, view.date, on) : []);
       for (const [at, place] of places.entries()) {
         const point = points[at] as Point;
         if (!place) continue;
-        for (const { told, pixel } of await read(sheet, point)) {
-          const far = angleFrom(outlines, place) / pixel;
+        for (const { told, pixel, on } of await read(sheet, point)) {
+          const far = angleFrom(on ? earlier(on) : outlines, place) / pixel;
           if (Math.abs(far) < NEAR) continue;
           const where = `${layer.name} ${plate} at ${point}: ${told} and not ${far} in ${JSON.stringify(view)}`;
           expect(told > 0, where).toBe(far > 0);
@@ -185,7 +210,13 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
   }
 
   /** What the tiles of a layer show in one direction from the middle of the globe, by each grid that counts there. */
-  async function byTiles({ tiles, level, counts }: TiledLayer, way: Direction): Promise<Read[]> {
+  async function byTiles(
+    { tiles, level, counts }: TiledLayer,
+    way: Direction,
+    date: ExactDate,
+    cutsOf: (tile: Tile, halved: number) => readonly Cut<PageLink>[],
+    count: Count,
+  ): Promise<Read[]> {
     const { face, x, y } = spotUnder(way, level).tile;
     const seen = tiles.find(({ tile }) => tile.face === face && tile.x === x && tile.y === y);
     // A tile that the layer does not touch is left out.
@@ -196,8 +227,17 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
     const reads: Read[] = [];
     for (const [one, at] of [[shown, over?.level ?? level] as const, [behind, level - 1] as const]) {
       if (!one) continue;
-      const pixel = Math.PI / 2 / TILE_PIXELS / 2 ** at;
-      reads.push({ told: await distanceIn(one, TILE_PIXELS, spotUnder(way, at)), pixel });
+      const [pixel, spot] = [Math.PI / 2 / TILE_PIXELS / 2 ** at, spotUnder(way, at)];
+      const { halved, cut, next } = keysOf(one, date, (halved) => cutsOf(spot.tile, halved));
+      if (halved === 0) {
+        reads.push({ told: await distanceIn(one, TILE_PIXELS, spot), pixel });
+        continue;
+      }
+      count['at another level in time'] = (count['at another level in time'] ?? 0) + 1;
+      reads.push({ told: await distanceIn({ now: one.now }, TILE_PIXELS, spot), pixel, on: cut.from });
+      if (!one.next || !next) continue;
+      expect(one.next.gone).toBeCloseTo(shareGone(cut.from, next.from, date), 12);
+      reads.push({ told: await distanceIn({ now: one.next.grid }, TILE_PIXELS, spot), pixel, on: next.from });
     }
     return reads;
   }
@@ -245,16 +285,49 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
     };
   }
 
-  /** The outlines of a recipe as they lie on the ground at a date. A plate has carried its own there. */
-  function outlinesOn(sheet: Sheet, date: ExactDate): Direction[][] {
+  /**
+   * The outlines of a recipe as they lie on the ground at a date. A plate has carried its own there. They may be those
+   * of another date, on the ground of this one.
+   */
+  function outlinesOn(sheet: Sheet, date: ExactDate, of = date): Direction[][] {
     const { map, plate } = sheet;
-    return shapesOn(sheet, date).map(({ outline }) => {
+    return shapesOn(sheet, of).map(({ outline }) => {
       return outline.map((corner) => {
         return directionOf(inDegrees(carried(world, map.of, side(corner), plate, date)));
       });
     });
   }
 });
+
+/** By which level in time a tile shows what it does, and between which two keys of that level the date lies. */
+function keysOf(shown: Shown, date: ExactDate, cutsAt: (halved: number) => readonly Cut<PageLink>[]) {
+  for (let halved = 0; halved < 40; halved += 1) {
+    const cuts = cutsAt(halved);
+    const at = cuts.findLastIndex(({ from }) => compareDates(from, date) <= 0);
+    const [cut, next] = [cuts[at], cuts[at + 1]];
+    const named = [cut, cut?.blends ? next : undefined].map((cut) => cut && nameOf(cut));
+    // From an empty grid to an empty one there is no way, and from one that is covered to another there is none.
+    if (named[0] === named[1]) named.pop();
+    const [now, then] = [shown.now, shown.next?.grid].map((grid) =>
+      typeof grid === 'object' ? grid.page : grid,
+    );
+    if (cut && named[0] === now && named[1] === then) return { halved, cut, next };
+  }
+  throw new Error(`The directory names ${JSON.stringify(shown)} at no level in time.`);
+}
+
+function nameOf(cut: Cut<PageLink>): string {
+  if ('page' in cut) return cut.page;
+  return 'whole' in cut ? 'whole' : 'nothing';
+}
+
+/** What the directory says of a tile at a level in time. A tile without a word of its own looks like the one over it. */
+function cutsIn(known: Known, of: Id, seen: LayerSeen, tile: Tile, halved: number): readonly Cut<PageLink>[] {
+  const { map, layer, plate = NO_PLATE } = seen;
+  const said = tilesByKey(known.tiles(of, map, tileOver(tile)) ?? [])({ layer, plate, tile, halved });
+  if (said || tile.level === 0) return said?.cuts ?? [];
+  return cutsIn(known, of, seen, quarterOver(tile), halved);
+}
 
 /** Some points of a picture: its middle, some that lie a few pixels of what is read there away from it, and others. */
 function pointsIn(lots: Lots, pixel: number): Point[] {
