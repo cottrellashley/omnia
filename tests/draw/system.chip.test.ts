@@ -161,6 +161,28 @@ describe('what is thin in space', { timeout: PATIENCE }, () => {
     }
   });
 
+  test('the mark of something as far away as a galaxy keeps the whole of its ring', async () => {
+    const sees = 0.8;
+    const ring = SIGN - PIXEL;
+    // From close beside a planet, another galaxy lies this many widths of the picture away.
+    for (const far of [1e6, 3e14, 1e18]) {
+      const away = 1 + sees * far;
+      const [right, up]: Place = [0.21, -0.17];
+      const bright = await drawn(
+        planByHand({ things: [markAt('it', [right * away, up * away, -far])] }),
+        sees,
+      );
+      expect(round(bright, [right, up]), `the point, ${far} widths away`).toBeGreaterThan(200);
+      for (let turn = 0; turn < 12; turn += 1) {
+        const way = [Math.cos((turn * Math.PI) / 6), Math.sin((turn * Math.PI) / 6)] as const;
+        const beside = (out: number): Place => [right + out * way[0], up + out * way[1]];
+        expect(round(bright, beside(ring)), `the ring, ${far} widths away`).toBeGreaterThan(80);
+        expect(round(bright, beside(0.6 * ring))).toBeLessThan(8);
+        expect(bright(beside(SIGN + PIXEL))).toBeLessThan(2);
+      }
+    }
+  });
+
   test('a ball hides the lines and the marks behind it, and none before it', async () => {
     // A circle seen from its side: half of it lies behind the ball, and half before it.
     const orbit = orbitOf(

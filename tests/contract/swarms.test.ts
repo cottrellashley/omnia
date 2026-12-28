@@ -48,15 +48,12 @@ test('a swarm holds what its recipe says, and nothing that it leaves out', () =>
   });
 });
 
-test('a member may stand for many, or be a wisp of the gas of a web', () => {
+test('a member may stand for many', () => {
   const each = (is: string) => RUBBLE.replace('each: {', `each: { is: ${is},`);
   expect(partsWith(each('crowd')).find(({ name }) => name === 'rubble')).toMatchObject({
     each: { is: 'crowd', radius: { least: 0.01, most: 10 } },
   });
-  const web = each('wisp').replace(/disc: .* }/, 'web: { radius: 1.4e7, voids: 1e6 } }');
-  expect(partsWith(web).find(({ name }) => name === 'rubble')).toMatchObject({ each: { is: 'wisp' } });
-  expect(() => partsWith(each('wisp'))).toThrow('Wisps are the gas of a web.');
-  expect(() => partsWith(each('haze'))).toThrow('Give one of these: crowd, wisp.');
+  expect(() => partsWith(each('haze'))).toThrow('Give one of these: crowd.');
   const light = 'light: { watts: { least: 1, most: 2 }, kelvin: { least: 4000, most: 5000 } }';
   expect(() => partsWith(each('crowd').replace(/radius: \{ least: 0.01, most: 10 \}/, light))).toThrow(
     'A crowd has a size. Give its "radius" too.',
@@ -78,6 +75,26 @@ evidence: [{ source: block:good/source, sure: made up }]
   expect(haze).toMatchObject({ kind: 'cloud', rags: 0, spread: { ball: { radius: 1e20 } } });
   expect(haze).not.toHaveProperty('dims');
   expect(haze).not.toHaveProperty('there');
+});
+
+test('the gas of a web lies in a web, and its knots have a colour of their own', () => {
+  const gas = partsWith(`
+part: cloud
+name: gas of the threads
+of: block:good/all
+look: gas
+material: gas
+seed: 5
+rags: 1
+spread: { web: { radius: 1e20, voids: 1e18 } }
+light: { watts: 1e30, kelvin: 40000, knots: 3200 }
+evidence: [{ source: block:good/source, sure: made up }]
+`).find(({ name }) => name === 'gas of the threads');
+  expect(gas).toMatchObject({
+    kind: 'cloud',
+    spread: { web: { radius: 1e20, voids: 1e18 } },
+    light: { watts: 1e30, kelvin: 40000, knots: 3200 },
+  });
 });
 
 test('a thing may have several swarms and clouds, each by a name of its own', () => {

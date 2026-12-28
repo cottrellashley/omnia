@@ -68,18 +68,6 @@ spread: { ball: { radius: 1e10 } }
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
-# Wisps where there is no web that they could be the gas of
-part: swarm
-of: block:good/all
-look: star
-material: gas
-seed: 1
-count: 100
-each: { is: wisp, radius: { least: 1, most: 2 } } # says: Wisps are the gas of a web. Give a "web" in "spread", or write this gas as a cloud.
-spread: { ball: { radius: 1e10 } }
-evidence: [{ source: block:good/source, sure: made up }]
-
----
 # Members of which the least is the greatest
 part: swarm
 of: block:good/all

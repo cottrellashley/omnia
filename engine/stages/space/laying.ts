@@ -2,7 +2,7 @@ import { fallOf } from '../../../contract/crowds.ts';
 import { cutOf, greaterThan, IN_CELL } from '../../../contract/members.ts';
 import { radiusOf } from '../../../contract/spreads.ts';
 import type { Strewn, SwarmSeen } from '../../plan/plan.ts';
-import { DISCS, eyeFrom, isGasOfWeb, ROOM, TOGETHER } from '../../plan/space.ts';
+import { DISCS, eyeFrom, ROOM, TOGETHER } from '../../plan/space.ts';
 import { colourOfHeat } from './colours.ts';
 import type { Lens } from './lens.ts';
 import { type Room, roomFor } from './room.ts';
@@ -108,7 +108,7 @@ function writeSwarm(
     ],
     start + 32,
   );
-  into.whole[start + 38] = isGasOfWeb(swarm.rule) ? 2 : each.radius && swarm.rule.look !== DISCS ? 1 : 0;
+  into.whole[start + 38] = each.radius && swarm.rule.look !== DISCS ? 1 : 0;
   into.real[start + 39] = (wide / lens.perspective) * lens.reaches;
 }
 

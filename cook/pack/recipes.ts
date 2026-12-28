@@ -1,4 +1,4 @@
-import type { Ground, GroundShape } from '../../contract/ground.ts';
+import { type Ground, type GroundShape, type Heights, heightAt } from '../../contract/ground.ts';
 import { readRecords } from '../../contract/json.ts';
 import type { Id } from '../../contract/names.ts';
 import { readRecipes } from '../../contract/recipes.ts';
@@ -49,6 +49,23 @@ export function withOthers(files: readonly RecipeFile[], others: readonly Recipe
     return left.length === 0 ? [] : [fileOf(file.path, left)];
   });
   return [...kept, ...others];
+}
+
+/**
+ * The recipe of a ground with all of it raised or lowered, so that its middle lies as high as its thing stands in a world.
+ * So whoever moves the thing need not think of a sample of its ground.
+ */
+export function laidUnder(thing: Id, ground: Told, files: readonly RecipeFile[]): Told {
+  const { heights } = ground as { heights?: Heights };
+  const place = files
+    .filter(({ text }) => text.includes('thing') && text.includes(thing))
+    .flatMap(recipesOf)
+    .find((recipe) => recipe.thing === thing)?.place as { height?: number } | undefined;
+  // What is wrong with its heights is told by whoever reads it.
+  if (!place || !Array.isArray(heights?.rows)) return ground;
+  const { apart, rows } = heights as Heights;
+  const up = (place.height ?? 0) - heightAt({ apart, rows }, [0, 0]);
+  return { ...ground, heights: { apart, rows: rows.map((row) => row.map((high) => high + up)) } };
 }
 
 /** Writes recipes into a file. What is JSON can be read as YAML as well. */

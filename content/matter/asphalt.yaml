@@ -1,0 +1,17 @@
+# A piece of a road, 40 mm long and 34 mm deep: broken stones that black bitumen holds together. All of it was arranged by eye.
+specimen: block:matter/asphalt/block
+names: [{ name: Asphalt, language: en }]
+shows: picture
+reach: 3.1e-2
+top: 1.4e-2
+medium: { dark: "#090909", light: "#525456" }
+pieces:
+  - name: block
+    made of:
+      - block: { box: [2.02e-2, 1.72e-2, 1.4e-2], worn: 9e-4, broken: 2.6e-3, seed: 23 }
+        wash: "#454442"
+        rough: 0.86
+        look: fired
+        wide: 4.2e-3
+evidence:
+  - { source: block:matter/source/by-eye, sure: example }

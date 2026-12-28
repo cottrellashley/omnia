@@ -4,12 +4,26 @@ import type { Point } from './places.ts';
 import { seedIn, thrown } from './seeds.ts';
 
 /*
- * How galaxies come to lie in sheets and threads.
+ * How galaxies come to lie in sheets and threads, and the gas between them along the same threads.
  *
  * Space is strewn with the middles of empty places, one in each cube of a grid. Whatever starts out somewhere moves away
  * from the middle that is nearest to it: into the sheet where two of them are equally far, the thread where three are, or
  * the knot where four are.
+ *
+ * All webs lie in one grid, and that comes again after a few cubes each way. So whoever draws the gas of a web can work the
+ * grid out once, and keep it. The grid is bent, and its bends do not come again with it, so no two parts of a web look alike.
  */
+
+/** After so many cubes each way, the same empty places come again. */
+export const AGAIN = 8;
+
+/** What the empty places of the grid are thrown from. */
+const GRID = 1;
+
+/** Where in the grid the middle of a web lies. That follows from the seed, so two webs have other threads. */
+export function shiftOf(seed: number): Point {
+  return [AGAIN * thrown(seed, 0), AGAIN * thrown(seed, 1), AGAIN * thrown(seed, 2)];
+}
 
 /** How much larger than others an empty place may be: it counts as nearer than it is, by this much of the square. */
 const LARGER = 0.7;
@@ -85,58 +99,79 @@ export function gathered(
   start: Point,
   [whereTo, behind]: readonly [number, number],
 ): Gathered {
-  const { way, full } = wayInto(seed, bent(times(1 / voids, start)), whereTo);
+  const { way, full } = wayInto(seed, times(1 / voids, start), whereTo);
   // Few stay far behind, so a knot is dense in its middle and thins out from there.
   const gone = voids * (1 - 0.55 * behind * behind);
-  return { place: [start[0] + gone * way[0], start[1] + gone * way[1], start[2] + gone * way[2]], full };
+  return { place: plus(start, times(gone, way)), full };
 }
 
-/** The grid is bent, so that no sheet is quite flat and none lies along another. */
-function bent([x, y, z]: Point): Point {
+/** The grid is bent, so that no sheet is quite flat and none lies along another. A place in space lies so far off in it. */
+function bendAt([x, y, z]: Point): Point {
   const wave = (one: number, other: number) =>
-    Math.sin(1.1 * one + 0.7 * other) + 0.6 * Math.sin(2.3 * other - 1.7 * one);
-  return [x + BENT * wave(y, z), y + BENT * wave(z, x), z + BENT * wave(x, y)];
+    BENT * (Math.sin(1.1 * one + 0.7 * other) + 0.6 * Math.sin(2.3 * other - 1.7 * one));
+  return [wave(y, z), wave(z, x), wave(x, y)];
 }
 
 const BENT = 0.22;
 
-/** A way in cubes of the grid, and how much has come together at its end. */
+/** The way through space that leads as far as one does in the bent grid. Each step comes some three times closer to it. */
+function straightened(place: Point, way: Point): Point {
+  const bend = plus(way, bendAt(place));
+  let straight = way;
+  for (let step = 0; step < 3; step += 1) straight = minus(bend, bendAt(plus(place, straight)));
+  return straight;
+}
+
+/** A way in so many cubes of the grid, and how much has come together at its end. */
 interface Way {
   readonly way: Point;
   readonly full: number;
 }
 
-/** The way from a place into the sheet, the thread or the knot next to it. */
+/**
+ * The way from a place into the sheet, the thread or the knot next to it. Both are counted in cubes of the grid. Where it
+ * is too far to go, or the way there goes on past where more of them meet, it leads into another of the three.
+ */
 function wayInto(seed: number, place: Point, whereTo: number): Way {
-  const near = emptyPlacesNear(seed, place);
-  const [first, ...others] = near as [EmptyPlace, EmptyPlace, EmptyPlace, EmptyPlace];
-  /** It lies between so many of the empty places, and follows from what each of those has let together. */
-  const between = (many: number, way: Point): Way => {
-    const mean = near.slice(0, many).reduce((sum, { left }) => sum + left, 0) / many;
-    return { way, full: Math.min(1, Math.max(0, (mean - 0.2) / 0.6)) };
-  };
-  const nowhere = between(1, NO_WAY);
-  const goes = whereItGoes(whereTo);
-  if (goes === 'nowhere') return nowhere;
+  const near = emptyPlacesNear(plus(plus(place, bendAt(place)), shiftOf(seed)));
+  const [first, ...others] = near as [EmptyPlace, EmptyPlace, EmptyPlace, EmptyPlace, EmptyPlace];
   // To move by `way` until another middle is equally far means that `way` goes so far along the line between the two.
   const lines = others.map((other) => minus(other.way, first.way));
   const far = others.map((other) => (other.square - first.square) / 2);
   const [a, b, c] = lines as [Point, Point, Point];
   const [p, q, r] = far as [number, number, number];
-  const sheet = between(2, times(p / dot(a, a), a));
-  if (goes === 'sheet') return kept(sheet, nowhere);
   const flat = cross(a, b);
-  const toThread = plus(times(p, cross(b, flat)), times(q, cross(flat, a)));
-  const thread = between(3, times(1 / dot(flat, flat), toThread));
-  if (goes === 'thread') return kept(thread, kept(sheet, nowhere));
-  const toKnot = plus(plus(times(p, cross(b, c)), times(q, cross(c, a))), times(r, flat));
-  return kept(between(4, times(1 / dot(flat, c), toKnot)), kept(thread, nowhere));
+  const into = {
+    sheet: () => times(p / dot(a, a), a),
+    thread: () => times(1 / dot(flat, flat), plus(times(p, cross(b, flat)), times(q, cross(flat, a)))),
+    knot: () =>
+      times(1 / dot(flat, c), plus(plus(times(p, cross(b, c)), times(q, cross(c, a))), times(r, flat))),
+  };
+  /** How much has come together follows from what each of the empty places has let go that it lies between. */
+  const fullAmong = (many: number) => {
+    const mean = near.slice(0, many).reduce((sum, { left }) => sum + left, 0) / many;
+    return Math.min(1, Math.max(0, (mean - 0.2) / 0.6));
+  };
+  for (const one of INTO[whereItGoes(whereTo)]) {
+    const [bent, many] = [into[one](), MEET[one]];
+    const left = ({ square, way }: EmptyPlace) => square - 2 * dot(bent, way);
+    if (near.slice(many).some((other) => left(other) < left(first))) continue;
+    const way = straightened(place, bent);
+    if (dot(way, way) <= FURTHEST * FURTHEST) return { way, full: fullAmong(many) };
+  }
+  return { way: NO_WAY, full: fullAmong(1) };
 }
 
-/** A way that is not too long. Where three middles lie nearly in one line, a thread is far off, and the sheet is taken. */
-function kept(one: Way, instead: Way): Way {
-  return dot(one.way, one.way) <= FURTHEST * FURTHEST ? one : instead;
-}
+/** So many empty places are equally far from each of them. */
+const MEET = { sheet: 2, thread: 3, knot: 4 } as const;
+
+/** What something goes into: the first of these that it can. */
+const INTO: Readonly<Record<WhereTo, readonly (keyof typeof MEET)[]>> = {
+  sheet: ['sheet', 'thread', 'knot'],
+  thread: ['thread', 'knot', 'sheet'],
+  knot: ['knot', 'thread', 'sheet'],
+  nowhere: [],
+};
 
 /** The middle of an empty place. */
 interface EmptyPlace {
@@ -147,16 +182,16 @@ interface EmptyPlace {
   readonly left: number;
 }
 
-/** The four empty places nearest to a place, from the nearest on. */
-function emptyPlacesNear(seed: number, place: Point): readonly EmptyPlace[] {
+/** The five empty places nearest to a place in the grid, from the nearest on. */
+function emptyPlacesNear(place: Point): readonly EmptyPlace[] {
   const cube = place.map(Math.floor) as unknown as Point;
   const all = NEAR.flatMap((x) => NEAR.flatMap((y) => NEAR.map((z) => plus(cube, [x, y, z])))).map((at) => {
-    const own = seedIn(seedIn(seedIn(seed, at[0]), at[1]), at[2]);
+    const own = at.reduce((seed, along) => seedIn(seed, ((along % AGAIN) + AGAIN) % AGAIN), GRID);
     const middle = at.map((from, axis) => from + thrown(own, axis)) as unknown as Point;
     const way = minus(middle, place);
     return { way, square: dot(way, way) - LARGER * thrown(own, 3), left: thrown(own, 4) };
   });
-  return all.sort((a, b) => a.square - b.square).slice(0, 4);
+  return all.sort((a, b) => a.square - b.square).slice(0, 5);
 }
 
 const NO_WAY: Point = [0, 0, 0];
