@@ -1,5 +1,4 @@
 import { dot } from '../../contract/directions.ts';
-import type { Substance } from '../../contract/outside.ts';
 import type { Sight } from './tiles.ts';
 import { into, minus, NO_WAY, plus, times, type Vector } from './vectors.ts';
 
@@ -16,14 +15,6 @@ export interface SightLine {
   readonly at: Vector;
   /** The way along it to the eye. It is 1 long. */
   readonly toEye: Vector;
-}
-
-/** What the line meets. */
-export interface Met extends Substance {
-  /** How far before the middle of the picture it lies, toward the eye, in metres. The largest is what is seen. */
-  readonly nearer: number;
-  /** The way out of its surface there, along east, north and up. It is 1 long. */
-  readonly out: Vector;
 }
 
 /** The line in a picture without perspective, in which a metre is so long. */
