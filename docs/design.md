@@ -460,7 +460,7 @@ So there are three sizes of work. A new subject that a template covers is data. 
 
 **Authors hand in models.** The cook makes the form for the fixed angle, so an author need not know the tilt, the heading, or how many pixels a metre gets. A picture painted by hand for that angle is an advanced option, made from a template that the bench gives out.
 
-**Every recipe states its rights.** The source, the licence and the credit that is owed. The cook refuses an entry without them, and refuses a mix that the licences forbid. "Ask what is there" returns the credit.
+**Every recipe states its rights.** The source, the licence and the credit that is owed. The cook refuses an entry without them, and refuses a mix that the licences forbid. "Ask what is there" returns the credit. Where the makers of a map ask to be named on the picture itself, the recipe says so and the page does it.
 
 A recipe says what a thing is, where and when it was, how sure that is, where it is known from and under what terms. It never names a level, a tile, a page or a pass. If a recipe ever needs one of those words, the engine has a fault and the recipe does not.
 

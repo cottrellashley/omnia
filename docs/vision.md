@@ -1031,7 +1031,7 @@ These are what all of it is for in the end, and none of them is part of the engi
 
 | Point | What hangs on it |
 |---|---|
-| **May the packed map data of New York be free for anyone to take?** The open map asks for that. Which licences Omnia itself gets (N4) | The city can be built and shown on one machine, and not put online |
+| **Which licences Omnia itself gets** (N4). The map of New York is free for anyone to take, as its makers ask ([D-0210](decisions/0210-a-map-that-is-free-to-take.md)) | Nobody else may lawfully use the engine, and the owner may still take the map off the page |
 | **Which Windows laptop is the measure, and a run of the measuring page on both** (N1, N2) | Every limit stays a proposal until then |
 | **Which way is up in a town:** north, or along its streets (question 12) | From which side every building is made |
 | **How the local journey becomes part of the engine.** It draws by itself today (D-0107) | The join, the shared light, and one count of what is loaded |
