@@ -18,6 +18,7 @@ import { nextStays, type PictureAhead } from './lives-ahead.ts';
 import { widened, zoomTo } from './moves.ts';
 import { nextTiles, type Picture, STEP } from './order.ts';
 import { atLevelInTime, type LayerSaid, levelsInTime } from './pace.ts';
+import { placesAhead } from './places.ts';
 import { outlookOf } from './plan.ts';
 import { levelThatFits, searchOn } from './sharpness.ts';
 import { areFew, tilesDownTo } from './tiles.ts';
@@ -112,12 +113,8 @@ function* pagesAhead(
   }
   const hasStays = soon.some(({ balls }) => balls.some(({ outside }) => outside.lives?.length));
   if (hasStays) orders.push(nextStays(known, window, { after, wider }, isComing));
-  orders.push(
-    missingOf(
-      soon.flatMap(({ besides }) => besides),
-      isComing,
-    ),
-  );
+  const places = placesAhead(known, first).missing.map((page) => ({ outsides: page }));
+  orders.push(missingOf([...soon.flatMap(({ besides }) => besides), ...places], isComing));
   yield* inTurn(orders);
 }
 

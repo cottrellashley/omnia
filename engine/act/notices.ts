@@ -34,7 +34,10 @@ export interface Shown {
   readonly settled: Settled;
   /** What has a name in the picture, the most important first. */
   readonly names: readonly Named[];
-  /** What lies round the thing that the picture is about, from the root of the tree down to that thing itself. */
+  /**
+   * What lies round the thing that the picture is about, from the root of the tree down to that thing itself. Then comes what
+   * a zoom in leads into over a ground.
+   */
   readonly around: readonly Around[];
   /** The line of time of what is in front. It is missing while nobody knows yet what that is. */
   readonly time?: LineOfTime;
@@ -64,12 +67,17 @@ export interface Named {
   readonly strength: number;
 }
 
-/** Something that the picture lies in, or the thing that it is about. */
+/** Something that the picture lies in, or comes to on the way in, or the thing that it is about. */
 export interface Around {
   readonly thing: Id;
   readonly name: string;
   /** How wide the view is that shows it whole, in metres. A flight to that width leads there. */
   readonly width: number;
+  /**
+   * Whether it lies elsewhere on the globe in front, and not in the middle of the picture. Then only a flight to the thing
+   * itself leads there.
+   */
+  readonly isElsewhere?: true;
 }
 
 /**

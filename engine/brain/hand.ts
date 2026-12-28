@@ -8,7 +8,7 @@ import { straightUp, toHeading } from './lean.ts';
 import { choose } from './moves.ts';
 import { placeOnGround } from './over.ts';
 import { drawnAt, eyeOverPlace, toEyeFrom } from './perspective.ts';
-import { spotOn } from './round.ts';
+import { spotOn } from './places.ts';
 import { halvesOf } from './shares.ts';
 import {
   asHigh,
