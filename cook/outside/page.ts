@@ -4,6 +4,7 @@ import { VERSION } from '../../contract/pages.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { MapWithKeys } from '../map/draw.ts';
 import { contentPage, type PageFile } from '../page.ts';
+import { inKiB } from '../words.ts';
 import { emptyGrids, looksOf } from './looks.ts';
 
 /** A child as its parent is to hold it: its outside, and the maps on its ground with the keys of their coarse looks. */
@@ -53,8 +54,4 @@ export async function tooLarge(
     ...byWeight,
     'Give the maps of the largest fewer layers, or fewer dates. Or put some of the things into one of their own.',
   ].join('\n');
-}
-
-function inKiB(bytes: number): string {
-  return `${(bytes / 1024).toFixed(1)} KiB`;
 }
