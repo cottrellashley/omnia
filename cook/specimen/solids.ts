@@ -1,5 +1,7 @@
+import type { Block } from '../../contract/forms.ts';
 import type { Point } from '../../contract/places.ts';
 import { CannotCook } from '../cannot.ts';
+import { chanceOf } from './chance.ts';
 import { cross, dot, lengthOf, minus, plus, times, wayOf } from './turns.ts';
 
 /** One flat side: the way out of it, and how far it lies from the middle of the solid along that way. */
@@ -84,4 +86,47 @@ export function boxOf([x, y, z]: Point): Flat {
       { out: [0, 0, -1], far: z },
     ],
   };
+}
+
+const ENDS = [-1, 1] as const;
+const EDGES = [
+  [0, 1],
+  [0, 2],
+  [1, 2],
+] as const;
+
+/** A box whose edges and corners have been cut off flat, each by an amount of its own and a little askew. */
+export function wornBox({ box, worn, broken = 0, seed }: Block['block'], called: string): Flat {
+  if (Math.max(worn, broken) * 2 > Math.min(...box)) {
+    const said = `${called} loses more at its edges or corners than it has. Give "worn" and "broken" at most half of the smallest number in "box".`;
+    throw new CannotCook(said);
+  }
+  const { middle, radius, sides } = boxOf(box);
+  const chance = chanceOf(seed);
+  // The plane through a corner of the box, or along one of its edges, moved in by so much.
+  const cut = (way: Point, off: number): Side => {
+    const out = wayOf(way);
+    const corner = way.map((part, axis) => Math.sign(part) * (box[axis] as number)) as unknown as Point;
+    return { out, far: dot(out, corner) - off };
+  };
+  const askew = () => chance.between(0.8, 1.25);
+  const edges = EDGES.flatMap(([one, other]) => {
+    return ENDS.flatMap((first) =>
+      ENDS.map((second) => {
+        const way: [number, number, number] = [0, 0, 0];
+        way[one] = first;
+        way[other] = second * askew();
+        return cut(way, worn * chance.between(0.3, 1.1));
+      }),
+    );
+  });
+  const corners = ENDS.flatMap((x) => ENDS.flatMap((y) => ENDS.map((z): Point => [x, y, z])));
+  // One corner has lost a piece, and the one that is furthest from it a smaller one.
+  const lost = Math.floor(chance.between(0, corners.length));
+  const worst = corners.map((corner, nth) => {
+    const off = worn * chance.between(0.8, 1.6);
+    const more = nth === lost ? broken : nth === corners.length - 1 - lost ? 0.6 * broken : 0;
+    return cut([corner[0] * askew(), corner[1] * askew(), corner[2] * askew()], off + more);
+  });
+  return { middle, radius, sides: [...sides, ...edges, ...worst] };
 }
