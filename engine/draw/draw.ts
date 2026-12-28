@@ -38,8 +38,6 @@ export interface Built {
   readonly format: GPUTextureFormat;
   /** The size that the first picture will have. For one of another size the inner pictures are made anew. */
   readonly first: Size;
-  /** How much smaller things get with their distance. The brain counts on 0 until change 0014. */
-  readonly perspective?: number;
   readonly style?: Style;
   /** The names of the looks that the ground can have. Every other one shows as the plain one. Without this, all are there. */
   readonly looks?: readonly string[];
@@ -49,7 +47,7 @@ export interface Built {
 
 /** Builds all that draws, once for each chip. */
 export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
-  const { slots, format, first, perspective = 0, style = NATURAL, looks, tell = () => {} } = built;
+  const { slots, format, first, style = NATURAL, looks, tell = () => {} } = built;
   const pools: Pools = {
     ...makeGridPools(chip, slots),
     stays: makeBufferPool(chip, 'what stands on the ground', {
@@ -118,8 +116,8 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       const { across, down } = plan.window.quality;
       makeRoomFor({ width: across, height: down });
       drawn = [across, down];
-      const sight = sightOf(plan, drawn, perspective);
-      const onScreen = sightOf(plan, [screen.width, screen.height], perspective);
+      const sight = sightOf(plan, drawn);
+      const onScreen = sightOf(plan, [screen.width, screen.height]);
       sights.write(0, numbersOf(sight));
       sights.write(1, numbersOf(onScreen));
       surface.take(plan, sight, held);

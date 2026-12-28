@@ -3,7 +3,7 @@ import type { Chip } from '../../gpu/chip.ts';
 import { type BufferPool, makeBufferPool } from '../../gpu/pools.ts';
 import { buildShader } from '../../gpu/shaders.ts';
 import type { Sight } from '../../plan/eye.ts';
-import { type Plan, SIGN } from '../../plan/plan.ts';
+import { LINE_ENDS, type Plan, SIGN } from '../../plan/plan.ts';
 import glareCode from './glare.wgsl?raw';
 import marksCode from './marks.wgsl?raw';
 import { POINT, RING, SystemNumbers } from './numbers.ts';
@@ -65,7 +65,7 @@ export async function buildSystem(chip: Chip, { below, screen, light, shown }: S
     });
   };
   const [drawsOrbits, drawsMarks, drawsGlare] = await Promise.all([
-    build('orbits', [orbitsCode, EYE, THIN], shown, { SIGN }),
+    build('orbits', [orbitsCode, EYE, THIN], shown, { SIGN, LINE_ENDS }),
     build('marks', [marksCode, EYE, THIN], shown, { SIGN, RING, POINT }),
     build('glare', [glareCode, EYE], light, {}),
   ]);

@@ -24,8 +24,8 @@ import { goTo, type Moved, withPlate } from '../../engine/brain/time.ts';
 import type { Known, PageOfThings } from '../../engine/plan/known.ts';
 import type { Need, Plan } from '../../engine/plan/plan.ts';
 import { aboutAt } from '../oracles/about.ts';
-import { largestRadius, placeOnGround } from '../oracles/ground.ts';
-import { furthestByShare, largestSize } from '../oracles/growth.ts';
+import { largestRadius } from '../oracles/ground.ts';
+import { reachOf } from '../oracles/growth.ts';
 import { plateUnder } from '../oracles/plates.ts';
 import { side } from '../oracles/sides.ts';
 
@@ -360,23 +360,6 @@ function outsideOf(world: World, thing: Thing): Outside {
     ...(track && { track: { look: track.look, ...(lines?.life && { life: lines.life }) } }),
     ...(hasChildren && { inside: nameFrom(world.release.name, 'inside', id) }),
   };
-}
-
-/**
- * How far a thing ever reaches from its middle, in metres, as its recipe says. Where that gives no size, it is as far as
- * everything that lies in it in space lies at most.
- */
-export function reachOf(world: World, id: Id): number {
-  if (thingIn(world, id).reach) return largestSize(world, id);
-  const inIt = world.things.filter((thing) => thing.parent === id && !placeOnGround(world, thing.id));
-  const reaches = inIt.map(({ id, place }) => {
-    const distance = place && 'orbit' in place ? place.orbit.radius : 0;
-    const point = place && 'point' in place ? Math.hypot(...place.point) : 0;
-    const ball = world.parts.flatMap((part) => (part.kind === 'body' && part.of === id ? part.phases : []));
-    const lies = distance + point + furthestByShare(world, id);
-    return lies + Math.max(...ball.map(({ radius }) => radius), reachOf(world, id));
-  });
-  return Math.max(0, ...reaches);
 }
 
 function mapOutside(world: World, { of, name, detail, life, plates, layers }: MapOnGlobe): MapOutside {

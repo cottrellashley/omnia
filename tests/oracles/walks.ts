@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
 import type { Pair } from '../../contract/places.ts';
-import type { View } from '../../contract/view.ts';
+import type { Away, View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import { randomWholes } from '../random.ts';
 import { aboutAt } from './about.ts';
@@ -8,11 +8,10 @@ import { viewOf } from './by-hand.ts';
 import { isDuring } from './exists.ts';
 import { groundUnder, placeOnGround } from './ground.ts';
 import { clicked, instantsOf, zoomed } from './moves.ts';
-import { pictureOf, seenAt } from './picture.ts';
+import { drawnAt, facesEye, type Picture, pictureOf, placeAt } from './picture.ts';
 import { frameOf, middleOf } from './pin.ts';
 import { toNumber } from './precise.ts';
 import { dateIn, inOne } from './time.ts';
-import { dot, subtract } from './vectors.ts';
 
 /* Views of a world in which a person might stand, and what makes two of them the same. */
 
@@ -85,18 +84,27 @@ export function randomViews(world: World): View[] {
 export function isSeen(world: World, view: View, id: string): boolean {
   const picture = pictureOf(world, view);
   const place = middleOf(world, id, view.date);
-  const [right, up] = seenAt(picture, view.width, place);
+  const [right, up] = drawnAt(picture, place) ?? [Number.POSITIVE_INFINITY, 0];
   const { body } = (placeOnGround(world, id) && groundUnder(world, id, view.date)) || {};
-  const isBehind =
-    body !== undefined && dot(subtract(place, middleOf(world, body, view.date)), picture.eye[2]) < 0n;
+  const isBehind = body !== undefined && !facesEye(picture, place, middleOf(world, body, view.date));
   return !isBehind && Math.max(Math.abs(right), Math.abs(up)) < 0.5;
 }
 
-/** Two views that show the same picture, to a billionth of its width. */
+/** Places in a picture: its middle, one before that and to the left of it, and one far behind it and to the right. */
+const SEEN: readonly Away['by'][] = [
+  [0, 0, 0],
+  [-0.2, 0.15, 0.6],
+  [1.5, -1, -3],
+];
+
+/** Two views that show the same picture, to a billionth of its width. What is drawn where in the one is there in the other. */
 export function expectSame(world: World, view: View, other: View): void {
-  const { middle } = pictureOf(world, view);
-  const [right, up] = seenAt(pictureOf(world, other), other.width, middle);
-  expect([right, up]).toEqual([expect.closeTo(0, 9), expect.closeTo(0, 9)]);
+  const [one, two] = [view, other].map((either) => pictureOf(world, either)) as [Picture, Picture];
+  for (const at of SEEN) {
+    const place = placeAt(one, at);
+    const [here, there] = [one, two].map((picture) => drawnAt(picture, place) ?? []);
+    expect(there).toEqual(here?.map((widths) => expect.closeTo(widths, 9)));
+  }
   expectSameEye(world, view, other);
 }
 

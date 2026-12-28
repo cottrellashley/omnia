@@ -6,10 +6,9 @@ import type { Spot } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from '../oracles/about.ts';
 import { placeOnGround } from '../oracles/ground.ts';
-import { type Picture, pictureOf, seenAt } from '../oracles/picture.ts';
+import { drawnAt, type Picture, pictureOf, placeAt } from '../oracles/picture.ts';
 import { frameOf, groundAxes, groundOf, middleOf } from '../oracles/pin.ts';
-import { toNumber } from '../oracles/precise.ts';
-import { type Axes, dot, subtract, type Vector } from '../oracles/vectors.ts';
+import { add, along, dot, subtract, type Vector } from '../oracles/vectors.ts';
 import { WINDOW } from './views.ts';
 
 /* How far apart two views show the same things, as the oracles have it. */
@@ -26,44 +25,44 @@ export const LEAST = 1e-9;
 export const GRAIN = 1e-12;
 
 /**
- * How far apart two views show the same place, in pixels, up to one width from the middle of the picture. Where they
- * are at two dates, everything has moved. So they are compared by where they show what the picture is about, and with
- * the ground in front the eye is counted along the ground.
+ * Places in a picture, in widths of it: its middle, one before that and to the left of it, and one behind it and to the
+ * right. A picture that is moved, turned, seen from another side, or as wide or as deep as it was not, shows one of them
+ * elsewhere.
+ */
+const PLACES: readonly Spot[] = [
+  [0, 0, 0],
+  [-0.4, 0.3, 0.6],
+  [1, -0.7, -2],
+];
+
+/**
+ * How far apart two views draw the same place, in pixels. Where they are at two dates, everything has moved. So the places
+ * are counted from what the picture is about, and with the ground in front along the ground.
  */
 export function pixelsApart(world: World, view: View, other: View): number {
   const views = [view, other] as const;
   const [one, two] = views.map((side) => pictureOf(world, side)) as [Picture, Picture];
   const { about } = aboutAt(world, view.chosen, view.date);
-  const [from, to] = views.map(({ date, width }, at) => {
-    return seenAt(at === 0 ? one : two, width, spaceOf(world, about, date));
-  }) as [Spot, Spot];
+  const [from, to] = views.map(({ date }) => spaceOf(world, about, date)) as [Vector, Vector];
   const [ground, others] = views.map((side) => frameOf(world, side) === 'ground' && groundOf(world, side));
-  const isOnOne = ground && others && ground.body === others.body;
-  const [, turn, side] = views
-    .map(({ date }, at) => {
-      const { eye } = at === 0 ? one : two;
-      return isOnOne ? seenAlong(groundAxes(world, ground.body, date), eye) : eye;
-    })
-    .reduce((eye, last) => eye.map((axis, at) => subtract(axis, last[at] ?? axis)))
-    .map(lengthOf) as [number, number, number];
-  // With the ground in front, the middle is that of the body, and the eye stands over a place on its ground.
-  const over = ground ? (Math.max(0, side - GRAIN) * ground.radius) / view.width : 0;
-  // A turn that counts for nothing in the picture moves what lies far beside it by more.
-  const aside = Math.max(0, Math.hypot(to[0] - from[0], to[1] - from[1]) - LEAST * Math.hypot(...from));
-  return (aside + turn + side + over) * PIXELS;
+  const again = (way: Vector): Vector => {
+    if (!ground || !others || ground.body !== others.body) return way;
+    const [axes, now] = views.map(({ date }) => groundAxes(world, ground.body, date));
+    if (!axes || !now) return way;
+    return along(now, [dot(way, axes[0]), dot(way, axes[1]), dot(way, axes[2])]);
+  };
+  const apart = PLACES.map((seen) => {
+    const place = placeAt(one, seen);
+    const [here, there] = [drawnAt(one, place), drawnAt(two, add(to, again(subtract(place, from))))];
+    return here && there ? Math.hypot(here[0] - there[0], here[1] - there[1]) : Number.POSITIVE_INFINITY;
+  });
+  // With the ground in front, the eye stands over a place on it, and a view names that no more closely.
+  const grain = ground ? (GRAIN * ground.radius) / two.width : 0;
+  return Math.max(0, Math.max(...apart) - 3 * grain) * PIXELS;
 }
 
 /** The middle of the thing in space that something is or lies on. */
 function spaceOf(world: World, id: Id, date: ExactDate): Vector {
   const parent = world.things.find((thing) => thing.id === id)?.parent;
   return placeOnGround(world, id) && parent ? spaceOf(world, parent, date) : middleOf(world, id, date);
-}
-
-function lengthOf(way: Vector): number {
-  return Math.hypot(...way.map((share) => toNumber(share)));
-}
-
-/** Some directions, counted along three axes. */
-function seenAlong([x, y, z]: Axes, ways: Axes): Vector[] {
-  return ways.map((way) => [dot(way, x), dot(way, y), dot(way, z)]);
 }

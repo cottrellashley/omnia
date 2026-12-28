@@ -4,6 +4,7 @@ import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import type { Shown } from '../../engine/act/notices.ts';
+import { AT_REST, nextPages } from '../../engine/brain/ahead.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import { keyOf } from '../../engine/load/fetching.ts';
 import type { Known } from '../../engine/plan/known.ts';
@@ -264,10 +265,8 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   test('in a room that holds one picture and no more, what was on its way for the view before drives nothing out', () => {
     const lots = lotsOf(world, 1203n);
     const views = Array.from({ length: 40 }, () => viewOfGround(lots));
-    const isTile = (page: string) => 'grid' in (pages.get(page)?.unpacked ?? {});
-    const tiles = Math.max(
-      ...views.map((view) => planOf(whole, view, WINDOW).restsOn.pages.filter(isTile).length),
-    );
+    // The coarser tiles that stand in for a picture until it is here take places too. They come first of all.
+    const tiles = Math.max(...views.map((view) => tilesUntilPause(view).size));
     let late = 0;
     for (const [at, first] of views.entries()) {
       const view = views[(at + 1) % views.length] as View;
@@ -283,10 +282,20 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     expect(late).toBeGreaterThan(20);
   });
 
+  /** The tiles that the first part of the order asks for: those of the picture, and what stands in for them. */
+  function tilesUntilPause(view: View): Set<string> {
+    const found = new Set<string>();
+    for (const need of nextPages(whole, view, WINDOW, { going: AT_REST, wait: 0 }, () => false)) {
+      if (need === 'pause') break;
+      if ('tile' in need) found.add(need.tile);
+    }
+    return found;
+  }
+
   test('an answer that is not what it has to be changes nothing, and what is right is asked for again', () => {
     const lots = lotsOf(world, 1204n);
     let wrong = 0;
-    for (let at = 0; at < 10; at += 1) {
+    for (let at = 0; at < 40; at += 1) {
       const host = new Host(pages);
       const { visitor, plans, shown } = watched(host, { first: viewOfGround(lots) });
       visitor.untilSettled();

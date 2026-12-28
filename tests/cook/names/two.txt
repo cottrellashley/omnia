@@ -1,5 +1,5 @@
-Directory, cover block:two/δίδυμοι: one page, 3082af846246c442
-Directory, cover block:two/παν: one page, 2e549d7502be2cad
+Directory, cover block:two/δίδυμοι: one page, 4c600bda588e03ef
+Directory, cover block:two/παν: one page, 08324c2216b460e9
 Directory, cover block:two/месяц: one page, 1e3e0abeedc6f757
 Directory, cover block:two/половина-1: one page, f7e354d450657e5d
 Directory, cover block:two/половина-2: one page, e3e0970152714b19
@@ -7,7 +7,7 @@ Directory, cover block:two/सूखा: one page, 41da15e1e4bbef69
 Directory, cover block:two/เมือง: one page, 005fe48653245b97
 Directory, cover block:two/兄: one page, 2a6948038b33e65a
 Directory, cover block:two/弟: one page, 507df7b8aa225e4d
-Directory, cover block:two/銀河: one page, 03e34626eaacd1ea
+Directory, cover block:two/銀河: one page, 5d1ba36f82439db8
 Directory, cover block:two/오른쪽: one page, 986c52e3538fc3e6
 Directory, cover block:two/왼쪽: one page, 0a2095c5213efa86
 Directory, cover block:two/하나: one page, d932b2c046027e84

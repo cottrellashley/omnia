@@ -6,8 +6,9 @@ import type { Centre, Chosen, Crossing, Eye, Need, Plan } from '../plan/plan.ts'
 import { type BallSeen, type GlobesRead, globesRead } from './globe.ts';
 import { lightIn } from './light.ts';
 import { staysRead } from './lives.ts';
+import { fromMiddle } from './perspective.ts';
 import { goneInto, type Here, middleOfSubject, type PageInside, roundOf } from './round.ts';
-import { fromMiddle, halvesOf, inShares } from './shares.ts';
+import { halvesOf, inShares } from './shares.ts';
 import { type Stand, standOf } from './stand.ts';
 import { ballsCloseBy, orbitsSeen, thingsSeen } from './things.ts';
 import { bodyUnder, lastOf, wayTo } from './tree.ts';
@@ -33,7 +34,7 @@ function sceneOf(known: Known, view: View, window: Window): Scene | undefined {
   if (!stand) return undefined;
   const ways = waysThrough(known, view, stand);
   const { things: here, pages } = roundOf(known, ways, view);
-  const closest = ways.map((along) => closestOn(along, here, view.width));
+  const closest = ways.map((along) => closestOn(along, here));
   return { stand, ways, here, pages, closest, balls: ballsCloseBy(here, stand, view, halvesOf(window)) };
 }
 
@@ -66,7 +67,7 @@ export function planOf(known: Known, view: View, window: Window): Plan {
   const scene = sceneOf(known, view, window);
   if (!scene) return planOfNothing(known, view, window);
   const { stand, here, pages, closest, balls } = scene;
-  const { width, date } = view;
+  const { width } = stand;
   const halves = halvesOf(window);
   const read = globesRead(known, view, window, balls);
   const standing = staysRead(known, view, window, balls);
@@ -76,12 +77,12 @@ export function planOf(known: Known, view: View, window: Window): Plan {
   return {
     release: view.release,
     window,
-    date,
+    date: view.date,
     width,
     chosen: chosenIn(stand, view),
     eye: eyeOf(stand),
     centre: centreOf(closest, here, stand, read),
-    crossings: crossingsAmong(here, width),
+    crossings: crossingsAmong(here),
     things,
     orbits: orbitsSeen(here, stand, view, halves),
     ...lightIn(here, width, (thing) => drawnAsBall.has(thing)),
@@ -152,7 +153,7 @@ function pagesOfThings(known: Known, { chosen, kept, width }: View): PagesOfThin
   return {
     // Two ways can be read from one page.
     held: directory.filter(({ of }, at) => directory.findIndex((page) => page.of === of) === at),
-    outsides: others.flatMap((page) => ('outsides' in page ? [page.outsides] : [])),
+    outsides: [...new Set(others.flatMap((page) => ('outsides' in page ? [page.outsides] : [])))],
     missing: missing.map((id) => pageOfThing(known, id)),
   };
 }
@@ -162,25 +163,26 @@ function pageOfThing({ release: { name: release, firstView } }: Known, of: Id): 
   return of === firstView.chosen ? { release, holds: 'root' } : { release, holds: 'thing', of };
 }
 
-function chosenIn(stand: Stand, { chosen, date, width }: View): Chosen {
+function chosenIn(stand: Stand, { chosen, date }: View): Chosen {
   const { state, way } = stand.subject;
   const at = middleOfSubject(stand, date);
-  return { thing: chosen, state, about: lastOf(way).id, ...(at && { at: inShares(at, width) }) };
+  return { thing: chosen, state, about: lastOf(way).id, ...(at && { at: inShares(at, stand.width) }) };
 }
 
-function eyeOf({ frame, ground, from: [longitude, latitude], turned }: Stand): Eye {
+function eyeOf({ frame, ground, from: [longitude, latitude], turned, perspective }: Stand): Eye {
   return {
     frame,
     ...(frame === 'ground' && ground && { ground: ground.body.id }),
     from: [longitude + 0, latitude + 0],
     turned: turned + 0,
+    perspective,
   };
 }
 
 /** The narrowest thing on a way that the view is close to. What lies in it fills the picture, or goes beyond that. */
-function closestOn(along: Along, here: readonly Here[], width: number): Here | undefined {
+function closestOn(along: Along, here: readonly Here[]): Here | undefined {
   return here.findLast((thing) => {
-    return thing.along === along && width < GROUND_JOIN * sizeOf(thing.outside);
+    return thing.along === along && thing.width < GROUND_JOIN * sizeOf(thing.outside);
   });
 }
 
@@ -188,12 +190,13 @@ function closestOn(along: Along, here: readonly Here[], width: number): Here | u
 function centreOf(
   closest: readonly (Here | undefined)[],
   here: readonly Here[],
-  { subject }: Stand,
+  picture: Stand,
   { globes }: GlobesRead,
 ): Centre {
+  const { subject } = picture;
   const [centre] = closest
     .flatMap((thing) => thing ?? [])
-    .sort((a, b) => fromMiddle(a.at) - fromMiddle(b.at));
+    .sort((a, b) => fromMiddle(picture, a.at) - fromMiddle(picture, b.at));
   const { id: thing } = centre?.outside ?? subject.way[0] ?? lastOf(subject.way);
   const drawnBy = (centre && bodyUnderIt(centre)) ?? thing;
   if (globes.has(drawnBy)) return { thing, stage: 'surface' };
@@ -210,9 +213,9 @@ function bodyUnderIt({ outside, ball, along }: Here): Id | undefined {
   return bodyUnder(way.slice(0, way.indexOf(outside) + 1))?.id;
 }
 
-function crossingsAmong(things: readonly Here[], width: number): readonly Crossing[] {
+function crossingsAmong(things: readonly Here[]): readonly Crossing[] {
   return things.flatMap((here): Crossing[] => {
-    const gone = goneInto(here, width);
+    const gone = goneInto(here);
     return gone > 0 && gone < 1 ? [{ into: here.outside.id, gone }] : [];
   });
 }
