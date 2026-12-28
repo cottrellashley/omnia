@@ -44,9 +44,12 @@ const OFF_THE_GROUND = 0.06;
 /** But no two of them lie nearer to each other than this. */
 const CLOSEST = 4;
 
-/** The crowds of all pieces of ground on a ball, by the plates that carry them. */
+/**
+ * The crowds of all pieces of ground on a ball, by the plates that carry them. A ground without any says so too, because
+ * its pages rest on that.
+ */
 export const crowdsOn: Stands = (block, of) => {
-  const grounds = groundsOn(block, of).filter(({ ground }) => ground.crowds.length > 0);
+  const grounds = groundsOn(block, of);
   return [...Map.groupBy(grounds, ({ plate }) => plate)].map(([plate, all]) => ({
     value: {
       of,
