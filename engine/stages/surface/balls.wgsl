@@ -29,6 +29,8 @@ struct Ball {
   strength: f32,
   // How cloudy its sky is, from 0 to 1.
   clouds: f32,
+  // How much of its ground may be drawn: ALL of it, only WHAT_TILES_TELL, or nothing yet.
+  told: u32,
 }
 
 // What carries some sheets: a plate, or the ground itself.
@@ -99,6 +101,10 @@ const LOOK_PIXELS = 64.0;
 const GUTTER = 4.0;
 const STEPS_A_PIXEL = 8.0;
 
+// How much of the ground of a ball may be drawn.
+const ALL = 0u;
+const WHAT_TILES_TELL = 1u;
+
 const QUARTER = 1.5707964;
 const MOST_LAYERS = 16u;
 
@@ -149,11 +155,39 @@ fn fill(seen: Seen) -> Out {
   let toward = -normalize(way);
 
   let square = max(dot(up, toward), 0);
-  let skin = ground_at(seen.ball, up, toward, square, pixel_at(near, eye) / ball.radius);
+  var skin = not_here_yet(square);
+  if ball.told == ALL || (ball.told == WHAT_TILES_TELL && is_told(seen.ball, up)) {
+    skin = ground_at(seen.ball, up, toward, square, pixel_at(near, eye) / ball.radius);
+  }
   let faces = normalize(up - (skin.leans - up * dot(skin.leans, up)));
   let spot = on_square(up * ball.axes) * 0.5 + 0.5;
   let filled = packed(Surface(ball.thing, spot, faces, skin.colour, skin.gloss, skin.gives, cover));
   return Out(filled.thing, filled.rest, depth_of(near, eye));
+}
+
+// What stands in the place of ground that is not here yet: a plain and even disc in a dim grey, without a day side or a
+// night side, and without anything on it that could be taken for ground. It gives this light by itself, so no lamp has to
+// be known. It is brighter than night and darker than day, so what comes in its place is a small step and no flash.
+fn not_here_yet(square: f32) -> Skin {
+  var skin = matt(vec3f(0));
+  skin.gives = vec3f(0.05, 0.054, 0.061) * (0.55 + 0.45 * square);
+  return skin;
+}
+
+// Whether the tiles say what lies in one direction from the middle of a ball. A sheet that has no tile there has nothing
+// there, and the plan knows that.
+fn is_told(ball: u32, up: vec3f) -> bool {
+  let first = balls[ball].first;
+  for (var at = first; at < first + balls[ball].carriers; at += 1) {
+    if dot(up, carriers[at].round.xyz) < carriers[at].round.w { continue; }
+    let cube = on_cube(up * carriers[at].axes);
+    let start = carriers[at].first;
+    for (var which = start; which < start + carriers[at].sheets; which += 1) {
+      let shown = tile_at(which, cube.face, cube.share);
+      if shown > 0 && tiles[shown - 1].grid == NOT_HELD { return false; }
+    }
+  }
+  return true;
 }
 
 // What the ground shows in one direction from the middle of a ball. How it leans is told along the axes of the picture.
@@ -254,17 +288,23 @@ fn cover_of(which: u32, tiled: f32, under: Under) -> f32 {
   return select(cover, 1.0, beyond.x > 0);
 }
 
-// How far inside the outlines of a sheet a point of the ground lies, in radii of the ball. Outside them it is less than
-// 0. The other two numbers say how fast that grows to the right and up on the face: by about 1, away from the outline.
-fn far_inside(which: u32, tiled: f32, face: u32, share: vec2f) -> vec3f {
-  let level = sheets[which].level;
-  let tile = vec2u(clamp(share * f32(1u << level), vec2f(0), vec2f(f32((1u << level) - 1))));
+// The place in the list of tiles of the one that a sheet has at a point of a face, counted from 1. Without one it is 0.
+fn tile_at(which: u32, face: u32, share: vec2f) -> u32 {
+  let across = 1u << sheets[which].level;
+  let tile = vec2u(clamp(share * f32(across), vec2f(0), vec2f(f32(across - 1))));
   let window = sheets[which].tiles[face];
   let size = vec2u(window.w & 0xffff, window.w >> 16);
   // For a tile that lies before the first one this goes round to a very large number.
   let spot = tile - window.yz;
-  var at = 0u;
-  if all(spot < size) { at = table[window.x + spot.y * size.x + spot.x]; }
+  if any(spot >= size) { return 0; }
+  return table[window.x + spot.y * size.x + spot.x];
+}
+
+// How far inside the outlines of a sheet a point of the ground lies, in radii of the ball. Outside them it is less than
+// 0. The other two numbers say how fast that grows to the right and up on the face: by about 1, away from the outline.
+fn far_inside(which: u32, tiled: f32, face: u32, share: vec2f) -> vec3f {
+  let level = sheets[which].level;
+  let at = tile_at(which, face, share);
   if at == 0 && tiled >= 1 { return vec3f(-1, 0, 0); }
 
   var far = vec3f(-1, 0, 0);

@@ -6,6 +6,7 @@ import type { DrawPass } from '../gpu/passes.ts';
 import { makeBufferPool } from '../gpu/pools.ts';
 import { buildShader } from '../gpu/shaders.ts';
 import type { Lamp, Plan, Spot } from '../plan/plan.ts';
+import { toldOf } from '../plan/waiting.ts';
 import airCode from './air.wgsl?raw';
 import lightCode from './light.wgsl?raw';
 import { LIGHT_FORMAT, type SharedPicture } from './picture.ts';
@@ -38,7 +39,8 @@ export class LightNumbers {
     this.#used = { bodies: Math.min(plan.things.length, BODIES), lamps: 0, shadows: 0 };
     this.#bodies.fill(0, 0, this.#used.bodies * BODY);
     const withAir: { readonly at: number; readonly radius: number }[] = [];
-    for (const [at, { thing, at: middle, radius, ball }] of plan.things.slice(0, BODIES).entries()) {
+    for (const [at, seen] of plan.things.slice(0, BODIES).entries()) {
+      const { thing, at: middle, radius, ball } = seen;
       if (!ball) continue;
       const row = at * BODY;
       this.#bodies.set([...middle, radius], row);
@@ -47,13 +49,14 @@ export class LightNumbers {
       for (const lamp of lamps) this.#lamp(lamp, row);
       this.#shadowsOn(thing, lamps, plan, row);
       const air = airRound(ball.look, ball.from);
-      if (!air || radius * 9 * air.high < THIN * pixel) continue;
+      // Air has a day side and a night side as well, so it shows only round ground that shows.
+      if (!air || toldOf(plan, seen) === 'nothing' || radius * 9 * air.high < THIN * pixel) continue;
       const { scatters, high, haze, hazeHigh } = air;
       this.#bodies.set([...scatters, high, haze, hazeHigh], row + 4);
       withAir.push({ at, radius });
     }
-    const seen = withAir.sort((a, b) => b.radius - a.radius).slice(0, WITH_AIR);
-    this.#withAir.set([seen.length, ...seen.map(({ at }) => at)]);
+    const largest = withAir.sort((a, b) => b.radius - a.radius).slice(0, WITH_AIR);
+    this.#withAir.set([largest.length, ...largest.map(({ at }) => at)]);
   }
 
   #lamp({ way, radius, gives }: LampOn, row: number): void {
