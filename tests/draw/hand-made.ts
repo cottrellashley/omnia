@@ -69,6 +69,7 @@ export function planOf({ width, height }: Window, shows: Partial<Plan>): Plan {
     strewn: [],
     points: [],
     exposure: 0,
+    lands: [],
     stays: [],
     restsOn: { directory: [], pages: [] },
     needs: [],

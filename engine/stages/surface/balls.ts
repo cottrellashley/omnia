@@ -115,8 +115,13 @@ export class BallNumbers {
       this.balls.broken(row + 20, from?.gone ?? 1, tiled);
       this.balls.whole(row + 22, first, this.layers.count - first);
       this.balls.broken(row + 24, ...box);
+      const under = plan.lands.reduce(
+        (most, land) => (land.on === thing ? Math.max(most, land.under) : most),
+        0,
+      );
       this.balls.broken(row + 28, strength, cloudsOver(ball, radius));
       this.balls.whole(row + 30, TOLD[toldOf(plan, seen)]);
+      this.balls.broken(row + 31, under);
     }
   }
 

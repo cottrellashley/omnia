@@ -2,8 +2,10 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeF
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
+import { foldersSharedBy } from '../../contract/world.ts';
 import { check } from '../../cook/command/check.ts';
 import { cook } from '../../cook/command/cook.ts';
+import { recipesIn } from '../../cook/command/recipes.ts';
 import { cookWorlds } from '../../tools/build/worlds.ts';
 
 /* The worlds that the site offers: those of the block, and whatever else the build is given. */
@@ -12,6 +14,20 @@ const ROOT = resolve(import.meta.dirname, '../..');
 const BLOCK = join(ROOT, 'content');
 /** Our own universe takes far longer to cook than a tiny world. */
 const PATIENCE = 600_000;
+
+/**
+ * The worlds of the block, by the names of their folders. A folder that some world names in its release holds recipes that
+ * worlds share, and is none itself.
+ */
+function worldsOfBlock(): string[] {
+  const folders = [BLOCK, join(ROOT, 'tests/worlds')].flatMap((place) => {
+    return readdirSync(place, { withFileTypes: true }).flatMap((entry) => {
+      return entry.isDirectory() ? [join(place, entry.name)] : [];
+    });
+  });
+  const named = folders.flatMap((world) => foldersSharedBy(recipesIn(world)).map(({ folder }) => folder));
+  return readdirSync(BLOCK).filter((name) => !named.includes(`content/${name}`));
+}
 
 let folder: string;
 beforeAll(() => {
@@ -23,7 +39,9 @@ test('every world of the block can be cooked, and its folder bears its name', {
   timeout: PATIENCE,
 }, async () => {
   const cooked = join(folder, 'block');
-  for (const name of existsSync(BLOCK) ? readdirSync(BLOCK) : []) {
+  const worlds = worldsOfBlock();
+  expect(worlds).not.toEqual([]);
+  for (const name of worlds) {
     const said: string[] = [];
     const isFine = await cook([join(BLOCK, name)], cooked, (line) => said.push(line));
     expect(isFine, said.join('\n')).toBe(true);
@@ -32,7 +50,7 @@ test('every world of the block can be cooked, and its folder bears its name', {
 });
 
 test('no world of the block names a look that the kit does not have, or is wrong in any other way', () => {
-  for (const name of readdirSync(BLOCK)) {
+  for (const name of worldsOfBlock()) {
     const said: string[] = [];
     expect(
       check([join(BLOCK, name)], (line) => said.push(line)),

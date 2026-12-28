@@ -25,7 +25,9 @@
 
 A picture lays out up to 524,288 members, 64 at a time. Where a view asks for more, the faintest are left out of all swarms alike, just so many that the others fit. What is hardly there gives way first. As a view moves, they go one by one.
 
-**What hardly shows is not looked for.** Where a swarm has less than three of every thousand points in a picture, only its brightest are sought, and soon none. So no galaxies are laid out in the sky over a planet, and none of the walls between them in a view of one galaxy.
+**What hardly shows is not looked for.** Where a swarm has less than three of every thousand points in a picture, only its brightest are sought, and soon none. So no galaxies are laid out in the sky over a planet, and none of the walls between them in a view of one galaxy. The search goes from large cells to small ones, and ends at 16,384 of them, which is four times as many as there is room for.
+
+**The sky goes out as a view flattens.** Close to a ground the eye draws back, until the picture is as flat as a map ([D-0090](0090-space-is-seen-in-perspective.md)). It looks along a narrow shaft then, with hardly a star in it. So the sky goes out between 0.8 and 0.3 of the full depth, and a flat picture has none. How bright a picture is goes by the full depth all the while.
 
 **The sky behind a globe has a mark of its own** beside those of [D-0071](0071-the-speed-that-was-liked.md). In the small picture of that test, 320 x 180, the stars and the glow of a galaxy weigh twice as much as the globe itself. Most of that is the light of some 9,000 points, which is as much work in a small picture as in a large one. So beside 16 times as many pixels it should weigh far less. No laptop has timed it yet.
 
@@ -66,6 +68,7 @@ Glare round what is bright, and one curve that lifts what is faint and holds bac
 - A star is not chosen by clicking on it. It has no name and no record.
 - In fast time a galaxy sparkles, because its stars go past the eye of the pixel. A later part of change 17 lets the faint ones go first there.
 - Dust dims and reddens the glow of its thing, and dims all that was drawn before that. It does not dim the stars that are seen one by one.
+- No stars show at the edge of a globe that fills the picture.
 
 ## What it changes
 

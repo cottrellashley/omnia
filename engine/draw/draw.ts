@@ -1,14 +1,21 @@
 import type { Chip } from '../gpu/chip.ts';
 import { type DrawPass, fixPasses } from '../gpu/passes.ts';
-import { type BufferPool, makeBufferPool } from '../gpu/pools.ts';
+import { type BufferPool, makeBufferPool, type TexturePool } from '../gpu/pools.ts';
 import type { PictureTimes } from '../gpu/timers.ts';
 import { numbersOf, SIGHT_BYTES, sightOf } from '../plan/eye.ts';
+import type { HeightsOnChip } from '../plan/land.ts';
 import { TABLE_BYTES, type TablesHeld } from '../plan/lives.ts';
 import type { Plan } from '../plan/plan.ts';
 import { buildFinish, NATURAL, type Style } from '../shared/finish.ts';
 import { bakeHills } from '../shared/hills.ts';
+import { buildInk } from '../shared/ink.ts';
 import { buildLight } from '../shared/light.ts';
 import { LIGHT_FORMAT, makeSharedPicture, type Size, shownAs } from '../shared/picture.ts';
+import { buildShade, type Casts } from '../shared/shade.ts';
+import { buildGround } from '../stages/ground/buildings.ts';
+import { buildCover, type CoverHeld } from '../stages/ground/cover.ts';
+import { type BuildingPools, type FacesHeld, makeBuildingPools } from '../stages/ground/faces.ts';
+import { buildLand, makeHeightsPool } from '../stages/ground/land.ts';
 import { buildSpace } from '../stages/space/space.ts';
 import { type GridPools, type GridsHeld, makeGridPools } from '../stages/surface/grids.ts';
 import { buildSurface } from '../stages/surface/surface.ts';
@@ -23,18 +30,20 @@ export interface Drawing {
 }
 
 /** Where the pages that plans name are put on the chip. */
-export interface Pools extends GridPools {
+export interface Pools extends GridPools, BuildingPools {
+  /** The heights of the ground. */
+  readonly heights: TexturePool;
   /** The tables of what stands on the ground. A shader is given all of them as one list of stays. */
   readonly stays: BufferPool;
 }
 
 /** Which slot of those pools each of them stands in. */
-export interface Held extends GridsHeld, TablesHeld {}
+export interface Held extends GridsHeld, HeightsOnChip, TablesHeld, FacesHeld, CoverHeld {}
 
 /** What a drawing is built for. */
 export interface Built {
-  /** For how many there is room in each pool. */
-  readonly slots: Readonly<Record<keyof Pools, number>>;
+  /** For how many there is room in each pool. The faces of a page have the slot that its table has. */
+  readonly slots: Readonly<Record<'tiles' | 'looks' | 'heights' | 'stays', number>>;
   /** The format of the textures that it draws on. They have to allow a view of `shownAs` this format. */
   readonly format: GPUTextureFormat;
   /** The size that the first picture will have. For one of another size the inner pictures are made anew. */
@@ -51,11 +60,13 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   const { slots, format, first, style = NATURAL, looks, tell = () => {} } = built;
   const pools: Pools = {
     ...makeGridPools(chip, slots),
+    heights: makeHeightsPool(chip, slots.heights),
     stays: makeBufferPool(chip, 'what stands on the ground', {
       slots: slots.stays,
       bytes: TABLE_BYTES,
       usage: GPUBufferUsage.STORAGE,
     }),
+    ...makeBuildingPools(chip, slots.stays),
   };
   // How the inner picture sees, and how the screen does, which may have more pixels.
   const sights = makeBufferPool(chip, 'sight', {
@@ -66,10 +77,18 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   let picture = makeSharedPicture(chip, roomFor(first));
   let drawn: readonly [number, number] = [first.width, first.height];
 
-  const [surface, light, space, system, finish] = await Promise.all([
-    bakeHills(chip).then((bricks) => buildSurface(chip, sights.at(0), pools, bricks, looks)),
-    buildLight(chip, sights.at(0), () => drawn),
+  const bricks = bakeHills(chip);
+  // Whatever throws shadows joins this list once it is built.
+  const casts: Casts[] = [];
+  const shade = buildShade(chip, casts, drawn);
+  const [surface, cover, land, ground, light, space, ink, system, finish] = await Promise.all([
+    bricks.then((made) => buildSurface(chip, sights.at(0), pools, made, looks)),
+    bricks.then((made) => buildCover(chip, sights.at(0), pools, made, slots.stays)),
+    buildLand(chip, sights.at(0), pools.heights),
+    bricks.then((made) => buildGround(chip, sights.at(0), pools, slots.stays, shade.numbers, made)),
+    buildLight(chip, sights.at(0), shade, () => drawn),
     buildSpace(chip, sights.at(0), LIGHT_FORMAT),
+    buildInk(chip, sights.at(0)),
     buildSystem(chip, {
       below: sights.at(0),
       screen: sights.at(1),
@@ -78,25 +97,33 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     }),
     buildFinish(chip, shownAs(format)),
   ]);
+  casts.push(ground);
   /** Tells everything that reads the inner pictures which ones those are. */
   function readFrom(): void {
-    for (const pass of [light, space, finish]) pass.over(picture);
+    for (const pass of [light, space, ink, finish]) pass.over(picture);
     system.over(picture.depths);
+    cover.makeRoomFor(picture.room);
+    land.over(cover);
   }
   readFrom();
   const drawPicture = fixPasses(
     chip,
     [
+      cover.pass,
+      shade.pass,
       {
         name: 'surfaces',
         onto: () => picture.onto,
         draw(pass) {
           pass.setViewport(0, 0, ...drawn, 0, 1);
+          ground.draw(pass);
+          land.draw(pass);
           surface.draw(pass);
         },
       },
       withMore(light.pass, system.glare),
       ...space.passes,
+      ink.pass,
       withMore(finish.pass, system.lines),
     ],
     tell,
@@ -124,8 +151,13 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       sights.write(0, numbersOf(sight));
       sights.write(1, numbersOf(onScreen));
       surface.take(plan, sight, held);
+      cover.take(plan, held, drawn);
+      land.take(plan, held);
+      ground.take(plan, held);
+      if (shade.take(plan, sight)) light.over(picture);
       light.take(plan, (2 * sight.reach[1]) / down);
       space.take(plan, sight);
+      ink.take(plan, sight, style);
       system.take(plan, onScreen);
       finish.take(style, drawn, [screen.width, screen.height], sight.drawn);
       drawPicture(screen);

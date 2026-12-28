@@ -3,7 +3,7 @@ import { asColumns, type Stay } from '../../contract/lives.ts';
 import { contentPage } from '../../cook/page.ts';
 import { openEngine, type PlanPage, preloadPlans, type StayEvent } from '../../engine/act/engine.ts';
 import type { PlanReply, PlanStart } from '../../engine/act/preload.ts';
-import { cookedForm } from '../../engine/load/fetcher/cooked.ts';
+import * as reading from '../../engine/load/fetcher/cooked.ts';
 import { HeldPages } from '../../engine/run/held.ts';
 import { startPlans } from '../../engine/run/preload.ts';
 import * as geometry from '../../kit/templates/building/faces.ts';
@@ -158,7 +158,7 @@ test('collapse and re-entry keep the checked records and discard faces from the 
   const { name, file } = await sample();
   const fetch = vi.fn(async () => new Response(file));
   vi.stubGlobal('fetch', fetch);
-  const decode = vi.spyOn(cookedForm, 'content');
+  const decode = vi.spyOn(reading, 'opened');
   const faces = vi.spyOn(geometry, 'facesOf');
   const job = start([name]);
   try {
@@ -220,7 +220,7 @@ test('deferring forms keeps the dates, admission and notices intact and does no 
   expect(page.workers[0]?.opening).toMatchObject({ followStays: true, deferForms: true });
   app.end();
   const { name, file } = await sample();
-  const { unpacked } = await cookedForm.content(file, name);
+  const { unpacked } = await reading.cookedForm.content(file, name);
   const request = { page: name, holds: 'stays' as const, bytes: file.length };
   const faces = vi.spyOn(geometry, 'facesOf');
   const events: StayEvent[] = [];

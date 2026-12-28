@@ -2,9 +2,11 @@
 // Light, air, tone and ink are worked out from this picture, once, and the same for every stage.
 
 struct Surface {
-  // Which thing it is, by its number in the plan. 0 is nothing at all.
+  // Which thing it is, by its number in the plan. 0 is nothing at all. What stands on the ground of a thing has the number
+  // of that thing, together with ON_GROUND.
   thing: u32,
-  // Where on the thing it lies, as two shares from 0 to 1.
+  // Where on the thing it lies, as two shares from 0 to 1. Of what stands on the ground, the first says how much of the
+  // sky it sees, and the second where the nearest edge of its face runs, as `told_edge` tells it.
   spot: vec2f,
   // Which way it faces: to the right, up, and toward the eye. Its length is 1.
   faces: vec3f,
@@ -16,6 +18,24 @@ struct Surface {
   gives: vec3f,
   // How much of the pixel it covers. Only the pixels on its outer edge have less than 1.
   cover: f32,
+}
+
+const ON_GROUND = 0x10000u;
+
+// The thing that something is, or that it stands on, by its number in the plan.
+fn thing_under(surface: Surface) -> u32 {
+  return surface.thing & (ON_GROUND - 1);
+}
+
+// How much of the sky something sees, from 0 to 1. The ground sees all of it, as long as nobody has worked it out.
+fn sky_seen(surface: Surface) -> f32 {
+  return select(1, surface.spot.x, surface.thing >= ON_GROUND);
+}
+
+// How much deeper the picture holds a ball than it lies, where some of its ground lies so far under it. So the ball never
+// hides that ground, which is drawn by itself. The eye looks down on the ball with so much of its way, from 0 to 1.
+fn sunk(under: f32, down: f32) -> f32 {
+  return under / max(down, 0.05);
 }
 
 // The same in 20 bytes. A pass of WebGPU is sure to have room for 32.

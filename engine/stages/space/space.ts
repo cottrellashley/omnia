@@ -44,15 +44,13 @@ export interface LightAndDepth {
 /** Light that is worked out with fewer pixels, and laid over the picture. */
 const INNER = 'rgba16float';
 
-const ADD: GPUBlendState = {
-  color: { srcFactor: 'one', dstFactor: 'one' },
-  alpha: { srcFactor: 'zero', dstFactor: 'one' },
-};
-/** Lays light over a picture, and leaves so much of what is behind as its fourth number says. */
-const LAY: GPUBlendState = {
-  color: { srcFactor: 'one', dstFactor: 'src-alpha' },
-  alpha: { srcFactor: 'zero', dstFactor: 'src-alpha' },
-};
+/** Leaves the fourth number as it is. In the picture itself it says how an edge cuts a pixel, and that is not ours. */
+const UNTOLD: GPUBlendComponent = { srcFactor: 'zero', dstFactor: 'one' };
+const ADD: GPUBlendState = { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: UNTOLD };
+/** Lays light over a picture, and leaves so much of what is behind as the fourth number of that light says. */
+const COVER: GPUBlendComponent = { srcFactor: 'one', dstFactor: 'src-alpha' };
+/** The same among layers, which together leave what each of them leaves of the others. */
+const LAY: GPUBlendState = { color: COVER, alpha: { srcFactor: 'zero', dstFactor: 'src-alpha' } };
 
 const NO_SKY = { strewn: [], points: [] } as const;
 
@@ -96,7 +94,7 @@ export async function buildSpace(
       SIDE: BILLOWS.side,
       LAST: BILLOWS.levels - 1,
     }),
-    drawing('laid', shader('laid', laidCode, EYE, BEHIND), format, LAY),
+    drawing('laid', shader('laid', laidCode, EYE, BEHIND), format, { color: COVER, alpha: UNTOLD }),
     makeBillows(chip),
   ]);
 
@@ -121,6 +119,7 @@ export async function buildSpace(
     if (members.eighths > 0) pass.drawIndirect(members.squares.buffer, 0);
     if (bodies.count > 0) pass.draw(4, bodies.count, 0, FIRST_BODY);
   };
+  const isNeeded = () => members.eighths + matters.count.things + bodies.count > 0;
   return {
     take(plan, sight) {
       // A flat picture is one of the ground, and no sky shows over it.
@@ -166,6 +165,7 @@ export async function buildSpace(
       members.pass,
       {
         name: 'glow',
+        isNeeded,
         onto: () => cleared(held(inner).glow),
         draw(pass) {
           if (matters.count.things === 0) return;
@@ -177,6 +177,7 @@ export async function buildSpace(
       },
       {
         name: 'halos',
+        isNeeded,
         onto: () => cleared(held(inner).halos),
         draw(pass) {
           pass.setViewport(0, 0, drawn[0] / 4, drawn[1] / 4, 0, 1);
@@ -185,11 +186,11 @@ export async function buildSpace(
       },
       {
         name: 'space',
+        isNeeded,
         onto: () => ({
           colorAttachments: [{ view: held(inner).light, loadOp: 'load', storeOp: 'store' }],
         }),
         draw(pass) {
-          if (members.eighths + matters.count.things + bodies.count === 0) return;
           pass.setViewport(0, 0, ...drawn, 0, 1);
           pass.setPipeline(laid);
           pass.setBindGroup(0, held(inner).reads.laid);
