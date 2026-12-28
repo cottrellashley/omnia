@@ -77,6 +77,7 @@ test('only a worker that draws waits for a chip', async ({ onTestFinished }) => 
   const pages = await pagesOn((await cooked(world)).shelf);
   onTestFinished(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
   madeUpPage();
   // A chip that never opens. The same release must settle when the page does its own drawing.
@@ -93,6 +94,7 @@ test('only a worker that draws waits for a chip', async ({ onTestFinished }) => 
   await import('../../engine/run/worker.ts');
   for (const draws of ['page', 'worker']) {
     const host = new Host(pages);
+    vi.spyOn(performance, 'now').mockImplementation(() => host.now);
     const channel = new MessageChannel();
     const fetching = new MessageChannel();
     const fetchers = host.fetchersFor((news) => {

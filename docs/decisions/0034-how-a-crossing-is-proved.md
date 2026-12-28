@@ -13,7 +13,7 @@
 |---|---|
 | The zoom in | Each picture of a steady zoom against the next one, wherever something comes to be drawn in another way |
 | Both sides | The ball as its parent holds it against the globe out of tiles, in one view |
-| Its tiles late | The picture that lacks the last tiles against the finished one, at three widths |
+| Its tiles late | Pictures one after another while tiles that came late come out ([D-0036](0036-a-late-tile-comes-out-softly.md)), at three widths |
 | The dates | The last tick at which something is drawn in one way against the tick after it, over all the time in which the body has a ground, at three widths |
 
 **Whatever only moves is taken out first.** From one picture to the next everything grows, turns and shifts, as it should. So the first picture is drawn again with all its things in the places where the second one has them. What is still different then is a jump. What comes new into a picture is drawn in the places of the first one instead: whatever lay beside the picture there has come in over the edge, and has not jumped.

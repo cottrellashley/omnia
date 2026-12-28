@@ -50,8 +50,6 @@ struct Sheet {
   carrier: u32,
   look: u32,
   level: u32,
-  // How much the tiles of the level count beside those of the level over it.
-  counts: f32,
   // For each face of the cube, where its tiles stand in the table: the first place, the first tile across and up, and
   // how many there are across and up.
   tiles: array<vec4u, 6>,
@@ -69,16 +67,22 @@ struct Carrier {
   middle: MiddleOn,
 }
 
-// What one tile shows: a grid, the grid that it goes over into, and how far it has gone. Then by how many levels the two
-// are coarser than the tile. Then the first three again for the tile over it.
+// What one tile is drawn from, side by side.
 struct Tile {
-  grid: u32,
-  next: u32,
-  gone: f32,
+  // How much of it is told. The rest is not here yet.
+  told: f32,
+  // Those that count for nothing come last. Where all of them come to less than 1, the coarse look counts for the rest.
+  parts: array<Part, 4>,
+}
+
+struct Part {
+  // A grid, and in the upper half of the word the grid that it goes over into.
+  grids: u32,
+  // By how many levels these two are coarser than the tile.
   coarser: u32,
-  over: u32,
-  over_next: u32,
-  over_gone: f32,
+  // How far the one has gone over into the other.
+  gone: f32,
+  counts: f32,
 }
 
 @group(0) @binding(0) var<uniform> eye: Eye;
@@ -112,8 +116,7 @@ override PICTURED: bool;
 // What stands in the place of a grid where there is none.
 const NOTHING = 0u;
 const WHOLE = 1u;
-const NOT_HELD = 2u;
-const FIRST_SLOT = 3u;
+const FIRST_SLOT = 2u;
 
 // The pixels of a grid, as contract/grids.ts lays them out.
 const TILE_PIXELS = 256.0;
@@ -195,8 +198,10 @@ fn fill(seen: Seen) -> Out {
   let up = met.ground.up;
   let square = max(dot(up, toward), 0);
   var skin = not_here_yet(square);
-  if is_here(seen.ball, met.ground) {
-    skin = ground_at(seen.ball, met.ground, toward, square, pixel_at(met.near, eye) / ball.radius);
+  let here = here_at(seen.ball, met.ground);
+  if here > 0 {
+    let ground = ground_at(seen.ball, met.ground, toward, square, pixel_at(met.near, eye) / ball.radius);
+    skin = between(skin, ground, here);
   }
   let faces = normalize(up - along_ground(skin.leans, up));
   let spot = on_square(up * ball.axes) * 0.5 + 0.5;
@@ -221,7 +226,7 @@ fn all_round(@builtin(vertex_index) corner: u32, @builtin(instance_index) ball: 
 @fragment
 fn lay_under(seen: Seen) -> Cover {
   let met = meet(seen.place, seen.ball);
-  if met.cover <= 0 || !is_here(seen.ball, met.ground) { discard; }
+  if met.cover <= 0 || here_at(seen.ball, met.ground) < 1 { discard; }
   let toward = -normalize(way_at(seen.place, eye));
   let up = met.ground.up;
   let pixel = pixel_at(met.near, eye) / balls[seen.ball].radius;
@@ -229,10 +234,10 @@ fn lay_under(seen: Seen) -> Cover {
   return covering(skin.colour, skin.gloss, along_ground(skin.leans, up).xy, 0, 1);
 }
 
-// Whether it is known what lies at a spot of a ball.
-fn is_here(ball: u32, spot: Ground) -> bool {
-  let told = balls[ball].told;
-  return told == ALL || (told == WHAT_TILES_TELL && is_told(ball, spot));
+// How much is known of what lies at a spot of a ball.
+fn here_at(ball: u32, spot: Ground) -> f32 {
+  if balls[ball].told == WHAT_TILES_TELL { return told_at(ball, spot); }
+  return select(0.0, 1.0, balls[ball].told == ALL);
 }
 
 // What stands in the place of ground that is not here yet: a plain and even disc in a dim grey, without a day side or a
@@ -244,24 +249,37 @@ fn not_here_yet(square: f32) -> Skin {
   return skin;
 }
 
-// Whether the tiles say what lies at a spot of a ball. A sheet that has no tile there has nothing there, and the plan knows
-// that.
-fn is_told(ball: u32, spot: Ground) -> bool {
+// One skin on its way into another.
+fn between(one: Skin, other: Skin, gone: f32) -> Skin {
+  return Skin(
+    mix(one.colour, other.colour, gone),
+    mix(one.gloss, other.gloss, gone),
+    mix(one.leans, other.leans, gone),
+    1,
+    mix(one.gives, other.gives, gone),
+  );
+}
+
+// How much the tiles tell of what lies at a spot of a ball. A sheet that has no tile there has nothing there, and the plan
+// knows that.
+fn told_at(ball: u32, spot: Ground) -> f32 {
+  var told = 1.0;
   let first = balls[ball].first;
   for (var at = first; at < first + balls[ball].layers; at += 1) {
     for (var which = layers[at].first; which < layers[at].first + layers[at].sheets; which += 1) {
       if dot(spot.up, sheets[which].round.xyz) < sheets[which].round.w { continue; }
-      if is_missing(which, spot) { return false; }
+      told = min(told, told_by(which, spot));
     }
   }
-  return !PICTURED || balls[ball].picture == 0 || !is_missing(balls[ball].picture - 1, spot);
+  if PICTURED && balls[ball].picture > 0 { told = min(told, told_by(balls[ball].picture - 1, spot)); }
+  return told;
 }
 
-// Whether a sheet has a tile at a spot, and nothing of it is here yet.
-fn is_missing(which: u32, spot: Ground) -> bool {
+fn told_by(which: u32, spot: Ground) -> f32 {
   let on = on_carrier(sheets[which].carrier, spot);
   let shown = place_of_tile(which, on.cube.face, on_tiles(which, on).tile);
-  return shown > 0 && tiles[shown - 1].grid == NOT_HELD;
+  if shown == 0 { return 1; }
+  return tiles[shown - 1].told;
 }
 
 // What the ground shows at a spot of a ball. How it leans is told along the axes of the picture.
@@ -411,27 +429,28 @@ fn far_inside(which: u32, tiled: f32, on: Near) -> vec3f {
   if at == 0 && tiled >= 1 { return vec3f(-1, 0, 0); }
 
   var far = vec3f(-1, 0, 0);
-  var is_held = true;
+  var counts = 1.0;
   if at > 0 {
-    let shown = tiles[at - 1];
-    is_held = shown.grid != NOT_HELD;
-    if is_held {
-      let first = sheets[which].tiles[on.cube.face].yz;
-      far = in_tiles(shown.grid, shown.next, shown.gone, level - shown.coarser, over_tile(place, first, shown.coarser));
-      let counts = sheets[which].counts;
-      if counts < 1 && shown.over != NOT_HELD {
-        far = mix(in_tiles(shown.over, shown.over_next, shown.over_gone, level - 1, over_tile(place, first, 1)), far, counts);
-      }
+    let first = sheets[which].tiles[on.cube.face].yz;
+    far = vec3f(0);
+    counts = 0;
+    for (var next = 0u; next < 4; next += 1) {
+      let part = tiles[at - 1].parts[next];
+      if part.counts <= 0 { break; }
+      far += part.counts * in_part(part, level - part.coarser, over_tile(place, first, part.coarser));
+      counts += part.counts;
     }
   }
-  if is_held && tiled >= 1 { return far; }
-  return mix(in_look(which, on.cube.face, on.cube.share), far, select(0.0, tiled, is_held));
+  // What is a thousandth short of 1 falls short by rounding alone, or is as good as all.
+  let left = 1 - tiled * counts;
+  if left < 0.001 { return far; }
+  return tiled * far + left * in_look(which, on.cube.face, on.cube.share);
 }
 
-fn in_tiles(grid: u32, next: u32, gone: f32, level: u32, place: OnTile) -> vec3f {
+fn in_part(part: Part, level: u32, place: OnTile) -> vec3f {
   let four = four_round(place, 256);
-  var far = read_tile(grid, four);
-  if gone > 0 { far = mix(far, read_tile(next, four), gone); }
+  var far = read_tile(part.grids & 0xffff, four);
+  if part.gone > 0 { far = mix(far, read_tile(part.grids >> 16, four), part.gone); }
   return far * vec3f(QUARTER / TILE_PIXELS / f32(1u << level), 1, 1);
 }
 

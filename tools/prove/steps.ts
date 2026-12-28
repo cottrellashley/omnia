@@ -17,7 +17,7 @@ import type { Known } from '../../engine/plan/known.ts';
 import type { LayerSeen, Plan, Shown } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { inPlacesOf, partOf, spotsIn, together } from './places.ts';
-import { type OpenRelease, whileLate } from './release.ts';
+import { after, type OpenRelease, without } from './release.ts';
 
 /*
  * What there is to compare. Each step is one picture and the next, seen from one and the same place. Whatever only moves
@@ -124,21 +124,30 @@ export function sidesAt(plan: Plan, view: View): Step | undefined {
   return { where: atWidth(view), before: as(0), after: as(1), mayJump: JUMP };
 }
 
-/** What the last tiles of a picture change if they come late, all of them at once. */
-export function lateAt(known: Known, plan: Plan, view: View): Step | undefined {
+/**
+ * The steps in which the tiles of a picture come out that were not here in time, all of them at once. The way from what was
+ * drawn before to what they show is even, so the first step, the last one and some between them are enough.
+ */
+export function* lateSteps(known: Known, plan: Plan, view: View): Generator<Step> {
   const late = new Set(tilesIn(plan));
-  if (late.size === 0) return undefined;
-  const before = planOf(
-    whileLate(known, (page) => late.has(page)),
-    view,
-    WINDOW,
-  );
-  return { where: atWidth(view), before, after: plan, mayJump: JUMP };
+  if (late.size === 0) return;
+  const { beginsAfterSeconds, seconds } = limits.pictures.comesOut;
+  const steps = Math.ceil(seconds * A_SECOND);
+  const planAfter = (step: number) => {
+    const here = after(known, beginsAfterSeconds + step / A_SECOND, late);
+    return planOf(step === 0 ? without(known, late) : here, view, WINDOW);
+  };
+  for (let step = 1; step <= steps; step += 1) {
+    if (step > 1 && step < steps && step % SOME !== 0) continue;
+    yield { where: atWidth(view), before: planAfter(step - 1), after: planAfter(step), mayJump: JUMP };
+  }
 }
 
 function* tilesIn({ globes }: Plan): Generator<PageName> {
-  for (const { layers } of globes) {
-    for (const { shown } of layers.flatMap(({ tiles }) => tiles)) yield* pagesOf(shown);
+  for (const { picture, layers } of globes) {
+    for (const { tiles } of picture ? [picture, ...layers] : layers) {
+      for (const { shown } of tiles) yield* pagesOf(shown);
+    }
   }
 }
 
@@ -153,6 +162,11 @@ const LOOKS = 8;
 
 /** Things come into the picture and go out of it, and the faces of a globe turn to the eye and away. Two of each are enough. */
 const ENOUGH = 2;
+
+/** Where a picture changes at more dates than this, so many of them are looked at, spread evenly over all that time. */
+const MOST = 48;
+/** Most changes are of a kind that was looked at already. So the search is over once it has found so many of any kind. */
+const FOUND = 2 * MOST;
 
 /**
  * The steps from one tick to the next at which something else is drawn: another grid, another look, one thing more or one
@@ -171,29 +185,32 @@ export async function* dateSteps(
       ? Array.from({ length: LOOKS }, (_, look) => between(from, to, BigInt(look), BigInt(LOOKS)))
       : [from];
   });
-  const drawn = new Map<string, number>();
-  for (const [at, to] of dates.entries()) {
-    let from = dates[at - 1];
-    if (!from) continue;
-    const last = bonesOf(await planAt(to));
-    // There may be more than one change between the two, so this goes on from each that it finds.
-    for (let bones = bonesOf(await planAt(from)); bones !== last; ) {
-      const [same, other] = await lastWith(bones, from, to);
-      const before = await planAt(same);
-      const after = await planAt(other);
-      [from, bones] = [other, bonesOf(after)];
-      const moves = comesAndGoes(before, after);
-      const times = drawn.get(moves ?? '') ?? 0;
-      if (moves !== undefined) drawn.set(moves, times + 1);
-      if (times >= ENOUGH) continue;
-      const [was, is] = withoutSwitches(release.known, before, after);
-      yield* stepsOf(
-        release.known,
-        `On ${inWords(other)}`,
-        [{ ...view, date: same }, was],
-        [{ ...view, date: other }, is],
-      );
-    }
+  const seen = new Map<string, number>();
+  const changes: { readonly same: ExactDate; readonly other: ExactDate }[] = [];
+  const stretches = spread(dates.slice(1).map((to, at) => ({ from: dates[at] as ExactDate, to })));
+  let found = 0;
+  for (const { from, to } of stretches) {
+    if (found >= FOUND || changes.length >= MOST) break;
+    const bones = bonesOf(await planAt(from));
+    if (bones === bonesOf(await planAt(to))) continue;
+    found += 1;
+    const [same, other] = await lastWith(bones, from, to);
+    // There may be more than one change between the two. So what is left waits until all others have had their turn.
+    stretches.push({ from: other, to });
+    const moves = comesAndGoes(await planAt(same), await planAt(other));
+    const times = seen.get(moves ?? '') ?? 0;
+    if (moves !== undefined) seen.set(moves, times + 1);
+    if (times < ENOUGH) changes.push({ same, other });
+  }
+  changes.sort((one, next) => compareDates(one.other, next.other));
+  for (const { same, other } of changes) {
+    const [was, is] = withoutSwitches(release.known, await planAt(same), await planAt(other));
+    yield* stepsOf(
+      release.known,
+      `On ${inWords(other)}`,
+      [{ ...view, date: same }, was],
+      [{ ...view, date: other }, is],
+    );
   }
 
   /** The last tick between two dates that still has these bones, and the one after it. */
@@ -206,6 +223,13 @@ export async function* dateSteps(
       else other = middle;
     }
   }
+}
+
+/** The same list in an order in which the first few are spread evenly over all of it, however many one takes. */
+function spread<One>(all: readonly One[]): One[] {
+  const golden = (Math.sqrt(5) - 1) / 2;
+  const places = all.map((one, at) => ({ one, place: (at * golden) % 1 }));
+  return places.sort((one, next) => one.place - next.place).map(({ one }) => one);
 }
 
 function between(from: ExactDate, to: ExactDate, share: bigint, of: bigint): ExactDate {

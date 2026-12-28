@@ -287,6 +287,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
       'pictures.stretch',
       { 'Up to # times its own size': 'upToTimes' },
     ],
+    'A tile that was not here in time': [
+      'pictures.comesOut',
+      { 'Begins to come out # s after': 'beginsAfterSeconds', 'Comes out over # s': 'seconds' },
+    ],
     'The join between the stars and the ground': [
       'pictures.groundJoin',
       {

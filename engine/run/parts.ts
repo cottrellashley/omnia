@@ -18,7 +18,10 @@ import type { Moved, PlaceTakenUp } from '../brain/time.ts';
  * with the oracles. Nothing in it waits: what nobody knows yet is given as nothing, and is asked for again later.
  */
 export interface Parts {
-  /** Takes in whatever came since the last turn, and says whether there was anything. */
+  /**
+   * Takes in whatever came since the last turn, and says whether there was anything. So it does while something that came
+   * earlier has not come out in full.
+   */
   takeIn(): boolean;
   /** What has become of the line over which the pages come, as soon as anybody can tell. */
   readonly line?: AboutLine | undefined;

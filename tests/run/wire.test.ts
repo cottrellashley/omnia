@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import type { View } from '../../contract/view.ts';
 import type { Action } from '../../engine/act/actions.ts';
+import { BEGINS_AFTER, COMES_OUT } from '../../engine/brain/coming.ts';
 import { turnBy } from '../../engine/brain/hand.ts';
 import { choose, zoomTo } from '../../engine/brain/moves.ts';
 import { planOf } from '../../engine/brain/plan.ts';
@@ -221,7 +222,8 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     visitor.untilSettled();
     host.asked.length = 0;
     const other = new Visitor(host, release, { first: visitor.view });
-    expect(other.untilSettled()).toBeLessThan(100);
+    // All of it is at hand, and comes out over the first picture.
+    expect(other.untilSettled()).toBeLessThan(100 + 1000 * (BEGINS_AFTER + COMES_OUT));
     expect(other.view).toEqual(visitor.view);
     expect(other.parts.plan).toEqual(visitor.parts.plan);
     // The root speaks of the first thing, so nobody asked for the page of that before. A link asks beside the root.
