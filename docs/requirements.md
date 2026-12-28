@@ -91,6 +91,7 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R54 | Everything on the ground is drawn in ink and colour. The owner chose it from two stills of the same streets of New York. The other had real materials and light. What was chosen was described as "An illustration of the real city, building by building. Less like a photo." Given on 28 December 2026 |
 | R58 | Each part that the world is built from holds up very close, and leads into a material of its own. It can, because there is "a fixed number of assets": "when user ZOOMS in down to material level... we are able to get VERY close to assets before we transition to material... and we can then BUILD a similar CLOSE material scale for EACH asset". Given on 28 December 2026 |
 | R59 | Each view is made for one scale alone, so little has to be loaded: "we'll ONLY render this at a VERY specific scale and we'll do the same for higher views... so we'll only EVERY be loading in small MB's". Given on 28 December 2026 |
+| R60 | The whole spirit of the earlier repository, [context-space](https://github.com/cottrellashley/context-space), comes into this engine: a block universe, with all of time at all of its scales, and smooth. "We also need to really really the vision here please. Block universe. That means taking the FULL SPIRIT AND TIME+SCALE OF https://github.com/cottrellashley/context-space work we have i.e. all the time scales at all scales etc... please but INTO THIS NEW GAME ENGINE FRAMEWORK OF OURS and making it smooth." Given on 28 December 2026 |
 
 ## How the work is to be done
 
@@ -143,6 +144,7 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R57 | [look.md](look.md), "The four marks". Promise 17. Question 14 in [open-questions.md](open-questions.md) for a past that is made up on purpose |
 | R48, R49 | Plan: "Two halves and the join". [D-0030](decisions/0030-two-halves-that-meet.md) |
 | R58, R59 | Design: "One surface, from orbit to a street". [D-0170](decisions/0170-who-draws-what-on-the-way-down.md) says what draws each range of widths, and what the three looks of a part are |
+| R60 | [Change 0021](changes/0021-the-block-through-time.md), which writes the block itself in `content/cosmos` |
 | R50, R51 | Plan, "Two halves and the join". [D-0107](decisions/0107-from-survey-to-material.md) describes the first local trial |
 | R52 | [The look](design.md#the-look) and [D-0108](decisions/0108-one-view-several-looks.md) describe the theme setting |
 | R53 | [D-0109](decisions/0109-the-city-through-time.md) describes the shared building pages and the limits of the [dated survey](../CONTRIBUTING.md#dated-city-and-aerial-views) |
