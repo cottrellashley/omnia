@@ -15,6 +15,14 @@ const SOUND: readonly Action[] = [
   { date: { day: -1_000_000, nanoseconds: 5 } },
   { pace: { days: 0, nanoseconds: 1_000_000_000 } },
   { pace: { days: -365, nanoseconds: 0 } },
+  { pace: 'flow' },
+  { glide: { zoom: 2 } },
+  { glide: { turn: [0, 0.5] } },
+  { glide: { pace: 'flow back' } },
+  { pick: 'block:one/home' },
+  { pick: 'nothing' },
+  { fly: { to: 'block:one/home' } },
+  { fly: { width: 1e9 } },
 ];
 
 test.for(SOUND.map((sound) => [Object.keys(sound)[0], sound] as const))(
@@ -29,12 +37,27 @@ test.for([
   {
     given: 5,
     path: [],
-    said: 'What was given is 5. Give a record with "open", "zoom", "turn", "choose", "date" or "pace".',
+    said: 'What was given is 5. Give a record with "open", "zoom", "turn", "pace", "choose", "date", "glide", "pick" or "fly".',
   },
   {
     given: { fly: 1 },
-    path: [],
-    said: 'What was given is {"fly":1}. Give a record with "open", "zoom", "turn", "choose", "date" or "pace".',
+    path: ['fly'],
+    said: '"fly" is 1. Give a record with "to" or "width".',
+  },
+  {
+    given: { fly: { to: 'home' } },
+    path: ['fly', 'to'],
+    said: '"to" is "home". Give an id: "block:" and then letters, digits, dots, hyphens and slashes, with no space.',
+  },
+  {
+    given: { fly: { width: 0 } },
+    path: ['fly', 'width'],
+    said: '"width" is 0. Give metres, more than 0.',
+  },
+  {
+    given: { glide: { choose: 'block:one/home' } },
+    path: ['glide'],
+    said: '"glide" is {"choose":"block:one/home"}. Give a record with "zoom", "turn" or "pace".',
   },
   {
     given: { zoom: 2, pace: { days: 1, nanoseconds: 0 } },

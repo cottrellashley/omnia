@@ -1,7 +1,18 @@
 import { describe, expect, test } from 'vitest';
-import type { ExactDate, Span } from '../../contract/time/dates.ts';
-import { type Pace, STILL } from '../../contract/time/pace.ts';
-import { dateOf, isOverAt, type Run } from '../../engine/brain/clock.ts';
+import { type ExactDate, toNanoseconds as inNanoseconds, type Span } from '../../contract/time/dates.ts';
+import { isStill, type Pace, STILL } from '../../contract/time/pace.ts';
+import {
+  type Change,
+  countedFrom,
+  dateOf,
+  isChanging,
+  isOverAt,
+  type Run,
+  runWithChange,
+  secondsByFlow,
+  speedOf,
+} from '../../engine/brain/clock.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
 import { ran } from '../oracles/moves.ts';
 import { dateIn, inOne } from '../oracles/time.ts';
 import { randomWholes } from '../random.ts';
@@ -16,6 +27,7 @@ function span(nanoseconds: bigint): Span {
 }
 
 const YEAR = 365n * 86_400_000_000_000n;
+const changes = limits.pictures.changeOfPace;
 
 describe.for(WORLDS)('in tiny world %s', (name) => {
   const world = tinyWorld(name);
@@ -77,6 +89,92 @@ describe.for(WORLDS)('in tiny world %s', (name) => {
     const lost = wanted - inOne(comesTo(run, pace).date);
     expect(lost).toBeGreaterThanOrEqual(0n);
     expect(lost).toBeLessThanOrEqual(BigInt(anew));
+  });
+
+  /**
+   * What a run covers while its pace comes in, half a picture after half a picture. In each of them time runs as fast in
+   * the mean as in its middle. It is given with what it has to be divided by.
+   */
+  const coveredSlowly = ({ pictures, aSecond, change }: Run, pace: Pace): readonly [bigint, bigint] => {
+    const { before, halves } = change as Change;
+    const [was, on, all] = [inNanoseconds(before), inNanoseconds(pace), BigInt(halves)];
+    let sum = 0n;
+    for (let half = 1n; half <= 2n * BigInt(pictures); half += 1n) {
+      sum += half <= all ? 2n * all * was + (on - was) * (2n * half - 1n) : 2n * all * on;
+    }
+    return [sum, 4n * all * BigInt(aSecond)];
+  };
+
+  test('while another pace comes in, a run covers what its speed gives in each picture, and the speed never jumps', () => {
+    let ends = 0;
+    for (let at = 0; at < 300; at += 1) {
+      const [from, before, to] = [dateWithin(), whole(0, 4) === 0 ? STILL : pace(), pace()];
+      const aSecond = whole(1, 241);
+      const asked = whole(0, 4) === 0 ? STILL : to;
+      const begun = runWithChange(from, before, asked, aSecond);
+      const seconds = isStill(asked) ? changes.stopsInSeconds : changes.comesInSeconds;
+      expect(begun.change?.halves).toBe(Math.round(2 * seconds * aSecond));
+      expect(speedOf(begun, asked)).toEqual(before);
+      const run = { ...begun, pictures: whole(0, 3 * aSecond) };
+      expect(isChanging(run)).toBe(2 * run.pictures < (run.change as Change).halves);
+      if (!isChanging(run)) expect(speedOf(run, asked)).toBe(asked);
+      const [covered, by] = coveredSlowly(run, asked);
+      const [low, high] = [start - inOne(from), present - inOne(from)];
+      const gone = inOne(dateOf(run, asked, release)) - inOne(from);
+      if (covered <= low * by) expect(gone).toBe(low);
+      else if (covered >= high * by) expect(gone).toBe(high);
+      else {
+        // It is as close as a whole number of nanoseconds can be.
+        expect(gone * by - covered).toBeLessThan(by);
+        expect(covered - gone * by).toBeLessThan(by);
+        continue;
+      }
+      ends += 1;
+    }
+    expect(ends).toBeLessThan(250);
+  });
+
+  test('a run that is counted anew while its pace comes in goes on along the same curve', () => {
+    const middle = dateIn((start + present) / 2n);
+    for (let at = 0; at < 300; at += 1) {
+      const [before, asked] = [
+        span(BigInt(whole(-1e9, 1e9)) * 86_399_999n),
+        span(BigInt(whole(-1e9, 1e9)) * 7n),
+      ];
+      const aSecond = whole(2, 241);
+      const all = runWithChange(middle, before, asked, aSecond);
+      const [first, second] = [whole(0, 2 * aSecond), whole(0, 2 * aSecond)];
+      const half = { ...all, pictures: first };
+      const anew = countedFrom(half, dateOf(half, asked, release), asked);
+      expect(anew.pictures).toBe(0);
+      const [straight, inTwo] = [
+        dateOf({ ...all, pictures: first + second }, asked, release),
+        dateOf({ ...anew, pictures: second }, asked, release),
+      ];
+      // The speed in between is rounded to a nanosecond, and so is the date.
+      const lost = inOne(straight) - inOne(inTwo);
+      expect(Number(lost < 0n ? -lost : lost)).toBeLessThanOrEqual(2 + second / aSecond);
+    }
+  });
+
+  test('a run on a screen that shows another count of pictures is as fast, and its change takes as long', () => {
+    const run = { ...runWithChange(dateIn(present / 2n), STILL, span(10n ** 15n), 60), pictures: 20 };
+    const anew = countedFrom(run, run.from, span(10n ** 15n), 120);
+    expect(speedOf(anew, span(10n ** 15n))).toEqual(speedOf(run, span(10n ** 15n)));
+    expect(anew.change?.halves).toBe(160);
+  });
+
+  test('the flow comes in as any pace does', () => {
+    for (let at = 0; at < 100; at += 1) {
+      const aSecond = whole(1, 241);
+      const run = runWithChange(release.start, STILL, 'flow', aSecond);
+      const pictures = whole(0, 3 * aSecond);
+      const halves = (run.change as Change).halves;
+      let sum = 0;
+      for (let half = 1; half <= 2 * pictures; half += 1) sum += Math.min(1, (half - 0.5) / halves);
+      expect(secondsByFlow({ ...run, pictures })).toBeCloseTo(sum / (2 * aSecond), 9);
+    }
+    expect(secondsByFlow({ from: release.start, pictures: 90, aSecond: 60 })).toBe(1.5);
   });
 
   test.for([

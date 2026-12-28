@@ -1,0 +1,359 @@
+import { describe, expect, test } from 'vitest';
+import { linkOf, readLink } from '../../contract/link.ts';
+import type { Id } from '../../contract/names.ts';
+import { faultsOnWay } from '../../contract/opened.ts';
+import type { Thing } from '../../contract/things.ts';
+import { addSpan, compareDates, spanOf, toNanoseconds } from '../../contract/time/dates.ts';
+import { type Pace, STILL } from '../../contract/time/pace.ts';
+import type { View } from '../../contract/view.ts';
+import type { World } from '../../contract/world.ts';
+import { type Flight, flightTo, flownOn } from '../../engine/brain/flight.ts';
+import { runTo } from '../../engine/brain/time.ts';
+import { groundUnder, wayTo } from '../../engine/brain/tree.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
+import { aboutAt } from '../oracles/about.ts';
+import { ballOf, placeOnGround } from '../oracles/ground.ts';
+import { sizeAt, sizeOf } from '../oracles/growth.ts';
+import { zoomed } from '../oracles/moves.ts';
+import { pictureOf, seenAt } from '../oracles/picture.ts';
+import { frameOf, lengthOf, middleOf, onGround } from '../oracles/pin.ts';
+import { toNumber } from '../oracles/precise.ts';
+import { dot, subtract } from '../oracles/vectors.ts';
+import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
+import { JUMP, pixelsApart } from './apart.ts';
+import { blockOf, knownIn, made } from './known.ts';
+import { type Lots, lotsOf } from './views.ts';
+
+/* A flight, by decision note D-0091: over any two things, with time at rest and while it runs. */
+
+const { arrival, flight: takes } = limits.pictures;
+
+/**
+ * The first tiny world with two planets as far out as Jupiter and Saturn, and a moon round each. From the one moon to the
+ * other it is 1.65 billion km at the most of times: the distance of the paper on the scene graph of OpenSpace.
+ */
+function farMoons(): World {
+  const world = tinyWorld('one');
+  const [giant, moon] = ['giant', 'moon'].map((name) => {
+    return world.things.find(({ id }) => id === `block:one/${name}`);
+  }) as [Thing, Thing];
+  const placed = (thing: Thing, id: Id, parent: Id, radius: number, days: number): Thing => {
+    if (!thing.place || !('orbit' in thing.place)) throw new Error(`"${thing.id}" goes round something.`);
+    const orbit = { ...thing.place.orbit, radius, period: { days, nanoseconds: 0 } };
+    return { ...thing, id, parent, place: { orbit } };
+  };
+  const { parent = '' } = giant;
+  const more = [
+    placed(giant, 'block:one/ringed', parent, 1.4335e12, 10_759),
+    placed(moon, 'block:one/ringed-moon', 'block:one/ringed', 1.222e9, 16),
+    placed(moon, 'block:one/giant-moon', giant.id, 6.71e8, 4),
+  ];
+  const balls = more.map(({ id }) => {
+    const like = id === 'block:one/ringed' ? giant.id : moon.id;
+    const part = world.parts.find(({ kind, of }) => kind === 'body' && of === like) as World['parts'][number];
+    return { ...part, of: id };
+  });
+  return { ...world, things: [...world.things, ...more], parts: [...world.parts, ...balls] };
+}
+
+const CASES: readonly [string, () => World][] = [
+  ...WORLDS.map((name): [string, () => World] => [`tiny world ${name}`, () => tinyWorld(name)]),
+  ['a world with moons round far planets', farMoons],
+];
+
+describe.each(CASES)('%s', { timeout: 60_000 }, (_, worldOf) => {
+  const world = worldOf();
+  const known = knownIn(blockOf(world));
+  const { ruler, start, present } = world.release;
+
+  /** A view, and a thing that somebody flies to from there. Often the view stands where another flight has ended. */
+  function anyFlight(
+    lots: Lots,
+    pace: Pace = STILL,
+    mayBe: (from: View) => boolean = () => true,
+  ): { from: View; to: Id; flight: Flight } {
+    const drawn = { ...lots.view(), pace };
+    if (!mayBe(drawn)) return anyFlight(lots, pace, mayBe);
+    const other = lots.isSo() ? flightTo(known, drawn, { to: lots.thing() })?.end : undefined;
+    const from = other ? { ...other, date: drawn.date } : drawn;
+    const to = lots.thing();
+    return { from, to, flight: made(flightTo(known, from, { to })) };
+  }
+
+  const inWords = (from: View, to: Id, share: number) =>
+    `${share} of the way to ${to} from ${JSON.stringify(from)}`;
+
+  test('it ends where the thing is well seen: a ball from its lit side, a place from above, all else from over its level', () => {
+    const lots = lotsOf(world, 1501n);
+    const count = { 'a lit ball': 0, 'a place on a ground': 0, 'what is no ball': 0 };
+    for (let at = 0; at < 600; at += 1) {
+      const { from, to, flight } = anyFlight(lots);
+      const { end } = flight;
+      const words = inWords(from, to, 1);
+      const { about } = aboutAt(world, to, from.date);
+      expect(end.chosen, words).toBe(to);
+      const picture = pictureOf(world, end);
+      const middle = middleOf(world, about, end.date);
+      const place = placeOnGround(world, about);
+      const ball = ballOf(world, about, end.date);
+      const isOnRuler = end.width > ruler.smallest && end.width < ruler.largest;
+      if (place) {
+        // While a ground comes or goes under it, the eye is on its way there.
+        const ground = groundUnder(wayTo(known, about) ?? [], end.date);
+        if (frameOf(world, end) !== 'ground' || ground?.ball.from) continue;
+        const [right, up] = seenAt(picture, onGround(world, about, place, end.date));
+        expect(Math.hypot(right, up), words).toBeLessThan(1e-6);
+        count['a place on a ground'] += 1;
+      } else if (ball) {
+        const { width, perspective, high } = picture;
+        if (isOnRuler) {
+          expect((width / perspective + toNumber(high)) / ball.radius, words).toBeCloseTo(arrival.radii, 9);
+        }
+        const lamp = brightestFor(about, end);
+        // Over a ground that is in front already, the eye stays where it is.
+        if (!lamp || !flight.turn) continue;
+        const way = subtract(middleOf(world, lamp, end.date), middle);
+        const cosine = toNumber(dot(way, picture.eye[2])) / toNumber(lengthOf(way));
+        const degrees = (Math.acos(Math.min(1, cosine)) * 180) / Math.PI;
+        expect(degrees, words).toBeLessThan(arrival.degreesBesideLamp + arrival.degreesOverLamp / 4);
+        count['a lit ball'] += 1;
+      } else {
+        const { reach } = world.things.find(({ id }) => id === about) as Thing;
+        const size = reach?.sizes ? toNumber(sizeAt(world, about, end.date)) : sizeOf(world, about);
+        if (size > 0 && isOnRuler) {
+          expect((2 * size) / end.width, words).toBeCloseTo(arrival.percentOfPicture / 100, 9);
+        }
+        if (about !== to) continue;
+        expect(Math.abs(end.angles.stars[1]), words).toBeGreaterThan(arrival.degreesOverLevel - 1e-6);
+        count['what is no ball'] += 1;
+      }
+    }
+    for (const [what, times] of Object.entries(count)) expect(times, what).toBeGreaterThan(20);
+  });
+
+  /** What gives a thing the most light, of all in the world that is a ball. A lamp itself is lit by nothing. */
+  function brightestFor(id: Id, { date }: View): Id | undefined {
+    const lamps = world.things.flatMap((thing) => {
+      const { watts = 0 } = ballOf(world, thing.id, date)?.light ?? {};
+      return watts > 0 ? [{ id: thing.id, watts }] : [];
+    });
+    if (lamps.some((lamp) => lamp.id === id)) return undefined;
+    const middle = middleOf(world, id, date);
+    const bright = lamps.map(({ id, watts }) => {
+      return { id, bright: watts / toNumber(lengthOf(subtract(middleOf(world, id, date), middle))) ** 2 };
+    });
+    return bright.sort((one, other) => other.bright - one.bright)[0]?.id;
+  }
+
+  test('the last picture is that of its end, and nothing is left over there', () => {
+    const lots = lotsOf(world, 1502n);
+    for (let at = 0; at < 300; at += 1) {
+      const { from, to, flight } = anyFlight(lots);
+      const steps = [0, lots.share(), lots.share(), 1].sort((one, other) => one - other);
+      const last = steps.slice(1).reduce((view, share, at) => {
+        return made(flownOn(known, flight, view, steps[at] as number, share));
+      }, from);
+      const words = inWords(from, to, 1);
+      expect(last, words).toMatchObject({ chosen: to, width: flight.end.width, date: from.date });
+      expect(last.away, words).toBeUndefined();
+      expect(pixelsApart(world, last, flight.end), words).toBeLessThan(JUMP);
+    }
+  });
+
+  function faultsOf(view: View) {
+    const [way, wayToKept] = [view.chosen, view.kept?.thing].map((id) => (id && wayTo(known, id)) || []);
+    return faultsOnWay(view, way ?? [], wayToKept ?? []);
+  }
+
+  test('the view goes out, and then only in, and every picture on the way can be opened as a link', () => {
+    const lots = lotsOf(world, 1503n);
+    for (let at = 0; at < 100; at += 1) {
+      const { from, to, flight } = anyFlight(lots);
+      if (faultsOf(from).length > 0) continue;
+      let [view, isIn] = [from, false];
+      for (let step = 1; step <= 40; step += 1) {
+        const next = made(flownOn(known, flight, view, (step - 1) / 40, step / 40));
+        const words = inWords(from, to, step / 40);
+        const slip = 1 + 1e-12;
+        if (isIn) expect(next.width, words).toBeLessThan(view.width * slip);
+        if (next.width * slip < view.width) isIn = true;
+        expect(next.width, words).toBeGreaterThan(Math.min(from.width, flight.end.width) / slip);
+        expect(readLink(linkOf(next)), words).toEqual({ value: next });
+        expect(faultsOf(next), words).toEqual([]);
+        view = next;
+      }
+    }
+  });
+
+  test('it leads the same way however many pictures it has', () => {
+    const lots = lotsOf(world, 1504n);
+    for (let at = 0; at < 300; at += 1) {
+      const { from, to, flight } = anyFlight(lots);
+      const [first, last] = [lots.share(), lots.share()].sort((one, other) => one - other) as [
+        number,
+        number,
+      ];
+      const half = made(flownOn(known, flight, from, 0, first));
+      const [inTwo, atOnce] = [
+        made(flownOn(known, flight, half, first, last)),
+        made(flownOn(known, flight, from, 0, last)),
+      ];
+      const words = `${first} and ${inWords(from, to, last)}`;
+      expect(inTwo.chosen, words).toBe(atOnce.chosen);
+      expect(inTwo.width, words).toBe(atOnce.width);
+      expect(pixelsApart(world, inTwo, atOnce), words).toBeLessThan(JUMP);
+    }
+  });
+
+  /**
+   * So small a share of a flight moves the picture by less than a hundredth of what counts as a jump, where what a click
+   * left over is not many thousands of pictures wide or deep.
+   */
+  const TINY = 1e-11;
+
+  function hasLittleLeft(from: View): boolean {
+    const { away, chosen, date } = from;
+    if (!away) return true;
+    const { about } = aboutAt(world, chosen, date);
+    const place = placeOnGround(world, about);
+    const middle = place ? onGround(world, about, place, date) : middleOf(world, about, date);
+    // At the width of the click all of it counts.
+    const picture = pictureOf(world, { ...from, width: away.since });
+    const deeper = Math.abs(Math.log2(picture.width / away.since));
+    return Math.hypot(...seenAt(picture, middle)) < 1000 && deeper < 10;
+  }
+
+  /** At which share of a flight something about its view becomes another, between two shares. */
+  function whereItChanges(
+    way: (share: number) => View,
+    from: number,
+    to: number,
+    of: (view: View) => unknown,
+  ) {
+    const before = of(way(from));
+    let [low, high] = [from, to];
+    for (let halved = 0; halved < 60; halved += 1) {
+      const middle = (low + high) / 2;
+      if (of(way(middle)) === before) low = middle;
+      else high = middle;
+    }
+    return high;
+  }
+
+  test('nothing jumps where it goes over from the one thing to the other, nor where a ground comes in front or goes', () => {
+    const lots = lotsOf(world, 1505n);
+    const count = { 'over to the other': 0, 'a ground comes in front, or goes': 0, 'on the way': 0 };
+    for (let at = 0; at < 100; at += 1) {
+      const { from, to, flight } = anyFlight(lots, STILL, hasLittleLeft);
+      const parts = 12;
+      let view = from;
+      for (let part = 0; part < parts; part += 1) {
+        const [here, there] = [part / parts, (part + 1) / parts];
+        const way = (share: number) => made(flownOn(known, flight, view, here, share));
+        const next = way(there);
+        const looksAt = [
+          ...(next.chosen !== view.chosen
+            ? [['over to the other', whereItChanges(way, here, there, ({ chosen }) => chosen)] as const]
+            : []),
+          ...(frameOf(world, next) !== frameOf(world, view)
+            ? [
+                [
+                  'a ground comes in front, or goes',
+                  whereItChanges(way, here, there, (view) => frameOf(world, view)),
+                ] as const,
+              ]
+            : []),
+          ['on the way', here + lots.share() / parts] as const,
+        ];
+        for (const [what, share] of looksAt) {
+          const [one, other] = [way(Math.max(here, share - TINY)), way(Math.min(there, share + TINY))];
+          expect(pixelsApart(world, one, other), `${what}, ${inWords(from, to, share)}`).toBeLessThan(JUMP);
+          count[what] += 1;
+        }
+        view = next;
+      }
+    }
+    for (const [what, times] of Object.entries(count)) expect(times, what).toBeGreaterThan(20);
+  });
+
+  /** The named steps of time, and still. */
+  const DAY = 86_400_000_000_000n;
+  const PACES = [1n, 10n ** 9n, 3600n * 10n ** 9n, DAY, 30n * DAY, 365n * DAY, 36_500n * DAY].flatMap(
+    (pace) => [spanOf(pace), spanOf(-pace)],
+  );
+
+  test('nothing jumps while time runs, at any pace, and the date runs as it does without a flight', () => {
+    const lots = lotsOf(world, 1506n);
+    const count = { over: 0 };
+    for (const pace of PACES) {
+      for (let at = 0; at < 8; at += 1) {
+        // Well within the release, so that time does not come to an end of it.
+        const isRoom = ({ date }: View) => {
+          const last = addSpan(date, spanOf(toNanoseconds(pace) * 5n));
+          return compareDates(last, present) < 0 && compareDates(last, start) > 0;
+        };
+        const { from, to, flight } = anyFlight(lots, pace, (from) => isRoom(from) && hasLittleLeft(from));
+        const pictures = Math.ceil(flight.seconds * 60);
+        let view = from;
+        for (let picture = 1; picture <= pictures; picture += 1) {
+          const { view: later } = made(
+            runTo(known, view, { from: from.date, pictures: picture, aSecond: 60 }),
+          );
+          const [before, now] = [(picture - 1) / pictures, picture / pictures];
+          const way = (share: number) => made(flownOn(known, flight, later, before, share));
+          const next = way(now);
+          expect(next.date).toEqual(
+            made(runTo(known, from, { from: from.date, pictures: picture, aSecond: 60 })).view.date,
+          );
+          if (next.chosen !== later.chosen) {
+            const over = whereItChanges(way, before, now, ({ chosen }) => chosen);
+            const [one, other] = [way(Math.max(before, over - TINY)), way(over)];
+            const words = `at ${JSON.stringify(pace)}, ${inWords(later, to, over)}`;
+            expect(pixelsApart(world, one, other), words).toBeLessThan(JUMP);
+            count.over += 1;
+          }
+          view = next;
+        }
+        expect(view, inWords(from, to, 1)).toMatchObject({ chosen: to, width: flight.end.width });
+      }
+    }
+    expect(count.over).toBeGreaterThan(20);
+  });
+
+  test('one to a width is a zoom, and nothing else', () => {
+    const lots = lotsOf(world, 1507n);
+    for (let at = 0; at < 200; at += 1) {
+      const from: View = { ...lots.view(), pace: STILL };
+      const width = lots.width(from.chosen) * lots.oneOf([1, 1e-9, 1e9]);
+      const flight = made(flightTo(known, from, { width }));
+      const half = made(flownOn(known, flight, from, 0, 0.5));
+      const last = made(flownOn(known, flight, half, 0.5, 1));
+      const words = `to ${width} from ${JSON.stringify(from)}`;
+      expect(pixelsApart(world, last, zoomed(world, from, width)), words).toBeLessThan(JUMP);
+      expect(last.chosen, words).toBe(from.chosen);
+      const middle = Math.sqrt(from.width * last.width);
+      expect(half.width / middle, words).toBeCloseTo(1, 9);
+    }
+  });
+
+  test('it takes longer the further it leads, and never too long', () => {
+    const lots = lotsOf(world, 1508n);
+    for (let at = 0; at < 200; at += 1) {
+      const { flight } = anyFlight(lots);
+      expect(flight.seconds).toBeGreaterThanOrEqual(takes.seconds);
+      expect(flight.seconds).toBeLessThanOrEqual(takes.atMostSeconds);
+      const { from, end } = flight;
+      const least = Math.abs(Math.log2(end.width / from)) / takes.doublings;
+      expect(flight.seconds).toBeGreaterThan(Math.min(takes.atMostSeconds, takes.seconds + least) - 1e-9);
+    }
+  });
+
+  test('it waits where a page is missing that says where something lies', () => {
+    const lots = lotsOf(world, 1509n);
+    const nothing = { ...known, thing: () => undefined, outside: () => undefined };
+    const { from, to } = anyFlight(lots);
+    expect(flightTo(nothing, from, { to })).toBeUndefined();
+    const flight = made(flightTo(known, from, { to }));
+    expect(flownOn(nothing, flight, from, 0, 0.5)).toBeUndefined();
+  });
+});
