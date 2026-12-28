@@ -13,6 +13,8 @@ import type { Memory } from '../work/record.ts';
  * its recipe: a house, a tree, a ship at anchor. From here on nobody asks what it is.
  */
 export interface Standing {
+  /** The thing of the tree that it is, where it is one. So whoever is shown it can choose it. Most have none. */
+  readonly id?: Id;
   /** The direction from the middle of the body to its place, along the axes of the body. */
   readonly way: Direction;
   /** The direction along the ground that it faces, along the same axes. What this has toward the sky does not count. */

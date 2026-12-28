@@ -120,7 +120,11 @@ describe('a page of stays', () => {
       const dates = randomDates(700, first);
       const stays = randomStays(400, dates.length);
       const shapes = Uint8Array.from({ length: 1_000 }, () => whole(0, 255));
-      const header = headerOf(dates, stays, shapes.length);
+      const things = [
+        { row: 0, id: 'block:up/temple' },
+        { row: 399, id: 'block:up/well' },
+      ];
+      const header = { ...headerOf(dates, stays, shapes.length), things };
       const page = layOut(header, [], [asColumns(dates, stays), shapes]);
       const { value } = await contentIn(await hashOf(page), page);
       if (!value || !('stays' in value)) throw new Error('This is no page of stays.');

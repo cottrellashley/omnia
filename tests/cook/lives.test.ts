@@ -334,6 +334,35 @@ describe('a smaller town', { timeout: 60_000 }, () => {
     for (const page of named(still.directory)) expect(page).not.toHaveProperty('longest');
   });
 
+  test('says of whoever is a thing of the tree which one, in each page that holds it, and of nobody else', async () => {
+    const things = new Map([
+      [7, 'block:town/temple'],
+      [640, 'block:town/well'],
+      [5_999, 'block:town/oak'],
+    ]);
+    const withThings = town.map((one) => {
+      const id = things.get(one.number);
+      return id ? { ...one, id } : one;
+    });
+    const { shelf, pages } = await cookedLives(withThings);
+    const without = new Set(await namesOf(town));
+    const found = new Set<number>();
+    for (const { name } of pages) {
+      const page = await opened(shelf, name);
+      if (!('stays' in page)) throw new Error('This is no page of stays.');
+      const { header, stays } = page;
+      const said = toldBy(header, stays).flatMap(({ number }, row) => {
+        const id = things.get(number);
+        if (id) found.add(number);
+        return id ? [{ row, id }] : [];
+      });
+      // A page with none of them is the very page that it was.
+      if (said.length === 0) expect(without).toContain(name);
+      expect(header.things ?? []).toEqual(said);
+    }
+    expect(found.size).toBe(things.size);
+  });
+
   test('is not cooked where a page could not hold it, and the message says why', async () => {
     const [one] = town as readonly [InTown];
     const { model: _, ...rest } = one;

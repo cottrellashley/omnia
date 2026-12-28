@@ -140,6 +140,7 @@ export async function pageOfStays(carried: Carried, leaf: Leaf<Placed>): Promise
   const shapes = own.length > 0 && join ? join(own) : new Uint8Array();
   const dates = inTime.map(([, date]) => date);
   const wholes = stays.filter(({ whole }) => whole).length;
+  const things = stays.flatMap(({ id }, row) => (id === undefined ? [] : [{ row, id }]));
   const head: StaysHeader = {
     contract: VERSION,
     holds: 'stays',
@@ -152,6 +153,7 @@ export async function pageOfStays(carried: Carried, leaf: Leaf<Placed>): Promise
     base,
     models,
     ...(wholes > 0 && { wholes }),
+    ...(things.length > 0 && { things }),
     shapes: shapes.length,
   };
   const file = await contentPage(head, [], [asColumns(dates, written), shapes]);
@@ -179,6 +181,7 @@ function byModelAndDate(a: Placed, b: Placed): number {
     a.height - b.height ||
     inOrder(a.sure, b.sure) ||
     byWhole(a.whole, b.whole) ||
+    inOrder(a.id ?? '', b.id ?? '') ||
     byBytes(a.own, b.own) ||
     byBytes(a.shape?.bytes ?? NONE, b.shape?.bytes ?? NONE)
   );
