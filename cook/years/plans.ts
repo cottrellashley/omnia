@@ -7,7 +7,7 @@ import type { Offset } from '../../contract/plane.ts';
 import type { Release } from '../../contract/release.ts';
 import type { Thing } from '../../contract/things.ts';
 import type { Stretch } from '../../contract/time/dates.ts';
-import { type Block, ballUnder } from '../block.ts';
+import { type Block, groundsBuiltUp } from '../block.ts';
 import type { Made } from '../made.ts';
 import { stretchOf } from '../map/keys.ts';
 import { calledPart, calledRelease, calledThing, fieldsIn } from '../pieces.ts';
@@ -43,11 +43,7 @@ export const builtOn: Builds = (block, of) => {
   const ball = block.ball(of);
   if (!ball || !hasGround(ball.phases)) return [];
   const radius = largestGround(ball.phases);
-  const all = block.things.flatMap((id) => {
-    const ground = block.ground(id);
-    const isHere = ground?.builtUp !== undefined && ballUnder(block, id)?.of === of;
-    return isHere ? [sheetOf(block, ground)] : [];
-  });
+  const all = groundsBuiltUp(block, of).map((ground) => sheetOf(block, ground));
   const alike = Map.groupBy(all, ({ look, gaps, plate }) => JSON.stringify([look, gaps, plate]));
   return [...alike.values()].map((alike) => {
     const [{ look, gaps, plate }] = alike as [Sheet];

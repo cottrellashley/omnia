@@ -214,11 +214,12 @@ async function makeOutsides(
       const named = { inside, outlines, pieces, lives: standing?.value, builtUp: built?.value };
       return naming(outsideOf(block, id), named);
     });
-    // Where nothing lies in it, its outside would come out otherwise if something did.
+    // Where nothing lies in it, or shows as one shape on it, its outside would come out otherwise if something did.
     const named = [...outlines.values()].flatMap((pages) => pages.map(({ page }) => page));
     const rests = [
       ...from,
       inside ?? ofWhat(id, 'children'),
+      ofWhat(id, 'built-up ground'),
       ...named,
       ...ofPieces,
       ...(standing?.from ?? []),

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type { Id } from '../contract/names.ts';
 import type { MapKey, MapLayer, MapOnGlobe, Part } from '../contract/parts.ts';
 import type { World } from '../contract/world.ts';
-import { type Block, blockOf, type MapInBlock } from './block.ts';
+import { type Block, blockOf, groundsBuiltUp, type MapInBlock } from './block.ts';
 
 /*
  * The pieces that recipes are made of, each with a name in words. Whatever the cook makes says which of them it was
@@ -54,7 +54,10 @@ export function ofOrbit(of: Id): string {
   return `how the orbit of ${of} is drawn`;
 }
 
-export function ofWhat(of: Id, what: 'children' | 'ball' | 'matter' | 'maps' | 'ground'): string {
+export function ofWhat(
+  of: Id,
+  what: 'children' | 'ball' | 'matter' | 'maps' | 'ground' | 'built-up ground',
+): string {
   return `which ${what} ${of} has`;
 }
 
@@ -126,6 +129,7 @@ function ofThing(block: Block, id: Id): Named[] {
     [ofWhat(id, 'maps'), hashOf(block.maps(id).map(({ name }) => name))],
     [ofWhat(id, 'ground'), hashOf(block.ground(id)?.name ?? '')],
     [ofWhat(id, 'matter'), hashOf(block.matter(id).map(({ name }) => name))],
+    [ofWhat(id, 'built-up ground'), hashOf(groundsBuiltUp(block, id).map(({ of }) => of))],
     ...(orbit ? [[ofOrbit(id), hashOf(orbit)] as const] : []),
     ...block.maps(id).flatMap(ofMap),
   ];

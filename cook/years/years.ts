@@ -2,9 +2,11 @@ import type { TileEntry } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
 import type { CarrierOutside, LayerOutside, MapOutside } from '../../contract/outside.ts';
 import { tilesUnder } from '../../contract/pages.ts';
+import type { Body } from '../../contract/parts.ts';
 import { NO_PLATE } from '../../contract/places.ts';
 import { compassAt, type Offset, pairOf, wayTo } from '../../contract/plane.ts';
 import type { Release } from '../../contract/release.ts';
+import type { Thing } from '../../contract/things.ts';
 import { levelFor, type Tile } from '../../contract/tiles.ts';
 import { compareDates, type ExactDate, type Stretch } from '../../contract/time/dates.ts';
 import { type Notches, notchAt } from '../../contract/time/notches.ts';
@@ -16,7 +18,7 @@ import type { Made } from '../made.ts';
 import { GLOBE } from '../map/drawing.ts';
 import { pageBelow, type TilePage, wordOf } from '../map/entries.ts';
 import { stretchOf } from '../map/keys.ts';
-import { calledRelease, calledThing, fieldsIn } from '../pieces.ts';
+import { calledPart, calledRelease, calledThing, fieldsIn, ofWhat } from '../pieces.ts';
 import type { Memory } from '../work/record.ts';
 import type { DrawnYears, YearsToDraw } from './draw.ts';
 import type { Builds, BuiltUp } from './plans.ts';
@@ -68,6 +70,17 @@ export function lastsOn(block: Block, of: Id): Stretch {
   return stretchOf(block.ball(of)?.life ?? block.thing(of).life, block.release.present);
 }
 
+/** The pieces of the recipes that settle that, and which pieces of ground the map is made of. */
+function mapRestsOn(block: Block, of: Id): string[] {
+  const ball = block.ball(of);
+  return [
+    ofWhat(of, 'built-up ground'),
+    ...fieldsIn<Release>(calledRelease(), 'present'),
+    ...fieldsIn<Thing>(calledThing(of), 'life'),
+    ...(ball ? fieldsIn<Body>(calledPart(ball), 'life') : []),
+  ];
+}
+
 /** Makes that map, or nothing where no building of a ball shows so. */
 export async function builtUpOn(
   block: Block,
@@ -110,7 +123,7 @@ export async function builtUpOn(
     pages: pagesFor(sheets, finest, lasts),
     drawn: sheets.map(({ drawn, from }) => ({
       value: drawn,
-      from: [...from, ...fieldsIn<Release>(calledRelease(), 'present'), `${calledThing(of)}: life`],
+      from: [...new Set([...from, ...mapRestsOn(block, of)])],
     })),
   };
 }

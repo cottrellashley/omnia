@@ -50,12 +50,13 @@ The outlines of New York are real, and the years that were given to them are mad
 
 ## What it changes
 
-`contract/`: `years.ts` is new. `ground.ts` has `built up`, `parts.ts` keeps its name free, `pages.ts` and `page-file.ts` have a page that holds `years`, and `outside.ts` has the layer that comes and goes. `cook/`: `years/` is new, with changes in `release.ts`, `prove.ts`, `cover/proof.ts` and `outside/outside.ts`. `engine/`: `brain/layers.ts` leaves such a layer out, so that no page is asked for that nothing draws, and `run/held.ts` keeps none. [design.md](../design.md): "Lives long and short". The town of the second tiny world says `built up`, so its pages have names in `tests/cook/names`.
+`contract/`: `years.ts` is new. `ground.ts` has `built up`, `parts.ts` keeps its name free, `pages.ts` and `page-file.ts` have a page that holds `years`, and `outside.ts` has the layer that comes and goes. `cook/`: `years/` is new, with changes in `release.ts`, `prove.ts`, `cover/proof.ts` and `outside/outside.ts`, and `pieces.ts` names which pieces of ground make up the shape of a ball. `engine/`: `brain/layers.ts` leaves such a layer out, so that no page is asked for that nothing draws, and `run/held.ts` keeps none. [design.md](../design.md): "Lives long and short". The town of the second tiny world says `built up`, so its pages have names in `tests/cook/names`.
 
 ## How it is tested
 
 - `tests/oracles/built.ts` is the slow version: for one pixel on one date it goes through all footprints near it. `tests/cook/years.test.ts` holds every number of every page against it, at all levels and in the gutters. Towns that never change lie on the edge between two faces, on a corner of three and on a pole, and no pixel is wrong. Two towns with 300 years of building and one fire are right but for the few pixels that are allowed: on two random dates each, on the day of the fire and one nanosecond before it.
 - `tests/cook/years-by-date.test.ts`: random histories of a tile, with more than 255 dates, with little room, and with a spot that is built on again on the last date of all.
 - `tests/cook/built-up.test.ts`: the proof finds an outside that forgets the map, a tile that names no page for a house in it, one that is not told on all dates, and a page that is too heavy. One house more changes the tiles that it touches, and no others.
+- `tests/cook/record.test.ts`: after any change in a recipe of the second tiny world, a cook that remembers gives what a clean one gives, and its record names every page that differs.
 - `tests/contract/years.test.ts` and the bad examples: the rule on each date and between two, and 256 dates, which are refused.
 - `tests/cook/worlds.test.ts`: the pages of the second tiny world have the same names again and again (gate 22), and each is two requests away (gate 23).
