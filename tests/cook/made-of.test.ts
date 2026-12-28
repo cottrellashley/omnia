@@ -8,9 +8,9 @@ import { worldOfMatter } from '../worlds/worlds.ts';
 const street = worldOfMatter('street').parts.find((part) => part.kind === 'ground') as Ground;
 
 const OF_THE_STREET = {
-  walls: { punched: { material: 'brick' }, plain: { material: 'granite' }, house: { material: 'wood' } },
+  walls: { punched: { material: 'brick' }, plain: { material: 'granite' }, house: { material: 'tin' } },
   roofs: { tiles: { material: 'brick' }, gravel: { material: 'granite' } },
-  parts: { rim: { material: 'granite' }, tank: { material: 'wood' } },
+  parts: { rim: { material: 'granite' }, tank: { material: 'tin' } },
 };
 
 test('each look of a wall or of a roof has the material of the styles with it, and each part its own', () => {

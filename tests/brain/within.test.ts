@@ -274,7 +274,7 @@ describe('whatever lies under the middle of the picture', { timeout: 60_000 }, (
 
   test.each<[string, Offset, number]>([
     ['a path of which nobody says it', [-50, -60], 20],
-    ['wood, out of which nobody has cut a sample', [-95, 40], 23.5],
+    ['tin, out of which nobody has cut a sample', [-95, 40], 23.5],
   ])('leads nowhere where nobody says what it is made of: %s', (_, place, height) => {
     for (const width of [10, 0.5, 0.01, 1e-6]) {
       const plan = planOf(known, over(place, height, width), WINDOW);

@@ -1,4 +1,4 @@
-# A corner of a street on a ball that is as good as flat there: two houses of brick, a tower of granite, a shed of wood, a
+# A corner of a street on a ball that is as good as flat there: two houses of brick, a tower of granite, a shed of tin, a
 # pavement, a pond and a path of which nobody says what it is made of. Whatever is made of brick, of granite or of water
 # leads down into the real samples of the block. All else is made up.
 
@@ -109,10 +109,10 @@ styles:
     walls: plain
     material: granite
     roof: { shape: flat, look: gravel, material: granite, rim: 1, lifts: 1, plant: 1, tanks: 1 }
-  - { name: shed, walls: house, material: wood, roof: { shape: flat, look: metal } }
+  - { name: shed, walls: house, material: tin, roof: { shape: flat, look: metal } }
 parts:
   - { name: rim, material: granite }
-  - { name: tank, material: wood }
+  - { name: tank, material: tin }
 buildings:
   - { style: house, outline: [[-60, 0], [-40, 0], [-40, 14], [-60, 14]], height: 12 }
   - { style: house, outline: [[-36, 0], [-16, 0], [-16, 14], [-36, 14]], height: 9, life: { start: 2000 } }
@@ -128,7 +128,7 @@ evidence: [{ source: block:street/made-up, sure: made up }]
 
 ---
 # Nobody has cut a sample out of it, so nothing leads down there.
-material: wood
-names: [{ name: Wood, language: en }]
-states: [{ state: dry }]
+material: tin
+names: [{ name: Tin, language: en }]
+states: [{ state: solid }]
 evidence: [{ source: block:street/made-up, sure: made up }]
