@@ -94,7 +94,7 @@ fn halve(@builtin(global_invocation_id) pixel: vec3u) {
 override SHOWN: u32;
 
 // How far behind the foremost leaf another one may lie, and still be kept. One sees past the edges of a leaf close by.
-const BEHIND = 0.09;
+const BEHIND = 0.055;
 
 // Each crown is gone through leaf by leaf, by one worker alone. So the list comes out the same on every machine.
 @compute @workgroup_size(1)

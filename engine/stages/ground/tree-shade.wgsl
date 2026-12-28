@@ -17,6 +17,9 @@ struct Cast {
   @builtin(position) at: vec4f,
   @location(0) on_crown: vec2f,
   @location(1) @interpolate(flat) which: u32,
+  // The same place in cells of flecks, how wide a cell is in pixels of the lamp, and a number of this tree.
+  @location(2) in_cells: vec2f,
+  @location(3) @interpolate(flat) own: vec2f,
 }
 
 @vertex
@@ -35,6 +38,9 @@ fn throw_shadow(@builtin(vertex_index) corner: u32, @builtin(instance_index) at:
   thrown.at = drawn_for_lamp(grown.middle + half * aside, shade);
   thrown.on_crown = side * 0.5 + 0.5;
   thrown.which = picture_of(tree);
+  let cell = A_FLECK * page.metre;
+  thrown.in_cells = side * vec2f(1, long) * half * REACHES / cell;
+  thrown.own = vec2f(cell * shade.per.x * shade.side, f32(tree.chance & 0xfff));
   return thrown;
 }
 
@@ -55,5 +61,21 @@ fn throw_stem(@builtin(vertex_index) corner: u32, @builtin(instance_index) at: u
 
 @fragment
 fn keep(thrown: Cast) {
-  if textureSample(leaves, smoothly, thrown.on_crown, thrown.which).a < 0.5 { discard; }
+  let covered = textureSample(leaves, smoothly, thrown.on_crown, thrown.which).a >= 0.5;
+  if !covered || is_fleck(thrown) { discard; }
+}
+
+// Between the leaves the lamp shines through, and lays round flecks of light on the ground. Each lies in a cell of its own,
+// so many metres wide.
+const A_FLECK = 0.34;
+
+// There are more of them toward the rim of a crown, where it is thin. One of a few pixels of the lamp would only flicker.
+fn is_fleck(thrown: Cast) -> bool {
+  let cell = floor(thrown.in_cells);
+  let dice = strewn(vec3u(vec3i(vec3f(cell, thrown.own.y)) + 4096));
+  let more = strewn(vec3u(vec3i(vec3f(cell, thrown.own.y)) + 8192));
+  let rim = length(thrown.on_crown - 0.5) * 2;
+  let radius = mix(0.12, 0.3, dice.x * dice.x) * smoothstep(8.0, 16.0, thrown.own.x);
+  let middle = 0.5 + (more.xy - 0.5) * (1 - 2 * radius);
+  return dice.y < mix(0.3, 0.75, rim * rim) && distance(thrown.in_cells - cell, middle) < radius;
 }

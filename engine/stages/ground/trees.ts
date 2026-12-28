@@ -5,6 +5,7 @@ import {
   EYE,
   FILLED,
   FILLED_FORMATS,
+  LEAVES,
   LIVES,
   SHADE,
   SHADE_FORMAT,
@@ -35,7 +36,7 @@ export async function buildTrees(
   const [crowns, trees, casting] = await Promise.all([
     paintCrowns(chip),
     buildShader(chip, `${ground}/trees.wgsl`, treesCode, EYE, FILLED, EDGES, LIVES, CROWDS, TREES),
-    buildShader(chip, `${ground}/tree-shade.wgsl`, treeShadeCode, SHADE, LIVES, CROWDS, TREES),
+    buildShader(chip, `${ground}/tree-shade.wgsl`, treeShadeCode, SHADE, LIVES, CROWDS, TREES, LEAVES),
   ]);
   const leaves = await buildLeaves(chip, sight, crowns.shown, { constants, resources });
   const topology = 'triangle-strip';
