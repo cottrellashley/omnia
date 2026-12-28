@@ -71,9 +71,12 @@ export interface TileEntry {
    * fast. The keys that are close together go first. Every tile has level 0, and any other that says something else.
    */
   readonly halved: number;
-  /** In order of date. A cut that names a page shows the one grid that the page holds. */
+  /**
+   * In order of date. A cut that names a page shows the one grid that the page holds. In a page for one piece of the
+   * dates they are those that serve on any date of the piece. The first of them may have begun long before it.
+   */
   readonly cuts: readonly Cut<PageLink>[];
-  /** The first instant that nothing here serves. */
+  /** The first instant that nothing here serves. In a page for one piece of the dates it may lie after the piece. */
   readonly end: ExactDate;
 }
 

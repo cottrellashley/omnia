@@ -274,7 +274,7 @@ The reviews raised these besides the ten blocking fixes. None stops the first ch
 | Matter | Where the design stands | Settled before |
 |---|---|---|
 | A layer that grows, at the size of a real world | The cook adds keys between those of the recipe. By the sums, a real history of ice would take more than a million pages, and too long to work out ([D-0023](decisions/0023-pages-and-grids-of-distances.md)) | Milestone 2 |
-| Pages that hold every date | A page for tiles, the page of all the children of a thing and the page of the outlines of a map grow with the count of dates. All three can be cut by dates as well (D-0023, [D-0032](decisions/0032-the-directory-cover-and-the-record.md)) | The exit of milestone 1, with version 1 of the contract |
+| Pages that hold every date | The lists of tiles and the outlines of a map are cut by date ([D-0154](decisions/0154-the-lists-of-tiles-are-cut-by-date.md), [D-0150](decisions/0150-outlines-are-cut-by-dates.md)). The page of all the children of a thing holds the coarse look of each at every date, and still grows with their count (D-0023, [D-0032](decisions/0032-the-directory-cover-and-the-record.md)) | The exit of milestone 1, with version 1 of the contract |
 | The border of a tile | A grid of distances is 264 pixels across with its border, and the chip copies rows of 256 with less work (D-0023, [D-0063](decisions/0063-pixels-go-through-open-buffers.md)) | The exit of milestone 1, with version 1 of the contract |
 | What a new release writes again | Every release writes its whole directory anew, even where nothing has changed (D-0032) | The exit of milestone 1, with version 1 of the contract |
 | Names on the picture | The page draws at most 40 in milestone 1 | Milestone 2 |

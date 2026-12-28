@@ -4,10 +4,11 @@ import type { Cut } from '../../contract/outside.ts';
 import type { PageLink } from '../../contract/pages.ts';
 import { levelFor } from '../../contract/tiles.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
+import type { Pace } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import { directoryOf } from '../../engine/brain/entries.ts';
 import { layersShown } from '../../engine/brain/layers.ts';
-import { LINE, levelsInTime } from '../../engine/brain/pace.ts';
+import { LINE, levelsInTime as levelsOf } from '../../engine/brain/pace.ts';
 import { outlookOf, planOf } from '../../engine/brain/plan.ts';
 import { halvesOf } from '../../engine/brain/shares.ts';
 import { tilesIn } from '../../engine/brain/tiles.ts';
@@ -25,6 +26,16 @@ type Tiles = readonly (readonly TileEntry[])[];
 
 const PICTURES = 60;
 const A_DAY = 86_400_000_000_000;
+
+/** The level in time of each layer, from pages that tell all the dates of their tiles. */
+function levelsInTime(layers: readonly Tiles[], date: ExactDate, pace: Pace, pictures: number) {
+  return levelsOf(
+    layers.map((tiles) => ({ tiles, isCutByDate: false })),
+    date,
+    pace,
+    pictures,
+  );
+}
 
 /** The coarsest level in time that any of the tiles has. */
 function coarsestOf(tiles: Tiles): number {
@@ -161,6 +172,40 @@ test('a layer that the line cannot bring at any level takes nothing from the oth
   }
 });
 
+test('where the pages tell only one piece of the dates, each layer is read as if they told all of them', () => {
+  const lot = chances(165n);
+  let halved = 0;
+  for (let round = 0; round < 400; round += 1) {
+    const [levels, apart] = [lot.whole(1, 7), Math.round(1000 * 10 ** lot.between(-1, 2))];
+    const layers = Array.from({ length: lot.whole(1, 5) }, () => {
+      const bytes = lot.whole(200, 30_000);
+      return Array.from({ length: lot.whole(1, 40) }, (_, x) => {
+        return tileWith(x, levels, apart, 2 ** levels, bytes);
+      });
+    });
+    // Whichever way the date runs, there is one more page to come at every level in time.
+    const [way, half] = [lot.oneOf([1, -1]), 2 ** (levels - 1) * apart];
+    const date = { day: lot.whole(0, half) + (way > 0 ? 0 : half), nanoseconds: 0 };
+    const pace = { days: way * Math.trunc(10 ** lot.between(3, 8)), nanoseconds: 0 };
+    const [from, to] = [date.day - lot.whole(0, 4 * apart), date.day + lot.whole(1, 4 * apart)];
+    const pieces = layers.map((tiles) => ({
+      tiles: tiles.map((entries) => entries.map((entry) => inPiece(entry, from, to))),
+      isCutByDate: true,
+    }));
+    const levelsOfAll = levelsInTime(layers, date, pace, PICTURES);
+    expect(levelsOf(pieces, date, pace, PICTURES), `round ${round}`).toEqual(levelsOfAll);
+    halved += levelsOfAll.filter((level) => level > 0).length;
+  }
+  expect(halved).toBeGreaterThan(200);
+});
+
+/** What a page tells of a tile for one piece of the dates: every cut that serves on a day of it. */
+function inPiece({ cuts, end, ...rest }: TileEntry, from: number, to: number): TileEntry {
+  const endOf = (at: number) => cuts[at + 1]?.from ?? end;
+  const told = cuts.filter((cut, at) => cut.from.day < to && endOf(at).day > from);
+  return { ...rest, cuts: told, end: endOf(cuts.indexOf(told.at(-1) as Cut<PageLink>)) };
+}
+
 describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   test('no layer of a picture is read coarser in time than the whole line allows', () => {
     const world = finelyMapped(tinyWorld(name));
@@ -197,7 +242,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       return outlookOf(known, view, WINDOW).balls.flatMap((ball) => {
         const { outside, at, radius } = ball;
         return layersShown(ball, view).map(({ map, layer, plate, axes }) => {
-          const says = directoryOf(known, outside.id, map.name).tilesOf(layer.name, plate);
+          const says = directoryOf(known, outside.id, map, view.date).tilesOf(layer.name, plate);
           const level = Math.min(levelFor(radius, pixel), map.finest);
           const tiles = tilesIn({ axes, at, radius, halves: halvesOf(WINDOW) }, level).flatMap((tile) => {
             const entries = says.look(tile).of?.entries;

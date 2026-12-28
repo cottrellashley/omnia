@@ -2,10 +2,12 @@ import { describe, expect, test } from 'vitest';
 import { type TileEntry, tilesByKey } from '../../contract/directory.ts';
 import { tileOver, tilesUnder } from '../../contract/pages.ts';
 import type { Tile } from '../../contract/tiles.ts';
-import type { ExactDate } from '../../contract/time/dates.ts';
+import { pieceAt, piecesOver } from '../../contract/tiles-by-date.ts';
+import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import { notchAt } from '../../contract/time/notches.ts';
+import { type PagesByDate, pagesByDate } from '../../cook/map/by-date.ts';
 import type { DrawnKey } from '../../cook/map/drawing.ts';
-import { type DrawnLayer, eachOnce, type TilePage, tilePages, wordOf } from '../../cook/map/entries.ts';
+import { type DrawnLayer, eachOnce, tilePages, wordOf } from '../../cook/map/entries.ts';
 import { levelsInTime } from '../../cook/map/keys.ts';
 import { randomWholes } from '../random.ts';
 import type { Random } from './shapes.ts';
@@ -17,6 +19,7 @@ import type { Random } from './shapes.ts';
  */
 
 const FINEST = 5;
+const START: ExactDate = { day: 0, nanoseconds: 0 };
 const END: ExactDate = { day: 1000, nanoseconds: 0 };
 
 /** What a key shows on every tile of a level, on one face of the globe. The others are all covered, or all bare. */
@@ -75,42 +78,65 @@ function tilesOf(face: number, level: number): Tile[] {
   });
 }
 
-/** Asks the pages of the directory as whoever draws has to: where one is not there, the tile over it says all. */
-function finderIn(pages: readonly TilePage[]) {
-  const held = new Map(pages.map(({ over, entries }) => [wordOf(over), entries]));
-  return (layer: string, tile: Tile, halved: number): TileEntry | undefined => {
+/**
+ * Asks the pages of the directory as whoever draws has to: where one is not there, the tile over it says all. Pages that
+ * are cut by date are asked for the piece in which a date lies.
+ */
+function finderIn({ pages, pieces }: PagesByDate) {
+  const held = new Map(
+    pages.map(({ over, piece = 0, entries }) => [`${wordOf(over)} ${piece}`, tilesByKey(entries)]),
+  );
+  return (layer: string, tile: Tile, halved: number, date = START): TileEntry | undefined => {
+    const entriesOver = (tile: Tile) => {
+      const over = tileOver(tile);
+      return held.get(`${wordOf(over)} ${pieceAt({ ...(pieces && { pieces }) }, over, date) ?? 0}`);
+    };
     let asked = tile;
-    let entries = held.get(wordOf(tileOver(asked)));
-    while (!entries && asked.level > 0) {
+    let entryOf = entriesOver(asked);
+    while (!entryOf && asked.level > 0) {
       asked = tileRound(asked);
-      entries = held.get(wordOf(tileOver(asked)));
+      entryOf = entriesOver(asked);
     }
-    return tilesByKey(entries ?? [])({ layer, tile: asked, halved });
+    return entryOf?.({ layer, tile: asked, halved });
   };
 }
 
 function shownBy({ cuts }: TileEntry, date: ExactDate): string {
-  const cut =
-    cuts[
-      notchAt(
-        cuts.map(({ from }) => from),
-        date,
-      )
-    ];
+  return wordFor(cuts[cutAt(cuts, date)]);
+}
+
+function cutAt(cuts: TileEntry['cuts'], date: ExactDate): number {
+  return notchAt(
+    cuts.map(({ from }) => from),
+    date,
+  );
+}
+
+function wordFor(cut: TileEntry['cuts'][number] | undefined): string {
   if (!cut) return 'no cut';
   return 'page' in cut ? cut.page : 'whole' in cut ? 'whole' : 'nothing';
+}
+
+/** What an entry shows at a date, and where it goes over into something else, between which dates and into what. */
+function onTheWayAt({ cuts, end }: TileEntry, date: ExactDate) {
+  const at = cutAt(cuts, date);
+  const [cut, next] = [cuts[at], cuts[at + 1]];
+  expect(compareDates(date, end)).toBeLessThan(0);
+  return [wordFor(cut), ...(cut?.blends ? [cut.from, next?.from, wordFor(next)] : [])];
 }
 
 describe('the pages of the directory for the tiles of a map', () => {
   const random = randomWholes(29n);
   const layers = ['land', 'ice', 'borders'].map((name) => {
-    const keys = Array.from({ length: random(2, 9) }, (_, at) => ({
+    const count = random(9, 24);
+    const keys = Array.from({ length: count }, (_, at) => ({
       ...randomKey(random),
       key: {
         from: { day: at * at, nanoseconds: 0 },
         given: at,
         shows: { from: [], gone: 0 },
-        blends: name === 'ice',
+        // The last one has nothing to go over into.
+        blends: name === 'ice' && at < count - 1,
       },
     }));
     return { name, keys };
@@ -126,7 +152,7 @@ describe('the pages of the directory for the tiles of a map', () => {
     });
   });
   const pages = tilePages(levels);
-  const find = finderIn(pages);
+  const find = finderIn({ pages });
 
   test('say of every tile, at every key and level in time, what is drawn there', () => {
     for (const { name, keys } of layers) {
@@ -172,5 +198,58 @@ describe('the pages of the directory for the tiles of a map', () => {
     const faces = [0, 1, 2, 3, 4, 5].map((face) => ({ face, level: 0, x: 0, y: 0 }));
     expect(pages.map(({ over }) => wordOf(over)).sort()).toEqual([...faces, ...open].map(wordOf).sort());
     expect(open.length).toBeGreaterThan(10);
+  });
+
+  describe.each([30_000, 40_000, 60_000])('cut by date into pages of %i bytes', (most) => {
+    const cut = pagesByDate(levels, START, most);
+    const { starts = [], together = [] } = cut.pieces ?? {};
+
+    /** The first level in time at which one key of a layer serves a whole piece. A page for that tells no coarser one. */
+    function coarsestTold(name: string, tile: Tile, date: ExactDate): number {
+      const piece = pieceAt(cut, tileOver(tile), date) ?? 0;
+      const { from = START, to = END } = piecesOver(cut, tileOver(tile))[piece] ?? {};
+      const keys = layers.find((layer) => layer.name === name)?.keys.map(({ key }) => key) ?? [];
+      return levelsInTime(keys, END).findIndex((kept) => {
+        const days = kept.map(({ at }) => keys[at]?.from.day ?? 0);
+        return !days.some((day) => day > from.day && day < to.day);
+      });
+    }
+
+    test('say on every date, at every level in time, what they say uncut', () => {
+      const [random, findIn] = [randomWholes(43n), finderIn(cut)];
+      for (let round = 0; round < 20_000; round += 1) {
+        const level = random(0, FINEST + 1);
+        const [x, y] = [random(0, 2 ** level), random(0, 2 ** level)];
+        const [tile, date] = [
+          { face: 2, level, x, y },
+          { day: random(0, 600), nanoseconds: 0 },
+        ];
+        const { name } = layers[random(0, layers.length)] as (typeof layers)[number];
+        const told = findIn(name, tile, 0, date);
+        expect(told && onTheWayAt(told, date)).toEqual(onTheWayAt(find(name, tile, 0) as TileEntry, date));
+        const halved = random(1, 6);
+        const coarser = findIn(name, tile, halved, date) as TileEntry;
+        const most = coarsestTold(name, coarser.tile, date);
+        const uncut = find(name, coarser.tile, Math.min(halved, most)) as TileEntry;
+        expect(onTheWayAt(coarser, date), JSON.stringify([tile, date, halved])).toEqual(
+          onTheWayAt(uncut, date),
+        );
+      }
+    });
+
+    test('take no more than that, and those further down speak of longer pieces', () => {
+      expect(starts.length).toBeGreaterThan(1);
+      expect(starts[0]).toEqual(START);
+      expect(together).toHaveLength(FINEST - 1);
+      expect(together.every((count) => [1, 2, 4, 8, 16].includes(count))).toBe(true);
+      expect(together.at(-1)).toBeGreaterThan(together[0] as number);
+      for (const { entries } of cut.pages) {
+        expect(JSON.stringify(entries).length).toBeLessThanOrEqual(most);
+      }
+    });
+  });
+
+  test('are not cut by date where each has room for all of them', () => {
+    expect(pagesByDate(levels, START)).toEqual({ pages });
   });
 });

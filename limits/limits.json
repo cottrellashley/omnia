@@ -285,8 +285,8 @@
     },
     "pageOfDirectory": {
       "limit": "A page of the directory, once it is unpacked",
-      "proposed": "256 KiB or less",
-      "howItIsMeasured": "The cook refuses a larger one (D-0153)",
+      "proposed": "256 KiB or less. A long history of a map is cut by date into several pages",
+      "howItIsMeasured": "The cook refuses a larger one (D-0153, D-0154)",
       "atMostKiB": 256
     },
     "requests": {
