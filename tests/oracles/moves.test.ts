@@ -548,8 +548,9 @@ describe('on a plate that turns about a pole on the equator, so that north turns
       if (part.kind !== 'map on a globe') return part;
       const plates = part.plates.map((plate) => ({
         ...plate,
-        pole: [90, 0] as const,
-        turns: plate.turns.map((turn, at) => ({ ...turn, by: (at * degrees * 10) / 9 })),
+        turns: plate.turns.map((turn, at) => {
+          return { ...turn, pole: [90, 0] as const, by: (at * degrees * 10) / 9 };
+        }),
       }));
       return { ...part, plates };
     });

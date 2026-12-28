@@ -125,7 +125,13 @@ const thingIn = ({ id, names, life, parent, place, frame, becomes, rank, ...rest
   return [id, names, life, parent, place, frame, rest.material, rest.state, becomes, rank];
 };
 const partIn = ({ life, fastLook }: Pick<MapOnGlobe, 'life' | 'fastLook'>) => [life, fastLook];
-const mapIn = (map: MapOnGlobe | MapOutside) => [map.name, map.detail, map.plates, ...partIn(map)];
+const mapIn = (map: MapOnGlobe | MapOutside) => {
+  // An outside leaves out how sure a date is.
+  const plates = map.plates.map(({ name, turns }) => {
+    return [name, turns.map(({ date, pole, by }) => ['date' in date ? date.date : date, pole, by])];
+  });
+  return [map.name, map.detail, plates, ...partIn(map)];
+};
 const layerIn = ({ name, look, shown, material, change }: MapLayer | LayerOutside) => {
   return [name, look, shown, material, change];
 };

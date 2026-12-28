@@ -2,15 +2,20 @@ import type { TileEntry } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
 import type { MapOutside } from '../../contract/outside.ts';
 import type { Tile } from '../../contract/tiles.ts';
-import { type MapPiece, piecesOver } from '../../contract/tiles-by-date.ts';
+import { type MapPiece, type MapPieces, piecesOver } from '../../contract/tiles-by-date.ts';
 import { opensBelow } from '../map/by-date.ts';
 import { GLOBE } from '../map/drawing.ts';
 import { wordOf } from '../map/entries.ts';
 import type { Directory } from './reader.ts';
 
 /** A map, as whoever looks for its tiles knows it. */
-export interface MapToRead extends Pick<MapOutside, 'name' | 'finest' | 'pieces'> {
+export interface MapToRead extends Pick<MapOutside, 'name' | 'finest'> {
   readonly of: Id;
+  /**
+   * How its pages are cut by date, as its outside tells it. Whoever leaves this out finds no page of a map that is cut, so
+   * it always has to be said. It is `undefined` where one page tells all the dates of its tiles.
+   */
+  readonly pieces: MapPieces | undefined;
 }
 
 /** One page of the directory for the tiles of a map: the tile that stands over them, and the piece of the dates. */
@@ -27,9 +32,11 @@ export type TilePageRead = TilePagePlace &
 
 /** Every page of the directory for the tiles of a map, on all its dates, from the faces of its globe down. */
 export async function tilePagesOf(directory: Directory, map: MapToRead): Promise<TilePageRead[]> {
+  const { finest, pieces } = map;
+  const cut = { finest, ...(pieces && { pieces }) };
   const pages: TilePageRead[] = [];
   let next = GLOBE.flatMap((over): TilePagePlace[] => {
-    return piecesOver(map, over).map((piece) => ({ over, ...piece }));
+    return piecesOver(cut, over).map((piece) => ({ over, ...piece }));
   });
   while (next.length > 0) {
     const read = await Promise.all(
@@ -42,7 +49,7 @@ export async function tilePagesOf(directory: Directory, map: MapToRead): Promise
     const below = new Map<string, TilePagePlace>();
     for (const page of read) {
       if (!page.entries) continue;
-      for (const { below: over, ...piece } of opensBelow(map, page)) {
+      for (const { below: over, ...piece } of opensBelow(cut, page)) {
         below.set(`${wordOf(over)} ${piece.piece}`, { over, ...piece });
       }
     }

@@ -8,8 +8,8 @@ where its towers are. So take a survey that looked down to the ground itself. It
 metre, in rows from north to south, with `west` and `north` for the outer corner of its first cell and `step_lon` and
 `step_lat` for the size of a cell, all in degrees.
 
-It writes ground.npz into the folder. The sea is laid level at 0, because each flight of a survey met it at another tide.
-A hollow under houses of today is filled: it was a building site when the survey was flown. All other hollows stay.
+It writes ground.npz into the folder. The sea is laid level at 0, for each flight of a survey met it at another tide. A
+hollow under houses of today is filled, because it was a building site when the survey was flown. All others stay.
 """
 
 import argparse
@@ -33,7 +33,7 @@ STEP, PLACES = 15, 3
 # Water that lies lower than this has the tide of the sea in it.
 TIDE = 1.5
 
-# A hollow is a building site if it is deeper than the first, no wider than the second, and built over by the third today.
+# A hollow deeper than the first, no wider than the second and built over today by the third was a building site.
 DEEP, CELLS, BUILT = 1.5, 110, 0.2
 
 # Between houses a survey is rough by a metre or so, and a street is not. Land is smoothed over so many cells.
