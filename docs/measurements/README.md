@@ -6,7 +6,7 @@ This folder holds the files of numbers that the rig writes on the two measure la
 
 ## For the owner: how to run the measuring page
 
-The page is at **https://omnia-zeta-six.vercel.app/rig/**. A run takes about six minutes, and nothing has to be installed. Do this on the M1 MacBook Air, and in the same way on the Windows laptop once you have named it.
+The page is at **https://omnia-zeta-six.vercel.app/rig/**. A run takes about seven minutes, and nothing has to be installed. Do this on the M1 MacBook Air, and in the same way on the Windows laptop once you have named it.
 
 1. Plug the laptop in. Unplug any other screen. Close every other program.
 2. Open the link in Chrome, and close every other tab.
@@ -35,4 +35,4 @@ A file is never edited by hand. A number is never copied from memory into anothe
 3. Before you say what a number means, read "What it gives up" in [D-0019](../decisions/0019-the-rig.md). It lists what a run cannot tell.
 4. If a limit is now measured, write a decision note that marks it as measured and names the file. If a limit is missed, say so in [../status.md](../status.md), and do not change the limit on your own.
 
-Two words after the address of the page help when you build on it. `?size=tiny` makes everything small and short, and measures nothing. `?only=gas,journey` runs those steps alone. The steps are `filling`, `copies`, `gas`, `heights`, `sending`, `shaders`, `pixel`, `unpacking`, `held`, `first`, `journey` and `lost`.
+Two words after the address of the page help when you build on it. `?size=tiny` makes everything small and short, and measures nothing. `?only=gas,journey` runs those steps alone. The steps are `filling`, `copies`, `gas`, `heights`, `sending`, `shaders`, `pixel`, `unpacking`, `ground`, `held`, `first`, `journey` and `lost`.

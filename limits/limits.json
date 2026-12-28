@@ -350,12 +350,14 @@
     },
     "heights": {
       "trial": "Reading heights",
-      "whatIsTimed": "The ground of 87 tiles, each a grid of 64 x 64 squares that a picture of heights raises",
+      "whatIsTimed": "The ground of 140 tiles, each a grid of 64 x 64 squares that a picture of heights raises. Each pixel reads 16 heights and 4 histories",
       "theNumber": "2.4 ms or less, for 95%",
-      "whatChangesBeyondIt": "A coarser grid, and small hills are shading alone",
-      "tiles": 87,
+      "whatChangesBeyondIt": "Slopes are worked out once, when a tile comes. Then a coarser grid, and small hills are shading alone",
+      "tiles": 140,
       "acrossSquares": 64,
       "downSquares": 64,
+      "readsHeights": 16,
+      "readsHistories": 4,
       "atMostMs": 2.4,
       "forPercent": 95
     },
@@ -392,6 +394,16 @@
       "whatChangesBeyondIt": "Pages are smaller, or packed in a lighter way",
       "packedKiB": 128,
       "atMostMs": 50,
+      "forPercent": 95
+    },
+    "ground": {
+      "trial": "Unpacking the ground of a picture",
+      "whatIsTimed": "140 packed pages of ground, handed over all at once to 3 workers, until the last is ready for the chip",
+      "theNumber": "250 ms or less, for 95%",
+      "whatChangesBeyondIt": "Four tiles share one page, or the heights are packed without a picture",
+      "pages": 140,
+      "workers": 3,
+      "atMostMs": 250,
       "forPercent": 95
     },
     "held": {

@@ -113,7 +113,7 @@ Before the engine, build what will tell us whether the engine is right, fast and
 | The oracles | Slow, plain versions of what the brain and the cook decide: what exists at a date, what a view is about at a date, the pin and the eye in high precision, the picture of a view, what a click, a drag, a zoom and another date do to a view, which pieces of date and scale are covered, and which tiles a view needs | They agree with cases worked by hand |
 | The chip layer | The device in its worker, pools, the fixed list of passes, each with a timer, and one lit ball. The same code runs in the page | One picture on the software chip, inside the one command |
 | The rig | A page that reports the chip and its limits, plays a journey, times every pass and the whole picture, and writes one file of numbers. It runs every trial in the page and in a worker. It is published at a link, which [measurements/README.md](measurements/README.md) gives | A file from each measure laptop lies in `docs/measurements` |
-| Ten trials on plain shapes | Filling pixels. Drawing many copies. Reading bricks of gas. Reading heights. Sending tiles to the chip. Building a set of shaders from cold. Reading back one pixel of identities. Unpacking in a worker. Drawing while the page's thread is held for a second. A first picture from cold | Each has a number, written before any laptop ran it, that means "change the design" ([limits.md](limits.md), "The ten trials") |
+| Eleven trials on plain shapes | Filling pixels. Drawing many copies. Reading bricks of gas. Reading heights. Sending tiles to the chip. Building a set of shaders from cold. Reading back one pixel of identities. Unpacking in a worker. Unpacking the ground of a whole picture. Drawing while the page's thread is held for a second. A first picture from cold | Each has a number, written before any laptop ran it, that means "change the design" ([limits.md](limits.md), "The trials") |
 | The look, on paper | Three stills and the written rules of the ink: a sky, a globe, and a town at the fixed tilt. Any tool may make them | The owner approves them |
 | The look, moving | Two throwaway WebGPU pages, run through the rig: a town, and the cloud of the Sun | The owner approves both films on a measure laptop. The town meets the marks for strokes inside the limit for one picture |
 | The photographs | A list of views. Each is drawn settled on a software chip and compared with its last picture. They are drawn small at every change, and at full size on a measure laptop at the end of each part | A planted shift of one pixel is caught, and so is a planted change of one step in 8 bits |
@@ -307,7 +307,7 @@ Each is one small change, and each leaves the one command green. [changes/](chan
 2. Exact time.
 3. The contract at version 0, the oracles, and the first records of both tiny worlds.
 4. The chip layer in its worker, and one lit ball on the software chip.
-5. The rig, with its ten trials, published at a link.
+5. The rig, with its trials, published at a link.
 6. The moving town and the cloud of the Sun. The limits file, from the laptops' numbers.
 7. The photographs, joined to the one command.
 8. The cook: a map on a globe for both worlds, the directory, and the proof of cover.

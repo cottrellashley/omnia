@@ -59,3 +59,4 @@ Notes 0001 to 0013 were written on 28 December 2026. They apply the ten blocking
 | [0046](0046-marks-and-when-gates-fall-due.md) | Which picture a mark counts in, the limits of the mode at 30 pictures a second, and when a gate falls due |
 | [0047](0047-a-drag-and-the-place-under-the-eye.md) | What a drag does, what lets go of a chosen thing, and what carries the place under the eye |
 | [0060](0060-small-pages-of-the-directory.md) | A page of the directory speaks of 16 tiles, and a name has 32 digits |
+| [0062](0062-ground-as-heavy-as-real-ground.md) | The trials draw and unpack as much ground as a real picture holds |
