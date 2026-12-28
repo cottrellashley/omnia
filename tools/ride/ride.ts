@@ -8,7 +8,8 @@ import { buildSite, commitOf, serveSite } from '../build/site.ts';
 import { WORLDS } from '../build/worlds.ts';
 import { rideAlong } from './rider.ts';
 import { SHORT, WHOLE } from './route.ts';
-import { tableOf, tableOfJumps } from './told.ts';
+import { tableOf, tableOfJumps, tableOfStretches } from './told.ts';
+import { longestIn } from './trace.ts';
 
 /*
  * `npm run ride`: opens Omnia in the Chrome of this machine, takes it from the whole universe to a wall and through all
@@ -30,6 +31,8 @@ const { values: asked } = parseArgs({
     into: { type: 'string' },
     /** A view to begin with, as the words behind the # of a link. */
     link: { type: 'string' },
+    /** Where Chrome writes, as a file, what each of its threads did on the way down. */
+    trace: { type: 'string' },
   },
 });
 
@@ -49,6 +52,7 @@ try {
     route: asked.short ? SHORT : WHOLE,
     // A software chip takes a second or more for a large picture.
     ...(asked.software && { window: { width: 480, height: 270 } }),
+    ...(asked.trace && { trace: resolve(asked.trace) }),
   };
   const ridden = await rideAlong(browser, address, way, (line) => console.log(line));
   const engine = asked.at ? `the pages at ${asked.at}` : commitOf(repository);
@@ -57,8 +61,15 @@ try {
     console.log('THIS IS A SOFTWARE CHIP. No time below says anything of a real one. Bytes and counts do.\n');
   }
   console.log(tableOf(ridden.legs));
+  for (const leg of ridden.legs) {
+    if (leg.stretches.length > 2) console.log(`\n${leg.leg}, by width:\n${tableOfStretches(leg)}`);
+  }
   console.log(`\n${tableOfJumps([ridden.opening, ...ridden.jumps])}`);
   for (const fault of ridden.faults) console.log(`\nWent wrong: ${fault}`);
+  if (asked.trace) {
+    console.log('\nWhat held a thread for more than 40 ms on the way down, from when Chrome began to write:');
+    for (const line of longestIn(resolve(asked.trace))) console.log(line);
+  }
   if (asked.into) {
     mkdirSync(dirname(resolve(asked.into)), { recursive: true });
     const told = { engine, browser: browser.version(), world, at: new Date().toISOString(), ...ridden };

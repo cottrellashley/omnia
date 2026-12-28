@@ -177,11 +177,14 @@ export function wire({
       if (!entry) wishForThing(id);
       return entry?.way;
     },
-    drawnAt: (size) => on?.drawnAt(size) ?? size,
+    drawnAt: (size, isMoving) => on?.drawnAt(size, isMoving) ?? size,
+    get isHalved() {
+      return on?.isHalved ?? false;
+    },
     show(view, window) {
       plan = planOf(known(), view, window);
       held.start(plan.restsOn);
-      if (shown && !isSameSize(shown.window, window)) loader.wantsElse();
+      if (shown && !isSameWindow(shown.window, window)) loader.wantsElse();
       const isAsBefore = view === shown?.view && drawn !== undefined && isSamePicture(plan, drawn);
       shown = { view, window };
       if (on && !isAsBefore) {
@@ -297,5 +300,10 @@ function isSamePicture(one: Plan, other: Plan): boolean {
 
 function isSameSize(one: Window, other: Window): boolean {
   const [a, b] = [one.quality, other.quality];
-  return one.across === other.across && one.down === other.down && a.across === b.across && a.down === b.down;
+  return isSameWindow(one, other) && a.across === b.across && a.down === b.down;
+}
+
+/** Which tiles are wanted goes by the window, and not by how many pixels the chip has time for. */
+function isSameWindow(one: Window, other: Window): boolean {
+  return one.across === other.across && one.down === other.down;
 }
