@@ -6,7 +6,7 @@ import { keyOf } from '../pack/key.ts';
 import { packOf, readmeOf } from '../pack/make.ts';
 import { openPack, writePack } from '../pack/pack.ts';
 import { type Pointer, pointerIn } from '../pack/pointer.ts';
-import { fileOf, groundOf, recipesOf, subjectOf } from '../pack/recipes.ts';
+import { fileOf, groundOf, laidUnder, recipesOf, subjectOf } from '../pack/recipes.ts';
 import { shelfInMemory } from '../shelf.ts';
 import { bytesInWords } from '../words.ts';
 import { gatherCrew } from '../work/crew.ts';
@@ -25,15 +25,15 @@ export interface PackAsked extends Pick<Pointer, 'of' | 'address' | 'licence'> {
  */
 export async function packsAsked(folder: string): Promise<(PackAsked | { readonly fault: string })[]> {
   const shared = foldersSharedBy(recipesIn(folder)).map(({ folder }) => join(TOP, folder));
-  const files = [folder, ...shared].flatMap((folder) =>
-    existsSync(folder) ? filesIn(folder, /\.pack$/) : [],
-  );
+  const folders = [folder, ...shared].filter((folder) => existsSync(folder));
+  const pointers = folders.flatMap((folder) => filesIn(folder, /\.pack$/));
   return Promise.all(
-    files.map(async (file) => {
+    pointers.map(async (file) => {
       const pointer = pointerIn(file);
       if ('fault' in pointer) return pointer;
       const { of, address, licence, sample } = pointer;
-      const others = [fileOf(`the sample in ${file.path}.json`, [sample])];
+      const laid = laidUnder(of, sample, folders.flatMap(recipesIn));
+      const others = [fileOf(`the sample in ${file.path}.json`, [laid])];
       const asked = worldAsked('pack', [folder], { others });
       if ('fault' in asked) return asked;
       const memory = rememberedBy(gatherCrew(1), shelfInMemory(), undefined);
