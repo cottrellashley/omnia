@@ -8,13 +8,19 @@
   "scripts": {
     "verify": "node tools/verify/verify.ts",
     "fix": "biome check --write",
-    "tables": "node tools/verify/make-tables.ts"
+    "tables": "node tools/verify/make-tables.ts",
+    "pages": "vite --host 127.0.0.1"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
+    "@puppeteer/browsers": "3.3.3",
     "@types/node": "22.20.8",
+    "@types/pngjs": "6.0.5",
     "markdown-it": "15.2.2",
+    "playwright-core": "1.66.1",
+    "pngjs": "7.0.0",
     "typescript": "7.1.2",
+    "vite": "8.4.6",
     "vitest": "5.1.2"
   },
   "dependencies": {

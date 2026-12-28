@@ -2,7 +2,7 @@
   "$schema": "./node_modules/typescript/schemas/tsconfig.schema.json",
   "compilerOptions": {
     "target": "es2024",
-    "lib": ["es2024"],
+    "lib": ["es2024", "dom"],
     "types": ["node"],
     "module": "nodenext",
     "moduleDetection": "force",

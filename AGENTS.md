@@ -2,7 +2,7 @@
 
 Omnia is a browser engine that lets a person zoom from the Planck length to the observable universe, at any date from the Big Bang to now. It draws a block universe: everything is prepared beforehand, nothing is simulated while a person watches, and the person only moves the view.
 
-**The engine is not built yet.** The plan is complete, and your job is to build it one change at a time.
+**The engine is being built.** The plan is complete, and your job is to build it one change at a time.
 
 ## Start here, every session
 
@@ -34,7 +34,7 @@ If two pages disagree, the higher one wins. Fix the lower one in the same change
 - **No code from the earlier engine.** This repository started empty on purpose.
 - **A gate or a limit is never weakened to make a test pass.** If one is wrong, write a decision note that says what is given up.
 - **Do not add a licence file.** The owner has not chosen one.
-- **Do not commit to `main`.** Work on a branch, and open a pull request.
+- **Do not commit to `main`.** Work on a branch, open a pull request, and merge that.
 
 ## How to do a change
 
@@ -44,8 +44,9 @@ If two pages disagree, the higher one wins. Fix the lower one in the same change
 4. Run the one command, `npm run verify`. It must be green on a clean copy. [CONTRIBUTING.md](CONTRIBUTING.md) says how to set it up.
 5. Open one pull request for the change. Say what it proves, which gates it moves, which photographs it altered and why, and what is left for the owner.
 6. Update `docs/status.md` in the same pull request.
+7. Merge the pull request yourself once its checks are green on GitHub, and go on to the next change (R34).
 
-Do one change at a time, in order. Do not start a change whose "Needs" are not merged, unless the owner has told you to keep going. In that case, build the next branch on top of the last one and say so in both pull requests.
+Do one change at a time, in order. When a change waits on the owner, say what it waits for, and go on with the next one that does not need it.
 
 A change is done when everything under "Done when" on its page holds. If something does not hold, say so plainly in the pull request. Never report a change as done when a test is failing or a part is missing.
 
@@ -66,7 +67,7 @@ The owner is not an engineer. When you ask the owner for something, use plain wo
 ## Proving your work without a graphics chip
 
 - **Decisions.** Plain functions, tested against the slow and obviously right oracles in `tests/oracles/`.
-- **Pictures.** Headless Chrome can draw WebGPU on a software chip, behind flags that Chrome labels unsafe. `docs/plan.md`, "Milestone 0", says how. Draw small, and compare only within one stack.
+- **Pictures.** The one command draws them on a software chip, in one pinned version of Chrome. The file of a test that draws is named like `tests/gpu/ball.chip.test.ts`, and opens its page through `tools/browser`. Draw small, and compare only within one stack.
 - If the software chip will not start on your machine, say so in one loud line. Never let a check pass in silence because it could not run.
 
 ## When the design is wrong, or silent

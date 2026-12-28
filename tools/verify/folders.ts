@@ -65,7 +65,7 @@ function importsOf(path: string, repository: Repository, table: FolderTable): re
   return pathsIn(repository.text(path), tops).flatMap(({ names = '', line }) => {
     const target = names.startsWith('.') ? posix.join(posix.dirname(path), names) : names.replace(/^\//, '');
     const file = repository.files.find((held) => held === target || held.startsWith(`${target}.`));
-    return file ? [{ names: posix.relative(posix.dirname(path), file), line }] : [];
+    return file ? [{ names: `./${posix.relative(posix.dirname(path), file)}`, line }] : [];
   });
 }
 

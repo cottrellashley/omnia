@@ -68,6 +68,8 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A plan | What to draw for one picture, as a value that can be saved and drawn again |
 | The loader | The part that fetches pages, checks them, and fills the room |
 | The room | The fixed amount of memory that everything held must fit in |
+| A pool | A row of slots of one size on the chip, made once |
+| A slot | One place in a pool. What is in it changes, and the pool never does |
 | The chip | The graphics chip of the visitor's machine |
 | A software chip | A graphics chip imitated in software, which a machine with no graphics chip can use to draw a picture slowly |
 | A stage | One of the four programs that draw a kind of centre: Deep space, System, Surface, Specimen |

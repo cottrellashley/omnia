@@ -2,11 +2,16 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, sep } from 'node:path';
-import { type Check, count } from './check.ts';
+import { startBrowser } from '../browser/browser.ts';
+import { CHROME } from '../browser/chrome.ts';
+import { type Check, count, type Outcome } from './check.ts';
 import { CODE } from './syntax.ts';
 
 /** A file of tests, by its name. */
 export const A_TEST = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
+
+/** How the name of a file of tests ends when they draw on a software chip. */
+const ON_CHIP = '.chip.test.ts';
 
 /** How the code is laid out, and the common mistakes that Biome knows. */
 export const style: Check = {
@@ -48,38 +53,77 @@ export const types: Check = {
   },
 };
 
-/** Every test in the repository. */
+/** Every test that needs no graphics chip. */
 export const tests: Check = {
   name: 'tests',
+  // Each test is a plain sum, so the files can share a worker and need not each start one of their own.
+  run: ({ root, files }) =>
+    runTests(root, filesOfTests(files, false), [`--exclude=**/*${ON_CHIP}`, '--no-isolate']),
+};
+
+/** Every test that draws on a software chip, in the pinned Chrome. */
+export const softwareChip: Check = {
+  name: 'software chip',
   async run({ root, files }) {
-    const folder = mkdtempSync(join(tmpdir(), 'omnia-tests-'));
-    try {
-      const report = join(folder, 'report.json');
-      const { passed, output } = await runTool(root, 'vitest/vitest.mjs', [
-        'run',
-        '--allowOnly=false',
-        // A worktree inside the repository, such as one in .claude/, holds tests of its own.
-        '--exclude=**/.*/**',
-        '--reporter=default',
-        '--reporter=json',
-        `--outputFile.json=${report}`,
-      ]);
-      if (!passed)
-        return { said: 'a test failed', faults: [output.replace(/^.*JSON report written.*$/m, '')] };
-      const { numPassedTests, numTotalTests, testResults } = JSON.parse(readFileSync(report, 'utf8'));
-      const run = new Set(testResults.map(({ name }: { name: string }) => fromRoot(root, name)));
-      const left = files.filter((path) => A_TEST.test(path) && !run.has(path));
-      const passes = `${count(numPassedTests, 'test')} passed in ${count(run.size, 'file')}`;
-      const skipped = numTotalTests - numPassedTests;
-      return {
-        said: skipped > 0 ? `${passes}, and ${skipped} SKIPPED` : passes,
-        faults: left.map((path) => `${path} holds tests, and was not run.`),
-      };
-    } finally {
-      rmSync(folder, { recursive: true, force: true });
-    }
+    // One file at a time, because each keeps the whole machine busy.
+    const outcome = await runTests(root, filesOfTests(files, true), [ON_CHIP, '--no-file-parallelism']);
+    if (outcome.faults.length === 0) return { said: `${outcome.said}, in Chrome ${CHROME}`, faults: [] };
+    const why = await whyNoChip(root);
+    if (why === undefined) return outcome;
+    return {
+      said: 'NOTHING WAS DRAWN, because no software chip starts on this machine',
+      faults: [
+        `${why}\nCONTRIBUTING.md, "The software chip", says what it needs. Until it starts here, trust a picture only when ` +
+          'the run of this command on GitHub is green.',
+      ],
+    };
   },
 };
+
+/** The files that hold tests: those that draw on a software chip, or those that need none. */
+function filesOfTests(files: readonly string[], onChip: boolean): readonly string[] {
+  return files.filter((path) => A_TEST.test(path) && path.endsWith(ON_CHIP) === onChip);
+}
+
+async function whyNoChip(root: string): Promise<string | undefined> {
+  try {
+    await (await startBrowser(root)).close();
+    return undefined;
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+}
+
+/** Runs some of the tests, and sees that every one of these files was among them. */
+async function runTests(root: string, files: readonly string[], which: readonly string[]): Promise<Outcome> {
+  const folder = mkdtempSync(join(tmpdir(), 'omnia-tests-'));
+  try {
+    const report = join(folder, 'report.json');
+    const { passed, output } = await runTool(root, 'vitest/vitest.mjs', [
+      'run',
+      '--allowOnly=false',
+      // Everything runs at once here, so a sound test can be slow. Only one that hangs should fail for its time.
+      '--testTimeout=60000',
+      // A worktree inside the repository, such as one in .claude/, holds tests of its own.
+      '--exclude=**/.*/**',
+      '--reporter=default',
+      '--reporter=json',
+      `--outputFile.json=${report}`,
+      ...which,
+    ]);
+    if (!passed) return { said: 'a test failed', faults: [output.replace(/^.*JSON report written.*$/m, '')] };
+    const { numPassedTests, numTotalTests, testResults } = JSON.parse(readFileSync(report, 'utf8'));
+    const run = new Set(testResults.map(({ name }: { name: string }) => fromRoot(root, name)));
+    const passes = `${count(numPassedTests, 'test')} passed in ${count(run.size, 'file')}`;
+    const skipped = numTotalTests - numPassedTests;
+    return {
+      said: skipped > 0 ? `${passes}, and ${skipped} SKIPPED` : passes,
+      faults: files.filter((path) => !run.has(path)).map((path) => `${path} holds tests, and was not run.`),
+    };
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
 
 function fromRoot(root: string, path: string): string {
   return relative(root, path.trim()).split(sep).join('/');

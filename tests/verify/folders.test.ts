@@ -35,7 +35,8 @@ test.for([
   ['kit/looks/ink.ts', 'cook/reduce.ts', 'kit may use only contract.'],
   ['engine/gpu/device.ts', 'contract/time/date.ts', 'engine/gpu may use nothing of ours.'],
   ['apps/rig/trial.ts', 'cook/reduce.ts', 'apps/rig may use only engine, contract, limits.'],
-  ['tools/verify/verify.ts', 'contract/time/date.ts', 'tools/verify may use nothing of ours.'],
+  ['tools/browser/browser.ts', 'contract/time/date.ts', 'tools/browser may use nothing of ours.'],
+  ['tools/verify/verify.ts', 'contract/time/date.ts', 'tools/verify may use only tools/browser.'],
 ] as const)('%s may not use %s, by the table alone', ([from, to, reason]) => {
   expect(whyNot(from, to, table)).toBe(reason);
 });
@@ -131,6 +132,14 @@ test('a comment, a word in quotes and an address on the web are no imports', () 
     export const thing = 1;
   `;
   expect(importsIn('engine/run/loop.ts', code)).toEqual([]);
+});
+
+test('a page of HTML may name a script beside it', async () => {
+  const files = {
+    'apps/omnia/index.html': '<script type="module" src="./page.ts"></script>',
+    'apps/omnia/page.ts': '',
+  };
+  expect((await folders.run(holding({ ...settings, ...files }))).faults).toEqual([]);
 });
 
 test.for<[string, Record<string, string>, string]>([

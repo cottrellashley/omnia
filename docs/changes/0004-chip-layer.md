@@ -11,7 +11,7 @@ The rig needs something to time, and the thread that drives the chip decides eve
 
 ## Build
 
-In `engine/gpu`, which uses nothing else of ours.
+In `engine/gpu`, which uses nothing else of ours. The loop and the choice of thread go in `engine/run` ([D-0007](../decisions/0007-folders-and-threads.md)).
 
 - Asking for a device, with only the core of WebGPU. No optional feature is required. The timer is used where the browser offers it, and its absence is reported.
 - **The device lives in a worker**, and draws to a canvas that the page hands over. The same code can run in the page, chosen by one setting.
