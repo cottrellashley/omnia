@@ -18,6 +18,12 @@ states: [{ state: solid, sample: block:matter/steel/block }]
 evidence: [{ source: block:matter/source/grains-of-mild-steel, sure: measured }]
 
 ---
+material: copper
+names: [{ name: Copper, language: en }]
+states: [{ state: solid, sample: block:matter/copper/block }]
+evidence: [{ source: block:matter/source/patina-of-old-roofs, sure: measured }]
+
+---
 material: water
 names: [{ name: Water, language: en }]
 states:

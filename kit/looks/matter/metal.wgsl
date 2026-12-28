@@ -67,20 +67,25 @@ fn sawn(at: vec3f, out: vec3f, halfway: vec3f, colour: vec3f, pixel: f32) -> Ski
   let step = dot(at, across) + 0.0025 * run * run;
   let side = dot(at, out) * 0.77;
   // Each tooth of the saw has cut a little deeper or less deep than the one before.
-  let teeth = hills(vec3f(run / 47, step / 0.37, side), pixel / 0.37);
-  let lines = hills(vec3f(run / 11 + 5, step / 0.036, side + 3), pixel / 0.036);
-  let hairs = hills(vec3f(run / 1.3 + 9, step / 0.0085, side + 7), pixel / 0.0085);
-  let slope = 0.035 * teeth.y + 0.085 * lines.y + 0.13 * hairs.y;
+  let teeth = hills(vec3f(run / 71, step / 0.29, side), pixel / 0.29);
+  let lines = hills(vec3f(run / 9 + 5, step / 0.036, side + 3), pixel / 0.036);
+  let hairs = hills(vec3f(run / 1.1 + 9, step / 0.0085, side + 7), pixel / 0.0085);
+  let slope = 0.030 * teeth.y + 0.085 * lines.y + 0.13 * hairs.y;
   let leans = clamp(dot(halfway, across) / max(dot(halfway, out), 0.25), -0.75, 0.75);
-  let deep = smoothstep(0.0, 0.8, -lines.w) + 0.4 * smoothstep(0.0, 0.8, -teeth.w);
-  var wash = colour * (1 - 0.34 * deep + 0.14 * hairs.w + 0.12 * lines.w);
+  let deep = smoothstep(0.0, 0.8, -lines.w);
+  var wash = colour * (1 - 0.32 * deep + 0.16 * hairs.w + 0.14 * lines.w + 0.05 * teeth.w);
+  // Along the lines it shines like a mirror. So the lamp lies on them as a band across, and each line ends it elsewhere.
+  let beside = dot(halfway, along) / max(dot(halfway, out), 0.2) + 0.045 * run + 0.10 * lines.w + 0.07 * hairs.w;
+  wash *= 0.74 + 0.56 / (1 + 45 * beside * beside);
   // Where the saw has rubbed it smooth, its grains show.
   if (pixel < 0.007) {
     let grain = mud(TURNED * at / 0.013, pixel / 0.013);
     let told = 1 - smoothstep(0.0025, 0.007, pixel);
     wash *= 1 + told * (0.20 * (grain.z - 0.5) - 0.16 * (1 - smoothstep(0.02, 0.09, grain.x)));
   }
-  return Skin(wash, 0.45 + 0.12 * deep, across * (0.27 * leans + slope) + along * 0.05 * lines.x, 0.90);
+  // An edge that is worn round is dull. It would mirror the lamp too well.
+  let worn = smoothstep(0.995, 0.93, max(far.x, max(far.y, far.z)));
+  return Skin(wash * (1 - 0.40 * worn), 0.42 + 0.10 * deep + 0.18 * worn, across * (0.32 * leans + slope) + along * 0.05 * lines.x, 0.92);
 }
 
 // Rust: a crust of dark scale, and on it loose orange powder. Closer by it is made of round knots of tiny needles.
@@ -375,4 +380,214 @@ fn bare(speck: Speck, plainly: Looked) -> Looked {
   let skin = sawn(at, speck.facing, normalize(speck.eye + speck.lamp), speck.stuff.wash, speck.pixel / speck.each);
   let facing = speck.facing + skin.lean - speck.facing * dot(skin.lean, speck.facing);
   return Looked(skin.wash, skin.rough, toward_eye(facing, speck.eye), 0, skin.metal);
+}
+
+// What the rain of many years has made of a metal: a thin brown skin, and on it a crust of green crystals.
+const CRUST_ENDS = 0.0425;
+const SKIN_ENDS = 0.0467;
+const REDDISH = vec3f(0.70, 0.285, 0.170);
+
+// Where something hard has slid over a metal: a few grooves side by side, one such place to each cell of a frame.
+struct Scrape {
+  way: vec2f,
+  run: f32,
+  // How far it is to the middle of the nearest groove, and to which side. `wide` is how far that one reaches, or less than 0.
+  off: f32,
+  wide: f32,
+}
+
+const SCRAPES = 11.0;
+
+fn scrape_near(place: vec2f) -> Scrape {
+  let cell = floor(place / SCRAPES + 0.5);
+  let some = strewn(vec3i(vec2i(cell), 40961));
+  let angle = mix(2.62, 2.86, some.x);
+  let way = vec2f(cos(angle), sin(angle));
+  let out = place - cell * SCRAPES - 0.5 * (some.yz - 0.5);
+  let run = dot(out, way);
+  let off = out.x * way.y - out.y * way.x + 0.022 * run * run;
+  // It hit hard, and slid on until it no longer touched.
+  let one = 0.105 * smoothstep(2.65, 2.35, run) * pow(saturate((run + 3.1) / 5.4), 0.7);
+  let two = 0.045 * smoothstep(1.55, 1.30, run) * pow(saturate((run + 1.7) / 3.2), 0.7);
+  let three = 0.026 * smoothstep(2.0, 1.8, run) * pow(saturate((run + 2.4) / 4.1), 0.6);
+  var best = Scrape(way, run, off, one);
+  let far = vec3f(abs(off) - one, abs(off - 0.24 - 0.04 * run) - two, abs(off + 0.20 - 0.03 * run) - three);
+  if (two > 0 && far.y < far.x) { best = Scrape(way, run, off - 0.24 - 0.04 * run, two); }
+  if (three > 0 && far.z < min(far.x, far.y)) { best = Scrape(way, run, off + 0.20 - 0.03 * run, three); }
+  // It has pressed now more and now less.
+  let press = hills(vec3f(run / 0.8, 3.1, 9.7), 0.05).w;
+  best.wide *= 0.78 + 0.55 * press;
+  if (best.wide < 0.004) { best.wide = -1; }
+  return best;
+}
+
+struct Worn {
+  // How deep it lies under the highest bits of the crust. At CRUST_ENDS the brown skin begins.
+  low: f32,
+  // How much of the crust is there, from 0 for none to 1.
+  thick: f32,
+  metal: f32,
+}
+
+fn worn_at(place: vec2f, scrape: Scrape, pixel: f32) -> Worn {
+  let broad = hills(vec3f(place / 2.6, 3.3), pixel / 2.6).w;
+  let middling = hills(TURNED * vec3f(place / 0.62, 5.9), pixel / 0.62).w;
+  let lumps = hills_on_hills(TURNED * vec3f(place / 0.17, 8.1), pixel / 0.17, 2, 0.60).w;
+  let plates = mud(TURNED * vec3f(place / 0.44, 2.9), pixel / 0.44);
+  var thick = 0.62 + 0.55 * broad + 0.55 * middling + 0.60 * lumps;
+  // Here and there it has fallen off in plates.
+  thick = saturate(thick - 0.9 * smoothstep(0.93, 0.98, plates.z - 0.45 * broad - 0.40 * middling + 0.12 * lumps));
+  var worn = Worn(0.0445 - 0.0245 * smoothstep(0.0, 0.40, thick) - 0.0020 * lumps, thick, 0);
+  // Beside a groove the crust has burst, and the metal is pushed up.
+  let across = abs(scrape.off) + 0.010 * lumps + 0.006 * middling;
+  let burst = 1.12 * scrape.wide + (0.03 + 0.9 * scrape.wide) * plates.z * plates.z + 0.02 * lumps;
+  if (scrape.wide > 0 && across < burst + 0.02) {
+    let gone = smoothstep(0.02, 0.0, across - burst);
+    worn.low = mix(worn.low, 0.0445, gone);
+    worn.thick *= 1 - gone;
+    let share = across / scrape.wide;
+    // It has jumped as it slid, and has left a wave at each jump.
+    let jumps = 0.020 * sin(TURN * (scrape.run / 0.075 + 2.6 * middling + 0.35 * share)) + 0.10 * lumps;
+    let cut = SKIN_ENDS + scrape.wide * (0.50 + jumps) * (1 - share * share);
+    let burr = SKIN_ENDS - 0.13 * scrape.wide * exp(-pow((share - 1.10) / 0.12, 2.0));
+    worn.metal = smoothstep(1.26, 1.12, share + 0.10 * lumps);
+    worn.low = mix(worn.low, select(burr, cut, share < 1), worn.metal);
+  }
+  return worn;
+}
+
+// A metal that has stood in the rain for long. The green crust has the colour of its wash.
+fn weathered(speck: Speck, plainly: Looked) -> Looked {
+  let stuff = speck.stuff;
+  let at = speck.place / speck.each;
+  let pixel = speck.pixel / speck.each;
+  let eye = speck.eye;
+  let lamp = speck.lamp;
+  let small = speck.radius < 2.5 * speck.each;
+  // What is small is a bit of the crust, with the brown skin on its lower side.
+  let deep = min(lying_in(speck).x, select(1e9, 0.0466, small));
+  let is_skin = deep < 0.003;
+  let halfway = normalize(eye + lamp);
+
+  // The line of sight goes down until it meets the crust, or what is left where that is gone.
+  var place = at.xy;
+  var level = deep;
+  var scrape = scrape_near(place);
+  var worn = Worn(0, 0.8, 0);
+  let whole = select(0.55, 0.85, small);
+  var is_cut = true;
+  if (deep < 0.13 && !small) {
+    worn = worn_at(place, scrape, pixel);
+    if (worn.low > level) {
+      is_cut = false;
+      let slant = -eye.xy / max(eye.z, 0.18);
+      var last = worn.low - level;
+      let step = 0.024;
+      for (var nth = 0; nth < 5; nth += 1) {
+        let there = place + slant * step;
+        let beside = scrape_near(there);
+        let next = worn_at(there, beside, pixel);
+        let over = next.low - level - step;
+        if (over <= 0) {
+          let share = last / max(last - over, 1e-5);
+          place += slant * step * share;
+          level += step * share;
+          scrape = scrape_near(place);
+          worn = Worn(mix(worn.low, next.low, share), mix(worn.thick, next.thick, share), mix(worn.metal, next.metal, share));
+          break;
+        }
+        place = there;
+        level += step;
+        scrape = beside;
+        worn = next;
+        last = over;
+      }
+    }
+  }
+  let spot = vec3f(place, at.z + deep - level);
+
+  let broad = hills(spot / 3.1 + 13, pixel / 3.1);
+  let cloud = hills(spot / 0.62 + 7, pixel / 0.62);
+  let fine = hills_on_hills(TURNED * spot / 0.055, pixel / 0.055, 2, 0.7);
+  var lean = vec3f(0);
+  var wash = stuff.wash;
+  var rough = 0.85;
+  var shine = 0.0;
+  // From close by it is made of tiny crystals.
+  var glint = vec4f(1, 0, 0.5, 1);
+  let near = 1 - smoothstep(0.0025, 0.007, pixel);
+  if (near > 0) { glint = mud(TURNED * spot / 0.012, pixel / 0.012); }
+  let turned = TURN * 5.0 * glint.z;
+  let brown = mix(vec3f(0.020, 0.012, 0.010), vec3f(0.120, 0.042, 0.022), saturate(0.45 + 0.55 * cloud.w + 0.45 * fine.w));
+
+  if (is_cut && deep >= SKIN_ENDS) {
+    let skin = sawn(at, speck.facing, halfway, REDDISH, pixel);
+    wash = skin.wash;
+    rough = skin.rough;
+    lean = skin.lean;
+    shine = skin.metal;
+  } else if ((is_cut && deep >= CRUST_ENDS) || (!is_cut && worn.metal < 0.5 && worn.thick < 0.06)) {
+    // The brown skin.
+    wash = brown;
+    rough = 0.55;
+    lean = 0.12 * fine.xyz * TURNED;
+    if (near > 0) {
+      wash = mix(wash, wash * (0.5 + 2.2 * glint.z * glint.z) + vec3f(0.05, 0.004, 0.002) * smoothstep(0.7, 1.0, glint.z), near);
+      lean += near * 0.5 * vec3f(cos(turned), sin(turned), 0);
+      rough = mix(rough, 0.36, near);
+    }
+  } else if (worn.metal < 0.5) {
+    // The crust. Where it is thin the brown shines through, and where it is thick it is a pale powder.
+    let thick = select(worn.thick, whole, is_cut) + 0.12 * fine.w;
+    let hue = 0.5 + 0.7 * broad.w + 0.3 * cloud.w;
+    let green = mix(stuff.wash * vec3f(0.95, 1.0, 0.72), stuff.wash * vec3f(0.80, 1.0, 1.10), saturate(hue)) * (1 + 0.28 * fine.w);
+    wash = mix(brown, green * vec3f(0.42, 0.50, 0.44) + vec3f(0.012, 0.004, 0), smoothstep(0.02, 0.30, thick));
+    wash = mix(wash, green, smoothstep(0.22, 0.62, thick));
+    wash = mix(wash, green * 1.15 + vec3f(0.19, 0.22, 0.19), smoothstep(0.62, 1.08, thick));
+    // The rain has run down over it, and has left pale lime and dark soot.
+    let runs = hills(vec3f(place.x / 0.30, place.y / 6.0, 2.7), pixel / 0.30).w;
+    wash = mix(wash, vec3f(0.50, 0.60, 0.55), 0.50 * smoothstep(0.10, 0.70, runs + 0.15 * fine.w));
+    wash *= 1 - 0.50 * smoothstep(0.10, 0.70, -runs + 0.4 * cloud.w);
+    lean = 0.09 * fine.xyz * TURNED;
+    if (near > 0) {
+      wash *= 1 + near * (0.75 * (glint.z - 0.45) - 0.35 * smoothstep(0.10, 0.0, glint.x));
+      lean += near * 0.42 * vec3f(cos(turned), sin(turned), 0);
+      rough = mix(rough, 0.55, near);
+    }
+  } else {
+    // Bare metal at the bottom of a groove, with fine lines along it.
+    let lines = hills(vec3f(scrape.run / 1.9, scrape.off / 0.020, 1.1), pixel / 0.020);
+    let hairs = hills(vec3f(scrape.run / 0.6, scrape.off / 0.0052, 6.1), pixel / 0.0052);
+    let across = vec3f(scrape.way.y, -scrape.way.x, 0);
+    let leans = clamp(dot(halfway, across) / max(halfway.z, 0.25), -0.8, 0.8);
+    wash = REDDISH * (1.15 + 0.36 * lines.w + 0.20 * hairs.w);
+    lean = across * (0.30 * leans + 0.16 * lines.y + 0.14 * hairs.y);
+    rough = 0.44;
+    shine = 0.94;
+  }
+
+  if (is_skin && !small) {
+    let aside = max(0.004, 1.2 * pixel);
+    let right = worn_at(place + vec2f(aside, 0), scrape_near(place + vec2f(aside, 0)), pixel).low;
+    let up = worn_at(place + vec2f(0, aside), scrape_near(place + vec2f(0, aside)), pixel).low;
+    lean += clamp(vec3f(right - worn.low, up - worn.low, 0) / aside, vec3f(-3), vec3f(3));
+    // What stands higher keeps the lamp from what lies behind it.
+    let toward = lamp.xy / max(lamp.z, 0.14);
+    var open = 1.0;
+    for (var nth = 1; nth < 4; nth += 1) {
+      let rises = 0.011 * f32(nth * nth);
+      if (rises > level) { break; }
+      let there = place + toward * rises;
+      let over = worn_at(there, scrape_near(there), pixel).low - (level - rises);
+      open = min(open, smoothstep(-0.012, 0.004, over));
+    }
+    wash *= mix(1.0, mix(0.35, 1.0, open), select(1.0, 0.5, shine > 0));
+  } else if (small) {
+    let lumps = hills_on_hills(spot / 0.11 + 3, pixel / 0.11, 2, 0.45);
+    lean += 0.30 * lumps.xyz;
+  }
+
+  let told = 1 - 0.6 * picture.kept;
+  let facing = speck.facing + lean - speck.facing * dot(lean, speck.facing);
+  return Looked(clamp(mix(stuff.wash, wash, told), vec3f(0.002), vec3f(0.98)), clamp(rough, 0.05, 1.0), toward_eye(facing, eye), 0, shine * told);
 }

@@ -32,6 +32,7 @@ const LOOKS = [
   'painted',
   'bare',
   'rusted',
+  'weathered',
 ] as const;
 
 /** The number that shaders know a look by. One that the kit does not have shows as the plain one. */
