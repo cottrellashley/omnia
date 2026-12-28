@@ -19,7 +19,10 @@ export interface Thing {
   readonly frame: OwnFrame;
   /** What it is made of, wherever none of its parts says otherwise. */
   readonly material?: string;
-  /** What somebody who has chosen it goes on with when it ends. Without this, they go on with its parent. */
+  /**
+   * What it turned into when it ended. From then on, a view of it shows that in its place. Without this, the view stays
+   * where the thing was, and shows what lies round it.
+   */
   readonly becomes?: Id;
   readonly rank: number;
   /** What it changes in its parent, or in another thing in the same parent. */

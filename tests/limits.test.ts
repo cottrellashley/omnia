@@ -43,6 +43,11 @@ test('the marks of fast time are the same as shares and as cycles', () => {
   }
 });
 
+test('the join between the stars and the ground is the same as a width and as a disc', () => {
+  const { atRadii, discPixels, highPixels } = pictures.groundJoin;
+  expect((2 * highPixels) / discPixels).toBe(atRadii);
+});
+
 test('a number that stands on the page of limits and on the page of gates is the same on both', () => {
   const { jump, pin, light, strokes, sameView, stretch } = pictures;
   const { journeys, lostDevice } = time;

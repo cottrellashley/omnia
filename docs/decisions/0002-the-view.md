@@ -1,7 +1,7 @@
 # D-0002: What a view holds, and the frame its angles are measured in
 
 - Date: 28 December 2026
-- Status: accepted. Three parts are assumed until the owner confirms them (see D-0013, questions 3, 4 and 5)
+- Status: accepted. Three parts are assumed until the owner confirms them (see D-0013, questions 3, 4 and 5). [D-0040](0040-what-is-in-front-and-what-stands-in.md) restates the first three rules of the frames
 - Decided by: the designer
 - Raised by: review, blocking fix 1 (all three reviewers)
 

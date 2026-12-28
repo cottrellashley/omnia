@@ -113,7 +113,7 @@ So the outside that a parent holds must carry the first pictures of a thing just
 | Strokes, through a zoom and a change of band | Stray 0.5 pixel or less for 95% of cases. None jumps more than 1 pixel without a cause |
 | The same settled view, twice on one stack | At least 99.9% of pixels within one step in 8 bits |
 | A tile counts as a true picture | Up to four times its own size |
-| The join between the stars and the ground | Where the body's disc is 32 pixels across |
+| The join between the stars and the ground | At a width of 45 radii of the body. Its disc is then 32 pixels across in a picture 720 pixels high |
 | Names drawn by the page in milestone 1 | At most 40 |
 
 ## Still to be given a limit

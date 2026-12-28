@@ -12,7 +12,10 @@ import { type Pace, STILL } from './time/pace.ts';
 export interface View {
   /** The release that the view was made in. */
   readonly release: string;
-  /** The one thing that the view is about. */
+  /**
+   * The one thing that the view is about. It never changes with the date. Decision note D-0040 says what stands in for
+   * it while it is not there.
+   */
   readonly chosen: Id;
   readonly pin: Pin;
   readonly angles: Angles;
@@ -55,6 +58,9 @@ export type Frame = 'stars' | 'ground' | 'sample';
  * A pair is the side that the middle is seen from. The eye looks from that longitude and latitude straight at the
  * middle, and the top of the picture lies the way that latitude grows along that longitude. So the ground pair is the
  * place under the middle of the picture, and it stays that place where the fixed tilt tips the eye over.
+ *
+ * Where the pin follows the body of a thing on the ground, its own place lies under the middle instead, and the ground
+ * pair waits. Where the ground is in front and has no pair, the pair follows from that of the stars at the date.
  *
  * Both are measured along the axes of the chosen thing, or of the body that it lies on: the stars' pair along those that
  * keep still, and the ground pair along those that turn. Where the pin rides a plate, the eye goes with it.

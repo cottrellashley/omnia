@@ -183,7 +183,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
     'A tile counts as a true picture': ['pictures.stretch', { 'Up to # times its own size': 'upToTimes' }],
     'The join between the stars and the ground': [
       'pictures.groundJoin',
-      { 'disc is # pixels across': 'discPixels' },
+      {
+        'At a width of # radii of the body': 'atRadii',
+        'disc is then # pixels across in a picture # pixels high': ['discPixels', 'highPixels'],
+      },
     ],
     'Names drawn by the page in milestone 1': ['pictures.names', { 'At most #': 'atMost' }],
   },

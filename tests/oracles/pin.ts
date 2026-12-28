@@ -1,11 +1,12 @@
 import type { Id } from '../../contract/names.ts';
 import type { Plate } from '../../contract/parts.ts';
-import type { Lean, Pair, Place } from '../../contract/places.ts';
-import type { Thing } from '../../contract/things.ts';
+import type { Lean, Pair } from '../../contract/places.ts';
 import type { ExactDate, Span } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
-import { isDuring } from './exists.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
+import { aboutAt } from './about.ts';
+import { type Ground, groundUnder, type PlaceOnGround, placeOnGround, thingIn } from './ground.ts';
 import {
   divide,
   exactly,
@@ -39,7 +40,8 @@ import {
 /*
  * Where things are and what the eye sees of them, in metres. Each step is a sentence of `contract/places.ts` or of
  * `contract/view.ts`. Every place and every direction is measured from the middle of the root of the tree and along its
- * axes. Whether a thing is there at the date at all is asked in `exists.ts`.
+ * axes. A place holds on every date, whether the thing is there or not. What a view is about while its chosen thing is
+ * not there is asked in `about.ts`.
  */
 
 /** Where the middle of a thing is. */
@@ -77,57 +79,62 @@ function turnOf(world: World, body: Id, date: ExactDate): Fraction {
   return turn ? turnsSince(turn.zero, date, turn.period) : NOTHING;
 }
 
-/** Whose ground is meant where something lies on a thing: its own, or that of the body under it. */
-export function bodyUnder(world: World, id: Id): Id {
-  const { place, parent } = thingIn(world, id);
-  const isInSpace = !isOnGround(world, id);
-  if (isInSpace && world.parts.some(({ kind, of }) => kind === 'body' && of === id)) return id;
-  if (parent === undefined || (isInSpace && place)) throw new Error(`"${id}" has no ground.`);
-  return bodyUnder(world, parent);
-}
-
-/** Whether a thing lies on the ground of another. One without a place of its own lies where its parent does. */
-function isOnGround(world: World, id: Id): boolean {
-  const { place, parent } = thingIn(world, id);
-  if (place) return 'ground' in place;
-  return parent !== undefined && isOnGround(world, parent);
-}
-
-type PlaceOnGround = Extract<Place, { ground: Pair }> & {
-  /** The date on which it lay there, on its plate. Without one, it lay there when the plate had turned by 0. */
-  readonly on?: ExactDate;
-};
+/** A place on the ground, with the date on which it lay there on its plate. Without a date, the plate had turned by 0. */
+type PlaceThen = PlaceOnGround & { readonly on?: ExactDate };
 
 /** Where a place on the ground is. */
-export function onGround(world: World, id: Id, place: PlaceOnGround, date: ExactDate): Vector {
-  const body = bodyUnder(world, id);
+export function onGround(world: World, id: Id, place: PlaceThen, date: ExactDate): Vector {
+  const { body, radius } = groundUnder(world, id, date) ?? noGround(id);
   const way = along(groundAxes(world, body, date), wayTo(sideOf(world, body, place, date)));
-  const height = metres(radiusOf(world, body, date)) + metres(place.height ?? 0);
-  return add(middleOf(world, body, date), scaled(way, height));
+  return add(middleOf(world, body, date), scaled(way, metres(radius) + metres(place.height ?? 0)));
+}
+
+/** The ground that lies under a view at its date: whose it is, and how large that body is. In space there is none. */
+export function groundOf(world: World, { chosen, date }: View): Ground | undefined {
+  return groundUnder(world, aboutAt(world, chosen, date).about, date);
+}
+
+/** Which frame is in front. It follows from what is chosen, the date and the width, and from nothing of the window. */
+export function frameOf(world: World, view: View): 'stars' | 'ground' {
+  const { radius = 0 } = groundOf(world, view) ?? {};
+  return view.width < limits.pictures.groundJoin.atRadii * radius ? 'ground' : 'stars';
 }
 
 /** Where the pin of a view is. */
 export function pinOf(world: World, view: View): Vector {
-  const { chosen, pin, date } = view;
-  if (pin.follows === 'body') return middleOf(world, chosen, date);
-  return onGround(world, chosen, placeIn(view), date);
-}
-
-/** The place that a view names on the ground, with the plate that it rides. */
-function placeIn({ pin, angles }: View): PlaceOnGround {
+  const { chosen, pin, angles, date } = view;
+  const { about } = aboutAt(world, chosen, date);
+  if (pin.follows === 'body' || about !== chosen || !groundOf(world, view))
+    return middleOf(world, about, date);
   if (!angles.ground) throw new Error('This view has no pair for the ground.');
-  return { ground: angles.ground, ...pin.rides };
+  return onGround(world, chosen, { ground: angles.ground, ...pin.rides }, date);
 }
 
 /**
- * Which way right and up in the picture lie, and which way the eye is, once the chosen thing is in front and as long as
- * nothing tilts the eye.
+ * Which way right and up in the picture lie, and which way the eye is, once the middle of the picture has come to the
+ * pin and as long as nothing tilts the eye.
  */
 export function eyeOf(world: World, view: View, frame: 'stars' | 'ground'): Axes {
   const { chosen, angles, date } = view;
+  // The axes of the chosen thing keep still on every date, so what stands in for it is seen from the same side.
   if (frame === 'stars') return lookingFrom(starAxes(world, chosen), side(angles.stars));
-  const body = bodyUnder(world, chosen);
-  return lookingFrom(groundAxes(world, body, date), sideOf(world, body, placeIn(view), date));
+  const { body } = groundOf(world, view) ?? noGround(chosen);
+  return lookingFrom(groundAxes(world, body, date), sideUnder(world, view, body));
+}
+
+/** The place of a body that lies under the middle of the picture. The eye stands straight above it. */
+function sideUnder(world: World, view: View, body: Id): Side {
+  const { chosen, pin, angles, date } = view;
+  const { about } = aboutAt(world, chosen, date);
+  const isItself = about === chosen;
+  const own = pin.follows === 'body' || !isItself ? placeOnGround(world, about) : undefined;
+  if (own) return sideOf(world, body, own, date);
+  if (angles.ground) return sideOf(world, body, { ground: angles.ground, ...(isItself && pin.rides) }, date);
+  return sideFrom(groundAxes(world, body, date), eyeOf(world, view, 'stars'));
+}
+
+function noGround(id: Id): never {
+  throw new Error(`"${id}" has no ground at this date.`);
 }
 
 /** Right, up and the way to the eye, for an eye on one side of the middle. Up is the way that the latitude grows. */
@@ -189,17 +196,34 @@ function wayTo([longitude, latitude]: Side): Vector {
 }
 
 /** The longitude and the latitude of a place on the ground at a date. Its plate may have carried it since. */
-function sideOf(world: World, body: Id, { ground, plate: name, on }: PlaceOnGround, date: ExactDate): Side {
+function sideOf(world: World, body: Id, { ground, plate: name, on }: PlaceThen, date: ExactDate): Side {
   if (name === undefined) return side(ground);
   const plate = plateIn(world, body, name);
   const by = minus(turnOfPlate(plate, date), on ? turnOfPlate(plate, on) : NOTHING);
   if (by.over === 0n) return side(ground);
-  const [x, y, z] = turned(wayTo(side(ground)), wayTo(side(plate.pole)), by);
-  const level = root(multiply(x, x) + multiply(y, y));
-  const latitude = { sine: z, cosine: level };
+  const way = turned(wayTo(side(ground)), wayTo(side(plate.pole)), by);
   // At a pole every longitude is the same place, and 0 serves for all of them.
-  if (level === 0n) return [{ sine: 0n, cosine: ONE }, latitude];
-  return [{ sine: divide(y, level), cosine: divide(x, level) }, latitude];
+  return sideAlong(way, UPRIGHT[0]);
+}
+
+/** From which side of a body an eye looks. Right over a pole, the top of the picture gives the longitude. */
+function sideFrom([x, y, z]: Axes, [, up, toEye]: Axes): Side {
+  const counted = (way: Vector): Vector => [dot(way, x), dot(way, y), dot(way, z)];
+  const way = counted(toEye);
+  const top = counted(up);
+  return sideAlong(way, way[2] > 0n ? subtract([0n, 0n, 0n], top) : top);
+}
+
+/** The longitude and the latitude of a direction. At a pole the longitude is that of another direction. */
+function sideAlong([x, y, z]: Vector, atPole: Vector): Side {
+  const level = root(multiply(x, x) + multiply(y, y));
+  const isPole = level < ONE / 10n ** 30n;
+  const [far, wide] = isPole ? atPole : [x, y];
+  const length = root(multiply(far, far) + multiply(wide, wide));
+  return [
+    { sine: divide(wide, length), cosine: divide(far, length) },
+    { sine: z, cosine: level },
+  ];
 }
 
 /** How far a plate has turned at a date, in whole turns. Between two dates it turns at one speed, and elsewhere it rests. */
@@ -222,17 +246,6 @@ function leaned(axes: Axes, lean?: Lean): Axes {
   return [turned(x, about, by), turned(y, about, by), turned(up, about, by)];
 }
 
-/** The radius of a body at a date: that of the phase it is in. */
-export function radiusOf(world: World, body: Id, date: ExactDate): number {
-  const phases = world.parts.flatMap((part) => {
-    const isThere = part.of === body && (!part.life || isDuring(part.life, date));
-    return isThere && part.kind === 'body' ? part.phases : [];
-  });
-  const phase = phases.findLast((phase) => !phase.date || inOne(phase.date.date) <= inOne(date));
-  if (!phase) throw new Error(`"${body}" has no radius at this date.`);
-  return phase.radius;
-}
-
 /** How often something has gone round since it was at its zero. */
 function turnsSince(zero: ExactDate, date: ExactDate, period: Span): Fraction {
   return { over: inOne(date) - inOne(zero), under: inOne(period) };
@@ -244,12 +257,6 @@ function inTurns(degrees: number): Fraction {
 
 function metres(length: number): Precise {
   return precise(exactly(length));
-}
-
-function thingIn({ things }: World, id: Id): Thing {
-  const thing = things.find((thing) => thing.id === id);
-  if (!thing) throw new Error(`This world holds no "${id}".`);
-  return thing;
 }
 
 function plateIn({ parts }: World, body: Id, name: string): Plate {

@@ -147,6 +147,17 @@ describe.for(WORLDS)('tiny world %s', (name) => {
     const [across, high] = [1280 / 720 / 2, 1 / 2];
     expect(now).toEqual(inShort(tilesSeen(above([50, 20], across, high), 3)));
   });
+
+  test('needs a tile only where it lies over the ground that the map is of', () => {
+    const needsTiles = (chosen: string) => {
+      return tilesFor(world, { ...firstView, chosen, width: radius }, windowOf(1), map).length > 0;
+    };
+    const [system, moon, town] = {
+      one: ['block:one/system', 'block:one/moon', 'block:one/town'],
+      two: ['block:two/δίδυμοι', 'block:two/하나', 'block:two/เมือง'],
+    }[name] as [string, string, string];
+    expect([map.of, system, moon, town].map(needsTiles)).toEqual([true, false, false, true]);
+  });
 });
 
 function windowOf(share: number): Window {

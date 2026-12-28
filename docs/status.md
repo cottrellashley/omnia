@@ -13,7 +13,7 @@ Last updated: 28 December 2026.
 | The one command | Built. It checks the style, the types, the folder lines, the two scans, the limits, the gates and the links, runs every test, and draws pictures on a software chip |
 | Measured numbers | None. Every limit in [limits.md](limits.md) is a proposal |
 | The contract | Version 0 is written: exact time, the records of a recipe, the view and its link, the tiles of a globe, the header of a page, and an entry of the directory. It stays at version 0 until milestone 1 ends |
-| The oracles | All four are written, in `tests/oracles`: what exists at a date, the pin, cover, and the tiles of a view |
+| The oracles | Five are written, in `tests/oracles`: what exists at a date, what a view is about at a date, the pin and the eye, cover, and the tiles of a view |
 | The chip layer | Built, in `engine/gpu` and `engine/run`: the device and what happens when it is lost, pools, passes with their timers, and a worker or the page to draw from. It has run on a software chip only |
 | The tiny worlds | The first records of both are written, in `tests/worlds`, and pass the check. The second has no body with rings yet, because rings are a swarm, and that kind cannot be used yet. The plan wants the second written by somebody who does not build the engine. These records of it are by the agent that built change 0003, so that is still owed |
 
@@ -58,6 +58,7 @@ One line for each change, newest first. The agent that does a change adds its li
 
 | Date | Change | What happened |
 |---|---|---|
+| 28 December 2026 | Four faults, before change 0009 | Which frame is in front no longer depends on the window. The eye stands straight above a chosen town. A view without a pair for the ground has an answer. What is chosen never changes with the date, and a fifth oracle says what stands in for it. Decision note [D-0040](decisions/0040-what-is-in-front-and-what-stands-in.md). Question 11 has a new wording |
 | 28 December 2026 | Two faults, before change 0008 | The plan was searched for faults, and two were shown with numbers. Dates now reach the chip as notches, and a page of the directory is found by its address. Decision note [D-0022](decisions/0022-notches-and-addresses.md) |
 | 28 December 2026 | [0004](changes/0004-chip-layer.md) | The chip layer, and the first picture: one lit ball. It is the same to the last bit from a worker and from the page, in two launches, and after the chip was lost. The one command draws it in one pinned version of Chrome. Decision note [D-0018](decisions/0018-the-chip-layer.md) gives the browser, its flags and the rules of the layer |
 | 28 December 2026 | [0003](changes/0003-contract-and-oracles.md) | The contract at version 0, with 115 bad examples that each get a plain message on the right line. Four oracles, which agree with cases worked by hand. The first records of two tiny worlds. 10,000 random views go to a link and back unchanged. Decision note [D-0016](decisions/0016-how-a-recipe-is-written.md) says how a recipe is written and refused, and [D-0017](decisions/0017-places-up-and-tiles.md) how places are measured, which way is up, and how a globe is cut. Question 26 is new |
