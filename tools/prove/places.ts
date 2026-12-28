@@ -103,13 +103,14 @@ export function partOf(plan: Plan, other: Plan, which: 'in both' | 'here alone')
 
 /** A plan with all that is there in another one as well. */
 export function together(plan: Plan, more: Plan): Plan {
+  const rings = [...(plan.rings ?? []), ...(more.rings ?? [])];
   return {
     ...plan,
     things: [...plan.things, ...more.things],
     orbits: [...plan.orbits, ...more.orbits],
     lamps: [...plan.lamps, ...more.lamps],
     shadows: [...plan.shadows, ...more.shadows],
-    rings: [...(plan.rings ?? []), ...(more.rings ?? [])],
+    ...(rings.length > 0 && { rings }),
     globes: [...plan.globes, ...more.globes],
     points: [...plan.points, ...more.points],
   };
