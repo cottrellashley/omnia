@@ -2,7 +2,6 @@ import type { Id } from '../../contract/names.ts';
 import type { PageLink, PageName } from '../../contract/pages.ts';
 import { levelFor, pixelAt, type Tile } from '../../contract/tiles.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
-import type { Pace } from '../../contract/time/pace.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
 import type {
@@ -19,7 +18,7 @@ import type {
 import { NOTHING, pagesOf, shownAt } from './cuts.ts';
 import { type Directory, directoryOf, quarterOf, type Said, type Says } from './entries.ts';
 import { type GroundTurned, type LayerShown, layerSeen, layersShown } from './layers.ts';
-import { atLevelInTime, LINE, levelInTime } from './pace.ts';
+import { atLevelInTime, type LayerSaid, levelsInTime } from './pace.ts';
 import { type Halves, halvesOf } from './shares.ts';
 import { tilesIn } from './tiles.ts';
 
@@ -52,15 +51,25 @@ export interface GlobesRead {
 interface Picture {
   readonly known: Known;
   readonly date: ExactDate;
-  readonly pace: Pace;
-  /** How many pictures are shown in a second. */
-  readonly pictures: number;
   readonly halves: Halves;
   /** How large a pixel is at which colour is worked, in widths. */
   readonly pixel: number;
-  /** How many bytes the line brings in a second for one layer. All the layers in the picture share it. */
-  readonly line: number;
   readonly asked: Asked;
+}
+
+/** A globe with the tiles that the picture shows of it, before it is known at which level in time they are read. */
+interface GlobeFound {
+  readonly ball: BallSeen;
+  readonly layers: readonly LayerFound[];
+  readonly directories: readonly Directory[];
+}
+
+/** The tiles of a layer that a picture shows, with what the directory says of each. */
+interface LayerFound {
+  readonly shown: LayerShown;
+  readonly says: Says;
+  readonly level: number;
+  readonly tiles: readonly { readonly tile: Tile; readonly said: Said }[];
 }
 
 /** Plans the globes of a picture from the tiles of the layers that a view shows on them. One without a map stays a ball. */
@@ -73,14 +82,15 @@ export function globesRead(known: Known, view: View, window: Window, balls: read
   const picture: Picture = {
     known,
     date: view.date,
-    pace: view.pace,
-    pictures: quality.pictures,
     halves: halvesOf(window),
     pixel: 1 / Math.min(quality.across, quality.down),
-    line: LINE / mapped.reduce((count, { layers }) => count + layers.length, 0),
     asked,
   };
-  const read = mapped.map(({ ball, layers }) => globeRead(picture, ball, layers));
+  const found = mapped.map(({ ball, layers }) => globeFound(picture, ball, layers));
+  const all = found.flatMap(({ layers }) => layers);
+  const levels = levelsInTime(all.map(saidOfLayer), view.date, view.pace, quality.pictures);
+  const halvedOf = new Map(all.map((layer, at) => [layer, levels[at] ?? 0]));
+  const read = found.map((globe) => globeRead(picture, globe, halvedOf));
   const directories = read.flatMap((globe) => globe.directories);
   return {
     globes: new Map(read.map((one) => [one.globe.of, one])),
@@ -92,21 +102,43 @@ export function globesRead(known: Known, view: View, window: Window, balls: read
   };
 }
 
-function globeRead(picture: Picture, ball: BallSeen, layers: readonly LayerShown[]): GlobeRead {
-  const { outside, gone, at, radius, axes } = ball;
+function globeFound(picture: Picture, ball: BallSeen, layers: readonly LayerShown[]): GlobeFound {
+  const { outside, radius } = ball;
   const directories = new Map(
     outside.maps.map(({ name }) => [name, directoryOf(picture.known, outside.id, name)]),
   );
   const tilesOf = searchOn(ball, picture.halves);
-  const drawn = layers.flatMap((shown) => {
-    const { map, layer, plate } = shown;
+  const closest = levelFor(radius, picture.pixel);
+  const found = layers.flatMap((shown): LayerFound[] => {
+    const { map, layer, plate, axes } = shown;
     const says = directories.get(map.name)?.tilesOf(layer.name, plate);
-    return says ? layerRead(picture, radius, shown, says, tilesOf) : [];
+    if (!says) return [];
+    // A map has no tiles that are finer than its data.
+    const level = Math.min(closest, map.finest);
+    return [
+      { shown, says, level, tiles: tilesOf(axes, level).map((tile) => ({ tile, said: says.ask(tile) })) },
+    ];
   });
+  return { ball, layers: found, directories: [...directories.values()] };
+}
+
+/** What the directory says of the tiles of a layer, as far as it is held. */
+function saidOfLayer({ tiles }: LayerFound): LayerSaid {
+  return tiles.flatMap(({ said: { missing, of } }) => (missing.length === 0 && of ? [of.entries] : []));
+}
+
+/** Plans a globe, with each of its layers read at its level in time. */
+function globeRead(
+  picture: Picture,
+  { ball, layers, directories }: GlobeFound,
+  halvedOf: ReadonlyMap<LayerFound, number>,
+): GlobeRead {
+  const { outside, gone, at, radius, axes } = ball;
+  const drawn = layers.flatMap((found) => layerRead(picture, radius, found, halvedOf.get(found) ?? 0));
   return {
     globe: { of: outside.id, gone, at, radius, axes, layers: drawn },
     isWhole: drawn.every(({ tiles }) => tiles.every(({ shown }) => shown)),
-    directories: [...directories.values()],
+    directories,
   };
 }
 
@@ -127,21 +159,13 @@ function searchOn({ at, radius }: BallSeen, halves: Halves): Search {
 
 /** Plans one layer of a globe. Where the picture shows nothing of it, there is none. */
 function layerRead(
-  { date, pace, pictures, pixel, line, asked }: Picture,
+  { date, pixel, asked }: Picture,
   radius: number,
-  shown: LayerShown,
-  says: Says,
-  tilesOf: Search,
+  { shown, says, level, tiles }: LayerFound,
+  halved: number,
 ): readonly TiledLayer[] {
-  // A map has no tiles that are finer than its data.
-  const level = Math.min(levelFor(radius, pixel), shown.map.finest);
   const stretched = pixelAt(radius, level) / pixel;
   const counts = countsFor(level, stretched);
-  const tiles = tilesOf(shown.axes, level).map((tile) => ({ tile, said: says.ask(tile) }));
-  const speaking = tiles.flatMap(({ said: { missing, of } }) => {
-    return missing.length === 0 && of ? [of.entries] : [];
-  });
-  const halved = levelInTime(speaking, date, pace, pictures, line);
   const seen = tiles.flatMap(({ tile, said }) => {
     const parent = counts < 1 ? quarterOf(tile) : undefined;
     const behind = parent && asked.read(says.ask(parent), halved, date);

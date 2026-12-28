@@ -1,4 +1,3 @@
-import type { TileEntry } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
 import { levelFor, type Tile } from '../../contract/tiles.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
@@ -11,7 +10,7 @@ import { type Hand, turnBy } from './hand.ts';
 import { type LayerShown, layersShown } from './layers.ts';
 import { zoomTo } from './moves.ts';
 import { nextTiles, type Picture, STEP } from './order.ts';
-import { atLevelInTime, LINE, levelInTime } from './pace.ts';
+import { atLevelInTime, type LayerSaid, levelsInTime } from './pace.ts';
 import { outlookOf } from './plan.ts';
 import { halvesOf } from './shares.ts';
 import { tilesDownTo } from './tiles.ts';
@@ -128,9 +127,7 @@ function outlooksOn(known: Known, window: Window): (view: View) => Outlook {
     const { date, pace } = view;
     const { balls, needs } = outlookOf(known, view, window);
     const grounds = balls.map((ball) => ({ ball, shown: layersShown(ball, view) }));
-    const line = LINE / grounds.reduce((count, { shown }) => count + shown.length, 0);
-    const isStill = pace.days === 0 && pace.nanoseconds === 0;
-    const sheets = grounds.flatMap(({ ball: { outside, at, radius }, shown }) => {
+    const read = grounds.flatMap(({ ball: { outside, at, radius }, shown }) => {
       const layers = shown.map((one) => ({ axes: one.axes, layer: layerRead(outside.id, one) }));
       const closest = levelFor(radius, pixel);
       // What lies on the same axes shares the search.
@@ -139,20 +136,29 @@ function outlooksOn(known: Known, window: Window): (view: View) => Outlook {
         const mayHavePages = (tile: Tile) => speaking.some((says) => mayBeCut(says.look(tile)));
         return levelsFrom((level) => tilesDownTo({ axes, at, radius, halves }, level, mayHavePages));
       });
-      return layers.map(({ axes, layer }): Sheet => {
-        const level = Math.min(closest, layer.map.finest);
-        const tilesAt = searchOn(axes);
-        const halved = () => {
-          if (isStill) return 0;
-          if (layer.halved !== undefined) return layer.halved;
-          const entries = entriesOf(layer.says, tilesAt(level));
-          const found = levelInTime(entries, date, pace, pictures, line);
-          // A picture that shows nothing of a layer cannot say how it is read in the others.
-          if (entries.length > 0) layer.halved = found;
-          return found;
-        };
-        return { layer, level, tilesAt, date, halved };
+      return layers.map(({ axes, layer }) => {
+        return { layer, level: Math.min(closest, layer.map.finest), tilesAt: searchOn(axes) };
       });
+    });
+    const isStill = pace.days === 0 && pace.nanoseconds === 0;
+    /** The levels in time of all layers of this picture. A layer that has its level already keeps that. */
+    let levels: readonly number[] | undefined;
+    const findLevels = () => {
+      const said = read.map(({ layer: { says }, level, tilesAt }) => entriesOf(says, tilesAt(level)));
+      const found = levelsInTime(said, date, pace, pictures);
+      for (const [place, { layer }] of read.entries()) {
+        // A picture that shows nothing of a layer cannot say how it is read in the others.
+        if (said[place]?.length) layer.halved ??= found[place] ?? 0;
+      }
+      return found;
+    };
+    const sheets = read.map(({ layer, level, tilesAt }, place): Sheet => {
+      const halved = () => {
+        if (isStill) return 0;
+        if (layer.halved === undefined) levels ??= findLevels();
+        return layer.halved ?? levels?.[place] ?? 0;
+      };
+      return { layer, level, tilesAt, date, halved };
     });
     return { needs, sheets };
   });
@@ -164,7 +170,7 @@ function mayBeCut({ missing, of }: Said): boolean {
 }
 
 /** What the directory says of some tiles, as far as it is held. */
-function entriesOf(says: Says, tiles: readonly Tile[]): readonly (readonly TileEntry[])[] {
+function entriesOf(says: Says, tiles: readonly Tile[]): LayerSaid {
   return tiles.flatMap((tile) => {
     const { missing, of } = says.look(tile);
     return missing.length === 0 && of ? [of.entries] : [];
