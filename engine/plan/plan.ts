@@ -588,7 +588,8 @@ export interface CloudSeen extends Part {
 
 /**
  * What a picture shows of the gas in a web. No eye could see it beside the galaxies, so it is drawn as bright as looks well,
- * whatever light it gives. `glows` is the share of that which the picture shows, from 0 to 1.
+ * whatever light it gives. `glows` is the share of that which the picture shows, from 0 to 1. Where that is 0, a plan names
+ * the gas all the same: the chip takes a while to make the threads of a web ready, and begins with that ahead of time.
  */
 export interface GasSeen {
   readonly focus: Focus;

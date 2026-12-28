@@ -179,7 +179,11 @@ fn meets(thing: Thing, way: vec3f, near: f32, far: f32) -> vec4f {
       much = fullness(matter, dot(within, within) / (matter.radius * matter.radius)) * (far - near) / matter.radius;
     }
     if (much <= 0) { continue; }
-    if (matter.brightest > 0) { much *= too_faint(matter, away / matter.radius); }
+    if (matter.brightest > 0) {
+      much *= too_faint(matter, away / matter.radius);
+    } else if (matter.sort == 1) {
+      much *= clear_of_eye(away / (matter.high * matter.radius));
+    }
     // The more it is torn, the more its thick places outweigh the thin ones. The last term keeps the sum of all as it is.
     if (matter.torn > 0) {
       much *= exp(matter.torn * dot(matter.pattern, pattern.each) - 0.5 * matter.torn * matter.torn * pattern.stray);
@@ -233,6 +237,13 @@ fn fullness(matter: Matter, square: f32) -> f32 {
   let share = out * (1 + matter.core) / whole;
   return matter.all * (1 - share * share) / (out * whole * whole * whole);
 }
+
+// The share that shows of the gas and dust of a disc, `away` heights of the disc from the eye. What lies all round an eye
+// within a disc would be a fog over the whole sky, and it would light up and go out whenever an arm came by.
+fn clear_of_eye(away: f32) -> f32 {
+  return 1 - exp(-away * away / (CLEAR * CLEAR));
+}
+const CLEAR = 2.5;
 
 fn too_faint(matter: Matter, away: f32) -> f32 {
   let needed = max(1.45 * away * away / matter.brightest, 1e-30);

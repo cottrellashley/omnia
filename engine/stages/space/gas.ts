@@ -27,13 +27,18 @@ const TORN = 6;
 /** What the chip needs to draw the gas between the galaxies of a web. */
 export class Gases {
   readonly #room = roomFor(ROOM.gases * BYTES);
+  /** How many of them the picture shows. */
   count = 0;
+  /** Whether the plan holds the gas of any web, though the picture may show none of it. */
+  isNear = false;
 
   /** Writes the gas of all webs in the place of the last ones. */
   take(strewn: readonly Strewn[], sight: Sight): void {
     this.count = 0;
+    this.isNear = false;
     for (const thing of strewn) {
       for (const cloud of thing.clouds) {
+        this.isNear ||= cloud.web !== undefined;
         const bright = (cloud.web?.glows ?? 0) * cloud.there * thing.strength;
         if (bright === 0) continue;
         this.#write(this.count, thing, cloud, bright, sight);
