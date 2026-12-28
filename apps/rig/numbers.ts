@@ -12,8 +12,8 @@ import {
   under,
 } from '../../contract/reading.ts';
 import { type LineFault, readRecipes } from '../../contract/recipes.ts';
+import type { Thread } from '../../engine/act/threads.ts';
 import type { AboutChip } from '../../engine/gpu/chip.ts';
-import type { Thread } from '../../engine/run/threads.ts';
 import type { Ride } from './journeys/ride.ts';
 import type { Browser } from './machine.ts';
 import type { Gap, Rhythm } from './pictures.ts';

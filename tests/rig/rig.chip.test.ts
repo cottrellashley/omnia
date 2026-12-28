@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { journeysIn, judgeJourney, judgeLoss, judgeTrials, whyNoMeasure } from '../../apps/rig/judge.ts';
 import { type Numbers, nameOf, readNumbers } from '../../apps/rig/numbers.ts';
 import { TRIALS } from '../../apps/rig/trials/trial.ts';
-import type { Thread } from '../../engine/run/threads.ts';
+import type { Thread } from '../../engine/act/threads.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
 import { buildSite, commitOf, serveSite } from '../../tools/build/site.ts';

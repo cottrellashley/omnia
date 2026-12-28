@@ -1,5 +1,5 @@
+import type { Start } from '../../engine/act/threads.ts';
 import { openChip } from '../../engine/gpu/chip.ts';
-import type { Start } from '../../engine/run/threads.ts';
 import { type ChipSeen, seeChip } from './about.ts';
 import { type Bench, openScreen } from './bench.ts';
 import { fromShared, type Stretch } from './clock.ts';

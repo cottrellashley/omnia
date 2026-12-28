@@ -1,7 +1,7 @@
 import type { JourneyRead, Numbers } from '../../apps/rig/numbers.ts';
 import type { Spread } from '../../apps/rig/spread.ts';
 import { TRIALS, type TrialName } from '../../apps/rig/trials/trial.ts';
-import type { Thread } from '../../engine/run/threads.ts';
+import type { Thread } from '../../engine/act/threads.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 
 /** Many readings of one thing that all came out the same. */
