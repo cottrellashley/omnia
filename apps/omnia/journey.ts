@@ -53,7 +53,14 @@ function buildControls() {
   </main>
   <header><div class="wordmark"><i></i> OMNIA</div>
    <nav aria-label="Zoom destinations"><button data-stop="0">Earth</button><button data-stop="1">City</button><button data-stop="5">Aerial</button><button data-stop="2">Buildings</button><button data-stop="3">Surface</button><button data-stop="4">Material</button></nav>
-   <button id="inspect" aria-expanded="false" aria-controls="report"><i></i> Engine</button>
+   <div class="utilities"><button id="inspect" aria-expanded="false" aria-controls="report"><i></i> Engine</button>
+    <button id="settings" type="button" title="Settings" aria-label="Settings" aria-expanded="false" aria-controls="themes">
+     <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+      <path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>
+     </svg><span>Settings</span>
+    </button>
+    <section id="themes" aria-label="Settings" hidden><h2>Theme</h2></section>
+   </div>
   </header>
   <aside id="report" hidden><h2>Inside this view</h2><dl>
   <dt>Release</dt><dd id="release-name"></dd><dt>Imagery in memory</dt><dd id="imagery"></dd>
@@ -196,7 +203,10 @@ export async function start(name: string) {
   let loaded = 0;
 
   const scene = landscape(land, route, base, drawSoon, fault);
-  const palette = controls(params, drawSoon);
+  const palette = controls(params, drawSoon, get('settings'), get('themes'), () => {
+    get('report').hidden = true;
+    get('inspect').setAttribute('aria-expanded', 'false');
+  });
   const matter = scene.matter;
   function drawSoon() {
     if (!scheduled && !ended) scheduled = requestAnimationFrame(draw);
@@ -356,7 +366,15 @@ export async function start(name: string) {
     updateMatter(w < 65 && material ? material : '');
     const eye = eyeAt(w);
     const local = gap <= siteRange;
-    const stats = scene.draw(camera, visible, active ? focus : undefined, eye, local, !!patch, palette.state);
+    const stats = scene.draw(
+      camera,
+      visible,
+      active ? focus : undefined,
+      eye,
+      local,
+      !!patch,
+      palette.current(),
+    );
     const blend = stats.blend;
     const pin = get('pin');
     const plot = pinAt(eye, route.center, route.radius);
@@ -582,6 +600,7 @@ export async function start(name: string) {
   get('back').onclick = () => play(-1);
   get('today').onclick = () => setYear(last);
   get('inspect').onclick = () => {
+    palette.close();
     const r = get('report');
     r.hidden = !r.hidden;
     get('inspect').setAttribute('aria-expanded', String(!r.hidden));
@@ -698,6 +717,7 @@ export async function start(name: string) {
     if (e.key === '+' || e.key === '=') change(0.5);
     if (e.key === '-') change(2);
     if (e.key === 'Escape') {
+      if (palette.close(true)) return;
       get('report').hidden = true;
       get('inspect').setAttribute('aria-expanded', 'false');
       menu.find((b) => b.dataset.stop === '2')?.click();

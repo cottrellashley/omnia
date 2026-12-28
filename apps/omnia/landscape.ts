@@ -4,7 +4,7 @@ import { distance } from './globe.ts';
 import type { Target } from './ground.ts';
 import { type Building, type Camera, ease, inFrame, type Journey, meshOf, SHADOW, STRIDE } from './ground.ts';
 import { makeSurface, materialCode } from './matter/surface.ts';
-import { type Painting, studio } from './styles/studio.ts';
+import { studio } from './styles/studio.ts';
 import { surveyFor } from './survey.ts';
 
 // Keep one curve, a cool fill and a warm key as the field of view changes.
@@ -333,7 +333,7 @@ export function landscape(
     eye: Pair,
     local: boolean,
     loaded: boolean,
-    paint: Painting,
+    paint: number,
   ) {
     const g = gl;
     art.begin(canvas.width, canvas.height);

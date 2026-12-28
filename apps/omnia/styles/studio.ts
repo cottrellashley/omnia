@@ -14,12 +14,7 @@ export const paints = [
   { id: 'diorama', title: 'Diorama', body: diorama, swatch: ['#54958c', '#f0b499', '#f6e9c6'] },
   { id: 'nocturne', title: 'Nocturne', body: nocturne, swatch: ['#29265d', '#8773d3', '#ffbd63'] },
 ] as const;
-export interface Painting {
-  right: number;
-  left: number;
-  split: number;
-  compare: boolean;
-}
+
 export function choice(s: string | null, otherwise: number) {
   const i = paints.findIndex((p) => p.id === s);
   return i < 0 ? otherwise : i;
@@ -87,7 +82,7 @@ export function studio(
   quad: string,
   program: (gl: WebGL2RenderingContext, v: string, f: string) => WebGLProgram,
 ) {
-  // All styles read the same depth-tested world. Moving the divider never requests a second view.
+  // A theme only changes how the shared, depth-tested world is painted.
   const framebuffer = gl.createFramebuffer(),
     depth = gl.createRenderbuffer();
   const planes = Array.from({ length: 3 }, () => gl.createTexture());
@@ -126,7 +121,7 @@ export function studio(
       throw new Error('The illustration buffers are incomplete.');
   }
   function finish(
-    style: Painting,
+    style: number,
     span: number,
     radius: number,
     rise: number,
@@ -137,33 +132,25 @@ export function studio(
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.BLEND);
-    gl.enable(gl.SCISSOR_TEST);
     for (const [i, texture] of planes.entries()) {
       gl.activeTexture(gl.TEXTURE0 + i);
       gl.bindTexture(gl.TEXTURE_2D, texture);
     }
-    function side(index: number, start: number, end: number) {
-      const p = programs[index];
-      if (!p || end <= start) return;
-      gl.useProgram(p);
-      gl.scissor(start, 0, end - start, height);
-      const location = (k: string) => gl.getUniformLocation(p, k);
-      gl.uniform1i(location('scene'), 0);
-      gl.uniform1i(location('geography'), 1);
-      gl.uniform1i(location('architecture'), 2);
-      gl.uniform2f(location('size'), width, height);
-      gl.uniform2f(location('origin'), x, y);
-      gl.uniform1f(location('span'), span);
-      gl.uniform1f(location('rise'), rise);
-      gl.uniform1f(location('substance'), material);
-      const t = Math.max(0, Math.min(1, (span / radius - 0.1) / 1.65));
-      gl.uniform1f(location('orbit'), t * t * (3 - 2 * t));
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-    }
-    const middle = style.compare ? Math.round(style.split * width) : 0;
-    side(style.left, 0, middle);
-    side(style.right, middle, width);
-    gl.disable(gl.SCISSOR_TEST);
+    const p = programs[style];
+    if (!p) throw new Error('Unknown theme.');
+    gl.useProgram(p);
+    const location = (k: string) => gl.getUniformLocation(p, k);
+    gl.uniform1i(location('scene'), 0);
+    gl.uniform1i(location('geography'), 1);
+    gl.uniform1i(location('architecture'), 2);
+    gl.uniform2f(location('size'), width, height);
+    gl.uniform2f(location('origin'), x, y);
+    gl.uniform1f(location('span'), span);
+    gl.uniform1f(location('rise'), rise);
+    gl.uniform1f(location('substance'), material);
+    const t = Math.max(0, Math.min(1, (span / radius - 0.1) / 1.65));
+    gl.uniform1f(location('orbit'), t * t * (3 - 2 * t));
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.activeTexture(gl.TEXTURE0);
   }
   function dispose() {
