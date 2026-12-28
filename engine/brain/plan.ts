@@ -332,7 +332,10 @@ function closestOn(along: Along, here: readonly Here[]): Here | undefined {
   });
 }
 
-/** What draws the middle of the picture: of the things on the two ways that the view is close to, the one nearer to it. */
+/**
+ * What draws the middle of the picture: of the things on the two ways that the view is close to, the one nearer to it. Of
+ * something on a ground it is the body that has the ground, because the light and the ink of the picture go by that.
+ */
 function centreOf(
   closest: readonly (Here | undefined)[],
   here: readonly Here[],
@@ -343,11 +346,11 @@ function centreOf(
   const [centre] = closest
     .flatMap((thing) => thing ?? [])
     .sort((a, b) => fromMiddle(picture, a.at) - fromMiddle(picture, b.at));
-  const { id: thing } = centre?.outside ?? subject.way[0] ?? lastOf(subject.way);
-  const drawnBy = (centre && bodyUnderIt(centre)) ?? thing;
-  if (globes.has(drawnBy)) return { thing, stage: 'surface' };
+  const { id } = centre?.outside ?? subject.way[0] ?? lastOf(subject.way);
+  const thing = (centre && bodyUnderIt(centre)) ?? id;
+  if (globes.has(thing)) return { thing, stage: 'surface' };
   const hasBalls = here.some(({ outside, ball }) => {
-    return ball && (outside.id === drawnBy || outside.parent === drawnBy);
+    return ball && (outside.id === thing || outside.parent === thing);
   });
   return { thing, stage: hasBalls ? 'system' : 'deep space' };
 }

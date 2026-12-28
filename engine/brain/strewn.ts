@@ -78,7 +78,8 @@ export function strewnRound(here: Here, stand: Stand, date: ExactDate): Round[] 
   };
   const there = {
     swarms: seen.swarms.filter(({ there, left }) => there > 0 && left > GONE),
-    clouds: noBrighterThanOne(seen.clouds.filter(({ there, web }) => there > 0 && web?.glows !== 0)),
+    // The gas of a web is named even where none of it shows, because the chip takes a while to make its threads ready.
+    clouds: noBrighterThanOne(seen.clouds.filter(({ there, web }) => web !== undefined || there > 0)),
   };
   const radius = Math.max(0, ...[...there.swarms, ...there.clouds].map(({ radius }) => radius));
   if (strength === 0 || radius === 0) return [];

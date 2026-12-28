@@ -130,6 +130,73 @@ describe('a face that looked otherwise from 1400 to 1600', { timeout: 60_000 }, 
   });
 });
 
+describe('a face with an old look that is told more coarsely than today', { timeout: 60_000 }, () => {
+  let whole: Cooked;
+  let known: Known;
+  /** The page of the face with its old look, at the one level that has it. */
+  let old: PageName;
+  beforeAll(async () => {
+    const folder = ownFolder();
+    const nearer = { face: NEAR, level: 1, x: 0, y: 0, across: 2, up: 2 };
+    const usual = drawSheets(folder, plain(USUAL), [...FACES_WHOLE, nearer]);
+    const [was] = drawSheets(`${folder}/old`, plain(OLD), FACES_WHOLE.slice(NEAR, NEAR + 1));
+    if (!was) throw new Error('One sheet is drawn for it.');
+    const then = { ...was, colour: `old/${was.colour}`, ground: `old/${was.ground}` };
+    const dated = { [usual.length]: { life: { start: 1400, end: 1600 }, takes: '50 years' } };
+    const recipe = pictureRecipe(folder, MAP, [...usual, then], { sheets: dated });
+    whole = await cooked(worldIn([{ path: `${folder}/world.yaml`, text: SMALL }, recipe]));
+    known = await knownFrom(whole);
+    const [tile] = tilesIn(1500);
+    if (typeof tile?.shown?.now !== 'object') throw new Error('It shows a page.');
+    old = tile.shown.now.page;
+  }, 60_000);
+
+  const planIn = (year: number, by = known): Plan => {
+    const { firstView } = whole.world.release;
+    // Near enough for the finer level.
+    return planOf(by, { ...firstView, width: firstView.width / 8, date: dateIn(year, whole.world) }, WINDOW);
+  };
+  const tilesIn = (year: number, by = known) => {
+    const [globe] = planIn(year, by).globes;
+    return (globe?.picture?.tiles ?? []).filter(({ tile }) => tile.face === NEAR);
+  };
+
+  test('shows the finer tiles whenever it has its usual look', () => {
+    for (const year of [1300, 1399, 1651, 2000]) {
+      const tiles = tilesIn(year);
+      expect(tiles.length).toBeGreaterThan(0);
+      for (const { tile, over, shown } of tiles) {
+        expect([tile.level, over]).toEqual([1, undefined]);
+        expect(shown?.now).not.toMatchObject({ page: old });
+      }
+    }
+  });
+
+  test('shows the coarser tile in their place from the first day of its old look to the last', () => {
+    for (const year of [1401, 1425, 1500, 1601, 1649]) {
+      const tiles = tilesIn(year);
+      expect(tiles.length).toBeGreaterThan(0);
+      for (const { over, shown } of tiles) {
+        expect(over).toEqual({ face: NEAR, level: 0, x: 0, y: 0 });
+        const pages = [shown?.now, shown?.next?.grid].map((grid) =>
+          typeof grid === 'object' ? grid.page : '',
+        );
+        expect(pages).toContain(old);
+      }
+    }
+  });
+
+  test('asks for no page of the finer tiles while they do not show', async () => {
+    const nothing = await knownFrom(whole, () => true);
+    const wanted = (year: number) => {
+      const { needs } = planIn(year, nothing);
+      return needs.flatMap((need) => ('picture' in need ? [need.picture] : []));
+    };
+    expect(wanted(1500)).toContain(old);
+    expect(wanted(1500).length).toBeLessThan(wanted(1300).length);
+  });
+});
+
 describe('a picture that comes in from 1300 to 1400', { timeout: 60_000 }, () => {
   let known: Known;
   let whole: Cooked;

@@ -24,7 +24,7 @@ import type { DrawnKey, DrawnTile } from './drawing.ts';
 import { type DrawnLayer, wordOf } from './entries.ts';
 import { foldedFile, tilesInFolded } from './folded.ts';
 import { endOf, type Key } from './keys.ts';
-import { type Lot, lotsOf } from './lots.ts';
+import { type Holder, type Lot, lotsOf } from './lots.ts';
 import { type Raster, rasterIn } from './png.ts';
 import type { MapToCut } from './sheets.ts';
 
@@ -51,13 +51,21 @@ export async function drawnPicture({ map, lasts }: MapToCut, memory: Memory): Pr
   const cut = await Promise.all(
     sheets.map(({ life: _, takes: __, ...sheet }) => memory.work('cut a picture', { of, part, sheet })),
   );
+  /** The lot of each tile of the level before, by the tile in one word. */
+  let over = new Map<string, Lot>();
   return Array.from({ length: finestOfPicture(sheets) + 1 }, (_, level): DrawnLayer[] => {
-    const holders = new Map<string, number[]>();
+    const holders = new Map<string, Holder>();
     for (const [at, sheet] of sheets.entries()) {
       if (sheet.level !== level) continue;
-      for (const word of tilesOf(sheet).map(wordOf)) holders.set(word, [...(holders.get(word) ?? []), at]);
+      for (const tile of tilesOf(sheet)) {
+        const { face, x, y } = tile;
+        const lot = over.get(wordOf({ face, level: level - 1, x: x >> 1, y: y >> 1 }));
+        const { sheets: others = [] } = holders.get(wordOf(tile)) ?? {};
+        holders.set(wordOf(tile), { sheets: [...others, at], ...(lot && { over: lot }) });
+      }
     }
     const lots = lotsOf(holders, sheets, lasts);
+    over = new Map(lots.flatMap((lot) => lot.tiles.map((tile) => [tile, lot])));
     const changing = lots.filter(({ keys }) => keys.length > 1);
     const changes = new Set(changing.flatMap(({ tiles }) => tiles));
     /** What some tiles show at one of their keys. */

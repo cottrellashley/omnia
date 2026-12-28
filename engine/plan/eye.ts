@@ -65,9 +65,11 @@ const [BEFORE, BEHIND] = [16, 32] as const;
  * Somebody who looks at a single brick has its whole house before that middle, and that is hundreds of widths.
  */
 export function nearestOver({ centre, things }: Plan, { reach }: Sight, high: number): number {
-  const at = things.find(({ thing }) => thing === centre?.thing)?.at;
-  if (!at) return 0;
-  const [aside, up, toward] = at.map((part) => -part / Math.hypot(...at)) as [number, number, number];
+  const { at = [0, 0, 0] } = things.find(({ thing }) => thing === centre?.thing) ?? {};
+  const far = Math.hypot(...at);
+  // From afar the middle of the picture is that of a body. Nothing stands there, and no way from there is up.
+  if (far === 0) return 0;
+  const [aside, up, toward] = at.map((part) => -part / far) as [number, number, number];
   return (high + Math.abs(aside) * reach[0] + Math.abs(up) * reach[1]) / Math.max(toward, 0.2);
 }
 

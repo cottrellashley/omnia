@@ -65,12 +65,12 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
 
   test('all that is shown is there at the date, where the oracle sees it and as large as it is', () => {
     const lots = lotsOf(world, 41n);
-    const count = { thing: 0, ball: 0, orbit: 0, lamp: 0, globe: 0 };
+    const count = { thing: 0, ball: 0, orbit: 0, lamp: 0, globe: 0, surface: 0, 'about a place on it': 0 };
     for (let at = 0; at < 1500; at += 1) {
       const view = anyView(lots);
       const { date } = view;
       const words = JSON.stringify(view);
-      const { width, things, orbits, lamps, shadows, globes } = planOf(known, view, WINDOW);
+      const { width, chosen, centre, things, orbits, lamps, shadows, globes } = planOf(known, view, WINDOW);
       const there = new Set(whatExists(world, date).things);
       const picture = pictureOf(world, view);
       expect(width / picture.width, words).toBeCloseTo(1, 12);
@@ -111,6 +111,12 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
           expect(Math.hypot(cosine, sine), `${of} in ${words}`).toBeCloseTo(1, 6);
           if (share < 0.5) expect(sine, `${of} in ${words}`).toBeGreaterThan(0);
         }
+      }
+      // The light and the ink of a picture go by the ball in its middle. So over a ground it is always the body that has it.
+      if (centre?.stage === 'surface') {
+        count.surface += 1;
+        if (chosen.about && placeOnGround(world, chosen.about)) count['about a place on it'] += 1;
+        expect(things.find(({ thing }) => thing === centre.thing)?.ball, words).toBeDefined();
       }
       for (const { thing, at, radius } of lamps) {
         count.lamp += 1;
