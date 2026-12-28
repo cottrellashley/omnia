@@ -7,6 +7,8 @@ export interface DrawPass {
   /** What it draws on. `screen` is where the picture is to appear, and is another texture for each picture. */
   onto(screen: GPUTextureView): GPURenderPassDescriptor;
   draw(pass: GPURenderPassEncoder): void;
+  /** Whether this picture needs it. Without this, every picture does. What it draws on stays as it was where none does. */
+  isNeeded?(): boolean;
 }
 
 /** A pass that works something out for a later one, and draws nothing itself. */
@@ -53,7 +55,10 @@ function run(
   timestampWrites: GPURenderPassTimestampWrites | undefined,
 ): void {
   const timed = timestampWrites && { timestampWrites };
-  if ('draw' in pass) {
+  if ('draw' in pass && pass.isNeeded?.() === false) {
+    // A picture tells no times at all where one pass has none. So a pass that is left out takes the time of no work.
+    if (timed) encoder.beginComputePass({ label: pass.name, ...timed }).end();
+  } else if ('draw' in pass) {
     const running = encoder.beginRenderPass({ label: pass.name, ...pass.onto(screen), ...timed });
     pass.draw(running);
     running.end();

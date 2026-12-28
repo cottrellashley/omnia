@@ -9,6 +9,7 @@ import { buildFinish, NATURAL, type Style } from '../shared/finish.ts';
 import { bakeHills } from '../shared/hills.ts';
 import { buildLight } from '../shared/light.ts';
 import { makeSharedPicture, type Size } from '../shared/picture.ts';
+import { buildShade, type Casts } from '../shared/shade.ts';
 import { buildGround } from '../stages/ground/buildings.ts';
 import { type BuildingPools, type FacesHeld, makeBuildingPools } from '../stages/ground/faces.ts';
 import { type GridPools, type GridsHeld, makeGridPools } from '../stages/surface/grids.ts';
@@ -66,17 +67,22 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   let picture = makeSharedPicture(chip, roomFor(first));
   let drawn: readonly [number, number] = [first.width, first.height];
 
+  // Whatever throws shadows joins this list once it is built.
+  const casts: Casts[] = [];
+  const shade = buildShade(chip, casts, drawn);
   const [surface, ground, light, finish] = await Promise.all([
     bakeHills(chip).then((bricks) => buildSurface(chip, sights.at(0), pools, bricks)),
-    buildGround(chip, sights.at(0), pools, slots.stays),
-    buildLight(chip, sights.at(0), () => drawn),
+    buildGround(chip, sights.at(0), pools, slots.stays, shade.numbers),
+    buildLight(chip, sights.at(0), shade, () => drawn),
     buildFinish(chip, format),
   ]);
+  casts.push(ground);
   const later = [light, finish];
   for (const pass of later) pass.over(picture);
   const drawPicture = fixPasses(
     chip,
     [
+      shade.pass,
       {
         name: 'surfaces',
         onto: () => picture.onto,
@@ -112,6 +118,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       sights.write(0, numbersOf(sight));
       surface.take(plan, sight, held);
       ground.take(plan, held);
+      if (shade.take(plan, sight)) light.over(picture);
       light.take(plan, (2 * sight.reach[1]) / down);
       finish.take(style, drawn, [screen.width, screen.height], sight.drawn);
       drawPicture(screen);

@@ -77,7 +77,7 @@ interface HeldTile {
 
 /** A page with what stands on the ground. Its table and its faces are kept here in the same way. */
 interface HeldStays extends StaysHeld {
-  readonly faces: { readonly seen: number; readonly all: number };
+  readonly faces: { readonly seen: number; readonly all: number; readonly high: number };
   readonly waits: StaysPage | undefined;
 }
 
@@ -259,7 +259,7 @@ export class HeldPages implements Room<CookedPage>, Held {
   #letInStays(page: PageName, content: StaysPage): void {
     const { header, stays, buildings } = content;
     const { dates, table } = stays;
-    const faces = { seen: buildings.seen, all: buildings.many };
+    const faces = { seen: buildings.seen, all: buildings.many, high: buildings.high };
     const waits = this.#onChip ? undefined : content;
     const out = this.#stays.letIn(page, { header, stays: { dates }, faces, waits });
     this.#changedPlaces(waits ? forTheChip(waits) : [], out?.waits ? forTheChip(out.waits) : []);

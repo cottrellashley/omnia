@@ -39,6 +39,10 @@ struct Shadow {
 @group(0) @binding(5) var things: texture_2d<u32>;
 @group(0) @binding(6) var rest: texture_2d<u32>;
 @group(0) @binding(7) var depths: texture_depth_2d;
+// The ground as its brightest lamp sees it, with all that throws a shadow there.
+@group(0) @binding(8) var<uniform> shade: Shade;
+@group(0) @binding(9) var lamps_picture: texture_depth_2d;
+@group(0) @binding(10) var plain: sampler;
 
 // Where no lamp reaches, the ground shows in a dim and cool light that comes from where the eye is, so hills still have a
 // shape at night. That is a convention, and no source gives it.
@@ -79,31 +83,53 @@ fn light(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
 // The same spot in ink and colour: a wash in the light of its hour, as the kit lays it on everything near the ground. Of
 // several lamps the brightest gives the hour. What the ground gives by itself stands over the wash.
 fn washed(surface: Surface, point: vec3f) -> vec3f {
+  let stands = surface.thing >= ON_GROUND;
   let body = bodies[thing_under(surface) - 1];
   let up = normalize(point - body.middle);
   var way = -up;
   var glow = vec3f(1);
-  var reaches = 0.0;
+  var seen = 0.0;
   if body.lamps.y > 0 {
     let lamp = lamps[body.lamps.x];
     way = normalize(lamp.way - up * body.radius);
     glow = lamp.gives;
     if body.air.high > 0 { glow *= left_of_lamp(body.air, 1, max(dot(up, way), 0)); }
     glow /= max(max(glow.r, glow.g), max(glow.b, 0.0001));
-    reaches = left_of_shadows(body, 0, point, lamp);
+    seen = left_of_shadows(body, 0, point, lamp);
   }
   let rise = dot(up, way);
-  // Hills show best in a light that comes aslant, so for them the lamp stands no higher than half of the way up. Level
-  // ground is equally light at every hour of the day, as on a map.
+  // As the lamp goes down, its light fades from everything before the shadows grow without an end.
+  seen *= smoothstep(0.03, 0.08, rise);
   let aside = way - rise * up;
-  let slant = normalize(aside + min(rise, length(aside)) * up);
-  let falls = LEVEL * max(dot(surface.faces, slant), 0) / max(dot(up, slant), 0.2) * reaches;
-  let land = in_light(wash_of(surface.colour), falls, sky_seen(surface), dot(surface.faces, up), rise, glow);
+  // Hills show best in a light that comes aslant, so for them the lamp stands no higher than half of the way up. What
+  // stands on the ground has the light as it comes, because its shadows show the way.
+  let comes = select(normalize(aside + min(rise, length(aside)) * up), way, stands);
+  // Level ground is equally light at every hour of the day, as on a map, and a level roof with it.
+  let falls = LEVEL * max(dot(surface.faces, comes), 0) / max(dot(up, comes), 0.2);
+  if falls > 0 && seen > 0 {
+    // The ground is as even as its body here. How it is drawn leans more than it does.
+    let even = select(up, surface.faces, stands);
+    seen *= lamp_seen(point, even, pixel_at(point.z, eye), shade, lamps_picture, plain);
+  }
+  let level = dot(surface.faces, up);
+  var wash = wash_of(surface.colour);
+  if stands {
+    // What shines there is glass, and it says how much of the pixel is.
+    let toward = dot(surface.faces, aside) / max(length(aside), 0.001);
+    wash = mix(wash, pane_wash(toward), 0.74 * surface.gloss);
+    // Windows and lamps are lit as it grows dark.
+    let lit = in_light(wash, falls, seen, sky_seen(surface), level, rise, glow);
+    return lit + surface.gives * (1 - by_day(rise));
+  }
+  let land = in_light(wash, falls, seen, 1, level, rise, glow);
   // Water is what shines. How smooth it is there says how light its wash is, so its look can lay strokes on it.
   let tone = saturate((0.9 - surface.gloss) / 0.35);
-  let water = mix(DEEP_WATER, LIGHT_WATER, tone) * mix(NIGHT_WASH, vec3f(1), smoothstep(-0.02, 0.2, rise));
+  let shaded = mix(IN_SHADE, vec3f(1), seen);
+  let water = mix(DEEP_WATER, LIGHT_WATER, tone) * mix(NIGHT_WASH, shaded, by_day(rise));
   return mix(land, water, smoothstep(0.45, 0.55, surface.gloss)) + surface.gives;
 }
+// What a shadow leaves of the wash of water.
+const IN_SHADE = vec3f(0.62, 0.68, 0.84);
 const LEVEL = 0.52;
 
 // The light that a spot of a thing gives toward the eye.

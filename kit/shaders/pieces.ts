@@ -6,6 +6,7 @@ import filledCode from './filled.wgsl?raw';
 import hillsCode from './hills.wgsl?raw';
 import livesCode from './lives.wgsl?raw';
 import noiseCode from './noise.wgsl?raw';
+import shadeCode from './shade.wgsl?raw';
 
 /* The parts of shaders that more than one shader uses. Each is joined to the end of a shader that needs it. */
 
@@ -17,6 +18,9 @@ export const FILLED = { file: 'kit/shaders/filled.wgsl', code: filledCode };
 
 /** Ink and colour: the washes that everything on the ground is laid in, close to it. */
 export const DRAWN = { file: 'kit/shaders/drawn.wgsl', code: drawnCode };
+
+/** Shadows near the ground: the ground as its brightest lamp sees it. */
+export const SHADE = { file: 'kit/shaders/shade.wgsl', code: shadeCode };
 
 /** The formats of that picture, in the order in which a stage gives them: which thing it is, and the rest of it. */
 export const FILLED_FORMATS = ['r32uint', 'rgba32uint'] as const;

@@ -22,21 +22,33 @@ fn wash_of(colour: vec3f) -> vec3f {
   return mix(full, PAPER, 0.055);
 }
 
+// A pane of glass by day. It shows the sky, which is a little lighter on the side that the lamp stands on.
+// `toward`: how far the pane faces that side, from -1 to 1.
+fn pane_wash(toward: f32) -> vec3f {
+  return vec3f(0.085, 0.150, 0.205) + 0.05 * toward;
+}
+
 // A wash in the light of its hour.
-// `falls`: how squarely the light of the lamp meets this side, from 0 to 1, times how much of the lamp is seen from it.
+// `falls`: how squarely the light of the lamp meets this side, from 0 to 1.
+// `seen`: how much of the lamp is seen from it, from 0 to 1. The line of a shadow is as sharp as this makes it.
 // `open`: how much of the sky is seen from it, from 0 to 1. It is 1 where nobody has worked it out.
 // `up`: how far the side faces up. It is 1 for level ground, 0 for a wall, and -1 for the underside of a bridge.
 // `rise`: how high the lamp stands, as the sine of its height over the ground.
 // `glow`: the colour of the light of the lamp, with the strongest of its three parts at 1.
-fn in_light(wash: vec3f, falls: f32, open: f32, up: f32, rise: f32, glow: vec3f) -> vec3f {
+fn in_light(wash: vec3f, falls: f32, seen: f32, open: f32, up: f32, rise: f32, glow: vec3f) -> vec3f {
   // Three steps, each of which goes over softly into the next: shade, light that comes aslant, and full light.
-  let lit = smoothstep(0.10, 0.34, falls);
+  let lit = smoothstep(0.10, 0.34, falls) * seen;
   let full = smoothstep(0.42, 0.60, falls);
   let light = mix(SHADE, pow(glow, vec3f(0.6)) * mix(vec3f(1.06, 1, 0.95), vec3f(1.36), full), lit);
   // Between walls that stand close it is a little darker.
   let day = wash * light * mix(vec3f(0.62, 0.60, 0.72), vec3f(1), smoothstep(0.2, 0.95, open));
   let night = wash * NIGHT_WASH * mix(0.6, 1.15, 0.5 + 0.5 * up);
-  return mix(night, day, smoothstep(-0.02, 0.2, rise));
+  return mix(night, day, by_day(rise));
+}
+
+// How far it is day, from the height of the lamp: 0 by night, and 1 by day.
+fn by_day(rise: f32) -> f32 {
+  return smoothstep(-0.02, 0.2, rise);
 }
 
 // How strong the line is that a pixel holds, where a thing ends before another. The line lies on the nearer of the two.

@@ -5,6 +5,7 @@ import type { PictureTimes } from '../../../engine/gpu/timers.ts';
 import { cookedForm } from '../../../engine/load/fetcher/cooked.ts';
 import type { Grid, Plan, Shown } from '../../../engine/plan/plan.ts';
 import { NATURAL, type Style } from '../../../engine/shared/finish.ts';
+import type { FacesOfPage } from '../../../engine/stages/ground/faces.ts';
 
 /** What a test can do with the page, from outside the browser. */
 export interface DrawingPage {
@@ -30,7 +31,7 @@ let built: { readonly drawing: Drawing; readonly look: string } | undefined;
 let times: PictureTimes | undefined;
 const tiles = new Map<PageName, number>();
 const looks = new Map<string, number>();
-const stays = new Map<PageName, { readonly slot: number; readonly seen: number; readonly all: number }>();
+const stays = new Map<PageName, FacesOfPage & { readonly slot: number }>();
 
 globalThis.drawing = {
   async draw(plan, { perspective = 0, style = {} } = {}) {
@@ -88,12 +89,12 @@ async function hold(page: PageName, drawing: Drawing): Promise<void> {
   } else if ('buildings' in value) {
     if (stays.has(page)) return;
     const { pools } = drawing;
-    const { faces, solids, seen, many } = value.buildings;
+    const { faces, solids, seen, many, high } = value.buildings;
     const slot = pools.stays.slots.take() as number;
     pools.stays.write(slot, value.stays.table);
     pools.faces.write(slot, faces);
     pools.solids.write(slot, solids);
-    stays.set(page, { slot, seen, all: many });
+    stays.set(page, { slot, seen, all: many, high });
   } else if ('grids' in value) {
     if (looks.has(`${page} 0`)) return;
     for (const [at, grid] of value.grids.entries()) {
