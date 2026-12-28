@@ -206,7 +206,7 @@ fn washed(surface: Surface, point: vec3f) -> vec3f {
     laid = mix(lit, water, wet);
   }
   // The ground tells of the ink that lies on it, such as that of a shore.
-  return mix(grain * laid + gives, theme.ink.rgb, surface.spot.y * theme.ink.a);
+  return mix(grain * laid + gives, ink_at(rise, theme), surface.spot.y * theme.ink.a);
 }
 const LEVEL = 0.52;
 

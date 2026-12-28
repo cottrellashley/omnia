@@ -307,7 +307,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       light.take(plan, sight.drawn > 0);
       space?.take(plan, sight, follows);
       rings?.take(plan, sight);
-      ink.take(plan, sight, style, paints.ink);
+      ink.take(plan, sight, style, paints);
       system.take(plan, onScreen);
       samples?.take(plan, held, { width: across, height: down });
       finish.take(style, sight, onScreen.pixels, paints.focus);

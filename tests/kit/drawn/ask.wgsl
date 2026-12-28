@@ -49,6 +49,13 @@ fn fold(@builtin(global_invocation_id) at: vec3u) {
   answers[at.x] = vec4f(line_at_a_fold(vec3f(0, 0, 1), other, asked.y), 0, 0, 1);
 }
 
+// How high the lamp stands, as the sine of its height.
+@compute @workgroup_size(64)
+fn ink(@builtin(global_invocation_id) at: vec3u) {
+  if at.x >= arrayLength(&questions) { return; }
+  answers[at.x] = vec4f(ink_at(questions[at.x].first.x, theme), 1);
+}
+
 // How many metres lie across the picture.
 @compute @workgroup_size(64)
 fn things(@builtin(global_invocation_id) at: vec3u) {

@@ -115,6 +115,20 @@ export function brightestOn(thing: Id, middle: Spot, lamps: readonly Lamp[]): La
   return lamps.find((lamp) => lamp.thing === first?.of);
 }
 
+/** How high that lamp stands over the ground in the middle of a picture, as the sine of its height. Without one it is night. */
+export function riseInTheMiddle({
+  centre,
+  things,
+  lamps,
+}: Pick<Plan, 'centre' | 'things' | 'lamps'>): number {
+  const body = things.find(({ thing }) => thing === centre?.thing);
+  const lamp = body && brightestOn(body.thing, body.at, lamps);
+  if (!lamp) return -1;
+  const [x, y, z] = body.at;
+  const way = [lamp.at[0] - x, lamp.at[1] - y, lamp.at[2] - z] as const;
+  return -(way[0] * x + way[1] * y + way[2] * z) / (Math.hypot(...way) * Math.hypot(x, y, z));
+}
+
 /**
  * The lamps that shine on a body. Together they give it a light of 1, however far they are. So a picture shows a body far
  * out as well as one close to its star, as a camera does that is set anew for each.

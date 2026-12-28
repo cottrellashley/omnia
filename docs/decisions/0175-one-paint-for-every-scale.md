@@ -15,6 +15,8 @@
 
 **The ground tells how strong the ink is that lies on it.** Coasts, rivers and borders on a globe, and the line of a shore close by, are told as a number, where the globe used to mix black into its colour. The light lays the ink of the theme there. So a shore is gold where the ink of the theme is gold.
 
+**Dark ink gets darker as night falls.** The washes of the night are as dark as ink is by day, and its lines would be lost on them. At night a fifth of its light is left, on a shore as round a house. Light ink stays as it is.
+
 ## Why
 
 A visitor goes from the globe down to a street in one zoom. Two shaders with a paint of their own each would have to agree on every number, at every width, and any difference would show as a change of the look on the way.

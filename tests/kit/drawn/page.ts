@@ -5,13 +5,13 @@ import { DRAWN, LIVING } from '../../../kit/shaders/pieces.ts';
 import code from './ask.wgsl?raw';
 
 /** The functions of the look that a test can ask. The comments of `ask.wgsl` say what each of them is given. */
-export type Asked = 'wash' | 'light' | 'edge' | 'fold' | 'things' | 'water' | 'from_space' | 'in_ink';
+export type Asked = 'wash' | 'light' | 'edge' | 'fold' | 'ink' | 'things' | 'water' | 'from_space' | 'in_ink';
 
 /** A theme that has paints. */
 export type Painted = keyof typeof PAINTS;
 
 /** What lays washes reads the theme, and nothing else does. */
-const READS_THEME: readonly Asked[] = ['wash', 'light', 'water'];
+const READS_THEME: readonly Asked[] = ['wash', 'light', 'ink', 'water'];
 
 /** What a test can do with the page, from outside the browser. */
 export interface LookPage {

@@ -100,7 +100,7 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 | Along a coast, a bank or a pier | 0.9 of the ink, at every width. It lies on the land |
 | Round a brick, a pane, or the stones of a street | By the material, which says how far its edge is |
 
-- **Lines are dark by day and by night,** #302D3F, and cover nine tenths of what is under them.
+- **Lines are dark by day and by night.** They are #302D3F by day and cover nine tenths of what is under them. The washes of the night are as dark as that, so by then a fifth of the light of the ink is left.
 - **A line begins at a step in depth.** It begins at 0.55 m and 1.2 pens, and is whole at 1.6 m and 2.4 pens. Close by the steps are smaller: 5.5 pens in place of 0.55 m, and 16 in place of 1.6 m, where that is less. A step of 65 cm has its whole line at 60 m across, and one of 1.6 cm at 1.5 m.
 - **The ink of things grows as they do.** It is whole up to 3 km across, 0.89 at 5.5 km, 0.69 at 9 km, 0.38 at 18 km, and 0.2 from 40 km on. A house that is three pixels wide would be nothing but lines.
 

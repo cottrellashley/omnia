@@ -91,6 +91,12 @@ fn in_light(
   return mix(night, day, by_day(rise));
 }
 
+// The ink at its hour. The washes of the night are as dark as ink is by day. So dark ink gets darker still, or nobody would
+// see its lines. Light ink stays as it is.
+fn ink_at(rise: f32, theme: Theme) -> vec3f {
+  return theme.ink.rgb * mix(theme.night.a, 1, by_day(rise));
+}
+
 // How many of the windows and lamps are lit.
 fn lamps_lit(rise: f32, theme: Theme) -> f32 {
   return max(1 - by_day(rise), theme.lamps.a);
