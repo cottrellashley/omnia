@@ -40,7 +40,7 @@ async function turnsTo({ directory, shelf }: Cooked, chosen: Id): Promise<Map<Pa
   }
   for (const outside of [...(entry?.way ?? []), ...(entry?.standIns ?? [])]) {
     if (outside.inside !== undefined) turns.set(outside.inside, 1);
-    for (const { outlines } of outside.maps) if (outlines !== undefined) turns.set(outlines, 1);
+    for (const { page } of outside.maps.flatMap(({ outlines = [] }) => outlines)) turns.set(page, 1);
     for (const { part, tile } of pagesOfTiles(outside)) {
       for (const { cuts } of await ask<'tiles'>({ holds: 'tiles', of: outside.id, part, tile }, 1)) {
         heardOf.push(...cuts.flatMap((cut) => ('page' in cut ? [cut.page] : [])));

@@ -65,7 +65,10 @@ export interface OutsidesHeader {
   readonly grids: number;
 }
 
-/** The head of a page that holds the outlines of a map, whole, in all its layers that move and are always shown. */
+/**
+ * The head of a page that holds the outlines of a map, whole, in all its layers that move and are always shown. It holds
+ * them for a stretch of dates, which the outside of the map gives.
+ */
 export interface OutlinesHeader {
   readonly contract: typeof VERSION;
   readonly holds: 'outlines';
