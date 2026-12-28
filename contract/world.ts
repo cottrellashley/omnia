@@ -64,7 +64,7 @@ function worldIn(files: readonly RecipeFile[]): WorldReading {
     return (bySort.get(sort) ?? []).flatMap((recipe) => {
       const { value, faults: found } = read(reader, recipe.given);
       if (found === undefined) return [{ ...recipe, value }];
-      faults.push(...found.map(({ path, said }) => recipe.wrong(path, said)));
+      for (const { path, said } of found) faults.push(recipe.wrong(path, said));
       return [];
     });
   }

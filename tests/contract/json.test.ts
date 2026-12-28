@@ -126,6 +126,20 @@ test('a fault in a file of JSON names the file, the line and the way to the fiel
   ]);
 });
 
+test('a slip in every building of a large town is told for each of them', () => {
+  const others = filesOf('one').filter(({ path }) => !path.endsWith('town.yaml'));
+  const buildings = Array.from({ length: 130_000 }, () => '{ "style": "hut" }');
+  const text = `[{ "part": "ground", "of": "block:one/town", "buildings": [\n${buildings.join(',\n')}\n] }]`;
+  const { faults = [] } = readWorld([...others, { path: 'town.json', text }]);
+  const ofBuildings = faults.filter(({ said }) => said.includes('"buildings", number'));
+  expect(ofBuildings).toHaveLength(2 * buildings.length);
+  expect(ofBuildings.at(-1)).toEqual({
+    path: 'town.json',
+    line: buildings.length + 1,
+    said: 'Recipe 1, "buildings", number 130000: "height" is missing. Give metres, more than 0.',
+  });
+});
+
 function isJson(text: string): boolean {
   try {
     JSON.parse(text);
