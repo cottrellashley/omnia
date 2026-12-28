@@ -15,6 +15,7 @@ import plainCode from './plain.wgsl?raw';
 import plainsCode from './plains.wgsl?raw';
 import redDustCode from './red-dust.wgsl?raw';
 import seaCode from './sea.wgsl?raw';
+import shallowSeaCode from './shallow-sea.wgsl?raw';
 import skinCode from './skin.wgsl?raw';
 import starCode from './star.wgsl?raw';
 import sulphurCode from './sulphur.wgsl?raw';
@@ -61,13 +62,14 @@ const LOOKS: Readonly<Record<string, Look>> = {
   dust: { code: dustCode, afar: [1, 0.8, 0.56] },
   'red dust': { code: redDustCode, air: DUSTY_AIR, hills: DUSTY, afar: [1, 0.59, 0.34] },
   'pale gas': { code: paleGasCode, afar: [1, 0.85, 0.6] },
-  'blue gas': { code: blueGasCode, afar: [0.18, 0.41, 1] },
+  'blue gas': { code: blueGasCode, afar: [0.36, 0.67, 1] },
   'hazy gas': { code: hazyGasCode, afar: [0.64, 0.95, 1] },
   'thick cloud': { code: thickCloudCode, air: HAZE_OVER_CLOUD, afar: [1, 0.88, 0.64] },
   'orange haze': { code: orangeHazeCode, air: DEEP_HAZE, afar: [1, 0.65, 0.31] },
   sulphur: { code: sulphurCode, hills: BARE, afar: [1, 0.83, 0.5] },
   'bare land': { code: bareLandCode, on: 'land', air: CLEAR_AIR, afar: [1, 0.8, 0.6] },
   'young star': { code: youngStarCode, on: 'star', afar: [1, 0.76, 0.5] },
+  'shallow sea': { code: shallowSeaCode, on: 'sea', air: CLEAR_AIR, afar: [0.3, 0.86, 1] },
 };
 
 const NAMES = Object.keys(LOOKS);

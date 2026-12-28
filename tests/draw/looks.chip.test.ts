@@ -161,3 +161,19 @@ test(
   },
   PATIENCE,
 );
+
+test(
+  'a shallow sea is lighter and greener than a deep one, and darker than land',
+  async () => {
+    const [deep, shallow, land] = [
+      await roundAbout('sea'),
+      await roundAbout('shallow sea'),
+      await roundAbout('land'),
+    ].map((sides) => meanOf(sides.flat()));
+    const [red = 0, green = 0, blue = 0] = shallow ?? [];
+    expect(green).toBeGreaterThan(1.15 * (deep?.[1] ?? 1));
+    expect(green / blue).toBeGreaterThan((1.05 * (deep?.[1] ?? 0)) / (deep?.[2] ?? 1));
+    expect(red + green + blue).toBeLessThan((land ?? []).reduce((sum, part) => sum + part, 0));
+  },
+  PATIENCE,
+);
