@@ -24,7 +24,7 @@ import { type Random, spotUnder } from './shapes.ts';
  */
 
 /** So many times as large. The narrowest way in the tiny towns is 4 m wide, and the map shows nothing below 80 m. */
-const LARGER = 40;
+const LARGER = 64;
 
 /** How far a pixel may lie from the place that it is read for, and the line in it from the true one, in pixels. */
 const TOO_NEAR = Math.SQRT1_2 + MOST_STRAY + 1 / 16;

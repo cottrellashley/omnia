@@ -102,7 +102,7 @@ test('a way covers each place that is near enough to its line, and no other', ()
 test.each(WORLDS)(
   'the pages of world %s are the same, however the work on its ground is cut up',
   async (name) => {
-    const world = withLargerTown(tinyWorld(name), 40);
+    const world = withLargerTown(tinyWorld(name), 64);
     const { of } = world.parts.find((part) => part.kind === 'ground') as Ground;
     const cut = mapsToCut(blockOf(world)).find(({ map }) => map.of === of);
     if (!cut) throw new Error('The town has no map.');

@@ -1,3 +1,4 @@
+import { SHADE_FORMAT } from '../../kit/shaders/pieces.ts';
 import type { Chip } from '../gpu/chip.ts';
 import type { DrawPass } from '../gpu/passes.ts';
 import { giveBackPicture, makeBufferPool, makeInnerPicture } from '../gpu/pools.ts';
@@ -21,9 +22,6 @@ export interface Casts {
   /** Draws it as the lamp sees it. */
   shade(pass: GPURenderPassEncoder): void;
 }
-
-/** The format of the picture of the lamp. Its depths run evenly, so 65,536 steps are as fine as they need to be. */
-export const SHADE_FORMAT = 'depth16unorm';
 
 /** The picture of the lamp has so many pixels for each one on the longer side of the picture, within these two sizes. */
 const FINER = 1.6;

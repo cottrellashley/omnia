@@ -10,6 +10,7 @@ import {
   LIVES,
   NOISE,
   SHADE,
+  SHADE_FORMAT,
   STRIPES,
 } from '../../../kit/shaders/pieces.ts';
 import type { Chip } from '../../gpu/chip.ts';
@@ -17,17 +18,23 @@ import { type BufferPool, makeBufferPool } from '../../gpu/pools.ts';
 import { buildShader } from '../../gpu/shaders.ts';
 import { StaysNumbers, type TablesHeld } from '../../plan/lives.ts';
 import type { Plan } from '../../plan/plan.ts';
-import { type Casts, SHADE_FORMAT } from '../../shared/shade.ts';
 import buildingsCode from './buildings.wgsl?raw';
 import castsCode from './casts.wgsl?raw';
 import type { BuildingPools, FacesHeld } from './faces.ts';
 
 /* The Ground stage, close to the ground: the buildings that stand there. It fills the shared picture. */
 
-export interface GroundStage extends Casts {
+export interface GroundStage {
   /** Takes in what stands on the ground in a plan. It is drawn until the next plan comes. */
   take(plan: Plan, held: TablesHeld & FacesHeld): void;
   draw(pass: GPURenderPassEncoder): void;
+  /**
+   * How far the lowest and the highest of all buildings of that plan lie over the ground in the middle of the picture, in
+   * widths, or nothing where there are none.
+   */
+  readonly between: readonly [low: number, high: number] | undefined;
+  /** Draws them as the lamp sees them. */
+  shade(pass: GPURenderPassEncoder): void;
 }
 
 /** One page of the picture: the slot that its faces stand in, and how many of them there are. */
@@ -91,7 +98,7 @@ export async function buildGround(
   const readsToCast = reading(casts, shade, whole(stays), whole(faces), ...ofPages);
   const rowOfSlot = new Uint32Array(slots);
   let drawn: readonly PageDrawn[] = [];
-  let between: Casts['between'];
+  let between: GroundStage['between'];
   return {
     get between() {
       return between;

@@ -84,7 +84,7 @@ The repository gets one folder for each part of the design, and a test keeps the
 | `engine/plan` | The plan of a picture: the format between the brain and the chip side | `contract` |
 | `engine/brain` | From a view to a plan | `contract`, `limits`, `engine/plan` |
 | `engine/gpu` | A thin layer on WebGPU: the device, pools, passes and their timers | Nothing of ours |
-| `engine/load` | Fetch, check, unpack, the fixed room, whole swaps | `contract`, `limits`, `engine/gpu`, `engine/plan` |
+| `engine/load` | Fetch, check, unpack, the fixed room, whole swaps | `contract`, `limits`, `kit`, `engine/gpu`, `engine/plan` |
 | `engine/stages` | Deep space, System, Surface, Specimen | `contract`, `kit`, `engine/gpu`, `engine/plan` |
 | `engine/shared` | Light, clear things in order, the look, tone | `contract`, `kit`, `engine/gpu`, `engine/plan` |
 | `engine/draw` | Carries a plan out: a plan goes in, a picture comes out | `engine/gpu`, `engine/stages`, `engine/shared`, `engine/plan` |

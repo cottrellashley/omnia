@@ -34,6 +34,9 @@ export const FILLED_FORMATS = ['r32uint', 'rgba32uint'] as const;
 /** The format in which the picture holds how deep each pixel lies. */
 export const DEPTH_FORMAT = 'depth32float';
 
+/** The format of the picture of the lamp. Its depths run evenly, so 65,536 steps are as fine as they need to be. */
+export const SHADE_FORMAT = 'depth16unorm';
+
 /** Which tile of a globe lies under a direction. */
 export const CUBE = { file: 'kit/shaders/cube.wgsl', code: cubeCode };
 
