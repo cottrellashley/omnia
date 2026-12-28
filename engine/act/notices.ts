@@ -1,6 +1,7 @@
 import type { Id } from '../../contract/names.ts';
 import type { Fault } from '../../contract/reading.ts';
 import type { Release } from '../../contract/release.ts';
+import type { Pace } from '../../contract/time/pace.ts';
 import type { Quality, View } from '../../contract/view.ts';
 import type { Action } from './actions.ts';
 
@@ -26,6 +27,8 @@ export interface Shown {
   readonly view: View;
   readonly quality: Quality;
   readonly chosen: StateOfChosen;
+  /** How much of the block's time passes in a second of watching. Where the view runs by the flow, the flow says it. */
+  readonly pace: Pace;
   readonly settled: Settled;
   /** The actions that this picture is the first to show, by their numbers and in the order in which they were done. */
   readonly done: readonly number[];

@@ -45,7 +45,7 @@ So they save few pages and much time: the search for tiles no longer runs throug
 
 - **A picture may need more than three times as many pages as the old words of the limit allowed.** They were untrue since pictures mix two levels and plates have axes of their own.
 - **A quick zoom can fill the room.** All that four levels in a row need came to 127 pages in the worst of about 1,500 cases, and there is room for 128. In 95 of 100 cases it was 84 or fewer.
-- **On such a globe the order of loading is still too slow.** With all that it wants still to come, its longest part took 4.5 ms in the middle case and 12 ms for 95 of 100 on the same machine. Without the circles it was 5.8 and 17 ms. The brain may take 2.
+- **On such a globe the order of loading is still too slow.** With all that it wants still to come, its longest part took 3 to 5 ms in the middle case and 7 to 10 ms for 95 of 100 on the same machine. The brain may take 2.
 - A circle is larger than what lies in it. So some pages are still asked for that say only that nothing is there.
 
 ## What it changes

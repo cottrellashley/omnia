@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { Id } from '../../contract/names.ts';
 import { addSpan, compareDates, spanBetween, spanOf } from '../../contract/time/dates.ts';
-import { STILL } from '../../contract/time/pace.ts';
+import { isStill, type Pace, STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import { turnBy } from '../../engine/brain/hand.ts';
 import { choose } from '../../engine/brain/moves.ts';
@@ -72,7 +72,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   });
 
   /** A pace in either direction, slow or fast. */
-  function anyPace(lots: Lots, most: number): View['pace'] {
+  function anyPace(lots: Lots, most: number): Pace {
     return { days: Math.trunc(10 ** lots.between(0, most)) * lots.oneOf([1, -1]), nanoseconds: 0 };
   }
 
@@ -217,20 +217,21 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     const lots = lotsOf(world, 65n);
     let over = 0;
     for (let at = 0; at < 200; at += 1) {
-      const view = { ...(lots.isSo() ? overGround(lots) : lots.view()), pace: anyPace(lots, 12.5) };
+      const pace = anyPace(lots, 12.5);
+      const view: View = { ...(lots.isSo() ? overGround(lots) : lots.view()), pace };
       const aSecond = lots.oneOf([24, 60, 120]);
       let now = view;
       for (let pictures = 1; pictures <= 60; pictures += 1) {
         const moved = made(runTo(known, now, { from: view.date, pictures, aSecond }));
         now = answered(known, world, moved);
-        if (now.pace.days === 0) break;
+        if (isStill(now.pace)) break;
       }
       const isOver = compareDates(now.date, start) === 0 || compareDates(now.date, present) === 0;
-      expect(now.pace, JSON.stringify(view)).toEqual(isOver ? STILL : view.pace);
+      expect(now.pace, JSON.stringify(view)).toEqual(isOver ? STILL : pace);
       if (isOver) over += 1;
       const atOnce = dateTo(known, world, view, now.date);
-      expect({ ...now, pace: view.pace }, JSON.stringify(view)).toEqual(atOnce);
-      const covered = (inOne(view.pace) * 60n) / BigInt(aSecond);
+      expect({ ...now, pace }, JSON.stringify(view)).toEqual(atOnce);
+      const covered = (inOne(pace) * 60n) / BigInt(aSecond);
       if (!isOver) expect(inOne(now.date) - inOne(view.date)).toBe(covered);
     }
     expect(over).toBeGreaterThan(10);

@@ -3,7 +3,7 @@ import type { Release } from '../../contract/release.ts';
 import { type Calendar, calendarOf } from '../../contract/time/calendar.ts';
 import { compareDates, compareSpans, type ExactDate } from '../../contract/time/dates.ts';
 import { readGivenDate } from '../../contract/time/given.ts';
-import { type Pace, STILL } from '../../contract/time/pace.ts';
+import { type ByFlow, isByFlow, isStill, type Pace } from '../../contract/time/pace.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import type { AboutChip, Refused, Shown } from '../../engine/act/notices.ts';
 import { pacesOf, stepped } from './paces.ts';
@@ -45,10 +45,16 @@ export interface Asks {
   /** Lets time stand still, or run on as it ran before. */
   stopOrGoOn(): void;
   /** How time runs, or how it ran before it stood still. */
-  going(): Pace;
+  going(): Pace | ByFlow;
   /** The link of the view that stands now. */
   linkNow(): string;
 }
+
+/** Time runs by the flow of what is shown, on or back. The page offers both before all paces that can be set. */
+const BY_FLOW = [
+  ['flow', 'By itself'],
+  ['flow back', 'By itself, back'],
+] as const;
 
 export function makePanel({ act, stopOrGoOn, going, linkNow }: Asks): Panel {
   let world: { readonly release: Omit<Release, 'clocks'>; readonly calendar: Calendar } | undefined;
@@ -86,13 +92,14 @@ export function makePanel({ act, stopOrGoOn, going, linkNow }: Asks): Panel {
     },
   });
   const choice = byId<HTMLSelectElement>('paces');
+  const offered = (): readonly (Pace | ByFlow)[] => [...BY_FLOW.map(([flow]) => flow), ...paces];
   choice.addEventListener('change', () => {
-    const pace = paces[choice.selectedIndex];
+    const pace = offered()[choice.selectedIndex];
     if (pace) ask({ pace });
   });
   const steps = (['slower', 'faster'] as const).map((to) => {
     const button = byId<HTMLButtonElement>(to);
-    const next = () => last && stepped(paces, last.view.pace, to, going());
+    const next = () => last && stepped(paces, last.pace, to, going());
     button.addEventListener('click', () => {
       const pace = next();
       if (pace) ask({ pace });
@@ -122,31 +129,34 @@ export function makePanel({ act, stopOrGoOn, going, linkNow }: Asks): Panel {
       const calendar = calendarIn(release);
       world = { release, calendar };
       paces = pacesOf(calendar);
-      choice.replaceChildren(...paces.map((pace) => element('option', paceInWords(pace, calendar))));
+      const words = [
+        ...BY_FLOW.map(([, words]) => words),
+        ...paces.map((pace) => paceInWords(pace, calendar)),
+      ];
+      choice.replaceChildren(...words.map((words) => element('option', words)));
     },
     shown(shown) {
       if (!world) return;
       const { release, calendar } = world;
-      const { view, chosen, settled } = shown;
+      const { view, chosen, pace, settled } = shown;
       write('chosen', view.chosen);
       write('state', stateInWords(chosen, view.chosen));
       write('width', lengthInWords(view.width));
       write('date', dateInWords(view.date, calendar));
       write('end', endInWords(view.date, release));
       write('settled', settledInWords(settled));
-      const isNewPace = !last || compareSpans(last.view.pace, view.pace) !== 0;
-      if (isNewPace) {
-        const words = `${paceInWords(view.pace, calendar)}.`;
-        write('pace', words);
+      const words = `${paceInWords(pace, calendar)}${isByFlow(view.pace) ? ', by itself' : ''}.`;
+      write('pace', words);
+      if (!last || !isSamePace(last.view.pace, view.pace)) {
         // While time runs nothing more is read aloud.
-        if (last && compareSpans(view.pace, STILL) !== 0) write('said', `Time: ${words}`);
-        choice.selectedIndex = paces.findIndex((pace) => compareSpans(pace, view.pace) === 0);
-        write('pause', compareSpans(view.pace, STILL) === 0 ? 'Go on' : 'Pause');
+        if (last && !isStill(view.pace)) write('said', `Time: ${words}`);
+        choice.selectedIndex = offered().findIndex((pace) => isSamePace(pace, view.pace));
+        write('pause', isStill(view.pace) ? 'Go on' : 'Pause');
       }
       byId('opening').hidden = true;
       byId('shown').hidden = false;
       last = shown;
-      if (isNewPace) for (const { button, next } of steps) button.disabled = next() === undefined;
+      for (const { button, next } of steps) button.disabled = next() === undefined;
     },
     sayAloud: () => write('said', accountOf(byId('account'))),
     chip(about) {
@@ -162,6 +172,11 @@ export function makePanel({ act, stopOrGoOn, going, linkNow }: Asks): Panel {
       warn(BROKEN, words);
     },
   };
+}
+
+function isSamePace(one: Pace | ByFlow, other: Pace | ByFlow): boolean {
+  if (isByFlow(one) || isByFlow(other)) return one === other;
+  return compareSpans(one, other) === 0;
 }
 
 function calendarIn(release: Pick<Release, 'calendar'>): Calendar {

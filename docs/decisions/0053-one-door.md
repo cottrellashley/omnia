@@ -7,7 +7,7 @@
 
 ## Decision
 
-**`engine/act` is the only door.** A page opens the engine on a place of its own, and gets three things to call: `act`, `listen` and `end`. An action is plain data: open a view, zoom, turn, choose, set the date, set the pace. A session that was written down, a test and an agent use the same six.
+**`engine/act` is the only door.** A page opens the engine on a place of its own, and gets three things to call: `act`, `listen` and `end`. An action is plain data: open a view, zoom, turn, choose, set the date, and set the pace or let time run by the flow of what is shown. A session that was written down, a test and an agent use the same six.
 
 **There is one notice for each picture that differs from the one before.** It holds the number of the picture, the view, the quality, what has become of the chosen thing, whether the picture is settled, and the numbers of the actions that it is the first to show. While nothing changes nothing is drawn and nothing is told. Other notices say that the release is open, that an action was refused, how the chip does, and that the engine itself broke.
 
@@ -15,7 +15,7 @@
 
 **In each turn** the loop takes in what came, does what was asked in its order, lets time go on, has the picture drawn and tells of it. An action is in the next picture.
 
-**The date runs by the count of the pictures.** A run holds the date at which it began, its pace, and how many pictures' time it has lasted. So a second's worth of pictures covers the pace exactly. The picture in which time is let go still shows the date it runs from. A picture that comes late covers the time that went by. After a second or more without any, as in a tab that was hidden, time goes on from where it stood. Where a screen changes how many pictures there are in a second, a new run begins at the date that stands. It loses less than a nanosecond.
+**The date runs by the count of the pictures.** A run holds the date at which it began, and how many pictures' time it has lasted. So a second's worth of pictures covers the pace exactly. By the flow of what is shown the pace changes as the date goes on, and a new run begins where something else is chosen or the width changes ([D-0027](0027-each-thing-has-a-flow-of-time.md)). The picture in which time is let go still shows the date it runs from. A picture that comes late covers the time that went by. After a second or more without any, as in a tab that was hidden, time goes on from where it stood. Where a screen changes how many pictures there are in a second, a new run begins at the date that stands. It loses less than a nanosecond.
 
 **What becomes of an action:**
 

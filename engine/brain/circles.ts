@@ -5,6 +5,7 @@ import type { Circle } from '../../contract/outside.ts';
 import { directionIn, TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
 import type { AxesSeen, Spot } from '../plan/plan.ts';
 import { type Halves, isInPicture } from './shares.ts';
+import type { Share } from './tiles.ts';
 import { outOf } from './vectors.ts';
 
 /*
@@ -24,17 +25,30 @@ const BESIDE = ((16 + GUTTER * Math.SQRT2) * 90) / TILE_PIXELS;
 /** What is rounded off may not take a tile away. As a cosine it is far less than the width of any tile. */
 const ROUNDED = 1e-14;
 
-/** Says of each tile whether it can show anything of what keeps within a circle. Without a circle, every tile can. */
-export function nearTo(circle: Circle | undefined): (tile: Tile) => boolean {
-  if (!circle) return () => true;
+/**
+ * Says how much of each tile can show anything of what keeps within a circle. Where it is all of it, every tile that lies in
+ * it can as well. Without a circle, it is all of every tile.
+ */
+export function shareNear(circle: Circle | undefined): (tile: Tile) => Share {
+  if (!circle) return () => 'all';
   const middle = directionOf(circle.middle);
-  /** The cosine of the furthest that the middle of a tile may lie from the middle of the circle, by level. */
-  const least: number[] = [];
+  /** The cosines of the furthest that the middle of a tile may lie from the middle of the circle, by level. */
+  const forSome: number[] = [];
+  const forAll: number[] = [];
   return (tile) => {
     const { level } = tile;
-    least[level] ??= cosineOf(circle.degrees + (HALF_ACROSS + BESIDE) / 2 ** level);
-    return dot(directionIn(tile, 0.5, 0.5), middle) >= least[level] - ROUNDED;
+    forSome[level] ??= cosineOf(circle.degrees + (HALF_ACROSS + BESIDE) / 2 ** level) - ROUNDED;
+    forAll[level] ??= cosineOf(circle.degrees - HALF_ACROSS / 2 ** level) + ROUNDED;
+    const nearness = dot(directionIn(tile, 0.5, 0.5), middle);
+    if (nearness < forSome[level]) return 'none';
+    return nearness > forAll[level] ? 'all' : 'some';
   };
+}
+
+/** Says of each tile whether it can show anything of what keeps within a circle. Without a circle, every tile can. */
+export function nearTo(circle: Circle | undefined): (tile: Tile) => boolean {
+  const shareOf = shareNear(circle);
+  return (tile) => shareOf(tile) !== 'none';
 }
 
 /** How a globe lies in a picture, and the level that its tiles are drawn at. */
@@ -66,7 +80,8 @@ export function showsAnyOf(
   return isInPicture([at[0] + under * right, at[1] + under * up, 0], radius * sine, halves);
 }
 
-/** The cosine of an angle that is half a turn at most. */
+/** The cosine of an angle that is half a turn at most. Nothing lies as near as less than 0 degrees. */
 function cosineOf(degrees: number): number {
+  if (degrees < 0) return Number.POSITIVE_INFINITY;
   return degrees >= 180 ? -1 : sineAndCosine(degrees)[1];
 }

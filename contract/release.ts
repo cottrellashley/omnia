@@ -4,7 +4,7 @@ import { type CalendarOfRelease, calendarOf } from './time/calendar.ts';
 import type { Clock } from './time/clocks.ts';
 import type { ExactDate } from './time/dates.ts';
 import { type Dating, instant, lengthOfTime } from './time/life.ts';
-import { STILL } from './time/pace.ts';
+import { paceOrFlow, STILL } from './time/pace.ts';
 import { type View, viewIn } from './view.ts';
 
 /** One edition of the block: what holds for the whole of it. */
@@ -78,6 +78,6 @@ export function viewInRecipe(terms: Terms): Reader<View> {
   return viewIn({
     release: optional(oneOf(terms.release), terms.release),
     date: optional(instant(terms), terms.present),
-    pace: optional(lengthOfTime(terms), STILL),
+    pace: optional(paceOrFlow(lengthOfTime(terms)), STILL),
   });
 }

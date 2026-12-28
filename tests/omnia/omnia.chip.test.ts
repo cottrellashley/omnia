@@ -234,8 +234,11 @@ describe('the panel', { timeout: PATIENCE }, () => {
   test('says how time runs when the space bar stops it and lets it run on', async () => {
     const page = await openPage('one', linkOf({ ...FIRST, date: { day: 0, nanoseconds: 0 } }));
     await untilSaid(page, { date: '2000-01-01 00:00:00' });
+    // Over the first view of the world, the flow of time is that of its planet.
     await page.keyboard.press('Space');
-    await untilSaid(page, { pace: '1 second on each second.' });
+    await until(() => said(page, 'pace')).toMatch(/ on each second, by itself\.$/);
+    await page.selectOption('#paces', 'By itself, back');
+    await until(() => said(page, 'pace')).toMatch(/ back each second, by itself\.$/);
     await page.selectOption('#paces', '1 year back each second');
     await untilSaid(page, { pace: '1 year back each second.' });
     await page.focus('#place');

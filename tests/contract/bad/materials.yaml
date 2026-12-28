@@ -32,7 +32,7 @@ evidence: [{ source: block:good/source, sure: made up }]
 
 ---
 # A material that has a record already
-material: rock # says: There is a material "rock" already, in good.yaml:203. Keep one of the two, and give all its states in it.
+material: rock # says: There is a material "rock" already, in good.yaml:210. Keep one of the two, and give all its states in it.
 names: [{ name: Rock, language: en }]
 states: [{ state: solid }]
 evidence: [{ source: block:good/source, sure: made up }]

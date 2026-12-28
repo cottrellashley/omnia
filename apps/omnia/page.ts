@@ -1,5 +1,4 @@
-import { compareSpans, NANOSECONDS_A_SECOND } from '../../contract/time/dates.ts';
-import { type Pace, STILL } from '../../contract/time/pace.ts';
+import { type ByFlow, isStill, type Pace, STILL } from '../../contract/time/pace.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import { openEngine } from '../../engine/act/engine.ts';
 import type { Notice, Shown } from '../../engine/act/notices.ts';
@@ -22,8 +21,8 @@ const asked = askedFor();
 
 /** The last picture that was told of. */
 let last: Shown | undefined;
-/** How time runs once it is let go on. */
-let going: Pace = { days: 0, nanoseconds: NANOSECONDS_A_SECOND };
+/** How time runs once it is let go on. Until somebody sets a pace, it runs by the flow of what is shown. */
+let going: Pace | ByFlow = 'flow';
 
 // The build cooks both worlds into the site, each into a folder under the name of its release.
 const release = new URL(`/worlds/${world}/`, location.href).href;
@@ -31,7 +30,7 @@ const place = byId('place');
 const engine = openEngine(place, { release, ...(asked?.value && { view: asked.value }) });
 const act = (action: Action) => engine.act(action);
 
-const stopOrGoOn = () => act({ pace: last === undefined || isStill(last) ? going : STILL });
+const stopOrGoOn = () => act({ pace: last === undefined || isStill(last.view.pace) ? going : STILL });
 
 const panel = makePanel({
   act,
@@ -61,12 +60,8 @@ function hear(notice: Notice): void {
   else if ('broken' in notice) panel.broken(notice.broken);
   else {
     last = notice;
-    if (!isStill(notice)) going = notice.view.pace;
+    if (!isStill(notice.view.pace)) going = notice.view.pace;
     panel.shown(notice);
     atRest(notice);
   }
-}
-
-function isStill({ view }: Shown): boolean {
-  return compareSpans(view.pace, STILL) === 0;
 }
