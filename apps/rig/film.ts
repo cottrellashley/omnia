@@ -1,6 +1,6 @@
 import { fixPasses, type Pass } from '../../engine/gpu/passes.ts';
 import type { PictureTimes } from '../../engine/gpu/timers.ts';
-import { everyRefresh } from '../../engine/run/loop.ts';
+import { everyPicture } from '../../engine/run/loop.ts';
 import type { Bench } from './bench.ts';
 import type { ChipTimes, Drawn } from './pictures.ts';
 
@@ -29,12 +29,9 @@ const WAITING = 2;
 /** How long the last times may take to arrive after the last picture, in milliseconds. */
 const LAST_TIMES = 250;
 
-/** Draws one picture after another at the rhythm of the bench, and gives back how each went. */
-export async function film(
-  bench: Pick<Bench, 'chip' | 'screen' | 'rhythm'>,
-  filming: Filming,
-): Promise<Drawn[]> {
-  const { chip, screen, rhythm } = bench;
+/** Draws one picture after another at the pace of the engine, and gives back how each went. */
+export async function film(bench: Pick<Bench, 'chip' | 'screen'>, filming: Filming): Promise<Drawn[]> {
+  const { chip, screen } = bench;
   const { passes, enough, warm = 0, before } = filming;
   const times = new Map<number, PictureTimes>();
   const pictures: Omit<Drawn, 'chip'>[] = [];
@@ -50,16 +47,10 @@ export async function film(
   };
 
   await new Promise<void>((finish, fail) => {
-    let [turn, due, handedOver, inFlight, leftOut] = [0, 0, 0, 0, 0];
-    let last: number | undefined;
+    let [handedOver, inFlight, leftOut] = [0, 0, 0];
     let isOver = false;
-    const loop = everyRefresh((refresh) => {
+    const loop = everyPicture((refresh) => {
       const began = performance.now();
-      // The browser may leave a refresh out. So the refreshes are counted by the clock, and not by the calls.
-      turn += Math.round((refresh - (last ?? refresh)) / rhythm.refresh);
-      last = refresh;
-      if (turn < due) return;
-      due = (Math.floor(turn / rhythm.every) + 1) * rhythm.every;
       isOver ||= enough(handedOver - warm);
       if (isOver && inFlight === 0) end(finish);
       if (isOver) return;

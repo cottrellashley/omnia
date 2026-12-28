@@ -1,0 +1,113 @@
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { everyFor, everyPicture, makePace } from '../../engine/run/loop.ts';
+import { randomWholes } from '../random.ts';
+
+/* At which refreshes a picture is drawn. The screens are made up, and a refresh is only its instant. */
+
+/** The instants at which pictures are drawn, out of those of some refreshes. */
+function picturesAt(refreshes: readonly number[], isHalved = false): number[] {
+  const isDue = makePace();
+  return refreshes.filter((now) => isDue(now, isHalved));
+}
+
+/** So many refreshes of a screen, from an instant on. */
+function screen(hertz: number, count: number, from = 0): number[] {
+  return Array.from({ length: count }, (_, at) => from + (1000 * at) / hertz);
+}
+
+/** How long each picture stood until the next one came, in refreshes. */
+function stood(pictures: readonly number[], hertz: number): number[] {
+  return pictures.slice(1).map((now, at) => Math.round(((now - (pictures[at] ?? 0)) * hertz) / 1000));
+}
+
+const SCREENS = [
+  { hertz: 60, every: 1 },
+  { hertz: 59.94, every: 1 },
+  { hertz: 75, every: 1 },
+  { hertz: 100, every: 1 },
+  { hertz: 120, every: 2 },
+  { hertz: 119.88, every: 2 },
+  { hertz: 144, every: 2 },
+  { hertz: 165, every: 2 },
+  { hertz: 240, every: 4 },
+  { hertz: 48, every: 1 },
+  { hertz: 30, every: 1 },
+];
+
+describe.for(SCREENS)('a screen that refreshes $hertz times a second', ({ hertz, every }) => {
+  test('shows a picture at every refresh, or at every second or fourth, and never fewer than it can', () => {
+    expect(everyFor(1000 / hertz)).toBe(every);
+    expect(1000 / everyFor(1000 / hertz)).toBeGreaterThan(0);
+    const seen = stood(picturesAt(screen(hertz, 400)), hertz);
+    // The first refreshes do not tell yet how long one is.
+    expect(new Set(seen.slice(2))).toEqual(new Set([every]));
+  });
+
+  test('shows half as many when that is asked for', () => {
+    const seen = stood(picturesAt(screen(hertz, 400), true), hertz);
+    expect(new Set(seen.slice(2))).toEqual(new Set([2 * every]));
+  });
+
+  test('keeps its pace where the clock is coarse', () => {
+    // Safari gives whole milliseconds.
+    const seen = stood(picturesAt(screen(hertz, 400).map(Math.round)), hertz);
+    expect(new Set(seen.slice(4))).toEqual(new Set([every]));
+  });
+
+  test('has one long wait where refreshes are left out, and then its pace again', () => {
+    const random = randomWholes(63n);
+    const all = screen(hertz, 4000);
+    const refreshes = all.filter((_, at) => at < 20 || random(0, 40) > 0);
+    const seen = stood(picturesAt(refreshes), hertz).slice(4);
+    expect(Math.min(...seen)).toBe(every);
+    // Two that are left out side by side are rare.
+    expect(Math.max(...seen)).toBeLessThanOrEqual(every + 3);
+    expect(seen.filter((wait) => wait > every).length / seen.length).toBeLessThan(0.05);
+  });
+});
+
+test.for([
+  { from: 120, to: 60 },
+  { from: 60, to: 120 },
+  { from: 60, to: 144 },
+  { from: 240, to: 60 },
+])('a window that moves from a screen of $from to one of $to never waits', ({ from, to }) => {
+  const first = screen(from, 200);
+  const second = screen(to, 200, (first.at(-1) ?? 0) + 1000 / to);
+  const pictures = picturesAt([...first, ...second]);
+  const waits = pictures.slice(1).map((now, at) => now - (pictures[at] ?? 0));
+  expect(Math.max(...waits)).toBeLessThan(1000 / 60 + 1000 / to + 0.01);
+  // Twenty refreshes later it goes at the pace of the new screen.
+  const later = pictures.filter((now) => now > (second[20] ?? 0));
+  expect(new Set(stood(later, to))).toEqual(new Set([everyFor(1000 / to)]));
+});
+
+describe('the loop', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  test('takes a turn for each picture, half as often when asked, and none after it is stopped', () => {
+    let waiting: ((now: number) => void) | undefined;
+    vi.stubGlobal('requestAnimationFrame', (turn: (now: number) => void) => {
+      waiting = turn;
+      return 1;
+    });
+    vi.stubGlobal('cancelAnimationFrame', () => {
+      waiting = undefined;
+    });
+    const drawn: number[] = [];
+    let isHalved = false;
+    const loop = everyPicture(
+      (now) => drawn.push(now),
+      () => isHalved,
+    );
+    const refreshes = screen(120, 120);
+    for (const now of refreshes.slice(0, 60)) waiting?.(now);
+    expect(stood(drawn, 120).slice(2)).toEqual(Array.from({ length: 27 }, () => 2));
+    isHalved = true;
+    drawn.length = 0;
+    for (const now of refreshes.slice(60)) waiting?.(now);
+    expect(new Set(stood(drawn, 120))).toEqual(new Set([4]));
+    loop.stop();
+    expect(waiting).toBeUndefined();
+  });
+});
