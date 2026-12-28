@@ -3,11 +3,11 @@
 # The axes are those of the nearest stars. Up is the north pole of the ecliptic of 2000, and longitude -96.407 is the spring
 # equinox of 2000. So a longitude on the ecliptic, less 96.407, is one in this file.
 #
-# Every way round is still told as a circle here, and none as an ellipse. Each planet stands on its circle in its true direction
-# from the Sun at the present, the first of January 2027. On another date it can stand to the side of that: Venus, the
-# Earth and Neptune by up to 2 degrees, the others by 10 to 16, and Mercury by up to 34. The moons stand where they do at
-# the present as well. tests/content/solar-system.test.ts holds this file
-# against the elements of the Jet Propulsion Laboratory.
+# The planets go round on their true, stretched orbits. The mean distance, the period and the shape of each are those of the
+# table of the Jet Propulsion Laboratory at the present, the first of January 2027. "nearest" is the longitude at which it comes
+# closest to the Sun, and "zero" a date on which it is there. From 1800 to 2050 each planet stands within a fifth of a degree
+# of where that table has it. The moons go round on circles, and stand where they do at the present.
+# tests/content/solar-system.test.ts holds this file against that table, and against days on which anybody could look up.
 
 source: block:cosmos/omnia
 title: Choices made for Omnia
@@ -245,7 +245,9 @@ place:
   orbit:
     radius: 5.7909e10
     period: 87.9692564 days
-    zero: 2026-11-17 10:00
+    eccentricity: 0.20564
+    nearest: -18.906
+    zero: 2026-11-10 08:31
     lean: { by: 7.003, toward: -138.113 }
 frame:
   lean: { by: 7.037, toward: -138.175, against: axes }
@@ -292,7 +294,9 @@ place:
   orbit:
     radius: 1.0821e11
     period: 224.700801 days
-    zero: 2026-12-03 20:11
+    eccentricity: 0.00677
+    nearest: 35.196
+    zero: 2026-12-25 21:25
     lean: { by: 3.394, toward: -109.805 }
 frame:
   lean: { by: 178.761, toward: 113.787, against: axes }
@@ -338,7 +342,9 @@ place:
   orbit:
     radius: 1.496e11
     period: 365.256367 days
-    zero: 2026-12-28 09:48
+    eccentricity: 0.0167
+    nearest: 6.618
+    zero: 2026-01-03 18:19
 frame:
   lean: { by: 23.439, toward: -6.406 }
   turn: { period: 23.934469592 hours, zero: 2026-12-31 23:43:59 }
@@ -461,11 +467,13 @@ place:
   orbit:
     radius: 2.2794e11
     period: 686.979732 days
-    zero: 2026-10-31 18:25
+    eccentricity: 0.09342
+    nearest: -120.231
+    zero: 2026-03-26 10:38
     lean: { by: 1.847, toward: -136.937 }
 frame:
-  lean: { by: 25.403, toward: -101.564, against: axes }
-  turn: { period: 24.622962143 hours, zero: 2026-12-31 15:35:53 }
+  lean: { by: 26.719, toward: -103.554, against: axes }
+  turn: { period: 24.622962143 hours, zero: 2026-12-31 15:31:54 }
 rank: 82
 flow:
   - { pace: 300000 years }
@@ -502,7 +510,9 @@ place:
   orbit:
     radius: 7.7834e11
     period: 4332.81713 days
-    zero: 2025-08-12 20:34
+    eccentricity: 0.04835
+    nearest: -81.621
+    zero: 2023-01-30 02:37
     lean: { by: 1.303, toward: -85.877 }
 frame:
   lean: { by: 2.217, toward: 151.401, against: axes }
@@ -552,7 +562,9 @@ place:
   orbit:
     radius: 1.4267e12
     period: 10755.8843 days
-    zero: 2004-04-16 01:56
+    eccentricity: 0.05372
+    nearest: -3.921
+    zero: 2003-06-25 05:36
     lean: { by: 2.486, toward: -72.82 }
 frame:
   lean: { by: 28.052, toward: -16.879, against: axes }
@@ -600,7 +612,9 @@ place:
   orbit:
     radius: 2.8707e12
     period: 30687.4014 days
-    zero: 1950-08-13 06:18
+    eccentricity: 0.04725
+    nearest: 74.657
+    zero: 1966-10-27 05:20
     lean: { by: 0.772, toward: -112.392 }
 frame:
   lean: { by: 97.722, toward: -18.761, against: axes }
@@ -644,7 +658,9 @@ place:
   orbit:
     radius: 4.4984e12
     period: 60189.659 days
-    zero: 1904-11-14 06:49
+    eccentricity: 0.0086
+    nearest: -51.529
+    zero: 1880-12-24 19:31
     lean: { by: 1.77, toward: -54.616 }
 frame:
   lean: { by: 28.026, toward: -137.173, against: axes }
@@ -688,7 +704,9 @@ place:
   orbit:
     radius: 5.9064e12
     period: 90552.9836 days
-    zero: 1883-03-04 18:04
+    eccentricity: 0.24884
+    nearest: 127.651
+    zero: 1989-10-04 21:13
     lean: { by: 17.14, toward: -76.106 }
 frame:
   lean: { by: 112.816, toward: 40.943, against: axes }
@@ -785,11 +803,11 @@ place:
   orbit:
     radius: 9.375e6
     period: 7.6538425049 hours
-    zero: 2026-12-31 16:41:41
-    lean: { by: 1.571, toward: -135.623, against: axes }
+    zero: 2026-12-31 16:41:56
+    lean: { by: 0.015, toward: -9.824, against: axes }
 frame:
-  lean: { by: 1.571, toward: -135.623, against: axes }
-  turn: { period: 7.6538425049 hours, zero: 2026-12-31 20:31:17 }
+  lean: { by: 0.015, toward: -9.824, against: axes }
+  turn: { period: 7.6538425049 hours, zero: 2026-12-31 20:31:32 }
 rank: 44
 evidence:
   - { source: block:cosmos/iau-spins, sure: worked out }
@@ -814,11 +832,11 @@ place:
   orbit:
     radius: 2.3457e7
     period: 30.298578925 hours
-    zero: 2026-12-31 23:17:43
-    lean: { by: 0.983, toward: -166.479, against: axes }
+    zero: 2026-12-31 23:18:42
+    lean: { by: 0.885, toward: 77.951, against: axes }
 frame:
-  lean: { by: 0.983, toward: -166.479, against: axes }
-  turn: { period: 30.298578925 hours, zero: 2026-12-31 08:08:45 }
+  lean: { by: 0.885, toward: 77.951, against: axes }
+  turn: { period: 30.298578925 hours, zero: 2026-12-31 08:09:44 }
 rank: 42
 evidence:
   - { source: block:cosmos/iau-spins, sure: worked out }
