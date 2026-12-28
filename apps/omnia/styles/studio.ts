@@ -57,8 +57,8 @@ Art readArt(){
  a.sky=land.r;a.water=land.g;a.cloud=land.b;
  a.globe=orbit;a.sun=kind.b;a.seed=kind.g;
  float onHouse=step(.32,kind.r);
- a.street=(1.-onHouse)*clamp(kind.r*5.,0.,1.);
- a.roof=onHouse*(1.-step(.58,kind.r))*rise;
+ a.street=(1.-step(.21,kind.r))*clamp(kind.r*5.,0.,1.);
+ a.roof=onHouse*(1.-step(.58,kind.r))*rise+(1.-onHouse)*smoothstep(.24,.30,kind.r)*mix(.51,1.,rise);
  a.pane=smoothstep(.70,.955,kind.r)*rise;
  a.avenues=land.a*(1.-onHouse)*(1.-a.sky);
  a.wall=max(0.,rise*onHouse-a.roof-a.pane);
@@ -90,7 +90,11 @@ export function studio(
     program(
       gl,
       quad,
-      `${setup}\n${p.body}\nvoid main(){outputColor=vec4(clamp(paint(readArt()),0.,1.),1.);}`,
+      `${setup}\n${p.body}\nvoid main(){
+        Art a=readArt();
+        float harbour=1.-step(.003,abs(structureAt(vec2(0.)).r-.216));
+        outputColor=vec4(clamp(mix(paint(a),a.rgb,harbour*.58),0.,1.),1.);
+      }`,
     ),
   );
   let width = 0,

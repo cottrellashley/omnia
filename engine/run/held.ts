@@ -96,6 +96,7 @@ export class HeldPages implements Room<CookedPage>, Held {
   readonly #outsides: Pool<PageOf<'outsides'> | PageOf<'outlines'>>;
   #stays: Pool<HeldStays>;
   readonly #onStays: HearStays | undefined;
+  readonly #deferForms: boolean;
   /** A worker that will never open a chip need not save grids and tables to send to it. */
   readonly #usesChip: boolean;
   readonly #directory: Pool<Said>;
@@ -113,7 +114,8 @@ export class HeldPages implements Room<CookedPage>, Held {
   #hasNoRoot = false;
   #hasNews = false;
 
-  constructor(release: string, places = PLACES, onStays?: HearStays, usesChip = true) {
+  constructor(release: string, places = PLACES, onStays?: HearStays, usesChip = true, deferForms = false) {
+    this.#deferForms = deferForms;
     this.#onStays = onStays;
     this.#usesChip = usesChip;
     this.#root = keyOf({ address: { release, holds: 'root' } });
@@ -249,7 +251,7 @@ export class HeldPages implements Room<CookedPage>, Held {
         page: key,
         header: page.header,
         stays: page.stays,
-        forms: formsOf(page.header, page.stays),
+        forms: this.#deferForms ? [] : formsOf(page.header, page.stays),
       });
     } else {
       const out = this.#outsides.letIn(key, page);

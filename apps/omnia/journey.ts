@@ -7,6 +7,7 @@ import { readGivenDate } from '../../contract/time/given.ts';
 import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import { openEngine, type StayEvent } from '../../engine/act/engine.ts';
+import { footprints } from './footprints.ts';
 import { between, distance, hold, pinAt, position, under } from './globe.ts';
 import {
   appears,
@@ -65,7 +66,9 @@ function buildControls() {
   <aside id="report" hidden><h2>Inside this view</h2><dl>
   <dt>Release</dt><dd id="release-name"></dd><dt>Imagery in memory</dt><dd id="imagery"></dd>
   <dt>Global tiles in view</dt><dd id="tiles"></dd><dt>Building pages in use</dt><dd id="used"></dd><dt>Building pages fetched</dt><dd id="fetched"></dd>
-  <dt>Forms in memory</dt><dd id="held"></dd><dt>Eligible at this date and scale</dt><dd id="eligible"></dd>
+  <dt>2D plans</dt><dd id="plans"></dd><dt>Time layers</dt><dd id="era"></dd>
+  <dt>Harbour assets</dt><dd id="traffic"></dd>
+  <dt>Building meshes</dt><dd id="meshes"></dd><dt>Forms in memory</dt><dd id="held"></dd><dt>Eligible at this date and scale</dt><dd id="eligible"></dd>
   <dt>Buildings drawn</dt><dd id="drawn"></dd>
   <dt>Material asset</dt><dd id="asset"></dd><dt>Planner</dt><dd id="state">Opening</dd></dl>
   <p id="credit"></p><p id="sources"></p><p id="attribution"></p></aside>
@@ -144,6 +147,7 @@ export async function start(name: string) {
   get('attribution').textContent = route.planet?.credit ?? '';
   if (route.clouds) get('attribution').append(' · ', route.clouds.credit);
   if (route.land) get('attribution').append(' · ', route.land.credit);
+  if (route.aerial) get('attribution').append(' · ', route.aerial.credit);
   if (route.avenues) get('attribution').append(' · ', route.avenues.credit);
   const home = get('home');
   home.title = `Return to ${route.name}`;
@@ -215,13 +219,27 @@ export async function start(name: string) {
     for (const b of held.get(page) ?? []) scene.drop(b.key);
     held.delete(page);
   }
+  const plans = footprints(
+    route,
+    base,
+    (batch) => {
+      if (batch.forms) held.set(batch.page, placeBuildings({ ...batch, forms: batch.forms }, route));
+    },
+    () => {
+      for (const key of held.keys()) evict(key);
+    },
+    drawSoon,
+    fault,
+  );
   function onStays(event: StayEvent) {
     if ('reset' in event) {
-      for (const page of held.keys()) evict(page);
+      plans.end();
       shown = undefined;
-    } else if ('evicted' in event) evict(event.evicted);
-    else if ('page' in event) {
+    } else if ('evicted' in event) {
+      if (!route.aerial) evict(event.evicted);
+    } else if ('page' in event) {
       fetched++;
+      if (route.aerial) return;
       evict(event.page);
       held.set(event.page, placeBuildings(event, route));
     } else {
@@ -262,7 +280,12 @@ export async function start(name: string) {
       marks: [],
     };
   }
-  const engine = openEngine(get('place'), { release: base, view: viewAt(requested), onStays });
+  const engine = openEngine(get('place'), {
+    release: base,
+    view: viewAt(requested),
+    onStays,
+    deferForms: !!route.aerial,
+  });
   engine.listen((notice) => {
     if ('broken' in notice) fault(notice.broken);
     else if ('refused' in notice) fault(JSON.stringify(notice.why));
@@ -340,8 +363,13 @@ export async function start(name: string) {
       width: w,
       aspect: land.width / land.height,
       at: [panX, panY, 0],
-      tilt: TILT * degrees * ease(5300, 2100, w) * ease(siteRange * 3, siteRange, gap),
+      tilt:
+        TILT *
+        degrees *
+        (route.aerial ? ease(2200, 820, w) : ease(5300, 2100, w)) *
+        ease(siteRange * 3, siteRange, gap),
     };
+    const sheet = plans.show(w, gap, view.date);
     visible = shown.shown.flatMap((plan) => (held.get(plan.page) ?? []).filter((b) => appears(b, plan)));
     if (saved) {
       const owner = visible.find((b) => b.key === saved);
@@ -374,6 +402,8 @@ export async function start(name: string) {
       local,
       !!patch,
       palette.current(),
+      y,
+      sheet,
     );
     const blend = stats.blend;
     const pin = get('pin');
@@ -390,6 +420,14 @@ export async function start(name: string) {
     get('coordinates').textContent = `${format(eye[1], 'N', 'S')}   ${format(eye[0], 'E', 'W')}`;
     get('tiles').textContent = `${stats.tiles.count} · ${stats.tiles.web} online`;
     get('drawn').textContent = String(stats.drawn);
+    get('meshes').textContent = String(stats.meshes);
+    get('plans').textContent = sheet
+      ? `${sheet.pages} of ${route.aerial?.pages.length} pages · ${sheet.count} footprints`
+      : 'Outside range';
+    get('era').textContent = stats.era;
+    get('traffic').textContent = `${stats.piers} piers · ${stats.boats} boats`;
+    const dated = !!route.aerial && gap < route.aerial.span * 0.45 && w < route.aerial.span * 2;
+
     const explain = get('explain');
     explain.hidden = w >= 2100 || (!absent && visible.length > 0);
     explain.textContent =
@@ -415,11 +453,15 @@ export async function start(name: string) {
       blend > 0.5
         ? 'Illustrative material'
         : w > 2100
-          ? local || gap < w * 0.56
-            ? 'Satellite & aerial context'
-            : w <= floorAway * 1.05
-              ? `Local detail at ${route.name}`
-              : 'Satellite imagery'
+          ? dated
+            ? y === last
+              ? 'Present-day atlas'
+              : 'Illustrative reconstruction'
+            : local || gap < w * 0.56
+              ? 'Satellite & aerial context'
+              : w <= floorAway * 1.05
+                ? `Local detail at ${route.name}`
+                : 'Satellite imagery'
           : absent
             ? 'Change the year or return to Buildings'
             : focus
@@ -434,17 +476,21 @@ export async function start(name: string) {
                 : 'No building records in view';
     get('hint').textContent =
       w > 2100
-        ? !local && w <= floorAway * 1.1
-          ? 'Satellite limit here  ·  Choose Buildings to return'
-          : stats.tiles.missing && !stats.tiles.web && !local
-            ? 'Local imagery  ·  Higher detail unavailable here'
-            : 'Drag to explore  ·  Scroll to zoom  ·  Mixed survey dates'
+        ? dated
+          ? 'Modelled growth & shoreline  ·  Partial building and crossing dates'
+          : !local && w <= floorAway * 1.1
+            ? 'Satellite limit here  ·  Choose Buildings to return'
+            : stats.tiles.missing && !stats.tiles.web && !local
+              ? 'Local imagery  ·  Higher detail unavailable here'
+              : 'Drag to explore  ·  Scroll to zoom  ·  Mixed survey dates'
         : blend > 0.5
           ? 'Surface detail is procedural  ·  Scroll out to return'
           : w < 65 && cacheKey && !patch
             ? 'Loading material…'
             : count
-              ? 'Select a building  ·  Partial record  ·  Static streets'
+              ? dated
+                ? 'Select a building  ·  Partial records  ·  Modelled streets'
+                : 'Select a building  ·  Partial record  ·  Static streets'
               : 'Earlier structures are unknown  ·  Change the year';
     get('imagery').textContent =
       `${String(stats.ready)} of ${route.levels.length}${stats.loading ? ' · loading' : ''}`;
@@ -735,6 +781,7 @@ export async function start(name: string) {
       cancelAnimationFrame(move);
       pause();
       abort?.abort();
+      plans.end();
       engine.end();
       scene.dispose();
     },
