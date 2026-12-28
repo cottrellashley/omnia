@@ -3,19 +3,21 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { linkOf, readLink } from '../../contract/link.ts';
 import { type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
 import { openSite, PATIENCE_AT_FIRST, type Site } from '../published.ts';
-import { tinyWorld } from '../worlds/worlds.ts';
+import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 
-/* The plain page as it is published, on a world that was cooked beside it. */
+/* The plain page as it is published, on the worlds that were cooked beside it. */
 
 const REPOSITORY = resolve(import.meta.dirname, '../..');
 const WINDOW = { width: 1280, height: 720 };
 const PATIENCE = 60_000;
-const { firstView } = tinyWorld('one').release;
 
 let site: Site;
 let browser: PinnedBrowser;
 beforeAll(async () => {
-  site = await openSite(REPOSITORY, ['tests/worlds/one']);
+  site = await openSite(
+    REPOSITORY,
+    WORLDS.map((name) => `tests/worlds/${name}`),
+  );
   browser = await startBrowser(site.address);
 }, PATIENCE_AT_FIRST);
 afterAll(async () => {
@@ -35,19 +37,30 @@ async function opened(path: string) {
   return { page, faults, view };
 }
 
-test('the plain page opens the world that was cooked beside it, at its first view and at a link', {
-  timeout: 2 * PATIENCE,
-}, async () => {
-  const first = await opened('omnia/');
-  expect(first.view).toEqual(firstView);
-  expect(first.faults).toEqual([]);
-  await first.page.close();
+test.for(WORLDS)(
+  'the plain page opens tiny world %s, at its first view and at a link',
+  {
+    timeout: 2 * PATIENCE,
+  },
+  async (name) => {
+    const { firstView } = tinyWorld(name).release;
+    const first = await opened(`omnia/?world=${name}`);
+    expect(first.view).toEqual(firstView);
+    expect(first.faults).toEqual([]);
+    await first.page.close();
 
-  const wanted = { ...firstView, width: 2e6 };
-  const linked = await opened(`omnia/?world=one#${linkOf(wanted)}`);
-  expect(linked.view).toEqual(wanted);
-  expect(linked.faults).toEqual([]);
-  await linked.page.close();
+    const wanted = { ...firstView, width: 2 * firstView.width };
+    const linked = await opened(`omnia/?world=${name}#${linkOf(wanted)}`);
+    expect(linked.view).toEqual(wanted);
+    expect(linked.faults).toEqual([]);
+    await linked.page.close();
+  },
+);
+
+test('without a name the plain page opens the first tiny world', { timeout: 2 * PATIENCE }, async () => {
+  const { page, view } = await opened('omnia/');
+  expect(view).toEqual(tinyWorld('one').release.firstView);
+  await page.close();
 });
 
 describe('the host', () => {
