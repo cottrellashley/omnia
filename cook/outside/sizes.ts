@@ -1,8 +1,9 @@
+import { directionOf } from '../../contract/directions.ts';
 import { largestOf } from '../../contract/growth.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Body } from '../../contract/parts.ts';
-import { lengthOf } from '../../contract/places.ts';
-import type { Block } from '../block.ts';
+import { lengthOf, type Place } from '../../contract/places.ts';
+import { type Block, ballUnder } from '../block.ts';
 
 /** The radius of a ball at its largest, whether its surface is stable then or not. */
 export function largestRadius({ phases }: Body): number {
@@ -34,6 +35,28 @@ export function distanceTo(block: Block, id: Id): number | undefined {
 }
 
 /**
+ * How far something on a ground lies from the thing on that ground which holds it: straight through the ball, where that is
+ * largest. What a ball holds on its own ground lies on that ball, which counts already. What two plates carry has no
+ * distance of its own.
+ */
+function distanceOnGround(block: Block, id: Id, child: Id): number | undefined {
+  const [holder, held] = [placeOnGround(block, id), placeOnGround(block, child)];
+  const ball = ballUnder(block, id);
+  if (!holder || !held || !ball || held.plate !== holder.plate) return undefined;
+  const [from, to] = [directionOf(holder.ground), directionOf(held.ground)];
+  return (
+    largestRadius(ball) * Math.sqrt(from.reduce((sum, at, axis) => sum + (at - (to[axis] ?? 0)) ** 2, 0))
+  );
+}
+
+/** Where on a ground a thing lies. One without a place of its own lies where its parent does. */
+function placeOnGround(block: Block, id: Id): Extract<Place, { readonly ground: unknown }> | undefined {
+  const { place, parent } = block.thing(id);
+  if (place) return 'ground' in place ? place : undefined;
+  return parent === undefined || block.ball(id) ? undefined : placeOnGround(block, parent);
+}
+
+/**
  * How far a thing ever reaches from its own middle: the largest size that its recipe gives. Where it gives none, that is
  * its ball or all that lies in it, whichever reaches further, and 0 where the recipes give no size at all.
  */
@@ -42,8 +65,7 @@ export function reachOf(block: Block, id: Id): number {
   if (reach) return largestOf(reach);
   const ball = block.ball(id);
   const inside = block.children(id).map((child) => {
-    const distance = distanceTo(block, child);
-    // What lies on the ground lies on the ball, and that counts already.
+    const distance = distanceTo(block, child) ?? distanceOnGround(block, id, child);
     return distance === undefined ? 0 : distance + reachOf(block, child);
   });
   return Math.max(ball ? largestRadius(ball) : 0, ...inside);

@@ -4,7 +4,7 @@ import type { Growth } from './growth.ts';
 import type { LivesOutside } from './lives.ts';
 import type { OutlinesLink } from './outlines.ts';
 import type { PageName } from './pages.ts';
-import type { Body, MapLayer, MapOnGlobe, Track } from './parts.ts';
+import type { Body, Light, MapLayer, MapOnGlobe, Track } from './parts.ts';
 import type { Carrier, Pair } from './places.ts';
 import type { Thing } from './things.ts';
 import type { MapPieces } from './tiles-by-date.ts';
@@ -36,12 +36,19 @@ export interface Outside
   /** The ball that it is, and what the ball goes through. What is no body, such as a system or a town, has none. */
   readonly body?: Pick<Body, 'life' | 'fastLook' | 'phases'>;
   /**
-   * Where it has no ball: how far it ever reaches from its middle, in metres. That is the largest size that its recipe
-   * gives. Where it gives none, it is as far as everything in the thing lies at most.
+   * How far it ever reaches from its middle, in metres. Without a ball, that is the largest size that its recipe gives,
+   * and where it gives none, as far as everything in the thing lies at most. On a ground that is as far as what the same
+   * plate carries. With a ball, it is as far as all that goes round the ball lies at most, and is left out where nothing
+   * lies further out than the ball itself.
    */
   readonly reach?: number;
   /** How far it reaches by date, where its recipe gives more sizes than one. */
   readonly growth?: Growth;
+  /**
+   * All the light that everything in it gives together, as one lamp in its middle, in order of date. Before the first of
+   * them it is dark. Left out where nothing in it gives any, and where its own ball is all that does.
+   */
+  readonly light?: readonly LightFrom[];
   /** How the line of its orbit is drawn, and when. */
   readonly track?: Pick<Track, 'look'> & { readonly life?: Life; readonly fastLook?: string };
   /** The maps on its ground. The cover of a piece of ground is one of them, and goes by the name of that piece. */
@@ -108,6 +115,11 @@ export interface StateFrom {
   /** Left out where the first key of the layer has no date either: from the start of the map. */
   readonly from?: ExactDate;
   readonly state?: string;
+}
+
+/** What a thing gives as a lamp from a date on. While it is dark, there is no light in it. */
+export interface LightFrom extends CutStart {
+  readonly light?: Light;
 }
 
 /** All that one plate carries in a layer, or all in it that lies on no plate. */
