@@ -80,10 +80,8 @@ export function makeTexturePool(
       if (data.byteLength !== each) {
         throw new Error(`A slot of "${name}" takes ${each} bytes, and was given ${data.byteLength}.`);
       }
-      chip.device.queue.writeTexture({ texture, origin: [0, 0, slot] }, data, { bytesPerRow }, [
-        width,
-        height,
-      ]);
+      const pixels = { data, bytesPerRow, rowsPerLayer: height };
+      chip.sending.send(pixels, { texture, origin: [0, 0, slot] }, [width, height, 1]);
     },
   };
 }
@@ -118,8 +116,7 @@ export function makeBrickPool(
       }
       const [x, y, z] = [slot % across, Math.floor(slot / across) % down, Math.floor(slot / (across * down))];
       const origin = [x * side, y * side, z * side];
-      const layout = { bytesPerRow, rowsPerImage: side };
-      chip.device.queue.writeTexture({ texture, origin }, data, layout, [side, side, side]);
+      chip.sending.send({ data, bytesPerRow, rowsPerLayer: side }, { texture, origin }, [side, side, side]);
     },
   };
 }
