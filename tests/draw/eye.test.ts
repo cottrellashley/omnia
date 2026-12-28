@@ -72,7 +72,9 @@ describe('in a picture of a single brick', () => {
   /** An eye that leans back by 45 degrees over the ground of the Earth, and sees so few metres of it. */
   const over = (metres: number) => {
     const radius = 6_371_000 / metres;
-    const things = [{ thing: 'block:planted/ball', radius, at: [0, -radius / Math.SQRT2, -radius / Math.SQRT2] }];
+    const things = [
+      { thing: 'block:planted/ball', radius, at: [0, -radius / Math.SQRT2, -radius / Math.SQRT2] },
+    ];
     return { centre: { thing: 'block:planted/ball' }, things } as unknown as Plan;
   };
 
@@ -97,7 +99,9 @@ describe('in a picture of a single brick', () => {
   });
 
   test('nothing is lost where all lies close to the middle', () => {
-    expect([...numbersOf(looking(0), nearestOver(over(700), looking(0), 0.02))]).toEqual([...numbersOf(looking(0))]);
+    expect([...numbersOf(looking(0), nearestOver(over(700), looking(0), 0.02))]).toEqual([
+      ...numbersOf(looking(0)),
+    ]);
     expect(nearestOver({ things: [] } as unknown as Plan, looking(0), 5)).toBe(0);
   });
 });

@@ -20,7 +20,6 @@ import { buildShader } from '../../gpu/shaders.ts';
 import type { Sight } from '../../plan/eye.ts';
 import { StaysNumbers, type TablesHeld } from '../../plan/lives.ts';
 import type { Plan } from '../../plan/plan.ts';
-import type { Style } from '../../shared/finish.ts';
 import buildingsCode from './buildings.wgsl?raw';
 import castsCode from './casts.wgsl?raw';
 import type { BuildingPools, FacesHeld } from './faces.ts';
@@ -56,6 +55,7 @@ const CLOSE = 0.07;
 const ROUND_AGAIN = { addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat' } as const;
 const SMOOTH = { magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' } as const;
 
+/** `pens` is how many lines of the pen go into the short side of a picture. */
 export async function buildGround(
   chip: Chip,
   sight: GPUBufferBinding,
@@ -63,7 +63,7 @@ export async function buildGround(
   most: number,
   shade: GPUBufferBinding,
   [brick]: readonly GPUTexture[],
-  { pens }: Style,
+  pens: number,
 ): Promise<GroundStage> {
   const { device } = chip;
   const usage = GPUBufferUsage.STORAGE;
