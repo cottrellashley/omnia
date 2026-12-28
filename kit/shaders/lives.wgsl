@@ -48,6 +48,8 @@ struct StaysPage {
   ball: u32,
   // How far the ground has risen out of the picture from above, from 0 to 1, and all that stands on it too.
   risen: f32,
+  // How far its stays have sunk into the ground, from 0 to 1, where they stand in for others that are out by now.
+  sunk: f32,
 }
 
 const NEVER = 0xffffu;
@@ -71,9 +73,10 @@ fn large_enough(stay: Stay, page: StaysPage) -> f32 {
   return saturate(size_of(stay) * page.metre / page.comes_out - 1);
 }
 
-// How far a stay has come out of the ground, which rises itself on the way in.
+// How far a stay has come out of the ground, which rises itself on the way in. What stands in for others goes back into it
+// once they are out.
 fn come_out(stay: Stay, page: StaysPage) -> f32 {
-  return large_enough(stay, page) * page.risen;
+  return large_enough(stay, page) * page.risen * (1 - page.sunk);
 }
 
 fn step_of_size(stay: Stay) -> u32 {

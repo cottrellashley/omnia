@@ -82,3 +82,18 @@ pages:
     reach: 15
     models: []
 heights: [30, 2] # says: "heights" is [30,2]. Give [lowest, highest] in metres over the ball.
+
+---
+# A page of stays that stand in for others of no size
+below: [true, false, false, false]
+heights: [2, 30]
+pages:
+  - page: 0123456789abcdef0123456789abcdef
+    bytes: 8000
+    tile: { face: 0, level: 12, x: 9, y: 9 }
+    heights: [2, 30]
+    dates: { from: { day: 9, nanoseconds: 0 }, to: { day: 90, nanoseconds: 0 } }
+    largest: 12
+    reach: 15
+    stands for: 0 # says: "stands for" is 0. Give metres, more than 0.
+    models: []

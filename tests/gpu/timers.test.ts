@@ -60,6 +60,23 @@ test.for([0, 1, 2, 3])(
   },
 );
 
+test('a pass that a picture did without takes no time, wherever it stands', () => {
+  const [ground, nothing] = [
+    [1_000_000n, 3_000_000n],
+    [0n, 0n],
+  ] as const;
+  const light = [3_000_000n, 4_000_000n] as const;
+  const names = ['shadows', 'surfaces', 'light', 'samples'];
+  const times = timesFrom(BigInt64Array.from([...nothing, ...ground, ...light, ...nothing]), names);
+  expect(times).toEqual({
+    from: 1,
+    until: 4,
+    whole: 3,
+    passes: { shadows: 0, surfaces: 2, light: 1, samples: 0 },
+  });
+  expect(timesFrom(new BigInt64Array(8), names)).toBeUndefined();
+});
+
 /** A chip that is made up. Each picture that it draws writes down the instants that are next in the list. */
 function madeUp(...pictures: readonly BigInt64Array[]) {
   vi.stubGlobal('GPUMapMode', { READ: 1 });
@@ -88,6 +105,7 @@ function madeUp(...pictures: readonly BigInt64Array[]) {
     async draw(picture: number, isRefused = false) {
       const refusing = { resolveQuerySet() {}, copyBufferToBuffer() {} };
       const own = timers.timersFor(picture);
+      own?.writesOf(0);
       own?.gather((isRefused ? refusing : encoder) as unknown as GPUCommandEncoder)();
       await new Promise((settled) => setImmediate(settled));
     },
@@ -102,6 +120,23 @@ test('a picture that the chip refuses is not told with the times of an older one
   await draw(4, true);
   await draw(5);
   expect(told()).toEqual([1, 3, 5]);
+});
+
+test('a pass that a picture does without is not told with the times of an older one', async () => {
+  vi.stubGlobal('GPUMapMode', { READ: 1 });
+  vi.stubGlobal('GPUBufferUsage', { QUERY_RESOLVE: 0, COPY_SRC: 0, COPY_DST: 0, MAP_READ: 0 });
+  const holds = at(0, 1_000_000, 1_000_000, 5_000_000);
+  const createBuffer = () => ({ async mapAsync() {}, getMappedRange: () => holds.buffer, unmap() {} });
+  const device = { createQuerySet: () => ({}), createBuffer, queue: { writeBuffer() {} } };
+  const clearBuffer = (_: unknown, from: number, size: number) =>
+    new Uint8Array(holds.buffer).fill(0, from, from + size);
+  const encoder = { resolveQuerySet() {}, copyBufferToBuffer() {}, clearBuffer };
+  const tell = vi.fn();
+  const own = makeTimers(device as unknown as GPUDevice, ['surfaces', 'gas'], tell).timersFor(1);
+  own?.writesOf(0);
+  own?.gather(encoder as unknown as GPUCommandEncoder)();
+  await new Promise((settled) => setImmediate(settled));
+  expect(tell).toHaveBeenCalledWith(expect.objectContaining({ whole: 1, passes: { surfaces: 1, gas: 0 } }));
 });
 
 test('pictures that break before they are sent take no timers from the later ones', async () => {
@@ -127,7 +162,11 @@ test.for([
   const device = { createQuerySet: () => ({}), createBuffer: () => ({ mapAsync, getMappedRange }) };
   const tell = vi.fn();
   const timers = makeTimers(device as unknown as GPUDevice, ['gas'], tell);
-  const encoder = { resolveQuerySet() {}, copyBufferToBuffer() {} } as unknown as GPUCommandEncoder;
+  const encoder = {
+    resolveQuerySet() {},
+    copyBufferToBuffer() {},
+    clearBuffer() {},
+  } as unknown as GPUCommandEncoder;
   timers.timersFor(1)?.gather(encoder)();
   await new Promise((settled) => setImmediate(settled));
   expect(faults).toEqual([]);

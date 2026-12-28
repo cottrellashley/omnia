@@ -12,6 +12,8 @@ export interface Source {
   readonly licence: string;
   /** The line of credit that is owed wherever its facts are shown. */
   readonly credit: string;
+  /** What has to stand on the picture itself, where its makers ask for more than a line in a list. */
+  readonly onPicture?: string;
 }
 
 export const source = record<Source>({
@@ -21,6 +23,7 @@ export const source = record<Source>({
   link: optional(words('a web address, as in https://example.org/page', /^https?:\/\/\S+$/)),
   licence: text,
   credit: text,
+  onPicture: optional(text),
 });
 
 /**
