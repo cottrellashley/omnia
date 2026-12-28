@@ -1,12 +1,14 @@
 import builtCode from './built.wgsl?raw';
 import crystalCode from './crystal.wgsl?raw';
 import glassCode from './glass.wgsl?raw';
+import earthCode from './earth.wgsl?raw';
 import grainsCode from './grains.wgsl?raw';
 import hollowCode from './hollow.wgsl?raw';
 import livingCode from './living.wgsl?raw';
 import luminousCode from './luminous.wgsl?raw';
 import matterCode from './matter.wgsl?raw';
 import metalCode from './metal.wgsl?raw';
+import strewnCode from './strewn.wgsl?raw';
 import woodCode from './wood.wgsl?raw';
 
 /*
@@ -37,6 +39,9 @@ const LOOKS = [
   'weathered',
   'glass',
   'wooden',
+  'earthy',
+  'rooty',
+  'stony',
 ] as const;
 
 /** The number that shaders know a look by. One that the kit does not have shows as the plain one. */
@@ -71,6 +76,8 @@ ${patterns.map((name) => `    case ${name.toUpperCase()}: { return ${name}(speck
     { file: 'kit/looks/matter/luminous.wgsl', code: luminousCode },
     { file: 'kit/looks/matter/metal.wgsl', code: metalCode },
     { file: 'kit/looks/matter/wood.wgsl', code: woodCode },
+    { file: 'kit/looks/matter/earth.wgsl', code: earthCode },
+    { file: 'kit/looks/matter/strewn.wgsl', code: strewnCode },
     { file: 'kit/looks/matter/matter.ts', code },
   ];
 }

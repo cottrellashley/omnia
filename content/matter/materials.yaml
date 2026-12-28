@@ -42,3 +42,9 @@ material: wood
 names: [{ name: Wood, language: en }]
 states: [{ state: solid, sample: block:matter/wood/block }]
 evidence: [{ source: block:matter/source/cells-of-pines, sure: measured }]
+
+---
+material: earth
+names: [{ name: Soil, language: en }]
+states: [{ state: solid, sample: block:matter/earth/block }]
+evidence: [{ source: block:matter/source/survey-of-soils, sure: measured }]
