@@ -1,0 +1,40 @@
+# D-0200: Close by, the cover of a ground is drawn from its lines
+
+- Date: 28 December 2026
+- Status: accepted
+- Decided by: the agent that builds change 0020
+- Raised by: Lower Manhattan. One tile of its cover took 103.7 KB over the line, where a steady zoom leaves room for 24
+
+## Decision
+
+**A park, a stretch of a street and a sheet of water are stays** ([D-0130](0130-what-stands-on-the-ground.md)). They lie on the same pages as the buildings, with their years. The shape of each is its own line: the corners round a patch, or the middle of a way and how wide it is. `kit/templates/cover/packed.ts` is the one place that knows the form.
+
+**The engine draws the lines themselves.** Before anything else it draws all of them flat into two pictures of the ground, as the eye sees it, from the lowest layer to the highest. The land then takes its colour from there ([D-0201](0201-the-land-is-a-net.md)). So a kerb is as sharp as the screen at every width, and the ground costs the same however many lines it is made of.
+
+**How soon a piece shows follows from how broad it is.** A way counts as 3.6 times its width, and a patch as 1.8 times its breadth. So a street of 10 m begins to come out in a picture 9.6 km high, and is out in full at half of that.
+
+**A way is cut at 400 m.** So a picture does not ask for much of what lies far beside it.
+
+**The map of a ground is for wide pictures alone.** It shows nothing that is smaller than 80 m. All that is left on it is drawn by its lines, in full, in every picture up to 38 km high.
+
+**A page of stays says how far they reach.** A long street counts as small, because it is narrow. So nobody can tell from the largest size on a page how far beside a picture that page still matters.
+
+## Why
+
+The cover of the middle of Lower Manhattan is 10,700 pieces. Together with 4,780 buildings they take 538 KB on 97 pages, over the line. As tiles, the finest levels of that cover alone were too heavy for a steady zoom, and a kerb of 24 cm would still have been a blur.
+
+These numbers come from the cook. No laptop has measured what the drawing takes.
+
+## What it gives up
+
+- A layer that is shown only when somebody asks for it is on the map alone, so it is coarse close by. No recipe has one yet.
+- Between 38 km and 5 km the streets come out one after another, the widest first.
+- The two pictures of the cover reach 1.25 times as far as the picture, to every side. Ground that lies so high that it shows what is further away has no cover there.
+
+## What it changes
+
+`contract/lives.ts` has `reach` on a page of stays, so pages have to be cooked anew. `cook/ground/patches.ts` is new, and `cook/ground/cover.ts` makes the coarse map. `kit/looks/grounds.ts` lists the sorts of cover, and `kit/looks/cover.ts` hands over how they are drawn. `engine/stages/ground/cover.ts` draws them. "Close-by ground" in [design.md](../design.md) says it too.
+
+## How it is tested
+
+`tests/cook/patches.test.ts` opens the pages of both tiny worlds as the engine does, and holds every piece against the recipe. `tests/cook/cover.test.ts` holds the map against an oracle that walks along the lines. `tests/draw/ground.chip.test.ts` reads a picture back and finds the highest layer of the recipe under each point.

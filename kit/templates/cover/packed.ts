@@ -132,7 +132,8 @@ function pushWhole(bytes: number[], number: number): void {
 function wholeAt(bytes: Uint8Array, at: number): readonly [number: number, next: number] {
   let [sum, worth, here] = [0, 1, at];
   for (;;) {
-    const next = bytes[here] as number;
+    const next = bytes[here];
+    if (next === undefined) throw new Error('What covers the ground goes on beyond the end of its page.');
     here += 1;
     if (next < 128) return [sum + next * worth, here];
     sum += (next - 128) * worth;

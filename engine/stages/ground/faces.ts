@@ -24,6 +24,9 @@ export interface FacesOfPage {
   readonly high: number;
 }
 
+/** So many bytes the faces of a page and what they share take at most, with the rows of its cover behind them. */
+export const MOST_BYTES_OF_FACES = FACES_A_PAGE * BYTES_A_FACE + STAYS_A_PAGE * BYTES_A_SOLID;
+
 export function makeBuildingPools(chip: Chip, slots: number): BuildingPools {
   const usage = GPUBufferUsage.STORAGE;
   return {

@@ -1,6 +1,6 @@
 import type { Entries, RootEntry, ThingEntry, TileEntry } from '../../contract/directory.ts';
 import { NUMBERS_IN_TILE } from '../../contract/grids.ts';
-import type { LivesEntry } from '../../contract/lives.ts';
+import { type LivesEntry, STAY_BYTES, STAYS_A_PAGE } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
 import type { LayerOutlines } from '../../contract/outlines.ts';
 import type { Child, Outside } from '../../contract/outside.ts';
@@ -16,6 +16,7 @@ import type { HeightsHeld, Known, PageOfThings, StaysHeld } from '../plan/known.
 import { MOST_LANDS } from '../plan/land.ts';
 import type { RestsOn } from '../plan/plan.ts';
 import type { CoverOnPage } from '../stages/ground/cover.ts';
+import { MOST_BYTES_OF_FACES } from '../stages/ground/faces.ts';
 import { formsOf } from '../stages/ground/forms.ts';
 import { type Grid, LooksOnChip } from './looks.ts';
 import { Pool, WeighedPool } from './pool.ts';
@@ -59,6 +60,8 @@ const NOTHING = 1024;
 
 /** So many bytes may wait in the memory of the page while no chip is open. */
 const WAITING = limits.memory.page.waitingMiB * 2 ** 20;
+/** And so many of them the heaviest page with what stands on the ground takes. */
+const HEAVIEST_STAYS = STAYS_A_PAGE * STAY_BYTES + MOST_BYTES_OF_FACES;
 
 /** What a page of the directory says, or that nothing lies at its address. */
 type Said =
@@ -271,7 +274,8 @@ export class HeldPages implements Room<CookedPage>, Held {
     if ('address' in wanted) return key === this.#root || this.#directory.hasPlaceFor(key);
     const { holds } = wanted;
     if (holds === 'outsides' || holds === 'outlines') return this.#outsides.hasPlaceFor(key);
-    if (!this.#onChip && this.#waiting + NUMBERS_IN_TILE > WAITING) return false;
+    const heaviest = holds === 'stays' ? HEAVIEST_STAYS : NUMBERS_IN_TILE;
+    if (!this.#onChip && this.#waiting + heaviest > WAITING) return false;
     if (holds === 'heights') return this.#heights.hasPlaceFor(key);
     return (holds === 'stays' ? this.#stays : this.#tiles).hasPlaceFor(key);
   }
@@ -290,8 +294,13 @@ export class HeldPages implements Room<CookedPage>, Held {
     else if ('stays' in page) {
       this.#letInStays(key, page);
       const { header, stays } = page;
-      const forms = this.#deferForms ? [] : formsOf(header, stays);
-      this.#onStays?.({ page: key, header, stays, forms });
+      // Nobody makes the forms where nobody hears of them.
+      this.#onStays?.({
+        page: key,
+        header,
+        stays,
+        forms: this.#deferForms ? [] : formsOf(header, stays),
+      });
     } else {
       const out = this.#outsides.letIn(key, page);
       if (out && 'children' in out) this.#forget(outsidesOn(out.children));
