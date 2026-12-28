@@ -1,0 +1,160 @@
+.journey .style-rail {
+  position: fixed;
+  z-index: 5;
+  left: 50%;
+  top: calc(var(--top) + 54px);
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  background: #080f1de8;
+  padding: 4px;
+  border: 1px solid #fff2;
+  border-radius: 11px;
+  color: #e7edf2;
+  box-shadow: 0 6px 24px #03091225;
+}
+.journey .style-rail button {
+  font:
+    500 12px / 1.4 -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border-radius: 7px;
+  color: inherit;
+  min-height: 34px;
+}
+.journey .style-rail button:hover {
+  background: #ffffff20;
+}
+.journey .style-rail button[aria-pressed="true"] {
+  background: #fbf3df;
+  color: #141b27;
+}
+.journey .style-rail button[data-before="true"] {
+  box-shadow: inset 0 0 0 1px #fff7;
+}
+.journey .style-rail i {
+  display: block;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1px solid #13233833;
+}
+.journey .compare svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+.journey .compare {
+  margin-left: 5px;
+}
+.journey .divide {
+  pointer-events: none;
+  position: fixed;
+  z-index: 4;
+  inset: 0 auto 0 50%;
+  width: 1.5px;
+  background: linear-gradient(transparent 9%, #fff 21% 77%, transparent 88%);
+  filter: drop-shadow(0 0 2px #0009);
+}
+.journey .divide button[role="slider"] {
+  pointer-events: auto;
+  touch-action: none;
+  position: absolute;
+  left: 50%;
+  top: 61%;
+  width: 38px;
+  height: 38px;
+  transform: translate(-50%, -50%);
+  background: #fdfaf0;
+  border: 1px solid #0012;
+  border-radius: 50%;
+  cursor: ew-resize;
+  color: #19202d;
+}
+.journey .divide svg {
+  display: block;
+  width: 22px;
+  margin: auto;
+}
+.journey .paint-names {
+  position: fixed;
+  pointer-events: none;
+  inset: calc(var(--top) + 108px) var(--edge) auto;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+}
+.journey .paint-names span {
+  color: white;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  background: #091223c9;
+  padding: 6px 11px;
+  border-radius: 6px;
+}
+.journey :is(.divide, .paint-names)[hidden] {
+  display: none;
+}
+.journey[data-paint="ink"] header,
+.journey[data-paint="diorama"] header,
+.journey[data-paint="sunbeam"] header {
+  background: linear-gradient(#070f20bd, transparent);
+}
+.journey .style-rail:focus-within button:focus-visible {
+  outline: 2px solid white;
+}
+@media (max-width: 810px) {
+  .journey .style-rail {
+    top: calc(var(--top) + 87px);
+  }
+  .journey .style-rail button {
+    padding: 6px 8px;
+    font-size: 11px;
+    gap: 4px;
+  }
+  .journey .paint-names {
+    top: calc(var(--top) + 140px);
+  }
+}
+@media (max-width: 555px) {
+  .journey .style-rail {
+    width: calc(100% - 16px);
+    justify-content: space-evenly;
+  }
+  .journey .style-rail button {
+    padding: 4px 3px;
+    flex-direction: column;
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  .journey .compare {
+    margin-left: 0;
+  }
+}
+@media (max-height: 560px), (max-height: 630px) and (min-width: 811px) {
+  .journey .style-rail {
+    top: 50px;
+  }
+  .journey .paint-names {
+    top: 96px;
+  }
+}
+
+@media (max-width: 365px) {
+  .journey nav button {
+    letter-spacing: 0;
+    font-size: 8px;
+  }
+  .journey .style-rail button {
+    font-size: 9px;
+    padding-inline: 1px;
+  }
+}

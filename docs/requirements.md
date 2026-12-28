@@ -101,6 +101,7 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R49 | The engine is made in two halves and then joined: "there are TWO spaces here, with satelite level view being the BRIDGE from one to the other... one is bellow (THIS CURRENT MODEL) and one above (THE OpenSpace model)", and "we can kind of work on making the WHOLE thing SUPER smooth and optimal on both independently and then we CONNECT THEM". Before all else, "we need to get the game engine SPOT on and the whole thing WORKING properly". Given on 28 December 2026 |
 | R50 | Prove one route in the existing engine first, a "FULL thin slice of the WHOLE pie". Start with the Earth, zoom through the satellite view into one part of New York, load the places and assets from disk, move through time and zoom into the material of a building. Extend the area after the whole route works. Given on 28 December 2026 |
 | R51 | Make the whole Earth free to explore at satellite scale, as on a satellite map. The first trial needs deeper detail only in New York. The move from the globe to the map and on into the city should feel seamless. Given on 28 December 2026 |
+| R52 | Explore several ways to draw the same world. The owner prefers the look of animated illustration and wants to judge the alternatives in the moving view. Given on 28 December 2026 |
 
 ## Where each requirement is answered
 
@@ -132,6 +133,7 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R47 | The same note, for the laws. How few bytes the whole Earth needs is being worked out |
 | R48, R49 | Plan: "Two halves and the join". [D-0030](decisions/0030-two-halves-that-meet.md) |
 | R50, R51 | Plan, "Two halves and the join". [D-0107](decisions/0107-from-survey-to-material.md) describes the first local trial |
+| R52 | [The look](design.md#the-look) and [D-0108](decisions/0108-one-view-several-looks.md). The final choice is open |
 | R34, R35, R36 | [AGENTS.md](../AGENTS.md): "How to do a change". [D-0052](decisions/0052-the-build-goes-on.md) says how the build goes on while it waits for a laptop or an answer |
 | R30 | [sources.md](sources.md), [review/](review/README.md) and [decisions/](decisions/README.md) |
 | R32 | [open-questions.md](open-questions.md) |

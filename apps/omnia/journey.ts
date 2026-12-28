@@ -22,6 +22,7 @@ import {
 } from './ground.ts';
 import { landscape } from './landscape.ts';
 import { type MatterAsset, readMatter } from './matter/matter.ts';
+import { controls } from './styles/controls.ts';
 
 const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
@@ -51,7 +52,7 @@ function buildControls() {
   <div id="explain" role="status">Opening the world…</div>
   </main>
   <header><div class="wordmark"><i></i> OMNIA</div>
-   <nav aria-label="Zoom destinations"><button data-stop="0">Earth</button><button data-stop="1">City</button><button data-stop="2">Buildings</button><button data-stop="3">Surface</button><button data-stop="4">Material</button></nav>
+   <nav aria-label="Zoom destinations"><button data-stop="0">Earth</button><button data-stop="1">City</button><button data-stop="5">Aerial</button><button data-stop="2">Buildings</button><button data-stop="3">Surface</button><button data-stop="4">Material</button></nav>
    <button id="inspect" aria-expanded="false" aria-controls="report"><i></i> Engine</button>
   </header>
   <aside id="report" hidden><h2>Inside this view</h2><dl>
@@ -96,7 +97,7 @@ export async function start(name: string) {
     control.min = String(first);
     control.max = String(last);
   }
-  const stops = [route.radius * 2.82, 34000, Math.min(650, route.across * 0.73), 28, 0.045] as const;
+  const stops = [route.radius * 2.82, 34000, Math.min(650, route.across * 0.73), 28, 0.045, 5600] as const;
   const limits = [0.001, route.radius * 4] as const;
   const menu = [...document.querySelectorAll<HTMLButtonElement>('[data-stop]')];
   const locations = [
@@ -135,6 +136,8 @@ export async function start(name: string) {
   const land = get<HTMLCanvasElement>('land');
   get('attribution').textContent = route.planet?.credit ?? '';
   if (route.clouds) get('attribution').append(' · ', route.clouds.credit);
+  if (route.land) get('attribution').append(' · ', route.land.credit);
+  if (route.avenues) get('attribution').append(' · ', route.avenues.credit);
   const home = get('home');
   home.title = `Return to ${route.name}`;
   home.setAttribute('aria-label', home.title);
@@ -193,6 +196,7 @@ export async function start(name: string) {
   let loaded = 0;
 
   const scene = landscape(land, route, base, drawSoon, fault);
+  const palette = controls(params, drawSoon);
   const matter = scene.matter;
   function drawSoon() {
     if (!scheduled && !ended) scheduled = requestAnimationFrame(draw);
@@ -311,6 +315,7 @@ export async function start(name: string) {
       state.set('u', String(x));
       state.set('v', String(y));
     }
+    palette.save(state);
     const hash = `#${state}`;
     if (location.hash !== hash) history.replaceState(null, '', hash);
   }
@@ -351,7 +356,7 @@ export async function start(name: string) {
     updateMatter(w < 65 && material ? material : '');
     const eye = eyeAt(w);
     const local = gap <= siteRange;
-    const stats = scene.draw(camera, visible, active ? focus : undefined, eye, local, !!patch);
+    const stats = scene.draw(camera, visible, active ? focus : undefined, eye, local, !!patch, palette.state);
     const blend = stats.blend;
     const pin = get('pin');
     const plot = pinAt(eye, route.center, route.radius);
@@ -375,8 +380,8 @@ export async function start(name: string) {
         : absent
           ? `Selected building unavailable in ${y}`
           : 'No building records in view';
-    const phase = w > 180000 ? 0 : w > 2100 ? 1 : w > 95 ? 2 : w > 1 ? 3 : 4;
-    for (const [i, el] of menu.entries()) el.setAttribute('aria-pressed', String(phase === i));
+    const phase = w > 180000 ? 0 : w > 12500 ? 1 : w > 2100 ? 5 : w > 95 ? 2 : w > 1 ? 3 : 4;
+    for (const el of menu) el.setAttribute('aria-pressed', String(phase === Number(el.dataset.stop)));
 
     get('scale').textContent = widthText(w);
     get('place-title').textContent =
@@ -550,15 +555,16 @@ export async function start(name: string) {
     }, 92);
   }
   const change = (n: number) => go(goal * n);
-  menu.forEach((button, index) => {
+  menu.forEach((button) => {
+    const index = Number(button.dataset.stop);
     button.onclick = () => {
       anchor = undefined;
-      if (index < 3) {
+      if (index < 3 || index === 5) {
         manual = false;
         saved = null;
       }
       const width = stops[index] ?? stops[0];
-      if (index === 0 || (gap <= siteRange && index >= 3)) go(width);
+      if (index === 0 || (gap <= siteRange && (index === 3 || index === 4))) go(width);
       else travel(route.center, width);
     };
   });
@@ -694,7 +700,7 @@ export async function start(name: string) {
     if (e.key === 'Escape') {
       get('report').hidden = true;
       get('inspect').setAttribute('aria-expanded', 'false');
-      menu[2]?.click();
+      menu.find((b) => b.dataset.stop === '2')?.click();
     }
   });
   slider.value = when.value = String(year);

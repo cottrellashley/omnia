@@ -116,6 +116,15 @@ async function colours(page: Page) {
   return seen.size;
 }
 
+function checkFaults(faults: readonly string[]) {
+  // Pinned Chrome can report the software compositor reading the WebGL canvas.
+  const readback =
+    /^\[\.WebGL-0x[\da-f]+\]GL Driver Message \(OpenGL, Performance, GL_CLOSE_PATH_NV, High\): GPU stall due to ReadPixels( \(this message will no longer repeat\))?$/i;
+  if (faults.some((f) => readback.test(f)))
+    console.warn('The software compositor reported a GPU stall due to ReadPixels.');
+  expect(faults.filter((f) => !readback.test(f))).toEqual([]);
+}
+
 test.for(WORLDS)(
   'the real worker takes world %s from its globe to a dated building and a material',
   { timeout: 2 * PATIENCE },
@@ -157,12 +166,7 @@ test.for(WORLDS)(
       await expect.poll(() => page.textContent('#what'), { timeout: PATIENCE }).toBe('Illustrative material');
       expect(await page.textContent('#asset')).toBe(asset);
       expect(await page.isVisible('#failure')).toBe(false);
-      // Pinned Chrome can report the software compositor reading the WebGL canvas.
-      const readback =
-        /^\[\.WebGL-0x[\da-f]+\]GL Driver Message \(OpenGL, Performance, GL_CLOSE_PATH_NV, High\): GPU stall due to ReadPixels( \(this message will no longer repeat\))?$/i;
-      if (faults.some((f) => readback.test(f)))
-        console.warn('The software compositor reported a GPU stall due to ReadPixels.');
-      expect(faults.filter((f) => !readback.test(f))).toEqual([]);
+      checkFaults(faults);
     } catch (error) {
       console.log(page.url(), await page.locator('body').textContent(), faults);
       throw error;
@@ -171,3 +175,115 @@ test.for(WORLDS)(
     }
   },
 );
+
+// Inside the town, clear of the header, captions, zoom buttons and calendar.
+const town = { x: 200, y: 212, width: 400, height: 176 };
+async function picture(page: Page) {
+  // Hide just the handle, line and their shadows during capture. The split itself is on the canvas.
+  return PNG.sync.read(
+    await page.screenshot({ clip: town, style: '.divide { visibility: hidden !important }' }),
+  ).data;
+}
+
+function visiblyDifferent(a: Buffer, b: Buffer) {
+  let different = 0;
+  for (let i = 0; i < a.length; i += 4) {
+    for (let channel = i; channel < i + 3; channel++) {
+      if (Math.abs(a.readUInt8(channel) - b.readUInt8(channel)) > 16) {
+        different++;
+        break;
+      }
+    }
+  }
+  return different / (town.width * town.height);
+}
+
+/** Stitch the two independent solo views, including the exact pixels on either side of the cut. */
+function joined(left: Buffer, right: Buffer, percent: number) {
+  const boundary = (WINDOW.width * percent) / 100 - town.x;
+  const expected = Buffer.from(right);
+  for (let row = 0; row < town.height; row++) {
+    const start = row * town.width * 4;
+    left.copy(expected, start, start, start + boundary * 4);
+  }
+  return expected;
+}
+
+test('five styles and a movable split share one dated town and camera', {
+  timeout: 2 * PATIENCE,
+}, async () => {
+  const view = { width: '438', year: '1900', lon: '12.4801', lat: '41.8901' };
+  const { page, faults } = await browser.open(`omnia/?journey=one#${new URLSearchParams(view)}`, WINDOW);
+  const report = () => page.locator('#report dd, #coordinates, #scale, #what').allTextContents();
+  const link = () => Object.fromEntries(new URLSearchParams(new URL(page.url()).hash.slice(1)));
+  try {
+    await at(page, 438, 1900);
+    await expect.poll(() => page.textContent('#imagery'), { timeout: PATIENCE }).toBe('2 of 2');
+    await expect.poll(() => page.textContent('#eligible'), { timeout: PATIENCE }).toBe('7');
+    expect(Number(await page.textContent('#drawn'))).toBeGreaterThan(0);
+    const original = await report();
+    const pictures = new Map<string, Buffer>();
+    async function solo(title: string, style: string) {
+      const button = page.getByRole('button', { name: title, exact: true });
+      await button.click();
+      await expect.poll(link).toEqual({ ...view, style });
+      expect(await button.getAttribute('aria-pressed')).toBe('true');
+      expect(await report()).toEqual(original);
+      let frame = await picture(page);
+      // The survey fades in after the last tile arrives. Wait for consecutive equal pictures.
+      await expect
+        .poll(
+          async () => {
+            const previous = frame;
+            frame = await picture(page);
+            return previous.equals(frame);
+          },
+          { timeout: PATIENCE },
+        )
+        .toBe(true);
+      for (const [other, prior] of pictures)
+        expect(visiblyDifferent(frame, prior), `${title} and ${other}`).toBeGreaterThan(0.1);
+      pictures.set(title, frame);
+      return frame;
+    }
+    await solo('Survey', 'survey');
+    await solo('Ink & wash', 'ink');
+    await solo('Sunbeam', 'sunbeam');
+    const left = await solo('Diorama', 'diorama');
+    const right = await solo('Nocturne', 'nocturne');
+    const compare = page.getByRole('button', { name: 'Compare', exact: true });
+    const divider = page.getByRole('slider', { name: 'Comparison divider' });
+    async function split(percent: number) {
+      await expect.poll(link).toEqual({
+        ...view,
+        style: 'nocturne',
+        against: 'diorama',
+        split: (percent / 100).toFixed(3),
+      });
+      expect(await compare.getAttribute('aria-pressed')).toBe('true');
+      expect(await divider.getAttribute('aria-valuenow')).toBe(String(percent));
+      const handle = await divider.boundingBox();
+      if (!handle) throw new Error('The comparison handle must be visible.');
+      expect(Math.abs(handle.x + handle.width / 2 - (WINDOW.width * percent) / 100)).toBeLessThanOrEqual(1);
+      const expected = joined(left, right, percent);
+      await expect.poll(async () => expected.equals(await picture(page)), { timeout: 5000 }).toBe(true);
+      expect(await report()).toEqual(original);
+    }
+    await compare.click();
+    await split(50);
+    for (let i = 0; i < 3; i++) await divider.press('ArrowRight');
+    await split(65);
+    await page.reload();
+    await at(page, 438, 1900);
+    await split(65);
+    await compare.click();
+    await expect.poll(link).toEqual({ ...view, style: 'nocturne' });
+    expect(await divider.isVisible()).toBe(false);
+    await expect.poll(async () => right.equals(await picture(page)), { timeout: PATIENCE }).toBe(true);
+    expect(await report()).toEqual(original);
+    expect(await page.isVisible('#failure')).toBe(false);
+    checkFaults(faults);
+  } finally {
+    await page.close();
+  }
+});

@@ -33,6 +33,8 @@ Last updated: 28 December 2026.
 
 **The whole Earth and one neighbourhood, locally.** In the [prepared release](../CONTRIBUTING.md#from-a-survey-to-a-material), drag the globe and zoom over any place. NASA imagery is on disk. Finer tiles from EOX need a connection and coverage varies. Outside the study area the closest view is about 3.2 km across. Set a year, use the marker or the return button to reach New York, then choose Buildings. Click a roof or a wall and choose Material. Only the buildings have dated records. The private release stays off the public site.
 
+**[Compare the looks](../CONTRIBUTING.md#compare-the-looks).** Choose two styles, press Compare and drag the divider across a coast, a roof or a wall. Both sides follow the same place, scale and date. Sunbeam opens first in the trial. The owner has yet to choose a look.
+
 **Two small worlds.** At https://omnia-zeta-six.vercel.app/omnia/ a person can move about in the first tiny world, and at https://omnia-zeta-six.vercel.app/omnia/?world=two in the second. The wheel zooms, a drag turns, a thing is chosen by its id, and the date can be set or left to run. Balls are drawn: planets, moons and stars, with their maps, their air and their light. Everything else in the two worlds is told in words.
 
 **The look, as it is proposed.** A town at the fixed tilt, a globe, and a sky with a galaxy in it. Code drew all three on the software chip. The town and the cloud of the Sun can be seen moving at https://omnia-zeta-six.vercel.app/look/, in Chrome on a computer. [look.md](look.md) shows the town by night, at four widths and through its years.
