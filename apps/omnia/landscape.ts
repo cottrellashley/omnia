@@ -1,8 +1,11 @@
 import type { Pair } from '../../contract/places.ts';
+import { timeMap } from './aerial.ts';
 import { globeCode, makeAtlas } from './atlas.ts';
+import type { Sheet } from './footprints.ts';
 import { distance } from './globe.ts';
 import type { Target } from './ground.ts';
 import { type Building, type Camera, ease, inFrame, type Journey, meshOf, SHADOW, STRIDE } from './ground.ts';
+import { harbour } from './harbour.ts';
 import { makeSurface, materialCode } from './matter/surface.ts';
 import { studio } from './styles/studio.ts';
 import { surveyFor } from './survey.ts';
@@ -44,6 +47,7 @@ uniform float cloudWeight,streetWeight,away;
 ${globeCode}
 ${film}
 float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
+${timeMap}
 vec3 layer(vec3 base,sampler2D pic,vec4 b,float strength,vec2 ll){
  vec2 p=(ll-b.xy)/vec2(b.z,-b.w);
  vec2 d=min(p,1.-p);
@@ -124,8 +128,10 @@ void main(){
    float fade=(1.-smoothstep(.41,.50,max(abs(d.x),abs(d.y))))*(1.-smoothstep(1.,2.25,min(span.x,span.y)/lineSpan));
    grid=texture(avenues,d+.5).r*fade*lineWeight*(1.-approach*ink);
  }
+ vec2 roof=vec2(0.);
+ if(metres.x>0.) chronology(place,min(span.x,span.y),wet,grid,road,col,roof);
  geography=vec4(0.,wet,cloud,grid);
- architecture=vec4(.2*road,0.,mix(.81,smoothstep(-.28,.67,lit),global),1.);
+ architecture=vec4(roof.x>.01?.24+roof.x*.06:.2*road,roof.y,mix(.81,smoothstep(-.28,.67,lit),global),1.);
  frag=vec4(finish(col)*(1.-.23*dot(uv,uv))+grain*.4,1.);
 }`;
 
@@ -278,6 +284,7 @@ export function landscape(
   if (!context) throw new Error('This view needs WebGL 2. Enable hardware acceleration and reopen it.');
   const gl = context;
   const art = studio(gl, quad, program);
+  const marine = route.aerial?.harbour ? harbour(gl, route.aerial.harbour, program) : undefined;
   const photos = surveyFor(gl, route, base, changed, fail);
   const atlas = makeAtlas(gl, base, route.planet, changed);
   const matter = makeSurface(gl, changed);
@@ -334,6 +341,8 @@ export function landscape(
     local: boolean,
     loaded: boolean,
     paint: number,
+    year: number,
+    sheet?: Sheet,
   ) {
     const g = gl;
     art.begin(canvas.width, canvas.height);
@@ -343,7 +352,7 @@ export function landscape(
     g.disable(g.BLEND);
     const width = camera.width;
     bind(globe, camera);
-    const stats = photos.bind(globe, width, eye);
+    const stats = photos.bind(globe, width, eye, year, sheet);
     const gap = distance(eye, route.center, route.radius);
     const reach = Math.max(width * 0.23, route.across * 0.67);
     const away = ease(reach, reach * 2, gap);
@@ -353,6 +362,7 @@ export function landscape(
     g.uniform1f(uniform(globe, 'radius'), route.radius);
     g.uniform1f(uniform(globe, 'ink'), local ? ease(3200, 820, width) : 0);
     g.drawArrays(g.TRIANGLES, 0, 3);
+    const fleet = marine?.draw(year, camera, bind);
     const strength = ease(2100, 720, width);
     let drawn = 0;
     let blend = 0;
@@ -384,7 +394,15 @@ export function landscape(
       g.bindVertexArray(null);
     }
     art.finish(paint, width, route.radius, strength, blend, camera.at[0], camera.at[1]);
-    return { ...stats, drawn, blend, tiles };
+    return {
+      ...stats,
+      drawn,
+      blend,
+      tiles,
+      meshes: residents.size,
+      boats: fleet?.boats ?? 0,
+      piers: fleet?.piers ?? 0,
+    };
   }
   return {
     draw,
@@ -393,6 +411,7 @@ export function landscape(
     dispose() {
       for (const key of residents.keys()) drop(key);
       photos.dispose();
+      marine?.dispose();
       art.dispose();
       atlas.dispose();
       matter.dispose();
