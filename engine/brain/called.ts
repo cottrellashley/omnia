@@ -1,11 +1,14 @@
 import type { Id } from '../../contract/names.ts';
 import type { NameByDate } from '../../contract/things.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
+import { isThere } from '../../contract/time/life.ts';
 import type { View } from '../../contract/view.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
-import type { Plan, ThingSeen } from '../plan/plan.ts';
+import { type Plan, SIGN, type ThingSeen } from '../plan/plan.ts';
+import { widthOfArrival } from './flight.ts';
 import { drawnAt, type Extent, throughBall } from './perspective.ts';
+import { subjectAt } from './tree.ts';
 
 /* What the things in a picture are called, and where a page can write that. */
 
@@ -16,6 +19,13 @@ export interface Called {
   readonly at: readonly [right: number, up: number];
   readonly radius: number;
   readonly strength: number;
+}
+
+/** A thing on the way to what a picture is about. The page is told the same as `Around` in `engine/act/notices.ts`. */
+export interface CalledAround {
+  readonly thing: Id;
+  readonly name: string;
+  readonly width: number;
 }
 
 const { atMost } = limits.pictures.names;
@@ -40,7 +50,8 @@ export function calledIn(known: Known, plan: Plan, { picked }: Pick<View, 'picke
     const name = nameOn(date, known.outside(thing)?.names ?? []);
     if (!at || strength === 0 || name === undefined) return [];
     if (balls.some((ball) => ball !== seen && isBehind(extent, seen, at, ball))) return [];
-    const radius = drawn === 'ball' || drawn === 'globe' ? radiusDrawn(extent, seen) : 0;
+    const disc = drawn === 'ball' || drawn === 'globe' ? radiusDrawn(extent, seen) : 0;
+    const radius = Math.max(disc, sign === 0 ? 0 : SIGN);
     return [
       {
         rank: thing === picked ? Number.POSITIVE_INFINITY : rank,
@@ -52,6 +63,23 @@ export function calledIn(known: Known, plan: Plan, { picked }: Pick<View, 'picke
     .sort((one, other) => other.rank - one.rank)
     .slice(0, atMost)
     .map(({ called }) => called);
+}
+
+/**
+ * What lies round the thing that a view is about, from the root of the tree down to that thing itself, as far as it is
+ * there at the date. Each has the name that it has then, and the width of the view that shows it as a flight does that has
+ * come to it.
+ */
+export function calledAround(known: Known, { chosen, date }: View): readonly CalledAround[] {
+  const { smallest, largest } = known.release.ruler;
+  const way = subjectAt(known, chosen, date)?.way ?? [];
+  return way.flatMap(({ id, names, life }, depth) => {
+    const name = nameOn(date, names ?? []);
+    if (name === undefined || !isThere(date, life)) return [];
+    const width = widthOfArrival(way.slice(0, depth + 1), date);
+    if (width === 0) return [];
+    return [{ thing: id, name, width: Math.min(largest, Math.max(smallest, width)) }];
+  });
 }
 
 /** What something is called on a date. Where no name of it holds then, it goes by the first that it has. */
