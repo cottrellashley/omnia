@@ -13,6 +13,15 @@ export interface AskedOfPage {
   readonly rhythm: Rhythm;
 }
 
+/** A page in a frame comes from the host when its turn comes, and only the newest version is there. */
+const NEWER =
+  'A newer version of this page was published while this one ran. This part would come from the newer one, so no number is given.';
+
+/** The commit that a page was built from. */
+export function engineOf(page: Document | null): string {
+  return page?.querySelector<HTMLMetaElement>('meta[name=engine]')?.content ?? 'not a published one';
+}
+
 /** Opens a page of ours in a frame, and gives back what it tells. The frame is gone after that. */
 export async function framed<Told>(
   stage: HTMLElement,
@@ -33,7 +42,9 @@ export async function framed<Told>(
       new Promise<Told>((answer, fail) => {
         const listen = ({ source, data }: MessageEvent<Told | { failed: string }>) => {
           if (source !== frame.contentWindow) return;
-          if (typeof data === 'object' && data !== null && 'failed' in data) fail(new Error(data.failed));
+          if (engineOf(frame.contentDocument) !== engineOf(document)) fail(new Error(NEWER));
+          else if (typeof data === 'object' && data !== null && 'failed' in data)
+            fail(new Error(data.failed));
           else answer(data as Told);
         };
         addEventListener('message', listen, listening);
