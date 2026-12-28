@@ -9,6 +9,7 @@ import {
   numberOfSnow,
   SEASON,
   snowOf,
+  UNCHANGING,
 } from '../../contract/ground-by-date.ts';
 import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
 import type { Asked } from './drawn/page.ts';
@@ -212,6 +213,7 @@ test('the numbers of a file say what they were made from', () => {
   expect([numberOfDepth(0), numberOfDepth(600), numberOfDepth(9000)]).toEqual([128, 1, 1]);
   expect([numberOfLamps(0), numberOfLamps(1)]).toEqual([128, 255]);
   expect([numberOfOldIce(1), numberOfOldIce(0)]).toEqual([0, 255]);
+  expect(UNCHANGING).toEqual([numberOfSnow(-1), numberOfLeaves(0), numberOfDepth(1e4), numberOfOldIce(1)]);
   // A village that gives a hundredth of the light of a city is told by a tenth of the numbers.
   expect(numberOfLamps(0.01) - numberOfLamps(0)).toBe(13);
 });

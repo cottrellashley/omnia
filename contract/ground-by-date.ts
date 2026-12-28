@@ -23,8 +23,8 @@ import type { Dating } from './time/life.ts';
  * Snow, ice and leaves follow the lamp some time later, and `SEASON` says how much.
  */
 
-/** The four numbers where nothing is known, and nothing changes. */
-export const UNCHANGING = [0, 128, 128, 0] as const;
+/** The four numbers where nothing is known, and nothing changes: no snow, deep water without lamps, and no old ice. */
+export const UNCHANGING = [0, 128, 1, 0] as const;
 
 /** How far what lies on the ground is behind the lamp, as a share of the time in which its season comes round once. */
 export const SEASON = { snow: 1 / 12, leaves: 1 / 12, ice: 1 / 6 } as const;
