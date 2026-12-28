@@ -9,7 +9,7 @@ Last updated: 28 December 2026.
 | | |
 |---|---|
 | Milestone | 0, the instruments |
-| Next changes | [0012: A globe from afar](changes/0012-surface-far.md) and [0014: Depth in space, the glide and flights](changes/0014-depth-and-flights.md), side by side, and then [0013: The system and the first crossings](changes/0013-system-and-first-crossings.md). [0006: The look](changes/0006-the-look-moving.md) is built, and ends once the owner has judged it and both laptops have run it |
+| Next changes | [0012: A globe from afar](changes/0012-surface-far.md) and [0014: Depth in space, the glide and flights](changes/0014-depth-and-flights.md), side by side, and then [0013: The system and the first crossings](changes/0013-system-and-first-crossings.md). Beside them, [0019: What a recipe could not say](changes/0019-what-a-recipe-could-not-say.md) closes the gaps in the contract one by one. [0006: The look](changes/0006-the-look-moving.md) is built, and ends once the owner has judged it and both laptops have run it |
 | The one command | Built. It checks the style, the types, the folder lines, the two scans, that nothing waits, the limits, the gates and the links, runs every test, draws pictures on a software chip, and holds each photograph against its last picture |
 | The rig | Built, in `apps/rig`, and published at https://omnia-zeta-six.vercel.app/rig/. It runs eleven trials, a journey, the loss of the chip and the films of the look, and ends in one file of numbers. It has run on a software chip, and twice on a MacBook Pro that is no measure laptop |
 | Measured numbers | None. Every limit in [limits.md](limits.md) is a proposal, and so are the eleven numbers that would change the design |
@@ -22,7 +22,7 @@ Last updated: 28 December 2026.
 | The chip layer | Built, in `engine/gpu` and `engine/run`: the device and what happens when it is lost, pools, passes with their timers, and a worker or the page to draw from. It has run on a software chip only |
 | The loader | Built, in `engine/load`: the order, the gauge, the fetchers in their workers, and the faults that can be switched on. It fetches the pages of the cook into a room of a fixed size, from which the brain is answered. It has run over an imitated line, with every fault, and in the pinned Chrome. Asking for what comes next takes longer than the limit on a machine in the cloud, and that is being mended |
 | The door and the plain page | Built, in `engine/act`, `engine/run` and `apps/omnia`: the six actions, the notices, the loop with its clock, and a page that zooms, turns, chooses a thing by its id and moves the date. The real loader and brain stand behind them. The page is at https://omnia-zeta-six.vercel.app/omnia/, and says in words what the engine shows |
-| The tiny worlds | The first records of both are written, in `tests/worlds`, and pass the check. The second has no body with rings yet, because rings are a swarm, and that kind cannot be used yet. The plan wants the second written by somebody who does not build the engine. These records of it are by the agent that built change 0003, so that is still owed |
+| The tiny worlds | The first records of both are written, in `tests/worlds`, and pass the check. The second has no body with rings yet: rings are a swarm, and nothing cooks or draws a swarm yet. The plan wants the second written by somebody who does not build the engine. These records of it are by the agent that built change 0003, so that is still owed |
 
 ## What there is to see
 

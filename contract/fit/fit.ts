@@ -6,6 +6,7 @@ import { withHappenings, withHeirs, withNames, withOrigins, withoutCircles, with
 import { madeOfWhatIsThere, materialsDescribed, waysLeadDown } from './matter.ts';
 import { fitTheirGlobes, haveMiddles, lastWithTheirGround, standOnTheirGround } from './pieces.ts';
 import type { FaultInFile, Faults, Records } from './records.ts';
+import { inSpace } from './space.ts';
 import { oneTree, withinReach } from './tree.ts';
 import { inView } from './views.ts';
 
@@ -21,6 +22,7 @@ const ROUNDS: readonly (readonly Check[])[] = [
     partsCount,
     flowsCount,
     onGround,
+    inSpace,
     turnsWithGround,
     roundGlobes,
     onPlates,
