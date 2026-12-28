@@ -140,7 +140,7 @@ describe('a world that takes a pack in', { timeout: 60_000 }, () => {
     const lines: string[] = [];
     made = { isFine: await pack([world, whole], into, (line) => lines.push(line)), said: lines.join('\n') };
     const [key = ''] = readdirSync(join(into, 'packs'));
-    execFileSync('tar', ['-cf', join(folder, 'made.tar'), '-C', join(into, 'packs', key), '.']);
+    packedAs(join(folder, 'made.tar'), join(into, 'packs', key));
     file = new Uint8Array(readFileSync(join(folder, 'made.tar')));
     address = `https://example.org/packs/${key}.tar`;
   });
@@ -181,7 +181,7 @@ describe('a world that takes a pack in', { timeout: 60_000 }, () => {
 
   test.each<[string, string, () => Uint8Array | { fault: string }]>([
     ['is not there', 'There is none at', () => ({ fault: `There is none at ${address}` })],
-    ['has come only in part', 'It cannot be opened', () => file.slice(0, file.length / 3)],
+    ['has come only in part', 'It cannot be opened', () => file.slice(0, lastOf(file) - 8)],
     ['has a page that was changed', 'is damaged', () => changed(file)],
     ['holds words that nobody can read', 'It cannot be opened', () => withWords('pack.json', '{')],
     [
@@ -203,7 +203,7 @@ describe('a world that takes a pack in', { timeout: 60_000 }, () => {
     const [other, path] = [mkdtempSync(join(folder, 'other-')), join(folder, 'other.tar')];
     execFileSync('tar', ['-xf', join(folder, 'made.tar'), '-C', other]);
     writeFileSync(join(other, name), words);
-    execFileSync('tar', ['-cf', path, '-C', other, '.']);
+    packedAs(path, other);
     return new Uint8Array(readFileSync(path));
   }
 
@@ -250,12 +250,22 @@ function holds(file: Uint8Array): string | undefined {
   return /"holds":"(\w+)"/.exec(inflateRawSync(file).toString('latin1'))?.[1];
 }
 
-/** A pack with one byte in the last of its pages turned round. */
+/** Makes one file of a pack, with its pages at the end. The machine alone would choose the order of what is in it. */
+function packedAs(path: string, pack: string) {
+  const names = readdirSync(pack).filter((name) => name !== 'pages');
+  execFileSync('tar', ['-cf', path, '-C', pack, ...[...names.sort(), 'pages'].map((name) => `./${name}`)]);
+}
+
+/** Where the last page in the file of a pack ends. After it come only the empty blocks at the end of an archive. */
+function lastOf(file: Uint8Array): number {
+  let at = file.length;
+  while (file[at - 1] === 0) at -= 1;
+  return at;
+}
+
+/** The file of a pack with another byte in its last page. */
 function changed(file: Uint8Array): Uint8Array {
-  const other = file.slice();
-  // The archive ends in empty blocks, and before those in whatever fills up the last block of the last file.
-  let at = other.length - 1;
-  while (other[at] === 0) at -= 1;
-  other[at - 8] = 255 - (other[at - 8] as number);
+  const [other, at] = [file.slice(), lastOf(file) - 9];
+  other[at] = 255 - (other[at] as number);
   return other;
 }
