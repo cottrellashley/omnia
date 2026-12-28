@@ -8,7 +8,14 @@ import { buildSite, commitOf, serveSite } from '../build/site.ts';
 import { WORLDS } from '../build/worlds.ts';
 import { rideAlong } from './rider.ts';
 import { SHORT, WHOLE } from './route.ts';
-import { tableOf, tableOfJumps, tableOfPasses, tableOfStretches, widthInWords } from './told.ts';
+import {
+  tableOf,
+  tableOfBuilt,
+  tableOfJumps,
+  tableOfPasses,
+  tableOfStretches,
+  widthInWords,
+} from './told.ts';
 import { longestIn } from './trace.ts';
 
 /*
@@ -27,6 +34,8 @@ const { values: asked } = parseArgs({
     /** The pinned Chrome on its software chip. Its times mean nothing. */
     software: { type: 'boolean', default: false },
     short: { type: 'boolean', default: false },
+    /** Has every shader built anew, as on the first visit of all. */
+    first: { type: 'boolean', default: false },
     /** Where the numbers go, as a file. */
     into: { type: 'string' },
     /** A view to begin with, as the words behind the # of a link. */
@@ -50,6 +59,7 @@ try {
   console.log(`Riding ${address}`);
   const way = {
     route: asked.short ? SHORT : WHOLE,
+    isFirst: asked.first,
     // A software chip takes a second or more for a large picture.
     ...(asked.software && { window: { width: 480, height: 270 } }),
     ...(asked.trace && { trace: resolve(asked.trace) }),
@@ -72,6 +82,7 @@ try {
   ]);
   if (places.some(({ passes }) => passes)) console.log(`\n${tableOfPasses(places)}`);
   console.log(`\n${tableOfJumps([ridden.opening, ...ridden.jumps])}`);
+  if (ridden.built.length > 0) console.log(`\n${tableOfBuilt(ridden.built)}`);
   for (const fault of ridden.faults) console.log(`\nWent wrong: ${fault}`);
   if (asked.trace) {
     console.log('\nWhat held a thread for more than 40 ms on the way down, from when Chrome began to write:');

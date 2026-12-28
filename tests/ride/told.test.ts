@@ -28,6 +28,7 @@ const nothing: Gathered = {
   turns: [],
   chip: [],
   stamped: [],
+  built: [],
   files: [],
   room: [],
   page: [],
@@ -112,7 +113,7 @@ test('a leg with fewer than two pictures tells nothing', () => {
   expect(toldOf('In', 0, { ...nothing, heard: shown([1, 1, 1]) })).toBeUndefined();
 });
 
-test('a jump is seen with the first picture after it, and sharp with the first after the last coarse one', () => {
+test('a jump is seen with the first picture after it that shows something, and sharp with the first after the last coarse one', () => {
   const heard = shown(
     [90, 1, 5],
     [110, 2, 9, 'not here yet'],
@@ -126,7 +127,7 @@ test('a jump is seen with the first picture after it, and sharp with the first a
     [112, 30, 50],
   ] as const;
   const jump = jumpOf('To 9 m', 100, { ...nothing, heard, files });
-  expect(jump).toEqual({ jump: 'To 9 m', seen: 10, sharp: 100, files: 1, bytes: 50 });
+  expect(jump).toEqual({ jump: 'To 9 m', seen: 30, sharp: 100, files: 1, bytes: 50 });
 });
 
 test('a jump that no picture answers says so', () => {

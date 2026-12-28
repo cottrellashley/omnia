@@ -34,10 +34,10 @@ afterAll(async () => {
 test('the ride hears of pictures, of the chip, of its room and of what comes over the line', async () => {
   const window = { width: 160, height: 90 };
   const address = new URL('/omnia/?world=one', site.address).href;
-  const { opening, legs, jumps, isSoftware, faults } = await rideAlong(
+  const { opening, built, legs, jumps, isSoftware, faults } = await rideAlong(
     browser,
     address,
-    { route: ROUTE, window },
+    { route: ROUTE, window, isFirst: true },
     () => undefined,
   );
   expect(isSoftware).toBe(true);
@@ -45,6 +45,7 @@ test('the ride hears of pictures, of the chip, of its room and of what comes ove
   expect(opening.seen).toBeGreaterThan(0);
   expect(opening.sharp).toBeGreaterThanOrEqual(opening.seen ?? 0);
   expect(opening.bytes).toBeGreaterThan(1000);
+  expect(built.map(([, , shader]) => shader)).toContain('light');
   expect(jumps.map(({ jump }) => jump)).toEqual(['To the date 1900', 'To 300 km by a link']);
   const leg = legs.find(({ thread }) => thread !== undefined);
   expect(leg?.chip?.most).toBeGreaterThan(0);

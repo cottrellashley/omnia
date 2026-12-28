@@ -1,6 +1,6 @@
 import { type Spread, spreadOf } from '../../apps/rig/spread.ts';
 import { timesFrom } from '../../engine/gpu/timers.ts';
-import type { Gathered, Heard, Refresh, Stamped, Took } from './listen.ts';
+import type { Built, Gathered, Heard, Refresh, Stamped, Took } from './listen.ts';
 
 /* From all that was gathered on a leg of the ride to the few numbers that say how it felt. */
 
@@ -182,11 +182,14 @@ export interface Jump {
   readonly bytes: number;
 }
 
-/** A jump at an instant. The first picture that begins after it is the first that can answer it. */
+/**
+ * A jump at an instant. It is seen with the first picture after it that shows something. While the shaders are being built,
+ * or nothing is known of what is to be seen, there is only the empty page.
+ */
 export function jumpOf(jump: string, at: number, { heard, files }: Gathered): Jump {
   const after = heard.filter((shown) => shown.at > at);
   const lastCoarse = after.findLastIndex(({ settled }) => /coarse|not here/.test(settled));
-  const [seen, sharp] = [after[0], after[lastCoarse + 1]];
+  const [seen, sharp] = [after.find(({ settled }) => settled !== 'not here yet'), after[lastCoarse + 1]];
   const came = files.filter(([asked]) => asked >= at);
   return {
     jump,
@@ -276,6 +279,16 @@ export function tableOfPasses(parts: readonly { readonly of: string; readonly pa
           return spread ? `${fine(spread.middle)}, ${fine(spread.p95)}` : '';
         }),
       ]),
+  );
+}
+
+/** The table of the shaders that were built, in the order in which that began. */
+export function tableOfBuilt(built: readonly Built[]): string {
+  return lines(
+    ['Shader', 'Begun after', 'Took'],
+    built
+      .toSorted(([one], [other]) => one - other)
+      .map(([at, lasted, shader]) => [shader, `${Math.round(at)} ms`, `${Math.round(lasted)} ms`]),
   );
 }
 

@@ -25,6 +25,9 @@ export type Took = readonly [at: number, lasted: number];
  */
 export type Stamped = readonly [at: number, passes: readonly string[], instants: readonly number[]];
 
+/** A shader that was built for the chip, by its name. The browser builds several at once. */
+export type Built = readonly [at: number, lasted: number, shader: string];
+
 /** A file that came over the line. */
 export type Came = readonly [at: number, lasted: number, bytes: number];
 
@@ -42,6 +45,7 @@ export interface Gathered {
   readonly chip: readonly Took[];
   /** The same by the clock of the chip, for browsers that let a page read it. */
   readonly stamped: readonly Stamped[];
+  readonly built: readonly Built[];
   readonly files: readonly Came[];
   readonly room: readonly Room[];
   /** When the thread of the page and that of the engine each had a refresh of the screen. A thread that is busy has none. */
@@ -54,8 +58,12 @@ export interface Gathered {
 /** The name of the channel on which the workers tell the page what they saw. */
 export const CHANNEL = 'ride';
 
-/** Runs in each worker, before anything of ours does. */
-export function listenInWorker(name: string): void {
+/**
+ * Runs in each worker, before anything of ours does. A machine keeps the shaders that it has built, so only the first visit
+ * waits for them. With `salt`, a number from 1 to 99, every shader is told a little differently from any before. So the
+ * machine builds it once more, and what it draws looks the same.
+ */
+export function listenInWorker(name: string, salt?: number): void {
   const channel = new BroadcastChannel(name);
   const now = () => performance.timeOrigin + performance.now();
   const plainFetch = fetch;
@@ -111,6 +119,29 @@ export function listenInWorker(name: string): void {
     }
     return range;
   };
+  const { createShaderModule, createRenderPipelineAsync, createComputePipelineAsync } = GPUDevice.prototype;
+  if (salt !== undefined) {
+    const half = (0.5 + salt / 1e6).toFixed(6);
+    GPUDevice.prototype.createShaderModule = function (asked) {
+      return createShaderModule.call(this, { ...asked, code: asked.code.replace(/\b0\.5\b/g, half) });
+    };
+  }
+  const watched = <Asked extends GPUPipelineDescriptorBase, Pipeline>(
+    build: (this: GPUDevice, asked: Asked) => Promise<Pipeline>,
+  ) => {
+    return function (this: GPUDevice, asked: Asked): Promise<Pipeline> {
+      const at = now();
+      const building = build.call(this, asked);
+      const { label = 'a shader without a name' } = asked;
+      building.then(
+        () => channel.postMessage({ built: [at, now() - at, label] }),
+        () => undefined,
+      );
+      return building;
+    };
+  };
+  GPUDevice.prototype.createRenderPipelineAsync = watched(createRenderPipelineAsync);
+  GPUDevice.prototype.createComputePipelineAsync = watched(createComputePipelineAsync);
   const plainRefresh = requestAnimationFrame;
   globalThis.requestAnimationFrame = (turn) =>
     plainRefresh((time) => {
@@ -154,7 +185,7 @@ export function listenInWorker(name: string): void {
 /** Runs in the page, before anything of ours does. The engine tells the page of each picture through a port. */
 export function listenInPage(name: string): void {
   const fresh = () => {
-    const lists = ['heard', 'turns', 'chip', 'stamped', 'files', 'room', 'page', 'engine', 'said'];
+    const lists = ['heard', 'turns', 'chip', 'stamped', 'built', 'files', 'room', 'page', 'engine', 'said'];
     return Object.fromEntries(lists.map((list) => [list, []]));
   };
   let gathered: Record<string, unknown[]> = fresh();
