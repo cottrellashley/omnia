@@ -338,6 +338,7 @@ crowds:
     look: car
     groups:
       - { along: [[3, 3], [60, 3]], apart: 9 } # says: This place lies 60 m from the middle, and the ground reaches 50 m. Move it, or give a wider ground.
+evidence: [{ source: block:good/source, sure: made up }]
 
 ---
 # A building that is sure in a word of its own
