@@ -77,6 +77,8 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | The brain | The part that turns a view into a plan. It runs with no graphics chip |
 | A plan | What to draw for one picture, as a value that can be saved and drawn again |
 | The loader | The part that fetches pages, checks them, and fills the room |
+| Under way | Said of a page that was asked for and is not here yet |
+| The gauge | The part of the loader that learns from the pages that come how many bytes may be under way at once |
 | The room | The fixed amount of memory that everything held must fit in |
 | A pool | A row of slots of one size on the chip, made once |
 | A slot | One place in a pool. What is in it changes, and the pool never does |

@@ -2,6 +2,7 @@ import { tileOver } from '../../contract/pages.ts';
 import type { Pair } from '../../contract/places.ts';
 import { type Direction, directionIn, type Tile } from '../../contract/tiles.ts';
 import { nextTiles, type Wanted } from '../../engine/brain/order.ts';
+import { type Asked, Gauge } from '../../engine/load/gauge.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { HomeLine } from '../home-line.ts';
 import { levelFor, tilesSeen } from '../oracles/tiles.ts';
@@ -73,12 +74,16 @@ const UNPACKING = limits.trials.unpacking.atMostMs;
 const ANEW = 3;
 
 /**
- * Loads tiles over a line while the view moves, by the rules of D-0066. It gives for each picture, of 60 a second, how
- * many levels its worst place lies behind. A picture with none behind is sharp, and with up to two it is still true.
+ * Loads tiles over a line while the view moves, by the rules of D-0066 and D-0067. It gives for each picture, of 60 a
+ * second, how many levels its worst place lies behind. A picture with none behind is sharp, and with up to two it is
+ * still true.
  */
 export function ride({ look, from, legs, settled, tileBytes, line }: Ride): number[] {
+  const gauge = new Gauge();
+  const underWay = new Map<string, Asked>();
   const asked = new Set<string>();
   const here = new Set<string>();
+  let now = 0;
   if (settled) {
     const tiles = look(from).flatMap((tile) => {
       return Array.from({ length: tile.level + 1 }, (_, levels) => coarser(tile, levels));
@@ -91,7 +96,18 @@ export function ride({ look, from, legs, settled, tileBytes, line }: Ride): numb
   const ask = (page: string, bytes: number) => {
     if (asked.has(page)) return;
     asked.add(page);
+    underWay.set(page, gauge.ask(bytes, now));
     line.ask(page, bytes);
+  };
+  /** The pages that are whole after 1 ms more. The gauge learns from each. */
+  const come = () => {
+    const pages = line.step();
+    for (const page of pages) {
+      const known = underWay.get(page);
+      if (known) gauge.came(known, now + 1);
+      underWay.delete(page);
+    }
+    return pages;
   };
   /** A tile waits while its page of the directory is on its way, and is asked for when the order is made anew. */
   const isComing = (tile: Tile) => {
@@ -104,17 +120,15 @@ export function ride({ look, from, legs, settled, tileBytes, line }: Ride): numb
     return levels;
   };
 
-  // A full line has as much under way as it brings in a round trip. A third more keeps it full.
-  const most = (4 / 3) * line.speed * line.roundTrip;
   const perMs = 1000 * limits.line.travelling.perSecondMB;
   const unpacking: { page: string; at: number }[] = [];
   const pictures: number[] = [];
-  let [now, width, allowed] = [0, from, 0];
+  let [width, allowed] = [from, 0];
   let order: Generator<Wanted<Tile>, void> | undefined;
   for (const { ms, speed } of legs) {
     order = undefined;
     for (const end = now + ms; now < end; now += 1) {
-      for (const page of line.step()) unpacking.push({ page, at: now + UNPACKING });
+      for (const page of come()) unpacking.push({ page, at: now + UNPACKING });
       while (unpacking[0] && unpacking[0].at <= now) {
         const { page } = unpacking[0];
         unpacking.shift();
@@ -126,14 +140,14 @@ export function ride({ look, from, legs, settled, tileBytes, line }: Ride): numb
         pictures.push(Math.max(...look(width).map(behind)));
       }
       const widthAfter = (by: number) => width * 10 ** ((speed * by) / 1000);
-      const wait = line.roundTrip + line.underWay / line.speed + UNPACKING;
+      const wait = gauge.wait + UNPACKING;
       order ??= nextTiles(
         { after: (by) => look(widthAfter(wait + by)), wider: (times) => look(width * times) },
         isComing,
       );
       // At rest the whole line is used. While the view moves, a share of it is, and no more than a tenth of a second is saved up.
       allowed = speed === 0 ? Number.POSITIVE_INFINITY : Math.min(100 * perMs, allowed + perMs);
-      while (line.underWay < most && allowed > 0) {
+      while (gauge.mayAsk && allowed > 0) {
         const { value } = order.next();
         if (!value) break;
         const before = line.underWay;
