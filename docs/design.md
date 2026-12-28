@@ -530,7 +530,7 @@ A page is one file in milestone 1. Its head says what it is, then comes what it 
 
 The brain, the loader's swaps and the chip side live in one worker. It draws to a canvas that the page hands over. Fetching and unpacking run in other workers. The page starts them, and each keeps the pages that it fetched, still packed. So they go on when the worker of the engine loses its chip ([D-0069](decisions/0069-how-pages-are-fetched-and-taken-in.md)). The page holds the actions, the names on the picture and everything built on top. The same code can run in the page, for a browser that cannot draw from a worker.
 
-The worker draws 60 pictures a second, or as few above that as the screen allows. On a screen that can show 120, it draws 120 while something moves and the chip has room to spare ([D-0092](decisions/0092-as-sharp-and-as-smooth-as-the-screen.md)). A picture that would come out as the one that stands is not drawn ([D-0064](decisions/0064-when-a-picture-is-drawn.md)).
+The worker draws 60 pictures a second, or as few above that as the screen allows. On a screen that can show 120, it draws 120 while something moves and the chip has room to spare ([D-0092](decisions/0092-as-sharp-and-as-smooth-as-the-screen.md)). A picture that would come out as the one that stands is not drawn ([D-0064](decisions/0064-when-a-picture-is-drawn.md)). For each picture it takes in what came, does what was asked, lets the date run on by the count of the pictures, draws, and then tells of it. A turn that breaks has done nothing, and the next goes on from the last sound one ([D-0053](decisions/0053-one-door.md)).
 
 When the worker loses its chip, the page ends it, starts another on a fresh canvas, and hands it the view that stood. After a real breakdown of the chip a new one is not enough, because Chrome gives the old worker no refresh any more ([D-0051](decisions/0051-when-the-chip-breaks-down.md)).
 
@@ -564,11 +564,13 @@ The Spotlight is the first thing built this way. A reading page, a guide, sound,
 | Passed | A happening that the date has just run over, or is about to reach | The index of time |
 | Settled | The picture is complete for this view, or is still coarse, and why | The loader and the clock |
 
+There is one notice for each picture that differs from the one before, and it holds the view, how settled it is and which actions it is the first to show. Every action is answered once: it is done, or it is refused with the reason ([D-0053](decisions/0053-one-door.md)).
+
 Four rules keep the telling safe.
 
 - **Notices are plain data.** Names, numbers and sources. No pixels, and nothing of the engine's insides.
 - **Each one says which picture and which release it belongs to.** A listener never acts on an answer that is out of date.
-- **Telling never slows a picture.** Notices leave after the picture is sent. A listener that falls behind gets the latest state, and misses what lay between.
+- **Telling never slows a picture.** Notices leave after the picture is sent. A listener that falls behind gets the latest state, and misses what lay between. It still hears what became of each action.
 - **Whatever comes back is an ordinary action.** A listener cannot draw into the picture, and cannot change the block.
 
 Most of this is expected to cost little, because the plan for a picture is already the list of what is in it. The rig measures what it costs.

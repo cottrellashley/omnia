@@ -1,7 +1,7 @@
 # D-0007: Corrected folder lines, and one engine worker that owns the canvas
 
 - Date: 28 December 2026
-- Status: accepted. The choice of thread is confirmed or reversed by the rig's trial in milestone 0. [D-0014](0014-the-one-command.md) adds two rows to the table of folders. [D-0045](0045-what-the-one-command-lets-through.md) lets `engine/act` start the worker of `engine/run` by its address
+- Status: accepted. The choice of thread is confirmed or reversed by the rig's trial in milestone 0. [D-0014](0014-the-one-command.md) adds two rows to the table of folders. [D-0045](0045-what-the-one-command-lets-through.md) lets `engine/act` start the worker of `engine/run` by its address. By [D-0053](0053-one-door.md) `engine/run` may use `contract` and `limits` too
 - Decided by: the designer
 - Raised by: review, blocking fix 5 (all three reviewers)
 

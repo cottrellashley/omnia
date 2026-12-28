@@ -135,6 +135,8 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 |---|---|
 | An action | A command to the engine, as plain data. A person, a test and an agent all use the same ones |
 | A notice | What the engine tells the page about what it is showing, as plain data |
+| The door | `engine/act`, the one way from a page to the engine and back |
+| An answer | An action that names the picture it answers. It counts for nothing once a person has done something since that picture |
 | A layer | One of the things laid over a globe: land, ice, borders, a set of data, or a filter on one. It has dates of its own. It is always shown, or shown only when a view asks for it |
 | On top | Built in the site with notices and actions alone, and no part of the engine |
 | The Spotlight | One panel on the page that shows what we most want a visitor to notice. It is on top |

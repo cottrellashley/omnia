@@ -1,0 +1,363 @@
+import { resolve } from 'node:path';
+import type { Page } from 'playwright-core';
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
+import { BROKEN, dateInWords, lengthInWords } from '../../apps/omnia/words.ts';
+import { linkOf, readLink } from '../../contract/link.ts';
+import { type Calendar, calendarOf } from '../../contract/time/calendar.ts';
+import type { View } from '../../contract/view.ts';
+import type { Notice } from '../../engine/act/notices.ts';
+import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
+import { draggedBy } from '../oracles/hand.ts';
+import { expectSame } from '../oracles/walks.ts';
+import { type TinyWorld, tinyWorld, WORLDS } from '../worlds/worlds.ts';
+
+/*
+ * The plain page in a browser. All of it is as a person gets it, but for the worker of the engine. The one here finds
+ * every view with the oracles, and draws nothing.
+ */
+
+const REPOSITORY = resolve(import.meta.dirname, '../..');
+const WINDOW = { width: 800, height: 600 };
+/** What the oracles take the window for. */
+const SIZE = { across: WINDOW.width, down: WINDOW.height };
+const PICTURE = { ...SIZE, quality: { ...SIZE, pictures: 60 }, beat: 0 };
+/** How long a page may take on a busy machine, in milliseconds. */
+const PATIENCE = 20_000;
+
+const ON_ORACLES = "import '/tests/run/oracles/worker.ts';";
+/** A worker that tells the page one thing, and nothing after it. */
+const saying = (notice: Notice) => {
+  return `onmessage = ({ data }) => data.port.postMessage(${JSON.stringify(notice)});`;
+};
+
+let browser: PinnedBrowser;
+let address: string;
+const open: OpenPage[] = [];
+beforeAll(async () => {
+  browser = await startBrowser(REPOSITORY);
+  const { page } = await browser.open('', WINDOW);
+  address = new URL('apps/omnia/index.html', page.url()).href;
+  await page.close();
+});
+afterEach(async () => {
+  const pages = open.splice(0);
+  await Promise.all(pages.map(({ page }) => page.close()));
+  expect(pages.flatMap(({ faults }) => faults)).toEqual([]);
+});
+afterAll(() => browser?.close());
+
+/** In each tiny world another thing to choose, what the panel says of it, and what it says of it at another date. */
+const OTHERS = {
+  one: {
+    thing: 'block:one/town',
+    now: 'It is there.',
+    date: '-0800-01-01 06:00',
+    once: 'It is not there yet.',
+  },
+  two: {
+    thing: 'block:two/왼쪽',
+    now: 'It has become another thing, block:two/하나.',
+    date: '0988-01-01 06:00',
+    once: 'It is there.',
+  },
+};
+
+describe.for(WORLDS)('in tiny world %s', { timeout: PATIENCE }, (name) => {
+  const world = tinyWorld(name);
+  const { firstView } = world.release;
+  const { thing, now, date, once } = OTHERS[name];
+
+  test('the page opens at the first view, and says what is shown', async () => {
+    const page = await openPage(name);
+    await untilSaid(page, saidOf(name, firstView));
+    await untilSaid(page, { state: 'It is there.', settled: 'It is settled.' });
+    expect(await page.isVisible('#shown')).toBe(true);
+    expect(await page.isVisible('#opening')).toBe(false);
+  });
+
+  test('the wheel zooms, and a drag takes the picture with the hand', async () => {
+    const page = await openPage(name);
+    await untilSaid(page, saidOf(name, firstView));
+    await page.mouse.move(500, 300);
+    await page.mouse.wheel(0, -240);
+    const zoomed = await untilLinked(page, isAsWide(firstView.width * Math.exp(-0.000477 * 240)));
+    await untilSaid(page, saidOf(name, zoomed));
+    await page.mouse.down();
+    await page.mouse.move(560, 270);
+    await page.mouse.up();
+    const turned = await untilLinked(page, (view) => linkOf(view) !== linkOf(zoomed));
+    expectSame(world, turned, draggedBy(world, zoomed, [0.1, 0.05], PICTURE));
+  });
+
+  test('the fields choose a thing, go to a date and set a pace', async () => {
+    const page = await openPage(name);
+    await untilSaid(page, saidOf(name, firstView));
+    await enter(page, 'thing', thing);
+    await untilSaid(page, { ...saidOf(name, firstView), chosen: thing, state: now });
+    await enter(page, 'when', date);
+    await untilSaid(page, { chosen: thing, state: once, date: `${date}:00`, end: '' });
+    await page.selectOption('#paces', '1 day on each second');
+    await untilSaid(page, {
+      pace: '1 day on each second.',
+      settled: 'It is not settled, because time runs.',
+    });
+    await until(() => said(page, 'date')).not.toBe(`${date}:00`);
+    await page.selectOption('#paces', 'It stands still');
+    await untilSaid(page, { pace: 'It stands still.', settled: 'It is settled.' });
+  });
+
+  test('the link that the page writes opens the same view again', async () => {
+    const page = await openPage(name, linkOf({ ...firstView, chosen: thing }));
+    await untilSaid(page, { ...saidOf(name, firstView), chosen: thing });
+    await page.keyboard.press('-');
+    await page.keyboard.press('ArrowLeft');
+    const view = await untilLinked(page, isAsWide(firstView.width * Math.SQRT2));
+    const again = await openPage(name, new URL(page.url()).hash.slice(1));
+    await untilSaid(again, saidOf(name, view));
+    // Once a view has stood for a moment, its link is written, and then the panel is read aloud.
+    await until(() => said(again, 'said')).not.toBe('');
+    expect(again.url()).toBe(page.url());
+  });
+});
+
+const FIRST = tinyWorld('one').release.firstView;
+const OFF_THE_RULER =
+  'This width lies off the ruler, which runs from 1.6e-35 to 8.8e+26 metres. Give one on it.';
+const OUTSIDE =
+  'This date lies outside the release, which runs from -13800000000-07-02 00:00:00 to 2027-01-01 00:00:00. Give one within it.';
+
+describe('a link', { timeout: PATIENCE }, () => {
+  test.for([
+    ['a width off the ruler', { width: 1e27 }, OFF_THE_RULER],
+    ['a click that was made nowhere', { away: { since: 1e27, by: [0, 0, 0], turned: 0 } }, OFF_THE_RULER],
+    ['a date after the present', { date: { day: 9863, nanoseconds: 0 } }, OUTSIDE],
+    ['a date before the start', { date: { day: -6e12, nanoseconds: 0 } }, OUTSIDE],
+    [
+      'a thing that is not in the release',
+      { chosen: 'block:one/nowhere' },
+      'This release holds no "block:one/nowhere". Correct the id, or choose another thing.',
+    ],
+    [
+      'a place where there is no ground',
+      { chosen: 'block:one/galaxy', pin: { follows: 'place' } },
+      '"block:one/galaxy" has no ground, so the pin can follow no place on it. Let it follow the body.',
+    ],
+    [
+      'a plate that no map has',
+      { pin: { follows: 'place', rides: 'west' } },
+      'No map of "block:one/home" has a plate "west". Correct the name, or let the place ride none.',
+    ],
+  ] as [what: string, wrong: Partial<View>, words: string][])(
+    'with %s opens the first view, and the page says what is wrong with it',
+    async ([, wrong, words]) => {
+      const page = await openPage('one', linkOf({ ...FIRST, ...wrong }));
+      await untilWarned(page, 'The link could not be opened, so this is the first view.', words);
+      await untilSaid(page, saidOf('one', FIRST));
+    },
+  );
+
+  test('that cannot be read opens the first view, and the page says what is wrong with it', async () => {
+    const page = await openPage('one', linkOf(FIRST).replace(/width=[^&]*/, 'width=wide'));
+    const words = '"width" is "wide". Give metres, more than 0.';
+    await untilWarned(page, 'The link could not be opened, so this is the first view.', words);
+    await untilSaid(page, saidOf('one', FIRST));
+  });
+
+  test('of another release opens, and names the release at hand from then on', async () => {
+    const page = await openPage('one', linkOf({ ...FIRST, release: 'last year', width: 2e7 }));
+    await untilSaid(page, saidOf('one', { ...FIRST, width: 2e7 }));
+    await untilLinked(page, ({ release }) => release === 'one');
+    await untilWarned(page);
+  });
+
+  test('that somebody puts into the address of an open page opens there as well', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    const go = (view: View) => {
+      return page.evaluate((link) => {
+        location.hash = link;
+      }, linkOf(view));
+    };
+    await go({ ...FIRST, width: 2e7 });
+    await untilSaid(page, saidOf('one', { ...FIRST, width: 2e7 }));
+    await go({ ...FIRST, width: 1e27 });
+    await untilWarned(page, 'The link could not be opened, so nothing has changed.', OFF_THE_RULER);
+    await untilSaid(page, saidOf('one', { ...FIRST, width: 2e7 }));
+    await go({ ...FIRST, width: 1e7 });
+    await untilSaid(page, saidOf('one', { ...FIRST, width: 1e7 }));
+    await untilWarned(page);
+  });
+
+  test('of a world that is not here opens the first one, and the page says all that is wrong', async () => {
+    const page = await openPage('three', linkOf({ ...FIRST, width: 1e27 }));
+    await untilWarned(
+      page,
+      'There is no world "three" here, so this is the world "one".',
+      'The link could not be opened, so this is the first view.',
+      OFF_THE_RULER,
+    );
+    await untilSaid(page, saidOf('one', FIRST));
+  });
+});
+
+describe('the panel', { timeout: PATIENCE }, () => {
+  test('says what is wrong with a date or an id, and leaves it to be put right', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    await enter(page, 'when', '2000-13-01');
+    await untilWarned(page, 'That date could not be read.', 'The month is 13. Give one from 1 to 12.');
+    expect(await page.inputValue('#when')).toBe('2000-13-01');
+    await enter(page, 'thing', 'block:one/nowhere');
+    const words = 'This release holds no "block:one/nowhere". Correct the id, or choose another thing.';
+    await untilWarned(page, 'That thing could not be chosen.', words);
+    expect(await page.inputValue('#thing')).toBe('block:one/nowhere');
+    await untilSaid(page, saidOf('one', FIRST));
+    await enter(page, 'when', '2000-12-01 06:00');
+    await untilSaid(page, { date: '2000-12-01 06:00:00' });
+    await untilWarned(page);
+  });
+
+  test('leaves alone a field that somebody types in, and is not read aloud while time runs', async () => {
+    const page = await openPage('one', linkOf({ ...FIRST, date: { day: 0, nanoseconds: 0 } }));
+    await until(() => said(page, 'said')).toMatch('Date: 2000-01-01 00:00:00.');
+    await page.selectOption('#paces', '1 day on each second');
+    await untilSaid(page, { settled: 'It is not settled, because time runs.' });
+    await page.focus('#when');
+    expect(await page.inputValue('#when')).toMatch(/^2000-01-0/);
+    await page.keyboard.type('1999');
+    const date = await said(page, 'date');
+    await until(() => said(page, 'date')).not.toBe(date);
+    expect(await page.inputValue('#when')).toBe('1999');
+    expect(await said(page, 'said')).toBe('Time: 1 day on each second.');
+  });
+
+  test('says how time runs when the space bar stops it and lets it run on', async () => {
+    const page = await openPage('one', linkOf({ ...FIRST, date: { day: 0, nanoseconds: 0 } }));
+    await untilSaid(page, { date: '2000-01-01 00:00:00' });
+    await page.keyboard.press('Space');
+    await untilSaid(page, { pace: '1 second on each second.' });
+    await page.selectOption('#paces', '1 year back each second');
+    await untilSaid(page, { pace: '1 year back each second.' });
+    await page.focus('#place');
+    await page.keyboard.press('Space');
+    await untilSaid(page, { pace: 'It stands still.', settled: 'It is settled.' });
+    await page.keyboard.press('Space');
+    await untilSaid(page, { pace: '1 year back each second.' });
+  });
+
+  test('has buttons for faster and slower, for a pause, and for the present', async () => {
+    const page = await openPage('one', linkOf({ ...FIRST, date: { day: 0, nanoseconds: 0 } }));
+    await untilSaid(page, { pause: 'Go on', pace: 'It stands still.' });
+    expect(await page.isDisabled('#slower')).toBe(true);
+    for (const step of ['1 second', '1 minute', '1 hour']) {
+      await page.click('#faster');
+      await untilSaid(page, { pause: 'Pause', pace: `${step} on each second.` });
+    }
+    await page.click('#slower');
+    await untilSaid(page, { pace: '1 minute on each second.' });
+    await page.click('#pause');
+    await untilSaid(page, { pause: 'Go on', pace: 'It stands still.' });
+    await page.click('#pause');
+    await untilSaid(page, { pause: 'Pause', pace: '1 minute on each second.' });
+    // Nothing is later than the present, so there time stands still.
+    await page.click('#now');
+    await untilSaid(page, { pause: 'Go on', pace: 'It stands still.', end: 'This is the latest date.' });
+    await page.selectOption('#paces', '1 day back each second');
+    await page.click('#faster');
+    await untilSaid(page, { pace: '1 week back each second.', end: '' });
+  });
+
+  test('says nothing of a thing that somebody no longer wants', async () => {
+    // The way to each thing takes a second to come.
+    const page = await openPage('one', '', ON_ORACLES.replace('.ts', '.ts?way=60'));
+    await untilSaid(page, saidOf('one', FIRST));
+    await enter(page, 'thing', 'block:one/town');
+    await enter(page, 'thing', 'block:one/moon');
+    await untilSaid(page, { chosen: 'block:one/moon' });
+    await untilWarned(page);
+  });
+
+  test('copies the link of the view that stands', async () => {
+    const page = await openPage('one', linkOf({ ...FIRST, width: 2e7 }));
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await untilSaid(page, saidOf('one', { ...FIRST, width: 2e7 }));
+    await page.click('#copy');
+    await untilSaid(page, { copy: 'The link is copied' });
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
+  });
+
+  test('says that the world is being opened until there is something else to say', async () => {
+    const waiting = await openPage('one', '', '');
+    expect(await waiting.isVisible('#opening')).toBe(true);
+
+    const why = 'There is no adapter.';
+    const chipless = await openPage('one', '', saying({ chip: 'missing', why }));
+    await until(() => said(chipless, 'chip')).toMatch(
+      /^This browser offers no graphics chip, .* no adapter\.$/,
+    );
+    expect(await chipless.isVisible('#opening')).toBe(false);
+
+    const broken = 'The engine could not be loaded. Load the page again.';
+    const engineless = await openPage('one', '', saying({ broken }));
+    await untilWarned(engineless, BROKEN, broken);
+    expect(await engineless.isVisible('#opening')).toBe(false);
+  });
+});
+
+/** Opens the page on a tiny world, and at a link where one is given. */
+async function openPage(world: string, link = '', worker = ON_ORACLES): Promise<Page> {
+  const opened = await browser.open('about:blank', WINDOW);
+  open.push(opened);
+  const { page } = opened;
+  // The page has no hook for tests. Where it asks for the worker of the engine, the browser is given another file.
+  await page.route('**/engine/run/worker.ts*', (route) => {
+    return route.fulfill({ contentType: 'text/javascript', body: worker });
+  });
+  await page.goto(`${address}?world=${world}#${link}`);
+  return page;
+}
+
+/** What one line of the page says now, by its id. */
+function said(page: Page, id: string): Promise<string | null> {
+  return page.textContent(`#${id}`);
+}
+
+/** What the panel says of a view that stands. */
+function saidOf(world: TinyWorld, { chosen, width, date }: View): Record<string, string> {
+  const { value } = calendarOf(tinyWorld(world).release.calendar);
+  return { chosen, width: lengthInWords(width), date: dateInWords(date, value as Calendar) };
+}
+
+function until<Value>(what: () => Value) {
+  return expect.poll(what, { timeout: PATIENCE / 2 });
+}
+
+/** Waits until the page says all of this, by the ids of its lines. */
+async function untilSaid(page: Page, lines: Readonly<Record<string, string>>): Promise<void> {
+  const now = async () => {
+    const all = Object.keys(lines).map(async (id) => [id, await said(page, id)]);
+    return Object.fromEntries(await Promise.all(all));
+  };
+  await until(now).toEqual(lines);
+}
+
+/** Waits until the page says that something went wrong, in these sentences and no others. */
+async function untilWarned(page: Page, ...sentences: readonly string[]): Promise<void> {
+  await until(() => page.locator('#wrong p').allTextContents()).toEqual(sentences);
+}
+
+/** Waits until the page has written the link of a view that is wanted, and gives that view. */
+async function untilLinked(page: Page, isWanted: (view: View) => boolean): Promise<View> {
+  const linked = () => readLink(new URL(page.url()).hash.slice(1)).value as View;
+  await until(() => page.url().includes('#release=') && isWanted(linked())).toBe(true);
+  return linked();
+}
+
+function isAsWide(width: number): (view: View) => boolean {
+  return (view) => Math.abs(view.width / width - 1) < 1e-9;
+}
+
+async function enter(page: Page, id: string, words: string): Promise<void> {
+  await page.fill(`#${id}`, words);
+  await page.press(`#${id}`, 'Enter');
+}
