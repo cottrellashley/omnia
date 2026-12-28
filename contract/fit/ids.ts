@@ -1,4 +1,5 @@
 import { type Id, id, startsLikeId } from '../names.ts';
+import { perhaps } from '../nearest.ts';
 import { type Path, read } from '../reading.ts';
 import type { Faults, Held, Records } from './records.ts';
 
@@ -71,6 +72,9 @@ const ONE_OF_A_THING: Readonly<Record<string, string>> = {
   ground: 'and put all that lies on it into that one',
 };
 
+/** So many wrong ids get a word on what may be meant. Each of them is held against all ids, and a town has very many. */
+const MOST_HELPED = 100;
+
 /** Each id that a recipe mentions is described, and as what the recipe takes it for. */
 export function* described(records: Records): Faults {
   const sorts = new Map<Id, string>();
@@ -78,6 +82,7 @@ export function* described(records: Records): Faults {
   for (const { value } of records.sources) sorts.set(value.id, 'source');
   for (const { value } of records.things) sorts.set(value.id, 'thing');
   for (const { value } of records.happenings) sorts.set(value.id, 'happening');
+  let toHelp = MOST_HELPED;
   for (const held of Object.values(records).flat()) {
     for (const { id, path } of mentionsIn(held.given)) {
       // Its own id describes it. Where another record has taken that id, `oneOfEach` tells.
@@ -86,7 +91,9 @@ export function* described(records: Records): Faults {
       const asked = ASKED[field] ?? ['thing'];
       const sort = sorts.get(id);
       if (sort === undefined) {
-        yield held.wrong(path, `No recipe here describes "${id}". Correct the id, or add the recipe.`);
+        const hint = toHelp > 0 ? perhaps(id, [...sorts.keys()]) : '';
+        toHelp -= 1;
+        yield held.wrong(path, `No recipe here describes "${id}". Correct the id, or add the recipe.${hint}`);
       } else if (!asked.includes(sort)) {
         yield held.wrong(path, `"${id}" is a ${sort}. This asks for a ${asked.join(' or a ')}.`);
       }

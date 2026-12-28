@@ -67,4 +67,4 @@ Three of the ten kinds cannot be used yet: a prop, a clip and a set of data. A s
 | Two honest dates can be refused. A tower that started in 1889 did not open on 31 March of that year, because a bare year counts as its middle | Where the doubts of two dates overlap, the message shows the form that says it: `{ from: 1889, to: 1890, best: 1889-03-31 }` |
 | A link with a malformed date is answered with "Give a record with day and nanoseconds" | The message says what a date in a link looks like |
 | With more than some 100,000 faults in one file, the check breaks down and tells none of them | It gathers them one after another |
-| Some messages lead astray. `753 BC`, `66 Ma`, `-13,787,000,000` and `present` are all answered with "Write the year first". `1904-05`, meant as two years, passes as the month of May | The message says what to write in place of each. The small stranger's test comes after that |
+| `1904-05`, meant as two years, passes as the month of May | The notes for authors say how a span is written. The small stranger's test shows whether that is enough |

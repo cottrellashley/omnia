@@ -23,7 +23,7 @@ first view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 5 }
 # A present that is no date
 release: bad
 calendar: { name: gregorian, day zero: 1900-01-01 }
-present: now # says: "now" is no date of this calendar. Write the year first, as in 120, 120-03, 120-03-09 or 120-03-09 14:30:05.25.
+present: now # says: "now" is no date of this calendar. No word stands for the present here. A release gives its day, and what is there still has no "end".
 ruler: { smallest: 1, largest: 1e9 }
 account: first
 first view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 5 }

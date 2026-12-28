@@ -1,8 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import { kelvin, share, watts } from '../../contract/amounts.ts';
+import { nearest } from '../../contract/nearest.ts';
 import { metres } from '../../contract/places.ts';
-import { read } from '../../contract/reading.ts';
+import { type Reader, read } from '../../contract/reading.ts';
 import { readRecipes } from '../../contract/recipes.ts';
+import { gregorian } from '../../contract/time/gregorian.ts';
+import { date, duration } from '../../contract/time/life.ts';
 
 /* What a message tells an author to write has to be read, and has to be the number that the author meant. */
 
@@ -65,11 +68,96 @@ describe('a number in other words', () => {
   });
 });
 
-function saidOf(text: string, reader: typeof metres): string {
+const { value: calendar } = gregorian('1900-01-01');
+if (!calendar) throw new Error('This calendar has that day.');
+const dating = { calendar };
+
+/** Dates as people write them, and each way in which a recipe may write the same. */
+const DATES: readonly (readonly [string, ...string[]])[] = [
+  ['1 BC', '0'],
+  ['753 BCE', '-752'],
+  ['AD 79', '79'],
+  ['1200 CE', '1200'],
+  ['"-13,787,000,000"', '-13787000000'],
+  ['66 Ma', '-66000000', '{ year: -66000000, doubt: 1000000 }'],
+  ['4.5 billion years ago', '-4500000000', '{ year: -4500000000, doubt: 1000000 }'],
+  ['15 April 1912', '1912-04-15'],
+  ['1st Sept. 1912', '1912-09-01'],
+  ['"April 5, 1912"', '1912-04-05'],
+  ['May 1912', '1912-05'],
+  ['15.04.1912', '1912-04-15'],
+  ['04/15/1912', '1912-04-15'],
+  ['5/4/1912', '1912-04-05', '1912-05-04'],
+  ['1200–1300', '{ from: 1200, to: 1300 }'],
+  ['-1200 to -1100', '{ from: -1200, to: -1100 }'],
+  ['12th century', '{ from: 1101, to: 1200 }'],
+  ['circa 1200', '{ year: 1200, doubt: 10 }'],
+];
+
+describe('a date in other words', () => {
+  test.for(DATES)('%s is refused, and the message says how to write it', ([words, ...ways]) => {
+    const said = saidOf(`date: ${words}`, date(dating));
+    for (const way of ways) {
+      expect(said).toContain(way);
+      expect(readFrom(`date: ${way}`, date(dating))).toBeDefined();
+    }
+  });
+
+  test.for(['31/31/1912', 'spring 1912', 'Octember 1912', 'long ago', '0 BC', '13.13.1300', '?'])(
+    '%s is no date in any words, so nothing is guessed',
+    (words) => {
+      expect(saidOf(`date: "${words}"`, date(dating))).toMatch(/Write the year first, as in 120, /);
+    },
+  );
+});
+
+describe('a length of time in other words', () => {
+  test.for([
+    ['30d', '30 days'],
+    ['27.3 Days', '27.3 days'],
+    ['5 weeks', '35 days'],
+    ['1e6 years', '1000000 years'],
+    ['2.5 million years', '2500000 years'],
+    ['0.5 Myr', '500000 years'],
+    ['"1,000.5 years"', '1000.5 years'],
+    ['23:56:04', '86164 seconds'],
+    ['23h 56m', '1436 minutes'],
+  ] as const)('%s is refused, and the message says to write %s', ([words, way]) => {
+    expect(saidOf(`period: ${words}`, duration(dating))).toMatch(new RegExp(` Write ${way}\\.$`));
+    expect(readFrom(`period: ${way}`, duration(dating))).toBeDefined();
+  });
+
+  test.for(['1e40 years', '1 fortnight', 'a day', '88 days 3 hours'])('%s is not guessed', (words) => {
+    expect(saidOf(`period: ${words}`, duration(dating))).toMatch(/as in 23\.5 hours\.$/);
+  });
+});
+
+describe('a word that is nearly right', () => {
+  const known = ['jumps', 'grows', 'names', 'to', 'house-1', 'house-2', 'Rome'];
+
+  test.for([
+    ['Jumps', 'jumps'],
+    ['jump', 'jumps'],
+    ['jummps', 'jumps'],
+    ['grwos', 'grows'],
+    ['nanes', 'names'],
+    ['TO', 'to'],
+    ['rome', 'Rome'],
+  ] as const)('%s was meant as %s', ([word, meant]) => {
+    expect(nearest(word, known)).toBe(meant);
+  });
+
+  // Two letters are too few to tell a slip by, and two houses of a street differ in a digit alone.
+  test.for(['jumping', 'so', 'house-3', 'jumps', '', 'gorws up'])('%s was not meant as another', (word) => {
+    expect(nearest(word, known)).toBeUndefined();
+  });
+});
+
+function saidOf(text: string, reader: Reader<unknown>): string {
   return read(reader, given(text)).faults?.[0]?.said ?? 'nothing';
 }
 
-function readFrom(text: string, reader: typeof metres): number | undefined {
+function readFrom(text: string, reader: Reader<unknown>): unknown {
   return read(reader, given(text)).value;
 }
 

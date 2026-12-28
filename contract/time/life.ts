@@ -1,5 +1,6 @@
 import type { Checked } from '../checked.ts';
 import { andThen, inside, list, optional, type Reader, record, refuse, say } from '../reading.ts';
+import { lengthOfTimeMeant } from './as-meant.ts';
 import type { Calendar } from './calendar.ts';
 import {
   compareDates,
@@ -98,9 +99,10 @@ export function lengthOfTime({ calendar }: Dating): Reader<Span> {
   return (given) => {
     const { whole, part = '', unit = '' } = LENGTH.exec(String(given.value))?.groups ?? {};
     if (whole === undefined) {
+      const meant = lengthOfTimeMeant(given.value);
       return refuse(
         given,
-        'Give a length of time in seconds, minutes, hours, days or years, as in 23.5 hours.',
+        `Give a length of time in seconds, minutes, hours, days or years, as in 23.5 hours.${meant === undefined ? '' : ` ${meant}`}`,
       );
     }
     // The digits after the point are counted as if they stood before it, and the whole is then shared out.

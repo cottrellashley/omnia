@@ -49,7 +49,7 @@ export function numberMeant(
   const parts = (POWER_OF_TEN.exec(words) ?? COUNT_AND_UNIT.exec(words))?.groups;
   const { count = '1', power = '0', unit = '' } = parts ?? {};
   const one = sizeOf(unit.trim(), advice);
-  const readings = parts && one !== undefined ? readingsOf(count.replace(/[eE].*$/, '')) : [];
+  const readings = parts && one !== undefined ? digitsMeant(count.replace(/[eE].*$/, '')) : [];
   if (readings.length === 0) return /\d/.test(words) ? alone(advice) : undefined;
   const numbers = readings.map((digits) => written(digits, Number(power), one ?? 1));
   const [first, second] = numbers.filter((number) => keeps(Number(number)));
@@ -91,7 +91,7 @@ function sizeOf(unit: string, advice: string): number | undefined {
 }
 
 /** The numbers that some digits can stand for. After one comma, three digits are thousands to some and parts to others. */
-function readingsOf(count: string): readonly string[] {
+export function digitsMeant(count: string): readonly string[] {
   if (/^[+-]?\d*\.?\d*$/.test(count)) return [count];
   // In some languages the point and the comma change places.
   if (/^[+-]?\d{1,3}(?:\.\d{3}){2,}(?:,\d+)?$/.test(count)) {

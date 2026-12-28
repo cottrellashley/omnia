@@ -28,11 +28,15 @@ export function readRecipes(text: string): { recipes: Recipe[]; faults: LineFaul
   for (const document of 'empty' in documents ? [] : documents) {
     // One slip often leads to others further on, so only the first is told.
     const [slip] = [...document.errors, ...document.warnings, ...repeatsIn(document)];
-    const cut = cutByComma(document, text);
+    const cut = cutByMark(document, text) ?? cutByComma(document, text);
     if (cut && (!slip || cut.at < slip.pos[0])) {
       faults.push({ line: lineAt(cut.at), said: cut.said });
     } else if (slip) {
-      faults.push({ line: lineAt(slip.pos[0]), said: inPlainWords(slip.message) });
+      const isField = /must be unique$/.test(slip.message) && counter.linePos(slip.pos[0]).col === 1;
+      const more = isField
+        ? ' If another recipe starts above it, put a line of three hyphens before that one.'
+        : '';
+      faults.push({ line: lineAt(slip.pos[0]), said: inPlainWords(slip.message) + more });
     } else if (!isEmpty(document)) {
       recipes.push({ given: document.toJS(), lineOf: (path) => lineAt(positionOf(path, document)) });
     }
@@ -55,6 +59,22 @@ function repeatsIn(document: Document.Parsed): { message: string; pos: [number, 
         message: `"*${source}" repeats another piece of the file. Write it out`,
         pos: [start, end],
       });
+    },
+  });
+  return found;
+}
+
+/** The first colour without its quotes. YAML takes a "#" after a space for the start of a remark, and skips the rest. */
+function cutByMark(document: Document.Parsed, text: string): { at: number; said: string } | undefined {
+  let found: { at: number; said: string } | undefined;
+  visit(document, {
+    Pair(_, { key }) {
+      if (!isScalar(key)) return undefined;
+      const [, colour] = /^ *:[ \t]+(#[\da-f]{6})\b/i.exec(text.slice(endOf(key), endOf(key) + 80)) ?? [];
+      if (colour === undefined) return undefined;
+      const said = `A "#" after a space starts a remark, so "${key.value}" has no value here. Put it in quotes, as in "${colour.toLowerCase()}".`;
+      found = { at: startOf(key), said };
+      return visit.BREAK;
     },
   });
   return found;
@@ -89,7 +109,7 @@ function aboutComma(bare: string, words: string | undefined): string {
     const meant = numberMeant(number, '', () => true);
     return `In braces, a comma ends a value, so "${number}" is cut in two. ${meant}`;
   }
-  return `In braces, a comma ends a value, and "${bare}" has none. Put words that hold a comma in quotes, as in ${shown(words)}. If it is a field, give it a colon and a value.`;
+  return `In braces, a comma ends a value, and "${bare}" has none. Put words that hold a comma in quotes, as in ${shown(words.replace(/[“”„]/g, ''))}. If it is a field, give it a colon and a value.`;
 }
 
 /** Where a value stands in its file: at the name of its field, or at its place in a list. */

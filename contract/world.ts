@@ -13,6 +13,7 @@ import { type Happening, happening } from './happenings.ts';
 import { type Journey, journey } from './journeys.ts';
 import { readRecords } from './json.ts';
 import { type Material, material } from './materials.ts';
+import { perhaps } from './nearest.ts';
 import { type Part, part } from './parts.ts';
 import { inList, type Reader, read } from './reading.ts';
 import { type Recipe, readRecipes } from './recipes.ts';
@@ -83,7 +84,11 @@ function worldIn(files: readonly RecipeFile[], ownCheck: OwnCheck): WorldReading
   for (const recipe of recipes) {
     const ofSort = bySort.get(Object.keys(recipe.given ?? {})[0] ?? '');
     if (ofSort) ofSort.push(recipe);
-    else faults.push(recipe.wrong([], `A recipe begins with what it describes: ${inList(SORTS, 'or')}.`));
+    else {
+      const first = Object.keys(recipe.given ?? {})[0];
+      const said = `A recipe begins with what it describes: ${inList(SORTS, 'or')}.${perhaps(first, SORTS)}`;
+      faults.push(recipe.wrong([], said));
+    }
   }
 
   /** Reads every recipe of one sort, and keeps what is wrong. */
