@@ -10,6 +10,7 @@ import { bakeHills } from '../shared/hills.ts';
 import { buildLight } from '../shared/light.ts';
 import { makeSharedPicture, type Size } from '../shared/picture.ts';
 import { buildGround } from '../stages/ground/buildings.ts';
+import { buildFlat } from '../stages/ground/flat.ts';
 import { buildCover, type CoverHeld } from '../stages/ground/cover.ts';
 import { type BuildingPools, type FacesHeld, makeBuildingPools } from '../stages/ground/faces.ts';
 import { type GridPools, type GridsHeld, makeGridPools } from '../stages/surface/grids.ts';
@@ -75,6 +76,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     buildLight(chip, sights.at(0), () => drawn),
     buildFinish(chip, format),
   ]);
+  const flat = await buildFlat(chip, sights.at(0), () => cover);
   const later = [light, finish];
   for (const pass of later) pass.over(picture);
   cover.makeRoomFor(picture.room);
@@ -88,6 +90,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
         draw(pass) {
           pass.setViewport(0, 0, ...drawn, 0, 1);
           ground.draw(pass);
+          flat.draw(pass);
           surface.draw(pass);
         },
       },
@@ -118,6 +121,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       sights.write(0, numbersOf(sight));
       surface.take(plan, sight, held);
       cover.take(plan, held, drawn);
+      flat.take(plan);
       ground.take(plan, held);
       light.take(plan, (2 * sight.reach[1]) / down);
       finish.take(style, drawn, [screen.width, screen.height], sight.drawn);

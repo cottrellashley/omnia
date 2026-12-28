@@ -78,7 +78,7 @@ describe('triangles in a line that closes', () => {
       for (let count = 0; count < 40; count += 1) {
         const place: Offset = [6400 * next() - 3200, 6400 * next() - 3200];
         const covered = triangles.filter((three) => isIn(three, place)).length;
-        expect(covered).toBe(timesRound(line, place));
+        expect(covered).toBe(timesRound(line, place) + 0);
       }
     }
   });

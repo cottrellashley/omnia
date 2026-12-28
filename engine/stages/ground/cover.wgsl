@@ -60,16 +60,16 @@ fn lay(@builtin(vertex_index) corner: u32, @builtin(instance_index) at: u32) -> 
   if !is_stretch(row) {
     return put(laid, corner_of(row, min(corner, 2)), stay, which);
   }
-  let from = corner_of(row, 0);
-  let to = corner_of(row, 1);
-  let long = length(to - from);
-  let ahead = (to - from) / long;
+  let starts = corner_of(row, 0);
+  let ends = corner_of(row, 1);
+  let long = length(ends - starts);
+  let ahead = (ends - starts) / long;
   let wide = f32(row.z & 0xfff) / 16;
   laid.stretch = vec4f(long, wide, f32(row.z >> 12) / 16, f32(row.w >> 13) / 16);
   let reach = wide / 2 + outside_of(laid.look) + SOFT * laid.pixel;
   let share = vec2f(vec2u(corner, corner >> 1) & vec2u(1));
   laid.own = vec2f(mix(-reach, long + reach, share.x), mix(-reach, reach, share.y));
-  return put(laid, from + laid.own.x * ahead + laid.own.y * vec2f(-ahead.y, ahead.x), stay, which);
+  return put(laid, starts + laid.own.x * ahead + laid.own.y * vec2f(-ahead.y, ahead.x), stay, which);
 }
 
 // The strip along one side of a triangle that lies on the outline of its patch. Without it the edge would be jagged.
@@ -84,17 +84,17 @@ fn lay_rim(@builtin(vertex_index) corner: u32, @builtin(instance_index) of_side:
   var laid: Laid;
   if ((row.w >> (13 + side)) & 1) == 0 || !is_drawn(stay, page) { return laid; }
   laid = laid_by(row, stay, page);
-  let from = corner_of(row, side);
-  let to = corner_of(row, (side + 1) % 3);
-  let long = length(to - from);
+  let starts = corner_of(row, side);
+  let ends = corner_of(row, (side + 1) % 3);
+  let long = length(ends - starts);
   if long == 0 { return Laid(); }
-  let ahead = (to - from) / long;
+  let ahead = (ends - starts) / long;
   laid.stretch = vec4f(long, 0, 0, 0);
   let reach = outside_of(laid.look) + SOFT * laid.pixel;
   let share = vec2f(vec2u(corner, corner >> 1) & vec2u(1));
   // The patch lies to the left of its outline.
   laid.own = vec2f(mix(-reach, long + reach, share.x), mix(-reach, 0.5 * laid.pixel, share.y));
-  return put(laid, from + laid.own.x * ahead + laid.own.y * vec2f(-ahead.y, ahead.x), stay, which);
+  return put(laid, starts + laid.own.x * ahead + laid.own.y * vec2f(-ahead.y, ahead.x), stay, which);
 }
 
 fn stay_of(row: vec4u, page: StaysPage) -> Stay {
