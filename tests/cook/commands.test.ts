@@ -123,7 +123,7 @@ part: ground
 of: block:small/tower
 across: 100
 detail: 1
-parts: [{ name: pain, material: rock }]
+parts: [{ name: lether, material: rock }]
 evidence: [{ source: block:small/made-up, sure: made up }]
 `;
   });
@@ -135,7 +135,7 @@ evidence: [{ source: block:small/made-up, sure: made up }]
     `  There is no look "lnad", so this would show as plain grey ground. Did you mean "land"? ${ALL_LOOKS}`,
     '',
     `${own}/world.yaml:100`,
-    '  There is no part "pain", so nobody would ever come to it. Did you mean "pane"? The kit draws these: "pane", "rim", "unit" and "tank".',
+    '  There is no part "lether", so nobody would ever come to it. Did you mean "leather"? The kit draws these: "pane", "rim", "unit", "tank", "leaf", "bark", "paint", "tyre", "hull", "sail", "cloth", "skin", "hair" and "leather".',
   ];
   const checked = await checkOnly([own]);
   expect(checked.isFine).toBe(false);
