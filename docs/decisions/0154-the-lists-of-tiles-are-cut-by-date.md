@@ -29,7 +29,7 @@
 
 - A tile that never changes is told again in each piece, if it lies beside one that changes often. The remedy is again a map of its own.
 - Whoever jumps to a date in another piece needs one more answer before the ground is sharp. Any page is still two requests away.
-- Whoever runs so fast that a whole piece passes within a few pictures sees the coarse look of the globe there, because no line could bring the pages. That look has to hold for as many dates as the map has, and today it does not. [D-0153](0153-a-page-of-the-directory-has-a-limit.md) names the limit that it meets.
+- Whoever runs so fast that a whole piece passes within a few pictures sees the coarse look of the globe there, because no line could bring the pages. [D-0155](0155-the-coarse-look-on-earlier-dates.md) says how that look holds for as many dates as the map has.
 - A key that is added early in a long history can move the starts of the pieces after it. Those pages then say something else.
 - A page is still refused where one date alone fills it. That takes some hundred sheets, which are layers or what one plate carries in them. The message says how many plates carry each layer.
 

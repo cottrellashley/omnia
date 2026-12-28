@@ -6,7 +6,7 @@ of: block:bad/x
 ---
 # A page that holds something unknown
 contract: 0
-holds: sounds # says: "holds" is "sounds". Give one of these: tile, years, heights, outsides, outlines, stays.
+holds: sounds # says: "holds" is "sounds". Give one of these: tile, years, heights, outsides, looks, outlines, stays.
 of: block:bad/x
 
 ---

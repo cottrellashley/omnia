@@ -7,27 +7,27 @@ Directory, cover block:two/सूखा: one page, 41da15e1e4bbef69
 Directory, cover block:two/เมือง: one page, 005fe48653245b97
 Directory, cover block:two/兄: one page, 2a6948038b33e65a
 Directory, cover block:two/弟: one page, 507df7b8aa225e4d
-Directory, cover block:two/銀河: one page, 03e34626eaacd1ea
+Directory, cover block:two/銀河: one page, 40951dd4f4ae56a1
 Directory, cover block:two/오른쪽: one page, 986c52e3538fc3e6
 Directory, cover block:two/왼쪽: one page, 0a2095c5213efa86
 Directory, cover block:two/하나: one page, d932b2c046027e84
 Directory, lives of block:two/सूखा, plate "крыша", piece 0, level 10: 4 pages, d4dcde36066b7698
 Directory, lives of block:two/सूखा, plate "крыша", piece 0, level 11: 4 pages, a386f6753ee3be84
 Directory, names piece 0: one page, 5b4ef0fe61e3d25a
-Directory, root: one page, cb0ce5b01c55f6f4
-Directory, thing block:two/δίδυμοι: one page, 97ba5783e1bea84c
-Directory, thing block:two/παν: one page, 632e5626b40ec01d
-Directory, thing block:two/месяц: one page, 69189f300c84476f
-Directory, thing block:two/половина-1: one page, b4500cbc4d361212
-Directory, thing block:two/половина-2: one page, d65d9ecdb118fc37
-Directory, thing block:two/सूखा: one page, c92a1a7ac2b11560
-Directory, thing block:two/เมือง: one page, db3fb4e67b817c3e
-Directory, thing block:two/兄: one page, d2b8be41b6234d44
-Directory, thing block:two/弟: one page, d8986668b6d317a0
-Directory, thing block:two/銀河: one page, 4d02c254949bf922
-Directory, thing block:two/오른쪽: one page, 516eb55a1de346bb
-Directory, thing block:two/왼쪽: one page, d4e7311fd8518456
-Directory, thing block:two/하나: one page, 44c5b93196881592
+Directory, root: one page, 420a485118d092db
+Directory, thing block:two/δίδυμοι: one page, a4535b89e0f88afe
+Directory, thing block:two/παν: one page, 4f6747aec940a7b7
+Directory, thing block:two/месяц: one page, b70036ab1f87865e
+Directory, thing block:two/половина-1: one page, 99b194fd95596cbb
+Directory, thing block:two/половина-2: one page, 389a29d3ed5b6030
+Directory, thing block:two/सूखा: one page, 26cae08777c46fb5
+Directory, thing block:two/เมือง: one page, c5bf4aff59aa49dc
+Directory, thing block:two/兄: one page, 1f09c91cf3fa59db
+Directory, thing block:two/弟: one page, 18332ff37c38bede
+Directory, thing block:two/銀河: one page, 8ec3349b5d3de72c
+Directory, thing block:two/오른쪽: one page, 9fd6cd2aa40ce046
+Directory, thing block:two/왼쪽: one page, ea32e5a250285990
+Directory, thing block:two/하나: one page, 2b04a26bec971fe9
 Directory, tiles block:two/सूखा "built up" {"face":0,"level":0,"x":0,"y":0}: one page, 235131d9ec2614e6
 Directory, tiles block:two/सूखा "built up" {"face":1,"level":0,"x":0,"y":0}: one page, 5f5d82c0c11bf4ff
 Directory, tiles block:two/सूखा "built up" {"face":2,"level":0,"x":0,"y":0}: one page, 0e4814dd42cff3cd
@@ -234,7 +234,7 @@ Tiles of block:two/เมือง, map "ground", layer "ลาน" on plate "к
 Tiles of block:two/เมือง, map "ground", layer "ลาน" on plate "крыша", level 8: 4 pages, cd172679c7936fdd
 Tiles of block:two/เมือง, map "ground", layer "ลาน" on plate "крыша", level 9: 4 pages, 94b1bad460bf736e
 What lies in block:two/δίδυμοι: one page, 56c59e395c8061f4
-What lies in block:two/παν: one page, 8ae495f23d67e4e1
+What lies in block:two/παν: one page, 9e03fb4ce7c2be24
 What lies in block:two/सूखा: one page, aee7069673aafe6b
 What lies in block:two/銀河: one page, 85ed03d63698b1cd
 What stands on block:two/सूखा, plate "крыша", level 6: one page, c873de01ee8d723b

@@ -1,4 +1,5 @@
 import type { RoofStyle } from '../../contract/buildings.ts';
+import type { Cloud } from '../../contract/clouds.ts';
 import type { Ground } from '../../contract/ground.ts';
 import type { LivesOutside } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
@@ -14,6 +15,7 @@ import type {
 import type { PageName } from '../../contract/pages.ts';
 import type { MapLayer, MapOnGlobe } from '../../contract/parts.ts';
 import type { Carrier } from '../../contract/places.ts';
+import type { Swarm } from '../../contract/swarms.ts';
 import type { MapPieces } from '../../contract/tiles-by-date.ts';
 import { lineOfRoof } from '../../kit/templates/building/from-recipe.ts';
 import { mostStandingOn } from '../../kit/templates/building/standing.ts';
@@ -31,7 +33,9 @@ export function outsideOf(block: Block, id: Id): Outside {
   const { names, life, parent, place, reach: growth, frame, material, state, becomes, rank, flow } = thing;
   const [ball, orbit, cameFrom] = [block.ball(id), block.orbit(id), block.origins(id)];
   const ground = block.ground(id);
-  const [reach, light] = [reachOf(block, id), lightIn(block, id)];
+  const [reach, light, matter] = [reachOf(block, id), lightIn(block, id), block.matter(id)];
+  const swarms = matter.flatMap((part) => (part.kind === 'swarm' ? [withoutSources(part)] : []));
+  const clouds = matter.flatMap((part) => (part.kind === 'cloud' ? [withoutSources(part)] : []));
   return {
     id,
     names,
@@ -51,8 +55,16 @@ export function outsideOf(block: Block, id: Id): Outside {
     ...(light && { light }),
     ...(orbit && { track: orbit }),
     maps: block.maps(id).map((map) => mapOutside(block, map)),
+    ...(swarms.length > 0 && { swarms }),
+    ...(clouds.length > 0 && { clouds }),
     ...(ground && { ground: groundOutside(block, ground) }),
   };
+}
+
+/** A swarm or a cloud as an outside holds it: all that it follows from, and not where anybody has it from. */
+function withoutSources<Part extends Swarm | Cloud>(part: Part) {
+  const { kind: _, of: __, evidence: ___, account: ____, ...rest } = part;
+  return rest;
 }
 
 function groundOutside(block: Block, ground: Ground): GroundOutside {

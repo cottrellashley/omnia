@@ -21,6 +21,48 @@ rank: 90
 evidence: [{ source: block:two/made-up, sure: made up }]
 
 ---
+# A galaxy without arms, whose stars go round as one piece the other way about, and a ball of them that goes as planets do.
+part: swarm
+name: 星
+of: block:two/銀河
+look: stars
+material: plasma
+seed: 4294967295
+count: 70000000
+each: { light: { watts: { least: 3e24, most: 9e31 }, kelvin: { least: 2900, most: 7200 } } }
+spread: { disc: { radius: 1.1e20, hole: 2e18, thick: 4e18 } }
+rounds: { way: as one piece, period: 97000000 years }
+evidence: [{ source: block:two/made-up, sure: made up }]
+
+---
+part: swarm
+name: 暈
+of: block:two/銀河
+look: stars
+material: plasma
+seed: 0
+count: 9000
+each: { light: { watts: { least: 1e28, most: 1e28 }, kelvin: { least: 4100, most: 4100 } } }
+spread: { ball: { radius: 1.6e20, half: 5e19 } }
+rounds: { way: as planets do, period: 200000000 years, radius: 5e19 }
+there:
+  - { date: -8200000000, share: 1 }
+  - { date: -100000000, share: 0.4 }
+evidence: [{ source: block:two/made-up, sure: made up }]
+
+---
+part: cloud
+name: 霞
+of: block:two/銀河
+look: gas
+material: plasma
+seed: 77
+light: { watts: 2e33, kelvin: 7000 }
+dims: 0.3
+spread: { ball: { radius: 6e19 } }
+evidence: [{ source: block:two/made-up, sure: made up }]
+
+---
 happening: block:two/閃光
 names:
   - { name: 閃光, language: ja }

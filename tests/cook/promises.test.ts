@@ -30,11 +30,10 @@ function saidOf(world: World, id: Id): string[] {
  */
 const BY_HAND: Readonly<Record<TinyWorld, Readonly<Record<string, readonly string[]>>>> = {
   one: {
-    // Its one child lies 3.406e22 m from its middle, and nothing else is known to be in it.
+    // Galaxies lie all round its middle, from the date on which the first of them are there.
     'block:one/all': [
-      'not made yet from -13800000000-07-02 00:00:00 until -13150000000-07-02 00:00:00, where the view is 1.6e-35 m wide or more',
-      'not made yet from -13150000000-07-02 00:00:00 until 2027-01-01 00:00:00.000000001, where the view is from 1.6e-35 m to 6.811e22 m wide',
-      'picture from -13150000000-07-02 00:00:00 until 2027-01-01 00:00:00.000000001, where the view is 6.811e22 m wide or more',
+      'not made yet from -13800000000-07-02 00:00:00 until -13500000000-07-02 00:00:00, where the view is 1.6e-35 m wide or more',
+      'picture from -13500000000-07-02 00:00:00 until 2027-01-01 00:00:00.000000001, where the view is 1.6e-35 m wide or more',
     ],
     // The sun lies in its middle, so what the sun shows is in its picture too. The sun shrinks over 15 million years,
     // and the larger of its two sizes counts until that is done.

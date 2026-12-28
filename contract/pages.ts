@@ -54,7 +54,7 @@ const version: Reader<typeof VERSION> = (given) => {
 
 /** What stands at the head of a page of content. */
 export type ContentHeader =
-  TileHeader | YearsHeader | HeightsHeader | OutsidesHeader | OutlinesHeader | StaysHeader;
+  TileHeader | YearsHeader | HeightsHeader | OutsidesHeader | LooksHeader | OutlinesHeader | StaysHeader;
 
 /**
  * The head of a page that holds one tile of one layer, as it is at one date. The page does not say when that is. The
@@ -106,6 +106,21 @@ export interface OutsidesHeader {
 }
 
 /**
+ * The head of a page that holds the coarse look of a map for a stretch of dates. The page of what its thing lies in names
+ * it, and gives those dates. `looks.ts` says when there are such pages.
+ */
+export interface LooksHeader {
+  readonly contract: typeof VERSION;
+  readonly holds: 'looks';
+  readonly of: Id;
+  readonly part: string;
+  /** How many faces of its layers there are. */
+  readonly entries: number;
+  /** How many grids follow. */
+  readonly grids: number;
+}
+
+/**
  * The head of a page that holds the outlines of a map, whole, in all its layers that move and are always shown. It holds
  * them for a stretch of dates, which the outside of the map gives.
  */
@@ -140,7 +155,7 @@ export interface StaysHeader {
   readonly shapes: number;
 }
 
-const contentSort = oneOf('tile', 'years', 'heights', 'outsides', 'outlines', 'stays');
+const contentSort = oneOf('tile', 'years', 'heights', 'outsides', 'looks', 'outlines', 'stays');
 
 const ofTile = { of: id, part: name, layer: name, plate: optional(name), tile };
 
@@ -185,6 +200,15 @@ const outsidesHeader = record<OutsidesHeader>({
   grids: count,
 });
 
+const looksHeader = record<LooksHeader>({
+  contract: version,
+  holds: oneOf('looks'),
+  of: id,
+  part: name,
+  entries: count,
+  grids: count,
+});
+
 const outlinesHeader = record<OutlinesHeader>({
   contract: version,
   holds: oneOf('outlines'),
@@ -212,6 +236,7 @@ const contentHeaders = {
   years: yearsHeader,
   heights: heightsHeader,
   outsides: outsidesHeader,
+  looks: looksHeader,
   outlines: outlinesHeader,
   stays: staysHeader,
 };
