@@ -1,6 +1,11 @@
 // Land with a climate: forest where it is wet, sand where it is dry, mountains in long chains, and snow where it is high
 // or cold. It takes 11 readings of the bricks.
 fn land(spot: Spot) -> Skin {
+  return land_grown(spot, 1);
+}
+
+// `grown`: 1 with all its plants, and 0 before there were any. Then what is wet is darker, and nothing is green.
+fn land_grown(spot: Spot, grown: f32) -> Skin {
   let wide = hills_on_hills(1.9 * spot.at + 3.1, 1.9 * spot.pixel, 2, 0.3);
   // Mountains stand in chains, along the lines where slow hills go over into slow hollows.
   let folds = hills(1.25 * spot.at + 0.05 * wide.xyz + 11.7, 1.25 * spot.pixel);
@@ -34,14 +39,16 @@ fn land(spot: Spot) -> Skin {
   // Dry ground goes from pale dunes to red stone.
   let red = smoothstep(-0.3, 0.35, folds.w + 0.55 * rough.w - 0.6 * wide.w + 0.3 * (middle.w - 0.3));
   let sand = mix(vec3f(0.49, 0.345, 0.19), vec3f(0.33, 0.165, 0.075), red);
-  let steppe = vec3f(0.235, 0.18, 0.075);
-  let grass = vec3f(0.105, 0.112, 0.03);
-  let forest = mix(vec3f(0.035, 0.055, 0.0105), vec3f(0.032, 0.046, 0.0165), smoothstep(0.4, 0.8, belt));
+  let steppe = mix(vec3f(0.31, 0.215, 0.13), vec3f(0.235, 0.18, 0.075), grown);
+  let grass = mix(vec3f(0.225, 0.155, 0.1), vec3f(0.105, 0.112, 0.03), grown);
+  let trees = mix(vec3f(0.035, 0.055, 0.0105), vec3f(0.032, 0.046, 0.0165), smoothstep(0.4, 0.8, belt));
+  let forest = mix(vec3f(0.15, 0.108, 0.076), trees, grown);
   var colour = mix(sand, steppe, smoothstep(0.08, 0.3, wet));
   colour = mix(colour, grass, smoothstep(0.26, 0.5, wet));
   colour = mix(colour, forest, smoothstep(0.44, 0.72, wet));
   // Bare stone shows on the ridges. Where it rains, trees climb up to a line, and only the peaks above it are bare.
-  let stone = mix(vec3f(0.25, 0.165, 0.095), vec3f(0.135, 0.112, 0.055), smoothstep(0.2, 0.7, wet));
+  let wet_stone = mix(vec3f(0.2, 0.165, 0.135), vec3f(0.135, 0.112, 0.055), grown);
+  let stone = mix(vec3f(0.25, 0.165, 0.095), wet_stone, smoothstep(0.2, 0.7, wet));
   colour = mix(colour, stone, 0.85 * smoothstep(0.2, 0.5, high + 0.25 * (small.w - 0.3) + 0.2 * (fine.w - 0.3) - 0.36 * smoothstep(0.35, 0.8, wet)));
   colour = mix(colour, vec3f(0.17, 0.135, 0.08), smoothstep(0.76, 0.9, cold));
   colour *= max(1 + 0.3 * rough.w - 0.35 * foot * valleys, 0.4);

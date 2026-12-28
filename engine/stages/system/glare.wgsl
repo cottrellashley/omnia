@@ -33,7 +33,10 @@ fn square(@builtin(vertex_index) corner: u32, @builtin(instance_index) which: u3
   // A lamp behind the eye has no glare in the picture.
   if away <= 0 { return OnGlare(vec4f(0, 0, 0, 1), aside, which, 0, 0); }
   let middle = glare.at.xy / away;
-  let radius = glare.radius / away;
+  // The eye sees less than half of a ball that is near, and the edge of what it sees stands nearer than the middle. So it
+  // is drawn wider than a disc through its middle would be.
+  let nearer = eye.perspective * glare.radius;
+  let radius = glare.radius / sqrt(max(away * away - nearer * nearer, 1e-6));
   return OnGlare(vec4f((middle + aside) / eye.reach, 0, 1), aside, which, radius, left_of_lamp(glare, middle, radius));
 }
 
@@ -66,13 +69,14 @@ fn draw(at: OnGlare) -> @location(0) vec4f {
   let beyond = max(far - radius, 0);
   // From far off a lamp is a white and burning point. Up close its face can be seen, and there is less glare round it.
   let close = smoothstep(0.012, 0.16, radius);
-  let near = mix(2.6, 0.3, close) * pow(1 + beyond / (0.007 + 0.22 * radius), -3);
   let fills = smoothstep(0.16, 0.6, radius);
-  let wide = mix(0.2, 0.13, close) * (1 - 0.75 * fills) / (1 + pow(beyond / (0.016 + 0.8 * radius), 2));
+  let near = mix(2.6, 0.42, close) * pow(1 + beyond / (0.007 + mix(0.22, 0.13, close) * radius), -3);
+  let wide = mix(0.2, 0.1, close) * (1 - 0.6 * fills) / (1 + pow(beyond / (0.016 + mix(0.8, 0.42, close) * radius), 2.4));
   let ends = 1 - smoothstep(0.2 * glare.reach, glare.reach, far);
   // Its face is bright by itself.
-  let face = mix(1.0, 0.1, close * smoothstep(1.005, 0.985, far / radius));
-  // The further out, the more the glare takes on its own colour.
-  let near_colour = mix(glare.tint, glare.light, saturate(0.6 * near));
-  return vec4f(at.seen * ends * ends * (near_colour * near * face + glare.tint * wide), 0);
+  let face = mix(1.0, 0.1, close * smoothstep(1.004, 0.99, far / radius));
+  // The further out, the more the glare takes on its own colour. An eye that can bear to see the face wears a golden glass.
+  let deep = glare.tint * mix(vec3f(1), vec3f(1, 0.82, 0.4), close);
+  let near_colour = mix(deep, glare.light, saturate(0.6 * near) * (1 - 0.8 * close));
+  return vec4f(at.seen * ends * ends * face * (near_colour * near + deep * wide), 0);
 }

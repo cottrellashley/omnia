@@ -1,32 +1,48 @@
-// The face of a star: grains that boil, a net of brighter threads round them, dark spots in two belts, and an edge that is
-// dimmer and redder than the middle. It takes 7 readings.
+// The face of a star: gas that boils in cells of every size, brighter threads and folds between them, dark ribbons, and
+// dark spots in two belts with bright gas round them. The edge is dimmer and redder than the middle.
 fn star(spot: Spot) -> Skin {
+  return face_of_star(spot, 0);
+}
+
+// `restless`: from 0, a star at rest, to 1, a young one. It spins fast and is stirred up nearly everywhere, and it is
+// cooler. It takes 8 readings.
+fn face_of_star(spot: Spot, restless: f32) -> Skin {
   let turned = TURNED * spot.at;
-  let wide = hills(3.1 * spot.at + 5.5, 3.1 * spot.pixel);
-  let boil = hills(27 * turned.zxy, 27 * spot.pixel);
-  // A net with meshes of a thirtieth of the star, finer cells in it, and in those the grains, each as large as a country.
-  let net = mud(30 * turned.yzx + 0.4 * boil.xyz, 30 * spot.pixel);
-  let cells = mud(110 * turned.zxy + 0.6 * boil.yzx, 110 * spot.pixel);
-  let grains = mud(640 * turned + 0.12 * boil.zxy, 640 * spot.pixel);
+  let wide = hills(2.6 * spot.at + 5.5, 2.6 * spot.pixel);
+  let boil = hills(15 * turned.zxy + 0.5 * wide.xyz, 15 * spot.pixel);
+  // Folds of gas as large as a planet, and threads on them. Both are what one sees of it from far off.
+  let folds = mountains(5.2 * turned + 0.3 * wide.yzx, 5.2 * spot.pixel).w;
+  let threads = mountains(23 * turned.yzx + 0.25 * boil.xyz, 23 * spot.pixel).w;
+  // Cells, finer cells in them, and in those the grains, each as large as a country.
+  let net = mud(42 * turned.zxy + 0.25 * boil.xyz, 42 * spot.pixel);
+  let cells = mud(150 * turned + 0.5 * boil.yzx, 150 * spot.pixel);
+  let grains = mud(700 * turned.zxy + 0.12 * boil.zxy, 700 * spot.pixel);
   // Where the star is stirred up, in two belts beside its middle. Spots come out there in groups.
-  let belt = smoothstep(0.66, 0.45, abs(spot.north)) * smoothstep(0.02, 0.16, abs(spot.north));
-  let stirred = smoothstep(-0.12, 0.42, wide.w) * belt;
-  let great = spot_in(mud(11 * spot.at + 0.05 * boil.xyz, 11 * spot.pixel), 0.36 * stirred, 0.62);
-  let small = spot_in(mud(40 * turned.zxy + 0.1 * boil.xyz, 40 * spot.pixel), 0.4 * stirred * stirred, 0.5);
+  let belts = smoothstep(0.62, 0.4, abs(spot.north)) * smoothstep(0.03, 0.17, abs(spot.north));
+  let stirred = smoothstep(-0.02 - 0.2 * restless, 0.4, wide.w) * max(belts, 0.8 * restless);
+  let great = spot_in(mud(11 * spot.at + 0.05 * boil.xyz, 11 * spot.pixel), (0.5 + 0.06 * restless) * stirred, 0.72);
+  let small = spot_in(net, 0.5 * stirred * stirred, 0.4);
   let ring = max(great.x, 0.9 * small.x);
   let heart = max(great.y, small.y);
-  // Round the spots the net is bright. It is seen best toward the edge, because it stands higher.
+  // Ribbons of cooler gas hang along the folds, away from where it is stirred up.
+  let ribbon = smoothstep(0.6, 0.95, folds) * smoothstep(0.12, -0.3, wide.w);
   let edge = 1 - spot.square;
-  let threads = smoothstep(0.24, 0.0, net.x) - 0.3;
-  let torch = threads * (0.16 + (0.4 + 1.3 * edge) * stirred);
-  let boils = 0.24 * boil.w + 0.16 * wide.w + 0.9 * (cells.x - 0.21) + 0.9 * (grains.x - 0.21);
-  let dimmer = pow(vec3f(max(spot.square, 0.03)), vec3f(0.42, 0.78, 1.3));
+  var warm = (1.1 - 0.22 * restless) * (0.36 + 0.64 * pow(max(spot.square, 0), 0.66));
+  warm *= 1 + (0.2 + 0.3 * restless) * (folds - 0.4) + 0.3 * (threads - 0.4) + 0.14 * boil.w + (0.08 + 0.2 * restless) * wide.w;
+  warm *= 1 + 0.75 * (net.x - 0.21) + 0.75 * (cells.x - 0.21) + 0.75 * (grains.x - 0.21);
+  // Round the spots the threads are bright. They are seen best toward the edge, because they stand higher.
+  warm += stirred * (0.16 + 0.3 * edge) * smoothstep(0.3, 0.75, threads);
+  warm *= (1 - 0.34 * ribbon) * mix(1.0, 0.6, ring) * mix(1.0, 0.4, heart);
   var skin = matt(vec3f(0));
-  skin.gives = STAR_FACE * dimmer * max(1 + boils + torch, 0.3) * mix(vec3f(1), vec3f(0.42, 0.27, 0.16), ring)
-    * mix(vec3f(1), vec3f(0.1, 0.05, 0.03), heart);
+  skin.gives = glow_of(max(warm, 0.12));
   return skin;
 }
-const STAR_FACE = vec3f(0.76, 0.375, 0.07);
+
+// The light of glowing gas: deep orange where it is cooler, then golden, and nearly white where it is hottest. 1 is the
+// middle of a star like ours.
+fn glow_of(warm: f32) -> vec3f {
+  return vec3f(0.78, 0.48, 0.06) * pow(vec3f(warm), vec3f(1.0, 2.0, 3.6));
+}
 
 // The spot in one cell of a net, as large as this share of the cell: how much of its pale ring lies here, and how much of
 // its dark heart. Only so many of the cells have one.
