@@ -89,15 +89,24 @@ export function exposureOf(all: readonly Shining[], taken: Taken, byLamps: numbe
       if (!crowd || exposure === 0) return 1;
       const own = shown(crowd);
       const few = own > 0 ? 1 + (HARDLY_ANY * (shownOfAll / own)) ** 2 : MOST_HELD;
-      const sought =
-        crowd.seenAt(Math.log(exposure)) <= SOUGHT
-          ? 0
-          : whereSeen([crowd], (seen, at) => seen.seenAt(at), SOUGHT);
-      const times = sought === 0 ? few : (few * exposure) / Math.exp(sought);
       // A plan goes from one thread to another as plain numbers, and none of those is without end.
-      return Math.min(MOST_HELD, times);
+      return Math.min(MOST_HELD, few * timesFor(crowd, Math.log(exposure)));
     },
   };
+}
+
+/** How many times brighter than elsewhere the members of one crowd have to be, in a picture with this exposure. */
+function timesFor(crowd: Crowd, exposure: number): number {
+  const where = (counted: Counted, wanted: number) => whereSeen([crowd], counted, wanted);
+  if (crowd.seenAt(exposure) > SOUGHT) {
+    return Math.exp(exposure - where((seen, at) => seen.seenAt(at), SOUGHT));
+  }
+  if (!crowd.of.focus) return 1;
+  // Where something else holds the picture back, more of a web is shown, and each point of it is fainter.
+  const looksWell = where((seen, at) => seen.fillAt(at), 1);
+  const hasRoom = where((seen, at) => seen.laidAt(at), 1);
+  const times = Math.exp(exposure - Math.min(looksWell, hasRoom));
+  return Math.min(1, Math.max(FAINTEST.star / FAINTEST.inWeb, times));
 }
 
 /**
@@ -373,7 +382,8 @@ function glareOf({ law, radius, eye, watts }: Shining, { short, perspective }: T
   const outside = (over * over) / (over * over + 0.15 ** 2);
   // Against half of the picture.
   const wide = 2 / (perspective * lengthOf(eye));
-  const fills = (wide * wide) / (wide * wide + 0.05 ** 2);
+  // One that takes a twentieth of the picture counts half. A smaller one may burn out, as a star does.
+  const fills = wide ** 4 / (wide ** 4 + 0.05 ** 4);
   const all = (watts * skyOf(short, perspective)) / (4 * Math.PI * radius * radius);
   return (outside * fills * all * coverAtHalf(law)) / FULL_THING;
 }

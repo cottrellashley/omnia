@@ -1,5 +1,4 @@
-import type { Range } from '../../contract/amounts.ts';
-import { type Crowd, type Fall, fallOf } from '../../contract/crowds.ts';
+import { type Fall, fallOf } from '../../contract/crowds.ts';
 import type { Law, Measures } from '../../contract/laws.ts';
 import {
   amountAt,
@@ -14,7 +13,7 @@ import {
 } from '../../contract/members.ts';
 import { FURTHEST } from '../../contract/webs.ts';
 import type { CellSeen, Focus } from '../plan/plan.ts';
-import { ROOM } from '../plan/space.ts';
+import { ROOM, TOGETHER } from '../plan/space.ts';
 import { lengthOf, type Vector } from './vectors.ts';
 
 /*
@@ -40,34 +39,58 @@ export interface Near {
   readonly away: number;
 }
 
+/** What a picture shows of a swarm. */
+export interface InSight {
+  /** Every cell with a member that is bright enough, but for those that there would be no room for in any picture. */
+  readonly near: readonly Near[];
+  /** How many cells and lots are left of them, where all members have to be brighter by so many steps. */
+  readonly left: (steps: number) => Left;
+}
+
+/** So many cells, and so many lots of their members. */
+export interface Left {
+  readonly cells: number;
+  readonly lots: number;
+}
+
+/** Whether a picture has room for so many. */
+export function hasRoomFor({ cells, lots }: Left): boolean {
+  return cells <= ROOM.cells && lots <= ROOM.eighths;
+}
+
 /**
  * Every cell that lies in the picture and has a member that is bright enough where it is nearest. There is one eye for
- * each band. `watts` says what the greatest and the least of all give, and `seenFrom` how far away one is still seen that
- * gives one watt, in shares of the radius.
+ * each band. `seenFrom` says how far away a member is still seen that gives one watt, in shares of the radius.
+ *
+ * Once these fill the room of a picture by themselves, whoever comes after them has to be brighter. So nobody looks for
+ * what would be left out in the end, however many there are.
  */
-export function cellsInSight(
-  rule: Rule,
-  eyes: readonly Eye[],
-  watts: Range,
-  seenFrom: number,
-): readonly Near[] {
+export function cellsInSight(rule: Rule, eyes: readonly Eye[], seenFrom: number): InSight {
   const tree = treeOf(rule);
   begin(tree);
-  const reaches = reachesOf(tree, fallOf(watts, tree.crowd), seenFrom);
-  const near: Near[] = [];
+  const near: Found[] = [];
+  let [lots, from] = [0, seenFrom];
   // Each of these lies in the band of the eye at the same place in the other list.
   let nodes = eyes.map((_, band) => tree.first[band] as Node);
   let seenBy = eyes;
-  // Level by level, so where there is no end of them, the faintest are left out.
-  for (let level = 0; nodes.length > 0 && near.length < MOST_NEAR; level += 1) {
-    const [from, fromUnder] = [reaches[level] as number, reaches[level + 1] as number];
-    const [under, underBy]: [Node[], Eye[]] = [[], []];
+  for (let level = 0; nodes.length > 0; level += 1) {
+    const [before, reach] = [near.length, reachOf(tree, level, from)];
     for (let at = 0; at < nodes.length; at += 1) {
       const [node, eye] = [nodes[at] as Node, seenBy[at] as Eye];
-      const away = awayInSight(node.holder, eye, from);
-      if (away >= from) continue;
-      near.push({ cell: node.cell, away });
-      if (away >= fromUnder) continue;
+      const away = awayInSight(node.holder, eye, reach);
+      if (away >= reach) continue;
+      near.push({ cell: node.cell, away, node, eye });
+      lots += lotsSeen(tree, level, (away / seenFrom) ** 2);
+    }
+    if (!hasRoomFor({ cells: near.length, lots })) {
+      const left = leftAt(tree, near, seenFrom);
+      from = seenFrom / Math.sqrt(timesAfter(firstStep((step) => hasRoomFor(left(step)))));
+    }
+    const reachUnder = reachOf(tree, level + 1, from);
+    const [under, underBy]: [Node[], Eye[]] = [[], []];
+    for (let at = before; at < near.length; at += 1) {
+      const { node, eye, away } = near[at] as Found;
+      if (away >= reachUnder) continue;
       for (const below of cellsBelow(tree, node)) {
         under.push(below);
         underBy.push(eye);
@@ -75,65 +98,104 @@ export function cellsInSight(
     }
     [nodes, seenBy] = [under, underBy];
   }
-  return near;
+  const all = { cells: near.length, lots };
+  let left: InSight['left'] | undefined;
+  return {
+    near,
+    left: (steps) => {
+      if (steps < 1) return all;
+      left ??= leftAt(tree, near, seenFrom);
+      return left(steps);
+    },
+  };
 }
 
-/** Once so many cells are in sight, no level is looked through that holds fainter ones. No picture has room for more. */
-const MOST_NEAR = 4 * ROOM.cells;
+/** A cell in sight, with all that is known of it, and by which eye it was found. */
+interface Found extends Near {
+  readonly node: Node;
+  readonly eye: Eye;
+}
 
 /**
  * How many members of each of these cells are bright enough, from the greatest of the cell on. Where they have to be
  * brighter than those that the cells were searched for, some cells have none, and those are left out.
  */
-export function membersInSight(
-  rule: Rule,
-  near: readonly Near[],
-  watts: Range,
-  seenFrom: number,
-): readonly CellSeen[] {
-  const inSight = countedIn(treeOf(rule), watts, seenFrom);
-  return near.flatMap((one): CellSeen[] => {
-    const members = inSight(one);
-    return members > 0 ? [{ cell: one.cell, members }] : [];
+export function membersInSight(rule: Rule, near: readonly Near[], seenFrom: number): readonly CellSeen[] {
+  const tree = treeOf(rule);
+  const { firsts, fall } = tree;
+  return near.flatMap(({ cell, away }): CellSeen[] => {
+    const { level } = cell;
+    if (away >= reachOf(tree, level, seenFrom)) return [];
+    if (away < reachOf(tree, level + 1, seenFrom)) return [{ cell, members: IN_CELL }];
+    const [first, next] = [firsts[level] as number, firsts[level + 1] as number];
+    const share = (howManyOver(fall, (away / seenFrom) ** 2) - first) / (next - first);
+    return share > 0 ? [{ cell, members: Math.min(IN_CELL, Math.ceil(share * IN_CELL)) }] : [];
   });
 }
 
-/** How many cells that would be, and into how many lots of so many members each of them would come. */
-export function lotsInSight(
-  rule: Rule,
-  near: readonly Near[],
-  watts: Range,
-  seenFrom: number,
-  together: number,
-): readonly [cells: number, lots: number] {
-  const inSight = countedIn(treeOf(rule), watts, seenFrom);
-  let [cells, lots] = [0, 0];
-  for (const one of near) {
-    const members = inSight(one);
-    if (members === 0) continue;
-    cells += 1;
-    lots += Math.ceil(members / together);
+/** How far away the greatest member of a level is seen. Where a level has none, that is nowhere. */
+function reachOf({ amounts }: Tree, level: number, seenFrom: number): number {
+  return seenFrom * Math.sqrt(amounts[level * LOTS] as number);
+}
+
+/** The members of a cell are laid out in so many lots. */
+const LOTS = IN_CELL / TOGETHER;
+
+/** How many lots of a cell have a member that is bright enough, where one that gives so many watts is still seen. */
+function lotsSeen({ amounts }: Tree, level: number, watts: number): number {
+  let lots = 0;
+  while (lots < LOTS && (amounts[level * LOTS + lots] as number) > watts) lots += 1;
+  return lots;
+}
+
+/** So many steps make all members twice as bright. Nobody sees that it goes in steps. */
+const PER_DOUBLING = 128;
+/** No member has to be brighter by more steps than this, which are 32 doublings. */
+const STEPS = 32 * PER_DOUBLING;
+
+/** How many times brighter so many steps are. */
+export function timesAfter(steps: number): number {
+  return 2 ** (steps / PER_DOUBLING);
+}
+
+/** The first step from which on something holds, or the last of all. */
+export function firstStep(holds: (step: number) => boolean): number {
+  if (holds(0)) return 0;
+  let [low, high] = [0, STEPS];
+  while (high - low > 1) {
+    const middle = Math.floor((low + high) / 2);
+    if (holds(middle)) high = middle;
+    else low = middle;
   }
-  return [cells, lots];
+  return high;
 }
 
-function countedIn(tree: Tree, watts: Range, seenFrom: number): (near: Near) => number {
-  const { firsts, crowd } = tree;
-  const fall = fallOf(watts, crowd);
-  const reaches = reachesOf(tree, fall, seenFrom);
-  return ({ cell: { level }, away }) => {
-    if (away >= (reaches[level] as number)) return 0;
-    if (away < (reaches[level + 1] as number)) return IN_CELL;
-    const first = firsts[level] as number;
-    const share =
-      (howManyOver(fall, (away / seenFrom) ** 2) - first) / ((firsts[level + 1] as number) - first);
-    return share > 0 ? Math.min(IN_CELL, Math.ceil(share * IN_CELL)) : 0;
+/**
+ * Says how many of these cells and of their lots are left from each step on, where all members have to be ever brighter
+ * to be seen. A lot goes out of sight when its greatest member does, and one that the eye stands in never does.
+ */
+function leftAt({ amounts }: Tree, near: readonly Near[], seenFrom: number): InSight['left'] {
+  const [cells, lots] = [new Uint32Array(STEPS + 1), new Uint32Array(STEPS + 1)];
+  const brightness = amounts.map((amount) => Math.log2(amount));
+  for (const { cell, away } of near) {
+    const least = 2 * Math.log2(away / seenFrom);
+    for (let lot = 0; lot < LOTS; lot += 1) {
+      const over = (brightness[cell.level * LOTS + lot] as number) - least;
+      if (!(over >= 0)) break;
+      const step = Math.min(STEPS, Math.floor(over * PER_DOUBLING));
+      lots[step] = (lots[step] as number) + 1;
+      if (lot === 0) cells[step] = (cells[step] as number) + 1;
+    }
+  }
+  for (const all of [cells, lots]) {
+    for (let step = STEPS - 1; step >= 0; step -= 1) {
+      all[step] = (all[step] as number) + (all[step + 1] as number);
+    }
+  }
+  return (steps) => {
+    const step = Math.min(STEPS, Math.floor(steps));
+    return { cells: cells[step] as number, lots: lots[step] as number };
   };
-}
-
-/** How far away the greatest member of each level is seen. Where a level has none, that is nowhere. */
-function reachesOf({ firsts, crowd }: Tree, fall: Fall, seenFrom: number): readonly number[] {
-  return firsts.map((first) => (first < crowd.count ? seenFrom * Math.sqrt(amountAt(fall, first)) : 0));
 }
 
 /** What holds a cell: a box that lies along three directions, by its middle and by how far it reaches along each. */
@@ -210,9 +272,11 @@ interface Tree {
   /** The cells of the first level, one for each band. */
   readonly first: readonly Node[];
   readonly law: Law;
-  readonly crowd: Crowd;
+  readonly fall: Fall;
   /** How many members are greater than all those of each level. */
   readonly firsts: readonly number[];
+  /** How many watts the greatest member of each lot of each level gives. It is 0 where there is none. */
+  readonly amounts: readonly number[];
   /** When a picture last showed it. */
   last: number;
 }
@@ -233,11 +297,21 @@ function treeOf(rule: Rule): Tree {
 }
 
 function plant(rule: Rule): Tree {
+  const { light } = rule.each;
+  if (!light) throw new Error('Nobody sees a swarm whose members give no light.');
   const cut = cutOf(rule);
+  const fall = fallOf(light.watts, cut);
   const first = firstCells(rule, cut).map((cell) => nodeOf(cut.law, cell));
   kept += first.length;
   const firsts = Array.from({ length: LEVELS }, (_, level) => greaterThan(cut, level));
-  return { first, law: cut.law, crowd: cut, firsts, last: now };
+  const amounts = firsts.flatMap((all, level) => {
+    const next = firsts[level + 1] ?? all;
+    return Array.from({ length: LOTS }, (_, lot) => {
+      const rank = all + (lot / LOTS) * (next - all);
+      return rank < cut.count ? amountAt(fall, rank) : 0;
+    });
+  });
+  return { first, law: cut.law, fall, firsts, amounts, last: now };
 }
 
 function nodeOf(law: Law, cell: Cell): Node {
