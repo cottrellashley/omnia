@@ -283,6 +283,12 @@
       "howItIsMeasured": "The cook refuses a larger one (D-0150)",
       "atMostKiB": 128
     },
+    "pageOfDirectory": {
+      "limit": "A page of the directory, once it is unpacked",
+      "proposed": "256 KiB or less",
+      "howItIsMeasured": "The cook refuses a larger one (D-0153)",
+      "atMostKiB": 256
+    },
     "requests": {
       "limit": "Requests in a row to reach any page",
       "proposed": "Two from the root and the page of the chosen thing, which are asked for together. One for the first page of a thing just chosen. Three for the first tiles of a link, with nothing held but the root",
@@ -580,9 +586,10 @@
     },
     "leftOver": {
       "limit": "What a click leaves over",
-      "proposed": "It is gone at a 16th of the width of the click, and at 16 times that width",
+      "proposed": "It is gone at a 16th of the width of the click, and at 16 times that width. A drag leaves that width as it is, for as long as more than a 16th of it still counts",
       "partOf": 16,
-      "times": 16
+      "times": 16,
+      "dragAnewAtPartOf": 16
     },
     "drag": {
       "limit": "A drag",

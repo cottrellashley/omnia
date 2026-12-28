@@ -18,8 +18,9 @@ import { TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
+import { zoomTo } from '../../engine/brain/moves.ts';
 import { goTo, type Moved, withPlate } from '../../engine/brain/time.ts';
-import type { Known } from '../../engine/plan/known.ts';
+import type { Known, PageOfThings } from '../../engine/plan/known.ts';
 import type { Need, Plan } from '../../engine/plan/plan.ts';
 import { aboutAt } from '../oracles/about.ts';
 import { largestRadius, placeOnGround } from '../oracles/ground.ts';
@@ -101,22 +102,29 @@ export function knownIn({ world, things, outsides, tilesIn }: Block, held?: Held
     // The root of the release holds the thing of the first view, and is always held.
     return id === firstView.chosen || has({ release, holds: 'thing', of: id }) ? things.get(id) : undefined;
   };
+  /** A thing from outside, out of the first page that holds it, and that page. */
+  const outsideOn = (id: Id): { outside: Outside; page: PageOfThings } | undefined => {
+    for (const { id: other } of world.things) {
+      const { way = [], standIns = [] } = entryOf(other) ?? {};
+      const outside = [...way, ...standIns].find((outside) => outside.id === id);
+      const isRoot = other === firstView.chosen;
+      const directory: PageAddress = isRoot
+        ? { release, holds: 'root' }
+        : { release, holds: 'thing', of: other };
+      if (outside) return { outside, page: { directory } };
+    }
+    for (const [inside, children] of outsides) {
+      const found = isHeld(inside) && children.find(({ outside }) => outside.id === id);
+      if (found) return { outside: found.outside, page: { outsides: inside } };
+    }
+    return undefined;
+  };
   return {
     release: world.release,
     thing: (id) =>
       entryOf(id) ?? (held === undefined || has({ release, holds: 'thing', of: id }) ? 'none' : undefined),
-    outside(id) {
-      for (const { id: other } of world.things) {
-        const { way = [], standIns = [] } = entryOf(other) ?? {};
-        const found = [...way, ...standIns].find((outside) => outside.id === id);
-        if (found) return found;
-      }
-      for (const [page, children] of outsides) {
-        const found = isHeld(page) && children.find(({ outside }) => outside.id === id);
-        if (found) return found.outside;
-      }
-      return undefined;
-    },
+    outside: (id) => outsideOn(id)?.outside,
+    outsideFrom: (id) => outsideOn(id)?.page,
     children: (inside) => (isHeld(inside) ? outsides.get(inside) : undefined),
     tiles(of, map, over) {
       const address: PageAddress = { release, holds: 'tiles', of, part: map, tile: over };
@@ -166,9 +174,20 @@ export function withoutOthers(known: Known, world: World, { chosen, kept, date }
   };
 }
 
+/** What a move makes of a view while every page is here that it needs. It gives nothing only where one is missing. */
+export function made<Made>(move: Made | undefined): Made {
+  if (move === undefined) throw new Error('A move gave nothing, though the pages that it needs are here.');
+  return move;
+}
+
+/** Another width, with every page here that the zoom needs. */
+export function widthTo(known: Known, view: View, width: number): View {
+  return made(zoomTo(known, view, width));
+}
+
 /** Another date, with the plate under a place that the pin takes up known at once. */
 export function dateTo(known: Known, world: World, view: View, date: ExactDate): View {
-  return answered(known, world, goTo(known, view, date));
+  return answered(known, world, made(goTo(known, view, date)));
 }
 
 /** A view after the date has moved, once the pages of the map have said which plate lies under the place of its pin. */

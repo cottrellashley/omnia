@@ -43,7 +43,7 @@ Whoever wants latitude and longitude instead (question 4) gets a pin on a place 
 - Where part 1b tips the eye over to the fixed tilt, the ground goes with the hand as well. The tilt shortens the way up the picture, so there the ground goes further by as much.
 - Half a turn is a proposal, and it is the owner's to change (assumed, question 29).
 
-**A drag on the ground turns the globe about its own middle.** The globe stays where it is in the picture, and the top keeps what is left of its turn. Where something on the ground is chosen, the view is on its way back to it, and what is left over counts anew.
+**A drag on the ground turns the globe about its own middle.** The globe stays where it is in the picture, and the top keeps what is left of its turn. Where something on the ground is chosen, the view is on its way to it, and what is left over goes on to count from the width of the click ([D-0041](0041-the-middle-of-the-picture.md)).
 
 **A thing on the ground is let go when a drag takes it out of the picture.** Its body is then chosen, as if it had been clicked, and nothing in the picture moves.
 

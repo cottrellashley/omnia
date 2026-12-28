@@ -20,7 +20,7 @@ In `engine/plan` and `engine/brain`.
 - **The frames**: which is in front for a view, the pair of angles that steers, and the conversion between the stars and the ground at the stated width. While a body changes, the smaller of its two joins counts, and the larger for something on its ground. The eye goes over to such a thing as its ground comes.
 - **The middle and the top of the picture** on the way in, and what a click or a drag leaves over, by decision notes D-0024, D-0041 and D-0044. What a click keeps in detail, by D-0025.
 - **What stands in front of the chosen thing** goes clear on the way in, by D-0081.
-- **What each move makes of a view**, by D-0047: a click, a drag by so many widths of the picture, a zoom, another date, and a run of the date. The drag on the ground lets go of what it takes out of the picture. Every move stops at the ends of the ruler and of the release.
+- **What each move makes of a view**, by D-0047: a click, a drag by so many widths of the picture, a zoom, another date, and a run of the date. The drag on the ground lets go of what it takes out of the picture. Every move stops at the ends of the ruler and of the release. A click, a zoom and another date give nothing while the page is not here that says what the view is about. Whoever asked for the move makes it once that page has come, so a move comes to the same however late the pages are.
 - **The place that the pin takes up** as the date starts to move. The brain is handed the plate that lies under that place, because only the pages of the map can say which it is. While nobody knows yet, the place keeps its longitude and latitude. Once the answer is there, the pin is set as if it had been known from the start.
 - The level and the tiles for a view, and for each plate that carries something in a layer, whether that moves, grows or jumps (D-0049). The tile is found by arithmetic.
 - The level in time for a pace, and which keys a picture reads. The date is found by a short search in a sorted list of the directory.
@@ -32,6 +32,7 @@ In `engine/plan` and `engine/brain`.
 ## Tests
 
 - 10,000 random changes of date, choice and width in each tiny world, against the oracles in `tests/oracles`. Nothing is lost and nothing is swapped. A click moves nothing.
+- A zoom or another date with only some pages here is the one that it is with all of them, or none.
 - Every start and end, one tick before, on and after.
 - For 1,000 random settled views, three routes give plans that are equal field by field.
 - The room: the limit is never passed, the only parent is never dropped, and the same inputs give the same answer.

@@ -35,15 +35,21 @@ export type DirectoryPage = {
   };
 }[keyof Entries];
 
+/** A page of the directory, and how many bytes it takes once it is unpacked. */
+export interface DirectoryFile extends PageFile {
+  readonly unpacked: number;
+}
+
 /** A page of the directory. It is named by the hash of its address. */
-export async function directoryPage({ address, entries }: DirectoryPage): Promise<PageFile> {
+export async function directoryPage({ address, entries }: DirectoryPage): Promise<DirectoryFile> {
   const head: DirectoryHeader = {
     contract: VERSION,
     address,
     hash: await hashOf(listOf(entries)),
     entries: entries.length,
   };
-  return { name: await nameAt(address), file: packed(layOut(head, entries)) };
+  const page = layOut(head, entries);
+  return { name: await nameAt(address), file: packed(page), unpacked: page.length };
 }
 
 /** The last level, 9, makes a tile smaller by 2 parts in 100 and takes twice as long. */

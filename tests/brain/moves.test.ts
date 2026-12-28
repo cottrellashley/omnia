@@ -4,7 +4,7 @@ import { addSpan, type ExactDate, spanOf } from '../../contract/time/dates.ts';
 import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import { turnBy } from '../../engine/brain/hand.ts';
-import { choose, zoomTo } from '../../engine/brain/moves.ts';
+import { choose } from '../../engine/brain/moves.ts';
 import { type Stand, standOf } from '../../engine/brain/stand.ts';
 import { goTo, runTo } from '../../engine/brain/time.ts';
 import { aboutAt } from '../oracles/about.ts';
@@ -17,7 +17,7 @@ import { shorterWay } from '../oracles/sides.ts';
 import { dot, subtract } from '../oracles/vectors.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { GRAIN, JUMP, LEAST, PIXELS, pixelsApart } from './apart.ts';
-import { answered, blockOf, dateTo, knownIn } from './known.ts';
+import { answered, blockOf, dateTo, knownIn, made, widthTo } from './known.ts';
 import { instantsOf, type Lots, lotsOf, roundTick, WINDOW } from './views.ts';
 
 describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
@@ -48,7 +48,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
         const days = Math.trunc(10 ** lots.between(-1, 12)) * lots.oneOf([1, -1]);
         const running = { ...view, pace: { days, nanoseconds: days < 0 ? 0 : 1 } };
         const pictures = lots.whole(0, 300);
-        const moved = runTo(known, running, { from: view.date, pictures, aSecond: 60 });
+        const moved = made(runTo(known, running, { from: view.date, pictures, aSecond: 60 }));
         return { kind: 'run', mine: answered(known, world, moved), exact: ran(world, running, 60, pictures) };
       }
       case 3: {
@@ -68,7 +68,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       default: {
         const wide = lots.isSo(3) ? lots.width(view.chosen) : view.width * 2 ** lots.between(-5, 5);
         const width = Math.min(largest, Math.max(smallest, wide));
-        return { kind: 'zoom', mine: zoomTo(known, view, width), exact: zoomed(world, view, width) };
+        return { kind: 'zoom', mine: widthTo(known, view, width), exact: zoomed(world, view, width) };
       }
     }
   }
@@ -133,7 +133,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       const join = lots.isSo() ? joinOf(world, any) : 0;
       const view = { ...any, width: join > 0 ? join * lots.oneOf([1, 1 - step / 2]) : any.width };
       const by = lots.isSo() ? 1 - step : 1 / (1 - step);
-      const next = zoomTo(known, view, Math.min(largest, Math.max(smallest, view.width * by)));
+      const next = widthTo(known, view, Math.min(largest, Math.max(smallest, view.width * by)));
       if (frameOf(world, next) !== frameOf(world, view)) joins += 1;
       // A picture that has a long way to go moves by a share of that.
       const most = JUMP * Math.max(1, widthsToGo(view));
@@ -160,7 +160,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       const isOut = lots.isSo();
       const [here, across] = [isOut ? 1 : 1 - 2 ** -40, isOut ? 1 - 2 ** -40 : 1].map((of) => of * join);
       const view: View = { ...any, width: here as number };
-      const back = zoomTo(known, zoomTo(known, view, across as number), view.width);
+      const back = widthTo(known, widthTo(known, view, across as number), view.width);
       expect(pixelsApart(world, view, back), JSON.stringify(view)).toBeLessThan(JUMP);
       count[isOut ? 'stars' : 'ground'] += 1;
     }
@@ -178,14 +178,14 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       const out = Math.min(largest, join * 2 ** lots.between(0, 9));
       const close = join * 2 ** -lots.between(1e-9, 9);
       const first: View = { ...view, width: out };
-      const there = zoomTo(known, first, close);
-      const back = zoomTo(known, there, out);
+      const there = widthTo(known, first, close);
+      const back = widthTo(known, there, out);
       if (placeOnGround(world, about) || placeOnGround(world, view.chosen)) {
         // While its ball changes, the eye is on its way to such a thing by the date too. Every visit takes it nearer.
         if (groundOf(world, first)?.from) continue;
         // Else the eye goes over the ground to the thing, and stays on that side of the body from then on.
-        const over = zoomTo(known, zoomTo(known, there, join * 2 ** -9), out);
-        const again = zoomTo(known, zoomTo(known, over, close), out);
+        const over = widthTo(known, widthTo(known, there, join * 2 ** -9), out);
+        const again = widthTo(known, widthTo(known, over, close), out);
         const { away: left, angles, ...rest } = over;
         expect(again, JSON.stringify(first)).toEqual({ ...rest, away: again.away, angles: again.angles });
         expect(pixelsApart(world, over, again), JSON.stringify(first)).toBeLessThan(JUMP / 100);
@@ -205,7 +205,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
         pin,
         angles: { ...first.angles, ground: there.angles.ground },
       });
-      expect(zoomTo(known, back, close), words).toEqual(there);
+      expect(widthTo(known, back, close), words).toEqual(there);
       count[about === view.chosen ? 'itself' : 'something else'] += 1;
     }
     for (const [kind, times] of Object.entries(count)) expect(times, kind).toBeGreaterThan(100);
@@ -219,11 +219,11 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       [present, 1n],
     ] as const) {
       const beyond = addSpan(end, spanOf(by));
-      expect(goTo(known, view, beyond).view.date).toEqual(end);
-      expect(goTo(known, view, end).view.date).toEqual(end);
+      expect(goTo(known, view, beyond)?.view.date).toEqual(end);
+      expect(goTo(known, view, end)?.view.date).toEqual(end);
     }
-    expect(zoomTo(known, view, largest * 2).width).toBe(largest);
-    expect(zoomTo(known, view, smallest / 2).width).toBe(smallest);
+    expect(widthTo(known, view, largest * 2).width).toBe(largest);
+    expect(widthTo(known, view, smallest / 2).width).toBe(smallest);
   });
 
   test('a tick of the clock changes nothing in the picture of what is there before and after it', () => {
@@ -375,9 +375,9 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     for (let step = 0; step < 10_000; step += 1) {
       const [date, width] = [lots.date(view.chosen), lots.width(view.chosen)];
       const { chosen, layers, marks, pace } = view;
-      view = zoomTo(known, view, width);
+      view = widthTo(known, view, width);
       expect(view).toMatchObject({ chosen, layers, marks, pace, width });
-      view = goTo(known, view, date).view;
+      view = made(goTo(known, view, date)).view;
       expect(view).toMatchObject({ chosen, layers, marks, pace, width, date });
       const id = lots.thing();
       view = choose(known, view, id) ?? view;

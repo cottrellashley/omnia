@@ -1,5 +1,5 @@
 import type { Id } from '../../contract/names.ts';
-import { levelFor, type Tile } from '../../contract/tiles.ts';
+import type { Tile } from '../../contract/tiles.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
@@ -13,6 +13,7 @@ import { nextTiles, type Picture, STEP } from './order.ts';
 import { atLevelInTime, type LayerSaid, levelsInTime } from './pace.ts';
 import { outlookOf } from './plan.ts';
 import { halvesOf } from './shares.ts';
+import { levelThatFits } from './sharpness.ts';
 import { tilesDownTo } from './tiles.ts';
 import { runTo } from './time.ts';
 
@@ -33,10 +34,14 @@ export interface Going {
 
 export const AT_REST: Going = { zoom: 0, hand: [0, 0] };
 
-/** The view so many ms from now. A view that stands still stays the same one. */
+/**
+ * The view so many ms from now. A view that stands still stays the same one, and so does one of which it is not known yet
+ * what it is about, because no move of it is made before that.
+ */
 export function viewAfter(known: Known, view: View, window: Window, { zoom, hand }: Going, ms: number): View {
-  const { view: later } = runTo(known, view, { from: view.date, pictures: Math.round(ms), aSecond: 1000 });
-  const wide = zoom === 0 ? later : zoomTo(known, later, later.width * 10 ** ((zoom * ms) / 1000));
+  const run = { from: view.date, pictures: Math.round(ms), aSecond: 1000 };
+  const later = runTo(known, view, run)?.view ?? view;
+  const wide = (zoom !== 0 && zoomTo(known, later, later.width * 10 ** ((zoom * ms) / 1000))) || later;
   const [right, up] = [(hand[0] * ms) / 1000, (hand[1] * ms) / 1000];
   return right === 0 && up === 0 ? wide : turnBy(known, wide, window, [right, up]);
 }
@@ -59,7 +64,7 @@ export function* nextPages(
   const outlook = outlooksOn(known, window);
   const first = viewAfter(known, view, window, going, wait);
   const after = keptBy((ms: number) => outlook(viewAfter(known, view, window, going, wait + ms)));
-  const wider = keptBy((times: number) => outlook(zoomTo(known, first, view.width * times)));
+  const wider = keptBy((times: number) => outlook(zoomTo(known, first, view.width * times) ?? first));
 
   const soon = [after(0), after(STEP), after(2 * STEP)];
   // Until it is known what is there, nobody can say which tiles are wanted.
@@ -109,8 +114,7 @@ interface MapRead {
  * times as wide, it is the same in 97 of 100 cases.
  */
 function outlooksOn(known: Known, window: Window): (view: View) => Outlook {
-  const { across, down, pictures } = window.quality;
-  const pixel = 1 / Math.min(across, down);
+  const { pictures } = window.quality;
   const halves = halvesOf(window);
   const maps = new Map<string, MapRead>();
 
@@ -127,9 +131,11 @@ function outlooksOn(known: Known, window: Window): (view: View) => Outlook {
     const { date, pace } = view;
     const { balls, needs } = outlookOf(known, view, window);
     const grounds = balls.map((ball) => ({ ball, shown: layersShown(ball, view) }));
-    const read = grounds.flatMap(({ ball: { outside, at, radius }, shown }) => {
+    const read = grounds.flatMap(({ ball, shown }) => {
+      if (shown.length === 0) return [];
+      const { outside, at, radius } = ball;
       const layers = shown.map((one) => ({ axes: one.axes, layer: layerRead(outside.id, one) }));
-      const closest = levelFor(radius, pixel);
+      const closest = levelThatFits(ball, shown, window);
       // What lies on the same axes shares the search.
       const searchOn = keptBy((axes: AxesSeen) => {
         const speaking = layers.filter((one) => one.axes === axes).map(({ layer: { says } }) => says);
