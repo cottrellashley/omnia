@@ -92,6 +92,7 @@ test('without a name the plain page opens the first world of the site', {
   expect(await page.locator('#wrong').textContent()).toBe('');
 
   // Whoever made what is shown is named on the page itself.
+  await page.click('#panel > summary');
   await page.getByText('Sources and credits').click();
   const credits = page.locator('#sources li');
   await credits.first().waitFor();

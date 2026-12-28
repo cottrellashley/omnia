@@ -396,6 +396,7 @@ describe('the panel', { timeout: PATIENCE }, () => {
     const themes = ['Ink and colour', 'Survey', 'Sunbeam', 'Diorama', 'Nocturne'];
     expect(await page.locator('#themes option').allTextContents()).toEqual(themes);
     expect(await themeOf(page)).toBe('ink');
+    await unfold(page);
     await page.selectOption('#themes', 'Sunbeam');
     await until(() => new URL(page.url()).hash).toMatch(/&style=sunbeam$/);
     // The view is the same one. A link names the theme that somebody saw, and it changes no choice.
