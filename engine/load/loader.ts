@@ -44,8 +44,11 @@ export interface Room<Unpacked> {
 export interface LoaderParts<Unpacked> {
   readonly fetchers: Fetchers;
   readonly room: Room<Unpacked>;
-  /** The pages that are wanted now, first things first. The loader takes from it as long as the line has room. */
-  readonly order: () => Iterator<Wanted, void>;
+  /**
+   * The pages that are wanted now, first things first. The loader takes from it as long as the line has room. At a `pause`
+   * it stops, and goes on after the next picture, because the order may take longer than one picture has time for.
+   */
+  readonly order: () => Iterator<Wanted | 'pause', void>;
   /** The instant in ms since 1970. */
   readonly now: () => number;
 }
@@ -102,7 +105,9 @@ export class Loader<Unpacked> {
   #underWay = 0;
   #readyBytes = 0;
   #errands = 0;
-  #order: Iterator<Wanted, void> | undefined;
+  #order: Iterator<Wanted | 'pause', void> | undefined;
+  /** Whether the order goes on only after the next picture. */
+  #isPaused = false;
   #pictures = 0;
   #isMoving = false;
   /** How many bytes may be asked for while the view moves, and since when that has been counted. */
@@ -171,8 +176,9 @@ export class Loader<Unpacked> {
     }
     if (hasJumped) this.#failed.clear();
     this.#pictures += 1;
-    const isDue = (isMoving && this.#pictures % ANEW === 0) || now >= this.#nextTry;
+    const isDue = (isMoving && this.#pictures % ANEW === 1) || now >= this.#nextTry;
     if (isAnother || isDue) this.#order = undefined;
+    this.#isPaused = false;
     this.#askForMore(now);
   }
 
@@ -276,14 +282,16 @@ export class Loader<Unpacked> {
 
   #askForMore(now: number): void {
     while (this.#mayAsk(now)) {
+      if (this.#order && this.#isPaused) return;
       this.#order ??= this.#newOrder(now);
       const { value } = this.#order.next();
-      if (!value) return;
+      this.#isPaused = value === 'pause';
+      if (!value || value === 'pause') return;
       this.#ask(value, now);
     }
   }
 
-  #newOrder(now: number): Iterator<Wanted, void> {
+  #newOrder(now: number): Iterator<Wanted | 'pause', void> {
     // Whatever failed and is still wanted sets this again as the order comes to it. A dead line that is due is tried
     // right now, if anything is missing.
     const { until = now } = this.#dead ?? {};
