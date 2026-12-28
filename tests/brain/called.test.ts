@@ -3,17 +3,19 @@ import type { Id } from '../../contract/names.ts';
 import type { NameByDate } from '../../contract/things.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
-import { type Called, calledIn } from '../../engine/brain/called.ts';
+import { type Called, calledAround, calledIn } from '../../engine/brain/called.ts';
+import { flightTo } from '../../engine/brain/flight.ts';
 import { choose } from '../../engine/brain/moves.ts';
 import { planOf } from '../../engine/brain/plan.ts';
-import type { Plan, ThingSeen } from '../../engine/plan/plan.ts';
+import { type Plan, SIGN, type ThingSeen } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
+import { aboutAt } from '../oracles/about.ts';
 import { depthOfBall } from '../oracles/balls.ts';
 import { ballAt, thingIn } from '../oracles/ground.ts';
 import { drawnAt, middleIn, pictureOf } from '../oracles/picture.ts';
 import { inOne } from '../oracles/time.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
-import { blockOf, knownIn } from './known.ts';
+import { blockOf, knownIn, wayTo } from './known.ts';
 import { chances, flattened, type Lots, lotsOf, sideWith, WINDOW, wayToGo } from './views.ts';
 
 /* What the things in a picture are called, and where. */
@@ -73,7 +75,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     expect(count).toBeGreaterThan(1000);
   });
 
-  function holds({ start, end }: NameByDate, date: ExactDate): boolean {
+  function holds({ start, end }: Pick<NameByDate, 'start' | 'end'>, date: ExactDate): boolean {
     const at = inOne(date);
     return (!start || inOne(start.date) <= at) && (!end || at < inOne(end.date));
   }
@@ -95,7 +97,9 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
         if (why !== 'behind the eye') count[why ?? 'called'] += 1;
         if (!one) continue;
         expect(one.strength).toBe(seen.strength * (seen.drawn === 'contents' ? seen.sign : 1));
-        expect(one.radius > 0).toBe(seen.drawn === 'ball' || seen.drawn === 'globe');
+        const isDisc = seen.drawn === 'ball' || seen.drawn === 'globe';
+        if (!isDisc) expect(one.radius).toBe(seen.sign > 0 ? SIGN : 0);
+        else expect(one.radius).toBeGreaterThan(seen.sign > 0 ? SIGN - HAIR : 0);
       }
     }
     for (const [why, times] of Object.entries(count)) expect(times, why).toBeGreaterThan(20);
@@ -140,6 +144,31 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       expect(ranks).toEqual(ranks.toSorted((one, other) => other - one));
     }
     expect(picked).toBeGreaterThan(20);
+  });
+
+  test('what lies round the thing in the picture is the way to it as far as it is there, and a flight to each comes to the width that is told', () => {
+    const lots = lotsOf(world, 305n);
+    let [count, notThere] = [0, 0];
+    for (let at = 0; at < 400; at += 1) {
+      const view = anyView(lots);
+      const words = JSON.stringify(view);
+      const way = wayTo(world, aboutAt(world, view.chosen, view.date).about);
+      const there = way.filter((id) => holds(thingIn(world, id).life, view.date));
+      const named = there.filter((id) => thingIn(world, id).names);
+      const around = calledAround(known, view);
+      expect(around.map(({ thing }) => thing).toSorted(), words).toEqual(named.toSorted());
+      expect(around.at(-1)?.thing, words).toBe(named.at(-1));
+      notThere += way.length - there.length;
+      for (const { thing, name, width } of around) {
+        const { names } = thingIn(world, thing);
+        expect(name, words).toBe((names.find((one) => holds(one, view.date)) ?? names[0])?.name);
+        const flight = flightTo(known, view, { to: thing });
+        expect(flight?.end.width, `${thing} from ${words}`).toBe(width);
+        count += 1;
+      }
+    }
+    expect(count).toBeGreaterThan(400);
+    expect(notThere).toBeGreaterThan(20);
   });
 });
 

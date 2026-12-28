@@ -66,17 +66,21 @@ struct Matter {
 @group(0) @binding(3) var billows: texture_3d<f32>;
 @group(0) @binding(4) var again: sampler;
 @group(0) @binding(5) var depths: texture_depth_2d;
+@group(0) @binding(6) var<uniform> parts: Parts;
 
 struct Drawn {
   @builtin(position) place: vec4f,
-  @location(0) at: vec2f,
-  @location(1) @interpolate(flat) one: u32,
+  @location(0) @interpolate(flat) one: u32,
 }
 
 @vertex
 fn corner(@builtin(vertex_index) corner: u32, @builtin(instance_index) one: u32) -> Drawn {
-  let at = mix(things[one].least, things[one].most, vec2f(f32(corner & 1), f32(corner >> 1)));
-  return Drawn(vec4f(at, 0, 1), at, one);
+  // Where a pixel stands for four, the edge lies one of them further out, so that none is left out there.
+  let more = (parts.wide - 1) * 8 / eye.pixels;
+  let at = mix(things[one].least - more, things[one].most + more, vec2f(f32(corner & 1), f32(corner >> 1)));
+  // From the pixels of the whole glow to those that are worked out.
+  let pixel = (at * vec2f(1, -1) + 1) / 2 * (eye.pixels / 2) / parts.wide;
+  return Drawn(vec4f((pixel / parts.size * 2 - 1) * vec2f(1, -1), 0, 1), one);
 }
 
 const TURN = 6.283185307179586;
@@ -90,12 +94,14 @@ const STEPS = 64;
 @fragment
 fn followed(seen: Drawn) -> @location(0) vec4f {
   let thing = things[seen.one];
-  let across = seen.at * eye.reach * eye.perspective;
+  let spot = floor(seen.place.xy) * parts.wide + parts.spot;
+  let at = ((spot + 0.5) / (eye.pixels / 2) * 2 - 1) * vec2f(1, -1);
+  let across = at * eye.reach * eye.perspective;
   let slant = 1 / sqrt(1 + dot(across, across));
   let way = slant * (across.x * thing.right + across.y * thing.up - thing.toward);
   var ends = met_by(thing, way);
   // Nothing shows through a surface.
-  let surface = nothing_behind(vec2u(seen.place.xy), depths, eye);
+  let surface = nothing_behind(vec2u(spot), depths, eye);
   if (surface > 0) {
     ends.y = min(ends.y, (1 / eye.perspective - toward_at(surface, eye)) / (slant * thing.radius));
   }
