@@ -4,8 +4,9 @@ import { FACES } from '../../../contract/tiles.ts';
 import { airRound, hillsOf, isLiving, numberOfLook } from '../../../kit/looks/looks.ts';
 import { steeperAt } from '../../../kit/looks/relief.ts';
 import { skyAt } from '../../../kit/looks/sky.ts';
+import { LAID } from '../../../kit/shaders/pieces.ts';
 import { type Box, boxRound, type Sight } from '../../plan/eye.ts';
-import { risenIn } from '../../plan/land.ts';
+import { showsThrough } from '../../plan/land.ts';
 import { fillsPicture, isNear, type MiddleOn, middleOn, onTiles } from '../../plan/near.ts';
 import type {
   AxesSeen,
@@ -107,8 +108,8 @@ export class BallNumbers {
   covered = 0;
   /** Whether one of them has a picture of its ground. */
   isPictured = false;
-  /** The rows of the balls whose ground is rising out of the picture from above, and shows through its cover till then. */
-  readonly rising: number[] = [];
+  /** The rows of the balls that show through what covers their ground: while that rises, and along its rim. */
+  readonly through: number[] = [];
   /** Whether something was left out, because there was no room for it. */
   isCut = false;
   /** Whether there are clouds in the picture. */
@@ -121,7 +122,7 @@ export class BallNumbers {
     this.isCloudy = false;
     for (const rows of [this.balls, this.layers, this.sheets, this.carriers, this.tiles, this.table])
       rows.count = 0;
-    this.rising.length = 0;
+    this.through.length = 0;
     const inPicture = ballsIn(plan, sight);
     const drawn = inPicture.length > BALLS ? mostOf(inPicture, plan) : inPicture;
     this.isCut = drawn !== inPicture;
@@ -133,6 +134,8 @@ export class BallNumbers {
     this.near = near.length;
     this.covered = covered.length;
     this.isPictured = false;
+    // As far as the pictures reach that hold what covers the ground.
+    const around = [sight.reach[0] * LAID.reaches, sight.reach[1] * LAID.reaches] as const;
     const others = drawn.filter((one) => !near.includes(one));
     const inOrder = [...others, ...near.filter((one) => !covered.includes(one)), ...covered];
     for (const { at, seen, ball, box } of inOrder) {
@@ -152,7 +155,7 @@ export class BallNumbers {
         hasLooks: told === 'all',
         carriers: new Map(),
       };
-      if (ground.isNear && risenIn(plan, thing) < 1) this.rising.push(count);
+      if (ground.isNear && showsThrough(plan, around, thing)) this.through.push(count);
       let beneath = 0;
       for (const sheets of layersOn(ball, globe)) {
         this.#layer(sheets, ground);

@@ -1,7 +1,7 @@
 import type { Ground } from '../../contract/ground.ts';
 import { type File, type GroundCrowd, roundsADay, type Stood } from '../../contract/ground-crowds.ts';
 import type { Offset } from '../../contract/plane.ts';
-import { numberOfCrowd, sizeOfSort, sortOfCrowd } from '../../kit/looks/crowds.ts';
+import { numberOfCrowd, showsAlong, sizeOfSort, sortOfCrowd } from '../../kit/looks/crowds.ts';
 import { rowsOfStretch } from '../../kit/templates/crowd/chip.ts';
 import { bytesOfStretch, bytesOfTrees, type Stretch } from '../../kit/templates/crowd/packed.ts';
 import { joined, type Stands, type Standing as Stay } from '../lives/standing.ts';
@@ -10,7 +10,7 @@ import { STRAY } from './cover.ts';
 import { heightsRestOn } from './heights.ts';
 import { cornersOf, lengthOf } from './lines.ts';
 import { groundsOn, type Lying, placeOn, surenessOf } from './lying.ts';
-import { stretchesOf } from './patches.ts';
+import { stretchesAlong } from './ways.ts';
 
 /*
  * What is on a piece of ground by the many, as something that is there for some years: its trees, its cars, its boats and
@@ -37,12 +37,6 @@ const COUNTS = 1.6;
  * it does not call for a page in pictures in which they are too small to be seen.
  */
 const [TIMES_LONG, SHORTEST, LONGEST] = [20, 60, 400];
-/** So many corners a stretch has at most, because the chip looks for the right one each time. */
-const MOST_CORNERS = 24;
-/** A line has a corner wherever the ground lies further from it than this, in metres. */
-const OFF_THE_GROUND = 0.06;
-/** But no two of them lie nearer to each other than this. */
-const CLOSEST = 4;
 
 /**
  * The crowds of all pieces of ground on a ball, by the plates that carry them. A ground without any says so too, because
@@ -153,10 +147,8 @@ function filesOf(lying: Lying, { name }: GroundCrowd, file: File, look: number):
   const isRound = first[0] === last[0] && first[1] === last[1];
   const rounds = speed > 0 ? roundsADay(long, speed) : 0;
   const longest = Math.min(LONGEST, Math.max(SHORTEST, TIMES_LONG * size));
-  let begins = 0;
-  return stretchesOf(line, longest)
-    .flatMap((stretch) => withFewCorners(onTheGround(lying, stretch)))
-    .map((corners): Some => {
+  return stretchesAlong(lying, line, { longest, shows: showsAlong(sort) }).map(
+    ({ corners, ...stretch }): Some => {
       const middle = middleOf(corners);
       const height = lying.heightAt(middle);
       const told = corners.map((at) => ({ at, up: lying.heightAt(at) - height }));
@@ -165,51 +157,19 @@ function filesOf(lying: Lying, { name }: GroundCrowd, file: File, look: number):
         return Math.max(most, Math.sqrt(far * far + top * top));
       }, 0);
       const { way, facing, seen } = placeOn(lying, middle, size, reach + 1);
-      const own = lengthOf(corners);
       const shape: Stretch = {
+        ...stretch,
         long,
-        begins,
         rounds,
         isRound,
         chance,
         files,
         corners: told.map(({ at, up }) => ({ at: seen(at), up })),
       };
-      begins += own;
       const faces = Math.ceil(rowsOfStretch(shape) / 2);
       return { way, facing, height, size, reach: reach + 1, shape: { bytes: bytesOfStretch(shape), faces } };
-    });
-}
-
-/** The same line with more corners, where the ground between two of them lies over it or under it. */
-function onTheGround(lying: Lying, line: readonly Offset[]): Offset[] {
-  const [first, ...others] = line as readonly [Offset, ...Offset[]];
-  const corners = [first];
-  const goTo = (to: Offset): void => {
-    const from = corners.at(-1) as Offset;
-    const [low, high] = [lying.heightAt(from), lying.heightAt(to)];
-    const between = (share: number): Offset => [
-      from[0] + share * (to[0] - from[0]),
-      from[1] + share * (to[1] - from[1]),
-    ];
-    const isOff = [1 / 4, 1 / 2, 3 / 4].some((share) => {
-      const straight = low + share * (high - low);
-      return Math.abs(lying.heightAt(between(share)) - straight) > OFF_THE_GROUND;
-    });
-    if (!isOff || lengthOf([from, to]) < 2 * CLOSEST) corners.push(to);
-    else for (const next of [between(1 / 2), to]) goTo(next);
-  };
-  for (const corner of others) goTo(corner);
-  return corners;
-}
-
-/** Cuts a stretch with many corners into several with fewer. */
-function withFewCorners(line: readonly Offset[]): (readonly Offset[])[] {
-  const cut: (readonly Offset[])[] = [];
-  for (let from = 0; from < line.length - 1; from += MOST_CORNERS - 1) {
-    cut.push(line.slice(from, from + MOST_CORNERS));
-  }
-  return cut;
+    },
+  );
 }
 
 /** The middle of the box round some places. */

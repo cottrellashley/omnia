@@ -10,8 +10,8 @@ import { giants } from './giants/giants.ts';
 import { startBrowser } from './kept.ts';
 
 /*
- * How the ground close by rises out of the picture from above, on the software chip. Each test draws one view twice, so
- * whatever differs comes from the rise alone, and not from the zoom.
+ * How the ground close by rises out of the picture from above, and how it goes over into its ball along its rim, on the
+ * software chip. Each test draws one view twice, so whatever differs comes from the ground alone, and not from the zoom.
  */
 
 const PATIENCE = 120_000;
@@ -34,15 +34,23 @@ async function drawn(plan: Plan): Promise<Buffer> {
   return data;
 }
 
+/** By how many of 255 steps each pixel differs, in the colour that differs most. */
+function stepsBetween(one: Buffer, other: Buffer): readonly number[] {
+  return Array.from({ length: one.length / 4 }, (_, pixel) => {
+    const differs = [0, 1, 2].map((colour) => {
+      return Math.abs((one[4 * pixel + colour] ?? 0) - (other[4 * pixel + colour] ?? 0));
+    });
+    return Math.max(...differs);
+  });
+}
+
 /** The share of all pixels that differ in some colour by more than so many of 255 steps. */
 function apart(one: Buffer, other: Buffer, steps: number): number {
-  let count = 0;
-  for (let pixel = 0; pixel < one.length; pixel += 4) {
-    const differs = [0, 1, 2].map((at) => Math.abs((one[pixel + at] ?? 0) - (other[pixel + at] ?? 0)));
-    if (Math.max(...differs) > steps) count += 1;
-  }
-  return count / (one.length / 4);
+  const all = stepsBetween(one, other);
+  return all.filter((differs) => differs > steps).length / all.length;
 }
+
+const withoutGround = (plan: Plan): Plan => ({ ...plan, lands: [], stays: [] });
 
 const risenTo = (plan: Plan, risen: number): Plan => ({
   ...plan,
@@ -57,7 +65,7 @@ describe('the ground close by', { timeout: PATIENCE }, () => {
     expect(land?.risen).toBeGreaterThan(0);
     expect(land?.risen).toBeLessThan(1e-6);
     expect(plan.stays[0]?.pages.length).toBeGreaterThan(0);
-    const before = await drawn({ ...plan, lands: [], stays: [] });
+    const before = await drawn(withoutGround(plan));
     expect(apart(before, await drawn(plan), 3)).toBe(0);
   });
 
@@ -65,7 +73,7 @@ describe('the ground close by', { timeout: PATIENCE }, () => {
     const shares: number[] = [];
     for (const share of [0.75, 0.5, 0.25]) {
       const plan = town.planOf({ width: toMetres + share * (fromMetres - toMetres) });
-      shares.push(apart(await drawn({ ...plan, lands: [], stays: [] }), await drawn(plan), 8));
+      shares.push(apart(await drawn(withoutGround(plan)), await drawn(plan), 8));
     }
     expect(shares).toEqual(shares.toSorted((one, other) => one - other));
     expect(shares[0]).toBeGreaterThan(0.01);
@@ -77,5 +85,36 @@ describe('the ground close by', { timeout: PATIENCE }, () => {
     expect(plan.lands[0]?.risen).toBe(1);
     const [almost, risen] = [await drawn(risenTo(plan, 0.999_99)), await drawn(plan)];
     expect(apart(almost, risen, 3)).toBeLessThan(0.002);
+  });
+
+  // The ball is 6,000 km from its middle to its ground, and the town reaches 6 km from its own. The eye leans by 45 degrees.
+  test.each([3000, 600])('goes over into its ball along its rim, %s m wide', async (width) => {
+    const [soft, rim] = [width / 5, 6000];
+    const west = rim - soft / 2;
+    const ground = [((0 - west) / 6e6) * (180 / Math.PI), 0] as const;
+    const plan = town.planOf({ chosen: 'block:giants/ball', width, angles: { stars: [0, 0], ground } });
+    expect(plan.lands[0]?.risen).toBe(1);
+    const differs = stepsBetween(await drawn(withoutGround(plan)), await drawn(plan));
+
+    // Ring after ring of the ground, each as wide as a sixth of what goes over. The last one is all that lies past the rim.
+    const rings = Array.from({ length: 8 }, () => [] as number[]);
+    for (const [pixel, steps] of differs.entries()) {
+      const aside = (pixel % WINDOW.width) + 0.5 - WINDOW.width / 2;
+      const above = WINDOW.height / 2 - Math.floor(pixel / WINDOW.width) - 0.5;
+      const metre = WINDOW.height / width;
+      const far = Math.hypot(aside / metre - west, (above / metre) * Math.SQRT2);
+      rings[Math.max(0, Math.min(7, Math.ceil(((far - rim) / soft) * 6) + 6))]?.push(steps);
+    }
+    const means = rings.map((steps) => steps.reduce((sum, one) => sum + one, 0) / steps.length);
+    const [inside = 0] = means;
+    expect(inside).toBeGreaterThan(20);
+    for (const [at, mean] of means.slice(1).entries()) {
+      const before = means[at] ?? 0;
+      expect(mean, `rings differ by ${means.join(', ')}`).toBeLessThan(before + 1);
+      expect(before - mean, `rings differ by ${means.join(', ')}`).toBeLessThan(inside / 3);
+    }
+    // No line of ink runs along the rim, and past it there is the ball alone.
+    expect(Math.max(...(rings[6] ?? []))).toBeLessThan(30);
+    expect(Math.max(...(rings[7] ?? []))).toBeLessThanOrEqual(1);
   });
 });

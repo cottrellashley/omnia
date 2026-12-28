@@ -200,6 +200,12 @@ export function lotsOf(world: World, seed: bigint): Lots {
     return [longitude, isSo(8) ? oneOf([-90, 0, 90]) : (Math.asin(between(-1, 1)) * 180) / Math.PI];
   }
 
+  /** How high a place lies, for some: in a valley, on a hill or on the highest of mountains. It has a row of its own. */
+  const highs = chances(seed + 100_003n);
+  const high = (): Pick<View['angles'], 'height'> => {
+    return highs.isSo(3) ? { height: highs.between(-1, 1) * 10 ** highs.between(0, 4) } : {};
+  };
+
   function since(width: number): number {
     return onRuler(width * 2 ** between(-5, 5));
   }
@@ -271,7 +277,10 @@ export function lotsOf(world: World, seed: bigint): Lots {
       release: release.name,
       chosen,
       pin: isPlace ? { follows: 'place', ...(plate !== undefined && { rides: plate }) } : { follows: 'body' },
-      angles: { stars: side(), ...((isPlace || isSo()) && { ground: side() }) },
+      angles: {
+        stars: side(),
+        ...((isPlace || isSo()) && { ground: side(), ...high() }),
+      },
       ...(isSo(3) && { away: away(wide) }),
       ...(isSo(3) && { kept: kept(chosen, wide) }),
       // Nobody comes to a view that is wider than the end of the ruler on its date. The engine may differ in its last digit.

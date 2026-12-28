@@ -4,7 +4,7 @@ import { type BufferPool, makeBufferPool, type TexturePool } from '../gpu/pools.
 import { keptWhileNeeded } from '../gpu/spare.ts';
 import type { PictureTimes } from '../gpu/timers.ts';
 import { nearestOver, numbersOf, SIGHT_BYTES, sightOf } from '../plan/eye.ts';
-import type { HeightsOnChip } from '../plan/land.ts';
+import { type HeightsOnChip, RimNumbers } from '../plan/land.ts';
 import { TABLE_BYTES, type TablesHeld } from '../plan/lives.ts';
 import { isNear } from '../plan/near.ts';
 import type { Plan } from '../plan/plan.ts';
@@ -128,9 +128,12 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   const casts: Casts[] = [];
   const shade = buildShade(chip, casts);
   const standing = makeStanding(chip, pools.faces, slots.stays);
+  const grounds = new RimNumbers();
+  const { bytes } = grounds.rows;
+  const rims = makeBufferPool(chip, 'pieces of ground', { slots: 1, bytes, usage: GPUBufferUsage.STORAGE });
   const [themes, paint] = [holdTheme(chip), holdPaint(chip)];
   const [surface, light, ink, system, finish] = await Promise.all([
-    buildSurface(chip, sights.at(0), pools, { bricks, sky: sky.map }, looks),
+    buildSurface(chip, sights.at(0), pools, { bricks, sky: sky.map, rims: rims.at(0) }, looks),
     buildLight(chip, sights.at(0), shade, { theme: themes, paint, brick: hills }, () => drawn),
     buildInk(chip, sights.at(0)),
     buildSystem(chip, {
@@ -205,7 +208,14 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
         isIn: ({ lands, stays }) => lands.length + stays.length > 0,
         async build() {
           const [cover, land, ground, fit] = await Promise.all([
-            buildCover(chip, sights.at(0), pools, standing, bricks, slots.stays),
+            buildCover(
+              chip,
+              sights.at(0),
+              { stays: pools.stays, rims: rims.at(0) },
+              standing,
+              bricks,
+              slots.stays,
+            ),
             buildLand(chip, sights.at(0), pools.heights),
             buildGround(chip, sights.at(0), pools, standing, shade.numbers, bricks, style.pens),
             buildFit(chip, sights.at(0), shade),
@@ -235,6 +245,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     chip,
     [
       { name: 'cover', passes: () => (close ? [withMore(close.cover.pass, surface.lay)] : []) },
+      { name: 'who is there', passes: () => (crowds ? [crowds.who] : []) },
       {
         name: 'surfaces',
         onto: () => picture.onto,
@@ -308,9 +319,11 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       if (close) {
         keepCover(plan);
         standing.take(plan, held);
+        grounds.take(plan);
+        rims.write(0, grounds.rows.written);
       }
       close?.ground.take(plan, held, drawn);
-      crowds?.take(plan, held);
+      crowds?.take(plan, held, drawn);
       const highest = Math.max(close?.ground.between?.[1] ?? 0, crowds?.between?.[1] ?? 0);
       const nearest = nearestOver(plan, sight, highest);
       sights.write(0, numbersOf(sight, nearest));

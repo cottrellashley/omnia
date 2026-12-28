@@ -130,7 +130,9 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     expectAsWide(picture.width, aim.width);
     expect(picture.perspective, words).toBeCloseTo(aim.perspective, 9);
     // Right over a pole, a longitude and a turn can say the same. So one of the two may have nothing left over there.
-    const isOverPole = Object.values(exact.angles).some(([, latitude]) => 90 - Math.abs(latitude) < 1e-9);
+    const { height, ...pairs } = exact.angles;
+    expect(mine.angles.height, words).toBe(height);
+    const isOverPole = Object.values(pairs).some(([, latitude]) => 90 - Math.abs(latitude) < 1e-9);
     const [left, exactLeft] = [mine, exact].map(({ away }) => away ?? { since: 0, by: [0, 0, 0], turned: 0 });
     if (isOverPole || !left || !exactLeft) return;
     const off = left.by.map((share, at) => share * left.since - (exactLeft.by[at] ?? 9) * exactLeft.since);

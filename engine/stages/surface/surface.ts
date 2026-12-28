@@ -6,6 +6,7 @@ import {
   EYE,
   FILLED,
   FILLED_FORMATS,
+  KEPT,
   LAID,
   LIVING,
   MAPPED,
@@ -17,7 +18,6 @@ import type { Chip } from '../../gpu/chip.ts';
 import { makeBufferPool } from '../../gpu/pools.ts';
 import { buildShader } from '../../gpu/shaders.ts';
 import type { Sight } from '../../plan/eye.ts';
-import { risenIn } from '../../plan/land.ts';
 import type { Plan } from '../../plan/plan.ts';
 import { BallNumbers } from './balls.ts';
 import ballsCode from './balls.wgsl?raw';
@@ -39,8 +39,8 @@ export interface SurfaceStage {
   take(plan: Plan, sight: Sight, held: GridsHeld, clouds: number): boolean;
   draw(pass: GPURenderPassEncoder): void;
   /**
-   * Lays the ground of the balls whose ground close by is on its way into the pictures of the cover, under all that is
-   * there already.
+   * Lays the balls that show through what covers their ground into the pictures of that cover, under all that is there
+   * already.
    */
   lay(pass: GPURenderPassEncoder): void;
   /**
@@ -59,17 +59,25 @@ const CORNERS_A_ROW = 2 * (48 + 1);
 
 /** What comes later lies under what is there. The colours are kept times how much they cover. */
 const UNDER = { srcFactor: 'one-minus-dst-alpha', dstFactor: 'one' } as const;
-/** It counts as far as the constant of the blend says, and is added to what is there. */
-const SO_FAR = { srcFactor: 'constant', dstFactor: 'one' } as const;
+/** It counts as far as its own last number says, and is added to what is there. */
+const SO_FAR = { srcFactor: 'src-alpha', dstFactor: 'one' } as const;
 
 const ROUND_AGAIN = { addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat' } as const;
 const SMOOTH = { magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' } as const;
+
+/** What the balls are drawn with, beside their tiles. */
+interface SurfaceReads {
+  readonly bricks: readonly GPUTexture[];
+  readonly sky: GPUTexture;
+  /** The pieces of ground in the picture, as `RimNumbers` has them. */
+  readonly rims: GPUBufferBinding;
+}
 
 export async function buildSurface(
   chip: Chip,
   sight: GPUBufferBinding,
   { tiles, looks, pictures }: GridPools,
-  { bricks, sky }: { readonly bricks: readonly GPUTexture[]; readonly sky: GPUTexture },
+  { bricks, sky, rims }: SurfaceReads,
   only?: readonly string[],
 ): Promise<SurfaceStage> {
   const { device } = chip;
@@ -88,6 +96,7 @@ export async function buildSurface(
     FILLED,
     PRESSED,
     LAID,
+    KEPT,
     CUBE,
     NEAR,
     NOISE,
@@ -122,9 +131,10 @@ export async function buildSurface(
     [vertex, fragment]: readonly [string, string],
     how: Pick<GPURenderPipelineDescriptor, 'primitive' | 'depthStencil'> & {
       readonly targets: readonly GPUColorTargetState[];
+      readonly more?: readonly GPUBindingResource[];
     },
   ) => {
-    const { targets, ...others } = how;
+    const { targets, more = [], ...others } = how;
     const constants = { ...across, NEAR: Number(isNear), PICTURED: Number(isPictured) };
     const pipeline = await device.createRenderPipelineAsync({
       label: `${label}${isPictured ? ', with a picture' : ''}`,
@@ -135,7 +145,7 @@ export async function buildSurface(
     });
     const reads = device.createBindGroup({
       layout: pipeline.getBindGroupLayout(0),
-      entries: resources.map((resource, binding) => ({ binding, resource })),
+      entries: [...resources, ...more].map((resource, binding) => ({ binding, resource })),
     });
     return { pipeline, reads };
   };
@@ -154,8 +164,8 @@ export async function buildSurface(
       // No street lamp stands on a ball that is seen from afar. Its ink counts as far as the cover does not yet.
       { format: lamps, blend: { color: SO_FAR, alpha: SO_FAR }, writeMask: GPUColorWrite.GREEN },
     ],
+    more: [rims],
   };
-  let risen = 1;
   const build = {
     far: (isPictured: boolean) => built('balls', { isNear: false, isPictured }, ['box', 'fill'], filling),
     near: (isPictured: boolean) =>
@@ -184,7 +194,6 @@ export async function buildSurface(
     },
     take(plan, sight, held, clouds) {
       numbers.take(plan, sight, held, clouds);
-      risen = risenIn(plan);
       for (const [at, { written }] of lists.entries()) pools[at]?.write(0, written);
       return numbers.isCloudy;
     },
@@ -206,9 +215,7 @@ export async function buildSurface(
     lay(pass) {
       const how = way('laid');
       if (!how) return;
-      const rest = 1 - risen;
-      pass.setBlendConstant([rest, rest, rest, rest]);
-      for (const ball of numbers.rising) {
+      for (const ball of numbers.through) {
         pass.setPipeline(how.pipeline);
         pass.setBindGroup(0, how.reads);
         pass.draw(3, 1, 0, ball);

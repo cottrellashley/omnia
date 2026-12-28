@@ -54,7 +54,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 
 | Word | Means |
 |---|---|
-| A view | The whole state of where a person is: the release, what is chosen, what is picked, what the pin follows, the angles, what a click or a drag left over, what a click has kept, the width, the date, the pace, the layers and the marks |
+| A view | The whole state of where a person is: the release, what is chosen, what is picked, what the pin follows, the angles and how high the place under the eye lies, what a click or a drag left over, what a click has kept, the width, the date, the pace, the layers and the marks |
 | Chosen | The one thing the view is about |
 | Picked | The thing that was clicked, and is not chosen yet. It has a ring and its name. The first step in chooses it |
 | The pin | Where the chosen thing is at the date, or the place on its ground that the view has taken up |

@@ -95,6 +95,11 @@ export function three(words: string): Reader<readonly [number, number, number]> 
 
 export const metres = number('metres, more than 0', (length) => length > 0);
 
+export const heightOverBall = number(
+  'metres above the ball of the body, less than 0 for below it',
+  () => true,
+);
+
 const longitude = number('a longitude in degrees, from -180 to 180', (degrees) => isWithin(degrees, 180));
 
 function isWithin(value: unknown, furthest: number): value is number {
@@ -341,7 +346,7 @@ export function place(dating: Dating): Reader<Place> {
     orbit: record<{ orbit: Orbit }>({ orbit: orbit(dating) }),
     ground: record<Extract<Place, { readonly ground: unknown }>>({
       ground: pair,
-      height: optional(number('metres above the ball of the body, less than 0 for below it', () => true)),
+      height: optional(heightOverBall),
       faces: optional(
         number('degrees from north toward east, from 0 up to 360', (angle) => angle >= 0 && angle < 360),
       ),

@@ -2,14 +2,14 @@ import { STEPS_ACROSS } from '../../../contract/lives.ts';
 import type { PageName } from '../../../contract/pages.ts';
 import { LOOKS_OF_GROUNDS } from '../../../kit/looks/cover.ts';
 import { hasEdge } from '../../../kit/looks/grounds.ts';
-import { EYE, LAID, LIVES, NOISE, STRIPES } from '../../../kit/shaders/pieces.ts';
+import { EYE, KEPT, LAID, LIVES, NOISE, STRIPES } from '../../../kit/shaders/pieces.ts';
 import { BYTES_A_FACE } from '../../../kit/templates/building/chip.ts';
 import { BYTES_A_ROW, type LayerOnPage } from '../../../kit/templates/cover/chip.ts';
 import type { Chip } from '../../gpu/chip.ts';
 import type { DrawPass } from '../../gpu/passes.ts';
 import { type BufferPool, giveBackPicture, makeBufferPool, makeInnerPicture } from '../../gpu/pools.ts';
 import { buildShader } from '../../gpu/shaders.ts';
-import { risenIn } from '../../plan/land.ts';
+import { showsThrough } from '../../plan/land.ts';
 import type { Plan, StaysPageSeen } from '../../plan/plan.ts';
 import coverCode from './cover.wgsl?raw';
 import { FACES_A_PIECE, type FacesHeld } from './faces.ts';
@@ -21,7 +21,8 @@ import { onShelf, type Standing } from './standing.ts';
  * the ground costs the same however many lines it is made of, and its heights never cut a street in two.
  *
  * On the way in the ground rises out of the picture from above. While it does, the cover counts in part, and whoever draws
- * the ball lays its look under the rest. So the one goes over into the other, and nothing comes or goes at once.
+ * the ball lays its look under the rest. So the one goes over into the other, and nothing comes or goes at once. The same
+ * holds along the rim of a piece of ground, at any width.
  */
 
 /** Where the cover of a page that is held stands on the chip. */
@@ -60,8 +61,8 @@ export interface CoverStage {
 
 /** What comes later lies over what was there. The colours are kept times how much they cover. */
 const OVER = { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' } as const;
-/** All that is there counts as far as the constant of the blend says. */
-const AS_FAR = { srcFactor: 'zero', dstFactor: 'constant' } as const;
+/** All that is there counts as far as the last number of what comes says. */
+const AS_FAR = { srcFactor: 'zero', dstFactor: 'src-alpha' } as const;
 const ROUND_AGAIN = { addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat' } as const;
 const SMOOTH = { magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' } as const;
 /** So many rows of cover a piece has room for. */
@@ -79,7 +80,7 @@ interface Go {
 export async function buildCover(
   chip: Chip,
   sight: GPUBufferBinding,
-  { stays }: { readonly stays: BufferPool },
+  { stays, rims }: { readonly stays: BufferPool; readonly rims: GPUBufferBinding },
   standing: Standing,
   bricks: readonly GPUTexture[],
   most: number,
@@ -91,7 +92,7 @@ export async function buildCover(
     usage: GPUBufferUsage.STORAGE,
   });
   const file = 'engine/stages/ground/cover.wgsl';
-  const pieces = [EYE, LAID, LIVES, NOISE, STRIPES, LOOKS_OF_GROUNDS];
+  const pieces = [EYE, LAID, KEPT, LIVES, NOISE, STRIPES, LOOKS_OF_GROUNDS];
   const module = await buildShader(chip, file, coverCode, ...pieces);
 
   const [corners, pixels] = [GPUShaderStage.VERTEX, GPUShaderStage.FRAGMENT];
@@ -116,7 +117,7 @@ export async function buildCover(
     });
   };
   const kept = LAID.formats.map((format) => ({ format, blend: { color: AS_FAR, alpha: AS_FAR } }));
-  const [fill, fillRims, edge, edgeRims, takeAway] = await Promise.all([
+  const [fill, fillRims, edge, edgeRims, keep] = await Promise.all([
     pipelineOf('lay', false),
     pipelineOf('lay_rim', false),
     pipelineOf('lay', true),
@@ -125,9 +126,16 @@ export async function buildCover(
       label: 'cover, as far as it counts',
       layout: 'auto',
       vertex: { module, entryPoint: 'whole' },
-      fragment: { module, entryPoint: 'take_away', targets: kept },
+      fragment: { module, entryPoint: 'keep', targets: kept },
     }),
   ]);
+  const readsToKeep = device.createBindGroup({
+    layout: keep.getBindGroupLayout(0),
+    entries: [
+      { binding: 0, resource: sight },
+      { binding: 10, resource: rims },
+    ],
+  });
   const looks = [
     patterns.at(0),
     device.createSampler({ ...ROUND_AGAIN, ...SMOOTH }),
@@ -144,7 +152,7 @@ export async function buildCover(
   const places = new Float32Array(4 * most);
   let goes: readonly Go[] = [];
   let isNeeded = false;
-  let risen = 1;
+  let isWhole = true;
   let view: Parameters<GPURenderPassEncoder['setViewport']> = [0, 0, 1, 1, 0, 1];
   let room: Size = { width: 0, height: 0 };
   let pictures: readonly GPUTexture[] = [];
@@ -181,7 +189,8 @@ export async function buildCover(
   return {
     take(plan, held, [across, down]) {
       isNeeded = plan.lands.length > 0 || plan.stays.length > 0;
-      risen = risenIn(plan);
+      const half = LAID.reaches / 2 / Math.min(across, down);
+      isWhole = !showsThrough(plan, [half * across, half * down]);
       view = [beginsAt(across), beginsAt(down), across * LAID.reaches, down * LAID.reaches, 0, 1];
       const layers = new Map<number, Record<'edges' | 'fills', Go[]>>();
       for (const { of, metre, pages } of plan.stays) {
@@ -258,9 +267,9 @@ export async function buildCover(
           now = go;
           pass.draw(4, many, 0, first);
         }
-        if (risen === 1) return;
-        pass.setPipeline(takeAway);
-        pass.setBlendConstant([risen, risen, risen, risen]);
+        if (isWhole) return;
+        pass.setPipeline(keep);
+        pass.setBindGroup(0, readsToKeep);
         pass.draw(3);
       },
     },

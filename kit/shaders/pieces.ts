@@ -6,8 +6,10 @@ import drawnCode from './drawn.wgsl?raw';
 import edgesCode from './edges.wgsl?raw';
 import eyeCode from './eye.wgsl?raw';
 import facesCode from './faces.wgsl?raw';
+import filesCode from './files.wgsl?raw';
 import filledCode from './filled.wgsl?raw';
 import hillsCode from './hills.wgsl?raw';
+import keptCode from './kept.wgsl?raw';
 import laidCode from './laid.wgsl?raw';
 import livesCode from './lives.wgsl?raw';
 import livingCode from './living.wgsl?raw';
@@ -19,6 +21,7 @@ import pressedCode from './pressed.wgsl?raw';
 import shadeCode from './shade.wgsl?raw';
 import stripesCode from './stripes.wgsl?raw';
 import treesCode from './trees.wgsl?raw';
+import waysCode from './ways.wgsl?raw';
 
 /* The parts of shaders that more than one shader uses. Each is joined to the end of a shader that needs it. */
 
@@ -73,6 +76,12 @@ export const FACES_OF_BUILDINGS = { file: 'kit/shaders/faces.wgsl', code: facesC
 /** What stands on the ground or goes over it by the many. A shader binds the list of them by name. It needs `LIVES` too. */
 export const CROWDS = { file: 'kit/shaders/crowds.wgsl', code: crowdsCode };
 
+/** The lines along which things stand and go. A shader binds the list of them by name. */
+export const WAYS = { file: 'kit/shaders/ways.wgsl', code: waysCode };
+
+/** Whoever stands or goes along a line, and how each looks. A shader that uses it is given `LIVES` and `CROWDS` as well. */
+export const FILES = { file: 'kit/shaders/files.wgsl', code: filesCode };
+
 /** How a tree stands. A shader that uses it is given `LIVES` and `CROWDS` as well. */
 export const TREES = { file: 'kit/shaders/trees.wgsl', code: treesCode };
 
@@ -99,6 +108,9 @@ export const LAID = {
   reaches: REACHES,
   formats: ['rgba8unorm', 'rgba8unorm', 'rg8unorm'],
 } as const;
+
+/** How much counts there of what covers the ground. A shader binds the pieces of ground by name, and needs `LAID` too. */
+export const KEPT = { file: 'kit/shaders/kept.wgsl', code: keptCode };
 
 /** What covers the ground at a place. A shader binds those pictures, and a sampler, by name. It needs `EYE` and `LAID` too. */
 export const COVER = { file: 'kit/shaders/cover.wgsl', code: coverCode };

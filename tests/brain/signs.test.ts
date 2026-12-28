@@ -184,8 +184,8 @@ evidence: [{ source: block:${name}/made-up, sure: made up }]
         expect(told, words).toEqual([]);
         continue;
       }
-      // What faces the eye lies one radius from the middle of the globe, on the line of sight.
-      const facing = scaled(pictureOf(world, view).eye[2], precise(exactly(ground.radius)));
+      // The place that the eye stands over, before it leans back, lies one radius from the middle of the globe.
+      const facing = scaled(pictureOf(world, view).above[2], precise(exactly(ground.radius)));
       const under = add(middleOf(world, globe, view.date), facing);
       for (const { id, size } of places) {
         const far = toNumber(lengthOf(subtract(middleOf(world, id, view.date), under)));

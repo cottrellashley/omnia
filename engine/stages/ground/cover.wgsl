@@ -15,6 +15,8 @@
 @group(0) @binding(7) var brick: texture_3d<f32>;
 @group(0) @binding(8) var ranges: texture_3d<f32>;
 @group(0) @binding(9) var cells: texture_3d<f32>;
+// The pieces of ground in the picture, for `kept.wgsl` in the kit.
+@group(0) @binding(10) var<storage, read> rims: Rims;
 
 // How many rows a piece of a shelf has room for.
 override ROWS_A_PIECE: u32;
@@ -189,14 +191,22 @@ fn painted(ground: Ground, lamps: f32, much: f32) -> Cover {
   return covering(ground.colour, ground.gloss, vec2f(0), vec2f(lamps, 0), much * ground.much);
 }
 
-// While the ground rises out of the picture from above, its cover counts only as far as it has. A constant of the blend
-// says how far that is. It takes away the rest of all that is laid by then, and draws nothing itself.
+struct Kept {
+  @builtin(position) at: vec4f,
+  // In widths from the middle of the picture.
+  @location(0) place: vec2f,
+}
+
+// This says how much counts of all that is laid by then, and draws nothing itself.
 @vertex
-fn whole(@builtin(vertex_index) corner: u32) -> @builtin(position) vec4f {
-  return vec4f(vec2f(vec2u(corner << 1, corner) & vec2u(2)) * 2 - 1, 0, 1);
+fn whole(@builtin(vertex_index) corner: u32) -> Kept {
+  let at = vec2f(vec2u(corner << 1, corner) & vec2u(2)) * 2 - 1;
+  return Kept(vec4f(at, 0, 1), at * COVER_REACHES * eye.reach);
 }
 
 @fragment
-fn take_away() -> Cover {
-  return Cover(vec4f(0), vec4f(0), vec4f(0));
+fn keep(kept: Kept) -> Cover {
+  // The blend goes by the last number of each picture alone.
+  let much = vec4f(kept_at(kept.place));
+  return Cover(much, much, much);
 }

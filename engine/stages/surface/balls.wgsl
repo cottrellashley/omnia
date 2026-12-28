@@ -109,6 +109,8 @@ struct Part {
 @group(0) @binding(12) var ranges: texture_3d<f32>;
 @group(0) @binding(13) var cells: texture_3d<f32>;
 @group(0) @binding(16) var sky_map: texture_cube<f32>;
+// The pieces of ground in the picture, for `kept.wgsl` in the kit.
+@group(0) @binding(17) var<storage, read> rims: Rims;
 
 // How many slots of the two pools lie side by side in one layer of their textures.
 override TILES_ACROSS: u32;
@@ -278,7 +280,10 @@ fn lay_under(seen: Seen) -> Cover {
   let up = straight_up(met.ground, balls[seen.ball].pressed);
   let pixel = pixel_at(met.near, eye) / balls[seen.ball].radius;
   let skin = ground_at(seen.ball, met.ground, toward, max(dot(up, toward), 0), pixel);
-  return covering(skin.colour, skin.gloss, along_ground(skin.leans, up).xy, vec2f(0, skin.ink), 1);
+  var laid = covering(skin.colour, skin.gloss, along_ground(skin.leans, up).xy, vec2f(0, skin.ink), 1);
+  // Nothing in the third picture says how much of a pixel is covered. So its ink says itself how far it counts.
+  laid.lamps.a = 1 - kept_at(seen.place);
+  return laid;
 }
 
 // How much is known of what lies at a spot of a ball.

@@ -37,7 +37,8 @@ export const MOST_BYTES_OF_FACES = FACES_A_PAGE * BYTES_A_FACE + STAYS_A_PAGE * 
 export const FACES_A_PIECE = 1024;
 const BYTES_A_PIECE = FACES_A_PIECE * BYTES_A_FACE;
 /** A shelf has room for so many of the fullest pages, and there are so many shelves at most. */
-const [PAGES_A_SHELF, SHELVES] = [64, 4] as const;
+const PAGES_A_SHELF = 64;
+export const SHELVES = 4;
 /** The room for the pages of a world. The fullest page fills a block. */
 export const ROOM_FOR_FACES = {
   blocks: SHELVES * PAGES_A_SHELF,

@@ -25,6 +25,20 @@ fn covering(colour: vec3f, gloss: f32, leans: vec2f, lamps: vec2f, much: f32) ->
   );
 }
 
+// Where a piece of ground ends. It is round, and what covers it goes over there into the look of its ball.
+struct Rim {
+  // The middle of that ground, counted from the middle of the picture, and as high as that.
+  middle: vec3f,
+  // How far from there the ground begins to go over, and how far off nothing of it is left.
+  begins: f32,
+  ends: f32,
+}
+
+// How much there is of a piece of ground at a place on level ground: 1 inside its rim, and 0 beyond it.
+fn left_at(place: vec3f, rim: Rim) -> f32 {
+  return 1 - smoothstep(rim.begins, rim.ends, distance(place, rim.middle));
+}
+
 // No ground is told steeper than this.
 const STEEPEST = 2.0;
 

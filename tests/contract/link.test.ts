@@ -8,7 +8,7 @@ const VIEW: View = {
   release: 'made up 1',
   chosen: 'block:up/ball',
   pin: { follows: 'place', rides: 'north', substance: 'water' },
-  angles: { stars: [30, -20.5], ground: [-0.1, 90] },
+  angles: { stars: [30, -20.5], ground: [-0.1, 90], height: 16.5 },
   away: { since: 6e21, by: [0.25, -0.5, 3e22], turned: -45, perspective: 0.5, before: 5e21 },
   kept: { thing: 'block:up/lid', since: 7e21 },
   picked: 'block:up/lid',
@@ -21,7 +21,7 @@ const VIEW: View = {
 
 const LINK =
   'release=made%20up%201&chosen=block:up/ball&follows=place&plate=north&substance=water&stars=30,-20.5' +
-  '&ground=-0.1,90&away=6e21,0.25,-0.5,3e22,-45&perspective=0.5&before=5e21&kept=7e21@block:up/lid&picked=block:up/lid' +
+  '&ground=-0.1,90&height=16.5&away=6e21,0.25,-0.5,3e22,-45&perspective=0.5&before=5e21&kept=7e21@block:up/lid&picked=block:up/lid' +
   '&width=4.5e21&date=-5040347000000,86399999999999&layer=borders&layer=votes%201920' +
   '&mark=ring@block:up/%CE%B4';
 
@@ -103,7 +103,7 @@ test.for([
 
 test('a word that stands twice in a link is refused, with the same value as well', () => {
   const words = `${LINK}&sample=1,2`.split('&').filter((word) => !/^(?:layer|mark)=/.test(word));
-  expect(words).toHaveLength(15);
+  expect(words).toHaveLength(16);
   for (const word of words) {
     const [field] = word.split('=');
     const said = `"${field}" is given twice here. Keep one of the two.`;
