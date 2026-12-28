@@ -300,7 +300,7 @@ The content also needs limits of its own, which the cook enforces. At one power 
 
 In Deep space nothing has a surface, so there the look lives in the pass for clear things: the light of stars, gas and dust. How speed shows there is question 23.
 
-On the way in to a globe the light of a camera goes over into ink and colour, between the two widths where the view flattens. So the globe lays itself flat and becomes a drawing in one movement. One number, from the width alone, says how far that has gone ([D-0070](decisions/0070-the-picture-that-every-stage-fills.md)).
+On the way in to a globe the light of a camera goes over into ink and colour, between the two widths where the view flattens. So the globe lays itself flat and becomes a drawing in one movement. One number, from the width alone, says how far that has gone ([D-0070](decisions/0070-the-picture-that-every-stage-fills.md)). A body that has no ground, such as a star or a gas giant, stays in the light of a camera. Where the map of a body ends, its look goes on by a rule ([D-0195](decisions/0195-what-has-no-ground-has-no-ink.md)).
 
 The picture that every stage fills must fit the 32 bytes a pixel that WebGPU guarantees for one pass. It is laid out in 20 of them: which thing it is, where on it the pixel lies, which way it faces, what it throws back, and what light it gives. It holds no light yet. That is worked out from it once, the same for every stage ([D-0070](decisions/0070-the-picture-that-every-stage-fills.md)).
 

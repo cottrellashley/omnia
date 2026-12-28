@@ -363,7 +363,7 @@ Above a globe almost nothing goes over the line. The recipe of a galaxy weighs a
 | It looks like | One lamp in the dark. Every ball has a day side and a night side, moons throw shadows, and the stars stand still behind |
 | Time | At a day a second the moons go round, and at a month a second the planets. An orbit that is too fast to be followed becomes a ring. Run back 4.6 billion years, the planets go back into a disc of gas, and the disc into a cloud. The collision that made the Moon is prepared beforehand and shown by its date, in both directions |
 | Stored | For each body its orbit, its turn and its lean, its size, its phases with their dates, what it is made of, and its sources |
-| Made by rule | Where each body is at a date, which side is lit, and what lies in whose shadow |
+| Made by rule | Where each body is at a date, which side is lit, and what lies in whose shadow. The craters and cracks that are finer than the map of a body ([D-0195](decisions/0195-what-has-no-ground-has-no-ink.md)) |
 | Loaded | One page with the outsides of all that goes round the Sun. None of the Earth's own pages, until somebody goes there |
 | How far it is | Built: two made-up systems, with planets, moons and stars as lit balls, their trails and their marks, [open to everybody](https://omnia-zeta-six.vercel.app/omnia/). Being built: depth and flights ([change 0014](changes/0014-depth-and-flights.md)), and the recipe of the true Solar System. Designed: the cloud of the Sun, and the birth of the Moon (milestone 3) |
 

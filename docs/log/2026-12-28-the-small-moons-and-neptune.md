@@ -1,4 +1,4 @@
-# The small moons, Neptune in its own blue, and shallow water
+# The small moons, Neptune in its own blue, and ground from close by
 
 28 December 2026. Part of [change 0013](../changes/0013-system-and-first-crossings.md).
 
@@ -9,6 +9,10 @@
 **Neptune is a pale blue now, a little deeper than Uranus.** It was a deep one before, as in the well-known pictures of Voyager 2, whose colours were made stronger to bring out its clouds. [Irwin and others](https://doi.org/10.1093/mnras/stad3761) worked out in 2024 what an eye would see. The look `blue gas` follows that, and stays a shade bluer than they say, so that nobody takes the one planet for the other. Its white clouds lie mostly in the south, and no longer in two belts that mirror each other.
 
 **Uranus has its ten narrow rings.** They are only content, in `content/cosmos/uranus-rings.yaml`, with the numbers of the Ring-Moon Systems Node. They are as dark as coal and mostly 2 km wide, so from a distance no more than a thread or two shows. They come between 600 and 500 million years ago, by what Esposito and Colwell say of the widest one, and the recipe calls that disputed.
+
+**The ground of a body goes on where its map ends.** Closer than some 200 km the Moon was a grey blur. Now ever smaller craters come in there, on Mars under dust, and on Europa cracks. A rule makes them, and nobody has measured them. The map itself stays as it is ([D-0195](../decisions/0195-what-has-no-ground-has-no-ink.md)).
+
+**The Sun, the gas giants, Venus and Titan stay natural close by.** They went over into ink and colour as the Earth does, and jumped to a deep orange. What has no ground is no longer drawn. Six cratered moons, from Mimas to Charon, have the look `grey ice` now, so that craters come in there and no cracks.
 
 **`shallow sea` is a new look:** the blue-green water over the flooded edge of a continent. The continents that drift need it, because for long stretches of the past much of their ground lay under such water. It shares the code of `sea`, and differs in two colours alone.
 

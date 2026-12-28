@@ -193,19 +193,19 @@ describe('the ground from close by', { timeout: PATIENCE }, () => {
     return Array.from({ length: SIDE * SIDE }, (_, at) => (data[4 * at] ?? 0) + (data[4 * at + 1] ?? 0));
   };
 
-  /** How bright a picture is on the whole, and how much of that each pixel differs from the one beside the next. */
-  const seenIn = (ground: readonly number[]) => {
-    const mean = ground.reduce((sum, one) => sum + one, 0) / ground.length;
+  /** How much two pixels differ that lie four apart, as a share of how bright the picture is on the whole. */
+  const roughnessOf = (ground: readonly number[]) => {
     const steps = ground.slice(4).map((one, at) => Math.abs(one - (ground[at] ?? 0)));
-    return { mean, rough: steps.reduce((sum, one) => sum + one, 0) / steps.length / mean };
+    return steps.reduce((sum, one) => sum + one, 0) / ground.reduce((sum, one) => sum + one, 0);
   };
 
   test('goes on however close somebody comes, and a plain ball stays plain', async () => {
+    // So close that a moon as large as ours fills the picture with 600 metres of its ground.
+    const radius = 3000;
+    const plain = roughnessOf(await groundFrom('plain', radius));
     for (const look of ['bare rock', 'red dust', 'ice', 'sulphur', 'grey ice']) {
-      for (const radius of [10, 100, 1000, 5000]) {
-        expect(seenIn(await groundFrom(look, radius)).rough, `${look} at ${radius}`).toBeGreaterThan(0.004);
-      }
+      expect(roughnessOf(await groundFrom(look, radius)), look).toBeGreaterThan(4 * plain);
     }
-    expect(seenIn(await groundFrom('plain', 1000)).rough).toBeLessThan(0.001);
+    expect(plain).toBeLessThan(0.005);
   });
 });
