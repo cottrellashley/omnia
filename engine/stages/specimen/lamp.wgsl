@@ -39,6 +39,22 @@ fn thrown(wash: vec3f, rough: f32, facing: vec3f, eye: vec3f, reached: f32, open
   return light + from_way(reflect(-eye, facing), rough) * edge * mix(0.35, 1.0, open);
 }
 
+// The light that bare metal throws to the eye. It lets none in, so all of its colour lies in what it mirrors.
+fn thrown_by_metal(wash: vec3f, rough: f32, facing: vec3f, eye: vec3f, reached: f32, open: f32) -> vec3f {
+  let lamp = picture.lamp.xyz;
+  let halfway = normalize(lamp + eye);
+  let nh = saturate(dot(facing, halfway));
+  let nv = max(dot(facing, eye), 0.02);
+  let nl = saturate(dot(facing, lamp));
+  let a = rough * rough;
+  let spread = nh * nh * (a * a - 1) + 1;
+  let peak = a * a / (PI * spread * spread);
+  let hides = 0.5 / mix(2 * nl * nv, nl + nv, a);
+  let shines = wash + (1 - wash) * pow(1 - saturate(dot(eye, halfway)), 5.0);
+  let edge = wash + (1 - wash) * (1 - 0.6 * rough) * pow(1 - nv, 5.0);
+  return LAMP * peak * hides * shines * nl * reached * 1.2 + from_way(reflect(-eye, facing), rough) * edge * mix(0.35, 1.0, open);
+}
+
 // The light that comes from one way: from the sky of the sample, and from a broad soft lamp with a warm edge.
 fn from_way(way: vec3f, rough: f32) -> vec3f {
   let up = 0.5 + 0.5 * dot(way, normalize(picture.lamp.xyz + vec3f(0, 0.4, 0)));

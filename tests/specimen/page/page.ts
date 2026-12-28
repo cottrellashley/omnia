@@ -31,6 +31,8 @@ export interface Wall {
   readonly light: Spot;
   /** How far it is drawn in ink and colour, from 0 to 1. */
   readonly inked: number;
+  /** The colour that it has in white light, where it is of one piece. Without this it is of bricks. */
+  readonly plain?: Spot;
 }
 
 export interface Drawn {
@@ -102,7 +104,7 @@ async function buildWall(chip: Chip, light: GPUTextureView, [width, height]: rea
     vertex: { module },
     fragment: { module, targets: [{ format: LIGHT_FORMAT }] },
   });
-  const numbers = makeBufferPool(chip, 'a wall', { slots: 1, bytes: 80, usage: GPUBufferUsage.UNIFORM });
+  const numbers = makeBufferPool(chip, 'a wall', { slots: 1, bytes: 96, usage: GPUBufferUsage.UNIFORM });
   const reads = device.createBindGroup({
     layout: pipeline.getBindGroupLayout(0),
     entries: [{ binding: 0, resource: numbers.at(0) }],
@@ -128,7 +130,8 @@ async function buildWall(chip: Chip, light: GPUTextureView, [width, height]: rea
       if (!wall) return;
       const [right, up, toEye] = wall.axes;
       const across = [wall.width, 1 / Math.min(width, height), width, height];
-      const rest = [...across, ...wall.light, wall.inked];
+      const plain = wall.plain ? [...wall.plain, 1] : [0, 0, 0, 0];
+      const rest = [...across, ...wall.light, wall.inked, ...plain];
       numbers.write(0, new Float32Array([...right, 0, ...up, 0, ...toEye, 0, ...rest]));
     },
   };

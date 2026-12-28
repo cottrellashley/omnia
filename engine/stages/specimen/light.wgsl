@@ -80,8 +80,11 @@ fn lit_at(pixel: vec2i, point: vec2f) -> vec4f {
   let eye = normalize(vec3f(-picture.perspective * point, 1));
   let half_size = vec2i(textureDimensions(darks));
   let open = textureLoad(darks, min(pixel / 2, half_size - 1), 0).x;
-  var colour = thrown(wash, rough, facing, eye, lit(place, facing, f32(which)), open);
-  colour += wash * facing_and_glow.w * 3;
+  let reached = lit(place, facing, f32(which));
+  let glow = facing_and_glow.w;
+  var colour = thrown(wash, rough, facing, eye, reached, open);
+  if (glow < 0) { colour = mix(colour, thrown_by_metal(wash, rough, facing, eye, reached, open), -glow); }
+  colour += wash * max(glow, 0.0) * 3;
 
   // What lies far off is lost in what fills the samples[which].
   if (samples[which].sight > 0) {

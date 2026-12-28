@@ -1,12 +1,6 @@
-# What the things of this block are made of, by the names that its recipes use. Water, with its ice, stands in
-# content/matter, and so does brick. What a town is made of stands in the folder of that town.
+# What the things of this block are made of, by the names that its recipes use. Whatever a visitor can go down into, such as
+# water with its ice, rock and brick, stands in content/matter.
 
-material: rock
-names: [{ name: Rock, language: en }]
-states: [{ state: solid }, { state: molten, names: [{ name: Lava, language: en }] }]
-evidence: [{ source: block:cosmos/omnia, sure: worked out }]
-
----
 material: gas
 names: [{ name: Gas, language: en }]
 states: [{ state: thin }]
