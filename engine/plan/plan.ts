@@ -115,7 +115,7 @@ export interface ThingSeen {
   /** How it is drawn: as one of the globes of the plan, as a ball, as a mark, or by what lies in it. */
   readonly drawn: 'globe' | 'ball' | 'mark' | 'contents';
   readonly at: Spot;
-  /** The radius of its ball. Without one, how far what lies in it reaches, or 0 where nothing says. */
+  /** The radius of its ball at the date. Without a ball, how far it reaches then, or 0 where nothing says. */
   readonly radius: number;
   /**
    * How strong it is drawn: more than 0, and up to 1. It grows as the thing comes out of the mark of what it lies in. It
@@ -273,6 +273,8 @@ export interface StaysSeen {
 /** A page with some of what stands on the ground, by its place and by the date. */
 export interface StaysPageSeen {
   readonly page: PageName;
+  /** How many stays it holds. */
+  readonly many: number;
   /** The tile that the places in the page are counted in. */
   readonly tile: Tile;
   /** How far the height that the page counts from lies from the middle of the ball. */

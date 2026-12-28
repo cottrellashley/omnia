@@ -29,6 +29,8 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | Relief | How high a piece of ground lies at every place, as its tiles show it. Whatever is built there takes its height from it |
 | A solid | A building between its recipe and its picture: its plan, its heights and its roof in a few dozen bytes. One program makes the faces out of it, in the cook and on the visitor's machine |
 | A phase of a body | What a body is from one date until the next: its size, its look, what it is made of, the light it gives, and whether its surface is stable. Its recipe says how long the body takes to come to it |
+| The reach of a thing | How far it goes from its middle, where it is no ball. Its recipe gives it in metres, once or by date. Where that gives none, it is as far as all that lies in the thing |
+| At a share | Said of a place that is so many times the reach of what it lies in. It goes outward as that grows |
 | The tree | What can be chosen at a date, and what lies inside what |
 | A node | One thing in the tree, with what is hung under it |
 | Rank | How much a thing or a happening matters. It is data, and decides what shows at a width |

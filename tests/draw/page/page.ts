@@ -42,7 +42,7 @@ globalThis.drawing = {
       const format = navigator.gpu.getPreferredCanvasFormat();
       context.configure({ device: chip.device, format, alphaMode: 'opaque' });
       const drawing = await buildDrawing(chip, {
-        grids: { tiles: 1024, looks: 4096 },
+        slots: { tiles: 1024, looks: 4096, stays: 1 },
         format,
         first: canvas,
         perspective,
@@ -59,6 +59,7 @@ globalThis.drawing = {
     const held = {
       tile: (page: PageName) => tiles.get(page),
       look: (page: PageName, grid: number) => looks.get(`${page} ${grid}`),
+      stays: () => undefined,
     };
     const context = canvas.getContext('webgpu') as GPUCanvasContext;
     const start = performance.now();
@@ -81,14 +82,14 @@ async function hold(page: PageName, drawing: Drawing): Promise<void> {
   const chipOpen = chip as Chip;
   if ('grid' in value) {
     if (tiles.has(page)) return;
-    const slot = drawing.grids.tiles.pool.slots.take() as number;
-    drawing.grids.tiles.pool.write(slot, value.grid);
+    const slot = drawing.pools.tiles.pool.slots.take() as number;
+    drawing.pools.tiles.pool.write(slot, value.grid);
     tiles.set(page, slot);
   } else if ('grids' in value) {
     if (looks.has(`${page} 0`)) return;
     for (const [at, grid] of value.grids.entries()) {
-      const slot = drawing.grids.looks.pool.slots.take() as number;
-      drawing.grids.looks.pool.write(slot, grid);
+      const slot = drawing.pools.looks.pool.slots.take() as number;
+      drawing.pools.looks.pool.write(slot, grid);
       looks.set(`${page} ${at}`, slot);
     }
   }

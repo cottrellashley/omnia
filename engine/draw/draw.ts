@@ -1,8 +1,9 @@
 import type { Chip } from '../gpu/chip.ts';
 import { fixPasses } from '../gpu/passes.ts';
-import { makeBufferPool } from '../gpu/pools.ts';
+import { type BufferPool, makeBufferPool } from '../gpu/pools.ts';
 import type { PictureTimes } from '../gpu/timers.ts';
 import { numbersOf, SIGHT_BYTES, sightOf } from '../plan/eye.ts';
+import { TABLE_BYTES, type TablesHeld } from '../plan/lives.ts';
 import type { Plan } from '../plan/plan.ts';
 import { buildFinish, NATURAL, type Style } from '../shared/finish.ts';
 import { bakeHills } from '../shared/hills.ts';
@@ -14,16 +15,24 @@ import { buildSurface } from '../stages/surface/surface.ts';
 /* A plan goes in, and a picture comes out. */
 
 export interface Drawing {
-  /** Where the grids that plans name are put. */
-  readonly grids: GridPools;
+  readonly pools: Pools;
   /** Draws a plan on a texture, such as the one that a canvas is about to show. */
-  draw(plan: Plan, held: GridsHeld, screen: GPUTexture): void;
+  draw(plan: Plan, held: Held, screen: GPUTexture): void;
 }
+
+/** Where the pages that plans name are put on the chip. */
+export interface Pools extends GridPools {
+  /** The tables of what stands on the ground. A shader is given all of them as one list of stays. */
+  readonly stays: BufferPool;
+}
+
+/** Which slot of those pools each of them stands in. */
+export interface Held extends GridsHeld, TablesHeld {}
 
 /** What a drawing is built for. */
 export interface Built {
-  /** For how many grids there is room: those of tiles, and coarse looks. */
-  readonly grids: { readonly tiles: number; readonly looks: number };
+  /** For how many there is room in each pool. */
+  readonly slots: Readonly<Record<keyof Pools, number>>;
   /** The format of the textures that it draws on. */
   readonly format: GPUTextureFormat;
   /** The size that the first picture will have. For one of another size the inner pictures are made anew. */
@@ -37,8 +46,15 @@ export interface Built {
 
 /** Builds all that draws, once for each chip. */
 export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
-  const { format, first, perspective = 0, style = NATURAL, tell = () => {} } = built;
-  const grids = makeGridPools(chip, built.grids);
+  const { slots, format, first, perspective = 0, style = NATURAL, tell = () => {} } = built;
+  const pools: Pools = {
+    ...makeGridPools(chip, slots),
+    stays: makeBufferPool(chip, 'what stands on the ground', {
+      slots: slots.stays,
+      bytes: TABLE_BYTES,
+      usage: GPUBufferUsage.STORAGE,
+    }),
+  };
   const sights = makeBufferPool(chip, 'sight', {
     slots: 1,
     bytes: SIGHT_BYTES,
@@ -48,7 +64,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   let drawn: readonly [number, number] = [first.width, first.height];
 
   const [surface, light, finish] = await Promise.all([
-    bakeHills(chip).then((bricks) => buildSurface(chip, sights.at(0), grids, bricks)),
+    bakeHills(chip).then((bricks) => buildSurface(chip, sights.at(0), pools, bricks)),
     buildLight(chip, sights.at(0), () => drawn),
     buildFinish(chip, format),
   ]);
@@ -82,7 +98,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   }
 
   return {
-    grids,
+    pools,
     draw(plan, held, screen) {
       const { across, down } = plan.window.quality;
       makeRoomFor({ width: across, height: down });
@@ -91,7 +107,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       sights.write(0, numbersOf(sight));
       surface.take(plan, sight, held);
       light.take(plan, (2 * sight.reach[1]) / down);
-      finish.take(style, drawn, [screen.width, screen.height]);
+      finish.take(style, drawn, [screen.width, screen.height], sight.drawn);
       drawPicture(screen);
     },
   };

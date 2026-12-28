@@ -1,19 +1,18 @@
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Size } from '../act/threads.ts';
-import { buildDrawing } from '../draw/draw.ts';
+import { buildDrawing, type Held, type Pools } from '../draw/draw.ts';
 import type { AboutChip, Chip } from '../gpu/chip.ts';
 import type { Plan } from '../plan/plan.ts';
 import { BYTES_A_PIXEL } from '../shared/picture.ts';
-import type { GridPools, GridsHeld } from '../stages/surface/grids.ts';
 import { PLACES } from './held.ts';
 
 /** The canvas of the page with a chip behind it, and all that draws there. A lost chip takes it along. */
 export interface Screen {
-  /** Where the grids of the pages stand. */
-  readonly grids: GridPools;
+  /** Where the pages stand on the chip. */
+  readonly pools: Pools;
   drawnAt(size: Size): Size;
   /** Draws a plan. The page shows it at the end of this turn. */
-  draw(plan: Plan, held: GridsHeld): void;
+  draw(plan: Plan, held: Held): void;
 }
 
 /** For so many coarse looks there is room. They take 21 MiB. */
@@ -31,13 +30,13 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
   context.configure({ device: chip.device, format, alphaMode: 'opaque' });
   const drawnAt = (size: Size) => within(mostPixels(chip.about), size);
   const first = drawnAt({ across: canvas.width, down: canvas.height });
-  const { grids, draw } = await buildDrawing(chip, {
-    grids: { tiles: PLACES.tiles, looks: LOOKS },
+  const { pools, draw } = await buildDrawing(chip, {
+    slots: { tiles: PLACES.tiles, looks: LOOKS, stays: PLACES.stays },
     format,
     first: { width: first.across, height: first.down },
   });
   return {
-    grids,
+    pools,
     drawnAt,
     draw(plan, held) {
       const { across, down } = plan.window;

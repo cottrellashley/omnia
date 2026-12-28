@@ -4,6 +4,9 @@ thing: block:two/παν
 names:
   - { name: Το Παν, language: el }
 life: { start: { year: -9000000000, doubt: 500000000 } }
+reach:
+  grows: evenly
+  sizes: [{ metres: 1.0e18 }, { date: 1000, metres: 1.2e21 }]
 rank: 100
 evidence: [{ source: block:two/made-up, sure: made up }]
 
@@ -13,6 +16,7 @@ names:
   - { name: 銀河, language: zh-Hant }
 life: { start: -8200000000 }
 parent: block:two/παν
+place: { share: [0.2, -0.15, 0.05] }
 rank: 90
 evidence: [{ source: block:two/made-up, sure: made up }]
 

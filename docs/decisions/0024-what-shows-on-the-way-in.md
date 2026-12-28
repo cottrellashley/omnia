@@ -1,7 +1,7 @@
 # D-0024: What a picture shows on the way in, by its width alone
 
 - Date: 28 December 2026
-- Status: accepted. The numbers are proposals. It takes the place of one sentence of [D-0041](0041-the-middle-of-the-picture.md), on when the top of the picture turns, and it says from where [D-0081](0081-what-stands-in-front-and-behind.md) counts. [D-0161](0161-the-layers-share-the-whole-line.md) says how the layers of a picture share the line
+- Status: accepted. The numbers are proposals. It takes the place of one sentence of [D-0041](0041-the-middle-of-the-picture.md), on when the top of the picture turns, and it says from where [D-0081](0081-what-stands-in-front-and-behind.md) counts. [D-0161](0161-the-layers-share-the-whole-line.md) says how the layers of a picture share the line. [D-0143](0143-how-a-thing-grows.md) says how large a thing is that gives its reach
 - Decided by: the agent that built change 0009
 - Raised by: change 0009. The design says that a crossing follows from the width alone, and leaves open where each one begins and ends
 

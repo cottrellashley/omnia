@@ -1,5 +1,6 @@
 import { type Effect, effect } from './effects.ts';
 import { type Evidence, evidenceFor } from './evidence.ts';
+import { type Growth, growth } from './growth.ts';
 import { type Id, id } from './names.ts';
 import { type OwnFrame, ownFrame, type Place, place } from './places.ts';
 import { andThen, list, name, number, optional, type Reader, record, text, under, words } from './reading.ts';
@@ -20,6 +21,11 @@ export interface Thing {
   readonly parent?: Id;
   /** Where it is in its parent. Without this, it lies at the middle. */
   readonly place?: Place;
+  /**
+   * How far from its middle it reaches, by date. All that lies in it in space lies within that. A ball gives none, because
+   * its phases say how large it is. Without one, it reaches as far as what lies in it.
+   */
+  readonly reach?: Growth;
   readonly frame: OwnFrame;
   /**
    * What it is made of, wherever none of its parts says otherwise. The word `nothing` says that nothing is there. Left
@@ -53,6 +59,7 @@ export function thing(terms: Terms): Reader<Thing> {
     life: life(terms),
     parent: optional(id),
     place: optional(place(terms)),
+    reach: optional(growth(terms)),
     frame: optional(ownFrame(terms), {}),
     material: optional(name),
     state: optional(name),
@@ -65,6 +72,7 @@ export function thing(terms: Terms): Reader<Thing> {
       'life',
       'parent',
       'place',
+      'reach',
       'frame',
       'material',
       'state',

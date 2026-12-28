@@ -165,8 +165,13 @@ test('a place can ride a plate or none, and lie on whatever ball has a stable su
   }
 
   const galaxy = onPlace('block:two/銀河');
+  // A ball gives no reach, and nothing in it lies at a share of its size.
+  const files = filesOf('two').map(({ path, text }) => ({
+    path,
+    text: text.replace(/^reach:\n(?: .*\n)+/m, '').replace(/^place: \{ share.*\n/m, ''),
+  }));
   const faultsWith = (...added: string[]) => {
-    const world = worldIn([...filesOf('two'), ...added.map((text) => ({ path: 'ball.yaml', text }))]);
+    const world = worldIn([...files, ...added.map((text) => ({ path: 'ball.yaml', text }))]);
     return faultsOnWay(galaxy, wayTo(world, galaxy.chosen));
   };
   expect(faultsWith(ROOT_AS_BALL)).toEqual([]);

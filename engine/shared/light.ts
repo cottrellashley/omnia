@@ -1,6 +1,6 @@
 import type { Id } from '../../contract/names.ts';
 import { airRound } from '../../kit/looks/looks.ts';
-import { EYE, FILLED } from '../../kit/shaders/pieces.ts';
+import { DRAWN, EYE, FILLED } from '../../kit/shaders/pieces.ts';
 import type { Chip } from '../gpu/chip.ts';
 import type { DrawPass } from '../gpu/passes.ts';
 import { makeBufferPool } from '../gpu/pools.ts';
@@ -141,7 +141,7 @@ export async function buildLight(
   const lamps = makeBufferPool(chip, 'lamps on bodies', { slots: 1, bytes: 4 * LAMPS * LAMP, usage });
   const shadows = makeBufferPool(chip, 'shadows on bodies', { slots: 1, bytes: 4 * SHADOWS * SHADOW, usage });
   const withAir = makeBufferPool(chip, 'bodies with air', { slots: 1, bytes: 4 * (1 + WITH_AIR), usage });
-  const module = await buildShader(chip, 'engine/shared/light.wgsl', lightCode, EYE, FILLED, {
+  const module = await buildShader(chip, 'engine/shared/light.wgsl', lightCode, EYE, FILLED, DRAWN, {
     file: 'engine/shared/air.wgsl',
     code: airCode,
   });
