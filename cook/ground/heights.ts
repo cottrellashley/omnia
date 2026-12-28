@@ -5,6 +5,7 @@ import {
   ACROSS_HEIGHTS,
   apartAt,
   asGuesses,
+  HEIGHTS,
   MOST_STEPS,
   NUMBERS_IN_HEIGHTS,
   ROUND_IT,
@@ -40,9 +41,6 @@ import type { Memory } from '../work/record.ts';
  * A height follows from its place on the globe alone, and not from the tile that asks for it. So two tiles that meet hold
  * the same heights along their edge to the last bit, also where two faces of the cube meet.
  */
-
-/** The name of the layer that the heights of a ground go by in the directory. */
-export const HEIGHTS = 'heights';
 
 /** Over this share of its width, on every side, a ground goes over to the ball round it. */
 const EDGE = 0.1;

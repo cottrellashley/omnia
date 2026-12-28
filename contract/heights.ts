@@ -15,6 +15,9 @@ import { pixelAt, TILE_PIXELS } from './tiles.ts';
  * The rows run from the top down, and each runs from the left, as those of a grid of distances do.
  */
 
+/** The name that the heights of a ground go by in the directory, beside the layers of its cover. */
+export const HEIGHTS = 'heights';
+
 /** How many squares of ground a tile is across. Each is two pixels of the tile. */
 export const SQUARES = TILE_PIXELS / 2;
 

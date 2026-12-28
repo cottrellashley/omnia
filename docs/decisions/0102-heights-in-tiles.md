@@ -7,7 +7,7 @@
 
 ## Decision
 
-**Heights are cut into the same tiles as a map.** A page `heights` holds those of one tile: 129 x 129, two pixels of the tile apart, and one more row on every side. In the directory they are a layer named `heights`, under the name of the ground. What a parent holds of a thing says at which levels they are found (`contract/outside.ts`).
+**Heights are cut into the same tiles as a map.** A page `heights` holds those of one tile: 129 x 129, two pixels of the tile apart, and one more row on every side. In the directory they are one more layer beside those of the cover, and its name is `heights`. What a parent holds of a thing says at which levels they are found (`contract/outside.ts`).
 
 **A height is a whole number of steps over the ball.** A step is 1/64 of a pixel of the level. The lowest stands in the head of the page, and each number is a count of 16 bits from there. It is written as what it differs from a guess: left, plus above, less the one between them. The low bytes come first, and then the high ones (`contract/heights.ts`).
 
@@ -25,7 +25,7 @@ A height follows from its place on the globe alone. So two tiles that meet hold 
 
 With steps of 1/8 of a pixel, a slope could change by no less than 3.6 degrees from one height to the next, and light on gentle ground would fall in bands. With 1/64 it is 0.45 degrees. 16 bits still reach four times as high as a tile is wide.
 
-A made-up city 13 km wide, with 840,000 heights that lie 15 m apart, takes 228 pages and 0.8 MB. The heaviest page has 5.2 kB. With steps of 1/8 of a pixel a page would be about half as heavy.
+A made-up city 13 km wide, with 840,000 heights that lie 15 m apart, takes 228 pages and 0.8 MB. The heaviest page has 5.2 kB. With steps of 1/8 of a pixel a page would be about half as heavy, so the finer steps cost some 1.5 kB for each tile.
 
 ## What it gives up
 
@@ -38,7 +38,7 @@ A made-up city 13 km wide, with 840,000 heights that lie 15 m apart, takes 228 p
 
 - `contract/`: the new file `heights.ts`, the page `heights` in `pages.ts` and `page-file.ts`, and `heights` in what is told of a ground from outside.
 - `cook/ground/heights.ts` cuts them, as a step that the cook remembers. How high a ground reaches is told from its relief, and holds for the curve between its heights too.
-- `cook/directory/reach.ts` finds the pages by way of the ground.
+- `cook/release.ts` puts them into the pages of the directory that speak of the cover of that ground. `cook/directory/reach.ts` finds them there, also at levels to which the cover does not go.
 
 ## How it is tested
 
