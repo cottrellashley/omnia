@@ -2,7 +2,6 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import type { AddressOf, Entries } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
 import { faultsOnWay, openedIn } from '../../contract/opened.ts';
-import type { Outside } from '../../contract/outside.ts';
 import { unpacked } from '../../contract/page-file.ts';
 import { nameAt, type PageName, tileOver } from '../../contract/pages.ts';
 import { FACES, type Tile } from '../../contract/tiles.ts';
@@ -41,9 +40,23 @@ async function turnsTo({ directory, shelf }: Cooked, chosen: Id): Promise<Map<Pa
   for (const outside of [...(entry?.way ?? []), ...(entry?.standIns ?? [])]) {
     if (outside.inside !== undefined) turns.set(outside.inside, 1);
     for (const { page } of outside.maps.flatMap(({ outlines = [] }) => outlines)) turns.set(page, 1);
-    for (const { part, tile } of pagesOfTiles(outside)) {
-      for (const { cuts } of await ask<'tiles'>({ holds: 'tiles', of: outside.id, part, tile }, 1)) {
-        heardOf.push(...cuts.flatMap((cut) => ('page' in cut ? [cut.page] : [])));
+    for (const { name: part, finest } of outside.maps) {
+      // Where no page speaks of a tile, none speaks of anything in it. A loader asks for the pages of those in view.
+      const asked = new Set<string>();
+      let pages = eachOnce(FACES.map((_, face) => tileOver({ face, level: 0, x: 0, y: 0 })));
+      while (pages.length > 0) {
+        const told: Tile[] = [];
+        for (const tile of pages) {
+          asked.add(JSON.stringify(tile));
+          for (const entry of await ask<'tiles'>({ holds: 'tiles', of: outside.id, part, tile }, 1)) {
+            heardOf.push(...entry.cuts.flatMap((cut) => ('page' in cut ? [cut.page] : [])));
+            told.push(entry.tile);
+          }
+        }
+        const below = eachOnce(told).filter(({ level }) => level < finest);
+        pages = eachOnce(below.flatMap(quartersOf).map(tileOver)).filter((page) => {
+          return !asked.has(JSON.stringify(page));
+        });
       }
     }
   }
@@ -51,20 +64,13 @@ async function turnsTo({ directory, shelf }: Cooked, chosen: Id): Promise<Map<Pa
   return turns;
 }
 
-/** The address of every page of the directory that may speak of the tiles of a thing. A loader asks for those in view. */
-function pagesOfTiles({ maps }: Outside): { part: string; tile: Tile }[] {
-  return maps.flatMap(({ name: part, finest }) => {
-    const tiles = Array.from({ length: finest + 1 }, (_, level) => {
-      const across = 2 ** level;
-      return FACES.flatMap((_, face) => {
-        return Array.from({ length: across * across }, (_, at) => {
-          return { face, level, x: at % across, y: Math.floor(at / across) };
-        });
-      });
-    }).flat();
-    const pages = new Map(tiles.map(tileOver).map((tile) => [JSON.stringify(tile), { part, tile }]));
-    return [...pages.values()];
-  });
+/** The four tiles of the next level that lie in a tile. */
+function quartersOf({ face, level, x, y }: Tile): Tile[] {
+  return [0, 1, 2, 3].map((at) => ({ face, level: level + 1, x: 2 * x + (at % 2), y: 2 * y + (at >> 1) }));
+}
+
+function eachOnce(tiles: readonly Tile[]): Tile[] {
+  return [...new Map(tiles.map((tile) => [JSON.stringify(tile), tile])).values()];
 }
 
 const CASES: readonly [string, () => World][] = [
