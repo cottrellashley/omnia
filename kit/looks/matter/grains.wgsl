@@ -206,7 +206,7 @@ fn glassy_grain(speck: Speck, edge: f32, halfway: vec3f) -> Looked {
   }
   let fine = cloudy(at, 0.11, pixel / each, 0.7);
   wash *= 1 + 0.10 * fine.x;
-  return Looked(wash, saturate(stuff.rough + 0.02 * fine.y), normalize(facing + 0.012 * fine + 0.010 * same), glow);
+  return Looked(wash, saturate(stuff.rough + 0.02 * fine.y), normalize(facing + 0.012 * fine + 0.010 * same), glow, 0);
 }
 
 fn milky_grain(speck: Speck, edge: f32, halfway: vec3f) -> Looked {
@@ -261,7 +261,7 @@ fn milky_grain(speck: Speck, edge: f32, halfway: vec3f) -> Looked {
   let shines = flash(steps, halfway, 90.0) + 0.6 * flash(ways[2], halfway, 90.0);
   wash += vec3f(0.95, 0.93, 0.88) * shines * (0.30 + 0.25 * cloud.x + 0.2 * plates);
 
-  var out = Looked(wash, saturate(stuff.rough + 0.05 * grit.z), facing, 0);
+  var out = Looked(wash, saturate(stuff.rough + 0.05 * grit.z), facing, 0, 0);
   out.facing = normalize(facing + 0.016 * grit + 0.012 * same);
   return out;
 }
@@ -297,7 +297,7 @@ fn flaky_grain(speck: Speck, edge: f32, halfway: vec3f) -> Looked {
   // At a thin rim light comes through it, and is brown.
   wash += bronze * (0.016 * (1 - smoothstep(0.0, 0.05, edge)) + 0.035 * saturate(tilt.y + lines) * on_edge);
   wash += bronze * shines * (0.36 + 0.16 * lines);
-  var out = Looked(max(wash, vec3f(0.002)), mix(0.14, 0.30, on_edge) + 0.04 * small.x, facing, 0);
+  var out = Looked(max(wash, vec3f(0.002)), mix(0.14, 0.30, on_edge) + 0.04 * small.x, facing, 0, 0);
   let flat = select(-sheets, sheets, dot(sheets, facing) > 0);
   out.facing = normalize(facing + 0.10 * (1 - on_edge) * flat + 0.05 * lines * ways[2] + 0.03 * small);
   return out;
