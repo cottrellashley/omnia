@@ -4,20 +4,21 @@ import { addSpan, compareDates, spanBetween, spanOf } from '../../contract/time/
 import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import { turnBy } from '../../engine/brain/hand.ts';
-import { choose, zoomTo } from '../../engine/brain/moves.ts';
+import { choose } from '../../engine/brain/moves.ts';
 import { planOf } from '../../engine/brain/plan.ts';
-import { type PlaceTakenUp, runTo } from '../../engine/brain/time.ts';
+import { goTo, type PlaceTakenUp, runTo } from '../../engine/brain/time.ts';
 import { aboutAt } from '../oracles/about.ts';
 import { placeOnGround } from '../oracles/ground.ts';
+import { dated } from '../oracles/moves.ts';
 import { frameOf, groundOf, joinOf, lengthOf } from '../oracles/pin.ts';
 import { carried, plateUnder } from '../oracles/plates.ts';
 import { toNumber } from '../oracles/precise.ts';
 import { isPole, type Side, side, wayTo } from '../oracles/sides.ts';
 import { inOne } from '../oracles/time.ts';
 import { subtract } from '../oracles/vectors.ts';
-import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
+import { materialsOf, tinyWorld, WORLDS, worldIn } from '../worlds/worlds.ts';
 import { JUMP, pixelsApart } from './apart.ts';
-import { answered, blockOf, dateTo, knownIn } from './known.ts';
+import { answered, blockOf, dateTo, knownIn, made, widthTo } from './known.ts';
 import { type Lots, lotsOf, WINDOW } from './views.ts';
 
 /*
@@ -96,7 +97,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       const rock = carried(world, body, place, plate, view.date, 'back');
       let now = view;
       for (let pictures = 1; pictures <= 300; pictures *= 3) {
-        now = answered(known, world, runTo(known, now, { from: now.date, pictures, aSecond: 60 }));
+        now = answered(known, world, made(runTo(known, now, { from: now.date, pictures, aSecond: 60 })));
         if (frameOf(world, now) !== 'ground') break;
         const under = side(planOf(known, now, WINDOW).eye?.from ?? [0, 0]);
         const expected = carried(world, body, rock, plate, now.date);
@@ -146,14 +147,14 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       let [soon, late] = [view, view];
       let question: PlaceTakenUp | undefined;
       for (let picture = 0; picture < 100; picture += 1) {
-        const run = (now: View) => runTo(known, now, { from: now.date, pictures: 1, aSecond: 60 });
+        const run = (now: View) => made(runTo(known, now, { from: now.date, pictures: 1, aSecond: 60 }));
         soon = answered(known, world, run(soon));
         const moved = run(late);
         [late, question] = [moved.view, moved.takenUp ?? question];
         // A zoom in between changes nothing of it, as long as it does not go over the join.
         const width = late.width * 2 ** lots.between(-0.3, 0.3);
         if (!lots.isSo(10) || frameOf(world, { ...late, width }) !== frameOf(world, late)) continue;
-        [soon, late] = [soon, late].map((now) => zoomTo(known, now, width)) as [View, View];
+        [soon, late] = [soon, late].map((now) => widthTo(known, now, width)) as [View, View];
         count.zoomed += 1;
       }
       const then = question ? answered(known, world, { view: late, takenUp: question }) : late;
@@ -164,17 +165,44 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     for (const [kind, times] of Object.entries(count)) expect(times, kind).toBeGreaterThan(20);
   });
 
+  test('so does one that comes after the date has gone somewhere and back, over the start or the end of the ground as well', () => {
+    const lots = lotsOf(world, 67n);
+    const count = { asked: 0, 'over an end': 0 };
+    for (let at = 0; at < 1200; at += 1) {
+      const view = overGround(lots);
+      const first = made(goTo(known, view, lots.date(view.chosen)));
+      if (!first.takenUp) continue;
+      // The oracle knows at once which plate lies under the place.
+      const there = dated(world, view, first.view.date);
+      expect(pixelsApart(world, answered(known, world, first), there), JSON.stringify(view)).toBeLessThan(
+        JUMP,
+      );
+      const back = made(goTo(known, first.view, view.date)).view;
+      const soon = dated(world, there, view.date);
+      const words = JSON.stringify([view, first.view.date]);
+      const late = answered(known, world, first, back);
+      expect(late.pin, words).toEqual(soon.pin);
+      expect(pixelsApart(world, late, soon), words).toBeLessThan(JUMP);
+      // It is the place that was under the eye before the date has moved at all.
+      expect(pixelsApart(world, late, view), words).toBeLessThan(JUMP);
+      count.asked += 1;
+      if (frameOf(world, first.view) === 'stars') count['over an end'] += 1;
+    }
+    for (const [kind, times] of Object.entries(count)) expect(times, kind).toBeGreaterThan(20);
+  });
+
   test('once the pin has let go of its place, an answer about that changes nothing', () => {
     const lots = lotsOf(world, 66n);
     let count = 0;
     for (let at = 0; at < 300; at += 1) {
       const view = overGround(lots);
-      const { view: now, takenUp } = runTo(known, view, { from: view.date, pictures: 30, aSecond: 60 });
+      const run = { from: view.date, pictures: 30, aSecond: 60 };
+      const { view: now, takenUp } = made(runTo(known, view, run));
       if (!takenUp || frameOf(world, now) !== 'ground') continue;
       const after = lots.oneOf([
         () => choose(known, now, lots.thing()),
         () => turnBy(known, now, WINDOW, [0.1, 0.05]),
-        () => zoomTo(known, now, 1.01 * joinOf(world, now)),
+        () => widthTo(known, now, 1.01 * joinOf(world, now)),
       ])();
       // A click on what is chosen already is none.
       if (!after || after === now) continue;
@@ -193,7 +221,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       const aSecond = lots.oneOf([24, 60, 120]);
       let now = view;
       for (let pictures = 1; pictures <= 60; pictures += 1) {
-        const moved = runTo(known, now, { from: view.date, pictures, aSecond });
+        const moved = made(runTo(known, now, { from: view.date, pictures, aSecond }));
         now = answered(known, world, moved);
         if (now.pace.days === 0) break;
       }
@@ -206,6 +234,93 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       if (!isOver) expect(inOne(now.date) - inOne(view.date)).toBe(covered);
     }
     expect(over).toBeGreaterThan(10);
+  });
+});
+
+/*
+ * A ball that does not turn, so that an eye among the stars and one over the ground stay on the same side of it. It has
+ * ground from the third day to the eleventh, and a plate that carries land over it by 10 degrees a day.
+ */
+const STILL_BALL = worldIn([
+  {
+    path: 'still.yaml',
+    text: [
+      `
+release: still
+calendar: { name: gregorian, day zero: 2000-01-01 }
+present: 2001-01-01
+ruler: { smallest: 1e-3, largest: 1e6 }
+account: made up
+first view: { chosen: block:still/ball, angles: { stars: [0, 0] }, width: 1 }
+`,
+      `
+source: block:still/source
+title: Worked by hand
+licence: made for a test
+credit: Nobody
+`,
+      `
+thing: block:still/ball
+names: [{ name: ball, language: en }]
+life: { start: 1999-01-01 00:00 }
+rank: 1
+evidence: [{ source: block:still/source, sure: made up }]
+`,
+      `
+part: body
+of: block:still/ball
+life: { start: 2000-01-03 00:00, end: 2000-01-11 00:00 }
+phases: [{ radius: 0.05, look: plain, material: rock }]
+evidence: [{ source: block:still/source, sure: made up }]
+`,
+      `
+part: map on a globe
+of: block:still/ball
+life: { start: 2000-01-03 00:00, end: 2000-01-11 00:00 }
+detail: 0.01
+plates:
+  - name: lid
+    pole: [0, 90]
+    turns: [{ date: 2000-01-03 00:00, by: 0 }, { date: 2000-01-11 00:00, by: 80 }]
+layers:
+  - name: land
+    look: plain
+    change: moves
+    keys: [{ shapes: [{ plate: lid, outline: [[-60, -40], [60, -40], [60, 60], [-60, 60]] }] }]
+evidence: [{ source: block:still/source, sure: made up }]
+`,
+    ].join('---'),
+  },
+  materialsOf('block:still/source', 'rock'),
+]);
+
+describe('a ball that does not turn, whose ground comes and goes', () => {
+  const known = knownIn(blockOf(STILL_BALL));
+  const day = (day: number) => ({ day, nanoseconds: 0 });
+  const viewOn = (date: number, angles: View['angles']): View => ({
+    ...STILL_BALL.release.firstView,
+    angles,
+    date: day(date),
+  });
+
+  test('where one move of the date brings the ground and takes it away, the stars are left where the plate has carried the eye', () => {
+    const view = viewOn(1, { stars: [10, 20] });
+    const after = dateTo(known, STILL_BALL, view, day(20));
+    expect(after.angles.stars).toEqual([expect.closeTo(90, 9), expect.closeTo(20, 9)]);
+    expect(pixelsApart(STILL_BALL, after, dated(STILL_BALL, view, day(20)))).toBeLessThan(JUMP);
+  });
+
+  test('an answer is not lost where the pair of the stars was set in the meantime', () => {
+    const view = viewOn(5, { stars: [-100, 5], ground: [10, 20] });
+    const first = made(goTo(known, view, day(20)));
+    const back = made(goTo(known, first.view, day(5))).view;
+    // The way back over the end of the ground sets the pair of the stars from the eye as it stands.
+    expect(back.angles.stars).not.toEqual(view.angles.stars);
+    const late = answered(known, STILL_BALL, first, back);
+    expect(late.pin).toEqual({ follows: 'place', rides: 'lid' });
+    const [longitude, latitude] =
+      planOf(known, dateTo(known, STILL_BALL, late, day(9)), WINDOW).eye?.from ?? [];
+    expect([longitude, latitude]).toEqual([expect.closeTo(50, 9), expect.closeTo(20, 9)]);
   });
 });
 

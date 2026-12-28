@@ -74,6 +74,7 @@ function knownRenamed(known: Known): Known {
     release: renamed(known.release),
     thing: (id) => answer(known.thing(old(id) as Id)),
     outside: (id) => answer(known.outside(old(id) as Id)),
+    outsideFrom: (id) => answer(known.outsideFrom(old(id) as Id)),
     children: (inside) => answer(known.children(inside)),
     tiles: (of, map, over) => answer(known.tiles(old(of) as Id, old(map), over)),
     isHeld: known.isHeld,
@@ -134,7 +135,7 @@ function randomMove(lots: Lots, { chosen, width }: View): Move {
     (known, view, nameOf) => choose(known, view, nameOf(id, 'id')),
     (known, view) => zoomTo(known, view, wide),
     (known, view) => turnBy(known, view, WINDOW, hand),
-    (known, view) => goTo(known, view, date).view,
+    (known, view) => goTo(known, view, date)?.view,
   ]);
 }
 

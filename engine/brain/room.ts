@@ -14,13 +14,23 @@ export function tableOf(count: number): Table {
     return slot;
   }
 
+  /** Whether a page needs nobody else to go out: it has a slot, or one is free. */
+  function hasRoomFor(page: string): boolean {
+    return slots.has(page) || slots.size < count;
+  }
+
+  /** The oldest page and its slot, where it may go out. */
+  function oldest(): readonly [page: string, slot: number] | undefined {
+    const [first] = slots;
+    return first && !inUse.has(first[0]) ? first : undefined;
+  }
+
   /** A slot that is free, or that of the oldest page, which goes out. */
   function freed(): number | undefined {
     if (slots.size < count) return slots.size;
-    const [oldest] = slots;
-    if (!oldest || inUse.has(oldest[0])) return undefined;
-    slots.delete(oldest[0]);
-    return oldest[1];
+    const [page, slot] = oldest() ?? [];
+    if (page !== undefined) slots.delete(page);
+    return slot;
   }
 
   return {
@@ -36,5 +46,7 @@ export function tableOf(count: number): Table {
       const slot = slots.get(page) ?? freed();
       return slot === undefined ? undefined : use(page, slot);
     },
+    hasPlaceFor: (page) => hasRoomFor(page) || oldest() !== undefined,
+    wouldGoOut: (page) => (hasRoomFor(page) ? undefined : oldest()?.[0]),
   };
 }
