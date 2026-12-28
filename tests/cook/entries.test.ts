@@ -9,6 +9,8 @@ import { type PagesByDate, pagesByDate } from '../../cook/map/by-date.ts';
 import type { DrawnKey } from '../../cook/map/drawing.ts';
 import { type DrawnLayer, eachOnce, tilePages, wordOf } from '../../cook/map/entries.ts';
 import { levelsInTime } from '../../cook/map/keys.ts';
+import { isNamed } from '../../engine/brain/named.ts';
+import type { Known } from '../../engine/plan/known.ts';
 import { randomWholes } from '../random.ts';
 import type { Random } from './shapes.ts';
 
@@ -248,6 +250,40 @@ describe('the pages of the directory for the tiles of a map', () => {
       }
     });
   });
+
+  test.each([30_000, 60_000, 10 ** 9])(
+    'say of each of the others whether it is there, %i bytes in each',
+    (most) => {
+      const { pages, pieces } = pagesByDate(levels, START, most);
+      const map = { name: 'map', finest: FINEST, ...(pieces && { pieces }) };
+      const word = (over: Tile, piece = 0) => `${wordOf(over)} ${piece}`;
+      const held = new Map(pages.map(({ over, piece, entries }) => [word(over, piece), entries]));
+      const known = {
+        outside: () => ({ maps: [map] }),
+        tiles: (_of: string, _map: string, over: Tile, piece?: number) => held.get(word(over, piece)),
+      } as unknown as Known;
+      const count = { there: 0, 'not there': 0 };
+      for (let level = 0; level < FINEST; level += 1) {
+        for (const tile of [2, 3, 5].flatMap((face) => tilesOf(face, level))) {
+          for (const { piece } of piecesOver(map, tile)) {
+            const isThere = held.has(word(tile, piece));
+            const dated = piece !== undefined && { piece };
+            const address = {
+              release: 'a',
+              holds: 'tiles',
+              of: 'block:a',
+              part: 'map',
+              tile,
+              ...dated,
+            } as const;
+            expect(isNamed(known, address), word(tile, piece)).toBe(isThere);
+            count[isThere ? 'there' : 'not there'] += 1;
+          }
+        }
+      }
+      expect(Math.min(...Object.values(count))).toBeGreaterThan(20);
+    },
+  );
 
   test('are not cut by date where each has room for all of them', () => {
     expect(pagesByDate(levels, START)).toEqual({ pages });

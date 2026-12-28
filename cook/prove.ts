@@ -4,6 +4,7 @@ import type { World } from '../contract/world.ts';
 import limits from '../limits/limits.json' with { type: 'json' };
 import { type Block, blockOf } from './block.ts';
 import { holesInCover, piecesTold } from './cover/proof.ts';
+import { waysUntold } from './directory/materials.ts';
 import { requestsTo } from './directory/reach.ts';
 import { type Directory, directoryOn } from './directory/reader.ts';
 import { tilePagesOf } from './directory/tiles.ts';
@@ -18,14 +19,16 @@ import { bytesInWords, datesInWords, widthsInWords } from './words.ts';
 
 /**
  * Proves a cooked release from its directory, and answers with all that is wrong with it, in words. With no answer, it
- * is proved that there is something true to show on every date and at every width, that every page is found with few
- * enough requests, that a globe seen from afar has a look on every date, and that no tile is too heavy for the line.
+ * is proved that there is something true to show on every date and at every width, that every way down into matter is
+ * told in full, that every page is found with few enough requests, that a globe seen from afar has a look on every date,
+ * and that no tile is too heavy for the line.
  */
 export async function faultsIn(world: World, shelf: Shelf, stands: Stands = standsOn): Promise<string[]> {
   const block = blockOf(world);
   const directory = directoryOn(shelf, world.release.name);
   return [
     ...(await holesInWords(block, directory)),
+    ...(await waysUntold(block, directory)),
     ...(await outOfReach(block, directory, shelf, stands)),
     ...(await tooHeavy(block, directory)),
   ];
@@ -61,7 +64,7 @@ async function outOfReach(
     unordered.push(...looksOutOfOrder(children, maps));
     return children;
   };
-  const requests = await requestsTo(directory, block.things, inside, (of, lives) => {
+  const requests = await requestsTo(directory, block, inside, (of, lives) => {
     return firstTiles(block, stands, of, lives);
   });
   const late = [...requests].filter(([, after]) => after > MOST_REQUESTS);

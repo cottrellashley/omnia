@@ -108,4 +108,15 @@ export class WeighedPool<Page> {
     if (out) this.#pages.set(key, page);
     return out ?? [];
   }
+
+  /** All that are held. */
+  get all(): Iterable<readonly [key: string, page: Page]> {
+    return this.#pages;
+  }
+
+  /** Lets go of a page before its time. */
+  drop(key: string): void {
+    this.#table.drop(key);
+    this.#pages.delete(key);
+  }
 }

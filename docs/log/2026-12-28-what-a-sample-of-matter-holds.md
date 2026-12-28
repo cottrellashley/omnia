@@ -1,0 +1,5 @@
+# What a sample of matter holds
+
+The second part of [change 0016](../changes/0016-into-matter.md), on 28 December 2026.
+
+A recipe can now tell what is in a sample of matter: balls, rods, solids with flat sides, threads, clouds of dots and blocks of grains, how many copies of them there are and where, and how they move on the beat. `npm run cook` turns that into a page of a few kilobytes that the chip can read as it is. The directory has a page for each material, which names every step of the way down at once and says how the material looks from outside, so a wall and the sample that opens in it can agree. A release can share recipes with others through `with:`. The cook proves for each date down to which width there is something to see. The names of all this for other parts of the engine are in `contract/way-down.ts`. Nothing draws a sample yet, and no world has one. Both come next, with the brick of a New York wall first. The decision note is [D-0113](../decisions/0113-what-a-specimen-holds.md).

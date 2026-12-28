@@ -7,7 +7,7 @@
 
 ## Decision
 
-**Vercel publishes the pages of this repository, from `main`.** Each merge into `main` builds them with `npm run build`, and puts them at one link that anybody can open: https://omnia-zeta-six.vercel.app/rig/. The address of the site itself sends a visitor on to the rig for now. The plain page lies beside it at https://omnia-zeta-six.vercel.app/omnia/, with both tiny worlds, which the build cooks ([D-0054](0054-the-engine-is-joined.md)). There is one project there, named `omnia`. What is set in it and not in the repository is this: the public link opens for anybody and the copies for pull requests do not, a build is told the commit that it builds, and the host adds no toolbar of its own to a page.
+**Vercel publishes the pages of this repository, from `main`.** Each merge into `main` builds them with `npm run build`, and puts them at one link that anybody can open: https://omnia-zeta-six.vercel.app/rig/. The address of the site itself sends a visitor on to the rig for now. The plain page lies beside it at https://omnia-zeta-six.vercel.app/omnia/, with the worlds that it can open, which the build cooks ([D-0054](0054-the-engine-is-joined.md)). There is one project there, named `omnia`. What is set in it and not in the repository is this: the public link opens for anybody and the copies for pull requests do not, a build is told the commit that it builds, and the host adds no toolbar of its own to a page.
 
 **`vercel.json` says how the pages are built and served.** The tests build the same pages and serve them on this machine by the same file, so what is tested is what is published.
 
@@ -20,7 +20,7 @@
 
 **A pull request gets a copy of the pages of its own,** which only members of the project can open. The public link shows `main` alone.
 
-**The pages are looked at where they are published.** After each merge into `main` the workflow `published` waits until the link in [measurements/README.md](../measurements/README.md) gives the engine that was just merged. Then it opens the pages there as anybody can, moves about in both tiny worlds, and runs the rig to its end on a software chip. It turns red where the pages do not come within five minutes, or the rig does not come to its end.
+**The pages are looked at where they are published.** After each merge into `main` the workflow `published` waits until the link in [measurements/README.md](../measurements/README.md) gives the engine that was just merged. Then it opens the pages there as anybody can, moves about in both tiny worlds, opens the world that comes first, and runs the rig to its end on a software chip. It turns red where the pages do not come within five minutes, or the rig does not come to its end.
 
 **The page carries the commit it was built from.** The file of numbers names it, so it is known which engine ran.
 
@@ -48,7 +48,8 @@
 ## How it is tested
 
 - `tests/rig/site.test.ts` holds how the pages are served and named. A rule of `vercel.json` that the test cannot read is refused, and never passed over.
-- `tests/omnia/site.chip.test.ts` opens the plain page as it is built, in both worlds.
+- `tests/omnia/site.chip.test.ts` opens the plain page as it is built, in both tiny worlds, and without the name of a world.
+- `tests/cook/offered.test.ts` cooks every world of the block, before a pull request can go in. It also builds a site from worlds of which one is missing, one is at fault, and one has another name than its folder.
 - `tests/rig/rig.chip.test.ts` opens the built pages and sees the two headers, the fine clock, that nothing is kept, and the way on from the first address.
 - It also takes the files of the rig away from the host once a run has begun. The run has to come to its end, ask for none of them, and refuse the first pictures of a newer version.
 - The same tests run at the public link, in the workflow `published`.
