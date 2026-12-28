@@ -20,10 +20,17 @@ import { stretchesOf } from './patches.ts';
  * a stretch of a line with all who stand or go along it. The visitor's machine works out each of them from there.
  */
 
-/** Trees that stand in one square of the ground so many metres wide are one stay. */
-const SQUARE = 64;
+/** Trees of about one height that stand in one square of the ground, so many metres wide, are one stay. */
+const SQUARE = 128;
+/** Those higher than this in metres are apart from the lower ones. So a picture from afar need not load the low ones. */
+const HIGHER = [8, 16] as const;
 /** Of a square, first come the trees in its lowest strip, which is so many metres wide. So one is near the next. */
-const STRIP = 8;
+const STRIP = 16;
+/**
+ * A tree counts for so many times its size. It is a dark dab on light ground, so it is seen from further off than a wall
+ * that is as high.
+ */
+const COUNTS = 1.6;
 
 /**
  * A stretch is about so many times as long as one of those that go there, and so many metres long at least and at most. So
@@ -79,11 +86,16 @@ function crowdsOf(lying: Lying): readonly Stay[] {
 
 type Some = Pick<Stay, 'way' | 'facing' | 'height' | 'size' | 'reach' | 'shape'>;
 
-/** Trees, those of each square of the ground together. */
+/** Trees, those of about one height in each square of the ground together. */
 function grovesOf(lying: Lying, trees: readonly Stood[]): Some[] {
   const squares = new Map<string, Stood[]>();
   for (const tree of trees) {
-    const square = [tree[0], tree[1]].map((metres) => Math.floor(metres / SQUARE)).join();
+    const [east, north, high] = tree;
+    const square = [
+      Math.floor(east / SQUARE),
+      Math.floor(north / SQUARE),
+      HIGHER.filter((height) => high >= height).length,
+    ].join();
     const others = squares.get(square);
     if (others) others.push(tree);
     else squares.set(square, [tree]);
@@ -107,7 +119,7 @@ function groveOf(lying: Lying, trees: readonly Stood[]): Some {
     const at: Offset = [east, north];
     const up = lying.heightAt(at) - height;
     const [far, top] = [lengthOf([middle, at]) + wide / 2, Math.abs(up) + high];
-    size = Math.max(size, high, wide);
+    size = Math.max(size, COUNTS * high, COUNTS * wide);
     reach = Math.max(reach, Math.sqrt(far * far + top * top));
     return { at, up, high, wide };
   });

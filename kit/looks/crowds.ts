@@ -30,7 +30,7 @@ export const CROWDS = [
   { name: 'barge', shows: 'flat boats with a load', measures: [76, 16, 4.6] },
   { name: 'yacht', shows: 'motor boats', measures: [15, 4.3, 3.1] },
   { name: 'sail', shows: 'sailing boats', measures: [11, 3.3, 14], counts: 11 },
-  { name: 'person', shows: 'people on foot', measures: [0.5, 0.6, 1.75] },
+  { name: 'person', shows: 'people on foot', measures: [0.5, 0.6, 1.75], counts: 1 },
 ] as const satisfies readonly SortOfCrowd[];
 
 export type NameOfCrowd = (typeof CROWDS)[number]['name'];

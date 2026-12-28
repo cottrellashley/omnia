@@ -21,12 +21,19 @@ export function pushSigned(bytes: number[], number: number): void {
 export function wholeAt(bytes: Uint8Array, at: number): readonly [number: number, next: number] {
   let [sum, worth, here] = [0, 1, at];
   for (;;) {
-    const next = bytes[here] as number;
+    const next = byteAt(bytes, here);
     here += 1;
     if (next < 128) return [sum + next * worth, here];
     sum += (next - 128) * worth;
     worth *= 128;
   }
+}
+
+/** A byte of a page. Where a page ends too early, reading on would find nothing for ever, so it is refused. */
+function byteAt(bytes: Uint8Array, at: number): number {
+  const byte = bytes[at];
+  if (byte === undefined) throw new Error('A shape goes on beyond the end of its page.');
+  return byte;
 }
 
 /** Reads numbers one after the other. */
@@ -40,7 +47,7 @@ export class Wholes {
   }
 
   byte(): number {
-    const byte = this.#bytes[this.#at] as number;
+    const byte = byteAt(this.#bytes, this.#at);
     this.#at += 1;
     return byte;
   }
