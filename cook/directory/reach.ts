@@ -39,8 +39,8 @@ export async function requestsTo(
     const [entry] = await reachAt({ holds: 'thing', of }, 0);
     for (const outside of [...(entry?.way ?? []), ...(entry?.standIns ?? [])]) {
       if (outside.inside !== undefined) reach(outside.inside, 1);
-      for (const { name, finest, outlines } of outside.maps) {
-        if (outlines !== undefined) reach(outlines, 1);
+      for (const { name, finest, outlines = [] } of outside.maps) {
+        for (const { page } of outlines) reach(page, 1);
         const word = JSON.stringify([outside.id, name]);
         if (maps.has(word)) continue;
         maps.add(word);

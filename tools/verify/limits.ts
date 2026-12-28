@@ -116,6 +116,7 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
       },
     ],
     'The first page of a thing just chosen': ['line.firstPage', { '# KiB or less': 'atMostKiB' }],
+    'A page with the outlines of a map': ['line.outlines', { '# KiB or less': 'atMostKiB' }],
     'Requests in a row to reach any page': [
       'line.requests',
       { '# from the root': 'fromTheRoot', '# for the first page': 'forTheFirstPage' },

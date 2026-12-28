@@ -1,24 +1,32 @@
-import { describe, expect, test } from 'vitest';
+import { beforeAll, describe, expect, test } from 'vitest';
 import { directionOf } from '../../contract/directions.ts';
 import type { Id } from '../../contract/names.ts';
+import { type OutlinesLink, pageOfOutlinesAt } from '../../contract/outlines.ts';
 import type { MapOutside } from '../../contract/outside.ts';
-import type { MapOnGlobe } from '../../contract/parts.ts';
+import type { MapKey, MapLayer, MapShape } from '../../contract/parts.ts';
 import type { Pair } from '../../contract/places.ts';
 import { timesRound } from '../../contract/shapes.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
+import type { DateWithDoubt } from '../../contract/time/given.ts';
 import type { World } from '../../contract/world.ts';
+import { CannotCook } from '../../cook/cannot.ts';
+import { holesInCover } from '../../cook/cover/proof.ts';
+import { directoryOn } from '../../cook/directory/reader.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
 import { isDuring } from '../oracles/exists.ts';
 import { carried, plateUnder } from '../oracles/plates.ts';
 import { inDegrees, type Side, side } from '../oracles/sides.ts';
+import { dateIn, inOne } from '../oracles/time.ts';
 import { randomWholes } from '../random.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
-import { type Cooked, coarser, cooked, entriesAt, smallWorld } from './cooked.ts';
+import { type Cooked, coarser, cooked, entriesAt, smallWorld, withPage } from './cooked.ts';
 import { opened } from './loader.ts';
 import { randomDate, randomSide } from './places.ts';
+import { type Random, randomOutline } from './shapes.ts';
 import { type Sheet, sheetsIn } from './truth.ts';
 
 /*
- * The outlines of a map, whole, on a page of their own. The place under the eye takes up the plate that lies under it
+ * The outlines of a map, whole, on pages of their own. The place under the eye takes up the plate that lies under it
  * (decision note D-0047), and no tile can say which that is.
  */
 
@@ -35,9 +43,10 @@ async function mapsOf({ directory }: Cooked, of: Id): Promise<readonly MapOutsid
 async function plateFrom(whole: Cooked, body: Id, place: Side, date: ExactDate): Promise<string | undefined> {
   const { world, block, shelf } = whole;
   for (const map of (await mapsOf(whole, body)).toReversed()) {
-    if (map.outlines === undefined || !isDuring(map.life ?? block.thing(body).life, date)) continue;
-    const page = await opened(shelf, map.outlines);
-    if (!('layers' in page)) throw new Error(`Page ${map.outlines} holds no outlines.`);
+    const name = pageOfOutlinesAt(map, date);
+    if (name === undefined || !isDuring(map.life ?? block.thing(body).life, date)) continue;
+    const page = await opened(shelf, name);
+    if (!('layers' in page)) throw new Error(`Page ${name} holds no outlines.`);
     for (const { keys } of page.layers.toReversed()) {
       const { shapes = [] } = keys.findLast(({ from }) => compareDates(from, date) <= 0) ?? {};
       const there = shapes.find(({ outline, plate }) => {
@@ -71,10 +80,28 @@ describe.each(WORLDS)('in world %s', (name) => {
   });
 });
 
-/** The small world with land on two rafts. Each of the two lies over the other in one corner, and neither turns yet. */
-function rafts(layer: Partial<MapOnGlobe['layers'][number]> = {}): World {
+/** The small world with other layers on its globe, and with two plates that do not turn yet. */
+function onPlates(...layers: MapLayer[]): World {
   const world = smallWorld();
-  const start = { date: { day: -1000, nanoseconds: 0 }, doubt: { days: 0, nanoseconds: 0 } };
+  const plates = ['one', 'other'].map((name) => ({
+    name,
+    pole: [0, 90] as const,
+    turns: [{ date: onDay(-1000), by: 0 }],
+  }));
+  const parts = world.parts.map((part) => {
+    return part.kind === 'map on a globe' ? { ...part, detail: 5e4, plates, layers } : part;
+  });
+  return { ...world, parts };
+}
+
+function onDay(day: number): DateWithDoubt {
+  return { date: { day, nanoseconds: 0 }, doubt: { days: 0, nanoseconds: 0 } };
+}
+
+const LAND = { name: 'land', look: 'land', shown: 'always', change: 'moves' } as const;
+
+/** Land on two rafts. Each of the two lies over the other in one corner. */
+function rafts(layer: Partial<MapLayer> = {}): World {
   const square = (plate: string, [west, south]: Pair) => {
     const [east, north] = [west + 20, south + 20];
     return {
@@ -88,18 +115,8 @@ function rafts(layer: Partial<MapOnGlobe['layers'][number]> = {}): World {
     };
   };
   const [one, other] = [square('one', [0, 0]), square('other', [10, 10])];
-  const keys = [{ shapes: [one, other] }, { date: start, shapes: [other, one] }];
-  const parts = world.parts.map((part) => {
-    if (part.kind !== 'map on a globe') return part;
-    const plates = ['one', 'other'].map((name) => ({
-      name,
-      pole: [0, 90] as const,
-      turns: [{ date: start, by: 0 }],
-    }));
-    const land = { name: 'land', look: 'land', shown: 'always', change: 'moves', keys } as const;
-    return { ...part, detail: 5e4, plates, layers: [{ ...land, ...layer }] };
-  });
-  return { ...world, parts };
+  const keys = [{ shapes: [one, other] }, { date: onDay(-1000), shapes: [other, one] }];
+  return onPlates({ ...LAND, keys, ...layer });
 }
 
 const GLOBE = 'block:small/globe';
@@ -117,6 +134,118 @@ test('of two outlines that lie over each other the first counts, which no tile c
   expect([await plateOn(-1001), await plateOn(-1000)]).toEqual(['one', 'other']);
   expect([await plateOn(0, side([5, 5])), await plateOn(0, side([25, 25]))]).toEqual(['one', 'other']);
   expect(await plateOn(0, side([5, 25]))).toBeUndefined();
+});
+
+/** A coast on the plate "one" with so many corners. Each takes about 38 bytes in a page before it is packed. */
+function coast(random: Random, corners: number): MapShape {
+  return { plate: 'one', outline: randomOutline(random, [0, 0], 30, corners) };
+}
+
+describe('the pages of outlines are cut by dates', () => {
+  const random = randomWholes(83n);
+  // The land has a new coast every 1,000 days, and the reefs lie as they are for most of that time.
+  const land = Array.from({ length: 9 }, (_, at) => ({
+    ...(at > 0 && { date: onDay(1000 * at - 9500) }),
+    shapes: [coast(random, 1500)],
+  }));
+  const reefs = [{ shapes: [coast(random, 30)] }, { date: onDay(-4200), shapes: [coast(random, 40)] }];
+  const layers: MapLayer[] = [
+    { ...LAND, keys: land },
+    { ...LAND, name: 'reefs', keys: reefs },
+  ];
+  let whole: Cooked;
+  let map: MapOutside;
+  beforeAll(async () => {
+    whole = await cooked(onPlates(...layers));
+    [map] = (await mapsOf(whole, GLOBE)) as [MapOutside];
+  });
+
+  test('none is larger than its limit, and the first starts with the map', () => {
+    const { outlines = [] } = map;
+    expect(outlines.length).toBeGreaterThan(3);
+    expect(outlines.length).toBeLessThan(land.length);
+    expect(outlines[0]?.from).toEqual(whole.block.thing(GLOBE).life.start.date);
+    const weights = outlines.map(({ page }) => whole.shelf.bytes(page));
+    expect(Math.max(...weights)).toBeLessThanOrEqual(limits.line.outlines.atMostKiB * 1024);
+  });
+
+  test('at every date the page for it holds what each layer shows then', async () => {
+    const dates = layers.flatMap(({ keys }) => keys.flatMap(({ date }) => (date ? [date.date] : [])));
+    const start = whole.block.thing(GLOBE).life.start.date;
+    for (const date of [start, ...dates.flatMap((date) => [dateIn(inOne(date) - 1n), date])]) {
+      const page = await opened(whole.shelf, pageOfOutlinesAt(map, date) ?? 'none');
+      if (!('layers' in page)) throw new Error('This page holds no outlines.');
+      const [found, true_] = [
+        page.layers.map(({ layer, keys }) => [layer, keys.findLast(isUpTo(date))?.shapes]),
+        layers.map(({ name, keys }) => [name, keys.findLast((key) => isUpTo(date)(startOf(key)))?.shapes]),
+      ];
+      expect(found, `on day ${date.day}`).toEqual(true_);
+    }
+    function startOf({ date }: MapKey) {
+      return { from: date?.date ?? start };
+    }
+  });
+
+  test('the proof finds a page that is not named, and one that is to serve from another date', async () => {
+    const { block, directory } = whole;
+    const [entry] = await entriesAt(directory, { holds: 'thing', of: GLOBE });
+    const saidWith = async (outlines: readonly OutlinesLink[]) => {
+      const way = (entry?.way ?? []).map((outside) => {
+        return outside.id === GLOBE ? { ...outside, maps: [{ ...map, outlines }] } : outside;
+      });
+      const address = { holds: 'thing', of: GLOBE, release: directory.release } as const;
+      const shelf = await withPage(whole, { address, entries: [{ way, standIns: entry?.standIns ?? [] }] });
+      return (await holesInCover(block, directoryOn(shelf, directory.release))).map(({ said }) => said);
+    };
+    const links = map.outlines ?? [];
+    const [first, second] = links as [OutlinesLink, OutlinesLink];
+    const late = { ...second, from: dateIn(inOne(second.from) + 1n) };
+    expect(await saidWith(links)).toEqual([]);
+    const isOther = [`Its page does not hold "${GLOBE}" as the recipe of that has it.`];
+    expect(await saidWith([first, ...links.slice(2)])).toEqual(isOther);
+    expect(await saidWith(links.slice(0, -1))).toEqual(isOther);
+    expect(await saidWith([first, late, ...links.slice(2)])).toEqual(isOther);
+  });
+});
+
+const isUpTo = (date: ExactDate) => {
+  return ({ from }: { readonly from: ExactDate }) => compareDates(from, date) <= 0;
+};
+
+test('light outlines lie in one page, however many keys they have', async () => {
+  const random = randomWholes(89n);
+  const keys = Array.from({ length: 40 }, (_, at) => ({
+    ...(at > 0 && { date: onDay(100 * at - 9500) }),
+    shapes: [coast(random, 20)],
+  }));
+  const [map] = await mapsOf(await cooked(onPlates({ ...LAND, keys })), GLOBE);
+  expect(map?.outlines).toHaveLength(1);
+});
+
+test('outlines that are too heavy at one date are refused, with the date and what each layer weighs', async () => {
+  const random = randomWholes(97n);
+  const light = { shapes: [coast(random, 30)] };
+  const heavy = { date: onDay(-4200), shapes: [coast(random, 8000)] };
+  const world = onPlates(
+    { ...LAND, name: 'reefs', keys: [light] },
+    { ...LAND, keys: [light, heavy, { ...light, date: onDay(-4000) }] },
+  );
+  const said = await cooked(world).then(
+    () => [],
+    (error: Error) => {
+      expect(error).toBeInstanceOf(CannotCook);
+      return error.message.split('\n');
+    },
+  );
+  expect(said[0]).toMatch(
+    /^The outlines of the map "ground" of "block:small\/globe" take \d+\.\d KiB on 1988-07-02 00:00:00, and one page of them may take no more than 128 KiB\.$/,
+  );
+  expect(said.slice(2, -1).map((line) => line.replace(/^ +[\d.]+ KiB {2}/, ''))).toEqual([
+    '"land"',
+    '"reefs"',
+  ]);
+  // Nothing is wrong on any other date.
+  expect(said.join('\n')).not.toContain('\n\n');
 });
 
 test.each<[why: string, layer: Parameters<typeof rafts>[0]]>([
