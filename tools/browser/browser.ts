@@ -15,12 +15,10 @@ export const FLAGS = [
   '--use-angle=swiftshader',
 ];
 
-/** The size of a window in pixels of the page. */
+/** The size of a window in pixels. */
 export interface Window {
   readonly width: number;
   readonly height: number;
-  /** How many pixels of the screen lie along one of the page. With fewer, a software chip is done with a picture sooner. */
-  readonly ratio?: number;
 }
 
 export interface OpenPage {
@@ -74,8 +72,8 @@ export async function startBrowser(pages: string): Promise<PinnedBrowser> {
 }
 
 function pagesOf(browser: Browser, address: string): PinnedBrowser['open'] {
-  return async (path, { ratio = 1, ...viewport }, first) => {
-    const page = await browser.newPage({ viewport, deviceScaleFactor: ratio });
+  return async (path, window, first) => {
+    const page = await browser.newPage({ viewport: window, deviceScaleFactor: 1 });
     const faults: string[] = [];
     page.on('pageerror', (error) => faults.push(error.stack ?? error.message));
     page.on('console', (message) => {

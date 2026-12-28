@@ -279,22 +279,53 @@ function atHourOf(known: Known, stand: Stand, near: ExactDate): ExactDate {
     return longitudeOf(groundAxes(body, fixed[depth] as Fixed, at), lamp);
   };
   const wanted = lampAt(rounds, rounds.hour.lamp) + toItsHour(stand);
-  let date = near;
-  // The lamp does not go over the ground quite evenly, so each step comes closer.
+  const toGoAt = (date: ExactDate) => asLongitude(wanted - lampAt(atRest(date)));
+  /** How far the lamp goes over the ground at a date, while that turns by one degree. */
+  const goesAt = (date: ExactDate) => asLongitude(toGoAt(date) - toGoAt(goneOn(round, date, 1)));
+  const lands = closest({ from: near, toGoAt, goesAt, round });
+  // Where the same side always faces the lamp, there is no hour to wait for.
+  if (!lands) return near;
+  const date = inRelease(known, lands, timeOf(round, lands, 360 / Math.abs(goesAt(lands))));
+  return date === lands ? date : (closest({ from: date, toGoAt, goesAt, round }) ?? near);
+}
+
+/** A lamp that goes over a ground, and the place that it is to come to. */
+interface Coming {
+  readonly from: ExactDate;
+  /** How many degrees it still has to go at a date, on or back. */
+  readonly toGoAt: (date: ExactDate) => number;
+  readonly goesAt: (date: ExactDate) => number;
+  /** What brings the lamp round. Each step is told in degrees of it. */
+  readonly round: Orbit | Turn;
+}
+
+/**
+ * The date at which the lamp has come there, step by step. On a stretched orbit it hurries on one side and lingers on the
+ * other. So no step is a long one, and none is taken that does not bring it closer. If one were, it could end some rounds
+ * further on.
+ */
+function closest({ from, toGoAt, goesAt, round }: Coming): ExactDate | undefined {
+  let [date, toGo] = [from, toGoAt(from)];
   for (let step = 0; step < STEPS; step += 1) {
-    const [now, next] = [date, goneOn(round, date, 1)].map((at) => lampAt(atRest(at))) as [number, number];
-    const goes = asLongitude(next - now);
-    // Where the same side always faces the lamp, there is no hour to wait for.
-    if (Math.abs(goes) < ALMOST_STILL) return near;
-    const toGo = asLongitude(wanted - now) / goes;
-    if (step === 0)
-      date = inRelease(known, goneOn(round, date, toGo), timeOf(round, date, 360 / Math.abs(goes)));
-    else date = goneOn(round, date, toGo);
+    const goes = goesAt(date);
+    if (Math.abs(goes) < ALMOST_STILL) return undefined;
+    let by = Math.min(LONGEST_STEP, Math.max(-LONGEST_STEP, toGo / goes));
+    let [next, still] = [date, toGo];
+    do {
+      next = goneOn(round, date, by);
+      still = toGoAt(next);
+      by /= 2;
+    } while (Math.abs(still) >= Math.abs(toGo) && Math.abs(by) > NO_STEP);
+    if (Math.abs(still) >= Math.abs(toGo)) return date;
+    [date, toGo] = [next, still];
   }
   return date;
 }
 
-const STEPS = 4;
+const STEPS = 16;
+
+/** No step is longer than so many degrees, and one that is shorter than the other number is none. */
+const [LONGEST_STEP, NO_STEP] = [60, 1e-9];
 
 /** The lamp goes over the ground by less than this while that turns by one degree, where the two go together. */
 const ALMOST_STILL = 1e-4;

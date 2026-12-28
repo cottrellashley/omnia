@@ -19,12 +19,12 @@ import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
  */
 
 const REPOSITORY = resolve(import.meta.dirname, '../..');
-/** Nobody looks at the pictures here, and the software chip draws one for each step of a glide. So they have few pixels. */
-const WINDOW = { width: 800, height: 600, ratio: 0.5 };
+const WINDOW = { width: 800, height: 600 };
 /** What the oracles take the window for. */
 const SIZE = { across: WINDOW.width, down: WINDOW.height };
 const PICTURE = { ...SIZE, quality: { ...SIZE, pictures: 60 }, beat: 0 };
-const PATIENCE = 20_000;
+/** A glide is many pictures long, and a software chip can take seconds for each of them. */
+const PATIENCE = 45_000;
 /** A software chip builds every shader of the engine before the first picture, and that takes it many seconds. */
 const PATIENCE_AT_FIRST = 60_000;
 /** What the browser says by itself where the host has no such page. Some tiles have none, and that is an answer. */

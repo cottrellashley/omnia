@@ -127,7 +127,8 @@ test('a picture comes in over an older map without a step, and hides it in the e
   const half = await drawnOn(dateIn(1300));
   const [last, there] = [await drawnOn(dateIn(1350, -9)), await drawnOn(dateIn(1350, 9))];
   expect(furthestApart(last, there)).toBeLessThanOrEqual(2);
-  const [old, now, own] = [before, half, there].map((picture) => lightOf(picture)[2]) as [
+  // It comes in evenly for an eye, which tells tones apart nearly as the roots of their light lie.
+  const [old, now, own] = [before, half, there].map((picture) => Math.sqrt(lightOf(picture)[2] ?? 0)) as [
     number,
     number,
     number,
