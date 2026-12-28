@@ -100,6 +100,15 @@ export function crossedInto(thing: Outside, width: number): number {
 }
 
 /**
+ * How far a thing lies from the mark of what it lies in, at so many metres from its middle. All that lies in what is no
+ * ball comes out together.
+ */
+export function apartFrom(parent: Outside, { place }: Outside, distance: number): number {
+  if (place && 'ground' in place) return sizeOf(parent);
+  return (parent.body && distance) || sizeOf(parent);
+}
+
+/**
  * How far a thing has come out of the mark of what it lies in, where so many metres lie between the two. It has when the
  * view is half as wide as where it begins to.
  */

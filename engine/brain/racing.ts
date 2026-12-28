@@ -17,7 +17,7 @@ import type { View } from '../../contract/view.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
 import { ballAt, lightOf } from './balls.ts';
-import { type Fixed, fixedAlong, fixedIn, fromParent, groundAxes } from './fixed.ts';
+import { type Fixed, farAt, fixedAlong, fixedIn, fromParent, groundAxes } from './fixed.ts';
 import { paceOf } from './flow.ts';
 import { atRest, goneRoundOn, heldAt, type Rounds, roundsASecond, settling } from './rounds.ts';
 import { type Stand, standOf } from './stand.ts';
@@ -34,7 +34,7 @@ import {
   turned,
   type Vector,
 } from './vectors.ts';
-import { leftSince, slidTo } from './widths.ts';
+import { apartFrom, comesOut, leftSince, slidTo } from './widths.ts';
 
 /*
  * What a view shows while its date races, by decision note D-0190.
@@ -64,7 +64,7 @@ export function roundsIn(known: Known, view: View, way: Way, fixed: readonly Fix
   const lies = fixed[depth] as Fixed;
   const grounds = groundFacing(body, lies, { ...rest, pace, stands });
   const rounds = { ...rest, pace, stands, grounds };
-  const over = lampOver(known, way, fixed, depth, rounds);
+  const over = isOut(way, fixed, depth, view) ? lampOver(known, way, fixed, depth, rounds) : undefined;
   const held = over ? heldAt(daysASecond(body, lies, over, rounds)) : 0;
   if (!over || held === 0) return rounds;
   const hour = { lamp: over.to, held };
@@ -72,6 +72,17 @@ export function roundsIn(known: Known, view: View, way: Way, fixed: readonly Fix
   if (held < 1 || !turn || grounds.size > 0) return { ...rounds, hour };
   const told = goneOn(turn, turn.zero, longitudeOf(lies.axes, over.to));
   return { ...rounds, hour, grounds: new Map([[body.id, told]]) };
+}
+
+/**
+ * Whether anything on a way still shows in a view so wide, or lies in the mark of something further up. There nobody sees
+ * which side it turns to its lamp. The picture then asks for no page that speaks of the lamp, so it may not go by one.
+ */
+function isOut(way: Way, fixed: readonly Fixed[], depth: number, { width, date }: View): boolean {
+  return way.slice(1, depth + 1).every((thing, at) => {
+    const [parent, lies] = [way[at] as Outside, fixed[at + 1] as Fixed];
+    return comesOut(apartFrom(parent, thing, farAt(thing, lies, date)), width) > 0;
+  });
 }
 
 /**

@@ -73,6 +73,14 @@ export function fixedAlong(way: Way): readonly Fixed[] {
   return all;
 }
 
+/**
+ * How far a thing lies out in space at a date. On an orbit that is its radius, wherever on it the thing is. So nothing goes
+ * by where on its round something has come to.
+ */
+export function farAt({ place }: Outside, { distance }: Fixed, date: ExactDate): number {
+  return place && 'orbit' in place ? radiusAt(place.orbit, date) : distance;
+}
+
 /** The way to a thing in space, from the middle of its parent. */
 export function fromParent(thing: Outside, fixed: Fixed, rounds: Rounds): Vector {
   const { point, share } = fixed;

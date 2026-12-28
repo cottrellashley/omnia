@@ -1,10 +1,9 @@
 import { isThere } from '../../contract/time/life.ts';
-import { radiusAt } from '../../contract/turns.ts';
 import type { View } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
 import { type Afar, type Ball, type OrbitSeen, SIGN, type Spot, type ThingSeen } from '../plan/plan.ts';
 import { type BallAt, lightOf } from './balls.ts';
-import { groundAxes, onCircle, sizeAt } from './fixed.ts';
+import { farAt, groundAxes, onCircle, sizeAt } from './fixed.ts';
 import type { BallSeen, GlobeRead, GlobesRead } from './globe.ts';
 import { layersShown, seenAxes } from './layers.ts';
 import { type BallLooked, looksOn } from './looks.ts';
@@ -196,7 +195,7 @@ export function orbitsSeen(
     const { id: of, life, place, track } = outside;
     if (!place || !('orbit' in place)) return [];
     const isAsked = track !== undefined && isThere(date, track.life ?? life);
-    const far = radiusAt(place.orbit, date);
+    const far = farAt(outside, fixed, date);
     const strength = share * (isAsked ? 1 : whirl) * strengthOfOrbit(far, widthRound, width);
     if (strength === 0) return [];
     const [out, along] = onCircle(outside, fixed, rounds).map((way) => inShares(into(eye, way), width)) as [
