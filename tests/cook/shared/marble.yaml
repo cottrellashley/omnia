@@ -1,0 +1,20 @@
+# What a test shares among its worlds. All of it is made up.
+
+source: block:shared/made-up
+title: Recipes that worlds share, for tests
+licence: None has been chosen yet. It is part of Omnia, and falls under whatever its owner chooses.
+credit: Omnia
+
+---
+material: marble
+names: [{ name: Marble, language: en }]
+states: [{ state: solid, sample: block:shared/marble }]
+evidence: [{ source: block:shared/made-up, sure: made up }]
+
+---
+specimen: block:shared/marble
+names: [{ name: A piece of marble, language: en }]
+reach: 0.01
+medium: { dark: "#d0d0d0", light: "#ffffff" }
+pieces: [{ made of: [{ ball: { radius: 0.005 }, wash: "#f0f0f0" }] }]
+evidence: [{ source: block:shared/made-up, sure: made up }]
