@@ -32,6 +32,24 @@ describe('the sides of a building', () => {
     expect(low?.roof).toBeLessThan(255);
   });
 
+  test('tell the sky of a roof by its flats, whatever stands on it', () => {
+    const [low, high] = [house(0, 0, 8), house(0, 10, 30)];
+    const [plain] = sidesOf(NORTH_UP, [low, high]);
+    // The top of a machine that rises far over the roof sees more of the sky than the roof does.
+    const top = [
+      [1, 1, 28],
+      [9, 1, 28],
+      [9, 5, 28],
+      [1, 5, 28],
+    ] as const;
+    const [laden] = sidesOf(NORTH_UP, [
+      { ...low, faces: [...low.faces, { sort: 'unit', corners: top }] },
+      high,
+    ]);
+    expect(plain?.roof).toBeLessThan(200);
+    expect(laden).toEqual(plain);
+  });
+
   test('of a house that is hidden whole hold nothing', () => {
     const [, hidden] = sidesOf(NORTH_UP, [house(0, 0, 40), house(0, 12, 8)]);
     expect(hidden?.walls.every(({ look }) => look === 'unseen')).toBe(true);
