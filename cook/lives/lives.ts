@@ -25,8 +25,13 @@ export async function livesOn(
   release: Pick<Release, 'name' | 'start' | 'present' | 'calendar'>,
 ): Promise<Lives | undefined> {
   if (carried.standing.length === 0) return undefined;
-  const { leaves, crowds } = sharedOut(placed(carried, release));
+  // What stands in for others goes as they come out, so it has pages of its own that go with it.
+  const apart = [...Map.groupBy(placed(carried, release), ({ standsFor }) => standsFor).values()].map(
+    sharedOut,
+  );
+  const crowds = apart.flatMap(({ crowds }) => crowds);
   refuseCrowds(carried.of, crowds, release);
+  const leaves = apart.flatMap(({ leaves }) => leaves);
   const onPages = await inTurns(leaves, AT_ONCE, (leaf) => pageOfStays(carried, leaf));
   const { outside, pages } = directoryOfLives(carried, onPages, release);
   return { outside, pages: onPages.map(({ file }) => file), directory: pages };

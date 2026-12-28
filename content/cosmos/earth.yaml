@@ -25,6 +25,38 @@ licence: Free, also for commercial use. Each survey asks to be named
 credit: "Heights: Terrain Tiles by Mapzen, with data of ArcticDEM (DigitalGlobe, National Science Foundation), © Commonwealth of Australia (Geoscience Australia), © offene Daten Österreichs, the Open Government Licence of Canada, EU-DEM (Copernicus, the European Union), ETOPO1 (NOAA), INEGI of Mexico, Land Information New Zealand, © Kartverket of Norway, © the Environment Agency of the United Kingdom, and 3DEP, GMTED2010 and SRTM (U.S. Geological Survey)"
 
 ---
+source: block:cosmos/sentinel-summer
+title: Copernicus Sentinel-2 Global Mosaics, summer of 2025, 10 m a pixel
+by: The European Space Agency, on Source Cooperative by Taylor Geospatial Engine
+link: https://source.coop/tge-labs/sentinel-2-quarterly-cloudless-mosaics
+licence: Free, also for commercial use, by the notice on Copernicus Sentinel data (https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice)
+credit: Round New York, contains modified Copernicus Sentinel data 2025
+
+---
+source: block:cosmos/land-cover
+title: ESA WorldCover 2021, what covers the ground, 10 m a pixel
+by: The European Space Agency and the WorldCover consortium
+link: https://worldcover2021.esa.int/download
+licence: Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/)
+credit: Shores round New York out of © ESA WorldCover project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium
+
+---
+source: block:cosmos/radar-heights
+title: Copernicus GLO-30 and GLO-90, the heights of the land, 30 m and 90 m a pixel
+by: Airbus and the German Aerospace Center, for the European Union
+link: https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf
+licence: Free, also for commercial use. The organisations in charge of Copernicus carry no liability for any use of it
+credit: Slopes round New York produced using Copernicus WorldDEM-30 and WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved
+
+---
+source: block:cosmos/roads
+title: Overture Maps, roads and water
+by: OpenStreetMap contributors and the Overture Maps Foundation
+link: https://docs.overturemaps.org/attribution
+licence: Open Database License (https://opendatacommons.org/licenses/odbl/summary/)
+credit: Roads and shores round New York © OpenStreetMap contributors, Overture Maps Foundation
+
+---
 part: map on a globe
 name: today
 of: block:cosmos/earth
@@ -332,7 +364,121 @@ picture:
         folded: earth/4-5.folded,
         folded hash: 2d8a8b80c99cb2475f84caa145e7c214,
       }
+    - {
+        face: 3,
+        level: 5,
+        x: 14,
+        y: 24,
+        across: 16,
+        up: 8,
+        folded: earth/5-3.folded,
+        folded hash: eb5d72a3769e0a06576d5dc1bed580d3,
+      }
+    - {
+        face: 4,
+        level: 5,
+        x: 0,
+        y: 4,
+        across: 6,
+        up: 14,
+        folded: earth/5-4.folded,
+        folded hash: 1a35a84b43add1fb5369e0329376c29e,
+      }
+    - {
+        face: 3,
+        level: 6,
+        x: 34,
+        y: 55,
+        across: 18,
+        up: 9,
+        folded: earth/6-3.folded,
+        folded hash: 2bf5bb77ec8ef695f4dd72e09ada2e5e,
+      }
+    - {
+        face: 4,
+        level: 6,
+        x: 0,
+        y: 13,
+        across: 5,
+        up: 16,
+        folded: earth/6-4.folded,
+        folded hash: 0973605b32c6499076b42b0601225f8a,
+      }
+    - {
+        face: 3,
+        level: 7,
+        x: 77,
+        y: 117,
+        across: 19,
+        up: 11,
+        folded: earth/7-3.folded,
+        folded hash: eabd4f975365e4bf774abcda6d69260f,
+      }
+    - {
+        face: 4,
+        level: 7,
+        x: 0,
+        y: 32,
+        across: 3,
+        up: 16,
+        folded: earth/7-4.folded,
+        folded hash: 44a0e69f8f199b3b40c5b5ffd5912aa1,
+      }
+    - {
+        face: 3,
+        level: 8,
+        x: 164,
+        y: 240,
+        across: 19,
+        up: 14,
+        folded: earth/8-3.folded,
+        folded hash: 094633aac4d367124db6183383b25bb2,
+      }
+    - {
+        face: 3,
+        level: 9,
+        x: 338,
+        y: 487,
+        across: 19,
+        up: 14,
+        folded: earth/9-3.folded,
+        folded hash: e44207bba5966df0df5547abbf1d1f2e,
+      }
+    - {
+        face: 3,
+        level: 10,
+        x: 685,
+        y: 981,
+        across: 19,
+        up: 14,
+        folded: earth/10-3.folded,
+        folded hash: 40e0604893469204c3c343c08e4ec576,
+      }
+    - {
+        face: 3,
+        level: 11,
+        x: 1379,
+        y: 1969,
+        across: 19,
+        up: 14,
+        folded: earth/11-3.folded,
+        folded hash: b126b9aa0e3c73968195f0a1aeca92ed,
+      }
+    - {
+        face: 3,
+        level: 12,
+        x: 2766,
+        y: 3945,
+        across: 21,
+        up: 13,
+        folded: earth/12-3.folded,
+        folded hash: 940a64c4d30fcc18314aba8413785fda,
+      }
 evidence:
   - { source: block:cosmos/sentinel-mosaic, sure: measured }
   - { source: block:cosmos/natural-earth, sure: measured }
   - { source: block:cosmos/terrain-tiles, sure: measured }
+  - { source: block:cosmos/sentinel-summer, sure: measured }
+  - { source: block:cosmos/land-cover, sure: measured }
+  - { source: block:cosmos/radar-heights, sure: measured }
+  - { source: block:cosmos/roads, sure: measured }

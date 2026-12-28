@@ -7,6 +7,7 @@ import {
   FILLED,
   FILLED_FORMATS,
   LAID,
+  LIVING,
   MAPPED,
   NEAR,
   NOISE,
@@ -64,7 +65,19 @@ export async function buildSurface(
   });
   const file = 'engine/stages/surface/balls.wgsl';
   const fromAbove = { file: 'engine/stages/surface/from-above.wgsl', code: fromAboveCode };
-  const pieces = [fromAbove, EYE, FILLED, LAID, CUBE, NEAR, NOISE, MAPPED, CLOUDS, ...piecesOfLooks(only)];
+  const pieces = [
+    fromAbove,
+    EYE,
+    FILLED,
+    LAID,
+    CUBE,
+    NEAR,
+    NOISE,
+    MAPPED,
+    LIVING,
+    CLOUDS,
+    ...piecesOfLooks(only),
+  ];
   const module = await buildShader(chip, file, ballsCode, ...pieces);
   const all = { dimension: '2d-array' } as const;
   const resources = [

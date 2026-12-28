@@ -23,9 +23,29 @@ export type Rgb = readonly [red: number, green: number, blue: number];
 /** The dress of a building. What it says itself comes before what its style says, and that before the usual. */
 export function dressOf({ wallColour, roofColour }: Building, { walls, colour, roof }: Style): Uint8Array {
   const [ofWalls, ofRoof] = [numberOfWalls(walls), numberOfRoofing(roof.look, roof.shape === 'flat')];
-  const wall = inSixteen(wallColour ?? colour ?? (WALLS[ofWalls]?.colour as Colour));
-  const over = inSixteen(roofColour ?? roof.colour ?? (ROOFINGS[ofRoof]?.colour as Colour));
+  const wall = inSixteen(rgbOf(wallColour ?? colour ?? (WALLS[ofWalls]?.colour as Colour)));
+  const over = inSixteen(rgbOf(roofColour ?? roof.colour ?? (ROOFINGS[ofRoof]?.colour as Colour)));
   return Uint8Array.of(wall % 256, wall >> 8, over % 256, over >> 8, ofWalls + 16 * ofRoof);
+}
+
+/**
+ * The dress of one solid that stands for several buildings: their colours, by how much each of them counts, on walls and a
+ * roof of the plainest sort. Light adds up by the square of what a screen is told, near enough.
+ */
+export function dressOfAll(all: readonly Uint8Array[], counts: readonly number[]): Uint8Array {
+  const dresses = all.map(dressIn);
+  const whole = counts.reduce((sum, count) => sum + count, 0);
+  const mixed = (colourOf: (dress: Dress) => Rgb): number => {
+    const light = [0, 1, 2].map((part) => {
+      return dresses.reduce((sum, dress, at) => {
+        return sum + (colourOf(dress)[part] as number) ** 2 * (counts[at] as number);
+      }, 0);
+    });
+    return inSixteen(light.map((sum) => Math.sqrt(sum / whole)) as unknown as Rgb);
+  };
+  const wall = mixed(({ wallColour }) => wallColour);
+  const over = mixed(({ roofColour }) => roofColour);
+  return Uint8Array.of(wall % 256, wall >> 8, over % 256, over >> 8, 0);
 }
 
 /** The dress that five bytes tell. The shader reads it in the same way. */
@@ -39,12 +59,12 @@ export function dressIn(bytes: Uint8Array): Dress {
   };
 }
 
-function inSixteen(colour: Colour): number {
-  const [red, green, blue] = [1, 3, 5].map((at) => Number.parseInt(colour.slice(at, at + 2), 16)) as [
-    number,
-    number,
-    number,
-  ];
+/** Red, green and blue out of a colour in words. */
+function rgbOf(colour: Colour): Rgb {
+  return [1, 3, 5].map((at) => Number.parseInt(colour.slice(at, at + 2), 16)) as unknown as Rgb;
+}
+
+function inSixteen([red, green, blue]: Rgb): number {
   return (
     Math.round((red / 255) * 31) * 2048 + Math.round((green / 255) * 63) * 32 + Math.round((blue / 255) * 31)
   );
