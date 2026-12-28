@@ -115,7 +115,7 @@ export function runTo(known: Known, view: View, run: Run): Moved | undefined {
 function completed(known: Known, view: View): View {
   const { stars, ground: named } = view.angles;
   const way = named ? undefined : wayTo(known, view.chosen);
-  const ground = way && sidesOf(known, view, lookingAmongStars(stars, way))?.ground;
+  const ground = way && sidesOf(known, { ...view, pace: STILL }, lookingAmongStars(stars, way))?.ground;
   return ground ? withGroundPair(view, ground) : view;
 }
 

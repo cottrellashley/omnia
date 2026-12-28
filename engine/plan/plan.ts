@@ -326,6 +326,11 @@ export interface OrbitSeen {
   readonly along: Spot;
   /** How strong the line is drawn: more than 0, and up to 1. */
   readonly strength: number;
+  /**
+   * How far the line has gone over from the trail of its thing into a ring that is as bright all round, because the thing
+   * goes round too fast to be followed: up to 1. Without it, it is the trail.
+   */
+  readonly even?: number;
 }
 
 /** A body that gives light. */

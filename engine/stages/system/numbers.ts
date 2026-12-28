@@ -25,6 +25,8 @@ const PIXELS = 720;
 export const [RING, POINT] = [1.1 / PIXELS, 2.2 / PIXELS] as const;
 /** A straight piece of a circle leaves it by so many pixels at most. */
 const OFF = 0.1;
+/** How much of a trail is left on the way round, on average, where it goes from 1 down to 0. `orbits.wgsl` has its rule. */
+const MEAN = 1 / 2.5;
 /** The glare far out has the colour of a body that is so much cooler. That is a convention, and warms the stars. */
 const COOLER = 0.62;
 
@@ -72,8 +74,13 @@ export class SystemNumbers {
     for (const lamp of plan.lamps) this.#glare(lamp, sight);
   }
 
-  #orbit({ at, out, along, look, afar, strength }: OrbitSeen, ring: number, sight: Sight): void {
-    const { light, tinted, wide, faded, hides } = lineOf(look);
+  #orbit(orbit: OrbitSeen, ring: number, sight: Sight): void {
+    const { at, out, along, look, afar, even = 0 } = orbit;
+    const { light, tinted, wide, faded: atEnd, hides } = lineOf(look);
+    // An even ring gives as much light in all as the trail that it was.
+    const atHead = 1 - even + even * MEAN * (1 - atEnd) + even * atEnd;
+    const faded = 1 - ((1 - even) * (1 - atEnd)) / atHead;
+    const strength = orbit.strength * atHead;
     const radius = Math.max(Math.hypot(...out), Math.hypot(...along));
     // The side of a circle that comes nearest to the eye is drawn the largest.
     const nearest = at[2] - out[2] + Math.hypot(out[2], along[2]);

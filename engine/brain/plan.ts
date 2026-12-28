@@ -9,6 +9,7 @@ import { lightIn } from './light.ts';
 import { staysRead } from './lives.ts';
 import { type LooksAsked, looksAsked } from './looks.ts';
 import { fromMiddle } from './perspective.ts';
+import { atItsHour } from './racing.ts';
 import { goneInto, type Here, middleOfSubject, type PageInside, roundOf } from './round.ts';
 import { halvesOf, inShares } from './shares.ts';
 import { type Stand, standOf } from './stand.ts';
@@ -34,13 +35,14 @@ interface Scene {
 
 /** What lies in a picture, or nothing while it is not known where the chosen thing is. */
 function sceneOf(known: Known, view: View, window: Window): Scene | undefined {
-  const stand = standOf(known, view);
-  if (!stand) return undefined;
+  const standing = standOf(known, view);
+  if (!standing) return undefined;
+  const stand = atItsHour(standing);
   const ways = waysThrough(known, view, stand);
   const { things: here, pages } = roundOf(known, ways, view);
   const closest = ways.map((along) => closestOn(along, here));
   const halves = halvesOf(window);
-  const balls = ballsCloseBy(here, stand, view, halves);
+  const balls = ballsCloseBy(here, stand, halves);
   const looks = looksAsked(known, ballsWithLooks(here, stand, halves), view);
   return { stand, ways, here, pages, closest, balls, looks };
 }

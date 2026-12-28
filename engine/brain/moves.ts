@@ -67,7 +67,7 @@ function widthOfClick({ release }: Known, { width, date }: View, picture: Stand,
 
 /** How wide a picture is at something else. */
 function widthAtSubject(picture: Stand, subject: Subject, date: ExactDate): number {
-  const along = standAlong(picture, subject, inCommon(subject.way, picture.subject.way), date);
+  const along = standAlong(picture, subject, inCommon(subject.way, picture.subject.way));
   return widthOnWay(along, subject.way.length - 1, date);
 }
 

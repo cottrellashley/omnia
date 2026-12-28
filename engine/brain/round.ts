@@ -11,6 +11,7 @@ import { type Fixed, fixedIn, fromParent } from './fixed.ts';
 import type { HeldBall } from './looks.ts';
 import { type PlaceOnGround, placeOnGround, sideAt } from './over.ts';
 import { eyeOverPlace, inTheWay, widthAt } from './perspective.ts';
+import { whirls } from './rounds.ts';
 import { type GroundSeen, groundSeen, type Stand, seenIn } from './stand.ts';
 import { groundUnder } from './tree.ts';
 import { into, minus, NO_WAY, outOf, plus, times, type Vector } from './vectors.ts';
@@ -43,6 +44,8 @@ export interface Here {
    * to 1. What lies on a ground goes clear with the body.
    */
   readonly shown: number;
+  /** How far it has become its ring, because it goes round too fast: from 0 up to 1. */
+  readonly whirl: number;
   /** The way that it lies on. Of a thing beside the ways, nobody knows what lies in it. */
   readonly along?: Along;
   /** The record that its parent holds of it, and the page that this is on. */
@@ -68,6 +71,7 @@ export interface Round {
 export function roundOf(known: Known, ways: readonly [Along, ...Along[]], view: View): Round {
   const { date } = view;
   const [{ stand: picture }] = ways;
+  const { rounds } = picture;
   const things: Here[] = [];
   const pages: PageInside[] = [];
   const onWays = ways.flatMap((along) => {
@@ -95,7 +99,7 @@ export function roundOf(known: Known, ways: readonly [Along, ...Along[]], view: 
     const ball = ballAt(root, date);
     const seen = inSpace(root, at, ball);
     const lies = { outside: root, fixed: fixed[0] as Fixed, at, widthRound: seen.width, along: ways[0] };
-    things.push({ ...lies, ...seen, share: 1, out: 1, ...(ball && { ball }) });
+    things.push({ ...lies, ...seen, share: 1, out: 1, whirl: 0, ...(ball && { ball }) });
     seenOf.set(root.id, seen);
   }
   for (const along of ways) {
@@ -123,6 +127,9 @@ export function roundOf(known: Known, ways: readonly [Along, ...Along[]], view: 
         const own = lit && lit.high === undefined ? inSpace(outside, lit.at, ball) : round;
         // What has neither a place nor a ball of its own lies in the middle of its parent, so the view is as wide at it.
         const seen = outside.place || ball ? own : { ...own, width: round.width };
+        // What the view is about stands still on its way round, and so does all that this lies in.
+        const { place } = outside;
+        const whirl = !further && place && 'orbit' in place ? whirls(place.orbit, rounds.pace) : 0;
         if (further) seenOf.set(outside.id, seen);
         if (!lit) continue;
         const { at, high } = lit;
@@ -132,6 +139,8 @@ export function roundOf(known: Known, ways: readonly [Along, ...Along[]], view: 
           fixed: lies,
           at,
           ...seen,
+          shown: seen.shown * (1 - whirl),
+          whirl,
           widthRound: round.width,
           ...(ball && { ball }),
           share,
@@ -185,7 +194,7 @@ function spotsIn(stand: Stand, depth: number, date: ExactDate): SpotOf {
     }
     const exact = isNext ? seenIn(stand, depth + 1) : undefined;
     const beside = () => {
-      return plus(seenIn(stand, depth) ?? NO_WAY, into(stand.eye, fromParent(thing, fixed, date)));
+      return plus(seenIn(stand, depth) ?? NO_WAY, into(stand.eye, fromParent(thing, fixed, stand.rounds)));
     };
     return { at: exact ?? beside() };
   };
@@ -193,11 +202,11 @@ function spotsIn(stand: Stand, depth: number, date: ExactDate): SpotOf {
 
 /** The ground that lies under what is in a thing on the way: that of the subject, or that of a body further up. */
 function groundAt(stand: Stand, depth: number, date: ExactDate): GroundSeen | undefined {
-  const { subject, fixed, eye, ground } = stand;
+  const { subject, fixed, rounds, eye, ground } = stand;
   if (ground && depth >= ground.depth) return ground;
   const at = seenIn(stand, depth);
   const under = groundUnder(subject.way.slice(0, depth + 1), date);
-  return under && at && groundSeen(under, fixed, at, eye, date);
+  return under && at && groundSeen(under, fixed, at, eye, rounds);
 }
 
 /** Where the middle of what a picture is about is seen. It is nowhere while the ground that it lies on is not there. */
