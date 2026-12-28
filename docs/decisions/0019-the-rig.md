@@ -68,7 +68,7 @@ A graphics chip sets its own speed. Where it has room to spare it slows itself d
 
 On a made-up laptop whose chip does this, a trial that let the chip rest between two pictures read work as up to three times too long. It would have said "change the design" of a chip with room to spare. A chip that never rests goes at its full speed, and on the same laptop each number was then right.
 
-The browser or another program may hold the thread up at any moment. Then the chip has nothing to do for a while, and slows itself down again. The timer shows such a rest, and no load counts until the chip has had its time to settle once more. Where it rests again and again there is no number. A chip that works for another program between two loads looks just the same, so a video that plays beside the rig is seen too.
+The browser or another program may hold the thread up at any moment. Then the chip has nothing to do for a while, and slows itself down again. The timer shows such a rest, and no load counts until the chip has had its time to settle once more. Where it rests again and again there is no number, and the file says how often it rested and for how long. A chip that works for another program between two loads looks just the same, so a video that plays beside the rig is seen too.
 
 For the same reason the time of the chip in a journey decides nothing. It stands in the file beside what the chip needs.
 
@@ -100,7 +100,7 @@ These are the things that a run cannot tell. Whoever reads a file has to know th
 
 ## How it is tested
 
-- `tests/rig/rig.chip.test.ts` runs the published form of the page to its end on the software chip, and reads its file back. It runs it again with no chip in the page, with no timer, and with a line on which each file comes 0.7 s late.
+- `tests/rig/rig.chip.test.ts` runs the published form of the page to its end on the software chip, and reads its file back. It runs it again with no chip in the page, with no timer, with a line on which each file comes 0.7 s late, and with a host that has the files of a newer version only.
 - The readings are tested on a made-up laptop whose every time is known: pictures, gaps, answers, rounding, a chip that skips work, and a timer that is wrong. Three sorts of chip set their own speed there, each in a way of its own, and the thread is held up at every moment of a trial in turn. The number has to be right each time.
 - `tests/rig/judge.test.ts` plants a bad number for each limit in turn, and sees that this one is missed and no other.
 - `tests/limits.test.ts` holds the number of each trial to the limit that it comes from.

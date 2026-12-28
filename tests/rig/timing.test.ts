@@ -110,7 +110,7 @@ test.for([10, 25, 50])('a thread may hear of several loads at once, every %i ms'
 
 test('a chip that works for another program as well gives no number, unless that is next to nothing', async () => {
   await expect(timed({ works: () => 2, lends: 5 })).rejects.toThrow(
-    /^Again and again the chip had nothing to do, or it worked for another program\. .* no number is given\.$/,
+    /^Again and again the chip had nothing to do, or it worked for another program: before \d+ of \d+ loads, for 5\.0 ms in the middle case, where a load takes it 16\.0 ms\. .* no number is given\.$/,
   );
   const { took } = await timed({ works: () => 2, lends: 2 });
   expect(took.ms?.p95).toBeCloseTo(2, 5);
@@ -127,10 +127,16 @@ test('a chip that is lost ends the timing at once', async () => {
 
 test('a chip that is left with nothing to do again and again gives no number', async () => {
   const laptop = pretendLaptop({ refresh: REFRESH, works: () => 2 });
-  for (let at = 0; at < 30_000; at += 700) laptop.at(at, () => laptop.spend(100));
-  await expect(laptop.live(timeOne(laptop.bench, again(pass('gas'))))).rejects.toThrow(
-    /^Again and again the chip had nothing to do, .* and no number is given\.$/,
-  );
+  let times = 0;
+  const holdUp = () => {
+    times += 1;
+    laptop.spend(100);
+  };
+  for (let at = 0; at < 30_000; at += 700) laptop.at(at, holdUp);
+  const why = await laptop.live(timeOne(laptop.bench, again(pass('gas')))).catch(({ message }) => message);
+  expect(why).toMatch(/^Again and again the chip had nothing to do, .* and no number is given\.$/);
+  expect(why).toContain(`: before ${times} of `);
+  expect(why).toContain('for 28.0 ms in the middle case, where a load takes it 32.0 ms.');
 });
 
 test('a pass onto the screen always has a whole screen to fill, also where nothing is shown', async () => {
@@ -171,6 +177,19 @@ test('a timer that runs backwards gives no number', async () => {
   await expect(timed({ works: () => 2, timerSays: (ms) => 1e6 - ms })).rejects.toThrow(
     /^The timer of the chip told a time for 0 of \d+ loads only\.$/,
   );
+});
+
+test('a timer that starts anew now and then gives the right number, or none', async () => {
+  const told: number[] = [];
+  for (const every of [20, 66, 134, 165, 1000, 5000]) {
+    const timerSays = (ms: number) => ms % every;
+    const tried = await timed({ works: () => 2, lends: 1, timerSays }).catch(() => undefined);
+    vi.unstubAllGlobals();
+    if (tried === undefined) continue;
+    told.push(every);
+    expect(tried.took.ms).toMatchObject({ middle: expect.closeTo(2, 5), p95: expect.closeTo(2, 5) });
+  }
+  expect(told).toEqual([134, 165, 1000, 5000]);
 });
 
 test('a chip that leaves out what is drawn over gives no number', async () => {
