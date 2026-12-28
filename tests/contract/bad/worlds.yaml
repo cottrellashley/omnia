@@ -507,6 +507,76 @@ layers: [{ name: land, look: land, change: jumps, keys: [{ shapes: [] }] }]
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
+# Steps of a flow that count at no date of a thing which is there from 1000 to 1200
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1000, end: 1200 }
+parent: block:good/all
+rank: 1
+flow:
+  - { date: 800, pace: 1 day } # says: This counts for nothing: the thing starts on 1000-07-02 12:00:00, and by then the next one has taken over. Correct the dates, or take this out.
+  - { date: 900, pace: 2 days }
+  - { after: 100 years, pace: 3 days }
+  - { date: 1300, pace: 4 days }
+  - { date: 1400, pace: 5 days } # says: This counts for nothing: the thing ends on 1200-07-02 00:00:00, and this comes later. Correct the dates, or take this out.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A step of a flow that nobody comes to, because the present lies before it. The one before it is on the way there
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1900 }
+parent: block:good/all
+rank: 1
+flow:
+  - { pace: 1 day }
+  - { after: 100 years, pace: 2 days }
+  - { after: 200 years, pace: 3 days } # says: This counts for nothing: the release ends on 1950-01-01 12:00:00, and this comes later. Correct the dates, or take this out.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Steps of a flow without which time would run just as fast: one amid three alike, and one halfway from 1 day to 3 days
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1000 }
+parent: block:good/all
+rank: 1
+flow:
+  - { pace: 10 days }
+  - { after: 100 years, pace: 1 day }
+  - { after: 150 years, pace: 1 day } # says: This changes nothing: without it, time would run as fast at this date. Give another pace, or take this out.
+  - { after: 200 years, pace: 1 day }
+  - { after: 250 years, pace: 2 days } # says: This changes nothing: without it, time would run as fast at this date. Give another pace, or take this out.
+  - { after: 300 years, pace: 3 days }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A flow that begins and ends with two steps alike. The pace stays as it is before the first step and after the last
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1000 }
+parent: block:good/all
+rank: 1
+flow:
+  - { pace: 1 day } # says: This changes nothing: without it, time would run as fast at this date. Give another pace, or take this out.
+  - { after: 100 years, pace: 1 day }
+  - { after: 200 years, pace: 5 days }
+  - { after: 300 years, pace: 5 days } # says: This changes nothing: without it, time would run as fast at this date. Give another pace, or take this out.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A flow of one pace all along. One step says that, so the first of the two can stay
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1000 }
+parent: block:good/all
+rank: 1
+flow:
+  - { pace: 1 day }
+  - { after: 100 years, pace: 1 day } # says: This changes nothing: without it, time would run as fast at this date. Give another pace, or take this out.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
 # A map that is finer than its globe can be cut
 part: map on a globe
 name: second map

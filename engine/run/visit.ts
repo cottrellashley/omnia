@@ -2,14 +2,13 @@ import type { Id } from '../../contract/names.ts';
 import { faultsOnWay, openedIn } from '../../contract/opened.ts';
 import type { Fault, Reading } from '../../contract/reading.ts';
 import type { Release } from '../../contract/release.ts';
-import { compareDates, compareSpans, type ExactDate } from '../../contract/time/dates.ts';
-import { STILL } from '../../contract/time/pace.ts';
+import { isByFlow, isStill } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import type { Action } from '../act/actions.ts';
 import type { Refused } from '../act/notices.ts';
 import type { Asked, Size } from '../act/threads.ts';
-import type { PlaceTakenUp } from '../brain/time.ts';
-import { dateOf, type Run } from './clock.ts';
+import type { Run } from '../brain/clock.ts';
+import type { Moved, PlaceTakenUp } from '../brain/time.ts';
 import type { PictureTime } from './loop.ts';
 import type { Parts } from './parts.ts';
 
@@ -102,6 +101,9 @@ export function nextVisit(visit: Visit, between: Between, known: Known): Next {
     if ('open' in action || 'date' in action) hasJumped = true;
     // The run counts its pictures from here on.
     if ('open' in action || 'date' in action || 'pace' in action) run = undefined;
+    // Which flow counts goes by what is chosen and by the width. So a run by the flow goes on from here by another one.
+    else if (run && isByFlow(view.pace) && !('turn' in action))
+      run = { ...run, from: view.date, pictures: 0 };
   }
   if (!view && waits.length === 0) [view, hasJumped] = [release.firstView, true];
   if (view) [view, run] = afterTime(view);
@@ -131,8 +133,8 @@ export function nextVisit(visit: Visit, between: Between, known: Known): Next {
     if (riding) [view, place] = [riding, undefined];
   }
 
-  function dated(view: View, date: ExactDate): View | undefined {
-    const next = moves.dated(view, date);
+  /** A view after its date has moved. On the way its pin may have taken up a place. */
+  function goneTo(next: Moved | undefined): View | undefined {
     place = next?.takenUp ?? place;
     return next?.view;
   }
@@ -143,25 +145,22 @@ export function nextVisit(visit: Visit, between: Between, known: Known): Next {
     if ('choose' in action) return chosen(view, action.choose, known);
     if ('zoom' in action) return made(moves.zoomed(view, view.width * action.zoom));
     if ('turn' in action) return made(moves.turned(view, action.turn, between.size));
-    if ('date' in action) return made(dated(view, action.date));
+    if ('date' in action) return made(goneTo(moves.dated(view, action.date)));
     return made({ ...view, pace: action.pace });
   }
 
   /** The view once time has gone on. The picture in which it begins to run still shows the date that it runs from. */
   function afterTime(view: View): [View, Run | undefined] {
-    const { pace } = view;
-    if (compareSpans(pace, STILL) === 0) return [view, undefined];
+    if (isStill(view.pace)) return [view, undefined];
     const { aSecond, passed } = between;
-    const isOn = run?.aSecond === aSecond;
     const now: Run =
-      run && isOn
+      run?.aSecond === aSecond
         ? { ...run, pictures: run.pictures + passed }
-        : { from: view.date, pace, aSecond, pictures: run ? passed : 0 };
-    const { date, isOver } = dateOf(now, release);
-    const next = compareDates(date, view.date) === 0 ? view : dated(view, date);
-    // The view waits at its date, and the pictures go on to count.
+        : { from: view.date, aSecond, pictures: run ? passed : 0 };
+    const next = goneTo(moves.ran(view, now));
+    // While no page says what the view is about, it waits at its date, and the pictures go on to count.
     if (!next) return [view, now];
-    return isOver ? [{ ...next, pace: STILL }, undefined] : [next, now];
+    return isStill(next.pace) ? [next, undefined] : [next, now];
   }
 }
 

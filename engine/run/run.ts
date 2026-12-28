@@ -80,8 +80,8 @@ function runVisit(port: MessagePort, { first, size: opened, picture }: Opening, 
     if (view && (!isAsBefore || hasNews || next.done.length > 0)) {
       // Nothing moves on the beat yet.
       const settled = settledAs(parts.show(view, { ...size, quality, beat: 0 }), run !== undefined);
-      const chosen = moves.aboutAt(view);
-      notice = { picture: next.visit.picture, view, quality, chosen, settled, done: next.done };
+      const [chosen, pace] = [moves.aboutAt(view), moves.paceOf(view)];
+      notice = { picture: next.visit.picture, view, quality, chosen, pace, settled, done: next.done };
       shown = { view, quality };
     }
     // From here on all of it is done.
