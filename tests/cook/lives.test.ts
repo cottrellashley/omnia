@@ -232,7 +232,8 @@ describe('where faces of the cube meet', { timeout: 60_000 }, () => {
       .slice(0, 400)
       .map((one, at): Standing => {
         const corner = withLength(corners[at % corners.length] as Direction);
-        return { ...one, size: 2 ** (whole(0, 1_200) / 100), way: besides(corner, whole(0, 2) * 4_000) };
+        const size = 2 ** (whole(0, 1_200) / 100);
+        return { ...one, size, reach: size, way: besides(corner, whole(0, 2) * 4_000) };
       });
     const { outside, pages, shelf, read } = await cookedLives(standing);
     const numbers = new Map<string, readonly number[]>();
