@@ -87,6 +87,8 @@ The two tiny worlds in `tests/worlds` are made of recipes, and show each sort of
 
 Recipes that several worlds share lie in a folder of their own. A world names such a folder in the recipe of its release, by the way to it from the top of the repository: `with: [content/matter]`. Everything that reads the recipes of the world then reads those beside them, as if they lay in its own folder. So no two of them may describe the same thing or the same material.
 
+Each source has a `credit`, which the page lists with all the others. Some makers ask for more, and want to be named on the picture itself. Write those words as `on picture`, beside the credit. The page shows them in its corner.
+
 The `evidence` of a ground says how sure all of its buildings and all of its cover are. One building, or one shape of a layer, may differ from that: give it a `sure` of its own, as in `sure: example` for a house that a rule has put there. See [D-0181](docs/decisions/0181-how-sure-one-building-is.md).
 
 ## The real map of a planet
@@ -106,7 +108,7 @@ The second command folds every drawn sheet of a world into one file that is abou
 
 It also says where the trees, cars, lamps, boats and people of the place are. These are the `crowds` of its ground. Each tree has a place of its own, and all the others are laid out by rule along streets and shores. To find the trees by their crowns, put `chm.npz` beside `place.json`: a grid `a` with the height of whatever grows, in metres, over the box of the place, its first row in the north. Without it the ground has only the trees that the map knows. Put `crowns.json` beside it, with the `title`, the `licence` and the `credit` of that grid, and the release names them. Run `python tools/gather/gather.py /path/to/raw /path/to/recipes --only crowds` to put new crowds into a `ground.json` that is there already. Nothing else changes in it, and the release gets the source of the crowns where it lacks it. With `--since` a town begins in an earlier year. Then its cars, its lamps and the engines of its boats come in the years in which they came to towns of its kind.
 
-**Neither the raw data nor the recipes made out of it go into the repository.** What may be done with them depends on a licence that the owner has not chosen yet.
+**The raw data stay out of the repository.** The recipes that are made out of them go in where the makers of the data allow it. Each place then has a folder of its own under `content/`, with its sources, and with a page that says under which terms the map is free to take. [`content/new-york`](content/new-york/README.md) is the first ([D-0210](docs/decisions/0210-a-map-that-is-free-to-take.md)).
 
 ### When buildings change
 
@@ -232,6 +234,28 @@ To enable the dated survey, add `growth.json` to the survey folder before runnin
 **Try the local New York release.** Choose **City**, open **Engine** and set 1900. Once the six building pages arrive, **2D plans** shows 238 footprints. Move to **Aerial** and try 2026, when the count is 374. Return to 1900 and check the count again. The count covers only the packed sample. The outer roofs appear in the picture without entering the count. Choose **Buildings** to see faces at that same date. An early year with few records is a good way to check what remains unknown.
 
 The optional files and the local New York release stay outside Git. The public tests use small made-up inputs. Run `npm test -- tests/act/preload.test.ts tests/omnia/journey.chip.test.ts` for the two passes over a page and the return to the same year.
+
+## The past of a place
+
+`tools/past` works out what stood in a region before today. It reads the map of today, whatever facts have a date, and a way of building. It writes a list of all that ever stood there, each thing with its years. The rules, and how far to trust them, are in [D-0182](docs/decisions/0182-what-stood-here-before.md).
+
+```sh
+node tools/past/work-out.ts /path/to/facts /path/to/way-of-building.json /path/to/answer
+```
+
+Every place is given in metres to the east and to the north of the middle of the region, and every date as the number of a year. 1911.5 is the middle of 1911.
+
+| In the folder of facts | What it holds |
+|---|---|
+| `region.json` | A `name`, a `box` as west, south, east and north, how wide a `square` of the work is, and which year `today` is. Then lists: `lands` with their `people` by year, `towns` with the year each began, `water`, `open` ground such as parks, and ground that was `made`. Then `shores` where ships lay, what is `lost` and known by name, `fires` and `clearings`. A list may be empty, except those of lands and towns |
+| `ways.json` | The streets of today, in stretches of 300 m or less, each with an `id`, a `sort`, a `line`, and the year it was `opened` where that is known |
+| `squares/<column>_<row>.json` | The `buildings` of one square, each with an `id`, a `ring`, a `height`, and the years between which it was `built` where they are known. A building is in the square that its middle lies in. An empty square needs no file |
+
+`tools/past/facts.ts` holds each field with its meaning, and `tools/past/habits.ts` does the same for a way of building. The tool says in plain words what is wrong with a file, and where.
+
+**The answer** has a file for each square: the year of every building of today, and the houses that are gone. `region.json` beside them holds the streets with their years, the old roads and the piers. The sheets of numbers say, for each cell of 10 or 25 metres, when it was settled, cleared or filled.
+
+A region with 1.2 million buildings of today and 430,000 that are gone took three minutes on four processors. Neither the facts of a real place nor its answer go into the repository, for the same reason as above.
 
 ## The pages of the tiny worlds
 

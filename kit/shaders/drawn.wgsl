@@ -134,14 +134,6 @@ fn ink_of_things(across: f32) -> f32 {
   return mix(1, 0.2, smoothstep(log2(1690.0), log2(22500.0), log2(across)));
 }
 
-// The colour of the ground from afar, before it becomes a wash. A satellite sees woods and towns through the air, and
-// leaves, roofs and streets through each other, so both come out grey. This gives each back a little of its own.
-// `colour` is what the satellite saw, and `leaf` how much of it is covered by plants, from 0 to 1.
-fn ground_of(colour: vec3f, leaf: f32) -> vec3f {
-  let grey = max(dot(colour, vec3f(0.3, 0.55, 0.15)), 0.004);
-  return colour * pow(grey / 0.075, 0.30) * mix(vec3f(1.17, 1.08, 1), vec3f(0.76, 1.14, 0.54), leaf);
-}
-
 // Water by day: washes in long strokes that lie in the way of the wind, paler at the shore and deeper far out.
 // `broad` and `fine` are patterns of chance from 0 to 1 that lie on the water, 0.42 and 0.06 of the picture long.
 // `crest` is a second one, as long as the fine one. `off` is how far the shore is, in widths of the pen.

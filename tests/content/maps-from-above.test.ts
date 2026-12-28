@@ -1,11 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { expect, test } from 'vitest';
-import { parseAllDocuments } from 'yaml';
-import { GUTTER } from '../../contract/grids.ts';
-import { ACROSS_COLOUR, fromFolded } from '../../contract/pictures.ts';
-import { type Direction, FACES, TILE_PIXELS } from '../../contract/tiles.ts';
-import { tilesInFolded } from '../../cook/map/folded.ts';
+import { light, lookedUp, sheetsOf } from './sheets.ts';
 
 /*
  * The maps of the planets and moons lie the right way round. One that is turned, mirrored or stood on its head looks as
@@ -13,67 +7,14 @@ import { tilesInFolded } from '../../cook/map/folded.ts';
  * then latitude, in degrees.
  */
 
-const FOLDER = resolve(import.meta.dirname, '../../content/cosmos');
-/** Each sheet of this level is a whole face, two tiles across. */
-const [LEVEL, SIDE] = [1, 2] as const;
-
-/** What a recipe says of a sheet, as far as it is needed here. */
-interface SheetTold {
-  readonly face: number;
-  readonly level: number;
-  readonly folded: string;
-}
+/** Each sheet of this level is a whole face. */
+const LEVEL = 1;
 
 /** Red, green, blue and the shore of a map at a place, from 0 to 255: the mean over so many pixels each way round it. */
 function mapOf(body: string, wide = 2): (lon: number, lat: number) => readonly number[] {
-  const recipe = parseAllDocuments(readFileSync(resolve(FOLDER, `${body}.yaml`), 'utf8'));
-  const { sheets = [] } = recipe.map((one) => one.toJS()?.picture).find((one) => one) ?? {};
-  const faces = new Map(
-    (sheets as readonly SheetTold[])
-      .filter(({ level }) => level === LEVEL)
-      .map(({ face, folded }) => {
-        const { value = [] } = tilesInFolded(
-          new Uint8Array(readFileSync(resolve(FOLDER, folded))),
-          SIDE ** 2,
-        );
-        return [face, value.map((tile) => fromFolded(tile).value?.colour ?? new Uint8Array())];
-      }),
-  );
-  return (lon, lat) => {
-    const { face, right, down } = placeOn(lon, lat);
-    const [column, row] = [right, down].map((share) => Math.min(SIDE - 1, Math.floor(share * SIDE))) as [
-      number,
-      number,
-    ];
-    const tile = faces.get(face)?.[row * SIDE + column] ?? new Uint8Array();
-    const pixel = (share: number, at: number, off: number) => {
-      return Math.min(
-        ACROSS_COLOUR - 1,
-        Math.max(0, GUTTER + Math.floor((share * SIDE - at) * TILE_PIXELS) + off),
-      );
-    };
-    const sum = [0, 0, 0, 0];
-    for (let y = -wide; y <= wide; y += 1) {
-      for (let x = -wide; x <= wide; x += 1) {
-        const at = pixel(down, row, y) * ACROSS_COLOUR + pixel(right, column, x);
-        for (const part of [0, 1, 2, 3]) sum[part] = (sum[part] as number) + (tile[4 * at + part] as number);
-      }
-    }
-    return sum.map((part) => part / (2 * wide + 1) ** 2);
-  };
+  const sheets = sheetsOf(body, LEVEL);
+  return (lon, lat) => lookedUp(sheets, lon, lat, wide);
 }
-
-/** The face that a place lies on, and how far it is from its left edge and from its top, as shares of it. */
-function placeOn(lon: number, lat: number) {
-  const [east, north] = [(lon * Math.PI) / 180, (lat * Math.PI) / 180];
-  const way = [Math.cos(north) * Math.cos(east), Math.cos(north) * Math.sin(east), Math.sin(north)] as const;
-  const along = (axis: Direction) => axis[0] * way[0] + axis[1] * way[1] + axis[2] * way[2];
-  const nearest = FACES.reduce((best, face) => (along(face.middle) > along(best.middle) ? face : best));
-  const share = (axis: Direction) => 0.5 + Math.atan(along(axis) / along(nearest.middle)) / (Math.PI / 2);
-  return { face: FACES.indexOf(nearest), right: share(nearest.right), down: 1 - share(nearest.up) };
-}
-
-const light = ([red = 0, green = 0, blue = 0]: readonly number[]) => (red + green + blue) / 3;
 
 test('the seas of the Moon are dark, and the rays of its young craters bright', () => {
   const at = mapOf('moon');

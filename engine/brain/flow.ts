@@ -1,3 +1,4 @@
+import type { Id } from '../../contract/names.ts';
 import {
   addSpan,
   compareDates,
@@ -24,19 +25,38 @@ import { crossedInto, sizeOf } from './widths.ts';
 /** Where no recipe on the way says how fast time runs, the whole of it passes in so many seconds of watching. */
 const SECONDS_FOR_ALL = 60n;
 
+/** A flow with the thing that has it, and the dates between which that is there, as far as the release goes. */
+export interface LineOfTime {
+  readonly of: Id;
+  readonly from: ExactDate;
+  readonly to: ExactDate;
+  readonly flow: Flow;
+}
+
 /**
- * The flow by which the date of a view runs. It is that of the narrowest thing on the way to what the view is about that
- * is there, that the picture has begun to go into, and that has one. So over a planet it is that of the planet, with the
- * whole system in the picture that of the system, and so on up to the root of the tree. While no page says what is on the
- * way, nobody knows how fast the date runs.
+ * The flow by which the date of a view runs, and whose it is. It is that of the narrowest thing on the way to what the
+ * view is about that is there, that the picture has begun to go into, and that has one. So over a planet it is that of the
+ * planet, with the whole system in the picture that of the system, and so on up to the root of the tree. While no page says
+ * what is on the way, nobody knows how fast the date runs.
  */
-export function flowIn(known: Known, { chosen, date, width }: View): Flow | undefined {
-  const subject = subjectAt(known, chosen, date);
-  if (!subject) return undefined;
-  const thing = subject.way.findLast((thing, depth) => {
-    return thing.flow && (depth === 0 || (isThere(date, thing.life) && hasBegun(subject.way, depth, width)));
+export function lineOfTime(known: Known, { chosen, date, width }: View): LineOfTime | undefined {
+  const { start, present } = known.release;
+  const { way } = subjectAt(known, chosen, date) ?? { way: [] };
+  const [root] = way;
+  if (!root) return undefined;
+  const thing = way.findLast((thing, depth) => {
+    return thing.flow && (depth === 0 || (isThere(date, thing.life) && hasBegun(way, depth, width)));
   });
-  return thing?.flow ?? flowOfAll(known);
+  if (!thing?.flow) return { of: root.id, from: start, to: present, flow: flowOfAll(known) };
+  const { id, life, flow } = thing;
+  const from = compareDates(life.start.date, start) > 0 ? life.start.date : start;
+  const to = life.end && compareDates(life.end.date, present) < 0 ? life.end.date : present;
+  return { of: id, from, to, flow };
+}
+
+/** The flow by which the date of a view runs. */
+export function flowIn(known: Known, view: View): Flow | undefined {
+  return lineOfTime(known, view)?.flow;
 }
 
 /**

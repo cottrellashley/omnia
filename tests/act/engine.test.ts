@@ -49,6 +49,7 @@ function shown(
     pace: STILL,
     settled: 'yes',
     names: [],
+    around: [],
     done,
   };
 }

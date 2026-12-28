@@ -4,7 +4,7 @@
 - Needs: change 9 for the depth, and change 11 for the actions
 - Needs the owner: no. It is the first to build on one assumed answer: what goes clear in front of the eye ([open-questions.md](../open-questions.md), question 32)
 - Gates it moves: 1, 2, 4 and 10
-- Built so far: all that stands under "Depth" below, and of "Moving" all that lies in the engine: the glide, the pick, flights with time running, the change of pace, and the names in a picture. The page does not use them yet. The straight way of a flight and the page come next
+- Built so far: all that stands under "Depth" below, and of "Moving" the glide, the pick, flights with time running, the change of pace, and the page with its names, its ruler and its line of time. The straight way of a flight comes next
 
 ## Why
 
@@ -27,7 +27,7 @@ The owner wants moving about in Omnia to feel as it does in Cosmoscope, from the
 - What is picked: a field of the view, an action beside `choose`, and the first step in that goes to it.
 - A flight to a thing, and one to a width, with time running on the way.
 - How one pace goes over into the next.
-- The ruler with named steps, a card for the picked thing with "Fly here", and the ring round it.
+- The ruler with named steps, a card for the picked thing with "Fly here", and the ring round it. [D-0096](../decisions/0096-what-stands-round-the-picture.md) says what else stands round the picture.
 
 **The code that comes from OpenSpace** says so, by [D-0093](../decisions/0093-what-is-taken-from-openspace.md). The first piece brings `NOTICES.md` with it, and the check that holds the files against that page.
 
