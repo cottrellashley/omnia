@@ -49,6 +49,7 @@
 - One year is like the next. A hard winter or a dry summer is not told, and no snowfall of one day.
 - A place has one season of snow and one of leaves in a year. Land with two rains is told by the stronger one.
 - Ice that went another way than it came is not told: every ice age has the shape of the last one at the same amount of ice.
+- The lists by date stand in what the parent holds of a thing, so they have to stay short. All ice ages of the last 800,000 years take 298 dates, and with them the root of the directory would be 262 KiB, where 256 are allowed. So the picture of today begins in 10,000 BC with 9 dates, and [the maps of the ice](../log/2026-12-28-the-ice-of-all-ages.md) serve before it.
 - The land that comes up when the sea falls has a made-up colour.
 - Heavy tiles lose more of their faintest detail, so that all three parts fit into 24 KB. Over a dense city the lamps of single streets run together.
 - The chip reads one more texture for each pixel of ground, and works a pattern out where the edge of snow or ice runs. On a software chip the difference drowned in the noise of the machine, which was about a fifth. It is not measured on a real chip.

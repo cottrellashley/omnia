@@ -4,6 +4,9 @@
 // A pattern belongs to its piece: it is worked out from the place in the piece, so it holds still while the piece moves
 // and turns. It goes on to ever finer sizes, and leaves out those that are finer than a pixel.
 
+// A block has its two sides along x first, then the two along y. After them comes the one that faces out.
+const FACE = 4u;
+
 // The little bit of a surface that one pixel sees.
 struct Speck {
   stuff: Stuff,
@@ -27,17 +30,25 @@ struct Speck {
 }
 
 // What a speck looks like: the colour that it gives back in white light, how rough it is, which way it faces with all its
-// small bumps, and how much light it gives of its own.
+// small bumps, and how much light it gives of its own. `metal` is how much of it is bare metal, from 0 to 1. That lets no light
+// in, and mirrors what is round it in its own colour.
 struct Looked {
   wash: vec3f,
   rough: f32,
   facing: vec3f,
   glow: f32,
+  metal: f32,
 }
 
 fn looked(speck: Speck) -> Looked {
   let stuff = speck.stuff;
-  return look_of(speck, Looked(stuff.wash * (1 + 0.05 * speck.same.x), stuff.rough, speck.facing, stuff.glow));
+  return look_of(speck, Looked(stuff.wash * (1 + 0.05 * speck.same.x), stuff.rough, speck.facing, stuff.glow, 0));
+}
+
+// How deep a place in a block lies under the side that it was cut from.
+fn under_face(speck: Speck) -> f32 {
+  let face = bitcast<vec4f>(rows[samples[which].rows.x + speck.sides.x + FACE]);
+  return face.w - dot(speck.place - speck.middle, face.xyz);
 }
 
 // Smooth waves without order, from -1 to 1 along each axis. One wave is about as long as 1.

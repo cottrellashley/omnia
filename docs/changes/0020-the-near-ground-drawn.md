@@ -24,7 +24,7 @@ In `kit`, `engine/brain`, `engine/plan`, `engine/load`, `engine/run`, `engine/st
 - **Night.** Windows are lit by chance, and lamps shine once the brightest lamp of the sky is down.
 - **Themes.** One of five draws the Earth, and each is a row of numbers for the same program ([D-0174](../decisions/0174-a-theme-is-a-row-of-numbers.md)).
 - **The lean.** On the way in the eye leans back from straight above to 45 degrees, and what is in the middle of the picture stays there ([D-0101](../decisions/0101-how-the-eye-leans-and-which-way-is-up.md)). After a drag has let go of a town, the view keeps how high the place under the eye lies ([D-0205](../decisions/0205-a-view-keeps-how-high-its-place-lies.md)).
-- **The way from above.** The ground close by rises out of the picture from above, between a width of 12 and of 6 km ([D-0204](../decisions/0204-the-ground-rises-out-of-the-picture.md)). Along its rim it goes over into that picture at every width ([D-0206](../decisions/0206-a-ground-goes-over-into-its-ball.md)).
+- **The way from above.** The ground close by rises out of the picture from above, between a width of 12 and of 6 km ([D-0204](../decisions/0204-the-ground-rises-out-of-the-picture.md)). Its streets and parks come out after its houses, from 8 to 4 km ([D-0208](../decisions/0208-the-streets-come-out-after-the-houses.md)). Along its rim it goes over into that picture at every width ([D-0206](../decisions/0206-a-ground-goes-over-into-its-ball.md)).
 - **Wide views.** Where a house is under three pixels, a page holds blocks with the mean height and colour of their houses, and the towers that still stand out.
 
 ## Tests

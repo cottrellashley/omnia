@@ -77,18 +77,41 @@ look: gas
 material: gas
 seed: 1
 spread: { ball: { radius: 1e10 } }
-light: { watts: 1e30, kelvin: 5000, lines: [{ wave: 5e-7, share: 1 }] } # says: There is no "lines" here. The fields are "watts" and "kelvin".
+light: { watts: 1e30, kelvin: 5000, lines: [{ wave: 5e-7, share: 1 }] } # says: There is no "lines" here. The fields are "watts", "kelvin" and "knots".
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
-# A cloud in sheets and threads
+# The gas of a web that dims what lies behind it
 part: cloud
 of: block:good/all
 look: gas
 material: gas
 seed: 1
-spread: { web: { radius: 1000, voids: 10 } } # says: "spread" is {"web":{"radius":1000,"voids":10}}. Give a record with "ball" or "disc".
-dims: 0.5
+spread: { web: { radius: 1000, voids: 10 } }
+light: { watts: 1e30, kelvin: 9000 }
+dims: 0.5 # says: The gas of a web is too thin to dim anything. Leave "dims" out.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# The gas of a web that shines in one pure colour
+part: cloud
+of: block:good/all
+look: gas
+material: gas
+seed: 1
+spread: { web: { radius: 1000, voids: 10 } }
+light: { watts: 1e30, lines: [{ wave: 5e-7, share: 1 }] } # says: The gas of a web shines by its heat. Give "watts" and "kelvin".
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Knots in a cloud that is no web
+part: cloud
+of: block:good/all
+look: gas
+material: gas
+seed: 1
+spread: { ball: { radius: 1e10 } }
+light: { watts: 1e30, kelvin: 9000, knots: 3000 } # says: Only the gas of a web has knots. Leave them out, or give a "web" in "spread".
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---

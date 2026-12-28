@@ -22,14 +22,17 @@ import { NO_SPACE, spaceIn } from './space.ts';
 import { type Stand, standOf } from './stand.ts';
 import { ballsCloseBy, ballsWithLooks, orbitsSeen, thingsSeen } from './things.ts';
 import { bodyUnder, lastOf, wayTo } from './tree.ts';
-import { type Along, waysThrough } from './ways.ts';
+import { type Along, waysThrough, waysUnder } from './ways.ts';
 import { GROUND_JOIN, leftSince, sizeOf } from './widths.ts';
 import { type MatterRead, matterRead } from './within.ts';
 
 /** What lies in a picture, before it is said how any of it is drawn. */
 interface Scene {
   readonly stand: Stand;
+  /** The ways to what the picture is about, and to what was chosen before. */
   readonly ways: readonly [Along, ...Along[]];
+  /** The ways to the places that have the middle of the picture in them. */
+  readonly under: readonly Along[];
   readonly here: readonly Here[];
   /** Those that give light, from much further away too. */
   readonly shining: readonly Here[];
@@ -51,13 +54,14 @@ function sceneOf(known: Known, view: View, window: Window): Scene | undefined {
   if (!standing) return undefined;
   const stand = atItsHour(standing);
   const ways = waysThrough(known, view, stand);
-  const { things: here, lamps: shining, pages } = roundOf(known, ways, view);
+  const under = waysUnder(known, ways, view.date);
+  const { things: here, lamps: shining, pages } = roundOf(known, [...ways, ...under], view);
   const closest = ways.map((along) => closestOn(along, here));
   const halves = halvesOf(window);
   const balls = ballsCloseBy(here, stand, view.date, halves);
   const grounds = groundsOn(known, here, balls, view.date);
   const looks = looksAsked(known, ballsWithLooks(here, stand, halves), view);
-  return { stand, ways, here, shining, pages, closest, balls, grounds, looks };
+  return { stand, ways, under, here, shining, pages, closest, balls, grounds, looks };
 }
 
 /** What a picture has to be known by before anybody can say which tiles it shows. A plan says far more. */
@@ -92,10 +96,10 @@ function needsOfLooks(known: Known, pages: readonly PageName[]): readonly Need[]
 
 /** The pages that say what is there and are not held, first things first. */
 function needsOfThings({ missing }: PagesOfThings, scene: Scene | undefined): readonly Need[] {
-  const { ways = [], pages = [], closest = [] } = scene ?? {};
+  const { ways = [], under = [], pages = [], closest = [] } = scene ?? {};
   return [
     ...missing.map((directory) => ({ directory })),
-    ...ways.flatMap((along, at) => needsOn(along, pages, closest[at])),
+    ...[...ways, ...under].flatMap((along, at) => needsOn(along, pages, closest[at])),
   ];
 }
 

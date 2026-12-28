@@ -142,6 +142,8 @@ interface RingInLay {
   readonly edges: readonly Edge[];
   /** For each edge its middle, and the square of how far a place may lie from there and still be near the edge. */
   readonly near: Float64Array;
+  /** The same for each run of `A_RUN` edges after one another. */
+  readonly nearRuns: Float64Array;
   /** The same for the whole ring. */
   readonly middle: Direction;
   readonly nearAll: number;
@@ -156,32 +158,59 @@ interface Within {
   readonly outside: Direction;
   /** The corners once more, one number after another. */
   readonly flat: Float64Array;
+  /** For each run of `A_RUN` corners after one another a place in their midst, and how far the furthest is from it. */
+  readonly runs: Float64Array;
 }
 
-/** How many numbers `near` holds for an edge. */
-const FOR_AN_EDGE = 4;
+/** How many numbers `near` holds for an edge, and `nearRuns` and `runs` for a run. */
+const FOR_EACH = 4;
+
+/** So many edges or corners are looked at as one first. An outline of a coast has some hundred, and most are far away. */
+const A_RUN = 8;
 
 function layOf(rings: readonly Ring[], pixel: number): Lay {
   // A little more than the straight line across the furthest angle that a grid still tells.
   const furthest = 1.001 * Math.sqrt(2 * (1 - Math.sqrt(1 - Math.min(1, (FURTHEST * pixel) ** 2))));
   return rings.map((corners): RingInLay => {
     const edges = edgesOf(corners);
-    const near = new Float64Array(edges.length * FOR_AN_EDGE);
-    edges.forEach(({ from, to }, at) => {
-      const middle = halfway(from, to);
-      near.set([...middle, (lineBetween(middle, from) + furthest) ** 2], at * FOR_AN_EDGE);
+    const middles = edges.map(({ from, to }) => halfway(from, to));
+    const halves = edges.map(({ from }, at) => lineBetween(middles[at] as Direction, from));
+    const near = new Float64Array(edges.length * FOR_EACH);
+    middles.forEach((middle, at) => {
+      near.set([...middle, ((halves[at] as number) + furthest) ** 2], at * FOR_EACH);
     });
+    const nearRuns = runsOf(middles, halves);
+    for (let at = 3; at < nearRuns.length; at += FOR_EACH) {
+      nearRuns[at] = ((nearRuns[at] as number) + furthest) ** 2;
+    }
     const middle = middleOf(corners);
     const most = 1.001 * Math.max(...corners.map((corner) => lineBetween(middle, corner)));
     // An edge can leave a circle that is half of the globe or more, though both of its corners lie in it.
-    if (most * most >= 2) return { corners, edges, near, middle, nearAll: Number.POSITIVE_INFINITY };
+    if (most * most >= 2)
+      return { corners, edges, near, nearRuns, middle, nearAll: Number.POSITIVE_INFINITY };
     const within = {
       far: most * most,
       outside: aQuarterFrom(middle),
       flat: Float64Array.from(corners.flat()),
+      runs: runsOf(corners),
     };
-    return { corners, edges, near, middle, nearAll: (most + furthest) ** 2, within };
+    return { corners, edges, near, nearRuns, middle, nearAll: (most + furthest) ** 2, within };
   });
+}
+
+/**
+ * For each run of places a place in their midst, and how far from it the furthest of them is, or the furthest end of what
+ * reaches so far round each. A little more than that, so that no rounding leaves one out.
+ */
+function runsOf(places: readonly Direction[], reaches?: readonly number[]): Float64Array {
+  const runs = new Float64Array(Math.ceil(places.length / A_RUN) * FOR_EACH);
+  for (let first = 0; first < places.length; first += A_RUN) {
+    const run = places.slice(first, first + A_RUN);
+    const middle = middleOf(run);
+    const far = run.map((place, at) => lineBetween(middle, place) + (reaches?.[first + at] ?? 0));
+    runs.set([...middle, 1.001 * Math.max(...far) + 1e-9], (first / A_RUN) * FOR_EACH);
+  }
+  return runs;
 }
 
 /** Some place in the midst of a ring. Any would do, and a better one leaves out more. */
@@ -204,19 +233,17 @@ function distanceTo(lay: Lay, place: Direction, pixel: number): number {
   const [x, y, z] = place;
   let nearest = Number.POSITIVE_INFINITY;
   let isIn = false;
-  for (const { corners, edges, near, middle, nearAll, within } of lay) {
+  for (const { corners, edges, near, nearRuns, middle, nearAll, within } of lay) {
     const far = squareOfLine(x - middle[0], y - middle[1], z - middle[2]);
     if (far > nearAll) continue;
-    for (let at = 0; at < edges.length; at += 1) {
-      const of = at * FOR_AN_EDGE;
-      const toMiddle = squareOfLine(
-        x - (near[of] as number),
-        y - (near[of + 1] as number),
-        z - (near[of + 2] as number),
-      );
-      if (toMiddle > (near[of + 3] as number)) continue;
-      const sine = sineSquared(place, edges[at] as Edge);
-      if (sine < nearest) nearest = sine;
+    for (let run = 0; run * A_RUN < edges.length; run += 1) {
+      if (isFar(nearRuns, run, x, y, z)) continue;
+      const end = Math.min((run + 1) * A_RUN, edges.length);
+      for (let at = run * A_RUN; at < end; at += 1) {
+        if (isFar(near, at, x, y, z)) continue;
+        const sine = sineSquared(place, edges[at] as Edge);
+        if (sine < nearest) nearest = sine;
+      }
     }
     if (isIn) continue;
     if (!within) isIn = timesRound(corners, place) !== 0;
@@ -224,6 +251,15 @@ function distanceTo(lay: Lay, place: Direction, pixel: number): number {
   }
   const distance = Math.min(FURTHEST, Math.sqrt(nearest) / pixel);
   return isIn ? distance : -distance;
+}
+
+/** Whether a place is too far from an edge, or from a whole run of them, for its distance to count. */
+function isFar(near: Float64Array, at: number, x: number, y: number, z: number): boolean {
+  const of = at * FOR_EACH;
+  const toX = x - (near[of] as number);
+  const toY = y - (near[of + 1] as number);
+  const toZ = z - (near[of + 2] as number);
+  return toX * toX + toY * toY + toZ * toZ > (near[of + 3] as number);
 }
 
 function squareOfLine(x: number, y: number, z: number): number {
@@ -234,7 +270,7 @@ function squareOfLine(x: number, y: number, z: number): number {
  * Whether a ring goes round a place, as `timesRound` tells it, in a fifth of the time. It goes from the place to one
  * outside, and counts the edges on that way: those from right to left, less those from left to right.
  */
-function goesRound({ outside, flat }: Within, place: Direction): boolean {
+function goesRound({ outside, flat, runs }: Within, place: Direction): boolean {
   const aside = cross(place, outside);
   const [x, y, z] = aside;
   const sideOf = (at: number) => {
@@ -244,6 +280,17 @@ function goesRound({ outside, flat }: Within, place: Direction): boolean {
   let before = flat.length - 3;
   let from = sideOf(before);
   for (let at = 0; at < flat.length; at += 3) {
+    if (at % (3 * A_RUN) === 0) {
+      // Where a whole run lies on the side of the corner before it, no edge up to its last corner is on the way.
+      const of = (at / (3 * A_RUN)) * FOR_EACH;
+      const side = x * (runs[of] as number) + y * (runs[of + 1] as number) + z * (runs[of + 2] as number);
+      if (Math.abs(side) > (runs[of + 3] as number) && side >= 0 === from >= 0) {
+        before = Math.min(at + 3 * A_RUN, flat.length) - 3;
+        at = before;
+        from = sideOf(before);
+        continue;
+      }
+    }
     const to = sideOf(at);
     if (from >= 0 !== to >= 0) {
       const between = (axis: number) => {

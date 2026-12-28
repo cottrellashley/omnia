@@ -2,7 +2,7 @@ import type { Fault } from '../../contract/reading.ts';
 import type { Release } from '../../contract/release.ts';
 import { THEMES, type Theme } from '../../contract/theme.ts';
 import { type Calendar, calendarOf } from '../../contract/time/calendar.ts';
-import { compareDates, compareSpans, type ExactDate } from '../../contract/time/dates.ts';
+import { compareDates, compareSpans, type ExactDate, spanBetween } from '../../contract/time/dates.ts';
 import { readGivenDate } from '../../contract/time/given.ts';
 import { type ByFlow, isByFlow, isStill, type Pace } from '../../contract/time/pace.ts';
 import type { Action } from '../../engine/act/actions.ts';
@@ -130,7 +130,11 @@ export function makePanel({ act, stopOrGoOn, going, linkNow, paint }: Asks): Pan
   });
   const steps = (['slower', 'faster'] as const).map((to) => {
     const button = byId<HTMLButtonElement>(to);
-    const next = () => last && stepped(paces, last.pace, to, going());
+    const next = () => {
+      if (!last || !world) return undefined;
+      const since = spanBetween(world.release.start, last.view.date);
+      return stepped(paces, last.pace, to, { last: going(), since });
+    };
     button.addEventListener('click', () => {
       const pace = next();
       if (pace) setPace(pace);

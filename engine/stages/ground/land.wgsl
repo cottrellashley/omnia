@@ -4,9 +4,9 @@
 // One tile of the net, as the brain has placed it in the picture. engine/plan/land.ts writes it.
 struct Land {
   // The face of the cube that the tile lies on, as the eye sees it: to the right on it, up on it, and out through its
-  // middle. Between them stands how far the ground has risen out of the picture from above.
+  // middle. Between them stands how much the cover of the ground counts over the look of its ball.
   right: vec3f,
-  risen: f32,
+  covered: f32,
   up: vec3f,
   // Where the rim of the ground ends, as in Rim.
   rim_ends: f32,
@@ -63,7 +63,7 @@ struct Drawn {
   // Where the ground would be if all of it lay as high as the middle of the picture.
   @location(1) flat_ground: vec3f,
   @location(2) @interpolate(flat) ball: u32,
-  @location(3) @interpolate(flat) risen: f32,
+  @location(3) @interpolate(flat) covered: f32,
   // How much there is of the ground: less than 1 along its rim.
   @location(4) left: f32,
 }
@@ -95,7 +95,7 @@ fn raise(@builtin(vertex_index) along: u32, @builtin(instance_index) row: u32) -
   // At its end the ground is lit as the ball is, and that is even.
   drawn.faces = mix(way.out, normalize(cross(to_right, to_top)), drawn.left);
   drawn.ball = land.ball;
-  drawn.risen = land.risen;
+  drawn.covered = land.covered;
   return drawn;
 }
 
@@ -104,7 +104,7 @@ fn fill(drawn: Drawn) -> Filled {
   let cover = cover_at(drawn.flat_ground, eye);
   // A pixel shows the land or the ball, and never half of each. The line of ink that goes there hides the steps. Along the
   // rim the land has the look of the ball by then, so nobody sees where it ends.
-  if cover.own <= 0.5 * drawn.risen * drawn.left { discard; }
+  if cover.own <= 0.5 * drawn.covered * drawn.left { discard; }
   // The look of the ball may lie on it still, and that says by itself how the ground leans.
   let faces = leaning(normalize(drawn.faces), cover.leans);
   let laid = textureSampleLevel(cover_lamps, cover_between, cover.at, 0).rg;

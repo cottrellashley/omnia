@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import { planOf } from '../../engine/brain/plan.ts';
-import { risenAt } from '../../engine/brain/widths.ts';
+import { coveredAt, risenAt } from '../../engine/brain/widths.ts';
 import type { Known } from '../../engine/plan/known.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
@@ -10,11 +10,12 @@ import { knownFrom } from './cooked.ts';
 import { chances, WINDOW } from './views.ts';
 
 /*
- * How the ground close by rises out of the picture from above on the way in: by the width of the view alone, from nothing
- * to all of it, with its hills and with all that stands on it.
+ * How the ground close by comes out of the picture from above on the way in: by the width of the view alone, from nothing
+ * to all of it. Its hills and all that stands on it rise first, and what covers it follows.
  */
 
-const { fromMetres, toMetres } = limits.pictures.groundRises;
+const { coverShows, groundRises } = limits.pictures;
+const { fromMetres, toMetres } = groundRises;
 
 test('the ground rises with the width alone, and begins and ends softly', () => {
   for (const width of [fromMetres, 2 * fromMetres, 1e26]) expect(risenAt(width)).toBe(0);
@@ -29,6 +30,25 @@ test('the ground rises with the width alone, and begins and ends softly', () => 
   }
   expect(risenAt(fromMetres * 0.999)).toBeLessThan(1e-4);
   expect(1 - risenAt(toMetres * 1.001)).toBeLessThan(1e-4);
+});
+
+test('what covers the ground comes out later than its hills and houses do, and as softly', () => {
+  for (const width of [fromMetres, 2 * fromMetres, 1e26]) expect(coveredAt(width)).toBe(0);
+  for (const width of [coverShows.toMetres, coverShows.toMetres / 2, 1e-9]) expect(coveredAt(width)).toBe(1);
+  const lots = chances(21n);
+  for (let at = 0; at < 1000; at += 1) {
+    const wide = lots.between(coverShows.toMetres, fromMetres);
+    const covered = coveredAt(wide);
+    expect(covered).toBeGreaterThan(0);
+    expect(covered).toBeLessThanOrEqual(risenAt(wide));
+    expect(coveredAt(wide * lots.between(0.9, 1))).toBeGreaterThanOrEqual(covered);
+    expect(coveredAt(wide * 0.999) - covered).toBeLessThan(0.004);
+    // Until it is its turn, nobody sees anything of it: at most this share of what it differs by from the look of the ball.
+    if (wide >= coverShows.fromMetres) expect(covered).toBeLessThanOrEqual(1 / 32);
+  }
+  expect(coveredAt(fromMetres * 0.999)).toBeLessThan(1e-4);
+  expect(coveredAt(coverShows.fromMetres)).toBe(1 / 32);
+  expect(1 - coveredAt(coverShows.toMetres * 1.001)).toBeLessThan(1e-4);
 });
 
 describe('a town with hills and houses', { timeout: 60_000 }, () => {
@@ -57,6 +77,7 @@ describe('a town with hills and houses', { timeout: 60_000 }, () => {
       const plan = planAt(width);
       const risen = risenAt(width);
       expect([...plan.lands, ...plan.stays].map((one) => one.risen)).toEqual([risen, risen]);
+      expect(plan.lands.map(({ covered }) => covered)).toEqual([coveredAt(width)]);
 
       // The pages tell their heights in metres over the ball.
       const ball = plan.things.find(({ thing }) => thing === plan.lands[0]?.on)?.radius as number;

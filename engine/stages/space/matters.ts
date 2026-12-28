@@ -36,7 +36,7 @@ export class Matters {
         const { each, spread } = swarm.rule;
         return each.light && !('web' in spread) ? [ofSwarm(swarm, spread, each.light, width, lens)] : [];
       });
-      const all = [...swarms, ...thing.clouds.map(ofCloud)];
+      const all = [...swarms, ...thing.clouds.flatMap(ofCloud)];
       const radius = Math.max(0, ...all.map((one) => one.radius));
       const box = boxRound(thing.at, radius, sight);
       if (!box || all.length === 0) continue;
@@ -86,10 +86,11 @@ interface Matter {
   readonly ends: number;
 }
 
-function ofCloud({ radius, arms, there, rule: { spread, light, dims = 0, rags } }: CloudSeen): Matter {
-  const colour = colourOf(light);
-  const law = lawOf(spread);
-  return { radius, arms, there, spread, law, watts: light?.watts ?? 0, colour, dims, rags, ...NO_MEMBERS };
+/** The gas of a web is no such matter. `gas.ts` draws it. */
+function ofCloud({ radius, arms, there, rule: { spread, light, dims = 0, rags } }: CloudSeen): Matter[] {
+  if ('web' in spread) return [];
+  const [colour, law, watts] = [colourOf(light), lawOf(spread), light?.watts ?? 0];
+  return [{ radius, arms, there, spread, law, watts, colour, dims, rags, ...NO_MEMBERS }];
 }
 
 function colourOf(light: CloudSeen['rule']['light']): Colour {
@@ -157,7 +158,7 @@ function standBefore(
 }
 
 /** The three ways of the picture, along the axes of a thing. */
-function waysAlong(axes: AxesSeen): readonly [right: Spot, up: Spot, toward: Spot] {
+export function waysAlong(axes: AxesSeen): readonly [right: Spot, up: Spot, toward: Spot] {
   const along = (side: 0 | 1 | 2): Spot => [axes[0][side], axes[1][side], axes[2][side]];
   return [along(0), along(1), along(2)];
 }

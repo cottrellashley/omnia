@@ -3,7 +3,7 @@ import type { MapOnGlobe, PlateTurn } from '../../contract/parts.ts';
 import type { Pair } from '../../contract/places.ts';
 import { timesRound } from '../../contract/shapes.ts';
 import type { Direction } from '../../contract/tiles.ts';
-import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
+import { addSpan, compareDates, type ExactDate, type Span } from '../../contract/time/dates.ts';
 import { angleBetween, cornersOf, toDirection } from '../oracles/distances.ts';
 import { carried } from '../oracles/plates.ts';
 import { inDegrees, side } from '../oracles/sides.ts';
@@ -117,19 +117,20 @@ function turned(way: Direction, { pole, by }: PlateTurn): Direction {
   return [x, y, z];
 }
 
-test('when the picture of today begins, every plate lies where it does today, and one map follows the other', () => {
+test('one map follows the other, and the last one ends once the picture of today is all there', () => {
   const [bare, living, today] = [
     mapCalled('land without life'),
     mapCalled('living land'),
     mapCalled('today'),
   ];
   expect(bare.life?.end?.date).toEqual(living.life?.start.date);
-  expect(living.life?.end?.date).toEqual(today.life?.start.date);
-  const begins = today.life?.start.date as ExactDate;
+  // The picture comes in over the lands of old. Were they to end before it is there, a person would see the bare sea.
+  const isThere = addSpan(today.life?.start.date as ExactDate, today.picture?.takes as Span);
+  expect(living.life?.end?.date).toEqual(isThere);
   for (const { name, turns } of bare.plates) {
     const last = turns.at(-1);
     expect(last?.by, name).toBe(0);
-    expect(compareDates(last?.date.date as ExactDate, begins), name).toBeLessThanOrEqual(0);
+    expect(compareDates(last?.date.date as ExactDate, isThere), name).toBeLessThanOrEqual(0);
   }
 });
 

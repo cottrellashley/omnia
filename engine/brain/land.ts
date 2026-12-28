@@ -23,7 +23,7 @@ import { pixelOn } from './sharpness.ts';
 import { between } from './standing.ts';
 import { isTileSeen, type Sight, tilesUpTo } from './tiles.ts';
 import { lengthOf, outOf, plain, plus, times } from './vectors.ts';
-import { risenAt } from './widths.ts';
+import { coveredAt, risenAt } from './widths.ts';
 
 /*
  * How the ground lies in a picture, where a piece of it is seen from close by.
@@ -147,6 +147,8 @@ interface Asked {
   /** How far the ground has risen out of the picture from above, and how long a metre of its heights is so far. */
   readonly risen: number;
   readonly metre: number;
+  /** How much what covers it counts over the look of the ball. */
+  readonly covered: number;
   readonly date: ExactDate;
   readonly directory: Directory;
   /** What the directory says of its heights. Where none would show, nobody asks. */
@@ -168,7 +170,8 @@ function landAsked(known: Known, view: View, window: Window, on: GroundOnBall): 
   const { ball, outside, ground, place } = on;
   // The net is made for the one tilt. Where the picture still has depth, the ground is only a mark on the ball.
   if (ball.perspective > 0) return undefined;
-  const risen = risenAt(ball.wide / ball.metre);
+  const wide = ball.wide / ball.metre;
+  const [risen, covered] = [risenAt(wide), coveredAt(wide)];
   if (risen === 0) return undefined;
   const { date } = view;
   const metre = ball.metre * risen;
@@ -207,7 +210,7 @@ function landAsked(known: Known, view: View, window: Window, on: GroundOnBall): 
     // The ground comes to every tile that has a page, and to no other.
     return said.missing.length > 0 ? [{ tile, own }] : [];
   });
-  return { on, sight, risen, metre, date, directory, ...(says && { says }), tiles };
+  return { on, sight, risen, metre, covered, date, directory, ...(says && { says }), tiles };
 }
 
 /** A ground without heights is drawn flat at every level. */
@@ -231,7 +234,7 @@ function linkIn({ of, missing }: Said, date: ExactDate): PageLink | undefined {
 
 /** A piece of ground as the picture shows it. The pages that it is drawn from are noted as held. */
 function landSeen(known: Known, asked: Asked, held: Set<string>): readonly LandSeen[] {
-  const { on, sight, risen, metre } = asked;
+  const { on, sight, risen, metre, covered } = asked;
   const { lowest } = on.ground.heights ?? FLAT;
   const tiles = asked.tiles.flatMap((one) => tileSeen(known, asked, one, held) ?? []);
   if (tiles.length === 0) return [];
@@ -241,6 +244,7 @@ function landSeen(known: Known, asked: Asked, held: Set<string>): readonly LandS
       on: on.ball.outside.id,
       axes: sight.axes,
       risen,
+      covered,
       under: Math.max(0, -lowest) * metre,
       rim: rimOf(on, sight),
       tiles,

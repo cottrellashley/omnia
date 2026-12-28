@@ -6,7 +6,6 @@ The map of New York as it stands today. Our own universe takes this folder in: t
 |---|---|
 | `town.yaml` | The town, and the brick at which the way down ends |
 | `ground.json` | A square of ground 13 km wide, from the harbour to the middle of Manhattan: its heights, 16 layers from water to bridges, 125,710 buildings and 108,976 trees, and the rules by which cars, boats, lamps and people lie along its streets and shores. In wide pictures a whole block stands for its houses. A program wrote it |
-| `materials.yaml` | What is drawn here and lies in no other folder |
 | `sources.yaml` | Where all of it is known from, its terms, and the credit that is owed |
 | `town.pack` | Where the packs lie that hold the whole city, for the page to show in the place of `ground.json` ([D-0157](../../docs/decisions/0157-a-whole-city-comes-in-a-pack.md)) |
 

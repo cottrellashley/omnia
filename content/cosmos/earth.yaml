@@ -61,8 +61,11 @@ part: map on a globe
 name: today
 of: block:cosmos/earth
 detail: 2600
-life: { start: -6000 }
+# It comes in over the land of the ice ages while the last of the ice melts and the sea fills up, and is all there by
+# 6000 BC.
+life: { start: -10000 }
 picture:
+  takes: 4000 years
   sheets:
     - {
         face: 0,

@@ -31,10 +31,10 @@ fn corner(@builtin(vertex_index) corner: u32, @builtin(instance_index) one: u32)
     let share = 1 - in_small(radius);
     if (share == 0) { return Drawn(vec4f(9, 9, 0, 1), vec2f(), vec3f(), vec3f(), vec3f(), vec4f()); }
     // Its light is shared out over all of it, and thins out toward its edge.
-    let lies = softly(point, 1);
-    let way = SOFT_REACH * (off.x * lies.long_way + off.y * lies.short_way);
-    let core = light * share * lies.middle;
-    return Drawn(vec4f(point.at + way * step, 0, 1), SOFT_REACH * off, core, vec3f(), vec3f(0, 1, 0), vec4f());
+    let wide = softly(point, 1);
+    let way = SOFT_REACH * off;
+    let core = light * share / (wide * wide);
+    return Drawn(vec4f(point.at + wide * way * step, 0, 1), way, core, vec3f(), vec3f(0, 1, 0), vec4f());
   }
   if (point.lean > 0 && radius > 2) {
     let lean = unpack2x16unorm(point.lean);

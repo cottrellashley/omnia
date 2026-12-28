@@ -19,7 +19,7 @@
 
 **A flight to a ball with rings comes 20 degrees over the side of them that the lamp shines on.** The side counts from the plane of the rings then, and not from the line to the lamp. From below, or from the dark side, rings are hardly seen.
 
-**The steps at the head also name each place on the ground that has the middle of the picture in it,** the largest first, whether anybody chose it or not. So New York is a step from the first view on, and a click on it goes there.
+**The steps at the head also name the places on the ground that a zoom in leads into,** the largest first, whether anybody chose them or not. So New York is a step from the first view on, and a click on it goes there. [D-0098](0098-a-town-opens-by-itself.md) says which places these are.
 
 ## Why
 
@@ -39,7 +39,7 @@
 
 ## How it is tested
 
-- `tests/brain/signs.test.ts`: no two rings stand on each other, what is clear of all others stays as it is, and a ring goes without a jump. The places in a town come out where the oracle says, by how large each is, and what was chosen among them goes gently after another click. With places of any size strewn over the ground of each tiny world, the steps name just those that the oracle has under the middle of the picture.
+- `tests/brain/signs.test.ts`: no two rings stand on each other, what is clear of all others stays as it is, and a ring goes without a jump. The places in a town come out where the oracle says, by how large each is, and what was chosen among them goes gently after another click.
 - `tests/brain/called.test.ts`: a name goes with its ring.
 - `tests/brain/flight.test.ts`: a flight to a ball with rings ends over the side of them that is lit.
 - It belongs to gate 11.

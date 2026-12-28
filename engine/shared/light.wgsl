@@ -12,8 +12,9 @@ struct Body {
   shadows: vec2u,
   // How far under it the lowest of the ground lies that is drawn by itself.
   under: f32,
-  // How far that ground has risen out of the picture from above, from 0 to 1.
+  // How far that ground has risen out of the picture from above, and how much what covers it counts by then, from 0 to 1.
   risen: f32,
+  covered: f32,
   // How flat it is, as kit/shaders/pressed.wgsl reads it.
   pressed: vec3f,
 }
@@ -180,12 +181,13 @@ fn washed(surface: Surface, point: vec3f) -> vec3f {
   // Level ground is equally light at every hour of the day, as on a map, and a level roof with it.
   let falls = LEVEL * max(dot(surface.faces, comes), 0) / max(dot(up, comes), 0.2);
   if IS_BUILT && falls > 0 && seen > 0 {
-    // The ground of a ball is as even as that here. How it is drawn leans more than it does. So do the ground close by and
-    // the roofs on it until they have risen all the way, because they show the look of the ball till then.
+    // The ground of a ball is as even as that here. How it is drawn leans more than it does. So do the ground close by until
+    // its cover counts in full, and the roofs on it until they have risen, because they show the look of the ball till then.
     var even = up;
     if surface.thing >= ON_GROUND {
       even = surface.faces;
-      if dot(even, up) > 0.7 { even = normalize(mix(up, even, body.risen)); }
+      let own = select(body.risen, body.covered, (surface.thing & LAND) != 0);
+      if dot(even, up) > 0.7 { even = normalize(mix(up, even, own)); }
     }
     seen *= lamp_left(surface) * lamp_seen(point, even, pixel_at(point.z, eye), shade, lamps_picture, plain);
   }

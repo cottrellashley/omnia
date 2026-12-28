@@ -130,19 +130,12 @@ function yearIn(calendar: Calendar): number {
   return Number(unitsOf(calendar)[0]?.[1]) / NANOSECONDS_A_SECOND;
 }
 
-/** What is shorter than a second, in seconds. */
-const SHORT = [
-  ['millisecond', 1e-3],
-  ['microsecond', 1e-6],
-  ['nanosecond', 1e-9],
-] as const;
-
 /** How long something takes, in the longest unit that it fills: 3 minutes, or 13.8 billion years. */
 export function timeInWords(seconds: number, calendar: Calendar): string {
-  const long = unitsOf(calendar)
+  const units = unitsOf(calendar)
     .filter(([unit]) => unit !== 'week' && unit !== 'month')
     .map(([unit, length]) => [unit, Number(length) / NANOSECONDS_A_SECOND] as const);
-  const [unit, size] = [...long, ...SHORT].find(([, size]) => seconds >= size) ?? ['nanosecond', 1e-9];
+  const [unit, size] = units.find(([, size]) => seconds >= size) ?? ['nanosecond', 1e-9];
   const count = toThreeDigits(seconds / size);
   return `${countInWords(count)} ${unit}${count === 1 ? '' : 's'}`;
 }
@@ -165,10 +158,7 @@ export function speedInWords(pace: Pace, calendar: Calendar): string {
 function coveredBy(pace: Pace, calendar: Calendar, digits: number): { covered: string; isBack: boolean } {
   const nanoseconds = toNanoseconds(pace);
   const [isBack, size] = nanoseconds < 0n ? [true, -nanoseconds] : [false, nanoseconds];
-  const [unit, length] = unitsOf(calendar).find(([, length]) => size >= length) ?? [
-    'second',
-    BigInt(NANOSECONDS_A_SECOND),
-  ];
+  const [unit, length] = unitsOf(calendar).find(([, length]) => size >= length) ?? ['nanosecond', 1n];
   const count = Number((Number(size) / Number(length)).toPrecision(digits));
   return { covered: `${countInWords(count)} ${unit}${count === 1 ? '' : 's'}`, isBack };
 }

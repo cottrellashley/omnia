@@ -2,7 +2,7 @@
 
 28 December 2026. For [change 0012](../changes/0012-surface-far.md).
 
-The ground from above follows its date ([D-0076](../decisions/0076-the-ground-follows-the-date.md)). Snow comes and goes with the season, with a broken edge and dark woods in it. Grass turns to straw where it is dry. Ice closes Hudson Bay in winter. The Bahamas lie in shallow water that is pale and green. By night every town shines, and in the last ice age the ice comes down to New York while the sea falls and lays its floor bare. The natural Earth and that in ink show all of it.
+The ground from above follows its date ([D-0076](../decisions/0076-the-ground-follows-the-date.md)). Snow comes and goes with the season, with a broken edge and dark woods in it. Grass turns to straw where it is dry. Ice closes Hudson Bay in winter. The Bahamas lie in shallow water that is pale and green. By night every town shines. A picture can also tell where old ice lay and which floor of the sea fell dry. The natural Earth and that in ink show all of it.
 
 One picture serves all dates. Each tile has got four more numbers for a place, and the shader works the rest out of how high the Sun stands. Nothing is loaded when the date moves.
 
