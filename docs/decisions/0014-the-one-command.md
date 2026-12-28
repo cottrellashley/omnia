@@ -55,4 +55,4 @@ Every number in a limit or in a pass mark has a name in code. A row or a number 
 
 ## How it is tested
 
-`tests/verify/planted-faults.test.ts` plants one fault of each sort in a copy of the repository, and runs the one command there. Each must turn it red through the one check that is meant to catch it, with a message that names the fault. A check with no planted fault fails too. The scans are part of gate 14.
+`tests/verify/planted-faults.test.ts` plants one fault of each sort in a copy of the repository, and runs the one command there. Each must turn it red through the one check that is meant to catch it, with a message that names the fault. The faults that a check finds by reading share one copy, and no other check may name their files. Each that shows only in what is drawn has a copy of its own. A check with no planted fault fails too. The scans are part of gate 14.

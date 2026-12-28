@@ -359,18 +359,28 @@ function seenAt({ middle, right, up }: Side, aside: number, above: number): Spot
  */
 function cutsThrough(side: Side, cuts: Cuts, tile: Lines, corners: Corners, level: number): Cuts | undefined {
   const bulge = BULGES[level] ?? 1;
-  const [p, q, r, s] = corners;
-  let through = cuts;
-  let [isFirst, isSecond, isThird, isFourth] = [true, true, true, true];
-  for (const cut of cuts) {
-    const { along, least } = cut;
-    const [a, b, c, d] = [dot(along, p), dot(along, q), dot(along, r), dot(along, s)];
+  const p = corners[0];
+  const q = corners[1];
+  const r = corners[2];
+  const s = corners[3];
+  /** Which of the cuts go through the tile, one bit for each. */
+  let passed = 0;
+  let isFirst = true;
+  let isSecond = true;
+  let isThird = true;
+  let isFourth = true;
+  for (let nth = 0; nth < cuts.length; nth += 1) {
+    const { along, least } = cuts[nth] as Cut;
+    const a = dot(along, p);
+    const b = dot(along, q);
+    const c = dot(along, r);
+    const d = dot(along, s);
     const furthest = Math.max(a, b, c, d);
     // All of the tile lies beyond one edge of the picture, or beyond the horizon.
     if ((furthest > 0 ? furthest * bulge : furthest) < least) return undefined;
     const nearest = Math.min(a, b, c, d);
     if ((nearest < 0 ? nearest * bulge : nearest) > least + HAIR) {
-      through = through.filter((one) => one !== cut);
+      passed |= 1 << nth;
       continue;
     }
     isFirst &&= a >= least;
@@ -378,6 +388,7 @@ function cutsThrough(side: Side, cuts: Cuts, tile: Lines, corners: Corners, leve
     isThird &&= c >= least;
     isFourth &&= d >= least;
   }
+  const through = passed === 0 ? cuts : cuts.filter((_, nth) => (passed & (1 << nth)) === 0);
   if (isFirst || isSecond || isThird || isFourth) return through;
   if (side.corners.some(([aside, up]) => isBetween(aside, up, tile))) return through;
   const isCrossed =
@@ -413,30 +424,40 @@ function crosses(
   cuts: Cuts,
 ): boolean {
   const { middle, right, up } = side;
-  const [kept, way] = still === 'right' ? [right, up] : [up, right];
+  const kept = still === 'right' ? right : up;
+  const way = still === 'right' ? up : right;
   // A point of the side is `start + run * way`, and this far from the middle of the globe, squared: `least + run * run`.
   const start: Spot = [middle[0] + at * kept[0], middle[1] + at * kept[1], middle[2] + at * kept[2]];
   const least = 1 + at * at;
-  const isOnEdge = (run: number) => {
-    if (!(run >= from && run <= to)) return false;
-    const far = Math.sqrt(least + run * run);
-    const along = (axis: 0 | 1 | 2) => (start[axis] + run * way[axis]) / far;
-    return isKept([along(0), along(1), along(2)], cuts, HAIR);
-  };
-  return cuts.some((cut) => {
-    return runsTo(dot(cut.along, start), dot(cut.along, way), least, cut.least).some(isOnEdge);
-  });
+  for (const cut of cuts) {
+    for (const run of runsTo(dot(cut.along, start), dot(cut.along, way), least, cut.least)) {
+      if (!(run >= from && run <= to)) continue;
+      const far = Math.sqrt(least + run * run);
+      const x = (start[0] + run * way[0]) / far;
+      const y = (start[1] + run * way[1]) / far;
+      const z = (start[2] + run * way[2]) / far;
+      if (isKept([x, y, z], cuts, HAIR)) return true;
+    }
+  }
+  return false;
 }
+
+const NO_RUNS: readonly number[] = [];
 
 /** Where a side of a tile comes to lie at some distance to one side: (start + run * way) = edge * √(least + run²). */
 function runsTo(start: number, way: number, least: number, edge: number): readonly number[] {
   const [square, half, rest] = [way * way - edge * edge, start * way, start * start - edge * edge * least];
   // This is `half * half - square * rest`. Close to the ground those two are almost one number, and their difference is lost.
   const under = edge * edge * (start * start + square * least);
-  if (under < 0) return [];
+  if (under < 0) return NO_RUNS;
   // Of the two answers, one is found by a sum and the other from it, so neither is lost in a difference.
   const sum = -(half + (half < 0 ? -1 : 1) * Math.sqrt(under));
-  return [sum / square, rest / sum].filter((run) => (start + run * way) * edge >= 0);
+  const one = sum / square;
+  const other = rest / sum;
+  const isOne = (start + one * way) * edge >= 0;
+  const isOther = (start + other * way) * edge >= 0;
+  if (isOne) return isOther ? [one, other] : [one];
+  return isOther ? [other] : NO_RUNS;
 }
 
 /** A crossing is found up to what is rounded off, so a cut counts as this much further out. It is a share of a radius. */
