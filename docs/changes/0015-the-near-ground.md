@@ -13,7 +13,7 @@ How it looks, and which sources it comes from, is worked out on one real city by
 
 ## Build
 
-In `contract`, `kit/buildings`, `cook/ground` and `tests/worlds`.
+In `contract`, `kit/templates/building`, `cook/ground` and `tests/worlds`.
 
 - **The form of a piece of ground** ([D-0100](../decisions/0100-a-piece-of-ground.md)). It belongs to a town, or to another thing on the ground. It is told in metres to the east and to the north of that. It holds heights, layers of cover, and buildings with their years. `contract/tilt.ts` says from which side everything near the ground is seen.
 - **Heights.** A grid of any size and any step is cut into tiles by level. Each tile holds what the step of its level can show, and no more.

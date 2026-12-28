@@ -66,10 +66,13 @@ export interface Tilting {
   readonly to: number;
 }
 
+/** The widest view, in radii of the body, in which the eye may lean. In any wider one the picture still has perspective. */
+export const WIDEST_LEAN = 0.1;
+
 /**
  * Where a recipe gives no widths, they follow from the radius of the body. Once the eye has leaned back, a width of more
  * than about 0.29 of the radius would bring the edge of the globe into the picture.
  */
 export function tiltingOf(radius: number): Tilting {
-  return { from: 0.3 * radius, to: 0.015 * radius };
+  return { from: WIDEST_LEAN * radius, to: 0.004 * radius };
 }
