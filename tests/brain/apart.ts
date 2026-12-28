@@ -8,6 +8,7 @@ import { aboutAt } from '../oracles/about.ts';
 import { placeOnGround } from '../oracles/ground.ts';
 import { drawnAt, type Picture, pictureOf, placeAt } from '../oracles/picture.ts';
 import { frameOf, groundAxes, groundOf, middleOf } from '../oracles/pin.ts';
+import { toNumber } from '../oracles/precise.ts';
 import { add, along, dot, subtract, type Vector } from '../oracles/vectors.ts';
 import { WINDOW } from './views.ts';
 
@@ -19,7 +20,7 @@ export const PIXELS = Math.min(WINDOW.across, WINDOW.down);
 /** The least turn that a view holds, in radians. */
 export const LEAST = 1e-9;
 /**
- * How closely a view names a place on a ground, in radii of it. A pair that says the same up to this stays as it is, to
+ * How closely a view names a place on a ball, in radii of it. A pair that says the same up to this stays as it is, to
  * the last digit. The two sides of an instant are a nanosecond apart, and in that a ground turns on by less.
  */
 export const GRAIN = 1e-12;
@@ -56,8 +57,8 @@ export function pixelsApart(world: World, view: View, other: View): number {
     const [here, there] = [drawnAt(one, place), drawnAt(two, add(to, again(subtract(place, from))))];
     return here && there ? Math.hypot(here[0] - there[0], here[1] - there[1]) : Number.POSITIVE_INFINITY;
   });
-  // With the ground in front, the eye stands over a place on it, and a view names that no more closely.
-  const grain = ground ? (GRAIN * ground.radius) / two.width : 0;
+  // Close to a ball the eye stands over a place on it, and a view names that no more closely, with a ground or without.
+  const grain = (GRAIN * (ground ? ground.radius : toNumber(one.high))) / two.width;
   return Math.max(0, Math.max(...apart) - 3 * grain) * PIXELS;
 }
 
