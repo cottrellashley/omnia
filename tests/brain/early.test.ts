@@ -2,14 +2,14 @@ import { describe, expect, test } from 'vitest';
 import type { View } from '../../contract/view.ts';
 import { turnBy } from '../../engine/brain/hand.ts';
 import { choose, zoomTo } from '../../engine/brain/moves.ts';
-import { goTo, runTo } from '../../engine/brain/time.ts';
+import { goTo, type Moved, type PlaceTakenUp, placeAfter, runTo } from '../../engine/brain/time.ts';
 import type { Known } from '../../engine/plan/known.ts';
 import { aboutAt } from '../oracles/about.ts';
-import { dated } from '../oracles/moves.ts';
+import { dated, zoomed } from '../oracles/moves.ts';
 import { frameOf, joinOf } from '../oracles/pin.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { JUMP, pixelsApart } from './apart.ts';
-import { answered, blockOf, dateTo, knownIn } from './known.ts';
+import { answered, blockOf, dateTo, knownIn, made } from './known.ts';
 import { lotsOf, WINDOW } from './views.ts';
 
 /*
@@ -116,5 +116,39 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       if (again.pin.rides) count += 1;
     }
     expect(count).toBeGreaterThan(30);
+  });
+
+  test('an answer about a plate that comes after more dates and zooms gives the view that it would have given at once', () => {
+    const lots = lotsOf(world, 25n);
+    const count = { onPlate: 0, turnedBack: 0 };
+    for (let at = 0; at < 1500; at += 1) {
+      const { away: _a, kept: _k, ...any } = lots.viewOfGround();
+      const view: View = { ...any, pin: { follows: 'body' } };
+      let [soon, late]: [View, View] = [view, view];
+      let place: PlaceTakenUp | undefined;
+      const way: unknown[] = [view];
+      for (let step = 0; step < 4; step += 1) {
+        const date = lots.date(view.chosen);
+        soon = dated(world, soon, date);
+        const moved: Moved = made(goTo(known, late, date));
+        place = placeAfter(place, late, moved);
+        late = moved.view;
+        // A zoom over the join would let go of the place.
+        const [width, join] = [late.width * 2 ** lots.between(-2, 2), joinOf(world, late)];
+        if (width < join === late.width < join) {
+          [soon, late] = [zoomed(world, soon, width), made(zoomTo(known, late, width))];
+        }
+        way.push([date, late.width]);
+        if (!place) continue;
+        const then = answered(known, world, { view: late, takenUp: place });
+        const words = JSON.stringify(way);
+        expect(pixelsApart(world, then, soon), words).toBeLessThan(JUMP);
+        expect(then.pin, words).toEqual(soon.pin);
+        if (then.pin.rides) count.onPlate += 1;
+        if ((place.from?.length ?? 0) > 1) count.turnedBack += 1;
+      }
+    }
+    expect(count.onPlate).toBeGreaterThan(100);
+    expect(count.turnedBack).toBeGreaterThan(100);
   });
 });

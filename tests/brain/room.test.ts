@@ -123,6 +123,9 @@ function slowWeighedTableOf(most: number, heaviest: number): WeighedTable {
       use(page);
       return out;
     },
+    drop(page) {
+      pages = pages.filter((one) => one.page !== page);
+    },
   };
 }
 
@@ -145,6 +148,11 @@ test('the table that goes by bytes never takes more than it may, and the oldest 
       if (lot.isSo(3)) {
         const { page } = lot.oneOf(pages);
         for (const one of [table, slow]) one.use(page);
+      }
+      if (lot.isSo(8)) {
+        const { page } = lot.oneOf(pages);
+        for (const one of [table, slow]) one.drop(page);
+        restsOn = restsOn.filter((other) => other !== page);
       }
       const { page, bytes } = lot.oneOf(pages);
       const [had, hasPlace] = [table.has(page), table.hasPlaceFor(page)];
