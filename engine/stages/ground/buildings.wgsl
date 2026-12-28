@@ -145,19 +145,7 @@ fn wall_there(drawn: Drawn, solid: Solid, dress: Dress, moves: mat2x3f) -> Paint
   on.own = strewn(vec3i(on.seed, 1, 1));
   on.walls = vec2f(walls_begin(solid), walls_end(solid));
   if sort_of(face) == BARE_WALL { return bare_wall(on); }
-
-  let ends = ends_of(dress.walls, on.walls.x, on.walls.y);
-  on.floors = vec2f(on.walls.x + ends.shops, on.walls.y - ends.top);
-  let high = on.floors.y - on.floors.x;
-  // A wall that is lower than one floor has no windows.
-  if high < 0.7 * floor_of(solid) { return bare_wall(on); }
-  on.cell = vec2f(on.edge / bays_of(face), high / max(round(high / floor_of(solid)), 1));
-  on.grid = (on.at - vec2f(0, on.floors.x)) / on.cell;
-  on.here = (fract(on.grid) - vec2f(0.5, 0)) * on.cell;
-  on.step = on.pixel / on.cell;
-  on.lost = max(lost(on.step.x), lost(on.step.y));
-  on.chance = mix(strewn(vec3i(vec2i(floor(on.grid)), on.seed + 7 * on.side)), vec3f(0.5), on.lost);
-  return wall_of(dress.walls, on);
+  return wall_with_floors(on, dress.walls, floor_of(solid), bays_of(face));
 }
 
 fn roof_there(drawn: Drawn, solid: Solid, dress: Dress, moves: mat2x3f) -> Painted {

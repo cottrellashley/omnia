@@ -39,7 +39,8 @@ fn passed(off: vec2f, half: vec2f, moves: vec2f, pixel: vec2f) -> f32 {
 }
 
 // Past the edges of something the eye meets a level side of it or an upright one, and the two part along a slanted line.
-// This is how much of a pixel lies on the level side. `past` is how far it lies past the edges, along the wall and up it.
+// This is how much of a pixel lies on the level side. `past` is how far it lies past the edges, along the wall and up it,
+// and less than 0 inside of them.
 fn on_level(past: vec2f, on: OnWall) -> f32 {
   let ways = abs(on.behind);
   return saturate((past.y * ways.x - past.x * ways.y) / max(dot(ways.yx, on.pixel), 0.00001) + 0.5);
@@ -73,7 +74,7 @@ fn with_block(wall: Painted, at: vec2f, block: Block, colour: vec3f, much: f32, 
   if round * much == 0 { return wall; }
   let all = passed(off, block.half, moves, on.pixel);
   let front = in_box(off - moves, block.half, on.pixel);
-  let level = on_level(max(abs(off - moves) - block.half, vec2f(0)), on);
+  let level = on_level(abs(off - moves) - block.half, on);
   let end = lamp_on_side(vec2f(sign(on.behind.x), 0), on);
   let lamp = mix(mix(end, lamp_on_side(vec2f(0, 1), on), level), 1, front / max(all, 0.001));
 
@@ -104,7 +105,7 @@ fn niche(off: vec2f, half: vec2f, deep: f32, on: OnWall) -> Niche {
   let enters = in_box(off, half, on.pixel);
   let back = off - deep * on.behind;
   let through = min(in_box(back, half, on.pixel), enters);
-  let level = on_level(max(abs(back) - half, vec2f(0)), on);
+  let level = on_level(abs(back) - half, on);
   return Niche(through, (enters - through) * level, (enters - through) * (1 - level));
 }
 

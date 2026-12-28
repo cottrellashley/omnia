@@ -66,6 +66,24 @@ fn ends_of(sort: u32, begins: f32, ends: f32) -> Ends {
   return Ends(shops, 0.8);
 }
 
+// A wall of a sort with all that is on it. All of `known` is given but for its floors, its bays, and what follows from
+// them. A floor is about so high, in metres, and so many bays lie along the wall.
+fn wall_with_floors(known: OnWall, sort: u32, floor_high: f32, bays: f32) -> Painted {
+  var on = known;
+  let ends = ends_of(sort, on.walls.x, on.walls.y);
+  on.floors = vec2f(on.walls.x + ends.shops, on.walls.y - ends.top);
+  let high = on.floors.y - on.floors.x;
+  // A wall that is lower than one floor has no windows.
+  if high < 0.7 * floor_high { return bare_wall(on); }
+  on.cell = vec2f(on.edge / bays, high / max(round(high / floor_high), 1));
+  on.grid = (on.at - vec2f(0, on.floors.x)) / on.cell;
+  on.here = (fract(on.grid) - vec2f(0.5, 0)) * on.cell;
+  on.step = on.pixel / on.cell;
+  on.lost = max(lost(on.step.x), lost(on.step.y));
+  on.chance = mix(strewn(vec3i(vec2i(floor(on.grid)), on.seed + 7 * on.side)), vec3f(0.5), on.lost);
+  return wall_of(sort, on);
+}
+
 // A wall without anything on it: the wash of its colour, uneven as a hand lays it, with its bricks where somebody stands
 // close enough to see them.
 fn bare_wall(on: OnWall) -> Painted {
