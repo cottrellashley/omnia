@@ -40,9 +40,8 @@ function sourcesOf({ sources, things }: World, { of, evidence }: Ground): Source
   return sources.filter(({ id }) => named.has(id));
 }
 
-/** What a pack says of itself to whoever finds it. */
-export function readmeOf({ of, lives, sources }: Packed): string {
-  const [first] = sources;
+/** What a pack says of itself to whoever finds it. `licence` are the terms on which it is offered. */
+export function readmeOf({ of, lives, sources }: Packed, licence: string): string {
   const owed = sources.map(({ title, by, link, licence, credit }) => {
     return [
       title,
@@ -55,7 +54,7 @@ export function readmeOf({ of, lives, sources }: Packed): string {
   return `${[
     `A piece of ground, as the engine Omnia draws it: that of "${of}".`,
     `It holds the finished pages of all that stands and lies there, ${lives.list.pages.length} of them, and a light recipe of the ground. A program made both out of the works below. No part of the engine is in here, and no artwork.`,
-    `The terms of the first of them hold for this whole pack: ${first?.licence}`,
+    `Anybody may take and use this whole pack on these terms: ${licence}`,
     `Made from\n\n${owed.join('\n\n')}`,
   ].join('\n\n')}\n`;
 }

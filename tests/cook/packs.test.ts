@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import type { Source } from '../../contract/evidence.ts';
 import type { Ground } from '../../contract/ground.ts';
 import type { RecipeFile, World } from '../../contract/world.ts';
 import { pack, packsAsked } from '../../cook/command/pack.ts';
@@ -75,7 +76,7 @@ describe.each(WORLDS)('the ground of world %s in a pack', { timeout: 60_000 }, (
   beforeAll(async () => {
     own = join(folder, name);
     const packed = await packOf(world, ground.of, toldOfGround(files, ground), noMemory());
-    writePack(own, { ...packed, key: KEY }, packed.files, readmeOf(packed));
+    writePack(own, { ...packed, key: KEY }, packed.files, readmeOf(packed, 'the terms of a test'));
     light = await opened(own);
   });
 
@@ -150,7 +151,8 @@ describe('a world that takes a pack in', { timeout: 60_000 }, () => {
     await cookWorlds(join(folder, 'repository'), site, ['small'], (line) => said.push(line), fetching);
     const pages = join(site, 'small', 'pages');
     const stays = readdirSync(pages).filter((name) => holds(readFileSync(join(pages, name))) === 'stays');
-    return { stays: stays.length, said: said.join('\n') };
+    const sources = JSON.parse(readFileSync(join(site, 'small', 'sources.json'), 'utf8')) as Source[];
+    return { stays: stays.length, said: said.join('\n'), credits: sources.map(({ credit }) => credit) };
   }
 
   test('says which file has to lie where, once the pack is made and proved', () => {
@@ -158,20 +160,28 @@ describe('a world that takes a pack in', { timeout: 60_000 }, () => {
     expect(made.said).toContain(`A build looks for it at ${address}`);
   });
 
+  test('has the terms and the credits in a file for whoever finds it', () => {
+    const readme = execFileSync('tar', ['-xOf', join(folder, 'made.tar'), './README.txt']).toString();
+    expect(readme).toContain('Anybody may take and use this whole pack on these terms: Free for anybody');
+    expect(readme).toContain('To be named as: Whoever drew the old map');
+  });
+
   test('shows the ground out of the pack, which was asked for once and by its key', async () => {
     const asked: string[] = [];
-    const { stays, said } = await built(async (address) => {
+    const { stays, said, credits } = await built(async (address) => {
       asked.push(address);
       return file;
     });
     expect(asked).toEqual([address]);
     expect(said).toMatch(/^The ground of "block:small\/tower" in \S+ comes out of the pack [\da-f]{16}\.\n$/);
-    expect(stays).toBeGreaterThan((await built()).stays);
+    const without = await built();
+    expect(stays).toBeGreaterThan(without.stays);
+    expect(credits).toEqual([...without.credits, 'Whoever drew the old map']);
   });
 
   test.each<[string, string, () => Uint8Array | { fault: string }]>([
     ['is not there', 'There is none at', () => ({ fault: `There is none at ${address}` })],
-    ['has come only in part', 'It cannot be unpacked', () => file.slice(0, file.length / 3)],
+    ['has come only in part', 'It cannot be opened', () => file.slice(0, file.length / 3)],
     ['has a page that was changed', 'is damaged', () => changed(file)],
   ])('keeps its own ground, and says so loudly, where the pack %s', async (_, why, comes) => {
     const [without, { stays, said }] = [await built(), await built(async () => comes())];

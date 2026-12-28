@@ -7,6 +7,7 @@ import {
   read,
   record,
   say,
+  text,
   words,
 } from '../../contract/reading.ts';
 import type { RecipeFile } from '../../contract/world.ts';
@@ -24,6 +25,8 @@ export interface Pointer {
   readonly of: Id;
   /** The address of the folder that the packs lie in. */
   readonly address: string;
+  /** The terms on which anybody may take and use a pack. */
+  readonly licence: string;
   /** The recipe of that small piece of ground. */
   readonly sample: Told;
 }
@@ -40,6 +43,7 @@ const pointer: Reader<Pointer> = andThen(
       field: 'lie at',
       reader: words('a web address that ends in "/", as in https://example.org/packs/', /^https:\/\/\S+\/$/),
     },
+    licence: text,
     sample: recipe,
   }),
   (pointer: Pointer, given: Given) => {

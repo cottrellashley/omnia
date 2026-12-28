@@ -15,7 +15,7 @@ import { cook, type Say } from './cook.ts';
 import { filesIn, recipesIn, TOP, worldAsked } from './recipes.ts';
 
 /** A pack that fits a world: what it is of, its key, and the address of the folder that it lies in if anybody made it. */
-export interface PackAsked extends Pick<Pointer, 'of' | 'address'> {
+export interface PackAsked extends Pick<Pointer, 'of' | 'address' | 'licence'> {
   readonly key: string;
 }
 
@@ -32,12 +32,12 @@ export async function packsAsked(folder: string): Promise<(PackAsked | { readonl
     files.map(async (file) => {
       const pointer = pointerIn(file);
       if ('fault' in pointer) return pointer;
-      const { of, address, sample } = pointer;
+      const { of, address, licence, sample } = pointer;
       const others = [fileOf(`the sample in ${file.path}.json`, [sample])];
       const asked = worldAsked('pack', [folder], { others });
       if ('fault' in asked) return asked;
       const memory = rememberedBy(gatherCrew(1), shelfInMemory(), undefined);
-      return { of, address, key: await keyOf(asked.world, of, memory) };
+      return { of, address, licence, key: await keyOf(asked.world, of, memory) };
     }),
   );
 }
@@ -83,7 +83,7 @@ async function packed(
   cooked: string,
   say: Say,
 ): Promise<boolean> {
-  const { of, address, key } = asked;
+  const { of, address, licence, key } = asked;
   const read = worldAsked('pack', [folder], { others: brought });
   if ('fault' in read) {
     say(read.fault);
@@ -96,7 +96,7 @@ async function packed(
   try {
     const memory = rememberedBy(crew, shelfInMemory(), undefined);
     const made = await packOf(read.world, of, brought, memory);
-    writePack(into, { ...made, key }, made.files, readmeOf(made));
+    writePack(into, { ...made, key }, made.files, readmeOf(made, licence));
     const bytes = made.files.reduce((sum, { file }) => sum + file.length, 0);
     say(`It holds ${made.files.length} pages, which take ${bytesInWords(bytes)}.\n`);
   } catch (error) {

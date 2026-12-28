@@ -43,7 +43,12 @@ styles:
 buildings:
   - { style: house, outline: [[8, 8], [16, 8], [16, 20], [8, 20]], height: 9.5 }
   - { style: house, outline: [[16, 8], [24, 8], [24, 20], [16, 20]], height: 8, roof colour: "#5a4a42" }
-  - { style: house, outline: [[24, 8], [32, 8], [32, 20], [24, 20]], height: 12.5, life: { start: 1600, end: 1900 } }
+  - {
+      style: house,
+      outline: [[24, 8], [32, 8], [32, 20], [24, 20]],
+      height: 12.5,
+      life: { start: 1600, end: 1900 },
+    }
   - { style: hut, outline: [[34, 9], [40, 10], [39, 18], [33, 17]], height: 2.2, sure: example }
   - style: house
     outline: [[8, 24], [44, 24], [44, 58], [8, 58]]
@@ -96,7 +101,9 @@ crowds:
   - name: walkers
     look: person
     groups: [{ along: [[10, -280], [4, -120], [0, 0]], aside: [-3.4, 3.4], apart: 24, speed: 1.3 }]
-evidence: [{ source: block:small/made-up, sure: made up }]
+evidence:
+  - { source: block:small/made-up, sure: made up }
+  - { source: block:small/old-map, sure: worked out, facts: [buildings] }
 
 ---
 more ground: block:small/tower
@@ -108,3 +115,10 @@ layers:
 buildings:
   - { style: tower, outline: [[-60, 60], [-40, 60], [-40, 80], [-60, 80]], height: 91 }
   - { style: house, outline: [[-80, 100], [-70, 100], [-70, 112], [-80, 112]], height: 9 }
+
+---
+# A pack brings whatever has to go with its ground, and the credit for its map is a part of that.
+source: block:small/old-map
+title: An old map of the tower
+licence: Free for anybody
+credit: Whoever drew the old map

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
 import type { Id } from '../../contract/names.ts';
 import { hashOf as nameOf, type PageName } from '../../contract/pages.ts';
+import type { RecipeFile } from '../../contract/world.ts';
 import { type Block, ballUnder } from '../block.ts';
 import type { Carried, Stands } from '../lives/standing.ts';
 import { together } from '../lives/standing.ts';
@@ -12,7 +13,7 @@ import type { Made } from '../made.ts';
 import { type Shelf, shelfIn, writeWhole } from '../shelf.ts';
 import { inTurns } from '../work/turns.ts';
 import type { PagesOfGround } from './key.ts';
-import { groundOf, type Told } from './recipes.ts';
+import { fileOf, groundOf, type Told } from './recipes.ts';
 
 /*
  * A pack: a piece of ground that was cooked at another time, and maybe on another machine.
@@ -110,6 +111,11 @@ async function isNamed(file: Uint8Array, name: PageName): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/** The recipes that packs bring to a world, each in a file of its own. */
+export function recipesOfPacks(packs: readonly Pack[]): RecipeFile[] {
+  return packs.map(({ of, recipes }) => fileOf(`the pack of ${of}.json`, recipes));
 }
 
 /** What stands on the ground of a thing, where that of some grounds has come in packs. */

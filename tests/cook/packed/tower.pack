@@ -2,6 +2,7 @@
 
 packs of: block:small/tower
 lie at: https://example.org/packs/
+licence: Free for anybody
 sample:
   part: ground
   of: block:small/tower

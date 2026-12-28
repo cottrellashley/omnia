@@ -2,7 +2,7 @@ import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { cook, type Say } from '../../cook/command/cook.ts';
 import { worldAsked } from '../../cook/command/recipes.ts';
-import type { Pack } from '../../cook/pack/pack.ts';
+import { type Pack, recipesOfPacks } from '../../cook/pack/pack.ts';
 import { type Fetching, withPacks } from './packs.ts';
 
 /**
@@ -35,10 +35,10 @@ export async function cookWorlds(
   const there: string[] = [];
   for (const world of worlds) {
     const [name, recipes] = [basename(world), join(repository, world)];
-    const { isFine, said } = await cookedAnyway(recipes, into, say, fetching);
+    const { isFine, said, packs } = await cookedAnyway(recipes, into, say, fetching);
     if (isFine && existsSync(join(into, name))) {
       there.push(name);
-      nameSources(recipes, join(into, name));
+      nameSources(recipes, packs, join(into, name));
     } else say(`The world in ${world} is not on the site.\n\n${isFine ? anotherName(name) : said}\n`);
   }
   if (first === undefined || there.length === 0) throw new Error('There is no world to put on the site.');
@@ -55,12 +55,14 @@ async function cookedAnyway(recipes: string, into: string, say: Say, fetching?: 
   const cookedWith = async (packs: readonly Pack[]) => {
     const said: string[] = [];
     const isFine = await cook([recipes], into, (line) => said.push(line), packs);
-    return { isFine, said: said.join('\n') };
+    return { isFine, said: said.join('\n'), packs };
   };
   if (!fetching || !existsSync(recipes)) return cookedWith([]);
   return withPacks(recipes, fetching, say, async (packs) => {
-    const first = await cookedWith(packs);
-    if (first.isFine || packs.length === 0) return first;
+    const cooking = cookedWith(packs);
+    if (packs.length === 0) return cooking;
+    const first = await cooking.catch((error) => ({ isFine: false, said: `${error}`, packs }));
+    if (first.isFine) return first;
     const which = packs.map(({ of }) => `"${of}"`).join(' and ');
     say(
       `NO PACK. ${recipes} cannot be cooked with the pack of ${which}, so it is cooked without.\n\n${first.said}\n`,
@@ -70,8 +72,8 @@ async function cookedAnyway(recipes: string, into: string, say: Say, fetching?: 
 }
 
 /** Writes the sources of a world into a file beside its pages, for the page to name them. Most of them ask for that. */
-function nameSources(recipes: string, folder: string): void {
-  const asked = worldAsked('cook', [recipes]);
+function nameSources(recipes: string, packs: readonly Pack[], folder: string): void {
+  const asked = worldAsked('cook', [recipes], { others: recipesOfPacks(packs) });
   if ('world' in asked) writeFileSync(join(folder, 'sources.json'), JSON.stringify(asked.world.sources));
 }
 

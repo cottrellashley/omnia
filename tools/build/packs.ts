@@ -32,7 +32,7 @@ export const fetched: Fetching = async (address) => {
       fault = answer.status === 404 ? 'There is none at' : `The answer was ${answer.status} at`;
       if (answer.status < 500) break;
     } catch (error) {
-      fault = `${error instanceof Error ? error.message : error} at`;
+      fault = `${saidBy(error)} at`;
     }
   }
   return { fault: `${fault} ${address}` };
@@ -48,7 +48,7 @@ export async function withPacks<Came>(
   const folder = mkdtempSync(join(tmpdir(), 'omnia-packs-'));
   try {
     const packs: Pack[] = [];
-    for (const asked of await packsAsked(world)) {
+    for (const asked of await packsAsked(world).catch((error) => [{ fault: saidBy(error) }])) {
       const pack = 'fault' in asked ? asked : await packFor(asked, folder, fetching);
       if ('fault' in pack) say(withoutPack(world, asked, pack.fault));
       else {
@@ -75,10 +75,14 @@ async function packFor(
   mkdirSync(into);
   try {
     execFileSync('tar', ['-xf', packed, '-C', into], { stdio: 'pipe' });
+    return await openPack(into, asked);
   } catch (error) {
-    return { fault: `It cannot be unpacked: ${error instanceof Error ? error.message.trim() : error}` };
+    return { fault: `It cannot be opened: ${saidBy(error)}` };
   }
-  return openPack(into, asked);
+}
+
+function saidBy(error: unknown): string {
+  return error instanceof Error ? error.message.trim() : `${error}`;
 }
 
 function withoutPack(world: string, asked: PackAsked | { readonly fault: string }, fault: string): string {

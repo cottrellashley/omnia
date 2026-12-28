@@ -5,8 +5,7 @@ import type { World } from '../../contract/world.ts';
 import { CannotCook } from '../cannot.ts';
 import type { Stands } from '../lives/standing.ts';
 import { looksInTheKit } from '../looks.ts';
-import { type Pack, standsWith } from '../pack/pack.ts';
-import { fileOf } from '../pack/recipes.ts';
+import { type Pack, recipesOfPacks, standsWith } from '../pack/pack.ts';
 import { faultsIn } from '../prove.ts';
 import { cookWorld, type Kitchen } from '../release.ts';
 import { type Shelf, shelfIn, writeWhole } from '../shelf.ts';
@@ -45,7 +44,7 @@ export async function cook(
       strange.push(...looksInTheKit(records));
       return [];
     },
-    others: packs.map(({ of, recipes }) => fileOf(`the pack of ${of}.json`, recipes)),
+    others: recipesOfPacks(packs),
   });
   if ('fault' in asked) {
     say(asked.fault);
