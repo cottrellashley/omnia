@@ -6,6 +6,7 @@ import type { LayerOutlines } from '../../contract/outlines.ts';
 import type { Child, Outside } from '../../contract/outside.ts';
 import type { Content } from '../../contract/page-file.ts';
 import type { PageAddress, PageName } from '../../contract/pages.ts';
+import { BYTES_ON_CHIP, type Picture } from '../../contract/pictures.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { HearStays } from '../act/stays.ts';
 import { isNamed } from '../brain/named.ts';
@@ -25,6 +26,8 @@ import { Pool, WeighedPool } from './pool.ts';
 /** How much there is room for, by the role of the pages. Those of the directory go by their bytes, and all others by number. */
 export interface Places {
   readonly tiles: number;
+  /** Tiles of the pictures that lie under the layers of maps. */
+  readonly pictures: number;
   /**
    * Pages with all that lies in a thing, or with the coarse look or the outlines of a map. A picture rests on one of the
    * first sort for each thing on its two ways at most, and on one of the second for each map with a long history. The third
@@ -40,14 +43,16 @@ export interface Places {
 }
 
 /**
- * The tiles have the slots that the design gives the ground, on the chip. Of the heights and of what stands on the ground
- * there is room for two pictures, so that the next one can come while this one stands. The pages of the other two lie in the
- * memory of the page, and share what the limits give the directory. The 32 with things or outlines take 6 MB in the two tiny
- * worlds, at most (D-0054), and have 8 MiB of it. One with looks takes 256 KiB at most (D-0155). All the rest is for the
- * directory (D-0163).
+ * The tiles have the slots that the design gives the ground, on the chip. Only one picture lies under all the layers. So
+ * there is room for the 200 tiles or so that a globe has at one level where it has just filled the picture, and for the
+ * coarser ones over them (D-0172). Of the heights and of what stands on the ground there is room for two pictures, so that
+ * the next one can come while this one stands. The pages of the other two lie in the memory of the page, and share what the
+ * limits give the directory. The 32 with things or outlines take 6 MB in the two tiny worlds, at most (D-0054), and have
+ * 8 MiB of it. One with looks takes 256 KiB at most (D-0155). All the rest is for the directory (D-0163).
  */
 export const PLACES: Places = {
   tiles: 1024,
+  pictures: 256,
   outsides: 32,
   heights: 2 * MOST_LANDS,
   stays: 2 * limits.line.stays.atMostPages,
@@ -92,6 +97,11 @@ interface HeldTile {
   readonly waits: Grid | undefined;
 }
 
+/** A tile of a picture that is held, in the same way. */
+interface HeldPicture {
+  readonly waits: Picture | undefined;
+}
+
 /** The heights of a tile. The numbers are kept here in the same way. */
 interface HeldHeights extends HeightsHeld {
   readonly waits: Uint16Array<ArrayBuffer> | undefined;
@@ -115,6 +125,7 @@ export class HeldPages implements Room<CookedPage>, Held {
   readonly places: Places;
   readonly #root: string;
   #tiles: Pool<HeldTile>;
+  #pictures: Pool<HeldPicture>;
   readonly #outsides: Pool<PageOf<'outsides'> | PageOf<'looks'> | PageOf<'outlines'>>;
   #heights: Pool<HeldHeights>;
   #stays: Pool<HeldStays>;
@@ -144,6 +155,7 @@ export class HeldPages implements Room<CookedPage>, Held {
     this.#root = keyOf({ address: { release, holds: 'root' } });
     this.places = places;
     this.#tiles = new Pool(places.tiles);
+    this.#pictures = new Pool(places.pictures);
     this.#outsides = new Pool(places.outsides);
     this.#heights = new Pool(places.heights);
     this.#stays = new Pool(places.stays);
@@ -152,7 +164,7 @@ export class HeldPages implements Room<CookedPage>, Held {
 
   /** Every pool, whatever it holds. */
   get #pools(): readonly Pick<Pool<unknown>, 'has' | 'use'>[] {
-    return [this.#directory, this.#outsides, this.#heights, this.#stays, this.#tiles];
+    return [this.#directory, this.#outsides, this.#heights, this.#stays, this.#tiles, this.#pictures];
   }
 
   /**
@@ -164,11 +176,14 @@ export class HeldPages implements Room<CookedPage>, Held {
     this.#onChip = pools;
     this.#looks = pools && new LooksOnChip(pools.looks.pool);
     this.#waiting = 0;
-    const [tiles, heights, stays] = [this.#tiles.all, this.#heights.all, this.#stays.all];
+    const [tiles, pictures] = [this.#tiles.all, this.#pictures.all];
+    const [heights, stays] = [this.#heights.all, this.#stays.all];
     this.#tiles = new Pool(this.places.tiles);
+    this.#pictures = new Pool(this.places.pictures);
     this.#heights = new Pool(this.places.heights);
     this.#stays = new Pool(this.places.stays);
     for (const { key, page } of tiles) if (page.waits) this.#letInTile(key, page.waits);
+    for (const { key, page } of pictures) if (page.waits) this.#letInPicture(key, page.waits);
     for (const { key, page } of heights) if (page.waits) this.#letInHeights(key, page.header, page.waits);
     for (const { key, page } of stays) {
       if (page.waits) this.#letInStays(key, page.waits);
@@ -180,6 +195,11 @@ export class HeldPages implements Room<CookedPage>, Held {
   /** The slot of a tile on the chip. */
   tile(page: PageName): number | undefined {
     return this.#tiles.slotOf(page);
+  }
+
+  /** The slot of a tile of a picture. */
+  picture(page: PageName): number | undefined {
+    return this.#pictures.slotOf(page);
   }
 
   /** The slot of the heights of a tile. */
@@ -228,6 +248,7 @@ export class HeldPages implements Room<CookedPage>, Held {
   get count(): Places {
     return {
       tiles: this.#tiles.size,
+      pictures: this.#pictures.size,
       outsides: this.#outsides.size,
       heights: this.#heights.size,
       stays: this.#stays.size,
@@ -244,7 +265,8 @@ export class HeldPages implements Room<CookedPage>, Held {
   /** Starts a picture. Nothing that it rests on goes out while it stands. */
   start({ directory, pages }: RestsOn): void {
     this.#directory.start(directory.map((address) => keyOf({ address })));
-    for (const pool of [this.#outsides, this.#heights, this.#stays, this.#tiles]) pool.start(pages);
+    const onGround = [this.#heights, this.#stays, this.#tiles, this.#pictures];
+    for (const pool of [this.#outsides, ...onGround]) pool.start(pages);
     this.#looks?.show(this.#looksIn(pages));
   }
 
@@ -270,12 +292,17 @@ export class HeldPages implements Room<CookedPage>, Held {
 
   hasPlaceFor(key: string, wanted: Wanted): boolean {
     if ('address' in wanted) return key === this.#root || this.#directory.hasPlaceFor(key);
-    const { holds } = wanted;
-    if (holds === 'outsides' || holds === 'outlines') return this.#outsides.hasPlaceFor(key);
-    const heaviest = holds === 'stays' ? HEAVIEST_STAYS : NUMBERS_IN_TILE;
+    const { holds = 'tile' } = wanted;
+    if (holds === 'outsides' || holds === 'looks' || holds === 'outlines')
+      return this.#outsides.hasPlaceFor(key);
+    const { pool, heaviest } = {
+      tile: { pool: this.#tiles, heaviest: NUMBERS_IN_TILE },
+      heights: { pool: this.#heights, heaviest: NUMBERS_IN_TILE },
+      picture: { pool: this.#pictures, heaviest: BYTES_ON_CHIP },
+      stays: { pool: this.#stays, heaviest: HEAVIEST_STAYS },
+    }[holds];
     if (!this.#onChip && this.#waiting + heaviest > WAITING) return false;
-    if (holds === 'heights') return this.#heights.hasPlaceFor(key);
-    return (holds === 'stays' ? this.#stays : this.#tiles).hasPlaceFor(key);
+    return pool.hasPlaceFor(key);
   }
 
   /** Says how many bytes went to the chip. */
@@ -291,6 +318,7 @@ export class HeldPages implements Room<CookedPage>, Held {
     // Nothing asks for a specimen before change 0016 has joined its stage to the picture.
     if ('specimen' in page) return 0;
     if ('grid' in page) this.#letInTile(key, page.grid);
+    else if ('picture' in page) this.#letInPicture(key, page.picture);
     else if ('numbers' in page) this.#letInHeights(key, page.header, page.numbers);
     else if ('stays' in page) {
       this.#letInStays(key, page);
@@ -317,6 +345,16 @@ export class HeldPages implements Room<CookedPage>, Held {
     this.#changedPlaces(waits ? [waits] : [], out?.waits ? [out.waits] : []);
     const slot = this.#tiles.slotOf(page);
     if (slot !== undefined) this.#onChip?.tiles.pool.write(slot, grid);
+  }
+
+  #letInPicture(page: PageName, picture: Picture): void {
+    const waits = this.#usesChip && !this.#onChip ? picture : undefined;
+    const out = this.#pictures.letIn(page, { waits })?.waits;
+    this.#changedPlaces(waits ? [waits.colour, waits.ground] : [], out ? [out.colour, out.ground] : []);
+    const slot = this.#pictures.slotOf(page);
+    if (slot === undefined) return;
+    this.#onChip?.pictures.colour.write(slot, picture.colour);
+    this.#onChip?.pictures.ground.write(slot, picture.ground);
   }
 
   /** Only what the brain asks about stays here. */
@@ -447,7 +485,7 @@ export class HeldPages implements Room<CookedPage>, Held {
       },
       stays: (page) => this.#stays.get(page),
       heights: (page) => this.#heights.get(page),
-      isHeld: (page) => this.#tiles.has(page),
+      isHeld: (page) => this.#tiles.has(page) || this.#pictures.has(page),
     };
   }
 }

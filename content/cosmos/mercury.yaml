@@ -1,0 +1,209 @@
+# Mercury as an eye would see it, from the pictures and the heights of MESSENGER.
+# `tools/bodies` has drawn its sheets, and `npm run fold` has made them light enough to lie here.
+
+source: block:cosmos/messenger-colours
+title: Mercury MESSENGER MDIS Global Color Mosaic 665m
+by: Arizona State University
+link: https://astrogeology.usgs.gov/search/map/mercury_messenger_mdis_global_color_mosaic_665m
+licence: In the public domain. Its page asks to name the makers
+credit: "Colours of Mercury: NASA, Arizona State University, MESSENGER"
+
+---
+source: block:cosmos/messenger-heights
+title: Mercury MESSENGER Global DEM 665m
+by: Kris Becker, NASA, Arizona State University, Johns Hopkins Applied Physics Laboratory and Carnegie Institution for Science
+link: https://astrogeology.usgs.gov/search/map/mercury_messenger_global_dem_665m
+licence: Free to use. Its page asks to name the makers
+credit: "Heights of Mercury: K. Becker, NASA, Arizona State University, Johns Hopkins APL, Carnegie Institution for Science"
+
+---
+part: map on a globe
+name: from above
+of: block:cosmos/mercury
+detail: 3742
+life: { start: { year: -3500000000, doubt: 500000000 } }
+picture:
+  sheets:
+    - {
+        face: 0,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: mercury/0-0.folded,
+        folded hash: c512fa32bc51d3deb99610bf891ebef5,
+      }
+    - {
+        face: 1,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: mercury/0-1.folded,
+        folded hash: 13b4812065dd6197684971fa58ff8891,
+      }
+    - {
+        face: 2,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: mercury/0-2.folded,
+        folded hash: bf7e946ea7eb427ba16b01244743c605,
+      }
+    - {
+        face: 3,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: mercury/0-3.folded,
+        folded hash: 06e6f0f3fa3aa96809b2e056cd77597a,
+      }
+    - {
+        face: 4,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: mercury/0-4.folded,
+        folded hash: 5938f98c4457fc6e6a8a7e8d43f27053,
+      }
+    - {
+        face: 5,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: mercury/0-5.folded,
+        folded hash: 49cc1e79594cdaba0a94709be5aaeb0c,
+      }
+    - {
+        face: 0,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: mercury/1-0.folded,
+        folded hash: 02cd319291eb629bce1a8e67fae4333d,
+      }
+    - {
+        face: 1,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: mercury/1-1.folded,
+        folded hash: cf213cd49d50dda5bd7707830d528d2e,
+      }
+    - {
+        face: 2,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: mercury/1-2.folded,
+        folded hash: 9343b5e60fb9deac43e32ab004b6c489,
+      }
+    - {
+        face: 3,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: mercury/1-3.folded,
+        folded hash: 55c521a976a363829f8c5f7eef4f036a,
+      }
+    - {
+        face: 4,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: mercury/1-4.folded,
+        folded hash: 3f0cbba3116df57a3e79829b8124083d,
+      }
+    - {
+        face: 5,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: mercury/1-5.folded,
+        folded hash: f0f69a21e1924c609e02b2a33cd5c45f,
+      }
+    - {
+        face: 0,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: mercury/2-0.folded,
+        folded hash: eae75ba44341448fb8f8d5681536e371,
+      }
+    - {
+        face: 1,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: mercury/2-1.folded,
+        folded hash: fa0f74e750d569164f72930a1482c0e6,
+      }
+    - {
+        face: 2,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: mercury/2-2.folded,
+        folded hash: 7a4ae36f97f7ab9ca5c11d1ac7334ee4,
+      }
+    - {
+        face: 3,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: mercury/2-3.folded,
+        folded hash: b24a1c4434989abe9ea40b345ac00ac3,
+      }
+    - {
+        face: 4,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: mercury/2-4.folded,
+        folded hash: 9f117c5f6b80200cee109168a524f3a5,
+      }
+    - {
+        face: 5,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: mercury/2-5.folded,
+        folded hash: bdb4a0c8ff0e2a42c25981562ca7b039,
+      }
+evidence:
+  - { source: block:cosmos/messenger-colours, sure: worked out }
+  - { source: block:cosmos/messenger-heights, sure: measured, facts: [picture] }

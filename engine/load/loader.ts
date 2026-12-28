@@ -12,20 +12,25 @@ import {
 import { type Asked, Gauge } from './gauge.ts';
 
 const MIB = 2 ** 20;
+const { sending } = limits.trials;
 /**
- * How much goes to the chip for one picture at most, in bytes. While the view rests nothing can stutter, and what is
- * missing is seen. So four times as much goes then.
+ * How much goes to the chip for one picture, in bytes, at any rate and at most. While the view moves, a quick machine
+ * sends more than the first of these: until half of the time is gone that sending may take, in ms. While the view rests
+ * nothing can stutter, and what is missing is seen. So the most of all goes then.
  */
-const [WHILE_MOVING, AT_REST] = [
-  limits.trials.sending.sentMiB * MIB,
-  4 * limits.trials.sending.sentMiB * MIB,
-];
+const AT_ANY_RATE = sending.sentMiB * MIB;
+const [WHILE_MOVING, AT_REST] = [2 * AT_ANY_RATE, 4 * AT_ANY_RATE];
+const HALF_OF_ITS_TIME = sending.atMostMs / 2;
 /** How much may wait for that at most, in bytes. */
 const WAITING = limits.memory.page.waitingMiB * MIB;
 /** So many pages may wait to be unpacked. With more, a view that jumps would wait for those of the one before. */
 const UNPACKING = 32;
-/** While the view moves, so many bytes may be asked for in a ms, and what was not used is saved up for so many ms. */
-const [TRAVELLING, SAVED_FOR] = [1000 * limits.line.travelling.perSecondMB, 100];
+/**
+ * While the view moves, so many bytes may be asked for at once, as fast as the line brings them. Then so many come back in
+ * a ms that over any stretch of the time in the limits it is never more than they allow.
+ */
+const { atOnceMB, burstMB, burstSeconds } = limits.line.travelling;
+const [AT_ONCE, COMES_BACK] = [atOnceMB * 1e6, ((burstMB - atOnceMB) * 1e6) / (burstSeconds * 1000)];
 /** A page of the directory does not say beforehand how long it is. Most are about as long as this. */
 const DIRECTORY_BYTES = 2_100;
 /** While the view moves, the order is made anew for every so many pictures. */
@@ -72,6 +77,8 @@ interface Coming {
   readonly wanted: Wanted;
   /** What the gauge gave for it, until its last byte is here. A page that a fetcher has kept needs no line. */
   asked: Asked | undefined;
+  /** What it took of the bytes that may be asked for while the view moves. */
+  readonly took: number;
   readonly since: number;
   /** When it is given up. */
   readonly until: number;
@@ -126,7 +133,7 @@ export class Loader<Unpacked> {
   #pictures = 0;
   #isMoving = false;
   /** How many bytes may be asked for while the view moves, and since when that has been counted. */
-  #saved = { bytes: 0, at: 0 };
+  #saved = { bytes: AT_ONCE, at: 0 };
   #dead: Dead | undefined;
   /** Whether the line has brought an answer, or nothing was missing. A page that was kept says nothing about the line. */
   #isLineFine = false;
@@ -179,9 +186,15 @@ export class Loader<Unpacked> {
    * is on the chip changes at no other time.
    */
   takeIn(): void {
-    const most = this.#isMoving ? WHILE_MOVING : AT_REST;
+    const { now } = this.#parts;
+    const began = now();
     let sent = 0;
-    while (this.#ready[0] && (sent === 0 || sent + this.#ready[0].bytes <= most)) {
+    const hasTimeFor = (bytes: number) => {
+      if (sent === 0 || sent + bytes <= AT_ANY_RATE) return true;
+      if (!this.#isMoving) return sent + bytes <= AT_REST;
+      return sent + bytes <= WHILE_MOVING && now() - began < HALF_OF_ITS_TIME;
+    };
+    while (this.#ready[0] && hasTimeFor(this.#ready[0].bytes)) {
       const { key, wanted, unpacked, bytes } = this.#ready[0];
       this.#ready.shift();
       this.#readyBytes -= bytes;
@@ -205,7 +218,6 @@ export class Loader<Unpacked> {
     if (isAnother) {
       this.#isMoving = isMoving;
       this.#pictures = 0;
-      this.#saved = { bytes: SAVED_FOR * TRAVELLING, at: now };
       if (this.#dead) this.#dead = { ...this.#dead, until: now };
     }
     if (hasJumped) this.#failed.clear();
@@ -240,7 +252,10 @@ export class Loader<Unpacked> {
     if (cameOverLine) {
       this.#gauge.came(coming.asked, at);
       this.#lineIsFine();
-    } else this.#gauge.leave(coming.asked);
+    } else {
+      this.#gauge.leave(coming.asked);
+      this.#saved.bytes += coming.took;
+    }
     this.#underWay -= 1;
     coming.asked = undefined;
   }
@@ -345,7 +360,7 @@ export class Loader<Unpacked> {
     if (!this.#gauge.mayAsk) return false;
     if (!this.#isMoving) return true;
     const { bytes, at } = this.#saved;
-    this.#saved = { bytes: Math.min(SAVED_FOR * TRAVELLING, bytes + (now - at) * TRAVELLING), at: now };
+    this.#saved = { bytes: Math.min(AT_ONCE, bytes + (now - at) * COMES_BACK), at: now };
     return this.#saved.bytes > 0;
   }
 
@@ -371,14 +386,16 @@ export class Loader<Unpacked> {
     this.#errands += 1;
     this.#keys.add(key);
     let asked: Asked | undefined;
+    let took = 0;
     if (from !== 'kept') {
       const bytes = 'page' in wanted ? wanted.bytes : DIRECTORY_BYTES;
       asked = this.#gauge.ask(bytes, now);
       this.#underWay += 1;
-      this.#saved.bytes -= bytes;
+      if (this.#isMoving) took = bytes;
+      this.#saved.bytes -= took;
     }
     const until = now + OVERDUE * 2 ** (this.#failed.get(key)?.times ?? 0);
-    this.#coming.set(this.#errands, { key, wanted, asked, since: now, until });
+    this.#coming.set(this.#errands, { key, wanted, asked, took, since: now, until });
     const get = 'page' in wanted ? { page: wanted.page } : { address: wanted.address };
     this.#parts.fetchers.send({ errand: this.#errands, get, from });
   }

@@ -1,7 +1,7 @@
 # D-0066: The order in which tiles are asked for
 
 - Date: 28 December 2026
-- Status: accepted. Its numbers come from a simulation, and the rig has to confirm them. [D-0160](0160-the-order-of-loading-in-parts.md) spreads the work of it over three pictures, and says how long it takes
+- Status: accepted. Its numbers come from a simulation, and the rig has to confirm them. [D-0160](0160-the-order-of-loading-in-parts.md) spreads the work of it over three pictures, and says how long it takes. [D-0165](0165-a-zoom-out-that-stays-sharp.md) changes how many bytes may come while the view moves
 - Decided by: the agent that measures the engine
 - Raised by: a simulation of a zoom, a stop and a jump over a home line, before the loader of change 0010 is built
 
@@ -20,7 +20,7 @@
 - It makes the order anew for every third picture. It does so at once when the view starts, stops or jumps, and when a page of the directory has come.
 - With each tile it asks for the page of the directory that names the quarters of that tile.
 - It never takes back what it has asked for.
-- While the view moves it keeps to the 2.4 MB a second of the [limits](../limits.md). At rest it uses the whole line.
+- While the view moves it keeps to the bytes of the [limits](../limits.md). At rest it uses the whole line.
 
 A settled picture is drawn at one level, as before. A live one shows at each place the finest tile that is there.
 
