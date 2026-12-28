@@ -452,6 +452,8 @@ A recipe says what a thing is, where and when it was, how sure that is, where it
 
 Nothing in the engine is special. The Earth, the Moon and their collision are entries in the block, and so will be the birth of Saturn, the asteroid that ended the age of the dinosaurs, and every great extinction. Any of them can be added, changed or taken out, and no code changes.
 
+**The laws are authored once, and the world follows from them** (R46). A recipe holds facts, and nobody writes down what follows from them. A train goes by behind a tree, and part of it is hidden, because of where the two stand and how large they are. Every law gives its answer directly from the facts and the date, so any date opens at once and looks the same by every way to it. What has to be worked out step by step, such as a collision, runs in the cook, and comes out as facts with dates. Decision note [D-0029](decisions/0029-the-laws-are-authored-once.md) says how far the design holds to this.
+
 Adding the birth of Saturn, for example, is one new recipe. The cook rebuilds Saturn's own pages, the marks that the Solar System holds of it, the pages of the Sun's disc inside the gap that the recipe declares, and the directory pages above those. The engine, the cook, the contract and the kit are unchanged, and no name from the block is in them.
 
 The ripple stops early. A page is named by what it holds, so a page that comes out the same keeps its name. The cook's record of what depended on what says exactly which pages one edit can change.
@@ -550,7 +552,7 @@ A chip device and its buffers cannot be passed between threads, so this is decid
 
 Everything the engine holds fits in a room of a fixed size, counted from the engine's own pools, because no browser reports the memory in use on the chip. In milestone 1 the room is a table of slots for each role, with two rules: the oldest goes out first, and the only parent is never dropped.
 
-A picture at the fixed tilt reads up to 144 tiles of one level, and 223 with all the coarser ones over them. The room for ground has 384 slots, so the next level and the way back fit as well ([D-0065](decisions/0065-several-slots-in-a-layer.md)). Beside it, the memory of the page has room for 32 pages with all that lies in a thing or with the outlines of a map, and for 128 pages of the directory ([D-0054](decisions/0054-the-engine-is-joined.md)).
+A picture at the fixed tilt reads up to 144 tiles of one level, and 223 with all the coarser ones over them. A whole globe whose land has moved apart needs more, because each plate has tiles of its own: up to 436 with 52 plates. The room for ground has 1,024 slots of one byte a pixel, so the next level and the way back fit as well ([D-0065](decisions/0065-several-slots-in-a-layer.md)). Beside it, the memory of the page has room for 32 pages with all that lies in a thing or with the outlines of a map, and for 128 pages of the directory ([D-0054](decisions/0054-the-engine-is-joined.md)).
 
 Pixels go into the room through buffers that lie open for writing, and the chip copies them to their slots at the start of the next picture ([D-0063](decisions/0063-pixels-go-through-open-buffers.md)). That costs the thread of the engine less than half of what the browser's own call does.
 

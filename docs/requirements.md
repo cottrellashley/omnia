@@ -82,6 +82,8 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R43 | Time goes on while the eye flies: "Continuous flight while simulation time advances". A flight that pauses time "would conflict with Omnia's requirements". Given on 28 December 2026 |
 | R44 | The look is to be awesome and never childish, and today's Earth is to look real: "I'm not so bothered on the style... I'm just concerned we pick on which looks AWESOME and not childreny... Whilst ALSO being easy for us to then need to essentially BUILD an entire MAP of the earth on top of... i.e. today's earth should look like building and stuff realistically". Where it disagrees with R40, it counts. Given on 28 December 2026 |
 | R45 | A new node can go between two others at any place in the tree: "at each node we can always place a new node in between nodes within the tree". Given on 28 December 2026 |
+| R46 | The laws are authored once, and the world follows from them: "The overarching principle for Omnia is that we author the laws once, and the universe emerges from their application. That applies equally to visibility, movement, construction, vegetation, civilisation and the passage of time." The owner names five parts: a world database of "extremely compact geographical facts and dated changes", an asset library of "reusable visual components appropriate to geography, climate, culture and era", and temporal, physical and rendering laws. A train that goes by behind a tree "should never need to be authored as a scenario". Given on 28 December 2026 |
+| R47 | As little as possible is stored, and what is seen is made from it: "we store the minimum information necessary to describe the world and generate its visible appearance dynamically". What it costs goes by what a visitor can see at the moment. A place at a date has to be the same "whether the visitor arrived there from 2025, 1200 or a completely fresh application launch". Given on 28 December 2026, in a brief that asks for this to be investigated and improved |
 
 ## How the work is to be done
 
@@ -122,6 +124,8 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R43 | Design: "How a person moves". [D-0091](decisions/0091-how-moving-feels.md) |
 | R44 | Design: "The look", for a globe that is seen from space. How the ground of today looks real is still to be written |
 | R45 | Design: "The engine knows kinds, and never things". [contract-gaps.md](contract-gaps.md) names the one case that does not hold yet |
+| R46 | Design: "The engine knows kinds, and never things". [D-0029](decisions/0029-the-laws-are-authored-once.md) holds the design against the five parts, and names what it lacks |
+| R47 | The same note, for the laws. How few bytes the whole Earth needs is being worked out |
 | R34, R35, R36 | [AGENTS.md](../AGENTS.md): "How to do a change". [D-0052](decisions/0052-the-build-goes-on.md) says how the build goes on while it waits for a laptop or an answer |
 | R30 | [sources.md](sources.md), [review/](review/README.md) and [decisions/](decisions/README.md) |
 | R32 | [open-questions.md](open-questions.md) |
