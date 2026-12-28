@@ -1,5 +1,6 @@
 import type { Fault } from '../../contract/reading.ts';
 import type { Release } from '../../contract/release.ts';
+import { THEMES, type Theme } from '../../contract/theme.ts';
 import { type Calendar, calendarOf } from '../../contract/time/calendar.ts';
 import { compareDates, compareSpans, type ExactDate } from '../../contract/time/dates.ts';
 import { readGivenDate } from '../../contract/time/given.ts';
@@ -18,6 +19,7 @@ import {
   refusalInWords,
   settledInWords,
   stateInWords,
+  THEMES_IN_WORDS,
   waitInWords,
 } from './words.ts';
 
@@ -27,6 +29,8 @@ export interface Panel {
   /** The release is known, and with it the calendar that its dates are written in. */
   opened(release: Omit<Release, 'clocks'>): void;
   shown(shown: Shown): void;
+  /** The view is drawn in this theme from now on. */
+  painted(theme: Theme): void;
   /** Gives a program that reads the page aloud what the panel says now. */
   sayAloud(): void;
   chip(about: AboutChip): void;
@@ -51,6 +55,8 @@ export interface Asks {
   going(): Pace | ByFlow;
   /** The link of the view that stands now. */
   linkNow(): string;
+  /** Draws everything in another theme, and remembers it. */
+  paint(theme: Theme): void;
 }
 
 /** The page says what it waits for if its first picture is not here after so long, in milliseconds. */
@@ -62,7 +68,7 @@ const BY_FLOW = [
   ['flow back', 'By itself, back'],
 ] as const;
 
-export function makePanel({ act, stopOrGoOn, going, linkNow }: Asks): Panel {
+export function makePanel({ act, stopOrGoOn, going, linkNow, paint }: Asks): Panel {
   let world: { readonly release: Omit<Release, 'clocks'>; readonly calendar: Calendar } | undefined;
   let paces: readonly Pace[] = [];
   let last: Shown | undefined;
@@ -138,6 +144,12 @@ export function makePanel({ act, stopOrGoOn, going, linkNow }: Asks): Panel {
   byId('now').addEventListener('click', () => {
     if (world) ask({ date: world.release.present });
   });
+  const themes = byId<HTMLSelectElement>('themes');
+  themes.replaceChildren(...THEMES.map((theme) => element('option', THEMES_IN_WORDS[theme])));
+  themes.addEventListener('change', () => {
+    const theme = THEMES[themes.selectedIndex];
+    if (theme) paint(theme);
+  });
   byId('copy').addEventListener('click', () => void copy(linkNow()));
 
   return {
@@ -182,6 +194,9 @@ export function makePanel({ act, stopOrGoOn, going, linkNow }: Asks): Panel {
       last = shown;
       sayOpening();
       for (const { button, next } of steps) button.disabled = next() === undefined;
+    },
+    painted(theme) {
+      themes.selectedIndex = THEMES.indexOf(theme);
     },
     sayAloud: () => write('said', accountOf(byId('account'))),
     chip(about) {

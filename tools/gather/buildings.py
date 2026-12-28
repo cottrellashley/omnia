@@ -46,6 +46,9 @@ TALL = "church cathedral mosque temple".split()
 # A building is told by its parts where these cover more than this share of it.
 TOLD_BY_PARTS = 0.6
 
+# A house in a row has a front of fewer metres than this.
+NARROW = 12
+
 
 def buildings_of(raw, heights, habits, years=None):
     """The styles of a town and its buildings as records of a recipe, and a few counts of what was found."""
@@ -66,9 +69,9 @@ def buildings_of(raw, heights, habits, years=None):
     size = np.bincount(whose, area)
     lift = (np.bincount(whose, area * under) / np.maximum(size, 1e-9))[whose] - under
 
-    sort = walls_of(solids, area, top, start, habits, luck)
-    shape = roofs_of(solids, area, top, start, sort, habits, luck, counts)
     ahead, _, wide = boxes_of(solids["shape"])
+    sort = walls_of(solids, area, wide, top, start, luck)
+    shape = roofs_of(solids, area, top, start, sort, habits, luck, counts)
     rise = rises_of(solids, shape, top - start, wide / 2, habits, luck)
     wall, roof = colours_of(raw, solids, area, top, shape, sort, east, north, habits, luck)
     look = roof_looks(solids, shape, sort)
@@ -200,7 +203,7 @@ def tops_of(solids, area, habits, luck):
     return np.maximum(np.where(np.isnan(top), usual, top), 2.4), known
 
 
-def walls_of(solids, area, top, start, habits, luck):
+def walls_of(solids, area, wide, top, start, luck):
     """The sort of its walls, by the names that the kit gives to walls. It follows from how high it is and from what it is for."""
     kind, group, made_of = solids["class"], solids["subtype"], solids["facade_material"]
     highest = np.zeros(solids["whose"].max(initial=-1) + 1)
@@ -219,6 +222,8 @@ def walls_of(solids, area, top, start, habits, luck):
     sort = np.where(is_flats & (high >= 30), np.where(high > 140, np.where(r < 0.7, "glass", "piers"), flats), sort)
     offices = np.select([r < 0.4, r < 0.6, r < 0.75], ["glass", "fins", "ribbon"], "piers")
     sort = np.where(is_office & (high >= 42), offices, sort)
+    # A front this narrow is that of an old house in a row, whatever stands round it.
+    sort = np.where((wide < NARROW) & (high < 42), "punched", sort)
     sort = np.where(np.isin(kind, HOUSES), "house", sort)
     sort = np.where(is_hall, "works", sort)
     sort = np.where((high < 6) & (area < 50), "plain", sort)

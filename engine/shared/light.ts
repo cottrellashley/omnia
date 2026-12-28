@@ -6,12 +6,14 @@ import type { Chip } from '../gpu/chip.ts';
 import type { DrawPass } from '../gpu/passes.ts';
 import { makeBufferPool } from '../gpu/pools.ts';
 import { buildShader } from '../gpu/shaders.ts';
+import { risenIn } from '../plan/land.ts';
 import type { Lamp, Plan, Spot } from '../plan/plan.ts';
 import { toldOf } from '../plan/waiting.ts';
 import airCode from './air.wgsl?raw';
 import lightCode from './light.wgsl?raw';
 import { LIGHT_FORMAT, type SharedPicture } from './picture.ts';
 import type { ShadePass } from './shade.ts';
+import type { ThemeOnChip } from './theme.ts';
 
 /* The pass that works out light from the picture that the stages have filled. */
 
@@ -46,7 +48,7 @@ export class LightNumbers {
       const lamps = lampsOn(thing, middle, plan.lamps);
       this.#counts.set([this.#used.lamps, 0, this.#used.shadows, 0], row + 12);
       const under = plan.lands.filter(({ on }) => on === thing).map((land) => land.under);
-      this.#bodies[row + 16] = Math.max(0, ...under);
+      this.#bodies.set([Math.max(0, ...under), risenIn(plan, thing)], row + 16);
       for (const lamp of lamps) this.#lamp(lamp, row);
       this.#shadowsOn(thing, lamps, plan, row);
       const air = airRound(ball.look, ball.from);
@@ -133,7 +135,8 @@ export function lampsOn(thing: Id, middle: Spot, lamps: readonly Lamp[]): readon
 
 export interface LightPass {
   readonly pass: DrawPass;
-  take(plan: Plan): void;
+  /** `isDrawn`: whether anything in the picture is in ink and colour. What a camera sees is the same in every theme. */
+  take(plan: Plan, isDrawn: boolean): void;
   /** Reads this picture from now on, and that of the lamp as it is now. Fills the light of the picture. */
   over(picture: SharedPicture): void;
 }
@@ -143,6 +146,7 @@ export async function buildLight(
   chip: Chip,
   sight: GPUBufferBinding,
   shade: Pick<ShadePass, 'numbers' | 'picture'>,
+  theme: ThemeOnChip,
   drawn: () => readonly [width: number, height: number],
 ): Promise<LightPass> {
   const { device } = chip;
@@ -156,14 +160,15 @@ export async function buildLight(
     file: 'engine/shared/air.wgsl',
     code: airCode,
   });
-  // One for globes alone, and one for pictures in which something stands on the ground.
+  // A globe alone is spared the work for what stands on a ground, and whatever has no palette the work for that.
   const pipelines = await Promise.all(
-    [0, 1].map((IS_BUILT) => {
+    [0, 1, 2, 3].map((which) => {
+      const constants = { IS_BUILT: which & 1, HAS_PALETTE: which >> 1 };
       return device.createRenderPipelineAsync({
-        label: IS_BUILT ? 'light on what stands' : 'light',
+        label: `light${constants.IS_BUILT ? ' on what stands' : ''}${constants.HAS_PALETTE ? ' in a theme' : ''}`,
         layout: 'auto',
         vertex: { module },
-        fragment: { module, constants: { IS_BUILT }, targets: [{ format: LIGHT_FORMAT }] },
+        fragment: { module, constants, targets: [{ format: LIGHT_FORMAT }] },
       });
     }),
   );
@@ -171,9 +176,11 @@ export async function buildLight(
   let onto: GPURenderPassDescriptor;
   let forms: readonly { readonly pipeline: GPURenderPipeline; readonly reads: GPUBindGroup }[];
   let isBuilt = false;
+  let isPainted = false;
   return {
-    take(plan) {
+    take(plan, isDrawn) {
       isBuilt = plan.stays.length > 0 || plan.lands.length > 0;
+      isPainted = isDrawn && theme.hasPalette;
       numbers.take(plan);
       bodies.write(0, numbers.bodies);
       lamps.write(0, numbers.lamps);
@@ -183,7 +190,10 @@ export async function buildLight(
     over({ things, rest, depths, light }) {
       const lists = [bodies, lamps, shadows, withAir].map((pool) => pool.at(0));
       const pictures = [things, rest, depths, shade.numbers, shade.picture, plain];
-      const entries = [sight, ...lists, ...pictures].map((resource, binding) => ({ binding, resource }));
+      const entries = [sight, ...lists, ...pictures, theme.numbers].map((resource, binding) => ({
+        binding,
+        resource,
+      }));
       onto = { colorAttachments: [{ view: light, loadOp: 'clear', storeOp: 'store' }] };
       forms = pipelines.map((pipeline) => {
         const layout = pipeline.getBindGroupLayout(0);
@@ -195,7 +205,7 @@ export async function buildLight(
       onto: () => onto,
       draw(pass) {
         pass.setViewport(0, 0, ...drawn(), 0, 1);
-        const form = forms[isBuilt ? 1 : 0];
+        const form = forms[(isBuilt ? 1 : 0) + (isPainted ? 2 : 0)];
         if (!form) return;
         pass.setPipeline(form.pipeline);
         pass.setBindGroup(0, form.reads);

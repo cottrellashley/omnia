@@ -1,0 +1,225 @@
+import { type Chip, openChip } from '../../../engine/gpu/chip.ts';
+import { type DrawPass, fixPasses } from '../../../engine/gpu/passes.ts';
+import { type BufferPool, makeBufferPool } from '../../../engine/gpu/pools.ts';
+import { buildShader } from '../../../engine/gpu/shaders.ts';
+import { numbersOf, SIGHT_BYTES, type Sight } from '../../../engine/plan/eye.ts';
+import type { Plan } from '../../../engine/plan/plan.ts';
+import { TOGETHER } from '../../../engine/plan/space.ts';
+import { BILLOWS, makeBillows } from '../../../engine/stages/space/billows.ts';
+import { lensOf } from '../../../engine/stages/space/lens.ts';
+import { buildMembers } from '../../../engine/stages/space/members.ts';
+import { POINT_BYTES } from '../../../engine/stages/space/points.ts';
+import { buildSpace } from '../../../engine/stages/space/space.ts';
+import type { LaidOut, SpaceSeen, Strays } from './told.ts';
+import valuesCode from './values.wgsl?raw';
+import wallCode from './wall.wgsl?raw';
+
+/** What a test can do with the page, from outside the browser. Bytes come out as text in base 64. */
+export interface SpacePage {
+  /** Has the chip lay out and count the members that a plan names. */
+  layOut(seen: SpaceSeen, sight: Sight): Promise<LaidOut>;
+  /**
+   * Has the stage draw into the dark, and gives the light of each pixel, row by row from the top left: red, green, blue,
+   * and a fourth number, in 4 bytes each. A wall may stand over the left half of the picture, as deep as is said.
+   */
+  draw(seen: SpaceSeen, sight: Sight, wall?: number): Promise<string>;
+  /** What each of the four patterns of the billows holds, each time that their cube is halved. */
+  billows(): Promise<readonly (readonly Strays[])[]>;
+}
+
+declare global {
+  var space: SpacePage;
+}
+
+const LIGHT = 'rgba16float';
+const DEPTHS = 'depth32float';
+
+const { UNIFORM, STORAGE, COPY_SRC, COPY_DST, MAP_READ } = GPUBufferUsage;
+
+/** A chip with whatever is built on it. Each part of the page has its own, and opens it when it is first asked. */
+interface On<Built> {
+  readonly chip: Chip;
+  readonly sights: BufferPool;
+  readonly built: Built;
+}
+
+function onOneChip<Built>(
+  build: (chip: Chip, sight: GPUBufferBinding) => Promise<Built>,
+): () => Promise<On<Built>> {
+  let opened: Promise<On<Built>> | undefined;
+  const open = async () => {
+    const chip = await openChip();
+    chip.device.addEventListener('uncapturederror', ({ error }) => console.error(error.message));
+    const sights = makeBufferPool(chip, 'sight', { slots: 1, bytes: SIGHT_BYTES, usage: UNIFORM });
+    return { chip, sights, built: await build(chip, sights.at(0)) };
+  };
+  return () => {
+    opened ??= open();
+    return opened;
+  };
+}
+
+const laying = onOneChip(async (chip, sight) => {
+  const lens = makeBufferPool(chip, 'lens', { slots: 1, bytes: 16, usage: UNIFORM });
+  return { lens, members: await buildMembers(chip, sight, lens.at(0)) };
+});
+const drawing = onOneChip(async (chip, sight) => ({
+  stage: await buildSpace(chip, sight, LIGHT),
+  wall: await buildShader(chip, 'tests/gpu/space/wall.wgsl', wallCode),
+}));
+const billowing = onOneChip(makeBillows);
+
+globalThis.space = {
+  async layOut({ strewn, width, exposure }, sight) {
+    const { chip, sights, built } = await laying();
+    const { lens, members } = built;
+    sights.write(0, numbersOf(sight));
+    members.take(strewn, width, lensOf(sight, exposure));
+    const { eighths, points, before, squares } = members;
+    lens.write(0, new Uint32Array([0, 0, eighths, 0]));
+    const work = chip.device.createCommandEncoder();
+    const pass = work.beginComputePass();
+    members.pass.work(pass);
+    pass.end();
+    chip.device.queue.submit([work.finish()]);
+    return {
+      eighths,
+      points: inBase64(await readBuffer(chip, points.buffer, eighths * TOGETHER * POINT_BYTES)),
+      before: [...new Uint32Array(await readBuffer(chip, before.buffer, 4 * eighths))],
+      squares: [...new Uint32Array(await readBuffer(chip, squares.buffer, 16))],
+    };
+  },
+
+  async draw(seen, sight, deep) {
+    const { chip, sights, built } = await drawing();
+    const { stage, wall } = built;
+    const [width, height] = sight.pixels;
+    const [light, depths] = [LIGHT, DEPTHS].map((format) => {
+      const usage = GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING;
+      return chip.device.createTexture({ size: [width, height], format: format as GPUTextureFormat, usage });
+    }) as [GPUTexture, GPUTexture];
+    const picture = { light: light.createView(), depths: depths.createView() };
+    stage.over({ room: { width, height }, ...picture });
+    sights.write(0, numbersOf(sight));
+    stage.take(seen as Plan, sight);
+    const behind = await walled(chip, wall, picture, sight, deep);
+    fixPasses(chip, [behind, ...stage.passes, stage.pass], () => {})(light);
+    const drawn = await readTexture(chip, 'of_picture', picture.light, [width, height, 1]);
+    for (const texture of [light, depths]) texture.destroy();
+    return inBase64(drawn);
+  },
+
+  async billows() {
+    const { chip, built } = await billowing();
+    const { view } = built;
+    const all: Strays[][] = [];
+    for (let level = 0; level < BILLOWS.levels; level += 1) {
+      const side = BILLOWS.side / 2 ** level;
+      const numbers = new Float32Array(await readTexture(chip, 'of_cube', view, [side, side, side], level));
+      all.push([0, 1, 2, 3].map((pattern) => straysOf(numbers.filter((_, at) => at % 4 === pattern))));
+    }
+    return all;
+  },
+};
+
+/** Begins a dark picture, with a wall over its left half where there is to be one. */
+async function walled(
+  { device }: Chip,
+  module: GPUShaderModule,
+  { light, depths }: { readonly light: GPUTextureView; readonly depths: GPUTextureView },
+  { pixels: [width, height] }: Sight,
+  deep = 0,
+): Promise<DrawPass> {
+  const pipeline = await device.createRenderPipelineAsync({
+    layout: 'auto',
+    vertex: { module, constants: { DEPTH: deep } },
+    fragment: { module, targets: [{ format: LIGHT }] },
+    depthStencil: { format: DEPTHS, depthWriteEnabled: true, depthCompare: 'always' },
+  });
+  return {
+    name: 'a wall',
+    onto: () => ({
+      colorAttachments: [{ view: light, loadOp: 'clear', clearValue: [0, 0, 0, 1], storeOp: 'store' }],
+      depthStencilAttachment: {
+        view: depths,
+        depthLoadOp: 'clear',
+        depthClearValue: 0,
+        depthStoreOp: 'store',
+      },
+    }),
+    draw(pass) {
+      pass.setScissorRect(0, 0, width / 2, height);
+      pass.setPipeline(pipeline);
+      pass.draw(3);
+    },
+  };
+}
+
+/** Every number of a texture: four of 4 bytes for each pixel. */
+function readTexture(
+  chip: Chip,
+  entryPoint: 'of_picture' | 'of_cube',
+  view: GPUTextureView,
+  [across, down, deep]: readonly [number, number, number],
+  level = 0,
+): Promise<ArrayBuffer> {
+  const groups = [Math.ceil(across / 4), Math.ceil(down / 4), Math.ceil(deep / 4)] as const;
+  return read(chip, entryPoint, view, 16 * across * down * deep, groups, level);
+}
+
+/** The first bytes of a buffer that shaders are given. */
+function readBuffer(chip: Chip, buffer: GPUBuffer, bytes: number): Promise<ArrayBuffer> {
+  return read(chip, 'of_buffer', { buffer }, bytes, [Math.ceil(bytes / 16 / 64), 1, 1]);
+}
+
+async function read(
+  chip: Chip,
+  entryPoint: string,
+  resource: GPUBindingResource,
+  size: number,
+  groups: readonly [number, number, number],
+  level?: number,
+): Promise<ArrayBuffer> {
+  const { device } = chip;
+  const module = await buildShader(chip, 'tests/gpu/space/values.wgsl', valuesCode);
+  const constants: Record<string, number> = level === undefined ? {} : { LEVEL: level };
+  const pipeline = await device.createComputePipelineAsync({
+    layout: 'auto',
+    compute: { module, entryPoint, constants },
+  });
+  const whole = Math.ceil(size / 16) * 16;
+  const found = device.createBuffer({ size: whole, usage: STORAGE | COPY_SRC });
+  const copy = device.createBuffer({ size: whole, usage: COPY_DST | MAP_READ });
+  const work = device.createCommandEncoder();
+  const pass = work.beginComputePass();
+  pass.setPipeline(pipeline);
+  pass.setBindGroup(
+    0,
+    device.createBindGroup({
+      layout: pipeline.getBindGroupLayout(0),
+      entries: [resource, { buffer: found }].map((resource, binding) => ({ binding, resource })),
+    }),
+  );
+  pass.dispatchWorkgroups(...groups);
+  pass.end();
+  work.copyBufferToBuffer(found, 0, copy, 0, whole);
+  device.queue.submit([work.finish()]);
+  await copy.mapAsync(GPUMapMode.READ);
+  const bytes = copy.getMappedRange().slice(0, size);
+  for (const buffer of [found, copy]) buffer.destroy();
+  return bytes;
+}
+
+function straysOf(numbers: Float32Array): Strays {
+  const mean = numbers.reduce((sum, one) => sum + one, 0) / numbers.length;
+  return { mean, strays: numbers.reduce((sum, one) => sum + (one - mean) ** 2, 0) / numbers.length };
+}
+
+function inBase64(read: ArrayBuffer): string {
+  const bytes = new Uint8Array(read);
+  let letters = '';
+  for (let at = 0; at < bytes.length; at += 32_768) {
+    letters += String.fromCharCode(...bytes.subarray(at, at + 32_768));
+  }
+  return btoa(letters);
+}

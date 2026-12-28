@@ -3,12 +3,21 @@ import { TILT } from '../../contract/tilt.ts';
 import { standsAgainst } from '../../cook/ground/against.ts';
 import { seenFrom } from '../../cook/ground/hidden.ts';
 import { skyOver } from '../../cook/ground/sky.ts';
-import { squaresOf } from '../../cook/ground/squares.ts';
-import type { Standing } from '../../cook/ground/standing.ts';
+import { both, type Plot, squaresOf } from '../../cook/ground/squares.ts';
+import { hiderOf, placeOf, type Standing, sightOf } from '../../cook/ground/standing.ts';
 import { randomWholes } from '../random.ts';
 import { randomTown } from './built.ts';
 
 const FACING = { heading: 200, tilt: TILT };
+
+/** The box round each building, as close as it can be. */
+function plotsOf(town: readonly Standing[]): Plot[] {
+  const sight = sightOf(FACING);
+  return town.map((one, of): Plot => {
+    const onSheet = one.bodies.map((body) => hiderOf(sight, one, of, body).box).reduce(both);
+    return { at: [one.at[0], one.at[1]], onGround: placeOf(one), onSheet };
+  });
+}
 
 /** All that is found of the sides of some buildings. */
 function found(all: readonly Standing[], own?: readonly number[]) {
@@ -18,7 +27,7 @@ function found(all: readonly Standing[], own?: readonly number[]) {
 
 describe.each([30, 170, 5000])('a ground cut into squares of %i m', (across) => {
   const town = randomTown(randomWholes(11n), 400);
-  const squares = squaresOf(FACING, town, across);
+  const squares = squaresOf(plotsOf(town), across);
 
   test('has each building in one square', () => {
     const own = squares.flatMap(({ near, own }) => own.map((place) => near[place]));

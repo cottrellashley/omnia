@@ -3,6 +3,7 @@ import type { Chip } from '../gpu/chip.ts';
 import type { DrawPass } from '../gpu/passes.ts';
 import { makeBufferPool } from '../gpu/pools.ts';
 import { buildShader } from '../gpu/shaders.ts';
+import type { Sight } from '../plan/eye.ts';
 import finishCode from './finish.wgsl?raw';
 import type { SharedPicture } from './picture.ts';
 
@@ -25,46 +26,63 @@ export const NATURAL: Style = { ink: 0, line: 1.5, bright: 1.8, pens: 720 };
 
 export interface FinishPass {
   readonly pass: DrawPass;
-  /** `drawn` is how far the picture has gone to ink and colour. */
+  /** `focus` is that of the theme. It comes with the drawing, so what a camera sees is sharp in every theme. */
   take(
     style: Style,
-    pixels: readonly [width: number, height: number],
+    sight: Pick<Sight, 'pixels' | 'drawn'>,
     screen: readonly [width: number, height: number],
-    drawn: number,
+    focus?: number,
   ): void;
   /** Reads this picture from now on. */
   over(picture: SharedPicture): void;
 }
 
+/** One way to draw the pass, with what it reads. */
+interface Form {
+  readonly pipeline: GPURenderPipeline;
+  readonly reads: GPUBindGroup;
+}
+
 export async function buildFinish(chip: Chip, format: GPUTextureFormat): Promise<FinishPass> {
   const { device } = chip;
-  const numbers = makeBufferPool(chip, 'finish', { slots: 1, bytes: 32, usage: GPUBufferUsage.UNIFORM });
+  const numbers = makeBufferPool(chip, 'finish', { slots: 1, bytes: 48, usage: GPUBufferUsage.UNIFORM });
   const module = await buildShader(chip, 'engine/shared/finish.wgsl', finishCode, EDGES);
-  const pipeline = await device.createRenderPipelineAsync({
-    label: 'finish',
-    layout: 'auto',
-    vertex: { module },
-    fragment: { module, targets: [{ format }] },
-  });
+  const pipelines = await Promise.all(
+    [0, 1].map((IS_SOFT) => {
+      return device.createRenderPipelineAsync({
+        label: IS_SOFT ? 'finish out of focus' : 'finish',
+        layout: 'auto',
+        vertex: { module },
+        fragment: { module, constants: { IS_SOFT }, targets: [{ format }] },
+      });
+    }),
+  );
   const smooth = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
-  let reads: GPUBindGroup;
+  let forms: readonly Form[];
+  let isSoft = false;
   return {
-    take({ ink, line, bright }, pixels, screen, drawn) {
-      numbers.write(0, new Float32Array([...pixels, ...screen, ink, line, bright, drawn]));
+    take({ ink, line, bright }, { pixels, drawn }, screen, focus = 0) {
+      const blurred = focus * drawn * Math.min(...pixels);
+      isSoft = blurred > 0;
+      numbers.write(0, new Float32Array([...pixels, ...screen, ink, line, bright, drawn, blurred, 0, 0, 0]));
     },
     over({ light, things }) {
       const entries = [numbers.at(0), light, things, smooth].map((resource, binding) => ({
         binding,
         resource,
       }));
-      reads = device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries });
+      forms = pipelines.map((pipeline) => {
+        const layout = pipeline.getBindGroupLayout(0);
+        return { pipeline, reads: device.createBindGroup({ layout, entries }) };
+      });
     },
     pass: {
       name: 'finish',
       onto: (view) => ({ colorAttachments: [{ view, loadOp: 'clear', storeOp: 'store' }] }),
       draw(pass) {
-        pass.setPipeline(pipeline);
-        pass.setBindGroup(0, reads);
+        const form = forms[isSoft ? 1 : 0] as Form;
+        pass.setPipeline(form.pipeline);
+        pass.setBindGroup(0, form.reads);
         pass.draw(3);
       },
     },

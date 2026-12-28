@@ -1,0 +1,160 @@
+import { describe, expect, test } from 'vitest';
+import type { SwarmOutside } from '../../contract/outside.ts';
+import type { ExactDate } from '../../contract/time/dates.ts';
+import { spaceIn } from '../../engine/brain/space.ts';
+import type { Stand } from '../../engine/brain/stand.ts';
+import { UPRIGHT } from '../../engine/brain/vectors.ts';
+import { ROOM, TOGETHER } from '../../engine/plan/space.ts';
+import { pointsNamed } from '../oracles/strewn.ts';
+import { DAY_0, type Looking, lights, lookAt, PERSPECTIVE, type SpaceSeen } from './strewn.ts';
+import { chances, WINDOW } from './views.ts';
+
+/* How bright deep space is drawn, and how much of it a picture asks for. */
+
+const GALAXY = lights({
+  seed: 7,
+  count: 1e11,
+  greatest: 100,
+  spread: { disc: { radius: 5e20, half: 1.5e20, thick: 8e18 } },
+});
+const BALL = lights({ seed: 8, count: 1e6, spread: { ball: { radius: 1e18, half: 3e17 } } });
+const WALLS = {
+  ...lights({
+    seed: 5,
+    count: 1e7,
+    greatest: 20,
+    each: {
+      radius: { least: 4e23, most: 2e24 },
+      light: { watts: { least: 3e40, most: 2e42 }, kelvin: { least: 3900, most: 9500 } },
+    },
+    spread: { web: { radius: 4.4e26, voids: 2.6e25 } },
+  }),
+  look: 'crowds',
+};
+const WEB = {
+  ...lights({
+    seed: 21,
+    count: 2e10,
+    greatest: 500,
+    each: {
+      radius: { least: 3e20, most: 1.2e21 },
+      light: { watts: { least: 1.5e37, most: 2.2e38 }, kelvin: { least: 3900, most: 11_000 } },
+    },
+    spread: { web: { radius: 4.4e26, voids: 1.6e24 } },
+  }),
+  look: 'galaxies',
+};
+
+const seeing = (swarms: readonly SwarmOutside[], looking: Looking) => lookAt({ swarms }, looking, WINDOW);
+
+/** How many members the chip lays out, 64 at a time, and out of how many cells. */
+function laidOut({ strewn }: SpaceSeen): readonly [cells: number, eighths: number] {
+  const cells = strewn.flatMap(({ swarms }) => swarms.flatMap((swarm) => swarm.cells));
+  return [cells.length, cells.reduce((sum, { members }) => sum + Math.ceil(members / TOGETHER), 0)];
+}
+
+describe('the brightness of space', { timeout: 60_000 }, () => {
+  test('is the same from whichever side one looks', () => {
+    const { exposure } = seeing([BALL], { width: 2e18, from: [0, 0] });
+    expect(exposure).toBeGreaterThan(0);
+    for (const from of [
+      [50, 20],
+      [180, -70],
+      [-90, 89],
+    ] as const) {
+      expect(seeing([BALL], { width: 2e18, from }).exposure / exposure).toBeCloseTo(1, 9);
+    }
+  });
+
+  test('never jumps from one width to the next, from all galaxies down to the stars of one', () => {
+    const swarms = [WALLS, WEB, GALAXY];
+    let before = seeing(swarms, { width: 1.1e27, from: [-70, 35] }).exposure;
+    for (let width = 1.1e27; width > 1e16; width /= 1.01) {
+      const { exposure } = seeing(swarms, { width, from: [-70, 35] });
+      // Light falls off with the square of the distance, so a hundredth of a width is two hundredths of the light.
+      const times = exposure / before;
+      expect(Math.max(times, 1 / times), `${width}`).toBeLessThan(1.35);
+      before = exposure;
+    }
+  });
+
+  test('never jumps from one date to the next, as a swarm comes', () => {
+    const at = (day: number, nanoseconds = 0): ExactDate => ({ day, nanoseconds });
+    const comes = {
+      ...GALAXY,
+      there: [
+        { date: { date: at(0) }, share: 0 },
+        { date: { date: at(1000) }, share: 1 },
+      ],
+    } as unknown as SwarmOutside;
+    const looking = { width: 6e18, from: [-70, 35] } as const;
+    const alone = seeing([BALL], { ...looking, date: at(0) }).exposure;
+    let before = alone;
+    // Its light goes up by a twentieth from each picture to the next.
+    for (let share = 1e-9; share < 1; share *= 1.05) {
+      const days = 1000 * share;
+      const date = at(Math.floor(days), Math.floor((days % 1) * 86_400e9));
+      const { exposure } = seeing([BALL, comes], { ...looking, date });
+      expect(Math.max(exposure / before, before / exposure), `${share}`).toBeLessThan(1.1);
+      before = exposure;
+    }
+    expect(before).toBeLessThan(alone);
+  });
+});
+
+describe('what a picture asks for', { timeout: 60_000 }, () => {
+  test('always has room on the chip', () => {
+    const chance = chances(5n);
+    let most = 0;
+    for (let one = 0; one < 400; one += 1) {
+      const looking = {
+        width: 10 ** chance.between(16, 27),
+        from: [chance.between(-180, 180), chance.between(-90, 90)] as const,
+      };
+      const [cells, eighths] = laidOut(seeing([WALLS, WEB, GALAXY, BALL], looking));
+      expect(cells, JSON.stringify(looking)).toBeLessThanOrEqual(ROOM.cells);
+      expect(eighths, JSON.stringify(looking)).toBeLessThanOrEqual(ROOM.eighths);
+      most = Math.max(most, eighths);
+    }
+    // Some of them have to leave members out, so the test has seen both.
+    expect(most).toBeGreaterThan(0.95 * ROOM.eighths);
+  });
+
+  test('is a sky full of points in a web, a galaxy and among its stars', () => {
+    for (const [swarms, looking] of [
+      [[WALLS, WEB], { width: 1.1e27, from: [-70, 35] }],
+      [[WALLS, WEB], { width: 1.5e25, from: [-70, 35] }],
+      [[GALAXY], { width: 6e20, from: [-70, 35] }],
+      [[GALAXY], { width: 3e17, from: [-70, 35], at: [2e20, 0, 0] }],
+    ] as const) {
+      const seen = seeing(swarms, looking);
+      const { across, down } = WINDOW.quality;
+      const aside = across / down / 2;
+      const shown = pointsNamed(seen, PERSPECTIVE).filter(({ on: [right, up], light }) => {
+        return light > 0.05 && Math.abs(right) < aside && Math.abs(up) < 0.5;
+      });
+      expect(shown.length, JSON.stringify(looking)).toBeGreaterThan(500);
+      expect(shown.length, JSON.stringify(looking)).toBeLessThan(60_000);
+    }
+  });
+
+  test('is nothing where the picture is flat, as one of the ground is', () => {
+    const outside = {
+      id: 'block:strewn',
+      life: { start: { date: { day: -1e9, nanoseconds: 0 } } },
+      swarms: [BALL],
+    };
+    const here = {
+      outside,
+      fixed: { axes: UPRIGHT },
+      at: [0, 0, 0],
+      width: 1e18,
+      share: 1,
+      out: 1,
+      shown: 1,
+    };
+    const stand = { eye: UPRIGHT, width: 1e18, perspective: 0, high: 0 } as unknown as Stand;
+    const seen = spaceIn({ things: [here as never], lamps: [] }, [], stand, DAY_0, WINDOW);
+    expect(seen).toEqual({ strewn: [], points: [], exposure: 0 });
+  });
+});

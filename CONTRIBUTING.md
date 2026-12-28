@@ -35,10 +35,26 @@ These commands help on the way.
 | `npm run build` | Builds the pages that are published into `dist/`, and cooks the worlds beside them, as the host does at every merge into `main`: our own universe out of `content/cosmos`, as soon as it is there, and both tiny worlds. If one of them cannot be cooked, the build says why and goes on with the others |
 | `npm run ride` | Takes Omnia from the whole universe to a wall in your own Chrome, and says where it is slow. [slowest.md](docs/slowest.md) tells how to read it |
 | `npm run numbers -- <file>` | Reads a file of numbers from the rig, and says which limits it holds and which it misses |
+| `npm run merge -- 105 --wait` | Merges pull request 105 into `main` as soon as its turn has come. "Merging" below says when that is. With `--look` in place of `--wait` it only says so, and merges nothing |
 
 A file of tests is named like `tests/oracles/pin.test.ts`, and one that draws like `tests/gpu/ball.chip.test.ts`. Under any other name its tests would never run, so the command refuses it. It also refuses a test that is skipped or still to be written.
 
 A new check comes with a planted fault in `tests/verify/planted-faults.test.ts`, which proves that the check still catches it. What is sound and could be taken for a fault goes into the first copy there, which has to pass.
+
+## Merging
+
+Many pull requests are open at once, and each one that goes in can make others clash. A large one takes the longest to join again. So where two clash, the larger goes first.
+
+```
+npm run merge -- 105 --wait
+```
+
+This merges pull request 105 once nothing stands in its way, and says until then what it waits for.
+
+1. It joins `main` without a clash, all its checks are green, and its types fit those of `main` as it is now.
+2. No larger pull request is waiting that would clash with it. The larger one is the one that changes more lines. It goes first for 20 minutes after its last push. It loses its turn if a check fails, or if it is a draft.
+
+One that clashes with no larger one never waits for others. While you wait, push nothing small to it, because each push starts its checks again. The command reads GitHub with `gh`, which has to be signed in ([D-0058](docs/decisions/0058-the-larger-one-goes-first.md)).
 
 ## The software chip
 
@@ -71,6 +87,8 @@ The two tiny worlds in `tests/worlds` are made of recipes, and show each sort of
 
 Recipes that several worlds share lie in a folder of their own. A world names such a folder in the recipe of its release, by the way to it from the top of the repository: `with: [content/matter]`. Everything that reads the recipes of the world then reads those beside them, as if they lay in its own folder. So no two of them may describe the same thing or the same material.
 
+The `evidence` of a ground says how sure all of its buildings and all of its cover are. One building, or one shape of a layer, may differ from that: give it a `sure` of its own, as in `sure: example` for a house that a rule has put there. See [D-0181](docs/decisions/0181-how-sure-one-building-is.md).
+
 ## The real map of a planet
 
 `tools/bodies` turns the open maps of whole planets and moons into recipes. It gives each the colours that an eye would see, and lays it out in sheets, as the recipe of a [map with a picture](docs/decisions/0172-the-ground-as-seen-from-above.md) wants them. It is written in Python. The top of `tools/bodies/bodies.py` says what it needs, and where the raw maps lie.
@@ -85,6 +103,8 @@ The second command folds every drawn sheet of a world into one file that is abou
 ## A real place out of open map data
 
 `tools/gather` turns the open map data of a place into recipes: how high its ground lies, what covers it, and its buildings. It is written in Python and names no place. The top of `tools/gather/gather.py` says how to run it, and what the folder with the raw files has to hold. `python tools/gather/test_gather.py` tests it. The one command does not, because it would need more to be set up.
+
+It also says where the trees, cars, lamps, boats and people of the place are. These are the `crowds` of its ground. Each tree has a place of its own, and all the others are laid out by rule along streets and shores. To find the trees by their crowns, put `chm.npz` beside `place.json`: a grid `a` with the height of whatever grows, in metres, over the box of the place, its first row in the north. Without it the ground has only the trees that the map knows. Run `python tools/gather/gather.py /path/to/raw /path/to/recipes --only crowds` to put new crowds into a `ground.json` that is there already. Nothing else in it changes.
 
 **Neither the raw data nor the recipes made out of it go into the repository.** What may be done with them depends on a licence that the owner has not chosen yet.
 
@@ -176,7 +196,11 @@ Open `http://127.0.0.1:41877/omnia/?journey=sample` in Chrome with WebGL 2 and w
 
 ### Choose a theme
 
-In a prepared journey, open **Settings > Theme**. Choose Survey (`survey`), Ink & wash (`ink`), Sunbeam (`sunbeam`), Diorama (`diorama`) or Nocturne (`nocturne`). The theme applies across the whole journey. Choose **Aerial** between City and Buildings for a closer look at the street pattern.
+**On the page of the engine** open **Settings**, and choose under **Theme**: Ink and colour (`ink`), Survey (`survey`), Sunbeam (`sunbeam`), Diorama (`diorama`) or Nocturne (`nocturne`). The next picture is drawn in it. **Copy the link** writes the theme behind the view, as `&style=<id>`. Without a theme in the link or a saved choice the page opens in Ink and colour.
+
+To add a theme, add its name to `contract/theme.ts`, a row of numbers to `kit/looks/themes.ts`, and its words to `apps/omnia/words.ts`. `kit/looks/themes.ts` says what each number is for. `npm test -- tests/kit/drawn.chip.test.ts` then says whether all holds that must hold for every theme.
+
+**In a prepared journey** open **Settings > Theme**. Choose Survey (`survey`), Ink & wash (`ink`), Sunbeam (`sunbeam`), Diorama (`diorama`) or Nocturne (`nocturne`). The theme applies across the whole journey. Choose **Aerial** between City and Buildings for a closer look at the street pattern.
 
 Choosing a theme in Settings saves it in that browser for the same origin (scheme, host and port). A link with `#style=<id>` takes precedence when opened. For example, `http://127.0.0.1:41877/omnia/?journey=sample#style=ink` opens Ink & wash and leaves your saved preference intact. Older links keep the theme previously shown on the right. Without a valid link theme or saved choice, the journey opens in Sunbeam.
 

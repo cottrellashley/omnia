@@ -6,11 +6,13 @@
 thing: block:cosmos/near-stars
 names:
   - { name: The nearest stars, language: en }
-life: { start: { from: -13000000000, to: -12000000000 } }
+life: { start: { from: -9000000000, to: -8000000000 } }
 parent: block:cosmos/milky-way
-place: { orbit: { radius: 2.523e20, period: 230000000 years, zero: 2000-01-01 00:00 } }
+place: { orbit: { radius: 2.53e20, period: 212000000 years, zero: 2000-01-01 00:00 } }
 reach: 1.5e18
 frame: { lean: { by: 119.811, toward: 83.616 } }
 rank: 80
 flow: [{ pace: 1000000 years }]
-evidence: [{ source: block:cosmos/gravity-2019, sure: worked out }]
+evidence:
+  - { source: block:cosmos/bland-hawthorn-2016, sure: worked out }
+  - { source: block:cosmos/gravity-2019, sure: measured, facts: [place] }

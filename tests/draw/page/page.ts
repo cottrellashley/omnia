@@ -1,6 +1,7 @@
+import type { Theme } from '../../../contract/theme.ts';
 import type { PictureTimes } from '../../../engine/gpu/timers.ts';
 import type { Plan } from '../../../engine/plan/plan.ts';
-import { type Drawer, type How, openDrawer } from '../../../tools/prove/page/drawer.ts';
+import { type How as Built, type Drawer, openDrawer } from '../../../tools/prove/page/drawer.ts';
 import { buildPlain } from './plain.ts';
 
 /** What a test can do with the page, from outside the browser. */
@@ -9,6 +10,11 @@ export interface DrawingPage {
   draw(plan: Plan, how?: How): Promise<Drawn>;
   /** Draws a pass of a fixed weight on the same chip, at the same size, and tells how many milliseconds it took. */
   plain(): Promise<number>;
+}
+
+/** How a picture is drawn, where that is not as the engine draws it: how its drawing is built, and its theme. */
+export interface How extends Built {
+  readonly theme?: Theme;
 }
 
 export interface Drawn {
@@ -29,12 +35,12 @@ let plain: ReturnType<typeof buildPlain> | undefined;
 let times: PictureTimes | undefined;
 
 globalThis.drawing = {
-  async draw(plan, how = {}) {
+  async draw(plan, { theme, ...how } = {}) {
     const { chip, drawing, hold } = await drawerFor(how);
     const held = await hold(plan);
     const context = canvas.getContext('webgpu') as GPUCanvasContext;
     const start = performance.now();
-    drawing.draw(plan, held, context.getCurrentTexture());
+    drawing.draw(plan, held, context.getCurrentTexture(), theme);
     await chip.device.queue.onSubmittedWorkDone();
     const took = performance.now() - start;
     await new Promise(requestAnimationFrame);
@@ -48,7 +54,7 @@ globalThis.drawing = {
 };
 
 /** What draws the pictures. It is built anew where the last one was built in another way. */
-async function drawerFor(how: How): Promise<Drawer> {
+async function drawerFor(how: Built): Promise<Drawer> {
   const asked = JSON.stringify(how);
   if (built?.how !== asked) {
     built?.drawer.chip.device.destroy();

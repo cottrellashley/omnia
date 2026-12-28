@@ -12,6 +12,8 @@ struct Body {
   shadows: vec2u,
   // How far under it the lowest of the ground lies that is drawn by itself.
   under: f32,
+  // How far that ground has risen out of the picture from above, from 0 to 1.
+  risen: f32,
 }
 
 struct Lamp {
@@ -45,6 +47,7 @@ struct Shadow {
 @group(0) @binding(8) var<uniform> shade: Shade;
 @group(0) @binding(9) var lamps_picture: texture_depth_2d;
 @group(0) @binding(10) var plain: sampler;
+@group(0) @binding(11) var<uniform> theme: Theme;
 
 // Whether anything stands on a ground in this picture. For a globe alone all the work for that falls away.
 override IS_BUILT: bool;
@@ -144,7 +147,7 @@ fn beyond(surface: Surface, pixel: vec2f, place: vec2f, far: f32) -> Given {
 // The same spot in ink and colour: a wash in the light of its hour, as the kit lays it on everything near the ground. Of
 // several lamps the brightest gives the hour. What the ground gives by itself stands over the wash.
 fn washed(surface: Surface, point: vec3f) -> vec3f {
-  let stands = IS_BUILT && surface.thing >= ON_GROUND;
+  let stands = IS_BUILT && is_standing(surface);
   let body = bodies[thing_under(surface) - 1];
   let up = normalize(point - body.middle);
   var way = -up;
@@ -168,29 +171,32 @@ fn washed(surface: Surface, point: vec3f) -> vec3f {
   // Level ground is equally light at every hour of the day, as on a map, and a level roof with it.
   let falls = LEVEL * max(dot(surface.faces, comes), 0) / max(dot(up, comes), 0.2);
   if IS_BUILT && falls > 0 && seen > 0 {
-    // The ground is as even as its body here. How it is drawn leans more than it does.
-    let even = select(up, surface.faces, stands);
+    // The ground of a ball is as even as that here. How it is drawn leans more than it does. So do the ground close by and
+    // the roofs on it until they have risen all the way, because they show the look of the ball till then.
+    var even = up;
+    if surface.thing >= ON_GROUND {
+      even = surface.faces;
+      if dot(even, up) > 0.7 { even = normalize(mix(up, even, body.risen)); }
+    }
     seen *= lamp_left(surface) * lamp_seen(point, even, pixel_at(point.z, eye), shade, lamps_picture, plain);
   }
   let level = dot(surface.faces, up);
-  var wash = wash_of(surface.colour);
+  var wash = wash_of(surface.colour, stands, theme);
+  // What shines on a thing is glass, and it says how much of the pixel is.
   if stands {
-    // What shines there is glass, and it says how much of the pixel is.
     let toward = dot(surface.faces, aside) / max(length(aside), 0.001);
-    wash = mix(wash, pane_wash(toward), 0.74 * surface.gloss);
-    // Windows and lamps are lit as it grows dark.
-    let lit = in_light(wash, falls, seen, sky_seen(surface), level, rise, glow);
-    return lit + surface.gives * (1 - by_day(rise));
+    wash = mix(wash, pane_wash(toward, theme), 0.74 * surface.gloss);
   }
-  let land = in_light(wash, falls, seen, 1, level, rise, glow);
-  // Water is what shines. How smooth it is there says how light its wash is, so its look can lay strokes on it.
-  let tone = saturate((0.9 - surface.gloss) / 0.35);
-  let shaded = mix(IN_SHADE, vec3f(1), seen);
-  let water = mix(DEEP_WATER, LIGHT_WATER, tone) * mix(NIGHT_WASH, shaded, by_day(rise));
-  return mix(land, water, smoothstep(0.45, 0.55, surface.gloss)) + surface.gives;
+  // Windows and lamps are lit as it grows dark. What the ground of a body gives by itself is not a lamp.
+  let is_close = IS_BUILT && surface.thing >= ON_GROUND;
+  let gives = surface.gives * select(vec3f(1), theme.lamps.rgb * lamps_lit(rise, theme), is_close);
+  let lit = in_light(wash, falls, seen, sky_seen(surface), level, rise, glow, theme);
+  if stands { return lit + gives; }
+  // Water is what shines on the ground. How smooth it is there says how light its wash is, so its look can lay strokes on
+  // it.
+  let water = water_wash(saturate((0.9 - surface.gloss) / 0.35), seen, rise, theme);
+  return mix(lit, water, smoothstep(0.45, 0.55, surface.gloss)) + gives;
 }
-// What a shadow leaves of the wash of water.
-const IN_SHADE = vec3f(0.62, 0.68, 0.84);
 const LEVEL = 0.52;
 
 // How much of the light of a lamp comes to a shade from all the walls and streets round it.
@@ -206,12 +212,14 @@ fn lit(surface: Surface, point: vec3f, toward: vec3f) -> vec3f {
   let stands = IS_BUILT && surface.thing >= ON_GROUND;
   var open = 1.0;
   if stands { open = sky_seen(surface); }
-  var sum = surface.gives;
+  var sum = vec3f(0);
   var night = 1.0;
+  var day = 0.0;
   for (var next = 0u; next < body.lamps.y; next += 1) {
     let lamp = lamps[body.lamps.x + next];
     let way = normalize(lamp.way - up * body.radius);
     let rise = dot(up, way);
+    if next == 0 { day = by_day(rise); }
     var reaches = left_of_shadows(body, next, ground, lamp) * lamp.gives;
     if body.air.high > 0 {
       sum += surface.colour * sky_over(body.air, rise) * reaches * open;
@@ -231,6 +239,8 @@ fn lit(surface: Surface, point: vec3f, toward: vec3f) -> vec3f {
     sum += reaches * is_up * thrown_back(surface, way, toward, pixel / body.radius);
     night -= is_up * max(max(reaches.r, reaches.g), reaches.b);
   }
+  // Windows and street lamps are lit as it grows dark.
+  sum += surface.gives * select(1, 1 - day, stands);
   let seen = max(dot(surface.faces, toward), 0);
   return sum + surface.colour * NIGHT * (0.25 + 0.75 * seen * seen) * saturate(night);
 }
@@ -256,17 +266,17 @@ fn thrown_back(surface: Surface, way: vec3f, toward: vec3f, pixel: f32) -> vec3f
   // A smooth surface is taken as many small mirrors that lean each their own way, as waves do. This says how much. On a
   // small ball the ground itself turns within a pixel, and its mirrors with it.
   let sees = max(dot(faces, toward), 0.001);
-  let leans = max((1 - surface.gloss) * (1 - surface.gloss) * 0.45, 0.0004) + pixel * pixel / (6 * max(sees, 0.1));
+  let leans = max((1 - surface.gloss) * (1 - surface.gloss) * 0.4, 0.0004) + pixel * pixel / (6 * max(sees, 0.1));
   let half = normalize(way + toward);
   let square = max(dot(faces, half), 0.001);
-  // Most of them lean a little, and some a good deal. So a shine has a bright heart, and a wide and faint ring round it.
+  // Most of them lean a little, and some a good deal. So a shine has a bright heart, and goes over softly into the sea.
   let steep = 1 / (square * square) - 1;
-  let turned = (0.86 * exp(-steep / leans) + 0.14 / 5 * exp(-steep / (5 * leans))) / (leans * pow(square, 4));
+  let turned = (0.7 * exp(-steep / leans) + 0.3 / 5 * exp(-steep / (5 * leans))) / (leans * pow(square, 4));
   // Two hundredths come back from water that is seen from straight above, and nearly all from water seen along its face.
   let mirror = 0.02 + 0.98 * pow(1 - max(dot(half, toward), 0), 5);
-  let shine = 0.75 * mirror * turned * not_hidden(falls, leans) * not_hidden(sees, leans) / (4 * sees);
+  let shine = 0.5 * mirror * turned * not_hidden(falls, leans) * not_hidden(sees, leans) / (4 * sees);
   // A mirror for the lamp would burn a white hole into the picture. So it comes near to a limit, as on a film.
-  return even + shine / (1 + 0.5 * shine);
+  return even + shine / (1 + 1.1 * shine);
 }
 
 // How much of the small mirrors the others do not hide, on the way to a lamp or to the eye.

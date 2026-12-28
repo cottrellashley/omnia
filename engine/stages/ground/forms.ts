@@ -16,9 +16,9 @@ function* solids(header: StaysHeader, stays: Stays) {
     const offset = row * STAY_BYTES;
     if (stays.table[offset + 7] !== NO_MODEL) continue;
     const from = at;
-    const { isCover, next } = shapeAt(stays.shapes, from);
+    const { isCover, isCrowd, next } = shapeAt(stays.shapes, from);
     at = next;
-    if (isCover) continue;
+    if (isCover || isCrowd) continue;
     const { solid, sight } = solidAt(stays.shapes, from);
     yield { row, offset, solid, sight };
   }

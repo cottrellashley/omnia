@@ -1,14 +1,13 @@
-import type { ShareByDate } from '../../contract/amounts.ts';
 import { amountOfAll, crowdOf, fallOf } from '../../contract/crowds.ts';
 import { coverAt, lawOf } from '../../contract/laws.ts';
 import type { SwarmOutside } from '../../contract/outside.ts';
-import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
+import type { ExactDate } from '../../contract/time/dates.ts';
 import { isThere } from '../../contract/time/life.ts';
-import { shareGone } from '../../contract/time/notches.ts';
 import type { RingSeen, RingsSeen } from '../plan/rings.ts';
 import type { Here } from './round.ts';
 import { type Halves, inShares, isInPicture } from './shares.ts';
 import type { Stand } from './stand.ts';
+import { shareThere } from './strewn.ts';
 import { into, plain } from './vectors.ts';
 import { inFull } from './widths.ts';
 
@@ -88,15 +87,4 @@ function asRing({ look, seed, count, greatest = 1, each, spread }: SwarmOutside)
 export function fullnessOf(core: number, out: number): number {
   const fall = core * core;
   return fall * (((1 + fall) / (out * out + fall)) ** 2 - 1);
-}
-
-/** The share of a swarm that is there. It goes evenly from each of the dates to the next. */
-function shareThere(keys: readonly ShareByDate[] | undefined, date: ExactDate): number {
-  if (!keys) return 1;
-  const after = keys.findIndex((key) => key.date && compareDates(key.date.date, date) > 0);
-  const [before, next] = [keys[after < 0 ? keys.length - 1 : after - 1], keys[after]];
-  if (!before || !next) return (before ?? next)?.share ?? 1;
-  // Before the first that has a date, all is as it was from the start.
-  if (!before.date || !next.date) return before.share;
-  return before.share + (next.share - before.share) * shareGone(before.date.date, next.date.date, date);
 }

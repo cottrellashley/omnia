@@ -15,6 +15,8 @@ import { isCutIn, quarterOf } from './entries.ts';
 
 /** Whether a page that is held says that there is one at an address. */
 export function isNamed(known: Known, { holds, of, part, tile, piece }: PageAddress): boolean {
+  // A material is asked for only where a thing that is held is made of it, and the cook writes a page for each of those.
+  if (holds === 'material') return true;
   if (of === undefined) return false;
   // Every thing that a page tells of has a page of its own.
   if (holds === 'thing') return known.outside(of) !== undefined;

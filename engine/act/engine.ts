@@ -1,4 +1,5 @@
 import { type Reading, read } from '../../contract/reading.ts';
+import { THEMES, type Theme } from '../../contract/theme.ts';
 import type { View } from '../../contract/view.ts';
 import { type Action, action } from './actions.ts';
 import { keepWorker } from './keep.ts';
@@ -19,6 +20,8 @@ export interface Engine {
    * person has done something since that picture.
    */
   act(action: Action, answers?: Shown): void;
+  /** Draws everything in this theme from the next picture on. Nothing else about the view changes. */
+  paint(theme: Theme): void;
   /** Hears the engine from now on, until what this gives back is called. */
   listen(hear: Hear): () => void;
   /** Ends the engine, and takes its canvas out of the page. */
@@ -30,6 +33,8 @@ export interface Wanted {
   readonly release: string;
   /** What is to be seen first. Where there is none, or where it does not fit the release, its first view is. */
   readonly view?: View;
+  /** What the first picture is drawn in. Where none is named, it is the first of all themes. */
+  readonly theme?: Theme;
   /**
    * Lets the application draw the whole picture. The worker plans it without opening WebGPU. It sends each page
    * of stays as it arrives, then the choices of the brain for each picture. The engine canvas still measures the place.
@@ -50,13 +55,17 @@ const NOT_OURS = [
  * Starts the engine in a worker, on a canvas of its own that fills the place it is given. A canvas is replaced after a
  * breakdown of the chip. So whoever listens to the hand of a person listens to the place, and not to the canvas.
  */
-export function openEngine(place: HTMLElement, { release, view, onStays, deferForms }: Wanted): Engine {
+export function openEngine(
+  place: HTMLElement,
+  { release, view, theme = THEMES[0], onStays, deferForms }: Wanted,
+): Engine {
   const listeners = makeListeners();
   /** What was asked for and is neither done nor refused yet, by its number. */
   const asked = new Map<number, Asked>();
   /** The views of the pictures that this engine told of. Each notice has one of its own. */
   const ours = new WeakSet<View>();
   let last: Shown | undefined;
+  let painted = theme;
   let count = 0;
   let isLost = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -68,6 +77,10 @@ export function openEngine(place: HTMLElement, { release, view, onStays, deferFo
     act(given, answers) {
       const next = ask(given, answers);
       if (next) worker.say(next);
+    },
+    paint(next) {
+      painted = next;
+      worker.say({ theme: next });
     },
     listen: listeners.add,
     end() {
@@ -103,6 +116,7 @@ export function openEngine(place: HTMLElement, { release, view, onStays, deferFo
       size: picture.size,
       first: [...stood, ...asked.values()],
       picture: last?.picture ?? 0,
+      theme: painted,
       ...(onStays && { followStays: true, ...(deferForms && { deferForms: true }) }),
     };
   }

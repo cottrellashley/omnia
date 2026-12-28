@@ -16,6 +16,11 @@ export interface SamplesSeen {
   readonly perspective: number;
   /** The way to the lamp. It is 1 long. */
   readonly lamp: Spot;
+  /**
+   * How far the whole picture has gone from ink and colour to what a camera sees, from 0 to 1. Matter from within is never
+   * drawn in ink.
+   */
+  readonly natural: number;
 }
 
 export interface SampleSeen {

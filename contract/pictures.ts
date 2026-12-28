@@ -13,6 +13,7 @@ import {
   words,
 } from './reading.ts';
 import { FACES, FINEST, TILE_PIXELS, type Tile } from './tiles.ts';
+import { rowsOfLifts, unfoldOnce } from './unfolding.ts';
 
 /*
  * The ground as it is seen from above, as a picture in tiles.
@@ -204,7 +205,7 @@ function eachUnderAnother(sheets: readonly PictureSheet[], given: Given): readon
  * Daubechies and Feauveau with 9 and 7 numbers, done by lifting. What tells neighbours apart is nearly always small. It
  * is written in whole steps, and most of it comes out as 0, which takes no room once the page is packed.
  *
- * Reading does the same backwards. It only adds and multiplies, so every machine gives the same picture.
+ * Reading does the same backwards, in `unfolding.ts`. It only adds and multiplies, so every machine gives the same picture.
  */
 
 /** How many times a plane is folded. */
@@ -282,6 +283,9 @@ function foldedRow(row: number, length: number): number {
   return row % 2 === 0 ? row / 2 : ((length + 1) >> 1) + (row - 1) / 2;
 }
 
+/** What undoes them, the last one first. */
+const UNDOES = [-LIFTS[3], -LIFTS[2], -LIFTS[1], -LIFTS[0]] as const;
+
 /** Folds a corner of a plane from the top down, and lays it on its side. Done twice, it is folded both ways. */
 function foldOnce(from: Float32Array, to: Float32Array, across: number, length: number): void {
   for (let row = 0; row < length; row += 1) {
@@ -291,17 +295,6 @@ function foldOnce(from: Float32Array, to: Float32Array, across: number, length: 
     }
   }
   for (const [at, share] of LIFTS.entries()) lift(to, across, length, at % 2 === 1, share);
-}
-
-/** Undoes that, and lays the corner on its side as well. */
-function unfoldOnce(from: Float32Array, to: Float32Array, across: number, length: number): void {
-  for (const at of [3, 2, 1, 0] as const) lift(from, across, length, at % 2 === 1, -LIFTS[at]);
-  for (let row = 0; row < length; row += 1) {
-    const at = foldedRow(row, length) * across;
-    for (let column = 0; column < length; column += 1) {
-      to[column * across + row] = from[at + column] as number;
-    }
-  }
 }
 
 function fold(numbers: Float32Array, across: number): void {
@@ -314,9 +307,10 @@ function fold(numbers: Float32Array, across: number): void {
 
 function unfold(numbers: Float32Array, across: number): void {
   const aside = new Float32Array(numbers.length);
+  const rows = rowsOfLifts(across);
   for (const length of lengthsOf(across).slice(0, FOLDS).reverse()) {
-    unfoldOnce(numbers, aside, across, length);
-    unfoldOnce(aside, numbers, across, length);
+    unfoldOnce(numbers, aside, across, length, UNDOES, rows);
+    unfoldOnce(aside, numbers, across, length, UNDOES, rows);
   }
 }
 
@@ -381,22 +375,31 @@ export function fromFolded(written: Uint8Array): Checked<Picture> {
     const fault = `This page should hold a picture of ${BYTES_IN_PICTURE} bytes, and it holds ${written.length} bytes.`;
     return { fault };
   }
+  // Nearly all numbers are 0, so they are looked at four at a time. That takes bytes that begin at a multiple of four.
+  const bytes = written.byteOffset % 4 === 0 ? written : written.slice();
+  const fours = new Uint32Array(bytes.buffer, bytes.byteOffset, BYTES_IN_PICTURE / 4);
   let at = 0;
   const planeOf = (name: PlaneName): Float32Array => {
     const plane = PLANES[name];
     const numbers = new Float32Array(plane.across ** 2);
+    let isEmpty = true;
     for (const { left, top, right, bottom, step } of piecesOf(plane)) {
-      for (let row = top * plane.across; row < bottom * plane.across; row += plane.across) {
-        for (let place = row + left; place < row + right; place += 1) {
-          const counted = (written[at] as number) | ((written[NUMBERS + at] as number) << 8);
-          at += 1;
+      for (let row = top; row < bottom; row += 1) {
+        const before = row * plane.across + left - at;
+        for (const end = at + right - left; at < end; at += 1) {
+          if (at % 4 === 0 && at + 4 <= end && !fours[at / 4] && !fours[(NUMBERS + at) / 4]) {
+            at += 3;
+            continue;
+          }
+          const counted = (bytes[at] as number) | ((bytes[NUMBERS + at] as number) << 8);
           if (counted === 0) continue;
           const steps = (counted >> 1) ^ -(counted & 1);
-          numbers[place] = step * (steps + (steps < 0 ? -SOME_MORE : SOME_MORE));
+          numbers[before + at] = step * (steps + (steps < 0 ? -SOME_MORE : SOME_MORE));
+          isEmpty = false;
         }
       }
     }
-    unfold(numbers, plane.across);
+    if (!isEmpty) unfold(numbers, plane.across);
     return numbers;
   };
   // They are read in the order in which they were written.

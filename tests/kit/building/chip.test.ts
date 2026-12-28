@@ -132,7 +132,7 @@ describe('the faces of a page for the chip', () => {
       [6, 4],
       [-6, 4],
     ] as const;
-    const placed = solidOf({ style: 'any', outline, height: 9 }, style, () => 0) as Placed;
+    const placed = solidOf({ outline, height: 9 }, style, () => 0) as Placed;
     const seen = { look: 'seen', rise: 10, gap: 20 } as const;
     const bare = { ...seen, look: 'bare' } as const;
     const unseen = { look: 'unseen', rise: 0, gap: 0 } as const;

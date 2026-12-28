@@ -14,7 +14,8 @@ import { type Fixed, fixedAlong, fixedIn, fromParent, groundAxes, sizeAt } from 
 import { goOver, withoutPick, zoomTo } from './moves.ts';
 import { placeOnGround, sideAt } from './over.ts';
 import { widthAt } from './perspective.ts';
-import { atRest } from './rounds.ts';
+import { roundsIn } from './racing.ts';
+import type { Rounds } from './rounds.ts';
 import { pairNaming, withGroundPair, withLeft } from './showing.ts';
 import { joinOf, type Stand, standOf } from './stand.ts';
 import { dateAfter, goTo } from './time.ts';
@@ -346,11 +347,12 @@ function sidesTo(
   known: Known,
   { end }: Flight,
   turn: Turn,
-  { chosen, date, angles }: View,
+  view: View,
 ): ((share: number) => Pair) | undefined {
+  const { chosen, angles } = view;
   const { axes } = turn;
   const own = fixedAlong(wayTo(known, chosen) ?? []).at(-1)?.axes;
-  const to = sideOfArrival(known, end, date, turn);
+  const to = sideOfArrival(known, end, view, turn);
   if (!own || !to) return undefined;
   // It counts from the pair, because the top of the picture goes by the width as well.
   const [longitude, latitude] = sideFrom(eachInto(axes, eachOutOf(own, lookingFrom(angles.stars))));
@@ -384,14 +386,12 @@ function offPole(known: Known, flight: Flight, turn: Turn, view: View): View | u
 /**
  * The side from which a flight sees a thing at its end, along the axes of its turn. The eye comes to the lit side of a
  * ball, a little beside the line to its lamp, on the side that it sets off from. It looks down on a system and on a lamp. A
- * place on a ground it sees from straight above, so there the side goes round with the ground.
+ * place on a ground it sees from straight above, so there the side goes round with the ground. At speed all of these count
+ * where the picture has them at that pace.
  */
-function sideOfArrival(
-  known: Known,
-  { chosen, date: atEnd }: View,
-  date: ExactDate,
-  { axes, from }: Turn,
-): Pair | undefined {
+function sideOfArrival(known: Known, end: View, view: View, { axes, from }: Turn): Pair | undefined {
+  const { chosen } = end;
+  const { date } = view;
   const way = subjectAt(known, chosen, date)?.way;
   if (!way?.length) return undefined;
   const fixed = fixedAlong(way);
@@ -399,9 +399,10 @@ function sideOfArrival(
   if (ground && place) {
     const { body, depth } = ground;
     const up = directionOf(sideAt(place, body, date));
-    return sideOf(axes, outOf(groundAxes(body, fixed[depth] as Fixed, atRest(date)), up));
+    const rounds = roundsIn(known, { ...view, chosen }, way, fixed);
+    return sideOf(axes, outOf(groundAxes(body, fixed[depth] as Fixed, rounds), up));
   }
-  const lamp = wayToLamp(known, way, fixed, atEnd);
+  const lamp = wayToLamp(known, way, fixed, roundsIn(known, end, way, fixed));
   if (lamp) {
     const [toLamp, high] = sideOf(axes, lamp);
     const { degreesBesideLamp: beside, degreesOverLamp: over } = arrival;
@@ -426,18 +427,19 @@ function sideOf(axes: Axes, way: Vector): Pair {
  * The way from a ball to the lamp that lights it most, among the nearest that there are: those beside it, or else beside
  * what it lies in, and so on up. A lamp itself has none, and neither has what is no ball.
  */
-function wayToLamp(known: Known, way: Way, fixed: readonly Fixed[], date: ExactDate): Vector | undefined {
+function wayToLamp(known: Known, way: Way, fixed: readonly Fixed[], rounds: Rounds): Vector | undefined {
+  const { date } = rounds;
   const ball = isOnGround(way) ? undefined : ballAt(lastOf(way), date);
   if (!ball || lightOf(ball)) return undefined;
   let here: Vector = NO_WAY;
   for (let depth = way.length - 1; depth > 0; depth -= 1) {
     const [thing, lies, parent] = [way[depth], fixed[depth], way[depth - 1]];
     if (!thing || !lies || !parent) break;
-    here = plus(here, fromParent(thing, lies, atRest(date)));
+    here = plus(here, fromParent(thing, lies, rounds));
     const beside = (parent.inside && known.children(parent.inside)) || [];
     const lamps = beside.flatMap(({ outside }) => {
       if (outside.id === thing.id || !isThere(date, outside.life)) return [];
-      const at = fromParent(outside, fixedIn(fixed[depth - 1], outside, parent), atRest(date));
+      const at = fromParent(outside, fixedIn(fixed[depth - 1], outside, parent), rounds);
       return lampAt(outside, minus(at, here), date);
     });
     const all = [...lamps, ...lampAt(parent, times(-1, here), date)];

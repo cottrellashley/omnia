@@ -1,4 +1,4 @@
-# D-0172: Close by, each pixel of a wall works out what stands out of it
+# D-0173: Close by, each pixel of a wall works out what stands out of it
 
 - Date: 28 December 2026
 - Status: accepted. The look is the owner's, who chose ink and colour on 28 December 2026. No laptop has measured what it takes

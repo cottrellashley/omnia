@@ -116,7 +116,7 @@ export interface Hider {
 export type Reach = readonly [left: number, right: number, near: number, far: number];
 
 /** How far under its ground a body goes on that stands on it. So it hides the foot of what stands further down a slope. */
-const INTO_THE_GROUND = 20;
+export const INTO_THE_GROUND = 20;
 
 /** `rim` is taken off its tops where it is asked what the body hides of the building that it is part of. */
 export function hiderOf(sight: Sight, { at }: Standing, of: number, body: Upright, rim = 0): Hider {

@@ -21,6 +21,7 @@ import { halvesOf } from './shares.ts';
 import { pixelOn } from './sharpness.ts';
 import { between } from './standing.ts';
 import { isTileSeen, type Sight, tilesUpTo } from './tiles.ts';
+import { risenAt } from './widths.ts';
 
 /*
  * How the ground lies in a picture, where a piece of it is seen from close by.
@@ -30,6 +31,9 @@ import { isTileSeen, type Sight, tilesUpTo } from './tiles.ts';
  * still, and follows the curve that runs through them. So a picture has a few tiles, however near or far the eye is.
  *
  * While the heights of a tile are on their way, those of the finest tile over it that is held stand in for them.
+ *
+ * From far off there is no such net, and the ground is a part of its ball. On the way in it rises out of that by the width
+ * alone, and all its heights with it.
  */
 
 /** A square of the net is no more than so many pixels across, and more than half as many. */
@@ -130,7 +134,8 @@ interface Asked {
   readonly on: GroundOnBall;
   /** How its tiles lie in the picture, at the height of the ball. */
   readonly sight: Sight;
-  /** How long a metre is, in widths. */
+  /** How far the ground has risen out of the picture from above, and how long a metre of its heights is so far. */
+  readonly risen: number;
   readonly metre: number;
   readonly date: ExactDate;
   readonly directory: Directory;
@@ -153,11 +158,13 @@ function landAsked(known: Known, view: View, window: Window, on: GroundOnBall): 
   const { ball, outside, ground, place } = on;
   // The net is made for the one tilt. Where the picture still has depth, the ground is only a mark on the ball.
   if (ball.perspective > 0) return undefined;
+  const risen = risenAt(ball.wide / ball.metre);
+  if (risen === 0) return undefined;
   const { date } = view;
-  const { metre } = ball;
+  const metre = ball.metre * risen;
   const [pixel, plate] = [pixelOn(ball, window), place.plate ?? NO_PLATE];
   // A ground that is no larger than two squares of the net is a speck on the ball.
-  if (ground.across * metre < 2 * PIXELS_A_SQUARE * pixel) return undefined;
+  if (ground.across * ball.metre < 2 * PIXELS_A_SQUARE * pixel) return undefined;
   const sight: Sight = {
     axes: axesOfPlate(plate, ball.outside, ball.axes, date),
     at: ball.at,
@@ -167,7 +174,7 @@ function landAsked(known: Known, view: View, window: Window, on: GroundOnBall): 
   };
   const { lowest, highest, coarsest, finest } = ground.heights ?? FLAT;
   const all = between(sight, [lowest, highest], metre);
-  const degrees = (ground.across * metre * 90) / (Math.PI * ball.radius);
+  const degrees = (ground.across * ball.metre * 90) / (Math.PI * ball.radius);
   const among = { shareOf: shareNear({ middle: place.ground, degrees }), most: MOST_LANDS };
   let level = levelFor(ball.radius, ((PIXELS_A_SQUARE * SQUARES) / TILE_PIXELS) * pixel);
   let found = tilesUpTo(all, level, among);
@@ -190,7 +197,7 @@ function landAsked(known: Known, view: View, window: Window, on: GroundOnBall): 
     // The ground comes to every tile that has a page, and to no other.
     return said.missing.length > 0 ? [{ tile, own }] : [];
   });
-  return { on, sight, metre, date, directory, ...(says && { says }), tiles };
+  return { on, sight, risen, metre, date, directory, ...(says && { says }), tiles };
 }
 
 /** A ground without heights is drawn flat at every level. */
@@ -214,7 +221,7 @@ function linkIn({ of, missing }: Said, date: ExactDate): PageLink | undefined {
 
 /** A piece of ground as the picture shows it. The pages that it is drawn from are noted as held. */
 function landSeen(known: Known, asked: Asked, held: Set<string>): readonly LandSeen[] {
-  const { on, sight, metre } = asked;
+  const { on, sight, risen, metre } = asked;
   const { lowest } = on.ground.heights ?? FLAT;
   const tiles = asked.tiles.flatMap((one) => tileSeen(known, asked, one, held) ?? []);
   if (tiles.length === 0) return [];
@@ -223,6 +230,7 @@ function landSeen(known: Known, asked: Asked, held: Set<string>): readonly LandS
       of: on.outside.id,
       on: on.ball.outside.id,
       axes: sight.axes,
+      risen,
       under: Math.max(0, -lowest) * metre,
       tiles,
     },

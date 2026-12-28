@@ -152,7 +152,9 @@ fn shown(in: Taken) -> @location(0) vec4f {
   let glare = textureSampleLevel(bright, between, read_at(in.corner.xy / 4, 4, textureDimensions(bright)), 0).rgb;
   light += glare * 0.55 * alone;
   light *= 1 - 0.32 * alone * smoothstep(0.35, 1.15, length(point));
-  return vec4f(light * in.by, 1) * cover;
+  // What fills the room behind the sample is none of that surface, so it has a light of its own from the start.
+  let by = select(vec3f(ALONE), in.by, textureLoad(depths, pixel, 0) > 0);
+  return vec4f(light * by, 1) * cover;
 }
 
 // The whole sample, each colour multiplied with how much of the pixel it covers.

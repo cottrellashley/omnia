@@ -5,6 +5,7 @@ import { airRound, hillsOf, numberOfLook } from '../../../kit/looks/looks.ts';
 import { steeperAt } from '../../../kit/looks/relief.ts';
 import { skyAt } from '../../../kit/looks/sky.ts';
 import { type Box, boxRound, type Sight } from '../../plan/eye.ts';
+import { risenIn } from '../../plan/land.ts';
 import { isNear, type MiddleOn, middleOn, onTiles } from '../../plan/near.ts';
 import type {
   AxesSeen,
@@ -90,6 +91,10 @@ export class BallNumbers {
   readonly table = new Rows(32_768, 1);
   /** How many of the balls the eye is near to, so that their places are counted from the middle of the picture. */
   near = 0;
+  /** Whether one of them has a picture of its ground. */
+  isPictured = false;
+  /** The rows of the balls whose ground is rising out of the picture from above, and shows through its cover till then. */
+  readonly rising: number[] = [];
   /** Whether something was left out, because there was no room for it. */
   isCut = false;
   /** Whether there are clouds in the picture. */
@@ -102,20 +107,24 @@ export class BallNumbers {
     this.isCloudy = false;
     for (const rows of [this.balls, this.layers, this.sheets, this.carriers, this.tiles, this.table])
       rows.count = 0;
+    this.rising.length = 0;
     const inPicture = ballsIn(plan, sight);
     const drawn = inPicture.length > BALLS ? mostOf(inPicture, plan) : inPicture;
     this.isCut = drawn !== inPicture;
     const sky = skyAt(plan.date, plan.pace);
     const near = drawn.filter(({ seen }) => isNear(seen, sight));
     this.near = near.length;
+    this.isPictured = false;
     for (const { at, seen, ball, box } of [...drawn.filter((one) => !near.includes(one)), ...near]) {
       const { thing, at: middle, radius, strength } = seen;
       const globe = seen.drawn === 'globe' ? plan.globes.find(({ of }) => of === thing) : undefined;
+      const count = this.balls.count;
       const row = this.balls.add() ?? 0;
       const { look, from, axes } = ball;
       const first = this.layers.count;
       const tiled = globe?.gone ?? 0;
       const ground = { at: middle, radius, isNear: isNear(seen, sight), tiled, carriers: new Map() };
+      if (ground.isNear && risenIn(plan, thing) < 1) this.rising.push(count);
       for (const sheets of layersOn(ball, globe)) this.#layer(sheets, ground);
       const [right, up, nearer] = middle;
       this.balls.axes(row, axes);
@@ -131,8 +140,10 @@ export class BallNumbers {
         (most, land) => (land.on === thing ? Math.max(most, land.under) : most),
         0,
       );
+      const picture = this.#picture(globe?.picture, ground);
+      this.isPictured ||= picture > 0;
       this.balls.broken(row + 28, strength);
-      this.balls.whole(row + 29, TOLD[toldOf(plan, seen)], this.#picture(globe?.picture, ground));
+      this.balls.whole(row + 29, TOLD[toldOf(plan, seen)], picture);
       this.balls.broken(row + 31, steeperAt(plan.width, sight.drawn, hillsOf(look)), under);
       this.balls.broken(row + 36, ...sky.turned, ...sky.days, ...sky.strength, sky.mean, clouds * cloudy);
     }
