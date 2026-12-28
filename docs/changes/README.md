@@ -28,7 +28,7 @@ A change is one small piece of work that leaves the one command green. This fold
 5. If the change alters the contract, a limit or a pass mark, write a decision note and update the documents in the same change.
 6. Run the one command. It must be green.
 7. Open a pull request. Its text says what the change proves, which gates it moves, which photographs it altered and why, and what is left for the owner.
-8. Update [../status.md](../status.md) in the same pull request.
+8. Add a page to [../log/](../log/README.md), and mend what [../status.md](../status.md) says, in the same pull request.
 
 ## When a change is done
 

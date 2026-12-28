@@ -82,7 +82,7 @@ Nothing here stops the next changes from being built. These are needed before th
 
 ## Log
 
-One line for each change, newest first. The agent that does a change adds its line.
+Each change now has a page in [log/](log/README.md). This table holds the ones before that, newest first. No line is added here.
 
 | Date | Change | What happened |
 |---|---|---|
