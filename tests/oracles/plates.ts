@@ -1,4 +1,3 @@
-import { isDeepStrictEqual } from 'node:util';
 import type { Id } from '../../contract/names.ts';
 import type { Plate } from '../../contract/parts.ts';
 import { type Carrier, NO_PLATE, type Pair } from '../../contract/places.ts';
@@ -102,10 +101,11 @@ function lieOfPlate({ turns }: Plate, date: ExactDate): Lie {
   const start = inOne(before.date.date);
   const share = { over: inOne(date) - start, under: inOne(after.date.date) - start };
   const [from, to] = [inTurns(before.by), inTurns(after.by)];
-  if (isDeepStrictEqual(before.pole, after.pole)) {
-    return lieAfter(before.pole, plus(from, times(minus(to, from), share)));
+  const [one, other] = [before.pole, after.pole];
+  if (one[0] === other[0] && one[1] === other[1]) {
+    return lieAfter(one, plus(from, times(minus(to, from), share)));
   }
-  return partOfTheWay(lieAfter(before.pole, from), lieAfter(after.pole, to), share);
+  return partOfTheWay(lieAfter(one, from), lieAfter(other, to), share);
 }
 
 function lieAfter(pole: Pair, turn: Fraction): Lie {
