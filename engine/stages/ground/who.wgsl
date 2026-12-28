@@ -93,7 +93,7 @@ fn find(@builtin(global_invocation_id) at: vec3u) {
     faces * as_long * (standing.axes * right),
     chance,
     faces * as_long * (standing.axes * ahead),
-    block | (page.ball << 22),
+    (block / 2) | (page.ball << 22),
     as_long * (standing.axes * cross(right, ahead)),
     speed,
   );
