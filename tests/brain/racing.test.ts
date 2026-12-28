@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { Id } from '../../contract/names.ts';
-import type { Orbit } from '../../contract/places.ts';
+import type { Orbit, Turn } from '../../contract/places.ts';
 import {
   addSpan,
   compareDates,
@@ -69,26 +69,34 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   /**
    * How many days go by over the ground of a body in each second of the block. It is found by watching the hour at one place
    * at rest, over two rounds of whatever goes round on the way there. It is 0 where no lamp goes over that ground.
+   *
+   * A ground that turns many times in such a round is watched after whole turns alone. Each turn is a day, but for as far
+   * as the hour has moved on in the meantime.
    */
   function daysASecond(body: Id): number {
     const known = days.get(body);
     if (known !== undefined) return known;
     const { life, frame } = thingIn(world, body);
-    const periods = [...orbitsOnWay(body), ...(frame.turn ? [frame.turn] : [])]
-      .map(({ period }) => Number(toNanoseconds(period)))
-      // Nobody has yet seen a galaxy go round.
+    const inNanoseconds = ({ period }: Orbit | Turn) => Number(toNanoseconds(period));
+    // Nobody has yet seen a galaxy go round.
+    const rounds = orbitsOnWay(body)
+      .map(inNanoseconds)
       .filter((period) => period < 1e21);
-    const [step, last] = [Math.min(...periods) / 6, 2 * Math.max(...periods)];
-    const from = addSpan(life.end?.date ?? present, spanOf(BigInt(-Math.round(2 * last))));
+    const turn = frame.turn && inNanoseconds(frame.turn);
+    const quickest = Math.min(...rounds) / 6;
+    const turns = turn && rounds.length > 0 ? Math.floor(quickest / turn) : 0;
+    const step = turn && turns > 0 ? turns * turn : Math.min(quickest, (turn ?? quickest) / 6);
+    const steps = Math.floor((2 * Math.max(...rounds, turn ?? 0)) / step);
+    const from = addSpan(life.end?.date ?? present, spanOf(BigInt(-Math.round(2 * steps * step))));
     let [gone, before] = [0, hourAt(body, from)];
-    for (let at = step; before !== undefined && at < last; at += step) {
-      const now = hourAt(body, addSpan(from, spanOf(BigInt(Math.round(at)))));
+    for (let at = 1; before !== undefined && at <= steps; at += 1) {
+      const now = hourAt(body, addSpan(from, spanOf(BigInt(Math.round(at * step)))));
       if (now === undefined)
-        throw new Error(`${body} has no hour ${at} nanoseconds after ${JSON.stringify(from)}`);
-      gone += shorterWay(now - before);
+        throw new Error(`${body} has no hour ${at * step} nanoseconds after ${JSON.stringify(from)}`);
+      gone += 360 * turns + shorterWay(now - before);
       before = now;
     }
-    const found = Math.abs(gone) < 1 ? 0 : Math.abs(gone) / 360 / (last / 1e9);
+    const found = Math.abs(gone) < 1 ? 0 : Math.abs(gone) / 360 / ((steps * step) / 1e9);
     days.set(body, found);
     return found;
   }

@@ -20,6 +20,14 @@ const PHOTOGRAPHS = 'tests/photographs/photographs.chip.test.ts';
 
 const faults: readonly Fault[] = [
   {
+    name: 'the two sides of a clash that nobody has settled',
+    check: 'clashes',
+    files: {
+      'docs/planted.md': `# A page\n\n${'<'.repeat(7)} HEAD\nOne.\n${'='.repeat(7)}\nTwo.\n${'>'.repeat(7)} main\n`,
+    },
+    says: ['docs/planted.md:3 is a mark that git left', 'docs/planted.md:7 is a mark that git left'],
+  },
+  {
     name: 'a style fault',
     check: 'style',
     files: { 'contract/planted.ts': 'export const planted = "not the quotes we use"\n' },
