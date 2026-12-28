@@ -45,20 +45,22 @@ function runVisit(port: MessagePort, { first, size: opened, picture }: Opening, 
     if ('action' in data) asked = [...asked, data];
     else if ('size' in data) size = data.size;
   };
-  const isHalved = () => parts.isHalved ?? false;
-  everyPicture((_, time) => {
-    try {
-      turn(time);
-    } catch (error) {
-      // Nothing of it was done, and whoever asked is not to wait for it. The next turn starts from where the last one was.
-      letGo(asked);
-      asked = [];
-      // What waited for a page may be what broke, and it would break each turn from now on.
-      if (parts.release) letGo(visit.waits);
-      if (parts.release) visit = { ...visit, waits: [] };
-      throw error;
-    }
-  }, isHalved);
+  everyPicture(
+    (_, time) => {
+      try {
+        turn(time);
+      } catch (error) {
+        // Nothing of it was done, and whoever asked is not to wait for it. The next turn starts from where the last one was.
+        letGo(asked);
+        asked = [];
+        // What waited for a page may be what broke, and it would break each turn from now on.
+        if (parts.release) letGo(visit.waits);
+        if (parts.release) visit = { ...visit, waits: [] };
+        throw error;
+      }
+    },
+    () => parts.often ?? 'as a rule',
+  );
 
   function letGo(given: readonly Asked[]): void {
     for (const { action, number } of given) tell({ refused: action, number, why: [] });
@@ -87,6 +89,7 @@ function runVisit(port: MessagePort, { first, size: opened, picture }: Opening, 
     const drawn = isMoving ? parts.drawnAt(size, true) : best;
     const quality: Quality = { ...drawn, pictures: time.aSecond };
     const isEased = drawn.across < best.across;
+    if (isMoving && time.passed > 1) parts.late?.();
     const isAsBefore = shown !== undefined && view === shown.view && isSame(quality, shown.quality);
     let notice: Notice | undefined;
     if (view && (!isAsBefore || hasNews || next.done.length > 0)) {

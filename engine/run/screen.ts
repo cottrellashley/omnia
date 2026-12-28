@@ -7,6 +7,7 @@ import type { Plan } from '../plan/plan.ts';
 import { BYTES_A_PIXEL, shownAs } from '../shared/picture.ts';
 import { makeEase } from './ease.ts';
 import { PLACES } from './held.ts';
+import type { Often } from './loop.ts';
 
 /** The canvas of the page with a chip behind it, and all that draws there. A lost chip takes it along. */
 export interface Screen {
@@ -14,8 +15,10 @@ export interface Screen {
   readonly pools: Pools;
   /** While something moves, a chip that is too slow gets fewer pixels. */
   drawnAt(size: Size, isMoving?: boolean): Size;
-  /** Whether even the fewest pixels are too many, so that pictures are to come half as often. */
-  readonly isHalved: boolean;
+  /** How often pictures are to come, by the time that the chip has. */
+  readonly often: Often;
+  /** Told of a picture that came late while something moved. */
+  late(): void;
   /** Draws a plan. The page shows it at the end of this turn. */
   draw(plan: Plan, held: Held): void;
 }
@@ -49,9 +52,10 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
   return {
     pools,
     drawnAt,
-    get isHalved() {
-      return ease.isHalved;
+    get often() {
+      return ease.often;
     },
+    late: () => ease.late(performance.now()),
     draw(plan, held) {
       const { across, down } = plan.window;
       // A canvas is wiped when it is given a size. The picture that follows fills it again before anybody sees that.

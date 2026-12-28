@@ -19,6 +19,12 @@ export interface Heard {
 /** Something that took time, by when it began. */
 export type Took = readonly [at: number, lasted: number];
 
+/**
+ * When the chip began and ended each pass of a picture, by its own clock, in ns counted from the first of them. The first
+ * is 1, because 0 is an instant that the chip never wrote down. `at` is when the picture was made.
+ */
+export type Stamped = readonly [at: number, passes: readonly string[], instants: readonly number[]];
+
 /** A file that came over the line. */
 export type Came = readonly [at: number, lasted: number, bytes: number];
 
@@ -34,6 +40,8 @@ export interface Gathered {
   readonly turns: readonly Took[];
   /** From handing work over to the chip until it was done. A chip with little to do is slow to start. */
   readonly chip: readonly Took[];
+  /** The same by the clock of the chip, for browsers that let a page read it. */
+  readonly stamped: readonly Stamped[];
   readonly files: readonly Came[];
   readonly room: readonly Room[];
   /** When the thread of the page and that of the engine each had a refresh of the screen. A thread that is busy has none. */
@@ -73,6 +81,35 @@ export function listenInWorker(name: string): void {
       () => undefined,
     );
     return undefined;
+  };
+  // The engine has its passes timed, and reads the times out of a few buffers. Here they are read along with it.
+  const stamps = new Map<number, { readonly pass: string; readonly at: number }>();
+  const note = ({ label = '', timestampWrites }: GPURenderPassDescriptor | GPUComputePassDescriptor = {}) => {
+    const stamp = timestampWrites?.beginningOfPassWriteIndex;
+    if (stamp !== undefined) stamps.set(stamp, { pass: label, at: now() });
+  };
+  const { beginRenderPass, beginComputePass } = GPUCommandEncoder.prototype;
+  GPUCommandEncoder.prototype.beginRenderPass = function (asked) {
+    note(asked);
+    return beginRenderPass.call(this, asked);
+  };
+  GPUCommandEncoder.prototype.beginComputePass = function (asked) {
+    note(asked);
+    return beginComputePass.call(this, asked);
+  };
+  const { getMappedRange } = GPUBuffer.prototype;
+  GPUBuffer.prototype.getMappedRange = function (...part) {
+    const range = getMappedRange.apply(this, part);
+    const place = /^timers, on their way (\d+)$/.exec(this.label)?.[1];
+    if (place === undefined) return range;
+    const read = [...new BigInt64Array(range)];
+    const first = read[0] ?? 0n;
+    const own = read.flatMap((_, at) => stamps.get(Number(place) * read.length + at) ?? []);
+    if (own[0] && !read.includes(0n)) {
+      const instants = read.map((instant) => Number(instant - first) + 1);
+      channel.postMessage({ stamped: [own[0].at, own.map(({ pass }) => pass), instants] });
+    }
+    return range;
   };
   const plainRefresh = requestAnimationFrame;
   globalThis.requestAnimationFrame = (turn) =>
@@ -117,7 +154,8 @@ export function listenInWorker(name: string): void {
 /** Runs in the page, before anything of ours does. The engine tells the page of each picture through a port. */
 export function listenInPage(name: string): void {
   const fresh = () => {
-    return { heard: [], turns: [], chip: [], files: [], room: [], page: [], engine: [], said: [] };
+    const lists = ['heard', 'turns', 'chip', 'stamped', 'files', 'room', 'page', 'engine', 'said'];
+    return Object.fromEntries(lists.map((list) => [list, []]));
   };
   let gathered: Record<string, unknown[]> = fresh();
   let last: unknown;
@@ -142,8 +180,8 @@ export function listenInPage(name: string): void {
       });
     },
   });
-  new BroadcastChannel(name).onmessage = ({ data }: MessageEvent<Record<string, number[]>>) => {
-    for (const [kind, [at = 0, ...rest]] of Object.entries(data)) {
+  new BroadcastChannel(name).onmessage = ({ data }: MessageEvent<Record<string, [number, ...unknown[]]>>) => {
+    for (const [kind, [at, ...rest]] of Object.entries(data)) {
       gathered[kind]?.push([at - performance.timeOrigin, ...rest]);
     }
   };

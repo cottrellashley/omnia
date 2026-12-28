@@ -187,7 +187,7 @@ describe('the engine', () => {
   });
 
   test('draws every second picture where the chip has no time for more, and time runs as fast', () => {
-    const engine = start({ parts: { isHalved: true } });
+    const engine = start({ parts: { often: 'half' } });
     engine.refresh();
     engine.says(
       { action: { date: { day: 0, nanoseconds: 0 } }, number: 1 },

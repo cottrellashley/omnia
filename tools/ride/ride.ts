@@ -8,7 +8,7 @@ import { buildSite, commitOf, serveSite } from '../build/site.ts';
 import { WORLDS } from '../build/worlds.ts';
 import { rideAlong } from './rider.ts';
 import { SHORT, WHOLE } from './route.ts';
-import { tableOf, tableOfJumps, tableOfStretches } from './told.ts';
+import { tableOf, tableOfJumps, tableOfPasses, tableOfStretches, widthInWords } from './told.ts';
 import { longestIn } from './trace.ts';
 
 /*
@@ -64,6 +64,13 @@ try {
   for (const leg of ridden.legs) {
     if (leg.stretches.length > 2) console.log(`\n${leg.leg}, by width:\n${tableOfStretches(leg)}`);
   }
+  const places = ridden.legs.flatMap((leg) => [
+    { of: leg.leg, ...leg },
+    ...(leg.stretches.length > 2 ? leg.stretches : []).map(({ width, passes }) => {
+      return { of: `${leg.leg}, around ${widthInWords(width)}`, ...(passes && { passes }) };
+    }),
+  ]);
+  if (places.some(({ passes }) => passes)) console.log(`\n${tableOfPasses(places)}`);
   console.log(`\n${tableOfJumps([ridden.opening, ...ridden.jumps])}`);
   for (const fault of ridden.faults) console.log(`\nWent wrong: ${fault}`);
   if (asked.trace) {
