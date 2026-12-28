@@ -1,6 +1,6 @@
 import type { Id } from '../../contract/names.ts';
 import type { OutlinesLink } from '../../contract/outlines.ts';
-import type { CarrierOutside, LayerOutside, MapOutside, Outside } from '../../contract/outside.ts';
+import type { CarrierOutside, LayerOutside, MapOutside, Outside, StateFrom } from '../../contract/outside.ts';
 import type { PageName } from '../../contract/pages.ts';
 import type { MapLayer, MapOnGlobe } from '../../contract/parts.ts';
 import type { Carrier } from '../../contract/places.ts';
@@ -12,7 +12,7 @@ import { reachOf } from './sizes.ts';
 
 /** What a parent holds of a thing, made out of the recipes of that thing. The pages that it is to name come after. */
 export function outsideOf(block: Block, id: Id): Outside {
-  const { names, life, parent, place, frame, material, becomes, rank } = block.thing(id);
+  const { names, life, parent, place, frame, material, state, becomes, rank } = block.thing(id);
   const [ball, orbit, cameFrom] = [block.ball(id), block.orbit(id), block.origins(id)];
   const reach = ball ? 0 : reachOf(block, id);
   return {
@@ -23,6 +23,7 @@ export function outsideOf(block: Block, id: Id): Outside {
     ...(place && { place }),
     frame,
     ...(material !== undefined && { material }),
+    ...(state !== undefined && { state }),
     ...(becomes !== undefined && { becomes }),
     rank,
     ...(cameFrom && { cameFrom }),
@@ -60,16 +61,26 @@ function mapOutside(block: Block, map: MapInBlock): MapOutside {
     finest: finestLevel(block, map),
     layers: layers.map((layer): LayerOutside => {
       const { name, look, shown, material, change, carriers } = layer;
+      const states = statesIn(layer);
       return {
         name,
         look,
         shown,
         ...(material !== undefined && { material }),
+        ...(states.length > 0 && { states }),
         change,
         carriers: carriers.map((plate) => carrierOutside(layer, plate)),
       };
     }),
   };
+}
+
+/** The state that the material of a layer is in, each time that a key changes it. */
+function statesIn({ state, keys }: MapLayer): StateFrom[] {
+  const all = keys.map(({ date, state: own = state }): StateFrom => {
+    return { ...(date && { from: date.date }), ...(own !== undefined && { state: own }) };
+  });
+  return all.filter(({ state }, at) => state !== all[at - 1]?.state);
 }
 
 function carrierOutside({ keys }: MapLayer, plate: Carrier): CarrierOutside {

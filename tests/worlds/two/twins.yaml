@@ -163,7 +163,7 @@ part: body
 of: block:two/왼쪽
 phases:
   - { radius: 1.2e6, look: ice, material: water }
-  - { date: -2600000000, radius: 1.2e6, look: ice, material: ice }
+  - { date: -2600000000, radius: 1.2e6, look: ice, material: water, state: frozen }
 evidence: [{ source: block:two/made-up, sure: made up }]
 
 ---
@@ -182,7 +182,7 @@ evidence: [{ source: block:two/made-up, sure: made up }]
 part: body
 of: block:two/오른쪽
 phases:
-  - { radius: 9.9e5, look: ice, material: ice }
+  - { radius: 9.9e5, look: ice, material: water, state: frozen }
 evidence: [{ source: block:two/made-up, sure: made up }]
 
 ---
@@ -201,7 +201,7 @@ part: body
 of: block:two/하나
 phases:
   - { radius: 1.4e6, look: molten, material: rock }
-  - { date: 1050, takes: 3.5 years, radius: 1.35e6, look: ice, material: ice }
+  - { date: 1050, takes: 3.5 years, radius: 1.35e6, look: ice, material: water, state: frozen }
 evidence: [{ source: block:two/made-up, sure: made up }]
 
 ---

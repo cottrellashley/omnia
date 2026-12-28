@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { Pair } from '../../contract/places.ts';
 import { randomWholes } from '../random.ts';
-import { tinyWorld, worldIn } from '../worlds/worlds.ts';
+import { materialsOf, tinyWorld, worldIn } from '../worlds/worlds.ts';
 import { carried, plateUnder } from './plates.ts';
 import { inDegrees, side } from './sides.ts';
 
@@ -67,6 +67,7 @@ layers:
 evidence: [{ source: block:hand/source, sure: made up }]
 `,
   },
+  materialsOf('block:hand/source', 'rock'),
 ]);
 const BALL = 'block:hand/ball';
 const midnight = (day: number) => ({ day, nanoseconds: 0 });

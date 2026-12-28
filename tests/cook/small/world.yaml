@@ -73,3 +73,21 @@ where: { thing: block:small/tower }
 rank: 30
 ends: [block:small/tower]
 evidence: [{ source: block:small/made-up, sure: made up }]
+
+---
+material: rock
+names: [{ name: Rock, language: en }]
+states: [{ state: solid }]
+evidence: [{ source: block:small/made-up, sure: made up }]
+
+---
+material: water
+names: [{ name: Water, language: en }]
+states: [{ state: liquid }]
+evidence: [{ source: block:small/made-up, sure: made up }]
+
+---
+material: gas
+names: [{ name: Gas, language: en }]
+states: [{ state: thin }]
+evidence: [{ source: block:small/made-up, sure: made up }]
