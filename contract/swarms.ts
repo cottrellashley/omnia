@@ -20,6 +20,8 @@ export interface Swarm extends OfAnyKind<'swarm'> {
   readonly seed: number;
   /** How many there are, once all of them are there. */
   readonly count: number;
+  /** How many of them are about as great as the greatest. Without this, that is one alone. */
+  readonly greatest?: number;
   readonly each: Member;
   readonly spread: Spread;
   /** How they go round the middle. Without this they keep their places. */
@@ -30,8 +32,8 @@ export interface Swarm extends OfAnyKind<'swarm'> {
 
 /**
  * What one of them is like. The greatest of all has the most of everything here but its colour, and the least of all
- * the least. On the way down from the one to the other, each halving has so many times more of them than the one before,
- * and always as many times more.
+ * the least. Below those that are about as great as the greatest, each halving has so many times more of them than the
+ * one before, and always as many times more.
  */
 export interface Member {
   /** In metres. What is always too far off to have a size, such as a star among stars, needs none. */
@@ -58,18 +60,34 @@ export interface Rounds {
 }
 
 export function swarm(terms: Terms): Reader<Swarm> {
-  return record<Swarm>({
-    ...ofAnyKind('swarm', terms, 'material', 'count', 'each', 'spread', 'rounds', 'there'),
+  const fields = record<Swarm>({
+    ...ofAnyKind('swarm', terms, 'material', 'count', 'greatest', 'each', 'spread', 'rounds', 'there'),
     look: name,
     material: substance('Say what each of them is made of.'),
     seed,
-    count: number('a whole number, 2 or more', (count) => Number.isInteger(count) && count >= 2),
+    count,
+    greatest: optional(number('a number, 1 or more', (greatest) => greatest >= 1)),
     each: member,
     spread: spread(terms),
     rounds: optional(rounds(terms)),
     there: optional(sharesByDate(terms)),
   });
+  return andThen(fields, (swarm, given) => {
+    const { count, greatest = 1 } = swarm;
+    if (greatest < count) return swarm;
+    return say(
+      inside(given, 'greatest'),
+      'Not all of them can be as great as the greatest. Give less than the "count", or two equal ends in "each".',
+    );
+  });
 }
+
+/** Beyond this, the next whole number is the same one to a computer, and so would be the next member. */
+const MOST = 2 ** 53;
+
+const count = number('a whole number, from 2 to 9 million billion', (count) => {
+  return Number.isInteger(count) && count >= 2 && count <= MOST;
+});
 
 export const seed = number('a whole number from 0 to 4,294,967,295', (seed) => {
   return Number.isInteger(seed) && seed >= 0 && seed < 2 ** 32;

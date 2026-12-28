@@ -1,0 +1,5 @@
+# Change 0017, second part: where each star lies
+
+28 December 2026. The page of the change is [0017](../changes/0017-deep-space.md).
+
+The rule now says where each star of a galaxy lies, how bright it is and how fast it goes round, for any star among 9 million billion, without counting through the others. It has the web of galaxies as well, with its threads and empty places. A recipe can say how many stars are about as great as the greatest, because a galaxy with true numbers came out nearly empty without that. The cook hands the rule to whoever stands outside, and counts stars, gas and dust for how far a thing reaches, how bright it is from afar and what there is to see of it. The first tiny world has a galaxy of stars, dust and glowing gas and a web of 60 billion galaxies in its recipes. Proved: half of all stars lie where half should, their light comes to the sum of each, and a swarm of two million million has a place of its own for every one. Nothing draws any of it yet. Decision note [D-0120](../decisions/0120-swarms-and-clouds-by-rule.md).

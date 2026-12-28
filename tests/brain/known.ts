@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import type { Cloud } from '../../contract/clouds.ts';
 import type { ThingEntry, TileEntry } from '../../contract/directory.ts';
 import type { EarlierLooks, LooksLink } from '../../contract/looks.ts';
 import type { Id } from '../../contract/names.ts';
@@ -14,6 +15,8 @@ import type {
 import { type PageAddress, type PageLink, type PageName, tilesUnder } from '../../contract/pages.ts';
 import type { MapLayer, MapOnGlobe } from '../../contract/parts.ts';
 import { NO_PLATE } from '../../contract/places.ts';
+import { radiusOf } from '../../contract/spreads.ts';
+import type { Swarm } from '../../contract/swarms.ts';
 import type { Thing } from '../../contract/things.ts';
 import { TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
 import { type MapPiece, piecesOver } from '../../contract/tiles-by-date.ts';
@@ -410,6 +413,11 @@ function outsideOf(world: World, thing: Thing): Outside {
   const track = lines?.kind === 'lines' && lines.lines.find((line) => 'track' in line && line.track === id);
   const maps = world.parts.filter((part) => part.kind === 'map on a globe' && part.of === id) as MapOnGlobe[];
   const hasChildren = world.things.some((child) => child.parent === id);
+  const own = world.parts
+    .filter((part) => part.of === id)
+    .toSorted((a, b) => ((a.name ?? '') < (b.name ?? '') ? -1 : 1));
+  const swarms = own.filter((part) => part.kind === 'swarm').map(withoutSources);
+  const clouds = own.filter((part) => part.kind === 'cloud').map(withoutSources);
   return {
     id,
     names,
@@ -417,6 +425,8 @@ function outsideOf(world: World, thing: Thing): Outside {
     frame,
     rank,
     maps: maps.map((map) => mapOutside(world, map)),
+    ...(swarms.length > 0 && { swarms }),
+    ...(clouds.length > 0 && { clouds }),
     ...(parent !== undefined && { parent }),
     ...(place && { place }),
     ...(material !== undefined && { material }),
@@ -432,9 +442,15 @@ function outsideOf(world: World, thing: Thing): Outside {
   };
 }
 
+/** A swarm or a cloud without what no picture needs. */
+function withoutSources<Strewn extends Swarm | Cloud>(part: Strewn) {
+  const { kind: _, of: __, evidence: ___, account: ____, ...rest } = part;
+  return rest;
+}
+
 /**
  * How far a thing ever reaches from its middle, in metres, as its recipe says. Where that gives no size, it is as far as
- * everything that lies in it in space lies at most.
+ * everything that lies in it in space, or is strewn round it, lies at most.
  */
 export function reachOf(world: World, id: Id): number {
   if (thingIn(world, id).reach) return largestSize(world, id);
@@ -446,7 +462,10 @@ export function reachOf(world: World, id: Id): number {
     const lies = distance + point + furthestByShare(world, id);
     return lies + Math.max(...ball.map(({ radius }) => radius), reachOf(world, id));
   });
-  return Math.max(0, ...reaches);
+  const strewn = world.parts.flatMap((part) => {
+    return (part.kind === 'swarm' || part.kind === 'cloud') && part.of === id ? [radiusOf(part.spread)] : [];
+  });
+  return Math.max(0, ...reaches, ...strewn);
 }
 
 function mapOutside(world: World, { of, name, detail, life, plates, layers }: MapOnGlobe): MapOutside {
