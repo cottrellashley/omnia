@@ -61,6 +61,8 @@ The engine is made smooth in two halves, side by side, and then they are connect
 - **Each half opens on its own** and is made smooth on its own. Then the join is proved as every crossing is, by `tools/prove` and the mark of gate 4.
 - **What both share is one:** the contract, the cook, the plan, the brain, the loader, the chip layer, and the picture that every stage fills.
 
+The first trial opens **the whole Earth at satellite scale** and goes down to building materials in **one neighbourhood of New York** (R50, R51). A visitor can set the year anywhere before flying to the city. [D-0107](decisions/0107-from-survey-to-material.md) says what still draws outside the shared picture. The tests of the join and the goal of all New York remain in place.
+
 ## Four rules for building it well
 
 1. **Every decision runs without a graphics chip.** What is chosen, where the pin is, which frame is in front, which level and which tiles, how far a crossing has gone, what is let into memory: all of it is plain functions in the brain. Each is tested against a slow and obviously right version of itself, or, where no such version exists, against properties that must always hold. The chip side only carries out a plan. The agents who build the engine have no graphics chip, so this is also what lets them prove their own work.
