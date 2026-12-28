@@ -1,0 +1,323 @@
+import { describe, expect, test } from 'vitest';
+import type { Id } from '../../contract/names.ts';
+import type { View } from '../../contract/view.ts';
+import { turnBy } from '../../engine/brain/hand.ts';
+import { choose, zoomTo } from '../../engine/brain/moves.ts';
+import { planOf } from '../../engine/brain/plan.ts';
+import { isSettled, type Plan, SIGN, type Spot, type ThingSeen } from '../../engine/plan/plan.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
+import { aboutAt } from '../oracles/about.ts';
+import { whatExists } from '../oracles/exists.ts';
+import { shownInFront } from '../oracles/front.ts';
+import { ballAt, bodyUnder, groundUnder, placeOnGround } from '../oracles/ground.ts';
+import { leftSince, type Picture, pictureOf, seenAt } from '../oracles/picture.ts';
+import { frameOf, groundAxes, middleOf } from '../oracles/pin.ts';
+import { toNumber } from '../oracles/precise.ts';
+import { type Axes, dot } from '../oracles/vectors.ts';
+import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
+import { blockOf, knownIn, NOTHING_HELD, wayTo, withAll } from './known.ts';
+import { type Lots, lotsOf, WINDOW } from './views.ts';
+
+/** What a picture may be off by, in widths of it, from what is rounded off. It is far less than a pixel. */
+const HAIR = limits.pictures.pin.atMostPixels / 720 / 1000;
+/** How far a picture reaches from its middle, in widths. */
+const [ASIDE, ABOVE] = [WINDOW.across, WINDOW.down].map((side) => side / WINDOW.down / 2) as [number, number];
+
+describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
+  const world = tinyWorld(name);
+  const block = blockOf(world);
+  const known = knownIn(block);
+  const bodies = new Set(world.parts.flatMap((part) => (part.kind === 'body' ? [part.of] : [])));
+
+  /** Any view, or one after a click. That one still shows much of what was chosen before. */
+  function anyView(lots: Lots): View {
+    const view = lots.oneOf([lots.view, lots.viewInto, lots.viewOfGround])();
+    const next = lots.isSo(3) ? choose(known, view, lots.thing()) : undefined;
+    if (!next?.kept) return next ?? view;
+    // It may have been kept by an earlier click, at another width.
+    return { ...next, kept: { ...next.kept, since: lots.since(next.width) } };
+  }
+
+  test('all that is shown is there at the date, where the oracle sees it and as large as it is', () => {
+    const lots = lotsOf(world, 41n);
+    const count = { thing: 0, ball: 0, orbit: 0, lamp: 0, globe: 0 };
+    for (let at = 0; at < 1500; at += 1) {
+      const view = anyView(lots);
+      const { date, width } = view;
+      const words = JSON.stringify(view);
+      const { things, orbits, lamps, shadows, globes } = planOf(known, view, WINDOW);
+      const there = new Set(whatExists(world, date).things);
+      const picture = pictureOf(world, view);
+      const expectAt = (id: Id, spot: Spot) => {
+        expect(there.has(id), `${id} is not there in ${words}`).toBe(true);
+        const exact = spotOf(view, picture, id);
+        const far = Math.hypot(...exact);
+        const off = Math.hypot(...spot.map((share, on) => share - (exact[on] ?? 0)));
+        // From one moon to the next, a place is a difference of two that are counted from what they go round. After a
+        // click, all places are counted from what it chose, however far away that is.
+        expect(off, `${id} in ${words}`).toBeLessThan(HAIR + far * 1e-9 + wayToGo(view) * 1e-15);
+      };
+      const expectBall = (id: Id, radius: number) => {
+        const { radius: exact = 0 } = ballAt(world, id, date) ?? {};
+        expect(radius / (exact / width), `${id} in ${words}`).toBeCloseTo(1, 12);
+      };
+      for (const { thing, at, radius, ball } of things) {
+        count.thing += 1;
+        expectAt(thing, at);
+        if (!ball) continue;
+        count.ball += 1;
+        expectBall(thing, radius);
+        expect(ball.axes.flat()).toEqual(axesOf(picture.eye, thing, date).map((way) => closeTo(way)));
+      }
+      for (const { of, at, out, along } of orbits) {
+        count.orbit += 1;
+        expectAt(of, at);
+        // The way out from the middle is at right angles to the way that the thing goes, and as long.
+        const radius = Math.hypot(...out);
+        expect(Math.hypot(...along) / radius).toBeCloseTo(1, 9);
+        expect(
+          out.reduce((sum, share, on) => sum + (share / radius) * ((along[on] ?? 0) / radius), 0),
+        ).toBeCloseTo(0, 9);
+      }
+      for (const { thing, at, radius } of lamps) {
+        count.lamp += 1;
+        expectAt(thing, at);
+        expectBall(thing, radius);
+      }
+      for (const { of, on, lamp, at, radius } of shadows) {
+        expectAt(of, at);
+        expectBall(of, radius);
+        expect(new Set([of, on, lamp]).size).toBe(3);
+        expect([on, lamp].every((id) => there.has(id))).toBe(true);
+      }
+      for (const { of, at, radius } of globes) {
+        count.globe += 1;
+        expectAt(of, at);
+        expectBall(of, radius);
+      }
+    }
+    for (const [kind, times] of Object.entries(count)) expect(times, kind).toBeGreaterThan(20);
+  });
+
+  /** Where the oracle sees the middle of a thing. */
+  function spotOf(view: View, picture: Picture, id: Id): Spot {
+    return seenAt(picture, view.width, middleOf(world, id, view.date));
+  }
+
+  function axesOf(eye: Axes, id: Id, date: View['date']): number[] {
+    return groundAxes(world, id, date).flatMap((axis) => eye.map((way) => toNumber(dot(axis, way))));
+  }
+
+  test('what lies more than 32 pixels from the middle of what it lies in shows, unless it stands in front', () => {
+    const lots = lotsOf(world, 42n);
+    const count = { 'in full': 0, 'by what a click has kept': 0, 'going clear': 0, clear: 0 };
+    for (let at = 0; at < 2000; at += 1) {
+      const view = anyView(lots);
+      const { chosen, kept, date, width } = view;
+      const there = new Set(whatExists(world, date).things);
+      const [way, other] = [chosen, kept?.thing ?? chosen].map((thing) => {
+        return wayTo(world, aboutAt(world, thing, date).about);
+      }) as [Id[], Id[]];
+      const picture = pictureOf(world, view);
+      const plan = planOf(known, view, WINDOW);
+      for (const { id, parent } of world.things) {
+        // Only what lies in something on the way to the subject is known, or on the way to what a click has kept. What
+        // lies beyond that is part of its marks.
+        const along = [way, other].find((along) => parent !== undefined && along.includes(parent));
+        if (parent === undefined || !along || !there.has(id)) continue;
+        const isOut = [...along.slice(1, along.indexOf(parent) + 1), id].every((inner) => {
+          return there.has(inner) && isFarFromParent(inner, date, width);
+        });
+        const [right, up] = spotOf(view, picture, id);
+        if (!isOut || isSeenFromTheSide(id, view, picture)) continue;
+        if (Math.abs(right) > ASIDE || Math.abs(up) > ABOVE) continue;
+        const seen = plan.things.find(({ thing }) => thing === id);
+        const words = `${id} in ${JSON.stringify(view)}`;
+        // What stands in front goes clear, and what lies on a ground goes with its body.
+        const front = shownInFront(world, view, placeOnGround(world, id) ? (bodyUnder(world, id) ?? id) : id);
+        const strength = along === way ? 1 : leftSince(kept?.since ?? width, width);
+        count[along === way ? 'in full' : 'by what a click has kept'] += 1;
+        if (front < 1) count[front > 0 ? 'going clear' : 'clear'] += 1;
+        expect(seen?.strength ?? 0, words).toBeCloseTo(
+          seen?.drawn === 'contents' ? strength : strength * front,
+          9,
+        );
+      }
+    }
+    expect(count['in full']).toBeGreaterThan(500);
+    expect(count['by what a click has kept']).toBeGreaterThan(25);
+    expect(count['going clear']).toBeGreaterThan(10);
+    expect(count.clear).toBeGreaterThan(25);
+  });
+
+  /** Whether a thing has left the mark of what it lies in. All that lies in what is no ball leaves it together. */
+  function isFarFromParent(id: Id, date: View['date'], width: number): boolean {
+    const parent = wayTo(world, id).at(-2) ?? id;
+    const { reach = 0 } = known.outside(parent) ?? {};
+    const [inner, outer] = [id, parent].map((of) => middleOf(world, of, date));
+    if (!inner || !outer) return false;
+    const apart = Math.hypot(...inner.map((share, at) => toNumber(share - (outer[at] ?? 0n))));
+    return Math.max(apart, reach) > (width / WINDOW.down) * 32.1;
+  }
+
+  /** Whether a thing on the ground lies near the edge of its body, as the eye sees that, or behind it. */
+  function isSeenFromTheSide(id: Id, { date }: View, { eye }: Picture): boolean {
+    const under = placeOnGround(world, id) && groundUnder(world, id, date);
+    if (!under) return false;
+    const [place, middle] = [id, under.body].map((of) => middleOf(world, of, date));
+    const toward = place?.map((share, at) => share - (middle?.[at] ?? 0n)) as unknown as Axes[0];
+    return toNumber(dot(toward, eye[2])) < under.radius / 10;
+  }
+
+  test('nothing pops: a tiny step of the zoom, or of a drag, changes what is drawn by as little', () => {
+    const lots = lotsOf(world, 43n);
+    const { smallest, largest } = world.release.ruler;
+    const count = { mark: 0, ball: 0, globe: 0, contents: 0 };
+    for (let at = 0; at < 4000; at += 1) {
+      const view = anyView(lots);
+      const step = 1 - 2 ** -32;
+      const width = Math.min(largest, Math.max(smallest, view.width * (lots.isSo() ? step : 1 / step)));
+      const deep = depthOfGround(view);
+      const drag = 1e-10;
+      const next = lots.isSo(3) ? turnBy(known, view, WINDOW, [drag, -drag]) : zoomTo(known, view, width);
+      const [before, after] = [view, next].map((side) => planOf(known, side, WINDOW)) as [Plan, Plan];
+      const words = JSON.stringify([view, next]);
+      const far = deep + wayToGo(view);
+      expectAlmostSame(before, after, far, words);
+      expectAlmostSame(after, before, far, words);
+      for (const { drawn } of before.things) count[drawn] += 1;
+    }
+    for (const [kind, times] of Object.entries(count)) expect(times, kind).toBeGreaterThan(100);
+  });
+
+  /** How many widths of the picture the middle of a body lies under its ground, where that is in front. */
+  function depthOfGround(view: View): number {
+    const { about } = aboutAt(world, view.chosen, view.date);
+    const { radius = 0 } = groundUnder(world, about, view.date) ?? {};
+    return frameOf(world, view) === 'ground' ? radius / view.width : 0;
+  }
+
+  /** How many widths the picture still has to go to what a click has chosen. */
+  function wayToGo({ away, width }: View): number {
+    return away ? (Math.hypot(...away.by) * away.since) / width : 0;
+  }
+
+  /** How much a thing may change in a step that is a billionth of a doubling or less. */
+  const LITTLE = 1e-6;
+
+  /** Where the picture has far to go, or turns about something deep under it, it moves by a share of that. */
+  function expectAlmostSame(plan: Plan, other: Plan, far: number, words: string): void {
+    const little = LITTLE * (1 + far);
+    for (const thing of plan.things) {
+      const again = other.things.find((seen) => seen.thing === thing.thing);
+      if (!again) {
+        const isHardlySeen = thing.strength * Math.max(thing.sign, thing.ball ? 1 : 0) < little;
+        expect(isHardlySeen || isAtEdge(thing, little), `${thing.thing} pops in ${words}`).toBe(true);
+        continue;
+      }
+      const off = Math.hypot(...thing.at.map((share, on) => share - (again.at[on] ?? 0)));
+      expect(off, words).toBeLessThan(little + LITTLE * Math.hypot(...thing.at));
+      expect(Math.abs(thing.radius / again.radius - 1) || 0, words).toBeLessThan(LITTLE);
+      // A ball comes with a disc of two pixels, in the middle of a sign that is larger.
+      const isTiny = (seen: ThingSeen) => seen.radius < 1.001 / WINDOW.down;
+      if (thing.ball && !again.ball) expect(isTiny(thing), words).toBe(true);
+      if (thing.ball && again.ball)
+        expect(Math.abs(thing.strength - again.strength), words).toBeLessThan(little);
+      // The sign goes where the ball has grown over all of it.
+      const isCovered = [thing, again].some(({ ball, radius, sign }) => ball && sign === 0 && radius >= SIGN);
+      const signs = Math.abs(thing.strength * thing.sign - again.strength * again.sign);
+      if (!isCovered) expect(signs, `${thing.thing} in ${words}`).toBeLessThan(little);
+    }
+    for (const orbit of plan.orbits) {
+      const again = other.orbits.find(({ of }) => of === orbit.of);
+      const gone = Math.abs(orbit.strength - (again?.strength ?? 0));
+      if (again) expect(gone, words).toBeLessThan(LITTLE);
+    }
+    for (const { into, gone } of plan.crossings) {
+      const again = other.crossings.find((crossing) => crossing.into === into);
+      const isEnd = gone < LITTLE || gone > 1 - LITTLE;
+      if (again || !isEnd) expect(Math.abs(gone - (again?.gone ?? 0)), words).toBeLessThan(LITTLE);
+    }
+    for (const { of, gone } of plan.globes) {
+      const again = other.globes.find((globe) => globe.of === of);
+      // A globe goes where its ball leaves the picture, or where nothing of its tiles is drawn yet.
+      const isGone = gone < LITTLE || !other.things.some(({ thing }) => thing === of);
+      if (again || !isGone) expect(Math.abs(gone - (again?.gone ?? 0)), words).toBeLessThan(LITTLE);
+    }
+  }
+
+  /** Whether a thing only just reaches into the picture. */
+  function isAtEdge({ at: [right, up], radius, sign }: ThingSeen, little: number): boolean {
+    const beside = Math.hypot(Math.max(0, Math.abs(right) - ASIDE), Math.max(0, Math.abs(up) - ABOVE));
+    const reaches = sign > 0 ? Math.max(SIGN, radius) : radius;
+    return Math.abs(beside - reaches) < little + LITTLE * reaches;
+  }
+
+  test('a plan is plain data: it comes back from its text as it was', () => {
+    const lots = lotsOf(world, 44n);
+    for (let at = 0; at < 500; at += 1) {
+      const plan = planOf(known, anyView(lots), WINDOW);
+      expect(JSON.parse(JSON.stringify(plan))).toEqual(plan);
+    }
+  });
+
+  test('with nothing held, a plan asks for what it needs until the picture is settled, and never shows what is not so', () => {
+    const lots = lotsOf(world, 45n);
+    let globes = 0;
+    for (let at = 0; at < 600; at += 1) {
+      const view = lots.isSo() ? anyView(lots) : lots.viewOfGround();
+      const whole = planOf(known, view, WINDOW);
+      let held = NOTHING_HELD;
+      let answers = 0;
+      for (; answers < 8; answers += 1) {
+        const plan = planOf(knownIn(block, held), view, WINDOW);
+        if (isSettled(plan)) break;
+        expectPartOf(plan, whole, JSON.stringify(view));
+        // Whatever is asked for is not held, and nothing is asked for twice.
+        const asked = plan.needs.map((need) => JSON.stringify(need));
+        expect(new Set(asked).size).toBe(asked.length);
+        const { pages, directory } = held;
+        held = withAll(held, plan.needs);
+        expect(held.pages.size + held.directory.size).toBe(pages.size + directory.size + asked.length);
+      }
+      expect(planOf(knownIn(block, held), view, WINDOW)).toEqual(whole);
+      // The page of the thing, then what lies round it and the directory of its map, and then the tiles.
+      expect(answers).toBeLessThan(5);
+      if (whole.globes.length > 0) globes += 1;
+    }
+    expect(globes).toBeGreaterThan(200);
+  });
+
+  /** What a plan shows while pages are missing is a part of what the whole plan shows, and says the same of it. */
+  function expectPartOf(plan: Plan, whole: Plan, words: string): void {
+    expect(plan.date).toEqual(whole.date);
+    expect(plan.width).toBe(whole.width);
+    if (!plan.eye) {
+      expect(plan.chosen.state, words).toMatch(/not known yet|not in the release/);
+      expect(plan.things).toEqual([]);
+      return;
+    }
+    expect(plan.chosen, words).toEqual(whole.chosen);
+    expect(plan.eye, words).toEqual(whole.eye);
+    for (const { thing, at, radius, strength } of plan.things) {
+      expect(whole.things, words).toContainEqual(expect.objectContaining({ thing, at, radius, strength }));
+    }
+  }
+
+  test('a body is drawn as a ball and never as what lies in it', () => {
+    const lots = lotsOf(world, 46n);
+    for (let at = 0; at < 500; at += 1) {
+      const view = lots.view();
+      for (const { thing, drawn, radius } of planOf(known, view, WINDOW).things) {
+        const isBall = bodies.has(thing) && ballAt(world, thing, view.date) !== undefined;
+        const small = radius < 1 / WINDOW.down;
+        const kinds = isBall ? (small ? ['mark'] : ['ball', 'globe']) : ['mark', 'contents'];
+        expect(kinds, `${thing} in ${JSON.stringify(view)}`).toContain(drawn);
+      }
+    }
+  });
+});
+
+function closeTo(share: number): unknown {
+  return expect.closeTo(share, 9);
+}

@@ -270,7 +270,7 @@
     },
     "requests": {
       "limit": "Requests in a row to reach any page",
-      "proposed": "Two from the root. One for the first page of a thing just chosen. Four for the first tiles of a link, with nothing held but the root",
+      "proposed": "Two from the root and the page of the chosen thing, which are asked for together. One for the first page of a thing just chosen. Three for the first tiles of a link, with nothing held but the root",
       "howItIsMeasured": "The cook proves it from the directory",
       "fromTheRoot": 2,
       "forTheFirstPage": 1
@@ -508,9 +508,10 @@
     },
     "wayIn": {
       "limit": "The way in to a thing from what lies round it",
-      "proposed": "The middle of the picture goes from the one to the other between 4 times and 1 times the distance between them",
+      "proposed": "The middle of the picture goes from the one to the other between 4 times and 1 times the distance between them. The top starts to turn with it, and is done at a 32nd of that distance",
       "fromTimes": 4,
-      "toTimes": 1
+      "toTimes": 1,
+      "topAtPartOf": 32
     },
     "inFront": {
       "limit": "What stands in front of the chosen thing",

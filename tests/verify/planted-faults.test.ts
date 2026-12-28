@@ -3,18 +3,20 @@ import { beforeAll, expect, test } from 'vitest';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { checks } from '../../tools/verify/checks.ts';
 import gates from '../gates.json' with { type: 'json' };
-import { here, verifyWith } from './repositories.ts';
+import { changed, here, verifyWith } from './repositories.ts';
 
 /** A fault that is planted in a copy of this repository, to see that the one command catches it. */
 interface Fault {
   readonly name: string;
-  /** The one check that must fail. */
-  readonly check: string;
+  /** The check that must fail, or the checks, and no other. */
+  readonly check: string | readonly string[];
   /** Each copy takes seconds, so several faults of one check may share one. */
   readonly files: Readonly<Record<string, string>>;
   /** What the command must say, so that its reader knows what is wrong and where. */
   readonly says: readonly string[];
 }
+
+const PHOTOGRAPHS = 'tests/photographs/photographs.chip.test.ts';
 
 const faults: readonly Fault[] = [
   {
@@ -83,13 +85,58 @@ const faults: readonly Fault[] = [
   },
   {
     name: 'a machine that cannot fetch the browser',
-    check: 'software chip',
+    check: ['software chip', 'photographs'],
     files: changed(
       'tools/browser/chrome.ts',
       'if (existsSync(path)) return path;',
       "if (path) throw new Error('The line is down.');",
     ),
     says: ['NOTHING WAS DRAWN, because no software chip starts on this machine', 'The line is down.'],
+  },
+  {
+    name: 'a picture that is shifted by one pixel',
+    check: 'photographs',
+    files: {
+      ...changed(
+        'engine/gpu/ball.wgsl',
+        'vec4f(at / ball.reach, 0, 1)',
+        'vec4f(at / ball.reach + vec2f(2.0 / 320, 0), 0, 1)',
+      ),
+      ...drawn(PHOTOGRAPHS),
+    },
+    says: [
+      'lit-ball is not the same as its last picture. It differs in',
+      'tests/photographs/altered/lit-ball.png shows the last picture, the new one, and where they differ.',
+      'run `npm run approve`, and say in the pull request why the picture changed',
+    ],
+  },
+  {
+    name: 'one step more in 8 bits over 1% of a picture',
+    check: 'photographs',
+    files: {
+      ...changed(
+        'engine/gpu/tone.wgsl',
+        'textureLoad(light, vec2i(place.xy), 0).rgb)',
+        'textureLoad(light, vec2i(place.xy), 0).rgb) + select(0, 1.0 / 255, place.y < 2)',
+      ),
+      ...drawn(PHOTOGRAPHS),
+    },
+    says: [
+      'It differs in 640 of its 57,600 pixels, by up to 1 step in 8 bits.',
+      'These lie in columns 0 to 319 and rows 0 to 1',
+    ],
+  },
+  {
+    name: 'a stack that has no last pictures',
+    check: 'photographs',
+    files: {
+      ...changed('tests/photographs/last.ts', '`software-chip-', '`another-chip-'),
+      ...drawn(PHOTOGRAPHS),
+    },
+    says: [
+      'There is no last picture of lit-ball for this stack, another-chip-',
+      'so nothing was compared. Run `npm run approve`, which makes one',
+    ],
   },
   {
     name: 'an import across each of the six folder lines',
@@ -228,13 +275,13 @@ test.concurrent.for(faults)(
   async ({ check, files, says }) => {
     const { passed, failed, said } = await verifyWith(files);
     expect(passed).toBe(false);
-    expect(failed, said).toEqual([check]);
+    expect(failed, said).toEqual([check].flat());
     for (const words of says) expect(said).toContain(words);
   },
 );
 
 test.for(checks)('a fault is planted for the check of $name', ({ name }) => {
-  expect(faults.map((fault) => fault.check)).toContain(name);
+  expect(faults.flatMap(({ check }) => check)).toContain(name);
 });
 
 /** A file with one test, which fails wherever it runs. */
@@ -250,11 +297,4 @@ function across(from: string, path: string, to: string): Record<string, string> 
 /** A real file of tests, in place of the one that stands in for it in a copy. */
 function drawn(path: string): Record<string, string> {
   return { [path]: here.text(path) };
-}
-
-/** A file of this repository, with one passage changed. */
-function changed(path: string, passage: string | RegExp, planted: string): Record<string, string> {
-  const pieces = here.text(path).split(passage);
-  if (pieces.length !== 2) throw new Error(`${path} should say "${passage}" once.`);
-  return { [path]: pieces.join(planted) };
 }

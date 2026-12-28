@@ -127,7 +127,7 @@ The four plain trials of the first plan stay, as calibration. The limits file is
 
 The rig drives itself, so it runs in any browser by opening a link. It times each pass with the browser's own timer where one is offered, and the whole picture as well, because on some chips passes overlap and their sum is not the time of a picture. Chrome rounds the timer to 0.1 ms unless a developer flag is set, so a trial does its work many times in one picture and shares the time out. [D-0019](decisions/0019-the-rig.md) says how each thing is read, and what the rig cannot tell.
 
-The photographs prove that a picture is right, and say nothing of speed. One pinned version of headless Chrome draws WebGPU on a software chip, behind flags that Chrome labels unsafe ([D-0018](decisions/0018-the-chip-layer.md)). Baselines are kept for each stack and compared only within a stack, and a second route is kept in reserve.
+The photographs prove that a picture is right, and say nothing of speed. One pinned version of headless Chrome draws WebGPU on a software chip, behind flags that Chrome labels unsafe ([D-0018](decisions/0018-the-chip-layer.md)). Each stack has last pictures of its own, and a picture has to be the same as the last one of its stack to the last bit ([D-0021](decisions/0021-the-photographs.md)). A second route is kept in reserve.
 
 **It ends when** both laptops have reported, the owner has approved the stills and the two films, the limits file is written from the numbers, and the one command is green.
 
@@ -269,7 +269,10 @@ The reviews raised these besides the ten blocking fixes. None stops the first ch
 
 | Matter | Where the design stands | Settled before |
 |---|---|---|
-| Land that moves | The design says how each layer changes. The recipe for a map on a globe must carry it | Milestone 2 |
+| A layer that grows, at the size of a real world | The cook adds keys between those of the recipe. By the sums, a real history of ice would take more than a million pages, and too long to work out ([D-0023](decisions/0023-pages-and-grids-of-distances.md)) | Milestone 2 |
+| Pages that hold every date | A page for tiles, the page of all the children of a thing and the page of the outlines of a map grow with the count of dates. All three can be cut by dates as well (D-0023, [D-0032](decisions/0032-the-directory-cover-and-the-record.md)) | The exit of milestone 1, with version 1 of the contract |
+| The border of a tile | A grid of distances is 264 pixels across with its border, and the chip copies rows of 256 with less work (D-0023, [D-0063](decisions/0063-pixels-go-through-open-buffers.md)) | The exit of milestone 1, with version 1 of the contract |
+| What a new release writes again | Every release writes its whole directory anew, even where nothing has changed (D-0032) | The exit of milestone 1, with version 1 of the contract |
 | Names on the picture | The page draws at most 40 in milestone 1 | Milestone 2 |
 | The line of time | Sketched in the design | Milestone 2 |
 | Each limit, and how it is measured | [limits.md](limits.md) has a column for each laptop and says how each row is measured | The exit of milestone 0 |

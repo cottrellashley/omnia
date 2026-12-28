@@ -16,12 +16,15 @@ npm run verify
 
 It runs every check and prints one line for each. A line that says `FAIL` is followed by what is wrong, where, and what to do. A change is ready when every line says `ok` on a clean copy, and GitHub runs the same command on every push and pull request.
 
-Five more commands help on the way.
+Eight more commands help on the way.
 
 | Command | Does |
 |---|---|
 | `npm run fix` | Lays the code out again, and mends the mistakes that a tool can mend safely |
 | `npm run tables` | Makes the files that code reads again, from the tables of limits, gates and folders in `docs/` |
+| `npm run approve` | Draws every photograph again, and makes it the last picture on purpose. "The photographs" below says when |
+| `npm run check -- tests/worlds/one` | Reads the recipes of a world, and says what is wrong with them and on which line. Name any folder of recipes |
+| `npm run cook -- tests/worlds/one` | Turns those recipes into pages, proves that every date and every width has something to show, and says what it took. The pages lie in `cooked/`, which is not kept in the repository. A second cook makes only what has changed |
 | `npm run pages` | Serves the pages of the repository to your own browser, on your own graphics chip. The lit ball is then at `http://127.0.0.1:5173/tests/gpu/ball/index.html`, and the rig at `http://127.0.0.1:5173/apps/rig/index.html` |
 | `npm run build` | Builds the pages that are published into `dist/`, as the host does at every merge into `main` |
 | `npm run numbers -- <file>` | Reads a file of numbers from the rig, and says which limits it holds and which it misses |
@@ -32,15 +35,41 @@ A new check comes with a planted fault in `tests/verify/planted-faults.test.ts`,
 
 ## The software chip
 
-The last check draws pictures, on a machine that need have no graphics chip. It starts one pinned version of Chrome, which imitates a chip in software. The first run fetches that Chrome from Google's public store, about 130 MB, and keeps it in `.cache/omnia` in your home folder. Nothing else has to be installed on a Mac, on Windows, or on a Linux that already runs Chrome.
+The last two checks draw pictures, on a machine that need have no graphics chip. They start one pinned version of Chrome, which imitates a chip in software. The first run fetches that Chrome from Google's public store, about 130 MB, and keeps it in `.cache/omnia` in your home folder. Nothing else has to be installed on a Mac, on Windows, or on a Linux that already runs Chrome.
 
-If no software chip starts, the check fails and says so in one loud line, with the reason. The usual ones are these.
+If no software chip starts, both checks fail and say so in one loud line, with the reason. The usual ones are these.
 
 - The browser could not be fetched. The machine must reach `storage.googleapis.com`.
 - Chrome started and offered no chip. This has been seen to work on 64-bit Linux only. On another system, trust the run on GitHub.
 
-GitHub runs the same check at every push, so its answer is there even when your machine cannot give one.
+GitHub runs the same checks at every push, so its answer is there even when your machine cannot give one.
+
+## The photographs
+
+`tests/photographs/list.ts` is a list of views. The check called `photographs` runs `tests/photographs/photographs.chip.test.ts`, which draws each of them on the software chip, at 320 x 180, and holds it against its last picture. Every pixel has to be the same, to the last bit. So a change that alters a picture cannot pass until somebody approves it.
+
+**When a picture differs,** the check says where, by how much and in how many pixels. It leaves the last picture, the new one and the difference side by side in `tests/photographs/altered`, which git ignores. When this happens on GitHub, the page of the run keeps that folder under the name `altered-photographs`.
+
+1. Look at it. If the change was not meant, find what caused it, and put that right.
+2. If it was meant, run `npm run approve`. It replaces the last picture, and leaves the old one and the new one side by side in the same folder.
+3. Commit the new picture. Say in the pull request why it changed. GitHub shows the old one and the new one under "Files changed".
+
+**To add a view,** write an entry in the list: a name, the page that draws it, what that page is told, and why the view is there. What the page is told is a view and a window, and nothing else. The page sets `globalThis.photograph`, as `tests/photographs/ball/page.ts` does. Then run `npm run approve`, look at the picture that it makes, and commit that too.
+
+**A stack is what draws a picture:** the browser, the chip, the system and the sort of processor. Two stacks may round a colour differently, so each has a folder of last pictures, and is never held against another. There is one so far, `software-chip-linux-x64`, which GitHub uses too. On any other stack the check fails, and says that it had nothing to compare with. `npm run approve` makes the pictures that are missing. Run it there on a clean copy of `main` first, so that your change is held against what stood before it.
 
 ## Recipes
 
 The two tiny worlds in `tests/worlds` are made of recipes, and show each sort of record in use. `tests/contract/bad` holds the wrong ones. Each stands under a comment that says what is wrong with it, and the message that it must get is written at the end of the line at fault. A new rule for recipes comes with such an example.
+
+## The pages of the tiny worlds
+
+The cook gives the same recipes the same pages on every machine. So `tests/cook/names` holds one line for each sort of page of both tiny worlds: how many there are, and a hash of them all. The one command cooks both worlds and compares. GitHub does so once more on another sort of processor.
+
+Where you change a recipe of a tiny world, or the cook, on purpose, make these files again and look at which lines differ:
+
+```
+npx vitest run tests/cook/worlds.test.ts -u --testTimeout=60000 --hookTimeout=60000
+```
+
+A line that you did not mean to change is a fault. If only the other processor differs, the cook has used a sum that machines round in their own way. `contract/angles.ts` says which do not.

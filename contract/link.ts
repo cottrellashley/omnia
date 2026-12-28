@@ -6,7 +6,8 @@ import { type View, view } from './view.ts';
  *
  * Each number is written in the fewest digits that give the very same number back.
  */
-export function linkOf({ release, chosen, pin, angles, away, width, date, layers, marks }: View): string {
+export function linkOf(view: View): string {
+  const { release, chosen, pin, angles, away, kept, width, date, layers, marks } = view;
   const words: [field: string, word: string | undefined][] = [
     ['release', release],
     ['chosen', chosen],
@@ -17,6 +18,7 @@ export function linkOf({ release, chosen, pin, angles, away, width, date, layers
     ['ground', angles.ground && inWords(angles.ground)],
     ['sample', angles.sample && inWords(angles.sample)],
     ['away', away && inWords([away.since, ...away.by, away.turned])],
+    ['kept', kept && `${inWords([kept.since])}@${kept.thing}`],
     ['width', inWords([width])],
     ['date', inWords([date.day, date.nanoseconds])],
     ...layers.map((layer): [string, string] => ['layer', layer]),
@@ -42,18 +44,20 @@ export function readLink(link: string): Reading<View> {
   const isAway = turned !== undefined && further.length === 0;
   const [day, nanoseconds, ...more] = numbers('date') ?? [];
   const isDate = nanoseconds !== undefined && more.length === 0;
+  const kept = word('kept');
   const reading = read(view, {
     release: word('release'),
     chosen: word('chosen'),
     pin: { follows: word('follows'), rides: word('plate'), substance: word('substance') },
     angles: { stars: numbers('stars'), ground: numbers('ground'), sample: numbers('sample') },
     away: isAway ? { since, by: [right, up, nearer], turned } : word('away'),
+    kept: kept === undefined ? undefined : keptIn(kept),
     width: numberIn(word('width')),
     date: isDate ? { day, nanoseconds } : word('date'),
     layers: words.getAll('layer'),
     marks: words.getAll('mark').map((mark) => {
-      const [style, ...thing] = mark.split('@');
-      return { thing: thing.join('@'), style };
+      const { thing, before: style } = atThing(mark);
+      return { thing, style };
     }),
   });
   if (twice.size === 0) return reading;
@@ -62,6 +66,17 @@ export function readLink(link: string): Reading<View> {
       return { path: [field], said: `"${field}" is given twice here. Keep one of the two.` };
     }),
   };
+}
+
+function keptIn(word: string) {
+  const { thing, before: since } = atThing(word);
+  return { thing, since: numberIn(since) };
+}
+
+/** A word that ends in "@" and the id of a thing, with what stands before that. */
+function atThing(word: string): { readonly thing: string; readonly before: string | undefined } {
+  const [before, ...thing] = word.split('@');
+  return { thing: thing.join('@'), before };
 }
 
 /** Numbers with a comma between them. A plus sign would mean a space in an address, and a number does without one. */

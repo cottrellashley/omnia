@@ -20,7 +20,7 @@ export interface Wanted<T extends Tile> {
 }
 
 /** How far apart the pictures lie that are looked at, in ms. What is out of the picture that soon is not worth asking for. */
-const STEP = 150;
+export const STEP = 150;
 
 /** How many levels coarser than its picture a tile can be and still be true, stretched as far as the limit allows. */
 const STILL_TRUE = Math.log2(limits.pictures.stretch.upToTimes);
@@ -40,8 +40,9 @@ export function* nextTiles<T extends Tile>(
   // Before all else no place may be without a tile that is still true.
   yield* missing(soon, STILL_TRUE, STEP);
   yield* missing(later, STILL_TRUE, 2 * STEP);
-  // Then the picture itself, as far as a step later still shows it.
+  // Then the picture itself, as far as a step later still shows it, and the tiles right over it that it is mixed with.
   yield* missing(soon, finer(soon, now), 0);
+  yield* missing(soon, finer(soon, now) + 1, 0);
   // Then what lies round it, for a drag and for the way out.
   yield* missing(ahead.wider(2), 1, 0);
   for (const times of [4, 8, 16]) yield* missing(ahead.wider(times), STILL_TRUE, 0);

@@ -1,10 +1,14 @@
 import { describe, expect, test } from 'vitest';
 import type { Id } from '../../contract/names.ts';
 import { faultsOnWay, openedIn } from '../../contract/opened.ts';
+import type { Outside } from '../../contract/outside.ts';
 import type { Fault } from '../../contract/reading.ts';
 import type { View } from '../../contract/view.ts';
+import type { World } from '../../contract/world.ts';
+import { blockOf } from '../../cook/block.ts';
+import { thingEntry } from '../../cook/directory/things.ts';
+import { outsideOf } from '../../cook/outside/outside.ts';
 import { dateIn, inOne } from '../oracles/time.ts';
-import { wayTo } from '../worlds/way.ts';
 import { filesOf, tinyWorld, WORLDS, worldIn } from '../worlds/worlds.ts';
 
 describe.for(WORLDS)('tiny world %s', (name) => {
@@ -61,6 +65,24 @@ test.for([
     { away: { since: 1e300, by: [0, 0, 0], turned: 0 } },
     ['away', 'since'],
     OFF_THE_RULER,
+  ],
+  [
+    'with something in detail since a click that was made nowhere',
+    { kept: { thing: 'block:one/moon', since: 1e-300 } },
+    ['kept', 'since'],
+    OFF_THE_RULER,
+  ],
+  [
+    'with a layer that no map has',
+    { layers: ['borders', 'votes'] },
+    ['layers', 'votes'],
+    'No map has a layer "votes" that is shown only when asked. Correct the name, or leave it out.',
+  ],
+  [
+    'with a layer that is always shown',
+    { layers: ['land'] },
+    ['layers', 'land'],
+    'No map has a layer "land" that is shown only when asked. Correct the name, or leave it out.',
   ],
 ] as [what: string, rest: Partial<View>, path: Fault['path'], said: string][])(
   'a view %s does not open',
@@ -134,3 +156,10 @@ of: block:two/παν
 phases: [{ radius: 1e20, look: rock, material: rock }]
 evidence: [{ source: block:two/made-up, sure: made up }]
 `;
+
+/** The outside of each thing on the way to another, as the cook writes it. There is none where there is no such thing. */
+function wayTo(world: World, id: Id): readonly Outside[] {
+  const block = blockOf(world);
+  if (!block.things.includes(id)) return [];
+  return thingEntry(block, id, (id) => outsideOf(block, id)).way;
+}

@@ -1,0 +1,91 @@
+import { type TileEntry, type TileKey, tilesByKey } from '../../contract/directory.ts';
+import { acrossGrid, distanceOf } from '../../contract/grids.ts';
+import type { Id } from '../../contract/names.ts';
+import type { Cut } from '../../contract/outside.ts';
+import { type Content, contentIn, unpacked } from '../../contract/page-file.ts';
+import { type PageLink, type PageName, tileOver } from '../../contract/pages.ts';
+import type { ExactDate } from '../../contract/time/dates.ts';
+import { notchAt, shareGone } from '../../contract/time/notches.ts';
+import type { Directory } from '../../cook/directory/reader.ts';
+import type { Shelf } from '../../cook/shelf.ts';
+import { fileOf } from './cooked.ts';
+
+/*
+ * Reads a cooked world as the engine will: by the contract alone. It knows nothing of how the cook works, so what it
+ * finds can be held against the recipes.
+ */
+
+/** Opens a page of content, and proves that it is the one that bears this name. */
+export async function opened(shelf: Shelf, name: PageName): Promise<Content> {
+  const { value: page, fault } = await unpacked(fileOf(shelf, name));
+  const { value: content, fault: other } = page ? await contentIn(name, page) : { fault };
+  if (content) return content;
+  throw new Error(other);
+}
+
+/** Finds what the directory says of a tile. Where no page speaks of it, what stands of the tile over it holds for it. */
+export async function entryOf(
+  directory: Directory,
+  map: { readonly of: Id; readonly name: string },
+  key: TileKey,
+): Promise<TileEntry> {
+  const { of, name: part } = map;
+  const { value: entries } = await directory.read({ holds: 'tiles', of, part, tile: tileOver(key.tile) });
+  const entry = entries && tilesByKey(entries)(key);
+  if (entry) return entry;
+  const { face, level, x, y } = key.tile;
+  // A page that is there tells every layer of each of its tiles, and each face has one.
+  if (entries || level === 0) throw new Error(`The directory says nothing of ${JSON.stringify(key)}.`);
+  return entryOf(directory, map, { ...key, tile: { face, level: level - 1, x: x >> 1, y: y >> 1 } });
+}
+
+/** What some cuts show at a date: one grid, or two and how far the first has gone over into the second. */
+export interface Shown<Grid> {
+  readonly cut: Cut<Grid>;
+  readonly next?: Cut<Grid>;
+  readonly share: number;
+}
+
+export function shownAt<Grid>(cuts: readonly Cut<Grid>[], date: ExactDate): Shown<Grid> {
+  const at = notchAt(
+    cuts.map(({ from }) => from),
+    date,
+  );
+  const [cut, next] = [cuts[at], cuts[at + 1]];
+  if (!cut) throw new Error('Nothing serves this date yet.');
+  return cut.blends && next ? { cut, next, share: shareGone(cut.from, next.from, date) } : { cut, share: 0 };
+}
+
+/** Reads the distances of what is shown, in pixels, each by its place in the grid. The grids have to be at hand. */
+export function distanceAt<Grid>(
+  { cut, next, share }: Shown<Grid>,
+  gridOf: (cut: Grid) => Uint8Array,
+): (place: number) => number {
+  const readerOf = (cut: Cut<Grid>) => {
+    if ('whole' in cut) return () => distanceOf(255);
+    if ('nothing' in cut) return () => distanceOf(0);
+    const grid = gridOf(cut);
+    return (place: number) => distanceOf(grid[place] as number);
+  };
+  const [first, second] = [readerOf(cut), next && readerOf(next)];
+  return (place) => (second ? (1 - share) * first(place) + share * second(place) : first(place));
+}
+
+/** Every grid that some cuts name, opened. */
+export async function gridsOf(
+  shelf: Shelf,
+  { cut, next }: Shown<PageLink>,
+): Promise<(link: PageLink) => Uint8Array> {
+  const grids = new Map<PageName, Uint8Array>();
+  for (const one of [cut, next]) {
+    if (!one || !('page' in one)) continue;
+    const content = await opened(shelf, one.page);
+    if (!('grid' in content)) throw new Error(`Page ${one.page} holds no grid.`);
+    grids.set(one.page, content.grid);
+  }
+  return ({ page }) => grids.get(page) as Uint8Array;
+}
+
+export function placeIn(pixels: number, column: number, row: number): number {
+  return row * acrossGrid(pixels) + column;
+}

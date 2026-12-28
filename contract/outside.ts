@@ -1,6 +1,9 @@
-import type { PageLink } from './pages.ts';
-import type { MapLayer, MapOnGlobe, Phase, Track } from './parts.ts';
+import type { Origin } from './descent.ts';
+import type { PageName } from './pages.ts';
+import type { Body, MapLayer, MapOnGlobe, Track } from './parts.ts';
+import type { Carrier, Pair } from './places.ts';
 import type { Thing } from './things.ts';
+import type { ExactDate } from './time/dates.ts';
 import type { Life } from './time/life.ts';
 
 /**
@@ -13,19 +16,91 @@ export interface Outside
     Thing,
     'id' | 'names' | 'life' | 'parent' | 'place' | 'frame' | 'material' | 'becomes' | 'rank'
   > {
+  /** What it came from, which stands in for it before its start. */
+  readonly cameFrom?: readonly Origin[];
   /** The ball that it is, and what the ball goes through. What is no body, such as a system or a town, has none. */
-  readonly phases: readonly Phase[];
+  readonly body?: Pick<Body, 'life' | 'fastLook' | 'phases'>;
   /** Where it has no ball: how far from its middle everything in it lies at most, in metres. */
   readonly reach?: number;
   /** How the line of its orbit is drawn, and when. */
-  readonly track?: { readonly look: Track['look']; readonly life?: Life };
+  readonly track?: Pick<Track, 'look'> & { readonly life?: Life; readonly fastLook?: string };
   /** The maps on its ground. */
   readonly maps: readonly MapOutside[];
-  /** The page with the outsides of all that lies directly in it, where anything does. */
-  readonly inside?: PageLink;
+  /**
+   * The page with the outsides of all that lies directly in it, where anything does. Its size is not given, because an
+   * outside is itself in a page that is named by what it holds, and two machines may pack one page to two sizes. It is
+   * never more than the limit for the first page of a thing just chosen.
+   */
+  readonly inside?: PageName;
 }
 
-/** What has to be known of a map to find its tiles. The outlines themselves are in the tiles. */
-export interface MapOutside extends Pick<MapOnGlobe, 'name' | 'detail' | 'life' | 'plates'> {
-  readonly layers: readonly Omit<MapLayer, 'keys'>[];
+/** What has to be known of a map to find its tiles, and to find the plate that lies under a place. */
+export interface MapOutside extends Pick<MapOnGlobe, 'name' | 'detail' | 'life' | 'fastLook' | 'plates'> {
+  /** The finest level of its tiles. Nothing in the map is smaller than what that level shows. */
+  readonly finest: number;
+  readonly layers: readonly LayerOutside[];
+  /**
+   * The page with the outlines, whole, of its layers that move and are always shown. A map without such a layer has none,
+   * and no plate of it carries the place under the eye.
+   */
+  readonly outlines?: PageName;
+}
+
+export interface LayerOutside extends Omit<MapLayer, 'keys'> {
+  /** What carries anything in it. Each of them has tiles of its own, and nothing else has any. */
+  readonly carriers: readonly CarrierOutside[];
+}
+
+/** All that one plate carries in a layer, or all in it that lies on no plate. */
+export interface CarrierOutside {
+  /** The plate by its name, or `none`. */
+  readonly plate: Carrier;
+  /**
+   * A circle that all of its outlines keep within, on every date, as the globe lies when the plate has turned by 0. So
+   * no tile has to be asked for that lies outside of it, but for the edge: a tile also tells how far off an outline is
+   * on the ground beside it, up to 16 of its pixels. Left out, the outlines reach round half of the globe or more.
+   */
+  readonly circle?: Circle;
+}
+
+/** Everything on a globe that lies so many degrees from a middle, or less. */
+export interface Circle {
+  readonly middle: Pair;
+  readonly degrees: number;
+}
+
+/** A child as the page of its parent holds it: its outside, and the coarse looks of its maps. */
+export interface Child {
+  readonly outside: Outside;
+  readonly looks: readonly LookEntry[];
+}
+
+/**
+ * The coarse look of one face of a map, in one layer. It is a grid of distances as a tile is, over a whole face, and
+ * `LOOK_PIXELS` across. So a thing that was only just chosen has a true picture until its tiles have come.
+ */
+export interface LookEntry {
+  readonly map: string;
+  readonly layer: string;
+  readonly plate?: string;
+  readonly face: number;
+  /** In order of date. A cut that names a grid gives its place among the grids of the page, counted from 0. */
+  readonly cuts: readonly Cut<{ readonly grid: number }>[];
+  /** The first instant that nothing here serves. */
+  readonly end: ExactDate;
+}
+
+/**
+ * What a piece of a layer shows from a date on: the grid that is named, or no grid, where an outline covers the whole
+ * piece or nothing of the layer is in it. Such a piece reads as a grid with 255 or with 0 in every place.
+ */
+export type Cut<Grid> = CutStart & (Grid | { readonly whole: true } | { readonly nothing: true });
+
+export interface CutStart {
+  readonly from: ExactDate;
+  /**
+   * A cut holds until the next one. Where it blends, it goes over into what the next one shows instead, by the share
+   * that the date has gone of the way there.
+   */
+  readonly blends?: true;
 }

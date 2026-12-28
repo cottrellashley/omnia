@@ -17,3 +17,24 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run verify
+      # Keeps each photograph that differs from its last picture, with the two side by side, on the page of the run.
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: altered-photographs
+          path: tests/photographs/altered
+          if-no-files-found: ignore
+
+  # The cook gives its pages the same names on every machine. This is another sort of processor than the one above, and
+  # both are held against the names in tests/cook/names.
+  cook-elsewhere:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run tests/contract tests/cook --testTimeout=60000 --hookTimeout=60000

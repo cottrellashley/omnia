@@ -33,11 +33,12 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 
 | Word | Means |
 |---|---|
-| A view | The whole state of where a person is: the release, what is chosen, what the pin follows, the angles, what a click or a drag left over, the width, the date, the pace, the layers and the marks |
+| A view | The whole state of where a person is: the release, what is chosen, what the pin follows, the angles, what a click or a drag left over, what a click has kept, the width, the date, the pace, the layers and the marks |
 | Chosen | The one thing the view is about. A click chooses |
 | The pin | Where the chosen thing is at the date, or the place on its ground that the view has taken up |
 | The middle of the picture | The place that the eye looks at. On the way in it goes from the middle of what lies round the chosen thing to the pin |
 | What a click or a drag leaves over | How the picture still differs from the one that the view is on its way to. A click moves nothing, so all of it is left at first. It wears off as the width changes |
+| Kept | Said of what was chosen before a click. It stays in detail for a while, so that nothing goes at once. It wears off as the width changes |
 | Let go | Said of a chosen thing on the ground that a drag takes out of the picture. Its body is chosen from then on |
 | In front | Nearer to the eye than the pin. A body in front goes clear on the way in |
 | The backdrop | The stars behind a body, drawn by their directions and not at their places |
@@ -73,11 +74,16 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | Word | Means |
 |---|---|
 | The cook | The program that turns recipes into pages, before anyone visits |
+| The crew | The threads in which the cook does its long steps. One of them is a hand |
+| The shelf | Where the cook lays its pages, each under its name |
+| The record of dependencies | What the cook notes of every page: which pieces of the recipes it rests on. The next cook makes only what has changed |
+| The proof of cover | What shows, from the directory alone, that every thing has something to show at every date and every width |
 | A page | One unit of prepared data that can be fetched and unpacked alone. A page of content is named by the hash of what it holds, and a page of the directory by the hash of its address |
 | An address | What a page of the directory speaks of: the release, and a thing, some tiles or a piece of an index in it |
 | A notch | One of the dates that a page speaks of, in order. What the page holds names a date by the count of its notch |
 | A pack | A file that holds many pages, read by byte range. Not used in milestone 1 |
 | The directory | What says where every page is |
+| An index | A list in the directory that goes by dates, or by letters. It lies in pieces, and the first of them holds what ranks highest |
 | The brain | The part that turns a view into a plan. It runs with no graphics chip |
 | A plan | What to draw for one picture, as a value that can be saved and drawn again |
 | The loader | The part that fetches pages, checks them, and fills the room |
@@ -96,11 +102,15 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A pass | One step of work on the chip, with a name and a timer |
 | A level | One step of fineness in the tiles of a surface, or in time |
 | A tile | One square piece of a surface at one level |
+| A grid | Numbers in rows, one for each pixel of a tile. Each says how far the pixel lies from the nearest outline |
+| A cut | A date from which another page serves a tile, or none has to |
 | A brick | A small cube of a cloud, held on the chip. A pile of bricks is the one block on the chip that holds them all |
 | A key | The state of something at one date, between which the chip blends |
 | A band | A range of levels over which the drawing of a place stays the same drawing |
 | A crossing | A change of what draws the centre: in scale, into a thing inside another, or in time, when the date changes what a thing is drawn from |
 | The outside | What a parent holds of a child: its mark, track, size, light and a coarse look |
+| A coarse look | A small grid for each side of the globe of a child, at each of its keys |
+| A stand-in | What a view shows while the chosen thing is not there |
 | A mark | The small sign of a thing that is too far away, or passed too fast, to be drawn in full. Also a ring of light round a thing that the page asked to have marked |
 | The look | The inked, lit and toned style of every picture |
 | A stroke | One inked line of the look. It belongs to a thing |
@@ -128,6 +138,8 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | The contract | The few shared words that every part of the code uses, with their checks |
 | An oracle | A slow and obviously right version of a decision, which the fast version is tested against |
 | A photograph | A picture of a listed view, compared with its last approved picture |
+| The last picture | The picture of a listed view that was approved last. It is kept in the repository |
+| A stack | What draws a picture: the browser, the chip, the system and the sort of processor. Two stacks may round a colour differently, so each has last pictures of its own |
 | The rig | The page that measures speed on a real laptop and writes a file of numbers. The owner knows it as the measuring page |
 | A trial | One measurement by the rig, with a number that would mean "change the design" |
 | A file of numbers | What one run of the rig has read, and on which laptop, browser and engine |

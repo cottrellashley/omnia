@@ -32,7 +32,7 @@ In `cook/`, which uses only `contract`, `kit` and `limits`.
 - The same inputs give the same page names twice, and on two machines in the workflow.
 - Cook, change one recipe, cook again: the result equals a clean cook, and only the pages that the record of dependencies names have new names.
 - Give the cook another version, and cook again: every page is made anew, and the result equals a clean cook.
-- From the root, every page is reached in at most two requests one after another, and the root does not grow with the count of tiles.
+- From the root and the page of the chosen thing, every page is reached in at most two requests one after another, and the root does not grow with the count of tiles.
 - The first page of each thing that can be chosen is 128 KiB or less.
 - A map with one tile over the limit is refused, and the message names the tile and its heaviest layer.
 - At each level in time, and at every date of a layer, the directory names one page for a tile, or says that the layer covers it or shows nothing in it. The last level has one key.
@@ -56,4 +56,4 @@ In `cook/`, which uses only `contract`, `kit` and `limits`.
 
 ## Read first
 
-[design.md](../design.md): "The parts of the engine", "Crossings", "Into matter, and why the zoom never ends" for "always". Decision notes [D-0006](../decisions/0006-the-directory.md), [D-0022](../decisions/0022-notches-and-addresses.md), [D-0016](../decisions/0016-how-a-recipe-is-written.md), [D-0043](../decisions/0043-an-opened-link-fits-its-release.md), [D-0049](../decisions/0049-what-lies-on-a-plate-goes-with-it.md), [D-0052](../decisions/0052-the-build-goes-on.md) and [D-0060](../decisions/0060-small-pages-of-the-directory.md).
+[design.md](../design.md): "The parts of the engine", "Crossings", "Into matter, and why the zoom never ends" for "always". Decision notes [D-0006](../decisions/0006-the-directory.md), [D-0022](../decisions/0022-notches-and-addresses.md), [D-0016](../decisions/0016-how-a-recipe-is-written.md), [D-0043](../decisions/0043-an-opened-link-fits-its-release.md), [D-0049](../decisions/0049-what-lies-on-a-plate-goes-with-it.md), [D-0052](../decisions/0052-the-build-goes-on.md) and [D-0060](../decisions/0060-small-pages-of-the-directory.md). What this change settled stands in [D-0023](../decisions/0023-pages-and-grids-of-distances.md) and [D-0032](../decisions/0032-the-directory-cover-and-the-record.md).

@@ -1,7 +1,7 @@
 # D-0043: An opened link is held against its release
 
 - Date: 28 December 2026
-- Status: accepted, for version 0 of the contract. [D-0047](0047-a-drag-and-the-place-under-the-eye.md) took the date of a ride out of a view, and so out of the table below. One part is assumed until the owner confirms it: question 28 in [open-questions.md](../open-questions.md)
+- Status: accepted, for version 0 of the contract. [D-0047](0047-a-drag-and-the-place-under-the-eye.md) took the date of a ride out of a view, and so out of the table below. One part is assumed until the owner confirms it: question 28 in [open-questions.md](../open-questions.md). [D-0032](0032-the-directory-cover-and-the-record.md) settles the first two points under "What it gives up"
 - Decided by: the agent that searches for faults
 - Raised by: a search for faults in the merged plan, before the loader and the page were built. A link was read for its form alone, and whatever had the form of a view went on to the brain
 

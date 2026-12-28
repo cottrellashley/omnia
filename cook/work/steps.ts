@@ -1,0 +1,43 @@
+import type { Outline } from '../../contract/shapes.ts';
+import { stepsBetween } from '../globe/growth.ts';
+import { drawKey } from '../map/drawing.ts';
+import type { PageFile } from '../page.ts';
+
+/** Two keys of a layer that grows, and the pixels of the grids that show it on the way from one to the other. */
+export interface Growth {
+  readonly from: readonly Outline[];
+  readonly to: readonly Outline[];
+  /** How many pixels go a quarter of the way round the globe. */
+  readonly pixels: number;
+}
+
+/**
+ * The steps that take the cook its time. What a step gives follows from what it is given and from nothing else, so it
+ * can be done on any processor, in any order, and never again while the recipes that it rests on stay as they are.
+ */
+export const STEPS = {
+  'count keys': async ({ from, to, pixels }: Growth): Promise<Done<number>> => {
+    return { gave: stepsBetween(from, to, Math.PI / 2 / pixels), files: [] };
+  },
+  'draw a key': async (key: Parameters<typeof drawKey>[0]): Promise<Done<Drawn>> => {
+    const { drawn, files } = await drawKey(key);
+    return { gave: drawn, files };
+  },
+};
+
+type Drawn = Awaited<ReturnType<typeof drawKey>>['drawn'];
+
+/** What a step gives: an answer in plain data, and the files of the pages that it made. */
+export interface Done<Gave> {
+  readonly gave: Gave;
+  readonly files: readonly PageFile[];
+}
+
+export type StepName = keyof typeof STEPS;
+export type Given<Name extends StepName> = Parameters<(typeof STEPS)[Name]>[0];
+export type Gave<Name extends StepName> = Awaited<ReturnType<(typeof STEPS)[Name]>>['gave'];
+
+export function doStep<Name extends StepName>(name: Name, given: Given<Name>): Promise<Done<Gave<Name>>> {
+  const step = STEPS[name] as (given: Given<Name>) => Promise<Done<Gave<Name>>>;
+  return step(given);
+}

@@ -38,6 +38,14 @@ function* namedIn({ sources, things, happenings, parts, descents, journeys }: Re
       yield [held, ['layers', at, 'name'], `layer "${name}" of "${held.value.of}"`];
     }
   }
+  for (const held of parts) {
+    if (held.value.kind !== 'lines') continue;
+    for (const [at, line] of held.value.lines.entries()) {
+      if (!('track' in line)) continue;
+      const why = 'because a thing goes round on one orbit';
+      yield [held, ['lines', at, 'track'], `line for the orbit of "${line.track}"`, why];
+    }
+  }
   for (const held of happenings) {
     if (held.value.clock) yield [held, ['clock', 'name'], `clock "${held.value.clock.name}"`];
   }

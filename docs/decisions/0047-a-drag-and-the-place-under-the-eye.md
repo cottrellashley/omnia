@@ -1,7 +1,7 @@
 # D-0047: What a drag does, and what carries the place under the eye
 
 - Date: 28 December 2026
-- Status: accepted, for version 0 of the contract. It says how two sentences of [D-0002](0002-the-view.md) are kept: that a place rides its rock, and that a thing slid out of the picture is let go. It replaces the rule of [D-0044](0044-where-two-rules-of-a-view-meet.md) on the date of a ride, and adds to the drags of [D-0041](0041-the-middle-of-the-picture.md). One part is assumed until the owner confirms it: question 29 in [open-questions.md](../open-questions.md)
+- Status: accepted, for version 0 of the contract. It says how two sentences of [D-0002](0002-the-view.md) are kept: that a place rides its rock, and that a thing slid out of the picture is let go. It replaces the rule of [D-0044](0044-where-two-rules-of-a-view-meet.md) on the date of a ride, and adds to the drags of [D-0041](0041-the-middle-of-the-picture.md). One part is assumed until the owner confirms it: question 29 in [open-questions.md](../open-questions.md). [D-0023](0023-pages-and-grids-of-distances.md) says from which pages the plate under a place is read, and which of two plates counts there
 - Decided by: the agent that searches for faults
 - Raised by: a search for faults in the merged plan, before the brain and the actions were built. The design says that a place stays under the eye, that a clicked thing keeps its place, and that a drag turns the globe. The oracles did none of the three
 
@@ -11,7 +11,7 @@
 
 **As the date starts to move, the pin takes up the place under the eye, with the plate that carries it.** From then on that place stays under the eye. This holds where the ground is in front, the chosen thing is there itself, and it does not lie on that ground.
 
-- The plate is that of the highest layer that moves, is always shown, and has an outline at that place on that date. Of two outlines in one layer, the first counts.
+- The plate is that of the highest layer that moves, is always shown, and has an outline at that place on that date. Of two plates in one layer, the one that the layer names first counts.
 - Where there is none, the place keeps its longitude and latitude.
 - It is taken up once: as the date starts to move, or at the instant at which the date brings the ground in front.
 - A click, a drag, and a zoom over the join let go of it. The pin then follows the chosen thing again, and takes up the next place when the date next moves.

@@ -1,0 +1,161 @@
+import { type Checked, shown } from './checked.ts';
+import type { AddressOf, Entries } from './directory.ts';
+import { gridsIn, LOOK_PIXELS } from './grids.ts';
+import type { LayerOutlines } from './outlines.ts';
+import type { Child } from './outside.ts';
+import {
+  type ContentHeader,
+  contentHeader,
+  directoryHeader,
+  hashOf,
+  nameAt,
+  type OutlinesHeader,
+  type OutsidesHeader,
+  type PageName,
+  type TileHeader,
+} from './pages.ts';
+import { type Reader, read } from './reading.ts';
+import { TILE_PIXELS } from './tiles.ts';
+
+/*
+ * A page in its file.
+ *
+ * | How much | What |
+ * |---|---|
+ * | 4 bytes | How many bytes the head takes, the lowest byte first |
+ * | the head | What the page is, in JSON |
+ * | 4 bytes | How many bytes the list takes |
+ * | the list | The entries, as a list in JSON. A tile has none |
+ * | the rest | The grids of distances, one after another. Only tiles and outsides have any |
+ *
+ * The first two never change, in any version of the contract, because the head is where a page says which version it is.
+ *
+ * A file is packed with deflate, with nothing round it. The name of a page of content is the hash of its bytes as they
+ * are before they are packed, so two programs that pack in two ways still give a page one name.
+ */
+
+/** A page of content, opened. */
+export type Content =
+  | { readonly header: TileHeader; readonly grid: Uint8Array<ArrayBuffer> }
+  | {
+      readonly header: OutsidesHeader;
+      readonly children: readonly Child[];
+      readonly grids: readonly Uint8Array<ArrayBuffer>[];
+    }
+  | { readonly header: OutlinesHeader; readonly layers: readonly LayerOutlines[] };
+
+/** Lays out a page. The grids are written as `asDifferences` gives them. */
+export function layOut(
+  head: object,
+  entries: readonly unknown[],
+  grids: readonly Uint8Array[] = [],
+): Uint8Array<ArrayBuffer> {
+  return joined([sized(head), listOf(entries), ...grids]);
+}
+
+/** The list of a page with the grids after it, which is what the hash in the head of a directory page is made from. */
+export function listOf(entries: readonly unknown[]): Uint8Array<ArrayBuffer> {
+  return sized(entries);
+}
+
+/** Something in JSON, after the count of the bytes that it takes. */
+function sized(value: unknown): Uint8Array<ArrayBuffer> {
+  const written = new TextEncoder().encode(JSON.stringify(value));
+  const size = new Uint8Array(4);
+  new DataView(size.buffer).setUint32(0, written.length, true);
+  return joined([size, written]);
+}
+
+function joined(pieces: readonly Uint8Array[]): Uint8Array<ArrayBuffer> {
+  const whole = new Uint8Array(pieces.reduce((sum, { length }) => sum + length, 0));
+  let at = 0;
+  for (const piece of pieces) {
+    whole.set(piece, at);
+    at += piece.length;
+  }
+  return whole;
+}
+
+/** Unpacks a file as it came over the line. */
+export async function unpacked(file: Uint8Array<ArrayBuffer>): Promise<Checked<Uint8Array<ArrayBuffer>>> {
+  try {
+    const stream = new Blob([file]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return { value: new Uint8Array(await new Response(stream).arrayBuffer()) };
+  } catch {
+    return {
+      fault: `These ${file.length} bytes are no packed page, or a piece of one is missing. Ask again.`,
+    };
+  }
+}
+
+/** Reads a page of content, once it has been unpacked, and proves that it is the one that bears this name. */
+export async function contentIn(name: PageName, page: Uint8Array<ArrayBuffer>): Promise<Checked<Content>> {
+  const hash = await hashOf(page);
+  if (hash !== name) return { fault: `This is not page ${name}. What it holds has the hash ${hash}.` };
+  const { value: opened, fault } = open<ContentHeader>(contentHeader, page);
+  if (!opened) return { fault };
+  const { header, list, rest } = opened;
+  if (header.holds === 'tile') {
+    const { value: grids, fault } = gridsIn(rest, 1, TILE_PIXELS);
+    return grids ? { value: { header, grid: grids[0] as Uint8Array<ArrayBuffer> } } : { fault };
+  }
+  // The hash says that these are the bytes that the cook wrote, and the cook writes no other form in this version.
+  const entries: unknown = JSON.parse(textOf(list));
+  if (header.holds === 'outlines') return { value: { header, layers: entries as readonly LayerOutlines[] } };
+  const { value: grids, fault: ofGrids } = gridsIn(rest, header.grids, LOOK_PIXELS);
+  return grids ? { value: { header, children: entries as readonly Child[], grids } } : { fault: ofGrids };
+}
+
+/** Reads a page of the directory, once it has been unpacked, and proves that it lies at this address and is whole. */
+export async function directoryIn<Sort extends keyof Entries>(
+  address: AddressOf<Sort>,
+  page: Uint8Array<ArrayBuffer>,
+): Promise<Checked<readonly Entries[Sort][]>> {
+  const { value: opened, fault } = open(directoryHeader, page);
+  if (!opened) return { fault };
+  const { header, after, list } = opened;
+  if ((await nameAt(header.address)) !== (await nameAt(address))) {
+    return { fault: `This page speaks of ${shown(header.address)}, and ${shown(address)} was asked for.` };
+  }
+  if ((await hashOf(after)) !== header.hash) {
+    return { fault: `The page of the directory for ${shown(address)} was cut short, or changed. Ask again.` };
+  }
+  // The hash says that this is the list that the cook wrote, and the cook writes no other form in this version.
+  return { value: JSON.parse(textOf(list)) as readonly Entries[Sort][] };
+}
+
+interface Opened<Header> {
+  readonly header: Header;
+  /** All that follows the head, and the list and the rest in it. */
+  readonly after: Uint8Array<ArrayBuffer>;
+  readonly list: Uint8Array<ArrayBuffer>;
+  readonly rest: Uint8Array<ArrayBuffer>;
+}
+
+/** Reads the head of a page, and finds what follows it. */
+function open<Header>(reader: Reader<Header>, page: Uint8Array<ArrayBuffer>): Checked<Opened<Header>> {
+  const [head, after] = firstOf(page);
+  let given: unknown;
+  try {
+    given = JSON.parse(textOf(head));
+  } catch {
+    return { fault: 'This is no page. A page begins with a head that says what it holds.' };
+  }
+  const { value: header, faults } = read(reader, given);
+  if (faults) return { fault: `The head of this page is wrong. ${faults.map(({ said }) => said).join(' ')}` };
+  const [list, rest] = firstOf(after);
+  return { value: { header, after, list, rest } };
+}
+
+/** The first piece of some bytes, which says how long it is, and what follows it. Neither copies anything. */
+function firstOf(
+  bytes: Uint8Array<ArrayBuffer>,
+): [first: Uint8Array<ArrayBuffer>, rest: Uint8Array<ArrayBuffer>] {
+  if (bytes.length < 4) return [bytes.subarray(0, 0), bytes.subarray(0, 0)];
+  const size = new DataView(bytes.buffer, bytes.byteOffset).getUint32(0, true);
+  return [bytes.subarray(4, 4 + size), bytes.subarray(4 + size)];
+}
+
+function textOf(bytes: Uint8Array): string {
+  return new TextDecoder().decode(bytes);
+}

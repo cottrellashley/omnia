@@ -24,15 +24,19 @@ const DEGREE = Math.PI / 180;
 test('on the way in, the middle and the top go evenly from the first stop to the second', () => {
   const [star, planet] = [viewOf('star', 200), viewOf('planet', 50)];
   const way = wayBetween(HAND, star, planet);
-  // Someone who zooms out from the planet to 200 m has it a quarter of the picture from the middle, and turned by an
-  // eighth. In the picture of the star it lies half the picture from the middle. So a quarter and an eighth are to go.
+  // Someone who zooms out from the planet to 200 m has it a quarter of the picture from the middle. The top has then gone
+  // one of its seven doublings, which is 19 parts in 343 of a quarter turn. In the picture of the star the planet lies
+  // half the picture from the middle, and nothing has turned. So a quarter and those 19 parts are to go.
+  const part = 90 / 343;
   const half = way(1 / 2);
   expect(half).toEqual(
-    near({ ...viewOf('planet', 100), away: { since: 100, by: [0.125, 0, 0], turned: -22.5 } }),
+    near({ ...viewOf('planet', 100), away: { since: 100, by: [0.125, 0, 0], turned: (-19 / 2) * part } }),
   );
   const picture = pictureOf(HAND, half);
   expect(seenAt(picture, 100, middleOf(HAND, 'block:hand/planet', half.date))).toEqual(near([0.125, 0, 0]));
-  expect(picture.eye[1].map(toNumber)).toEqual(near([Math.cos(22.5 * DEGREE), 0, Math.sin(22.5 * DEGREE)]));
+  // At 100 m the top has gone two of the seven doublings, which is 68 parts.
+  const turned = (68 - 19 / 2) * part * DEGREE;
+  expect(picture.eye[1].map(toNumber)).toEqual(near([Math.sin(turned), 0, Math.cos(turned)]));
   // Each stop is seen as it is, and the way back is the same way.
   expect([way(0), way(1)]).toEqual([star, planet]);
   const back = wayBetween(HAND, planet, star);
@@ -55,7 +59,7 @@ test('where the ground comes in front, the picture stays as it is', () => {
   expect(far.angles.stars).toEqual(near([40 - 130 * outAt(8), 20 - 20 * outAt(8)]));
   const close = way(1 - outAt(1));
   expect(frameOf(HAND, close)).toBe('ground');
-  expectOver(close, [40 - (130 * outAt(1)) / 4.5, 20 - (20 * outAt(1)) / 4.5]);
+  expectOver(close, [40 - (130 * outAt(1)) / 2.25, 20 - (20 * outAt(1)) / 2.25]);
 });
 
 test('where a thing begins on the way, the picture stays as it is and then goes to the thing', () => {

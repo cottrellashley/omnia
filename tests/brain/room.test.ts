@@ -1,0 +1,122 @@
+import { describe, expect, test } from 'vitest';
+import { planOf } from '../../engine/brain/plan.ts';
+import { tableOf } from '../../engine/brain/room.ts';
+import type { Known } from '../../engine/plan/known.ts';
+import { isSettled, type Plan } from '../../engine/plan/plan.ts';
+import type { Table } from '../../engine/plan/room.ts';
+import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
+import { blockOf, finelyMapped, knownIn } from './known.ts';
+import { chances, lotsOf, WINDOW } from './views.ts';
+
+/** The same table, slow and with nothing clever in it: a row of slots, each with its page and when that was in use last. */
+function slowTableOf(count: number): Table {
+  const slots: { page: string; used: number }[] = [];
+  let now = 0;
+  let started = 0;
+  const tick = () => {
+    now += 1;
+    return now;
+  };
+  const at = (page: string) => slots.findIndex((slot) => slot.page === page);
+  return {
+    slotOf: (page) => (at(page) < 0 ? undefined : at(page)),
+    start(restsOn) {
+      started = tick();
+      for (const page of restsOn) {
+        const slot = slots[at(page)];
+        if (slot) slot.used = tick();
+      }
+    },
+    letIn(page) {
+      const oldest = slots.findIndex(({ used }) => used === Math.min(...slots.map((slot) => slot.used)));
+      const place = at(page) >= 0 ? at(page) : slots.length < count ? slots.length : oldest;
+      const slot = slots[place];
+      if (slot && slot.page !== page && slot.used > started) return undefined;
+      slots[place] = { page, used: tick() };
+      return place;
+    },
+  };
+}
+
+test('the table is never fuller than its room, and the oldest page goes out first', () => {
+  const lot = chances(141n);
+  const count = { in: 0, out: 0, refused: 0 };
+  for (let round = 0; round < 300; round += 1) {
+    const room = lot.whole(1, 12);
+    const [table, slow, again] = [tableOf(room), slowTableOf(room), tableOf(room)];
+    const pages = Array.from({ length: lot.whole(1, 20) }, (_, at) => `page ${at}`);
+    const held = () => pages.filter((page) => table.slotOf(page) !== undefined);
+    let restsOn: string[] = [];
+    for (let step = 0; step < 60; step += 1) {
+      if (lot.isSo(5)) {
+        // A picture rests on pages that are held, and may name one that is not.
+        restsOn = held().filter(() => lot.isSo());
+        for (const one of [table, slow, again]) one.start(lot.isSo(4) ? [...restsOn, 'no page'] : restsOn);
+      }
+      const page = lot.oneOf(pages);
+      const [before, had] = [held(), table.slotOf(page)];
+      const slot = table.letIn(page);
+      expect(slot).toBe(slow.letIn(page));
+      // The same questions get the same answers.
+      expect(slot).toBe(again.letIn(page));
+      const after = held();
+      for (const one of pages) expect(table.slotOf(one)).toBe(slow.slotOf(one));
+      const slots = after.map((one) => table.slotOf(one) ?? -1);
+      expect(new Set(slots).size).toBe(after.length);
+      expect(slots.every((at) => at >= 0 && at < room)).toBe(true);
+      // Nothing that the picture rests on has gone.
+      expect(after).toEqual(expect.arrayContaining(restsOn));
+      if (slot === undefined) count.refused += 1;
+      else if (had === undefined) count[before.every((one) => after.includes(one)) ? 'in' : 'out'] += 1;
+    }
+  }
+  expect(Math.min(...Object.values(count))).toBeGreaterThan(500);
+});
+
+describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
+  const world = finelyMapped(tinyWorld(name));
+  const whole = knownIn(blockOf(world));
+
+  test('while a view stands still, its picture only ever gets finer, however small the room is', () => {
+    const lots = lotsOf(world, 142n);
+    const count = { settled: 0, 'without room': 0, coarser: 0 };
+    for (let round = 0; round < 60; round += 1) {
+      const table = tableOf(lots.whole(10, 150));
+      const known: Known = { ...whole, isHeld: (page) => table.slotOf(page) !== undefined };
+      const first = lots.viewOfGround();
+      // The second view finds the room full of what the first one asked for, and the third finds what is left of that.
+      const second = { ...first, width: first.width * 2 ** lots.between(-4, 4) };
+      for (const view of [first, second, first]) {
+        const words = JSON.stringify(view);
+        let last = planOf(known, view, WINDOW);
+        for (let picture = 0; picture < 40 && !isSettled(last); picture += 1) {
+          table.start(last.restsOn.pages);
+          // Some tiles come before the next picture, in any order, and with them one that nobody asks for any more.
+          for (const need of last.needs) if ('tile' in need && lots.isSo(4)) table.letIn(need.tile);
+          table.letIn(`an old page ${lots.whole(0, 50)}`);
+          const plan = planOf(known, view, WINDOW);
+          expectNoCoarser(last, plan, words);
+          count.coarser += levelsOf(plan).filter(({ of, level }) => level >= 0 && level < of).length;
+          last = plan;
+        }
+        count[isSettled(last) ? 'settled' : 'without room'] += 1;
+      }
+    }
+    expect(Math.min(...Object.values(count))).toBeGreaterThan(10);
+  });
+});
+
+/** Of each tile of a picture: its own level, and that of what is drawn there. That is -1 where nothing is. */
+function levelsOf({ globes }: Plan): { readonly of: number; readonly level: number }[] {
+  return globes.flatMap(({ layers }) => {
+    return layers.flatMap(({ level, tiles }) => {
+      return tiles.map(({ shown, over }) => ({ of: level, level: shown ? (over?.level ?? level) : -1 }));
+    });
+  });
+}
+
+function expectNoCoarser(before: Plan, after: Plan, words: string): void {
+  const [last, next] = [levelsOf(before), levelsOf(after)];
+  expect(next.length, words).toBe(last.length);
+  for (const [at, { level }] of last.entries()) expect(next[at]?.level, words).toBeGreaterThanOrEqual(level);
+}

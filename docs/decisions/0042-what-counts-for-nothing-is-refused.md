@@ -1,7 +1,7 @@
 # D-0042: What counts for nothing in a recipe is refused
 
 - Date: 28 December 2026
-- Status: accepted, for version 0 of the contract. It adds to [D-0016](0016-how-a-recipe-is-written.md)
+- Status: accepted, for version 0 of the contract. It adds to [D-0016](0016-how-a-recipe-is-written.md). [D-0023](0023-pages-and-grids-of-distances.md) settles what lies inside an outline that crosses itself
 - Decided by: the agent that searches for faults
 - Raised by: a search for faults in the merged contract. Thousands of broken recipes were tried on it. None of them stopped the check, but fourteen sorts of slip passed with nothing said
 

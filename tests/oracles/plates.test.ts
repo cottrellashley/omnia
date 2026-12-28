@@ -86,6 +86,16 @@ test('a plate carries a place eastward about its pole, and back again', () => {
   expect(() => east(5, 'narrow')).toThrow('No map of "block:hand/ball" has a plate "narrow".');
 });
 
+test('right at a pole, a longitude says which way is up, and the plate carries that along', () => {
+  const at = (place: Pair, day: number, way: 'there' | 'back' = 'there') => {
+    return inDegrees(carried(HAND, BALL, side(place), 'wide', midnight(day), way));
+  };
+  // This plate turns about the pole itself, by ten degrees each day.
+  expect(at([30, 90], 5)).toEqual(near([80, 90]));
+  expect(at([80, 90], 5, 'back')).toEqual(near([30, 90]));
+  expect(at([30, -90], 5)).toEqual(near([80, -90]));
+});
+
 describe('the plate under a place', () => {
   test.for<[place: Pair, day: number, plate: string | undefined, why: string]>([
     [[0, 0], 0, 'wide', 'the ice above it carries nothing, and nobody asked for the border'],

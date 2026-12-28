@@ -114,6 +114,15 @@ export function ballAt(world: World, body: Id, date: ExactDate): Ball | undefine
   };
 }
 
+/** The ball that something is at a date. What is none is as good as the one on whose ground it lies, or in whose middle. */
+export function ballOf(world: World, id: Id, date: ExactDate): Ball | undefined {
+  const { place, parent } = thingIn(world, id);
+  const isInSpace = !placeOnGround(world, id);
+  const own = isInSpace ? ballAt(world, id, date) : undefined;
+  if (own || parent === undefined || (isInSpace && place)) return own;
+  return ballOf(world, parent, date);
+}
+
 function lightOf({ light }: Phase): Pick<Ball, 'light'> {
   return light ? { light } : {};
 }

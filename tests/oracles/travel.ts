@@ -4,8 +4,18 @@ import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Away, View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import { dated, instantsOf, released, seenFrom, showing, zoomed } from './moves.ts';
-import { aimOf, type Picture, pictureOf, seenAt, turnedLeft } from './picture.ts';
-import { frameOf, groundAxes, groundOf, joinOf, lookingFrom, noGround, sideFrom, starAxes } from './pin.ts';
+import { aimOf, type Picture, pictureOf, seenAt } from './picture.ts';
+import {
+  frameOf,
+  groundAxes,
+  groundOf,
+  joinOf,
+  lookingFrom,
+  noGround,
+  sideFrom,
+  starAxes,
+  turnedLeft,
+} from './pin.ts';
 import { exactly, precise, toNumber } from './precise.ts';
 import { inDegrees, shorterWay, side } from './sides.ts';
 import { dateIn, inOne } from './time.ts';
@@ -139,25 +149,28 @@ function setApart(world: World, view: View, toGo: ToGo, share: number): Picture 
     return precise(exactly((widths + left * (toGo.by[axis] ?? 0)) * view.width));
   });
   const aside = along(eye, [right ?? 0n, up ?? 0n, nearer ?? 0n]);
-  return { middle: subtract(middleFor(world, view, eye), aside), eye };
+  const { middle, high } = aimFor(world, view, eye);
+  return { middle: subtract(middle, aside), high, eye };
 }
 
 /** The side that a picture is seen from, how far it is turned against north at the top, and where the middle lies in it. */
 function stanceOf(world: World, view: View, picture: Picture): Apart {
   const from = sideFrom(axesOf(world, view), picture.eye);
   const [right, up] = lookingFrom(axesOf(world, view), from);
-  const [across = 0, high = 1] = [right, up].map((axis) => toNumber(dot(picture.eye[1], axis)));
+  const [across = 0, upright = 1] = [right, up].map((axis) => toNumber(dot(picture.eye[1], axis)));
+  const { middle, high } = aimFor(world, view, picture.eye);
   return {
     side: inDegrees(from),
-    turned: (Math.atan2(across, high) * 180) / Math.PI,
-    by: seenAt(picture, view.width, middleFor(world, view, picture.eye)),
+    turned: (Math.atan2(across, upright) * 180) / Math.PI,
+    // How near the two middles are to the eye is counted from as high over each of them.
+    by: seenAt({ ...picture, high: picture.high - high }, view.width, middle),
   };
 }
 
-/** The middle that a view is on its way to, for an eye on this side. Over a ground it is the place under that eye. */
-function middleFor(world: World, view: View, eye: Axes): Picture['middle'] {
+/** The picture that a view is on its way to, for an eye on this side. Over a ground its middle is the place under that eye. */
+function aimFor(world: World, view: View, eye: Axes): Picture {
   const away: Away = { since: view.width, by: [0, 0, 0], turned: 0 };
-  return aimOf(world, { ...seenFrom(world, view, eye), away }).middle;
+  return aimOf(world, { ...seenFrom(world, view, eye), away });
 }
 
 /** The axes that the pair of the frame in front is counted along. */

@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { contentHeader, directoryHeader, tileEntry } from '../../contract/pages.ts';
+import { tileEntry } from '../../contract/directory.ts';
+import { contentHeader, directoryHeader } from '../../contract/pages.ts';
 import { type Reader, read } from '../../contract/reading.ts';
 import { type LineFault, readRecipes } from '../../contract/recipes.ts';
 import { pictureWindow, view } from '../../contract/view.ts';

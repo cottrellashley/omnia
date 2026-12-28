@@ -1,0 +1,75 @@
+# One globe with one island, which is cooked in a moment. All of it is made up. Its tiles go down to level 5, so the
+# directory needs a second page for some of them, and the two tiny worlds have none such.
+
+release: small
+calendar: { name: gregorian, day zero: 2000-01-01 }
+present: 2000-12-31
+ruler: { smallest: 1e-10, largest: 1e13 }
+account: made up
+first view:
+  chosen: block:small/globe
+  angles: { stars: [12, 12], ground: [12, 12] }
+  width: 1e7
+
+---
+source: block:small/made-up
+title: A small world for tests
+licence: None has been chosen yet. It is part of Omnia, and falls under whatever its owner chooses.
+credit: Omnia
+
+---
+thing: block:small/space
+names: [{ name: Space, language: en }]
+life: { start: 1000 }
+rank: 90
+evidence: [{ source: block:small/made-up, sure: made up }]
+
+---
+thing: block:small/globe
+names: [{ name: The globe, language: en }]
+life: { start: 1100 }
+parent: block:small/space
+place: { point: [3e9, 0, 0] }
+rank: 80
+evidence: [{ source: block:small/made-up, sure: made up }]
+
+---
+part: body
+of: block:small/globe
+phases: [{ radius: 1e6, look: sea, material: water }]
+evidence: [{ source: block:small/made-up, sure: made up }]
+
+---
+part: map on a globe
+name: ground
+of: block:small/globe
+detail: 200
+layers:
+  - name: land
+    look: land
+    material: rock
+    change: grows
+    keys:
+      - date: 1200
+        shapes: [{ outline: [[11, 11], [13, 11], [13, 13], [11, 13]] }]
+      - date: 1800
+        shapes: [{ outline: [[11, 11], [13.1, 11], [13.1, 13.1], [11, 13.1]] }]
+evidence: [{ source: block:small/made-up, sure: made up }]
+
+---
+thing: block:small/tower
+names: [{ name: The tower, language: en }]
+life: { start: 1500, end: 1900 }
+parent: block:small/globe
+place: { ground: [12, 12] }
+rank: 40
+evidence: [{ source: block:small/made-up, sure: made up }]
+
+---
+happening: block:small/fire
+names: [{ name: The fire, language: en }]
+moment: 1900
+where: { thing: block:small/tower }
+rank: 30
+ends: [block:small/tower]
+evidence: [{ source: block:small/made-up, sure: made up }]
