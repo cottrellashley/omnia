@@ -110,8 +110,8 @@ function timeOf(count: bigint, dividedBy: bigint, unit: string, calendar: Calend
   return { value: spanOf(count * BigInt(seconds) * BigInt(NANOSECONDS_A_SECOND), dividedBy) };
 }
 
-/** The time that something takes to come round once. */
-export function period(dating: Dating): Reader<Span> {
+/** A length of time that is more than none, such as the time in which something comes round once. */
+export function duration(dating: Dating): Reader<Span> {
   return andThen(lengthOfTime(dating), (span, given) => {
     return toNanoseconds(span) > 0n ? span : refuse(given, 'Give a length of time longer than nothing.');
   });

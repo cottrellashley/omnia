@@ -22,9 +22,9 @@ import {
 } from './reading.ts';
 import type { Terms } from './release.ts';
 import { type Outline, outline, row } from './shapes.ts';
-import { compareDates } from './time/dates.ts';
+import { addSpan, compareDates, type Span } from './time/dates.ts';
 import type { DateWithDoubt } from './time/given.ts';
-import { date, inOrder, type Life, life } from './time/life.ts';
+import { date, duration, inOrder, type Life, life } from './time/life.ts';
 
 /** One piece of how a thing or a happening is drawn. */
 export type Part = MapOnGlobe | Body | Lines;
@@ -52,10 +52,21 @@ export interface Body extends OfAnyKind<'body'> {
 /** How a body is from one date until its next phase. A first phase without a date is there from the start. */
 export interface Phase {
   readonly date?: DateWithDoubt;
+  /**
+   * How long the body takes from its date on to come to this phase. Over that time its size, its light and its look go
+   * straight from those of the phase before to these. Every phase that changes one of them, or the surface, gives it.
+   */
+  readonly takes?: Span;
   readonly radius: number;
   readonly look: string;
+  /** What it is made of, from the date on. That changes in one step. */
   readonly material: string;
   readonly light?: Light;
+  /**
+   * Whether its surface holds still enough for a ground. A body without one, such as a planet in the hours after a
+   * collision, is seen against the stars, and nothing lies on it.
+   */
+  readonly surface: 'stable' | 'not stable';
 }
 
 /** What a body gives as a lamp. */
@@ -196,18 +207,74 @@ function body(terms: Terms): Reader<Body> {
         'A thing has one ball, so that ball goes by no name of its own. Leave the "name" out.',
       );
     },
-    phases: inOrder(
-      record<Phase>({
-        date: optional(date(terms)),
-        radius: metres,
-        look: name,
-        material: name,
-        light: optional(
-          record<Light>({ watts: moreThanNothing('watts'), kelvin: moreThanNothing('kelvin') }),
-        ),
-      }),
+    phases: andThen(
+      inOrder(
+        record<Phase>({
+          date: optional(date(terms)),
+          takes: optional(duration(terms)),
+          radius: metres,
+          look: name,
+          material: name,
+          light: optional(
+            record<Light>({ watts: moreThanNothing('watts'), kelvin: moreThanNothing('kelvin') }),
+          ),
+          surface: optional(oneOf('stable', 'not stable'), 'stable'),
+        }),
+      ),
+      oneAfterAnother,
     ),
   });
+}
+
+/** Every phase after the first changes something. What shows of it takes some time, and is over when the next begins. */
+function oneAfterAnother(phases: readonly Phase[], given: Given): readonly Phase[] {
+  for (const [at, phase] of phases.entries()) {
+    const { date, takes, material } = phase;
+    const [before, next] = [phases[at - 1], phases[at + 1]];
+    if (!before) {
+      if (!takes) continue;
+      say(
+        inside(given, at, 'takes'),
+        'No phase comes before the first, so nothing leads to it. Leave "takes" out, or give a phase before this one.',
+      );
+    }
+    const shows = looksOther(before, phase);
+    if (!shows && material === before.material) {
+      say(inside(given, at), 'Nothing changes in this phase. Correct it, or leave it out.');
+    }
+    if (!shows && takes) {
+      say(
+        inside(given, at, 'takes'),
+        'Only what the body is made of changes here, and that changes at the date. Leave "takes" out.',
+      );
+    }
+    if (shows && !takes) {
+      say(
+        inside(given, at),
+        'The body is not as it was in the phase before, and nothing says how long it took to change. Give "takes", such as "takes: 100 years".',
+      );
+    }
+    if (date && takes && next?.date && compareDates(addSpan(date.date, takes), next.date.date) > 0) {
+      say(
+        inside(given, at, 'takes'),
+        'The next phase begins before this change is over. Give a shorter time, or a later date for the next phase.',
+      );
+    }
+  }
+  return phases;
+}
+
+/** Whether a change from one phase to another shows, or gives or takes a ground. */
+function looksOther(one: Phase, other: Phase): boolean {
+  const told = ({ radius, look, light, surface }: Phase) => [
+    radius,
+    look,
+    surface,
+    light?.watts,
+    light?.kelvin,
+  ];
+  const [before, after] = [told(one), told(other)];
+  return before.some((value, at) => value !== after[at]);
 }
 
 function mapOnGlobe(terms: Terms): Reader<MapOnGlobe> {

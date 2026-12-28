@@ -1,4 +1,5 @@
 import type { Id } from '../../contract/names.ts';
+import type { Pair } from '../../contract/places.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Away, View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
@@ -21,7 +22,7 @@ import {
 } from './pin.ts';
 import { carried } from './plates.ts';
 import { exactly, ONE, type Precise, precise, root, toNumber } from './precise.ts';
-import { inDegrees, inTurns, type Side, side } from './sides.ts';
+import { gently, inDegrees, inTurns, onTheWay, type Side, shorterWay } from './sides.ts';
 import { type Axes, add, along, dot, scaled, subtract, turned, type Vector } from './vectors.ts';
 
 /*
@@ -60,7 +61,7 @@ export function turnedLeft([right, up, toEye]: Axes, degrees: number): Axes {
 export function leftOver({ width, away }: View): { readonly turn: number; readonly length: number } {
   if (!away) return { turn: 0, length: 0 };
   const { times } = limits.pictures.leftOver;
-  const turn = 1 - smooth(Math.abs(Math.log2(width / away.since)) / Math.log2(times));
+  const turn = 1 - gently(Math.abs(Math.log2(width / away.since)) / Math.log2(times));
   return { turn, length: turn * Math.min(1, width / away.since) };
 }
 
@@ -158,22 +159,10 @@ function sideOnTheWay(world: World, view: View, body: Id): Side {
   const left = leftOver(view).length;
   if (left === 0 || !own) return sideUnder(world, view, body);
   // The plate under the thing carries the whole way, so the way is gone as the globe lies when that has turned by 0.
-  const from = carried(world, body, sideNamed(world, view, body), own.plate, view.date, 'back');
-  const [longitude, latitude] = inDegrees(from);
-  const [toLongitude, toLatitude] = own.ground;
-  // North stays at the top, so the globe turns about its own axis.
-  const share = 1 - left;
-  const on = side([
-    longitude + share * shorterWay(toLongitude - longitude),
-    latitude + share * (toLatitude - latitude),
-  ]);
-  return carried(world, body, on, own.plate, view.date);
-}
-
-/** The shorter way round to the same direction, in degrees. Where both ways are as long, it is the one of 180 and not -180. */
-function shorterWay(degrees: number): number {
-  const turn = ((degrees % 360) + 360) % 360;
-  return turn > 180 ? turn - 360 : turn;
+  const [from, to] = [sideNamed(world, view, body), sideUnder(world, view, body)].map((place) => {
+    return inDegrees(carried(world, body, place, own.plate, view.date, 'back'));
+  }) as [Pair, Pair];
+  return carried(world, body, onTheWay(from, to, 1 - left), own.plate, view.date);
 }
 
 /** Where a place is seen from the middle of the picture: to the right, upward and toward the eye, in widths of it. */
@@ -185,12 +174,7 @@ export function seenAt({ middle, eye }: Picture, width: number, place: Vector): 
 
 /** How much of a change is done that begins at one width and ends at another. It starts and stops gently. */
 function gone(width: number, from: number, to: number): number {
-  return from === 0 ? 0 : smooth(Math.log2(from / width) / Math.log2(from / to));
-}
-
-function smooth(share: number): number {
-  const at = Math.min(Math.max(share, 0), 1);
-  return at * at * (3 - 2 * at);
+  return from === 0 ? 0 : gently(Math.log2(from / width) / Math.log2(from / to));
 }
 
 export function lengthOf(vector: Vector): Precise {

@@ -3,12 +3,12 @@ import { type Reader, read } from '../../../contract/reading.ts';
 import { addSpan } from '../../../contract/time/dates.ts';
 import {
   date,
+  duration,
   instant,
   isThere,
   type Life,
   lengthOfTime,
   life,
-  period,
 } from '../../../contract/time/life.ts';
 import { gregorianFrom, LAST, RELEASE } from './made-up.ts';
 
@@ -52,8 +52,8 @@ test('a length of time falls to the start of its nanosecond', () => {
 });
 
 test('what comes round takes longer than nothing', () => {
-  expect(read(period(DATING), '-3 days').faults?.[0]?.said).toContain('longer than nothing');
-  expect(sound(period(DATING), '3 days')).toEqual({ days: 3, nanoseconds: 0 });
+  expect(read(duration(DATING), '-3 days').faults?.[0]?.said).toContain('longer than nothing');
+  expect(sound(duration(DATING), '3 days')).toEqual({ days: 3, nanoseconds: 0 });
 });
 
 test('a thing is there from its first instant, and gone at the one where it ends', () => {

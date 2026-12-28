@@ -4,13 +4,21 @@ part: body
 of: block:one/home
 phases:
   - { radius: 6.1e6, look: molten, material: rock }
-  - { date: -4530000000, radius: 6.1e6, look: bare rock, material: rock }
+  - { date: -4530000000, takes: 8000000 years, radius: 6.1e6, look: bare rock, material: rock }
+  # While the striker falls, nothing of it holds still.
   - date: { from: -4520000000, to: -4500000000, best: "-4510000000-03-09 06:00" }
+    takes: 5 hours
     radius: 6.371e6
     look: molten
     material: rock
-  - { date: -4450000000, radius: 6.371e6, look: bare rock, material: rock }
-  - { date: -4000000000, radius: 6.371e6, look: sea, material: water }
+    surface: not stable
+  - date: { from: -4520000000, to: -4500000000, best: "-4510000000-03-10 18:00" }
+    takes: 90 days
+    radius: 6.371e6
+    look: molten
+    material: rock
+  - { date: -4450000000, takes: 12000000 years, radius: 6.371e6, look: bare rock, material: rock }
+  - { date: -4000000000, takes: 40000000 years, radius: 6.371e6, look: sea, material: water }
 fast look: even light
 evidence: [{ source: block:one/made-up, sure: made up }]
 

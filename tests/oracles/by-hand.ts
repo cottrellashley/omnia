@@ -3,6 +3,7 @@ import type { Pair } from '../../contract/places.ts';
 import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import { worldIn } from '../worlds/worlds.ts';
+import { groundUnder } from './ground.ts';
 import { pictureOf } from './picture.ts';
 import { middleOf, onGround } from './pin.ts';
 import { toNumber } from './precise.ts';
@@ -19,6 +20,10 @@ import { dot, subtract } from './vectors.ts';
  * globe in it. The outer lies further from the near than the near from the middle of all. The rolled lies in the
  * tilted, and the ups of those two and of all point all round the picture. The meteor comes down on the planet at six in
  * the morning of the second of January, and is a stone from then on.
+ *
+ * The young lies 100 m to the left of the star and stands upright. Its ground goes round once in four days as well. It
+ * comes in the eight days from the sixth of January, in which the ball grows from 0.1 to 0.2 m. In the two days from the
+ * sixteenth the ball grows to 0.4 m, and in the four from the twentieth the ground goes again.
  */
 export const HAND = worldIn([
   {
@@ -69,6 +74,15 @@ credit: Nobody
         'start: 1999-01-01 00:00, end: 2000-01-02 06:00',
       ),
       thing('stone', 'parent: block:hand/planet\nplace: { ground: [10, 50] }', 'start: 2000-01-02 06:00'),
+      thing(
+        'young',
+        'parent: block:hand/star\nplace: { point: [-100, 0, 0] }\nframe: { turn: { period: 4 days, zero: 2000-01-02 00:00 } }',
+      ),
+      thing(
+        'hut',
+        'parent: block:hand/young\nplace: { ground: [40, 20] }',
+        'start: 2000-01-15 00:00, end: 2000-01-16 00:00',
+      ),
       `
 descent: block:hand/stone
 from: [{ thing: block:hand/meteor }]
@@ -103,6 +117,16 @@ of: block:hand/globe
 phases: [{ radius: 0.1, look: plain, material: rock }]
 evidence: [{ source: block:hand/source, sure: made up }]
 `,
+      `
+part: body
+of: block:hand/young
+phases:
+  - { radius: 0.1, look: plain, material: rock, surface: not stable }
+  - { date: 2000-01-06 00:00, takes: 8 days, radius: 0.2, look: plain, material: rock }
+  - { date: 2000-01-16 00:00, takes: 2 days, radius: 0.4, look: plain, material: rock }
+  - { date: 2000-01-20 00:00, takes: 4 days, radius: 0.2, look: plain, material: rock, surface: not stable }
+evidence: [{ source: block:hand/source, sure: made up }]
+`,
     ].join('---'),
   },
 ]);
@@ -125,15 +149,13 @@ export const DAY = { day: 1, nanoseconds: 0 };
 export const midnight = (day: number) => ({ day, nanoseconds: 0 });
 export const noon = (day: number) => ({ day, nanoseconds: 43_200_000_000_000 });
 
-/** The eye of a view stands straight over a place on the ground of the planet. */
-export function expectOver(view: View, ground: Pair): void {
+/** The eye of a view stands straight over a place on the ground of the planet, or of another body. */
+export function expectOver(view: View, ground: Pair, name = 'planet'): void {
+  const body = `block:hand/${name}`;
   const picture = pictureOf(HAND, view);
-  const above = subtract(
-    onGround(HAND, 'block:hand/planet', { ground }, view.date),
-    middleOf(HAND, 'block:hand/planet', view.date),
-  );
-  // The planet has a radius of 0.1 m.
-  expect(picture.eye.map((axis) => toNumber(dot(above, axis)))).toEqual(near([0, 0, 0.1]));
+  const above = subtract(onGround(HAND, body, { ground }, view.date), middleOf(HAND, body, view.date));
+  const { radius } = groundUnder(HAND, body, view.date) ?? {};
+  expect(picture.eye.map((axis) => toNumber(dot(above, axis)))).toEqual(near([0, 0, radius]));
 }
 
 /** The same thing, with every number in it only as near as ordinary numbers come. */

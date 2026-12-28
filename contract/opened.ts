@@ -1,4 +1,4 @@
-import { groundsOf } from './fit/ground.ts';
+import { groundsOf, hasGround } from './fit/ground.ts';
 import type { Id } from './names.ts';
 import type { Outside } from './outside.ts';
 import type { Fault, Reading } from './reading.ts';
@@ -31,7 +31,7 @@ export function faultsOnWay(view: View, way: readonly Outside[]): readonly Fault
     const said = `This release holds no "${view.chosen}". Correct the id, or choose another thing.`;
     return [{ path: ['chosen'], said }];
   }
-  const { under } = groundsOf(outsides, (id) => (outsides.get(id)?.phases ?? []).length > 0);
+  const { under } = groundsOf(outsides, (id) => hasGround(outsides.get(id)?.phases));
   const hasPlate = (body: Id, plate: string) => {
     const { maps = [] } = outsides.get(body) ?? {};
     return maps.some(({ plates }) => plates.some(({ name }) => name === plate));

@@ -2,9 +2,11 @@
 
 part: body
 of: block:two/सूखा
+life: { start: -2960000000 }
 phases:
-  - { radius: 9.26e6, look: molten, material: basalt }
-  - { date: -2850000000, radius: 9.26e6, look: plains, material: basalt }
+  - { radius: 8.8e6, look: molten, material: basalt, surface: not stable }
+  - { date: -2950000000, takes: 3000000 years, radius: 9.26e6, look: molten, material: basalt }
+  - { date: -2850000000, takes: 30000000 years, radius: 9.26e6, look: plains, material: basalt }
 evidence: [{ source: block:two/made-up, sure: made up }]
 
 ---
@@ -12,6 +14,7 @@ part: map on a globe
 name: ground
 of: block:two/सूखा
 detail: 12000
+life: { start: -2900000000 }
 plates:
   - name: крыша
     pole: [75, 12]

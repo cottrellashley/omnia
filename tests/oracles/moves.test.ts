@@ -3,14 +3,14 @@ import type { Pair } from '../../contract/places.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
-import limits from '../../limits/limits.json' with { type: 'json' };
 import { randomWholes } from '../random.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { aboutAt } from './about.ts';
 import { ALONG_Y, DAY, expectOver, HAND, midnight, near, noon, viewOf } from './by-hand.ts';
+import { bodyUnder, comeTo } from './ground.ts';
 import { clicked, dated, dragged, ran, slid, zoomed } from './moves.ts';
 import { type Picture, pictureOf, seenAt, turnedLeft } from './picture.ts';
-import { frameOf, groundAxes, groundOf, lookingFrom, middleOf, sideFrom } from './pin.ts';
+import { frameOf, groundAxes, groundOf, joinOf, lookingFrom, middleOf, sideFrom } from './pin.ts';
 import { toNumber } from './precise.ts';
 import { inDegrees, side } from './sides.ts';
 import { dateIn, inOne } from './time.ts';
@@ -170,6 +170,78 @@ test('something on the ground comes to the middle at once when its ground comes,
   const waiting = { ...before, angles: { stars: ALONG_Y, ground: ALONG_Y } };
   expect(after).toEqual(near({ ...waiting, date: noon(1) }));
   expect(dated(HAND, after, noon(0))).toEqual(near(waiting));
+});
+
+test('while a ball changes, its ground is in front for itself only where that is so before and after', () => {
+  // The ground of the young comes from day 5 to 13. The ball grows from day 15 to 17, and the ground goes from 19 to 23.
+  const joinsOf = (name: string) => {
+    const dates = [4, 9, 14, 16, 18, 21, 24].map(midnight);
+    return dates.map((date) => joinOf(HAND, viewOf(name, 1, { stars: ALONG_Y }, { date })));
+  };
+  expect(joinsOf('young')).toEqual([0, 0, 9, 9, 18, 0, 0]);
+  // For something that lies on it, it is so where that holds before or after.
+  expect(joinsOf('hut')).toEqual([0, 9, 9, 18, 18, 18, 0]);
+});
+
+describe('while its ground comes in front over some days, the eye goes to something on it, and it comes back as that goes', () => {
+  // Among the stars the eye looks along y. The young has turned by whole turns on day 5, and by half a turn more on 15
+  // and 23.
+  const AT_FIRST: Pair = [-90, 0];
+  const LATER: Pair = [90, 0];
+  const HUT: Pair = [40, 20];
+  test.for<[why: string, width: number, days: [day: number, place: Pair | 'stars'][]]>([
+    [
+      'the surface becomes stable, and stops being so',
+      1,
+      [
+        [3, 'stars'],
+        [5, AT_FIRST],
+        [9, [-25, 10]],
+        [13, HUT],
+        [14, HUT],
+        [16, HUT],
+        [19, HUT],
+        [21, [65, 10]],
+        [23, 'stars'],
+      ],
+    ],
+    [
+      'the ball grows, and from this far out its ground comes in front by that',
+      12,
+      [
+        [9, 'stars'],
+        [14, 'stars'],
+        [15, LATER],
+        [16, [65, 10]],
+        [17, HUT],
+        [19, HUT],
+        [21, [65, 10]],
+        [23, 'stars'],
+      ],
+    ],
+  ])('%s', ([, width, days]) => {
+    const hut = viewOf('hut', width, { stars: ALONG_Y }, { date: midnight(3) });
+    const on = (day: number) => dated(HAND, hut, midnight(day));
+    for (const [day, place] of days) {
+      if (place === 'stars') expect(pictureOf(HAND, on(day)).eye).toEqual(pictureOf(HAND, hut).eye);
+      else expectOver(on(day), place, 'young');
+    }
+    for (const day of [5, 13, 15, 17, 19, 23]) {
+      expectSameEye(HAND, dated(HAND, hut, dateIn(inOne(midnight(day)) - 1n)), on(day));
+    }
+  });
+});
+
+test('while the ground still comes, a click on something on it moves nothing, and a drag brings its place under the eye', () => {
+  const from = viewOf('young', 1, { stars: [100, 0] }, { date: midnight(9) });
+  const view = clicked(HAND, from, 'block:hand/hut');
+  expectSame(HAND, view, from);
+  expectOver(view, [100, 0], 'young');
+  // The way to the hut begins at the place that the pair of the stars had under the eye on day 5.
+  expectOver(zoomed(HAND, view, 1 / 16), [70, 10], 'young');
+  const after = slid(HAND, view, [30, 5]);
+  expectOver(after, [30, 5], 'young');
+  expectOver(zoomed(HAND, after, 1 / 16), [70, 10], 'young');
 });
 
 test('where something on the ground stands in for a thing in space, the date converts nothing', () => {
@@ -370,9 +442,8 @@ describe.for(WORLDS)('tiny world %s', (name) => {
 
   test('the picture is the same on both sides of the width at which the ground comes in front', () => {
     for (const view of [...clicks.map(({ view, id }) => clicked(world, view, id)), ...views]) {
-      const { radius } = groundOf(world, view) ?? {};
-      if (!radius) continue;
-      const outside = limits.pictures.groundJoin.atRadii * radius;
+      const outside = joinOf(world, view);
+      if (outside === 0) continue;
       const inside = outside * (1 - 2 ** -53);
       const [out, close] = [zoomed(world, view, outside), zoomed(world, view, inside)];
       expect([frameOf(world, out), frameOf(world, close)]).toEqual(['stars', 'ground']);
@@ -436,10 +507,10 @@ describe.for(WORLDS)('tiny world %s', (name) => {
         thing?.life.start,
         thing?.life.end,
         ...phases.map(({ date }) => date),
-      ];
-      for (const date of dates) {
+      ].map((date) => date?.date);
+      for (const date of [...dates, ...phases.map(comeTo)]) {
         if (!date) continue;
-        const [last, first] = [inOne(date.date) - 1n, inOne(date.date)].map(dateIn) as [ExactDate, ExactDate];
+        const [last, first] = [inOne(date) - 1n, inOne(date)].map(dateIn) as [ExactDate, ExactDate];
         for (const { radius } of phases) {
           const angles = {
             stars: [whole(-180, 180), whole(-90, 91)],
@@ -457,6 +528,32 @@ describe.for(WORLDS)('tiny world %s', (name) => {
       }
     }
     expect(joins).toBeGreaterThan(0);
+  });
+
+  test('something on the ground is seen without a jump where the ball under it changes over some time', () => {
+    const whole = randomWholes(48n);
+    let slides = 0;
+    for (const { of, phases } of world.parts.filter((part) => part.kind === 'body')) {
+      for (const { id: chosen } of world.things) {
+        if (chosen === of || bodyUnder(world, chosen) !== of) continue;
+        for (const [at, phase] of phases.entries()) {
+          const [from, end] = [phases[at - 1], comeTo(phase)];
+          if (!from || !phase.date || !phase.takes || !end) continue;
+          // From close by, and from between the two widths at which the ground comes in front.
+          for (const width of [3 * phase.radius, 45 * Math.sqrt(from.radius * phase.radius)]) {
+            const angles = { stars: [whole(-180, 180), whole(-90, 91)] } as const;
+            const frames = [phase.date.date, end].map((edge) => {
+              const [last, first] = [inOne(edge) - 1n, inOne(edge)].map(dateIn) as [ExactDate, ExactDate];
+              const view = viewOf('', width, angles, { chosen, date: last });
+              expectSame(world, dated(world, view, first), view);
+              return frameOf(world, view);
+            });
+            if (frames[0] !== frames[1]) slides += 1;
+          }
+        }
+      }
+    }
+    expect(slides).toBeGreaterThan(0);
   });
 });
 
