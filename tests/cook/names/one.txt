@@ -8,7 +8,7 @@ Directory, cover block:one/sun: one page, 237b0865ac108fcf
 Directory, cover block:one/system: one page, 4b933825d0633dfb
 Directory, cover block:one/town: one page, b511172d6dfed000
 Directory, names piece 0: one page, e370df3c41703f62
-Directory, root: one page, 08d1aef53ead4f4a
+Directory, root: one page, 7045e8e9dce5c804
 Directory, thing block:one/all: one page, 98f5199b39efb446
 Directory, thing block:one/galaxy: one page, 5bc6c5c9c50372a2
 Directory, thing block:one/giant: one page, d23d809789f90a84

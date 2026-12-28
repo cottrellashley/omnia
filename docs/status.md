@@ -2,14 +2,16 @@
 
 Last updated: 28 December 2026.
 
-**The engine is not built.** The plan, the one command, the contract at version 0, the oracles, the first records of two tiny worlds, the chip layer, the rig, the photographs, the cook, the brain and the loader are in place, and they are joined: two small worlds can be moved about in at a public link, with words in the place of the picture. The rules of the look are written and drawn on a page that is thrown away later, and the owner has not judged them yet. The rig is the page that measures speed. It is at a public link, and neither measure laptop has run it yet. The cook makes the pages of both tiny worlds. The loader fetches them, and the brain says for any view what is to be drawn from what has come. Nothing draws it yet. Changes 12, 13 and 14 come next, and later ones are being prepared side by side.
+**The engine draws its first globe, and it is not finished.** The one command, the contract at version 0, the oracles, two tiny worlds, the chip layer, the rig, the photographs, the cook, the brain and the loader are built and joined. Two small worlds can be moved about in at a public link, and their planets, moons and stars are drawn there. From here on the engine is made in two halves, the upper one from the universe down to the satellite view of the Earth, and the lower one from there through New York to materials ([plan.md](plan.md), "Two halves and the join"). The rig is the page that measures speed, and neither measure laptop has run it yet, so no limit has been measured.
 
 ## Now
 
 | | |
 |---|---|
-| Milestone | 0, the instruments |
-| Next changes | [0012: A globe from afar](changes/0012-surface-far.md) and [0014: Depth in space, the glide and flights](changes/0014-depth-and-flights.md), side by side, and then [0013: The system and the first crossings](changes/0013-system-and-first-crossings.md). Beside them, [0019: What a recipe could not say](changes/0019-what-a-recipe-could-not-say.md) closes the gaps in the contract one by one. [0006: The look](changes/0006-the-look-moving.md) is built, and ends once the owner has judged it and both laptops have run it |
+| Milestone | 1, in two halves. Milestone 0 is built, and ends once the owner has judged the look and both laptops have run the rig |
+| The upper half | [0014: Depth in space, the glide and flights](changes/0014-depth-and-flights.md), the rest of [0012: A globe from afar](changes/0012-surface-far.md) and [0013: The system and the first crossings](changes/0013-system-and-first-crossings.md), side by side. [0017: Deep space](changes/0017-deep-space.md) beside them, and a recipe of the real Solar System |
+| The lower half | [0015: The near ground](changes/0015-the-near-ground.md) in the cook, the drawing of it, and New York from the satellite view down |
+| For both | [0019: What a recipe could not say](changes/0019-what-a-recipe-could-not-say.md) closes the gaps in the contract one by one. [0006: The look](changes/0006-the-look-moving.md) is built, and ends once the owner has judged it and both laptops have run it |
 | The one command | Built. It checks the style, the types, the folder lines, the two scans, that nothing waits, the limits, the gates and the links, runs every test, draws pictures on a software chip, and holds each photograph against its last picture |
 | The rig | Built, in `apps/rig`, and published at https://omnia-zeta-six.vercel.app/rig/. It runs eleven trials, a journey, the loss of the chip and the films of the look, and ends in one file of numbers. It has run on a software chip, and twice on a MacBook Pro that is no measure laptop |
 | Measured numbers | None. Every limit in [limits.md](limits.md) is a proposal, and so are the eleven numbers that would change the design |
