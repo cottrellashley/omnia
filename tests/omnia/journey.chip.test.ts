@@ -116,6 +116,15 @@ async function colours(page: Page) {
   return seen.size;
 }
 
+function checkFaults(faults: readonly string[]) {
+  // Pinned Chrome can report the software compositor reading the WebGL canvas.
+  const readback =
+    /^\[\.WebGL-0x[\da-f]+\]GL Driver Message \(OpenGL, Performance, GL_CLOSE_PATH_NV, High\): GPU stall due to ReadPixels( \(this message will no longer repeat\))?$/i;
+  if (faults.some((f) => readback.test(f)))
+    console.warn('The software compositor reported a GPU stall due to ReadPixels.');
+  expect(faults.filter((f) => !readback.test(f))).toEqual([]);
+}
+
 test.for(WORLDS)(
   'the real worker takes world %s from its globe to a dated building and a material',
   { timeout: 2 * PATIENCE },
@@ -157,12 +166,7 @@ test.for(WORLDS)(
       await expect.poll(() => page.textContent('#what'), { timeout: PATIENCE }).toBe('Illustrative material');
       expect(await page.textContent('#asset')).toBe(asset);
       expect(await page.isVisible('#failure')).toBe(false);
-      // Pinned Chrome can report the software compositor reading the WebGL canvas.
-      const readback =
-        /^\[\.WebGL-0x[\da-f]+\]GL Driver Message \(OpenGL, Performance, GL_CLOSE_PATH_NV, High\): GPU stall due to ReadPixels( \(this message will no longer repeat\))?$/i;
-      if (faults.some((f) => readback.test(f)))
-        console.warn('The software compositor reported a GPU stall due to ReadPixels.');
-      expect(faults.filter((f) => !readback.test(f))).toEqual([]);
+      checkFaults(faults);
     } catch (error) {
       console.log(page.url(), await page.locator('body').textContent(), faults);
       throw error;
@@ -171,3 +175,96 @@ test.for(WORLDS)(
     }
   },
 );
+
+// The town with Settings closed, clear of the header, zoom buttons and calendar.
+const town = { x: 200, y: 212, width: 400, height: 176 };
+async function picture(page: Page) {
+  return PNG.sync.read(await page.screenshot({ clip: town })).data;
+}
+
+function visiblyDifferent(a: Buffer, b: Buffer) {
+  let different = 0;
+  for (let i = 0; i < a.length; i += 4) {
+    for (let channel = i; channel < i + 3; channel++) {
+      if (Math.abs(a.readUInt8(channel) - b.readUInt8(channel)) > 16) {
+        different++;
+        break;
+      }
+    }
+  }
+  return different / (town.width * town.height);
+}
+
+test('Settings changes and remembers the theme while keeping the dated town and camera', {
+  timeout: 2 * PATIENCE,
+}, async () => {
+  const view = { width: '438', year: '1900', lon: '12.4801', lat: '41.8901' };
+  const { page, faults } = await browser.open(`omnia/?journey=one#${new URLSearchParams(view)}`, WINDOW);
+  const report = () => page.locator('#report dd, #coordinates, #scale, #what').allTextContents();
+  const link = () => Object.fromEntries(new URLSearchParams(new URL(page.url()).hash.slice(1)));
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const settings = button('Settings');
+  try {
+    await at(page, 438, 1900);
+    await expect.poll(() => page.textContent('#imagery'), { timeout: PATIENCE }).toBe('2 of 2');
+    await expect.poll(() => page.textContent('#eligible'), { timeout: PATIENCE }).toBe('7');
+    expect(Number(await page.textContent('#drawn'))).toBeGreaterThan(0);
+    const original = await report();
+    const pictures = new Map<string, Buffer>();
+    async function theme(title: string, style: string, useEscape = false) {
+      expect(await settings.getAttribute('aria-expanded')).toBe('false');
+      expect(await button(title).isVisible()).toBe(false);
+      await settings.click();
+      await button(title).click();
+      await expect.poll(link, { timeout: PATIENCE }).toEqual({ ...view, style });
+      expect(await settings.getAttribute('aria-expanded')).toBe('true');
+      expect(await button(title).getAttribute('aria-pressed')).toBe('true');
+      expect(await button('Compare').count()).toBe(0);
+      if (useEscape) await page.keyboard.press('Escape');
+      else await settings.click();
+      expect(await settings.getAttribute('aria-expanded')).toBe('false');
+      expect(await button(title).isVisible()).toBe(false);
+      expect(await report()).toEqual(original);
+      let frame = await picture(page);
+      // The survey fades in after the last tile arrives. Wait for consecutive equal pictures.
+      await expect
+        .poll(
+          async () => {
+            const previous = frame;
+            frame = await picture(page);
+            return previous.equals(frame);
+          },
+          { timeout: PATIENCE },
+        )
+        .toBe(true);
+      for (const [other, prior] of pictures)
+        expect(visiblyDifferent(frame, prior), `${title} and ${other}`).toBeGreaterThan(0.1);
+      expect(link()).toEqual({ ...view, style });
+      pictures.set(title, frame);
+      return frame;
+    }
+    await theme('Survey', 'survey');
+    const ink = await theme('Ink & wash', 'ink', true);
+    await theme('Sunbeam', 'sunbeam');
+    await theme('Diorama', 'diorama');
+    const night = await theme('Nocturne', 'nocturne');
+    async function revisit(path: string, title: string, style: string, expected: Buffer) {
+      await page.goto(new URL(path, page.url()).href);
+      await at(page, 438, 1900);
+      await expect.poll(link, { timeout: PATIENCE }).toEqual({ ...view, style });
+      await expect.poll(async () => expected.equals(await picture(page)), { timeout: PATIENCE }).toBe(true);
+      expect(await report()).toEqual(original);
+      await settings.click();
+      expect(await button(title).getAttribute('aria-pressed')).toBe('true');
+      expect(await button('Compare').count()).toBe(0);
+      expect(await page.isVisible('#failure')).toBe(false);
+    }
+    // Alternate explicit and implicit index paths to start fresh documents on the same origin.
+    const address = `?journey=one#${new URLSearchParams(view)}`;
+    await revisit(`index.html${address}`, 'Nocturne', 'nocturne', night);
+    await revisit(`./${address}&style=ink&against=survey&split=0.650`, 'Ink & wash', 'ink', ink);
+    checkFaults(faults);
+  } finally {
+    await page.close();
+  }
+});
