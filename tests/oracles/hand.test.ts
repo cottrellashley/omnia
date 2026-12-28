@@ -35,20 +35,20 @@ test('close to the ground, the ground goes with the hand', () => {
   expectOver(drag(over(-179, 0), [1, 0]), [181 - tenth, 0]);
 });
 
-test('a globe that is seen whole goes round by half a turn for each width, and stops at its poles', () => {
+test('a globe that is seen whole goes round by a whole turn for each width, and stops at its poles', () => {
   const globe = viewOf('planet', 1, { stars: ALONG_Y, ground: [10, 20] });
-  expectOver(drag(globe, [0.25, 0]), [-35, 20]);
-  expectOver(drag(globe, [0, 0.25]), [10, -25]);
+  expectOver(drag(globe, [0.25, 0]), [-80, 20]);
+  expectOver(drag(globe, [0, 0.25]), [10, -70]);
   expectOver(drag(globe, [0, -1]), [10, 90]);
   expectOver(drag(globe, [0, 1]), [10, -90]);
   // At the pole a hand that goes to the side turns the picture.
-  expectOver(drag(drag(globe, [0, -1]), [0.5, 0]), [-80, 90]);
+  expectOver(drag(drag(globe, [0, -1]), [0.25, 0]), [-80, 90]);
 });
 
 test('among the stars, a drag goes round the up that is at the top of the picture', () => {
   // Far out that is the up of the star. The eye goes from the front of it to the left.
   const [left, high] = [Math.SQRT1_2, 0];
-  const far = drag(viewOf('planet', 400), [0.25, 0]);
+  const far = drag(viewOf('planet', 400), [0.125, 0]);
   expect(pictureOf(HAND, far).eye.map((axis) => axis.map(toNumber))).toEqual(
     near([
       [left, -left, 0],
@@ -57,8 +57,8 @@ test('among the stars, a drag goes round the up that is at the top of the pictur
     ]),
   );
   // Close by it is the planet's own up, which points to the right in space.
-  expect(drag(viewOf('planet', 3), [0.25, 0]).angles.stars).toEqual(near([-135, 0]));
-  expect(drag(viewOf('planet', 3), [0, 0.25]).angles.stars).toEqual(near([-90, -45]));
+  expect(drag(viewOf('planet', 3), [0.125, 0]).angles.stars).toEqual(near([-135, 0]));
+  expect(drag(viewOf('planet', 3), [0, 0.125]).angles.stars).toEqual(near([-90, -45]));
 });
 
 test('so close to the ground that no pair of angles could follow the hand, a drag changes nothing', () => {
@@ -93,8 +93,8 @@ test('something on the ground that a drag takes out of the picture is let go, an
   expect(drag(view, [0, 0.6], upright).chosen).toBe('block:hand/town');
   // From further out it goes over the edge of the globe.
   const globe = viewOf('town', 1, { stars: ALONG_Y });
-  expect(drag(globe, [0.4, 0]).chosen).toBe('block:hand/town');
-  expect(drag(globe, [0.6, 0]).chosen).toBe('block:hand/planet');
+  expect(drag(globe, [0.2, 0]).chosen).toBe('block:hand/town');
+  expect(drag(globe, [0.3, 0]).chosen).toBe('block:hand/planet');
 });
 
 test('what was not in the picture is not let go', () => {
@@ -152,7 +152,7 @@ describe.for(WORLDS)('tiny world %s', (name) => {
     }
   });
 
-  test('a hand never turns the whole picture by more than half a turn for each width', () => {
+  test('a hand never turns the whole picture by more than one turn for each width', () => {
     for (const view of views) {
       const toward = turn();
       const hand: Hand = [1e-6 * Math.cos(toward), 1e-6 * Math.sin(toward)];
@@ -162,7 +162,7 @@ describe.for(WORLDS)('tiny world %s', (name) => {
       // Three axes at right angles that turn by a small angle are off by it twice over, counted in squares.
       const squares = before.map((share, at) => (share - (after[at] ?? 9)) ** 2);
       const turned = Math.sqrt(squares.reduce((sum, square) => sum + square) / 2);
-      expect(turned / 1e-6).toBeLessThan(Math.PI + 1e-3);
+      expect(turned / 1e-6).toBeLessThan(2 * Math.PI + 1e-3);
     }
   });
 
