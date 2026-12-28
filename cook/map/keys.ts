@@ -1,4 +1,4 @@
-import type { MapKey, MapLayer } from '../../contract/parts.ts';
+import type { MapKey } from '../../contract/parts.ts';
 import { type Carrier, NO_PLATE } from '../../contract/places.ts';
 import type { Outline } from '../../contract/shapes.ts';
 import {
@@ -11,6 +11,7 @@ import {
   toNanoseconds,
 } from '../../contract/time/dates.ts';
 import type { Life } from '../../contract/time/life.ts';
+import type { LayerInBlock } from '../block.ts';
 import { type OnTheWay, stepsGone, WHOLE_WAY } from '../globe/growth.ts';
 
 /** What a layer shows from a date on. The recipe gave this key, or the cook put it between two of the recipe's. */
@@ -40,23 +41,30 @@ export function carriedBy(carrier: Carrier, { shapes }: MapKey): Outline[] {
  * grows, `steps` says how many the cook makes on the way from each of the recipe's keys to the next.
  */
 export function keysOf(
-  { change, keys }: MapLayer,
+  { change, keys }: Pick<LayerInBlock, 'change' | 'keys'>,
   carrier: Carrier,
   lasts: Stretch,
   steps: readonly number[],
 ): Key[] {
   const all = keys.map((key, given): Given => {
-    return { given, from: key.date?.date ?? lasts.from, outlines: carriedBy(carrier, key) };
+    const { date, borders } = key;
+    return {
+      given,
+      from: date?.date ?? lasts.from,
+      outlines: carriedBy(carrier, key),
+      ...(borders && { borders }),
+    };
   });
   // Before the first key of a layer nothing of it is there, and that is something to show as well.
   const isBare = all.every(({ from }) => compareDates(lasts.from, from) < 0);
   const bare: Given = { given: -1, from: lasts.from, outlines: [] };
   return thatCount(
     (isBare ? [bare, ...all] : all).flatMap((key): Key[] => {
-      const { given, from, outlines } = key;
+      const { given, from, outlines, borders } = key;
       const next = all[given + 1];
       if (change === 'grows' && next && given >= 0) return keysBetween(key, next, steps[given] ?? 1);
-      return [{ from, given, shows: { from: outlines, gone: 0 }, blends: false }];
+      const shows = { from: outlines, gone: 0, ...(borders && { borders }) };
+      return [{ from, given, shows, blends: false }];
     }),
     lasts,
   );
@@ -64,6 +72,7 @@ export function keysOf(
 
 interface Given extends Pick<Key, 'from' | 'given'> {
   readonly outlines: readonly Outline[];
+  readonly borders?: readonly Outline[];
 }
 
 /** The keys from one of the recipe's up to the next, in equal steps of the way. */

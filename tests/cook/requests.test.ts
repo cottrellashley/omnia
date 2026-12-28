@@ -1,19 +1,18 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import type { AddressOf, Entries } from '../../contract/directory.ts';
-import { apartAt } from '../../contract/heights.ts';
 import type { Id } from '../../contract/names.ts';
 import { faultsOnWay, openedIn } from '../../contract/opened.ts';
 import type { Outside } from '../../contract/outside.ts';
 import { unpacked } from '../../contract/page-file.ts';
 import { nameAt, type PageName, tileOver } from '../../contract/pages.ts';
 import { compassAt, wayTo } from '../../contract/plane.ts';
-import { FACES, type Tile } from '../../contract/tiles.ts';
+import { FACES, pixelAt, type Tile } from '../../contract/tiles.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import type { Block } from '../../cook/block.ts';
 import { requestsTo } from '../../cook/directory/reach.ts';
 import type { InRelease } from '../../cook/directory/reader.ts';
-import { GLOBE } from '../../cook/map/entries.ts';
+import { GLOBE } from '../../cook/map/drawing.ts';
 import gates from '../gates.json' with { type: 'json' };
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { type Cooked, coarser, cooked, entriesAt, fileOf, smallWorld } from './cooked.ts';
@@ -47,7 +46,7 @@ async function turnsTo({ block, directory, shelf }: Cooked, chosen: Id): Promise
   for (const outside of [...(entry?.way ?? []), ...(entry?.standIns ?? [])]) {
     if (outside.inside !== undefined) turns.set(outside.inside, 1);
     for (const { page } of outside.maps.flatMap(({ outlines = [] }) => outlines)) turns.set(page, 1);
-    for (const { part, tile } of [...pagesOfTiles(outside), ...pagesOfHeights(block, outside)]) {
+    for (const { part, tile } of [...pagesOfTiles(outside), ...pagesOfGround(block, outside)]) {
       for (const { cuts } of await ask<'tiles'>({ holds: 'tiles', of: outside.id, part, tile }, 1)) {
         heardOf.push(...cuts.flatMap((cut) => ('page' in cut ? [cut.page] : [])));
       }
@@ -58,8 +57,9 @@ async function turnsTo({ block, directory, shelf }: Cooked, chosen: Id): Promise
 }
 
 /** The address of every page of the directory that may speak of the tiles of a thing. A loader asks for those in view. */
-function pagesOfTiles({ maps }: Outside): { part: string; tile: Tile }[] {
-  return maps.flatMap(({ name: part, finest }) => {
+function pagesOfTiles({ maps, ground }: Outside): { part: string; tile: Tile }[] {
+  const ofBall = maps.filter(({ name }) => name !== ground?.name);
+  return ofBall.flatMap(({ name: part, finest }) => {
     const tiles = Array.from({ length: finest + 1 }, (_, level) => {
       const across = 2 ** level;
       return FACES.flatMap((_, face) => {
@@ -73,17 +73,18 @@ function pagesOfTiles({ maps }: Outside): { part: string; tile: Tile }[] {
 }
 
 /**
- * The address of every page of the directory that may speak of the heights of a ground. They go down to levels at which a
- * globe has millions of tiles, so only those are asked for that places close together on the ground lie in.
+ * The address of every page of the directory that may speak of a piece of ground: of its cover or its heights. They go
+ * down to levels at which a globe has millions of tiles, so only those are asked for that lie under places on the ground
+ * or a little way round it.
  */
-function pagesOfHeights(block: Block, { id, ground }: Outside): { part: string; tile: Tile }[] {
+function pagesOfGround(block: Block, { id, maps, ground }: Outside): { part: string; tile: Tile }[] {
   const laid = laidIn(block).find(({ ground }) => ground.of === id);
-  if (!laid || !ground?.heights) return [];
+  if (!laid || !ground) return [];
   const { middle, radius } = laid;
-  const tiles = Array.from({ length: ground.heights.finest + 1 }, (_, level) => {
-    // The coarser the level, the further its heights reach past the edge of the ground. A page speaks of all the quarters
-    // of a tile that has heights, so it is there as far as those of the level before.
-    const reach = ground.across / 2 + 3 * apartAt(radius, level - 1);
+  const cover = maps.find(({ name }) => name === ground.name);
+  const finest = Math.max(cover?.finest ?? 0, ground.heights?.finest ?? 0);
+  const tiles = Array.from({ length: finest + 1 }, (_, level) => {
+    const reach = ground.across / 2 + 64 * pixelAt(radius, level);
     const steps = Array.from({ length: 65 }, (_, at) => (at / 32 - 1) * reach);
     return steps.flatMap((east) => {
       return steps.map((north) => spotUnder(wayTo(compassAt(middle), [east, north], radius), level).tile);

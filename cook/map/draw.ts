@@ -4,6 +4,7 @@ import type { Memory } from '../work/record.ts';
 import type { DrawnLayer } from './entries.ts';
 import { carriedBy, endOf, type Key, keysOf } from './keys.ts';
 import { type MapToCut, plateOf, type Sheet } from './sheets.ts';
+import { drawnInSteps } from './spread.ts';
 
 /** A map with the keys of all its sheets. The finer the grid, the more keys a layer that grows has. */
 export interface MapWithKeys extends MapToCut {
@@ -45,7 +46,11 @@ export function drawn({ map, lasts, sheets, levels }: MapWithKeys, memory: Memor
           const sheet = sheets[at] as Sheet;
           const cutFrom = { layer: sheet.layer.name, ...plateOf(sheet) };
           const drawn = keys.map(({ shows }) => {
-            return memory.work('draw a key', { of, part, ...cutFrom, shows, level });
+            const key = { of, part, ...cutFrom, shows, level };
+            // What runs into one another is very much and very small, and is cut up into pieces that are drawn alone.
+            return shows.borders
+              ? drawnInSteps(key, (piece) => memory.work('draw a key', piece))
+              : memory.work('draw a key', key);
           });
           return { ...cutFrom, keys, end: endOf(keys, lasts), drawn: await Promise.all(drawn) };
         }),

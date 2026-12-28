@@ -1,7 +1,8 @@
 import type { TileEntry } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Tile } from '../../contract/tiles.ts';
-import { eachOnce, GLOBE, pageBelow, wordOf } from '../map/entries.ts';
+import { GLOBE } from '../map/drawing.ts';
+import { eachOnce, pageBelow, wordOf } from '../map/entries.ts';
 import type { Directory } from './reader.ts';
 
 /** A map, as whoever looks for its tiles knows it. */

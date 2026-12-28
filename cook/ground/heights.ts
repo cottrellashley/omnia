@@ -22,8 +22,8 @@ import { directionIn, FACES, type Face, levelFor, type Tile } from '../../contra
 import { type Block, ballUnder } from '../block.ts';
 import { CannotCook } from '../cannot.ts';
 import { tangentAlong } from '../globe/square.ts';
-import type { DrawnKey, DrawnTile } from '../map/drawing.ts';
-import { type DrawnLayer, GLOBE } from '../map/entries.ts';
+import { type DrawnKey, type DrawnTile, GLOBE } from '../map/drawing.ts';
+import type { DrawnLayer } from '../map/entries.ts';
 import { endOf, type Key, stretchOf } from '../map/keys.ts';
 import { contentPage, type PageFile } from '../page.ts';
 import { calledPart, calledRelease, calledThing, fieldsIn } from '../pieces.ts';
