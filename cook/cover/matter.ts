@@ -44,7 +44,7 @@ const EVERY_WIDTH: Widths = { from: 0 };
 export function samplesFor(block: Block, id: Id): ShownByMatter[] {
   const shown = bodyShownFor(block, id);
   // Where nobody says what something on the ground is made of, the ground under it counts.
-  const tops = [...topsOf(block, shown), ...(shown === id ? [] : itself(block, id))];
+  const tops = joined([...topsOf(block, shown), ...(shown === id ? [] : itself(block, id))]);
   if (tops.length === 0) return [];
   const all: Area = { dates: datesOf(block, shown), widths: EVERY_WIDTH };
   const nothingThere = holesIn(all, tops);
@@ -91,12 +91,12 @@ function samplesOf(
  */
 function topsOf(block: Block, id: Id): OnTop[] {
   const ball = block.ball(id);
-  const onBall = ball ? topsOfBall(block, id, ball) : [];
+  const isBall = ball ? [{ dates: stretchOfBall(block, id, ball), widths: EVERY_WIDTH }] : [];
   const inside = inTheMiddleOf(block, id);
   const isInside = inside.map((child) => ({ dates: datesOf(block, child), widths: EVERY_WIDTH }));
-  const noBall = holesIn({ dates: datesOf(block, id), widths: EVERY_WIDTH }, onBall);
+  const noBall = holesIn({ dates: datesOf(block, id), widths: EVERY_WIDTH }, isBall);
   return [
-    ...onBall,
+    ...(ball ? topsOfBall(block, id, ball) : []),
     ...noBall.flatMap((area) => [
       ...within(
         area,
@@ -128,18 +128,26 @@ function topsOfBall(block: Block, id: Id, ball: Body): OnTop[] {
 /** A layer is there from each key with an outline until the next one without any. Its state goes with the keys. */
 function topsOfLayer({ material, state: usual, keys }: MapLayer, lasts: Stretch): OnTop[] {
   if (material === undefined) return [];
-  const tops: OnTop[] = [];
-  for (const [at, { date, state = usual, shapes }] of keys.entries()) {
-    if (shapes.length === 0) continue;
+  return keys.flatMap(({ date, state = usual, shapes }, at) => {
     const dates = { from: date?.date ?? lasts.from, to: keys[at + 1]?.date?.date ?? lasts.to };
-    const before = tops.at(-1);
-    if (before?.state === state && before && compareDates(before.dates.to, dates.from) === 0) {
-      tops[tops.length - 1] = { ...before, dates: { from: before.dates.from, to: dates.to } };
-    } else {
-      tops.push(...madeOf({ material, state, dates }));
+    return shapes.length > 0 ? madeOf({ material, state, dates }) : [];
+  });
+}
+
+/** The same with one stretch of dates for all that touch or overlap, because layers can have very many keys. */
+function joined(tops: readonly OnTop[]): OnTop[] {
+  const alike = Map.groupBy(tops, ({ material, state }) => JSON.stringify([material, state]));
+  return [...alike.values()].flatMap((tops) => {
+    const whole: OnTop[] = [];
+    for (const top of tops.toSorted((a, b) => compareDates(a.dates.from, b.dates.from))) {
+      const last = whole.at(-1);
+      if (!last || compareDates(last.dates.to, top.dates.from) < 0) whole.push(top);
+      else if (compareDates(last.dates.to, top.dates.to) < 0) {
+        whole[whole.length - 1] = { ...last, dates: { from: last.dates.from, to: top.dates.to } };
+      }
     }
-  }
-  return tops;
+    return whole;
+  });
 }
 
 /** Where a recipe says that nothing is there, or does not say what, there is no material to zoom into. */
