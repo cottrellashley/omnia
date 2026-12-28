@@ -71,7 +71,7 @@ Nothing here stops the next changes from being built. These are needed before th
 
 - **Gate 1, three routes.** Passes for plans, in both tiny worlds. The sample of pictures waits for change 0012.
 - **Gate 2, never lost.** Passes for plans, in both tiny worlds.
-- **Gate 6, exact time.** Passes in all that needs no chip: every plan is held against the search through everything that starts and ends. Entries on the chip come in part 1c.
+- **Gate 6, exact time.** Passes. Every plan is held against the search through everything that starts and ends. What stands on the ground is drawn on the software chip one nanosecond before, on and after its start and its end, and read back from the picture.
 - **Gate 8, the fixed room.** Passes, on both journeys of the tiny worlds, in all that needs no picture. The room is counted from the engine's own pools.
 - **Gate 7, always something true to draw.** Holds in all that needs no picture: with the line cut or silent, with late, wrong and missing answers, and with a room that is too small, every plan follows from the pages that are held.
 - **Gate 19, a lost device.** Holds in all that needs no picture: after a breakdown the same view and the same plan come back without the line.

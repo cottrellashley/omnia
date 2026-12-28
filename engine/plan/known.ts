@@ -12,7 +12,7 @@ export type PageOfThings = { readonly directory: PageAddress } | { readonly outs
 
 /** What the brain has to know of a page with some of what stands on the ground. The rest of it lies on the chip. */
 export interface StaysHeld {
-  readonly header: Pick<StaysHeader, 'base'>;
+  readonly header: Pick<StaysHeader, 'base' | 'entries'>;
   readonly stays: Pick<Stays, 'dates'>;
 }
 
