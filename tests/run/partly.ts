@@ -1,8 +1,9 @@
 import type { Id } from '../../contract/names.ts';
 import type { Outside } from '../../contract/outside.ts';
+import type { PageAddress } from '../../contract/pages.ts';
 import type { World } from '../../contract/world.ts';
 import { keyOf } from '../../engine/load/fetching.ts';
-import type { Known } from '../../engine/plan/known.ts';
+import type { Known, PageOfThings } from '../../engine/plan/known.ts';
 
 /** What is known of a release by those of its pages that are held, and by no others. */
 export type Partly = (has: (key: string) => boolean) => Known;
@@ -15,30 +16,37 @@ export function partlyOf(world: World, whole: Known): Partly {
   const { name: release, firstView } = world.release;
   const entryPage = (of: Id) => keyOf({ address: { release, holds: 'thing', of } });
   /** The pages that say what a thing is from outside. The root of the release says it of some, and is always held. */
-  const saying = new Map<Id, string[]>();
-  const byRoot = new Set<Id>();
-  const say = (page: string, outsides: readonly Outside[]) => {
+  const saying = new Map<Id, PageOfThings[]>();
+  const root: PageOfThings = { directory: { release, holds: 'root' } };
+  const say = (page: PageOfThings, outsides: readonly Outside[]) => {
     for (const { id } of outsides) saying.set(id, [...(saying.get(id) ?? []), page]);
   };
   for (const { id } of world.things) {
     const entry = whole.thing(id);
     if (!entry || entry === 'none') continue;
-    say(entryPage(id), [...entry.way, ...entry.standIns]);
-    if (id === firstView.chosen) for (const { id } of [...entry.way, ...entry.standIns]) byRoot.add(id);
+    const directory: PageAddress = { release, holds: 'thing', of: id };
+    say(id === firstView.chosen ? root : { directory }, [...entry.way, ...entry.standIns]);
     const { inside } = entry.way.at(-1) ?? {};
     if (inside !== undefined) {
+      const children = whole.children(inside) ?? [];
       say(
-        inside,
-        (whole.children(inside) ?? []).map(({ outside }) => outside),
+        { outsides: inside },
+        children.map(({ outside }) => outside),
       );
     }
   }
+  /** Of the pages that say it and are held, the first by its key, and the root before all others. */
+  const pageSaying = (id: Id, has: (key: string) => boolean): PageOfThings | undefined => {
+    const pages = saying.get(id) ?? [];
+    if (pages.includes(root)) return root;
+    const held = pages.filter((page) => has(keyOfPage(page)));
+    return held.sort((one, other) => (keyOfPage(one) < keyOfPage(other) ? -1 : 1))[0];
+  };
   return (has) => ({
     release: whole.release,
     thing: (id) => (id === firstView.chosen || has(entryPage(id)) ? whole.thing(id) : undefined),
-    outside(id) {
-      return byRoot.has(id) || saying.get(id)?.some(has) ? whole.outside(id) : undefined;
-    },
+    outside: (id) => (pageSaying(id, has) ? whole.outside(id) : undefined),
+    outsideFrom: (id) => pageSaying(id, has),
     children: (inside) => (has(inside) ? whole.children(inside) : undefined),
     tiles(of, part, tile) {
       const page = keyOf({ address: { release, holds: 'tiles', of, part, tile } });
@@ -46,4 +54,8 @@ export function partlyOf(world: World, whole: Known): Partly {
     },
     isHeld: (page) => has(page) && whole.isHeld(page),
   });
+}
+
+function keyOfPage(page: PageOfThings): string {
+  return 'outsides' in page ? page.outsides : keyOf({ address: page.directory });
 }

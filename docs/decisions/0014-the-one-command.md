@@ -34,6 +34,8 @@ Every number in a limit or in a pass mark has a name in code. A row or a number 
 
 **A check that cannot run has failed.** The command never passes over one in silence.
 
+**GitHub runs it in shares.** Each share is some of the checks, on a machine of its own, and all of them run at once. The last share holds whatever no other names, so a new check or a new file of tests cannot be left out. A test holds the shares against the list of checks, and against the file that tells GitHub what to run.
+
 ## Why
 
 - The limits need a folder that the brain, the cook and the rig may all read. The contract is one, but it is frozen at the end of milestone 1, and a limit changes whenever a laptop has measured it.

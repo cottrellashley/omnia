@@ -7,7 +7,7 @@
 
 ## Decision
 
-**The brain asks for no page about a tile that lies outside the circle of what a plate carries.** The outside of a map has given these circles since [D-0023](0023-pages-and-grids-of-distances.md), and nothing read them. A tile counts as outside only if its grid can tell of no place in the circle, up to 16 pixels beside the tile. The search for tiles passes over it, with all the finer tiles in it. A layer whose circle lies wholly out of the picture is left out of the plan's search altogether. Where there is no circle, every tile is asked about, as before.
+**The brain asks for no page about a tile that lies outside the circle of what a plate carries.** The outside of a map has given these circles since [D-0023](0023-pages-and-grids-of-distances.md), and nothing read them. A tile counts as outside only if its grid can tell of no place in the circle, up to 16 pixels beside the tile. The search for tiles passes over it, with all the finer tiles in it. For a layer whose circle lies wholly out of the picture nothing is searched. How sharp a globe is read depends on how many tiles a layer has in the picture, and what lies outside of its circle no longer counts there. Where there is no circle, every tile is asked about, as before.
 
 **The limit of 20 pages of the directory holds for one level of tiles, along one set of axes.** That is what [D-0060](0060-small-pages-of-the-directory.md) counted when it set the limit. The number stays. The words in [limits.md](../limits.md) now say what it counts.
 
@@ -26,16 +26,16 @@
 | Both levels that it mixes, one set of axes, at the fixed tilt | 13 | 20 | 25 |
 | All of it, on globes of 10, 12 and 15 plates that have all moved | 6 | 29 | 50 |
 
-The first two rows are from about 2,100 random pictures, and the third from about 4,100. In the third the eye leans only close in, and many of the pictures show a whole globe from afar, so its middle is lower. On the globes of plates, every tile with any ground of a plate has a grid, and one more layer has a grid on every tile. No map asks for more. These are counts and not times, so they hold on any machine.
+The first two rows are from about 2,100 random pictures, and the third from about 6,100. In the third the eye leans only close in, and many of the pictures show a whole globe from afar, so its middle is lower. On the globes of plates, every tile with any ground of a plate has a grid, and one more layer has a grid on every tile. No map asks for more. These are counts and not times, so they hold on any machine.
 
 **The pages of a picture are asked for together.** So their count adds bytes, and no waiting for one after another. At about 2 kB each ([D-0060](0060-small-pages-of-the-directory.md)), 50 pages are 100 kB. The tiles of the same picture are some megabytes.
 
-**What the circles are worth.** They were held against the brain without them, over 364 random pictures of a globe of 15 plates, on a machine in the cloud. No laptop took part.
+**What the circles are worth.** They were held against the brain without them, over 391 random pictures of a globe of 15 plates, on a machine in the cloud. No laptop took part.
 
 | | With the circles | Without |
 |---|---|---|
-| Pages, in the middle and for 95% of pictures | 6 and 27 | 8 and 31 |
-| One plan, in the middle and for 95% of pictures | 0.8 and 2.2 ms | 2.3 and 8.3 ms |
+| Pages, in the middle and for 95% of pictures | 6 and 28 | 8 and 31 |
+| One plan, in the middle and for 95% of pictures | 0.8 and 2.1 ms | 2.2 and 7.7 ms |
 
 So they save few pages and much time: the search for tiles no longer runs through the whole picture for each plate.
 
@@ -44,12 +44,13 @@ So they save few pages and much time: the search for tiles no longer runs throug
 ## What it gives up
 
 - **A picture may need more than three times as many pages as the old words of the limit allowed.** They were untrue since pictures mix two levels and plates have axes of their own.
-- **A quick zoom can fill the room.** All that four levels in a row need came to 127 pages in the worst of about 1,000 cases, and there is room for 128. In 95 of 100 cases it was 85 or fewer.
+- **A quick zoom can fill the room.** All that four levels in a row need came to 127 pages in the worst of about 1,500 cases, and there is room for 128. In 95 of 100 cases it was 84 or fewer.
+- **On such a globe the order of loading is still too slow.** With all that it wants still to come, its longest part took 4.5 ms in the middle case and 12 ms for 95 of 100 on the same machine. Without the circles it was 5.8 and 17 ms. The brain may take 2.
 - A circle is larger than what lies in it. So some pages are still asked for that say only that nothing is there.
 
 ## What it changes
 
-[limits.md](../limits.md): "The line". `docs/design.md`: "The directory". [D-0060](0060-small-pages-of-the-directory.md): its status. In the code: `engine/brain/circles.ts`, and where `globe.ts`, `ahead.ts` and `entries.ts` ask it.
+[limits.md](../limits.md): "The line". `docs/design.md`: "The directory". [D-0060](0060-small-pages-of-the-directory.md): its status. In the code: `engine/brain/circles.ts`, and where `sharpness.ts`, `globe.ts`, `ahead.ts` and `entries.ts` ask it.
 
 ## How it is tested
 

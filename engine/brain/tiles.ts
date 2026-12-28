@@ -21,19 +21,34 @@ export interface Sight {
   readonly halves: readonly [aside: number, up: number];
 }
 
-/**
- * The tiles of a level that a picture shows any part of, from its middle outward. What `goesInto` says no to is left out,
- * with every tile that lies in it.
- */
-export function tilesIn(
-  sight: Sight,
-  level: number,
-  goesInto: (tile: Tile) => boolean = () => true,
-): readonly Tile[] {
-  return lookedFor(sight, level, level, goesInto)[level] ?? [];
+/** The tiles of a level that a picture shows any part of, from its middle outward. */
+export function tilesIn(sight: Sight, level: number): readonly Tile[] {
+  return tilesUpTo(sight, level, Number.POSITIVE_INFINITY) ?? [];
 }
 
-/** The same for each level from the coarsest down to one, by their numbers. */
+/**
+ * The same, or nothing where they are more than so many. No more than those are looked for then. What `goesInto` says no to
+ * is left out, with every tile that lies in it.
+ */
+export function tilesUpTo(
+  sight: Sight,
+  level: number,
+  most: number,
+  goesInto: (tile: Tile) => boolean = () => true,
+): readonly Tile[] | undefined {
+  let count = 0;
+  const found = lookedFor(sight, level, level, (tile) => {
+    if (!goesInto(tile)) return false;
+    if (tile.level === level) count += 1;
+    return count <= most;
+  });
+  return count > most ? undefined : found[level];
+}
+
+/**
+ * The same for each level from the coarsest down to one, by their numbers. What `goesInto` says no to is left out, with
+ * every tile that lies in it.
+ */
 export function tilesDownTo(
   sight: Sight,
   level: number,
@@ -263,7 +278,8 @@ function crosses(
 /** Where a side of a tile comes to lie at some distance to one side: (start + run * way) = edge * √(least + run²). */
 function runsTo(start: number, way: number, least: number, edge: number): readonly number[] {
   const [square, half, rest] = [way * way - edge * edge, start * way, start * start - edge * edge * least];
-  const under = half * half - square * rest;
+  // This is `half * half - square * rest`. Close to the ground those two are almost one number, and their difference is lost.
+  const under = edge * edge * (start * start + square * least);
   if (under < 0) return [];
   // Of the two answers, one is found by a sum and the other from it, so neither is lost in a difference.
   const sum = -(half + (half < 0 ? -1 : 1) * Math.sqrt(under));

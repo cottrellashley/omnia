@@ -122,6 +122,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
     ],
     'The first page of a thing just chosen': ['line.firstPage', { '# KiB or less': 'atMostKiB' }],
     'A page with the outlines of a map': ['line.outlines', { '# KiB or less': 'atMostKiB' }],
+    'A page of the directory, once it is unpacked': [
+      'line.pageOfDirectory',
+      { '# KiB or less': 'atMostKiB' },
+    ],
     'Requests in a row to reach any page': [
       'line.requests',
       { '# from the root': 'fromTheRoot', '# for the first page': 'forTheFirstPage' },
@@ -307,7 +311,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
     ],
     'What a click leaves over': [
       'pictures.leftOver',
-      { 'gone at a #th of the width of the click, and at # times that width': ['partOf', 'times'] },
+      {
+        'gone at a #th of the width of the click, and at # times that width': ['partOf', 'times'],
+        'for as long as more than a #th of it still counts': 'dragAnewAtPartOf',
+      },
     ],
     'A drag': [
       'pictures.drag',

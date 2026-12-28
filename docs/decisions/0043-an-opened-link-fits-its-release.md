@@ -13,7 +13,7 @@
 |---|---|
 | A width off the ruler. That of a click which is still left over counts too | The root of the release, at once |
 | A date before the start of the release, or after its present | The root of the release, at once |
-| A thing that is not in the release | The directory, which has no page for it |
+| A thing that is not in the release: the chosen one, or the one that a click has kept in detail | The directory, which has no page for it |
 | A place where there is no ground, or on a plate that no map of that ground has | The outsides of the things on the way to it |
 
 **The root of a release holds its start,** beside its present. That is the instant at which the root of the tree starts.

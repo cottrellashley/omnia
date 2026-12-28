@@ -32,7 +32,7 @@ evidence: [{ source: block:good/source, sure: made up }]
 
 ---
 # A material that has a record already
-material: rock # says: There is a material "rock" already, in good.yaml:182. Keep one of the two, and give all its states in it.
+material: rock # says: There is a material "rock" already, in good.yaml:203. Keep one of the two, and give all its states in it.
 names: [{ name: Rock, language: en }]
 states: [{ state: solid }]
 evidence: [{ source: block:good/source, sure: made up }]
@@ -150,4 +150,34 @@ layers:
     keys:
       - shapes: [{ outline: [[0, 0], [9, 0], [0, 9]], plate: east }]
       - { date: 1650, shapes: [] }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A piece of ground with a paved yard and a roof of bronze from before anybody had bronze
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+layers:
+  - name: yards
+    look: yard
+    material: bronze
+    shapes:
+      - { outline: [[0, 0], [9, 0], [0, 9]], life: { start: 900, end: 1200 } } # says: This starts before the material "bronze", which starts on 1000-07-02 12:00:00. Correct one of the two dates.
+styles: [{ name: hall, walls: planks, material: rock, roof: { shape: flat, look: metal, material: bronze } }]
+buildings:
+  - { style: hall, outline: [[10, 10], [18, 10], [18, 15]], height: 3, life: { start: 1100, end: 1200 } }
+  - { style: hall, outline: [[20, 10], [28, 10], [28, 15]], height: 3, life: { start: 900, end: 1200 } } # says: This starts before the material "bronze", which starts on 1000-07-02 12:00:00. Correct one of the two dates.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A roof of a material that nobody has described
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+styles:
+  - name: hall
+    walls: planks
+    roof: { shape: flat, look: metal, material: copper } # says: No recipe here describes the material "copper". These have one: bronze, gas, rock. Correct the name, or add a recipe that begins with "material: copper".
 evidence: [{ source: block:good/source, sure: made up }]

@@ -36,6 +36,7 @@ import {
   eachOutOf,
   into,
   isSameAxes,
+  lengthSeen,
   lookingFrom,
   NO_WAY,
   outOf,
@@ -111,6 +112,8 @@ export interface GroundSeen extends Ground {
   readonly near: { readonly way: Vector; readonly at: Vector };
   /** The place of the subject on this ground, where that is the one that the direction leads to. */
   readonly of?: PlaceOnGround;
+  /** While this ground is in front: the place under the eye, as it lies when the plate that carries it has turned by 0. */
+  readonly under?: Pair;
 }
 
 /** What a picture is about at its date, and the way to what is chosen, whether that is there or not. */
@@ -133,10 +136,14 @@ export function standOf(known: Known, view: View): Stand | undefined {
     : amongStars(view, meant, ground);
 }
 
-/** The width below which the ground is in front in a view, or 0 where it never is. */
-export function joinOf(known: Known, { chosen, date }: View): number {
+/**
+ * The width below which the ground is in front in a view, or 0 where it never is. It gives nothing while the page that
+ * says what the view is about is not here.
+ */
+export function joinOf(known: Known, { chosen, date }: View): number | undefined {
   const subject = subjectAt(known, chosen, date);
-  const ground = subject && groundUnder(subject.way, date);
+  if (!subject) return undefined;
+  const ground = groundUnder(subject.way, date);
   return ground ? joinOver(ground, isHeld({ subject, chosenWay: wayTo(known, chosen) ?? [] })) : 0;
 }
 
@@ -249,7 +256,7 @@ function topOnTheWay(
     isOwn = false;
     if (toGo > 0.5) axes = round.axes;
     const outer = rightOfTop(own, round.axes[2]) ?? inner;
-    turned += toGo * shorterWay(outer - inner);
+    turned += toGo * shorterWay(outer - inner, lengthSeen(own, round.axes[2]));
     inner = outer;
   }
   return { top: { axes, isOwn }, turned };
@@ -312,6 +319,7 @@ function overGround(view: View, meant: Meant, ground: Ground): Stand {
       axes: eachInto(seen, UPRIGHT),
       near: { way: plus([0, 0, 1], further), at: plus(under, times(radius, further)) },
       ...(own && { of: own }),
+      under: over.side,
     },
     from: side,
     turned: carried ? (rightOfTop(lookingFrom(side), seen[1]) ?? 0) : asLongitude(left.turned),

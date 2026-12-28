@@ -1,7 +1,7 @@
 import { isThere } from '../../contract/time/life.ts';
 import type { View } from '../../contract/view.ts';
 import { type Ball, type OrbitSeen, SIGN, type Spot, type ThingSeen } from '../plan/plan.ts';
-import type { BallAt } from './balls.ts';
+import { type BallAt, lightOf } from './balls.ts';
 import { groundAxes, onCircle } from './fixed.ts';
 import type { BallSeen, GlobeRead, GlobesRead } from './globe.ts';
 import { layersShown, looksOn, seenAxes } from './layers.ts';
@@ -19,7 +19,10 @@ const BALL = 1 / 720;
 /** So many things are in detail at once at most. */
 const IN_DETAIL = 2;
 
-/** The balls in a picture that the view is so close to that their maps are drawn from tiles, from its middle outward. */
+/**
+ * The balls in a picture that the view is so close to that their maps are drawn from tiles, from its middle outward. One
+ * that lies wholly behind the ground in front is none of them.
+ */
 export function ballsCloseBy(
   things: readonly Here[],
   stand: Stand,
@@ -27,14 +30,30 @@ export function ballsCloseBy(
   halves: Halves,
 ): readonly BallSeen[] {
   const { width } = view;
+  const ground = lowestOfGround(things, width, halves);
   const close = things.flatMap((here): BallSeen[] => {
     const gone = goneInto(here, width);
     if (!here.ball || gone === 0 || here.shown === 0) return [];
     const [at, radius] = [inShares(here.at, width), here.ball.radius / width];
-    if (!isInPicture(at, radius, halves)) return [];
+    if (!isInPicture(at, radius, halves) || at[2] + radius < ground) return [];
     return [{ outside: here.outside, axes: seenAxes(groundAxesSeen(here, stand, view)), at, radius, gone }];
   });
   return close.sort((a, b) => fromMiddle(a.at) - fromMiddle(b.at)).slice(0, IN_DETAIL);
+}
+
+/**
+ * How deep the ground in front lies at most, where one ball covers the whole picture up to its corners. Whatever lies
+ * further from the eye than that is not seen. Where no ball covers the picture, there is no such depth.
+ */
+function lowestOfGround(things: readonly Here[], width: number, [aside, up]: Halves): number {
+  const depths = things.flatMap(({ ball, at, out, shown }): number[] => {
+    // What is still coming out, or goes clear, hides nothing.
+    if (!ball || out * shown < 1) return [];
+    const [[right, above, toward], radius] = [inShares(at, width), ball.radius / width];
+    const corner = Math.hypot(Math.abs(right) + aside, Math.abs(above) + up);
+    return corner < radius ? [toward + Math.sqrt(radius * radius - corner * corner)] : [];
+  });
+  return Math.max(Number.NEGATIVE_INFINITY, ...depths);
 }
 
 /** The things in the picture. */
@@ -100,15 +119,18 @@ function ballSeen(here: Here, ball: BallAt, stand: Stand, view: View, tiled: Glo
   const { phase, from, share: gone } = ball;
   const { look, material, state } = phase;
   const axes = tiled?.globe.axes ?? seenAxes(groundAxesSeen(here, stand, view));
+  const light = lightOf(ball);
   const isCovered = tiled?.isWhole === true && tiled.globe.gone === 1;
-  const isBare = !held || isCovered;
+  const layers = held && isCovered ? [] : layersShown({ outside, axes }, view);
   return {
     look,
     ...(from && from.look !== look && { from: { look: from.look, gone } }),
     material,
     ...(state !== undefined && { state }),
     axes,
-    layers: isBare ? [] : looksOn(held.child, held.page, layersShown({ outside, axes }, view), view.date),
+    ...(light && { light }),
+    areLooksHeld: held !== undefined || layers.length === 0,
+    layers: held ? looksOn(held.child, held.page, layers, view.date) : [],
   };
 }
 

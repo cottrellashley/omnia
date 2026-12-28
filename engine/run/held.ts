@@ -7,7 +7,7 @@ import type { PageAddress, PageName } from '../../contract/pages.ts';
 import type { CookedPage } from '../load/fetcher/cooked.ts';
 import { keyOf, type Wanted } from '../load/fetching.ts';
 import type { Room } from '../load/loader.ts';
-import type { Known } from '../plan/known.ts';
+import type { Known, PageOfThings } from '../plan/known.ts';
 import type { RestsOn } from '../plan/plan.ts';
 import { Pool } from './pool.ts';
 
@@ -37,6 +37,14 @@ type Said =
 /** Where the cook writes no page for some tiles, each looks like the tile over it. An empty page says so. */
 const NO_TILES: Said = { tiles: [] };
 
+/** A thing from outside, and the page that says it. */
+interface OutsideOn {
+  readonly outside: Outside;
+  readonly page: PageOfThings;
+  /** The key of that page. The root of the release never goes out, so it comes before all others. */
+  readonly key: string;
+}
+
 type PageOf<Holds extends Content['header']['holds']> = Extract<
   Content,
   { readonly header: { readonly holds: Holds } }
@@ -53,8 +61,11 @@ export class HeldPages implements Room<CookedPage> {
   readonly #tiles: Pool<PageOf<'tile'>>;
   readonly #outsides: Pool<PageOf<'outsides'> | PageOf<'outlines'>>;
   readonly #directory: Pool<Said>;
-  /** Everything that a page which is held says of a thing from outside, by the thing. */
-  readonly #said = new Map<Id, Outside[]>();
+  /**
+   * Everything that a page which is held says of a thing from outside, by the thing. The pages stand in the order of their
+   * keys, so that an answer follows from what is held, and never from the order in which it came.
+   */
+  readonly #said = new Map<Id, OutsideOn[]>();
   #known: Known | undefined;
   #hasNoRoot = false;
   #hasNews = false;
@@ -127,7 +138,7 @@ export class HeldPages implements Room<CookedPage> {
       return page.grid.byteLength;
     }
     if ('entries' in page) {
-      if ('address' in wanted) this.#letInDirectory(key, wanted.address, page.entries);
+      if ('address' in wanted) this.#letInDirectory(wanted.address, page.entries);
       return 0;
     }
     // Nothing asks for what stands on the ground before change 0018, which gives it a pool of its own.
@@ -135,43 +146,49 @@ export class HeldPages implements Room<CookedPage> {
     const out = this.#outsides.letIn(key, page);
     if (out && 'children' in out) this.#forget(outsidesOn(out.children));
     if (!('children' in page)) return 0;
-    this.#note(outsidesOn(page.children));
+    this.#note({ outsides: key }, outsidesOn(page.children));
     return page.grids.reduce((sum, { byteLength }) => sum + byteLength, 0);
   }
 
-  nothingAt(key: string, { holds }: PageAddress): void {
+  nothingAt(key: string, address: PageAddress): void {
     this.#hasNews = true;
     if (key === this.#root) this.#hasNoRoot = true;
-    else if (holds === 'thing') this.#hold(key, { thing: 'none' });
-    else this.#hold(key, holds === 'tiles' ? NO_TILES : { other: [] });
+    else if (address.holds === 'thing') this.#hold(address, { thing: 'none' });
+    else this.#hold(address, address.holds === 'tiles' ? NO_TILES : { other: [] });
   }
 
-  #letInDirectory(key: string, { holds }: PageAddress, entries: readonly Entries[keyof Entries][]): void {
-    if (key === this.#root) {
+  #letInDirectory(address: PageAddress, entries: readonly Entries[keyof Entries][]): void {
+    const { holds } = address;
+    if (holds === 'root') {
       const [root] = entries as readonly RootEntry[];
       if (root) this.#openWith(root);
     } else if (holds === 'thing') {
       const [thing] = entries as readonly ThingEntry[];
-      if (thing) this.#hold(key, { thing });
-    } else if (holds === 'tiles') this.#hold(key, { tiles: entries as readonly TileEntry[] });
-    else this.#hold(key, { other: entries });
+      if (thing) this.#hold(address, { thing });
+    } else if (holds === 'tiles') this.#hold(address, { tiles: entries as readonly TileEntry[] });
+    else this.#hold(address, { other: entries });
   }
 
-  #hold(key: string, said: Said): void {
-    const out = this.#directory.letIn(key, said);
+  #hold(directory: PageAddress, said: Said): void {
+    const out = this.#directory.letIn(keyOf({ address: directory }), said);
     if (out) this.#forget(outsidesIn(out));
-    this.#note(outsidesIn(said));
+    this.#note({ directory }, outsidesIn(said));
   }
 
-  #note(outsides: readonly Outside[]): void {
+  #note(page: PageOfThings, outsides: readonly Outside[]): void {
+    const key = placeInOrder(page);
     for (const outside of outsides) {
-      this.#said.set(outside.id, [...(this.#said.get(outside.id) ?? []), outside]);
+      const all = [...(this.#said.get(outside.id) ?? []), { outside, page, key }];
+      this.#said.set(
+        outside.id,
+        all.sort((one, other) => (one.key < other.key ? -1 : 1)),
+      );
     }
   }
 
   #forget(outsides: readonly Outside[]): void {
     for (const outside of outsides) {
-      const left = this.#said.get(outside.id)?.filter((one) => one !== outside) ?? [];
+      const left = this.#said.get(outside.id)?.filter((one) => one.outside !== outside) ?? [];
       if (left.length > 0) this.#said.set(outside.id, left);
       else this.#said.delete(outside.id);
     }
@@ -182,7 +199,7 @@ export class HeldPages implements Room<CookedPage> {
     const said = (address: Omit<PageAddress, 'release'>) => {
       return this.#directory.get(keyOf({ address: { release: name, ...address } }));
     };
-    this.#note([...first.way, ...first.standIns]);
+    this.#note({ directory: { release: name, holds: 'root' } }, [...first.way, ...first.standIns]);
     this.#known = {
       release,
       thing: (id) => {
@@ -191,7 +208,8 @@ export class HeldPages implements Room<CookedPage> {
         const page = said({ holds: 'thing', of: id });
         return page && 'thing' in page ? page.thing : undefined;
       },
-      outside: (id) => this.#said.get(id)?.[0],
+      outside: (id) => this.#said.get(id)?.[0]?.outside,
+      outsideFrom: (id) => this.#said.get(id)?.[0]?.page,
       children: (inside) => {
         const page = this.#outsides.get(inside);
         return page && 'children' in page ? page.children : undefined;
@@ -203,6 +221,11 @@ export class HeldPages implements Room<CookedPage> {
       isHeld: (page) => this.#tiles.has(page),
     };
   }
+}
+
+function placeInOrder(page: PageOfThings): string {
+  if ('outsides' in page) return page.outsides;
+  return page.directory.holds === 'root' ? '' : keyOf({ address: page.directory });
 }
 
 function outsidesIn(said: Said): readonly Outside[] {

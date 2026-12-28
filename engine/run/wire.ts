@@ -23,8 +23,11 @@ import { Speed } from './speed.ts';
 export interface Wiring {
   /** The name of the release. */
   readonly release: string;
-  /** What a link chooses. Its page is asked for together with the root of the release, because both have an address. */
-  readonly link?: Id;
+  /**
+   * The view of a link. The page of what it chooses, and that of what a click has kept, are asked for together with the
+   * root of the release, because all of them have an address.
+   */
+  readonly link?: View;
   /** Starts whoever fetches. All that they tell goes to the one who is given. */
   readonly fetchersFor: (hear: (news: readonly Told<CookedPage>[]) => void) => Fetchers;
   /** The instant in ms since 1970. */
@@ -86,10 +89,15 @@ export function wire({ release, link, fetchersFor, now, places }: Wiring): Wired
     },
     zoomed(view, width) {
       const next = zoomTo(known(), view, width);
-      speed.zoomed(now(), view.width, next.width);
+      if (next) speed.zoomed(now(), view.width, next.width);
+      else wishForThing(view.chosen);
       return next;
     },
-    dated: (view, date) => goTo(known(), view, date),
+    dated(view, date) {
+      const next = goTo(known(), view, date);
+      if (!next) wishForThing(view.chosen);
+      return next;
+    },
     riding(view, taken) {
       const { of, view: then } = taken;
       const [body, place] = [known().outside(of), then.angles.ground];
@@ -150,7 +158,7 @@ export function wire({ release, link, fetchersFor, now, places }: Wiring): Wired
   function* wantedNow(): Generator<Wanted | 'pause', void> {
     if (!held.known) {
       yield { address: { release, holds: 'root' } };
-      if (link !== undefined) yield { address: { release, holds: 'thing', of: link } };
+      for (const of of thingsIn(link)) yield { address: { release, holds: 'thing', of } };
       return;
     }
     for (const [key, wanted] of wishes) {
@@ -176,6 +184,11 @@ export function wire({ release, link, fetchersFor, now, places }: Wiring): Wired
       yield need === 'pause' ? need : wantedFor(need);
     }
   }
+}
+
+/** The things that a view names. */
+function thingsIn(view: View | undefined): readonly Id[] {
+  return view ? [view.chosen, ...(view.kept ? [view.kept.thing] : [])] : [];
 }
 
 function wantedFor(need: Need): Wanted {

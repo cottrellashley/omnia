@@ -19,6 +19,9 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | An effect | A change that one recipe declares on another's ground: carve, flatten, cover, veil, gap, crater |
 | Descent | The record of what came from what |
 | A plate | A piece of the ground that turns about a pole, and carries what lies on it: outlines, lines, things, and the places of happenings and effects. It can carry the place under the eye as well |
+| A piece of ground | A round piece of the surface of a body, told in metres round the place of a thing such as a town: its heights, what covers it, and what is built on it |
+| A footprint | The line round the foot of a building |
+| A style | What many buildings of one place share: the look of walls and roof, how high a floor is, and how far one window lies from the next |
 | A phase of a body | What a body is from one date until the next: its size, its look, what it is made of, the light it gives, and whether its surface is stable. Its recipe says how long the body takes to come to it |
 | The tree | What can be chosen at a date, and what lies inside what |
 | A node | One thing in the tree, with what is hung under it |
@@ -55,6 +58,8 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | The flow of time of a thing | A short list of dates with a pace at each, which counts until a person sets a pace |
 | The width | The length of the short side of the picture, in metres, measured in the middle of the picture. Over a ball that is on the side that faces the eye |
 | The ruler | The fixed range of widths, from the Planck length to the observable universe |
+| The tilt | How far the eye leans back over the ground: not at all from afar, and 45 degrees close in, where it stays |
+| The heading | The way on the ground that is up in the picture. Each piece of ground has one, and nobody turns it by hand |
 | A frame | What the two angles are measured against: the stars, the ground of a body, or a sample |
 | Up | The line that the ground of a thing turns about, toward its north. Each centre has its own |
 | The join | The width at which the ground of a body comes in front of the stars. It is 45 times the radius of the body |

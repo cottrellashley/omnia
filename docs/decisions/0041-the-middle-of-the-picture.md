@@ -26,13 +26,20 @@
 
 **On the ground, the eye goes over the ground.** At the click it stands over the place that the ground pair names. From there it goes straight to the chosen thing's own place, whatever that lies in, by the share that the three lengths have lost. It goes along longitude and latitude, the shorter way round, with north at the top.
 
-**What is left over counts anew in three cases,** from the width that the view then has.
+**What is left over counts anew in two cases,** from the width that the view then has.
 
 - At a second click. It keeps the picture as it stands, on the way as well.
-- At a drag among the stars. The eye goes round the place in the middle of the picture, and that place stays in the middle.
 - Where a zoom brings the ground in front and the chosen thing lies on it. The eye sets off toward it from where it stands.
 
-A drag on the ground, with a thing on it chosen, is written in the same way. The ground pair names the place that is now under the middle, and the view is on its way back to the thing. Once the drag takes the thing out of the picture it is let go (D-0047).
+**A drag goes on counting from the width of the click.** Two fingers zoom and turn at every picture, because no hand holds quite still. Were it to count anew at each of them, it would never wear off, and what was clicked would never come to the middle.
+
+- The drag changes the picture as D-0047 says. Among the stars the eye goes round the place in the middle of the picture, and that place stays in the middle.
+- What is left over after it is divided by the share that still counts at this width. So the picture is the one after the drag, and it wears off by the same widths as before.
+- With the ground in front and a thing on it chosen, the ground pair names the place from which the eye would have set off at the click to stand here now. The view is on its way to the thing, as before.
+- It counts anew where no more than a sixteenth of it still counts. It also does where the view cannot say what it would have been at the click: a turn of more than half a turn, or a way over the ground that leads further than half round, or over a pole.
+- Where nothing was left over before, what a drag leaves over counts from the width of the drag.
+
+Once a drag on the ground takes the thing out of the picture it is let go (D-0047).
 
 **The date leaves it as it is.** So what is chosen keeps its place in the picture while time runs, and what was chosen before moves away (assumed, question 27).
 
@@ -54,6 +61,9 @@ All these widths go by doublings, and start and stop gently: at a share *s* of t
 - On the way in, a thing that was clicked can be up to 0.3 widths further from the middle for a moment than it was at the click. One near the edge can leave the picture for that moment.
 - Where what stands in for a thing has another up, the top of the picture turns at that instant. The picture jumps there as well, from one place to the other (D-0040).
 - A thing in the very middle of what lies round it, with no ball, never brings its own up to the top.
+- After a drag on the way in, a zoom out again to the width of the click brings back up to 16 times what that drag has left over. It comes evenly over those doublings.
+- Right by a pole of the clicked thing, or of the ground, a hand that trembles still turns the picture. What was clicked comes to the middle there as well.
+- What was clicked near the edge can leave the picture for a moment on the way in. A drag at that very moment lets go of it.
 - A thing that is not in the picture can be chosen too, from a list say. The middle then crosses all that lies between in four doublings. A journey is better there: out until both are seen, and in again.
 
 ## What it changes
@@ -66,5 +76,6 @@ Two more oracles stand in `tests/oracles`, and the brain is held against them. `
 
 - They agree with a world whose pictures are worked out by hand.
 - In both tiny worlds, a click on anything that is seen moves nothing, in the middle of a way as well. What was clicked stays in the picture on the way in, and ends in the middle.
+- `tests/brain/trembling.test.ts`: 60 clicks on what is seen and stays in the picture on the way in, in both tiny worlds, with the stars and with the ground in front. After each comes a zoom in of 32 times in 120 pictures, with a hand that trembles by a third of a pixel at each. What was clicked ends within 36 pixels of where it does without the hand. The picture is turned by less than 5 degrees, unless the eye stands within 5 degrees of a pole, where the least drag turns it by much. The one town of the second world lies at a pole, so there the test does not hold the turn over the ground. With a count that began anew at each drag, 119 of the 120 on the ground ended further away than that, and 22 of the 120 among the stars.
 - The picture is the same on both sides of the width at which the ground comes in front. The eye stays on its side over every date on which a ball comes, goes or changes, and going back undoes it.
 - 10,000 random views, half of them with something left over, go to a link and back unchanged.

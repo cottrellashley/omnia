@@ -9,7 +9,7 @@ import { nearTo, showsAnyOf } from '../../engine/brain/circles.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import { tilesIn } from '../../engine/brain/tiles.ts';
 import type { Known } from '../../engine/plan/known.ts';
-import type { AxesSeen, Spot } from '../../engine/plan/plan.ts';
+import type { AxesSeen, Need, Spot } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { placeFrom, randomPlace, spotUnder } from '../cook/shapes.ts';
 import { randomWholes } from '../random.ts';
@@ -114,17 +114,19 @@ describe('on a globe of 15 plates', { timeout: 60_000 }, () => {
   const [round, bare] = [known(true), known(false)];
   const lots = lotsOf(world, 93n);
   const views = Array.from({ length: 40 }, () => lots.viewOfGround());
-  const wordOf = (address: PageAddress): string => JSON.stringify(address);
+  const eachOf = (needs: readonly (Need | PageAddress)[]) => {
+    return new Set(needs.map((need) => JSON.stringify(need)));
+  };
 
   test('a picture is the same with the circles as without them, and rests on no other page', () => {
     let [some, all] = [0, 0];
     for (const view of views) {
       const [plan, slow] = [planOf(round, view, WINDOW), planOf(bare, view, WINDOW)];
       expect(plan.globes).toEqual(slow.globes);
-      const [asked, askedSlowly] = [plan, slow].map(({ restsOn }) => restsOn.directory.map(wordOf));
-      expect(askedSlowly).toEqual(expect.arrayContaining(asked as string[]));
-      some += asked?.length ?? 0;
-      all += askedSlowly?.length ?? 0;
+      const [asked, askedSlowly] = [eachOf(plan.restsOn.directory), eachOf(slow.restsOn.directory)];
+      expect([...asked].filter((address) => !askedSlowly.has(address))).toEqual([]);
+      some += asked.size;
+      all += askedSlowly.size;
     }
     expect(some).toBeLessThan(0.9 * all);
   });
@@ -159,10 +161,11 @@ describe('on a globe of 15 plates', { timeout: 60_000 }, () => {
     const empty = (known: Known): Known => ({ ...known, tiles: () => undefined });
     let [some, all] = [0, 0];
     for (const view of views) {
-      const [asked, askedSlowly] = [round, bare].map((known) => askedFor(empty(known), view));
-      expect(askedSlowly).toEqual(expect.arrayContaining(asked ?? []));
-      some += asked?.length ?? 0;
-      all += askedSlowly?.length ?? 0;
+      const asked = eachOf(askedFor(empty(round), view));
+      const askedSlowly = eachOf(askedFor(empty(bare), view));
+      expect([...asked].filter((need) => !askedSlowly.has(need))).toEqual([]);
+      some += asked.size;
+      all += askedSlowly.size;
     }
     expect(some).toBeLessThan(0.9 * all);
   });

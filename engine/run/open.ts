@@ -7,8 +7,8 @@ import { wire } from './wire.ts';
 /** Joins the parts for a release that a page opens, with a port to each worker that fetches pages. */
 export function partsFor({ release, first }: Opening, fetchers: readonly MessagePort[]): Parts {
   const { name, pages } = releaseAt(release);
-  const links = first.flatMap(({ action }) => ('open' in action ? [action.open.chosen] : []));
-  const link = links.at(-1);
+  const views = first.flatMap(({ action }) => ('open' in action ? [action.open] : []));
+  const link = views.at(-1);
   return wire({
     release: name,
     ...(link !== undefined && { link }),
