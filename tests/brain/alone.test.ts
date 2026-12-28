@@ -12,7 +12,7 @@ import type { Plan, Spot, ThingSeen } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from '../oracles/about.ts';
 import { ballAt } from '../oracles/ground.ts';
-import { inFull, leftSince, pictureOf, seenAt } from '../oracles/picture.ts';
+import { inFull, leftSince, middleIn, pictureOf, seenAt } from '../oracles/picture.ts';
 import { lengthOf, middleOf } from '../oracles/pin.ts';
 import { toNumber } from '../oracles/precise.ts';
 import { subtract, type Vector } from '../oracles/vectors.ts';
@@ -161,7 +161,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     const { date } = view;
     const picture = pictureOf(world, view);
     const digits = HAIR + wayToGo(view, picture) * 1e-15;
-    expectSameSpot(at, seenAt(picture, middleOf(world, thing, date)), { digits, words });
+    expectSameSpot(at, seenAt(picture, middleIn(world, view, thing)), { digits, words });
     const { phase, radius: large = 0 } = ballAt(world, thing, date) ?? {};
     expect(radius / (large / picture.width), words).toBeCloseTo(1, 12);
     if (!ball) return;

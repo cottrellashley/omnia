@@ -4,7 +4,17 @@ import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { ALONG_Y, DAY, HAND, inFlat, near, viewOf } from './by-hand.ts';
 import { shownInFront } from './front.ts';
 import { clicked, zoomed } from './moves.ts';
-import { drawnAt, facesEye, inFull, pictureOf, placeAt, seenAt, widthAt, widthBeside } from './picture.ts';
+import {
+  drawnAt,
+  facesEye,
+  fromAbove,
+  inFull,
+  pictureOf,
+  placeAt,
+  seenAt,
+  widthAt,
+  widthBeside,
+} from './picture.ts';
 import { middleOf } from './pin.ts';
 import { expectSame, randomClicks } from './walks.ts';
 
@@ -33,8 +43,12 @@ test('in space, what is further off is drawn smaller, and what lies behind the e
 });
 
 test('on the way in to a ball the picture goes flat, and the place under the eye is as wide as the view all the way', () => {
-  // The planet has a radius of 0.05 m. Between 0.3 and 0.1 of it, the way counts by doublings.
-  const at = (radii: number) => pictureOf(HAND, viewOf('planet', 0.05 * radii));
+  // The planet has a radius of 0.05 m. Between 0.3 and 0.1 of it, the way counts by doublings. From there on the eye leans
+  // back over that place, so the picture is told as it is seen from straight above.
+  const at = (radii: number) => {
+    const view = viewOf('planet', 0.05 * radii);
+    return fromAbove(HAND, view, pictureOf(HAND, view));
+  };
   const full = 1 / FAR;
   expect([40, 1, 0.3, 0.3 / Math.sqrt(3), 0.1, 0.01].map((radii) => at(radii).perspective)).toEqual(
     near([full, full, full, full / 2, 0, 0]),

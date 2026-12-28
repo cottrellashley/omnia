@@ -10,12 +10,13 @@ import { lotsOf, roundTick } from './views.ts';
 
 /* What a body is at a date: its phase, its size and its light, while it goes from one phase to the next as well. */
 
-/** The same world, but every other phase of each body gives light. So light comes and goes with the phases. */
+/** The same world, but every other phase of each body gives light and is flat. So both come and go with the phases. */
 function flickering(world: World): World {
   const parts = world.parts.map((part) => {
     if (part.kind !== 'body') return part;
     const phases = part.phases.map(({ light: _, ...phase }, at) => {
-      return at % 2 === 0 ? { ...phase, light: { watts: 1e26 * (at + 1), kelvin: 3000 + 100 * at } } : phase;
+      const light = { watts: 1e26 * (at + 1), kelvin: 3000 + 100 * at };
+      return at % 2 === 0 ? { ...phase, flat: 0.3 / (at + 1), light } : phase;
     });
     return { ...part, phases };
   });
@@ -24,7 +25,7 @@ function flickering(world: World): World {
 
 const CASES: readonly [string, World][] = WORLDS.flatMap((name): [string, World][] => [
   [`tiny world ${name}`, tinyWorld(name)],
-  [`tiny world ${name}, with lights that come and go`, flickering(tinyWorld(name))],
+  [`tiny world ${name}, with light and flatness that come and go`, flickering(tinyWorld(name))],
 ]);
 
 describe.each(CASES)('%s', (_, world) => {
@@ -40,11 +41,12 @@ describe.each(CASES)('%s', (_, world) => {
       expect(mine, words).toBeUndefined();
       return 'none';
     }
-    const { share, radius, light, ...rest } = exact;
+    const { share, radius, flat, light, ...rest } = exact;
     expect(mine, words).toEqual({
       ...rest,
       share: expect.closeTo(share, 12),
       radius: expect.closeTo(radius, 6),
+      flat: expect.closeTo(flat, 12),
       ...(light && {
         light: { watts: expect.closeTo(light.watts, -15), kelvin: expect.closeTo(light.kelvin, 9) },
       }),

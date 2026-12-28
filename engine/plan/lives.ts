@@ -55,7 +55,7 @@ export class StaysNumbers {
     const { rows } = this;
     const [count, at] = [rows.count, rows.add()];
     if (at === undefined) return;
-    const { page, many, tile, radius, reached, now, sunk, near } = seen;
+    const { page, many, tile, radius, comesOut, least, reached, now, sunk, near } = seen;
     this.#rowOf.set(page, count);
     const { right, up, middle } = FACES[tile.face] as Face;
     const across = 2 ** tile.level;
@@ -67,8 +67,8 @@ export class StaysNumbers {
     rows.broken(at + 12, ...near.at, radius);
     rows.whole(at + 16, near.across, near.up);
     rows.broken(at + 18, tangent(tile.x, near.across), tangent(tile.y, near.up));
-    rows.broken(at + 20, Math.PI / 2 / across / STEPS_ACROSS, stays.metre, stays.comesOut, stays.shortest);
-    rows.whole(at + 24, stays.least, reached);
+    rows.broken(at + 20, Math.PI / 2 / across / STEPS_ACROSS, stays.metre, comesOut, stays.shortest);
+    rows.whole(at + 24, least, reached);
     rows.broken(at + 26, now);
     rows.whole(at + 27, slot * STAYS_A_PAGE, many, ball);
     rows.broken(at + 30, stays.risen, sunk);

@@ -11,6 +11,7 @@ import { isSettled, type Plan } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from '../oracles/about.ts';
 import { placeOnGround } from '../oracles/ground.ts';
+import { widestOn } from '../oracles/growth.ts';
 import { frameOf, joinOf } from '../oracles/pin.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { blockOf, dateTo, type Held, knownIn, NOTHING_HELD, withAll, wordOf } from './known.ts';
@@ -24,7 +25,7 @@ import { type Lots, lotsOf, WINDOW } from './views.ts';
 
 describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   const world = tinyWorld(name);
-  const { ruler, present } = world.release;
+  const { present } = world.release;
   const block = blockOf(world);
   /** All of it, held at once. */
   const known = knownIn(block);
@@ -72,12 +73,12 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   }
 
   /**
-   * So many times as wide, or as narrow where the ruler ends before that. So far from the width of a click, nothing of it
-   * counts. A zoom over a join may leave a turn over itself, and then it goes on, further each time.
+   * So many times as wide, or as narrow where the ruler ends before that on the date. So far from the width of a click,
+   * nothing of it counts. A zoom over a join may leave a turn over itself, and then it goes on, further each time.
    */
   function farAway(stop: Stop, times = 32): Stop {
-    const { width } = stop.view;
-    const far = width * times <= ruler.largest ? width * times : width / times;
+    const { width, chosen, date } = stop.view;
+    const far = width * times <= widestOn(world, chosen, date) ? width * times : width / times;
     const there = step(stop, (known, view) => zoomTo(known, view, far));
     return there.view.away || there.view.kept ? farAway(there, times * times) : there;
   }
@@ -120,11 +121,15 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
 
   /**
    * The eye on the side from which a target is seen in a frame, and the pin on the place under it if the target has it so.
-   * Drags bring it there, and this sets the last digits, which no hand can do.
+   * Drags bring it there, and this sets the last digits, which no hand can do. The place under the eye lies as high as
+   * that of the target.
    */
   function turned({ view, held }: Stop, { view: { pin, angles } }: Target): Stop {
     const frame = frameOf(world, view);
-    return { view: { ...view, pin, angles: { ...view.angles, [frame]: angles[frame] } }, held };
+    const { height: _h, ...pairs } = view.angles;
+    const { height } = frame === 'ground' ? angles : view.angles;
+    const turned = { ...pairs, [frame]: angles[frame], ...(height !== undefined && { height }) };
+    return { view: { ...view, pin, angles: turned }, held };
   }
 
   /** So far out that nothing is left of a click, nor of a join. There among the stars the eye goes to the side of the target. */
@@ -151,7 +156,11 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     stop = step(stop, (known, view) => zoomTo(known, view, to.width));
     // Right over a pole, a zoom over a join may leave a turn over. Then the way comes from the other side of that join.
     if (stop.view.away) stop = step(farAway(stop, 1 / 32), (known, view) => zoomTo(known, view, to.width));
-    if (!isDateFirst) stop = dated(lookedAt(over(stop), lots));
+    if (!isDateFirst) {
+      stop = dated(lookedAt(over(stop), lots));
+      // On the date that it comes from the ruler may have ended before the target, and then the zoom goes on from here.
+      if (stop.view.width !== to.width) stop = step(stop, (known, view) => zoomTo(known, view, to.width));
+    }
     // The ground may have carried the eye along with the date, and here it goes back to its side.
     return settled(over(stop)).plan;
   }

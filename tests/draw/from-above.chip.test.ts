@@ -4,7 +4,14 @@ import { PNG } from 'pngjs';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import type { PinnedBrowser } from '../../tools/browser/browser.ts';
 import { cooked } from '../cook/cooked.ts';
-import { drawSheets, FACES_WHOLE, type MadeUpGround, ownFolder, pictureRecipe } from '../sheets.ts';
+import {
+  angleOfPixel,
+  drawSheets,
+  FACES_WHOLE,
+  type MadeUpGround,
+  ownFolder,
+  pictureRecipe,
+} from '../sheets.ts';
 import { worldIn } from '../worlds/worlds.ts';
 import { type DrawnWorld, openDrawing } from './drawn.ts';
 import { startBrowser } from './kept.ts';
@@ -25,21 +32,38 @@ const ground: MadeUpGround = ([x, y, z]) => ({
   lean: [0, 0],
 });
 
+/** A land of stripes round the globe, dark and light by turns, each as wide as four pixels of its tile. */
+const [DARK, LIGHT] = [20, 220] as const;
+const striped: MadeUpGround = ([, y]) => {
+  const tone = Math.floor(Math.asin(y) / (4 * angleOfPixel(0))) % 2 === 0 ? LIGHT : DARK;
+  return { colour: [tone, tone, tone], shore: 1, river: 1, road: 1, lean: [0, 0] };
+};
+
 type Colour = readonly [red: number, green: number, blue: number];
 /** The colour of a place in the picture, counted from its middle in metres: to the right, and up. */
 type ColourAt = (right: number, up: number) => Colour;
 
 let browser: PinnedBrowser;
-let [pictured, bare]: [DrawnWorld | undefined, DrawnWorld | undefined] = [undefined, undefined];
+let [pictured, bare, stripes]: (DrawnWorld | undefined)[] = [];
 beforeAll(async () => {
   browser = await startBrowser(resolve(import.meta.dirname, '../..'));
   const folder = ownFolder();
   const small = { path: `${folder}/world.yaml`, text: SMALL };
   const map = { of: GLOBE, source: 'block:small/made-up', detail: 1e4 };
   const recipe = pictureRecipe(folder, map, drawSheets(folder, ground, FACES_WHOLE));
+  const inStripes = pictureRecipe(
+    folder,
+    map,
+    drawSheets(`${folder}/stripes`, striped, FACES_WHOLE).map((sheet) => ({
+      ...sheet,
+      colour: `stripes/${sheet.colour}`,
+      ground: `stripes/${sheet.ground}`,
+    })),
+  );
   const window = { width: ACROSS, height: DOWN };
   pictured = await openDrawing(browser, await cooked(worldIn([small, recipe])), window);
   bare = await openDrawing(browser, await cooked(worldIn([small])), window);
+  stripes = await openDrawing(browser, await cooked(worldIn([small, inStripes])), window);
 }, PATIENCE);
 afterAll(() => browser?.close());
 
@@ -81,5 +105,16 @@ describe('a globe with a picture of its ground', { timeout: PATIENCE }, () => {
     const across = Array.from({ length: 81 }, (_, at) => own((width * (at - 40)) / 160, 0));
     const darkest = Math.min(...across.map((colour) => Math.max(...colour)));
     expect(darkest).toBeLessThan(0.6 * Math.min(Math.max(...land), Math.max(...water)));
+  });
+
+  test('shows from afar what its pixels come to, so that a small globe does not glitter', async () => {
+    // The disc has a radius of 16 pixels here, and one of them sees ten pixels of the tile in its middle.
+    const width = 10 * RADIUS;
+    const own = await drawn(stripes, width);
+    const column = Array.from({ length: 17 }, (_, at) => own(0, ((at - 8) * width) / DOWN)[1]);
+    const steps = column.slice(1).map((tone, at) => Math.abs(tone - (column[at] ?? 0)));
+    const middling = column.reduce((sum, tone) => sum + tone, 0) / column.length;
+    expect(Math.max(...steps)).toBeLessThan(0.15 * middling);
+    expect(middling).toBeGreaterThan(30);
   });
 });

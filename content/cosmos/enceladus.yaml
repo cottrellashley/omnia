@@ -1,0 +1,200 @@
+# Enceladus as an eye would see it, from the pictures of Cassini. The ground round its south pole is young, and its colours are ours.
+# `tools/bodies` has drawn its sheets, and `npm run fold` has made them light enough to lie here.
+
+source: block:cosmos/cassini-enceladus
+title: Enceladus Cassini ISS Global Mosaic HPF 110m
+by: M. T. Bland and others, USGS Astrogeology Science Center
+link: https://astrogeology.usgs.gov/search/map/enceladus_cassini_iss_global_mosaic_hpf_110m
+licence: Free to use. Its page names no limits
+credit: "Mosaic of Enceladus: M. T. Bland and others, USGS Astrogeology Science Center, NASA/JPL/Space Science Institute"
+
+---
+part: map on a globe
+name: from above
+of: block:cosmos/enceladus
+detail: 387
+life: { start: { year: -50000000, doubt: 50000000 } }
+picture:
+  sheets:
+    - {
+        face: 0,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: enceladus/0-0.folded,
+        folded hash: fdc45873f51c6d6edb03fc6da197c574,
+      }
+    - {
+        face: 1,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: enceladus/0-1.folded,
+        folded hash: 4a9fc5f17eddd6b4690a2eec2f668492,
+      }
+    - {
+        face: 2,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: enceladus/0-2.folded,
+        folded hash: 62511d655fe4922097566be48fc36d43,
+      }
+    - {
+        face: 3,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: enceladus/0-3.folded,
+        folded hash: 9aa8ff88b826eab27cf2ca41771f24e8,
+      }
+    - {
+        face: 4,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: enceladus/0-4.folded,
+        folded hash: 4c1ed0da09f4f20ccef2ecfef8d05ccf,
+      }
+    - {
+        face: 5,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: enceladus/0-5.folded,
+        folded hash: 717cffcdf6f0d497b25741c76ce958f3,
+      }
+    - {
+        face: 0,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: enceladus/1-0.folded,
+        folded hash: 28c28ec74efc89d9791be3f980f009ad,
+      }
+    - {
+        face: 1,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: enceladus/1-1.folded,
+        folded hash: 157041824360ae8d3a307b5ceb93ee88,
+      }
+    - {
+        face: 2,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: enceladus/1-2.folded,
+        folded hash: 5472c28d6bbfcc160b1cf3a48bf0f31b,
+      }
+    - {
+        face: 3,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: enceladus/1-3.folded,
+        folded hash: 3485ffbc4fe48a4255aa3a952b013390,
+      }
+    - {
+        face: 4,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: enceladus/1-4.folded,
+        folded hash: 3a1176554be4d14dd9b753ef171d93aa,
+      }
+    - {
+        face: 5,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: enceladus/1-5.folded,
+        folded hash: 5ad5be9d771365407c63c8ed8a8a9d30,
+      }
+    - {
+        face: 0,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: enceladus/2-0.folded,
+        folded hash: fcf4674a458cfe5cd33530ee125076a6,
+      }
+    - {
+        face: 1,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: enceladus/2-1.folded,
+        folded hash: a93395276623fdbfde004ae15a7abedb,
+      }
+    - {
+        face: 2,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: enceladus/2-2.folded,
+        folded hash: 8b4fa3cfca1dcb38ff73d56edd961946,
+      }
+    - {
+        face: 3,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: enceladus/2-3.folded,
+        folded hash: d3f8b90b8c615ed1a7bb17d9d626d7d8,
+      }
+    - {
+        face: 4,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: enceladus/2-4.folded,
+        folded hash: 879a415daca09916466e19743bf694b8,
+      }
+    - {
+        face: 5,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: enceladus/2-5.folded,
+        folded hash: 9dbfe4e9abc776f6c02275205dada639,
+      }
+evidence:
+  - { source: block:cosmos/cassini-enceladus, sure: worked out }

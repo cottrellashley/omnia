@@ -11,7 +11,7 @@ import type { Carrier, Pair } from './places.ts';
 import type { Swarm } from './swarms.ts';
 import type { Thing } from './things.ts';
 import type { MapPieces } from './tiles-by-date.ts';
-import type { ExactDate } from './time/dates.ts';
+import type { ExactDate, Span } from './time/dates.ts';
 import type { Life } from './time/life.ts';
 
 /**
@@ -37,7 +37,12 @@ export interface Outside
   /** What it came from, which stands in for it before its start. */
   readonly cameFrom?: readonly Origin[];
   /** The ball that it is, and what the ball goes through. What is no body, such as a system or a town, has none. */
-  readonly body?: Pick<Body, 'life' | 'fastLook' | 'phases'>;
+  readonly body?: Pick<Body, 'life' | 'fastLook' | 'phases' | 'tilt'>;
+  /**
+   * Which way is up over the pieces of ground that lie on it, by the order of the things that have them. The body itself
+   * tells it, so that the eye knows the way before the page with those things is here.
+   */
+  readonly headings?: readonly HeadingOutside[];
   /**
    * How far it ever reaches from its middle, in metres. Without a ball, that is the largest size that its recipe gives,
    * and where it gives none, as far as everything in the thing lies at most. On a ground that is as far as what the same
@@ -99,6 +104,13 @@ export interface HeightsLevels {
   readonly highest: number;
 }
 
+/** Where on a body a piece of ground lies, and which way on it is up in the picture. */
+export interface HeadingOutside extends Pick<GroundOutside, 'across' | 'heading' | 'highest'> {
+  /** Its middle, as that lies when the plate under it has turned by 0. */
+  readonly place: Pair;
+  readonly plate?: Carrier;
+}
+
 /** What has to be known of a map to find its tiles, and to find the plate that lies under a place. */
 export interface MapOutside extends Pick<MapOnGlobe, 'name' | 'detail' | 'life' | 'fastLook'> {
   readonly plates: readonly PlateOutside[];
@@ -136,6 +148,10 @@ export interface PictureOutside {
    * there, the ground shows what the nearest tile over it does.
    */
   readonly finest: number;
+  /** Whether any of its tiles goes over into another one as time goes by. */
+  readonly goesOver?: true;
+  /** How long it takes to come in, from the start of its map on. Left out where it is there at once. */
+  readonly takes?: Span;
 }
 
 export interface LayerOutside extends Omit<MapLayer, 'keys' | 'state'> {

@@ -100,6 +100,9 @@
   box-shadow: 0 6px 22px #0006;
   will-change: transform;
 }
+.omnia #card.glides {
+  transition: transform 380ms var(--glide);
+}
 .omnia #card[hidden] {
   display: none;
 }
@@ -246,10 +249,10 @@
 /* A shade that keeps the ruler legible over light ground. Nobody sees it over a dark sky. */
 .omnia #side::before {
   position: absolute;
-  inset: -56px calc(-1 * var(--edge)) -44px -48px;
+  inset: -56px calc(-1 * var(--edge)) -44px -110px;
   z-index: -1;
   content: "";
-  background: linear-gradient(270deg, #040a14c9, #040a1494 58%, transparent);
+  background: linear-gradient(270deg, #040a14c9, #040a14a6 50%, transparent);
   mask-image: linear-gradient(transparent, #000 16%, #000 84%, transparent);
 }
 .omnia #ruler {
@@ -271,10 +274,12 @@
   background: #cad9ed5c;
 }
 .omnia #ruler-marks {
-  color: #b9c5d3b8;
+  color: #c6d1ddd9;
   font-size: 10px;
   line-height: 12px;
-  text-shadow: 0 0 4px #02050c;
+  text-shadow:
+    0 0 3px #02050c,
+    0 0 6px #02050c;
   transition: opacity 200ms;
 }
 .omnia #ruler-marks span {
@@ -482,8 +487,9 @@
   inset: 10px 11px;
   clip-path: polygon(0 0, 32% 0, 32% 100%, 0 100%, 0 0, 68% 0, 100% 0, 100% 100%, 68% 100%, 68% 0);
 }
+/* It has room for the longest words, so no button moves while they change. */
 .omnia #speed {
-  min-width: 11.5em;
+  min-width: 15.5em;
   color: var(--paper);
   font-size: 13px;
   text-align: center;
@@ -644,7 +650,7 @@
   }
 }
 /* No room for the date and the pace side by side. */
-@media (max-width: 880px) {
+@media (max-width: 960px) {
   .omnia #time {
     flex-wrap: wrap;
   }

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { Id } from '../../contract/names.ts';
+import type { Lean } from '../../contract/places.ts';
 import type { Thing } from '../../contract/things.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
@@ -9,8 +10,9 @@ import { isSettled, type Plan, type Spot, type ThingSeen } from '../../engine/pl
 import { aboutAt } from '../oracles/about.ts';
 import { shownInFront } from '../oracles/front.ts';
 import { bodyUnder, placeOnGround } from '../oracles/ground.ts';
+import { widestOn } from '../oracles/growth.ts';
 import { clicked } from '../oracles/moves.ts';
-import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
+import { alwaysAt, tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { blockOf, heldBy, knownIn, wayTo, widthTo, withAll } from './known.ts';
 import { extentOf, flattened, lotsOf, WINDOW, wayToGo } from './views.ts';
 
@@ -33,7 +35,9 @@ function crowded(): World {
   const world = tinyWorld('one');
   const moon = world.things.find(({ id }) => id === 'block:one/moon');
   if (!moon?.place || !('orbit' in moon.place)) throw new Error('The first tiny world has a moon.');
-  const place = { orbit: { ...moon.place.orbit, radius: 3e10 } };
+  // Not every body goes round something itself, so the orbit is counted from the axes of each.
+  const lean: Lean = { by: 28.6, toward: 90, against: 'axes' };
+  const place = { orbit: { ...alwaysAt(3e10, moon.place.orbit), lean } };
   const bodies = new Set(world.parts.flatMap(({ kind, of }) => (kind === 'body' ? [of] : [])));
   const more = world.things
     .filter(({ id }) => bodies.has(id))
@@ -51,7 +55,6 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
   const world = worldOf();
   const block = blockOf(world);
   const { name: release, ruler } = world.release;
-  const { smallest, largest } = ruler;
   /** All of it, held at once. */
   const all = knownIn(block);
 
@@ -79,7 +82,7 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
         const extent = extentOf(before);
         if (wayToGo(clicked(world, view, id), extent) > 1e7) break;
         // Where a picture is on its way beyond an end of the ruler, a click tells it from that end.
-        if (extent.width < smallest || extent.width > largest) break;
+        if (extent.width < ruler.smallest || extent.width > widestOn(world, id, view.date)) break;
         const after = planOf(known, next, WINDOW);
         const words = `${id} in ${JSON.stringify(view)} to ${JSON.stringify(next)}`;
         // After a click, all places are counted from what it chose, however far away that is. What the two things lie in

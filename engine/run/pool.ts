@@ -1,5 +1,5 @@
-import { tableOf, weighedTableOf } from '../brain/room.ts';
-import type { Table, WeighedTable } from '../plan/room.ts';
+import { piecedTableOf, tableOf, weighedTableOf } from '../brain/room.ts';
+import type { PiecedRoom, PiecedTable, Stand, Table, WeighedTable } from '../plan/room.ts';
 
 /**
  * The pages of one role, each in a slot of its own. The table of the brain settles which of them goes out for another.
@@ -118,5 +118,65 @@ export class WeighedPool<Page> {
   drop(key: string): void {
     this.#table.drop(key);
     this.#pages.delete(key);
+  }
+}
+
+/**
+ * The pages of a role that each have a slot, and besides as many pieces as they need. What goes to the chip stands there in
+ * the slot and on the pieces of the same numbers.
+ */
+export class PiecedPool<Page> {
+  readonly #table: PiecedTable;
+  readonly #pages = new Map<string, Page>();
+
+  constructor(room: PiecedRoom) {
+    this.#table = piecedTableOf(room);
+  }
+
+  /** How many pages are held. */
+  get size(): number {
+    return this.#pages.size;
+  }
+
+  has(key: string): boolean {
+    return this.#pages.has(key);
+  }
+
+  get(key: string): Page | undefined {
+    return this.#pages.get(key);
+  }
+
+  standOf(key: string): Stand | undefined {
+    return this.#table.standOf(key);
+  }
+
+  /** All that are held. */
+  get all(): Iterable<readonly [key: string, page: Page]> {
+    return this.#pages;
+  }
+
+  /** Starts a picture. What it rests on stays for as long as it stands, and so does what is used from now on. */
+  start(restsOn: readonly string[]): void {
+    this.#table.start(restsOn);
+  }
+
+  /** Says of a page that is held that a picture still wants it. */
+  use(key: string): void {
+    this.#table.use(key);
+  }
+
+  hasPlaceFor(key: string): boolean {
+    return this.#table.hasPlaceFor(key);
+  }
+
+  /** Lets a page in where there is a place for it, and gives back those that went out for it. */
+  letIn(key: string, page: Page, pieces: number): readonly Page[] {
+    const out = this.#table.letIn(key, pieces)?.map((gone) => {
+      const page = this.#pages.get(gone) as Page;
+      this.#pages.delete(gone);
+      return page;
+    });
+    if (out && !this.#pages.has(key)) this.#pages.set(key, page);
+    return out ?? [];
   }
 }

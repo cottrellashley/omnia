@@ -123,8 +123,9 @@ export class SystemNumbers {
 }
 
 /** How strong the ring round a thing is drawn. A ball grows into its own ring, and that is gone before the two meet. */
-function ringOf({ at, strength, sign, ball, radius }: ThingSeen, sight: Sight): number {
-  return toTheEye(strength * sign * (ball ? 1 - smooth(0.5 * SIGN, SIGN, asDrawn(radius, at, sight)) : 1));
+function ringOf({ at, strength, sign, clear = 1, ball, radius }: ThingSeen, sight: Sight): number {
+  const grown = ball ? smooth(0.5 * SIGN, SIGN, asDrawn(radius, at, sight)) : 0;
+  return toTheEye(strength * sign * clear * (1 - grown));
 }
 
 /**

@@ -2,6 +2,7 @@ import type { Id } from '../../contract/names.ts';
 import type { Light, Phase } from '../../contract/parts.ts';
 import type { Place } from '../../contract/places.ts';
 import type { Thing } from '../../contract/things.ts';
+import { WIDEST_LEAN } from '../../contract/tilt.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { World } from '../../contract/world.ts';
 import { isDuring } from './exists.ts';
@@ -51,6 +52,19 @@ export function largestRadius(world: World, id: Id): number {
   return Math.max(0, ...phases.filter(isStable).map(({ radius }) => radius));
 }
 
+/** The radius of the ground of a body, at its smallest among the phases with a stable surface. */
+export function smallestRadius(world: World, body: Id): number {
+  const phases = world.parts.flatMap((part) => (part.kind === 'body' && part.of === body ? part.phases : []));
+  return Math.min(...phases.filter(isStable).map(({ radius }) => radius));
+}
+
+/** The widths between which the eye leans back over a body: those of its recipe, or else by its ground where it is smallest. */
+export function widthsOfLean(world: World, body: Id): { readonly from: number; readonly to: number } {
+  const [ball] = world.parts.flatMap((part) => (part.kind === 'body' && part.of === body ? [part] : []));
+  const radius = smallestRadius(world, body);
+  return ball?.tilt ?? { from: WIDEST_LEAN * radius, to: 0.004 * radius };
+}
+
 /** The radii of the ball that a thing is, one phase after another. */
 export function radiiOf({ parts }: World, id: Id): number[] {
   return parts.flatMap((part) => {
@@ -87,6 +101,8 @@ export interface Ball {
   /** How much of that way is done, from 0 up to 1. */
   readonly share: number;
   readonly radius: number;
+  /** How much shorter it is from pole to pole than across, as a share of that. A round ball is 0 shorter. */
+  readonly flat: number;
   readonly light?: Light;
 }
 
@@ -101,7 +117,8 @@ export function ballAt(world: World, body: Id, date: ExactDate): Ball | undefine
   const [phase, from] = [phases[at], phases[at - 1]];
   if (!phase) return undefined;
   const share = shareOf(phase, date);
-  if (!from || share.over >= share.under) return { phase, share: 1, radius: phase.radius, ...lightOf(phase) };
+  const { radius, flat = 0 } = phase;
+  if (!from || share.over >= share.under) return { phase, share: 1, radius, flat, ...lightOf(phase) };
   /** So much of the way from one amount to another, gone at one speed. */
   const onTheWay = (start: number, end: number) => {
     return toNumber(precise(plus(exactly(start), times(minus(exactly(end), exactly(start)), share))));
@@ -116,7 +133,8 @@ export function ballAt(world: World, body: Id, date: ExactDate): Ball | undefine
     phase,
     from,
     share: toNumber(precise(share)),
-    radius: onTheWay(from.radius, phase.radius),
+    radius: onTheWay(from.radius, radius),
+    flat: onTheWay(from.flat ?? 0, flat),
     ...(light && { light }),
   };
 }

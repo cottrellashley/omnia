@@ -60,3 +60,13 @@ marks:
   - { thing: block:bad/x, style: ring }
   - { thing: block:bad/x, style: glow }
   - { thing: block:bad/x, style: ring } # says: {"thing":"block:bad/x","style":"ring"} is given twice here. Keep one of the two.
+
+---
+# A height of nothing that the view names
+release: bad
+chosen: block:bad/x
+angles: # says: A height is given, and nothing says of which place. Give the "ground" pair as well.
+  stars: [0, 0]
+  height: 12
+width: 1
+date: { day: 0, nanoseconds: 0 }

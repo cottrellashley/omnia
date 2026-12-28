@@ -1,0 +1,132 @@
+// Whoever stands or goes along a line and is in the picture: boats, cars, lamps and people. `who.wgsl` in the engine finds
+// them anew for each picture. A shader that draws them binds what that has found by the name `goers`, the shapes by the
+// name `models`, and `moment`.
+
+struct Moment {
+  // How much of the day is gone at the date, in steps of 1/4294967296 of it.
+  day: u32,
+  // How close the eye is to each sort, two bits for each: 0 is close by, 1 in a street, and 2 from afar.
+  far: u32,
+  // Where those of each sort begin in the list of all that are found. Each row tells of four sorts.
+  begins: array<vec4u, MOST_SORTS / 4>,
+}
+
+const MOST_SORTS = 16u;
+
+// One shelf of the rows of all pages.
+struct Shelf {
+  // Where its blocks begin in the list of those of the picture, and how many there are.
+  first: u32,
+  blocks: u32,
+  // How many rows all shelves before it have room for.
+  rows_before: u32,
+}
+
+// One who is there.
+struct Goer {
+  // Where it touches the ground, in widths from the middle of the picture. Then how far it has come on its line, in metres.
+  foot: vec3f,
+  behind: f32,
+  // Its own axes: to its right, ahead and up. Each is as long as a metre of it is in the picture.
+  right: vec3f,
+  chance: u32,
+  ahead: vec3f,
+  // Half of the row of its block, which is an even one, counted over all shelves. In the ten highest bits is the ball that it
+  // stands on, by its number in the plan.
+  block_and_ball: u32,
+  up: vec3f,
+  // How fast it goes, in metres a second. Whoever stands has 0.
+  speed: f32,
+}
+
+// One draw takes all of a sort. The sort stands in the higher half of the number of each corner, because every chip gives
+// that number as it is told to begin.
+fn sort_of_corner(at: u32) -> u32 {
+  return at >> 16;
+}
+
+fn goer_of(sort: u32, which: u32) -> Goer {
+  return goers[begins_of(sort) + which];
+}
+
+fn begins_of(sort: u32) -> u32 {
+  return moment.begins[sort / 4][sort % 4];
+}
+
+fn block_of(goer: Goer) -> u32 {
+  return 2 * (goer.block_and_ball & 0x3fffff);
+}
+
+fn ball_of(goer: Goer) -> u32 {
+  return goer.block_and_ball >> 22;
+}
+
+// Where something of theirs is, in widths from the middle of the picture. It is told by their own axes, in metres.
+fn part_of(goer: Goer, at: vec3f) -> vec3f {
+  return goer.foot + at.x * goer.right + at.y * goer.ahead + at.z * goer.up;
+}
+
+// So many rows of the models tell of each sort. The first has its measures.
+const ROWS_A_SORT = 65u;
+
+// How wide, long and high one of a sort is, in metres, and how strongly it stirs up the water.
+fn size_of_sort(sort: u32) -> vec4f {
+  return bitcast<vec4f>(models[sort * ROWS_A_SORT]).yxzw;
+}
+
+// What one of them is, by chance: the row of the first face of its shape, how many faces that has, and its own paint. The
+// last number is how many times as high as its shape it is.
+struct Kind {
+  first: u32,
+  many: u32,
+  paint: vec3f,
+  high: f32,
+}
+
+fn kind_of(goer: Goer, sort: u32) -> Kind {
+  let row = models[sort * ROWS_A_SORT + 1 + (goer.chance & 63)];
+  let shape = row[(moment.far >> (2 * sort)) & 3];
+  let paint = colour_in(row.w) * mix(0.85, 1.12, share_of(goer.chance, 1));
+  return Kind(shape & 0xfffff, shape >> 20, paint, 1 + f32(row.w >> 24) / 256);
+}
+
+// The colour in the three lower bytes of a number, which hold the roots of its parts.
+fn colour_in(told: u32) -> vec3f {
+  let root = vec3f(vec3u(told, told >> 8, told >> 16) & vec3u(0xff)) / 255;
+  return root * root;
+}
+
+// Two triangles cover a face. This says which of its four corners each of their six corners is.
+fn corner_of_face(at: u32) -> u32 {
+  let next = at % 6;
+  return select(next - 2, next % 3, next < 4);
+}
+
+// A corner of a face of a shape, in metres. Of each face two rows tell.
+fn corner_in(face: u32, which: u32) -> vec3f {
+  let first = 3 * which;
+  return vec3f(vec3i(number_in(face, first), number_in(face, first + 1), number_in(face, first + 2))) / 256;
+}
+
+fn number_in(face: u32, at: u32) -> i32 {
+  let word = models[face + at / 8][(at / 2) & 3];
+  return i32(word << (16 * (1 - (at & 1)))) >> 16;
+}
+
+// Where a corner of a face lies on its owner at this moment, in metres. The legs and the arms of somebody who walks swing:
+// one round for each two steps.
+fn corner_of_goer(goer: Goer, kind: Kind, face: u32, which: u32) -> vec3f {
+  var at = corner_in(face, which);
+  let limb = models[face + 1].w;
+  if limb > 0 && goer.speed > 0 {
+    let is_arm = limb > 2;
+    let turn = goer.behind / STEP_TWICE * 6.2831853 + select(0.0, 3.1415927, limb == 2 || limb == 3);
+    let from_joint = select(HIP, SHOULDER, is_arm) - at.z;
+    at.y += sin(turn) * select(0.5, 0.36, is_arm) * max(from_joint, 0);
+  }
+  return at * vec3f(1, 1, kind.high);
+}
+// How far somebody goes with two steps, and how high the joints are, in metres.
+const STEP_TWICE = 1.45;
+const HIP = 0.86;
+const SHOULDER = 1.42;

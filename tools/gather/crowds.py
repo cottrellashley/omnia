@@ -9,6 +9,7 @@ from scipy import ndimage
 from scipy.spatial import cKDTree
 from shapely.ops import substring
 
+from habits import MADE_OF, SINCE
 from plane import Grid, chance
 from raw import numbers, outlines, polygons, words
 from streets import blocks_of, lines_of, streets_of, walks_of
@@ -74,12 +75,30 @@ ROUNDS = (70, 130, 210, 320, 480, 700, 1000)
 BOATS = {"tug": (20, 4.5, 1600), "barge": (12, 3, 1900), "yacht": (36, 6, 1300), "sail": (32, 3.5, 1100)}
 
 
-def crowds_of(raw, buildings, layers, years=None):
-    """The crowds of a town as records of a recipe. The buildings and the layers are those of its ground."""
+def crowds_of(raw, buildings, layers, years, since, habits):
+    """
+    The crowds of a town as records of a recipe. The buildings and the layers are those of its ground, it is shown from a
+    year on, and it has the habits of its region.
+    """
     town = Town(raw, buildings, layers)
     traffic = Traffic(town, years)
-    crowds = [trees(town), *boats(town), cars(traffic), parked_cars(traffic), lamps(traffic), people(town, traffic)]
-    return [crowd for crowd in crowds if crowd["groups"]]
+    along_streets = [cars(traffic, habits.cars), parked_cars(traffic), lamps(traffic), people(town, traffic)]
+    crowds = [trees(town), *boats(town), *along_streets]
+    return [
+        {"name": name, "look": look, **made_of(name), **lasting(name, since), "groups": groups}
+        for name, look, groups in crowds
+        if groups
+    ]
+
+
+def made_of(name):
+    return {"material": MADE_OF[name]} if name in MADE_OF else {}
+
+
+def lasting(name, since):
+    """From when on there are any of a crowd. Nothing is said where that is for as long as the town is shown."""
+    year, doubt = SINCE.get(name, (since, 0))
+    return {"life": {"start": {"year": year, "doubt": doubt}}} if year > since else {}
 
 
 class Town:
@@ -178,7 +197,7 @@ def trees(town):
     places, high = places[stays], high[stays]
     wide, high = widths(places, high)
     stand = rounded(np.column_stack([places, high, wide])[by_neighbourhood(places)])
-    return {"name": "trees", "look": "broadleaf", "material": "wood", "groups": [{"stand": stand}] if stand else []}
+    return "trees", "broadleaf", [{"stand": stand}] if stand else []
 
 
 def tops(grid, bare):
@@ -277,11 +296,7 @@ def boats(town):
             _, speed, apart = BOATS[look]
             found[look].append(round_of(ring if chance(who, 7) < 0.5 else shapely.reverse(ring), speed, apart))
     names = {"ferry": "ferries", "great ferry": "great ferries"}
-    return [
-        {"name": names.get(look, look + "s"), "look": look, "groups": groups}
-        for look, groups in found.items()
-        if groups
-    ]
+    return [(names.get(look, look + "s"), look, groups) for look, groups in found.items()]
 
 
 def ferries(town, water):
@@ -346,7 +361,7 @@ def parks(street):
     return left and (street.is_one_way or street.width > WIDE_FOR_BOTH), right
 
 
-def cars(traffic):
+def cars(traffic, look):
     """The cars that drive, in the lanes that each line of streets has room for. They keep to the right."""
     groups = []
     for line in traffic.lines:
@@ -379,7 +394,7 @@ def cars(traffic):
             # The half on the right of the way that they go is theirs.
             groups.append(laid(xy, lanes + wide - left, 1 / dense, speed))
             groups.append(laid(xy[::-1], lanes + wide - right, 1 / dense, speed))
-    return {"name": "cars", "look": "car", "groups": groups}
+    return "cars", look, groups
 
 
 def parked_cars(traffic):
@@ -400,7 +415,7 @@ def parked_cars(traffic):
             groups += [
                 laid(way, [aside], PARKED_APART) for way, is_there in ((xy, right), (xy[::-1], left)) if is_there
             ]
-    return {"name": "parked cars", "look": "car", "groups": groups}
+    return "parked cars", "car", groups
 
 
 def lamps(traffic):
@@ -417,7 +432,7 @@ def lamps(traffic):
         if xy is not None and sides:
             aside = street.width / 2 + 0.7
             groups.append(laid(xy, [side * aside for side in sides], 34 if street.kind in BRIGHT else 40))
-    return {"name": "lamps", "look": "lamp", "groups": groups}
+    return "lamps", "lamp", groups
 
 
 def people(town, traffic):
@@ -448,7 +463,7 @@ def people(town, traffic):
             walk(xy if chance(marks(xy[:1]), 9)[0] < 0.5 else xy[::-1], kind, [aside], [])
     for ring in squares(town):
         walk(shapely.get_coordinates(ring), "square", [0.7], [0.7])
-    return {"name": "people", "look": "person", "groups": groups}
+    return "people", "person", groups
 
 
 def pavements(traffic, line):

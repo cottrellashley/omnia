@@ -1,7 +1,16 @@
 import { expect, test } from 'vitest';
 import type { Pair } from '../../contract/places.ts';
 import { type Direction, directionIn, FACES, levelFor, type Tile } from '../../contract/tiles.ts';
-import { type Among, areFew, type Sight, tilesDownTo, tilesIn, tilesUpTo } from '../../engine/brain/tiles.ts';
+import {
+  type Among,
+  areFew,
+  beginsAt,
+  isTileSeen,
+  type Sight,
+  tilesDownTo,
+  tilesIn,
+  tilesUpTo,
+} from '../../engine/brain/tiles.ts';
 import { type Axes, eachInto, lookingFrom, turnedLeft, UPRIGHT } from '../../engine/brain/vectors.ts';
 import { inFull } from '../../engine/brain/widths.ts';
 import { insideOf, type Sight as SightOfOracle, tilesSeen } from '../oracles/tiles.ts';
@@ -154,6 +163,71 @@ test.for(WINDOWS)('close to the ground as well, in a picture of %i x %i', { time
   }
   expect(count.tiles).toBeGreaterThan(5000);
   expect(count.touched).toBeLessThan(count.tiles / 100);
+});
+
+/** Any place close to the ground, with a level of which the picture shows a few tiles. */
+function anySights(lot: Chances): Sights & { readonly radius: number } {
+  const radius = 10 ** lot.between(1, 6);
+  const leans = [0, 1].map(() => (lot.isSo() ? 0 : lot.between(-0.6, 0.6) * radius)) as [number, number];
+  const deep = Math.sqrt(radius * radius - leans[0] ** 2 - leans[1] ** 2);
+  const level = levelFor(radius, 1 / 720) - lot.whole(0, 3);
+  const halves = halvesIn(lot.oneOf(WINDOWS));
+  return { ...sightsOf(randomEye(lot), radius, halves, [...leans, -deep], level), radius };
+}
+
+/** The tiles round one of a level, on its own face. */
+function besideOf({ face, level, x, y }: Tile): Tile[] {
+  const near = [-1, 0, 1].flatMap((right) =>
+    [-1, 0, 1].map((up) => ({ face, level, x: x + right, y: y + up })),
+  );
+  return near.filter((tile) => Math.min(tile.x, tile.y) >= 0 && Math.max(tile.x, tile.y) < 2 ** level);
+}
+
+test('one tile by itself is seen where the oracle says so', { timeout: 60_000 }, () => {
+  const lot = chances(95n);
+  const count = { seen: 0, beside: 0 };
+  for (let at = 0; at < 600; at += 1) {
+    const { mine, exact, level } = lot.isSo(4) ? randomSights(lot) : anySights(lot);
+    const seen = new Set(tilesSeen(exact, level).map(inShort));
+    const all = new Map(
+      tilesSeen(exact, level)
+        .flatMap(besideOf)
+        .map((tile) => [inShort(tile), tile]),
+    );
+    for (const [name, tile] of all) {
+      const words = `${name} of ${JSON.stringify(mine)}`;
+      count[seen.has(name) ? 'seen' : 'beside'] += 1;
+      if (isTileSeen(mine, tile)) expect(seen.has(name), words).toBe(true);
+      else if (seen.has(name)) expect(deepest(exact, tile), words).toBeLessThan(1e-9);
+    }
+  }
+  expect(count.seen).toBeGreaterThan(5_000);
+  expect(count.beside).toBeGreaterThan(5_000);
+});
+
+test('a tile begins as far out as the edge of the picture that would only just show it', {
+  timeout: 60_000,
+}, () => {
+  const lot = chances(96n);
+  let beside = 0;
+  for (let at = 0; at < 150; at += 1) {
+    const { mine, level, radius } = anySights(lot);
+    for (const tile of tilesIn({ ...mine, halves: [2 * mine.halves[0], 2 * mine.halves[1]] }, level)) {
+      const out = beginsAt(mine, tile);
+      const shows = (times: number) => {
+        const halves = [mine.halves[0] * times, mine.halves[1] * times] as const;
+        return tilesIn({ ...mine, halves }, level).some((one) => inShort(one) === inShort(tile));
+      };
+      // A tile bends a little. By so much it may begin sooner or later than a flat one.
+      const bends = (2 * radius * (Math.PI / 2 / 2 ** level) ** 2) / Math.min(...mine.halves) + 1e-9;
+      const words = `${inShort(tile)} of ${JSON.stringify(mine)}, ${out} out`;
+      expect(shows(out + bends), words).toBe(true);
+      if (out <= bends) continue;
+      expect(shows(out - bends), words).toBe(false);
+      beside += 1;
+    }
+  }
+  expect(beside).toBeGreaterThan(1_000);
 });
 
 test.for(WINDOWS)(

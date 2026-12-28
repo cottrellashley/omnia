@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { extname, join } from 'node:path';
 import { build, type Plugin } from 'vite';
 import type { Say } from '../../cook/command/cook.ts';
+import type { Fetching } from './packs.ts';
 import { cookWorlds } from './worlds.ts';
 
 /**
@@ -15,18 +16,20 @@ const PAGES = ['omnia/index.html', 'rig/index.html', 'rig/first/index.html', 'lo
 
 /**
  * Builds the pages into a folder, as plain files that any host can serve, and cooks worlds beside them. What was in the
- * folder is taken out first. The page finds each world at `/worlds/`, under the name of its release.
+ * folder is taken out first. The page finds each world at `/worlds/`, under the name of its release. With `fetching` the
+ * worlds take in the packs that fit them.
  */
 export async function buildSite(
   repository: string,
   into: string,
   worlds: readonly string[] = [],
   say: Say = console.warn,
+  fetching?: Fetching,
 ): Promise<void> {
   rmSync(into, { recursive: true, force: true });
   const told: Record<string, string> = { engine: commitOf(repository) };
   if (worlds.length > 0) {
-    const { first, there } = await cookWorlds(repository, join(into, 'worlds'), worlds, say);
+    const { first, there } = await cookWorlds(repository, join(into, 'worlds'), worlds, say, fetching);
     Object.assign(told, { world: first, worlds: there.join(' ') });
   }
   const apps = join(repository, 'apps');

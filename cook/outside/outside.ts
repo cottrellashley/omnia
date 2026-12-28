@@ -1,5 +1,6 @@
 import type { RoofStyle } from '../../contract/buildings.ts';
 import type { Cloud } from '../../contract/clouds.ts';
+import { groundsOf, hasGround } from '../../contract/fit/ground.ts';
 import type { Ground } from '../../contract/ground.ts';
 import type { LivesOutside } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
@@ -7,13 +8,16 @@ import type { OutlinesLink } from '../../contract/outlines.ts';
 import type {
   CarrierOutside,
   GroundOutside,
+  HeadingOutside,
   LayerOutside,
   MapOutside,
   Outside,
+  PictureOutside,
   StateFrom,
 } from '../../contract/outside.ts';
 import type { PageName } from '../../contract/pages.ts';
 import type { MapLayer, MapOnGlobe } from '../../contract/parts.ts';
+import type { MapPicture } from '../../contract/pictures.ts';
 import type { Carrier } from '../../contract/places.ts';
 import type { Swarm } from '../../contract/swarms.ts';
 import type { MapPieces } from '../../contract/tiles-by-date.ts';
@@ -34,6 +38,7 @@ export function outsideOf(block: Block, id: Id): Outside {
   const { names, life, parent, place, reach: growth, frame, material, state, becomes, rank, flow } = thing;
   const [ball, orbit, cameFrom] = [block.ball(id), block.orbit(id), block.origins(id)];
   const ground = block.ground(id);
+  const headings = ball && hasGround(ball.phases) ? headingsOn(block, id) : [];
   const [reach, light, matter] = [reachOf(block, id), lightIn(block, id), block.matter(id)];
   const swarms = matter.flatMap((part) => (part.kind === 'swarm' ? [withoutSources(part)] : []));
   const clouds = matter.flatMap((part) => (part.kind === 'cloud' ? [withoutSources(part)] : []));
@@ -50,7 +55,10 @@ export function outsideOf(block: Block, id: Id): Outside {
     rank,
     ...(flow && { flow }),
     ...(cameFrom && { cameFrom }),
-    ...(ball && { body: { ...lifeAndLook(ball), phases: ball.phases } }),
+    ...(ball && {
+      body: { ...lifeAndLook(ball), phases: ball.phases, ...(ball.tilt && { tilt: ball.tilt }) },
+    }),
+    ...(headings.length > 0 && { headings }),
     ...(reach > (ball ? largestRadius(ball) : 0) && { reach }),
     ...(growth && growth.sizes.length > 1 && { growth }),
     ...(light && { light }),
@@ -62,29 +70,61 @@ export function outsideOf(block: Block, id: Id): Outside {
   };
 }
 
+/**
+ * Which way is up over the pieces of ground on a body. Each lies round the place of its thing, however deep in the body
+ * that is.
+ */
+function headingsOn(block: Block, body: Id): readonly HeadingOutside[] {
+  const { under } = groundsOf({ get: block.thing }, (id) => hasGround(block.ball(id)?.phases));
+  return block.things.flatMap((id): HeadingOutside[] => {
+    const ground = block.ground(id);
+    const { place } = ground ? block.thing(id) : {};
+    if (!ground || !place || !('ground' in place) || under(id) !== body) return [];
+    const { across, heading, highest } = groundOutside(block, ground);
+    const { plate } = place;
+    return [{ place: place.ground, ...(plate !== undefined && { plate }), across, heading, highest }];
+  });
+}
+
 /** A swarm or a cloud as an outside holds it: all that it follows from, and not where anybody has it from. */
 function withoutSources<Part extends Swarm | Cloud>(part: Part) {
   const { kind: _, of: __, evidence: ___, account: ____, ...rest } = part;
   return rest;
 }
 
+/** A ground of thousands of buildings is asked for twice: by its thing, and by the body that it lies on. */
+const madeAlready = new WeakMap<Ground, GroundOutside>();
+
 function groundOutside(block: Block, ground: Ground): GroundOutside {
-  const { name, across, heading, styles, buildings } = ground;
+  const made = madeAlready.get(ground) ?? madeOutside(block, ground);
+  madeAlready.set(ground, made);
+  return made;
+}
+
+function madeOutside(block: Block, ground: Ground): GroundOutside {
+  const { name, across, heading } = ground;
   const [levels, relief] = [levelsOfHeights(block, ground), reliefOf(block, ground)];
   const range = relief ? rangeOf(relief) : { lowest: 0, highest: 0 };
-  const roofs = new Map(styles.map(({ name, roof }) => [name, roof]));
-  const highestTop = buildings.reduce((most, building) => {
-    const roof = roofs.get(building.style) as RoofStyle;
-    return Math.max(most, building.height + lineOfRoof(building, roof).height + mostStandingOn(roof));
-  }, 0);
   return {
     name,
     across,
     heading,
     ...lifeAndLook(ground),
-    highest: range.highest + highestTop,
+    highest: range.highest + highestOn(ground).top,
     ...(levels && { heights: { ...levels, ...range } }),
   };
+}
+
+/** How high the highest building on a ground reaches over its foot, in metres, and which of them it is. */
+export function highestOn({ styles, buildings }: Ground): { readonly top: number; readonly at?: number } {
+  const roofs = new Map(styles.map(({ name, roof }) => [name, roof]));
+  let highest: { top: number; at?: number } = { top: 0 };
+  for (const [at, building] of buildings.entries()) {
+    const roof = roofs.get(building.style) as RoofStyle;
+    const top = building.height + lineOfRoof(building, roof).height + mostStandingOn(roof);
+    if (top > highest.top) highest = { top, at };
+  }
+  return highest;
 }
 
 /** What an outside says of the pages of a thing. They are made before it. */
@@ -118,7 +158,7 @@ function mapOutside(block: Block, map: MapInBlock): MapOutside {
       return { name, turns: turns.map(({ date: { date }, pole, by }) => ({ date, pole, by })) };
     }),
     finest: finestLevel(block, map),
-    ...(picture && { picture: { finest: finestOfPicture(picture.sheets) } }),
+    ...(picture && { picture: pictureOutside(picture) }),
     layers: layers.map((layer): LayerOutside => {
       const { name, look, shown, material, change, carriers } = layer;
       const states = statesIn(layer);
@@ -132,6 +172,14 @@ function mapOutside(block: Block, map: MapInBlock): MapOutside {
         carriers: carriers.map((plate) => carrierOutside(layer, plate)),
       };
     }),
+  };
+}
+
+function pictureOutside({ sheets, takes }: MapPicture): PictureOutside {
+  return {
+    finest: finestOfPicture(sheets),
+    ...(sheets.some((sheet) => sheet.takes) && { goesOver: true }),
+    ...(takes && { takes }),
   };
 }
 

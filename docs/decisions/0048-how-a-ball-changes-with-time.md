@@ -2,6 +2,7 @@
 
 - Date: 28 December 2026
 - Status: accepted, for version 0 of the contract. It adds a fifth sort to the crossings in time of [D-0010](0010-the-real-scope.md). It says where the join of [D-0040](0040-what-is-in-front-and-what-stands-in.md) lies while a body changes, and gives the eye time where [D-0044](0044-where-two-rules-of-a-view-meet.md) let it jump
+- Changed by: [D-0101](0101-how-the-eye-leans-and-which-way-is-up.md). Where the ground of a chosen body comes or goes, it is in front all through the change in a view so close by that the eye leans back over it
 - Decided by: the agent that searches for faults
 - Raised by: a search for faults in the merged plan, before the brain and the System stage were built. The owner asks that time is always smooth (R6), and a ball could only change in one step. The design says that a body has no ground in the hours after a collision, and no recipe could say so
 

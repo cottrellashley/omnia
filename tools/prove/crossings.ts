@@ -9,9 +9,10 @@ import { choose, zoomTo } from '../../engine/brain/moves.ts';
 import { GROUND_JOIN } from '../../engine/brain/widths.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Compared } from './page/page.ts';
+import { withoutStars } from './places.ts';
 import type { OpenRelease } from './release.ts';
 import type { Screen } from './screen.ts';
-import { dateSteps, lateAt, type Step, sidesAt, WINDOW, zoomSteps } from './steps.ts';
+import { dateSteps, lateSteps, type Step, sidesAt, WINDOW, zoomSteps } from './steps.ts';
 
 /*
  * The crossings from the mark of a body to its whole globe. Each is proved in four ways: as a film of the zoom, by its
@@ -87,8 +88,9 @@ export async function* provedCrossings(
     const all: { step: Step; compared: Compared }[] = [];
     for await (const step of steps) {
       if (!step) continue;
-      const compared = await screen.compare(step);
-      all.push({ step, compared: isLit ? compared : { ...compared, light: [] } });
+      const near = { ...step, before: withoutStars(step.before), after: withoutStars(step.after) };
+      const compared = await screen.compare(near);
+      all.push({ step: near, compared: isLit ? compared : { ...compared, light: [] } });
     }
     return { what, steps: all };
   };
@@ -101,7 +103,7 @@ export async function* provedCrossings(
   yield await drawn('Both sides where the crossing begins', first ? [sidesAt(first[1], first[0])] : []);
   yield await drawn(
     'Its tiles late',
-    plans.map(([each, plan]) => lateAt(known, plan, each)),
+    plans.flatMap(([each, plan]) => [...lateSteps(known, plan, each)]),
   );
   const instants = [dates.from, ...instantsBetween(known, body.id, dates.from, dates.to), dates.to].filter(
     (date, at, all) => at === 0 || compareDates(all[at - 1] as ExactDate, date) < 0,

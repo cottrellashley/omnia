@@ -16,7 +16,7 @@ import limits from '../../limits/limits.json' with { type: 'json' };
  * give the reasons for the numbers.
  */
 
-const { groundJoin, wayIn, inFront, flattens, groundRises, leftOver: leaves } = limits.pictures;
+const { groundJoin, wayIn, inFront, flattens, groundRises, leftOver: leaves, arrival } = limits.pictures;
 
 /**
  * The ground of a body comes in front where the view is less than so many of its radii wide. What lies in a thing comes
@@ -74,6 +74,11 @@ export function widthOfMark(size: number, distance: number): number {
   return Math.max(wayIn.fromTimes * distance, GROUND_JOIN * size);
 }
 
+/** The width of the view in which something fills as much of the picture as a flight to it leaves it. */
+export function widthThatShows(size: number): number {
+  return (2 * size) / (arrival.percentOfPicture / 100);
+}
+
 /** How much still counts of what a click left at some width. All of it does there, and it wears off either way. */
 export function leftSince(click: number, width: number): number {
   const doublings = Math.abs(Math.log2(width / click));
@@ -100,6 +105,15 @@ export function crossedInto(thing: Outside, width: number): number {
 }
 
 /**
+ * How far the picture of a ground has come out on its ball. It has from where the disc is a dozen pixels wide, long before
+ * the crossing begins. So a body is seen from afar with its lands on it, and the crossing changes nothing there.
+ */
+export function picturedOn(thing: Outside, width: number): number {
+  const starts = 8 * GROUND_JOIN * sizeOf(thing);
+  return softly(goneFrom(starts, starts / 3, width));
+}
+
+/**
  * How far a thing lies from the mark of what it lies in, at so many metres from its middle. All that lies in what is no
  * ball comes out together.
  */
@@ -118,12 +132,34 @@ export function comesOut(apart: number, width: number): number {
 }
 
 /**
- * How high the middle of a picture lies over the middle of a ball. From far out it is the middle of the ball. It rises
- * from there to the surface that faces the eye, just as what lies on that surface comes out. So nothing jumps on the way
- * in, not even how deep a thing lies.
+ * How far something has come out of the mark of what it lies in, at so many metres from the middle of that. `onWay` says how
+ * much of it counts as lying on the way to what a view is about.
+ *
+ * On the globe of a body all places come out together, and so does what lies on the way. The other places in a town come
+ * out by their own size, so the large ones come first, as on any map.
  */
-export function highOver(radius: number, width: number): number {
-  return radius * comesOut(radius, width);
+export function cameOut(
+  parent: Outside,
+  thing: Outside,
+  distance: number,
+  width: number,
+  onWay: number,
+): number {
+  const { place } = thing;
+  const together = comesOut(apartFrom(parent, thing, distance), width);
+  if (onWay === 1 || parent.body || !place || !('ground' in place)) return together;
+  const [round, own] = [sizeOf(parent), sizeOf(thing)];
+  const alone = comesOut(own > 0 ? Math.min(own, round) : round, width);
+  return alone + onWay * (together - alone);
+}
+
+/**
+ * How high the middle of a picture lies over the middle of a ball. From far out it is the middle of the ball. It rises
+ * from there to the surface that faces the eye, just as what lies on that surface comes out, and over a thing it rises to
+ * the height that this lies at. So nothing jumps on the way in, not even how deep a thing lies.
+ */
+export function highOver(radius: number, width: number, height = 0): number {
+  return (radius + height) * comesOut(radius, width);
 }
 
 /**
@@ -137,6 +173,11 @@ export function inFull(): number {
 /** How much perspective a view has of its own. It is flat near the ground of a ball. Over what is no ball it never is. */
 export function perspectiveOver(radius: number, width: number): number {
   return inFull() * (1 - softly(goneFrom(flattens.fromRadii * radius, flattens.toRadii * radius, width)));
+}
+
+/** How flat a picture is, from 0 where it has as much perspective as in space, up to 1 where it has none. */
+export function flatWith(perspective: number): number {
+  return inFull() > 0 ? 1 - perspective / inFull() : 1;
 }
 
 /**

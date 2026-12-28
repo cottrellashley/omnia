@@ -1,0 +1,83 @@
+import type { Ground, GroundShape } from '../../contract/ground.ts';
+import { readRecords } from '../../contract/json.ts';
+import type { Id } from '../../contract/names.ts';
+import { readRecipes } from '../../contract/recipes.ts';
+import type { RecipeFile } from '../../contract/world.ts';
+import { needsOnMap } from '../ground/cover.ts';
+import { highestOn } from '../outside/outside.ts';
+
+/* Recipes as plain data, for a pack that brings some of its own in the place of those that a world tells. */
+
+/** A recipe as its file gives it. */
+export type Told = Readonly<Record<string, unknown>>;
+
+/**
+ * What a recipe is about, in words. Two recipes about one thing cannot stand in one world, but a ground is told in as many
+ * as it takes. Nothing else that is a part can be in a pack.
+ */
+export function subjectOf(recipe: Told): string {
+  const [[sort, value] = ['nothing', '']] = Object.entries(recipe);
+  if (sort === 'more ground') return groundOf(value as Id);
+  if (sort !== 'part') return `the ${sort} "${value}"`;
+  const { of, name = '' } = recipe;
+  return value === 'ground' ? groundOf(of as Id) : `the part "${name}" of "${of}", which is a ${value}`;
+}
+
+export function groundOf(of: Id): string {
+  return `the ground of "${of}"`;
+}
+
+/** The recipes in a file. What is wrong with one is told by whoever reads the world. */
+export function recipesOf({ path, text }: RecipeFile): Told[] {
+  const { recipes } = path.endsWith('.json') ? readRecords(text) : readRecipes(text);
+  return recipes.map(({ given }) => (given ?? {}) as Told);
+}
+
+/** The files of a world, with others in the place of all the recipes that are about the same as any in those. */
+export function withOthers(files: readonly RecipeFile[], others: readonly RecipeFile[]): RecipeFile[] {
+  const given = others.flatMap(recipesOf);
+  const subjects = new Set(given.map(subjectOf));
+  const words = new Set(
+    given.map((recipe) => `${recipe.part === undefined ? Object.values(recipe)[0] : recipe.of}`),
+  );
+  const kept = files.flatMap((file): RecipeFile[] => {
+    // To take apart a file takes time, and most of them never speak of any of these.
+    if (![...words].some((word) => file.text.includes(word))) return [file];
+    const recipes = recipesOf(file);
+    const left = recipes.filter((recipe) => !subjects.has(subjectOf(recipe)));
+    if (left.length === recipes.length) return [file];
+    return left.length === 0 ? [] : [fileOf(file.path, left)];
+  });
+  return [...kept, ...others];
+}
+
+/** Writes recipes into a file. What is JSON can be read as YAML as well. */
+export function fileOf(path: string, recipes: readonly Told[]): RecipeFile {
+  if (path.endsWith('.json')) return { path, text: JSON.stringify(recipes) };
+  return { path, text: recipes.map((recipe) => JSON.stringify(recipe)).join('\n---\n') };
+}
+
+/**
+ * The recipe of a ground, with no more of it than the wide pictures are made from: its heights, the shapes that its map
+ * shows, and of all its buildings the highest. `told` are the recipes that it was read from, in their order.
+ */
+export function thinned(ground: Ground, told: readonly Told[]): Told {
+  const [own = {}] = told;
+  const layers = ground.layers.map((layer, at) => {
+    const isNeeded = needsOnMap(ground, layer);
+    const shapes = told.flatMap((recipe) => {
+      return listIn(recipe.layers).flatMap(({ name, shapes }) => (name === layer.name ? listIn(shapes) : []));
+    });
+    const needed = shapes.filter((_, place) => isNeeded(layer.shapes[place] as GroundShape));
+    // A layer without a shape is refused, so one of them stays even where the map shows none.
+    return { ...listIn(own.layers)[at], shapes: needed.length > 0 ? needed : shapes.slice(0, 1) };
+  });
+  const { at } = highestOn(ground);
+  const buildings = told.flatMap(({ buildings }) => listIn(buildings)).filter((_, place) => place === at);
+  const { crowds: _, ...rest } = own;
+  return { ...rest, layers, buildings };
+}
+
+function listIn(field: unknown): readonly Told[] {
+  return Array.isArray(field) ? field : [];
+}

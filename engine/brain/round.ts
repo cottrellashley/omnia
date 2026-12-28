@@ -7,7 +7,7 @@ import { isThere } from '../../contract/time/life.ts';
 import type { View } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
 import { type BallAt, ballAt, lightOf } from './balls.ts';
-import { type Fixed, fixedIn, fromParent } from './fixed.ts';
+import { type Fixed, farAt, fixedIn, fromParent } from './fixed.ts';
 import type { HeldBall } from './looks.ts';
 import { type PlaceOnGround, placeOnGround, sideAt } from './over.ts';
 import { eyeOverPlace, inTheWay, widthAt } from './perspective.ts';
@@ -16,7 +16,7 @@ import { type GroundSeen, groundSeen, type Stand, seenIn } from './stand.ts';
 import { groundUnder } from './tree.ts';
 import { into, minus, NO_WAY, outOf, plus, times, type Vector } from './vectors.ts';
 import { type Along, staysInSight } from './ways.ts';
-import { apartFrom, comesOut, crossedInto, fromAbove, inFull, shownInFront } from './widths.ts';
+import { cameOut, crossedInto, flatWith, fromAbove, picturedOn, shownInFront } from './widths.ts';
 
 /* What is there in a picture: everything on the ways that it is planned along, and everything beside them. */
 
@@ -87,7 +87,7 @@ export function roundOf(known: Known, ways: readonly [Along, ...Along[]], view: 
   /** What lies on a way is read as it stands there, also where another page speaks of it as well. */
   const onWayOf = new Map(onWays.map((thing) => [thing.outside.id, thing]));
   const stays = staysInSight(known, view, picture);
-  const flat = inFull() > 0 ? 1 - picture.perspective / inFull() : 1;
+  const flat = flatWith(picture.perspective);
   /** What the picture shows of something in space whose middle is seen at some place. */
   const inSpace = ({ id }: Outside, at: Vector, ball: BallAt | undefined): Seen => {
     const isClear = ball ? inTheWay(picture, at, ball.radius) : 0;
@@ -129,7 +129,8 @@ export function roundOf(known: Known, ways: readonly [Along, ...Along[]], view: 
         const further = onWay?.along;
         if (!isThere(date, outside.life)) continue;
         const lies = fixedIn(stand.fixed[depth], outside, parent);
-        const out = share * comesOut(apartFrom(parent, outside, lies.distance), round.width);
+        const far = farAt(outside, lies, date);
+        const out = share * cameOut(parent, outside, far, round.width, further?.share ?? 0);
         if (out === 0 && !givesLight(outside)) continue;
         const spotted = spot(outside, lies, further === along);
         const ball = ballAt(outside, date);
@@ -180,6 +181,11 @@ export function goneInto({ outside, along, width }: Here): number {
   return along ? along.share * crossedInto(outside, width) : 0;
 }
 
+/** How far the picture of its ground has come out on a ball, in the same way. */
+export function picturedOnBall({ outside, along, width }: Here): number {
+  return along ? along.share * picturedOn(outside, width) : 0;
+}
+
 /** Where a thing is seen, and the sine of how high the eye stands over the ground that it lies on. In space there is none. */
 interface SpotSeen {
   readonly at: Vector;
@@ -211,11 +217,11 @@ function spotsIn(stand: Stand, depth: number, date: ExactDate): SpotOf {
 
 /** The ground that lies under what is in a thing on the way: that of the subject, or that of a body further up. */
 function groundAt(stand: Stand, depth: number, date: ExactDate): GroundSeen | undefined {
-  const { subject, fixed, rounds, eye, ground } = stand;
+  const { subject, fixed, rounds, eye, ground, width } = stand;
   if (ground && depth >= ground.depth) return ground;
   const at = seenIn(stand, depth);
   const under = groundUnder(subject.way.slice(0, depth + 1), date);
-  return under && at && groundSeen(under, fixed, at, eye, rounds);
+  return under && at && groundSeen(under, fixed, at, eye, rounds, width);
 }
 
 /** Where the middle of what a picture is about is seen. It is nowhere while the ground that it lies on is not there. */
@@ -231,10 +237,13 @@ export interface SpotOnGround {
   readonly at: Vector;
 }
 
-/** Where a place on the ground is seen. Near the middle of the picture its digits are kept. */
+/**
+ * Where a place on the ground is seen. Near the middle of the picture its digits are kept. It rises to its own height with
+ * the ground that it lies on.
+ */
 export function spotOn(ground: GroundSeen, place: PlaceOnGround, date: ExactDate): SpotOnGround {
-  const { body, ball, axes, near, of } = ground;
+  const { body, ball, axes, near, risen, of } = ground;
   const way = place === of ? near.way : outOf(axes, directionOf(sideAt(place, body, date)));
-  const onGround = plus(near.at, times(ball.radius, minus(way, near.way)));
-  return { way, at: plus(onGround, times(place.height ?? 0, way)) };
+  const asHigh = plus(near.at, times(ball.radius + near.height, minus(way, near.way)));
+  return { way, at: plus(asHigh, times(risen * (place.height ?? 0) - near.height, way)) };
 }

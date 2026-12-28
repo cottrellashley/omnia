@@ -1,10 +1,12 @@
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import type { View } from '../../contract/view.ts';
 import type { Action } from '../../engine/act/actions.ts';
+import { BEGINS_AFTER, COMES_OUT } from '../../engine/brain/coming.ts';
 import { turnBy } from '../../engine/brain/hand.ts';
-import { choose, zoomTo } from '../../engine/brain/moves.ts';
+import { choose, type Widened, widened, zoomTo } from '../../engine/brain/moves.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import { goTo } from '../../engine/brain/time.ts';
+import { widestOn } from '../../engine/brain/whole.ts';
 import { keyOf } from '../../engine/load/fetching.ts';
 import type { Known } from '../../engine/plan/known.ts';
 import { JUMP, pixelsApart } from '../brain/apart.ts';
@@ -120,12 +122,12 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   });
 
   /** What an action makes of a view where all pages are here. Only a date changes the date, and few things the width. */
-  function after(view: View, action: Action): View {
-    const { smallest, largest } = world.release.ruler;
+  function after({ view, inFull }: Widened, action: Action): Widened {
+    const { smallest } = world.release.ruler;
     if ('date' in action) {
       const next = goTo(known, view, action.date)?.view as View;
       expect(next).toMatchObject({ width: view.width, date: action.date });
-      return next;
+      return widened(known, next, view.date, inFull) as Widened;
     }
     let next: View | undefined;
     if ('zoom' in action) next = zoomTo(known, view, view.width * action.zoom);
@@ -135,22 +137,23 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     expect(next.date).toEqual(view.date);
     // The width is measured at what is chosen. A turn can let go of that, and so choose the body that it lies on.
     if ('zoom' in action) {
-      expect(next.width).toBe(Math.min(largest, Math.max(smallest, view.width * action.zoom)));
+      const widest = widestOn(known, view.chosen, view.date);
+      expect(next.width).toBe(Math.min(widest, Math.max(smallest, view.width * action.zoom)));
     } else if (next.chosen === view.chosen) expect(next.width).toBe(view.width);
-    return next;
+    return { view: next, ...(next.width === view.width && inFull !== undefined && { inFull }) };
   }
 
-  test('nothing but a date changes the date, and nothing but a zoom or another choice the width, over 10,000 actions', () => {
+  test('nothing but a date changes the date, and nothing but a zoom, another choice or a whole of another size the width, over 10,000 actions', () => {
     const lots = lotsOf(world, 1105n);
     const actions = new Map<number, Action>();
     /** What each picture shows, and what the actions make of the one before it where all pages are here. */
     let pictures: { readonly now: View; readonly exact: View }[] = [];
-    let last = firstView;
+    let last: Widened = { view: firstView };
     const visitor = new Visitor(new Host(pages), release, {
       sees({ done, view: now }) {
-        const exact = done.reduce((view, number) => after(view, actions.get(number) as Action), last);
-        pictures.push({ now, exact });
-        last = now;
+        const exact = done.reduce((stands, number) => after(stands, actions.get(number) as Action), last);
+        pictures.push({ now, exact: exact.view });
+        last = { ...exact, view: now };
       },
     });
     visitor.untilSettled();
@@ -221,7 +224,8 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     visitor.untilSettled();
     host.asked.length = 0;
     const other = new Visitor(host, release, { first: visitor.view });
-    expect(other.untilSettled()).toBeLessThan(100);
+    // All of it is at hand, and comes out over the first picture.
+    expect(other.untilSettled()).toBeLessThan(100 + 1000 * (BEGINS_AFTER + COMES_OUT));
     expect(other.view).toEqual(visitor.view);
     expect(other.parts.plan).toEqual(visitor.parts.plan);
     // The root speaks of the first thing, so nobody asked for the page of that before. A link asks beside the root.

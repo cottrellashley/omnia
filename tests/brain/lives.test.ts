@@ -100,8 +100,8 @@ describe.each(GROUNDS)('%s', { timeout: 60_000 }, (_, laid) => {
 
   /** All that a plan shows, as the chip will find it out. */
   function shownBy({ stays }: Pick<StaysRead, 'stays'>): Told[] {
-    return stays.flatMap(({ least, shortest, pages }: StaysSeen) => {
-      return pages.flatMap(({ page, reached }) => {
+    return stays.flatMap(({ shortest, pages }: StaysSeen) => {
+      return pages.flatMap(({ page, least, reached }) => {
         return (on.pages.get(page)?.told ?? []).filter(({ start, end, size, lasts }) => {
           return start <= reached && reached < end && size >= least && lasts >= shortest;
         });

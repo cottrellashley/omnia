@@ -1,11 +1,12 @@
 import { expect, test } from 'vitest';
 import type { Pair } from '../../contract/places.ts';
 import { directionIn, pixelAt, TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
+import { TILT } from '../../contract/tilt.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import { halvesOf } from '../../engine/brain/shares.ts';
 import { tilesIn } from '../../engine/brain/tiles.ts';
 import type { Sight } from '../../engine/plan/eye.ts';
-import { isNear, middleOn, type OnFace, onTiles } from '../../engine/plan/near.ts';
+import { fillsPicture, isNear, middleOn, type OnFace, onTiles } from '../../engine/plan/near.ts';
 import type { AxesSeen, Spot } from '../../engine/plan/plan.ts';
 import { blockOf, finelyMapped, knownIn } from '../brain/known.ts';
 import { type Chances, chances, lotsOf, WINDOW } from '../brain/views.ts';
@@ -186,15 +187,22 @@ test.for(WORLDS)(
   (name) => {
     const world = finelyMapped(tinyWorld(name), 2000);
     const [known, lots, halves] = [knownIn(blockOf(world)), lotsOf(world, 11n), halvesOf(WINDOW)];
-    const counted = { 'right under the eye': 0, 'beside the middle': 0 };
+    const counted = {
+      'under an eye that leans in full': 0,
+      'under one on its way there': 0,
+      'beside the middle': 0,
+    };
     for (let n = 0; n < 400; n += 1) {
       const { globes, eye } = planOf(known, lots.viewOfGround(), WINDOW);
-      const { perspective = 0 } = eye ?? {};
+      const { perspective = 0, tilt = 0 } = eye ?? {};
       // The pixels are found here as a flat picture has them. Close to the ground it is flat.
       if (perspective > 0) continue;
       for (const { at, radius, layers } of globes) {
         if (!isNear({ at, radius }, sightOf(halves))) continue;
-        counted[Math.hypot(at[0], at[1]) > 1e-6 ? 'beside the middle' : 'right under the eye'] += 1;
+        // An eye that leans has the middle of the globe straight below that of the picture, by as much as it leans.
+        const beside = Math.hypot(at[0], at[1] - at[2] * Math.tan((tilt * Math.PI) / 180));
+        const leans = tilt < TILT ? 'under one on its way there' : 'under an eye that leans in full';
+        counted[beside > 1e-9 * radius ? 'beside the middle' : leans] += 1;
         for (const { axes, level } of layers) {
           // Those of them that hold nothing of the layer are not in the plan.
           const names = new Set(tilesIn({ axes, at, radius, halves, perspective }, level).map(nameOf));
@@ -209,7 +217,7 @@ test.for(WORLDS)(
         }
       }
     }
-    // While a picture is still on its way to what a click chose, the globe does not lie right under the eye.
+    // While a picture is still on its way to what a click chose, what is under the eye does not lie in the middle.
     for (const [lies, count] of Object.entries(counted)) expect(count, lies).toBeGreaterThan(5);
   },
 );
@@ -247,4 +255,35 @@ test('the middle of a face lies in the middle of its tiles, and no face has the 
   const tile = { level: 1, x: 1, y: 0 };
   expect(onTiles(middle, { face: 4, ...tile })).toEqual({ pixel: [0, 256], share: [0, 0] });
   expect(() => onTiles(middle, { face: 6, ...tile })).toThrow(/six faces/);
+});
+
+test('a ball fills a picture where every pixel sees it, in a flat view and in perspective', () => {
+  const lot = chances(11n);
+  const filled = { yes: 0, no: 0 };
+  for (let n = 0; n < 4000; n += 1) {
+    const reach = WINDOWS[n % WINDOWS.length] as Pair;
+    const perspective = n % 2 === 0 ? 0 : lot.between(0.05, 1);
+    const radius = 10 ** lot.between(-0.5, 2);
+    // The middle of the picture lies about on its ground, somewhere over what the eye sees of it.
+    const aside = [lot.between(-1, 1) * radius, lot.between(-1, 1) * radius] as const;
+    const at: Spot = [...aside, -Math.sqrt(Math.max(0, radius ** 2 - aside[0] ** 2 - aside[1] ** 2))];
+    /** Whether the way that a pixel looks comes to the ball, counted in steps from the eye or from far in front. */
+    const sees = (right: number, up: number): boolean => {
+      const eye: Spot = perspective > 0 ? [0, 0, 1 / perspective] : [right, up, 1e3];
+      const way: Spot = [right - eye[0], up - eye[1], -eye[2]];
+      const length = Math.hypot(...way);
+      const toMiddle = [0, 1, 2].map((axis) => (at[axis] as number) - (eye[axis] as number));
+      const ahead = [0, 1, 2].reduce((sum, axis) => {
+        return sum + ((toMiddle[axis] as number) * (way[axis] as number)) / length;
+      }, 0);
+      return ahead > 0 && Math.hypot(...toMiddle) ** 2 - ahead ** 2 < radius ** 2;
+    };
+    if (perspective > 0 && Math.hypot(aside[0], aside[1], at[2] - 1 / perspective) < 1.001 * radius) continue;
+    const steps = Array.from({ length: 13 }, (_, step) => step / 6 - 1);
+    const all = steps.every((x) => steps.every((y) => sees(x * reach[0], y * reach[1])));
+    filled[all ? 'yes' : 'no'] += 1;
+    const sight = { reach, perspective } as Sight;
+    expect(fillsPicture({ at, radius }, sight), `${at} with a radius of ${radius}`).toBe(all);
+  }
+  expect(Math.min(filled.yes, filled.no)).toBeGreaterThan(500);
 });

@@ -9,6 +9,8 @@
 
 **While pictures follow each other, each works out one pixel of the glow in four.** The other three come from the picture before, from where the same matter lay in it. After four pictures each pixel has had its turn.
 
+**Where 120 pictures come a second, each works out one in eight.** So in a second as much of the glow is worked out as at 60, a pixel of it is as old at most, and a chip that is good for 120 has the room for it.
+
 **Where the matter lay is worked out for each pixel.** From outside, the light of a galaxy comes from where a line of sight crosses its disc. From inside it comes from far away, so only a turn of the eye moves it. A thing without a disc counts as if all of it lay at its middle.
 
 **A picture at rest has every pixel worked out,** and so has the first one after a jump. When a move ends, one more picture comes with all of the glow. Until then a picture says that it is on its way.
@@ -41,9 +43,11 @@ These are pictures of the real galaxy at 960 x 600 pixels, on the software chip.
 | 110,000 light-years | 0.3 | 3 |
 | 250,000 light-years | 0.1 | 2 |
 
+In eighths the same pictures of the real galaxy differ by 1.14 in the mean over the six widths, where it is 0.84 in quarters. 99 of 100 pixels differ by no more than 6, and it was 5. The glow is as bright, and no weave shows in it.
+
 **Between its pixels, the old glow is read along a curve.** A plain mean of the four nearest pixels blurs it a little more each time that it is taken over.
 
-**The order of the four pixels changes all the time.** With a fixed order, a glow that moves along with it would never be worked out anew.
+**The order of the pixels changes all the time.** With a fixed order, a glow that moves along with it would never be worked out anew.
 
 ## What it gives up
 
@@ -58,6 +62,6 @@ These are pictures of the real galaxy at 960 x 600 pixels, on the software chip.
 ## How it is tested
 
 - `tests/draw/past.test.ts`: a point of the disc is put into two pictures by plain geometry, and found again. After a jump there is no past.
-- `tests/gpu/space.chip.test.ts`: a made-up galaxy on the way out, as it is turned and from inside looks the same after seven pictures in parts as in one whole. Behind a wall that goes away its glow is there at once.
+- `tests/gpu/space.chip.test.ts`: a made-up galaxy on the way out, as it is turned and from inside looks the same after seven pictures in parts as in one whole, in quarters and in eighths. Behind a wall that goes away its glow is there at once.
 - `tests/run/late-looks.test.ts`: when a move ends, the picture comes once more, and only then it is settled.
 - It belongs to gates 1 and 16.

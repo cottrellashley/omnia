@@ -1,0 +1,200 @@
+# Tethys as an eye would see it, from the pictures of Cassini. Its colours are ours.
+# `tools/bodies` has drawn its sheets, and `npm run fold` has made them light enough to lie here.
+
+source: block:cosmos/cassini-tethys
+title: Tethys Cassini Global Mosaic 293m
+by: NASA, JPL, Space Science Institute, and T. Roatsch and others at the German Aerospace Center (DLR)
+link: https://astrogeology.usgs.gov/search/map/tethys_cassini_global_mosaic_293m
+licence: In the public domain. Its page asks to name the makers
+credit: "Mosaic of Tethys: NASA/JPL/Space Science Institute, DLR"
+
+---
+part: map on a globe
+name: from above
+of: block:cosmos/tethys
+detail: 815
+life: { start: { year: -4000000000, doubt: 400000000 } }
+picture:
+  sheets:
+    - {
+        face: 0,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: tethys/0-0.folded,
+        folded hash: c3efa5a70b6605fc0f183f9bc55b10c2,
+      }
+    - {
+        face: 1,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: tethys/0-1.folded,
+        folded hash: ddd559db7adfdd85db02f58632fa2456,
+      }
+    - {
+        face: 2,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: tethys/0-2.folded,
+        folded hash: eff998b235142169253e8229f08db221,
+      }
+    - {
+        face: 3,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: tethys/0-3.folded,
+        folded hash: a3241fdab3f188e9f080e5ac28a8f6b9,
+      }
+    - {
+        face: 4,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: tethys/0-4.folded,
+        folded hash: 361c92a656dde83db7f95deaede0889c,
+      }
+    - {
+        face: 5,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: tethys/0-5.folded,
+        folded hash: 8c46335831d556afb13b818d8e265404,
+      }
+    - {
+        face: 0,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: tethys/1-0.folded,
+        folded hash: 168ff15281ef2369fa745217ffc08386,
+      }
+    - {
+        face: 1,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: tethys/1-1.folded,
+        folded hash: e2a1460e901c12f9268ab7a9e469df3a,
+      }
+    - {
+        face: 2,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: tethys/1-2.folded,
+        folded hash: d749b6710274ade8bb0161238e851cec,
+      }
+    - {
+        face: 3,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: tethys/1-3.folded,
+        folded hash: f55f7c91d1cc9c8ff6e4474fa1332e6b,
+      }
+    - {
+        face: 4,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: tethys/1-4.folded,
+        folded hash: 3185b9dfc4b8164cd8fb653ad9b33017,
+      }
+    - {
+        face: 5,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: tethys/1-5.folded,
+        folded hash: 199e97de7d10f60f90c3a0692b050cc2,
+      }
+    - {
+        face: 0,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: tethys/2-0.folded,
+        folded hash: dc00c215e71612704c28247d4c088bfe,
+      }
+    - {
+        face: 1,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: tethys/2-1.folded,
+        folded hash: b55dd5a330ac752cdad4c7bf9d4c50f0,
+      }
+    - {
+        face: 2,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: tethys/2-2.folded,
+        folded hash: 6a714a9810a46e413c0d0fb74cf82343,
+      }
+    - {
+        face: 3,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: tethys/2-3.folded,
+        folded hash: fba3ad4f863f7e2a22e605bbe59335a5,
+      }
+    - {
+        face: 4,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: tethys/2-4.folded,
+        folded hash: 061048fee1ecc8f8a0cb67be5786c63e,
+      }
+    - {
+        face: 5,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: tethys/2-5.folded,
+        folded hash: bd7c056231f2ff2e46af3b7ec9003a86,
+      }
+evidence:
+  - { source: block:cosmos/cassini-tethys, sure: worked out }

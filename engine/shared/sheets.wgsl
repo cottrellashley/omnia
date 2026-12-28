@@ -19,6 +19,8 @@ struct Sheet {
   // Its rings and the lamps that shine on it: the first in the list, and how many.
   rings: vec2u,
   lamps: vec2u,
+  // How flat the ball is, as kit/shaders/pressed.wgsl reads it.
+  pressed: vec3f,
   // How strong their shadow falls on the ball.
   shade: f32,
 }
@@ -51,6 +53,15 @@ struct RingLamp {
 @group(0) @binding(1) var<storage, read> sheets: array<Sheet>;
 @group(0) @binding(2) var<storage, read> rings: array<Ring>;
 @group(0) @binding(3) var<storage, read> lamps: array<RingLamp>;
+
+// How far something goes from one pixel to the next, for each length that a pixel is wide there. It grows this way with the
+// place, and the place lies on ground that goes out along `up` and is looked at along `looks`.
+fn stretch(grows: vec3f, up: vec3f, looks: vec3f) -> f32 {
+  let square = dot(up, looks);
+  let least = select(-0.03, 0.03, square >= 0) * length(looks);
+  let deep = dot(grows, looks) / select(square, least, abs(square) < abs(least));
+  return length((grows - up * deep).xy);
+}
 
 // How much of a stretch of the way outward lies in a ring, from 0 to 1. The stretch is `wide`, with its middle at `out`.
 fn share_in(ring: Ring, out: f32, wide: f32) -> f32 {

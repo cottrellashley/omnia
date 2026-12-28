@@ -129,7 +129,7 @@ These are the owner's own examples (R55). They hold the lower half to more than 
 These twelve rules hold from the whole universe down to the last diagram. Whoever builds a scale keeps all of them.
 
 1. **There are four controls, and no others.** The wheel zooms. A drag turns what is at the centre by two angles, or slides the ground. A click picks a thing. The line of time moves the date. All four work alike everywhere ([design](design.md#how-a-person-moves)).
-2. **The width and the date never pull on each other.** Moving the date changes neither the width nor what is chosen. Zooming changes no date.
+2. **The width and the date do not pull on each other.** Moving the date never changes what is chosen, and zooming changes no date. Only the widest picture follows the date: it is as wide as the universe was then, so a view of all of it grows along ([D-0192](decisions/0192-the-ruler-ends-where-the-whole-does.md)).
 3. **Everything sits in one tree, and the tree grows.** The universe holds galaxies, a galaxy holds stars, a star holds planets, a planet holds towns, and a town holds buildings. All of them are made of materials, which hold crystals, molecules and atoms. A thing is in the tree from its birth to its end, so at the Bang there is only the whole. A new thing can go between any two others (R45), such as an arm between a galaxy and its stars, and only the recipes of those two have to be touched ([D-0028](decisions/0028-a-thing-between-two-others.md)).
 4. **Each thing has a scale and a flow of time of its own** (R41). It counts places from its own middle, so the numbers stay exact at any size. It may say how fast time is best watched there.
 5. **The same place at the same date gives the same picture,** whether a person came there from a later date, from an earlier one or by a link (R47).
@@ -310,7 +310,7 @@ Above a globe almost nothing goes over the line. The recipe of a galaxy weighs a
 | A person sees | Sheets and threads of galaxies round great empty places, turning in depth. At the widest it is one ball, seen from outside. Beyond its edge the ruler shows a labelled diagram with a ring for each age, and never just black |
 | They can | Turn it, go toward any part of it, pick a galaxy that has a recipe, and run time from the Bang to now |
 | It looks like | Points and small discs of light, each leaning its own way, in the colours of their stars |
-| Time | The whole grows. A galaxy keeps its share of the way from the middle, so it rides outward by itself ([D-0143](decisions/0143-how-a-thing-grows.md)). Early on the whole is smaller than the ruler, and the ruler stays as long as it is |
+| Time | The whole grows. A galaxy keeps its share of the way from the middle, so it rides outward by itself ([D-0143](decisions/0143-how-a-thing-grows.md)). On each date the ruler ends where the whole did then. So whoever looks at all of it sees it from its first spark to today ([D-0192](decisions/0192-the-ruler-ends-where-the-whole-does.md)) |
 | Stored | One thing with its size by date. For the web a seed, a count, how far the empty places lie apart, and the brightest and the faintest galaxy. A few galaxies by name |
 | Made by rule | Where every other galaxy lies, its size, its colour and its lean |
 | Loaded | The page of that recipe, and no list of galaxies |
@@ -324,14 +324,14 @@ Above a globe almost nothing goes over the line. The recipe of a galaxy weighs a
 
 | | |
 |---|---|
-| A person sees | A wide disc with a golden middle, blue arms and dark lanes of dust. The first contents are to be the Milky Way and its nearest neighbours, such as Andromeda (planned) |
+| A person sees | A wide disc with a golden middle, blue arms and dark lanes of dust. The first contents are the Milky Way and its nearest great neighbours: Andromeda, the Triangulum galaxy and the two Clouds of Magellan |
 | They can | Turn it until it is seen from the edge, go in anywhere among its stars, and fly to a neighbour |
 | It looks like | Light that gathers toward the middle. Old stars are golden and young ones blue, and dust takes light away. A star is a point, and never swells into a disc from afar |
 | Time | At a hundred million years a second it turns. Stars go round at their own speeds. The arms are light that goes round, because arms made of the same stars would soon be wound up into a blur. Run back, the disc becomes gas with the first stars in it |
 | Stored | About 200 bytes: a seed, how many stars, the brightest and the faintest, the shape, how it turns, its gas and its dust |
 | Made by rule | Where each star is at any date, how bright it is, and its colour |
 | Loaded | Nothing more. Stars are made in small cells as the eye comes near them |
-| How far it is | Built: the recipes for crowds of stars and for gas. Being built: the drawing of both (change 0017) |
+| How far it is | Built: the recipes for crowds of stars and for gas, the drawing of both (change 0017), and the five galaxies |
 
 **On into its stars.** The disc has no wall to go through. As the eye goes in, stars that were too faint come out of the glow, and the glow gives up as much light as they bring. So the light stays the same, and no star ever pops up. By and by the disc is a band of light all round, and the nearest stars pass by.
 
@@ -363,7 +363,7 @@ Above a globe almost nothing goes over the line. The recipe of a galaxy weighs a
 | It looks like | One lamp in the dark. Every ball has a day side and a night side, moons throw shadows, and the stars stand still behind |
 | Time | At a day a second the moons go round, and at a month a second the planets. An orbit that is too fast to be followed becomes a ring. Run back 4.6 billion years, the planets go back into a disc of gas, and the disc into a cloud. The collision that made the Moon is prepared beforehand and shown by its date, in both directions |
 | Stored | For each body its orbit, its turn and its lean, its size, its phases with their dates, what it is made of, and its sources |
-| Made by rule | Where each body is at a date, which side is lit, and what lies in whose shadow |
+| Made by rule | Where each body is at a date, which side is lit, and what lies in whose shadow. The craters and cracks that are finer than the map of a body ([D-0195](decisions/0195-what-has-no-ground-has-no-ink.md)) |
 | Loaded | One page with the outsides of all that goes round the Sun. None of the Earth's own pages, until somebody goes there |
 | How far it is | Built: two made-up systems, with planets, moons and stars as lit balls, their trails and their marks, [open to everybody](https://omnia-zeta-six.vercel.app/omnia/). Being built: depth and flights ([change 0014](changes/0014-depth-and-flights.md)), and the recipe of the true Solar System. Designed: the cloud of the Sun, and the birth of the Moon (milestone 3) |
 

@@ -1,21 +1,21 @@
 import { sineAndCosine } from '../../contract/angles.ts';
-import { cross, directionOf, dot } from '../../contract/directions.ts';
-import type { Lean, Pair } from '../../contract/places.ts';
+import { type Axes, into, outOf, UPRIGHT, type Vector } from '../../contract/axes.ts';
+import { dot } from '../../contract/directions.ts';
+import type { Pair } from '../../contract/places.ts';
 
-/** Three numbers along three axes: a place, or the way from one place to another, or a direction whose length is 1. */
-export type Vector = readonly [x: number, y: number, z: number];
-
-/** Three directions at right angles. Seen from the end of z, y lies a quarter of a turn against the clock from x. */
-export type Axes = readonly [x: Vector, y: Vector, z: Vector];
+/** What the contract needs as well stands there, and the brain finds it here with the rest. */
+export {
+  type Axes,
+  eachTurned,
+  into,
+  outOf,
+  turned,
+  turnedOnZ,
+  UPRIGHT,
+  type Vector,
+} from '../../contract/axes.ts';
 
 export const NO_WAY: Vector = [0, 0, 0];
-
-/** The axes that everything is measured along in the end. */
-export const UPRIGHT: Axes = [
-  [1, 0, 0],
-  [0, 1, 0],
-  [0, 0, 1],
-];
 
 const DEGREES = 180 / Math.PI;
 
@@ -35,20 +35,6 @@ export function lengthOf([x, y, z]: Vector): number {
   return Math.sqrt(x * x + y * y + z * z);
 }
 
-/** What lies so far along each of three axes, along the axes that these are given in. */
-export function outOf([x, y, z]: Axes, [far, wide, high]: Vector): Vector {
-  return [
-    x[0] * far + y[0] * wide + z[0] * high,
-    x[1] * far + y[1] * wide + z[1] * high,
-    x[2] * far + y[2] * wide + z[2] * high,
-  ];
-}
-
-/** The other way round: how far something lies along each of three axes. */
-export function into([x, y, z]: Axes, way: Vector): Vector {
-  return [dot(x, way), dot(y, way), dot(z, way)];
-}
-
 export function eachOutOf(axes: Axes, [x, y, z]: Axes): Axes {
   return [outOf(axes, x), outOf(axes, y), outOf(axes, z)];
 }
@@ -62,43 +48,9 @@ export function plain([x, y, z]: Vector): Vector {
   return [x + 0, y + 0, z + 0];
 }
 
-/** Axes that are turned about their own z, eastward. */
-export function turnedOnZ([x, y, z]: Axes, degrees: number): Axes {
-  const [sine, cosine] = sineAndCosine(degrees);
-  return [
-    [x[0] * cosine + y[0] * sine, x[1] * cosine + y[1] * sine, x[2] * cosine + y[2] * sine],
-    [y[0] * cosine - x[0] * sine, y[1] * cosine - x[1] * sine, y[2] * cosine - x[2] * sine],
-    z,
-  ];
-}
-
-/** A vector turned about a direction. Seen from the end of that direction, it goes against the clock. */
-export function turned(way: Vector, about: Vector, degrees: number): Vector {
-  const [sine, cosine] = sineAndCosine(degrees);
-  // For a small angle, 1 less its cosine would lose most of its digits, and with them the longitude of a place by a pole.
-  const still = dot(way, about) * (cosine > 0 ? (sine * sine) / (1 + cosine) : 1 - cosine);
-  const aside = cross(about, way);
-  return [
-    way[0] * cosine + about[0] * still + aside[0] * sine,
-    way[1] * cosine + about[1] * still + aside[1] * sine,
-    way[2] * cosine + about[2] * still + aside[2] * sine,
-  ];
-}
-
-export function eachTurned([x, y, z]: Axes, about: Vector, degrees: number): Axes {
-  return [turned(x, about, degrees), turned(y, about, degrees), turned(z, about, degrees)];
-}
-
 /** Whether two sets of axes are the same to the last digit. They may have been worked out apart, from two pages. */
 export function isSameAxes(one: Axes, other: Axes): boolean {
   return one === other || one.every((way, at) => way.every((part, place) => part === other[at]?.[place]));
-}
-
-/** Three axes tipped over together, so that up goes toward a longitude. */
-export function leaned(axes: Axes, lean: Lean | undefined): Axes {
-  if (!lean) return axes;
-  // They turn about the level line at right angles to that longitude, which stays where it is.
-  return eachTurned(axes, outOf(axes, directionOf([lean.toward + 90, 0])), lean.by);
 }
 
 /** Right, up and the way to the eye, for an eye on one side of some axes. Up is the way that the latitude grows. */

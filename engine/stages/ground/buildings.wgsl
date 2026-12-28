@@ -2,16 +2,17 @@
 // the table of the page.
 
 @group(0) @binding(0) var<uniform> eye: Eye;
-// The tables of all pages, one slot after the other, and what the faces of one building share, in the same order.
+// The tables of all pages, one slot after the other, and what the faces of one building share, in the same order. Then
+// the faces of all pages that stand on one shelf.
 @group(0) @binding(1) var<storage, read> stays: array<Stay>;
 @group(0) @binding(2) var<storage, read> solids: array<Solid>;
 @group(0) @binding(3) var<storage, read> faces: array<Face>;
-// The pages of the picture, and which of them has a slot.
+// The pages of the picture, and which of them stands on each piece of that shelf.
 @group(0) @binding(4) var<storage, read> pages: array<StaysPage>;
-@group(0) @binding(5) var<storage, read> page_of_slot: array<u32>;
+@group(0) @binding(5) var<storage, read> page_of_piece: array<u32>;
 
-// How many faces a slot has room for.
-override FACES_A_SLOT: u32;
+// How many faces a piece of a shelf has room for.
+override FACES_A_PIECE: u32;
 // Whether somebody is so close that the walls show what stands out of them. There is a pipeline for each of the two, so
 // a city seen from further off pays nothing for it.
 override CLOSE: bool;
@@ -59,7 +60,7 @@ struct Drawn {
 
 @vertex
 fn stand(@builtin(vertex_index) at: u32, @builtin(instance_index) face: u32) -> Drawn {
-  let page = pages[page_of_slot[face / FACES_A_SLOT]];
+  let page = pages[page_of_piece[face / FACES_A_PIECE]];
   let row = page.first + row_of(face);
   let stay = stays[row];
   var drawn: Drawn;

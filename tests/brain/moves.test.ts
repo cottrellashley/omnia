@@ -4,12 +4,15 @@ import { addSpan, type ExactDate, spanOf } from '../../contract/time/dates.ts';
 import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import { turnBy } from '../../engine/brain/hand.ts';
+import { straightUp } from '../../engine/brain/lean.ts';
 import { choose } from '../../engine/brain/moves.ts';
 import { type Stand, standOf } from '../../engine/brain/stand.ts';
 import { goTo, runTo } from '../../engine/brain/time.ts';
+import type { Spot } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from '../oracles/about.ts';
 import { groundUnder, placeOnGround } from '../oracles/ground.ts';
+import { widestOn } from '../oracles/growth.ts';
 import { draggedBy, type Hand } from '../oracles/hand.ts';
 import { clicked, dated, ran, zoomed } from '../oracles/moves.ts';
 import { drawnAt, facesEye, type Picture, pictureOf } from '../oracles/picture.ts';
@@ -127,7 +130,9 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     expectAsWide(picture.width, aim.width);
     expect(picture.perspective, words).toBeCloseTo(aim.perspective, 9);
     // Right over a pole, a longitude and a turn can say the same. So one of the two may have nothing left over there.
-    const isOverPole = Object.values(exact.angles).some(([, latitude]) => 90 - Math.abs(latitude) < 1e-9);
+    const { height, ...pairs } = exact.angles;
+    expect(mine.angles.height, words).toBe(height);
+    const isOverPole = Object.values(pairs).some(([, latitude]) => 90 - Math.abs(latitude) < 1e-9);
     const [left, exactLeft] = [mine, exact].map(({ away }) => away ?? { since: 0, by: [0, 0, 0], turned: 0 });
     if (isOverPole || !left || !exactLeft) return;
     const off = left.by.map((share, at) => share * left.since - (exactLeft.by[at] ?? 9) * exactLeft.since);
@@ -190,7 +195,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       const { about } = aboutAt(world, view.chosen, view.date);
       const join = joinOf(world, view);
       if (join === 0) continue;
-      const out = Math.min(largest, join * 2 ** lots.between(0, 9));
+      const out = Math.min(widestOn(world, view.chosen, view.date), join * 2 ** lots.between(0, 9));
       const close = join * 2 ** -lots.between(1e-9, 9);
       const first: View = { ...view, width: out };
       const there = widthTo(known, first, close);
@@ -237,7 +242,10 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       expect(goTo(known, view, beyond)?.view.date).toEqual(end);
       expect(goTo(known, view, end)?.view.date).toEqual(end);
     }
-    expect(widthTo(known, view, largest * 2).width).toBe(largest);
+    expect(widthTo(known, { ...view, date: present }, largest * 2).width).toBe(largest);
+    const widest = widestOn(world, view.chosen, start);
+    expect(widest).toBeLessThan(largest / 100);
+    expect(widthTo(known, { ...view, date: start }, largest * 2).width / widest).toBeCloseTo(1, 9);
     expect(widthTo(known, view, smallest / 2).width).toBe(smallest);
   });
 
@@ -252,12 +260,14 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
         const width = Math.max(lots.width(id), 1);
         const view: View = { ...lots.view(), pin: { follows: 'body' }, chosen: id, date: last, width };
         // Where a ball is there at once, the eye is over a chosen thing on it at once as well. A picture close to the ball
-        // is flat at once too, and shows nothing else by then.
+        // is flat at once too, and the eye leans over it. It shows nothing else by then.
         const [before, after] = [last, first].map((date) => groundUnder(world, about, date));
         const flattens = FLATTENS * ((before ?? after)?.radius ?? 0);
         const isOver = placeOnGround(world, about) !== undefined || width < flattens;
-        if (isOver && !before !== !after && !after?.from) continue;
+        const isAtOnce = !before !== !after && !after?.from;
+        if (isOver && isAtOnce) continue;
         const next = dateTo(known, world, view, first);
+        if (isAtOnce && [view, next].some((either) => stand(either).tilt > 0)) continue;
         expect(pixelsApart(world, view, next), JSON.stringify(view)).toBeLessThan(JUMP);
         count += 1;
       }
@@ -294,7 +304,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     let count = 0;
     for (let at = 0; at < 3000; at += 1) {
       const { away: _, ...view } = lots.viewOfGround();
-      const { frame, ground, from } = stand(view);
+      const { frame, ground, from, tilt, turned: before } = stand(view);
       if (frame !== 'ground' || !ground || view.width > ground.ball.radius) continue;
       const hand = randomHand(lots, 10 ** lots.between(-6, -3));
       // To the side of a pole the place would have to go round it faster than a picture may turn.
@@ -304,18 +314,24 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       if (next.chosen !== view.chosen) continue;
       const after = stand(next);
       // The place that was under the eye, as the axes of the ground have it, seen in the picture after the drag.
-      const under = ground.axes.map((axis) => axis[2]) as [number, number, number];
+      // An eye that leans back has that place below the way that it looks from.
+      const straight = straightUp(tilt);
+      const along = (axis: Spot, way: Spot) => axis[0] * way[0] + axis[1] * way[1] + axis[2] * way[2];
+      const under = ground.axes.map((axis) => along(axis, straight)) as [number, number, number];
       const [right = 0, up = 0] = [0, 1].map((way) => {
         const seen = after.ground?.axes.map((axis) => axis[way] ?? 0) as [number, number, number];
         const radius = ground.ball.radius / view.width;
-        return radius * (under[0] * seen[0] + under[1] * seen[1] + under[2] * seen[2]);
+        return radius * (along(under, seen) - (straight[way] ?? 0));
       });
       const off = Math.hypot(right - hand[0], up - hand[1]);
       const size = Math.hypot(...hand);
-      const bent = size * (view.width / ground.ball.radius) * Math.max(1, 1 / level);
+      const bent =
+        (size * (view.width / ground.ball.radius) * Math.max(1, 1 / level)) / (straight[2] ?? 1) ** 2;
       // A place on the ground is known to some 16 digits of the radius.
       const rounded = (1e-15 * ground.ball.radius) / view.width / size;
-      expect(off / size, JSON.stringify([view, hand])).toBeLessThan(bent + 1e-6 + 2 * rounded);
+      // On the way from a piece of ground to where north is up, the picture turns about its middle as it goes.
+      const turned = (Math.abs(shorterWay(after.turned - before)) * Math.PI) / 180;
+      expect(off / size, JSON.stringify([view, hand])).toBeLessThan(bent + turned + 1e-6 + 2 * rounded);
       count += 1;
     }
     expect(count).toBeGreaterThan(300);
@@ -342,9 +358,10 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   });
 
   /** Whether a drag stays well away from the poles of the thing whose up is at the top, on its way there and back. */
-  function isFreeOfPoles({ eye, top }: Stand, hand: Hand): boolean {
+  function isFreeOfPoles({ above, top }: Stand, hand: Hand): boolean {
     const [, , up] = top.axes;
-    const high = up[0] * eye[2][0] + up[1] * eye[2][1] + up[2] * eye[2][2];
+    const [, , side] = above;
+    const high = up[0] * side[0] + up[1] * side[1] + up[2] * side[2];
     return Math.asin(Math.min(1, Math.abs(high))) + 2 * Math.PI * Math.hypot(...hand) < 1.5;
   }
 
@@ -390,8 +407,9 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     const lots = lotsOf(world, 14n);
     let view = lots.view();
     for (let step = 0; step < 10_000; step += 1) {
-      const [date, width] = [lots.date(view.chosen), lots.width(view.chosen)];
       const { chosen, layers, marks, pace } = view;
+      const widest = widestOn(world, chosen, view.date) * (1 - 1e-12);
+      const [date, width] = [lots.date(chosen), Math.min(lots.width(chosen), widest)];
       view = widthTo(known, view, width);
       expect(view).toMatchObject({ chosen, layers, marks, pace, width });
       view = made(goTo(known, view, date)).view;

@@ -12,10 +12,11 @@ import { pushSigned, pushWhole, Wholes, wholeAt } from '../whole.ts';
  * of each how far it stands to the right of the one before, how far ahead of that one, how much higher its ground lies, how
  * high it is, and how wide. All of it is told in steps of 1/4 m.
  *
- * A stretch says how long the whole line is and where on it the stretch begins, how many rounds a day whoever goes there
- * goes, and a number by chance for the whole line. Then come the files: how many there are, and of each how far to the
- * right it goes and how many go in it. Last are the corners: how many, and of each how far it lies to the right of the one
- * before, how far ahead of it, and how much higher. Every length is in steps of 1/16 m.
+ * A stretch says how long the whole line is, where on it the stretch begins, how long that is, and how much of its corners
+ * comes before it. Then come how many rounds a day whoever goes there goes, and a number by chance for the whole line. Next
+ * are the files: how many there are, and of each how far to the right it goes and how many go in it. Last are the corners:
+ * how many, and of each how far it lies to the right of the one before, how far ahead of it, and how much higher. Every
+ * length is in steps of 1/16 m.
  *
  * Whole numbers are written as `../whole.ts` has them. The first of the five bytes that the table of a page leaves to
  * whoever draws a stay says what they are, by its place in the list of crowds. The other four are 0.
@@ -31,9 +32,15 @@ export interface TreeStood {
 
 /** Some that stand or go along a stretch of a line. */
 export interface Stretch {
-  /** How long the whole line is, and how far along it this stretch begins, in metres. */
+  /** How long the whole line is, how far along it this stretch begins, and how long the stretch is, in metres. */
   readonly long: number;
   readonly begins: number;
+  readonly own: number;
+  /**
+   * How far along its corners the stretch begins. What lies before that, and what lies past its end, says how the line runs
+   * on there. A boat that has just come onto the stretch has its stern on the one before.
+   */
+  readonly lead: number;
   /** How many rounds a day each of them goes. With 0 they stand. */
   readonly rounds: number;
   /** Whether the line comes back to its start. If not, they come out at the one end and go in at the other. */
@@ -41,7 +48,7 @@ export interface Stretch {
   /** From 0 to 255. It is the same for every stretch of a line. */
   readonly chance: number;
   readonly files: readonly FileOnStretch[];
-  /** The corners of the stretch, and how much higher the ground lies there than at the place on the page. */
+  /** The corners of the line there, and how much higher the ground lies there than at the place on the page. */
   readonly corners: readonly { readonly at: Offset; readonly up: number }[];
 }
 
@@ -54,8 +61,9 @@ export interface FileOnStretch {
 
 const FILE = 1;
 const ROUND = 2;
-/** The steps of trees, and those of lines. */
-const [TREE_STEP, LINE_STEP] = [1 / 4, 1 / 16];
+/** The steps of trees, and those of lines, in metres. */
+const TREE_STEP = 1 / 4;
+export const LINE_STEP = 1 / 16;
 
 /** Writes trees. Each lies on a step after that, and so the way from one to the next adds up without an error. */
 export function bytesOfTrees(trees: readonly TreeStood[]): Uint8Array {
@@ -77,10 +85,11 @@ export function bytesOfTrees(trees: readonly TreeStood[]): Uint8Array {
 }
 
 export function bytesOfStretch(stretch: Stretch): Uint8Array {
-  const { long, begins, rounds, isRound, chance, files, corners } = stretch;
+  const { long, begins, own, lead, rounds, isRound, chance, files, corners } = stretch;
   const steps = (length: number) => Math.round(length / LINE_STEP);
   const bytes = [CROWD + FILE + (isRound ? ROUND : 0)];
-  for (const number of [steps(long), steps(begins), rounds, chance, files.length]) pushWhole(bytes, number);
+  for (const length of [long, begins, own, lead]) pushWhole(bytes, steps(length));
+  for (const number of [rounds, chance, files.length]) pushWhole(bytes, number);
   for (const { aside, many } of files) {
     pushSigned(bytes, steps(aside));
     pushWhole(bytes, many);
@@ -108,7 +117,8 @@ export function someOfCrowdAt(bytes: Uint8Array, at: number): readonly TreeStood
   const head = told.byte();
   if (head % 2 !== FILE) return treesIn(told);
   const metres = () => told.whole() * LINE_STEP;
-  const [long, begins, rounds, chance] = [metres(), metres(), told.whole(), told.whole()];
+  const [long, begins, own, lead] = [metres(), metres(), metres(), metres()];
+  const [rounds, chance] = [told.whole(), told.whole()];
   const files = Array.from({ length: told.whole() }, () => {
     return { aside: told.signed() * LINE_STEP, many: told.whole() };
   });
@@ -117,7 +127,8 @@ export function someOfCrowdAt(bytes: Uint8Array, at: number): readonly TreeStood
     for (const axis of [0, 1, 2] as const) here[axis] += told.signed() * LINE_STEP;
     return { at: [here[0], here[1]] as const, up: here[2] };
   });
-  return { long, begins, rounds, isRound: Math.floor(head / ROUND) % 2 === 1, chance, files, corners };
+  const isRound = Math.floor(head / ROUND) % 2 === 1;
+  return { long, begins, own, lead, rounds, isRound, chance, files, corners };
 }
 
 function treesIn(told: Wholes): readonly TreeStood[] {

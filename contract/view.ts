@@ -1,5 +1,5 @@
 import { type Id, id } from './names.ts';
-import { metres, type Pair, pair, three } from './places.ts';
+import { heightOverBall, metres, type Pair, pair, three } from './places.ts';
 import { andThen, inAnyOrder, name, number, oneOf, optional, type Reader, record, say } from './reading.ts';
 import type { ExactDate } from './time/dates.ts';
 import { exactDate, exactSpan } from './time/exact.ts';
@@ -85,6 +85,11 @@ export type Frame = 'stars' | 'ground' | 'sample';
 export interface Angles {
   readonly stars: Pair;
   readonly ground?: Pair;
+  /**
+   * How high over the ball the place lies that the ground pair names, in metres. The middle of the picture lies there.
+   * Without it, the place lies on the ball. Decision note D-0205 says who sets it.
+   */
+  readonly height?: number;
   readonly sample?: Pair;
 }
 
@@ -150,7 +155,7 @@ export function viewIn({ release, date, pace }: Writing): Reader<View> {
     release,
     chosen: id,
     pin: optional(pin, { follows: 'body' }),
-    angles: record<Angles>({ stars: pair, ground: optional(pair), sample: optional(pair) }),
+    angles,
     away: optional(
       record<Away>({
         since: metres,
@@ -182,6 +187,20 @@ export function viewIn({ release, date, pace }: Writing): Reader<View> {
     );
   });
 }
+
+/** A height belongs to the place that the ground pair names. */
+const angles: Reader<Angles> = andThen(
+  record<Angles>({
+    stars: pair,
+    ground: optional(pair),
+    height: optional(heightOverBall),
+    sample: optional(pair),
+  }),
+  (angles, given) => {
+    if (angles.height === undefined || angles.ground) return angles;
+    return say(given, 'A height is given, and nothing says of which place. Give the "ground" pair as well.');
+  },
+);
 
 const BY = 'three lengths [to the right, upward, toward the eye], in widths of the picture';
 

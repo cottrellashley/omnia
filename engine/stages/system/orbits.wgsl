@@ -1,12 +1,12 @@
-// Draws the circles that things go round on. A circle is drawn as the trail of its thing: bright where the thing is, and
+// Draws the orbits that things go round on, circles and ellipses. An orbit is the trail of its thing: bright where that is, and
 // fainter the longer ago it was there.
 
 struct Orbit {
-  // Where the thing is, counted from the middle of the picture. The circle is counted from there.
+  // Where the thing is, counted from the middle of the picture. The orbit is counted from there.
   at: vec3f,
   // How strong the ring round the thing is drawn. The line stays out of it.
   ring: f32,
-  // From the middle of the circle to the thing, and as far again the way that it goes.
+  // From the middle of the orbit to the thing, and beside that the way that it goes there.
   out: vec3f,
   // How wide the line is, in widths of the picture.
   wide: f32,
@@ -15,7 +15,7 @@ struct Orbit {
   faded: f32,
   // The light of the line, and how much it hides of what lies behind it.
   light: vec4f,
-  // The circle is drawn with so many straight pieces.
+  // The orbit is drawn with so many straight pieces.
   pieces: f32,
 }
 
@@ -44,7 +44,7 @@ fn line(@builtin(vertex_index) corner: u32, @builtin(instance_index) which: u32)
   let orbit = orbits[which];
   let ago = f32(corner >> 1) / orbit.pieces;
   let turn = -WHOLE_TURN * ago;
-  // Both parts are small near the thing, so the line meets it exactly however large the circle is.
+  // Both parts are small near the thing, so the line meets it exactly however large the orbit is.
   let half = sin(turn / 2);
   let point = orbit.at - 2 * half * half * orbit.out + sin(turn) * orbit.along;
   let goes = cos(turn) * orbit.along - sin(turn) * orbit.out;
