@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import type { MapKey } from '../../contract/parts.ts';
 import { type Carrier, NO_PLATE } from '../../contract/places.ts';
 import type { Outline } from '../../contract/shapes.ts';
@@ -95,14 +96,22 @@ function keysBetween(key: Given, next: Given, steps: number): Key[] {
   return all.filter(({ from }, at) => compareDates(from, (all[at + 1] ?? next).from) < 0);
 }
 
-/** Leaves out the keys that are over before a stretch begins, and those after its end that nothing in it goes over into. */
+/**
+ * Leaves out the keys that are over before a stretch begins, those after its end that nothing in it goes over into, and
+ * those at which nothing changes.
+ */
 function thatCount(keys: readonly Key[], { from, to }: Stretch): Key[] {
   const first = keys.findLastIndex((key) => compareDates(key.from, from) <= 0);
   const later = keys.findIndex((key) => compareDates(key.from, to) >= 0);
   const end = later < 0 ? keys.length : later + (keys[later - 1]?.blends ? 1 : 0);
-  return keys.slice(first, end).map((key, at, kept) => {
+  const kept = keys.slice(first, end).map((key, at, kept) => {
     // What the last one would go over into is not there, and by then nobody looks.
     return at === kept.length - 1 ? { ...key, blends: false } : key;
+  });
+  // A key at which nothing changes would take a place in the levels in time from one at which something does.
+  return kept.filter((key, at) => {
+    const before = kept[at - 1];
+    return before === undefined || before.blends || key.blends || !isDeepStrictEqual(before.shows, key.shows);
   });
 }
 

@@ -127,6 +127,7 @@ function ofThing(block: Block, id: Id): Named[] {
     [ofWhat(id, 'ball'), hashOf(block.ball(id)?.name ?? '')],
     [ofWhat(id, 'maps'), hashOf(block.maps(id).map(({ name }) => name))],
     [ofWhat(id, 'ground'), hashOf(block.ground(id)?.name ?? '')],
+    [ofWhat(id, 'matter'), hashOf(block.matter(id).map(({ name }) => name))],
     ...(orbit ? [[ofOrbit(id), hashOf(orbit)] as const] : []),
     ...block.maps(id).flatMap(ofMap),
   ];

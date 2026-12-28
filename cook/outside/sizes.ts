@@ -3,6 +3,7 @@ import { largestOf } from '../../contract/growth.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Body } from '../../contract/parts.ts';
 import { lengthOf, type Place } from '../../contract/places.ts';
+import { radiusOf } from '../../contract/spreads.ts';
 import { type Block, ballUnder } from '../block.ts';
 
 /** The radius of a ball at its largest, whether its surface is stable then or not. */
@@ -68,5 +69,6 @@ export function reachOf(block: Block, id: Id): number {
     const distance = distanceTo(block, child) ?? distanceOnGround(block, id, child);
     return distance === undefined ? 0 : distance + reachOf(block, child);
   });
-  return Math.max(ball ? largestRadius(ball) : 0, ...inside);
+  const strewn = block.matter(id).map(({ spread }) => radiusOf(spread));
+  return Math.max(ball ? largestRadius(ball) : 0, ...inside, ...strewn);
 }

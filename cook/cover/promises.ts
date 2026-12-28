@@ -1,3 +1,4 @@
+import type { ShareByDate } from '../../contract/amounts.ts';
 import { largestGround } from '../../contract/fit/ground.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Body, MapOnGlobe } from '../../contract/parts.ts';
@@ -104,11 +105,42 @@ function filledIn(block: Block, id: Id): Area[] {
   ];
 }
 
-/** The pictures that a thing gives by itself, and by what lies in it. */
+/** The pictures that a thing gives by itself, by what is strewn round it, and by what lies in it. */
 function ownPictures(block: Block, id: Id): Promised[] {
-  const ofChildren = block.children(id).flatMap((child) => ofChild(block, child));
+  const inIt = [...ofStrewn(block, id), ...block.children(id).flatMap((child) => ofChild(block, child))];
   const ball = block.ball(id);
-  return [...(ball ? ofBall(block, id, ball) : []), ...whileNoBall(block, id, ofChildren)];
+  return [...(ball ? ofBall(block, id, ball) : []), ...whileNoBall(block, id, inIt)];
+}
+
+/**
+ * What shines of all that is strewn round a thing. Whoever stands in the middle sees it at every width, for its stars lie
+ * all round. Only round the middle of a ring there is nothing.
+ */
+function ofStrewn(block: Block, id: Id): Promised[] {
+  const { present } = block.release;
+  const shining = block.matter(id).filter((part) => (part.kind === 'swarm' ? part.each.light : part.light));
+  return shining.flatMap(({ kind, name, life, spread, there }) => {
+    const lasts = stretchOf(life ?? block.thing(id).life, present);
+    const { hole = 0 } = 'disc' in spread ? spread.disc : {};
+    const by = `the ${kind} "${name}" of "${id}"`;
+    return whileThere(there, lasts).map((dates) => ({
+      dates,
+      widths: { from: 2 * hole },
+      shows: 'picture',
+      by,
+    }));
+  });
+}
+
+/** The dates on which any of something is there, by the share of it that is. */
+function whileThere(keys: readonly ShareByDate[] | undefined, lasts: Stretch): Stretch[] {
+  if (!keys) return [lasts];
+  return [undefined, ...keys].flatMap((key, at) => {
+    const next = keys[at];
+    // Before the first of them it is as at the first, and after the last as at the last.
+    if (!key?.share && !next?.share) return [];
+    return [{ from: key?.date?.date ?? lasts.from, to: next?.date?.date ?? lasts.to }];
+  });
 }
 
 /**

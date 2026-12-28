@@ -156,15 +156,16 @@ test('what flickers too often is told by no more than 64 dates, and by those tha
 const EACH = 'material: plasma\nlook: stars\nseed: 7';
 
 describe('a swarm gives the light of all its members', () => {
-  test.for<[count: number, least: number, most: number]>([
-    [2, 1, 10],
-    [50, 1e-3, 1e4],
-    [1000, 1, 1000],
+  test.for<[count: number, greatest: number, least: number, most: number]>([
+    [2, 1, 1, 10],
+    [50, 1, 1e-3, 1e4],
+    [1000, 1, 1, 1000],
     // Here each halving holds twice as many as the one before, so that all of them give as much.
-    [4096, 1, 4096],
-    [30000, 1e20, 1e31],
-    [30000, 5, 5],
-  ])('%i of them, from %f to %f W', ([count, least, most]) => {
+    [4096, 1, 1, 4096],
+    [30000, 1, 1e20, 1e31],
+    [30000, 1, 5, 5],
+    [30000, 400, 1e20, 1e31],
+  ])('%i of them, %i as great as the greatest, from %f to %f W', ([count, greatest, least, most]) => {
     const world = yearWith(
       thing('all', ''),
       thing('crowd', IN_ALL),
@@ -173,6 +174,7 @@ part: swarm
 of: block:year/crowd
 ${EACH}
 count: ${count}
+greatest: ${greatest}
 spread: { ball: { radius: 10 } }
 each: { light: { watts: { least: ${least}, most: ${most} }, kelvin: { least: 3000, most: 9000 } } }`,
     );
