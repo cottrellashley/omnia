@@ -1,5 +1,5 @@
+import type { Checked } from '../../../contract/checked.ts';
 import { type Calendar, calendarOf } from '../../../contract/time/calendar.ts';
-import type { Checked } from '../../../contract/time/checked.ts';
 import type { ExactDate } from '../../../contract/time/dates.ts';
 import gates from '../../gates.json' with { type: 'json' };
 import { randomWholes } from '../../random.ts';

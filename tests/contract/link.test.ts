@@ -1,0 +1,72 @@
+import { expect, test } from 'vitest';
+import { linkOf, readLink } from '../../contract/link.ts';
+import { STILL } from '../../contract/time/pace.ts';
+import type { View } from '../../contract/view.ts';
+import { randomViews } from '../random-views.ts';
+
+const VIEW: View = {
+  release: 'made up 1',
+  chosen: 'block:up/ball',
+  pin: { follows: 'place', rides: { plate: 'north', on: { day: -12, nanoseconds: 5 } }, substance: 'water' },
+  angles: { stars: [30, -20.5], ground: [-0.1, 90] },
+  width: 4.5e21,
+  date: { day: -5_040_347_000_000, nanoseconds: 86_399_999_999_999 },
+  pace: STILL,
+  layers: ['borders', 'votes 1920'],
+  marks: [{ thing: 'block:up/δ', style: 'ring' }],
+};
+
+const LINK =
+  'release=made%20up%201&chosen=block:up/ball&follows=place&plate=north&on=-12,5&substance=water&stars=30,-20.5' +
+  '&ground=-0.1,90&width=4.5e21&date=-5040347000000,86399999999999&layer=borders&layer=votes%201920' +
+  '&mark=ring@block:up/%CE%B4';
+
+test('a view is written so that a person can read most of it', () => {
+  expect(linkOf(VIEW)).toBe(LINK);
+  expect(readLink(LINK)).toEqual({ value: VIEW });
+});
+
+test('10,000 random views go to a link and back unchanged', () => {
+  const views = randomViews(3n, 10_000);
+  expect(views).toHaveLength(10_000);
+  for (const view of views) {
+    const { value } = readLink(linkOf(view));
+    // A plain comparison first, because the test's own is slow.
+    if (JSON.stringify(value) !== JSON.stringify(view)) expect(value).toEqual(view);
+  }
+});
+
+test('a link opens on a still', () => {
+  const moving = { ...VIEW, pace: { days: 365, nanoseconds: 1 } };
+  expect(linkOf(moving)).toBe(LINK);
+});
+
+test('a link leaves alone what it does not know, and reads its words in any order', () => {
+  const words = LINK.split('&').toReversed();
+  // The names of layers and of marks keep the order that they stand in.
+  const { value } = readLink(`?from=a-friend&${words.join('&')}`);
+  expect(value).toEqual({ ...VIEW, layers: VIEW.layers.toReversed() });
+});
+
+test.for([
+  ['', '"release" is missing. Give a name, in letters, digits, spaces, dots and hyphens.'],
+  [LINK.replace('width=4.5e21', 'width=wide'), '"width" is "wide". Give metres, more than 0.'],
+  [LINK.replace('width=4.5e21', 'width='), '"width" is "". Give metres, more than 0.'],
+  [LINK.replace('width=4.5e21', 'width=40,000'), '"width" is "40,000". Give metres, more than 0.'],
+  [LINK.replace('&width=4.5e21', ''), '"width" is missing. Give metres, more than 0.'],
+  [
+    LINK.replace('stars=30,-20.5', 'stars=30'),
+    '"stars" is [30]. Give [longitude, latitude] in degrees, from -180 to 180 and from -90 to 90.',
+  ],
+  [
+    LINK.replace('mark=ring@block:up/%CE%B4', 'mark=ring'),
+    '"thing" is "". Give an id: "block:" and then letters, digits, dots, hyphens and slashes, with no space.',
+  ],
+  [
+    LINK.replace('-5040347000000,', '-5040347000000.5,'),
+    'The day is -5040347000000.5. Give a whole number of days, counted from day 0 of the release.',
+  ],
+  [LINK.replace('on=-12,5', 'on=-12,5,9'), '"on" is "-12,5,9". Give a record with "day" and "nanoseconds".'],
+] as [link: string, said: string][])('the link "%s" is refused in plain words', ([link, said]) => {
+  expect(readLink(link).faults?.map((fault) => fault.said)).toContain(said);
+});

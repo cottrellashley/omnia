@@ -1,0 +1,101 @@
+import { type Document, isMap, isNode, isScalar, isSeq, LineCounter, parseAllDocuments, visit } from 'yaml';
+import type { Path } from './reading.ts';
+
+/** One recipe of a file, as plain data. */
+export interface Recipe {
+  readonly given: unknown;
+  /** The line that a value stands on. One that is missing is told on the line of what should hold it. */
+  lineOf(path: Path): number;
+}
+
+/** What is wrong on a line of a file. */
+export interface LineFault {
+  readonly line: number;
+  readonly said: string;
+}
+
+/** Reads a file of YAML. It may hold several recipes, with a line of three hyphens between two of them. */
+export function readRecipes(text: string): { recipes: Recipe[]; faults: LineFault[] } {
+  const counter = new LineCounter();
+  const documents = parseAllDocuments(text, { lineCounter: counter, prettyErrors: false, stringKeys: true });
+  const lineAt = (position: number) => counter.linePos(position).line;
+  const recipes: Recipe[] = [];
+  const faults: LineFault[] = [];
+  for (const document of 'empty' in documents ? [] : documents) {
+    // One slip often leads to others further on, so only the first is told.
+    const [slip] = [...document.errors, ...document.warnings, ...repeatsIn(document)];
+    if (slip) {
+      faults.push({ line: lineAt(slip.pos[0]), said: inPlainWords(slip.message) });
+    } else if (!isEmpty(document)) {
+      recipes.push({ given: document.toJS(), lineOf: (path) => lineAt(positionOf(path, document)) });
+    }
+  }
+  return { recipes, faults };
+}
+
+/** Nothing stands after a last line of three hyphens. */
+function isEmpty({ contents }: Document.Parsed): boolean {
+  return contents === null || (isScalar(contents) && contents.value === null);
+}
+
+/** YAML can name a piece and repeat it by its name. Here each recipe is read by people, so it says all it means. */
+function repeatsIn(document: Document.Parsed): { message: string; pos: [number, number] }[] {
+  const found: { message: string; pos: [number, number] }[] = [];
+  visit(document, {
+    Alias(_, { source, range }) {
+      const [start = 0, end = 0] = range ?? [];
+      found.push({
+        message: `"*${source}" repeats another piece of the file. Write it out`,
+        pos: [start, end],
+      });
+    },
+  });
+  return found;
+}
+
+/** Where a value stands in its file: at the name of its field, or at the start of its place in a list. */
+function positionOf(path: Path, { contents }: Document.Parsed): number {
+  let held: unknown = contents;
+  let position = startOf(held);
+  for (const step of path) {
+    const field = isMap(held) ? held.items.find(({ key }) => isScalar(key) && key.value === step) : undefined;
+    const item = isSeq(held) ? held.items[Number(step)] : undefined;
+    if (field === undefined && item === undefined) break;
+    position = startOf(field?.key ?? item);
+    held = field?.value ?? item;
+  }
+  return position;
+}
+
+function startOf(node: unknown): number {
+  return (isNode(node) && node.range?.[0]) || 0;
+}
+
+/** The slips that happen most, as the reader of YAML words them and in plain words. */
+const SLIPS: readonly [RegExp, string][] = [
+  [
+    /^Nested mappings|^Implicit keys/,
+    'Two fields run together here. Start each on a line of its own, in the same column, with a space after its colon. Put words that hold a colon in quotes.',
+  ],
+  [
+    /same column$/,
+    'This line starts in the wrong column. The fields of a record all start in the same column, and so do the items of a list.',
+  ],
+  [
+    /followed by map values$/,
+    'This is no field. Write its name, a colon, a space and its value, as in "rank: 50".',
+  ],
+  [
+    /^A block sequence/,
+    'An item of this list lacks its hyphen, or the space after it. Look here and on the line above.',
+  ],
+  [/end with a [\]}]$/, 'A bracket is opened before this line and never closed.'],
+  [/^Missing closing/, 'A quotation mark is opened before this line and never closed.'],
+  [/must be unique$/, 'This field is given twice in one record. Keep one of the two.'],
+  [/^Tabs/, 'This line starts with a tab. Use spaces.'],
+];
+
+function inPlainWords(message: string): string {
+  const known = SLIPS.find(([slip]) => slip.test(message));
+  return known ? known[1] : `This cannot be read. ${message}.`;
+}

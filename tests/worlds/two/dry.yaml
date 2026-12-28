@@ -1,0 +1,80 @@
+# The dry planet: no water and no life, land over a pole and over the seam of the longitudes, and a town on the pole.
+
+part: body
+of: block:two/सूखा
+phases:
+  - { radius: 9.26e6, look: molten, material: basalt }
+  - { date: -2850000000, radius: 9.26e6, look: plains, material: basalt }
+evidence: [{ source: block:two/made-up, sure: made up }]
+
+---
+part: map on a globe
+name: ground
+of: block:two/सूखा
+detail: 12000
+plates:
+  - name: крыша
+    pole: [75, 12]
+    turns:
+      - { date: -900000000, by: 205 }
+      - { date: 0900, by: 0 }
+layers:
+  - name: heights
+    look: heights
+    material: granite
+    change: moves
+    keys:
+      - date: -900000000
+        shapes:
+          - plate: крыша
+            outline: [[-170, 66], [-95, 71], [-20, 60], [48, 68], [121, 63]]
+      - date: -30000000
+        shapes:
+          - plate: крыша
+            outline: [[-170, 60], [-95, 74], [-20, 63], [48, 62], [121, 69]]
+          - plate: крыша
+            outline: [[163, -21], [-157, -26], [-151, 3], [172, 8]]
+  - name: dust
+    look: dust
+    material: dust
+    change: grows
+    keys:
+      - date: -5000
+        shapes:
+          - outline: [[-60, -44], [-31, -47], [-28, -30], [-57, -27]]
+      - date: 1066
+        shapes:
+          - outline: [[-74, -58], [-12, -55], [-9, -12], [-70, -15]]
+evidence: [{ source: block:two/made-up, sure: made up }]
+
+---
+thing: block:two/เมือง
+names:
+  - { name: เมือง, language: th }
+life: { start: 0650, end: 1021-02-13 }
+parent: block:two/सूखा
+place: { ground: [0, 90], plate: крыша }
+material: granite
+rank: 30
+evidence: [{ source: block:two/made-up, sure: made up }]
+
+---
+journey: 왕복
+stops:
+  - view:
+      chosen: block:two/सूखा
+      angles: { stars: [-75, 40], ground: [0, 90] }
+      width: 9e11
+  - view:
+      chosen: block:two/सूखा
+      angles: { stars: [-75, 40], ground: [0, 90] }
+      width: 3e7
+      date: 0988-08-01 12:00
+    leg: 9.5
+  - view:
+      chosen: block:two/하나
+      angles: { stars: [-75, 40] }
+      width: 6e6
+      date: 0988-08-01 12:00
+      pace: -0.5 days
+    leg: 8

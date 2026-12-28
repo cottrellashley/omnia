@@ -1,0 +1,44 @@
+# From the whole of space down to the system of one sun.
+
+thing: block:one/all
+names:
+  - { name: Our part of the universe, language: en }
+life: { start: { year: -13800000000, doubt: 40000000 } }
+rank: 100
+evidence: [{ source: block:one/made-up, sure: made up }]
+
+---
+happening: block:one/bang
+names:
+  - { name: The Bang, language: en }
+moment: { year: -13800000000, doubt: 40000000 }
+where: everywhere
+rank: 100
+clock: { name: after the Bang, tick: 1/10^43 }
+begins: [block:one/all]
+evidence: [{ source: block:one/made-up, sure: made up }]
+
+---
+thing: block:one/galaxy
+names:
+  - { name: The galaxy, language: en }
+life: { start: { from: -13500000000, to: -12800000000 } }
+parent: block:one/all
+place: { point: [3.1e22, -7.4e21, 1.2e22] }
+frame:
+  lean: { by: 63, toward: -80 }
+rank: 95
+evidence: [{ source: block:one/made-up, sure: made up }]
+
+---
+thing: block:one/system
+names:
+  - { name: The system, language: en }
+life: { start: { year: -4568000000, doubt: 1000000 } }
+parent: block:one/galaxy
+place:
+  orbit: { radius: 2.5e20, period: 230000000 years, zero: 2000-01-01 00:00 }
+frame:
+  lean: { by: 60, toward: -90 }
+rank: 90
+evidence: [{ source: block:one/made-up, sure: made up }]

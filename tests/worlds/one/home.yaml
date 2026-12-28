@@ -1,0 +1,110 @@
+# The one planet of this world with a map: land on two plates, ice that comes and goes, and a border that jumps.
+
+part: body
+of: block:one/home
+phases:
+  - { radius: 6.1e6, look: molten, material: rock }
+  - { date: -4530000000, radius: 6.1e6, look: bare rock, material: rock }
+  - date: { from: -4520000000, to: -4500000000, best: "-4510000000-03-09 06:00" }
+    radius: 6.371e6
+    look: molten
+    material: rock
+  - { date: -4450000000, radius: 6.371e6, look: bare rock, material: rock }
+  - { date: -4000000000, radius: 6.371e6, look: sea, material: water }
+fast look: even light
+evidence: [{ source: block:one/made-up, sure: made up }]
+
+---
+part: map on a globe
+name: map
+of: block:one/home
+detail: 5000
+life: { start: -400000000 }
+plates:
+  - name: north
+    pole: [-140, 55]
+    turns:
+      - { date: -400000000, by: 118 }
+      - { date: -150000000, by: 41.5 }
+      - { date: 2000, by: 0 }
+  - name: south
+    pole: [20, -70]
+    turns:
+      - { date: -300000000, by: -64 }
+      - { date: 2000, by: 0 }
+layers:
+  - name: land
+    look: land
+    material: rock
+    change: moves
+    keys:
+      - shapes:
+          - plate: north
+            outline: [[-18, 8], [4, 2], [27, 11], [41, 29], [36, 52], [9, 61], [-16, 47], [-24, 27]]
+          - plate: south
+            outline: [[104, -12], [131, -4], [152, -19], [147, -41], [118, -44], [101, -30]]
+      - date: -9000
+        shapes:
+          - plate: north
+            outline:
+              [[-15, 10], [4, 5], [24, 12], [38, 30], [33, 49], [21, 44], [9, 58], [-13, 45], [-21, 27]]
+          - plate: south
+            outline: [[104, -12], [131, -4], [152, -19], [147, -41], [118, -44], [101, -30]]
+  - name: ice
+    look: ice
+    material: ice
+    change: grows
+    keys:
+      - date: -120000
+        shapes:
+          - outline: [[0, 78], [60, 80], [120, 77], [180, 79], [-120, 76], [-60, 80]]
+      - date: -20000
+        shapes:
+          - outline: [[0, 55], [60, 61], [120, 58], [180, 63], [-120, 52], [-60, 57]]
+      - date: 1850
+        shapes:
+          - outline: [[0, 76], [60, 79], [120, 75], [180, 77], [-120, 73], [-60, 78]]
+      - date: 2020
+        shapes:
+          - outline: [[0, 80], [60, 82], [120, 79], [180, 81], [-120, 78], [-60, 81]]
+  - name: borders
+    look: border
+    shown: when asked
+    change: jumps
+    keys:
+      - date: 1204
+        shapes:
+          - outline: [[-10, 20], [8, 16], [22, 24], [14, 40], [-6, 38]]
+      - date: 1453-05-29
+        shapes:
+          - outline: [[-10, 20], [8, 16], [12, 30], [-6, 38]]
+          - outline: [[8, 16], [22, 24], [14, 40], [12, 30]]
+      - date: 1922
+        shapes: []
+evidence:
+  - { source: block:one/made-up, sure: made up }
+---
+thing: block:one/town
+names:
+  - { name: Old Town, language: en, start: -752, end: 1300 }
+  - { name: Town, language: en, start: 1300 }
+life: { start: -752 }
+parent: block:one/home
+place: { ground: [12.48, 41.89], height: 37, plate: north }
+material: brick
+rank: 60
+evidence:
+  - { source: block:one/made-up, sure: made up }
+  - { source: block:one/made-up, sure: made up, facts: [names, life] }
+
+---
+part: lines
+name: road
+of: block:one/home
+life: { start: -312 }
+lines:
+  - look: road
+    width: 4.1
+    points: [[12.51, 41.86], [12.7, 41.7], [13.4, 41.3], [14.2, 41.1]]
+    dates: [-312, -311, -309, -190]
+evidence: [{ source: block:one/made-up, sure: made up }]

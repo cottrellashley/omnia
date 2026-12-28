@@ -1,0 +1,315 @@
+import { type Evidence, evidenceFor } from './evidence.ts';
+import { type Id, id } from './names.ts';
+import { metres, type Pair, pair } from './places.ts';
+import {
+  andThen,
+  eachNamed,
+  type Fields,
+  inside,
+  list,
+  name,
+  number,
+  oneForm,
+  oneOf,
+  optional,
+  type Path,
+  type Reader,
+  record,
+  refuse,
+  say,
+  under,
+} from './reading.ts';
+import type { Terms } from './release.ts';
+import { type Outline, outline } from './shapes.ts';
+import type { DateWithDoubt } from './time/given.ts';
+import { date, inOrder, type Life, life } from './time/life.ts';
+
+/** One piece of how a thing or a happening is drawn. */
+export type Part = MapOnGlobe | Body | Lines;
+
+/** What a part says, whatever its kind. */
+interface OfAnyKind<Kind extends string> {
+  readonly kind: Kind;
+  /** The thing or the happening that it shows. */
+  readonly of: Id;
+  /** What tells it from the other parts of the same thing. Without a name of its own it goes by its kind. */
+  readonly name: string;
+  /** When it is there. Without this, it is there for as long as what it shows. */
+  readonly life?: Life;
+  /** Its look when time runs too fast to show it as it is. Without this, one is made by the rule of its kind. */
+  readonly fastLook?: string;
+  readonly evidence: readonly Evidence[];
+  readonly account: string;
+}
+
+/** A ball, and what it goes through. A thing has no more than one, which its ground lies on. */
+export interface Body extends OfAnyKind<'body'> {
+  readonly phases: readonly Phase[];
+}
+
+/** How a body is from one date until its next phase. A first phase without a date is there from the start. */
+export interface Phase {
+  readonly date?: DateWithDoubt;
+  readonly radius: number;
+  readonly look: string;
+  readonly material: string;
+  readonly light?: Light;
+}
+
+/** What a body gives as a lamp. */
+export interface Light {
+  /** All the light that it gives out, on every side. */
+  readonly watts: number;
+  /** The colour of the light, as the temperature of something that glows in that colour. */
+  readonly kelvin: number;
+}
+
+/** Outlines on a globe, in layers that each change at dates of their own. */
+export interface MapOnGlobe extends OfAnyKind<'map on a globe'> {
+  /** The size in metres of the smallest thing that the map shows. */
+  readonly detail: number;
+  readonly plates: readonly Plate[];
+  /** The layers, from the lowest to the highest. Where none lies, the body itself shows. */
+  readonly layers: readonly MapLayer[];
+}
+
+/** A piece of the crust, which turns about a pole and carries what lies on it. */
+export interface Plate {
+  readonly name: string;
+  readonly pole: Pair;
+  /**
+   * How far it has turned at some dates. It turns at one speed between two of them, and rests before the first and
+   * after the last.
+   */
+  readonly turns: readonly PlateTurn[];
+}
+
+export interface PlateTurn {
+  readonly date: DateWithDoubt;
+  /** In degrees, eastward about the pole. Outlines are drawn where they lie at 0. */
+  readonly by: number;
+}
+
+export interface MapLayer {
+  readonly name: string;
+  readonly look: string;
+  /** Whether every view shows it, or only a view that names it among its layers. */
+  readonly shown: 'always' | 'when asked';
+  /** What it is made of. A border is made of nothing, and there the ground under it counts. */
+  readonly material?: string;
+  /**
+   * What happens to its outlines between two keys. In a layer that moves, plates carry them. In one that grows, each
+   * point goes straight to its place in the next key. In one that jumps, they keep still until the next key.
+   */
+  readonly change: 'moves' | 'grows' | 'jumps';
+  readonly keys: readonly MapKey[];
+}
+
+/** The outlines of a layer from one date on. A first key without a date is there from the start. */
+export interface MapKey {
+  readonly date?: DateWithDoubt;
+  readonly shapes: readonly MapShape[];
+}
+
+export interface MapShape {
+  readonly outline: Outline;
+  /** The plate that carries it, in a layer that moves. */
+  readonly plate?: string;
+}
+
+export interface Lines extends OfAnyKind<'lines'> {
+  readonly lines: readonly Line[];
+}
+
+export type Line = Track | Course;
+
+/** The whole orbit of a thing, for as long as that thing is there. */
+export interface Track {
+  readonly track: Id;
+  readonly look: string;
+}
+
+/** A line along the ground, from place to place by the shortest way. */
+export interface Course {
+  readonly points: readonly Pair[];
+  /** When the line reached each of its points, where it grew. */
+  readonly dates?: readonly DateWithDoubt[];
+  /** Its width on the ground in metres, for a river or a road. Without one it is as wide as the look draws it. */
+  readonly width?: number;
+  readonly look: string;
+}
+
+/** The ten kinds. One without a reader is known, and cannot be used yet. */
+const KINDS: Readonly<Record<string, ((terms: Terms) => Reader<Part>) | undefined>> = {
+  'map on a globe': mapOnGlobe,
+  ground: undefined,
+  prop: undefined,
+  body,
+  swarm: undefined,
+  cloud: undefined,
+  lines,
+  clip: undefined,
+  specimen: undefined,
+  'set of data': undefined,
+};
+
+export function part(terms: Terms): Reader<Part> {
+  return (given) => {
+    const kind = under(given, 'part');
+    const known = Object.keys(KINDS).find((name) => name === kind.value);
+    if (known === undefined)
+      return refuse(kind, `Give one of the ten kinds: ${Object.keys(KINDS).join(', ')}.`);
+    const reader = KINDS[known];
+    if (reader) return reader(terms)(given);
+    const open = Object.keys(KINDS).filter((name) => KINDS[name]);
+    return say(kind, `The kind "${known}" cannot be used yet. These can: ${open.join(', ')}.`);
+  };
+}
+
+function ofAnyKind<Kind extends string>(
+  kind: Kind,
+  terms: Terms,
+  ...facts: readonly string[]
+): Fields<OfAnyKind<Kind>> {
+  return {
+    kind: { field: 'part', reader: oneOf(kind) },
+    of: id,
+    name: optional(name, kind),
+    life: optional(life(terms)),
+    fastLook: optional(name),
+    evidence: evidenceFor('life', ...facts),
+    account: optional(name, terms.account),
+  };
+}
+
+function body(terms: Terms): Reader<Body> {
+  const moreThanNothing = (unit: string) =>
+    number(`a number of ${unit}, more than 0`, (amount) => amount > 0);
+  return record<Body>({
+    ...ofAnyKind('body', terms, 'phases'),
+    name: (given) => {
+      if (given.value === undefined) return 'body';
+      return say(
+        given,
+        'A thing has one ball, so that ball goes by no name of its own. Leave the "name" out.',
+      );
+    },
+    phases: inOrder(
+      record<Phase>({
+        date: optional(date(terms)),
+        radius: metres,
+        look: name,
+        material: name,
+        light: optional(
+          record<Light>({ watts: moreThanNothing('watts'), kelvin: moreThanNothing('kelvin') }),
+        ),
+      }),
+    ),
+  });
+}
+
+function mapOnGlobe(terms: Terms): Reader<MapOnGlobe> {
+  const fields = record<MapOnGlobe>({
+    ...ofAnyKind('map on a globe', terms, 'detail', 'plates', 'layers'),
+    detail: metres,
+    plates: optional(eachNamed(plate(terms), 0), []),
+    layers: eachNamed(layer(terms)),
+  });
+  return andThen(fields, (map, given) => {
+    const plates = map.plates.map(({ name }) => name);
+    for (const { plate, path } of shapesOf(map.layers)) {
+      if (plate === undefined || plates.includes(plate)) continue;
+      say(
+        inside(given, 'layers', ...path, 'plate'),
+        `This map has no plate "${plate}". Describe it under "plates".`,
+      );
+    }
+    return map;
+  });
+}
+
+function plate(terms: Terms): Reader<Plate> {
+  return record<Plate>({
+    name,
+    pole: pair,
+    turns: inOrder(record<PlateTurn>({ date: date(terms), by: number('degrees', () => true) })),
+  });
+}
+
+function layer(terms: Terms): Reader<MapLayer> {
+  const fields = record<MapLayer>({
+    name,
+    look: name,
+    shown: optional(oneOf('always', 'when asked'), 'always'),
+    material: optional(name),
+    change: oneOf('moves', 'grows', 'jumps'),
+    keys: inOrder(
+      record<MapKey>({
+        date: optional(date(terms)),
+        shapes: list(record<MapShape>({ outline, plate: optional(name) }), 0),
+      }),
+    ),
+  });
+  return andThen(fields, (layer, given) => {
+    for (const {
+      plate,
+      path: [, ...path],
+    } of shapesOf([layer])) {
+      if (layer.change === 'moves' && plate === undefined) {
+        say(
+          inside(given, ...path),
+          'This layer moves, and nothing says what carries this outline. Name its "plate".',
+        );
+      }
+      if (layer.change !== 'moves' && plate !== undefined) {
+        say(
+          inside(given, ...path, 'plate'),
+          'Only a layer that moves is carried by a plate. Leave the "plate" out.',
+        );
+      }
+    }
+    if (layer.change !== 'grows') return layer;
+    const [first = '', ...later] = layer.keys.map(({ shapes }) =>
+      shapes.map((shape) => shape.outline.length).join(),
+    );
+    const other = later.findIndex((counts) => counts !== first);
+    if (other < 0) return layer;
+    return say(
+      inside(given, 'keys', other + 1),
+      'A layer that grows takes each point to its place in the next key. Give every key as many outlines as the first, with as many points in each.',
+    );
+  });
+}
+
+/** Every outline of some layers, with the way to it. */
+function* shapesOf(layers: readonly MapLayer[]): Generator<MapShape & { path: Path }> {
+  for (const [l, { keys }] of layers.entries()) {
+    for (const [k, { shapes }] of keys.entries()) {
+      for (const [s, shape] of shapes.entries()) yield { ...shape, path: [l, 'keys', k, 'shapes', s] };
+    }
+  }
+}
+
+function lines(terms: Terms): Reader<Lines> {
+  const course = record<Course>({
+    points: list(pair, 2),
+    dates: optional(list(date(terms))),
+    width: optional(metres),
+    look: name,
+  });
+  return record<Lines>({
+    ...ofAnyKind('lines', terms, 'lines'),
+    lines: list(
+      oneForm<Line>({
+        track: record<Track>({ track: id, look: name }),
+        points: andThen(course, (line, given) => {
+          if (!line.dates || line.dates.length === line.points.length) return line;
+          return say(
+            inside(given, 'dates'),
+            `There are ${line.points.length} points and ${line.dates.length} dates. Give one date for each point.`,
+          );
+        }),
+      }),
+    ),
+  });
+}

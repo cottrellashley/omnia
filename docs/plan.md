@@ -72,7 +72,7 @@ The repository gets one folder for each part of the design, and a test keeps the
 
 | Folder | Holds | May use |
 |---|---|---|
-| `contract/` | The shared words: the release, the view, exact time, things, happenings, parts, effects, descent, a journey, the directory and the header of a page, evidence. Checks that answer in plain words | Nothing |
+| `contract/` | The shared words: the release, the view, exact time, things, happenings, parts, effects, descent, a journey, the directory and the header of a page, evidence. Checks that answer in plain words | Nothing of ours |
 | `limits/` | The limits as numbers that code reads, made from [limits.md](limits.md). Data and no code | Nothing |
 | `kit/` | `shaders`: parts of shaders. `looks`: the standard looks that recipes name. `templates`: what turns a subject into parts | `contract` |
 | `cook/` | From recipes and sources to pages: check, expand templates, cut, reduce, join, name, prove cover | `contract`, `kit`, `limits` |
@@ -107,7 +107,7 @@ The brain, the loader's swaps and the chip side live in one worker, which draws 
 
 Tools that read the world's data may be written in any language: a simulation in C++, plates of the Earth in Python. Each hands the cook plain files in an agreed form, and the cook itself reads nothing else.
 
-The tools are TypeScript in strict mode, Biome for the style of the code, and Vitest for the tests that need no chip. Those still proposed are Vite for the pages, Playwright to drive Chrome for the photographs, and plain WGSL files joined by a small build step. All sit behind the one command, so any of them can be swapped without touching the rest. The versions of the cook's tools, and of the browser that draws the photographs, are pinned.
+The tools are TypeScript in strict mode, Biome for the style of the code, Vitest for the tests that need no chip, and `yaml` to read recipes. Those still proposed are Vite for the pages, Playwright to drive Chrome for the photographs, and plain WGSL files joined by a small build step. All sit behind the one command, so any of them can be swapped without touching the rest. The versions of the cook's tools, and of the browser that draws the photographs, are pinned.
 
 ## Milestone 0: the instruments
 

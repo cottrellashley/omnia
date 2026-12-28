@@ -1,5 +1,5 @@
+import { type Checked, shown } from '../checked.ts';
 import type { Calendar } from './calendar.ts';
-import { type Checked, shown } from './checked.ts';
 import {
   addSpan,
   compareDates,
@@ -34,8 +34,12 @@ export interface DateWithDoubt {
   readonly doubt: Span;
 }
 
-/** Turns a date from a recipe into one exact date and its doubt. */
-export function readGivenDate(given: unknown, calendar: Calendar): Checked<DateWithDoubt> {
+/** Turns a date from a recipe into one exact date and its doubt. A message calls it by the name that it goes by. */
+export function readGivenDate(
+  given: unknown,
+  calendar: Calendar,
+  called = 'The date',
+): Checked<DateWithDoubt> {
   if (typeof given === 'number' || typeof given === 'string') {
     const { value, fault } = readWords(given, calendar);
     return fault === undefined ? { value: middleOf(value) } : { fault };
@@ -48,7 +52,7 @@ export function readGivenDate(given: unknown, calendar: Calendar): Checked<DateW
   }
   return {
     fault:
-      `The date is ${shown(given)}. Give a year, a date in words, a year with a doubt, as in ` +
+      `${called} is ${shown(given)}. Give a year, a date in words, a year with a doubt, as in ` +
       '{ year: 1200, doubt: 5 }, or a span, as in { from: 1200, to: 1250 }.',
   };
 }

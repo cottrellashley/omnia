@@ -1,0 +1,62 @@
+# Text that cannot be read as YAML, and recipes that do not say what they describe.
+
+# A tab at the start of a line
+thing: block:bad/x
+life:
+	start: 1200 # says: This line starts with a tab. Use spaces.
+
+---
+# A field given twice
+thing: block:bad/x
+rank: 1
+rank: 2 # says: This field is given twice in one record. Keep one of the two.
+
+---
+# Words that hold a colon
+source: block:bad/x
+title: Rivers: a history # says: Two fields run together here. Start each on a line of its own, in the same column, with a space after its colon. Put words that hold a colon in quotes.
+
+---
+# A field that starts in the wrong column
+thing: block:bad/x
+life:
+    start: 1200
+  end: 1300 # says: This line starts in the wrong column. The fields of a record all start in the same column, and so do the items of a list.
+
+---
+# A field with no colon
+thing: block:bad/x
+rank # says: This is no field. Write its name, a colon, a space and its value, as in "rank: 50".
+
+---
+# An item of a list with no space after its hyphen
+thing: block:bad/x
+names:
+  -name: First
+  - name: Second # says: An item of this list lacks its hyphen, or the space after it. Look here and on the line above.
+
+---
+# A bracket that is never closed
+thing: block:bad/x
+life: { start: 1200
+rank: 3 # says: A bracket is opened before this line and never closed.
+
+---
+# A piece that is named, and repeated by its name
+source: block:bad/x
+title: &same A title
+credit: *same # says: This cannot be read. "*same" repeats another piece of the file. Write it out.
+
+---
+# A slip that has no words of its own
+source: block:bad/x
+title: @home # says: This cannot be read. Plain value cannot start with reserved character @.
+
+---
+# A recipe that does not say what it describes
+name: Home # says: A recipe begins with what it describes: "release", "source", "thing", "happening", "part", "descent" or "journey".
+rank: 3
+
+---
+# Words in place of a recipe
+Home, a planet # says: A recipe begins with what it describes: "release", "source", "thing", "happening", "part", "descent" or "journey".

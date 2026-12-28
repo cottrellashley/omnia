@@ -1,0 +1,211 @@
+# A part of no kind at all
+part: sculpture # says: "part" is "sculpture". Give one of the ten kinds: map on a globe, ground, prop, body, swarm, cloud, lines, clip, specimen, set of data.
+of: block:good/ball
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Ground, which waits for the near levels of the Surface stage
+part: ground # says: The kind "ground" cannot be used yet. These can: map on a globe, body, lines.
+of: block:good/ball
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A prop, before its time
+part: prop # says: The kind "prop" cannot be used yet. These can: map on a globe, body, lines.
+of: block:good/ball
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A swarm, before its time
+part: swarm # says: The kind "swarm" cannot be used yet. These can: map on a globe, body, lines.
+of: block:good/ball
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A cloud, before its time
+part: cloud # says: The kind "cloud" cannot be used yet. These can: map on a globe, body, lines.
+of: block:good/ball
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A clip, before its time
+part: clip # says: The kind "clip" cannot be used yet. These can: map on a globe, body, lines.
+of: block:good/ball
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A specimen, before its time
+part: specimen # says: The kind "specimen" cannot be used yet. These can: map on a globe, body, lines.
+of: block:good/ball
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A set of data, before its time
+part: set of data # says: The kind "set of data" cannot be used yet. These can: map on a globe, body, lines.
+of: block:good/ball
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A body with no size, of no material, that shines with a cold light
+part: body
+of: block:good/old
+phases:
+  - { radius: -5, look: rock, light: { watts: 1e20, kelvin: 0 } } # says: "radius" is -5. Give metres, more than 0. # says: "material" is missing. Give a name, in letters, digits, spaces, dots and hyphens. # says: "kelvin" is 0. Give a number of kelvin, more than 0.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Phases of which the second has no date
+part: body
+of: block:good/old
+phases:
+  - { radius: 5, look: rock, material: rock }
+  - { radius: 6, look: rock, material: rock } # says: This has no "date". Only the first of a list can leave it out.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Phases out of order
+part: body
+of: block:good/old
+phases:
+  - { radius: 5, look: rock, material: rock }
+  - { date: 1150, radius: 6, look: rock, material: rock }
+  - { date: 1150, radius: 7, look: rock, material: rock } # says: This is no later than the one before it. Put the list in order of date.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A map with a look that is a number, and a change that is none of the three
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+layers:
+  - name: land
+    look: 7 # says: "look" is 7. Give a name, in letters, digits, spaces, dots and hyphens. Put it in quotes, as in "7".
+    change: melts # says: "change" is "melts". Give one of these: moves, grows, jumps.
+    keys: [{ shapes: [] }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A map with two layers of one name
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+layers:
+  - { name: land, look: land, change: jumps, keys: [{ shapes: [] }] }
+  - { name: land, look: sea, change: jumps, keys: [{ shapes: [] }] } # says: The name "land" is taken in this list. Give another.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Land that moves, and nothing says on what
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+layers:
+  - name: land
+    look: land
+    change: moves
+    keys:
+      - shapes:
+          - outline: [[0, 0], [9, 0], [0, 9]] # says: This layer moves, and nothing says what carries this outline. Name its "plate".
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Land on a plate that nobody described
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+plates: [{ name: east, pole: [0, 90], turns: [{ date: 1900, by: 0 }] }]
+layers:
+  - name: land
+    look: land
+    change: moves
+    keys:
+      - shapes:
+          - outline: [[0, 0], [9, 0], [0, 9]]
+            plate: west # says: This map has no plate "west". Describe it under "plates".
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A border that rides on a plate
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+plates: [{ name: east, pole: [0, 90], turns: [{ date: 1900, by: 0 }] }]
+layers:
+  - name: borders
+    look: border
+    change: jumps
+    keys:
+      - shapes:
+          - outline: [[0, 0], [9, 0], [0, 9]]
+            plate: east # says: Only a layer that moves is carried by a plate. Leave the "plate" out.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Ice that gains a point as it grows
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+layers:
+  - name: ice
+    look: ice
+    change: grows
+    keys:
+      - shapes: [{ outline: [[0, 70], [120, 70], [-120, 70]] }]
+      - { date: 1910, shapes: [{ outline: [[0, 70], [90, 70], [180, 70], [-90, 70]] }] } # says: A layer that grows takes each point to its place in the next key. Give every key as many outlines as the first, with as many points in each.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A plate that turns back in time
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+plates:
+  - name: east
+    pole: [0, 91] # says: "pole" is [0,91]. Give [longitude, latitude] in degrees, from -180 to 180 and from -90 to 90.
+    turns:
+      - { date: 1900, by: 10 }
+      - { date: 1800, by: 20 } # says: This is no later than the one before it. Put the list in order of date.
+layers: [{ name: land, look: land, change: jumps, keys: [{ shapes: [] }] }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A line that is neither an orbit nor a course
+part: lines
+of: block:good/ball
+lines:
+  - { look: road } # says: Number 1 of "lines" is {"look":"road"}. Give a record with "track" or "points".
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A line with fewer dates than points, and one with a single point
+part: lines
+of: block:good/ball
+lines:
+  - { look: road, points: [[0, 0], [1, 1], [2, 2]], dates: [1200, 1210] } # says: There are 3 points and 2 dates. Give one date for each point.
+  - { look: road, points: [[0, 0]] } # says: "points" is [[0,0]]. Give a list of 2 or more.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A ball with a name of its own
+part: body
+of: block:good/old
+name: second # says: A thing has one ball, so that ball goes by no name of its own. Leave the "name" out.
+phases: [{ radius: 5, look: rock, material: rock }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A layer that is shown now and then
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+layers:
+  - { name: sea, look: sea, shown: sometimes, change: jumps, keys: [{ shapes: [] }] } # says: "shown" is "sometimes". Give one of these: always, when asked.
+evidence: [{ source: block:good/source, sure: made up }]

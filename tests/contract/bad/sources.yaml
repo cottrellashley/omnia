@@ -1,0 +1,18 @@
+# A source with no terms, and with no credit
+source: block:bad/x # says: "licence" is missing. Give some words. # says: "credit" is missing. Give some words.
+title: A book
+
+---
+# A title that is a number, and a link that is no address
+source: block:bad/x
+title: 1984 # says: "title" is 1984. Give some words. Put it in quotes, as in "1984".
+link: www.example.org # says: "link" is "www.example.org". Give a web address, as in https://example.org/page.
+licence: free to use
+credit: Nobody
+
+---
+# An id with a space in it
+source: block:bad/a book # says: "source" is "block:bad/a book". Give an id: "block:" and then letters, digits, dots, hyphens and slashes, with no space.
+title: A book
+licence: free to use
+credit: Nobody

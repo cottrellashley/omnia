@@ -1,0 +1,77 @@
+import { type Effect, effect } from './effects.ts';
+import { type Evidence, evidenceFor } from './evidence.ts';
+import { type Id, id } from './names.ts';
+import { type OwnFrame, ownFrame, type Place, place } from './places.ts';
+import { list, name, number, optional, type Reader, record, text, words } from './reading.ts';
+import type { Terms } from './release.ts';
+import type { DateWithDoubt } from './time/given.ts';
+import { date, endsLater, type Life, life } from './time/life.ts';
+
+/** Something that can be in the block: a galaxy, a planet, a town, a building. */
+export interface Thing {
+  readonly id: Id;
+  readonly names: readonly NameByDate[];
+  readonly life: Life;
+  /** The thing that it lies inside. Only the root of the tree has none. */
+  readonly parent?: Id;
+  /** Where it is in its parent. Without this, it lies at the middle. */
+  readonly place?: Place;
+  readonly frame: OwnFrame;
+  /** What it is made of, wherever none of its parts says otherwise. */
+  readonly material?: string;
+  /** What somebody who has chosen it goes on with when it ends. Without this, they go on with its parent. */
+  readonly becomes?: Id;
+  readonly rank: number;
+  /** What it changes in its parent, or in another thing in the same parent. */
+  readonly effects: readonly Effect[];
+  readonly evidence: readonly Evidence[];
+  /** The telling of the past that it belongs to, so that rival ones can be held side by side. */
+  readonly account: string;
+}
+
+export function thing(terms: Terms): Reader<Thing> {
+  return record<Thing>({
+    id: { field: 'thing', reader: id },
+    names: names(terms),
+    life: life(terms),
+    parent: optional(id),
+    place: optional(place(terms)),
+    frame: optional(ownFrame(terms), {}),
+    material: optional(name),
+    becomes: optional(id),
+    rank,
+    effects: optional(list(effect(terms), 0), []),
+    evidence: evidenceFor('names', 'life', 'parent', 'place', 'frame', 'material', 'becomes', 'effects'),
+    account: optional(name, terms.account),
+  });
+}
+
+/** What something is called in one language, and from when to when it was called so. */
+export interface NameByDate {
+  readonly name: string;
+  /** The short tag of the language. */
+  readonly language: string;
+  readonly start?: DateWithDoubt;
+  readonly end?: DateWithDoubt;
+}
+
+export function names(terms: Terms): Reader<readonly NameByDate[]> {
+  return list(
+    endsLater(
+      record<NameByDate>({
+        name: text,
+        language: words(
+          'the short tag of a language, as in en, la or zh-Hant',
+          /^[a-z]{2,3}(?:-[A-Za-z\d]{2,8})*$/,
+        ),
+        start: optional(date(terms)),
+        end: optional(date(terms)),
+      }),
+    ),
+  );
+}
+
+/** How much a thing or a happening matters. */
+export const rank = number('a whole number from 1 to 100, where 100 matters most', (rank) => {
+  return Number.isInteger(rank) && rank >= 1 && rank <= 100;
+});

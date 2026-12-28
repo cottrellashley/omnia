@@ -1,0 +1,154 @@
+# A thing with nothing but its id
+thing: block:bad/x # says: "names" is missing. Give a list of 1 or more. # says: "life" is missing. Give a record with "start" and "end". # says: "rank" is missing. Give a whole number from 1 to 100, where 100 matters most. # says: "evidence" is missing. Give a list of 1 or more.
+
+---
+# An id without its beginning, a rank past the highest, and names without a language
+thing: home # says: "thing" is "home". Give an id: "block:" and then letters, digits, dots, hyphens and slashes, with no space.
+names:
+  - { name: Home, language: English } # says: "language" is "English". Give the short tag of a language, as in en, la or zh-Hant.
+  - { name: Domus } # says: "language" is missing. Give the short tag of a language, as in en, la or zh-Hant.
+life: { start: 1200 }
+parent: block:good/all
+rank: 101 # says: "rank" is 101. Give a whole number from 1 to 100, where 100 matters most.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A life that ends before it starts
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1300, end: 1200 } # says: This ends before it starts, or as it starts. Give an "end" later than the "start".
+parent: block:good/all
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A life with no start, and one part of it with a slip
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { end: 1200-13 } # says: "start" is missing. Give a year, a date in words, a year with a doubt, as in { year: 1200, doubt: 5 }, or a span, as in { from: 1200, to: 1250 }. # says: The month is 13. Give one from 1 to 12.
+parent: block:good/all
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A start later than the present
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1951 } # says: This is later than the present of the release, 1950-01-01 12:00:00.
+parent: block:good/all
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A place of no known sort
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+place: { somewhere: [1, 2, 3] } # says: "place" is {"somewhere":[1,2,3]}. Give a record with "point", "orbit" or "ground".
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A point with two distances
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+place: { point: [1, 2] } # says: "point" is [1,2]. Give three distances [x, y, z], in metres from the middle of the parent.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A place on the ground with its two angles the wrong way round
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/ball
+place: { ground: [41.9, 112.5], height: high } # says: "ground" is [41.9,112.5]. Give [longitude, latitude] in degrees, from -180 to 180 and from -90 to 90. # says: "height" is "high". Give metres above the ground, less than 0 for below it.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# An orbit with a radius of nothing, a period without a unit, and a lean past upside down
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+place:
+  orbit:
+    radius: 0 # says: "radius" is 0. Give metres, more than 0.
+    period: 365.25 # says: "period" is 365.25. Give a length of time in seconds, minutes, hours, days or years, as in 23.5 hours.
+    zero: 1900
+    lean: { by: 200, toward: 270 } # says: "by" is 200. Give degrees, from 0 to 180. # says: "toward" is 270. Give a longitude in degrees, from -180 to 180.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A turn that takes no time, and an orbit that takes too much
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+place: { orbit: { radius: 1, period: 99999999999999 years, zero: 1900 } } # says: The count of years is 99999999999999. Give a whole number, up to 10,000,000,000,000.
+frame: { turn: { period: 0 days, zero: 1900 } } # says: "period" is "0 days". Give a length of time longer than nothing.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Evidence of a sureness that nobody knows, for a fact that is not there
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+rank: 1
+evidence:
+  - { source: block:good/source, sure: certain } # says: "sure" is "certain". Give one of these: measured, worked out, disputed, untested, example, made up.
+  - { source: block:good/source, sure: measured, facts: [life, weight] } # says: Number 2 of "facts" is "weight". Give one of these: names, life, parent, place, frame, material, becomes, effects.
+
+---
+# Evidence that leaves some facts without a word
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+rank: 1
+evidence: # says: Every line names its "facts". Leave them out of one line, which then speaks for the rest.
+  - { source: block:good/source, sure: measured, facts: [life] }
+
+---
+# An effect that is none of the six, over a ring that is inside out
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/ball
+rank: 1
+effects:
+  - effect: explode # says: "effect" is "explode". Give one of these: carve, flatten, cover, veil, gap, crater.
+    on: block:good/ball
+    life: { start: 1200 }
+    within: { ring: { inner: 9, outer: 3 } } # says: "ring" is {"inner":9,"outer":3}. Give an "outer" that is more than the "inner".
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# An effect that says nothing sound of how far it reaches
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/ball
+rank: 1
+effects:
+  - { effect: carve, on: block:good/ball, life: { start: 1200 }, within: here } # says: "within" is "here". Give the word everywhere, or a record that says where.
+  - { effect: carve, on: block:good/ball, life: { start: 1200 }, within: { outline: [[0, 0], [1, 1]] } } # says: "outline" is [[0,0],[1,1]]. Give a list of 3 or more.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A name that went out of use before it came into it
+thing: block:bad/x
+names:
+  - { name: X, language: en }
+  - { name: Y, language: en, start: 1400, end: 1300 } # says: This ends before it starts, or as it starts. Give an "end" later than the "start".
+life: { start: 1200 }
+parent: block:good/all
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]

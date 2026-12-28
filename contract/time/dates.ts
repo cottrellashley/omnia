@@ -1,4 +1,4 @@
-import { type Checked, shown, withCommas } from './checked.ts';
+import { type Checked, shown, withCommas } from '../checked.ts';
 
 /**
  * An exact instant: a day, and the nanoseconds since the start of that day. Where day 0 falls is data of a release.

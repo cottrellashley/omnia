@@ -1,0 +1,74 @@
+# A release with nothing in it
+release: bad # says: "calendar" is missing. Give a record with "name" and "day zero".
+
+---
+# A calendar that nobody has
+release: bad
+calendar: { name: mayan, day zero: 1900-01-01 } # says: There is no calendar "mayan". Name one of these: gregorian.
+present: 1950-01-01
+ruler: { smallest: 1, largest: 1e9 }
+account: first
+first view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 5 }
+
+---
+# A day 0 that is a whole year
+release: bad
+calendar: { name: gregorian, day zero: "1900" } # says: Day 0 cannot be placed at "1900". Name one day, as in 120-03-09.
+present: 1950-01-01
+ruler: { smallest: 1, largest: 1e9 }
+account: first
+first view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 5 }
+
+---
+# A present that is no date
+release: bad
+calendar: { name: gregorian, day zero: 1900-01-01 }
+present: now # says: "now" is no date of this calendar. Write the year first, as in 120, 120-03, 120-03-09 or 120-03-09 14:30:05.25.
+ruler: { smallest: 1, largest: 1e9 }
+account: first
+first view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 5 }
+
+---
+# An account with a comma in its name
+release: bad
+calendar: { name: gregorian, day zero: 1900-01-01 }
+present: 1950-01-01
+ruler: { smallest: 1, largest: 1e9 }
+account: first, second # says: "account" is "first, second". Give a name, in letters, digits, spaces, dots and hyphens.
+first view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 5 }
+
+---
+# A ruler upside down, and a field that no release has
+release: bad
+calendar: { name: gregorian, day zero: 1900-01-01 }
+present: 1950-01-01
+ruler: { smallest: 10, largest: 1 } # says: "ruler" is {"smallest":10,"largest":1}. Give a "largest" that is more than the "smallest".
+account: first
+colour: blue # says: There is no "colour" here. The fields are "release", "calendar", "present", "ruler", "account" and "first view".
+first view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 5 }
+
+---
+# A first view of something that has ended
+release: bad
+calendar: { name: gregorian, day zero: 1900-01-01 }
+present: 1950-01-01
+ruler: { smallest: 1, largest: 1e9 }
+account: first
+first view:
+  chosen: block:good/old # says: "block:good/old" is not there on the date of the first view. Choose another thing, or another date.
+  angles: { stars: [0, 0] }
+  width: 5
+  date: 1300
+
+---
+# A first view off the ruler, and later than the present
+release: bad
+calendar: { name: gregorian, day zero: 1900-01-01 }
+present: 1950-01-01 00:00
+ruler: { smallest: 1, largest: 1e9 }
+account: first
+first view:
+  chosen: block:good/ball
+  angles: { stars: [0, 0] }
+  width: 2e9 # says: This lies off the ruler, which runs from 1 to 1000000000 metres. Give a width on it.
+  date: 1951 # says: This lies outside the release, which runs from -1000000-07-02 00:00:00 to 1950-01-01 00:00:00. Give a date within it.

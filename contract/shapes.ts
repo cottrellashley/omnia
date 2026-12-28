@@ -1,0 +1,41 @@
+import { metres, type Pair, pair } from './places.ts';
+import { andThen, list, oneForm, type Reader, record, refuse } from './reading.ts';
+
+/**
+ * A line round a piece of a globe, as three places or more. Each is joined to the next by the shortest way along the
+ * globe, and the last to the first. Inside is the smaller of the two sides.
+ */
+export type Outline = readonly Pair[];
+
+export const outline: Reader<Outline> = list(pair, 3);
+
+/** How far something reaches: over the whole of a thing, over a piece of its ground, or over a ring round its middle. */
+export type Reach =
+  | 'everywhere'
+  | { readonly circle: { readonly middle: Pair; readonly radius: number } }
+  | { readonly outline: Outline }
+  | { readonly ring: { readonly inner: number; readonly outer: number } };
+
+export const reach: Reader<Reach> = everywhereOr(
+  oneForm<Exclude<Reach, 'everywhere'>>({
+    circle: record({ circle: record({ middle: pair, radius: metres }) }),
+    outline: record({ outline }),
+    ring: record({
+      ring: andThen(record({ inner: metres, outer: metres }), (ring, given) => {
+        return ring.inner < ring.outer
+          ? ring
+          : refuse(given, 'Give an "outer" that is more than the "inner".');
+      }),
+    }),
+  }),
+);
+
+/** Reads the word "everywhere", or a record that says where. */
+export function everywhereOr<Where>(somewhere: Reader<Where>): Reader<'everywhere' | Where> {
+  return (given) => {
+    if (given.value === 'everywhere') return 'everywhere';
+    return typeof given.value === 'object'
+      ? somewhere(given)
+      : refuse(given, 'Give the word everywhere, or a record that says where.');
+  };
+}

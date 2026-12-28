@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/*.md"]
+    "includes": ["**", "!**/*.md", "!tests/contract/bad"]
   },
   "formatter": {
     "indentStyle": "space",

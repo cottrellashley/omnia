@@ -1,0 +1,18 @@
+# The second tiny world. It differs from the first in structure, so whatever the engine has quietly learned about the
+# first one fails here. All of it is made up. Day 0 lies after its present, and its names are in many scripts.
+
+release: two
+calendar: { name: gregorian, day zero: 1582-10-15 }
+present: 1066-10-14 09:00
+ruler: { smallest: 1e-21, largest: 3e23 }
+account: другой мир
+first view:
+  chosen: block:two/δίδυμοι
+  angles: { stars: [-75, 40] }
+  width: 9e11
+
+---
+source: block:two/made-up
+title: The second tiny world
+licence: None has been chosen yet. It is part of Omnia, and falls under whatever its owner chooses.
+credit: Omnia

@@ -1,0 +1,21 @@
+# Shares that add up to more than all of a thing
+descent: block:good/ball
+from: # says: The shares add up to 1.25. All of a thing is 1.
+  - { thing: block:good/all, share: 0.5 }
+  - { thing: block:good/old, share: 0.75 }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Shares of nothing and of more than all, and of no thing
+descent: block:good/ball
+from:
+  - { thing: block:good/all, share: 0 } # says: "share" is 0. Give a share more than 0 and up to 1, as in 0.25.
+  - { thing: block:good/all, share: 30 } # says: "share" is 30. Give a share more than 0 and up to 1, as in 0.25.
+  - { share: 0.5 } # says: "thing" is missing. Give an id: "block:" and then letters, digits, dots, hyphens and slashes, with no space.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A descent from nothing
+descent: block:good/ball
+from: [] # says: "from" is []. Give a list of 1 or more.
+evidence: [{ source: block:good/source, sure: made up }]

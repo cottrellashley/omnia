@@ -1,0 +1,69 @@
+# A journey that goes nowhere
+journey: nowhere
+stops: # says: "stops" is [{"view":{"chosen":"block:good/ball","angles":{"stars":[0,0]},"width":10000000}} and so on. Give a list of 2 or more.
+  - view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 1e7 }
+
+---
+# A way to the first stop, in a hurry
+journey: early
+stops:
+  - leg: 3 # says: A journey starts at its first stop, so no way leads there. Leave "leg" out.
+    view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 1e7 }
+  - leg: 3
+    view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 1e7 }
+
+---
+# A second stop with no time to get there
+journey: at once
+stops:
+  - view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 1e7 }
+  - view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 1e7 } # says: Say how long the way to this stop takes: give a "leg" in seconds.
+
+---
+# A leg that runs back, and an ease that nobody knows
+journey: backward
+stops:
+  - view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 1e7 }
+  - leg: -3 # says: "leg" is -3. Give a number of seconds, 0 or more.
+    ease: bouncy # says: "ease" is "bouncy". Give one of these: steady, gentle.
+    view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 1e7 }
+
+---
+# A view with nothing in it, and one of another release
+journey: empty
+stops:
+  - view: {} # says: "chosen" is missing. Give an id: "block:" and then letters, digits, dots, hyphens and slashes, with no space. # says: "angles" is missing. Give a record with "stars", "ground" and "sample". # says: "width" is missing. Give metres, more than 0.
+  - leg: 3
+    view:
+      release: other # says: "release" is "other". Give one of these: good.
+      chosen: block:good/ball
+      angles: { stars: [0, 0], sky: [0, 0] } # says: There is no "sky" here. The fields are "stars", "ground" and "sample".
+      width: 1e7
+
+---
+# Pins that cannot be followed
+journey: loose pins
+stops:
+  - view:
+      chosen: block:good/ball
+      pin: { follows: matter } # says: A pin cannot follow a piece of matter yet. Follow a body or a place.
+      angles: { stars: [0, 0] }
+      width: 1e7
+  - leg: 1
+    view:
+      chosen: block:good/ball
+      pin: { follows: body, rides: { plate: east, on: 1900 } } # says: Only a place rides a plate. Let the pin follow a place.
+      angles: { stars: [0, 0] }
+      width: 1e7
+  - leg: 1
+    view: # says: The pin follows a place, and nothing says which. Give the "ground" pair of the "angles".
+      chosen: block:good/ball
+      pin: { follows: place }
+      angles: { stars: [0, 0] }
+      width: 1e7
+  - leg: 1
+    view:
+      chosen: block:good/ball
+      pin: { follows: thing } # says: "follows" is "thing". Give one of these: body, place, matter.
+      angles: { stars: [0, 0] }
+      width: 1e7

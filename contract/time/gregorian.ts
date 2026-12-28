@@ -1,5 +1,5 @@
+import { type Checked, shown, withCommas } from '../checked.ts';
 import type { Calendar } from './calendar.ts';
-import { type Checked, shown, withCommas } from './checked.ts';
 import {
   addSpan,
   NANOSECONDS_A_SECOND,

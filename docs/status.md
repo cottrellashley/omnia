@@ -2,21 +2,23 @@
 
 Last updated: 28 December 2026.
 
-**The engine is not built.** The plan, the one command and exact time are in place, and the next piece of work is [change 0003](changes/0003-contract-and-oracles.md).
+**The engine is not built.** The plan, the one command, the contract at version 0, the oracles and the first records of two tiny worlds are in place. The next piece of work is [change 0004](changes/0004-chip-layer.md).
 
 ## Now
 
 | | |
 |---|---|
 | Milestone | 0, the instruments |
-| Next change | [0003: The contract at version 0, the oracles, and two tiny worlds](changes/0003-contract-and-oracles.md) |
+| Next change | [0004: The chip layer in its worker](changes/0004-chip-layer.md) |
 | The one command | Built. It checks the style, the types, the folder lines, the two scans, the limits, the gates and the links, and runs every test |
 | Measured numbers | None. Every limit in [limits.md](limits.md) is a proposal |
-| The contract | Exact time is written, in `contract/time`. Change 0003 writes the rest. The contract stays at version 0 until milestone 1 ends |
+| The contract | Version 0 is written: exact time, the records of a recipe, the view and its link, the tiles of a globe, the header of a page, and an entry of the directory. It stays at version 0 until milestone 1 ends |
+| The oracles | All four are written, in `tests/oracles`: what exists at a date, the pin, cover, and the tiles of a view |
+| The tiny worlds | The first records of both are written, in `tests/worlds`, and pass the check. The second has no body with rings yet, because rings are a swarm, and that kind cannot be used yet. The plan wants the second written by somebody who does not build the engine. These records of it are by the agent that built change 0003, so that is still owed |
 
 ## Waiting on the owner
 
-Nothing stops changes 0003 and 0004. These are needed before the changes named.
+Nothing stops change 0004. These are needed before the changes named.
 
 | Needed | Before | In plain words |
 |---|---|---|
@@ -38,7 +40,8 @@ Nothing stops changes 0003 and 0004. These are needed before the changes named.
 
 [gates.md](gates.md) lists all twenty-three, and when each must first pass.
 
-- **Gate 6, exact time.** The part that change 0002 owes passes. The search through everything that starts and ends waits for part 1a.
+- **Gate 6, exact time.** The part that change 0002 owes passes. The search through everything that starts and ends is written as an oracle. The rest of the gate waits for part 1a, when there is a brain to hold against it.
+- **Gate 2, never lost.** Its oracles are written. The gate waits for the brain as well.
 - **Gate 14, the scans.** Both run at every change. The scan for ids reads the contract. The scan for numbers of our world has nothing to read until the engine has code. The rest of the gate is not due yet.
 - No other gate has been run.
 
@@ -48,6 +51,7 @@ One line for each change, newest first. The agent that does a change adds its li
 
 | Date | Change | What happened |
 |---|---|---|
+| 28 December 2026 | [0003](changes/0003-contract-and-oracles.md) | The contract at version 0, with 115 bad examples that each get a plain message on the right line. Four oracles, which agree with cases worked by hand. The first records of two tiny worlds. 10,000 random views go to a link and back unchanged. Decision note [D-0016](decisions/0016-how-a-recipe-is-written.md) says how a recipe is written and refused, and [D-0017](decisions/0017-places-up-and-tiles.md) how places are measured, which way is up, and how a globe is cut. Question 26 is new |
 | 28 December 2026 | [0002](changes/0002-exact-time.md) | Exact time, in `contract/time`: dates and spans, finer clocks, loose dates with their doubt, the Gregorian calendar, the pace, and small numbers for the chip. 10,000 random dates over 13.8 billion years go to the calendar and back unchanged. Decision note [D-0015](decisions/0015-exact-time-in-words-and-numbers.md) says how dates are written and rounded, and question 25 is new |
 | 28 December 2026 | [0001](changes/0001-repository-and-checks.md) | The one command, with nine checks behind it. Fourteen planted faults each turn it red. The limits, the gates and the table of folders are now files that code reads. Decision note [D-0014](decisions/0014-the-one-command.md) names the tools |
 | 28 December 2026 | The plan | The requirements, the design, the build plan, the gates, the limits, thirteen decision notes and the first thirteen changes were put in place. The ten blocking fixes of the three reviews of 27 December 2026 are applied. Nothing is built or measured |

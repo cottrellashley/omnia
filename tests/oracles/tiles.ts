@@ -1,0 +1,158 @@
+import type { MapOnGlobe } from '../../contract/parts.ts';
+import { type Direction, directionIn, TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
+import type { View, Window } from '../../contract/view.ts';
+import type { World } from '../../contract/world.ts';
+import { bodyUnder, eyeOf, groundAxes, middleOf, radiusOf, seen } from './pin.ts';
+import { toNumber } from './precise.ts';
+import { dot as preciseDot, type Vector } from './vectors.ts';
+
+/** The tiles of a map that a view needs: all those of one level which the picture shows any part of. */
+export function tilesFor(world: World, view: View, window: Window, { of, detail }: MapOnGlobe): Tile[] {
+  const radius = radiusOf(world, of, view.date);
+  const pixel = view.width / Math.min(window.quality.across, window.quality.down);
+  // A map has no level that is finer than its data.
+  const level = Math.min(levelFor(radius, pixel), levelFor(radius, detail));
+  return tilesSeen(sightOf(world, view, window), level);
+}
+
+/** The coarsest level of a globe whose pixels are no larger than this. At level 0 a tile goes a quarter of the way round. */
+export function levelFor(radius: number, pixel: number): number {
+  let level = 0;
+  for (let tile = (Math.PI / 2) * radius; tile / TILE_PIXELS > pixel; tile /= 2) level += 1;
+  return level;
+}
+
+/** How a globe lies in a picture. All lengths are in radii of the globe. */
+export interface Sight {
+  /** Right and up in the picture, and the way to the eye, along the axes of the ground. */
+  readonly eye: readonly [right: Direction, up: Direction, toEye: Direction];
+  /** How far each edge of the picture lies from the middle of the globe. To the left and down, that is less than 0. */
+  readonly edges: {
+    readonly left: number;
+    readonly right: number;
+    readonly bottom: number;
+    readonly top: number;
+  };
+}
+
+export function sightOf(world: World, view: View, window: Window): Sight {
+  const body = bodyUnder(world, view.chosen);
+  const [x, y, z] = groundAxes(world, body, view.date);
+  const [right, up, toEye] = eyeOf(world, view, 'ground');
+  const alongGround = (way: Vector): Direction => {
+    return [toNumber(preciseDot(way, x)), toNumber(preciseDot(way, y)), toNumber(preciseDot(way, z))];
+  };
+  const radius = radiusOf(world, body, view.date);
+  const [aside, above] = seen(world, view, 'ground', middleOf(world, body, view.date));
+  const pixel = view.width / Math.min(window.across, window.down);
+  const edge = (side: number, middle: number) => (side * pixel - middle) / radius;
+  return {
+    eye: [alongGround(right), alongGround(up), alongGround(toEye)],
+    edges: {
+      left: edge(-window.across / 2, toNumber(aside)),
+      right: edge(window.across / 2, toNumber(aside)),
+      bottom: edge(-window.down / 2, toNumber(above)),
+      top: edge(window.down / 2, toNumber(above)),
+    },
+  };
+}
+
+/** The tiles of one level which a picture shows any part of. One that the picture only touches is among them. */
+export function tilesSeen(sight: Sight, level: number): Tile[] {
+  const picture = sidesOfPicture(sight);
+  const isSeen = (tile: Tile) => keepAny([...picture, ...sidesOfTile(tile)]);
+  let tiles = [0, 1, 2, 3, 4, 5].map((face): Tile => ({ face, level: 0, x: 0, y: 0 })).filter(isSeen);
+  // Where nothing of a tile is seen, nothing of its quarters is, so only the quarters of the others are asked.
+  for (let at = 1; at <= level; at += 1) tiles = tiles.flatMap(quartersOf).filter(isSeen);
+  return tiles;
+}
+
+function quartersOf({ face, level, x, y }: Tile): Tile[] {
+  const at = (right: number, up: number) => ({ face, level: level + 1, x: 2 * x + right, y: 2 * y + up });
+  return [at(0, 0), at(1, 0), at(0, 1), at(1, 1)];
+}
+
+/** A plane that cuts the globe. It keeps what lies at least so far along a direction from the middle. */
+interface Cut {
+  readonly along: Direction;
+  readonly least: number;
+}
+
+/** A picture shows the near side of the globe, as far as its own four edges. */
+function sidesOfPicture({ eye: [right, up, toEye], edges }: Sight): Cut[] {
+  return [
+    { along: toEye, least: 0 },
+    { along: right, least: edges.left },
+    { along: opposite(right), least: -edges.right },
+    { along: up, least: edges.bottom },
+    { along: opposite(up), least: -edges.top },
+  ];
+}
+
+/** Each side of a tile is a piece of a line over its whole face. The two ends of that line give the cut most exactly. */
+function sidesOfTile({ face, level, x, y }: Tile): Cut[] {
+  const onFace = (across: number, up: number) => directionIn({ face, level: 0, x: 0, y: 0 }, across, up);
+  const [left, right, bottom, top] = [x, x + 1, y, y + 1].map((line) => line / 2 ** level) as [
+    number,
+    number,
+    number,
+    number,
+  ];
+  return [
+    leftOf(onFace(0, bottom), onFace(1, bottom)),
+    leftOf(onFace(right, 0), onFace(right, 1)),
+    leftOf(onFace(1, top), onFace(0, top)),
+    leftOf(onFace(left, 1), onFace(left, 0)),
+  ];
+}
+
+/** Keeps what lies to the left on the way from one point of the globe to another, as it is seen from outside. */
+function leftOf(from: Direction, to: Direction): Cut {
+  return { along: withLength(1, cross(from, to)), least: 0 };
+}
+
+/** The share of a radius by which a point may miss a cut, for what is lost in ordinary numbers. */
+const HAIR = 1e-12;
+
+/**
+ * Whether any point of the globe is kept by a picture and a tile together. What they both keep has corners, because no
+ * edge of a picture lies whole inside a tile. Each corner lies where two planes cross, so all such points are tried.
+ */
+function keepAny(cuts: readonly Cut[]): boolean {
+  const corners = cuts.flatMap((cut, at) => cuts.slice(at + 1).flatMap((other) => crossings(cut, other)));
+  return corners.some((corner) => cuts.every(({ along, least }) => dot(corner, along) >= least - HAIR));
+}
+
+/** The two points of the globe that lie on both of two planes, if there are any. */
+function crossings(a: Cut, b: Cut): Direction[] {
+  // The planes share a line. It runs this way, and this is the point of it that lies nearest to the middle.
+  const way = cross(a.along, b.along);
+  const [p, q] = [cross(b.along, way), cross(way, a.along)];
+  const near = (axis: 0 | 1 | 2) => (p[axis] * a.least + q[axis] * b.least) / dot(way, way);
+  const nearest: Direction = [near(0), near(1), near(2)];
+  const rest = 1 - dot(nearest, nearest);
+  // Planes that are parallel share no line, and one that passes the globe by shares no point with it.
+  if (!(rest >= 0)) return [];
+  const on = withLength(Math.sqrt(rest), way);
+  return [
+    [nearest[0] + on[0], nearest[1] + on[1], nearest[2] + on[2]],
+    [nearest[0] - on[0], nearest[1] - on[1], nearest[2] - on[2]],
+  ];
+}
+
+function dot(a: Direction, b: Direction): number {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+function cross(a: Direction, b: Direction): Direction {
+  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+}
+
+function opposite([x, y, z]: Direction): Direction {
+  return [-x, -y, -z];
+}
+
+function withLength(length: number, way: Direction): Direction {
+  const by = length / Math.hypot(...way);
+  return [way[0] * by, way[1] * by, way[2] * by];
+}
