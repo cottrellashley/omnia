@@ -170,6 +170,36 @@ buildings: [{ style: hut, outline: [[0, 0], [9, 0], [0, 9]], height: 4, life: { 
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
+# What starts or ends on a ground in the middle of a nanosecond
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+styles: [{ name: hut, walls: planks, roof: { shape: flat, look: tar } }]
+layers:
+  - name: floors
+    look: tiles
+    shapes:
+      - outline: [[0, 0], [9, 0], [0, 9]]
+        life:
+          start: "1310-01-01 00:00:00.0000000005" # says: What is on a ground starts and ends on a whole nanosecond. Write no more than nine digits after the point of the seconds.
+          end: "1390-01-01 00:00:00.123456789"
+buildings:
+  - style: hut
+    outline: [[0, 0], [9, 0], [0, 9]]
+    height: 4
+    life:
+      start: 1310
+      end: "1390-01-01 00:00:00.1234567891" # says: What is on a ground starts and ends on a whole nanosecond. Write no more than nine digits after the point of the seconds.
+crowds:
+  - name: posts
+    look: posts
+    life:
+      start: "1310-01-01 00:00:00.0000000005" # says: What is on a ground starts and ends on a whole nanosecond. Write no more than nine digits after the point of the seconds.
+    groups: [{ stand: [[1, 1, 1, 1]] }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
 # A building that is older than the ground it stands on
 part: ground
 of: block:good/house

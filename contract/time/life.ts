@@ -5,11 +5,12 @@ import type { Calendar } from './calendar.ts';
 import {
   compareDates,
   type ExactDate,
+  inSteps,
   NANOSECONDS_A_SECOND,
   SECONDS_A_DAY,
   type Span,
-  spanOf,
-  toNanoseconds,
+  STEPS_A_NANOSECOND,
+  spanOfSteps,
 } from './dates.ts';
 import { type DateWithDoubt, readGivenDate } from './given.ts';
 
@@ -28,6 +29,19 @@ export interface Life {
 
 export function life(dating: Dating): Reader<Life> {
   return endsLater(record<Life>({ start: date(dating), end: optional(date(dating)) }));
+}
+
+/** The life of something on a ground. The pages of a ground hold whole nanoseconds, and nothing there is as short as one. */
+export function lifeOnGround(dating: Dating): Reader<Life> {
+  return andThen(life(dating), (life, given) => {
+    for (const edge of ['start', 'end'] as const) {
+      if (life[edge]?.date.finer === undefined) continue;
+      const said =
+        'What is on a ground starts and ends on a whole nanosecond. Write no more than nine digits after';
+      say(inside(given, edge), `${said} the point of the seconds.`);
+    }
+    return life;
+  });
 }
 
 /** Refuses what ends before it starts. */
@@ -90,14 +104,19 @@ function looseDate(calendar: Calendar): Reader<DateWithDoubt> {
   };
 }
 
-const LENGTH = /^(?<whole>-?\d{1,15})(?:\.(?<part>\d{1,30}))? (?<unit>second|minute|hour|day|year)s?$/;
+const LENGTH =
+  /^(?<whole>-?\d{1,15})(?:\.(?<part>\d{1,30}))?(?: x 10\^(?<power>-?\d\d?))? (?<unit>second|minute|hour|day|year)s?$/;
 
 const SECONDS: Readonly<Record<string, number>> = { second: 1, minute: 60, hour: 3_600, day: SECONDS_A_DAY };
 
-/** A length of time in words, such as "23.5 hours". A year has the mean length of a year in the calendar. */
+/**
+ * A length of time in words, such as "23.5 hours", "3 x 10^-36 seconds" or "10^-36 seconds". A year has the mean length of a
+ * year in the calendar.
+ */
 export function lengthOfTime({ calendar }: Dating): Reader<Span> {
   return (given) => {
-    const { whole, part = '', unit = '' } = LENGTH.exec(String(given.value))?.groups ?? {};
+    const words = String(given.value).replace(/^10\^/, '1 x 10^');
+    const { whole, part = '', power = '0', unit = '' } = LENGTH.exec(words)?.groups ?? {};
     if (whole === undefined) {
       const meant = lengthOfTimeMeant(given.value);
       return refuse(
@@ -106,7 +125,9 @@ export function lengthOfTime({ calendar }: Dating): Reader<Span> {
       );
     }
     // The digits after the point are counted as if they stood before it, and the whole is then shared out.
-    const { value, fault } = timeOf(BigInt(whole + part), 10n ** BigInt(part.length), unit, calendar);
+    const [up, down] = [Math.max(0, Number(power)), Math.max(0, -Number(power))];
+    const count = BigInt(whole + part) * 10n ** BigInt(up);
+    const { value, fault } = timeOf(count, 10n ** BigInt(part.length + down), unit, calendar);
     return fault === undefined ? value : say(given, fault);
   };
 }
@@ -115,12 +136,24 @@ export function lengthOfTime({ calendar }: Dating): Reader<Span> {
 function timeOf(count: bigint, dividedBy: bigint, unit: string, calendar: Calendar): Checked<Span> {
   const seconds = SECONDS[unit];
   if (seconds === undefined) return calendar.years(count, dividedBy);
-  return { value: spanOf(count * BigInt(seconds) * BigInt(NANOSECONDS_A_SECOND), dividedBy) };
+  const steps = count * BigInt(seconds) * BigInt(NANOSECONDS_A_SECOND) * STEPS_A_NANOSECOND;
+  return { value: spanOfSteps(steps, dividedBy) };
 }
 
 /** A length of time that is more than none, such as the time in which something comes round once. */
 export function duration(dating: Dating): Reader<Span> {
   return andThen(lengthOfTime(dating), (span, given) => {
-    return toNanoseconds(span) > 0n ? span : refuse(given, 'Give a length of time longer than nothing.');
+    return inSteps(span) > 0n ? span : refuse(given, 'Give a length of time longer than nothing.');
+  });
+}
+
+/** The time in which something comes round once. It is told in whole nanoseconds, and takes one of them at least. */
+export function onceRound(dating: Dating): Reader<Span> {
+  return andThen(duration(dating), ({ days, nanoseconds }, given) => {
+    if (days > 0 || nanoseconds > 0) return { days, nanoseconds };
+    return refuse(
+      given,
+      'This would come round in less than a nanosecond. Give a longer time, or let it keep still.',
+    );
   });
 }

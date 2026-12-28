@@ -2,6 +2,7 @@ import type { Calendar } from '../../contract/time/calendar.ts';
 import {
   compareSpans,
   NANOSECONDS_A_SECOND,
+  reversed,
   SECONDS_A_DAY,
   type Span,
   spanOf,
@@ -37,7 +38,7 @@ const YEARS = [10, 100, 1000, 10_000, 100_000, 1_000_000, 10_000_000, 100_000_00
 export function pacesOf(calendar: Calendar): readonly Pace[] {
   const units = unitsOf(calendar).map(([, length]) => spanOf(length));
   const on = [...units.reverse(), ...YEARS.map((count) => yearsOf(calendar, count))];
-  return [...on.map((pace) => spanOf(-toNanoseconds(pace))).reverse(), STILL, ...on];
+  return [...on.map(reversed).reverse(), STILL, ...on];
 }
 
 /** Whether time runs back at a pace. */

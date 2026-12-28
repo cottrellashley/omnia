@@ -1,6 +1,13 @@
 import { describe, expect, test } from 'vitest';
-import { type Grows, type Growth, growth, largestOf, reachAt } from '../../contract/growth.ts';
-import { read } from '../../contract/reading.ts';
+import {
+  type Grows,
+  type Growth,
+  growthInRecipe,
+  growthOf,
+  largestOf,
+  reachAt,
+} from '../../contract/growth.ts';
+import { andThen, read } from '../../contract/reading.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import type { World } from '../../contract/world.ts';
 import { sizeAt } from '../oracles/growth.ts';
@@ -134,8 +141,36 @@ test('two sizes that lie a second apart after billions of years are as even a wa
   expect(sizesWith('with its age')).toEqual([root, 2e20, 2 * root].map((size) => expect.closeTo(size, -6)));
 });
 
+/** How something grows by its recipe that starts with the release, within a year or so. */
+function growthFrom(recipe: unknown): Growth | undefined {
+  const start = { date: RELEASE.first, doubt: { days: 365, nanoseconds: 0 } };
+  const inRecipe = growthInRecipe({ calendar: gregorianFrom('2000-01-01') });
+  return read(
+    andThen(inRecipe, (growth, given) => growthOf(start, growth, given)),
+    recipe,
+  ).value;
+}
+
+test('a size may say how long after the start it comes, and is known no better than that', () => {
+  const growth = growthFrom({
+    grows: 'with its age',
+    sizes: [
+      { after: '10^-36 seconds', metres: 6e-26 },
+      { after: '3 x 10^-32 seconds', metres: 7 },
+      { after: '400 years', metres: 1e22 },
+    ],
+  });
+  const { day, nanoseconds } = RELEASE.first;
+  const [first, second, third] = growth?.sizes ?? [];
+  expect(first?.date?.date).toEqual({ day, nanoseconds, finer: `${'0'.repeat(26)}1` });
+  expect(second?.date?.date).toEqual({ day, nanoseconds, finer: `${'0'.repeat(22)}3` });
+  // 400 years of this calendar have 146,097 days.
+  expect(third?.date?.date).toEqual({ day: day + 146_097, nanoseconds });
+  expect(growth?.sizes.map(({ date }) => date?.doubt.days)).toEqual([365, 365, 365]);
+});
+
 test('one size stands for a whole life, and a recipe gives it by itself', () => {
-  const { value } = read(growth({ calendar: gregorianFrom('2000-01-01') }), 2000);
+  const value = growthFrom(2000);
   expect(value).toEqual({ sizes: [{ metres: 2000 }] });
   for (const date of [RELEASE.first, RELEASE.present]) {
     expect(reachAt(value as Growth, RELEASE.present, date)).toBe(2000);

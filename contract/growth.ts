@@ -4,6 +4,7 @@ import {
   andThen,
   type Given,
   inside,
+  list,
   oneOf,
   optional,
   type Reader,
@@ -12,10 +13,11 @@ import {
   say,
   under,
 } from './reading.ts';
-import { compareDates, type ExactDate, spanBetween, toNanoseconds } from './time/dates.ts';
+import { compareDates, type ExactDate, inNanoseconds, spanBetween } from './time/dates.ts';
 import type { DateWithDoubt } from './time/given.ts';
-import { type Dating, date, inOrder } from './time/life.ts';
+import type { Dating } from './time/life.ts';
 import { notchAt } from './time/notches.ts';
+import { dateOf, eachIsLater, eachSaysWhen, type When, whenIn } from './time/when.ts';
 
 /** How large something is on each date of its life. */
 export interface Growth {
@@ -39,15 +41,36 @@ export interface Size {
 
 const grows = oneOf<Grows>('evenly', 'with its age', 'in steps');
 
+/** The same as a recipe gives it. A size may say how long after the start of the thing it comes. */
+export interface GrowthInRecipe {
+  readonly grows?: Grows;
+  readonly sizes: readonly (When & { readonly metres: number })[];
+}
+
 /** Reads one size for a whole life, or two sizes and more by date, with the way from each of them to the next. */
-export function growth(dating: Dating): Reader<Growth> {
-  const size = record<Size>({ date: optional(date(dating)), metres });
-  const byDate = andThen(record<Growth>({ grows: optional(grows), sizes: inOrder(size) }), eachCounts);
+export function growthInRecipe(dating: Dating): Reader<GrowthInRecipe> {
+  const size = record<GrowthInRecipe['sizes'][number]>({ ...whenIn(dating), metres });
+  const byDate = record<GrowthInRecipe>({
+    grows: optional(grows),
+    sizes: andThen(list(size), eachSaysWhen),
+  });
   return (given) => {
     if (typeof given.value === 'object') return byDate(given);
     if (typeof given.value === 'number') return { sizes: [{ metres: metres(given) }] };
     return refuse(given, 'Give metres, more than 0, or a record with "grows" and "sizes".');
   };
+}
+
+/** How a thing with this start grows, as its recipe gives it. */
+export function growthOf(start: DateWithDoubt, { grows, sizes }: GrowthInRecipe, given: Given): Growth {
+  const dated = sizes.map(({ metres, ...when }): Size => {
+    const date = dateOf(when, start);
+    return { ...(date && { date }), metres };
+  });
+  const inOrder = eachIsLater(dated, start, under(given, 'sizes'));
+  // What is written as one number is one size for the whole life.
+  if (typeof given.value !== 'object') return { sizes: inOrder };
+  return eachCounts({ ...(grows && { grows }), sizes: inOrder }, given);
 }
 
 /** Refuses a size that says nothing beside the others. */
@@ -60,7 +83,7 @@ function eachCounts({ sizes }: Growth, given: Given): Growth {
   const growth: Growth = { grows: grows(under(given, 'grows')), sizes };
   if (growth.grows === 'with its age' && !first?.date) {
     const said =
-      'At its start a thing has no age, so what grows with its age has no size there to grow from. Give this size a "date" after the start.';
+      'At its start a thing has no age, so what grows with its age has no size there to grow from. Say in "after" how long after the start it had this size.';
     say(inside(given, 'sizes', 0), said);
   }
   const idle = sizes.findIndex((_, at) => isIdle(growth, at));
@@ -102,7 +125,7 @@ export function reachAt({ grows, sizes }: Growth, start: ExactDate, date: ExactD
 
 /** The nanoseconds from one date to a later one. They are counted exactly, and rounded once. */
 function timeBetween(from: ExactDate, to: ExactDate): number {
-  return Number(toNanoseconds(spanBetween(from, to)));
+  return inNanoseconds(spanBetween(from, to));
 }
 
 /** How often an age doubles in the time that has gone since then, and in the time that is left after that. */

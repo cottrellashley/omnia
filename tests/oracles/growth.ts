@@ -18,7 +18,7 @@ import {
   times,
   toNumber,
 } from './precise.ts';
-import { inOne } from './time.ts';
+import { inFinest } from './time.ts';
 
 /*
  * How large a thing is that is no ball, where its recipe says so, how far out that takes what lies in it, and what the size
@@ -29,9 +29,9 @@ import { inOne } from './time.ts';
 export function sizeAt(world: World, id: Id, date: ExactDate): Precise {
   const { life } = thingIn(world, id);
   const { grows, sizes } = growthOf(world, id);
-  const [born, now] = [inOne(life.start.date), inOne(date)];
+  const [born, now] = [inFinest(life.start.date), inFinest(date)];
   const all = sizes.map(({ date, metres }) => {
-    return { from: date ? inOne(date.date) : born, metres: exactly(metres) };
+    return { from: date ? inFinest(date.date) : born, metres: exactly(metres) };
   });
   const last = all.findLast(({ from }) => from <= now);
   const next = all.find(({ from }) => from > now);

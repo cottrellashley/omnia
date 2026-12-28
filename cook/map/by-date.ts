@@ -2,7 +2,7 @@ import type { TileEntry } from '../../contract/directory.ts';
 import type { MapOutside } from '../../contract/outside.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import { type MapPiece, type MapPieces, piecesOver } from '../../contract/tiles-by-date.ts';
-import { addSpan, compareDates, type ExactDate } from '../../contract/time/dates.ts';
+import { addSpan, compareDates, type ExactDate, nanosecondsInDigits } from '../../contract/time/dates.ts';
 import { type Notches, notchAt } from '../../contract/time/notches.ts';
 import { BESIDE, MOST_UNPACKED } from '../directory/heavy.ts';
 import { type DrawnLayer, pageBelow, type TilePage, tilePages, wordOf } from './entries.ts';
@@ -60,7 +60,7 @@ export function pagesByDate(
 function datesOf(levels: readonly (readonly DrawnLayer[])[], start: ExactDate): Notches {
   const later = new Map<string, ExactDate>();
   for (const { from } of levels.flat().flatMap(({ keys }) => keys)) {
-    if (compareDates(from, start) > 0) later.set(`${from.day} ${from.nanoseconds}`, from);
+    if (compareDates(from, start) > 0) later.set(`${from.day} ${nanosecondsInDigits(from)}`, from);
   }
   return [start, ...[...later.values()].sort(compareDates)];
 }

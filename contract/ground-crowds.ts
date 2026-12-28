@@ -18,7 +18,7 @@ import {
 } from './reading.ts';
 import type { Terms } from './release.ts';
 import { SECONDS_A_DAY } from './time/dates.ts';
-import { type Life, life } from './time/life.ts';
+import { type Life, lifeOnGround } from './time/life.ts';
 
 /**
  * Many things of one sort that stand on a piece of ground or go over it, such as its trees, its cars or its boats. None of
@@ -86,14 +86,14 @@ export function groundCrowd(terms: Terms): Reader<GroundCrowd> {
     name,
     look: name,
     material: optional(substance('Where nobody knows what they are made of, leave "material" out.')),
-    life: optional(life(terms)),
+    life: optional(lifeOnGround(terms)),
     // Without any here, all of them come with further recipes of this ground (`more-ground.ts`).
     groups: optional(list(group(terms)), []),
   });
 }
 
 export function group(terms: Terms): Reader<Group> {
-  const lasting = { life: optional(life(terms)) };
+  const lasting = { life: optional(lifeOnGround(terms)) };
   return oneForm<Group>({
     stand: record<Stand>({ stand: list(stood), ...lasting }),
     along: andThen(

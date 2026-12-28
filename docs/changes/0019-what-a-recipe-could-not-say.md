@@ -39,6 +39,7 @@ In this order. A form here is a plan. The decision note of each gap settles it.
 | Whose an outline is, and that one comes or goes | A name of its thing, and a name of its own in a layer that grows |
 | A happening over a region, and a line through space | An outline in `where`, and points in space in a line |
 | A date that leans on another | So long after a thing or a happening starts or ends, or a tick of its clock |
+| Time finer than a nanosecond | More digits after the nanoseconds of a date, and a length of time such as `10^-36 seconds` |
 | That something was corrected, removed or withdrawn | A record of its own |
 | What an author filled in | A record that names a template and its version |
 | Rows of data | The kind "set of data" |

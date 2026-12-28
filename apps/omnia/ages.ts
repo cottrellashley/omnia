@@ -8,7 +8,9 @@ import {
   NANOSECONDS_A_SECOND,
   SECONDS_A_DAY,
   type Span,
+  STEPS_A_NANOSECOND,
   spanOf,
+  spanOfSteps,
 } from '../../contract/time/dates.ts';
 import { dateAfter, secondsBetween } from '../../contract/time/flowing.ts';
 import type { LineOfTime } from '../../engine/act/notices.ts';
@@ -86,6 +88,9 @@ export function ticksOn(
 
 /** So many years after the start, so many before the present, and years of the calendar. The roundest stand first. */
 const AFTER = [1, 1e3, 1e6, 1e8, 1e2, 1e5];
+/** And these parts of a second after the start, as powers of ten: 10⁻³⁰, 10⁻²⁰ and so on. */
+const FIRST = [30n, 20n, 10n, 35n, 25n, 15n, 5n];
+const STEPS_A_SECOND = STEPS_A_NANOSECOND * BigInt(NANOSECONDS_A_SECOND);
 const AGO = [
   ...[1e10, 1e9, 1e8, 1e7, 1e6, 1e5],
   ...[5e9, 5e8, 5e7, 5e6, 5e5, 5e4],
@@ -101,8 +106,11 @@ const NAMED = [
 function roundDates(start: ExactDate, present: ExactDate, calendar: Calendar): readonly ExactDate[] {
   const inYears = (count: number) => calendar.years(count).value ?? NOTHING;
   const inSeconds = (count: number) => spanOf(BigInt(count) * BigInt(NANOSECONDS_A_SECOND));
+  const first = FIRST.map((power) => spanOfSteps(STEPS_A_SECOND / 10n ** power));
   const dates = [
-    ...[inSeconds(1), ...AFTER.map(inYears), inSeconds(SECONDS_A_DAY)].map((span) => addSpan(start, span)),
+    ...[inSeconds(1), ...AFTER.map(inYears), inSeconds(SECONDS_A_DAY), ...first].map((span) =>
+      addSpan(start, span),
+    ),
     ...AGO.map((count) => addSpan(present, inYears(-count))),
     ...NAMED.flatMap((year) => calendar.read(`${year}`).value?.from ?? []),
   ];

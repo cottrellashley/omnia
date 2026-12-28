@@ -43,7 +43,7 @@ import {
   sideAlong,
   wayTo,
 } from './sides.ts';
-import { inOne } from './time.ts';
+import { inFinest } from './time.ts';
 import {
   type Axes,
   add,
@@ -84,7 +84,7 @@ function wayOnOrbit(world: World, id: Id, orbit: Orbit, date: ExactDate): Vector
   const known = LAST_WAYS.get(world) ?? new Map<Id, WayOnDate>();
   LAST_WAYS.set(world, known);
   const last = known.get(id);
-  if (last && inOne(last.date) === inOne(date)) return last.way;
+  if (last && inFinest(last.date) === inFinest(date)) return last.way;
   const [start, , up] = circleOf(world, id);
   // The first way goes toward the nearest place, and the other one on from there.
   const toNearest = turned(start, up, inTurns(orbit.nearest ?? 0));

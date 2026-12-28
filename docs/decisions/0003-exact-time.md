@@ -1,20 +1,20 @@
 # D-0003: Exact time as a day number and nanoseconds
 
 - Date: 28 December 2026
-- Status: accepted, for version 0 of the contract. It may change before version 1 is frozen at the end of milestone 1. [D-0015](0015-exact-time-in-words-and-numbers.md) adds how a date is written, rounded and refused. [D-0022](0022-notches-and-addresses.md) replaces how dates reach the chip
+- Status: accepted, for version 0 of the contract. It may change before version 1 is frozen at the end of milestone 1. [D-0015](0015-exact-time-in-words-and-numbers.md) adds how a date is written, rounded and refused. [D-0022](0022-notches-and-addresses.md) replaces how dates reach the chip. [D-0031](0031-time-finer-than-a-nanosecond.md) lets a date go on after its nanoseconds
 - Decided by: the designer
 - Raised by: review, blocking fix 7. The three reviewers differ: two ask for one uniform line, one for whole ticks in named stretches
 
 ## Decision
 
-**The main line.** A date is two whole numbers: a day number, and the nanoseconds since the start of that day.
+**The main line.** A date is two whole numbers: a day number, and the nanoseconds since the start of that day. In the first instants of something it has more digits after those (D-0031).
 
 | Part | Rule |
 |---|---|
 | A day | Exactly 86,400 seconds of uniform time. It is a count, and no calendar day |
 | Day 0 | Where it falls is data of the release. For our world it starts at 00:00 on 1 January 2000 |
 | The nanoseconds | From 0 to 86,399,999,999,999 |
-| Order | By day, then by nanoseconds. No date is ever held as one decimal number |
+| Order | By day, then by nanoseconds, then by the digits after them. No date is ever held as one decimal number |
 
 Both numbers are exact in a plain JavaScript number. The age of the universe, 13.8 billion years, is about 5.04 × 10^12 days, and one day is 8.64 × 10^13 nanoseconds. Both are far below 2^53, which is about 9.0 × 10^15.
 
@@ -34,7 +34,7 @@ Change 2 builds exact time, and the design gave no tick, no size of number and n
 
 ## What it gives up
 
-Time finer than a nanosecond on the main line. It is reached only through a finer clock. Leap seconds, and the difference of about a minute between the kinds of clock time used in astronomy, are ignored.
+Leap seconds, and the difference of about a minute between the kinds of clock time used in astronomy, are ignored.
 
 ## What it changes
 
