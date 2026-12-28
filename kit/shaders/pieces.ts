@@ -1,3 +1,4 @@
+import coverCode from './cover.wgsl?raw';
 import cubeCode from './cube.wgsl?raw';
 import drawnCode from './drawn.wgsl?raw';
 import eyeCode from './eye.wgsl?raw';
@@ -32,6 +33,9 @@ export const LIVES = { file: 'kit/shaders/lives.wgsl', code: livesCode };
 
 /** The faces of buildings, and what the faces of one building share. A shader binds both lists by name. */
 export const FACES_OF_BUILDINGS = { file: 'kit/shaders/faces.wgsl', code: facesCode };
+
+/** What covers the ground close by. A shader binds the two pictures of it, and a sampler, by name. It needs `EYE` too. */
+export const COVER = { file: 'kit/shaders/cover.wgsl', code: coverCode };
 
 /** Patterns that look like nature. A shader that uses them is given the three bricks as well, and binds them by name. */
 export const NOISE = { file: 'kit/shaders/noise.wgsl', code: noiseCode };

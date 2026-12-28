@@ -1,0 +1,35 @@
+// What covers the ground close by: streets, parks, piers and water. The Ground stage draws it flat into two pictures
+// beforehand, as the eye sees the ground before its heights are added. Whoever draws the land asks here what lies on it.
+//
+// A shader that asks binds the two pictures by the names `cover_colours` and `cover_rest`, and `cover_between`, a sampler
+// that reads between the pixels.
+
+// The pictures of the cover reach so many times as far as the picture itself, to every side. High land is seen further up
+// in the picture than its place on the flat ground is, so some of what it shows lies past the edge.
+const COVER_REACHES = 1.25;
+
+struct Covered {
+  // How much of the ground is covered here, from 0 to 1. All else is true only where this is more than 0.
+  much: f32,
+  // How much of the light it throws back, for red, green and blue.
+  colour: vec3f,
+  // How smooth it is, as in Surface. Water has more than 0.55, and nothing else has more than 0.45.
+  gloss: f32,
+}
+
+// What covers the ground at a point. The point is counted as in eye.wgsl, and has the place that the ground has there
+// before its height is added.
+fn cover_at(point: vec3f, eye: Eye) -> Covered {
+  let lands = in_picture(point, eye);
+  let across = lands.xy / (lands.w * COVER_REACHES) * vec2f(0.5, -0.5) + 0.5;
+  // There may be room for more pixels than are drawn. No pixel past the last that is drawn may be read.
+  let drawn = eye.pixels * COVER_REACHES;
+  let pixel = clamp(across * drawn, vec2f(0.5), drawn - 0.5);
+  let at = pixel / vec2f(textureDimensions(cover_colours));
+  let colours = textureSampleLevel(cover_colours, cover_between, at, 0);
+  let others = textureSampleLevel(cover_rest, cover_between, at, 0);
+  if colours.a < 0.002 || any(across != saturate(across)) { return Covered(0, vec3f(0), 0); }
+  // Both are kept times how much is covered. Of the colour the root is kept, as in filled.wgsl.
+  let root = colours.rgb / colours.a;
+  return Covered(colours.a, root * root, others.r / max(others.a, 0.002));
+}
