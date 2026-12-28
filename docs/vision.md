@@ -98,6 +98,20 @@ The two halves are only a way of building. Whoever uses Omnia never meets them.
 | Whoever makes an asset need not know the engine (R3, R4) | An artist makes a beautiful tree once. The engine handles every place, date and light in which it will ever stand |
 | The whole Earth is free to explore from above, and one part of New York goes all the way down (R50, R51) | One thin slice through everything comes first. All of New York follows (R48), and then the rest |
 
+### What a person can watch on the Earth
+
+These are the owner's own examples (R55). They hold the lower half to more than a city.
+
+- "remain above Europe and watch civilisation develop over thousands of years"
+- choose a city such as London, and see it "from early settlements through Roman occupation, medieval expansion, industrialisation and the present day"
+- "select a forest and watch it grow, burn, recover, experience seasonal changes, become farmland, and eventually become part of a settlement"
+- "select a river and observe its changing course, floodplains, surrounding vegetation, bridges, ports and settlements"
+- choose a place that is under water today, and go "backwards through geological time", to "an entirely different landscape"
+
+"Everything should feel like one continuously evolving Earth."
+
+**One beautiful town is not the goal** (R56). New York comes first because one place has to work all the way down before many can (R50). But what is made for it has to serve "millions of different towns, cities, forests, rivers and landscapes, across thousands or millions of years, without individually programming them".
+
 ### What Omnia is not
 
 | Out of bounds | Why |
@@ -134,7 +148,7 @@ The owner names five parts of Omnia, and what each is responsible for (R46). The
 | Part | What it is responsible for | Where Omnia has it | What is still missing |
 |---|---|---|---|
 | The world database | "Extremely compact geographical facts and dated changes" | Recipes, and the pages that the cook makes of them | A form for the facts of a whole region |
-| The asset library | "Reusable visual components appropriate to geography, climate, culture and era" | Models, looks and styles that any place can name | Nothing chooses one by place and date yet |
+| The asset library | "Reusable visual components appropriate to geography, climate, culture and era" | Models, looks and styles that any place can name | Nothing in the engine or the cook chooses one by place and date yet |
 | The temporal laws | What exists at a date, and how it changes | Exact lives, phases, orbits, plates, growth | What changes by rule between two dates that are known, such as a town |
 | The physical laws | Where things can be, and how they move, grow and touch each other | Orbits, the lie of the ground, and what is worked out beforehand, such as a collision | Where typical things may stand, so that no tree grows on a road |
 | The laws of drawing | What is seen, what hides what, shadows, and how much detail | The engine | Its own drawing of the near ground and of deep space |
@@ -406,7 +420,7 @@ Here is the heart of the lower half. It answers one question: what stands at thi
 The owner's words for it are "function ( state ) -> output". The state is always the Earth as it was measured today. The function holds a set of rules that lead back from there. Give it a place and a date, and it gives a list of what stands there: which asset, where, and how large. The engine then draws that list, and always properly.
 
 ```
-what stands there  =  rules( facts of today, dated records, place, date )
+what stands there  =  rules( facts of today, dated records, ways of building, place, date )
 the picture        =  engine( what stands there, asset library, view, light )
 ```
 
@@ -414,6 +428,7 @@ the picture        =  engine( what stands there, asset library, view, light )
 flowchart LR
   facts[Facts of today] --> rules
   records[Dated records] --> rules
+  ways[Ways of building] --> rules
   when[A place and a date] --> rules[The rules]
   rules --> list[A list: which asset, where, how large, from when to when, how sure]
   list --> engine[The engine]
@@ -442,28 +457,69 @@ They are measured, and they are always the start. Each says where it is known fr
 | An area | Water, landfill, a park, a square, a pier, a field, a wood |
 | The ground | Its height, on a grid |
 
-Open maps know most buildings of the Earth by their outline alone. Few give a height, and fewer still a roof or a colour. So rules are needed for today as well, and what they add is marked as typical.
+Open maps know most buildings of the Earth by their outline alone. One of them holds some 2.5 billion. About 8% of these have a height, 2% a number of floors, and fewer than one in 200 the shape of a roof (a count from the owner's brief, R47). So rules are needed for today as well, and what they add is marked as typical.
 
 ### The dated records
 
-**Today alone cannot tell the past, because many different pasts lead to the same today.** From today's map alone the rules would make a believable 1650, and not the true one. So the function also takes whatever is known with a date: the year in which a building was built, an old map, a count of people, a fire, a flood, a street that was laid out. A record may be as loose as its source, such as "between 1850 and 1900".
+**Today alone cannot tell the past, because many different pasts lead to the same today.** From today's map alone the rules would make a believable 1650, and not the true one. So the function also takes whatever is known with a date. A record may be as loose as its source, such as "between 1850 and 1900".
+
+A few sorts of record do most of the work. The examples only show the form.
+
+| A record of | Says | Such as |
+|---|---|---|
+| A beginning | Where a town began, and when | "A fort at the tip, 1625" |
+| How many | A number for a place at a few dates: people, houses, built-up ground | "2,500 people in 1664" |
+| An old line | Where the shore or the edge of the town ran, and until when | "Until 1760 the shore ran along this street" |
+| A year | When something that stands today was built | "This church, 1766" |
+| Something that is gone | What it was, at which corner, how large, and from when to when it stood | "A tower of 94 m, 1890 to 1955" |
+| An event | A fire, a flood, a clearing, streets that were laid out: where, when, and how much of what stood there went | "The fire of 1835, between these four streets" |
+
+**A record can point at the map of today.** "Until then the shore ran along this street" is a few bytes long, and nobody has to draw the old shore. That is why the whole past of a city can start from a few kilobytes.
 
 ### The rules
 
-They run in one fixed order, and none looks back at a later one. The examples are made up.
+Twelve rules run in the first version of the function. They run in this order, and none looks back at a later one.
 
-| Step | It decides | Such as |
+| Rule | It decides | From |
 |---|---|---|
-| 1. Shore and land | Where the water lay, and what is landfill | "Until 1690 the shore ran along that street" |
-| 2. Streets | Which streets there were, and how wide | "The grid was laid out in 1811" |
-| 3. How far the town reached | Which ground was built on at all | "Its edge went outward by 5 m a year" |
-| 4. Plots | How the ground between the streets was shared out | "A plot is 7.5 m wide" |
-| 5. The lives of the buildings | What stood on each plot, and from when to when | "A house stands for 40 to 90 years" |
-| 6. Their forms | How wide, how deep, how high, which roof, and which asset of the library | "Brick, three to five floors of 3.4 m" |
-| 7. Trees and gardens | What grows where nothing is built | "One oak for each 45 m² of wood" |
-| 8. Traffic | Carts, cars and ships on the ways of that date | "Ten carts for each kilometre at noon" |
+| 1. How far the town reached | For each patch of 25 m, the year in which the town came there, and the year in which it was cleared for fields. The town grows outward from where it began, and faster along its main streets | Its beginnings, how many people it had, the land |
+| 2. Made ground | For each patch of 10 m, the year in which it was filled in | Old shores with their dates |
+| 3. The road out | The one road that was there before the town | Its beginnings, the streets of today |
+| 4. Streets | From when each street of today was there | Rules 1 and 2 |
+| 5. Lost streets | Streets that ran through what is one large block today, until that block was made | The streets and blocks of today |
+| 6. The years of today's buildings | When each was built, where nobody wrote it down. A tower is never older than the year from which people could build so high | Their heights, the years that are known, rule 1, fires |
+| 7. What is gone and known | It takes its ground back from the guesses, for its own years | The records of it |
+| 8. Plots | How the ground along each street is shared out, once and for all time | The streets, the outlines of today |
+| 9. Houses | One house after another on each plot, until the first building of today stood there. Each has two dates, a form and a style | Plots, the way of building, fires |
+| 10. Piers | Piers and their sheds, as the shore moves outward | Old shores, rule 1 |
+| 11. What grows | Fields, gardens, woods, and each tree | Rule 1, parks, the lie of the land |
+| 12. What is afloat | Ships at the piers and under way | Piers, how many people there were |
 
-How dense and how high a place is built follows from how many people lived there, how far it is from the middle of the town, and what could be built at the time.
+So how dense and how high a place is built follows from how many people lived there, how far it lies from the middle of the town, and what could be built at the time.
+
+What the first ten give holds for every date, and is kept. The last two are worked out for the date that is asked for, and never stored. A field and a ship are typical in any case, and cost little to make again.
+
+Four things keep the rules honest.
+
+- **A rule knows no place.** What belongs to a place stands in its records.
+- **Each rule has a name and a version,** and every line that it made says so.
+- **Each rule says how far beyond its tile it looks.** So a tile can be worked out with its rim alone, and two tiles agree at their edge.
+- **A guess never moves something that is known.** It fills what is left.
+
+**Whoever adds a rule says** what it reads and what it changes, how far it reaches in space and in time, what it costs, which records it needs, whether it answers for any date directly, which other rules it goes together with, and how anybody can find out how good it is.
+
+### A way of building
+
+**What belongs to a way of building stands in a file of its own,** and one file serves every town that was built in that way. It says how wide and how deep a plot is, from when on people could build how high, how far apart piers lay, and which houses were usual.
+
+For each sort of house it says:
+
+- from when to when it was built, how often in the middle of a town, and how often at its edge;
+- how wide, how deep and how many floors, from the least to the most, and how high a floor is;
+- which roof, which colours, what it is made of, and what it is used for;
+- after how many years half of them are gone.
+
+That is some fifteen numbers and two short lists. A historian or an artist can write it, and nobody has to know the engine for it. Eleven such sorts of house make up the first file, for the ports of North America, and take less than 1 KB when packed.
 
 **A building keeps the look of the year in which it was built,** and not of the year that is being viewed. That is how an old church still stands among towers.
 
@@ -480,6 +536,10 @@ One line for each thing that ever stood there.
 | How sure that is | Said twice: once for the thing, and once for its dates |
 | Why | The source, or the rule with its version. So a click can always tell where something is known from |
 
+**A house that a rule made is five numbers:** how wide, how deep and how high it is, its style and its roof, with a byte for each. It needs no outline, and the engine makes its walls, windows and roof from them. Whatever is too large or too crooked for that has an outline of its own, as the buildings of today do.
+
+**How little is enough** is still being worked out (R47). A building of today takes about 45 bytes on the pages as they are. Packed as tightly as the research can so far, it takes 4 to 6. All 2.5 billion buildings of the Earth would then come to 11 to 17 GB (estimated, from a sample of 3.2 million). Nobody ever loads that. A picture asks only for the few that are in it.
+
 In the words of the recipes and of the code ([glossary.md](glossary.md)):
 
 | Here | There |
@@ -487,7 +547,7 @@ In the words of the recipes and of the code ([glossary.md](glossary.md)):
 | A fact, a dated record | A record in a recipe, with its source and its dates |
 | A rule | A small program in the kit with a version of its own. It gives its answer from the facts and the date alone |
 | A line of the list | A stay: one thing at one place, from its start to its end |
-| An asset | A model, a style or a look that many things share. The decision notes call it a piece of the library |
+| An asset | A model, a template, a style or a look that many things share. The decision notes call it a piece of the library |
 | The list for a whole place | Pages of stays, cut by place and by how long things last |
 
 ### One block at three dates
@@ -504,10 +564,10 @@ What is known of it:
 
 What the rules make of it:
 
-- **The town came here in 1720.** Its edge went outward by 5 m a year, and 300 m take 60 years.
-- **Six plots lay where the tower stands,** because 45 m hold six plots of 7.5 m.
-- **About 23 houses stood on them, one after another,** from 1720 to 1971. A house stands for 40 to 90 years. How long each one stood is drawn from the number of its plot, and the last ones went when the tower came. Some five more stood where house A is now, on two plots, until 1884.
-- **Before 1720 there was a wood** of 40 trees, one for each 45 m².
+- **The town came here in 1720** (rule 1). Its edge went outward by 5 m a year, and 300 m take 60 years.
+- **Six plots lay where the tower stands** (rule 8), because 45 m hold six plots of 7.5 m.
+- **About 23 houses stood on them, one after another** (rule 9), from 1720 to 1971. A house stands for 40 to 90 years. How long each one stood is drawn from the number of its plot, and the last ones went when the tower came. Some five more stood where house A is now, on two plots, until 1884.
+- **Before 1720 there was a wood** of 40 trees, one for each 45 m² (rule 11).
 
 What the list then holds:
 
@@ -522,7 +582,7 @@ Three of the seven lines of 1900, in full:
 | Asset | East, north | Width, depth, height | From | To | How sure | Why |
 |---|---|---|---|---|---|---|
 | Its own outline | 7.5, 15 m | 15, 30, 17.5 m | 1884 | Still there | Known | Survey of 2026, register |
-| Brick row house | 18.75, 9 m | 7.5, 18, 13.6 m | 1868 | 1946 | Typical | Plot: map of 1890. The rest: the rules of steps 5 and 6 |
+| Brick row house | 18.75, 9 m | 7.5, 18, 13.6 m | 1868 | 1946 | Typical | Plot: map of 1890. The rest: rule 9, version 1 |
 | Brick row house | 26.25, 9 m | 7.5, 18, 10.2 m | 1851 | 1917 | Typical | The same |
 
 What this shows:
@@ -533,11 +593,50 @@ What this shows:
 - **Nobody wrote the shadows either.** At five in the afternoon the tower of 2026 throws its shadow over whatever stands behind it. In 1900 there is no tower, so there is no such shadow.
 - **It weighs little.** All 30 buildings since 1720 take about 1.4 KB on pages as they are made today, at 45 bytes for each ([D-0105](decisions/0105-buildings-on-pages.md)). The facts and records that they follow from come to some 100 bytes, because only two of the 30 are known.
 
+### It is not only houses
+
+The same function serves everything that is on the ground. For each sort of thing the question is the same: what is the least that has to be stored?
+
+| What | Stored | Made by rule | Always from a source |
+|---|---|---|---|
+| A building | Its outline or five numbers, its roof, its years | Windows, bricks, tiles, chimneys, stains | Any building that somebody can name |
+| A wood | Its edge, which trees grow in it, how dense and how old they are | Each single tree. How it grows, how it goes through the seasons, how it comes back after a fire | When it burned or was cleared |
+| A river | Its line, its width, its fall, its bed, and how much it carries by season | The water, the banks, how far a flood reaches | Its old courses, dams, bridges |
+| Roads and railways | A net of lines, with their class and width | Carts, cars and trains, by the date, the hour and how busy it is | When each was built |
+| Fields | How much land a town worked, and what grew there | Each field, and its colour by season | What is known of a single farm |
+| Coasts and ice | Their outline at the dates that are known | Where they lay between two of these dates | Each of those outlines |
+| Borders and peoples | Each outline with its dates | Nothing. A border is never guessed (R57) | All of it |
+| People, animals, traffic | How many there were, by place and date | Each single one: where it goes, and what it wears | Everybody who has a name |
+
+**Laws lean on one another.** The owner's example is a chain. The climate changes, and so does the rain. Then the rivers carry more or less, the harvests change, and people settle elsewhere. The roads follow them, then how densely they build, and in the end the town that one sees. Which of these links hold has to be tried out against what is known, one by one. A chain that needs the year before to work out the next one runs in the cook, and comes out as facts with dates.
+
+**How far it is.** The first version of the function has houses, streets, shores, piers, ships, fields and trees. The templates for a river, a road and a coast are designed. How a wood comes back and how a river moves by rule is still to be found out ([contract-gaps.md](contract-gaps.md)).
+
 ### Where the function runs
 
 **At first it is to run in the cook,** before anyone visits. What it gives goes onto pages, like everything else that stands on the ground, and the engine needs nothing new for that. **Later the same code can run on the visitor's machine,** in a worker. Then only the facts travel, which are several times smaller. What goes on step by step, such as a fire that spreads, always runs in the cook ([D-0029](decisions/0029-the-laws-are-authored-once.md)).
 
-**The function is not built.** Two pieces of it can be seen at work. The importer gives single buildings their years ([D-0106](decisions/0106-years-on-the-map.md)). And the local journey draws one city by the year from a few maps: how far it had grown, its roads and bridges, its shores, and a harbour with boats ([D-0109](decisions/0109-the-city-through-time.md)). Most of that is an estimate or an example, and it says nothing yet of what stood on a single plot. The contract has no form yet for the facts of a region, for the rules with their versions, or for an asset that says where it suits. The first prototype is to show the same part of New York in 2026, 1900 and 1650.
+### What the first version shows
+
+**It runs on a true city.** It covers 24 km² round the southern tip of Manhattan. It takes the map of today and about 3 KB more, which are the records of the city and its way of building. From these it gives every house, street, pier, field and ship at any date since 1625. All of these dates together take it a second or two (not measured), so it is work for the cook or a worker, and never for a single picture.
+
+Three pictures from one eye, in ink and colour, show what comes out:
+
+| Date | What is seen |
+|---|---|
+| 1650 | A small town of timber houses and a fort, at the tip of the island. One road leads out through fields and woods. The shores lie further in than today |
+| 1900 | Brick houses, block by block, on nearly the same streets as today. The first towers round a park, one great bridge, and piers with ships along both shores |
+| 2026 | The towers of today, as the map has them |
+
+| What in it is known | What is a guess |
+|---|---|
+| The buildings and streets of today. The old shores and the size of the town, as well as their sources tell. A few landmarks that are gone, one great fire, the year of the bridge | Each single old house, pier, field, tree and ship |
+
+**One old map would put each house right,** at about 3 to 5 bytes for a house (estimated). So the guess and the truth have the same form, and a place gets truer with every record that somebody adds.
+
+**It is not in the repository yet, and the engine does not draw it yet.** Its city is not published, because of the licences. It is now being tried on towns in other parts of the world, with the rules held still. That is the test that counts (R56).
+
+Two other pieces of the function are in `main`. The importer gives single buildings their years ([D-0106](decisions/0106-years-on-the-map.md)). And the local journey draws one city by the year from a few maps: how far it had grown, its roads and bridges, its shores, and a harbour with boats ([D-0109](decisions/0109-the-city-through-time.md)). What the contract still lacks for the function is being added: a date that a rule may draw, how sure a thing and its dates are, the rule that made it, and a house of five numbers.
 
 ### What the engine does with the list
 
@@ -549,21 +648,32 @@ It asks one thing more: how sure it is. A typical thing is drawn with a mark tha
 
 The list names assets, and the library holds them: houses, doors, trees, boats, carts, lamps. It is one library for the whole Earth and for all dates, with a fixed number of assets that are used again and again. That is what makes a whole world possible: an asset is made once, with great care, and stands in a million places.
 
-**An asset says where it suits,** and one rule chooses ([D-0029](decisions/0029-the-laws-are-authored-once.md), a proposal).
+**An asset says where it suits,** and one rule chooses ([D-0029](decisions/0029-the-laws-are-authored-once.md), a proposal). The first version of the function already chooses its houses in this way. It showed what a choice has to ask for, and in which order. Each of these was left out once, to see what goes wrong.
 
-| An asset says | The ground says for each place |
-|---|---|
-| In which climates it suits | Which climate it has |
-| In which ways of building | Which way of building is at home there, from when to when |
-| For which uses | What it is used for |
-| With which materials | What there is to build with |
-| From when to when | |
+| It asks for | Because | The answer comes from |
+|---|---|---|
+| 1. The date at which the thing began | This alone keeps glass out of 1900, and wooden gables out of 1950 | The list |
+| 2. The way of building that is at home there | Another part of the world builds in another way | The ground, with dates |
+| 3. How close it is to the middle of the town | Shops and lofts stand in the middle, wooden houses at the edge | How the town grew |
+| 4. What it is used for | A dwelling, a workshop, a farm and a harbour look different | The facts, or the rules |
+| 5. How much room there is | A plot has a width, and a building that is known has an outline and a height | The same |
+| 6. What it is made of | Where that is known, it counts | The facts |
+| 7. The climate | It says how steep a roof is and how thick a wall. For trees and fields it comes first, with the height of the land and the season | The ground |
 
-The rule takes all assets that suit, and draws one of them by the id of the thing and by the date at which it began. So one rule serves a house in New York, a hut in the hills and a coat, and it knows none of them.
+The rule takes all assets that suit, and draws one of them by the id of the thing. So one rule serves a house in New York, a hut in the hills, a boat and a coat, and it knows none of them. **It goes by the date at which the thing began, and never by the date of the view.** So an old house keeps its face while the town round it is built anew.
 
 **What an artist gives:** a model, what may vary in it and how far, what each surface is made of, where it suits, and the sources and rights. If they like, they add a close-up of their own, and a look for when time runs too fast.
 
-**What an artist never has to think about:** the angle, the level of detail, the tiles, the loading, the light, the shadows, what stands in front, and what happens when somebody zooms in. The cook takes the model apart for the one fixed angle. It keeps what that angle sees, and of the rest only what throws a shadow.
+**What an artist never has to think about:** where it is put, how it is scaled, the angle, the level of detail, the tiles, the loading, the light, the shadows, what stands in front of what, how one asset is varied a thousand times, and what happens when time runs or somebody zooms in. The cook takes the model apart for the one fixed angle. It keeps what that angle sees, and of the rest only what throws a shadow.
+
+**From an idea to the world** it takes four steps ([the author's side](plan.md#the-authors-side) of the plan).
+
+1. Make it, and write its recipe: what may vary, what its surfaces are made of, and where it suits.
+2. `check` reads the recipe, and says in plain words what is wrong and in which line.
+3. `preview` is to show it on the bench: at every width, date and pace, with what it costs, and in the places where the rule would put it. The bench is still to be built.
+4. Hand it in. From then on it turns up wherever it suits, and no code changes.
+
+**The proof is a stranger.** Somebody who does not know Omnia adds an asset, with nobody's help and no change to the engine. The build is not done before that has worked (milestone 6).
 
 ### Every asset has its own way into its material
 
@@ -605,7 +715,7 @@ Every scale down here has a version of its own, made for the size at which it is
 | Loaded | One level of tiles, up to about 145 for a picture |
 | How far it is | Built: the change from a camera's light to washes ([D-0070](decisions/0070-the-picture-that-every-stage-fills.md)). Tried: satellite pictures of the whole Earth, free to move about in, and a New York that grows with the year there, with its shores, its bridges and its harbour ([D-0109](decisions/0109-the-city-through-time.md)). Being built: the washes, the hills and the coasts of the real Earth ([change 0012](changes/0012-surface-far.md) and [change 0015](changes/0015-the-near-ground.md)) |
 
-**On into the view from a plane.** The widest roads were lines, and now the narrower ones come in beside them. The mass of the town breaks up along them into blocks. Each block has the colour that the mass had there.
+**On into the view from a plane.** The widest roads were lines, and now the narrower ones come in beside them. The mass of the town breaks up along them into blocks, and the tallest buildings come first. Each block has the colour that the mass had there. The ground between them keeps the colour that the satellite saw, until the drawn streets, parks and water are large enough to take its place. They do so all over the picture at once, so no edge of them is ever seen.
 
 ### As from a plane
 
@@ -637,7 +747,7 @@ Every scale down here has a version of its own, made for the size at which it is
 | Stored | About 45 bytes for a building of today: its outline, its height, its roof, its floors, its colours, its years |
 | Made by rule | Walls, windows, roofs and shadows from those bytes. The houses of the past, trees, and what goes on in the streets |
 | Loaded | Pages of up to 512 things each, for what is large enough to be seen and stands long enough to be watched ([D-0131](decisions/0131-who-is-drawn-and-when.md)) |
-| How far it is | Built: the pages, who stands there at a date, the shapes made from the facts, and what the one angle never sees. Tried: one neighbourhood of New York through its years, in the local journey. Being built: the drawing in the engine, what stands there by date ([change 0018](changes/0018-lives.md)), and the other boroughs |
+| How far it is | Built: the pages, who stands there at a date, the shapes made from the facts, and what the one angle never sees. Tried: one neighbourhood of New York through its years, in the local journey, and the tip of Manhattan since 1625, in the first version of the function. Being built: the drawing in the engine, what stands there by date ([change 0018](changes/0018-lives.md)), and the other boroughs |
 
 People and traffic need no data of their own. A rule places them by the date, the hour and the street, and a gentle loop moves them. They are typical, and marked so.
 
@@ -765,16 +875,24 @@ The date can change what the picture is made of, just as the width can. That hap
 
 ### How sure the past is
 
-**The past comes from sources, and says so.**
+**The past comes from sources, and says so.** How sure a thing is can be seen from how it is drawn. The owner has five words for it, which stand in the second column (R57).
+
+| How sure | The owner's word | Such as | How it shows |
+|---|---|---|---|
+| Known | Observed | A building that was surveyed, a border from a treaty | Drawn firmly. A click gives the source |
+| Worked out from sources, or with a doubt in its date | Reconstructed | "Between 1850 and 1900" | The same, and the doubt is told |
+| Typical | Estimated, or illustrative | A house that a rule put on a plot, the stains on its wall | Broken strokes and paler washes |
+| Made up on purpose | Counterfactual | A history that went another way | Never mixed in with the true one. It would be an account of its own (question 14) |
+
+Three more marks have to do with small scales, and not with the past.
 
 | How sure | Such as | How it shows |
 |---|---|---|
-| Known | A building that was surveyed, a border from a treaty | Drawn firmly. A click gives the source |
-| Known, with a doubt in its date | "Between 1850 and 1900" | The same, and the doubt is told |
-| Typical | A house that a rule put on a plot | Broken strokes and paler washes |
 | An example | A molecule that stands for all of its kind | Four open corners round it |
 | Slowed | Molecules that jostle | Steps behind what moves |
 | Untested | Strings | Pencil |
+
+**A border is never guessed.** Which country a place belonged to needs a source with a date. Where there is none, no border is drawn.
 
 ## The small things that matter
 
@@ -877,6 +995,8 @@ These are what all of it is for in the end, and none of them is part of the engi
 - Laws are written once, and as little as possible is stored (R46, R47).
 - What stands at a place and a date follows from today's facts by rules: "function ( state ) -> output". The engine draws the list that comes out, and every asset has its own way into its material.
 - The city changes with the year at every width, with its roads, banks, ports and boats (R53).
+- What a person can watch on the Earth goes far beyond a city: peoples, forests, rivers, seas (R55). The general way to make them comes before one beautiful town (R56).
+- What is guessed is never shown as known, and a border is never guessed (R57).
 - Globes from space in the light of a camera, and the ground of today's Earth in ink and colour, as an illustration of the real place ([D-0070](decisions/0070-the-picture-that-every-stage-fills.md)).
 - Every visitor can choose a theme in the settings. One theme draws the whole view at a time, and the owner prefers the look of animated illustration (R52).
 - One thin slice through everything first (R50), the whole Earth free from above (R51), and all of New York (R48).
@@ -920,7 +1040,7 @@ As of 28 December 2026. [status.md](status.md) is always newer.
 | Systems and planets | Lit balls with maps, air, clouds and night, the trails of their orbits, marks, and the glare of stars, in two made-up worlds | The true Earth, from satellite pictures | Being built: the recipe of the true Solar System. Designed: the histories of the Earth |
 | The bridge | The change from a camera's light to washes | One movement from the globe to the ground | Designed: the proof that both halves agree |
 | The near ground | Heights, cover and buildings in the cook, pages of what stands there, who is there at a date | One neighbourhood of New York through its years | Being built: the drawing in the engine, blocks for wide views, the other boroughs |
-| Facts, records and rules | Years for single buildings, from a register | The growth of one city, with its shores, bridges and harbour, from a few maps and the year | Designed: the function, its rules, and a library that chooses by place and date |
+| Facts, records and rules | Years for single buildings, from a register | The function itself, on the tip of Manhattan at any date since 1625. The growth of the whole city, with its shores, bridges and harbour, from a few maps and the year | Being built: a place for the function in the contract, and its trial on towns elsewhere. Designed: a library that chooses by place and date. Not found out yet: how a wood and a river change by rule |
 | Matter | Records of materials, states and samples | Seven materials on the face that was clicked | Being built: samples that open and turn, down to the last diagram |
 | On top | The actions and the notices | | Designed: the Spotlight, lenses, stories |
 
@@ -941,7 +1061,7 @@ First comes the thin slice, then it is made wide, then the halves are joined, an
 | The way from the globe to a material in one neighbourhood | Lower | [D-0107](decisions/0107-from-survey-to-material.md) |
 | The ground in the cook, then its drawing, then all five boroughs | Lower | [Change 0015](changes/0015-the-near-ground.md) |
 | What stands there at which date | Lower | [Change 0018](changes/0018-lives.md) |
-| The function from today's facts to any date | Lower | This page, and [contract-gaps.md](contract-gaps.md) for what is missing |
+| The function from today's facts to any date, and how few bytes it needs | Lower | This page, and [contract-gaps.md](contract-gaps.md) for what is missing |
 | Water, ice and granite, down to the last diagram | Lower | Part 1b of [the plan](plan.md#part-1b-down) |
 | What a recipe can say | Both | [Change 0019](changes/0019-what-a-recipe-could-not-say.md) |
 | Loading, speed, faults and the cook | Both | [Change 0010](changes/0010-the-loader.md), [change 0008](changes/0008-the-cook.md), [limits.md](limits.md) |
