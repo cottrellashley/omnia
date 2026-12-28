@@ -6,7 +6,7 @@ import { faultsIn } from '../prove.ts';
 import { cookWorld } from '../release.ts';
 import { type Shelf, shelfIn, writeWhole } from '../shelf.ts';
 import { thisCook } from '../version.ts';
-import { bytesInWords } from '../words.ts';
+import { bytesInWords, inShort } from '../words.ts';
 import { gatherCrew } from '../work/crew.ts';
 import { type CookRecord, changesSince, reachedFrom } from '../work/record.ts';
 import { worldAsked } from './recipes.ts';
@@ -76,12 +76,6 @@ async function pagesFor(world: World, shelf: Shelf, before: CookRecord | undefin
 
 function timed(stage: string, seconds: number): string {
   return `  ${stage.padEnd(40)}${`${seconds.toFixed(1)} s`.padStart(8)}`;
-}
-
-/** A cook that goes wrong goes wrong in many places alike, and nobody reads them all. */
-function inShort(faults: readonly string[]): string {
-  const shown = faults.slice(0, 10).join('\n\n');
-  return faults.length > 10 ? `${shown}\n\nThere are ${faults.length - 10} more like these.` : shown;
 }
 
 const SORTS: Readonly<Record<CookRecord['makings'][number]['sort'], string>> = {
