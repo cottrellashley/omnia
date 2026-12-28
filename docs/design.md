@@ -507,7 +507,7 @@ Five rules make fast change cheap.
 
 The size is manageable on paper. One reviewer's estimate for a city of 48,000 buildings renewed every 40 to 80 years over 2,000 years is 1.2 to 2.4 million lives, or 38 to 77 MB of entries at 32 bytes each. Part 1c tests the bands on a made-up town of 100,000 lives.
 
-Decision note [D-0130](decisions/0130-what-stands-on-the-ground.md) says how the pages are cut, and gives the counts for that town. Models and real buildings go through the same pages. A picture asks for what is large enough to be seen in it and, while time runs, lasts long enough to be watched ([D-0131](decisions/0131-who-is-drawn-and-when.md)).
+Decision note [D-0130](decisions/0130-what-stands-on-the-ground.md) says how the pages are cut, and gives the counts for that town. Models and real buildings go through the same pages. A picture asks for what is large enough to be seen in it and, while time runs, lasts long enough to be watched ([D-0131](decisions/0131-who-is-drawn-and-when.md)). The tiles of the built-up shape hold years in place of distances: from when until when each spot of ground belongs to it. So the date moves through the history of a town and loads next to nothing. The cook makes these tiles, and no stage draws them yet ([D-0133](decisions/0133-all-that-is-built-as-one-shape.md)).
 
 A town is not a world of its own. It is a named part of the one surface, made of entries with places and years. So Rome can gain a building every year, and a town can vanish whole, and nothing in the engine is torn down.
 
