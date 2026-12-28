@@ -207,7 +207,7 @@ Every stage fills the same picture: which thing is under each pixel, how far awa
 
 A body gets a surface of tiles only once it has a stable one. Each phase in its recipe says whether that is so. In the hours after a collision it is drawn from its prepared happening, on the System stage. A star and a gas giant have no ground to stand on, and count as stable once they have settled. Their far levels can still be maps on a globe, where a source gives them, and they have no near levels: below the last map, the recipe says what fills the widths down to a first sample of gas or plasma. A black hole has no surface at all. It is drawn by the System stage as a body with a look of its own, and it bends the light of what lies behind it, which gets limits of its own before milestone 3.
 
-Lamps are data. Which bodies light a place, and from where, is read from the block. Nothing in the engine assumes one Sun.
+Lamps are data. Which bodies light a place, and from where, is read from the block. Nothing in the engine assumes one Sun. From far away, everything that shines in one thing is one lamp in its middle, with the light of them all ([D-0028](decisions/0028-a-thing-between-two-others.md)).
 
 ### Kinds against stages
 
@@ -273,7 +273,7 @@ The content also needs limits of its own, which the cook enforces. At one power 
 
 ## The look
 
-The look is an inked drawing, lit and toned, and it must hold still while the view moves. The first engine failed here: its strokes lay on the screen and slid when the view moved. **[look.md](look.md) holds the rules of the ink:** what a stroke is, how thick it is and where it begins, the washes, the shade, the hours of the day and the marks.
+The first proposal is an inked drawing, lit and toned. The strokes must hold still while the view moves. [The rules of the ink](look.md) cover the shape, width and start of each stroke, the washes, the shade, the hours of the day and the marks.
 
 Decision notes [D-0008](decisions/0008-the-look.md) and [D-0026](decisions/0026-the-rules-of-the-ink.md) give the reasons for the four choices below. They hold in the moving town on the software chip. All four stay proposals until it has run on both measure laptops, and the owner has judged it.
 
@@ -283,7 +283,7 @@ Decision notes [D-0008](decisions/0008-the-look.md) and [D-0026](decisions/0026-
 - **Ink and names are drawn at the size of the screen.** Colour and light are worked at the inner size of the picture, 1280 x 720 as a first target. The panel of an M1 MacBook Air has 4.4 times as many pixels, and fine lines and names suffer first from being enlarged (assumed: question 8).
 - **In space everything is drawn at the size of the screen.** That is wherever the view is in full perspective. There is little to draw there, and nothing shows a low size as plainly as the edge of a lit planet on black. One pixel of a tile may then cover two of the screen in each direction. As the view flattens, the one size goes over to the other ([D-0092](decisions/0092-as-sharp-and-as-smooth-as-the-screen.md)).
 
-**From space, a globe looks as a camera would see it** (R44): with true light, air, shadow and night, and without ink. How far the ink goes there is one number of the look, so a release can choose otherwise. The owner also wants today's Earth to look real down to its buildings. That is newer than the rules for the ground above, and a note is still to settle how the two go together.
+**The Earth should be recognisable from orbit down to its buildings** (R44). The owner prefers animated illustration (R52). Every visitor can [choose a theme](decisions/0108-one-view-several-looks.md) for the whole journey. A change of theme keeps the same place, scale, date and chosen surface. The survey gives a reference for the coast, the outline of a roof and the light.
 
 **What is thin in space is light.** An orbit is the trail of its body, in the colour that the body has from afar, and it is fainter the longer ago the body was there. A mark is a point of that colour in a thin ring. Both are drawn at the size of the screen, and whatever stands before them hides them. A star has a glare, and that goes as much as something hides the star ([D-0033](decisions/0033-what-is-thin-in-space.md)).
 
@@ -305,7 +305,7 @@ In milestone 1 the page draws at most 40 names, by rank, at positions that the e
 
 A crossing is a change of what draws the centre. In scale it is the moment when the centre passes to a thing inside the present one, or back out. In time it is the moment when the date changes what a thing is drawn from. Most crossings need a match, and no effect. Decision note [D-0010](decisions/0010-the-real-scope.md) gives the reasons for the tables here.
 
-1. **A parent always holds the outside of its children, at every date.** Their mark, track, size, light and shadow, and a coarse look. All the children of a thing are in one page. So the Solar System runs through billions of years without one page of the Earth, and a click on the Earth has a true picture to show at once.
+1. **A parent always holds the outside of its children, at every date.** Their mark, track, size, light and shadow, and a coarse look. It also says how far everything in a child reaches, and how much light that gives together, so that nothing is lost where a new thing is put between two others ([D-0028](decisions/0028-a-thing-between-two-others.md)). All the children of a thing are in one page. So the Solar System runs through billions of years without one page of the Earth, and a click on the Earth has a true picture to show at once.
 2. **For a stretch of scale or of time the two sides overlap, and they must agree.** Same place, same depth, same turn, same phase, same light, same look. The cook makes the outside by reducing the inside wherever it can. `tools/prove` then draws both and compares them, and a mismatch stops the build.
 3. **Every pixel has one owner.** Identity and depth are never blended. Colour is joined after light, and no light is counted twice. Two whole scenes are never faded across each other.
 4. **Then the zoom does the rest.** Going in, the inner thing grows until it fills the picture, and the rest of the outer one leaves by the edges.
