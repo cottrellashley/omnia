@@ -136,6 +136,7 @@ export interface Eye {
 }
 
 export interface Centre {
+  /** Over a ground, the body that has it, also where the picture is about something that stands on it. */
   readonly thing: Id;
   readonly stage: 'deep space' | 'system' | 'surface' | 'specimen';
 }
