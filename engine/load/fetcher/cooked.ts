@@ -5,7 +5,13 @@ import type { Form } from './fetcher.ts';
 import { PageFailed } from './source.ts';
 
 /** A page of the cook, taken apart: what a page of content holds, or what one of the directory says. */
-export type CookedPage = Content | { readonly entries: readonly Entries[keyof Entries][] };
+export type CookedPage = Content | CookedDirectory;
+
+export interface CookedDirectory {
+  readonly entries: readonly Entries[keyof Entries][];
+  /** How many bytes the page takes, unpacked. */
+  readonly size: number;
+}
 
 /** The form of the pages that the cook writes. The contract settles it, so nothing here knows how the cook works. */
 export const cookedForm: Form<CookedPage> = {
@@ -21,7 +27,7 @@ export const cookedForm: Form<CookedPage> = {
   async directory(file, address) {
     const page = sound(await unpacked(file));
     const entries = sound(await directoryIn(address as AddressOf<keyof Entries>, page));
-    return { unpacked: { entries }, bytes: page.byteLength, given: [] };
+    return { unpacked: { entries, size: page.byteLength }, bytes: page.byteLength, given: [] };
   },
 };
 

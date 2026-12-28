@@ -67,14 +67,17 @@ export function colourOfLook(name: string): Colour {
   return LOOKS[name]?.afar ?? PALE;
 }
 
-/** The files of all looks, and the function that asks the right one. A shader that uses them needs the noise as well. */
-export function piecesOfLooks(): readonly { readonly file: string; readonly code: string }[] {
-  const looks = Object.entries(LOOKS).map(([name, { code }]) => {
-    return { file: `kit/looks/${name.replaceAll(' ', '-')}.wgsl`, code };
+/**
+ * The files of looks, and the function that asks the right one. A shader that uses them needs the noise as well. Given
+ * some names, it holds those looks only, and shows every other one as the plain one.
+ */
+export function piecesOfLooks(
+  only: readonly string[] = NAMES,
+): readonly { readonly file: string; readonly code: string }[] {
+  const looks = Object.entries(LOOKS).filter(([name], number) => number === 0 || only.includes(name));
+  const cases = looks.map(([name]) => {
+    return `    case ${numberOfLook(name)}: { return ${name.replaceAll(' ', '_')}(spot); }`;
   });
-  const cases = NAMES.map(
-    (name, number) => `    case ${number}: { return ${name.replaceAll(' ', '_')}(spot); }`,
-  );
   const code = `
 fn skin_of(look: u32, spot: Spot) -> Skin {
   switch look {
@@ -86,7 +89,7 @@ ${cases.slice(1).join('\n')}
   return [
     { file: 'kit/looks/skin.wgsl', code: skinCode },
     { file: 'kit/looks/clouds.wgsl', code: cloudsCode },
-    ...looks,
+    ...looks.map(([name, { code }]) => ({ file: `kit/looks/${name.replaceAll(' ', '-')}.wgsl`, code })),
     { file: 'kit/looks/looks.ts', code },
   ];
 }

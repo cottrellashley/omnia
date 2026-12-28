@@ -1,7 +1,7 @@
 # D-0162: What lies outside a circle is not asked for, and what 20 pages of the directory are for
 
 - Date: 28 December 2026
-- Status: accepted. The limit of 64 pages for a whole picture is a proposal
+- Status: accepted. The limit of 64 pages is a proposal. It holds for each map of a body, and the room for the pages goes by bytes and no longer by their number ([D-0163](0163-each-map-has-its-own-pages.md))
 - Decided by: the agent that makes the order of loading faster
 - Raised by: a review of the brain. A picture could need 35 pages of the directory, where the limit said 20
 

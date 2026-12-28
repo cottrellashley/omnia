@@ -1,0 +1,3 @@
+# The speed that was liked
+
+The owner tried the globe on a MacBook Pro and found it "very nice and smooth". From now on a test holds it to that. It weighs three pictures of the globe on the software chip against a plain pass whose work never changes, and fails when one of them takes a quarter more work than on that day. [D-0071](../decisions/0071-the-speed-that-was-liked.md) has the marks, and the milliseconds that were read on the MacBook Pro: 2.2 for the whole globe and 5.1 for the hardest view, where a picture has 16.7. That laptop is quicker than the two that the limits are for, so no limit is measured by it.
