@@ -1,7 +1,7 @@
 # D-0051: What follows when the chip fails, breaks down or refuses
 
 - Date: 28 December 2026
-- Status: accepted. It adds to [D-0018](0018-the-chip-layer.md): there a new chip was all that a lost one needed
+- Status: accepted. It adds to [D-0018](0018-the-chip-layer.md): there a new chip was all that a lost one needed. By [D-0069](0069-how-pages-are-fetched-and-taken-in.md) the workers that fetch go on, and a new worker finds its pages there
 - Decided by: the agent that searches for faults
 - Raised by: a search for faults in the chip layer, before the actions of change 0011 and the loader of change 0010 are built on it. After a breakdown, an engine in a worker told the page that it had a new chip, and never drew again
 
