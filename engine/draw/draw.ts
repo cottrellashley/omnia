@@ -14,6 +14,7 @@ import { LIGHT_FORMAT, makeSharedPicture, type Size, shownAs } from '../shared/p
 import { buildShade, type Casts } from '../shared/shade.ts';
 import { buildGround } from '../stages/ground/buildings.ts';
 import { buildCover, type CoverHeld } from '../stages/ground/cover.ts';
+import { buildCrowds, type CrowdsHeld } from '../stages/ground/crowds.ts';
 import { type BuildingPools, type FacesHeld, makeBuildingPools } from '../stages/ground/faces.ts';
 import { buildLand, makeHeightsPool } from '../stages/ground/land.ts';
 import { type GridPools, type GridsHeld, makeGridPools } from '../stages/surface/grids.ts';
@@ -37,7 +38,7 @@ export interface Pools extends GridPools, BuildingPools {
 }
 
 /** Which slot of those pools each of them stands in. */
-export interface Held extends GridsHeld, HeightsOnChip, TablesHeld, FacesHeld, CoverHeld {}
+export interface Held extends GridsHeld, HeightsOnChip, TablesHeld, FacesHeld, CoverHeld, CrowdsHeld {}
 
 /** What a drawing is built for. */
 export interface Built {
@@ -80,11 +81,12 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   // Whatever throws shadows joins this list once it is built.
   const casts: Casts[] = [];
   const shade = buildShade(chip, casts, drawn);
-  const [surface, cover, land, ground, light, ink, system, finish] = await Promise.all([
+  const [surface, cover, land, ground, crowds, light, ink, system, finish] = await Promise.all([
     bricks.then((made) => buildSurface(chip, sights.at(0), pools, made, looks)),
     bricks.then((made) => buildCover(chip, sights.at(0), pools, made, slots.stays)),
     buildLand(chip, sights.at(0), pools.heights),
     bricks.then((made) => buildGround(chip, sights.at(0), pools, slots.stays, shade.numbers, made)),
+    buildCrowds(chip, sights.at(0), pools, slots.stays, shade.numbers),
     buildLight(chip, sights.at(0), shade, () => drawn),
     buildInk(chip, sights.at(0)),
     buildSystem(chip, {
@@ -95,7 +97,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     }),
     buildFinish(chip, shownAs(format)),
   ]);
-  casts.push(ground);
+  casts.push(ground, crowds);
   /** Tells everything that reads the inner pictures which ones those are. */
   function readFrom(): void {
     for (const pass of [light, ink, finish]) pass.over(picture);
@@ -115,6 +117,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
         draw(pass) {
           pass.setViewport(0, 0, ...drawn, 0, 1);
           ground.draw(pass);
+          crowds.draw(pass);
           land.draw(pass);
           surface.draw(pass);
         },
@@ -151,6 +154,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       cover.take(plan, held, drawn);
       land.take(plan, held);
       ground.take(plan, held);
+      crowds.take(plan, held);
       if (shade.take(plan, sight)) light.over(picture);
       light.take(plan, (2 * sight.reach[1]) / down);
       ink.take(plan, sight, style);

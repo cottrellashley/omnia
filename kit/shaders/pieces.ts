@@ -1,4 +1,6 @@
 import coverCode from './cover.wgsl?raw';
+import crowdsCode from './crowds.wgsl?raw';
+import crownsCode from './crowns.wgsl?raw';
 import cubeCode from './cube.wgsl?raw';
 import drawnCode from './drawn.wgsl?raw';
 import edgesCode from './edges.wgsl?raw';
@@ -11,6 +13,7 @@ import nearCode from './near.wgsl?raw';
 import noiseCode from './noise.wgsl?raw';
 import shadeCode from './shade.wgsl?raw';
 import stripesCode from './stripes.wgsl?raw';
+import treesCode from './trees.wgsl?raw';
 
 /* The parts of shaders that more than one shader uses. Each is joined to the end of a shader that needs it. */
 
@@ -49,6 +52,25 @@ export const LIVES = { file: 'kit/shaders/lives.wgsl', code: livesCode };
 
 /** The faces of buildings, and what the faces of one building share. A shader binds both lists by name. */
 export const FACES_OF_BUILDINGS = { file: 'kit/shaders/faces.wgsl', code: facesCode };
+
+/** What stands on the ground or goes over it by the many. A shader binds the list of them by name. It needs `LIVES` too. */
+export const CROWDS = { file: 'kit/shaders/crowds.wgsl', code: crowdsCode };
+
+/** How a tree stands. A shader that uses it is given `LIVES` and `CROWDS` as well. */
+export const TREES = { file: 'kit/shaders/trees.wgsl', code: treesCode };
+
+/**
+ * A shader by itself, which paints the crowns of trees, so many of them and so many pixels across. Each takes so many
+ * strips of four corners. There are so many smaller copies of all of them.
+ */
+export const CROWNS = {
+  file: 'kit/shaders/crowns.wgsl',
+  code: crownsCode,
+  many: 12,
+  side: 256,
+  copies: 7,
+  strips: 14 + 112 * 240,
+} as const;
 
 /** The pictures of the cover reach so many times as far as the picture itself, to every side. */
 const REACHES = 1.25;

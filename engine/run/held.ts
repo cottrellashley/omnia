@@ -17,6 +17,7 @@ import type { HeightsHeld, Known, PageOfThings, StaysHeld } from '../plan/known.
 import { MOST_LANDS } from '../plan/land.ts';
 import type { RestsOn } from '../plan/plan.ts';
 import type { CoverOnPage } from '../stages/ground/cover.ts';
+import type { CrowdsInSlot } from '../stages/ground/crowds.ts';
 import { MOST_BYTES_OF_FACES } from '../stages/ground/faces.ts';
 import { formsOf } from '../stages/ground/forms.ts';
 import { type Grid, LooksOnChip } from './looks.ts';
@@ -102,6 +103,7 @@ interface HeldStays extends StaysHeld {
   readonly page: PageName;
   readonly faces: { readonly seen: number; readonly all: number; readonly high: number };
   readonly cover: CoverOnPage;
+  readonly crowds: CrowdsInSlot;
   readonly waits: StaysPage | undefined;
 }
 
@@ -200,6 +202,11 @@ export class HeldPages implements Room<CookedPage>, Held {
   /** What a page holds of the cover of the ground. */
   cover(page: PageName): CoverOnPage | undefined {
     return this.#stays.get(page)?.cover;
+  }
+
+  /** What a page holds of trees, cars and all else that is there by the many. */
+  crowds(page: PageName): CrowdsInSlot | undefined {
+    return this.#stays.get(page)?.crowds;
   }
 
   /** The slot of a coarse look on the chip. A picture finds there what its plan rests on. */
@@ -331,12 +338,12 @@ export class HeldPages implements Room<CookedPage>, Held {
 
   /** Of the page itself, only what the brain asks about stays here, and how many faces it has. */
   #letInStays(page: PageName, content: StaysPage): void {
-    const { header, stays, buildings, cover: layers } = content;
+    const { header, stays, buildings, cover: layers, crowds } = content;
     const { dates, table } = stays;
     const faces = { seen: buildings.seen, all: buildings.many, high: buildings.high };
     const cover = { behind: buildings.many, layers };
     const waits = this.#usesChip && !this.#onChip ? content : undefined;
-    const out = this.#stays.letIn(page, { page, header, stays: { dates }, faces, cover, waits });
+    const out = this.#stays.letIn(page, { page, header, stays: { dates }, faces, cover, crowds, waits });
     this.#changedPlaces(waits ? forTheChip(waits) : [], out?.waits ? forTheChip(out.waits) : []);
     if (out) this.#onStays?.({ evicted: out.page });
     const slot = this.#stays.slotOf(page);

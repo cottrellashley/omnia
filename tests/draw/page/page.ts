@@ -7,6 +7,7 @@ import type { Grid, Plan, Shown } from '../../../engine/plan/plan.ts';
 import { NATURAL, type Style } from '../../../engine/shared/finish.ts';
 import { shownAs } from '../../../engine/shared/picture.ts';
 import type { CoverOnPage } from '../../../engine/stages/ground/cover.ts';
+import type { CrowdsInSlot } from '../../../engine/stages/ground/crowds.ts';
 import type { FacesOfPage } from '../../../engine/stages/ground/faces.ts';
 import { buildPlain } from './plain.ts';
 
@@ -44,7 +45,13 @@ let times: PictureTimes | undefined;
 const tiles = new Map<PageName, number>();
 const looks = new Map<string, number>();
 const heights = new Map<PageName, number>();
-const stays = new Map<PageName, FacesOfPage & { readonly slot: number; readonly cover: CoverOnPage }>();
+const stays = new Map<PageName, StaysOnPage>();
+
+interface StaysOnPage extends FacesOfPage {
+  readonly slot: number;
+  readonly cover: CoverOnPage;
+  readonly crowds: CrowdsInSlot;
+}
 
 globalThis.drawing = {
   async draw(plan, { style, ...others } = {}) {
@@ -86,6 +93,7 @@ globalThis.drawing = {
       stays: (page: PageName) => stays.get(page)?.slot,
       faces: (page: PageName) => stays.get(page),
       cover: (page: PageName) => stays.get(page)?.cover,
+      crowds: (page: PageName) => stays.get(page)?.crowds,
     };
     const context = canvas.getContext('webgpu') as GPUCanvasContext;
     const start = performance.now();
@@ -126,7 +134,8 @@ async function hold(page: PageName, drawing: Drawing): Promise<void> {
     pools.stays.write(slot, value.stays.table);
     pools.faces.write(slot, faces);
     pools.solids.write(slot, solids);
-    stays.set(page, { slot, seen, all: many, high, cover: { behind: many, layers: value.cover } });
+    const cover = { behind: many, layers: value.cover };
+    stays.set(page, { slot, seen, all: many, high, cover, crowds: value.crowds });
   } else if ('grids' in value) {
     if (looks.has(`${page} 0`)) return;
     for (const [at, grid] of value.grids.entries()) {
