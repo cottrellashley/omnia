@@ -25,7 +25,7 @@
 
 **A page that is there tells every layer of each of its tiles,** also where that is a plain "nothing" at every date. So whoever holds it needs no other to read it. That makes the pages of the tiny worlds 4% larger at most.
 
-**An index comes in two levels.** The first piece holds the 128 entries of highest rank, and gives the first key of every other piece. So what matters most takes one request, and everything else two. A name is looked for in small letters and without accents, so "enee" finds "Énée".
+**An index comes in two levels.** The first piece holds the 128 entries of highest rank, and gives the first key of every other piece. So what matters most takes one request, and everything else two. A name is looked for by what a person types, so "enee" finds "Énée" and "lodz" finds "Łódź" ([D-0151](0151-how-a-name-is-typed.md)).
 
 **The root lists the layers that are shown only when asked,** each name once. An opened link that asks for a layer which no map has is refused, as one with a date outside the release is. A mark on a thing that the release does not hold is found out as a chosen thing is: the directory has no page for it. The root of the tree has a page like every other thing.
 
