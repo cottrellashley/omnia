@@ -31,12 +31,6 @@ body {
   cursor: grabbing;
 }
 
-#place > canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
 :focus-visible {
   outline: 2px solid var(--sign);
   outline-offset: 2px;

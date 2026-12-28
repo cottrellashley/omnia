@@ -7,6 +7,7 @@ import type { Pace } from '../../contract/time/pace.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import type { AboutChip, Refused, Shown } from '../../engine/act/notices.ts';
 import {
+  BROKEN,
   chipInWords,
   dateInWords,
   lengthInWords,
@@ -27,6 +28,8 @@ export interface Panel {
   /** Gives a program that reads the page aloud what the panel says now. */
   sayAloud(): void;
   chip(about: AboutChip): void;
+  /** Something in the engine itself broke, in the words of the engine. */
+  broken(words: string): void;
   refused(refused: Refused): void;
   /** A link that no view can be read from. */
   wrongLink(faults: readonly Fault[]): void;
@@ -117,6 +120,10 @@ export function makePanel({ act, linkNow }: Asks): Panel {
       write('chip', words);
       byId('opening').hidden = last !== undefined || words !== '';
       if (words !== '') unfold();
+    },
+    broken(words) {
+      byId('opening').hidden = true;
+      warn(BROKEN, words);
     },
   };
 }

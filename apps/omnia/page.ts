@@ -53,6 +53,7 @@ function hear(notice: Notice): void {
   if ('opened' in notice) panel.opened(notice.opened);
   else if ('refused' in notice) panel.refused(notice);
   else if ('chip' in notice) panel.chip(notice);
+  else if ('broken' in notice) panel.broken(notice.broken);
   else {
     last = notice;
     if (!isStill(notice)) going = notice.view.pace;

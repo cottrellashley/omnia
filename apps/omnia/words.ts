@@ -138,6 +138,9 @@ export function chipInWords(about: AboutChip): string | undefined {
   }
 }
 
+/** Some breaks end the engine, and after others it goes on. */
+export const BROKEN = 'Something in Omnia itself broke. If the picture no longer moves, load the page again.';
+
 /** Words that somebody else wrote, with one full stop at their end. */
 function sentence(words: string): string {
   return `${words.trim().replace(/\.$/, '')}.`;

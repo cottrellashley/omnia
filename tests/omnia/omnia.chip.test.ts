@@ -1,10 +1,11 @@
 import { resolve } from 'node:path';
 import type { Page } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
-import { dateInWords, lengthInWords } from '../../apps/omnia/words.ts';
+import { BROKEN, dateInWords, lengthInWords } from '../../apps/omnia/words.ts';
 import { linkOf, readLink } from '../../contract/link.ts';
 import { type Calendar, calendarOf } from '../../contract/time/calendar.ts';
 import type { View } from '../../contract/view.ts';
+import type { Notice } from '../../engine/act/notices.ts';
 import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
 import { draggedBy } from '../oracles/hand.ts';
 import { expectSame } from '../oracles/walks.ts';
@@ -24,9 +25,10 @@ const PICTURE = { ...SIZE, quality: { ...SIZE, pictures: 60 }, beat: 0 };
 const PATIENCE = 20_000;
 
 const ON_ORACLES = "import '/tests/run/oracles/worker.ts';";
-const WITHOUT_CHIP = `
-  onmessage = ({ data }) => data.port.postMessage({ chip: 'missing', why: 'There is no adapter.' });`;
-const SILENT = '';
+/** A worker that tells the page one thing, and nothing after it. */
+const saying = (notice: Notice) => {
+  return `onmessage = ({ data }) => data.port.postMessage(${JSON.stringify(notice)});`;
+};
 
 let browser: PinnedBrowser;
 let address: string;
@@ -239,13 +241,20 @@ describe('the panel', { timeout: PATIENCE }, () => {
   });
 
   test('says that the world is being opened until there is something else to say', async () => {
-    const page = await openPage('one', '', SILENT);
-    expect(await page.isVisible('#opening')).toBe(true);
-    const without = await openPage('one', '', WITHOUT_CHIP);
-    await until(() => said(without, 'chip')).toMatch(
+    const waiting = await openPage('one', '', '');
+    expect(await waiting.isVisible('#opening')).toBe(true);
+
+    const why = 'There is no adapter.';
+    const chipless = await openPage('one', '', saying({ chip: 'missing', why }));
+    await until(() => said(chipless, 'chip')).toMatch(
       /^This browser offers no graphics chip, .* no adapter\.$/,
     );
-    expect(await without.isVisible('#opening')).toBe(false);
+    expect(await chipless.isVisible('#opening')).toBe(false);
+
+    const broken = 'The engine could not be loaded. Load the page again.';
+    const engineless = await openPage('one', '', saying({ broken }));
+    await untilWarned(engineless, BROKEN, broken);
+    expect(await engineless.isVisible('#opening')).toBe(false);
   });
 });
 
