@@ -1,7 +1,7 @@
 # D-0004: At speed a thing shows a designed look, and nothing flashes
 
 - Date: 28 December 2026
-- Status: accepted. The first rule is what the owner asked for, and is listed as assumed until confirmed (D-0013, question 2)
+- Status: accepted. The first rule is what the owner asked for, and is listed as assumed until confirmed (D-0013, question 2). [D-0050](0050-what-a-journey-shows-between-two-stops.md) narrows the sixth: a stop is a jump only where it is opened by itself
 - Decided by: the designer
 - Raised by: review, blocking fix 8 (all three reviewers)
 

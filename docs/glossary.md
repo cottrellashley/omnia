@@ -62,6 +62,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | Live | Said of a picture that may still be coarser than its settled form |
 | A journey | A path of stops, each a whole view, with the time of each leg |
 | A leg | The way from one stop of a journey to the next |
+| The closer stop | Of the two stops of a leg, the one with the narrower picture. What the leg shows is told outward from it |
 
 ## The engine
 

@@ -11,7 +11,7 @@ The joins are the largest risk in the design. This change builds the first one i
 
 ## Build
 
-In `engine/stages/system` and `tools/prove`.
+In `engine/stages/system`, `engine/brain` and `tools/prove`.
 
 - Bodies as small balls on their tracks, lit by the lamps of the system, and orbits as lines. The eye in the frame of the stars. A ball that goes from one phase to the next has the size, the light and the mix of looks of the date.
 - Each body as the outside that its parent holds: a mark, a track, a size, a light and a coarse look.
@@ -19,6 +19,7 @@ In `engine/stages/system` and `tools/prove`.
 - **The crossing in time**: a body that gains its surface, or a thing that is born while it is chosen. An overlap in time, with both sides prepared, for as long as the recipe says that the body takes to change. Where a body itself is chosen and its ground comes in front by the date, the eye stays as it stands. That is at the end of the change. Where something on its ground is chosen, the eye goes over to it during the change ([D-0048](../decisions/0048-how-a-ball-changes-with-time.md)).
 - **`tools/prove`**: draws both sides of a crossing at the same view and compares outline, place and brightness against the pass mark. It draws only for entries that changed. The seconds it takes are recorded.
 - Synthetic content at the full proposed weight, so that the numbers from the laptops mean something. The weight is the one that [limits.md](../limits.md) gives "A globe to a town".
+- **The way between two stops of a journey**, in `engine/brain`, by the rule of [D-0050](../decisions/0050-what-a-journey-shows-between-two-stops.md). The clock is `progressAt` in `contract/journeys.ts`. The rig then shows each stop and each leg by it, in place of the way of its own that it has now.
 - A journey for the rig through both crossings, in both tiny worlds. It is the first stretch of "A globe to a town", and gate 16 plays it for 20 minutes ([gates.md](../gates.md), "Which gates end which part").
 
 ## Tests
@@ -27,6 +28,7 @@ In `engine/stages/system` and `tools/prove`.
 - With every page of the inner body withheld, the system runs, and nothing of the inside is asked for. A choice made at 32, 128, 192 and 256 pixels always has a dated picture to show.
 - A moon crossing the planet darkens it, and none of the moon's own surface is loaded.
 - A ball in the middle of a change, from both stages: the same size, the same light and the same mix of its two looks.
+- At 200 random moments of the journeys of both tiny worlds, the brain shows the picture that the oracle `travel.ts` gives. An input in the middle of a leg gives the person the very picture that they see.
 - At the join between the stars and the ground, the rate of turning on both sides is recorded at three paces. The picture at the join is the same on both sides.
 
 ## Done when
@@ -44,4 +46,4 @@ In `engine/stages/system` and `tools/prove`.
 
 ## Read first
 
-[design.md](../design.md): "Crossings", "The view". Decision notes [D-0002](../decisions/0002-the-view.md), [D-0010](../decisions/0010-the-real-scope.md), [D-0040](../decisions/0040-what-is-in-front-and-what-stands-in.md), [D-0041](../decisions/0041-the-middle-of-the-picture.md), [D-0044](../decisions/0044-where-two-rules-of-a-view-meet.md) and [D-0048](../decisions/0048-how-a-ball-changes-with-time.md). [plan.md](../plan.md): "Part 1a".
+[design.md](../design.md): "Crossings", "The view". Decision notes [D-0002](../decisions/0002-the-view.md), [D-0010](../decisions/0010-the-real-scope.md), [D-0040](../decisions/0040-what-is-in-front-and-what-stands-in.md), [D-0041](../decisions/0041-the-middle-of-the-picture.md), [D-0044](../decisions/0044-where-two-rules-of-a-view-meet.md), [D-0048](../decisions/0048-how-a-ball-changes-with-time.md) and [D-0050](../decisions/0050-what-a-journey-shows-between-two-stops.md). [plan.md](../plan.md): "Part 1a".

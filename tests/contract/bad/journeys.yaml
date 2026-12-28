@@ -67,3 +67,13 @@ stops:
       pin: { follows: thing } # says: "follows" is "thing". Give one of these: body, place, matter.
       angles: { stars: [0, 0] }
       width: 1e7
+
+---
+# A pace at a stop that the journey goes on from
+journey: in passing
+stops:
+  - view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 1e7 }
+  - leg: 3
+    view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 2e7, pace: 1 days } # says: The way to the next stop sets the pace, so this counts for nothing. Leave "pace" out. To let time run at a stop, give another stop with the same view and a later date.
+  - leg: 3
+    view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 1e7, pace: 1 days }
