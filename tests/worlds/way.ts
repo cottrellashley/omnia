@@ -19,8 +19,12 @@ export function wayTo(world: World, id: Id): Outside[] {
     ...(body && { body }),
     maps: parts.flatMap((part) => {
       if (part.kind !== 'map on a globe') return [];
+      const plates = part.plates.map(({ name, turns }) => {
+        return { name, turns: turns.map(({ date, pole, by }) => ({ date: date.date, pole, by })) };
+      });
+      const layers = part.layers.map((layer) => ({ ...layer, carriers: [] }));
       const { picture: _, ...map } = part;
-      return { ...map, finest: 0, layers: part.layers.map((layer) => ({ ...layer, carriers: [] })) };
+      return { ...map, plates, finest: 0, layers };
     }),
   };
   return [...(thing.parent === undefined ? [] : wayTo(world, thing.parent)), outside];

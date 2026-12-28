@@ -114,7 +114,9 @@ function mapOutside(block: Block, map: MapInBlock): MapOutside {
     name,
     detail,
     ...lifeAndLook(map),
-    plates,
+    plates: plates.map(({ name, turns }) => {
+      return { name, turns: turns.map(({ date: { date }, pole, by }) => ({ date, pole, by })) };
+    }),
     finest: finestLevel(block, map),
     ...(picture && { picture: { finest: finestOfPicture(picture.sheets) } }),
     layers: layers.map((layer): LayerOutside => {

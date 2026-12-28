@@ -85,8 +85,7 @@ function onPlates(...layers: MapLayer[]): World {
   const world = smallWorld();
   const plates = ['one', 'other'].map((name) => ({
     name,
-    pole: [0, 90] as const,
-    turns: [{ date: onDay(-1000), by: 0 }],
+    turns: [{ date: onDay(-1000), pole: [0, 90] as const, by: 0 }],
   }));
   const parts = world.parts.map((part) => {
     return part.kind === 'map on a globe' ? { ...part, detail: 5e4, plates, layers } : part;
