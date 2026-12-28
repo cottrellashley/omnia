@@ -7,6 +7,7 @@ import type { Round } from './round.ts';
 import { type Halves, halvesOf } from './shares.ts';
 import type { Stand } from './stand.ts';
 import { type Swarm, shiningIn, strewnIn, strewnRound } from './strewn.ts';
+import { inFull, softly } from './widths.ts';
 
 /* What a picture shows of deep space, and how bright. */
 
@@ -27,17 +28,21 @@ export function spaceIn(
   date: ExactDate,
   window: Window,
 ): SpaceInPlan {
-  const { perspective } = stand;
-  // A flat picture is one of the ground, and no sky shows over it.
-  if (perspective === 0) return NO_SPACE;
+  // Where a picture goes flat, the ground fills all of it, and no sky shows over that.
+  const full = inFull();
+  const gone = (FIRST_SKY - stand.perspective / full) / (FIRST_SKY - LAST_SKY);
+  const sky = 1 - softly(Math.min(1, Math.max(0, gone)));
+  if (sky === 0) return NO_SPACE;
   const { across, down } = window.quality;
   const halves = halvesOf(window);
   const all = seen.things.flatMap((one) => strewnRound(one, stand, date));
   const shining = shiningIn(all, stand);
-  const share = shareTaken(halves, perspective);
-  const taken = { short: Math.min(across, down), perspective, share, halves };
+  // It is as bright as it would be in full depth. A flatter picture takes in less of the sky, and shows fewer stars.
+  const share = shareTaken(halves, full);
+  const taken = { short: Math.min(across, down), perspective: full, share, halves };
   const inTheDark = exposureOf([...shining.values()], taken, byBrightest(seen, stand));
-  const exposure = inTheDark.all / (1 + DAZZLED * Math.sqrt(litShare(seen, lamps, stand, halves)));
+  const dazzled = 1 + DAZZLED * Math.sqrt(litShare(seen, lamps, stand, halves));
+  const exposure = (sky * inTheDark.all) / dazzled;
   const held = (swarm: Swarm) => inTheDark.held(shining.get(swarm) as Shining);
   return {
     strewn: strewnIn(all, stand, exposure, halves, held),
@@ -45,6 +50,9 @@ export function spaceIn(
     exposure,
   };
 }
+
+/** The sky goes out as a view flattens over a ground: from this share of the full depth of a picture down to the last. */
+const [FIRST_SKY, LAST_SKY] = [0.8, 0.3];
 
 /** Which share of all that lies round the eye a picture takes in. */
 function shareTaken([aside, up]: Halves, perspective: number): number {

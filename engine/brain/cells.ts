@@ -14,6 +14,7 @@ import {
 } from '../../contract/members.ts';
 import { FURTHEST } from '../../contract/webs.ts';
 import type { CellSeen, Focus } from '../plan/plan.ts';
+import { ROOM } from '../plan/space.ts';
 import { lengthOf, type Vector } from './vectors.ts';
 
 /*
@@ -54,18 +55,31 @@ export function cellsInSight(
   begin(tree);
   const reaches = reachesOf(tree, fallOf(watts, tree.crowd), seenFrom);
   const near: Near[] = [];
-  const look = (node: Node, eye: Eye) => {
-    const { cell } = node;
-    const from = reaches[cell.level] as number;
-    const away = awayInSight(node.holder, eye, from);
-    if (away >= from) return;
-    near.push({ cell, away });
-    if (away >= (reaches[cell.level + 1] as number)) return;
-    for (const under of cellsBelow(tree, node)) look(under, eye);
-  };
-  for (const [band, eye] of eyes.entries()) look(tree.first[band] as Node, eye);
+  // Each of these lies in the band of the eye at the same place in the other list.
+  let nodes = eyes.map((_, band) => tree.first[band] as Node);
+  let seenBy = eyes;
+  // Level by level, so where there is no end of them, the faintest are left out.
+  for (let level = 0; nodes.length > 0 && near.length < MOST_NEAR; level += 1) {
+    const [from, fromUnder] = [reaches[level] as number, reaches[level + 1] as number];
+    const [under, underBy]: [Node[], Eye[]] = [[], []];
+    for (let at = 0; at < nodes.length; at += 1) {
+      const [node, eye] = [nodes[at] as Node, seenBy[at] as Eye];
+      const away = awayInSight(node.holder, eye, from);
+      if (away >= from) continue;
+      near.push({ cell: node.cell, away });
+      if (away >= fromUnder) continue;
+      for (const below of cellsBelow(tree, node)) {
+        under.push(below);
+        underBy.push(eye);
+      }
+    }
+    [nodes, seenBy] = [under, underBy];
+  }
   return near;
 }
+
+/** Once so many cells are in sight, no level is looked through that holds fainter ones. No picture has room for more. */
+const MOST_NEAR = 4 * ROOM.cells;
 
 /**
  * How many members of each of these cells are bright enough, from the greatest of the cell on. Where they have to be

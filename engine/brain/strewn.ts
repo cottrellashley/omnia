@@ -3,15 +3,15 @@ import { sineAndCosine } from '../../contract/angles.ts';
 import { amountOfAll, crowdOf, fallOf } from '../../contract/crowds.ts';
 import { dot } from '../../contract/directions.ts';
 import { lawOf } from '../../contract/laws.ts';
-import { periodsOf, type Rule } from '../../contract/members.ts';
+import { IN_CELL, periodsOf, type Rule } from '../../contract/members.ts';
 import type { CloudOutside, Outside, SwarmOutside } from '../../contract/outside.ts';
 import { radiusOf, type Spread } from '../../contract/spreads.ts';
 import { compareDates, type ExactDate, spanBetween, toNanoseconds } from '../../contract/time/dates.ts';
 import { isThere } from '../../contract/time/life.ts';
 import { shareGone } from '../../contract/time/notches.ts';
-import type { CloudSeen, Focus, Strewn, SwarmSeen } from '../plan/plan.ts';
+import type { CellSeen, CloudSeen, Focus, Strewn, SwarmSeen } from '../plan/plan.ts';
 import { coreOf, eyeFrom, FAINTEST, LOOKS, ROOM, THINNEST, TOGETHER } from '../plan/space.ts';
-import { cellsInSight, type Eye, lotsInSight, membersInSight } from './cells.ts';
+import { cellsInSight, type Eye, lotsInSight, membersInSight, type Near } from './cells.ts';
 import type { Shining } from './exposure.ts';
 import { sizeAt } from './fixed.ts';
 import type { Extent } from './perspective.ts';
@@ -19,7 +19,7 @@ import type { Here } from './round.ts';
 import { type Halves, inShares } from './shares.ts';
 import type { Stand } from './stand.ts';
 import { degreesRound, degreesSince } from './turns.ts';
-import { eachInto, lengthOf, minus, times, type Vector } from './vectors.ts';
+import { eachInto, lengthOf, minus, plain, times, type Vector } from './vectors.ts';
 import { GROUND_JOIN, sizeOf } from './widths.ts';
 
 /* What is strewn round the things of a picture: a great many stars, galaxies or rocks by rule, and clouds of gas and dust. */
@@ -69,7 +69,7 @@ export function strewnRound(here: Here, stand: Stand, date: ExactDate): Round[] 
   };
   const radius = Math.max(0, ...[...there.swarms, ...there.clouds].map(({ radius }) => radius));
   if (strength === 0 || radius === 0) return [];
-  const [x, y, z] = eachInto(eye, fixed.axes);
+  const [x, y, z] = eachInto(eye, fixed.axes).map(plain) as [Vector, Vector, Vector];
   const at = inShares(here.at, width);
   const away = lengthOf([at[0], at[1], at[2] - 1 / perspective]);
   return [{ thing: { of: outside.id, at, axes: [x, y, z], strength }, ...there, radius, away }];
@@ -295,46 +295,65 @@ function withCells(
   halves: Halves,
 ): readonly Strewn[] {
   const sought = all.map(({ thing, swarms }) => {
-    return swarms.map((swarm) => {
+    return swarms.map((swarm): Sought => {
       const { rule, radius, rounds, focus } = swarm;
-      const { light } = rule.each;
       const drawn = swarm.there * thing.strength;
+      const watts = rule.each.light?.watts;
       const isLeftOut = swarm.faintest > NONE_LEFT || isTooThin(swarm, perspective, exposure);
-      if (!light || isLeftOut) return { swarm, drawn, near: [] };
+      if (!watts || isLeftOut) return { swarm, drawn, near: [], cells: () => [], lots: () => [0, 0] };
       const eye = eyeOn(thing, radius, halves, perspective, focus);
       const eyes = rounds.map((degrees) => eyeOnBand(eye, degrees));
-      const near = cellsInSight(rule, eyes, light.watts, seenFrom(swarm, width, exposure));
-      return { swarm, drawn, near, light };
+      const from = (brighter: number) => seenFrom(swarm, width, exposure / brighter);
+      const near = cellsInSight(rule, eyes, watts, from(1));
+      return {
+        swarm,
+        drawn,
+        near,
+        cells: (brighter) => membersInSight(rule, near, watts, from(brighter)),
+        lots: (brighter) => lotsInSight(rule, near, watts, from(brighter), TOGETHER),
+      };
     });
   });
-  const everyOne = sought.flat();
+  const everyOne = sought.flat().filter(({ near }) => near.length > 0);
   const most = Math.max(...everyOne.map(({ drawn }) => drawn));
   // What is hardly there beside others gives way first.
-  const cut = (drawn: number, brighter: number) => Math.min(MOST_CUT, brighter ** (most / drawn));
+  const cut = (drawn: number, brighter: number) => {
+    return brighter === 1 ? 1 : Math.min(MOST_CUT, brighter ** (most / drawn));
+  };
   /** How many times over the members of all these cells fill the room, where they have to be so many times brighter. */
   const over = (brighter: number) => {
     let [cells, eighths] = [0, 0];
-    for (const { swarm, drawn, near, light } of everyOne) {
-      if (!light || near.length === 0) continue;
-      const from = seenFrom(swarm, width, exposure / cut(drawn, brighter));
-      const [some, lots] = lotsInSight(swarm.rule, near, light.watts, from, TOGETHER);
+    for (const { drawn, lots } of everyOne) {
+      const [some, inLots] = lots(cut(drawn, brighter));
       cells += some;
-      eighths += lots;
+      eighths += inLots;
     }
     return Math.max(cells / ROOM.cells, eighths / ROOM.eighths);
   };
-  const brighter = whereItFits(over);
+  // Mostly there is room for more than twice as many cells as there are, and nobody has to count what is in them.
+  const inAll = everyOne.reduce((sum, { near }) => sum + near.length, 0);
+  const brighter = inAll * CELL_LOTS <= ROOM.eighths && inAll <= ROOM.cells ? 1 : whereItFits(over);
   return all.map(({ thing, clouds }, one): Strewn => {
-    const swarms = (sought[one] ?? []).map(({ swarm, drawn, near, light }): SwarmSeen => {
+    const swarms = (sought[one] ?? []).map(({ swarm, drawn, cells }): SwarmSeen => {
       const times = cut(drawn, brighter);
-      const cells = light
-        ? membersInSight(swarm.rule, near, light.watts, seenFrom(swarm, width, exposure / times))
-        : [];
-      return { ...swarm, faintest: swarm.faintest * times, cells };
+      return { ...swarm, faintest: swarm.faintest * times, cells: cells(times) };
     });
     return { ...thing, swarms, clouds };
   });
 }
+
+/** What a picture looks for of a swarm: its cells in sight, and what is left of them where all have to be brighter. */
+interface Sought {
+  readonly swarm: Swarm;
+  /** How much of it is there, and how strongly it is drawn. */
+  readonly drawn: number;
+  readonly near: readonly Near[];
+  readonly cells: (brighter: number) => readonly CellSeen[];
+  readonly lots: (brighter: number) => readonly [cells: number, lots: number];
+}
+
+/** A cell comes in so many lots. */
+const CELL_LOTS = IN_CELL / TOGETHER;
 
 /** How many times brighter the faintest have to be, so that there is room for all. It is 1 where there is anyway. */
 function whereItFits(over: (brighter: number) => number): number {

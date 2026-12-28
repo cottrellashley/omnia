@@ -87,9 +87,15 @@ export function exposureOf(all: readonly Shining[], taken: Taken, byLamps: numbe
     held: (one) => {
       const crowd = crowds.find(({ of }) => of === one);
       if (!crowd || exposure === 0) return 1;
-      const few = 1 + (HARDLY_ANY * (shownOfAll / shown(crowd))) ** 2;
-      if (crowd.seenAt(Math.log(exposure)) <= SOUGHT) return few;
-      return (few * exposure) / Math.exp(whereSeen([crowd], (seen) => seen.seenAt, SOUGHT));
+      const own = shown(crowd);
+      const few = own > 0 ? 1 + (HARDLY_ANY * (shownOfAll / own)) ** 2 : MOST_HELD;
+      const sought =
+        crowd.seenAt(Math.log(exposure)) <= SOUGHT
+          ? 0
+          : whereSeen([crowd], (seen, at) => seen.seenAt(at), SOUGHT);
+      const times = sought === 0 ? few : (few * exposure) / Math.exp(sought);
+      // A plan goes from one thread to another as plain numbers, and none of those is without end.
+      return Math.min(MOST_HELD, times);
     },
   };
 }
@@ -99,6 +105,9 @@ export function exposureOf(all: readonly Shining[], taken: Taken, byLamps: numbe
  * swarm has a smaller share than this of all that a picture shows, only its brightest are looked for, and soon none.
  */
 const HARDLY_ANY = 0.003;
+
+/** Nothing is left of a swarm whose members have to be so many times brighter. */
+const MOST_HELD = 1e12;
 
 /**
  * Of a swarm that is only there in part, fainter members are shown, so that there are as many. But no more than so many
@@ -168,23 +177,15 @@ function byCount(crowds: readonly Crowd[]): number {
   const says = ({ of }: Crowd) => (of.strength * of.there) / drawn;
   // Where there are too few of them for a picture, only the greater ones are shown.
   const wanted = 1 - Math.exp(-OF_FEW * all);
-  const there = whereSeen(
-    crowds,
-    ({ of, fillAt }) =>
-      (at) =>
-        of.strength * of.there * fillAt(at),
-    wanted,
-  );
-  const sought = whereSeen(crowds, (crowd) => (at) => says(crowd) * crowd.seenAt(at), SOUGHT);
-  const laid = whereSeen(crowds, (crowd) => (at) => says(crowd) * crowd.laidAt(at), 1);
-  const glows = whereSeen(
-    crowds,
-    ({ of, glowAt }) =>
-      (at) =>
-        of.strength * of.there * glowAt(at),
-    1,
-  );
-  return Math.exp(Math.min(there, sought, laid + Math.log(BRIGHTER), glows));
+  let at = whereSeen(crowds, ({ of, fillAt }, at) => of.strength * of.there * fillAt(at), wanted);
+  /** Goes down to where so many are counted, if there are more. */
+  const noMoreThan = (counted: Counted, most: number, over = 0) => {
+    if (countedAt(crowds, counted, at - over) > most) at = whereSeen(crowds, counted, most) + over;
+  };
+  noMoreThan((crowd, at) => says(crowd) * crowd.seenAt(at), SOUGHT);
+  noMoreThan((crowd, at) => says(crowd) * crowd.laidAt(at), 1, Math.log(BRIGHTER));
+  noMoreThan(({ of, glowAt }, at) => of.strength * of.there * glowAt(at), 1);
+  return Math.exp(at);
 }
 
 /**
@@ -208,25 +209,30 @@ const IN_WEB_FULL = 0.12;
  */
 const BRIGHTER = 4;
 
-/** The exposure at which so many of some crowds are seen, as a logarithm. That is where all are if there are fewer. */
-function whereSeen(
-  crowds: readonly Crowd[],
-  counted: (crowd: Crowd) => (exposure: number) => number,
-  wanted: number,
-): number {
-  const all = crowds.map(counted);
-  let low = Math.min(...crowds.map((crowd) => crowd.low));
-  let high = Math.max(...crowds.map((crowd) => crowd.high));
-  for (let step = 0; step < HALVINGS; step += 1) {
-    const middle = (low + high) / 2;
-    if (all.reduce((sum, seenAt) => sum + seenAt(middle), 0) > wanted) high = middle;
-    else low = middle;
-  }
-  return (low + high) / 2;
+/** What is counted of a crowd at an exposure, which is told as a logarithm. It never gets less as that goes up. */
+type Counted = (crowd: Crowd, exposure: number) => number;
+
+function countedAt(crowds: readonly Crowd[], counted: Counted, exposure: number): number {
+  return crowds.reduce((sum, crowd) => sum + counted(crowd, exposure), 0);
 }
 
-/** After so many halvings, the exposure is known to a thousandth of what anybody could see. */
-const HALVINGS = 24;
+/** The exposure at which so many of some crowds are counted, as a logarithm. That is where all are if there are fewer. */
+function whereSeen(crowds: readonly Crowd[], counted: Counted, wanted: number): number {
+  let low = Math.min(...crowds.map((crowd) => crowd.low));
+  let high = Math.max(...crowds.map((crowd) => crowd.high));
+  let [atLow, atHigh] = [countedAt(crowds, counted, low), countedAt(crowds, counted, high)];
+  if (atHigh <= wanted) return high;
+  for (let step = 0; step < HALVINGS; step += 1) {
+    const middle = (low + high) / 2;
+    const there = countedAt(crowds, counted, middle);
+    if (there > wanted) [high, atHigh] = [middle, there];
+    else [low, atLow] = [middle, there];
+  }
+  // What is left is so short that it is as good as straight.
+  return atHigh > atLow ? low + ((high - low) * Math.max(0, wanted - atLow)) / (atHigh - atLow) : low;
+}
+
+const HALVINGS = 13;
 
 /**
  * Which share of the members of a shell is seen at an exposure, by how far that is over the one at which all of them are,
