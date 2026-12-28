@@ -1,4 +1,4 @@
-# The materials that things are made of, with the first sample under each of their states.
+# The materials that things are made of, with the first sample under each of their states. Every town takes them from here.
 
 material: granite
 names: [{ name: Granite, language: en }]
@@ -66,3 +66,42 @@ material: gravel
 names: [{ name: Gravel, language: en }]
 states: [{ state: solid, sample: block:matter/gravel/block }]
 evidence: [{ source: block:matter/source/gravel-of-roofs, sure: measured }]
+
+---
+# The rock of a planet. The way down leads through granite, which most of the land rests on.
+material: rock
+names: [{ name: Rock, language: en }]
+states:
+  - { state: solid, sample: block:matter/granite/block }
+  - { state: molten, names: [{ name: Lava, language: en }] }
+evidence: [{ source: block:matter/source/by-eye, sure: example }]
+
+---
+material: stone
+names: [{ name: Stone, language: en }]
+states: [{ state: solid, sample: block:matter/stone/block }]
+evidence: [{ source: block:matter/source/by-eye, sure: example }]
+
+---
+material: concrete
+names: [{ name: Concrete, language: en }]
+states: [{ state: set, sample: block:matter/concrete/block }]
+evidence: [{ source: block:matter/source/by-eye, sure: example }]
+
+---
+material: asphalt
+names: [{ name: Asphalt, language: en }]
+states: [{ state: set, sample: block:matter/asphalt/block }]
+evidence: [{ source: block:matter/source/by-eye, sure: example }]
+
+---
+material: bitumen
+names: [{ name: Bitumen, language: en }]
+states: [{ state: set, sample: block:matter/bitumen/block }]
+evidence: [{ source: block:matter/source/by-eye, sure: example }]
+
+---
+source: block:matter/source/by-eye
+title: What has been arranged by eye, because no source says how it lies
+licence: None has been chosen yet. It is part of Omnia, and falls under whatever its owner chooses.
+credit: Omnia
