@@ -4,7 +4,7 @@ import type { View } from '../../contract/view.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import { nearestOver, numbersOf, sightOf } from '../../engine/plan/eye.ts';
 import type { Known } from '../../engine/plan/known.ts';
-import { bodyInTheMiddle, type Plan } from '../../engine/plan/plan.ts';
+import type { Plan } from '../../engine/plan/plan.ts';
 import { riseInTheMiddle } from '../../engine/shared/light.ts';
 import { paintOn } from '../../engine/shared/paint.ts';
 import { numbersOfShade, viewOfLamp } from '../../engine/shared/shade.ts';
@@ -16,8 +16,8 @@ import { cooked } from '../cook/cooked.ts';
 import { withReach, worldOfMatter } from '../worlds/worlds.ts';
 
 /*
- * What is drawn on a ground, and in its light, is worked out from the body in the middle of the picture. That has to be the
- * same body whether somebody has chosen it, or a town on it. A picture whose numbers are none is black, and says nothing.
+ * What is drawn on a ground, and in its light, is worked out from the body in the middle of the picture. A chip draws nothing
+ * where one of those numbers is none, and tells nobody. So the numbers are looked at here.
  */
 
 const [BALL, SPOT]: readonly [Id, Id] = ['block:wall/ball', 'block:wall/spot'];
@@ -61,17 +61,8 @@ const widths = (from: number, to: number) => {
   return Array.from({ length: count + 1 }, (_, at) => from * (to / from) ** (at / count));
 };
 
-describe('the body in the middle of a picture', () => {
-  test('is the one that a town stands on, and the town is what the picture is about', () => {
-    for (const width of widths(4 * JOIN, REACH)) {
-      const plan = planFor(SPOT, width);
-      expect(bodyInTheMiddle(plan)?.thing, `${width} m`).toBe(BALL);
-      const { thing, on } = plan.centre ?? {};
-      expect([thing, on], `${width} m`).toEqual(width < JOIN ? [SPOT, BALL] : [BALL, undefined]);
-    }
-  });
-
-  test('gives the same picture of a place, whether the town there is chosen or its ball', () => {
+describe('what a picture takes from the body in its middle', () => {
+  test('is the same whether somebody has chosen a place on it that says how far it reaches, or the body', () => {
     for (const width of widths(4 * JOIN, REACH)) {
       const [town, ball] = [takenFrom(planFor(SPOT, width)), takenFrom(planFor(BALL, width))];
       expect(town).toHaveLength(ball.length);
@@ -84,7 +75,7 @@ describe('the body in the middle of a picture', () => {
     }
   });
 
-  test('never leaves a picture without its numbers, whatever is chosen and from however far', () => {
+  test('is always a number, whatever is chosen and from however far', () => {
     for (const chosen of [BALL, SPOT, 'block:wall/lamp', 'block:wall/space'] as const) {
       for (const width of widths(1e12, REACH)) {
         const numbers = takenFrom(planFor(chosen, width));

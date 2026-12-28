@@ -4,7 +4,7 @@ import { BYTES_A_FACE } from '../../../kit/templates/building/chip.ts';
 import { BYTES_A_ROW, type CrowdsOnPage } from '../../../kit/templates/crowd/chip.ts';
 import type { Chip } from '../../gpu/chip.ts';
 import type { BufferPool } from '../../gpu/pools.ts';
-import { bodyInTheMiddle, type Plan } from '../../plan/plan.ts';
+import type { Plan } from '../../plan/plan.ts';
 import type { GroundStage } from './buildings.ts';
 import { FACES_A_PIECE, type FacesHeld } from './faces.ts';
 import { buildFiles, type FilesStage } from './files.ts';
@@ -87,16 +87,16 @@ export async function buildCrowds(
     },
     take(plan, held, pixels) {
       between = undefined;
-      const body = bodyInTheMiddle(plan);
+      const middle = plan.things.find(({ thing }) => thing === plan.centre?.thing)?.at ?? [0, 0, 0];
       /** How far the ground in the middle of the picture lies from the middle of the body. */
-      const ground = Math.hypot(...(body?.at ?? [0, 0, 0]));
+      const ground = Math.hypot(...middle);
       const [stood, blocks]: [Drawn[], BlocksDrawn[]] = [[], []];
       for (const { of, metre, risen, pages } of plan.stays) {
         for (const { page, radius, comesOut } of pages) {
           const [faces, crowds] = [held.faces(page), held.crowds(page)];
           if (standing.rowOf(page) === undefined || !faces || !crowds) continue;
           if (crowds.trees === 0 && crowds.blocks.length === 0) continue;
-          if (of === body?.thing) {
+          if (of === plan.centre?.thing) {
             const [low, high] = [radius - ground, radius - ground + crowds.high * metre * risen];
             between = between ? [Math.min(between[0], low), Math.max(between[1], high)] : [low, high];
           }

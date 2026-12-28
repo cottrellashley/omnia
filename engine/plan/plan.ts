@@ -136,23 +136,9 @@ export interface Eye {
 }
 
 export interface Centre {
+  /** Over a ground, the body that has it, also where the picture is about something that stands on it. */
   readonly thing: Id;
-  /** The body on whose ground that stands, where it is no ball itself, as a town is none. The ground shows round it. */
-  readonly on?: Id;
   readonly stage: 'deep space' | 'system' | 'surface' | 'specimen';
-}
-
-/** A thing that has a ball. */
-export type BodySeen = ThingSeen & { readonly ball: Ball };
-
-/**
- * The body in the middle of a picture. It is the thing at the centre, or the one that this stands on, so a town and its
- * planet give the same picture of the same place. Whatever is drawn on a ground, or in its light, asks here. There is none
- * among the galaxies, or where the middle lies between the planets.
- */
-export function bodyInTheMiddle({ centre, things }: Pick<Plan, 'centre' | 'things'>): BodySeen | undefined {
-  const body = centre?.on ?? centre?.thing;
-  return things.find((seen): seen is BodySeen => seen.thing === body && seen.ball !== undefined);
 }
 
 /**

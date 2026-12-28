@@ -4,7 +4,7 @@ import type { DrawPass } from '../gpu/passes.ts';
 import { giveBackPicture, makeBufferPool, makeInnerPicture } from '../gpu/pools.ts';
 import { keptWhileNeeded } from '../gpu/spare.ts';
 import type { Sight } from '../plan/eye.ts';
-import { bodyInTheMiddle, type Plan, type Spot } from '../plan/plan.ts';
+import type { Plan, Spot } from '../plan/plan.ts';
 import { brightestOn } from './light.ts';
 
 /*
@@ -70,14 +70,14 @@ type Four = readonly [number, number, number, number];
  * over the ground, so no shadow trembles. For that it moves in whole pixels, and its pixels have one of a few sizes.
  */
 export function viewOfLamp(
-  plan: Pick<Plan, 'centre' | 'things' | 'lamps' | 'width'>,
+  { centre, things, lamps, width }: Pick<Plan, 'centre' | 'things' | 'lamps' | 'width'>,
   { reach, perspective }: Sight,
   [low, high]: readonly [low: number, high: number],
   side: number,
 ): LampsView | undefined {
-  const body = bodyInTheMiddle(plan);
-  if (!body || !(plan.width > 0)) return undefined;
-  const lamp = brightestOn(body.thing, body.at, plan.lamps);
+  const body = things.find(({ thing, ball }) => thing === centre?.thing && ball);
+  if (!body?.ball || !(width > 0)) return undefined;
+  const lamp = brightestOn(body.thing, body.at, lamps);
   if (!lamp) return undefined;
   const { at, ball, radius } = body;
   const far = length(at);

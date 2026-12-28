@@ -4,7 +4,7 @@ import { hasPalette, inNumbers, PAINT_BYTES, PAINTS, type Paints } from '../../k
 import type { Chip } from '../gpu/chip.ts';
 import { makeBufferPool } from '../gpu/pools.ts';
 import type { Sight } from '../plan/eye.ts';
-import { bodyInTheMiddle, type Plan } from '../plan/plan.ts';
+import type { Plan } from '../plan/plan.ts';
 
 /* The theme that a picture is drawn in. It is a row of numbers on the chip, and every pass that asks for it reads those. */
 
@@ -50,10 +50,10 @@ export function seenIn(theme: Theme, sight: Sight, plan: Pick<Plan, 'centre' | '
 }
 
 /** How much of a ground the body in the middle of the picture has: 0 for a star, and 1 for a moon. It may change with time. */
-function groundIn(plan: Pick<Plan, 'centre' | 'things'>): number {
-  const body = bodyInTheMiddle(plan);
-  if (!body) return 1;
-  const { look, from } = body.ball;
+function groundIn({ centre, things }: Pick<Plan, 'centre' | 'things'>): number {
+  const ball = things.find(({ thing, ball }) => thing === centre?.thing && ball)?.ball;
+  if (!ball) return 1;
+  const { look, from } = ball;
   const has = Number(hasGround(look));
   return from ? has * from.gone + Number(hasGround(from.look)) * (1 - from.gone) : has;
 }
