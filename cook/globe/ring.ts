@@ -22,14 +22,16 @@ export interface Edge {
 
 /** The edges of a ring. Where two corners lie at one place there is no edge between them. */
 export function edgesOf(ring: Ring): Edge[] {
-  return ring.flatMap((to, at) => {
-    const from = ring.at(at - 1) as Direction;
-    // The way between two near corners is known more finely than the corners are, so the plane is found from that.
-    const plane = cross(from, minus(to, from));
-    if (dot(plane, plane) === 0) return [];
-    const aside = unit(plane);
-    return [{ from, to, aside, ahead: cross(aside, from), back: cross(to, aside) }];
-  });
+  return ring.flatMap((to, at) => edgeBetween(ring.at(at - 1) as Direction, to) ?? []);
+}
+
+/** The edge from one place to another. Where both are the same place there is none. */
+export function edgeBetween(from: Direction, to: Direction): Edge | undefined {
+  // The way between two near corners is known more finely than the corners are, so the plane is found from that.
+  const plane = cross(from, minus(to, from));
+  if (dot(plane, plane) === 0) return undefined;
+  const aside = unit(plane);
+  return { from, to, aside, ahead: cross(aside, from), back: cross(to, aside) };
 }
 
 /**

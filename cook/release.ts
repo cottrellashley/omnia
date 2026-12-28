@@ -99,7 +99,9 @@ async function makeOutsides(block: Block, maps: readonly MapWithKeys[], write: W
     // Where nothing lies in it, its outside would come out otherwise if something did.
     const named = [...outlines.values()].flatMap((pages) => pages.map(({ page }) => page));
     outsides.set(id, { value, from: [...from, inside ?? ofWhat(id, 'children'), ...named] });
-    return { outside: value, maps: maps.filter(({ map }) => map.of === id) };
+    // A piece of ground is far smaller than a pixel of the coarse look of a globe, so only a ball has any.
+    const isBall = block.ball(id) !== undefined;
+    return { outside: value, maps: isBall ? maps.filter(({ map }) => map.of === id) : [] };
   }
   /** Writes the outlines of each map of a thing that has any to tell, and gives those pages by the name of the map. */
   async function writeOutlines(id: Id): Promise<ReadonlyMap<string, readonly OutlinesLink[]>> {

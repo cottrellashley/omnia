@@ -2,7 +2,7 @@ import { dot } from '../../contract/directions.ts';
 import { STEPS_A_PIXEL } from '../../contract/grids.ts';
 import { timesRound } from '../../contract/shapes.ts';
 import { type Direction, FACES, type Face } from '../../contract/tiles.ts';
-import { type Edge, edgesOf, halfway, minus, type Ring, sineToCorner } from './ring.ts';
+import { type Edge, edgeBetween, edgesOf, halfway, minus, type Ring, sineToCorner } from './ring.ts';
 import { countUpTo, FURTHEST, LAST_STEP, type Square } from './square.ts';
 
 /** What a square holds: its grid of distances, or a word that says that all of them are the last inside or outside. */
@@ -19,14 +19,23 @@ interface FaceRing {
   readonly timesLeft: number;
 }
 
-/** Looks at some rings from in front of a face. */
-export function seenFrom(face: number, rings: readonly Ring[]): FaceRings {
+/**
+ * Looks at some rings from in front of a face. Where they run into one another, the borders are the lines at which all of
+ * them together end. The distances are then those to the borders, and no edge of a ring counts.
+ */
+export function seenFrom(face: number, rings: readonly Ring[], borders?: readonly Ring[]): FaceRings {
   const axes = FACES[face] as Face;
-  return rings.map((ring) => {
+  const all = rings.map((ring): FaceRing => {
     const seen = ring.map((corner) => inFront(axes, corner));
     const corners = seen.map(nudged);
-    return { edges: edgesOf(seen), corners, timesLeft: timesRound(corners, FAR_LEFT) };
+    return { edges: borders ? [] : edgesOf(seen), corners, timesLeft: timesRound(corners, FAR_LEFT) };
   });
+  if (!borders) return all;
+  const edges = borders.flatMap(([from, to]) => {
+    return (from && to && edgeBetween(inFront(axes, from), inFront(axes, to))) ?? [];
+  });
+  // The borders go round nothing by themselves. What is inside is told by the rings.
+  return [...all, { edges, corners: [], timesLeft: 0 }];
 }
 
 const FAR_LEFT: Direction = [0, -1, 0];

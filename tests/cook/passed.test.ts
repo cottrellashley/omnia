@@ -3,7 +3,7 @@ import type { Pair } from '../../contract/places.ts';
 import type { Outline } from '../../contract/shapes.ts';
 import type { Direction } from '../../contract/tiles.ts';
 import { tilesPassed } from '../../cook/cover/passed.ts';
-import { ringOf } from '../../cook/globe/ring.ts';
+import { edgesOf, ringOf } from '../../cook/globe/ring.ts';
 import { wordOf } from '../../cook/map/entries.ts';
 import { angleTo, cornersOf, onTheirWay } from '../oracles/distances.ts';
 import { randomWholes } from '../random.ts';
@@ -26,7 +26,7 @@ test('the tiles that an outline passes are those that a walk along it finds, eac
       for (const [at, { walked }] of edges.entries())
         walked.add(wordOf(spotUnder(places[at] as Direction, level).tile));
     }
-    const passed = tilesPassed([ringOf(outline)], level);
+    const passed = tilesPassed(edgesOf(ringOf(outline)), level);
     for (const { start, end, walked } of edges) {
       for (const tile of walked) {
         const isMarked = passed.get(tile)?.some((place) => angleTo([start, end], place) < 1e-7);
@@ -77,7 +77,7 @@ test.each(HARD_PLACES)(
       [12, 1e-5],
     ] as const) {
       const outline = outlineRound(random, middle, far);
-      const passed = tilesPassed([ringOf(outline)], level);
+      const passed = tilesPassed(edgesOf(ringOf(outline)), level);
       const pieces = [...passed.values()].flat().length;
       // It comes into each tile once for each edge, but for some that run along a side of it.
       expect(pieces, `level ${level}, ${far} degrees`).toBeLessThan(3 * (passed.size + outline.length));
