@@ -4,7 +4,7 @@ import type { Away, View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from './about.ts';
-import { ballOf, largestRadius, thingIn } from './ground.ts';
+import { ballOf, largestRadius, placeOnGround, thingIn } from './ground.ts';
 import { furthestByShare } from './growth.ts';
 import {
   between,
@@ -27,9 +27,9 @@ import { gently, shorterWay } from './sides.ts';
 import { type Axes, add, along, dot, scaled, subtract, type Vector } from './vectors.ts';
 
 /*
- * What a view shows: which place is in the middle of the picture, and which way right and up in it lie. Each step is a
- * sentence of decision note D-0024, D-0041 or D-0044. Nothing here tips the eye over yet. What a person does to a view
- * is in `moves.ts`.
+ * What a view shows: which place is in the middle of the picture, which way right and up in it lie, and from how far away
+ * the eye looks. Each step is a sentence of decision note D-0024, D-0041, D-0044 or D-0090. Nothing here tips the eye over
+ * yet. What a person does to a view is in `moves.ts`.
  */
 
 export interface Picture {
@@ -39,17 +39,55 @@ export interface Picture {
   readonly high: Precise;
   /** Right and up in the picture, and the way to the eye. */
   readonly eye: Axes;
+  /** What the short side of the picture takes in at the place in its middle, in metres. */
+  readonly width: number;
+  /**
+   * How many widths more the picture takes in for each width that one goes further off. So the eye stands as many widths
+   * before the middle as this goes into 1. With 0 it stands nowhere, and the picture is flat.
+   */
+  readonly perspective: number;
+}
+
+/** As much perspective as a picture has in space. The short side of the picture takes in so many degrees there. */
+export function inFull(): number {
+  return 2 * Math.tan(((limits.pictures.perspective.degrees / 2) * Math.PI) / 180);
 }
 
 /** The picture of a view. What a click left over moves it and turns it. */
 export function pictureOf(world: World, view: View): Picture {
   const aim = aimOf(world, view);
   if (!view.away) return aim;
-  const { since, by, turned } = view.away;
+  const { since, by, turned, perspective, before = since } = view.away;
   const left = leftOver(view);
   const eye = turnedLeft(aim.eye, left.turn * turned);
   const [right, up, nearer] = by.map((widths) => metres(left.length * widths * since));
-  return { ...aim, middle: subtract(aim.middle, along(eye, [right ?? 0n, up ?? 0n, nearer ?? 0n])), eye };
+  const picture = {
+    ...aim,
+    middle: subtract(aim.middle, along(eye, [right ?? 0n, up ?? 0n, nearer ?? 0n])),
+    eye,
+    perspective: aim.perspective + left.turn * ((perspective ?? aim.perspective) - aim.perspective),
+  };
+  const then = perspective ?? ownPerspective(world, { ...view, width: since });
+  const doublings = left.turn * Math.log2(before / since) * asDeep(picture.perspective, then);
+  return measuredAt(picture, view.width * 2 ** doublings);
+}
+
+/**
+ * How much it still counts that a picture is told at another place than its own middle. The flatter it has become since
+ * then, the less the two places differ in width. In a flat picture all are as wide.
+ */
+export function asDeep(perspective: number, then: number): number {
+  return then > 0 ? Math.min(1, perspective / then) : 0;
+}
+
+/**
+ * The same picture, with its middle taken to where it is so wide. The eye stays where it is, and so does all that is seen.
+ * In a flat picture every place on the line of sight is as wide.
+ */
+export function measuredAt(picture: Picture, width: number): Picture {
+  const { perspective, high } = picture;
+  if (perspective === 0) return picture;
+  return { ...picture, width, high: high + metres((picture.width - width) / perspective) };
 }
 
 /** How much a click at some width still counts: all of it there, and nothing at 16 times or a 16th of that width. */
@@ -71,12 +109,13 @@ export function leftOver({ width, away }: View): { readonly turn: number; readon
 export function aimOf(world: World, view: View): Picture {
   const { chosen, date, width } = view;
   const { about } = aboutAt(world, chosen, date);
-  const high = highOver(world, about, date, width);
+  const { radius = 0 } = ballOf(world, about, date) ?? {};
+  const rest = { high: metres(highOver(radius, width)), width, perspective: ownPerspective(world, view) };
   if (frameOf(world, view) === 'stars') {
-    return { middle: middleOnTheWay(world, about, date, width), high, eye: eyeOnTheWay(world, view) };
+    return { middle: middleOnTheWay(world, about, date, width), eye: eyeOnTheWay(world, view), ...rest };
   }
   const { body } = groundOf(world, view) ?? noGround(chosen);
-  return { middle: middleOnTheWay(world, body, date, width), high, eye: eyeOnItsWay(world, view, body) };
+  return { middle: middleOnTheWay(world, body, date, width), eye: eyeOnItsWay(world, view, body), ...rest };
 }
 
 /**
@@ -84,10 +123,39 @@ export function aimOf(world: World, view: View): Picture {
  * eye. It begins to at a width of 45 radii, which is where the ground of a body at rest comes in front, and it is there
  * at half that width. So nothing jumps on the way in, not even how near it is.
  */
-function highOver(world: World, id: Id, date: ExactDate, width: number): Precise {
-  const { radius = 0 } = ballOf(world, id, date) ?? {};
+function highOver(radius: number, width: number): number {
   const from = limits.pictures.groundJoin.atRadii * radius;
-  return metres(radius * gone(width, from, from / 2));
+  return radius * gone(width, from, from / 2);
+}
+
+/** How much perspective a view has of its own. It is flat near the ground of a ball. What is no ball has none. */
+function ownPerspective(world: World, { chosen, date, width }: View): number {
+  const { about } = aboutAt(world, chosen, date);
+  const { radius = 0 } = ballOf(world, about, date) ?? {};
+  const { fromRadii, toRadii } = limits.pictures.flattens;
+  return inFull() * (1 - gone(width, fromRadii * radius, toRadii * radius));
+}
+
+/**
+ * The width at a thing: that of a view which looks straight at it, with the eye as far away from it as it is now. At a ball
+ * and at what lies on one, it is the width at the side that faces the eye. In a flat picture it is the same at everything.
+ */
+export function widthAt(world: World, picture: Picture, id: Id, date: ExactDate): number {
+  const { perspective, width } = picture;
+  if (perspective === 0) return width;
+  const [right, up, toward] = seenAt(picture, middleOf(world, inSpace(world, id), date));
+  const far = width * Math.hypot(perspective * right, perspective * up, 1 - perspective * toward);
+  const { radius = 0 } = ballOf(world, id, date) ?? {};
+  // The width says how high the middle of that view lies over the ball, and this in turn says how wide it is.
+  let at = far;
+  for (let round = 0; round < 30; round += 1) at = far - perspective * highOver(radius, at);
+  return at;
+}
+
+/** The thing itself where it is in space, or the body on whose ground it lies. */
+function inSpace(world: World, id: Id): Id {
+  const { parent } = thingIn(world, id);
+  return parent !== undefined && placeOnGround(world, id) ? inSpace(world, parent) : id;
 }
 
 /**
@@ -168,17 +236,64 @@ function eyeOnItsWay(world: World, view: View, body: Id): Axes {
   return eyeOver(world, view, body, between(overNamed(world, view, body, own.plate), to, 1 - left));
 }
 
-/** Where a place is seen from the middle of the picture: to the right, upward and toward the eye, in widths of it. */
-export function seenAt({ middle, high, eye }: Picture, width: number, place: Vector): Away['by'] {
+/** Where a place lies as seen from the middle of the picture: to the right, upward and toward the eye, in widths of it. */
+export function seenAt({ middle, high, eye, width }: Picture, place: Vector): Away['by'] {
   const away = subtract(place, middle);
   const [right = 0n, up = 0n, nearer = 0n] = eye.map((axis) => dot(away, axis));
   const [aside = 0, above = 0, toward = 0] = [right, up, nearer - high].map(toNumber);
   return [aside / width, above / width, toward / width];
 }
 
-/** How much of a change is done that begins at one width and ends at another. It starts and stops gently. */
-function gone(width: number, from: number, to: number): number {
-  return from === 0 ? 0 : gently(Math.log2(from / width) / Math.log2(from / to));
+/** The place that is seen so far to the right of the middle of the picture, upward and toward the eye, in widths of it. */
+export function placeAt({ middle, high, eye, width }: Picture, [right, up, toward]: Away['by']): Vector {
+  const [aside, above, nearer] = [right, up, toward].map((widths) => metres(widths * width)) as [
+    Precise,
+    Precise,
+    Precise,
+  ];
+  return add(middle, along(eye, [aside, above, high + nearer]));
+}
+
+/**
+ * How high the eye stands over a globe at a place on it: the sine of that angle. At the horizon it is 0, and behind that it
+ * is less. In a flat picture the way to the eye is the same from everywhere.
+ */
+export function eyeOverPlace(picture: Picture, place: Vector, middle: Vector): number {
+  const [right, up, toward] = seenAt(picture, place);
+  const { eye, perspective } = picture;
+  const toEye = [-perspective * right, -perspective * up, 1 - perspective * toward];
+  const out = subtract(place, middle);
+  const rises = eye.map((axis, at) => toNumber(dot(out, axis)) * (toEye[at] ?? 0));
+  return rises.reduce((sum, share) => sum + share) / (toNumber(lengthOf(out)) * Math.hypot(...toEye));
+}
+
+/** Whether the eye sees the side of a globe on which a place lies. */
+export function facesEye(picture: Picture, place: Vector, middle: Vector): boolean {
+  return eyeOverPlace(picture, place, middle) > 0;
+}
+
+/** What the short side of the picture takes in as far away from the eye as a place lies. Behind the eye it is less than 0. */
+export function widthBeside(picture: Picture, place: Vector): number {
+  return picture.width * (1 - picture.perspective * seenAt(picture, place)[2]);
+}
+
+/**
+ * Where a place is drawn: so far to the right of the middle of the picture, and so far up, in widths of it. What lies
+ * further off is drawn closer to the middle. What lies beside the eye or behind it is drawn nowhere.
+ */
+export function drawnAt(picture: Picture, place: Vector): readonly [right: number, up: number] | undefined {
+  const [right, up, toward] = seenAt(picture, place);
+  const less = 1 - picture.perspective * toward;
+  return less > 0 ? [right / less, up / less] : undefined;
+}
+
+/**
+ * How much of a change is done that begins at one width and ends at another. It starts and stops gently. A width of 0 or
+ * less is that at a ball which the eye is in.
+ */
+export function gone(width: number, from: number, to: number): number {
+  if (from === 0) return 0;
+  return width <= 0 ? 1 : gently(Math.log2(from / width) / Math.log2(from / to));
 }
 
 function metres(length: number): Precise {

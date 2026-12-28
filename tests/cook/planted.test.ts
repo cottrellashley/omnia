@@ -206,7 +206,7 @@ test('a message names the thing, the dates and the widths in words', async () =>
     [
       'While "block:small/space" is chosen, there is a hole in what the zoom shows',
       '  for the one nanosecond that begins on 2000-12-31 12:00:00,',
-      '  where the view is 6,000,000 km wide or more.',
+      '  where the view is 6,494,000 km wide or more.',
       '  The index of cover says nothing of it at all.',
     ].join('\n'),
   ]);

@@ -15,7 +15,7 @@ import { groundAxes, middleOf, sideFrom } from './pin.ts';
 import { carried } from './plates.ts';
 import { toNumber } from './precise.ts';
 import { wayTo } from './sides.ts';
-import { levelFor, type Sight, tilesFor, tilesSeen } from './tiles.ts';
+import { insideOf, levelFor, tilesFor, tilesSeen } from './tiles.ts';
 
 const DEGREE = Math.PI / 180;
 
@@ -70,13 +70,15 @@ test('agrees with a globe that is looked at point by point', { timeout: 60_000 }
   for (let round = 0; round < 40; round += 1) {
     const level = round % 4;
     const place: Pair = [share() * 360 - 180, share() * 180 - 90];
-    const sight = above(place, 0.05 + share(), 0.05 + share());
+    // Every other picture is in perspective, with the eye close to the globe or some way from it.
+    const eyeAt = round % 8 < 4 ? undefined : 0.1 + 3 * share() ** 2;
+    const sight = above(place, 0.05 + share(), 0.05 + share(), 0, 0, eyeAt);
     const seen = new Set(inShort(tilesSeen(sight, level)));
     // The points of a tile lie so far apart that anything larger than this holds one of them.
     const apart = Math.PI / 2 / 2 ** level / steps;
     for (const tile of tilesAt(level)) {
       const [name = ''] = inShort([tile]);
-      const closest = Math.max(...pointsOf(tile, steps).map((point) => within(sight, point)));
+      const closest = Math.max(...pointsOf(tile, steps).map((point) => insideOf(sight, point)));
       if (closest >= 0) expect(seen).toContain(name);
       if (closest < -apart) expect(seen).not.toContain(name);
     }
@@ -162,9 +164,11 @@ describe.for(WORLDS)('tiny world %s', (name) => {
     const now = tilesOn(present.day - 1);
     expect(now.length).toBeGreaterThan(20);
     expect(tilesOn(present.day - 123_456)).toEqual(now);
-    // It is what a globe shows that is seen from straight above the ground pair.
+    // It is what a globe shows that is seen from straight above the ground pair. The short side of the picture is a radius
+    // and takes in 45 degrees, so the eye stands 1.2 radii above the ground.
     const [across, high] = [1280 / 720 / 2, 1 / 2];
-    expect(now).toEqual(inShort(tilesSeen(above([50, 20], across, high), 3)));
+    const eyeAt = 1 / 2 / Math.tan(22.5 * DEGREE);
+    expect(now).toEqual(inShort(tilesSeen(above([50, 20], across, high, 0, 0, eyeAt), 3)));
   });
 
   test('needs a tile only where it lies over the ground that the map is of', () => {
@@ -221,7 +225,12 @@ describe.for(WORLDS)('tiny world %s', (name) => {
     const needed = listOf(view, plate);
     expect(needed).toEqual(expect.arrayContaining(tilesAtPoints(view, plate)));
     // Where the picture lies whole on the globe, none is needed that lies neither in it nor in a margin round it.
-    if (view.width < radius) expect(tilesAtPoints(view, plate, 1.1)).toEqual(expect.arrayContaining(needed));
+    const placeAt = placesIn(view, plate);
+    const corners = [-1, 1].flatMap((x) =>
+      [-1, 1].map((y) => placeAt((x * 1.1 * 1280) / 720 / 2, (y * 1.1) / 2)),
+    );
+    if (corners.includes(undefined)) return;
+    expect(tilesAtPoints(view, plate, 1.1)).toEqual(expect.arrayContaining(needed));
   }
 
   /** The tiles that lie at points spread evenly over a picture, or over so many times as much. Each of them once. */
@@ -241,9 +250,10 @@ describe.for(WORLDS)('tiny world %s', (name) => {
 
   /** Which place of the globe lies at a point of a picture, as the map is cut. The points are in widths from the middle. */
   function placesIn(view: View, plate?: string): (right: number, up: number) => Direction | undefined {
-    const { width, date } = view;
+    const { date } = view;
     const picture = pictureOf(world, view);
-    const [aside, high] = seenAt(picture, width, middleOf(world, map.of, date));
+    const { width, perspective } = picture;
+    const [aside, high, toward] = seenAt(picture, middleOf(world, map.of, date));
     // Each axis of the picture points to a place of the globe. The map has it where it lies when its plate has turned by 0.
     const [right, up, toEye] = picture.eye.map((way): Direction => {
       const place = sideFrom(groundAxes(world, map.of, date), [picture.eye[0], picture.eye[1], way]);
@@ -251,10 +261,21 @@ describe.for(WORLDS)('tiny world %s', (name) => {
       return [toNumber(x), toNumber(y), toNumber(z)];
     }) as [Direction, Direction, Direction];
     return (toRight, upward) => {
-      const [x, y] = [((toRight - aside) * width) / radius, ((upward - high) * width) / radius];
-      const near = Math.sqrt(1 - x * x - y * y);
-      const far = (axis: 0 | 1 | 2) => x * right[axis] + y * up[axis] + near * toEye[axis];
-      return Number.isNaN(near) ? undefined : [far(0), far(1), far(2)];
+      // A line goes from the eye through that point of the picture. The first place that it meets on the globe is seen.
+      const [x, y, z] = [toRight - aside, upward - high, -toward].map((far) => (far * width) / radius) as [
+        number,
+        number,
+        number,
+      ];
+      const [a, b] = [-perspective * toRight, -perspective * upward];
+      const long = Math.hypot(a, b, 1);
+      const closest = (x * a + y * b + z) / long;
+      const before = Math.sqrt(1 - (x * x + y * y + z * z - closest * closest)) - closest;
+      const isBehindEye = (before / long) * perspective * radius > width;
+      if (Number.isNaN(before) || isBehindEye) return undefined;
+      const [toX, toY, toZ] = [x + (before * a) / long, y + (before * b) / long, z + before / long];
+      const far = (axis: 0 | 1 | 2) => toX * right[axis] + toY * up[axis] + toZ * toEye[axis];
+      return [far(0), far(1), far(2)];
     };
   }
 });
@@ -294,11 +315,4 @@ function tilesAt(level: number): Tile[] {
 function pointsOf(tile: Tile, steps: number): Direction[] {
   const shares = Array.from({ length: steps + 1 }, (_, at) => at / steps);
   return shares.flatMap((across) => shares.map((up) => directionIn(tile, across, up)));
-}
-
-/** How far inside a picture a point of the globe lies. Less than 0 is outside. */
-function within({ eye: [right, up, toEye], edges }: Sight, point: Direction): number {
-  const along = (way: Direction) => point[0] * way[0] + point[1] * way[1] + point[2] * way[2];
-  const [x, y] = [along(right), along(up)];
-  return Math.min(along(toEye), x - edges.left, edges.right - x, y - edges.bottom, edges.top - y);
 }

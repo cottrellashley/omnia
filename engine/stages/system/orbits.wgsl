@@ -23,6 +23,8 @@ struct Orbit {
 
 // How far the ring of a mark lies from its middle, in widths of the picture.
 override SIGN: f32;
+// Close beside the eye the line ends: where that is nearer than so many of the ways from the eye to the middle.
+override LINE_ENDS: f32;
 
 const WHOLE_TURN = 6.2831855;
 
@@ -33,6 +35,8 @@ struct OnLine {
   // How long ago the thing was here, as a share of its whole turn.
   @location(1) ago: f32,
   @location(2) @interpolate(flat) orbit: u32,
+  // How many times as far from the eye as the middle of the picture.
+  @location(3) away: f32,
 }
 
 @vertex
@@ -54,7 +58,7 @@ fn line(@builtin(vertex_index) corner: u32, @builtin(instance_index) which: u32)
   let reach = side * (max(orbit.wide / pixel, 1) / 2 + 1);
   var position = in_picture(point, eye);
   position += vec4f(reach * pixel * aside / eye.reach * position.w, 0, 0);
-  return OnLine(position, reach, ago, which);
+  return OnLine(position, reach, ago, which, position.w);
 }
 
 @fragment
@@ -67,5 +71,6 @@ fn draw(seen: OnLine) -> @location(0) vec4f {
   let middle = orbit.at.xy / (1 - eye.perspective * orbit.at.z);
   let far = distance(place_of(seen.position.xy, eye), middle);
   let is_out = 1 - orbit.ring * (1 - smoothstep(0.8 * SIGN, 1.1 * SIGN, far));
-  return orbit.light * cover * trail * is_out * left_of(seen.position);
+  let ends = smoothstep(LINE_ENDS, 2 * LINE_ENDS, seen.away);
+  return orbit.light * cover * trail * is_out * ends * left_of(seen.position);
 }

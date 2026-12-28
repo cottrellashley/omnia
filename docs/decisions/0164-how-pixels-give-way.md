@@ -3,7 +3,7 @@
 - Date: 28 December 2026
 - Status: accepted. No measure laptop has tried it
 - Decided by: the agent that watches where Omnia is slow
-- Raised by: `docs/limits.md` says what gives way and in what order, and nothing did. On a laptop four times slower than the owner's, the globe would simply have come late. And on the owner's own screen the map of the real Earth stayed blurred, because the tiles went by all its pixels
+- Raised by: `docs/limits.md` says what gives way and in what order, and nothing did. On a laptop four times slower than the owner's, the globe would simply have come late. And in a ride over the real Earth on the owner's own screen the map stayed blurred, because the tiles went by all its pixels
 
 ## Decision
 
@@ -13,7 +13,7 @@
 
 **Only what moves gives way.** A view that has stood for 0.3 s is drawn with all its pixels, and so is the picture after a jump. Until then the picture tells the page that it is still coarse.
 
-**The tiles go by the window alone.** The level of the tiles does not follow the size that gives way, or tiles would come and go with every step. On a window with more than 720 pixels along its short side, one pixel of a tile may cover two of the screen in each direction, as [D-0092](0092-as-sharp-and-as-smooth-as-the-screen.md) decided. And however large the window is, a layer has at most 200 tiles in a picture.
+**The tiles go by the window alone.** The level of the tiles does not follow the size that gives way, or tiles would come and go with every step. It counts for 720 pixels along the short side at most, as [D-0092](0092-as-sharp-and-as-smooth-as-the-screen.md) decided. And however large the window is, a layer has at most 200 tiles in a picture.
 
 ## Why
 
@@ -21,11 +21,11 @@
 
 **The limit of the chip, and not the pace of the pictures.** A late picture can have many reasons, and most of them are not the chip. The chip tells its own time. Where it has no timer, the engine takes the time until the chip says that it is done, which is a little too long.
 
-**Why the tiles were too many.** The engine took the level whose pixels are no larger than those of the picture. On a picture 3,024 pixels wide and 1,720 high, one view of the real Earth then needed up to 293 tiles of one layer, and the chip has 192 places for it. So tiles pushed each other out, and the picture was still coarse 10 s after a jump. By this note the same views need 76 tiles in the middle and 198 at most.
+**Why the tiles were too many.** The engine took the level whose pixels are no larger than those of the picture. On a picture 3,024 pixels wide and 1,720 high, one view of the real Earth then needed up to 293 tiles of one layer, and the chip has 192 places for it. So tiles pushed each other out, and the picture was still coarse 10 s after a jump. By this rule the same views need 61 tiles in the middle and 169 at most, on any screen.
 
 ## What it gives up
 
-- On a large and sharp screen the ground is a little less sharp than it could be. Edges, lines and light are not.
+- On a large and sharp screen the ground is less sharp than it could be. On the owner's, one pixel of a tile covers up to 2.4 of the screen in each direction. Edges, lines and light are as sharp as the screen.
 - The third step of the order, a whole picture one level coarser, is not built. It would spare the chip little today, because each pixel reads as much whatever the level is.
 - A picture that comes to rest on a slow chip becomes sharper a third of a second later. That one may take longer than the limit.
 

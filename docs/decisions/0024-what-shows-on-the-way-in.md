@@ -26,7 +26,7 @@ Everything here goes by doublings of the width, and the date enters none of it. 
 
 **Two globes are drawn from tiles at most,** the two nearest to the middle of the picture. One that lies wholly behind the ground in front is left out, where that ground covers the picture up to its corners. Four lamps light a picture at most, the brightest at its middle.
 
-**A globe that is seen on edge is read at a coarser level.** Near its edge the tiles lie almost on edge to the eye, and a sharp level has thousands of them there. So the level goes down until no layer has more than 140, which is the ground that the chip is timed with ([limits.md](../limits.md)). A picture with more than 1280 x 720 pixels may have as many more. Ground that is seen from above stays below that, and so does a whole globe.
+**A globe that is seen on edge is read at a coarser level.** Near its edge the tiles lie almost on edge to the eye, and a sharp level has thousands of them there. So the level goes down until no layer has more than 140, which is the ground that the chip is timed with ([limits.md](../limits.md)). Where the view has all of its depth it may have 200 ([D-0090](0090-space-is-seen-in-perspective.md)). A picture with more than 1280 x 720 pixels may have as many more. Ground that is seen from above stays below that, and so does a whole globe.
 
 **All tiles of a layer are read at one level in time.** It is the finest whose keys last at least as long as one picture covers, and whose pages the line can bring at this pace. How the layers of a picture share the line is said in [D-0161](0161-the-layers-share-the-whole-line.md). While its grids are on their way, a tile shows what is held of another level ([D-0025](0025-what-a-click-keeps-and-what-a-plan-holds.md)).
 

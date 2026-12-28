@@ -614,9 +614,16 @@
     },
     "groundLevel": {
       "limit": "The sharpness of ground on a sharper screen",
-      "proposed": "The level of the tiles counts for a picture of 720 pixels on its short side, or of half as many as the screen has there, where that is more. No layer has more than 200 tiles in a picture",
-      "atMostPixels": 720,
-      "tilesOfALayer": 200
+      "proposed": "The level of the tiles counts for a picture no more than 720 pixels high",
+      "atMostPixels": 720
+    },
+    "tilesOfLayer": {
+      "limit": "The tiles of one layer of a globe",
+      "proposed": "At most 140 where the view is flat, as many as are timed with heights, and 200 where it has all of its depth. A flat picture that is longer for its height than 1280 x 720 pixels may have as many more, up to the number with depth",
+      "flat": 140,
+      "deep": 200,
+      "widthPixels": 1280,
+      "heightPixels": 720
     },
     "fastScreen": {
       "limit": "A screen that can show more than 60 pictures a second",

@@ -15,7 +15,7 @@ In `engine/stages/surface`, `engine/shared` and `engine/draw`.
 
 - Tiles of a globe at one level, with the coarser parents kept behind them. Parent and child tiles are read in one step, so no hole shows while a tile is late. The same step mixes the two, by one share that follows from the width alone (D-0080).
 - Where each tile lies, counted from the middle of the picture. Up to level 7 the shader works out the sphere. From level 8 on the plan gives a middle, two slopes and three bends for each tile (D-0080).
-- **Perspective** (D-0090). The plan gives one number for it, which is 0 until [change 14](0014-depth-and-flights.md). A corner of a tile that lies at `[right, up, toward]`, in widths, is drawn at `[right, up] / (1 - perspective * toward)`, and that divisor is its w. So a globe is seen as far as its horizon.
+- **Perspective** (D-0090). The plan gives one number for it, and the drawing reads that. A corner of a tile that lies at `[right, up, toward]`, in widths, is drawn at `[right, up] / (1 - perspective * toward)`, and that divisor is its w. So a globe is seen as far as its horizon.
 - **The size of the screen** (D-0092). Where the view is in full perspective, colour and light are worked at the size of the screen, and the level of the tiles still counts for 720 pixels.
 - **The globe looks as a camera would see it** (R44), without ink. How far the ink goes is one number of the look, and it is 0 here.
 - The eye in the frame of the ground: the two angles are the place under the middle of the picture. The ground holds still, and the light moves with the date. The globe has the size that its body has at the date, and shows both of its looks while the body goes from one phase to the next.

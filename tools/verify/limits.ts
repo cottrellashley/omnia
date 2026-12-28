@@ -317,7 +317,15 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
     ],
     'The sharpness of ground on a sharper screen': [
       'pictures.groundLevel',
-      { 'a picture of # pixels on its short side': 'atMostPixels', 'more than # tiles': 'tilesOfALayer' },
+      { 'a picture no more than # pixels high': 'atMostPixels' },
+    ],
+    'The tiles of one layer of a globe': [
+      'pictures.tilesOfLayer',
+      {
+        'At most # where the view is flat': 'flat',
+        '# where it has all of its depth': 'deep',
+        'than # x # pixels': ['widthPixels', 'heightPixels'],
+      },
     ],
     'A screen that can show more than # pictures a second': [
       'pictures.fastScreen',
