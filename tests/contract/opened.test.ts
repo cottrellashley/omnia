@@ -103,7 +103,7 @@ test.for([
   },
 );
 
-test('a place can ride a plate or none, and lie on the ground of whatever is a ball, the root of the tree as well', () => {
+test('a place can ride a plate or none, and lie on whatever ball has a stable surface, the root of the tree as well', () => {
   const onPlace = (chosen: Id, rest: Partial<View> = { pin: { follows: 'place' } }) => ({
     ...FIRST,
     chosen,
@@ -118,11 +118,15 @@ test('a place can ride a plate or none, and lie on the ground of whatever is a b
   }
 
   const galaxy = onPlace('block:two/銀河');
-  const [bare, ball] = [filesOf('two'), [...filesOf('two'), { path: 'ball.yaml', text: ROOT_AS_BALL }]];
-  expect(faultsOnWay(galaxy, wayTo(worldIn(bare), galaxy.chosen))).toMatchObject([
-    { path: ['pin', 'follows'] },
-  ]);
-  expect(faultsOnWay(galaxy, wayTo(worldIn(ball), galaxy.chosen))).toEqual([]);
+  const faultsWith = (...added: string[]) => {
+    const world = worldIn([...filesOf('two'), ...added.map((text) => ({ path: 'ball.yaml', text }))]);
+    return faultsOnWay(galaxy, wayTo(world, galaxy.chosen));
+  };
+  expect(faultsWith(ROOT_AS_BALL)).toEqual([]);
+  const neverStable = ROOT_AS_BALL.replace('material: rock', 'material: rock, surface: not stable');
+  for (const faults of [faultsWith(), faultsWith(neverStable)]) {
+    expect(faults).toMatchObject([{ path: ['pin', 'follows'] }]);
+  }
 });
 
 const ROOT_AS_BALL = `

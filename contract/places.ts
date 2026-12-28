@@ -1,6 +1,6 @@
 import { name, number, oneForm, optional, type Reader, record, refuse } from './reading.ts';
 import type { ExactDate, Span } from './time/dates.ts';
-import { type Dating, instant, period } from './time/life.ts';
+import { type Dating, duration, instant } from './time/life.ts';
 
 /*
  * How places are measured.
@@ -94,7 +94,7 @@ export interface OwnFrame {
 export function ownFrame(dating: Dating): Reader<OwnFrame> {
   return record<OwnFrame>({
     lean: optional(lean),
-    turn: optional(record<Turn>({ period: period(dating), zero: instant(dating) })),
+    turn: optional(record<Turn>({ period: duration(dating), zero: instant(dating) })),
   });
 }
 
@@ -127,7 +127,7 @@ export function place(dating: Dating): Reader<Place> {
     orbit: record<{ orbit: Orbit }>({
       orbit: record<Orbit>({
         radius: metres,
-        period: period(dating),
+        period: duration(dating),
         zero: instant(dating),
         lean: optional(lean),
       }),

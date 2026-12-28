@@ -4,9 +4,8 @@ import type { ExactDate } from '../../contract/time/dates.ts';
 import { STILL, timeCovered } from '../../contract/time/pace.ts';
 import type { Away, View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
-import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from './about.ts';
-import { placeOnGround } from './ground.ts';
+import { comeTo, placeOnGround } from './ground.ts';
 import {
   aimOf,
   leftOver,
@@ -21,6 +20,7 @@ import {
   frameOf,
   groundAxes,
   groundOf,
+  joinOf,
   lookingFrom,
   middleOf,
   noGround,
@@ -87,8 +87,7 @@ export function slid(world: World, view: View, place: Pair): View {
 export function zoomed(world: World, view: View, to: number): View {
   const { smallest, largest } = world.release.ruler;
   const width = Math.min(Math.max(to, smallest), largest);
-  const { radius = 0 } = groundOf(world, view) ?? {};
-  const outside = limits.pictures.groundJoin.atRadii * radius;
+  const outside = joinOf(world, view);
   if (view.width < outside === width < outside) return letGo(world, { ...view, width });
   const inside = outside * (1 - 2 ** -53);
   const [before, after] = width < outside ? [outside, inside] : [inside, outside];
@@ -134,11 +133,12 @@ export function ran(world: World, view: View, picturesASecond: number, pictures:
   return covered !== 0n && inOne(next.date) === inOne(end) ? { ...next, pace: STILL } : next;
 }
 
-/** Every instant at which a thing or a ball starts, ends or changes, each of them once. */
-function instantsOf({ things, parts }: World): bigint[] {
-  const lives = [...things, ...parts].flatMap(({ life }) => [life?.start, life?.end]);
-  const phases = parts.flatMap((part) => (part.kind === 'body' ? part.phases.map(({ date }) => date) : []));
-  return [...new Set([...lives, ...phases].flatMap((date) => (date ? [inOne(date.date)] : [])))];
+/** Every instant at which a thing or a ball starts or ends, or a ball begins or ends a change, each of them once. */
+export function instantsOf({ things, parts }: World): bigint[] {
+  const lives = [...things, ...parts].flatMap(({ life }) => [life?.start.date, life?.end?.date]);
+  const phases = parts.flatMap((part) => (part.kind === 'body' ? part.phases : []));
+  const changes = phases.flatMap((phase) => [phase.date?.date, comeTo(phase)]);
+  return [...new Set([...lives, ...changes].flatMap((date) => (date ? [inOne(date)] : [])))];
 }
 
 /**

@@ -1,16 +1,27 @@
 import type { Id } from '../names.ts';
+import type { Body, Phase } from '../parts.ts';
 import type { Path } from '../reading.ts';
 import type { Terms } from '../release.ts';
 import type { Thing } from '../things.ts';
-import { compareDates } from '../time/dates.ts';
+import { addSpan, compareDates } from '../time/dates.ts';
+import type { DateWithDoubt } from '../time/given.ts';
 import type { Life } from '../time/life.ts';
 import { keepsWithin } from './lives.ts';
 import { type Faults, type Held, type Records, thingsById } from './records.ts';
 
-/** Whose ground it is that something lies on, by the place of each thing and by which of them are balls. */
+/** Whether a body has a ground at some date: in any phase in which its surface is stable. */
+export function hasGround(phases: readonly Phase[] = []): boolean {
+  return phases.some(isStable);
+}
+
+export function isStable({ surface }: Phase): boolean {
+  return surface === 'stable';
+}
+
+/** Whose ground it is that something lies on, by the place of each thing and by which of them have one of their own. */
 export function groundsOf(
   things: ReadonlyMap<Id, Pick<Thing, 'place' | 'parent'>>,
-  isBall: (id: Id) => boolean,
+  hasOwn: (id: Id) => boolean,
 ) {
   /** Whether a thing lies on the ground of another. One without a place of its own lies where its parent does. */
   function isOnGround(id: Id): boolean {
@@ -20,7 +31,7 @@ export function groundsOf(
   /** The body whose ground is meant where something lies on a thing: its own, or that of the body under it. */
   function under(id: Id): Id | undefined {
     const { place, parent } = things.get(id) ?? {};
-    if (isBall(id) && !isOnGround(id)) return id;
+    if (hasOwn(id) && !isOnGround(id)) return id;
     const isInSpace = place !== undefined && !('ground' in place);
     return isInSpace || parent === undefined ? undefined : under(parent);
   }
@@ -38,19 +49,37 @@ export function groundsIn(records: Records) {
       return value.kind === 'map on a globe' ? value.plates.map(({ name }) => `${name} of ${value.of}`) : [];
     }),
   );
-  /** From the first phase of a body on, for as long as its ball is there. */
-  function lifeOfGround(body: Id): Life | undefined {
+  /** Every stretch of time in which the ground of a body is there, in order. */
+  function livesOfGround(body: Id): readonly Life[] {
     const ball = balls.get(body);
     const life = ball?.life ?? byId.get(body)?.life;
-    const start = ball?.phases[0]?.date;
-    return life && start && compareDates(life.start.date, start.date) < 0 ? { ...life, start } : life;
+    return ball && life ? [...stretchesIn(ball, life)] : [];
   }
   return {
-    ...groundsOf(byId, (id) => balls.has(id)),
-    lifeOfGround,
+    ...groundsOf(byId, (id) => hasGround(balls.get(id)?.phases)),
+    livesOfGround,
     ballOf: (body?: Id) => balls.get(body ?? ''),
     hasPlate: (body: Id, plate: string) => plates.has(`${plate} of ${body}`),
   };
+}
+
+/**
+ * The ground of a body comes as the body starts to go over to a phase with a stable surface. It goes once the body has
+ * gone over to one without.
+ */
+function* stretchesIn({ phases }: Body, life: Life): Generator<Life> {
+  let start: DateWithDoubt | undefined;
+  for (const phase of phases) {
+    const { date = life.start, takes } = phase;
+    if (isStable(phase)) {
+      start ??= compareDates(date.date, life.start.date) < 0 ? life.start : date;
+    } else if (start) {
+      const end = takes ? { ...date, date: addSpan(date.date, takes) } : date;
+      yield { start, end: life.end && compareDates(life.end.date, end.date) < 0 ? life.end : end };
+      start = undefined;
+    }
+  }
+  if (start) yield { start, ...(life.end && { end: life.end }) };
 }
 
 /** Something on the ground of a thing, with the way to its place in the recipe and the way to its life. */
@@ -110,17 +139,19 @@ export function* onGround(records: Records): Faults {
   const { under } = groundsIn(records);
   for (const { held, on, place } of allOnGround(records)) {
     if (under(on) !== undefined) continue;
-    const said = `"${on}" has no ground. Name a thing that has a part of the kind "body", or give it one.`;
+    const said = `"${on}" has no ground. Name a thing that has a part of the kind "body" with a stable surface, or give it one.`;
     yield held.wrong(place, said);
   }
 }
 
 /** What is on the ground is there only while that ground is. */
 export function* withGround(records: Records, terms: Terms): Faults {
-  const { under, lifeOfGround } = groundsIn(records);
+  const { under, livesOfGround } = groundsIn(records);
   for (const { held, on, life, lasts } of allOnGround(records)) {
-    const body = under(on);
-    if (body) yield* keepsWithin(lifeOfGround(body), 'the ground under it', held, lasts, life, terms);
+    const lives = livesOfGround(under(on) ?? '');
+    // Where the ground comes and goes, the one that counts is the one that came last before this did.
+    const ground = lives.findLast(({ start }) => compareDates(start.date, life.start.date) <= 0) ?? lives[0];
+    yield* keepsWithin(ground, 'the ground under it', held, lasts, life, terms);
   }
 }
 

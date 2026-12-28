@@ -1,7 +1,7 @@
 # D-0010: The drawing paths, the crossings in scale and in time, and who owns a pixel
 
 - Date: 28 December 2026
-- Status: accepted as the count to plan by. The tables are corrected as each part is built
+- Status: accepted as the count to plan by. The tables are corrected as each part is built. [D-0048](0048-how-a-ball-changes-with-time.md) adds a fifth sort of crossing in time
 - Decided by: the designer
 - Raised by: review, blocking fix 6 (Fable max A3; both other reviewers in part)
 

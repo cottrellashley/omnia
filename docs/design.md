@@ -6,7 +6,7 @@ Omnia needs a map engine for space, scale and time, and not a general 3D engine.
 
 The engine knows kinds of thing and never particular things, so anything can be added, changed or taken out as content. It tells the page what it is showing, and takes every command as an action. A Spotlight, lenses and stories can then be built on top of it, and none of them is part of it.
 
-Its true size is four stages, about fifteen drawing paths, ten sorts of crossing in scale and four in time. The tables in this page list them.
+Its true size is four stages, about fifteen drawing paths, ten sorts of crossing in scale and five in time. The tables in this page list them.
 
 This page is the authority for how the engine is built. [requirements.md](requirements.md) outranks it. [plan.md](plan.md), [gates.md](gates.md) and [limits.md](limits.md) follow it, and [decisions/](decisions/README.md) records each change to it. The words it uses are in [glossary.md](glossary.md).
 
@@ -101,8 +101,8 @@ Each centre's recipe says whether its frame turns, about which axis and how fast
 Six rules join the frames.
 
 1. **One frame is in front.** Which one follows from what is chosen, the date and the width, and from nothing of the window. Its pair of angles sets the eye.
-2. **Crossing a join converts.** The pair of the frame that comes in front is set from the eye as it stands, so the picture does not jump. That is so where the width passes the stated width of a crossing, and where the date gives a chosen body its ground, takes it away, or puts the ground of another body in its place. Between the stars and the ground the conversion depends on the date. Something on the ground is seen from straight above its own place, so there the eye cannot stay as it stands. Where such a thing is chosen, or stands in, the date converts nothing, and both pairs wait for the way back ([D-0044](decisions/0044-where-two-rules-of-a-view-meet.md)). Where a view gives no pair for the ground in front, the one that follows from the stars is written down before the date moves.
-3. **The join between the stars and the ground lies at a width of 45 radii of the body.** Its disc is then 32 pixels across in a picture 720 pixels high. That number is a proposal. Inside that width the ground holds still. At that width and outside it, the stars hold still and the body turns.
+2. **Crossing a join converts.** The pair of the frame that comes in front is set from the eye as it stands, so the picture does not jump. That is so where the width passes the stated width of a crossing, and where the date gives a chosen body its ground, takes it away, or puts the ground of another body in its place. Between the stars and the ground the conversion depends on the date. Something on the ground is seen from straight above its own place, so there the eye cannot stay as it stands. Where such a thing is chosen, or stands in, the date converts nothing, and both pairs wait for the way back ([D-0044](decisions/0044-where-two-rules-of-a-view-meet.md)). As its ground comes or goes, the eye goes over to it, or back, in the time that the body takes for the change ([D-0048](decisions/0048-how-a-ball-changes-with-time.md)). Where a view gives no pair for the ground in front, the one that follows from the stars is written down before the date moves.
+3. **The join between the stars and the ground lies at a width of 45 radii of the body.** Its disc is then 32 pixels across in a picture 720 pixels high. That number is a proposal. Inside that width the ground holds still. At that width and outside it, the stars hold still and the body turns. While a body goes from one phase to the next, the smaller of its two joins counts. Where something on the ground is chosen, it is the larger one.
 4. **A return without a zoom restores.** Coming out of a sample returns to the place that was kept. A chosen thing that exists again, after the date left its life, is seen from the same side as before. So another date and back gives the same picture.
 5. **A locked angle is freed by the width alone.** The tilt turns between two stated widths. The free turn of a sample counts for nothing at the join and for everything one stated step inside. Going out retraces coming in.
 6. **Up turns on the way in.** While the chosen thing is only a mark in the picture of what lies round it, up is that of what lies round it, so a click turns nothing. On the way in, up turns to that of the chosen thing, or of what stands in for it, by the width alone and together with the middle. It turns the shorter way round, and a drag never changes over which way that is. Where 45 radii of the ball are more than the distance to what lies round it, up turns between 4 times and 1 times those. So it is done before the ground comes in front (assumed: question 26).
@@ -183,7 +183,7 @@ A stage is a small program that draws one kind of centre. Four are planned, and 
 
 Every stage fills the same picture: which thing is under each pixel, where on the thing that pixel lies, how far away it is, which way it faces, what it is made of and what light it gives. Gas, glass and points of light add what they give and what they let through, in order of depth. Light, tone and the inked look are then worked once, the same for all four. That shared half is what makes a galaxy and a street look like parts of one world.
 
-A body gets a surface of tiles only once it has a stable one. In the hours after a collision it is drawn from its prepared happening, on the System stage. A star and a gas giant have no ground. Their far levels can still be maps on a globe, where a source gives them, and they have no near levels: below the last map, the recipe says what fills the widths down to a first sample of gas or plasma. A black hole has no surface at all. It is drawn by the System stage as a body with a look of its own, and it bends the light of what lies behind it, which gets limits of its own before milestone 3.
+A body gets a surface of tiles only once it has a stable one. Each phase in its recipe says whether that is so. In the hours after a collision it is drawn from its prepared happening, on the System stage. A star and a gas giant have no ground to stand on, and count as stable once they have settled. Their far levels can still be maps on a globe, where a source gives them, and they have no near levels: below the last map, the recipe says what fills the widths down to a first sample of gas or plasma. A black hole has no surface at all. It is drawn by the System stage as a body with a look of its own, and it bends the light of what lies behind it, which gets limits of its own before milestone 3.
 
 Lamps are data. Which bodies light a place, and from where, is read from the block. Nothing in the engine assumes one Sun.
 
@@ -308,12 +308,13 @@ Six more rules keep a crossing cheap and whole.
 | 9 | Specimen into the diagrams at the bottom | |
 | 10 | Deep space or System straight into a Specimen | Where nothing is chosen and the zoom enters gas |
 
-### Four sorts of crossing in time
+### Five sorts of crossing in time
 
 | Crossing | Rule |
 |---|---|
 | A thing is born or ends while it is chosen | Far out, its mark appears or goes at the exact tick. Close in, the view shows what it came from or what lies round it, with the thing marked as not there yet or as gone. The width and the date do not move, and the angles are kept for its return |
-| A happening hands over to a stable form: a collision to a surface, a cloud to a system | An overlap in time, as in scale. The cook prepares both for a stretch of dates, and `tools/prove` draws both and compares them. A body keeps its prepared form until the globe matches it |
+| A body goes from one phase to the next | Its size, its light and its look go over at one speed, in the time that its recipe gives. What it is made of changes at the date ([D-0048](decisions/0048-how-a-ball-changes-with-time.md)) |
+| A happening hands over to a stable form: a collision to a surface, a cloud to a system | An overlap in time, as in scale. The cook prepares both for a stretch of dates, and `tools/prove` draws both and compares them. A body keeps its prepared form until the globe matches it. For a ball the stretch is the time that it takes to come to its phase, and its ground is there for all of it |
 | Things merge or split | The chosen thing stays chosen. The recipe says what it became, and from its end on the view shows that in its place. With no answer, the view stays where the thing was, and shows what lies round it (assumed: question 11). [D-0040](decisions/0040-what-is-in-front-and-what-stands-in.md) gives the order |
 | The substance under the pin changes with the date | An exact cut, with the specimen marked as changed. Tested one tick before, on and after |
 
@@ -363,7 +364,7 @@ The engine starts with ten kinds. A kind is how the engine draws, and it is what
 | Map on a globe | Pictures or outlines with dates: land, ice, plates, borders. And how each layer changes: it moves, it grows, or it jumps | Cuts tiles and levels. Carries land on its plates, grows ice, and switches a border at its date |
 | Ground | Heights and cover | Tiles, relief and shadows, and typical ground where nothing finer is known |
 | Prop | A model of one kind of thing, and what may vary in it | Prepares it for the fixed angle, places it, grows it in, lights it and inks it |
-| Body | A ball, or another solid shape, and its phases: rock, gas, a star, a black hole | Turns it, lights it, gives it air, and draws its mark when it is far away |
+| Body | A ball, or another solid shape, and its phases: rock, gas, a star, a black hole. How long it takes to come to each, and whether its surface is then stable | Turns it, lights it, gives it air, and draws its mark when it is far away |
 | Swarm | Many points with tracks: stars, galaxies, rubble, people | Draws a million as one, and thins them by rank |
 | Cloud | Gas, dust, plasma or air, as bricks with dates | Walks rays through it with a cap on the steps, and joins it with what is solid |
 | Lines | Orbits, borders, routes, with dates along their length where they grow. A ribbon gives its width in metres | Keeps a line's width on the screen, and a ribbon's width on the ground |

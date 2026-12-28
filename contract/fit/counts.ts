@@ -2,17 +2,18 @@ import { withCommas } from '../checked.ts';
 import type { MapLayer } from '../parts.ts';
 import type { Terms } from '../release.ts';
 import { finestPixel } from '../tiles.ts';
-import { compareDates } from '../time/dates.ts';
+import { addSpan, compareDates, type Span } from '../time/dates.ts';
 import type { DateWithDoubt } from '../time/given.ts';
 import type { Life } from '../time/life.ts';
-import { groundsIn } from './ground.ts';
+import { groundsIn, isStable } from './ground.ts';
 import type { Faults, Held, Records } from './records.ts';
 
 /* Whatever a recipe gives counts for something. What counts for nothing is refused, and not passed over in silence. */
 
-/** An entry of a list in order of date. It takes over from the one before it. */
+/** An entry of a list in order of date. It takes over from the one before it, at its date or over some time from then on. */
 interface Entry {
   readonly date?: DateWithDoubt;
+  readonly takes?: Span;
 }
 
 /** A life, with what a message calls that which lives it. */
@@ -34,8 +35,9 @@ function* everyOne(
   { calendar }: Terms,
 ): Faults {
   for (const at of entries.keys()) {
-    const [from, next] = [countsFrom(at), entries[at + 1]?.date];
-    if (next && compareDates(next.date, start.date) <= 0) {
+    const [from, next] = [countsFrom(at), entries[at + 1]];
+    const until = next?.date && (next.takes ? addSpan(next.date.date, next.takes) : next.date.date);
+    if (until && compareDates(until, start.date) <= 0) {
       const said = `This counts for nothing: ${called} starts on ${calendar.inWords(start.date)}, and by then the next one has taken over. Correct the dates, or take this out.`;
       yield held.wrong([...path, at], said);
     } else if (from && end && compareDates(from.date, end.date) >= 0) {
@@ -79,13 +81,13 @@ function keysCount({ change, keys }: MapLayer): (at: number) => DateWithDoubt | 
 
 /** Every turn of a plate is part of how it moves while the ground is there. Before its first turn a plate rests. */
 export function* turnsCount(records: Records, terms: Terms): Faults {
-  const { under, lifeOfGround } = groundsIn(records);
+  const { under, livesOfGround } = groundsIn(records);
   for (const held of records.parts) {
     if (held.value.kind !== 'map on a globe') continue;
-    const body = under(held.value.of);
-    const life = body === undefined ? undefined : lifeOfGround(body);
-    if (!life) continue;
-    const lived = { life, called: 'the ground under it' };
+    const lives = livesOfGround(under(held.value.of) ?? '');
+    const [first, last] = [lives[0], lives.at(-1)];
+    if (!first) continue;
+    const lived = { life: { ...last, start: first.start }, called: 'the ground under it' };
     for (const [at, { turns }] of held.value.plates.entries()) {
       const before = (at: number) => turns[at - 1]?.date;
       yield* everyOne(held, ['plates', at, 'turns'], turns, before, lived, terms);
@@ -106,7 +108,7 @@ export function* detailsCount(records: Records): Faults {
     if (held.value.kind !== 'map on a globe') continue;
     const ball = ballOf(under(held.value.of));
     if (!ball) continue;
-    const radius = Math.max(...ball.phases.map((phase) => phase.radius));
+    const radius = Math.max(...ball.phases.filter(isStable).map((phase) => phase.radius));
     const [finest, across] = [finestPixel(radius), 2 * radius];
     if (held.value.detail < finest) {
       const said = `The ground here is cut no finer than ${roundedUp(finest)} metres. Give the size of the smallest thing that the map shows, and no less than that.`;

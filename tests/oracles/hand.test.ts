@@ -6,7 +6,7 @@ import { ALONG_Y, expectOver, HAND, midnight, near, viewOf } from './by-hand.ts'
 import { draggedBy, type Hand } from './hand.ts';
 import { clicked, dated, zoomed } from './moves.ts';
 import { pictureOf, seenAt } from './picture.ts';
-import { frameOf, groundOf, middleOf } from './pin.ts';
+import { frameOf, groundAxes, groundOf, middleOf, sideFrom } from './pin.ts';
 import { exactly, precise, toNumber } from './precise.ts';
 import { add, scaled } from './vectors.ts';
 import { expectSame, isSeen, randomClicks, randomViews } from './walks.ts';
@@ -121,14 +121,14 @@ describe.for(WORLDS)('tiny world %s', (name) => {
     for (const view of views) {
       const toward = turn();
       const hand: Hand = [1e-6 * Math.cos(toward), 1e-6 * Math.sin(toward)];
-      const { radius = 0 } = groundOf(world, view) ?? {};
+      const { body = '', radius = 0 } = groundOf(world, view) ?? {};
       const isGround = frameOf(world, view) === 'ground';
       const [before, after] = [
         pictureOf(world, view),
         pictureOf(world, draggedBy(world, view, hand, WINDOW)),
       ];
       // The front of the globe, or of a ball round the middle of the picture that is half as large as the picture.
-      const middle = isGround ? middleOf(world, groundOf(world, view)?.body ?? '', view.date) : before.middle;
+      const middle = isGround ? middleOf(world, body, view.date) : before.middle;
       const far = isGround ? radius : view.width / Math.PI;
       const front = add(middle, scaled(before.eye[2], precise(exactly(far))));
       const [from, to] = [seenAt(before, view.width, front), seenAt(after, view.width, front)];
@@ -136,7 +136,10 @@ describe.for(WORLDS)('tiny world %s', (name) => {
       const along = gone[0] * Math.cos(toward) + gone[1] * Math.sin(toward);
       const aside = gone[1] * Math.cos(toward) - gone[0] * Math.sin(toward);
       expect(along).toBeGreaterThan(0);
-      if (!isGround || view.width > Math.PI * radius) continue;
+      if (!isGround) continue;
+      // Further out than this, or as close to a pole, the globe would turn faster than it may.
+      const [, { cosine }] = sideFrom(groundAxes(world, body, view.date), before.eye);
+      if (view.width > Math.PI * radius * toNumber(cosine)) continue;
       expect([along, aside]).toEqual([expect.closeTo(1, 4), expect.closeTo(0, 4)]);
     }
   });
