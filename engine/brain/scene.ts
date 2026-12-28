@@ -10,13 +10,16 @@ import { type Stand, standOf } from './stand.ts';
 import { type Asked, staysAsked } from './standing.ts';
 import { ballsCloseBy, ballsWithLooks } from './things.ts';
 import { type Under, underMiddle } from './under.ts';
-import { type Along, waysThrough } from './ways.ts';
+import { type Along, waysThrough, waysUnder } from './ways.ts';
 import { GROUND_JOIN, sizeOf } from './widths.ts';
 
 /** What lies in a picture, before it is said how any of it is drawn. */
 export interface Scene {
   readonly stand: Stand;
+  /** The ways to what the picture is about, and to what was chosen before. */
   readonly ways: readonly [Along, ...Along[]];
+  /** The ways to the places on the ground that have the middle of the picture in them. */
+  readonly places: readonly Along[];
   readonly here: readonly Here[];
   /** Those that give light, from much further away too. */
   readonly shining: readonly Here[];
@@ -42,7 +45,8 @@ export function sceneOf(known: Known, view: View, window: Window): Scene | undef
   if (!found) return undefined;
   const stand = atItsHour(found);
   const ways = waysThrough(known, view, stand);
-  const { things: here, lamps: shining, pages } = roundOf(known, ways, view);
+  const places = waysUnder(known, ways, view.date);
+  const { things: here, lamps: shining, pages } = roundOf(known, [...ways, ...places], view);
   const closest = ways.map((along) => closestOn(along, here));
   const halves = halvesOf(window);
   const balls = ballsCloseBy(here, stand, view.date, halves);
@@ -50,7 +54,7 @@ export function sceneOf(known: Known, view: View, window: Window): Scene | undef
   const looks = looksAsked(known, ballsWithLooks(here, stand, halves), view);
   const standing = once(() => staysAsked(known, view, window, balls));
   const under = once(() => underMiddle(known, view.date, grounds, standing));
-  return { stand, ways, here, shining, pages, closest, balls, grounds, looks, standing, under };
+  return { stand, ways, places, here, shining, pages, closest, balls, grounds, looks, standing, under };
 }
 
 /** Works something out when it is first asked for, and then never again. */

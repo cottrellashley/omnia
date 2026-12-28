@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest';
 import { shareOfWidth, stepAt, widthAtShare } from '../../apps/omnia/ruler.ts';
+import { goalOf } from '../../apps/omnia/steps.ts';
+import type { Around } from '../../engine/act/notices.ts';
 
 /* The ruler of sizes: where a width stands on it, and which step on the way to a thing a width belongs to. */
 
@@ -41,4 +43,14 @@ test('a width belongs to the step that shows as wide a stretch, or nearly', () =
   ]);
   expect(stepAt(around, 1e-20)?.name).toBe('The Earth');
   expect(stepAt([], 1)).toBeUndefined();
+});
+
+test('a town on the other side of the globe is no step of the picture, and a click flies to the town itself', () => {
+  const globe: Around = { thing: 'block:made/earth', name: 'The Earth', width: 2.2e7 };
+  const town: Around = { thing: 'block:made/town', name: 'The town', width: 2.3e4 };
+  expect(stepAt([globe, town], 2e4)?.name).toBe('The town');
+  expect(goalOf(town)).toEqual({ width: 2.3e4 });
+  const elsewhere: Around = { ...town, isElsewhere: true };
+  expect(stepAt([globe, elsewhere], 2e4)?.name).toBe('The Earth');
+  expect(goalOf(elsewhere)).toEqual({ to: 'block:made/town' });
 });

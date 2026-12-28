@@ -20,7 +20,7 @@ import {
   lineOfSight,
   metUnder,
   type UnderMiddle,
-} from '../oracles/under.ts';
+} from '../oracles/under-middle.ts';
 import { randomWholes } from '../random.ts';
 import { type TinyWorld, tinyWorld, worldOfMatter } from '../worlds/worlds.ts';
 import { knownFrom } from './cooked.ts';

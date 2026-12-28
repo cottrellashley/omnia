@@ -24,13 +24,16 @@ export function unitsOf(calendar: Calendar): readonly (readonly [unit: string, l
     ['hour', 3600n * second],
     ['minute', 60n * second],
     ['second', second],
+    ['millisecond', second / 1000n],
+    ['microsecond', second / 1_000_000n],
+    ['nanosecond', 1n],
   ];
 }
 
 /** So many years a second are offered beside one of each unit. */
 const YEARS = [10, 100, 1000, 10_000, 100_000, 1_000_000, 10_000_000, 100_000_000];
 
-/** The paces that the page offers, from the fastest one back to the fastest one on. */
+/** The paces that the page offers, from the fastest one back to the fastest one on. A nanosecond is the shortest there is. */
 export function pacesOf(calendar: Calendar): readonly Pace[] {
   const units = unitsOf(calendar).map(([, length]) => spanOf(length));
   const on = [...units.reverse(), ...YEARS.map((count) => yearsOf(calendar, count))];
@@ -45,19 +48,28 @@ export function isBackward(pace: Pace | ByFlow): boolean {
 /**
  * The next pace that the page offers, faster or slower than the one that stands, and the same way. Nothing, where there
  * is none. While time stands still, `last` says which way it ran before.
+ *
+ * `since` is how long it is since the first instant. Only in the first day does anything happen in less than a second. So
+ * later on the steps shorter than that are passed over, because there they would look like none.
  */
 export function stepped(
-  paces: readonly Pace[],
+  all: readonly Pace[],
   pace: Pace,
   to: 'faster' | 'slower',
-  last: Pace | ByFlow,
+  { last, since }: { readonly last: Pace | ByFlow; readonly since: Span },
 ): Pace | undefined {
+  const paces = since.days < 1 ? all : all.filter((other) => !isShort(other));
   const isStill = compareSpans(pace, STILL) === 0;
   if (isStill && to === 'slower') return undefined;
   const isBack = isBackward(isStill ? last : pace);
   return isBack === (to === 'faster')
     ? paces.findLast((other) => compareSpans(other, pace) < 0)
     : paces.find((other) => compareSpans(other, pace) > 0);
+}
+
+function isShort(pace: Pace): boolean {
+  const covered = toNanoseconds(pace);
+  return covered !== 0n && covered < NANOSECONDS_A_SECOND && covered > -NANOSECONDS_A_SECOND;
 }
 
 function yearsOf(calendar: Calendar, count: number): Span {

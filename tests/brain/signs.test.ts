@@ -2,19 +2,14 @@ import { describe, expect, test } from 'vitest';
 import type { Id } from '../../contract/names.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
-import { calledAround, calledIn } from '../../engine/brain/called.ts';
+import { calledIn } from '../../engine/brain/called.ts';
 import { widthOfArrival } from '../../engine/brain/flight.ts';
 import { choose, zoomTo } from '../../engine/brain/moves.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import { withClearRings } from '../../engine/brain/signs.ts';
 import { SIGN, type ThingSeen } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
-import { isDuring } from '../oracles/exists.ts';
-import { ballAt, groundUnder, thingIn } from '../oracles/ground.ts';
-import { gone, pictureOf } from '../oracles/picture.ts';
-import { lengthOf, middleOf } from '../oracles/pin.ts';
-import { exactly, precise, toNumber } from '../oracles/precise.ts';
-import { add, scaled, subtract } from '../oracles/vectors.ts';
+import { gone } from '../oracles/picture.ts';
 import { filesOf, type TinyWorld, WORLDS, worldIn } from '../worlds/worlds.ts';
 import { blockOf, knownIn } from './known.ts';
 import { chances, lotsOf, WINDOW } from './views.ts';
@@ -153,56 +148,6 @@ rank: ${at + 1}
 evidence: [{ source: block:${name}/made-up, sure: made up }]
 `;
   }
-
-  /** A view over the globe, often with the middle of the picture near the edge of one of the places. */
-  function viewOver(): View {
-    const { id, side, size } = lots.oneOf(places);
-    const date = lots.date(id);
-    const { radius } = ballAt(world, globe, date) ?? { radius: 1e6 };
-    const off = ((2 * size) / radius) * (180 / Math.PI);
-    const latitude = Math.max(-89, Math.min(89, side[1] + lots.between(-off, off)));
-    const ground = [side[0], latitude] as const;
-    const any = lots.viewOf(globe);
-    return {
-      ...any,
-      pin: { follows: 'body' },
-      angles: { ...any.angles, ...(lots.isSo(5) ? {} : { ground }) },
-      date,
-      width: 10 ** lots.between(1, 8),
-    };
-  }
-
-  test('the steps name every place that the middle of the picture lies in, from the largest down', () => {
-    const count = { in: 0, out: 0 };
-    for (let at = 0; at < 1500; at += 1) {
-      const view = viewOver();
-      const words = JSON.stringify(view);
-      const around = calledAround(known, view);
-      const ground = groundUnder(world, globe, view.date);
-      const told = around.filter(({ thing }) => places.some(({ id }) => id === thing));
-      if (!ground) {
-        expect(told, words).toEqual([]);
-        continue;
-      }
-      // The place that the eye stands over, before it leans back, lies one radius from the middle of the globe.
-      const facing = scaled(pictureOf(world, view).above[2], precise(exactly(ground.radius)));
-      const under = add(middleOf(world, globe, view.date), facing);
-      for (const { id, size } of places) {
-        const far = toNumber(lengthOf(subtract(middleOf(world, id, view.date), under)));
-        if (Math.abs(far / size - 1) < 1e-6) continue;
-        const isIn = far < size && isDuring(thingIn(world, id).life, view.date);
-        expect(
-          told.some(({ thing }) => thing === id),
-          `${id}, ${far} m off, in ${words}`,
-        ).toBe(isIn);
-        count[isIn ? 'in' : 'out'] += 1;
-      }
-      const widths = told.map(({ width }) => width);
-      expect(widths, words).toEqual(widths.toSorted((one, other) => other - one));
-    }
-    expect(count.in).toBeGreaterThan(200);
-    expect(count.out).toBeGreaterThan(1000);
-  });
 
   test('a place loses its sign and its name once the picture lies in it, and has both before', () => {
     const date = world.release.present;

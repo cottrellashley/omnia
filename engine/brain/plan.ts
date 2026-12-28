@@ -58,10 +58,10 @@ function needsOfLooks(known: Known, pages: readonly PageName[]): readonly Need[]
 
 /** The pages that say what is there and are not held, first things first. */
 function needsOfThings({ missing }: PagesOfThings, scene: Scene | undefined): readonly Need[] {
-  const { ways = [], pages = [], closest = [] } = scene ?? {};
+  const { ways = [], places = [], pages = [], closest = [] } = scene ?? {};
   return [
     ...missing.map((directory) => ({ directory })),
-    ...ways.flatMap((along, at) => needsOn(along, pages, closest[at])),
+    ...[...ways, ...places].flatMap((along, at) => needsOn(along, pages, closest[at])),
   ];
 }
 
