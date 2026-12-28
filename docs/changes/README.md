@@ -1,0 +1,41 @@
+# The changes
+
+A change is one small piece of work that leaves the one command green. This folder holds a page for each of the first thirteen. Changes 1 to 7 are milestone 0, and changes 8 to 13 are part 1a of milestone 1. [../status.md](../status.md) says which is next.
+
+| No. | Change | Milestone | Needs the owner |
+|---|---|---|---|
+| [0001](0001-repository-and-checks.md) | The repository and its checks | 0 | No |
+| [0002](0002-exact-time.md) | Exact time | 0 | No |
+| [0003](0003-contract-and-oracles.md) | The contract at version 0, the oracles, and two tiny worlds | 0 | No |
+| [0004](0004-chip-layer.md) | The chip layer in its worker | 0 | No |
+| [0005](0005-the-rig.md) | The rig and its ten trials | 0 | To switch on the link, and to run it |
+| [0006](0006-the-look-moving.md) | The look, on paper and moving | 0 | Yes: to run both laptops and to judge the look |
+| [0007](0007-photographs.md) | The photographs | 0 | No |
+| [0008](0008-the-cook.md) | The cook, the directory and the proof of cover | 1a | No |
+| [0009](0009-the-brain.md) | The brain | 1a | No |
+| [0010](0010-the-loader.md) | The loader and its faults | 1a | No |
+| [0011](0011-actions-and-page.md) | The actions, the first notices and a plain page | 1a | No |
+| [0012](0012-surface-far.md) | The Surface stage at its far levels | 1a | No |
+| [0013](0013-system-and-first-crossings.md) | The System stage and the first crossings | 1a | Yes: to run both laptops |
+
+## How a change is done
+
+1. Read the page of the change, and the sections of the design it names.
+2. Read [../open-questions.md](../open-questions.md). If the change rests on an answer marked "ask before" this change, ask the owner first.
+3. Work on a branch named `change/NNNN-short-name`.
+4. Write the tests with the code. A decision is tested against its oracle, or against properties that must always hold.
+5. If the change alters the contract, a limit or a pass mark, write a decision note and update the documents in the same change.
+6. Run the one command. It must be green.
+7. Open a pull request. Its text says what the change proves, which gates it moves, which photographs it altered and why, and what is left for the owner.
+8. Update [../status.md](../status.md) in the same pull request.
+
+## When a change is done
+
+- Every item under "Done when" on its page holds, or the pull request says plainly which does not and why.
+- The one command is green on a clean copy of the repository.
+- No number is claimed as measured unless a file in `docs/measurements` holds it.
+- Nothing was built that the page lists under "Do not".
+
+## After change 13
+
+The agent that finishes change 13 writes the pages for part 1b, from [../plan.md](../plan.md) and what was learned, before starting it. Each later part is planned the same way: its changes are written down when the part before it ends, and not earlier.

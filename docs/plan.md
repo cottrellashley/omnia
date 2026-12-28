@@ -1,0 +1,339 @@
+# Omnia engine: the build plan
+
+Revised on 28 December 2026, after three independent reviews. Nothing in it is built, and every limit in it is a proposal until a laptop has measured it. It sets an order and the test that ends each step, and gives no dates.
+
+Build one thin thread through the whole engine first, then make one stage rich at a time. From the first day, every asset enters through the recipes that a stranger will later use, and every decision is tested without a graphics chip. Speed is claimed only from real laptops, and the look is tried in motion before any limit is set.
+
+This plan follows [design.md](design.md). The pass marks are in [gates.md](gates.md), the limits in [limits.md](limits.md), the next pieces of work in [changes/](changes/README.md), and where the build stands in [status.md](status.md).
+
+## What the engine is for
+
+The engine exists so that everyone after it can forget the mechanics and think only about data and assets. Seven goals say what that means, and each has a test that decides whether it is met.
+
+| Goal | What it asks of the engine | The test |
+|---|---|---|
+| It just works for whoever makes an asset | They describe a subject they know, through a template, or fill in a part of one of ten kinds. Levels, tiles, loading, light, the look and the crossings are not theirs to think about | A stranger adds one subject from each template and one bare part of each kind. Nothing under `engine/` changes |
+| Time and scale are always smooth | Input never waits. There is always something true to draw. Detail gives way, and smoothness does not. When time races, a thing shows a look made for speed, and nothing flashes | Journeys with faults switched on show no empty, frozen or cut picture, inside the limits on the measure laptops |
+| Any scale, at any date | The whole ruler is open at every date, and any date opens directly. Where nothing is known, typical ground is shown and marked | The cook's check of date and scale passes. 10,000 random views agree with the oracle |
+| One universe | One date, one look, and crossings that match in scale and in time | Equal plans by three routes to one view. Both sides of every sort of crossing are compared |
+| All of human knowledge can join | Data from strangers meets by place and time, each with its source and its rights | Two unrelated sets, added by recipe, appear together and keep their sources |
+| Things can be built on top | The engine tells what it shows, and takes every command as an action. A Spotlight, lenses and stories need nothing else, and are not part of the engine | One of each is built in the site, and nothing in the engine changes |
+| Nothing is special to the engine | The engine knows kinds and never particular things. Any thing or happening can be added, changed or taken out as content | No id from the block and no number of our world is in the code. A second, made-up world runs unchanged. Adding a happening rebuilds exactly the pages that the cook predicts |
+
+Three constraints are fixed and the plan relies on them. A person only zooms, turns two angles and moves the date. The ground is always seen at one fixed tilt. Only certain things can be chosen.
+
+## What smooth means, in numbers
+
+Smooth is a measured property. [limits.md](limits.md) holds every limit, how each is measured, and a column for each measure laptop. None is measured yet. The headline limits are these, for four 20-minute journeys at 60 pictures a second.
+
+| Measure | Proposed limit |
+|---|---|
+| Pictures that arrive on time | At least 99% |
+| Time from one picture to the next | 20 ms or less, for 99% of pictures |
+| The longest gap between two pictures | None above 33.4 ms that the rig attributes to the engine. Every gap is reported |
+| From an input to a change the person can see | 50 ms or less, for 95% of inputs |
+| Work on the chip for one picture, at 1280 x 720 | 13.5 ms or less, for 95% of pictures |
+| Held on the chip, and in the page | 512 MiB, and 256 MiB |
+| First useful picture on a 15 Mbit/s line | 3 s, within 1.5 MB |
+| Bytes a second while travelling, on a 30 Mbit/s line | 2.4 MB |
+
+When load rises, detail away from the chosen thing gives way first, then the number of pixels inside the picture, and then a named mode at 30 pictures a second (assumed: question 7). The date, the chosen thing and the answer to input never give way. A laptop that cannot hold the limits gets a named lower quality that it can hold, reported as a result of its own.
+
+## The milestones
+
+Milestone 0 builds what will tell us whether the engine is right, fast and beautiful. Milestone 1 builds every part plainly and proves the joins, in three parts. Each milestone after it makes one part rich.
+
+| Milestone | What is built | It ends when |
+|---|---|---|
+| 0. The instruments | The repository and its checks, exact time, the contract at version 0, the oracles, the chip layer, the rig and its trials, the look tried in motion, the photographs | Both laptops have reported. The owner has approved the stills and the two films. The limits file is written from the numbers |
+| 1a. One join | A mark in a system that grows into a globe, at two dates, in two tiny worlds | Equal plans by three routes. The parent stands alone. One crossing in scale and one in time pass their marks |
+| 1b. Down | The turn to the fixed tilt, one inked tile of a town, typical ground, water, one stone to the last diagram | Every doubling has a picture, going in and coming out. The strokes hold still |
+| 1c. Time, and the rest | Lives that come and go, the looks for speed, Deep space, the notices and actions in full, the bench | The five exits listed under milestone 1, and the contract frozen at version 1 |
+| 2. The Earth from orbit | The far levels of the Surface stage, the line of time, lenses, and one of each thing on top | Any date since the birth of the Earth opens directly and runs smoothly |
+| 3. Up and out | The System and Deep space stages, and two happenings made to the full standard | A person goes out to the whole ruler and back, at any date, and no crossing fails its mark |
+| 4. Down to a street | The near levels, and one town through its years | The town is watched as it grows, within the room, on both laptops |
+| 5. Everywhere | The library of specimens, and typical ground for every kind of cover | The check of "always" passes for the whole block |
+| 6. Open to all | The guide, the templates and the bench, for strangers | A stranger adds one subject from each template and one bare part of each kind |
+
+A part does not claim its exit before its numbers are in from both laptops. Work that needs no laptop may go on while a run is awaited. Nothing in milestones 2 to 6 starts before milestone 1 has ended.
+
+The first honest dates come at the end of part 1a, when one of every part has been built once.
+
+## Four rules for building it well
+
+1. **Every decision runs without a graphics chip.** What is chosen, where the pin is, which frame is in front, which level and which tiles, how far a crossing has gone, what is let into memory: all of it is plain functions in the brain. Each is tested against a slow and obviously right version of itself, or, where no such version exists, against properties that must always hold. The chip side only carries out a plan. The agents who build the engine have no graphics chip, so this is also what lets them prove their own work.
+2. **Every asset comes in by the front door.** The tiny worlds are made only from recipes, through the cook, and no id from the block appears in the code. A second, made-up world is cooked and tested beside the first from the first cooked page, so that the engine cannot lean on either. Whatever is awkward for the builders will be impossible for a stranger.
+3. **Every claim of speed comes from the rig.** A page plays scripted journeys on real laptops and writes the numbers into the repository. The limits live in one file, which the brain and the rig both read.
+4. **The shared words are few, and change by a written decision.** The contract is at version 0 while the thread is built, and changes by a short note. Version 1 is frozen at the end of milestone 1. From then on a change arrives with its reason, its tests, and what it does to recipes that already exist.
+
+## The repository
+
+The repository gets one folder for each part of the design, and a test keeps the lines between them. Decision note [D-0007](decisions/0007-folders-and-threads.md) gives the reasons.
+
+| Folder | Holds | May use |
+|---|---|---|
+| `contract/` | The shared words: the release, the view, exact time, things, happenings, parts, effects, descent, a journey, the directory and the header of a page, evidence. Checks that answer in plain words | Nothing |
+| `kit/` | `shaders`: parts of shaders. `looks`: the standard looks that recipes name. `templates`: what turns a subject into parts | `contract` |
+| `cook/` | From recipes and sources to pages: check, expand templates, cut, reduce, join, name, prove cover | `contract`, `kit` |
+| `engine/act` | The commands, the questions and the notices. The only door for a page | `contract` |
+| `engine/plan` | The plan of a picture: the format between the brain and the chip side | `contract` |
+| `engine/brain` | From a view to a plan | `contract`, `engine/plan` |
+| `engine/gpu` | A thin layer on WebGPU: the device, pools, passes and their timers | Nothing of ours |
+| `engine/load` | Fetch, check, unpack, the fixed room, whole swaps | `contract`, `engine/gpu`, `engine/plan` |
+| `engine/stages` | Deep space, System, Surface, Specimen | `contract`, `kit`, `engine/gpu`, `engine/plan` |
+| `engine/shared` | Light, clear things in order, the look, tone | `contract`, `kit`, `engine/gpu`, `engine/plan` |
+| `engine/draw` | Carries a plan out: a plan goes in, a picture comes out | `engine/gpu`, `engine/stages`, `engine/shared`, `engine/plan` |
+| `engine/run` | The loop, the clock and the wiring, inside the worker | Every folder under `engine/` |
+| `content/` | The block itself: recipes, sources, frames. Data and no code | `contract` |
+| `top/` | What is told on top of the block, as data: cues, lenses and stories | `contract` |
+| `apps/omnia` | The site, and what is built on top | `engine/act`, `contract`, `top` |
+| `apps/bench`, `apps/rig` | One asset alone, and the measuring page | `engine`, `contract` |
+| `tools/prove` | Draws both sides of a crossing, and runs the laws that need a picture | `cook`, `engine`, `kit`, `contract` |
+| `tests/` | The oracles, the list of photographed views, the faults, the two tiny worlds | Everything |
+| `docs/` | This plan, the decisions, the numbers from laptops | Nothing |
+
+Six lines are held by a test from the first change.
+
+1. Content never uses the engine, and never refers to what is told on top of it.
+2. A stage never uses another stage.
+3. The brain never touches the chip.
+4. The site, and everything built on top, reaches the engine only through `act`.
+5. The cook never uses the engine. Only `tools/prove` joins them.
+6. Only `engine/run` joins the parts of the engine.
+
+The brain, the loader's swaps and the chip side live in one worker, which draws to a canvas that the page hands over. The same code can run in the page, for a browser that cannot draw from a worker.
+
+Tools that read the world's data may be written in any language: a simulation in C++, plates of the Earth in Python. Each hands the cook plain files in an agreed form, and the cook itself reads nothing else.
+
+The proposed tools are TypeScript in strict mode, Vite for the pages, Vitest for the tests that need no chip, Playwright to drive Chrome for the photographs, and plain WGSL files joined by a small build step. All sit behind the one command, so any of them can be swapped without touching the rest. The versions of the cook's tools, and of the browser that draws the photographs, are pinned.
+
+## Milestone 0: the instruments
+
+Before the engine, build what will tell us whether the engine is right, fast and beautiful. Changes 1 to 7 are this milestone.
+
+| Work | Delivers | Proved by |
+|---|---|---|
+| Repository and checks | Strict TypeScript, and one command that runs style, types and tests. The test of the six folder lines. The scan for ids from the block and for numbers of our world. The limits as one file that code reads, made from [limits.md](limits.md). A check of the links in `docs/` | The command fails on a planted fault of each sort |
+| Exact time | A date as a day number and nanoseconds, finer clocks, the calendar, and dates with a doubt | Every start and end one tick before, on and after. Day arithmetic across day 0, the first day of the block and the present instant |
+| The contract, version 0 | The release, the view with its frames, things, happenings, parts, effects, descent, a journey, the directory and the header of a page, evidence with rights. The first records of both tiny worlds | Every wrong recipe in a folder of bad examples gets a plain message, with its line |
+| The oracles | Slow, plain versions of four things: what exists at a date, where the pin is in high precision, which pieces of date and scale are covered, and which tiles a view needs | They agree with cases worked by hand |
+| The chip layer | The device in its worker, pools, the fixed list of passes, each with a timer, and one lit ball. The same code runs in the page | One picture on the software chip, inside the one command |
+| The rig | A page that reports the chip and its limits, plays a journey, times every pass and the whole picture, and writes one file of numbers. It runs every trial in the page and in a worker. It is published at a link | A file from each measure laptop lies in `docs/measurements` |
+| Ten trials on plain shapes | Filling pixels. Drawing many copies. Reading bricks of gas. Reading heights. Sending tiles to the chip. Building a set of shaders from cold. Reading back one pixel of identities. Unpacking in a worker. Drawing while the page's thread is held for a second. A first picture from cold on a clean profile | Each has a number, written before it is run, that means "change the design" |
+| The look, on paper | Three stills and the written rules of the ink: a sky, a globe, and a town at the fixed tilt. Any tool may make them | The owner approves them |
+| The look, moving | Two throwaway WebGPU pages, run through the rig: a town, and the cloud of the Sun | The owner approves both films on a measure laptop. The town meets the marks for strokes inside the limit for one picture |
+| The photographs | A list of views. Each is drawn settled on a software chip and compared with its last picture. They are drawn small at every change, and at full size on a measure laptop at the end of each part | A planted shift of one pixel is caught |
+| Hosting | A cold range, a neighbouring range and a warm repeat, from two regions, on each candidate host. What the origin was charged for. Whether each browser's own cache serves the same range again | A table of results in `docs/measurements`, and a decision note. This test waits on the owner to name the candidate hosts. It has no change of its own yet, does not hold up the exit of milestone 0, and must be done before milestone 2 |
+
+**The moving town** is one hand-made piece of town, about 200 m square, in the final look, with light, shadow and ink. It zooms from 2 km to 50 m across, through at least three changes of level, with tiles withheld for one second. It drags the date across the birth and the end of one building, moves a low Sun across the town, and dissolves one wall into its stone. It runs twice on each laptop: enlarged from 1280 x 720, and with ink and names at the screen's own size.
+
+**The cloud of the Sun** is drawn at rest and at speed.
+
+The four plain trials of the first plan stay, as calibration. The limits file is written from the two films, because plain shapes say nothing about what the final look costs. If the town cannot hold the limits, the look changes now, while that is cheap.
+
+The rig drives itself, so it runs in any browser by opening a link. It times each pass with the browser's own timer where one is offered, and the whole picture as well, because on some chips passes overlap and their sum is not the time of a picture. Chrome rounds the timer to 0.1 ms unless a developer flag is set.
+
+The photographs prove that a picture is right, and say nothing of speed. Headless Chrome can draw WebGPU on a software chip, behind flags that Chrome labels unsafe. Two reviewers ran it, and one stand-in picture at 1280 x 720 took about 1.4 s. The browser build is pinned, baselines are kept for each stack and compared only within a stack, and a second route is kept in reserve.
+
+**It ends when** both laptops have reported, the owner has approved the stills and the two films, the limits file is written from the numbers, and the one command is green.
+
+## Milestone 1: one thread through everything
+
+Build all of the engine in its plainest form, on a tiny world that crosses every stage. The joins are the largest risk, so they are proved before any stage is made rich. Decision note [D-0011](decisions/0011-milestone-1-in-three.md) gives the reasons for its three parts.
+
+The tiny world holds our part of the universe with a labelled diagram at each end of the ruler, one galaxy as a mark, and the Solar System from cloud to planets with one modelled collision. On the Earth it holds one coast at two dates, one tile of a town at two dates with things that appear, change and vanish between them, and one place with no data of its own. Below that it holds water, and one stone followed down to the last diagram.
+
+Its data may be made up, and is marked so, because the tiny world tests the engine and not the facts. The collision can be the Earth-Moon collision already built, brought in as content through its recipe, with none of the old code (assumed: question 15).
+
+A second tiny world stands beside it from the first cooked page. It differs in structure and not only in names: two suns, another radius and length of day, a main body with no water and no life, a body with rings, a ruler with other ends, another epoch, a town on a pole, a happening one tick long, one that splits a thing and one that merges two, and names in other scripts. It must pass the same tests with no change in the engine. Somebody who does not build the engine should write it.
+
+By the end of milestone 1 the two tiny worlds hold one of every row of the design's three tables: kinds against stages, crossings in scale, and crossings in time.
+
+### Part 1a: one join
+
+Changes 8 to 13 are this part.
+
+| Work | Delivers | Proved by |
+|---|---|---|
+| The cook, plain | A map on a globe cut into tiles, levels and pages, for both worlds. Each child reduced to the outside that its parent holds. The directory and the indexes. The proof that date and scale are covered | A planted hole, one tick long and one step of zoom wide, is found. The same inputs give the same names twice |
+| The brain | The chosen thing and its pin at any date. The tree by date. Places in 64-bit numbers, measured from the eye. The frames and their conversion. The level and the tiles for a view, and the level in time for its pace. How far a crossing has gone. What is let into the fixed room. One plan for each picture | 10,000 random changes of date, choice and width, against the oracles. Nothing is lost and nothing is swapped |
+| The loader | Pages fetched by name and checked by hash. The fixed room, as a table of slots. Whole swaps. Faults that can be switched on | A dead line, a wrong or cut-short answer, a late answer and a lost device leave no hole and nothing from another age |
+| The actions and a plain page | Open a view, zoom, turn, choose, set the date and the pace. The notices of the view, of what is settled, and of the state of what is chosen | The page uses nothing but `act`. A slow listener delays no picture |
+| The Surface stage, far levels | Tiles of a globe at two dates, with a first look | The photographs |
+| The System stage and the first crossings | Balls on tracks. A mark that grows into the globe and back, with the change of frame. One crossing in time | `tools/prove` draws both sides and compares them against the pass mark |
+
+**It ends when** the gates that [gates.md](gates.md) lists for part 1a pass on both tiny worlds: 1, 2, 3 for cover, 4 for one crossing in scale and one in time with the date running, 5 to 9, 11 in plain form, 14 for the worlds, 19, 22 and 23. Gate 16 then passes on both laptops, on plain content and on synthetic content at the full proposed weight.
+
+### Part 1b: down
+
+| Work | Delivers | Proved by |
+|---|---|---|
+| The turn to the tilt, and one near tile | Heights, cover and props, inked by bands | The strokes hold still through a change of band (gate 20) |
+| Typical ground | One place with no data of its own, filled by rule and marked | A sweep finds no empty picture and no tile stretched beyond four times its size (gates 3 and 17) |
+| Water and one stone | The Specimen stage. The crossings from the ground into a sample, between samples, and into the last diagrams | Every doubling has a picture, going in and coming out |
+| The way back out | The place that was kept | From orbit into the stone, a change of date, and out again arrives at the same spot on the same wall |
+| One decision | Whether the three stages that turn freely are one program | A decision note |
+
+**It ends when** every doubling from the top of the tiny world to its last diagram has a picture, going in and coming out, late tiles leave no hole, gate 20 passes on the town tile, and both laptops have reported.
+
+### Part 1c: time, and the rest
+
+| Work | Delivers | Proved by |
+|---|---|---|
+| Lives | Entries in bands by the length of their lives. A made-up town of 100,000 lives | Dragging the date through its busiest century fetches only the short bands (gate 15) |
+| The prepared happening and the looks for speed | The collision, read at the level in time that suits the pace. Rings, even light and marks at speed | Gates 12 and 18, with the four fixtures and the flash meter |
+| Deep space and the ends of the ruler | Marks and one cloud. The remaining crossings in scale, and the remaining crossings in time | Gate 4 for every row of both tables |
+| The notices and actions in full | A journey, layers, marks, the questions, and the notices that the design lists. At most 40 names, drawn by the page | Gates 10, 11 and 13 in plain form |
+| The bench | One asset alone at its place and date, swept through width, date and pace, with what it costs | Every asset of both tiny worlds opens in it |
+| A small stranger's test | An agent that has not read the engine adds a happening, a building and a set of data to a tiny world | Nothing under `engine/` changes |
+
+**It ends when** five things hold on both measure laptops.
+
+1. For 1,000 random settled views, three routes to each give equal plans: travel and then set the date, set the date and then travel, and open the link.
+2. The Solar System runs through named stretches of its life with every page of the Earth withheld. At a million years a second it shows rings and a mark for the collision, inside the limits. The whole life at that pace would take 76 minutes, so the stretches are named.
+3. Nothing is lost when the zoom, the date and a late tile all change together.
+4. The numbers are inside the limits file, with synthetic content at the full proposed weight. What may be given up is named: pixels inside, down to 960 x 540, and then 30 pictures a second as a named mode. What may not be given up: the date, the chosen thing, the answer to input. A laptop that cannot hold the lower mode means the design changes.
+5. The second world passes the same tests with no change in the engine, and so does the first with its collision taken out.
+
+The crossings in time are filmed, the small stranger's test has passed, and the contract is then frozen at version 1.
+
+## Milestones 2 to 6: one stage made rich at a time
+
+After the thread holds, each milestone makes one part of it rich, opens the recipes for the kinds and templates it uses, and ends on a test. A kind or a template is opened when its recipe is complete, written up, and tried by somebody who did not build it.
+
+The things named in these milestones are first contents, chosen to prove a stage. None of them is known to the engine, and any of them can be swapped for another.
+
+| Milestone | Made rich | Recipes opened | It ends when |
+|---|---|---|---|
+| 2. The Earth from orbit | The far levels of the Surface stage. Histories laid over each other: land carried on its plates, ice that grows, borders that jump. The line of time in full. Names, by the system that a note has chosen. As proof of the core, built on top: a first Spotlight, the evolution lens, and one story with music | A map on a globe. A set of data. The templates for a coast and a route | Any date since the birth of the Earth opens directly and runs inside the limits, with the site on top. Two unrelated sets show together, each with its source and its rights. The Spotlight, the lens and the story needed no change in the engine |
+| 3. Up and out | The System and Deep space stages. Two happenings made to the full standard: the cloud of the Sun, and the birth of the Moon. The labelled diagrams at the top of the ruler. The look at speed for bodies, swarms, clouds and prepared happenings. A black hole, with its bending of light | A body, a swarm, a cloud, lines, a clip. The template for an impact | A person goes out to the whole ruler and back at any date, and no crossing fails its pass mark. The owner calls both happenings stunning, at rest and at speed |
+| 4. Down to a street | The near levels: heights, cover, props, bands drawn as a map-maker draws them, and shadows. One town through its years, with buildings that come and go, and a neighbouring town that vanishes | Ground. A prop. The templates for a river, a road and a building | The town is watched as it grows, within the room, on both laptops. Dragging the date through its busiest century fetches only the short bands. Inked lines hold still through a change of band |
+| 5. Everywhere | The library of specimens, for living kinds and for materials, down to the rungs they share. Typical ground for every kind of cover and age. A change of state at the scale of a specimen: ice that melts | A specimen | The check of "always" passes for the whole block |
+| 6. Open to all | The guide to recipes and templates, the bench for everybody, the recorder of stories, every message in plain words, the path of a review, a sealed frame for a stranger's program | Everything, written up | A stranger adds one subject from each template and one bare part of each kind, among them a river, a happening of their own choosing, a correction to a source, and two unrelated sets of data. Nothing under `engine/` changes |
+
+From milestone 2 the plan records, for every asset, the hours it took, its bytes, and the pages that one edit renames. Each of the three has a limit by the end of that milestone, because the real size and time of a cook first show there.
+
+After milestone 6 the work is breadth: New York through its years, more bodies, more specimens, more sets of data. If a stranger needs something that no kind gives, a new kind is added by a written decision, with its tests.
+
+## The author's side
+
+The engine is finished when the people who fill it never have to learn it. Five kinds of people add to Omnia, and the plan gives each a line they do not cross.
+
+| Who | Brings | Never thinks about |
+|---|---|---|
+| Somebody with data | Rows with a time and a source, a place where there is one, the rights, and a recipe for the set | Tiles, the index, how it is drawn |
+| Somebody who knows a subject | What they know of a river, a building or an impact, through its template: where and when, how sure, the sources and the rights | Which kinds it becomes |
+| Somebody who makes an asset | A model, the numbers that vary, phases with their dates, what each part is made of, and a recipe | The tilt, levels, loading, light, shadows, the look, crossings |
+| Somebody who builds on top | A cue, a lens or a story: words and pictures, a journey of stops, and music with the right to use it | How the engine knows what is on the screen, moves the view or loads ahead |
+| The builders of the engine | A new kind, a new template or a new look, with its tests | Nothing is hidden from them |
+
+A look is written by the builders. A stranger brings numbers and patterns for a look that exists, and no shader code, until looks are opened through review (assumed: question 13).
+
+Four commands are the whole of what an author uses.
+
+| Command | Does |
+|---|---|
+| `check` | Reads a recipe and says what is wrong, in plain words, with the line |
+| `preview` | Shows the asset on the bench, at its place and date, swept through width, date and pace, with what it costs. On a machine with no graphics chip it returns stills from the software chip, slowly |
+| `cook` | Builds only what changed. A partial cook gives exactly what a clean cook gives |
+| `prove` | Runs the laws: cover of date and scale, both sides of each crossing, and the limits as counts of bytes, tiles and steps |
+
+Every cook makes a new release. A link names its release, and the site opens it in the newest one (assumed: question 6).
+
+## How the work is done
+
+The engine will be written mostly by agents, so the rules are few and are checked by machine wherever that is possible. [AGENTS.md](../AGENTS.md) holds the rules an agent follows in a session.
+
+- **One folder, one small change.** An agent changes one part, behind its interface and its oracle.
+- **A change says what it proves.** It carries its tests, the photographs it altered and why, and a decision note if it touches the contract, a limit or a gate.
+- **The limits are one file.** Milliseconds for each pass, bytes for each room, bytes a second on the line. The brain lets work in by it, and the rig fails by it.
+- **The frame never waits.** A rule in the checks forbids waiting on the network, on a shader or on the chip anywhere on the path of a picture. A run with data and shaders made slow backs the rule, because reading code cannot find every wait.
+- **Every fault found becomes a view on the list.** The plan of the picture that went wrong is saved and drawn again in a test.
+
+The agents' machines have no graphics chip, so each kind of proof has a place where it runs.
+
+| Proof | Runs on | When |
+|---|---|---|
+| Decisions agree with the oracles | Any machine | Every change |
+| Pictures are right | Headless Chrome on a software chip, drawn small | Every change |
+| Pictures are right on a real chip | The two measure laptops, through the rig | The end of each part |
+| Speed and smoothness | The two measure laptops, through the rig | Any change that claims speed, and the end of each part |
+| Beauty | The owner, looking at the chosen views on a measure laptop | The end of each milestone |
+
+The owner comes in at four points: naming the Windows laptop, running the rig on both laptops, judging the look, and answering the questions in [open-questions.md](open-questions.md). [measurements/README.md](measurements/README.md) gives the steps for running the rig.
+
+## Still to settle within milestones 0 and 1
+
+The reviews raised these besides the ten blocking fixes. None stops the first change. Each is settled by a decision note before the part it touches is built, and [review/](review/README.md) holds the detail.
+
+| Matter | Where the design stands | Settled before |
+|---|---|---|
+| Land that moves | The design says how each layer changes. The recipe for a map on a globe must carry it | Milestone 2 |
+| Names on the picture | The page draws at most 40 in milestone 1 | Milestone 2 |
+| The line of time | Sketched in the design | Milestone 2 |
+| Each limit, and how it is measured | [limits.md](limits.md) has a column for each laptop and says how each row is measured | The exit of milestone 0 |
+| The size of a cook, and where it runs | Unknown. One estimate puts a single layer of the whole Earth, at one date, at 0.2 TB at 38 m to a pixel | Milestone 2 |
+| The proof of cover, at the size of a city | Each page is proved alone, and a parent checks that its children's proofs fit together | Milestone 4 |
+| A release, rights and doubt | A release names its data, its engine and its look. Every recipe states its rights. Doubt reaches the picture as a mark | Part 1c |
+| Looks as shaders | Each new look is new code for the chip. Cap them, build them ahead of need, and keep a plain look for each kind that is always ready | Part 1b |
+| Poles, and bodies with no ground | One heading for each region, and a rule near a pole. A black hole is a body with a look of its own | Milestones 3 and 4 |
+| Water near a coast, and things that walk | No kind covers them yet | Milestone 4 |
+| Access | A keyboard for every action, reduced motion, a rule for a hidden tab, a spoken account of the picture | Milestone 2 |
+| A visitor without WebGPU | A plain page that says so | Milestone 2 |
+
+## Risks, and what retires each
+
+Eleven things could sink the engine. Each has a test early in the plan, and an answer if the test fails.
+
+| Risk | Retired by | If the test fails |
+|---|---|---|
+| The joins show | The exit of part 1a, then of 1b and 1c | A wider overlap, a plainer shared outside, fewer sorts of crossing |
+| The look costs more than the limit | The moving town of milestone 0 | The look changes before the engine is built round it |
+| It is too slow on the measure laptops | The trials and the films of milestone 0, then the numbers of each part of milestone 1 | Fewer pixels inside, fewer steps in clouds, and 30 a second as a named mode. The limits file changes by written decision |
+| Inked lines crawl or pop when a band changes | The moving town of milestone 0, the town tile of part 1b, then the town of milestone 4 | Fewer bands, plainer strokes, or a look that changes less with scale |
+| A good asset costs too much to make | The bench shows cost. Hours, bytes, and the pages that one edit renames are written down for every asset from milestone 2 | Fewer and better templates, with more reuse |
+| One browser behaves differently | The rig runs in Chrome, Edge, Safari and Firefox from milestone 0, with only the core of WebGPU | That browser reports and does not block, and gets the plain page until it is put right |
+| The core cannot carry what sits on top | The Spotlight, the lens and the story of milestone 2, built with the notices and the actions alone | The missing notice or action is added to the contract by a written decision |
+| The engine quietly leans on its first contents | The scans, and the second, made-up world from the first cooked page | What it leaned on is moved into a recipe or the release before the part ends |
+| Change near the human scale swamps the loader | The made-up town of part 1c, then the town of milestone 4 | Shorter bands, and smaller pages |
+| A real cook is too large or too slow | The limits for hours and bytes written in milestone 2 | Coarser far levels, fewer keys in time, and near levels only where a place has that much to show |
+| Proving pictures on a software chip stops working | The one command, at every change | The pinned browser build, and the second route kept in reserve |
+
+WebGPU is on by default in Chrome and Edge on Windows and macOS, in Safari from macOS 26, and in Firefox on Windows and on Macs with Apple silicon. Chrome on Windows with an ARM chip keeps it behind a flag, so the Windows measure laptop has an Intel or AMD chip. Linux is covered only in part, so it is not a measure platform yet.
+
+One risk is not technical. A plan like this tempts its builders to make the engine richer before the thread holds. Milestone 1 is plain on purpose.
+
+## The first thirteen changes
+
+Each is one small change, and each leaves the one command green. [changes/](changes/README.md) has one page for each, with what to build, its tests and when it is done.
+
+1. The repository, the one command, the test of the six folder lines, the two scans, and the limits and gates as files that code reads.
+2. Exact time.
+3. The contract at version 0, the oracles, and the first records of both tiny worlds.
+4. The chip layer in its worker, and one lit ball on the software chip.
+5. The rig, with its ten trials, published at a link.
+6. The moving town and the cloud of the Sun. The limits file, from the laptops' numbers.
+7. The photographs, joined to the one command.
+8. The cook: a map on a globe for both worlds, the directory, and the proof of cover.
+9. The brain: the frames, the tiles and the level in time for a view, and the plan.
+10. The loader: the fixed room, whole swaps, and faults that can be switched on.
+11. The actions, the first notices, and a plain page.
+12. The Surface stage at its far levels, with a first look: a globe at two dates.
+13. The System stage and the first crossings, in scale and in time. The exit of part 1a.
+
+Changes 1 to 7 are milestone 0. After the thirteenth change, a person can choose the Earth from the Solar System, zoom in, and move the date, in both tiny worlds.
+
+## Sources
+
+| Source | Used for |
+|---|---|
+| [design.md](design.md) | The architecture that this plan builds |
+| The second design, `Engine.md` and `Tests.md`, 27 December 2026 | The nine gates and the proposed limits, copied into [gates.md](gates.md) and [limits.md](limits.md) |
+| The Astra research report *Render a block universe on demand*, 27 December 2026 | The proposed limits for the line and for a cold start |
+| Three independent reviews, 27 December 2026, in [review/](review/README.md) | The split of milestone 1, the corrected folder lines, the moving town, the added trials, and the order of the first changes |
+| [WebGPU is now supported in major browsers](https://web.dev/blog/webgpu-supported-major-browsers), web.dev, 25 November 2025 | Which browsers and systems draw WebGPU |
+| [WebGPU developer features](https://developer.chrome.com/docs/web-platform/webgpu/developer-features), Chrome for Developers, updated 3 June 2025 | The rounding of the timer in Chrome to 0.1 ms, and the flag that lifts it |
+| [Supercharge Web AI model testing](https://developer.chrome.com/blog/supercharge-web-ai-testing), Chrome for Developers | Headless Chrome and the graphics chip |
+| [Enable WebGPU render test](https://chromium.googlesource.com/external/github.com/emscripten-core/emscripten/+/refs/heads/webgpu_testing%5E%21/), a commit in emscripten | The flags that put WebGPU on a software chip |
+
+[sources.md](sources.md) lists every source, with the platform notes that the reviewers read on 27 December 2026.

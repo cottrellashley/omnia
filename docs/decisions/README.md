@@ -1,0 +1,44 @@
+# Decision notes
+
+A decision note records one choice that changes the design, the plan, the gates, the limits or the contract. It is short, and it is written before the code that depends on it.
+
+## When a note is needed
+
+- A change to anything under `contract/`.
+- A change to a number in `docs/limits.md` or a pass mark in `docs/gates.md`.
+- A choice between two ways of building a part, where the design leaves it open.
+- Anything that gives up something the design promises.
+
+A note is not needed for ordinary code inside one folder, behind its interface and its tests.
+
+## How a note is written
+
+Copy `0000-template.md` to the next free number. Fill in every heading. The same change that adds the note also updates the text it changes, in `docs/design.md`, `docs/plan.md`, `docs/gates.md` or `docs/limits.md`. A note never stands in for an out-of-date document.
+
+## Who decides
+
+| Kind of choice | Who decides |
+|---|---|
+| What a visitor sees or can do | The owner. An agent writes the note as "proposed" and lists it in `docs/open-questions.md` |
+| How the engine is built | The agent doing the change, by a note, within the design |
+| A proposed limit that a laptop has now measured | The numbers decide. The note records them and the file they came from |
+
+## The notes so far
+
+Notes 0001 to 0013 were written on 28 December 2026. They apply the ten blocking fixes of the three independent reviews in `docs/review/`.
+
+| No. | Decision |
+|---|---|
+| [0001](0001-one-source-of-truth.md) | The repository is the one source of truth, in a stated order of authority |
+| [0002](0002-the-view.md) | What a view holds, and the frame its angles are measured in |
+| [0003](0003-exact-time.md) | Exact time as a day number and nanoseconds, with finer clocks where needed |
+| [0004](0004-fast-time.md) | At speed a thing shows a designed look, and nothing flashes |
+| [0005](0005-authors-layer.md) | Things, happenings, parts, templates and effects |
+| [0006](0006-the-directory.md) | A directory finds every page, and a page is one file at first |
+| [0007](0007-folders-and-threads.md) | Corrected folder lines, and one engine worker that owns the canvas |
+| [0008](0008-the-look.md) | Strokes live on things, drawings change at bands, ink is drawn at the screen's size |
+| [0009](0009-the-middle-of-the-zoom.md) | Typical ground fills the scales that no data covers |
+| [0010](0010-the-real-scope.md) | The drawing paths, the crossings in scale and in time, and who owns a pixel |
+| [0011](0011-milestone-1-in-three.md) | Milestone 1 is built in three parts, on a contract at version 0 |
+| [0012](0012-simplifications.md) | The simplifications taken now, and those left open |
+| [0013](0013-owner-answers-assumed.md) | The owner's choices that are assumed until the owner confirms them |

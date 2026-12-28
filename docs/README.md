@@ -1,0 +1,40 @@
+# The pages of the plan
+
+Everything a builder needs is in this folder. Nothing here has been built or measured.
+
+## Read in this order
+
+1. [requirements.md](requirements.md): what the owner requires.
+2. [design.md](design.md): how the engine works.
+3. [plan.md](plan.md): the order of work, the milestones and the folders.
+4. [status.md](status.md): where the build stands and what is next.
+5. The page of the next change, in [changes/](changes/README.md).
+
+## What outranks what
+
+Where two pages disagree, the higher one in this list wins, and the lower one is corrected in the same change. Decision note [D-0001](decisions/0001-one-source-of-truth.md) gives the reason.
+
+1. The owner's words, recorded in [requirements.md](requirements.md).
+2. [design.md](design.md).
+3. [plan.md](plan.md), [gates.md](gates.md) and [limits.md](limits.md).
+4. [decisions/](decisions/README.md). A note changes the pages above, and the same change rewrites them.
+5. [changes/](changes/README.md).
+6. [review/](review/README.md), and every source in [sources.md](sources.md). These are advice only.
+
+## Every page
+
+| Page | Holds | Changes when |
+|---|---|---|
+| [requirements.md](requirements.md) | What the owner requires, numbered R1 to R33 | The owner says something new |
+| [design.md](design.md) | The design of the engine, and its twenty-three promises | A decision note changes it |
+| [plan.md](plan.md) | The goals, the milestones, the folders, the risks, the first thirteen changes | A decision note changes it |
+| [gates.md](gates.md) | One gate for each promise: its test, where it runs, its pass mark, and when it must first pass | A decision note changes a mark |
+| [limits.md](limits.md) | Every limit, how it is measured, and a column for each measure laptop | A laptop measures one, or a decision note changes one |
+| [open-questions.md](open-questions.md) | What is needed from the owner, and the answers taken as assumed | The owner answers, or a builder finds a new choice that is the owner's |
+| [status.md](status.md) | Where the build stands, what is next, what waits on the owner, and a log | Every change |
+| [glossary.md](glossary.md) | The words of the project | A new word is needed |
+| [changes/](changes/README.md) | One page for each planned change | A part ends, and the next is planned |
+| [decisions/](decisions/README.md) | One note for each decision, with its reason | A decision is made |
+| [measurements/](measurements/README.md) | The files of numbers from the measure laptops | The rig is run |
+| [review/](review/README.md) | Three independent reviews of 27 December 2026, and what was done about them | Never. It is a record |
+| [sources.md](sources.md) | Every source, and what was taken from it | A new source is used |

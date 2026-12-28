@@ -1,0 +1,688 @@
+# Omnia engine: the design
+
+Revised on 28 December 2026, after three independent reviews. Nothing in it has been built or measured, and every number is arithmetic or a proposal.
+
+Omnia needs a map engine for space, scale and time, and not a general 3D engine. A person only zooms, turns two angles and moves the date, and only certain things can be at the centre. Under those two facts the whole block can be drawn by four stages that share one loader, one clock and one look. At most two things are drawn in detail at once, and a person can still zoom from the Planck length to the whole universe at any date and at any pace.
+
+The engine knows kinds of thing and never particular things, so anything can be added, changed or taken out as content. It tells the page what it is showing, and takes every command as an action. A Spotlight, lenses and stories can then be built on top of it, and none of them is part of it.
+
+Its true size is four stages, about fifteen drawing paths, ten sorts of crossing in scale and four in time. The tables in this page list them.
+
+This page is the authority for how the engine is built. [requirements.md](requirements.md) outranks it. [plan.md](plan.md), [gates.md](gates.md) and [limits.md](limits.md) follow it, and [decisions/](decisions/README.md) records each change to it. The words it uses are in [glossary.md](glossary.md).
+
+## The picture, with six refinements
+
+The owner's picture holds. It is a tree of things to centre on, and it grows as time runs. A person can zoom at any date, and move the date at any scale. Six points make it exact enough to build.
+
+| The picture | Refinement | Why |
+|---|---|---|
+| At the Bang, only the Bang can be at the centre | The root is our part of the universe. It is there at every date, and it grows. The Bang happened everywhere and has no middle | There is then something true to centre on at every date, and it has a size that changes |
+| The first star becomes the black hole at the middle of the galaxy | Centre on the young galaxy. A first star that dies into a black hole can be shown as an example, and is marked as one (assumed: question 18) | How that black hole began is not known, and the block claims nothing that no source holds |
+| Zooming in on a place enters a node | There are two ways in. Zooming deepens what is at the centre, on the same surface. A click chooses another thing, and zooming in then heads for it | The Earth from orbit down to a street is then one surface with no join. A join there is where the picture of the trial broke |
+| A tree of nodes | A tree of particular things, with the same few insides hung under all of them: rock, water, air, a cell, a molecule, an atom. The tree says what can be chosen. A separate record says what became of the matter, because things collide, merge and split | This is what makes "always down to the Planck length" possible to build, and possible to check |
+| The date can be moved at any scale | The chosen thing stays chosen. Where it does not exist at the date, the view shows what it came from, or what lies round it, with the chosen thing marked as not there yet, or as gone. The width and the date do not move | Going back to before the Earth formed then has an answer, and coming forward again finds the Earth |
+| Space is so empty that a node matters only from close by | The zoom crosses an equal number of powers of ten each second. On a guided journey it may glide faster through empty powers of ten, and slow where there is something to see. A speed that a person has set is never changed | About six powers of ten lie between the Solar System and the Earth, nearly all of them empty |
+
+The tree has eight levels. The table shows from when each can be at the centre.
+
+| Level | Can be at the centre from | What it is, through time |
+|---|---|---|
+| Our part of the universe | The Bang | Our part of it, growing |
+| A galaxy | The first stars | Gas gathers, then stars |
+| The Solar System | The cloud of the Sun | A cloud, then a disc, then planets |
+| The Earth | The planets form | Molten, then seas, then life |
+| A town | The last few thousand years | Towns appear, change and vanish |
+| A living thing (tissue, then cells) | The first life | Microbes, plants, animals |
+| A material (grains, then crystals) | The first stars | Dust and ice, then rock, water and air |
+| Matter (to the Planck length) | The Bang | Plasma, then atoms, then molecules |
+
+The tree grows downward as time runs, and matter is always underneath.
+
+Reading along a row shows from when a thing can be at the centre. At any date, the rows that have begun show how far a person can zoom, and matter is always the last of them.
+
+Under a town the tree forks by what a thing is: alive, or a material. Each has its own insides, and both rest on the same molecules and atoms.
+
+Far out, a thing appears once and stays. Near the human scale lives are short, because towns and what stands in them come and go.
+
+## How a person moves
+
+Four controls work the same everywhere, and nothing else moves the view.
+
+| Control | What it does |
+|---|---|
+| Zoom | Changes the width in view, on whatever is chosen. Going in deepens it and heads for it. Going out shows what lies round it. The chosen thing stays chosen, so zooming back in returns to it |
+| Drag | Turns the eye by two angles. Among the stars it turns the whole picture. Round a planet it turns the globe. Close to the ground it slides the ground along |
+| Click | Chooses another thing, and moves nothing. The date, the width and the middle of the picture stay as they are, and the chosen thing is marked. Zooming in then heads for it (assumed: question 5) |
+| The line of time | Moves the date, at any scale. One date holds for everything, and moving it never changes the width or what is chosen |
+
+What can be chosen depends on the date. The tree at a date is read from the block like everything else, and a thing is on it from its birth to its end. When a person stays at the scale of the galaxy and runs time, the Sun and its planets appear as marks at their dates. Nothing of theirs is loaded until one of them is chosen and close.
+
+Where the chosen thing is at the date is worked out from the block, and is called the pin. In space the pin follows a body. On a surface it follows a place, and a place rides its rock through deep time unless the person asks for latitude and longitude (assumed: question 4). Following one piece of matter through time is offered only where a source can trace it.
+
+When the chosen thing is far smaller than the view, the middle of the picture is the middle of what lies round it, and the chosen thing is marked. On the way in, the middle slides to the pin, by the width alone. On the ground, a chosen thing that is slid out of the picture is let go, and its body becomes the chosen thing.
+
+The zoom crosses an equal number of powers of ten each second. On a guided journey it may go faster through empty stretches. A speed, a pace or a date that a person has set is never changed for them. The site may offer a pace that suits what is on the screen, and it never sets one (assumed: question 9).
+
+## The view
+
+A view is the whole state of where a person is. Links, photographs, saved plans, the stops of a story, the journeys of the rig and the test of three routes are all values of this one type. Decision note [D-0002](decisions/0002-the-view.md) gives the reasons.
+
+| A view holds | What it is |
+|---|---|
+| The release | Which release of the block the view was made in |
+| What is chosen | The id of one thing in the tree |
+| What the pin follows | A body, a place, or a traced piece of matter. For a place, the frame it is fixed in. And which substance on the line of sight the pin lands on: by default the first that hides what is behind it |
+| The angles | One pair for each frame on the path: the stars, the ground of a body, a sample. The pair of the frame in front steers the picture, and the others are kept |
+| The width | The length of the short side of the picture, in metres, measured across the line of sight at the pin |
+| The date | An exact date |
+| The pace | How much of the block's time passes in one second of watching. Zero for a still |
+| The layers | Which sets of data and filters are shown |
+| The marks | Which things are marked, and in which named style |
+
+A link is a view with the pace at zero.
+
+A window is the size of the picture in pixels, the quality in force, and the phase of the beat that specimens and gentle loops move on. A picture follows from a view and a window, and from nothing else. That is promised only of a settled picture: one for which everything it needs has arrived. A live picture may be coarser than a settled one, and never shows another date. So any view can be opened directly, and drawn again in a test.
+
+### Three frames
+
+The two angles have to be measured against something, and it differs by stage.
+
+| Frame | Used by | What holds still | What the two angles are |
+|---|---|---|---|
+| The stars | Deep space and System | The stars. Bodies turn and move | The side from which the centre is seen |
+| The ground | Surface | The ground of the body. The sky and the light move | The place under the middle of the picture |
+| The sample | Specimen | The sample | The turn of the sample |
+
+Each centre's recipe says whether its frame turns, about which axis and how fast, and which way is up. Round a planet the ground must hold still: at the equator the ground moves at 465 m/s, and would cross a view of 54 m in 0.12 s of the block's time. Among the planets the stars must hold still, or the whole system would swing round once a day.
+
+Five rules join the frames.
+
+1. **One frame is in front.** Which one follows from what is chosen and the width. Its pair of angles sets the eye.
+2. **Zooming across a join converts.** As the width passes the stated width of a crossing, the pair of the frame that comes in front is set from the eye as it stands, so the picture does not jump. Between the stars and the ground the conversion depends on the date.
+3. **The join between the stars and the ground lies where the body's disc is 32 pixels across.** That number is a proposal. Inside that width the ground holds still. Outside it the stars hold still and the body turns.
+4. **A return without a zoom restores.** Coming out of a sample returns to the place that was kept. A chosen thing that exists again, after the date left its life, gets its kept pair back.
+5. **A locked angle is freed by the width alone.** The tilt turns between two stated widths. The free turn of a sample counts for nothing at the join and for everything one stated step inside. Going out retraces coming in.
+
+Zooming in from far away therefore arrives over whatever part of a body faces the eye at that date, unless a thing on the body was chosen. At the join between the stars and the ground the picture is the same on both sides, and what moves changes when time runs. Whether that change is seen at a fast pace is judged on the first crossing, in part 1a of the plan.
+
+### One projection
+
+The view is parallel in all four stages for the first thread, so the width means the same thing everywhere and both sides of a crossing match in scale (assumed: question 3). Space then looks flatter than through a lens with depth. A lens for deep space is a later decision, judged on the still of the sky.
+
+### When the date stands still
+
+At a still date the picture is a still, except for what moves on the beat: specimens in their prepared loops, and gentle loops of water and of people, each marked as a loop (assumed: question 10). A photograph in a test is taken at phase zero of the beat.
+
+## Exact time and the line of time
+
+Time is kept exact everywhere except on the chip. Decision note [D-0003](decisions/0003-exact-time.md) gives the reasons.
+
+- **A date is two whole numbers.** A day number, and the nanoseconds since the start of that day. A day is exactly 86,400 seconds of uniform time. Where day 0 falls is data of the release, and for our world it starts at 00:00 on 1 January 2000. Both numbers are exact in a plain JavaScript number, for all 13.8 billion years.
+- **A happening may carry a finer clock.** It has a name, the length of its tick, and the date on the main line where its tick 0 falls. The first instants after the Bang and the hours of a collision are kept this way. Where the place of tick 0 is uncertain, the view shows both facts: the exact time inside the happening, and the doubt of the year.
+- **A recipe may give a date as loosely as its source does.** A year, a year with a doubt, a span. The cook turns each into one exact date for deciding what is there, and keeps the doubt beside it as evidence. A bare year becomes the middle of that year.
+- **A release names its present instant.** Nothing in the block is later, and a link saved at "now" holds the date itself.
+- **Whether a thing is there is settled exactly, before anything is blended.** An entry is there or not there at an exact tick.
+- **The chip gets small numbers,** counted from an epoch of its page. One 32-bit number for the age of the universe could not tell apart two dates less than 1,024 years from each other.
+
+A release names the calendar that shows its dates. The first is the Gregorian calendar, carried back before its invention. Leap seconds are not modelled.
+
+### The line of time
+
+Scale has a fixed ruler with both ends defined. Time needs the same care, because a plain slider of 1,000 pixels over 13.8 billion years gives 13.8 million years to each pixel.
+
+- **The line is drawn by the page,** from the index of time. It is a control, and no part of the picture.
+- **It has an overview and a window.** The overview shows all of time. The window is the stretch a person works in, and they widen or narrow it. A drag moves the date by the same share of the window, whatever its size.
+- **Zooming the line at the pointer keeps the instant under the pointer.**
+- **An exact date can be typed.**
+- **The pace runs from a still, through one second a second, to a proposed top** that crosses the whole line in about a minute: about 230 million years a second.
+- **Ticks on the line are happenings,** shown by rank at the width of the window.
+
+The line of time is designed in full before milestone 2. Part 1a needs only the actions that set the date and the pace.
+
+## When time runs too fast to show
+
+A picture shows the time it covers. At a slow pace that is an instant. When the date races, each thing shows a look made for speed, and it sharpens again as the pace drops. Decision note [D-0004](decisions/0004-fast-time.md) gives the reasons.
+
+At a million years a second, one picture at 60 a second covers about 17,000 years. A disc of gas that turns once in a few years has turned thousands of times in that span, so no single instant is right. Choosing one makes the disc flicker, or seem to turn backwards.
+
+| The time one picture covers | What is drawn |
+|---|---|
+| Far less than the thing's own rhythm | The thing as it is at that instant |
+| About as long as its rhythm, or longer | Its look for speed. An orbit becomes a ring, a turning disc a smooth blur, day and night an even light, a crowd its paths |
+| Longer than a whole happening | A mark at its moment, and a tick on the line of time |
+
+Six rules govern it.
+
+1. **Each kind has a look for speed, made by rule from what the cook knows.** A track becomes a ring, brighter where the thing dwells. A turning thing becomes its average about its axis. Many small changes become the summary of the level above. A recipe may give a look of its own instead, such as the blur of the Sun's cloud. The look for speed is a designed stand-in. It never shows light where none could be seen, and it is not promised to equal the true average (assumed: question 2).
+2. **What repeats is worked out and never sent.** Orbits, spins, days and seasons state their rhythm, or the cook works it out. The engine compares the rhythm with the pace.
+3. **What does not repeat is read at a level in time that the line can bring.** The cook keeps coarser levels in time as it keeps coarser tiles in space. The level read is the finest whose keys are no shorter than the time one picture covers, and which the line can bring at this pace. Between keys the chip blends.
+4. **False motion is faded before it can lie.** Motion keeps its strength up to 0.3 of the pictures shown each second, and is gone above 0.5. At 60 pictures a second that is 18 and 30 cycles.
+5. **Nothing flashes.** A change of brightness over more than a quarter of the picture is faded into its average from 2 cycles a second, and is gone by 3. For a person whose system asks for reduced motion, this holds at any size.
+6. **A drag is a pace, and a jump starts afresh.** While the date is dragged, the pace is the rate of the drag. A click on the line of time, an opened link and a stop of a story are jumps, and a jump averages nothing.
+
+A mark for a passed happening is shown while the date is within half a second of watching of it, at the pace in force. So it follows from the date and the pace, and from no history. The happening is also told to the page, so that the Spotlight can offer to go back and watch it.
+
+Where the motion itself is the subject, as with molecules, a recipe may ask for a slowed example instead, marked as slowed while the line of time shows the true date.
+
+While time races, nothing finer in time than one picture is sent for. When the pace drops, the finer keys arrive and the picture sharpens, as tiles do in space.
+
+## Four stages draw everything
+
+A stage is a small program that draws one kind of centre. Four are planned, and they share everything behind them: one loader, one clock and one look.
+
+| Stage | At the centre | The two angles | Drawn from | Kept cheap by |
+|---|---|---|---|---|
+| Deep space | Our part of the universe, a galaxy | Turn it, against the stars | Swarms of points, clouds of gas, lines | Nothing has a surface. Everything is a point or a cloud |
+| System | A star with its planets, a planet with its moons, the middle of a galaxy | Turn it, against the stars | Bodies as small balls on their tracks, a disc of gas, orbits as lines, prepared happenings | A handful of bodies. Each stays a mark until it is the centre |
+| Surface | One body that can be mapped: the Earth, the Moon, a planet, a neutron star, a star seen as a globe | From far away, turn the globe. Close in, slide the ground under one fixed tilt. Both against the ground | Tiles of a sphere at one level: maps from far away, and heights, cover and props close in | One scale on the screen, no horizon, one side of every thing |
+| Specimen | A sample of matter: a material, a cell, a molecule, an atom, a nucleus | Turn the sample | A few dozen kinds, each made once with great care | A sample is small, has an edge, and serves everywhere |
+
+Every stage fills the same picture: which thing is under each pixel, where on the thing that pixel lies, how far away it is, which way it faces, what it is made of and what light it gives. Gas, glass and points of light add what they give and what they let through, in order of depth. Light, tone and the inked look are then worked once, the same for all four. That shared half is what makes a galaxy and a street look like parts of one world.
+
+A body gets a surface of tiles only once it has a stable one. In the hours after a collision it is drawn from its prepared happening, on the System stage. A star and a gas giant have no ground. Their far levels can still be maps on a globe, where a source gives them, and they have no near levels: below the last map, the recipe says what fills the widths down to a first sample of gas or plasma. A black hole has no surface at all. It is drawn by the System stage as a body with a look of its own, and it bends the light of what lies behind it, which gets limits of its own before milestone 3.
+
+Lamps are data. Which bodies light a place, and from where, is read from the block. Nothing in the engine assumes one Sun.
+
+### Kinds against stages
+
+A kind is drawn in more than one stage, and each cell below is a path on the chip. This is the count to plan by: about fifteen paths. It is corrected as each is built.
+
+| Kind | Deep space | System | Surface, far | Surface, near | Specimen | Paths |
+|---|---|---|---|---|---|---|
+| Map on a globe | | | yes | | | 1, shared with Ground |
+| Ground | | | | yes | | the same path |
+| Prop | | | | yes | | 1 |
+| Body | as a mark | yes | | | | 1 |
+| Swarm | yes | yes | | yes | | 3 |
+| Cloud | yes | yes | yes | | | 3 |
+| Lines | yes | yes | yes | yes | | 3 |
+| Clip | | through its parts | through its parts | | | 0 |
+| Specimen | | | | | yes | 1 |
+| Set of data | | | yes | yes | | 2 |
+
+Whether the three stages that turn freely are one program with three settings is decided in part 1b, when the Specimen stage is built ([D-0012](decisions/0012-simplifications.md)).
+
+## One surface, from orbit to a street
+
+The Surface stage is a pyramid of tiles on a sphere, and the whole picture is always drawn at one level of it. Maps on the web are drawn this way, and the fixed tilt is what allows it here.
+
+- **Levels.** Each level halves the side of a tile. Nineteen halvings take a tile of the Earth from a quarter of the way round down to 19 metres, which is 7 cm to a pixel at 256 pixels a tile. The count of levels follows from the radius of the body and its finest data, and is data in the recipe of the body. A picture holds about 30 tiles, and up to about 100 just before a change of level.
+- **Tiles end, and detail does not.** That finest level is sharp down to a view about 54 metres across. Closer than that, the picture is carried by the thing's own model and by the outside of its material, until a specimen takes over. The section on the middle of the zoom says what fills the scales where a place has no data of its own.
+- **Tilt.** The eye looks straight down from far away, and turns to 45° while only maps are on the screen. The two widths between which it turns follow from the radius of the body, and are data in its recipe: to keep the edge of a globe out of a picture at 45°, the width must stay under about 0.29 of the radius. For the Earth a first trial turns between 2,000 km and 100 km across. From there on the view never turns. Things prepared for that angle appear only once it is locked.
+- **Heading.** Each region has one heading, written in its recipe. A stated rule holds within a few degrees of a pole, where north has no meaning (assumed: question 12).
+- **One scale.** In a parallel view, flat ground has the same scale everywhere on the screen. So one level serves the picture, with its coarser parents kept behind it. Whether one level is enough on steep or crowded ground has to be tested.
+- **What a level holds.** Far levels hold pictures and outlines with dates: land and sea, ice, plates, borders. Near levels add heights, cover, roads, rivers and props. This is why the Earth through its ages is simple. It is two dimensions on a sphere, as several histories laid over each other, each with its own sources and its own pace. Each layer says how it changes with the date. Land moves, carried on plates that turn. Ice grows and shrinks. A border jumps at its date and is never blended. Blending two maps of a coast would show two faint coasts, and no coast that moves.
+- **Detail is drawn for each band, as a map-maker does it.** A town is a mark and a name, then a built-up shape, then blocks, then houses. The cook makes each band so that it reads well at its own scale. Going in, the finer strokes grow out of the coarser ones. Making a smaller-scale map from a larger one by machine is an old and hard problem. It begins with the plainest rule that the bands allow, and has a bar of its own in milestone 4.
+- **Props.** An author hands in a model, and the cook prepares it for the one fixed angle. Plain shared models come first. Hidden faces are removed only from things that are always placed at the same turn. A picture with depth is used where it costs fewer bytes for the same look, which is decided in milestone 4. A picture alone cannot show the yard that appears when the house next door is pulled down.
+- **Time.** Every entry carries the years it stood. Time is kept exact, and whether a thing is there is settled exactly before anything is blended. The chip gets small numbers counted from an epoch of its page.
+- **Light.** The lamps of a place are data: which bodies light it, and from where, follows from the date and the place. Near buildings, bridges and anything that moves are drawn into a small depth picture from the lamp. Far ground uses relief shading prepared with the tile. Both look outside the picture, toward the lamp, for what throws a shadow into it. Below a stated height of the lamp, sharp shadows give way to the soft light alone, because a tower of 50 m throws a shadow of 571 m at 5°.
+- **Fast time.** When days go by in a second the Sun is averaged, and only the soft light prepared with the tile is used. Two shadow pictures are never blended, because at a low Sun their edges lie tens of metres apart.
+- **Data.** Sets of data, such as emigration and votes, are layers on the same tiles, shown or hidden by an action. Changing a layer never sends for the ground again.
+
+Shadows are not prepared for every hour. The path of the Sun differs by place, season and age, so that would multiply what is sent. Working shadows out from the heights themselves would read the heights about 30 million times a picture, at 32 reads for each of 921,600 pixels, and the steps would have to grow with distance. It is kept as a later means, added only if milestone 4 measures a need. Night is drawn by a stated convention: a dimmer, cooler light, and lamps where a recipe gives them (assumed: question 17).
+
+The fixed view has a long history in ink. The [Turgot map of Paris](https://en.wikipedia.org/wiki/Turgot_map_of_Paris) of 1739 draws the whole city in isometric view toward the south-east. A [Maxis design paper of 28 October 1997](https://linkedbyair.net/bin/The%20Sims%20Design%20Documents/117522730-The-Sims-Tech-Design-Ch10-Graphics.pdf) describes sprites that carry a depth buffer, rendered beforehand from a model of each object.
+
+## The middle of the zoom
+
+Between the maps from orbit and the first specimen lie scales that almost no data covers. A map with 1.2 km to a texel is sharp down to a view about 880 km across. From there to the finest tile, at a view of 54 m, is 14 levels, or 4.2 powers of ten. From 54 m to a first specimen of grains is another 3.4. Only a town or two will have records of their own in that range. Decision note [D-0009](decisions/0009-the-middle-of-the-zoom.md) gives the reasons for what follows (assumed: question 1).
+
+- **Every tile of ground carries its cover,** even where nothing finer is known: what covers the ground, how rough it is, what grows there and in which season. That is a few bytes for each tile, taken from the far maps of that age.
+- **Below the finest true tile of a place, the engine draws typical ground.** Patches and typical things from the kit are laid out by a fixed rule from the place and the date. Nothing is simulated, and the same place and date give the same picture on every visit.
+- **Typical is marked as typical.** In the picture it carries the mark for an example. The notice "pointed at" says that the thing is typical, and gives the source of the cover it was made from.
+- **What is known beats what is typical.** Where a record exists, the typical gives way to it.
+- **The outside of a material is made in bands of width.** A patch, then an element such as a blade, a cobble or a roof tile, then a surface. Each prepared piece states the widths it serves.
+- **A body or a cloud without tiles says what fills the widths** between its last prepared picture and its first sample. The molten Earth, the Sun, a gas giant and a cloud of gas are of this sort.
+- **A stretched tile is not a true picture.** Beyond four times its own size a tile stops counting toward promise 3. The view must then show typical ground, a labelled diagram, or a plain "nothing here".
+
+Typical ground is no eleventh kind. It is a rule of the Ground kind, and its things are props and swarms placed by rule.
+
+The content also needs limits of its own, which the cook enforces. At one power of ten a second, 3.3 levels pass each second. With about 30 tiles in view and 2.4 MB a second on the line, that leaves about 24 KB for each tile, all layers together. A steady zoom will therefore show coarse levels and sharpen when it stops, so the look must hold on coarse data.
+
+## The look
+
+The look is an inked drawing, lit and toned, and it must hold still while the view moves. The first engine failed here: its strokes lay on the screen and slid when the view moved. Decision note [D-0008](decisions/0008-the-look.md) gives the reasons for the four choices below. All four are proposals until the moving town of milestone 0 has run on both measure laptops.
+
+- **Strokes live on things.** A stroke belongs to a thing or to a tile, and the cook prepares it for the fixed angle. Only the outer outline of a thing comes from the picture of identities. This is why every stage also fills in where on the thing each pixel lies.
+- **A drawing changes only at a band.** On the ground there are four bands over the nineteen levels: a mark with a name, a built-up shape, blocks, and houses. Between two bands, a finer level refines the same drawing and never replaces it.
+- **A band changes by growing.** The finer strokes grow out of the coarser ones, by a match that the cook prepares. It is never a dissolve between two drawings.
+- **Ink and names are drawn at the size of the screen.** Colour and light are worked at the inner size of the picture, 1280 x 720 as a first target. The panel of an M1 MacBook Air has 4.4 times as many pixels, and fine lines and names suffer first from being enlarged (assumed: question 8).
+
+In Deep space nothing has a surface, so there the look lives in the pass for clear things: tone, and lines for orbits and outlines.
+
+The picture that every stage fills must fit the 32 bytes a pixel that WebGPU guarantees for one pass. The trial sets its layout.
+
+How sure a thing is reaches the picture through the look. An example, a typical thing, a slowed motion and an untested idea each have a mark, and the written rules of the ink say what each mark is.
+
+### Names
+
+Names on the picture are a system of their own: letters for every script that places are written in, which names show at a width, how they avoid each other, how they hold still through a zoom, and how a name changes with the date. A name is also how a body smaller than a pixel is picked.
+
+In milestone 1 the page draws at most 40 names, by rank, at positions that the engine gives. Who draws names after that is decided by a note before milestone 2: the engine on the chip, from letters that the cook prepares, or the page over the picture.
+
+## Crossings
+
+A crossing is a change of what draws the centre. In scale it is the moment when the centre passes to a thing inside the present one, or back out. In time it is the moment when the date changes what a thing is drawn from. Most crossings need a match, and no effect. Decision note [D-0010](decisions/0010-the-real-scope.md) gives the reasons for the tables here.
+
+1. **A parent always holds the outside of its children, at every date.** Their mark, track, size, light and shadow, and a coarse look. So the Solar System runs through billions of years without one page of the Earth, and a click on the Earth has a true picture to show at once.
+2. **For a stretch of scale or of time the two sides overlap, and they must agree.** Same place, same turn, same phase, same light, same look. The cook makes the outside by reducing the inside wherever it can. `tools/prove` then draws both and compares them, and a mismatch stops the build.
+3. **Every pixel has one owner.** Identity and depth are never blended. Colour is joined after light, and no light is counted twice. Two whole scenes are never faded across each other.
+4. **Then the zoom does the rest.** Going in, the inner thing grows until it fills the picture, and the rest of the outer one leaves by the edges.
+
+Three ways of sharing a picture are allowed, and each crossing names the one it uses.
+
+| Method | Used for |
+|---|---|
+| Parent and child are read in one step | Tiles: the levels of one pyramid |
+| The inner thing owns every pixel inside its own outline, and the outer thing owns the rest | A mark that grows into a body, and a surface that opens into a specimen. This is the default |
+| Two lit layers are joined after the ink | Only by a decision note, where neither of the others can work |
+
+Ink is drawn after the owner of each pixel is settled, from that owner's strokes.
+
+Six more rules keep a crossing cheap and whole.
+
+- **At most two things are drawn in detail, in one shared room.** The room also holds the marks of everything else, what is being unpacked, and what waits to be freed. A finer thing that fits only by dropping its parent too soon is refused.
+- **Other bodies still act through their marks.** The Moon can darken the ground during a descent into a stone, and none of its own surface is loaded for that.
+- **The inner one loads early.** A click sends for its first page at once. The mark that the parent holds carries the address of that page, so it needs one request. As a first target the page is no more than 128 KiB.
+- **A child takes its setting from its parent.** Its lamps and its sky.
+- **The check cuts date and scale at every start and end.** A hole can be one tick long and one step of zoom wide, and photographs at a few dates miss it.
+- **The frame of the angles changes at a stated width,** by the rules of the view.
+
+### Ten sorts of crossing in scale
+
+| No. | Crossing | Note |
+|---|---|---|
+| 1 | The diagram at the top of the ruler, and Deep space | Early on, our part of the universe is smaller than the ruler |
+| 2 | Deep space into Deep space | Our part of the universe into a galaxy |
+| 3 | Deep space into System | |
+| 4 | System into System | A star's system into a planet with its moons |
+| 5 | System into Surface | A mark grows into a globe. The frame of the angles changes here. Built first, in part 1a |
+| 6 | Surface, far into near | The turn to the tilt, and things appear. One pyramid, and still a change of what is drawn |
+| 7 | Surface into Specimen | The first view inside matches the last view outside, and then the angles come free |
+| 8 | Specimen into Specimen | Five or six rungs |
+| 9 | Specimen into the diagrams at the bottom | |
+| 10 | Deep space or System straight into a Specimen | Where nothing is chosen and the zoom enters gas |
+
+### Four sorts of crossing in time
+
+| Crossing | Rule |
+|---|---|
+| A thing is born or ends while it is chosen | Far out, its mark appears or goes at the exact tick. Close in, the view shows what it came from or what lies round it, with the thing marked as not there yet or as gone. The width and the date do not move, and the angles are kept for its return |
+| A happening hands over to a stable form: a collision to a surface, a cloud to a system | An overlap in time, as in scale. The cook prepares both for a stretch of dates, and `tools/prove` draws both and compares them. A body keeps its prepared form until the globe matches it |
+| Things merge or split | The recipe says which successor a chosen thing passes to. With no answer, the parent is chosen (assumed: question 11) |
+| The substance under the pin changes with the date | An exact cut, with the specimen marked as changed. Tested one tick before, on and after |
+
+### The pass mark of a crossing
+
+A jump of at most 0.25 pixel at the handover. A pinned point that drifts at most 0.1 pixel against a high-precision answer. Light that agrees within 2%. All three are proposals. Each crossing is filmed going in, coming out, with its tiles arriving late, and with the date run forward and back across every birth, end and change of stage, at three widths.
+
+The risk of a tree is a scene for each scale, joined by fades set by hand, which is what the first engine became. Three things prevent it. A node is data and never code. There is one engine, one clock and one date. And no crossing is a fade: both sides are really drawn, and really agree.
+
+## Into matter, and why the zoom never ends
+
+The pin always lands on one chosen thing: a surface, a substance, or a stretch of depth in something clear. What that thing is made of is where zooming in leads. A pixel that looks through air, water or glass has more than one thing behind it, so the pin says which.
+
+A material is made as two halves of one thing. Its outside is how it looks on any surface. Its inside is a chain of specimens. A temple wall draws its marble with the marble's own outside, so the crossing into the stone matches without anyone arranging it. The outside is made in bands of width, so that every doubling between the last tile and the first specimen has something to show.
+
+Below a material the chain is short: grain or tissue, then crystal or cell, then molecule, atom, nucleus, and what lies inside that. Below what has been measured, the picture gives way to labelled diagrams of the mathematics that people have proposed, marked as untested, down to the Planck length. A few dozen specimens are expected to cover every material, which the library of milestone 5 will show. They move on the beat of the window, in prepared loops. The date only chooses which specimen is there, and what state it is in. A specimen is marked as an example of its kind, and never as the very atoms of that place.
+
+Under a town the tree forks by what a thing is. A living thing and a material have different insides, and each kind of life has its own cell.
+
+| The pin lands on | First inside | Then |
+|---|---|---|
+| A tree, grass, a roof of thatch | Plant tissue: wood, leaf or stem | The plant cell, with its wall, its store of water and, in green parts, the bodies that catch light |
+| An animal | Skin, muscle or bone | The animal cell, which has no wall |
+| A pond, a river, the sea | Clear water, and whatever lives in it | Water molecules on the move |
+| Ice and snow | Crystals | Water molecules held in a six-sided frame |
+| A wall of granite, a roof of slate | Grains of several minerals | The crystal of each mineral |
+| Air | Dust and droplets | Molecules far apart |
+
+Below these rungs everything shares the same ones: molecules, atoms, the nucleus, and then the labelled diagrams down to the Planck length. Gas and plasma have no grains, so they lead straight to those shared rungs.
+
+Two questions choose the specimen. What kind of thing is it, and what state is it in at this place and date: solid, liquid, gas or plasma, and for life, living or no longer alive. The states are names in recipes, and the engine holds no list of them. The same lake is water in one age and ice in another, and the thatch of a roof is plant tissue whose cells are empty walls.
+
+Each part of a prop, a body or a stretch of ground names what it is made of, and that name leads to its specimens. The recipe for an oak says wood and leaf, and the block holds the way down.
+
+The same holds in empty space. Every part of a node says what fills it at each date: thin gas, plasma, dust, air, water or rock. Before the first stars there is no Sun to find, and zooming in still leads somewhere, into the gas of that age and down to its atoms. Before atoms could hold together, about 380,000 years after the Bang, it leads into plasma. Where there is nothing, the answer is nothing: the ruler goes on, and no sample is made up.
+
+**"Always" is a check that the cook runs.** It follows every kind of pixel, in every stretch of time, down the tree to the bottom and up to the root. A path that ends early stops the build.
+
+From the Planck length, 1.6 × 10⁻³⁵ m, to the width of the observable universe, about 8.8 × 10²⁶ m, is 62 powers of ten. At one power of ten a second the whole zoom takes about a minute. The ruler keeps that whole range at every date, so the date and the width never pull on each other. Early on, our part of the universe is drawn at the size it then had, and what lies beyond it on the ruler is a labelled diagram and not empty space.
+
+## The ten kinds of asset
+
+The engine starts with ten kinds. A kind is how the engine draws, and it is what a part can be. Each has one path through the cook, made as good as it can be. A new kind is engine work, and it arrives with its own tests.
+
+| Kind | What is handed in | What the engine does |
+|---|---|---|
+| Map on a globe | Pictures or outlines with dates: land, ice, plates, borders. And how each layer changes: it moves, it grows, or it jumps | Cuts tiles and levels. Carries land on its plates, grows ice, and switches a border at its date |
+| Ground | Heights and cover | Tiles, relief and shadows, and typical ground where nothing finer is known |
+| Prop | A model of one kind of thing, and what may vary in it | Prepares it for the fixed angle, places it, grows it in, lights it and inks it |
+| Body | A ball, or another solid shape, and its phases: rock, gas, a star, a black hole | Turns it, lights it, gives it air, and draws its mark when it is far away |
+| Swarm | Many points with tracks: stars, galaxies, rubble, people | Draws a million as one, and thins them by rank |
+| Cloud | Gas, dust, plasma or air, as bricks with dates | Walks rays through it with a cap on the steps, and joins it with what is solid |
+| Lines | Orbits, borders, routes, with dates along their length where they grow. A ribbon gives its width in metres | Keeps a line's width on the screen, and a ribbon's width on the ground |
+| Clip | A prepared happening: swarms, clouds and bodies with keys close together in time | Reads the keys round the date, at the level in time that suits the pace, and blends them. It adds no path of its own on the chip |
+| Specimen | A sample of matter, with its outside. A labelled diagram is a specimen that is a drawing | Turns it, and makes the crossing into it |
+| Set of data | Rows with a time and a source, and a place where there is one | Finds them, marks them, lays them over the ground, and tells the page which are in view |
+
+Two things are asked of every part, whatever its kind. It says what each of its pieces is made of, which leads to the specimens. It may give a look for when time runs too fast, and if it gives none the engine makes one by the rule of its kind.
+
+Kinds are not what an author thinks in. A river uses four of them: from far away it is a line on a map on a globe, close in it is a ribbon on the ground with a bed cut into the heights, and below that its water is a specimen. The next section says what an author fills in instead.
+
+## Things, happenings and templates
+
+An author thinks in subjects: a river, a building, an impact. Three records and a layer of templates stand between an author and the ten kinds. Decision note [D-0005](decisions/0005-authors-layer.md) gives the reasons.
+
+| Record | Holds |
+|---|---|
+| A thing | Its id, its names by date, its life, its place and the frame that carries it, its parent, what it came from and what it became, what it is made of, its sources, its rights, how sure each fact is, its rank |
+| A happening | Its id, a moment or a span, where it was (a thing, a place, or everywhere), its rank, its sources and rights, what shows it, what it changes, what it begins and what it ends |
+| A part | One of the ten kinds, with its data |
+
+A thing or a happening may have many parts, or none. A great extinction has a span, a rank and sources, and no picture of its own. Every record also carries the name of its account of the past, so that rival accounts can be held later (assumed: question 14).
+
+**A template turns what an author knows into parts.** It covers one sort of subject. The author of a river gives its course stretch by stretch with the years each course held, its width and depth, how much it carries by season, what its bed is made of, its name, its rank and its sources. The template makes the line for the far levels, the ribbon and the cut bed for the near ones, the link from its water to the specimen, a look for speed, and the outside that the parent holds.
+
+- A template is data plus a small pure program that runs only in the cook.
+- It lives in `kit/templates`, carries a version, and is written by the builders and reviewed as a kind is.
+- It arrives with a sweep on the bench and a trial by somebody who did not write it.
+- The first templates are a river, a building, a road, a coast, a crater and a route.
+
+So there are three sizes of work. A new subject that a template covers is data. A new template is builders' work. Only a new kind is engine work.
+
+**An effect lets one recipe act on another's ground.** A river cuts its bed into ground it does not own. A building flattens what is under it. A crater changes the Earth's maps and heights from its date on, and a new planet opens a gap in the disc of its star. A recipe declares such an effect on its host or on a sibling, with years. The first six effects are carve, flatten, cover, veil, gap and crater. The cook applies effects in a fixed order and records what depended on what.
+
+**Shared ground has one rule.** What is known beats what is typical. A recipe may name what it replaces. A tie between two known claims stops the cook, and the message names both.
+
+**Descent is a record of its own.** What came from what, in what share, on which source. It stands without any happening, so the tree still holds when a happening is taken out. This is the record of what became of the matter that the fourth refinement promises.
+
+**Authors hand in models.** The cook makes the form for the fixed angle, so an author need not know the tilt, the heading, or how many pixels a metre gets. A picture painted by hand for that angle is an advanced option, made from a template that the bench gives out.
+
+**Every recipe states its rights.** The source, the licence and the credit that is owed. The cook refuses an entry without them, and refuses a mix that the licences forbid. "Ask what is there" returns the credit.
+
+A recipe says what a thing is, where and when it was, how sure that is, where it is known from and under what terms. It never names a level, a tile, a page or a pass. If a recipe ever needs one of those words, the engine has a fault and the recipe does not.
+
+## The engine knows kinds, and never things
+
+Nothing in the engine is special. The Earth, the Moon and their collision are entries in the block, and so will be the birth of Saturn, the asteroid that ended the age of the dinosaurs, and every great extinction. Any of them can be added, changed or taken out, and no code changes.
+
+Adding the birth of Saturn, for example, is one new recipe. The cook rebuilds Saturn's own pages, the marks that the Solar System holds of it, the pages of the Sun's disc inside the gap that the recipe declares, and the directory pages above those. The engine, the cook, the contract and the kit are unchanged, and no name from the block is in them.
+
+The ripple stops early. A page is named by what it holds, so a page that comes out the same keeps its name. The cook's record of what depended on what says exactly which pages one edit can change.
+
+| What could look special | Where it lives |
+|---|---|
+| Which things can be chosen, and when each begins and ends | Records of the things themselves. The cook reads them into the tree |
+| Which happenings matter most | A rank in each record. It decides which marks, names and ticks on the line of time show at a width |
+| Where the zoom has something to show | An index that the cook works out from what the block holds |
+| How one happening looks | Its parts, in the ten kinds |
+| What is said about it | Cues, lenses and stories, on top |
+| The numbers of our own world: the radius of the Earth, the length of its day, the ends of the ruler, the first view a visitor sees | The release and the recipes. The engine reads them |
+
+Six rules hold this.
+
+- **No id in the code.** Every id in the block carries a prefix. A check stops the build if such an id appears in the engine, the cook, the contract or the kit. It scans for ids and not for plain names, because real towns are called Page and Index.
+- **No number of our world in the code.** A second check scans `engine/` for lengths, years and angles that were not read from the release.
+- **Rank is data.** Nothing matters because code says so. Today the collision ranks high, and tomorrow anything may rank beside it or above it.
+- **Adding, changing and removing are one small act.** Edit a recipe and cook. The cook rebuilds the pages that its record of dependencies names, and nothing else.
+- **A link outlives a correction and a removal.** A link names the release it was made in. The site opens it in the newest release, drawn by today's engine, and says where what it shows has been corrected, removed or withdrawn. Where the thing is gone, it opens what lies round it (assumed: question 6).
+- **Only a new kind is engine work.** If a happening needs a way of drawing that no kind gives, a kind is added by a written decision, with its tests.
+
+Two worlds prove it. From the first cooked page the engine is tested on the tiny world and on a second, made-up one. The second differs in structure and not only in names: two suns, another radius and length of day, a main body with no water and no life, a body with rings, a ruler with other ends, another epoch, a town on a pole, a happening one tick long, one that splits a thing and one that merges two, and names in other scripts. Whatever the engine has quietly learned about the first world fails on the second.
+
+Three cheap tests close what the second world leaves open. Rename every name and id in the first world, and require equal plans. Take out any one top thing, and require the world to run. Take out a happening, and require the tree to hold.
+
+## Lives long and short
+
+Everything in the block has a life, with a start and often an end. Far out, a thing appears once and stays. Near the human scale things come and go, and a whole town can vanish. One mechanism serves both, and it rewards what stays without being told what stays.
+
+| Where | How lives look | What the engine does |
+|---|---|---|
+| A planet, a moon, a star | It appears once, and then it is always there | Its pages cover vast stretches of time, and are fetched once and held |
+| Land, sea, ice, plates | They change slowly | Keys far apart in time. Land is carried on its plates between them |
+| A town, a border, a road | It appears, grows and shrinks, and may vanish | Pages cut short in time, each of a bounded size |
+| A building, a ship, a crowd | It changes within a lifetime, or within a day | Each entry carries its years, and the chip shows or hides it with no reload |
+
+Five rules make fast change cheap.
+
+- **Every entry carries its own years.** Moving the date inside a page loads nothing. An entry is there or not there at an exact tick, and a building is never faded in from nothing.
+- **Entries are sorted into bands by the length of their lives.** Each band is a few times longer than the one before, and a page in a band covers about as long as the lives in it. A cathedral that stands 800 years sits in a long band, and is not copied into every short page round it. No entry then sits in more than about two pages.
+- **Pages are filled by count, and not by the calendar.** A page holds a bounded number of entries. A billion quiet years make one page, and a busy century in Rome makes many.
+- **Any date opens from a few pages, one for each band.** Nothing is replayed from the beginning, and going backwards costs the same as going forwards. The long bands are usually held already.
+- **At speed, many small changes become one summary.** A town racing through centuries shows its built-up shape growing and shrinking, and its houses return when the pace drops.
+
+The size is manageable on paper. One reviewer's estimate for a city of 48,000 buildings renewed every 40 to 80 years over 2,000 years is 1.2 to 2.4 million lives, or 38 to 77 MB of entries at 32 bytes each. Part 1c tests the bands on a made-up town of 100,000 lives.
+
+A town is not a world of its own. It is a named part of the one surface, made of entries with places and years. So Rome can gain a building every year, and a town can vanish whole, and nothing in the engine is torn down.
+
+After its end a thing can no longer be chosen. A person who had chosen it sees the place as it then is, with the thing marked as gone.
+
+Nothing is told that the Earth is permanent. Its pages simply never end, so they are not fetched again while they are held.
+
+## The parts of the engine
+
+The engine has six parts, and the fixed view makes three of them far simpler than they are in a general engine. Decision notes [D-0006](decisions/0006-the-directory.md) and [D-0007](decisions/0007-folders-and-threads.md) give the reasons for the directory and for the threads.
+
+| Part | Does | Made simple by |
+|---|---|---|
+| The cook | Turns records and parts into pages: tiles by level in space and in time, props for the fixed angle, prepared happenings, the tree, the directory and the indexes. Runs the checks that need no picture | It runs before anyone visits, at any cost |
+| The directory | Says where every page is. A small root for each release, always held, and directory pages under it | Any page is at most two requests from the root |
+| The brain | Turns a view into a plan: which nodes, which level, which tiles and keys, and how far a crossing has gone | The tile is found by arithmetic, and the date by a short search in a sorted list. Detail is not judged thing by thing |
+| The loader | Fetches pages by name, checks them, fills a fixed room, and swaps whole groups | The next tiles are the neighbours, one level up or down, and the next stretch of time |
+| The stages and the shared half | Fill the picture, then work light, tone and the look | One scale, one side, no horizon |
+| The actions | Open a view, zoom, turn, choose, travel, set the date and the pace, show layers, mark things, and ask what is there. Tells what is shown | One set serves the page, the tests and the agent |
+
+The brain ends in one plan for each picture. The chip side carries the plan out and decides nothing. A plan can be saved and drawn again, which is how a fault on somebody's laptop becomes a test.
+
+### The directory
+
+- Each release has a small root. It is fetched first and always held.
+- One directory page covers a tile and the three levels below it. For each layer it lists the dates where pages are cut, with the name and the size of each page.
+- The mark that a parent holds of a child carries the address of the child's first page.
+- Three more indexes are pages under the same root: the index of time (happenings by date and rank), the list of names, and the map of where the zoom has something to show.
+
+A page is one file in milestone 1, named by the hash of what it holds. Packs and reading by byte range are decided after the hosting test, before milestone 2, behind the loader's one interface.
+
+### One engine worker
+
+The brain, the loader's swaps and the chip side live in one worker. It draws to a canvas that the page hands over. Fetching and unpacking run in other workers. The page holds the actions, the names on the picture and everything built on top. The same code can run in the page, for a browser that cannot draw from a worker.
+
+A chip device and its buffers cannot be passed between threads, so this is decided before the chip layer is built. The rig confirms it in milestone 0, by running every trial both ways with the page's thread held for one second.
+
+### The fixed room
+
+Everything the engine holds fits in a room of a fixed size, counted from the engine's own pools, because no browser reports the memory in use on the chip. In milestone 1 the room is a table of slots for each role, with two rules: the oldest goes out first, and the only parent is never dropped.
+
+### What a release is
+
+A release names its data, the engine that draws it, and the look. It holds the root of the directory, the present instant, the two ends of the ruler, the clocks, and the first view a visitor sees. Old releases are kept for as long as the owner chooses.
+
+## What the universe tells
+
+The engine tells the page what it is showing, as plain data, so that anything can be built to react to it. Whatever reacts can answer only with the actions that a person has.
+
+The Spotlight is the first thing built this way. A reading page, a guide, sound, and a spoken account of the picture for somebody who cannot see it can follow.
+
+| Notice | Says | Known from |
+|---|---|---|
+| The view | What is chosen, the pin, the width, the date, the pace, the stage and the layers | The plan of the picture |
+| In the picture | The named things on the screen, with the kind and the size of each | The plan of the picture |
+| Pointed at | The thing under the pointer, what it is made of, and its source | The picture of identities, read back a moment later |
+| Picked | The thing that a person clicked or chose | The same picture |
+| Crossed | A stage, a thing or a level was entered or left | The brain |
+| Passed | A happening that the date has just run over, or is about to reach | The index of time |
+| Settled | The picture is complete for this view, or is still coarse, and why | The loader and the clock |
+
+Four rules keep the telling safe.
+
+- **Notices are plain data.** Names, numbers and sources. No pixels, and nothing of the engine's insides.
+- **Each one says which picture and which release it belongs to.** A listener never acts on an answer that is out of date.
+- **Telling never slows a picture.** Notices leave after the picture is sent. A listener that falls behind gets the latest state, and misses what lay between.
+- **Whatever comes back is an ordinary action.** A listener cannot draw into the picture, and cannot change the block.
+
+Most of this is expected to cost little, because the plan for a picture is already the list of what is in it. The rig measures what it costs.
+
+### What a Spotlight, a lens and a story also need
+
+Building one of each on paper, with only the notices and actions above, shows that more is needed. These are added to the contract during milestone 1, each by a short note.
+
+| Action to add | Needed by |
+|---|---|
+| Open a whole view at once | A link |
+| Follow a journey: stops with times, against a clock given from outside. Hold, and go on | A story, whose clock the music keeps |
+| Load ahead for a journey | A path that is known ahead |
+| Show layers: a set, a filter, a look | A lens that shows only some animals |
+| Mark many things, by ids or by a filter, in a named style. Clear marks | Picking a branch of the tree of life marks its animals on the globe |
+| Ask for rows that have no place: by id, by relation, by years | The tree of life, drawn by the page |
+| Ask which happenings lie in a stretch of years, at a width and a rank | The ticks on the line of time |
+| Ask what can be chosen at this date, and find a thing by name | A search box, a spoken guide |
+| Ask what pace suits this view | The Spotlight's offer of a pace |
+| Say what the pin follows, and which substance it lands on | The view |
+
+| Notice to add | Says |
+|---|---|
+| Travel | A journey started, reached a stop, ended, or was interrupted by the person |
+| The state of what is chosen | It is there, not there yet, gone, or has become another thing |
+| What can be chosen has changed | Things appeared or ended as the date moved |
+| The quality in force changed, or the device was lost and is back | Why a picture is coarse |
+| How sure | The thing pointed at is an example, typical, slowed, or untested |
+
+Two things that looked as if they sat on top belong to the engine in part.
+
+- **The engine knows layers.** A lens is a name, kept on top, for some layers and a program.
+- **A journey is a record in the contract.** The engine reads it to load ahead, the rig plays it and a story is built on it. Music and cards stay on top.
+
+## What sits on top
+
+Everything from here to the promises sits on top of the engine and its contents, and is part of neither. The requirement on the engine is only that such things can be built with the notices and the actions, and with nothing else.
+
+| The core gives | It makes possible |
+|---|---|
+| Notices of the view, of what is in the picture, and of what is pointed at or picked | The Spotlight, a reading page, a spoken account of the picture |
+| Actions to open a view, zoom, turn, choose, travel, follow a journey, set the date and the pace, show layers and mark things | Stories, guides and agents |
+| Sets of data found by place, width and date | Cues and lenses |
+| A link for any view | A place in a story that can be shared |
+| A look for speed at any pace, and a notice of what was passed | A story that races and still reads, and the offer to go back and watch |
+
+The test is the one used for assets. A Spotlight, a lens and a story are built in the site, and nothing in the engine changes. The two sections that follow describe what could be built, to show that the core is enough.
+
+Three things that the first design placed on top are engine work, and are named so: loading ahead along a known path, holding a path to a clock given from outside, and the ring of light that marks a thing.
+
+## On top: the Spotlight and lenses
+
+The Spotlight is one panel on the page that shows what we most want a visitor to notice in what they are looking at. It belongs to the site and not to the engine, and it is built only on the notices and the actions.
+
+- **It listens.** From the view, what is in the picture, and what is pointed at or picked, it gathers every cue that applies.
+- **It chooses one.** The closest match in place, width and date wins, then what its author ranked higher, then what has not been shown lately.
+- **It shows it.** Words, a picture or a small live diagram, always with the source.
+- **It can act.** It offers a place and date to go to, a journey, a pace that suits what is on the screen, or the way down into what a thing is made of. It offers, and the person decides. It can also ask the engine to mark the thing it speaks of, with a ring of light in the picture.
+
+A cue is written by recipe, like a row in a set of data: where, at what widths and at what dates it applies, what to show, and its source. Cues are kept beside the block and not in it, because the block holds what is known and a cue holds what we choose to point out. A cue may name a small program for the panel, and a program can read notices and send actions and nothing else. A program written by a stranger runs in a sealed frame, which is designed before milestone 6.
+
+A lens is a named way of looking, kept on top. It names some layers for the engine to show, and the program that runs in the Spotlight. The engine knows layers, and never lenses.
+
+Evolution is the first worked lens. At the scale of the Earth it lays the paths of chosen animals over the globe, as lines with dates and with how sure each one is. The Spotlight runs the tree of life, and as the date moves forward the paths lengthen and the tree grows branches, both from the one date. Picking a branch marks its animals on the globe, and picking an animal lights its branch.
+
+The engine draws the universe, and the page draws about it. A tree of descent, a chart or a line of time is drawn by the page, from the same block and the same date.
+
+## On top: stories
+
+A story takes a person along a path through the universe, with music, while the Spotlight shows the words and pictures for each part. Anyone can make one, about anything the block holds: a battle, the tree of life, the workings of the Solar System.
+
+A story is three tracks on one clock: a path, music and the Spotlight. The stops line up the three tracks. An example is the making of the Moon, told in five stops: the galaxy, the Sun forms, the young Earth, the collision, the Moon today.
+
+| Part | What the author gives | What plays it |
+|---|---|---|
+| The path | A journey: stops, each a whole view, with the time of each leg and how it eases | The engine, asked through the action that follows a journey |
+| The music | A track, the points in it that the stops fall on, and the right to use it | The page |
+| The Spotlight | Words, pictures or a small program for each stop, with sources. What to mark in the picture, and which lens to wear | The Spotlight |
+
+Five rules make stories safe to open to everybody.
+
+- **A story is data, and uses only actions.** It can do nothing that a person could not do by hand, and it cannot change the block. Its path is a journey, which is a record in the contract, because the engine loads ahead along it.
+- **The person can take over at any moment.** Any input stops the story at once, and the view is theirs. One press returns to where the story was.
+- **A story has a clock of its own, and the music keeps it.** The date of the block is set by the path, stop by stop, and never by how long the telling has run. The page tells the engine where on the journey its clock is, so that one late picture does not shift everything after it.
+- **The path is known ahead, so it is loaded ahead.** Loading ahead is the work of the engine. A journey made while the site runs can never be checked beforehand, so the engine takes any journey and lets detail give way. The stories that the site ships are checked when the site is released: a leg that asks for more bytes or tiles than the limits allow is refused, with its name.
+- **A story is recorded by travelling.** The author goes to a view, adds a stop and writes its words. The recorder is one more listener to the notices, so an agent can draft a story in the same way.
+
+A place in a story is a link, like any view. The rig measures the engine by playing journeys with no music and no words, so one format serves telling, testing and measuring.
+
+## What must always hold
+
+Twenty-three promises. A change that breaks one does not go in. [gates.md](gates.md) gives each promise its test in full, where the test runs, the number that passes, and the milestone at which it must first pass.
+
+A test knows the answer without the engine wherever the answer is a decision. Pictures have no such answer. They are held by photographs, by fixtures with exact answers, and by the owner's eye.
+
+| No. | Promise | Test |
+|---|---|---|
+| 1 | A settled picture follows from the view and the window alone | 1,000 random settled views, each reached by three routes: travel and then set the date, set the date and then travel, and open the link. The plans are equal field by field, and pixels are compared on a sample |
+| 2 | The visitor is never lost | 10,000 changes of date, choice and width at once, and every start and end one tick before, on and after. No date or width is ever changed for the person, the chosen thing is never swapped for a neighbour, and the angles return when the chosen thing exists again |
+| 3 | Always in, always out | The cook cuts date and scale at every start and end. In every piece it finds a true picture, typical ground, a labelled diagram, or a plain "nothing here". A tile stretched beyond four times its size does not count |
+| 4 | A crossing matches, in scale and in time | `tools/prove` draws both sides of every sort of crossing and compares them against the pass mark. Each is filmed going in, coming out, with tiles arriving late, and with the date run across it |
+| 5 | A parent stands alone | Withhold every page of the Earth and run the Solar System. Its mark, light and shadow are right, and nothing of its inside is asked for. A choice made when it is 32, 128, 192 and 256 pixels across always has a dated picture to show |
+| 6 | Time is exact, and any date opens directly | 10,000 random dates, and every birth and end one tick before, on and after, checked against a search through everything |
+| 7 | There is always something true to draw | Withhold all new data for 2 s during a zoom and a change of date together. No hole appears, and nothing from another age stands in. After a cold jump with nothing held, the view shows a plain "not here yet" with the ruler and the date right, and never a wrong picture |
+| 8 | The room is fixed | Two things in detail at most, and everything else that is held, inside one limit counted from the engine's own pools. Load changes how fine a picture is, and never what is in it |
+| 9 | Nothing waits | No step on the path of a picture blocks on the network, on a shader being built, or on an answer from the chip. A run with data and shaders made slow shows no late picture |
+| 10 | Everything is an action | No button does what a program cannot. A person's session, replayed as actions, gives equal settled plans |
+| 11 | The universe tells what it shows | A panel built only on the notices and the actions stays in step with the picture. A slow listener delays no picture. When the page's thread is held for a second, pictures go on and input waits. None acts on an old answer |
+| 12 | Any pace can be drawn | Named stretches of a system's life at a million years a second. Nothing flickers or runs backwards, the cost stays inside the limits, and four fixtures with exact answers match them |
+| 13 | What sits on top needs nothing new | A Spotlight, a lens and a story are built in the site with the notices and the actions alone. Any input stops a story within one picture |
+| 14 | The engine names nothing | No id from the block and no number of our world is in the code. A second, made-up world passes every test unchanged. Adding and then removing a happening changes exactly the pages that the cook's record of dependencies predicts: its own, the marks its ancestors hold, the host's pages inside the place and years of its declared effects, and the directory pages over them |
+| 15 | Change costs only what changes | Drag the date through the busiest century of a town. Only the short bands are fetched, and what stayed is not fetched again while it is held |
+| 16 | It is on time | Four 20-minute journeys on each measure laptop, inside every limit of [limits.md](limits.md) |
+| 17 | What is shown says how sure it is | For 1,000 random pixels of settled views, "ask what is there" returns a source or one of the marks: an example, typical, slowed, untested |
+| 18 | Nothing flashes | A flash meter runs over every journey of the rig and every story. Brightness over a quarter of the picture never alternates more than three times a second, at any pace |
+| 19 | A lost device comes back | Lose the device in mid-journey. The same view returns within 3 s of getting a device again |
+| 20 | Lines and places hold still | Through a zoom and a change of band, strokes stray at most 0.5 pixel for 95% of cases, and none jumps more than 1 pixel without a cause. A pinned point drifts at most 0.1 pixel |
+| 21 | A link outlives a correction and a removal | Cook a release and make links. Cook a second with one correction and one removal. Each link opens the same view in the second, and says what changed |
+| 22 | The cook repeats itself | The same inputs give the same page names on two machines. A partial cook gives exactly what a clean cook gives |
+| 23 | Any page is two requests away | From the root, every page of the tiny worlds is reached in at most two requests one after another, and the first page of a thing just chosen in one |
+
+Places stay exact for a plain reason. Each node counts in its own numbers from its own middle, and no picture spans more than the range of one node and the mark of its child. Three reviewers checked the spacing of 64-bit numbers at each range and found it enough: about 1 nm at the Earth's radius, and a millimetre or two across the Solar System.
+
+## Build order
+
+[plan.md](plan.md) carries the order of work. Its shape follows from this design.
+
+| Milestone | What is built | Why it comes then |
+|---|---|---|
+| 0. The instruments | The rig, the photographs, the look tried in motion, the first contract and the oracles | The look and its cost must meet before the engine is built round them |
+| 1. One thread through everything, in three parts | One join, then down to the ground and into matter, then time and the rest | The joins are the largest risk, so they are proved before any stage is made rich |
+| 2 to 5. One stage made rich at a time | The Earth from orbit, up and out, down to a street, everywhere | Each rests on the thread |
+| 6. Open to all | The guide, the templates and the bench, for strangers | Whether everything after the thread is only content is what the stranger tests |
+
+## Limits, and choices still open
+
+The fixed view gives up five things. It is better to name them now than to find them later.
+
+- **The sky from the ground.** A sunset, the stars over a town, an eclipse seen from below. From orbit all three can be shown.
+- **The far side of a thing on the ground.**
+- **The inside of a building**, except as a cutaway prepared for it.
+- **Two far-apart things, both large in one picture.**
+- **Free flight.**
+
+A later kind of asset could give some of this back: a prepared look-out, drawn for one spot like a film set. The engine does not need it to be whole.
+
+Four things in this page are expectations and not findings: that four stages are enough, that a few dozen specimens cover every material, that one level of tiles serves a picture on steep or crowded ground, and that the notices cost almost nothing to produce. Each has a test in the plan.
+
+The choices that are the owner's are in [open-questions.md](open-questions.md), each with the answer this design has taken as assumed. The choices that are the builders' and still open are in decision note [D-0012](decisions/0012-simplifications.md), each with the milestone that decides it.
+
+## Sources
+
+[sources.md](sources.md) lists every source with what was taken from it. The main ones for this page are these.
+
+| Source | What was used |
+|---|---|
+| The owner's words, 27 and 28 December 2026, recorded in [requirements.md](requirements.md) | The sphere, two angles and a scale. Certain things at the centre. The tree that grows with time. The fixed tilt on the ground. A look for when time runs too fast. Living things and materials under a town. The engine telling what it shows. An engine that knows kinds and never particular things. Lives that are long far out and short near the human scale |
+| The Astra research report *Render a block universe on demand*, 27 December 2026 | The requirements, what is prepared and what is drawn, and the tests. Its two counterexamples on fast time: one instant gives a wrong picture at speed, and so do two averages taken apart. Its budgets are proposed and not measured |
+| The second design, *Omnia, one clock across every scale*, 27 December 2026 | It reached the same architecture from the same brief. Taken from it: the chosen thing kept apart from the pin, the fixed ruler, exact time in whole numbers, one thread through all four stages first, and the check that cuts date and scale at every start and end. Its pass marks and budgets are copied into [gates.md](gates.md) and [limits.md](limits.md) as proposals |
+| The handover from the block core trial, 27 December 2026 | What worked there: years on every thing, a fixed room, the coarse first. What failed: strokes that lay on the screen |
+| Three independent reviews, 27 December 2026, in [review/](review/README.md) | The ten blocking fixes that this revision applies |
+| [Turgot map of Paris](https://en.wikipedia.org/wiki/Turgot_map_of_Paris) | A whole city drawn from one fixed angle, published in 1739 |
+| [Maxis design paper, 28 October 1997](https://linkedbyair.net/bin/The%20Sims%20Design%20Documents/117522730-The-Sims-Tech-Design-Ch10-Graphics.pdf) | Sprites with a depth buffer, rendered beforehand from models |
+| [Shen, Chiang and Ma, 1999](https://ntrs.nasa.gov/citations/20000069008) | Levels in time for fields that change |
+| [W3C, Understanding success criterion 2.3.1](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html), as read by the reviewers on 27 December 2026 | No more than three flashes in any one second over a large area |
+
+The Planck length and the width of the observable universe are standard values. The count of powers of ten, the number of levels and the sums in the section on the middle of the zoom are our own arithmetic.

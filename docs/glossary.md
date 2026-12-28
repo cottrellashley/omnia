@@ -1,0 +1,106 @@
+# The words
+
+Omnia uses plain words on purpose, and each has one meaning. Use these words, with these meanings, in every page, message and name.
+
+## The universe and its contents
+
+| Word | Means |
+|---|---|
+| The block | The whole prepared universe: everything that is known, at every date, as data. Nothing in it is simulated while a person watches |
+| A release | One cooked edition of the block. It names its data, the engine that draws it and the look, and holds its present instant, the two ends of its ruler and its first view |
+| A thing | Something that can be in the block: a galaxy, a planet, a town, a building. It has an id, a life, a place and a rank |
+| A happening | Something that took place: a moment or a span, with a rank and sources. It may have a picture, or none |
+| A part | One piece of how a thing or a happening is drawn. It is of one of the ten kinds |
+| A kind | One of the ten ways the engine draws: a map on a globe, ground, a prop, a body, a swarm, a cloud, lines, a clip, a specimen, a set of data |
+| A recipe | A file in which an author describes a thing, a happening or a part, in plain data |
+| A template | What turns an author's knowledge of one sort of subject, such as a river, into parts |
+| An effect | A change that one recipe declares on another's ground: carve, flatten, cover, veil, gap, crater |
+| Descent | The record of what came from what |
+| The tree | What can be chosen at a date, and what lies inside what |
+| A node | One thing in the tree, with what is hung under it |
+| Rank | How much a thing or a happening matters. It is data, and decides what shows at a width |
+| An account | One telling of the past. Rival accounts can later be held side by side |
+| Evidence | Where a fact is known from, under what rights, and how sure it is |
+| Typical | Laid out by rule from what is known of a place and a date, where no record exists. Always marked |
+
+## Where a person is
+
+| Word | Means |
+|---|---|
+| A view | The whole state of where a person is: the release, what is chosen, what the pin follows, the angles, the width, the date, the pace, the layers and the marks |
+| Chosen | The one thing the view is about. A click chooses |
+| The pin | Where the chosen thing is at the date |
+| The width | The length of the short side of the picture, in metres, measured across the line of sight at the pin |
+| The ruler | The fixed range of widths, from the Planck length to the observable universe |
+| A frame | What the two angles are measured against: the stars, the ground of a body, or a sample |
+| The date | An exact instant: a day number, and the nanoseconds since the start of that day |
+| The pace | How much of the block's time passes in one second of watching |
+| The line of time | The control that moves the date. The page draws it |
+| A link | A view with the pace at zero, written as an address |
+| A window | The size of the picture in pixels, the quality in force, and the phase of the beat |
+| The beat | The clock that specimens and gentle loops move on. It is no part of the date |
+| A picture | What is drawn for one view and one window |
+| Settled | Said of a picture for which everything it needs has arrived |
+| Live | Said of a picture that may still be coarser than its settled form |
+| A journey | A path of stops, each a whole view, with the time of each leg |
+
+## The engine
+
+| Word | Means |
+|---|---|
+| The cook | The program that turns recipes into pages, before anyone visits |
+| A page | One unit of prepared data that can be fetched and unpacked alone. It is named by the hash of what it holds |
+| A pack | A file that holds many pages, read by byte range. Not used in milestone 1 |
+| The directory | What says where every page is |
+| The brain | The part that turns a view into a plan. It runs with no graphics chip |
+| A plan | What to draw for one picture, as a value that can be saved and drawn again |
+| The loader | The part that fetches pages, checks them, and fills the room |
+| The room | The fixed amount of memory that everything held must fit in |
+| The chip | The graphics chip of the visitor's machine |
+| A software chip | A graphics chip imitated in software, which a machine with no graphics chip can use to draw a picture slowly |
+| A stage | One of the four programs that draw a kind of centre: Deep space, System, Surface, Specimen |
+| The shared half | What is worked once for all four stages: light, tone and the look |
+| A pass | One step of work on the chip, with a name and a timer |
+| A level | One step of fineness in the tiles of a surface, or in time |
+| A tile | One square piece of a surface at one level |
+| A key | The state of something at one date, between which the chip blends |
+| A band | A range of levels over which the drawing of a place stays the same drawing |
+| A crossing | A change of what draws the centre: in scale, into a thing inside another, or in time, when the date changes what a thing is drawn from |
+| The outside | What a parent holds of a child: its mark, track, size, light and a coarse look |
+| A mark | The small sign of a thing that is too far away, or passed too fast, to be drawn in full. Also a ring of light round a thing that the page asked to have marked |
+| The look | The inked, lit and toned style of every picture |
+| A stroke | One inked line of the look. It belongs to a thing |
+| A look for speed | What a thing shows when time runs too fast for it to be drawn as it is |
+
+## What the engine says and takes
+
+| Word | Means |
+|---|---|
+| An action | A command to the engine, as plain data. A person, a test and an agent all use the same ones |
+| A notice | What the engine tells the page about what it is showing, as plain data |
+| A layer | A set of data, or a filter on one, that can be shown or hidden |
+| On top | Built in the site with notices and actions alone, and no part of the engine |
+| The Spotlight | One panel on the page that shows what we most want a visitor to notice. It is on top |
+| A cue | What the Spotlight can show, and where and when it applies |
+| A lens | A named way of looking: some layers, and a program for the Spotlight. It is on top |
+| A story | A journey with music, and words and pictures in the Spotlight. It is on top |
+
+## The work
+
+| Word | Means |
+|---|---|
+| The contract | The few shared words that every part of the code uses, with their checks |
+| An oracle | A slow and obviously right version of a decision, which the fast version is tested against |
+| A photograph | A picture of a listed view, compared with its last approved picture |
+| The rig | The page that measures speed on a real laptop and writes a file of numbers |
+| A trial | One measurement by the rig, with a number that would mean "change the design" |
+| The bench | The page that shows one asset alone, with what it costs |
+| The measure laptops | The two laptops on which every limit is set and tested |
+| A gate | The test of one promise, with its pass mark and the point at which it must first pass |
+| A limit | A number that the engine must stay inside. A proposal until a laptop has measured it |
+| A change | One small piece of work that leaves the one command green |
+| The one command | `npm run verify`. It runs every check |
+| A decision note | A short record of one choice, with its reason and what it gives up |
+| A tiny world | A small made-up block that the engine is tested on. There are two, and they differ in structure |
+| A stranger | Somebody who adds to Omnia without knowing the engine |
+| The owner | The person whose project this is, and who decides what a visitor sees |

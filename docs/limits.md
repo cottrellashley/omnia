@@ -1,0 +1,127 @@
+# The limits
+
+**No number on this page has been measured.** Each is a proposal, taken from the second design of 27 December 2026 and from the Astra research, or worked out here by arithmetic. Milestone 0 measures them on the two measure laptops, and this page is then rewritten from the numbers by a decision note.
+
+Change 1 turns this page into one file that code reads. The brain lets work in by it, and the rig fails by it. A limit changes only by a decision note that says what was given up.
+
+## The two measure laptops
+
+| | Laptop A | Laptop B |
+|---|---|---|
+| Machine | An M1 MacBook Air with 8 GB, on macOS 26 or later. The base model has 7 graphics cores | A Windows laptop with an Intel or AMD processor and no separate graphics chip. **Not yet named by the owner** |
+| Screen | 2560 x 1600 | To be recorded |
+| Measured | Nothing yet | Nothing yet |
+
+One estimate, from a public index of benchmarks, puts a common Intel graphics chip at about 57% of the 8-core M1 chip. On that reading, chip work that takes laptop A 13.5 ms takes such a laptop about 21 ms. So laptop B may need the lower mode, and each laptop has a column of its own.
+
+## Time
+
+These hold over four 20-minute journeys after warm-up, at 60 pictures a second, on each laptop.
+
+| Limit | Proposed | How it is measured | Laptop A | Laptop B |
+|---|---|---|---|---|
+| Pictures that arrive on time | At least 99% | The rig counts pictures shown against refreshes of the screen | Not measured | Not measured |
+| From one picture to the next | 20 ms or less, for 99% | The interval between pictures as shown, and not as scheduled | Not measured | Not measured |
+| The longest gap | None above 33.4 ms that the rig attributes to the engine. Every gap is reported, and a stall of the system is logged apart | The rig marks each gap with what the engine was doing | Not measured | Not measured |
+| From an input to a change that is seen | 50 ms or less, for 95% | From the input event to the first picture that shows its effect | Not measured | Not measured |
+| Chip work for one picture, at 1280 x 720 | 13.5 ms or less for 95%, and 16 ms or less for 99% | The whole picture, timed on the chip where the browser offers a timer, over many pictures. Each pass is timed as well | Not measured | Not measured |
+| The brain, for one picture | 2 ms | In the worker, on a warm view | Not measured | Not measured |
+| The page's own thread, for one picture | 2 ms | Handing over and the page's own drawing | Not measured | Not measured |
+| The lowest quality in force | Under 5% of the time of a journey | The rig logs the quality in force for each picture | Not measured | Not measured |
+| A lost device | The same view is back within 3 s of getting a device again | A fault that the rig switches on | Not measured | Not measured |
+| After a jump with nothing held | A true picture replaces "not here yet" within 1 s, for 95% of jumps | On a 30 Mbit/s line with a 60 ms round trip | Not measured | Not measured |
+
+The time of a picture is not the sum of its passes. On some chips passes overlap, and Chrome rounds each timer to 0.1 ms unless a developer flag is set, so a dozen passes can hide about a millisecond.
+
+### Candidate shares of the chip's time
+
+From the second design, in milliseconds, for four journeys. Each row sums to 13.5.
+
+| Journey | Selection and depth | Surfaces and direct light | Gas, glass and things that glow | Ink, the final picture, the page's own drawing | Reserve for a crossing |
+|---|---|---|---|---|---|
+| A disc of gas to an impact | 1.4 | 2.1 | 5.5 | 2.5 | 2.0 |
+| A globe to a town | 2.2 | 4.8 | 1.6 | 2.8 | 2.1 |
+| A town through its history | 2.3 | 5.0 | 1.2 | 3.0 | 2.0 |
+| The ground into a specimen | 1.8 | 3.0 | 4.0 | 2.7 | 2.0 |
+
+## What gives way, and in what order
+
+When load rises, the engine gives up these in order (assumed: question 7).
+
+1. Detail away from the chosen thing.
+2. Pixels inside the picture, down to 960 x 540. Ink and names stay at the size of the screen.
+3. A named mode at 30 pictures a second, reported as a result of its own.
+
+These never give way: the date, the chosen thing, and the answer to input. A laptop that cannot hold the third step with content at the full proposed weight means the design changes.
+
+## Memory
+
+No browser reports the memory in use on the chip. Both limits are counted from the engine's own pools, so each is a ledger of what the engine asked for, and a lower bound on what is really used.
+
+| Limit | Proposed | Made of |
+|---|---|---|
+| Held on the chip | 512 MiB | The candidate peaks below |
+| Held in the page | 256 MiB | 80 packed pages, 64 workers and scratch, 48 the directory and indexes, 32 waiting to be handed over, 32 passing |
+
+Candidate peaks on the chip, in MiB, from the second design.
+
+| Journey | The pictures drawn into | The parent and the way back | Main data | Data arriving | Light | Indexes | In flight | Total | Spare to 512 |
+|---|---|---|---|---|---|---|---|---|---|
+| A disc of gas to an impact | 96 | 24 | 196 | 64 | 32 | 32 | 32 | 476 | 36 |
+| A globe to a town | 96 | 24 | 100 | 152 | 40 | 36 | 32 | 480 | 32 |
+| A town through its history | 96 | 24 | 176 | 72 | 40 | 56 | 32 | 496 | 16 |
+| The ground into a specimen | 96 | 24 | 128 | 100 | 32 | 32 | 32 | 444 | 68 |
+
+The town through its history has the smallest margin, so it is the first test of memory. A finer thing that fits only by dropping its parent too soon is refused.
+
+## The line
+
+| Limit | Proposed | How it is measured |
+|---|---|---|
+| First useful picture, on a 15 Mbit/s line with a 60 ms round trip | 3 s for 95% of cold starts, within 1.5 MB | 100 cold starts on a clean profile, for each pair of laptop and browser. Building the first shaders is inside the 3 s |
+| Bytes a second while travelling, on a 30 Mbit/s line | 2.4 MB, and at most 48 MB over any 20 s | The loader's own count |
+| The first page of a thing just chosen | 128 KiB or less, with everything it needs inside it | The cook refuses a larger one |
+| Requests in a row to reach any page | Two from the root. One for the first page of a thing just chosen | The cook proves it from the directory |
+
+These follow by arithmetic, and the cook enforces them as limits on content.
+
+| What follows | The sum |
+|---|---|
+| At one power of ten a second, 3.3 levels pass each second | The base-2 logarithm of 10 |
+| About 24 KB for each tile, all layers together, during a steady zoom | 2.4 MB a second, over 3.3 levels of about 30 tiles |
+| A descent of 19 levels lasts 5.7 s and can bring 13.7 MB | 19 over 3.3, times 2.4 MB |
+| A thing that grows from 32 to 256 pixels at three doublings a second leaves 1 s, and at most about 2 MB can arrive in it | The second design's sum, with two round trips of 60 ms and 50 ms to unpack and hand over |
+
+So the outside that a parent holds must carry the first pictures of a thing just chosen, and a steady zoom shows coarse levels and sharpens when it stops.
+
+## Fast time, and flashing
+
+| Limit | Proposed |
+|---|---|
+| Motion keeps its strength | Up to 0.3 of the pictures shown each second: 18 cycles at 60 pictures a second |
+| Motion is gone | Above 0.5 of the pictures shown each second: 30 cycles at 60 |
+| A change of brightness over more than a quarter of the picture | Fades from 2 cycles a second, and is gone by 3 |
+| A mark for a passed happening | Shown while the date is within half a second of watching of it |
+
+## Pictures
+
+| Limit | Proposed |
+|---|---|
+| A jump at the handover of a crossing | 0.25 pixel or less |
+| A pinned point, against a high-precision answer | Drifts 0.1 pixel or less |
+| Light on the two sides of a crossing | Within 2% |
+| Strokes, through a zoom and a change of band | Stray 0.5 pixel or less for 95% of cases. None jumps more than 1 pixel without a cause |
+| The same settled view, twice on one stack | At least 99.9% of pixels within one step in 8 bits |
+| A tile counts as a true picture | Up to four times its own size |
+| The join between the stars and the ground | Where the body's disc is 32 pixels across |
+| Names drawn by the page in milestone 1 | At most 40 |
+
+## Still to be given a limit
+
+| What | When |
+|---|---|
+| Each of the ten trials of milestone 0: the number that means "change the design" | Before the trial is run |
+| The hours a cook may take, its bytes, and the bytes that one edit renames | The end of milestone 2 |
+| The seconds that `tools/prove` takes for each changed entry | Recorded from part 1a |
+| The number of looks in one release, and the time to build them | Part 1b |
+| The bending of light round a black hole | Before milestone 3 |

@@ -1,0 +1,46 @@
+# Change 0013: The System stage and the first crossings
+
+- Milestone: 1, part 1a. This change ends the part
+- Needs: change 12
+- Needs the owner: yes, to run both laptops. One assumed answer is used: a parallel view in space ([open-questions.md](../open-questions.md), question 3)
+- Gates it moves: 4 for two crossings, 5, 16, and the exit of part 1a
+
+## Why
+
+The joins are the largest risk in the design. This change builds the first one in scale and the first one in time, and proves both sides agree.
+
+## Build
+
+In `engine/stages/system` and `tools/prove`.
+
+- Bodies as small balls on their tracks, lit by the lamps of the system, and orbits as lines. The eye in the frame of the stars.
+- Each body as the outside that its parent holds: a mark, a track, a size, a light and a coarse look.
+- **The crossing in scale**: a mark grows into the globe of change 12, and back. The inner thing owns every pixel inside its own outline. The frame of the angles changes where the body's disc is 32 pixels across.
+- **The crossing in time**: a body that gains its surface, or a thing that is born while it is chosen. An overlap in time, with both sides prepared.
+- **`tools/prove`**: draws both sides of a crossing at the same view and compares outline, place and brightness against the pass mark. It draws only for entries that changed. The seconds it takes are recorded.
+- Synthetic content at the full proposed weight, so that the numbers from the laptops mean something.
+- A journey for the rig through both crossings, in both tiny worlds.
+
+## Tests
+
+- Both crossings, filmed going in, coming out, with tiles arriving late, and with the date run forward and back, at three widths.
+- With every page of the inner body withheld, the system runs, and nothing of the inside is asked for. A choice made at 32, 128, 192 and 256 pixels always has a dated picture to show.
+- A moon crossing the planet darkens it, and none of the moon's own surface is loaded.
+- At the join between the stars and the ground, the rate of turning on both sides is recorded at three paces. The picture at the join is the same on both sides.
+
+## Done when
+
+- A person can choose a planet from its system, zoom in, and move the date, in both tiny worlds.
+- Every gate that [gates.md](../gates.md) lists for part 1a passes.
+- Files of numbers from both laptops lie in `docs/measurements`, on plain content and on synthetic content at the full proposed weight.
+- [status.md](../status.md) says what the numbers show, and what was learned about the join at a fast pace.
+- The pages for the changes of part 1b are written.
+
+## Do not
+
+- Do not start part 1b before the laptops have reported.
+- Do not hide a mismatch with a fade. Both sides are really drawn, and really agree.
+
+## Read first
+
+[design.md](../design.md): "Crossings", "The view". Decision notes [D-0002](../decisions/0002-the-view.md) and [D-0010](../decisions/0010-the-real-scope.md). [plan.md](../plan.md): "Part 1a".
