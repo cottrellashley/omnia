@@ -8,6 +8,7 @@ import {
   compareDates,
   compareSpans,
   type ExactDate,
+  inSteps,
   type Span,
   spanBetween,
   spanOf,
@@ -30,7 +31,17 @@ type Key = RoundByKeys['keys'][number];
  */
 export function degreesRound(round: Round, date: ExactDate): number {
   if ('keys' in round) return degreesSince(partsGone(round, date) - sumsOf(round).atZero, PARTS);
-  return degreesSince(nanosecondsBetween(round.zero, date), toNanoseconds(round.period));
+  const gone = spanBetween(round.zero, date);
+  const count = countFor(gone);
+  return degreesSince(count(gone), count(round.period));
+}
+
+/**
+ * What the spans are counted in that are held against one: in nanoseconds, or in the finest steps of time. Only what lies
+ * right before an instant, or in the first instants of all, needs so many digits.
+ */
+function countFor({ finer }: Span): (span: Span) => bigint {
+  return finer === undefined ? toNanoseconds : inSteps;
 }
 
 /**
@@ -135,9 +146,11 @@ function partsAt(keys: readonly Key[], atKeys: readonly bigint[], date: ExactDat
 
 /** How far something comes from one key to a date on the way to the next. Without a next one it goes on as at this one. */
 function partsSince(from: Key, to: Key | undefined, date: ExactDate): bigint {
-  const [gone, first] = [nanosecondsBetween(from.date.date, date), toNanoseconds(from.period)];
+  const since = spanBetween(from.date.date, date);
+  const count = countFor(since);
+  const [gone, first] = [count(since), count(from.period)];
   if (!to) return (PARTS * gone) / first;
-  const [whole, last] = [nanosecondsBetween(from.date.date, to.date.date), toNanoseconds(to.period)];
+  const [whole, last] = [count(spanBetween(from.date.date, to.date.date)), count(to.period)];
   // It comes as far as if it had always gone at the middle of two speeds: that at the key, and that at the date.
   return (PARTS * gone * (2n * whole * last + gone * (first - last))) / (2n * whole * first * last);
 }

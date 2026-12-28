@@ -1,5 +1,5 @@
 import type { Id } from '../../contract/names.ts';
-import { addSpan, compareDates, type ExactDate, spanOf } from '../../contract/time/dates.ts';
+import { compareDates, type ExactDate, rightBefore } from '../../contract/time/dates.ts';
 import { isByFlow, STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
@@ -67,7 +67,7 @@ export function goTo(known: Known, view: View, date: ExactDate): Moved | undefin
   // same view as one step to its last date.
   let now = withPlaceTakenUp(known, completed(known, { ...view, pace: STILL }));
   for (const instant of instantsBetween(known, view.chosen, view.date, to)) {
-    const earlier = addSpan(instant, ONE_BACK);
+    const earlier = rightBefore(instant);
     const [last, first] = way > 0 ? [earlier, instant] : [instant, earlier];
     const [before, there] = [last, first].map((date) => ({ ...now.view, date })) as [View, View];
     const over = overInstant(known, before, there);
@@ -83,9 +83,6 @@ function inRelease({ release: { start, present } }: Known, date: ExactDate): Exa
   if (compareDates(date, start) < 0) return start;
   return compareDates(date, present) > 0 ? present : date;
 }
-
-/** The two sides of an instant lie one nanosecond apart. */
-const ONE_BACK = spanOf(-1n);
 
 /**
  * A run of the date, at the pace that was set or by the flow. The date is worked out from the one at which the run began,

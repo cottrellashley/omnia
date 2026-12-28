@@ -24,11 +24,14 @@ reach:
 | `grows` | From one size to the next |
 |---|---|
 | `evenly` | It goes at one speed |
+| `by doubling` | Each doubling takes the same time ([D-0142](0142-growth-by-doubling.md)) |
 | `with its age` | Each time that the age of the thing doubles, its size is multiplied by the same number |
 | `in steps` | It keeps each size until the date of the next |
 
 - Before the date of its first size a thing is as large as that. After the last one it stays as it is.
+- A size may say by itself how it goes on to the next one, with a `grows` of its own (D-0142).
 - A first size without a date is the one that the thing starts with. What grows with its age has none there, because its age is then nothing.
+- In place of a date a size may say `after`: how long after the start of the thing it comes ([D-0031](0031-time-finer-than-a-nanosecond.md)).
 - Where a recipe gives no reach, a thing reaches as far as all that lies in it.
 
 **A place may be a share of the reach of the parent.** `place: { share: [0.07, -0.02, 0.03] }` lies so many times that reach from the middle, along the axes of the parent, at every date. So it goes outward as the parent grows, and keeps its direction.

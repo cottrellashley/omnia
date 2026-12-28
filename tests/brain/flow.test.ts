@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { Id } from '../../contract/names.ts';
-import { addSpan, compareDates, type ExactDate, spanBetween, spanOf } from '../../contract/time/dates.ts';
+import { compareDates, type ExactDate, rightBefore, spanBetween } from '../../contract/time/dates.ts';
 import { type ByFlow, isStill, STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import { flowIn, flownTo, lineOfTime, paceOf } from '../../engine/brain/flow.ts';
@@ -8,7 +8,7 @@ import { planOf } from '../../engine/brain/plan.ts';
 import { runTo } from '../../engine/brain/time.ts';
 import { flowed, flowOver, paceOn } from '../oracles/flow.ts';
 import { instantsOf } from '../oracles/moves.ts';
-import { dateIn, inOne } from '../oracles/time.ts';
+import { dateInFinest, FINEST, inFinest } from '../oracles/time.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { answered, blockOf, dateTo, knownIn, made, NOTHING_HELD, wayTo } from './known.ts';
 import { type Lots, lotsOf, WINDOW } from './views.ts';
@@ -37,20 +37,26 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   /** The same view at another date. */
   const at = (view: View, date: ExactDate): View => ({ ...view, date });
 
-  /** How fast the date of a view runs by the recipes, in nanoseconds of the block for each second of watching. */
+  /** How fast the date of a view runs by the recipes, in the finest steps of time for each second of watching. */
   const paceBy = (view: View) => paceOn(flowOver(world, view), view.date);
 
   /**
    * How far a date lies from the one that is meant, in seconds of watching. Where the flow changes, the faster one counts.
-   * A date is held to the nanosecond, so nothing is said of a slip as small as that.
+   * A date that runs by a thousandth of a second and more in each second is held to the nanosecond, so nothing is said of a
+   * slip as small as that. A slower one is held to its 15th digit.
    */
   function slip(view: View, date: ExactDate, meant: ExactDate): number {
     const paces = [date, meant].flatMap((date) => {
-      const before = compareDates(date, start) > 0 ? addSpan(date, spanOf(-1n)) : date;
+      const before = compareDates(date, start) > 0 ? rightBefore(date) : date;
       return [date, before].map((date) => Number(paceBy(at(view, date))));
     });
-    return Math.max(0, Math.abs(Number(inOne(date) - inOne(meant))) - 1) / Math.max(...paces);
+    const apart = Math.abs(Number(inFinest(date) - inFinest(meant)));
+    const fastest = Math.max(...paces);
+    return Math.max(0, apart - grainAt(fastest)) / fastest;
   }
+
+  /** What a date is held to where it runs at some pace, both in the finest steps. */
+  const grainAt = (pace: number) => (pace > 1e5 * Number(FINEST) ? Number(FINEST) : 0);
 
   test('the flow that counts is the one that the recipes give to the narrowest thing that the picture goes into', () => {
     const lots = lotsOf(world, 281n);
@@ -96,7 +102,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
 
   test('a run comes to the same date picture by picture as in one long step', () => {
     const lots = lotsOf(world, 283n);
-    const count = { over: 0, 'step by step': 0 };
+    const count = { over: 0 };
     for (let round = 0; round < 400; round += 1) {
       const pace = lots.oneOf(['flow', 'flow back'] as const);
       const view = anyView(lots, pace);
@@ -107,19 +113,15 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
           ? now
           : answered(known, world, made(runTo(known, now, { from, pictures, aSecond })));
       };
-      let [now, single, isFast] = [view, view, true];
+      let [now, single] = [view, view];
       for (let picture = 1; picture <= pictures; picture += 1) {
         [now, single] = [run(now, view.date, picture), run(single, single.date, 1)];
-        isFast &&= inOne(paceOf(known, { ...now, pace: 'flow' })) > 10n ** 12n;
       }
       const words = `${JSON.stringify(view)} for ${pictures} pictures, ${aSecond} a second`;
       expect(now, words).toEqual(run(view, view.date, pictures));
       expect({ ...now, pace }, words).toEqual(dateTo(known, world, view, now.date));
       if (isStill(now.pace)) count.over += 1;
-      // Each picture that goes on from the one before it is rounded to a nanosecond. So only a fast date comes as far.
-      if (!isFast) continue;
       expect(slip(view, single.date, now.date), words).toBeLessThan(1e-6);
-      count['step by step'] += 1;
     }
     for (const [what, times] of Object.entries(count)) expect(times, what).toBeGreaterThan(20);
   });
@@ -137,9 +139,12 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       }
       const words = `${JSON.stringify(view)} for ${seconds} seconds to ${JSON.stringify(there.date)}`;
       // Where so little time passes in a second that a nanosecond of it counts, the way back begins that far beside.
-      const grain = 1 / Number(paceBy(there)) + 1 / Number(paceBy(view));
+      const grain = [there, view].reduce((sum, view) => {
+        const pace = Number(paceBy(view));
+        return sum + grainAt(pace) / pace;
+      }, 0);
       expect(slip(view, flownTo(known, there, -seconds), view.date), words).toBeLessThan(1e-6 + 2 * grain);
-      const [first, last] = [view.date, there.date].map(inOne).toSorted((a, b) => Number(a - b));
+      const [first, last] = [view.date, there.date].map(inFinest).toSorted((a, b) => (a < b ? -1 : 1));
       if (changes.some((change) => change > (first ?? 0n) && change <= (last ?? 0n))) {
         count['over the start or the end of something'] += 1;
       }
@@ -159,7 +164,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       // The instants of a run are found by halving, down to two moments that no number lies between.
       const long = 10 ** lots.between(-1, 1.5);
       const last = flownTo(known, view, way * long);
-      const met = changes.map(dateIn).filter((change) => {
+      const met = changes.map(dateInFinest).filter((change) => {
         return way * compareDates(change, view.date) > 0 && way * compareDates(change, last) < 0;
       });
       for (const change of met.slice(0, 3)) {
@@ -212,9 +217,9 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       expect(paceOf(known, { ...flowing, pace: set })).toBe(set);
       expect(paceOf(known, { ...flowing, pace: STILL })).toBe(STILL);
       const pace = paceOf(known, flowing);
-      expect(inOne(pace), JSON.stringify(flowing)).toBe(paceBy(flowing));
+      expect(inFinest(pace), JSON.stringify(flowing)).toBe(paceBy(flowing));
       const back = paceOf(known, { ...flowing, pace: 'flow back' });
-      expect(inOne(back)).toBe(-inOne(pace));
+      expect(inFinest(back)).toBe(-inFinest(pace));
       const [one, other] = [flowing, { ...flowing, pace }].map((view) => planOf(known, view, WINDOW));
       expect(one, JSON.stringify(flowing)).toEqual(other);
     }
@@ -235,7 +240,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   });
 });
 
-test('right after the start of world one, a second of watching is billionths of a second of the block', () => {
+test('right after the start of world one, a second of watching is 10^-36 of a second of the block', () => {
   const world = tinyWorld('one');
   const known = knownIn(blockOf(world));
   const { start } = world.release;
@@ -244,11 +249,11 @@ test('right after the start of world one, a second of watching is billionths of 
     const view: View = { ...lots.view(), date: start, pace: 'flow' };
     const after = (pictures: number) => {
       const { date } = made(runTo(known, view, { from: start, pictures, aSecond: 60 })).view;
-      return inOne(spanBetween(start, date));
+      return Number(inFinest(spanBetween(start, date))) / 1e18;
     };
-    // The age grows by the number e in each second. So it is e - 1 billionths of a second at first.
-    expect(after(60)).toBe(2n);
-    expect(after(180)).toBe(19n);
-    expect(after(600)).toBe(BigInt(Math.round(Math.expm1(10))));
+    // The age grows by the number e in each second. So it is e - 1 of those shares at first.
+    for (const seconds of [1 / 60, 1, 3, 10, 60]) {
+      expect(after(60 * seconds) / Math.expm1(seconds)).toBeCloseTo(1, 12);
+    }
   }
 });
