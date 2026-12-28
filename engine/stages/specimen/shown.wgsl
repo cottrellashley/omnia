@@ -1,0 +1,201 @@
+// The last steps, as in a camera: what lies far from the middle of the picture is soft, and what is very bright spreads a
+// little. Then the sample is laid over what was drawn before it, and the last step of every picture brings both onto the
+// screen.
+
+@group(0) @binding(0) var<uniform> picture: Picture;
+@group(0) @binding(1) var<uniform> samples: array<Sample, 2>;
+@group(1) @binding(0) var source: texture_2d<f32>;
+// How far the lens spreads what is seen at each pixel.
+@group(1) @binding(1) var lenses: texture_2d<f32>;
+@group(1) @binding(2) var between: sampler;
+@group(1) @binding(3) var soft: texture_2d<f32>;
+@group(1) @binding(4) var bright: texture_2d<f32>;
+// The dots that glow. Each has been spread already by how far it lies from the middle, so the lens leaves them alone.
+@group(1) @binding(6) var glows: texture_2d<f32>;
+
+// Where to read a picture that has so many times fewer pixels along each side. What lies past the part that is drawn is
+// left from another picture.
+fn read_at(pixels: vec2f, fewer: f32, room: vec2u) -> vec2f {
+  return clamp(pixels, vec2f(0.5), picture.size / fewer - 0.5) / vec2f(room);
+}
+
+// Half the size of the picture is enough for what is soft.
+@fragment
+fn soften(@builtin(position) corner: vec4f) -> @location(0) vec4f {
+  let pixel = min(vec2i(corner.xy) * 2, vec2i(picture.size) - 1);
+  let own_lens = textureLoad(lenses, pixel, 0).x;
+  let own = abs(own_lens);
+  var sum = textureLoad(source, pixel, 0).rgb;
+  var weight = 1.0;
+  if (own < 0.7 * picture.pixel) { return vec4f(sum, 0); }
+  // Each pixel begins at an angle of its own, so that a thin line turns soft and not into a rope.
+  let start = TURN * chance(u32(pixel.x) + 8191 * u32(pixel.y));
+  for (var nth = 1; nth < 28; nth += 1) {
+    let share = sqrt(f32(nth) / 27);
+    let angle = start + 2.399963 * f32(nth);
+    let away = own * share;
+    let there = corner.xy * 2 + vec2f(cos(angle), sin(angle)) * away / picture.pixel;
+    let at = clamp(vec2i(there), vec2i(0), vec2i(picture.size) - 1);
+    let lens = textureLoad(lenses, at, 0).x;
+    // What is sharp and lies in front does not run out into what is soft behind it.
+    let counts = select(0.0, 1.0, abs(lens) >= 0.8 * away || lens < own_lens);
+    sum += textureLoad(source, at, 0).rgb * counts;
+    weight += counts;
+  }
+  return vec4f(sum / weight, smoothstep(0.7, 2.2, own / picture.pixel));
+}
+
+// A quarter of the size, and only what is brighter than paper.
+@fragment
+fn brightest(@builtin(position) corner: vec4f) -> @location(0) vec4f {
+  var sum = vec3f(0);
+  let room = textureDimensions(source);
+  for (var y = 0; y < 2; y += 1) {
+    for (var x = 0; x < 2; x += 1) {
+      let at = read_at(corner.xy * 4 + vec2f(f32(x), f32(y)) * 2 - 1, 1, room);
+      let colour = textureSampleLevel(source, between, at, 0).rgb + textureSampleLevel(glows, between, at, 0).rgb;
+      let most = max(colour.r, max(colour.g, colour.b));
+      sum += min(colour, vec3f(12)) * smoothstep(0.75, 1.8, most);
+    }
+  }
+  return vec4f(sum / 4, 1);
+}
+
+fn spread(corner: vec2f, step: vec2f) -> vec4f {
+  let room = textureDimensions(source);
+  var sum = vec3f(0);
+  var weight = 0.0;
+  for (var nth = -7; nth <= 7; nth += 1) {
+    let away = f32(nth) * 1.5;
+    let counts = exp(-away * away / 38) + 0.18 * exp(-abs(away) / 9);
+    sum += textureSampleLevel(source, between, read_at(corner + step * away, 4, room), 0).rgb * counts;
+    weight += counts;
+  }
+  return vec4f(sum / weight, 1);
+}
+
+@fragment
+fn spread_across(@builtin(position) corner: vec4f) -> @location(0) vec4f {
+  return spread(corner.xy, vec2f(picture.mark / picture.pixel, 0) * 0.9);
+}
+
+@fragment
+fn spread_down(@builtin(position) corner: vec4f) -> @location(0) vec4f {
+  return spread(corner.xy, vec2f(0, picture.mark / picture.pixel) * 0.9);
+}
+
+@group(1) @binding(7) var depths: texture_depth_2d;
+// The picture that the sample is laid over.
+@group(1) @binding(8) var surface: texture_2d<f32>;
+
+struct Taken {
+  @builtin(position) corner: vec4f,
+  // What the light of the sample is multiplied with.
+  @location(0) @interpolate(flat) by: vec3f,
+}
+
+// How much of the light in a sample of its own reaches the eye.
+const ALONE = 0.58;
+// At so many places the light of the surface is read, all round the middle of the face.
+const READ = 64;
+
+// While a sample lies in the surface that it is cut from, it takes on what is seen of that surface there: its colour, its
+// light, its shadow, and the way it is drawn. So the two are the same on the whole, whoever drew the surface.
+@vertex
+fn taken(@builtin(vertex_index) corner: u32) -> Taken {
+  let all = corner_of_all(corner);
+  if (picture.kept <= 0) { return Taken(all, vec3f(ALONE)); }
+  which = 0;
+  var sum = vec3f(0);
+  for (var nth = 0; nth < READ; nth += 1) {
+    let away = 0.4 * samples[0].reach * sqrt((f32(nth) + 0.5) / f32(READ));
+    let point = picture.cut.xy + away * vec2f(cos(2.399963 * f32(nth)), sin(2.399963 * f32(nth)));
+    let pixel = vec2i(point * vec2f(1, -1) / picture.pixel + picture.size / 2);
+    sum += textureLoad(surface, clamp(pixel, vec2i(0), vec2i(picture.size) - 1), 0).rgb;
+  }
+  let own = thrown(picture.wash.rgb, picture.wash.a, picture.face.xyz, vec3f(0, 0, 1), 1, 1);
+  let same = max(sum / f32(READ), vec3f(1e-5)) / max(own, vec3f(1e-4));
+  return Taken(all, exp(mix(vec3f(log(ALONE)), log(same), picture.kept)));
+}
+
+// How much of a pixel the sample takes from the surface that it is cut from.
+fn covered(pixel: vec2i, point: vec2f) -> f32 {
+  if (picture.rest <= 0) { return 1; }
+  let away = distance(point, picture.cut.xy);
+  // The surface goes dark from the edges of the picture inward.
+  let dark = 1 - picture.rest * (1 - smoothstep(0.35, 1.0, away / picture.lit));
+  let depth = textureLoad(depths, pixel, 0);
+  if (depth <= 0) { return dark; }
+  let toward = toward_of(depth);
+  let place = vec3f(point * (1 - picture.perspective * toward), toward);
+  // Only its face lies open. The rest of it is inside of what it is cut from.
+  let out = picture.face.xyz;
+  let sunk = (picture.face.w - dot(place, out)) / samples[0].reach;
+  let middle = vec3f(picture.cut.xy, (picture.face.w - dot(picture.cut.xy, out.xy)) / max(out.z, 0.05));
+  let face = 1 - smoothstep(0.35, 1.0, distance(place, middle) / picture.cut.z);
+  return max(dark, picture.shows * face * (1 - smoothstep(0.03, 0.09, sunk)));
+}
+
+@fragment
+fn shown(in: Taken) -> @location(0) vec4f {
+  let pixel = vec2i(in.corner.xy);
+  let point = (in.corner.xy - picture.size / 2) * vec2f(1, -1) * picture.pixel;
+  let cover = covered(pixel, point);
+  if (cover <= 0) { discard; }
+  let sharp = textureLoad(source, pixel, 0).rgb;
+  let blurred = textureSampleLevel(soft, between, read_at(in.corner.xy / 2, 2, textureDimensions(soft)), 0);
+  // The soft picture has half the size, so it misses thin lines. A pixel that is sharp itself stays so.
+  let own = smoothstep(0.7, 2.2, abs(textureLoad(lenses, pixel, 0).x) / picture.pixel);
+  var light = mix(sharp, blurred.rgb, min(blurred.a, own)) + textureLoad(glows, pixel, 0).rgb;
+  // What is bright spreads, and the corners are a little darker, once the sample is in a light of its own.
+  let alone = 1 - picture.kept;
+  let glare = textureSampleLevel(bright, between, read_at(in.corner.xy / 4, 4, textureDimensions(bright)), 0).rgb;
+  light += glare * 0.55 * alone;
+  light *= 1 - 0.32 * alone * smoothstep(0.35, 1.15, length(point));
+  return vec4f(light * in.by, 1) * cover;
+}
+
+// The whole sample, each colour multiplied with how much of the pixel it covers.
+@group(1) @binding(5) var whole: texture_2d<f32>;
+
+// How bright a pixel looks, more or less: in even steps for the eye, and never more than 1.
+fn bright_at(pixel: vec2i) -> f32 {
+  let there = clamp(pixel, vec2i(0), vec2i(picture.size) - 1);
+  return bright_of(textureLoad(whole, there, 0).rgb);
+}
+
+fn bright_of(light: vec3f) -> f32 {
+  let sum = max(dot(light, vec3f(0.3, 0.6, 0.1)), 0.0);
+  return sqrt(1.4 * sum / (1 + sum));
+}
+
+// Smooths the steps along an edge, and lays the sample over what is there. Where two sides differ, it reads along the line
+// between them.
+@fragment
+fn laid_over(@builtin(position) corner: vec4f) -> @location(0) vec4f {
+  let pixel = vec2i(corner.xy);
+  let here = textureLoad(whole, pixel, 0);
+  // A dot is round already, and is no edge.
+  let dots = textureLoad(glows, pixel, 0).rgb;
+  if (max(dots.r, max(dots.g, dots.b)) > 0.004) { return here; }
+  let own = bright_of(here.rgb);
+  let right = bright_at(pixel + vec2i(1, 0));
+  let left = bright_at(pixel - vec2i(1, 0));
+  let below = bright_at(pixel + vec2i(0, 1));
+  let above = bright_at(pixel - vec2i(0, 1));
+  let corners = vec4f(bright_at(pixel + vec2i(1, 1)), bright_at(pixel + vec2i(-1, 1)), bright_at(pixel + vec2i(1, -1)), bright_at(pixel + vec2i(-1, -1)));
+  let most = max(own, max(max(right, left), max(below, above)));
+  let least = min(own, min(min(right, left), min(below, above)));
+  if (most - least < max(0.03, 0.10 * most)) { return here; }
+  let across = 2 * (right - left) + corners.x + corners.z - corners.y - corners.w;
+  let down = 2 * (below - above) + corners.x + corners.y - corners.z - corners.w;
+  let steep = max(length(vec2f(across, down)), 1e-4);
+  let along = vec2f(-down, across) / steep;
+  let near = whole_at(corner.xy + along * 0.55) + whole_at(corner.xy - along * 0.55);
+  let far = whole_at(corner.xy + along * 1.5) + whole_at(corner.xy - along * 1.5);
+  return near * 0.36 + far * 0.14;
+}
+
+fn whole_at(pixels: vec2f) -> vec4f {
+  return textureSampleLevel(whole, between, read_at(pixels, 1, textureDimensions(whole)), 0);
+}

@@ -126,7 +126,7 @@ reach: 1
 medium: { dark: "#101418", light: "#90989c" }
 pieces:
   - made of:
-      - { cube: 1, wash: "#808080" } # says: Number 1 of "made of" is {"cube":1,"wash":"#808080"}. Give a record with "ball", "egg", "rod", "solid", "thread", "tangle", "dots" or "grains".
+      - { cube: 1, wash: "#808080" } # says: Number 1 of "made of" is {"cube":1,"wash":"#808080"}. Give a record with "ball", "egg", "rod", "solid", "block", "thread", "tangle", "dots" or "grains".
   - made of: [] # says: "made of" is []. Give a list of 1 or more.
 evidence: [{ source: block:good/source, sure: made up }]
 
@@ -172,6 +172,22 @@ pieces:
       - thread: { through: [[0, 0, 0], [1, 0, 0]], radius: 0.01, closed: once } # says: "closed" is "once". Give true or false.
         wash: "#808080"
       - tangle: { within: 0.1, length: 1, bend: 0.1, radius: 0.01, seed: 0.5 } # says: "seed" is 0.5. Give a whole number, 0 or more.
+        wash: "#808080"
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A block that is flat, a block that nobody says the wear of, and one that has lost nothing where it says so
+specimen: block:bad/x
+names: [{ name: X, language: en }]
+reach: 1
+medium: { dark: "#101418", light: "#90989c" }
+pieces:
+  - made of:
+      - block: { box: [0.1, 0, 0.1], worn: 0.01 } # says: "box" is [0.1,0,0.1]. Give how far the block reaches along each axis [x, y, z], in metres, each more than 0.
+        wash: "#808080"
+      - block: { box: [0.1, 0.1, 0.1] } # says: "worn" is missing. Give metres, more than 0.
+        wash: "#808080"
+      - block: { box: [0.1, 0.1, 0.1], worn: 0.01, broken: 0 } # says: "broken" is 0. Give metres, more than 0.
         wash: "#808080"
 evidence: [{ source: block:good/source, sure: made up }]
 
