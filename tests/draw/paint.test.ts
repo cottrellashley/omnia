@@ -208,6 +208,28 @@ describe('the paint on the ground', () => {
       }
     }
   });
+
+  test('goes over from size to size in one pattern at a time, and most of the time in none', () => {
+    const ground = groundOf(1000);
+    const many = 2000;
+    let resting = 0;
+    let before: readonly number[] | undefined;
+    for (let nth = 0; nth <= many; nth += 1) {
+      // One doubling of the width after the other.
+      const numbers = paintOn(planOf({ ...ground, width: 1000 * 2 ** ((4 * nth) / many) }), SIGHT);
+      const gone = ALL.map((_, which) => numbers[which * WORDS + 15] as number);
+      const going = gone.filter((share) => share > 0 && share < 1).length;
+      expect(going).toBeLessThan(2);
+      if (going === 0) resting += 1;
+      // Where the next size begins, all of it is there already. Nothing else may leap.
+      for (const [which, share] of gone.entries()) {
+        const step = share - (before?.[which] ?? share);
+        if (step !== -1) expect(Math.abs(step)).toBeLessThan(0.02);
+      }
+      before = gone;
+    }
+    expect(resting / many).toBeGreaterThan(0.1);
+  });
 });
 
 function scaled(a: Spot, by: number): Spot {

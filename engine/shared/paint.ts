@@ -1,4 +1,4 @@
-import { ACROSS_WIND, COMES_AGAIN, PATTERNS, type PatternOfPaint } from '../../kit/looks/paint.ts';
+import { ACROSS_WIND, COMES_AGAIN, GOES_OVER, PATTERNS, type PatternOfPaint } from '../../kit/looks/paint.ts';
 import type { Chip } from '../gpu/chip.ts';
 import { makeBufferPool } from '../gpu/pools.ts';
 import type { Sight } from '../plan/eye.ts';
@@ -56,10 +56,16 @@ export function paintOn(
       const along = ball.axes.map((axis) => axis[way]) as unknown as Spot;
       return [...drawnOut(pattern, along).map((part) => (part * width) / smaller), 0];
     });
-    const gone = octave - Math.floor(octave);
+    const gone = goneOver(octave - Math.floor(octave));
     numbers.set([...turned, ...lies(smaller), gone, ...lies(2 * smaller), pixel], which * WORDS);
   }
   return numbers;
+}
+
+/** How far a pattern has gone over to the larger of two sizes, by how far the view has gone toward twice its width. */
+function goneOver(share: number): number {
+  const gone = Math.min(1, Math.max(0, (share - 0.5) / GOES_OVER + 0.5));
+  return gone * gone * (3 - 2 * gone);
 }
 
 /** A way along the axes of the ground, pressed together as the pattern is there. */
