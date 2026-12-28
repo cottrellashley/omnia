@@ -71,3 +71,5 @@ Notes 0001 to 0013 were written on 28 December 2026. They apply the ten blocking
 | [0066](0066-the-order-of-loading.md) | The order in which tiles are asked for, and how much is under way at once |
 | [0067](0067-how-much-is-under-way.md) | How the loader learns how many bytes may be under way at once |
 | [0068](0068-a-check-against-waiting.md) | A check in the one command refuses whatever a picture could wait for |
+| [0080](0080-how-a-place-is-added-up.md) | How a place is added up, how it reaches the chip, and how two levels of ground are mixed |
+| [0081](0081-what-stands-in-front-and-behind.md) | What stands in front of the chosen thing goes clear, and the stars behind a body are a backdrop |
