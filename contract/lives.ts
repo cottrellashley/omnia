@@ -97,6 +97,11 @@ export interface StaysPage extends PageLink {
   readonly reach: number;
   /** How long the longest of its stays lasts. Left out where one of them has no end. */
   readonly longest?: Span;
+  /**
+   * Its stays stand in for others that are kept as so many metres large, such as one solid for a row of houses. They are
+   * there until those are out, and `sunkAt` says how they go. Left out for what stands for itself.
+   */
+  readonly standsFor?: number;
   /** The models that its stays are copies of, so that they can be asked for together with it. */
   readonly models: readonly PageLink[];
 }
@@ -119,6 +124,7 @@ const staysPage = record<StaysPage>({
   largest: metres,
   reach: metres,
   longest: optional(exactSpan),
+  standsFor: optional(metres),
   models: list(pageLink, 0),
 });
 
@@ -147,6 +153,20 @@ export function levelOfStay(radius: number, size: number): number {
   let level = 0;
   while (level < FINEST && pixelAt(radius, level + 1) >= size) level += 1;
   return level;
+}
+
+/** What stands in for others begins to go where those are so many times as large as what begins to come out, */
+const OUT_IN_FULL = 2;
+/** and is gone where they are so many times as large. */
+export const GONE = 3;
+
+/**
+ * How far what stands in for others has sunk into the ground, from 0 to 1, in a picture where whatever is `comesOut` large
+ * begins to come out. Both are in metres. The others are out in full before it begins to sink. So it uncovers them, and no
+ * picture on the way is without both.
+ */
+export function sunkAt(standsFor: number, comesOut: number): number {
+  return Math.min(1, Math.max(0, (standsFor / comesOut - OUT_IN_FULL) / (GONE - OUT_IN_FULL)));
 }
 
 /*
