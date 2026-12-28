@@ -1,6 +1,0 @@
-# What lies between the stars, beside the gas.
-
-material: dust
-names: [{ name: Dust, language: en }]
-states: [{ state: loose }]
-evidence: [{ source: block:cosmos/bland-hawthorn-2016, sure: worked out }]
