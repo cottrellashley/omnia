@@ -49,7 +49,7 @@ function furthestSeen([right, up, toward]: Spot, radius: number, { reach, perspe
   return Math.hypot(corner, Math.max(Math.abs(nearest), Math.abs(furthest)));
 }
 
-/** Whether every pixel of the picture sees the ball. Its outline has no dents, so the four corners tell it. */
+/** Whether every pixel sees a ball that the eye is outside of. Its outline has no dents, so the four corners tell it. */
 export function fillsPicture({ at, radius }: Pick<Globe, 'at' | 'radius'>, sight: Sight): boolean {
   const [right, up, toward] = at;
   const beyond = right * right + up * up + (toward - radius) * (toward + radius);
@@ -61,7 +61,8 @@ export function fillsPicture({ at, radius }: Pick<Globe, 'at' | 'radius'>, sight
       const steep = ahead * ahead + higher * higher + 1;
       const toMiddle = (x - right) * ahead + (y - up) * higher + toward;
       const past = x * (x - 2 * right) + y * (y - 2 * up) + beyond;
-      return toMiddle * toMiddle > steep * past;
+      const isAhead = toMiddle * sight.perspective < steep;
+      return isAhead && toMiddle * toMiddle > steep * past;
     }),
   );
 }

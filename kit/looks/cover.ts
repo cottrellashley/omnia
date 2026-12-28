@@ -24,33 +24,22 @@ export const LOOKS_OF_GROUNDS = {
     groundsCode,
     ...GROUNDS.map(({ name }, at) => `const ${name.toUpperCase().replaceAll(' ', '_')} = ${at}u;`),
     `const GROUND_SORTS = ${GROUNDS.length}u;`,
-    oneOf(
-      'colour_of_ground',
-      'vec3f',
-      GROUNDS.map(({ colour }) => thrownBack(colour)),
+    listOf(
+      'GROUND_COLOURS',
+      GROUNDS.map(({ colour }) => colour),
     ),
-    oneOf('colour_of_court', 'vec3f', COURTS.map(thrownBack)),
-    oneOf(
-      'colour_of_edge',
-      'vec3f',
-      EDGES_OF_GROUNDS.map((edge) => thrownBack(edge?.colour ?? '#000000')),
+    listOf('COURTS', COURTS),
+    listOf(
+      'EDGES',
+      EDGES_OF_GROUNDS.map((edge) => edge?.colour ?? '#000000'),
     ),
-    oneOf(
-      'width_of_edge',
-      'f32',
-      EDGES_OF_GROUNDS.map((edge) => `${edge?.wide ?? 0}`),
-    ),
+    `const EDGES_WIDE = array<f32, ${EDGES_OF_GROUNDS.length}>(${EDGES_OF_GROUNDS.map((edge) => edge?.wide ?? 0).join(', ')});`,
     ...Object.entries(PAINTS).map(([name, colour]) => `const ${name} = ${thrownBack(colour)};`),
   ].join('\n'),
 };
 
-/**
- * A function of a shader that gives one of these for its number. Some chips make a list of their own for each pixel that
- * reads one by a changing number, and that takes them longer than all else that the pixel needs.
- */
-function oneOf(name: string, type: 'f32' | 'vec3f', all: readonly string[]): string {
-  const cases = all.map((one, at) => `case ${at}u: { return ${one}; }`);
-  return `fn ${name}(which: u32) -> ${type} {\n  switch which {\n    ${cases.join('\n    ')}\n    default: { return ${type}(0); }\n  }\n}`;
+function listOf(name: string, colours: readonly Colour[]): string {
+  return `const ${name} = array<vec3f, ${colours.length}>(${colours.map(thrownBack).join(', ')});`;
 }
 
 /** How much light of each sort something throws back that has this colour on a screen. */

@@ -111,7 +111,7 @@ fn corner_of(row: vec4u, which: u32) -> vec2f {
 }
 
 fn outside_of(look: u32) -> f32 {
-  return select(0, width_of_edge(look), IS_EDGE);
+  return select(0, EDGES_WIDE[look], IS_EDGE);
 }
 
 fn piece_of(row: vec4u, stay: Stay, page: StaysPage) -> Piece {
@@ -173,7 +173,7 @@ fn paint(piece: Piece) -> Cover {
     much *= covered;
   }
   if much <= 0.002 { discard; }
-  if IS_EDGE { return painted(Ground(colour_of_edge(piece.look), 0, 1), 0, much); }
+  if IS_EDGE { return painted(Ground(EDGES[piece.look], 0, 1), 0, much); }
 
   var spot = Spot(piece.on_ground, turn * piece.place, fine, 0, 0, piece.pixel, piece.chance);
   if is_way {
