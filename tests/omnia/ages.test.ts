@@ -1,0 +1,175 @@
+import { describe, expect, test } from 'vitest';
+import { agesOf, ticksOn } from '../../apps/omnia/ages.ts';
+import { type Calendar, calendarOf } from '../../contract/time/calendar.ts';
+import { addSpan, compareDates, type ExactDate, inSeconds, spanBetween } from '../../contract/time/dates.ts';
+import type { FlowStep } from '../../contract/time/flow.ts';
+import type { LineOfTime } from '../../engine/act/notices.ts';
+import { chances } from '../brain/views.ts';
+
+/* The line of time: where a date stands on it, and which dates it names. */
+
+const { value } = calendarOf({ name: 'gregorian', dayZero: '2000-01-01' });
+const CALENDAR = value as Calendar;
+const [START, PRESENT] = [read('-13787000000-01-01 00:00'), read('2026-12-28 12:00')];
+const DATED = { release: { start: START, present: PRESENT }, calendar: CALENDAR };
+
+/** A flow with a pace from each of some dates on. Between two of them the pace goes over evenly. */
+function line(from: ExactDate, notches: readonly (readonly [years: number, aSecond: number])[]): LineOfTime {
+  const flow = notches.map(
+    ([years, aSecond]): FlowStep => ({ date: addSpan(from, inYears(years)), pace: inYears(aSecond) }),
+  );
+  return { of: 'block:made/up', from, to: PRESENT, flow };
+}
+
+/** From a nanosecond a second at the Bang to 300 million years a second, as the recipe of the universe has it. */
+const FROM_THE_BANG: LineOfTime = {
+  of: 'block:made/all',
+  from: START,
+  to: PRESENT,
+  flow: [
+    { date: START, pace: { days: 0, nanoseconds: 1 } },
+    { date: addSpan(START, inYears(3e8)), pace: inYears(3e8) },
+  ],
+};
+const OF_A_PLANET = line(addSpan(PRESENT, inYears(-4.567e9)), [
+  [0, 1e6],
+  [4e9, 5e7],
+  [4.5669e9, 1000],
+]);
+const LINES: readonly (readonly [string, LineOfTime])[] = [
+  ['from the Bang', FROM_THE_BANG],
+  ['of a planet', OF_A_PLANET],
+];
+
+describe.for(LINES)('a line of time %s', ([, given]) => {
+  const ages = agesOf(given);
+
+  test('goes from one end to the other, and holds dates outside of it at its ends', () => {
+    expect([ages.shareOf(given.from), ages.shareOf(given.to)]).toEqual([0, 1]);
+    expect(ages.shareOf(addSpan(given.from, inYears(-1)))).toBe(0);
+    for (const [share, end] of [
+      [0, given.from],
+      [-0.5, given.from],
+      [1, given.to],
+      [7, given.to],
+    ] as const) {
+      expect(ages.dateAt(share)).toEqual(end);
+    }
+  });
+
+  test('has a place for each date, and gives the date at each place', () => {
+    const lots = chances(401n);
+    let before = { share: 0, date: given.from };
+    // Right after the Bang a second of watching is a nanosecond, and no date is finer than that.
+    for (const share of Array.from({ length: 300 }, () => lots.between(0.15, 1)).toSorted((a, b) => a - b)) {
+      const date = ages.dateAt(share);
+      expect(ages.shareOf(date)).toBeCloseTo(share, 9);
+      expect(compareDates(before.date, date)).toBeLessThanOrEqual(0);
+      before = { share, date };
+    }
+  });
+
+  test('gives each second of watching the same room', () => {
+    // Along the line the pace is how far the date goes for each share of it. Some small steps show that.
+    const steps = [0.1, 0.35, 0.6, 0.85].map((share) => {
+      const [from, to] = [ages.dateAt(share), ages.dateAt(share + 1e-4)];
+      return { seconds: watched(given, from, to), share };
+    });
+    for (const { seconds, share } of steps) {
+      expect(seconds / (steps[0]?.seconds ?? 1), `at ${share}`).toBeCloseTo(1, 2);
+    }
+  });
+});
+
+test('the first second after the Bang has a good part of its line', () => {
+  const ages = agesOf(FROM_THE_BANG);
+  const [second, year] = [addSpan(START, { days: 0, nanoseconds: 1e9 }), addSpan(START, inYears(1))];
+  expect(ages.shareOf(second)).toBeGreaterThan(0.15);
+  expect(ages.shareOf(year)).toBeGreaterThan(0.3);
+  expect(ages.shareOf(addSpan(START, inYears(1e9)))).toBeLessThan(0.7);
+});
+
+describe('the dates that a line names', () => {
+  test.for([
+    [
+      'from the Bang',
+      FROM_THE_BANG,
+      [
+        'The Big Bang',
+        '1 second after the Big Bang',
+        '1 year after the Big Bang',
+        '1 million years after the Big Bang',
+        '10 billion years ago',
+        '5 billion years ago',
+        'Now',
+      ],
+    ],
+    [
+      'of a planet',
+      OF_A_PLANET,
+      ['4.57 billion years ago', '1 billion years ago', '1 million years ago', 'Now'],
+    ],
+    [
+      'of a town',
+      line(read('-0752-04-21 00:00'), [[0, 20]]),
+      ['753 BC', 'AD 1', 'AD 500', '1000', '1500', 'Now'],
+    ],
+  ] as const)('are its ends and round ones between them: %s', ([, given, words]) => {
+    const ticks = ticksOn(given, agesOf(given), DATED, 0.11);
+    expect(ticks.map((tick) => tick.words)).toEqual(words);
+  });
+
+  test('stand in their order, each at its own place, and as far apart as they are asked to', () => {
+    for (const [, given] of LINES) {
+      const ages = agesOf(given);
+      for (const apart of [0.05, 0.1, 0.2, 0.5]) {
+        const ticks = ticksOn(given, ages, DATED, apart);
+        expect([ticks[0]?.share, ticks.at(-1)?.share]).toEqual([0, 1]);
+        for (const [at, { share }] of ticks.entries()) {
+          const next = ticks[at + 1];
+          if (next) expect(next.share - share).toBeGreaterThanOrEqual(apart);
+        }
+      }
+    }
+  });
+});
+
+/** How many seconds of watching lie between two dates, summed over many small steps of the flow. */
+function watched({ flow }: LineOfTime, from: ExactDate, to: ExactDate): number {
+  const all = inSeconds(spanBetween(from, to));
+  const steps = 200;
+  let seconds = 0;
+  for (let at = 0; at < steps; at += 1) {
+    const share = (at + 0.5) / steps;
+    const since = inSeconds(spanBetween(START, from)) + share * all;
+    seconds += all / steps / paceAt(flow, since);
+  }
+  return seconds;
+}
+
+/** The pace so many seconds after the Bang. */
+function paceAt(flow: readonly FlowStep[], since: number): number {
+  const notches = flow.map(({ date, pace }) => ({
+    since: inSeconds(spanBetween(START, date)),
+    pace: inSeconds(pace),
+  }));
+  const at = Math.max(
+    0,
+    notches.findLastIndex((notch) => notch.since <= since),
+  );
+  const [one, next] = [notches[at], notches[at + 1]];
+  if (!one) return 1;
+  if (!next) return one.pace;
+  const gone = (since - one.since) / (next.since - one.since);
+  return one.pace + gone * (next.pace - one.pace);
+}
+
+function read(date: string): ExactDate {
+  return CALENDAR.read(date).value?.from as ExactDate;
+}
+
+function inYears(count: number) {
+  const span = CALENDAR.years(Math.round(count)).value;
+  if (!span) throw new Error(`${count} years cannot be counted.`);
+  return span;
+}

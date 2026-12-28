@@ -20,24 +20,32 @@ None of these numbers is a measure in the sense of [limits.md](limits.md), becau
 
 | Where | What is slow | Why | Who mends it |
 |---|---|---|---|
-| The real Earth with its pictures from above, between 8,000 km and 30 km | The chip takes 5.6 ms in the middle and 8.2 ms or less for 95 of 100 pictures. That is well under the limit of 13.5 ms here. A chip four times slower could not hold it at this size, and here it leaves no room for 120 pictures a second | Each pixel of the globe reads its ground, its water, its light and its air. Which of them costs most is not known yet | The thread that keeps this page |
-| The same place, on the way in at 3.3 doublings a second | 22% of the pictures lack a tile | Only a strip at the edge is missing, for a sixth of a second, and it is left out on purpose ([D-0066](decisions/0066-the-order-of-loading.md)). Nobody has said that it shows | Nobody, until somebody sees it |
+| Everywhere | 522 MiB are held on the chip, and 512 is the limit | Room for the faces of buildings, for the ground, for its cover and for the glow is all there at once, whether a picture needs it or not | The thread that keeps this page |
+| A first visit | The first picture comes after 1.6 to 1.7 s, from pages on the same machine. That is under the bar of 3 s, but the line comes on top of it | One shader takes 1.5 s to build: the ball with its map | Nobody yet |
+| The real Earth from 8,000 km to 500 m | 6 to 7 ms for 95 of 100 pictures, and 2 to 5 ms in the middle. For 120 pictures a second it should stay under 5.7 ms | Each pixel of the globe reads its ground, its water, its light and its air | The thread that keeps this page |
+| From 22,000 km outward, and most where time runs | The engine's own thread takes 2.0 to 2.6 ms in the middle, and 2 is the bar | The plan of a picture is made anew each time, with every star and galaxy that may show | The thread that keeps this page |
+| About a million light-years, out and back | Laying out the stars takes 1 to 2 ms in the middle, and 3 to 4 ms for 95 of 100 pictures | The galaxy goes over into stars seen one by one, and many swarms are laid out at once | Nobody yet |
+| The real Earth, on the way in at 3.3 doublings a second | 17% of the pictures lack a tile | Only a strip at the edge is missing, for a sixth of a second, and it is left out on purpose ([D-0066](decisions/0066-the-order-of-loading.md)). Nobody has said that it shows | Nobody, until somebody sees it |
 
-**Mended.** On the way out over the real Earth 42% of the pictures lacked a tile, and nearly every one between 33 km and 8,400 km. Now it is 2%, by [D-0165](decisions/0165-a-zoom-out-that-stays-sharp.md) and by unpacking a tile faster.
+**Mended.**
 
-**Under the bar everywhere else.** The pages that are public, engine `05900f3`, with the real Solar System and the first real Earth:
+| Where | Before | Now | How |
+|---|---|---|---|
+| A first visit | 5.9 s until the first picture | 1.6 to 1.7 s | [D-0166](decisions/0166-the-first-picture-waits-for-a-globe-alone.md) |
+| From 22,000 km out to a million light-years | 9 to 12 ms of the chip for a picture | 3 to 5 ms | [D-0167](decisions/0167-a-glow-in-parts.md) |
+| Out from the ground of the real Earth | 42% of the pictures lacked a tile | 2% | [D-0165](decisions/0165-a-zoom-out-that-stays-sharp.md), and tiles that unpack faster |
+
+**Under the bar everywhere else.** The whole of Omnia in one engine, commit `8abc5003`, two rides:
 
 | What a person feels | The number |
 |---|---|
-| From one picture to the next | 16.7 ms in the middle, 19.4 ms or less for 99 of 100. The longest gap was 26.7 ms, and no picture was left out, from 9 × 10¹⁰ light-years down to 1 m and back |
-| The first picture of the page | 0.34 s, and sharp after 0.47 s, within 0.25 MB |
-| After a jump, in place or in time | 21 ms or less, 15 jumps |
+| From one picture to the next | 16.7 ms in the middle. The longest gap was 20.2 ms, and one or two pictures were left out in a ride, from 9 × 10¹⁰ light-years down to 1 m and back |
+| The first picture of the page, on a later visit | 0.17 s, and sharp after 0.95 s, within 1.0 MB |
+| After a jump, in place or in time | 20 ms or less to a picture, and 165 ms or less to a sharp one, in the ride before this one |
 | Time running at five widths, from an hour to 100 million years a second | The same as standing in one place |
-| The engine's own thread, for one picture | 2.0 ms in the middle of the dearest leg |
-| The chip, for one picture | 5.1 ms in the middle at the dearest width, 2,100 km |
-| Held on the chip | 216 MiB |
+| The chip, for one picture | 1.4 to 4.7 ms in the middle, by its own clock |
 
-**What nobody knows yet:** how any of this feels on a slower laptop. An M1 is estimated to be about four times slower than this chip. At the dearest width it would need about 20 ms for a picture as large as this screen, where 13.5 ms is the limit. Then the engine draws fewer pixels ([D-0164](decisions/0164-how-pixels-give-way.md)). A real one has to say so.
+**What nobody knows yet:** how any of this feels on a slower laptop. An M1 is estimated to be about four times slower than this chip. At the dearest width it would need about 19 ms for a picture as large as this screen, where 13.5 ms is the limit. Then the engine draws fewer pixels ([D-0164](decisions/0164-how-pixels-give-way.md)). A real one has to say so.
 
 ## How it is read
 
@@ -49,7 +57,8 @@ None of these numbers is a measure in the sense of [limits.md](limits.md), becau
 | `-- --at https://omnia-zeta-six.vercel.app` | Rides the public pages |
 | `-- --into <file>` | Keeps the numbers as a file |
 | `-- --trace <file>` | Chrome writes down what each of its threads did on the way down, and the longest pieces of work are told. That leg is slower for it |
+| `-- --first` | Every shader is built anew, as on somebody's first visit. A machine keeps the shaders that it has built, so without this only its first ride with an engine shows that wait |
 | `-- --short` | A few seconds of the way |
 | `-- --software` | On the software chip, for a machine without a graphics chip. Only bytes and counts mean something there |
 
-Three things to know when reading the tables. "Chip" is the time from handing a picture over until it is done, and a chip with little to do is slow to start, so it is 10 to 50% too long. "Left out" counts pictures that had their time and were never drawn. A window that lies behind others can get fewer pictures from the system.
+Three things to know when reading the tables. "Chip" is the time from handing a picture over until it is done, and a chip with little to do is slow to start, so it is 10 to 50% too long. The table of the passes goes by the clock of the chip itself, and says what each step of a picture adds. It is there where the browser lets a page read that clock. "Left out" counts pictures that had their time and were never drawn. A window that lies behind others can get fewer pictures from the system.

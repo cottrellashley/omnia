@@ -39,7 +39,7 @@ evidence: [{ source: block:good/source, sure: made up }]
 part: map on a globe
 of: block:good/ball
 detail: 1000
-plates: [{ name: east, pole: [0, 90], turns: [{ date: 1900, by: 10 }] }]
+plates: [{ name: east, turns: [{ date: 1900, pole: [0, 90], by: 10 }, { date: 1940, pole: [9, 80], by: 0 }] }]
 layers:
   - {
       name: land,

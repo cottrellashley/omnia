@@ -1,3 +1,4 @@
+import type { ExactDate } from '../../contract/time/dates.ts';
 import { isThere } from '../../contract/time/life.ts';
 import type { View } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
@@ -5,10 +6,10 @@ import { type Afar, type Ball, type OrbitSeen, SIGN, type Spot, type ThingSeen }
 import { type BallAt, lightOf } from './balls.ts';
 import { groundAxes, onCircle, sizeAt } from './fixed.ts';
 import type { BallSeen, GlobeRead, GlobesRead } from './globe.ts';
-import { layersShown, seenAxes } from './layers.ts';
+import { layersShown, pictureOn, seenAxes } from './layers.ts';
 import { type BallLooked, looksOn } from './looks.ts';
 import { depthAt, type Extent, fromMiddle } from './perspective.ts';
-import { goneInto, type Here } from './round.ts';
+import { goneInto, type Here, picturedOnBall } from './round.ts';
 import { whirls } from './rounds.ts';
 import { type Halves, inShares, isCircleInPicture, isInPicture, isSignInPicture } from './shares.ts';
 import type { Stand } from './stand.ts';
@@ -24,24 +25,35 @@ const BALL = 1 / 720;
 const IN_DETAIL = 2;
 
 /**
- * The balls in a picture that the view is so close to that their maps are drawn from tiles, from its middle outward. One
- * that lies wholly behind the ground in front is none of them.
+ * The balls in a picture that the view is so close to that anything on them is drawn from tiles: first those with their
+ * maps, and then those with nothing but the picture of their ground, each from the middle outward. One that lies wholly
+ * behind the ground in front is none of them.
  */
-export function ballsCloseBy(things: readonly Here[], stand: Stand, halves: Halves): readonly BallSeen[] {
+export function ballsCloseBy(
+  things: readonly Here[],
+  stand: Stand,
+  date: ExactDate,
+  halves: Halves,
+): readonly BallSeen[] {
   const { width, perspective } = stand;
   const ground = lowestOfGround(things, stand, halves);
   const close = things.flatMap((here): BallSeen[] => {
     const gone = goneInto(here);
+    const pictured = pictureOn(here.outside, date) ? picturedOnBall(here) : 0;
     // An eye that is inside a ball sees nothing of its ground.
-    if (!here.ball || gone === 0 || here.shown === 0 || here.width <= 0) return [];
+    if (!here.ball || gone + pictured === 0 || here.shown === 0 || here.width <= 0) return [];
     const [at, radius] = [inShares(here.at, width), here.ball.radius / width];
     if (!isInPicture(at, radius, halves, perspective) || frontOf(at, radius) < ground) return [];
     const axes = seenAxes(groundAxesSeen(here, stand));
     const [wide, metre] = [here.width / width, 1 / width];
-    return [{ outside: here.outside, axes, at, radius, perspective, wide, metre, gone }];
+    return [{ outside: here.outside, axes, at, radius, perspective, wide, metre, gone, pictured }];
   });
   const extent = { width: 1, perspective };
-  return close.sort((a, b) => fromMiddle(extent, a.at) - fromMiddle(extent, b.at)).slice(0, IN_DETAIL);
+  close.sort((a, b) => fromMiddle(extent, a.at) - fromMiddle(extent, b.at));
+  return [...close.filter(({ gone }) => gone > 0), ...close.filter(({ gone }) => gone === 0)].slice(
+    0,
+    IN_DETAIL,
+  );
 }
 
 /**

@@ -232,7 +232,10 @@ export interface LayerSeen {
 /** A whole globe that is drawn from tiles. */
 export interface Globe {
   readonly of: Id;
-  /** How far the crossing from its ball to its tiles has gone: more than 0, and up to 1. */
+  /**
+   * How far the crossing from its ball to its tiles has gone, up to 1. Before that begins it is 0, and nothing but the
+   * picture is drawn from tiles.
+   */
   readonly gone: number;
   /** Its middle. */
   readonly at: Spot;
@@ -244,6 +247,8 @@ export interface Globe {
    * shows. A grid of it is a page with a picture, and never `whole`.
    */
   readonly picture?: TiledLayer;
+  /** How far that picture has come out: more than 0, and up to 1. Without this it has. */
+  readonly pictured?: number;
   /** The layers that are shown, from the lowest up. Where none lies, the picture shows, or else the body itself. */
   readonly layers: readonly TiledLayer[];
 }
@@ -403,6 +408,8 @@ export interface StaysPageSeen {
   readonly reached: number;
   /** The date in seconds from the middle of the notches. It tells how far something is built, never whether it is there. */
   readonly now: number;
+  /** How far its stays have sunk into the ground, from 0 to 1, where they stand in for others that are out by now. */
+  readonly sunk: number;
   /**
    * A place in the tile, in whole steps of the page, and where it lies in the picture. It lies as near to the middle of
    * the picture as the tile does. All else in the page is worked out from here, so it is exact where it is seen.

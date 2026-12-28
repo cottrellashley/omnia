@@ -5,19 +5,19 @@ export interface Asking {
   readonly isDraft: boolean;
   /** How many lines it adds and takes away. */
   readonly lines: number;
-  /** When its newest commit was made. */
-  readonly pushed: Date;
   /** What its checks on GitHub have come to. */
   readonly checks: 'green' | 'running' | 'failed';
+  /** When the last of its checks ended, or its newest commit was made if that is later. */
+  readonly ready: Date;
 }
 
-/** How long after its newest commit a pull request may keep others waiting. */
-export const MINUTES_OF_A_TURN = 20;
+/** How long a pull request may keep others waiting once its checks are green. */
+export const MINUTES_TO_MERGE = 10;
 
 /**
  * Those that go before a pull request: the larger ones that it would keep from joining `main`. Large ones take the
- * longest to join again, so they go first. One that has failed its checks, or that nobody has touched for some time, keeps
- * nobody waiting.
+ * longest to join again, so they go first. The turn of one lasts while its checks run and a few minutes after that. One
+ * that has failed them keeps nobody waiting, and neither does one that is green and that nobody merges.
  */
 export function goBefore(
   own: Asking,
@@ -28,7 +28,8 @@ export function goBefore(
   return others.filter((other) => {
     if (other.number === own.number || other.isDraft || other.checks === 'failed') return false;
     const isLarger = other.lines === own.lines ? other.number < own.number : other.lines > own.lines;
-    const minutes = (now.getTime() - other.pushed.getTime()) / 60_000;
-    return isLarger && minutes < MINUTES_OF_A_TURN && clashes(other);
+    const minutes = (now.getTime() - other.ready.getTime()) / 60_000;
+    const isItsTurn = other.checks === 'running' || minutes < MINUTES_TO_MERGE;
+    return isLarger && isItsTurn && clashes(other);
   });
 }

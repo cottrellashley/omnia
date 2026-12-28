@@ -157,8 +157,11 @@ function pagesOf(shown: Shown | undefined): PageName[] {
   });
 }
 
-/** Between two instants at which something is known to change, so many more dates are looked at. */
-const LOOKS = 8;
+/**
+ * Between two instants at which something is known to change, at least so many more dates are looked at, and at least so
+ * many in all. Moons go round and come in and out of the picture at dates that no recipe names.
+ */
+const [LOOKS, IN_ALL] = [8, 200];
 
 /** Things come into the picture and go out of it, and the faces of a globe turn to the eye and away. Two of each are enough. */
 const ENOUGH = 2;
@@ -179,10 +182,11 @@ export async function* dateSteps(
   inWords: (date: ExactDate) => string,
 ): AsyncGenerator<Step> {
   const planAt = (date: ExactDate) => release.planned({ ...view, date }, WINDOW);
+  const looks = Math.max(LOOKS, Math.ceil(IN_ALL / Math.max(1, instants.length - 1)));
   const dates = instants.flatMap((from, at) => {
     const to = instants[at + 1];
     return to
-      ? Array.from({ length: LOOKS }, (_, look) => between(from, to, BigInt(look), BigInt(LOOKS)))
+      ? Array.from({ length: looks }, (_, look) => between(from, to, BigInt(look), BigInt(looks)))
       : [from];
   });
   const seen = new Map<string, number>();
@@ -269,6 +273,8 @@ function withoutSwitches(known: Known, before: Plan, after: Plan): readonly [Pla
     orbits: plan.orbits.filter(({ of }) => stays(of)),
     lamps: plan.lamps.filter(({ thing }) => stays(thing)),
     shadows: plan.shadows.filter(({ of, on }) => stays(of) && stays(on)),
+    ...(plan.rings && { rings: plan.rings.filter(({ of }) => stays(of)) }),
+    points: plan.points.filter(({ of }) => stays(of)),
     globes: plan.globes.map((globe) => {
       return { ...globe, layers: globe.layers.filter((layer) => !isSwitched(globe.of, layer)) };
     }),
@@ -302,20 +308,35 @@ function nameOf(of: Id, { map, layer, plate }: LayerSeen): string {
   return JSON.stringify([of, map, layer, plate]);
 }
 
-/** Everything of a plan that is drawn, as one word. Two plans with the same word make the same picture. */
-export function drawnBy({ window, width, things, orbits, lamps, shadows, globes, stays, eye }: Plan): string {
-  const { perspective } = eye ?? {};
-  return JSON.stringify({ window, width, things, orbits, lamps, shadows, globes, stays, perspective });
+/** Everything of a plan that is drawn before the stars, as one word. Two plans with the same word make the same picture. */
+export function drawnBy(plan: Plan): string {
+  const { window, width, things, orbits, lamps, shadows, rings, globes, points, exposure, lands, stays } =
+    plan;
+  const { perspective } = plan.eye ?? {};
+  const bodies = {
+    things,
+    orbits,
+    lamps,
+    shadows,
+    rings,
+    globes,
+    ...(points.length > 0 && { points, exposure }),
+  };
+  return JSON.stringify({ window, width, perspective, ...bodies, lands, stays });
 }
 
 /** The numbers of a plan that name something. All others say where something is, or how much of it. */
 const NAMES = new Set(['grid', 'level', 'halved', 'reached', 'least', 'face', 'x', 'y']);
 
 /** What of a plan can only change at once: which things there are, and what each of them is drawn from. */
-function bonesOf({ things, orbits, lamps, shadows, globes, stays }: Partial<Plan>): string {
-  return JSON.stringify([things, orbits, lamps, shadows, globes, stays], (name, value) => {
-    return typeof value === 'number' && !NAMES.has(name) ? 0 : value;
-  });
+function bonesOf(plan: Partial<Plan>): string {
+  const { things, orbits, lamps, shadows, rings, globes, points, lands, stays } = plan;
+  return JSON.stringify(
+    [things, orbits, lamps, shadows, rings, globes, points, lands, stays],
+    (name, value) => {
+      return typeof value === 'number' && !NAMES.has(name) ? 0 : value;
+    },
+  );
 }
 
 /** Which parts of a picture come, and which go. Without an answer, some part of it is drawn from something else. */
@@ -332,14 +353,16 @@ function comesAndGoes(before: Plan, after: Plan): string | undefined {
 }
 
 /** All that a picture is made of, each part under a name of its own. */
-function partsOf({ things, orbits, lamps, shadows, globes }: Plan): Map<string, string> {
+function partsOf({ things, orbits, lamps, shadows, rings = [], globes, points }: Plan): Map<string, string> {
   return new Map([
     ...things.map((one) => [one.thing, bonesOf({ things: [one] })] as const),
     ...orbits.map((one) => [`the orbit of ${one.of}`, bonesOf({ orbits: [one] })] as const),
     ...lamps.map((one) => [`the light of ${one.thing}`, ''] as const),
     ...shadows.map(({ of, on, lamp }) => [`the shadow of ${of} on ${on} from ${lamp}`, ''] as const),
-    ...globes.flatMap(({ of, layers }) => {
-      return layers.flatMap(({ map, layer, plate, tiles }) => {
+    ...rings.map((one) => [`the rings of ${one.of}`, bonesOf({ rings: [one] })] as const),
+    ...points.map(({ of }) => [`the point of light of ${of}`, ''] as const),
+    ...globes.flatMap(({ of, layers, picture }) => {
+      return (picture ? [picture, ...layers] : layers).flatMap(({ map, layer, plate, tiles }) => {
         return tiles.map(({ tile, ...rest }) => {
           return [JSON.stringify([of, map, layer, plate, tile]), JSON.stringify(rest)] as const;
         });

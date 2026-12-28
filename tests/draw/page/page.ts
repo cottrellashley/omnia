@@ -28,14 +28,14 @@ declare global {
 }
 
 const canvas = document.querySelector('canvas') as HTMLCanvasElement;
-canvas.width = innerWidth;
-canvas.height = innerHeight;
-let built: { readonly drawer: Drawer; readonly how: string } | undefined;
+/** What draws, by how it was built. All of it is on one chip, which builds no shader twice. */
+const drawers = new Map<string, Drawer>();
 let plain: ReturnType<typeof buildPlain> | undefined;
 let times: PictureTimes | undefined;
 
 globalThis.drawing = {
   async draw(plan, { theme, ...how } = {}) {
+    fitToWindow();
     const { chip, drawing, hold } = await drawerFor(how);
     const held = await hold(plan);
     const context = canvas.getContext('webgpu') as GPUCanvasContext;
@@ -47,22 +47,28 @@ globalThis.drawing = {
     return { took, ...(times && { passes: times }) };
   },
   async plain() {
-    if (!built) throw new Error('No picture has been drawn yet, so no chip is open.');
-    plain ??= buildPlain(built.drawer.chip.device, canvas);
+    const [any] = drawers.values();
+    if (!any) throw new Error('No picture has been drawn yet, so no chip is open.');
+    plain ??= buildPlain(any.chip.device, canvas);
     return (await plain)();
   },
 };
 
-/** What draws the pictures. It is built anew where the last one was built in another way. */
+/** What draws the pictures. It is built where none has been built in this way yet. */
 async function drawerFor(how: Built): Promise<Drawer> {
   const asked = JSON.stringify(how);
-  if (built?.how !== asked) {
-    built?.drawer.chip.device.destroy();
-    plain = undefined;
-    const drawer = await openDrawer(canvas, how, (told) => {
-      times = told;
-    });
-    built = { drawer, how: asked };
-  }
-  return built.drawer;
+  const [any] = drawers.values();
+  const tell = (told: PictureTimes) => {
+    times = told;
+  };
+  const drawer = drawers.get(asked) ?? (await openDrawer(canvas, how, tell, any?.chip));
+  drawers.set(asked, drawer);
+  return drawer;
+}
+
+/** The page may be handed on to a test whose window has another size. */
+function fitToWindow(): void {
+  if (canvas.width === innerWidth && canvas.height === innerHeight) return;
+  [canvas.width, canvas.height] = [innerWidth, innerHeight];
+  plain = undefined;
 }

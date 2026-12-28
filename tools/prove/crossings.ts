@@ -9,6 +9,7 @@ import { choose, zoomTo } from '../../engine/brain/moves.ts';
 import { GROUND_JOIN } from '../../engine/brain/widths.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Compared } from './page/page.ts';
+import { withoutStars } from './places.ts';
 import type { OpenRelease } from './release.ts';
 import type { Screen } from './screen.ts';
 import { dateSteps, lateSteps, type Step, sidesAt, WINDOW, zoomSteps } from './steps.ts';
@@ -87,8 +88,9 @@ export async function* provedCrossings(
     const all: { step: Step; compared: Compared }[] = [];
     for await (const step of steps) {
       if (!step) continue;
-      const compared = await screen.compare(step);
-      all.push({ step, compared: isLit ? compared : { ...compared, light: [] } });
+      const near = { ...step, before: withoutStars(step.before), after: withoutStars(step.after) };
+      const compared = await screen.compare(near);
+      all.push({ step: near, compared: isLit ? compared : { ...compared, light: [] } });
     }
     return { what, steps: all };
   };

@@ -30,6 +30,7 @@ interface ToldOfChecks {
     readonly name: string;
     readonly status: string;
     readonly conclusion: string | null;
+    readonly completed_at: string | null;
   }[];
 }
 
@@ -57,6 +58,7 @@ export class GitHub {
       conclusion !== null && !IS_GOOD.includes(conclusion) ? [name] : [],
     );
     const { commit: made } = this.#ask<{ commit: { committer: { date: string } } }>(`commits/${commit}`);
+    const times = [made.committer.date, ...runs.flatMap(({ completed_at: ended }) => ended ?? [])];
     return {
       number,
       title: told.title,
@@ -66,9 +68,9 @@ export class GitHub {
       into: told.base.ref,
       commit,
       lines: told.additions + told.deletions,
-      pushed: new Date(made.committer.date),
       // Right after a push GitHub has not named any check yet.
       checks: failed.length > 0 ? 'failed' : running.length > 0 || runs.length === 0 ? 'running' : 'green',
+      ready: new Date(Math.max(...times.map((time) => Date.parse(time)))),
       running,
       failed,
     };

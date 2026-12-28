@@ -20,8 +20,9 @@ import { tilesUpTo } from './tiles.ts';
 export interface BallSeen extends GroundTurned, Placed {
   /** How long a metre is, in widths. */
   readonly metre: number;
-  /** How far the crossing into it has gone. */
+  /** How far the crossing into it has gone, and how far the picture of its ground has come out. */
   readonly gone: number;
+  readonly pictured: number;
 }
 
 /** A globe that is drawn from tiles. */
@@ -101,12 +102,14 @@ function globeFound(
   const finest = levelThatFits(ball, layers, window, tilesOf);
   const found = layers.flatMap((shown): LayerFound[] => {
     const { map, layer, plate, circle, axes } = shown;
-    const said = directories.get(map.name)?.tilesOf(layer.name, plate, nearTo(circle));
-    if (!said) return [];
-    const says = isPicture(shown) ? saysOfPicture(said) : said;
     // A map has no tiles that are finer than its data.
     const level = Math.min(finest, map.finest);
     const tiles = tilesOf(axes, level) ?? [];
+    // Most of what many plates carry lies beyond the horizon.
+    if (tiles.length === 0) return [];
+    const said = directories.get(map.name)?.tilesOf(layer.name, plate, nearTo(circle));
+    if (!said) return [];
+    const says = isPicture(shown) ? saysOfPicture(said) : said;
     return [{ shown, says, level, tiles: tiles.map((tile) => ({ tile, said: says.ask(tile) })) }];
   });
   return { ball, layers: found, directories: [...directories.values()] };
@@ -126,12 +129,20 @@ function globeRead(
   { ball, layers, directories }: GlobeFound,
   halvedOf: ReadonlyMap<LayerFound, number>,
 ): GlobeRead {
-  const { outside, gone, at, radius, axes } = ball;
+  const { outside, gone, pictured, at, radius, axes } = ball;
   const read = (found: LayerFound) => layerRead(picture, ball, found, halvedOf.get(found) ?? 0);
   const [below] = layers.filter(({ shown }) => isPicture(shown)).flatMap(read);
   const drawn = layers.filter(({ shown }) => !isPicture(shown)).flatMap(read);
   return {
-    globe: { of: outside.id, gone, at, radius, axes, ...(below && { picture: below }), layers: drawn },
+    globe: {
+      of: outside.id,
+      gone,
+      at,
+      radius,
+      axes,
+      ...(below && { picture: below, pictured }),
+      layers: drawn,
+    },
     isWhole: drawn.every(({ tiles }) => tiles.every(isCovered)),
     directories,
   };

@@ -23,7 +23,7 @@ export interface Timers {
 }
 
 export interface PictureTimers {
-  /** Where the chip writes down when a pass starts and ends. */
+  /** Where the chip writes down when a pass starts and ends. A pass that nobody asks this for counts as no work. */
   writesOf(pass: number): GPURenderPassTimestampWrites;
   /** Ends the work of the picture with its times. Gives back what sends for them, once the work is on its way. */
   gather(encoder: GPUCommandEncoder): () => void;
@@ -61,15 +61,21 @@ export function makeTimers(
       const own = free.at(-1);
       if (own === undefined) return undefined;
       const { first, buffer } = own;
+      const left = new Set(passes.keys());
       return {
-        writesOf: (pass) => ({
-          querySet: stamps,
-          beginningOfPassWriteIndex: first + 2 * pass,
-          endOfPassWriteIndex: first + 2 * pass + 1,
-        }),
+        writesOf(pass) {
+          left.delete(pass);
+          return {
+            querySet: stamps,
+            beginningOfPassWriteIndex: first + 2 * pass,
+            endOfPassWriteIndex: first + 2 * pass + 1,
+          };
+        },
         gather(encoder) {
           encoder.resolveQuerySet(stamps, first, count, resolved, 0);
           encoder.copyBufferToBuffer(resolved, 0, buffer, 0, size);
+          // Where a pass wrote nothing down, the times of an older picture may still stand.
+          for (const pass of left) encoder.clearBuffer(buffer, 2 * pass * BYTES_A_STAMP, 2 * BYTES_A_STAMP);
           return () => {
             // They are taken only now, so a picture that breaks before it is sent keeps none.
             free.pop();
@@ -103,17 +109,22 @@ export function makeTimers(
 /**
  * The times of a picture, from the instants at which its passes started and ended, in nanoseconds. A chip may give
  * instants that run backwards, for example after it slept. An instant that it never wrote down reads as 0. In both
- * cases there is no time to tell.
+ * cases there is no time to tell. Only where both instants of a pass are 0, and not those of all, the picture did without
+ * that pass, and it took no time.
  */
 export function timesFrom(
   stamps: BigInt64Array,
   passes: readonly string[],
 ): Omit<PictureTimes, 'picture'> | undefined {
-  const [origin = 0n] = stamps;
-  if (stamps.includes(0n)) return undefined;
-  const instant = (at: number) => Number((stamps[at] ?? origin) - origin);
-  const spans = passes.map((name, at) => ({ name, start: instant(2 * at), end: instant(2 * at + 1) }));
-  if (spans.some(({ start, end }) => end < start)) return undefined;
+  const ran = passes.flatMap((name, at) => {
+    const [start = 0n, end = 0n] = stamps.subarray(2 * at, 2 * at + 2);
+    return start === 0n && end === 0n ? [] : [{ name, start, end }];
+  });
+  const origin = ran[0]?.start;
+  if (origin === undefined || ran.some(({ start, end }) => start === 0n || end < start)) return undefined;
+  const spans = ran.map(({ name, start, end }) => {
+    return { name, start: Number(start - origin), end: Number(end - origin) };
+  });
   const first = Math.min(...spans.map(({ start }) => start));
   // Where two passes run at once, the moment counts for the one that started first.
   let last = first;

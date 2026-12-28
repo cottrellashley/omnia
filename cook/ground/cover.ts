@@ -52,11 +52,16 @@ export const STRAY = 1 / 8;
  * every picture up to 38 km high, and in full. In a wider one the map of a whole city takes a few light tiles.
  */
 const FROM_AFAR = 80;
+/**
+ * So many of its smallest things have room side by side on the map of a ground, however wide the ground is. One tile can
+ * hold all of a ground. With more in it, it would be too heavy for a steady zoom.
+ */
+const SIDE_BY_SIDE = 160;
 
 /** The map that the layers of a ground make. It goes by the name of the ground, and is of the same thing. */
 export function mapOfGround(ground: Ground, lie: Lie): CoverMap {
   const { of, name, life, fastLook, layers, evidence, account } = ground;
-  const detail = Math.max(ground.detail, FROM_AFAR);
+  const detail = Math.max(ground.detail, FROM_AFAR, ground.across / SIDE_BY_SIDE);
   return {
     kind: 'map on a globe',
     of,

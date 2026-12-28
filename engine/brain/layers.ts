@@ -66,12 +66,17 @@ export function layersShown({ outside, axes }: GroundTurned, view: View): readon
   });
 }
 
+/** The last map of a body that has a picture of its ground at a date. */
+export function pictureOn(outside: Outside, date: ExactDate): MapOutside | undefined {
+  return outside.maps.findLast(({ picture, life }) => picture && isThere(date, life ?? outside.life));
+}
+
 /**
- * The picture of the ground that lies under all those layers, as if it were one of them: that of the last map that has one
- * at the date. A map with a picture has no coarse looks of it, and until its tiles are here the body itself shows.
+ * That picture, which lies under all the layers, as if it were one of them. A map with a picture has no coarse looks of it,
+ * and until its tiles are here the body itself shows.
  */
 export function pictureShown({ outside, axes }: GroundTurned, { date }: View): LayerShown | undefined {
-  const map = outside.maps.findLast(({ picture, life }) => picture && isThere(date, life ?? outside.life));
+  const map = pictureOn(outside, date);
   if (!map?.picture) return undefined;
   const { finest } = map.picture;
   const layer: LayerOutside = {
@@ -89,10 +94,16 @@ export function isPicture({ layer }: LayerShown): boolean {
   return layer.name === PICTURE;
 }
 
-/** All that a view shows on a ball and that is cut into tiles, from the lowest up. */
-export function sheetsShown(ground: GroundTurned, view: View): readonly LayerShown[] {
-  const picture = pictureShown(ground, view);
-  return [...(picture ? [picture] : []), ...layersShown(ground, view)];
+/**
+ * All that a view shows on a ball and that is cut into tiles, from the lowest up. Until the crossing into the ball begins,
+ * that is its picture alone, and its layers are coarse looks.
+ */
+export function sheetsShown(
+  ball: GroundTurned & { readonly gone: number },
+  view: View,
+): readonly LayerShown[] {
+  const picture = pictureShown(ball, view);
+  return [...(picture ? [picture] : []), ...(ball.gone > 0 ? layersShown(ball, view) : [])];
 }
 
 /** The state that the material of a layer is in at a date. */

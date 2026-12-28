@@ -15,7 +15,7 @@
 
 **A way is cut at 400 m.** So a picture does not ask for much of what lies far beside it.
 
-**The map of a ground is for wide pictures alone.** It shows nothing that is smaller than 80 m. All that is left on it is drawn by its lines, in full, in every picture up to 38 km high.
+**The map of a ground is for wide pictures alone.** It shows nothing that is smaller than 80 m, and on a ground wider than 15 km nothing smaller than 1/160 of its width. All that is left on it is drawn by its lines, in full, in every picture up to 38 km high.
 
 **A page of stays says how far they reach.** A long street counts as small, because it is narrow. So nobody can tell from the largest size on a page how far beside a picture that page still matters.
 
@@ -23,10 +23,13 @@
 
 The cover of the middle of Lower Manhattan is 10,700 pieces. Together with 4,780 buildings they take 538 KB on 97 pages, over the line. As tiles, the finest levels of that cover alone were too heavy for a steady zoom, and a kerb of 24 cm would still have been a blur.
 
+One tile can hold all of a city. The map of the five boroughs of New York, 60 km wide, was cooked with all that is broader than 80 m, and its fullest tile took 62 KB, where a steady zoom has room for 24. With 1/160 of the width, which is 375 m there, its fullest tile takes 21.9 KB. With 1/192 it still took 26.2.
+
 These numbers come from the cook. No laptop has measured what the drawing takes.
 
 ## What it gives up
 
+- On a ground 60 km wide, whatever is between 80 and 375 m broad is missing from pictures more than 38 km high. It is 2 to 7 pixels broad at that width.
 - A layer that is shown only when somebody asks for it is on the map alone, so it is coarse close by. No recipe has one yet.
 - Between 38 km and 5 km the streets come out one after another, the widest first.
 - The two pictures of the cover reach 1.25 times as far as the picture, to every side. Ground that lies so high that it shows what is further away has no cover there.

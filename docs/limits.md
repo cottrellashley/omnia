@@ -54,7 +54,9 @@ When load rises, the engine gives up these in order (assumed: question 7).
 4. Pixels inside the picture, down to 960 x 540. Ink and names stay at the size of the screen.
 5. A named mode at 30 pictures a second, reported as a result of its own.
 
-The size falls by a fifth of the pixels at a time, and only while something moves. It falls when the middle one of the last five pictures took the chip longer than its limit, or more than four of the last 40 did. It goes back up after 2 s with room to spare. A step up that proves wrong within 5 s doubles that wait, up to 64 s. A view that has stood for 0.3 s is drawn with all its pixels. The first and the third step are not built yet ([D-0164](decisions/0164-how-pixels-give-way.md)).
+The size falls by a fifth of the pixels at a time, and only while something moves. It falls when the middle one of the last five pictures took the chip longer than its limit, or more than four of the last 40 did. It goes back up after 2 s with room to spare. A step up that proves wrong within 5 s doubles that wait, up to 64 s. A view that has stood for 0.3 s is drawn with all its pixels. The third step is not built yet ([D-0164](decisions/0164-how-pixels-give-way.md)).
+
+The pictures above 60 a second come and go by the same rule. They come once a picture with all its pixels has left the chip that room for 2 s. They go at once, before any pixel does, when the chip no longer has it, or when more than four of the last 40 pictures came late.
 
 The first two hold only what a fast screen and a view of space get on top ([D-0092](decisions/0092-as-sharp-and-as-smooth-as-the-screen.md)). Every limit below is for the picture that is left without them.
 
@@ -116,6 +118,8 @@ These follow by arithmetic, and the cook enforces them as limits on content.
 | A thing that grows from 32 to 256 pixels at three doublings a second leaves 1 s, and at most about 2 MB can arrive in it | The second design's sum, with two round trips of 60 ms and 50 ms to unpack and hand over |
 
 So the outside that a parent holds must carry the first pictures of a thing just chosen, and a steady zoom is coarser at its edges and sharpens when it stops.
+
+The cook holds a map to the second row by what a whole picture needs. The 30 heaviest tiles of one level, on one date, take no more than 30 times 24 KB together. One tile may take more than its share where those beside it take less ([D-0184](decisions/0184-a-tile-is-weighed-with-those-beside-it.md)).
 
 Travelling is what the second row speaks of. While the view rests, or has just jumped, the loader uses the whole line. After a jump a whole picture of up to 144 tiles has to come, and not the 30 of a steady zoom. In a simulation it is true after 0.43 s and sharp after 1.13 s with 24 KB for each tile, and after 0.38 s and 0.75 s with 12 KB, for 95% of jumps ([D-0066](decisions/0066-the-order-of-loading.md)).
 
@@ -181,7 +185,7 @@ In another picture it is the same share of the short side. So in a small picture
 | A photograph on the software chip, against its last picture | 0 pixels differ, by even one step in 8 bits |
 | The same settled view, reached by different routes on one stack | At least 99.9% of pixels within one step in 8 bits |
 | A tile counts as true in a settled picture | Up to four times its own size. A live picture may stretch what it holds further, and says that it is still coarse |
-| A tile that was not here in time | Begins to come out 0.1 s after it is here, together with whatever has come by then. Comes out over 0.4 s, over what was drawn in its place until then |
+| A tile that was not here in time | Begins to come out 0.1 s after it is here, together with whatever has come by then. Comes out over 0.5 s, over what was drawn in its place until then |
 | The join between the stars and the ground | At a width of 45 radii of the body. Its disc is then 32 pixels across in a picture 720 pixels high |
 | The way in to a thing from what lies round it | The middle of the picture goes from the one to the other between 4 times and 1 times the distance between them. The top starts to turn with it, and is done at a 32nd of that distance |
 | A sample of matter that opens in what it lies in | It begins to show at a width of 45 times its reach, and hides all of that at 2.2 times. It never begins before what it lies in has hidden the last one |

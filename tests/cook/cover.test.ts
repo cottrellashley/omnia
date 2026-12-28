@@ -24,7 +24,7 @@ import { type Random, spotUnder } from './shapes.ts';
  */
 
 /** So many times as large. The narrowest way in the tiny towns is 4 m wide, and the map shows nothing below 80 m. */
-const LARGER = 64;
+const LARGER = 24;
 
 /** How far a pixel may lie from the place that it is read for, and the line in it from the true one, in pixels. */
 const TOO_NEAR = Math.SQRT1_2 + MOST_STRAY + 1 / 16;
@@ -92,7 +92,7 @@ describe('the proof of the ground of the town in world one', () => {
   const late = { date: { day: -1000, nanoseconds: 0 }, doubt: { days: 0, nanoseconds: 0 } };
   test.each<[string, readonly GroundShape[]]>([
     ['one road more', [...roads.shapes, across]],
-    ['wider roads', roads.shapes.map((shape) => ({ ...shape, width: 60 * LARGER }))],
+    ['far wider roads', roads.shapes.map((shape) => ({ ...shape, width: 900 * LARGER }))],
     ['roads from a later date', roads.shapes.map((shape) => ({ ...shape, life: { start: late } }))],
   ])('it finds that the pages do not show %s', async (_, shapes) => {
     const layers = ground.layers.map((layer) => (layer === roads ? { ...roads, shapes } : layer));
@@ -100,6 +100,34 @@ describe('the proof of the ground of the town in world one', () => {
     const faults = await faultsIn({ ...world, parts }, whole.shelf);
     expect(faults.join('\n')).toMatch(/Tile .* of face .*, layer "roads"/);
   });
+});
+
+test('the map of a whole city is light enough for a steady zoom, however much lies in it', async () => {
+  const random = randomWholes(200n);
+  const [ground] = tinyWorld('one').parts.filter((part) => part.kind === 'ground') as Ground[];
+  const across = 60_000;
+  const layers = (ground as Ground).layers.map((layer): GroundLayer => {
+    // Many small parks and ponds, and a few that a wide picture can show.
+    const shapes = Array.from({ length: 1_500 }, (_, at): GroundShape => {
+      const [east, north] = [random(-20_000, 20_000), random(-20_000, 20_000)];
+      const large = at % 75 === 0 ? 10 : 1;
+      const outline = Array.from({ length: 9 }, (_, at): Offset => {
+        const [far, angle] = [random(90, 250) * large, (at / 9) * 2 * Math.PI];
+        return [east + far * Math.cos(angle), north + far * Math.sin(angle)];
+      });
+      return { outline, bends: 'sharply' };
+    });
+    return { ...layer, shapes };
+  });
+  const world = withoutMaps(tinyWorld('one'));
+  const parts = world.parts.map((part) => {
+    if (part.kind !== 'ground') return part;
+    const { heights: _, ...flat } = part;
+    return { ...flat, across, layers, buildings: [] };
+  });
+  const city = { ...world, parts };
+  const { shelf } = await cooked(city);
+  expect((await faultsIn(city, shelf)).filter((fault) => fault.includes('over the line'))).toEqual([]);
 });
 
 /** Cuts a distance off where a grid no longer tells it. */

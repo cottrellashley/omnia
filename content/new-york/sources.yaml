@@ -1,0 +1,41 @@
+# Where the map of New York comes from, and what is owed for it. README.md says it in more words.
+
+source: block:new-york/map
+title: "Overture Maps, release 2026-12-16.0: buildings, roads, water, land and what it is used for"
+by: OpenStreetMap contributors, Microsoft and TomTom, gathered by the Overture Maps Foundation
+link: https://docs.overturemaps.org/attribution/
+licence: "Open Database License (ODbL) 1.0, https://opendatacommons.org/licenses/odbl/1-0/. Whoever publishes a data base made from it offers that under the same licence. So the files of this map are free to take under it as well: https://github.com/cottrellashley/omnia/tree/main/content/new-york"
+credit: © OpenStreetMap contributors, Overture Maps Foundation
+on picture: © OpenStreetMap contributors, Overture Maps Foundation
+
+---
+source: block:new-york/heights
+title: 3D Elevation Program, a third of an arc second
+by: U.S. Geological Survey
+link: https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits
+licence: In the public domain
+credit: "Heights of the ground: U.S. Geological Survey"
+
+---
+source: block:new-york/light
+title: Sentinel-2, the light of a summer in four bands
+by: The European Union, Copernicus programme
+link: https://sentinels.copernicus.eu
+licence: Free, full and open, on the terms of the Copernicus Sentinel data
+credit: Contains modified Copernicus Sentinel data 2025
+on picture: Contains modified Copernicus Sentinel data 2025
+
+---
+source: block:new-york/crowns
+title: Version 2 High Resolution Canopy Height Maps (CHMv2)
+by: Meta and the World Resources Institute
+link: https://registry.opendata.aws/dataforgood-fb-forestsv2
+licence: Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/)
+credit: "Meta and World Resources Institute, High Resolution Canopy Height Maps. Source imagery © 2016 Vantor. The place, the height and the width of each tree were worked out from it"
+
+---
+source: block:new-york/made-up
+title: What the recipes of this place need besides its map
+by: Omnia
+licence: None has been chosen yet. It is part of Omnia, and falls under whatever its owner chooses.
+credit: Omnia

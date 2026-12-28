@@ -18,7 +18,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A template | What turns an author's knowledge of one sort of subject, such as a river, into parts |
 | An effect | A change that one recipe declares on another's ground: carve, flatten, cover, veil, gap, crater |
 | Descent | The record of what came from what |
-| A plate | A piece of the ground that turns about a pole, and carries what lies on it: outlines, lines, things, and the places of happenings and effects. It can carry the place under the eye as well |
+| A plate | A piece of the ground that turns about a pole, or about one after another, and carries what lies on it: outlines, lines, things, and the places of happenings and effects. It can carry the place under the eye as well |
 | A swarm | A great many things of one sort that have no recipes of their own, such as the stars of a galaxy. They are laid out by rule |
 | A ring | A swarm that lies flat round a ball and gives no light by itself, as rubble does. It is drawn as one thin sheet |
 | A member | One of a swarm. It is typical, and cannot be chosen |
@@ -141,6 +141,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A crowd | All of one sort that is on a piece of ground by the many, such as its trees, its cars or its people. None of them can be chosen, and where each of them is follows from the date |
 | A grove | The trees of about one height in one square of the ground. On a page they are one stay |
 | The whole of a stay | The thing that several stays tell of, one after another, because it changes now and then. A house that gets one more storey is two stays of one whole |
+| A cluster | One plain solid that stands for the houses of a block in a picture that is too wide to show each of them. It is a stay too, and sinks into the ground once the houses are out |
 | A band of lives | All stays whose lives are of like length. The longest in it lasts up to eight times as long as the shortest |
 | A crossing | A change of what draws the centre: in scale, into a thing inside another, or in time, when the date changes what a thing is drawn from |
 | The outside | What a parent holds of a child: its mark, track, size, light and a coarse look |

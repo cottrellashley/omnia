@@ -8,6 +8,7 @@ import type { Content } from '../../contract/page-file.ts';
 import { type PageLink, type PageName, tileOver } from '../../contract/pages.ts';
 import { NO_PLATE, type Pair } from '../../contract/places.ts';
 import { type Direction, TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
+import { pieceAt } from '../../contract/tiles-by-date.ts';
 import { addSpan, compareDates, type ExactDate, spanBetween, spanOf } from '../../contract/time/dates.ts';
 import { shareGone } from '../../contract/time/notches.ts';
 import type { View } from '../../contract/view.ts';
@@ -18,6 +19,7 @@ import type { Known } from '../../engine/plan/known.ts';
 import type { Grid, LayerSeen, LookSeen, Plan, Shown, TiledLayer } from '../../engine/plan/plan.ts';
 import { type Cooked, coarser, cooked, smallWorld } from '../cook/cooked.ts';
 import { opened, placeIn } from '../cook/loader.ts';
+import { restless } from '../cook/restless.ts';
 import { type Spot as SpotInTile, spotUnder } from '../cook/shapes.ts';
 import { angleFrom, type Sheet, shapesOn, sheetsIn } from '../cook/truth.ts';
 import { type Ground, groundUnder } from '../oracles/ground.ts';
@@ -39,8 +41,11 @@ import { type Lots, lotsOf, WINDOW } from './views.ts';
  */
 
 const SMALL = 'the small world';
+/** Its map has more dates than one page of the directory has room for, so its pages are cut by date. */
+const RESTLESS = 'the small world with very many dates';
 const CASES: readonly [string, () => World][] = [
   [SMALL, smallWorld],
+  [RESTLESS, () => restless(100)],
   ...WORLDS.map((name): [string, () => World] => [`tiny world ${name}`, () => coarser(tinyWorld(name), 2)]),
 ];
 
@@ -95,6 +100,9 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
     expect(Math.min(...Object.values(count))).toBeGreaterThan(100);
   });
 
+  // Its islands change in one step. For a layer like that nothing else stands in for a page that is missing.
+  if (name === RESTLESS) return;
+
   /**
    * What another level in time shows of a layer that grows lies between two of its keys as well, and those are further
    * apart. So each of its grids is held against the recipe at the date of its key, and the way between the two by itself.
@@ -122,7 +130,7 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
     expect(other).toBeGreaterThan(10);
   });
 
-  // The one island of the small world is hardly larger than a pixel of a coarse look.
+  // The islands of the small world are hardly larger than a pixel of a coarse look.
   if (name === SMALL) return;
 
   test('a ball shows the same by the coarse looks that its parent holds', async () => {
@@ -176,7 +184,9 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
       await holdPoints(view, globe.of, pointsIn(lots, pixel), count, (sheet, point) => {
         const layer = globe.layers.find((layer) => isOf(layer, sheet));
         if (!layer) return Promise.resolve([NOTHING_THERE]);
-        const cutsOf = (tile: Tile, halved: number) => cutsIn(known, globe.of, layer, tile, halved);
+        const cutsOf = (tile: Tile, halved: number) => {
+          return cutsIn(known, globe.of, layer, tile, halved, view.date);
+        };
         return byTiles(layer, wayUnder(layer, globe, point), view.date, cutsOf, count);
       });
     }
@@ -321,12 +331,25 @@ function nameOf(cut: Cut<PageLink>): string {
   return 'whole' in cut ? 'whole' : 'nothing';
 }
 
-/** What the directory says of a tile at a level in time. A tile without a word of its own looks like the one over it. */
-function cutsIn(known: Known, of: Id, seen: LayerSeen, tile: Tile, halved: number): readonly Cut<PageLink>[] {
+/**
+ * What the directory says of a tile at a level in time, on the page that speaks of the date. A tile without a word of its
+ * own looks like the one over it.
+ */
+function cutsIn(
+  known: Known,
+  of: Id,
+  seen: LayerSeen,
+  tile: Tile,
+  halved: number,
+  date: ExactDate,
+): readonly Cut<PageLink>[] {
   const { map, layer, plate = NO_PLATE } = seen;
-  const said = tilesByKey(known.tiles(of, map, tileOver(tile)) ?? [])({ layer, plate, tile, halved });
+  const told = known.outside(of)?.maps.find(({ name }) => name === map) ?? {};
+  const over = tileOver(tile);
+  const entries = known.tiles(of, map, over, pieceAt(told, over, date)) ?? [];
+  const said = tilesByKey(entries)({ layer, plate, tile, halved });
   if (said || tile.level === 0) return said?.cuts ?? [];
-  return cutsIn(known, of, seen, quarterOver(tile), halved);
+  return cutsIn(known, of, seen, quarterOver(tile), halved, date);
 }
 
 /** Some points of a picture: its middle, some that lie a few pixels of what is read there away from it, and others. */

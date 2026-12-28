@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   asColumns,
   firstStepFrom,
+  GONE,
   type LivesEntry,
   levelOfStay,
   livesEntry,
@@ -20,6 +21,7 @@ import {
   secondsBetween,
   staysIn,
   stepOfSize,
+  sunkAt,
 } from '../../contract/lives.ts';
 import { contentIn, layOut } from '../../contract/page-file.ts';
 import { hashOf, type StaysHeader } from '../../contract/pages.ts';
@@ -312,4 +314,17 @@ test('a picture needs few pages of the directory for what stands on the ground, 
     return tilesSeen(above(place, across, width / 2, at % 2 === 0 ? 45 : 0), level).length;
   });
   expect(Math.max(...counts)).toBeLessThanOrEqual(limits.line.directoryOfLives.atMostPages);
+});
+
+test('what stands in for others stays until they are out in full, and is gone soon after', () => {
+  const size = 9;
+  // Something comes out from the size that a picture begins with, and is out in full at twice that size.
+  expect(sunkAt(size, 10 * size)).toBe(0);
+  expect(sunkAt(size, size)).toBe(0);
+  expect(sunkAt(size, size / 2)).toBe(0);
+  expect(sunkAt(size, size / GONE)).toBe(1);
+  expect(sunkAt(size, size / 1_000)).toBe(1);
+  // On the way in it only ever sinks.
+  const way = Array.from({ length: 100 }, (_, step) => sunkAt(size, size / (1 + step / 25)));
+  expect(way).toEqual([...way].sort((a, b) => a - b));
 });

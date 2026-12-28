@@ -11,8 +11,8 @@ override PICTURES_ACROSS: u32;
 
 // What a picture says of one spot of the ground.
 struct FromAbove {
-  // How much of it shows: none where no tile is held, and a part of it while a tile comes out late, or while the globe goes
-  // over to its tiles.
+  // How much of it shows: none where no tile is held, and a part of it while a tile comes out late, or while the ball is so
+  // small that its picture has only begun to come out.
   share: f32,
   // How much of the light the land throws back.
   colour: vec3f,
@@ -36,7 +36,7 @@ fn picture_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) -
     let axes = balls[ball].axes;
     let under = Under(spot.up * axes, on_carrier(sheets[which - 1].carrier, spot), toward * axes, square, pixel);
     let pen = max(1, min(eye.pixels.x, eye.pixels.y) / 720);
-    seen = from_above(which - 1, under, balls[ball].tiled, balls[ball].steeper, pen);
+    seen = from_above(which - 1, under, balls[ball].pictured, balls[ball].steeper, pen);
   }
   return seen;
 }
@@ -48,14 +48,24 @@ fn hides_body(seen: FromAbove) -> bool {
 }
 
 // The ground of a body with its picture over it. `ground`: what the body is like by itself, `own`: the place on a ball of
-// radius 1, and `pixel`: how large a pixel is there.
-fn with_picture(ground: Skin, seen: FromAbove, own: vec3f, pixel: f32) -> Skin {
-  let land = seen.land;
-  let natural = mixed(ground, Skin(seen.colour, 0, seen.leans, 1, vec3f(0)), land);
-  let skin = mixed(ground, natural, seen.share);
-  if eye.drawn <= 0 { return skin; }
+// radius 1, `pixel`: how large a pixel is there, and `living`: whether plants grow on its land, 1 or 0.
+fn with_picture(ground: Skin, seen: FromAbove, own: vec3f, pixel: f32, living: f32) -> Skin {
+  if seen.share <= 0 { return ground; }
+  let from_space = mix(seen.colour, land_from_space(seen.colour), living);
+  var skin = mixed(ground, Skin(from_space, 0, seen.leans, 1, vec3f(0)), seen.land);
+  if eye.drawn > 0 { skin = mixed(skin, in_ink(ground, seen, own, pixel, living), eye.drawn); }
+  if seen.share >= 1 { return skin; }
+  // While it comes out, an eye has to see it change evenly. Dark tones are told apart more finely than bright ones, nearly as
+  // their square roots lie. And the shine on water leaps with the first slopes under it, so slopes come slowly at first.
+  let root = mix(sqrt(ground.colour), sqrt(skin.colour), seen.share);
+  skin = mixed(ground, skin, seen.share * seen.share);
+  skin.colour = root * root;
+  return skin;
+}
 
-  // In ink and colour. Open water is told by how smooth it is, and any other pixel by its colour.
+// The same in ink and colour. Open water is told by how smooth it is, and any other pixel by its colour.
+fn in_ink(ground: Skin, seen: FromAbove, own: vec3f, pixel: f32, living: f32) -> Skin {
+  let land = seen.land;
   let short = min(eye.pixels.x, eye.pixels.y);
   let across = pixel * short;
   let river = seen.lines.x * land;
@@ -63,19 +73,18 @@ fn with_picture(ground: Skin, seen: FromAbove, own: vec3f, pixel: f32) -> Skin {
   let ink = seen.ink * (1 - road);
   var tone = 0.0;
   if land < 1 || river > 0 { tone = strokes(own, across, pixel, -seen.off / max(1, short / 720)); }
-  var dry = seen.colour;
+  var dry = mix(seen.colour, land_in_ink(seen.colour), living);
   if land > 0 { dry *= wash_lies(own, across, pixel); }
   let water = select(ground.colour, mix(DEEP, LIGHT, tone), ground.gloss > 0.5);
   var colour = mix(water, mix(dry, water, river), land);
   colour = mix(mix(colour, ROAD, road), vec3f(0), ink);
   let is_open = land <= 0 && road <= 0 && ink <= 0;
   let gloss = select(0.0, select(ground.gloss, gloss_of_water(tone), ground.gloss > 0.5), is_open);
-  let drawn = Skin(colour, gloss, seen.leans * land, 1, ground.gives * (1 - land));
-  return mixed(skin, drawn, seen.share * eye.drawn);
+  return Skin(colour, gloss, seen.leans * land, 1, ground.gives * (1 - land));
 }
 
 // Reads the tile under a spot, out of all that it is drawn from. Where that does not come to 1, the rest is not here yet.
-fn from_above(which: u32, under: Under, tiled: f32, steeper: f32, pen: f32) -> FromAbove {
+fn from_above(which: u32, under: Under, pictured: f32, steeper: f32, pen: f32) -> FromAbove {
   var sum = FromAbove();
   let level = sheets[which].level;
   let place = on_tiles(which, under.on);
@@ -98,15 +107,50 @@ fn from_above(which: u32, under: Under, tiled: f32, steeper: f32, pen: f32) -> F
   sum.off *= all;
   sum.rises *= all;
   sum.lines *= all;
-  // Land is nearly always brighter than the water under it, and an eye tells dark tones apart more finely than bright ones.
-  // So it comes out by the square, which looks even.
-  sum.share *= tiled * sum.share;
+  sum.share *= pictured;
   let cube = under.on.cube;
   sum.leans = steeper * way_up(sum.rises / sqrt(1 + cube.place.yx * cube.place.yx), under.own, cube);
   return sum;
 }
 
+// Adds what a tile tells of one pixel. From afar a pixel sees many of those of the coarsest tile, and shows what they come
+// to: a square of them is looked at, no further apart than two. Else a small globe would glitter as it turns.
 fn add_tile(sum: ptr<function, FromAbove>, slot: u32, level: u32, place: OnTile, counts: f32, under: Under, pen: f32) {
+  let wide = QUARTER / TILE_PIXELS / f32(1u << level);
+  let sees = under.pixel / wide;
+  let looks = clamp(ceil(sees / 2), 1, MOST_LOOKS);
+  if looks <= 1 {
+    add_spot(sum, slot, wide, place, counts, under, 1, pen);
+    return;
+  }
+  let each = counts / (looks * looks);
+  for (var up = 0.5; up < looks; up += 1) {
+    for (var right = 0.5; right < looks; right += 1) {
+      let aside = (vec2f(right, up) / looks - 0.5) * sees;
+      add_spot(sum, slot, wide, moved(place, aside), each, under, looks, pen);
+    }
+  }
+}
+
+const MOST_LOOKS = 8.0;
+
+// The place that lies so many pixels of a tile aside. It stays on the tile and on the strip round it.
+fn moved(place: OnTile, aside: vec2f) -> OnTile {
+  let within = clamp(vec2f(place.pixel) + place.share + aside, vec2f(1 - GUTTER), vec2f(TILE_PIXELS + GUTTER - 1));
+  return OnTile(place.tile, vec2i(floor(within)), fract(within));
+}
+
+// Adds one of those looks: so many of them lie side by side in a pixel.
+fn add_spot(
+  sum: ptr<function, FromAbove>,
+  slot: u32,
+  wide: f32,
+  place: OnTile,
+  counts: f32,
+  under: Under,
+  looks: f32,
+  pen: f32,
+) {
   let layer = slot / (PICTURES_ACROSS * PICTURES_ACROSS);
   let in_layer = slot % (PICTURES_ACROSS * PICTURES_ACROSS);
   let corner = vec2f(vec2u(in_layer % PICTURES_ACROSS, in_layer / PICTURES_ACROSS)) * (TILE_PIXELS + 2 * GUTTER);
@@ -120,10 +164,9 @@ fn add_tile(sum: ptr<function, FromAbove>, slot: u32, level: u32, place: OnTile,
 
   let four = four_round(place, 256);
   let shore = steps_in(textureGather(3, pictures, by_itself, (start + vec2f(four.first) + 1) / size, layer), four.share) / STEPS_A_PIXEL;
-  let wide = QUARTER / TILE_PIXELS / f32(1u << level);
   // Along the way to the shore a pixel is as long as the ground lies aslant there.
   let off = shore.x * wide / (under.pixel * aslant(shore.yz, under));
-  (*sum).land += counts * saturate(0.5 + off);
+  (*sum).land += counts * saturate(0.5 + looks * off);
   (*sum).ink += counts * shore_line(off, pen);
   (*sum).off += counts * off;
   // Small rises are told more finely than great ones.

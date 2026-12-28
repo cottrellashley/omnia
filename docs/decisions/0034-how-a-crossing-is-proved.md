@@ -40,6 +40,8 @@
 
 - It takes minutes on a software chip, so it is no part of the one command. That one runs its test, which proves one crossing and finds the faults that are planted in it.
 - It holds each plan against the next. A threshold inside a shader, which depends on nothing but size, is the same in both and is not seen. Tests of the stages have to find those, as `tests/draw/balls.chip.test.ts` does for the air.
+- It leaves out the stars and the gas far behind. No crossing touches them, and they took most of the time.
+- A body can have over a thousand dates on which its picture changes. It looks at 48 of them at most, spread over all of its time.
 - Whether a move is even, and feels right, is not its question. That is for the films, and for the owner's eye.
 - It proves the crossing between a mark and a globe, in scale and in time. Every further sort of crossing gets its proof from the change that builds it.
 

@@ -7,9 +7,9 @@ import type { StateOfChosen } from '../act/notices.ts';
 import type { HearStays } from '../act/stays.ts';
 import type { Size } from '../act/threads.ts';
 import { AT_REST, nextPages } from '../brain/ahead.ts';
-import { calledIn } from '../brain/called.ts';
+import { calledAround, calledIn } from '../brain/called.ts';
 import { flightAtPace, flightTo, flownOn } from '../brain/flight.ts';
-import { paceOf } from '../brain/flow.ts';
+import { lineOfTime, paceOf } from '../brain/flow.ts';
 import { turnBy } from '../brain/hand.ts';
 import { choose, stepIn, zoomTo } from '../brain/moves.ts';
 import { planOf } from '../brain/plan.ts';
@@ -92,6 +92,8 @@ export function wire({
   /** Whether that picture lacks something, because what draws it was not built yet. */
   let isLacking = false;
   let isMoving = false;
+  /** Where the flight ends that is under way. */
+  let end: View | undefined;
   /** Whether it was said that there is no release. It is said once, and not again at every picture. */
   let isToldOfNone = false;
   /** The pages that a move asked for and that are not here yet, by their keys, in this turn and in the one before. */
@@ -110,6 +112,8 @@ export function wire({
   const moves: Moves = {
     aboutAt: (view) => aboutAt(known(), view),
     paceOf: (view) => paceOf(known(), view),
+    aroundAt: (view) => calledAround(known(), view),
+    timeAt: (view) => lineOfTime(known(), view),
     chosen(view, id) {
       const next = choose(known(), view, id);
       if (!next) wishForThing(id);
@@ -201,7 +205,7 @@ export function wire({
       }
       const hasNews = held.takeNews() || (plan?.isComingOut ?? false);
       // What the last picture lacked may be here by now. Then the same plan makes another one.
-      if (!on?.hasMore && !isBuilt()) return hasNews;
+      if (!on?.hasMore && !isBuilt() && !(on?.leansBack && !isMoving)) return hasNews;
       drawn = undefined;
       return true;
     },
@@ -219,8 +223,12 @@ export function wire({
       return plan && shown ? calledIn(known(), plan, shown.view) : [];
     },
     drawnAt: (size, isMoving) => on?.drawnAt(size, isMoving) ?? size,
-    get isHalved() {
-      return on?.isHalved ?? false;
+    get often() {
+      return on?.often ?? 'as a rule';
+    },
+    late: () => on?.late(),
+    get leansBack() {
+      return on?.leansBack === true;
     },
     show(view, window, theme) {
       plan = planOf(known(), view, window);
@@ -234,7 +242,7 @@ export function wire({
         isSamePicture(plan, drawn);
       shown = { view, window, theme };
       if (on && !isAsBefore) {
-        on.draw(plan, held, theme);
+        on.draw(plan, held, theme, isMoving);
         drawn = plan;
         isLacking = !on.canDraw(plan);
       }
@@ -248,10 +256,12 @@ export function wire({
       const isWhole = on?.isWhole !== false && !(on && isLacking);
       return isSettled(plan) && isWhole ? 'all' : 'still coarse';
     },
-    moved(isOnTheMove, hasJumped) {
+    moved(isOnTheMove, hasJumped, endOfFlight) {
       isMoving = isOnTheMove;
       if (hasJumped) speed.forget();
-      if ([...wishes.keys()].some((key) => !before.has(key))) loader.wantsElse();
+      const isBoundElsewhere = endOfFlight !== undefined && endOfFlight !== end;
+      end = endOfFlight;
+      if (isBoundElsewhere || [...wishes.keys()].some((key) => !before.has(key))) loader.wantsElse();
       loader.moved(isMoving, hasJumped);
     },
   };
@@ -289,7 +299,7 @@ export function wire({
       held.use(key);
       return loader.isComing(wanted);
     };
-    for (const need of nextPages(held.known, shown.view, shown.window, { going, wait }, isComing)) {
+    for (const need of nextPages(held.known, shown.view, shown.window, { going, wait, end }, isComing)) {
       yield need === 'pause' ? need : wantedFor(need);
     }
   }

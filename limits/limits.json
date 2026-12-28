@@ -580,9 +580,9 @@
     },
     "comesOut": {
       "limit": "A tile that was not here in time",
-      "proposed": "Begins to come out 0.1 s after it is here, together with whatever has come by then. Comes out over 0.4 s, over what was drawn in its place until then",
+      "proposed": "Begins to come out 0.1 s after it is here, together with whatever has come by then. Comes out over 0.5 s, over what was drawn in its place until then",
       "beginsAfterSeconds": 0.1,
-      "seconds": 0.4
+      "seconds": 0.5
     },
     "groundJoin": {
       "limit": "The join between the stars and the ground",

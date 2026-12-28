@@ -1,23 +1,31 @@
 import limits from '../../limits/limits.json' with { type: 'json' };
+import type { Often } from './loop.ts';
 
 /*
- * What gives way when a chip is too slow for the pictures that it is asked for: the pixels inside them, and at the very
- * end every second picture. `docs/limits.md`, "What gives way, and in what order", has the order, and D-0092 the reason.
+ * What gives way when a chip is too slow for the pictures that it is asked for: first the pictures above 60 a second, then
+ * the pixels inside them, and at the very end every second picture. `docs/limits.md`, "What gives way, and in what order",
+ * has the order, and D-0092 the reason.
  */
 
 /** Follows how long the chip takes, and says what the next picture may cost. */
 export interface Ease {
   /** How many pixels a picture may have while something moves, out of those that it has at rest. */
   pixelsOf(best: number): number;
-  /** Whether pictures come half as often, because the fewest pixels were still too many. */
-  readonly isHalved: boolean;
+  /** More pictures where the chip has time for them, and half as many where the fewest pixels were still too many. */
+  readonly often: Often;
   /** Told how long the chip took for a picture of so many pixels, and when that was, all in milliseconds. */
   took(lasted: number, pixels: number, now: number): void;
+  /** Told of a picture that came late while something moved. More pictures may be too much for more than the chip. */
+  late(now: number): void;
 }
 
 /** One picture may take the chip so long, in milliseconds. */
 const MOST = limits.time.chip.atMostMs;
-const HALVED_MOST = limits.slowerMode.chip.atMostMs;
+const MOST_OF = {
+  half: limits.slowerMode.chip.atMostMs,
+  'as a rule': MOST,
+  more: limits.pictures.fastScreen.chipAtMostMs,
+} as const satisfies Record<Often, number>;
 /** No picture has fewer pixels than this, whatever it costs. */
 const FEWEST = limits.givesWay.fewerPixels.widthPixels * limits.givesWay.fewerPixels.heightPixels;
 
@@ -41,11 +49,11 @@ export function makeEase(): Ease {
   /** How many steps down it is, and how many there are for the size that was asked for last. */
   let [steps, lowest] = [0, 0];
   let best = 0;
-  let isHalved = false;
+  let often: Often = 'as a rule';
   let times: number[] = [];
   let since = Number.NEGATIVE_INFINITY;
-  /** When it last went up. */
-  let rose = Number.NEGATIVE_INFINITY;
+  /** When it went up, for as long as it has not gone down again. */
+  let rose: number | undefined;
   let wait = FIRST_WAIT;
 
   const pixelsAt = (step: number) => Math.max(Math.min(best, FEWEST), Math.round(best * STEP ** step));
@@ -62,22 +70,37 @@ export function makeEase(): Ease {
       }
       return pixelsAt(steps);
     },
-    get isHalved() {
-      return isHalved;
+    get often() {
+      return often;
     },
     took(lasted, pixels, now) {
       // A picture at rest has all its pixels, and one from before the last step says nothing of this one.
       if (Math.abs(pixels / pixelsAt(steps) - 1) > SAME) return;
       if (since === Number.NEGATIVE_INFINITY) since = now;
       times = [...times, lasted].slice(-MANY);
-      if (now - rose > RIGHT_AFTER) wait = FIRST_WAIT;
-      const most = isHalved ? HALVED_MOST : MOST;
+      if (rose !== undefined && now - rose > RIGHT_AFTER) wait = FIRST_WAIT;
       const middle = middleOf(times.slice(-FEW));
-      if (times.length >= FEW && middle > most) down(stepsTo((pixels * ROOM_DOWN * most) / middle), now);
-      else if (times.filter((time) => time > most).length > TOO_MANY) down(steps + 1, now);
+      if (times.length >= FEW && middle > MOST_OF[often]) {
+        // Pixels only give way to the limit that holds without the pictures above 60 a second.
+        const most = often === 'more' ? MOST : MOST_OF[often];
+        down(middle > most ? stepsTo((pixels * ROOM_DOWN * most) / middle) : steps, now);
+      } else if (hasTooManySlow()) down(often === 'more' ? steps : steps + 1, now);
       else if (times.length >= FEW && now - since > wait) up(now);
     },
+    late(now) {
+      if (often !== 'more') return;
+      times = [...times, Number.POSITIVE_INFINITY].slice(-MANY);
+      if (hasTooManySlow()) down(steps, now);
+    },
   };
+
+  function hasTooManySlow(): boolean {
+    return countAbove(MOST_OF[often]) > TOO_MANY;
+  }
+
+  function countAbove(most: number): number {
+    return times.filter((time) => time > most).length;
+  }
 
   /** The first step with no more pixels than this. */
   function stepsTo(pixels: number): number {
@@ -87,18 +110,27 @@ export function makeEase(): Ease {
   }
 
   function down(to: number, now: number): void {
-    if (now - rose < WRONG_WITHIN) wait = Math.min(LONGEST_WAIT, 2 * wait);
-    if (steps < lowest) steps = Math.min(lowest, Math.max(steps + 1, to));
-    else isHalved = true;
+    if (rose !== undefined && now - rose < WRONG_WITHIN) wait = Math.min(LONGEST_WAIT, 2 * wait);
+    rose = undefined;
+    if (often === 'more') [often, steps] = ['as a rule', to];
+    else if (steps < lowest) steps = Math.min(lowest, Math.max(steps + 1, to));
+    else often = 'half';
     startAfresh(now);
   }
 
   function up(now: number): void {
     const slow = times.toSorted((one, other) => one - other)[Math.floor(0.95 * times.length)] ?? 0;
+    // A chip with little to do runs slower to save power, and then a few pictures take it longer than they would at speed.
+    // So more pictures need room in the middle one, and no more slow ones than it goes down for.
+    const hasRoomForMore = middleOf(times) <= ROOM_UP * MOST_OF.more && countAbove(MOST_OF.more) <= TOO_MANY;
     const pixels = pixelsAt(steps);
-    if (isHalved) {
+    if (often === 'more') return;
+    if (often === 'half') {
       if (slow > ROOM_UP * MOST) return;
-      isHalved = false;
+      often = 'as a rule';
+    } else if (steps === 0) {
+      if (!hasRoomForMore) return;
+      often = 'more';
     } else {
       const most = Math.min(MOST_AT_ONCE, (ROOM_UP * MOST) / slow) * pixels;
       const to = stepsTo(most);

@@ -1,7 +1,7 @@
 import type { PageName } from '../../../contract/pages.ts';
 import { NO_PLATE } from '../../../contract/places.ts';
 import { FACES } from '../../../contract/tiles.ts';
-import { airRound, hillsOf, numberOfLook } from '../../../kit/looks/looks.ts';
+import { airRound, hillsOf, isLiving, numberOfLook } from '../../../kit/looks/looks.ts';
 import { steeperAt } from '../../../kit/looks/relief.ts';
 import { skyAt } from '../../../kit/looks/sky.ts';
 import { type Box, boxRound, type Sight } from '../../plan/eye.ts';
@@ -163,7 +163,9 @@ export class BallNumbers {
       this.isPictured ||= picture > 0;
       this.balls.broken(row + 28, strength);
       this.balls.whole(row + 29, TOLD[told], picture);
-      this.balls.broken(row + 31, steeperAt(plan.width, sight.drawn, hillsOf(look)), under);
+      const steeper = steeperAt(plan.width, sight.drawn, hillsOf(look));
+      const living = isLiving(look) ? 1 : 0;
+      this.balls.broken(row + 31, steeper, under, living, globe?.pictured ?? 1);
       this.balls.broken(row + 36, ...sky.turned, ...sky.days, ...sky.strength, sky.mean, clouds * cloudy);
     }
   }

@@ -5,7 +5,7 @@ import type { AxesSeen } from '../plan/plan.ts';
 import { shareNear, showsAnyOf } from './circles.ts';
 import type { LayerShown } from './layers.ts';
 import { halvesOf } from './shares.ts';
-import type { Among, Share, Sight } from './tiles.ts';
+import { type Among, cutOutOf, type Share, type Sight } from './tiles.ts';
 import { inFull } from './widths.ts';
 
 /*
@@ -34,12 +34,14 @@ export function searchOn<Found>(
 ): Search<Found> {
   const { at, radius, perspective } = globe;
   const [halves, most] = [halvesOf(window), mostTiles(window, perspective)];
-  const known: { readonly axes: AxesSeen; readonly level: number; readonly found: Found }[] = [];
+  const cutOut = cutOutOf({ at, radius, perspective, halves });
+  const alike = Map.groupBy(layers, ({ axes }) => axes);
+  const known = new Map<AxesSeen, Map<number, Found>>(Array.from(alike.keys(), (axes) => [axes, new Map()]));
   return (axes, level) => {
-    const before = known.find((one) => one.axes === axes && one.level === level);
-    if (before) return before.found;
-    const near = layers
-      .filter((one) => one.axes === axes && showsAnyOf(one.circle, axes, { ...globe, level }, halves))
+    const before = known.get(axes)?.get(level);
+    if (before !== undefined) return before;
+    const near = (alike.get(axes) ?? [])
+      .filter(({ circle }) => showsAnyOf(circle, axes, { ...globe, level }, halves))
       .map(({ circle }) => shareNear(circle));
     const shareOf = (tile: Tile): Share => {
       let share: Share = 'none';
@@ -50,8 +52,8 @@ export function searchOn<Found>(
       }
       return share;
     };
-    const found = look({ axes, at, radius, perspective, halves }, level, { shareOf, most });
-    known.push({ axes, level, found });
+    const found = look({ axes, at, radius, perspective, halves, cutOut }, level, { shareOf, most });
+    known.get(axes)?.set(level, found);
     return found;
   };
 }

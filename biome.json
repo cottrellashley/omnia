@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/*.md", "!tests/contract/bad", "!docs/measurements"]
+    "includes": ["**", "!**/*.md", "!tests/contract/bad", "!docs/measurements", "!content/**/*.json"]
   },
   "formatter": {
     "indentStyle": "space",
