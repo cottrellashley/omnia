@@ -8,7 +8,12 @@ export interface Route {
   readonly widest: number;
   readonly narrowest: number;
   /** At each of these widths time runs in each of these ways, for some seconds. */
-  readonly running: readonly { readonly width: number; readonly paces: readonly string[] }[];
+  readonly running: readonly {
+    readonly width: number;
+    readonly paces: readonly string[];
+    /** From another date than the others, where time would soon come to its end. */
+    readonly from?: string;
+  }[];
   readonly secondsOfRunning: number;
   /** The date from which time runs. */
   readonly runningFrom: string;
@@ -30,7 +35,11 @@ export const WHOLE: Route = {
     { width: 2e5, paces: ['1 day on each second', '10 years back each second'] },
     { width: 500, paces: ['1 hour on each second', '10 years back each second'] },
     { width: 6e11, paces: ['1 month on each second', '100 million years back each second'] },
-    { width: 1e21, paces: ['1 million years on each second', '100 million years back each second'] },
+    {
+      width: 1e21,
+      paces: ['1 million years on each second', '100 million years back each second'],
+      from: '-300000000',
+    },
   ],
   secondsOfRunning: 3,
   runningFrom: '2020-06-01',
