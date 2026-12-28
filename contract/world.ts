@@ -8,7 +8,7 @@ import { type Material, material } from './materials.ts';
 import { type Part, part } from './parts.ts';
 import { inList, type Reader, read } from './reading.ts';
 import { type Recipe, readRecipes } from './recipes.ts';
-import { type Release, release, terms } from './release.ts';
+import { type Release, release, sharedFolders, terms } from './release.ts';
 import { type Specimen, specimen } from './specimens.ts';
 import { type Thing, thing } from './things.ts';
 
@@ -44,6 +44,33 @@ const SORTS = [
   'journey',
 ] as const;
 
+/** A folder of recipes that a world shares with others, as the recipe of its release names it. */
+export interface SharedFolder {
+  /** The way to it from the top of the repository. */
+  readonly folder: string;
+  /** Says what is wrong with it, where it is named. */
+  wrong(said: string): FaultInFile;
+}
+
+/**
+ * The folders of recipes that a world shares with others. Whoever reads the files of a world has to read those in these
+ * folders beside them. What is wrong with the words themselves is told when the world is read.
+ */
+export function foldersSharedBy(files: readonly RecipeFile[]): SharedFolder[] {
+  // Only the recipe of a release names any, and to read a file for nothing takes time.
+  const named = files.filter(({ text }) => /^release\b/m.test(text));
+  return named.flatMap(({ path, text }) => {
+    const releases = readRecipes(text).recipes.filter(({ given }) => sortOf(given) === 'release');
+    return releases.flatMap(({ given, lineOf }) => {
+      const { value = [] } = read(sharedFolders, (given as { readonly with?: unknown }).with);
+      return value.map((folder) => ({
+        folder,
+        wrong: (said: string) => ({ path, line: lineOf(['with', folder]), said }),
+      }));
+    });
+  });
+}
+
 export type WorldReading =
   | { readonly world: World; readonly faults?: undefined }
   | { readonly world?: undefined; readonly faults: readonly FaultInFile[] };
@@ -67,7 +94,7 @@ function worldIn(files: readonly RecipeFile[]): WorldReading {
   });
   const bySort = new Map<string, Held<undefined>[]>(SORTS.map((sort) => [sort, []]));
   for (const recipe of recipes) {
-    const ofSort = bySort.get(Object.keys(recipe.given ?? {})[0] ?? '');
+    const ofSort = bySort.get(sortOf(recipe.given));
     if (ofSort) ofSort.push(recipe);
     else faults.push(recipe.wrong([], `A recipe begins with what it describes: ${inList(SORTS, 'or')}.`));
   }
@@ -111,6 +138,11 @@ function worldIn(files: readonly RecipeFile[]): WorldReading {
   return wrong.length > 0 ? { faults: wrong } : { world: worldOf({ release: released, ...records }) };
 }
 
+/** The first field of a recipe, which says what it describes. */
+function sortOf(given: unknown): string {
+  return Object.keys(given ?? {})[0] ?? '';
+}
+
 function heldIn(path: string, { given, lineOf }: Recipe): Held<undefined> {
   return { value: undefined, given, wrong: (way, said) => ({ path, line: lineOf(way), said }) };
 }
@@ -119,8 +151,10 @@ function worldOf(records: Records): World {
   const values = <Value>(held: readonly Held<Value>[]) => held.map(({ value }) => value);
   const happenings = values(records.happenings);
   const clocks = happenings.flatMap(({ clock }) => clock ?? []);
+  // Where its recipes lie is nothing that a release says.
+  const { with: _, ...release } = records.release.value;
   return {
-    release: { ...records.release.value, start: startOf(records), layers: layersToAsk(records), clocks },
+    release: { ...release, start: startOf(records), layers: layersToAsk(records), clocks },
     sources: values(records.sources),
     things: values(records.things),
     happenings,
