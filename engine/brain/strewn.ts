@@ -1,10 +1,10 @@
 import type { ShareByDate } from '../../contract/amounts.ts';
 import { sineAndCosine } from '../../contract/angles.ts';
 import { dot } from '../../contract/directions.ts';
-import { lawOf, measured, radiusOf } from '../../contract/laws.ts';
+import { lawOf, measured } from '../../contract/laws.ts';
 import { amountOfAll, cutOf, type Rule } from '../../contract/members.ts';
 import type { CloudOutside, SwarmOutside } from '../../contract/outside.ts';
-import type { Spread } from '../../contract/spreads.ts';
+import { radiusOf, type Spread } from '../../contract/spreads.ts';
 import { compareDates, type ExactDate, spanBetween, toNanoseconds } from '../../contract/time/dates.ts';
 import { isThere } from '../../contract/time/life.ts';
 import { shareGone } from '../../contract/time/notches.ts';

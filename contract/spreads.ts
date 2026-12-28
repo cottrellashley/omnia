@@ -70,6 +70,12 @@ export interface Web {
   readonly voids: number;
 }
 
+/** Nothing of it lies further from the middle than this. */
+export function radiusOf(spread: Spread): number {
+  if ('ball' in spread) return spread.ball.radius;
+  return 'disc' in spread ? spread.disc.radius : spread.web.radius;
+}
+
 export function spread(dating: Dating): Reader<Spread> {
   return oneForm<Spread>({
     ball: record<{ ball: Ball }>({ ball }),

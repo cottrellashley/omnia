@@ -1,0 +1,139 @@
+import {
+  amountAt,
+  type Cell,
+  type Cut,
+  cellsUnder,
+  cutOf,
+  firstCells,
+  greaterThan,
+  IN_CELL,
+  type Member,
+  membersOf,
+  type Rule,
+} from '../../contract/members.ts';
+import type { Arms, Spread } from '../../contract/spreads.ts';
+import { radiusOf } from '../../contract/spreads.ts';
+import type { Plan, Spot, Strewn, SwarmSeen } from '../../engine/plan/plan.ts';
+
+/*
+ * What is strewn, member by member. It looks at each one by itself, in ordinary numbers and with no thought of time, so it
+ * is slow, and easy to see to be right.
+ */
+
+/** A member, and which of its cell it is, from the greatest on. */
+export interface Numbered extends Member {
+  readonly cell: Cell;
+  readonly number: number;
+}
+
+/** All members of a cell. Those of a web that lie outside of its ball are left out, and the others keep their numbers. */
+export function numbered(rule: Rule, cut: Cut, cell: Cell): readonly Numbered[] {
+  const first = greaterThan(cut, cell.level);
+  const strip = (greaterThan(cut, cell.level + 1) - first) / IN_CELL;
+  return membersOf(rule, cut, cell).map((member) => {
+    return { ...member, cell, number: Math.floor((member.rank - first) / strip) };
+  });
+}
+
+/** Every member of a swarm. Ask it only of a small one. */
+export function everyMember(rule: Rule): readonly Numbered[] {
+  const cut = cutOf(rule);
+  const under = (cell: Cell): readonly Numbered[] => {
+    if (greaterThan(cut, cell.level) >= cut.count) return [];
+    return [...numbered(rule, cut, cell), ...cellsUnder(cut.law, cell).flatMap(under)];
+  };
+  return firstCells(rule, cut).flatMap(under);
+}
+
+/** A member as a picture shows it. */
+export interface PointShown {
+  /** A name that it keeps from one picture to the next. */
+  readonly name: string;
+  /** Where it is drawn, in widths from the middle of the picture: to the right, and up. */
+  readonly on: readonly [right: number, up: number];
+  /** How far it lies before the eye, in widths. */
+  readonly away: number;
+  /** How bright it is drawn, where 1 is a point whose middle is white. */
+  readonly light: number;
+}
+
+/** Every member that a plan names, wherever it lies and however faint it is. */
+export function pointsNamed(
+  plan: Pick<Plan, 'strewn' | 'exposure' | 'width'>,
+  perspective: number,
+): PointShown[] {
+  return plan.strewn.flatMap((thing) => {
+    return thing.swarms.flatMap((swarm) => ofSwarm(thing, swarm, plan, perspective));
+  });
+}
+
+function ofSwarm(
+  thing: Strewn,
+  swarm: SwarmSeen,
+  { exposure, width }: Pick<Plan, 'exposure' | 'width'>,
+  perspective: number,
+): PointShown[] {
+  const { rule, radius, rounds, focus, faintest } = swarm;
+  const { watts } = rule.each.light ?? { watts: { least: 0, most: 0 } };
+  const cut = cutOf(rule);
+  return swarm.cells.flatMap(({ cell, members }) => {
+    return numbered(rule, cut, cell).flatMap((member): PointShown[] => {
+      if (member.number >= members) return [];
+      const place = turnedEast(member.place, rounds[cell.band] as number);
+      const at = [0, 1, 2].map((side) => {
+        const along = place.reduce((sum, far, axis) => sum + far * (thing.axes[axis] as Spot)[side as 0], 0);
+        return (thing.at[side] as number) + radius * along;
+      }) as [number, number, number];
+      const away = 1 / perspective - at[2];
+      const metres = Math.hypot(at[0], at[1], away) * width;
+      let light = (exposure * amountAt(watts, cut.count, member.rank)) / (4 * Math.PI * metres * metres);
+      light *= inArms(rule.spread, place, swarm.arms);
+      if (focus) light *= Math.exp(-(((away - focus.away) / focus.deep) ** 2));
+      light *= Math.min(1, Math.max(0, (1.01 * swarm.there - member.comes) * 100));
+      light *= rising(light / faintest - 1);
+      const on = [at[0] / (perspective * away), at[1] / (perspective * away)] as const;
+      const name = `${thing.of} ${swarm.part} ${cell.band} ${cell.level} ${cell.seed} ${member.number}`;
+      return [{ name, on, away, light: away > 0 ? light * thing.strength : 0 }];
+    });
+  });
+}
+
+/** Eastward about the third axis, from the first toward the second. */
+function turnedEast([x, y, z]: Spot, degrees: number): Spot {
+  const [sine, cosine] = [Math.sin((degrees * Math.PI) / 180), Math.cos((degrees * Math.PI) / 180)];
+  return [x * cosine - y * sine, x * sine + y * cosine, z];
+}
+
+function rising(share: number): number {
+  const at = Math.min(1, Math.max(0, share));
+  return at * at * (3 - 2 * at);
+}
+
+/** What the arms of a disc leave of the light at a place, along the axes that keep still. */
+export function inArms(spread: Spread, [x, y]: Spot, degrees: number): number {
+  const arms = 'disc' in spread ? spread.disc.arms : undefined;
+  if (!arms) return 1;
+  const steps = Math.log(Math.max(Math.hypot(x, y), 1e-6) / crossingOf(spread));
+  const round = Math.atan2(y, x) / TURN - degrees / 360 + windingOf(arms) * steps;
+  const uneven =
+    0.018 * Math.sin(TURN * (3 * round + 0.9 * steps)) +
+    0.012 * Math.sin(TURN * (7 * round - 1.7 * steps) + 2);
+  const phase = TURN * arms.number * (round + uneven);
+  const crest = Math.exp(2.6 * (Math.cos(phase) - 1));
+  const between = 0.45 * rising(steps / 0.9) * Math.exp(4 * (Math.cos(phase + 0.5 * TURN + 0.8 * steps) - 1));
+  return 1 - arms.strength * rising((steps + 2.2) / 1.5) * (1 - Math.min(crest + between, 1));
+}
+
+const TURN = 2 * Math.PI;
+
+/** An arm crosses longitude 0 at the distance that half of all lies within. */
+function crossingOf(spread: Spread): number {
+  if (!('disc' in spread)) return 1;
+  const { radius, hole = 0, half } = spread.disc;
+  return half === undefined ? Math.sqrt((1 + (hole / radius) ** 2) / 2) : half / radiusOf(spread);
+}
+
+/** How much further round an arm is for each step outward, in rounds: a step is a growth by e. Its outer end trails. */
+function windingOf({ pitch }: Arms): number {
+  return 1 / (Math.tan((pitch * Math.PI) / 180) * TURN);
+}

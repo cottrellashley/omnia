@@ -30,11 +30,10 @@ function saidOf(world: World, id: Id): string[] {
  */
 const BY_HAND: Readonly<Record<TinyWorld, Readonly<Record<string, readonly string[]>>>> = {
   one: {
-    // Its one child lies 3.406e22 m from its middle, and nothing else is known to be in it.
+    // Galaxies lie all round its middle, from the date on which the first of them are there.
     'block:one/all': [
-      'not made yet from -13800000000-07-02 00:00:00 until -13150000000-07-02 00:00:00, where the view is 1.6e-35 m wide or more',
-      'not made yet from -13150000000-07-02 00:00:00 until 2027-01-01 00:00:00.000000001, where the view is from 1.6e-35 m to 6.811e22 m wide',
-      'picture from -13150000000-07-02 00:00:00 until 2027-01-01 00:00:00.000000001, where the view is 6.811e22 m wide or more',
+      'not made yet from -13800000000-07-02 00:00:00 until -13500000000-07-02 00:00:00, where the view is 1.6e-35 m wide or more',
+      'picture from -13500000000-07-02 00:00:00 until 2027-01-01 00:00:00.000000001, where the view is 1.6e-35 m wide or more',
     ],
     // The sun lies in its middle, so what the sun shows is in its picture too. The sun shrinks over 15 million years,
     // and the larger of its two sizes counts until that is done.
@@ -61,13 +60,10 @@ const BY_HAND: Readonly<Record<TinyWorld, Readonly<Record<string, readonly strin
     ],
   },
   two: {
-    // One galaxy lies in its middle, and is a mark from 45 times its reach up. A system lies 4.4e19 m from there.
+    // One galaxy lies in its middle. Its stars lie all round whoever is there, and a mark of it stands in every wider view.
     'block:two/παν': [
       'not made yet from -9000000000-07-02 00:00:00 until -8200000000-07-02 00:00:00, where the view is 1e-21 m wide or more',
-      'not made yet from -8200000000-07-02 00:00:00 until -3100000000-07-02 00:00:00, where the view is from 1e-21 m to 1.98e21 m wide',
-      'picture from -8200000000-07-02 00:00:00 until -3100000000-07-02 00:00:00, where the view is 1.98e21 m wide or more',
-      'not made yet from -3100000000-07-02 00:00:00 until 1066-10-14 09:00:00.000000001, where the view is from 1e-21 m to 8.8e19 m wide',
-      'picture from -3100000000-07-02 00:00:00 until 1066-10-14 09:00:00.000000001, where the view is 8.8e19 m wide or more',
+      'picture from -8200000000-07-02 00:00:00 until 1066-10-14 09:00:00.000000001, where the view is 1e-21 m wide or more',
     ],
     // Its recipe says that nothing is between its two suns. The nearer edge of the nearer one is 5.17e9 m away. A corner
     // may come to it from a width of two thirds of that on, and from twice that on it is in the picture from every side.

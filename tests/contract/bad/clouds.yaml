@@ -42,3 +42,40 @@ seed: 1
 spread: { ball: { radius: 1e10 } }
 dims: 0.5
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A cloud whose light comes in colours that nobody can see, and in more of them than there is light
+part: cloud
+of: block:good/all
+look: gas
+material: gas
+seed: 1
+spread: { ball: { radius: 1e10 } }
+light:
+  watts: 1e30
+  lines: # says: The shares of these lines come to 1.4. Let them come to 1.
+    - { wave: 6.563e-7, share: 0.7 }
+    - { wave: 4.861e-7, share: 0.7 }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A cloud that shines in the light of a radio
+part: cloud
+of: block:good/all
+look: gas
+material: gas
+seed: 1
+spread: { ball: { radius: 1e10 } }
+light: { watts: 1e30, lines: [{ wave: 0.21, share: 1 }] } # says: "wave" is 0.21. Give metres, from 3.8e-7 to 7.5e-7, which is as far as an eye can see.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A cloud that is hot, and shines in one pure colour as well
+part: cloud
+of: block:good/all
+look: gas
+material: gas
+seed: 1
+spread: { ball: { radius: 1e10 } }
+light: { watts: 1e30, kelvin: 5000, lines: [{ wave: 5e-7, share: 1 }] } # says: There is no "lines" here. The fields are "watts" and "kelvin".
+evidence: [{ source: block:good/source, sure: made up }]

@@ -1,7 +1,7 @@
-import { radiusOf } from '../../contract/laws.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Body } from '../../contract/parts.ts';
 import type { Place } from '../../contract/places.ts';
+import { radiusOf } from '../../contract/spreads.ts';
 import type { Block } from '../block.ts';
 
 /** The radius of a ball at its largest, whether its surface is stable then or not. */

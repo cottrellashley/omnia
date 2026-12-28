@@ -53,11 +53,6 @@ export type Measures = readonly [number, number, number];
 export const HIGHEST = 10;
 const HALFWAY_UP = HIGHEST / Math.sqrt(HIGHEST * HIGHEST + 1);
 
-export function radiusOf(spread: Spread): number {
-  if ('ball' in spread) return spread.ball.radius;
-  return 'disc' in spread ? spread.disc.radius : spread.web.radius;
-}
-
 export function lawOf(spread: Spread): Law {
   if ('ball' in spread) return { sort: 'ball', core: coreOfBall(spread.ball) };
   if ('disc' in spread) return lawOfDisc(spread.disc);
