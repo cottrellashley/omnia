@@ -33,6 +33,7 @@ const act = (action: Action) => engine.act(action);
 
 const panel = makePanel({ act, linkNow: () => (last ? addressOf(last.view) : location.href) });
 const address = keepAddress(({ value, faults }) => {
+  panel.forget();
   if (value) act({ open: value });
   else panel.wrongLink(faults);
 });
@@ -41,8 +42,8 @@ const atRest = onceStill(({ view }) => {
   panel.sayAloud();
 });
 
-if (asked?.faults) panel.wrongLink(asked.faults);
 if (world !== wanted) panel.warn(`There is no world "${wanted}" here, so this is the world "${world}".`);
+if (asked?.faults) panel.wrongLink(asked.faults);
 engine.listen(hear);
 followHands(place, {
   act,

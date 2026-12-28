@@ -3,7 +3,7 @@ import type { Release } from '../../contract/release.ts';
 import { type Calendar, calendarOf } from '../../contract/time/calendar.ts';
 import { compareDates, compareSpans, type ExactDate } from '../../contract/time/dates.ts';
 import { readGivenDate } from '../../contract/time/given.ts';
-import type { Pace } from '../../contract/time/pace.ts';
+import { type Pace, STILL } from '../../contract/time/pace.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import type { AboutChip, Refused, Shown } from '../../engine/act/notices.ts';
 import {
@@ -33,8 +33,10 @@ export interface Panel {
   refused(refused: Refused): void;
   /** A link that no view can be read from. */
   wrongLink(faults: readonly Fault[]): void;
-  /** Says something else that went wrong. */
+  /** Says something else that went wrong. It stands until a person asks for something. */
   warn(words: string): void;
+  /** What went wrong so far is no longer of interest. */
+  forget(): void;
 }
 
 /** What the panel can ask for. */
@@ -49,13 +51,13 @@ export function makePanel({ act, linkNow }: Asks): Panel {
   let paces: readonly Pace[] = [];
   let last: Shown | undefined;
 
+  const forget = () => byId('wrong').replaceChildren();
   const warn = (...sentences: readonly string[]) => {
-    byId('wrong').replaceChildren(...sentences.map((words) => element('p', words)));
+    byId('wrong').append(...sentences.map((words) => element('p', words)));
     unfold();
   };
-  /** Does what a field asks for. What went wrong before is no longer of interest. */
   const ask = (action: Action) => {
-    byId('wrong').replaceChildren();
+    forget();
     act(action);
   };
 
@@ -72,7 +74,10 @@ export function makePanel({ act, linkNow }: Asks): Panel {
       if (!world) return false;
       const { value, fault } = readGivenDate(words, world.calendar);
       if (fault === undefined) ask({ date: value.date });
-      else warn('That date could not be read.', fault);
+      else {
+        forget();
+        warn('That date could not be read.', fault);
+      }
       return fault === undefined;
     },
   });
@@ -85,6 +90,7 @@ export function makePanel({ act, linkNow }: Asks): Panel {
 
   return {
     warn,
+    forget,
     wrongLink: (faults) => warn(linkRefused(last !== undefined), ...faults.map(({ said }) => said)),
     refused({ refused, why }) {
       warn(refusalInWords(refused, last !== undefined), ...why.map(({ said }) => said));
@@ -107,7 +113,10 @@ export function makePanel({ act, linkNow }: Asks): Panel {
       write('end', endInWords(view.date, release));
       write('settled', settledInWords(settled));
       if (!last || compareSpans(last.view.pace, view.pace) !== 0) {
-        write('pace', `${paceInWords(view.pace, calendar)}.`);
+        const words = `${paceInWords(view.pace, calendar)}.`;
+        write('pace', words);
+        // While time runs nothing more is read aloud.
+        if (last && compareSpans(view.pace, STILL) !== 0) write('said', `Time: ${words}`);
         choice.selectedIndex = paces.findIndex((pace) => compareSpans(pace, view.pace) === 0);
       }
       byId('opening').hidden = true;
@@ -123,6 +132,8 @@ export function makePanel({ act, linkNow }: Asks): Panel {
     },
     broken(words) {
       byId('opening').hidden = true;
+      // An engine may break again and again.
+      forget();
       warn(BROKEN, words);
     },
   };

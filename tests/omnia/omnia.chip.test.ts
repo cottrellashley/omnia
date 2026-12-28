@@ -183,6 +183,20 @@ describe('a link', { timeout: PATIENCE }, () => {
     await go({ ...FIRST, width: 1e27 });
     await untilWarned(page, 'The link could not be opened, so nothing has changed.', OFF_THE_RULER);
     await untilSaid(page, saidOf('one', { ...FIRST, width: 2e7 }));
+    await go({ ...FIRST, width: 1e7 });
+    await untilSaid(page, saidOf('one', { ...FIRST, width: 1e7 }));
+    await untilWarned(page);
+  });
+
+  test('of a world that is not here opens the first one, and the page says all that is wrong', async () => {
+    const page = await openPage('three', linkOf({ ...FIRST, width: 1e27 }));
+    await untilWarned(
+      page,
+      'There is no world "three" here, so this is the world "one".',
+      'The link could not be opened, so this is the first view.',
+      OFF_THE_RULER,
+    );
+    await untilSaid(page, saidOf('one', FIRST));
   });
 });
 
@@ -214,7 +228,7 @@ describe('the panel', { timeout: PATIENCE }, () => {
     const date = await said(page, 'date');
     await until(() => said(page, 'date')).not.toBe(date);
     expect(await page.inputValue('#when')).toBe('1999');
-    expect(await said(page, 'said')).toMatch('Date: 2000-01-01 00:00:00.');
+    expect(await said(page, 'said')).toBe('Time: 1 day on each second.');
   });
 
   test('says how time runs when the space bar stops it and lets it run on', async () => {
@@ -259,7 +273,7 @@ describe('the panel', { timeout: PATIENCE }, () => {
 });
 
 /** Opens the page on a tiny world, and at a link where one is given. */
-async function openPage(world: TinyWorld, link = '', worker = ON_ORACLES): Promise<Page> {
+async function openPage(world: string, link = '', worker = ON_ORACLES): Promise<Page> {
   const opened = await browser.open('about:blank', WINDOW);
   open.push(opened);
   const { page } = opened;
