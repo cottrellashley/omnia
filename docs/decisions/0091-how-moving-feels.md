@@ -1,0 +1,79 @@
+# D-0091: How moving feels: the glide, a click, a flight, and the steps of time
+
+- Date: 28 December 2026
+- Status: accepted. The owner's words decide the feel (R37, R39) and that time goes on during a flight (R43), so questions 5, 27, 29 and part of 9 are closed. The numbers are proposals
+- Decided by: the owner, for the feel. The agent that studied Cosmoscope and OpenSpace, for how it is reached
+- Raised by: "they should feel NO difference at planets scales or hight then this", said of [Cosmoscope](https://www.cosmoscope.space), and of open source tools: "you CAN take the code and behaviour TOO"
+
+The feel comes from Cosmoscope, whose numbers were read off the page on the owner's Mac. The code comes from OpenSpace ([D-0093](0093-what-is-taken-from-openspace.md)).
+
+## Decision
+
+### Zoom and drag
+
+**Everything glides.** What a hand asks for is added to what is still to go. Each picture then goes a part of that: after 0.2 s 63% of it is done, and after 1 s more than 99%. It ends exactly where the hand asked, however many pictures there are a second. So does a drag that is let go in the middle of a move.
+
+**The wheel changes the width by 4.9% for every 100 pixels** that the browser reports, and a pinch by as much as the fingers go apart.
+
+**A drag turns the picture by one whole turn while the hand goes one width.** Close to the ground the ground still goes exactly with the hand ([D-0047](0047-a-drag-and-the-place-under-the-eye.md)).
+
+### A click
+
+**A click picks a thing, and changes nothing else.** The thing gets a ring and its name. The view stays about what it was about, also while time runs. The view holds the picked thing in a field of its own, so a link has it too.
+
+**The first step in goes to the picked thing.** It then becomes the chosen one by the rule of [D-0041](0041-the-middle-of-the-picture.md), and comes to the middle as the picture narrows. That is so where it lies no more than 16 times as far from the eye as the middle of the picture. Something further off waits for "Fly here", and the zoom goes on as it was going.
+
+A step out, a drag and the date leave the pick as it is. A click on nothing takes it away. A list, a search and an agent may choose a thing at once, by the action `choose`.
+
+### A flight
+
+**"Fly here" takes the eye to a thing, and a click on the ruler takes it to a width.** Neither is a new way to move. A flight is a zoom and a turn that the engine does for the person, as on a journey, and every picture on the way is an ordinary view.
+
+- **It leaves and arrives by equal shares.** First the distance to the thing that it leaves grows by as many powers of ten each second, and then the distance to the other one shrinks the same way. The speed is thus always as large as the nearer of the two is far. That is the rule of OpenSpace (`speedAlongPath`).
+- **Halfway it changes over from the one to the other.** The view is about the first thing until then and about the second from there on. So the ruler goes out and in again, and no digits are lost, however far the two lie apart.
+- **It never flies through either.** The distance to the first only grows, and the one to the second only shrinks. Meanwhile the way swings over from the side that it left to the side that it comes to.
+- **It turns to the thing first.** The eye looks there within the first third of the flight. From a ground it goes straight up until the view is in full perspective.
+- **It arrives 5.2 radii from the middle,** where the thing fills 47% of the height. It comes over the lit side, 30 degrees beside the line to the brightest lamp (`computeGoodStepDirection` in OpenSpace). Something with no ball fills as much by its reach. Over a place on the ground it arrives straight above.
+- **It takes 2.6 s, and 1 s more for each 32 doublings of the way, up to 4.5 s.** It sets off and lands gently. A click on the ruler takes 2.6 s.
+- **Time goes on** (R43). The date runs at the pace that was set, as if nobody were flying. The way is worked out anew for each picture, from where both things are at its date, so the eye arrives where the thing then is. Where the date ends one of the two, what stands in for it takes its place, as in any view ([D-0040](0040-what-is-in-front-and-what-stands-in.md)).
+- **Where the two whirl round each other, it goes out and in again.** At a month a second a moon can go round its planet a hundred times before the eye arrives, and a straight way would whirl with it. So the engine looks how far the line from the one to the other turns while the flight lasts. From a quarter of a turn on, the eye first goes out until the middle of the picture is that of what lies round both. There it changes over from the one to the other, which nobody can see at any pace, and goes in.
+- **A new pace may be set on the way.** One that is too fast for a straight way comes in when the eye has arrived.
+- **Any other input ends it,** and the person goes on from the very picture that they see. The view is from then on about the thing that the eye was flying to.
+
+### The flow of time
+
+**The pace has named steps:** 1 second, minute, hour, day, week, month and year in each second of watching, then 10, 100 and 1,000 years and so on up to 100 million. Each runs backward as well. Slower, faster, pause and now are one press each. A release whose first instants are told in less than a second gets steps below real time.
+
+**A new pace comes in over 1 s, and a pause over half a second.** The date runs along a curve on which its speed never jumps (`interpolate` in OpenSpace's `timemanager.cpp`). The page shows the pace that was asked for, from the first instant.
+
+**Each thing can carry its own flow of time** (R41): a short list of dates with a pace at each. Between two of them the pace changes by equal shares. Somebody who starts time at the Bang then sees the first instants slowly, and the ages after them faster and faster. It holds until a person sets a pace. From then on theirs counts, and nothing changes it.
+
+## Why
+
+**What a click did before was no Cosmoscope.** A clicked planet would have stood still in the picture while time ran, and all the others would have swung round it. And in perspective the ruler would have jumped at each click, to the width at the thing that was clicked.
+
+**Why the first step in takes the pick.** R13 asks that a person zooms into what they clicked. In Cosmoscope that takes a second press. Both lead to the same place here.
+
+**Why a flight is no journey of three stops.** Going out until both are seen and in again, the eye would first fly backward and then turn round at the top. On a way that is led by the nearer of the two it goes forward from the start.
+
+**Why time goes on.** OpenSpace stops its clock for a flight, "to avoid problem with objects moving" (`src/navigation/pathnavigator.cpp`, line 404). The owner has ruled that out, and rightly: one date holds for everything, a person has set the pace, and nothing here changes a pace for them. OpenSpace works its way out once, before it sets off. Here where a thing is at a date is a plain sum over what the block holds, so the way can be worked out for each picture.
+
+## What it gives up
+
+- With time running, the same flight is never the same way twice, because the things have moved.
+- A flight shows nothing of what lies between. An author who wants that writes a journey ([D-0050](0050-what-a-journey-shows-between-two-stops.md)).
+- Another body may stand on the way. OpenSpace flies round it. Here it goes clear ([D-0090](0090-space-is-seen-in-perspective.md)).
+- With the glide a picture lags the hand by up to a fifth of a second. The first picture after an input already moves.
+- For 1 s after a change the pace in force is not the one that the page names.
+
+## What it changes
+
+`docs/requirements.md`: R37 to R41, and R43. `docs/design.md`: "How a person moves" and "The line of time". `docs/limits.md`: rows under "Pictures". `docs/open-questions.md`. `docs/contract-gaps.md`: the flow of time of a thing. `docs/glossary.md`. The pages of changes 9 and 11, and [change 14](../changes/0014-depth-and-flights.md), which builds what is not built yet. In the code: `contract/view.ts` gains `picked`.
+
+## How it is tested
+
+- The glide: its end is the same at 30, 60, 120 and uneven pictures, and it never goes past.
+- A pick: the plan after it differs in the ring alone, over any two things and with time running.
+- A flight, over any two things of both tiny worlds, with time at rest, at each named pace, and backward: it starts at the picture that stood and ends at its last view, nothing jumps between two pictures, the eye never comes closer to either thing than it has to, and every view on the way can be opened as a link. The date runs as it would without the flight.
+- The pace: the date runs on without a jump over every pair of steps, and comes out the same at any number of pictures.
+- It belongs to gates 1, 2 and 10.

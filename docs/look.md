@@ -238,7 +238,7 @@ Space has no surfaces, so all of it is ink. No data holds a cloud. Where each pa
 - **A body** is a wash, an outline and rows that go round it. The wash lies a little away from the lamp, so that a sickle of the sheet stays free. On paper the outline is thick on the dark side, and on the dark sheet on the bright side.
 - **Gas never crosses a body.** It stops 5 pixels before it.
 - **The rays of a Sun are light and no thing.** They lie on the sheet, and do not turn with the view.
-- **Stars are so far off that coming closer does not move them.** They turn with the view. Bright ones have four short points.
+- **Seen from inside a system, stars are so far off that coming closer does not move them.** They turn with the view. Bright ones have four short points.
 - **A galaxy** is drawn by the same strokes along its arms: blue where stars are young, gold in the middle where they are old, dark where dust lies.
 - **On a globe the coast is the thickest stroke.** Blue strokes follow it out to sea, as on old maps. Rows of shade go round the ball toward the night, and dawn lies along it as washes. Ranges have a crest and strokes down their slopes. Everything grows thin where the ball turns away.
 
