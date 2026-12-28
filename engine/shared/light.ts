@@ -9,7 +9,7 @@ import { buildShader } from '../gpu/shaders.ts';
 import type { Ball, Lamp, Plan, Spot } from '../plan/plan.ts';
 import airCode from './air.wgsl?raw';
 import lightCode from './light.wgsl?raw';
-import type { SharedPicture } from './picture.ts';
+import { LIGHT_FORMAT, type SharedPicture } from './picture.ts';
 import { colourOfWarmth } from './warmth.ts';
 
 /* The pass that works out light from the picture that the stages have filled. */
@@ -130,14 +130,14 @@ function airRound({ look, from }: Ball): Air | undefined {
 export interface LightPass {
   readonly pass: DrawPass;
   take(plan: Plan, pixel: number): void;
+  /** Reads this picture from now on, and fills its light. */
+  over(picture: SharedPicture): void;
 }
 
-/** Builds the pass. It reads the shared picture, and fills the picture of light. */
+/** Builds the pass. It works light out for the pixels that are drawn. */
 export async function buildLight(
   chip: Chip,
   sight: GPUBufferBinding,
-  picture: SharedPicture,
-  light: { readonly view: GPUTextureView; readonly format: GPUTextureFormat },
   drawn: () => readonly [width: number, height: number],
 ): Promise<LightPass> {
   const { device } = chip;
@@ -155,21 +155,10 @@ export async function buildLight(
     label: 'light',
     layout: 'auto',
     vertex: { module },
-    fragment: { module, targets: [{ format: light.format }] },
+    fragment: { module, targets: [{ format: LIGHT_FORMAT }] },
   });
-  const reads = device.createBindGroup({
-    layout: pipeline.getBindGroupLayout(0),
-    entries: [
-      sight,
-      bodies.at(0),
-      lamps.at(0),
-      shadows.at(0),
-      withAir.at(0),
-      picture.things,
-      picture.rest,
-      picture.depths,
-    ].map((resource, binding) => ({ binding, resource })),
-  });
+  let onto: GPURenderPassDescriptor;
+  let reads: GPUBindGroup;
   return {
     take(plan, pixel) {
       numbers.take(plan, pixel);
@@ -178,9 +167,18 @@ export async function buildLight(
       shadows.write(0, numbers.shadows);
       withAir.write(0, numbers.withAir);
     },
+    over({ things, rest, depths, light }) {
+      const lists = [bodies, lamps, shadows, withAir].map((pool) => pool.at(0));
+      const entries = [sight, ...lists, things, rest, depths].map((resource, binding) => ({
+        binding,
+        resource,
+      }));
+      onto = { colorAttachments: [{ view: light, loadOp: 'clear', storeOp: 'store' }] };
+      reads = device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries });
+    },
     pass: {
       name: 'light',
-      onto: () => ({ colorAttachments: [{ view: light.view, loadOp: 'clear', storeOp: 'store' }] }),
+      onto: () => onto,
       draw(pass) {
         pass.setViewport(0, 0, ...drawn(), 0, 1);
         pass.setPipeline(pipeline);

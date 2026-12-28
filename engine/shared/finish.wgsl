@@ -27,8 +27,9 @@ const INK = vec3f(0.012, 0.011, 0.01);
 @fragment
 fn show(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
   let at = pixel.xy / finish.screen * finish.drawn;
-  let size = vec2f(textureDimensions(light));
-  var sum = textureSampleLevel(light, smooth_out, at / size, 0).rgb * finish.bright;
+  // There may be room for more pixels than are drawn. What lies beyond those is left from another picture.
+  let inside = clamp(at, vec2f(0.5), finish.drawn - 0.5) / vec2f(textureDimensions(light));
+  var sum = textureSampleLevel(light, smooth_out, inside, 0).rgb * finish.bright;
   if finish.ink > 0 { sum = mix(sum, INK, finish.ink * edge_at(at)); }
   let grain = (fine_grain(pixel.xy) - 0.5) / 255;
   return vec4f(on_screen(softened(deepened(sum))) + grain, 1);

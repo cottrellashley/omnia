@@ -48,6 +48,7 @@ export function partsOn(world: World, { root = 0, way = 0, show = () => 'all' }:
       return turn < from ? undefined : wayTo(world, id);
     },
     moves: movesIn(world),
+    drawnAt: (size) => size,
     show,
     moved: () => {},
   };

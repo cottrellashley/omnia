@@ -41,10 +41,15 @@ globalThis.drawing = {
       const context = canvas.getContext('webgpu') as GPUCanvasContext;
       const format = navigator.gpu.getPreferredCanvasFormat();
       context.configure({ device: chip.device, format, alphaMode: 'opaque' });
-      const setting = { perspective, style: { ...NATURAL, ...style } };
-      const size = { width: canvas.width, height: canvas.height };
-      const drawing = await buildDrawing(chip, size, format, setting, (told) => {
-        times = told;
+      const drawing = await buildDrawing(chip, {
+        grids: { tiles: 1024, looks: 4096 },
+        format,
+        first: canvas,
+        perspective,
+        style: { ...NATURAL, ...style },
+        tell(told) {
+          times = told;
+        },
       });
       for (const held of [tiles, looks]) held.clear();
       built = { drawing, look };

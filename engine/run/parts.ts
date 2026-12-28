@@ -23,6 +23,8 @@ export interface Parts {
    */
   wayTo(id: Id): readonly Outside[] | undefined;
   readonly moves: Moves;
+  /** How many pixels a picture for a window of this size is drawn with. It may be fewer than the window has. */
+  drawnAt(size: Size): Size;
   /** Works out one picture and draws it, and says how much of what it shows is here. */
   show(view: View, window: Window): Held;
   /** Told at the end of each turn whether the view is moving, and whether it went somewhere else at once. */

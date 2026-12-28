@@ -183,7 +183,7 @@ function placeOf(slot: number, across: number, down: number): [x: number, y: num
   return [slot % across, Math.floor(slot / across) % down, Math.floor(slot / (across * down))];
 }
 
-/** A picture that one pass draws into and a later one reads. It is made once, like a pool. */
+/** A picture that one pass draws into and a later one reads. It stays until it is given back. */
 export function makeInnerPicture(
   chip: Chip,
   name: string,
@@ -198,6 +198,13 @@ export function makeInnerPicture(
     // It can be copied from as well, so that one pixel of it can be read back.
     usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC,
   });
+}
+
+/** Gives a picture back that another one takes the place of, for example because the window has grown. */
+export function giveBackPicture({ held }: Chip, picture: GPUTexture): void {
+  held.delete(picture.label);
+  // What was sent off already and draws into it is still drawn.
+  picture.destroy();
 }
 
 /**

@@ -27,14 +27,11 @@ export interface FinishPass {
     drawn: readonly [width: number, height: number],
     screen: readonly [width: number, height: number],
   ): void;
+  /** Reads this picture from now on. */
+  over(picture: SharedPicture): void;
 }
 
-export async function buildFinish(
-  chip: Chip,
-  picture: SharedPicture,
-  light: GPUTextureView,
-  format: GPUTextureFormat,
-): Promise<FinishPass> {
+export async function buildFinish(chip: Chip, format: GPUTextureFormat): Promise<FinishPass> {
   const { device } = chip;
   const numbers = makeBufferPool(chip, 'finish', { slots: 1, bytes: 32, usage: GPUBufferUsage.UNIFORM });
   const module = await buildShader(chip, 'engine/shared/finish.wgsl', finishCode);
@@ -45,16 +42,17 @@ export async function buildFinish(
     fragment: { module, targets: [{ format }] },
   });
   const smooth = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
-  const reads = device.createBindGroup({
-    layout: pipeline.getBindGroupLayout(0),
-    entries: [numbers.at(0), light, picture.things, smooth].map((resource, binding) => ({
-      binding,
-      resource,
-    })),
-  });
+  let reads: GPUBindGroup;
   return {
     take({ ink, line, bright }, drawn, screen) {
       numbers.write(0, new Float32Array([...drawn, ...screen, ink, line, bright, 0]));
+    },
+    over({ light, things }) {
+      const entries = [numbers.at(0), light, things, smooth].map((resource, binding) => ({
+        binding,
+        resource,
+      }));
+      reads = device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries });
     },
     pass: {
       name: 'finish',

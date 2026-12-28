@@ -1,6 +1,6 @@
 import type { Chip } from '../gpu/chip.ts';
 import { fixPasses } from '../gpu/passes.ts';
-import { makeBufferPool, makeInnerPicture } from '../gpu/pools.ts';
+import { makeBufferPool } from '../gpu/pools.ts';
 import type { PictureTimes } from '../gpu/timers.ts';
 import { numbersOf, SIGHT_BYTES, sightOf } from '../plan/eye.ts';
 import type { Plan } from '../plan/plan.ts';
@@ -13,9 +13,6 @@ import { buildSurface } from '../stages/surface/surface.ts';
 
 /* A plan goes in, and a picture comes out. */
 
-/** For so many grids of tiles, and so many coarse looks, there is room. */
-const GRIDS = { tiles: 1024, looks: 4096 } as const;
-
 export interface Drawing {
   /** Where the grids that plans name are put. */
   readonly grids: GridPools;
@@ -23,33 +20,40 @@ export interface Drawing {
   draw(plan: Plan, held: GridsHeld, screen: GPUTexture): void;
 }
 
-/** Builds all that draws, once, for pictures of up to this size. */
-export async function buildDrawing(
-  chip: Chip,
-  largest: Size,
-  format: GPUTextureFormat,
-  { perspective, style }: { readonly perspective: number; readonly style: Style } = {
-    perspective: 0,
-    style: NATURAL,
-  },
-  tell: (times: PictureTimes) => void = () => {},
-): Promise<Drawing> {
-  const grids = makeGridPools(chip, GRIDS);
+/** What a drawing is built for. */
+export interface Built {
+  /** For how many grids there is room: those of tiles, and coarse looks. */
+  readonly grids: { readonly tiles: number; readonly looks: number };
+  /** The format of the textures that it draws on. */
+  readonly format: GPUTextureFormat;
+  /** The size that the first picture will have. For one of another size the inner pictures are made anew. */
+  readonly first: Size;
+  /** How much smaller things get with their distance. The brain counts on 0 until change 0014. */
+  readonly perspective?: number;
+  readonly style?: Style;
+  /** Told how long each pass took on the chip, where that can be timed. */
+  readonly tell?: (times: PictureTimes) => void;
+}
+
+/** Builds all that draws, once for each chip. */
+export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
+  const { format, first, perspective = 0, style = NATURAL, tell = () => {} } = built;
+  const grids = makeGridPools(chip, built.grids);
   const sights = makeBufferPool(chip, 'sight', {
     slots: 1,
     bytes: SIGHT_BYTES,
     usage: GPUBufferUsage.UNIFORM,
   });
-  const picture = makeSharedPicture(chip, largest);
-  const light = makeInnerPicture(chip, 'light', { ...largest, format: 'rgba16float' });
-  const view = light.createView();
-  let drawn: readonly [number, number] = [largest.width, largest.height];
+  let picture = makeSharedPicture(chip, roomFor(first));
+  let drawn: readonly [number, number] = [first.width, first.height];
 
-  const [surface, lit, finish] = await Promise.all([
+  const [surface, light, finish] = await Promise.all([
     bakeHills(chip).then((bricks) => buildSurface(chip, sights.at(0), grids, bricks)),
-    buildLight(chip, sights.at(0), picture, { view, format: light.format }, () => drawn),
-    buildFinish(chip, picture, view, format),
+    buildLight(chip, sights.at(0), () => drawn),
+    buildFinish(chip, format),
   ]);
+  const later = [light, finish];
+  for (const pass of later) pass.over(picture);
   const drawPicture = fixPasses(
     chip,
     [
@@ -61,22 +65,41 @@ export async function buildDrawing(
           surface.draw(pass);
         },
       },
-      lit.pass,
+      light.pass,
       finish.pass,
     ],
     tell,
   );
+
+  /** Makes the inner pictures anew where one of this size does not fit into them, or leaves most of them empty. */
+  function makeRoomFor(size: Size): void {
+    const [room, has] = [roomFor(size), picture.room];
+    const fits = room.width <= has.width && room.height <= has.height;
+    if (fits && has.width * has.height <= 2 * room.width * room.height) return;
+    picture.giveBack();
+    picture = makeSharedPicture(chip, room);
+    for (const pass of later) pass.over(picture);
+  }
+
   return {
     grids,
     draw(plan, held, screen) {
       const { across, down } = plan.window.quality;
-      drawn = [Math.min(across, largest.width), Math.min(down, largest.height)];
+      makeRoomFor({ width: across, height: down });
+      drawn = [across, down];
       const sight = sightOf(plan, drawn, perspective);
       sights.write(0, numbersOf(sight));
       surface.take(plan, sight, held);
-      lit.take(plan, (2 * sight.reach[1]) / drawn[1]);
+      light.take(plan, (2 * sight.reach[1]) / down);
       finish.take(style, drawn, [screen.width, screen.height]);
       drawPicture(screen);
     },
   };
+}
+
+/** Room is made in steps of so many pixels, so that a window whose edge is dragged needs no new pictures all the time. */
+const STEP = 64;
+
+function roomFor({ width, height }: Size): Size {
+  return { width: Math.ceil(width / STEP) * STEP, height: Math.ceil(height / STEP) * STEP };
 }
