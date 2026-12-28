@@ -61,8 +61,7 @@ Two things stay as coarse as they were:
 
 ## What it gives up
 
-- A page that offers a pace by hand begins at one second in each second of watching. A slower one comes from the flow alone.
-- A date with digits costs more in each sum. No thing that was in the block before has one.
+A date with digits costs more in each sum. No thing that was in the block before has one.
 
 ## What it changes
 
@@ -70,6 +69,7 @@ Two things stay as coarse as they were:
 - `engine/brain/clock.ts`, `flow.ts` and `time.ts` reckon in the finest steps. `cook/map` and `cook/cover` tell apart two dates in one nanosecond.
 - [D-0003](0003-exact-time.md), [D-0015](0015-exact-time-in-words-and-numbers.md), [D-0027](0027-each-thing-has-a-flow-of-time.md) and [D-0143](0143-how-a-thing-grows.md). `docs/design.md`: "Exact time and the line of time". `docs/vision.md`, `docs/time-and-scale.md` and `docs/glossary.md`. `docs/contract-gaps.md`: two rows are gone.
 - The flow of the first tiny world begins at 10^-36 of a second.
+- In the first thousandth of a second the buttons of the page for a faster and a slower pace go through nine more steps, from 10^-36 to 10^-12 seconds in each second of watching.
 
 ## How it is tested
 

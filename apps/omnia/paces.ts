@@ -5,7 +5,9 @@ import {
   reversed,
   SECONDS_A_DAY,
   type Span,
+  STEPS_A_NANOSECOND,
   spanOf,
+  spanOfSteps,
   toNanoseconds,
 } from '../../contract/time/dates.ts';
 import { type ByFlow, isByFlow, type Pace, STILL } from '../../contract/time/pace.ts';
@@ -34,7 +36,7 @@ export function unitsOf(calendar: Calendar): readonly (readonly [unit: string, l
 /** So many years a second are offered beside one of each unit. */
 const YEARS = [10, 100, 1000, 10_000, 100_000, 1_000_000, 10_000_000, 100_000_000];
 
-/** The paces that the page offers, from the fastest one back to the fastest one on. A nanosecond is the shortest there is. */
+/** The paces that the page offers, from the fastest one back to the fastest one on. */
 export function pacesOf(calendar: Calendar): readonly Pace[] {
   const units = unitsOf(calendar).map(([, length]) => spanOf(length));
   const on = [...units.reverse(), ...YEARS.map((count) => yearsOf(calendar, count))];
@@ -50,8 +52,9 @@ export function isBackward(pace: Pace | ByFlow): boolean {
  * The next pace that the page offers, faster or slower than the one that stands, and the same way. Nothing, where there
  * is none. While time stands still, `last` says which way it ran before.
  *
- * `since` is how long it is since the first instant. Only in the first day does anything happen in less than a second. So
- * later on the steps shorter than that are passed over, because there they would look like none.
+ * `since` is how long it is since the first instant. Only in the first day does anything happen in less than a second, and
+ * only in its first thousandth of a second in less than a nanosecond. So later on the steps shorter than that are passed
+ * over, because there they would look like none.
  */
 export function stepped(
   all: readonly Pace[],
@@ -59,13 +62,26 @@ export function stepped(
   to: 'faster' | 'slower',
   { last, since }: { readonly last: Pace | ByFlow; readonly since: Span },
 ): Pace | undefined {
-  const paces = since.days < 1 ? all : all.filter((other) => !isShort(other));
+  const paces = offeredAt(since, all);
   const isStill = compareSpans(pace, STILL) === 0;
   if (isStill && to === 'slower') return undefined;
   const isBack = isBackward(isStill ? last : pace);
   return isBack === (to === 'faster')
     ? paces.findLast((other) => compareSpans(other, pace) < 0)
     : paces.find((other) => compareSpans(other, pace) > 0);
+}
+
+/** The steps that are shorter than a nanosecond: 10⁻³⁶ seconds, 10⁻³³ and so on. */
+const FINER: readonly Pace[] = [36n, 33n, 30n, 27n, 24n, 21n, 18n, 15n, 12n].map((power) => {
+  return spanOfSteps((STEPS_A_NANOSECOND * BigInt(NANOSECONDS_A_SECOND)) / 10n ** power);
+});
+const FINER_BACK = FINER.map(reversed).reverse();
+
+function offeredAt({ days, nanoseconds }: Span, all: readonly Pace[]): readonly Pace[] {
+  if (days >= 1) return all.filter((pace) => !isShort(pace));
+  if (nanoseconds >= NANOSECONDS_A_SECOND / 1000) return all;
+  const still = all.findIndex((pace) => compareSpans(pace, STILL) === 0);
+  return [...all.slice(0, still), ...FINER_BACK, STILL, ...FINER, ...all.slice(still + 1)];
 }
 
 function isShort(pace: Pace): boolean {
