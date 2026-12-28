@@ -13,7 +13,11 @@
 
 **With room to spare the pixels come back** after 2 s, as at 60 a second. A view that has stood for 0.3 s has all of them, as before.
 
-**The try for 120 goes by the same.** It begins with as many pixels as the chip has room for, and with 64 in 100 of them at the fewest.
+**The try for 120 goes by the same.** It begins with as many pixels as the chip has room for, and with 64 in 100 of them at the fewest. Above 60 a second the middle one of the last five pictures still has to stay under 6.75 ms. But one by itself counts as slow only past 8.3 ms, which is as long as it stands.
+
+**A try that failed says nothing once the way is easier.** The engine keeps in mind what a picture took right after the 120 went. Once nearly all of the last 40 take 0.85 times that or less, it tries anew after 0.5 s, and no longer after 2, 4 or 8.
+
+**A view at rest gets 60 pictures a second where 120 are held with fewer pixels.** It has all of its pixels at once, and the chip has no time for those at 120.
 
 ## Why
 
@@ -21,6 +25,7 @@
 
 - The ground of New York takes 8 to 9 ms of the chip between 11 and 5 km, and 4 to 6 below that. At 6.75 ms the 120 end. The way from 12 km to a wall takes 4 s at the pace of the wheel, and the wait for the next try takes 2, 4 or 8 of them.
 - In 11 falls from 120 to 60, four to six of the last forty pictures were over the limit, and most of them by less than 1 ms. A few pixels are enough for that.
+- The rule was ridden once without the two last parts of this note. Of the way out through space 87 pictures in 100 came at 120 a second, and it was 30 before. Of the way back it was 95 and 52, and of the way in to 1 m 65 and 4. But of the way back out of New York it was 21 and 8. Three tries had failed close to the ground, and the wait after them lasted until space, though a picture took only 2.6 to 6.4 ms from 20 km on. Right after a jump the chip drew all pixels 120 times a second. Each took 7.9 to 9.4 ms, so they piled up for 0.65 s.
 - Going from 120 to 60 and back is seen as well, because all that moves begins to stutter. And what moves by a fifth of its size in each tenth of a second hides a step of pixels.
 
 ## What it gives up
@@ -35,4 +40,4 @@
 
 ## How it is tested
 
-`tests/run/ease.test.ts` plays made-up chips. Those that need 6 to 8.5 ms for a whole picture hold 120 a second with no fewer than 64 in 100 of the pixels, and go nowhere else in a minute. One that needs 11 ms draws all its pixels at 60. A hard stretch of 0.4 s on the way in costs some pixels for two seconds, and no picture. Hard and easy stretches in quick turns change nothing but the size, and that at most 12 times in a minute. It belongs to gate 16, on the two measure laptops.
+`tests/run/ease.test.ts` plays made-up chips. Those that need 6 to 8.5 ms for a whole picture hold 120 a second with no fewer than 64 in 100 of the pixels, and go nowhere else in a minute. One that needs 11 ms draws all its pixels at 60. A hard stretch of 0.4 s on the way in costs some pixels for two seconds, and no picture. Hard and easy stretches in quick turns change nothing but the size, and that at most 12 times in a minute. After three tries that failed, a way that gets easier has its 120 within 1.2 s. It belongs to gate 16, on the two measure laptops.

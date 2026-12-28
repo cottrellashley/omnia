@@ -13,6 +13,8 @@
 
 **Under a cover the ball is worked out only where it shows.** That is while the cover does not count in full yet ([D-0208](0208-the-streets-come-out-after-the-houses.md)), and along the soft rim of the ground. Inside the rim the cover hides it, and past the rim there is no ground that would ask.
 
+**While something moves, the ball under a cover has a quarter of the pixels.** It is worked out at half the width and half the height, and laid under the cover between its pixels. What stands on the ground, its streets, its ink and its shadows keep all of theirs. A view that has come to rest is drawn anew with all pixels of the ball as well.
+
 **Of the cover only that part is drawn which the picture reads.** Its pictures reach 1.25 times as far as the picture itself, because high land is seen further up than its cover lies. How much further that is follows from the lowest and the highest place of the ground, from the lean of the eye, and from the tallest building while the town comes up. Over New York at a width of 3 km it is 3 parts in 100.
 
 ## Why
@@ -45,9 +47,13 @@ The cover and the ball under it, measured in the same way on the join of 28 Dece
 
 At 8 km the ground was on its way up in that join. There the ball shows through all of it, so only the part past the picture is saved.
 
+At 5 km one picture took 8.4 ms at 120 a second, and 2.2 of those went into the ball under the cover. So that part gives way while the view moves. What it takes at half size has not been measured yet.
+
 **What was tried and left out.** The ball could be worked out only under the pixels where some street or park lies. That saves 0.7 ms of 8.0 at 8 km. But whoever looks for a shore reads the pixels beside its own as well. Where the ball was missing there, a line of ink ran through open water.
 
 ## What it gives up
+
+While the view moves between 12 and 4 km, the ground between the houses is a little softer than it could be. In the made-up town no more than 2 pixels in 100 differ by more than 40 steps of 255, and the light of the whole picture stays the same to half a step. The three pictures that it needs take up to 12 MiB of the chip.
 
 Two more shaders for the ball, which are built behind the pictures together with all that draws the ground close by.
 
@@ -61,4 +67,5 @@ In the code: `engine/stages/surface`, and `fillsPicture` in `engine/plan/near.ts
 - `tests/draw/rising.chip.test.ts` and `trees.chip.test.ts` draw a town on such a ball. Where the ground has just begun to rise, the picture is the same as without it, to 3 steps of 255.
 - `tests/brain/land.test.ts`: whatever covers a place that a picture shows lies in the part that is drawn, in both tiny worlds, with towers and without.
 - `tests/draw/rising.chip.test.ts` draws that town at four widths once more with all of the cover, and no pixel differs. Twenty pictures of two made-up towns, from 12 km to 40 m, were held against those of the engine before, and no pixel differed either.
+- `tests/draw/rising.chip.test.ts` holds a view that moves against the same view at rest.
 - It belongs to gate 16.

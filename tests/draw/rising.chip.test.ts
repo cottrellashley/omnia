@@ -27,8 +27,9 @@ beforeAll(async () => {
 }, PATIENCE);
 afterAll(() => browser?.close());
 
-async function drawn(plan: Plan): Promise<Buffer> {
-  await town.draw(plan);
+/** Draws a plan as a view that stands has it, or as one that `follows` others while something moves. */
+async function drawn(plan: Plan, follows = false): Promise<Buffer> {
+  await town.draw(plan, { follows });
   const { data } = PNG.sync.read(await town.page.screenshot());
   expect(town.faults).toEqual([]);
   return data;
@@ -124,6 +125,21 @@ describe('the ground close by', { timeout: PATIENCE }, () => {
     const mean = (steps: readonly number[]) => steps.reduce((sum, one) => sum + one, 0) / steps.length;
     expect(mean(before)).toBeLessThan(mean(after) / 4);
     expect(mean(after)).toBeGreaterThan(8);
+  });
+
+  // The ball that shows through the cover has a quarter of the pixels then. That takes some of its finest detail.
+  test('looks the same while the view moves, but for a little detail between its houses', async () => {
+    for (const width of [9000, coverShows.fromMetres]) {
+      const plan = town.planOf({ width });
+      const [stands, moves] = [await drawn(plan), await drawn(plan, true)];
+      expect(apart(stands, moves, 0), `at ${width} m`).toBeGreaterThan(0.1);
+      expect(apart(stands, moves, 40), `at ${width} m`).toBeLessThan(0.02);
+      const light = (data: Buffer) => data.reduce((sum, one) => sum + one, 0) / data.length;
+      expect(Math.abs(light(stands) - light(moves)), `at ${width} m`).toBeLessThan(0.5);
+    }
+    // Once the cover is there in full, nothing shows through it.
+    const covered = town.planOf({ width: 400 });
+    expect(apart(await drawn(covered), await drawn(covered, true), 0)).toBe(0);
   });
 
   test('ends the coming of its cover without a step', async () => {
