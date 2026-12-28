@@ -51,9 +51,25 @@ export function searchOn<Found>(
   };
 }
 
-/** How large a pixel is at which colour is worked, in widths. */
-export function pixelIn({ quality: { across, down } }: Window): number {
-  return 1 / Math.min(across, down);
+/** However large a window is, no layer has more tiles than this in a picture. The chip has to hold them all at once. */
+const MOST_HELD = 200;
+
+/** A window with no more pixels than this along its short side gets a pixel of a tile for each of its own. */
+const ENOUGH = limits.time.chip.heightPixels;
+
+/**
+ * How many pixels of the tiles go along the short side of a picture. In a larger window one of them may cover two of the
+ * screen in each direction (D-0092). The size at which colour is worked does not count, because it goes up and down with
+ * the time that the chip has, and the tiles are not to come and go with it.
+ */
+function tilePixelsIn({ across, down }: Window): number {
+  const short = Math.min(across, down);
+  return Math.max(Math.min(short, ENOUGH), short / 2);
+}
+
+/** How large a pixel of a tile may be, in widths. */
+export function pixelIn(window: Window): number {
+  return 1 / tilePixelsIn(window);
 }
 
 const { trials, time } = limits;
@@ -62,10 +78,11 @@ const { trials, time } = limits;
  * How many tiles a layer may have at most in a picture: as much ground as the chip is timed with, and more only where the
  * picture is larger than that of the limit. Ground that is seen from above stays below it, and so does a whole globe.
  */
-function mostTiles({ quality: { across, down } }: Window): number {
-  return (
-    trials.heights.tiles * Math.max(1, (across * down) / (time.chip.widthPixels * time.chip.heightPixels))
-  );
+function mostTiles(window: Window): number {
+  const { across, down } = window;
+  const pixels = across * down * (tilePixelsIn(window) / Math.min(across, down)) ** 2;
+  const share = pixels / (time.chip.widthPixels * time.chip.heightPixels);
+  return Math.min(MOST_HELD, trials.heights.tiles * Math.max(1, share));
 }
 
 /**

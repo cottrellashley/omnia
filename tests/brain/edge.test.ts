@@ -18,10 +18,15 @@ import { chances, lotsOf, sideWith, WINDOW } from './views.ts';
 
 /* Globes that nobody sees, and globes that are seen on edge. Neither may fill the room with tiles. */
 
-/** Windows of a laptop, of a phone that is held upright, and of a screen that is far wider than it is high. */
-const WINDOWS: readonly Window[] = [[1280, 720] as const, [390, 844] as const, [2560, 1080] as const].map(
-  ([across, down]) => ({ across, down, quality: { across, down, pictures: 60 }, beat: 0 }),
-);
+/** Windows of a laptop, of a phone that is held upright, of a screen that is far wider than it is high, and of a fine one. */
+const WINDOWS: readonly Window[] = (
+  [
+    [1280, 720],
+    [390, 844],
+    [2560, 1080],
+    [3024, 1720],
+  ] as const
+).map(([across, down]) => ({ across, down, quality: { across, down, pictures: 60 }, beat: 0 }));
 
 describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   // The maps are as fine as those of real ground, so the levels go on far below the size of a moon.
@@ -139,6 +144,13 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     return { ball, view: { ...overMoon(1), chosen: planet, layers } };
   }
 
+  /** How many pixels of a tile the short side of a picture has (D-0092). In a large window one covers up to two. */
+  const tilePixels = ({ across, down }: Window) => {
+    const short = Math.min(across, down);
+    if (short <= 720) return short;
+    return short <= 1440 ? 720 : short / 2;
+  };
+
   test.for(WINDOWS)('ground seen from above is as sharp as a picture of $across x $down', (window) => {
     const lot = chances(173n);
     const { finest = 0 } = known.outside(planet)?.maps[0] ?? {};
@@ -149,8 +161,29 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       const near: Pair = radius < 1 ? [lot.between(-0.5, 0.5), lot.between(-0.5, 0.5)] : [0, 0];
       const { ball, view } = planetAt(eye, radius, near);
       const [globe] = globesRead(known, view, window, [ball]).globes.values();
-      const sharp = Math.min(finest, levelFor(radius, 1 / Math.min(window.across, window.down)));
+      const sharp = Math.min(finest, levelFor(radius, 1 / tilePixels(window)));
       for (const { level } of globe?.globe.layers ?? []) expect(level).toBe(sharp);
+    }
+  });
+
+  test('the tiles of a view stay as they are when the chip has time for fewer pixels only', () => {
+    const lot = chances(175n);
+    const window: Window = {
+      across: 1920,
+      down: 1080,
+      quality: { across: 1920, down: 1080, pictures: 60 },
+      beat: 0,
+    };
+    const eased: Window = { ...window, quality: { across: 960, down: 540, pictures: 30 } };
+    for (let at = 0; at < 50; at += 1) {
+      const eye = lookingFrom([lot.between(-180, 180), lot.between(-90, 90)]);
+      const { ball, view } = planetAt(eye, 10 ** lot.between(-1, 3), [0, 0]);
+      const tilesOf = (seen: Window) => {
+        const [globe] = globesRead(known, view, seen, [ball]).globes.values();
+        return globe?.globe.layers.map(({ level, tiles }) => ({ level, tiles }));
+      };
+      expect(tilesOf(window)).toBeDefined();
+      expect(tilesOf(eased)).toEqual(tilesOf(window));
     }
   });
 
@@ -159,8 +192,10 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     (window) => {
       const lot = chances(174n);
       const { trials, time } = limits;
-      const pixels = (window.across * window.down) / (time.chip.widthPixels * time.chip.heightPixels);
-      const most = trials.heights.tiles * Math.max(1, pixels);
+      const short = tilePixels(window);
+      const long = (short * Math.max(window.across, window.down)) / Math.min(window.across, window.down);
+      const pixels = (short * long) / (time.chip.widthPixels * time.chip.heightPixels);
+      const most = Math.min(200, trials.heights.tiles * Math.max(1, pixels));
       const halves = halvesOf(window);
       let coarser = 0;
       for (let at = 0; at < 150; at += 1) {
@@ -175,7 +210,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
         expect(levels.size).toBeLessThanOrEqual(1);
         for (const { tiles } of layers) expect(tiles.length).toBeLessThanOrEqual(most);
         const [level = 0] = levels;
-        const sharp = levelFor(radius, 1 / Math.min(window.across, window.down));
+        const sharp = levelFor(radius, 1 / tilePixels(window));
         const { finest = 0 } = known.outside(planet)?.maps[0] ?? {};
         if (layers.length === 0 || level === Math.min(sharp, finest)) continue;
         // The next level would hold too many, in one layer at least.
