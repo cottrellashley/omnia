@@ -40,7 +40,7 @@ export const FACES: readonly Face[] = [
 ];
 
 /** The finest level that a tile can have. It is far below the finest data of any body. */
-const FINEST = 30;
+export const FINEST = 30;
 
 /** The size in metres of a pixel on the finest tiles of a globe. Nothing that is smaller can be shown on one. */
 export function finestPixel(radius: number): number {
