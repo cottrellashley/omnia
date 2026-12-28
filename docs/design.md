@@ -128,7 +128,7 @@ Zooming in from far away therefore arrives over whatever part of a body faces th
 In space the eye stands at a place, and sees in perspective. A far moon is smaller than a near one, it passes in front of its planet and behind it, and the stars stand behind them all. Near a ground the view is flat, which means parallel. Decision note [D-0090](decisions/0090-space-is-seen-in-perspective.md) gives the reasons.
 
 - **One number says how much perspective a picture has.** It says how many widths more the picture takes in for each width that one goes further off. A point is drawn at `[right, up] / (1 - perspective * toward)`, with all three counted in widths from the middle of the picture. In space it is 0.83, which is 45 degrees over the short side. At 0 the same formula gives the flat view.
-- **The view flattens on the way in to a ball,** between a width of 0.3 and of 0.1 radii: for the Earth between 1,900 and 640 km. There a globe fills the picture, so no sky is left to show it. What is no ball, and lies on none, keeps its perspective at every width. A specimen is seen flat.
+- **The view flattens on the way in to a ball,** between a width of 0.3 and of 0.1 radii: for the Earth between 1,900 and 640 km. There a globe fills the picture, so no sky is left to show it. What is no ball, and lies on none, keeps its perspective at every width. A specimen has a perspective of its own, 45 degrees as in space. It comes in on the way out of the surface that the specimen is cut from ([D-0112](decisions/0112-the-way-into-a-specimen.md)).
 - **The width holds for the middle of the picture.** What lies further off is seen at a larger width, and what lies nearer at a smaller one. Each rule by a width takes the width at the thing that it speaks of. That is the width of a view which looks straight at the thing from where the eye is now, so turning the picture changes none of them.
 - **When another thing is chosen, the width is measured anew at that thing,** and the picture stays as it is. From then on each step of the zoom brings the eye the same share closer to it. What a click leaves over also says how deep the picture was and how wide, and both wear off with the rest.
 - **What stands in front hides what lies behind it, and goes clear when the eye would fly into it.** In space a body shows whole while the eye is more than 6 of its radii from its middle, and is gone at 1.5, where the way of the eye goes through it. In a flat view the height counts, as [D-0081](decisions/0081-what-stands-in-front-and-behind.md) has it: whole up to one width of the picture, and gone from four. As the view flattens, the one rule comes in as the other goes. Its shadow and its light stay (assumed: question 32).
@@ -338,8 +338,8 @@ Six more rules keep a crossing cheap and whole.
 | 4 | System into System | A star's system into a planet with its moons |
 | 5 | System into Surface | A mark grows into a globe. The frame of the angles changes here. Built first, in part 1a |
 | 6 | Surface, far into near | The turn to the tilt, and things appear. One pyramid, and still a change of what is drawn |
-| 7 | Surface into Specimen | The first view inside matches the last view outside, and then the angles come free |
-| 8 | Specimen into Specimen | Five or six rungs |
+| 7 | Surface into Specimen | The first sample lies in the surface from the start. The surface goes dark round it, and then the angles come free ([D-0112](decisions/0112-the-way-into-a-specimen.md)) |
+| 8 | Specimen into Specimen | Five or six rungs. The inner one opens inside the outer one, from its middle outward ([D-0112](decisions/0112-the-way-into-a-specimen.md)) |
 | 9 | Specimen into the diagrams at the bottom | |
 | 10 | Deep space or System straight into a Specimen | Where nothing is chosen and the zoom enters gas |
 
