@@ -42,7 +42,7 @@ fn ground_at(look: u32, spot: Spot) -> Ground {
     case TURF: { return dry(turf(colour, spot)); }
     case MARSH: { return marsh(colour, spot); }
     case SPORTS_GROUND: { return dry(court(spot)); }
-    case WATER: { return Ground(colour, 0.9 - 0.35 * strokes_of_wind(spot), 1); }
+    case WATER: { return Ground(colour, 0.9, 1); }
     case POOL: { return Ground(pool(colour, spot), 0.3, 1); }
     case PIER: { return dry(planks(colour, spot)); }
     case RAILS: { return dry(rails(colour, spot)); }
@@ -163,18 +163,6 @@ fn marsh(colour: vec3f, spot: Spot) -> Ground {
 fn court(spot: Spot) -> vec3f {
   let paint = COURTS[min(u32(spot.chance * 4), 3)];
   return paint * (1 + 0.06 * soft(spot, 16, 23)) * (1 + 0.05 * soft(spot, 2, 24));
-}
-
-// How light the water is, from 0 to 1: wide fields where the wind lies on it, and long strokes in its way. The two ways are
-// square to each other, and both close where the pattern of the ground comes again.
-fn strokes_of_wind(spot: Spot) -> f32 {
-  let wind = vec2f(2 * spot.at.x + spot.at.y, 2 * spot.at.y - spot.at.x);
-  let pixel = 2.24 * spot.pixel;
-  let fields = hills(vec3f(wind / vec2f(4096, 1024), 0.4), pixel / 1024).w;
-  let long = hills(vec3f(wind / vec2f(1024, 128), 2.3), pixel / 128).w;
-  let short = hills(vec3f(wind / vec2f(128, 16), 4.1), pixel / 16).w;
-  let light = smoothstep(-0.35, 0.55, fields + 0.55 * long);
-  return saturate(0.12 + 0.55 * light + 0.3 * smoothstep(0.16, 0.3, long) + 0.22 * smoothstep(0.25, 0.42, short));
 }
 
 // Clear water with a net of light on it.

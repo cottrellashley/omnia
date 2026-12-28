@@ -10,6 +10,7 @@ import { buildFinish, NATURAL, type Style } from '../shared/finish.ts';
 import { bakeHills } from '../shared/hills.ts';
 import { buildInk } from '../shared/ink.ts';
 import { buildLight } from '../shared/light.ts';
+import { holdPaint } from '../shared/paint.ts';
 import { LIGHT_FORMAT, makeSharedPicture, type Size, shownAs } from '../shared/picture.ts';
 import { buildRings } from '../shared/rings.ts';
 import { buildShade, type Casts } from '../shared/shade.ts';
@@ -107,7 +108,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   // Whatever throws shadows joins this list once it is built.
   const casts: Casts[] = [];
   const shade = buildShade(chip, casts, drawn);
-  const themes = holdTheme(chip);
+  const [themes, paint] = [holdTheme(chip), holdPaint(chip)];
   const [surface, cover, land, ground, crowds, light, space, rings, ink, system, finish] = await Promise.all([
     bricks.then((made) => buildSurface(chip, sights.at(0), pools, { bricks: made, sky: sky.map }, looks)),
     bricks.then((made) => buildCover(chip, sights.at(0), pools, made, slots.stays)),
@@ -116,7 +117,10 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       buildGround(chip, sights.at(0), pools, slots.stays, shade.numbers, made, style.pens),
     ),
     buildCrowds(chip, sights.at(0), pools, slots.stays, shade.numbers),
-    buildLight(chip, sights.at(0), shade, themes, () => drawn),
+    bricks.then(([brick]) => {
+      if (!brick) throw new Error('The brick of soft hills is missing.');
+      return buildLight(chip, sights.at(0), shade, { theme: themes, paint, brick }, () => drawn);
+    }),
     buildSpace(chip, sights.at(0), LIGHT_FORMAT),
     buildRings(chip, sights.at(0)),
     buildInk(chip, sights.at(0)),
@@ -221,6 +225,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       cover.take(plan, held, drawn);
       land.take(plan, held);
       if (shade.take(plan, sight)) light.over(picture);
+      paint.take(plan, sight);
       light.take(plan, sight.drawn > 0);
       space.take(plan, sight);
       rings.take(plan, sight);

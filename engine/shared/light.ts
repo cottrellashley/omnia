@@ -1,7 +1,7 @@
 import type { Id } from '../../contract/names.ts';
 import { airRound } from '../../kit/looks/looks.ts';
 import { colourOfWarmth } from '../../kit/looks/warmth.ts';
-import { DRAWN, EYE, FILLED, SHADE } from '../../kit/shaders/pieces.ts';
+import { DRAWN, EYE, FILLED, NOISE, PAINT, SHADE } from '../../kit/shaders/pieces.ts';
 import type { Chip } from '../gpu/chip.ts';
 import type { DrawPass } from '../gpu/passes.ts';
 import { makeBufferPool } from '../gpu/pools.ts';
@@ -11,6 +11,7 @@ import type { Lamp, Plan, Spot } from '../plan/plan.ts';
 import { toldOf } from '../plan/waiting.ts';
 import airCode from './air.wgsl?raw';
 import lightCode from './light.wgsl?raw';
+import type { PaintOnChip } from './paint.ts';
 import { LIGHT_FORMAT, type SharedPicture } from './picture.ts';
 import type { ShadePass } from './shade.ts';
 import type { ThemeOnChip } from './theme.ts';
@@ -22,6 +23,8 @@ const [BODY, LAMP, SHADOW] = [20, 8, 8] as const;
 const [BODIES, LAMPS, SHADOWS] = [4096, 1024, 1024] as const;
 /** So many bodies are drawn with their air at once: those that fill the most of the picture. */
 const WITH_AIR = 8;
+const ROUND_AGAIN = { addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat' } as const;
+const SMOOTH = { magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' } as const;
 /** A lamp that gives less than this share of the light on a body is left out. */
 const FAINT = 1 / 512;
 
@@ -146,7 +149,7 @@ export async function buildLight(
   chip: Chip,
   sight: GPUBufferBinding,
   shade: Pick<ShadePass, 'numbers' | 'picture'>,
-  theme: ThemeOnChip,
+  { theme, paint, brick }: { readonly theme: ThemeOnChip; readonly paint: PaintOnChip; readonly brick: GPUTexture },
   drawn: () => readonly [width: number, height: number],
 ): Promise<LightPass> {
   const { device } = chip;
@@ -156,10 +159,9 @@ export async function buildLight(
   const lamps = makeBufferPool(chip, 'lamps on bodies', { slots: 1, bytes: 4 * LAMPS * LAMP, usage });
   const shadows = makeBufferPool(chip, 'shadows on bodies', { slots: 1, bytes: 4 * SHADOWS * SHADOW, usage });
   const withAir = makeBufferPool(chip, 'bodies with air', { slots: 1, bytes: 4 * (1 + WITH_AIR), usage });
-  const module = await buildShader(chip, 'engine/shared/light.wgsl', lightCode, EYE, FILLED, DRAWN, SHADE, {
-    file: 'engine/shared/air.wgsl',
-    code: airCode,
-  });
+  const air = { file: 'engine/shared/air.wgsl', code: airCode };
+  const pieces = [EYE, FILLED, DRAWN, SHADE, NOISE, PAINT, air];
+  const module = await buildShader(chip, 'engine/shared/light.wgsl', lightCode, ...pieces);
   // A globe alone is spared the work for what stands on a ground, and whatever has no palette the work for that.
   const pipelines = await Promise.all(
     [0, 1, 2, 3].map((which) => {
@@ -173,6 +175,7 @@ export async function buildLight(
     }),
   );
   const plain = device.createSampler();
+  const roundAgain = device.createSampler({ ...ROUND_AGAIN, ...SMOOTH });
   let onto: GPURenderPassDescriptor;
   let forms: readonly { readonly pipeline: GPURenderPipeline; readonly reads: GPUBindGroup }[];
   let isBuilt = false;
@@ -190,7 +193,8 @@ export async function buildLight(
     over({ things, rest, depths, light }) {
       const lists = [bodies, lamps, shadows, withAir].map((pool) => pool.at(0));
       const pictures = [things, rest, depths, shade.numbers, shade.picture, plain];
-      const entries = [sight, ...lists, ...pictures, theme.numbers].map((resource, binding) => ({
+      const paints = [theme.numbers, paint.numbers, roundAgain, brick.createView()];
+      const entries = [sight, ...lists, ...pictures, ...paints].map((resource, binding) => ({
         binding,
         resource,
       }));

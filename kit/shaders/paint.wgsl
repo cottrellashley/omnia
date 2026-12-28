@@ -1,0 +1,51 @@
+// The paint that ink and colour lays on the ground: its grain, and the long strokes that water is laid in. Each is
+// a pattern that lies on the things and moves with them, and that has nearly the same size in every picture. So it looks
+// the same from a satellite and from a roof. A shader that uses it needs the noise as well, and binds a `Paint` by the name
+// `paint`.
+//
+// `kit/looks/paint.ts` says how large each pattern is, and `engine/shared/paint.ts` where the middle of the picture lies on it.
+
+// One pattern. It lies there in two sizes, one twice as large as the other. As the view goes nearer, a smaller one comes in
+// for the one that has grown too large.
+struct Pattern {
+  // From a point of the picture to steps of the smaller size, along the three axes of the ground.
+  turned: mat3x3f,
+  // Where the middle of the picture lies on the smaller size and on the larger one, in steps.
+  smaller: vec3f,
+  // How far it has gone over to the larger one, from 0 to 1.
+  gone: f32,
+  larger: vec3f,
+  // How large a pixel is, in steps of the smaller one.
+  pixel: f32,
+}
+
+struct Paint {
+  grain: Pattern,
+  tooth: Pattern,
+  broad: Pattern,
+  fine: Pattern,
+}
+
+// What a pattern has at a point of the picture, as `hills` gives it. Two readings.
+fn laid_at(point: vec3f, pattern: Pattern) -> vec4f {
+  let at = pattern.turned * point;
+  let one = hills(pattern.smaller + at, pattern.pixel);
+  let other = hills(pattern.larger + at / 2, pattern.pixel / 2);
+  // Two patterns laid over each other are fainter than each. This makes up for it.
+  let gone = pattern.gone;
+  return mix(one, other, gone) / sqrt(1 - 2 * gone * (1 - gone));
+}
+
+// How much lighter or darker than its colour the paint lies there. Four readings.
+fn grain_of(point: vec3f) -> f32 {
+  let grain = laid_at(point, paint.grain);
+  let tooth = laid_at(point, paint.tooth);
+  return 1 + 0.036 * grain.x + 0.027 * tooth.x;
+}
+
+// How light the water lies there, from 0 to 1, and how much of a lighter stroke. Four readings.
+fn strokes_of(point: vec3f) -> vec2f {
+  let broad = laid_at(point, paint.broad);
+  let fine = laid_at(point, paint.fine);
+  return vec2f(0.6 * broad.x + 0.4 * fine.x, fine.y);
+}
