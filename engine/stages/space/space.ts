@@ -190,7 +190,15 @@ export async function buildSpace(
         reads: {
           stars: reading(stars, listed),
           halos: reading(halos, listed),
-          glow: reading(glow, [sight, things.at(0), allMatters.at(0), billows.view, billows.sampler, depths, ofParts.at(0)]),
+          glow: reading(glow, [
+            sight,
+            things.at(0),
+            allMatters.at(0),
+            billows.view,
+            billows.sampler,
+            depths,
+            ofParts.at(0),
+          ]),
           joined: eachOf((_, before) => {
             return reading(joined, [sight, ofParts.at(0), freshView, before, depths, between]);
           }),

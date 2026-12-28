@@ -61,7 +61,9 @@ export function pastOf(now: Stand, before: Stand): Past | undefined {
   const out = Math.hypot(...eye) / radius;
   /** What lies in the plane of a disc is seen where a line of sight crosses that. Any other light has its middle for it. */
   const matter: Spot = isFlat
-    ? ([-right[2], -up[2], toward[2]].map((part) => (part * radius) / kept(eye[2], radius)) as unknown as Spot)
+    ? ([-right[2], -up[2], toward[2]].map(
+        (part) => (part * radius) / kept(eye[2], radius),
+      ) as unknown as Spot)
     : [0, 0, radius / kept(dot(eye, toward), radius)];
   const past: Past = {
     brighter,
