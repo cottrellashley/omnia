@@ -1,7 +1,7 @@
 # D-0080: How a place is added up, and how it reaches the chip
 
 - Date: 28 December 2026
-- Status: accepted. How two levels are mixed is proposed until change 0012 has drawn it and a laptop has timed it
+- Status: accepted. How two levels are mixed is proposed until change 0012 has drawn it and a laptop has timed it. How the ground reaches the chip is amended by [D-0055](0055-the-ground-is-told-round-the-middle-of-the-picture.md)
 - Decided by: the agent that read the two OpenSpace papers
 - Raised by: the owner's question whether Omnia uses the method of those papers. [review/openspace.md](../review/openspace.md) holds the papers against the design
 
@@ -11,7 +11,7 @@
 
 **Whole turns go first, in whole numbers.** The time since the zero of an orbit or of a turning is a whole number of nanoseconds, and so is the period. What is left after the last whole turn is worked out in whole numbers. Only that becomes an ordinary number.
 
-**A tile reaches the chip counted from the middle of the picture.** Up to level 7 the shader works out the sphere from the place of the tile, in 32-bit numbers. From level 8 on the brain hands over a middle, two slopes and three bends for each tile, made in 64-bit numbers. The same level serves every body, because all of it counts in radii.
+**The ground reaches the chip counted from the middle of the picture.** From far off the shader works out the sphere from the middle of the globe, in 32-bit numbers. Close in the engine works out, in 64-bit numbers, where the middle of the picture lies on the tiles, and the shader adds the way from there. [D-0055](0055-the-ground-is-told-round-the-middle-of-the-picture.md) says from when on, and it serves every body, because it counts in widths.
 
 **Two levels of ground are mixed by the width alone.** When a level comes in, its pixels are half the size of the picture's, and it counts for nothing. It counts for everything when they are the same size. In between it counts by the share of the doubling that is gone. Its parent counts for the rest, and is held anyway. What is mixed is the colour and the light that each level gives. Strokes change at bands (D-0008), and identity and depth keep one owner (D-0010).
 
@@ -38,14 +38,14 @@ At that distance from the root, neighbouring 64-bit numbers lie 4,194 km apart. 
 | 13 | 1.2 km | 0.19 | 0.01 | under 0.001 |
 | 19 | 19 m | 12 | under 0.001 | under 0.001 |
 
-The second paper changes from the one way to the other as well, between its levels 10 and 16, with flat tiles and a mark of one pixel. With our mark, flat tiles would leave only levels 10 to 12 to change at. With the bends any level from 6 to 12 will do.
+The second paper changes from the one way to the other as well, between its levels 10 and 16, with flat tiles and a mark of one pixel. With our mark, flat tiles would leave only levels 10 to 12 to change at. With the bends any level from 6 to 12 would do, if no map ever ended early. Where one does, its tiles are stretched, and what they stray is stretched with them. So D-0055 goes by how much of the globe the picture shows, and needs no bends.
 
 **The mixing.** A picture is drawn at one level. At one power of ten a second a new level comes 3.3 times a second, and at each of them the whole picture would sharpen at once. D-0008 settles that for strokes, and nothing did for colour and light. The second paper mixes three levels at every pixel, by how far the eye is from it. In a parallel view everything is equally far, so one number does it. A new level also has the time of a doubling to arrive before it counts in full.
 
 ## What it gives up
 
 - Each pixel of ground reads two levels. The trial "Reading heights" of the rig reads one, so its number does not speak for this. If a laptop cannot bear it, the levels are mixed only in the last part of a doubling.
-- There are two ways to place a tile, and a level at which one hands over to the other.
+- There are two ways to place the ground, and a radius at which one hands over to the other.
 - The brain and the oracles add up in different ways. That is the point of an oracle, but a fault in one is not seen in the other by reading.
 - A tile that comes late still sharpens its place at once. Neither paper has an answer to that.
 
@@ -56,5 +56,5 @@ The second paper changes from the one way to the other as well, between its leve
 ## How it is tested
 
 - The brain is held against the oracles in the first tiny world, whose galaxy lies 3.1 × 10²² m from the root. A sum from the root fails there.
-- Change 0012 holds points of tiles against the oracle on both sides of level 8 and at the finest level, and the picture on both sides of the width at which a level comes in.
+- Change 0012 holds points of tiles against the oracle on both sides of the radius at which the one way hands over to the other, and at the finest level. It holds the picture on both sides of the width at which a level comes in.
 - It belongs to gates 4 and 20: a pinned point drifts 0.1 pixel or less.

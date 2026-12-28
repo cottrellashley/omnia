@@ -74,7 +74,7 @@ function turningPoints({ sizes }: Growth, life: Life): readonly ExactDate[] {
 }
 
 /** Two lengths in as few digits as tell them apart, and in four at least. */
-function toldApart(one: number, other: number): readonly [string, string] {
+export function toldApart(one: number, other: number): readonly [string, string] {
   let digits = 4;
   while (digits < 17 && lengthInWords(one, digits) === lengthInWords(other, digits)) digits += 1;
   return [lengthInWords(one, digits), lengthInWords(other, digits)];
