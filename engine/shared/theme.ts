@@ -1,10 +1,11 @@
 import type { Theme } from '../../contract/theme.ts';
 import { hasGround } from '../../kit/looks/looks.ts';
-import { hasPalette, inNumbers, PAINT_BYTES, PAINTS, type Paints } from '../../kit/looks/themes.ts';
+import { hasPalette, inNumbers, lampsLit, PAINT_BYTES, PAINTS, type Paints } from '../../kit/looks/themes.ts';
 import type { Chip } from '../gpu/chip.ts';
 import { makeBufferPool } from '../gpu/pools.ts';
 import type { Sight } from '../plan/eye.ts';
 import type { Plan } from '../plan/plan.ts';
+import { riseInTheMiddle } from './light.ts';
 
 /* The theme that a picture is drawn in. It is a row of numbers on the chip, and every pass that asks for it reads those. */
 
@@ -42,11 +43,13 @@ function paintsOf(theme: Theme): Paints {
 
 /**
  * How a picture sees in a theme. The survey stays as a camera sees it, however close it comes. So does any picture of a
- * body that has no ground to draw.
+ * body that has no ground to draw. How many of the lamps on the ground are lit follows from how high the brightest lamp
+ * stands over the middle of the picture.
  */
-export function seenIn(theme: Theme, sight: Sight, plan: Pick<Plan, 'centre' | 'things'>): Sight {
+export function seenIn(theme: Theme, sight: Sight, plan: Pick<Plan, 'centre' | 'things' | 'lamps'>): Sight {
   const drawn = theme === 'survey' ? 0 : sight.drawn * groundIn(plan);
-  return { ...sight, drawn, inked: drawn * paintsOf(theme).ink[3] };
+  const paints = paintsOf(theme);
+  return { ...sight, drawn, inked: drawn * paints.ink[3], lit: lampsLit(riseInTheMiddle(plan), paints) };
 }
 
 /** How much of a ground the body in the middle of the picture has: 0 for a star, and 1 for a moon. It may change with time. */

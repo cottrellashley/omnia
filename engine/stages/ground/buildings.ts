@@ -159,10 +159,10 @@ export async function buildGround(
       });
       for (const reads of [readsToCast, ...forms.map(({ reads }) => reads)]) reads();
     },
-    over({ colours, rest }) {
+    over({ colours, rest, lamps }) {
       forms = [far, close].map((pipeline) => {
         const reads = standing.onShelves((shelf) => {
-          return reading(pipeline, sight, ...lists(shelf), colours, rest, between);
+          return reading(pipeline, sight, ...lists(shelf), colours, rest, between, lamps);
         });
         return { pipeline, reads };
       });

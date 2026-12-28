@@ -26,9 +26,19 @@ export interface CrowdsInSlot extends CrowdsOnPage {
 
 export type DrawCrowds = Pick<GroundStage, 'draw' | 'shade'>;
 
-export interface CrowdsStage extends DrawCrowds, Pick<GroundStage, 'between'>, Pick<FilesStage, 'who'> {
-  /** Takes in the crowds of a plan, for a picture of so many pixels. They are drawn until the next plan comes. */
-  take(plan: Plan, held: FacesHeld & CrowdsHeld, pixels: readonly [across: number, down: number]): void;
+export interface CrowdsStage
+  extends DrawCrowds,
+    Pick<GroundStage, 'between'>,
+    Pick<FilesStage, 'before' | 'over'> {
+  /**
+   * Takes in the crowds of a plan, for a picture of so many pixels, where so many of the lamps are lit. They are drawn until
+   * the next plan comes.
+   */
+  take(
+    plan: Plan,
+    held: FacesHeld & CrowdsHeld,
+    picture: { readonly pixels: readonly [across: number, down: number]; readonly lit: number },
+  ): void;
 }
 
 /** So many rows of crowds a piece has room for. */
@@ -81,11 +91,15 @@ export async function buildCrowds(
   ]);
   let between: CrowdsStage['between'];
   return {
-    who: files.who,
+    before: files.before,
+    over(cover) {
+      trees.over(cover);
+      files.over(cover);
+    },
     get between() {
       return between;
     },
-    take(plan, held, pixels) {
+    take(plan, held, { pixels, lit }) {
       between = undefined;
       const middle = plan.things.find(({ thing }) => thing === plan.centre?.thing)?.at ?? [0, 0, 0];
       /** How far the ground in the middle of the picture lies from the middle of the body. */
@@ -110,7 +124,7 @@ export async function buildCrowds(
         }
       }
       trees.take(stood);
-      files.take(blocks, plan.date, Math.min(...pixels) / plan.width);
+      files.take(blocks, plan.date, { metre: Math.min(...pixels) / plan.width, lit, pixels });
     },
     draw(pass) {
       trees.draw(pass);

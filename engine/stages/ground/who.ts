@@ -26,8 +26,8 @@ export interface SortDrawn {
   readonly sort: number;
   /** Which of its three shapes it is drawn with: 0 is close by, 1 in a street, and 2 from afar. */
   readonly far: 0 | 1 | 2;
-  /** Whether it leaves foam behind. */
-  readonly hasFoam: boolean;
+  /** What it lays on the ground: foam behind it on the water, or light by night. */
+  readonly lays: 'foam' | 'light' | undefined;
   /** The shelves that its blocks stand on. */
   readonly shelves: readonly number[];
 }
@@ -41,8 +41,8 @@ export interface Who {
   readonly draws: GPUBuffer;
   /** What a shader is told of one shelf, as `Shelf` in the kit has it. */
   shelf(shelf: number): GPUBufferBinding;
-  /** Where in there a sort has its place, and where the foam behind it does. */
-  placeOf(sort: number, what: 'shape' | 'foam'): number;
+  /** Where in there a sort has its place, and where that does which it lays on the ground. */
+  placeOf(sort: number, what: 'shape' | 'laid'): number;
   /** Takes the blocks of each page. A metre of theirs is so many pixels long in the picture. */
   take(blocks: readonly BlocksDrawn[], date: ExactDate, metre: number): readonly SortDrawn[];
 }
@@ -56,7 +56,7 @@ const MOST_SORTS = 16;
 /** One group of the shader looks at so many places in blocks. */
 const GROUP = 64;
 /** What the shader keeps of one who is there, and what it is told of each sort that it draws and of each shelf, in bytes. */
-const [BYTES_A_GOER, BYTES_A_DRAW, BYTES_OF_SHELF] = [64, 16, 16];
+const [BYTES_A_GOER, BYTES_A_DRAW, BYTES_OF_SHELF] = [80, 16, 16];
 
 /** The sheet of foam behind a boat bends in so many `pieces`. */
 export async function buildWho(
@@ -121,7 +121,7 @@ export async function buildWho(
     found: [goers.at(0), models.at(0), moment.at(0)],
     draws: draws.buffer,
     shelf: (shelf) => shelves.at(shelf),
-    placeOf: (sort, what) => (sort + (what === 'foam' ? MOST_SORTS : 0)) * BYTES_A_DRAW,
+    placeOf: (sort, what) => (sort + (what === 'laid' ? MOST_SORTS : 0)) * BYTES_A_DRAW,
     take(all, date, metre) {
       const far = SORTS.map((sort) => howFar(sort, metre));
       const begins = new Uint32Array(MOST_SORTS);
@@ -141,7 +141,8 @@ export async function buildWho(
         // So many corners for each of them, how many of them there are, and the first corner, which tells the sort.
         const corners = 6 * (most[sort]?.[far[sort] as 0 | 1 | 2] ?? 0);
         told.set([corners, 0, sort * 2 ** 16], 4 * sort);
-        told.set([6 * pieces, 0, sort * 2 ** 16], 4 * (MOST_SORTS + sort));
+        const laid = laysOf(sort) === 'light' ? 6 : 6 * pieces;
+        told.set([laid, 0, sort * 2 ** 16], 4 * (MOST_SORTS + sort));
       }
       turns = turnsOf(drawn);
       reads();
@@ -151,9 +152,8 @@ export async function buildWho(
       blocks.write(0, firstRows.subarray(0, count));
       draws.write(0, told);
       return sorts.map(([sort, own]) => {
-        const { foam = 0 } = SORTS[sort] as SortOfCrowd;
         const on = [...new Set(own.map(({ shelf }) => shelf))];
-        return { sort, far: far[sort] as 0 | 1 | 2, hasFoam: foam > 0, shelves: on };
+        return { sort, far: far[sort] as 0 | 1 | 2, lays: laysOf(sort), shelves: on };
       });
     },
   };
@@ -171,6 +171,13 @@ export async function buildWho(
       return { shelf, many: count - begins };
     });
   }
+}
+
+/** What one of a sort lays on the ground. The chip counts one such thing for each, so no sort may have both. */
+function laysOf(sort: number): SortDrawn['lays'] {
+  const { foam = 0, light } = SORTS[sort] as SortOfCrowd;
+  if (light) return 'light';
+  return foam > 0 ? 'foam' : undefined;
 }
 
 /** How large a sort is, by its place in CROWDS, in metres. */

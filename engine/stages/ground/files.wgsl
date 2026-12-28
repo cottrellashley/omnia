@@ -5,6 +5,12 @@
 @group(0) @binding(1) var<storage, read> goers: array<Goer>;
 @group(0) @binding(2) var<storage, read> models: array<vec4u>;
 @group(0) @binding(3) var<uniform> moment: Moment;
+// What covers the ground, as `cover.wgsl` in the kit reads it.
+@group(0) @binding(4) var cover_lamps: texture_2d<f32>;
+@group(0) @binding(5) var cover_between: sampler;
+@group(0) @binding(6) var cover_colours: texture_2d<f32>;
+// That names this one as well. Only the light of the lamps is asked for here, so nothing is bound to it.
+@group(0) @binding(7) var cover_rest: texture_2d<f32>;
 
 struct Seen {
   @builtin(position) at: vec4f,
@@ -61,6 +67,11 @@ fn show(@builtin(vertex_index) at: u32, @builtin(instance_index) which: u32) -> 
   if shown == RED_LAMP {
     seen.colour = vec4f(0.2, 0.012, 0.01, 0);
     seen.gives = vec3f(2.6, 0.12, 0.05);
+  }
+  if eye.lit > 0 {
+    // The lamps of a street hang over it, so what faces up has the most of their light.
+    let up = saturate(dot(seen.faces, normalize(goer.up)));
+    seen.gives += in_lamplight(seen.colour.rgb, lamplight_at(goer.on_level, eye) * mix(0.45, 1, up));
   }
   return seen;
 }

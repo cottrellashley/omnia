@@ -37,6 +37,10 @@ struct Goer {
   up: vec3f,
   // How fast it goes, in metres a second. Whoever stands has 0.
   speed: f32,
+  // The place right under it on level ground, as the cover is drawn: as if all ground lay as high as the middle of the
+  // picture. Then how far it has come out, from 0 to 1.
+  on_level: vec3f,
+  much: f32,
 }
 
 // One draw takes all of a sort. The sort stands in the higher half of the number of each corner, because every chip gives
@@ -66,12 +70,19 @@ fn part_of(goer: Goer, at: vec3f) -> vec3f {
   return goer.foot + at.x * goer.right + at.y * goer.ahead + at.z * goer.up;
 }
 
-// So many rows of the models tell of each sort. The first has its measures.
-const ROWS_A_SORT = 65u;
+// So many rows of the models tell of each sort. The first has its measures, and the second the light that it throws.
+const ROWS_A_SORT = 66u;
 
 // How wide, long and high one of a sort is, in metres, and how strongly it stirs up the water.
 fn size_of_sort(sort: u32) -> vec4f {
   return bitcast<vec4f>(models[sort * ROWS_A_SORT]).yxzw;
+}
+
+// The light that one of a sort throws on the ground: where the lamp is, to the right of its owner's middle, ahead of that and
+// over the ground, and how far ahead its beam reaches, in metres. A lamp without a beam shines straight down. Where the lamp
+// has no height there is none.
+fn light_of_sort(sort: u32) -> vec4f {
+  return bitcast<vec4f>(models[sort * ROWS_A_SORT + 1]);
 }
 
 // What one of them is, by chance: the row of the first face of its shape, how many faces that has, and its own paint. The
@@ -84,7 +95,7 @@ struct Kind {
 }
 
 fn kind_of(goer: Goer, sort: u32) -> Kind {
-  let row = models[sort * ROWS_A_SORT + 1 + (goer.chance & 63)];
+  let row = models[sort * ROWS_A_SORT + 2 + (goer.chance & 63)];
   let shape = row[(moment.far >> (2 * sort)) & 3];
   let paint = colour_in(row.w) * mix(0.85, 1.12, share_of(goer.chance, 1));
   return Kind(shape & 0xfffff, shape >> 20, paint, 1 + f32(row.w >> 24) / 256);

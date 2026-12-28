@@ -11,6 +11,12 @@
 @group(0) @binding(5) var smoothly: sampler;
 @group(0) @binding(6) var leaves: texture_2d_array<f32>;
 @group(0) @binding(7) var skins: texture_2d_array<f32>;
+// What covers the ground, as `cover.wgsl` in the kit reads it.
+@group(0) @binding(8) var cover_lamps: texture_2d<f32>;
+@group(0) @binding(9) var cover_between: sampler;
+@group(0) @binding(10) var cover_colours: texture_2d<f32>;
+// That names this one as well. Only the light of the lamps is asked for here, so nothing is bound to it.
+@group(0) @binding(11) var cover_rest: texture_2d<f32>;
 
 // How many rows a piece of a shelf has room for.
 override ROWS_A_PIECE: u32;
@@ -23,6 +29,8 @@ struct Seen {
   @location(2) @interpolate(flat) colour: vec3f,
   // How far toward the eye the middle of the crown lies, and half its width, in widths.
   @location(3) @interpolate(flat) deep: vec2f,
+  // How much of the light of the lamps falls on the ground round its stem.
+  @location(4) @interpolate(flat) lamps: f32,
 }
 
 @vertex
@@ -37,13 +45,15 @@ fn crown(@builtin(vertex_index) corner: u32, @builtin(instance_index) at: u32) -
   // A crown that is smaller than a pixel is not there.
   if 2 * half < pixel_at(grown.middle.z, eye) { return seen; }
   let side = vec2f(vec2u(corner, corner >> 1) & vec2u(1)) * 2 - 1;
-  let up = placed(stay, page).axes[2];
+  let standing = placed(stay, page);
+  let up = standing.axes[2];
   let long = stretched(grown, up.z);
   seen.at = in_picture(grown.middle + vec3f(side * vec2f(1, long) * half * REACHES, 0), eye);
   seen.on_crown = side;
   seen.which = vec3u(picture_of(tree), tree.chance & 1, page.ball);
   seen.colour = colour_of(tree);
   seen.deep = vec2f(grown.middle.z, half);
+  if eye.lit > 0 { seen.lamps = lamplight_at(grown.foot - up * over_flat(grown.foot, page), eye); }
   return seen;
 }
 
@@ -68,13 +78,15 @@ fn leaf(seen: Seen) -> Drawn {
   let faces = vec3f(aside, sqrt(max(1 - dot(aside, aside), 0.05)));
   let light = skin.x / one.a * 2;
   let colour = select(seen.colour * light, BARK, light < 0.25);
+  // The lamps of a street hang lower than most crowns reach, so those are lit from below and from the side.
+  let gives = in_lamplight(colour, seen.lamps * mix(0.12, 0.95, smoothstep(0.55, -0.75, seen.on_crown.y)));
   let surface = Surface(
     seen.which.z | ON_GROUND | ROUGH,
     vec2f(skin.y / one.a, edge),
     normalize(faces),
     colour,
     0,
-    vec3f(0),
+    gives,
     1,
   );
   let filled = packed(surface);

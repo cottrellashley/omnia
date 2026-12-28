@@ -28,9 +28,10 @@ override PENS: f32;
 @group(0) @binding(9) var cover_colours: texture_2d<f32>;
 @group(0) @binding(10) var cover_rest: texture_2d<f32>;
 @group(0) @binding(11) var cover_between: sampler;
+@group(0) @binding(12) var cover_lamps: texture_2d<f32>;
 // The noise names these two as well. Nothing here reads them, so nothing is bound to them.
-@group(0) @binding(12) var ranges: texture_3d<f32>;
-@group(0) @binding(13) var cells: texture_3d<f32>;
+@group(0) @binding(13) var ranges: texture_3d<f32>;
+@group(0) @binding(14) var cells: texture_3d<f32>;
 
 struct Drawn {
   @builtin(position) at: vec4f,
@@ -56,6 +57,8 @@ struct Drawn {
   // The place on the ground right under this one, as the cover is drawn: as if all ground lay as high as the middle of the
   // picture. Then how far the ground has risen out of the picture from above.
   @location(9) under: vec4f,
+  // The same for a place on the street, a few metres before the foot of a wall.
+  @location(10) before: vec3f,
 }
 
 @vertex
@@ -93,6 +96,7 @@ fn stand(@builtin(vertex_index) at: u32, @builtin(instance_index) face: u32) -> 
   let right = cross(standing.axes[2], drawn.faces);
   let behind = vec2f(right.z, standing.axes[2].z) / max(drawn.faces.z, 0.2);
   drawn.edge = vec3f(distance(first, next) / max(part.y - part.x, 0.004), behind);
+  drawn.before = drawn.under.xyz + BEFORE_A_WALL * page.metre * drawn.faces;
   drawn.of_whom = vec3u(face, row, page.ball);
   if !CLOSE { return drawn; }
 
@@ -141,10 +145,19 @@ fn fill(drawn: Drawn) -> Filled {
     open = mix(1, open, risen);
     if sort != WALL && sort != BARE_WALL { faces = leaning(faces, (1 - risen) * ground.leans); }
   }
+  if eye.lit > 0 && (sort == WALL || sort == BARE_WALL) {
+    let falls = exp(-pow(max(drawn.spot.z, 0) / LIGHTS_A_WALL, 2));
+    painted.gives += in_lamplight(painted.colour, falls * lamplight_at(drawn.before, eye) * (1 - painted.glass));
+  }
   // The rim of a roof is narrow. What counts of it is the edge on its outer side, and that at its foot on the inner one.
   let spot = vec2f(sky_and_lamp(open, painted.lamp), told_edge(drawn.edges, sort == RIM));
   return packed(Surface(drawn.of_whom.z | ON_GROUND, spot, faces, painted.colour, painted.glass, painted.gives, 1));
 }
+
+// A lamp of a street hangs a few metres before the walls, and throws its light down. So a wall has as much of it at its foot
+// as the ground that lies so far before it, and little is left above the lamp.
+const BEFORE_A_WALL = 4.0;
+const LIGHTS_A_WALL = 8.5;
 
 fn wall_there(drawn: Drawn, solid: Solid, dress: Dress, moves: mat2x3f) -> Painted {
   let face = drawn.of_whom.x;
