@@ -48,6 +48,7 @@ export interface SurfaceOnPage {
   readonly clear: number;
   readonly glow: number;
   readonly look?: string;
+  readonly wide?: number;
 }
 
 /** Which rows a piece has: the first of them, and how many. Both count what is meant, and not rows. */

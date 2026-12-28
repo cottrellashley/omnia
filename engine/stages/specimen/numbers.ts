@@ -7,6 +7,7 @@ import {
   type SpecimenOnPage,
   type SurfaceOnPage,
 } from '../../../contract/specimen-page.ts';
+import { numberOfMatter } from '../../../kit/looks/matter/matter.ts';
 import type { SampleSeen } from '../../plan/samples.ts';
 
 /* What the shaders of this stage read, laid out as they read it. Each struct stands in `eye.wgsl` or `forms.wgsl`. */
@@ -135,17 +136,13 @@ export function sampleNumbers(
     .whole(...(block?.cells ?? [1, 1, 1]), 0).view;
 }
 
-/** The patterns that `kit/looks/matter.wgsl` knows, each in the place of its number. */
-const LOOKS = ['plain', 'glassy', 'milky', 'flaky', 'soft', 'ribbed'] as const;
-
 export function stuffNumbers(surfaces: readonly SurfaceOnPage[]) {
   const written = new Written(BYTES.stuff * STUFFS);
-  for (const { wash, rough, clear, glow, look = 'plain' } of surfaces) {
-    const known = (LOOKS as readonly string[]).indexOf(look);
+  for (const { wash, rough, clear, glow, look, wide = 0 } of surfaces) {
     written
       .numbers(...lightOf(wash), rough, clear, glow)
-      .whole(Math.max(0, known))
-      .numbers(0);
+      .whole(numberOfMatter(look))
+      .numbers(wide);
   }
   return written.view;
 }

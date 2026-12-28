@@ -72,8 +72,15 @@ export function onPage(specimen: SampleToLayOut): {
   const share = (length: number) => length / reach;
   const shares = (point: Point): Point => times(point, 1 / reach);
 
-  function surfaceOf({ wash, rough, clear, glow, look }: Surface): number {
-    const surface = { wash, rough, clear, glow, ...(look !== undefined && { look }) };
+  function surfaceOf({ wash, rough, clear, glow, look, wide }: Surface): number {
+    const surface = {
+      wash,
+      rough,
+      clear,
+      glow,
+      ...(look !== undefined && { look }),
+      ...(wide !== undefined && { wide: share(wide) }),
+    };
     const written = JSON.stringify(surface);
     const known = surfaces.findIndex((other) => JSON.stringify(other) === written);
     if (known >= 0) return known;

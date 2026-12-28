@@ -7,6 +7,8 @@
 @group(1) @binding(2) var between: sampler;
 @group(1) @binding(3) var soft: texture_2d<f32>;
 @group(1) @binding(4) var bright: texture_2d<f32>;
+// The dots that glow. Each has been spread already by how far it lies from the middle, so the lens leaves them alone.
+@group(1) @binding(6) var glows: texture_2d<f32>;
 
 // The radius over which a point is spread, in widths. Far away it comes close to a limit, as with any lens.
 const LENS = 0.011;
@@ -26,9 +28,11 @@ fn soften(@builtin(position) corner: vec4f) -> @location(0) vec4f {
   var sum = textureLoad(source, pixel, 0).rgb;
   var weight = 1.0;
   if (own < 0.7 * picture.pixel) { return vec4f(sum, 0); }
+  // Each pixel begins at an angle of its own, so that a thin line turns soft and not into a rope.
+  let start = TURN * chance(u32(pixel.x) + 8191 * u32(pixel.y));
   for (var nth = 1; nth < 28; nth += 1) {
     let share = sqrt(f32(nth) / 27);
-    let angle = 2.399963 * f32(nth);
+    let angle = start + 2.399963 * f32(nth);
     let away = own * share;
     let there = corner.xy * 2 + vec2f(cos(angle), sin(angle)) * away / picture.pixel;
     let at = clamp(vec2i(there), vec2i(0), vec2i(picture.size) - 1);
@@ -49,7 +53,7 @@ fn brightest(@builtin(position) corner: vec4f) -> @location(0) vec4f {
   for (var y = 0; y < 2; y += 1) {
     for (var x = 0; x < 2; x += 1) {
       let at = (corner.xy * 4 + vec2f(f32(x), f32(y)) * 2 - 1) / size;
-      let colour = textureSampleLevel(source, between, at, 0).rgb;
+      let colour = textureSampleLevel(source, between, at, 0).rgb + textureSampleLevel(glows, between, at, 0).rgb;
       let most = max(colour.r, max(colour.g, colour.b));
       sum += min(colour, vec3f(12)) * smoothstep(0.75, 1.8, most);
     }
@@ -98,7 +102,9 @@ fn shown(@builtin(position) corner: vec4f) -> @location(0) vec4f {
   let at = corner.xy / picture.size;
   let sharp = textureLoad(source, vec2i(corner.xy), 0).rgb;
   let blurred = textureSampleLevel(soft, between, at, 0);
-  var light = mix(sharp, blurred.rgb, blurred.a);
+  // The soft picture has half the size, so it misses thin lines. A pixel that is sharp itself stays so.
+  let own = smoothstep(0.7, 2.2, spread_at(textureLoad(depths, vec2i(corner.xy), 0)) / picture.pixel);
+  var light = mix(sharp, blurred.rgb, min(blurred.a, own)) + textureLoad(glows, vec2i(corner.xy), 0).rgb;
   light += textureSampleLevel(bright, between, at, 0).rgb * 0.55;
   let point = (corner.xy - picture.size / 2) * picture.pixel;
   light *= 1 - 0.32 * smoothstep(0.35, 1.15, length(point));
@@ -119,6 +125,9 @@ fn bright_at(pixel: vec2i) -> f32 {
 fn smooth_edges(@builtin(position) corner: vec4f) -> @location(0) vec4f {
   let pixel = vec2i(corner.xy);
   let here = textureLoad(flat_picture, pixel, 0).rgb;
+  // A dot is round already, and is no edge.
+  let dots = textureLoad(glows, pixel, 0).rgb;
+  if (max(dots.r, max(dots.g, dots.b)) > 0.004) { return vec4f(here, 1); }
   let own = dot(here, vec3f(0.3, 0.6, 0.1));
   let right = bright_at(pixel + vec2i(1, 0));
   let left = bright_at(pixel - vec2i(1, 0));

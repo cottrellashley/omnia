@@ -1,0 +1,519 @@
+# Liquid water, one molecule beside the other. The dark blue ball of each is its oxygen, and the two pale ones are its
+# hydrogens. All of them tremble and turn.
+# There are 33.3 molecules in a cubic nanometre. The nearest oxygens lie 2.8 Å apart, and an oxygen has 4.4 neighbours
+# within 3.3 Å (measured: 4.3). The places and turns are one moment of a simulation of 216 molecules at 25 °C that was
+# made for this specimen, in a box of 18.64 Å that stands beside itself on every side.
+# One beat stands for a picosecond. In that time a bond between two molecules breaks about once. The colours are made
+# up, for a molecule is smaller than any wave of light. The balls are drawn a little smaller than the reach of the
+# atoms, so that one sees between them.
+specimen: block:matter/water/crowd
+names: [{ name: "Water, molecule by molecule", language: en }]
+reach: 2.5e-9
+next: { specimen: block:matter/water/molecule }
+medium: { dark: "#01070e", light: "#124a66", sight: 1.0e-9 }
+one beat: 1e-12
+pieces:
+  - name: one molecule of water
+    made of:
+      - { ball: { radius: 1.15e-10 }, wash: "#0f4a78", rough: 0.95, glow: 0.5, look: downy }
+      - {
+          ball: { at: [7.573e-11, 0, 5.864e-11], radius: 7.2e-11 },
+          wash: "#9fc4cf",
+          rough: 0.95,
+          glow: 0.2,
+          look: downy,
+        }
+      - {
+          ball: { at: [-7.573e-11, 0, 5.864e-11], radius: 7.2e-11 },
+          wash: "#9fc4cf",
+          rough: 0.95,
+          glow: 0.2,
+          look: downy,
+        }
+    copies:
+      - lattice:
+          steps:
+            [
+              [1.567e-9, 9.978e-10, 1.587e-10],
+              [-9.301e-10, 1.31e-9, 9.457e-10],
+              [3.946e-10, -8.739e-10, 1.599e-9],
+            ]
+          within: 2.5e-9
+      - places:
+          - { at: [-7.4e-10, -5.9e-11, -3e-11], turned: { about: [-0.935, -0.179, -0.307], by: 96.7 } }
+          - { at: [-1.027e-9, 2.68e-10, 1.6e-10], turned: { about: [-0.465, 0.484, -0.741], by: 70.5 } }
+          - { at: [-6.24e-10, 5.89e-10, -4.49e-10], turned: { about: [-0.985, -0.097, 0.141], by: 81.5 } }
+          - { at: [-1.93e-10, 9.68e-10, 1.9e-10], turned: { about: [-0.949, 0.018, 0.314], by: 64.9 } }
+          - { at: [-2.84e-10, 5.69e-10, 2.75e-10], turned: { about: [-0.338, -0.121, -0.933], by: 130.8 } }
+          - { at: [2.14e-10, 8.3e-10, 3.68e-10], turned: { about: [0.256, -0.146, 0.956], by: 98.2 } }
+          - { at: [-6.43e-10, -4.29e-10, 4.04e-10], turned: { about: [-0.294, 0.318, 0.901], by: 21.2 } }
+          - { at: [-5.61e-10, 6.1e-11, 1.53e-10], turned: { about: [0.229, 0.566, 0.792], by: 98.7 } }
+          - { at: [2.62e-10, -5.79e-10, -4.65e-10], turned: { about: [0.775, -0.486, -0.405], by: 177.7 } }
+          - { at: [-5.78e-10, 3.57e-10, 4.04e-10], turned: { about: [0.395, -0.022, -0.918], by: 93.8 } }
+          - { at: [5.43e-10, -2.49e-10, -2.14e-10], turned: { about: [0.681, 0.731, -0.046], by: 151.8 } }
+          - { at: [-8.28e-10, 1.73e-10, 5.56e-10], turned: { about: [0.139, 0.187, 0.973], by: 129.3 } }
+          - { at: [4.56e-10, 8.95e-10, 2.39e-10], turned: { about: [0.957, 0.204, 0.205], by: 41.3 } }
+          - { at: [2.57e-10, -5.82e-10, 4.2e-11], turned: { about: [0.553, -0.659, 0.51], by: 41.6 } }
+          - { at: [9.7e-11, -7.78e-10, -6.44e-10], turned: { about: [0.798, 0.399, -0.453], by: 73.2 } }
+          - { at: [1.35e-10, -3.14e-10, -5.01e-10], turned: { about: [-0.379, -0.781, -0.496], by: 108 } }
+          - { at: [-5e-11, 1.188e-9, 8.7e-11], turned: { about: [0.987, -0.038, 0.157], by: 172.9 } }
+          - { at: [2.72e-10, 8.74e-10, 6.33e-10], turned: { about: [0.222, 0.584, 0.781], by: 79.6 } }
+          - { at: [8.9e-10, 3.37e-10, -1.16e-10], turned: { about: [-0.18, -0.668, -0.722], by: 166 } }
+          - { at: [7.37e-10, 5.31e-10, -5e-12], turned: { about: [-0.624, -0.192, -0.757], by: 110.7 } }
+          - { at: [-1.12e-10, -2.17e-10, -1.37e-10], turned: { about: [-0.524, 0.37, -0.767], by: 82.6 } }
+          - { at: [4e-11, 7.26e-10, -2.5e-10], turned: { about: [0.522, -0.85, 0.073], by: 68.5 } }
+          - { at: [4.97e-10, 1.88e-10, -5.3e-11], turned: { about: [0.515, -0.692, -0.506], by: 169.1 } }
+          - { at: [2.94e-10, -1.48e-10, -1.72e-10], turned: { about: [-0.821, 0.464, -0.334], by: 123.1 } }
+          - { at: [3.04e-10, 5.7e-10, 4.05e-10], turned: { about: [0.168, 0.879, -0.447], by: 106.9 } }
+          - { at: [-1.93e-10, 8e-12, 1.94e-10], turned: { about: [0.41, -0.249, -0.877], by: 112.5 } }
+          - { at: [1.45e-10, 3.85e-10, -4.9e-11], turned: { about: [0.814, -0.343, 0.469], by: 86.7 } }
+          - { at: [3.05e-10, 3.69e-10, 1.89e-10], turned: { about: [-0.552, 0.455, -0.699], by: 162.6 } }
+          - { at: [-8.32e-10, -2.01e-10, -2.52e-10], turned: { about: [-0.257, 0.474, 0.842], by: 155.6 } }
+          - { at: [4.08e-10, 1.11e-10, 2.84e-10], turned: { about: [-0.127, 0.949, -0.29], by: 162.3 } }
+          - { at: [-3.23e-10, -2.45e-10, 2.06e-10], turned: { about: [0.523, 0.781, -0.341], by: 70.9 } }
+          - { at: [-4.7e-10, 3.51e-10, 1.37e-10], turned: { about: [0.287, 0.173, 0.942], by: 179.5 } }
+          - { at: [-1.94e-10, 3.43e-10, 1.03e-10], turned: { about: [0.069, 0.551, 0.832], by: 98.8 } }
+          - { at: [6.12e-10, 3.99e-10, 3.85e-10], turned: { about: [-0.735, 0.241, 0.634], by: 154.7 } }
+          - { at: [-8.56e-10, -1.88e-10, 1.76e-10], turned: { about: [-0.71, 0.652, -0.264], by: 162.2 } }
+          - { at: [8.44e-10, 2.46e-10, 8.61e-10], turned: { about: [-0.851, 0.501, -0.158], by: 126.2 } }
+          - { at: [-3.16e-10, -5.63e-10, -1.11e-10], turned: { about: [0.089, 0.151, -0.985], by: 148 } }
+          - { at: [-5.18e-10, 5.9e-11, 4.42e-10], turned: { about: [-0.696, 0.419, 0.583], by: 48.5 } }
+          - { at: [5.42e-10, -4.87e-10, -3.64e-10], turned: { about: [0.233, -0.961, -0.15], by: 158 } }
+          - { at: [5.57e-10, 3.57e-10, 9.57e-10], turned: { about: [0.355, 0.223, -0.908], by: 82.8 } }
+          - { at: [-9.95e-10, -2.13e-10, 6.6e-10], turned: { about: [-0.717, -0.17, -0.676], by: 178.4 } }
+          - { at: [-8.9e-11, -8.38e-10, -4.43e-10], turned: { about: [-0.811, -0.457, 0.366], by: 115 } }
+          - { at: [-1.09e-9, 5.22e-10, -4.48e-10], turned: { about: [0.839, -0.406, 0.362], by: 148.9 } }
+          - { at: [-8e-10, 1.75e-10, 2.9e-10], turned: { about: [0.516, 0.597, -0.614], by: 59.7 } }
+          - { at: [4.35e-10, -7.71e-10, -4.6e-11], turned: { about: [-0.056, 0.36, 0.931], by: 156.5 } }
+          - { at: [3.27e-10, 6.8e-10, 8.61e-10], turned: { about: [-0.27, -0.349, -0.897], by: 170.7 } }
+          - { at: [-3.19e-10, -1.014e-9, -4.43e-10], turned: { about: [0.286, 0.136, -0.948], by: 66 } }
+          - { at: [-1.132e-9, 8.8e-11, 5.76e-10], turned: { about: [-0.412, 0.183, -0.893], by: 175.5 } }
+          - { at: [7.2e-11, -1.048e-9, 4.12e-10], turned: { about: [0.876, -0.204, -0.436], by: 172.9 } }
+          - { at: [8.6e-11, -1.13e-9, 1.48e-10], turned: { about: [-0.644, -0.573, 0.507], by: 150.8 } }
+          - { at: [8.9e-10, -4.73e-10, -2.76e-10], turned: { about: [-0.257, 0.946, -0.195], by: 42.3 } }
+          - { at: [2.96e-10, -8.25e-10, -3.16e-10], turned: { about: [-0.763, -0.317, -0.564], by: 86.3 } }
+          - { at: [7.47e-10, -1.26e-10, -4.8e-11], turned: { about: [-0.952, -0.281, 0.119], by: 174.6 } }
+          - { at: [-1.46e-10, -5.82e-10, -4.4e-10], turned: { about: [-0.41, -0.879, -0.243], by: 74.1 } }
+          - { at: [2.8e-10, -8.64e-10, 3.75e-10], turned: { about: [0.427, -0.596, 0.68], by: 40.1 } }
+          - { at: [-3.75e-10, -4.9e-11, -3.89e-10], turned: { about: [-0.496, -0.074, -0.865], by: 169.8 } }
+          - { at: [1.1e-10, -3.58e-10, -8.4e-11], turned: { about: [-0.569, 0.245, -0.785], by: 127.2 } }
+          - { at: [6.56e-10, 7.1e-11, 1.44e-10], turned: { about: [0.844, -0.533, 0.065], by: 165.3 } }
+          - { at: [-5.26e-10, -7.09e-10, -4e-11], turned: { about: [0.21, -0.977, -0.042], by: 93.9 } }
+          - { at: [1.99e-10, -4.71e-10, 4.61e-10], turned: { about: [-0.937, 0.35, -0.002], by: 155.9 } }
+          - { at: [-2.97e-10, -9.3e-11, 5.36e-10], turned: { about: [-0.481, 0.18, 0.858], by: 162.3 } }
+          - { at: [2.51e-10, -2.5e-11, 4.87e-10], turned: { about: [-0.608, -0.005, -0.794], by: 125.9 } }
+          - { at: [2.48e-10, -7.8e-11, 8.5e-11], turned: { about: [0.704, 0.604, -0.374], by: 118.9 } }
+          - { at: [-9.1e-11, 2.61e-10, 3.5e-10], turned: { about: [-0.786, 0.157, 0.598], by: 56.4 } }
+          - { at: [8.49e-10, 2.06e-10, 3.11e-10], turned: { about: [-0.635, -0.745, 0.202], by: 94.3 } }
+          - { at: [-4.98e-10, -6.61e-10, 3.56e-10], turned: { about: [-0.503, -0.7, 0.507], by: 110.9 } }
+          - { at: [-3.93e-10, -3.5e-10, 4.77e-10], turned: { about: [-0.583, 0.509, -0.633], by: 99.3 } }
+          - { at: [-3.1e-10, 2.38e-10, 5.26e-10], turned: { about: [-0.323, 0.27, 0.907], by: 138.4 } }
+          - { at: [-3.3e-11, 9e-12, 8.05e-10], turned: { about: [-0.551, 0.829, -0.098], by: 123.9 } }
+          - { at: [3.15e-10, 3.88e-10, 8.09e-10], turned: { about: [-0.801, 0.154, -0.578], by: 62 } }
+          - { at: [4.73e-10, 5.19e-10, 6.12e-10], turned: { about: [0.454, 0.426, 0.782], by: 32.9 } }
+          - { at: [-8e-10, -5.03e-10, 6.17e-10], turned: { about: [0.149, -0.05, -0.988], by: 142.7 } }
+          - { at: [-4.9e-11, -2.96e-10, -1.119e-9], turned: { about: [-0.435, -0.694, 0.573], by: 168.8 } }
+          - { at: [-6.11e-10, 9.2e-11, 7.02e-10], turned: { about: [-0.338, 0.628, -0.701], by: 63.1 } }
+          - { at: [-6.23e-10, 9.77e-10, -3.63e-10], turned: { about: [-0.438, 0.117, 0.891], by: 95 } }
+          - { at: [-7.3e-11, 5.56e-10, 6.69e-10], turned: { about: [-0.771, 0.631, 0.091], by: 133.1 } }
+          - { at: [1.091e-9, -4.84e-10, 1.31e-10], turned: { about: [-0.186, -0.577, -0.795], by: 161.7 } }
+          - { at: [-7.27e-10, -4.05e-10, 8.86e-10], turned: { about: [-0.94, 0.279, -0.197], by: 137 } }
+          - { at: [-8.2e-10, -2.37e-10, 4.46e-10], turned: { about: [0.93, -0.274, 0.244], by: 178.2 } }
+          - { at: [4.5e-11, -8.99e-10, -2.13e-10], turned: { about: [-0.066, 0.976, 0.207], by: 159.8 } }
+          - { at: [8.64e-10, -1.95e-10, 4.25e-10], turned: { about: [-0.142, 0.14, 0.98], by: 160.2 } }
+          - { at: [-6.6e-11, 4.35e-10, 9.33e-10], turned: { about: [-0.827, 0.417, -0.377], by: 162.6 } }
+          - { at: [-4.6e-11, -1.393e-9, 9.9e-11], turned: { about: [0.203, -0.574, 0.793], by: 92.3 } }
+          - { at: [1.3e-9, -3.44e-10, 6.1e-11], turned: { about: [0.04, 0.348, 0.937], by: 125 } }
+          - { at: [-1e-12, -7.02e-10, 8.3e-11], turned: { about: [0.477, 0.315, -0.821], by: 108.3 } }
+          - { at: [7.02e-10, -9.31e-10, 3.47e-10], turned: { about: [-0.267, 0.771, 0.578], by: 130.7 } }
+          - { at: [3.73e-10, -6.29e-10, 2.86e-10], turned: { about: [0.899, 0.407, 0.162], by: 78 } }
+          - { at: [6.53e-10, -7.83e-10, 1.15e-10], turned: { about: [-0.792, 0.587, -0.167], by: 123.3 } }
+          - { at: [8.54e-10, -3.85e-10, -1.8e-11], turned: { about: [-0.861, 0.135, -0.49], by: 87.8 } }
+          - { at: [-2.78e-10, -7.86e-10, 1.84e-10], turned: { about: [-0.914, -0.084, 0.396], by: 168.3 } }
+          - { at: [5.2e-11, -3.12e-10, 7.88e-10], turned: { about: [0.004, 1, 0.023], by: 130.6 } }
+          - { at: [3.22e-10, -2.35e-10, 3.25e-10], turned: { about: [0.396, 0.349, 0.849], by: 148.1 } }
+          - { at: [6.19e-10, -4.88e-10, 1.38e-10], turned: { about: [-0.801, 0.554, 0.228], by: 88.2 } }
+          - { at: [1.045e-9, 2.3e-11, 3.5e-10], turned: { about: [0.582, -0.688, -0.432], by: 110.9 } }
+          - { at: [-6.69e-10, -2.99e-10, -8.64e-10], turned: { about: [0.445, 0.431, 0.785], by: 112.2 } }
+          - { at: [-1.58e-10, -4.81e-10, 9.1e-11], turned: { about: [0.654, 0.199, 0.73], by: 121.3 } }
+          - { at: [-4.44e-10, -4.51e-10, 7.87e-10], turned: { about: [-0.47, 0.369, -0.802], by: 121.4 } }
+          - { at: [4.24e-10, -4.27e-10, 5.89e-10], turned: { about: [0.322, 0.717, -0.618], by: 178.9 } }
+          - { at: [6.1e-11, -2.76e-10, 3.04e-10], turned: { about: [-0.21, -0.403, -0.891], by: 176.7 } }
+          - { at: [7.17e-10, 2.31e-10, 5.7e-10], turned: { about: [-0.598, -0.553, -0.581], by: 82.4 } }
+          - { at: [3.8e-11, 5.07e-10, 4.09e-10], turned: { about: [-0.958, 0.05, -0.282], by: 132.8 } }
+          - { at: [-2.13e-10, -5.91e-10, 4.74e-10], turned: { about: [0.531, -0.773, 0.346], by: 85.6 } }
+          - { at: [-3.77e-10, -4.68e-10, -9.83e-10], turned: { about: [0.369, 0.874, -0.316], by: 151.1 } }
+          - { at: [-2e-12, -1.33e-10, 5.36e-10], turned: { about: [0.006, -0.811, -0.585], by: 170.7 } }
+          - { at: [-2.13e-10, 2.42e-10, 7.68e-10], turned: { about: [-0.23, 0.484, -0.844], by: 80.4 } }
+          - { at: [1.25e-10, 2.33e-10, 9.11e-10], turned: { about: [0.188, 0.903, 0.386], by: 69.8 } }
+          - { at: [6.35e-10, -5.7e-11, 5.18e-10], turned: { about: [0.064, -0.493, -0.868], by: 124.3 } }
+          - { at: [-9.51e-10, 1.05e-10, -5.21e-10], turned: { about: [-0.696, -0.701, 0.156], by: 84.8 } }
+          - { at: [-9.12e-10, 3.39e-10, -3.74e-10], turned: { about: [-0.385, 0.036, -0.922], by: 179.5 } }
+          - { at: [-8.75e-10, 6.93e-10, -4.02e-10], turned: { about: [0.505, -0.817, -0.28], by: 143.1 } }
+          - { at: [-2.85e-10, 1.016e-9, -3.65e-10], turned: { about: [0.716, 0.36, -0.598], by: 17.8 } }
+          - { at: [8.7e-11, 5.53e-10, 1.148e-9], turned: { about: [-0.785, -0.619, -0.015], by: 132.4 } }
+          - { at: [-4.3e-11, 9.79e-10, -2.02e-10], turned: { about: [0.762, 0.489, 0.424], by: 103.9 } }
+          - { at: [-2.94e-10, -1.167e-9, 4.6e-10], turned: { about: [-0.313, -0.216, -0.925], by: 135.9 } }
+          - { at: [-9.25e-10, 7.56e-10, -1.52e-10], turned: { about: [0.368, -0.839, 0.401], by: 131.5 } }
+          - { at: [-6.7e-10, 8.73e-10, -8.9e-11], turned: { about: [0.371, -0.457, -0.808], by: 143.8 } }
+          - { at: [8.06e-10, -5.95e-10, 4.84e-10], turned: { about: [0.547, 0.348, 0.761], by: 121.5 } }
+          - { at: [7.88e-10, 9.9e-11, -1.194e-9], turned: { about: [0.268, -0.963, 0.019], by: 80.6 } }
+          - { at: [-7.8e-11, -1.332e-9, 3.7e-10], turned: { about: [-0.391, -0.619, 0.681], by: 113.9 } }
+          - { at: [-9.2e-11, -9.72e-10, 1.9e-11], turned: { about: [0.168, -0.985, 0.035], by: 154.4 } }
+          - { at: [-4.09e-10, 5.1e-11, 1.052e-9], turned: { about: [-0.842, -0.096, -0.531], by: 71.5 } }
+          - { at: [2.24e-10, -2.23e-10, -8.85e-10], turned: { about: [-0.765, 0.027, 0.644], by: 145.9 } }
+          - { at: [-3.4e-10, -1.076e-9, -4e-12], turned: { about: [-0.725, 0.202, 0.658], by: 146.7 } }
+          - { at: [8.84e-10, -4.38e-10, 2.86e-10], turned: { about: [-0.222, -0.169, 0.96], by: 74.2 } }
+          - { at: [1.009e-9, -2.17e-10, 6.46e-10], turned: { about: [-0.407, 0.913, 0.012], by: 50.5 } }
+          - { at: [-1.92e-10, -8.95e-10, 4.4e-10], turned: { about: [-0.665, 0.46, 0.588], by: 131.3 } }
+          - { at: [-3.28e-10, 2.94e-10, -7.46e-10], turned: { about: [0.521, 0.739, 0.426], by: 173.7 } }
+          - { at: [1.4e-10, 2.03e-10, -1.004e-9], turned: { about: [-0.3, 0.751, -0.589], by: 163.2 } }
+          - { at: [5.85e-10, -3.28e-10, 3.6e-10], turned: { about: [0.074, 0.644, 0.761], by: 57.5 } }
+          - { at: [1e-12, 3.68e-10, -6.07e-10], turned: { about: [0.815, 0.042, -0.577], by: 121.2 } }
+          - { at: [6.26e-10, 7.87e-10, -4.41e-10], turned: { about: [-0.511, -0.283, 0.812], by: 68.6 } }
+          - { at: [-6.21e-10, -3.6e-11, -5.05e-10], turned: { about: [0.827, 0.15, 0.542], by: 65.9 } }
+          - { at: [-1.39e-10, 2.3e-11, -5.29e-10], turned: { about: [0.151, 0.952, 0.268], by: 109.6 } }
+          - { at: [-4.96e-10, -8.46e-10, 5.93e-10], turned: { about: [-0.833, -0.038, -0.553], by: 169.2 } }
+          - { at: [5.84e-10, -1.4e-11, 9.13e-10], turned: { about: [0.448, 0.707, -0.547], by: 82.4 } }
+          - { at: [4.07e-10, -5.8e-11, 7.05e-10], turned: { about: [0.087, 0.171, -0.981], by: 124.6 } }
+          - { at: [3.82e-10, 1.013e-9, -4.84e-10], turned: { about: [0.779, 0.547, -0.307], by: 156.3 } }
+          - { at: [-7.04e-10, 2.28e-10, -6.63e-10], turned: { about: [0.035, 0.335, -0.941], by: 168 } }
+          - { at: [3.32e-10, -1.049e-9, -7e-12], turned: { about: [-0.012, -0.436, -0.9], by: 130.5 } }
+          - { at: [-3.69e-10, -6.6e-11, 8.04e-10], turned: { about: [0.29, -0.128, 0.948], by: 120.4 } }
+          - { at: [-2.51e-10, 6.33e-10, -4.05e-10], turned: { about: [0.797, -0.538, -0.274], by: 135.1 } }
+          - { at: [5.65e-10, 7.87e-10, -7.15e-10], turned: { about: [-0.141, 0.581, 0.802], by: 100.1 } }
+          - { at: [4.3e-10, 3.45e-10, -4.01e-10], turned: { about: [-0.497, -0.746, -0.443], by: 73.4 } }
+          - { at: [2.18e-10, 1.378e-9, -1.46e-10], turned: { about: [-0.451, 0.778, -0.437], by: 163.5 } }
+          - { at: [-6.48e-10, 4.24e-10, -7.7e-11], turned: { about: [0.772, -0.212, 0.6], by: 148.3 } }
+          - { at: [-2.85e-10, 5.25e-10, -1.59e-10], turned: { about: [-0.917, 0.134, 0.376], by: 140.3 } }
+          - { at: [5.28e-10, -3e-12, -1.064e-9], turned: { about: [0.559, 0.281, -0.78], by: 73.2 } }
+          - { at: [5.1e-10, 5.18e-10, 1.27e-10], turned: { about: [0.19, 0.883, 0.429], by: 179.4 } }
+          - { at: [5.63e-10, 6.66e-10, 1.113e-9], turned: { about: [0.93, 0.366, -0.008], by: 79.5 } }
+          - { at: [-1.233e-9, 3.88e-10, -5.7e-11], turned: { about: [-0.864, -0.488, -0.125], by: 139 } }
+          - { at: [2.29e-10, 1.103e-9, -2.49e-10], turned: { about: [0.46, 0.865, -0.203], by: 84.5 } }
+          - { at: [-3.46e-10, -3.18e-10, -7.65e-10], turned: { about: [0.732, -0.537, 0.42], by: 133.6 } }
+          - { at: [2e-11, -5.31e-10, -7.49e-10], turned: { about: [0.11, -0.122, 0.987], by: 104.7 } }
+          - { at: [5.85e-10, 3.82e-10, -9.24e-10], turned: { about: [0.267, 0.737, 0.621], by: 113 } }
+          - { at: [9.84e-10, 2.93e-10, -1.123e-9], turned: { about: [0.167, 0.82, -0.548], by: 171.4 } }
+          - { at: [-7.74e-10, -1.26e-10, 8.45e-10], turned: { about: [-0.658, 0.508, 0.557], by: 69.9 } }
+          - { at: [1.071e-9, -1.25e-10, -4.75e-10], turned: { about: [0.722, 0.092, 0.686], by: 169.5 } }
+          - { at: [3.3e-11, -1.72e-10, -7.13e-10], turned: { about: [0.48, -0.677, -0.558], by: 166.9 } }
+          - { at: [4.64e-10, -3.38e-10, -5.88e-10], turned: { about: [-0.117, -0.926, 0.36], by: 130.9 } }
+          - { at: [3.1e-10, 1.27e-10, -2.54e-10], turned: { about: [-0.965, 0.076, 0.25], by: 115.3 } }
+          - { at: [8.34e-10, 3.12e-10, -8.51e-10], turned: { about: [0.814, 0.524, -0.253], by: 111.4 } }
+          - { at: [-5.22e-10, -9.4e-11, -7.43e-10], turned: { about: [0.209, -0.133, 0.969], by: 150.8 } }
+          - { at: [-3.4e-11, 1.36e-10, -7.5e-10], turned: { about: [-0.112, 0.989, -0.096], by: 162.7 } }
+          - { at: [-2.15e-10, 1.2e-10, -9.59e-10], turned: { about: [-0.656, -0.557, 0.51], by: 177.3 } }
+          - { at: [-2.14e-10, 3.38e-10, -4.02e-10], turned: { about: [0.469, 0.014, -0.883], by: 149.3 } }
+          - { at: [2.42e-10, 4.85e-10, -5.51e-10], turned: { about: [0.974, 0.097, -0.205], by: 143.2 } }
+          - { at: [4.21e-10, 9.9e-11, -5.59e-10], turned: { about: [-0.606, 0.254, -0.754], by: 80.9 } }
+          - { at: [-7.07e-10, -2.92e-10, -4.79e-10], turned: { about: [-0.076, -0.996, 0.039], by: 80.7 } }
+          - { at: [-4.38e-10, 2.15e-10, -5.15e-10], turned: { about: [0.665, 0.744, -0.061], by: 112.3 } }
+          - { at: [-2.27e-10, -2.88e-10, 8.59e-10], turned: { about: [0.039, 0.997, 0.07], by: 60.1 } }
+          - { at: [3.28e-10, -3.04e-10, 8.2e-10], turned: { about: [0.492, 0.788, -0.37], by: 110.1 } }
+          - { at: [4.18e-10, 6.67e-10, -2.59e-10], turned: { about: [-0.451, 0.356, 0.819], by: 156.8 } }
+          - { at: [7.1e-11, 1.283e-9, -3.96e-10], turned: { about: [0.01, -0.192, 0.981], by: 151.9 } }
+          - { at: [3.9e-11, -6.66e-10, 3.81e-10], turned: { about: [-0.923, -0.025, 0.384], by: 60.6 } }
+          - { at: [-3.79e-10, -4.7e-11, -1.2e-10], turned: { about: [-0.372, -0.544, 0.752], by: 139.5 } }
+          - { at: [-4.5e-10, 8.21e-10, -5.17e-10], turned: { about: [-0.773, 0.502, 0.389], by: 147.2 } }
+          - { at: [2.39e-10, 7.56e-10, -4.44e-10], turned: { about: [0.82, -0.058, -0.569], by: 105 } }
+          - { at: [4.06e-10, 4.25e-10, -1.49e-10], turned: { about: [-0.906, -0.114, 0.409], by: 113.2 } }
+          - { at: [3.71e-10, 7.21e-10, 2.9e-11], turned: { about: [0.199, -0.432, -0.88], by: 164.5 } }
+          - { at: [-1.89e-10, -6.76e-10, -8.9e-10], turned: { about: [0, 0.028, 1], by: 37.4 } }
+          - { at: [-4.6e-10, -3.23e-10, -3.2e-11], turned: { about: [0.621, -0.04, 0.783], by: 136.7 } }
+          - { at: [-5.25e-10, 6.59e-10, -1.26e-10], turned: { about: [0.582, -0.548, -0.601], by: 106.3 } }
+          - { at: [3.98e-10, -9e-12, -8.26e-10], turned: { about: [0.533, -0.388, 0.752], by: 79.3 } }
+          - { at: [-5e-11, 5.57e-10, -1.2e-11], turned: { about: [-0.202, -0.857, 0.474], by: 178.5 } }
+          - { at: [1.79e-10, 1.035e-9, 7e-12], turned: { about: [0.179, 0.311, -0.933], by: 126.3 } }
+          - { at: [-9.37e-10, 3.57e-10, -8.7e-11], turned: { about: [-0.298, 0.718, 0.629], by: 34.4 } }
+          - { at: [2.9e-10, 1.124e-9, 2.26e-10], turned: { about: [-0.578, 0.419, -0.7], by: 120 } }
+          - { at: [-4.58e-10, 7.62e-10, 1.8e-10], turned: { about: [0.401, 0.805, -0.437], by: 137.8 } }
+          - { at: [6.04e-10, -1.11e-10, -4.39e-10], turned: { about: [0.932, 0.024, 0.363], by: 121.1 } }
+          - { at: [8.1e-11, 7.61e-10, 7.9e-11], turned: { about: [0.513, 0.086, -0.854], by: 123.7 } }
+          - { at: [-7.9e-11, 7.64e-10, 3.19e-10], turned: { about: [-0.468, 0.398, 0.789], by: 147.8 } }
+          - { at: [-3.54e-10, -8.43e-10, -6.76e-10], turned: { about: [0.327, 0.511, -0.795], by: 157.6 } }
+          - { at: [9.2e-11, -6.3e-11, -1.065e-9], turned: { about: [0.277, -0.926, 0.257], by: 173.2 } }
+          - { at: [-4.82e-10, -4.86e-10, -3.82e-10], turned: { about: [-0.957, -0.201, -0.211], by: 117.6 } }
+          - { at: [2.9e-11, -7.9e-11, -3.45e-10], turned: { about: [0.025, -0.246, -0.969], by: 113.4 } }
+          - { at: [3.3e-10, 3.02e-10, -7.69e-10], turned: { about: [-0.543, 0.527, -0.654], by: 171.6 } }
+          - { at: [8.36e-10, -2.19e-10, -3.7e-10], turned: { about: [-0.501, 0.525, -0.688], by: 149.2 } }
+          - { at: [5.17e-10, 9.49e-10, -1.83e-10], turned: { about: [-0.62, 0.635, 0.46], by: 97.2 } }
+          - { at: [-1.7e-10, -1.71e-10, -9.12e-10], turned: { about: [0.807, 0.28, -0.52], by: 117.8 } }
+          - { at: [-3.46e-10, -5.76e-10, -6.25e-10], turned: { about: [0.645, -0.049, -0.763], by: 95.3 } }
+          - { at: [8.97e-10, 5.8e-11, -1.96e-10], turned: { about: [-0.529, -0.742, -0.411], by: 155.1 } }
+          - { at: [7.84e-10, 8.2e-11, -7.31e-10], turned: { about: [-0.036, 0.835, -0.548], by: 102.6 } }
+          - { at: [8.91e-10, 1.65e-10, -4.71e-10], turned: { about: [-0.88, -0.176, 0.442], by: 121.2 } }
+          - { at: [-7.16e-10, -4.24e-10, 9.7e-11], turned: { about: [-0.052, 0.78, 0.623], by: 64.1 } }
+          - { at: [-6.43e-10, -5.94e-10, -7.68e-10], turned: { about: [-0.127, -0.992, 0.006], by: 120.4 } }
+          - { at: [-2.58e-10, -3.09e-10, -3.6e-10], turned: { about: [-0.203, 0.432, 0.879], by: 126.9 } }
+          - { at: [3.1e-11, 2.02e-10, -1.94e-10], turned: { about: [-0.448, -0.327, 0.832], by: 167 } }
+          - { at: [-4.38e-10, -9.22e-10, -2.2e-10], turned: { about: [0.474, -0.452, -0.756], by: 161.2 } }
+          - { at: [7.1e-10, 3.97e-10, -4.44e-10], turned: { about: [0.193, -0.949, 0.251], by: 28.2 } }
+          - { at: [-2.56e-10, -7.75e-10, 7.06e-10], turned: { about: [-0.297, 0.373, -0.879], by: 51.7 } }
+          - { at: [-9.79e-10, 7.9e-11, -1.12e-10], turned: { about: [0.005, -0.336, -0.942], by: 98.8 } }
+          - { at: [-6.12e-10, 3.41e-10, -3.36e-10], turned: { about: [0.547, 0.803, 0.237], by: 169.4 } }
+          - { at: [-2.54e-10, 1.85e-10, -1.51e-10], turned: { about: [-0.045, -0.4, 0.915], by: 84.6 } }
+          - { at: [-3.14e-10, 5.54e-10, 5.43e-10], turned: { about: [-0.735, 0.258, -0.627], by: 61.3 } }
+          - { at: [-2.63e-10, 1.072e-9, -6.8e-11], turned: { about: [0.642, 0.608, -0.467], by: 81.7 } }
+    moves: { stray: 2.2e-11, rock: { by: 14 } }
+    in the way: makes way
+  - name: the one in the middle
+    made of:
+      - { ball: { radius: 1.15e-10 }, wash: "#0f4a78", rough: 0.95, glow: 0.5, look: downy }
+      - {
+          ball: { at: [7.573e-11, 0, 5.864e-11], radius: 7.2e-11 },
+          wash: "#9fc4cf",
+          rough: 0.95,
+          glow: 0.2,
+          look: downy,
+        }
+      - {
+          ball: { at: [-7.573e-11, 0, 5.864e-11], radius: 7.2e-11 },
+          wash: "#9fc4cf",
+          rough: 0.95,
+          glow: 0.2,
+          look: downy,
+        }
+    copies:
+      - lattice:
+          steps:
+            [
+              [1.567e-9, 9.978e-10, 1.587e-10],
+              [-9.301e-10, 1.31e-9, 9.457e-10],
+              [3.946e-10, -8.739e-10, 1.599e-9],
+            ]
+          within: 2.5e-9
+    in the way: makes way
+words:
+  - { names: [{ name: "Oxygen", language: en }], at: [0, 0, -1.15e-10], widest: 1.3e-9, narrowest: 3.5e-10 }
+  - {
+      names: [{ name: "Hydrogen", language: en }],
+      at: [7.573e-11, 0, 1.306e-10],
+      widest: 1.3e-9,
+      narrowest: 3.5e-10,
+    }
+evidence:
+  - { source: block:matter/source/water-density, sure: measured, facts: [pieces] }
+  - { source: block:matter/source/oxygens-in-water, sure: measured, facts: [pieces] }
+  - { source: block:matter/source/neighbours-in-water, sure: measured, facts: [pieces] }
+  - { source: block:matter/source/shape-of-water, sure: measured, facts: [pieces] }
+  - { source: block:matter/source/tip4p-2005, sure: worked out, facts: [pieces] }
+  - { source: block:matter/source/bonds-of-water-break, sure: measured, facts: [one beat] }
+  - { source: block:matter/source/tip4p-2005, sure: example }
+---
+# One molecule of water. An atom has no skin. Each dot is a place where an electron may be found, and there are more
+# of them where it is found more often: 6,000 dots for each of the ten electrons.
+# The two bright points are the nuclei of the hydrogens. They lie 0.958 Å from the middle of the oxygen, 104.5 degrees
+# apart, and are drawn far too large, or nobody would see them.
+# The clouds follow a calculation of the ten electrons that was made for this specimen (Hartree-Fock, in the basis cc-
+# pVTZ). Nine simple clouds were fitted to it, and miss 4 % of it on average. As electrons, with the most likely
+# distance of each cloud: 2.02 (0.07 Å), 1.73 (0.40), 1.85 (0.47), 0.97 (0.62) and 1.62 (0.72) round the oxygen, 0.42
+# (0.30) on its far side, 0.71 (0.34) where the atoms share them, and 0.27 (0.38) and 0.42 (0.45) round the two
+# hydrogens.
+specimen: block:matter/water/molecule
+names: [{ name: "One molecule of water", language: en }]
+reach: 3e-10
+next: { specimen: block:matter/shared/core }
+medium: { dark: "#010409", light: "#0a1a2c", sight: 3.5e-10 }
+pieces:
+  - name: the two innermost electrons
+    made of:
+      - {
+          dots: { count: 12120, shell: { radius: 6.9e-12, number: 1 }, pixels: 1.2, seed: 21 },
+          wash: "#a8caff",
+          glow: 0.36,
+        }
+  - name: the electrons round the oxygen
+    made of:
+      - {
+          dots: { count: 10380, shell: { radius: 4e-11, number: 2 }, pixels: 1.2, seed: 22 },
+          wash: "#3f86ea",
+          glow: 0.36,
+        }
+      - {
+          dots: { count: 11100, shell: { radius: 4.7e-11, number: 2 }, pixels: 1.2, seed: 23 },
+          wash: "#3a7de0",
+          glow: 0.36,
+        }
+      - {
+          dots: { count: 5820, shell: { radius: 6.2e-11, number: 2 }, pixels: 1.2, seed: 24 },
+          wash: "#3674d6",
+          glow: 0.36,
+        }
+      - {
+          dots: { count: 9720, shell: { radius: 7.2e-11, number: 2 }, pixels: 1.2, seed: 25 },
+          wash: "#336ccc",
+          glow: 0.36,
+        }
+  - name: the electrons on the far side
+    made of:
+      - {
+          dots:
+            {
+              count: 1250,
+              at: [0, 2.516e-11, -1.634e-11],
+              shell: { radius: 3e-11, number: 1 },
+              pixels: 1.2,
+              seed: 26,
+            },
+          wash: "#5a8cf0",
+          glow: 0.36,
+        }
+    copies:
+      - ring: { count: 2 }
+  - name: the electrons that both share
+    made of:
+      - {
+          dots:
+            {
+              count: 2120,
+              at: [6.167e-11, 0, 4.775e-11],
+              shell: { radius: 3.4e-11, number: 1 },
+              pixels: 1.2,
+              seed: 27,
+            },
+          wash: "#7fc6ee",
+          glow: 0.414,
+        }
+      - {
+          dots:
+            {
+              count: 800,
+              at: [7.573e-11, 0, 5.864e-11],
+              shell: { radius: 3.8e-11, number: 1 },
+              pixels: 1.2,
+              seed: 28,
+            },
+          wash: "#c4e2ee",
+          glow: 0.414,
+        }
+      - {
+          dots:
+            {
+              count: 1260,
+              at: [7.573e-11, 0, 5.864e-11],
+              shell: { radius: 4.5e-11, number: 1 },
+              pixels: 1.2,
+              seed: 29,
+            },
+          wash: "#d2e6ec",
+          glow: 0.414,
+        }
+    copies:
+      - ring: { count: 2 }
+  - name: a haze where they are most
+    made of:
+      - {
+          dots: { count: 420, shell: { radius: 4.8e-11, number: 3 }, pixels: 46, seed: 34 },
+          wash: "#2c66c8",
+          glow: 0.016,
+        }
+  - name: a thinner haze round each hydrogen
+    made of:
+      - {
+          dots:
+            {
+              count: 110,
+              at: [7.573e-11, 0, 5.864e-11],
+              shell: { radius: 3.6e-11, number: 2 },
+              pixels: 46,
+              seed: 35,
+            },
+          wash: "#5c9ac8",
+          glow: 0.012,
+        }
+    copies:
+      - ring: { count: 2 }
+  - name: the nuclei of the two hydrogens
+    made of:
+      - {
+          dots: { count: 24, at: [7.573e-11, 0, 5.864e-11], within: 1e-15, pixels: 5, seed: 30 },
+          wash: "#fff0d6",
+          glow: 0.13,
+        }
+      - {
+          dots: { count: 24, at: [7.573e-11, 0, 5.864e-11], within: 1e-15, pixels: 36, seed: 31 },
+          wash: "#cfe0ff",
+          glow: 0.012,
+        }
+    copies:
+      - ring: { count: 2 }
+  - name: the light at the core of the oxygen
+    made of:
+      - { dots: { count: 30, within: 1e-15, pixels: 9, seed: 32 }, wash: "#e8f0ff", glow: 0.05 }
+      - { dots: { count: 30, within: 1e-15, pixels: 90, seed: 33 }, wash: "#6fa4ff", glow: 4e-3 }
+words:
+  - { names: [{ name: "Oxygen", language: en }], at: [0, 0, -7.5e-11], widest: 6e-10, narrowest: 9e-11 }
+  - {
+      names: [{ name: "Hydrogen", language: en }],
+      at: [8.773e-11, 0, 6.864e-11],
+      widest: 6e-10,
+      narrowest: 9e-11,
+    }
+  - {
+      names: [{ name: "Hydrogen", language: en }],
+      at: [-8.773e-11, 0, 6.864e-11],
+      widest: 6e-10,
+      narrowest: 9e-11,
+    }
+evidence:
+  - { source: block:matter/source/shape-of-water, sure: measured, facts: [pieces] }
+  - { source: block:matter/source/pyscf, sure: worked out, facts: [pieces] }
+  - { source: block:matter/source/shells-of-atoms, sure: worked out, facts: [pieces] }
+  - { source: block:matter/source/pyscf, sure: example }
+---
+source: block:matter/source/water-density
+title: "Recommended table for the density of water between 0 °C and 40 °C based on recent experimental reports"
+by: "M. Tanaka, G. Girard, R. Davis, A. Peuto and N. Bignell"
+link: https://doi.org/10.1088/0026-1394/38/4/3
+licence: "None stated. Facts only"
+credit: "Tanaka and others 2001, Metrologia 38, 301"
+---
+source: block:matter/source/oxygens-in-water
+title: "Benchmark oxygen-oxygen pair-distribution function of ambient water from x-ray diffraction measurements with a wide Q-range"
+by: "L. B. Skinner and others"
+link: https://doi.org/10.1063/1.4790861
+licence: "None stated. Facts only"
+credit: "Skinner and others 2013, Journal of Chemical Physics 138, 074506"
+---
+source: block:matter/source/neighbours-in-water
+title: "The structure of water around the compressibility minimum"
+by: "L. B. Skinner, C. J. Benmore, J. C. Neuefeind and J. B. Parise"
+link: https://doi.org/10.1063/1.4902412
+licence: "None stated. Facts only"
+credit: "Skinner and others 2014, Journal of Chemical Physics 141"
+---
+source: block:matter/source/shape-of-water
+title: "On equilibrium structures of the water molecule"
+by: "A. G. Császár and others"
+link: https://doi.org/10.1063/1.1924506
+licence: "© American Institute of Physics. Facts only"
+credit: "Császár and others 2005, Journal of Chemical Physics 122, 214305"
+---
+source: block:matter/source/tip4p-2005
+title: "A general purpose model for the condensed phases of water: TIP4P/2005"
+by: "J. L. F. Abascal and C. Vega"
+link: https://doi.org/10.1063/1.2121687
+licence: "CC BY-NC-ND 4.0 for the copy at the Universidad Complutense. Only the numbers of the model are used"
+credit: "Abascal and Vega 2005, Journal of Chemical Physics 123, 234505"
+---
+source: block:matter/source/bonds-of-water-break
+title: "Watching Hydrogen Bonds Break: A Transient Absorption Study of Water"
+by: "T. Steinel, J. B. Asbury, J. Zheng and M. D. Fayer"
+link: https://doi.org/10.1021/jp046711r
+licence: "None stated. Facts only"
+credit: "Steinel and others 2004, Journal of Physical Chemistry A 108, 10957"
+---
+source: block:matter/source/pyscf
+title: "Recent developments in the PySCF program package"
+by: "Q. Sun and others"
+link: https://arxiv.org/abs/2002.12531
+licence: "None stated. The program is free to use, and only numbers that it worked out are here"
+credit: "Sun and others 2020, Journal of Chemical Physics 153, 024109"
+---
+source: block:matter/source/shells-of-atoms
+title: "Atomic Screening Constants from SCF Functions"
+by: "E. Clementi and D. L. Raimondi"
+link: https://doi.org/10.1063/1.1733573
+licence: "None stated. Facts only, read in the Elements Handbook of Knowledge Door"
+credit: "Clementi and Raimondi 1963, Journal of Chemical Physics 38, 2686"

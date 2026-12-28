@@ -38,6 +38,8 @@ export interface Surface {
   readonly glow: number;
   /** A pattern from the kit, such as the one of glass that is full of small cracks. */
   readonly look?: string;
+  /** How wide the pattern is before it begins again, in metres. Without this it goes by the specimen. */
+  readonly wide?: number;
 }
 
 /** The numbers of a surface that a recipe may leave out. */
@@ -54,6 +56,7 @@ export const surface = {
   clear: optional(most, PLAIN.clear),
   glow: optional(light, PLAIN.glow),
   look: optional(name),
+  wide: optional(metres),
 } as const;
 
 /** How long something is along each axis, in words that say of what. */

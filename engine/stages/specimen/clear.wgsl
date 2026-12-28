@@ -3,6 +3,10 @@
 @group(3) @binding(0) var depths: texture_depth_2d;
 @group(3) @binding(1) var shades: texture_depth_2d;
 
+// What is clear begins to thin out where it comes so near to the eye, and is gone where the eye would enter it. So nothing
+// is cut off with a hard edge.
+const THINS = 0.45;
+
 // A skin seen from straight above lets most light through. Toward its rim the eye looks along it, and it closes.
 @fragment
 fn clear(form: Put) -> @location(0) vec4f {
@@ -15,9 +19,7 @@ fn clear(form: Put) -> @location(0) vec4f {
   if (hit.met.enters > solid) { discard; }
   let stuff = stuffs[form.what.y];
   let place = sight.start + hit.met.enters * sight.way;
-  let in_sample = into_sample(place - along_ways(sample.at)) / sample.reach;
-  let in_piece = turned_back(form.turn, in_sample - form.home.xyz) / form.home.w;
-  let look = looked(stuff, in_piece, form.what.w, 1, sample.each, picture.pixel / (sample.reach * form.home.w), turned_back(form.turn, into_sample(hit.met.facing)), turned_back(form.turn, into_sample(vec3f(-picture.perspective * form.point, 1))), false);
+  let look = looked(speck_at(form, place, hit.met.facing));
   let facing = normalize(picture_way(turned(form.turn, look.facing)));
   let eye = normalize(vec3f(-picture.perspective * form.point, 1));
   let straight = saturate(dot(facing, eye));
@@ -34,8 +36,10 @@ fn clear(form: Put) -> @location(0) vec4f {
   let a = rough * rough;
   let nh = saturate(dot(facing, halfway));
   let spread = nh * nh * (a * a - 1) + 1;
-  colour += LAMP * min(a * a / (PI * spread * spread), 60.0) * 0.012 * saturate(dot(facing, lamp) * 4);
-  let edge = 0.03 + 0.75 * pow(1 - straight, 4.0);
+  // What is hardly there at all, as mist, throws next to nothing back.
+  let mirrors = saturate(10 * (1 - stuff.clear));
+  colour += LAMP * min(a * a / (PI * spread * spread), 60.0) * 0.012 * saturate(dot(facing, lamp) * 4) * mirrors;
+  let edge = (0.03 + 0.75 * pow(1 - straight, 4.0)) * mirrors;
   colour += from_way(sample, reflect(-eye, facing), rough) * edge * 0.6;
   colour += look.wash * look.glow * 3 * (1 - through);
 
@@ -45,5 +49,6 @@ fn clear(form: Put) -> @location(0) vec4f {
     colour *= lost;
     closes *= lost;
   }
-  return vec4f(colour, closes);
+  let thinned = select(1 - smoothstep(THINS, TOO_NEAR, place.z), 1.0, piece.way == IS_CUT);
+  return vec4f(colour, closes) * form.line.x * form.line.y * thinned;
 }

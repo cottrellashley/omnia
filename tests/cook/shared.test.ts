@@ -68,7 +68,7 @@ describe('the folders that a world shares', () => {
       {
         path,
         line,
-        said: 'The folder "content/empty" holds no recipes. They lie in files that end in ".yaml".',
+        said: 'The folder "content/empty" holds no recipes. They lie in files that end in ".yaml" or ".json".',
       },
       {
         path,

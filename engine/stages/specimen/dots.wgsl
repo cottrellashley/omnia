@@ -28,6 +28,8 @@ struct Dot {
   @location(2) point: vec2f,
 }
 
+// The lens spreads a dot that lies before or behind the middle. This is its radius in widths, as in `shown.wgsl`.
+const LENS = 0.011;
 // How often in one beat a dot goes out and comes back somewhere else.
 const TIMES = 3u;
 
@@ -62,11 +64,13 @@ fn put_dot(@builtin(vertex_index) corner: u32, @builtin(instance_index) nth: u32
   if (near < 0.12) { return dot_out; }
   let middle = to_eye.xy / near;
   // Nearer dots are a little larger, and those of the far side a little dimmer.
-  let size = dots.size * picture.mark * clamp(1 / near, 0.6, 1.8);
+  let own_size = dots.size * picture.mark * clamp(1 / near, 0.6, 1.8);
+  let spread = min(0.5 * LENS * abs(picture.perspective * to_eye.z) / max(near, 0.1), LENS);
+  let size = sqrt(own_size * own_size + spread * spread);
   let point = middle + (vec2f(vec2u(corner & 1, corner >> 1)) * 2 - 1) * max(size, 1.2 * picture.pixel) * 1.5;
   let small = min(1.0, size / (1.2 * picture.pixel));
   var strong = sin(gone * TURN / 2);
-  strong = strong * strong * small * small / near;
+  strong = strong * strong * small * small / near * own_size * own_size / (size * size);
   if (sample.sight > 0) { strong *= exp2(-max(0.0, -to_eye.z) / sample.sight); }
   dot_out.corner = vec4f(point / picture.half, nearness(to_eye.z), 1);
   dot_out.out = (vec2f(vec2u(corner & 1, corner >> 1)) * 2 - 1) * 1.5;

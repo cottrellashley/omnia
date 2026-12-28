@@ -1,11 +1,11 @@
 import type { PageName, SpecimenHeader } from '../../../contract/pages.ts';
 import type { DotsOnPage } from '../../../contract/specimen-page.ts';
 import { BYTES_A_ROW, MOST_ROWS, type OpenSpecimen } from '../../../contract/specimen-page.ts';
-import looksCode from '../../../kit/looks/matter.wgsl?raw';
+import { piecesOfMatter } from '../../../kit/looks/matter/matter.ts';
 import type { Chip } from '../../gpu/chip.ts';
 import type { DrawPass, Pass } from '../../gpu/passes.ts';
 import { type BufferPool, makeBufferPool, makeInnerPicture } from '../../gpu/pools.ts';
-import { buildShader } from '../../gpu/shaders.ts';
+import { buildShader, type ShaderPiece } from '../../gpu/shaders.ts';
 import type { SampleSeen, SamplesSeen } from '../../plan/samples.ts';
 import clearCode from './clear.wgsl?raw';
 import darkCode from './dark.wgsl?raw';
@@ -39,6 +39,16 @@ import shownCode from './shown.wgsl?raw';
  * from its own side, for the shadows. Then light falls on all of it at once. What is clear and what glows is laid over
  * that, and the last steps are those of a camera.
  */
+
+/** A file of this stage. */
+function own(name: string, code: string): ShaderPiece {
+  return { file: `engine/stages/specimen/${name}.wgsl`, code };
+}
+
+const EYE = own('eye', eyeCode);
+const FORMS = own('forms', formsCode);
+const LAMP = own('lamp', lampCode);
+const EVERYWHERE = own('everywhere', everywhereCode);
 
 /** How many specimens are held: the two that a picture can show, and the next one on the way in or out. */
 export const HELD = 4;
@@ -113,22 +123,24 @@ export async function buildSpecimenStage(
   const darkRough = inner('the dark, uneven', 'rgba16float', 2);
   const dark = inner('the dark', 'rgba16float', 2);
   const light = inner('light', 'rgba16float');
+  const glows = inner('dots that glow', 'rgba16float');
   const soft = inner('what is soft', 'rgba16float', 2);
   const brightRough = inner('what is bright', 'rgba16float', 4);
   const brightAcross = inner('what is bright, spread across', 'rgba16float', 4);
   const bright = inner('what is bright, spread', 'rgba16float', 4);
   const flat = inner('the picture before its edges are smooth', 'rgba8unorm');
 
-  const shaderOf = (name: string, ...parts: readonly string[]) => {
-    return buildShader(chip, `engine/stages/specimen/${name}.wgsl`, [eyeCode, ...parts].join('\n'));
+  const shaderOf = ({ file, code }: ShaderPiece, ...parts: readonly ShaderPiece[]) => {
+    return buildShader(chip, file, code, EYE, ...parts);
   };
+  const matter = piecesOfMatter();
   const [formShader, clearShader, darkShader, lightShader, dotShader, shownShader] = await Promise.all([
-    shaderOf('forms', formsCode, looksCode),
-    shaderOf('clear', formsCode, looksCode, lampCode, clearCode),
-    shaderOf('dark', everywhereCode, darkCode),
-    shaderOf('light', everywhereCode, lampCode, lightCode),
-    shaderOf('dots', dotsCode),
-    shaderOf('shown', everywhereCode, shownCode),
+    shaderOf(FORMS, ...matter),
+    shaderOf(own('clear', clearCode), FORMS, LAMP, ...matter),
+    shaderOf(own('dark', darkCode), EVERYWHERE),
+    shaderOf(own('light', lightCode), EVERYWHERE, LAMP),
+    shaderOf(own('dots', dotsCode)),
+    shaderOf(own('shown', shownCode), EVERYWHERE),
   ]);
 
   const { VERTEX, FRAGMENT } = GPUShaderStage;
@@ -143,7 +155,7 @@ export async function buildSpecimenStage(
   const sampleLayout = layout([
     { visibility: anywhere, buffer: uniform },
     { visibility: anywhere, buffer: { type: 'read-only-storage' } },
-    { visibility: FRAGMENT, buffer: uniform },
+    { visibility: anywhere, buffer: uniform },
     { visibility: FRAGMENT, buffer: uniform },
   ]);
   const chosen = { type: 'uniform', hasDynamicOffset: true } as const;
@@ -206,7 +218,7 @@ export async function buildSpecimenStage(
     device.createRenderPipelineAsync({
       label: 'specimen: clear',
       layout: layoutOf(pictureLayout, sampleLayout, pieceLayout, behindLayout),
-      vertex: { module: clearShader, entryPoint: 'put' },
+      vertex: { module: clearShader, entryPoint: 'put', constants: { draws_clear: 1 } },
       fragment: {
         module: clearShader,
         entryPoint: 'clear',
@@ -376,7 +388,7 @@ export async function buildSpecimenStage(
     {
       name: 'specimen: dots',
       onto: () => ({
-        colorAttachments: [{ view: light, loadOp: 'load', storeOp: 'store' }],
+        colorAttachments: [{ view: glows, loadOp: 'clear', storeOp: 'store' }],
         depthStencilAttachment: { view: depths, depthReadOnly: true },
       }),
       draw(pass) {
@@ -395,7 +407,7 @@ export async function buildSpecimenStage(
     step(
       'specimen: brightest',
       brightPipeline,
-      groupsOf(brightPipeline, {}, { 0: light, 2: between }),
+      groupsOf(brightPipeline, {}, { 0: light, 2: between, 6: glows }),
       brightRough,
     ),
     step(
@@ -413,13 +425,13 @@ export async function buildSpecimenStage(
     step(
       'specimen: shown',
       shownPipeline,
-      groupsOf(shownPipeline, picture, { 0: light, 2: between, 3: soft, 4: bright }),
+      groupsOf(shownPipeline, picture, { 0: light, 1: depths, 2: between, 3: soft, 4: bright, 6: glows }),
       flat,
     ),
     step(
       'specimen: smooth edges',
       edgesPipeline,
-      groupsOf(edgesPipeline, picture, { 2: between, 5: flat }),
+      groupsOf(edgesPipeline, picture, { 2: between, 5: flat, 6: glows }),
       'screen',
     ),
   ];
