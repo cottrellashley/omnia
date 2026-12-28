@@ -213,7 +213,7 @@ function whenAt(share: number): number {
  * How wide the view is that a flight comes to. A ball is seen from so many radii off its middle. What is no ball fills most
  * of the picture. Of something nobody knows the size of, it shows a hundredth of the way to what that lies in.
  */
-function widthOfArrival(way: Way, date: ExactDate): number {
+export function widthOfArrival(way: Way, date: ExactDate): number {
   const thing = lastOf(way);
   const ball = isOnGround(way) ? undefined : ballAt(thing, date);
   if (ball) {

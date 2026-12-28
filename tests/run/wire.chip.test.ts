@@ -85,10 +85,7 @@ describe.each(WORLDS)('tiny world %s', { timeout: 3 * PATIENCE_AT_FIRST }, (name
     return accepted as View;
   }
 
-  /**
-   * Turns the wheel over the first view, and waits until the picture has followed the whole of that. The page spreads it
-   * over several pictures, and on a slow machine it may come to rest between two of them.
-   */
+  /** Turns the wheel over the first view, and waits until the picture has glided the whole of that way. */
   async function wheeled(page: Page, pixels: number): Promise<View> {
     await page.mouse.move(500, 300);
     await page.mouse.wheel(0, pixels);
@@ -104,6 +101,8 @@ describe.each(WORLDS)('tiny world %s', { timeout: 3 * PATIENCE_AT_FIRST }, (name
   }
 
   async function enter(page: Page, id: string, words: string): Promise<void> {
+    // The fields are among the details, which are folded until somebody opens them.
+    if (!(await page.isVisible(`#${id}`))) await page.click('#panel > summary');
     await page.fill(`#${id}`, words);
     await page.press(`#${id}`, 'Enter');
   }
@@ -120,9 +119,13 @@ describe.each(WORLDS)('tiny world %s', { timeout: 3 * PATIENCE_AT_FIRST }, (name
     await page.mouse.down();
     await page.mouse.move(560, 270);
     await page.mouse.up();
-    // A final small wheel step can still change the width. Only the drag turns the ground here.
     const turned = await settled(page, ({ angles }) => angles.ground?.[0] !== closer.angles.ground?.[0]);
-    expectSame(turned, draggedBy(world, closer, [0.1, 0.05], PICTURE));
+    // It glides there by some turns, which come to nearly the same as a single one. How many, the machine decides.
+    const wanted = draggedBy(world, closer, [0.1, 0.05], PICTURE);
+    for (const at of [0, 1] as const) {
+      const [from = 0, to = 0, is = 0] = [closer, wanted, turned].map(({ angles }) => angles.ground?.[at]);
+      expect(Math.abs(is - to), `from ${from} to ${to}`).toBeLessThan(0.1 * Math.abs(to - from));
+    }
 
     // A thing that is there at the date, so that nothing stands in for it.
     const other = firstView.chosen === `block:${name}/sun` ? `block:${name}/home` : `block:${name}/sun`;
