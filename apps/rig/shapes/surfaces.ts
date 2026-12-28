@@ -1,16 +1,10 @@
 import type { Chip } from '../../../engine/gpu/chip.ts';
 import type { DrawPass } from '../../../engine/gpu/passes.ts';
-import {
-  type BufferPool,
-  makeBufferPool,
-  makeInnerPicture,
-  makeTexturePool,
-} from '../../../engine/gpu/pools.ts';
+import { type BufferPool, makeBufferPool, makeInnerPicture } from '../../../engine/gpu/pools.ts';
 import { buildShader } from '../../../engine/gpu/shaders.ts';
 import copiesCode from './copies.wgsl?raw';
 import eyeCode from './eye.wgsl?raw';
-import groundCode from './ground.wgsl?raw';
-import { heightAt, pictureOfHeights } from './heights.ts';
+import { heightAt } from './heights.ts';
 
 /*
  * Plain shapes that stand for no thing in any world: a field of ground with domes on it. A pass of the engine that
@@ -19,8 +13,6 @@ import { heightAt, pictureOfHeights } from './heights.ts';
 
 /** The field is a square of so many tiles, each so long, with hills so high. Lengths are in metres. */
 export const FIELD = { tilesAcross: 11, side: 128, tallest: 45 } as const;
-/** The picture of heights that each tile brings, in pixels along its side. */
-const TILE_PIXELS = 256;
 /** The radius of the smallest dome and of the largest, in metres. The widest picture shows them 6 to 14 pixels wide. */
 const [SMALLEST, LARGEST] = [4, 10];
 /** The triangles of one dome, and the corners they share. */
@@ -82,77 +74,13 @@ export function makeInner(chip: Chip, size: { readonly width: number; readonly h
 }
 
 /** How the pipelines of all surfaces draw into the inner picture. */
-const INTO_INNER = {
+export const INTO_INNER = {
   targets: [{ format: 'rgba8unorm' }, { format: 'r32uint' }],
   depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'less' },
 } as const satisfies { targets: GPUColorTargetState[]; depthStencil: GPUDepthStencilState };
 
 /** Something that is drawn inside a pass with other things. */
 export type Shape = (pass: GPURenderPassEncoder) => void;
-
-export interface Ground {
-  readonly shape: Shape;
-  /** Sends the heights of so many tiles again, as when tiles arrive. The ground stays as it is. */
-  send(tiles: number): void;
-}
-
-/** So many tiles of ground, each a grid of small squares raised by its own picture of heights. */
-export async function buildGround(
-  chip: Chip,
-  eyes: Eyes,
-  { tiles, squares }: { readonly tiles: number; readonly squares: number },
-): Promise<Ground> {
-  const { device } = chip;
-  const heights = makeTexturePool(chip, 'heights', {
-    slots: tiles,
-    width: TILE_PIXELS,
-    height: TILE_PIXELS,
-    format: 'r8unorm',
-  });
-  const picture = pictureOfHeights(TILE_PIXELS);
-  for (let slot = 0; slot < tiles; slot += 1) heights.write(slot, picture);
-
-  const row = squares + 1;
-  const corners = new Uint16Array(6 * squares * squares);
-  for (let square = 0; square < squares * squares; square += 1) {
-    const first = Math.floor(square / squares) * row + (square % squares);
-    corners.set([first, first + 1, first + row, first + row, first + 1, first + row + 1], 6 * square);
-  }
-  const indices = makeIndices(chip, 'corners of a tile', corners);
-  const code = await buildShader(chip, 'apps/rig/shapes/ground.wgsl', groundCode + eyeCode);
-  const constants = {
-    TILES_ACROSS: FIELD.tilesAcross,
-    SQUARES: squares,
-    SIDE: FIELD.side,
-    TALLEST: FIELD.tallest,
-  };
-  const pipeline = await device.createRenderPipelineAsync({
-    label: 'ground',
-    layout: 'auto',
-    vertex: { module: code, constants },
-    fragment: { module: code, constants, targets: INTO_INNER.targets },
-    depthStencil: INTO_INNER.depthStencil,
-  });
-  const reads = device.createBindGroup({
-    layout: pipeline.getBindGroupLayout(0),
-    entries: [
-      { binding: 0, resource: eyes.pool.at(0) },
-      { binding: 1, resource: heights.texture.createView({ dimension: '2d-array' }) },
-    ],
-  });
-  let sent = 0;
-  return {
-    send(count) {
-      for (const end = sent + count; sent < end; sent += 1) heights.write(sent % tiles, picture);
-    },
-    shape(pass) {
-      pass.setPipeline(pipeline);
-      pass.setBindGroup(0, reads);
-      pass.setIndexBuffer(indices, 'uint16');
-      pass.drawIndexed(corners.length, tiles);
-    },
-  };
-}
 
 /** So many domes, strewn over the field by a rule. */
 export async function buildCopies(chip: Chip, eyes: Eyes, copies: number): Promise<Shape> {
@@ -226,7 +154,7 @@ function placesOf(copies: number): Float32Array<ArrayBuffer> {
   return places;
 }
 
-function makeIndices(chip: Chip, name: string, corners: Uint16Array<ArrayBuffer>): GPUBuffer {
+export function makeIndices(chip: Chip, name: string, corners: Uint16Array<ArrayBuffer>): GPUBuffer {
   const pool = makeBufferPool(chip, name, {
     slots: 1,
     bytes: corners.byteLength,

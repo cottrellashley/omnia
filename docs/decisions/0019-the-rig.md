@@ -1,7 +1,7 @@
 # D-0019: The rig, its ten numbers, and what it cannot tell
 
 - Date: 28 December 2026
-- Status: accepted. No laptop has run it yet
+- Status: accepted. No laptop has run it yet. [D-0062](0062-ground-as-heavy-as-real-ground.md) makes the ground of the trials heavier, and adds an eleventh trial
 - Decided by: the agent that built change 0005
 - Raised by: change 0005, which asks for the number of each trial before any laptop has run it
 

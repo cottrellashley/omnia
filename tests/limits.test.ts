@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
+import groundCode from '../apps/rig/shapes/ground.wgsl?raw';
 import inkCode from '../apps/rig/shapes/ink.wgsl?raw';
-import { FIELD, TRIANGLES_A_COPY } from '../apps/rig/shapes/surfaces.ts';
+import { TRIANGLES_A_COPY } from '../apps/rig/shapes/surfaces.ts';
 import limits from '../limits/limits.json' with { type: 'json' };
 import { readPage } from '../tools/verify/markdown.ts';
 import gates from './gates.json' with { type: 'json' };
@@ -178,6 +179,9 @@ describe('the number of a trial comes from another limit', () => {
       atMostMs: Number(unpacking),
       packedKiB: line.firstPage.atMostKiB,
     });
+    // After a jump the line needs most of the time, and drawing has to wait for the ground.
+    expect(trials.ground.atMostMs).toBe((1000 * time.coldJump.withinSeconds) / 4);
+    expect(trials.ground.pages).toBe(trials.heights.tiles);
   });
 
   test('a first picture has what its limit leaves after the line', () => {
@@ -198,6 +202,9 @@ test('the trials draw what the page of limits says that they draw', () => {
   expect(trials.gas).toMatchObject({ widthPixels, heightPixels });
   expect(TRIANGLES_A_COPY).toBe(trials.copies.triangles);
   expect(trials.heights.downSquares).toBe(trials.heights.acrossSquares);
-  expect(FIELD.tilesAcross ** 2).toBeGreaterThanOrEqual(trials.heights.tiles);
   expect(inkCode).toContain(`place < ${trials.filling.reads};`);
+  // The chip gathers four at once.
+  const gathered = (from: string) => 4 * groundCode.split(`textureGather(0, ${from},`).length - 4;
+  expect(gathered('heights')).toBe(trials.heights.readsHeights);
+  expect(gathered('histories')).toBe(trials.heights.readsHistories);
 });

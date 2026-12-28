@@ -25,7 +25,7 @@ The agent reads [AGENTS.md](AGENTS.md), finds the next change in [docs/status.md
 An agent has no graphics chip, so a few things only the owner can do. [docs/open-questions.md](docs/open-questions.md) lists them all. The first ones are these.
 
 1. **Name the Windows laptop** that is to be the measure, beside an M1 MacBook Air. It needs an Intel or AMD processor and no separate graphics chip.
-2. **Run the measuring page on both laptops.** Open [the page](https://omnia-zeta-six.vercel.app/rig/) on each, press Start, wait about six minutes, and hand back the file it makes. [docs/measurements/](docs/measurements/README.md) gives the steps.
+2. **Run the measuring page on both laptops.** Open [the page](https://omnia-zeta-six.vercel.app/rig/) on each, press Start, wait about seven minutes, and hand back the file it makes. [docs/measurements/](docs/measurements/README.md) gives the steps.
 3. **Judge the look.** Three stills, then two short films: a town, and the cloud of the Sun.
 4. **Choose the licences** before any outside data is added.
 

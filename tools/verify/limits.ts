@@ -145,7 +145,7 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
         },
       ],
   },
-  'The ten trials': {
+  'The trials': {
     'Filling pixels': [
       'trials.filling',
       {
@@ -169,12 +169,21 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
     ],
     'Reading heights': [
       'trials.heights',
-      { 'ground of # tiles': 'tiles', 'grid of # x # squares': ['acrossSquares', 'downSquares'], ...AT_MOST },
+      {
+        'ground of # tiles': 'tiles',
+        'grid of # x # squares': ['acrossSquares', 'downSquares'],
+        'reads # heights and # histories': ['readsHeights', 'readsHistories'],
+        ...AT_MOST,
+      },
     ],
     'Sending tiles to the chip': ['trials.sending', { '# MiB sent': 'sentMiB', ...AT_MOST }],
     'Building shaders from cold': ['trials.shaders', { '# shaders': 'shaders', ...AT_MOST }],
     'Reading back one pixel': ['trials.pixel', AT_MOST],
     'Unpacking in a worker': ['trials.unpacking', { 'page of # KiB': 'packedKiB', ...AT_MOST }],
+    'Unpacking the ground of a picture': [
+      'trials.ground',
+      { '# packed pages of ground': 'pages', 'to # workers': 'workers', ...AT_MOST },
+    ],
     'Drawing while the page is held': ['trials.held', { 'held for # ms': 'heldMs', ...AT_MOST }],
     'A first picture from cold': ['trials.first', { 'uses # new shaders': 'shaders', ...AT_MOST }],
   },

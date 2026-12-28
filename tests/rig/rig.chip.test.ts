@@ -112,7 +112,7 @@ describe('a whole run', () => {
     expect(faults).toEqual([]);
   });
 
-  test.for(THREADS)('has a number for each of the ten trials, drawn from the %s', (thread) => {
+  test.for(THREADS)('has a number for each of the trials, drawn from the %s', (thread) => {
     const { trials } = ended.numbers;
     const own = trials.filter((one) => one.thread === thread);
     expect(own.map(({ trial }) => trial)).toEqual(TRIALS);
@@ -209,6 +209,29 @@ test('a step that fails is told in plain words, and stops no other', { timeout: 
     `A journey over a plain field, drawn from the page: ${why}`,
     `Losing the chip, and getting it back, drawn from the page: ${why}`,
   ]);
+});
+
+test('a browser that gets other heights out of a page than it holds has no number for that', {
+  timeout: PATIENCE,
+}, async () => {
+  const { numbers } = await runRig('&only=ground', () => {
+    // This runs in the page, and not in the worker that draws. One height of each page is a step too tall.
+    const { addEventListener } = Worker.prototype;
+    Worker.prototype.addEventListener = function (this: Worker, kind: string, heard: EventListener) {
+      const changed: EventListener = (event) => {
+        const { ground } = (event as MessageEvent).data ?? {};
+        if (ground) ground.heights[70] += 1;
+        heard(event);
+      };
+      addEventListener.call(this, kind, changed);
+    } as typeof addEventListener;
+  });
+  expect(read(numbers, 'ground', 'worker')).toHaveProperty('ms');
+  expect(read(numbers, 'ground', 'page')).toBeUndefined();
+  expect(numbers.troubles).toHaveLength(1);
+  expect(numbers.troubles[0]).toMatch(
+    /^Unpacking the ground of a picture, drawn from the page: This browser unpacks a page of ground into other heights/,
+  );
 });
 
 test('a browser with no timer, and none that draws from a worker, still gives what it can', {
