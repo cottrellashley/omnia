@@ -204,7 +204,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   async function buildForGround(): Promise<void> {
     const covering = { stays: pools.stays, rims: rims.at(0) };
     const [cover, land, ground, fit, ink] = await Promise.all([
-      buildCover(chip, sights.at(0), covering, standing, bricks, slots.stays),
+      buildCover(chip, sights.at(0), covering, standing, bricks, slots.stays, surface.lay),
       buildLand(chip, sights.at(0), pools.heights),
       buildGround(chip, sights.at(0), pools, standing, shade.numbers, bricks, style.pens),
       buildFit(chip, sights.at(0), shade),
@@ -275,7 +275,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   const drawPicture = fixPasses(
     chip,
     [
-      { name: 'cover', passes: () => (close ? [withMore(close.cover.pass, surface.lay)] : []) },
+      { name: 'cover', passes: () => (close ? [close.cover.under, close.cover.pass] : []) },
       { name: 'who is there', passes: () => (crowds ? [crowds.who] : []) },
       {
         name: 'surfaces',
@@ -327,7 +327,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       return prepared;
     },
     get leansBack() {
-      return space?.leansBack === true;
+      return space?.leansBack === true || close?.cover.isCoarse === true;
     },
     get isWhole() {
       return sky.isWhole;
@@ -361,7 +361,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       sights.write(0, numbersOf(sight, nearest));
       sights.write(1, numbersOf(onScreen, nearest));
       if (surface.take(plan, sight, held, sky.next())) sky.want();
-      close?.cover.take(plan, held, drawn, close.ground.between);
+      close?.cover.take(plan, held, drawn, close.ground.between, follows);
       close?.land.take(plan, held);
       if (shade.take(plan, sight)) light.over(picture);
       close?.fit.take(sight);

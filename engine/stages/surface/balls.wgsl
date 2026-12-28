@@ -277,6 +277,8 @@ fn all_round(@builtin(vertex_index) corner: u32, @builtin(instance_index) ball: 
 // rises out of the picture from above. So that begins without a step.
 @fragment
 fn lay_under(seen: Seen) -> Cover {
+  // While something moves, only every second pixel each way is worked out. Then one is as wide as two of the picture.
+  let wide = round(dpdx(seen.place.x) * eye.pixels.x / (2 * eye.reach.x));
   // The ground of a ball takes long to work out. So that is done only where the ground close by lets it through.
   let short = min(eye.pixels.x, eye.pixels.y);
   if !is_ball_in(seen.place, (LOOKS_ASIDE * max(1, short / 720) + 2) / short) { discard; }
@@ -284,7 +286,7 @@ fn lay_under(seen: Seen) -> Cover {
   if met.cover <= 0 || here_at(seen.ball, met.ground) < 1 { discard; }
   let toward = -normalize(way_at(seen.place, eye));
   let up = straight_up(met.ground, balls[seen.ball].pressed);
-  let pixel = pixel_at(met.near, eye) / balls[seen.ball].radius;
+  let pixel = wide * pixel_at(met.near, eye) / balls[seen.ball].radius;
   let skin = ground_at(seen.ball, met.ground, toward, max(dot(up, toward), 0), pixel);
   var laid = covering(skin.colour, skin.gloss, along_ground(skin.leans, up).xy, vec2f(0, skin.ink), 1);
   // Nothing in the third picture says how much of a pixel is covered. So its ink says itself how far it counts.

@@ -45,19 +45,26 @@ interface Size {
 }
 
 export interface CoverStage {
+  /** Draws the cover, and lays the balls under it that show through. */
   readonly pass: DrawPass;
+  /** While something moves, this comes before that pass, and works out those balls with a quarter of the pixels. */
+  readonly under: DrawPass;
   /**
    * Takes in the cover of a plan, for a picture of so many pixels across and down. It is drawn until the next plan comes.
    *
    * `tall` is how far the lowest and the highest buildings lie over the ground in the middle of the picture, in widths. While
-   * those come up with their ground, they ask for the cover at their feet.
+   * those come up with their ground, they ask for the cover at their feet. `isMoving` is for a picture that others follow at
+   * once, so nobody looks at it for long.
    */
   take(
     plan: Plan,
     held: FacesHeld & CoverHeld,
     drawn: readonly [number, number],
     tall?: readonly [low: number, high: number],
+    isMoving?: boolean,
   ): void;
+  /** Whether the balls under the cover were worked out with fewer pixels. A view at rest has to be drawn anew then. */
+  readonly isCoarse: boolean;
   /** Makes room for a picture of this size. Whoever reads these pictures has to take them anew after that. */
   makeRoomFor(size: Size): void;
   /** Gives those pictures back to the chip. */
@@ -72,6 +79,10 @@ export interface CoverStage {
 
 /** What comes later lies over what was there. The colours are kept times how much they cover. */
 const OVER = { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' } as const;
+/** What comes later lies under what was there. */
+const UNDER = { srcFactor: 'one-minus-dst-alpha', dstFactor: 'one' } as const;
+/** What comes is added to what was there. */
+const MORE = { srcFactor: 'one', dstFactor: 'one' } as const;
 /** All that is there counts as far as the last number of what comes says. */
 const AS_FAR = { srcFactor: 'zero', dstFactor: 'src-alpha' } as const;
 const ROUND_AGAIN = { addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat' } as const;
@@ -95,6 +106,8 @@ export async function buildCover(
   standing: Standing,
   bricks: readonly GPUTexture[],
   most: number,
+  /** Lays the balls that show through the cover into its pictures, under all that is there already. */
+  layBalls: (pass: GPURenderPassEncoder) => void,
 ): Promise<CoverStage> {
   const { device } = chip;
   const patterns = makeBufferPool(chip, 'patterns of the ground', {
@@ -128,7 +141,18 @@ export async function buildCover(
     });
   };
   const kept = LAID.formats.map((format) => ({ format, blend: { color: AS_FAR, alpha: AS_FAR } }));
-  const [fill, fillRims, edge, edgeRims, keep] = await Promise.all([
+  const [colours, rest, lamps] = LAID.formats;
+  // The second picture goes on telling how much of a pixel something else than a ball covers.
+  const spread = [
+    { format: colours, blend: { color: UNDER, alpha: UNDER } },
+    {
+      format: rest,
+      blend: { color: UNDER, alpha: UNDER },
+      writeMask: GPUColorWrite.ALL & ~GPUColorWrite.ALPHA,
+    },
+    { format: lamps, blend: { color: MORE, alpha: MORE }, writeMask: GPUColorWrite.GREEN },
+  ];
+  const [fill, fillRims, edge, edgeRims, keep, spreadUnder] = await Promise.all([
     pipelineOf('lay', false),
     pipelineOf('lay_rim', false),
     pipelineOf('lay', true),
@@ -138,6 +162,12 @@ export async function buildCover(
       layout: 'auto',
       vertex: { module, entryPoint: 'whole' },
       fragment: { module, entryPoint: 'keep', targets: kept },
+    }),
+    device.createRenderPipelineAsync({
+      label: 'cover, what shows through it',
+      layout: 'auto',
+      vertex: { module, entryPoint: 'whole' },
+      fragment: { module, entryPoint: 'spread_under', targets: spread },
     }),
   ]);
   const readsToKeep = device.createBindGroup({
@@ -164,11 +194,22 @@ export async function buildCover(
   let goes: readonly Go[] = [];
   let isNeeded = false;
   let isWhole = true;
+  let isCoarse = false;
   let read: Parameters<GPURenderPassEncoder['setScissorRect']> = [0, 0, 1, 1];
   let view: Parameters<GPURenderPassEncoder['setViewport']> = [0, 0, 1, 1, 0, 1];
   let room: Size = { width: 0, height: 0 };
   let pictures: readonly GPUTexture[] = [];
+  /** First those of the cover, and then the smaller ones of the balls under it. */
   let views: readonly GPUTextureView[] = [];
+  let readsUnder: GPUBindGroup | undefined;
+  const between = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
+  const onto = (from: number): GPURenderPassDescriptor => ({
+    colorAttachments: LAID.formats.map((_, at) => ({
+      view: viewOf(from + at),
+      loadOp: 'clear',
+      storeOp: 'store',
+    })),
+  });
   const viewOf = (which: number) => {
     const view = views[which];
     if (!view) throw new Error('Make room for the pictures of the cover before you read them.');
@@ -199,11 +240,12 @@ export async function buildCover(
   }
 
   return {
-    take(plan, held, [across, down], tall) {
+    take(plan, held, [across, down], tall, isMoving = false) {
       isNeeded = plan.lands.length > 0 || plan.stays.length > 0;
       const short = Math.min(across, down);
       const half: Reach = [across / 2 / short, down / 2 / short];
       isWhole = !showsThrough(plan, reachOfCover(half));
+      isCoarse = isMoving && isNeeded && !isWhole;
       const shown = coverShown(plan, half, comeOutIn(plan).risen < 1 ? tall : undefined);
       read = readIn(shown, [across, down]);
       view = [beginsAt(across), beginsAt(down), across * LAID.reaches, down * LAID.reaches, 0, 1];
@@ -242,14 +284,29 @@ export async function buildCover(
       for (const picture of pictures) giveBackPicture(chip, picture);
       room = size;
       const names = ['colours of the cover', 'what else the cover is', 'street lamps over the cover'];
-      pictures = LAID.formats.map((format, at) => {
-        return makeInnerPicture(chip, names[at] ?? '', { ...room, format });
+      const half = { width: Math.ceil(room.width / 2), height: Math.ceil(room.height / 2) };
+      pictures = [room, half].flatMap((size, which) => {
+        return LAID.formats.map((format, at) => {
+          const name = `${names[at]}${which === 0 ? '' : ', of what shows through it'}`;
+          return makeInnerPicture(chip, name, { ...size, format });
+        });
       });
       views = pictures.map((picture) => picture.createView());
+      const under = LAID.formats.map((_, at) => viewOf(LAID.formats.length + at));
+      readsUnder = device.createBindGroup({
+        layout: spreadUnder.getBindGroupLayout(0),
+        entries: [sight, ...under, between].map((resource, at) => ({
+          binding: at === 0 ? 0 : 10 + at,
+          resource,
+        })),
+      });
     },
     giveBack() {
       for (const picture of pictures) giveBackPicture(chip, picture);
-      [room, pictures, views] = [{ width: 0, height: 0 }, [], []];
+      [room, pictures, views, readsUnder] = [{ width: 0, height: 0 }, [], [], undefined];
+    },
+    get isCoarse() {
+      return isCoarse;
     },
     get colours() {
       return viewOf(0);
@@ -263,33 +320,56 @@ export async function buildCover(
     pass: {
       name: 'cover',
       isNeeded: () => isNeeded,
-      onto: () => ({
-        colorAttachments: LAID.formats.map((_, at) => ({
-          view: viewOf(at),
-          loadOp: 'clear',
-          storeOp: 'store',
-        })),
-      }),
+      onto: () => onto(0),
       draw(pass) {
         pass.setViewport(...view);
         pass.setScissorRect(...read);
-        if (goes.length === 0) return;
-        const groups = reads();
-        let now: Pick<Go, 'pipeline' | 'shelf'> | undefined;
-        for (const go of goes) {
-          const { pipeline, shelf, many, first } = go;
-          if (pipeline !== now?.pipeline) pass.setPipeline(pipeline);
-          if (shelf !== now?.shelf) pass.setBindGroup(0, groups[shelf] as GPUBindGroup);
-          now = go;
-          pass.draw(4, many, 0, first);
+        drawCover(pass);
+        if (!isCoarse) layBalls(pass);
+        else if (readsUnder) {
+          pass.setPipeline(spreadUnder);
+          pass.setBindGroup(0, readsUnder);
+          pass.draw(3);
         }
-        if (isWhole) return;
-        pass.setPipeline(keep);
-        pass.setBindGroup(0, readsToKeep);
-        pass.draw(3);
+      },
+    },
+    under: {
+      name: 'cover',
+      isNeeded: () => isNeeded && isCoarse,
+      onto: () => onto(LAID.formats.length),
+      draw(pass) {
+        const [x, y, width, height] = view;
+        pass.setViewport(x / 2, y / 2, width / 2, height / 2, 0, 1);
+        // What is read between two pixels asks for the one beside the last as well.
+        const [left, top] = [Math.floor(read[0] / 2), Math.floor(read[1] / 2)];
+        const side = (from: number, to: number, most: number) => Math.min(most, Math.ceil(to / 2) + 1) - from;
+        pass.setScissorRect(
+          left,
+          top,
+          side(left, read[0] + read[2], Math.ceil(room.width / 2)),
+          side(top, read[1] + read[3], Math.ceil(room.height / 2)),
+        );
+        layBalls(pass);
       },
     },
   };
+
+  function drawCover(pass: GPURenderPassEncoder): void {
+    if (goes.length === 0) return;
+    const groups = reads();
+    let now: Pick<Go, 'pipeline' | 'shelf'> | undefined;
+    for (const go of goes) {
+      const { pipeline, shelf, many, first } = go;
+      if (pipeline !== now?.pipeline) pass.setPipeline(pipeline);
+      if (shelf !== now?.shelf) pass.setBindGroup(0, groups[shelf] as GPUBindGroup);
+      now = go;
+      pass.draw(4, many, 0, first);
+    }
+    if (isWhole) return;
+    pass.setPipeline(keep);
+    pass.setBindGroup(0, readsToKeep);
+    pass.draw(3);
+  }
 }
 
 /** How far the pictures of the cover reach, for a picture that reaches so far. */
