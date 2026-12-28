@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import type { Pair } from '../../contract/places.ts';
 import { compassAt, type Offset, pairOf, wayTo } from '../../contract/plane.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
+import type { World } from '../../contract/world.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
 import type { PinnedBrowser } from '../../tools/browser/browser.ts';
 import { coarser, cooked } from '../cook/cooked.ts';
@@ -27,13 +28,22 @@ let browser: PinnedBrowser;
 let town: DrawnWorld;
 let laid: Laid;
 beforeAll(async () => {
-  const cooking = cooked(coarser(tinyWorld('one'), 16));
+  const cooking = cooked(seenFromAbove(coarser(tinyWorld('one'), 16)));
   browser = await startBrowser(REPOSITORY);
   const whole = await cooking;
   town = await openDrawing(browser, whole, WINDOW);
   laid = laidIn(whole.block)[0] as Laid;
 }, PATIENCE);
 afterAll(() => browser?.close());
+
+/** The same world for an eye that still looks straight down from so near, with north up in every picture of its town. */
+function seenFromAbove(world: World): World {
+  const parts = world.parts.map((part) => {
+    if (part.kind === 'body') return { ...part, tilt: { from: WIDTH / 10, to: WIDTH / 20 } };
+    return part.kind === 'ground' ? { ...part, heading: 0 } : part;
+  });
+  return { ...world, parts };
+}
 
 /** The plan of a picture that looks straight down on a place of the town. */
 function planAt(place: Offset, date: ExactDate): Plan {

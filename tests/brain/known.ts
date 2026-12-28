@@ -14,7 +14,7 @@ import type {
   StateFrom,
 } from '../../contract/outside.ts';
 import { type PageAddress, type PageLink, type PageName, tilesUnder } from '../../contract/pages.ts';
-import type { MapLayer, MapOnGlobe, Plate } from '../../contract/parts.ts';
+import type { Body, MapLayer, MapOnGlobe, Plate } from '../../contract/parts.ts';
 import { NO_PLATE } from '../../contract/places.ts';
 import type { Swarm } from '../../contract/swarms.ts';
 import type { Thing } from '../../contract/things.ts';
@@ -32,6 +32,7 @@ import { digestOf } from '../digest.ts';
 import { aboutAt } from '../oracles/about.ts';
 import { largestRadius } from '../oracles/ground.ts';
 import { reachOf } from '../oracles/growth.ts';
+import { headingsOn } from '../oracles/lean.ts';
 import { plateUnder } from '../oracles/plates.ts';
 import { side } from '../oracles/sides.ts';
 
@@ -432,6 +433,7 @@ function outsideOf(world: World, thing: Thing): Outside {
   const track = lines?.kind === 'lines' && lines.lines.find((line) => 'track' in line && line.track === id);
   const maps = world.parts.filter((part) => part.kind === 'map on a globe' && part.of === id) as MapOnGlobe[];
   const hasChildren = world.things.some((child) => child.parent === id);
+  const headings = headingsOn(world, id);
   const own = world.parts
     .filter((part) => part.of === id)
     .toSorted((a, b) => ((a.name ?? '') < (b.name ?? '') ? -1 : 1));
@@ -453,12 +455,17 @@ function outsideOf(world: World, thing: Thing): Outside {
     ...(becomes !== undefined && { becomes }),
     ...(flow && { flow }),
     ...(cameFrom.length > 0 && { cameFrom }),
-    ...(body?.kind === 'body' && { body: { phases: body.phases, ...(body.life && { life: body.life }) } }),
+    ...(body?.kind === 'body' && { body: ballOutside(body) }),
+    ...(headings.length > 0 && { headings }),
     ...(!body && reach > 0 && { reach }),
     ...(growth && growth.sizes.length > 1 && { growth }),
     ...(track && { track: { look: track.look, ...(lines?.life && { life: lines.life }) } }),
     ...(hasChildren && { inside: nameFrom(world.release.name, 'inside', id) }),
   };
+}
+
+function ballOutside({ phases, life, tilt }: Body): NonNullable<Outside['body']> {
+  return { phases, ...(life && { life }), ...(tilt && { tilt }) };
 }
 
 /** A swarm or a cloud without what no picture needs. */

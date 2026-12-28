@@ -12,6 +12,7 @@ import {
   haveMiddles,
   inOneStateEach,
   lastWithTheirGround,
+  leanCloseBy,
   standOnPieces,
   standOnTheirGround,
 } from './pieces.ts';
@@ -60,6 +61,7 @@ const ROUNDS: readonly (readonly Check[])[] = [
     turnsCount,
     detailsCount,
     daysCount,
+    leanCloseBy,
     fitTheirGlobes,
     lastWithTheirGround,
     standOnTheirGround,

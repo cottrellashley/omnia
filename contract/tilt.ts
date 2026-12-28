@@ -81,12 +81,21 @@ export interface Tilting {
   readonly to: number;
 }
 
+/**
+ * How near a piece of ground has to be for its heading to be up in the picture, in widths of the picture from its edge.
+ * Up to the first it holds in full, because the picture can still show what stands there. From the second on north is up.
+ */
+export const HEADING_HOLDS = { to: 1.5, goneAt: 6 } as const;
+
+/** Between two pieces of ground, up goes over from one heading to the other while they are as near to within so many widths. */
+export const HEADINGS_MEET = 0.5;
+
 /** The widest view, in radii of the body, in which the eye may lean. In any wider one the picture still has perspective. */
 export const WIDEST_LEAN = 0.1;
 
 /**
- * Where a recipe gives no widths, they follow from the radius of the body. Once the eye has leaned back, a width of more
- * than about 0.29 of the radius would bring the edge of the globe into the picture.
+ * Where a recipe gives no widths, they follow from the radius of the body, where its ground is smallest. Once the eye has
+ * leaned back, a width of more than about 0.29 of the radius would bring the edge of the globe into the picture.
  */
 export function tiltingOf(radius: number): Tilting {
   return { from: WIDEST_LEAN * radius, to: 0.004 * radius };

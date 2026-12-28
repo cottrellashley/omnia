@@ -2,13 +2,12 @@ import type { Id } from '../../contract/names.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
-import type { Spot } from '../../engine/plan/plan.ts';
+import type { Plan, Spot } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from '../oracles/about.ts';
-import { placeOnGround } from '../oracles/ground.ts';
+import { ballOf, placeOnGround } from '../oracles/ground.ts';
 import { drawnAt, type Picture, pictureOf, placeAt } from '../oracles/picture.ts';
 import { frameOf, groundAxes, groundOf, middleOf } from '../oracles/pin.ts';
-import { toNumber } from '../oracles/precise.ts';
 import { add, along, dot, subtract, type Vector } from '../oracles/vectors.ts';
 import { WINDOW } from './views.ts';
 
@@ -20,11 +19,12 @@ export const PIXELS = Math.min(WINDOW.across, WINDOW.down);
 /** The least turn that a view holds, in radians. */
 export const LEAST = 1e-9;
 /**
- * How closely a view names a place on a ball, in radii of it. A pair that says the same up to this stays as it is, to
- * the last digit. The two sides of an instant are a nanosecond apart, and in that a ground turns on by less.
+ * How closely a view names a place on a ball, in radii of it. A pair that says the same up to this stays as it is, to the
+ * last digit. The two sides of an instant are a nanosecond apart, and in that a ground turns on by less.
  */
 export const GRAIN = 1e-12;
 
+/**
 /**
  * Places in a picture, in widths of it: its middle, one before that and to the left of it, and one behind it and to the
  * right. A picture that is moved, turned, seen from another side, or as wide or as deep as it was not, shows one of them
@@ -57,9 +57,26 @@ export function pixelsApart(world: World, view: View, other: View): number {
     const [here, there] = [drawnAt(one, place), drawnAt(two, add(to, again(subtract(place, from))))];
     return here && there ? Math.hypot(here[0] - there[0], here[1] - there[1]) : Number.POSITIVE_INFINITY;
   });
-  // Close to a ball the eye stands over a place on it, and a view names that no more closely, with a ground or without.
-  const grain = (GRAIN * (ground ? ground.radius : toNumber(one.high))) / two.width;
+  // Close to a ball the eye stands over a place on it, and a view names that no more closely, whatever is in front.
+  const { radius = 0 } = ballOf(world, about, view.date) ?? {};
+  const grain = (GRAIN * radius) / two.width;
   return Math.max(0, Math.max(...apart) - 3 * grain) * PIXELS;
+}
+
+/**
+ * How far apart two spots are drawn, in widths, for an eye that looks straight down on the middle of the picture. One that
+ * leans back sees the ground shortened upward, and has the middle of a globe far below the picture. The second spot is the
+ * middle of the picture, where none is given. What such an eye does not see is drawn nowhere.
+ */
+export function apartFromAbove({ eye }: Plan, spot: Spot, other: Spot = [0, 0, 0]): number {
+  const { tilt = 0, perspective = 0 } = eye ?? {};
+  const [sine, cosine] = [Math.sin((tilt * Math.PI) / 180), Math.cos((tilt * Math.PI) / 180)];
+  const [one, two] = [spot, other].map(([right, up, toward]) => {
+    const less = 1 - perspective * (cosine * toward + sine * up);
+    return less > 0 ? [right / less, (cosine * up - sine * toward) / less] : undefined;
+  });
+  if (!one || !two) return Number.POSITIVE_INFINITY;
+  return Math.hypot((one[0] ?? 0) - (two[0] ?? 0), (one[1] ?? 0) - (two[1] ?? 0));
 }
 
 /** The middle of the thing in space that something is or lies on. */

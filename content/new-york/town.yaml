@@ -5,7 +5,7 @@ thing: block:new-york/town
 names: [{ name: New York, language: en }]
 life: { start: 2025 }
 parent: block:cosmos/earth
-place: { ground: [-74.0080000, 40.7192564], height: 16.3, plate: none }
+place: { ground: [-74.0080000, 40.7192564], height: 4.2, plate: none }
 material: concrete
 rank: 60
 evidence:
@@ -19,7 +19,7 @@ thing: block:new-york/brick
 names: [{ name: A brick in SoHo, language: en }]
 life: { start: 2025 }
 parent: block:cosmos/earth
-place: { ground: [-74.004002287, 40.722588781], height: 14.506, faces: 212.891, plate: none }
+place: { ground: [-74.004002287, 40.722588781], height: 12.340, faces: 212.891, plate: none }
 material: brick
 rank: 40
 evidence:

@@ -1,6 +1,7 @@
 import { type PageAddress, tileOver } from '../../contract/pages.ts';
 import type { Pair } from '../../contract/places.ts';
 import { type Direction, directionIn, type Tile } from '../../contract/tiles.ts';
+import { TILT, tiltingOf } from '../../contract/tilt.ts';
 import { type Ahead, nextTiles, type Picture } from '../../engine/brain/order.ts';
 import { keyOf, type Told, type Wanted } from '../../engine/load/fetching.ts';
 import { Loader } from '../../engine/load/loader.ts';
@@ -32,9 +33,10 @@ export function lookAt(place: Pair): Look {
 }
 
 function tilesIn(place: Pair, width: number): Tile[] {
-  // The eye turns between 2,000 km and 100 km, as the design has it for the Earth.
-  const turned = Math.min(1, Math.max(0, Math.log(2e6 / width) / Math.log(20)));
-  const lean = 45 * turned * turned * (3 - 2 * turned);
+  // The eye leans back between the two widths that follow from the radius, as decision note D-0101 has it.
+  const { from, to } = tiltingOf(RADIUS);
+  const turned = Math.min(1, Math.max(0, Math.log(from / width) / Math.log(from / to)));
+  const lean = TILT * turned * turned * (3 - 2 * turned);
   const high = width / 2 / RADIUS;
   const sight = above(place, (high * widthPixels) / heightPixels, high, lean);
   const [right, up] = sight.eye;
