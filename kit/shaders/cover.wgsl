@@ -4,9 +4,8 @@
 // A shader that asks binds the two pictures by the names `cover_colours` and `cover_rest`, and `cover_between`, a sampler
 // that reads between the pixels.
 
-// The pictures of the cover reach so many times as far as the picture itself, to every side. High land is seen further up
-// in the picture than its place on the flat ground is, so some of what it shows lies past the edge.
-const COVER_REACHES = 1.25;
+// The pictures of the cover reach COVER_REACHES times as far as the picture itself, to every side. High land is seen
+// further up in the picture than its place on the flat ground is, so some of what it shows lies past the edge.
 
 struct Covered {
   // How much of the ground is covered here, from 0 to 1. All else is true only where this is more than 0.

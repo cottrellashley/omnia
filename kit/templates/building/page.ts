@@ -2,6 +2,7 @@ import { sineAndCosine } from '../../../contract/angles.ts';
 import { ROOFS } from '../../../contract/buildings.ts';
 import { NO_MODEL, STAY_BYTES, STEPS_ACROSS, STEPS_ROUND, type Stays } from '../../../contract/lives.ts';
 import type { Facing } from '../../../contract/tilt.ts';
+import { shapeAt } from '../cover/packed.ts';
 import { facesForChip, type OnPage } from './chip.ts';
 import { solidAt } from './packed.ts';
 import { areaOf, linesOf, STEP } from './polygon.ts';
@@ -43,14 +44,20 @@ export function buildingsForChip(
   return { faces: bytes, many: seen + onlyShadows, seen, solids };
 }
 
-/** The shapes of a page follow each other in the order of its table. What is a copy of a model has none there. */
+/**
+ * The shapes of a page follow each other in the order of its table. What is a copy of a model has none there. Some of them
+ * are no buildings, but pieces of the cover of the ground.
+ */
 function* buildingsIn(table: Uint8Array<ArrayBuffer>, shapes: Uint8Array): Generator<OnPage> {
   const told = new DataView(table.buffer, table.byteOffset, table.byteLength);
   let at = 0;
   for (let row = 0; row * STAY_BYTES < table.length; row += 1) {
     if (table[row * STAY_BYTES + 7] !== NO_MODEL) continue;
-    const { solid, sight, next } = solidAt(shapes, at);
+    const from = at;
+    const { isCover, next } = shapeAt(shapes, from);
     at = next;
+    if (isCover) continue;
+    const { solid, sight } = solidAt(shapes, from);
     yield { solid, sight, row, place: placeOf(told, row * STAY_BYTES) };
   }
 }

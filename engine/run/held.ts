@@ -13,6 +13,7 @@ import { keyOf, type Wanted } from '../load/fetching.ts';
 import type { Room } from '../load/loader.ts';
 import type { Known, PageOfThings, StaysHeld } from '../plan/known.ts';
 import type { RestsOn } from '../plan/plan.ts';
+import type { CoverOnPage } from '../stages/ground/cover.ts';
 import { type Grid, LooksOnChip } from './looks.ts';
 import { Pool } from './pool.ts';
 
@@ -78,6 +79,7 @@ interface HeldTile {
 /** A page with what stands on the ground. Its table and its faces are kept here in the same way. */
 interface HeldStays extends StaysHeld {
   readonly faces: { readonly seen: number; readonly all: number };
+  readonly cover: CoverOnPage;
   readonly waits: StaysPage | undefined;
 }
 
@@ -152,6 +154,11 @@ export class HeldPages implements Room<CookedPage>, Held {
   /** How many faces of buildings a page has. */
   faces(page: PageName): HeldStays['faces'] | undefined {
     return this.#stays.get(page)?.faces;
+  }
+
+  /** What a page holds of the cover of the ground. */
+  cover(page: PageName): CoverOnPage | undefined {
+    return this.#stays.get(page)?.cover;
   }
 
   /** The slot of a coarse look on the chip. A picture finds there what its plan rests on. */
@@ -257,11 +264,12 @@ export class HeldPages implements Room<CookedPage>, Held {
 
   /** Of the page itself, only what the brain asks about stays here, and how many faces it has. */
   #letInStays(page: PageName, content: StaysPage): void {
-    const { header, stays, buildings } = content;
+    const { header, stays, buildings, cover: layers } = content;
     const { dates, table } = stays;
     const faces = { seen: buildings.seen, all: buildings.many };
+    const cover = { behind: buildings.many, layers };
     const waits = this.#onChip ? undefined : content;
-    const out = this.#stays.letIn(page, { header, stays: { dates }, faces, waits });
+    const out = this.#stays.letIn(page, { header, stays: { dates }, faces, cover, waits });
     this.#changedPlaces(waits ? forTheChip(waits) : [], out?.waits ? forTheChip(out.waits) : []);
     const slot = this.#stays.slotOf(page);
     if (slot === undefined || !this.#onChip) return;

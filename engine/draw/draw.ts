@@ -10,6 +10,7 @@ import { bakeHills } from '../shared/hills.ts';
 import { buildLight } from '../shared/light.ts';
 import { makeSharedPicture, type Size } from '../shared/picture.ts';
 import { buildGround } from '../stages/ground/buildings.ts';
+import { buildCover, type CoverHeld } from '../stages/ground/cover.ts';
 import { type BuildingPools, type FacesHeld, makeBuildingPools } from '../stages/ground/faces.ts';
 import { type GridPools, type GridsHeld, makeGridPools } from '../stages/surface/grids.ts';
 import { buildSurface } from '../stages/surface/surface.ts';
@@ -29,7 +30,7 @@ export interface Pools extends GridPools, BuildingPools {
 }
 
 /** Which slot of those pools each of them stands in. */
-export interface Held extends GridsHeld, TablesHeld, FacesHeld {}
+export interface Held extends GridsHeld, TablesHeld, FacesHeld, CoverHeld {}
 
 /** What a drawing is built for. */
 export interface Built {
@@ -66,17 +67,21 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   let picture = makeSharedPicture(chip, roomFor(first));
   let drawn: readonly [number, number] = [first.width, first.height];
 
-  const [surface, ground, light, finish] = await Promise.all([
-    bakeHills(chip).then((bricks) => buildSurface(chip, sights.at(0), pools, bricks)),
+  const bricks = bakeHills(chip);
+  const [surface, cover, ground, light, finish] = await Promise.all([
+    bricks.then((made) => buildSurface(chip, sights.at(0), pools, made)),
+    bricks.then((made) => buildCover(chip, sights.at(0), pools, made, slots.stays)),
     buildGround(chip, sights.at(0), pools, slots.stays),
     buildLight(chip, sights.at(0), () => drawn),
     buildFinish(chip, format),
   ]);
   const later = [light, finish];
   for (const pass of later) pass.over(picture);
+  cover.makeRoomFor(picture.room);
   const drawPicture = fixPasses(
     chip,
     [
+      cover.pass,
       {
         name: 'surfaces',
         onto: () => picture.onto,
@@ -100,6 +105,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     picture.giveBack();
     picture = makeSharedPicture(chip, room);
     for (const pass of later) pass.over(picture);
+    cover.makeRoomFor(room);
   }
 
   return {
@@ -111,6 +117,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       const sight = sightOf(plan, drawn, perspective);
       sights.write(0, numbersOf(sight));
       surface.take(plan, sight, held);
+      cover.take(plan, held, drawn);
       ground.take(plan, held);
       light.take(plan, (2 * sight.reach[1]) / down);
       finish.take(style, drawn, [screen.width, screen.height], sight.drawn);

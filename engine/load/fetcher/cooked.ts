@@ -4,13 +4,17 @@ import type { Stays } from '../../../contract/lives.ts';
 import { type Content, contentIn, directoryIn, unpacked } from '../../../contract/page-file.ts';
 import { TILT } from '../../../contract/tilt.ts';
 import { type BuildingsForChip, buildingsForChip } from '../../../kit/templates/building/page.ts';
+import { coverForChip, type LayerOnPage } from '../../../kit/templates/cover/chip.ts';
 import type { Form } from './fetcher.ts';
 import { PageFailed } from './source.ts';
 
-/** A page with what stands on the ground. The shapes are made into faces already. */
+/** A page with what stands on the ground. The shapes are made into faces and into rows of cover already. */
 export interface StaysPage extends Pick<Extract<Content, { readonly stays: unknown }>, 'header'> {
   readonly stays: Pick<Stays, 'dates' | 'table'>;
+  /** Behind the faces stand the rows of the cover. */
   readonly buildings: BuildingsForChip;
+  /** What the page holds of each layer of the ground, from the lowest up. */
+  readonly cover: readonly LayerOnPage[];
 }
 
 /** A page of the cook, taken apart: what a page of content holds, or what one of the directory says. */
@@ -40,12 +44,26 @@ export const cookedForm: Form<CookedPage> = {
   },
 };
 
-/** Makes the faces of all buildings of a page. That takes a while, so it is done here, where no picture waits for it. */
+/**
+ * Makes the faces of all buildings of a page, and the rows of its cover. That takes a while, so it is done here, where no
+ * picture waits for it. A page is never so full that both together would not fit into the slot of its faces.
+ */
 function withFaces(content: Content): Exclude<CookedPage, { readonly entries: unknown }> {
   if (!('stays' in content)) return content;
   const { header, stays } = content;
   const { dates, table } = stays;
-  return { header, stays: { dates, table }, buildings: buildingsForChip(stays, FACING) };
+  const buildings = buildingsForChip(stays, FACING);
+  const { rows, layers } = coverForChip(stays);
+  const faces = joined(buildings.faces, rows);
+  return { header, stays: { dates, table }, buildings: { ...buildings, faces }, cover: layers };
+}
+
+function joined(one: Uint8Array<ArrayBuffer>, other: Uint8Array<ArrayBuffer>): Uint8Array<ArrayBuffer> {
+  if (other.length === 0) return one;
+  const both = new Uint8Array(one.length + other.length);
+  both.set(one);
+  both.set(other, one.length);
+  return both;
 }
 
 /** What of a page goes to the chip: its grids, or the table of what stands on the ground, with all that draws it. */
