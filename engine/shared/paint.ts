@@ -2,7 +2,7 @@ import { ACROSS_WIND, COMES_AGAIN, PATTERNS, type PatternOfPaint } from '../../k
 import type { Chip } from '../gpu/chip.ts';
 import { makeBufferPool } from '../gpu/pools.ts';
 import type { Sight } from '../plan/eye.ts';
-import type { Plan, Spot } from '../plan/plan.ts';
+import { bodyInTheMiddle, type Plan, type Spot } from '../plan/plan.ts';
 
 /*
  * Where the paint of ink and colour lies in a picture. Its patterns lie on the ground, so they move with it, and they are
@@ -32,11 +32,12 @@ export function holdPaint(chip: Chip): PaintOnChip {
 }
 
 /** The numbers of all patterns, as `Paint` of the kit holds them. */
-export function paintOn({ centre, things, width }: Plan, { pixels }: Sight): Float32Array<ArrayBuffer> {
+export function paintOn(plan: Plan, { pixels }: Sight): Float32Array<ArrayBuffer> {
   const numbers = new Float32Array(WORDS * ALL.length);
-  const under = things.find(({ thing, ball }) => thing === centre?.thing && ball);
-  if (!under?.ball) return numbers;
+  const under = bodyInTheMiddle(plan);
+  if (!under) return numbers;
   const { at, ball } = under;
+  const { width } = plan;
   const middle = ball.axes.map((axis) => -dot(axis, at) * width) as unknown as Spot;
   for (const [which, pattern] of ALL.entries()) {
     const { step, begins }: PatternOfPaint = pattern;

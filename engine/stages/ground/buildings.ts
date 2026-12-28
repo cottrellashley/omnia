@@ -19,7 +19,7 @@ import type { Chip } from '../../gpu/chip.ts';
 import type { BufferPool } from '../../gpu/pools.ts';
 import { buildShader } from '../../gpu/shaders.ts';
 import type { Sight } from '../../plan/eye.ts';
-import type { Plan } from '../../plan/plan.ts';
+import { bodyInTheMiddle, type Plan } from '../../plan/plan.ts';
 import buildingsCode from './buildings.wgsl?raw';
 import castsCode from './casts.wgsl?raw';
 import { type BuildingPools, FACES_A_PIECE, type FacesHeld } from './faces.ts';
@@ -142,14 +142,14 @@ export async function buildGround(
       const metre = plan.stays[0]?.metre ?? 0;
       isClose = 1 / (metre * Math.min(...pixels)) < CLOSE;
       heights = undefined;
-      const middle = plan.things.find(({ thing }) => thing === plan.centre?.thing)?.at ?? [0, 0, 0];
+      const body = bodyInTheMiddle(plan);
       /** How far the ground in the middle of the picture lies from the middle of the body. */
-      const ground = Math.hypot(...middle);
+      const ground = Math.hypot(...(body?.at ?? [0, 0, 0]));
       drawn = plan.stays.flatMap(({ of, metre, risen, pages }) => {
         return pages.flatMap(({ page, radius }): PageDrawn[] => {
           const faces = held.faces(page);
           if (standing.rowOf(page) === undefined || !faces) return [];
-          if (of === plan.centre?.thing && faces.all > 0) {
+          if (of === body?.thing && faces.all > 0) {
             const [low, high] = [radius - ground, radius - ground + faces.high * metre * risen];
             heights = heights ? [Math.min(heights[0], low), Math.max(heights[1], high)] : [low, high];
           }

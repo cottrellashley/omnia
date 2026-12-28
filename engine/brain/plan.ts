@@ -344,12 +344,14 @@ function centreOf(
     .flatMap((thing) => thing ?? [])
     .sort((a, b) => fromMiddle(picture, a.at) - fromMiddle(picture, b.at));
   const { id: thing } = centre?.outside ?? subject.way[0] ?? lastOf(subject.way);
-  const drawnBy = (centre && bodyUnderIt(centre)) ?? thing;
-  if (globes.has(drawnBy)) return { thing, stage: 'surface' };
+  const on = centre && bodyUnderIt(centre);
+  const drawnBy = on ?? thing;
+  const about = { thing, ...(on && { on }) };
+  if (globes.has(drawnBy)) return { ...about, stage: 'surface' };
   const hasBalls = here.some(({ outside, ball }) => {
     return ball && (outside.id === drawnBy || outside.parent === drawnBy);
   });
-  return { thing, stage: hasBalls ? 'system' : 'deep space' };
+  return { ...about, stage: hasBalls ? 'system' : 'deep space' };
 }
 
 /** The body on whose ground something lies that is no ball, as a town does. That one draws the middle of the picture. */

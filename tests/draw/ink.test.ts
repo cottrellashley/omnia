@@ -31,7 +31,7 @@ test('lines are whole up to 3 km, fall off without a jump, and a fifth of them i
 test('the hour of the ink is that of the ground in the middle of the picture', () => {
   const [ground, sun] = ['block:made-up/ground' as Id, 'block:made-up/sun' as Id];
   // The ground faces the eye, and its body reaches 4 widths down.
-  const things = [{ thing: ground, at: [0, 0, -4] }] as unknown as Plan['things'];
+  const things = [{ thing: ground, at: [0, 0, -4], ball: {} }] as unknown as Plan['things'];
   const centre = { thing: ground } as NonNullable<Plan['centre']>;
   const rise = (at: Spot) => {
     const lamps = [{ thing: sun, at, radius: 1, watts: 1, kelvin: 5800 }] as unknown as Plan['lamps'];

@@ -7,7 +7,7 @@ import type { DrawPass } from '../gpu/passes.ts';
 import { makeBufferPool } from '../gpu/pools.ts';
 import { buildShader } from '../gpu/shaders.ts';
 import { comeOutIn } from '../plan/land.ts';
-import type { Lamp, Plan, Spot } from '../plan/plan.ts';
+import { bodyInTheMiddle, type Lamp, type Plan, type Spot } from '../plan/plan.ts';
 import { pressedOf } from '../plan/pressed.ts';
 import { toldOf } from '../plan/waiting.ts';
 import airCode from './air.wgsl?raw';
@@ -118,17 +118,15 @@ export function brightestOn(thing: Id, middle: Spot, lamps: readonly Lamp[]): La
 }
 
 /** How high that lamp stands over the ground in the middle of a picture, as the sine of its height. Without one it is night. */
-export function riseInTheMiddle({
-  centre,
-  things,
-  lamps,
-}: Pick<Plan, 'centre' | 'things' | 'lamps'>): number {
-  const body = things.find(({ thing }) => thing === centre?.thing);
-  const lamp = body && brightestOn(body.thing, body.at, lamps);
+export function riseInTheMiddle(plan: Pick<Plan, 'centre' | 'things' | 'lamps'>): number {
+  const body = bodyInTheMiddle(plan);
+  const lamp = body && brightestOn(body.thing, body.at, plan.lamps);
   if (!lamp) return -1;
   const [x, y, z] = body.at;
+  const far = Math.hypot(x, y, z);
+  if (far === 0) return -1;
   const way = [lamp.at[0] - x, lamp.at[1] - y, lamp.at[2] - z] as const;
-  return -(way[0] * x + way[1] * y + way[2] * z) / (Math.hypot(...way) * Math.hypot(x, y, z));
+  return -(way[0] * x + way[1] * y + way[2] * z) / (Math.hypot(...way) * far);
 }
 
 /**

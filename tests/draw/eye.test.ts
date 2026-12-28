@@ -72,9 +72,8 @@ describe('in a picture of a single brick', () => {
   /** An eye that leans back by 45 degrees over the ground of the Earth, and sees so few metres of it. */
   const over = (metres: number) => {
     const radius = 6_371_000 / metres;
-    const things = [
-      { thing: 'block:planted/ball', radius, at: [0, -radius / Math.SQRT2, -radius / Math.SQRT2] },
-    ];
+    const at = [0, -radius / Math.SQRT2, -radius / Math.SQRT2];
+    const things = [{ thing: 'block:planted/ball', radius, at, ball: {} }];
     return { centre: { thing: 'block:planted/ball' }, things } as unknown as Plan;
   };
 

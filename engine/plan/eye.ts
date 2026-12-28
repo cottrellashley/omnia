@@ -1,4 +1,4 @@
-import type { Plan, Spot } from './plan.ts';
+import { bodyInTheMiddle, type Plan, type Spot } from './plan.ts';
 
 /**
  * How a picture sees, in the numbers that every shader is given. `kit/shaders/eye.wgsl` says the same to the chip, and
@@ -36,8 +36,9 @@ const [WALL, SAMPLE] = [0.45, 0.1] as const;
  * picture. So it goes the same way in and out, and stands still where the zoom does. On the way in to a wall or to
  * a sample of matter the picture goes back to what a camera sees.
  */
-function drawnAt({ centre, things, samples, width }: Plan): number {
-  const radius = things.find(({ thing, ball }) => thing === centre?.thing && ball)?.radius ?? 0;
+function drawnAt(plan: Plan): number {
+  const { samples, width } = plan;
+  const { radius = 0 } = bodyInTheMiddle(plan) ?? {};
   // A width is felt by how many times it doubles, so the change runs evenly over those.
   const gone = Math.log(NATURAL * radius) / Math.log(NATURAL / INKED);
   const back = Math.log(width / SAMPLE) / Math.log(WALL / SAMPLE);
@@ -60,10 +61,12 @@ const [BEFORE, BEHIND] = [16, 32] as const;
  * How far before the middle of the picture something lies at most that stands so high over the ground there, in widths.
  * Somebody who looks at a single brick has its whole house before that middle, and that is hundreds of widths.
  */
-export function nearestOver({ centre, things }: Plan, { reach }: Sight, high: number): number {
-  const at = things.find(({ thing }) => thing === centre?.thing)?.at;
-  if (!at) return 0;
-  const [aside, up, toward] = at.map((part) => -part / Math.hypot(...at)) as [number, number, number];
+export function nearestOver(plan: Plan, { reach }: Sight, high: number): number {
+  const { at = [0, 0, 0] } = bodyInTheMiddle(plan) ?? {};
+  const far = Math.hypot(...at);
+  // From afar the middle of the picture is that of the body. Nothing stands there, and no way from there is up.
+  if (far === 0) return 0;
+  const [aside, up, toward] = at.map((part) => -part / far) as [number, number, number];
   return (high + Math.abs(aside) * reach[0] + Math.abs(up) * reach[1]) / Math.max(toward, 0.2);
 }
 
