@@ -8,6 +8,7 @@ from scipy.spatial import cKDTree
 
 from plane import Grid, chance
 from raw import outlines, polygons, words
+from streets import blocks_of, lines_of, streets_of
 
 # How high the crowns are from and up to, and how far from its top such a crown has no other. All in metres.
 CROWNS = ((3, 6, 2), (6, 10, 3), (10, 16, 4), (16, 60, 5))
@@ -15,6 +16,28 @@ CROWNS = ((3, 6, 2), (6, 10, 3), (10, 16, 4), (16, 60, 5))
 SAME_TREE = 3.2
 # A tree that seems to stand on a carriageway, but no further from its kerb than this, grows beside it.
 BY_THE_KERB = 2.0
+
+# The cars on a metre of one lane of a street of each class, and how fast they go, in metres a second.
+TRAFFIC = {
+    "motorway": (0.017, 22),
+    "trunk": (0.017, 22),
+    "primary": (0.017, 10),
+    "secondary": (0.015, 9),
+    "tertiary": (0.010, 8),
+    "residential": (0.004, 6.5),
+    "unclassified": (0.004, 6.5),
+    "living_street": (0.0012, 6.5),
+}
+ON_A_RAMP = 11
+LANE, KERB = 3, 0.3
+# Cars are parked along streets of these classes that are wider than this and have houses on them. All in metres.
+PARKING = ("residential", "tertiary", "secondary", "unclassified", "living_street")
+PARKED, PARKED_APART, WIDE_ENOUGH, AMONG_HOUSES = 2.1, 7.1, 6.4, 45
+# A street with two ways has cars on both sides only if it is wider than this.
+WIDE_FOR_BOTH = 8.4
+# A street has lamps on one side only up to this width, and more of them if it is of one of these classes.
+ONE_SIDE = 9
+BRIGHT = ("primary", "secondary", "trunk", "motorway")
 
 # How near the course of a boat comes to land and to piers, in metres.
 SHORE = 26
@@ -256,3 +279,101 @@ def round_of(ring, speed, apart):
     along = np.round(shapely.get_coordinates(shapely.simplify(ring, 0.3)), 1).tolist()
     count = max(round(ring.length / apart), 1)
     return {"along": along, "bends": "smoothly", "apart": round(ring.length / count, 1), "speed": speed}
+
+
+class Traffic:
+    """The streets of a town, and the long lines that they come together to."""
+
+    def __init__(self, town):
+        self.streets, self.others = streets_of(town.raw, outlines(town.buildings))
+        self.lines = lines_of(self.streets)
+
+    def line(self, line):
+        """The corners of a line of streets."""
+        return np.concatenate([self.streets[at].xy[:: 1 if ahead else -1] for at, ahead in line])
+
+
+def parks(street):
+    """Whether cars stand along the left and along the right of a street, as its line runs."""
+    if street.kind not in PARKING or "link" in street.sort or street.gap >= AMONG_HOUSES or street.width <= WIDE_ENOUGH:
+        return False, False
+    left, right = street.left >= street.width / 2, street.right >= street.width / 2
+    return left and (street.is_one_way or street.width > WIDE_FOR_BOTH), right
+
+
+def cars(traffic):
+    """The cars that drive, in the lanes that each line of streets has room for. They keep to the right."""
+    groups = []
+    for line in traffic.lines:
+        xy = tidy(traffic.line(line))
+        if xy is None:
+            continue
+        its = [(traffic.streets[at], ahead) for at, ahead in line]
+        # A line has the lanes that fit into the narrowest of its streets. The shortest of them do not count.
+        long = [one for one in its if one[0].length > 15] or its
+        sides = [[one.left, one.right][:: 1 if ahead else -1] for one, ahead in long]
+        stand = [parks(one)[:: 1 if ahead else -1] for one, ahead in long]
+        left, right = (
+            min(sides[at][side] for at in range(len(long))) - (PARKED if any(one[side] for one in stand) else KERB)
+            for side in (0, 1)
+        )
+        kinds = {}
+        for street, _ in its:
+            kinds[street.kind] = kinds.get(street.kind, 0) + street.length
+        dense, speed = TRAFFIC[max(kinds, key=kinds.get)]
+        if its[0][0].sort == "fast link":
+            speed = ON_A_RAMP
+        # Some streets are busier than others of their class.
+        dense *= 0.4 + 1.3 * chance(marks(xy[:1]), 8)[0]
+        half = left + right if its[0][0].is_one_way else (left + right) / 2
+        count = max(int(half / LANE), 1)
+        lanes = (np.arange(count) + 0.5) * half / count
+        ways = [(xy, lanes - left)] if its[0][0].is_one_way else [(xy, lanes + half - left), (xy[::-1], lanes + half - right)]
+        groups += [laid(way, aside, 1 / dense, speed) for way, aside in ways]
+    return {"name": "cars", "look": "car", "groups": groups}
+
+
+def parked_cars(traffic):
+    """The cars that stand along both kerbs, from one crossing to the next. Each looks the way that its lane goes."""
+    groups = []
+    for at, block in blocks_of(traffic.streets, traffic.others, traffic.lines, back=5.5):
+        street = traffic.streets[at]
+        left, right = parks(street)
+        xy = tidy(shapely.get_coordinates(block)) if left or right else None
+        if xy is None:
+            continue
+        aside = street.width / 2 - PARKED / 2
+        if street.is_one_way:
+            groups.append(laid(xy, [side * aside for side, is_there in ((-1, left), (1, right)) if is_there], PARKED_APART))
+        else:
+            groups += [laid(way, [aside], PARKED_APART) for way, is_there in ((xy, right), (xy[::-1], left)) if is_there]
+    return {"name": "parked cars", "look": "car", "groups": groups}
+
+
+def lamps(traffic):
+    """The lamps beside the kerbs. Wide streets have them on both sides, and none stands on a crossing."""
+    groups = []
+    for at, block in blocks_of(traffic.streets, traffic.others, traffic.lines, back=1):
+        street = traffic.streets[at]
+        xy = tidy(shapely.get_coordinates(block))
+        sides = [
+            side
+            for side, reach in ((-1, street.left), (1, street.right))
+            if reach >= street.width / 2 and (side > 0 or street.width > ONE_SIDE)
+        ]
+        if xy is not None and sides:
+            aside = street.width / 2 + 0.7
+            groups.append(laid(xy, [side * aside for side in sides], 34 if street.kind in BRIGHT else 40))
+    return {"name": "lamps", "look": "lamp", "groups": groups}
+
+
+def tidy(xy, least=20):
+    """The corners of a line without those that it can do without, or nothing if the line is short."""
+    line = shapely.simplify(shapely.LineString(xy), 0.3)
+    return np.round(shapely.get_coordinates(line), 1) if line.length >= least else None
+
+
+def laid(xy, aside, apart, speed=None):
+    """A group that is laid out by rule along a line."""
+    group = {"along": xy.tolist(), "aside": np.round(aside, 1).tolist(), "apart": round(float(apart), 1)}
+    return group if speed is None else {**group, "speed": speed}
