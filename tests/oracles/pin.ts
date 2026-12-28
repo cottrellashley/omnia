@@ -1,6 +1,6 @@
 import type { Id } from '../../contract/names.ts';
 import type { Phase } from '../../contract/parts.ts';
-import type { Lean, Pair } from '../../contract/places.ts';
+import type { Lean, Orbit, Pair } from '../../contract/places.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
@@ -42,6 +42,7 @@ import {
   sideAlong,
   wayTo,
 } from './sides.ts';
+import { inOne } from './time.ts';
 import {
   type Axes,
   add,
@@ -74,14 +75,32 @@ export function middleOf(world: World, id: Id, date: ExactDate): Vector {
     const way = along(starAxes(world, parent), inMetres(place.share));
     return add(middle, scaled(way, sizeAt(world, parent, date)));
   }
-  const { orbit } = place;
+  return add(middle, wayOnOrbit(world, id, place.orbit, date));
+}
+
+/** The way from the middle of its parent to a thing that goes round it. */
+function wayOnOrbit(world: World, id: Id, orbit: Orbit, date: ExactDate): Vector {
+  const known = LAST_WAYS.get(world) ?? new Map<Id, WayOnDate>();
+  LAST_WAYS.set(world, known);
+  const last = known.get(id);
+  if (last && inOne(last.date) === inOne(date)) return last.way;
   const [start, , up] = circleOf(world, id);
   // The first way goes toward the nearest place, and the other one on from there.
   const toNearest = turned(start, up, inTurns(orbit.nearest ?? 0));
   const [out, on] = placeOnEllipse(turnsSince(orbit, date), exactly(orbit.eccentricity ?? 0));
-  const way = add(scaled(toNearest, out), scaled(cross(up, toNearest), on));
-  return add(middle, scaled(way, precise(radiusAt(orbit, date))));
+  const onIt = add(scaled(toNearest, out), scaled(cross(up, toNearest), on));
+  const way = scaled(onIt, precise(radiusAt(orbit, date)));
+  known.set(id, { date, way });
+  return way;
 }
+
+interface WayOnDate {
+  readonly date: ExactDate;
+  readonly way: Vector;
+}
+
+/** All that is asked about one picture is asked at one date. So the last way of each thing is kept. */
+const LAST_WAYS = new WeakMap<World, Map<Id, WayOnDate>>();
 
 /**
  * The axes of the circle that a thing goes round on. It starts toward the first and goes on toward the second. They are

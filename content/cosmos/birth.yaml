@@ -3,8 +3,8 @@
 #
 # Nobody knows the ways of these worlds. The ones here are an example of how it goes, from a run that followed 24 small worlds
 # round the young Sun for 45 million years. It says which two met, and when. Each goes round on the circle that it had on
-# average, because the contract knows no way round that changes with the date yet. So a small world vanishes from its own
-# circle on the day on which it falls into another. The weights are scaled so that Venus and the Earth end with their own.
+# average, and not on the way that led it into the other. So a small world vanishes from its own circle on the day on which it
+# falls into another. The weights are scaled so that Venus and the Earth end with their own.
 
 source: block:cosmos/run-of-small-worlds
 title: A run of 24 small worlds that go round the young Sun, worked out for Theory Space

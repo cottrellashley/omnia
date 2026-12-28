@@ -83,20 +83,20 @@ export function placeOnEllipse(
     precise({ over: turns.over % turns.under, under: turns.under }),
     precise(eccentricity),
   ];
-  const off = (angle: Precise): Precise => {
-    const { sine } = onCircle({ over: angle, under: ONE });
-    return angle - divide(multiply(stretched, sine), 2n * PI) - gone;
+  /** Where an angle lies on a circle, and how far it is from keeping the rule. */
+  const heldAgainst = (angle: Precise) => {
+    const { sine, cosine } = onCircle({ over: angle, under: ONE });
+    return { sine, cosine, off: angle - divide(multiply(stretched, sine), 2n * PI) - gone };
   };
   let angle = precise(exactly(closeTo(toNumber(gone), toNumber(stretched))));
-  // An ordinary number has some 15 digits that are right, and each step doubles them.
-  for (let step = 0; step < 4; step += 1) {
-    const { cosine } = onCircle({ over: angle, under: ONE });
-    angle -= divide(off(angle), ONE - multiply(stretched, cosine));
+  let now = heldAgainst(angle);
+  // An ordinary number has some 15 digits that are right, and each step doubles them. On a circle the first is right.
+  for (let step = 0; step < 3 && now.off !== 0n; step += 1) {
+    angle -= divide(now.off, ONE - multiply(stretched, now.cosine));
+    now = heldAgainst(angle);
   }
-  const left = off(angle);
-  if (left * left > ONE) throw new Error(`No angle was found for ${toNumber(gone)} turns.`);
-  const { sine, cosine } = onCircle({ over: angle, under: ONE });
-  return [cosine - stretched, multiply(root(ONE - multiply(stretched, stretched)), sine)];
+  if (now.off * now.off > ONE) throw new Error(`No angle was found for ${toNumber(gone)} turns.`);
+  return [now.cosine - stretched, multiply(root(ONE - multiply(stretched, stretched)), now.sine)];
 }
 
 /** The same angle in whole turns, as closely as ordinary numbers tell it: closed in on by halves. */

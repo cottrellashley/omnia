@@ -3,7 +3,7 @@
 # The axes are those of the nearest stars. Up is the north pole of the ecliptic of 2000, and longitude -96.407 is the spring
 # equinox of 2000. So a longitude on the ecliptic, less 96.407, is one in this file.
 #
-# A way round is a circle, because the contract knows no ellipse yet. Each planet stands on its circle in its true direction
+# Every way round is still told as a circle here, and none as an ellipse. Each planet stands on its circle in its true direction
 # from the Sun at the present, the first of January 2027. On another date it can stand to the side of that: Venus, the
 # Earth and Neptune by up to 2 degrees, the others by 10 to 16, and Mercury by up to 34. The moons stand where they do at
 # the present as well. tests/content/solar-system.test.ts holds this file
