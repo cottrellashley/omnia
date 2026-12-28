@@ -55,6 +55,8 @@ export function wire({ release, link, fetchersFor, now, places }: Wiring): Wired
   let plan: Plan | undefined;
   let shown: { readonly view: View; readonly window: Window } | undefined;
   let isMoving = false;
+  /** Whether it was said that there is no release. It is said once, and not again at every picture. */
+  let isToldOfNone = false;
   /** The things that somebody asked the way to and nobody knows it yet, in this turn and in the one before. */
   let [wishes, before] = [new Set<Id>(), new Set<Id>()];
 
@@ -95,6 +97,10 @@ export function wire({ release, link, fetchersFor, now, places }: Wiring): Wired
     takeIn() {
       [before, wishes] = [wishes, new Set()];
       loader.takeIn();
+      if (held.hasNoRoot && !isToldOfNone) {
+        isToldOfNone = true;
+        throw new Error(`No release "${release}" lies at the address that was given.`);
+      }
       return held.takeNews();
     },
     wayTo(id) {

@@ -172,8 +172,12 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     expectWhole(visitor);
   });
 
-  test('where no release lies, it says so', () => {
-    const visitor = new Visitor(new Host(new Map()), release);
+  test('where no release lies, it says so once, and asks once', () => {
+    const host = new Host(new Map());
+    const visitor = new Visitor(host, release);
     expect(() => visitor.goOn(1_000)).toThrow(`No release "${release}" lies at the address`);
+    visitor.goOn(1_000);
+    expect(host.asked).toHaveLength(1);
+    expect(visitor.shown).toBeUndefined();
   });
 });

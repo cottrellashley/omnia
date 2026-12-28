@@ -41,7 +41,6 @@ type PageOf<Holds extends Content['header']['holds']> = Extract<
  * The root of the release never goes out. Of all else, what was in use the longest time ago does.
  */
 export class HeldPages implements Room<CookedPage> {
-  readonly #release: string;
   readonly #root: string;
   readonly #tiles: Pool<PageOf<'tile'>>;
   readonly #outsides: Pool<PageOf<'outsides'>>;
@@ -53,7 +52,6 @@ export class HeldPages implements Room<CookedPage> {
   #hasNews = false;
 
   constructor(release: string, { tiles, outsides, directory } = PLACES) {
-    this.#release = release;
     this.#root = keyOf({ address: { release, holds: 'root' } });
     this.#tiles = new Pool(tiles);
     this.#outsides = new Pool(outsides);
@@ -62,8 +60,12 @@ export class HeldPages implements Room<CookedPage> {
 
   /** What the brain may ask. There is nothing to ask before the root of the release is here. */
   get known(): Known | undefined {
-    if (this.#hasNoRoot) throw new Error(`No release "${this.#release}" lies at the address that was given.`);
     return this.#known;
+  }
+
+  /** Whether the host has answered that no such release lies there. */
+  get hasNoRoot(): boolean {
+    return this.#hasNoRoot;
   }
 
   /** Says whether anything has come since this was last asked. */
