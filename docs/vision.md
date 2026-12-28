@@ -869,10 +869,12 @@ Here the zoom ends, and only here. At the other end it stops at the width of wha
 | How long one picture lasts in the world | What is drawn |
 |---|---|
 | Much shorter than the thing takes to change | The thing as it is at that instant |
-| About as long, or longer | Its look for speed. An orbit becomes a ring, a turning disc long strokes, day and night an even light, a town one shape that grows and shrinks |
+| About as long, or longer | Its look for speed. An orbit becomes a ring, a turning disc long strokes, day and night one afternoon, a town one shape that grows and shrinks |
 | Longer than all of it | A mark at its moment, and a tick on the line of time |
 
 When the pace drops, the picture sharpens again. Nothing ever flickers, seems to turn backward or flashes ([design](design.md#when-time-runs-too-fast-to-show)).
+
+**At speed the place under the eye keeps one hour of the day and one day of the year.** It is like a film for which somebody took one picture every afternoon. From about a day and a half in each second of watching, the Sun no longer goes over the globe. From about a year and a half, the globe stands still on its way round the Sun as well. The Moon and the other planets become rings one after another. When a person stops time, the date goes on to the nearest one that looks the same, so nothing moves ([D-0190](decisions/0190-one-hour-and-one-day-at-speed.md)).
 
 **The nearer to people, the shorter the lives** (R27). A planet appears once and stays. A town comes, grows and may vanish. A house lasts some decades, and a stall on the market a day. So what stands on the ground is kept in bands by how long it lasts. Whoever drags the date through a busy century loads only what is short-lived, and the cathedral stays where it is ([D-0130](decisions/0130-what-stands-on-the-ground.md)).
 

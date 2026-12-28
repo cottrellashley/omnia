@@ -191,7 +191,10 @@ export function wire({
         isToldOfNone = true;
         throw new Error(`No release "${release}" lies at the address that was given.`);
       }
-      return held.takeNews();
+      const hasNews = held.takeNews();
+      if (!on?.hasMore) return hasNews;
+      drawn = undefined;
+      return true;
     },
     wayTo(id) {
       const known = held.known;
@@ -227,7 +230,7 @@ export function wire({
         ),
       });
       if (!plan.eye || (screen && !on)) return 'not here yet';
-      return isSettled(plan) ? 'all' : 'still coarse';
+      return isSettled(plan) && on?.isWhole !== false ? 'all' : 'still coarse';
     },
     moved(isOnTheMove, hasJumped) {
       isMoving = isOnTheMove;
@@ -288,7 +291,8 @@ function roleOf(need: Need): 'tiles' | 'pictures' | 'heights' | 'stays' | undefi
   return 'stays' in need ? 'stays' : undefined;
 }
 
-function wantedFor(need: Need): Wanted {
+/** The page that a plan needs, as the loader is asked for it. */
+export function wantedFor(need: Need): Wanted {
   if ('directory' in need) return { address: need.directory };
   if ('outsides' in need) return { page: need.outsides, bytes: NAMED_BYTES, holds: 'outsides' };
   if ('looks' in need) return { page: need.looks, bytes: LOOKS_BYTES, holds: 'looks' };

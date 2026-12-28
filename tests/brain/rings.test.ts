@@ -30,7 +30,7 @@ const RUBBLE: SwarmOutside = {
 function hereWith(swarms: readonly SwarmOutside[], more: Partial<Here> = {}): Here {
   const outside = { id: 'block:hand/ball', life: ALWAYS, swarms } as unknown as Outside;
   const phase: Phase = { radius: 1000, look: 'pale gas', material: 'gas', surface: 'stable' };
-  const seen = { width: 9000, widthRound: 9000, share: 1, out: 1, shown: 1 };
+  const seen = { width: 9000, widthRound: 9000, share: 1, out: 1, shown: 1, whirl: 0 };
   const at: Vector = [0, 0, 0];
   return {
     outside,

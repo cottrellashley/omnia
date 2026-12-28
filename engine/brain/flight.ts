@@ -14,6 +14,7 @@ import { type Fixed, fixedAlong, fixedIn, fromParent, groundAxes, sizeAt } from 
 import { goOver, withoutPick, zoomTo } from './moves.ts';
 import { placeOnGround, sideAt } from './over.ts';
 import { widthAt } from './perspective.ts';
+import { atRest } from './rounds.ts';
 import { pairNaming, withGroundPair, withLeft } from './showing.ts';
 import { joinOf, type Stand, standOf } from './stand.ts';
 import { dateAfter, goTo } from './time.ts';
@@ -398,7 +399,7 @@ function sideOfArrival(
   if (ground && place) {
     const { body, depth } = ground;
     const up = directionOf(sideAt(place, body, date));
-    return sideOf(axes, outOf(groundAxes(body, fixed[depth] as Fixed, date), up));
+    return sideOf(axes, outOf(groundAxes(body, fixed[depth] as Fixed, atRest(date)), up));
   }
   const lamp = wayToLamp(known, way, fixed, atEnd);
   if (lamp) {
@@ -432,11 +433,11 @@ function wayToLamp(known: Known, way: Way, fixed: readonly Fixed[], date: ExactD
   for (let depth = way.length - 1; depth > 0; depth -= 1) {
     const [thing, lies, parent] = [way[depth], fixed[depth], way[depth - 1]];
     if (!thing || !lies || !parent) break;
-    here = plus(here, fromParent(thing, lies, date));
+    here = plus(here, fromParent(thing, lies, atRest(date)));
     const beside = (parent.inside && known.children(parent.inside)) || [];
     const lamps = beside.flatMap(({ outside }) => {
       if (outside.id === thing.id || !isThere(date, outside.life)) return [];
-      const at = fromParent(outside, fixedIn(fixed[depth - 1], outside, parent), date);
+      const at = fromParent(outside, fixedIn(fixed[depth - 1], outside, parent), atRest(date));
       return lampAt(outside, minus(at, here), date);
     });
     const all = [...lamps, ...lampAt(parent, times(-1, here), date)];

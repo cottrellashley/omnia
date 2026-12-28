@@ -31,6 +31,11 @@ export interface Plan {
   /** The date that the picture shows. The page may tell it. The chip gets no date. */
   readonly date: ExactDate;
   /**
+   * How many seconds of the block pass in a second of watching. It is 0 while time stands still, and less than 0 where it
+   * runs back. What comes and goes too fast to be seen is drawn as the mean of it.
+   */
+  readonly pace: number;
+  /**
    * What the short side of the picture takes in at its middle, in metres. After a click it can be another one than that of
    * the view, which counts at the chosen thing.
    */
@@ -125,6 +130,9 @@ export interface Crossing {
 
 /** How far the sign of a mark reaches from where its middle is drawn, as a share of the short side of the picture. */
 export const SIGN = 0.02;
+
+/** How far a line reaches to either side of its place at most, as a share of the short side of the picture. */
+export const LINE = 0.005;
 
 /** A thing in the picture. */
 export interface ThingSeen {
@@ -373,6 +381,11 @@ export interface OrbitSeen {
   readonly along: Spot;
   /** How strong the line is drawn: more than 0, and up to 1. */
   readonly strength: number;
+  /**
+   * How far the line has gone over from the trail of its thing into a ring that is as bright all round, because the thing
+   * goes round too fast to be followed: up to 1. Without it, it is the trail.
+   */
+  readonly even?: number;
 }
 
 /** A body that gives light. */

@@ -145,12 +145,14 @@ Only capital letters, digits and a few names have been drawn. Which names show, 
 ## When time runs
 
 - **A thing is built, and taken down in the same way.** Walls rise from the ground, and whatever lies higher is pressed down to where they have come. Both take 1.4 years, and never less than about a third of a second of watching. So nothing jumps, and the years look the same in both directions.
-- **Up to six years a second the lamp stands at its hour.** From 26 years a second on no hour can be shown, so the light comes from the whole sky and nothing throws a shadow. In between, one goes over into the other.
+- **The lamp stands at its hour,** at every pace at which days go by too fast to be followed. That is an afternoon, so the ground keeps its form and its shadows ([D-0190](decisions/0190-one-hour-and-one-day-at-speed.md)). What comes and goes too fast to be drawn throws no shadow either.
 - **An earlier century is drawn in the same way.** Its facts differ, and its ways of building.
 
 ## In space
 
 **Space is seen as through a good camera, and nothing in it is inked** (R37). A body has its air and the shine on its seas. Its orbit, its mark and the glare of a star are light ([D-0033](decisions/0033-what-is-thin-in-space.md)), and so are stars, gas and dust ([change 0017](changes/0017-deep-space.md)). No line lies on a globe before it becomes a drawing.
+
+**A globe has its form from light alone.** Its night is dark, with a soft edge where there is air. Water shines where it sees the Sun, with a small bright heart and a wide faint ring round it. The clouds are the weather of a real day, laid over the body in a way that follows from the date. They come from [D-0073](decisions/0073-clouds-of-a-real-sky.md). While days fly by, it is one afternoon over the place under the eye ([D-0190](decisions/0190-one-hour-and-one-day-at-speed.md)).
 
 What speed looks like there is still open ([question 23](open-questions.md)). It was tried in ink on the cloud of the Sun, in milestone 0. These are the rules that came out of it.
 

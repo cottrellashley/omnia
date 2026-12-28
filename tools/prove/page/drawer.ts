@@ -1,0 +1,170 @@
+import type { PageName } from '../../../contract/pages.ts';
+import { buildDrawing, type Drawing, type Held, type Pools } from '../../../engine/draw/draw.ts';
+import { type Chip, openChip } from '../../../engine/gpu/chip.ts';
+import type { Slots } from '../../../engine/gpu/slots.ts';
+import type { PictureTimes } from '../../../engine/gpu/timers.ts';
+import { type CookedPage, cookedForm } from '../../../engine/load/fetcher/cooked.ts';
+import type { Grid, Plan, Shown } from '../../../engine/plan/plan.ts';
+import { NATURAL, type Style } from '../../../engine/shared/finish.ts';
+import { shownAs } from '../../../engine/shared/picture.ts';
+import type { CoverOnPage } from '../../../engine/stages/ground/cover.ts';
+import type { FacesOfPage } from '../../../engine/stages/ground/faces.ts';
+
+/* Draws plans in a page that has no engine: on a chip of its own, from cooked pages that it fetches by their names. */
+
+/** How a drawing is built, where that is not as the engine builds it. */
+export interface How {
+  readonly style?: Partial<Style>;
+  readonly looks?: readonly string[];
+}
+
+export interface Drawer {
+  readonly chip: Chip;
+  readonly drawing: Drawing;
+  /** Brings every page that a plan names, and says where each of them stands on the chip. */
+  hold(plan: Plan): Promise<Held>;
+}
+
+/** A page on the chip: its slots, in the order of what it holds, and what a drawing is told of the faces on it. */
+interface OnChip {
+  readonly slots: readonly number[];
+  readonly from: Slots;
+  readonly stays?: FacesOfPage & { readonly cover: CoverOnPage };
+}
+
+/** Opens a chip and builds all that draws. Pictures can go to the canvas, or to any texture of the same format. */
+export async function openDrawer(
+  canvas: HTMLCanvasElement,
+  { style, ...others }: How = {},
+  tell: (times: PictureTimes) => void = () => {},
+): Promise<Drawer> {
+  const chip = await openChip();
+  chip.device.addEventListener('uncapturederror', ({ error }) => console.error(error.message));
+  const format = navigator.gpu.getPreferredCanvasFormat();
+  const context = canvas.getContext('webgpu') as GPUCanvasContext;
+  context.configure({ device: chip.device, format, viewFormats: [shownAs(format)], alphaMode: 'opaque' });
+  const drawing = await buildDrawing(chip, {
+    slots: { tiles: 1024, looks: 4096, pictures: 512, heights: 128, stays: 192 },
+    format,
+    first: canvas,
+    ...others,
+    style: { ...NATURAL, ...style },
+    tell,
+  });
+  // Else the first pictures would show a clear sky, and the clouds would come in over the next ones.
+  await drawing.whole();
+  // The page that was asked for the longest ago stands at the front.
+  const here = new Map<PageName, OnChip>();
+  return {
+    chip,
+    drawing,
+    async hold(plan) {
+      const needed = new Set(pagesIn(plan));
+      for (const [page, one] of [...here]) {
+        if (!needed.has(page)) continue;
+        here.delete(page);
+        here.set(page, one);
+      }
+      await Promise.all([...needed].map((page) => bring(page, needed)));
+      const first = (page: PageName) => here.get(page)?.slots[0];
+      return {
+        tile: first,
+        picture: first,
+        look: (page, grid) => here.get(page)?.slots[grid],
+        heights: first,
+        stays: first,
+        faces: (page) => here.get(page)?.stays,
+        cover: (page) => here.get(page)?.stays?.cover,
+      };
+    },
+  };
+
+  async function bring(page: PageName, needed: ReadonlySet<PageName>): Promise<void> {
+    if (here.has(page)) return;
+    const answer = await fetch(`/pages/${page}`);
+    const { unpacked } = await cookedForm.content(new Uint8Array(await answer.arrayBuffer()), page);
+    const put = written(unpacked, drawing.pools, (from, many) => roomIn(from, here, many, needed));
+    if (put) here.set(page, put);
+    // More is written here at once than the open buffers hold, so each page is handed over by itself.
+    chip.sending.carry();
+    await chip.device.queue.onSubmittedWorkDone();
+  }
+}
+
+/** Writes what a page holds into the pools of the chip, and says where it stands there. */
+function written(
+  page: CookedPage,
+  { tiles, pictures, looks, heights, stays, faces, solids }: Pools,
+  room: (from: Slots, many: number) => readonly number[],
+): OnChip | undefined {
+  const into = (from: Slots, many = 1) => ({ from, slots: room(from, many) });
+  if ('grid' in page) {
+    const put = into(tiles.pool.slots);
+    tiles.pool.write(put.slots[0] as number, page.grid);
+    return put;
+  }
+  if ('picture' in page) {
+    const put = into(pictures.colour.slots);
+    pictures.colour.write(put.slots[0] as number, page.picture.colour);
+    pictures.ground.write(put.slots[0] as number, page.picture.ground);
+    return put;
+  }
+  if ('numbers' in page) {
+    const put = into(heights.slots);
+    heights.write(put.slots[0] as number, page.numbers);
+    return put;
+  }
+  if ('grids' in page) {
+    const put = into(looks.pool.slots, page.grids.length);
+    for (const [at, grid] of page.grids.entries()) looks.pool.write(put.slots[at] as number, grid);
+    return put;
+  }
+  if (!('buildings' in page)) return undefined;
+  const { buildings, cover: layers } = page;
+  const { seen, many, high } = buildings;
+  const put = into(stays.slots);
+  stays.write(put.slots[0] as number, page.stays.table);
+  faces.write(put.slots[0] as number, buildings.faces);
+  solids.write(put.slots[0] as number, buildings.solids);
+  return { ...put, stays: { seen, all: many, high, cover: { behind: many, layers } } };
+}
+
+/** Takes so many slots. Where too few are free, pages go out that this picture does not need. */
+function roomIn(
+  slots: Slots,
+  here: Map<PageName, OnChip>,
+  many: number,
+  needed: ReadonlySet<PageName>,
+): readonly number[] {
+  for (const [page, theirs] of here) {
+    if (slots.free >= many) break;
+    if (theirs.from !== slots || needed.has(page)) continue;
+    for (const slot of theirs.slots) slots.giveBack(slot);
+    here.delete(page);
+  }
+  return Array.from({ length: many }, () => {
+    const slot = slots.take();
+    if (slot === undefined) throw new Error('One picture needs more pages than there is room for.');
+    return slot;
+  });
+}
+
+function* pagesIn({ globes, things, lands, stays }: Plan): Generator<PageName> {
+  const pages = ({ now, next }: Partial<Shown> = {}) => {
+    return [now, next?.grid].flatMap((grid) => (isHeld(grid) ? [grid.page] : []));
+  };
+  for (const { layers, picture } of globes) {
+    for (const { tiles } of [...layers, ...(picture ? [picture] : [])]) {
+      for (const { shown, behind } of tiles) yield* [...pages(shown), ...pages(behind)];
+    }
+  }
+  for (const { ball } of things) {
+    for (const { faces } of ball?.layers ?? []) yield* faces.flatMap((face) => pages(face));
+  }
+  for (const { tiles } of lands) yield* tiles.flatMap(({ heights }) => (heights ? [heights.page] : []));
+  for (const stay of stays) yield* stay.pages.map(({ page }) => page);
+}
+
+function isHeld(grid: Grid | undefined): grid is Exclude<Grid, string> {
+  return grid !== undefined && typeof grid !== 'string';
+}

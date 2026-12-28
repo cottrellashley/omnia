@@ -150,6 +150,9 @@ Milestone 0 runs eleven trials on plain shapes, before the engine is built round
 | Motion keeps its strength | Up to 0.3 of the pictures shown each second: 18 cycles at 60 pictures a second |
 | Motion is gone | Above 0.5 of the pictures shown each second: 30 cycles at 60 |
 | A change of brightness over more than a quarter of the picture | Fades from 2 cycles a second, and is gone by 3 |
+| What a picture is about, and the light over the ground under the eye | Goes round as it does up to 1 round a second, and has come to a stand by 1.5 |
+| Whatever else goes round | Becomes an even ring between 3 and 9 rounds a second |
+| The hour under the eye, over a ground that stands still | The brightest lamp is 40 degrees past noon |
 | A mark for a passed happening | Shown while the date is within half a second of watching of it |
 | A change of the pace | A new pace comes in over 1 s, and a pause over 0.5 s |
 | Something that stands on the ground, while time runs | Drawn by itself where it lasts at least 0.5 s of watching |
@@ -197,7 +200,7 @@ In another picture it is the same share of the short side. So in a small picture
 | What | When |
 |---|---|
 | The hours a cook may take, its bytes, and the bytes that one edit renames | The end of milestone 2 |
-| The seconds that `tools/prove` takes for each changed entry | Recorded from part 1a |
+| The seconds that `tools/prove` takes for each changed entry | About 1.3 s for each step on four cores without a graphics chip, and 30 to 260 steps for a body. The limit is set at the end of part 1a |
 | How far a photograph from a laptop may be from its last picture | The end of part 1a, once the same view has been drawn there twice |
 | The number of looks in one release, and the time to build them | Part 1b |
 | The bytes that one view of a city may take on the line. In the trial of today's Earth, lower Manhattan takes 0.36 MB when it is 2,150 m across and 0.08 MB when it is 700 m across, all layers together ([D-0170](decisions/0170-who-draws-what-on-the-way-down.md)). Lines take none | Part 1b |

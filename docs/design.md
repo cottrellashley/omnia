@@ -174,7 +174,7 @@ At a million years a second, one picture at 60 a second covers about 17,000 year
 | The time one picture covers | What is drawn |
 |---|---|
 | Far less than the thing's own rhythm | The thing as it is at that instant |
-| About as long as its rhythm, or longer | Its look for speed. An orbit becomes a ring, a turning disc long strokes along its way round, day and night an even light, a crowd its paths |
+| About as long as its rhythm, or longer | Its look for speed. An orbit becomes a ring, a turning disc long strokes along its way round, day and night one afternoon, a crowd its paths |
 | Longer than a whole happening | A mark at its moment, and a tick on the line of time |
 
 Six rules govern it.
@@ -182,9 +182,16 @@ Six rules govern it.
 1. **Each kind has a look for speed, made by rule from what the cook knows.** A track becomes a ring, brighter where the thing dwells. A turning thing becomes its average about its axis. Many small changes become the summary of the level above. A recipe may give a look of its own instead, such as the long strokes of the Sun's cloud ([look.md](look.md), "In space"). The look for speed is a designed stand-in. It never shows light where none could be seen, and it is not promised to equal the true average (assumed: question 2).
 2. **What repeats is worked out and never sent.** Orbits, spins, days and seasons state their rhythm, or the cook works it out. The engine compares the rhythm with the pace.
 3. **What does not repeat is read at a level in time that the line can bring.** The cook keeps coarser levels in time as it keeps coarser tiles in space. The level read is the finest whose keys are no shorter than the time one picture covers, and which the line can bring at this pace. The layers of a picture share the whole line, and the lightest comes first ([D-0161](decisions/0161-the-layers-share-the-whole-line.md)). Between keys the chip blends.
-4. **False motion is faded before it can lie.** Motion keeps its strength up to 0.3 of the pictures shown each second, and is gone above 0.5. At 60 pictures a second that is 18 and 30 cycles.
+4. **False motion is faded before it can lie.** Motion keeps its strength up to 0.3 of the pictures shown each second, and is gone above 0.5. At 60 pictures a second that is 18 and 30 cycles. What goes round in space has changed its look long before that.
 5. **Nothing flashes.** A change of brightness over more than a quarter of the picture is faded into its average from 2 cycles a second, and is gone by 3. For a person whose system asks for reduced motion, this holds at any size.
 6. **A drag is a pace, and a jump starts afresh.** While the date is dragged, the pace is the rate of the drag. A click on the line of time, an opened link and a stop of a story that is opened by itself are jumps, and a jump averages nothing. On a leg of a journey the date runs, at the pace that the leg gives it.
+
+**What a view is about stands still at speed, and what goes round beside it becomes a ring** ([D-0190](decisions/0190-one-hour-and-one-day-at-speed.md)). So a picture at speed is like one of a time-lapse that is taken at the same hour of every day.
+
+- Day and night go over the ground under the eye up to one round a second. By 1.5 rounds the lamp has come to a stand, and it is one afternoon there at any speed.
+- By the same two numbers, the body and all that it lies in come to a stand on their ways round. The light then stands over the equator, so no pole is dark.
+- Whatever goes round beside it becomes an even ring between 3 and 9 rounds a second. The ring gives as much light in all as the trail did.
+- Nothing jumps on the way there. When a person stops time, the date goes on to the nearest one at which a picture at rest looks the same.
 
 A mark for a passed happening is shown while the date is within half a second of watching of it, at the pace in force. So it follows from the date and the pace, and from no history. The happening is also told to the page, so that the Spotlight can offer to go back and watch it.
 
@@ -358,7 +365,7 @@ Six more rules keep a crossing cheap and whole.
 
 ### The pass mark of a crossing
 
-A jump of at most 0.25 pixel at the handover. A pinned point that drifts at most 0.1 pixel against a high-precision answer. Light that agrees within 2%. All three are proposals, and [limits.md](limits.md) says in which picture a pixel counts. Each crossing is filmed going in, coming out, with its tiles arriving late, and with the date run forward and back across every birth, end and change of stage, at three widths.
+A jump of at most 0.25 pixel at the handover. A pinned point that drifts at most 0.1 pixel against a high-precision answer. Light that agrees within 2%. All three are proposals, and [limits.md](limits.md) says in which picture a pixel counts. Each crossing is filmed going in, coming out, with its tiles arriving late, and with the date run forward and back across every birth, end and change of stage, at three widths. From picture to picture everything moves, so whatever only moves is taken out first, and a jump is what is left ([D-0034](decisions/0034-how-a-crossing-is-proved.md)).
 
 These marks hold where both sides draw one and the same thing. At a birth, an end, a merger or a split, another thing may come to stand in for the chosen one. The picture then goes over to it in one step, at that exact tick and at no other ([D-0040](decisions/0040-what-is-in-front-and-what-stands-in.md)). The step is as long as the two lie apart, so a recipe has to keep it short: what a happening begins or ends lies where it takes place ([D-0052](decisions/0052-the-build-goes-on.md)).
 

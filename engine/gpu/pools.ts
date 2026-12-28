@@ -234,6 +234,27 @@ export function makeBakedCube(
   });
 }
 
+/**
+ * A picture on the six sides of a cube, which a shader reads by a direction from the middle. It holds one number a pixel,
+ * and so many smaller copies. Until something is copied into it, all of it is 0.
+ */
+export function makeCubeMap(
+  chip: Chip,
+  name: string,
+  { side, copies }: { readonly side: number; readonly copies: number },
+): GPUTexture {
+  let pixels = 0;
+  for (let copy = 0; copy <= copies; copy += 1) pixels += 6 * Math.floor(side / 2 ** copy) ** 2;
+  hold(chip, name, pixels * BYTES_A_PIXEL.r8unorm);
+  return chip.device.createTexture({
+    label: name,
+    size: [side, side, 6],
+    mipLevelCount: 1 + copies,
+    format: 'r8unorm',
+    usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+  });
+}
+
 /** Writes down what the engine holds on the chip. */
 function hold({ held }: Chip, name: string, bytes: number): void {
   if (held.has(name)) throw new Error(`Two things on the chip are called "${name}". Give one another name.`);

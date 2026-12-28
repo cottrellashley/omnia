@@ -22,8 +22,6 @@ const [BODIES, LAMPS, SHADOWS] = [4096, 1024, 1024] as const;
 const WITH_AIR = 8;
 /** A lamp that gives less than this share of the light on a body is left out. */
 const FAINT = 1 / 512;
-/** Air that is thinner than this, in pixels, shows nothing. */
-const THIN = 0.1;
 
 /** The numbers of the light in one picture. */
 export class LightNumbers {
@@ -36,7 +34,7 @@ export class LightNumbers {
   #used = { bodies: 0, lamps: 0, shadows: 0 };
 
   /** Writes the bodies of a plan, with what lights them, in the place of those of the last one. */
-  take(plan: Plan, pixel: number): void {
+  take(plan: Plan): void {
     this.#used = { bodies: Math.min(plan.things.length, BODIES), lamps: 0, shadows: 0 };
     this.#bodies.fill(0, 0, this.#used.bodies * BODY);
     const withAir: { readonly at: number; readonly radius: number }[] = [];
@@ -53,7 +51,7 @@ export class LightNumbers {
       this.#shadowsOn(thing, lamps, plan, row);
       const air = airRound(ball.look, ball.from);
       // Air has a day side and a night side as well, so it shows only round ground that shows.
-      if (!air || toldOf(plan, seen) === 'nothing' || radius * 9 * air.high < THIN * pixel) continue;
+      if (!air || toldOf(plan, seen) === 'nothing') continue;
       const { scatters, high, haze, hazeHigh } = air;
       this.#bodies.set([...scatters, high, haze, hazeHigh], row + 4);
       withAir.push({ at, radius });
@@ -135,7 +133,7 @@ export function lampsOn(thing: Id, middle: Spot, lamps: readonly Lamp[]): readon
 
 export interface LightPass {
   readonly pass: DrawPass;
-  take(plan: Plan, pixel: number): void;
+  take(plan: Plan): void;
   /** Reads this picture from now on, and that of the lamp as it is now. Fills the light of the picture. */
   over(picture: SharedPicture): void;
 }
@@ -174,9 +172,9 @@ export async function buildLight(
   let forms: readonly { readonly pipeline: GPURenderPipeline; readonly reads: GPUBindGroup }[];
   let isBuilt = false;
   return {
-    take(plan, pixel) {
+    take(plan) {
       isBuilt = plan.stays.length > 0 || plan.lands.length > 0;
-      numbers.take(plan, pixel);
+      numbers.take(plan);
       bodies.write(0, numbers.bodies);
       lamps.write(0, numbers.lamps);
       shadows.write(0, numbers.shadows);

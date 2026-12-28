@@ -1,15 +1,18 @@
 import type { Id } from '../../contract/names.ts';
 import type { PageAddress, PageName } from '../../contract/pages.ts';
+import { inSeconds } from '../../contract/time/dates.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
 import type { Ball, Centre, Chosen, Crossing, Eye, Need, Plan } from '../plan/plan.ts';
 import { pagesOf } from './cuts.ts';
+import { paceOf } from './flow.ts';
 import { type BallSeen, type GlobesRead, globesRead } from './globe.ts';
 import { type GroundOnBall, groundsOn, landsRead } from './land.ts';
 import { lightIn } from './light.ts';
 import { staysRead } from './lives.ts';
 import { type LooksAsked, looksAsked } from './looks.ts';
 import { fromMiddle } from './perspective.ts';
+import { atItsHour } from './racing.ts';
 import { ringsIn } from './rings.ts';
 import { goneInto, type Here, middleOfSubject, type PageInside, roundOf } from './round.ts';
 import { halvesOf, inShares } from './shares.ts';
@@ -38,13 +41,14 @@ interface Scene {
 
 /** What lies in a picture, or nothing while it is not known where the chosen thing is. */
 function sceneOf(known: Known, view: View, window: Window): Scene | undefined {
-  const stand = standOf(known, view);
-  if (!stand) return undefined;
+  const standing = standOf(known, view);
+  if (!standing) return undefined;
+  const stand = atItsHour(standing);
   const ways = waysThrough(known, view, stand);
   const { things: here, pages } = roundOf(known, ways, view);
   const closest = ways.map((along) => closestOn(along, here));
   const halves = halvesOf(window);
-  const balls = ballsCloseBy(here, stand, view, halves);
+  const balls = ballsCloseBy(here, stand, halves);
   const grounds = groundsOn(known, here, balls, view.date);
   const looks = looksAsked(known, ballsWithLooks(here, stand, halves), view);
   return { stand, ways, here, pages, closest, balls, grounds, looks };
@@ -101,6 +105,7 @@ export function planOf(known: Known, view: View, window: Window): Plan {
   const read = globesRead(known, view, window, balls);
   const land = landsRead(known, view, window, grounds);
   const standing = staysRead(known, view, window, balls);
+  const pace = inSeconds(paceOf(known, view));
   const things = thingsSeen(known, here, stand, view, halves, read);
   const rings = ringsIn(here, stand, view.date, halves);
   const drawnAsBall = new Set(things.flatMap(({ thing, ball }) => (ball ? [thing] : [])));
@@ -109,6 +114,7 @@ export function planOf(known: Known, view: View, window: Window): Plan {
     release: view.release,
     window,
     date: view.date,
+    pace,
     width,
     chosen: chosenIn(stand, view),
     eye: eyeOf(stand),
@@ -163,6 +169,7 @@ function planOfNothing(known: Known, view: View, window: Window): Plan {
     release,
     window,
     date,
+    pace: 0,
     width,
     chosen: { thing: chosen, state: isNone ? 'not in the release' : 'not known yet' },
     crossings: [],
