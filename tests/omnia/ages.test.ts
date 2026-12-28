@@ -102,6 +102,9 @@ test('the first second after the Bang has a good part of its line', () => {
   expect(ages.shareOf(addSpan(START, inYears(1e9)))).toBeLessThan(0.7);
 });
 
+/** A line some 1,160 pixels long. */
+const ON_A_LAPTOP = { apart: 0.11, letter: 0.0047 };
+
 describe('the dates that a line names', () => {
   test.for([
     [
@@ -109,9 +112,9 @@ describe('the dates that a line names', () => {
       FROM_THE_BANG,
       [
         'The Big Bang',
-        '1 second after the Big Bang',
-        '1 year after the Big Bang',
-        '1 million years after the Big Bang',
+        '1 second after',
+        '1 year after',
+        '1 million years after',
         '10 billion years ago',
         '5 billion years ago',
         'Now',
@@ -122,10 +125,10 @@ describe('the dates that a line names', () => {
       FROM_THE_FIRST_INSTANTS,
       [
         'The Big Bang',
-        '10⁻²⁰ seconds after the Big Bang',
-        '10⁻¹⁰ seconds after the Big Bang',
-        '1 second after the Big Bang',
-        '1,000 years after the Big Bang',
+        '10⁻²⁰ seconds after',
+        '10⁻¹⁰ seconds after',
+        '1 second after',
+        '1,000 years after',
         '10 billion years ago',
         'Now',
       ],
@@ -141,7 +144,7 @@ describe('the dates that a line names', () => {
       ['753 BC', 'AD 1', 'AD 500', '1000', '1500', 'Now'],
     ],
   ] as const)('are its ends and round ones between them: %s', ([, given, words]) => {
-    const ticks = ticksOn(given, agesOf(given), DATED, 0.11);
+    const ticks = ticksOn(given, agesOf(given), DATED, ON_A_LAPTOP);
     expect(ticks.map((tick) => tick.words)).toEqual(words);
   });
 
@@ -149,11 +152,28 @@ describe('the dates that a line names', () => {
     for (const [, given] of LINES) {
       const ages = agesOf(given);
       for (const apart of [0.05, 0.1, 0.2, 0.5]) {
-        const ticks = ticksOn(given, ages, DATED, apart);
+        const ticks = ticksOn(given, ages, DATED, { apart, letter: 0 });
         expect([ticks[0]?.share, ticks.at(-1)?.share]).toEqual([0, 1]);
         for (const [at, { share }] of ticks.entries()) {
           const next = ticks[at + 1];
           if (next) expect(next.share - share).toBeGreaterThanOrEqual(apart);
+        }
+      }
+    }
+  });
+
+  test('have words that lie beside each other, and never over each other', () => {
+    for (const [, given] of LINES) {
+      const ages = agesOf(given);
+      for (const letter of [0.002, 0.005, 0.01]) {
+        const ends = ticksOn(given, ages, DATED, { apart: 0.02, letter }).map(({ share, words }) => {
+          const wide = words.length * letter;
+          const from = share === 0 ? 0 : share === 1 ? 1 - wide : share - wide / 2;
+          return [from, from + wide] as const;
+        });
+        for (const [at, [, end]] of ends.entries()) {
+          const next = ends[at + 1];
+          if (next) expect(next[0] - end).toBeGreaterThan(2 * letter);
         }
       }
     }

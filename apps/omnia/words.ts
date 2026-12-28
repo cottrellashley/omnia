@@ -103,7 +103,7 @@ export function whenInWords(
 }
 
 /** What the first instant of the block is called. */
-const BANG = 'Big Bang';
+export const BANG = 'Big Bang';
 /** A date is told from the first instant on while so many times as long has still to go by until the present. */
 const EARLY = 100;
 /** From so many years on, a date is told by how long ago it was. */

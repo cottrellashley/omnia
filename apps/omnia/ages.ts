@@ -14,7 +14,7 @@ import {
 } from '../../contract/time/dates.ts';
 import { dateAfter, secondsBetween } from '../../contract/time/flowing.ts';
 import type { LineOfTime } from '../../engine/act/notices.ts';
-import { whenInWords } from './words.ts';
+import { BANG, whenInWords } from './words.ts';
 
 /*
  * The line of time, by decision note D-0027. It goes over the life of what is in front, and gives each second of watching
@@ -60,28 +60,50 @@ export interface Tick {
   readonly words: string;
 }
 
+/** How much room dates need on a line, as shares of its length. */
+export interface Room {
+  /** From one date to the next, at the least. */
+  readonly apart: number;
+  /** For one letter of the words of a date. */
+  readonly letter: number;
+}
+
+/** At the least so many letters would have room between the words of two dates. */
+const BETWEEN = 3;
+
 /**
- * The dates that a line names: its two ends, and round ones between them, the roundest first. Any two stand at least so
- * far apart, as a share of the line.
+ * The dates that a line names: its two ends, and round ones between them, the roundest first. No two stand closer than
+ * they may, and no words lie over others.
  */
 export function ticksOn(
   { from, to }: Pick<LineOfTime, 'from' | 'to'>,
   ages: Ages,
   { release, calendar }: Dated,
-  apart: number,
+  { apart, letter }: Room,
 ): readonly Tick[] {
   const { start, present } = release;
   const inWords = (date: ExactDate) =>
     compareDates(date, present) === 0 ? 'Now' : whenInWords(date, release, calendar);
+  /** How far the words of a tick reach on both sides of it. Those at the two ends lie wholly on the line. */
+  const reachOf = ({ share, words }: Tick): readonly [before: number, after: number] => {
+    const all = words.length * letter;
+    return share === 0 ? [0, all] : share === 1 ? [all, 0] : [all / 2, all / 2];
+  };
+  const isFree = (one: Tick, other: Tick) => {
+    const [first, next] = one.share < other.share ? [one, other] : [other, one];
+    const words = reachOf(first)[1] + BETWEEN * letter + reachOf(next)[0];
+    return next.share - first.share >= Math.max(apart, words);
+  };
   const ticks: Tick[] = [
     { share: 0, words: inWords(from) },
     { share: 1, words: inWords(to) },
   ];
   for (const date of roundDates(start, present, calendar)) {
     if (compareDates(date, from) <= 0 || compareDates(date, to) >= 0) continue;
-    const share = ages.shareOf(date);
-    if (ticks.some((tick) => Math.abs(tick.share - share) < apart)) continue;
-    ticks.push({ share, words: inWords(date) });
+    // On a line that begins with the Bang, that is named once.
+    const words = inWords(date).replace(compareDates(from, start) === 0 ? ` the ${BANG}` : '', '');
+    const tick = { share: ages.shareOf(date), words };
+    if (ticks.every((other) => isFree(tick, other))) ticks.push(tick);
   }
   return ticks.sort((one, other) => one.share - other.share);
 }
