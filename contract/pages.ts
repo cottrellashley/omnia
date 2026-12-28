@@ -51,7 +51,7 @@ export interface ContentHeader {
   readonly holds: 'tile' | 'outsides';
   /** The thing that it belongs to. */
   readonly of: Id;
-  /** The part of that thing, by its name, and what a tile is cut from: a layer, and in one that moves, a plate. */
+  /** The part of that thing, by its name, and what a tile is cut from: a layer, and the plate that carries its outlines. */
   readonly part?: string;
   readonly layer?: string;
   readonly plate?: string;
@@ -184,7 +184,7 @@ export const thingEntry = record<ThingEntry>({
 /** What the directory says of one tile of a layer: which page serves which dates. */
 export interface TileEntry {
   readonly layer: string;
-  /** In a layer that moves, the plate that carries this tile. The globe is then cut as it lies when that has turned by 0. */
+  /** The plate that carries this tile, where one does. The globe is then cut as it lies when that has turned by 0. */
   readonly plate?: string;
   readonly tile: Tile;
   /** Its level in time: how often the count of its keys was halved, for a pace at which they would pass too fast. */

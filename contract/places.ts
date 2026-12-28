@@ -108,6 +108,16 @@ export interface Orbit {
   readonly lean?: Lean;
 }
 
+/**
+ * What carries something on the ground, by the name of a plate. Its places are then given as they lie when that plate
+ * has turned by 0, as in the outlines of a map. What `none` carries keeps its longitudes and latitudes, and the ground
+ * slides away under it. On a body with plates, all that lies on the ground says which of the two it is.
+ */
+export type Carrier = string;
+
+/** What stands in the place of a plate where none carries something. No plate has this name. */
+export const NO_PLATE = 'none';
+
 /** Where a thing is in its parent. */
 export type Place =
   /** It keeps still, in space. */
@@ -116,10 +126,9 @@ export type Place =
   | { readonly orbit: Orbit }
   /**
    * It lies on the ground, so many metres above it. The ground is that of its parent, or of the body that its parent
-   * lies on. A plate carries it where one is named. The place is then where it lies when that plate has turned by 0, as
-   * in the outlines of a map.
+   * lies on.
    */
-  | { readonly ground: Pair; readonly height?: number; readonly plate?: string };
+  | { readonly ground: Pair; readonly height?: number; readonly plate?: Carrier };
 
 export function place(dating: Dating): Reader<Place> {
   return oneForm<Place>({
@@ -132,7 +141,7 @@ export function place(dating: Dating): Reader<Place> {
         lean: optional(lean),
       }),
     }),
-    ground: record<{ ground: Pair; height?: number; plate?: string }>({
+    ground: record<{ ground: Pair; height?: number; plate?: Carrier }>({
       ground: pair,
       height: optional(number('metres above the ground, less than 0 for below it', () => true)),
       plate: optional(name),

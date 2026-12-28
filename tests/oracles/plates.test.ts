@@ -58,7 +58,7 @@ layers:
   - name: ice
     look: ice
     change: jumps
-    keys: [{ shapes: [{ outline: [[-60, -60], [80, -60], [80, 60], [-60, 60]] }] }]
+    keys: [{ shapes: [{ plate: none, outline: [[-60, -60], [80, -60], [80, 60], [-60, 60]] }] }]
   - name: border
     look: line
     shown: when asked

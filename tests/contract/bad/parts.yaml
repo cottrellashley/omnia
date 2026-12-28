@@ -180,32 +180,58 @@ part: map on a globe
 name: second map
 of: block:good/ball
 detail: 1000
-plates: [{ name: east, pole: [0, 90], turns: [{ date: 1900, by: 0 }] }]
+layers:
+  - name: islands
+    look: land
+    change: moves
+    keys:
+      - shapes:
+          - outline: [[0, 0], [9, 0], [0, 9]]
+            plate: west # says: No map of "block:good/ball" has a plate "west". Correct the name, or describe it on a map.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Land that moves, on no plate
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
 layers:
   - name: land
     look: land
     change: moves
     keys:
       - shapes:
-          - outline: [[0, 0], [9, 0], [0, 9]]
-            plate: west # says: This map has no plate "west". Describe it under "plates".
+          - outline: [[0, 0], [9, 0], [0, 9]] # says: This layer moves, and nothing says what carries this outline. Name its "plate".
+            plate: none
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
-# A border that rides on a plate
+# Ice that goes over to another plate as it grows
 part: map on a globe
 name: second map
 of: block:good/ball
 detail: 1000
-plates: [{ name: east, pole: [0, 90], turns: [{ date: 1900, by: 0 }] }]
 layers:
-  - name: borders
-    look: border
-    change: jumps
+  - name: ice
+    look: ice
+    change: grows
     keys:
-      - shapes:
-          - outline: [[0, 0], [9, 0], [0, 9]]
-            plate: east # says: Only a layer that moves is carried by a plate. Leave the "plate" out.
+      - shapes: [{ plate: east, outline: [[0, 70], [120, 70], [-120, 70]] }]
+      - date: 1910
+        shapes:
+          - outline: [[0, 60], [120, 60], [-120, 60]] # says: In the key before, another plate carries this outline, or none does. An outline that grows stays with its plate, so name the same one in every key.
+            plate: none
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A plate with the word for no plate as its name
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+plates: [{ name: none, pole: [0, 90], turns: [{ date: 1900, by: 0 }] }] # says: "name" is "none". That word says that no plate carries something. Give another name.
+layers: [{ name: land, look: land, change: jumps, keys: [{ shapes: [] }] }]
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---

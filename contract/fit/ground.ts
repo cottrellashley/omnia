@@ -1,5 +1,6 @@
 import type { Id } from '../names.ts';
-import type { Body, Phase } from '../parts.ts';
+import { type Body, type Phase, shapesOf } from '../parts.ts';
+import { type Carrier, NO_PLATE } from '../places.ts';
 import type { Path } from '../reading.ts';
 import type { Terms } from '../release.ts';
 import type { Thing } from '../things.ts';
@@ -49,6 +50,11 @@ export function groundsIn(records: Records) {
       return value.kind === 'map on a globe' ? value.plates.map(({ name }) => `${name} of ${value.of}`) : [];
     }),
   );
+  const withPlates = new Set(
+    records.parts.flatMap(({ value }) => {
+      return value.kind === 'map on a globe' && value.plates.length > 0 ? value.of : [];
+    }),
+  );
   /** Every stretch of time in which the ground of a body is there, in order. */
   function livesOfGround(body: Id): readonly Life[] {
     const ball = balls.get(body);
@@ -60,6 +66,7 @@ export function groundsIn(records: Records) {
     livesOfGround,
     ballOf: (body?: Id) => balls.get(body ?? ''),
     hasPlate: (body: Id, plate: string) => plates.has(`${plate} of ${body}`),
+    hasPlates: (body: Id) => withPlates.has(body),
   };
 }
 
@@ -82,13 +89,23 @@ function* stretchesIn({ phases }: Body, life: Life): Generator<Life> {
   if (start) yield { start, ...(life.end && { end: life.end }) };
 }
 
-/** Something on the ground of a thing, with the way to its place in the recipe and the way to its life. */
+/**
+ * Something on the ground of a thing, with the way to its place in the recipe and the way to its life. A map has no
+ * place of its own, but each of its outlines has one.
+ */
 interface OnGround {
   readonly held: Held<unknown>;
   readonly on: Id;
   readonly place: Path;
   readonly life: Life;
   readonly lasts: Path;
+  readonly carried: readonly Carried[];
+}
+
+/** What a recipe says of the plate under a place, and the way to the record that says it. */
+interface Carried {
+  readonly plate?: Carrier;
+  readonly path: Path;
 }
 
 function* allOnGround(records: Records): Generator<OnGround> {
@@ -96,17 +113,20 @@ function* allOnGround(records: Records): Generator<OnGround> {
   for (const held of things) {
     const { place, parent, life } = held.value;
     if (!parent || !place || !('ground' in place)) continue;
-    yield { held, on: parent, place: ['place', 'ground'], life, lasts: ['life'] };
+    const carried = [{ ...place, path: ['place'] }];
+    yield { held, on: parent, place: ['place', 'ground'], life, lasts: ['life'], carried };
   }
   for (const held of happenings) {
     const { where, life } = held.value;
     if (where === 'everywhere' || !where.ground) continue;
-    yield { held, on: where.thing, place: ['where', 'ground'], life, lasts: ['life'] };
+    const carried = [{ ...where, path: ['where'] }];
+    yield { held, on: where.thing, place: ['where', 'ground'], life, lasts: ['life'], carried };
   }
   for (const held of [...things, ...happenings]) {
     for (const [at, { on, life, within }] of held.value.effects.entries()) {
       if (within === 'everywhere' || 'ring' in within) continue;
-      yield { held, on, place: ['effects', at, 'within'], life, lasts: ['effects', at, 'life'] };
+      const place = ['effects', at, 'within'];
+      yield { held, on, place, life, lasts: ['effects', at, 'life'], carried: [{ ...within, path: place }] };
     }
   }
   const scenes = scenesIn(records);
@@ -114,10 +134,17 @@ function* allOnGround(records: Records): Generator<OnGround> {
     const scene = scenes.get(held.value.of);
     if (!scene) continue;
     const [on, life] = [scene.on, held.value.life ?? scene.life];
-    if (held.value.kind === 'map on a globe') yield { held, on, place: ['of'], life, lasts: ['life'] };
+    if (held.value.kind === 'map on a globe') {
+      const carried = [...shapesOf(held.value.layers)].map(({ path, ...shape }) => {
+        return { ...shape, path: ['layers', ...path] };
+      });
+      yield { held, on, place: ['of'], life, lasts: ['life'], carried };
+    }
     if (held.value.kind !== 'lines') continue;
     for (const [at, line] of held.value.lines.entries()) {
-      if ('points' in line) yield { held, on, place: ['lines', at, 'points'], life, lasts: ['life'] };
+      if (!('points' in line)) continue;
+      const carried = [{ ...line, path: ['lines', at] }];
+      yield { held, on, place: ['lines', at, 'points'], life, lasts: ['life'], carried };
     }
   }
 }
@@ -190,16 +217,21 @@ export function* roundGlobes(records: Records): Faults {
   }
 }
 
-/** The plate that carries a thing is on a map of the body that the thing lies on. */
+/** On a body with plates, all that lies on the ground says which of them carries it, or that none does. */
 export function* onPlates(records: Records): Faults {
-  const { under, hasPlate } = groundsIn(records);
-  for (const held of records.things) {
-    const { place, parent = '' } = held.value;
-    if (!place || !('ground' in place) || place.plate === undefined) continue;
-    const body = under(parent);
-    if (body === undefined || hasPlate(body, place.plate)) continue;
-    const said = `No map of "${body}" has a plate "${place.plate}". Correct the name, or describe it on a map.`;
-    yield held.wrong(['place', 'plate'], said);
+  const { under, hasPlate, hasPlates } = groundsIn(records);
+  for (const { held, on, carried } of allOnGround(records)) {
+    const body = under(on);
+    if (body === undefined) continue;
+    for (const { plate, path } of carried) {
+      if (plate === undefined && hasPlates(body)) {
+        const said = `The ground of "${body}" moves on plates, and nothing says which of them carries this. Name its "plate", or give "plate: ${NO_PLATE}" to keep it at its longitude and latitude.`;
+        yield held.wrong(path, said);
+      } else if (plate !== undefined && plate !== NO_PLATE && !hasPlate(body, plate)) {
+        const said = `No map of "${body}" has a plate "${plate}". Correct the name, or describe it on a map.`;
+        yield held.wrong([...path, 'plate'], said);
+      }
+    }
   }
 }
 

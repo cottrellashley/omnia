@@ -50,7 +50,11 @@ credit: Nobody
         'parent: block:hand/star\nplace: { point: [100, 0, 0] }\nframe:\n  lean: { by: 90, toward: 0 }\n  turn: { period: 4 days, zero: 2000-01-02 00:00 }',
       ),
       thing('behind', 'parent: block:hand/star\nplace: { point: [20, 5000, 0] }'),
-      thing('town', 'parent: block:hand/planet\nplace: { ground: [40, 20] }', 'start: 2000-01-02 00:00'),
+      thing(
+        'town',
+        'parent: block:hand/planet\nplace: { ground: [40, 20], plate: none }',
+        'start: 2000-01-02 00:00',
+      ),
       thing(
         'village',
         'parent: block:hand/planet\nplace: { ground: [10, 15], plate: lid }',
@@ -73,7 +77,11 @@ credit: Nobody
         'parent: block:hand/planet\nplace: { point: [0, 0, 50] }\nbecomes: block:hand/stone',
         'start: 1999-01-01 00:00, end: 2000-01-02 06:00',
       ),
-      thing('stone', 'parent: block:hand/planet\nplace: { ground: [10, 50] }', 'start: 2000-01-02 06:00'),
+      thing(
+        'stone',
+        'parent: block:hand/planet\nplace: { ground: [10, 50], plate: none }',
+        'start: 2000-01-02 06:00',
+      ),
       thing(
         'young',
         'parent: block:hand/star\nplace: { point: [-100, 0, 0] }\nframe: { turn: { period: 4 days, zero: 2000-01-02 00:00 } }',

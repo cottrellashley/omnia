@@ -18,7 +18,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A template | What turns an author's knowledge of one sort of subject, such as a river, into parts |
 | An effect | A change that one recipe declares on another's ground: carve, flatten, cover, veil, gap, crater |
 | Descent | The record of what came from what |
-| A plate | A piece of the ground that turns about a pole, and carries the outlines and the things that lie on it. It can carry the place under the eye as well |
+| A plate | A piece of the ground that turns about a pole, and carries what lies on it: outlines, lines, things, and the places of happenings and effects. It can carry the place under the eye as well |
 | A phase of a body | What a body is from one date until the next: its size, its look, what it is made of, the light it gives, and whether its surface is stable. Its recipe says how long the body takes to come to it |
 | The tree | What can be chosen at a date, and what lies inside what |
 | A node | One thing in the tree, with what is hung under it |
