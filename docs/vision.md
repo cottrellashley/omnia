@@ -366,7 +366,7 @@ Above a globe almost nothing goes over the line. The recipe of a galaxy weighs a
 | Loaded | The tiles that lie in the picture, as fine as the screen can show and no finer. While somebody zooms steadily there is room for about 24 KB for each |
 | How far it is | Built: the globe of a made-up world with light, air, clouds and night, [open to everybody](https://omnia-zeta-six.vercel.app/omnia/). Tried: the whole true Earth from satellite pictures, in the local journey ([D-0107](decisions/0107-from-survey-to-material.md)). Designed: its history (milestone 2) |
 
-The Moon, the other planets and their moons go the same way, with maps of their own. A gas giant and a star have no ground. Below their last map their recipe says what fills the picture, down to a first sample of gas.
+The Moon, the other planets and their moons go the same way, with maps of their own. A gas giant and a star have no ground. Below their last map their recipe is to say what fills the picture, down to a first sample of gas.
 
 **On into the satellite view.** This is the bridge, and it has a section of its own.
 
@@ -583,6 +583,8 @@ It is one movement in four steps.
 ## The scales below, one by one
 
 Every scale down here has a version of its own, made for the size at which it is seen. **A level must look like the next one, only smaller:** the same place, the same mean colour, the same light. That is the test of every handover on this side.
+
+**Away from New York** the whole Earth is free to explore from above (R51). For now the way in ends there at a view about 3 km across. Later, typical ground and typical towns are to fill what nobody has mapped, and are marked as typical (assumed).
 
 ### The satellite view
 
