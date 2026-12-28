@@ -85,7 +85,7 @@ test('a shadow goes over the edge of a small moon without a jump', { timeout: PA
   const on = (date: string) => calendar?.read(date).value?.from as ExactDate;
   const view = await viewOf('block:two/месяц', 41, on('-61000001-07-01 12:00:00'));
   // At this instant the shadow of its planet leaves the moon. It lay over one edge of it alone.
-  const at = on('-938125797-07-13 13:53:31.596163038');
+  const at = on('-938125796-01-30 09:58:37.644154218');
   const around = [-1n, 1n].map((seconds) => addSpan(at, spanOf(seconds * 1_000_000_000n)));
   const steps: Step[] = [];
   for await (const step of dateSteps(release, view, around, () => 'Then')) steps.push(step);

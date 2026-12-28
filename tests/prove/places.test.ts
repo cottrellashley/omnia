@@ -49,8 +49,8 @@ describe.for(WORLDS)('the pictures of world %s in the places of others', (name) 
 
   test('a thing that the other picture leaves out is where that view would have it', async () => {
     let [left, asked] = [0, 0];
-    // On the way in from far out, one thing after another comes to lie beside the picture.
-    for (let nearer = 1e-6; nearer < 0.1; nearer *= 2) {
+    // On the way in from far out, one thing after another comes to lie beside the picture. No step of the way is left out.
+    for (let nearer = 1e-6; nearer < 0.1; nearer *= 1.5) {
       const [held, after] = await inPlaces(nearer, 1.5 * nearer);
       const spots = spotsIn(opened.known, viewAt(1.5 * nearer));
       for (const { thing, at } of held.things) {
