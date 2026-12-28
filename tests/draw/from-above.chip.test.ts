@@ -2,11 +2,12 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { PNG } from 'pngjs';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
+import type { PinnedBrowser } from '../../tools/browser/browser.ts';
 import { cooked } from '../cook/cooked.ts';
 import { drawSheets, FACES_WHOLE, type MadeUpGround, ownFolder, pictureRecipe } from '../sheets.ts';
 import { worldIn } from '../worlds/worlds.ts';
 import { type DrawnWorld, openDrawing } from './drawn.ts';
+import { startBrowser } from './kept.ts';
 
 /* The ground as it is seen from above, drawn out of a cooked world, beside the same world without that picture. */
 

@@ -3,10 +3,11 @@ import { PNG } from 'pngjs';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import type { Plan, Spot } from '../../engine/plan/plan.ts';
 import type { RingSeen, RingsSeen } from '../../engine/plan/rings.ts';
-import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
+import type { OpenPage, PinnedBrowser } from '../../tools/browser/browser.ts';
 import { dot, type MetOnTheWay, metOnTheWay, type Ringed } from '../oracles/rings.ts';
 import { randomWholes } from '../random.ts';
 import { ballAt, ballWith, lampAt, planByHand, SIDE } from './by-hand.ts';
+import { startBrowser } from './kept.ts';
 
 /* The rings of a ball, drawn on the software chip from plans that are written by hand. */
 

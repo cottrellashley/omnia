@@ -14,10 +14,11 @@ import {
   numberOfFile,
 } from '../../kit/templates/crowd/chip.ts';
 import type { Stretch } from '../../kit/templates/crowd/packed.ts';
-import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
+import type { OpenPage, PinnedBrowser } from '../../tools/browser/browser.ts';
 import { type OnPage, pageOf, someStretch } from '../kit/crowd/some.ts';
 import { type OnStretch, waysAlong, whoIsOn } from '../oracles/goers.ts';
 import { randomWholes } from '../random.ts';
+import { startBrowser } from './kept.ts';
 import type { Found } from './who/page.ts';
 
 /*

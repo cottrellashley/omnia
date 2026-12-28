@@ -5,7 +5,7 @@ import { type Carrier, NO_PLATE } from '../../contract/places.ts';
 import type { Release } from '../../contract/release.ts';
 import type { Thing } from '../../contract/things.ts';
 import { levelFor } from '../../contract/tiles.ts';
-import type { Stretch } from '../../contract/time/dates.ts';
+import { compareDates, type Stretch } from '../../contract/time/dates.ts';
 import { type Block, ballUnder, type LayerInBlock } from '../block.ts';
 import { calledLayer, calledPart, calledRelease, calledThing, fieldsIn, ofStretch } from '../pieces.ts';
 import { stretchOf } from './keys.ts';
@@ -15,6 +15,8 @@ export interface MapToCut {
   readonly map: MapOnGlobe;
   /** When it is there. */
   readonly lasts: Stretch;
+  /** Whether it ended before the present, which is where most people look first. */
+  readonly isOver: boolean;
   /** The finest level of its tiles. */
   readonly finest: number;
   /** From the lowest layer to the highest. */
@@ -34,15 +36,18 @@ export function plateOf({ carrier }: Sheet): Pick<TileHeader, 'plate'> {
 
 /** Every map on a globe of the block, in the order of what they are of. */
 export function mapsToCut(block: Block): MapToCut[] {
+  const { present } = block.release;
   return block.things.flatMap((id) => {
-    return block.maps(id).map(
-      (map): MapToCut => ({
+    return block.maps(id).map((map): MapToCut => {
+      const lasts = stretchOf(map.life ?? block.thing(id).life, present);
+      return {
         map,
-        lasts: stretchOf(map.life ?? block.thing(id).life, block.release.present),
+        lasts,
+        isOver: compareDates(lasts.to, present) <= 0,
         finest: finestLevel(block, map),
         sheets: map.layers.flatMap((layer) => layer.carriers.map((carrier): Sheet => ({ layer, carrier }))),
-      }),
-    );
+      };
+    });
   });
 }
 

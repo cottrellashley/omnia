@@ -9,7 +9,6 @@ import type { BallAt } from './balls.ts';
 import { backUp, type Fixed, fixedAlong, fromParent, groundAxes } from './fixed.ts';
 import { leaning, leant, straightUp, tiltingIn, toHeading } from './lean.ts';
 import {
-  type Carried,
   carriedBy,
   carry,
   type Over,
@@ -35,6 +34,7 @@ import {
   type Way,
   wayTo,
 } from './tree.ts';
+import type { Carried } from './turns.ts';
 import {
   type Axes,
   asLongitude,

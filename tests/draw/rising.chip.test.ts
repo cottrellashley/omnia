@@ -3,10 +3,11 @@ import { PNG } from 'pngjs';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import type { Plan } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
-import { type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
+import type { PinnedBrowser } from '../../tools/browser/browser.ts';
 import { cooked } from '../cook/cooked.ts';
 import { type DrawnWorld, openDrawing } from './drawn.ts';
 import { giants } from './giants/giants.ts';
+import { startBrowser } from './kept.ts';
 
 /*
  * How the ground close by rises out of the picture from above, and how it goes over into its ball along its rim, on the
