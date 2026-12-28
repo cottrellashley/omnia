@@ -5,8 +5,9 @@ import { NO_PLATE } from '../places.ts';
 import type { Path } from '../reading.ts';
 import type { Terms } from '../release.ts';
 import { finestPixel } from '../tiles.ts';
+import { WIDEST_LEAN } from '../tilt.ts';
 import type { Life } from '../time/life.ts';
-import { groundsIn, largestGround } from './ground.ts';
+import { groundsIn, hasGround, largestGround, smallestGround } from './ground.ts';
 import { areThereTogether, heightOf, inTenths, NEAR, piecesLaid, within } from './laid.ts';
 import { keepsWithin } from './lives.ts';
 import { type Faults, type Held, type Records, thingsById } from './records.ts';
@@ -52,6 +53,23 @@ export function* fitTheirGlobes(records: Records): Faults {
 
 /** Told in metres on a flat sheet, a place at the edge of so wide a piece lies off by 1 part in 1,200, and a length there by up to 1 in 400. */
 const WIDEST = 0.1;
+
+/** The eye leans back only over a ground, and only once the view is so narrow that the picture has no perspective left. */
+export function* leanCloseBy({ parts }: Records): Faults {
+  for (const held of parts) {
+    if (held.value.kind !== 'body' || !held.value.tilt) continue;
+    const { phases, tilt } = held.value;
+    if (!hasGround(phases)) {
+      const said = 'The eye leans back over a ground, and this body never has one. Leave its "tilt" out.';
+      yield held.wrong(['tilt'], said);
+      continue;
+    }
+    const widest = WIDEST_LEAN * smallestGround(phases);
+    if (tilt.from <= widest) continue;
+    const said = `The eye begins to lean back too far out. The ground of this body is ${withCommas(smallestGround(phases))} m in radius where it is smallest, so give a width of ${withCommas(Math.floor(widest))} m at most.`;
+    yield held.wrong(['tilt', 'from'], said);
+  }
+}
 
 /** What lies on a piece of ground is there only while that piece is. */
 export function* lastWithTheirGround(records: Records, terms: Terms): Faults {

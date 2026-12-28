@@ -10,8 +10,7 @@ import type { Plan, ThingSeen } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { depthOfBall } from '../oracles/balls.ts';
 import { ballAt, thingIn } from '../oracles/ground.ts';
-import { drawnAt, pictureOf } from '../oracles/picture.ts';
-import { middleOf } from '../oracles/pin.ts';
+import { drawnAt, middleIn, pictureOf } from '../oracles/picture.ts';
 import { inOne } from '../oracles/time.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { blockOf, knownIn } from './known.ts';
@@ -64,7 +63,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
         const words = `${thing} in ${JSON.stringify(view)}`;
         const { names } = thingIn(world, thing);
         expect(name, words).toBe((names.find((one) => holds(one, view.date)) ?? names[0])?.name);
-        const [right, up] = drawnAt(picture, middleOf(world, thing, view.date)) ?? [Number.NaN, 0];
+        const [right, up] = drawnAt(picture, middleIn(world, view, thing)) ?? [Number.NaN, 0];
         const off = Math.hypot(at[0] - right, at[1] - up);
         const far = Math.hypot(right, up);
         expect(off, words).toBeLessThan(HAIR + far * 1e-6 + wayToGo(view, picture) * 1e-13);

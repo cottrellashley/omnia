@@ -8,9 +8,10 @@ import { randomWholes } from '../random.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { aboutAt } from './about.ts';
 import { ALONG_Y, DAY, expectOver, HAND, inFlat, midnight, near, noon, viewOf } from './by-hand.ts';
-import { bodyUnder, comeTo } from './ground.ts';
+import { bodyUnder, comeTo, isStable, widthsOfLean } from './ground.ts';
+import { tiltOf } from './lean.ts';
 import { clicked, dated, dragged, ran, slid, zoomed } from './moves.ts';
-import { drawnAt, type Picture, pictureOf, seenAt } from './picture.ts';
+import { drawnAt, fromAbove, type Picture, pictureOf, seenAt } from './picture.ts';
 import { frameOf, groundAxes, groundOf, joinOf, lookingFrom, middleOf, sideFrom, turnedLeft } from './pin.ts';
 import { toNumber } from './precise.ts';
 import { inDegrees, side } from './sides.ts';
@@ -290,7 +291,9 @@ test('while a ball changes, its ground is in front for itself only where that is
     const dates = [4, 9, 14, 16, 18, 21, 24].map(midnight);
     return dates.map((date) => joinOf(HAND, viewOf(name, 1, { stars: ALONG_Y }, { date })));
   };
-  expect(joinsOf('young')).toEqual([0, 0, 9, 9, 18, 0, 0]);
+  // Where its ground comes or goes, an eye that is close enough to lean has it in front all the while: at a tenth of the
+  // 0.2 m that the smallest one has as its radius.
+  expect(joinsOf('young')).toEqual([0, 0.1 * 0.2, 9, 9, 18, 0.1 * 0.2, 0]);
   // For something that lies on it, it is so where that holds before or after.
   expect(joinsOf('hut')).toEqual([0, 9, 9, 18, 18, 18, 0]);
 });
@@ -648,7 +651,10 @@ describe.for(WORLDS)('tiny world %s', (name) => {
     for (const { view, id } of clicks) {
       const after = clicked(world, view, id);
       const place = middleOf(world, id, view.date);
-      const fromMiddle = (at: View) => Math.hypot(...(drawnAt(pictureOf(world, at), place) ?? [9]));
+      // Close to a globe the eye leans back, and what stays in the middle is the place under it.
+      const fromMiddle = (at: View) => {
+        return Math.hypot(...(drawnAt(fromAbove(world, at, pictureOf(world, at)), place) ?? [9]));
+      };
       const atFirst = fromMiddle(after);
       // As the middle leaves what lies round a thing, the thing is for a moment up to 0.3 widths further out.
       for (let step = 1; step <= 4; step += 1) {
@@ -675,7 +681,7 @@ describe.for(WORLDS)('tiny world %s', (name) => {
     const random = randomWholes(47n);
     const pair = (): Pair => [random(-180_000, 180_000) / 1000, random(-90_000, 90_001) / 1000];
     const eyeOver = (view: View, body: string) => {
-      return inDegrees(sideFrom(groundAxes(world, body, view.date), pictureOf(world, view).eye));
+      return inDegrees(sideFrom(groundAxes(world, body, view.date), pictureOf(world, view).above));
     };
     for (const view of [...clicks.map(({ view, id }) => clicked(world, view, id)), ...views]) {
       const { body } = groundOf(world, view) ?? {};
@@ -798,6 +804,37 @@ describe.for(WORLDS)('tiny world %s', (name) => {
       }
     }
     expect(slides).toBeGreaterThan(0);
+  });
+
+  test('so is the body itself, from so close by that the eye leans back over its ground', () => {
+    const whole = randomWholes(49n);
+    const side = (): Pair => [whole(-180, 180), whole(-90, 91)];
+    let leaned = 0;
+    for (const { of: chosen, phases } of world.parts.filter((part) => part.kind === 'body')) {
+      if (!phases.some(isStable)) continue;
+      // In a nanosecond the body goes on by a little, and all that is seen of it goes with it.
+      const seen = (view: View) => seenAt(pictureOf(world, view), middleOf(world, chosen, view.date));
+      const { from, to } = widthsOfLean(world, chosen);
+      for (const [at, phase] of phases.entries()) {
+        const end = comeTo(phase);
+        if (!phases[at - 1] || !phase.date || !phase.takes || !end) continue;
+        for (const width of [0.9 * from, Math.sqrt(from * to), to / 2]) {
+          const angles = { stars: side(), ground: side() };
+          const tilts = [phase.date.date, end].map((edge) => {
+            const [last, first] = [inOne(edge) - 1n, inOne(edge)].map(dateIn) as [ExactDate, ExactDate];
+            const view = viewOf('', width, angles, { chosen, date: last });
+            const next = dated(world, view, first);
+            expectSameEye(world, next, view);
+            expect(seen(next)).toEqual(near(seen(view)));
+            expectSame(world, dated(world, next, last), view);
+            return tiltOf(world, next, 1);
+          });
+          if (Math.abs((tilts[1] ?? 0) - (tilts[0] ?? 0)) > 20) leaned += 1;
+        }
+      }
+    }
+    // Each of the two worlds has a body that comes to its ground at some date.
+    expect(leaned).toBeGreaterThan(0);
   });
 });
 

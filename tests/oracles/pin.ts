@@ -15,6 +15,7 @@ import {
   type PlaceOnGround,
   placeOnGround,
   thingIn,
+  widthsOfLean,
 } from './ground.ts';
 import { sizeAt } from './growth.ts';
 import { carried, carriedAlong } from './plates.ts';
@@ -133,15 +134,22 @@ export function frameOf(world: World, view: View): 'stars' | 'ground' {
  * another has two such widths. The smaller one counts, so its ground is in front only where that is so before and after.
  * Where something on the ground is chosen, or stands in, the larger one counts. The eye then has all of that time to go to
  * the thing, or to come back.
+ *
+ * A ground that comes or goes brings the lean of the eye with it, over all of that time. So for an eye that is close enough
+ * to lean, such a ground is in front from the first of it to the last.
  */
 export function joinOf(world: World, view: View): number {
-  const { phase, from = phase } = groundOf(world, view) ?? {};
+  const ground = groundOf(world, view);
+  if (!ground) return 0;
+  const { body, phase, from = phase } = ground;
   const joins = [joinIn(from), joinIn(phase)];
-  return isHeld(world, view) ? Math.max(...joins) : Math.min(...joins);
+  if (isHeld(world, view)) return Math.max(...joins);
+  const comesOrGoes = isStable(from) !== isStable(phase);
+  return comesOrGoes ? widthsOfLean(world, body).from : Math.min(...joins);
 }
 
-function joinIn(phase?: Phase): number {
-  return phase && isStable(phase) ? limits.pictures.groundJoin.atRadii * phase.radius : 0;
+function joinIn(phase: Phase): number {
+  return isStable(phase) ? limits.pictures.groundJoin.atRadii * phase.radius : 0;
 }
 
 /** Where the pin of a view is. */
@@ -236,7 +244,13 @@ function overPlace(
 }
 
 /** An eye that stood over a place when its plate had turned by 0, as that plate has carried it. */
-function eyeOnPlate(world: World, body: Id, place: Side, plate: string | undefined, date: ExactDate): Axes {
+export function eyeOnPlate(
+  world: World,
+  body: Id,
+  place: Side,
+  plate: string | undefined,
+  date: ExactDate,
+): Axes {
   const [right, up, toEye] = lookingFrom(UPRIGHT, place);
   const seen = (way: Vector) => carriedAlong(world, body, way, plate, date);
   return [seen(right), seen(up), seen(toEye)];

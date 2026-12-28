@@ -3,8 +3,18 @@ import type { Pair } from '../../contract/places.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Away, View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
+import { leant, tiltOf } from './lean.ts';
 import { dated, instantsOf, released, seenFrom, showing, zoomed } from './moves.ts';
-import { aimOf, asDeep, measuredAt, type Picture, pictureOf, seenAt } from './picture.ts';
+import {
+  aimOf,
+  asDeep,
+  howFlat,
+  leaningOver,
+  measuredAt,
+  type Picture,
+  pictureOf,
+  seenAt,
+} from './picture.ts';
 import {
   frameOf,
   groundAxes,
@@ -52,7 +62,7 @@ export function wayBetween(world: World, from: View, to: View): (done: number) =
     const view = reach(out);
     const picture = setApart(world, view, stretches.find(({ since }) => since <= out)?.toGo ?? toGo, out);
     // The pin lets go of its place, as it does at a click or a drag. So the view can hold any picture.
-    return showing(world, seenFrom(world, released(view), picture.eye), picture);
+    return showing(world, seenFrom(world, released(view), picture.above), picture);
   };
 }
 
@@ -149,41 +159,52 @@ function setApart(world: World, view: View, toGo: ToGo, share: number): Picture 
   const own = stanceOf(world, view, pictureOf(world, view));
   const north = own.side[1] + leftOfSide * toGo.side[1];
   const from: Pair = [own.side[0] + leftOfSide * toGo.side[0], Math.min(90, Math.max(-90, north))];
-  const eye = turnedLeft(lookingFrom(axesOf(world, view), side(from)), own.turned + left * toGo.turned);
+  const above = turnedLeft(lookingFrom(axesOf(world, view), side(from)), own.turned + left * toGo.turned);
+  const perspective = own.perspective + left * (toGo.perspective - own.perspective);
+  const eye = leant(above, tiltOf(world, view, howFlat(perspective)));
   const [right, up, nearer] = own.by.map((widths, axis) => {
     return precise(exactly((widths + left * (toGo.by[axis] ?? 0)) * view.width));
   });
   const aside = along(eye, [right ?? 0n, up ?? 0n, nearer ?? 0n]);
-  const { middle, high } = aimFor(world, view, eye);
-  const perspective = own.perspective + left * (toGo.perspective - own.perspective);
+  const { middle, high } = aimFor(world, view, above, eye);
   const [here, there] = [own, toGo].map((either) => {
     return either.doublings * asDeep(perspective, either.perspective);
   }) as [number, number];
-  const picture = { middle: subtract(middle, aside), high, eye, width: view.width, perspective };
+  const picture = { middle: subtract(middle, aside), high, eye, above, width: view.width, perspective };
   return measuredAt(picture, view.width * 2 ** (here + left * (there - here)));
 }
 
-/** The side that a picture is seen from, how far it is turned against north at the top, and where the middle lies in it. */
+/**
+ * The side that a picture is seen from, how far it is turned against north at the top, and where the middle lies in it. Over
+ * the ground that the view has in front, the eye may lean by an angle of its own. The side is then the place from which that
+ * eye sees the same picture.
+ */
 function stanceOf(world: World, view: View, picture: Picture): Apart {
-  const from = sideFrom(axesOf(world, view), picture.eye);
+  const { eye, perspective } = picture;
+  const above = leant(eye, -tiltOf(world, view, howFlat(perspective)));
+  const from = sideFrom(axesOf(world, view), above);
   const [right, up] = lookingFrom(axesOf(world, view), from);
-  const [across = 0, upright = 1] = [right, up].map((axis) => toNumber(dot(picture.eye[1], axis)));
-  const { middle, high } = aimFor(world, view, picture.eye);
+  const [across = 0, upright = 1] = [right, up].map((axis) => toNumber(dot(above[1], axis)));
+  const { middle, high } = aimFor(world, view, above, eye);
   const here = measuredAt(picture, view.width);
   return {
     side: inDegrees(from),
     turned: (Math.atan2(across, upright) * 180) / Math.PI,
     // How near the two middles are to the eye is counted from as high over each of them.
     by: seenAt({ ...here, high: here.high - high }, middle),
-    perspective: picture.perspective,
+    perspective,
     doublings: Math.log2(picture.width / view.width),
   };
 }
 
-/** The picture that a view is on its way to, for an eye on this side. Over a ground its middle is the place under that eye. */
-function aimFor(world: World, view: View, eye: Axes): Picture {
+/**
+ * What an eye looks at in the picture that a view is on its way to. Over a ground the place under it is in the middle, and
+ * stays there however the eye leans back.
+ */
+function aimFor(world: World, view: View, above: Axes, eye: Axes): Pick<Picture, 'middle' | 'high'> {
   const away: Away = { since: view.width, by: [0, 0, 0], turned: 0 };
-  return aimOf(world, { ...seenFrom(world, view, eye), away });
+  const aim = aimOf(world, { ...seenFrom(world, view, above), away });
+  return { ...aim, middle: leaningOver(world, view, aim, above, eye) };
 }
 
 /** The axes that the pair of the frame in front is counted along. */

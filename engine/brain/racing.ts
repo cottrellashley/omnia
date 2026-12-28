@@ -208,7 +208,7 @@ function roundOn({ place }: Outside, { circle }: Fixed): LampOver['round'] {
  * Where the ground has just come in front, the hour is still the one that the stars gave it. So nothing jumps there.
  */
 export function atItsHour(stand: Stand): Stand {
-  const { ground, top, places, eye } = stand;
+  const { ground, top, places, eye, above } = stand;
   const by = toItsHour(stand);
   const middle = ground && places[ground.depth];
   if (!middle || by === 0) return stand;
@@ -218,6 +218,7 @@ export function atItsHour(stand: Stand): Stand {
   return {
     ...stand,
     eye: eachTurned(eye, top.axes[2], -by),
+    above: eachTurned(above, top.axes[2], -by),
     places: places.map((place, at) => {
       return at >= first ? place : plus(middle, turned(minus(place, middle), up, by));
     }),
