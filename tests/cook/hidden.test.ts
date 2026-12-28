@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { turned as turnedAbout } from '../../contract/axes.ts';
 import { cross, directionOf, dot } from '../../contract/directions.ts';
 import type { Pair } from '../../contract/places.ts';
 import { compassAt, pairOf, wayTo } from '../../contract/plane.ts';
@@ -7,7 +8,6 @@ import { axesOnGround, axesOver, TILT } from '../../contract/tilt.ts';
 import { isDuring } from '../../contract/time/dates.ts';
 import { seenFrom } from '../../cook/ground/hidden.ts';
 import type { Standing } from '../../cook/ground/standing.ts';
-import { turned as turnedAbout } from '../../engine/brain/vectors.ts';
 import { firstMet, type Spot } from '../oracles/rays.ts';
 import { randomWholes } from '../random.ts';
 import { blockOn, day, gableOn, randomTown } from './built.ts';

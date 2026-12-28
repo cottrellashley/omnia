@@ -9,6 +9,7 @@ import { radiusOf, type Spread } from '../../contract/spreads.ts';
 import { compareDates, type ExactDate, spanBetween, toNanoseconds } from '../../contract/time/dates.ts';
 import { isThere } from '../../contract/time/life.ts';
 import { shareGone } from '../../contract/time/notches.ts';
+import { degreesSince } from '../../contract/turns.ts';
 import type { CloudSeen, Focus, Strewn, SwarmSeen } from '../plan/plan.ts';
 import { coreOf, eyeFrom, FAINTEST, LOOKS, ROOM, THINNEST } from '../plan/space.ts';
 import {
@@ -22,11 +23,11 @@ import {
 } from './cells.ts';
 import type { Shining } from './exposure.ts';
 import { sizeAt } from './fixed.ts';
+import { degreesRound } from './gone-round.ts';
 import type { Extent } from './perspective.ts';
 import type { Here } from './round.ts';
 import { type Halves, inShares } from './shares.ts';
 import type { Stand } from './stand.ts';
-import { degreesRound, degreesSince } from './turns.ts';
 import { eachInto, lengthOf, minus, plain, times, type Vector } from './vectors.ts';
 import { GROUND_JOIN, sizeOf } from './widths.ts';
 

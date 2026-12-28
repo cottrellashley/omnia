@@ -9,7 +9,7 @@ import type { Vector } from '../../engine/brain/vectors.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from '../oracles/about.ts';
 import { largestRadius, placeOnGround } from '../oracles/ground.ts';
-import { furthestByShare } from '../oracles/growth.ts';
+import { furthestOut } from '../oracles/growth.ts';
 import { type Picture, pictureOf, seenAt } from '../oracles/picture.ts';
 import { frameOf, middleOf, starAxes } from '../oracles/pin.ts';
 import { toNumber } from '../oracles/precise.ts';
@@ -143,12 +143,11 @@ describe.for(CASES)('%s', { timeout: 60_000 }, ([, world]) => {
 
   /** The two widths between which the up of a thing comes to the top on the way in. A thing in the middle has none. */
   function widthsOfUp(id: Id): { first: number; last: number } {
-    const { place } = world.things.find((thing) => thing.id === id) ?? {};
-    const orbit = place && 'orbit' in place ? place.orbit.radius : 0;
-    const point = place && 'point' in place ? Math.hypot(...place.point) : 0;
-    const far = Math.max(orbit, point, furthestByShare(world, id));
     const { groundJoin, wayIn } = limits.pictures;
-    const last = Math.max(far / wayIn.topAtPartOf, groundJoin.atRadii * largestRadius(world, id));
+    const last = Math.max(
+      furthestOut(world, id) / wayIn.topAtPartOf,
+      groundJoin.atRadii * largestRadius(world, id),
+    );
     return { first: TIMES * last, last };
   }
 

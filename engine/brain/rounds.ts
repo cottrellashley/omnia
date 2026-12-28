@@ -4,7 +4,7 @@ import type { Orbit, Turn } from '../../contract/places.ts';
 import { type ExactDate, toNanoseconds } from '../../contract/time/dates.ts';
 import { type Pace, STILL } from '../../contract/time/pace.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
-import { degreesRound } from './turns.ts';
+import { degreesRound, onceRoundAt } from './gone-round.ts';
 import { type Axes, asLongitude, type Vector } from './vectors.ts';
 import { softly } from './widths.ts';
 
@@ -48,9 +48,12 @@ export function atRest(date: ExactDate): Rounds {
   return { date, pace: STILL, stands: new Map(), grounds: new Map() };
 }
 
+/** A date, and how fast it runs. */
+type Running = Pick<Rounds, 'date' | 'pace'>;
+
 /** How many times something goes round in a second of watching, on or back. */
-export function roundsASecond({ period }: Pick<Orbit | Turn, 'period'>, pace: Pace): number {
-  return Math.abs(Number(toNanoseconds(pace)) / Number(toNanoseconds(period)));
+export function roundsASecond(round: Orbit | Turn, { date, pace }: Running): number {
+  return Math.abs(Number(toNanoseconds(pace)) / onceRoundAt(round, date));
 }
 
 /** How far something has come to a stand, from 0 up to 1, that goes round so many times in a second of watching. */
@@ -59,13 +62,13 @@ export function heldAt(aSecond: number): number {
 }
 
 /** How far the line of an orbit has become an even ring, from 0 up to 1, because something goes round on it so fast. */
-export function whirls(orbit: Orbit, pace: Pace): number {
-  return comesIn(becomesRing, roundsASecond(orbit, pace));
+export function whirls(orbit: Orbit, running: Running): number {
+  return comesIn(becomesRing, roundsASecond(orbit, running));
 }
 
 /** How far something is gone itself, because only its ring shows. */
-export function goneIntoRing(id: Id, orbit: Orbit, { pace, stands }: Rounds): number {
-  return (1 - (stands.get(id) ?? 0)) * whirls(orbit, pace);
+export function goneIntoRing(id: Id, orbit: Orbit, rounds: Rounds): number {
+  return (1 - (rounds.stands.get(id) ?? 0)) * whirls(orbit, rounds);
 }
 
 /** How far something has come in that does so over a stretch of rounds in a second. */
@@ -86,24 +89,36 @@ export function settling(off: number, held: number): number {
 }
 
 /**
- * How far something is told to have gone round on its circle, in degrees. Up is that of the thing itself.
+ * How far something is told to have gone round on its orbit, in degrees of its time. Up is that of the thing itself.
  *
- * It stands still where the middle of its circle stands over its own equator. So neither of its poles is turned away from
- * the light, and it stands at the same place whatever the view is about. What has become its ring lies there as well.
+ * It stands still where the middle of what it goes round stands over its own equator. So neither of its poles is turned
+ * away from the light, and it stands at the same place whatever the view is about. What has become its ring lies there as
+ * well.
  */
 export function goneRoundOn(circle: Axes, up: Vector, id: Id, orbit: Orbit, rounds: Rounds): number {
-  const { date, pace, stands } = rounds;
-  const goes = degreesRound(orbit, date);
-  const near = stands.get(id) ?? 0;
+  const goes = degreesRound(orbit, rounds.date);
+  const near = rounds.stands.get(id) ?? 0;
   // What becomes its ring comes to a stand as well, but only once little of itself is left to be seen.
-  const isFaint = softly(Math.max(0, 2 * whirls(orbit, pace) - 1));
-  const held = heldAt(roundsASecond(orbit, pace)) * (near + (1 - near) * isFaint);
+  const isFaint = softly(Math.max(0, 2 * whirls(orbit, rounds) - 1));
+  const held = heldAt(roundsASecond(orbit, rounds)) * (near + (1 - near) * isFaint);
   if (held === 0) return goes;
-  const stop = overEquator(circle, up);
+  const stop = goneAt(orbit, overEquator(circle, up));
   return stop + settling(asLongitude(goes - stop), held);
 }
 
-/** How far something has gone round where the middle of its circle stands over its equator, on its way over to the south. */
+/** How far something has gone round where it lies toward a longitude of its orbit, in degrees of its time. */
+function goneAt({ eccentricity = 0, nearest = 0 }: Orbit, longitude: number): number {
+  if (eccentricity === 0) return longitude;
+  const angle = (longitude - nearest) / DEGREES;
+  const narrow = Math.sqrt((1 - eccentricity) * (1 + eccentricity));
+  const round = Math.atan2(narrow * Math.sin(angle), Math.cos(angle) + eccentricity);
+  return (round - eccentricity * Math.sin(round)) * DEGREES;
+}
+
+/**
+ * Toward which longitude of its orbit something lies where the middle of that stands over its equator, on its way over to
+ * the south.
+ */
 function overEquator([x, y]: Axes, up: Vector): number {
   const [atStart, further] = [dot(x, up), dot(y, up)];
   // A circle that lies level with the equator has the middle over that all the way round.
@@ -114,6 +129,6 @@ function overEquator([x, y]: Axes, up: Vector): number {
 const LEVEL = 1e-9;
 
 /** The date at which the turn of a ground is told. */
-export function dateOfTurn({ date, pace, grounds }: Rounds, id: Id, turn: Turn): ExactDate {
-  return grounds.get(id) ?? (heldAt(roundsASecond(turn, pace)) === 1 ? turn.zero : date);
+export function dateOfTurn(rounds: Rounds, id: Id, turn: Turn): ExactDate {
+  return rounds.grounds.get(id) ?? (heldAt(roundsASecond(turn, rounds)) === 1 ? turn.zero : rounds.date);
 }

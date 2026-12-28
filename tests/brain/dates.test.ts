@@ -226,7 +226,10 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     const rounds = world.things.flatMap(({ place, frame: { turn } }) => {
       return [...(place && 'orbit' in place ? [place.orbit] : []), ...(turn ? [turn] : [])];
     });
-    const shortest = Math.min(...rounds.map(({ period }) => Number(toNanoseconds(period))));
+    const periods = rounds.flatMap((round) => {
+      return 'keys' in round ? round.keys.map(({ period }) => period) : [round.period];
+    });
+    const shortest = Math.min(...periods.map((period) => Number(toNanoseconds(period))));
     // The lamp can come round over a ground as fast as that turns and circles together.
     const followed = (shortest * limits.fastTime.standsStill.fromRounds) / 2;
     for (let at = 0; at < 500; at += 1) {

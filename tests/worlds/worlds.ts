@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import type { Id } from '../../contract/names.ts';
+import type { Orbit } from '../../contract/places.ts';
 import { type RecipeFile, readWorld, type World } from '../../contract/world.ts';
 import { recipesSharedBy } from '../../cook/command/recipes.ts';
 
@@ -43,6 +44,11 @@ evidence: [{ source: ${source}, sure: made up }]
 `;
   });
   return { path: 'materials.yaml', text: records.join('---') };
+}
+
+/** An orbit that leans as another does, and is always so large. One round takes a month. */
+export function alwaysAt(radius: number, { zero, lean }: Orbit): Orbit {
+  return { radius, period: { days: 30, nanoseconds: 0 }, zero, ...(lean && { lean }) };
 }
 
 /** The world that some recipes describe, which have to be sound. */

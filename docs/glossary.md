@@ -76,7 +76,9 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A frame | What the two angles are measured against: the stars, the ground of a body, or a sample |
 | Up | The line that the ground of a thing turns about, toward its north. Each centre has its own |
 | The join | The width at which the ground of a body comes in front of the stars. It is 45 times the radius of the body |
-| A lean | How far the up of a thing is tipped over from that of its parent, and toward which longitude. The lean of the eye is the tilt |
+| A lean | How far the up of a thing or of an orbit is tipped over, and toward which longitude. It is counted from the axes of the parent, or from an orbit. The lean of the eye is the tilt |
+| The eccentricity of an orbit | How far it is from a circle: 0 for one, and nearly 1 for that of a comet. A thing comes nearer by this share of the radius, and goes as much further out |
+| Noon | An instant at which the lamp that a ground goes round stands over its longitude 0. A day of that ground goes from one noon to the next |
 | The date | An exact instant: a day number, and the nanoseconds since the start of that day |
 | A span | A length of time. A recipe gives one by its first and its last date |
 | A stretch | A piece of the line of time. Its first instant belongs to it, and its end does not |
@@ -135,7 +137,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A grid | Numbers in rows, one for each pixel of a tile. Each says how far the pixel lies from the nearest outline |
 | A cut | A date from which another page serves a tile, or none has to |
 | A brick | A small cube of a cloud, held on the chip. A pile of bricks is the one block on the chip that holds them all |
-| A key | The state of something at one date, between which the chip blends |
+| A key | The state of something at one date. What lies between two of them is blended on the chip, or worked out by the brain |
 | A band | A range of levels over which the drawing of a place stays the same drawing |
 | A stay | One thing that stands at one place on the ground, from its start to its end. It is a copy of a model, or has a shape of its own. The house that is built where another stood is another stay |
 | A crowd | All of one sort that is on a piece of ground by the many, such as its trees, its cars or its people. None of them can be chosen, and where each of them is follows from the date |

@@ -413,15 +413,19 @@ export interface StaysPageSeen {
   readonly near: Near;
 }
 
-/** The circle that a thing goes round on. */
+/** The orbit that a thing goes round on: a circle or an ellipse. */
 export interface OrbitSeen {
   readonly of: Id;
   readonly look: string;
   /** What is seen from afar of the body that goes round on it, so that its line can have its colour. */
   readonly afar?: Afar;
-  /** Where the thing is on it. The rest of the circle is counted from here, so it is exact where the thing is. */
+  /** Where the thing is on it. The rest of the orbit is counted from here, so it is exact where the thing is. */
   readonly at: Spot;
-  /** From the middle of the circle to the thing, and as far again the way it goes. Both are as long as the radius. */
+  /**
+   * From the middle of the orbit to the thing, and beside that the way it goes there. Each place on the orbit lies so much
+   * of the first and so much of the second from the middle as the cosine and the sine of one angle say. On a circle both
+   * are as long as the radius.
+   */
   readonly out: Spot;
   readonly along: Spot;
   /** How strong the line is drawn: more than 0, and up to 1. */

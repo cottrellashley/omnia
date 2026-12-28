@@ -483,3 +483,151 @@ life: { start: 1200 }
 parent: block:good/all
 rank: 1
 evidence: [{ source: block:good/source, sure: Made up }] # says: "sure" is "Made up". Give one of these: measured, worked out, disputed, untested, example, made up. Did you mean "made up"?
+
+---
+# An orbit that is counted from somewhere within a year, and a turn from somewhere within a month
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+place: { orbit: { radius: 1, period: 17 years, zero: 1900 } } # says: "zero" is 1900. That is in doubt by more than a 36th of the time in which this comes round, so nobody could say how far round it is at any date. Give an instant. The middle of what is given here is 1900-07-02 12:00:00.
+frame: { turn: { period: 1 year, zero: 1900-02 } } # says: "zero" is "1900-02". That is in doubt by more than a 36th of the time in which this comes round, so nobody could say how far round it is at any date. Give an instant. The middle of what is given here is 1900-02-15 00:00:00.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A noon that comes at some hour of a day
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+place: { orbit: { radius: 1, period: 1 year, zero: 1900-01-01 00:00 } }
+frame: { turn: { day: 24 hours, noon: 1900-01-01 } } # says: "noon" is "1900-01-01". That is in doubt by more than a 36th of the time in which this comes round, so nobody could say how far round it is at any date. Give an instant. The middle of what is given here is 1900-01-01 12:00:00.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A day beside the zero of a turn against the stars
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+frame: { turn: { day: 24 hours, zero: 1900-01-01 12:00 } } # says: There is no "zero" here. The fields are "day" and "noon". # says: "noon" is missing. Give a year, a date in words, a year with a doubt, as in { year: 1200, doubt: 5 }, or a span, as in { from: 1200, to: 1250 }.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A turn that says nothing of how long it takes, and a lean from neither the axes nor an orbit
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+frame:
+  lean: { by: 5, against: stars } # says: "against" is "stars". Give one of these: axes, orbit.
+  turn: { zero: 1900-01-01 12:00 } # says: "turn" is {"zero":"1900-01-01 12:00"}. Give a record with "period", "day" or "keys".
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# An orbit with a list of one key
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+place:
+  orbit:
+    keys: [{ date: 1200, radius: 1, period: 1 day }] # says: With one key nothing changes. Give what it says by itself, without a "date" and without "keys".
+    zero: 1900-01-01 00:00
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Keys that say the same as those beside them
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+place:
+  orbit:
+    keys:
+      - { date: 1200, radius: 1, period: 1 day } # says: Nothing changes with this key. Correct it, or leave it out.
+      - { date: 1300, radius: 1, period: 1 day }
+      - { date: 1400, radius: 2, period: 1 day }
+    zero: 1900-01-01 00:00
+frame:
+  turn:
+    keys:
+      - { date: 1200, period: 1 day }
+      - { date: 1300, period: 2 days }
+      - { date: 1400, period: 2 days } # says: Nothing changes with this key. Correct it, or leave it out.
+    zero: 1900-01-01 00:00
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Keys out of order, one without a date, one that says nothing of how far out, and a day in a turn against the stars
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+place:
+  orbit:
+    keys:
+      - { date: 1300, radius: 1, period: 1 day }
+      - { date: 1200, period: 2 days } # says: "radius" is missing. Give metres, more than 0.
+      - { radius: 1, period: 1 day } # says: "date" is missing. Give a year, a date in words, a year with a doubt, as in { year: 1200, doubt: 5 }, or a span, as in { from: 1200, to: 1250 }.
+    zero: 1900-01-01 00:00
+frame:
+  turn:
+    keys:
+      - { date: 1300, period: 1 day }
+      - { date: 1200, period: 2 days } # says: This is no later than the one before it. Put the list in order of date.
+    zero: 1900-01-01 00:00
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Keys, and nothing to count them from
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+frame:
+  turn: # says: "turn" is {"keys":[{"date":1200,"day":"23 hours"},{"date":1300,"day":"24 hours"}]}. Give a record with "zero" or "noon".
+    keys: [{ date: 1200, day: 23 hours }, { date: 1300, day: 24 hours }]
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A zero that is sure enough for the pace of today, and not for that of its own date
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+place:
+  orbit:
+    keys: [{ date: 1200, radius: 1, period: 1 year }, { date: 1300, radius: 2, period: 40 years }]
+    zero: 1200 # says: "zero" is 1200. That is in doubt by more than a 36th of the time in which this comes round, so nobody could say how far round it is at any date. Give an instant. The middle of what is given here is 1200-07-02 00:00:00.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# An orbit on which nothing would ever come back, and a ground that turns as if it went round something
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+place: { orbit: { radius: 1, period: 1 day, zero: 1900-01-01 00:00, eccentricity: 1 } } # says: "eccentricity" is 1. Give a number from 0 up to less than 1.
+frame: { turn: { period: 1 day, zero: 1900-01-01 00:00, eccentricity: 0.1 } } # says: There is no "eccentricity" here. The fields are "period" and "zero".
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A circle that comes nearest somewhere
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+place: { orbit: { radius: 1, period: 1 day, zero: 1900-01-01 00:00, nearest: 90 } } # says: Without an "eccentricity" this is a circle, and that comes nearest nowhere. Give one, or leave this out.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]

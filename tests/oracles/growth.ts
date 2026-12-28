@@ -73,6 +73,16 @@ export function furthestByShare(world: World, id: Id): number {
   return place && 'share' in place ? Math.hypot(...place.share) * largestSize(world, parent) : 0;
 }
 
+/** How far a thing in space ever lies from the middle of what it lies in, in metres. On a ground nothing lies in space. */
+export function furthestOut(world: World, id: Id): number {
+  const { place } = thingIn(world, id);
+  if (place && 'point' in place) return Math.hypot(...place.point);
+  if (!place || !('orbit' in place)) return furthestByShare(world, id);
+  const { orbit } = place;
+  const radius = 'radius' in orbit ? orbit.radius : Math.max(...orbit.keys.map(({ radius }) => radius));
+  return (1 + (orbit.eccentricity ?? 0)) * radius;
+}
+
 /**
  * How far a thing ever reaches from its middle, in metres, as its recipe says. Where that gives no size, it is as far as
  * everything that lies in it in space, or is strewn round it, lies at most.
@@ -80,11 +90,8 @@ export function furthestByShare(world: World, id: Id): number {
 export function reachOf(world: World, id: Id): number {
   if (thingIn(world, id).reach) return largestSize(world, id);
   const inIt = world.things.filter((thing) => thing.parent === id && !placeOnGround(world, thing.id));
-  const reaches = inIt.map(({ id, place }) => {
-    const distance = place && 'orbit' in place ? place.orbit.radius : 0;
-    const point = place && 'point' in place ? Math.hypot(...place.point) : 0;
-    const lies = distance + point + furthestByShare(world, id);
-    return lies + Math.max(...radiiOf(world, id), reachOf(world, id));
+  const reaches = inIt.map(({ id }) => {
+    return furthestOut(world, id) + Math.max(...radiiOf(world, id), reachOf(world, id));
   });
   const strewn = world.parts.flatMap((part) => {
     return (part.kind === 'swarm' || part.kind === 'cloud') && part.of === id ? [radiusOf(part.spread)] : [];

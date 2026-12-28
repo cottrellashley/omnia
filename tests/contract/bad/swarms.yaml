@@ -161,6 +161,22 @@ spread:
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
+# Arms that come round faster than anybody knows where they start
+part: swarm
+of: block:good/all
+look: star
+material: gas
+seed: 1
+count: 100
+each: { radius: { least: 1, most: 2 } }
+spread:
+  disc:
+    radius: 1000
+    thick: 5
+    arms: { number: 2, pitch: 15, strength: 1, turn: { period: 17 years, zero: 1900 } } # says: "zero" is 1900. That is in doubt by more than a 36th of the time in which this comes round, so nobody could say how far round it is at any date. Give an instant. The middle of what is given here is 1900-07-02 12:00:00.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
 # A web with room for one empty place
 part: swarm
 of: block:good/all

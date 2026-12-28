@@ -7,7 +7,7 @@ import { isThere } from '../../contract/time/life.ts';
 import type { View } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
 import { type BallAt, ballAt, lightOf } from './balls.ts';
-import { type Fixed, fixedIn, fromParent } from './fixed.ts';
+import { type Fixed, farAt, fixedIn, fromParent } from './fixed.ts';
 import type { HeldBall } from './looks.ts';
 import { type PlaceOnGround, placeOnGround, sideAt } from './over.ts';
 import { eyeOverPlace, inTheWay, widthAt } from './perspective.ts';
@@ -129,7 +129,8 @@ export function roundOf(known: Known, ways: readonly [Along, ...Along[]], view: 
         const further = onWay?.along;
         if (!isThere(date, outside.life)) continue;
         const lies = fixedIn(stand.fixed[depth], outside, parent);
-        const out = share * cameOut(parent, outside, lies.distance, round.width, further?.share ?? 0);
+        const far = farAt(outside, lies, date);
+        const out = share * cameOut(parent, outside, far, round.width, further?.share ?? 0);
         if (out === 0 && !givesLight(outside)) continue;
         const spotted = spot(outside, lies, further === along);
         const ball = ballAt(outside, date);

@@ -8,7 +8,7 @@ import type { World } from '../../contract/world.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { comeTo } from '../oracles/ground.ts';
-import { furthestByShare, reachOf, widestOn } from '../oracles/growth.ts';
+import { furthestOut, reachOf, widestOn } from '../oracles/growth.ts';
 import { inFull, type Picture } from '../oracles/picture.ts';
 import { middleOf, starAxes } from '../oracles/pin.ts';
 import { toNumber } from '../oracles/precise.ts';
@@ -314,14 +314,12 @@ interface Sizes {
 }
 
 function sizesOf(world: World, id: Id): Sizes {
-  const { place, parent } = world.things.find((thing) => thing.id === id) as Thing;
+  const { parent } = world.things.find((thing) => thing.id === id) as Thing;
   const bodies = world.parts.filter((part) => part.kind === 'body');
   const radii = bodies.flatMap(({ of, phases }) => {
     return of === id || of === parent ? phases.map(({ radius }) => radius) : [];
   });
-  const isPoint = place && 'point' in place;
-  const isOrbit = place && 'orbit' in place;
-  const byShare = furthestByShare(world, id);
+  const furthest = furthestOut(world, id);
   const way: Id[] = [];
   for (let at: Id | undefined = id; at !== undefined; ) {
     way.push(at);
@@ -329,11 +327,7 @@ function sizesOf(world: World, id: Id): Sizes {
   }
   return {
     radii,
-    distances: [
-      ...(isOrbit ? [place.orbit.radius] : []),
-      ...(isPoint ? [Math.hypot(...place.point)] : []),
-      ...(byShare > 0 ? [byShare] : []),
-    ],
+    distances: furthest > 0 ? [furthest] : [],
     reaches: way.map((thing) => reachOf(world, thing)).filter((reach) => reach > 0),
   };
 }

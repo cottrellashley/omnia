@@ -1,5 +1,6 @@
 import type { Terms } from '../release.ts';
-import { detailsCount, flowsCount, partsCount, sizesCount, turnsCount } from './counts.ts';
+import { detailsCount, flowsCount, partsCount, roundsCount, sizesCount, turnsCount } from './counts.ts';
+import { daysCount, leansCount } from './frames.ts';
 import { onGround, onOrbits, onPlates, roundGlobes, turnsWithGround, withGround } from './ground.ts';
 import { described, oneOfEach } from './ids.ts';
 import { withHappenings, withHeirs, withNames, withOrigins, withoutCircles, withParents } from './lives.ts';
@@ -34,8 +35,10 @@ const ROUNDS: readonly (readonly Check[])[] = [
     withOrigins,
     withHeirs,
     withinReach,
+    leansCount,
     madeOfWhatIsThere,
     onSomeWay,
+    roundsCount,
     sizesCount,
     ballsGiveNone,
   ],
@@ -57,6 +60,7 @@ const ROUNDS: readonly (readonly Check[])[] = [
     withGround,
     turnsCount,
     detailsCount,
+    daysCount,
     leanCloseBy,
     fitTheirGlobes,
     lastWithTheirGround,
