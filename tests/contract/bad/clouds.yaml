@@ -90,3 +90,17 @@ seed: 1
 spread: { web: { radius: 1000, voids: 10 } } # says: "spread" is {"web":{"radius":1000,"voids":10}}. Give a record with "ball" or "disc".
 dims: 0.5
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Air that ends below the ground
+part: cloud
+name: air
+of: block:good/ball
+look: air
+material: gas
+seed: 1
+spread:
+  ball:
+    radius: 1e5 # says: This ends 100 km from the middle of "block:good/ball", which is a ball with a radius of 5,000 km. So all of it lies inside the ball, and nobody sees it. Count from the middle, and give more.
+dims: 0.5
+evidence: [{ source: block:good/source, sure: made up }]

@@ -1,10 +1,22 @@
 import { kelvin, type Range, range, type ShareByDate, sharesByDate, watts } from './amounts.ts';
 import { type OfAnyKind, ofAnyKind, substance } from './any-part.ts';
+import { lengthInWords, withCommas } from './checked.ts';
 import { metres } from './places.ts';
-import { andThen, inside, name, number, oneOf, optional, type Reader, record, say } from './reading.ts';
+import {
+  andThen,
+  type Given,
+  inside,
+  name,
+  number,
+  oneOf,
+  optional,
+  type Reader,
+  record,
+  say,
+} from './reading.ts';
 import type { Terms } from './release.ts';
-import { type Spread, spread } from './spreads.ts';
-import type { Span } from './time/dates.ts';
+import { radiusOf, type Spread, spread } from './spreads.ts';
+import { inSeconds, type Span } from './time/dates.ts';
 import { type Dating, duration } from './time/life.ts';
 
 /**
@@ -87,13 +99,50 @@ export function swarm(terms: Terms): Reader<Swarm> {
     there: optional(sharesByDate(terms)),
   });
   return andThen(fields, (swarm, given) => {
-    const { count, greatest = 1 } = swarm;
-    if (greatest < count) return swarm;
-    return say(
-      inside(given, 'greatest'),
-      'Not all of them can be as great as the greatest. Give less than the "count", or two equal ends in "each".',
-    );
+    const { count, greatest = 1, rounds, spread } = swarm;
+    if (greatest >= count) {
+      say(
+        inside(given, 'greatest'),
+        'Not all of them can be as great as the greatest. Give less than the "count", or two equal ends in "each".',
+      );
+    }
+    withRoom(swarm, inside(given, 'each', 'radius'));
+    if (rounds) noFasterThanLight(rounds, spread, inside(given, 'rounds'));
+    return swarm;
   });
+}
+
+/** Refuses members of which not even one would fit into what they fill together. */
+function withRoom({ each, spread }: Swarm, given: Given): void {
+  const { radius, hole = 0 } = 'disc' in spread ? spread.disc : { radius: radiusOf(spread) };
+  // The largest ball that fits into a ring is as wide as the ring is from its hole to its edge.
+  const room = hole > 0 ? (radius - hole) / 2 : radius;
+  const most = each.radius?.most ?? 0;
+  if (most < room) return;
+  say(
+    given,
+    `The largest of them has a radius of ${lengthInWords(most)}, and what they fill has room for one of ${lengthInWords(room)}. Give smaller ones, or a wider "spread".`,
+  );
+}
+
+/** In metres a second, in empty space. It is a law, and holds in every world. */
+const SPEED_OF_LIGHT = 299_792_458;
+
+/** Refuses members that would go round faster than light, at a distance from the middle at which some of them are. */
+function noFasterThanLight({ way, period, radius: held = 0 }: Rounds, spread: Spread, given: Given): void {
+  const edge = radiusOf(spread);
+  const hole = 'disc' in spread ? spread.disc.hole : undefined;
+  // As planets do, those nearest to the middle go fastest, and as one piece those farthest out.
+  const far = way === 'as one piece' ? edge : way === 'at one speed' ? held : (hole ?? Math.min(held, edge));
+  const speedWhereHeld = (2 * Math.PI * (way === 'as one piece' ? edge : held)) / inSeconds(period);
+  const speed = way === 'as planets do' ? speedWhereHeld * Math.sqrt(held / far) : speedWhereHeld;
+  if (speed <= SPEED_OF_LIGHT) return;
+  const times = Number((speed / SPEED_OF_LIGHT).toPrecision(2));
+  const howFast = times > 1 ? `${withCommas(times)} times as fast as light` : 'faster than light';
+  say(
+    given,
+    `At ${lengthInWords(far)} from the middle these go round ${howFast}, and nothing can. Give a longer "period", or correct the lengths.`,
+  );
 }
 
 /** Beyond this, the next whole number is the same one to a computer, and so would be the next member. */
