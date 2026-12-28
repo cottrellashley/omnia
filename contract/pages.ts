@@ -183,11 +183,12 @@ export interface PageAddress {
   readonly release: string;
   /**
    * The root of the release, one thing in the tree, the tiles of a map, what stands on the ground, what the zoom has to
-   * show of one thing, or a piece of one of the two indexes, which are of times and of names.
+   * show of one thing, the way down into a material, or a piece of one of the two indexes, which are of times and of
+   * names.
    */
-  readonly holds: 'root' | 'thing' | 'tiles' | 'lives' | 'cover' | 'times' | 'names';
+  readonly holds: 'root' | 'thing' | 'tiles' | 'lives' | 'cover' | 'material' | 'times' | 'names';
   readonly of?: Id;
-  /** The map that the tiles are of, or the plate that carries what stands on the ground. */
+  /** The map that the tiles are of, the plate that carries what stands on the ground, or the material by its name. */
   readonly part?: string;
   /** For tiles and for what stands on the ground, the tile that stands over all that the page speaks of. */
   readonly tile?: Tile;
@@ -197,7 +198,7 @@ export interface PageAddress {
 
 const pageAddress = record<PageAddress>({
   release: name,
-  holds: oneOf('root', 'thing', 'tiles', 'lives', 'cover', 'times', 'names'),
+  holds: oneOf('root', 'thing', 'tiles', 'lives', 'cover', 'material', 'times', 'names'),
   of: optional(id),
   part: optional(name),
   tile: optional(tile),

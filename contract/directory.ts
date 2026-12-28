@@ -21,6 +21,7 @@ import type { NameByDate } from './things.ts';
 import { type Tile, tile } from './tiles.ts';
 import { compareDates, type ExactDate, type Stretch } from './time/dates.ts';
 import { exactDate } from './time/exact.ts';
+import type { WayDown } from './way-down.ts';
 
 /* What the pages of the directory say, sort by sort. */
 
@@ -31,6 +32,7 @@ export interface Entries {
   readonly tiles: TileEntry;
   readonly lives: LivesEntry;
   readonly cover: CoverEntry;
+  readonly material: WayDown;
   readonly times: Piece<TimeEntry, ExactDate>;
   readonly names: Piece<NameEntry, string>;
 }

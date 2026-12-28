@@ -95,6 +95,7 @@ const SORTS: Readonly<Record<CookRecord['makings'][number]['sort'], string>> = {
   tiles: 'The directory: tiles',
   lives: 'The directory: what stands on the ground',
   cover: 'The directory: what the zoom shows',
+  material: 'Ways down into materials',
   times: 'The directory: times',
   names: 'The directory: names',
 };
