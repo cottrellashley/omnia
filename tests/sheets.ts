@@ -4,8 +4,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
 import { GUTTER, STEPS_A_PIXEL } from '../contract/grids.ts';
-import { LINE_STEPS_A_PIXEL, numberOfSlope, type PictureSheet } from '../contract/pictures.ts';
-import { type Direction, directionIn, TILE_PIXELS, type Tile } from '../contract/tiles.ts';
+import {
+  type DrawnSheet,
+  LINE_STEPS_A_PIXEL,
+  numberOfSlope,
+  type PictureSheet,
+  type TilesOfSheet,
+} from '../contract/pictures.ts';
+import { type Direction, directionIn, TILE_PIXELS } from '../contract/tiles.ts';
 import type { RecipeFile } from '../contract/world.ts';
 
 /* A made-up ground as it is seen from above, and the sheets that show it, so that no test needs a picture of the Earth. */
@@ -25,7 +31,7 @@ export interface Seen {
 export type MadeUpGround = (way: Direction) => Seen;
 
 /** The tiles that a sheet holds. */
-export type OnSheet = Tile & Pick<PictureSheet, 'across' | 'up'>;
+export type OnSheet = TilesOfSheet;
 
 /** The angle that a pixel of a level takes, in radians. */
 export function angleOfPixel(level: number): number {
@@ -62,7 +68,7 @@ function drawnOn({ across, up, ...first }: OnSheet, ground: MadeUpGround) {
 }
 
 /** Draws sheets into a folder, and gives each as a recipe that lies in that folder names it. */
-export function drawSheets(folder: string, ground: MadeUpGround, sheets: readonly OnSheet[]): PictureSheet[] {
+export function drawSheets(folder: string, ground: MadeUpGround, sheets: readonly OnSheet[]): DrawnSheet[] {
   mkdirSync(folder, { recursive: true });
   return sheets.map((sheet) => {
     const files = drawnOn(sheet, ground);
@@ -90,8 +96,13 @@ export function pictureRecipe(
 ): RecipeFile {
   const { of, source, detail } = map;
   const evidence = [{ source, sure: 'made up' }];
-  const inWords = sheets.map(({ colourHash, groundHash, ...sheet }) => {
-    return { ...sheet, 'colour hash': colourHash, 'ground hash': groundHash };
+  const inWords = sheets.map((sheet) => {
+    if ('folded' in sheet) {
+      const { foldedHash, ...rest } = sheet;
+      return { ...rest, 'folded hash': foldedHash };
+    }
+    const { colourHash, groundHash, ...rest } = sheet;
+    return { ...rest, 'colour hash': colourHash, 'ground hash': groundHash };
   });
   const part = {
     part: 'map on a globe',

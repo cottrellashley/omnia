@@ -1,6 +1,17 @@
 import type { Checked } from './checked.ts';
 import { acrossGrid } from './grids.ts';
-import { andThen, type Given, inside, list, number, type Reader, record, say, words } from './reading.ts';
+import {
+  andThen,
+  type Given,
+  inside,
+  list,
+  number,
+  oneForm,
+  type Reader,
+  record,
+  say,
+  words,
+} from './reading.ts';
 import { FACES, FINEST, TILE_PIXELS, type Tile } from './tiles.ts';
 
 /*
@@ -73,13 +84,21 @@ export interface MapPicture {
 }
 
 /**
- * Some tiles of one level that lie side by side on one face, in two files. As a tile it names the one at the left and the
- * bottom of them. Each file is a PNG with four numbers of 8 bits for a pixel, laid out as `Picture` has them, with the
- * same pixels round the whole sheet that lie round a tile.
+ * Some tiles of one level that lie side by side on one face. As a tile it names the one at the left and the bottom of
+ * them.
  */
-export interface PictureSheet extends Tile {
+export type PictureSheet = DrawnSheet | FoldedSheet;
+
+export interface TilesOfSheet extends Tile {
   readonly across: number;
   readonly up: number;
+}
+
+/**
+ * A sheet as whoever makes it draws it, in two files. Each is a PNG with four numbers of 8 bits for a pixel, laid out as
+ * `Picture` has them, with the same pixels round the whole sheet that lie round a tile.
+ */
+export interface DrawnSheet extends TilesOfSheet {
   /** The file with the colour and the shore. In a recipe it is named from the folder of the recipe. */
   readonly colour: string;
   /** The first 32 digits of the SHA-256 of that file. So a recipe says which picture it means. */
@@ -89,9 +108,23 @@ export interface PictureSheet extends Tile {
   readonly groundHash: string;
 }
 
+/**
+ * A sheet that is cut and folded already, in one file: its tiles just as pages hold them. That is about a tenth as heavy,
+ * so it can lie in the repository. `npm run fold` makes it of one that is drawn, and `cook/map/folded.ts` lays it out.
+ */
+export interface FoldedSheet extends TilesOfSheet {
+  /** The file, named from the folder of the recipe, and the first 32 digits of its SHA-256. */
+  readonly folded: string;
+  readonly foldedHash: string;
+}
+
 const file = words(
   'the name of a PNG file that lies beside this recipe, or in a folder there, as in "pictures/town.png"',
   /^(?:[\w-][\w.-]*\/)*[\w-][\w.-]*\.png$/,
+);
+const foldedFile = words(
+  'the name of a file that "npm run fold" has made beside this recipe, or in a folder there, as in "pictures/town.folded"',
+  /^(?:[\w-][\w.-]*\/)*[\w-][\w.-]*\.folded$/,
 );
 const hash = words('the first 32 digits of the SHA-256 of that file', /^[\da-f]{32}$/);
 
@@ -101,18 +134,25 @@ const whole = (least: number, most: number) => {
   });
 };
 
+const tilesOfSheet = {
+  face: whole(0, FACES.length - 1),
+  level: whole(0, FINEST),
+  x: whole(0, 2 ** FINEST - 1),
+  y: whole(0, 2 ** FINEST - 1),
+  across: whole(1, 2 ** FINEST),
+  up: whole(1, 2 ** FINEST),
+};
+
 const sheet: Reader<PictureSheet> = andThen(
-  record<PictureSheet>({
-    face: whole(0, FACES.length - 1),
-    level: whole(0, FINEST),
-    x: whole(0, 2 ** FINEST - 1),
-    y: whole(0, 2 ** FINEST - 1),
-    across: whole(1, 2 ** FINEST),
-    up: whole(1, 2 ** FINEST),
-    colour: file,
-    colourHash: hash,
-    ground: file,
-    groundHash: hash,
+  oneForm<PictureSheet>({
+    colour: record<DrawnSheet>({
+      ...tilesOfSheet,
+      colour: file,
+      colourHash: hash,
+      ground: file,
+      groundHash: hash,
+    }),
+    folded: record<FoldedSheet>({ ...tilesOfSheet, folded: foldedFile, foldedHash: hash }),
   }),
   (sheet, given) => {
     const { level, x, y, across, up } = sheet;

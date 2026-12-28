@@ -5,13 +5,15 @@ import {
   ACROSS_COLOUR,
   ACROSS_GROUND,
   asFolded,
+  type DrawnSheet,
+  type FoldedSheet,
   PICTURE,
   type Picture,
   type PictureSheet,
 } from '../../contract/pictures.ts';
 import type { Release } from '../../contract/release.ts';
 import type { Thing } from '../../contract/things.ts';
-import { TILE_PIXELS } from '../../contract/tiles.ts';
+import { TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { CannotCook } from '../cannot.ts';
 import { contentPage, type PageFile } from '../page.ts';
@@ -19,6 +21,7 @@ import { calledPart, calledRelease, calledThing, fieldsIn } from '../pieces.ts';
 import type { Memory } from '../work/record.ts';
 import type { DrawnKey, DrawnTile } from './drawing.ts';
 import type { DrawnLayer } from './entries.ts';
+import { foldedFile, tilesInFolded } from './folded.ts';
 import { endOf, type Key } from './keys.ts';
 import { type Raster, rasterIn } from './png.ts';
 import type { MapToCut } from './sheets.ts';
@@ -66,25 +69,70 @@ export async function cutPicture({
   sheet,
   ...head
 }: SheetToCut): Promise<{ drawn: DrawnKey; files: readonly PageFile[] }> {
-  const { face, level, x, y, across, up } = sheet;
-  const colour = await rasterOf(sheet.colour, sheet.colourHash, sheet, ACROSS_COLOUR);
-  const ground = await rasterOf(sheet.ground, sheet.groundHash, sheet, ACROSS_GROUND);
+  const folded = 'folded' in sheet ? await foldedIn(sheet) : await foldedFrom(sheet, head);
   const [tiles, files]: [DrawnTile[], PageFile[]] = [[], []];
-  for (let row = 0; row < up; row += 1) {
-    for (let column = 0; column < across; column += 1) {
-      // The rows of a sheet run from the top down, and tiles are counted from the bottom up.
-      const tile = { face, level, x: x + column, y: y + up - 1 - row };
-      const picture = {
-        colour: squareIn(colour, column, row, ACROSS_COLOUR),
-        ground: squareIn(ground, column, row, ACROSS_GROUND),
-      };
-      const header: PictureHeader = { contract: VERSION, holds: 'picture', ...head, tile };
-      const page = await lightEnough(header, picture);
-      tiles.push({ tile, page: page.name, bytes: page.file.length });
-      files.push(page);
-    }
+  for (const [at, tile] of tilesOf(sheet).entries()) {
+    const page = await pageOf(
+      { contract: VERSION, holds: 'picture', ...head, tile },
+      folded[at] as Uint8Array,
+    );
+    tiles.push({ tile, page: page.name, bytes: page.file.length });
+    files.push(page);
   }
   return { drawn: { tiles, whole: [] }, files };
+}
+
+function pageOf(header: PictureHeader, folded: Uint8Array): Promise<PageFile> {
+  return contentPage(header, [], [folded]);
+}
+
+/** The tiles of a sheet in rows from the top down, each row from the left to the right. */
+function tilesOf({ face, level, x, y, across, up }: PictureSheet): readonly Tile[] {
+  // Tiles are counted from the bottom up.
+  return Array.from({ length: across * up }, (_, at) => {
+    return { face, level, x: x + (at % across), y: y + up - 1 - Math.floor(at / across) };
+  });
+}
+
+/** A sheet that is drawn, with the map that it belongs to. */
+export interface SheetToFold extends SheetToCut {
+  readonly sheet: DrawnSheet;
+}
+
+/** Makes the one file of a sheet that is folded, named by its hash, out of the two of a sheet that is drawn. */
+export async function foldSheet({ sheet, ...head }: SheetToFold): Promise<PageFile> {
+  const file = foldedFile(await foldedFrom(sheet, head));
+  return { name: await hashOf(file), file };
+}
+
+/** Cuts a sheet that is drawn into its tiles, and folds each of them, in the order of `tilesOf`. */
+async function foldedFrom(
+  sheet: DrawnSheet,
+  head: Omit<SheetToCut, 'sheet'>,
+): Promise<readonly Uint8Array[]> {
+  const colour = await rasterOf(sheet.colour, sheet.colourHash, sheet, ACROSS_COLOUR);
+  const ground = await rasterOf(sheet.ground, sheet.groundHash, sheet, ACROSS_GROUND);
+  const folded: Uint8Array[] = [];
+  for (const [at, tile] of tilesOf(sheet).entries()) {
+    const [column, row] = [at % sheet.across, Math.floor(at / sheet.across)];
+    folded.push(
+      await lightEnough(
+        { contract: VERSION, holds: 'picture', ...head, tile },
+        {
+          colour: squareIn(colour, column, row, ACROSS_COLOUR),
+          ground: squareIn(ground, column, row, ACROSS_GROUND),
+        },
+      ),
+    );
+  }
+  return folded;
+}
+
+/** The tiles of a sheet that was folded before. */
+async function foldedIn({ folded, foldedHash, across, up }: FoldedSheet): Promise<readonly Uint8Array[]> {
+  const { value, fault } = tilesInFolded(await fileOf(folded, foldedHash), across * up);
+  if (!value) throw new CannotCook(`The file "${folded}" cannot be read as a sheet that is folded. ${fault}`);
+  return value;
 }
 
 /** A page with a picture may take so many bytes over the line, so that there is still some room for the layers over it. */
@@ -92,14 +140,15 @@ const MOST_BYTES = 0.9 * limits.content.tile.aboutKB * 1000;
 /** How many steps tell the finest pixels apart, at least, where a page would be too heavy. The first leaves nothing out. */
 const LEAST = [1, 1.5, 2, 3, 4, 6] as const;
 
-/** The page of a tile. Where very many small things lie in it, the faintest of them are left out. */
-async function lightEnough(header: PictureHeader, picture: Picture): Promise<PageFile> {
-  let page: PageFile | undefined;
+/** Folds a tile so that its page is light enough. Where very many small things lie in it, the faintest are left out. */
+async function lightEnough(header: PictureHeader, picture: Picture): Promise<Uint8Array> {
+  let folded = new Uint8Array();
   for (const least of LEAST) {
-    page = await contentPage(header, [], [asFolded(picture, least)]);
-    if (page.file.length <= MOST_BYTES) break;
+    folded = asFolded(picture, least);
+    const { file } = await pageOf(header, folded);
+    if (file.length <= MOST_BYTES) break;
   }
-  return page as PageFile;
+  return folded;
 }
 
 /** How many pixels one tile lies from the next in a sheet that has so many across a tile with what lies round it. */
@@ -119,15 +168,18 @@ function squareIn({ across, numbers }: Raster, column: number, row: number, acro
 }
 
 /** Opens a file of a sheet, which has to be the very one that the recipe means. */
-async function rasterOf(path: string, hash: string, { across, up }: PictureSheet, acrossOne: number) {
+async function fileOf(path: string, hash: string): Promise<Uint8Array<ArrayBuffer>> {
   const file = existsSync(path) ? new Uint8Array(readFileSync(path)) : undefined;
   if (!file) throw new CannotCook(`There is no file "${path}", and a map needs it for its picture.`);
   const own = await hashOf(file);
-  if (own !== hash) {
-    const said = `The file "${path}" is not the one that its recipe means. Its hash is ${own}, and the recipe says ${hash}.`;
-    throw new CannotCook(`${said} Put the right file there, or give the recipe the new hash.`);
-  }
-  const { value: raster, fault } = rasterIn(file);
+  if (own === hash) return file;
+  const said = `The file "${path}" is not the one that its recipe means. Its hash is ${own}, and the recipe says ${hash}.`;
+  throw new CannotCook(`${said} Put the right file there, or give the recipe the new hash.`);
+}
+
+/** The pixels in a file of a sheet that is drawn. */
+async function rasterOf(path: string, hash: string, { across, up }: DrawnSheet, acrossOne: number) {
+  const { value: raster, fault } = rasterIn(await fileOf(path, hash));
   if (!raster) throw new CannotCook(`The file "${path}" cannot be read as a picture. ${fault}`);
   const [apart, round] = [apartIn(acrossOne), acrossOne - apartIn(acrossOne)];
   const [wide, high] = [across * apart + round, up * apart + round];

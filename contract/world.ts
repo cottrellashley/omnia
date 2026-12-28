@@ -151,6 +151,7 @@ function withItsFiles(held: Held<Part>): Held<Part> {
   const { path } = held.wrong([], '');
   const folder = path.slice(0, path.lastIndexOf('/') + 1);
   const sheets = value.picture.sheets.map((sheet) => {
+    if ('folded' in sheet) return { ...sheet, folded: folder + sheet.folded };
     return { ...sheet, colour: folder + sheet.colour, ground: folder + sheet.ground };
   });
   return { ...held, value: { ...value, picture: { ...value.picture, sheets } } };

@@ -2,10 +2,14 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { distanceOf } from '../../contract/grids.ts';
+import type { Id } from '../../contract/names.ts';
 import { contentIn, unpacked } from '../../contract/page-file.ts';
+import { hashOf } from '../../contract/pages.ts';
 import {
   ACROSS_COLOUR,
   ACROSS_GROUND,
+  type DrawnSheet,
+  type FoldedSheet,
   LINE_STEPS_A_PIXEL,
   type Picture,
   type PictureSheet,
@@ -15,6 +19,7 @@ import { type Direction, TILE_PIXELS, type Tile } from '../../contract/tiles.ts'
 import type { World } from '../../contract/world.ts';
 import { tilePagesOf } from '../../cook/directory/tiles.ts';
 import { wordOf } from '../../cook/map/entries.ts';
+import { foldSheet } from '../../cook/map/pictures.ts';
 import { faultsIn } from '../../cook/prove.ts';
 import { gatherCrew } from '../../cook/work/crew.ts';
 import { reachedFrom } from '../../cook/work/record.ts';
@@ -135,9 +140,9 @@ describe('a map with a picture', () => {
   });
 
   test('is made again only where a file of it is another one', async () => {
-    const [first, ...others] = sheets as [PictureSheet, ...PictureSheet[]];
+    const [first, ...others] = sheets as [DrawnSheet, ...DrawnSheet[]];
     const [again] = drawSheets(folder, (way) => ({ ...ground(way), road: 0 }), [SHEETS[0] as OnSheet]);
-    const after = await cooked(worldWith(folder, [again as PictureSheet, ...others]), undefined, all);
+    const after = await cooked(worldWith(folder, [again as DrawnSheet, ...others]), undefined, all);
     const pages = (of: Cooked) => new Set(of.record.makings.flatMap(({ pages }) => pages));
     const [before, now] = [pages(all), pages(after)];
     const added = [...now].filter((page) => !before.has(page));
@@ -148,7 +153,7 @@ describe('a map with a picture', () => {
     });
     expect(changed).toEqual([`part "from above" of ${GLOBE}: picture`]);
     expect(reachedFrom(after.record, changed)).toContain(added[0]);
-    expect(first.colourHash).toBe((again as PictureSheet).colourHash);
+    expect(first.colourHash).toBe((again as DrawnSheet).colourHash);
   });
 });
 
@@ -165,10 +170,10 @@ function middleOf(tile: Tile, column: number, row: number): Direction {
 
 describe('a sheet that is not as its recipe says', () => {
   const folder = ownFolder();
-  const [sheet, ...others] = drawSheets(folder, ground, FACES_WHOLE) as [PictureSheet, ...PictureSheet[]];
+  const [sheet, ...others] = drawSheets(folder, ground, FACES_WHOLE) as [DrawnSheet, ...DrawnSheet[]];
   const crew = gatherCrew(2);
   afterAll(() => crew.dismiss());
-  const cookWith = (other: Partial<PictureSheet>) => {
+  const cookWith = (other: Partial<DrawnSheet>) => {
     return cooked(worldWith(folder, [{ ...sheet, ...other }, ...others]), crew);
   };
 
@@ -188,5 +193,51 @@ describe('a sheet that is not as its recipe says', () => {
       .toString('hex')
       .slice(0, 32);
     await expect(cookWith({ colour: 'text.png', colourHash: hash })).rejects.toThrow('It is no PNG file.');
+  });
+});
+
+describe('a sheet that is folded', () => {
+  const folder = ownFolder();
+  const drawn = drawSheets(folder, ground, SHEETS);
+  let folded: FoldedSheet[];
+  beforeAll(async () => {
+    folded = await Promise.all(
+      drawn.map(async ({ colour, colourHash, ground, groundHash, ...tiles }) => {
+        const sheet = {
+          ...tiles,
+          colour: join(folder, colour),
+          colourHash,
+          ground: join(folder, ground),
+          groundHash,
+        };
+        const { name, file } = await foldSheet({ of: GLOBE as Id, part: 'from above', sheet });
+        writeFileSync(join(folder, `${name}.folded`), file);
+        return { ...tiles, folded: `${name}.folded`, foldedHash: name };
+      }),
+    );
+  });
+
+  test('gives the very pages that the drawn one gives', async () => {
+    const pagesOf = async (sheets: readonly PictureSheet[]) => {
+      const { record } = await cooked(worldWith(folder, sheets));
+      return record.makings.filter(({ sort }) => sort === 'picture').flatMap(({ pages }) => pages);
+    };
+    const pages = await pagesOf(folded);
+    expect(pages).toHaveLength(6 + 4 + 2);
+    expect(pages).toEqual(await pagesOf(drawn));
+  });
+
+  test('is refused where its file is broken off, or holds other tiles than its recipe says', async () => {
+    const [sheet, ...others] = folded as [FoldedSheet, ...FoldedSheet[]];
+    const cookWith = async (file: Uint8Array<ArrayBuffer>) => {
+      const foldedHash = await hashOf(file);
+      writeFileSync(join(folder, 'other.folded'), file);
+      return cooked(worldWith(folder, [{ ...sheet, folded: 'other.folded', foldedHash }, ...others]));
+    };
+    const file = new Uint8Array(readFileSync(join(folder, sheet.folded)));
+    await expect(cookWith(file.slice(0, -1))).rejects.toThrow('Tile 1 in it is broken off');
+    await expect(cookWith(new Uint8Array([...file, ...file]))).rejects.toThrow(
+      'It holds 2 tiles, and its recipe says 1.',
+    );
   });
 });
