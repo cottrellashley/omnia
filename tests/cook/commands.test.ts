@@ -83,7 +83,7 @@ test.each([
   [
     'a folder without recipes',
     () => [mkdtempSync(join(folder, 'empty-'))],
-    'holds no recipes. They lie in files that end in ".yaml".',
+    'holds no recipes. They lie in files that end in ".yaml" or ".json".',
   ],
 ] as const)('both commands refuse %s, and say what to do', async (_, given, words) => {
   for (const run of [checkOnly, cookOnly]) {
@@ -110,6 +110,20 @@ test('both commands refuse recipes with faults, and say where each lies', async 
       '  "rank" is 400. Give a whole number from 1 to 100, where 100 matters most.',
     ]);
   }
+});
+
+test('a command tells the first hundred of many faults, and how many more there are', async () => {
+  const own = recipes('wrong all over', (text) => {
+    return `${text}\n---\n${Array.from({ length: 1200 }, (_, at) => `thing: block:small/ball-${at}`).join('\n---\n')}\n`;
+  });
+  const { isFine, text } = await checkOnly([own]);
+  expect(isFine).toBe(false);
+  // Each of these balls lacks its names, its life, its rank and its evidence.
+  expect(text).toMatch(/^4,800 things are wrong in the recipes\./);
+  expect(text.match(/world\.yaml:\d+$/gm)).toHaveLength(100);
+  expect(text).toMatch(
+    /\n\nAnd 4,700 more\. Mend these first, because one slip of a program is often behind them all\.$/,
+  );
 });
 
 test('cook leaves the pages of a release, and the next one says what a change has reached', async () => {

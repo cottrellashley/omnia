@@ -36,7 +36,7 @@ const version: Reader<typeof VERSION> = (given) => {
 };
 
 /** What stands at the head of a page of content. */
-export type ContentHeader = TileHeader | OutsidesHeader | OutlinesHeader | StaysHeader;
+export type ContentHeader = TileHeader | HeightsHeader | OutsidesHeader | OutlinesHeader | StaysHeader;
 
 /**
  * The head of a page that holds one tile of one layer, as it is at one date. The page does not say when that is. The
@@ -52,6 +52,18 @@ export interface TileHeader {
   readonly layer: string;
   readonly plate?: string;
   readonly tile: Tile;
+}
+
+/**
+ * The head of a page that says how high the ground lies under one tile. `heights.ts` says how such a page is read. The
+ * directory names it as it names the tiles of the cover of that ground, under the layer `heights`.
+ */
+export interface HeightsHeader extends Omit<TileHeader, 'holds' | 'layer'> {
+  readonly holds: 'heights';
+  /** The length of a step of height, in metres. */
+  readonly step: number;
+  /** The lowest height, in steps over the ball. It is less than 0 where the ground lies under it. */
+  readonly lowest: number;
 }
 
 /** The head of a page that holds the outsides of everything that lies directly in a thing. */
@@ -100,7 +112,7 @@ export interface StaysHeader {
   readonly shapes: number;
 }
 
-const contentSort = oneOf('tile', 'outsides', 'outlines', 'stays');
+const contentSort = oneOf('tile', 'heights', 'outsides', 'outlines', 'stays');
 
 const tileHeader = record<TileHeader>({
   contract: version,
@@ -110,6 +122,17 @@ const tileHeader = record<TileHeader>({
   layer: name,
   plate: optional(name),
   tile,
+});
+
+const heightsHeader = record<HeightsHeader>({
+  contract: version,
+  holds: oneOf('heights'),
+  of: id,
+  part: name,
+  plate: optional(name),
+  tile,
+  step: number('metres, more than 0', (length) => length > 0),
+  lowest: number('a whole number of steps', Number.isSafeInteger),
 });
 
 const outsidesHeader = record<OutsidesHeader>({
@@ -144,6 +167,7 @@ const staysHeader = record<StaysHeader>({
 
 const contentHeaders = {
   tile: tileHeader,
+  heights: heightsHeader,
   outsides: outsidesHeader,
   outlines: outlinesHeader,
   stays: staysHeader,
