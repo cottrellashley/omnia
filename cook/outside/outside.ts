@@ -14,6 +14,7 @@ import type {
 import type { PageName } from '../../contract/pages.ts';
 import type { MapLayer, MapOnGlobe } from '../../contract/parts.ts';
 import type { Carrier } from '../../contract/places.ts';
+import type { MapPieces } from '../../contract/tiles-by-date.ts';
 import { lineOfRoof } from '../../kit/templates/building/from-recipe.ts';
 import { mostStandingOn } from '../../kit/templates/building/standing.ts';
 import type { Block, MapInBlock } from '../block.ts';
@@ -68,21 +69,23 @@ function groundOutside(block: Block, ground: Ground): GroundOutside {
   };
 }
 
-/** The pages that an outside names. They are made before it. */
+/** What an outside says of the pages of a thing. They are made before it. */
 export interface PagesNamed {
   /** The page with all that lies in the thing. */
   readonly inside?: PageName | undefined;
   /** The pages with the outlines of its maps, whole, in order of date and by the names of the maps. */
   readonly outlines: ReadonlyMap<string, readonly OutlinesLink[]>;
+  /** How the lists of the tiles of its maps are cut by date, by the names of the maps, for those that are. */
+  readonly pieces?: ReadonlyMap<string, MapPieces>;
   /** What stands on its ground, by the plates that carry it. The pages of that are found through the directory. */
   readonly lives?: readonly LivesOutside[] | undefined;
 }
 
 /** An outside with the pages that it is to name. */
-export function naming(outside: Outside, { inside, outlines, lives }: PagesNamed): Outside {
+export function naming(outside: Outside, { inside, outlines, pieces, lives }: PagesNamed): Outside {
   const maps = outside.maps.map((map): MapOutside => {
-    const pages = outlines.get(map.name);
-    return { ...map, ...(pages !== undefined && { outlines: pages }) };
+    const [pages, cut] = [outlines.get(map.name), pieces?.get(map.name)];
+    return { ...map, ...(cut && { pieces: cut }), ...(pages !== undefined && { outlines: pages }) };
   });
   return { ...outside, maps, ...(lives && { lives }), ...(inside !== undefined && { inside }) };
 }

@@ -190,7 +190,7 @@ export interface PageAddress {
   readonly part?: string;
   /** For tiles and for what stands on the ground, the tile that stands over all that the page speaks of. */
   readonly tile?: Tile;
-  /** Which piece of an index, or of the dates of what stands on the ground, counted from 0. */
+  /** Which piece of an index, or of the dates of a map or of what stands on the ground, counted from 0. */
   readonly piece?: number;
 }
 

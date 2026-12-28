@@ -116,10 +116,10 @@ function gapsIn(whole: Widths, covered: readonly Widths[]): Widths[] {
   });
 }
 
-function later(a: ExactDate, b: ExactDate): ExactDate {
+export function later(a: ExactDate, b: ExactDate): ExactDate {
   return compareDates(a, b) < 0 ? b : a;
 }
 
-function earlier(a: ExactDate, b: ExactDate): ExactDate {
+export function earlier(a: ExactDate, b: ExactDate): ExactDate {
   return compareDates(a, b) < 0 ? a : b;
 }

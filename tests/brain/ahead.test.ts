@@ -18,7 +18,17 @@ import { middleOf } from '../oracles/pin.ts';
 import { toNumber } from '../oracles/precise.ts';
 import { dot, subtract } from '../oracles/vectors.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
-import { blockOf, finelyMapped, type Held, isIn, knownIn, NOTHING_HELD, widthTo, withAll } from './known.ts';
+import {
+  blockOf,
+  finelyMapped,
+  furthestBehind,
+  type Held,
+  isIn,
+  knownIn,
+  NOTHING_HELD,
+  widthTo,
+  withAll,
+} from './known.ts';
 import { type Lots, lotsOf, sideWith, WINDOW } from './views.ts';
 
 /*
@@ -60,15 +70,6 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       answers.push(next);
     }
     throw new Error(`After twelve answers there is more to ask for: ${JSON.stringify(view)}`);
-  }
-
-  /** How many levels the worst place in a picture lies behind it. */
-  function furthestBehind({ globes }: Plan): number {
-    const layers = globes.flatMap((globe) => globe.layers);
-    const behind = layers.flatMap(({ level, tiles }) => {
-      return tiles.map(({ shown, over }) => (shown ? level - (over?.level ?? level) : 99));
-    });
-    return Math.max(0, ...behind);
   }
 
   /** A view that goes on in one way or another, or in several at once. Its date runs at a pace, or by the flow of a thing. */

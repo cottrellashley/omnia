@@ -12,19 +12,22 @@ const of = 'block:small/globe';
 const release = 'small';
 const [MOST, TOO_MUCH] = [256 * 1024, 300 * 1024];
 
-/** What a page says of one tile in a layer that shows another page on each of so many days. */
-const onDays = (layer: string, x: number, days: number): TileEntry => ({
-  layer,
-  tile: { face: 0, level: 1, x, y: 0 },
-  halved: 0,
-  cuts: Array.from({ length: days }, (_, day) => {
-    return { from: { day, nanoseconds: 0 }, page: 'a'.repeat(32), bytes: 100 };
-  }),
-  end: { day: days, nanoseconds: 0 },
-});
+/** What a page says of one tile in a layer that so many plates carry. */
+const onPlates = (layer: string, plates: number): TileEntry[] => {
+  const day = (day: number) => ({ day, nanoseconds: 0 });
+  const entry = (plate?: string): TileEntry => ({
+    layer,
+    ...(plate !== undefined && { plate }),
+    tile: { face: 0, level: 1, x: 0, y: 0 },
+    halved: 0,
+    cuts: [{ from: day(0), page: 'a'.repeat(32), bytes: 100 }],
+    end: day(1),
+  });
+  return plates === 0 ? [entry()] : Array.from({ length: plates }, (_, at) => entry(`plate ${at}`));
+};
 
-test('a page for tiles that is too large is told with its place, and with what each layer takes and lists', () => {
-  const entries = [onDays('land', 0, 3), onDays('town', 0, 1200), onDays('town', 1, 1000)];
+test('a page for tiles that is too large is told with its place, and with what each layer takes', () => {
+  const entries = [...onPlates('land', 0), ...onPlates('town', 1200), ...onPlates('ice', 1)];
   const tile = { face: 2, level: 0, x: 0, y: 0 };
   const page = { address: { release, holds: 'tiles', of, part: 'ground', tile }, entries } as const;
   expect(pageTooLarge(page, MOST)).toBeUndefined();
@@ -33,13 +36,13 @@ test('a page for tiles that is too large is told with its place, and with what e
     'The directory takes 300.0 KiB, unpacked, for the tiles in tile 0, 0 of face 2 at level 0 of the map "ground" of "block:small/globe". One page of it may take no more than 256 KiB.',
   );
   expect(second).toBe(
-    'It lists every date on which one of those tiles changes. Each layer takes, by itself:',
+    'The pages of a map are cut by date until each has room for its dates. Here one date alone takes too much. Each layer takes, by itself:',
   );
-  // Both tiles change on the first 1,000 days, and each day counts once.
   expect(others).toEqual([
-    expect.stringMatching(/^ {2}\d+\.\d KiB {2}"town", with 1,200 dates$/),
-    expect.stringMatching(/^ {2}0\.\d KiB {2}"land", with 3 dates$/),
-    'Give the heaviest layer fewer keys. Or put some of the layers into a map of their own.',
+    expect.stringMatching(/^ {2}\d+\.\d KiB {2}"town", carried by 1,200 plates$/),
+    expect.stringMatching(/^ {2}0\.\d KiB {2}"ice", carried by 1 plate$/),
+    expect.stringMatching(/^ {2}0\.\d KiB {2}"land"$/),
+    'Let fewer plates carry the heaviest layer. Or put some of the layers into a map of their own.',
   ]);
 });
 

@@ -300,8 +300,8 @@ export class HeldPages implements Room<CookedPage>, GridsHeld {
         const page = this.#outsides.get(inside);
         return page && 'children' in page ? page.children : undefined;
       },
-      tiles: (of, part, tile) => {
-        const page = said({ holds: 'tiles', of, part, tile });
+      tiles: (of, part, tile, piece) => {
+        const page = said({ holds: 'tiles', of, part, tile, ...(piece !== undefined && { piece }) });
         return page && 'tiles' in page ? page.tiles : undefined;
       },
       lives: (of, part, tile, piece) => {
