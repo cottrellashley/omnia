@@ -11,6 +11,7 @@ import type { Chip } from '../../gpu/chip.ts';
 import type { DrawPass, Pass } from '../../gpu/passes.ts';
 import { makeBufferPool, makeInnerPicture } from '../../gpu/pools.ts';
 import { buildShader, type ShaderPiece } from '../../gpu/shaders.ts';
+import type { Plan } from '../../plan/plan.ts';
 import type { SampleSeen, SamplesSeen } from '../../plan/samples.ts';
 import bricksCode from './bricks.wgsl?raw';
 import clearCode from './clear.wgsl?raw';
@@ -84,7 +85,14 @@ interface Shown {
   readonly seen: SampleSeen;
 }
 
+/** Whoever holds the pages of samples. The chip has room for a few of them only, so each goes there with its first picture. */
+export interface SpecimensHeld {
+  specimen(page: PageName): { readonly header: SpecimenHeader; readonly specimen: OpenSpecimen } | undefined;
+}
+
 export interface SpecimenStage {
+  /** Gets ready to draw what a plan shows of matter from within, with as many pixels as are drawn. */
+  take(plan: Pick<Plan, 'samples' | 'window'>, held: SpecimensHeld, drawn: Size): void;
   /** Puts a specimen on the chip. Says no where every place is taken by one that `keep` names. */
   letIn(page: PageName, header: SpecimenHeader, specimen: OpenSpecimen, keep: ReadonlySet<PageName>): boolean;
   has(page: PageName): boolean;
@@ -535,7 +543,15 @@ export async function buildSpecimenStage(
     },
   ];
 
-  return {
+  const stage: SpecimenStage = {
+    take({ samples: seen, window }, pages, drawn) {
+      const keep = new Set(seen?.samples.map(({ page }) => page));
+      for (const page of keep) {
+        const known = stage.has(page) ? undefined : pages.specimen(page);
+        if (known) stage.letIn(page, known.header, known.specimen, keep);
+      }
+      stage.show(seen, window.beat, drawn);
+    },
     has: (page) => held.has(page),
     letIn(page, header, { entry, rows: written }, keep) {
       if (held.has(page)) return true;
@@ -589,6 +605,7 @@ export async function buildSpecimenStage(
     },
     passes,
   };
+  return stage;
 }
 
 /** The number of the first of what one piece of a sample is drawn as. The others follow it. */

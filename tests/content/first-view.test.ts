@@ -1,0 +1,47 @@
+import { expect, test } from 'vitest';
+import type { Pair } from '../../contract/places.ts';
+import { groundAxes, starAxes } from '../oracles/pin.ts';
+import { toNumber } from '../oracles/precise.ts';
+import type { Axes } from '../oracles/vectors.ts';
+import { axesOf, between, cosmos, inCosmos, placeUnder, type Way } from './sky.ts';
+
+/* The first picture that anybody sees of our own block, and what they come to when they only zoom. */
+
+const { chosen, angles, date } = cosmos.release.firstView;
+const NEW_YORK: Pair = [-74.006, 40.713];
+
+/** Which way a pair of angles lies along some axes. */
+function wayOf([longitude, latitude]: Pair, axes: Axes): Way {
+  const [east, north] = [longitude, latitude].map((angle) => (angle * Math.PI) / 180) as [number, number];
+  const along = [Math.cos(north) * Math.cos(east), Math.cos(north) * Math.sin(east), Math.sin(north)];
+  const [x, y, z] = [0, 1, 2].map((part) => {
+    return axes.reduce(
+      (sum, axis, at) => sum + toNumber(axis[part] as Axes[0][0]) * (along[at] as number),
+      0,
+    );
+  });
+  return [x, y, z] as Way;
+}
+
+const overGround = wayOf(angles.ground as Pair, groundAxes(cosmos, chosen, date));
+const amongStars = wayOf(angles.stars, starAxes(cosmos, chosen));
+
+test('whoever zooms in from the first view comes to New York', () => {
+  expect(chosen).toBe(inCosmos('earth'));
+  const [longitude, latitude] = angles.ground as Pair;
+  // By 2 km at the most, so the southern tip of Manhattan is in the picture down to a width of 4 km.
+  expect(Math.abs(latitude - NEW_YORK[1]) * 111).toBeLessThan(2);
+  expect(Math.abs(longitude - NEW_YORK[0]) * 84).toBeLessThan(2);
+});
+
+test('zooming out from the first view turns nothing, because both pairs look from the same side', () => {
+  expect(between(overGround, amongStars)).toBeLessThan(0.01);
+});
+
+test('the first view has the Sun well over New York, and sees the planets from half above', () => {
+  const [longitude, latitude] = placeUnder('earth', 'sun', date);
+  const sunOver = wayOf([longitude, latitude], groundAxes(cosmos, chosen, date));
+  expect(90 - between(overGround, sunOver)).toBeGreaterThan(30);
+  const [, , north] = axesOf(inCosmos('solar-system'));
+  expect(90 - between(amongStars, north)).toBeGreaterThan(40);
+});

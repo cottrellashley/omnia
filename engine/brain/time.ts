@@ -63,7 +63,9 @@ export function goTo(known: Known, view: View, date: ExactDate): Moved | undefin
   const way = compareDates(to, view.date);
   if (way === 0) return { view };
   if (!subjectAt(known, view.chosen, view.date)) return undefined;
-  let now = withPlaceTakenUp(known, completed(known, view));
+  // Which sides the pairs name follows from how everything lies at a date, however fast that runs. So a run comes to the
+  // same view as one step to its last date.
+  let now = withPlaceTakenUp(known, completed(known, { ...view, pace: STILL }));
   for (const instant of instantsBetween(known, view.chosen, view.date, to)) {
     const earlier = addSpan(instant, ONE_BACK);
     const [last, first] = way > 0 ? [earlier, instant] : [instant, earlier];
@@ -73,7 +75,7 @@ export function goTo(known: Known, view: View, date: ExactDate): Moved | undefin
     const isOver = now.isOver || over !== there || joinOf(known, before) !== joinOf(known, there);
     now = { ...now, ...withPlaceTakenUp(known, over), ...(isOver && { isOver }) };
   }
-  return { ...now, view: { ...now.view, date: to } };
+  return { ...now, view: { ...now.view, date: to, pace: view.pace } };
 }
 
 /** The nearest date in the release. */

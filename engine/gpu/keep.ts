@@ -91,21 +91,31 @@ export function keepChip<Built>(
   /** Builds on the chip, and answers only when the chip is lost: with the reason. */
   async function buildUntilLost(chip: Chip): Promise<string> {
     const { device, about } = chip;
-    const lost = device.lost.then(({ message }) => message);
     device.addEventListener('uncapturederror', ({ error }) => tell({ chip: 'misused', why: error.message }));
     try {
-      const made = await Promise.race([build(chip), lost.then(() => undefined)]);
+      const made = await unlessLost(chip, build(chip));
       if (made !== undefined) {
         built = made;
         tell({ chip: 'open', about });
       }
     } catch (error) {
-      const isLost = await Promise.race([lost.then(() => true), pause(WORD_OF_LOSS)]);
-      if (!isLost) tell({ chip: 'misused', why: wordsOf(error) });
+      tell({ chip: 'misused', why: wordsOf(error) });
     }
-    const why = await lost;
+    const { message } = await device.lost;
     built = undefined;
-    return why;
+    return message;
+  }
+}
+
+/** Gives what work on a chip makes. Where the chip is lost before that is done, it gives nothing, and no fault either. */
+export async function unlessLost<Made>({ device }: Chip, work: Promise<Made>): Promise<Made | undefined> {
+  const lost = device.lost.then(() => undefined);
+  try {
+    return await Promise.race([work, lost]);
+  } catch (error) {
+    const isLost = await Promise.race([lost.then(() => true), pause(WORD_OF_LOSS)]);
+    if (isLost) return undefined;
+    throw error;
   }
 }
 

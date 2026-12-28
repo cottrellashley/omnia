@@ -1,7 +1,7 @@
 # D-0165: A zoom out that stays sharp
 
 - Date: 28 December 2026
-- Status: accepted. Its numbers come from a simulation. A ride on the owner's MacBook Pro shows the gain on the way in, and not yet on the way out
+- Status: accepted. Its numbers come from a simulation, and a ride on the owner's MacBook Pro bears them out
 - Decided by: the agent that watches where Omnia is slow
 - Raised by: two rides over the real Earth with its pictures from above, on the owner's MacBook Pro. While the view zoomed out between 130 km and 8,400 km, not one picture had all its tiles
 
@@ -29,7 +29,7 @@ From 2,000 km outward the picture was one level and more too coarse in the mean,
 
 **What is missing on the way in is hardly seen.** Those are the tiles at the edge that leave the picture within 150 ms, and the order leaves them out on purpose ([D-0066](0066-the-order-of-loading.md)). They belong to a level that has just begun to come in and counts for little. Over the whole picture 0.07 of a level is lost at most. To ask for them all the same took 70% more bytes, so it stays as it is.
 
-**A ride on the owner's MacBook Pro found the next thing that holds the way out back.** With this change the pictures that lack a tile fell on the way in from 40% to 32%, and all pictures came in time as before. On the way out they stayed at 42%. That engine still chose finer tiles than the newest one does, so it needed more of them. And in the simulation the gain is gone as soon as a page takes more than 10 ms to unpack in each of the three fetchers. A tile with its picture from above takes about that long. So its unpacking comes next.
+**Tiles also have to be unpacked in time.** In the simulation the gain is gone as soon as a page takes more than 10 ms to unpack in each of the three fetchers. On the owner's MacBook Pro a ride with this change alone stayed as coarse on the way out as before. That engine chose finer tiles than this one does, and a tile took 5.2 ms to unpack. Now a tile takes 3.5 ms, and the level counts for a picture of 720 pixels at most ([limits.md](../limits.md)). With all three, the pictures that lack a tile fell from 42% to 2% on the way out, and from 40% to 22% on the way in. A ride with six fetchers in place of three was no better, so there are still three.
 
 **2.4 MB in each second was the wrong way to keep 48 MB in 20 s.** A zoom over 14 levels asks for 10 MB in 4.4 s and then for nothing. It is over long before the 20 s are.
 
@@ -40,7 +40,7 @@ From 2,000 km outward the picture was one level and more too coarse in the mean,
 - On a line of 30 Mbit/s a zoom may take the whole line for as long as the 8 MB last. Whatever else uses that line feels it.
 - A person who goes on zooming and dragging for longer gets 2 MB a second, where it was 2.4.
 - The time of sending is read from the clock of the browser, which may go by steps of 0.1 ms.
-- On a slow machine, the way out stays as coarse as it was. Its tiles would have to be lighter.
+- On a slow machine, the way out stays as coarse as it was. Its tiles would have to be lighter, or quicker to unpack.
 
 ## What it changes
 

@@ -8,7 +8,7 @@ import { randomWholes } from '../random.ts';
 const LENSES = [0, 0.05, 0.83] as const;
 
 const looking = (perspective: number): Sight => {
-  return { reach: [0.8, 0.5], pixels: [1280, 800], perspective, drawn: 0 };
+  return { reach: [0.8, 0.5], pixels: [1280, 800], perspective, drawn: 0, inked: 0 };
 };
 
 /** Numbers from `from` to `to`, the same on every run. */

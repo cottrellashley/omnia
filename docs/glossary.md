@@ -20,12 +20,14 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | Descent | The record of what came from what |
 | A plate | A piece of the ground that turns about a pole, and carries what lies on it: outlines, lines, things, and the places of happenings and effects. It can carry the place under the eye as well |
 | A swarm | A great many things of one sort that have no recipes of their own, such as the stars of a galaxy. They are laid out by rule |
+| A ring | A swarm that lies flat round a ball and gives no light by itself, as rubble does. It is drawn as one thin sheet |
 | A member | One of a swarm. It is typical, and cannot be chosen |
 | A seed | A whole number that a rule starts from. The same seed always lays out the same members |
 | A cloud | Gas or dust. It has no surface, and what lies behind it shows through. It never stands for stars: also those too faint to be told apart shine as their swarm does |
 | A piece of ground | A round piece of the surface of a body, told in metres round the place of a thing such as a town: its heights, what covers it, and what is built on it |
 | A footprint | The line round the foot of a building |
 | A style | What many buildings of one place share: the look of walls and roof, how high a floor is, and how far one window lies from the next |
+| Risen | How far the ground close by has come out of the picture from above, from 0 to 1. Its cover, its hills and its buildings all go by it |
 | Relief | How high a piece of ground lies at every place, as its tiles show it. Whatever is built there takes its height from it |
 | A solid | A building between its recipe and its picture: its plan, its heights and its roof in a few dozen bytes. One program makes the faces out of it, in the cook and on the visitor's machine |
 | A phase of a body | What a body is from one date until the next: its size, its look, what it is made of, the light it gives, and whether its surface is stable. Its recipe says how long the body takes to come to it |
@@ -41,6 +43,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A state | What a material is in at a date, such as liquid or frozen. Each material lists its own |
 | A specimen, a sample | A piece of matter that is held up and can be turned: a cube of rock, a drop, a molecule. It is made once, and stands for many of its kind. A labelled diagram is one too |
 | The way down | The specimens under a material, each inside the one before it, down to the last diagrams |
+| Which way a surface faces | The way out of an upright surface such as a wall, in degrees from north toward east |
 | A form | What a specimen is made of: a ball, an egg, a rod, a solid with flat sides, a block that was cut out of something, a thread, a cloud of dots, or a block of grains. A few forms that move together are a piece |
 | Reach | How far everything in a thing or a specimen lies from its middle at most |
 | Typical | Laid out by rule from what is known of a place and a date, where no record exists. Always marked |
@@ -135,6 +138,8 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A key | The state of something at one date, between which the chip blends |
 | A band | A range of levels over which the drawing of a place stays the same drawing |
 | A stay | One thing that stands at one place on the ground, from its start to its end. It is a copy of a model, or has a shape of its own. The house that is built where another stood is another stay |
+| A crowd | All of one sort that is on a piece of ground by the many, such as its trees, its cars or its people. None of them can be chosen, and where each of them is follows from the date |
+| A grove | The trees of about one height in one square of the ground. On a page they are one stay |
 | The whole of a stay | The thing that several stays tell of, one after another, because it changes now and then. A house that gets one more storey is two stays of one whole |
 | A band of lives | All stays whose lives are of like length. The longest in it lasts up to eight times as long as the shortest |
 | A crossing | A change of what draws the centre: in scale, into a thing inside another, or in time, when the date changes what a thing is drawn from |
@@ -144,15 +149,17 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A mark | The small sign of a thing that is too far away, or passed too fast, to be drawn in full. Also a ring of light round a thing that the page asked to have marked |
 | The look | How every picture is drawn. In space it is the light that a camera has, and on the ground it is ink and colour |
 | Ink and colour | The look of the ground. Each thing has its real colour laid flat, all shade is one cool wash, and a dark line lies where a thing ends |
+| A theme | How a visitor lets the Earth be drawn, such as Sunbeam. It is a row of numbers, and changes nothing of what is there |
 | A wash | A colour laid flat. One says what colour a thing has, and a cool one lies over it where no light falls |
 | A line | Dark ink where a thing ends or turns. It is found in the picture, and nobody prepares it |
 | A pen | How thick a line is: one pixel for every 1,700 pixels of the long side of a picture |
 | A stroke | One pull of the pen: a gentle curve with a start, a bend and an end. The letters of names are made of strokes, and so is gas at speed |
 | A form | What stands for a thing in one range of widths: a wash, a plain block, a whole house with its windows, or one wall |
 | A way of building | What the houses of one place and time have in common, as numbers and names: floors, bays, roofs, colours and windows |
-| To stray, to jump | A line strays by how far it lies from its place on its thing. It jumps by how much that changes from one picture to the next |
+| To stray, to jump | A line strays by how far it lies from its place on its thing. It jumps by how much that changes from one picture to the next. Anything else jumps by as far as its outline would have to move to change the picture by as much, once whatever only moves is taken out ([D-0034](decisions/0034-how-a-crossing-is-proved.md)) |
 | The four marks | How a picture shows that a thing is typical, or an example, or slowed, or an idea that nobody has tested |
 | A look for speed | What a thing shows when time runs too fast for it to be drawn as it is |
+| A landing | The nearest date at which a picture at rest looks as one at speed does. Time that is stopped goes on to it, so nothing is seen to move |
 
 ## What the engine says and takes
 

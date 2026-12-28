@@ -100,7 +100,13 @@ test('by the way from the middle of the globe the places are right until 160 wid
   expect(furthest(2, 1e4, placeUnder)).toBeGreaterThan(1);
 });
 
-const sightOf = (reach: Pair, perspective = 0): Sight => ({ reach, pixels: [1, 1], perspective, drawn: 0 });
+const sightOf = (reach: Pair, perspective = 0): Sight => ({
+  reach,
+  pixels: [1, 1],
+  perspective,
+  drawn: 0,
+  inked: 0,
+});
 
 /** A ball that an eye sees somewhere about the middle of its picture, and often with the middle on its ground. */
 function ballSeen(lot: Chances, radius: number): Pick<Close['globe'], 'at' | 'radius'> {

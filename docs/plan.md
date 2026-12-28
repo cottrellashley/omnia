@@ -99,6 +99,7 @@ The repository gets one folder for each part of the design, and a test keeps the
 | `tools/build` | Builds the pages that are published and cooks the worlds that they open, and serves them on this machine as the host does | `cook` |
 | `tools/gather` | Turns open map data of a place into recipes: its heights, what covers it, and its buildings. It names no place, and is written in Python | Nothing of ours |
 | `tools/bodies` | Turns the open maps of whole planets and moons into recipes, with their pictures from above in sheets. Written in Python | Nothing of ours |
+| `tools/merge` | Merges a pull request into `main` when its turn has come, and otherwise says what it waits for | Nothing of ours |
 | `tools/numbers` | Reads a file of numbers from the rig, and says which limits it holds | `apps/rig` |
 | `tools/prove` | Draws both sides of a crossing, and runs the laws that need a picture | `cook`, `engine`, `kit`, `contract`, `limits`, `tools/browser` |
 | `tools/ride` | Takes the page along the whole way in a real browser, and says how it felt | `tools/browser`, `tools/build`, `apps/rig` |
@@ -198,7 +199,7 @@ Changes 8 to 13 are this part.
 | Work | Delivers | Proved by |
 |---|---|---|
 | Lives | Entries in bands by the length of their lives. A made-up town of 100,000 lives | Dragging the date through its busiest century fetches only the short bands (gate 15) |
-| The prepared happening and the looks for speed | The collision, read at the level in time that suits the pace. Rings, even light and marks at speed | Gates 12 and 18, with the four fixtures and the flash meter. Gate 5 with the flash of the collision, while the pages of the planet are withheld |
+| The prepared happening and the looks for speed | The collision, read at the level in time that suits the pace. Rings, one hour of the day and marks at speed | Gates 12 and 18, with the four fixtures and the flash meter. Gate 5 with the flash of the collision, while the pages of the planet are withheld |
 | Effects | One recipe that acts on the ground or the disc of another: a crater in a map, and a gap in a disc | Adding a happening and taking it out change exactly the pages that the cook predicts (gate 14) |
 | The library chooses | Pieces that say where they suit: climate, way of building, use, material and years. Layers of the ground that say what goes for a place at a date. One rule that draws from what suits, and keeps typical things off roads and out of the water ([D-0029](decisions/0029-the-laws-are-authored-once.md)) | A town of another climate and age, which no recipe was written for, gets pieces that suit. An old house keeps its face while the town round it is built anew. Pieces in another order give the same houses |
 | A set of data | Rows with a time and a source, and a place where there is one, shown when a view asks for them | Two sets from two sources lie on one globe, and each row tells its own source |

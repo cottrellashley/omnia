@@ -234,6 +234,51 @@ export function makeBakedCube(
   });
 }
 
+/**
+ * A picture on the six sides of a cube, which a shader reads by a direction from the middle. It holds one number a pixel,
+ * and so many smaller copies. Until something is copied into it, all of it is 0.
+ */
+export function makeCubeMap(
+  chip: Chip,
+  name: string,
+  { side, copies }: { readonly side: number; readonly copies: number },
+): GPUTexture {
+  let pixels = 0;
+  for (let copy = 0; copy <= copies; copy += 1) pixels += 6 * Math.floor(side / 2 ** copy) ** 2;
+  hold(chip, name, pixels * BYTES_A_PIXEL.r8unorm);
+  return chip.device.createTexture({
+    label: name,
+    size: [side, side, 6],
+    mipLevelCount: 1 + copies,
+    format: 'r8unorm',
+    usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+  });
+}
+
+/**
+ * Pictures of one size that the chip paints by itself, once, before the first picture. Each is a layer of one texture. Each
+ * of the smaller copies is half as large as the one before.
+ */
+export function makeBakedSheet(
+  chip: Chip,
+  name: string,
+  sheet: { readonly side: number; readonly layers: number; readonly copies: number },
+): GPUTexture {
+  const { side, layers, copies } = sheet;
+  const format = 'rgba8unorm';
+  let pixels = 0;
+  for (let copy = 0; copy <= copies; copy += 1) pixels += layers * Math.floor(side / 2 ** copy) ** 2;
+  hold(chip, name, pixels * BYTES_A_PIXEL[format]);
+  return chip.device.createTexture({
+    label: name,
+    size: [side, side, layers],
+    mipLevelCount: 1 + copies,
+    format,
+    usage:
+      GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
+  });
+}
+
 /** Writes down what the engine holds on the chip. */
 function hold({ held }: Chip, name: string, bytes: number): void {
   if (held.has(name)) throw new Error(`Two things on the chip are called "${name}". Give one another name.`);

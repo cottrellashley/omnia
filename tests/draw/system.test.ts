@@ -58,6 +58,33 @@ describe('a ball that grows out of its mark', () => {
   });
 });
 
+test('the trail of what goes round too fast becomes an even ring, and gives as much light in all the while', () => {
+  const way = [
+    [0.5, 0, 0],
+    [0, 0.5, 0],
+  ] as const;
+  /** How bright the line is where the thing was so much of a turn ago, by the rule in `orbits.wgsl`. */
+  const lightOf = (even: number) => {
+    const { written } = numbersOf(
+      planByHand({ orbits: [{ ...orbitOf('it', [0.5, 0, 0], way), even }] }),
+    ).orbits;
+    const [faded, bright] = [written[11], written[12]] as [number, number];
+    return (ago: number) => bright * (faded + (1 - faded) * (1 - ago) ** 1.5);
+  };
+  const inAll = (light: (ago: number) => number) => {
+    return (
+      Array.from({ length: 1000 }, (_, at) => light((at + 0.5) / 1000)).reduce((sum, part) => sum + part) /
+      1000
+    );
+  };
+  const trail = inAll(lightOf(0));
+  expect(trail).toBeGreaterThan(0.01);
+  for (const even of [0.01, 0.3, 0.5, 0.9, 1]) expect(inAll(lightOf(even)) / trail).toBeCloseTo(1, 4);
+  const ring = lightOf(1);
+  expect(ring(0)).toBeCloseTo(ring(1), 6);
+  expect(lightOf(0)(0)).toBeGreaterThan(1.5 * ring(0));
+});
+
 describe('in perspective', () => {
   const sees = 0.8;
   const deep = (toward: number) => 1 - sees * toward;

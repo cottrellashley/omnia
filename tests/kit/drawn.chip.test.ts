@@ -1,8 +1,9 @@
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { PAINTS } from '../../kit/looks/themes.ts';
 import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
 import { chances } from '../brain/views.ts';
-import type { Asked } from './drawn/page.ts';
+import type { Asked, Painted } from './drawn/page.ts';
 
 /*
  * What the look makes of colours, of light and of steps in depth (docs/look.md). The chip is asked, and its answers are
@@ -20,11 +21,15 @@ afterAll(() => browser?.close());
 
 type Colour = readonly [red: number, green: number, blue: number];
 
-async function ask(asked: Asked, questions: readonly (readonly number[])[]): Promise<Colour[]> {
-  const answers = await shown.page.evaluate(({ asked, questions }) => globalThis.look.ask(asked, questions), {
-    asked,
-    questions,
-  });
+async function ask(
+  asked: Asked,
+  questions: readonly (readonly number[])[],
+  theme: Painted = 'ink',
+): Promise<Colour[]> {
+  const answers = await shown.page.evaluate(
+    ({ asked, questions, theme }) => globalThis.look.ask(asked, questions, theme),
+    { asked, questions, theme },
+  );
   expect(shown.faults).toEqual([]);
   return answers.map(([red = 0, green = 0, blue = 0]) => [red, green, blue]);
 }
@@ -145,6 +150,49 @@ describe('light and shade', () => {
       expect(night[2]).toBeGreaterThan(1.8 * night[0]);
       expect(bright(night)).toBeGreaterThan(0.02);
     }
+  });
+});
+
+describe.for(Object.keys(PAINTS) as Painted[])('the theme %s', (theme) => {
+  /** One grey side in the light of each hour, from no light to all of it. Beside it lies the same side at night. */
+  const sides = (rise: number) => between(0, 1, 101).map((falls) => [0.3, 0.3, 0.3, falls, 1, 0, rise]);
+
+  test('changes hues, and never how light a thing is beside another', async () => {
+    // Things have one set of colours to be drawn to, and the ground has another. Neither may make its wash lighter.
+    const asked = [1, 0].map((stands) => colours.map((colour) => [...colour, stands]));
+    const [things = [], ground = []] = [
+      await ask('wash', asked[0] ?? [], theme),
+      await ask('wash', asked[1] ?? [], theme),
+    ];
+    const greys = await ask(
+      'wash',
+      colours.map((colour) => [bright(colour), bright(colour), bright(colour), 1]),
+      theme,
+    );
+    for (const [nth, thing] of things.entries()) {
+      expect(bright(thing)).toBeCloseTo(bright(ground[nth] as Colour), 4);
+      expect(bright(greys[nth] as Colour)).toBeGreaterThan(0);
+    }
+  });
+
+  test('is never darker where more light falls, and darker at night than in full light', async () => {
+    const [days, nights] = [await ask('light', sides(0.6), theme), await ask('light', sides(-0.1), theme)];
+    expect(neverFalls(days.map(bright))).toBe(true);
+    expect(Math.max(...nights.map(bright))).toBeLessThan(0.5 * Math.max(...days.map(bright)));
+    expect(Math.min(...nights.map(bright))).toBeGreaterThan(0.01);
+  });
+
+  test('has water that is lighter in its light strokes, and never black', async () => {
+    const [deep, light] = (await ask(
+      'water',
+      [
+        [0.2, 0.2, 0, 150],
+        [0.9, 0.9, 0, 150],
+      ],
+      theme,
+    )) as [Colour, Colour];
+    expect(bright(light)).toBeGreaterThan(1.4 * bright(deep));
+    expect(bright(deep)).toBeGreaterThan(0.005);
   });
 });
 

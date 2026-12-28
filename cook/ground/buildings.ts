@@ -99,7 +99,7 @@ async function staysOf(lying: Lying, present: Present, memory: Memory): Promise<
       ...(lying.relief && { relief: pieceUnder(lying.relief, box) }),
     };
   }
-  const sure = surenessOf(ground.evidence, 'buildings');
+  const usually = surenessOf(ground.evidence, 'buildings');
   const stays: (Stay | undefined)[] = Array(buildings.length);
   await inTurns(squaresOf(plots, SQUARE), AT_ONCE, async (square) => {
     const raised = await memory.work('raise buildings', givenFor(square));
@@ -117,7 +117,7 @@ async function staysOf(lying: Lying, present: Present, memory: Memory): Promise<
         ...(building.whole && { whole: building.whole }),
         size: sizes[2 * place] as number,
         reach: sizes[2 * place + 1] as number,
-        sure,
+        sure: building.sure ?? usually,
         own: dressOf(building, styleOf(building).style),
         shape: {
           bytes: Uint8Array.from(all.subarray(from, from + length)),
@@ -131,7 +131,15 @@ async function staysOf(lying: Lying, present: Present, memory: Memory): Promise<
 }
 
 function shapedOf(building: Building): Shaped {
-  const { style: _, wallColour: __, roofColour: ___, life: ____, whole: _____, ...shaped } = building;
+  const {
+    style: _,
+    wallColour: __,
+    roofColour: ___,
+    life: ____,
+    whole: _____,
+    sure: ______,
+    ...shaped
+  } = building;
   return shaped;
 }
 

@@ -87,7 +87,7 @@ async function open(): Promise<Open> {
       wall.take(stands);
       stage.show(seen, beat, size);
       const pixels = [size.width, size.height] as const;
-      finish.take(NATURAL, pixels, pixels, stands?.inked ?? 0);
+      finish.take(NATURAL, { pixels, drawn: stands?.inked ?? 0 }, pixels);
       draw(context.getCurrentTexture());
     },
   };

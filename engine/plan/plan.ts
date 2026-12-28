@@ -1,10 +1,15 @@
+import type { Cloud } from '../../contract/clouds.ts';
+import type { Cell, Rule } from '../../contract/members.ts';
 import type { Id } from '../../contract/names.ts';
 import type { PageAddress, PageName } from '../../contract/pages.ts';
 import type { Light } from '../../contract/parts.ts';
 import type { Pair } from '../../contract/places.ts';
+import type { Swarm } from '../../contract/swarms.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Frame, Window } from '../../contract/view.ts';
+import type { RingsSeen } from './rings.ts';
+import type { SamplesSeen } from './samples.ts';
 
 /*
  * A plan says what the chip is to draw for one picture, and leaves it nothing to decide.
@@ -30,6 +35,11 @@ export interface Plan {
   /** The date that the picture shows. The page may tell it. The chip gets no date. */
   readonly date: ExactDate;
   /**
+   * How many seconds of the block pass in a second of watching. It is 0 while time stands still, and less than 0 where it
+   * runs back. What comes and goes too fast to be seen is drawn as the mean of it.
+   */
+  readonly pace: number;
+  /**
    * What the short side of the picture takes in at its middle, in metres. After a click it can be another one than that of
    * the view, which counts at the chosen thing.
    */
@@ -47,12 +57,22 @@ export interface Plan {
   /** The bodies that give light, from the brightest at the middle of the picture down. */
   readonly lamps: readonly Lamp[];
   readonly shadows: readonly Shadow[];
+  /** The rings round the balls. Left out where no ball in the picture has any. */
+  readonly rings?: readonly RingsSeen[];
   /** The globes that are drawn from tiles: two at most, from the middle of the picture outward. */
   readonly globes: readonly Globe[];
+  /** What is strewn round the things in the picture, such as the stars of a galaxy and its gas. The farthest comes first. */
+  readonly strewn: readonly Strewn[];
+  /** Every body that shows as a point of light among the stars: one that gives light, or that throws it back. */
+  readonly points: readonly PointSeen[];
+  /** How bright a light of one watt is drawn that is one metre away. No point shines where it is 0. */
+  readonly exposure: number;
   /** How the ground lies where a piece of it is seen from close by, one for each of those pieces. */
   readonly lands: readonly LandSeen[];
   /** What stands on the ground of the same balls: for each of them, all that lies on one plate, and all that lies on none. */
   readonly stays: readonly StaysSeen[];
+  /** The samples of matter that the picture has come to, where it has. They are laid over all that the rest of it draws. */
+  readonly samples?: SamplesSeen;
   /** What the plan was made from, and what it draws. None of it may go out while the picture stands. */
   readonly restsOn: RestsOn;
   /**
@@ -122,6 +142,9 @@ export interface Crossing {
 
 /** How far the sign of a mark reaches from where its middle is drawn, as a share of the short side of the picture. */
 export const SIGN = 0.02;
+
+/** How far a line reaches to either side of its place at most, as a share of the short side of the picture. */
+export const LINE = 0.005;
 
 /** A thing in the picture. */
 export interface ThingSeen {
@@ -272,6 +295,11 @@ export interface LandSeen {
   readonly on: Id;
   /** The axes that its tiles are cut along: those of the ground of the ball, turned with the plate that carries it. */
   readonly axes: AxesSeen;
+  /**
+   * How far it has risen out of the picture from above: more than 0, and up to 1. The heights of its tiles are told as far
+   * as they have. Until it is 1, the look of the ball lies under its cover, and shows through that.
+   */
+  readonly risen: number;
   /** How far under the ball its lowest places lie. It is 0 where none lies lower. */
   readonly under: number;
   /** All of one level, from the middle of the picture outward. */
@@ -322,6 +350,11 @@ export interface StaysSeen {
   /** How long a metre is. */
   readonly metre: number;
   /**
+   * How far the ground has risen out of the picture from above: more than 0, and up to 1. All that stands on it grows by
+   * that as well. The radius of a page counts it already, and whoever adds the height of a stay to that counts it there.
+   */
+  readonly risen: number;
+  /**
    * How large something is as it begins to come out. At twice that it is out in full. So nothing is there all at once as
    * the view comes nearer.
    */
@@ -370,6 +403,11 @@ export interface OrbitSeen {
   readonly along: Spot;
   /** How strong the line is drawn: more than 0, and up to 1. */
   readonly strength: number;
+  /**
+   * How far the line has gone over from the trail of its thing into a ring that is as bright all round, because the thing
+   * goes round too fast to be followed: up to 1. Without it, it is the trail.
+   */
+  readonly even?: number;
 }
 
 /** A body that gives light. */
@@ -396,12 +434,85 @@ export interface Shadow {
   readonly strength: number;
 }
 
+/**
+ * A body as a point of light, for as long as its ball is too small to be seen as one. Round one that gives light, a glare
+ * stays however near the eye is.
+ */
+export interface PointSeen {
+  readonly of: Id;
+  readonly at: Spot;
+  readonly radius: number;
+  /** What a lamp would give that is seen as bright from here. Of a body that gives no light, it is what it throws back. */
+  readonly watts: number;
+  readonly kelvin: number;
+  readonly isLamp: boolean;
+  readonly strength: number;
+}
+
+/** What is strewn round one thing: the swarms and the clouds that are a part of it. */
+export interface Strewn {
+  readonly of: Id;
+  /** The middle of that thing. */
+  readonly at: Spot;
+  /** Its axes, which keep still. */
+  readonly axes: AxesSeen;
+  /** How strong all of it is drawn: more than 0, and up to 1. */
+  readonly strength: number;
+  readonly swarms: readonly SwarmSeen[];
+  readonly clouds: readonly CloudSeen[];
+}
+
+interface Part {
+  /** Which of the swarms, or of the clouds, of that thing it is. */
+  readonly part: number;
+  /** The radius of what it is spread over. */
+  readonly radius: number;
+  /** How far its arms have gone round, in degrees. */
+  readonly arms: number;
+  /** The share of it that is there at the date. */
+  readonly there: number;
+}
+
+/** A great many things of one sort. Each is laid out on the chip, from the rule. */
+export interface SwarmSeen extends Part {
+  readonly rule: Rule & Pick<Swarm, 'look'>;
+  /** How far each of its bands has gone round, in degrees, from the innermost out. */
+  readonly rounds: readonly number[];
+  /** Its cells of which the picture shows anything. */
+  readonly cells: readonly CellSeen[];
+  /** The least light that one of its members needs to be seen, where 1 is that of a point whose middle is white. */
+  readonly faintest: number;
+  /** Where only those show that lie about as deep as the middle of the picture. */
+  readonly focus?: Focus;
+  /** The share of their light that is left. Where they stand for much that is smaller, they melt away before that. */
+  readonly left: number;
+}
+
+/**
+ * How deep a picture looks into a web, in widths. What lies as far from the eye as `away` shows in its full light, and so
+ * much further off or nearer that shares out over `deep`, less and less of it.
+ */
+export interface Focus {
+  readonly away: number;
+  readonly deep: number;
+}
+
+export interface CellSeen {
+  readonly cell: Cell;
+  /** How many of its members may be seen, from the greatest on. */
+  readonly members: number;
+}
+
+export interface CloudSeen extends Part {
+  readonly rule: Pick<Cloud, 'seed' | 'spread' | 'rags' | 'light' | 'dims'>;
+}
+
 export interface RestsOn {
   /** The pages of the directory. */
   readonly directory: readonly PageAddress[];
   /**
-   * The pages of content: the outsides, the coarse looks, the tiles that are drawn, the heights, and what stands on the
-   * ground.
+   * The pages of content: the outsides, the coarse looks, the tiles that are drawn, the heights, what stands on the
+   * ground, and the samples of matter.
    */
   readonly pages: readonly PageName[];
 }
@@ -414,4 +525,5 @@ export type Need =
   | { readonly tile: PageName; readonly bytes: number }
   | { readonly picture: PageName; readonly bytes: number }
   | { readonly heights: PageName; readonly bytes: number }
-  | { readonly stays: PageName; readonly bytes: number };
+  | { readonly stays: PageName; readonly bytes: number }
+  | { readonly specimen: PageName; readonly bytes: number };

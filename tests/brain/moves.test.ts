@@ -92,7 +92,8 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
         // Whatever a person does, the view can be held by a link. It opens on a still.
         expect(readLink(linkOf(move.mine))).toEqual({ value: { ...move.mine, pace: STILL } });
         count[move.kind] += 1;
-        view = move.mine;
+        // Whatever a hand does while the date races is tested in `racing.test.ts`.
+        view = { ...move.mine, pace: STILL };
       }
     }
     for (const [kind, times] of Object.entries(count)) expect(times, kind).toBeGreaterThan(60);

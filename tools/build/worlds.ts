@@ -1,6 +1,7 @@
-import { existsSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { cook, type Say } from '../../cook/command/cook.ts';
+import { worldAsked } from '../../cook/command/recipes.ts';
 
 /**
  * The worlds that the plain page can open, by the folders that hold their recipes. The folder of each bears the name of
@@ -32,14 +33,22 @@ export async function cookWorlds(
     const name = basename(world);
     const said: string[] = [];
     const isFine = await cook([join(repository, world)], into, (line) => said.push(line));
-    if (isFine && existsSync(join(into, name))) there.push(name);
-    else
+    if (isFine && existsSync(join(into, name))) {
+      there.push(name);
+      nameSources(join(repository, world), join(into, name));
+    } else
       say(`The world in ${world} is not on the site.\n\n${isFine ? anotherName(name) : said.join('\n')}\n`);
   }
   if (first === undefined || there.length === 0) throw new Error('There is no world to put on the site.');
   // What the cook remembers for the next time is of no use to a page.
   for (const world of readdirSync(into)) rmSync(join(into, world, 'record.json'), { force: true });
   return { first: basename(first), there };
+}
+
+/** Writes the sources of a world into a file beside its pages, for the page to name them. Most of them ask for that. */
+function nameSources(recipes: string, folder: string): void {
+  const asked = worldAsked('cook', [recipes]);
+  if ('world' in asked) writeFileSync(join(folder, 'sources.json'), JSON.stringify(asked.world.sources));
 }
 
 function anotherName(name: string): string {

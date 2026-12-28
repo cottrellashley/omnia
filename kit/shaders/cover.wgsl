@@ -1,4 +1,4 @@
-// What covers the ground close by: streets, parks, piers and water. The Ground stage draws it flat into two pictures
+// What covers the ground close by: streets, parks, piers and water. The Ground stage draws it flat into three pictures
 // beforehand, as the eye sees the ground before its heights are added. Whoever draws the land asks here what lies on it.
 //
 // A shader that asks binds the two pictures by the names `cover_colours` and `cover_rest`, and `cover_between`, a sampler
@@ -10,25 +10,43 @@
 struct Covered {
   // How much of the ground is covered here, from 0 to 1. All else is true only where this is more than 0.
   much: f32,
+  // How much of that is no look of the ball. While the ground rises, what covers it counts as far as it has risen.
+  own: f32,
   // How much of the light it throws back, for red, green and blue.
   colour: vec3f,
   // How smooth it is, as in Surface. Water has more than 0.55, and nothing else has more than 0.45.
   gloss: f32,
+  // How it leans to the right and up, as `laid.wgsl` has it.
+  leans: vec2f,
+  // Where it lies in the pictures of the cover, for whoever reads more of them there than this.
+  at: vec2f,
 }
 
 // What covers the ground at a point. The point is counted as in eye.wgsl, and has the place that the ground has there
 // before its height is added.
 fn cover_at(point: vec3f, eye: Eye) -> Covered {
   let lands = in_picture(point, eye);
-  let across = lands.xy / (lands.w * COVER_REACHES) * vec2f(0.5, -0.5) + 0.5;
+  let pixel = (lands.xy / lands.w * vec2f(0.5, -0.5) + 0.5) * eye.pixels + cover_begins(eye);
   // There may be room for more pixels than are drawn. No pixel past the last that is drawn may be read.
   let drawn = eye.pixels * COVER_REACHES;
-  let pixel = clamp(across * drawn, vec2f(0.5), drawn - 0.5);
-  let at = pixel / vec2f(textureDimensions(cover_colours));
+  if any(pixel < vec2f(0)) || any(pixel > drawn) { return Covered(0, 0, vec3f(0), 0, vec2f(0), vec2f(0)); }
+  let at = clamp(pixel, vec2f(0.5), drawn - 0.5) / vec2f(textureDimensions(cover_colours));
   let colours = textureSampleLevel(cover_colours, cover_between, at, 0);
   let others = textureSampleLevel(cover_rest, cover_between, at, 0);
-  if colours.a < 0.002 || any(across != saturate(across)) { return Covered(0, vec3f(0), 0); }
+  if colours.a < 0.002 { return Covered(0, 0, vec3f(0), 0, vec2f(0), at); }
   // Both are kept times how much is covered. Of the colour the root is kept, as in filled.wgsl.
   let root = colours.rgb / colours.a;
-  return Covered(colours.a, root * root, others.r / max(others.a, 0.002));
+  let rest = others.xyz / colours.a;
+  return Covered(colours.a, others.a, root * root, rest.x, leans_in(rest.yz), at);
+}
+
+// The way that something faces, once it leans so much more. `faces` has the length 1, and so has what comes out.
+fn leaning(faces: vec3f, leans: vec2f) -> vec3f {
+  return normalize(faces - vec3f(leans, -dot(leans, faces.xy) / max(faces.z, 0.05)));
+}
+
+// Where the first pixel of the picture lies in the pictures of the cover. It is a whole number of pixels from their corner.
+// So where the ground is flat, each pixel of the one is one of the others, and nothing is blurred.
+fn cover_begins(eye: Eye) -> vec2f {
+  return ceil((COVER_REACHES - 1) / 2 * eye.pixels);
 }

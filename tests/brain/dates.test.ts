@@ -4,7 +4,7 @@ import type { Cut } from '../../contract/outside.ts';
 import { type PageLink, tileOver } from '../../contract/pages.ts';
 import { NO_PLATE } from '../../contract/places.ts';
 import type { Tile } from '../../contract/tiles.ts';
-import { addSpan, compareDates, type ExactDate, spanOf } from '../../contract/time/dates.ts';
+import { addSpan, compareDates, type ExactDate, spanOf, toNanoseconds } from '../../contract/time/dates.ts';
 import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import { cutAt } from '../../engine/brain/cuts.ts';
@@ -12,6 +12,7 @@ import { directoryOf, type Said } from '../../engine/brain/entries.ts';
 import { LINE, levelsInTime } from '../../engine/brain/pace.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import type { Grid, Shown, TiledLayer } from '../../engine/plan/plan.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
 import { inOne } from '../oracles/time.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { blockOf, finelyMapped, knownIn, NOTHING_HELD, quarterOver, withAll } from './known.ts';
@@ -220,14 +221,18 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     return said?.of?.entries.map(({ halved, cuts, end }) => ({ halved, cuts, end }));
   }
 
-  test('the pace changes nothing of what is there, of where it is, or of from where it is seen', () => {
+  test('as long as all that goes round can be followed, the pace changes nothing of what is there, of where it is, or of from where it is seen', () => {
     const lots = lotsOf(world, 74n);
+    const rounds = world.things.flatMap(({ place, frame: { turn } }) => {
+      return [...(place && 'orbit' in place ? [place.orbit] : []), ...(turn ? [turn] : [])];
+    });
+    const shortest = Math.min(...rounds.map(({ period }) => Number(toNanoseconds(period))));
+    // The lamp can come round over a ground as fast as that turns and circles together.
+    const followed = (shortest * limits.fastTime.standsStill.fromRounds) / 2;
     for (let at = 0; at < 500; at += 1) {
       const view = { ...lots.view(), pace: STILL };
-      const days = Math.floor(10 ** lots.between(0, 11)) * lots.oneOf([1, -1]);
-      const [still, fast] = [view, { ...view, pace: { days, nanoseconds: 0 } }].map((side) =>
-        planOf(known, side, WINDOW),
-      );
+      const pace = spanOf(BigInt(Math.floor(followed ** lots.share())) * lots.oneOf([1n, -1n]));
+      const [still, fast] = [view, { ...view, pace }].map((side) => planOf(known, side, WINDOW));
       for (const what of [
         'date',
         'width',
