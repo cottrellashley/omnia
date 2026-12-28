@@ -198,12 +198,15 @@ fn washed(surface: Surface, point: vec3f) -> vec3f {
   let gives = surface.gives * select(vec3f(1), theme.lamps.rgb * lamps_lit(rise, theme), is_close);
   let lit = in_light(wash, falls, seen, sky_seen(surface), level, rise, glow, theme);
   let grain = grain_of(point);
-  // Water is what shines on the ground.
-  let wet = select(smoothstep(0.45, 0.55, surface.gloss), 0.0, stands);
-  if wet == 0 { return grain * lit + gives; }
-  // How smooth it is says how near the shore is.
-  let water = water_wash(strokes_of(point), saturate((0.9 - surface.gloss) / 0.35), seen, rise, theme);
-  return grain * mix(lit, water, wet) + gives;
+  if stands { return grain * lit + gives; }
+  var laid = lit;
+  let wet = wet_in(surface.gloss);
+  if wet > 0 {
+    let water = water_wash(strokes_of(point), near_shore_in(surface.gloss), seen, rise, theme);
+    laid = mix(lit, water, wet);
+  }
+  // The ground tells of the ink that lies on it, such as that of a shore.
+  return mix(grain * laid + gives, theme.ink.rgb, surface.spot.y * theme.ink.a);
 }
 const LEVEL = 0.52;
 

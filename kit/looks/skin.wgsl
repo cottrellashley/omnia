@@ -10,6 +10,8 @@ struct Skin {
   hides: f32,
   // The light that it gives by itself.
   gives: vec3f,
+  // How strong the ink is that lies on it, from 0 to 1. It is seen in ink and colour alone.
+  ink: f32,
 }
 
 // The spot that a look is asked about.
@@ -25,7 +27,7 @@ struct Spot {
 }
 
 fn matt(colour: vec3f) -> Skin {
-  return Skin(colour, 0, vec3f(0), 1, vec3f(0));
+  return Skin(colour, 0, vec3f(0), 1, vec3f(0), 0);
 }
 
 fn mixed(one: Skin, other: Skin, share: f32) -> Skin {
@@ -35,6 +37,7 @@ fn mixed(one: Skin, other: Skin, share: f32) -> Skin {
     mix(one.leans, other.leans, share),
     mix(one.hides, other.hides, share),
     mix(one.gives, other.gives, share),
+    mix(one.ink, other.ink, share),
   );
 }
 

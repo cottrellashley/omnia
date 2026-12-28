@@ -15,6 +15,7 @@ import type { Chip } from '../../gpu/chip.ts';
 import { makeBufferPool } from '../../gpu/pools.ts';
 import { buildShader } from '../../gpu/shaders.ts';
 import type { Sight } from '../../plan/eye.ts';
+import { risenIn } from '../../plan/land.ts';
 import type { Plan } from '../../plan/plan.ts';
 import { BallNumbers } from './balls.ts';
 import ballsCode from './balls.wgsl?raw';
@@ -43,6 +44,8 @@ export interface SurfaceStage {
 
 /** What comes later lies under what is there. The colours are kept times how much they cover. */
 const UNDER = { srcFactor: 'one-minus-dst-alpha', dstFactor: 'one' } as const;
+/** It counts as far as the constant of the blend says, and is added to what is there. */
+const SO_FAR = { srcFactor: 'constant', dstFactor: 'one' } as const;
 
 const ROUND_AGAIN = { addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat' } as const;
 const SMOOTH = { magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' } as const;
@@ -120,8 +123,8 @@ export async function buildSurface(
       { format: colours, blend },
       // The second picture goes on telling how much of a pixel something else than the ball covers.
       { format: rest, blend, writeMask: GPUColorWrite.ALL & ~GPUColorWrite.ALPHA },
-      // No street lamp stands on a ball that is seen from afar.
-      { format: lamps, writeMask: 0 },
+      // No street lamp stands on a ball that is seen from afar. Its ink counts as far as the cover does not yet.
+      { format: lamps, blend: { color: SO_FAR, alpha: SO_FAR }, writeMask: GPUColorWrite.GREEN },
     ],
   };
   /** The ways to draw balls: those with a picture of their ground, and those that know of none. */
@@ -135,11 +138,13 @@ export async function buildSurface(
       return { isPictured, far, near, laid };
     }),
   );
+  let risen = 1;
   /** The one that the balls of the last plan are drawn in. */
   const way = () => ways.find(({ isPictured }) => isPictured === numbers.isPictured);
   return {
     take(plan, sight, held, clouds) {
       numbers.take(plan, sight, held, clouds);
+      risen = risenIn(plan);
       for (const [at, { written }] of lists.entries()) pools[at]?.write(0, written);
       return numbers.isCloudy;
     },
@@ -158,6 +163,8 @@ export async function buildSurface(
     lay(pass) {
       const how = way()?.laid;
       if (!how) return;
+      const rest = 1 - risen;
+      pass.setBlendConstant([rest, rest, rest, rest]);
       for (const ball of numbers.rising) {
         pass.setPipeline(how.pipeline);
         pass.setBindGroup(0, how.reads);

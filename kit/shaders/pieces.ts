@@ -89,7 +89,7 @@ export const LAID = {
   file: 'kit/shaders/laid.wgsl',
   code: `${laidCode}\nconst COVER_REACHES = ${REACHES};\n`,
   reaches: REACHES,
-  formats: ['rgba8unorm', 'rgba8unorm', 'r8unorm'],
+  formats: ['rgba8unorm', 'rgba8unorm', 'rg8unorm'],
 } as const;
 
 /** What covers the ground at a place. A shader binds those pictures, and a sampler, by name. It needs `EYE` and `LAID` too. */

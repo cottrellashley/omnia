@@ -49,7 +49,7 @@ fn hides_body(seen: FromAbove) -> bool {
 // radius 1, and `pixel`: how large a pixel is there.
 fn with_picture(ground: Skin, seen: FromAbove, own: vec3f, pixel: f32) -> Skin {
   let land = seen.land;
-  let natural = mixed(ground, Skin(seen.colour, 0, seen.leans, 1, vec3f(0)), land);
+  let natural = mixed(ground, Skin(seen.colour, 0, seen.leans, 1, vec3f(0), 0), land);
   let skin = mixed(ground, natural, seen.share);
   if eye.drawn <= 0 { return skin; }
 
@@ -59,14 +59,16 @@ fn with_picture(ground: Skin, seen: FromAbove, own: vec3f, pixel: f32) -> Skin {
   let river = seen.lines.x * land;
   let road = seen.lines.y;
   let ink = seen.ink * (1 - road);
-  let shallow = shallow_at(-seen.off / max(1, short / 720));
-  let water = select(ground.colour, mix(DEEP, LIGHT, 0.3 + shallow), ground.gloss > 0.5);
+  let near = near_shore(-seen.off / max(1, short / 720));
+  let water = select(ground.colour, mix(DEEP, LIGHT, 0.3 + 0.6 * near), ground.gloss > 0.5);
   var colour = mix(water, mix(seen.colour, water, river), land);
-  colour = mix(mix(colour, ROAD, road), vec3f(0), ink);
-  let is_open = land <= 0 && road <= 0 && ink <= 0;
-  let gloss = select(0.0, select(ground.gloss, gloss_of_water(shallow), ground.gloss > 0.5), is_open);
-  let drawn = Skin(colour, gloss, seen.leans * land, 1, ground.gives * (1 - land));
-  return mixed(skin, drawn, seen.share * eye.drawn);
+  colour = mix(colour, ROAD, road);
+  let is_open = land <= 0 && road <= 0;
+  let gloss = select(0.0, select(ground.gloss, gloss_near_shore(near), ground.gloss > 0.5), is_open);
+  let drawn = Skin(colour, gloss, seen.leans * land, 1, ground.gives * (1 - land), 0);
+  var both = mixed(skin, drawn, seen.share * eye.drawn);
+  both.ink = seen.share * ink;
+  return both;
 }
 
 // Reads the tile under a spot. While its level comes in, the tile over it counts for the rest.

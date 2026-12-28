@@ -199,8 +199,7 @@ fn fill(seen: Seen) -> Out {
     skin = ground_at(seen.ball, met.ground, toward, square, pixel_at(met.near, eye) / ball.radius);
   }
   let faces = normalize(up - along_ground(skin.leans, up));
-  let spot = on_square(up * ball.axes) * 0.5 + 0.5;
-  let filled = packed(Surface(ball.thing, spot, faces, skin.colour, skin.gloss, skin.gives, met.cover));
+  let filled = packed(Surface(ball.thing, vec2f(1, skin.ink), faces, skin.colour, skin.gloss, skin.gives, met.cover));
   return Out(filled.thing, filled.rest, depth_of(met.near - sunk(ball.under, -dot(up, way)), eye));
 }
 
@@ -226,7 +225,7 @@ fn lay_under(seen: Seen) -> Cover {
   let up = met.ground.up;
   let pixel = pixel_at(met.near, eye) / balls[seen.ball].radius;
   let skin = ground_at(seen.ball, met.ground, toward, max(dot(up, toward), 0), pixel);
-  return covering(skin.colour, skin.gloss, along_ground(skin.leans, up).xy, 0, 1);
+  return covering(skin.colour, skin.gloss, along_ground(skin.leans, up).xy, vec2f(0, skin.ink), 1);
 }
 
 // Whether it is known what lies at a spot of a ball.
@@ -273,7 +272,7 @@ fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) ->
   let axes = balls[ball].axes;
   let north = dot(up, axes[2]);
   let seen_at = pixel / max(pow(square, 0.75), 0.1);
-  var skin = Skin(vec3f(0), 0, vec3f(0), 1, vec3f(0));
+  var skin = Skin(vec3f(0), 0, vec3f(0), 1, vec3f(0), 0);
   // From the top down, so that no look is worked out that something else hides.
   var left = 1.0;
   if balls[ball].sky.share > 0 {
@@ -329,6 +328,7 @@ fn added(skin: Skin, one: Skin, axes: mat3x3f, share: f32) -> Skin {
     skin.leans + share * (axes * one.leans),
     skin.hides,
     skin.gives + share * one.gives,
+    skin.ink + share * one.ink,
   );
 }
 

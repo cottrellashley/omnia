@@ -137,9 +137,9 @@ fn rock(colour: vec3f, spot: Spot) -> vec3f {
 }
 
 fn grass(colour: vec3f, spot: Spot) -> vec3f {
-  let grain = (1 + 0.22 * soft(spot, 16, 15)) * (1 + 0.17 * soft(spot, 4, 16)) * (1 + 0.12 * soft(spot, 1, 17));
+  let grain = (1 + 0.12 * soft(spot, 16, 15)) * (1 + 0.1 * soft(spot, 4, 16)) * (1 + 0.08 * soft(spot, 1, 17));
   // Where many walk it is worn and yellow.
-  return colour * grain * mix(vec3f(1), vec3f(1.28, 1.08, 0.78), 0.6 * smoothstep(0.1, 0.65, soft(spot, 64, 18)));
+  return colour * grain * mix(vec3f(1), vec3f(1.24, 1.08, 0.88), 0.5 * smoothstep(0.1, 0.65, soft(spot, 64, 18)));
 }
 
 // Round heads, dark between them.

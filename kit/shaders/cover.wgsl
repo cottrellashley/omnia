@@ -14,7 +14,7 @@ struct Covered {
   own: f32,
   // How much of the light it throws back, for red, green and blue.
   colour: vec3f,
-  // How smooth it is, as in Surface. Water has more than 0.55, and nothing else has more than 0.45.
+  // How smooth it is, as in Surface.
   gloss: f32,
   // How it leans to the right and up, as `laid.wgsl` has it.
   leans: vec2f,
@@ -49,4 +49,44 @@ fn leaning(faces: vec3f, leans: vec2f) -> vec3f {
 // So where the ground is flat, each pixel of the one is one of the others, and nothing is blurred.
 fn cover_begins(eye: Eye) -> vec2f {
   return ceil((COVER_REACHES - 1) / 2 * eye.pixels);
+}
+
+// What a shore does to the ground on both sides of it.
+struct Shore {
+  // How strong its line is there, from 0 to 1. The line lies on the land.
+  ink: f32,
+  // How near it is to a place on the water: 0 where it is far, and up to 1.
+  near: f32,
+}
+
+// Finds the shore round a place in the pictures of the cover: wherever water ends there, on land, at a pier or under a bridge.
+// 5 readings on land, and 8 on water. `pen`: how wide a line is, in pixels.
+fn shore_round(at: vec2f, gloss: f32, pen: f32) -> Shore {
+  let pixel = 1 / vec2f(textureDimensions(cover_rest));
+  if wet_in(gloss) >= 1 {
+    let close = 2.5 * pen * pixel;
+    let far = 4.6 * pen * pixel;
+    let dry = 4 - wet_beside(at, vec2f(close.x, 0)) - wet_beside(at, vec2f(0, close.y));
+    let dry_further = 4 - wet_beside(at, far) - wet_beside(at, vec2f(far.x, -far.y));
+    return Shore(0, saturate((0.6 * dry + 0.4 * dry_further) / 2));
+  }
+  let step = pen * pixel;
+  let aside = vec4f(
+    wet_at(at + vec2f(step.x, 0)),
+    wet_at(at - vec2f(step.x, 0)),
+    wet_at(at + vec2f(0, step.y)),
+    wet_at(at - vec2f(0, step.y)),
+  );
+  let toward = vec2f(aside.x - aside.y, aside.z - aside.w);
+  let far = length(toward);
+  if far <= 0 { return Shore(0, 0); }
+  return Shore((1 - wet_in(gloss)) * wet_at(at + toward / far * step), 0);
+}
+
+fn wet_beside(at: vec2f, aside: vec2f) -> f32 {
+  return wet_at(at + aside) + wet_at(at - aside);
+}
+
+fn wet_at(at: vec2f) -> f32 {
+  return wet_in(textureSampleLevel(cover_rest, cover_between, at, 0).x);
 }

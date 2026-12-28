@@ -24,12 +24,7 @@ fn road_line(off: f32, pen: f32) -> f32 {
   return 0.85 * (1 - smoothstep(0.5 * pen, 0.95 * pen, off));
 }
 
-// How smooth water is told, by how near the shore is: 0 for open water, and 1 right beside it. The light reads it so.
-fn gloss_of_water(shallow: f32) -> f32 {
-  return 0.9 - 0.35 * saturate(shallow);
-}
-
-// How near the shore is, from 0 to 1. `off`: how far it is, in widths of the pen.
-fn shallow_at(off: f32) -> f32 {
-  return 0.6 * exp(-max(off, 0) / 5);
+// How near a shore is to a place on the water, from 0 to 1. `off`: how far it is, in widths of the pen.
+fn near_shore(off: f32) -> f32 {
+  return exp(-max(off, 0) / 5);
 }

@@ -2,7 +2,6 @@ import { ACROSS_HEIGHTS, ROUND_IT, SQUARES } from '../../../contract/heights.ts'
 import {
   COVER,
   DEPTH_FORMAT,
-  EDGES,
   EYE,
   FILLED,
   FILLED_FORMATS,
@@ -63,7 +62,7 @@ export async function buildLand(
     usage: GPUBufferUsage.STORAGE,
   });
   const file = 'engine/stages/ground/land.wgsl';
-  const module = await buildShader(chip, file, landCode, EYE, FILLED, EDGES, LIVES, LAID, COVER);
+  const module = await buildShader(chip, file, landCode, EYE, FILLED, LIVES, LAID, COVER);
   const constants = { SQUARES, ROUND_IT };
   const pipeline = await device.createRenderPipelineAsync({
     label: 'land',
