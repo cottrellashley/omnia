@@ -14,6 +14,8 @@
 
 **The Sun, the gas giants, Venus and Titan stay natural close by.** They went over into ink and colour as the Earth does, and jumped to a deep orange. What has no ground is no longer drawn. Six cratered moons, from Mimas to Charon, have the look `grey ice` now, so that craters come in there and no cracks.
 
+**Saturn is as flat as it is.** So are Jupiter, Uranus and Neptune. A recipe says how much shorter a body is from pole to pole than across, and both shadows between Saturn and its rings follow its shape ([D-0196](../decisions/0196-a-ball-may-be-flat.md)). The edges of those shadows had teeth, because light that comes low over the rings draws each pixel far out over them. They are as smooth as a pixel allows now.
+
 **`shallow sea` is a new look:** the blue-green water over the flooded edge of a continent. The continents that drift need it, because for long stretches of the past much of their ground lay under such water. It shares the code of `sea`, and differs in two colours alone.
 
 **A lamp whose face shows has one glare.** Close to the Sun two lay over each other, one from the stage of the stars and one from that of the Solar System. They washed out its face and turned the space beside it brown.

@@ -4,12 +4,13 @@ import type { Body } from '../../contract/parts.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import { planOf } from '../../engine/brain/plan.ts';
+import { inFull } from '../../engine/brain/widths.ts';
 import { ballAt } from '../oracles/ground.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { blockOf, type Held, knownIn, NOTHING_HELD, withAll } from './known.ts';
 import { type Lots, lotsOf, WINDOW } from './views.ts';
 
-/* What a plan says of a body that it draws as a ball: the light that it gives, and whether its coarse looks are here. */
+/* What a plan says of a body that it draws as a ball: its shape, its light, and whether its coarse looks are here. */
 
 describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   const world = tinyWorld(name);
@@ -53,6 +54,30 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       }
     }
     for (const [what, times] of Object.entries(count)) expect(times, what).toBeGreaterThan(20);
+  });
+
+  test('a ball is as flat as its recipe says, and round where the view lies flat on its ground', () => {
+    const parts = world.parts.map((part) => {
+      return part.kind === 'body'
+        ? { ...part, phases: part.phases.map((phase) => ({ ...phase, flat: 0.2 })) }
+        : part;
+    });
+    const flattened = knownIn(blockOf({ ...world, parts }));
+    const lots = lotsOf(world, 163n);
+    const count = { flat: 0, 'on its way': 0, round: 0 };
+    for (let at = 0; at < 600; at += 1) {
+      const view = anyView(lots);
+      const { eye, things } = planOf(flattened, view, WINDOW);
+      const share = Math.min(1, (eye?.perspective ?? 0) / inFull());
+      for (const { thing, ball } of things) {
+        if (!ball) continue;
+        const words = `${thing} in ${JSON.stringify(view)}`;
+        if (share === 0) expect(ball, words).not.toHaveProperty('flat');
+        else expect(ball.flat, words).toBeCloseTo(0.2 * share, 12);
+        count[share === 0 ? 'round' : share < 1 ? 'on its way' : 'flat'] += 1;
+      }
+    }
+    for (const [what, times] of Object.entries(count)) expect(times, what).toBeGreaterThan(5);
   });
 
   test('a ball says what light it gives at the date', () => {

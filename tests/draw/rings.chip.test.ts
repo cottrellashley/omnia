@@ -43,8 +43,8 @@ async function drawn(plan: Plan, perspective = 0): Promise<LightAt> {
 }
 
 /** The middles of so many pixels, evenly over the whole picture. */
-const PLACES = Array.from({ length: 80 * 80 }, (_, at) => {
-  return [((at % 80) + 0.5) / 80 - 0.5, (Math.floor(at / 80) + 0.5) / 80 - 0.5].map((place) => {
+const PLACES = Array.from({ length: 120 * 120 }, (_, at) => {
+  return [((at % 120) + 0.5) / 120 - 0.5, (Math.floor(at / 120) + 0.5) / 120 - 0.5].map((place) => {
     return (Math.floor(place * SIDE) + 0.5) / SIDE;
   }) as [number, number];
 });
@@ -81,7 +81,7 @@ describe('the rings of a ball', { timeout: PATIENCE }, () => {
 
   test('hide, throw a shadow and lie in one just where lines of light say so', async () => {
     const count = { ball: 0, onBall: 0, lit: 0, dark: 0, nothing: 0 };
-    for (let time = 0; time < 17; time += 1) {
+    for (let time = 0; time < 14; time += 1) {
       const perspective = time % 2 === 0 ? 0.83 : 0;
       const at: Spot = [lot(-0.1, 0.1), lot(-0.1, 0.1), lot(-0.1, 0.1)];
       const radius = lot(0.16, 0.22);
