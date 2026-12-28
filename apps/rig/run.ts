@@ -1,5 +1,6 @@
 import { startInPage, startInWorker, type Thread } from '../../engine/act/threads.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
+import { FILMS, type FilmName } from '../look/films.ts';
 import { type Stretch, toShared } from './clock.ts';
 import type { FirstTold } from './first/page.ts';
 import { framed, within } from './frames.ts';
@@ -39,14 +40,15 @@ interface Place extends Pick<Wanted, 'stage' | 'isTiny'> {
   readonly rhythm: Rhythm;
 }
 
-/** One thing that is measured, once from each thread. */
+/** One thing that is measured, once from each of some threads. */
 interface Work {
   readonly name: string;
   readonly doing: string;
+  readonly threads: readonly Thread[];
   readonly run: (thread: Thread) => Promise<unknown>;
 }
 
-/** Everything is done once with the chip driven from a worker, and once from the page. */
+/** Plain shapes are drawn once with the chip driven from a worker, and once from the page. */
 const THREADS = ['worker', 'page'] as const satisfies readonly Thread[];
 /** The chip rests for so long before each step, in milliseconds. */
 const REST = 1000;
@@ -54,6 +56,13 @@ const REST = 1000;
 const [PATIENCE, PATIENCE_FOR_FIRST] = [240_000, 60_000];
 /** So many first pictures are made. A slow laptop has done enough with fewer, once so many milliseconds have passed. */
 const [STARTS, FEWEST, LONG] = [20, 8, 40_000];
+
+/** What the page says while it plays a film. */
+const PLAYING: Readonly<Record<FilmName, string>> = {
+  town: 'The town, with its ink at the size of the screen',
+  'town-enlarged': 'The town, drawn small and enlarged',
+  cloud: 'The cloud of the Sun',
+};
 
 /** Does the whole run, one step after another, and gathers what was read. A step that fails does not end it. */
 export async function run({ laptop, engine, isTiny, only, stage, tell }: Wanted): Promise<Numbers> {
@@ -65,15 +74,25 @@ export async function run({ laptop, engine, isTiny, only, stage, tell }: Wanted)
   const place: Place = { stage, isTiny, rhythm };
   const screen = { ...sizeOf(stage), ratio: devicePixelRatio, ...rhythm };
   // Some browsers cannot draw from a worker. If the page cannot either, there is nothing to measure.
-  const chip = await ask(place, 'the chip', 'worker').catch(() => ask(place, 'the chip', 'page'));
+  const { chip, engineThread } = await ask(place, 'the chip', 'worker').then(
+    (seen) => ({ chip: seen, engineThread: 'worker' as const }),
+    async () => ({ chip: await ask(place, 'the chip', 'page'), engineThread: 'page' as const }),
+  );
 
   const trials: TrialRead[] = [];
   const journeys: JourneyRead[] = [];
   const lost: { thread: Thread; ms: number }[] = [];
+  /** Plays one journey. What it told is kept, even where the timing at its end gave no number. */
+  const goThrough = async (journey: 'the journey' | FilmName, thread: Thread) => {
+    const { trouble, ...ride } = await ask(place, journey, thread);
+    journeys.push({ thread, ...ride });
+    if (trouble !== undefined) throw new Error(trouble);
+  };
   const works: readonly Work[] = [
     ...TRIALS.map((trial) => ({
       name: trial,
       doing: limits.trials[trial].trial,
+      threads: THREADS,
       async run(thread: Thread) {
         const readings = await (trial === 'first' ? firstPictures(place, thread) : ask(place, trial, thread));
         trials.push({ trial, thread, ...readings });
@@ -82,21 +101,26 @@ export async function run({ laptop, engine, isTiny, only, stage, tell }: Wanted)
     {
       name: 'journey',
       doing: 'A journey over a plain field',
-      async run(thread) {
-        const { trouble, ...ride } = await ask(place, 'the journey', thread);
-        journeys.push({ thread, ...ride });
-        if (trouble !== undefined) throw new Error(trouble);
-      },
+      threads: THREADS,
+      run: (thread) => goThrough('the journey', thread),
     },
+    // A film takes a minute, so each is played once, from where the engine draws.
+    ...FILMS.map((film) => ({
+      name: film,
+      doing: PLAYING[film],
+      threads: [engineThread],
+      run: (thread: Thread) => goThrough(film, thread),
+    })),
     {
       name: 'lost',
       doing: 'Losing the chip, and getting it back',
+      threads: THREADS,
       run: async (thread) => lost.push({ thread, ms: await ask(place, 'a lost chip', thread) }),
     },
   ];
   const steps = works
     .filter(({ name }) => only.length === 0 || only.includes(name))
-    .flatMap((work) => THREADS.map((thread) => ({ ...work, thread })));
+    .flatMap((work) => work.threads.map((thread) => ({ ...work, thread })));
   const troubles: string[] = [];
   const watch = await watchOver();
   for (const [at, { doing, thread, run }] of steps.entries()) {

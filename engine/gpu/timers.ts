@@ -8,8 +8,12 @@ export interface PictureTimes {
    */
   readonly from: number;
   readonly until: number;
-  /** From the one to the other. It is not the sum of the passes, because they may overlap. */
+  /** From the one to the other. */
   readonly whole: number;
+  /**
+   * What each pass adds to the picture. Some chips start on a pass while others still run, and no moment counts for two.
+   * So the sum is never more than the whole, and it is less only by the moments in which the chip did nothing.
+   */
   readonly passes: Readonly<Record<string, number>>;
 }
 
@@ -111,11 +115,17 @@ export function timesFrom(
   const spans = passes.map((name, at) => ({ name, start: instant(2 * at), end: instant(2 * at + 1) }));
   if (spans.some(({ start, end }) => end < start)) return undefined;
   const first = Math.min(...spans.map(({ start }) => start));
-  const last = Math.max(...spans.map(({ end }) => end));
+  // Where two passes run at once, the moment counts for the one that started first.
+  let last = first;
+  const added = new Map<string, number>();
+  for (const { name, start, end } of spans.toSorted((one, other) => one.start - other.start)) {
+    added.set(name, Math.max(0, end - Math.max(start, last)) / 1e6);
+    last = Math.max(last, end);
+  }
   return {
     from: Number(origin + BigInt(first)) / 1e6,
     until: Number(origin + BigInt(last)) / 1e6,
     whole: (last - first) / 1e6,
-    passes: Object.fromEntries(spans.map(({ name, start, end }) => [name, (end - start) / 1e6])),
+    passes: Object.fromEntries(passes.map((name) => [name, added.get(name) ?? 0])),
   };
 }

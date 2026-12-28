@@ -1,6 +1,7 @@
 import { fixPasses, type Pass } from '../../engine/gpu/passes.ts';
 import type { PictureTimes } from '../../engine/gpu/timers.ts';
 import { amount, type Bench } from './bench.ts';
+import type { ChipTimes } from './pictures.ts';
 import { type Spread, spreadOf } from './spread.ts';
 
 /*
@@ -41,6 +42,8 @@ const [VIEWS, LONG_FOR_ALL] = [8, 20_000];
 interface Load {
   /** How often the piece of work is done in it. */
   readonly times: number;
+  /** Which view of a scene it shows. In a trial there is only one. */
+  readonly view: number;
   /** When the thread heard that the chip was done with it, and how long that was after it heard of the last one. */
   end: number;
   step: number;
@@ -88,23 +91,64 @@ export async function timeScene(
   passes: readonly Pass[],
   look: (share: number) => void,
 ): Promise<Spread | undefined> {
-  if (!bench.chip.about.hasTimer) return undefined;
-  const [views, wanted] = [amount(bench, VIEWS, 2), amount(bench, LOADS_A_VIEW, 2)];
+  const views = amount(bench, VIEWS, 2);
   // Five is prime to their number, so the first few already lie all along the way.
-  const lookAt = (view: number) => look((((5 * view) % views) + 0.5) / views);
+  const needed = await timeViews(bench, passes, views, (view) => look((((5 * view) % views) + 0.5) / views));
+  return needed && spreadOf(needed.map(({ whole }) => whole));
+}
+
+/** What the chip needs for one picture at its full speed, and which view the picture shows. */
+export interface Needed extends ChipTimes {
+  readonly view: number;
+}
+
+/**
+ * What the chip needs for whole pictures at some views of a scene, which are counted from 0. `look` turns the eye to one
+ * of them. A slow laptop gets no further than the first few. Without a timer on the chip there is no answer.
+ */
+export async function timeViews(
+  bench: Bench,
+  passes: readonly Pass[],
+  views: number,
+  look: (view: number) => void,
+): Promise<readonly Needed[] | undefined> {
+  if (!bench.chip.about.hasTimer) return undefined;
+  const wanted = amount(bench, LOADS_A_VIEW, 2);
   let [view, before, since] = [0, 0, SETTLING];
-  lookAt(view);
-  const { counted } = await timeAtFullSpeed(bench, again(...passes), (counted, passed) => {
+  look(view);
+  const isEnough = (counted: number, passed: number) => {
     if (passed > LONG_FOR_ALL) return true;
     if (counted - before < (passed - since > LONG_FOR_A_VIEW ? FEWEST_A_VIEW : wanted)) return false;
-    view += 1;
-    if (view === views) return true;
+    if (view + 1 === views) return true;
     // The loads that wait already still show the last view. As many of this one will come after the next turn.
-    lookAt(view);
+    view += 1;
+    look(view);
     [before, since] = [counted, passed];
     return false;
+  };
+  const { counted } = await timeAtFullSpeed(bench, again(...passes), isEnough, () => view);
+  return counted.map((load) => {
+    const [{ view, whole, times }, added] = [load, addedBy(load)];
+    const share = (pass: number) => sumOf(added.filter((_, at) => at % passes.length === pass)) / times;
+    return {
+      view,
+      whole: whole / times,
+      passes: Object.fromEntries(passes.map(({ name }, pass) => [name, share(pass)])),
+    };
   });
-  return spreadOf(counted.map(({ whole, times }) => whole / times));
+}
+
+/**
+ * What each pass adds to a load, in the order of the work. Where the chip started on the load before it was done with the
+ * last one, no moment counts for two. So that much is taken off the passes that came first.
+ */
+function addedBy({ timed, rest }: Told): number[] {
+  let shared = Math.max(0, -rest);
+  return Object.values(timed.passes).map((ms) => {
+    const taken = Math.min(ms, shared);
+    shared -= taken;
+    return ms - taken;
+  });
 }
 
 /**
@@ -116,16 +160,18 @@ async function timeAtFullSpeed(
   bench: Bench,
   work: Work,
   isEnough: (counted: number, passed: number) => boolean,
+  viewNow?: () => number,
 ): Promise<{ readonly loads: readonly Load[]; readonly counted: readonly Told[] }> {
   const { chip, isTiny } = bench;
   const { hasTimer } = chip.about;
   const settling = isTiny ? 0 : SETTLING;
   const from = performance.now();
-  const all = await keepBusy(bench, work, (loads) => {
+  const enough = (loads: readonly Load[]) => {
     const passed = performance.now() - from;
     if (!hasTimer) return passed > 1.5 * settling;
     return isEnough(countedIn(loads, from + settling, settling).length, passed);
-  });
+  };
+  const all = await keepBusy(bench, work, enough, viewNow);
   const loads = all.filter(({ end }) => end >= from + settling);
   if (!hasTimer) return { loads, counted: [] };
 
@@ -196,12 +242,13 @@ function countedIn(loads: readonly Load[], from: number, settling: number): Told
 /**
  * Hands one load of the same work over after another, with no regard to the screen, so that the next one always waits
  * already. How much work is in a load is fitted as it goes. `isEnough` is asked after each, with all the loads that the
- * chip is done with.
+ * chip is done with. `viewNow` tells which view the next one shows.
  */
 async function keepBusy(
   { chip, screen, format, isTiny }: Bench,
   work: Work,
   isEnough: (loads: readonly Load[]) => boolean,
+  viewNow = () => 0,
 ): Promise<Load[]> {
   const { device } = chip;
   const { width, height } = screen.canvas;
@@ -220,7 +267,7 @@ async function keepBusy(
       if (load) load.timed = timed;
     });
     return async () => {
-      const load: Load = { times, end: 0, step: 0 };
+      const load: Load = { times, view: viewNow(), end: 0, step: 0 };
       handedOver.push(load);
       draw(nowhere);
       await device.queue.onSubmittedWorkDone();

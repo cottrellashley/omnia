@@ -53,6 +53,12 @@ Read on 28 December 2026: the first two for [change 0001](changes/0001-repositor
 | [The news of glibc 2.41](https://github.com/bminor/glibc/blob/glibc-2.41/NEWS) | Several functions of the C library round their answers otherwise from this version on |
 | [actions/upload-artifact](https://github.com/actions/upload-artifact), GitHub | How a failed run keeps the altered pictures |
 
+## Data from outside
+
+| Source | Its licence | Used for |
+|---|---|---|
+| [Natural Earth](https://www.naturalearthdata.com/), version 5.1.2, read on 28 December 2026 | In the public domain. It asks for nothing, not even a credit | The coasts, lakes, rivers, ice and cities of the globe in [change 0006](changes/0006-the-look-moving.md), thinned to 210 KB in `apps/look/globe/earth.json`. It goes away with that throwaway page ([D-0026](decisions/0026-the-rules-of-the-ink.md)) |
+
 ## Public sources that the reviewers read
 
 The reviewers read these on 27 December 2026 and cite them in [review/](review/README.md). The designer has not read them again.
