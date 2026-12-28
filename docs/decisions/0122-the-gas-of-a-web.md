@@ -9,7 +9,9 @@
 
 **A web can hold gas.** A swarm that lies in a web, whose members have a radius and whose look is neither `galaxies` nor `crowds`, is the gas between the galaxies. Each member is a wisp. One that has come into a thread lies along that thread, up to 2.4 times longer than a round one that covers as much, and as many times narrower. So a few dozen wisps for each empty place make unbroken threads. A recipe says no more than before: `look: gas`, and the same seed and `voids` as the galaxies that lie in the same threads.
 
-**The gas has a brightness of its own.** No eye could see it beside the galaxies. So it glows as brightly as looks well at every width and date, whatever light the recipe gives it, and it changes the brightness of nothing else. It is seen while a picture holds between about 12 of the empty places and a part of one: it comes in as the view grows narrow enough for the chip to lay it out, and goes out as one empty place fills the picture. Webs of three sizes, one in the other, hand over to each other in this way from the whole down to a single galaxy.
+**The gas has a brightness of its own.** No eye could see it beside the galaxies. So it glows as brightly as looks well at every width and date, whatever light the recipe gives it, and it changes the brightness of nothing else. It is seen while a picture holds between about 7 of the empty places and a part of one: it comes in as the view grows narrow enough for the chip to lay it out, and goes out once one empty place is wider than the picture. Webs of three sizes, one in the other, hand over to each other in this way from the whole down to a single galaxy. While they do, both together are no brighter than one.
+
+**The brain finds the gas first.** It counts the wisps that the chip will lay out, cell by cell. None of a gas is drawn while it would take more than half of the room, and all of it from three tenths down. What is left is for the galaxies. An estimate would not do: one that came out too low left no room for any galaxy, and they went out for one picture on the way.
 
 **The fuller a place in a web is, the more light comes from it.** This holds for galaxies and for gas.
 
@@ -68,4 +70,4 @@
 - `tests/contract/webs.test.ts`: the empty places are still empty, and the threads and knots are full.
 - `tests/gpu/space.chip.test.ts` measures a ball of gas from its middle to its edge against its law. Before, one that thins out evenly was cut off at three quarters of its radius.
 - `tests/brain/space.test.ts`: a glow hands over to the next without a change of brightness, and a lone one grows dark as it goes.
-- By eye: 18 moments from one second after the Big Bang to today, and 16 widths from the whole universe to our galaxy.
+- By eye: 20 moments from one second after the Big Bang to today, and 75 widths from the whole universe to our galaxy.

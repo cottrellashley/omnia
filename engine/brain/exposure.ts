@@ -1,7 +1,7 @@
 import type { Fall } from '../../contract/crowds.ts';
 import { coverAt, coverAtHalf, type Law, shareBelow } from '../../contract/laws.ts';
 import type { Focus } from '../plan/plan.ts';
-import { coreOf, FAINTEST, FULL, GAS_SEEN, NEAREST, ROOM, skyOf, TOGETHER } from '../plan/space.ts';
+import { coreOf, FAINTEST, FULL, NEAREST, ROOM, skyOf, TOGETHER } from '../plan/space.ts';
 import type { Halves } from './shares.ts';
 import { lengthOf, type Vector } from './vectors.ts';
 
@@ -33,8 +33,8 @@ export interface Shining {
   readonly left: number;
   /** Where only what lies about so far from the eye shows, in radii of its spread. */
   readonly focus?: Focus;
-  /** Whether its members are wisps of the gas in a web. */
-  readonly isGas?: boolean;
+  /** Of the gas of a web only: which share of all the room on the chip its wisps take. */
+  readonly gas?: number;
   /** How far beside the picture its members have to be looked for, in radii of its spread. */
   readonly beside?: number;
 }
@@ -84,11 +84,13 @@ export interface Exposure {
  */
 export function exposureOf(all: readonly Shining[], taken: Taken, byLamps: number): Exposure {
   const crowds = all.flatMap((one) => crowdIn(one, taken) ?? []);
-  const ofGases = all.reduce((sum, one) => {
-    const room = one.isGas ? roomForGas(one, taken) : 0;
-    return sum + (gasLeft(room) > 0 ? room : 0);
-  }, 0);
-  const room = Math.max(LEAST_ROOM, 1 - ofGases);
+  const gases = all.flatMap((one) =>
+    one.gas === undefined ? [] : [{ one, room: one.gas, comes: gasLeft(one.gas) }],
+  );
+  const room = Math.max(
+    LEAST_ROOM,
+    1 - gases.reduce((sum, { room, comes }) => sum + (comes > 0 ? room : 0), 0),
+  );
   const byMembers = byCount(crowds, room);
   const counted = all.reduce((sum, { there, strength }) => sum + strength * Math.min(1, there * SOUGHT), 0);
   const glares = all.map((one) => ({ says: one.there * one.strength, glare: glareOf(one, taken) }));
@@ -100,9 +102,14 @@ export function exposureOf(all: readonly Shining[], taken: Taken, byLamps: numbe
     (byLamps > 0
       ? Math.max(0, 1 - counted) / byLamps
       : Math.max(0, 1 - lit) * Math.max(0, ...glares.map(({ says, glare }) => (says > 0 ? glare : 0))));
-  const gases = all.filter(({ isGas }) => isGas).map((one) => ofGas(one, taken));
   // Where nothing else shines, the picture goes by its gas.
-  const exposure = dims > 0 ? 1 / dims : gases.length > 0 ? Math.min(...gases) : 0;
+  const exposure =
+    dims > 0 ? 1 / dims : gases.length > 0 ? Math.min(...gases.map(({ one }) => ofGas(one, taken))) : 0;
+  // While the gas of one web hands over to that of the next, both together are no brighter than one.
+  const ofGases = Math.max(
+    1,
+    gases.reduce((sum, { one, comes }) => sum + comes * one.left * one.strength, 0),
+  );
   const shown = ({ of, seenAt }: Crowd) => of.strength * of.there * seenAt(Math.log(exposure));
   const shownOfAll = crowds.reduce((sum, crowd) => sum + shown(crowd), 0);
   const inWebs = exposure > 0 ? lightInWebs(crowds, Math.log(exposure), room) : { held: 1, times: 1 };
@@ -120,7 +127,7 @@ export function exposureOf(all: readonly Shining[], taken: Taken, byLamps: numbe
       );
     },
     times: (one) => {
-      if (one.isGas) return (gasLeft(roomForGas(one, taken)) * ofGas(one, taken)) / exposure;
+      if (one.gas !== undefined) return (gasLeft(one.gas) * ofGas(one, taken)) / ofGases / exposure;
       return one.focus ? inWebs.times : 1;
     },
   };
@@ -139,30 +146,14 @@ function ofGas({ radius, focus, watts }: Shining, { short, share, halves: [aside
 /** So bright is a web all over that holds nothing but gas, if each wisp gives all of its light. */
 const GAS_FULL = 0.12;
 
-/** Which share of all the room on the chip the gas of a web takes. */
-function roomForGas(one: Shining, { perspective, halves: [aside, up] }: Taken): number {
-  const { members, focus, beside = 0, there, strength } = one;
-  if (!members || !focus || there * strength === 0) return 0;
-  const { away, deep } = focus;
-  const wide = 2 * away * perspective;
-  const [across, high, thick] = [wide * aside, wide * up, 2 * GAS_DEEP * deep].map((side) => {
-    return Math.min(2, side + 2 * beside);
-  }) as [number, number, number];
-  return (3 * members.count * across * high * thick) / (4 * Math.PI) / (ROOM.eighths * TOGETHER);
-}
-
-/** So deep the gas of a web is looked for, to each side of the middle. */
-const GAS_DEEP = Math.sqrt(-Math.log(GAS_SEEN));
-
 /**
- * The gas of a web comes in as a view grows narrow enough to hold few of its empty places: from the first of these shares
- * of the room on the chip down to the second.
+ * The gas of a web comes in as a view grows narrow enough to hold few of its empty places. None of it is drawn while it
+ * would take the first of these shares of the room on the chip, and all from the second down.
  */
-const GAS_ROOM = [0.5, 0.25] as const;
+export const GAS_ROOM = { none: 0.5, all: 0.3 } as const;
 
 function gasLeft(room: number): number {
-  const [none, all] = GAS_ROOM;
-  const share = Math.min(1, Math.max(0, (none - room) / (none - all)));
+  const share = Math.min(1, Math.max(0, (GAS_ROOM.none - room) / (GAS_ROOM.none - GAS_ROOM.all)));
   return share * share * (3 - 2 * share);
 }
 
@@ -239,8 +230,8 @@ interface Shell {
 }
 
 function crowdIn(one: Shining, taken: Taken): Crowd | undefined {
-  const { members, there, strength, isGas } = one;
-  if (!members || isGas || there * strength === 0) return undefined;
+  const { members, there, strength, gas } = one;
+  if (!members || gas !== undefined || there * strength === 0) return undefined;
   const shells = one.focus ? shellsInFocus(one, members, one.focus, taken) : shellsOf(one, members, taken);
   const most = shells.reduce((sum, { much }) => sum + much, 0);
   if (most === 0) return undefined;
