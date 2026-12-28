@@ -16,7 +16,7 @@ import { type GroundSeen, groundSeen, type Stand, seenIn } from './stand.ts';
 import { groundUnder } from './tree.ts';
 import { into, minus, NO_WAY, outOf, plus, times, type Vector } from './vectors.ts';
 import { type Along, staysInSight } from './ways.ts';
-import { comesOut, crossedInto, fromAbove, inFull, shownInFront, sizeOf } from './widths.ts';
+import { apartFrom, comesOut, crossedInto, fromAbove, inFull, shownInFront } from './widths.ts';
 
 /* What is there in a picture: everything on the ways that it is planned along, and everything beside them. */
 
@@ -129,7 +129,7 @@ export function roundOf(known: Known, ways: readonly [Along, ...Along[]], view: 
         const further = onWay?.along;
         if (!isThere(date, outside.life)) continue;
         const lies = fixedIn(stand.fixed[depth], outside, parent);
-        const out = share * comesOut(apartFrom(parent, outside, lies), round.width);
+        const out = share * comesOut(apartFrom(parent, outside, lies.distance), round.width);
         if (out === 0 && !givesLight(outside)) continue;
         const spotted = spot(outside, lies, further === along);
         const ball = ballAt(outside, date);
@@ -178,12 +178,6 @@ type Seen = Pick<Here, 'width' | 'shown'>;
  */
 export function goneInto({ outside, along, width }: Here): number {
   return along ? along.share * crossedInto(outside, width) : 0;
-}
-
-/** How far a thing lies from the mark of what it lies in. All that lies in what is no ball comes out together. */
-function apartFrom(parent: Outside, { place }: Outside, { distance }: Fixed): number {
-  if (place && 'ground' in place) return sizeOf(parent);
-  return (parent.body && distance) || sizeOf(parent);
 }
 
 /** Where a thing is seen, and the sine of how high the eye stands over the ground that it lies on. In space there is none. */

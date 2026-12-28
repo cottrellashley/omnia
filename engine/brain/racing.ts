@@ -34,7 +34,7 @@ import {
   turned,
   type Vector,
 } from './vectors.ts';
-import { leftSince, slidTo } from './widths.ts';
+import { apartFrom, comesOut, leftSince, slidTo } from './widths.ts';
 
 /*
  * What a view shows while its date races, by decision note D-0190.
@@ -64,13 +64,24 @@ export function roundsIn(known: Known, view: View, way: Way, fixed: readonly Fix
   const lies = fixed[depth] as Fixed;
   const grounds = groundFacing(body, lies, { ...rest, pace, stands });
   const rounds = { ...rest, pace, stands, grounds };
-  const over = lampOver(known, way, fixed, depth, rounds);
+  const over = isOut(way, fixed, depth, view.width) ? lampOver(known, way, fixed, depth, rounds) : undefined;
   const held = over ? heldAt(daysASecond(body, lies, over, pace)) : 0;
   if (!over || held === 0) return rounds;
   const hour = { lamp: over.to, held };
   const { turn } = body.frame;
   if (held < 1 || !turn || grounds.size > 0) return { ...rounds, hour };
   return { ...rounds, hour, grounds: new Map([[body.id, dateAt(turn, longitudeOf(lies.axes, over.to))]]) };
+}
+
+/**
+ * Whether anything on a way still shows in a view so wide, or lies in the mark of something further up. There nobody sees
+ * which side it turns to its lamp. The picture then asks for no page that speaks of the lamp, so it may not go by one.
+ */
+function isOut(way: Way, fixed: readonly Fixed[], depth: number, width: number): boolean {
+  return way.slice(1, depth + 1).every((thing, at) => {
+    const [parent, { distance }] = [way[at] as Outside, fixed[at + 1] as Fixed];
+    return comesOut(apartFrom(parent, thing, distance), width) > 0;
+  });
 }
 
 /**
