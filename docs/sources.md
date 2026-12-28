@@ -38,12 +38,13 @@ These are not in the repository. The repository is public, and they are the owne
 
 ## Public sources for the tools
 
-The agent that built [change 0001](changes/0001-repository-and-checks.md) read these on 28 December 2026.
+The agent that built [change 0001](changes/0001-repository-and-checks.md) read the first two on 28 December 2026. The agent that built [change 0003](changes/0003-contract-and-oracles.md) read the last one on the same day.
 
 | Source | Used for |
 |---|---|
 | [Announcing TypeScript 7.1 Beta](https://devblogs.microsoft.com/typescript/announcing-typescript-7-1-beta/), Microsoft, 20 October 2026 | TypeScript offers its own reading of code to other programs, as a preview |
 | [actions/checkout](https://github.com/actions/checkout) and [actions/setup-node](https://github.com/actions/setup-node), GitHub | The versions that the workflow uses |
+| [yaml](https://registry.npmjs.org/yaml), the npm registry, version 2.9.1 of 11 September 2026 | It reads the recipes. Its licence is ISC, and it uses no other package |
 
 ## Public sources that the reviewers read
 

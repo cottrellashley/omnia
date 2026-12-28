@@ -10,12 +10,16 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A release | One cooked edition of the block. It names its data, the engine that draws it and the look, and holds its present instant, the two ends of its ruler and its first view |
 | A thing | Something that can be in the block: a galaxy, a planet, a town, a building. It has an id, a life, a place and a rank |
 | A happening | Something that took place: a moment or a span, with a rank and sources. It may have a picture, or none |
+| A moment | A happening that is over within one nanosecond |
 | A part | One piece of how a thing or a happening is drawn. It is of one of the ten kinds |
 | A kind | One of the ten ways the engine draws: a map on a globe, ground, a prop, a body, a swarm, a cloud, lines, a clip, a specimen, a set of data |
-| A recipe | A file in which an author describes a thing, a happening or a part, in plain data |
+| A recipe | The description of one thing, one happening, one part or another record, in plain data. A file holds one or many |
+| A source | A record of where facts are known from: a title, a licence and the credit that is owed |
 | A template | What turns an author's knowledge of one sort of subject, such as a river, into parts |
 | An effect | A change that one recipe declares on another's ground: carve, flatten, cover, veil, gap, crater |
 | Descent | The record of what came from what |
+| A plate | A piece of the ground that turns about a pole, and carries the outlines and the things that lie on it |
+| A phase of a body | What a body is from one date until the next: its size, its look, what it is made of, and the light it gives |
 | The tree | What can be chosen at a date, and what lies inside what |
 | A node | One thing in the tree, with what is hung under it |
 | Rank | How much a thing or a happening matters. It is data, and decides what shows at a width |
@@ -33,6 +37,8 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | The width | The length of the short side of the picture, in metres, measured across the line of sight at the pin |
 | The ruler | The fixed range of widths, from the Planck length to the observable universe |
 | A frame | What the two angles are measured against: the stars, the ground of a body, or a sample |
+| Up | The line that the ground of a thing turns about, toward its north. Each centre has its own |
+| A lean | How far the up of a thing is tipped over from that of its parent, and toward which longitude |
 | The date | An exact instant: a day number, and the nanoseconds since the start of that day |
 | A span | A length of time. A recipe gives one by its first and its last date |
 | A stretch | A piece of the line of time. Its first instant belongs to it, and its end does not |
@@ -48,6 +54,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | Settled | Said of a picture for which everything it needs has arrived |
 | Live | Said of a picture that may still be coarser than its settled form |
 | A journey | A path of stops, each a whole view, with the time of each leg |
+| A leg | The way from one stop of a journey to the next |
 
 ## The engine
 
@@ -83,7 +90,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 |---|---|
 | An action | A command to the engine, as plain data. A person, a test and an agent all use the same ones |
 | A notice | What the engine tells the page about what it is showing, as plain data |
-| A layer | A set of data, or a filter on one, that can be shown or hidden |
+| A layer | One of the things laid over a globe: land, ice, borders, a set of data, or a filter on one. It has dates of its own. It is always shown, or shown only when a view asks for it |
 | On top | Built in the site with notices and actions alone, and no part of the engine |
 | The Spotlight | One panel on the page that shows what we most want a visitor to notice. It is on top |
 | A cue | What the Spotlight can show, and where and when it applies |

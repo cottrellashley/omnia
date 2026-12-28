@@ -13,7 +13,7 @@ Everything the engine draws is prepared beforehand. The cook is where recipes be
 
 In `cook/`, which uses only `contract` and `kit`.
 
-- Read the recipes of a world, check them, and stop on the first fault with a plain message and its line.
+- Read the recipes of a world and check them. Where anything is wrong, stop, and print each fault with a plain message and its line.
 - **A map on a globe**: cut into tiles and levels in space, and into keys in time, for both tiny worlds.
 - **The outside that a parent holds** of each child, at every date: its mark, track, size, light and a coarse look, made by reducing the child.
 - **Pages.** Each is one file, named by the hash of what it holds, with a header from the contract.
@@ -45,4 +45,4 @@ In `cook/`, which uses only `contract` and `kit`.
 
 ## Read first
 
-[design.md](../design.md): "The parts of the engine", "Crossings", "Into matter, and why the zoom never ends" for "always". Decision note [D-0006](../decisions/0006-the-directory.md).
+[design.md](../design.md): "The parts of the engine", "Crossings", "Into matter, and why the zoom never ends" for "always". Decision notes [D-0006](../decisions/0006-the-directory.md) and [D-0016](../decisions/0016-how-a-recipe-is-written.md).

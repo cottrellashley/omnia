@@ -24,3 +24,7 @@ Two more commands put things right.
 | `npm run tables` | Makes the files that code reads again, from the tables of limits, gates and folders in `docs/` |
 
 A new check comes with a planted fault in `tests/verify/planted-faults.test.ts`, which proves that the check still catches it.
+
+## Recipes
+
+The two tiny worlds in `tests/worlds` are made of recipes, and show each sort of record in use. `tests/contract/bad` holds the wrong ones. Each stands under a comment that says what is wrong with it, and the message that it must get is written at the end of the line at fault. A new rule for recipes comes with such an example.

@@ -1,4 +1,4 @@
-import { type Checked, withCommas } from './checked.ts';
+import { type Checked, withCommas } from '../checked.ts';
 import { type ExactDate, type Span, spanBetween, toNanoseconds } from './dates.ts';
 
 /** How a page counts its dates: from an epoch of its own, in a unit of its own. */

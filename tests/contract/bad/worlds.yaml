@@ -1,0 +1,306 @@
+# Records that are sound alone, and do not fit together with the good world beside them.
+
+# An id that is taken
+thing: block:good/ball # says: There is a recipe for "block:good/ball" already, in good.yaml:24. Keep one of the two, or rename this one.
+names: [{ name: Ball, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A second ball for one thing
+part: body # says: There is a part "body" of "block:good/ball" already, in good.yaml:33. Keep one of the two, and let its phases say how it changes.
+of: block:good/ball
+phases: [{ radius: 5, look: rock, material: rock }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A clock of a name that is taken
+happening: block:bad/x
+names: [{ name: X, language: en }]
+moment: 1200
+where: everywhere
+rank: 1
+clock: { name: storm, tick: 1 } # says: There is a clock "storm" already, in good.yaml:61. Keep one of the two, or rename this one.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A plate and a layer of names that another map of the same thing has taken
+part: map on a globe
+name: second
+of: block:good/ball
+detail: 1000
+plates:
+  - name: east # says: There is a plate "east" of "block:good/ball" already, in good.yaml:42. Keep one of the two, or rename this one.
+    pole: [0, 90]
+    turns: [{ date: 1900, by: 5 }]
+layers:
+  - { name: sea, look: sea, change: jumps, keys: [{ shapes: [] }] }
+  - { name: land, look: sea, change: jumps, keys: [{ shapes: [] }] } # says: There is a layer "land" of "block:good/ball" already, in good.yaml:44. Keep one of the two, or rename this one.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A journey of a name that is taken
+journey: there # says: There is a journey "there" already, in good.yaml:65. Keep one of the two, or rename this one.
+stops:
+  - view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 1e8 }
+  - { leg: 1, view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 1e7 } }
+
+---
+# Ids that nobody described, and ids of the wrong sort of record
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:bad/nowhere # says: No recipe here describes "block:bad/nowhere". Correct the id, or add the recipe.
+becomes: block:good/storm # says: "block:good/storm" is a happening. This asks for a thing.
+rank: 1
+evidence: [{ source: block:good/ball, sure: made up }] # says: "block:good/ball" is a thing. This asks for a source.
+
+---
+# A part of a source
+part: body
+of: block:good/source # says: "block:good/source" is a source. This asks for a thing or a happening.
+phases: [{ radius: 5, look: rock, material: rock }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A second root
+thing: block:bad/x # says: This has no "parent", and "block:good/all" has none either. Only the root of the tree has none, so name the parent of this one.
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A thing inside itself
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:bad/x # says: This lies inside itself: "block:bad/x", in "block:bad/x". Give one of them another parent.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A thing that outlives its parent, and starts before it
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 900, end: 1300 } # says: This starts before its parent, which starts on 1000-07-02 12:00:00. Correct one of the two dates. # says: This goes on after its parent, which ends on 1200-07-02 00:00:00. Correct one of the two dates.
+parent: block:good/old
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A part that outlives what it shows, and starts before it
+part: body
+of: block:good/old
+life: { start: 900, end: 1300 } # says: This starts before what it shows, which starts on 1000-07-02 12:00:00. Correct one of the two dates. # says: This goes on after what it shows, which ends on 1200-07-02 00:00:00. Correct one of the two dates.
+phases: [{ radius: 5, look: rock, material: rock }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A happening that begins and ends what began and ended at other times
+happening: block:bad/x
+names: [{ name: X, language: en }]
+moment: 1100
+where: everywhere
+rank: 1
+begins: [block:good/old] # says: "block:good/old" starts on 1000-07-02 12:00:00, and not while this lasts. Correct one of the two dates.
+ends: [block:good/ball] # says: "block:good/ball" never ends. Give its life an "end", or take it out of this list.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A descent from what came later, and from itself
+descent: block:good/ball
+from:
+  - thing: block:good/old # says: "block:good/old" starts later than what came from it. Correct one of the two dates.
+  - thing: block:good/ball # says: Nothing comes from itself. Name another thing.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A thing that never ends, and becomes another
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+becomes: block:good/ball # says: This never ends, so it becomes nothing else. Give its life an "end". # says: No descent says that "block:good/ball" came from this. Add one that does.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A thing that becomes one which is gone by then
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 900, end: 1300 }
+parent: block:good/all
+becomes: block:good/old # says: "block:good/old" is not there on the date when this ends. Correct the dates, or name another thing. # says: No descent says that "block:good/old" came from this. Add one that does.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A place on the ground of something that has none
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+place: { ground: [0, 0], plate: east } # says: "block:good/all" has no ground. Name a thing that has a part of the kind "body", or give it one.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A thing on the ground that turns by itself
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/ball
+place: { ground: [0, 0] }
+frame: { turn: { period: 1 day, zero: 1900 } } # says: This lies on the ground, and turns with it. Leave its "frame" out.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A thing in a town that keeps still in space
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/town
+place: { point: [1, 2, 3] } # says: "block:good/town" lies on the ground, and so does all that is in it. Give a place on the "ground".
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A house in a town, on a plate that is not there
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/town
+place: { ground: [0, 0], plate: west } # says: No map of "block:good/ball" has a plate "west". Correct the name, or describe it on a map.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A happening on such ground, and an effect on it
+happening: block:bad/x
+names: [{ name: X, language: en }]
+moment: 1200
+where: { thing: block:good/all, ground: [0, 0] } # says: "block:good/all" has no ground. Name a thing that has a part of the kind "body", or give it one.
+rank: 1
+effects:
+  - effect: crater
+    on: block:good/all
+    life: { start: 1200 }
+    within: { circle: { middle: [0, 0], radius: 10 } } # says: "block:good/all" has no ground. Name a thing that has a part of the kind "body", or give it one.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A map of such ground
+part: map on a globe
+of: block:good/all # says: "block:good/all" has no ground. Name a thing that has a part of the kind "body", or give it one.
+detail: 1000
+layers: [{ name: land, look: land, change: jumps, keys: [{ shapes: [] }] }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A map laid on a town
+part: map on a globe
+of: block:good/town # says: "block:good/town" has no globe of its own. Put this map on "block:good/ball".
+detail: 1000
+layers: [{ name: land, look: land, change: jumps, keys: [{ shapes: [] }] }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A map of a happening
+part: map on a globe
+of: block:good/storm # says: "block:good/storm" has no globe of its own. Put this map on "block:good/ball".
+detail: 1000
+layers: [{ name: rain, look: rain, change: jumps, keys: [{ shapes: [] }] }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A line along the ground for what took place everywhere
+part: lines
+of: block:good/flash
+lines:
+  - { look: road, points: [[0, 0], [1, 1]] } # says: "block:good/all" has no ground. Name a thing that has a part of the kind "body", or give it one.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A thing on a ball that is there for a part of its life only, with an effect on that ball
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 650, end: 1750 } # says: This starts before the ground under it, which starts on 0700-07-02 12:00:00. Correct one of the two dates. # says: This goes on after the ground under it, which ends on 1700-07-02 12:00:00. Correct one of the two dates.
+parent: block:good/gathering
+place: { ground: [0, 0] }
+rank: 1
+effects:
+  - effect: flatten
+    on: block:good/gathering
+    life: { start: 680, end: 1500 } # says: This starts before the ground under it, which starts on 0700-07-02 12:00:00. Correct one of the two dates.
+    within: { circle: { middle: [0, 0], radius: 1 } }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A moment on that ball, before it is one
+happening: block:bad/x # says: This starts before the ground under it, which starts on 0700-07-02 12:00:00. Correct one of the two dates.
+names: [{ name: X, language: en }]
+moment: 650
+where: { thing: block:good/gathering, ground: [0, 0] }
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A line along such ground, and the orbit of something that goes round nothing
+part: lines
+of: block:good/all
+lines:
+  - { look: road, points: [[0, 0], [1, 1]] } # says: "block:good/all" has no ground. Name a thing that has a part of the kind "body", or give it one.
+  - { look: orbit, track: block:good/ball }
+  - { look: orbit, track: block:good/old } # says: "block:good/old" goes round nothing. Give it a "place" with an "orbit", or leave this line out.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# An effect on something far off
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/ball
+rank: 1
+effects:
+  - effect: veil
+    on: block:good/old # says: "block:good/old" is out of reach. A thing changes its parent, or another thing in the same parent.
+    life: { start: 1200 }
+    within: everywhere
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A journey off the ruler, out of the release, on a plate that is not there and to a place where there is no ground
+journey: astray
+stops:
+  - view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 1e-11 } # says: This lies off the ruler, which runs from 1e-10 to 100000000000000000000 metres. Give a width on it.
+  - leg: 2
+    view:
+      chosen: block:good/ball
+      pin: { follows: place, rides: { plate: west, on: 1900 } } # says: No map of "block:good/ball" has a plate "west". Correct the name, or describe it on a map.
+      angles: { stars: [0, 0], ground: [0, 0] }
+      width: 1e7
+      date: -2000000 # says: This lies outside the release, which runs from -1000000-07-02 00:00:00 to 1950-01-01 12:00:00. Give a date within it.
+  - leg: 2
+    view:
+      chosen: block:good/all
+      pin: { follows: place } # says: "block:good/all" has no ground, so the pin can follow no place on it. Let it follow the body.
+      angles: { stars: [0, 0], ground: [0, 0] }
+      width: 1e7
+
+---
+# A journey that asks for a layer which no map has, and for one that is always shown
+journey: layered
+stops:
+  - view:
+      chosen: block:good/ball
+      angles: { stars: [0, 0] }
+      width: 1e8
+      layers:
+        - borders
+        - votes # says: No map has a layer "votes" that is shown when asked. Correct the name, or give that layer "shown: when asked".
+        - land # says: No map has a layer "land" that is shown when asked. Correct the name, or give that layer "shown: when asked".
+  - { leg: 1, view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 1e7 } }

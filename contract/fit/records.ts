@@ -1,0 +1,54 @@
+import type { Descent } from '../descent.ts';
+import type { Source } from '../evidence.ts';
+import type { Happening } from '../happenings.ts';
+import type { Journey } from '../journeys.ts';
+import type { Id } from '../names.ts';
+import type { Part } from '../parts.ts';
+import type { Path } from '../reading.ts';
+import type { Release } from '../release.ts';
+import type { Thing } from '../things.ts';
+import type { View } from '../view.ts';
+
+/** What is wrong in a file of recipes, in plain words, and on which line. */
+export interface FaultInFile {
+  readonly path: string;
+  readonly line: number;
+  readonly said: string;
+}
+
+export type Faults = Iterable<FaultInFile>;
+
+/** A sound record, with the recipe that gave it. */
+export interface Held<Value> {
+  readonly value: Value;
+  readonly given: unknown;
+  /** Says what is wrong at a place in the recipe. */
+  wrong(path: Path, said: string): FaultInFile;
+}
+
+/** The sound records of a world, before it is known whether they fit together. */
+export interface Records {
+  readonly release: Held<Omit<Release, 'clocks'>>;
+  readonly sources: readonly Held<Source>[];
+  readonly things: readonly Held<Thing>[];
+  readonly happenings: readonly Held<Happening>[];
+  readonly parts: readonly Held<Part>[];
+  readonly descents: readonly Held<Descent>[];
+  readonly journeys: readonly Held<Journey>[];
+}
+
+export function thingsById({ things }: Pick<Records, 'things'>): ReadonlyMap<Id, Thing> {
+  return new Map(things.map(({ value }) => [value.id, value]));
+}
+
+/** Every view that a recipe gives, with the way to it. */
+export function* viewsIn({
+  release,
+  journeys,
+}: Records): Generator<{ held: Held<unknown>; path: Path; view: View }> {
+  yield { held: release, path: ['first view'], view: release.value.firstView };
+  for (const held of journeys) {
+    for (const [at, { view }] of held.value.stops.entries())
+      yield { held, path: ['stops', at, 'view'], view };
+  }
+}

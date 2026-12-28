@@ -1,0 +1,127 @@
+import { name, number, oneForm, optional, type Reader, record, refuse } from './reading.ts';
+import type { ExactDate, Span } from './time/dates.ts';
+import { type Dating, instant, period } from './time/life.ts';
+
+/*
+ * How places are measured.
+ *
+ * Every thing in space counts places in metres from its own middle, along three axes of its own that keep still against
+ * the stars: x, y, and z, which is up. The axes of a thing are those of its parent, leaned as its frame says.
+ *
+ * A direction is a longitude and a latitude. Longitude 0 lies toward x, longitude 90 toward y, and latitude 90 toward z.
+ *
+ * The ground of a thing is measured along the same three axes, turned about z. They lie together at the zero of the
+ * turn, and from there the ground goes round eastward once in each period.
+ *
+ * What lies on the ground has no axes of its own. It is placed by a longitude and a latitude, and so is all that is in
+ * it: a town on a planet, and a house in the town.
+ */
+
+/** A direction from the middle of a thing, or a place on its ground, in degrees. Longitude runs from -180 up to 180. */
+export type Pair = readonly [longitude: number, latitude: number];
+
+export const pair: Reader<Pair> = (given) => {
+  const [longitude, latitude, ...more] = Array.isArray(given.value) ? given.value : [];
+  if (!isWithin(longitude, 180) || !isWithin(latitude, 90) || more.length > 0) {
+    return refuse(given, 'Give [longitude, latitude] in degrees, from -180 to 180 and from -90 to 90.');
+  }
+  // The two ends of the longitudes are one and the same, and there is one zero.
+  return [longitude === 180 ? -180 : longitude + 0, latitude + 0];
+};
+
+/** A place in metres from the middle of a thing, along its axes. */
+export type Point = readonly [x: number, y: number, z: number];
+
+const point: Reader<Point> = (given) => {
+  const [x, y, z, ...more] = Array.isArray(given.value) ? given.value : [];
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z) || more.length > 0) {
+    return refuse(given, 'Give three distances [x, y, z], in metres from the middle of the parent.');
+  }
+  return [x + 0, y + 0, z + 0];
+};
+
+export const metres = number('metres, more than 0', (length) => length > 0);
+
+const longitude = number('a longitude in degrees, from -180 to 180', (degrees) => isWithin(degrees, 180));
+
+function isWithin(value: unknown, furthest: number): value is number {
+  return typeof value === 'number' && Math.abs(value) <= furthest;
+}
+
+/**
+ * A lean tips the three axes over together: up goes so many degrees toward a longitude, and what lies level at right
+ * angles to that longitude stays where it is.
+ */
+export interface Lean {
+  readonly by: number;
+  readonly toward: number;
+}
+
+const lean = record<Lean>({
+  by: number('degrees, from 0 to 180', (degrees) => degrees >= 0 && degrees <= 180),
+  toward: optional(longitude, 0),
+});
+
+/** A turning about up, eastward and always at one speed. */
+export interface Turn {
+  /** The time of one whole turn, against the stars. */
+  readonly period: Span;
+  /** The date on which longitude 0 of the ground lies toward x. */
+  readonly zero: ExactDate;
+}
+
+/** What a thing says of its frame: which way is up, and whether its ground turns. */
+export interface OwnFrame {
+  /** Without a lean, up is the same as for its parent. */
+  readonly lean?: Lean;
+  readonly turn?: Turn;
+}
+
+export function ownFrame(dating: Dating): Reader<OwnFrame> {
+  return record<OwnFrame>({
+    lean: optional(lean),
+    turn: optional(record<Turn>({ period: period(dating), zero: instant(dating) })),
+  });
+}
+
+/** A circle round the middle of the parent, gone round eastward at one speed. */
+export interface Orbit {
+  readonly radius: number;
+  readonly period: Span;
+  /** The date on which the thing lies toward longitude 0 of the circle. */
+  readonly zero: ExactDate;
+  /** The lean of the circle. Without one it lies round the middle of the parent, level with its longitudes. */
+  readonly lean?: Lean;
+}
+
+/** Where a thing is in its parent. */
+export type Place =
+  /** It keeps still, in space. */
+  | { readonly point: Point }
+  /** It goes round, in space. */
+  | { readonly orbit: Orbit }
+  /**
+   * It lies on the ground, so many metres above it. The ground is that of its parent, or of the body that its parent
+   * lies on. A plate carries it where one is named. The place is then where it lies when that plate has turned by 0, as
+   * in the outlines of a map.
+   */
+  | { readonly ground: Pair; readonly height?: number; readonly plate?: string };
+
+export function place(dating: Dating): Reader<Place> {
+  return oneForm<Place>({
+    point: record<{ point: Point }>({ point }),
+    orbit: record<{ orbit: Orbit }>({
+      orbit: record<Orbit>({
+        radius: metres,
+        period: period(dating),
+        zero: instant(dating),
+        lean: optional(lean),
+      }),
+    }),
+    ground: record<{ ground: Pair; height?: number; plate?: string }>({
+      ground: pair,
+      height: optional(number('metres above the ground, less than 0 for below it', () => true)),
+      plate: optional(name),
+    }),
+  });
+}

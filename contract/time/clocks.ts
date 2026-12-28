@@ -1,4 +1,4 @@
-import { type Checked, shown } from './checked.ts';
+import { type Checked, shown } from '../checked.ts';
 import { addSpan, NANOSECONDS_A_SECOND, spanOf } from './dates.ts';
 import type { DateWithDoubt } from './given.ts';
 

@@ -1,0 +1,34 @@
+# From the whole system to the ground of the planet, through its dates, and back out.
+
+journey: in and out
+stops:
+  - view:
+      chosen: block:one/home
+      angles: { stars: [30, 20], ground: [12, 41] }
+      width: 2e12
+  - view:
+      chosen: block:one/home
+      angles: { stars: [30, 20], ground: [12, 41] }
+      width: 1.5e7
+    leg: 12
+  - view:
+      chosen: block:one/home
+      pin: { follows: place, rides: { plate: north, on: 2000 } }
+      angles: { stars: [30, 20], ground: [12, 41] }
+      width: 1.5e7
+      date: -300000000
+    leg: 20
+    ease: steady
+  - view:
+      chosen: block:one/town
+      angles: { stars: [30, 20], ground: [12.48, 41.89] }
+      width: 4e6
+      date: 1453-05-29
+      layers: [borders]
+      marks: [{ thing: block:one/town, style: ring }]
+    leg: 15
+  - view:
+      chosen: block:one/home
+      angles: { stars: [30, 20], ground: [12, 41] }
+      width: 2e12
+    leg: 12

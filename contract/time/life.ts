@@ -1,0 +1,118 @@
+import type { Checked } from '../checked.ts';
+import { andThen, inside, list, optional, type Reader, record, refuse, say } from '../reading.ts';
+import type { Calendar } from './calendar.ts';
+import {
+  compareDates,
+  type ExactDate,
+  NANOSECONDS_A_SECOND,
+  SECONDS_A_DAY,
+  type Span,
+  spanOf,
+  toNanoseconds,
+} from './dates.ts';
+import { type DateWithDoubt, readGivenDate } from './given.ts';
+
+/** What the dates of a recipe are read with. */
+export interface Dating {
+  readonly calendar: Calendar;
+  /** The present instant of the release, where it is known already. */
+  readonly present?: ExactDate;
+}
+
+/** When something is there: from the instant of its start, and gone at that of its end. Without an end it is there still. */
+export interface Life {
+  readonly start: DateWithDoubt;
+  readonly end?: DateWithDoubt;
+}
+
+export function life(dating: Dating): Reader<Life> {
+  return endsLater(record<Life>({ start: date(dating), end: optional(date(dating)) }));
+}
+
+/** Refuses what ends before it starts. */
+export function endsLater<Timed extends Partial<Life>>(reader: Reader<Timed>): Reader<Timed> {
+  return andThen(reader, (timed, given) => {
+    const { start, end } = timed;
+    if (!start || !end || compareDates(start.date, end.date) < 0) return timed;
+    return say(given, 'This ends before it starts, or as it starts. Give an "end" later than the "start".');
+  });
+}
+
+/** Reads a list in order of date. Only its first entry may leave its date out, and is then there from the start. */
+export function inOrder<Entry extends { readonly date?: DateWithDoubt }>(
+  item: Reader<Entry>,
+): Reader<readonly Entry[]> {
+  return andThen(list(item), (entries, given) => {
+    for (const [at, { date }] of entries.entries()) {
+      const before = entries[at - 1];
+      if (!before) continue;
+      if (!date) say(inside(given, at), 'This has no "date". Only the first of a list can leave it out.');
+      if (before.date && compareDates(before.date.date, date.date) >= 0) {
+        say(
+          inside(given, at, 'date'),
+          'This is no later than the one before it. Put the list in order of date.',
+        );
+      }
+    }
+    return entries;
+  });
+}
+
+/** Whether something is there at a date. */
+export function isThere(date: ExactDate, { start, end }: Life): boolean {
+  return compareDates(start.date, date) <= 0 && (end === undefined || compareDates(date, end.date) < 0);
+}
+
+/** A date of something in the block, as loosely as its source gives it. Nothing in a release is later than its present. */
+export function date({ calendar, present }: Dating): Reader<DateWithDoubt> {
+  return andThen(looseDate(calendar), (known, given) => {
+    if (!present || compareDates(known.date, present) <= 0) return known;
+    return say(given, `This is later than the present of the release, ${calendar.inWords(present)}.`);
+  });
+}
+
+/** An instant to reckon from, such as the one at which a planet faces one way. It may lie later than the present. */
+export function instant({ calendar }: Dating): Reader<ExactDate> {
+  return andThen(looseDate(calendar), (known) => known.date);
+}
+
+function looseDate(calendar: Calendar): Reader<DateWithDoubt> {
+  return (given) => {
+    const { value, fault } = readGivenDate(given.value, calendar, given.called);
+    return fault === undefined ? value : say(given, fault);
+  };
+}
+
+const LENGTH = /^(?<whole>-?\d{1,15})(?:\.(?<part>\d{1,9}))? (?<unit>second|minute|hour|day|year)s?$/;
+
+const SECONDS: Readonly<Record<string, number>> = { second: 1, minute: 60, hour: 3_600, day: SECONDS_A_DAY };
+
+/** A length of time in words, such as "23.5 hours". A year has the mean length of a year in the calendar. */
+export function lengthOfTime({ calendar }: Dating): Reader<Span> {
+  return (given) => {
+    const { whole, part = '', unit = '' } = LENGTH.exec(String(given.value))?.groups ?? {};
+    if (whole === undefined) {
+      return refuse(
+        given,
+        'Give a length of time in seconds, minutes, hours, days or years, as in 23.5 hours.',
+      );
+    }
+    // The digits after the point are counted as if they stood before it, and the whole is then shared out.
+    const { value, fault } = nanosecondsIn(BigInt(whole + part), unit, calendar);
+    return fault === undefined ? spanOf(value, 10n ** BigInt(part.length)) : say(given, fault);
+  };
+}
+
+function nanosecondsIn(count: bigint, unit: string, calendar: Calendar): Checked<bigint> {
+  const seconds = SECONDS[unit];
+  if (seconds !== undefined) return { value: count * BigInt(seconds) * BigInt(NANOSECONDS_A_SECOND) };
+  const { value, fault } = calendar.years(Number(count));
+  return fault === undefined ? { value: toNanoseconds(value) } : { fault };
+}
+
+/** The time that something takes to come round once. */
+export function period(dating: Dating): Reader<Span> {
+  return andThen(lengthOfTime(dating), (span, given) => {
+    return toNanoseconds(span) > 0n ? span : refuse(given, 'Give a length of time longer than nothing.');
+  });
+}

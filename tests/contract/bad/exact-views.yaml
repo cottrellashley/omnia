@@ -1,0 +1,23 @@
+# A view with a date in words, where a link gives whole numbers
+release: bad
+chosen: block:bad/x
+angles: { stars: [0, 0] }
+width: 1
+date: 1200 # says: "date" is 1200. Give a record with "day" and "nanoseconds".
+
+---
+# A view with no release, and with layers and marks that have no sound names
+chosen: block:bad/x # says: "release" is missing. Give a name, in letters, digits, spaces, dots and hyphens.
+angles: { stars: [0, 0] }
+width: wide # says: "width" is "wide". Give metres, more than 0.
+date: { day: 0, nanoseconds: 0 }
+layers: [borders, "a,b"] # says: Number 2 of "layers" is "a,b". Give a name, in letters, digits, spaces, dots and hyphens.
+marks: [{ thing: x, style: "@" }] # says: "thing" is "x". Give an id: "block:" and then letters, digits, dots, hyphens and slashes, with no space. # says: "style" is "@". Give a name, in letters, digits, spaces, dots and hyphens.
+
+---
+# A date with a field too many
+release: bad
+chosen: block:bad/x
+angles: { stars: [0, 0] }
+width: 1
+date: { day: 5, hours: 3, nanoseconds: 0 } # says: There is no "hours" here. The fields are "day" and "nanoseconds".

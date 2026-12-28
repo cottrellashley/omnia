@@ -2,7 +2,7 @@
 
 - Milestone: 1, part 1a. This change ends the part
 - Needs: change 12
-- Needs the owner: yes, to run both laptops. One assumed answer is used: a parallel view in space ([open-questions.md](../open-questions.md), question 3)
+- Needs the owner: yes, to run both laptops. Two assumed answers are used: a parallel view in space, and north that comes to the top on the way in ([open-questions.md](../open-questions.md), questions 3 and 26)
 - Gates it moves: 4 for two crossings, 5, 16, and the exit of part 1a
 
 ## Why

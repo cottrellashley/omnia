@@ -1,0 +1,26 @@
+# The whole of space, one galaxy, and a moment that was over within a nanosecond.
+
+thing: block:two/παν
+names:
+  - { name: Το Παν, language: el }
+life: { start: { year: -9000000000, doubt: 500000000 } }
+rank: 100
+evidence: [{ source: block:two/made-up, sure: made up }]
+
+---
+thing: block:two/銀河
+names:
+  - { name: 銀河, language: zh-Hant }
+life: { start: -8200000000 }
+parent: block:two/παν
+rank: 90
+evidence: [{ source: block:two/made-up, sure: made up }]
+
+---
+happening: block:two/閃光
+names:
+  - { name: 閃光, language: ja }
+moment: 0732-10-10 17:00:00.000000001
+where: everywhere
+rank: 45
+evidence: [{ source: block:two/made-up, sure: example }]

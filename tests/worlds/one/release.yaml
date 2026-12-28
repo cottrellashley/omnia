@@ -1,0 +1,17 @@
+# The first tiny world: much like ours, and all of it made up. It serves to test the engine, and teaches nothing.
+
+release: one
+calendar: { name: gregorian, day zero: 2000-01-01 }
+present: 2027-01-01 00:00
+ruler: { smallest: 1.6e-35, largest: 8.8e26 }
+account: made up
+first view:
+  chosen: block:one/home
+  angles: { stars: [30, 20], ground: [12, 30] }
+  width: 4e7
+
+---
+source: block:one/made-up
+title: The first tiny world
+licence: None has been chosen yet. It is part of Omnia, and falls under whatever its owner chooses.
+credit: Omnia

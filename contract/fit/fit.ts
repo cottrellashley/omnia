@@ -1,0 +1,27 @@
+import type { Terms } from '../release.ts';
+import { onGround, onOrbits, onPlates, roundGlobes, turnsWithGround, withGround } from './ground.ts';
+import { described, oneOfEach } from './ids.ts';
+import { withHappenings, withHeirs, withOrigins, withParents } from './lives.ts';
+import type { FaultInFile, Faults, Records } from './records.ts';
+import { oneTree, withinReach } from './tree.ts';
+import { inView } from './views.ts';
+
+type Check = (records: Records, terms: Terms) => Faults;
+
+/** Each round rests on the one before it, so the first with a fault is the last. */
+const ROUNDS: readonly (readonly Check[])[] = [
+  [oneOfEach, described],
+  [oneTree],
+  [withParents, withHappenings, withOrigins, withHeirs, withinReach],
+  [onGround, turnsWithGround, roundGlobes, onPlates, onOrbits, inView],
+  [withGround],
+];
+
+/** What is wrong with the records of a world once they are put together. Each of them is sound alone. */
+export function misfits(records: Records, terms: Terms): FaultInFile[] {
+  for (const round of ROUNDS) {
+    const faults = round.flatMap((check) => [...check(records, terms)]);
+    if (faults.length > 0) return faults;
+  }
+  return [];
+}

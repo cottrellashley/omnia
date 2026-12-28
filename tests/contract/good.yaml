@@ -1,0 +1,125 @@
+# A small world with nothing wrong in it. Each bad example is put beside it, and then only its own fault is told.
+
+release: good
+calendar: { name: gregorian, day zero: 1900-01-01 }
+present: 1950-01-01
+ruler: { smallest: 1e-10, largest: 1e20 }
+account: first
+first view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 1e8 }
+
+---
+source: block:good/source
+title: A book
+licence: made for a test
+credit: Nobody
+
+---
+thing: block:good/all
+names: [{ name: All, language: en }]
+life: { start: -1000000 }
+rank: 100
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+thing: block:good/ball
+names: [{ name: Ball, language: en }]
+life: { start: -900000 }
+parent: block:good/all
+place: { orbit: { radius: 1e11, period: 400 days, zero: 1900 } }
+rank: 50
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+part: body
+of: block:good/ball
+phases: [{ radius: 5e6, look: rock, material: rock }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+part: map on a globe
+of: block:good/ball
+detail: 1000
+plates: [{ name: east, pole: [0, 90], turns: [{ date: 1900, by: 10 }] }]
+layers:
+  - { name: land, look: land, change: jumps, keys: [{ shapes: [{ outline: [[0, 0], [9, 0], [0, 9]] }] }] }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+thing: block:good/old
+names: [{ name: Old, language: en }]
+life: { start: 1000, end: 1200 }
+parent: block:good/all
+rank: 10
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+happening: block:good/storm
+names: [{ name: Storm, language: en }]
+moment: 1100
+where: { thing: block:good/ball }
+rank: 10
+clock: { name: storm, tick: 1/10 }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+journey: there
+stops:
+  - view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 1e8 }
+  - { leg: 1, view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 1e7 } }
+
+---
+thing: block:good/town
+names: [{ name: Town, language: en }]
+life: { start: 1000 }
+parent: block:good/ball
+place: { ground: [3, 3], plate: east }
+rank: 20
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+thing: block:good/house
+names: [{ name: House, language: en }]
+life: { start: 1300, end: 1400 }
+parent: block:good/town
+place: { ground: [3.0001, 3], height: 2, plate: east }
+rank: 5
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+part: map on a globe
+name: more
+of: block:good/ball
+detail: 5000
+layers:
+  - { name: borders, look: border, shown: when asked, change: jumps, keys: [{ date: 1100, shapes: [] }] }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+part: lines
+of: block:good/storm
+lines: [{ look: road, points: [[0, 0], [1, 1]] }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+happening: block:good/flash
+names: [{ name: Flash, language: en }]
+moment: 1000
+where: everywhere
+rank: 5
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# This one is a ball for only a part of its life.
+thing: block:good/gathering
+names: [{ name: Gathering, language: en }]
+life: { start: 500, end: 1800 }
+parent: block:good/all
+rank: 5
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+part: body
+of: block:good/gathering
+life: { start: 600, end: 1700 }
+phases: [{ date: 700, radius: 10, look: rock, material: rock }]
+evidence: [{ source: block:good/source, sure: made up }]

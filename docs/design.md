@@ -76,7 +76,7 @@ A view is the whole state of where a person is. Links, photographs, saved plans,
 | The width | The length of the short side of the picture, in metres, measured across the line of sight at the pin |
 | The date | An exact date |
 | The pace | How much of the block's time passes in one second of watching. Zero for a still |
-| The layers | Which sets of data and filters are shown |
+| The layers | Which layers are shown beside those that always are: sets of data, filters on them, and what a map shows only when asked, such as borders |
 | The marks | Which things are marked, and in which named style |
 
 A link is a view with the pace at zero.
@@ -93,15 +93,18 @@ The two angles have to be measured against something, and it differs by stage.
 | The ground | Surface | The ground of the body. The sky and the light move | The place under the middle of the picture |
 | The sample | Specimen | The sample | The turn of the sample |
 
+A pair of angles is a longitude and a latitude: the side from which the middle is seen. The top of the picture lies the way that latitude grows. The pairs of the stars and of the ground are counted along the axes of the chosen thing, or of the body that it lies on, so between those two only the longitude changes. Decision note [D-0017](decisions/0017-places-up-and-tiles.md) says how the axes lie.
+
 Each centre's recipe says whether its frame turns, about which axis and how fast, and which way is up. Round a planet the ground must hold still: at the equator the ground moves at 465 m/s, and would cross a view of 54 m in 0.12 s of the block's time. Among the planets the stars must hold still, or the whole system would swing round once a day.
 
-Five rules join the frames.
+Six rules join the frames.
 
 1. **One frame is in front.** Which one follows from what is chosen and the width. Its pair of angles sets the eye.
 2. **Zooming across a join converts.** As the width passes the stated width of a crossing, the pair of the frame that comes in front is set from the eye as it stands, so the picture does not jump. Between the stars and the ground the conversion depends on the date.
 3. **The join between the stars and the ground lies where the body's disc is 32 pixels across.** That number is a proposal. Inside that width the ground holds still. Outside it the stars hold still and the body turns.
 4. **A return without a zoom restores.** Coming out of a sample returns to the place that was kept. A chosen thing that exists again, after the date left its life, gets its kept pair back.
 5. **A locked angle is freed by the width alone.** The tilt turns between two stated widths. The free turn of a sample counts for nothing at the join and for everything one stated step inside. Going out retraces coming in.
+6. **Up turns on the way in.** While the chosen thing is only a mark in the picture of what lies round it, up is that of what lies round it, so a click turns nothing. On the way in, up turns to that of the chosen thing, between two stated widths and by the width alone. It is done before the ground comes in front (assumed: question 26).
 
 Zooming in from far away therefore arrives over whatever part of a body faces the eye at that date, unless a thing on the body was chosen. At the join between the stars and the ground the picture is the same on both sides, and what moves changes when time runs. Whether that change is seen at a fast pace is judged on the first crossing, in part 1a of the plan.
 
@@ -206,7 +209,8 @@ Whether the three stages that turn freely are one program with three settings is
 
 The Surface stage is a pyramid of tiles on a sphere, and the whole picture is always drawn at one level of it. Maps on the web are drawn this way, and the fixed tilt is what allows it here.
 
-- **Levels.** Each level halves the side of a tile. Nineteen halvings take a tile of the Earth from a quarter of the way round down to 19 metres, which is 7 cm to a pixel at 256 pixels a tile. The count of levels follows from the radius of the body and its finest data, and is data in the recipe of the body. A picture holds about 30 tiles, and up to about 100 just before a change of level.
+- **Levels.** A cube round the sphere cuts it into six tiles, and each level cuts a tile in four ([D-0017](decisions/0017-places-up-and-tiles.md)). Nineteen halvings take the side of a tile of the Earth from a quarter of the way round down to 19 metres, which is 7 cm to a pixel at 256 pixels a tile. The count of levels follows from the radius of the body and its finest data, which its recipe states.
+- **The level of a picture.** It is the coarsest one whose pixels are no larger than those of the picture. Close in, a picture of 1280 x 720 then holds about 87 tiles as a level first comes, and about 27 of them are still in view when the next one comes. Where most of a globe is in view it can hold 136.
 - **Tiles end, and detail does not.** That finest level is sharp down to a view about 54 metres across. Closer than that, the picture is carried by the thing's own model and by the outside of its material, until a specimen takes over. The section on the middle of the zoom says what fills the scales where a place has no data of its own.
 - **Tilt.** The eye looks straight down from far away, and turns to 45° while only maps are on the screen. The two widths between which it turns follow from the radius of the body, and are data in its recipe: to keep the edge of a globe out of a picture at 45°, the width must stay under about 0.29 of the radius. For the Earth a first trial turns between 2,000 km and 100 km across. From there on the view never turns. Things prepared for that angle appear only once it is locked.
 - **Heading.** Each region has one heading, written in its recipe. A stated rule holds within a few degrees of a pole, where north has no meaning (assumed: question 12).
@@ -380,6 +384,8 @@ An author thinks in subjects: a river, a building, an impact. Three records and 
 | A happening | Its id, a moment or a span, where it was (a thing, a place, or everywhere), its rank, its sources and rights, what shows it, what it changes, what it begins and what it ends |
 | A part | One of the ten kinds, with its data |
 
+Decision note [D-0016](decisions/0016-how-a-recipe-is-written.md) says how a recipe writes each of them, and how a wrong one is refused.
+
 A thing or a happening may have many parts, or none. A great extinction has a span, a rank and sources, and no picture of its own. Every record also carries the name of its account of the past, so that rival accounts can be held later (assumed: question 14).
 
 **A template turns what an author knows into parts.** It covers one sort of subject. The author of a river gives its course stretch by stretch with the years each course held, its width and depth, how much it carries by season, what its bed is made of, its name, its rank and its sources. The template makes the line for the far levels, the ribbon and the cut bed for the near ones, the link from its water to the specimen, a look for speed, and the outside that the parent holds.
@@ -482,7 +488,7 @@ The brain ends in one plan for each picture. The chip side carries the plan out 
 - The mark that a parent holds of a child carries the address of the child's first page.
 - Three more indexes are pages under the same root: the index of time (happenings by date and rank), the list of names, and the map of where the zoom has something to show.
 
-A page is one file in milestone 1, named by the hash of what it holds. Packs and reading by byte range are decided after the hosting test, before milestone 2, behind the loader's one interface.
+A page is one file in milestone 1, named by the SHA-256 of what it holds. Packs and reading by byte range are decided after the hosting test, before milestone 2, behind the loader's one interface.
 
 ### One engine worker
 

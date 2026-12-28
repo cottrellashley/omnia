@@ -1,0 +1,5 @@
+# A window with half a pixel, no pictures, and a beat that has come round
+across: 1280.5 # says: "across" is 1280.5. Give a whole number of pixels, at least 1.
+down: 720
+quality: { across: 1280, down: 0, pictures: 0 } # says: "down" is 0. Give a whole number of pixels, at least 1. # says: "pictures" is 0. Give a whole number of pictures a second, at least 1.
+beat: 1 # says: "beat" is 1. Give a number from 0 up to 1, and less than 1.

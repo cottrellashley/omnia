@@ -1,0 +1,171 @@
+import type { Id } from '../names.ts';
+import type { Path } from '../reading.ts';
+import type { Terms } from '../release.ts';
+import { compareDates } from '../time/dates.ts';
+import type { Life } from '../time/life.ts';
+import { keepsWithin } from './lives.ts';
+import { type Faults, type Held, type Records, thingsById, viewsIn } from './records.ts';
+
+/** Whose ground it is that something lies on, and when that ground is there. */
+export function groundsIn(records: Records) {
+  const byId = thingsById(records);
+  const balls = new Map(
+    records.parts.flatMap(({ value }) => (value.kind === 'body' ? [[value.of, value] as const] : [])),
+  );
+  /** Whether a thing lies on the ground of another. One without a place of its own lies where its parent does. */
+  function isOnGround(id: Id): boolean {
+    const { place, parent } = byId.get(id) ?? {};
+    return place ? 'ground' in place : parent !== undefined && isOnGround(parent);
+  }
+  /** The body whose ground is meant where something lies on a thing: its own, or that of the body under it. */
+  function under(id: Id): Id | undefined {
+    const { place, parent } = byId.get(id) ?? {};
+    if (balls.has(id) && !isOnGround(id)) return id;
+    const isInSpace = place !== undefined && !('ground' in place);
+    return isInSpace || parent === undefined ? undefined : under(parent);
+  }
+  /** From the first phase of a body on, for as long as its ball is there. */
+  function lifeOfGround(body: Id): Life | undefined {
+    const ball = balls.get(body);
+    const life = ball?.life ?? byId.get(body)?.life;
+    const start = ball?.phases[0]?.date;
+    return life && start && compareDates(life.start.date, start.date) < 0 ? { ...life, start } : life;
+  }
+  return { isOnGround, under, lifeOfGround };
+}
+
+/** Something on the ground of a thing, with the way to its place in the recipe and the way to its life. */
+interface OnGround {
+  readonly held: Held<unknown>;
+  readonly on: Id;
+  readonly place: Path;
+  readonly life: Life;
+  readonly lasts: Path;
+}
+
+function* allOnGround(records: Records): Generator<OnGround> {
+  const { things, happenings, parts } = records;
+  for (const held of things) {
+    const { place, parent, life } = held.value;
+    if (!parent || !place || !('ground' in place)) continue;
+    yield { held, on: parent, place: ['place', 'ground'], life, lasts: ['life'] };
+  }
+  for (const held of happenings) {
+    const { where, life } = held.value;
+    if (where === 'everywhere' || !where.ground) continue;
+    yield { held, on: where.thing, place: ['where', 'ground'], life, lasts: ['life'] };
+  }
+  for (const held of [...things, ...happenings]) {
+    for (const [at, { on, life, within }] of held.value.effects.entries()) {
+      if (within === 'everywhere' || 'ring' in within) continue;
+      yield { held, on, place: ['effects', at, 'within'], life, lasts: ['effects', at, 'life'] };
+    }
+  }
+  const scenes = scenesIn(records);
+  for (const held of parts) {
+    const scene = scenes.get(held.value.of);
+    if (!scene) continue;
+    const [on, life] = [scene.on, held.value.life ?? scene.life];
+    if (held.value.kind === 'map on a globe') yield { held, on, place: ['of'], life, lasts: ['life'] };
+    if (held.value.kind !== 'lines') continue;
+    for (const [at, line] of held.value.lines.entries()) {
+      if ('points' in line) yield { held, on, place: ['lines', at, 'points'], life, lasts: ['life'] };
+    }
+  }
+}
+
+/** On which thing the parts of a thing or of a happening are drawn, and when. */
+function scenesIn({ things, happenings }: Records) {
+  // What took place everywhere took place in the root of the tree.
+  const root = things.find(({ value }) => value.parent === undefined)?.value.id ?? '';
+  return new Map<Id, { readonly on: Id; readonly life: Life }>([
+    ...things.map(({ value: { id, life } }) => [id, { on: id, life }] as const),
+    ...happenings.map(({ value: { id, life, where } }) => {
+      return [id, { on: where === 'everywhere' ? root : where.thing, life }] as const;
+    }),
+  ]);
+}
+
+/** What is on the ground finds one there. */
+export function* onGround(records: Records): Faults {
+  const { under } = groundsIn(records);
+  for (const { held, on, place } of allOnGround(records)) {
+    if (under(on) !== undefined) continue;
+    const said = `"${on}" has no ground. Name a thing that has a part of the kind "body", or give it one.`;
+    yield held.wrong(place, said);
+  }
+}
+
+/** What is on the ground is there only while that ground is. */
+export function* withGround(records: Records, terms: Terms): Faults {
+  const { under, lifeOfGround } = groundsIn(records);
+  for (const { held, on, life, lasts } of allOnGround(records)) {
+    const body = under(on);
+    if (body) yield* keepsWithin(lifeOfGround(body), 'the ground under it', held, lasts, life, terms);
+  }
+}
+
+/** What lies on the ground turns with it, and so does all that is in it. */
+export function* turnsWithGround(records: Records): Faults {
+  const { isOnGround } = groundsIn(records);
+  for (const held of records.things) {
+    const { id, place, parent = '', frame } = held.value;
+    if (isOnGround(id) && (frame.lean || frame.turn)) {
+      yield held.wrong(['frame'], 'This lies on the ground, and turns with it. Leave its "frame" out.');
+    }
+    if (place && !('ground' in place) && isOnGround(parent)) {
+      const said = `"${parent}" lies on the ground, and so does all that is in it. Give a place on the "ground".`;
+      yield held.wrong(['place'], said);
+    }
+  }
+}
+
+/** A map goes round the globe of the thing that it shows, and is not laid on the ground of another. */
+export function* roundGlobes(records: Records): Faults {
+  const { under } = groundsIn(records);
+  const scenes = scenesIn(records);
+  for (const held of records.parts) {
+    const { kind, of } = held.value;
+    const globe = kind === 'map on a globe' ? under(scenes.get(of)?.on ?? of) : undefined;
+    if (globe === undefined || globe === of) continue;
+    yield held.wrong(['of'], `"${of}" has no globe of its own. Put this map on "${globe}".`);
+  }
+}
+
+/** A plate that is named is on a map of the body that is meant. */
+export function* onPlates(records: Records): Faults {
+  const { under } = groundsIn(records);
+  const plates = new Set(
+    records.parts.flatMap(({ value }) => {
+      return value.kind === 'map on a globe' ? value.plates.map(({ name }) => `${name} of ${value.of}`) : [];
+    }),
+  );
+  function* onPlate(held: Held<unknown>, path: Path, on: Id, plate: string | undefined): Faults {
+    const body = under(on);
+    if (plate === undefined || body === undefined || plates.has(`${plate} of ${body}`)) return;
+    const said = `No map of "${body}" has a plate "${plate}". Correct the name, or describe it on a map.`;
+    yield held.wrong(path, said);
+  }
+  for (const held of records.things) {
+    const { place, parent = '' } = held.value;
+    if (place && 'ground' in place) yield* onPlate(held, ['place', 'plate'], parent, place.plate);
+  }
+  for (const { held, path, view } of viewsIn(records)) {
+    yield* onPlate(held, [...path, 'pin', 'rides', 'plate'], view.chosen, view.pin.rides?.plate);
+  }
+}
+
+/** The line of an orbit follows a thing that has one. */
+export function* onOrbits(records: Records): Faults {
+  const byId = thingsById(records);
+  for (const held of records.parts) {
+    if (held.value.kind !== 'lines') continue;
+    for (const [at, line] of held.value.lines.entries()) {
+      if (!('track' in line)) continue;
+      const place = byId.get(line.track)?.place;
+      if (place && 'orbit' in place) continue;
+      const said = `"${line.track}" goes round nothing. Give it a "place" with an "orbit", or leave this line out.`;
+      yield held.wrong(['lines', at, 'track'], said);
+    }
+  }
+}

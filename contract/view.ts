@@ -1,0 +1,162 @@
+import { type Id, id } from './names.ts';
+import { metres, type Pair, pair } from './places.ts';
+import { andThen, list, name, number, oneOf, optional, type Reader, record, say } from './reading.ts';
+import type { ExactDate } from './time/dates.ts';
+import { exactDate, exactSpan } from './time/exact.ts';
+import { type Pace, STILL } from './time/pace.ts';
+
+/**
+ * The whole state of where a person is. Links, photographs, saved plans, the stops of a story and the journeys of the
+ * rig all hold views. A picture follows from a view and a window, and from nothing else.
+ */
+export interface View {
+  /** The release that the view was made in. */
+  readonly release: string;
+  /** The one thing that the view is about. */
+  readonly chosen: Id;
+  readonly pin: Pin;
+  readonly angles: Angles;
+  /** The length of the short side of the picture in metres, measured across the line of sight at the pin. */
+  readonly width: number;
+  readonly date: ExactDate;
+  /** How much of the block's time passes in one second of watching. */
+  readonly pace: Pace;
+  /** The layers that are shown beside those that always are, by name. */
+  readonly layers: readonly string[];
+  readonly marks: readonly Mark[];
+}
+
+/** What stays in the middle of the zoom as the date moves. */
+export interface Pin {
+  /** The middle of the chosen thing, or a place on its ground: the one that the ground pair of the angles names. */
+  readonly follows: 'body' | 'place';
+  /** For a place, the plate that carries it. Without one, the place keeps its longitude and latitude. */
+  readonly rides?: Ride;
+  /** Which substance on the line of sight the pin lands on. Without one, the first that hides what is behind it. */
+  readonly substance?: string;
+}
+
+export interface Ride {
+  readonly plate: string;
+  /** The date on which the place lay at the ground pair. */
+  readonly on: ExactDate;
+}
+
+/**
+ * What the two angles are measured against. The stars hold still for space, the ground of a body for its surface, and
+ * the sample for a sample of matter.
+ */
+export type Frame = 'stars' | 'ground' | 'sample';
+
+/**
+ * One pair of angles for each frame on the path. The pair of the frame in front steers the picture, and the others are
+ * kept for the way back.
+ *
+ * A pair is the side that the middle is seen from. The eye looks from that longitude and latitude straight at the
+ * middle, and the top of the picture lies the way that latitude grows along that longitude. So the ground pair is the
+ * place under the middle of the picture, and it stays that place where the fixed tilt tips the eye over.
+ *
+ * Both are measured along the axes of the chosen thing, or of the body that it lies on: the stars' pair along those that
+ * keep still, and the ground pair along those that turn. Where the pin rides a plate, the eye goes with it.
+ *
+ * While the chosen thing is only a mark in the picture of what lies round it, the top of the picture follows that
+ * instead. Decision note D-0017 says why.
+ */
+export interface Angles {
+  readonly stars: Pair;
+  readonly ground?: Pair;
+  readonly sample?: Pair;
+}
+
+/** A thing that is marked, in a style that the site has named. */
+export interface Mark {
+  readonly thing: Id;
+  readonly style: string;
+}
+
+/** How a view is written where it stands. A recipe gives its dates in words, and a link in whole numbers. */
+interface Writing {
+  readonly release: Reader<string>;
+  readonly date: Reader<ExactDate>;
+  readonly pace: Reader<Pace>;
+}
+
+export function viewIn({ release, date, pace }: Writing): Reader<View> {
+  const fields = record<View>({
+    release,
+    chosen: id,
+    pin: optional(pinIn(date), { follows: 'body' }),
+    angles: record<Angles>({ stars: pair, ground: optional(pair), sample: optional(pair) }),
+    width: metres,
+    date,
+    pace,
+    layers: optional(list(name, 0), []),
+    marks: optional(list(record<Mark>({ thing: id, style: name }), 0), []),
+  });
+  return andThen(fields, (view, given) => {
+    if (view.pin.follows === 'body' || view.angles.ground) return view;
+    return say(
+      given,
+      'The pin follows a place, and nothing says which. Give the "ground" pair of the "angles".',
+    );
+  });
+}
+
+function pinIn(date: Reader<ExactDate>): Reader<Pin> {
+  const fields = record<Omit<Pin, 'follows'> & { follows: Pin['follows'] | 'matter' }>({
+    follows: oneOf('body', 'place', 'matter'),
+    rides: optional(record<Ride>({ plate: name, on: date })),
+    substance: optional(name),
+  });
+  return andThen(fields, ({ follows, ...pin }, given) => {
+    if (follows === 'matter')
+      return say(given, 'A pin cannot follow a piece of matter yet. Follow a body or a place.');
+    if (follows === 'body' && pin.rides)
+      return say(given, 'Only a place rides a plate. Let the pin follow a place.');
+    return { follows, ...pin };
+  });
+}
+
+/** Reads a view that is given exactly, as in a link, a saved plan or the list of photographs. */
+export const view = viewIn({
+  release: name,
+  date: exactDate,
+  pace: optional(exactSpan, STILL),
+});
+
+/** What a view is drawn into. */
+export interface Window {
+  /** The size of the picture on the screen, in pixels. */
+  readonly across: number;
+  readonly down: number;
+  readonly quality: Quality;
+  /** How far the beat has gone, from 0 up to 1. Samples and gentle loops move on the beat, and not on the date. */
+  readonly beat: number;
+}
+
+/** What the engine can hold at this moment on this machine. */
+export interface Quality {
+  /** The size in pixels at which colour and light are worked. */
+  readonly across: number;
+  readonly down: number;
+  /** How many pictures are shown in a second. */
+  readonly pictures: number;
+}
+
+const pixels = number(
+  'a whole number of pixels, at least 1',
+  (count) => Number.isSafeInteger(count) && count > 0,
+);
+
+export const pictureWindow = record<Window>({
+  across: pixels,
+  down: pixels,
+  quality: record<Quality>({
+    across: pixels,
+    down: pixels,
+    pictures: number('a whole number of pictures a second, at least 1', (count) => {
+      return Number.isSafeInteger(count) && count > 0;
+    }),
+  }),
+  beat: number('a number from 0 up to 1, and less than 1', (phase) => phase >= 0 && phase < 1),
+});

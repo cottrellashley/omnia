@@ -1,4 +1,4 @@
-import type { Checked } from './checked.ts';
+import type { Checked } from '../checked.ts';
 import type { ExactDate, Span, Stretch } from './dates.ts';
 import { gregorian } from './gregorian.ts';
 

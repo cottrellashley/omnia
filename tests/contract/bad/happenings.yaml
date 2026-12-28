@@ -1,0 +1,36 @@
+# A happening with no time
+happening: block:bad/x # says: Give this happening either a "moment" or a "life" with a "start" and an "end".
+names: [{ name: X, language: en }]
+where: everywhere
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A happening with two times
+happening: block:bad/x # says: Give this happening either a "moment" or a "life" with a "start" and an "end".
+names: [{ name: X, language: en }]
+moment: 1200
+life: { start: 1200, end: 1201 }
+where: everywhere
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A happening that begins one thing, and does not say so in a list
+happening: block:bad/x
+names: [{ name: X, language: en }]
+moment: 1200
+where: everywhere
+rank: 1
+begins: block:good/ball # says: "begins" is "block:good/ball". Give a list.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A happening nowhere, with a clock that ticks in a decimal
+happening: block:bad/x
+names: [{ name: X, language: en }]
+moment: 1200
+where: nowhere # says: "where" is "nowhere". Give the word everywhere, or a record that says where.
+rank: 1
+clock: { name: x, tick: 0.001 } # says: The length of a tick is 0.001. Give seconds as a fraction, as in 1, 1/1000 or 1/10^43.
+evidence: [{ source: block:good/source, sure: made up }]

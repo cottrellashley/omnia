@@ -1,0 +1,114 @@
+import { type Descent, descent } from './descent.ts';
+import { type Source, source } from './evidence.ts';
+import { misfits } from './fit/fit.ts';
+import type { FaultInFile, Held, Records } from './fit/records.ts';
+import { type Happening, happening } from './happenings.ts';
+import { type Journey, journey } from './journeys.ts';
+import { type Part, part } from './parts.ts';
+import { inList, type Reader, read } from './reading.ts';
+import { type Recipe, readRecipes } from './recipes.ts';
+import { type Release, release, terms } from './release.ts';
+import { type Thing, thing } from './things.ts';
+
+/** Everything that the recipes of one release describe. */
+export interface World {
+  readonly release: Release;
+  readonly sources: readonly Source[];
+  readonly things: readonly Thing[];
+  readonly happenings: readonly Happening[];
+  readonly parts: readonly Part[];
+  readonly descents: readonly Descent[];
+  readonly journeys: readonly Journey[];
+}
+
+/** A file of recipes: where it lies, and what it holds. */
+export interface RecipeFile {
+  readonly path: string;
+  readonly text: string;
+}
+
+/** What a recipe can describe. Its first field says which of these it is. */
+const SORTS = ['release', 'source', 'thing', 'happening', 'part', 'descent', 'journey'] as const;
+
+export type WorldReading =
+  | { readonly world: World; readonly faults?: undefined }
+  | { readonly world?: undefined; readonly faults: readonly FaultInFile[] };
+
+/** Reads the recipes of a world, and answers with the world, or with what is wrong, file by file and line by line. */
+export function readWorld(files: readonly RecipeFile[]): WorldReading {
+  const { world, faults } = worldIn(files);
+  if (world) return { world };
+  const paths = files.map(({ path }) => path);
+  return {
+    faults: faults.toSorted((a, b) => paths.indexOf(a.path) - paths.indexOf(b.path) || a.line - b.line),
+  };
+}
+
+function worldIn(files: readonly RecipeFile[]): WorldReading {
+  const faults: FaultInFile[] = [];
+  const recipes = files.flatMap(({ path, text }) => {
+    const found = readRecipes(text);
+    faults.push(...found.faults.map((fault) => ({ path, ...fault })));
+    return found.recipes.map((recipe) => heldIn(path, recipe));
+  });
+  const bySort = new Map<string, Held<undefined>[]>(SORTS.map((sort) => [sort, []]));
+  for (const recipe of recipes) {
+    const ofSort = bySort.get(Object.keys(recipe.given ?? {})[0] ?? '');
+    if (ofSort) ofSort.push(recipe);
+    else faults.push(recipe.wrong([], `A recipe begins with what it describes: ${inList(SORTS, 'or')}.`));
+  }
+
+  /** Reads every recipe of one sort, and keeps what is wrong. */
+  function all<Value>(sort: (typeof SORTS)[number], reader: Reader<Value>): Held<Value>[] {
+    return (bySort.get(sort) ?? []).flatMap((recipe) => {
+      const { value, faults: found } = read(reader, recipe.given);
+      if (found === undefined) return [{ ...recipe, value }];
+      faults.push(...found.map(({ path, said }) => recipe.wrong(path, said)));
+      return [];
+    });
+  }
+
+  const [first, second] = bySort.get('release') ?? [];
+  if (!first) {
+    const said = 'No recipe here describes the release. One begins with "release", and gives its name.';
+    return { faults: [...faults, { path: files[0]?.path ?? '', line: 1, said }] };
+  }
+  if (second) {
+    const { path, line } = first.wrong([], '');
+    const said = `There is a release already, in ${path}:${line}. All the recipes of a world are for one release.`;
+    return { faults: [...faults, second.wrong([], said)] };
+  }
+  // Nothing else can be read before the calendar and the present of the release are known.
+  const [settled] = all('release', terms);
+  if (!settled) return { faults };
+  const [released] = all('release', release(settled.value));
+  const records = {
+    sources: all('source', source),
+    things: all('thing', thing(settled.value)),
+    happenings: all('happening', happening(settled.value)),
+    parts: all('part', part(settled.value)),
+    descents: all('descent', descent(settled.value)),
+    journeys: all('journey', journey(settled.value)),
+  };
+  if (!released || faults.length > 0) return { faults };
+  const wrong = misfits({ release: released, ...records }, settled.value);
+  return wrong.length > 0 ? { faults: wrong } : { world: worldOf({ release: released, ...records }) };
+}
+
+function heldIn(path: string, { given, lineOf }: Recipe): Held<undefined> {
+  return { value: undefined, given, wrong: (way, said) => ({ path, line: lineOf(way), said }) };
+}
+
+function worldOf({ release, ...records }: Records): World {
+  const values = <Value>(held: readonly Held<Value>[]) => held.map(({ value }) => value);
+  const happenings = values(records.happenings);
+  return {
+    release: { ...release.value, clocks: happenings.flatMap(({ clock }) => clock ?? []) },
+    sources: values(records.sources),
+    things: values(records.things),
+    happenings,
+    parts: values(records.parts),
+    descents: values(records.descents),
+    journeys: values(records.journeys),
+  };
+}

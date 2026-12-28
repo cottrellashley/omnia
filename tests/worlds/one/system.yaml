@@ -1,0 +1,162 @@
+# One sun, two planets, a moon, and the body whose fall made the moon.
+
+thing: block:one/sun
+names:
+  - { name: The sun, language: en }
+life: { start: -4567000000 }
+parent: block:one/system
+frame:
+  lean: { by: 7.25, toward: 160 }
+  turn: { period: 25.38 days, zero: 2000-01-01 12:00 }
+rank: 92
+evidence: [{ source: block:one/made-up, sure: made up }]
+
+---
+part: body
+of: block:one/sun
+phases:
+  - radius: 1.1e9
+    look: young star
+    material: plasma
+    light: { watts: 6.0e26, kelvin: 4400 }
+  - date: -4530000000
+    radius: 6.957e8
+    look: star
+    material: plasma
+    light: { watts: 3.8e26, kelvin: 5800 }
+fast look: glow
+evidence: [{ source: block:one/made-up, sure: made up }]
+
+---
+thing: block:one/home
+names:
+  - { name: Home, language: en }
+  - { name: Domus, language: la, start: -500, end: 1500 }
+life: { start: { year: -4540000000, doubt: 20000000 } }
+parent: block:one/system
+place:
+  orbit: { radius: 1.496e11, period: 365.25636 days, zero: 2000-09-22 17:28 }
+frame:
+  lean: { by: 23.4, toward: 90 }
+  turn: { period: 23.9345 hours, zero: 2000-01-01 17:19 }
+material: rock
+rank: 100
+evidence: [{ source: block:one/made-up, sure: made up }]
+
+---
+thing: block:one/moon
+names:
+  - { name: The moon, language: en }
+life: { start: { from: -4520000000, to: -4500000000, best: "-4510000000-03-10 06:00" } }
+parent: block:one/home
+place:
+  orbit:
+    radius: 3.844e8
+    period: 27.321661 days
+    zero: 2000-01-06 18:14
+    lean: { by: 28.6, toward: 90 }
+frame:
+  lean: { by: 28.6, toward: 90 }
+  turn: { period: 27.321661 days, zero: 2000-01-20 04:40 }
+rank: 85
+evidence: [{ source: block:one/made-up, sure: made up }]
+
+---
+part: body
+of: block:one/moon
+phases:
+  - { radius: 1.70e6, look: molten, material: rock }
+  - { date: -4400000000, radius: 1.7374e6, look: bare rock, material: rock }
+evidence: [{ source: block:one/made-up, sure: made up }]
+
+---
+thing: block:one/striker
+names:
+  - { name: The striker, language: en }
+life:
+  start: { year: -4540000000, doubt: 20000000 }
+  end: { from: -4520000000, to: -4500000000, best: "-4510000000-03-10 06:00" }
+parent: block:one/system
+place:
+  orbit: { radius: 1.52e11, period: 374.1 days, zero: "-4510000000-01-01" }
+becomes: block:one/moon
+rank: 60
+evidence: [{ source: block:one/made-up, sure: made up }]
+
+---
+part: body
+of: block:one/striker
+phases:
+  - { radius: 3.4e6, look: molten, material: rock }
+evidence: [{ source: block:one/made-up, sure: made up }]
+
+---
+happening: block:one/collision
+names:
+  - { name: The collision, language: en }
+life:
+  start: { from: -4520000000, to: -4500000000, best: "-4510000000-03-09 06:00" }
+  end: { from: -4520000000, to: -4500000000, best: "-4510000000-03-10 18:00" }
+where: { thing: block:one/home }
+rank: 90
+clock: { name: after the collision, tick: 1/1000 }
+begins: [block:one/moon]
+ends: [block:one/striker]
+effects:
+  - effect: cover
+    on: block:one/home
+    life:
+      start: { from: -4520000000, to: -4500000000, best: "-4510000000-03-09 06:00" }
+      end: -4480000000
+    within: everywhere
+evidence: [{ source: block:one/made-up, sure: made up }]
+
+---
+descent: block:one/moon
+from:
+  - { thing: block:one/striker, share: 0.8 }
+  - { thing: block:one/home, share: 0.2 }
+evidence: [{ source: block:one/made-up, sure: made up }]
+
+---
+thing: block:one/giant
+names:
+  - { name: The giant, language: en }
+life: { start: { year: -4565000000, doubt: 1000000 } }
+parent: block:one/system
+place:
+  orbit:
+    radius: 7.785e11
+    period: 11.862 years
+    zero: 1999-05-20
+    lean: { by: 1.3, toward: 10 }
+frame:
+  lean: { by: 3.1, toward: -120 }
+  turn: { period: 9.925 hours, zero: 2000-01-01 }
+rank: 70
+evidence: [{ source: block:one/made-up, sure: made up }]
+
+---
+part: body
+of: block:one/giant
+phases:
+  - { radius: 6.9911e7, look: banded gas, material: gas }
+evidence: [{ source: block:one/made-up, sure: made up }]
+
+---
+part: lines
+name: orbits
+of: block:one/system
+lines:
+  - { track: block:one/home, look: orbit }
+  - { track: block:one/striker, look: orbit }
+  - { track: block:one/giant, look: orbit }
+evidence: [{ source: block:one/made-up, sure: made up }]
+
+---
+part: lines
+name: orbits
+of: block:one/home
+lines:
+  - { track: block:one/moon, look: orbit }
+evidence: [{ source: block:one/made-up, sure: made up }]
