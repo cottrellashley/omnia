@@ -579,7 +579,7 @@ The Spotlight is the first thing built this way. A reading page, a guide, sound,
 | Passed | A happening that the date has just run over, or is about to reach | The index of time |
 | Settled | The picture is complete for this view, or is still coarse, and why | The loader and the clock |
 
-There is one notice for each picture that differs from the one before, and it holds the view, how settled it is and which actions it is the first to show. Every action is answered once: it is done, or it is refused with the reason ([D-0053](decisions/0053-one-door.md)).
+There is one notice for each picture that differs from the one before, and it holds the view, how settled it is and which actions it is the first to show. Every action is answered once: it is done, or it is refused with the reason ([D-0053](decisions/0053-one-door.md)). Two more notices say how the chip does and how the line does. With them the page always says why there is no picture ([D-0056](decisions/0056-the-page-says-what-it-waits-for.md)).
 
 Four rules keep the telling safe.
 

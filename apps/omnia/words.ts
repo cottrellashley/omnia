@@ -9,7 +9,7 @@ import {
 } from '../../contract/time/dates.ts';
 import { type Pace, STILL } from '../../contract/time/pace.ts';
 import type { Action } from '../../engine/act/actions.ts';
-import type { AboutChip, Settled, StateOfChosen } from '../../engine/act/notices.ts';
+import type { AboutChip, AboutLine, Settled, StateOfChosen } from '../../engine/act/notices.ts';
 import { unitsOf } from './paces.ts';
 
 /* What the engine tells, in the words of the page. */
@@ -108,6 +108,29 @@ export function chipInWords(about: AboutChip): string | undefined {
     case 'misused':
       return `The engine asked the graphics chip for something wrong. The mistake is in Omnia, and not in this machine. The browser says: ${sentence(about.why)}`;
   }
+}
+
+/** What has become of the line, where there is something to say of it. */
+export function lineInWords(about: AboutLine): string | undefined {
+  if (about.line === 'sound') return undefined;
+  return `Nothing comes over the line at the moment, so parts of the picture may be missing. What is here can still be moved about in, and the rest comes by itself once the line is back. If it stays like this, load the page again. What went wrong: ${sentence(about.why)}`;
+}
+
+/** What a picture takes that is here already. */
+export interface Here {
+  readonly chip: boolean;
+  /** The first page of the world. All others are asked for by what it says. */
+  readonly world: boolean;
+}
+
+/** What the page still waits for, once its first picture takes long to come. */
+export function waitInWords({ chip, world }: Here): string {
+  const missing = [
+    ...(chip ? [] : ['for the graphics chip of this machine']),
+    ...(world ? [] : ['for the first page of the world']),
+  ];
+  const what = missing.length > 0 ? missing.join(' and ') : 'for what the first picture shows';
+  return `This takes longer than it should. The page still waits ${what}. If it does not go on by itself, load the page again.`;
 }
 
 /** Some breaks end the engine, and after others it goes on. */
