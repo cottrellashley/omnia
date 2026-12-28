@@ -1,0 +1,53 @@
+import type { Sureness } from '../../contract/evidence.ts';
+import type { Id } from '../../contract/names.ts';
+import type { PageLink } from '../../contract/pages.ts';
+import type { Carrier } from '../../contract/places.ts';
+import type { Direction } from '../../contract/tiles.ts';
+import type { Life } from '../../contract/time/life.ts';
+import type { Block } from '../block.ts';
+import type { Made } from '../made.ts';
+
+/**
+ * Something that stands at one place on the ground, from its start to its end. Whoever knows a kind makes this out of
+ * its recipe: a house, a tree, a ship at anchor. From here on nobody asks what it is.
+ */
+export interface Standing {
+  /** The direction from the middle of the body to its place, along the axes of the body. */
+  readonly way: Direction;
+  /** The direction along the ground that it faces, along the same axes. What this has toward the sky does not count. */
+  readonly facing: Direction;
+  /** How high the ground lies under it, in metres above the ball of the body. */
+  readonly height: number;
+  readonly life: Life;
+  /** Its height or its width in metres, whichever is larger. */
+  readonly size: number;
+  readonly sure: Sureness;
+  /** Five bytes that only whoever draws it understands. */
+  readonly own: Uint8Array;
+  /** The page of the model that it is a copy of. Without one it has a shape of its own. */
+  readonly model?: PageLink;
+  readonly shape?: Shape;
+}
+
+/** The shape of one thing, in the form of whoever draws it, and how many faces are made out of it. */
+export interface Shape {
+  readonly bytes: Uint8Array;
+  readonly faces: number;
+}
+
+/** All that stands on one plate of a body, or on none of its plates. */
+export interface Carried {
+  readonly of: Id;
+  /** The radius of the body in metres. */
+  readonly radius: number;
+  readonly plate: Carrier;
+  readonly standing: readonly Standing[];
+  /** Puts the shapes of a page together, in the order in which their stays lie in the page. */
+  readonly join?: (shapes: readonly Uint8Array[]) => Uint8Array;
+}
+
+/** Gives what stands on the ground of a thing, by the plates that carry it, with the pieces of the recipes that say so. */
+export type Stands = (block: Block, of: Id) => readonly Made<Carried>[];
+
+/** No recipe can say yet what stands on the ground. */
+export const standsOn: Stands = () => [];

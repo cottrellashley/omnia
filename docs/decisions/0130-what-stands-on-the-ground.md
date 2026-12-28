@@ -9,7 +9,7 @@
 
 **One thing that stands at one place, from its start to its end, is a stay.** A house is one stay, and the house that is built in its place is another. A stay is a copy of a model, or it has a shape of its own, as a real building has. Both go through the same pages. What never changes, such as a rock, is a stay with a long life.
 
-**A page holds up to 512 stays.** The shapes in it take up to 64 KiB, and have up to 8,192 faces. It holds the exact date of every start and every end, and each stay names its two by their notches. So the chip compares small whole numbers, and is right to the nanosecond. A stay takes 32 bytes on the chip. Eight of them belong to whoever draws it.
+**A page holds up to 512 stays.** The shapes in it take up to 64 KiB, and have up to 8,192 faces. It holds the exact date of every start and every end, and each stay names its two by their notches. So the chip compares small whole numbers, and is right to the nanosecond. A stay takes 32 bytes on the chip: when it is there, where it stands and how high the ground lies there, which way it is turned, how large it is, how long it lasts and how sure it is. Five bytes belong to whoever draws it.
 
 **A page serves one tile and one stretch of dates, for stays of like size and like length of life.**
 
@@ -17,7 +17,7 @@
 - **By length of life.** Each band is eight times as long as the one before. The cook works a band out from the length in nanoseconds alone. Where all bands that are left fit in one page, they go into one.
 - **By date, and then by place.** Where a band has too many stays for a page, its stretch of dates is halved. That goes on until a stretch is half as long as the longest life that the band can hold. From there the tile is cut into quarters.
 
-A halving always falls on the same date and a quarter on the same line, whatever is in the block. So one house more changes only the pages that it lies in, and all the others keep their names.
+A halving always falls on the same date and a quarter on the same line, whatever is in the block. So one house more changes the pages that it lies in, and nearly all the others keep their names. Where it is the one too many for a page, that page is cut in two, and those for shorter lives in the same tile may be cut anew.
 
 **A page of the directory speaks of one tile and one piece of the dates.** It names every page of stays with anything in that tile, from the largest sizes down to those of its own level. So a picture needs the pages of one level and no others. A tile has such a page only where something of its level or a finer one stands in it, and each page says which of its quarters have one. Where there is none, the page of the tile over it holds. The outside of the body says between which levels there are any, and from when on each piece speaks. So the pages of all levels over a place are asked for at once, and any page of stays is two requests away. The directory names the models too, so they come along.
 

@@ -9,7 +9,7 @@ import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import { cutAt } from '../../engine/brain/cuts.ts';
 import { directoryOf, type Said } from '../../engine/brain/entries.ts';
-import { LINE, levelInTime } from '../../engine/brain/pace.ts';
+import { LINE, levelsInTime } from '../../engine/brain/pace.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import type { Grid, Shown, TiledLayer } from '../../engine/plan/plan.ts';
 import { inOne } from '../oracles/time.ts';
@@ -57,7 +57,7 @@ function tileOf(bytes: number, levels = 4): TileEntry[] {
 /** The level in time at a pace of so many days a second, at 60 pictures a second. */
 function levelAt(tiles: readonly (readonly TileEntry[])[], days: number, nanoseconds = 0): number {
   const date = { day: 33, nanoseconds: 5 };
-  return levelInTime(tiles, date, { days, nanoseconds }, 60, LINE);
+  return levelsInTime([tiles], date, { days, nanoseconds }, 60)[0] ?? 0;
 }
 
 test('the level in time is the finest whose keys last as long as a picture', () => {

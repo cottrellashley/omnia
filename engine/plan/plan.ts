@@ -143,6 +143,8 @@ export interface Ball {
   readonly from?: { readonly look: string; readonly gone: number };
   /** What it is made of. That changes in one step. */
   readonly material: string;
+  /** Which of its states that is in. Without this, it is in the first one of its record. */
+  readonly state?: string;
   /** The axes of its ground. */
   readonly axes: AxesSeen;
   /**
@@ -173,6 +175,7 @@ export interface LayerSeen {
   readonly plate?: string;
   readonly look: string;
   readonly material?: string;
+  readonly state?: string;
   /** The axes that its tiles are cut along: those of the ground, turned with the plate. */
   readonly axes: AxesSeen;
 }

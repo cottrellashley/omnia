@@ -176,3 +176,45 @@ part: body
 of: block:good/loose
 phases: [{ radius: 10, look: rock, material: rock, surface: not stable }]
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# What the balls here are made of. A block of the rock leads down to a grain, and to what is inside that.
+material: rock
+names: [{ name: Rock, language: en }]
+states: [{ state: solid, sample: block:good/block }, { state: molten }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+material: gas
+names: [{ name: Gas, language: en }]
+states: [{ state: thin }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Nobody had any before the year 1000, nor after 1700.
+material: bronze
+names: [{ name: Bronze, language: en }]
+life: { start: 1000, end: 1700 }
+states: [{ state: cast }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+specimen: block:good/block
+names: [{ name: A block, language: en }]
+reach: 0.01
+next: { specimen: block:good/grain, at: [0, 0, 0.004] }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+specimen: block:good/grain
+names: [{ name: A grain, language: en }]
+reach: 1e-3
+next: { specimen: block:good/idea }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+specimen: block:good/idea
+names: [{ name: An idea, language: en }]
+shows: diagram
+reach: 1e-9
+evidence: [{ source: block:good/source, sure: untested }]

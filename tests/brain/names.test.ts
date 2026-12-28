@@ -8,6 +8,7 @@ import { choose, zoomTo } from '../../engine/brain/moves.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import { goTo } from '../../engine/brain/time.ts';
 import type { Known } from '../../engine/plan/known.ts';
+import type { State } from '../../engine/plan/plan.ts';
 import { aboutAt } from '../oracles/about.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { blockOf, knownIn, nameFrom, wayTo } from './known.ts';
@@ -22,12 +23,25 @@ import { type Lots, lotsOf, WINDOW } from './views.ts';
 const NAMED = new Set([
   ...['id', 'chosen', 'thing', 'parent', 'becomes', 'about', 'into', 'of', 'on', 'lamp', 'ground'],
   ...['release', 'name', 'map', 'part', 'layer', 'layers', 'plate', 'carriers', 'rides'],
-  ...['look', 'fastLook', 'material', 'kelvin', 'style', 'marks'],
+  ...['look', 'fastLook', 'material', 'state', 'kelvin', 'style', 'marks'],
 ]);
+
+/** What a plan says of the chosen thing stands in a field called state too, and is no name. */
+const IS_THERE = new Set<string>([
+  'there',
+  'not there yet',
+  'gone',
+  'became another',
+  'not known yet',
+  'not in the release',
+] satisfies State[]);
 
 /** The same record with every name in it replaced by another. */
 function renamed<Record>(value: Record, field = ''): Record {
-  if (typeof value === 'string') return (NAMED.has(field) ? other(value) : value) as Record;
+  if (typeof value === 'string') {
+    const isName = NAMED.has(field) && !(field === 'state' && IS_THERE.has(value));
+    return (isName ? other(value) : value) as Record;
+  }
   if (Array.isArray(value)) return value.map((entry) => renamed(entry, field)) as Record;
   if (typeof value !== 'object' || value === null) return value;
   return Object.fromEntries(

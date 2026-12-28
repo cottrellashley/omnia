@@ -1,10 +1,12 @@
 import { type TileEntry, type TileKey, tilesByKey } from '../../contract/directory.ts';
 import { acrossGrid, distanceOf } from '../../contract/grids.ts';
+import type { LivesOutside, StaysPage } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Cut } from '../../contract/outside.ts';
 import { type Content, contentIn, unpacked } from '../../contract/page-file.ts';
 import { type PageLink, type PageName, tileOver } from '../../contract/pages.ts';
-import type { ExactDate } from '../../contract/time/dates.ts';
+import type { Tile } from '../../contract/tiles.ts';
+import { type ExactDate, isDuring } from '../../contract/time/dates.ts';
 import { notchAt, shareGone } from '../../contract/time/notches.ts';
 import type { Directory } from '../../cook/directory/reader.ts';
 import type { Shelf } from '../../cook/shelf.ts';
@@ -88,4 +90,23 @@ export async function gridsOf(
 
 export function placeIn(pixels: number, column: number, row: number): number {
   return row * acrossGrid(pixels) + column;
+}
+
+/**
+ * Finds the pages of stays that the directory names for a tile on a date. A page of the directory stands for the finest
+ * tile that has one, so where a tile has none, what stands of the tile over it holds for it.
+ */
+export async function staysNamed(
+  directory: Directory,
+  { of, plate, coarsest, finest, pieces }: LivesOutside & { readonly of: Id },
+  { face, level, x, y }: Tile,
+  date: ExactDate,
+): Promise<readonly StaysPage[]> {
+  const piece = notchAt(pieces, date);
+  for (let up = Math.max(0, level - finest); piece >= 0 && level - up >= coarsest; up += 1) {
+    const tile = { face, level: level - up, x: Math.floor(x / 2 ** up), y: Math.floor(y / 2 ** up) };
+    const { value } = await directory.read({ holds: 'lives', of, part: plate, tile, piece });
+    if (value) return value.flatMap(({ pages }) => pages.filter(({ dates }) => isDuring(date, dates)));
+  }
+  return [];
 }

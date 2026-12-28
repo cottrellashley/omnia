@@ -16,7 +16,7 @@ import { toNumber } from '../oracles/precise.ts';
 import { isPole, type Side, side, wayTo } from '../oracles/sides.ts';
 import { inOne } from '../oracles/time.ts';
 import { subtract } from '../oracles/vectors.ts';
-import { tinyWorld, WORLDS, worldIn } from '../worlds/worlds.ts';
+import { materialsOf, tinyWorld, WORLDS, worldIn } from '../worlds/worlds.ts';
 import { JUMP, pixelsApart } from './apart.ts';
 import { answered, blockOf, dateTo, knownIn, made, widthTo } from './known.ts';
 import { type Lots, lotsOf, WINDOW } from './views.ts';
@@ -291,6 +291,7 @@ evidence: [{ source: block:still/source, sure: made up }]
 `,
     ].join('---'),
   },
+  materialsOf('block:still/source', 'rock'),
 ]);
 
 describe('a ball that does not turn, whose ground comes and goes', () => {

@@ -4,6 +4,7 @@ import type { LayerOutside, MapOutside, Outside } from '../../contract/outside.t
 import type { MapKey, MapLayer, MapOnGlobe } from '../../contract/parts.ts';
 import type { Outline } from '../../contract/shapes.ts';
 import type { Thing } from '../../contract/things.ts';
+import { calendarOf } from '../../contract/time/calendar.ts';
 import type { World } from '../../contract/world.ts';
 import { blockOf } from '../../cook/block.ts';
 import { withKeys } from '../../cook/map/draw.ts';
@@ -15,7 +16,7 @@ import { shelfInMemory } from '../../cook/shelf.ts';
 import { gatherCrew } from '../../cook/work/crew.ts';
 import { rememberedBy } from '../../cook/work/record.ts';
 import { randomWholes } from '../random.ts';
-import { tinyWorld } from '../worlds/worlds.ts';
+import { filesOf, tinyWorld, worldIn } from '../worlds/worlds.ts';
 import { smallWorld } from './cooked.ts';
 import { randomOutline, randomPlace } from './shapes.ts';
 
@@ -74,8 +75,8 @@ test('an outside is all that its recipes say of how it looks from outside, and n
 });
 
 /** What a thing, a ball, a map or a layer says of itself, in its recipe or in an outside. */
-const thingIn = ({ id, names, life, parent, place, frame, material, becomes, rank }: Thing | Outside) => {
-  return [id, names, life, parent, place, frame, material, becomes, rank];
+const thingIn = ({ id, names, life, parent, place, frame, becomes, rank, ...rest }: Thing | Outside) => {
+  return [id, names, life, parent, place, frame, rest.material, rest.state, becomes, rank];
 };
 const partIn = ({ life, fastLook }: Pick<MapOnGlobe, 'life' | 'fastLook'>) => [life, fastLook];
 const mapIn = (map: MapOnGlobe | MapOutside) => [map.name, map.detail, map.plates, ...partIn(map)];
@@ -97,6 +98,48 @@ test.each(['one', 'two'] as const)('the outsides of world %s say what its recipe
       recipes.map(({ layers }) => layers.map(layerIn)),
     );
   }
+});
+
+test('a lake that freezes and thaws says from when on it is in which state', () => {
+  const keys = [
+    '{ shapes: [] }',
+    '{ date: 1200, state: frozen, shapes: [] }',
+    '{ date: 1300, state: frozen, shapes: [] }',
+    '{ date: 1400, shapes: [] }',
+  ];
+  const layer = (name: string, more: string) => {
+    return `  - { name: ${name}, look: sea, change: jumps, ${more}keys: [${keys.join(', ')}] }`;
+  };
+  const text = `
+part: map on a globe
+name: lakes
+of: block:one/moon
+detail: 5000
+layers:
+${layer('lake', 'material: water, ')}
+${layer('steam', 'material: water, state: liquid, ')}
+${layer('border', '').replaceAll('state: frozen, ', '')}
+evidence: [{ source: block:one/made-up, sure: made up }]
+`;
+  const world = worldIn([...filesOf('one'), { path: 'lakes.yaml', text }]);
+  const { value: gregorian } = calendarOf(world.release.calendar);
+  const [lakes] = outsideOf(blockOf(world), 'block:one/moon').maps;
+  const said = lakes?.layers.map(({ states }) => {
+    return states?.map(({ from, state }) => [from && gregorian?.inWords(from).slice(0, 4), state]);
+  });
+  expect(said).toEqual([
+    // A lake with no word of its state is in the first one, and says nothing.
+    [
+      ['1200', 'frozen'],
+      ['1400', undefined],
+    ],
+    [
+      [undefined, 'liquid'],
+      ['1200', 'frozen'],
+      ['1400', 'liquid'],
+    ],
+    undefined,
+  ]);
 });
 
 /** The small world with more globes, each with a map whose outlines jump so many times. */

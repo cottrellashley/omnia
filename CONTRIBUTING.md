@@ -14,7 +14,9 @@ npm ci
 npm run verify
 ```
 
-It runs every check and prints one line for each. A line that says `FAIL` is followed by what is wrong, where, and what to do. A change is ready when every line says `ok` on a clean copy, and GitHub runs the same command on every push and pull request.
+It runs every check and prints one line for each. A line that says `FAIL` is followed by what is wrong, where, and what to do. A change is ready when every line says `ok` on a clean copy.
+
+GitHub runs the same command on every pull request, and on `main`. There it is split into five shares, each on a machine of its own, so its answer comes after the longest of them. `npm run verify brain` runs one share alone, and `tools/verify/shares.ts` says what is in each.
 
 Nine more commands help on the way.
 
@@ -43,7 +45,7 @@ If no software chip starts, both checks fail and say so in one loud line, with t
 - The browser could not be fetched. The machine must reach `storage.googleapis.com`.
 - Chrome started and offered no chip. This has been seen to work on 64-bit Linux only. On another system, trust the run on GitHub.
 
-GitHub runs the same checks at every push, so its answer is there even when your machine cannot give one.
+GitHub draws the same pictures on every pull request, so its answer is there even when your machine cannot give one.
 
 ## The photographs
 

@@ -180,7 +180,7 @@ Six rules govern it.
 
 1. **Each kind has a look for speed, made by rule from what the cook knows.** A track becomes a ring, brighter where the thing dwells. A turning thing becomes its average about its axis. Many small changes become the summary of the level above. A recipe may give a look of its own instead, such as the long strokes of the Sun's cloud ([look.md](look.md), "In space"). The look for speed is a designed stand-in. It never shows light where none could be seen, and it is not promised to equal the true average (assumed: question 2).
 2. **What repeats is worked out and never sent.** Orbits, spins, days and seasons state their rhythm, or the cook works it out. The engine compares the rhythm with the pace.
-3. **What does not repeat is read at a level in time that the line can bring.** The cook keeps coarser levels in time as it keeps coarser tiles in space. The level read is the finest whose keys are no shorter than the time one picture covers, and which the line can bring at this pace. Between keys the chip blends.
+3. **What does not repeat is read at a level in time that the line can bring.** The cook keeps coarser levels in time as it keeps coarser tiles in space. The level read is the finest whose keys are no shorter than the time one picture covers, and which the line can bring at this pace. The layers of a picture share the whole line, and the lightest comes first ([D-0161](decisions/0161-the-layers-share-the-whole-line.md)). Between keys the chip blends.
 4. **False motion is faded before it can lie.** Motion keeps its strength up to 0.3 of the pictures shown each second, and is gone above 0.5. At 60 pictures a second that is 18 and 30 cycles.
 5. **Nothing flashes.** A change of brightness over more than a quarter of the picture is faded into its average from 2 cycles a second, and is gone by 3. For a person whose system asks for reduced motion, this holds at any size.
 6. **A drag is a pace, and a jump starts afresh.** While the date is dragged, the pace is the rate of the drag. A click on the line of time, an opened link and a stop of a story that is opened by itself are jumps, and a jump averages nothing. On a leg of a journey the date runs, at the pace that the leg gives it.
@@ -375,7 +375,7 @@ Under a town the tree forks by what a thing is. A living thing and a material ha
 
 Below these rungs everything shares the same ones: molecules, atoms, the nucleus, and then the labelled diagrams down to the Planck length. Gas and plasma have no grains, so they lead straight to those shared rungs.
 
-Two questions choose the specimen. What kind of thing is it, and what state is it in at this place and date: solid, liquid, gas or plasma, and for life, living or no longer alive. The states are names in recipes, and the engine holds no list of them. The same lake is water in one age and ice in another, and the thatch of a roof is plant tissue whose cells are empty walls.
+Two questions choose the specimen. What kind of thing is it, and what state is it in at this place and date: solid, liquid, gas or plasma, and for life, living or no longer alive. The states are names in recipes, and the engine holds no list of them. A recipe writes `state: frozen` beside `material: water`, and the record of the material names the first specimen of each state ([D-0110](decisions/0110-what-a-thing-is-made-of.md)). The same lake is water in one age and ice in another, and the thatch of a roof is plant tissue whose cells are empty walls.
 
 Each part of a prop, a body or a stretch of ground names what it is made of, and that name leads to its specimens. The recipe for an oak says wood and leaf, and the block holds the way down.
 
@@ -408,13 +408,15 @@ Kinds are not what an author thinks in. A river uses four of them: from far away
 
 ## Things, happenings and templates
 
-An author thinks in subjects: a river, a building, an impact. Three records and a layer of templates stand between an author and the ten kinds. Decision note [D-0005](decisions/0005-authors-layer.md) gives the reasons.
+An author thinks in subjects: a river, a building, an impact. Five records and a layer of templates stand between an author and the ten kinds. Decision note [D-0005](decisions/0005-authors-layer.md) gives the reasons.
 
 | Record | Holds |
 |---|---|
 | A thing | Its id, its names by date, its life, its place and the frame that carries it, its parent, what it came from and what it became, what it is made of, its sources, its rights, how sure each fact is, its rank |
 | A happening | Its id, a moment or a span, where it was (a thing, a place, or everywhere), its rank, its sources and rights, what shows it, what it changes, what it begins and what it ends |
 | A part | One of the ten kinds, with its data |
+| A material | Its name, its names by date, from when to when it is there, its states, and the first specimen under each state |
+| A specimen | Its id, its names, how far it reaches, whether it is a true picture or a labelled diagram, and which specimen lies where inside it |
 
 Decision note [D-0016](decisions/0016-how-a-recipe-is-written.md) says how a recipe writes each of them, and how a wrong one is refused. What would never show is refused as well ([D-0042](decisions/0042-what-counts-for-nothing-is-refused.md)).
 

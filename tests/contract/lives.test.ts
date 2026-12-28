@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   asColumns,
+  firstStepFrom,
   type LivesEntry,
   levelOfStay,
   livesEntry,
@@ -10,6 +11,7 @@ import {
   OWN_BYTES,
   STAY_BYTES,
   STEPS_ACROSS,
+  STEPS_HIGH,
   STEPS_KEPT,
   STEPS_ROUND,
   type Stay,
@@ -17,6 +19,7 @@ import {
   SURENESS,
   secondsBetween,
   staysIn,
+  stepOfSize,
 } from '../../contract/lives.ts';
 import { contentIn, layOut } from '../../contract/page-file.ts';
 import { hashOf, type StaysHeader } from '../../contract/pages.ts';
@@ -44,6 +47,7 @@ const headerOf = (dates: Notches, stays: readonly Stay[], shapes: number): Stays
   entries: stays.length,
   dates: dates.length,
   first: dates[0]?.day ?? 0,
+  base: -430,
   models: [HASH],
   shapes,
 });
@@ -67,11 +71,13 @@ function randomStays(many: number, dates: number): Stay[] {
       across: whole(0, STEPS_ACROSS - 1),
       up: whole(0, STEPS_ACROSS - 1),
       turn: whole(0, STEPS_ROUND - 1),
+      height: whole(0, STEPS_HIGH - 1),
+      size: whole(0, 255),
       ...(whole(0, 1) > 0 && { model: whole(0, NO_MODEL - 1) }),
       sure: SURENESS[whole(0, SURENESS.length - 1)] as Stay['sure'],
       own: Uint8Array.from({ length: OWN_BYTES }, () => whole(0, 255)),
     };
-  }).toSorted((a, b) => a.start - b.start);
+  });
 }
 
 /** What the table says of a stay, read as the chip reads it: four bytes at a time. */
@@ -85,11 +91,13 @@ function rowOf({ table }: Stays, row: number) {
     model: word(1) >>> 24,
     up: word(2) & 0xffffff,
     sure: word(2) >>> 24,
-    from: view.getFloat32(12, true),
-    to: view.getFloat32(16, true),
+    started: view.getFloat32(12, true),
+    lasts: view.getFloat32(16, true),
     turn: word(5) & 0xffff,
-    chance: word(5) >>> 16,
-    own: new Uint8Array(table.slice(row * STAY_BYTES + 24, (row + 1) * STAY_BYTES)),
+    size: (word(5) >>> 16) & 0xff,
+    chance: word(5) >>> 24,
+    height: word(6) & 0xffffff,
+    own: new Uint8Array(table.slice((row + 1) * STAY_BYTES - OWN_BYTES, (row + 1) * STAY_BYTES)),
   };
 }
 
@@ -119,9 +127,10 @@ describe('a page of stays', () => {
       expect(value.stays.dates).toEqual(dates);
       expect(value.stays.shapes).toEqual(shapes);
       for (const [row, stay] of stays.entries()) {
-        const { start, end = NEVER, across, up, turn, model = NO_MODEL, sure, own } = stay;
-        const { from, to, chance, ...read } = rowOf(value.stays, row);
-        expect(read).toEqual({ start, end, across, up, turn, model, sure: SURENESS.indexOf(sure), own });
+        const { start, end = NEVER, across, up, turn, height, size, model = NO_MODEL, sure, own } = stay;
+        const { started, lasts, chance, ...read } = rowOf(value.stays, row);
+        const said = { start, end, across, up, turn, height, size, model, sure: SURENESS.indexOf(sure), own };
+        expect(read).toEqual(said);
       }
     }
   });
@@ -142,23 +151,23 @@ describe('a page of stays', () => {
     }
   });
 
-  test('tells the chip how long ago a stay began, to one part in some millions', () => {
+  test('tells the chip when a stay began and how long it lasts, to one part in some millions', () => {
     const dates = randomDates(500, { day: 700_000, nanoseconds: 5 });
     const stays = randomStays(300, dates.length);
     const read = through(dates, stays);
     const middle = middleOf(dates);
     for (const [row, { start, end }] of stays.entries()) {
-      const { from, to } = rowOf(read, row);
-      const began = secondsBetween(middle, dates[start] as ExactDate);
-      expect(Math.abs(from - began)).toBeLessThanOrEqual(Math.abs(began) * 2 ** -24);
-      if (end === undefined) expect(to).toBeGreaterThan(1e30);
-      else expect(to).toBeGreaterThanOrEqual(from);
+      const { started, lasts } = rowOf(read, row);
+      const [from, to] = [dates[start] as ExactDate, end === undefined ? undefined : dates[end]];
+      expect(started).toBe(Math.fround(secondsBetween(middle, from)));
+      if (to) expect(lasts).toBe(Math.fround(secondsBetween(from, to)));
+      else expect(lasts).toBeGreaterThan(1e30);
     }
   });
 
-  test('gives a stay the same number by chance in every page that holds it, and two stays seldom the same', () => {
+  test('gives a stay the same number by chance in every page that holds it, and each number as often', () => {
     const [early, late] = [randomDates(300, { day: 1, nanoseconds: 0 }), { day: 900_000, nanoseconds: 0 }];
-    const stays = randomStays(300, early.length);
+    const stays = randomStays(512, early.length);
     const more = [...early, late];
     // The other page also holds what came before them all, so each notch has another number there.
     const shifted = [{ day: -9, nanoseconds: 3 }, ...more];
@@ -170,8 +179,11 @@ describe('a page of stays', () => {
     const [one, two] = [through(more, stays), through(shifted, other)];
     const numbers = stays.map((_, row) => rowOf(one, row).chance);
     expect(stays.map((_, row) => rowOf(two, row).chance)).toEqual(numbers);
-    // Of 300 numbers out of 65,536, about 0.7 pairs fall together by chance.
-    expect(new Set(numbers).size).toBeGreaterThan(290);
+    // Of 512 numbers, 64 fall into each eighth of them, and by chance some 8 more or fewer.
+    for (let eighth = 0; eighth < 8; eighth += 1) {
+      const inIt = numbers.filter((number) => Math.floor(number / 32) === eighth).length;
+      expect(Math.abs(inIt - 64)).toBeLessThan(32);
+    }
   });
 
   test('is refused in plain words where it was cut short', () => {
@@ -208,6 +220,19 @@ test('a stay is kept under the finest tiles that are 256 times as wide, or a lit
       if (level < FINEST) expect(side(level)).toBeLessThan(512 * size);
     }
   }
+});
+
+test('what is large enough by its step is large enough by its metres, and nothing misses it by more than a step', () => {
+  for (let round = 0; round < 2_000; round += 1) {
+    const [size, least] = [2 ** (whole(-150, 150) / 10), 2 ** (whole(-150, 150) / 10)];
+    const isShown = stepOfSize(size) >= firstStepFrom(least);
+    if (isShown) expect(size).toBeGreaterThanOrEqual(least);
+    else expect(size).toBeLessThan(least * 2 ** (1 / 8) * 1.000001);
+  }
+  expect([stepOfSize(1e-9), firstStepFrom(1e-9)]).toEqual([0, 0]);
+  expect(stepOfSize(1e9)).toBe(255);
+  // Nothing is so large, so nothing is shown.
+  expect(firstStepFrom(1e9)).toBe(256);
 });
 
 test('the same place gives the same number by chance, whichever tile the page lies under', () => {

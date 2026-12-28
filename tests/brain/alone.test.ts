@@ -146,7 +146,9 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     expectSameSpot(at, exact, words);
     const { phase, radius: large = 0 } = ballAt(world, thing, date) ?? {};
     expect(radius / (large / width), words).toBeCloseTo(1, 12);
-    if (ball) expect(ball, words).toMatchObject({ look: phase?.look, material: phase?.material });
+    if (!ball) return;
+    expect(ball, words).toMatchObject({ look: phase?.look, material: phase?.material });
+    expect(ball.state, words).toBe(phase?.state);
   }
 
   function expectSamePlace(seen: ThingSeen, again: ThingSeen | undefined, words: string): void {
