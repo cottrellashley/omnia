@@ -50,8 +50,8 @@ describe('a town in which clusters stand in for the houses', { timeout: 60_000 }
   function shownIn(look: Look, year: number) {
     const { stays } = staysRead(on.known(), viewOf(look, year), WINDOW, [ballFrom(on.ball, look)]);
     const shown = new Map<number, Shown>();
-    for (const { least, pages } of stays) {
-      for (const { page, reached, sunk } of pages) {
+    for (const { pages } of stays) {
+      for (const { page, reached, sunk, least } of pages) {
         for (const told of on.pages.get(page)?.told ?? []) {
           if (told.start <= reached && reached < told.end && told.size >= least) {
             shown.set(told.number, { ...told, sunk });

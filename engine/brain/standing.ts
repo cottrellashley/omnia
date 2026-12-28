@@ -6,7 +6,6 @@ import {
   levelOfStay,
   type StaysPage,
   sizeOfStep,
-  stepOfSize,
   sunkAt,
 } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
@@ -22,7 +21,7 @@ import { paceOf } from './flow.ts';
 import type { BallSeen } from './globe.ts';
 import { axesOfPlate } from './layers.ts';
 import { halvesOf } from './shares.ts';
-import { type Among, isTileSeen, type Sight, tilesUpTo } from './tiles.ts';
+import { type Among, beginsAt, isTileSeen, NEAREST, type Sight, tilesUpTo } from './tiles.ts';
 import { risenAt } from './widths.ts';
 
 /*
@@ -41,8 +40,15 @@ const COMES_OUT = pictures.standing.fromPixels / pictures.size.highPixels;
 /** Whatever is over in less than so many seconds of watching is not drawn by itself. */
 const TOO_SHORT = fastTime.tooShort.seconds;
 
-/** How many pages a picture may have. Where a place needs more, the smallest things are left out. */
+/**
+ * How many pages a picture may have. Where a place needs more, the smallest things are left out. Toward the edge of the
+ * picture something has to be up to twice as large as in its middle, as it has to be from twice as far away.
+ */
 const MOST_PAGES = line.stays.atMostPages;
+const TO_THE_EDGE = 2;
+
+/** Over the last part of the way to the edge of the picture, a page comes to count for nothing. */
+const AT_THE_EDGE = 1 / 20;
 
 /**
  * How many tiles of the directory a picture may ask about. One from above asks about a few. Near the edge of a large globe
@@ -169,9 +175,6 @@ function wideAt({ at, radius, perspective }: Sight, high: number): number {
   return Math.max(NEAREST, 1 - perspective * (at[2] + radius + high));
 }
 
-/** What is nearer to the eye than this counts as no nearer. The picture is that much of a width wide there. */
-const NEAREST = 1 / 1024;
-
 /** What is known of all that stands in one tile. */
 interface Said {
   /** The page that says it. While others are missing, it is the finest that is held, and names only what is larger. */
@@ -234,51 +237,93 @@ export function pagesOn(
     met.add(page.page);
     if (page.largest < least || (page.longest && Math.fround(inSeconds(page.longest)) < shortest))
       return false;
-    // What stands in for others is gone once they are out.
-    if (page.standsFor !== undefined && sunkAt(page.standsFor, seenFrom) === 1) return false;
-    return isInPicture(page, sight, metre, risen);
+    return isTileSeen(reachedBy(page, sight, metre, risen), page.tile);
   };
   return entries.flatMap(({ pages }) => pages.filter((page) => serves(page) && isWanted(page)));
 }
 
-/** Whether a picture may show any part of what stands in a page. It can reach into the picture from beside it. */
-function isInPicture(
-  { tile, heights, reach }: StaysPage,
-  sight: Sight,
-  metre: number,
-  risen: number,
-): boolean {
+/**
+ * How far the stays of a page have sunk into the ground, from 0 to 1, where whatever is `outFrom` large begins to come out.
+ * Only what stands in for others does so, and it is gone at 1.
+ */
+export function sunkFrom({ standsFor }: StaysPage, outFrom: number): number {
+  return standsFor === undefined ? 0 : sunkAt(standsFor, outFrom);
+}
+
+/**
+ * The sight that takes in every tile out of which something may be seen. What stands in a page can reach into the picture
+ * from beside it.
+ */
+function reachedBy({ heights, reach }: StaysPage, sight: Sight, metre: number, risen: number): Sight {
   const there = between(sight, heights, metre * risen);
   const leans = (reach * metre) / wideAt(sight, (heights[1] * risen + reach) * metre);
   const [aside, up] = there.halves;
-  return isTileSeen({ ...there, halves: [aside + leans, up + leans] }, tile);
+  return { ...there, halves: [aside + leans, up + leans] };
+}
+
+/** A page that a picture asks for. */
+export interface PageAsked extends StaysPage {
+  /** What is smaller than this in metres is not drawn out of it by itself. */
+  readonly seenFrom: number;
+  /** How far its stays have sunk into the ground, from 0 to 1, where they stand in for others that are out by now. */
+  readonly sunk: number;
 }
 
 /** What a picture asks for of what stands on one plate. */
 export interface Asked extends Standing {
   /** The pages that serve its date. */
-  readonly pages: readonly StaysPage[];
+  readonly pages: readonly PageAsked[];
 }
 
-/** What a picture asks for of all that stands on its balls. Where that is too much, it leaves out the smallest things. */
+/**
+ * What a picture asks for of all that stands on its balls. Where that is too much, it leaves out the smallest things.
+ *
+ * Nearly every page of one level holds something as large as that level takes. So if the size alone said what is left out,
+ * a whole level of houses would be there all at once as soon as it fits. Instead a page counts by the largest thing in it,
+ * and by how far out in the picture it begins. The first page that has no room then says how large something has to be to
+ * come out, here and at any other place. That changes evenly as the view moves, and nothing shows yet of a page that has
+ * only just found room.
+ */
 export function staysAsked(
   known: Known,
   view: View,
   window: Window,
   balls: readonly BallSeen[],
 ): readonly Asked[] {
-  const askedFrom = (standing: Standing): Asked => {
-    return { ...standing, pages: pagesOn(standing, ({ dates }) => isDuring(view.date, dates)) };
+  const all = standingOn(known, view, window, balls).map((standing) => {
+    return { standing, pages: pagesOn(standing, ({ dates }) => isDuring(view.date, dates)) };
+  });
+  // What has sunk still counts here. So nothing else gets its room at once, and jumps out of the ground there.
+  const isTooMuch = all.reduce((sum, { pages }) => sum + pages.length, 0) > MOST_PAGES;
+  if (!isTooMuch) return all.map(({ standing, pages }) => askedOf(standing, pages, 0));
+  const sizes = all.flatMap(({ standing, pages }) => {
+    return pages.map((page) => page.largest * countsFor(page, standing));
+  });
+  const [left = 0] = sizes.sort((a, b) => b - a).slice(MOST_PAGES);
+  return all.map(({ standing, pages }) => {
+    const hasRoom = (page: StaysPage) => page.largest * countsFor(page, standing) > left;
+    return askedOf(standing, pages.filter(hasRoom), left);
+  });
+}
+
+/** What is asked for on one plate, where something in the middle of the picture has to be larger than `left` to come out. */
+function askedOf(standing: Standing, pages: readonly StaysPage[], left: number): Asked {
+  // What stands in for others stays until those are out at the edge of the picture as well.
+  const outFrom = Math.max(standing.seenFrom, left * TO_THE_EDGE);
+  return {
+    ...standing,
+    seenFrom: Math.max(standing.seenFrom, left),
+    pages: pages.flatMap((page) => {
+      const sunk = sunkFrom(page, outFrom);
+      if (sunk === 1) return [];
+      const least = left === 0 ? 0 : left / countsFor(page, standing);
+      return [{ ...page, seenFrom: Math.max(standing.seenFrom, least), sunk }];
+    }),
   };
-  let asked = standingOn(known, view, window, balls).map(askedFrom);
-  for (;;) {
-    const [tooMany] = asked
-      .flatMap(({ pages }) => pages.map(({ largest }) => largest))
-      .sort((a, b) => b - a)
-      .slice(MOST_PAGES);
-    if (tooMany === undefined) return asked;
-    const least = sizeOfStep(stepOfSize(tooMany) + 1);
-    // Where small things come out later, what stands in for them has to stay for longer.
-    asked = asked.map((one) => askedFrom({ ...one, seenFrom: Math.max(one.seenFrom, least) }));
-  }
+}
+
+/** How much a page counts beside one that begins in the middle of the picture. */
+function countsFor(page: StaysPage, { sight, metre, risen }: Standing): number {
+  const out = Math.min(1, beginsAt(reachedBy(page, sight, metre, risen), page.tile));
+  return (1 - out * (1 - 1 / TO_THE_EDGE)) * Math.min(1, (1 - out) / AT_THE_EDGE);
 }

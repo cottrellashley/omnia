@@ -376,13 +376,6 @@ export interface StaysSeen {
    */
   readonly risen: number;
   /**
-   * How large something is as it begins to come out. At twice that it is out in full. So nothing is there all at once as
-   * the view comes nearer.
-   */
-  readonly comesOut: number;
-  /** The first step of size that is drawn, by `stepOfSize`. Whatever has it is at least so large. */
-  readonly least: number;
-  /**
    * How long something has to last to be drawn by itself, in seconds of the block. It is 0 while time stands still. When
    * time runs, whatever would come and go before anybody has seen it is summed up in the ground.
    */
@@ -400,6 +393,13 @@ export interface StaysPageSeen {
   readonly tile: Tile;
   /** How far the height that the page counts from lies from the middle of the ball. */
   readonly radius: number;
+  /**
+   * How large something is as it begins to come out. At twice that it is out in full. So nothing is there all at once as
+   * the view comes nearer. Where a place needs more pages than a picture may have, this grows from the middle outward.
+   */
+  readonly comesOut: number;
+  /** The first step of size that is drawn, by `stepOfSize`. Whatever has it is at least so large. */
+  readonly least: number;
   /** The last notch of the page that the date has reached, or -1. */
   readonly reached: number;
   /** The date in seconds from the middle of the notches. It tells how far something is built, never whether it is there. */

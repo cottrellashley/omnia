@@ -149,14 +149,17 @@ function riding(going: Going | undefined, moves: Moves): Going | undefined {
 }
 
 /** A view as it opens in the release, or what is wrong with it. Nothing, while the way to its thing is not here yet. */
-function opened(view: View, { release, wayTo }: Known): Reading<Going> | undefined {
+function opened(view: View, { release, wayTo, moves }: Known): Reading<Going> | undefined {
   const reading = openedIn(view, release);
   if (reading.faults) return reading;
   const way = wayTo(view.chosen);
   const wayToKept = view.kept ? wayTo(view.kept.thing) : [];
   if (!way || !wayToKept) return undefined;
   const faults = faultsOnWay(view, way, wayToKept);
-  return faults.length > 0 ? { faults } : { value: { view: reading.value } };
+  if (faults.length > 0) return { faults };
+  // It is no wider than the ruler goes on its date.
+  const value = moves.widened(reading.value, view.date);
+  return value && { value };
 }
 
 /**
@@ -196,7 +199,8 @@ function after(
   if (!next) return undefined;
   // The run counts its pictures from here on.
   const { run: _, ...still } = here;
-  return { value: movedTo(still, next) };
+  const value = movedTo(still, next, moves);
+  return value && { value };
 
   function moved(from: Going, view: View | undefined): Reading<Going> | undefined {
     return view && { value: altered(from, view, moves) };

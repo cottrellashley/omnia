@@ -14,6 +14,7 @@ import { drawnAt, type Extent, throughBall } from './perspective.ts';
 import { standOf } from './stand.ts';
 import { isOnGround, subjectAt, type Way } from './tree.ts';
 import { lengthOf, lookingFrom, minus, type Vector } from './vectors.ts';
+import { widestOn } from './whole.ts';
 
 /* What the things in a picture are called, and where a page can write that. */
 
@@ -78,7 +79,7 @@ export function calledIn(known: Known, plan: Plan, { picked }: Pick<View, 'picke
  */
 export function calledAround(known: Known, view: View): readonly CalledAround[] {
   const { chosen, date } = view;
-  const { smallest, largest } = known.release.ruler;
+  const [{ smallest }, largest] = [known.release.ruler, widestOn(known, chosen, date)];
   const way = subjectAt(known, chosen, date)?.way ?? [];
   const others = placesUnder(known, view).filter((under) => !way.some(({ id }) => id === under.at(-1)?.id));
   const all = [...way.map((_, depth) => way.slice(0, depth + 1)), ...others].flatMap((way) => {

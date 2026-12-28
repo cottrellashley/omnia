@@ -91,13 +91,90 @@ interface Levels {
 }
 
 /** Whether a picture shows any part of one tile. */
-export function isTileSeen(sight: Sight, { face, level, x, y }: Tile): boolean {
+export function isTileSeen(sight: Sight, tile: Tile): boolean {
+  // Close to the ground a tile is all but flat, and then how far out it begins settles nearly every case far sooner.
+  const bends = bendsBy(sight, tile);
+  if (bends < LITTLE && isInFront(sight, tile)) {
+    const out = beginsAt(sight, tile);
+    if (Math.abs(out - 1) > bends) return out < 1;
+  }
+  const { face, level, x, y } = tile;
   const { cuts, corners } = sight.cutOut ?? cutOutOf(sight);
   const side = sideOfCube(sight.axes, face, corners);
   const at = (line: number) => lineAt(line / 2 ** level);
   const lines = { left: at(x), right: at(x + 1), bottom: at(y), top: at(y + 1) };
   return cutsThrough(side, cuts, lines, cornersIn(side, lines), level) !== undefined;
 }
+
+/** A tile that bends by less than this counts as flat, in shares of the way from the middle of the picture to its edge. */
+const LITTLE = 0.1;
+
+/** No part of a tile lies further than this from the flat piece between its corners, in the same shares. */
+function bendsBy({ radius, halves }: Sight, { level }: Tile): number {
+  const angle = Math.PI / 2 / 2 ** level;
+  // The middle of an arc lies an eighth of its angle squared over the line between its ends. A tile has two such ways, and
+  // the picture may be up to twice as sharp where the ground is nearer to the eye.
+  return (radius * angle * angle) / Math.min(...halves);
+}
+
+/** Whether a small tile lies well before the horizon. */
+function isInFront({ axes, at, radius, perspective }: Sight, { face, level, x, y }: Tile): boolean {
+  const { middle, right, up } = sideOfCube(axes, face, []);
+  const [across, over] = [lineAt(x / 2 ** level), lineAt(y / 2 ** level)];
+  const { along, least } = horizonOf({ width: 1, perspective }, at, radius);
+  const toward = dot(along, middle) + across * dot(along, right) + over * dot(along, up);
+  return toward / Math.sqrt(1 + across * across + over * over) > least + WELL_BEFORE;
+}
+
+/** So far before the horizon, in radii, no part of a tile that counts as flat lies behind it. */
+const WELL_BEFORE = 0.2;
+
+/**
+ * How far out in a picture a tile begins: 0 where the middle of the picture lies on it, and 1 where an edge of the picture
+ * only just touches it. So a picture that many times as large would only just touch it too. It changes evenly as the view
+ * moves. The tile is taken as flat, as one is that is small beside its globe.
+ */
+export function beginsAt(sight: Sight, { face, level, x, y }: Tile): number {
+  const { at, radius, halves, perspective } = sight;
+  const { middle, right, up } = sideOfCube(sight.axes, face, []);
+  /** Where a corner lies, in shares of the way from the middle of the picture to its edge. */
+  const seen = (across: number, over: number): Shares => {
+    const away = radius / Math.sqrt(1 + across * across + over * over);
+    const along = (axis: 0 | 1 | 2) =>
+      at[axis] + away * (middle[axis] + across * right[axis] + over * up[axis]);
+    const wide = Math.max(NEAREST, 1 - perspective * along(2));
+    return [along(0) / (wide * halves[0]), along(1) / (wide * halves[1])];
+  };
+  const line = (end: number) => lineAt(end / 2 ** level);
+  const [left, far, bottom, top] = [line(x), line(x + 1), line(y), line(y + 1)];
+  const [one, two, three, four] = [seen(left, bottom), seen(far, bottom), seen(far, top), seen(left, top)];
+  const turns = [turnOf(one, two), turnOf(two, three), turnOf(three, four), turnOf(four, one)];
+  if (turns.every((turn) => turn >= 0) || turns.every((turn) => turn <= 0)) return 0;
+  return Math.min(leastOn(one, two), leastOn(two, three), leastOn(three, four), leastOn(four, one));
+}
+
+/** A place in the picture, in shares of the way from its middle to its edge: to the right, and up. */
+type Shares = readonly [aside: number, up: number];
+
+/** To which side the middle of the picture lies of the line from one place to another. */
+function turnOf([a, b]: Shares, [c, d]: Shares): number {
+  return a * d - b * c;
+}
+
+/** How far out the innermost place lies on the line between two others. */
+function leastOn([a, b]: Shares, [c, d]: Shares): number {
+  const [aside, over] = [c - a, d - b];
+  const at = (gone: number) => Math.max(Math.abs(a + gone * aside), Math.abs(b + gone * over));
+  // That is one of its ends, or where the line is as far aside as it is up or down.
+  const even = (side: 1 | -1) => {
+    const goes = aside - side * over;
+    return goes === 0 ? Number.POSITIVE_INFINITY : at(Math.min(1, Math.max(0, (side * b - a) / goes)));
+  };
+  return Math.min(at(0), at(1), even(1), even(-1));
+}
+
+/** What is nearer to the eye than this counts as no nearer. The picture is that much of a width wide there. */
+export const NEAREST = 1 / 1024;
 
 function lookedFor(
   sight: Sight,

@@ -11,7 +11,7 @@ import { calledAround, calledIn } from '../brain/called.ts';
 import { flightAtPace, flightTo, flownOn } from '../brain/flight.ts';
 import { lineOfTime, paceOf } from '../brain/flow.ts';
 import { turnBy } from '../brain/hand.ts';
-import { choose, stepIn, zoomTo } from '../brain/moves.ts';
+import { choose, stepIn, widened, zoomTo } from '../brain/moves.ts';
 import { planOf } from '../brain/plan.ts';
 import { pagesOfPlates, plateUnder } from '../brain/plate.ts';
 import { runToRest } from '../brain/stopping.ts';
@@ -141,6 +141,11 @@ export function wire({
       return next;
     },
     stopping: (view, speed, aSecond) => runToRest(known(), view, speed, aSecond),
+    widened(view, from, inFull) {
+      const next = widened(known(), view, from, inFull);
+      if (!next) wishForThing(view.chosen);
+      return next;
+    },
     riding(view, taken) {
       const { of, view: then } = taken;
       const [body, place] = [known().outside(of), then.angles.ground];
@@ -249,9 +254,11 @@ export function wire({
       }
       onStays?.({
         view,
-        shown: plan.stays.flatMap(({ of, least, comesOut, pages, metre }) =>
-          pages.map(({ page, reached, radius }) => ({ of, page, reached, radius, least, comesOut, metre })),
-        ),
+        shown: plan.stays.flatMap(({ of, pages, metre }) => {
+          return pages.map(({ page, reached, radius, least, comesOut }) => {
+            return { of, page, reached, radius, least, comesOut, metre };
+          });
+        }),
       });
       if (!plan.eye || (screen && !on)) return 'not here yet';
       const isWhole = on?.isWhole !== false && !(on && isLacking);

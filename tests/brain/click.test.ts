@@ -9,6 +9,7 @@ import { isSettled, type Plan, type Spot, type ThingSeen } from '../../engine/pl
 import { aboutAt } from '../oracles/about.ts';
 import { shownInFront } from '../oracles/front.ts';
 import { bodyUnder, placeOnGround } from '../oracles/ground.ts';
+import { widestOn } from '../oracles/growth.ts';
 import { clicked } from '../oracles/moves.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { blockOf, heldBy, knownIn, wayTo, widthTo, withAll } from './known.ts';
@@ -51,7 +52,6 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
   const world = worldOf();
   const block = blockOf(world);
   const { name: release, ruler } = world.release;
-  const { smallest, largest } = ruler;
   /** All of it, held at once. */
   const all = knownIn(block);
 
@@ -79,7 +79,7 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
         const extent = extentOf(before);
         if (wayToGo(clicked(world, view, id), extent) > 1e7) break;
         // Where a picture is on its way beyond an end of the ruler, a click tells it from that end.
-        if (extent.width < smallest || extent.width > largest) break;
+        if (extent.width < ruler.smallest || extent.width > widestOn(world, id, view.date)) break;
         const after = planOf(known, next, WINDOW);
         const words = `${id} in ${JSON.stringify(view)} to ${JSON.stringify(next)}`;
         // After a click, all places are counted from what it chose, however far away that is. What the two things lie in

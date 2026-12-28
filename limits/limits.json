@@ -330,8 +330,8 @@
     },
     "stays": {
       "limit": "Pages with what stands on the ground, for one picture",
-      "proposed": "192 or fewer. Where a place needs more, the smallest things are left out",
-      "howItIsMeasured": "The brain lets no more in (D-0131)",
+      "proposed": "192 or fewer. Where a place needs more, the smallest things are left out, and sooner toward the edge of the picture",
+      "howItIsMeasured": "The brain lets no more in (D-0131, D-0191)",
       "atMostPages": 192
     }
   },
@@ -703,6 +703,12 @@
       "degreesOverRings": 20,
       "percentOfPicture": 80,
       "degreesOverLevel": 30
+    },
+    "whole": {
+      "limit": "The end of the ruler on a date",
+      "proposed": "Where the whole is as large in the picture as at the end of the whole ruler. Over the first 7th of the doublings by which the whole grows, the end stands still. A view within 8 times of the end goes along with it",
+      "standsForPartOf": 7,
+      "goesAlongWithin": 8
     },
     "changeOfPace": {
       "limit": "A change of pace",

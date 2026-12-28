@@ -14,8 +14,9 @@ import type { Held, Moves, Parts } from '../../../engine/run/parts.ts';
 import { blockOf, knownIn } from '../../brain/known.ts';
 import { aboutAt } from '../../oracles/about.ts';
 import { paceIn } from '../../oracles/flow.ts';
+import { ownWidth, wideWith } from '../../oracles/growth.ts';
 import { draggedBy } from '../../oracles/hand.ts';
-import { clicked, dated, ran, zoomed } from '../../oracles/moves.ts';
+import { clicked, dated, grownTo, ran, zoomed } from '../../oracles/moves.ts';
 import { wayTo } from '../../worlds/way.ts';
 
 /** How long the parts wait, each in turns of the loop, and what a picture comes to. */
@@ -56,6 +57,11 @@ export function movesIn(world: World): Moves {
       return { view: { ...dated(world, view, date), pace } };
     },
     stopping: (view, speed, aSecond) => runToRest(known(), view, speed, aSecond),
+    widened(view, from, inFull = ownWidth(world, view.chosen, view.width, from)) {
+      const width = wideWith(world, view.chosen, inFull, view.date);
+      const isAsWide = Math.abs(width / view.width - 1) < 1e-12;
+      return { view: isAsWide ? view : grownTo(world, view, width), inFull };
+    },
     riding: () => undefined,
     steppedIn: (view, width) => stepIn(known(), view, width),
     flightTo: (view, goal, run) => flightTo(known(), view, goal, run),

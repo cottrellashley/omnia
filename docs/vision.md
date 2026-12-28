@@ -129,7 +129,7 @@ These are the owner's own examples (R55). They hold the lower half to more than 
 These twelve rules hold from the whole universe down to the last diagram. Whoever builds a scale keeps all of them.
 
 1. **There are four controls, and no others.** The wheel zooms. A drag turns what is at the centre by two angles, or slides the ground. A click picks a thing. The line of time moves the date. All four work alike everywhere ([design](design.md#how-a-person-moves)).
-2. **The width and the date never pull on each other.** Moving the date changes neither the width nor what is chosen. Zooming changes no date.
+2. **The width and the date do not pull on each other.** Moving the date never changes what is chosen, and zooming changes no date. Only the widest picture follows the date: it is as wide as the universe was then, so a view of all of it grows along ([D-0192](decisions/0192-the-ruler-ends-where-the-whole-does.md)).
 3. **Everything sits in one tree, and the tree grows.** The universe holds galaxies, a galaxy holds stars, a star holds planets, a planet holds towns, and a town holds buildings. All of them are made of materials, which hold crystals, molecules and atoms. A thing is in the tree from its birth to its end, so at the Bang there is only the whole. A new thing can go between any two others (R45), such as an arm between a galaxy and its stars, and only the recipes of those two have to be touched ([D-0028](decisions/0028-a-thing-between-two-others.md)).
 4. **Each thing has a scale and a flow of time of its own** (R41). It counts places from its own middle, so the numbers stay exact at any size. It may say how fast time is best watched there.
 5. **The same place at the same date gives the same picture,** whether a person came there from a later date, from an earlier one or by a link (R47).
@@ -310,7 +310,7 @@ Above a globe almost nothing goes over the line. The recipe of a galaxy weighs a
 | A person sees | Sheets and threads of galaxies round great empty places, turning in depth. At the widest it is one ball, seen from outside. Beyond its edge the ruler shows a labelled diagram with a ring for each age, and never just black |
 | They can | Turn it, go toward any part of it, pick a galaxy that has a recipe, and run time from the Bang to now |
 | It looks like | Points and small discs of light, each leaning its own way, in the colours of their stars |
-| Time | The whole grows. A galaxy keeps its share of the way from the middle, so it rides outward by itself ([D-0143](decisions/0143-how-a-thing-grows.md)). Early on the whole is smaller than the ruler, and the ruler stays as long as it is |
+| Time | The whole grows. A galaxy keeps its share of the way from the middle, so it rides outward by itself ([D-0143](decisions/0143-how-a-thing-grows.md)). On each date the ruler ends where the whole did then. So whoever looks at all of it sees it from its first spark to today ([D-0192](decisions/0192-the-ruler-ends-where-the-whole-does.md)) |
 | Stored | One thing with its size by date. For the web a seed, a count, how far the empty places lie apart, and the brightest and the faintest galaxy. A few galaxies by name |
 | Made by rule | Where every other galaxy lies, its size, its colour and its lean |
 | Loaded | The page of that recipe, and no list of galaxies |

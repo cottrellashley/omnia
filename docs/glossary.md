@@ -70,7 +70,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A flight | A zoom and a turn that the engine does for a person, from one thing to another or to a width of the ruler |
 | The flow of time of a thing | A short list of dates with a pace at each, which counts until a person sets a pace |
 | The width | The length of the short side of the picture, in metres, measured in the middle of the picture. Over a ball that is on the side that faces the eye, and over a chosen thing on its ground at the height of that thing |
-| The ruler | The fixed range of widths, from the Planck length to the observable universe |
+| The ruler | The range of widths, from the Planck length to the observable universe. On each date it ends where that did then |
 | The tilt | How far the eye leans back over the ground: not at all from afar, and 45 degrees close in, where it stays |
 | The heading | The way on the ground that is up in the picture. Each piece of ground has one, and nobody turns it by hand. Far from any of them it is north |
 | A frame | What the two angles are measured against: the stars, the ground of a body, or a sample |

@@ -25,6 +25,8 @@ export interface Going {
   readonly flight?: UnderWay;
   /** A place that the pin took up as the date moved, until a page has said which plate carries it. */
   readonly place?: PlaceTakenUp;
+  /** How wide the view is on a date on which the whole is at its largest, while it is not as wide as that. */
+  readonly inFull?: number;
 }
 
 /** A flight, and how many seconds of it are over. */
@@ -78,11 +80,12 @@ export function afterTime(going: Going, { aSecond, passed, moves }: During): Goi
   const { view, run, ...rest } = going;
   if (isStill(view.pace) && !(run && isChanging(run))) return { ...rest, view };
   const now = timed();
-  const next = moves.ran(view, now);
+  const ran = moves.ran(view, now);
+  const next = ran && movedTo({ ...rest, view }, ran, moves);
   // While no page says what the view is about, it waits at its date, and the pictures go on to count.
   if (!next) return { ...going, run: now };
   const isOver = isStill(next.view.pace) && !(isStill(view.pace) && isChanging(now));
-  return { ...movedTo({ ...rest, view }, next), ...(!isOver && { run: now }) };
+  return { ...next, ...(!isOver && { run: now }) };
 
   function timed(): Run {
     if (!run) return { from: view.date, aSecond, pictures: 0 };
@@ -121,10 +124,23 @@ export function landed(going: Going, moves: Moves): Going {
   return altered(rest, chosen === view.chosen ? view : (moves.chosen(view, chosen) ?? view), moves);
 }
 
-/** The same once its date has moved. On the way the pin may have taken up a place. */
-export function movedTo({ place, ...going }: Going, next: Moved): Going {
+/**
+ * The same once its date has moved. On the way the pin may have taken up a place. Where the whole is of another size then,
+ * the view may be of another width, and what is still to go of a zoom counts from that. Nothing, while a page is not here
+ * that this needs.
+ */
+export function movedTo({ inFull, ...going }: Going, next: Moved, moves: Moves): Going | undefined {
+  const { place, glide, ...rest } = going;
   const taken = placeAfter(place, going.view, next);
-  return { ...going, view: next.view, ...(taken && { place: taken }) };
+  const wide = moves.widened(next.view, going.view.date, inFull);
+  return (
+    wide && {
+      ...rest,
+      ...wide,
+      ...(taken && { place: taken }),
+      ...(glide && { glide: countedAnew(glide, going.view.width, wide.view.width) }),
+    }
+  );
 }
 
 /**
@@ -132,12 +148,17 @@ export function movedTo({ place, ...going }: Going, next: Moved): Going {
  * narrower as before. Which flow of time counts goes by what is chosen and by the width, so a run by the flow goes on from
  * here by another one.
  */
-export function altered({ view: before, run, glide, ...rest }: Going, view: View, moves: Moves): Going {
-  const isSame = view.width === before.width && view.chosen === before.chosen;
-  const isOther = run && isByFlow(view.pace) && !isSame;
+export function altered(
+  { view: before, run, glide, inFull, ...rest }: Going,
+  view: View,
+  moves: Moves,
+): Going {
+  const isAsWide = view.width === before.width;
+  const isOther = run && isByFlow(view.pace) && !(isAsWide && view.chosen === before.chosen);
   return {
     ...rest,
     view,
+    ...(isAsWide && inFull !== undefined && { inFull }),
     ...(run && { run: isOther ? countedFrom(run, view.date, moves.paceOf(view)) : run }),
     ...(glide && { glide: countedAnew(glide, before.width, view.width) }),
   };
