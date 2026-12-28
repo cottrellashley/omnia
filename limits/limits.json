@@ -642,6 +642,12 @@
       "fromMetres": 12000,
       "toMetres": 6000
     },
+    "coverShows": {
+      "limit": "Where what covers that ground takes the place of the picture from above",
+      "proposed": "On the way in, between a width of 8,000 and of 4,000 m",
+      "fromMetres": 8000,
+      "toMetres": 4000
+    },
     "groundLevel": {
       "limit": "The sharpness of ground on a sharper screen",
       "proposed": "The level of the tiles counts for a picture no more than 720 pixels high",

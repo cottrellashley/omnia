@@ -16,7 +16,8 @@ import limits from '../../limits/limits.json' with { type: 'json' };
  * give the reasons for the numbers.
  */
 
-const { groundJoin, wayIn, inFront, flattens, groundRises, leftOver: leaves, arrival } = limits.pictures;
+const { groundJoin, wayIn, inFront, flattens, leftOver: leaves, arrival } = limits.pictures;
+const { groundRises, coverShows } = limits.pictures;
 
 /**
  * The ground of a body comes in front where the view is less than so many of its radii wide. What lies in a thing comes
@@ -181,12 +182,28 @@ export function flatWith(perspective: number): number {
 }
 
 /**
- * How far the ground close by has risen out of the picture from above, where a view is so many metres wide: its streets,
- * its hills and all that is built there. It goes by metres and not by radii, because a house is as large on every body.
+ * How far the ground close by has risen out of the picture from above, where a view is so many metres wide: its hills and
+ * all that is built there. It goes by metres and not by radii, because a house is as large on every body.
  */
 export function risenAt(width: number): number {
   return softly(goneFrom(groundRises.fromMetres, groundRises.toMetres, width));
 }
+
+/**
+ * How much what covers that ground counts over the look of its ball: its streets, its parks and its colours. It comes in
+ * later than the hills and the houses do. A picture from above tells every small house by its colour, and a street map is
+ * bare without them. So the one stays until the other has its houses. Decision note D-0208 gives the reasons.
+ */
+export function coveredAt(width: number): number {
+  const shows = softly(goneFrom(coverShows.fromMetres, coverShows.toMetres, width));
+  return Math.max(shows, Math.min(TELLS, risenAt(width)));
+}
+
+/**
+ * The cover says where there is land, so a little of it counts from the start. The pictures that hold it have 255 steps.
+ * So this is 8 of those, which nobody sees, and they still tell a pixel that is covered from one that is not.
+ */
+const TELLS = 1 / 32;
 
 /**
  * How much it still counts that a picture is told at another place than its own middle. The flatter it has become since

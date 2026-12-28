@@ -14,18 +14,18 @@ struct PieceOfGround {
   // The middle of its ball, counted from the middle of the picture.
   ball: vec3f,
   rim_ends: f32,
-  // How far it has risen out of the picture from above, from 0 to 1.
-  risen: f32,
+  // How much its cover counts over the look of the ball, from 0 to 1.
+  covered: f32,
 }
 
-// While the ground rises out of the picture from above, its cover counts only as far as it has, and along its rim less and
-// less of it is left. The place is told in widths from the middle of the picture.
+// On the way in the cover of a ground counts more and more over the look of its ball, and along its rim less and less of it
+// is left. The place is told in widths from the middle of the picture.
 fn kept_at(place: vec2f) -> f32 {
   var most = 0.0;
   for (var next = 0u; next < rims.many; next += 1) {
     let one = rims.each[next];
     let on = on_level_ground(place, one.ball);
-    most = max(most, one.risen * left_at(on, Rim(one.middle, one.rim_begins, one.rim_ends)));
+    most = max(most, one.covered * left_at(on, Rim(one.middle, one.rim_begins, one.rim_ends)));
   }
   return most;
 }

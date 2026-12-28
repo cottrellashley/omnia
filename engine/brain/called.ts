@@ -7,13 +7,10 @@ import type { View } from '../../contract/view.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
 import { type Plan, SIGN, type ThingSeen } from '../plan/plan.ts';
-import { sizeAt } from './fixed.ts';
 import { widthOfArrival } from './flight.ts';
-import { placeOnGround, sideAt } from './over.ts';
 import { drawnAt, type Extent, throughBall } from './perspective.ts';
-import { standOf } from './stand.ts';
-import { isOnGround, subjectAt, type Way } from './tree.ts';
-import { lengthOf, lookingFrom, minus, type Vector } from './vectors.ts';
+import { placesAhead } from './places.ts';
+import { isOnGround, subjectAt } from './tree.ts';
 import { widestOn } from './whole.ts';
 
 /* What the things in a picture are called, and where a page can write that. */
@@ -32,6 +29,7 @@ export interface CalledAround {
   readonly thing: Id;
   readonly name: string;
   readonly width: number;
+  readonly isElsewhere?: true;
 }
 
 const { atMost } = limits.pictures.names;
@@ -74,21 +72,27 @@ export function calledIn(known: Known, plan: Plan, { picked }: Pick<View, 'picke
 
 /**
  * What lies round the middle of a picture, from the root of the tree down: the way to the thing that the view is about, and
- * whatever on the ground in front has that middle in it, the largest first. All of it as far as it is there at the date.
- * Each has the name that it has then, and the width of the view that shows it as a flight does that has come to it.
+ * the places on the ground that a zoom in leads into, the largest first. All of it as far as it is there at the date. Each
+ * has the name that it has then, and the width of the view that shows it as a flight does that has come to it.
  */
 export function calledAround(known: Known, view: View): readonly CalledAround[] {
   const { chosen, date } = view;
   const [{ smallest }, largest] = [known.release.ruler, widestOn(known, chosen, date)];
   const way = subjectAt(known, chosen, date)?.way ?? [];
-  const others = placesUnder(known, view).filter((under) => !way.some(({ id }) => id === under.at(-1)?.id));
+  const { ways: places, isElsewhere } = placesAhead(known, view);
+  const others = places.filter((place) => !way.some(({ id }) => id === place.at(-1)?.id));
   const all = [...way.map((_, depth) => way.slice(0, depth + 1)), ...others].flatMap((way) => {
     const { id, names, life } = way.at(-1) as Outside;
     const name = nameOn(date, names ?? []);
     if (name === undefined || !isThere(date, life)) return [];
     const width = widthOfArrival(way, date);
     if (width === 0) return [];
-    const called = { thing: id, name, width: Math.min(largest, Math.max(smallest, width)) };
+    const called: CalledAround = {
+      thing: id,
+      name,
+      width: Math.min(largest, Math.max(smallest, width)),
+      ...(isElsewhere && others.includes(way) && { isElsewhere }),
+    };
     return [{ called, isOnGround: isOnGround(way) }];
   });
   const onGround = all.filter(({ isOnGround }) => isOnGround);
@@ -96,24 +100,6 @@ export function calledAround(known: Known, view: View): readonly CalledAround[] 
     ...all.filter(({ isOnGround }) => !isOnGround),
     ...onGround.sort((one, other) => other.called.width - one.called.width),
   ].map(({ called }) => called);
-}
-
-/** The ways to all that lies right on the ground in front, says how large it is, and has the middle of the picture in it. */
-function placesUnder(known: Known, view: View): readonly Way[] {
-  const stand = standOf(known, view);
-  if (!stand?.ground) return [];
-  const { body, ball, axes, depth } = stand.ground;
-  // Among the stars that is the place which faces the eye.
-  const facing: Vector = [axes[0][2], axes[1][2], axes[2][2]];
-  const under = stand.frame === 'ground' ? lookingFrom(stand.from)[2] : facing;
-  const inside = body.inside === undefined ? [] : known.children(body.inside);
-  return (inside ?? []).flatMap(({ outside }) => {
-    const way = [...stand.subject.way.slice(0, depth + 1), outside];
-    const [place, size] = [placeOnGround(way), sizeAt(outside, view.date)];
-    if (!place || size === 0) return [];
-    const [, , out] = lookingFrom(sideAt(place, body, view.date));
-    return ball.radius * lengthOf(minus(out, under)) < size ? [way] : [];
-  });
 }
 
 /** What something is called on a date. Where no name of it holds then, it goes by the first that it has. */

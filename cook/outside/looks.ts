@@ -7,13 +7,14 @@ import type { Calendar } from '../../contract/time/calendar.ts';
 import { addSpan, compareDates, type ExactDate, type Stretch } from '../../contract/time/dates.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { type FaceRings, makeDrawer, seenFrom } from '../globe/grid.ts';
-import { ringsOnTheWay } from '../globe/growth.ts';
+import { type OnTheWay, ringsOnTheWay } from '../globe/growth.ts';
 import { squareOf } from '../globe/square.ts';
 import { cutsOf, type Shown } from '../map/cuts.ts';
 import type { MapWithKeys } from '../map/draw.ts';
 import { endOf, type Key, levelsInTime } from '../map/keys.ts';
 import { type MapToCut, plateOf, type Sheet } from '../map/sheets.ts';
 import { contentPage, type PageFile } from '../page.ts';
+import { hashOf } from '../pieces.ts';
 import { inKiB } from '../words.ts';
 
 /** The grids of a page of outsides, in order. One that is there already is not put there twice. */
@@ -82,7 +83,8 @@ const IN_MEMORY = 256 * 1024;
 /** Draws the coarse look of a map at all the keys that its sheets have at this size, and shares it out. */
 export function looksOf(map: MapWithKeys): LooksOfMap {
   const grids = emptyGrids();
-  const faces = map.sheets.flatMap((sheet, at) => facesOf(map, sheet, map.looks[at] ?? [], grids));
+  const shownBy = drawnOnce(grids);
+  const faces = map.sheets.flatMap((sheet, at) => facesOf(map, sheet, map.looks[at] ?? [], shownBy));
   const [weigh, weighAlone] = [weighing(grids.all, false), weighing(grids.all, true)];
   const inTime = (halved: number) => faces.map((levels) => levels[halved] ?? (levels.at(-1) as LookEntry));
 
@@ -104,13 +106,34 @@ export function looksOf(map: MapWithKeys): LooksOfMap {
   return { inside, earlier: { until: start, levels } };
 }
 
+type OnFace = Shown<{ readonly grid: number }>;
+
+/** Draws what a key shows on each face of the globe. What comes and goes many times over is drawn once. */
+function drawnOnce(grids: Grids): (shows: OnTheWay) => readonly OnFace[] {
+  const drawn = new Map<string, readonly OnFace[]>();
+  return (shows) => {
+    const word = hashOf(shows);
+    const known = drawn.get(word);
+    if (known) return known;
+    const rings = ringsOnTheWay(shows);
+    const faces = [...FACES.keys()].map((face) => shownOn(seenFrom(face, rings), grids));
+    drawn.set(word, faces);
+    return faces;
+  };
+}
+
 /** What a page says of each face of a sheet, by level in time. */
-function facesOf({ map, lasts }: MapToCut, sheet: Sheet, keys: readonly Key[], grids: Grids): LookEntry[][] {
-  const rings = keys.map(({ shows }) => ringsOnTheWay(shows));
+function facesOf(
+  { map, lasts }: MapToCut,
+  sheet: Sheet,
+  keys: readonly Key[],
+  shownBy: (shows: OnTheWay) => readonly OnFace[],
+): LookEntry[][] {
+  const drawn = keys.map(({ shows }) => shownBy(shows));
   const end = endOf(keys, lasts);
   const inTime = levelsInTime(keys, end);
   return [...FACES.keys()].map((face) => {
-    const shown = rings.map((ring) => shownOn(seenFrom(face, ring), grids));
+    const shown = drawn.map((faces) => faces[face] as OnFace);
     return inTime.map((kept) => ({
       map: map.name,
       layer: sheet.layer.name,
@@ -122,7 +145,7 @@ function facesOf({ map, lasts }: MapToCut, sheet: Sheet, keys: readonly Key[], g
   });
 }
 
-function shownOn(rings: FaceRings, grids: Grids): Shown<{ readonly grid: number }> {
+function shownOn(rings: FaceRings, grids: Grids): OnFace {
   const drawn = draw(WHOLE_FACE, rings);
   if (drawn === 'whole') return { whole: true };
   if (drawn === 'nothing') return { nothing: true };
