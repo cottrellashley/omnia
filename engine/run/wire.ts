@@ -155,7 +155,7 @@ export function wire({ release, link, fetchersFor, now, places }: Wiring): Wired
   };
 
   /** What is wanted now, first things first. */
-  function* wantedNow(): Generator<Wanted, void> {
+  function* wantedNow(): Generator<Wanted | 'pause', void> {
     if (!held.known) {
       yield { address: { release, holds: 'root' } };
       for (const of of thingsIn(link)) yield { address: { release, holds: 'thing', of } };
@@ -181,7 +181,7 @@ export function wire({ release, link, fetchersFor, now, places }: Wiring): Wired
       return loader.isComing(wanted);
     };
     for (const need of nextPages(held.known, shown.view, shown.window, { going, wait }, isComing)) {
-      yield wantedFor(need);
+      yield need === 'pause' ? need : wantedFor(need);
     }
   }
 }

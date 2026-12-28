@@ -3,7 +3,7 @@ import type { PageAddress, PageName } from '../../contract/pages.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
 import type { Centre, Chosen, Crossing, Eye, Need, Plan } from '../plan/plan.ts';
-import { type GlobesRead, globesRead } from './globe.ts';
+import { type BallSeen, type GlobesRead, globesRead } from './globe.ts';
 import { lightIn } from './light.ts';
 import { goneInto, type Here, middleOfSubject, type PageInside, roundOf } from './round.ts';
 import { fromMiddle, halvesOf, inShares } from './shares.ts';
@@ -13,21 +13,63 @@ import { lastOf, wayTo } from './tree.ts';
 import { type Along, waysThrough } from './ways.ts';
 import { GROUND_JOIN, leftSince, sizeOf } from './widths.ts';
 
+/** What lies in a picture, before it is said how any of it is drawn. */
+interface Scene {
+  readonly stand: Stand;
+  readonly ways: readonly [Along, ...Along[]];
+  readonly here: readonly Here[];
+  /** The pages with outsides that the picture asks for. */
+  readonly pages: readonly PageInside[];
+  /** On each of the ways, the narrowest thing that the view is close to. */
+  readonly closest: readonly (Here | undefined)[];
+  /** The balls whose maps are drawn from tiles, from the middle of the picture outward. */
+  readonly balls: readonly BallSeen[];
+}
+
+/** What lies in a picture, or nothing while it is not known where the chosen thing is. */
+function sceneOf(known: Known, view: View, window: Window): Scene | undefined {
+  const stand = standOf(known, view);
+  if (!stand) return undefined;
+  const ways = waysThrough(known, view, stand);
+  const { things: here, pages } = roundOf(known, ways, view);
+  const closest = ways.map((along) => closestOn(along, here, view.width));
+  return { stand, ways, here, pages, closest, balls: ballsCloseBy(here, stand, view, halvesOf(window)) };
+}
+
+/** What a picture has to be known by before anybody can say which tiles it shows. A plan says far more. */
+export interface Outlook {
+  readonly balls: readonly BallSeen[];
+  /** The pages that say what is there, as far as they are not held. */
+  readonly needs: readonly Need[];
+}
+
+export function outlookOf(known: Known, view: View, window: Window): Outlook {
+  const scene = sceneOf(known, view, window);
+  return { balls: scene?.balls ?? [], needs: needsOfThings(pagesOfThings(known, view), scene) };
+}
+
+/** The pages that say what is there and are not held, first things first. */
+function needsOfThings({ missing }: PagesOfThings, scene: Scene | undefined): readonly Need[] {
+  const { ways = [], pages = [], closest = [] } = scene ?? {};
+  return [
+    ...missing.map((directory) => ({ directory })),
+    ...ways.flatMap((along, at) => needsOn(along, pages, closest[at])),
+  ];
+}
+
 /**
  * Says what the chip is to draw for a view in a window, from what is held of the block. It asks nobody, waits for
  * nothing and remembers nothing, so the same view with the same pages gives the same plan.
  */
 export function planOf(known: Known, view: View, window: Window): Plan {
-  const stand = standOf(known, view);
-  if (!stand) return planOfNothing(known, view, window);
+  const scene = sceneOf(known, view, window);
+  if (!scene) return planOfNothing(known, view, window);
+  const { stand, here, pages, closest, balls } = scene;
   const { width, date } = view;
-  const ways = waysThrough(known, view, stand);
-  const { things: here, pages } = roundOf(known, ways, view);
   const halves = halvesOf(window);
-  const read = globesRead(known, view, window, ballsCloseBy(here, stand, view, halves));
+  const read = globesRead(known, view, window, balls);
   const things = thingsSeen(here, stand, view, halves, read);
   const drawnAsBall = new Set(things.flatMap(({ thing, ball }) => (ball ? [thing] : [])));
-  const closest = ways.map((along) => closestOn(along, here, width));
   const asked = pagesOfThings(known, view);
   return {
     release: view.release,
@@ -52,11 +94,7 @@ export function planOf(known: Known, view: View, window: Window): Plan {
         ]),
       ],
     },
-    needs: [
-      ...asked.missing.map((directory) => ({ directory })),
-      ...ways.flatMap((along, at) => needsOn(along, pages, closest[at])),
-      ...read.needs,
-    ],
+    needs: [...needsOfThings(asked, scene), ...read.needs],
   };
 }
 
@@ -64,7 +102,7 @@ export function planOf(known: Known, view: View, window: Window): Plan {
 function planOfNothing(known: Known, view: View, window: Window): Plan {
   const { release, date, width, chosen } = view;
   const isNone = known.thing(chosen) === 'none';
-  const { held, outsides, missing } = pagesOfThings(known, view);
+  const asked = pagesOfThings(known, view);
   return {
     release,
     window,
@@ -77,8 +115,8 @@ function planOfNothing(known: Known, view: View, window: Window): Plan {
     lamps: [],
     shadows: [],
     globes: [],
-    restsOn: { directory: held, pages: outsides },
-    needs: isNone ? [] : missing.map((directory) => ({ directory })),
+    restsOn: { directory: asked.held, pages: asked.outsides },
+    needs: needsOfThings(asked, undefined),
   };
 }
 
@@ -91,6 +129,8 @@ interface PagesOfThings {
 }
 
 function pagesOfThings(known: Known, { chosen, kept, width }: View): PagesOfThings {
+  // Where the release holds no such thing, no page can say where it is.
+  if (known.thing(chosen) === 'none') return { held: [], outsides: [], missing: [] };
   const isKept = kept !== undefined && kept.thing !== chosen && leftSince(kept.since, width) > 0;
   const things = isKept ? [chosen, kept.thing] : [chosen];
   const [held, missing] = ['object', 'undefined'].map((sort) => {

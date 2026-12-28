@@ -1,7 +1,7 @@
 import { type PageAddress, tileOver } from '../../contract/pages.ts';
 import type { Pair } from '../../contract/places.ts';
 import { type Direction, directionIn, type Tile } from '../../contract/tiles.ts';
-import { type Ahead, nextTiles } from '../../engine/brain/order.ts';
+import { type Ahead, nextTiles, type Picture } from '../../engine/brain/order.ts';
 import { keyOf, type Told, type Wanted } from '../../engine/load/fetching.ts';
 import { Loader } from '../../engine/load/loader.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
@@ -50,6 +50,27 @@ function tilesIn(place: Pair, width: number): Tile[] {
     .map((tile) => ({ tile, far: fromMiddle(tile) }))
     .sort((one, other) => one.far - other.far)
     .map(({ tile }) => tile);
+}
+
+/** The pictures that lie ahead, each as the tiles that it shows at its own level, nearest to its middle first. */
+export interface Shows<T extends Tile> {
+  after(ms: number): readonly T[];
+  wider(times: number): readonly T[];
+}
+
+/** The same, as the order of loading asks for them. */
+export function aheadFrom<T extends Tile>({ after, wider }: Shows<T>): Ahead<T> {
+  const pictureOf = (tiles: readonly T[]): Picture<T> => {
+    const level = tiles[0]?.level ?? 0;
+    return {
+      level,
+      at(coarse) {
+        const over = tiles.map((tile) => ({ ...tile, ...coarser(tile, level - coarse) }));
+        return [...new Map(over.map((tile) => [JSON.stringify(tile), tile])).values()];
+      },
+    };
+  };
+  return { after: (ms) => pictureOf(after(ms)), wider: (times) => pictureOf(wider(times)) };
 }
 
 export interface Ride {
@@ -109,22 +130,26 @@ export function ride({ look, from, legs, settled, tileBytes, line }: Ride): numb
   });
 
   /** The pages of the tiles that come next. A tile whose page of the directory is not here cannot be asked for yet. */
-  function* pagesInOrder(): Generator<Wanted, void> {
+  function* pagesInOrder(): Generator<Wanted | 'pause', void> {
     const wait = loader.wait + UNPACKING;
-    const ahead: Ahead<Tile> = {
+    const ahead = aheadFrom<Tile>({
       after: (ms) => look(width * 10 ** ((speed * (wait + ms)) / 1000)),
       wider: (times) => look(width * times),
-    };
+    });
     const pageOf = (tile: Tile): Wanted => {
       return here.has(keyOf(directoryOf(tile)))
         ? { page: nameOf(tile), bytes: tileBytes }
         : directoryOf(tile);
     };
-    for (const { tile } of nextTiles(ahead, (tile) => loader.isComing(pageOf(tile)))) {
-      const page = pageOf(tile);
+    for (const next of nextTiles(ahead, (tile) => loader.isComing(pageOf(tile)))) {
+      if (next === 'pause') {
+        yield next;
+        continue;
+      }
+      const page = pageOf(next.tile);
       yield page;
       // With a tile comes the page that names its quarters.
-      if ('page' in page) yield directoryOf(coarser(tile, -1));
+      if ('page' in page) yield directoryOf(coarser(next.tile, -1));
     }
   }
 

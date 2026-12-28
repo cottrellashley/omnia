@@ -1,17 +1,21 @@
+import type { TileEntry } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
-import type { MapOutside } from '../../contract/outside.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
-import type { Need, Plan, TiledLayer } from '../plan/plan.ts';
+import type { AxesSeen, Need } from '../plan/plan.ts';
 import { linksAt } from './cuts.ts';
-import { directoryOf, type Says } from './entries.ts';
+import { type Directory, directoryOf, type Said, type Says } from './entries.ts';
 import { type Hand, turnBy } from './hand.ts';
+import { type LayerShown, layersShown } from './layers.ts';
 import { zoomTo } from './moves.ts';
-import { nextTiles, STEP } from './order.ts';
-import { atLevelInTime } from './pace.ts';
-import { planOf } from './plan.ts';
+import { nextTiles, type Picture, STEP } from './order.ts';
+import { atLevelInTime, LINE, levelInTime } from './pace.ts';
+import { outlookOf } from './plan.ts';
+import { halvesOf } from './shares.ts';
+import { levelThatFits } from './sharpness.ts';
+import { tilesDownTo } from './tiles.ts';
 import { runTo } from './time.ts';
 
 /*
@@ -45,7 +49,7 @@ export function viewAfter(known: Known, view: View, window: Window, { zoom, hand
 
 /**
  * The pages to ask for next. Whoever loads takes as many as the line has room for, and starts anew as the view moves on
- * or as a page of the directory comes.
+ * or as a page of the directory comes. At a `pause` it may stop, and go on from there after the next picture.
  *
  * `wait` is how many ms it takes until a page that is asked for now can be drawn. `isComing` says whether a page is here
  * or on its way. It is asked about every page that is wanted, in the order in which they matter. So whoever answers can
@@ -57,80 +61,179 @@ export function* nextPages(
   window: Window,
   { going, wait }: { readonly going: Going; readonly wait: number },
   isComing: (page: Need) => boolean,
-): Generator<Need, void> {
-  const planFor = keptBy((view: View) => planOf(known, view, window));
-  const after = (ms: number) => planFor(viewAfter(known, view, window, going, wait + ms));
+): Generator<Need | 'pause', void> {
+  const outlook = outlooksOn(known, window);
   const first = viewAfter(known, view, window, going, wait);
-  const wider = (times: number) => planFor(zoomTo(known, first, view.width * times) ?? first);
+  const after = keptBy((ms: number) => outlook(viewAfter(known, view, window, going, wait + ms)));
+  const wider = keptBy((times: number) => outlook(zoomTo(known, first, view.width * times) ?? first));
 
   const soon = [after(0), after(STEP), after(2 * STEP)];
   // Until it is known what is there, nobody can say which tiles are wanted.
-  for (const page of soon.flatMap(({ needs }) => needs)) {
-    if (isOfThings(page) && !isComing(page)) yield page;
-  }
-  const bodies = new Set(soon.flatMap(({ globes }) => globes.map(({ of }) => of)));
-  const orders = [...bodies].flatMap((of) => {
-    return (known.outside(of)?.maps ?? []).map((map) => {
-      return nextOn(known, of, map, { after, wider }, isComing);
+  for (const page of soon.flatMap(({ needs }) => needs)) if (!isComing(page)) yield page;
+  const maps = new Set(soon.flatMap(({ sheets }) => sheets.map(({ layer }) => layer.map)));
+  yield* inTurn(Array.from(maps, (map) => nextOn(map, { after, wider }, isComing)));
+}
+
+/** A picture that lies ahead, as far as the order of loading has to know it. */
+interface Outlook {
+  /** The pages that say what is there, as far as they are not held. */
+  readonly needs: readonly Need[];
+  readonly sheets: readonly Sheet[];
+}
+
+/** One layer of a map in a picture that lies ahead, or what one plate carries in it. */
+interface Sheet {
+  readonly layer: LayerRead;
+  /** The level of its map that the picture is drawn at. */
+  readonly level: number;
+  /** The tiles of a level that the picture shows and that have pages to load, or may have, from its middle outward. */
+  tilesAt(level: number): readonly Tile[];
+  readonly date: ExactDate;
+  /** Which level in time it is read at. */
+  halved(): number;
+}
+
+/** A layer of a map, or what one plate carries in it, as all the pictures read it. */
+interface LayerRead {
+  readonly map: MapRead;
+  readonly says: Says;
+  /** The level in time that the first picture found for it. */
+  halved?: number;
+}
+
+interface MapRead {
+  readonly finest: number;
+  readonly directory: Directory;
+  readonly layers: Map<string, LayerRead>;
+}
+
+/**
+ * Looks at the pictures that lie ahead, each of them once. All of them read one directory.
+ *
+ * All of them read a layer at one level in time: that of the first picture that asks for it, which is the next one. So
+ * nobody has to look at every tile of the others to find theirs. Within half a second, and as far as the view gets 16
+ * times as wide, it is the same in 97 of 100 cases.
+ */
+function outlooksOn(known: Known, window: Window): (view: View) => Outlook {
+  const { pictures } = window.quality;
+  const halves = halvesOf(window);
+  const maps = new Map<string, MapRead>();
+
+  function layerRead(of: Id, { map: { name, finest }, layer, plate }: LayerShown): LayerRead {
+    const map = kept(maps, `${of}\n${name}`, () => {
+      return { finest, directory: directoryOf(known, of, name), layers: new Map() };
     });
+    return kept(map.layers, `${layer.name}\n${plate}`, () => {
+      return { map, says: map.directory.tilesOf(layer.name, plate) };
+    });
+  }
+
+  return keptBy((view: View): Outlook => {
+    const { date, pace } = view;
+    const { balls, needs } = outlookOf(known, view, window);
+    const grounds = balls.map((ball) => ({ ball, shown: layersShown(ball, view) }));
+    const line = LINE / grounds.reduce((count, { shown }) => count + shown.length, 0);
+    const isStill = pace.days === 0 && pace.nanoseconds === 0;
+    const sheets = grounds.flatMap(({ ball, shown }) => {
+      if (shown.length === 0) return [];
+      const { outside, at, radius } = ball;
+      const layers = shown.map((one) => ({ axes: one.axes, layer: layerRead(outside.id, one) }));
+      const closest = levelThatFits(ball, shown, window);
+      // What lies on the same axes shares the search.
+      const searchOn = keptBy((axes: AxesSeen) => {
+        const speaking = layers.filter((one) => one.axes === axes).map(({ layer: { says } }) => says);
+        const mayHavePages = (tile: Tile) => speaking.some((says) => mayBeCut(says.look(tile)));
+        return levelsFrom((level) => tilesDownTo({ axes, at, radius, halves }, level, mayHavePages));
+      });
+      return layers.map(({ axes, layer }): Sheet => {
+        const level = Math.min(closest, layer.map.finest);
+        const tilesAt = searchOn(axes);
+        const halved = () => {
+          if (isStill) return 0;
+          if (layer.halved !== undefined) return layer.halved;
+          const entries = entriesOf(layer.says, tilesAt(level));
+          const found = levelInTime(entries, date, pace, pictures, line);
+          // A picture that shows nothing of a layer cannot say how it is read in the others.
+          if (entries.length > 0) layer.halved = found;
+          return found;
+        };
+        return { layer, level, tilesAt, date, halved };
+      });
+    });
+    return { needs, sheets };
   });
-  yield* inTurn(orders);
 }
 
-/** Whether a page says what is there, and not what a map shows. */
-function isOfThings(page: Need): boolean {
-  return 'outsides' in page || ('directory' in page && page.directory.holds !== 'tiles');
+/** Whether a tile, or any that lies in it, may be read from pages. The rest looks alike all over, and has none. */
+function mayBeCut({ missing, of }: Said): boolean {
+  return missing.length > 0 || of?.isCut === true;
 }
 
-/** The plans of the pictures that lie ahead: after so many ms, and with a view that is so many times as wide. */
-interface Plans {
-  after(ms: number): Plan;
-  wider(times: number): Plan;
+/** What the directory says of some tiles, as far as it is held. */
+function entriesOf(says: Says, tiles: readonly Tile[]): readonly (readonly TileEntry[])[] {
+  return tiles.flatMap((tile) => {
+    const { missing, of } = says.look(tile);
+    return missing.length === 0 && of ? [of.entries] : [];
+  });
+}
+
+/** The tiles of any level, out of searches that find those of all coarser levels as well. */
+function levelsFrom(search: (level: number) => readonly (readonly Tile[])[]): Sheet['tilesAt'] {
+  let found: readonly (readonly Tile[])[] = [];
+  return (level) => {
+    if (level >= found.length) found = search(level);
+    return found[level] ?? [];
+  };
+}
+
+/** The pictures that lie ahead: after so many ms, and with a view that is so many times as wide. */
+interface Outlooks {
+  after(ms: number): Outlook;
+  wider(times: number): Outlook;
 }
 
 /** A tile of one layer, as a picture that lies ahead wants it. */
-interface Piece extends Tile {
-  readonly says: Says;
-  readonly halved: number;
-  readonly date: ExactDate;
+interface Piece {
+  readonly tile: Tile;
+  readonly sheet: Sheet;
 }
 
 /** The pages of one map to ask for next. */
 function* nextOn(
-  known: Known,
-  of: Id,
-  { name, finest }: MapOutside,
-  { after, wider }: Plans,
+  map: MapRead,
+  { after, wider }: Outlooks,
   isComing: (page: Need) => boolean,
-): Generator<Need, void> {
-  const directory = directoryOf(known, of, name);
-  const piecesIn = keptBy(({ globes, date }: Plan) => {
-    const layers = globes.find((globe) => globe.of === of)?.layers.filter(({ map }) => map === name) ?? [];
-    return piecesOf(layers, date, ({ layer, plate }) => directory.tilesOf(layer, plate));
+): Generator<Need | 'pause', void> {
+  const pictureOf = keptBy(({ sheets }: Outlook) => {
+    return pictureOn(sheets.filter(({ layer }) => layer.map === map));
   });
   const ahead = {
-    after: (ms: number) => piecesIn(after(ms)),
-    wider: (times: number) => piecesIn(wider(times)),
+    after: (ms: number) => pictureOf(after(ms)),
+    wider: (times: number) => pictureOf(wider(times)),
   };
-  for (const { tile } of nextTiles(ahead, (piece) => pagesOf(piece, finest).every(isComing))) {
-    for (const page of pagesOf(tile, finest)) if (!isComing(page)) yield page;
+  for (const wanted of nextTiles(ahead, (piece) => pagesOf(piece).every(isComing))) {
+    if (wanted === 'pause') yield wanted;
+    else for (const page of pagesOf(wanted.tile)) if (!isComing(page)) yield page;
   }
 }
 
-/** The tiles of some layers in a picture, from its middle outward. Those of all the layers at one place come together. */
-function piecesOf(
-  layers: readonly TiledLayer[],
-  date: ExactDate,
-  saysOf: (layer: TiledLayer) => Says,
-): readonly Piece[] {
-  const said = layers.map((layer) => ({ ...layer, says: saysOf(layer) }));
-  const most = Math.max(0, ...layers.map(({ tiles }) => tiles.length));
-  return Array.from({ length: most }).flatMap((_, at) => {
-    return said.flatMap(({ tiles, says, halved }): Piece[] => {
-      const seen = tiles[at];
-      return seen ? [{ ...seen.tile, says, halved, date }] : [];
-    });
-  });
+/** One map in a picture. The tiles of all its layers at one place come together. */
+function pictureOn(sheets: readonly Sheet[]): Picture<Piece> {
+  return {
+    level: sheets[0]?.level ?? 0,
+    at(level) {
+      const tiles = sheets.map((sheet) => sheet.tilesAt(level));
+      const most = Math.max(0, ...tiles.map(({ length }) => length));
+      const pieces: Piece[] = [];
+      for (let place = 0; place < most; place += 1) {
+        for (const [number, sheet] of sheets.entries()) {
+          const tile = tiles[number]?.[place];
+          if (tile) pieces.push({ tile, sheet });
+        }
+      }
+      return pieces;
+    },
+  };
 }
 
 /**
@@ -138,38 +241,51 @@ function piecesOf(
  * show, so that nobody waits for that on the way in. Until the directory says what the tile shows, it is the pages that
  * will say so.
  */
-function pagesOf(piece: Piece, finest: number): readonly Need[] {
-  const { says, halved, date, face, level, x, y } = piece;
-  const { of, missing } = says.look(piece);
+function pagesOf({ tile, sheet }: Piece): readonly Need[] {
+  const { face, level, x, y } = tile;
+  const { date, layer } = sheet;
+  const { says, map } = layer;
+  const { of, missing } = says.look(tile);
   if (missing.length > 0) return missing.map((directory) => ({ directory }));
-  const entry = of && atLevelInTime(of.entries, halved);
+  const entry = of && atLevelInTime(of.entries, sheet.halved());
   const pages: Need[] = entry ? linksAt(entry, date).map(({ page, bytes }) => ({ tile: page, bytes })) : [];
-  if (!of?.isCut || level === finest) return pages;
+  if (!of?.isCut || level === map.finest) return pages;
   const quarter = says.look({ face, level: level + 1, x: 2 * x, y: 2 * y });
   return [...pages, ...quarter.missing.map((directory) => ({ directory }))];
 }
 
-/** Takes one from each of them in turn, until none has any more. */
-function* inTurn<One>(all: readonly Iterator<One, void>[]): Generator<One, void> {
+/** Takes one from each of them in turn, until none has any more. Where one of them pauses, it waits for all the others. */
+function* inTurn<One>(all: readonly Iterator<One | 'pause', void>[]): Generator<One | 'pause', void> {
+  const paused = new Set<Iterator<One | 'pause', void>>();
   let left = all;
   while (left.length > 0) {
-    const still: Iterator<One, void>[] = [];
+    const still: Iterator<One | 'pause', void>[] = [];
     for (const one of left) {
       const next = one.next();
       if (next.done) continue;
-      yield next.value;
-      still.push(one);
+      if (next.value === 'pause') paused.add(one);
+      else {
+        yield next.value;
+        still.push(one);
+      }
     }
     left = still;
+    if (left.length > 0 || paused.size === 0) continue;
+    yield 'pause';
+    left = all.filter((one) => paused.has(one));
+    paused.clear();
   }
 }
 
 /** A function that works out each answer once. */
-function keptBy<Of extends object, Answer>(work: (of: Of) => Answer): (of: Of) => Answer {
+function keptBy<Of, Answer>(work: (of: Of) => Answer): (of: Of) => Answer {
   const answers = new Map<Of, Answer>();
-  return (of) => {
-    const answer = answers.get(of) ?? work(of);
-    answers.set(of, answer);
-    return answer;
-  };
+  return (of) => kept(answers, of, () => work(of));
+}
+
+/** What a map holds under a key. It is worked out the first time. */
+function kept<Of, Value>(map: Map<Of, Value>, key: Of, work: () => Value): Value {
+  const value = map.get(key) ?? work();
+  map.set(key, value);
+  return value;
 }
