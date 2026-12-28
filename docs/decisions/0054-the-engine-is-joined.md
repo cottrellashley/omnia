@@ -29,7 +29,7 @@
 
 **The page starts three fetchers** beside the worker of the engine, and gives it a port to each. They outlive that worker. So after a breakdown of the chip the same picture comes back without the line.
 
-**The plain page is published**, at https://omnia-zeta-six.vercel.app/omnia/. It opens the first tiny world, and `?world=two` opens the second. `npm run build` cooks both beside it. Nothing is drawn yet, so the page says in words what the engine shows.
+**The plain page is published**, at https://omnia-zeta-six.vercel.app/omnia/. It opens our own universe, out of `content/cosmos`, as soon as there are recipes for it. `?world=one` and `?world=two` open the tiny worlds. A link opens the world that it was made in, without a name beside it. `npm run build` cooks the worlds beside the page, and writes into it which of them are there. A world that is missing, or that cannot be cooked, does not keep the others from the site. The build says why, and the page says that another world stands in its place.
 
 **Two sets of axes are the same if their numbers are.** The brain asked whether they were one and the same object. That held only where all things on a way had been read from one page.
 

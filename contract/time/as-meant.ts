@@ -116,7 +116,7 @@ export function lengthOfTimeMeant(given: unknown): string | undefined {
   const [digits] = digitsMeant(count.replace(/e.*$/, ''));
   if (called === undefined || digits === undefined) return undefined;
   const power = Number(/e\+?(\d+)$/.exec(count)?.[1] ?? 0);
-  const amount = Number((Number(digits) * 10 ** power * times).toPrecision(15));
+  const amount = Number((Number(`${digits}e${power}`) * times).toPrecision(15));
   // A larger number would come out as a power of ten again.
   return amount < 1e15 ? `Write ${amount} ${called}.` : undefined;
 }

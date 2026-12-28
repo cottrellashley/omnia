@@ -110,5 +110,5 @@ function written(digits: string, power: number, one: number): string {
   if (one === 1 && power !== 0) return `${digits}e${power}`;
   if (one === 1) return digits;
   // Ten times 0.1 is not quite 1 in a computer, and 15 digits hide that.
-  return String(Number((Number(digits) * 10 ** power * one).toPrecision(15))).replace('e+', 'e');
+  return String(Number((Number(`${digits}e${power}`) * one).toPrecision(15))).replace('e+', 'e');
 }
