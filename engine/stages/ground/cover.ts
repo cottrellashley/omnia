@@ -203,7 +203,7 @@ export async function buildCover(
       isNeeded = plan.lands.length > 0 || plan.stays.length > 0;
       const short = Math.min(across, down);
       const half: Reach = [across / 2 / short, down / 2 / short];
-      isWhole = !showsThrough(plan, [LAID.reaches * half[0], LAID.reaches * half[1]]);
+      isWhole = !showsThrough(plan, reachOfCover(half));
       const shown = coverShown(plan, half, risenIn(plan) < 1 ? tall : undefined);
       read = readIn(shown, [across, down]);
       view = [beginsAt(across), beginsAt(down), across * LAID.reaches, down * LAID.reaches, 0, 1];
@@ -290,6 +290,11 @@ export async function buildCover(
       },
     },
   };
+}
+
+/** How far the pictures of the cover reach, for a picture that reaches so far. */
+export function reachOfCover([aside, up]: Reach): Reach {
+  return [aside * LAID.reaches, up * LAID.reaches];
 }
 
 /**

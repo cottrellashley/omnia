@@ -63,6 +63,24 @@ const coveredTo = (plan: Plan, covered: number): Plan => ({
   lands: plan.lands.map((land) => ({ ...land, covered })),
 });
 
+/** The same ground, whose hills stand so many times higher over its lowest places. */
+function steeper(plan: Plan, times: number): Plan {
+  const lands = plan.lands.map((land) => {
+    const [low, high] = land.between;
+    const tiles = land.tiles.map(({ heights, ...tile }) => {
+      return { ...tile, ...(heights && { heights: { ...heights, step: times * heights.step } }) };
+    });
+    return { ...land, between: [low, low + times * (high - low)] as const, tiles };
+  });
+  return { ...plan, lands };
+}
+
+/** The same plan, told that its ground lies between two other heights. */
+const reaching = (plan: Plan, between: readonly [low: number, high: number]): Plan => ({
+  ...plan,
+  lands: plan.lands.map((land) => ({ ...land, between })),
+});
+
 describe('the ground close by', { timeout: PATIENCE }, () => {
   test('begins to rise without a step', async () => {
     const plan = town.planOf({ width: groundRises.fromMetres - 1 });
@@ -117,14 +135,11 @@ describe('the ground close by', { timeout: PATIENCE }, () => {
 
   // Of the cover, only the part is drawn that somebody reads. High land shows cover from past the edge of the picture.
   test.each([toMetres + 1500, toMetres, 2500, 400])('shows all of its cover, %s m wide', async (width) => {
-    const plan = town.planOf({ width });
-    const reaching = (between: readonly [number, number]): Plan => {
-      return { ...plan, lands: plan.lands.map((land) => ({ ...land, between })) };
-    };
+    const plan = steeper(town.planOf({ width }), 3);
     const shown = await drawn(plan);
-    expect(apart(shown, await drawn(reaching([-9, 9])), 0)).toBe(0);
-    // Were it told that the land is level, some of it would stand there bare.
-    if (width === 2500) expect(apart(shown, await drawn(reaching([0, 0])), 3)).toBeGreaterThan(0.001);
+    expect(apart(shown, await drawn(reaching(plan, [-9, 9])), 0)).toBe(0);
+    // Were the picture told that all of the land is low, some of it would stand there bare.
+    if (width === 400) expect(apart(shown, await drawn(reaching(plan, [-9, -9])), 3)).toBeGreaterThan(0.01);
   });
 
   // The ball is 6,000 km from its middle to its ground, and the town reaches 6 km from its own. The eye leans by 45 degrees.

@@ -1,10 +1,10 @@
-import { LAID } from '../../kit/shaders/pieces.ts';
 import { type Sight, sightOf } from '../plan/eye.ts';
-import { type Reach, showsThrough } from '../plan/land.ts';
+import { showsThrough } from '../plan/land.ts';
 import { fillsPicture, isNear } from '../plan/near.ts';
 import type { Plan } from '../plan/plan.ts';
 import { seenIn } from '../shared/theme.ts';
 import { areWallsClose } from '../stages/ground/buildings.ts';
+import { reachOfCover } from '../stages/ground/cover.ts';
 
 /*
  * What a plan asks for beside what draws a globe from space. Each of these has shaders of its own, which are built behind
@@ -51,9 +51,7 @@ export function asksForNear(plan: Plan): boolean {
 /** A ball that shows through what covers its ground. */
 export function asksForThrough(plan: Plan): boolean {
   if (!asksForGround(plan)) return false;
-  const [aside, up] = sightIn(plan).reach;
-  const around: Reach = [aside * LAID.reaches, up * LAID.reaches];
-  return showsThrough(plan, around);
+  return showsThrough(plan, reachOfCover(sightIn(plan).reach));
 }
 
 /** Something that is drawn in ink and colour. From space every theme shows the same. */
