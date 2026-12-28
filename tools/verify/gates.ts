@@ -1,4 +1,4 @@
-import type { Page } from './markdown.ts';
+import type { Page, Table } from './markdown.ts';
 import { type Entry, type Reading, type Result, readRow } from './readings.ts';
 
 /** The names that tests give the numbers of each gate on docs/gates.md. A gate that is not here has none. */
@@ -53,18 +53,32 @@ const WHERE = 'The words that code knows a mark by are in tools/verify/gates.ts.
 export function gatesFrom(page: Page): Result<Record<string, Entry>> {
   const value: Record<string, Entry> = {};
   const faults: string[] = [];
-  const table = page.sections
-    .flatMap((section) => section.tables)
-    .find(({ columns }) => columns[1] === 'Promise');
+  const table = tableOfPromises(page);
   if (table === undefined) return { value, faults: [' has lost the table of gates.'] };
   for (const row of table.rows) {
     const number = row.cells[0]?.words ?? '';
+    if (number in value) faults.push(`:${row.line} has gate ${number} for the second time.`);
     const gate = readRow(table, row, MARKS[number] ?? {}, NO_MARKS);
     value[number] = gate.value;
     faults.push(...gate.faults.map((fault) => `:${row.line} Gate ${number} ${fault} ${WHERE}`));
   }
-  for (const number of Object.keys(MARKS)) {
-    if (!(number in value)) faults.push(` has lost gate ${number}. ${WHERE}`);
-  }
   return { value, faults };
+}
+
+/** Each promise of docs/design.md has a gate of the same number, and each gate has its promise. */
+export function gatesAgainst(design: Page, gates: Page): string[] {
+  const [promises = [], held = []] = [design, gates].map(
+    (page) => tableOfPromises(page)?.rows.map((row) => row.cells[0]?.words ?? '') ?? [],
+  );
+  const lost = promises.filter((number) => !held.includes(number));
+  const extra = held.filter((number) => !promises.includes(number));
+  return [
+    ...lost.map((number) => `docs/design.md has promise ${number}, and docs/gates.md has no gate for it.`),
+    ...extra.map((number) => `docs/gates.md has gate ${number}, and docs/design.md has no such promise.`),
+  ];
+}
+
+/** Both pages list the promises in a table with their numbers in front. */
+function tableOfPromises(page: Page): Table | undefined {
+  return page.sections.flatMap((section) => section.tables).find(({ columns }) => columns[1] === 'Promise');
 }

@@ -1,6 +1,6 @@
 import { type Check, count, type Outcome } from './check.ts';
 import { foldersFrom } from './folder-table.ts';
-import { gatesFrom } from './gates.ts';
+import { gatesAgainst, gatesFrom } from './gates.ts';
 import { limitsFrom } from './limits.ts';
 import { type Page, readPage } from './markdown.ts';
 import type { Result } from './readings.ts';
@@ -41,14 +41,19 @@ export function faultsOfMade(made: MadeFile, repository: Repository): string[] {
   ];
 }
 
-function made(name: string, file: MadeFile, said: (value: object) => string): Check {
+function made(
+  name: string,
+  file: MadeFile,
+  said: (value: object) => string,
+  moreFaults: (repository: Repository) => string[] = () => [],
+): Check {
   return {
     name,
     run: (repository): Outcome => {
       const { value } = readMade(file, repository);
       return {
         said: `${said(value)}, on ${file.page} and in ${file.file}`,
-        faults: faultsOfMade(file, repository),
+        faults: [...moreFaults(repository), ...faultsOfMade(file, repository)],
       };
     },
   };
@@ -57,7 +62,14 @@ function made(name: string, file: MadeFile, said: (value: object) => string): Ch
 const entries = (value: object) => Object.values(value).flatMap((table) => Object.keys(table)).length;
 
 export const limits = made('limits', LIMITS, (value) => count(entries(value), 'limit'));
-export const gates = made('gates', GATES, (value) => count(Object.keys(value).length, 'gate'));
+
+/** The page and its file can agree when both have lost the same gate, so they are held against the promises too. */
+export const gates = made(
+  'gates',
+  GATES,
+  (value) => count(Object.keys(value).length, 'gate'),
+  ({ text }) => gatesAgainst(readPage(text('docs/design.md')), readPage(text(GATES.page))),
+);
 
 interface Difference {
   readonly at: string;

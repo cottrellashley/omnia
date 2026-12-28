@@ -71,7 +71,7 @@
   },
   {
     "what": "the lean of the axis of the Earth",
-    "between": [23.4, 23.5],
+    "between": [23.4, 23.45],
     "in": { "degrees": 1, "radians": 0.017453292519943295 }
   },
   {

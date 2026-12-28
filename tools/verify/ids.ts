@@ -1,7 +1,7 @@
 import { isRegularExpressionLiteral } from 'typescript/ast';
 import { type Check, count } from './check.ts';
 import { isIn, namesOf } from './repository.ts';
-import { allOf, CODE, lineOf, quotedText, syntaxOf } from './syntax.ts';
+import { allOf, CODE, lineOf, quotedText, syntaxOf, withoutComments } from './syntax.ts';
 
 /** The folders that know kinds of thing, and never particular things. */
 const NAMELESS = ['engine', 'cook', 'contract', 'kit'];
@@ -38,7 +38,10 @@ interface Id {
 const AN_ID = String.raw`(?<![\w-])block:[\p{L}\p{N}./_-]+`;
 
 export function idsIn(path: string, text: string): Id[] {
-  if (!CODE.test(path)) return text.split('\n').flatMap((line, at) => find(AN_ID, line, at + 1));
+  if (!CODE.test(path)) {
+    const lines = withoutComments(path, text).split('\n');
+    return lines.flatMap((line, at) => find(AN_ID, line, at + 1));
+  }
   const file = syntaxOf(path, text);
   return [...allOf(file)].flatMap((node) => {
     // The prefix at the end of a quoted piece is refused as well, because an id is being put together there.

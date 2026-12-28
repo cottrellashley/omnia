@@ -68,7 +68,7 @@ The first honest dates come at the end of part 1a, when one of every part has be
 
 ## The repository
 
-The repository gets one folder for each part of the design, and a test keeps the lines between them. Decision notes [D-0007](decisions/0007-folders-and-threads.md), [D-0014](decisions/0014-the-one-command.md), [D-0018](decisions/0018-the-chip-layer.md), [D-0019](decisions/0019-the-rig.md) and [D-0020](decisions/0020-where-the-pages-are-published.md) give the reasons.
+The repository gets one folder for each part of the design, and a test keeps the lines between them. Decision notes [D-0007](decisions/0007-folders-and-threads.md), [D-0014](decisions/0014-the-one-command.md), [D-0018](decisions/0018-the-chip-layer.md), [D-0019](decisions/0019-the-rig.md), [D-0020](decisions/0020-where-the-pages-are-published.md) and [D-0045](decisions/0045-what-the-one-command-lets-through.md) give the reasons.
 
 | Folder | Holds | May use |
 |---|---|---|
@@ -76,7 +76,7 @@ The repository gets one folder for each part of the design, and a test keeps the
 | `limits/` | The limits as numbers that code reads, made from [limits.md](limits.md). Data and no code | Nothing |
 | `kit/` | `shaders`: parts of shaders. `looks`: the standard looks that recipes name. `templates`: what turns a subject into parts | `contract` |
 | `cook/` | From recipes and sources to pages: check, expand templates, cut, reduce, join, name, prove cover | `contract`, `kit`, `limits` |
-| `engine/act` | The commands, the questions and the notices. The only door for a page | `contract` |
+| `engine/act` | The commands, the questions and the notices. The only door for a page | `contract`, and `engine/run/worker.ts` as the address of a new worker |
 | `engine/plan` | The plan of a picture: the format between the brain and the chip side | `contract` |
 | `engine/brain` | From a view to a plan | `contract`, `limits`, `engine/plan` |
 | `engine/gpu` | A thin layer on WebGPU: the device, pools, passes and their timers | Nothing of ours |
@@ -95,7 +95,7 @@ The repository gets one folder for each part of the design, and a test keeps the
 | `tools/prove` | Draws both sides of a crossing, and runs the laws that need a picture | `cook`, `engine`, `kit`, `contract`, `limits`, `tools/browser` |
 | `tools/verify` | The one command and its checks | `tools/browser` |
 | `tests/` | The oracles, the list of photographed views, the faults, the two tiny worlds, and the gates as a file that tests read | Everything |
-| `docs/` | This plan, the decisions, the numbers from laptops | Nothing |
+| `docs/` | This plan, the decisions, the numbers from laptops | Nothing, and it may name any file |
 
 Six lines are held by a test from the first change.
 
@@ -104,7 +104,7 @@ Six lines are held by a test from the first change.
 3. The brain never touches the chip.
 4. The site, and everything built on top, reaches the engine only through `act`.
 5. The cook never uses the engine. Only `tools/prove` joins them.
-6. Only `engine/run` joins the parts of the engine.
+6. Only `engine/run` joins the parts of the engine. `engine/act` starts the worker of `engine/run` by its address, and never imports it.
 
 The brain, the loader's swaps and the chip side live in one worker, which draws to a canvas that the page hands over. The same code can run in the page, for a browser that cannot draw from a worker.
 

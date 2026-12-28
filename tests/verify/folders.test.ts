@@ -134,12 +134,58 @@ test('a comment, a word in quotes and an address on the web are no imports', () 
   expect(importsIn('engine/run/loop.ts', code)).toEqual([]);
 });
 
-test('a page of HTML may name a script beside it', async () => {
-  const files = {
-    'apps/omnia/index.html': '<script type="module" src="./page.ts"></script>',
-    'apps/omnia/page.ts': '',
-  };
+/** How the engine is started. Vite makes a file for the worker only where its address is written like this. */
+const START = "new Worker(new URL('../run/worker.ts', import.meta.url), { type: 'module' });";
+const WORKER = { 'engine/run/worker.ts': '' };
+
+test.for<[string, Record<string, string>]>([
+  [
+    'a page of HTML that names a script beside it',
+    { 'apps/omnia/index.html': '<script type="module" src="./page.ts"></script>', 'apps/omnia/page.ts': '' },
+  ],
+  ['the door of the engine, which starts its worker', { ...WORKER, 'engine/act/start.ts': START }],
+  [
+    'a stage that has a file and a folder',
+    {
+      'engine/stages/surface.ts': "import './surface/ground.ts';",
+      'engine/stages/surface/ground.ts': "import '../surface.ts';",
+    },
+  ],
+  [
+    'a file from a laptop that names a page and a limit',
+    {
+      'docs/measurements/a.json': '{ "page": "/apps/rig/index.html", "limits": "limits/limits.json" }',
+      'apps/rig/index.html': '',
+      'limits/limits.json': '',
+    },
+  ],
+  [
+    'a comment that names a file, in a shader and in a recipe',
+    {
+      'kit/shaders/fog.wgsl': '// engine/run/loop.ts says when this is drawn.\nfn fog() {}\n',
+      'content/earth.yaml': 'look: ink # as engine/run/loop.ts draws it\n',
+      'engine/run/loop.ts': '',
+    },
+  ],
+])('the check lets through %s', async ([, files]) => {
   expect((await folders.run(holding({ ...settings, ...files }))).faults).toEqual([]);
+});
+
+test.for<[string, string, string]>([
+  ['imports the file of the worker', 'engine/act/start.ts', "import '../run/worker.ts';"],
+  [
+    'gives its address to something else',
+    'engine/act/start.ts',
+    "const address = new URL('../run/worker.ts', import.meta.url);",
+  ],
+  ['starts a worker from another file', 'engine/act/start.ts', START.replace('worker.ts', 'loop.ts')],
+  ['starts it from another folder', 'engine/load/start.ts', START],
+  ['starts it from the site', 'apps/omnia/start.ts', START.replace('../run', '../../engine/run')],
+])('the check refuses code that %s', async ([, path, code]) => {
+  const files = { ...settings, ...WORKER, 'engine/run/loop.ts': '', [path]: code };
+  const { faults } = await folders.run(holding(files));
+  expect(faults).toHaveLength(1);
+  expect(faults[0]).toMatch(/^[\w/.]+:1 uses engine\/run\/(?:worker|loop)\.ts\. .* Folder line [46] says: /);
 });
 
 test.for<[string, Record<string, string>, string]>([

@@ -1,5 +1,8 @@
+import { availableParallelism } from 'node:os';
 import { beforeAll, expect, test } from 'vitest';
+import limits from '../../limits/limits.json' with { type: 'json' };
 import { checks } from '../../tools/verify/checks.ts';
+import gates from '../gates.json' with { type: 'json' };
 import { here, verifyWith } from './repositories.ts';
 
 /** A fault that is planted in a copy of this repository, to see that the one command catches it. */
@@ -7,6 +10,7 @@ interface Fault {
   readonly name: string;
   /** The one check that must fail. */
   readonly check: string;
+  /** Each copy takes seconds, so several faults of one check may share one. */
   readonly files: Readonly<Record<string, string>>;
   /** What the command must say, so that its reader knows what is wrong and where. */
   readonly says: readonly string[];
@@ -26,22 +30,37 @@ const faults: readonly Fault[] = [
     says: ['contract/planted.ts(1,14)', "Type 'null' is not assignable to type 'string'"],
   },
   {
-    name: 'a failing test',
+    name: 'a failing test, and tests that never run',
     check: 'tests',
     files: {
-      'tests/planted.test.ts':
-        "import { expect, test } from 'vitest';\n\ntest('one is two', () => {\n  expect(1).toBe(2);\n});\n",
+      'tests/planted.test.ts': oneIsTwo('test'),
+      'tests/planted/skipped.test.ts': oneIsTwo('test.skip'),
+      'tests/planted/to-do.test.ts': oneIsTwo('test.todo'),
+      'tests/planted/group.test.ts': "import { describe } from 'vitest';\n\ndescribe.todo('later');\n",
+      'tests/planted/moon.test.chip.ts': oneIsTwo('test'),
     },
-    says: ['tests/planted.test.ts > one is two', 'expected 1 to be 2'],
+    says: [
+      'tests/planted.test.ts > one is two',
+      'expected 1 to be 2',
+      'tests/planted/skipped.test.ts > one is two was passed over.',
+      'tests/planted/to-do.test.ts > one is two was passed over.',
+      'A group under describe.todo was passed over.',
+      'tests/planted/moon.test.chip.ts holds tests, and under that name they never run. ' +
+        'Call it tests/planted/moon.chip.test.ts.',
+    ],
   },
   {
-    name: 'a shader that does not build',
+    name: 'a shader that does not build, and a drawing test that is skipped',
     check: 'software chip',
     files: {
       ...changed('engine/gpu/ball.wgsl', 'fwidth(away)', 'fwidth(a_way)'),
       ...drawn('tests/gpu/ball.chip.test.ts'),
+      'tests/gpu/planted.chip.test.ts': oneIsTwo('test.skipIf(true)'),
     },
-    says: ["engine/gpu/ball.wgsl:36:50 unresolved value 'a_way'"],
+    says: [
+      "engine/gpu/ball.wgsl:36:50 unresolved value 'a_way'",
+      'tests/gpu/planted.chip.test.ts > one is two was passed over.',
+    ],
   },
   {
     name: 'a machine where no software chip starts',
@@ -73,61 +92,36 @@ const faults: readonly Fault[] = [
     says: ['NOTHING WAS DRAWN, because no software chip starts on this machine', 'The line is down.'],
   },
   {
-    name: 'an import across line 1, from content to what is told on top',
+    name: 'an import across each of the six folder lines',
     check: 'folders',
-    files: { 'content/planted.yaml': 'shown-by: ../top/planted.yaml\n', 'top/planted.yaml': 'words: none\n' },
+    files: {
+      'content/planted.yaml': 'shown-by: ../top/planted.yaml\n',
+      'top/planted.yaml': 'words: none\n',
+      ...across(
+        'engine/stages/surface/planted.ts',
+        '../specimen/other.ts',
+        'engine/stages/specimen/other.ts',
+      ),
+      ...across('engine/brain/planted.ts', '../gpu/other.ts', 'engine/gpu/other.ts'),
+      ...across('apps/omnia/planted.ts', '../../engine/brain/other.ts', 'engine/brain/other.ts'),
+      ...across('cook/planted.ts', '../engine/plan/other.ts', 'engine/plan/other.ts'),
+      ...across('engine/load/planted.ts', '../brain/other.ts', 'engine/brain/other.ts'),
+      ...across('engine/act/planted.ts', '../run/worker.ts', 'engine/run/worker.ts'),
+    },
     says: [
       'content/planted.yaml:1 uses top/planted.yaml',
       'Folder line 1 says: "Content never uses the engine',
-    ],
-  },
-  {
-    name: 'an import across line 2, from one stage to another',
-    check: 'folders',
-    files: across(
-      'engine/stages/surface/planted.ts',
-      '../specimen/other.ts',
-      'engine/stages/specimen/other.ts',
-    ),
-    says: [
       'engine/stages/surface/planted.ts:1 uses engine/stages/specimen/other.ts',
       'Folder line 2 says: "A stage never uses another stage."',
-    ],
-  },
-  {
-    name: 'an import across line 3, from the brain to the chip',
-    check: 'folders',
-    files: across('engine/brain/planted.ts', '../gpu/other.ts', 'engine/gpu/other.ts'),
-    says: [
       'engine/brain/planted.ts:1 uses engine/gpu/other.ts',
       'Folder line 3 says: "The brain never touches the chip."',
-    ],
-  },
-  {
-    name: 'an import across line 4, from the site to the inside of the engine',
-    check: 'folders',
-    files: across('apps/omnia/planted.ts', '../../engine/brain/other.ts', 'engine/brain/other.ts'),
-    says: [
       'apps/omnia/planted.ts:1 uses engine/brain/other.ts',
       'Folder line 4 says: "The site, and everything built on top, reaches the engine only through act."',
-    ],
-  },
-  {
-    name: 'an import across line 5, from the cook to the engine',
-    check: 'folders',
-    files: across('cook/planted.ts', '../engine/plan/other.ts', 'engine/plan/other.ts'),
-    says: [
       'cook/planted.ts:1 uses engine/plan/other.ts',
       'Folder line 5 says: "The cook never uses the engine. Only tools/prove joins them."',
-    ],
-  },
-  {
-    name: 'an import across line 6, from the loader to the brain',
-    check: 'folders',
-    files: across('engine/load/planted.ts', '../brain/other.ts', 'engine/brain/other.ts'),
-    says: [
       'engine/load/planted.ts:1 uses engine/brain/other.ts',
-      'Folder line 6 says: "Only engine/run joins the parts of the engine."',
+      'engine/act/planted.ts:1 uses engine/run/worker.ts',
+      'Folder line 6 says: "Only engine/run joins the parts of the engine.',
     ],
   },
   {
@@ -137,22 +131,32 @@ const faults: readonly Fault[] = [
     says: ['engine/brain/planted.ts:1 names "block:earth", an id from the block'],
   },
   {
-    name: 'a forbidden number in the engine',
+    name: 'a forbidden number in the engine, in the contract, and as a product in a shader',
     check: 'our world',
-    files: { 'engine/brain/planted.ts': 'export const planted = 6_371_000;\n' },
-    says: ['engine/brain/planted.ts:1 holds 6371000, the radius of the Earth in m'],
+    files: {
+      'engine/brain/planted.ts': 'export const planted = 6_371_000;\n',
+      'contract/planted.ts': 'export const planted = 6_371_000;\n',
+      'engine/gpu/planted.wgsl': 'const PLANTED = 24.0 * 60.0 * 60.0;\n',
+    },
+    says: [
+      'engine/brain/planted.ts:1 holds 6371000, the radius of the Earth in m',
+      'contract/planted.ts:1 holds 6371000, the radius of the Earth in m',
+      'engine/gpu/planted.wgsl:1 holds 86400, the length of a day',
+    ],
   },
   {
     name: 'a limit that differs from the page',
     check: 'limits',
-    files: changed('docs/limits.md', '| Held on the chip | 512 MiB |', '| Held on the chip | 768 MiB |'),
-    says: ['memory.chip.atMostMiB: docs/limits.md says 768, and limits/limits.json says 512'],
+    files: changed('docs/limits.md', /(?<=\| Held on the chip \| )\d+/, '1'),
+    says: [
+      `memory.chip.atMostMiB: docs/limits.md says 1, and limits/limits.json says ${limits.memory.chip.atMostMiB}`,
+    ],
   },
   {
     name: 'a gate that differs from the page',
     check: 'gates',
-    files: changed('docs/gates.md', 'A jump of 0.25 pixel or less', 'A jump of 0.75 pixel or less'),
-    says: ['4.jumpPixels: docs/gates.md says 0.75, and tests/gates.json says 0.25'],
+    files: changed('docs/gates.md', /(?<=A jump of )[\d.]+(?= pixel or less)/, '99'),
+    says: [`4.jumpPixels: docs/gates.md says 99, and tests/gates.json says ${gates[4].jumpPixels}`],
   },
   {
     name: 'a broken link',
@@ -162,12 +166,38 @@ const faults: readonly Fault[] = [
   },
 ];
 
+/** What is sound, and could be taken for a fault. The first copy holds all of it, and has to pass. */
+const sound: Readonly<Record<string, string>> = {
+  // A file from a laptop stays as its browser wrote it, however long it is, and it names what it likes.
+  'docs/measurements/planted.json': JSON.stringify(
+    { page: '/apps/rig/index.html', gapsMs: Array(200_000).fill(16.7) },
+    null,
+    2,
+  ),
+  // Whatever is built lies in a folder that git passes over, and is not ours to check.
+  ...Object.fromEntries(
+    [...here.text('.gitignore').matchAll(/^(\/?)((?!node_modules).+)\/$/gm)].map(([, atTheTop, folder]) => [
+      `${atTheTop ? '' : 'apps/rig/'}${folder}/built.js`,
+      'export const built = (a) => a.b;\n',
+    ]),
+  ),
+  // More files of tests than there are workers to run them. Each finds the module that they share as if it were alone.
+  'tests/planted/room.ts':
+    'let held = 0;\n\nexport function take(): number {\n  held += 1;\n  return held;\n}\n',
+  ...Object.fromEntries(
+    Array.from({ length: availableParallelism() + 1 }, (_, at) => [
+      `tests/planted/room-${at}.test.ts`,
+      "import { expect, test } from 'vitest';\nimport { take } from './room.ts';\n\ntest('nothing is held yet', () => {\n  expect(take()).toBe(1);\n});\n",
+    ]),
+  ),
+};
+
 const PATIENCE = 120_000;
 
 beforeAll(async () => {
-  const { passed, said } = await verifyWith({});
+  const { passed, said } = await verifyWith(sound);
   if (passed) return;
-  throw new Error(`No fault was planted, because this repository has one already. Mend it first.\n\n${said}`);
+  throw new Error(`No fault was planted, because the command fails without one. Mend that first.\n\n${said}`);
 }, PATIENCE);
 
 test.concurrent.for(faults)(
@@ -185,6 +215,11 @@ test.for(checks)('a fault is planted for the check of $name', ({ name }) => {
   expect(faults.map((fault) => fault.check)).toContain(name);
 });
 
+/** A file with one test, which fails wherever it runs. */
+function oneIsTwo(test: string): string {
+  return `import { expect, test } from 'vitest';\n\n${test}('one is two', () => {\n  expect(1).toBe(2);\n});\n`;
+}
+
 /** A file that imports another, and the file that it imports. */
 function across(from: string, path: string, to: string): Record<string, string> {
   return { [from]: `import '${path}';\n`, [to]: 'export {};\n' };
@@ -196,7 +231,7 @@ function drawn(path: string): Record<string, string> {
 }
 
 /** A file of this repository, with one passage changed. */
-function changed(path: string, passage: string, planted: string): Record<string, string> {
+function changed(path: string, passage: string | RegExp, planted: string): Record<string, string> {
   const pieces = here.text(path).split(passage);
   if (pieces.length !== 2) throw new Error(`${path} should say "${passage}" once.`);
   return { [path]: pieces.join(planted) };

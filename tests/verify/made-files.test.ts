@@ -1,7 +1,14 @@
 import { expect, test } from 'vitest';
+import limitsNow from '../../limits/limits.json' with { type: 'json' };
 import { gates, limits } from '../../tools/verify/made-files.ts';
 import { type Reading, readSentence, withoutNumbers } from '../../tools/verify/readings.ts';
+import gatesNow from '../gates.json' with { type: 'json' };
 import { here, holding } from './repositories.ts';
+
+/*
+ * The pages change, and these tests hold whatever they say. So each finds a number by the words round it, and takes the
+ * number itself from the file.
+ */
 
 const LIMITS = 'docs/limits.md';
 const LIMITS_FILE = 'limits/limits.json';
@@ -9,7 +16,7 @@ const GATES = 'docs/gates.md';
 const GATES_FILE = 'tests/gates.json';
 
 const held = Object.fromEntries(
-  [LIMITS, LIMITS_FILE, GATES, GATES_FILE].map((path) => [path, here.text(path)]),
+  [LIMITS, LIMITS_FILE, GATES, GATES_FILE, 'docs/design.md'].map((path) => [path, here.text(path)]),
 );
 
 /** The faults that both checks find when one passage of a page or of a file is changed. */
@@ -25,23 +32,23 @@ test.for<[string, string, string | RegExp, string, string]>([
   [
     'a number on the page',
     LIMITS,
-    '| 20 ms or less, for 99% |',
-    '| 25 ms or less, for 99% |',
-    'time.interval.atMostMs: docs/limits.md says 25, and limits/limits.json says 20.',
+    /(?<=\| From one picture to the next \| )\d+(?= ms)/,
+    '9999',
+    `time.interval.atMostMs: docs/limits.md says 9999, and limits/limits.json says ${limitsNow.time.interval.atMostMs}.`,
   ],
   [
     'a number in the file',
     LIMITS_FILE,
-    '"picturesPerSecond": 60',
-    '"picturesPerSecond": 50',
-    'time.journeys.picturesPerSecond: docs/limits.md says 60, and limits/limits.json says 50.',
+    /(?<="picturesPerSecond": )\d+/,
+    '9999',
+    `time.journeys.picturesPerSecond: docs/limits.md says ${limitsNow.time.journeys.picturesPerSecond}, and limits/limits.json says 9999.`,
   ],
   [
     'a number that is written as a word',
     LIMITS,
-    'Up to four times its own size',
-    'Up to six times its own size',
-    'pictures.stretch.upToTimes: docs/limits.md says 6, and limits/limits.json says 4.',
+    /(?<=Up to )\w+(?= times its own size)/,
+    'one',
+    `pictures.stretch.upToTimes: docs/limits.md says 1, and limits/limits.json says ${limitsNow.pictures.stretch.upToTimes}.`,
   ],
   [
     'how a limit is measured',
@@ -53,16 +60,16 @@ test.for<[string, string, string | RegExp, string, string]>([
   [
     'a pass mark',
     GATES,
-    'No tile is stretched beyond four times its size',
-    'No tile is stretched beyond eight times its size',
-    '3.stretchTimes: docs/gates.md says 8, and tests/gates.json says 4.',
+    /(?<=No tile is stretched beyond )\w+(?= times its size)/,
+    'one',
+    `3.stretchTimes: docs/gates.md says 1, and tests/gates.json says ${gatesNow[3].stretchTimes}.`,
   ],
   [
     'the point at which a gate must first pass',
     GATES_FILE,
-    '"firstMustPass": "Milestone 2"',
-    '"firstMustPass": "Milestone 5"',
-    '21.firstMustPass: docs/gates.md says "Milestone 2", and tests/gates.json says "Milestone 5".',
+    /(?<="firstMustPass": )".*"/,
+    '"Never"',
+    `1.firstMustPass: docs/gates.md says "${gatesNow[1].firstMustPass}", and tests/gates.json says "Never".`,
   ],
 ])('a change to %s is told with both of its values', async ([, path, passage, planted, fault]) => {
   const faults = await faultsAfter(path, passage, planted);
@@ -74,8 +81,8 @@ test.for<[string, string, string | RegExp, string, RegExp]>([
   [
     'a limit in another unit',
     LIMITS,
-    '| Held on the chip | 512 MiB |',
-    '| Held on the chip | 512 MB |',
+    /(?<=\| Held on the chip \| \d+ )MiB/,
+    'MB',
     /^docs\/limits\.md:\d+ should say "# MiB" once, with a number for each #\. It does so 0 times\./,
   ],
   [
@@ -95,9 +102,9 @@ test.for<[string, string, string | RegExp, string, RegExp]>([
   [
     'a second number in a limit',
     LIMITS,
-    '| The brain, for one picture | 2 ms |',
-    '| The brain, for one picture | 2 ms, or 5 ms after a jump |',
-    /^docs\/limits\.md:\d+ holds the number 5, which has no name in code\./,
+    /(?<=\| The brain, for one picture \| \d+ ms)/,
+    ', or 9999 ms after a jump',
+    /^docs\/limits\.md:\d+ holds the number 9999, which has no name in code\./,
   ],
   [
     'a number in a gate that had none',
@@ -106,9 +113,38 @@ test.for<[string, string, string | RegExp, string, RegExp]>([
     'At most 3 pictures are late because something was waited for',
     /^docs\/gates\.md:\d+ Gate 9 holds the number 3, which has no name in code\./,
   ],
-  ['a gate that is gone', GATES, /\| 4 \|.*\n/, '', /^docs\/gates\.md has lost gate 4\./],
+  [
+    'a gate that is gone',
+    GATES,
+    /^\| 4 \|.*\n/m,
+    '',
+    /^docs\/design\.md has promise 4, and docs\/gates\.md has no gate for it\.$/,
+  ],
+  [
+    'a gate that is there twice',
+    GATES,
+    /^\| 4 \|.*\n/m,
+    '$&$&',
+    /^docs\/gates\.md:\d+ has gate 4 for the second time\./,
+  ],
+  [
+    'a gate under a number that no promise has',
+    GATES,
+    /^\| 9 \|/m,
+    '| 99 |',
+    /^docs\/gates\.md has gate 99, and docs\/design\.md has no such promise\.$/,
+  ],
 ])('the checks refuse %s', async ([, path, passage, planted, fault]) => {
   expect(await faultsAfter(path, passage, planted)).toContainEqual(expect.stringMatching(fault));
+});
+
+test('a gate that is gone from its page and from the file alike is asked for', async () => {
+  const last = Object.keys(gatesNow).at(-1) ?? '';
+  const page = here.text(GATES).replace(new RegExp(`^\\| ${last} \\|.*\\n`, 'm'), '');
+  const { faults } = await gates.run(
+    holding({ ...held, [GATES]: page, [GATES_FILE]: JSON.stringify({ ...gatesNow, [last]: undefined }) }),
+  );
+  expect(faults).toEqual([`docs/design.md has promise ${last}, and docs/gates.md has no gate for it.`]);
 });
 
 test('a file that is missing is asked for', async () => {

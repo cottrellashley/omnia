@@ -1,9 +1,13 @@
 import type { Page, Words } from './markdown.ts';
 import type { Result } from './readings.ts';
+import { CODE } from './syntax.ts';
 
 /** The table of folders in docs/plan.md, "The repository", and the six lines under it. */
 export interface FolderTable {
-  /** What each folder may use. A name such as `engine` stands for every folder under it, and `*` for them all. */
+  /**
+   * What each folder may use. A name such as `engine` stands for every folder under it, and `*` for them all. A file of
+   * code, such as `engine/run/worker.ts`, may be named as the address that a worker starts from, and in no other way.
+   */
   readonly mayUse: Readonly<Record<string, readonly string[]>>;
   /** The folders that hold data and no code. */
   readonly dataOnly: readonly string[];
@@ -30,18 +34,20 @@ export function foldersFrom(page: Page): Result<FolderTable> {
       if (/\bno code\b|\bas data\b/.test(holds.words)) dataOnly.push(name);
     }
   }
+  const lines = (section?.passages ?? []).filter(({ numbered }) => numbered).map(({ words }) => words);
+  const table = { mayUse, dataOnly, lines };
   const known = Object.keys(mayUse);
   for (const [folder, used] of Object.entries(mayUse)) {
     for (const name of used) {
       if (name === '*' || known.some((row) => row === name || row.startsWith(`${name}/`))) continue;
+      if (CODE.test(name) && folderOf(name, table)) continue;
       faults.push(` says that ${folder} may use ${name}, which has no row in the table of folders.`);
     }
   }
-  const lines = (section?.passages ?? []).filter(({ numbered }) => numbered).map(({ words }) => words);
   if (known.length === 0) faults.push(' has lost the table of folders under "The repository".');
   if (lines.length !== 6)
     faults.push(` should list six lines under "The repository", and lists ${lines.length}.`);
-  return { value: { mayUse, dataOnly, lines }, faults };
+  return { value: table, faults };
 }
 
 function foldersIn(cell: Words): string[] {
@@ -53,24 +59,30 @@ export function folderOf(path: string, table: FolderTable): string | undefined {
   return Object.keys(table.mayUse).find((folder) => path.startsWith(`${folder}/`));
 }
 
-/** Says why one file may not use another, or nothing if it may. */
-export function whyNot(from: string, to: string, table: FolderTable): string | undefined {
+/** Says why one file may not use another, or nothing if it may. `startsWorker` is said of the address of a new worker. */
+export function whyNot(
+  from: string,
+  to: string,
+  table: FolderTable,
+  startsWorker = false,
+): string | undefined {
   const [user, used] = [folderOf(from, table), folderOf(to, table)];
   if (user === undefined) return `${from} lies in no folder of the table.`;
   const allowed = table.mayUse[user] ?? [];
-  if (allowed.includes('*')) return undefined;
+  if (allowed.includes('*') || (startsWorker && allowed.includes(to))) return undefined;
   if (used === undefined) return `${to} lies in no folder of the table.`;
   if (user === used) return stageOf(from) === stageOf(to) ? undefined : quote(2, table);
   if (allowed.some((name) => name === used || used.startsWith(`${name}/`))) return undefined;
 
   const line = lineBetween(user, used);
-  const list = allowed.length === 0 ? 'nothing of ours' : `only ${allowed.join(', ')}`;
+  const names = allowed.map((name) => (CODE.test(name) ? `${name} in new Worker(new URL(…))` : name));
+  const list = names.length === 0 ? 'nothing of ours' : `only ${names.join(', ')}`;
   return `${user} may use ${list}.${line ? ` ${quote(line, table)}` : ''}`;
 }
 
-/** The four stages share one row of the table, and are kept apart by line 2 alone. */
+/** The four stages share one row of the table, and are kept apart by line 2 alone. Each is a folder, a file, or both. */
 function stageOf(path: string): string | undefined {
-  return /^engine\/stages\/([^/]+)/.exec(path)?.[1];
+  return /^engine\/stages\/([^/.]+)/.exec(path)?.[1];
 }
 
 /** The number of the line that a forbidden use crosses. Some are forbidden by the table alone. */

@@ -20,6 +20,8 @@ export interface Import {
   /** What it names, as it is written. Undefined where the program works the name out while it runs. */
   readonly names: string | undefined;
   readonly line: number;
+  /** Whether it is only the address that a new worker starts from, and brings no code into the file. */
+  readonly startsWorker?: boolean;
 }
 
 /** The calls that bring in a file, each with the words that stand before its bracket. */
@@ -43,7 +45,10 @@ export function importsIn(path: string, text: string): Import[] {
     line: file.getLineAndCharacterOfPosition(pos).line + 1,
   }));
   for (const node of allOf(file)) {
-    for (const named of namedBy(node)) imports.push({ names: plainText(named), line: lineOf(file, node) });
+    for (const named of namedBy(node)) {
+      const startsWorker = isNewExpression(node.parent) && node.parent.expression.getText() === 'Worker';
+      imports.push({ names: plainText(named), line: lineOf(file, node), startsWorker });
+    }
   }
   return imports;
 }
