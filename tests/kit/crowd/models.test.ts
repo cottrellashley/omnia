@@ -29,8 +29,6 @@ function waysOf(row: number): readonly Corner[] {
   return [0, 3, 6, 9].map((first): Corner => [at(first), at(first + 1), at(first + 2)]);
 }
 
-const isRound = (row: number) => Math.floor(word(row + 1, 3) / 8) % 2 === 1;
-
 const less = (one: Corner, other: Corner): Corner => {
   return [one[0] - other[0], one[1] - other[1], one[2] - other[2]];
 };
@@ -101,10 +99,10 @@ describe.each(goers)('$name', ({ look, first, measures, foam = 0 }) => {
       }
       // The eye looks down, so it never sees an underside, and none is drawn in vain.
       expect(out[2] / area).toBeGreaterThan(-0.75);
-      // What is round looks out of its faces too. All else looks just the way that its face lies.
+      // What is round is lit as if it had no faces. It still looks out of each of them.
       for (const way of waysOf(row)) {
         expect(Math.hypot(...way)).toBeCloseTo(1, 1);
-        expect(dot(way, out) / area).toBeGreaterThan(isRound(row) ? 0 : 0.99);
+        expect(dot(way, out) / area).toBeGreaterThan(0);
       }
     }
   });

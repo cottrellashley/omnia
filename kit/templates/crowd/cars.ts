@@ -10,6 +10,7 @@ import {
   type Reach,
   type Ring,
   sides,
+  smoothed,
   within,
 } from './shapes.ts';
 
@@ -125,8 +126,17 @@ function rib(place: number): Ring {
 
 /** Close by: a body drawn through ribs, a cabin with panes between posts, wheels, doors and lamps. */
 export function carCloseBy(): readonly Face[] {
-  const right = [...flank(), ...cabinSide(), ...wheel(-1.4), ...wheel(1.42), ...fittings()];
-  return [...right, ...mirrored(right), ...bonnetAndRoof(), ...ends()];
+  const body = [...flank(), ...mirrored(flank()), ...bonnetAndRoof()];
+  const right = [...cabinSide(), ...wheel(-1.4), ...wheel(1.42), ...fittings()];
+  return [...smoothed(body), ...right, ...mirrored(right), ...ends()];
+}
+
+/** A lit sign on the roof tells a cab from the other cars. */
+export function cab(car: readonly Face[]): readonly Face[] {
+  return [
+    ...car,
+    ...block([-0.34, 0.34, -0.42, -0.2], [1.43, 1.56], 'white lamp', { high: [-0.3, 0.3, -0.38, -0.24] }),
+  ];
 }
 
 /** The right side of the body, from rib to rib. */
@@ -141,14 +151,21 @@ function flank(): readonly Face[] {
   });
 }
 
-/** What is flat on top runs right across the car. It is a little higher in the middle. */
-function arched(back: Corner, front: Corner, rise: number): readonly Face[] {
-  const at = ([half, ahead, up]: Corner, share: number): Corner => {
-    return [half * share, ahead, up + rise * (1 - share * share)];
+/** What is flat on top runs right across the car, from its back to its front. Between the two it is a little arched. */
+function arched(ring: Ring, rise: number): readonly Face[] {
+  const at = (which: number, share: number): Corner => {
+    const [half, ahead, up] = ring[which] as Corner;
+    const isEnd = which === 0 || which === ring.length - 1;
+    return [half * share, ahead, up + (isEnd ? 0 : rise * (1 - share * share))];
   };
-  return [-1, -1 / 3, 1 / 3].map((left) => {
-    const right = left + 2 / 3;
-    return { corners: [at(back, left), at(back, right), at(front, right), at(front, left)], paint: 'own' };
+  return ring.slice(1).flatMap((_, back) => {
+    return [-1, -1 / 3, 1 / 3].map((left): Face => {
+      const right = left + 2 / 3;
+      return {
+        corners: [at(back, left), at(back, right), at(back + 1, right), at(back + 1, left)],
+        paint: 'own',
+      };
+    });
   });
 }
 
@@ -165,11 +182,13 @@ const ROOF: Ring = [
 ];
 
 function bonnetAndRoof(): readonly Face[] {
-  const tops = RIBS.map((place) => rib(place)[4] as Corner);
-  const lengthwise = (ring: Ring, rise: number) => {
-    return ring.slice(1).flatMap((front, at) => arched(ring[at] as Corner, front, rise));
-  };
-  return [...lengthwise(tops, 0.035), ...lengthwise(ROOF, 0.03)];
+  return [
+    ...arched(
+      RIBS.map((place) => rib(place)[4] as Corner),
+      0.035,
+    ),
+    ...arched(ROOF, 0.03),
+  ];
 }
 
 /** A pane within a frame. The frame is painted, and the pane lies on it. */
@@ -222,22 +241,51 @@ function ends(): readonly Face[] {
     ...pane([left(backPane), backPane, backRoof, left(backRoof)], 0.07),
     ...within([...back, ...back.map(left).reverse()], 'own'),
     ...within([...front.map(left), ...front.toReversed()], 'own'),
+    ...plate([-2.31, -1], [0.26, 0.4, 0.51], PLATE),
+    ...plate([2.31, 1], [0.44, 0.34, 0.47], TRIM),
   ];
 }
 
-/** A wheel on the right side, with its tyre, its hub and the dark of the arch over it. Nobody sees what it rolls on. */
-function wheel(ahead: number): readonly Face[] {
-  const ring = (radius: number, right: number): Ring => {
+const PLATE = colourOf('#d8d6cc');
+
+/** Something flat on the back or the front of a car: where that is and which way it looks, and half its width and heights. */
+function plate(
+  [ahead, looks]: readonly [number, -1 | 1],
+  [half, low, high]: readonly [number, number, number],
+  paint: Paint,
+): readonly Face[] {
+  const [one, other] = [-looks * -half, -looks * half];
+  return [
+    {
+      corners: [
+        [one, ahead, low],
+        [other, ahead, low],
+        [other, ahead, high],
+        [one, ahead, high],
+      ],
+      paint,
+    },
+  ];
+}
+
+/**
+ * A wheel on the right side of a body that is so wide on that side, with its tyre, its hub and the dark of the arch over
+ * it. Nobody sees what it rolls on.
+ */
+function wheel(ahead: number, half = 0.92, radius = 0.325): readonly Face[] {
+  const ring = (share: number, right: number): Ring => {
     return Array.from({ length: 12 }, (_, at): Corner => {
       const turn = (at / 12) * 2 * Math.PI;
-      return [right, ahead + radius * Math.cos(turn), 0.33 + radius * Math.sin(turn)];
+      const up = radius + share * radius * Math.sin(turn);
+      return [right, ahead + share * radius * Math.cos(turn), Math.max(up, 0)];
     });
   };
+  const [inside, outside] = [ring(1, half - 0.18), ring(1, half + 0.025)];
   return [
-    ...within(ring(0.4, 0.925), TRIM),
-    ...sides(ring(0.325, 0.74), ring(0.325, 0.945), TYRE).filter(({ corners }) => outOf(corners)[2] > -0.5),
-    ...within(ring(0.325, 0.945), TYRE),
-    ...within(ring(0.21, 0.955), HUB),
+    ...within(ring(1.23, half + 0.005), TRIM),
+    ...sides(inside, outside, TYRE).filter(({ corners }) => outOf(corners)[2] > -0.5),
+    ...within(outside, TYRE),
+    ...within(ring(0.65, half + 0.035), HUB),
   ];
 }
 
@@ -279,6 +327,54 @@ function fittings(): readonly Face[] {
   ];
 }
 
+/** A van close by, on its wheels, with panes in a frame. */
+export function vanCloseBy(): readonly Face[] {
+  const right = [...wheel(-1.75, 0.98, 0.35), ...wheel(1.95, 0.98, 0.35), ...doorsOfVan()];
+  return [
+    ...block(across([-2.93, 2.93, 0.95]), [0.22, 0.42], TRIM),
+    ...block(across([-2.95, 2.95, 0.98]), [0.4, 1.05], 'own', { high: across([-2.95, 2.86, 0.98]) }),
+    ...block(across([-2.95, 1.7, 0.98]), [1.05, 2.25], 'own', { high: across([-2.9, 1.25, 0.92]) }),
+    ...block(across([1.68, 2.6, 0.92]), [1.05, 2.15], 'own', { high: across([1.24, 1.45, 0.86]) }),
+    ...pane(
+      [
+        [0.92, 2.6, 1.05],
+        [-0.92, 2.6, 1.05],
+        [-0.86, 1.45, 2.15],
+        [0.86, 1.45, 2.15],
+      ],
+      0.05,
+    ),
+    ...right,
+    ...mirrored(right),
+    ...plate([-2.97, -1], [0.26, 0.5, 0.62], PLATE),
+    ...plate([2.96, 1], [0.5, 0.5, 0.7], TRIM),
+    ...lamps([-2.97, 2.97], [0.62, 0.9], [0.62, 0.85]),
+  ];
+}
+
+/** The pane beside whoever drives a van, and the lines of its doors, on its right side. */
+function doorsOfVan(): readonly Face[] {
+  const line = (ahead: number, low: number, high: number): Face => ({
+    corners: [
+      [0.987, ahead - 0.012, low],
+      [0.987, ahead + 0.012, low],
+      [0.987, ahead + 0.012, high],
+      [0.987, ahead - 0.012, high],
+    ],
+    paint: TRIM,
+  });
+  const beside: Face = {
+    corners: [
+      [0.945, 1.76, 1.14],
+      [0.935, 2.4, 1.14],
+      [0.885, 1.62, 1.98],
+      [0.895, 1.42, 1.98],
+    ],
+    paint: 'glass',
+  };
+  return [beside, line(1.66, 0.5, 1.04), line(0.3, 0.5, 1.04), line(-1.1, 0.5, 1.04)];
+}
+
 /** A van is one block with a short nose. */
 export function van(): readonly Face[] {
   return [
@@ -298,6 +394,42 @@ export function vanFromAfar(): readonly Face[] {
   return [
     ...block(across([-2.95, 1.7, 0.98]), [0.2, 2.25], 'own', { high: across([-2.9, 1.25, 0.92]) }),
     ...block(across([1.7, 2.95, 0.96]), [0.2, 1.05], 'own', { high: across([1.5, 2.8, 0.9]), top: 'glass' }),
+  ];
+}
+
+/** A bus close by: one window after another along its sides, its doors on the right, and its wheels. */
+export function busCloseBy(): readonly Face[] {
+  const [plant, top]: readonly [Paint, Paint] = [colourOf('#8f938f'), colourOf('#c9ccc8')];
+  const beside = (from: number, to: number, low: number, high: number): Face => ({
+    corners: [
+      [1.285, from, low],
+      [1.285, to, low],
+      [1.285, to, high],
+      [1.285, from, high],
+    ],
+    paint: 'glass',
+  });
+  // The fifth window and the last one are doors on the right.
+  const windows = Array.from({ length: 8 }, (_, at) => [-5.75 + 1.42 * at, -4.45 + 1.42 * at] as const);
+  const panes = windows.map(([from, to]) => beside(from, to, 1.35, 2.4));
+  const right = windows.flatMap(([from, to], at) => {
+    if (at !== 4 && at !== 7) return [panes[at] as Face];
+    return [beside(from, from + 0.62, 0.5, 2.5), beside(to - 0.62, to, 0.5, 2.5)];
+  });
+  const wheels = [...wheel(-3.3, 1.27, 0.48), ...wheel(3.5, 1.27, 0.48)];
+  return [
+    ...block(across([-5.95, 5.95, 1.22]), [0.2, 0.42], TRIM),
+    ...block(across([-6, 6, 1.27]), [0.4, 2.85], 'own'),
+    ...smoothed(block(across([-6, 6, 1.27]), [2.85, 3.05], 'own', { high: across([-5.9, 5.9, 1.12]), top })),
+    ...right,
+    ...mirrored(panes),
+    ...wheels,
+    ...mirrored(wheels),
+    ...plate([6.02, 1], [1.14, 1.15, 2.6], 'glass'),
+    ...plate([-6.02, -1], [0.95, 1.6, 2.4], 'glass'),
+    ...block([-0.85, 0.85, -4.9, -2.2], [3.04, 3.3], plant, { high: [-0.75, 0.75, -4.8, -2.3] }),
+    ...block([-0.6, 0.6, 1.2, 2.6], [3.04, 3.2], plant, { high: [-0.52, 0.52, 1.28, 2.52] }),
+    ...lamps([-6.03, 6.03], [0.8, 1.15], [0.7, 0.95]),
   ];
 }
 

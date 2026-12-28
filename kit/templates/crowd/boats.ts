@@ -23,18 +23,27 @@ interface Hull {
   readonly to: number;
   /** How much of its length the bow takes up. */
   readonly bow: number;
+  /** Whether it has a bow at both ends. */
+  readonly goesBothWays?: boolean;
   readonly paint: Paint;
   readonly deck?: Paint;
 }
 
 /** The line round a hull at some height, a little wider the higher it is. */
-function roundHull({ long, wide, bow }: Hull, up: number, larger: number): Ring {
+function roundHull({ long, wide, bow, goesBothWays }: Hull, up: number, larger: number): Ring {
   const steps = [0, 0.2, 0.4, 0.6, 0.8, 1];
   const right = steps.map((step): Corner => {
     const aside = (wide / 2) * Math.sqrt(Math.max(0, 1 - step ** 2.2));
     return [larger * aside, larger * long * (0.5 - bow * (1 - step)), up];
   });
   const stern: Corner = [larger * 0.46 * wide, larger * -0.5 * long, up];
+  if (goesBothWays) {
+    // Half of the way round it, from the tip behind to the tip ahead.
+    const back = right.map(([aside, ahead, up]): Corner => [aside, -ahead, up]).reverse();
+    const half = [...back, ...right];
+    const other = half.slice(1, -1).map(([aside, ahead, up]): Corner => [-aside, ahead, up]);
+    return [...half, ...other.reverse()];
+  }
   const half = [stern, ...right];
   const left = half.slice(0, -1).map(([aside, ahead, up]): Corner => [-aside, ahead, up]);
   return [...half, ...left.reverse()];
@@ -93,6 +102,7 @@ export function greatFerry(): readonly Face[] {
       from: -0.6,
       to: 5,
       bow: 0.26,
+      goesBothWays: true,
       paint: colourOf('#b5622a'),
       deck: colourOf('#a8a39a'),
     }),

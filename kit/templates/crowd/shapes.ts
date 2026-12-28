@@ -25,6 +25,8 @@ export interface Face {
   readonly limb?: Limb;
   /** Which way the thing looks at each of the four corners, where it is round. Without this the face is lit as it lies. */
   readonly round?: readonly [Corner, Corner, Corner, Corner];
+  /** Whether it gets no ink where it meets other faces. There is still ink where it ends before something else. */
+  readonly isPlain?: true;
 }
 
 export type Ring = readonly Corner[];
@@ -103,6 +105,7 @@ export function skin(cuts: readonly Cut[], paint: Paint, corners = 8): readonly 
         corners: [corner, low[other] as Corner, high[other] as Corner, high[one] as Corner],
         round: [under[one] as Corner, under[other] as Corner, over[other] as Corner, over[one] as Corner],
         paint,
+        isPlain: true,
       };
     });
     return faces.filter(({ corners }) => {
@@ -110,6 +113,36 @@ export function skin(cuts: readonly Cut[], paint: Paint, corners = 8): readonly 
       return out[2] > UNSEEN * Math.hypot(...out);
     });
   });
+}
+
+/** Faces that meet more bluntly than this are one round piece. It is the cosine of the angle between them. */
+const BLUNT = Math.cos((38 * Math.PI) / 180);
+
+/** The same faces, lit as round where they meet bluntly. Ink stays where they meet at a sharper angle. */
+export function smoothed(faces: readonly Face[]): readonly Face[] {
+  const outs = faces.map(({ corners }) => outOf(corners));
+  const name = (corner: Corner) => corner.map((part) => Math.round(part * 1000)).join();
+  const meeting = new Map<string, Corner[]>();
+  for (const [at, { corners }] of faces.entries()) {
+    for (const place of new Set(corners.map(name))) {
+      meeting.set(place, [...(meeting.get(place) ?? []), outs[at] as Corner]);
+    }
+  }
+  return faces.map((face, at) => {
+    const own = outs[at] as Corner;
+    const at4 = face.corners.map((corner): Corner => {
+      const blunt = (meeting.get(name(corner)) as Corner[]).filter((other) => {
+        return along(own, other) > BLUNT * Math.hypot(...own) * Math.hypot(...other);
+      });
+      return blunt.reduce(([a, b, c], [d, e, f]): Corner => [a + d, b + e, c + f], [0, 0, 0]);
+    });
+    return { ...face, round: at4 as unknown as Face['corners'] };
+  });
+}
+
+/** How far one way goes along another, times how long that one is. */
+function along([a, b, c]: Corner, [d, e, f]: Corner): number {
+  return a * d + b * e + c * f;
 }
 
 /** The way from one corner to another. */

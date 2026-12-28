@@ -49,8 +49,7 @@ fn show(@builtin(vertex_index) at: u32, @builtin(instance_index) which: u32) -> 
   seen.edges = from_edges(landed, corner);
   let way = way_in(face, corner);
   seen.faces = normalize(way.x * goer.right + way.y * goer.ahead + way.z * goer.up);
-  // The faces of what is round do not meet in lines.
-  seen.thing = ball_of(goer) | ON_GROUND | select(0, ROUGH, is_round(face));
+  seen.thing = ball_of(goer) | ON_GROUND | select(0, ROUGH, is_plain(face));
   let told = models[face + 1].z;
   let shown = told >> 24;
   seen.colour = vec4f(select(colour_in(told), kind.paint, shown == OWN), 0);

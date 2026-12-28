@@ -2,13 +2,16 @@ import { CROWDS, type NameOfCrowd, type SortOfCrowd } from '../../looks/crowds.t
 import { barge, boatFromAfar, ferry, greatFerry, sail, tug, yacht } from './boats.ts';
 import {
   bus,
+  busCloseBy,
   busFromAfar,
+  cab,
   carCloseBy,
   carFromAfar,
   carInAStreet,
   lorry,
   lorryFromAfar,
   van,
+  vanCloseBy,
   vanFromAfar,
 } from './cars.ts';
 import {
@@ -36,8 +39,8 @@ import { type Colour, colourOf, type Face, type Limb, outOf, type Paint } from '
  *
  * Then come the faces, three rows for each: four corners with three numbers of 16 bits each, in steps of 1/256 m, then the
  * colour of the face in three bytes with what it shows in the fourth, by its place in SHOWN, and the limb that it is part
- * of, by its place in LIMBS, with 8 more where the thing is round. The last row says which way the thing looks at each
- * corner, in three bytes with signs.
+ * of, by its place in LIMBS, with 8 more where it gets no ink. The last row says which way the thing looks at each corner,
+ * in three bytes with signs.
  */
 
 /** So many of one sort may be told apart. */
@@ -68,8 +71,9 @@ interface Kind {
 const same = (faces: readonly Face[], afar = faces): Shape => [faces, faces, afar];
 
 const CAR: Shape = [carCloseBy(), carInAStreet(), carFromAfar()];
-const VAN = same(van(), vanFromAfar());
-const BUS = same(bus(), busFromAfar());
+const CAB: Shape = [cab(CAR[0]), cab(CAR[1]), CAR[2]];
+const VAN: Shape = [vanCloseBy(), van(), vanFromAfar()];
+const BUS: Shape = [busCloseBy(), bus(), busFromAfar()];
 const WHITE = colourOf('#e4e3de');
 
 /** The paints of private cars, and how many of a hundred have each. Most cars are white, grey or black. */
@@ -196,7 +200,7 @@ const alone = (shape: Shape, paint?: Colour): readonly Kind[] => [
 const MODELS: Readonly<Record<Exclude<NameOfCrowd, 'broadleaf' | 'conifer'>, readonly Kind[]>> = {
   car: [...cars(KINDS - VANS.of64), VANS],
   'car or cab': [
-    { shape: CAR, of64: 11, paint: [0.78, 0.42, 0.02] },
+    { shape: CAB, of64: 11, paint: [0.78, 0.42, 0.02] },
     { shape: BUS, of64: 1, paint: [0.55, 0.58, 0.62] },
     VANS,
     ...cars(KINDS - 12 - VANS.of64),
@@ -263,13 +267,13 @@ export function modelsForChip(): ModelsForChip {
   };
 }
 
-function writeFace(into: DataView, at: number, { corners, paint, limb, round }: Face): void {
+function writeFace(into: DataView, at: number, { corners, paint, limb, round, isPlain }: Face): void {
   for (const [place, number] of corners.flat().entries()) {
     into.setInt16(at + 2 * place, Math.round(number / STEP), true);
   }
   const shown: (typeof SHOWN)[number] = isColour(paint) ? 'colour' : paint;
   writeColour(into, at + 24, isColour(paint) ? paint : NONE, SHOWN.indexOf(shown));
-  into.setUint32(at + 28, LIMBS.indexOf(limb) + (round ? 8 : 0), true);
+  into.setUint32(at + 28, LIMBS.indexOf(limb) + (isPlain ? 8 : 0), true);
   const flat = outOf(corners);
   for (const [corner, way] of (round ?? [flat, flat, flat, flat]).entries()) {
     const long = Math.hypot(...way);

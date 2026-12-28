@@ -62,24 +62,18 @@ const CHEST: readonly Cut[] = [
 
 /** Legs that swing, a coat, a head and its hair, in few faces. */
 export function personInAStreet(looks: Looks): readonly Face[] {
-  const [hem, waist] = CUTS[looks.wears] as [Cut, Cut];
-  const [, chest, shoulder, , , neck] = CHEST as [Cut, Cut, Cut, Cut, Cut, Cut];
-  const leg: readonly Cut[] = [
-    [[0.09, 0.02, 0], 0.055, 0.1],
-    [[0.085, 0, 0.86], 0.085, 0.1],
-  ];
-  const arm: readonly Cut[] = [
-    [[0.25, 0.01, 0.74], 0.035, 0.045],
-    [[0.2, 0, 1.36], 0.05, 0.06],
-  ];
+  const few = (cuts: readonly Cut[], ...which: readonly number[]) => which.map((at) => cuts[at] as Cut);
+  const leg = [...skin(few(SHOE, 0, 3), looks.shoes, 4), ...skin(few(LEG, 0, 4), looks.legs, 4)];
+  const arm = [...skin(few(HAND, 1, 3), looks.skin, 4), ...skin(few(SLEEVE, 0, 4, 6), 'own', 4)];
   return [
-    ...swinging('right leg', skin(leg, looks.legs, 4)),
-    ...swinging('left leg', mirrored(skin(leg, looks.legs, 4))),
-    ...swinging('right arm', skin(arm, 'own', 4)),
-    ...swinging('left arm', mirrored(skin(arm, 'own', 4))),
-    ...skin([hem, waist, chest, shoulder, neck], 'own', 6),
-    ...skin([HEAD[0], HEAD[2], HEAD[4]] as readonly Cut[], looks.skin, 6),
-    ...skin([HAIR[0], HAIR[2], HAIR[4]] as readonly Cut[], looks.hair, 6),
+    ...swinging('right leg', leg),
+    ...swinging('left leg', mirrored(leg)),
+    ...swinging('right arm', arm),
+    ...swinging('left arm', mirrored(arm)),
+    ...skin([...CUTS[looks.wears], ...few(CHEST, 1, 2, 5)], 'own', 6),
+    ...skin(NECK, looks.skin, 4),
+    ...skin(few(HEAD, 0, 2, 4), looks.skin, 6),
+    ...skin(few(HAIR, 0, 2, 3, 4), looks.hair, 6),
   ];
 }
 

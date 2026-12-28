@@ -109,7 +109,8 @@ fn way_in(face: u32, which: u32) -> vec3f {
   return vec3f(vec3i(byte_in(face + 2, first), byte_in(face + 2, first + 1), byte_in(face + 2, first + 2))) / 127;
 }
 
-fn is_round(face: u32) -> bool {
+// Whether it gets no ink where it meets other faces.
+fn is_plain(face: u32) -> bool {
   return (models[face + 1].w & 8) != 0;
 }
 
