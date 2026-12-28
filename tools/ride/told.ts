@@ -136,9 +136,9 @@ function passesOf(stamped: readonly Stamped[]): Passes | undefined {
   const times = stamped.flatMap(([, passes, instants]) => {
     return timesFrom(BigInt64Array.from(instants, BigInt), passes) ?? [];
   });
-  const [first] = times;
-  if (!first) return undefined;
-  const spreads = Object.keys(first.passes).map((name) => {
+  if (times.length === 0) return undefined;
+  const names = new Set(times.flatMap(({ passes }) => Object.keys(passes)));
+  const spreads = [...names].map((name) => {
     return [name, spreadOf(times.map(({ passes }) => passes[name] ?? 0))] as const;
   });
   return { whole: spreadOf(times.map(({ whole }) => whole)), ...Object.fromEntries(spreads) };

@@ -25,6 +25,7 @@ class MadeUpScreen implements Screen {
   } as unknown as Pools;
   readonly drawnAt = (size: { across: number; down: number }) => size;
   readonly often = 'as a rule';
+  readonly leansBack = false;
   late() {}
   readonly canDraw = () => true;
   drawn = 0;

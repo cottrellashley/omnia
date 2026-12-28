@@ -40,6 +40,8 @@ export interface Parts {
   readonly often?: Often;
   /** Told of a picture that came late while something moved. */
   late?(): void;
+  /** Whether the last picture took something over from the one before. It comes once more when nothing moves. */
+  readonly leansBack?: boolean;
   /** Works out one picture and draws it in a theme, and says how much of what it shows is here. */
   show(view: View, window: Window, theme: Theme): Held;
   /** What has a name in the picture that was shown last. */

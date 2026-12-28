@@ -21,8 +21,10 @@ export interface Screen {
   readonly often: Often;
   /** Told of a picture that came late while something moved. */
   late(): void;
-  /** Draws a plan in a theme. The page shows it at the end of this turn. */
-  draw(plan: Plan, held: Held, theme: Theme): void;
+  /** Draws a plan in a theme. The page shows it at the end of this turn. `follows` is for one of many, as time or a view moves. */
+  draw(plan: Plan, held: Held, theme: Theme, follows?: boolean): void;
+  /** Whether the last picture took something over from the one before. At rest it has to be drawn anew. */
+  readonly leansBack: boolean;
   /** Whether all is built that a plan asks for. Once it is, a picture that lacked something has to be drawn anew. */
   canDraw(plan: Plan): boolean;
   /** Told that a picture may soon come to a sample of matter. What draws those is built only then. */
@@ -85,12 +87,15 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
     get hasMore() {
       return drawing.hasMore;
     },
-    draw(plan, held, theme) {
+    get leansBack() {
+      return drawing.leansBack;
+    },
+    draw(plan, held, theme, follows) {
       const { across, down } = plan.window;
       // A canvas is wiped when it is given a size. The picture that follows fills it again before anybody sees that.
       if (canvas.width !== across) canvas.width = across;
       if (canvas.height !== down) canvas.height = down;
-      drawing.draw(plan, held, context.getCurrentTexture(), theme);
+      drawing.draw(plan, held, context.getCurrentTexture(), theme, follows);
       const { quality } = plan.window;
       clock.drew(quality.across * quality.down);
     },

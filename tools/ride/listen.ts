@@ -21,7 +21,8 @@ export type Took = readonly [at: number, lasted: number];
 
 /**
  * When the chip began and ended each pass of a picture, by its own clock, in ns counted from the first of them. The first
- * is 1, because 0 is an instant that the chip never wrote down. `at` is when the picture was made.
+ * is 1, because 0 is an instant that the chip never wrote down. Both are 0 for a pass that the picture went without. `at` is
+ * when the picture was made.
  */
 export type Stamped = readonly [at: number, passes: readonly string[], instants: readonly number[]];
 
@@ -60,7 +61,7 @@ export const CHANNEL = 'ride';
 
 /**
  * Runs in each worker, before anything of ours does. A machine keeps the shaders that it has built, so only the first visit
- * waits for them. With `salt`, a number from 1 to 99, every shader is told a little differently from any before. So the
+ * waits for them. With `salt`, a number from 1 to 9999, every shader is told a little differently from any before. So the
  * machine builds it once more, and what it draws looks the same.
  */
 export function listenInWorker(name: string, salt?: number): void {
@@ -111,17 +112,24 @@ export function listenInWorker(name: string, salt?: number): void {
     const place = /^timers, on their way (\d+)$/.exec(this.label)?.[1];
     if (place === undefined) return range;
     const read = [...new BigInt64Array(range)];
-    const first = read[0] ?? 0n;
-    const own = read.flatMap((_, at) => stamps.get(Number(place) * read.length + at) ?? []);
-    if (own[0] && !read.includes(0n)) {
-      const instants = read.map((instant) => Number(instant - first) + 1);
-      channel.postMessage({ stamped: [own[0].at, own.map(({ pass }) => pass), instants] });
+    const first = read.find((instant) => instant > 0n) ?? 0n;
+    // Two instants for each pass that has ever run. Both are 0 where this picture went without it.
+    const own = read.flatMap((from, at) => {
+      const stamp = stamps.get(Number(place) * read.length + at);
+      return stamp ? [{ ...stamp, instants: [from, read[at + 1] ?? 0n] }] : [];
+    });
+    if (first > 0n) {
+      const at = Math.max(...own.map((one) => one.at));
+      const instants = own.flatMap((one) => {
+        return one.instants.map((instant) => (instant > 0n ? Number(instant - first) + 1 : 0));
+      });
+      channel.postMessage({ stamped: [at, own.map(({ pass }) => pass), instants] });
     }
     return range;
   };
   const { createShaderModule, createRenderPipelineAsync, createComputePipelineAsync } = GPUDevice.prototype;
   if (salt !== undefined) {
-    const half = (0.5 + salt / 1e6).toFixed(6);
+    const half = (0.5 + salt / 1e7).toFixed(7);
     GPUDevice.prototype.createShaderModule = function (asked) {
       return createShaderModule.call(this, { ...asked, code: asked.code.replace(/\b0\.5\b/g, half) });
     };

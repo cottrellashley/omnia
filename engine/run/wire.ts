@@ -200,7 +200,7 @@ export function wire({
       }
       const hasNews = held.takeNews();
       // What the last picture lacked may be here by now. Then the same plan makes another one.
-      if (!on?.hasMore && !isBuilt()) return hasNews;
+      if (!on?.hasMore && !isBuilt() && !(on?.leansBack && !isMoving)) return hasNews;
       drawn = undefined;
       return true;
     },
@@ -222,6 +222,9 @@ export function wire({
       return on?.often ?? 'as a rule';
     },
     late: () => on?.late(),
+    get leansBack() {
+      return on?.leansBack === true;
+    },
     show(view, window, theme) {
       plan = planOf(known(), view, window);
       held.start(plan.restsOn);
@@ -234,7 +237,7 @@ export function wire({
         isSamePicture(plan, drawn);
       shown = { view, window, theme };
       if (on && !isAsBefore) {
-        on.draw(plan, held, theme);
+        on.draw(plan, held, theme, isMoving);
         drawn = plan;
         isLacking = !on.canDraw(plan);
       }

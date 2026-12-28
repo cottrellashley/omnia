@@ -96,7 +96,6 @@ function runVisit(
     const best = parts.drawnAt(size);
     const drawn = isMoving ? parts.drawnAt(size, true) : best;
     const quality: Quality = { ...drawn, pictures: time.aSecond };
-    const isEased = drawn.across < best.across;
     if (isMoving && time.passed > 1) parts.late?.();
     // While another pace comes in, the picture is drawn at the speed that time has in it.
     const drawing = view && run && isChanging(run) ? { ...view, pace: paceNow({ view, run }, moves) } : view;
@@ -112,7 +111,7 @@ function runVisit(
       const settled = settledAs(held, {
         isOnItsWay: Boolean(glide ?? flight),
         isRunning: Boolean(run),
-        isEased,
+        isEased: drawn.across < best.across || parts.leansBack === true,
       });
       const [chosen, pace, names] = [moves.aboutAt(view), moves.paceOf(view), parts.names ?? []];
       notice = { picture: next.visit.picture, view, quality, chosen, pace, settled, names, done: next.done };
@@ -136,7 +135,7 @@ function isSame(one: Quality, other: Quality): boolean {
 interface Under {
   readonly isOnItsWay: boolean;
   readonly isRunning: boolean;
-  /** It is drawn with fewer pixels than the view gets at rest. */
+  /** It is drawn with fewer pixels than the view gets at rest, or with some of those of the picture before. */
   readonly isEased: boolean;
 }
 

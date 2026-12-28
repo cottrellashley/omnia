@@ -86,6 +86,7 @@ describe('on the way into a piece of brick', { timeout: 60_000 }, () => {
       pools: madeUpPools().pools,
       drawnAt: (size) => size,
       often: 'as a rule',
+      leansBack: false,
       late: () => {},
       isWhole: true,
       hasMore: false,

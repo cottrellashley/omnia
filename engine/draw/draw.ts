@@ -32,8 +32,13 @@ import { Behind } from './behind.ts';
 
 export interface Drawing {
   readonly pools: Pools;
-  /** Draws a plan on a texture, such as the one that a canvas is about to show. */
-  draw(plan: Plan, held: Held, screen: GPUTexture, theme?: Theme): void;
+  /**
+   * Draws a plan on a texture, such as the one that a canvas is about to show. A picture that `follows` another one, while
+   * something moves, may take from there what is soft and changes slowly.
+   */
+  draw(plan: Plan, held: Held, screen: GPUTexture, theme?: Theme, follows?: boolean): void;
+  /** Whether the last picture did so. Drawn anew by itself, the same plan has all of it at its sharpest. */
+  readonly leansBack: boolean;
   /** Whether all is built that a plan asks for. What is not is missing from its picture. */
   canDraw(plan: Plan): boolean;
   /**
@@ -252,6 +257,9 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       prepared ??= buildForSamples();
       return prepared;
     },
+    get leansBack() {
+      return space?.leansBack === true;
+    },
     get isWhole() {
       return sky.isWhole;
     },
@@ -261,7 +269,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     async whole() {
       await Promise.all([behind.all(), sky.whole()]);
     },
-    draw(asked, held, screen, theme = 'ink') {
+    draw(asked, held, screen, theme = 'ink', follows = false) {
       // Until a ground close by can be drawn, the ball shows in its place.
       const plan = close ? asked : { ...asked, lands: [], stays: [] };
       const { across, down } = plan.window.quality;
@@ -281,7 +289,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       close?.land.take(plan, held);
       if (shade.take(plan, sight)) light.over(picture);
       light.take(plan, sight.drawn > 0);
-      space?.take(plan, sight);
+      space?.take(plan, sight, follows);
       rings?.take(plan, sight);
       ink.take(plan, sight, style, paints.ink);
       system.take(plan, onScreen);

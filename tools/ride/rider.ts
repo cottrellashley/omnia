@@ -55,7 +55,7 @@ export async function rideAlong(
     });
     await page.addInitScript(listenInPage, CHANNEL);
     // The start of each worker is the only place from which its thread and its chip can be watched.
-    const salt = isFirst ? `, ${1 + Math.floor(99 * Math.random())}` : '';
+    const salt = isFirst ? `, ${1 + Math.floor(9999 * Math.random())}` : '';
     const listener = `(${listenInWorker})(${JSON.stringify(CHANNEL)}${salt});\n`;
     await page.route(/\/assets\/worker[^/]*\.js$/, async (asked) => {
       const response = await asked.fetch();
