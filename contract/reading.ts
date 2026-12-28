@@ -1,3 +1,4 @@
+import { numberMeant } from './as-meant.ts';
 import { shown } from './checked.ts';
 
 /** The way to a value inside a record: names of fields, and in a list a place, or the very word that stands there. */
@@ -203,7 +204,8 @@ export function number(words: string, keeps: (value: number) => boolean): Reader
   return (given) => {
     const { value } = given;
     if (typeof value !== 'number' || !Number.isFinite(value) || !keeps(value)) {
-      return refuse(given, `Give ${words}.`);
+      const meant = numberMeant(value, words, keeps);
+      return refuse(given, `Give ${words}.${meant === undefined ? '' : ` ${meant}`}`);
     }
     // There is one zero, so that -0 and 0 are never two different things.
     return value + 0;
