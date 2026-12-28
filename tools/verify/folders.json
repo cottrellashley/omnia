@@ -4,7 +4,7 @@
     "limits": [],
     "kit": ["contract"],
     "cook": ["contract", "kit", "limits"],
-    "engine/act": ["contract", "engine/run/worker.ts"],
+    "engine/act": ["contract", "engine/run/worker.ts", "engine/load/fetcher/worker.ts"],
     "engine/plan": ["contract"],
     "engine/brain": ["contract", "limits", "engine/plan"],
     "engine/gpu": [],
@@ -33,6 +33,6 @@
     "The brain never touches the chip.",
     "The site, and everything built on top, reaches the engine only through act.",
     "The cook never uses the engine. Only tools/prove joins them.",
-    "Only engine/run joins the parts of the engine. engine/act starts the worker of engine/run by its address, and never imports it."
+    "Only engine/run joins the parts of the engine. engine/act starts the workers of engine/run and engine/load by their addresses, and never imports them."
   ]
 }

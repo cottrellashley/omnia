@@ -65,7 +65,7 @@ The repository gets one folder for each part of the design, and a test keeps the
 | `limits/` | The limits as numbers that code reads, made from [limits.md](limits.md). Data and no code | Nothing |
 | `kit/` | `shaders`: parts of shaders. `looks`: the standard looks that recipes name. `templates`: what turns a subject into parts | `contract` |
 | `cook/` | From recipes and sources to pages: check, expand templates, cut, reduce, join, name, prove cover | `contract`, `kit`, `limits` |
-| `engine/act` | The commands, the questions and the notices. The only door for a page | `contract`, and `engine/run/worker.ts` as the address of a new worker |
+| `engine/act` | The commands, the questions and the notices. The only door for a page | `contract`, and `engine/run/worker.ts` and `engine/load/fetcher/worker.ts` as the addresses of new workers |
 | `engine/plan` | The plan of a picture: the format between the brain and the chip side | `contract` |
 | `engine/brain` | From a view to a plan | `contract`, `limits`, `engine/plan` |
 | `engine/gpu` | A thin layer on WebGPU: the device, pools, passes and their timers | Nothing of ours |
@@ -93,7 +93,7 @@ Six lines are held by a test from the first change.
 3. The brain never touches the chip.
 4. The site, and everything built on top, reaches the engine only through `act`.
 5. The cook never uses the engine. Only `tools/prove` joins them.
-6. Only `engine/run` joins the parts of the engine. `engine/act` starts the worker of `engine/run` by its address, and never imports it.
+6. Only `engine/run` joins the parts of the engine. `engine/act` starts the workers of `engine/run` and `engine/load` by their addresses, and never imports them.
 
 The brain, the loader's swaps and the chip side live in one worker, which draws to a canvas that the page hands over. The same code can run in the page, for a browser that cannot draw from a worker.
 
