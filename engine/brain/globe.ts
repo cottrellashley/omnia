@@ -86,9 +86,13 @@ export function globesRead(known: Known, view: View, window: Window, balls: read
   };
 }
 
-function globeFound({ known, window }: Picture, ball: BallSeen, layers: readonly LayerShown[]): GlobeFound {
+function globeFound(
+  { known, date, window }: Picture,
+  ball: BallSeen,
+  layers: readonly LayerShown[],
+): GlobeFound {
   const { id, maps } = ball.outside;
-  const directories = new Map(maps.map(({ name }) => [name, directoryOf(known, id, name)]));
+  const directories = new Map(maps.map((map) => [map.name, directoryOf(known, id, map, date)]));
   const tilesOf = searchOn(ball, layers, window, tilesUpTo);
   const finest = levelThatFits(ball, layers, window, tilesOf);
   const found = layers.flatMap((shown): LayerFound[] => {
@@ -104,8 +108,11 @@ function globeFound({ known, window }: Picture, ball: BallSeen, layers: readonly
 }
 
 /** What the directory says of the tiles of a layer, as far as it is held. */
-function saidOfLayer({ tiles }: LayerFound): LayerSaid {
-  return tiles.flatMap(({ said: { missing, of } }) => (missing.length === 0 && of ? [of.entries] : []));
+function saidOfLayer({ shown, tiles }: LayerFound): LayerSaid {
+  return {
+    tiles: tiles.flatMap(({ said: { missing, of } }) => (missing.length === 0 && of ? [of.entries] : [])),
+    isCutByDate: shown.map.pieces !== undefined,
+  };
 }
 
 /** Plans a globe, with each of its layers read at its level in time. */

@@ -12,7 +12,7 @@ export type PageOfThings = { readonly directory: PageAddress } | { readonly outs
 
 /** What the brain has to know of a page with some of what stands on the ground. The rest of it lies on the chip. */
 export interface StaysHeld {
-  readonly header: Pick<StaysHeader, 'base'>;
+  readonly header: Pick<StaysHeader, 'base' | 'entries'>;
   readonly stays: Pick<Stays, 'dates'>;
 }
 
@@ -36,8 +36,11 @@ export interface Known {
   outsideFrom(id: Id): PageOfThings | undefined;
   /** All that lies directly in a thing, out of the page that the outside of that thing names. */
   children(inside: PageName): readonly Child[] | undefined;
-  /** What the directory says of the tiles of a map: all that the page over one tile says, by `tileOver`. */
-  tiles(of: Id, map: string, over: Tile): readonly TileEntry[] | undefined;
+  /**
+   * What the directory says of the tiles of a map: all that the page over one tile says, by `tileOver`. Where the map is
+   * cut by date, `piece` says which piece of the dates that page speaks of, by `pieceAt`.
+   */
+  tiles(of: Id, map: string, over: Tile, piece?: number): readonly TileEntry[] | undefined;
   /**
    * What the directory says of all that stands on a plate, in a tile and in a piece of the dates, or `none` where it has
    * no page for that. `contract/lives.ts` says what holds there then.

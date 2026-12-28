@@ -1,5 +1,6 @@
 import type { Id } from '../../contract/names.ts';
 import type { Tile } from '../../contract/tiles.ts';
+import { shortestAt } from '../../contract/tiles-by-date.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import { isStill } from '../../contract/time/pace.ts';
 import type { View, Window } from '../../contract/view.ts';
@@ -90,6 +91,8 @@ interface Outlook extends PictureAhead {
 /** One layer of a map in a picture that lies ahead, or what one plate carries in it. */
 interface Sheet {
   readonly layer: LayerRead;
+  /** What the directory says of its tiles at the date of the picture. */
+  readonly says: Says;
   /** The level of its map that the picture is drawn at. */
   readonly level: number;
   /** The tiles of a level that the picture shows and that have pages to load, or may have, from its middle outward. */
@@ -102,19 +105,19 @@ interface Sheet {
 /** A layer of a map, or what one plate carries in it, as all the pictures read it. */
 interface LayerRead {
   readonly map: MapRead;
-  readonly says: Says;
   /** The level in time that the first picture found for it. */
   halved?: number;
 }
 
 interface MapRead {
   readonly finest: number;
-  readonly directory: Directory;
+  readonly isCutByDate: boolean;
   readonly layers: Map<string, LayerRead>;
 }
 
 /**
- * Looks at the pictures that lie ahead, each of them once. All of them read one directory.
+ * Looks at the pictures that lie ahead, each of them once. All that are read from the same pages of the directory share
+ * what those say. Where a map is cut by date, a picture beyond the end of a piece asks for the pages of the next one.
  *
  * All of them read a layer at one level in time: that of the first picture that asks for it, which is the next one. So
  * nobody has to look at every tile of the others to find theirs. Within half a second, and as far as the view gets 16
@@ -124,12 +127,21 @@ function outlooksOn(known: Known, window: Window): (view: View) => Outlook {
   const { pictures } = window.quality;
   const maps = new Map<string, MapRead>();
 
-  function layerRead(of: Id, { map: { name, finest }, layer, plate, circle }: LayerShown): LayerRead {
+  const directories = new Map<string, Directory>();
+  const saysOf = new Map<string, Says>();
+
+  function layerRead(of: Id, { map: { name, finest, pieces }, layer, plate }: LayerShown): LayerRead {
     const map = kept(maps, `${of}\n${name}`, () => {
-      return { finest, directory: directoryOf(known, of, name), layers: new Map() };
+      return { finest, isCutByDate: pieces !== undefined, layers: new Map() };
     });
-    return kept(map.layers, `${layer.name}\n${plate}`, () => {
-      return { map, says: map.directory.tilesOf(layer.name, plate, nearTo(circle)) };
+    return kept(map.layers, `${layer.name}\n${plate}`, () => ({ map }));
+  }
+
+  function saidAt(date: ExactDate, of: Id, { map, layer, plate, circle }: LayerShown): Says {
+    const pages = `${of}\n${map.name}\n${shortestAt(map, date)}`;
+    const directory = kept(directories, pages, () => directoryOf(known, of, map, date));
+    return kept(saysOf, `${pages}\n${layer.name}\n${plate}`, () => {
+      return directory.tilesOf(layer.name, plate, nearTo(circle));
     });
   }
 
@@ -140,38 +152,41 @@ function outlooksOn(known: Known, window: Window): (view: View) => Outlook {
     const grounds = balls.map((ball) => ({ ball, shown: layersShown(ball, view) }));
     const read = grounds.flatMap(({ ball, shown }) => {
       if (shown.length === 0) return [];
-      const layers = shown.map((one) => ({ one, layer: layerRead(ball.outside.id, one) }));
+      const { id } = ball.outside;
+      const layers = shown.map((one) => {
+        return { one, layer: layerRead(id, one), says: saidAt(date, id, one) };
+      });
       const closest = levelThatFits(ball, shown, window, searchOn(ball, shown, window, areFew));
       const search = searchOn(ball, shown, window, (sight, _, among) => {
-        const speaking = layers
-          .filter(({ one }) => one.axes === sight.axes)
-          .map(({ layer: { says } }) => says);
+        const speaking = layers.filter(({ one }) => one.axes === sight.axes).map(({ says }) => says);
         const mayHavePages = (tile: Tile) => speaking.some((says) => mayBeCut(says.look(tile)));
         return levelsFrom((level) => tilesDownTo(sight, level, among, mayHavePages));
       });
-      return layers.map(({ one: { axes, map }, layer }) => {
+      return layers.map(({ one: { axes, map }, layer, says }) => {
         const level = Math.min(closest, map.finest);
-        return { layer, level, tilesAt: search(axes, level) };
+        return { layer, says, level, tilesAt: search(axes, level) };
       });
     });
     /** The levels in time of all layers of this picture. A layer that has its level already keeps that. */
     let levels: readonly number[] | undefined;
     const findLevels = () => {
-      const said = read.map(({ layer: { says }, level, tilesAt }) => entriesOf(says, tilesAt(level)));
+      const said = read.map(({ layer: { map }, says, level, tilesAt }): LayerSaid => {
+        return { tiles: entriesOf(says, tilesAt(level)), isCutByDate: map.isCutByDate };
+      });
       const found = levelsInTime(said, date, pace, pictures);
       for (const [place, { layer }] of read.entries()) {
         // A picture that shows nothing of a layer cannot say how it is read in the others.
-        if (said[place]?.length) layer.halved ??= found[place] ?? 0;
+        if (said[place]?.tiles.length) layer.halved ??= found[place] ?? 0;
       }
       return found;
     };
-    const sheets = read.map(({ layer, level, tilesAt }, place): Sheet => {
+    const sheets = read.map(({ layer, says, level, tilesAt }, place): Sheet => {
       const halved = () => {
         if (isStill(pace)) return 0;
         if (layer.halved === undefined) levels ??= findLevels();
         return layer.halved ?? levels?.[place] ?? 0;
       };
-      return { layer, level, tilesAt, date, halved };
+      return { layer, says, level, tilesAt, date, halved };
     });
     return { view, balls, needs, sheets };
   });
@@ -183,7 +198,7 @@ function mayBeCut({ missing, of }: Said): boolean {
 }
 
 /** What the directory says of some tiles, as far as it is held. */
-function entriesOf(says: Says, tiles: readonly Tile[]): LayerSaid {
+function entriesOf(says: Says, tiles: readonly Tile[]): LayerSaid['tiles'] {
   return tiles.flatMap((tile) => {
     const { missing, of } = says.look(tile);
     return missing.length === 0 && of ? [of.entries] : [];
@@ -256,8 +271,8 @@ function pictureOn(sheets: readonly Sheet[]): Picture<Piece> {
  */
 function pagesOf({ tile, sheet }: Piece): readonly Need[] {
   const { face, level, x, y } = tile;
-  const { date, layer } = sheet;
-  const { says, map } = layer;
+  const { date, layer, says } = sheet;
+  const { map } = layer;
   const { of, missing } = says.look(tile);
   if (missing.length > 0) return missing.map((directory) => ({ directory }));
   const entry = of && atLevelInTime(of.entries, sheet.halved());

@@ -8,6 +8,7 @@ import type { Body, MapLayer, MapOnGlobe, Track } from './parts.ts';
 import type { Carrier, Pair } from './places.ts';
 import type { Swarm } from './swarms.ts';
 import type { Thing } from './things.ts';
+import type { MapPieces } from './tiles-by-date.ts';
 import type { ExactDate } from './time/dates.ts';
 import type { Life } from './time/life.ts';
 
@@ -85,6 +86,11 @@ export interface HeightsLevels {
 export interface MapOutside extends Pick<MapOnGlobe, 'name' | 'detail' | 'life' | 'fastLook' | 'plates'> {
   /** The finest level of its tiles. Nothing in the map is smaller than what that level shows. */
   readonly finest: number;
+  /**
+   * How the pages of the directory for its tiles are cut by date. Left out where each of them tells all dates. `pieceAt`
+   * finds the piece for a date.
+   */
+  readonly pieces?: MapPieces;
   readonly layers: readonly LayerOutside[];
   /**
    * The pages with the outlines, whole, of its layers that move and are always shown, in order of date. The first starts

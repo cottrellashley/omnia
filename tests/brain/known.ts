@@ -18,7 +18,8 @@ import { radiusOf } from '../../contract/spreads.ts';
 import type { Swarm } from '../../contract/swarms.ts';
 import type { Thing } from '../../contract/things.ts';
 import { TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
-import type { ExactDate } from '../../contract/time/dates.ts';
+import { type MapPiece, piecesOver } from '../../contract/tiles-by-date.ts';
+import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import { zoomTo } from '../../engine/brain/moves.ts';
@@ -91,6 +92,76 @@ export function finelyMapped(world: World, times = 60): World {
   return { ...world, parts };
 }
 
+/**
+ * The same block with every map cut by date wherever a layer has a key, so that no page speaks of two of them unless it
+ * lies further down. A page for a piece tells each cut that serves on a date of the piece. Where the last of them goes
+ * over into the next one, it tells that as well, for its first instant.
+ */
+export function cutByDate(block: Block): Block {
+  const cutMap = (of: Id, map: MapOutside): MapOutside => {
+    const recipe = block.world.parts.find((part) => part.of === of && part.name === map.name) as MapOnGlobe;
+    const start = (map.life ?? thingIn(block.world, of).life).start.date;
+    const later = recipe.layers.flatMap((layer) => datesOf(layer, start)).sort(compareDates);
+    const starts = [start, ...later].filter((date, at, all) => {
+      return at === 0 || compareDates(all.slice(0, at).reduce(latest), date) < 0;
+    });
+    return {
+      ...map,
+      pieces: { starts, together: Array.from({ length: 24 }, (_, level) => 2 ** (level % 3)) },
+    };
+  };
+  const cut = (outside: Outside) => {
+    return { ...outside, maps: outside.maps.map((map) => cutMap(outside.id, map)) };
+  };
+  const things = [...block.things].map(([id, { way, standIns }]): [Id, ThingEntry] => {
+    return [id, { way: way.map(cut), standIns: standIns.map(cut) }];
+  });
+  const outsides = [...block.outsides].map(([page, children]): [PageName, Child[]] => {
+    return [page, children.map((child) => ({ ...child, outside: cut(child.outside) }))];
+  });
+  const maps = things.flatMap(([, { way }]) =>
+    way.flatMap(({ id, maps }) => maps.map((map) => ({ id, map }))),
+  );
+  const pages = new Map<string, readonly TileEntry[]>();
+  return {
+    world: block.world,
+    things: new Map(things),
+    outsides: new Map(outsides),
+    tilesIn({ piece, ...address }) {
+      const key = wordOf({ ...address, ...(piece !== undefined && { piece }) });
+      const found = maps.find(({ id, map }) => id === address.of && map.name === address.part);
+      if (!found || piece === undefined) throw new Error('A map that is cut by date is asked for a piece.');
+      const made =
+        pages.get(key) ??
+        block.tilesIn(address).map((entry) => {
+          return inPiece(entry, piecesOver(found.map, address.tile as Tile)[piece] ?? {});
+        });
+      pages.set(key, made);
+      return made;
+    },
+  };
+}
+
+function latest(one: ExactDate, other: ExactDate): ExactDate {
+  return compareDates(one, other) < 0 ? other : one;
+}
+
+/** What an entry says in a page for one piece of the dates. */
+function inPiece({ cuts, end, ...rest }: TileEntry, { from, to }: MapPiece): TileEntry {
+  const endOf = (at: number) => cuts[at + 1]?.from ?? end;
+  const serving = cuts.flatMap((cut, at) => {
+    const isOver = from && compareDates(endOf(at), from) <= 0;
+    return isOver || (to && compareDates(cut.from, to) >= 0) ? [] : [at];
+  });
+  const last = serving.at(-1) ?? 0;
+  const next = cuts[last + 1];
+  const told = serving.map((at) => cuts[at] as TileEntry['cuts'][number]);
+  if (!cuts[last]?.blends || !next) return { ...rest, cuts: told, end: endOf(last) };
+  const { blends: _, ...then } = next;
+  const tick = { day: next.from.day, nanoseconds: next.from.nanoseconds + 1 };
+  return { ...rest, cuts: [...told, then], end: tick };
+}
+
 /** What is held of a block. Without a list of pages, all of it is. */
 export interface Held {
   readonly pages: ReadonlySet<PageName>;
@@ -129,8 +200,15 @@ export function knownIn({ world, things, outsides, tilesIn }: Block, held?: Held
     outside: (id) => outsideOn(id)?.outside,
     outsideFrom: (id) => outsideOn(id)?.page,
     children: (inside) => (isHeld(inside) ? outsides.get(inside) : undefined),
-    tiles(of, map, over) {
-      const address: PageAddress = { release, holds: 'tiles', of, part: map, tile: over };
+    tiles(of, map, over, piece) {
+      const address: PageAddress = {
+        release,
+        holds: 'tiles',
+        of,
+        part: map,
+        tile: over,
+        ...(piece !== undefined && { piece }),
+      };
       return has(address) ? tilesIn(address) : undefined;
     },
     // Nothing stands on the ground of these worlds.
@@ -169,6 +247,16 @@ export function heldBy({ restsOn: { pages, directory } }: Plan): Held {
   return { pages: new Set(pages), directory: new Set(directory.map(wordOf)) };
 }
 
+/** How many levels the worst place in a picture lies behind it, where 99 stands for a tile that shows nothing yet. */
+export function furthestBehind({ globes }: Plan): number {
+  const behind = globes
+    .flatMap(({ layers }) => layers)
+    .flatMap(({ level, tiles }) => {
+      return tiles.map(({ shown, over }) => (shown ? level - (over?.level ?? level) : 99));
+    });
+  return Math.max(0, ...behind);
+}
+
 /**
  * What is known while all that lies in anything else is withheld: the page of its inside, and all of its tiles. What a
  * view is about, and what that lies in, is told by its picture and by nothing else that a view may name.
@@ -181,7 +269,7 @@ export function withoutOthers(known: Known, world: World, { chosen, kept, date }
     ...known,
     thing: (id) => (named.includes(id) ? known.thing(id) : undefined),
     children: (inside) => (insides.has(inside) ? known.children(inside) : undefined),
-    tiles: (of, map, over) => (open.has(of) ? known.tiles(of, map, over) : undefined),
+    tiles: (of, map, over, piece) => (open.has(of) ? known.tiles(of, map, over, piece) : undefined),
   };
 }
 
@@ -359,7 +447,11 @@ function entriesIn(map: MapOnGlobe, { maps, life }: Outside, over: Tile): TileEn
 function entriesOf(map: MapOnGlobe, sheet: Sheet, tile: Tile, start: ExactDate): TileEntry[] {
   const lot = lotOf(map, sheet, tile);
   const { layer, plate } = sheet;
-  const all = lot === 'pages' ? datesOf(layer, start) : [start];
+  const keys = datesOf(layer, start);
+  const all = lot === 'pages' ? keys : keys.slice(0, 1);
+  // Before the first key of a layer, its tiles are there and show nothing.
+  const isLate = compareDates(start, all[0] ?? start) < 0;
+  const before = isLate ? [{ from: start, nothing: true } as const] : [];
   const entries = Array.from({ length: LEVELS_IN_TIME }, (_, halved): TileEntry => {
     const dates = all.filter((_, at) => at === 0 || (all.length - at) % 2 ** halved === 0);
     const cuts = cutsAt(dates, layer, (from) => {
@@ -371,7 +463,7 @@ function entriesOf(map: MapOnGlobe, sheet: Sheet, tile: Tile, start: ExactDate):
       ...(plate !== undefined && { plate }),
       tile,
       halved,
-      cuts,
+      cuts: [...before, ...cuts],
       end: AFTER_ALL,
     };
   });

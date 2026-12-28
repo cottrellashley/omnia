@@ -77,6 +77,7 @@ function pageSeen(
   const radius = sight.radius + header.base * metre;
   return {
     page,
+    many: header.entries,
     tile,
     radius,
     reached: notchAt(dates, date),

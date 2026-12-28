@@ -281,6 +281,8 @@ export interface StaysSeen {
 /** A page with some of what stands on the ground, by its place and by the date. */
 export interface StaysPageSeen {
   readonly page: PageName;
+  /** How many stays it holds. */
+  readonly many: number;
   /** The tile that the places in the page are counted in. */
   readonly tile: Tile;
   /** How far the height that the page counts from lies from the middle of the ball. */
