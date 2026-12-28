@@ -6,6 +6,7 @@ import {
   FILLED,
   FILLED_FORMATS,
   LAID,
+  MAPPED,
   NEAR,
   NOISE,
 } from '../../../kit/shaders/pieces.ts';
@@ -16,6 +17,7 @@ import type { Sight } from '../../plan/eye.ts';
 import type { Plan } from '../../plan/plan.ts';
 import { BallNumbers } from './balls.ts';
 import ballsCode from './balls.wgsl?raw';
+import fromAboveCode from './from-above.wgsl?raw';
 import type { GridPools, GridsHeld } from './grids.ts';
 
 /*
@@ -43,7 +45,7 @@ const SMOOTH = { magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear
 export async function buildSurface(
   chip: Chip,
   sight: GPUBufferBinding,
-  { tiles, looks }: GridPools,
+  { tiles, looks, pictures }: GridPools,
   bricks: readonly GPUTexture[],
   only?: readonly string[],
 ): Promise<SurfaceStage> {
@@ -56,7 +58,8 @@ export async function buildSurface(
     return makeBufferPool(chip, names[at] ?? '', { slots: 1, bytes, usage: GPUBufferUsage.STORAGE });
   });
   const file = 'engine/stages/surface/balls.wgsl';
-  const pieces = [EYE, FILLED, LAID, CUBE, NEAR, NOISE, ...piecesOfLooks(only)];
+  const fromAbove = { file: 'engine/stages/surface/from-above.wgsl', code: fromAboveCode };
+  const pieces = [fromAbove, EYE, FILLED, LAID, CUBE, NEAR, NOISE, MAPPED, ...piecesOfLooks(only)];
   const module = await buildShader(chip, file, ballsCode, ...pieces);
   const all = { dimension: '2d-array' } as const;
   const resources = [
@@ -67,7 +70,14 @@ export async function buildSurface(
     device.createSampler(),
     device.createSampler({ ...ROUND_AGAIN, ...SMOOTH }),
     ...bricks.map((brick) => brick.createView()),
+    pictures.colour.texture.createView(all),
+    pictures.ground.texture.createView(all),
   ];
+  const across = {
+    TILES_ACROSS: tiles.across,
+    LOOKS_ACROSS: looks.across,
+    PICTURES_ACROSS: pictures.across,
+  };
   /** One way to draw balls. */
   const built = async (
     label: string,
@@ -78,7 +88,7 @@ export async function buildSurface(
     },
   ) => {
     const { targets, ...others } = how;
-    const constants = { TILES_ACROSS: tiles.across, LOOKS_ACROSS: looks.across, NEAR: Number(isNear) };
+    const constants = { ...across, NEAR: Number(isNear) };
     const pipeline = await device.createRenderPipelineAsync({
       label,
       layout: 'auto',

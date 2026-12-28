@@ -17,7 +17,7 @@ import { allOf, lineOf, syntaxOf } from '../../tools/verify/syntax.ts';
  * machine rounds these alike, and may round the others as it likes. So the cook, and all that it leans on in the
  * contract, uses no other. `imul` rounds nothing: it multiplies whole numbers, and keeps the last 32 bits.
  */
-const ALIKE = ['LN2', 'PI', 'abs', 'ceil', 'floor', 'imul', 'max', 'min', 'round', 'sign', 'sqrt'];
+const ALIKE = ['LN2', 'PI', 'abs', 'ceil', 'floor', 'imul', 'max', 'min', 'round', 'sign', 'sqrt', 'trunc'];
 
 const ROOT = resolve(import.meta.dirname, '../..');
 
