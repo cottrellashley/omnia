@@ -13,7 +13,7 @@ stops:
     leg: 12
   - view:
       chosen: block:one/home
-      pin: { follows: place, rides: { plate: north, on: 2000 } }
+      pin: { follows: place, rides: north }
       angles: { stars: [30, 20], ground: [12, 41] }
       width: 1.5e7
       date: -300000000

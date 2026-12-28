@@ -1,29 +1,14 @@
 import type { Id } from '../../contract/names.ts';
-import type { Plate } from '../../contract/parts.ts';
 import type { Lean, Pair } from '../../contract/places.ts';
 import type { ExactDate, Span } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from './about.ts';
-import { type Ground, groundUnder, type PlaceOnGround, placeOnGround, thingIn } from './ground.ts';
-import {
-  divide,
-  exactly,
-  type Fraction,
-  minus,
-  multiply,
-  NOTHING,
-  ONE,
-  type OnCircle,
-  onCircle,
-  type Precise,
-  plus,
-  precise,
-  root,
-  times,
-  toNumber,
-} from './precise.ts';
+import { bodyUnder, type Ground, groundUnder, type PlaceOnGround, placeOnGround, thingIn } from './ground.ts';
+import { carried } from './plates.ts';
+import { exactly, type Fraction, minus, NOTHING, type Precise, plus, precise } from './precise.ts';
+import { inDegrees, inTurns, type Side, side, sideAlong, wayTo } from './sides.ts';
 import { inOne } from './time.ts';
 import {
   type Axes,
@@ -80,14 +65,17 @@ function turnOf(world: World, body: Id, date: ExactDate): Fraction {
   return turn ? turnsSince(turn.zero, date, turn.period) : NOTHING;
 }
 
-/** A place on the ground, with the date on which it lay there on its plate. Without a date, the plate had turned by 0. */
-type PlaceThen = PlaceOnGround & { readonly on?: ExactDate };
-
 /** Where a place on the ground is. */
-export function onGround(world: World, id: Id, place: PlaceThen, date: ExactDate): Vector {
+export function onGround(
+  world: World,
+  id: Id,
+  { ground, height = 0, plate }: PlaceOnGround,
+  date: ExactDate,
+): Vector {
   const { body, radius } = groundUnder(world, id, date) ?? noGround(id);
-  const way = along(groundAxes(world, body, date), wayTo(sideOf(world, body, place, date)));
-  return add(middleOf(world, body, date), scaled(way, metres(radius) + metres(place.height ?? 0)));
+  const place = carried(world, body, side(ground), plate, date);
+  const way = along(groundAxes(world, body, date), wayTo(place));
+  return add(middleOf(world, body, date), scaled(way, metres(radius) + metres(height)));
 }
 
 /** The ground that lies under a view at its date: whose it is, and how large that body is. In space there is none. */
@@ -108,7 +96,7 @@ export function pinOf(world: World, view: View): Vector {
   if (pin.follows === 'body' || about !== chosen || !groundOf(world, view))
     return middleOf(world, about, date);
   if (!angles.ground) throw new Error('This view has no pair for the ground.');
-  return onGround(world, chosen, { ground: angles.ground, ...pin.rides }, date);
+  return onGround(world, chosen, { ground: angles.ground, ...(pin.rides && { plate: pin.rides }) }, date);
 }
 
 /**
@@ -124,11 +112,9 @@ export function eyeOf(world: World, view: View, frame: 'stars' | 'ground'): Axes
 }
 
 /** The place of a body that lies under the middle of the picture. The eye stands straight above it. */
-function sideUnder(world: World, view: View, body: Id): Side {
-  const { chosen, pin, date } = view;
-  const isItself = aboutAt(world, chosen, date).about === chosen;
-  const named = { ground: groundPair(world, view, body), ...(isItself && pin.rides) };
-  return sideOf(world, body, ownPlace(world, view) ?? named, date);
+export function sideUnder(world: World, view: View, body: Id): Side {
+  const own = ownPlace(world, view);
+  return own ? carried(world, body, side(own.ground), own.plate, view.date) : sideNamed(world, view, body);
 }
 
 /** The own place of what a view is about, where that lies on the ground and the pin follows it. The eye goes there. */
@@ -137,10 +123,26 @@ export function ownPlace(world: World, { chosen, pin, date }: View): PlaceOnGrou
   return pin.follows === 'place' && about === chosen ? undefined : placeOnGround(world, about);
 }
 
-/** The ground pair of a view. Where the view gives none, the pair follows from that of the stars at the date. */
-export function groundPair(world: World, view: View, body: Id): Pair {
+/**
+ * The place that the ground pair of a view names, as it lies at the date. Where the view gives no pair, it is the one
+ * that the stars' pair has under the eye.
+ */
+export function sideNamed(world: World, view: View, body: Id): Side {
   const { angles, date } = view;
-  return angles.ground ?? inDegrees(sideFrom(groundAxes(world, body, date), eyeOf(world, view, 'stars')));
+  if (!angles.ground) return sideFrom(groundAxes(world, body, date), eyeOf(world, view, 'stars'));
+  return carried(world, body, side(angles.ground), plateOf(world, view, body), date);
+}
+
+/** The ground pair that names a place in a view, for a place as it lies at the date. */
+export function pairNaming(world: World, view: View, body: Id, place: Side): Pair {
+  return inDegrees(carried(world, body, place, plateOf(world, view, body), view.date, 'back'));
+}
+
+/** The plate that a ground pair is counted on: the one that the pin rides, or that the chosen thing lies on. */
+function plateOf(world: World, { chosen, pin }: View, body: Id): string | undefined {
+  // Over the ground of another body, the pair is a longitude and a latitude.
+  if (bodyUnder(world, chosen) !== body) return undefined;
+  return pin.follows === 'place' ? pin.rides : placeOnGround(world, chosen)?.plate;
 }
 
 export function noGround(id: Id): never {
@@ -185,65 +187,12 @@ function asLongitude({ over, under }: Fraction): Fraction {
   return { over: (fromHalf - half) * 180n, under };
 }
 
-/** A longitude and a latitude, each as a point on a circle. */
-export type Side = readonly [longitude: OnCircle, latitude: OnCircle];
-
-export function side([longitude, latitude]: Pair): Side {
-  return [onCircle(inTurns(longitude)), onCircle(inTurns(latitude))];
-}
-
-export function inDegrees([longitude, latitude]: Side): Pair {
-  const [across, high] = [longitude, latitude].map(({ sine, cosine }) => {
-    return (Math.atan2(toNumber(sine), toNumber(cosine)) * 180) / Math.PI;
-  });
-  return [across === 180 ? -180 : (across ?? 0), high ?? 0];
-}
-
-/** The way from the middle to a side: longitude 0 lies toward x, longitude 90 toward y, and latitude 90 toward z. */
-function wayTo([longitude, latitude]: Side): Vector {
-  const { sine, cosine } = latitude;
-  return [multiply(cosine, longitude.cosine), multiply(cosine, longitude.sine), sine];
-}
-
-/** The longitude and the latitude of a place on the ground at a date. Its plate may have carried it since. */
-function sideOf(world: World, body: Id, { ground, plate: name, on }: PlaceThen, date: ExactDate): Side {
-  if (name === undefined) return side(ground);
-  const plate = plateIn(world, body, name);
-  const by = minus(turnOfPlate(plate, date), on ? turnOfPlate(plate, on) : NOTHING);
-  if (by.over === 0n) return side(ground);
-  const way = turned(wayTo(side(ground)), wayTo(side(plate.pole)), by);
-  // At a pole every longitude is the same place, and 0 serves for all of them.
-  return sideAlong(way, UPRIGHT[0]);
-}
-
 /** From which side of a body an eye looks. Right over a pole, the top of the picture gives the longitude. */
 export function sideFrom([x, y, z]: Axes, [, up, toEye]: Axes): Side {
   const counted = (way: Vector): Vector => [dot(way, x), dot(way, y), dot(way, z)];
   const way = counted(toEye);
   const top = counted(up);
   return sideAlong(way, way[2] > 0n ? subtract([0n, 0n, 0n], top) : top);
-}
-
-/** The longitude and the latitude of a direction. At a pole the longitude is that of another direction. */
-function sideAlong([x, y, z]: Vector, atPole: Vector): Side {
-  const level = root(multiply(x, x) + multiply(y, y));
-  const isPole = level < ONE / 10n ** 30n;
-  const [far, wide] = isPole ? atPole : [x, y];
-  const length = root(multiply(far, far) + multiply(wide, wide));
-  return [
-    { sine: divide(wide, length), cosine: divide(far, length) },
-    { sine: z, cosine: level },
-  ];
-}
-
-/** How far a plate has turned at a date, in whole turns. Between two dates it turns at one speed, and elsewhere it rests. */
-function turnOfPlate({ turns }: Plate, date: ExactDate): Fraction {
-  const before = turns.findLast((turn) => inOne(turn.date.date) <= inOne(date));
-  const after = turns.find((turn) => inOne(turn.date.date) > inOne(date));
-  if (!before || !after) return inTurns((before ?? after)?.by ?? 0);
-  const start = inOne(before.date.date);
-  const share = { over: inOne(date) - start, under: inOne(after.date.date) - start };
-  return plus(inTurns(before.by), times(minus(inTurns(after.by), inTurns(before.by)), share));
 }
 
 /** Three axes tipped over together, so that up goes toward a longitude. */
@@ -261,19 +210,6 @@ function turnsSince(zero: ExactDate, date: ExactDate, period: Span): Fraction {
   return { over: inOne(date) - inOne(zero), under: inOne(period) };
 }
 
-export function inTurns(degrees: number): Fraction {
-  return times(exactly(degrees), { over: 1n, under: 360n });
-}
-
 function metres(length: number): Precise {
   return precise(exactly(length));
-}
-
-function plateIn({ parts }: World, body: Id, name: string): Plate {
-  const plates = parts.flatMap((part) => {
-    return part.kind === 'map on a globe' && part.of === body ? part.plates : [];
-  });
-  const plate = plates.find((plate) => plate.name === name);
-  if (!plate) throw new Error(`No map of "${body}" has a plate "${name}".`);
-  return plate;
 }

@@ -20,6 +20,7 @@ In `engine/stages/surface`, `engine/shared` and `engine/draw`.
 - A first look: tone, and the outer outline from the picture of identities.
 - `engine/draw`: a plan goes in, a picture comes out.
 - Two dates of each tiny world, with land carried between its keys as the recipe says.
+- **Which plate lies under the eye**, for the pin (D-0047). The answer comes from the outlines of the map, and not from the pixels of a tile, so it is the same at every width. It is asked for as the date starts to move, and nothing waits for it.
 - What is under a pixel, read back from the picture of identities a moment later, and never waited for. With it a click chooses the thing that it lands on, and moves nothing. The chosen thing is marked in the picture.
 - What is shown after a jump with nothing held: a plain "not here yet", with the ruler and the date right.
 
@@ -30,6 +31,7 @@ In `engine/stages/surface`, `engine/shared` and `engine/draw`.
 - The same plan drawn twice gives the same picture.
 - The second world, with two suns and another radius, draws with no change in the code.
 - The count of draws does not grow with the count of looks.
+- With the first world's planet chosen over land, the same rock lies in the middle of the picture at both dates. The plate that was found is the one that the oracle `plates.ts` names, at 1,000 random places and dates.
 
 Changes 0010 and 0011 proved these on plans. Here each is proved on pictures of both globes.
 
@@ -54,4 +56,4 @@ Changes 0010 and 0011 proved these on plans. Here each is proved on pictures of 
 
 ## Read first
 
-[design.md](../design.md): "Four stages draw everything", "One surface, from orbit to a street", "The look", and promises 1, 7, 8, 9, 11 and 19. Decision notes [D-0008](../decisions/0008-the-look.md), [D-0010](../decisions/0010-the-real-scope.md) and [D-0041](../decisions/0041-the-middle-of-the-picture.md).
+[design.md](../design.md): "Four stages draw everything", "One surface, from orbit to a street", "The look", and promises 1, 7, 8, 9, 11 and 19. Decision notes [D-0008](../decisions/0008-the-look.md), [D-0010](../decisions/0010-the-real-scope.md), [D-0041](../decisions/0041-the-middle-of-the-picture.md) and [D-0047](../decisions/0047-a-drag-and-the-place-under-the-eye.md).

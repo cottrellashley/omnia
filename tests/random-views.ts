@@ -44,7 +44,7 @@ export function randomViews(seed: bigint, count: number): View[] {
       chosen: id(),
       pin: {
         follows: isPlace ? 'place' : 'body',
-        ...(isPlace && isSo() && { rides: { plate: name(), on: date() } }),
+        ...(isPlace && isSo() && { rides: name() }),
         ...(isSo() && { substance: name() }),
       },
       angles: {

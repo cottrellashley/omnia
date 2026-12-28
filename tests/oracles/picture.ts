@@ -10,20 +10,18 @@ import {
   frameOf,
   groundAxes,
   groundOf,
-  groundPair,
-  inDegrees,
-  inTurns,
   lookingFrom,
   middleOf,
   noGround,
   ownPlace,
   pinOf,
-  type Side,
-  side,
-  sideFrom,
+  sideNamed,
+  sideUnder,
   starAxes,
 } from './pin.ts';
+import { carried } from './plates.ts';
 import { exactly, ONE, type Precise, precise, root, toNumber } from './precise.ts';
+import { inDegrees, inTurns, type Side, side } from './sides.ts';
 import { type Axes, add, along, dot, scaled, subtract, turned, type Vector } from './vectors.ts';
 
 /*
@@ -104,8 +102,9 @@ function eyeOnTheWay(world: World, view: View): Axes {
   );
 }
 
-/** A turn of the top of the picture, in degrees to the right, and how much of it is still to go. */
+/** A turn of the top of the picture to the up of a thing, in degrees to the right, and how much of it is still to go. */
 interface Turn {
+  readonly to: Id;
   readonly by: number;
   readonly toGo: number;
 }
@@ -120,13 +119,13 @@ export function turnsOfTop(world: World, view: View): readonly Turn[] {
   const eye = eyeOf(world, view, 'stars');
   let id = aboutAt(world, chosen, date).about;
   let own = upIn(eye, starAxes(world, id)[2]) ?? 0;
-  const turns: Turn[] = [{ by: own, toGo: 1 }];
+  const turns: Turn[] = [{ to: id, by: own, toGo: 1 }];
   for (let done = 0; ; ) {
     const { parent } = thingIn(world, id);
     if (parent === undefined) return turns;
     const around = upIn(eye, starAxes(world, parent)[2]) ?? own;
     done = Math.max(done, upOnTheWay(world, id, date, width));
-    turns.push({ by: shorterWay(around - own), toGo: 1 - done });
+    turns.push({ to: parent, by: shorterWay(around - own), toGo: 1 - done });
     [id, own] = [parent, around];
   }
 }
@@ -150,19 +149,25 @@ function upOnTheWay(world: World, id: Id, date: ExactDate, width: number): numbe
   return gone(width, fromTimes * last, toTimes * last);
 }
 
-/** The place under the middle of the picture. After a click it is on its way from the ground pair's to the thing's own. */
+/**
+ * The place under the middle of the picture, as it lies at the date. After a click or a drag it is on its way from the
+ * place that the ground pair names to the thing's own.
+ */
 function sideOnTheWay(world: World, view: View, body: Id): Side {
-  const own = sideFrom(groundAxes(world, body, view.date), eyeOf(world, view, 'ground'));
+  const own = ownPlace(world, view);
   const left = leftOver(view).length;
-  if (left === 0 || !ownPlace(world, view)) return own;
-  const [longitude, latitude] = groundPair(world, view, body);
-  const [toLongitude, toLatitude] = inDegrees(own);
+  if (left === 0 || !own) return sideUnder(world, view, body);
+  // The plate under the thing carries the whole way, so the way is gone as the globe lies when that has turned by 0.
+  const from = carried(world, body, sideNamed(world, view, body), own.plate, view.date, 'back');
+  const [longitude, latitude] = inDegrees(from);
+  const [toLongitude, toLatitude] = own.ground;
   // North stays at the top, so the globe turns about its own axis.
   const share = 1 - left;
-  return side([
+  const on = side([
     longitude + share * shorterWay(toLongitude - longitude),
     latitude + share * (toLatitude - latitude),
   ]);
+  return carried(world, body, on, own.plate, view.date);
 }
 
 /** The shorter way round to the same direction, in degrees. Where both ways are as long, it is the one of 180 and not -180. */

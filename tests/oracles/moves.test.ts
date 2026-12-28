@@ -3,126 +3,21 @@ import type { Pair } from '../../contract/places.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
-import type { World } from '../../contract/world.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { randomWholes } from '../random.ts';
-import { tinyWorld, WORLDS, worldIn } from '../worlds/worlds.ts';
+import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { aboutAt } from './about.ts';
-import { isDuring } from './exists.ts';
-import { groundUnder, placeOnGround } from './ground.ts';
-import { clicked, dated, dragged, zoomed } from './moves.ts';
-import { type Picture, pictureOf, seenAt } from './picture.ts';
-import { frameOf, groundOf, middleOf, onGround } from './pin.ts';
+import { ALONG_Y, DAY, expectOver, HAND, midnight, near, noon, viewOf } from './by-hand.ts';
+import { clicked, dated, dragged, ran, slid, zoomed } from './moves.ts';
+import { type Picture, pictureOf, seenAt, turnedLeft } from './picture.ts';
+import { frameOf, groundAxes, groundOf, lookingFrom, middleOf, sideFrom } from './pin.ts';
 import { toNumber } from './precise.ts';
+import { inDegrees, side } from './sides.ts';
 import { dateIn, inOne } from './time.ts';
-import { dot, subtract } from './vectors.ts';
+import { dot } from './vectors.ts';
+import { expectSame, expectSameEye, randomClicks, randomViews } from './walks.ts';
 
-/*
- * A world whose pictures can be worked out by hand. The star stands 1,000 m from the middle of all, and the planet
- * 100 m to the right of the star. The planet is tipped over by a quarter turn, so that its up points to the right too.
- * Its ground comes in front at a width of 4.5 m, but there is no ball before the second of January. The ground goes
- * round once in four days, and a plate goes 10 degrees further round on it each day.
- *
- * The others show ways in that begin at different widths. The core lies in the very middle of all and leans, with a
- * globe in it. The outer lies further from the near than the near from the middle of all. The rolled lies in the
- * tilted, and the ups of those two and of all point all round the picture. The meteor comes down on the planet at six in
- * the morning of the second of January, and is a stone from then on.
- */
-const HAND = worldIn([
-  {
-    path: 'by-hand.yaml',
-    text: [
-      `
-release: hand
-calendar: { name: gregorian, day zero: 2000-01-01 }
-present: 2001-01-01
-ruler: { smallest: 1e-3, largest: 1e6 }
-account: made up
-first view: { chosen: block:hand/star, angles: { stars: [-90, 0] }, width: 100 }
-`,
-      `
-source: block:hand/source
-title: Worked by hand
-licence: made for a test
-credit: Nobody
-`,
-      thing('all', ''),
-      thing('star', 'parent: block:hand/all\nplace: { point: [1000, 0, 0] }'),
-      thing(
-        'planet',
-        'parent: block:hand/star\nplace: { point: [100, 0, 0] }\nframe:\n  lean: { by: 90, toward: 0 }\n  turn: { period: 4 days, zero: 2000-01-02 00:00 }',
-      ),
-      thing('behind', 'parent: block:hand/star\nplace: { point: [20, 5000, 0] }'),
-      thing('town', 'parent: block:hand/planet\nplace: { ground: [40, 20] }', 'start: 2000-01-02 00:00'),
-      thing('core', 'parent: block:hand/all\nframe: { lean: { by: 60, toward: 0 } }'),
-      thing('globe', 'parent: block:hand/core\nplace: { point: [0, 0, 100] }'),
-      thing('near', 'parent: block:hand/all\nplace: { point: [300, 0, 0] }'),
-      thing('outer', 'parent: block:hand/near\nplace: { point: [0, 0, 1000] }'),
-      thing(
-        'tilted',
-        'parent: block:hand/all\nplace: { point: [300, 0, 0] }\nframe: { lean: { by: 20, toward: 0 } }',
-      ),
-      thing(
-        'rolled',
-        'parent: block:hand/tilted\nplace: { point: [200, 0, 0] }\nframe: { lean: { by: 170, toward: 0 } }',
-      ),
-      thing(
-        'meteor',
-        'parent: block:hand/planet\nplace: { point: [0, 0, 50] }\nbecomes: block:hand/stone',
-        'start: 1999-01-01 00:00, end: 2000-01-02 06:00',
-      ),
-      thing('stone', 'parent: block:hand/planet\nplace: { ground: [10, 50] }', 'start: 2000-01-02 06:00'),
-      `
-descent: block:hand/stone
-from: [{ thing: block:hand/meteor }]
-evidence: [{ source: block:hand/source, sure: made up }]
-`,
-      `
-part: body
-of: block:hand/planet
-life: { start: 2000-01-02 00:00 }
-phases: [{ radius: 0.1, look: plain, material: rock }]
-evidence: [{ source: block:hand/source, sure: made up }]
-`,
-      `
-part: map on a globe
-of: block:hand/planet
-life: { start: 2000-01-02 00:00 }
-detail: 0.01
-plates:
-  - name: lid
-    pole: [0, 90]
-    turns: [{ date: 2000-01-02 00:00, by: 0 }, { date: 2000-01-12 00:00, by: 100 }]
-layers: [{ name: land, look: plain, change: jumps, keys: [{ shapes: [] }] }]
-evidence: [{ source: block:hand/source, sure: made up }]
-`,
-      `
-part: body
-of: block:hand/globe
-phases: [{ radius: 0.1, look: plain, material: rock }]
-evidence: [{ source: block:hand/source, sure: made up }]
-`,
-    ].join('---'),
-  },
-]);
-
-function thing(name: string, rest: string, life = 'start: 1999-01-01 00:00'): string {
-  return `
-thing: block:hand/${name}
-names: [{ name: ${name}, language: en }]
-life: { ${life} }
-${rest}
-rank: 1
-evidence: [{ source: block:hand/source, sure: made up }]
-`;
-}
-
-/** The eye looks along y, with x to the right and z at the top. The planet has the same pair, and x at the top. */
-const ALONG_Y: Pair = [-90, 0];
-/** Midnight on 2 January. The ground of the planet then lies along its axes. */
-const DAY = { day: 1, nanoseconds: 0 };
 const DEGREE = Math.PI / 180;
-const noon = (day: number) => ({ day, nanoseconds: 43_200_000_000_000 });
 
 test('on the way in, the middle goes from what lies round a thing to the thing, and the top to its own up', () => {
   const at = (width: number) => pictureOf(HAND, viewOf('planet', width));
@@ -249,7 +144,9 @@ test('where the date brings the ground in front, or takes it away, the picture s
   // The planet becomes a ball at midnight. By noon its ground has turned by an eighth, and the eye with it.
   const before = viewOf('planet', 2, { stars: [-90, 20] }, { date: noon(0) });
   const after = dated(HAND, before, noon(1));
-  expect(after).toEqual(near({ ...before, angles: { stars: [-90, 20], ground: [-90, 20] }, date: noon(1) }));
+  // No plate lies there, so the pin holds the place by its longitude and latitude.
+  const angles = { stars: [-90, 20], ground: [-90, 20] };
+  expect(after).toEqual(near({ ...before, pin: { follows: 'place' }, angles, date: noon(1) }));
   // Back over midnight the eye stands as it did, whatever the ground pair has become since.
   expect(dated(HAND, after, noon(0)).angles.stars).toEqual(near([-90, 20]));
   const moved = { ...after, angles: { ...after.angles, ground: [10, -30] } } as const;
@@ -290,24 +187,129 @@ test('where something on the ground stands in for a thing in space, the date con
   }
 });
 
-test('a pin that rides a plate keeps its place over the join, by the width and by the date', () => {
-  const rides = (day: number) => ({ rides: { plate: 'lid', on: { day, nanoseconds: 0 } } });
-  // Two days after the place lay at longitude 0, the plate has carried it 20 degrees on.
-  const view = viewOf(
-    'planet',
-    1,
-    { stars: ALONG_Y, ground: [0, 0] },
-    { pin: { follows: 'place', ...rides(1) }, date: { day: 3, nanoseconds: 0 } },
+test('as the date starts to move, the pin takes up the place under the eye, and the plate that carries it', () => {
+  // On the fourth of January the plate has gone 20 degrees round. Over its land the eye goes with it.
+  const over = (ground: Pair, rest: Partial<View> = {}) => {
+    return viewOf('planet', 1, { stars: ALONG_Y, ground }, { date: midnight(3), ...rest });
+  };
+  const land = dated(HAND, over([70, 10]), midnight(6));
+  expect(land.pin).toEqual({ follows: 'place', rides: 'lid' });
+  expect(land.angles.ground).toEqual(near([50, 10]));
+  expectOver(land, [100, 10]);
+  // It has taken the place up for good. In steps, and there and back, it comes to the same.
+  const inSteps = [4, 5, 6].map(midnight).reduce((view, date) => dated(HAND, view, date), over([70, 10]));
+  expect(inSteps).toEqual(near(land));
+  expectOver(dated(HAND, land, midnight(3)), [70, 10]);
+  // The land has left longitude -20 by then. Nothing carries the sea, or a place that was fixed by the view itself.
+  for (const view of [over([-20, 10]), over([70, 10], { pin: { follows: 'place' } })]) {
+    const later = dated(HAND, view, midnight(6));
+    expect(later.pin).toEqual({ follows: 'place' });
+    expectOver(later, view.angles.ground ?? [0, 0]);
+  }
+  // Where the date does not move, nothing is taken up.
+  expect(dated(HAND, over([70, 10]), midnight(3))).toEqual(over([70, 10]));
+});
+
+test('a pin lets go of its place at a drag, at a click and at the join, and takes up the next', () => {
+  const riding = dated(
+    HAND,
+    viewOf('planet', 1, { stars: ALONG_Y, ground: [50, 0] }, { date: midnight(1) }),
+    midnight(3),
   );
-  expectOver(view, [20, 0]);
-  const again = zoomed(HAND, zoomed(HAND, view, 10), 1);
-  expectOver(again, [20, 0]);
-  expect(again.pin).toEqual({ follows: 'place', ...rides(3) });
-  expectOver(dated(HAND, again, { day: 5, nanoseconds: 0 }), [40, 0]);
+  expectOver(riding, [70, 0]);
+  // Over the join it stays over the same place, on the way out and in again.
+  const again = zoomed(HAND, zoomed(HAND, riding, 10), 1);
+  expect(again.pin).toEqual({ follows: 'body' });
+  expect(again.angles.ground).toEqual(near([70, 0]));
+  expectOver(dated(HAND, again, midnight(5)), [90, 0]);
+  expect(clicked(HAND, riding, 'block:hand/planet').pin).toEqual({ follows: 'body' });
+  // It drags the eye off the land, and rides no plate from then on.
+  const away = slid(HAND, riding, [-100, 0]);
+  expect(away.pin).toEqual({ follows: 'body' });
+  expect(dated(HAND, away, midnight(5)).pin).toEqual({ follows: 'place' });
+  // Among the stars the planet turns under the eye while the date runs. So another place may lie under it at the join.
+  const outside = dated(HAND, zoomed(HAND, riding, 10), midnight(4));
+  expectOver(zoomed(HAND, outside, 1), [-20, 0]);
   // It is the same once the ground has gone and come back.
-  const back = dated(HAND, dated(HAND, again, noon(0)), view.date);
-  expectOver(back, [20, 0]);
-  expect(back.pin).toEqual({ follows: 'place', ...rides(1) });
+  const back = dated(HAND, dated(HAND, riding, noon(0)), midnight(5));
+  expectOver(back, [90, 0]);
+  expect(back.pin).toEqual({ follows: 'place', rides: 'lid' });
+  const other = dragged(HAND, dated(HAND, riding, noon(0)), [170, 0]);
+  expect(dated(HAND, other, midnight(5)).pin).toEqual({ follows: 'place' });
+});
+
+test('something that a plate carries keeps its place in the picture after a click, while time runs', () => {
+  const view = clicked(HAND, viewOf('planet', 1, { stars: ALONG_Y, ground: [0, 0] }), 'block:hand/village');
+  // The pole of the plate is the north pole, so nothing turns in the picture either.
+  const seen = (at: View) => seenAt(pictureOf(HAND, at), 1, middleOf(HAND, 'block:hand/village', at.date));
+  for (const date of [noon(1), midnight(3), midnight(9), midnight(200)]) {
+    expect(seen(dated(HAND, view, date))).toEqual(near(seen(view)));
+  }
+  // It does so halfway there as well.
+  const halfway = zoomed(HAND, view, 1 / 2);
+  const later = dated(HAND, halfway, midnight(4));
+  const done = 1 - 27 / 64;
+  expectOver(later, [30 + 10 * done, 15 * done]);
+});
+
+test('a drag on the ground brings another place under the eye, and with nothing chosen on it leaves nothing over', () => {
+  const view = viewOf('planet', 1, { stars: ALONG_Y, ground: [0, 0] });
+  expect(slid(HAND, view, [30, 10])).toEqual(near(viewOf('planet', 1, { stars: ALONG_Y, ground: [30, 10] })));
+  // What was left over by a click stays: the globe keeps its place in the picture, and the top its turn.
+  const away = { since: 2, by: [0.1, -0.2, 0], turned: 40 } as const;
+  const before = pictureOf(HAND, { ...view, away });
+  const after = pictureOf(HAND, slid(HAND, { ...view, away }, [30, 10]));
+  const globe = middleOf(HAND, 'block:hand/planet', DAY);
+  expect(seenAt(after, 1, globe)).toEqual(near(seenAt(before, 1, globe)));
+  const north = turnedLeft(
+    lookingFrom(groundAxes(HAND, 'block:hand/planet', DAY), side([30, 10])),
+    (40 * 27) / 32,
+  );
+  expect(after.eye.flat().map(toNumber)).toEqual(near(north.flat().map(toNumber)));
+});
+
+test('with a thing on the ground chosen, the view is on its way back to it after a drag', () => {
+  const view = viewOf('town', 1, { stars: ALONG_Y });
+  expectOver(view, [40, 20]);
+  const after = slid(HAND, view, [10, 0]);
+  expectOver(after, [10, 0]);
+  expect(after.away).toEqual(near({ since: 1, by: [0, 0, 0], turned: 0 }));
+  expectOver(zoomed(HAND, after, 1 / 16), [40, 20]);
+  // The pair is counted on the plate that the thing lies on, which has turned by 20 degrees here.
+  const village = slid(HAND, viewOf('village', 1, undefined, { date: midnight(3) }), [70, 0]);
+  expect(village.angles.ground).toEqual(near([50, 0]));
+  expectOver(village, [70, 0]);
+  expectOver(dated(HAND, village, midnight(5)), [90, 0]);
+});
+
+test('a zoom stops at the ends of the ruler, and the date at those of the release', () => {
+  const view = viewOf('planet', 1);
+  expect([zoomed(HAND, view, 1e-9).width, zoomed(HAND, view, 1e9).width]).toEqual([1e-3, 1e6]);
+  const { start, present } = HAND.release;
+  expect(dated(HAND, view, { day: -400_000, nanoseconds: 7 }).date).toEqual(start);
+  expect(dated(HAND, view, { day: 400_000, nanoseconds: 7 }).date).toEqual(present);
+});
+
+test('a run of the date goes by the pace, and is over at either end of the release', () => {
+  // Two days go by in a second, forward or back. A picture is a 60th of that.
+  const running = (days: number, date: ExactDate) => {
+    return viewOf('planet', 1, { stars: ALONG_Y, ground: [0, 0] }, { date, pace: { days, nanoseconds: 0 } });
+  };
+  const on = ran(HAND, running(2, midnight(1)), 60, 90);
+  expect([on.date, on.pace]).toEqual([midnight(4), { days: 2, nanoseconds: 0 }]);
+  expectOver(on, [30, 0]);
+  const { start, present } = HAND.release;
+  for (const [view, end] of [
+    [running(2, midnight(present.day - 1)), present],
+    [running(-2, midnight(start.day + 1)), start],
+  ] as const) {
+    const over = ran(HAND, view, 60, 60);
+    expect([over.date, over.pace]).toEqual([end, STILL]);
+    // Another run can start there, and one that goes no further is over at once.
+    const back = { ...over, pace: { days: -view.pace.days, nanoseconds: 0 } };
+    expect(ran(HAND, back, 60, 60).pace).toEqual(back.pace);
+    expect(ran(HAND, { ...over, pace: view.pace }, 60, 1)).toEqual(over);
+  }
 });
 
 test('straight above a pole, the pair at the join comes from the picture that the view is on its way to', () => {
@@ -317,6 +319,26 @@ test('straight above a pole, the pair at the join comes from the picture that th
   expect(close.angles.ground).toEqual(near([30, 90]));
   expect(close.away).toEqual(turned);
   expectSame(HAND, close, out);
+});
+
+test('in the first tiny world, a town on a plate keeps its distance from the middle through 300 million years', () => {
+  const world = tinyWorld('one');
+  const [home, town] = ['block:one/home', 'block:one/town'];
+  const distance = (view: View) => {
+    const [right, up] = seenAt(pictureOf(world, view), view.width, middleOf(world, town, view.date));
+    return Math.hypot(right, up);
+  };
+  const date = midnight(world.release.present.day - 1);
+  // The eye stands over the land, some 1,300 km from the town, which is clicked in the second view.
+  const beside = viewOf('', 4e6, { stars: ALONG_Y, ground: [0, 34] }, { chosen: home, date });
+  const onTheWay = zoomed(world, clicked(world, beside, town), 2e6);
+  for (const view of [beside, onTheWay]) {
+    expect(distance(view)).toBeGreaterThan(0.2);
+    for (const millions of [1, 10, 100, 300]) {
+      const then = dated(world, view, midnight(date.day - millions * 365_242_500));
+      expect(distance(then)).toBeCloseTo(distance(view), 9);
+    }
+  }
 });
 
 describe.for(WORLDS)('tiny world %s', (name) => {
@@ -356,6 +378,35 @@ describe.for(WORLDS)('tiny world %s', (name) => {
       expect([frameOf(world, out), frameOf(world, close)]).toEqual(['stars', 'ground']);
       expectSame(world, zoomed(world, out, inside), out);
       expectSame(world, zoomed(world, close, outside), close);
+    }
+  });
+
+  test('a drag on the ground brings its place under the eye, and the way back gives the same picture', () => {
+    const random = randomWholes(47n);
+    const pair = (): Pair => [random(-180_000, 180_000) / 1000, random(-90_000, 90_001) / 1000];
+    const eyeOver = (view: View, body: string) => {
+      return inDegrees(sideFrom(groundAxes(world, body, view.date), pictureOf(world, view).eye));
+    };
+    for (const view of [...clicks.map(({ view, id }) => clicked(world, view, id)), ...views]) {
+      const { body } = groundOf(world, view) ?? {};
+      if (body === undefined || frameOf(world, view) === 'stars') continue;
+      const [from, to] = [eyeOver(view, body), pair()];
+      const after = slid(world, view, to);
+      expect(eyeOver(after, body)).toEqual(to.map((degrees) => expect.closeTo(degrees, 9)));
+      expectSame(world, slid(world, after, from), view);
+    }
+  });
+
+  test('the date in steps comes to the same as at once', () => {
+    for (const [at, view] of views.entries()) {
+      const [last, ...between] = [1, 2, 3].map((on) => views[(at + on) % views.length]?.date ?? view.date);
+      const dates = [...between, last ?? view.date].toSorted((a, b) => (inOne(a) < inOne(b) ? -1 : 1));
+      const inSteps = dates.reduce((view, date) => dated(world, view, date), {
+        ...view,
+        date: world.release.start,
+      });
+      const atOnce = dated(world, { ...view, date: world.release.start }, dates.at(-1) ?? view.date);
+      expect(inSteps).toEqual(near(atOnce));
     }
   });
 
@@ -409,104 +460,6 @@ describe.for(WORLDS)('tiny world %s', (name) => {
   });
 });
 
-interface Click {
-  readonly view: View;
-  /** What is clicked. It can be seen in the picture of the view. */
-  readonly id: string;
-}
-
-/** Walks through a world, by clicks on what is seen and zooms of up to four doublings. They are the same on every run. */
-function randomClicks(world: World, count: number): Click[] {
-  const whole = randomWholes(12n);
-  const share = () => whole(0, 2 ** 53) / 2 ** 53;
-  const pair = (): Pair => [share() * 360 - 180, share() * 180 - 90];
-  const clicks: Click[] = [];
-  while (clicks.length < count) {
-    const date = {
-      day: whole(-300_000, world.release.present.day),
-      nanoseconds: whole(0, 86_400_000_000_000),
-    };
-    const there = world.things.filter(({ life }) => isDuring(life, date)).map(({ id }) => id);
-    const chosen = there[whole(0, there.length)] ?? '';
-    let view = viewOf('', 10 ** (3 + 12 * share()), { stars: pair(), ground: pair() }, { chosen, date });
-    for (let step = 0; step < 3; step += 1) {
-      const seen = there.filter((id) => id !== view.chosen && isSeen(world, view, id));
-      const id = seen[whole(0, Math.max(seen.length, 1))];
-      if (id === undefined) break;
-      clicks.push({ view, id });
-      view = zoomed(world, clicked(world, view, id), view.width * 2 ** (8 * share() - 4));
-    }
-  }
-  return clicks.slice(0, count);
-}
-
-/**
- * Views of every thing, one with each sort of pin, between any two instants of the world. Many of the things are not there,
- * and something else stands in. A pin on a place rides a plate where there is one. Half of the views have something left
- * over.
- */
-function randomViews(world: World): View[] {
-  const whole = randomWholes(31n);
-  const share = () => whole(0, 2 ** 53) / 2 ** 53;
-  const pair = (): Pair => [share() * 360 - 180, share() * 180 - 90];
-  const { things, parts, release } = world;
-  const instants = [
-    ...[...things, ...parts].flatMap(({ life }) => [life?.start.date, life?.end?.date]),
-    ...parts.flatMap((part) => (part.kind === 'body' ? part.phases.map(({ date }) => date?.date) : [])),
-    release.present,
-  ]
-    .flatMap((date) => (date ? [inOne(date)] : []))
-    .sort((a, b) => (a < b ? -1 : 1));
-  const moment = () => {
-    const at = whole(1, instants.length);
-    const [from = 0n, to = 0n] = instants.slice(at - 1, at + 1);
-    return dateIn(from + ((to - from) * BigInt(whole(0, 1_000))) / 1_000n);
-  };
-  return things.flatMap(({ id: chosen }) => {
-    const { body } = groundUnder(world, chosen, release.present) ?? {};
-    const [plate] = parts.flatMap((part) => {
-      return part.kind === 'map on a globe' && part.of === body ? part.plates.map(({ name }) => name) : [];
-    });
-    const place: View['pin'] = { follows: 'place', ...(plate && { rides: { plate, on: moment() } }) };
-    return [{ follows: 'body' } as const, place].map((pin) => {
-      const date = moment();
-      const { radius } = groundUnder(world, aboutAt(world, chosen, date).about, date) ?? {};
-      const width = radius ? radius * 2 ** (10 * share() - 2) : 10 ** (3 + 14 * share());
-      const view = viewOf('', width, { stars: pair(), ground: pair() }, { chosen, pin, date });
-      const by = [share(), share(), frameOf(world, view) === 'stars' ? share() : 0] as const;
-      const away = { since: width * 2 ** (6 * share() - 3), by, turned: 360 * share() - 180 };
-      return share() < 0.5 ? view : { ...view, away };
-    });
-  });
-}
-
-/** Whether the middle of a thing lies in the picture, and not on the far side of the globe that it lies on. */
-function isSeen(world: World, view: View, id: string): boolean {
-  const picture = pictureOf(world, view);
-  const place = middleOf(world, id, view.date);
-  const [right, up] = seenAt(picture, view.width, place);
-  const { body } = (placeOnGround(world, id) && groundUnder(world, id, view.date)) || {};
-  const isBehind =
-    body !== undefined && dot(subtract(place, middleOf(world, body, view.date)), picture.eye[2]) < 0n;
-  return !isBehind && Math.max(Math.abs(right), Math.abs(up)) < 0.5;
-}
-
-/** Two views that show the same picture, to a billionth of its width. */
-function expectSame(world: World, view: View, other: View): void {
-  const { middle } = pictureOf(world, view);
-  const [right, up] = seenAt(pictureOf(world, other), other.width, middle);
-  expect([right, up]).toEqual([expect.closeTo(0, 9), expect.closeTo(0, 9)]);
-  expectSameEye(world, view, other);
-}
-
-/** The same right, up and way to the eye. From 2 on, it is the way to the eye alone. */
-function expectSameEye(world: World, view: View, other: View, from = 0): void {
-  const [one, two] = [view, other].map((either) =>
-    pictureOf(world, either).eye.slice(from).flat().map(toNumber),
-  );
-  expect(one).toEqual(two?.map((length) => expect.closeTo(length, 9)));
-}
-
 function placeIn(picture: Picture, width: number, name: string) {
   return seenAt(picture, width, middleOf(HAND, `block:hand/${name}`, DAY));
 }
@@ -524,43 +477,4 @@ function expectSeen(
 /** How far the top has turned from one picture to another, in degrees to the right. */
 function turnBetween({ eye: [right, up] }: Picture, { eye: [, top] }: Picture): number {
   return Math.atan2(toNumber(dot(top, right)), toNumber(dot(top, up))) / DEGREE;
-}
-
-/** The eye of a view stands straight over a place on the ground of the planet. */
-function expectOver(view: View, ground: Pair): void {
-  const picture = pictureOf(HAND, view);
-  const above = subtract(
-    onGround(HAND, 'block:hand/planet', { ground }, view.date),
-    middleOf(HAND, 'block:hand/planet', view.date),
-  );
-  // The planet has a radius of 0.1 m.
-  expect(picture.eye.map((axis) => toNumber(dot(above, axis)))).toEqual(near([0, 0, 0.1]));
-}
-
-/** The same thing, with every number in it only as near as ordinary numbers come. */
-function near(thing: unknown): unknown {
-  if (typeof thing === 'number') return expect.closeTo(thing, 10);
-  if (Array.isArray(thing)) return thing.map(near);
-  if (typeof thing !== 'object' || thing === null) return thing;
-  return Object.fromEntries(Object.entries(thing).map(([field, held]) => [field, near(held)]));
-}
-
-function viewOf(
-  name: string,
-  width: number,
-  angles: View['angles'] = { stars: ALONG_Y },
-  rest: Partial<View> = {},
-): View {
-  return {
-    release: 'made up',
-    chosen: `block:hand/${name}`,
-    pin: { follows: 'body' },
-    angles,
-    width,
-    date: DAY,
-    pace: STILL,
-    layers: [],
-    marks: [],
-    ...rest,
-  };
 }

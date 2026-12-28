@@ -7,7 +7,7 @@ import { randomViews } from '../random-views.ts';
 const VIEW: View = {
   release: 'made up 1',
   chosen: 'block:up/ball',
-  pin: { follows: 'place', rides: { plate: 'north', on: { day: -12, nanoseconds: 5 } }, substance: 'water' },
+  pin: { follows: 'place', rides: 'north', substance: 'water' },
   angles: { stars: [30, -20.5], ground: [-0.1, 90] },
   away: { since: 6e21, by: [0.25, -0.5, 3e22], turned: -45 },
   width: 4.5e21,
@@ -18,7 +18,7 @@ const VIEW: View = {
 };
 
 const LINK =
-  'release=made%20up%201&chosen=block:up/ball&follows=place&plate=north&on=-12,5&substance=water&stars=30,-20.5' +
+  'release=made%20up%201&chosen=block:up/ball&follows=place&plate=north&substance=water&stars=30,-20.5' +
   '&ground=-0.1,90&away=6e21,0.25,-0.5,3e22,-45&width=4.5e21&date=-5040347000000,86399999999999&layer=borders&layer=votes%201920' +
   '&mark=ring@block:up/%CE%B4';
 
@@ -68,25 +68,24 @@ test.for([
     LINK.replace('-5040347000000,', '-5040347000000.5,'),
     'The day is -5040347000000.5. Give a whole number of days, counted from day 0 of the release.',
   ],
-  [LINK.replace('on=-12,5', 'on=-12,5,9'), '"on" is "-12,5,9". Give a record with "day" and "nanoseconds".'],
+  [
+    LINK.replace('date=-5040347000000,86399999999999', 'date=-12,5,9'),
+    '"date" is "-12,5,9". Give a record with "day" and "nanoseconds".',
+  ],
   [
     LINK.replace(',3e22,-45', ',-45'),
     '"away" is "6e21,0.25,-0.5,-45". Give a record with "since", "by" and "turned".',
   ],
   [LINK.replace('3e22,-45', '3e22,-181'), '"turned" is -181. Give degrees, from -180 to 180.'],
   [`${LINK}&layer=borders`, '"borders" is given twice here. Keep one of the two.'],
-  [
-    LINK.replace('&plate=north', ''),
-    '"plate" is missing. Give a name, in letters, digits, spaces, dots and hyphens.',
-  ],
-  [LINK.replace('&on=-12,5', ''), '"on" is missing. Give a record with "day" and "nanoseconds".'],
+  [LINK.replace('follows=place', 'follows=body'), 'Only a place rides a plate. Let the pin follow a place.'],
 ] as [link: string, said: string][])('the link "%s" is refused in plain words', ([link, said]) => {
   expect(readLink(link).faults?.map((fault) => fault.said)).toContain(said);
 });
 
 test('a word that stands twice in a link is refused, with the same value as well', () => {
   const words = `${LINK}&sample=1,2`.split('&').filter((word) => !/^(?:layer|mark)=/.test(word));
-  expect(words).toHaveLength(12);
+  expect(words).toHaveLength(11);
   for (const word of words) {
     const [field] = word.split('=');
     const said = `"${field}" is given twice here. Keep one of the two.`;

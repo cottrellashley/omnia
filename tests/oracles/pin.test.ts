@@ -15,11 +15,14 @@ import {
   groundToStars,
   middleOf,
   onGround,
+  pairNaming,
   pinOf,
+  sideNamed,
   starAxes,
   starsToGround,
 } from './pin.ts';
 import { precise, root, toNumber } from './precise.ts';
+import { inDegrees as degreesOf } from './sides.ts';
 import { type Axes, dot, subtract, type Vector } from './vectors.ts';
 
 /*
@@ -148,33 +151,46 @@ test('the pin of a body is its middle, and that of a place lies on the ground', 
   expectNear(pinOf(HAND, viewOf('house', '2000-01-01 06:00', place)), [-10, 0, 0]);
 });
 
-test('a pin rides its plate from where it lay on the date of the ride', () => {
+test('a pin rides its plate, and its pair says where the place lies when that has turned by 0', () => {
   // This plate turns about x, from y up to the pole. The place lies at longitude 90 once it has come to rest.
-  const riding = (on: string, ground: Pair) => ({
-    pin: { follows: 'place', rides: { plate: 'steep', on: dateIn(HAND, on) } } as const,
-    angles: { stars: [0, 0], ground } as const,
-  });
-  const late = riding('2000-01-11 00:00', [90, 0]);
-  expectNear(pinOf(HAND, viewOf('ball', '2000-01-11 00:00', late)), [0, 10, 0]);
-  expectNear(pinOf(HAND, viewOf('ball', '2000-01-06 00:00', late)), [0, HALF, HALF]);
-  expectNear(pinOf(HAND, viewOf('ball', '2000-01-01 00:00', late)), [0, 0, 10]);
-  const early = riding('2000-01-01 00:00', [0, 90]);
-  expectNear(pinOf(HAND, viewOf('ball', '2000-01-11 00:00', early)), [0, 10, 0]);
+  const riding = {
+    pin: { follows: 'place', rides: 'steep' },
+    angles: { stars: [0, 0], ground: [90, 0] },
+  } as const;
+  expectNear(pinOf(HAND, viewOf('ball', '2000-01-11 00:00', riding)), [0, 10, 0]);
+  expectNear(pinOf(HAND, viewOf('ball', '2000-01-06 00:00', riding)), [0, HALF, HALF]);
+  expectNear(pinOf(HAND, viewOf('ball', '2000-01-01 00:00', riding)), [0, 0, 10]);
 
   // The eye goes with the place, and looks straight down on it.
-  const halfway = eyeOf(HAND, viewOf('ball', '2000-01-06 00:00', late), 'ground');
+  const halfway = eyeOf(HAND, viewOf('ball', '2000-01-06 00:00', riding), 'ground');
   expectNear(halfway[0], [-1, 0, 0]);
   expectNear(halfway[1], [0, -Math.SQRT1_2, Math.SQRT1_2]);
   expectNear(halfway[2], [0, Math.SQRT1_2, Math.SQRT1_2]);
-  // A view that rides from where the place lies on that day is the same view.
-  const again = viewOf('ball', '2000-01-06 00:00', riding('2000-01-06 00:00', [90, 45]));
-  expectNear(pinOf(HAND, again), [0, HALF, HALF]);
-  expectSameEye(eyeOf(HAND, again, 'ground'), halfway);
   // Over a pole the top of the picture lies away from longitude 0.
-  const over = eyeOf(HAND, viewOf('ball', '2000-01-01 00:00', late), 'ground');
+  const over = eyeOf(HAND, viewOf('ball', '2000-01-01 00:00', riding), 'ground');
   expectNear(over[0], [0, 1, 0]);
   expectNear(over[1], [-1, 0, 0]);
   expectNear(over[2], [0, 0, 1]);
+});
+
+test('a ground pair is counted on the plate that the pin rides, or that the chosen thing lies on', () => {
+  // Each of the two plates has come halfway back from a quarter of a turn. One turns about the pole, and one about x.
+  const halfway = '2000-01-06 00:00';
+  const riding = { pin: { follows: 'place', rides: 'steep' } } as const;
+  for (const [chosen, rest, pair, place] of [
+    ['ball', {}, [90, 0], [90, 0]],
+    ['ball', riding, [90, 0], [90, 45]],
+    ['town', {}, [-20, 30], [25, 30]],
+    ['town', riding, [90, 0], [90, 45]],
+    ['town', { pin: { follows: 'place' } }, [-20, 30], [-20, 30]],
+    ['east', {}, [-20, 30], [-20, 30]],
+  ] as const) {
+    const view = viewOf(chosen, halfway, { ...rest, angles: { stars: [0, 0], ground: pair } });
+    const named = sideNamed(HAND, view, 'block:hand/ball');
+    expect(degreesOf(named)).toEqual(place.map((degrees) => expect.closeTo(degrees, 11)));
+    const back = pairNaming(HAND, view, 'block:hand/ball', named);
+    expect(back).toEqual(pair.map((degrees) => expect.closeTo(degrees, 11)));
+  }
 });
 
 test('the eye stands straight above a thing on the ground that the pin follows, whatever the ground pair names', () => {

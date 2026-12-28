@@ -1,5 +1,4 @@
 import { type Reading, read } from './reading.ts';
-import type { ExactDate } from './time/dates.ts';
 import { type View, view } from './view.ts';
 
 /**
@@ -12,15 +11,14 @@ export function linkOf({ release, chosen, pin, angles, away, width, date, layers
     ['release', release],
     ['chosen', chosen],
     ['follows', pin.follows],
-    ['plate', pin.rides?.plate],
-    ['on', pin.rides && dateIn(pin.rides.on)],
+    ['plate', pin.rides],
     ['substance', pin.substance],
     ['stars', inWords(angles.stars)],
     ['ground', angles.ground && inWords(angles.ground)],
     ['sample', angles.sample && inWords(angles.sample)],
     ['away', away && inWords([away.since, ...away.by, away.turned])],
     ['width', inWords([width])],
-    ['date', dateIn(date)],
+    ['date', inWords([date.day, date.nanoseconds])],
     ...layers.map((layer): [string, string] => ['layer', layer]),
     ...marks.map(({ thing, style }): [string, string] => ['mark', `${style}@${thing}`]),
   ];
@@ -40,25 +38,18 @@ export function readLink(link: string): Reading<View> {
     return first;
   };
   const numbers = (field: string) => word(field)?.split(',').map(numberIn);
-  const date = (field: string) => {
-    const [day, nanoseconds, ...more] = numbers(field) ?? [];
-    return nanoseconds === undefined || more.length > 0 ? word(field) : { day, nanoseconds };
-  };
-  const [since, right, up, nearer, turned, ...more] = numbers('away') ?? [];
-  const isAway = turned !== undefined && more.length === 0;
-  const [plate, on] = [word('plate'), date('on')];
+  const [since, right, up, nearer, turned, ...further] = numbers('away') ?? [];
+  const isAway = turned !== undefined && further.length === 0;
+  const [day, nanoseconds, ...more] = numbers('date') ?? [];
+  const isDate = nanoseconds !== undefined && more.length === 0;
   const reading = read(view, {
     release: word('release'),
     chosen: word('chosen'),
-    pin: {
-      follows: word('follows'),
-      rides: plate === undefined && on === undefined ? undefined : { plate, on },
-      substance: word('substance'),
-    },
+    pin: { follows: word('follows'), rides: word('plate'), substance: word('substance') },
     angles: { stars: numbers('stars'), ground: numbers('ground'), sample: numbers('sample') },
     away: isAway ? { since, by: [right, up, nearer], turned } : word('away'),
     width: numberIn(word('width')),
-    date: date('date'),
+    date: isDate ? { day, nanoseconds } : word('date'),
     layers: words.getAll('layer'),
     marks: words.getAll('mark').map((mark) => {
       const [style, ...thing] = mark.split('@');
@@ -71,10 +62,6 @@ export function readLink(link: string): Reading<View> {
       return { path: [field], said: `"${field}" is given twice here. Keep one of the two.` };
     }),
   };
-}
-
-function dateIn({ day, nanoseconds }: ExactDate): string {
-  return inWords([day, nanoseconds]);
 }
 
 /** Numbers with a comma between them. A plus sign would mean a space in an address, and a number does without one. */

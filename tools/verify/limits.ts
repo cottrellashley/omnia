@@ -246,6 +246,15 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
       'pictures.leftOver',
       { 'gone at a #th of the width of the click, and at # times that width': ['partOf', 'times'] },
     ],
+    'A drag': [
+      'pictures.drag',
+      {
+        'While the hand goes # width, the picture turns by no more than # degrees': [
+          'widths',
+          'atMostDegrees',
+        ],
+      },
+    ],
     'Names drawn by the page in milestone 1': ['pictures.names', { 'At most #': 'atMost' }],
   },
 };

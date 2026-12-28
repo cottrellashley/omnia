@@ -52,7 +52,7 @@ stops:
   - leg: 1
     view:
       chosen: block:good/ball
-      pin: { follows: body, rides: { plate: east, on: 1900 } } # says: Only a place rides a plate. Let the pin follow a place.
+      pin: { follows: body, rides: east } # says: Only a place rides a plate. Let the pin follow a place.
       angles: { stars: [0, 0] }
       width: 1e7
   - leg: 1

@@ -44,7 +44,7 @@ export function largestRadius(world: World, id: Id): number {
 }
 
 /** Whose ground is meant where something lies on a thing: its own, or that of the body under it. */
-function bodyUnder(world: World, id: Id): Id | undefined {
+export function bodyUnder(world: World, id: Id): Id | undefined {
   const { place, parent } = thingIn(world, id);
   const isInSpace = !placeOnGround(world, id);
   if (isInSpace && world.parts.some(({ kind, of }) => kind === 'body' && of === id)) return id;

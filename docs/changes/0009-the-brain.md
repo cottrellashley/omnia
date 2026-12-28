@@ -18,6 +18,8 @@ In `engine/plan` and `engine/brain`.
 - Places in 64-bit numbers, measured from the eye, each node counting from its own middle.
 - **The frames**: which is in front for a view, the pair of angles that steers, and the conversion between the stars and the ground at the stated width.
 - **The middle and the top of the picture** on the way in, and what a click or a drag leaves over, by decision notes D-0041 and D-0044.
+- **What each move makes of a view**, by D-0047: a click, a drag by so many widths of the picture, a zoom, another date, and a run of the date. The drag on the ground lets go of what it takes out of the picture. Every move stops at the ends of the ruler and of the release.
+- **The place that the pin takes up** as the date starts to move. The brain is handed the plate that lies under that place, because only the pages of the map can say which it is. While nobody knows yet, the place keeps its longitude and latitude. Once the answer is there, the pin is set as if it had been known from the start.
 - The level and the tiles for a view, and for each plate of a layer that moves. The tile is found by arithmetic.
 - The level in time for a pace, and which keys a picture reads. The date is found by a short search in a sorted list of the directory.
 - How far a crossing has gone, as a function of the width alone.
@@ -32,6 +34,8 @@ In `engine/plan` and `engine/brain`.
 - The room: the limit is never passed, the only parent is never dropped, and the same inputs give the same answer.
 - A zoom just across the join between the stars and the ground, and back, gives the same picture, at a still date.
 - Another date and back gives the same picture, for every thing of both tiny worlds and each sort of pin, with something left over as well.
+- The place under the eye stays there while the date runs, and so does a thing that was clicked, on a plate as well. An answer about the plate that comes 100 pictures late ends in the same view as one that comes at once. The oracle `plates.ts` gives the answers.
+- What faces the eye goes with the hand, against the oracle `hand.ts`.
 - The brain's time for one plan is recorded, on the build machine, as a number that is not a claim about a laptop.
 
 ## Done when
@@ -46,4 +50,4 @@ In `engine/plan` and `engine/brain`.
 
 ## Read first
 
-[design.md](../design.md): "The view", "Crossings", "The parts of the engine". Decision notes [D-0002](../decisions/0002-the-view.md), [D-0012](../decisions/0012-simplifications.md), [D-0017](../decisions/0017-places-up-and-tiles.md), [D-0040](../decisions/0040-what-is-in-front-and-what-stands-in.md), [D-0041](../decisions/0041-the-middle-of-the-picture.md) and [D-0044](../decisions/0044-where-two-rules-of-a-view-meet.md).
+[design.md](../design.md): "The view", "Crossings", "The parts of the engine". Decision notes [D-0002](../decisions/0002-the-view.md), [D-0012](../decisions/0012-simplifications.md), [D-0017](../decisions/0017-places-up-and-tiles.md), [D-0040](../decisions/0040-what-is-in-front-and-what-stands-in.md), [D-0041](../decisions/0041-the-middle-of-the-picture.md), [D-0044](../decisions/0044-where-two-rules-of-a-view-meet.md) and [D-0047](../decisions/0047-a-drag-and-the-place-under-the-eye.md).

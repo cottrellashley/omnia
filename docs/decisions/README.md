@@ -57,3 +57,4 @@ Notes 0001 to 0013 were written on 28 December 2026. They apply the ten blocking
 | [0044](0044-where-two-rules-of-a-view-meet.md) | What a view shows where two of its rules meet |
 | [0045](0045-what-the-one-command-lets-through.md) | What the one command refuses, and what it lets through |
 | [0046](0046-marks-and-when-gates-fall-due.md) | Which picture a mark counts in, the limits of the mode at 30 pictures a second, and when a gate falls due |
+| [0047](0047-a-drag-and-the-place-under-the-eye.md) | What a drag does, what lets go of a chosen thing, and what carries the place under the eye |

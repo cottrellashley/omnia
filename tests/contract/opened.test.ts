@@ -52,9 +52,7 @@ const OUTSIDE =
 const NEVER = { day: Number.MAX_SAFE_INTEGER, nanoseconds: 0 };
 
 /** The first view, but on a place that is carried by a plate. */
-const riding = (plate: string, on = { day: 0, nanoseconds: 0 }): Partial<View> => {
-  return { pin: { follows: 'place', rides: { plate, on } } };
-};
+const riding = (plate: string): Partial<View> => ({ pin: { follows: 'place', rides: plate } });
 
 test.for([
   ['wider than all there is', { width: 1e300 }, ['width'], OFF_THE_RULER],
@@ -64,12 +62,6 @@ test.for([
     { away: { since: 1e300, by: [0, 0, 0], turned: 0 } },
     ['away', 'since'],
     OFF_THE_RULER,
-  ],
-  [
-    'on a place that lay there after the end of time',
-    riding('north', NEVER),
-    ['pin', 'rides', 'on'],
-    OUTSIDE,
   ],
 ] as [what: string, rest: Partial<View>, path: Fault['path'], said: string][])(
   'a view %s does not open',
@@ -94,13 +86,13 @@ test.for([
   [
     'on a place that rides a plate of no map',
     riding('west'),
-    ['pin', 'rides', 'plate'],
+    ['pin', 'rides'],
     'No map of "block:one/home" has a plate "west". Correct the name, or let the place ride none.',
   ],
   [
     'of a town on such a plate',
     { chosen: 'block:one/town', ...riding('west') },
-    ['pin', 'rides', 'plate'],
+    ['pin', 'rides'],
     'No map of "block:one/home" has a plate "west". Correct the name, or let the place ride none.',
   ],
 ] as [what: string, rest: Partial<View>, path: Fault['path'], said: string][])(
