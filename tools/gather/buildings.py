@@ -329,7 +329,7 @@ def roof_looks(solids, shape, sort):
 
 def style_of(name, sort, look, shape, step, habits):
     wall = habits.walls[sort]
-    material = {"gravel": "gravel", "grass": "earth", "metal": "steel", "shingles": "bitumen"}[look]
+    material = {"gravel": "gravel", "grass": "turf", "metal": "steel", "shingles": "bitumen"}[look]
     style = {
         "name": name,
         "walls": sort,

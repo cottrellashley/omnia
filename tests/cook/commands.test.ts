@@ -148,7 +148,7 @@ evidence: [{ source: block:small/made-up, sure: made up }]
   const cooked = await cookOnly([own]);
   expect(cooked.isFine).toBe(true);
   const lines = cooked.text.split('\n');
-  const at = lines.indexOf('They name 3 things that the kit does not have. They are cooked all the same.');
+  const at = lines.indexOf('3 things in them are not right yet. They are cooked all the same.');
   expect(lines.slice(at + 2, at + 2 + strange.length)).toEqual(strange);
 });
 
