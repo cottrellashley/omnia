@@ -1,7 +1,7 @@
 # D-0108: One view, several looks
 
 - Date: 28 December 2026
-- Status: accepted for the local journey. The looks are proposals
+- Status: accepted for the local journey. The looks are proposals. The themes of the engine itself are in [D-0174](0174-a-theme-is-a-row-of-numbers.md)
 - Decided by: the agent working on the local journey
 - Raised by: the owner's request for a theme setting for every visitor (R52)
 

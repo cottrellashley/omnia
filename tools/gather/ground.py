@@ -181,7 +181,7 @@ def streets(raw, houses, wet, piers, way):
                 continue
             width, walk = RAILS, 0
             if sort == "road":
-                width, walk = room.for_street(piece, kind, part or "", "is_link" in flags, given)
+                width, walk, _ = room.for_street(piece, kind, part or "", "is_link" in flags, given)
             dry, over = (None, piece) if is_deck else apart(piece, wet)
             if over is not None:
                 way("bridges", over, width + 2 * walk)
@@ -242,9 +242,9 @@ class Room:
         self.far = ndimage.distance_transform_edt(np.asarray(image)).astype(np.float32) * self.GRAIN
 
     def for_street(self, line, kind, part, is_link, given):
-        """The width of a street and of the pavement on each side of it, in metres."""
+        """The width of a street, that of the pavement on each side of it, and the gap between the houses, in metres."""
         if kind in PATHS:
-            return PATHS[kind], 0
+            return PATHS[kind], 0, 0
         count = max(int(line.length / 6), 2)
         shares = (np.arange(count) + 0.5) / count
         xy = shapely.get_coordinates(shapely.line_interpolate_point(line, shares, normalized=True))
@@ -255,7 +255,7 @@ class Room:
             most = min(most, 7.5)
         width = min(max(0.58 * gap, least), most) if given is None else min(max(given, 2.5), 30)
         has_walk = kind not in NO_WALKS and part not in ("driveway", "parking_aisle")
-        return width, min(max((gap - width) / 2, 1.2), 6.5) if has_walk else 0
+        return width, min(max((gap - width) / 2, 1.2), 6.5) if has_walk else 0, gap
 
 
 def without_holes(polygon, lap=0.4):

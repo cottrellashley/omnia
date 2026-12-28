@@ -10,7 +10,7 @@ import {
 import { halvesOf, isCircleInPicture, isInPicture, isSignInPicture } from '../../engine/brain/shares.ts';
 import type { Vector } from '../../engine/brain/vectors.ts';
 import { highOver, inFull } from '../../engine/brain/widths.ts';
-import { LINE_ENDS, SIGN, type Spot } from '../../engine/plan/plan.ts';
+import { LINE, LINE_ENDS, SIGN, type Spot } from '../../engine/plan/plan.ts';
 import { besidePicture, depthOfBall } from '../oracles/balls.ts';
 import { chances, WINDOW } from './views.ts';
 
@@ -139,6 +139,18 @@ test('no orbit is left out of a picture that it crosses, and one is only where a
     count.left += 1;
   }
   expect(Math.min(count.crosses, count.left)).toBeGreaterThan(500);
+});
+
+test('the line of an orbit is in the picture as soon as its edge is, and not only once its middle is', () => {
+  for (const perspective of [0, inFull()]) {
+    // It lies twice as far from the eye as the middle of the picture where there is any depth.
+    const [away, wide] = perspective === 0 ? [0, 1] : [-1 / perspective, 2];
+    const isKept = [0.9, 1.1].map((lines) => {
+      const nearest = wide * (ASIDE + lines * LINE);
+      return isCircleInPicture([nearest, 0, away], [-1, 0, 0], [0, 1, 0], HALVES, perspective);
+    });
+    expect(isKept).toEqual([true, false]);
+  }
 });
 
 test('a ball lies as deep where it is drawn as the search along the line of sight finds', () => {

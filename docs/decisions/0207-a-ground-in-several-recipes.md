@@ -7,7 +7,7 @@
 
 ## Decision
 
-**A recipe may add to a piece of ground.** It begins with `more ground` and the id of the thing that the ground belongs to. It holds further `layers` and `buildings`, and nothing else:
+**A recipe may add to a piece of ground.** It begins with `more ground` and the id of the thing that the ground belongs to. It holds further `layers`, `buildings` and `crowds`, and nothing else:
 
 ```yaml
 more ground: block:good/town
@@ -15,13 +15,15 @@ layers:
   - { name: roads, shapes: [{ along: [[0, 9], [30, 9]], width: 4 }] }
 buildings:
   - { style: hut, outline: [[0, 0], [9, 0], [0, 9]], height: 4 }
+crowds:
+  - { name: trees, groups: [{ stand: [[12, 4, 9, 7]] }] }
 ```
 
-**All else is told once, in the recipe of the ground itself:** how wide it is, its heading, its heights, its styles, its evidence, and each layer with its look and its material, from the lowest to the highest. A layer whose shapes all come from further recipes leaves its `shapes` out there.
+**All else is told once, in the recipe of the ground itself:** how wide it is, its heading, its heights, its styles, its evidence, each layer with its look and its material, from the lowest to the highest, and each crowd with its look. A layer whose shapes all come from further recipes leaves its `shapes` out there, and a crowd its `groups`.
 
-**There may be any number of them, in any files.** Their shapes and buildings come after those of the ground itself, in the order of the files. Once the recipes have been read, the ground is whole. Nothing after that knows which recipe a building came from.
+**There may be any number of them, in any files.** Their shapes, their buildings and their groups come after those of the ground itself, in the order of the files. Once the recipes have been read, the ground is whole. Nothing after that knows which recipe a building came from.
 
-**What is asked of a ground is asked of all its recipes together.** A layer in which nothing lies is still refused, and so is one that is in two states at a date, whichever recipes tell it.
+**What is asked of a ground is asked of all its recipes together.** A layer in which nothing lies is still refused, and so is a crowd in which there is nobody, and a layer that is in two states at a date, whichever recipes tell it.
 
 ## Why
 
@@ -38,8 +40,8 @@ Nothing had to change behind the reader: not the block, not the cook, and not a 
 
 ## What it changes
 
-`contract/more-ground.ts` is new. `contract/world.ts` reads the further recipes and puts them to their grounds. `contract/ground.ts` lets a layer leave its `shapes` out. `contract/fit/pieces.ts` refuses a layer that stays empty, and one that is in two states at a date. `tools/gather` writes such recipes. `docs/design.md`, "Close-by ground", says so.
+`contract/more-ground.ts` is new. `contract/world.ts` reads the further recipes and puts them to their grounds. `contract/ground.ts` lets a layer leave its `shapes` out, and `contract/ground-crowds.ts` a crowd its `groups`. `contract/fit/pieces.ts` refuses either where it stays empty, and a layer that is in two states at a date. `docs/design.md`, "Close-by ground", says so.
 
 ## How it is tested
 
-`tests/contract/more-ground.test.ts` tells one ground in one recipe and in four, and gets the same world. It also breaks a ground in four places, and each is told in its own file. `tests/contract/bad/grounds.yaml` holds a wrong recipe for each message. `tools/gather/test_gather.py` holds a town that was gathered square by square against what was laid down. Gate 21.
+`tests/contract/more-ground.test.ts` tells one ground in one recipe and in four, and gets the same world. It also breaks a ground in four places, and each is told in its own file. `tests/contract/bad/grounds.yaml` holds a wrong recipe for each message. Gate 21.

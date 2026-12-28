@@ -53,6 +53,9 @@ fn told_edge(far: vec4f, only_first: bool) -> f32 {
   return ((steps.x % 256) * 256 + steps.y + thin) / 65535;
 }
 
+// The same for what has no edge near by.
+const NO_EDGE_TOLD = 127.0 / 65535;
+
 fn edge_in(told: f32) -> Edge {
   let steps = u32(round(told * 65535));
   let turn = f32(steps >> 8) / 256 * 6.2831853;

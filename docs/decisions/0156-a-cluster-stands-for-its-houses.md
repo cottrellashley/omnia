@@ -9,7 +9,7 @@
 
 **A recipe can ask for clusters.** The `clusters` of a ground have three numbers. `gaps` says how many metres may lie between two houses that belong together. `up to` says how high a building may be that is in a cluster. `size` says how large each house of a cluster counts as.
 
-**A cluster is one solid.** It has the outline of its houses with the gaps between them filled, a flat roof as high as they are on average, and their colours by how much each of them covers. The streets are wider than the gaps, so a cluster is what stands on one block. What is higher than `up to` stands by itself at every width, and so does a house without a neighbour.
+**A cluster is one solid.** It has the outline of its houses with the gaps between them filled, a flat roof as high as they are on average, and their colours by how much each of them covers. It is as sure as the least sure of its houses. The streets are wider than the gaps, so a cluster is what stands on one block. What is higher than `up to` stands by itself at every width, and so does a house without a neighbour.
 
 **A cluster is a stay like any other.** It lies on the pages that all stays lie on, with its years, and the machine of the visitor makes its faces in the same way. Nothing in the engine knows what a block of houses is. A page says of its stays only that they stand for others, and how large those count as (`stands for`).
 
@@ -35,7 +35,7 @@ Counted on 13 by 13 km of New York as it stands today, about 126,000 real buildi
 
 - The number of things in a picture stays about the same, however large the city is.
 - Two forms that change over into each other by fading would both be half there on the way. A solid that sinks hides less and less, and is never half there. No shadow and no line of ink has to be drawn twice.
-- A cluster is found on a grid of cells a quarter of a gap wide, and its line may stray by two of them, which is 4 m. That is 1 pixel where the houses begin to come out, and 4 where the clusters are gone. With half of that a line has nearly half as many corners again.
+- A cluster is found on a grid of cells a quarter of a gap wide, and its line may stray by two of them, which is 4 m. That is 1 pixel where the houses begin to come out, and 4 where the clusters are gone. Where it may stray by little more than one, the lines of that city have 150,000 corners and not 93,000.
 - Another part of the project made all that is built in a town into one flat shape through all its years. That shape can be the wash under the clusters, in pictures wider than these. The two do not need each other.
 
 ## What it gives up
@@ -47,7 +47,7 @@ Counted on 13 by 13 km of New York as it stands today, about 126,000 real buildi
 
 ## What it changes
 
-`contract/ground.ts` and `contract/lives.ts`. `cook/ground/clusters.ts` is new, with changes in `buildings.ts`, `cook/lives` and `cook/work/steps.ts`. `kit/templates/building/dress.ts` and `kit/shaders/lives.wgsl`. `engine/brain/standing.ts`, `engine/brain/lives.ts` and `engine/plan`. [design.md](../design.md), "On a globe", and the [glossary](../glossary.md).
+`contract/ground.ts` and `contract/lives.ts`. `cook/ground/clusters.ts` is new, with changes in `buildings.ts`, `against.ts` and `cover.ts` beside it, in `cook/lives` and in `cook/work/steps.ts`. `kit/templates/building/dress.ts`, `kit/templates/building/polygon.ts` and `kit/shaders/lives.wgsl`. `tools/gather/gather.py` asks for clusters in the ground of every city that it gathers. `engine/brain/standing.ts`, `engine/brain/lives.ts` and `engine/plan`. [design.md](../design.md), "On a globe", and the [glossary](../glossary.md).
 
 ## How it is tested
 

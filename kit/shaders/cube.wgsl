@@ -16,16 +16,14 @@ fn on_cube(way: vec3f) -> OnCube {
   let far = abs(way);
   // Which end of each axis the direction is nearer to.
   let end = select(vec3f(-1), vec3f(1), way > vec3f(0));
+  var on = OnCube(select(5u, 4u, way.z > 0), vec2f(way.y, -end.z * way.x) / far.z, vec2f(0), vec3f(0, 1, 0), vec3f(-end.z, 0, 0));
   if far.x >= far.y && far.x >= far.z {
-    let place = vec2f(end.x * way.y, way.z) / far.x;
-    return OnCube(select(2u, 0u, way.x > 0), place, across(place), vec3f(0, end.x, 0), vec3f(0, 0, 1));
+    on = OnCube(select(2u, 0u, way.x > 0), vec2f(end.x * way.y, way.z) / far.x, vec2f(0), vec3f(0, end.x, 0), vec3f(0, 0, 1));
+  } else if far.y >= far.z {
+    on = OnCube(select(3u, 1u, way.y > 0), vec2f(-end.y * way.x, way.z) / far.y, vec2f(0), vec3f(-end.y, 0, 0), vec3f(0, 0, 1));
   }
-  if far.y >= far.z {
-    let place = vec2f(-end.y * way.x, way.z) / far.y;
-    return OnCube(select(3u, 1u, way.y > 0), place, across(place), vec3f(-end.y, 0, 0), vec3f(0, 0, 1));
-  }
-  let place = vec2f(way.y, -end.z * way.x) / far.z;
-  return OnCube(select(5u, 4u, way.z > 0), place, across(place), vec3f(0, 1, 0), vec3f(-end.z, 0, 0));
+  on.share = across(on.place);
+  return on;
 }
 
 // The way along the ground in which a number grows fastest, told by how fast it grows with the two shares. Its length

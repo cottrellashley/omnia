@@ -63,9 +63,9 @@ export function sidesOf(known: Known, view: View, eye: Axes): Sides | undefined 
   const own = fixedAlong(chosenWay).at(-1);
   if (!stand || !own) return undefined;
   const stars = sideFrom(eachInto(own.axes, eye));
-  const { frame, ground, fixed } = stand;
+  const { frame, ground, fixed, rounds } = stand;
   if (frame !== 'ground' || !ground) return { stars };
-  const axes = groundAxes(ground.body, fixed[ground.depth] as Fixed, view.date);
+  const axes = groundAxes(ground.body, fixed[ground.depth] as Fixed, rounds);
   return { stars, ground: pairNaming(view, chosenWay, ground.body, sideFrom(eachInto(axes, eye))) };
 }
 

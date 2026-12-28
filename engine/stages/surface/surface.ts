@@ -1,10 +1,12 @@
 import { piecesOfLooks } from '../../../kit/looks/looks.ts';
+import { CLOUDS } from '../../../kit/looks/sky.ts';
 import {
   CUBE,
   DEPTH_FORMAT,
   EYE,
   FILLED,
   FILLED_FORMATS,
+  LAID,
   MAPPED,
   NEAR,
   NOISE,
@@ -21,14 +23,26 @@ import type { GridPools, GridsHeld } from './grids.ts';
 
 /*
  * The Surface stage: balls, and all that lies on their ground. It fills the shared picture in two draws at most: one for the
- * balls that the eye is near to, and one for all others.
+ * balls that the eye is near to, and one for all others. Each has a shader for balls with a picture of their ground, and one
+ * that knows of none, which is quicker.
  */
 
 export interface SurfaceStage {
-  /** Takes in the balls of a plan. They are drawn until the next plan comes. */
-  take(plan: Plan, sight: Sight, held: GridsHeld): void;
+  /**
+   * Takes in the balls of a plan. They are drawn until the next plan comes. Of their clouds only a share is shown, from 0
+   * to 1. It says whether there are any.
+   */
+  take(plan: Plan, sight: Sight, held: GridsHeld, clouds: number): boolean;
   draw(pass: GPURenderPassEncoder): void;
+  /**
+   * Lays the ground of the balls whose ground close by is on its way into the pictures of the cover, under all that is
+   * there already.
+   */
+  lay(pass: GPURenderPassEncoder): void;
 }
+
+/** What comes later lies under what is there. The colours are kept times how much they cover. */
+const UNDER = { srcFactor: 'one-minus-dst-alpha', dstFactor: 'one' } as const;
 
 const ROUND_AGAIN = { addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat' } as const;
 const SMOOTH = { magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' } as const;
@@ -37,7 +51,7 @@ export async function buildSurface(
   chip: Chip,
   sight: GPUBufferBinding,
   { tiles, looks, pictures }: GridPools,
-  bricks: readonly GPUTexture[],
+  { bricks, sky }: { readonly bricks: readonly GPUTexture[]; readonly sky: GPUTexture },
   only?: readonly string[],
 ): Promise<SurfaceStage> {
   const { device } = chip;
@@ -50,7 +64,7 @@ export async function buildSurface(
   });
   const file = 'engine/stages/surface/balls.wgsl';
   const fromAbove = { file: 'engine/stages/surface/from-above.wgsl', code: fromAboveCode };
-  const pieces = [fromAbove, EYE, FILLED, CUBE, NEAR, NOISE, MAPPED, ...piecesOfLooks(only)];
+  const pieces = [fromAbove, EYE, FILLED, LAID, CUBE, NEAR, NOISE, MAPPED, CLOUDS, ...piecesOfLooks(only)];
   const module = await buildShader(chip, file, ballsCode, ...pieces);
   const all = { dimension: '2d-array' } as const;
   const resources = [
@@ -63,48 +77,91 @@ export async function buildSurface(
     ...bricks.map((brick) => brick.createView()),
     pictures.colour.texture.createView(all),
     pictures.ground.texture.createView(all),
+    sky.createView({ dimension: 'cube' }),
   ];
   const across = {
     TILES_ACROSS: tiles.across,
     LOOKS_ACROSS: looks.across,
     PICTURES_ACROSS: pictures.across,
   };
-  const [far, near] = await Promise.all(
-    [false, true].map(async (isNear) => {
-      const pipeline = await device.createRenderPipelineAsync({
-        label: isNear ? 'balls close by' : 'balls',
-        layout: 'auto',
-        vertex: { module },
-        fragment: {
-          module,
-          targets: FILLED_FORMATS.map((format) => ({ format })),
-          constants: { ...across, NEAR: Number(isNear) },
-        },
-        primitive: { topology: 'triangle-strip' },
-        depthStencil: { format: DEPTH_FORMAT, depthCompare: 'greater', depthWriteEnabled: true },
-      });
-      const reads = device.createBindGroup({
-        layout: pipeline.getBindGroupLayout(0),
-        entries: resources.map((resource, binding) => ({ binding, resource })),
-      });
-      return { pipeline, reads };
+  /** One way to draw balls. */
+  const built = async (
+    label: string,
+    { isNear, isPictured }: { readonly isNear: boolean; readonly isPictured: boolean },
+    [vertex, fragment]: readonly [string, string],
+    how: Pick<GPURenderPipelineDescriptor, 'primitive' | 'depthStencil'> & {
+      readonly targets: readonly GPUColorTargetState[];
+    },
+  ) => {
+    const { targets, ...others } = how;
+    const constants = { ...across, NEAR: Number(isNear), PICTURED: Number(isPictured) };
+    const pipeline = await device.createRenderPipelineAsync({
+      label: `${label}${isPictured ? ', with a picture' : ''}`,
+      layout: 'auto',
+      vertex: { module, entryPoint: vertex },
+      fragment: { module, entryPoint: fragment, targets: [...targets], constants },
+      ...others,
+    });
+    const reads = device.createBindGroup({
+      layout: pipeline.getBindGroupLayout(0),
+      entries: resources.map((resource, binding) => ({ binding, resource })),
+    });
+    return { pipeline, reads };
+  };
+  const filling = {
+    targets: FILLED_FORMATS.map((format) => ({ format })),
+    primitive: { topology: 'triangle-strip' },
+    depthStencil: { format: DEPTH_FORMAT, depthCompare: 'greater', depthWriteEnabled: true },
+  } as const;
+  const [colours, rest, lamps] = LAID.formats;
+  const blend = { color: UNDER, alpha: UNDER };
+  const under = {
+    targets: [
+      { format: colours, blend },
+      // The second picture goes on telling how much of a pixel something else than the ball covers.
+      { format: rest, blend, writeMask: GPUColorWrite.ALL & ~GPUColorWrite.ALPHA },
+      // No street lamp stands on a ball that is seen from afar.
+      { format: lamps, writeMask: 0 },
+    ],
+  };
+  /** The ways to draw balls: those with a picture of their ground, and those that know of none. */
+  const ways = await Promise.all(
+    [false, true].map(async (isPictured) => {
+      const [far, near, laid] = await Promise.all([
+        built('balls', { isNear: false, isPictured }, ['box', 'fill'], filling),
+        built('balls close by', { isNear: true, isPictured }, ['box', 'fill'], filling),
+        built('balls under their cover', { isNear: true, isPictured }, ['all_round', 'lay_under'], under),
+      ]);
+      return { isPictured, far, near, laid };
     }),
   );
+  /** The one that the balls of the last plan are drawn in. */
+  const way = () => ways.find(({ isPictured }) => isPictured === numbers.isPictured);
   return {
-    take(plan, sight, held) {
-      numbers.take(plan, sight, held);
+    take(plan, sight, held, clouds) {
+      numbers.take(plan, sight, held, clouds);
       for (const [at, { written }] of lists.entries()) pools[at]?.write(0, written);
+      return numbers.isCloudy;
     },
     draw(pass) {
       const others = numbers.balls.count - numbers.near;
       for (const [how, count, first] of [
-        [far, others, 0],
-        [near, numbers.near, others],
+        [way()?.far, others, 0],
+        [way()?.near, numbers.near, others],
       ] as const) {
         if (!how || count === 0) continue;
         pass.setPipeline(how.pipeline);
         pass.setBindGroup(0, how.reads);
         pass.draw(4, count, 0, first);
+      }
+    },
+    lay(pass) {
+      const how = way()?.laid;
+      if (!how) return;
+      for (const ball of numbers.rising) {
+        pass.setPipeline(how.pipeline);
+        pass.setBindGroup(0, how.reads);
+        pass.draw(3, 1, 0, ball);
       }
     },
   };

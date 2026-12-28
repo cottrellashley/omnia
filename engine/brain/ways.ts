@@ -1,5 +1,4 @@
 import type { Id } from '../../contract/names.ts';
-import type { ExactDate } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
 import { fixedAlong, fromParent } from './fixed.ts';
@@ -37,7 +36,7 @@ function wayKept(known: Known, { kept, width, date }: View, stand: Stand): Along
   if (!subject) return undefined;
   const from = inCommon(subject.way, stand.subject.way);
   if (from === subject.way.length) return undefined;
-  return { stand: standAlong(stand, subject, from, date), from, share };
+  return { stand: standAlong(stand, subject, from), from, share };
 }
 
 /**
@@ -67,19 +66,20 @@ export function inCommon(way: Way, other: Way): number {
 }
 
 /** The same picture, told along the way to something else. */
-export function standAlong(stand: Stand, subject: Subject, from: number, date: ExactDate): Stand {
+export function standAlong(stand: Stand, subject: Subject, from: number): Stand {
   const { eye, ground: other, ...rest } = stand;
+  const { rounds } = rest;
   const { way } = subject;
   const fixed = fixedAlong(way);
   const places = stand.places.slice(0, from);
   for (let depth = places.length; depth < way.length && !isOnGround(way, depth); depth += 1) {
     const [thing, lies, parent] = [way[depth], fixed[depth], places[depth - 1]];
     if (!thing || !lies || !parent) break;
-    places[depth] = plus(parent, into(eye, fromParent(thing, lies, date)));
+    places[depth] = plus(parent, into(eye, fromParent(thing, lies, rounds)));
   }
-  const under = groundUnder(way, date);
+  const under = groundUnder(way, rounds.date);
   const middle = under && seenIn({ ...stand, places }, under.depth);
   const isSame = under !== undefined && under.body.id === other?.body.id;
-  const ground = isSame ? other : middle && groundSeen(under, fixed, middle, eye, date);
+  const ground = isSame ? other : middle && groundSeen(under, fixed, middle, eye, rounds);
   return { ...rest, eye, subject, fixed, places, ...(ground && { ground }) };
 }

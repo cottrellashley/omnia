@@ -143,7 +143,8 @@ describe('a town whose recipe asks for clusters', { timeout: 60_000 }, () => {
     const row = Array.from({ length: ROW }, (_, at): Building => {
       const wallColour = at % 2 === 0 ? '#804020' : '#208040';
       const outline = box(12 * at, 0, 10, 10);
-      return { style, outline, height: 6 + at, wallColour, ...(at === 0 && { life: later }) };
+      const sure = at === 0 ? 'example' : 'measured';
+      return { style, outline, height: 6 + at, wallColour, sure, ...(at === 0 && { life: later }) };
     });
     const tower: Building = { style, outline: box(12 * ROW, 0, 10, 10), height: 60 };
     return [...row, tower, { style, outline: box(0, 200, 20, 20), height: 5 }];
@@ -175,6 +176,8 @@ describe('a town whose recipe asks for clusters', { timeout: 60_000 }, () => {
     // The town does not go under and rise again on that day.
     expect(before.whole).toEqual(after.whole);
     expect(before.whole?.start).toEqual(before.life.start);
+    // It is as sure as the least sure of its houses.
+    expect([before.sure, after.sure]).toEqual(['measured', 'example']);
     for (const { size } of clusters) expect(size).toBeGreaterThan(12 * (ROW - 2));
   });
 

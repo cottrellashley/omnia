@@ -47,7 +47,7 @@ export function staysRead(known: Known, view: View, window: Window, balls: reado
 
 /** What stands on one plate, out of the pages that are held. Where none of them is, there is nothing to draw. */
 function staysSeen(known: Known, date: ExactDate, asked: Asked): readonly StaysSeen[] {
-  const { ball, lives, sight, metre, seenFrom, shortest } = asked;
+  const { ball, lives, sight, metre, risen, seenFrom, shortest } = asked;
   const pages = asked.pages.flatMap((page) => {
     const held = known.stays(page.page);
     return held ? [pageSeen(page, held, asked, date)] : [];
@@ -60,6 +60,7 @@ function staysSeen(known: Known, date: ExactDate, asked: Asked): readonly StaysS
       gone: ball.gone,
       axes: sight.axes,
       metre,
+      risen,
       comesOut: seenFrom * metre,
       least: firstStepFrom(seenFrom),
       shortest,
@@ -72,10 +73,10 @@ function staysSeen(known: Known, date: ExactDate, asked: Asked): readonly StaysS
 function pageSeen(
   { page, tile, standsFor }: StaysPage,
   { header, stays: { dates } }: StaysHeld,
-  { sight, metre, seenFrom }: Asked,
+  { sight, metre, risen, seenFrom }: Asked,
   date: ExactDate,
 ): StaysPageSeen {
-  const radius = sight.radius + header.base * metre;
+  const radius = sight.radius + header.base * metre * risen;
   return {
     page,
     many: header.entries,

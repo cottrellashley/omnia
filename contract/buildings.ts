@@ -1,4 +1,5 @@
 import { substance } from './any-part.ts';
+import { type Sureness, sureness } from './evidence.ts';
 import { areaOf, type Corners, crossingIn, holdsNothing, shareWithin } from './footprints.ts';
 import { type Offset, offset } from './plane.ts';
 import {
@@ -95,6 +96,8 @@ export interface Building {
    * more storey is told as two, each with a life of its own, and both with the life of the whole.
    */
   readonly whole?: Life;
+  /** How sure it is, where that differs from what the evidence of the ground says of its buildings. */
+  readonly sure?: Sureness;
 }
 
 export const colour: Reader<Colour> = words(
@@ -172,6 +175,7 @@ export function building(terms: Terms): Reader<Building> {
     roofColour: optional(colour),
     life: optional(life(terms)),
     whole: optional(life(terms)),
+    sure: optional(sureness),
   });
   return andThen(fields, (building, given) => {
     const { from = 0, height, outline, yards = [] } = building;

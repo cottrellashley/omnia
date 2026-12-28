@@ -1,4 +1,5 @@
 import type { Building, Style } from '../../contract/buildings.ts';
+import type { Sureness } from '../../contract/evidence.ts';
 import type { Clusters, Ground } from '../../contract/ground.ts';
 import { type Offset, wayTo } from '../../contract/plane.ts';
 import { TILT } from '../../contract/tilt.ts';
@@ -13,7 +14,7 @@ import { calledPart, fieldsIn } from '../pieces.ts';
 import type { Memory } from '../work/record.ts';
 import { inTurns } from '../work/turns.ts';
 import { heightsRestOn } from './heights.ts';
-import { groundsOn, type Lying, surenessOf } from './lying.ts';
+import { groundsOn, type Lying, leastSure, surenessOf } from './lying.ts';
 import { plotsUnder } from './plots.ts';
 import type { BuildingsToRaise } from './raise.ts';
 import { pieceUnder } from './relief.ts';
@@ -85,12 +86,13 @@ async function staysOf(lying: Lying, present: Present, memory: Memory): Promise<
   const styles = new Map(ground.styles.map((style, at) => [style.name, { at, style }]));
   const styleOf = ({ style }: Building) => styles.get(style) as { at: number; style: Style };
   const shapes = ground.styles.map(shapedStyle);
+  const usually = surenessOf(ground.evidence, 'buildings');
   const houses = ground.buildings.map((building): ToRaise => {
     const { at, style } = styleOf(building);
     const life = building.life ?? lying.life;
-    const { whole } = building;
+    const { whole, sure = usually } = building;
     const own = dressOf(building, style);
-    return { building: shapedOf(building), styled: at, life, ...(whole && { whole }), own };
+    return { building: shapedOf(building), styled: at, life, ...(whole && { whole }), sure, own };
   });
   const raising = { lying, present, memory };
   if (!ground.clusters) return raised(raising, houses, shapes);
@@ -115,6 +117,8 @@ interface ToRaise {
   readonly life: Life;
   /** The life of the thing that it tells some years of. */
   readonly whole?: Life;
+  /** How sure it is that it was there. */
+  readonly sure: Sureness;
   readonly own: Uint8Array;
   /** How large it counts as, in metres. Without this, as large as it is. */
   readonly size?: number;
@@ -161,7 +165,6 @@ async function raised(
       ...(lying.relief && { relief: pieceUnder(lying.relief, box) }),
     };
   }
-  const sure = surenessOf(ground.evidence, 'buildings');
   const stays: (Stay | undefined)[] = Array(all.length);
   await inTurns(squaresOf(plots, SQUARE), AT_ONCE, async ({ near, own: its }) => {
     const own = its.filter((place) => !(all[near[place] as number] as ToRaise).isBesideOnly);
@@ -183,7 +186,7 @@ async function raised(
         // What stands for others is there before them, however small it is.
         size: standsFor === undefined ? size : Math.max(size, standsFor),
         reach: sizes[2 * place + 1] as number,
-        sure,
+        sure: one.sure,
         own: one.own,
         ...(standsFor !== undefined && { standsFor }),
         shape: {
@@ -248,6 +251,8 @@ async function clustersOf(
           ...(to !== undefined && { end: dates[to] as DateWithDoubt }),
         },
         ...((from > 0 || to !== undefined) && { whole }),
+        // Nobody can point at one of them from afar. So it is as sure as the least sure of its houses.
+        sure: leastSure(houses.map((house) => (its[house] as ToRaise).sure)),
         own: dressOfAll(dressed, covers),
         houses: houses.map((house) => own[house] as number),
       };
@@ -277,7 +282,15 @@ function datesOf(lives: readonly Life[]): {
 }
 
 function shapedOf(building: Building): Shaped {
-  const { style: _, wallColour: __, roofColour: ___, life: ____, whole: _____, ...shaped } = building;
+  const {
+    style: _,
+    wallColour: __,
+    roofColour: ___,
+    life: ____,
+    whole: _____,
+    sure: ______,
+    ...shaped
+  } = building;
   return shaped;
 }
 

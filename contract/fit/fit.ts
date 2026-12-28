@@ -3,10 +3,10 @@ import { detailsCount, flowsCount, partsCount, sizesCount, turnsCount } from './
 import { onGround, onOrbits, onPlates, roundGlobes, turnsWithGround, withGround } from './ground.ts';
 import { described, oneOfEach } from './ids.ts';
 import { withHappenings, withHeirs, withNames, withOrigins, withoutCircles, withParents } from './lives.ts';
-import { madeOfWhatIsThere, materialsDescribed, onSomeWay, waysLeadDown } from './matter.ts';
+import { facesOfMatter, madeOfWhatIsThere, materialsDescribed, onSomeWay, waysLeadDown } from './matter.ts';
 import { agreeWhereTheyMeet } from './meeting.ts';
 import {
-  fillTheirLayers,
+  fillTheirLists,
   fitTheirGlobes,
   haveMiddles,
   inOneStateEach,
@@ -24,7 +24,7 @@ type Check = (records: Records, terms: Terms) => Faults;
 
 /** Each round rests on the one before it, so the first with a fault is the last. */
 const ROUNDS: readonly (readonly Check[])[] = [
-  [oneOfEach, described, materialsDescribed, fillTheirLayers, inOneStateEach],
+  [oneOfEach, described, materialsDescribed, fillTheirLists, inOneStateEach],
   [oneTree, waysLeadDown],
   [
     withParents,
@@ -45,6 +45,7 @@ const ROUNDS: readonly (readonly Check[])[] = [
     onGround,
     inSpace,
     turnsWithGround,
+    facesOfMatter,
     roundGlobes,
     onPlates,
     onOrbits,

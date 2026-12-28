@@ -135,6 +135,8 @@ describe('what is thin in space', { timeout: PATIENCE }, () => {
   test('a mark is a point in a ring that keeps its size, and the line of its orbit stays out of the ring', async () => {
     const out: Spot = [0.3, 0, 0];
     const orbit = orbitOf('it', [0.3, 0, 0], [out, [0, 0.2, 0]]);
+    // In so small a picture the ring is one pixel wide, and as soft on either side as every line.
+    const ring = SIGN - PIXEL;
     for (const [toward, sees] of [
       [0, 0],
       [-0.8, 0.5],
@@ -146,12 +148,11 @@ describe('what is thin in space', { timeout: PATIENCE }, () => {
       expect(round(bright, [right, up])).toBeGreaterThan(200);
       for (let turn = 0; turn < 12; turn += 1) {
         const way = [Math.cos((turn * Math.PI) / 6), Math.sin((turn * Math.PI) / 6)] as const;
-        const beside = (share: number) => {
-          return round(bright, [right + share * SIGN * way[0], up + share * SIGN * way[1]]);
-        };
-        expect(beside(1)).toBeGreaterThan(80);
-        expect(beside(0.6)).toBeLessThan(8);
-        expect(beside(1.5)).toBeLessThan(8);
+        const beside = (far: number): Place => [right + far * way[0], up + far * way[1]];
+        expect(round(bright, beside(ring))).toBeGreaterThan(80);
+        expect(round(bright, beside(0.6 * ring))).toBeLessThan(8);
+        // The plan says how far a sign reaches, and what lies further out of the picture than that is left out of it.
+        expect(bright(beside(SIGN + PIXEL))).toBeLessThan(2);
       }
       // The line comes from below, as far as the ring and no further.
       expect(round(bright, lands(onOrbit(orbit, 0.02), sees))).toBeGreaterThan(60);

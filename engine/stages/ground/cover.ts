@@ -2,21 +2,25 @@ import { FACES_A_PAGE, STEPS_ACROSS } from '../../../contract/lives.ts';
 import type { PageName } from '../../../contract/pages.ts';
 import { LOOKS_OF_GROUNDS } from '../../../kit/looks/cover.ts';
 import { hasEdge } from '../../../kit/looks/grounds.ts';
-import { COVER, EYE, LIVES, NOISE, STRIPES } from '../../../kit/shaders/pieces.ts';
+import { EYE, LAID, LIVES, NOISE, STRIPES } from '../../../kit/shaders/pieces.ts';
 import { BYTES_A_FACE } from '../../../kit/templates/building/chip.ts';
 import { BYTES_A_ROW, type LayerOnPage } from '../../../kit/templates/cover/chip.ts';
 import type { Chip } from '../../gpu/chip.ts';
 import type { DrawPass } from '../../gpu/passes.ts';
 import { type BufferPool, giveBackPicture, makeBufferPool, makeInnerPicture } from '../../gpu/pools.ts';
 import { buildShader } from '../../gpu/shaders.ts';
+import { risenIn } from '../../plan/land.ts';
 import { StaysNumbers, type TablesHeld } from '../../plan/lives.ts';
 import type { Plan, StaysPageSeen } from '../../plan/plan.ts';
 import coverCode from './cover.wgsl?raw';
 
 /*
  * The cover of the ground, close by. Streets, parks, piers and water are told as lines. A pass before all others draws them
- * flat into two pictures, from the lowest layer to the highest, and whoever draws the land reads there what lies on it. So
+ * flat into three pictures, from the lowest layer to the highest, and whoever draws the land reads there what lies on it. So
  * the ground costs the same however many lines it is made of, and its heights never cut a street in two.
+ *
+ * On the way in the ground rises out of the picture from above. While it does, the cover counts in part, and whoever draws
+ * the ball lays its look under the rest. So the one goes over into the other, and nothing comes or goes at once.
  */
 
 /** Where the cover of a page that is held stands on the chip. */
@@ -41,17 +45,20 @@ export interface CoverStage {
   readonly pass: DrawPass;
   /** Takes in the cover of a plan, for a picture of so many pixels. It is drawn until the next plan comes. */
   take(plan: Plan, held: TablesHeld & CoverHeld, drawn: readonly [width: number, height: number]): void;
-  /** Makes room for a picture of this size. Whoever reads the two pictures has to take them anew after that. */
+  /** Makes room for a picture of this size. Whoever reads these pictures has to take them anew after that. */
   makeRoomFor(size: Size): void;
   /** How much of the ground is covered, and with which colour. `cover.wgsl` in the kit reads it. */
   readonly colours: GPUTextureView;
   /** What else is known of that cover. */
   readonly rest: GPUTextureView;
+  /** How much of the light of the street lamps falls on it at night. */
+  readonly lamps: GPUTextureView;
 }
 
-const FORMAT = 'rgba8unorm';
 /** What comes later lies over what was there. The colours are kept times how much they cover. */
 const OVER = { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' } as const;
+/** All that is there counts as far as the constant of the blend says. */
+const AS_FAR = { srcFactor: 'zero', dstFactor: 'constant' } as const;
 const ROUND_AGAIN = { addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat' } as const;
 const SMOOTH = { magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' } as const;
 /** The rows of cover stand in the slot of the faces of their page, so there is room for so many. */
@@ -84,7 +91,7 @@ export async function buildCover(
   });
   const patterns = makeBufferPool(chip, 'patterns of the ground', { slots: 1, bytes: 16 * most, usage });
   const file = 'engine/stages/ground/cover.wgsl';
-  const pieces = [EYE, LIVES, NOISE, STRIPES, LOOKS_OF_GROUNDS];
+  const pieces = [EYE, LAID, LIVES, NOISE, STRIPES, LOOKS_OF_GROUNDS];
   const module = await buildShader(chip, file, coverCode, ...pieces);
 
   const [corners, pixels] = [GPUShaderStage.VERTEX, GPUShaderStage.FRAGMENT];
@@ -98,21 +105,28 @@ export async function buildCover(
     ].map((entry, binding) => ({ binding, ...entry })),
   });
   const pipelineOf = (entryPoint: 'lay' | 'lay_rim', isEdge: boolean) => {
-    const constants = { ROWS_A_SLOT, IS_EDGE: isEdge ? 1 : 0, COVER_REACHES: COVER.reaches };
-    const target = { format: FORMAT, blend: { color: OVER, alpha: OVER } } as const;
+    const constants = { ROWS_A_SLOT, IS_EDGE: isEdge ? 1 : 0 };
+    const targets = LAID.formats.map((format) => ({ format, blend: { color: OVER, alpha: OVER } }));
     return device.createRenderPipelineAsync({
       label: `cover, ${entryPoint}${isEdge ? ', edge' : ''}`,
       layout: device.createPipelineLayout({ bindGroupLayouts: [layout] }),
       vertex: { module, entryPoint, constants },
-      fragment: { module, entryPoint: 'paint', constants, targets: [target, target] },
+      fragment: { module, entryPoint: 'paint', constants, targets },
       primitive: { topology: 'triangle-strip' },
     });
   };
-  const [fill, fillRims, edge, edgeRims] = await Promise.all([
+  const kept = LAID.formats.map((format) => ({ format, blend: { color: AS_FAR, alpha: AS_FAR } }));
+  const [fill, fillRims, edge, edgeRims, takeAway] = await Promise.all([
     pipelineOf('lay', false),
     pipelineOf('lay_rim', false),
     pipelineOf('lay', true),
     pipelineOf('lay_rim', true),
+    device.createRenderPipelineAsync({
+      label: 'cover, as far as it counts',
+      layout: 'auto',
+      vertex: { module, entryPoint: 'whole' },
+      fragment: { module, entryPoint: 'take_away', targets: kept },
+    }),
   ]);
   const reads = device.createBindGroup({
     layout,
@@ -131,13 +145,16 @@ export async function buildCover(
   const rowOfSlot = new Uint32Array(slots);
   const places = new Float32Array(4 * most);
   let goes: readonly Go[] = [];
-  let view: readonly [number, number] = [1, 1];
+  let isNeeded = false;
+  let risen = 1;
+  let view: Parameters<GPURenderPassEncoder['setViewport']> = [0, 0, 1, 1, 0, 1];
   let room: Size = { width: 0, height: 0 };
   let pictures: readonly GPUTexture[] = [];
-  let views: readonly [GPUTextureView, GPUTextureView] | undefined;
-  const viewOf = (which: 0 | 1) => {
-    if (!views) throw new Error('Make room for the picture of the cover before you read it.');
-    return views[which];
+  let views: readonly GPUTextureView[] = [];
+  const viewOf = (which: number) => {
+    const view = views[which];
+    if (!view) throw new Error('Make room for the pictures of the cover before you read them.');
+    return view;
   };
 
   /** All that is drawn of one layer on one page. */
@@ -164,7 +181,9 @@ export async function buildCover(
 
   return {
     take(plan, held, [across, down]) {
-      view = [across * COVER.reaches, down * COVER.reaches];
+      isNeeded = plan.lands.length > 0 || plan.stays.length > 0;
+      risen = risenIn(plan);
+      view = [beginsAt(across), beginsAt(down), across * LAID.reaches, down * LAID.reaches, 0, 1];
       numbers.take(plan, held);
       const layers = new Map<number, Record<'edges' | 'fills', Go[]>>();
       for (const { of, metre, pages } of plan.stays) {
@@ -196,15 +215,18 @@ export async function buildCover(
       patterns.write(0, places);
     },
     makeRoomFor({ width, height }) {
-      const size = { width: Math.ceil(width * COVER.reaches), height: Math.ceil(height * COVER.reaches) };
+      const size = {
+        width: Math.ceil(width * LAID.reaches) + 1,
+        height: Math.ceil(height * LAID.reaches) + 1,
+      };
       if (size.width === room.width && size.height === room.height) return;
       for (const picture of pictures) giveBackPicture(chip, picture);
       room = size;
-      const [colours, rest] = ['colours of the cover', 'what else the cover is'].map((name) => {
-        return makeInnerPicture(chip, name, { ...room, format: FORMAT });
-      }) as [GPUTexture, GPUTexture];
-      pictures = [colours, rest];
-      views = [colours.createView(), rest.createView()];
+      const names = ['colours of the cover', 'what else the cover is', 'street lamps over the cover'];
+      pictures = LAID.formats.map((format, at) => {
+        return makeInnerPicture(chip, names[at] ?? '', { ...room, format });
+      });
+      views = pictures.map((picture) => picture.createView());
     },
     get colours() {
       return viewOf(0);
@@ -212,18 +234,22 @@ export async function buildCover(
     get rest() {
       return viewOf(1);
     },
+    get lamps() {
+      return viewOf(2);
+    },
     pass: {
       name: 'cover',
+      isNeeded: () => isNeeded,
       onto: () => ({
-        colorAttachments: [viewOf(0), viewOf(1)].map((onto) => ({
-          view: onto,
+        colorAttachments: LAID.formats.map((_, at) => ({
+          view: viewOf(at),
           loadOp: 'clear',
           storeOp: 'store',
         })),
       }),
       draw(pass) {
+        pass.setViewport(...view);
         if (goes.length === 0) return;
-        pass.setViewport(0, 0, ...view, 0, 1);
         pass.setBindGroup(0, reads);
         let now: GPURenderPipeline | undefined;
         for (const { pipeline, many, first } of goes) {
@@ -231,9 +257,22 @@ export async function buildCover(
           now = pipeline;
           pass.draw(4, many, 0, first);
         }
+        if (risen === 1) return;
+        pass.setPipeline(takeAway);
+        pass.setBlendConstant([risen, risen, risen, risen]);
+        pass.draw(3);
       },
     },
   };
+}
+
+/**
+ * Where the pictures of the cover begin, for one that is so many pixels across: a part of a pixel further in, so that its
+ * own first pixel is one of theirs. `cover_begins` in the kit says which.
+ */
+function beginsAt(across: number): number {
+  const beside = ((LAID.reaches - 1) / 2) * across;
+  return Math.ceil(beside) - beside;
 }
 
 /** The patterns of the ground come again after so many metres. That is a whole number of every pattern in it. */

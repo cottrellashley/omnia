@@ -34,7 +34,15 @@
 | The new air alone | 4.6 ms | 2.0 ms |
 | The new storms alone | 5.0 ms | 2.2 ms |
 
-The ground as it stands here can be timed there once it is on the public page.
+The ground as it stands here was timed there later the same day, on the public page and with the same load. Each number is the mean of the pictures, and 95 in 100 of them took at most 0.2 ms more.
+
+| How wide the view is | Before | Since |
+|---|---|---|
+| 15,500 km | 2.2 ms | 1.6 ms |
+| 9,000 km | 4.4 ms | 2.8 ms |
+| 3,700 km | 5.1 ms | 3.0 ms |
+| 1,300 km | 4.2 ms | 2.7 ms |
+| 600 km | 4.2 ms | 2.0 ms |
 
 **The new ground gives the same picture.** Seven views were drawn with both, from the whole globe to 600 km and in the middle of a crossing. No pixel differed.
 

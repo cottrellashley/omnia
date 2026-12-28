@@ -1,0 +1,86 @@
+# A ball of fired clay in the light of one lamp. Two places on its ground lead down into matter: one into the clay, and one
+# into a stone that lies in it. Their samples are the real ones, which the block uses too. All else is made up.
+
+release: wall
+calendar: { name: gregorian, day zero: 1970-01-01 }
+present: 2026-01-01
+ruler: { smallest: 1.6e-35, largest: 1e10 }
+account: measured
+with: [content/matter]
+first view:
+  chosen: block:wall/spot
+  angles: { stars: [20, 30], ground: [20, 30] }
+  date: 2026-01-01
+  width: 1
+
+---
+source: block:wall/made-up
+title: A ball of fired clay
+licence: None has been chosen yet. It is part of Omnia, and falls under whatever its owner chooses.
+credit: Omnia
+
+---
+thing: block:wall/space
+names: [{ name: Space, language: en }]
+life: { start: 1970-01-01 }
+reach: 1e9
+rank: 100
+evidence: [{ source: block:wall/made-up, sure: made up }]
+
+---
+# Seen from the place on the ball it stands in the southwest, 50 degrees up.
+thing: block:wall/lamp
+names: [{ name: The lamp, language: en }]
+life: { start: 1970-01-01 }
+parent: block:wall/space
+place: { point: [6e8, -1.5e8, 1e8] }
+rank: 95
+evidence: [{ source: block:wall/made-up, sure: made up }]
+
+---
+part: body
+of: block:wall/lamp
+phases: [{ radius: 5e6, look: star, material: plasma, light: { watts: 6e21, kelvin: 5800 } }]
+evidence: [{ source: block:wall/made-up, sure: made up }]
+
+---
+thing: block:wall/ball
+names: [{ name: Ball of fired clay, language: en }]
+life: { start: 1970-01-01 }
+parent: block:wall/space
+place: { point: [0, 0, 0] }
+rank: 90
+evidence: [{ source: block:wall/made-up, sure: made up }]
+
+---
+part: body
+of: block:wall/ball
+phases: [{ radius: 100, look: heights, material: brick }]
+evidence: [{ source: block:wall/made-up, sure: made up }]
+
+---
+thing: block:wall/spot
+names: [{ name: A place in the clay, language: en }]
+life: { start: 1970-01-01 }
+parent: block:wall/ball
+place: { ground: [20, 30] }
+material: brick
+rank: 80
+evidence: [{ source: block:wall/made-up, sure: made up }]
+
+---
+# Four and a half metres to the east of it.
+thing: block:wall/stone
+names: [{ name: A stone in the clay, language: en }]
+life: { start: 1970-01-01 }
+parent: block:wall/ball
+place: { ground: [23, 30] }
+material: granite
+rank: 70
+evidence: [{ source: block:wall/made-up, sure: made up }]
+
+---
+material: plasma
+names: [{ name: Plasma, language: en }]
+states: [{ state: hot }]
+evidence: [{ source: block:wall/made-up, sure: made up }]

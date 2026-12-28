@@ -1,27 +1,44 @@
 import { type Building, building, withStyles } from './buildings.ts';
 import type { Held } from './fit/records.ts';
 import { type Ground, type GroundLayer, groundShape, inMetres, withinReach } from './ground.ts';
+import { type GroundCrowd, group } from './ground-crowds.ts';
 import { type Id, id } from './names.ts';
 import type { Part } from './parts.ts';
-import { andThen, eachNamed, inside, list, name, optional, type Reader, record, say } from './reading.ts';
+import {
+  andThen,
+  eachNamed,
+  type Given,
+  inside,
+  list,
+  name,
+  optional,
+  type Reader,
+  record,
+  say,
+} from './reading.ts';
 import type { Terms } from './release.ts';
 
 /*
  * More of a piece of ground, in a recipe of its own.
  *
  * The ground of a whole city is too much for one file. So further recipes may add to it: shapes to the layers that it
- * names, and buildings in the styles that it gives. All else is told once, in the recipe of the ground itself. Once the
- * recipes have been read, the ground is whole, and nothing says any more which of them a building came from.
+ * names, buildings in the styles that it gives, and groups to its crowds. All else is told once, in the recipe of the
+ * ground itself. Once the recipes have been read, the ground is whole, and nothing says any more which of them a building
+ * came from.
  */
 export interface MoreGround {
   /** The thing whose ground this adds to. */
   readonly of: Id;
   readonly layers: readonly MoreOfLayer[];
   readonly buildings: readonly Building[];
+  readonly crowds: readonly MoreOfCrowd[];
 }
 
 /** Further shapes of a layer that the ground describes. */
 export type MoreOfLayer = Pick<GroundLayer, 'name' | 'shapes'>;
+
+/** Further groups of a crowd that the ground describes. */
+export type MoreOfCrowd = Pick<GroundCrowd, 'name' | 'groups'>;
 
 /** `groundOf` finds the ground of a thing, for only that says which layers and styles there are, and how far it reaches. */
 export function moreGround(terms: Terms, groundOf: (thing: Id) => Ground | undefined): Reader<MoreGround> {
@@ -29,6 +46,7 @@ export function moreGround(terms: Terms, groundOf: (thing: Id) => Ground | undef
     of: { field: 'more ground', reader: id },
     layers: optional(eachNamed(record<MoreOfLayer>({ name, shapes: list(groundShape(terms)) }), 0), []),
     buildings: optional(list(building(terms), 0), []),
+    crowds: optional(eachNamed(record<MoreOfCrowd>({ name, groups: list(group(terms)) }), 0), []),
   });
   return andThen(fields, (more, given) => {
     const ground = groundOf(more.of);
@@ -38,18 +56,30 @@ export function moreGround(terms: Terms, groundOf: (thing: Id) => Ground | undef
         `"${more.of}" has no ground that this could add to. Name a thing that has one, or give it a part of the kind "ground".`,
       );
     }
-    const strange = more.layers.findIndex(({ name }) => !ground.layers.some((layer) => layer.name === name));
-    if (strange >= 0) {
-      say(
-        inside(given, 'layers', strange, 'name'),
-        `This ground has no layer "${more.layers[strange]?.name}". Correct the name, or add it to the "layers" of the ground, with its look.`,
-      );
-    }
+    areThere(more, ground, 'layers', 'layer', given);
+    areThere(more, ground, 'crowds', 'crowd', given);
     withStyles(more.buildings, ground.styles, given);
     inMetres(ground.detail, more, given);
     withinReach(ground.across, more, given);
     return more;
   });
+}
+
+/** Refuses more of a layer or of a crowd that the ground does not describe. */
+function areThere(
+  more: MoreGround,
+  ground: Ground,
+  field: 'layers' | 'crowds',
+  what: string,
+  given: Given,
+): void {
+  const there = new Set(ground[field].map(({ name }) => name));
+  const strange = more[field].findIndex(({ name }) => !there.has(name));
+  if (strange < 0) return;
+  say(
+    inside(given, field, strange, 'name'),
+    `This ground has no ${what} "${more[field][strange]?.name}". Correct the name, or add it to the "${field}" of the ground, with its look.`,
+  );
 }
 
 /** Adds to each piece of ground what further recipes tell of it, in the order in which they were given. */
@@ -71,16 +101,14 @@ function isGround(held: Held<Part>): held is Held<Ground> {
 
 function wholeOf(ground: Held<Ground>, more: readonly Held<MoreGround>[]): Held<Ground> {
   const told: readonly Held<Ground | MoreGround>[] = [ground, ...more];
-  const placeIn = ({ layers }: Ground | MoreGround, name: string) => {
-    return layers.findIndex((layer) => layer.name === name);
-  };
-  const shapesIn = (value: Ground | MoreGround, name: string) =>
-    value.layers[placeIn(value, name)]?.shapes ?? [];
   const layers = ground.value.layers.map((layer) => {
-    return { ...layer, shapes: told.flatMap(({ value }) => shapesIn(value, layer.name)) };
+    return { ...layer, shapes: told.flatMap(({ value }) => entriesIn(value.layers, layer.name, 'shapes')) };
+  });
+  const crowds = ground.value.crowds.map((crowd) => {
+    return { ...crowd, groups: told.flatMap(({ value }) => entriesIn(value.crowds, crowd.name, 'groups')) };
   });
   return {
-    value: { ...ground.value, layers, buildings: told.flatMap(({ value }) => value.buildings) },
+    value: { ...ground.value, layers, buildings: told.flatMap(({ value }) => value.buildings), crowds },
     given: ground.given,
     // What is wrong is told in the file that says it, and at its place there.
     wrong(path, said) {
@@ -89,14 +117,33 @@ function wholeOf(ground: Held<Ground>, more: readonly Held<MoreGround>[]): Held<
         const { held, own } = whose(told, ({ buildings }) => buildings.length, at);
         return held.wrong([field, own, ...path.slice(2)], said);
       }
-      const layer = field === 'layers' && typeof at === 'number' ? layers[at]?.name : undefined;
-      if (layer !== undefined && inner === 'shapes' && typeof place === 'number') {
-        const { held, own } = whose(told, (value) => shapesIn(value, layer).length, place);
-        return held.wrong([field as string, placeIn(held.value, layer), inner, own, ...path.slice(4)], said);
+      if (typeof at !== 'number' || typeof place !== 'number') return ground.wrong(path, said);
+      if (field === 'layers' && inner === 'shapes') {
+        const name = layers[at]?.name as string;
+        const { held, own } = whose(told, ({ layers }) => entriesIn(layers, name, inner).length, place);
+        return held.wrong([field, placeOf(held.value.layers, name), inner, own, ...path.slice(4)], said);
+      }
+      if (field === 'crowds' && inner === 'groups') {
+        const name = crowds[at]?.name as string;
+        const { held, own } = whose(told, ({ crowds }) => entriesIn(crowds, name, inner).length, place);
+        return held.wrong([field, placeOf(held.value.crowds, name), inner, own, ...path.slice(4)], said);
       }
       return ground.wrong(path, said);
     },
   };
+}
+
+function placeOf(all: readonly { readonly name: string }[], name: string): number {
+  return all.findIndex((one) => one.name === name);
+}
+
+/** What a recipe lists under a name: the shapes of a layer, or the groups of a crowd. None, where it does not name it. */
+function entriesIn<Field extends string, Entry>(
+  all: readonly ({ readonly name: string } & Readonly<Record<Field, readonly Entry[]>>)[],
+  name: string,
+  field: Field,
+): readonly Entry[] {
+  return all[placeOf(all, name)]?.[field] ?? [];
 }
 
 /** Which recipe an entry of a whole list stands in, and at which place there. */

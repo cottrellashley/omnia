@@ -34,6 +34,8 @@ const hut = (east: number) => ({
   ],
 });
 
+const tree = (north: number) => ({ stand: [[20, north, 9, 6]] });
+
 test('a ground that is told in several recipes is the same as one that is told in one', () => {
   const whole = worldOf(
     fileOf('whole.json', {
@@ -44,6 +46,10 @@ test('a ground that is told in several recipes is the same as one that is told i
       ],
       styles: STYLES,
       buildings: [hut(0), hut(10), hut(20), hut(30)],
+      crowds: [
+        { name: 'oaks', look: 'broadleaf', groups: [tree(1), tree(2), tree(3)] },
+        { name: 'birches', look: 'broadleaf', groups: [tree(4), tree(5)] },
+      ],
     }),
   );
   const [first, ...more] = [
@@ -55,6 +61,10 @@ test('a ground that is told in several recipes is the same as one that is told i
       ],
       styles: STYLES,
       buildings: [hut(0)],
+      crowds: [
+        { name: 'oaks', look: 'broadleaf', groups: [tree(1)] },
+        { name: 'birches', look: 'broadleaf' },
+      ],
     },
     // The layers of a further recipe come in any order.
     {
@@ -64,7 +74,11 @@ test('a ground that is told in several recipes is the same as one that is told i
         { name: 'paths', shapes: [road(1)] },
       ],
     },
-    { 'more ground': 'block:good/town', buildings: [hut(10), hut(20)] },
+    {
+      'more ground': 'block:good/town',
+      buildings: [hut(10), hut(20)],
+      crowds: [{ name: 'birches', groups: [tree(4), tree(5)] }],
+    },
     {
       'more ground': 'block:good/town',
       layers: [
@@ -72,6 +86,7 @@ test('a ground that is told in several recipes is the same as one that is told i
         { name: 'roads', shapes: [road(5)] },
       ],
       buildings: [hut(30)],
+      crowds: [{ name: 'oaks', groups: [tree(2), tree(3)] }],
     },
   ];
   expect(worldOf(fileOf('all.json', first, ...more))).toEqual(whole);
@@ -89,6 +104,10 @@ test('what is wrong with a ground as a whole is told where it stands, in each of
       layers: [{ name: 'roads', look: 'road', shapes: [road(1), { ...road(2), ...old }] }],
       styles: STYLES,
       buildings: [hut(0)],
+      crowds: [
+        { name: 'oaks', look: 'broadleaf', groups: [tree(1)] },
+        { name: 'birches', look: 'broadleaf', groups: [tree(2)] },
+      ],
     }),
     fileOf('north.json', { 'more ground': 'block:good/town', buildings: [hut(10), { ...hut(20), ...old }] }),
     fileOf(
@@ -98,6 +117,7 @@ test('what is wrong with a ground as a whole is told where it stands, in each of
         'more ground': 'block:good/town',
         layers: [{ name: 'roads', shapes: [road(3), road(4), { ...road(5), ...old }] }],
         buildings: [{ ...hut(40), ...old }],
+        crowds: [{ name: 'birches', groups: [tree(3), { ...tree(4), ...old }] }],
       },
     ),
   ]);
@@ -107,6 +127,7 @@ test('what is wrong with a ground as a whole is told where it stands, in each of
     'north.json: Recipe 1, "buildings", number 2, "life", "start"',
     'south.json: Recipe 2, "layers", number 1, "shapes", number 3, "life", "start"',
     'south.json: Recipe 2, "buildings", number 1, "life", "start"',
+    'south.json: Recipe 2, "crowds", number 1, "groups", number 2, "life", "start"',
   ]);
 });
 

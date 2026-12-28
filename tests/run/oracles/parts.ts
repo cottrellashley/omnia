@@ -1,3 +1,4 @@
+import type { Theme } from '../../../contract/theme.ts';
 import type { View, Window } from '../../../contract/view.ts';
 import type { World } from '../../../contract/world.ts';
 import type { Size } from '../../../engine/act/threads.ts';
@@ -19,7 +20,7 @@ export interface Waits {
   readonly root?: number;
   /** Until the way to a thing is known, from the turn in which somebody first asks for it. */
   readonly way?: number;
-  readonly show?: (view: View, window: Window) => Held;
+  readonly show?: (view: View, window: Window, theme: Theme) => Held;
 }
 
 /**

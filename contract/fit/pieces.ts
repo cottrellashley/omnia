@@ -30,15 +30,19 @@ export function* haveMiddles(records: Records): Faults {
   }
 }
 
-/** Something lies in each of its layers, whichever of its recipes tells it. */
-export function* fillTheirLayers(records: Records): Faults {
+/** Something is in each of its layers and of its crowds, whichever of its recipes tells it. */
+export function* fillTheirLists(records: Records): Faults {
   for (const held of piecesOfGround(records)) {
-    const empty = held.value.layers.findIndex(({ shapes }) => shapes.length === 0);
-    if (empty < 0) continue;
-    const said =
-      'Nothing lies in this layer. Give it "shapes", here or in a recipe that begins with "more ground", or leave it out.';
-    yield held.wrong(['layers', empty], said);
+    const { layers, crowds } = held.value;
+    const empty = layers.findIndex(({ shapes }) => shapes.length === 0);
+    if (empty >= 0) yield held.wrong(['layers', empty], `Nothing lies in this layer. ${giveIt('shapes')}`);
+    const nobody = crowds.findIndex(({ groups }) => groups.length === 0);
+    if (nobody >= 0) yield held.wrong(['crowds', nobody], `Nobody is in this crowd. ${giveIt('groups')}`);
   }
+}
+
+function giveIt(field: string): string {
+  return `Give it "${field}", here or in a recipe that begins with "more ground", or leave it out.`;
 }
 
 /** Each of its layers is in one state at a date, also where several recipes tell of one. */
@@ -84,11 +88,15 @@ export function* lastWithTheirGround(records: Records, terms: Terms): Faults {
   }
 }
 
-function* livesIn({ layers, buildings }: Ground): Generator<[Path, Life]> {
+function* livesIn({ layers, buildings, crowds }: Ground): Generator<[Path, Life]> {
   for (const [l, { shapes }] of layers.entries()) {
     for (const [s, { life }] of shapes.entries()) if (life) yield [['layers', l, 'shapes', s, 'life'], life];
   }
   for (const [b, { life }] of buildings.entries()) if (life) yield [['buildings', b, 'life'], life];
+  for (const [c, { life, groups }] of crowds.entries()) {
+    if (life) yield [['crowds', c, 'life'], life];
+    for (const [g, { life }] of groups.entries()) if (life) yield [['crowds', c, 'groups', g, 'life'], life];
+  }
 }
 
 /** The thing that a piece of ground belongs to stands on it, and neither over it nor in it. */

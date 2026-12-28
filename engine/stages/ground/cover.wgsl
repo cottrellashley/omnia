@@ -21,10 +21,8 @@ override ROWS_A_SLOT: u32;
 // Whether this draws the line round each piece, on its outer side. All of a layer have theirs before any of them is
 // filled. So where two streets meet, no kerb runs across.
 override IS_EDGE: bool;
-// How many times as far as the picture itself this one reaches.
-override COVER_REACHES: f32;
 
-struct Laid {
+struct Piece {
   @builtin(position) at: vec4f,
   // On the pattern of the ground, in metres.
   @location(0) on_ground: vec2f,
@@ -49,52 +47,52 @@ const SOFT = 2.0;
 
 // A triangle, or a stretch of a way with a round end on both sides.
 @vertex
-fn lay(@builtin(vertex_index) corner: u32, @builtin(instance_index) at: u32) -> Laid {
+fn lay(@builtin(vertex_index) corner: u32, @builtin(instance_index) at: u32) -> Piece {
   let row = rows[at];
   let which = page_of_slot[at / ROWS_A_SLOT];
   let page = pages[which];
   let stay = stay_of(row, page);
-  var laid: Laid;
-  if !is_drawn(stay, page) { return laid; }
-  laid = laid_by(row, stay, page);
+  var piece: Piece;
+  if !is_drawn(stay, page) { return piece; }
+  piece = piece_of(row, stay, page);
   if !is_stretch(row) {
-    return put(laid, corner_of(row, min(corner, 2)), stay, which);
+    return put(piece, corner_of(row, min(corner, 2)), stay, which);
   }
   let starts = corner_of(row, 0);
   let ends = corner_of(row, 1);
   let long = length(ends - starts);
   let ahead = (ends - starts) / long;
   let wide = f32(row.z & 0xfff) / 16;
-  laid.stretch = vec4f(long, wide, f32(row.z >> 12) / 16, f32(row.w >> 13) / 16);
-  let reach = wide / 2 + outside_of(laid.look) + SOFT * laid.pixel;
+  piece.stretch = vec4f(long, wide, f32(row.z >> 12) / 16, f32(row.w >> 13) / 16);
+  let reach = wide / 2 + outside_of(piece.look) + SOFT * piece.pixel;
   let share = vec2f(vec2u(corner, corner >> 1) & vec2u(1));
-  laid.own = vec2f(mix(-reach, long + reach, share.x), mix(-reach, reach, share.y));
-  return put(laid, starts + laid.own.x * ahead + laid.own.y * vec2f(-ahead.y, ahead.x), stay, which);
+  piece.own = vec2f(mix(-reach, long + reach, share.x), mix(-reach, reach, share.y));
+  return put(piece, starts + piece.own.x * ahead + piece.own.y * vec2f(-ahead.y, ahead.x), stay, which);
 }
 
 // The strip along one side of a triangle that lies on the outline of its patch. Without it the edge would be jagged.
 @vertex
-fn lay_rim(@builtin(vertex_index) corner: u32, @builtin(instance_index) of_side: u32) -> Laid {
+fn lay_rim(@builtin(vertex_index) corner: u32, @builtin(instance_index) of_side: u32) -> Piece {
   let at = of_side / 3;
   let side = of_side % 3;
   let row = rows[at];
   let which = page_of_slot[at / ROWS_A_SLOT];
   let page = pages[which];
   let stay = stay_of(row, page);
-  var laid: Laid;
-  if ((row.w >> (13 + side)) & 1) == 0 || !is_drawn(stay, page) { return laid; }
-  laid = laid_by(row, stay, page);
+  var piece: Piece;
+  if ((row.w >> (13 + side)) & 1) == 0 || !is_drawn(stay, page) { return piece; }
+  piece = piece_of(row, stay, page);
   let starts = corner_of(row, side);
   let ends = corner_of(row, (side + 1) % 3);
   let long = length(ends - starts);
-  if long == 0 { return Laid(); }
+  if long == 0 { return Piece(); }
   let ahead = (ends - starts) / long;
-  laid.stretch = vec4f(long, 0, 0, 0);
-  let reach = outside_of(laid.look) + SOFT * laid.pixel;
+  piece.stretch = vec4f(long, 0, 0, 0);
+  let reach = outside_of(piece.look) + SOFT * piece.pixel;
   let share = vec2f(vec2u(corner, corner >> 1) & vec2u(1));
   // The patch lies to the left of its outline.
-  laid.own = vec2f(mix(-reach, long + reach, share.x), mix(-reach, 0.5 * laid.pixel, share.y));
-  return put(laid, starts + laid.own.x * ahead + laid.own.y * vec2f(-ahead.y, ahead.x), stay, which);
+  piece.own = vec2f(mix(-reach, long + reach, share.x), mix(-reach, 0.5 * piece.pixel, share.y));
+  return put(piece, starts + piece.own.x * ahead + piece.own.y * vec2f(-ahead.y, ahead.x), stay, which);
 }
 
 fn stay_of(row: vec4u, page: StaysPage) -> Stay {
@@ -116,26 +114,26 @@ fn outside_of(look: u32) -> f32 {
   return select(0, EDGES_WIDE[look], IS_EDGE);
 }
 
-fn laid_by(row: vec4u, stay: Stay, page: StaysPage) -> Laid {
-  var laid: Laid;
-  laid.look = min(stay.high >> 24, GROUND_SORTS - 1);
-  laid.chance = chance_of(stay);
-  laid.strength = come_out(stay, page);
-  laid.pixel = pixel_at(0, eye) / page.metre;
+fn piece_of(row: vec4u, stay: Stay, page: StaysPage) -> Piece {
+  var piece: Piece;
+  piece.look = min(stay.high >> 24, GROUND_SORTS - 1);
+  piece.chance = chance_of(stay);
+  piece.strength = large_enough(stay, page);
+  piece.pixel = pixel_at(0, eye) / page.metre;
   let turned = f32((row.w >> 16) & 0xff) * (1.5707964 / 256);
-  laid.longest = vec2f(cos(turned), sin(turned));
-  return laid;
+  piece.longest = vec2f(cos(turned), sin(turned));
+  return piece;
 }
 
 // Puts a place of a piece where the eye sees it on the ground.
-fn put(laid: Laid, place: vec2f, stay: Stay, which: u32) -> Laid {
+fn put(piece: Piece, place: vec2f, stay: Stay, which: u32) -> Piece {
   let page = pages[which];
   let standing = placed(stay, page);
   // The stay stands on its ground. Here it is laid on the flat one, which falls away to every side as the ball does.
-  let high = patterns[which].z - f32(stay.high & 0xffffff) / 512 * page.metre;
+  let high = patterns[which].z - height_of(stay, page);
   let far = place * page.metre;
   let point = standing.foot + standing.axes * vec3f(far, high - dot(far, far) / (2 * page.radius));
-  var put = laid;
+  var put = piece;
   put.place = place;
   put.on_ground = patterns[which].xy + along_the_cube(point - page.near, page) / page.metre;
   let lands = in_picture(point, eye);
@@ -151,48 +149,54 @@ fn along_the_cube(way: vec3f, page: StaysPage) -> vec2f {
   return page.radius * further / (1 + near * (near + further));
 }
 
-struct Cover {
-  @location(0) colour: vec4f,
-  @location(1) rest: vec4f,
-}
-
 @fragment
-fn paint(laid: Laid) -> Cover {
+fn paint(piece: Piece) -> Cover {
   // How far a pixel goes along each of the two ways of the piece, to the right and down.
-  let right = dpdx(laid.own);
-  let down = dpdy(laid.own);
+  let right = dpdx(piece.own);
+  let down = dpdy(piece.own);
   // The same for its place in a patch, along the longest side of that and across.
-  let turn = mat2x2f(laid.longest.x, -laid.longest.y, laid.longest.y, laid.longest.x);
-  let fine = abs(turn * dpdx(laid.place)) + abs(turn * dpdy(laid.place));
-  let is_way = laid.stretch.y > 0;
-  let is_rim = laid.stretch.x > 0 && !is_way;
-  var much = laid.strength;
-  if laid.stretch.x > 0 {
-    let along = clamp(laid.own.x, 0, laid.stretch.x);
+  let turn = mat2x2f(piece.longest.x, -piece.longest.y, piece.longest.y, piece.longest.x);
+  let fine = abs(turn * dpdx(piece.place)) + abs(turn * dpdy(piece.place));
+  let is_way = piece.stretch.y > 0;
+  let is_rim = piece.stretch.x > 0 && !is_way;
+  var much = piece.strength;
+  if piece.stretch.x > 0 {
+    let along = clamp(piece.own.x, 0, piece.stretch.x);
     // From the closest place on the line to this one. Within a patch there is no edge.
-    let from_line = vec2f(laid.own.x - along, select(laid.own.y, min(laid.own.y, 0), is_rim));
+    let from_line = vec2f(piece.own.x - along, select(piece.own.y, min(piece.own.y, 0), is_rim));
     let far = length(from_line);
     let way = select(vec2f(0, 1), from_line / far, far > 0);
     let pixel = max(length(vec2f(dot(right, way), dot(down, way))), 1e-6);
-    let half = laid.stretch.y / 2 + outside_of(laid.look);
+    let half = piece.stretch.y / 2 + outside_of(piece.look);
     // A way may be narrower than a pixel. Then it covers a share of it.
     let covered = select(band(far, -half, half, pixel), saturate(1 - (far - half) / pixel), is_rim);
     much *= covered;
   }
   if much <= 0.002 { discard; }
-  if IS_EDGE { return painted(Ground(EDGES[laid.look], 0, 1), much); }
+  if IS_EDGE { return painted(Ground(EDGES[piece.look], 0, 1), 0, much); }
 
-  var spot = Spot(laid.on_ground, turn * laid.place, fine, 0, 0, laid.pixel, laid.chance);
+  var spot = Spot(piece.on_ground, turn * piece.place, fine, 0, 0, piece.pixel, piece.chance);
   if is_way {
-    spot.own = laid.own + vec2f(laid.stretch.z, 0);
+    spot.own = piece.own + vec2f(piece.stretch.z, 0);
     spot.fine = abs(right) + abs(down);
-    spot.wide = laid.stretch.y;
-    spot.long = laid.stretch.w;
+    spot.wide = piece.stretch.y;
+    spot.long = piece.stretch.w;
   }
-  return painted(ground_at(laid.look, spot), much);
+  return painted(ground_at(piece.look, spot), lamps_over(piece.look, spot), much);
 }
 
-fn painted(ground: Ground, much: f32) -> Cover {
-  let covers = much * ground.much;
-  return Cover(vec4f(sqrt(ground.colour), 1) * covers, vec4f(ground.gloss, 0, 0, 1) * covers);
+fn painted(ground: Ground, lamps: f32, much: f32) -> Cover {
+  return covering(ground.colour, ground.gloss, vec2f(0), lamps, much * ground.much);
+}
+
+// While the ground rises out of the picture from above, its cover counts only as far as it has. A constant of the blend
+// says how far that is. It takes away the rest of all that is laid by then, and draws nothing itself.
+@vertex
+fn whole(@builtin(vertex_index) corner: u32) -> @builtin(position) vec4f {
+  return vec4f(vec2f(vec2u(corner << 1, corner) & vec2u(2)) * 2 - 1, 0, 1);
+}
+
+@fragment
+fn take_away() -> Cover {
+  return Cover(vec4f(0), vec4f(0), vec4f(0));
 }

@@ -23,6 +23,7 @@ import type { BallSeen } from './globe.ts';
 import { axesOfPlate } from './layers.ts';
 import { halvesOf } from './shares.ts';
 import { type Among, isTileSeen, type Sight, tilesUpTo } from './tiles.ts';
+import { risenAt } from './widths.ts';
 
 /*
  * What a picture asks for of all that stands on the ground.
@@ -57,8 +58,9 @@ export interface Standing {
   readonly piece: number;
   /** How the tiles lie in the picture, at the height of the ball. */
   readonly sight: Sight;
-  /** How long a metre is, in widths. */
+  /** How long a metre is, in widths, and how far the ground has risen out of the picture from above. */
   readonly metre: number;
+  readonly risen: number;
   /** What is smaller than this in metres is not drawn by itself, and neither is what lasts less long, in seconds. */
   readonly seenFrom: number;
   readonly shortest: number;
@@ -82,6 +84,8 @@ export function standingOn(
   const shortest = Math.fround(TOO_SHORT * Math.abs(inSeconds(paceOf(known, view))));
   return balls.flatMap((ball) => {
     const { outside, at, radius, perspective, wide, metre } = ball;
+    const risen = risenAt(wide / metre);
+    if (risen === 0) return [];
     // What is so large in metres begins to come out, where the ground is nearest to the eye.
     const comesOut = (COMES_OUT * wide) / metre;
     return (outside.lives ?? []).flatMap((lives): Standing[] => {
@@ -91,12 +95,12 @@ export function standingOn(
       const axes = axesOfPlate(lives.plate, outside, ball.axes, date);
       const sight = { axes, at, radius, halves, perspective };
       const said = directoryOf(known, outside.id, lives, piece);
-      const found = foundIn(sight, metre, lives, level, said);
+      const found = foundIn(sight, metre * risen, lives, level, said);
       if (!found) return [];
       // The pages of a coarser level do not name what is kept under the finer ones.
       const left = found.level < level ? pixelAt(lives.radius, found.level + 1) : 0;
       const seenFrom = Math.max(comesOut, left);
-      return [{ ball, lives, piece, sight, metre, seenFrom, shortest, ...found }];
+      return [{ ball, lives, piece, sight, metre, risen, seenFrom, shortest, ...found }];
     });
   });
 }
@@ -106,17 +110,18 @@ export function standingOn(
  *
  * To an eye that leans back, high ground lies further up in the picture than low ground. How high it is here, the
  * directory alone can say. So this begins with the ground in the middle of the picture. Whatever the directory says of
- * the heights in the tiles there leads on to the tiles beside them, until no other height comes up.
+ * the heights in the tiles there leads on to the tiles beside them, until no other height comes up. `metre` is how long a
+ * metre of height is.
  */
 function foundIn(
   sight: Sight,
   metre: number,
-  { radius, coarsest, heights: [lowest, highest] }: LivesOutside,
+  { coarsest, heights: [lowest, highest] }: LivesOutside,
   finest: number,
   saidOf: (tile: Tile) => Said,
 ): (Pick<Standing, 'entries' | 'read' | 'missing'> & { readonly level: number }) | undefined {
   // The middle of the picture lies on the ground, where the ground is in front.
-  const middle = Math.hypot(...sight.at) / metre - radius;
+  const middle = (Math.hypot(...sight.at) - sight.radius) / metre;
   const start = Math.min(highest, Math.max(lowest, middle));
   let level = finest;
   let heights: Heights = [start, start];
@@ -219,7 +224,7 @@ function namesPageOf({ by }: Said, { level, x, y }: Tile): boolean {
  * Each comes once: those of the middle of the picture first, and among them the largest things before the smaller ones.
  */
 export function pagesOn(
-  { entries, sight, metre, seenFrom, shortest }: Standing,
+  { entries, sight, metre, risen, seenFrom, shortest }: Standing,
   serves: (page: StaysPage) => boolean,
 ): readonly StaysPage[] {
   const least = sizeOfStep(firstStepFrom(seenFrom));
@@ -231,15 +236,20 @@ export function pagesOn(
       return false;
     // What stands in for others is gone once they are out.
     if (page.standsFor !== undefined && sunkAt(page.standsFor, seenFrom) === 1) return false;
-    return isInPicture(page, sight, metre);
+    return isInPicture(page, sight, metre, risen);
   };
   return entries.flatMap(({ pages }) => pages.filter((page) => serves(page) && isWanted(page)));
 }
 
 /** Whether a picture may show any part of what stands in a page. It can reach into the picture from beside it. */
-function isInPicture({ tile, heights, reach }: StaysPage, sight: Sight, metre: number): boolean {
-  const there = between(sight, heights, metre);
-  const leans = (reach * metre) / wideAt(sight, (heights[1] + reach) * metre);
+function isInPicture(
+  { tile, heights, reach }: StaysPage,
+  sight: Sight,
+  metre: number,
+  risen: number,
+): boolean {
+  const there = between(sight, heights, metre * risen);
+  const leans = (reach * metre) / wideAt(sight, (heights[1] * risen + reach) * metre);
   const [aside, up] = there.halves;
   return isTileSeen({ ...there, halves: [aside + leans, up + leans] }, tile);
 }

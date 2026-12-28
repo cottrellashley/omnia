@@ -23,7 +23,14 @@ const VIEWS: Readonly<Record<keyof typeof marks, number>> = {
   'the whole globe': 15_500_000,
   'a globe that fills the picture': 3_700_000,
   'its ground from 1,300 km': 1_300_000,
+  'the whole globe before the stars': 15_500_000,
 };
+
+/**
+ * On that day there was no sky behind the globe. So that is weighed by itself, and hides nothing of what a globe takes.
+ * Its stars take as long in a small picture as in a large one, and this one is small, so here they weigh a lot (D-0121).
+ */
+const WITH_SKY: keyof typeof marks = 'the whole globe before the stars';
 
 /** A picture may take so many times its mark, because no two readings agree better than that. */
 const ROOM = 1.25;
@@ -69,13 +76,14 @@ async function weigh(plan: Plan): Promise<number> {
 
 describe('a picture takes the chip no more work than it did', { timeout: 60_000 }, () => {
   test.for(Object.keys(VIEWS) as (keyof typeof marks)[])('%s', async (name, { annotate }) => {
-    const plan = globe.planOf({
+    const whole = globe.planOf({
       pin: { follows: 'body' },
       angles: { stars: [30, 20], ground: [20, 24] },
       width: VIEWS[name],
       date: BY_DAY,
     });
-    for (const look of looksIn(plan)) expect(LOOKS).toContain(look);
+    for (const look of looksIn(whole)) expect(LOOKS).toContain(look);
+    const plan = name === WITH_SKY ? whole : { ...whole, strewn: [] };
 
     let took = Number.POSITIVE_INFINITY;
     for (let reading = 0; reading < READINGS && took > ROOM * marks[name]; reading += 1) {

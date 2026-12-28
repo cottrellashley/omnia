@@ -1,5 +1,6 @@
 import type { Id } from '../../contract/names.ts';
 import type { PageAddress } from '../../contract/pages.ts';
+import type { Theme } from '../../contract/theme.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { StateOfChosen } from '../act/notices.ts';
@@ -84,10 +85,12 @@ export function wire({
   });
   const speed = new Speed();
   let plan: Plan | undefined;
-  let shown: { readonly view: View; readonly window: Window } | undefined;
+  let shown: { readonly view: View; readonly window: Window; readonly theme: Theme } | undefined;
   /** What draws in this turn, and the last plan that it has drawn. */
   let on: Screen | undefined;
   let drawn: Plan | undefined;
+  /** Whether that picture lacks something, because what draws it was not built yet. */
+  let isLacking = false;
   let isMoving = false;
   /** Whether it was said that there is no release. It is said once, and not again at every picture. */
   let isToldOfNone = false;
@@ -95,6 +98,9 @@ export function wire({
   let [wishes, before] = [new Map<string, Wanted>(), new Map<string, Wanted>()];
   const wish = (wanted: Wanted) => wishes.set(keyOf(wanted), wanted);
   const wishForThing = (of: Id) => wish({ address: { release, holds: 'thing', of } });
+
+  /** Whether what the last picture lacks is built by now. */
+  const isBuilt = () => isLacking && drawn !== undefined && on?.canDraw(drawn) === true;
 
   const known = (): Known => {
     if (!held.known) throw new Error('No release is here, so there is nothing to move about in.');
@@ -187,11 +193,16 @@ export function wire({
         held.onto(on?.pools);
       }
       loader.takeIn();
+      if (held.hasSpecimens) on?.prepareForSamples();
       if (held.hasNoRoot && !isToldOfNone) {
         isToldOfNone = true;
         throw new Error(`No release "${release}" lies at the address that was given.`);
       }
-      return held.takeNews();
+      const hasNews = held.takeNews();
+      // What the last picture lacked may be here by now. Then the same plan makes another one.
+      if (!on?.hasMore && !isBuilt()) return hasNews;
+      drawn = undefined;
+      return true;
     },
     wayTo(id) {
       const known = held.known;
@@ -210,15 +221,21 @@ export function wire({
     get isHalved() {
       return on?.isHalved ?? false;
     },
-    show(view, window) {
+    show(view, window, theme) {
       plan = planOf(known(), view, window);
       held.start(plan.restsOn);
       if (shown && !isSameWindow(shown.window, window)) loader.wantsElse();
-      const isAsBefore = view === shown?.view && drawn !== undefined && isSamePicture(plan, drawn);
-      shown = { view, window };
+      const isAsBefore =
+        view === shown?.view &&
+        theme === shown.theme &&
+        drawn !== undefined &&
+        !isBuilt() &&
+        isSamePicture(plan, drawn);
+      shown = { view, window, theme };
       if (on && !isAsBefore) {
-        on.draw(plan, held);
+        on.draw(plan, held, theme);
         drawn = plan;
+        isLacking = !on.canDraw(plan);
       }
       onStays?.({
         view,
@@ -227,7 +244,8 @@ export function wire({
         ),
       });
       if (!plan.eye || (screen && !on)) return 'not here yet';
-      return isSettled(plan) ? 'all' : 'still coarse';
+      const isWhole = on?.isWhole !== false && !(on && isLacking);
+      return isSettled(plan) && isWhole ? 'all' : 'still coarse';
     },
     moved(isOnTheMove, hasJumped) {
       isMoving = isOnTheMove;
@@ -257,6 +275,7 @@ export function wire({
       pictures: new Set<string>(),
       heights: new Set<string>(),
       stays: new Set<string>(),
+      specimens: new Set<string>(),
     };
     const isComing = (need: Need): boolean => {
       const wanted = wantedFor(need);
@@ -280,19 +299,22 @@ function thingsIn(view: View | undefined): readonly Id[] {
   return view ? [view.chosen, ...(view.kept ? [view.kept.thing] : [])] : [];
 }
 
-/** The room on the chip that a page goes to, where it goes to one. */
-function roleOf(need: Need): 'tiles' | 'pictures' | 'heights' | 'stays' | undefined {
+/** The pool that a page goes to, where a picture may want more of its sort than there is room for. */
+function roleOf(need: Need): 'tiles' | 'pictures' | 'heights' | 'stays' | 'specimens' | undefined {
   if ('tile' in need) return 'tiles';
   if ('picture' in need) return 'pictures';
   if ('heights' in need) return 'heights';
-  return 'stays' in need ? 'stays' : undefined;
+  if ('stays' in need) return 'stays';
+  return 'specimen' in need ? 'specimens' : undefined;
 }
 
-function wantedFor(need: Need): Wanted {
+/** The page that a plan needs, as the loader is asked for it. */
+export function wantedFor(need: Need): Wanted {
   if ('directory' in need) return { address: need.directory };
   if ('outsides' in need) return { page: need.outsides, bytes: NAMED_BYTES, holds: 'outsides' };
   if ('looks' in need) return { page: need.looks, bytes: LOOKS_BYTES, holds: 'looks' };
   if ('stays' in need) return { page: need.stays, bytes: need.bytes, holds: 'stays' };
+  if ('specimen' in need) return { page: need.specimen, bytes: need.bytes, holds: 'specimen' };
   if ('picture' in need) return { page: need.picture, bytes: need.bytes, holds: 'picture' };
   if ('heights' in need) return { page: need.heights, bytes: need.bytes, holds: 'heights' };
   return { page: need.tile, bytes: need.bytes };

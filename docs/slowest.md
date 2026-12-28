@@ -20,7 +20,10 @@ None of these numbers is a measure in the sense of [limits.md](limits.md), becau
 
 | Where | What is slow | Why | Who mends it |
 |---|---|---|---|
-| The real Earth with its pictures from above, zooming at 3.3 doublings a second between 8,000 km and 30 km | The picture is coarse. On the way out nearly every picture from 33 km to 8,400 km lacks a tile, and 42% of all. On the way in it is 32%, and it was 47% | On the way in only a strip at the edge is missing, for a sixth of a second. On the way out the engine let too few tiles in, which [D-0165](decisions/0165-a-zoom-out-that-stays-sharp.md) mends. And a tile takes too long to unpack | The thread that keeps this page |
+| The real Earth with its pictures from above, between 8,000 km and 30 km | The chip takes 5.6 ms in the middle and 8.2 ms or less for 95 of 100 pictures. That is well under the limit of 13.5 ms here. A chip four times slower could not hold it at this size, and here it leaves no room for 120 pictures a second | Each pixel of the globe reads its ground, its water, its light and its air. Which of them costs most is not known yet | The thread that keeps this page |
+| The same place, on the way in at 3.3 doublings a second | 22% of the pictures lack a tile | Only a strip at the edge is missing, for a sixth of a second, and it is left out on purpose ([D-0066](decisions/0066-the-order-of-loading.md)). Nobody has said that it shows | Nobody, until somebody sees it |
+
+**Mended.** On the way out over the real Earth 42% of the pictures lacked a tile, and nearly every one between 33 km and 8,400 km. Now it is 2%, by [D-0165](decisions/0165-a-zoom-out-that-stays-sharp.md) and by unpacking a tile faster.
 
 **Under the bar everywhere else.** The pages that are public, engine `05900f3`, with the real Solar System and the first real Earth:
 

@@ -1,7 +1,9 @@
 import { type OfAnyKind, ofAnyKind, substance } from './any-part.ts';
 import { type Building, building, type Style, styles, withStyles } from './buildings.ts';
 import { withCommas } from './checked.ts';
+import { type Sureness, sureness } from './evidence.ts';
 import { holdsNothing, lengthOf } from './footprints.ts';
+import { type GroundCrowd, groundCrowd } from './ground-crowds.ts';
 import { metres } from './places.ts';
 import { type Offset, offset } from './plane.ts';
 import {
@@ -47,6 +49,8 @@ export interface Ground extends OfAnyKind<'ground'> {
   readonly buildings: readonly Building[];
   /** Without this, every building comes out by itself, and a picture of a whole city shows only the large ones. */
   readonly clusters?: Clusters;
+  /** What is there by the many: its trees, its cars, its boats and its people. */
+  readonly crowds: readonly GroundCrowd[];
 }
 
 /**
@@ -97,6 +101,8 @@ interface Lasting {
    * water ends. What is there at one date is all in one state.
    */
   readonly state?: string;
+  /** How sure it is, where that differs from what the evidence of the ground says of its layers. */
+  readonly sure?: Sureness;
 }
 
 export interface Patch extends Lasting {
@@ -124,6 +130,7 @@ export function groundShape(terms: Terms): Reader<GroundShape> {
     bends: optional(oneOf('smoothly', 'sharply'), 'sharply'),
     life: optional(life(terms)),
     state: optional(name),
+    sure: optional(sureness),
   };
   return oneForm<GroundShape>({
     outline: record<Patch>({ outline: patch, ...lasting }),
@@ -145,7 +152,7 @@ export function ground(terms: Terms): Reader<Ground> {
     shapes: optional(list(groundShape(terms)), []),
   });
   const fields = record<Ground>({
-    ...ofAnyKind('ground', terms, 'heights', 'layers', 'buildings'),
+    ...ofAnyKind('ground', terms, 'heights', 'layers', 'buildings', 'crowds'),
     name: (given) => {
       if (given.value === undefined) return 'ground';
       return say(given, 'A thing has one ground, so it goes by no name of its own. Leave the "name" out.');
@@ -161,6 +168,7 @@ export function ground(terms: Terms): Reader<Ground> {
     styles: optional(styles, []),
     buildings: optional(list(building(terms), 0), []),
     clusters: optional(record<Clusters>({ gaps: metres, upTo: metres, size: metres })),
+    crowds: optional(eachNamed(groundCrowd(terms), 0), []),
   });
   return andThen(fields, (ground, given) => {
     withStyles(ground.buildings, ground.styles, given);
@@ -298,10 +306,15 @@ function overAllOfIt({ across, heights }: Ground, given: Given): void {
 interface OnGround {
   readonly layers: readonly Pick<GroundLayer, 'shapes'>[];
   readonly buildings: readonly Building[];
+  readonly crowds: readonly Pick<GroundCrowd, 'groups'>[];
 }
 
 /** Every place that is named on a ground, with the way to it. */
-function* placesIn({ layers, buildings }: OnGround): Generator<{ readonly at: Offset; readonly path: Path }> {
+function* placesIn({
+  layers,
+  buildings,
+  crowds,
+}: OnGround): Generator<{ readonly at: Offset; readonly path: Path }> {
   for (const [l, { shapes }] of layers.entries()) {
     for (const [s, shape] of shapes.entries()) {
       const [field, line] = 'outline' in shape ? ['outline', shape.outline] : ['along', shape.along];
@@ -311,6 +324,18 @@ function* placesIn({ layers, buildings }: OnGround): Generator<{ readonly at: Of
   }
   for (const [b, { outline }] of buildings.entries()) {
     for (const [p, at] of outline.entries()) yield { at, path: ['buildings', b, 'outline', p] };
+  }
+  for (const [c, { groups }] of crowds.entries()) {
+    for (const [g, group] of groups.entries()) {
+      const path = ['crowds', c, 'groups', g];
+      if ('along' in group) {
+        for (const [p, at] of group.along.entries()) yield { at, path: [...path, 'along', p] };
+        continue;
+      }
+      for (const [p, [east, north]] of group.stand.entries()) {
+        yield { at: [east, north], path: [...path, 'stand', p] };
+      }
+    }
   }
 }
 
