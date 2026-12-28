@@ -11,7 +11,7 @@ Omnia is a browser engine that lets a person zoom from the Planck length to the 
 3. Read [docs/open-questions.md](docs/open-questions.md). If the change rests on an answer marked "ask before" that change, ask the owner first.
 4. Do the change. Then add its page to `docs/log`, and update `docs/status.md` where it is no longer true, before you stop.
 
-On your first session, also read [docs/requirements.md](docs/requirements.md) in full, the lead of [docs/design.md](docs/design.md), and [docs/plan.md](docs/plan.md) as far as "Milestone 1".
+On your first session, read [docs/vision.md](docs/vision.md) before all of these. It tells the whole of Omnia in one page, scale by scale, for somebody who knows nothing about it. Then also read [docs/requirements.md](docs/requirements.md) in full, the lead of [docs/design.md](docs/design.md), and [docs/plan.md](docs/plan.md) as far as "Milestone 1".
 
 ## What outranks what
 
@@ -23,6 +23,8 @@ On your first session, also read [docs/requirements.md](docs/requirements.md) in
 6. `docs/review/` and the sources. These are advice only.
 
 If two pages disagree, the higher one wins. Fix the lower one in the same change, and say so.
+
+`docs/vision.md` tells what these pages say, and decides nothing. Where it differs from one of them, mend it.
 
 ## Rules that are never broken
 
@@ -99,6 +101,7 @@ Do not quietly build something else.
 
 | You want | Read |
 |---|---|
+| The whole of Omnia, from the observable universe to a material | `docs/vision.md` |
 | What the owner asked for | `docs/requirements.md` |
 | How the engine works | `docs/design.md` |
 | How everything is drawn: washes, shade, lines and marks | `docs/look.md` |

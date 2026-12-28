@@ -4,6 +4,8 @@ Omnia lets a person explore all of human knowledge at any scale and at any point
 
 This repository is its engine: a purpose-built engine for space, scale and time, drawn with WebGPU. It draws a block universe. Everything is prepared beforehand, nothing is simulated while a person watches, and the person only moves the view. The people who fill it with rivers, buildings, planets and data never have to learn how it works.
 
+**New here? Read [docs/vision.md](docs/vision.md) first.** It tells the whole of Omnia in one page: every scale in order, from the observable universe down to what a brick is made of, and what is decided, assumed and still open.
+
 ## Where it stands
 
 **The engine is being built, and cannot be used yet.** The repository holds the complete plan: what the owner requires, the design, the order of work, the tests that end each step, and the first fourteen changes written out. It also holds the one command that every change must pass, and the first parts of the engine. No speed in it has been measured, and every limit is a proposal.
@@ -35,6 +37,7 @@ Twenty-eight more choices have an answer that the design has taken as assumed, s
 
 | Page | Holds |
 |---|---|
+| [docs/vision.md](docs/vision.md) | The whole of Omnia, scale by scale. To be read first |
 | [docs/requirements.md](docs/requirements.md) | What the owner requires. It outranks everything else |
 | [docs/design.md](docs/design.md) | How the engine works |
 | [docs/look.md](docs/look.md) | How everything is drawn: ink and colour on the ground, with pictures |

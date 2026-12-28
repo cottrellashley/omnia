@@ -40,6 +40,8 @@ vec3 solLand(Art a, vec3 wash, float value, float light) {
 vec3 solSea(Art a, float value, float light) {
   float depth = solBands(.48*light + .97*value - .07,5.);
   vec3 sea = mix(vec3(.091,.136,.395),vec3(.055,.389,.815),smoothstep(.02,.54,depth));
+  float bay=(1.-smoothstep(55000.,165000.,span))*smoothstep(.08,.27,value);
+  sea=mix(sea,vec3(.035,.466,.776)+.24*(value-.23),bay*.75);
   sea = mix(sea,vec3(.02,.816,.829),smoothstep(.5,.86,depth));
   sea = mix(sea,vec3(.38,.98,.88),smoothstep(.79,1.,depth));
   // Let bright breaks in the original water catch light. The shore supplies the foam.
