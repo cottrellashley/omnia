@@ -1,7 +1,7 @@
 import type { Browser } from 'playwright-core';
 import type { Window } from '../browser/browser.ts';
 import { linkInPage, paceInPage, restInPage, writeInPage, zoomInPage } from './drive.ts';
-import { CHANNEL, type Gathered, listenInPage, listenInWorker } from './listen.ts';
+import { type Built, CHANNEL, type Gathered, listenInPage, listenInWorker } from './listen.ts';
 import { type Route, ZOOM } from './route.ts';
 import { type Jump, jumpOf, type Told, toldOf, widthInWords } from './told.ts';
 import { CATEGORIES } from './trace.ts';
@@ -10,6 +10,8 @@ import { CATEGORIES } from './trace.ts';
 const A_PIXEL = 0.000477;
 /** How long the ride waits for a picture to settle, in milliseconds. */
 const PATIENCE = 10_000;
+/** How long it waits for the page to open. A software chip builds its first shaders for many seconds. */
+const PATIENCE_AT_FIRST = 60_000;
 
 export interface Ridden {
   /** What the browser says of the chip. On a software chip no time means anything. */
@@ -17,6 +19,8 @@ export interface Ridden {
   readonly isSoftware: boolean;
   /** The page from nothing: its first picture, and the first that is as fine as it gets. */
   readonly opening: Jump;
+  /** The shaders that were built for it. */
+  readonly built: readonly Built[];
   readonly legs: readonly Told[];
   readonly jumps: readonly Jump[];
   /** What went wrong on the way, in the words of the page and of the browser. */
@@ -30,13 +34,15 @@ export interface Way {
   readonly window?: Window | null;
   /** A file into which Chrome writes what each of its threads did on the way down. It makes that leg slower. */
   readonly trace?: string;
+  /** Whether every shader is built anew, as on the first visit of somebody whose machine has never seen the page. */
+  readonly isFirst?: boolean;
 }
 
 /** Opens the page at an address in a browser, and takes it along the whole route. */
 export async function rideAlong(
   browser: Browser,
   address: string,
-  { route, window = null, trace }: Way,
+  { route, window = null, trace, isFirst = false }: Way,
   say: (line: string) => void,
 ): Promise<Ridden> {
   const context = await browser.newContext({ viewport: window });
@@ -49,7 +55,8 @@ export async function rideAlong(
     });
     await page.addInitScript(listenInPage, CHANNEL);
     // The start of each worker is the only place from which its thread and its chip can be watched.
-    const listener = `(${listenInWorker})(${JSON.stringify(CHANNEL)});\n`;
+    const salt = isFirst ? `, ${1 + Math.floor(99 * Math.random())}` : '';
+    const listener = `(${listenInWorker})(${JSON.stringify(CHANNEL)}${salt});\n`;
     await page.route(/\/assets\/worker[^/]*\.js$/, async (asked) => {
       const response = await asked.fetch();
       await asked.fulfill({ response, body: listener + (await response.text()) });
@@ -62,9 +69,9 @@ export async function rideAlong(
     await page.waitForFunction(
       () => (globalThis as unknown as { ridden: { last(): unknown } }).ridden.last() !== undefined,
       undefined,
-      { timeout: 60_000 },
+      { timeout: PATIENCE_AT_FIRST },
     );
-    await rest();
+    await page.evaluate(restInPage, PATIENCE_AT_FIRST);
     const first = await take();
     const said = [...first.said];
     const chip = said.find((line) => line.startsWith('chip ')) ?? 'chip unknown';
@@ -135,6 +142,7 @@ export async function rideAlong(
       chip: chip.slice(5),
       isSoftware: !chip.startsWith('chip real'),
       opening,
+      built: first.built,
       legs,
       jumps,
       faults: [...new Set(faults)],

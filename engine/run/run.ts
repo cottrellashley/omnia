@@ -53,20 +53,22 @@ function runVisit(
     else if ('size' in data) size = data.size;
     else if ('theme' in data) theme = data.theme;
   };
-  const isHalved = () => parts.isHalved ?? false;
-  everyPicture((_, time) => {
-    try {
-      turn(time);
-    } catch (error) {
-      // Nothing of it was done, and whoever asked is not to wait for it. The next turn starts from where the last one was.
-      letGo(asked);
-      asked = [];
-      // What waited for a page may be what broke, and it would break each turn from now on.
-      if (parts.release) letGo(visit.waits);
-      if (parts.release) visit = { ...visit, waits: [] };
-      throw error;
-    }
-  }, isHalved);
+  everyPicture(
+    (_, time) => {
+      try {
+        turn(time);
+      } catch (error) {
+        // Nothing of it was done, and whoever asked is not to wait for it. The next turn starts from where the last one was.
+        letGo(asked);
+        asked = [];
+        // What waited for a page may be what broke, and it would break each turn from now on.
+        if (parts.release) letGo(visit.waits);
+        if (parts.release) visit = { ...visit, waits: [] };
+        throw error;
+      }
+    },
+    () => parts.often ?? 'as a rule',
+  );
 
   function letGo(given: readonly Asked[]): void {
     for (const { action, number } of given) tell({ refused: action, number, why: [] });
@@ -95,6 +97,7 @@ function runVisit(
     const drawn = isMoving ? parts.drawnAt(size, true) : best;
     const quality: Quality = { ...drawn, pictures: time.aSecond };
     const isEased = drawn.across < best.across;
+    if (isMoving && time.passed > 1) parts.late?.();
     // While another pace comes in, the picture is drawn at the speed that time has in it.
     const drawing = view && run && isChanging(run) ? { ...view, pace: paceNow({ view, run }, moves) } : view;
     const isAsBefore =

@@ -12,6 +12,7 @@ import type { Run } from '../brain/clock.ts';
 import type { Flight } from '../brain/flight.ts';
 import type { SteppedIn } from '../brain/moves.ts';
 import type { Moved, PlaceTakenUp } from '../brain/time.ts';
+import type { Often } from './loop.ts';
 
 /**
  * What the loop asks of the other parts of the engine. The wiring fills it with the loader and the brain, and a test
@@ -35,8 +36,10 @@ export interface Parts {
    * still while something moves on a chip that is too slow. Without `isMoving` it follows from the window alone.
    */
   drawnAt(size: Size, isMoving?: boolean): Size;
-  /** Whether the chip is so slow that pictures are to come half as often. */
-  readonly isHalved?: boolean;
+  /** How often pictures are to come, by the time that the chip has. */
+  readonly often?: Often;
+  /** Told of a picture that came late while something moved. */
+  late?(): void;
   /** Works out one picture and draws it in a theme, and says how much of what it shows is here. */
   show(view: View, window: Window, theme: Theme): Held;
   /** What has a name in the picture that was shown last. */

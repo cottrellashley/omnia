@@ -24,7 +24,8 @@ class MadeUpScreen implements Screen {
     stays: { write() {} },
   } as unknown as Pools;
   readonly drawnAt = (size: { across: number; down: number }) => size;
-  readonly isHalved = false;
+  readonly often = 'as a rule';
+  late() {}
   readonly canDraw = () => true;
   drawn = 0;
   isHere = false;

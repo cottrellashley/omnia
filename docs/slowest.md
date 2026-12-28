@@ -49,7 +49,8 @@ None of these numbers is a measure in the sense of [limits.md](limits.md), becau
 | `-- --at https://omnia-zeta-six.vercel.app` | Rides the public pages |
 | `-- --into <file>` | Keeps the numbers as a file |
 | `-- --trace <file>` | Chrome writes down what each of its threads did on the way down, and the longest pieces of work are told. That leg is slower for it |
+| `-- --first` | Every shader is built anew, as on somebody's first visit. A machine keeps the shaders that it has built, so without this only its first ride with an engine shows that wait |
 | `-- --short` | A few seconds of the way |
 | `-- --software` | On the software chip, for a machine without a graphics chip. Only bytes and counts mean something there |
 
-Three things to know when reading the tables. "Chip" is the time from handing a picture over until it is done, and a chip with little to do is slow to start, so it is 10 to 50% too long. "Left out" counts pictures that had their time and were never drawn. A window that lies behind others can get fewer pictures from the system.
+Three things to know when reading the tables. "Chip" is the time from handing a picture over until it is done, and a chip with little to do is slow to start, so it is 10 to 50% too long. The table of the passes goes by the clock of the chip itself, and says what each step of a picture adds. It is there where the browser lets a page read that clock. "Left out" counts pictures that had their time and were never drawn. A window that lies behind others can get fewer pictures from the system.

@@ -218,9 +218,10 @@ export function wire({
       return plan && shown ? calledIn(known(), plan, shown.view) : [];
     },
     drawnAt: (size, isMoving) => on?.drawnAt(size, isMoving) ?? size,
-    get isHalved() {
-      return on?.isHalved ?? false;
+    get often() {
+      return on?.often ?? 'as a rule';
     },
+    late: () => on?.late(),
     show(view, window, theme) {
       plan = planOf(known(), view, window);
       held.start(plan.restsOn);
