@@ -96,7 +96,8 @@ export interface Says {
 
 /** The directory of one map, for one picture. It notes which pages the picture asks for. */
 export interface Directory {
-  tilesOf(layer: string, plate?: string): Says;
+  /** On a tile that is not near what lies in the layer nothing shows. No page has to say so, and none is asked for. */
+  tilesOf(layer: string, plate?: string, isNear?: (tile: Tile) => boolean): Says;
   /** The pages that were asked for: those that were read, or those that are not held. The coarsest comes first. */
   asked(isHeld: boolean): PageAddress[];
 }
@@ -134,9 +135,12 @@ export function directoryOf(known: Known, of: Id, part: string): Directory {
   }
 
   return {
-    tilesOf(layer, plate) {
+    tilesOf(layer, plate, isNear = () => true) {
       const key = layerKey(layer, plate);
-      return { ask: (tile) => saidOf(tile, key, true), look: (tile) => saidOf(tile, key, false) };
+      return {
+        ask: (tile) => (isNear(tile) ? saidOf(tile, key, true) : NOTHING_THERE),
+        look: (tile) => (isNear(tile) ? saidOf(tile, key, false) : NOTHING_THERE),
+      };
     },
     asked(isHeld) {
       const asked = pages

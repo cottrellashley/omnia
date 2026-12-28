@@ -2,6 +2,8 @@ import { levelFor, type Tile } from '../../contract/tiles.ts';
 import type { Window } from '../../contract/view.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { AxesSeen } from '../plan/plan.ts';
+import { nearTo, showsAnyOf } from './circles.ts';
+import { quarterOf } from './entries.ts';
 import type { LayerShown } from './layers.ts';
 import { halvesOf } from './shares.ts';
 import { type Sight, tilesUpTo } from './tiles.ts';
@@ -17,8 +19,11 @@ type Placed = Pick<Sight, 'at' | 'radius'>;
 /** The tiles of a level that a picture shows of a globe, by the axes that they are cut along. None where they are too many. */
 export type Search = (axes: AxesSeen, level: number) => readonly Tile[] | undefined;
 
-/** Layers that are cut along the same axes share the search. */
-export function searchOn({ at, radius }: Placed, window: Window): Search {
+/**
+ * Layers that are cut along the same axes share the search. It leaves out every tile that is near nothing of any of them.
+ * The edge of an outline is softer in the tile over it, so each quarter of a tile that is near counts too.
+ */
+export function searchOn({ at, radius }: Placed, layers: readonly LayerShown[], window: Window): Search {
   const [halves, most] = [halvesOf(window), mostTiles(window)];
   const found: {
     readonly axes: AxesSeen;
@@ -28,7 +33,12 @@ export function searchOn({ at, radius }: Placed, window: Window): Search {
   return (axes, level) => {
     const known = found.find((one) => one.axes === axes && one.level === level);
     if (known) return known.tiles;
-    const tiles = tilesUpTo({ axes, at, radius, halves }, level, most);
+    const near = layers
+      .filter((one) => one.axes === axes && showsAnyOf(one.circle, axes, { at, radius, level }, halves))
+      .map(({ circle }) => nearTo(circle));
+    const isNearAny = (tile: Tile) => near.some((isNear) => isNear(tile));
+    const goesInto = (tile: Tile) => isNearAny(quarterOf(tile) ?? tile);
+    const tiles = near.length === 0 ? [] : tilesUpTo({ axes, at, radius, halves }, level, most, goesInto);
     found.push({ axes, level, tiles });
     return tiles;
   };
@@ -59,7 +69,7 @@ export function levelThatFits(
   ball: Placed,
   layers: readonly LayerShown[],
   window: Window,
-  tilesOf = searchOn(ball, window),
+  tilesOf = searchOn(ball, layers, window),
 ): number {
   const fits = (level: number) => {
     return layers.every(({ axes, map }) => tilesOf(axes, Math.min(level, map.finest)));
