@@ -1,108 +1,122 @@
+import { vi } from 'vitest';
 import type { View, Window } from '../../contract/view.ts';
 import type { Action } from '../../engine/act/actions.ts';
-import type { Refused } from '../../engine/act/notices.ts';
-import type { Asked, Size } from '../../engine/act/threads.ts';
-import type { Held } from '../../engine/run/parts.ts';
-import { nextVisit, type Visit } from '../../engine/run/visit.ts';
+import type { Notice, Refused, Shown } from '../../engine/act/notices.ts';
+import type { Asked, Size, ToEngine } from '../../engine/act/threads.ts';
+import { runEngine } from '../../engine/run/run.ts';
 import { type Wired, wire } from '../../engine/run/wire.ts';
 import type { Host } from './host.ts';
 
 const SIZE: Size = { across: 1280, down: 720 };
 
-/** Someone who visits a release, with the engine as it is wired and a host in the place of the network. */
+/**
+ * Someone who visits a release: a page and a screen that are made up, the engine as it is wired behind them, and an
+ * imitated host in the place of the network. The screen refreshes 60 times in each second of the host.
+ */
 export class Visitor {
-  visit: Visit = { picture: 0, touched: 0, waits: [] };
-  held: Held = 'not here yet';
-  readonly refused: Refused[] = [];
   readonly parts: Wired;
-  size = SIZE;
-  /** How long the longest turn took on this machine, in ms. */
-  longest = 0;
+  readonly refused: Refused[] = [];
+  shown: Shown | undefined;
   readonly #host: Host;
-  #asked: Asked[] = [];
-  #count = 0;
-  #stood = Number.POSITIVE_INFINITY;
-  #shown: { readonly view: View; readonly size: Size } | undefined;
-  #turns: number;
+  readonly #port: MessagePort;
+  #refresh: ((now: number) => void) | undefined;
+  #refreshes: number;
+  #size = SIZE;
+  #asked = 0;
+  /** What was asked and has no answer yet. */
+  readonly #waits = new Set<number>();
 
   constructor(host: Host, release: string, first?: View) {
     this.#host = host;
-    this.#turns = Math.ceil((host.now * 60) / 1000);
+    this.#refreshes = Math.ceil((host.now * 60) / 1000);
     this.parts = wire({
       release,
       ...(first && { link: first.chosen }),
       fetchersFor: (hear) => host.fetchersFor(hear),
       now: () => host.now,
     });
-    if (first) this.ask({ open: first });
+    this.#port = {
+      onmessage: null,
+      postMessage: (notice: Notice) => this.#hear(notice),
+    } as unknown as MessagePort;
+    vi.stubGlobal('addEventListener', () => {});
+    this.#takeScreen();
+    runEngine(this.#port, () => this.parts);
+    const asked = first ? [this.#number({ open: first })] : [];
+    this.#say({ opening: { release: '', size: SIZE, first: asked, picture: 0 } });
   }
 
   get view(): View {
-    if (!this.visit.view) throw new Error('Nothing is shown yet.');
-    return this.visit.view;
+    if (!this.shown) throw new Error('Nothing is shown yet.');
+    return this.shown.view;
   }
 
   get window(): Window {
-    return { ...this.size, quality: { ...this.size, pictures: 60 }, beat: 0 };
+    return { ...this.#size, quality: { ...this.#size, pictures: 60 }, beat: 0 };
   }
 
-  ask(action: Action): void {
-    this.#count += 1;
-    this.#asked.push({ action, number: this.#count });
+  act(action: Action): void {
+    this.#say(this.#number(action));
   }
 
-  /** Goes on for so many ms, and takes 60 turns in each second. */
+  resize(size: Size): void {
+    this.#size = size;
+    this.#say({ size });
+  }
+
+  /** Goes on for so many ms. Something can be done before each refresh. */
   goOn(ms: number, each: () => void = () => {}): void {
     for (const end = this.#host.now + ms; this.#host.now < end; ) {
-      if (this.#host.now >= (1000 * this.#turns) / 60) {
-        this.#turns += 1;
+      if (this.#host.now >= (1000 * this.#refreshes) / 60) {
+        this.#refreshes += 1;
         each();
-        const start = performance.now();
-        this.#turn();
-        this.longest = Math.max(this.longest, performance.now() - start);
+        this.#takeScreen();
+        this.#refresh?.((1000 * this.#refreshes) / 60);
       }
       this.#host.step();
     }
   }
 
-  /** Until all that is shown is here and nothing waits, in ms. It gives up after a minute. */
+  /** Until all that is shown is here and nothing waits, and how many ms that took. It gives up after a minute. */
   untilSettled(): number {
     const from = this.#host.now;
-    this.goOn(20);
-    while (this.held !== 'all' || this.visit.waits.length > 0) {
-      if (this.#host.now - from > 60_000) return Number.POSITIVE_INFINITY;
+    do {
       this.goOn(1);
-    }
+      if (this.#host.now - from > 60_000) return Number.POSITIVE_INFINITY;
+    } while (this.shown?.settled !== 'yes' || this.#waits.size > 0);
     return this.#host.now - from;
   }
 
-  /** One turn of the loop, as `engine/run/run.ts` takes it. */
-  #turn(): void {
-    const { parts } = this;
-    const hasNews = parts.takeIn();
-    const { release, moves } = parts;
-    const asked = this.#asked;
-    this.#asked = [];
-    if (!release) {
-      this.visit = { ...this.visit, picture: this.visit.picture + 1, waits: [...this.visit.waits, ...asked] };
-      parts.moved(false, false);
-      return;
+  /** The pages of a picture, by their names. */
+  get pages(): readonly string[] {
+    return this.parts.plan?.restsOn.pages ?? [];
+  }
+
+  #number(action: Action): Asked {
+    this.#asked += 1;
+    this.#waits.add(this.#asked);
+    return { action, number: this.#asked };
+  }
+
+  #say(message: ToEngine): void {
+    this.#port.onmessage?.({ data: structuredClone(message) } as MessageEvent);
+  }
+
+  #hear(notice: Notice): void {
+    if ('refused' in notice) {
+      this.refused.push(notice);
+      this.#waits.delete(notice.number);
+    } else if ('view' in notice) {
+      this.shown = notice;
+      for (const number of notice.done) this.#waits.delete(number);
     }
-    const between = { aSecond: 60, passed: 1, asked, size: this.size };
-    const next = nextVisit(this.visit, between, { release, moves, wayTo: (id) => parts.wayTo(id) });
-    this.#stood = next.hasJumped
-      ? Number.POSITIVE_INFINITY
-      : next.visit.view === this.visit.view
-        ? this.#stood + 1
-        : 0;
-    this.visit = next.visit;
-    this.refused.push(...next.refused);
-    const { view } = this.visit;
-    if (view && (hasNews || view !== this.#shown?.view || this.size !== this.#shown.size)) {
-      this.held = parts.show(view, this.window);
-      this.#shown = { view, size: this.size };
-      moves.aboutAt(view);
-    }
-    parts.moved(this.#stood < 6, next.hasJumped);
+  }
+
+  /** The screen is one for all, and the last who asked it for a refresh has it. */
+  #takeScreen(): void {
+    vi.stubGlobal('requestAnimationFrame', (refresh: (now: number) => void) => {
+      this.#refresh = refresh;
+      return 1;
+    });
   }
 }
