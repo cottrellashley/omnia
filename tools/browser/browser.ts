@@ -6,7 +6,7 @@ import { CHROME, pinnedChrome } from './chrome.ts';
  * What puts WebGPU on a software chip, and lets a canvas show what was drawn there. Chrome calls the first unsafe,
  * because any page may then use the chip. This browser is shown no page but ours.
  */
-const FLAGS = [
+export const FLAGS = [
   '--enable-unsafe-webgpu',
   '--use-webgpu-adapter=swiftshader',
   // The browser joins its own page and our canvas on the same software chip. Without these three the canvas stays empty.
