@@ -16,6 +16,8 @@ export type Format = keyof typeof BYTES_A_PIXEL;
 
 /** A slot of a buffer that a shader reads starts at a multiple of this. */
 const STEP = 256;
+/** The core of WebGPU promises a texture so many layers, and the engine asks for no more than the core. */
+const LAYERS = 256;
 
 /** A row of slots of one size, all made at once. What is in a slot changes, and the row never does. */
 export interface Pool {
@@ -58,18 +60,36 @@ export function makeBufferPool(
   };
 }
 
+/**
+ * A pool of pictures. Each slot is a layer of one texture. With `across`, a layer holds so many slots side by side and
+ * as many below each other, counted row by row. That is for pools with more slots than a texture has layers.
+ */
 export function makeTexturePool(
   chip: Chip,
   name: string,
-  row: { readonly slots: number; readonly width: number; readonly height: number; readonly format: Format },
+  row: {
+    readonly slots: number;
+    readonly across?: number;
+    readonly width: number;
+    readonly height: number;
+    readonly format: Format;
+  },
 ): TexturePool {
-  const { slots, width, height, format } = row;
+  const { slots, across = 1, width, height, format } = row;
+  const layers = Math.ceil(slots / across ** 2);
+  if (layers > LAYERS) {
+    const enough = Math.ceil(Math.sqrt(slots / LAYERS));
+    throw new Error(
+      `"${name}" has ${slots} slots, and a texture has ${LAYERS} layers at most. ` +
+        `Lay ${enough} slots across in each layer, and let its shader find them there.`,
+    );
+  }
   const bytesPerRow = width * BYTES_A_PIXEL[format];
   const each = bytesPerRow * height;
-  hold(chip, name, slots * each);
+  hold(chip, name, layers * across ** 2 * each);
   const texture = chip.device.createTexture({
     label: name,
-    size: [width, height, slots],
+    size: [across * width, across * height, layers],
     format,
     usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
   });
@@ -80,8 +100,9 @@ export function makeTexturePool(
       if (data.byteLength !== each) {
         throw new Error(`A slot of "${name}" takes ${each} bytes, and was given ${data.byteLength}.`);
       }
-      const pixels = { data, bytesPerRow, rowsPerLayer: height };
-      chip.sending.send(pixels, { texture, origin: [0, 0, slot] }, [width, height, 1]);
+      const [x, y, layer] = placeOf(slot, across, across);
+      const origin = [x * width, y * height, layer];
+      chip.sending.send({ data, bytesPerRow, rowsPerLayer: height }, { texture, origin }, [width, height, 1]);
     },
   };
 }
@@ -114,11 +135,16 @@ export function makeBrickPool(
       if (data.byteLength !== each) {
         throw new Error(`A slot of "${name}" takes ${each} bytes, and was given ${data.byteLength}.`);
       }
-      const [x, y, z] = [slot % across, Math.floor(slot / across) % down, Math.floor(slot / (across * down))];
+      const [x, y, z] = placeOf(slot, across, down);
       const origin = [x * side, y * side, z * side];
       chip.sending.send({ data, bytesPerRow, rowsPerLayer: side }, { texture, origin }, [side, side, side]);
     },
   };
+}
+
+/** Where a slot lies, in slots: from the left, from the top, and how deep. */
+function placeOf(slot: number, across: number, down: number): [x: number, y: number, z: number] {
+  return [slot % across, Math.floor(slot / across) % down, Math.floor(slot / (across * down))];
 }
 
 /** A picture that one pass draws into and a later one reads. It is made once, like a pool. */

@@ -1,10 +1,11 @@
-// Shows what the slots of three pools hold. At the top there is a column for each slot of the first two: a row with the
+// Shows what the slots of four pools hold. At the top there is a column for each slot of the first two: a row with the
 // colour that a slot of numbers holds, and under it the pixels that a slot of pictures holds. Below them there is a row
-// for each brick, with its pixels side by side.
+// for each brick, and then one for each sheet, with their pixels side by side.
 
 @group(0) @binding(0) var<uniform> held: vec4f;
 @group(1) @binding(0) var pictures: texture_2d_array<f32>;
 @group(2) @binding(0) var bricks: texture_3d<f32>;
+@group(3) @binding(0) var sheets: texture_2d_array<f32>;
 
 @vertex
 fn everywhere(@builtin(vertex_index) corner: u32) -> @builtin(position) vec4f {
@@ -37,4 +38,16 @@ fn brick(@builtin(position) place: vec4f) -> @location(0) vec4f {
   let pile = textureDimensions(bricks) / SIDE;
   let corner = in_pile(u32(place.y) - FIRST_BRICK, pile.x, pile.y) * SIDE;
   return textureLoad(bricks, corner + in_pile(pixel, SIDE, SIDE), 0);
+}
+
+override FIRST_SHEET: u32;
+override ACROSS: u32;
+
+@fragment
+fn sheet(@builtin(position) place: vec4f) -> @location(0) vec4f {
+  let size = textureDimensions(sheets) / ACROSS;
+  let pixel = u32(place.x);
+  if pixel >= size.x * size.y { return vec4f(0, 0, 0, 1); }
+  let slot = in_pile(u32(place.y) - FIRST_SHEET, ACROSS, ACROSS);
+  return textureLoad(sheets, slot.xy * size + vec2u(pixel % size.x, pixel / size.x), slot.z, 0);
 }
