@@ -2,6 +2,7 @@ import { dot } from '../../contract/directions.ts';
 import type { Light } from '../../contract/parts.ts';
 import type { Lamp, PointSeen } from '../plan/plan.ts';
 import { type BallAt, lightOf } from './balls.ts';
+import type { Extent } from './perspective.ts';
 import type { Here, Round } from './round.ts';
 import { type Halves, inShares, isInPicture } from './shares.ts';
 import { lengthOf, minus, type Vector } from './vectors.ts';
@@ -37,22 +38,20 @@ const SHINES = 0.02;
 export function pointsIn(
   seen: Seen,
   lamps: readonly Lamp[],
-  width: number,
+  { width, perspective }: Extent,
   exposure: number,
   halves: Halves,
-  perspective: number,
 ): readonly PointSeen[] {
   if (exposure === 0) return [];
   const others = seen.things.filter(({ ball }) => ball && !lightOf(ball));
   return ballsIn([...seen.lamps, ...others]).flatMap(
     ({ outside, ball, at: place, out, shown }): PointSeen[] => {
       const at = inShares(place, width);
-      const [right, up, toward] = at;
-      const away = 1 - perspective * toward;
+      const away = 1 - perspective * at[2];
       if (away <= 0) return [];
       const [radius, light] = [ball.radius / width, lightOf(ball)];
-      const spot = [right / away, up / away, 0] as const;
-      if (!isInPicture(spot, radius / away + (light ? GLARES : SHINES), halves)) return [];
+      const wide = radius + (light ? GLARES : SHINES) * away;
+      if (!isInPicture(at, wide, halves, perspective)) return [];
       if (!light && radius / away > AS_BALL) return [];
       const eye: Vector = [0, 0, 1 / perspective];
       const gives = light ?? thrownBack(outside.id, at, radius, eye, lamps);
@@ -86,7 +85,7 @@ function thrownBack(
 }
 
 /** The exposure at which the brightest lamp of a picture without any swarm looks like a bright star, or 0 without one. */
-export function byBrightest({ lamps }: Seen, width: number, perspective: number): number {
+export function byBrightest({ lamps }: Seen, { width, perspective }: Extent): number {
   const eye: Vector = [0, 0, width / perspective];
   const brightest = ballsIn(lamps).reduce((most, { ball, at }) => {
     const light = lightOf(ball);
@@ -99,9 +98,8 @@ export function byBrightest({ lamps }: Seen, width: number, perspective: number)
 export function litShare(
   { things }: Seen,
   lamps: readonly Lamp[],
-  width: number,
+  { width, perspective }: Extent,
   [aside, up]: Halves,
-  perspective: number,
 ): number {
   const [lamp] = lamps;
   if (!lamp) return 0;

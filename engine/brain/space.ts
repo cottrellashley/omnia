@@ -1,4 +1,5 @@
-import type { View, Window } from '../../contract/view.ts';
+import type { ExactDate } from '../../contract/time/dates.ts';
+import type { Window } from '../../contract/view.ts';
 import type { Lamp, Plan } from '../plan/plan.ts';
 import { exposureOf } from './exposure.ts';
 import { byBrightest, litShare, pointsIn } from './points.ts';
@@ -23,23 +24,22 @@ export function spaceIn(
   seen: Pick<Round, 'things' | 'lamps'>,
   lamps: readonly Lamp[],
   stand: Stand,
-  view: View,
+  date: ExactDate,
   window: Window,
-  perspective: number,
 ): SpaceInPlan {
-  // A flat view is one of the ground, and no sky shows over it.
+  const { perspective } = stand;
+  // A flat picture is one of the ground, and no sky shows over it.
   if (perspective === 0) return NO_SPACE;
-  const { width } = view;
   const { across, down } = window.quality;
   const halves = halvesOf(window);
-  const all = seen.things.flatMap((one) => strewnRound(one, stand, view, perspective));
-  const shining = all.flatMap((round) => shiningIn(round, width, perspective));
+  const all = seen.things.flatMap((one) => strewnRound(one, stand, date));
+  const shining = all.flatMap((round) => shiningIn(round, stand));
   const taken = { short: Math.min(across, down), perspective, share: shareTaken(halves, perspective) };
-  const inTheDark = exposureOf(shining, taken) || byBrightest(seen, width, perspective);
-  const exposure = inTheDark / (1 + DAZZLED * Math.sqrt(litShare(seen, lamps, width, halves, perspective)));
+  const inTheDark = exposureOf(shining, taken) || byBrightest(seen, stand);
+  const exposure = inTheDark / (1 + DAZZLED * Math.sqrt(litShare(seen, lamps, stand, halves)));
   return {
-    strewn: strewnIn(all, width, exposure, halves, perspective),
-    points: pointsIn(seen, lamps, width, exposure, halves, perspective),
+    strewn: strewnIn(all, stand, exposure, halves),
+    points: pointsIn(seen, lamps, stand, exposure, halves),
     exposure,
   };
 }

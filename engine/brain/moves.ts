@@ -1,22 +1,25 @@
 import type { Id } from '../../contract/names.ts';
+import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Kept, View } from '../../contract/view.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
+import { fromMiddle, widthAt } from './perspective.ts';
 import { middleOfSubject } from './round.ts';
-import { fromMiddle } from './shares.ts';
-import { isLeft, isSameEye, released, sidesOf, withLeft, withSides } from './showing.ts';
-import { joinOf, type Stand, standOf } from './stand.ts';
-import { subjectAt, type Way } from './tree.ts';
+import { HAIR, isLeft, isSameEye, released, sidesOf, withLeft, withSides } from './showing.ts';
+import { joinOf, type Stand, seenIn, standOf } from './stand.ts';
+import { ballUnder, isOnGround, type Subject, subjectAt, type Way } from './tree.ts';
 import { NO_WAY } from './vectors.ts';
-import { inCommon, waysThrough } from './ways.ts';
-import { leftSince } from './widths.ts';
+import { inCommon, standAlong, waysThrough } from './ways.ts';
+import { GROUND_JOIN, leftSince, sizeOf } from './widths.ts';
 
 /*
  * What a click and a zoom make of a view. A drag is in `hand.ts`, and another date in `time.ts`. Each of them is a plain
- * function from one view to the next, and holds the rules of decision notes D-0025, D-0040, D-0041, D-0044, D-0047 and
- * D-0048.
+ * function from one view to the next, and holds the rules of decision notes D-0025, D-0040, D-0041, D-0044, D-0047, D-0048
+ * and D-0090.
  *
- * None changes what another one sets. The width is changed by a zoom alone, and the date by another date or a run of it.
- * What is chosen is changed by a click, and by a drag that takes a thing on the ground out of the picture.
+ * None changes what another one sets. The width is changed by a zoom, and the date by another date or a run of it. What is
+ * chosen is changed by a click, and by a drag that takes a thing on the ground out of the picture. In perspective a click
+ * measures the width anew as well, at the thing that it chooses.
  *
  * A move gives nothing while a page is not here that it needs: the one that says what the view is about. The view then
  * stays as it is, and whoever asked for the move makes it once that page has come. Made without the page, it would leave
@@ -33,17 +36,49 @@ import { leftSince } from './widths.ts';
 export function choose(known: Known, view: View, id: Id): View | undefined {
   if (id === view.chosen) return view;
   const picture = standOf(known, view);
-  if (!picture) return undefined;
+  const subject = subjectAt(known, id, view.date);
+  if (!picture || !subject || subject.way.length === 0) return undefined;
+  const width = widthOfClick(known, view, picture, subject);
   const { stars } = view.angles;
-  const next: View = { ...withChosen(known, view, picture, id), pin: { follows: 'body' }, angles: { stars } };
+  const kept = keptAfter(known, view, picture, subject.way);
+  const { kept: _, ...rest } = view;
+  const next: View = {
+    ...rest,
+    chosen: id,
+    ...(kept && { kept: { ...kept, since: kept.since * (width / view.width) } }),
+    pin: { follows: 'body' },
+    angles: { stars },
+    width,
+  };
   const angles = sidesOf(known, next, picture.eye);
   return angles && withLeft(known, { ...next, angles }, picture);
 }
 
-/** A view with another thing chosen, and with what stays in detail. */
-function withChosen(known: Known, { kept: earlier, ...view }: View, picture: Stand, id: Id): View {
-  const kept = keptAfter(known, { ...view, ...(earlier && { kept: earlier }) }, picture, id);
-  return { ...view, chosen: id, ...(kept && { kept }) };
+/**
+ * How wide a view is once it is about something else: as wide as the picture is at that. The ruler goes no further in at
+ * once than what a click leaves over counts, and it stops at its ends.
+ */
+function widthOfClick({ release }: Known, { width, date }: View, picture: Stand, subject: Subject): number {
+  const { smallest, largest } = release.ruler;
+  const least = Math.max(picture.width / limits.pictures.leftOver.partOf, smallest);
+  const anew = Math.min(Math.max(widthAtSubject(picture, subject, date), least), largest);
+  return Math.abs(anew / width - 1) < HAIR ? width : anew;
+}
+
+/** How wide a picture is at something else. */
+function widthAtSubject(picture: Stand, subject: Subject, date: ExactDate): number {
+  const along = standAlong(picture, subject, inCommon(subject.way, picture.subject.way), date);
+  return widthOnWay(along, subject.way.length - 1, date);
+}
+
+/** How wide a picture is at a thing on its way, or at the body on whose ground that lies. */
+function widthOnWay(stand: Stand, depth: number, date: ExactDate): number {
+  const way = stand.subject.way.slice(0, depth + 1);
+  const at = seenIn(
+    stand,
+    way.findLastIndex((_, at) => !isOnGround(way, at)),
+  );
+  return at ? widthAt(stand, at, ballUnder(way, date)?.radius ?? 0) : stand.width;
 }
 
 /** Two things are as near to the middle of the picture where they are by less than this, in widths. */
@@ -51,24 +86,35 @@ const AS_NEAR = 1e-6;
 
 /**
  * What stays in detail once another thing is chosen: what was chosen before, or what an earlier click has kept. Of the
- * two it is the one that is seen nearer to the middle of the picture, and the later one where both are as near. Where the
- * earlier one lies in the other, the way to it leads through that, so both stay. What the new choice lies in is in detail
- * anyway.
+ * two it is the one that the picture shows anything of. Where it does so of both, it is the one that is drawn nearer to
+ * the middle, and the later one where both are as near. Where the earlier one lies in the other, the way to it leads
+ * through that, so both stay. What the new choice lies in is in detail anyway.
  */
-function keptAfter(known: Known, view: View, picture: Stand, id: Id): Kept | undefined {
+function keptAfter(known: Known, view: View, picture: Stand, next: Way): Kept | undefined {
   const { chosen: thing, kept: earlier, width: since, date } = view;
-  const next = subjectAt(known, id, date)?.way ?? [];
   const [, other] = waysThrough(known, view, picture);
   const { way } = picture.subject;
   const last = leadsThrough(next, way) ? undefined : { thing, since };
   if (!earlier || !other || leadsThrough(next, other.stand.subject.way)) return last;
-  const [far, further] = [other.stand, picture].map((stand) => {
-    return fromMiddle(middleOfSubject(stand, date) ?? NO_WAY);
-  }) as [number, number];
-  if (last && far > further - AS_NEAR * since && !leadsThrough(other.stand.subject.way, way)) return last;
+  if (last && !leadsThrough(other.stand.subject.way, way)) {
+    const [isShown, wasShown] = [picture, other.stand].map((stand) => isInDetail(stand, next, date));
+    const [far, further] = [picture, other.stand].map((stand) => {
+      return fromMiddle(picture, middleOfSubject(stand, date) ?? NO_WAY);
+    }) as [number, number];
+    if (isShown === wasShown ? further >= far - AS_NEAR : isShown) return last;
+  }
   // What both ways lead through was shown in full until now. So it is again, as of this click.
   const isShared = other.from > inCommon(other.stand.subject.way, next);
   return isShared ? { thing: earlier.thing, since } : earlier;
+}
+
+/** Whether a picture is so close to anything on its way that it shows what lies in that. What another way shows is left out. */
+function isInDetail(stand: Stand, other: Way, date: ExactDate): boolean {
+  const { way } = stand.subject;
+  const from = inCommon(way, other);
+  return way.some((thing, depth) => {
+    return depth >= from && widthOnWay(stand, depth, date) < GROUND_JOIN * sizeOf(thing);
+  });
 }
 
 /** Whether a way leads through all of another one. */

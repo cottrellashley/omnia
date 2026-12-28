@@ -5,15 +5,16 @@ import { type BallAt, lightOf } from './balls.ts';
 import { groundAxes, onCircle, sizeAt } from './fixed.ts';
 import type { BallSeen, GlobeRead, GlobesRead } from './globe.ts';
 import { layersShown, looksOn, seenAxes } from './layers.ts';
+import { depthAt, type Extent, fromMiddle } from './perspective.ts';
 import { goneInto, type Here } from './round.ts';
-import { fromMiddle, type Halves, inShares, isInPicture } from './shares.ts';
+import { type Halves, inShares, isCircleInPicture, isInPicture, isSignInPicture } from './shares.ts';
 import type { Stand } from './stand.ts';
 import { type Axes, eachInto, into } from './vectors.ts';
 import { comesOut, GROUND_JOIN, sizeOf, strengthOfOrbit } from './widths.ts';
 
 /* What a plan says of the things in the picture, and of the circles that they go round on. */
 
-/** A body is drawn as a ball from this radius on, in shares of the width: a disc of 2 pixels in a picture 720 high. */
+/** A body is drawn as a ball from this radius on, in shares of the width at it: a disc of 2 pixels in a picture 720 high. */
 const BALL = 1 / 720;
 
 /** So many things are in detail at once at most. */
@@ -29,29 +30,34 @@ export function ballsCloseBy(
   view: View,
   halves: Halves,
 ): readonly BallSeen[] {
-  const { width } = view;
-  const ground = lowestOfGround(things, width, halves);
+  const { width, perspective } = stand;
+  const ground = lowestOfGround(things, stand, halves);
   const close = things.flatMap((here): BallSeen[] => {
-    const gone = goneInto(here, width);
-    if (!here.ball || gone === 0 || here.shown === 0) return [];
+    const gone = goneInto(here);
+    // An eye that is inside a ball sees nothing of its ground.
+    if (!here.ball || gone === 0 || here.shown === 0 || here.width <= 0) return [];
     const [at, radius] = [inShares(here.at, width), here.ball.radius / width];
-    if (!isInPicture(at, radius, halves) || at[2] + radius < ground) return [];
-    return [{ outside: here.outside, axes: seenAxes(groundAxesSeen(here, stand, view)), at, radius, gone }];
+    if (!isInPicture(at, radius, halves, perspective) || at[2] + radius < ground) return [];
+    const axes = seenAxes(groundAxesSeen(here, stand, view));
+    const [wide, metre] = [here.width / width, 1 / width];
+    return [{ outside: here.outside, axes, at, radius, perspective, wide, metre, gone }];
   });
-  return close.sort((a, b) => fromMiddle(a.at) - fromMiddle(b.at)).slice(0, IN_DETAIL);
+  const extent = { width: 1, perspective };
+  return close.sort((a, b) => fromMiddle(extent, a.at) - fromMiddle(extent, b.at)).slice(0, IN_DETAIL);
 }
 
 /**
  * How deep the ground in front lies at most, where one ball covers the whole picture up to its corners. Whatever lies
  * further from the eye than that is not seen. Where no ball covers the picture, there is no such depth.
  */
-function lowestOfGround(things: readonly Here[], width: number, [aside, up]: Halves): number {
+function lowestOfGround(things: readonly Here[], extent: Extent, [aside, up]: Halves): number {
+  const { width } = extent;
+  const corners = [aside, -aside].flatMap((right) => [up, -up].map((above) => [right, above] as const));
   const depths = things.flatMap(({ ball, at, out, shown }): number[] => {
     // What is still coming out, or goes clear, hides nothing.
     if (!ball || out * shown < 1) return [];
-    const [[right, above, toward], radius] = [inShares(at, width), ball.radius / width];
-    const corner = Math.hypot(Math.abs(right) + aside, Math.abs(above) + up);
-    return corner < radius ? [toward + Math.sqrt(radius * radius - corner * corner)] : [];
+    const found = corners.flatMap((corner) => depthAt(extent, corner, at, ball.radius) ?? []);
+    return found.length === corners.length ? [Math.min(...found) / width] : [];
   });
   return Math.max(Number.NEGATIVE_INFINITY, ...depths);
 }
@@ -64,18 +70,22 @@ export function thingsSeen(
   halves: Halves,
   { globes }: GlobesRead,
 ): readonly ThingSeen[] {
-  const { width, date } = view;
+  const { width, perspective } = stand;
+  const { date } = view;
   return things.flatMap((here): ThingSeen[] => {
     const { outside, ball } = here;
     const at = inShares(here.at, width);
     const radius = (ball?.radius ?? sizeAt(outside, date)) / width;
     const tiled = globes.get(outside.id);
-    const drawn = tiled ? 'globe' : drawnAs(here, width);
+    const drawn = tiled ? 'globe' : drawnAs(here);
     // What the picture lies in is all round the eye, so it never stands in the way. Its sign can.
     const strength = here.out * (drawn === 'contents' ? 1 : here.shown);
-    const sign = signOf(here, drawn, radius, width) * (drawn === 'contents' ? here.shown : 1);
-    const reaches = drawn === 'mark' ? SIGN : Math.max(radius, sign > 0 ? SIGN : 0);
-    if (strength === 0 || !isInPicture(at, reaches, halves)) return [];
+    if (strength === 0) return [];
+    const sign = signOf(here, drawn) * (drawn === 'contents' ? here.shown : 1);
+    const isSeen =
+      (drawn !== 'mark' && isInPicture(at, radius, halves, perspective)) ||
+      (sign > 0 && isSignInPicture(at, halves, perspective));
+    if (!isSeen) return [];
     const isBall = ball && (drawn === 'globe' || drawn === 'ball');
     return [
       {
@@ -99,16 +109,16 @@ function groundAxesSeen({ outside, fixed }: Here, { eye, ground }: Stand, { date
   return ground?.body.id === outside.id ? ground.axes : eachInto(eye, groundAxes(outside, fixed, date));
 }
 
-function drawnAs({ outside, ball, along }: Here, width: number): 'ball' | 'mark' | 'contents' {
+function drawnAs({ outside, ball, along, width }: Here): 'ball' | 'mark' | 'contents' {
   if (ball) return ball.radius >= BALL * width ? 'ball' : 'mark';
   return along && width < GROUND_JOIN * sizeOf(outside) ? 'contents' : 'mark';
 }
 
 /** How strong the sign of a thing is still drawn beside what it is drawn as. */
-function signOf({ outside, along }: Here, drawn: ThingSeen['drawn'], radius: number, width: number): number {
+function signOf({ outside, along, ball, width }: Here, drawn: ThingSeen['drawn']): number {
   if (drawn === 'mark') return 1;
   if (drawn === 'contents') return 1 - (along?.share ?? 0) * comesOut(sizeOf(outside), width);
-  return radius < SIGN ? 1 : 0;
+  return ball && ball.radius < SIGN * width ? 1 : 0;
 }
 
 /**
@@ -146,28 +156,21 @@ function fromAfar(ball: BallAt): Afar {
 /** The circles in the picture that things go round on, where a recipe asks for their lines. */
 export function orbitsSeen(
   things: readonly Here[],
-  { eye }: Stand,
-  { width, date }: View,
+  { eye, width, perspective }: Stand,
+  { date }: View,
   halves: Halves,
 ): readonly OrbitSeen[] {
-  return things.flatMap(({ outside, fixed, ball, at: spot, share }): OrbitSeen[] => {
+  return things.flatMap(({ outside, fixed, ball, at: spot, share, widthRound }): OrbitSeen[] => {
     const { track } = outside;
-    const strength = track ? share * strengthOfOrbit(fixed.distance, width) : 0;
+    const strength = track ? share * strengthOfOrbit(fixed.distance, widthRound, width) : 0;
     if (!track || strength === 0 || !isThere(date, track.life ?? outside.life)) return [];
     const [out, along] = onCircle(outside, fixed, date).map((way) => inShares(into(eye, way), width)) as [
       Spot,
       Spot,
     ];
     const at = inShares(spot, width);
-    if (!isCircleInPicture(at, out, along, halves)) return [];
+    if (!isCircleInPicture(at, out, along, halves, perspective)) return [];
     const afar = ball && { afar: fromAfar(ball) };
     return [{ of: outside.id, look: track.look, ...afar, at, out, along, strength }];
-  });
-}
-
-/** Whether a picture shows any part of the box round a circle, which the eye sees as an ellipse. */
-function isCircleInPicture(at: Spot, out: Spot, along: Spot, halves: Halves): boolean {
-  return ([0, 1] as const).every((way) => {
-    return Math.abs(at[way] - out[way]) - Math.hypot(out[way], along[way]) <= halves[way];
   });
 }

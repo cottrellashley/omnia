@@ -9,11 +9,11 @@ import { radiusOf, type Spread } from '../../contract/spreads.ts';
 import { compareDates, type ExactDate, spanBetween, toNanoseconds } from '../../contract/time/dates.ts';
 import { isThere } from '../../contract/time/life.ts';
 import { shareGone } from '../../contract/time/notches.ts';
-import type { View } from '../../contract/view.ts';
 import type { CloudSeen, Focus, Strewn, SwarmSeen } from '../plan/plan.ts';
 import { eyeFrom, FAINTEST, ROOM, TOGETHER } from '../plan/space.ts';
 import { cellsInSight, type Eye, membersInSight } from './cells.ts';
 import type { Shining } from './exposure.ts';
+import type { Extent } from './perspective.ts';
 import type { Here } from './round.ts';
 import { type Halves, inShares } from './shares.ts';
 import type { Stand } from './stand.ts';
@@ -34,12 +34,13 @@ export interface Round {
 }
 
 /** What is strewn round a thing in a picture with some perspective, wherever the picture looks. */
-export function strewnRound(here: Here, { eye }: Stand, { date, width }: View, perspective: number): Round[] {
+export function strewnRound(here: Here, stand: Stand, date: ExactDate): Round[] {
+  const { eye, width, perspective } = stand;
   const { outside, fixed, out, shown, along } = here;
   const { swarms = [], clouds = [] } = outside;
   if (swarms.length + clouds.length === 0) return [];
   // What the picture lies in is all round the eye, so it never stands in the way.
-  const isInside = along !== undefined && width < GROUND_JOIN * sizeOf(outside);
+  const isInside = along !== undefined && here.width < GROUND_JOIN * sizeOf(outside);
   const strength = out * (isInside ? 1 : shown);
   const part = (part: SwarmOutside | CloudOutside, at: number) => ({
     part: at,
@@ -52,7 +53,7 @@ export function strewnRound(here: Here, { eye }: Stand, { date, width }: View, p
       ...part(rule, at),
       rule,
       rounds: roundsAt(rule, date),
-      ...focusOn(rule.spread, width, perspective),
+      ...focusOn(rule.spread, stand),
     })),
     clouds: clouds.map((rule, at) => ({ ...part(rule, at), rule })),
   };
@@ -72,7 +73,7 @@ export function strewnRound(here: Here, { eye }: Stand, { date, width }: View, p
  * How deep a picture looks into a swarm. A web shows its threads only where the picture looks through few of them, so all
  * that shows lies about as deep as the middle.
  */
-function focusOn(spread: Spread, width: number, perspective: number): Pick<SwarmSeen, 'faintest' | 'focus'> {
+function focusOn(spread: Spread, { width, perspective }: Extent): Pick<SwarmSeen, 'faintest' | 'focus'> {
   if (!('web' in spread)) return { faintest: FAINTEST.star };
   const { voids } = spread.web;
   const deep = (DEEP.voids * voids) / width + DEEP.widths;
@@ -131,7 +132,7 @@ const lightIn = onceForEach((rule: Rule) => {
 });
 
 /** What shines of all that is strewn round a thing, as the exposure counts it. */
-export function shiningIn({ thing, swarms, clouds }: Round, width: number, perspective: number): Shining[] {
+export function shiningIn({ thing, swarms, clouds }: Round, { width, perspective }: Extent): Shining[] {
   const lies = ({ rule, radius, there }: Omit<SwarmSeen, 'cells'> | CloudSeen) => ({
     law: lawIn(rule.spread),
     radius: radius * width,
@@ -212,14 +213,14 @@ function isInSight({ at, sides }: Eye): boolean {
  */
 export function strewnIn(
   all: readonly Round[],
-  width: number,
+  extent: Extent,
   exposure: number,
   halves: Halves,
-  perspective: number,
 ): readonly Strewn[] {
+  const { perspective } = extent;
   const inPicture = all.filter(({ thing, radius }) => isInSight(eyeOn(thing, radius, halves, perspective)));
   const kept = withinRoom(inPicture).sort((a, b) => b.away - a.away);
-  return withCells(kept, width, exposure, halves, perspective);
+  return withCells(kept, extent, exposure, halves);
 }
 
 /** Those that there is room for on the chip, from the one that looks the largest on. */
@@ -247,10 +248,9 @@ function withinRoom(all: readonly Round[]): Round[] {
  */
 function withCells(
   all: readonly Round[],
-  width: number,
+  { width, perspective }: Extent,
   exposure: number,
   halves: Halves,
-  perspective: number,
 ): readonly Strewn[] {
   const near = all.map(({ thing, swarms }) => {
     return swarms.map((swarm) => {

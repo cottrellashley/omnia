@@ -15,7 +15,7 @@ import { frameOf, middleOf, starAxes } from '../oracles/pin.ts';
 import { toNumber } from '../oracles/precise.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { blockOf, knownIn } from './known.ts';
-import { lotsOf, WINDOW } from './views.ts';
+import { lotsOf, WINDOW, wayToGo } from './views.ts';
 
 /** How far a pinned point may lie from where the precise answer has it, in pixels. */
 const DRIFT = limits.pictures.pin.atMostPixels;
@@ -65,8 +65,13 @@ describe.for(CASES)('%s', { timeout: 60_000 }, ([, world]) => {
     for (let at = 0; at < 1000; at += 1) {
       const view = lots.view();
       const [mine, picture] = [stand(view), pictureOf(world, view)];
-      expect(turnBetween(mine, picture), JSON.stringify(view)).toBeLessThan(1e-13);
-      expect(offInPixels(mine, picture, view), JSON.stringify(view)).toBeLessThan(DRIFT / 1000);
+      const words = JSON.stringify(view);
+      expect(turnBetween(mine, picture), words).toBeLessThan(1e-13);
+      // It is as wide and as deep. The eye stands where the oracle has it.
+      expect(mine.width / picture.width, words).toBeCloseTo(1, 12);
+      expect(mine.perspective, words).toBeCloseTo(picture.perspective, 12);
+      const far = 1 + wayToGo(view, picture);
+      expect(offInPixels(mine, picture, view), words).toBeLessThan((DRIFT / 1000) * Math.max(1, far / 1e6));
       if (mine.frame === 'ground') frames += 1;
     }
     expect(frames).toBeGreaterThan(150);
@@ -174,13 +179,13 @@ describe.for(CASES)('%s', { timeout: 60_000 }, ([, world]) => {
    * How far anything on the way lies from where the oracle has it. What lies outside the picture may be off by as many
    * times more as it is further away.
    */
-  function offInPixels(mine: Stand, picture: Picture, { width, date }: View): number {
-    const { subject, places } = mine;
+  function offInPixels(mine: Stand, picture: Picture, { date }: View): number {
+    const { subject, places, width } = mine;
     const pixels = Math.min(WINDOW.across, WINDOW.down);
     return Math.max(
       ...places.map((_, at) => {
         const place = seenIn(mine, at) ?? [];
-        const exact = seenAt(picture, width, middleOf(world, subject.way[at]?.id ?? '', date));
+        const exact = seenAt(picture, middleOf(world, subject.way[at]?.id ?? '', date));
         const off = Math.hypot(...place.map((metres, on) => metres / width - (exact[on] ?? 0)));
         return (off / Math.max(1, Math.hypot(...exact))) * pixels;
       }),

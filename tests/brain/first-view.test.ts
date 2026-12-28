@@ -6,13 +6,14 @@ import { WINDOW } from './views.ts';
 
 /*
  * One plan, worked out by hand from the recipes and the design. It is the first view of tiny world one, seen from further
- * away: the planet, from over 30 degrees north and 12 east, 40,000 km wide. There it has not quite become a globe yet.
+ * away and by night: the planet at the present, from over 30 degrees north and 12 east, 40,000 km wide. There it has not
+ * quite become a globe yet, and the sun lies behind it.
  */
 
 const world = tinyWorld('one');
 const known = knownIn(blockOf(world));
-const { firstView } = world.release;
-const plan = planOf(known, { ...firstView, width: 4e7 }, WINDOW);
+const { firstView, present } = world.release;
+const plan = planOf(known, { ...firstView, date: present, width: 4e7 }, WINDOW);
 
 const [sin, cos] = [Math.sin, Math.cos].map((of) => (degrees: number) => of((degrees * Math.PI) / 180)) as [
   (degrees: number) => number,
@@ -22,11 +23,15 @@ const [sin, cos] = [Math.sin, Math.cos].map((of) => (degrees: number) => of((deg
 /** 6,371 km of 40,000. */
 const RADIUS = 0.159275;
 
+/** The picture takes in 45 degrees from its lower edge to its upper one: twice the tangent of half of that. */
+const DEEP = 2 * (Math.SQRT2 - 1);
+
 const near = (number: number) => expect.closeTo(number, 6);
 
 test('the ground is in front, and the eye stands over the place that the view names', () => {
   // The ground comes in front at 45 radii, which is a width of 286,695 km.
-  expect(plan.eye).toEqual({ frame: 'ground', ground: 'block:one/home', from: [12, 30], turned: 0 });
+  const from = { from: [12, 30], turned: 0, perspective: near(DEEP) };
+  expect(plan.eye).toEqual({ frame: 'ground', ground: 'block:one/home', ...from });
   // The middle of the picture is that place, so the middle of the planet lies one radius further away.
   const at = [0, 0, near(-RADIUS)];
   expect(plan.chosen).toEqual({ thing: 'block:one/home', state: 'there', about: 'block:one/home', at });
@@ -69,12 +74,13 @@ test('its map is read from the coarsest tiles, and the face behind it is left ou
   }
 });
 
-test('the town stands on it as a mark, and the moon is too far out for the picture', () => {
+test('the town stands on it as a mark, the sun behind it, and the moon is too far up for the picture', () => {
   const seen = plan.things.map(({ thing, drawn }) => [thing, drawn]);
   expect(seen).toEqual([
     ['block:one/all', 'contents'],
     ['block:one/galaxy', 'contents'],
     ['block:one/system', 'contents'],
+    ['block:one/sun', 'ball'],
     ['block:one/home', 'globe'],
     ['block:one/town', 'mark'],
   ]);
@@ -87,11 +93,16 @@ test('the town stands on it as a mark, and the moon is too far out for the pictu
     near(high * (north * cos(30) - level * cos(far) * sin(30))),
     near(high * (north * sin(30) + level * cos(far) * cos(30)) - RADIUS),
   ]);
-  // The moon goes round 384,400 km away, which is 9.61 widths. So its circle runs all round the picture.
+  // The moon goes round 384,400 km away, which is 9.61 widths. Its circle leads through the picture behind the planet.
   const [orbit, ...others] = plan.orbits;
   expect(others).toEqual([]);
   expect(orbit?.of).toBe('block:one/moon');
   expect(Math.hypot(...(orbit?.out ?? []))).toBeCloseTo(9.61, 9);
+  // The moon itself is so far behind that the picture is five times as wide there, and still it stands above the picture.
+  const [, up = 0, toward = 0] = orbit?.at ?? [];
+  const wider = 1 - DEEP * toward;
+  expect(wider).toBeCloseTo(5, 1);
+  expect(up / wider).toBeGreaterThan(1.5);
 });
 
 test('the sun lights it, from 3,740 widths away', () => {
@@ -101,6 +112,10 @@ test('the sun lights it, from 3,740 widths away', () => {
   expect(sun).toMatchObject({ thing: 'block:one/sun', watts: 3.8e26, kelvin: 5800, radius: near(17.3925) });
   const [right, up, toward] = sun?.at ?? [0, 0, 0];
   expect(Math.hypot(right, up, toward + RADIUS)).toBeCloseTo(3740, 6);
+  // It is night over the place. From behind the planet the sun shows to the upper right, 8 pixels across.
+  const wider = 1 - DEEP * toward;
+  expect([right / wider, up / wider]).toEqual([expect.closeTo(0.168, 3), expect.closeTo(0.14, 3)]);
+  expect(((2 * 17.3925) / wider) * 720).toBeCloseTo(8.2, 1);
   expect(plan.shadows).toEqual([]);
 });
 

@@ -16,9 +16,10 @@ export interface Sight {
 }
 
 /** The sight of a plan, drawn in so many pixels. */
-export function sightOf(plan: Plan, pixels: Sight['pixels'], perspective = 0): Sight {
+export function sightOf(plan: Plan, pixels: Sight['pixels']): Sight {
   const { across, down } = plan.window;
   const short = 2 * Math.min(across, down);
+  const { perspective = 0 } = plan.eye ?? {};
   return { reach: [across / short, down / short], pixels, perspective, drawn: drawnAt(plan) };
 }
 

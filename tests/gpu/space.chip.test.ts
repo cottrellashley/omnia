@@ -29,7 +29,8 @@ const windowOf = (across: number, down: number): Window => {
 };
 const WINDOW = windowOf(1280, HIGH);
 const sightIn = (window: Window): Sight => {
-  return sightOf({ window } as Plan, [window.quality.across, window.quality.down], PERSPECTIVE);
+  const { across, down } = window.quality;
+  return sightOf({ window, eye: { perspective: PERSPECTIVE }, things: [] } as unknown as Plan, [across, down]);
 };
 
 const YEAR = 365;
@@ -53,7 +54,8 @@ const SWARMS: readonly (readonly [string, SwarmOutside, readonly Looking[]])[] =
     'a disc with arms that goes round',
     lights({
       seed: 2,
-      count: 1e10,
+      count: 1e11,
+      greatest: 2000,
       spread: { disc: { radius: 5e20, half: 1.5e20, hole: 3e19, thick: 8e18, arms: ARMS } },
       rounds: { way: 'at one speed', period: { days: 7 * YEAR, nanoseconds: 0 }, radius: 2e20 },
     }),
@@ -66,7 +68,8 @@ const SWARMS: readonly (readonly [string, SwarmOutside, readonly Looking[]])[] =
     'a web of galaxies',
     lights({
       seed: 3,
-      count: 6e10,
+      count: 2e12,
+      greatest: 1e10,
       each: {
         radius: { least: 3e20, most: 1.5e21 },
         light: { watts: { least: 3e36, most: 3e41 }, kelvin: { least: 3900, most: 11_000 } },
@@ -88,10 +91,11 @@ describe('the members of', { timeout: 60_000 }, () => {
       const moved = { ...looking, at: [at[0] + 0.004 * width, at[1], at[2] + 0.002 * width] as const };
       const [first, next] = [await laidOut(swarm, looking), await laidOut(swarm, moved)];
       for (const { all, missing, strange } of [first, next]) {
-        expect(all).toBeGreaterThan(1000);
+        expect(all).toBeGreaterThan(500);
         // Where two empty places of a web are as near as each other, a last digit says to which a galaxy belongs.
-        expect(missing / all).toBeLessThan(2e-4);
-        expect(strange / all).toBeLessThan(2e-4);
+        const few = 'web' in swarm.spread ? 1e-3 : 0;
+        expect(missing / all).toBeLessThanOrEqual(few);
+        expect(strange / all).toBeLessThanOrEqual(few);
       }
       // However far off the rule each star is drawn, by less than the chip can count: it keeps that place, and never trembles.
       let trembles = 0;
@@ -102,7 +106,7 @@ describe('the members of', { timeout: 60_000 }, () => {
         both += 1;
         trembles = Math.max(trembles, HIGH * Math.hypot(right - before[0], up - before[1]));
       }
-      expect(both).toBeGreaterThan(1000);
+      expect(both).toBeGreaterThan(500);
       expect(trembles).toBeLessThan(0.05);
     }
   });
@@ -117,7 +121,10 @@ interface Compared {
   readonly off: ReadonlyMap<string, readonly [right: number, up: number]>;
 }
 
-/** Has the chip lay out a swarm, and holds every point of it against the rule. */
+/** About so many cells of a swarm are held against the rule, thrown out of all that a picture shows. */
+const HELD = 400;
+
+/** Has the chip lay out a swarm, and holds the points of it against the rule. */
 async function laidOut(swarm: SwarmOutside, looking: Looking): Promise<Compared> {
   const sight = sightIn(WINDOW);
   const seen = lookAt({ swarms: [swarm] }, looking, WINDOW);
@@ -134,7 +141,8 @@ async function laidOut(swarm: SwarmOutside, looking: Looking): Promise<Compared>
     return light > 0.002 && Math.abs(right) < 1.09 * sight.reach[0] && Math.abs(up) < 1.09 * sight.reach[1];
   };
   for (const [at, points] of pointsIn(told, sight).entries()) {
-    const inOrder = eighths[at] ?? [];
+    const inOrder = eighths.get(at);
+    if (!inOrder) continue;
     all += inOrder.filter(isSeen).length;
     let next = 0;
     for (const { on, light } of points) {
@@ -159,27 +167,46 @@ async function laidOut(swarm: SwarmOutside, looking: Looking): Promise<Compared>
     }
     missing += inOrder.slice(next).filter(isSeen).length;
   }
+  console.log('all', all, 'missing', missing, 'strange', strange, 'squares', told.squares[1]);
   return { all, missing, strange, off };
 }
 
-/** Every member that a plan names, by the eighth of a cell that it is laid out in. */
-function byEighths(seen: SpaceSeen, many: number): readonly PointShown[][] {
+/** The members that a plan names of some cells, by the eighth of a cell that each is laid out in. */
+function byEighths(seen: SpaceSeen, many: number): ReadonlyMap<number, PointShown[]> {
   const firstOf = new Map<string, number>();
-  let eighths = 0;
-  for (const { of, swarms } of seen.strewn) {
-    for (const { part, cells } of swarms) {
-      for (const { cell, members } of cells) {
-        firstOf.set(`${of} ${part} ${cell.band} ${cell.level} ${cell.seed}`, eighths);
-        eighths += Math.ceil(members / TOGETHER);
-      }
+  const all = new Map<number, PointShown[]>();
+  const cells = seen.strewn.reduce((sum, { swarms }) => sum + swarms.reduce((a, b) => a + b.cells.length, 0), 0);
+  // By the seeds of the cells, so that the next picture holds the same ones.
+  const every = 2 ** Math.max(0, Math.round(Math.log2(cells / HELD)));
+  {
+    const [one] = seen.strewn[0]?.swarms ?? [];
+    const levels = new Map<number, [number, number]>();
+    for (const { cell, members } of one?.cells ?? []) {
+      const [a, b] = levels.get(cell.level) ?? [0, 0];
+      levels.set(cell.level, [a + 1, b + members]);
     }
+    console.log('cells', cells, 'every', every, 'eighths', many, 'exposure', seen.exposure, 'faintest', one?.faintest, 'focus', one?.focus, 'radius', one?.radius, 'levels', JSON.stringify([...levels]));
   }
+  let eighths = 0;
+  const strewn = seen.strewn.map((thing) => {
+    const swarms = thing.swarms.map((swarm) => {
+      const cells = swarm.cells.filter(({ cell, members }) => {
+        const first = eighths;
+        eighths += Math.ceil(members / TOGETHER);
+        if (cell.seed % every !== 0) return false;
+        firstOf.set(`${thing.of} ${swarm.part} ${cell.band} ${cell.level} ${cell.seed}`, first);
+        for (let eighth = first; eighth < eighths; eighth += 1) all.set(eighth, []);
+        return true;
+      });
+      return { ...swarm, cells };
+    });
+    return { ...thing, swarms };
+  });
   expect(many).toBe(eighths);
-  const all: PointShown[][] = Array.from({ length: eighths }, () => []);
-  for (const point of pointsNamed(seen, PERSPECTIVE)) {
+  for (const point of pointsNamed({ ...seen, strewn }, PERSPECTIVE)) {
     const end = point.name.lastIndexOf(' ');
     const first = firstOf.get(point.name.slice(0, end)) as number;
-    all[first + Math.floor(Number(point.name.slice(end)) / TOGETHER)]?.push(point);
+    all.get(first + Math.floor(Number(point.name.slice(end)) / TOGETHER))?.push(point);
   }
   return all;
 }

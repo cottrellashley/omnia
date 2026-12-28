@@ -310,6 +310,14 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
       'pictures.groundLevel',
       { 'a picture no more than # pixels high': 'atMostPixels' },
     ],
+    'The tiles of one layer of a globe': [
+      'pictures.tilesOfLayer',
+      {
+        'At most # where the view is flat': 'flat',
+        '# where it has all of its depth': 'deep',
+        'more than # x # pixels': ['widthPixels', 'heightPixels'],
+      },
+    ],
     'A screen that can show more than # pictures a second': [
       'pictures.fastScreen',
       {

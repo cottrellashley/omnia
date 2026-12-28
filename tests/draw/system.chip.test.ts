@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { PNG } from 'pngjs';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { type Plan, SIGN, type Spot } from '../../engine/plan/plan.ts';
+import { LINE_ENDS, type Plan, SIGN, type Spot } from '../../engine/plan/plan.ts';
 import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
 import { randomWholes } from '../random.ts';
 import { ballAt, lampAt, markAt, onOrbit, orbitOf, planByHand, SIDE } from './by-hand.ts';
@@ -21,8 +21,7 @@ beforeAll(async () => {
 }, PATIENCE);
 afterAll(() => browser?.close());
 
-/** A page for each perspective, because all that draws is built for one. */
-const pages = new Map<number, Promise<OpenPage>>();
+let opened: Promise<OpenPage> | undefined;
 async function openPage(): Promise<OpenPage> {
   const open = await browser.open('tests/draw/page/index.html', { width: SIDE, height: SIDE });
   await open.page.waitForFunction(() => 'drawing' in globalThis);
@@ -34,13 +33,10 @@ type Bright = (place: Place) => number;
 type Place = readonly [right: number, up: number];
 
 async function drawn(plan: Plan, perspective = 0): Promise<Bright> {
-  const opened = pages.get(perspective) ?? openPage();
-  pages.set(perspective, opened);
+  opened ??= openPage();
   const { page, faults } = await opened;
-  await page.evaluate(([plan, look]) => globalThis.drawing.draw(plan, look), [
-    plan,
-    { perspective },
-  ] as const);
+  const eye = { frame: 'stars', from: [0, 0], turned: 0, perspective } as const;
+  await page.evaluate((plan) => globalThis.drawing.draw(plan), { ...plan, eye });
   const { data } = PNG.sync.read(await page.screenshot());
   expect(faults).toEqual([]);
   return ([right, up]) => {
@@ -105,6 +101,36 @@ describe('what is thin in space', { timeout: PATIENCE }, () => {
       }
     },
   );
+
+  test('the line of an orbit ends close beside the eye, and nothing of it shows from behind the eye', async () => {
+    const sees = 0.8;
+    // The thing went from behind the eye, close under it, to where it is now. Its circle is 15 widths in radius.
+    const [aside, deep] = [15 * Math.cos(0.2), 15 * Math.sin(0.2)];
+    const orbit = orbitOf(
+      'it',
+      [aside - 15, -0.01, 1 / sees - deep],
+      [
+        [aside, 0, -deep],
+        [-deep, 0, -aside],
+      ],
+    );
+    const bright = await drawn(planByHand({ orbits: [orbit] }), sees);
+    const count = { shown: 0, ended: 0, behind: 0 };
+    for (let ago = 0.002; ago < 0.06; ago += 0.00005) {
+      const at = onOrbit(orbit, ago);
+      const away = 1 - sees * at[2];
+      const place = lands(at, sees);
+      if (Math.max(Math.abs(place[0]), Math.abs(place[1])) > 0.48) continue;
+      if (away > 2 * LINE_ENDS) {
+        expect(round(bright, place)).toBeGreaterThan(20);
+        count.shown += 1;
+      } else if (away < LINE_ENDS) {
+        expect(round(bright, place)).toBe(0);
+        count[away < 0 ? 'behind' : 'ended'] += 1;
+      }
+    }
+    for (const [what, times] of Object.entries(count)) expect(times, what).toBeGreaterThan(5);
+  });
 
   test('a mark is a point in a ring that keeps its size, and the line of its orbit stays out of the ring', async () => {
     const out: Spot = [0.3, 0, 0];

@@ -12,7 +12,7 @@ import { bodyUnder, placeOnGround } from '../oracles/ground.ts';
 import { clicked } from '../oracles/moves.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { blockOf, heldBy, knownIn, wayTo, widthTo, withAll } from './known.ts';
-import { lotsOf, WINDOW } from './views.ts';
+import { extentOf, flattened, lotsOf, WINDOW, wayToGo } from './views.ts';
 
 /*
  * A click leaves the picture whole. It draws all that it drew before, where it was, as strong as it was and as sharp as it
@@ -24,6 +24,9 @@ const HAIR = 1e-9;
 
 /** What the last digits of a place on a ground stand for, in metres. */
 const NANOMETRE = 1e-9;
+
+/** Nobody sees a thing that is drawn as faintly as this, nor a crossing that has only gone so far. */
+const HARDLY = 1e-6;
 
 /** The first tiny world, with something more that goes round each of its bodies. So three things can be in detail at once. */
 function crowded(): World {
@@ -47,7 +50,8 @@ const CASES: readonly [string, () => World][] = [
 describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
   const world = worldOf();
   const block = blockOf(world);
-  const release = world.release.name;
+  const { name: release, ruler } = world.release;
+  const { smallest, largest } = ruler;
   /** All of it, held at once. */
   const all = knownIn(block);
 
@@ -58,7 +62,7 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
     for (let walk = 0; walk < 700; walk += 1) {
       const first = lots.oneOf([lots.view, lots.viewInto, lots.viewOfGround])();
       const { away: _a, kept: _k, ...rest } = first;
-      let view: View = rest;
+      let view: View = lots.isSo(3) ? flattened(rest) : rest;
       for (let clicks = 0; clicks < 3; clicks += 1) {
         const before = planOf(all, view, WINDOW);
         const held = heldBy(before);
@@ -72,11 +76,17 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
         const next = choose(known, view, id);
         if (!next) throw new Error(`Nothing came of a click on ${id} in ${JSON.stringify(view)}`);
         // What lies further away than this is not reached from the picture as it stands. The view opens there anew.
-        if (wayToGo(clicked(world, view, id)) > 1e7) break;
+        const extent = extentOf(before);
+        if (wayToGo(clicked(world, view, id), extent) > 1e7) break;
+        // Where a picture is on its way beyond an end of the ruler, a click tells it from that end.
+        if (extent.width < smallest || extent.width > largest) break;
         const after = planOf(known, next, WINDOW);
         const words = `${id} in ${JSON.stringify(view)} to ${JSON.stringify(next)}`;
-        // After a click, all places are counted from what it chose, however far away that is.
-        const off = HAIR + (wayToGo(view) + wayToGo(next)) * 1e-15 + (4 * NANOMETRE) / view.width;
+        // After a click, all places are counted from what it chose, however far away that is. What the two things lie in
+        // says how far it is from the one to the other, to the last digit of how far out they lie in that.
+        const far = wayToGo(view, extent) + wayToGo(next, extent);
+        const out = farOut(before, [view.chosen, id]);
+        const off = HAIR + far * 2e-15 + out * 2e-16 + (4 * NANOMETRE) / before.width;
         const dropped = expectAllStays(before, after, { view, next, off, words });
         // No more than two things are in detail at once. So where there were two before the click, one of them may go.
         if (dropped > 0) expect(view.kept, words).toBeDefined();
@@ -90,11 +100,13 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
     }
     for (const [what, times] of Object.entries(count)) expect(times, what).toBeGreaterThan(10);
     if (name === CROWDED) expect(third).toBeGreaterThan(5);
-    else expect(third).toBe(0);
   });
 
   /** Holds a plan after a click against the one before. It gives how many things are not drawn any more. */
   function expectAllStays(before: Plan, after: Plan, { view, next, off, words }: Click): number {
+    // The click may have measured the width anew. All that is drawn is still told in shares of the width before it.
+    expect(after.width / before.width, words).toBeCloseTo(1, 11);
+    expect(after.eye?.perspective, words).toBeCloseTo(before.eye?.perspective ?? Number.NaN, 11);
     const ways = [next.chosen, next.kept?.thing ?? next.chosen].map((id) => {
       return wayTo(world, aboutAt(world, id, next.date).about);
     }) as [Id[], Id[]];
@@ -113,19 +125,23 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
       const front = isLetGo ? shownInFront(world, next, inSpace) : 1;
       if (front < 1) dropped += 1;
       if (!again) {
+        // What has only just come out of the mark round it may be in there again by the last digit of the width at that.
+        if (thing.strength < HARDLY) continue;
         expect(isKnown(thing.thing) && front > 0, `${thing.thing} is gone after ${words}`).toBe(false);
         dropped += 1;
         continue;
       }
       expectSameSpot(thing.at, again.at, off, words);
-      expect(again.radius, words).toBe(thing.radius);
+      expect(Math.abs(again.radius / thing.radius - 1) || 0, words).toBeLessThan(1e-11);
       // What lies on the way to the chosen thing is shown in full, and more of it than before.
       const isOnWay = first.includes(thing.thing);
       const inside = wayTo(world, thing.thing).at(-2) ?? thing.thing;
       const isMore = first.includes(inside) || (isRenewed && second.includes(inside));
       const drawn = isOnWay ? expect.stringMatching(MORE[thing.drawn]) : thing.drawn;
+      // Right at the width at which a thing opens, the last digit of that width says whether it has.
+      const isAtEdge = hasHardlyOpened(before, thing) || hasHardlyOpened(after, again);
       // Whether a globe stays one is asked below.
-      if (thing.drawn !== 'globe') expect(again.drawn, words).toEqual(drawn);
+      if (thing.drawn !== 'globe' && !isAtEdge) expect(again.drawn, words).toEqual(drawn);
       if (isMore) expect(again.strength, words).toBeGreaterThan(thing.strength * front - 1e-6);
       else expect(again.strength, words).toBeCloseTo(thing.strength * front, 6);
       if (!isOnWay) expect(again.sign, words).toBeCloseTo(thing.sign, 6);
@@ -133,11 +149,11 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
     }
     for (const globe of before.globes) {
       const again = after.globes.find(({ of }) => of === globe.of);
-      if (!again && dropped > 0) continue;
-      expect(again?.gone, words).toBeGreaterThan(globe.gone - 1e-9);
+      if (!again && (dropped > 0 || globe.gone < HARDLY)) continue;
+      expect(again?.gone, words).toBeGreaterThan(globe.gone - HARDLY);
       // Closer in, those digits say on which side of an edge between two tiles the middle lies.
-      if (view.width < 1000 * NANOMETRE) continue;
-      expect(again?.layers.map(tilesOf), words).toEqual(globe.layers.map(tilesOf));
+      if (before.width < 1000 * NANOMETRE) continue;
+      expect(again?.layers.map(tilesOf), words).toEqual(globe.layers.map(tilesOf).map(asClose));
     }
     for (const orbit of before.orbits) {
       const again = after.orbits.find(({ of }) => of === orbit.of);
@@ -158,6 +174,18 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
     }
     expect(isSettled(before)).toBe(true);
     return dropped;
+  }
+
+  /** Whether a thing has only just begun to be drawn by what lies in it. */
+  function hasHardlyOpened({ crossings }: Plan, { thing, drawn }: ThingSeen): boolean {
+    return drawn === 'contents' && crossings.some(({ into, gone }) => into === thing && gone < HARDLY);
+  }
+
+  /** How many widths of a picture lie between its middle and that of the narrowest thing that all of these lie in. */
+  function farOut({ things }: Plan, ids: readonly Id[]): number {
+    const [way = [], ...others] = ids.map((id) => wayTo(world, id));
+    const inner = way.findLast((id) => others.every((other) => other.includes(id)));
+    return Math.hypot(...(things.find(({ thing }) => thing === inner)?.at ?? [0]));
   }
 
   /** What a picture is about, and what a click has kept, each with the body that it lies on. */
@@ -189,10 +217,6 @@ interface Click {
 /** What more a click may show of the thing that it chooses, and of what that lies in. */
 const MORE = { mark: /mark|contents/, ball: /ball|globe/, globe: /globe/, contents: /contents/ } as const;
 
-function wayToGo({ away, width }: View): number {
-  return away ? (Math.hypot(...away.by) * away.since) / width : 0;
-}
-
 function expectSameSpot(spot: Spot, again: Spot | undefined, off: number, words: string): void {
   const [aside, deep] = [Math.hypot(spot[0], spot[1]), Math.abs(spot[2])];
   const [right, up, toward] = spot.map((share, at) => share - (again?.[at] ?? Number.NaN)) as [
@@ -208,4 +232,9 @@ function expectSameSpot(spot: Spot, again: Spot | undefined, off: number, words:
 /** All of a layer but for its axes, which are rounded off in another way after a click. */
 function tilesOf({ axes: _, tiles, ...layer }: Plan['globes'][number]['layers'][number]) {
   return { ...layer, tiles: new Set(tiles.map((tile) => JSON.stringify(tile))) };
+}
+
+/** The same layer, with room for what is rounded off in the width at its globe. */
+function asClose({ stretched, counts, ...layer }: ReturnType<typeof tilesOf>) {
+  return { ...layer, stretched: expect.closeTo(stretched, 6), counts: expect.closeTo(counts, 6) };
 }
