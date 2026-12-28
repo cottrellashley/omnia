@@ -294,3 +294,13 @@ layers:
     look: field
     shapes: [{ outline: [[3.001, 3.001], [3.003, 3.001], [3.003, 3.0025]] }] # says: Nothing in this layer is longer than 0.0020 m. A place on a ground is [east, north] in metres from its middle, and not a longitude and a latitude.
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A building that is sure in a word of its own
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+styles: [{ name: hut, walls: planks, roof: { shape: flat, look: tar } }]
+buildings: [{ style: hut, outline: [[0, 0], [9, 0], [0, 9]], height: 4, sure: quite }] # says: "sure" is "quite". Give one of these: measured, worked out, disputed, untested, example, made up.
+evidence: [{ source: block:good/source, sure: made up }]

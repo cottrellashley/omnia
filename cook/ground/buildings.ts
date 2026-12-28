@@ -76,7 +76,7 @@ function townOn(block: Block, lying: Lying): Town {
   if (known) return known;
   const { ground, compass, radius } = lying;
   const styles = new Map(ground.styles.map((style) => [style.name, style]));
-  const sure = surenessOf(ground.evidence, 'buildings');
+  const usually = surenessOf(ground.evidence, 'buildings');
   const [built, stays]: [Built[], Stay[]] = [[], []];
   for (const building of ground.buildings) {
     const style = styles.get(building.style);
@@ -92,7 +92,7 @@ function townOn(block: Block, lying: Lying): Town {
       life,
       size: sizeOf(solid),
       reach: reachOf(solid),
-      sure,
+      sure: building.sure ?? usually,
       ...(building.whole && { whole: building.whole }),
       own: dressOf(building, style),
     });

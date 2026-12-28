@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import type { Building, Style } from '../../contract/buildings.ts';
-import { type Ground, heightAt } from '../../contract/ground.ts';
+import { type Ground, type GroundShape, heightAt } from '../../contract/ground.ts';
 import { STEPS_A_METRE, stepOfSize } from '../../contract/lives.ts';
 import { compassAt, type Offset, wayTo } from '../../contract/plane.ts';
 import { type Direction, FACES, type Face } from '../../contract/tiles.ts';
@@ -10,8 +10,10 @@ import type { World } from '../../contract/world.ts';
 import { ballUnder, blockOf } from '../../cook/block.ts';
 import { buildingsOn } from '../../cook/ground/buildings.ts';
 import { reliefOf } from '../../cook/ground/heights.ts';
+import { patchesOn } from '../../cook/ground/patches.ts';
 import { sidesOf } from '../../cook/ground/sides.ts';
 import { standingOf } from '../../cook/ground/standing.ts';
+import type { Stands } from '../../cook/lives/standing.ts';
 import { stretchOf } from '../../cook/map/keys.ts';
 import { faultsIn } from '../../cook/prove.ts';
 import { type Crew, gatherCrew } from '../../cook/work/crew.ts';
@@ -227,6 +229,31 @@ test('a building that gets one more storey is two stays, and both know how long 
   // The same place is what gives them the same number by chance.
   expect(higher?.way).toEqual(lower?.way);
   expect(higher?.size).toBeGreaterThan(lower?.size as number);
+});
+
+test('a building and a shape may say how sure they are, and all others go by the evidence of their ground', () => {
+  const world = tinyWorld('one');
+  const parts = world.parts.map((part) => {
+    if (part.kind !== 'ground') return part;
+    const [one] = part.buildings as [Building];
+    const layers = part.layers.map((layer) => {
+      const [first, ...others] = layer.shapes as [GroundShape];
+      return {
+        ...layer,
+        shown: 'always' as const,
+        shapes: [{ ...first, sure: 'measured' as const }, ...others],
+      };
+    });
+    return { ...part, layers, buildings: [one, { ...one, sure: 'example' as const }] };
+  });
+  const block = blockOf({ ...world, parts });
+  const [ground] = block.things.flatMap((id) => block.ground(id) ?? []);
+  const ball = ballUnder(block, (ground as Ground).of)?.of as string;
+  const sureOf = (stands: Stands) =>
+    stands(block, ball).flatMap(({ value }) => value.standing.map(({ sure }) => sure));
+  expect(sureOf(buildingsOn)).toEqual(['made up', 'example']);
+  const cover = Object.groupBy(sureOf(patchesOn), (sure) => sure);
+  expect(Object.keys(cover).sort()).toEqual(['made up', 'measured']);
 });
 
 function sameDate(one: ExactDate, other: ExactDate): boolean {

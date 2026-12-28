@@ -70,6 +70,8 @@ The two tiny worlds in `tests/worlds` are made of recipes, and show each sort of
 
 Recipes that several worlds share lie in a folder of their own. A world names such a folder in the recipe of its release, by the way to it from the top of the repository: `with: [content/matter]`. Everything that reads the recipes of the world then reads those beside them, as if they lay in its own folder. So no two of them may describe the same thing or the same material.
 
+The `evidence` of a ground says how sure all of its buildings and all of its cover are. One building, or one shape of a layer, may differ from that: give it a `sure` of its own, as in `sure: example` for a house that a rule has put there. See [D-0180](docs/decisions/0180-how-sure-one-building-is.md).
+
 ## A real place out of open map data
 
 `tools/gather` turns the open map data of a place into recipes: how high its ground lies, what covers it, and its buildings. It is written in Python and names no place. The top of `tools/gather/gather.py` says how to run it, and what the folder with the raw files has to hold. `python tools/gather/test_gather.py` tests it. The one command does not, because it would need more to be set up.

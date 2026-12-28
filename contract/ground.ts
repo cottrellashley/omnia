@@ -1,6 +1,7 @@
 import { type OfAnyKind, ofAnyKind, substance } from './any-part.ts';
 import { type Building, building, type Style, styles, withStyles } from './buildings.ts';
 import { withCommas } from './checked.ts';
+import { type Sureness, sureness } from './evidence.ts';
 import { holdsNothing, lengthOf } from './footprints.ts';
 import { metres } from './places.ts';
 import { type Offset, offset } from './plane.ts';
@@ -79,6 +80,8 @@ interface Lasting {
    * water ends. What is there at one date is all in one state.
    */
   readonly state?: string;
+  /** How sure it is, where that differs from what the evidence of the ground says of its layers. */
+  readonly sure?: Sureness;
 }
 
 export interface Patch extends Lasting {
@@ -106,6 +109,7 @@ export function ground(terms: Terms): Reader<Ground> {
     bends: optional(oneOf('smoothly', 'sharply'), 'sharply'),
     life: optional(life(terms)),
     state: optional(name),
+    sure: optional(sureness),
   };
   const layer = record<GroundLayer>({
     name: andThen(name, (name, given) => {

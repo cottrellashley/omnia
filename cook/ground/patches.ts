@@ -66,12 +66,12 @@ function piecesOf(lying: Lying): readonly Stay[] {
   const known = PIECES.get(lying);
   if (known) return known;
   const { ground } = lying;
-  const sure = surenessOf(ground.evidence, 'layers');
+  const usually = surenessOf(ground.evidence, 'layers');
   const pieces = ground.layers.flatMap(({ look, shown, shapes }, order) => {
     if (shown !== 'always') return [];
     const own = Uint8Array.of(numberOfGround(look), order, 0, 0, 0);
     return shapes.flatMap((shape) => {
-      const { life = lying.life } = shape;
+      const { life = lying.life, sure = usually } = shape;
       return piecesIn(shape, ground.detail).flatMap((piece) => {
         const laid = laidOn(lying, piece);
         return laid ? [{ ...laid, life, sure, own }] : [];
