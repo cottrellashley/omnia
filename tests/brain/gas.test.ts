@@ -49,8 +49,8 @@ test('webs of several sizes hand over to each other, and all together are never 
     }
     before = glows;
   }
-  // Nobody sees any of it from as close by as this.
-  expect(before?.size).toBe(0);
+  // Nobody sees any of it from as close by as this. It is named all the same, so that the chip has its threads in time.
+  expect([...(before?.values() ?? [])]).toEqual([0, 0, 0]);
 });
 
 test('one gas hands over to the next as time goes, and is no brighter than one at any date', () => {

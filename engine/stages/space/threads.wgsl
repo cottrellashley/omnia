@@ -5,6 +5,8 @@
 @group(0) @binding(0) var threads: texture_storage_3d<rgba8snorm, write>;
 // How near a knot is, how near a sheet is, and how much has come together in the thread.
 @group(0) @binding(1) var knots: texture_storage_3d<rgba8snorm, write>;
+// The cubes are worked out in pieces, a few at a time. Here the one begins whose turn it is.
+@group(0) @binding(2) var<uniform> piece: vec3u;
 
 // Beyond this a thread does not count, in empty places. The way to one further off may lead to another at the next pixel.
 const IN_THREAD = 0.16;
@@ -17,7 +19,8 @@ const TRIED = 6;
 var<private> near: array<Empty, TRIED>;
 
 @compute @workgroup_size(4, 4, 4)
-fn fill(@builtin(global_invocation_id) at: vec3u) {
+fn fill(@builtin(global_invocation_id) here: vec3u) {
+  let at = piece + here;
   look_round((vec3f(at) + 0.5) / vec3f(textureDimensions(threads)) * f32(AGAIN));
   // The shortest way to where three empty places are equally far, to where four are, and to where two are.
   var thread = vec4f(1, 1, 1, 0);
