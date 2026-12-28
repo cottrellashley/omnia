@@ -113,7 +113,24 @@ if (streets) {
 const cloudRecord = join(imagery, 'clouds.json');
 const clouds = existsSync(cloudRecord) ? JSON.parse(readFileSync(cloudRecord, 'utf8')) : undefined;
 if (clouds) copyFileSync(join(imagery, 'clouds.jpg'), join(out, 'images', 'clouds.jpg'));
+const coasts = join(imagery, 'land.json');
+const land = existsSync(coasts) ? JSON.parse(readFileSync(coasts, 'utf8')) : undefined;
+if (land) {
+  if (!Number.isFinite(land.span) || land.span <= 0 || !land.credit)
+    throw new Error('Give the local coast span and the sources of both masks.');
+  for (const file of ['land.png', 'harbour.png'])
+    copyFileSync(join(imagery, file), join(out, 'images', file));
+}
+const avenuesFile = join(imagery, 'avenues.json');
+const avenues = existsSync(avenuesFile) ? JSON.parse(readFileSync(avenuesFile, 'utf8')) : undefined;
+if (avenues) {
+  if (!Number.isFinite(avenues.span) || avenues.span <= 0 || !avenues.credit)
+    throw new Error('Give the regional street span and its source.');
+  copyFileSync(join(imagery, 'avenues.png'), join(out, 'images', 'avenues.png'));
+}
 const route = {
+  avenues,
+  land,
   clouds,
   streets,
   planet,

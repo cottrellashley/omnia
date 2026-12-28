@@ -1,3 +1,4 @@
+import type { Cloud } from '../contract/clouds.ts';
 import type { Origin } from '../contract/descent.ts';
 import { hasGround, largestGround } from '../contract/fit/ground.ts';
 import type { Ground } from '../contract/ground.ts';
@@ -7,6 +8,7 @@ import type { Body, Lines, MapKey, MapLayer, MapOnGlobe, Track } from '../contra
 import { type Carrier, NO_PLATE } from '../contract/places.ts';
 import type { Release } from '../contract/release.ts';
 import type { Outline } from '../contract/shapes.ts';
+import type { Swarm } from '../contract/swarms.ts';
 import type { Thing } from '../contract/things.ts';
 import type { World } from '../contract/world.ts';
 import { type CoverMap, mapOfGround } from './ground/cover.ts';
@@ -23,6 +25,8 @@ export interface Block {
   children(of: Id): readonly Id[];
   /** The ball that a thing is. What is no body has none. */
   ball(of: Id): Body | undefined;
+  /** The swarms and the clouds that lie round the middle of a thing, in the order of their names. */
+  matter(of: Id): readonly (Swarm | Cloud)[];
   /** The maps on the ground of a thing, in the order of their names. What covers a piece of ground is one as well. */
   maps(of: Id): readonly MapInBlock[];
   /** The piece of ground that lies round a thing, as it is seen from close by. */
@@ -63,6 +67,10 @@ export function blockOf({ release, things, happenings, parts, descents }: World)
     .toSorted((a, b) => inOrder(a.name, b.name))
     .map((map): MapInBlock => ({ ...map, layers: map.layers.map(withCarriers) }));
   const mapsOf = Map.groupBy(maps, ({ of }) => of);
+  const matter = parts
+    .filter((part) => part.kind === 'swarm' || part.kind === 'cloud')
+    .toSorted((a, b) => inOrder(a.name, b.name));
+  const matterOf = Map.groupBy(matter, ({ of }) => of);
   const covers = new Map<Id, readonly MapInBlock[]>();
   const from = new Map(descents.map(({ of, from }) => [of, from]));
   const orbits = new Map(
@@ -87,6 +95,7 @@ export function blockOf({ release, things, happenings, parts, descents }: World)
     },
     children: (of) => (children.get(of) ?? []).map(({ id }) => id),
     ball: (of) => balls.get(of),
+    matter: (of) => matterOf.get(of) ?? [],
     maps(of) {
       const [ground, known] = [grounds.get(of), covers.get(of)];
       if (!ground || known) return known ?? mapsOf.get(of) ?? [];

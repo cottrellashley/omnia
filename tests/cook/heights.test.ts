@@ -13,13 +13,7 @@ import type { Pair } from '../../contract/places.ts';
 import { compassAt, type Offset, wayTo } from '../../contract/plane.ts';
 import { directionIn, pixelAt } from '../../contract/tiles.ts';
 import { blockOf } from '../../cook/block.ts';
-import {
-  drawHeights,
-  drawnHeights,
-  levelsOfHeights,
-  rangeOf,
-  reliefOf,
-} from '../../cook/ground/heights.ts';
+import { drawHeights, drawnHeights, levelsOfHeights, rangeOf, reliefOf } from '../../cook/ground/heights.ts';
 import { wordOf } from '../../cook/map/entries.ts';
 import { type Shelf, shelfInMemory } from '../../cook/shelf.ts';
 import { gatherCrew } from '../../cook/work/crew.ts';

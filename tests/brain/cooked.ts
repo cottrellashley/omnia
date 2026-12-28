@@ -1,8 +1,8 @@
 import type { ThingEntry, TileEntry } from '../../contract/directory.ts';
+import { HEIGHTS } from '../../contract/heights.ts';
 import type { LivesEntry } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Child, Outside } from '../../contract/outside.ts';
-import { HEIGHTS } from '../../contract/heights.ts';
 import type { HeightsHeader, PageLink, PageName } from '../../contract/pages.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import { tilePagesOf } from '../../cook/directory/tiles.ts';

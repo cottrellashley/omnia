@@ -53,7 +53,8 @@ function highestIn(faces: Uint8Array<ArrayBuffer>, table: Uint8Array<ArrayBuffer
   let highest = 0;
   for (let face = 0; face < corners.length; face += BYTES_A_FACE / 2) {
     const ground = (stays.getUint32((rows[face + 12] as number) * STAY_BYTES + 24, true) % 2 ** 24) / 512;
-    for (const up of [2, 5, 8, 11]) highest = Math.max(highest, ground + (corners[face + up] as number) * STEP);
+    for (const up of [2, 5, 8, 11])
+      highest = Math.max(highest, ground + (corners[face + up] as number) * STEP);
   }
   return highest;
 }

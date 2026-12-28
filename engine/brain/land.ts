@@ -215,11 +215,22 @@ function landSeen(known: Known, asked: Asked, held: Set<string>): readonly LandS
   const tiles = asked.tiles.flatMap((one) => tileSeen(known, asked, one, held) ?? []);
   if (tiles.length === 0) return [];
   return [
-    { of: on.outside.id, on: on.ball.outside.id, axes: sight.axes, under: Math.max(0, -lowest) * metre, tiles },
+    {
+      of: on.outside.id,
+      on: on.ball.outside.id,
+      axes: sight.axes,
+      under: Math.max(0, -lowest) * metre,
+      tiles,
+    },
   ];
 }
 
-function tileSeen(known: Known, asked: Asked, { tile, own }: TileAsked, held: Set<string>): LandTile | undefined {
+function tileSeen(
+  known: Known,
+  asked: Asked,
+  { tile, own }: TileAsked,
+  held: Set<string>,
+): LandTile | undefined {
   const { sight, metre } = asked;
   const raised = heldUnder(known, asked, own);
   if (!raised) {

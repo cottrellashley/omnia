@@ -5,6 +5,7 @@ import type { PictureTimes } from '../../../engine/gpu/timers.ts';
 import { cookedForm } from '../../../engine/load/fetcher/cooked.ts';
 import type { Grid, Plan, Shown } from '../../../engine/plan/plan.ts';
 import { NATURAL, type Style } from '../../../engine/shared/finish.ts';
+import { shownAs } from '../../../engine/shared/picture.ts';
 import type { CoverOnPage } from '../../../engine/stages/ground/cover.ts';
 import type { FacesOfPage } from '../../../engine/stages/ground/faces.ts';
 
@@ -44,7 +45,12 @@ globalThis.drawing = {
       chip.device.addEventListener('uncapturederror', ({ error }) => console.error(error.message));
       const context = canvas.getContext('webgpu') as GPUCanvasContext;
       const format = navigator.gpu.getPreferredCanvasFormat();
-      context.configure({ device: chip.device, format, alphaMode: 'opaque' });
+      context.configure({
+        device: chip.device,
+        format,
+        viewFormats: [shownAs(format)],
+        alphaMode: 'opaque',
+      });
       const drawing = await buildDrawing(chip, {
         slots: { tiles: 1024, looks: 4096, heights: 128, stays: 192 },
         format,

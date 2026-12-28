@@ -1,5 +1,5 @@
-import roofsCode from './roofs.wgsl?raw';
 import { ROOFINGS } from './roofs.ts';
+import roofsCode from './roofs.wgsl?raw';
 import { WALLS } from './walls.ts';
 import wallsCode from './walls.wgsl?raw';
 import streetCode from './walls-street.wgsl?raw';

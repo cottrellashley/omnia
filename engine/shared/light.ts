@@ -1,5 +1,6 @@
 import type { Id } from '../../contract/names.ts';
 import { airRound } from '../../kit/looks/looks.ts';
+import { colourOfWarmth } from '../../kit/looks/warmth.ts';
 import { DRAWN, EYE, FILLED, SHADE } from '../../kit/shaders/pieces.ts';
 import type { Chip } from '../gpu/chip.ts';
 import type { DrawPass } from '../gpu/passes.ts';
@@ -10,7 +11,6 @@ import airCode from './air.wgsl?raw';
 import lightCode from './light.wgsl?raw';
 import { LIGHT_FORMAT, type SharedPicture } from './picture.ts';
 import type { ShadePass } from './shade.ts';
-import { colourOfWarmth } from './warmth.ts';
 
 /* The pass that works out light from the picture that the stages have filled. */
 

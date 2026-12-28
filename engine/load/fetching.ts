@@ -36,6 +36,9 @@ export interface Errand {
  */
 export type Failure = 'no answer' | 'not there' | 'wrong' | 'not kept';
 
+/** What has become of the line over which the pages come, and why nothing comes over a dead one. */
+export type Line = { readonly line: 'sound' } | { readonly line: 'dead'; readonly why: string };
+
 /** What is told of an errand: that the page is here, and then that it is unpacked. Or that it failed, at any time. */
 export type Told<Unpacked> =
   | {

@@ -201,8 +201,14 @@ function boxOf(line: readonly Offset[]): Box {
 function mostRise({ apart, rows }: Heights, { west, east, south, north }: Box, height: number): number {
   const last = rows.length - 1;
   const inside = (at: number) => Math.min(last, Math.max(0, at));
-  const [left, right] = [inside(Math.floor(last / 2 + west / apart) - 1), inside(Math.floor(last / 2 + east / apart) + 2)];
-  const [top, bottom] = [inside(Math.floor(last / 2 - north / apart) - 1), inside(Math.floor(last / 2 - south / apart) + 2)];
+  const [left, right] = [
+    inside(Math.floor(last / 2 + west / apart) - 1),
+    inside(Math.floor(last / 2 + east / apart) + 2),
+  ];
+  const [top, bottom] = [
+    inside(Math.floor(last / 2 - north / apart) - 1),
+    inside(Math.floor(last / 2 - south / apart) + 2),
+  ];
   let [least, most] = [height, height];
   for (let row = top; row <= bottom; row += 1) {
     const held = rows[row] as readonly number[];

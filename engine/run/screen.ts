@@ -3,7 +3,7 @@ import type { Size } from '../act/threads.ts';
 import { buildDrawing, type Held, type Pools } from '../draw/draw.ts';
 import type { AboutChip, Chip } from '../gpu/chip.ts';
 import type { Plan } from '../plan/plan.ts';
-import { BYTES_A_PIXEL } from '../shared/picture.ts';
+import { BYTES_A_PIXEL, shownAs } from '../shared/picture.ts';
 import { PLACES } from './held.ts';
 
 /** The canvas of the page with a chip behind it, and all that draws there. A lost chip takes it along. */
@@ -27,7 +27,7 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
   if (!context)
     throw new Error('This browser offers WebGPU, and cannot show in a page what is drawn with it.');
   const format = navigator.gpu.getPreferredCanvasFormat();
-  context.configure({ device: chip.device, format, alphaMode: 'opaque' });
+  context.configure({ device: chip.device, format, viewFormats: [shownAs(format)], alphaMode: 'opaque' });
   const drawnAt = (size: Size) => within(mostPixels(chip.about), size);
   const first = drawnAt({ across: canvas.width, down: canvas.height });
   const { pools, draw } = await buildDrawing(chip, {

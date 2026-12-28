@@ -113,7 +113,8 @@ export function viewOfLamp(
   for (const a of [alongRight.from, alongRight.from + alongRight.size]) {
     for (const b of [alongUp.from, alongUp.from + alongUp.size]) {
       const spot = plus(still, plus(scaled(right, a), scaled(up, b)));
-      for (const height of [low - falls, high]) deeps.push((height - dot(spot, out)) / rise + dot(spot, toward));
+      for (const height of [low - falls, high])
+        deeps.push((height - dot(spot, out)) / rise + dot(spot, toward));
     }
   }
   const [back, front] = [Math.min(...deeps), Math.max(...deeps)];
@@ -186,7 +187,11 @@ export interface ShadePass {
 
 /** Makes the pass that draws whatever throws a shadow, as the lamp sees it. */
 export function buildShade(chip: Chip, casts: readonly Casts[], first: Sight['pixels']): ShadePass {
-  const numbers = makeBufferPool(chip, 'shade', { slots: 1, bytes: SHADE_BYTES, usage: GPUBufferUsage.UNIFORM });
+  const numbers = makeBufferPool(chip, 'shade', {
+    slots: 1,
+    bytes: SHADE_BYTES,
+    usage: GPUBufferUsage.UNIFORM,
+  });
   const make = (side: number) => {
     return makeInnerPicture(chip, 'the lamp', { width: side, height: side, format: SHADE_FORMAT });
   };
