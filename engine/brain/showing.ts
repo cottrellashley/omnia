@@ -5,7 +5,7 @@ import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
 import { type Fixed, fixedAlong, groundAxes } from './fixed.ts';
 import { carriedBy, carry } from './over.ts';
-import { lookingAmongStars, plateOfPair, type Stand, standOf } from './stand.ts';
+import { lookingAmongStars, measuredAt, plateOfPair, type Stand, standOf } from './stand.ts';
 import { type Way, wayTo } from './tree.ts';
 import {
   type Axes,
@@ -37,7 +37,10 @@ export interface Sides {
 }
 
 /** A shift by less than this counts for nothing, in widths of the picture. It is a millionth of a pixel. */
-const HAIR = 1e-9;
+export const HAIR = 1e-9;
+
+/** Two pictures are as wide and as deep where the one differs by less than this share. That is what is rounded off. */
+const AS_WIDE = 1e-12;
 
 /**
  * Whether a picture that is turned by so many degrees shows anything shifted. Places are counted from the middle that the
@@ -48,8 +51,8 @@ function isTurn(degrees: number, by: Vector): boolean {
 }
 
 /**
- * From so many widths away, no digits are left to say where the middle of a picture lies. So something that far off is
- * not reached from the picture as it stands. The view opens at the thing instead.
+ * From so many widths of a picture away, no digits are left to say where its middle lies. So something that far off is not
+ * reached from the picture as it stands. The view opens at the thing instead.
  */
 const FURTHEST = 1e9;
 
@@ -114,31 +117,53 @@ export function released({ pin: { rides: _, ...pin }, ...view }: View): View {
 
 /**
  * A view that shows a picture as it stands, whatever it is on its way to. Its pairs of angles are set already. All of what
- * is left over counts at the width of the view, or at another one that is given.
+ * is left over counts at the width of the view, or on from what an earlier click left over.
  */
-export function withLeft(known: Known, { away: _, ...view }: View, picture: Stand, since = view.width): View {
-  const away = leftIn(known, view, picture, since);
+export function withLeft(known: Known, { away: _, ...view }: View, picture: Stand, on?: Away): View {
+  const away = leftIn(known, view, picture, on);
   return away ? { ...view, away } : view;
 }
 
 /**
- * How a picture differs from the one that a view is on its way to, where it does. The view has its sides already. Where
- * all of that counts at another width, only a share of it does here. So it is divided by that share.
+ * How a picture differs from the one that a view is on its way to, where it does. The view has its sides already.
+ *
+ * All of that counts at the width of the view. A drag can have it count on from an earlier click. Then only a share of it
+ * counts here, so it is divided by that share.
  */
-function leftIn(known: Known, view: View, picture: Stand, since: number): Away | undefined {
+function leftIn(known: Known, view: View, picture: Stand, on?: Away): Away | undefined {
   const { away: _, ...bare } = view;
   const { width } = view;
   // The picture that the view gives while nothing is left but the way over the ground, and the one that it goes to.
-  const onItsWay: Away = { since, by: NO_WAY, turned: 0 };
+  const onItsWay: Away = { ...(on ?? { since: width }), by: NO_WAY, turned: 0 };
   const [aim, last] = [standOf(known, { ...bare, away: onItsWay }), standOf(known, bare)];
   if (!aim || !last) return undefined;
-  const by = times(1 / width, betweenMiddles(picture, aim));
-  if (lengthOf(by) > FURTHEST) return undefined;
+  const by = times(1 / width, betweenMiddles(measuredAt(picture, aim.width), aim));
+  // The view may have become much wider than the picture is. What the picture shows is told in its own widths.
+  const wider = width / picture.width;
+  const deeper = picture.perspective > 0 ? Math.abs(aim.width / picture.width - 1) / picture.perspective : 0;
+  if (lengthOf(by) * wider + deeper > FURTHEST) return undefined;
   const degrees = rightOfTop(aim.eye, picture.eye[1]) ?? 0;
-  const turned = isTurn(degrees, by) ? degrees : 0;
   const { turn, length } = leftOver(onItsWay, width);
-  const away = { since, by: times(width / (length * since), withoutHairs(by)), turned: turned / turn };
-  return isLeft(away) || hasWayToGo(aim, last, width) ? away : undefined;
+  const away: Away = {
+    ...(on ?? { since: width, ...depthLeft(known, picture, aim) }),
+    by: times(width / (length * onItsWay.since), withoutHairs(by, HAIR / wider)),
+    turned: isTurn(degrees, times(wider, by)) ? degrees / turn : 0,
+  };
+  return isLeft(away) || hasWayToGo(aim, last, picture.width) ? away : undefined;
+}
+
+/**
+ * How deep a picture is, and at how wide a place it is told, where a view does not give that of its own. On its way a
+ * picture can be told a little beyond the ends of the ruler. A view names no width that is not on it.
+ */
+function depthLeft({ release }: Known, picture: Stand, aim: Stand): Pick<Away, 'perspective' | 'before'> {
+  const { smallest, largest } = release.ruler;
+  const { perspective } = picture;
+  const before = Math.min(largest, Math.max(smallest, picture.width));
+  return {
+    ...(Math.abs(perspective - aim.perspective) > AS_WIDE && { perspective }),
+    ...(Math.abs(before / aim.width - 1) > AS_WIDE && { before }),
+  };
 }
 
 /**
@@ -149,7 +174,7 @@ function leftIn(known: Known, view: View, picture: Stand, since: number): Away |
 export function goingOn(known: Known, { away, width }: View, next: View, picture: Stand, side: Pair): View {
   const { turn, length } = leftOver(away, width);
   const from = turn > DRAG_ANEW ? settingOff(known, next, side, length) : undefined;
-  const after = from && away && withLeft(known, from, picture, away.since);
+  const after = from && away && withLeft(known, from, picture, away);
   return after && Math.abs(after.away?.turned ?? 0) <= 180 ? after : withLeft(known, next, picture);
 }
 
@@ -169,12 +194,15 @@ function settingOff(known: Known, view: View, side: Pair, left: number): View | 
   const here = carry(side, carried, 'back');
   const [across, high] = [shorterWay(here[0] - to[0]) / left, (here[1] - to[1]) / left];
   if (Math.abs(across) >= 180 || Math.abs(to[1] + high) > 90) return undefined;
-  const from = carry([asLongitude(to[0] + across), to[1] + high], carried);
-  return withGroundPair(view, pairNaming(view, wayTo(known, view.chosen) ?? [], body, from));
+  const from: Pair = [asLongitude(to[0] + across), to[1] + high];
+  const chosenWay = wayTo(known, view.chosen) ?? [];
+  // A place right at a pole loses its longitude when a plate carries it there and back. So only another plate does.
+  const isOnSame = plateOfPair(view, chosenWay, body) === of.plate;
+  return withGroundPair(view, isOnSame ? from : pairNaming(view, chosenWay, body, carry(from, carried)));
 }
 
-function withoutHairs([right, up, nearer]: Vector): Vector {
-  const counts = (share: number) => (Math.abs(share) > HAIR ? share : 0);
+function withoutHairs([right, up, nearer]: Vector, hair: number): Vector {
+  const counts = (share: number) => (Math.abs(share) > hair ? share : 0);
   return [counts(right), counts(up), counts(nearer)];
 }
 
@@ -219,9 +247,10 @@ export function isSamePair(pair: Pair, other: Pair): boolean {
   return isSameWay(toEye, otherToEye) && isSameWay(up, otherUp);
 }
 
-/** Whether what is left over moves or turns a picture at all. */
-export function isLeft({ by, turned }: Away): boolean {
-  return by.some((share) => Math.abs(share) > HAIR) || isTurn(turned, by);
+/** Whether what is left over moves a picture at all, turns it, or gives it another depth. */
+export function isLeft({ by, turned, perspective, before }: Away): boolean {
+  const isAsDeep = perspective === undefined && before === undefined;
+  return !isAsDeep || by.some((share) => Math.abs(share) > HAIR) || isTurn(turned, by);
 }
 
 /**

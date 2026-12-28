@@ -171,7 +171,11 @@ describe('what lies in space', () => {
       'not made yet from 0.000045 m to 0.0004444 m wide',
       'picture from 0.0004444 m to 0.9 m wide',
     ]);
-    expect(said[after]?.slice(0, 3)).toEqual(INTO_ROCK.slice(0, 3));
+    // The picture is not about the ball, so the eye does not keep out of it, and its edge comes in from further away.
+    expect(said[after]?.slice(0, 3)).toEqual([
+      ...INTO_ROCK.slice(0, 2),
+      'not made yet from 0.45 m to 12.84 km wide',
+    ]);
   });
 
   test('shows no sample where a recipe says that nothing is there', () => {

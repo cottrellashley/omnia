@@ -3,11 +3,12 @@ import { addSpan, compareDates, type ExactDate, isDuring, spanOf } from '../../c
 import { type Pace, STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import { type StaysRead, staysRead } from '../../engine/brain/lives.ts';
+import { inFull } from '../../engine/brain/widths.ts';
 import type { StaysSeen } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Told } from '../cook/stays.ts';
 import { type InTown, RADIUS, type Spot, TOWN_RELEASE, townsfolk } from '../cook/town.ts';
-import { ballFrom, type Look, type TownOnBall, townOnBall } from './town.ts';
+import { ballFrom, type Look, type TownOnBall, townOnBall, wideAtBall } from './town.ts';
 import { chances, WINDOW } from './views.ts';
 
 /** How large something has to be to come out, in widths. */
@@ -51,8 +52,11 @@ describe.each(GROUNDS)('%s', { timeout: 60_000 }, (_, laid) => {
     );
     const date = compareDates(at, TOWN_RELEASE.present) > 0 ? TOWN_RELEASE.present : at;
     const days = Math.floor(10 ** lots.between(0, 5));
+    // A picture with depth looks straight down, and takes in far more of the ground than any hill is high.
+    const perspective = width > 1_000 && lots.isSo() ? lots.between(0, inFull()) : 0;
+    const tilt = perspective > 0 || lots.isSo(4) ? 0 : 45;
     return {
-      look: { spot, height, width, heading: lots.between(0, 360), tilt: lots.isSo(4) ? 0 : 45 },
+      look: { spot, height, width, heading: lots.between(0, 360), tilt, perspective },
       view: { width, date, pace: lots.isSo(3) ? { days, nanoseconds: 0 } : STILL },
     };
   }
@@ -69,10 +73,9 @@ describe.each(GROUNDS)('%s', { timeout: 60_000 }, (_, laid) => {
       // Whoever lies in several pages is shown by one of them.
       expect(all.length, words).toBe(numbers.size);
       const shortest = 0.5 * view.pace.days * DAY;
+      const least = COMES_OUT * view.width * wideAtBall(look);
       const expected = town.filter((one) => {
-        return (
-          isThere(one, view.date) && stepped(one.size) >= COMES_OUT * view.width && lastsIn(one) >= shortest
-        );
+        return isThere(one, view.date) && stepped(one.size) >= least && lastsIn(one) >= shortest;
       });
       const those = new Set(expected.map(({ number }) => number));
       expect(
@@ -124,14 +127,17 @@ function stepped(size: number): number {
 }
 
 /** Those of whom a picture shows the foot, the top, or a side. */
-function inPicture(all: readonly InTown[], { spot, height, width, heading, tilt }: Look): InTown[] {
+function inPicture(all: readonly InTown[], look: Look): InTown[] {
+  const { spot, height, width, heading, tilt, perspective } = look;
   const [sine, cosine] = [Math.sin((heading * Math.PI) / 180), Math.cos((heading * Math.PI) / 180)];
   const [lean, over] = [Math.sin((tilt * Math.PI) / 180), Math.cos((tilt * Math.PI) / 180)];
   /** Whether a place is in the picture: so many metres to the east and the north of its middle, and over it. */
   const isSeen = ([east, north]: Spot, high: number) => {
     const aside = east * cosine - north * sine;
     const ahead = east * sine + north * cosine;
-    return Math.abs(aside) <= ASIDE * width && Math.abs(ahead * over + high * lean) <= ABOVE * width;
+    // What is nearer to the eye than the middle of the picture lies where that is less wide.
+    const wide = width - perspective * (high * over - ahead * lean);
+    return Math.abs(aside) <= ASIDE * wide && Math.abs(ahead * over + high * lean) <= ABOVE * wide;
   };
   return all.filter((one) => {
     const [east, north] = [one.spot[0] - spot[0], one.spot[1] - spot[1]];

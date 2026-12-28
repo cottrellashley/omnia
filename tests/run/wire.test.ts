@@ -1,15 +1,20 @@
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import type { View } from '../../contract/view.ts';
+import type { Action } from '../../engine/act/actions.ts';
+import { turnBy } from '../../engine/brain/hand.ts';
+import { choose, zoomTo } from '../../engine/brain/moves.ts';
 import { planOf } from '../../engine/brain/plan.ts';
+import { goTo } from '../../engine/brain/time.ts';
 import { keyOf } from '../../engine/load/fetching.ts';
 import type { Known } from '../../engine/plan/known.ts';
 import { JUMP, pixelsApart } from '../brain/apart.ts';
 import { knownFrom } from '../brain/cooked.ts';
-import { type Lots, lotsOf, WINDOW } from '../brain/views.ts';
+import { type Lots, lotsOf, WINDOW, wayToGo } from '../brain/views.ts';
 import { type Cooked, coarser, cooked } from '../cook/cooked.ts';
 import { aboutAt } from '../oracles/about.ts';
 import { draggedBy, type Hand } from '../oracles/hand.ts';
 import { clicked, dated, zoomed } from '../oracles/moves.ts';
+import { pictureOf } from '../oracles/picture.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { Host, pagesOn } from './host.ts';
 import { Visitor } from './visitor.ts';
@@ -107,41 +112,67 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       expectWhole(visitor);
       expect(view.pin.rides, words).toBe(exact.pin.rides);
       // What lies further off than a thousand million widths is not reached from the picture as it stands.
-      if (Math.hypot(...(exact.away?.by ?? [])) > 1e9) continue;
+      if (wayToGo(exact, pictureOf(world, before)) > 0.99e9) continue;
       expect(pixelsApart(world, view, exact), words).toBeLessThan(JUMP);
       held += 1;
     }
     expect(held).toBeGreaterThan(120);
   });
 
-  test('nothing but a date changes the date, and nothing but a zoom the width, over 10,000 actions', () => {
-    const lots = lotsOf(world, 1105n);
+  /** What an action makes of a view where all pages are here. Only a date changes the date, and few things the width. */
+  function after(view: View, action: Action): View {
     const { smallest, largest } = world.release.ruler;
-    const visitor = new Visitor(new Host(pages), release);
+    if ('date' in action) {
+      const next = goTo(known, view, action.date)?.view as View;
+      expect(next).toMatchObject({ width: view.width, date: action.date });
+      return next;
+    }
+    let next: View | undefined;
+    if ('zoom' in action) next = zoomTo(known, view, view.width * action.zoom);
+    else if ('turn' in action) next = turnBy(known, view, WINDOW, action.turn);
+    else if ('choose' in action) next = choose(known, view, action.choose);
+    if (!next) throw new Error(`Nothing came of ${JSON.stringify(action)}.`);
+    expect(next.date).toEqual(view.date);
+    // The width is measured at what is chosen. A turn can let go of that, and so choose the body that it lies on.
+    if ('zoom' in action) {
+      expect(next.width).toBe(Math.min(largest, Math.max(smallest, view.width * action.zoom)));
+    } else if (next.chosen === view.chosen) expect(next.width).toBe(view.width);
+    return next;
+  }
+
+  test('nothing but a date changes the date, and nothing but a zoom or another choice the width, over 10,000 actions', () => {
+    const lots = lotsOf(world, 1105n);
+    const actions = new Map<number, Action>();
+    /** What each picture shows, and what the actions make of the one before it where all pages are here. */
+    let pictures: { readonly now: View; readonly exact: View }[] = [];
+    let last = firstView;
+    const visitor = new Visitor(new Host(pages), release, {
+      sees({ done, view: now }) {
+        const exact = done.reduce((view, number) => after(view, actions.get(number) as Action), last);
+        pictures.push({ now, exact });
+        last = now;
+      },
+    });
     visitor.untilSettled();
-    // Everything that was asked for, with the number of its action. What was done last of it is what the view holds.
-    const widths = [{ number: 0, width: visitor.view.width }];
-    const dates = [{ number: 0, date: visitor.view.date }];
-    const isDone = ({ number }: { number: number }) => !visitor.isWaiting(number);
     let atOnce = 0;
     for (let at = 0; at < 1_000; at += 1) {
       for (let more = 0; more < 10; more += 1) {
         const kind = lots.whole(0, 4);
-        if (kind === 0) {
-          // It stays on the ruler, where a zoom would stop.
-          const before = widths.at(-1)?.width ?? 1;
-          const zoom = (smallest * (largest / smallest) ** lots.share()) / before;
-          widths.push({ number: visitor.act({ zoom }), width: before * zoom });
-        } else if (kind === 1) {
-          const date = lots.date(lots.thing());
-          dates.push({ number: visitor.act({ date }), date });
-        } else if (kind === 2) visitor.act({ turn: [lots.between(-0.5, 0.5), lots.between(-0.5, 0.5)] });
-        else visitor.act({ choose: lots.thing() });
+        let action: Action = { choose: lots.thing() };
+        if (kind === 0) action = { zoom: 2 ** lots.between(-20, 20) };
+        else if (kind === 1) action = { date: lots.date(lots.thing()) };
+        else if (kind === 2) action = { turn: [lots.between(-0.5, 0.5), lots.between(-0.5, 0.5)] };
+        actions.set(actions.size + 1, action);
+        visitor.act(action);
       }
       visitor.goOn(17);
-      const [{ width } = {}, { date } = {}] = [widths.findLast(isDone), dates.findLast(isDone)];
-      expect(visitor.view).toMatchObject({ width, date });
-      if (width === widths.at(-1)?.width && date === dates.at(-1)?.date) atOnce += 1;
+      for (const { now, exact } of pictures) {
+        expect(now.date).toEqual(exact.date);
+        // Which plate the pin rides is known a little later here, and that changes the last digits of a width.
+        expect(Math.abs(now.width / exact.width - 1)).toBeLessThan(1e-9);
+      }
+      pictures = [];
+      if (visitor.waiting === 0) atOnce += 1;
     }
     // A move waits only where a page says what becomes of the chosen thing, and that page is not here yet.
     expect(atOnce).toBeGreaterThan(500);

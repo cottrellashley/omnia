@@ -12,7 +12,7 @@ import { aboutAt } from './about.ts';
 import { ALONG_Y, expectOver, HAND, midnight, near, noon, viewOf } from './by-hand.ts';
 import { bodyUnder } from './ground.ts';
 import { dated, instantsOf } from './moves.ts';
-import { pictureOf, seenAt } from './picture.ts';
+import { pictureOf, seenAt, widthBeside } from './picture.ts';
 import { frameOf, joinOf, middleOf } from './pin.ts';
 import { toNumber } from './precise.ts';
 import { dateIn, inOne } from './time.ts';
@@ -33,7 +33,7 @@ test('on the way in, the middle and the top go evenly from the first stop to the
     near({ ...viewOf('planet', 100), away: { since: 100, by: [0.125, 0, 0], turned: (-19 / 2) * part } }),
   );
   const picture = pictureOf(HAND, half);
-  expect(seenAt(picture, 100, middleOf(HAND, 'block:hand/planet', half.date))).toEqual(near([0.125, 0, 0]));
+  expect(seenAt(picture, middleOf(HAND, 'block:hand/planet', half.date))).toEqual(near([0.125, 0, 0]));
   // At 100 m the top has gone two of the seven doublings, which is 68 parts.
   const turned = (68 - 19 / 2) * part * DEGREE;
   expect(picture.eye[1].map(toNumber)).toEqual(near([Math.sin(turned), 0, Math.cos(turned)]));
@@ -224,8 +224,13 @@ function expectNoJump(world: World, way: Way, share: number, body: Id): void {
   const seen = [-3, -1, 1, 3].map((steps) => {
     const view = way(Math.min(1, Math.max(0, share + steps * STEP)));
     const picture = pictureOf(world, view);
-    const [right, up] = seenAt(picture, view.width, middleOf(world, body, view.date));
-    return [right, up, ...picture.eye.flat().map(toNumber)];
+    const place = middleOf(world, body, view.date);
+    const [right, up] = seenAt(picture, place);
+    // How near to the eye it lies can be seen in perspective, and so can from where that is told.
+    const told = [widthBeside(picture, place), picture.width].map((width) =>
+      Math.log2(Math.abs(width) / view.width),
+    );
+    return [right, up, ...told, picture.perspective, ...picture.eye.flat().map(toNumber)];
   });
   const [before = 0, across = 0, after = 0] = seen.slice(1).map((next, at) => {
     return Math.hypot(...next.map((number, axis) => number - (seen[at]?.[axis] ?? 0)));

@@ -8,6 +8,7 @@ import type { View } from '../../contract/view.ts';
 import type { Notice } from '../../engine/act/notices.ts';
 import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
 import { draggedBy } from '../oracles/hand.ts';
+import { clicked } from '../oracles/moves.ts';
 import { expectSame } from '../oracles/walks.ts';
 import { type TinyWorld, tinyWorld, WORLDS } from '../worlds/worlds.ts';
 
@@ -93,7 +94,7 @@ describe.for(WORLDS)('in tiny world %s', { timeout: PATIENCE }, (name) => {
     const page = await openPage(name);
     await untilSaid(page, saidOf(name, firstView));
     await enter(page, 'thing', thing);
-    await untilSaid(page, { ...saidOf(name, firstView), chosen: thing, state: now });
+    await untilSaid(page, { ...saidOf(name, clicked(world, firstView, thing)), state: now });
     await enter(page, 'when', date);
     await untilSaid(page, { chosen: thing, state: once, date: `${date}:00`, end: '' });
     await page.selectOption('#paces', '1 day on each second');

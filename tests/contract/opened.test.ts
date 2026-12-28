@@ -67,6 +67,12 @@ test.for([
     OFF_THE_RULER,
   ],
   [
+    'with a click before which it was as wide as nothing is',
+    { away: { since: 1, by: [0, 0, 0], turned: 0, before: 1e300 } },
+    ['away', 'before'],
+    OFF_THE_RULER,
+  ],
+  [
     'with something in detail since a click that was made nowhere',
     { kept: { thing: 'block:one/moon', since: 1e-300 } },
     ['kept', 'since'],
