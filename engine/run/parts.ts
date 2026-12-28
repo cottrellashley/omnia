@@ -14,8 +14,8 @@ import type { Size } from '../act/threads.ts';
 export interface Parts {
   /** Takes in whatever came since the last turn, and says whether there was anything. */
   takeIn(): boolean;
-  /** The root of the release, once it is here. */
-  readonly release: Release | undefined;
+  /** What the root of the release says of all of it, once it is here. */
+  readonly release: Omit<Release, 'clocks'> | undefined;
   /**
    * The outside of each thing on the way to another, from the root of the tree down to that one. The way is empty where
    * the release has no such thing.
@@ -33,7 +33,8 @@ export type Held = 'all' | 'still coarse' | 'not here yet';
 /** What each move makes of a view. Each is a plain function, and stops at the ends of the release. */
 export interface Moves {
   aboutAt(view: View): StateOfChosen;
-  chosen(view: View, id: Id): View;
+  /** Nothing, while a page is not here yet that says where the thing is at the date, or what stands in for it. */
+  chosen(view: View, id: Id): View | undefined;
   turned(view: View, hand: Hand, size: Size): View;
   zoomed(view: View, width: number): View;
   dated(view: View, date: ExactDate): View;

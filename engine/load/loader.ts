@@ -133,6 +133,11 @@ export class Loader<Unpacked> {
     return this.#keys.has(key) || this.#parts.room.has(key);
   }
 
+  /** Told where something else is wanted though the view has not moved, as in a window of another size. */
+  wantsElse(): void {
+    this.#order = undefined;
+  }
+
   /** Why a page is not here, in the words of whoever tried to fetch it. Nothing, if it only takes its time. */
   whyNot(wanted: Wanted): string | undefined {
     return this.#failed.get(keyOf(wanted))?.why ?? this.#dead?.why;
@@ -151,7 +156,10 @@ export class Loader<Unpacked> {
       this.#readyBytes -= bytes;
       this.#keys.delete(key);
       // What was asked for before the view went elsewhere may find no place any more, and then it is dropped.
-      if (this.#parts.room.hasPlaceFor(key, wanted)) sent += this.#parts.room.letIn(key, wanted, unpacked);
+      if (!this.#parts.room.hasPlaceFor(key, wanted)) continue;
+      sent += this.#parts.room.letIn(key, wanted, unpacked);
+      // What lies in a thing can have maps, and nobody could ask for their tiles before.
+      if ('page' in wanted && wanted.holds === 'outsides') this.wantsElse();
     }
   }
 

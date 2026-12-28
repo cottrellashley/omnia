@@ -45,7 +45,7 @@ export interface Next {
 }
 
 /** What the next view follows from, beside what was asked. */
-type Known = Pick<Parts, 'wayTo' | 'moves'> & { readonly release: Release };
+type Known = Pick<Parts, 'wayTo' | 'moves'> & { readonly release: Omit<Release, 'clocks'> };
 
 const TOO_LATE = [
   {
@@ -151,5 +151,7 @@ function chosen(view: View, id: Id, { wayTo, moves }: Known): Reading<View> | un
   const way = wayTo(id);
   if (!way) return undefined;
   const faults = faultsOnWay({ ...view, chosen: id, pin: { follows: 'body' } }, way);
-  return faults.length > 0 ? { faults } : { value: moves.chosen(view, id) };
+  if (faults.length > 0) return { faults };
+  const value = moves.chosen(view, id);
+  return value && { value };
 }

@@ -23,7 +23,7 @@ import {
 
 export interface Panel {
   /** The release is known, and with it the calendar that its dates are written in. */
-  opened(release: Release): void;
+  opened(release: Omit<Release, 'clocks'>): void;
   shown(shown: Shown): void;
   /** Gives a program that reads the page aloud what the panel says now. */
   sayAloud(): void;
@@ -51,7 +51,7 @@ export interface Asks {
 }
 
 export function makePanel({ act, stopOrGoOn, going, linkNow }: Asks): Panel {
-  let world: { readonly release: Release; readonly calendar: Calendar } | undefined;
+  let world: { readonly release: Omit<Release, 'clocks'>; readonly calendar: Calendar } | undefined;
   let paces: readonly Pace[] = [];
   let last: Shown | undefined;
 
@@ -164,14 +164,14 @@ export function makePanel({ act, stopOrGoOn, going, linkNow }: Asks): Panel {
   };
 }
 
-function calendarIn(release: Release): Calendar {
+function calendarIn(release: Pick<Release, 'calendar'>): Calendar {
   const { value, fault } = calendarOf(release.calendar);
   if (fault !== undefined) throw new Error(fault);
   return value;
 }
 
 /** Whether a date is one of the two at which time stops. */
-function endInWords(date: ExactDate, { start, present }: Release): string {
+function endInWords(date: ExactDate, { start, present }: Pick<Release, 'start' | 'present'>): string {
   if (compareDates(date, present) === 0) return 'This is the latest date.';
   return compareDates(date, start) === 0 ? 'This is the earliest date.' : '';
 }
