@@ -1,7 +1,8 @@
-import { cpSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { preview } from 'vite';
 import { buildSite } from './site.ts';
+import { stageJourney } from './snapshot.ts';
 
 /** Serve a private release with the same compiled workers as the published site.
  * Only the four runtime inputs go in the web root. The raw surveys and recipes stay outside it.
@@ -16,9 +17,7 @@ if (!existsSync(join(release, 'journey.json')))
 const folder = mkdtempSync(resolve('cooked', '.visit-'));
 process.on('exit', () => rmSync(folder, { force: true, recursive: true }));
 await buildSite(process.cwd(), folder);
-for (const file of ['pages', 'journey.json', 'images', 'matter']) {
-  cpSync(join(release, file), join(folder, 'cooked', name, file), { recursive: true });
-}
+stageJourney(release, folder);
 const server = await preview({
   configFile: false,
   appType: 'mpa',

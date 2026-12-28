@@ -36,7 +36,7 @@ const widthText = (w: number) =>
 const degrees = Math.PI / 180;
 
 async function json(url: string) {
-  const response = await fetch(url);
+  const response = await fetch(url, { cache: 'no-store' });
   if (!response.ok) throw new Error(`Could not load ${url}`);
   return response.json();
 }
@@ -77,8 +77,11 @@ function buildControls() {
 
 export async function start(name: string) {
   if (!/^[a-z0-9_-]+$/i.test(name)) throw new Error('Choose a local release by name.');
-  const base = `/cooked/${name}/`;
-  const route: Journey = await json(`${base}journey.json`);
+  const root = `/cooked/${name}/`;
+  const route: Journey = await json(`${root}journey.json`);
+  if (route.revision !== undefined && !/^[0-9a-f]{64}$/.test(route.revision))
+    throw new Error('Invalid local revision.');
+  const base = route.revision ? `${root}${route.revision}/${name}/` : root;
   const reading = calendarOf(route.calendar);
   if (!reading.value) throw new Error('The calendar of this release is missing.');
   const calendar = reading.value;
@@ -392,7 +395,7 @@ export async function start(name: string) {
           ? local || gap < w * 0.56
             ? 'Satellite & aerial context'
             : w <= floorAway * 1.05
-              ? 'Local detail available in New York'
+              ? `Local detail at ${route.name}`
               : 'Satellite imagery'
           : absent
             ? 'Change the year or return to Buildings'

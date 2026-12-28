@@ -19,6 +19,8 @@ This tests the join that a separate drawing of a town would miss. The worker has
 
 ## What it gives up
 
+The engine keeps pages by address. Cooking a revised town under the same release name can otherwise leave a visitor on an old directory. The local server stages each revision under a digest of the runtime inputs, with the release name as its last folder. The app fetches the small manifest afresh and uses that revision for the whole visit. A link to a face still belongs to the cooked geometry that supplied it.
+
 With `onStays` the app draws the whole view in WebGL 2. The worker skips the usual WebGPU drawing and uploads. The app holds a copy of the faces and checks a building and its shadow separately before drawing. Survey tiles and materials travel outside the engine's directory. The engine's own counts cannot give the cost of the whole trial. The cost of playing through time is unmeasured.
 
 The survey and optional street markings give context at every date. Only recorded buildings change. A missing record says nothing about what stood there. A surface shows a typical example of a material. The trial stops before the chain of specimens and cannot yet distinguish two materials given the same wall or roof look in one town.

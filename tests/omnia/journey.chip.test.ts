@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { Page } from 'playwright-core';
@@ -7,6 +7,7 @@ import { type PreviewServer, preview } from 'vite';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
 import { buildSite } from '../../tools/build/site.ts';
+import { stageJourney } from '../../tools/build/snapshot.ts';
 import { cookWorlds } from '../../tools/build/worlds.ts';
 import { PATIENCE_AT_FIRST } from '../published.ts';
 import { type TinyWorld, tinyWorld, WORLDS } from '../worlds/worlds.ts';
@@ -26,17 +27,18 @@ function survey(name: TinyWorld) {
   const body = parts.find((p) => p.kind === 'body' && p.of === town?.parent);
   if (!ground || !town?.place || !('ground' in town.place) || body?.kind !== 'body' || !body.phases[0])
     throw new Error('This world needs a town.');
-  const root = join(folder, 'cooked', name);
+  const root = join(folder, 'worlds', name);
   const surfaces: Record<string, string> = {};
   for (const style of ground.styles) {
     surfaces[`wall/${style.walls}`] = 'brick';
     surfaces[`roof/${style.roof.look}`] = 'gravel';
   }
   mkdirSync(join(root, 'matter'));
+  mkdirSync(join(root, 'images'));
   for (const file of ['brick.json', 'gravel.json'])
     copyFileSync(join(REPOSITORY, 'apps/omnia/matter', file), join(root, 'matter', file));
   const levels = [1e8, 2e3].map((span, i) => {
-    const file = `level-${i}.png`;
+    const file = `images/level-${i}.png`;
     const tile = new PNG({ width: 32, height: 16 });
     for (let k = 0; k < tile.data.length; k += 4) tile.data.set([i * 100 + 40, 80 + (k % 128), 170, 255], k);
     writeFileSync(join(root, file), PNG.sync.write(tile));
@@ -67,8 +69,11 @@ beforeAll(async () => {
     folder,
     WORLDS.map((name) => `tests/worlds/${name}`),
   );
-  renameSync(join(folder, 'worlds'), join(folder, 'cooked'));
-  for (const name of WORLDS) survey(name);
+  for (const name of WORLDS) {
+    survey(name);
+    stageJourney(join(folder, 'worlds', name), folder);
+  }
+  rmSync(join(folder, 'worlds'), { recursive: true });
   server = await preview({
     configFile: false,
     appType: 'mpa',

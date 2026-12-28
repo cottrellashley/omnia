@@ -18,6 +18,7 @@ export interface Survey {
   credit: string;
 }
 export interface Journey {
+  revision?: string;
   clouds?: { credit: string; source: string };
   streets?: { span: number; credit: string };
   planet?: Planet;
