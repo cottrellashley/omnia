@@ -25,6 +25,8 @@
 
 **The line of time** is that of the thing in front. It goes from the first date of its life to the last, and gives each second of watching the same room. So over the whole universe the first second has a good part of the line, and over the Earth the line begins with the Earth. A click jumps to a date, and a drag moves it. The line names its two ends and round dates between them. As the picture goes over to another thing, its line comes, and the mark glides to where the same date stands on that.
 
+**Where time ends, the story begins again.** Time runs no further than the present, because the block ends there. The button that lets it go on then shows a ring that turns back, and is called "Play again from the beginning". It goes to the first date of the line of time, and time runs by itself from there, whatever pace stood before. What could do nothing at an end is dim there: "Faster" at the present, and the button for back at the first instant.
+
 **Time is told as people say it:** "1.14 minutes after the Big Bang", "4.57 billion years ago", "1066", "20 July 1969, 20:17 UTC". Where it runs so fast that no hour or no day could be read, that is left out.
 
 **What an engineer wants to know is folded away** under "Details": the ids, the exact date and width, and whether the picture is settled.
@@ -34,6 +36,7 @@
 - **One line of time for each thing.** On a single line for everything the whole history of people is a thousandth of a pixel wide. The other way is an overview with a window that a person widens and narrows. Here the picture is that window: whoever zooms to the Earth has the ages of the Earth.
 - **The steps fly to a width, and choose nothing.** Flying to the Solar System as a thing would leave the Earth behind, and whoever zooms in again would come to the Sun.
 - **Names on the right only.** To the left of its mark a name often came to stand beside the mark of another thing, and then it named the wrong one.
+- **Play at the present tells a life again.** A button that does nothing seems to be broken. And a pace that somebody has set, such as an hour a second, would never come to the end of a life. Dates beyond the present are no way out, because nothing in the block says what is there then.
 - **The page measures the letters itself.** How wide a name is depends on the letters of the page, which the engine does not have.
 
 ## What it gives up
@@ -51,6 +54,6 @@
 
 - What the engine tells, against the oracles, in `tests/brain/called.test.ts` and `tests/brain/flow.test.ts`.
 - Where names stand and what a click hits, in `tests/omnia/spots.test.ts`: no name lies on another, on its own disc or on the page, and none jumps while its disc grows.
-- The line and the ruler, in `tests/omnia/ages.test.ts` and `ruler.test.ts`. The words, in `words.test.ts`.
+- The line and the ruler, in `tests/omnia/ages.test.ts` and `ruler.test.ts`. The words, in `words.test.ts`. What the buttons of time do at its two ends, in `ends.test.ts`.
 - In the pinned Chrome, in `tests/omnia/omnia.chip.test.ts`: a pick and its card, a flight by each of the ways, the steps out and in again, the ruler, and the line of time.
 - It belongs to gate 11.
