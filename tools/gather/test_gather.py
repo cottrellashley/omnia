@@ -23,6 +23,7 @@ import pyarrow.parquet as parquet
 import shapely
 
 from buildings import buildings_of
+from crowds import Town
 from ground import LAYERS, without_holes
 from habits import REGIONS
 from plane import Plane
@@ -632,6 +633,14 @@ class Pieces(unittest.TestCase):
         blocks = blocks_of(streets, [], lines_of(streets), back=5.5)
         ends = [[round(float(end), 1) for end in (block.coords[0][at], block.coords[-1][at])] for at, block in blocks]
         self.assertEqual(ends, [[0, 40.5], [59.5, 120], [-60, -10.5], [10.5, 60]])
+
+    def test_a_street_that_the_ground_leaves_out_has_no_crowds(self):
+        """Two streets cross, and the ground shows one of them. The middle of the other lies on it all the same."""
+        lines = [np.array([(0, -100), (0, 100)], float), np.array([(-50, 0), (50, 0)], float)]
+        streets = [Street(xy, "residential", "side", False, 12, 3, 20) for xy in lines]
+        town = Town(None, [], [{"name": "carriageways", "shapes": [{"along": lines[0].tolist(), "width": 12}]}])
+        [shown] = town.shown(streets)
+        self.assertIs(shown, streets[0])
 
     def test_pieces_without_holes_cover_the_same_ground(self):
         holes = [box(10 * at + 2, 10 * row + 3, 10 * at + 7, 10 * row + 8) for at in range(9) for row in range(7)]

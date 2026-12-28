@@ -109,8 +109,13 @@ class Town:
         """The streets that the ground shows. One that holds only a part of a town leaves out the others."""
         if not streets:
             return streets
-        middles = [shapely.LineString(street.xy).interpolate(0.5, normalized=True) for street in streets]
-        return [streets[at] for at in np.unique(self.paved.query(middles, predicate="intersects")[0])]
+        lines = [shapely.LineString(street.xy) for street in streets]
+        # Its middle alone may lie on another street, which crosses above it.
+        shown = np.ones(len(streets), dtype=bool)
+        for part in (0.1, 0.5, 0.9):
+            places = shapely.line_interpolate_point(lines, part, normalized=True)
+            shown &= np.isin(np.arange(len(streets)), self.paved.query(places, predicate="intersects")[0])
+        return [street for street, is_shown in zip(streets, shown) if is_shown]
 
 
 def covered(shapes):
