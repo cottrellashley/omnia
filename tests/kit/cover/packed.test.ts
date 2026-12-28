@@ -1,0 +1,101 @@
+import { describe, expect, test } from 'vitest';
+import type { Style } from '../../../contract/buildings.ts';
+import type { Offset } from '../../../contract/plane.ts';
+import { type Placed, solidOf } from '../../../kit/templates/building/from-recipe.ts';
+import { bytesOf, solidAt } from '../../../kit/templates/building/packed.ts';
+import {
+  bytesOfCover,
+  coverAt,
+  MOST_DOUBLED,
+  type PieceOfCover,
+  partsOfCover,
+  rounded,
+  shapeAt,
+  stepOf,
+} from '../../../kit/templates/cover/packed.ts';
+import { randomWholes } from '../../random.ts';
+import { randomBuildings, randomSight } from '../building/forms.ts';
+
+/* The pieces that cover the ground, as they lie on a page. */
+
+const random = randomWholes(15n);
+
+/** A piece of any size, from a flower bed to a park. Its lines may cross, because nothing here asks for its area. */
+function randomPiece(): { readonly piece: PieceOfCover; readonly doubled: number } {
+  const doubled = random(0, MOST_DOUBLED + 1);
+  const far = random(300, 40_000);
+  const line = Array.from({ length: random(3, 60) }, (): Offset => {
+    return [random(-far, far) / 40, random(-far, far) / 40];
+  });
+  return { piece: random(0, 2) ? { line, width: random(50, 4000) / 100 } : { line }, doubled };
+}
+
+const packed = Array.from({ length: 1000 }, () => {
+  const { piece, doubled } = randomPiece();
+  const kept = rounded(piece, doubled);
+  return { piece, doubled, kept, bytes: bytesOfCover(kept, doubled) };
+}).filter(({ kept }) => kept.line.length >= 3);
+
+const built = randomBuildings(4n, 200).map(({ building, style }, at) => {
+  const { solid } = solidOf(building, style as Style, () => 0) as Placed;
+  return bytesOf(solid, randomSight(BigInt(at), solid));
+});
+
+describe('a piece of cover as bytes', () => {
+  test('comes back as it was rounded, to the last bit', () => {
+    expect(packed.length).toBeGreaterThan(900);
+    for (const { kept, bytes } of packed) expect(coverAt(bytes, 0)).toEqual(kept);
+  });
+
+  test('has every corner within half a step of its place, and leaves out only those that fall together', () => {
+    for (const { piece, doubled, kept } of packed) {
+      const half = (stepOf(doubled) / 2) * Math.SQRT2 + 1e-9;
+      for (const corner of piece.line) {
+        const near = kept.line.map((other) => Math.hypot(corner[0] - other[0], corner[1] - other[1]));
+        expect(Math.min(...near)).toBeLessThanOrEqual(half);
+      }
+      expect(kept.line.length).toBeLessThanOrEqual(piece.line.length);
+    }
+  });
+
+  test('stands among houses, and one step after the other tells which is which', () => {
+    const shapes = packed.flatMap(({ bytes }, at) => {
+      const house = built[at % built.length] as Uint8Array;
+      return [
+        { isCover: true, bytes },
+        { isCover: false, bytes: house },
+      ];
+    });
+    const page = Uint8Array.from(shapes.flatMap(({ bytes }) => [...bytes]));
+    let at = 0;
+    for (const { isCover, bytes } of shapes) {
+      expect(shapeAt(page, at)).toEqual({ isCover, next: at + bytes.length });
+      at += bytes.length;
+    }
+    expect(at).toBe(page.length);
+  });
+
+  test('takes a triangle for every corner but two, and a way one flat piece for each stretch', () => {
+    const line: Offset[] = [
+      [0, 0],
+      [10, 0],
+      [10, 10],
+      [0, 10],
+    ];
+    expect(partsOfCover({ line })).toBe(2);
+    expect(partsOfCover({ line, width: 3 })).toBe(3);
+  });
+});
+
+test('a page that ends too early is refused, and nobody reads on for ever', () => {
+  for (const { bytes } of packed.slice(0, 100)) {
+    for (const length of [0, 1, 2, Math.floor(bytes.length / 2), bytes.length - 1]) {
+      expect(() => coverAt(bytes.subarray(0, length), 0)).toThrow('goes on beyond the end of its page');
+    }
+  }
+  for (const bytes of built.slice(0, 100)) {
+    for (const length of [0, 1, 2, Math.floor(bytes.length / 2), bytes.length - 1]) {
+      expect(() => solidAt(bytes.subarray(0, length), 0)).toThrow('goes on beyond the end of its page');
+    }
+  }
+});

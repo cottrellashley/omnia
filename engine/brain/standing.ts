@@ -146,7 +146,7 @@ function bothHeights(one: Heights, other: Heights): Heights {
  * The sight that takes in all ground between two heights that the picture shows. Whatever lies higher is seen further out
  * from the middle of the ball. Where a picture is so narrow that a height counts, that is one way all over it.
  */
-function between(sight: Sight, [low, high]: Heights, metre: number): Sight {
+export function between(sight: Sight, [low, high]: Heights, metre: number): Sight {
   const { at, halves, perspective } = sight;
   const far = Math.hypot(...at);
   const half = ((high - low) / 2) * metre;
@@ -234,18 +234,12 @@ export function pagesOn(
 }
 
 /** Whether a picture may show any part of what stands in a page. It can reach into the picture from beside it. */
-function isInPicture({ tile, heights, largest }: StaysPage, sight: Sight, metre: number): boolean {
+function isInPicture({ tile, heights, reach }: StaysPage, sight: Sight, metre: number): boolean {
   const there = between(sight, heights, metre);
-  const reach = (LEANS_OVER * largest * metre) / wideAt(sight, (heights[1] + LEANS_OVER * largest) * metre);
+  const leans = (reach * metre) / wideAt(sight, (heights[1] + reach) * metre);
   const [aside, up] = there.halves;
-  return isTileSeen({ ...there, halves: [aside + reach, up + reach] }, tile);
+  return isTileSeen({ ...there, halves: [aside + leans, up + leans] }, tile);
 }
-
-/**
- * No part of a stay is further from its own place than so many times its size. It is as high as that at most, and as
- * wide, and a corner of its roof is the furthest: that is the root of 1.5.
- */
-const LEANS_OVER = 1.25;
 
 /** What a picture asks for of what stands on one plate. */
 export interface Asked extends Standing {

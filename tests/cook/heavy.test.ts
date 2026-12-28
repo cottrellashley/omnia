@@ -68,6 +68,7 @@ describe('a page for what stands on the ground that is too large', () => {
       heights: [0, 1],
       dates: { from: on(from), to: on(to) },
       largest: 1,
+      reach: 1,
       models: Array.from({ length: models }, () => model),
     } as const;
     return Array.from({ length: many }, () => page);
@@ -87,7 +88,7 @@ describe('a page for what stands on the ground that is too large', () => {
     );
     // The side looks toward longitude 90. The middle of the tile lies 7.8 degrees to the right on it, and 42.8 down.
     expect(second).toBe(
-      'Most stands there on 1900-01-05 00:00:00, round longitude 97.82227, latitude -42.53581. For that date alone it names 300 pages of what stands there. That takes 390.3 KiB, of which 328.4 KiB are the names of models.',
+      'Most stands there on 1900-01-05 00:00:00, round longitude 97.82227, latitude -42.53581. For that date alone it names 300 pages of what stands there. That takes 393.3 KiB, of which 328.4 KiB are the names of models.',
     );
     expect(third).toBe(
       'The dates are cut until each page has room, and one date cannot be cut. Let more of what stands there share a model, or put fewer things there on that date.',
@@ -150,6 +151,7 @@ test('nothing is cooked where the directory of what stands on the ground is too 
       height: 0,
       life: { start: { date: world.release.start, doubt } },
       size: 10,
+      reach: 12,
       sure: 'made up',
       own: new Uint8Array(OWN_BYTES),
       model: { page: at.toString(16).padStart(32, 'f'), bytes: 100 },
@@ -183,6 +185,7 @@ describe('a busy town with many models', { timeout: 60_000 }, () => {
         height: 0,
         life: { start, end },
         size,
+        reach: size,
         sure: 'made up',
         own: new Uint8Array(OWN_BYTES),
         model: { page: (group * 250 + at).toString(16).padStart(32, 'f'), bytes: 100 },

@@ -234,6 +234,7 @@ test('what the directory says of a tile comes back as it was written', () => {
     heights: [-3, 41],
     dates: { from: { day: 5, nanoseconds: 0 }, to: { day: 500, nanoseconds: 7 } },
     largest: 41.5,
+    reach: 43.25,
     longest: { days: 400, nanoseconds: 0 },
     models: [{ page: HASH, bytes: 3_000 }],
   };

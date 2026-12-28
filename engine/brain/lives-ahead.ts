@@ -6,6 +6,7 @@ import type { Known } from '../plan/known.ts';
 import type { Need } from '../plan/plan.ts';
 import { paceOf } from './flow.ts';
 import type { BallSeen } from './globe.ts';
+import type { GroundOnBall } from './land.ts';
 import { STEP } from './order.ts';
 import { type Asked, pagesOn, standingOn, staysAsked } from './standing.ts';
 
@@ -17,10 +18,11 @@ import { type Asked, pagesOn, standingOn, staysAsked } from './standing.ts';
  * for long. So once those before and after them are here too, whoever moves the date asks for those of short lives alone.
  */
 
-/** A picture that lies ahead, and the balls in it. */
+/** A picture that lies ahead, the balls in it, and the pieces of their ground that are seen from close by. */
 export interface PictureAhead {
   readonly view: View;
   readonly balls: readonly BallSeen[];
+  readonly grounds: readonly GroundOnBall[];
 }
 
 /** The pictures that lie ahead: after so many ms, and with a view that is so many times as wide. */

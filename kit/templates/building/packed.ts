@@ -133,8 +133,10 @@ export function solidAt(
 ): { readonly solid: Solid; readonly sight: Sight; readonly next: number } {
   let here = at;
   const byte = () => {
+    const one = bytes[here];
+    if (one === undefined) throw new Error('A building goes on beyond the end of its page.');
     here += 1;
-    return bytes[here - 1] as number;
+    return one;
   };
   const whole = () => {
     let [sum, worth] = [0, 1];
