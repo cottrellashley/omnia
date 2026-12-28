@@ -3,10 +3,10 @@
 
 @group(0) @binding(0) var<uniform> eye: Eye;
 @group(0) @binding(1) var<storage, read> stays: array<Stay>;
-// The rows of the cover on a page stand in the slot of its faces, behind those.
+// One shelf of faces. The rows of the cover on a page stand there behind its faces.
 @group(0) @binding(2) var<storage, read> rows: array<vec4u>;
 @group(0) @binding(3) var<storage, read> pages: array<StaysPage>;
-@group(0) @binding(4) var<storage, read> page_of_slot: array<u32>;
+@group(0) @binding(4) var<storage, read> page_of_piece: array<u32>;
 // Where the near place of each page lies on the pattern of the ground, in metres. Then how much higher the flat ground is
 // than the height that the page counts from, in widths.
 @group(0) @binding(5) var<storage, read> patterns: array<vec4f>;
@@ -15,11 +15,11 @@
 @group(0) @binding(7) var brick: texture_3d<f32>;
 @group(0) @binding(8) var ranges: texture_3d<f32>;
 @group(0) @binding(9) var cells: texture_3d<f32>;
-// The pieces of ground in the picture. engine/plan/land.ts writes them.
-@group(0) @binding(10) var<storage, read> grounds: Grounds;
+// The pieces of ground in the picture, for `kept.wgsl` in the kit.
+@group(0) @binding(10) var<storage, read> rims: Rims;
 
-// How many rows a slot has room for.
-override ROWS_A_SLOT: u32;
+// How many rows a piece of a shelf has room for.
+override ROWS_A_PIECE: u32;
 // Whether this draws the line round each piece, on its outer side. All of a layer have theirs before any of them is
 // filled. So where two streets meet, no kerb runs across.
 override IS_EDGE: bool;
@@ -51,7 +51,7 @@ const SOFT = 2.0;
 @vertex
 fn lay(@builtin(vertex_index) corner: u32, @builtin(instance_index) at: u32) -> Piece {
   let row = rows[at];
-  let which = page_of_slot[at / ROWS_A_SLOT];
+  let which = page_of_piece[at / ROWS_A_PIECE];
   let page = pages[which];
   let stay = stay_of(row, page);
   var piece: Piece;
@@ -78,7 +78,7 @@ fn lay_rim(@builtin(vertex_index) corner: u32, @builtin(instance_index) of_side:
   let at = of_side / 3;
   let side = of_side % 3;
   let row = rows[at];
-  let which = page_of_slot[at / ROWS_A_SLOT];
+  let which = page_of_piece[at / ROWS_A_PIECE];
   let page = pages[which];
   let stay = stay_of(row, page);
   var piece: Piece;
@@ -188,24 +188,7 @@ fn paint(piece: Piece) -> Cover {
 }
 
 fn painted(ground: Ground, lamps: f32, much: f32) -> Cover {
-  return covering(ground.colour, ground.gloss, vec2f(0), lamps, much * ground.much);
-}
-
-// All pieces of ground in a picture. How many there are has the room of a whole piece, so that all rows are alike.
-struct Grounds {
-  @size(48) many: u32,
-  each: array<PieceOfGround>,
-}
-
-struct PieceOfGround {
-  // Its rim, as in Rim.
-  middle: vec3f,
-  rim_begins: f32,
-  // The middle of its ball, counted from the middle of the picture.
-  ball: vec3f,
-  rim_ends: f32,
-  // How far it has risen out of the picture from above, from 0 to 1.
-  risen: f32,
+  return covering(ground.colour, ground.gloss, vec2f(0), vec2f(lamps, 0), much * ground.much);
 }
 
 struct Kept {
@@ -214,8 +197,7 @@ struct Kept {
   @location(0) place: vec2f,
 }
 
-// While the ground rises out of the picture from above, its cover counts only as far as it has, and along its rim less and
-// less of it is left. This says how much counts of all that is laid by then, and draws nothing itself.
+// This says how much counts of all that is laid by then, and draws nothing itself.
 @vertex
 fn whole(@builtin(vertex_index) corner: u32) -> Kept {
   let at = vec2f(vec2u(corner << 1, corner) & vec2u(2)) * 2 - 1;
@@ -224,18 +206,7 @@ fn whole(@builtin(vertex_index) corner: u32) -> Kept {
 
 @fragment
 fn keep(kept: Kept) -> Cover {
-  var most = 0.0;
-  for (var next = 0u; next < grounds.many; next += 1) {
-    let one = grounds.each[next];
-    let place = on_level_ground(kept.place, one.ball);
-    most = max(most, one.risen * left_at(place, Rim(one.middle, one.rim_begins, one.rim_ends)));
-  }
   // The blend goes by the last number of each picture alone.
-  return Cover(vec4f(most), vec4f(most), vec4f(most));
-}
-
-// What a picture without depth shows at a place of it, if all of the ground lay as high as in its middle.
-fn on_level_ground(place: vec2f, ball: vec3f) -> vec3f {
-  let aside = dot(place, place) - 2 * dot(place, ball.xy);
-  return vec3f(place, -aside / (sqrt(max(ball.z * ball.z - aside, 0)) - ball.z));
+  let much = vec4f(kept_at(kept.place));
+  return Cover(much, much, much);
 }

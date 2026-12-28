@@ -11,7 +11,7 @@ import orbitsCode from './orbits.wgsl?raw';
 import thinCode from './thin.wgsl?raw';
 
 /*
- * The System stage: what is thin in space. That is the circles that things go round on, the marks of what is too small to
+ * The System stage: what is thin in space. That is the orbits that things go round on, the marks of what is too small to
  * be seen, and the glare of lamps. The balls themselves are drawn by the Surface stage, near and far alike.
  */
 

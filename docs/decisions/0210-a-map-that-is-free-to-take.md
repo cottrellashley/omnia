@@ -26,7 +26,7 @@
 ## What it gives up
 
 - **What somebody has taken stays taken.** The file remains in the history of the repository too.
-- `ground.json` is 50 MB, and 13 MB of history. Every new version adds as much again. All of New York is about seven times as large, and needs another home or a lighter form (N5).
+- `ground.json` is 50 MB, and 13 MB of history. Every new version adds as much again. All of New York is about seven times as large, so it comes in a pack from another home ([D-0157](0157-a-whole-city-comes-in-a-pack.md)).
 - The words in the corner stand there at every width, even where no map of theirs is in the picture. The engine does not tell the page where a picture comes from.
 - The place of the brick is worked out from the wall. A new map can move that wall, and then the brick needs a new place.
 

@@ -2,8 +2,9 @@ import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import type { Offset } from '../../contract/plane.ts';
 import { TILT } from '../../contract/tilt.ts';
-import { type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
+import type { PinnedBrowser } from '../../tools/browser/browser.ts';
 import { cellsOf, changed, colourAt, pixelsOn, placesIn, shadowOf, TownFromAbove } from './from-above.ts';
+import { startBrowser } from './kept.ts';
 
 /*
  * The trees of a town in a picture that looks straight down on them. Two pictures are laid over each other that differ in

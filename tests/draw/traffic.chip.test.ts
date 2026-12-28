@@ -6,10 +6,11 @@ import type { Plan } from '../../engine/plan/plan.ts';
 import { type NameOfCrowd, numberOfCrowd, type SortOfCrowd, sortOfCrowd } from '../../kit/looks/crowds.ts';
 import { numberOfFile } from '../../kit/templates/crowd/chip.ts';
 import { someOfCrowdAt } from '../../kit/templates/crowd/packed.ts';
-import { type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
+import type { PinnedBrowser } from '../../tools/browser/browser.ts';
 import { rowsOnPages } from '../cook/on-pages.ts';
 import { type OnStretch, whoIsOn } from '../oracles/goers.ts';
 import { changed, type Picture, pixelsOn, placesIn, TownFromAbove } from './from-above.ts';
+import { startBrowser } from './kept.ts';
 
 /*
  * The carts and the boats of a town in pictures that look straight down on them. Each is laid over one in which time runs

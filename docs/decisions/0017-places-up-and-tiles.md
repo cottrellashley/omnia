@@ -1,7 +1,7 @@
 # D-0017: How places are measured, which way is up, and how a globe is cut
 
 - Date: 28 December 2026
-- Status: accepted, for version 0 of the contract. One part is assumed until the owner confirms it: question 26 in [open-questions.md](../open-questions.md). [D-0041](0041-the-middle-of-the-picture.md) gives the two widths between which up turns. [D-0044](0044-where-two-rules-of-a-view-meet.md) says whose up it is while something stands in for the chosen thing, which way round it goes, and that what lies at the middle of a ball leans and turns with it. [D-0049](0049-what-lies-on-a-plate-goes-with-it.md) lets a plate carry whatever lies on the ground
+- Status: accepted, for version 0 of the contract. One part is assumed until the owner confirms it: question 26 in [open-questions.md](../open-questions.md). [D-0041](0041-the-middle-of-the-picture.md) gives the two widths between which up turns. [D-0044](0044-where-two-rules-of-a-view-meet.md) says whose up it is while something stands in for the chosen thing, which way round it goes, and that what lies at the middle of a ball leans and turns with it. [D-0049](0049-what-lies-on-a-plate-goes-with-it.md) lets a plate carry whatever lies on the ground. [D-0141](0141-days-zeros-and-leans.md) lets a recipe give the day from noon to noon, and a lean count from an orbit
 - Decided by: the agent that built change 0003
 - Raised by: change 0003. The design gives each centre a frame. It leaves open where the axes of a frame point, what the two angles are counted along, and how a sphere becomes square tiles
 
@@ -29,7 +29,7 @@
 
 ## What it gives up
 
-- A thing keeps one parent, one place and one lean for the whole of its life. An orbit is a circle that is gone round at one speed. A plate turns about one pole. So a moon cannot yet draw away from its planet, and nothing can be captured. A note can lift each of these before version 1 is frozen.
+- A thing keeps one parent, one place and one lean for the whole of its life. An orbit is a circle that is gone round at one speed. So a moon cannot yet draw away from its planet, and nothing can be captured. A note can lift each of these before version 1 is frozen. A plate turned about one pole at first, and [D-0183](0183-a-plate-has-a-new-pole-at-each-date.md) has lifted that.
 - What is in a town cannot be placed in metres from the middle of the town.
 - Equal angles cost a tangent for each point. The flat side of a cube would cost none.
 - A pin cannot follow a piece of matter yet, and the check says so.

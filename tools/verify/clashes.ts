@@ -4,7 +4,7 @@ import { type Check, count } from './check.ts';
 const MARK = /^(<{7}|\|{7}|>{7})( |$)/;
 
 /** The files that people write by hand. A map or a font may hold any bytes. */
-const WRITTEN = /\.(css|html|js|json|md|py|ts|txt|wgsl|ya?ml)$/;
+const WRITTEN = /\.(css|html|js|json|md|pack|py|ts|txt|wgsl|ya?ml)$/;
 
 /** No file still holds two sides that git could not join. In code the types would tell. On a page nothing else would. */
 export const clashes: Check = {

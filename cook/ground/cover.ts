@@ -58,10 +58,22 @@ const FROM_AFAR = 80;
  */
 const SIDE_BY_SIDE = 160;
 
+/** The smallest thing that the map of a ground shows, in metres. */
+function detailOnMap({ detail, across }: Ground): number {
+  return Math.max(detail, FROM_AFAR, across / SIDE_BY_SIDE);
+}
+
+/** Whether the map of a ground would come out otherwise without a shape. The map of a city needs only a few of them. */
+export function needsOnMap(ground: Ground, { shapes }: GroundLayer): (shape: GroundShape) => boolean {
+  const detail = detailOnMap(ground);
+  const hasStates = shapes.some(({ state }) => state !== undefined);
+  return (shape) => hasStates || isSeenAt(shape, detail);
+}
+
 /** The map that the layers of a ground make. It goes by the name of the ground, and is of the same thing. */
 export function mapOfGround(ground: Ground, lie: Lie): CoverMap {
   const { of, name, life, fastLook, layers, evidence, account } = ground;
-  const detail = Math.max(ground.detail, FROM_AFAR, ground.across / SIDE_BY_SIDE);
+  const detail = detailOnMap(ground);
   return {
     kind: 'map on a globe',
     of,

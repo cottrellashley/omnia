@@ -15,7 +15,6 @@ import { pageOfTiles, pagesOfBlock, sourcesOfTiles } from './directory/pages.ts'
 import { drawnHeights, heightsRestOn } from './ground/heights.ts';
 import { livesOn } from './lives/lives.ts';
 import type { Stands } from './lives/standing.ts';
-import { standsOn } from './lives/stands.ts';
 import { type Made, madeFrom } from './made.ts';
 import { type PagesByDate, pagesByDate } from './map/by-date.ts';
 import { drawn, type MapWithKeys, withKeys } from './map/draw.ts';
@@ -26,6 +25,7 @@ import { type Looks, looksOf, looksTooLarge, pageOfLooks } from './outside/looks
 import { outlinesIn, outlinesTooLarge, pageOfOutlines } from './outside/outlines.ts';
 import { naming, outsideOf } from './outside/outside.ts';
 import { type ChildToHold, pageOfChildren, tooLarge } from './outside/page.ts';
+import { type Pack, piecesOfPacks, standsWith } from './pack/pack.ts';
 import { type DirectoryPage, directoryPage, type PageFile } from './page.ts';
 import { calledRelease, fieldsIn, ofWhat, piecesOf } from './pieces.ts';
 import type { Shelf } from './shelf.ts';
@@ -45,6 +45,8 @@ export interface Kitchen {
   readonly memory?: Memory;
   /** Hears of each stage of the work as it ends, and how many seconds it took. */
   readonly tell?: (stage: string, seconds: number) => void;
+  /** The grounds whose pages were made at another time. The world tells of each what the recipe in its pack does. */
+  readonly packs?: readonly Pack[];
   /** What stands on the ground. A test puts a town of its own there. */
   readonly stands?: Stands;
 }
@@ -54,15 +56,17 @@ export interface Kitchen {
  * left is used again where it still holds, and the pages come out the same as without it.
  */
 export async function cookWorld(world: World, kitchen: Kitchen): Promise<CookRecord> {
-  const { shelf, crew, cook, before, tell = () => {}, stands = standsOn } = kitchen;
+  const { shelf, crew, cook, before, tell = () => {}, packs = [], stands = standsWith(packs) } = kitchen;
   const block = blockOf(world);
   const memory = kitchen.memory ?? rememberedBy(crew, shelf, before?.cook === cook ? before : undefined);
   const makings: Making[] = [];
-  const write = (sort: Making['sort'], { name, file }: PageFile, from: readonly string[]): PageName => {
+  const write: Write = (sort, { name, file }, from) => {
     shelf.put({ name, file });
     makings.push({ sort, pages: [name], from });
     return name;
   };
+  for (const pack of packs) unpack(pack, shelf);
+  const keep: Keep = (sort, pages, from) => makings.push({ sort, pages, from });
   async function stage<Value>(called: string, work: () => Promise<Value>): Promise<Value> {
     const start = performance.now();
     const value = await work();
@@ -94,7 +98,7 @@ export async function cookWorld(world: World, kitchen: Kitchen): Promise<CookRec
   }
   const directory = weighing(write, calendarOf(block.release.calendar).value);
   const lives = await stage('Share out what stands on the ground', () => {
-    return writeLives(block, stands, memory, write, directory);
+    return writeLives(block, stands, memory, { write, keep, directory });
   });
   const outsides = await stage('Make the outside of every thing', () => {
     return makeOutsides(block, maps, tiles, lives, write);
@@ -112,7 +116,18 @@ export async function cookWorld(world: World, kitchen: Kitchen): Promise<CookRec
 
   const named = new Set(makings.flatMap(({ pages }) => pages));
   for (const name of shelf.names()) if (!named.has(name)) shelf.take(name);
-  return { cook, pieces: piecesOf(world), makings, steps: memory.steps() };
+  const pieces = { ...piecesOf(world), ...piecesOfPacks(packs) };
+  return { cook, pieces, makings, steps: memory.steps() };
+}
+
+/** Puts the pages in a pack on the shelf, but for those that lie there from an earlier cook. */
+function unpack({ lives, pages }: Pack, shelf: Shelf): void {
+  for (const { entry } of lives.list.pages) {
+    if (shelf.bytes(entry.page) === entry.bytes) continue;
+    const file = pages.read(entry.page);
+    if (!file) throw new Error(`The page ${entry.page} is not in the pack that lists it.`);
+    shelf.put({ name: entry.page, file });
+  }
 }
 
 /** Lays out every sample of matter, and gives the page of each. A long step has put that on the shelf already. */
@@ -131,6 +146,9 @@ async function layOutSamples(block: Block, memory: Memory): Promise<ReadonlyMap<
 }
 
 type Write = (sort: Making['sort'], page: PageFile, from: readonly string[]) => PageName;
+
+/** Says what pages were made from that lie on the shelf already. */
+type Keep = (sort: Making['sort'], pages: readonly PageName[], from: readonly string[]) => void;
 
 /** Writes the pages of the directory. */
 interface DirectoryWriter {
@@ -161,8 +179,7 @@ async function writeLives(
   block: Block,
   stands: Stands,
   memory: Memory,
-  write: Write,
-  directory: DirectoryWriter,
+  { write, keep, directory }: { write: Write; keep: Keep; directory: DirectoryWriter },
 ): Promise<LivesByThing> {
   const lives = new Map<Id, Made<readonly LivesOutside[]>>();
   const sources = fieldsIn<Release>(calledRelease(), 'name', 'start', 'present');
@@ -174,6 +191,7 @@ async function writeLives(
       if (!made) continue;
       const restsOn = [...sources, ...from];
       for (const page of made.pages) write('stays', page, restsOn);
+      if (made.there.length > 0) keep('stays', made.there, restsOn);
       for (const page of made.directory) await directory.put(page, restsOn);
       outsides.push(made.outside);
       rests.push(...restsOn);
@@ -291,7 +309,7 @@ async function makeOutsides(
 /** What lies on the tiles of a map beside its layers, at every level, and what it rests on. */
 interface Beside extends Pick<Making, 'from'> {
   readonly sort: 'picture' | 'heights';
-  readonly levels: readonly DrawnLayer[];
+  readonly levels: readonly (readonly DrawnLayer[])[];
 }
 
 /** The picture of a map. And the heights of a piece of ground, which lie on the map of what covers it. */
@@ -303,7 +321,11 @@ async function besideLayers(block: Block, cut: MapToCut, memory: Memory): Promis
   ];
   if (ground?.name === map.name) {
     const levels = await drawnHeights(block, ground, memory);
-    beside.push({ sort: 'heights', levels, from: heightsRestOn(block, ground) });
+    beside.push({
+      sort: 'heights',
+      levels: levels.map((layer) => [layer]),
+      from: heightsRestOn(block, ground),
+    });
   }
   // One without any level stays here as well: that it has none also follows from what it rests on.
   return beside;
@@ -313,13 +335,13 @@ async function besideLayers(block: Block, cut: MapToCut, memory: Memory): Promis
 function withBeside(levels: readonly (readonly DrawnLayer[])[], beside: readonly Beside[]): DrawnLayer[][] {
   const count = Math.max(levels.length, ...beside.map(({ levels }) => levels.length));
   return Array.from({ length: count }, (_, level) => {
-    return [...(levels[level] ?? []), ...beside.flatMap(({ levels }) => levels.slice(level, level + 1))];
+    return [...(levels[level] ?? []), ...beside.flatMap(({ levels }) => levels[level] ?? [])];
   });
 }
 
 function makingOf({ sort, levels, from }: Beside): Making {
-  const tiles = levels.flatMap(({ drawn }) => drawn.flatMap(({ tiles }) => tiles));
-  return { sort, pages: tiles.map(({ page }) => page), from };
+  const tiles = levels.flat().flatMap(({ drawn }) => drawn.flatMap(({ tiles }) => tiles));
+  return { sort, pages: [...new Set(tiles.map(({ page }) => page))], from };
 }
 
 /** What the tiles of a map were made from. Those that show one stretch of a layer rest on the same pieces. */

@@ -2,7 +2,7 @@ import { sineAndCosine } from '../../contract/angles.ts';
 import { directionOf, dot } from '../../contract/directions.ts';
 import { GUTTER } from '../../contract/grids.ts';
 import type { Circle } from '../../contract/outside.ts';
-import { directionIn, TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
+import { type Direction, directionIn, FACES, TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
 import type { AxesSeen, Spot } from '../plan/plan.ts';
 import { horizonOf } from './perspective.ts';
 import { type Halves, isInPicture } from './shares.ts';
@@ -26,13 +26,48 @@ const BESIDE = ((16 + GUTTER * Math.SQRT2) * 90) / TILE_PIXELS;
 /** What is rounded off may not take a tile away. As a cosine it is far less than the width of any tile. */
 const ROUNDED = 1e-14;
 
+/** Down to this level the middle of each tile is worked out once. Every picture asks for it, for each plate anew. */
+const REMEMBERED = 5;
+const MIDDLES: (Direction | undefined)[] = Array.from({ length: placesUpTo(REMEMBERED + 1) });
+
+/** How many tiles there are at all the levels before one. */
+function placesUpTo(level: number): number {
+  return (FACES.length * (4 ** level - 1)) / 3;
+}
+
+function middleOfTile(tile: Tile): Direction {
+  const { face, level, x, y } = tile;
+  if (level > REMEMBERED) return directionIn(tile, 0.5, 0.5);
+  const across = 2 ** level;
+  const place = placesUpTo(level) + (face * across + y) * across + x;
+  const known = MIDDLES[place] ?? directionIn(tile, 0.5, 0.5);
+  MIDDLES[place] = known;
+  return known;
+}
+
+/** What has been worked out for the circles of the pages that are held. They are the same in every picture. */
+const MIDDLES_OF_CIRCLES = new WeakMap<Circle, Direction>();
+const SHARES = new WeakMap<Circle, (tile: Tile) => Share>();
+
+function middleOfCircle(circle: Circle): Direction {
+  const known = MIDDLES_OF_CIRCLES.get(circle) ?? directionOf(circle.middle);
+  MIDDLES_OF_CIRCLES.set(circle, known);
+  return known;
+}
+
 /**
  * Says how much of each tile can show anything of what keeps within a circle. Where it is all of it, every tile that lies in
  * it can as well. Without a circle, it is all of every tile.
  */
 export function shareNear(circle: Circle | undefined): (tile: Tile) => Share {
   if (!circle) return () => 'all';
-  const middle = directionOf(circle.middle);
+  const known = SHARES.get(circle) ?? shareOfEach(circle);
+  SHARES.set(circle, known);
+  return known;
+}
+
+function shareOfEach(circle: Circle): (tile: Tile) => Share {
+  const middle = middleOfCircle(circle);
   /** The cosines of the furthest that the middle of a tile may lie from the middle of the circle, by level. */
   const forSome: number[] = [];
   const forAll: number[] = [];
@@ -40,7 +75,7 @@ export function shareNear(circle: Circle | undefined): (tile: Tile) => Share {
     const { level } = tile;
     forSome[level] ??= cosineOf(circle.degrees + (HALF_ACROSS + BESIDE) / 2 ** level) - ROUNDED;
     forAll[level] ??= cosineOf(circle.degrees - HALF_ACROSS / 2 ** level) + ROUNDED;
-    const nearness = dot(directionIn(tile, 0.5, 0.5), middle);
+    const nearness = dot(middleOfTile(tile), middle);
     if (nearness < forSome[level]) return 'none';
     return nearness > forAll[level] ? 'all' : 'some';
   };
@@ -74,7 +109,7 @@ export function showsAnyOf(
   const reach = circle.degrees + (2 * HALF_ACROSS + BESIDE) / 2 ** Math.max(0, level - 1);
   if (reach >= 90) return true;
   const [sine, cosine] = sineAndCosine(reach);
-  const middle = outOf(axes, directionOf(circle.middle));
+  const middle = outOf(axes, middleOfCircle(circle));
   // The horizon lies so far from the place that the eye stands over, as a cosine. All of the circle may lie beyond it.
   const { along, least } = horizonOf({ width: 1, perspective }, at, radius);
   if (dot(middle, along) < cosine * least - sine * Math.sqrt(Math.max(0, 1 - least * least))) return false;

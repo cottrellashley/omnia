@@ -11,17 +11,18 @@ import {
   spanOf,
   toNanoseconds,
 } from '../../contract/time/dates.ts';
-import { isStill, type Pace } from '../../contract/time/pace.ts';
+import { isStill } from '../../contract/time/pace.ts';
+import { periodAt } from '../../contract/turns.ts';
 import type { View } from '../../contract/view.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
 import { ballAt, lightOf } from './balls.ts';
-import { type Fixed, fixedAlong, fixedIn, fromParent, groundAxes } from './fixed.ts';
+import { type Fixed, farAt, fixedAlong, fixedIn, fromParent, groundAxes } from './fixed.ts';
 import { paceOf } from './flow.ts';
+import { degreesRound, onceRoundAt } from './gone-round.ts';
 import { atRest, goneRoundOn, heldAt, type Rounds, roundsASecond, settling } from './rounds.ts';
 import { type Stand, standOf } from './stand.ts';
 import { groundUnder, subjectAt, type Way } from './tree.ts';
-import { degreesRound } from './turns.ts';
 import {
   type Axes,
   asLongitude,
@@ -64,23 +65,24 @@ export function roundsIn(known: Known, view: View, way: Way, fixed: readonly Fix
   const lies = fixed[depth] as Fixed;
   const grounds = groundFacing(body, lies, { ...rest, pace, stands });
   const rounds = { ...rest, pace, stands, grounds };
-  const over = isOut(way, fixed, depth, view.width) ? lampOver(known, way, fixed, depth, rounds) : undefined;
-  const held = over ? heldAt(daysASecond(body, lies, over, pace)) : 0;
+  const over = isOut(way, fixed, depth, view) ? lampOver(known, way, fixed, depth, rounds) : undefined;
+  const held = over ? heldAt(daysASecond(body, lies, over, rounds)) : 0;
   if (!over || held === 0) return rounds;
   const hour = { lamp: over.to, held };
   const { turn } = body.frame;
   if (held < 1 || !turn || grounds.size > 0) return { ...rounds, hour };
-  return { ...rounds, hour, grounds: new Map([[body.id, dateAt(turn, longitudeOf(lies.axes, over.to))]]) };
+  const told = goneOn(turn, turn.zero, longitudeOf(lies.axes, over.to));
+  return { ...rounds, hour, grounds: new Map([[body.id, told]]) };
 }
 
 /**
  * Whether anything on a way still shows in a view so wide, or lies in the mark of something further up. There nobody sees
  * which side it turns to its lamp. The picture then asks for no page that speaks of the lamp, so it may not go by one.
  */
-function isOut(way: Way, fixed: readonly Fixed[], depth: number, width: number): boolean {
+function isOut(way: Way, fixed: readonly Fixed[], depth: number, { width, date }: View): boolean {
   return way.slice(1, depth + 1).every((thing, at) => {
-    const [parent, { distance }] = [way[at] as Outside, fixed[at + 1] as Fixed];
-    return comesOut(apartFrom(parent, thing, distance), width) > 0;
+    const [parent, lies] = [way[at] as Outside, fixed[at + 1] as Fixed];
+    return comesOut(apartFrom(parent, thing, farAt(thing, lies, date)), width) > 0;
   });
 }
 
@@ -90,17 +92,17 @@ function isOut(way: Way, fixed: readonly Fixed[], depth: number, width: number):
  */
 function groundFacing(body: Outside, { circle, axes }: Fixed, rounds: Rounds): Rounds['grounds'] {
   const orbit = orbitOf(body.place);
-  if (!orbit || !circle || !showsOneSide(body)) return rounds.grounds;
   const { date } = rounds;
+  if (!orbit || !circle || !showsOneSide(body, date)) return rounds.grounds;
   const by = goneRoundOn(circle, axes[2], body.id, orbit, rounds) - degreesRound(orbit, date);
-  return new Map([[body.id, addSpan(date, timeOf(orbit, asLongitude(by)))]]);
+  return new Map([[body.id, goneOn(orbit, date, asLongitude(by))]]);
 }
 
-/** Whether a body turns once in each of its rounds. */
-function showsOneSide({ frame: { turn }, place }: Outside): boolean {
+/** Whether a body turns once in each of its rounds, at a date. */
+function showsOneSide({ frame: { turn }, place }: Outside, date: ExactDate): boolean {
   const orbit = orbitOf(place);
   if (!turn || !orbit) return false;
-  return Math.abs(Number(toNanoseconds(turn.period)) / Number(toNanoseconds(orbit.period)) - 1) < ONE_SIDE;
+  return Math.abs(onceRoundAt(turn, date) / onceRoundAt(orbit, date) - 1) < ONE_SIDE;
 }
 
 /** Two periods are taken for one where they differ by less than this share. */
@@ -125,10 +127,15 @@ function standsIn(known: Known, { kept, width, date }: View, way: Way): Readonly
 }
 
 /** How many times day and night go over the ground of a body in a second of watching. */
-function daysASecond({ frame: { turn } }: Outside, { axes }: Fixed, { round }: LampOver, pace: Pace): number {
-  const byTurn = turn ? roundsASecond(turn, pace) : 0;
+function daysASecond(
+  { frame: { turn } }: Outside,
+  { axes }: Fixed,
+  { round }: LampOver,
+  rounds: Rounds,
+): number {
+  const byTurn = turn ? roundsASecond(turn, rounds) : 0;
   // As the ground turns eastward, a lamp that goes round the same way falls behind by less.
-  const byRound = round ? Math.sign(dot(axes[2], round.circle[2])) * roundsASecond(round.orbit, pace) : 0;
+  const byRound = round ? Math.sign(dot(axes[2], round.circle[2])) * roundsASecond(round.orbit, rounds) : 0;
   return Math.abs(byTurn - byRound);
 }
 
@@ -136,14 +143,14 @@ function orbitOf(place: Outside['place']): Orbit | undefined {
   return place && 'orbit' in place ? place.orbit : undefined;
 }
 
-/** A date at which something has gone round by so many degrees. */
-function dateAt(round: Orbit | Turn, degrees: number): ExactDate {
-  return addSpan(round.zero, timeOf(round, degrees));
+/** The date at which something has gone round by so many degrees more than at another. That is no more than about a round. */
+function goneOn(round: Orbit | Turn, from: ExactDate, degrees: number): ExactDate {
+  return addSpan(from, timeOf(round, from, degrees));
 }
 
-/** The time in which something goes round by so many degrees. */
-function timeOf({ period }: Orbit | Turn, degrees: number): Span {
-  return spanOf(BigInt(Math.round((degrees / 360) * Number(toNanoseconds(period)))));
+/** The time in which something goes round by so many degrees, as fast as it does at a date. */
+function timeOf(round: Orbit | Turn, date: ExactDate, degrees: number): Span {
+  return spanOf(BigInt(Math.round((degrees / 360) * onceRoundAt(round, date))));
 }
 
 function longitudeOf(axes: Axes, way: Vector): number {
@@ -208,13 +215,13 @@ function roundOn({ place }: Outside, { circle }: Fixed): LampOver['round'] {
  * Where the ground has just come in front, the hour is still the one that the stars gave it. So nothing jumps there.
  */
 export function atItsHour(stand: Stand): Stand {
-  const { ground, top, places, eye, above } = stand;
+  const { ground, top, places, eye, above, rounds } = stand;
   const by = toItsHour(stand);
   const middle = ground && places[ground.depth];
   if (!middle || by === 0) return stand;
   const up = ground.axes[2];
   // What a ground always shows the same side to stays over the same place on it.
-  const first = showsOneSide(ground.body) ? ground.depth - 1 : ground.depth;
+  const first = showsOneSide(ground.body, rounds.date) ? ground.depth - 1 : ground.depth;
   return {
     ...stand,
     eye: eachTurned(eye, top.axes[2], -by),
@@ -246,14 +253,16 @@ export function landing(known: Known, view: View): ExactDate {
   const { rounds, fixed, subject } = stand;
   const still = subject.way.flatMap(({ id, place }, at) => {
     const [orbit, { circle, axes }] = [orbitOf(place), fixed[at] as Fixed];
-    const isHeld = orbit && heldAt(roundsASecond(orbit, rounds.pace)) > 0 && rounds.stands.get(id);
+    const isHeld = orbit && heldAt(roundsASecond(orbit, rounds)) > 0 && rounds.stands.get(id);
     return isHeld && circle ? [{ orbit, told: goneRoundOn(circle, axes[2], id, orbit, rounds) }] : [];
   });
-  const slowest = still.toSorted((a, b) => compareSpans(b.orbit.period, a.orbit.period));
   let { date } = view;
-  for (const { orbit, told } of slowest) {
+  const slowest = still
+    .map((held) => ({ ...held, period: periodAt(held.orbit, view.date) }))
+    .toSorted((a, b) => compareSpans(b.period, a.period));
+  for (const { orbit, told, period } of slowest) {
     const toGo = asLongitude(told - degreesRound(orbit, date));
-    date = inRelease(known, addSpan(date, timeOf(orbit, toGo)), orbit.period);
+    date = inRelease(known, goneOn(orbit, date, toGo), period);
   }
   return atHourOf(known, stand, date);
 }
@@ -273,16 +282,14 @@ function atHourOf(known: Known, stand: Stand, near: ExactDate): ExactDate {
   let date = near;
   // The lamp does not go over the ground quite evenly, so each step comes closer.
   for (let step = 0; step < STEPS; step += 1) {
-    const [now, next] = [date, addSpan(date, timeOf(round, 1))].map((at) => lampAt(atRest(at))) as [
-      number,
-      number,
-    ];
+    const [now, next] = [date, goneOn(round, date, 1)].map((at) => lampAt(atRest(at))) as [number, number];
     const goes = asLongitude(next - now);
     // Where the same side always faces the lamp, there is no hour to wait for.
     if (Math.abs(goes) < ALMOST_STILL) return near;
     const toGo = asLongitude(wanted - now) / goes;
-    date = addSpan(date, timeOf(round, toGo));
-    if (step === 0) date = inRelease(known, date, timeOf(round, 360 / Math.abs(goes)));
+    if (step === 0)
+      date = inRelease(known, goneOn(round, date, toGo), timeOf(round, date, 360 / Math.abs(goes)));
+    else date = goneOn(round, date, toGo);
   }
   return date;
 }

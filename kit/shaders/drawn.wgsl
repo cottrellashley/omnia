@@ -26,9 +26,6 @@ struct Theme {
 // the work.
 override HAS_PALETTE: bool = true;
 
-// Water close to the shore.
-const SHALLOWS = vec3f(0.160, 0.350, 0.360);
-
 // The wash that stands for a real colour of the ground or of a thing. It keeps the hue, and is fuller and a little lighter.
 // `colour` is what the ground throws back of red, green and blue light, each from 0 to 1. `stands` says whether it is the
 // colour of a thing that stands on the ground.
@@ -94,16 +91,29 @@ fn in_light(
   return mix(night, day, by_day(rise));
 }
 
+// The ink at its hour. The washes of the night are as dark as ink is by day. So dark ink gets darker still, or nobody would
+// see its lines. Light ink stays as it is.
+fn ink_at(rise: f32, theme: Theme) -> vec3f {
+  return theme.ink.rgb * mix(theme.night.a, 1, by_day(rise));
+}
+
 // How many of the windows and lamps are lit.
 fn lamps_lit(rise: f32, theme: Theme) -> f32 {
   return max(1 - by_day(rise), theme.lamps.a);
 }
 
-// Water in the light of its hour. `tone`: how light it is, from 0 to 1. `seen`: how much of the lamp is seen from it.
-fn water_wash(tone: f32, seen: f32, rise: f32, theme: Theme) -> vec3f {
+// Water in the light of its hour: washes in long strokes that lie in the way of the wind, paler at a shore.
+// `strokes`: how light the water is there, and how much of a lighter stroke, as `strokes_of` lays them. `near`: how near the
+// shore is, from 0 for open water to 1. `seen`: how much of the lamp is seen from it.
+fn water_wash(strokes: vec2f, near: f32, seen: f32, rise: f32, theme: Theme) -> vec3f {
+  let deep = mix(theme.deep.rgb, theme.light.rgb, smoothstep(-0.54, 1.08, strokes.x));
+  let stroke = deep * (1 + 0.14 * smoothstep(0.23, 0.5, strokes.y));
+  let wash = mix(stroke, theme.light.rgb * SHALLOWS, 0.6 * near);
   let shaded = mix(IN_SHADE, vec3f(1), seen);
-  return mix(theme.deep.rgb, theme.light.rgb, tone) * mix(theme.night.rgb, shaded, by_day(rise));
+  return wash * mix(theme.night.rgb, shaded, by_day(rise));
 }
+// Water close to the shore, against the lighter of its two colours.
+const SHALLOWS = vec3f(1.31, 1.24, 1.13);
 // What a shadow leaves of the wash of water.
 const IN_SHADE = vec3f(0.62, 0.68, 0.84);
 
@@ -132,14 +142,4 @@ fn line_at_a_fold(faces: vec3f, other: vec3f, pixel: f32) -> f32 {
 // itself, on coasts and beside roads, is always whole.
 fn ink_of_things(across: f32) -> f32 {
   return mix(1, 0.2, smoothstep(log2(1690.0), log2(22500.0), log2(across)));
-}
-
-// Water by day: washes in long strokes that lie in the way of the wind, paler at the shore and deeper far out.
-// `broad` and `fine` are patterns of chance from 0 to 1 that lie on the water, 0.42 and 0.06 of the picture long.
-// `crest` is a second one, as long as the fine one. `off` is how far the shore is, in widths of the pen.
-fn water_of(broad: f32, fine: f32, crest: f32, off: f32, theme: Theme) -> vec3f {
-  let deep = mix(theme.deep.rgb, theme.light.rgb, smoothstep(0.38, 0.74, 0.6 * broad + 0.4 * fine));
-  let stroke = deep * (1 + 0.14 * smoothstep(0.55, 0.61, crest));
-  let near = mix(stroke, SHALLOWS, 0.6 * exp(-max(off, 0) / 5));
-  return near * mix(1, 0.80, smoothstep(12, 150, off));
 }

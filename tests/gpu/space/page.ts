@@ -21,9 +21,15 @@ export interface SpacePage {
   /**
    * Has the stage draw into the dark, and gives the light of each pixel, row by row from the top left: red, green, blue,
    * and a fourth number, in 4 bytes each. A wall may stand over the left half of the picture, as deep as is said. Other
-   * pictures can come before it, and then it follows them.
+   * pictures can come before it, and then it follows them, with so many `aSecond`.
    */
-  draw(seen: SpaceSeen, sight: Sight, wall?: number, before?: readonly Before[]): Promise<string>;
+  draw(
+    seen: SpaceSeen,
+    sight: Sight,
+    wall?: number,
+    before?: readonly Before[],
+    aSecond?: number,
+  ): Promise<string>;
   /** What each of the four patterns of the billows holds, each time that their cube is halved. */
   billows(): Promise<readonly (readonly Strays[])[]>;
 }
@@ -98,7 +104,7 @@ globalThis.space = {
     };
   },
 
-  async draw(seen, sight, deep, before = []) {
+  async draw(seen, sight, deep, before = [], aSecond = 60) {
     const { chip, sights, built } = await drawing();
     const { stage, wall } = built;
     const [width, height] = sight.pixels;
@@ -111,7 +117,7 @@ globalThis.space = {
     const all = [...before, { seen, sight, wall: deep }];
     for (const [at, one] of all.entries()) {
       sights.write(0, numbersOf(one.sight));
-      stage.take(one.seen as Plan, one.sight, at > 0);
+      stage.take(one.seen as Plan, one.sight, at > 0 ? aSecond : undefined);
       const behind = await walled(chip, wall, picture, one.sight, one.wall);
       const glow = { name: 'glow', passes: () => stage.passes };
       fixPasses(chip, [behind, glow, stage.pass], () => {})(light);

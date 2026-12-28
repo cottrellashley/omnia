@@ -1,16 +1,18 @@
 import type { Id } from '../../contract/names.ts';
 import { airRound } from '../../kit/looks/looks.ts';
 import { colourOfWarmth } from '../../kit/looks/warmth.ts';
-import { DRAWN, EYE, FILLED, SHADE } from '../../kit/shaders/pieces.ts';
+import { DRAWN, EYE, FILLED, NOISE, PAINT, PRESSED, SHADE } from '../../kit/shaders/pieces.ts';
 import type { Chip } from '../gpu/chip.ts';
 import type { DrawPass } from '../gpu/passes.ts';
 import { makeBufferPool } from '../gpu/pools.ts';
 import { buildShader } from '../gpu/shaders.ts';
 import { risenIn } from '../plan/land.ts';
 import type { Lamp, Plan, Spot } from '../plan/plan.ts';
+import { pressedOf } from '../plan/pressed.ts';
 import { toldOf } from '../plan/waiting.ts';
 import airCode from './air.wgsl?raw';
 import lightCode from './light.wgsl?raw';
+import type { PaintOnChip } from './paint.ts';
 import { LIGHT_FORMAT, type SharedPicture } from './picture.ts';
 import type { ShadePass } from './shade.ts';
 import type { ThemeOnChip } from './theme.ts';
@@ -18,10 +20,12 @@ import type { ThemeOnChip } from './theme.ts';
 /* The pass that works out light from the picture that the stages have filled. */
 
 /** The words of 4 bytes in each number of `light.wgsl`, and for how many of each there is room. */
-const [BODY, LAMP, SHADOW] = [20, 8, 8] as const;
+const [BODY, LAMP, SHADOW] = [24, 8, 8] as const;
 const [BODIES, LAMPS, SHADOWS] = [4096, 1024, 1024] as const;
 /** So many bodies are drawn with their air at once: those that fill the most of the picture. */
 const WITH_AIR = 8;
+const ROUND_AGAIN = { addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat' } as const;
+const SMOOTH = { magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' } as const;
 /** A lamp that gives less than this share of the light on a body is left out. */
 const FAINT = 1 / 512;
 
@@ -48,7 +52,7 @@ export class LightNumbers {
       const lamps = lampsOn(thing, middle, plan.lamps);
       this.#counts.set([this.#used.lamps, 0, this.#used.shadows, 0], row + 12);
       const under = plan.lands.filter(({ on }) => on === thing).map((land) => land.under);
-      this.#bodies.set([Math.max(0, ...under), risenIn(plan, thing)], row + 16);
+      this.#bodies.set([Math.max(0, ...under), risenIn(plan, thing), 0, 0, ...pressedOf(ball)], row + 16);
       for (const lamp of lamps) this.#lamp(lamp, row);
       this.#shadowsOn(thing, lamps, plan, row);
       const air = airRound(ball.look, ball.from);
@@ -112,6 +116,20 @@ export function brightestOn(thing: Id, middle: Spot, lamps: readonly Lamp[]): La
   return lamps.find((lamp) => lamp.thing === first?.of);
 }
 
+/** How high that lamp stands over the ground in the middle of a picture, as the sine of its height. Without one it is night. */
+export function riseInTheMiddle({
+  centre,
+  things,
+  lamps,
+}: Pick<Plan, 'centre' | 'things' | 'lamps'>): number {
+  const body = things.find(({ thing }) => thing === centre?.thing);
+  const lamp = body && brightestOn(body.thing, body.at, lamps);
+  if (!lamp) return -1;
+  const [x, y, z] = body.at;
+  const way = [lamp.at[0] - x, lamp.at[1] - y, lamp.at[2] - z] as const;
+  return -(way[0] * x + way[1] * y + way[2] * z) / (Math.hypot(...way) * Math.hypot(x, y, z));
+}
+
 /**
  * The lamps that shine on a body. Together they give it a light of 1, however far they are. So a picture shows a body far
  * out as well as one close to its star, as a camera does that is set anew for each.
@@ -146,7 +164,11 @@ export async function buildLight(
   chip: Chip,
   sight: GPUBufferBinding,
   shade: Pick<ShadePass, 'numbers' | 'picture'>,
-  theme: ThemeOnChip,
+  {
+    theme,
+    paint,
+    brick,
+  }: { readonly theme: ThemeOnChip; readonly paint: PaintOnChip; readonly brick: GPUTexture },
   drawn: () => readonly [width: number, height: number],
 ): Promise<LightPass> {
   const { device } = chip;
@@ -156,10 +178,9 @@ export async function buildLight(
   const lamps = makeBufferPool(chip, 'lamps on bodies', { slots: 1, bytes: 4 * LAMPS * LAMP, usage });
   const shadows = makeBufferPool(chip, 'shadows on bodies', { slots: 1, bytes: 4 * SHADOWS * SHADOW, usage });
   const withAir = makeBufferPool(chip, 'bodies with air', { slots: 1, bytes: 4 * (1 + WITH_AIR), usage });
-  const module = await buildShader(chip, 'engine/shared/light.wgsl', lightCode, EYE, FILLED, DRAWN, SHADE, {
-    file: 'engine/shared/air.wgsl',
-    code: airCode,
-  });
+  const air = { file: 'engine/shared/air.wgsl', code: airCode };
+  const pieces = [EYE, FILLED, PRESSED, DRAWN, SHADE, NOISE, PAINT, air];
+  const module = await buildShader(chip, 'engine/shared/light.wgsl', lightCode, ...pieces);
   // A globe alone is spared the work for what stands on a ground, and whatever has no palette the work for that.
   const pipelines = await Promise.all(
     [0, 1, 2, 3].map((which) => {
@@ -173,6 +194,7 @@ export async function buildLight(
     }),
   );
   const plain = device.createSampler();
+  const roundAgain = device.createSampler({ ...ROUND_AGAIN, ...SMOOTH });
   let onto: GPURenderPassDescriptor;
   let forms: readonly { readonly pipeline: GPURenderPipeline; readonly reads: GPUBindGroup }[];
   let isBuilt = false;
@@ -190,7 +212,8 @@ export async function buildLight(
     over({ things, rest, depths, light }) {
       const lists = [bodies, lamps, shadows, withAir].map((pool) => pool.at(0));
       const pictures = [things, rest, depths, shade.numbers, shade.picture, plain];
-      const entries = [sight, ...lists, ...pictures, theme.numbers].map((resource, binding) => ({
+      const paints = [theme.numbers, paint.numbers, roundAgain, brick.createView()];
+      const entries = [sight, ...lists, ...pictures, ...paints].map((resource, binding) => ({
         binding,
         resource,
       }));

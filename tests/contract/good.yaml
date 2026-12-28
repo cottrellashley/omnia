@@ -25,7 +25,7 @@ thing: block:good/ball
 names: [{ name: Ball, language: en }]
 life: { start: -900000 }
 parent: block:good/all
-place: { orbit: { radius: 1e11, period: 400 days, zero: 1900 } }
+place: { orbit: { radius: 1e11, period: 400 days, zero: 1900-07-02 12:00, lean: { by: 5 } } }
 rank: 50
 evidence: [{ source: block:good/source, sure: made up }]
 
@@ -39,7 +39,7 @@ evidence: [{ source: block:good/source, sure: made up }]
 part: map on a globe
 of: block:good/ball
 detail: 1000
-plates: [{ name: east, pole: [0, 90], turns: [{ date: 1900, by: 10 }] }]
+plates: [{ name: east, turns: [{ date: 1900, pole: [0, 90], by: 10 }, { date: 1940, pole: [9, 80], by: 0 }] }]
 layers:
   - {
       name: land,
@@ -156,7 +156,7 @@ phases:
   - { radius: 1e15, look: cloud, material: gas, surface: not stable }
   - { date: 495, takes: 10 years, radius: 10, look: rock, material: rock }
   - { date: 1000, takes: 10 years, radius: 10, look: rock, material: rock, surface: not stable }
-  - { date: 1200, takes: 5 years, radius: 12, look: rock, material: rock }
+  - { date: 1200, takes: 5 years, radius: 12, flat: 0.1, look: rock, material: rock }
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
@@ -168,7 +168,7 @@ layers: [{ name: land, look: land, change: jumps, keys: [{ shapes: [] }] }]
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
-# This one never has any ground.
+# This one never has any ground. It is the lamp of all that goes round here.
 thing: block:good/loose
 names: [{ name: Loose, language: en }]
 life: { start: 500 }
@@ -181,7 +181,7 @@ evidence: [{ source: block:good/source, sure: made up }]
 ---
 part: body
 of: block:good/loose
-phases: [{ radius: 10, look: rock, material: rock, surface: not stable }]
+phases: [{ radius: 10, look: rock, material: rock, light: { watts: 1, kelvin: 3000 }, surface: not stable }]
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---

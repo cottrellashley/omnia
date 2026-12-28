@@ -24,6 +24,8 @@ export interface Sight {
   readonly halves: readonly [aside: number, up: number];
   /** How many widths more the picture takes in for each width that one goes further off. With 0 it is flat. */
   readonly perspective: number;
+  /** What the picture shows of it, where somebody has worked that out already. It is the same along any axes. */
+  readonly cutOut?: CutOut;
 }
 
 /** How much of a tile something holds for. */
@@ -69,6 +71,8 @@ export function tilesDownTo(
 
 /** Whether the tiles that a search finds of a level are no more than a picture may show. */
 export function areFew(sight: Sight, level: number, among: Among): boolean {
+  // Nobody has to look where the whole globe has no more.
+  if (FACES.length * 4 ** level <= among.most) return true;
   const countOf = (finest: number) => lookedFor(sight, among, { coarsest: finest + 1, finest }).count;
   // A tile has four quarters. So those over them are nearly always enough to know it, and they are found much sooner.
   return (level > 0 && 4 * countOf(level - 1) <= among.most) || countOf(level) <= among.most;
@@ -87,21 +91,97 @@ interface Levels {
 }
 
 /** Whether a picture shows any part of one tile. */
-export function isTileSeen(sight: Sight, { face, level, x, y }: Tile): boolean {
-  const cuts = cutsOf(sight);
-  const side = sideOfCube(sight.axes, face, cornersOf(cuts));
+export function isTileSeen(sight: Sight, tile: Tile): boolean {
+  // Close to the ground a tile is all but flat, and then how far out it begins settles nearly every case far sooner.
+  const bends = bendsBy(sight, tile);
+  if (bends < LITTLE && isInFront(sight, tile)) {
+    const out = beginsAt(sight, tile);
+    if (Math.abs(out - 1) > bends) return out < 1;
+  }
+  const { face, level, x, y } = tile;
+  const { cuts, corners } = sight.cutOut ?? cutOutOf(sight);
+  const side = sideOfCube(sight.axes, face, corners);
   const at = (line: number) => lineAt(line / 2 ** level);
   const lines = { left: at(x), right: at(x + 1), bottom: at(y), top: at(y + 1) };
   return cutsThrough(side, cuts, lines, cornersIn(side, lines), level) !== undefined;
 }
+
+/** A tile that bends by less than this counts as flat, in shares of the way from the middle of the picture to its edge. */
+const LITTLE = 0.1;
+
+/** No part of a tile lies further than this from the flat piece between its corners, in the same shares. */
+function bendsBy({ radius, halves }: Sight, { level }: Tile): number {
+  const angle = Math.PI / 2 / 2 ** level;
+  // The middle of an arc lies an eighth of its angle squared over the line between its ends. A tile has two such ways, and
+  // the picture may be up to twice as sharp where the ground is nearer to the eye.
+  return (radius * angle * angle) / Math.min(...halves);
+}
+
+/** Whether a small tile lies well before the horizon. */
+function isInFront({ axes, at, radius, perspective }: Sight, { face, level, x, y }: Tile): boolean {
+  const { middle, right, up } = sideOfCube(axes, face, []);
+  const [across, over] = [lineAt(x / 2 ** level), lineAt(y / 2 ** level)];
+  const { along, least } = horizonOf({ width: 1, perspective }, at, radius);
+  const toward = dot(along, middle) + across * dot(along, right) + over * dot(along, up);
+  return toward / Math.sqrt(1 + across * across + over * over) > least + WELL_BEFORE;
+}
+
+/** So far before the horizon, in radii, no part of a tile that counts as flat lies behind it. */
+const WELL_BEFORE = 0.2;
+
+/**
+ * How far out in a picture a tile begins: 0 where the middle of the picture lies on it, and 1 where an edge of the picture
+ * only just touches it. So a picture that many times as large would only just touch it too. It changes evenly as the view
+ * moves. The tile is taken as flat, as one is that is small beside its globe.
+ */
+export function beginsAt(sight: Sight, { face, level, x, y }: Tile): number {
+  const { at, radius, halves, perspective } = sight;
+  const { middle, right, up } = sideOfCube(sight.axes, face, []);
+  /** Where a corner lies, in shares of the way from the middle of the picture to its edge. */
+  const seen = (across: number, over: number): Shares => {
+    const away = radius / Math.sqrt(1 + across * across + over * over);
+    const along = (axis: 0 | 1 | 2) =>
+      at[axis] + away * (middle[axis] + across * right[axis] + over * up[axis]);
+    const wide = Math.max(NEAREST, 1 - perspective * along(2));
+    return [along(0) / (wide * halves[0]), along(1) / (wide * halves[1])];
+  };
+  const line = (end: number) => lineAt(end / 2 ** level);
+  const [left, far, bottom, top] = [line(x), line(x + 1), line(y), line(y + 1)];
+  const [one, two, three, four] = [seen(left, bottom), seen(far, bottom), seen(far, top), seen(left, top)];
+  const turns = [turnOf(one, two), turnOf(two, three), turnOf(three, four), turnOf(four, one)];
+  if (turns.every((turn) => turn >= 0) || turns.every((turn) => turn <= 0)) return 0;
+  return Math.min(leastOn(one, two), leastOn(two, three), leastOn(three, four), leastOn(four, one));
+}
+
+/** A place in the picture, in shares of the way from its middle to its edge: to the right, and up. */
+type Shares = readonly [aside: number, up: number];
+
+/** To which side the middle of the picture lies of the line from one place to another. */
+function turnOf([a, b]: Shares, [c, d]: Shares): number {
+  return a * d - b * c;
+}
+
+/** How far out the innermost place lies on the line between two others. */
+function leastOn([a, b]: Shares, [c, d]: Shares): number {
+  const [aside, over] = [c - a, d - b];
+  const at = (gone: number) => Math.max(Math.abs(a + gone * aside), Math.abs(b + gone * over));
+  // That is one of its ends, or where the line is as far aside as it is up or down.
+  const even = (side: 1 | -1) => {
+    const goes = aside - side * over;
+    return goes === 0 ? Number.POSITIVE_INFINITY : at(Math.min(1, Math.max(0, (side * b - a) / goes)));
+  };
+  return Math.min(at(0), at(1), even(1), even(-1));
+}
+
+/** What is nearer to the eye than this counts as no nearer. The picture is that much of a width wide there. */
+export const NEAREST = 1 / 1024;
 
 function lookedFor(
   sight: Sight,
   among: Among,
   { coarsest, finest, isWanted = () => true }: Levels,
 ): { readonly found: readonly Found[][]; readonly count: number } {
-  const cuts = cutsOf(sight);
-  const seen = cornersOf(cuts);
+  const { cuts, corners: seen } = sight.cutOut ?? cutOutOf(sight);
   const found: Found[][] = Array.from({ length: finest + 1 }, () => []);
   const count = { finest: 0 };
   for (const face of FACES.keys()) {
@@ -154,7 +234,18 @@ interface Cut {
 /** All that cuts out what a picture shows of a globe: the horizon, and the edges of the picture. */
 type Cuts = readonly Cut[];
 
-function cutsOf({ at, radius, halves, perspective }: Sight): Cuts {
+/** What a picture shows of a globe: all that cuts it out, and where its corners are. */
+export interface CutOut {
+  readonly cuts: Cuts;
+  readonly corners: readonly Spot[];
+}
+
+export function cutOutOf(sight: Omit<Sight, 'axes' | 'cutOut'>): CutOut {
+  const cuts = cutsOf(sight);
+  return { cuts, corners: cornersOf(cuts) };
+}
+
+function cutsOf({ at, radius, halves, perspective }: Omit<Sight, 'axes' | 'cutOut'>): Cuts {
   const toward = at[2];
   /** The plane through one edge of the picture and the eye. It leans outward the further off it is. */
   const edge = (axis: 0 | 1, side: 1 | -1): Cut => {
@@ -345,18 +436,28 @@ function seenAt({ middle, right, up }: Side, aside: number, above: number): Spot
  */
 function cutsThrough(side: Side, cuts: Cuts, tile: Lines, corners: Corners, level: number): Cuts | undefined {
   const bulge = BULGES[level] ?? 1;
-  const [p, q, r, s] = corners;
-  let through = cuts;
-  let [isFirst, isSecond, isThird, isFourth] = [true, true, true, true];
-  for (const cut of cuts) {
-    const { along, least } = cut;
-    const [a, b, c, d] = [dot(along, p), dot(along, q), dot(along, r), dot(along, s)];
+  const p = corners[0];
+  const q = corners[1];
+  const r = corners[2];
+  const s = corners[3];
+  /** Which of the cuts go through the tile, one bit for each. */
+  let passed = 0;
+  let isFirst = true;
+  let isSecond = true;
+  let isThird = true;
+  let isFourth = true;
+  for (let nth = 0; nth < cuts.length; nth += 1) {
+    const { along, least } = cuts[nth] as Cut;
+    const a = dot(along, p);
+    const b = dot(along, q);
+    const c = dot(along, r);
+    const d = dot(along, s);
     const furthest = Math.max(a, b, c, d);
     // All of the tile lies beyond one edge of the picture, or beyond the horizon.
     if ((furthest > 0 ? furthest * bulge : furthest) < least) return undefined;
     const nearest = Math.min(a, b, c, d);
     if ((nearest < 0 ? nearest * bulge : nearest) > least + HAIR) {
-      through = through.filter((one) => one !== cut);
+      passed |= 1 << nth;
       continue;
     }
     isFirst &&= a >= least;
@@ -364,6 +465,7 @@ function cutsThrough(side: Side, cuts: Cuts, tile: Lines, corners: Corners, leve
     isThird &&= c >= least;
     isFourth &&= d >= least;
   }
+  const through = passed === 0 ? cuts : cuts.filter((_, nth) => (passed & (1 << nth)) === 0);
   if (isFirst || isSecond || isThird || isFourth) return through;
   if (side.corners.some(([aside, up]) => isBetween(aside, up, tile))) return through;
   const isCrossed =
@@ -399,30 +501,40 @@ function crosses(
   cuts: Cuts,
 ): boolean {
   const { middle, right, up } = side;
-  const [kept, way] = still === 'right' ? [right, up] : [up, right];
+  const kept = still === 'right' ? right : up;
+  const way = still === 'right' ? up : right;
   // A point of the side is `start + run * way`, and this far from the middle of the globe, squared: `least + run * run`.
   const start: Spot = [middle[0] + at * kept[0], middle[1] + at * kept[1], middle[2] + at * kept[2]];
   const least = 1 + at * at;
-  const isOnEdge = (run: number) => {
-    if (!(run >= from && run <= to)) return false;
-    const far = Math.sqrt(least + run * run);
-    const along = (axis: 0 | 1 | 2) => (start[axis] + run * way[axis]) / far;
-    return isKept([along(0), along(1), along(2)], cuts, HAIR);
-  };
-  return cuts.some((cut) => {
-    return runsTo(dot(cut.along, start), dot(cut.along, way), least, cut.least).some(isOnEdge);
-  });
+  for (const cut of cuts) {
+    for (const run of runsTo(dot(cut.along, start), dot(cut.along, way), least, cut.least)) {
+      if (!(run >= from && run <= to)) continue;
+      const far = Math.sqrt(least + run * run);
+      const x = (start[0] + run * way[0]) / far;
+      const y = (start[1] + run * way[1]) / far;
+      const z = (start[2] + run * way[2]) / far;
+      if (isKept([x, y, z], cuts, HAIR)) return true;
+    }
+  }
+  return false;
 }
+
+const NO_RUNS: readonly number[] = [];
 
 /** Where a side of a tile comes to lie at some distance to one side: (start + run * way) = edge * √(least + run²). */
 function runsTo(start: number, way: number, least: number, edge: number): readonly number[] {
   const [square, half, rest] = [way * way - edge * edge, start * way, start * start - edge * edge * least];
   // This is `half * half - square * rest`. Close to the ground those two are almost one number, and their difference is lost.
   const under = edge * edge * (start * start + square * least);
-  if (under < 0) return [];
+  if (under < 0) return NO_RUNS;
   // Of the two answers, one is found by a sum and the other from it, so neither is lost in a difference.
   const sum = -(half + (half < 0 ? -1 : 1) * Math.sqrt(under));
-  return [sum / square, rest / sum].filter((run) => (start + run * way) * edge >= 0);
+  const one = sum / square;
+  const other = rest / sum;
+  const isOne = (start + one * way) * edge >= 0;
+  const isOther = (start + other * way) * edge >= 0;
+  if (isOne) return isOther ? [one, other] : [one];
+  return isOther ? [other] : NO_RUNS;
 }
 
 /** A crossing is found up to what is rounded off, so a cut counts as this much further out. It is a share of a radius. */

@@ -8,7 +8,7 @@ import type { Part } from '../parts.ts';
 import type { Path } from '../reading.ts';
 import type { ReleaseInRecipe } from '../release.ts';
 import type { Specimen } from '../specimens.ts';
-import type { Thing } from '../things.ts';
+import type { ThingInRecipe } from '../things.ts';
 import type { ExactDate } from '../time/dates.ts';
 import type { View } from '../view.ts';
 
@@ -33,7 +33,7 @@ export interface Held<Value> {
 export interface Records {
   readonly release: Held<ReleaseInRecipe>;
   readonly sources: readonly Held<Source>[];
-  readonly things: readonly Held<Thing>[];
+  readonly things: readonly Held<ThingInRecipe>[];
   readonly happenings: readonly Held<Happening>[];
   readonly parts: readonly Held<Part>[];
   readonly materials: readonly Held<Material>[];
@@ -42,7 +42,7 @@ export interface Records {
   readonly journeys: readonly Held<Journey>[];
 }
 
-export function thingsById({ things }: Pick<Records, 'things'>): ReadonlyMap<Id, Thing> {
+export function thingsById({ things }: Pick<Records, 'things'>): ReadonlyMap<Id, ThingInRecipe> {
   return new Map(things.map(({ value }) => [value.id, value]));
 }
 

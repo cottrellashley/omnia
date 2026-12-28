@@ -6,12 +6,12 @@ import type { LivesOutside } from './lives.ts';
 import type { EarlierLooks } from './looks.ts';
 import type { OutlinesLink } from './outlines.ts';
 import type { PageName } from './pages.ts';
-import type { Body, Light, MapLayer, MapOnGlobe, Track } from './parts.ts';
+import type { Body, Light, MapLayer, MapOnGlobe, Plate, PlateTurn, Track } from './parts.ts';
 import type { Carrier, Pair } from './places.ts';
 import type { Swarm } from './swarms.ts';
 import type { Thing } from './things.ts';
 import type { MapPieces } from './tiles-by-date.ts';
-import type { ExactDate } from './time/dates.ts';
+import type { ExactDate, Span } from './time/dates.ts';
 import type { Life } from './time/life.ts';
 
 /**
@@ -112,7 +112,8 @@ export interface HeadingOutside extends Pick<GroundOutside, 'across' | 'heading'
 }
 
 /** What has to be known of a map to find its tiles, and to find the plate that lies under a place. */
-export interface MapOutside extends Pick<MapOnGlobe, 'name' | 'detail' | 'life' | 'fastLook' | 'plates'> {
+export interface MapOutside extends Pick<MapOnGlobe, 'name' | 'detail' | 'life' | 'fastLook'> {
+  readonly plates: readonly PlateOutside[];
   /** The finest level of its tiles. Nothing in the map is smaller than what that level shows. */
   readonly finest: number;
   /**
@@ -131,6 +132,15 @@ export interface MapOutside extends Pick<MapOnGlobe, 'name' | 'detail' | 'life' 
   readonly outlines?: readonly OutlinesLink[];
 }
 
+/** A plate, with how it lies at each of its dates. How sure those are is left out, because no picture shows it. */
+export interface PlateOutside extends Pick<Plate, 'name'> {
+  readonly turns: readonly PlateLies[];
+}
+
+export interface PlateLies extends Pick<PlateTurn, 'pole' | 'by'> {
+  readonly date: ExactDate;
+}
+
 /** What has to be known of the picture of a map to find its tiles. */
 export interface PictureOutside {
   /**
@@ -138,6 +148,10 @@ export interface PictureOutside {
    * there, the ground shows what the nearest tile over it does.
    */
   readonly finest: number;
+  /** Whether any of its tiles goes over into another one as time goes by. */
+  readonly goesOver?: true;
+  /** How long it takes to come in, from the start of its map on. Left out where it is there at once. */
+  readonly takes?: Span;
 }
 
 export interface LayerOutside extends Omit<MapLayer, 'keys' | 'state'> {

@@ -8,6 +8,7 @@ import type { WorkPass } from '../../gpu/passes.ts';
 import { makeBufferPool } from '../../gpu/pools.ts';
 import { buildShader } from '../../gpu/shaders.ts';
 import type { CrowdLists, Drawn } from './crowds.ts';
+import { PIECES_A_SHELF, SHELVES } from './faces.ts';
 import code from './who.wgsl?raw';
 
 /*
@@ -15,7 +16,7 @@ import code from './who.wgsl?raw';
  * it. So a date costs a few bytes, however many there are, and nobody keeps account of them.
  */
 
-/** Some blocks of one sort on a page. The first of them is counted in rows among those of all slots, two for each block. */
+/** Some blocks of one sort on a page. The first of them is counted in rows on its shelf, two for each block. */
 export interface BlocksDrawn extends Drawn {
   readonly sort: number;
 }
@@ -27,6 +28,8 @@ export interface SortDrawn {
   readonly far: 0 | 1 | 2;
   /** Whether it leaves foam behind. */
   readonly hasFoam: boolean;
+  /** The shelves that its blocks stand on. */
+  readonly shelves: readonly number[];
 }
 
 export interface Who {
@@ -36,6 +39,8 @@ export interface Who {
   readonly found: readonly GPUBufferBinding[];
   /** What the chip is told to draw of each sort. How many of it there are it finds itself. */
   readonly draws: GPUBuffer;
+  /** What a shader is told of one shelf, as `Shelf` in the kit has it. */
+  shelf(shelf: number): GPUBufferBinding;
   /** Where in there a sort has its place, and where the foam behind it does. */
   placeOf(sort: number, what: 'shape' | 'foam'): number;
   /** Takes the blocks of each page. A metre of theirs is so many pixels long in the picture. */
@@ -50,19 +55,21 @@ const MOST_BLOCKS = 8192;
 const MOST_SORTS = 16;
 /** One group of the shader looks at so many places in blocks. */
 const GROUP = 64;
-/** What the shader keeps of one who is there, and what it is told of each sort that it draws, in bytes. */
-const [BYTES_A_GOER, BYTES_A_DRAW] = [64, 16];
+/** What the shader keeps of one who is there, and what it is told of each sort that it draws and of each shelf, in bytes. */
+const [BYTES_A_GOER, BYTES_A_DRAW, BYTES_OF_SHELF] = [64, 16, 16];
 
 /** The sheet of foam behind a boat bends in so many `pieces`. */
 export async function buildWho(
   chip: Chip,
   sight: GPUBufferBinding,
-  { constants, resources }: CrowdLists,
+  { constants, onShelves }: CrowdLists,
   pieces: number,
 ): Promise<Who> {
   if (SORTS.length > MOST_SORTS)
     throw new Error(`The ground can show ${MOST_SORTS} sorts of crowds at most.`);
   const { device } = chip;
+  /** So many rows a shelf has room for. */
+  const rowsAShelf = PIECES_A_SHELF * constants.ROWS_A_PIECE;
   const { STORAGE, UNIFORM, INDIRECT } = GPUBufferUsage;
   const pool = (name: string, bytes: number, usage: GPUBufferUsageFlags) => {
     return makeBufferPool(chip, name, { slots: 1, bytes, usage });
@@ -83,27 +90,37 @@ export async function buildWho(
       constants: { ...constants, AXLE, SECONDS_A_DAY },
     },
   });
-  const lists = [models, moment, blocks, goers, draws].map((pool) => pool.at(0));
-  const reads = device.createBindGroup({
-    layout: finds.getBindGroupLayout(0),
-    entries: [sight, ...resources, ...lists].map((resource, binding) => ({ binding, resource })),
+  const shelves = makeBufferPool(chip, 'shelves of boats, cars and people', {
+    slots: SHELVES,
+    bytes: BYTES_OF_SHELF,
+    usage: UNIFORM,
+  });
+  const all = [models, moment, blocks, goers, draws].map((pool) => pool.at(0));
+  const reads = onShelves((lists, shelf) => {
+    const resources = [sight, ...lists, ...all, shelves.at(shelf)];
+    const entries = resources.map((resource, binding) => ({ binding, resource }));
+    return device.createBindGroup({ layout: finds.getBindGroupLayout(0), entries });
   });
 
   const firstRows = new Uint32Array(MOST_BLOCKS);
-  /** How many blocks there are to look through. */
-  let count = 0;
+  /** The shelves that anybody of the picture stands on, each with how many blocks there are to look through. */
+  let turns: readonly { readonly shelf: number; readonly many: number }[] = [];
   return {
     pass: {
       name: 'who is there',
       work(pass) {
-        if (count === 0) return;
+        if (turns.length === 0) return;
         pass.setPipeline(finds);
-        pass.setBindGroup(0, reads);
-        pass.dispatchWorkgroups(Math.ceil((count * A_BLOCK) / GROUP));
+        const groups = reads();
+        for (const { shelf, many } of turns) {
+          pass.setBindGroup(0, groups[shelf] as GPUBindGroup);
+          pass.dispatchWorkgroups(Math.ceil((many * A_BLOCK) / GROUP));
+        }
       },
     },
     found: [goers.at(0), models.at(0), moment.at(0)],
     draws: draws.buffer,
+    shelf: (shelf) => shelves.at(shelf),
     placeOf: (sort, what) => (sort + (what === 'foam' ? MOST_SORTS : 0)) * BYTES_A_DRAW,
     take(all, date, metre) {
       const far = SORTS.map((sort) => howFar(sort, metre));
@@ -112,12 +129,13 @@ export async function buildWho(
       const sorts = [...Map.groupBy(all, ({ sort }) => sort)].sort(
         ([one], [other]) => size(other) - size(one),
       );
-      count = 0;
+      const drawn: BlocksDrawn[] = [];
+      let count = 0;
       for (const [sort, own] of sorts) {
         begins[sort] = count * A_BLOCK;
-        for (const { first, many } of own) {
-          const fit = Math.min(many, MOST_BLOCKS - count);
-          for (let at = 0; at < fit; at += 1) firstRows[count + at] = first + 2 * at;
+        for (const some of own) {
+          const fit = Math.min(some.many, MOST_BLOCKS - count);
+          if (fit > 0) drawn.push({ ...some, many: fit });
           count += fit;
         }
         // So many corners for each of them, how many of them there are, and the first corner, which tells the sort.
@@ -125,17 +143,34 @@ export async function buildWho(
         told.set([corners, 0, sort * 2 ** 16], 4 * sort);
         told.set([6 * pieces, 0, sort * 2 ** 16], 4 * (MOST_SORTS + sort));
       }
+      turns = turnsOf(drawn);
+      reads();
       if (count === 0) return [];
       const together = far.reduce<number>((sum, far, sort) => sum + far * 4 ** sort, 0);
-      moment.write(0, Uint32Array.of(shareOfDay(date), together, count, 0, ...begins));
+      moment.write(0, Uint32Array.of(shareOfDay(date), together, 0, 0, ...begins));
       blocks.write(0, firstRows.subarray(0, count));
       draws.write(0, told);
-      return sorts.map(([sort]) => {
+      return sorts.map(([sort, own]) => {
         const { foam = 0 } = SORTS[sort] as SortOfCrowd;
-        return { sort, far: far[sort] as 0 | 1 | 2, hasFoam: foam > 0 };
+        const on = [...new Set(own.map(({ shelf }) => shelf))];
+        return { sort, far: far[sort] as 0 | 1 | 2, hasFoam: foam > 0, shelves: on };
       });
     },
   };
+
+  /** Lists the blocks of each shelf after those of another, because the chip looks through one shelf at a time. */
+  function turnsOf(drawn: readonly BlocksDrawn[]): typeof turns {
+    let count = 0;
+    return [...Map.groupBy(drawn, ({ shelf }) => shelf)].map(([shelf, own]) => {
+      const begins = count;
+      for (const { first, many } of own) {
+        for (let at = 0; at < many; at += 1) firstRows[count + at] = first + 2 * at;
+        count += many;
+      }
+      shelves.write(shelf, Uint32Array.of(begins, count - begins, shelf * rowsAShelf, 0));
+      return { shelf, many: count - begins };
+    });
+  }
 }
 
 /** How large a sort is, by its place in CROWDS, in metres. */

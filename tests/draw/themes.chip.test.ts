@@ -3,10 +3,11 @@ import { PNG } from 'pngjs';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { THEMES, type Theme } from '../../contract/theme.ts';
 import { sightOf } from '../../engine/plan/eye.ts';
-import { type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
+import type { PinnedBrowser } from '../../tools/browser/browser.ts';
 import { coarser, cooked } from '../cook/cooked.ts';
 import { tinyWorld } from '../worlds/worlds.ts';
 import { type DrawnWorld, openDrawing } from './drawn.ts';
+import { startBrowser } from './kept.ts';
 
 /* What a theme paints, and what it leaves alone. */
 

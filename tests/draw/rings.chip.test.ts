@@ -3,10 +3,12 @@ import { PNG } from 'pngjs';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import type { Plan, Spot } from '../../engine/plan/plan.ts';
 import type { RingSeen, RingsSeen } from '../../engine/plan/rings.ts';
-import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
-import { dot, type MetOnTheWay, metOnTheWay, type Ringed } from '../oracles/rings.ts';
+import { inPlaneOf } from '../../engine/shared/rings.ts';
+import type { OpenPage, PinnedBrowser } from '../../tools/browser/browser.ts';
+import { dot, type MetOnTheWay, metOnTheWay, type Ringed, upFrom } from '../oracles/rings.ts';
 import { randomWholes } from '../random.ts';
 import { ballAt, ballWith, lampAt, planByHand, SIDE } from './by-hand.ts';
+import { startBrowser } from './kept.ts';
 
 /* The rings of a ball, drawn on the software chip from plans that are written by hand. */
 
@@ -42,8 +44,8 @@ async function drawn(plan: Plan, perspective = 0): Promise<LightAt> {
 }
 
 /** The middles of so many pixels, evenly over the whole picture. */
-const PLACES = Array.from({ length: 80 * 80 }, (_, at) => {
-  return [((at % 80) + 0.5) / 80 - 0.5, (Math.floor(at / 80) + 0.5) / 80 - 0.5].map((place) => {
+const PLACES = Array.from({ length: 120 * 120 }, (_, at) => {
+  return [((at % 120) + 0.5) / 120 - 0.5, (Math.floor(at / 120) + 0.5) / 120 - 0.5].map((place) => {
     return (Math.floor(place * SIDE) + 0.5) / SIDE;
   }) as [number, number];
 });
@@ -84,6 +86,8 @@ describe('the rings of a ball', { timeout: PATIENCE }, () => {
       const perspective = time % 2 === 0 ? 0.83 : 0;
       const at: Spot = [lot(-0.1, 0.1), lot(-0.1, 0.1), lot(-0.1, 0.1)];
       const radius = lot(0.16, 0.22);
+      // Every third ball is round, and the others are flatter from pole to pole, up to four tenths.
+      const flat = time % 3 === 0 ? 0 : lot(0.05, 0.4);
       // Seen from low over their plane, both the rings and their shadow on the ball show.
       const up = unit([lot(-1, 1), lot(-1, 1), lot(-0.4, 0.4)]);
       const edges = [
@@ -93,6 +97,7 @@ describe('the rings of a ball', { timeout: PATIENCE }, () => {
       const it: Ringed = {
         at,
         radius,
+        flat,
         up,
         rings: edges.map(([inner, outer]) => [inner * radius, outer * radius] as const),
       };
@@ -112,7 +117,8 @@ describe('the rings of a ball', { timeout: PATIENCE }, () => {
           edges.map(([from, to]) => ringAt(from, to)),
         ),
       ];
-      const things = [ballWith(ballAt('it', at, radius), { look: 'ice' })];
+      const axes = [...inPlaneOf(up), up] as const;
+      const things = [ballWith(ballAt('it', at, radius), { look: 'ice', axes, ...(flat > 0 && { flat }) })];
       const light = await drawn(planByHand({ things, lamps: [lamp], rings }), perspective);
 
       /** What a place shows, or nothing where an edge of anything runs close by. */
@@ -222,7 +228,7 @@ function whatIsSeen(it: Ringed, lampWay: Spot, { from, way }: { from: Spot; way:
   const place = plus(from, way, met.far);
   const between = metOnTheWay(it, place, lampWay);
   if (met.what === 'ring') return between.some(({ what }) => what === 'ball') ? 'dark ring' : 'lit ring';
-  const rise = dot(unit(plus(place, it.at, -1)), lampWay);
+  const rise = dot(upFrom(it, place), lampWay);
   if (rise < 0.15) return 'night';
   return between.some(({ what }) => what === 'ring') ? 'ball behind a ring from its lamp' : 'lit ball';
 }

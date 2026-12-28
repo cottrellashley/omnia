@@ -7,13 +7,20 @@ struct Moment {
   day: u32,
   // How close the eye is to each sort, two bits for each: 0 is close by, 1 in a street, and 2 from afar.
   far: u32,
-  // How many blocks there are to look through.
-  blocks: u32,
   // Where those of each sort begin in the list of all that are found. Each row tells of four sorts.
   begins: array<vec4u, MOST_SORTS / 4>,
 }
 
 const MOST_SORTS = 16u;
+
+// One shelf of the rows of all pages.
+struct Shelf {
+  // Where its blocks begin in the list of those of the picture, and how many there are.
+  first: u32,
+  blocks: u32,
+  // How many rows all shelves before it have room for.
+  rows_before: u32,
+}
 
 // One who is there.
 struct Goer {
@@ -24,8 +31,8 @@ struct Goer {
   right: vec3f,
   chance: u32,
   ahead: vec3f,
-  // Half of the row of its block, which is an even one, and in the ten highest bits the ball that it stands on, by its
-  // number in the plan. There are more rows in all slots together than 22 bits can tell apart.
+  // Half of the row of its block, which is an even one, counted over all shelves. In the ten highest bits is the ball that it
+  // stands on, by its number in the plan.
   block_and_ball: u32,
   up: vec3f,
   // How fast it goes, in metres a second. Whoever stands has 0.

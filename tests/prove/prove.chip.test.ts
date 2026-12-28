@@ -12,7 +12,7 @@ import { faultsOf } from '../../tools/prove/crossings.ts';
 import { remembering } from '../../tools/prove/memory.ts';
 import { type OpenRelease, openRelease } from '../../tools/prove/release.ts';
 import { openScreen, type Screen } from '../../tools/prove/screen.ts';
-import { dateSteps, type Step, sidesAt, WINDOW } from '../../tools/prove/steps.ts';
+import { dateSteps, lateSteps, type Step, sidesAt, WINDOW } from '../../tools/prove/steps.ts';
 import { cooked } from '../cook/cooked.ts';
 import { tinyWorld } from '../worlds/worlds.ts';
 
@@ -85,7 +85,7 @@ test('a shadow goes over the edge of a small moon without a jump', { timeout: PA
   const on = (date: string) => calendar?.read(date).value?.from as ExactDate;
   const view = await viewOf('block:two/месяц', 41, on('-61000001-07-01 12:00:00'));
   // At this instant the shadow of its planet leaves the moon. It lay over one edge of it alone.
-  const at = on('-938125797-07-13 13:53:31.596163038');
+  const at = on('-938125796-01-30 09:58:37.644154218');
   const around = [-1n, 1n].map((seconds) => addSpan(at, spanOf(seconds * 1_000_000_000n)));
   const steps: Step[] = [];
   for await (const step of dateSteps(release, view, around, () => 'Then')) steps.push(step);
@@ -93,6 +93,22 @@ test('a shadow goes over the edge of a small moon without a jump', { timeout: PA
     [1, 0],
   ]);
   for (const step of steps) expect(await said(step)).toEqual([]);
+});
+
+test('tiles that come late come out in small steps, where coming at once would be one large one', {
+  timeout: PATIENCE,
+}, async () => {
+  const view = await viewOf('block:two/सूखा', 5);
+  const plan = await release.planned(view, WINDOW);
+  const steps = [...lateSteps(release.known, plan, view)];
+  expect(steps.length).toBeGreaterThan(3);
+  for (const step of steps) expect(await said(step)).toEqual([]);
+
+  const [first, last] = [steps[0], steps.at(-1)] as [Step, Step];
+  expect(last.after).toEqual(plan);
+  const jumpIn = async (step: Step) => (await screen.compare(step)).jump.pixels;
+  const softly = await Promise.all(steps.map(jumpIn));
+  expect(await jumpIn({ ...first, after: plan })).toBeGreaterThan(3 * Math.max(...softly));
 });
 
 test('what was drawn once is not drawn again, not even by the next proof', {

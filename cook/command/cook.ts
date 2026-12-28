@@ -3,8 +3,9 @@ import { join } from 'node:path';
 import type { FaultInFile } from '../../contract/fit/records.ts';
 import type { World } from '../../contract/world.ts';
 import { CannotCook } from '../cannot.ts';
-import { standsOn } from '../lives/stands.ts';
+import type { Stands } from '../lives/standing.ts';
 import { looksInTheKit } from '../looks.ts';
+import { type Pack, recipesOfPacks, standsWith } from '../pack/pack.ts';
 import { faultsIn } from '../prove.ts';
 import { cookWorld, type Kitchen } from '../release.ts';
 import { type Shelf, shelfIn, writeWhole } from '../shelf.ts';
@@ -25,14 +26,25 @@ export type Say = (line: string) => void;
  * Cooks the recipes of a world into pages, proves them, and leaves them in the folder of the release. Whatever an
  * earlier cook has left there is used again where it still holds. It answers whether all went well.
  *
+ * What stands on a ground may have been cooked before, and come in a pack. The light recipe in that takes the place of what
+ * the world tells of the ground.
+ *
  * A look that the kit does not have is told, and does not stop it. The recipes and the kit are written side by side, and
  * a world with some grey ground is better than no world.
  */
-export async function cook(given: readonly string[], cooked: string, say: Say): Promise<boolean> {
+export async function cook(
+  given: readonly string[],
+  cooked: string,
+  say: Say,
+  packs: readonly Pack[] = [],
+): Promise<boolean> {
   const strange: FaultInFile[] = [];
-  const asked = worldAsked('cook', given, (records) => {
-    strange.push(...looksInTheKit(records));
-    return [];
+  const asked = worldAsked('cook', given, {
+    check: (records) => {
+      strange.push(...looksInTheKit(records));
+      return [];
+    },
+    others: recipesOfPacks(packs),
   });
   if ('fault' in asked) {
     say(asked.fault);
@@ -52,7 +64,8 @@ export async function cook(given: readonly string[], cooked: string, say: Say): 
   const crew = gatherCrew();
   const cook = thisCook();
   const memory = rememberedBy(crew, shelf, before?.cook === cook ? before : undefined);
-  const came = await cookedAndProved(world, { shelf, crew, cook, memory }, say).finally(() => crew.dismiss());
+  const kitchen = { shelf, crew, cook, memory, packs, stands: standsWith(packs) };
+  const came = await cookedAndProved(world, kitchen, say).finally(() => crew.dismiss());
   if (!came) return false;
   const { record, faults } = came;
   say(timed('All of it, on this machine', (performance.now() - start) / 1000));
@@ -76,11 +89,15 @@ export async function cook(given: readonly string[], cooked: string, say: Say): 
 }
 
 /** Cooks a world, and lets the same crew and the same memory prove it, or says why nothing can be cooked. */
-async function cookedAndProved(world: World, kitchen: Kitchen & { readonly memory: Memory }, say: Say) {
+async function cookedAndProved(
+  world: World,
+  kitchen: Kitchen & { readonly memory: Memory; readonly stands: Stands },
+  say: Say,
+) {
   const record = await pagesFor(world, kitchen, say);
   if (!record) return undefined;
   const proving = performance.now();
-  const faults = await faultsIn(world, kitchen.shelf, standsOn, kitchen.memory);
+  const faults = await faultsIn(world, kitchen.shelf, kitchen.stands, kitchen.memory);
   say(timed('Prove the release', (performance.now() - proving) / 1000));
   return { record, faults };
 }

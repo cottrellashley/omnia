@@ -42,6 +42,8 @@ const TOO_MANY = 4;
 /** Going up waits so long, in milliseconds. A step up that was wrong doubles the wait, and one that held ends that. */
 const [FIRST_WAIT, LONGEST_WAIT] = [2_000, 64_000];
 const [WRONG_WITHIN, RIGHT_AFTER] = [5_000, 10_000];
+/** Once pictures take so much less than they did before a step up that was wrong, that step says nothing any more. */
+const MUCH_LESS = 0.75;
 /** A step up has at most so many times the pixels, because a guess from far below is a poor one. */
 const MOST_AT_ONCE = 2;
 
@@ -54,6 +56,9 @@ export function makeEase(): Ease {
   let since = Number.NEGATIVE_INFINITY;
   /** When it went up, for as long as it has not gone down again. */
   let rose: number | undefined;
+  /** How long the middle picture took before it went up last, and before the last step up that was wrong. */
+  let tookBefore = 0;
+  let tookBeforeWrong = 0;
   let wait = FIRST_WAIT;
 
   const pixelsAt = (step: number) => Math.max(Math.min(best, FEWEST), Math.round(best * STEP ** step));
@@ -79,6 +84,9 @@ export function makeEase(): Ease {
       if (since === Number.NEGATIVE_INFINITY) since = now;
       times = [...times, lasted].slice(-MANY);
       if (rose !== undefined && now - rose > RIGHT_AFTER) wait = FIRST_WAIT;
+      if (times.length === MANY && middleOf(times) < MUCH_LESS * tookBeforeWrong) {
+        [wait, tookBeforeWrong] = [FIRST_WAIT, 0];
+      }
       const middle = middleOf(times.slice(-FEW));
       if (times.length >= FEW && middle > MOST_OF[often]) {
         // Pixels only give way to the limit that holds without the pictures above 60 a second.
@@ -110,7 +118,10 @@ export function makeEase(): Ease {
   }
 
   function down(to: number, now: number): void {
-    if (rose !== undefined && now - rose < WRONG_WITHIN) wait = Math.min(LONGEST_WAIT, 2 * wait);
+    if (rose !== undefined && now - rose < WRONG_WITHIN) {
+      wait = Math.min(LONGEST_WAIT, 2 * wait);
+      tookBeforeWrong = tookBefore;
+    }
     rose = undefined;
     if (often === 'more') [often, steps] = ['as a rule', to];
     else if (steps < lowest) steps = Math.min(lowest, Math.max(steps + 1, to));
@@ -138,6 +149,7 @@ export function makeEase(): Ease {
       steps = to;
     }
     rose = now;
+    tookBefore = middleOf(times);
     startAfresh(now);
   }
 

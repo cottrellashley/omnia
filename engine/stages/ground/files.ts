@@ -77,40 +77,61 @@ export async function buildFiles(
       depthStencil: drawing,
     }),
   ]);
-  const reading = (from: GPURenderPipeline, ...resources: readonly GPUBufferBinding[]) => {
+  const reading = (from: GPURenderPipeline, ...resources: readonly GPUBindingResource[]) => {
     const entries = resources.map((resource, binding) => ({ binding, resource }));
     return device.createBindGroup({ layout: from.getBindGroupLayout(0), entries });
   };
   const reads = {
     shown: reading(shown, sight, ...who.found),
     casts: reading(casts, shade, ...who.found),
-    foam: reading(foam, sight, ...who.found, ...lists.resources),
   };
+  const readsOfFoam = lists.onShelves((onShelf, shelf) => {
+    return reading(foam, sight, ...who.found, ...onShelf, who.shelf(shelf));
+  });
 
   let drawn: readonly SortDrawn[] = [];
-  const drawAll = (
+  const drawShapes = (
     pass: GPURenderPassEncoder,
     by: GPURenderPipeline,
     group: GPUBindGroup,
-    [sorts, what]: readonly [readonly SortDrawn[], 'shape' | 'foam'],
+    sorts: readonly SortDrawn[],
   ) => {
     if (sorts.length === 0) return;
     pass.setPipeline(by);
     pass.setBindGroup(0, group);
-    for (const { sort } of sorts) pass.drawIndirect(who.draws, who.placeOf(sort, what));
+    for (const { sort } of sorts) pass.drawIndirect(who.draws, who.placeOf(sort, 'shape'));
+  };
+  /** The way of a boat stands on the shelf of its page. So each shelf draws the foam of those whose way it has. */
+  const drawFoam = (pass: GPURenderPassEncoder) => {
+    const stirring = drawn.filter(({ hasFoam }) => hasFoam);
+    if (stirring.length === 0) return;
+    pass.setPipeline(foam);
+    const groups = readsOfFoam();
+    for (const shelf of new Set(stirring.flatMap(({ shelves }) => shelves))) {
+      pass.setBindGroup(0, groups[shelf] as GPUBindGroup);
+      for (const { sort, shelves } of stirring) {
+        if (shelves.includes(shelf)) pass.drawIndirect(who.draws, who.placeOf(sort, 'foam'));
+      }
+    }
   };
   return {
     who: who.pass,
     take(blocks, date, metre) {
       drawn = who.take(blocks, date, metre);
+      readsOfFoam();
     },
     draw(pass) {
-      drawAll(pass, shown, reads.shown, [drawn, 'shape']);
-      drawAll(pass, foam, reads.foam, [drawn.filter(({ hasFoam }) => hasFoam), 'foam']);
+      drawShapes(pass, shown, reads.shown, drawn);
+      drawFoam(pass);
     },
     shade(pass) {
       // The shadow of a thing of a few pixels is lost in the picture of the lamp.
-      drawAll(pass, casts, reads.casts, [drawn.filter(({ far }) => far < 2), 'shape']);
+      drawShapes(
+        pass,
+        casts,
+        reads.casts,
+        drawn.filter(({ far }) => far < 2),
+      );
     },
   };
 }

@@ -7,7 +7,7 @@ import { isThere } from '../../contract/time/life.ts';
 import type { View } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
 import { type BallAt, ballAt, lightOf } from './balls.ts';
-import { type Fixed, fixedIn, fromParent } from './fixed.ts';
+import { type Fixed, farAt, fixedIn, fromParent } from './fixed.ts';
 import type { HeldBall } from './looks.ts';
 import { type PlaceOnGround, placeOnGround, sideAt } from './over.ts';
 import { eyeOverPlace, inTheWay, widthAt } from './perspective.ts';
@@ -16,7 +16,7 @@ import { type GroundSeen, groundSeen, type Stand, seenIn } from './stand.ts';
 import { groundUnder } from './tree.ts';
 import { into, minus, NO_WAY, outOf, plus, times, type Vector } from './vectors.ts';
 import { type Along, staysInSight } from './ways.ts';
-import { apartFrom, comesOut, crossedInto, flatWith, fromAbove, shownInFront } from './widths.ts';
+import { cameOut, crossedInto, flatWith, fromAbove, picturedOn, shownInFront } from './widths.ts';
 
 /* What is there in a picture: everything on the ways that it is planned along, and everything beside them. */
 
@@ -129,7 +129,8 @@ export function roundOf(known: Known, ways: readonly [Along, ...Along[]], view: 
         const further = onWay?.along;
         if (!isThere(date, outside.life)) continue;
         const lies = fixedIn(stand.fixed[depth], outside, parent);
-        const out = share * comesOut(apartFrom(parent, outside, lies.distance), round.width);
+        const far = farAt(outside, lies, date);
+        const out = share * cameOut(parent, outside, far, round.width, further?.share ?? 0);
         if (out === 0 && !givesLight(outside)) continue;
         const spotted = spot(outside, lies, further === along);
         const ball = ballAt(outside, date);
@@ -178,6 +179,11 @@ type Seen = Pick<Here, 'width' | 'shown'>;
  */
 export function goneInto({ outside, along, width }: Here): number {
   return along ? along.share * crossedInto(outside, width) : 0;
+}
+
+/** How far the picture of its ground has come out on a ball, in the same way. */
+export function picturedOnBall({ outside, along, width }: Here): number {
+  return along ? along.share * picturedOn(outside, width) : 0;
 }
 
 /** Where a thing is seen, and the sine of how high the eye stands over the ground that it lies on. In space there is none. */

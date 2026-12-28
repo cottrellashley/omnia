@@ -6,17 +6,19 @@
 
 @group(0) @binding(0) var<uniform> eye: Eye;
 @group(0) @binding(1) var<storage, read> stays: array<Stay>;
-// The rows of the crowds on a page stand in the slot of its faces, behind those and behind the cover.
+// The rows of the crowds on a page stand in the slot of its faces, behind those and behind the cover. This looks through one
+// shelf of them at a time.
 @group(0) @binding(2) var<storage, read> rows: array<vec4u>;
 @group(0) @binding(3) var<storage, read> pages: array<StaysPage>;
-@group(0) @binding(4) var<storage, read> page_of_slot: array<u32>;
+@group(0) @binding(4) var<storage, read> page_of_piece: array<u32>;
 @group(0) @binding(5) var<storage, read> models: array<vec4u>;
 @group(0) @binding(6) var<uniform> moment: Moment;
-// The first row of every block of the picture.
+// The first row of every block of the picture, on its shelf.
 @group(0) @binding(7) var<storage, read> blocks: array<u32>;
 @group(0) @binding(8) var<storage, read_write> goers: array<Goer>;
 // What the chip is to draw of each sort, and then of the foam behind each. How many of them there are is found here.
 @group(0) @binding(9) var<storage, read_write> draws: array<Draw, 2 * MOST_SORTS>;
+@group(0) @binding(10) var<uniform> shelf: Shelf;
 
 struct Draw {
   corners: u32,
@@ -25,8 +27,8 @@ struct Draw {
   first: u32,
 }
 
-// How many rows a slot has room for.
-override ROWS_A_SLOT: u32;
+// How many rows a piece of a shelf has room for.
+override ROWS_A_PIECE: u32;
 // How far before its middle something has an axle, and as far behind it another one, in lengths of it.
 override AXLE: f32;
 // How long a day of the dates is.
@@ -37,10 +39,10 @@ const SHIFTED = 0.35;
 
 @compute @workgroup_size(64)
 fn find(@builtin(global_invocation_id) at: vec3u) {
-  if at.x / A_BLOCK >= moment.blocks { return; }
-  let block = blocks[at.x / A_BLOCK];
+  if at.x / A_BLOCK >= shelf.blocks { return; }
+  let block = blocks[shelf.first + at.x / A_BLOCK];
   let about = rows[block];
-  let page = pages[page_of_slot[block / ROWS_A_SLOT]];
+  let page = pages[page_of_piece[block / ROWS_A_PIECE]];
   let stay = stays[page.first + (about.x & 0x1ff)];
   let many = about.z & 0xffff;
   let number = (about.x >> 25) * A_BLOCK + at.x % A_BLOCK;
@@ -93,7 +95,7 @@ fn find(@builtin(global_invocation_id) at: vec3u) {
     faces * as_long * (standing.axes * right),
     chance,
     faces * as_long * (standing.axes * ahead),
-    (block / 2) | (page.ball << 22),
+    ((shelf.rows_before + block) / 2) | (page.ball << 22),
     as_long * (standing.axes * cross(right, ahead)),
     speed,
   );

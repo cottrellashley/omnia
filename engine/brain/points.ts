@@ -6,6 +6,7 @@ import type { Extent } from './perspective.ts';
 import type { Here, Round } from './round.ts';
 import { type Halves, inShares, isInPicture } from './shares.ts';
 import { lengthOf, minus, type Vector } from './vectors.ts';
+import { goneFrom, softly } from './widths.ts';
 
 /*
  * Bodies as points of light. A star among stars, or a planet from as far away as another one, is too small to show a
@@ -24,8 +25,8 @@ function ballsIn(here: readonly Here[]): readonly BallHere[] {
 /** A body in the light of another throws so much of it back as a white disc of the same size would. */
 const THROWN_BACK = 0.3;
 
-/** From this size on, in shares of the width, a body that gives no light shows its ball, and needs no point any more. */
-const AS_BALL = 3 / 720;
+/** While a picture narrows from the first of these to the second, in radii of a body that gives no light, its point goes. */
+const [AS_POINT, AS_BALL] = [720, 240];
 
 /** What is fainter than this leaves no trace in a picture. */
 const NO_TRACE = 1 / 400;
@@ -52,11 +53,13 @@ export function pointsIn(
       const [radius, light] = [ball.radius / width, lightOf(ball)];
       const wide = radius + (light ? GLARES : SHINES) * away;
       if (!isInPicture(at, wide, halves, perspective)) return [];
-      if (!light && radius / away > AS_BALL) return [];
+      // How far it has gone over from its point to its ball. A lamp keeps its point, because of the glare round it.
+      const gone = light ? 0 : softly(goneFrom(AS_POINT, AS_BALL, away / radius));
+      if (gone === 1) return [];
       const eye: Vector = [0, 0, 1 / perspective];
       const gives = light ?? thrownBack(outside.id, at, radius, eye, lamps);
       if (!gives) return [];
-      const strength = out * shown;
+      const strength = out * shown * (1 - gone);
       const bright =
         (exposure * gives.watts * strength) / (4 * Math.PI * (width * lengthOf(minus(eye, at))) ** 2);
       if (bright < NO_TRACE) return [];

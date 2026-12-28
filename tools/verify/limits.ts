@@ -287,6 +287,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
       'pictures.stretch',
       { 'Up to # times its own size': 'upToTimes' },
     ],
+    'A tile that was not here in time': [
+      'pictures.comesOut',
+      { 'Begins to come out # s after': 'beginsAfterSeconds', 'Comes out over # s': 'seconds' },
+    ],
     'The join between the stars and the ground': [
       'pictures.groundJoin',
       {
@@ -393,8 +397,17 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
           'degreesBesideLamp',
           'degreesOverLamp',
         ],
+        'Where rings go round it, # degrees over the side of them that the lamp shines on':
+          'degreesOverRings',
         'What is no ball reaches over #% of the picture': 'percentOfPicture',
         'from # degrees or more over its level': 'degreesOverLevel',
+      },
+    ],
+    'The end of the ruler on a date': [
+      'pictures.whole',
+      {
+        'Over the first #th of the doublings by which the whole grows': 'standsForPartOf',
+        'within # times of the end': 'goesAlongWithin',
       },
     ],
     'A change of pace': [

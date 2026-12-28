@@ -77,7 +77,8 @@ fn piece_at(at: vec2f, wide: f32) -> Piece {
   let surface = unpacked(textureLoad(things, pixel, 0).r, textureLoad(rest, pixel, 0));
   let toward = toward_at(textureLoad(depths, pixel, 0), eye) / wide;
   let runs = vec2f(-surface.faces.x, surface.faces.y) / max(surface.faces.z, 0.04);
-  let edge = edge_in(surface.spot.y);
+  // The ground has no faces, so it tells of no edge.
+  let edge = edge_in(select(surface.spot.y, NO_EDGE_TOLD, (surface.thing & LAND) != 0));
   return Piece(surface.thing, surface.faces, toward, select(runs, vec2f(0), (surface.thing & ROUGH) != 0), edge);
 }
 

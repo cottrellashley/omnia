@@ -2,8 +2,9 @@ import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { FACES } from '../../contract/tiles.ts';
 import type { AxesSeen, Need, Plan, TileSeen } from '../../engine/plan/plan.ts';
-import { type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
+import type { PinnedBrowser } from '../../tools/browser/browser.ts';
 import { ballOf, type Light, lampOf, openPage } from './hand-made.ts';
+import { startBrowser } from './kept.ts';
 
 /* What a globe shows while the pages are on their way that say what lies on it, and what lights it. */
 
@@ -37,7 +38,7 @@ function globe(areLooksHeld: boolean, tiles?: readonly TileSeen[]): Partial<Plan
   const { thing, at, radius } = ball;
   if (!tiles) return { things: [ball] };
   const axes = ball.ball?.axes as AxesSeen;
-  const read = { level: 1, halved: 0, stretched: 1, counts: 1, tiles };
+  const read = { level: tiles[0]?.tile.level ?? 0, halved: 0, stretched: 1, counts: 1, tiles };
   const layer = { map: 'map', layer: 'ice', look: 'ice', axes, ...read };
   return {
     things: [{ ...ball, drawn: 'globe' }],
@@ -91,6 +92,26 @@ describe('a globe that is not here yet', { timeout: PATIENCE }, () => {
       expect(brightAt(part, 0.3, up)).toBeGreaterThan(0.3);
       expect(brightAt(part, -0.3, up)).toBeCloseTo(brightAt(none, -0.3, up), 5);
       expect(brightAt(part, -0.3, up)).toBeLessThan(0.7 * brightAt(all, -0.3, up));
+    }
+  });
+
+  test('comes out of the plain disc evenly where its tiles come late', async () => {
+    const face = FACES.findIndex(({ middle }) => middle[0] === 1);
+    const tile = { face, level: 0, x: 0, y: 0 };
+    const lamps = [lampOf('sun', [0, 0, 20_000])];
+    const bright: number[] = [];
+    for (const counts of [0, 0.25, 0.5, 0.75, 1]) {
+      const shown = { now: 'whole' } as const;
+      const seen: TileSeen = { tile, shown, meanwhile: counts > 0 ? [{ shown, of: tile, counts }] : [] };
+      const light = await draw({ ...globe(false, [seen]), lamps, needs: NEEDS });
+      bright.push(brightAt(light, 0.2, 0.2));
+    }
+    const [first = 0, last = 0] = [bright[0], bright.at(-1)];
+    expect(last - first).toBeGreaterThan(0.3);
+    for (const [at, now] of bright.slice(1).entries()) {
+      const step = (now - (bright[at] ?? 0)) / (last - first);
+      expect(step, JSON.stringify(bright)).toBeGreaterThan(0.05);
+      expect(step, JSON.stringify(bright)).toBeLessThan(0.45);
     }
   });
 });

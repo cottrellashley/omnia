@@ -6,12 +6,12 @@
 @group(0) @binding(1) var<storage, read> stays: array<Stay>;
 @group(0) @binding(2) var<storage, read> rows: array<vec4u>;
 @group(0) @binding(3) var<storage, read> pages: array<StaysPage>;
-@group(0) @binding(4) var<storage, read> page_of_slot: array<u32>;
+@group(0) @binding(4) var<storage, read> page_of_piece: array<u32>;
 @group(0) @binding(5) var smoothly: sampler;
 @group(0) @binding(6) var leaves: texture_2d_array<f32>;
 
-// How many rows a slot has room for.
-override ROWS_A_SLOT: u32;
+// How many rows a piece of a shelf has room for.
+override ROWS_A_PIECE: u32;
 
 struct Cast {
   @builtin(position) at: vec4f,
@@ -24,7 +24,7 @@ struct Cast {
 
 @vertex
 fn throw_shadow(@builtin(vertex_index) corner: u32, @builtin(instance_index) at: u32) -> Cast {
-  let page = pages[page_of_slot[at / ROWS_A_SLOT]];
+  let page = pages[page_of_piece[at / ROWS_A_PIECE]];
   let tree = tree_in(rows[at]);
   let stay = stays[page.first + tree.row];
   var thrown: Cast;
@@ -47,7 +47,7 @@ fn throw_shadow(@builtin(vertex_index) corner: u32, @builtin(instance_index) at:
 // The stem: a strip that turns its broad side to the lamp.
 @vertex
 fn throw_stem(@builtin(vertex_index) corner: u32, @builtin(instance_index) at: u32) -> @builtin(position) vec4f {
-  let page = pages[page_of_slot[at / ROWS_A_SLOT]];
+  let page = pages[page_of_piece[at / ROWS_A_PIECE]];
   let tree = tree_in(rows[at]);
   let stay = stays[page.first + tree.row];
   if !is_drawn(stay, page) { return vec4f(0); }

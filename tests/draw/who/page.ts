@@ -3,12 +3,19 @@ import { openChip } from '../../../engine/gpu/chip.ts';
 import { makeBufferPool } from '../../../engine/gpu/pools.ts';
 import { buildShader } from '../../../engine/gpu/shaders.ts';
 import { numbersOf, SIGHT_BYTES, type Sight } from '../../../engine/plan/eye.ts';
-import { StaysNumbers, TABLE_BYTES } from '../../../engine/plan/lives.ts';
+import { TABLE_BYTES } from '../../../engine/plan/lives.ts';
 import type { Plan, Spot, StaysSeen } from '../../../engine/plan/plan.ts';
 import { PLACES } from '../../../engine/run/held.ts';
-import { ROWS_A_SLOT } from '../../../engine/stages/ground/crowds.ts';
+import { listsOfCrowds, ROWS_A_PIECE } from '../../../engine/stages/ground/crowds.ts';
+import {
+  makeBuildingPools,
+  PIECES_A_SHELF,
+  ROOM_FOR_FACES,
+  SHELVES,
+} from '../../../engine/stages/ground/faces.ts';
+import { makeStanding } from '../../../engine/stages/ground/standing.ts';
 import { type BlocksDrawn, buildWho } from '../../../engine/stages/ground/who.ts';
-import { A_BLOCK, BYTES_A_ROW } from '../../../kit/templates/crowd/chip.ts';
+import { A_BLOCK } from '../../../kit/templates/crowd/chip.ts';
 import code from './tell.wgsl?raw';
 
 /** What a test can do with the page, from outside the browser. */
@@ -23,7 +30,7 @@ export interface Asked {
   readonly stays: StaysSeen;
   readonly date: ExactDate;
   readonly sight: Sight;
-  readonly blocks: readonly BlocksDrawn[];
+  readonly blocks: readonly Omit<BlocksDrawn, 'shelf'>[];
 }
 
 /** One who is there, as the shaders that draw it are told of it. */
@@ -53,23 +60,23 @@ const { STORAGE, UNIFORM, COPY_SRC, COPY_DST, MAP_READ } = GPUBufferUsage;
 const pool = (name: string, bytes: number, usage: GPUBufferUsageFlags = STORAGE, slots = 1) => {
   return makeBufferPool(chip, name, { slots, bytes, usage });
 };
-/** The page lies in the last of all the slots that the engine has. The rows there have the highest numbers. */
-const SLOT = PLACES.stays - 1;
-const FIRST_ROW = SLOT * ROWS_A_SLOT;
-const numbers = new StaysNumbers(1);
-const [sight, table, rows] = [
+/** The page lies in the last slot that the engine has, and on the last pieces of the last shelf. The numbers there are highest. */
+const [SLOT, SHELF] = [PLACES.stays - 1, SHELVES - 1];
+const { inBlock: pieces } = ROOM_FOR_FACES;
+const FIRST_PIECE = SHELVES * PIECES_A_SHELF - pieces;
+const FIRST_ROW = (PIECES_A_SHELF - pieces) * ROWS_A_PIECE;
+const [sight, stays] = [
   pool('sight', SIGHT_BYTES, UNIFORM),
   pool('stays', TABLE_BYTES, STORAGE, PLACES.stays),
-  pool('rows', ROWS_A_SLOT * BYTES_A_ROW, STORAGE, PLACES.stays),
 ];
-const [pages, pageOfSlot] = [pool('pages', numbers.rows.bytes), pool('page of each slot', 4 * PLACES.stays)];
-const resources = [table, rows, pages, pageOfSlot].map(({ buffer }) => ({ buffer }));
-const finder = await buildWho(chip, sight.at(0), { constants: { ROWS_A_SLOT }, resources }, 1);
+const { faces } = makeBuildingPools(chip, 1);
+const standing = makeStanding(chip, faces, 1);
+const finder = await buildWho(chip, sight.at(0), listsOfCrowds({ stays }, standing), 1);
 
 /** The shader that tells gives rows of 16 bytes: those of the moment, those of what is drawn, and four for each one. */
 const [MOMENT_ROWS, DRAW_ROWS, ROWS_OF_ONE] = [5, 32, 4];
 const HEAD = MOMENT_ROWS + DRAW_ROWS;
-const MOST = HEAD + (ROWS_A_SLOT / 2) * A_BLOCK * ROWS_OF_ONE;
+const MOST = HEAD + ((pieces * ROWS_A_PIECE) / 2) * A_BLOCK * ROWS_OF_ONE;
 const told = pool('told', MOST * 16, STORAGE | COPY_SRC);
 const back = device.createBuffer({ size: MOST * 16, usage: COPY_DST | MAP_READ });
 const telling = await device.createComputePipelineAsync({
@@ -87,15 +94,17 @@ const group = device.createBindGroup({
 
 globalThis.who = {
   hold(page) {
-    table.write(SLOT, bytesOf(page.table));
-    rows.write(SLOT, bytesOf(page.rows));
+    stays.write(SLOT, bytesOf(page.table));
+    faces.write(FIRST_PIECE, bytesOf(page.rows));
   },
-  async find({ stays, date, sight: seen, blocks }) {
+  async find({ stays: seenOf, date, sight: seen, blocks }) {
     sight.write(0, numbersOf(seen));
-    numbers.take({ stays: [stays], things: [{ thing: stays.of }] } as unknown as Plan, { stays: () => SLOT });
-    pages.write(0, numbers.rows.written);
-    const inSlot = blocks.map((some) => ({ ...some, first: FIRST_ROW + some.first }));
-    const sorts = finder.take(inSlot, date, stays.metre * seen.pixels[1]);
+    standing.take({ stays: [seenOf], things: [{ thing: seenOf.of }] } as unknown as Plan, {
+      stays: () => SLOT,
+      faces: () => ({ first: FIRST_PIECE, pieces, seen: 0, all: 0, high: 0 }),
+    });
+    const onShelf = blocks.map((some) => ({ ...some, shelf: SHELF, first: FIRST_ROW + some.first }));
+    const sorts = finder.take(onShelf, date, seenOf.metre * seen.pixels[1]);
     const places = blocks.reduce((sum, { many }) => sum + many * A_BLOCK, 0);
     const used = HEAD + places * ROWS_OF_ONE;
     const work = device.createCommandEncoder();
@@ -128,7 +137,7 @@ globalThis.who = {
           right: spot(row + 1),
           chance: whole(row + 1, 3),
           ahead: spot(row + 2),
-          block: 2 * (whole(row + 2, 3) % 2 ** 22) - FIRST_ROW,
+          block: 2 * (whole(row + 2, 3) % 2 ** 22) - SHELF * PIECES_A_SHELF * ROWS_A_PIECE - FIRST_ROW,
           ball: Math.floor(whole(row + 2, 3) / 2 ** 22),
           up: spot(row + 3),
           speed: small(row + 3, 3),

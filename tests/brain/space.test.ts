@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import type { SwarmOutside } from '../../contract/outside.ts';
+import type { CloudOutside, SwarmOutside } from '../../contract/outside.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import { spaceIn } from '../../engine/brain/space.ts';
 import type { Stand } from '../../engine/brain/stand.ts';
@@ -24,6 +24,7 @@ const WALLS = {
     count: 1e7,
     greatest: 20,
     each: {
+      is: 'crowd',
       radius: { least: 4e23, most: 2e24 },
       light: { watts: { least: 3e40, most: 2e42 }, kelvin: { least: 3900, most: 9500 } },
     },
@@ -102,6 +103,38 @@ describe('the brightness of space', { timeout: 60_000 }, () => {
   });
 });
 
+describe('what glows alone in the dark', () => {
+  const at = (day: number): ExactDate => ({ day, nanoseconds: 0 });
+  const glow = (kelvin: number, shares: readonly number[]) =>
+    ({
+      name: `${kelvin}`,
+      look: 'gas',
+      material: 'gas',
+      seed: 1,
+      rags: 1,
+      light: { watts: 1e36, kelvin },
+      spread: { ball: { radius: 1e20, half: 3e19 } },
+      there: shares.map((share, one) => ({ date: { date: at(1000 * one) }, share })),
+    }) as unknown as CloudOutside;
+  const clouds = [glow(6000, [1, 0, 0]), glow(3000, [0, 1, 0])];
+  /** How bright all of it is drawn, against how bright the first is. */
+  const bright = (day: number) => {
+    const seen = lookAt({ clouds }, { width: 2.4e20, from: [20, 10], date: at(day) }, WINDOW);
+    const there = seen.strewn.flatMap((thing) => thing.clouds).reduce((sum, { there }) => sum + there, 0);
+    return seen.exposure * there;
+  };
+
+  test('is as bright all the while as one hands over to the next', () => {
+    for (const day of [1, 250, 500, 999]) expect(bright(day) / bright(0)).toBeCloseTo(1, 9);
+  });
+
+  test('grows dark as it goes', () => {
+    for (const left of [0.9, 0.5, 0.1, 0.001]) {
+      expect(bright(2000 - 1000 * left) / bright(0)).toBeCloseTo(left, 9);
+    }
+  });
+});
+
 describe('what a picture asks for', { timeout: 60_000 }, () => {
   test('always has room on the chip', () => {
     const chance = chances(5n);
@@ -135,6 +168,19 @@ describe('what a picture asks for', { timeout: 60_000 }, () => {
       });
       expect(shown.length, JSON.stringify(looking)).toBeGreaterThan(500);
       expect(shown.length, JSON.stringify(looking)).toBeLessThan(60_000);
+    }
+  });
+
+  test('is no other galaxy once the eye has come in among the stars of one, in a window of any size', () => {
+    const small = { ...WINDOW, across: 320, down: 180, quality: { across: 320, down: 180, pictures: 60 } };
+    for (const window of [WINDOW, small]) {
+      const cellsOf = (width: number) => {
+        const { strewn } = lookAt({ swarms: [WEB, GALAXY] }, { width, from: [-70, 35] }, window);
+        const swarms = strewn.flatMap(({ swarms }) => swarms);
+        return swarms.flatMap(({ rule, cells }) => (rule.seed === WEB.seed ? cells : [])).length;
+      };
+      for (const width of [1e23, 1e22, 1.5e21]) expect(cellsOf(width), `${width} m`).toBeGreaterThan(100);
+      for (const width of [1e20, 1e17, 1e13, 1e7]) expect(cellsOf(width), `${width} m`).toBe(0);
     }
   });
 

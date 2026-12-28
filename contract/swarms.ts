@@ -50,7 +50,16 @@ export interface Swarm extends OfAnyKind<'swarm'> {
  * one before, and always as many times more.
  */
 export interface Member {
-  /** In metres. What is always too far off to have a size, such as a star among stars, needs none. */
+  /**
+   * What one of them is, where that is more than one thing by itself. A `crowd` stands for a great many things that are
+   * too far off to be seen one by one, and it melts away before those as they come near. A `wisp` is a bit of the gas of
+   * a web, and runs into the next.
+   */
+  readonly is?: 'crowd' | 'wisp';
+  /**
+   * In metres, and it grows with the thing that the swarm belongs to, as the spread does. What is always too far off to
+   * have a size, such as a star among stars, needs none.
+   */
   readonly radius?: Range;
   /** What it gives out by itself. Without this, it is seen by the light that falls on it. */
   readonly light?: {
@@ -106,6 +115,12 @@ export function swarm(terms: Terms): Reader<Swarm> {
         'Not all of them can be as great as the greatest. Give less than the "count", or two equal ends in "each".',
       );
     }
+    if (swarm.each.is === 'wisp' && !('web' in spread)) {
+      say(
+        inside(given, 'each', 'is'),
+        'Wisps are the gas of a web. Give a "web" in "spread", or write this gas as a cloud.',
+      );
+    }
     withRoom(swarm, inside(given, 'each', 'radius'));
     if (rounds) noFasterThanLight(rounds, spread, inside(given, 'rounds'));
     return swarm;
@@ -158,10 +173,14 @@ export const seed = number('a whole number from 0 to 4,294,967,295', (seed) => {
 
 const member = andThen(
   record<Member>({
+    is: optional(oneOf('crowd', 'wisp')),
     radius: optional(range(metres)),
     light: optional(record<Required<Member>['light']>({ watts: range(watts), kelvin: range(kelvin) })),
   }),
   (member, given) => {
+    if (member.is && !member.radius) {
+      say(inside(given, 'is'), `A ${member.is} has a size. Give its "radius" too.`);
+    }
     if (member.radius || member.light) return member;
     return say(
       given,

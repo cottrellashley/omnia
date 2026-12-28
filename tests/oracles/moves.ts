@@ -8,7 +8,7 @@ import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from './about.ts';
 import { flowed } from './flow.ts';
 import { comeTo, placeOnGround, thingIn } from './ground.ts';
-import { sizeOf } from './growth.ts';
+import { sizeOf, widestOn } from './growth.ts';
 import { leant, tiltOf, toHeading } from './lean.ts';
 import {
   aimOf,
@@ -96,7 +96,8 @@ function asHigh({ angles: { height: _, ...angles }, ...view }: View, height: num
  * at its ends. A width that differs by less than a billionth is the same one.
  */
 function widthOfClick(world: World, { width, date }: View, picture: Picture, id: Id): number {
-  const { smallest, largest } = world.release.ruler;
+  const { smallest } = world.release.ruler;
+  const largest = widestOn(world, id, date);
   const { about } = aboutAt(world, id, date);
   const least = Math.max(picture.width / limits.pictures.leftOver.partOf, smallest);
   const anew = Math.min(Math.max(widthAt(world, picture, about, date), least), largest);
@@ -229,16 +230,36 @@ function leftOf([right, up]: Axes, [, top]: Axes): number {
   return (Math.atan2(toNumber(dot(top, right)), toNumber(dot(top, up))) * 180) / Math.PI;
 }
 
-/** A zoom to another width. It stops at the two ends of the ruler. */
+/** A zoom to another width. It stops at the two ends that the ruler has on the date. */
 export function zoomed(world: World, view: View, to: number): View {
-  const { smallest, largest } = world.release.ruler;
-  const width = Math.min(Math.max(to, smallest), largest);
+  const width = Math.min(Math.max(to, world.release.ruler.smallest), widestOn(world, view.chosen, view.date));
   const outside = joinOf(world, view);
   if (view.width < outside === width < outside) return letGo(world, { ...view, width });
   const inside = outside * (1 - 2 ** -53);
   const [before, after] = width < outside ? [outside, inside] : [inside, outside];
   const over = overWidth(world, { ...view, width: before }, { ...released(view), width: after });
   return letGo(world, { ...over, width });
+}
+
+/**
+ * A view that the size of the whole has made as wide as this. That is no zoom, so of what a click left over, and of what it
+ * kept, as much counts as before. Both go by how many times as wide the view is as it was at that click.
+ */
+export function grownTo(world: World, view: View, width: number): View {
+  const { away, kept, ...rest } = view;
+  const times = width / view.width;
+  const { before } = away ?? {};
+  return zoomed(
+    world,
+    {
+      ...rest,
+      ...(away && {
+        away: { ...away, since: away.since * times, ...(before && { before: before * times }) },
+      }),
+      ...(kept && { kept: { ...kept, since: kept.since * times } }),
+    },
+    width,
+  );
 }
 
 /**

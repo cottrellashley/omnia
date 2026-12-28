@@ -11,7 +11,7 @@
 
 **A face is four corners in 32 bytes.** The seen faces of a page come first, and behind them those that only throw shadows. The chip draws both lists as they are, and finds out from the table of the page who is there at the date.
 
-**The faces of a page stand in the slot that its table has.** A slot has room for 8,192 faces, and the cook writes no page with more. The rows of the cover stand behind the faces in the same slot.
+**The faces of a page stand on as many pieces of a shelf as they fill** ([D-0168](0168-room-by-need.md)). The rows of the cover stand behind them there. The cook writes no page with more than 8,192 faces.
 
 ## Why
 
@@ -19,7 +19,7 @@ Making faces is the same program for the cook, for the tests and for the visitor
 
 ## What it gives up
 
-- 384 slots of 256 KiB take 96 MiB on the chip, whether they are full or not. That comes out of the 100 MiB of main data in the peak "A globe to a town" of [limits.md](../limits.md).
+- The faces take up to 64 MiB on the chip. That comes out of the 100 MiB of main data in the peak "A globe to a town" of [limits.md](../limits.md).
 - The shapes of a page stay in the memory of the page only for a page that draws by itself.
 
 ## What it changes
@@ -28,4 +28,4 @@ The table in [plan.md](../plan.md), "The repository", lets `engine/load` use `ki
 
 ## How it is tested
 
-`tests/kit/building/chip.test.ts` holds the faces against the solids of the recipe, corner by corner. `tests/run/held.test.ts` holds the slots, and what waits while no chip is open. A page that ends too early is refused, in `tests/kit/cover/packed.test.ts`.
+`tests/kit/building/chip.test.ts` holds the faces against the solids of the recipe, corner by corner. `tests/run/held.test.ts` holds where they stand, and what waits while no chip is open. A page that ends too early is refused, in `tests/kit/cover/packed.test.ts`.

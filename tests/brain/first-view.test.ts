@@ -74,7 +74,7 @@ test('its map is read from the coarsest tiles, and the face behind it is left ou
   }
 });
 
-test('the town stands on it as a mark, the sun behind it, and the moon is too far up for the picture', () => {
+test('the town stands on it as a mark, and behind it are the sun and the moon', () => {
   const seen = plan.things.map(({ thing, drawn }) => [thing, drawn]);
   expect(seen).toEqual([
     ['block:one/all', 'contents'],
@@ -83,10 +83,11 @@ test('the town stands on it as a mark, the sun behind it, and the moon is too fa
     ['block:one/sun', 'ball'],
     ['block:one/home', 'globe'],
     ['block:one/town', 'mark'],
+    ['block:one/moon', 'ball'],
   ]);
   // The town lies 0.48 degrees further east and 11.89 further north than the middle. It is 37 m high, and in a picture as
   // wide as this nothing has risen to its own height yet.
-  const { at } = plan.things.at(-1) ?? {};
+  const { at } = plan.things.find(({ thing }) => thing === 'block:one/town') ?? {};
   const far = 0.48;
   const [north, level] = [sin(41.89), cos(41.89)];
   expect(at).toEqual([
@@ -99,11 +100,11 @@ test('the town stands on it as a mark, the sun behind it, and the moon is too fa
   expect(others).toEqual([]);
   expect(orbit?.of).toBe('block:one/moon');
   expect(Math.hypot(...(orbit?.out ?? []))).toBeCloseTo(9.61, 9);
-  // The moon itself is so far behind that the picture is five times as wide there, and still it stands above the picture.
-  const [, up = 0, toward = 0] = orbit?.at ?? [];
+  // It stands over 170.4 degrees east and 18.3 south, on the far side of the planet. The picture is 8.5 times as wide there.
+  const [right = 0, up = 0, toward = 0] = orbit?.at ?? [];
   const wider = 1 - DEEP * toward;
-  expect(wider).toBeCloseTo(5, 1);
-  expect(up / wider).toBeGreaterThan(1.5);
+  expect(wider).toBeCloseTo(8.468, 3);
+  expect([right / wider, up / wider]).toEqual([expect.closeTo(0.397, 3), expect.closeTo(0.192, 3)]);
 });
 
 test('the sun lights it, from 3,740 widths away', () => {
@@ -113,10 +114,11 @@ test('the sun lights it, from 3,740 widths away', () => {
   expect(sun).toMatchObject({ thing: 'block:one/sun', watts: 3.8e26, kelvin: 5800, radius: near(17.3925) });
   const [right, up, toward] = sun?.at ?? [0, 0, 0];
   expect(Math.hypot(right, up, toward + RADIUS)).toBeCloseTo(3740, 6);
-  // It is night over the place. From behind the planet the sun shows to the upper right, 8 pixels across.
+  // It is midnight at longitude 0, so the sun stands over 180 degrees east, and 23.1 south. From behind the planet it shows
+  // to the upper right, 8 pixels across.
   const wider = 1 - DEEP * toward;
-  expect([right / wider, up / wider]).toEqual([expect.closeTo(0.168, 3), expect.closeTo(0.14, 3)]);
-  expect(((2 * 17.3925) / wider) * 720).toBeCloseTo(8.2, 1);
+  expect([right / wider, up / wider]).toEqual([expect.closeTo(0.237, 3), expect.closeTo(0.135, 3)]);
+  expect(((2 * 17.3925) / wider) * 720).toBeCloseTo(8.3, 1);
   expect(plan.shadows).toEqual([]);
 });
 

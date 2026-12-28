@@ -22,6 +22,7 @@ import pyarrow
 import pyarrow.parquet as parquet
 import shapely
 
+from bare import bare_ground
 from buildings import Luck, buildings_of, walls_of, with_ids
 from crowds import Town, covered, lasting
 from ground import LAYERS, without_holes
@@ -779,6 +780,43 @@ class Pieces(unittest.TestCase):
         self.assertFalse(any(piece.interiors for piece in pieces))
         self.assertAlmostEqual(shapely.union_all(pieces).symmetric_difference(whole).area, 0, places=6)
         self.assertLess(sum(piece.area for piece in pieces), whole.area * 1.2)
+
+
+class TheBareGround(unittest.TestCase):
+    """A slope that rises toward the east, with the sea in the west, a hollow under a house, and one under no house."""
+
+    def test_only_the_building_site_is_filled_and_the_sea_is_level(self):
+        size, step = 160, 1e-4
+        west, north = LON - size / 2 * step, LAT + size / 2 * step
+        lon = west + (np.arange(size) + 0.5) * step
+        lat = north - (np.arange(size) + 0.5) * step
+        places = AROUND.of(np.stack([np.tile(lon, size), np.repeat(lat, size)], 1))
+        east, up = places.T.reshape(2, size, size)
+        slope = 10 + east / 50
+        in_site = (np.abs(east - 100) < 45) & (np.abs(up - 100) < 45)
+        in_dell = (np.abs(east - 100) < 45) & (np.abs(up + 150) < 45)
+        at_sea = east < -250
+        heights = np.where(at_sea, np.where(up > 0, -1.4, 0.6), slope - 8 * in_site - 8 * in_dell)
+        survey = {
+            "height_dm": np.round(heights * 10).astype(np.int16),
+            "west": west,
+            "north": north,
+            "step_lon": step,
+            "step_lat": step,
+        }
+        place = {"w": -345, "e": 345, "s": -345, "n": 345}
+        shapes = [shapely.box(-400, -400, -250, 400)], [shapely.box(50, 50, 150, 150)]
+        ground, sites = bare_ground(survey, place, AROUND, *map(np.array, shapes))
+
+        def at(x, y):
+            return ground[int((345 - y) // 15), int((x + 345) // 15)]
+
+        self.assertEqual(ground.shape, (46, 46))
+        self.assertEqual(sites, 1)
+        self.assertEqual({at(-300, 200), at(-300, -200)}, {0})
+        self.assertAlmostEqual(at(200, 0), 14, delta=0.5)
+        self.assertGreater(at(100, 100), 10.5)
+        self.assertLess(at(100, -150), 5)
 
 
 if __name__ == "__main__":

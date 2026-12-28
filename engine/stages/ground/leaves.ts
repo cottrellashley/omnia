@@ -16,6 +16,7 @@ import { makeBufferPool } from '../../gpu/pools.ts';
 import { buildShader } from '../../gpu/shaders.ts';
 import closeCode from './close.wgsl?raw';
 import type { CrowdLists, Drawn } from './crowds.ts';
+import { SHELVES } from './faces.ts';
 import leavesCode from './leaves.wgsl?raw';
 
 /*
@@ -35,7 +36,7 @@ export interface LeavesStage {
 const CLOSE_FROM = 280;
 /** There is room for so many trees that are close. They would cover the picture several times over. */
 const MOST_TREES = 1024;
-/** One group of the shader looks at so many trees, and there is room for so many groups. */
+/** One group of the shader looks at so many trees, and there is room for so many groups on each shelf. */
 const [GROUP, MOST_GROUPS] = [64, 4096];
 /** What the shader keeps of a tree, and what the chip is told of a draw, in bytes. */
 const [BYTES_A_TREE, BYTES_A_DRAW] = [64, 16];
@@ -49,14 +50,14 @@ export async function buildLeaves(
   chip: Chip,
   sight: GPUBufferBinding,
   shown: GPUBufferBinding,
-  { constants, resources }: CrowdLists,
+  { constants, onShelves }: CrowdLists,
 ): Promise<LeavesStage> {
   const { device } = chip;
   const { STORAGE, INDIRECT } = GPUBufferUsage;
-  const pool = (name: string, bytes: number, usage: GPUBufferUsageFlags = STORAGE) => {
-    return makeBufferPool(chip, name, { slots: 1, bytes, usage });
+  const pool = (name: string, bytes: number, usage: GPUBufferUsageFlags = STORAGE, slots = 1) => {
+    return makeBufferPool(chip, name, { slots, bytes, usage });
   };
-  const blocks = pool('trees that may be close', 8 * MOST_GROUPS);
+  const blocks = pool('trees that may be close', 8 * MOST_GROUPS, STORAGE, SHELVES);
   const close = pool('trees that are close', MOST_TREES * BYTES_A_TREE);
   const draws = pool('how many trees are close', 2 * BYTES_A_DRAW, STORAGE | INDIRECT);
   const ground = 'engine/stages/ground';
@@ -87,41 +88,42 @@ export async function buildLeaves(
     drawnBy('leaves', 'leaf', 'blade', { SHOWN: CROWNS.shown }),
     drawnBy('branches', 'branch', 'bark'),
   ]);
-  const reading = (from: GPUComputePipeline | GPURenderPipeline, ...all: readonly GPUBufferBinding[]) => {
+  const reading = (from: GPUComputePipeline | GPURenderPipeline, ...all: readonly GPUBindingResource[]) => {
     const entries = all.map((resource, binding) => ({ binding, resource }));
     return device.createBindGroup({ layout: from.getBindGroupLayout(0), entries });
   };
+  const readsOnShelves = onShelves((lists, shelf) => {
+    return reading(finds, sight, ...lists, blocks.at(shelf), close.at(0), draws.at(0));
+  });
   const reads = {
-    finds: reading(finds, sight, ...resources, blocks.at(0), close.at(0), draws.at(0)),
     leaf: reading(leaf, sight, close.at(0), shown),
     branch: reading(branch, sight, close.at(0)),
   };
 
   const told = new Uint32Array(2 * MOST_GROUPS);
-  let count = 0;
+  /** The shelves with trees that may be close, each with how many groups look through them. */
+  let turns: readonly { readonly shelf: number; readonly groups: number }[] = [];
   return {
     find(pass) {
-      if (count === 0) return;
+      if (turns.length === 0) return;
       pass.setPipeline(finds);
-      pass.setBindGroup(0, reads.finds);
-      pass.dispatchWorkgroups(count);
+      const lists = readsOnShelves();
+      for (const { shelf, groups } of turns) {
+        pass.setBindGroup(0, lists[shelf] as GPUBindGroup);
+        pass.dispatchWorkgroups(groups);
+      }
     },
     take(trees, widest) {
-      count = 0;
-      if (widest < CLOSE_FROM) return;
-      for (const { first, many } of trees) {
-        for (let at = 0; at < many && count < MOST_GROUPS; at += GROUP) {
-          told[2 * count] = first + at;
-          told[2 * count + 1] = Math.min(GROUP, many - at);
-          count += 1;
-        }
-      }
-      if (count === 0) return;
-      blocks.write(0, told.subarray(0, 2 * count));
+      const own = widest < CLOSE_FROM ? [] : trees;
+      turns = [...Map.groupBy(own, ({ shelf }) => shelf)].map(([shelf, trees]) => {
+        return { shelf, groups: tell(shelf, trees) };
+      });
+      readsOnShelves();
+      if (turns.length === 0) return;
       draws.write(0, Uint32Array.of(CORNERS * CROWNS.shown, 0, 0, 0, CORNERS * BRANCHES, 0, 0, 0));
     },
     draw(pass) {
-      if (count === 0) return;
+      if (turns.length === 0) return;
       for (const [at, by, group] of [
         [0, leaf, reads.leaf],
         [1, branch, reads.branch],
@@ -132,4 +134,18 @@ export async function buildLeaves(
       }
     },
   };
+
+  /** Writes down which trees of a shelf the groups look at, and says how many groups that takes. */
+  function tell(shelf: number, trees: readonly Drawn[]): number {
+    let count = 0;
+    for (const { first, many } of trees) {
+      for (let at = 0; at < many && count < MOST_GROUPS; at += GROUP) {
+        told[2 * count] = first + at;
+        told[2 * count + 1] = Math.min(GROUP, many - at);
+        count += 1;
+      }
+    }
+    blocks.write(shelf, told.subarray(0, 2 * count));
+    return count;
+  }
 }

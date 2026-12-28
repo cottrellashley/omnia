@@ -3,10 +3,11 @@
 
 @group(0) @binding(0) var<uniform> eye: Eye;
 @group(0) @binding(1) var<storage, read> stays: array<Stay>;
-// The rows of the crowds on a page stand in the slot of its faces, behind those and behind the cover.
+// The rows of the crowds on a page stand behind its faces and behind its cover. This looks through one shelf of them at a
+// time.
 @group(0) @binding(2) var<storage, read> rows: array<vec4u>;
 @group(0) @binding(3) var<storage, read> pages: array<StaysPage>;
-@group(0) @binding(4) var<storage, read> page_of_slot: array<u32>;
+@group(0) @binding(4) var<storage, read> page_of_piece: array<u32>;
 // Trees that stand side by side in the rows, up to 64 of them: the first one, and how many.
 @group(0) @binding(5) var<storage, read> blocks: array<vec2u>;
 @group(0) @binding(6) var<storage, read_write> close_ones: array<CloseTree>;
@@ -20,15 +21,15 @@ struct Draw {
   first: u32,
 }
 
-// How many rows a slot has room for.
-override ROWS_A_SLOT: u32;
+// How many rows a piece of a shelf has room for.
+override ROWS_A_PIECE: u32;
 
 @compute @workgroup_size(64)
 fn find(@builtin(workgroup_id) block: vec3u, @builtin(local_invocation_index) own: u32) {
   let trees = blocks[block.x];
   if own >= trees.y { return; }
   let at = trees.x + own;
-  let page = pages[page_of_slot[at / ROWS_A_SLOT]];
+  let page = pages[page_of_piece[at / ROWS_A_PIECE]];
   let tree = tree_in(rows[at]);
   let stay = stays[page.first + tree.row];
   if !is_drawn(stay, page) { return; }

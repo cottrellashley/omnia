@@ -2,17 +2,19 @@
 // wave before it. It lies on the way that the boat has come, and stays where it is while the boat goes on.
 
 @group(0) @binding(0) var<uniform> eye: Eye;
-// The first three are bound as in files.wgsl, and the rest as in who.wgsl.
+// The first three are bound as in files.wgsl, and the rest as in who.wgsl. The ways of all boats stand on several shelves, and
+// one draw reads one of them.
 @group(0) @binding(1) var<storage, read> goers: array<Goer>;
 @group(0) @binding(2) var<storage, read> models: array<vec4u>;
 @group(0) @binding(3) var<uniform> moment: Moment;
 @group(0) @binding(4) var<storage, read> stays: array<Stay>;
 @group(0) @binding(5) var<storage, read> rows: array<vec4u>;
 @group(0) @binding(6) var<storage, read> pages: array<StaysPage>;
-@group(0) @binding(7) var<storage, read> page_of_slot: array<u32>;
+@group(0) @binding(7) var<storage, read> page_of_piece: array<u32>;
+@group(0) @binding(8) var<uniform> shelf: Shelf;
 
-// How many rows a slot has room for.
-override ROWS_A_SLOT: u32;
+// How many rows a piece of a shelf has room for.
+override ROWS_A_PIECE: u32;
 // The sheet of foam bends with the way in so many pieces, and reaches so many lengths of a boat past its stern.
 override PIECES: u32;
 override TRAILS: f32;
@@ -35,8 +37,10 @@ fn trail(@builtin(vertex_index) at: u32, @builtin(instance_index) which: u32) ->
   let goer = goer_of(sort, which);
   let size = size_of_sort(sort);
   if piece >= PIECES || size.w == 0 || goer.speed == 0 { return stirred; }
-  let block = block_of(goer);
-  let page = pages[page_of_slot[block / ROWS_A_SLOT]];
+  let block = block_of(goer) - shelf.rows_before;
+  // Its way stands on another shelf. A number below 0 goes on from the top, so one question is enough.
+  if block >= arrayLength(&rows) { return stirred; }
+  let page = pages[page_of_piece[block / ROWS_A_PIECE]];
   let much = length(goer.up) / page.metre;
   let corner = corner_of_face(at & 0xffff);
   let is_right = corner == 1 || corner == 2;

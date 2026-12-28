@@ -3,8 +3,9 @@ import { PNG } from 'pngjs';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import type { AxesSeen, Plan, Spot } from '../../engine/plan/plan.ts';
 import { colourOfLook } from '../../kit/looks/looks.ts';
-import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
+import type { OpenPage, PinnedBrowser } from '../../tools/browser/browser.ts';
 import { ballAt, ballWith, lampAt, planByHand, SIDE } from './by-hand.ts';
+import { startBrowser } from './kept.ts';
 
 /* What whole bodies look like from space, drawn on the software chip. */
 
@@ -53,7 +54,7 @@ function meanOf(pixels: readonly Light[]): Light {
   return [0, 1, 2].map((part) => pixels.reduce((sum, one) => sum + (one[part] ?? 0), 0) / pixels.length);
 }
 
-/** The looks of bodies that are seen whole from space. They stand in three rows of three. */
+/** The looks of bodies that are seen whole from space. They stand in rows of four. */
 const LOOKS = [
   'bare rock',
   'red dust',
@@ -64,12 +65,13 @@ const LOOKS = [
   'thick cloud',
   'orange haze',
   'sulphur',
+  'grey ice',
 ];
 
 test('a body has the same colour as a ball and as a point of light', { timeout: PATIENCE }, async () => {
   const things = LOOKS.map((look, at) => {
-    const middle: Spot = [((at % 3) - 1) / 3, (1 - Math.floor(at / 3)) / 3, 0];
-    return ballWith(ballAt(`body ${at}`, middle, 0.15), { look, axes: AXES });
+    const middle: Spot = [((at % 4) - 1.5) / 4, (1.5 - Math.floor(at / 4)) / 4, 0];
+    return ballWith(ballAt(`body ${at}`, middle, 0.115), { look, axes: AXES });
   });
   // The lamp stands far to one side of the picture, so that its own glare does not lie over the bodies.
   const lamps = [lampAt('sun', [0, 2000, 10_000], 40)];
@@ -161,3 +163,50 @@ test(
   },
   PATIENCE,
 );
+
+test(
+  'a shallow sea is lighter and greener than a deep one, and darker than land',
+  async () => {
+    const [deep, shallow, land] = [
+      await roundAbout('sea'),
+      await roundAbout('shallow sea'),
+      await roundAbout('land'),
+    ].map((sides) => meanOf(sides.flat()));
+    const [red = 0, green = 0, blue = 0] = shallow ?? [];
+    expect(green).toBeGreaterThan(1.15 * (deep?.[1] ?? 1));
+    expect(green / blue).toBeGreaterThan((1.05 * (deep?.[1] ?? 0)) / (deep?.[2] ?? 1));
+    expect(red + green + blue).toBeLessThan((land ?? []).reduce((sum, part) => sum + part, 0));
+  },
+  PATIENCE,
+);
+
+describe('the ground from close by', { timeout: PATIENCE }, () => {
+  /** How bright the picture is at each place in its middle. The body is so many pictures wide in radius, and lit aslant. */
+  const groundFrom = async (look: string, radius: number): Promise<number[]> => {
+    const body = ballWith(ballAt(look, [0, 0, -radius], radius), { look, axes: AXES });
+    const lamps = [lampAt('lamp', [-60 * radius, 40 * radius, 70 * radius], 0.3 * radius)];
+    await open.page.evaluate(
+      (plan) => globalThis.drawing.draw(plan, { style: { bright: 1 } }),
+      planByHand({ things: [body], lamps }),
+    );
+    const { data } = PNG.sync.read(await open.page.screenshot());
+    expect(open.faults).toEqual([]);
+    return Array.from({ length: SIDE * SIDE }, (_, at) => (data[4 * at] ?? 0) + (data[4 * at + 1] ?? 0));
+  };
+
+  /** How much two pixels differ that lie four apart, as a share of how bright the picture is on the whole. */
+  const roughnessOf = (ground: readonly number[]) => {
+    const steps = ground.slice(4).map((one, at) => Math.abs(one - (ground[at] ?? 0)));
+    return steps.reduce((sum, one) => sum + one, 0) / ground.reduce((sum, one) => sum + one, 0);
+  };
+
+  test('goes on however close somebody comes, and a plain ball stays plain', async () => {
+    // So close that a moon as large as ours fills the picture with 600 metres of its ground.
+    const radius = 3000;
+    const plain = roughnessOf(await groundFrom('plain', radius));
+    for (const look of ['bare rock', 'red dust', 'ice', 'sulphur', 'grey ice']) {
+      expect(roughnessOf(await groundFrom(look, radius)), look).toBeGreaterThan(4 * plain);
+    }
+    expect(plain).toBeLessThan(0.005);
+  });
+});

@@ -48,6 +48,8 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 
 **The widths of the first change are those of [D-0070](decisions/0070-the-picture-that-every-stage-fills.md).** The number `drawn` goes there from 0 at 0.3 radii to 1 at 0.1 radii. For the Earth that is 1,911 to 637 km along the shorter side. The eye leans back after that, between 637 and 25 km along the shorter side. The stills have the change closer in, and lean in the same movement. They show what each stage looks like, and not at which width it comes.
 
+**What has no ground is not drawn.** A star, a gas giant, and a planet under a thick cloud stay as a camera sees them at every width ([D-0195](decisions/0195-what-has-no-ground-has-no-ink.md)). A map of another world ends at its own pixels, which are 1.3 km wide on our Moon. Below that a rule goes on, with ever smaller craters or cracks, so the ground does not end in a blur.
+
 **What takes over looks like what was there, only sharper.** It has the same average colour, the same edges and the same shade. So nothing jumps when one form gives its place to the next ([D-0170](decisions/0170-who-draws-what-on-the-way-down.md)).
 
 **At the other end the drawing goes back into nature.** A sample of a material is seen in natural light. So `drawn` goes back from 1 to 0 on the last way into the wall, between 80 and 18 cm. Along the shorter side that is 45 to 10 cm ([D-0173](decisions/0173-a-wall-close-by.md)).
@@ -64,11 +66,11 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 | Asphalt | #5A5A5C | #969595 | #4F566D | #1B2237 |
 | A roof of tar | #4A4845 | #88847C | #474B5A | #181D2D |
 
-- **The paint has a grain.** It makes a wash up to 8% lighter or darker in broad blots, 0.074 of the picture wide, and up to 6% in small ones, 0.019 wide. The blots lie on the things and move with them. As the eye comes closer, smaller ones take over from the larger.
+- **The paint has a grain.** It makes a wash up to 8% lighter or darker, and mostly within 3%, in blots of about 0.05 of the picture with finer ones of about 0.012 between them. The blots lie on the ground and move with it. As the eye comes closer, smaller ones take over from the larger, so they look the same from a satellite and from a roof ([D-0175](decisions/0175-one-paint-for-every-scale.md)).
 - **Glass is a dark blue wash** with two slanted lights across it.
 - **From afar woods and towns get back their own colour.** A satellite sees them through the air, and sees leaves, roofs and streets through each other, so both come out grey. `kit/shaders/living.wgsl` says how much they get back, from space and in ink ([D-0075](decisions/0075-the-ground-round-new-york.md)).
 
-**Water is laid in long strokes in the way of the wind.** Broad ones are 0.42 of the picture long and fine ones 0.06. They go between #497583 and #629199. Along a shore the water is paler, #6FA0A2, and far out it is darker by a fifth. A ship draws a white wake.
+**Water is laid in long strokes in the way of the wind.** Broad ones are about 0.6 of the picture long and fine ones 0.08, at every width. They go between #446E82 and #5F8D9C. Along a shore the water is paler, up to #6796A2, for about ten pixels. A ship draws a white wake.
 
 ## Shade and the hours
 
@@ -97,10 +99,10 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 | Where one side of a thing meets another | 0.72, on one of the two sides only |
 | Round a tree | 0.6 |
 | Round a bridge, a car or a ship | 0.85, and 0.4 for its folds |
-| Along a coast | 0.9 of the ink, always whole. It stays off a road that runs along the shore |
+| Along a coast, a bank or a pier | 0.9 of the ink, at every width. It lies on the land |
 | Round a brick, a pane, or the stones of a street | By the material, which says how far its edge is |
 
-- **Lines are dark by day and by night,** #302D3F, and cover nine tenths of what is under them.
+- **Lines are dark by day and by night.** They are #302D3F by day and cover nine tenths of what is under them. The washes of the night are as dark as that, so by then a fifth of the light of the ink is left.
 - **A line begins at a step in depth.** It begins at 0.55 m and 1.2 pens, and is whole at 1.6 m and 2.4 pens. Close by the steps are smaller: 5.5 pens in place of 0.55 m, and 16 in place of 1.6 m, where that is less. A step of 65 cm has its whole line at 60 m across, and one of 1.6 cm at 1.5 m.
 - **The ink of things grows as they do.** It is whole up to 3 km across, 0.89 at 5.5 km, 0.69 at 9 km, 0.38 at 18 km, and 0.2 from 40 km on. A house that is three pixels wide would be nothing but lines.
 
@@ -222,7 +224,7 @@ None of this is a time. The reads are counted, and the bytes come from real plac
 
 | What | How much |
 |---|---|
-| The last step, with washes, light and lines | 14 reads for each pixel for the lines. The trial "Filling pixels" of the rig stands for 11 |
+| The last step, with washes, light and lines | 14 reads for each pixel for the lines, and 4 for the grain. On water 4 more for its strokes, and beside a shore 5 to 8 to find it. The trial "Filling pixels" of the rig stands for 11 |
 | What a visitor loads for lower Manhattan 2,150 m across | 0.36 MB |
 | The same place 700 m across | 0.08 MB |
 | The middle of Cusco 700 m across | 0.04 MB |

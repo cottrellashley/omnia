@@ -80,11 +80,16 @@ export interface Plan {
    * the pictures that come next is more than that, and `ahead.ts` in the brain says it in order.
    */
   readonly needs: readonly Need[];
+  /** Whether something that came late is still coming out. Then the next picture differs, even if nobody does anything. */
+  readonly isComingOut?: boolean;
 }
 
-/** Whether everything that a picture asks for is there. Only then is the picture promised to follow from the view alone. */
-export function isSettled({ needs }: Plan): boolean {
-  return needs.length === 0;
+/**
+ * Whether everything that a picture asks for is there, and has come out in full. Only then is the picture promised to follow
+ * from the view alone.
+ */
+export function isSettled({ needs, isComingOut = false }: Plan): boolean {
+  return needs.length === 0 && !isComingOut;
 }
 
 /** The chosen thing at the date, and what the picture is about. */
@@ -171,6 +176,11 @@ export interface ThingSeen {
    * a ball fades as what lies in the thing comes out.
    */
   readonly sign: number;
+  /**
+   * How much of the ring round the point of that mark is there, from 0 to 1, where it makes room for the ring of something
+   * that counts for more. The name goes with it, and the point stays. Left out where nothing is in its way.
+   */
+  readonly clear?: number;
   readonly rank: number;
   readonly ball?: Ball;
   /** While only the mark of a body is drawn: what is seen of the body itself. A thing that is no body has none. */
@@ -193,6 +203,11 @@ export interface Ball {
   readonly state?: string;
   /** The axes of its ground. */
   readonly axes: AxesSeen;
+  /**
+   * How much shorter it is from pole to pole than across, as a share of that. It is left out where the ball is round, and
+   * every ball is by the time that the view lies flat on its ground.
+   */
+  readonly flat?: number;
   /**
    * The light that it gives at the date. It shines by that also where it is none of the lamps, which are the brightest few.
    * It is left out where the body gives none.
@@ -227,12 +242,20 @@ export interface LayerSeen {
   readonly state?: string;
   /** The axes that its tiles are cut along: those of the ground, turned with the plate. */
   readonly axes: AxesSeen;
+  /**
+   * Whether it lies under the picture of the ground. That is so where its map began before the one with the picture. All
+   * such layers stand before the others.
+   */
+  readonly isBeneath?: true;
 }
 
 /** A whole globe that is drawn from tiles. */
 export interface Globe {
   readonly of: Id;
-  /** How far the crossing from its ball to its tiles has gone: more than 0, and up to 1. */
+  /**
+   * How far the crossing from its ball to its tiles has gone, up to 1. Before that begins it is 0, and nothing but the
+   * picture is drawn from tiles.
+   */
   readonly gone: number;
   /** Its middle. */
   readonly at: Spot;
@@ -240,12 +263,20 @@ export interface Globe {
   /** The axes of its ground. */
   readonly axes: AxesSeen;
   /**
-   * The land as it is seen from above, under all the layers. It is its own look, and beyond its shores the body itself
-   * shows. A grid of it is a page with a picture, and never `whole`.
+   * The land as it is seen from above. It lies over the layers of the maps that began before its own, and under all others.
+   * It is its own look, and beyond its shores the body itself shows. A grid of it is a page with a picture, and never
+   * `whole`.
    */
-  readonly picture?: TiledLayer;
+  readonly picture?: PictureSeen;
+  /** How far that picture has come out: more than 0, and up to 1. Without this it has. */
+  readonly pictured?: number;
   /** The layers that are shown, from the lowest up. Where none lies, the picture shows, or else the body itself. */
   readonly layers: readonly TiledLayer[];
+}
+
+export interface PictureSeen extends TiledLayer {
+  /** While it comes in, how much of it shows over what lies under it: more than 0, and less than 1. */
+  readonly come?: number;
 }
 
 export interface TiledLayer extends LayerSeen {
@@ -281,6 +312,21 @@ export interface TileSeen {
    * counts in full, and while that other tile is not held. Then what is drawn counts for all.
    */
   readonly behind?: Shown;
+  /**
+   * What is drawn in place of all that while something is still on its way or has only just come: four parts at most. It
+   * goes over evenly from what was drawn there before. Where the parts come to less than 1, the coarse look counts for the
+   * rest.
+   */
+  readonly meanwhile?: readonly PartOfTile[];
+}
+
+/** One of the things that a tile is drawn from, side by side. */
+export interface PartOfTile {
+  readonly shown: Shown;
+  /** Whose grids those are: those of the tile itself, or of a coarser one that lies over it. */
+  readonly of: Tile;
+  /** How much it counts: more than 0, and up to 1. */
+  readonly counts: number;
 }
 
 /** What a piece of a layer shows at the date: one grid, or a blend of two. */
@@ -374,13 +420,6 @@ export interface StaysSeen {
    */
   readonly risen: number;
   /**
-   * How large something is as it begins to come out. At twice that it is out in full. So nothing is there all at once as
-   * the view comes nearer.
-   */
-  readonly comesOut: number;
-  /** The first step of size that is drawn, by `stepOfSize`. Whatever has it is at least so large. */
-  readonly least: number;
-  /**
    * How long something has to last to be drawn by itself, in seconds of the block. It is 0 while time stands still. When
    * time runs, whatever would come and go before anybody has seen it is summed up in the ground.
    */
@@ -398,6 +437,13 @@ export interface StaysPageSeen {
   readonly tile: Tile;
   /** How far the height that the page counts from lies from the middle of the ball. */
   readonly radius: number;
+  /**
+   * How large something is as it begins to come out. At twice that it is out in full. So nothing is there all at once as
+   * the view comes nearer. Where a place needs more pages than a picture may have, this grows from the middle outward.
+   */
+  readonly comesOut: number;
+  /** The first step of size that is drawn, by `stepOfSize`. Whatever has it is at least so large. */
+  readonly least: number;
   /** The last notch of the page that the date has reached, or -1. */
   readonly reached: number;
   /** The date in seconds from the middle of the notches. It tells how far something is built, never whether it is there. */
@@ -411,15 +457,19 @@ export interface StaysPageSeen {
   readonly near: Near;
 }
 
-/** The circle that a thing goes round on. */
+/** The orbit that a thing goes round on: a circle or an ellipse. */
 export interface OrbitSeen {
   readonly of: Id;
   readonly look: string;
   /** What is seen from afar of the body that goes round on it, so that its line can have its colour. */
   readonly afar?: Afar;
-  /** Where the thing is on it. The rest of the circle is counted from here, so it is exact where the thing is. */
+  /** Where the thing is on it. The rest of the orbit is counted from here, so it is exact where the thing is. */
   readonly at: Spot;
-  /** From the middle of the circle to the thing, and as far again the way it goes. Both are as long as the radius. */
+  /**
+   * From the middle of the orbit to the thing, and beside that the way it goes there. Each place on the orbit lies so much
+   * of the first and so much of the second from the middle as the cosine and the sine of one angle say. On a circle both
+   * are as long as the radius.
+   */
   readonly out: Spot;
   readonly along: Spot;
   /** How strong the line is drawn: more than 0, and up to 1. */
@@ -505,7 +555,10 @@ export interface SwarmSeen extends Part {
   readonly faintest: number;
   /** Where only those show that lie about as deep as the middle of the picture. */
   readonly focus?: Focus;
-  /** The share of their light that is left. Where they stand for much that is smaller, they melt away before that. */
+  /**
+   * The share of their light that is left. Where they stand for much that is smaller, they melt away before that. The gas
+   * of a web has a brightness of its own, so there it may be any number of times their light.
+   */
   readonly left: number;
 }
 

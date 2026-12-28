@@ -14,10 +14,11 @@ import {
   numberOfFile,
 } from '../../kit/templates/crowd/chip.ts';
 import type { Stretch } from '../../kit/templates/crowd/packed.ts';
-import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
+import type { OpenPage, PinnedBrowser } from '../../tools/browser/browser.ts';
 import { type OnPage, pageOf, someStretch } from '../kit/crowd/some.ts';
 import { type OnStretch, waysAlong, whoIsOn } from '../oracles/goers.ts';
 import { randomWholes } from '../random.ts';
+import { startBrowser } from './kept.ts';
 import type { Found } from './who/page.ts';
 
 /*
@@ -90,8 +91,6 @@ function seenAt({ width, shortest = 0 }: Look, many: number): StaysSeen {
     axes: [axis(0), axis(1), axis(2)],
     metre: 1 / width,
     risen: 1,
-    comesOut: 1e-9,
-    least: 0,
     shortest,
     pages: [
       {
@@ -99,6 +98,8 @@ function seenAt({ width, shortest = 0 }: Look, many: number): StaysSeen {
         many,
         tile: { face: 0, level: 16, x: 2 ** 15, y: 2 ** 15 },
         radius: RADIUS / width,
+        comesOut: 1e-9,
+        least: 0,
         reached: 0,
         now: 0,
         sunk: 0,

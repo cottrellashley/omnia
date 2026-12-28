@@ -9,6 +9,7 @@ import facesCode from './faces.wgsl?raw';
 import filesCode from './files.wgsl?raw';
 import filledCode from './filled.wgsl?raw';
 import hillsCode from './hills.wgsl?raw';
+import keptCode from './kept.wgsl?raw';
 import laidCode from './laid.wgsl?raw';
 import leavesCode from './leaves.wgsl?raw';
 import livesCode from './lives.wgsl?raw';
@@ -16,6 +17,8 @@ import livingCode from './living.wgsl?raw';
 import mappedCode from './mapped.wgsl?raw';
 import nearCode from './near.wgsl?raw';
 import noiseCode from './noise.wgsl?raw';
+import paintCode from './paint.wgsl?raw';
+import pressedCode from './pressed.wgsl?raw';
 import shadeCode from './shade.wgsl?raw';
 import stripesCode from './stripes.wgsl?raw';
 import treesCode from './trees.wgsl?raw';
@@ -31,6 +34,9 @@ export const FILLED = { file: 'kit/shaders/filled.wgsl', code: filledCode };
 
 /** Ink and colour: the washes that everything on the ground is laid in, close to it. */
 export const DRAWN = { file: 'kit/shaders/drawn.wgsl', code: drawnCode };
+
+/** The grain of that paint, and the strokes that water is laid in. A shader that uses it needs the noise as well. */
+export const PAINT = { file: 'kit/shaders/paint.wgsl', code: paintCode };
 
 /** What a map draws on the ground in ink and colour. A shader that uses it needs the noise as well. */
 export const MAPPED = { file: 'kit/shaders/mapped.wgsl', code: mappedCode };
@@ -58,6 +64,9 @@ export const CUBE = { file: 'kit/shaders/cube.wgsl', code: cubeCode };
 
 /** The same for an eye that is close to the globe. A shader that uses it is given `CUBE` as well. */
 export const NEAR = { file: 'kit/shaders/near.wgsl', code: nearCode };
+
+/** Where the ground lies of a ball that is flatter from pole to pole than across. */
+export const PRESSED = { file: 'kit/shaders/pressed.wgsl', code: pressedCode };
 
 /** What stands on the ground: who of it is drawn at a date, and where. */
 export const LIVES = { file: 'kit/shaders/lives.wgsl', code: livesCode };
@@ -103,8 +112,11 @@ export const LAID = {
   file: 'kit/shaders/laid.wgsl',
   code: `${laidCode}\nconst COVER_REACHES = ${REACHES};\n`,
   reaches: REACHES,
-  formats: ['rgba8unorm', 'rgba8unorm', 'r8unorm'],
+  formats: ['rgba8unorm', 'rgba8unorm', 'rg8unorm'],
 } as const;
+
+/** How much counts there of what covers the ground. A shader binds the pieces of ground by name, and needs `LAID` too. */
+export const KEPT = { file: 'kit/shaders/kept.wgsl', code: keptCode };
 
 /** What covers the ground at a place. A shader binds those pictures, and a sampler, by name. It needs `EYE` and `LAID` too. */
 export const COVER = { file: 'kit/shaders/cover.wgsl', code: coverCode };
