@@ -36,7 +36,7 @@ function hereWith(swarms: readonly SwarmOutside[], more: Partial<Here> = {}): He
     outside,
     fixed: { axes: UPRIGHT, distance: 0 },
     at,
-    ball: { phase, share: 1, radius: 1000 },
+    ball: { phase, share: 1, radius: 1000, flat: 0 },
     ...seen,
     ...more,
   };

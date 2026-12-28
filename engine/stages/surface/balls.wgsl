@@ -31,6 +31,8 @@ struct Ball {
   picture: u32,
   // How many times as steep as they are the slopes of that picture are told.
   steeper: f32,
+  // How flat it is, as kit/shaders/pressed.wgsl reads it.
+  pressed: vec3f,
   // How far under it the lowest of the ground lies that is drawn by itself.
   under: f32,
   // What lies in the sky over it.
@@ -144,7 +146,7 @@ fn box(@builtin(vertex_index) corner: u32, @builtin(instance_index) ball: u32) -
 
 // A spot on the ground of a ball.
 struct Ground {
-  // The way to it from the middle of the ball. Its length is 1.
+  // The way to it from the middle of the ball, in the room where that is round. Its length is 1.
   up: vec3f,
   // The way to it from the middle of the picture, in radii of the ball. It keeps its digits however close the eye is.
   moved: vec3f,
@@ -164,9 +166,12 @@ fn meet(place: vec2f, which: u32) -> Met {
   // It follows from a square with these three numbers.
   let way = way_at(place, eye);
   let start = vec3f(place - ball.middle.xy, -ball.middle.z);
-  let a = dot(way, way);
-  let b = dot(start, way);
-  let c = dot(place, place - 2 * ball.middle.xy) + ball.beyond;
+  // A flat ball gives the same numbers in the room where it is round.
+  let along = dot(way, ball.pressed);
+  let high = dot(start, ball.pressed);
+  let a = dot(way, way) + along * along;
+  let b = dot(start, way) + high * along;
+  let c = dot(place, place - 2 * ball.middle.xy) + ball.beyond + high * high;
   let inside = b * b - a * c;
   // How fast that falls toward the edge of the ball, so that the edge is as smooth as the pixels allow.
   let sees = eye.perspective;
@@ -175,7 +180,8 @@ fn meet(place: vec2f, which: u32) -> Met {
   let cover = ball.strength * saturate(0.5 + inside / max(slope, 1e-30));
   // The outermost pixels see past the ball. For them the point of it counts that they pass closest.
   let deep = meets_at(a, b, c, sqrt(max(inside, 0)));
-  let ground = Ground(normalize(start + deep * way), (vec3f(place, 0) + deep * way) / ball.radius);
+  let up = normalize(unpressed(start + deep * way, ball.pressed));
+  let ground = Ground(up, (vec3f(place, 0) + deep * way) / ball.radius);
   return Met(select(cover, 0, -sees * deep >= 1), -deep, ground);
 }
 
@@ -192,14 +198,14 @@ fn fill(seen: Seen) -> Out {
   let ball = balls[seen.ball];
   let way = way_at(seen.place, eye);
   let toward = -normalize(way);
-  let up = met.ground.up;
+  let up = normalize(unpressed(met.ground.up, ball.pressed));
   let square = max(dot(up, toward), 0);
   var skin = not_here_yet(square);
   if is_here(seen.ball, met.ground) {
     skin = ground_at(seen.ball, met.ground, toward, square, pixel_at(met.near, eye) / ball.radius);
   }
   let faces = normalize(up - along_ground(skin.leans, up));
-  let spot = on_square(up * ball.axes) * 0.5 + 0.5;
+  let spot = on_square(met.ground.up * ball.axes) * 0.5 + 0.5;
   let filled = packed(Surface(ball.thing, spot, faces, skin.colour, skin.gloss, skin.gives, met.cover));
   return Out(filled.thing, filled.rest, depth_of(met.near - sunk(ball.under, -dot(up, way)), eye));
 }

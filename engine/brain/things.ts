@@ -13,7 +13,7 @@ import { whirls } from './rounds.ts';
 import { type Halves, inShares, isCircleInPicture, isInPicture, isSignInPicture } from './shares.ts';
 import type { Stand } from './stand.ts';
 import { type Axes, eachInto, into } from './vectors.ts';
-import { comesOut, GROUND_JOIN, sizeOf, strengthOfOrbit } from './widths.ts';
+import { comesOut, GROUND_JOIN, inFull, sizeOf, strengthOfOrbit } from './widths.ts';
 
 /* What a plan says of the things in the picture, and of the circles that they go round on. */
 
@@ -155,6 +155,8 @@ function ballSeen(
 ): Ball {
   const { outside, held } = here;
   const { material, state } = ball.phase;
+  // Places on its ground are counted on a round ball. So it becomes one as the view flattens, when its edge is out of sight.
+  const flat = ball.flat * Math.min(1, stand.perspective / inFull());
   const axes = tiled?.globe.axes ?? seenAxes(groundAxesSeen(here, stand));
   const isCovered = tiled?.isWhole === true && tiled.globe.gone === 1;
   const layers = held && isCovered ? [] : layersShown({ outside, axes }, view);
@@ -164,6 +166,7 @@ function ballSeen(
     material,
     ...(state !== undefined && { state }),
     axes,
+    ...(flat > 0 && { flat }),
     areLooksHeld: looks !== undefined,
     layers: looks ?? [],
   };

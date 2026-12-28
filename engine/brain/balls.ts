@@ -8,7 +8,10 @@ import { shareGone } from '../../contract/time/notches.ts';
 
 /* What a body is at a date, by decision note D-0048. */
 
-/** The ball that a body is at a date. While it goes from one phase to the next, its size and its light lie between the two. */
+/**
+ * The ball that a body is at a date. While it goes from one phase to the next, its size, its shape and its light lie
+ * between the two.
+ */
 export interface BallAt {
   /** The phase that began last. */
   readonly phase: Phase;
@@ -17,6 +20,8 @@ export interface BallAt {
   /** How much of that way is gone, from 0 up to 1. */
   readonly share: number;
   readonly radius: number;
+  /** How much shorter it is from pole to pole than across, as a share of that: 0 for a round ball. */
+  readonly flat: number;
   readonly light?: Light;
 }
 
@@ -27,15 +32,16 @@ export function ballAt({ life, body }: Outside, date: ExactDate): BallAt | undef
   const at = phases.findLastIndex((phase) => !phase.date || compareDates(phase.date.date, date) <= 0);
   const [phase, from] = [phases[at], phases[at - 1]];
   if (!phase) return undefined;
-  const { radius, light } = phase;
+  const { radius, flat = 0, light } = phase;
   const end = comeTo(phase);
   if (!from || !phase.date || !end || compareDates(date, end) >= 0) {
-    return { phase, share: 1, radius, ...(light && { light }) };
+    return { phase, share: 1, radius, flat, ...(light && { light }) };
   }
   const share = shareGone(phase.date.date, end, date);
   const seen = lightOnTheWay(from.light, light, share);
-  const size = from.radius + share * (radius - from.radius);
-  return { phase, from, share, radius: size, ...(seen && { light: seen }) };
+  const between = (one: number, other: number) => one + share * (other - one);
+  const shape = { radius: between(from.radius, radius), flat: between(from.flat ?? 0, flat) };
+  return { phase, from, share, ...shape, ...(seen && { light: seen }) };
 }
 
 /** The light that a ball gives. At the very instant at which a light begins to come, it gives nothing yet. */

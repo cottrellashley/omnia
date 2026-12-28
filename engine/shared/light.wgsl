@@ -14,6 +14,8 @@ struct Body {
   under: f32,
   // How far that ground has risen out of the picture from above, from 0 to 1.
   risen: f32,
+  // How flat it is, as kit/shaders/pressed.wgsl reads it.
+  pressed: vec3f,
 }
 
 struct Lamp {
@@ -131,7 +133,8 @@ fn given_by(surface: Surface, place: vec2f, far: f32) -> Given {
 // what a pixel a little further out holds, if that lies further away. Without this a dark line runs round whatever stands
 // before something bright.
 fn beyond(surface: Surface, pixel: vec2f, place: vec2f, far: f32) -> Given {
-  let up = vec3f(place, 0) + far * way_at(place, eye) - bodies[surface.thing - 1].middle;
+  let body = bodies[surface.thing - 1];
+  let up = up_from(vec3f(place, 0) + far * way_at(place, eye) - body.middle, body.pressed);
   let aside = (up.xy + eye.perspective * place * up.z) * vec2f(1, -1);
   // The least step that leaves the edge behind whichever way it goes, once it is cut to whole pixels.
   let next_to = pixel + 1.6 * aside / max(length(aside), 1e-30);
@@ -149,7 +152,7 @@ fn beyond(surface: Surface, pixel: vec2f, place: vec2f, far: f32) -> Given {
 fn washed(surface: Surface, point: vec3f) -> vec3f {
   let stands = IS_BUILT && is_standing(surface);
   let body = bodies[thing_under(surface) - 1];
-  let up = normalize(point - body.middle);
+  let up = up_from(point - body.middle, body.pressed);
   var way = -up;
   var glow = vec3f(1);
   var seen = 0.0;
@@ -205,9 +208,11 @@ const AROUND = vec3f(0.26, 0.22, 0.18);
 // The light that a spot of a thing gives toward the eye.
 fn lit(surface: Surface, point: vec3f, toward: vec3f) -> vec3f {
   let body = bodies[thing_under(surface) - 1];
-  let up = normalize(point - body.middle);
+  let from_middle = point - body.middle;
+  let up = up_from(from_middle, body.pressed);
   // The outermost pixels look past the ground, and a shadow comes to the place that they pass before it comes to the ground.
-  let ground = body.middle + up * body.radius;
+  let out = from_middle * (body.radius / length(unpressed(from_middle, body.pressed)));
+  let ground = body.middle + out;
   let pixel = pixel_at(point.z, eye);
   let stands = IS_BUILT && surface.thing >= ON_GROUND;
   var open = 1.0;
@@ -217,7 +222,7 @@ fn lit(surface: Surface, point: vec3f, toward: vec3f) -> vec3f {
   var day = 0.0;
   for (var next = 0u; next < body.lamps.y; next += 1) {
     let lamp = lamps[body.lamps.x + next];
-    let way = normalize(lamp.way - up * body.radius);
+    let way = normalize(lamp.way - out);
     let rise = dot(up, way);
     if next == 0 { day = by_day(rise); }
     var reaches = left_of_shadows(body, next, ground, lamp) * lamp.gives;

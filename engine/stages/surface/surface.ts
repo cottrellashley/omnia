@@ -10,6 +10,7 @@ import {
   MAPPED,
   NEAR,
   NOISE,
+  PRESSED,
 } from '../../../kit/shaders/pieces.ts';
 import type { Chip } from '../../gpu/chip.ts';
 import { makeBufferPool } from '../../gpu/pools.ts';
@@ -64,7 +65,19 @@ export async function buildSurface(
   });
   const file = 'engine/stages/surface/balls.wgsl';
   const fromAbove = { file: 'engine/stages/surface/from-above.wgsl', code: fromAboveCode };
-  const pieces = [fromAbove, EYE, FILLED, LAID, CUBE, NEAR, NOISE, MAPPED, CLOUDS, ...piecesOfLooks(only)];
+  const pieces = [
+    fromAbove,
+    EYE,
+    FILLED,
+    PRESSED,
+    LAID,
+    CUBE,
+    NEAR,
+    NOISE,
+    MAPPED,
+    CLOUDS,
+    ...piecesOfLooks(only),
+  ];
   const module = await buildShader(chip, file, ballsCode, ...pieces);
   const all = { dimension: '2d-array' } as const;
   const resources = [

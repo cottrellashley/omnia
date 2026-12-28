@@ -21,6 +21,7 @@ import type {
   TiledLayer,
   TileSeen,
 } from '../../plan/plan.ts';
+import { pressedOf } from '../../plan/pressed.ts';
 import { Rows } from '../../plan/rows.ts';
 import { type Told, toldOf } from '../../plan/waiting.ts';
 import type { GridsHeld } from './grids.ts';
@@ -144,7 +145,12 @@ export class BallNumbers {
       this.isPictured ||= picture > 0;
       this.balls.broken(row + 28, strength);
       this.balls.whole(row + 29, TOLD[toldOf(plan, seen)], picture);
-      this.balls.broken(row + 31, steeperAt(plan.width, sight.drawn, hillsOf(look)), under);
+      this.balls.broken(
+        row + 31,
+        steeperAt(plan.width, sight.drawn, hillsOf(look)),
+        ...pressedOf(ball),
+        under,
+      );
       this.balls.broken(row + 36, ...sky.turned, ...sky.days, ...sky.strength, sky.mean, clouds * cloudy);
     }
   }

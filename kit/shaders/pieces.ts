@@ -13,6 +13,7 @@ import livesCode from './lives.wgsl?raw';
 import mappedCode from './mapped.wgsl?raw';
 import nearCode from './near.wgsl?raw';
 import noiseCode from './noise.wgsl?raw';
+import pressedCode from './pressed.wgsl?raw';
 import shadeCode from './shade.wgsl?raw';
 import stripesCode from './stripes.wgsl?raw';
 import treesCode from './trees.wgsl?raw';
@@ -51,6 +52,9 @@ export const CUBE = { file: 'kit/shaders/cube.wgsl', code: cubeCode };
 
 /** The same for an eye that is close to the globe. A shader that uses it is given `CUBE` as well. */
 export const NEAR = { file: 'kit/shaders/near.wgsl', code: nearCode };
+
+/** Where the ground lies of a ball that is flatter from pole to pole than across. */
+export const PRESSED = { file: 'kit/shaders/pressed.wgsl', code: pressedCode };
 
 /** What stands on the ground: who of it is drawn at a date, and where. */
 export const LIVES = { file: 'kit/shaders/lives.wgsl', code: livesCode };

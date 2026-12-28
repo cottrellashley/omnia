@@ -78,7 +78,7 @@ fn light_of(sheet: Sheet, ring: Ring, thick: f32, point: vec3f, toward: vec3f, s
       lit / (lit + eyed) * (1 - exp(-thick / lit - thick / eyed)),
       rise * sees >= 0,
     );
-    let sent = thrown(dot(way, toward), ring.dust) / 4 * comes * left_past_ball(sheet, point, lamp);
+    let sent = thrown(dot(way, toward), ring.dust) / 4 * comes * left_past_ball(sheet, point, lamp, toward);
     // The lit side of the ball shines on its rings as well.
     let day = 0.5 + 0.5 * dot(normalize(point), normalize(lamp.way));
     let shine = SHINE * day * day * (1 - exp(-thick / eyed)) / max(dot(point, point) / (sheet.radius * sheet.radius), 1);
@@ -108,14 +108,18 @@ fn thrown(cosine: f32, dust: f32) -> f32 {
 }
 
 // How much of a lamp is to be seen past the ball from a place on its rings.
-fn left_past_ball(sheet: Sheet, point: vec3f, lamp: RingLamp) -> f32 {
-  let to_lamp = lamp.way - point;
+fn left_past_ball(sheet: Sheet, point: vec3f, lamp: RingLamp, toward: vec3f) -> f32 {
+  // In the room where the ball is round.
+  let from_middle = unpressed(point, sheet.pressed);
+  let to_lamp = unpressed(lamp.way - point, sheet.pressed);
   let far = length(to_lamp);
   let way = to_lamp / far;
-  let onward = -dot(point, way);
+  let onward = -dot(from_middle, way);
   if onward <= 0 { return 1; }
   // How close the way to the lamp comes to the middle of the ball, and how wide the lamp looks from there.
-  let aside = length(point + onward * way);
-  let soft = max(onward * lamp.radius / far, 0.0005 * sheet.radius);
+  let nearest = from_middle + onward * way;
+  let aside = length(nearest);
+  let pixel = pixel_at(sheet.middle.z + point.z, eye) * stretch(nearest / max(aside, 1e-30), sheet.up, toward);
+  let soft = max(onward * lamp.radius / far, 0.6 * pixel);
   return smoothstep(-soft, soft, aside - sheet.radius);
 }

@@ -189,6 +189,11 @@ export interface Ball {
   /** The axes of its ground. */
   readonly axes: AxesSeen;
   /**
+   * How much shorter it is from pole to pole than across, as a share of that. It is left out where the ball is round, and
+   * every ball is by the time that the view lies flat on its ground.
+   */
+  readonly flat?: number;
+  /**
    * The light that it gives at the date. It shines by that also where it is none of the lamps, which are the brightest few.
    * It is left out where the body gives none.
    */

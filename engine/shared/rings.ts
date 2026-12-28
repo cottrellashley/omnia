@@ -1,10 +1,11 @@
 import { ringLookOf } from '../../kit/looks/rings.ts';
-import { EYE, FILLED } from '../../kit/shaders/pieces.ts';
+import { EYE, FILLED, PRESSED } from '../../kit/shaders/pieces.ts';
 import type { Chip } from '../gpu/chip.ts';
 import { makeBufferPool } from '../gpu/pools.ts';
 import { buildShader } from '../gpu/shaders.ts';
 import { boxRound, type Sight } from '../plan/eye.ts';
-import type { Plan, Spot } from '../plan/plan.ts';
+import type { Ball, Plan, Spot } from '../plan/plan.ts';
+import { pressedOf } from '../plan/pressed.ts';
 import type { RingSeen, RingsSeen } from '../plan/rings.ts';
 import { lampsOn } from './light.ts';
 import { LIGHT_FORMAT, type SharedPicture } from './picture.ts';
@@ -44,7 +45,7 @@ export class RingNumbers {
       const its = seen.rings.slice(0, RINGS / SHEETS);
       const { rings, lamps: before } = this.#used;
       const thing = things.findIndex(({ thing, ball }) => thing === seen.of && ball) + 1;
-      this.#sheet(seen, thing, sight);
+      this.#sheet(seen, thing, things[thing - 1]?.ball, sight);
       this.#counts.set([rings, its.length, before, on.length], this.count * SHEET + 20);
       for (const ring of its) this.#ring(ring);
       for (const { way, radius, gives } of on) {
@@ -55,14 +56,20 @@ export class RingNumbers {
     }
   }
 
-  #sheet({ at, radius, up, strength, shade, rings }: RingsSeen, thing: number, sight: Sight): void {
+  #sheet(
+    { at, radius, up, strength, shade, rings }: RingsSeen,
+    thing: number,
+    ball: Ball | undefined,
+    sight: Sight,
+  ): void {
     const row = this.count * SHEET;
     const [right, ahead] = inPlaneOf(up);
     const reach = Math.max(...rings.map(({ to }) => to));
     const box = (thing > 0 && boxRound(at, radius, sight)) || [0, 0, 0, 0];
+    const pressed = ball ? pressedOf(ball) : [0, 0, 0];
     this.#sheets.set([...at, radius, ...right, reach, ...ahead, strength, ...up, 0, ...box], row);
     this.#counts[row + 15] = thing;
-    this.#sheets[row + 24] = shade;
+    this.#sheets.set([...pressed, shade], row + 24);
   }
 
   #ring({ look, seed, from, to, thick, core = 0 }: RingSeen): void {
@@ -117,7 +124,7 @@ export async function buildRings(chip: Chip, sight: GPUBufferBinding): Promise<R
   const lamps = pool('lamps on rings', RingNumbers.bytes.lamps);
   const shared = { file: 'engine/shared/sheets.wgsl', code: sheetsCode };
   const build = async (label: string, code: string, blend: GPUBlendComponent) => {
-    const module = await buildShader(chip, `engine/shared/${label}.wgsl`, code, shared, EYE, FILLED);
+    const module = await buildShader(chip, `engine/shared/${label}.wgsl`, code, shared, EYE, FILLED, PRESSED);
     // The fourth number of a pixel of light belongs to the ink, and is left as it is.
     const writeMask = GPUColorWrite.RED | GPUColorWrite.GREEN | GPUColorWrite.BLUE;
     const target = { format: LIGHT_FORMAT, blend: { color: blend, alpha: blend }, writeMask } as const;
