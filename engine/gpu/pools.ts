@@ -4,6 +4,7 @@ import { Slots } from './slots.ts';
 /** The bytes of one pixel, for each format that the engine uses. */
 const BYTES_A_PIXEL = {
   r8unorm: 1,
+  rg8unorm: 2,
   r8uint: 1,
   r16sint: 2,
   r16uint: 2,

@@ -11,9 +11,11 @@ import { buildFinish, NATURAL, type Style } from '../shared/finish.ts';
 import { makeHills } from '../shared/hills.ts';
 import { buildInk } from '../shared/ink.ts';
 import { buildLight } from '../shared/light.ts';
+import { holdPaint } from '../shared/paint.ts';
 import { LIGHT_FORMAT, makeSharedPicture, type Size, shownAs } from '../shared/picture.ts';
 import { buildRings, type RingsDrawn } from '../shared/rings.ts';
 import { buildShade, type Casts } from '../shared/shade.ts';
+import { buildFit, type FitPass } from '../shared/shade-fit.ts';
 import { SkyMap } from '../shared/sky.ts';
 import { holdTheme, seenIn, type Theme } from '../shared/theme.ts';
 import { buildGround, type GroundStage } from '../stages/ground/buildings.ts';
@@ -118,13 +120,15 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   let drawn: readonly [number, number] = [first.width, first.height];
 
   const { bricks, baked } = makeHills(chip);
+  const [hills] = bricks;
+  if (!hills) throw new Error('The brick of soft hills is missing.');
   // Whatever throws shadows joins this list once it is built.
   const casts: Casts[] = [];
   const shade = buildShade(chip, casts, drawn);
-  const themes = holdTheme(chip);
+  const [themes, paint] = [holdTheme(chip), holdPaint(chip)];
   const [surface, light, ink, system, finish] = await Promise.all([
     buildSurface(chip, sights.at(0), pools, { bricks, sky: sky.map }, looks),
-    buildLight(chip, sights.at(0), shade, themes, () => drawn),
+    buildLight(chip, sights.at(0), shade, { theme: themes, paint, brick: hills }, () => drawn),
     buildInk(chip, sights.at(0)),
     buildSystem(chip, {
       below: sights.at(0),
@@ -140,7 +144,12 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   let rings: RingsDrawn | undefined;
   /** All that a ground close by is drawn with. */
   let close:
-    | { readonly cover: CoverStage; readonly land: LandStage; readonly ground: GroundStage }
+    | {
+        readonly cover: CoverStage;
+        readonly land: LandStage;
+        readonly ground: GroundStage;
+        readonly fit: FitPass;
+      }
     | undefined;
   let crowds: CrowdsStage | undefined;
   let samples: SpecimenStage | undefined;
@@ -151,9 +160,10 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     system.over(picture.depths);
     if (close) layOver(close);
   }
-  function layOver({ cover, land, ground }: NonNullable<typeof close>): void {
+  function layOver({ cover, land, ground, fit }: NonNullable<typeof close>): void {
     cover.makeRoomFor(picture.room);
     for (const stage of [land, ground]) stage.over(cover);
+    fit.over(picture);
   }
   readFrom();
   const behind = new Behind(
@@ -179,15 +189,17 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       {
         isIn: ({ lands, stays }) => lands.length + stays.length > 0,
         async build() {
-          const [cover, land, ground] = await Promise.all([
+          const [cover, land, ground, fit] = await Promise.all([
             buildCover(chip, sights.at(0), pools, bricks, slots.stays),
             buildLand(chip, sights.at(0), pools.heights),
             buildGround(chip, sights.at(0), pools, slots.stays, shade.numbers, bricks, style.pens),
+            buildFit(chip, sights.at(0), shade),
             surface.more.laid(),
           ]);
-          layOver({ cover, land, ground });
+          const all = { cover, land, ground, fit };
+          layOver(all);
           casts.push(ground);
-          close = { cover, land, ground };
+          close = all;
         },
       },
       {
@@ -210,7 +222,6 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     chip,
     [
       { name: 'cover', passes: () => (close ? [withMore(close.cover.pass, surface.lay)] : []) },
-      shade.pass,
       {
         name: 'surfaces',
         onto: () => picture.onto,
@@ -222,6 +233,9 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
           surface.draw(pass);
         },
       },
+      // The lamp gets its picture after the eye, because its pixels are laid over what the eye sees.
+      { name: 'room for the shadows', passes: () => (close ? [close.fit.pass] : []) },
+      shade.pass,
       withMore(light.pass, (pass) => {
         if (!space?.pass.isNeeded?.()) overLight(pass);
       }),
@@ -288,10 +302,12 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       close?.cover.take(plan, held, drawn);
       close?.land.take(plan, held);
       if (shade.take(plan, sight)) light.over(picture);
+      close?.fit.take(sight);
+      paint.take(plan, sight);
       light.take(plan, sight.drawn > 0);
       space?.take(plan, sight, follows);
       rings?.take(plan, sight);
-      ink.take(plan, sight, style, paints.ink);
+      ink.take(plan, sight, style, paints);
       system.take(plan, onScreen);
       samples?.take(plan, held, { width: across, height: down });
       finish.take(style, sight, onScreen.pixels, paints.focus);

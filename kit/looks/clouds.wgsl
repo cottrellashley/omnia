@@ -39,7 +39,7 @@ fn clouds(spot: Spot, sky: Sky) -> Skin {
     let often = 0.015 + 0.03 * exp(-far / 0.015) + 0.07 * far * far;
     sum = mix(sum, vec4f(0, 0, 0, often), sky.mean);
   }
-  return Skin(vec3f(0.84, 0.85, 0.86), 0, sum.xyz, sky.share * sum.w, vec3f(0));
+  return Skin(vec3f(0.84, 0.85, 0.86), 0, sum.xyz, sky.share * sum.w, vec3f(0), 0);
 }
 
 // How the tops of the clouds of one weather lean along the axes of the body, and how much they hide.
