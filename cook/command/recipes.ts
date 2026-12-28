@@ -4,6 +4,7 @@ import { withCommas } from '../../contract/checked.ts';
 import type { FaultInFile } from '../../contract/fit/records.ts';
 import {
   foldersSharedBy,
+  type OwnCheck,
   type RecipeFile,
   readWorld,
   type World,
@@ -67,8 +68,11 @@ function isFolder(path: string): boolean {
 /** What a command was asked to do, and what it answers where that makes no sense. */
 export type Asked = { readonly world: World; readonly folder: string } | { readonly fault: string };
 
-/** Reads the world that a command names, or says what is wrong: with the command, or with the recipes. */
-export function worldAsked(command: string, given: readonly string[]): Asked {
+/**
+ * Reads the world that a command names, or says what is wrong: with the command, or with the recipes. A command that knows
+ * more than the contract does brings a check of its own.
+ */
+export function worldAsked(command: string, given: readonly string[], ownCheck?: OwnCheck): Asked {
   const [folder, ...more] = given;
   if (folder === undefined || more.length > 0) {
     const example = `npm run ${command} -- tests/worlds/one`;
@@ -82,8 +86,17 @@ export function worldAsked(command: string, given: readonly string[]): Asked {
   const shared = recipesSharedBy(own);
   // Without a folder that is not there, much else would seem to be missing. So that is told first, and alone.
   const { world, faults }: WorldReading =
-    shared.faults.length > 0 ? { faults: shared.faults } : readWorld([...own, ...shared.files]);
+    shared.faults.length > 0 ? { faults: shared.faults } : readWorld([...own, ...shared.files], ownCheck);
   if (world) return { world, folder };
+  const [count, them] =
+    faults.length === 1 ? ['One thing is', 'it is'] : [`${withCommas(faults.length)} things are`, 'they are'];
+  return {
+    fault: `${count} wrong in the recipes. Nothing can be cooked until ${them} mended.\n\n${told(faults)}`,
+  };
+}
+
+/** Faults in recipes, each under the file and the line where it lies. */
+export function told(faults: readonly FaultInFile[]): string {
   const lines = faults
     .slice(0, MOST_TOLD)
     .map(({ path, line, said }) => `${path}:${line}\n  ${said.replaceAll('\n', '\n  ')}`);
@@ -91,9 +104,5 @@ export function worldAsked(command: string, given: readonly string[]): Asked {
     const more = withCommas(faults.length - MOST_TOLD);
     lines.push(`And ${more} more. Mend these first, because one slip of a program is often behind them all.`);
   }
-  const [count, them] =
-    faults.length === 1 ? ['One thing is', 'it is'] : [`${withCommas(faults.length)} things are`, 'they are'];
-  return {
-    fault: `${count} wrong in the recipes. Nothing can be cooked until ${them} mended.\n\n${lines.join('\n\n')}`,
-  };
+  return lines.join('\n\n');
 }

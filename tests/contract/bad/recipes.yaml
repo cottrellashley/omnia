@@ -9,7 +9,7 @@ life:
 # A field given twice
 thing: block:bad/x
 rank: 1
-rank: 2 # says: This field is given twice in one record. Keep one of the two.
+rank: 2 # says: This field is given twice in one record. Keep one of the two. If another recipe starts above it, put a line of three hyphens before that one.
 
 ---
 # Words that hold a colon
@@ -100,3 +100,45 @@ rank: 3
 ---
 # Words in place of a recipe
 Home, a planet # says: A recipe begins with what it describes: "release", "source", "thing", "happening", "part", "material", "specimen", "descent" or "journey".
+
+---
+# Words that hold a comma, in braces
+thing: block:bad/x
+names: [{ name: Rome, the city, language: en }] # says: In braces, a comma ends a value, and "the city" has none. Put words that hold a comma in quotes, as in "Rome, the city". If it is a field, give it a colon and a value.
+
+---
+# A field in braces with its value forgotten
+thing: block:bad/x
+names: [{ language, name: Rome }] # says: "language" has no value here. Give it a colon, a space and a value.
+
+---
+# A comma for a point, in braces
+part: body
+of: block:good/old
+phases: [{ radius: 1,5, look: rock, material: rock }] # says: In braces, a comma ends a value, so "1,5" is cut in two. A number has no commas, and a point before its parts. Write 1.5.
+
+---
+# Commas between thousands, in braces
+thing: block:bad/x
+life: { start: -13,787,000,000 } # says: In braces, a comma ends a value, so "-13,787,000,000" is cut in two. A number has no commas, and a point before its parts. Write -13787000000.
+
+---
+# Two recipes with no line of hyphens between them
+source: block:bad/x
+title: A book
+credit: Nobody
+source: block:bad/y # says: This field is given twice in one record. Keep one of the two. If another recipe starts above it, put a line of three hyphens before that one.
+title: Another book
+
+---
+# A sort of recipe with a capital letter
+Thing: block:bad/x # says: A recipe begins with what it describes: "release", "source", "thing", "happening", "part", "material", "specimen", "descent" or "journey". Did you mean "thing"?
+
+---
+# A colour without its quotes, which hides the rest of its line
+part: ground
+of: block:good/house
+styles: [
+  { name: hall, walls: planks,
+    colour: #C8B69A, # says: A "#" after a space starts a remark, so "colour" has no value here. Put it in quotes, as in "#c8b69a".
+    roof: { shape: flat, look: metal } }]

@@ -2,6 +2,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeF
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
+import { check } from '../../cook/command/check.ts';
 import { cook } from '../../cook/command/cook.ts';
 import { cookWorlds } from '../../tools/build/worlds.ts';
 
@@ -27,6 +28,16 @@ test('every world of the block can be cooked, and its folder bears its name', {
     const isFine = await cook([join(BLOCK, name)], cooked, (line) => said.push(line));
     expect(isFine, said.join('\n')).toBe(true);
     expect(readdirSync(cooked)).toContain(name);
+  }
+});
+
+test('no world of the block names a look that the kit does not have, or is wrong in any other way', () => {
+  for (const name of readdirSync(BLOCK)) {
+    const said: string[] = [];
+    expect(
+      check([join(BLOCK, name)], (line) => said.push(line)),
+      said.join('\n'),
+    ).toBe(true);
   }
 });
 
