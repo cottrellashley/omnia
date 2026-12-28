@@ -70,6 +70,17 @@ The two tiny worlds in `tests/worlds` are made of recipes, and show each sort of
 
 Recipes that several worlds share lie in a folder of their own. A world names such a folder in the recipe of its release, by the way to it from the top of the repository: `with: [content/matter]`. Everything that reads the recipes of the world then reads those beside them, as if they lay in its own folder. So no two of them may describe the same thing or the same material.
 
+## The real map of a planet
+
+`tools/bodies` turns the open maps of whole planets and moons into recipes. It gives each the colours that an eye would see, and lays it out in sheets, as the recipe of a [map with a picture](docs/decisions/0172-the-ground-as-seen-from-above.md) wants them. It is written in Python. The top of `tools/bodies/bodies.py` says what it needs, and where the raw maps lie.
+
+```
+python tools/bodies/bodies.py /path/to/raw content/cosmos mars --look /path/for/small/pictures
+npm run fold -- content/cosmos
+```
+
+The second command folds every drawn sheet of a world into one file that is about a tenth as heavy, and writes its name into the recipe. Commit those. The drawn PNG files stay on your machine, and git leaves them out. Each map stays in the history of the repository for good, so look at it from near and far before you commit it. `python tools/bodies/test_bodies.py` tests the tool, and the one command does not.
+
 ## A real place out of open map data
 
 `tools/gather` turns the open map data of a place into recipes: how high its ground lies, what covers it, and its buildings. It is written in Python and names no place. The top of `tools/gather/gather.py` says how to run it, and what the folder with the raw files has to hold. `python tools/gather/test_gather.py` tests it. The one command does not, because it would need more to be set up.

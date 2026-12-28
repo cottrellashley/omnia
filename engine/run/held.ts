@@ -39,16 +39,15 @@ export interface Places {
 
 /**
  * The tiles have the slots that the design gives the ground, on the chip. Only one picture lies under all the layers. So
- * there is room for 140 tiles of it, the most that a layer may have in one picture, and for those over them (D-0170). Of
- * what stands on the ground there is room for two pictures, so that the next one can come while this one stands. The pages
- * of the other two lie in the memory of the page, and share what the limits give the directory. The 32 with things or
- * outlines take 6 MB in the two tiny worlds, at most (D-0054), and have 8 MiB of it. One with looks takes 256 KiB at most
- * (D-0155). All the rest is for the directory
- * (D-0163).
+ * there is room for the 200 tiles or so that a globe has at one level where it has just filled the picture, and for the
+ * coarser ones over them (D-0172). Of what stands on the ground there is room for two pictures, so that the next one can
+ * come while this one stands. The pages of the other two lie in the memory of the page, and share what the limits give the
+ * directory. The 32 with things or outlines take 6 MB in the two tiny worlds, at most (D-0054), and have 8 MiB of it. One
+ * with looks takes 256 KiB at most (D-0155). All the rest is for the directory (D-0163).
  */
 export const PLACES: Places = {
   tiles: 1024,
-  pictures: 192,
+  pictures: 256,
   outsides: 32,
   stays: 2 * limits.line.stays.atMostPages,
   directory: (limits.memory.page.indexesMiB - 8) * 2 ** 20,
