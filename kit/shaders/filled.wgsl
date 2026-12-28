@@ -5,8 +5,9 @@ struct Surface {
   // Which thing it is, by its number in the plan. 0 is nothing at all. What stands on the ground of a thing has the number
   // of that thing, together with ON_GROUND.
   thing: u32,
-  // Where on the thing it lies, as two shares from 0 to 1. Of what stands on the ground, the first says how much of the
-  // sky it sees, and the second where the nearest edge of its face runs, as `told_edge` tells it.
+  // Where on the thing it lies, as two shares from 0 to 1. Of what stands on the ground, the first says how much it sees
+  // of the sky and of the lamp, as `sky_and_lamp` tells it. The second says where the nearest edge of its face runs, as
+  // `told_edge` does.
   spot: vec2f,
   // Which way it faces: to the right, up, and toward the eye. Its length is 1.
   faces: vec3f,
@@ -30,9 +31,24 @@ fn thing_under(surface: Surface) -> u32 {
   return surface.thing & (ON_GROUND - 1);
 }
 
-// How much of the sky something sees, from 0 to 1. The ground sees all of it, as long as nobody has worked it out.
+// How much of the sky something sees, and how much of the lamp its own shapes leave to it, as one share that 16 bits hold.
+// Each of the two goes from 0 to 1, and two times 1 give 1.
+fn sky_and_lamp(sky: f32, lamp: f32) -> f32 {
+  let steps = round(saturate(vec2f(sky, lamp)) * 255);
+  return (steps.x * 256 + steps.y) / 65535;
+}
+
+// The first of them. The ground sees all of the sky, as long as nobody has worked it out.
 fn sky_seen(surface: Surface) -> f32 {
-  return select(1, surface.spot.x, surface.thing >= ON_GROUND);
+  return select(1, f32(told_of_light(surface) >> 8) / 255, surface.thing >= ON_GROUND);
+}
+
+fn lamp_left(surface: Surface) -> f32 {
+  return select(1, f32(told_of_light(surface) & 0xff) / 255, surface.thing >= ON_GROUND);
+}
+
+fn told_of_light(surface: Surface) -> u32 {
+  return u32(round(surface.spot.x * 65535));
 }
 
 // How much deeper the picture holds a ball than it lies, where some of its ground lies so far under it. So the ball never

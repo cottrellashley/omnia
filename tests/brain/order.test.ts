@@ -237,4 +237,18 @@ describe('over the line of the limits, with tiles as heavy as they may be', () =
     });
     expect(percent(pictures, (behind) => behind <= 2)).toBeGreaterThanOrEqual(97);
   });
+
+  test('over a quick line, the way out from such a place is one level behind at most in nine of ten pictures', () => {
+    const pictures = places.flatMap((look) => {
+      const legs = [
+        { ms: 1500, speed: 0 },
+        { ms: 3000, speed: 1 },
+      ];
+      const line = new HomeLine<number>(300, 15);
+      const from = 1e3 * (0.1 + share());
+      return ride({ look, from, legs, settled: false, line, tileBytes: 8_000 }).slice(90);
+    });
+    // This is no limit. It holds the loader to what D-0165 says of it. Before that note it was so in 9 of 100 pictures.
+    expect(percent(pictures, (behind) => behind <= 1)).toBeGreaterThanOrEqual(90);
+  });
 });

@@ -211,7 +211,12 @@ export interface Globe {
   readonly radius: number;
   /** The axes of its ground. */
   readonly axes: AxesSeen;
-  /** The layers that are shown, from the lowest up. Where none lies, the body itself shows. */
+  /**
+   * The land as it is seen from above, under all the layers. It is its own look, and beyond its shores the body itself
+   * shows. A grid of it is a page with a picture, and never `whole`.
+   */
+  readonly picture?: TiledLayer;
+  /** The layers that are shown, from the lowest up. Where none lies, the picture shows, or else the body itself. */
   readonly layers: readonly TiledLayer[];
 }
 
@@ -407,5 +412,6 @@ export type Need =
   | { readonly outsides: PageName }
   | { readonly looks: PageName }
   | { readonly tile: PageName; readonly bytes: number }
+  | { readonly picture: PageName; readonly bytes: number }
   | { readonly heights: PageName; readonly bytes: number }
   | { readonly stays: PageName; readonly bytes: number };

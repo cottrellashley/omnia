@@ -113,11 +113,12 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
         '# s for #% of cold starts, within # MB': ['withinSeconds', 'forPercent', 'withinMB'],
       },
     ],
-    'Bytes a second while travelling, on a # Mbit/s line': [
+    'Bytes that are asked for while travelling': [
       'line.travelling',
       {
-        'on a # Mbit/s line': 'lineMbitPerSecond',
-        '# MB, and at most # MB over any # s': ['perSecondMB', 'burstMB', 'burstSeconds'],
+        'At most # MB over any # s': ['burstMB', 'burstSeconds'],
+        'which is # MB a second': 'perSecondMB',
+        'Up to # MB of them may come at once': 'atOnceMB',
       },
     ],
     'The first page of a thing just chosen': ['line.firstPage', { '# KiB or less': 'atMostKiB' }],

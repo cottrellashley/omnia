@@ -23,4 +23,6 @@ export const NAMES_OF_LOOKS: readonly string[] = [
   'thick cloud',
   'orange haze',
   'sulphur',
+  'bare land',
+  'young star',
 ];
