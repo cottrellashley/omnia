@@ -22,9 +22,12 @@ import pyarrow
 import pyarrow.parquet as parquet
 import shapely
 
+from buildings import buildings_of
 from ground import LAYERS, without_holes
 from habits import REGIONS
 from plane import Plane
+from raw import Raw
+from years import read_years
 
 LON, LAT, SIDE = 20.0, 45.0, 1000
 AROUND = Plane(LON, LAT)
@@ -164,6 +167,167 @@ def lay_town(folder):
     (folder / "place.json").write_text(json.dumps({**place, "summer": "2020-Q3", "kit": "north-american-city"}))
 
 
+class DatedBuildings(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.raw = Path(folder.name) / "raw"
+        self.raw.mkdir()
+        lay_town(self.raw)
+        self.source = {"title": "Town register", "licence": "Made up", "credit": "Town clerk"}
+        self.years = self.raw / "building-years.json"
+
+    def date(self, rows):
+        self.years.write_text(json.dumps({"observed": 2020, "source": self.source, "years": rows}))
+
+    def gather(self, since=1800):
+        recipes = self.raw.parent / "recipes"
+        run = subprocess.run(
+            [
+                sys.executable,
+                "-I",
+                Path(__file__).with_name("gather.py"),
+                self.raw,
+                recipes,
+                "--across",
+                "900",
+                "--apart",
+                "20",
+                "--since",
+                str(since),
+            ],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.report = run.stdout
+        self.release = (recipes / "release.yaml").read_text()
+        return json.loads((recipes / "ground.json").read_text())[0]
+
+    def buildings(self, since=1800):
+        place = json.loads((self.raw / "place.json").read_text())
+        raw = Raw(self.raw, place, 900)
+        raw.summer = place["summer"]
+        years = read_years(self.raw, since, 2025)
+        return buildings_of(raw, raw.grid("ground"), REGIONS[place["kit"]], years)[1]
+
+    def test_the_parts_share_the_dates_and_the_credit_reaches_the_release(self):
+        self.date([{"id": "a", "start": 1700}, {"id": "told by parts", "start": 1750, "end": 1960}])
+        ground = self.gather()
+        self.assertIn(
+            {"source": "block:made-up/years", "sure": "worked out", "facts": ["buildings"]}, ground["evidence"]
+        )
+        self.assertIn("Town register", self.release)
+        self.assertIn("block:made-up/years", self.release)
+        buildings = ground["buildings"]
+        for building in buildings:
+            x = shapely.Polygon(building["outline"]).centroid.x
+            if -201 < x < -159:
+                self.assertEqual(building["life"], {"start": 1800, "end": 1960})
+            elif x < -280:
+                self.assertNotIn("life", building)
+            else:
+                self.assertEqual(building["life"], {"start": 2020})
+        self.assertEqual(sum("end" in one.get("life", {}) for one in buildings), 3)
+
+    def test_the_replacement_has_its_own_dates_and_only_its_roof_takes_the_light(self):
+        plot = box(-300, 100, -260, 140)
+        lay(self.raw, "building_part", [])
+        lay(
+            self.raw,
+            "building",
+            [
+                {"id": name, "shape": plot, "height": height, "roof_shape": "flat"}
+                for name, height in [("hall", 10), ("flats", 18), ("tower", 40)]
+            ],
+        )
+        self.date(
+            [
+                {"id": "hall", "start": 1880, "end": 2020},
+                {"id": "flats", "start": 2020, "end": 2023},
+                {"id": "tower", "start": 2023},
+            ]
+        )
+        tower, flats, hall = self.buildings()
+        self.assertEqual(hall["life"], {"start": 1880, "end": 2020})
+        self.assertEqual(flats["life"], {"start": 2020, "end": 2023})
+        self.assertEqual(tower["life"], {"start": 2023})
+        np.savez(self.raw / "s2_2020-Q3_B04.npz", a=np.full((100, 100), 4500, dtype=np.uint16))
+        again = self.buildings()
+        self.assertEqual([tower, hall], [again[0], again[2]])
+        self.assertNotEqual(flats["roof colour"], again[1]["roof colour"])
+        self.assertEqual(self.buildings(2021)[1]["roof colour"], again[1]["roof colour"])
+
+    def test_an_old_house_neither_repaints_its_neighbours_nor_narrows_the_street(self):
+        lay(self.raw, "building_part", [])
+        houses = [{"id": str(x), "shape": box(x, 100, x + 20, 120)} for x in (-300, -260, -220)]
+        lay(self.raw, "building", houses)
+        self.date([])
+        before = self.gather()
+        lay(self.raw, "building", [{"id": "old", "shape": box(-300, 1, -100, 40)}, *reversed(houses)])
+        self.date([{"id": "old", "start": 1880, "end": 1900}])
+        after = self.gather()
+        standing = [one for one in after["buildings"] if "end" not in one["life"]]
+        self.assertEqual(before["buildings"], standing)
+        self.assertEqual(before["layers"], after["layers"])
+
+    def test_nothing_left_at_the_first_date(self):
+        lay(self.raw, "building_part", [])
+        lay(self.raw, "building", [{"id": "gone", "shape": box(-300, 100, -280, 120)}])
+        self.date([{"id": "gone", "start": 1700, "end": 1800}])
+        ground = self.gather()
+        self.assertEqual(ground["buildings"], [])
+        self.assertEqual(ground["styles"], [])
+        self.assertTrue(ground["layers"])
+
+    def test_a_part_can_take_its_dates_even_when_the_parent_is_outside_the_cut(self):
+        lay(self.raw, "building", [])
+        lay(self.raw, "building_part", [{"building_id": "a", "shape": box(-300, 100, -280, 120)}])
+        self.date([{"id": "a", "start": 1920}, {"id": "elsewhere", "start": 1930}])
+        [part] = self.gather()["buildings"]
+        self.assertEqual(part["life"], {"start": 1920})
+        self.assertIn("1 dated ids with no outline or part", self.report)
+
+    def test_bad_evidence_is_refused_at_its_source(self):
+        for rows, reason in [
+            ([{"id": "a"}, {"id": "a"}], "repeats"),
+            ([{"id": "a", "end": 1900}], "missing start"),
+            ([{"id": "a", "start": 1900, "end": 1900}], "earlier"),
+            ([{"id": "a", "start": 2026}], "whole year"),
+            ([{"id": "a", "start": True}], "whole year"),
+            ([{"id": "a", "stop": 1900}], "Use only"),
+            ([{"id": 3}], "map id"),
+        ]:
+            with self.subTest(rows=rows), self.assertRaisesRegex(SystemExit, reason):
+                self.date(rows)
+                read_years(self.raw, 1800, 2025)
+        del self.source["credit"]
+        self.date([])
+        with self.assertRaisesRegex(SystemExit, "credit"):
+            read_years(self.raw, 1800, 2025)
+
+    def test_a_missed_field_and_a_broken_source_are_named(self):
+        self.years.write_text("{")
+        with self.assertRaisesRegex(SystemExit, "line 1"):
+            read_years(self.raw, 1800, 2025)
+        self.source["link"] = "https://bad link"
+        self.date([])
+        with self.assertRaisesRegex(SystemExit, "link"):
+            read_years(self.raw, 1800, 2025)
+        self.source["link"] = "https://example.org/register"
+        self.date([])
+        with self.assertRaisesRegex(SystemExit, "--since"):
+            read_years(self.raw, 2026, 2025)
+        with self.assertRaisesRegex(SystemExit, "observed"):
+            read_years(self.raw, 1800, 2019)
+
+    def test_two_buildings_cannot_take_the_same_dates_by_mistake(self):
+        self.date([{"id": "same", "start": 1910}])
+        lay(self.raw, "building", [{"id": "same", "shape": box(x, 100, x + 20, 120)} for x in (-300, -260)])
+        with self.assertRaisesRegex(SystemExit, "distinct"):
+            self.buildings()
+
+
 class Gathered(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -276,6 +440,7 @@ class Gathered(unittest.TestCase):
         self.assertEqual(len(self.building_at(-85, 115)), 2)
 
     def test_what_is_said_of_a_building_is_kept(self):
+        self.assertTrue(all("life" not in one for one in self.ground["buildings"]))
         [house] = self.building_at(-290, 110)
         self.assertEqual(house["height"], 10)
         red, green, blue = (int(house["wall colour"][at : at + 2], 16) for at in (1, 3, 5))

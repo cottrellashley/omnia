@@ -90,7 +90,7 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 
 | No. | Requirement |
 |---|---|
-| R29 | The repository starts empty. No existing code is assumed |
+| R29 | The repository started empty. Now that the engine is being built, use and contribute to the existing Omnia repository. Clarified on 28 December 2026 |
 | R30 | The research is kept in full: the decisions, the constraints, the evidence, the counterexamples in numbers, the budgets and the questions still open |
 | R31 | "Do not treat proposed performance targets as measured results" |
 | R32 | The owner is not an expert in engines, and asks the builders to improve the picture where they know better, and to say so |
