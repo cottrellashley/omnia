@@ -20,11 +20,19 @@ export interface SpacePage {
   layOut(seen: SpaceSeen, sight: Sight): Promise<LaidOut>;
   /**
    * Has the stage draw into the dark, and gives the light of each pixel, row by row from the top left: red, green, blue,
-   * and a fourth number, in 4 bytes each. A wall may stand over the left half of the picture, as deep as is said.
+   * and a fourth number, in 4 bytes each. A wall may stand over the left half of the picture, as deep as is said. Other
+   * pictures can come before it, and then it follows them.
    */
-  draw(seen: SpaceSeen, sight: Sight, wall?: number): Promise<string>;
+  draw(seen: SpaceSeen, sight: Sight, wall?: number, before?: readonly Before[]): Promise<string>;
   /** What each of the four patterns of the billows holds, each time that their cube is halved. */
   billows(): Promise<readonly (readonly Strays[])[]>;
+}
+
+/** A picture that comes before the one that is looked at. */
+export interface Before {
+  readonly seen: SpaceSeen;
+  readonly sight: Sight;
+  readonly wall?: number;
 }
 
 declare global {
@@ -90,7 +98,7 @@ globalThis.space = {
     };
   },
 
-  async draw(seen, sight, deep) {
+  async draw(seen, sight, deep, before = []) {
     const { chip, sights, built } = await drawing();
     const { stage, wall } = built;
     const [width, height] = sight.pixels;
@@ -100,10 +108,17 @@ globalThis.space = {
     }) as [GPUTexture, GPUTexture];
     const picture = { light: light.createView(), depths: depths.createView() };
     stage.over({ room: { width, height }, ...picture });
-    sights.write(0, numbersOf(sight));
-    stage.take(seen as Plan, sight);
-    const behind = await walled(chip, wall, picture, sight, deep);
-    fixPasses(chip, [behind, ...stage.passes, stage.pass], () => {})(light);
+    const all = [...before, { seen, sight, wall: deep }];
+    for (const [at, one] of all.entries()) {
+      sights.write(0, numbersOf(one.sight));
+      stage.take(one.seen as Plan, one.sight, at > 0);
+      const behind = await walled(chip, wall, picture, one.sight, one.wall);
+      const glow = { name: 'glow', passes: () => stage.passes };
+      fixPasses(chip, [behind, glow, stage.pass], () => {})(light);
+      if (stage.leansBack !== at > 0 && all.length > 1) {
+        throw new Error(`Picture ${at} was to take its glow over from the one before.`);
+      }
+    }
     const drawn = await readTexture(chip, 'of_picture', picture.light, [width, height, 1]);
     for (const texture of [light, depths]) texture.destroy();
     return inBase64(drawn);

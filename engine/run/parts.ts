@@ -6,12 +6,13 @@ import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Pace } from '../../contract/time/pace.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Goal, Hand } from '../act/actions.ts';
-import type { AboutLine, Named, StateOfChosen } from '../act/notices.ts';
+import type { AboutLine, Around, LineOfTime, Named, StateOfChosen } from '../act/notices.ts';
 import type { Size } from '../act/threads.ts';
 import type { Run } from '../brain/clock.ts';
 import type { Flight } from '../brain/flight.ts';
 import type { SteppedIn } from '../brain/moves.ts';
 import type { Moved, PlaceTakenUp } from '../brain/time.ts';
+import type { Often } from './loop.ts';
 
 /**
  * What the loop asks of the other parts of the engine. The wiring fills it with the loader and the brain, and a test
@@ -35,8 +36,12 @@ export interface Parts {
    * still while something moves on a chip that is too slow. Without `isMoving` it follows from the window alone.
    */
   drawnAt(size: Size, isMoving?: boolean): Size;
-  /** Whether the chip is so slow that pictures are to come half as often. */
-  readonly isHalved?: boolean;
+  /** How often pictures are to come, by the time that the chip has. */
+  readonly often?: Often;
+  /** Told of a picture that came late while something moved. */
+  late?(): void;
+  /** Whether the last picture took something over from the one before. It comes once more when nothing moves. */
+  readonly leansBack?: boolean;
   /** Works out one picture and draws it in a theme, and says how much of what it shows is here. */
   show(view: View, window: Window, theme: Theme): Held;
   /** What has a name in the picture that was shown last. */
@@ -55,6 +60,10 @@ export interface Moves {
   aboutAt(view: View): StateOfChosen;
   /** How much of the block's time passes in a second of watching, whether a person set that or the flow says it. */
   paceOf(view: View): Pace;
+  /** What lies round the thing that the view is about, from the root of the tree down to that thing itself. */
+  aroundAt(view: View): readonly Around[];
+  /** The flow of what is in front, by which a page draws its line of time. Nothing, while nobody knows what is in front. */
+  timeAt(view: View): LineOfTime | undefined;
   /** Nothing, while a page is not here yet that says where the thing is at the date, or what stands in for it. */
   chosen(view: View, id: Id): View | undefined;
   turned(view: View, hand: Hand, size: Size): View;

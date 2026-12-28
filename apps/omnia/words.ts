@@ -1,11 +1,14 @@
 import { withCommas } from '../../contract/checked.ts';
 import type { Id } from '../../contract/names.ts';
+import type { Release } from '../../contract/release.ts';
 import type { Theme } from '../../contract/theme.ts';
 import type { Calendar } from '../../contract/time/calendar.ts';
 import {
   compareSpans,
   type ExactDate,
+  inSeconds,
   NANOSECONDS_A_SECOND,
+  spanBetween,
   toNanoseconds,
 } from '../../contract/time/dates.ts';
 import { type Pace, STILL } from '../../contract/time/pace.ts';
@@ -23,23 +26,43 @@ export const THEMES_IN_WORDS: Readonly<Record<Theme, string>> = {
   nocturne: 'Nocturne',
 };
 
-/** What a length is told in, the longest first, in metres. */
+/** How far light goes in a year of 365.25 days, in metres. */
+export const LIGHT_YEAR = 9_460_730_472_580_800;
+
+/** What a length is told in, the longest first: how long it is in metres, and from how many of it on it is used. */
 const LENGTHS = [
-  ['km', 1000],
-  ['m', 1],
-  ['cm', 0.01],
-  ['mm', 0.001],
+  ['billion light years', 1e9 * LIGHT_YEAR, 1],
+  ['million light years', 1e6 * LIGHT_YEAR, 1],
+  ['light years', LIGHT_YEAR, 0.1],
+  ['billion km', 1e12, 1],
+  ['million km', 1e9, 1],
+  ['km', 1000, 1],
+  ['m', 1, 1],
+  ['cm', 0.01, 1],
+  ['mm', 1e-3, 1],
+  ['µm', 1e-6, 1],
+  ['nm', 1e-9, 1],
+  ['pm', 1e-12, 1],
+  ['fm', 1e-15, 1],
 ] as const;
 
-/** From here on a length has more zeros than people read easily, in metres. */
-const FAR = 1e10;
-
-/** A length to three digits, as in 40,000 km, or 1.5 × 10^20 m. */
+/** A length to three digits, as in 40,000 km, or 1.6 × 10⁻³⁵ m. */
 export function lengthInWords(metres: number): string {
-  const rounded = toThreeDigits(metres);
-  const [unit, size] = LENGTHS.find(([, size]) => rounded >= size) ?? [];
-  if (unit === undefined || rounded >= FAR) return `${inPowersOfTen(rounded)} m`;
-  return `${withCommas(toThreeDigits(rounded / size))} ${unit}`;
+  for (const [unit, size, from] of LENGTHS) {
+    const count = toThreeDigits(metres / size);
+    if (count >= from)
+      return `${withCommas(count)} ${count === 1 && size === LIGHT_YEAR ? 'light year' : unit}`;
+  }
+  return `${inPowersOfTen(toThreeDigits(metres))} m`;
+}
+
+/** The longest length that is round in the unit that it is told in, and no longer than another: 1, 2 or 5 and zeros. */
+export function roundLength(atMost: number): number {
+  const [, unit] = LENGTHS.find(([, size, from]) => atMost >= from * size) ?? ['m', 1];
+  const count = atMost / unit;
+  const ten = 10 ** Math.floor(Math.log10(count));
+  const digit = [5, 2, 1].find((digit) => digit * ten <= count * (1 + 1e-9)) ?? 1;
+  return digit * ten * unit;
 }
 
 function toThreeDigits(number: number): number {
@@ -47,8 +70,9 @@ function toThreeDigits(number: number): number {
 }
 
 function inPowersOfTen(number: number): string {
-  const [digits, power] = number.toExponential().split('e');
-  return `${digits} × 10^${Number(power)}`;
+  const [digits, power = ''] = number.toExponential().split('e');
+  const raised = [...String(Number(power))].map((sign) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(sign)] ?? '⁻');
+  return `${digits === '1' ? '' : `${digits} × `}10${raised.join('')}`;
 }
 
 /** A date as the calendar writes it, to the second. */
@@ -56,18 +80,97 @@ export function dateInWords(date: ExactDate, calendar: Calendar): string {
   return calendar.inWords(date).replace(/\.\d+$/, '');
 }
 
+/** A moment as people say it: how long after the first instant it comes, how long ago it was, or the day or the year. */
+export function whenInWords(
+  date: ExactDate,
+  { start, present }: Pick<Release, 'start' | 'present'>,
+  calendar: Calendar,
+  pace: Pace = STILL,
+): string {
+  const [since, ago] = [spanBetween(start, date), spanBetween(date, present)].map(inSeconds) as [
+    number,
+    number,
+  ];
+  if (since === 0) return `The ${BANG}`;
+  if (since * EARLY < ago) return `${timeInWords(since, calendar)} after the ${BANG}`;
+  if (ago >= LONG_AGO * yearIn(calendar)) return `${timeInWords(ago, calendar)} ago`;
+  const [, year, month, day, time] = DATE_IN_WORDS.exec(calendar.inWords(date)) ?? [];
+  if (year === undefined) return dateInWords(date, calendar);
+  const [inYear, aSecond] = [yearInWords(Number(year)), Math.abs(inSeconds(pace))];
+  if (aSecond > FAST_FOR_DAYS || (aSecond === 0 && Number(year) < DAYS_FROM)) return inYear;
+  const inDay = `${Number(day)} ${MONTHS[Number(month) - 1]} ${inYear}`;
+  return aSecond > FAST_FOR_HOURS ? inDay : `${inDay}, ${time} UTC`;
+}
+
+/** What the first instant of the block is called. */
+const BANG = 'Big Bang';
+/** A date is told from the first instant on while so many times as long has still to go by until the present. */
+const EARLY = 100;
+/** From so many years on, a date is told by how long ago it was. */
+const LONG_AGO = 20_000;
+/** Before this year nobody asks for the day, and the calendar was another one. */
+const DAYS_FROM = 1583;
+/** Where time runs faster than this, in seconds for each second, no hour can be read, and then no day. */
+const FAST_FOR_HOURS = 86_400;
+const FAST_FOR_DAYS = 20 * 86_400;
+
+const DATE_IN_WORDS = /^(-?\d+)-(\d\d)-(\d\d) (\d\d:\d\d)/;
+
+const MONTHS = 'January February March April May June July August September October November December'.split(
+  ' ',
+);
+
+/** The calendar has a year 0. People call that 1 BC. */
+function yearInWords(year: number): string {
+  if (year <= 0) return `${withCommas(1 - year)} BC`;
+  return year < 1000 ? `AD ${year}` : `${year}`;
+}
+
+function yearIn(calendar: Calendar): number {
+  return Number(unitsOf(calendar)[0]?.[1]) / NANOSECONDS_A_SECOND;
+}
+
+/** What is shorter than a second, in seconds. */
+const SHORT = [
+  ['millisecond', 1e-3],
+  ['microsecond', 1e-6],
+  ['nanosecond', 1e-9],
+] as const;
+
+/** How long something takes, in the longest unit that it fills: 3 minutes, or 13.8 billion years. */
+export function timeInWords(seconds: number, calendar: Calendar): string {
+  const long = unitsOf(calendar)
+    .filter(([unit]) => unit !== 'week' && unit !== 'month')
+    .map(([unit, length]) => [unit, Number(length) / NANOSECONDS_A_SECOND] as const);
+  const [unit, size] = [...long, ...SHORT].find(([, size]) => seconds >= size) ?? ['nanosecond', 1e-9];
+  const count = toThreeDigits(seconds / size);
+  return `${countInWords(count)} ${unit}${count === 1 ? '' : 's'}`;
+}
+
 /** How time runs, to three digits and in the longest unit that it fills: 1 day on each second. */
 export function paceInWords(pace: Pace, calendar: Calendar): string {
   if (compareSpans(pace, STILL) === 0) return 'It stands still';
-  const covered = toNanoseconds(pace);
-  const [way, size] = covered < 0n ? ['back', -covered] : ['on', covered];
-  const units = unitsOf(calendar);
-  const [unit, length] = units.find(([, length]) => size >= length) ?? [
+  const { covered, isBack } = coveredBy(pace, calendar, 3);
+  return `${covered} ${isBack ? 'back' : 'on'} each second`;
+}
+
+/** The same for the eye, shorter and to two digits: 1 day a second. */
+export function speedInWords(pace: Pace, calendar: Calendar): string {
+  if (compareSpans(pace, STILL) === 0) return 'Time stands still';
+  const { covered, isBack } = coveredBy(pace, calendar, 2);
+  return `${covered} a second${isBack ? ', backward' : ''}`;
+}
+
+/** How much of the block's time goes by in a second of watching, to so many digits. */
+function coveredBy(pace: Pace, calendar: Calendar, digits: number): { covered: string; isBack: boolean } {
+  const nanoseconds = toNanoseconds(pace);
+  const [isBack, size] = nanoseconds < 0n ? [true, -nanoseconds] : [false, nanoseconds];
+  const [unit, length] = unitsOf(calendar).find(([, length]) => size >= length) ?? [
     'second',
     BigInt(NANOSECONDS_A_SECOND),
   ];
-  const count = toThreeDigits(Number(size) / Number(length));
-  return `${countInWords(count)} ${unit}${count === 1 ? '' : 's'} ${way} each second`;
+  const count = Number((Number(size) / Number(length)).toPrecision(digits));
+  return { covered: `${countInWords(count)} ${unit}${count === 1 ? '' : 's'}`, isBack };
 }
 
 function countInWords(count: number): string {

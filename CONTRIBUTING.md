@@ -89,6 +89,8 @@ The two tiny worlds in `tests/worlds` are made of recipes, and show each sort of
 
 Recipes that several worlds share lie in a folder of their own. A world names such a folder in the recipe of its release, by the way to it from the top of the repository: `with: [content/matter]`. Everything that reads the recipes of the world then reads those beside them, as if they lay in its own folder. So no two of them may describe the same thing or the same material.
 
+Each source has a `credit`, which the page lists with all the others. Some makers ask for more, and want to be named on the picture itself. Write those words as `on picture`, beside the credit. The page shows them in its corner.
+
 The `evidence` of a ground says how sure all of its buildings and all of its cover are. One building, or one shape of a layer, may differ from that: give it a `sure` of its own, as in `sure: example` for a house that a rule has put there. See [D-0181](docs/decisions/0181-how-sure-one-building-is.md).
 
 ## The real map of a planet
@@ -108,7 +110,7 @@ The second command folds every drawn sheet of a world into one file that is abou
 
 It also says where the trees, cars, lamps, boats and people of the place are. These are the `crowds` of its ground. Each tree has a place of its own, and all the others are laid out by rule along streets and shores. To find the trees by their crowns, put `chm.npz` beside `place.json`: a grid `a` with the height of whatever grows, in metres, over the box of the place, its first row in the north. Without it the ground has only the trees that the map knows. Run `python tools/gather/gather.py /path/to/raw /path/to/recipes --only crowds` to put new crowds into a `ground.json` that is there already. Nothing else in it changes.
 
-**Neither the raw data nor the recipes made out of it go into the repository.** What may be done with them depends on a licence that the owner has not chosen yet.
+**The raw data stay out of the repository.** The recipes that are made out of them go in where the makers of the data allow it. Each place then has a folder of its own under `content/`, with its sources, and with a page that says under which terms the map is free to take. [`content/new-york`](content/new-york/README.md) is the first ([D-0210](docs/decisions/0210-a-map-that-is-free-to-take.md)).
 
 ### When buildings change
 
