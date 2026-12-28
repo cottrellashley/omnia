@@ -9,10 +9,11 @@ on:
 permissions:
   contents: read
 
-# Whoever pushes again to a pull request waits for the newest commit alone. Every commit on main is run to its end.
+# Whoever pushes again to a pull request waits for the newest commit alone. On main one run goes to its end, and the next
+# one takes the newest commit there. It holds all that was merged in between, and each of those was checked before that.
 concurrency:
-  group: verify-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: true
+  group: verify-${{ github.event.pull_request.number || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
@@ -22,7 +23,7 @@ jobs:
       # A fault in one share does not hide those in another.
       fail-fast: false
       matrix:
-        share: [cook, brain, pages, pictures, rest]
+        share: [cook, brain, pages, visits, engine, pictures, rest]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

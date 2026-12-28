@@ -29,6 +29,8 @@ test.for([
   ['tests/a-new-folder/thing.test.ts', 'rest'],
   ['tests/rig/rig.chip.test.ts', 'pages'],
   ['tests/rig/site.test.ts', 'rest'],
+  ['tests/omnia/omnia.chip.test.ts', 'visits'],
+  ['tests/run/wire.chip.test.ts', 'engine'],
   ['tests/a-new-folder/thing.chip.test.ts', 'pictures'],
 ] as const)('%s is in the share "%s"', ([path, share]) => {
   expect(shareOf(path)).toBe(share);

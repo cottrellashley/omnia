@@ -34,7 +34,7 @@ Every number in a limit or in a pass mark has a name in code. A row or a number 
 
 **A check that cannot run has failed.** The command never passes over one in silence.
 
-**GitHub runs it in shares.** Each share is some of the checks, on a machine of its own, and all of them run at once. The last share holds whatever no other names, so a new check or a new file of tests cannot be left out. A test holds the shares against the list of checks, and against the file that tells GitHub what to run.
+**GitHub runs it in shares.** Each share is some of the checks, on a machine of its own, and all of them run at once. The last share holds whatever no other names, so a new check or a new file of tests cannot be left out. A test holds the shares against the list of checks, and against the file that tells GitHub what to run. On `main` one run goes to its end, and the next one takes the newest commit there. So many merges in a row do not hold up the checks of the pull requests, and the last of them is always checked.
 
 ## Why
 
