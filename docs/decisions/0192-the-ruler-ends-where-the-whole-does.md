@@ -28,9 +28,9 @@ The date is no zoom. What a click left over counts as much as before, and so doe
 | Seconds into history | Age of the universe by then | With a fixed ruler | Now |
 |---|---|---|---|
 | 0 to 4 | 8 × 10⁻³⁴ of a second | Black | A spark, which swells to a ball |
-| 4 to 19 | 500,000 years | Black | The glow, blue, then white, then gold |
-| 19 to 37 | 460 million years | Black | The glow goes out, gas gathers in threads, the first stars |
-| 37 to 88 | Today | The web of galaxies grows from a point | The web of galaxies, as large as today |
+| 4 to 12 | 500,000 years | Black | The glow, blue, then white, then gold |
+| 12 to 27 | 460 million years | Black | The glow goes out, gas gathers in threads, the first stars |
+| 27 to 58 | Today | The web of galaxies grows from a point | The web of galaxies, as large as today |
 
 **Why the whole does not grow in the picture after its first moments.** The numbers beside the ruler tell how wide the picture is, and they go up by 12 powers of ten. In the picture itself, everything in the universe moves apart alike, and what a person comes to see is what fills it: the glow, the gas, the stars and the web.
 

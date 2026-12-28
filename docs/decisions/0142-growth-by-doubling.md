@@ -47,7 +47,7 @@ Nothing known.
 
 ## What it changes
 
-`contract/growth.ts`, `contract/fit/counts.ts`, [D-0143](0143-how-a-thing-grows.md), and "The scales above, one by one" in `docs/design.md`. The pages of worlds that do not use it stay as they are.
+`contract/growth.ts`, `contract/fit/counts.ts`, [D-0143](0143-how-a-thing-grows.md), and "The scales above, one by one" in `docs/design.md`. Our own universe in `content/cosmos` begins with it. The pages of worlds that do not use it stay as they are.
 
 ## How it is tested
 
