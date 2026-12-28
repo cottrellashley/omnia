@@ -33,7 +33,7 @@ const FACING = { heading: 0, tilt: TILT };
 /** The form of the pages that the cook writes. The contract settles it, so nothing here knows how the cook works. */
 export const cookedForm: Form<CookedPage> = {
   async content(file, name) {
-    const content = withFaces(sound(await contentIn(name, sound(await unpacked(file)))));
+    const content = withFaces(await opened(file, name));
     const onChip = forTheChip(content);
     const given = 'stays' in content ? [...onChip, content.stays.shapes] : onChip;
     return {
@@ -48,6 +48,11 @@ export const cookedForm: Form<CookedPage> = {
     return { unpacked: { entries, size: page.byteLength }, bytes: page.byteLength, given: [] };
   },
 };
+
+/** Opens a page of content and checks it against its name. Nothing is made of what stands on it yet. */
+export async function opened(file: Uint8Array<ArrayBuffer>, name: string): Promise<Content> {
+  return sound(await contentIn(name, sound(await unpacked(file))));
+}
 
 /**
  * Makes the faces of all buildings of a page, and the rows of its cover. That takes a while, so it is done here, where no

@@ -3,6 +3,7 @@ import {
   FACES_A_PAGE,
   type LivesEntry,
   levelOfStay,
+  REACH,
   SHAPES_A_PAGE,
   STAYS_A_PAGE,
   type Stays,
@@ -13,7 +14,7 @@ import { addSpan, compareDates, type ExactDate, spanBetween, spanOf } from '../.
 import type { DateWithDoubt } from '../../contract/time/given.ts';
 import { notchAt } from '../../contract/time/notches.ts';
 import { livesOn } from '../../cook/lives/lives.ts';
-import type { Standing, Stands } from '../../cook/lives/standing.ts';
+import type { Shape, Standing, Stands } from '../../cook/lives/standing.ts';
 import { faultsIn } from '../../cook/prove.ts';
 import { randomWholes } from '../random.ts';
 import { type Cooked, cooked, copyOf, entriesAt, smallWorld } from './cooked.ts';
@@ -34,10 +35,10 @@ function shareOf(way: Direction): Pick<Told, 'face' | 'across' | 'up'> {
   return { face, across: share(right), up: share(up) };
 }
 
-/** Another place on the ball, as far from the first as something of this size may lean over. */
-function besides(way: Direction, size: number): Direction {
+/** Another place on the ball, no further from the first than what reaches so far may be seen over the ground. */
+function besides(way: Direction, reach: number): Direction {
   const angle = (whole(0, 3_600) / 1_800) * Math.PI;
-  const far = (whole(0, 1_000) / 1_000) * 1.99 * (size / RADIUS);
+  const far = (whole(0, 1_000) / 1_000) * 0.99 * REACH * (reach / RADIUS);
   // Any two directions at right angles to the way will do.
   const aside = withLength(crossed(way, Math.abs(way[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]));
   const above = crossed(way, aside);
@@ -89,7 +90,7 @@ describe('the town', { timeout: 60_000 }, () => {
   test('is found from beside it as well, by whoever looks at the ground that it leans over', async () => {
     for (let round = 0; round < 2_000; round += 1) {
       const one = town[whole(0, town.length)] as InTown;
-      const tile = tileAt(shareOf(besides(one.way, one.size)), levelOfStay(RADIUS, one.size) + whole(0, 6));
+      const tile = tileAt(shareOf(besides(one.way, one.reach)), levelOfStay(RADIUS, one.size) + whole(0, 6));
       const there = await thereIn(tile, one.life.start.date);
       expect(there.map(({ number }) => number)).toContain(one.number);
     }
@@ -143,8 +144,7 @@ describe('the town', { timeout: 60_000 }, () => {
     const copies = new Uint8Array(town.length);
     for (const { header, told } of pages.values()) {
       expect(header.entries).toBeLessThanOrEqual(STAYS_A_PAGE);
-      // Whoever joins the shapes of the town puts a byte before each.
-      expect(header.shapes).toBeLessThanOrEqual(SHAPES_A_PAGE + header.entries);
+      expect(header.shapes).toBeLessThanOrEqual(SHAPES_A_PAGE);
       const faces = told.reduce((sum, { number }) => sum + (town[number]?.shape?.faces ?? 0), 0);
       expect(faces).toBeLessThanOrEqual(FACES_A_PAGE);
       for (const { number } of told) copies[number] = (copies[number] as number) + 1;
@@ -306,14 +306,17 @@ describe('a smaller town', { timeout: 60_000 }, () => {
 describe('a world with a town on it', { timeout: 60_000 }, () => {
   const world = smallWorld();
   const { present, start } = world.release;
+  const town = townsfolk(3_000);
+  /** It stands in for the models, whose pages nobody has made. */
+  const hut = town.find(({ shape }) => shape)?.shape as Shape;
   /** What came to the town in its last 700 years, with those years shifted to where this world has them. */
-  const standing = townsfolk(3_000).flatMap(({ life, model: _, ...one }): Standing[] => {
+  const standing = town.flatMap(({ life, model: _, ...one }): Standing[] => {
     const moved = ({ date, doubt }: DateWithDoubt) => {
       return { date: addSpan(date, spanBetween(TOWN_RELEASE.present, present)), doubt };
     };
     const from = moved(life.start);
     if (compareDates(from.date, addSpan(start, { days: 110_000, nanoseconds: 0 })) < 0) return [];
-    const shape = one.shape ?? { bytes: Uint8Array.of(1, 2, 3), faces: 1 };
+    const shape = one.shape ?? hut;
     return [{ ...one, shape, life: { start: from, ...(life.end && { end: moved(life.end) }) } }];
   });
   const stands: Stands = (_, of) => {
