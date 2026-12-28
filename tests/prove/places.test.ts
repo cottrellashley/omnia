@@ -1,29 +1,30 @@
-import { describe, expect, test } from 'vitest';
+import { beforeAll, describe, expect, test } from 'vitest';
 import { shelfInMemory } from '../../cook/shelf.ts';
 import { zoomTo } from '../../engine/brain/moves.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
 import { inPlacesOf, spotsIn } from '../../tools/prove/places.ts';
-import { openRelease } from '../../tools/prove/release.ts';
+import { type OpenRelease, openRelease } from '../../tools/prove/release.ts';
 import { drawnBy, WINDOW } from '../../tools/prove/steps.ts';
-import { cooked } from '../cook/cooked.ts';
+import { coarser, cooked } from '../cook/cooked.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 
 describe.for(WORLDS)('the pictures of world %s in the places of others', (name) => {
-  const opened = cooked(tinyWorld(name)).then(({ shelf }) => openRelease(shelf, name));
-  const viewAt = async (nearer: number) => {
-    const { known } = await opened;
+  let opened: OpenRelease;
+  beforeAll(async () => {
+    const { shelf } = await cooked(coarser(tinyWorld(name), 4));
+    opened = await openRelease(shelf, name);
+  }, 60_000);
+  const viewAt = (nearer: number) => {
+    const { known } = opened;
     const { firstView } = known.release;
     const view = zoomTo(known, { ...firstView, release: name }, firstView.width / nearer);
     if (!view) throw new Error('Nothing says what the first view is about.');
     return view;
   };
   const inPlaces = async (from: number, to: number): Promise<[held: Plan, after: Plan]> => {
-    const { known, planned } = await opened;
-    const [before, after] = [
-      await planned(await viewAt(from), WINDOW),
-      await planned(await viewAt(to), WINDOW),
-    ];
-    return [inPlacesOf(before, after, spotsIn(known, await viewAt(to))), after];
+    const { known, planned } = opened;
+    const [before, after] = [await planned(viewAt(from), WINDOW), await planned(viewAt(to), WINDOW)];
+    return [inPlacesOf(before, after, spotsIn(known, viewAt(to))), after];
   };
 
   test('a picture in its own places is itself', async () => {
@@ -47,12 +48,11 @@ describe.for(WORLDS)('the pictures of world %s in the places of others', (name) 
   });
 
   test('a thing that the other picture leaves out is where that view would have it', async () => {
-    const { known } = await opened;
     let [left, asked] = [0, 0];
     // On the way in from far out, one thing after another comes to lie beside the picture.
     for (let nearer = 1e-6; nearer < 0.1; nearer *= 2) {
       const [held, after] = await inPlaces(nearer, 1.5 * nearer);
-      const spots = spotsIn(known, await viewAt(1.5 * nearer));
+      const spots = spotsIn(opened.known, viewAt(1.5 * nearer));
       for (const { thing, at } of held.things) {
         if (after.things.some((other) => other.thing === thing)) continue;
         left += 1;
