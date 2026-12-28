@@ -17,7 +17,6 @@ struct Way {
   left: vec3f,
 }
 
-const STEPS = 12;
 // Above so many heights there is no air worth drawing.
 const HEIGHTS = 9.0;
 // Light that is scattered more than once. It comes from every side.
@@ -48,9 +47,10 @@ fn left_of_lamp(air: Air, far: f32, rise: f32) -> vec3f {
   return exp(-clear - air.haze * air_to_lamp(far, rise, air.haze_high));
 }
 
-// Goes along a straight way through the air, from one length to another, and gathers what a lamp gives it.
-fn through_air(air: Air, start: vec3f, way: vec3f, first: f32, last: f32, lamp: vec3f) -> Way {
-  let step = (last - first) / f32(STEPS);
+// Goes along a straight way through the air, from one length to another, and gathers what a lamp gives it. It takes
+// `many` steps. They stand closer together toward the end of the way, the more so the larger `bent` is. With 1 they are
+// even.
+fn through_air(air: Air, start: vec3f, way: vec3f, first: f32, last: f32, lamp: vec3f, many: u32, bent: f32) -> Way {
   let along = dot(way, lamp);
   let evenly = 3.0 / 16 * (1 + along * along);
   // Haze throws most light on in the way that it was going. The share follows from one number, here 0.76. The rest goes
@@ -58,8 +58,11 @@ fn through_air(air: Air, start: vec3f, way: vec3f, first: f32, last: f32, lamp: 
   let onward = 0.2 + 0.25 * (1 - 0.5776) / pow(max(1.5776 - 1.52 * along, 0.0001), 1.5);
   var taken = vec3f(0);
   var comes = vec3f(0);
-  for (var at = 0; at < STEPS; at += 1) {
-    let place = start + (first + (f32(at) + 0.5) * step) * way;
+  for (var at = 0u; at < many; at += 1) {
+    let ahead = 1 - (f32(at) + 0.5) / f32(many);
+    let closer = pow(ahead, bent - 1);
+    let place = start + (last - (last - first) * ahead * closer) * way;
+    let step = (last - first) * bent * closer / f32(many);
     let far = length(place);
     let over = max(far - 1, 0);
     let clear = air.scatters / air.high * exp(-over / air.high) * step;
