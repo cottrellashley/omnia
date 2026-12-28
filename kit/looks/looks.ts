@@ -2,10 +2,13 @@ import { type Air, airBetween, CLEAR_AIR, THICK_AIR } from './air.ts';
 import bandedGasCode from './banded-gas.wgsl?raw';
 import bareRockCode from './bare-rock.wgsl?raw';
 import cloudsCode from './clouds.wgsl?raw';
+import dustCode from './dust.wgsl?raw';
+import heightsCode from './heights.wgsl?raw';
 import iceCode from './ice.wgsl?raw';
 import landCode from './land.wgsl?raw';
 import moltenCode from './molten.wgsl?raw';
 import plainCode from './plain.wgsl?raw';
+import plainsCode from './plains.wgsl?raw';
 import seaCode from './sea.wgsl?raw';
 import skinCode from './skin.wgsl?raw';
 import starCode from './star.wgsl?raw';
@@ -31,6 +34,9 @@ const LOOKS: Readonly<Record<string, Look>> = {
   molten: { code: moltenCode, air: THICK_AIR },
   star: { code: starCode },
   'banded gas': { code: bandedGasCode },
+  plains: { code: plainsCode },
+  heights: { code: heightsCode },
+  dust: { code: dustCode },
 };
 
 const NAMES = Object.keys(LOOKS);

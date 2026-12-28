@@ -293,7 +293,7 @@ const TURNING = {
 /** Which frame is in front in the first view of each world, and then at each stop of its journeys, by hand. */
 const IN_FRONT = {
   one: ['ground', 'stars', 'ground', 'ground', 'ground', 'stars'],
-  two: ['stars', 'stars', 'ground', 'ground'],
+  two: ['ground', 'stars', 'ground', 'ground'],
 } as const;
 
 describe.for(WORLDS)('tiny world %s', (name) => {

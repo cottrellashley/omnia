@@ -84,6 +84,7 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R45 | A new node can go between two others at any place in the tree: "at each node we can always place a new node in between nodes within the tree". Given on 28 December 2026 |
 | R46 | The laws are authored once, and the world follows from them: "The overarching principle for Omnia is that we author the laws once, and the universe emerges from their application. That applies equally to visibility, movement, construction, vegetation, civilisation and the passage of time." The owner names five parts: a world database of "extremely compact geographical facts and dated changes", an asset library of "reusable visual components appropriate to geography, climate, culture and era", and temporal, physical and rendering laws. A train that goes by behind a tree "should never need to be authored as a scenario". Given on 28 December 2026 |
 | R47 | As little as possible is stored, and what is seen is made from it: "we store the minimum information necessary to describe the world and generate its visible appearance dynamically". What it costs goes by what a visitor can see at the moment. A place at a date has to be the same "whether the visitor arrived there from 2025, 1200 or a completely fresh application launch". Given on 28 December 2026, in a brief that asks for this to be investigated and improved |
+| R48 | One can zoom from the whole Earth into New York, and all of New York is there: "I want all of new yourk so I can zoom in ALL the way from EARTH level... i.e. think of it as a google earth which only new york works". The way goes from "satelite level view to plane eyes view to eagle's eye (The ones you shown me) view to CLOSE asset object view to material level view etc". Given on 28 December 2026 |
 
 ## How the work is to be done
 
@@ -97,6 +98,7 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R34 | The build goes on from one change to the next: "Do not stop until it is all complete." The agent may merge its own work: "You can merege whatever you need to in main". Given on 28 December 2026 |
 | R35 | The build goes wide: "i think you are being too conservative.... we have no token sortage, find issues, find optimizations, measure things". Given on 28 December 2026 |
 | R36 | The build is to go faster: "We need to speed things up...", and "Run more agents if needed". Given on 28 December 2026 |
+| R49 | The engine is made in two halves and then joined: "there are TWO spaces here, with satelite level view being the BRIDGE from one to the other... one is bellow (THIS CURRENT MODEL) and one above (THE OpenSpace model)", and "we can kind of work on making the WHOLE thing SUPER smooth and optimal on both independently and then we CONNECT THEM". Before all else, "we need to get the game engine SPOT on and the whole thing WORKING properly". Given on 28 December 2026 |
 
 ## Where each requirement is answered
 
@@ -126,6 +128,7 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R45 | Design: "The engine knows kinds, and never things". [contract-gaps.md](contract-gaps.md) names the one case that does not hold yet |
 | R46 | Design: "The engine knows kinds, and never things". [D-0029](decisions/0029-the-laws-are-authored-once.md) holds the design against the five parts, and names what it lacks |
 | R47 | The same note, for the laws. How few bytes the whole Earth needs is being worked out |
+| R48, R49 | Plan: "Two halves and the join". [D-0030](decisions/0030-two-halves-that-meet.md) |
 | R34, R35, R36 | [AGENTS.md](../AGENTS.md): "How to do a change". [D-0052](decisions/0052-the-build-goes-on.md) says how the build goes on while it waits for a laptop or an answer |
 | R30 | [sources.md](sources.md), [review/](review/README.md) and [decisions/](decisions/README.md) |
 | R32 | [open-questions.md](open-questions.md) |

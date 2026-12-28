@@ -105,10 +105,10 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   /** Something that a person does. */
   function randomAction(lots: Lots, view: View): Action {
     const kind = lots.whole(0, 20);
-    if (kind === 0) return { open: viewOfGround(lots) };
-    if (kind === 1) return { choose: lots.thing() };
-    if (kind < 5) return { date: lots.date(view.chosen) };
-    if (kind < 12) return { turn: [lots.between(-0.1, 0.1), lots.between(-0.1, 0.1)] };
+    if (kind < 3) return { open: viewOfGround(lots) };
+    if (kind === 3) return { choose: lots.thing() };
+    if (kind < 7) return { date: lots.date(view.chosen) };
+    if (kind < 13) return { turn: [lots.between(-0.1, 0.1), lots.between(-0.1, 0.1)] };
     return { zoom: 2 ** lots.between(-0.5, 0.5) };
   }
 
