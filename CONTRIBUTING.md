@@ -28,6 +28,7 @@ These commands help on the way.
 | `npm run approve` | Draws every photograph again, and makes it the last picture on purpose. "The photographs" below says when |
 | `npm run check -- tests/worlds/one` | Reads the recipes of a world, and says what is wrong with them and on which line. Name any folder of recipes |
 | `npm run cook -- tests/worlds/one` | Turns those recipes into pages, proves that every date and every width has something to show, and says what it took. The pages lie in `cooked/`, which is not kept in the repository. A second cook makes only what has changed |
+| `npm run prove -- tests/worlds/one` | Cooks a world and draws each crossing in it, from the mark of a body to its globe, going in and at every date. It says what jumps, and writes a picture of it into `cooked/`. Add the id of a thing to prove that one alone. It takes minutes, and a second run draws only what has changed ([D-0034](docs/decisions/0034-how-a-crossing-is-proved.md)) |
 | `npm run journey -- <recipes> <survey> apps/omnia/matter` | Cooks a [local journey](#from-a-survey-to-a-material) with its survey and materials |
 | `npm run visit -- <name> [port]` | Builds and serves a local copy of the app with that release |
 | `npm run pages` | Serves the pages of the repository to your own browser, on your own graphics chip. The lit ball is then at `http://127.0.0.1:5173/tests/gpu/ball/index.html`, and the rig at `http://127.0.0.1:5173/apps/rig/index.html` |

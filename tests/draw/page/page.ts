@@ -1,11 +1,6 @@
-import { contentIn, unpacked } from '../../../contract/page-file.ts';
-import type { PageName } from '../../../contract/pages.ts';
-import { buildDrawing, type Drawing } from '../../../engine/draw/draw.ts';
-import { type Chip, openChip } from '../../../engine/gpu/chip.ts';
 import type { PictureTimes } from '../../../engine/gpu/timers.ts';
-import type { Grid, Plan, Shown } from '../../../engine/plan/plan.ts';
-import { NATURAL, type Style } from '../../../engine/shared/finish.ts';
-import { shownAs } from '../../../engine/shared/picture.ts';
+import type { Plan } from '../../../engine/plan/plan.ts';
+import { type Drawer, type How, openDrawer } from '../../../tools/prove/page/drawer.ts';
 import { buildPlain } from './plain.ts';
 
 /** What a test can do with the page, from outside the browser. */
@@ -14,12 +9,6 @@ export interface DrawingPage {
   draw(plan: Plan, how?: How): Promise<Drawn>;
   /** Draws a pass of a fixed weight on the same chip, at the same size, and tells how many milliseconds it took. */
   plain(): Promise<number>;
-}
-
-/** How a drawing is built, where that is not as the engine builds it. */
-export interface How {
-  readonly style?: Partial<Style>;
-  readonly looks?: readonly string[];
 }
 
 export interface Drawn {
@@ -35,107 +24,39 @@ declare global {
 const canvas = document.querySelector('canvas') as HTMLCanvasElement;
 canvas.width = innerWidth;
 canvas.height = innerHeight;
-let chip: Chip | undefined;
-let built: { readonly drawing: Drawing; readonly how: string } | undefined;
+let built: { readonly drawer: Drawer; readonly how: string } | undefined;
 let plain: ReturnType<typeof buildPlain> | undefined;
 let times: PictureTimes | undefined;
-const tiles = new Map<PageName, number>();
-const looks = new Map<string, number>();
 
 globalThis.drawing = {
-  async draw(plan, { style, ...others } = {}) {
-    const how = JSON.stringify({ style, ...others });
-    if (built?.how !== how) {
-      chip?.device.destroy();
-      chip = await openChip();
-      chip.device.addEventListener('uncapturederror', ({ error }) => console.error(error.message));
-      const context = canvas.getContext('webgpu') as GPUCanvasContext;
-      const format = navigator.gpu.getPreferredCanvasFormat();
-      context.configure({
-        device: chip.device,
-        format,
-        viewFormats: [shownAs(format)],
-        alphaMode: 'opaque',
-      });
-      const drawing = await buildDrawing(chip, {
-        slots: { tiles: 1024, looks: 4096, stays: 1 },
-        format,
-        first: canvas,
-        ...others,
-        style: { ...NATURAL, ...style },
-        tell(told) {
-          times = told;
-        },
-      });
-      for (const held of [tiles, looks]) held.clear();
-      built = { drawing, how };
-      plain = undefined;
-    }
-    const { drawing } = built;
-    await Promise.all([...gridsIn(plan)].map(({ page }) => hold(page, drawing)));
-    const held = {
-      tile: (page: PageName) => tiles.get(page),
-      look: (page: PageName, grid: number) => looks.get(`${page} ${grid}`),
-      stays: () => undefined,
-    };
+  async draw(plan, how = {}) {
+    const { chip, drawing, hold } = await drawerFor(how);
+    const held = await hold(plan);
     const context = canvas.getContext('webgpu') as GPUCanvasContext;
     const start = performance.now();
     drawing.draw(plan, held, context.getCurrentTexture());
-    await chip?.device.queue.onSubmittedWorkDone();
+    await chip.device.queue.onSubmittedWorkDone();
     const took = performance.now() - start;
     await new Promise(requestAnimationFrame);
     return { took, ...(times && { passes: times }) };
   },
   async plain() {
-    if (!chip) throw new Error('No picture has been drawn yet, so no chip is open.');
-    plain ??= buildPlain(chip.device, canvas);
+    if (!built) throw new Error('No picture has been drawn yet, so no chip is open.');
+    plain ??= buildPlain(built.drawer.chip.device, canvas);
     return (await plain)();
   },
 };
 
-/** Fetches a page and puts its grids into the pools. */
-async function hold(page: PageName, drawing: Drawing): Promise<void> {
-  if (tiles.has(page) || looks.has(`${page} 0`)) return;
-  const answer = await fetch(`/pages/${page}`);
-  const { value: whole, fault: packed } = await unpacked(new Uint8Array(await answer.arrayBuffer()));
-  if (!whole) throw new Error(packed);
-  const { value, fault } = await contentIn(page, whole);
-  if (!value) throw new Error(fault);
-  const chipOpen = chip as Chip;
-  if ('grid' in value) {
-    if (tiles.has(page)) return;
-    const slot = drawing.pools.tiles.pool.slots.take() as number;
-    drawing.pools.tiles.pool.write(slot, value.grid);
-    tiles.set(page, slot);
-  } else if ('grids' in value) {
-    if (looks.has(`${page} 0`)) return;
-    for (const [at, grid] of value.grids.entries()) {
-      const slot = drawing.pools.looks.pool.slots.take() as number;
-      drawing.pools.looks.pool.write(slot, grid);
-      looks.set(`${page} ${at}`, slot);
-    }
+/** What draws the pictures. It is built anew where the last one was built in another way. */
+async function drawerFor(how: How): Promise<Drawer> {
+  const asked = JSON.stringify(how);
+  if (built?.how !== asked) {
+    built?.drawer.chip.device.destroy();
+    plain = undefined;
+    const drawer = await openDrawer(canvas, how, (told) => {
+      times = told;
+    });
+    built = { drawer, how: asked };
   }
-  // More is written here at once than the open buffers hold, so each page is handed over by itself.
-  chipOpen.sending.carry();
-  await chipOpen.device.queue.onSubmittedWorkDone();
-}
-
-function* gridsIn({ globes, things }: Plan): Generator<Exclude<Grid, string>> {
-  const shown = function* (one: Shown | undefined) {
-    for (const grid of [one?.now, one?.next?.grid]) if (grid && typeof grid !== 'string') yield grid;
-  };
-  const seen = new Set<string>();
-  const all = [
-    ...globes.flatMap(({ layers }) =>
-      layers.flatMap(({ tiles }) => tiles.flatMap((one) => [one.shown, one.behind])),
-    ),
-    ...things.flatMap(({ ball }) => ball?.layers.flatMap(({ faces }) => faces) ?? []),
-  ];
-  for (const one of all) {
-    for (const grid of shown(one)) {
-      if (seen.has(grid.page)) continue;
-      seen.add(grid.page);
-      yield grid;
-    }
-  }
+  return built.drawer;
 }

@@ -246,7 +246,8 @@ function thingsIn(view: View | undefined): readonly Id[] {
   return view ? [view.chosen, ...(view.kept ? [view.kept.thing] : [])] : [];
 }
 
-function wantedFor(need: Need): Wanted {
+/** The page that a plan needs, as the loader is asked for it. */
+export function wantedFor(need: Need): Wanted {
   if ('directory' in need) return { address: need.directory };
   if ('outsides' in need) return { page: need.outsides, bytes: NAMED_BYTES, holds: 'outsides' };
   if ('looks' in need) return { page: need.looks, bytes: LOOKS_BYTES, holds: 'looks' };

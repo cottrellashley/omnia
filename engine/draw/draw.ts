@@ -121,7 +121,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       sights.write(0, numbersOf(sight));
       sights.write(1, numbersOf(onScreen));
       surface.take(plan, sight, held);
-      light.take(plan, (2 * sight.reach[1]) / down);
+      light.take(plan);
       system.take(plan, onScreen);
       finish.take(style, drawn, [screen.width, screen.height], sight.drawn);
       drawPicture(screen);

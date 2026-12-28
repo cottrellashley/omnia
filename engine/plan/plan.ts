@@ -121,6 +121,9 @@ export interface Crossing {
 /** How far the sign of a mark reaches from where its middle is drawn, as a share of the short side of the picture. */
 export const SIGN = 0.02;
 
+/** How far a line reaches to either side of its place at most, as a share of the short side of the picture. */
+export const LINE = 0.005;
+
 /** A thing in the picture. */
 export interface ThingSeen {
   readonly thing: Id;

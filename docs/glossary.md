@@ -149,7 +149,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A stroke | One pull of the pen: a gentle curve with a start, a bend and an end. The letters of names are made of strokes, and so is gas at speed |
 | A form | What stands for a thing in one range of widths: a wash, a plain block, a whole house with its windows, or one wall |
 | A way of building | What the houses of one place and time have in common, as numbers and names: floors, bays, roofs, colours and windows |
-| To stray, to jump | A line strays by how far it lies from its place on its thing. It jumps by how much that changes from one picture to the next |
+| To stray, to jump | A line strays by how far it lies from its place on its thing. It jumps by how much that changes from one picture to the next. Anything else jumps by as far as its outline would have to move to change the picture by as much, once whatever only moves is taken out ([D-0034](decisions/0034-how-a-crossing-is-proved.md)) |
 | The four marks | How a picture shows that a thing is typical, or an example, or slowed, or an idea that nobody has tested |
 | A look for speed | What a thing shows when time runs too fast for it to be drawn as it is |
 

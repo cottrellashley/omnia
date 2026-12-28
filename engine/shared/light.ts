@@ -20,8 +20,6 @@ const [BODIES, LAMPS, SHADOWS] = [4096, 1024, 1024] as const;
 const WITH_AIR = 8;
 /** A lamp that gives less than this share of the light on a body is left out. */
 const FAINT = 1 / 512;
-/** Air that is thinner than this, in pixels, shows nothing. */
-const THIN = 0.1;
 
 /** The numbers of the light in one picture. */
 export class LightNumbers {
@@ -34,7 +32,7 @@ export class LightNumbers {
   #used = { bodies: 0, lamps: 0, shadows: 0 };
 
   /** Writes the bodies of a plan, with what lights them, in the place of those of the last one. */
-  take(plan: Plan, pixel: number): void {
+  take(plan: Plan): void {
     this.#used = { bodies: Math.min(plan.things.length, BODIES), lamps: 0, shadows: 0 };
     this.#bodies.fill(0, 0, this.#used.bodies * BODY);
     const withAir: { readonly at: number; readonly radius: number }[] = [];
@@ -47,7 +45,7 @@ export class LightNumbers {
       for (const lamp of lamps) this.#lamp(lamp, row);
       this.#shadowsOn(thing, lamps, plan, row);
       const air = airRound(ball.look, ball.from);
-      if (!air || radius * 9 * air.high < THIN * pixel) continue;
+      if (!air) continue;
       const { scatters, high, haze, hazeHigh } = air;
       this.#bodies.set([...scatters, high, haze, hazeHigh], row + 4);
       withAir.push({ at, radius });
@@ -123,7 +121,7 @@ function lampsOn(thing: Id, middle: Spot, lamps: readonly Lamp[]): readonly Lamp
 
 export interface LightPass {
   readonly pass: DrawPass;
-  take(plan: Plan, pixel: number): void;
+  take(plan: Plan): void;
   /** Reads this picture from now on, and fills its light. */
   over(picture: SharedPicture): void;
 }
@@ -154,8 +152,8 @@ export async function buildLight(
   let onto: GPURenderPassDescriptor;
   let reads: GPUBindGroup;
   return {
-    take(plan, pixel) {
-      numbers.take(plan, pixel);
+    take(plan) {
+      numbers.take(plan);
       bodies.write(0, numbers.bodies);
       lamps.write(0, numbers.lamps);
       shadows.write(0, numbers.shadows);
