@@ -235,7 +235,8 @@ function linkIn({ of, missing }: Said, date: ExactDate): PageLink | undefined {
 /** A piece of ground as the picture shows it. The pages that it is drawn from are noted as held. */
 function landSeen(known: Known, asked: Asked, held: Set<string>): readonly LandSeen[] {
   const { on, sight, risen, metre, covered } = asked;
-  const { lowest } = on.ground.heights ?? FLAT;
+  const { lowest, highest } = on.ground.heights ?? FLAT;
+  const more = CURVES_OVER * (highest - lowest);
   const tiles = asked.tiles.flatMap((one) => tileSeen(known, asked, one, held) ?? []);
   if (tiles.length === 0) return [];
   return [
@@ -246,6 +247,7 @@ function landSeen(known: Known, asked: Asked, held: Set<string>): readonly LandS
       risen,
       covered,
       under: Math.max(0, -lowest) * metre,
+      between: [(lowest - more) * metre, (highest + more) * metre],
       rim: rimOf(on, sight),
       tiles,
     },

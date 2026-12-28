@@ -361,7 +361,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       sights.write(0, numbersOf(sight, nearest));
       sights.write(1, numbersOf(onScreen, nearest));
       if (surface.take(plan, sight, held, sky.next())) sky.want();
-      close?.cover.take(plan, held, drawn);
+      close?.cover.take(plan, held, drawn, close.ground.between);
       close?.land.take(plan, held);
       if (shade.take(plan, sight)) light.over(picture);
       close?.fit.take(sight);

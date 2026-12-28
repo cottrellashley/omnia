@@ -115,6 +115,18 @@ describe('the ground close by', { timeout: PATIENCE }, () => {
     expect(apart(almost, covered, 3)).toBeLessThan(0.002);
   });
 
+  // Of the cover, only the part is drawn that somebody reads. High land shows cover from past the edge of the picture.
+  test.each([toMetres + 1500, toMetres, 2500, 400])('shows all of its cover, %s m wide', async (width) => {
+    const plan = town.planOf({ width });
+    const reaching = (between: readonly [number, number]): Plan => {
+      return { ...plan, lands: plan.lands.map((land) => ({ ...land, between })) };
+    };
+    const shown = await drawn(plan);
+    expect(apart(shown, await drawn(reaching([-9, 9])), 0)).toBe(0);
+    // Were it told that the land is level, some of it would stand there bare.
+    if (width === 2500) expect(apart(shown, await drawn(reaching([0, 0])), 3)).toBeGreaterThan(0.001);
+  });
+
   // The ball is 6,000 km from its middle to its ground, and the town reaches 6 km from its own. The eye leans by 45 degrees.
   test.each([3000, 600])('goes over into its ball along its rim, %s m wide', async (width) => {
     const [soft, rim] = [width / 5, 6000];

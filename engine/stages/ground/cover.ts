@@ -9,7 +9,8 @@ import type { Chip } from '../../gpu/chip.ts';
 import type { DrawPass } from '../../gpu/passes.ts';
 import { type BufferPool, giveBackPicture, makeBufferPool, makeInnerPicture } from '../../gpu/pools.ts';
 import { buildShader } from '../../gpu/shaders.ts';
-import { showsThrough } from '../../plan/land.ts';
+import type { Box } from '../../plan/eye.ts';
+import { coverShown, type Reach, risenIn, showsThrough } from '../../plan/land.ts';
 import type { Plan, StaysPageSeen } from '../../plan/plan.ts';
 import coverCode from './cover.wgsl?raw';
 import { FACES_A_PIECE, type FacesHeld } from './faces.ts';
@@ -45,8 +46,18 @@ interface Size {
 
 export interface CoverStage {
   readonly pass: DrawPass;
-  /** Takes in the cover of a plan, for a picture of so many pixels. It is drawn until the next plan comes. */
-  take(plan: Plan, held: FacesHeld & CoverHeld, drawn: readonly [width: number, height: number]): void;
+  /**
+   * Takes in the cover of a plan, for a picture of so many pixels across and down. It is drawn until the next plan comes.
+   *
+   * `tall` is how far the lowest and the highest buildings lie over the ground in the middle of the picture, in widths. While
+   * those come up with their ground, they ask for the cover at their feet.
+   */
+  take(
+    plan: Plan,
+    held: FacesHeld & CoverHeld,
+    drawn: readonly [number, number],
+    tall?: readonly [low: number, high: number],
+  ): void;
   /** Makes room for a picture of this size. Whoever reads these pictures has to take them anew after that. */
   makeRoomFor(size: Size): void;
   /** Gives those pictures back to the chip. */
@@ -153,6 +164,7 @@ export async function buildCover(
   let goes: readonly Go[] = [];
   let isNeeded = false;
   let isWhole = true;
+  let read: Parameters<GPURenderPassEncoder['setScissorRect']> = [0, 0, 1, 1];
   let view: Parameters<GPURenderPassEncoder['setViewport']> = [0, 0, 1, 1, 0, 1];
   let room: Size = { width: 0, height: 0 };
   let pictures: readonly GPUTexture[] = [];
@@ -187,10 +199,13 @@ export async function buildCover(
   }
 
   return {
-    take(plan, held, [across, down]) {
+    take(plan, held, [across, down], tall) {
       isNeeded = plan.lands.length > 0 || plan.stays.length > 0;
-      const half = LAID.reaches / 2 / Math.min(across, down);
-      isWhole = !showsThrough(plan, [half * across, half * down]);
+      const short = Math.min(across, down);
+      const half: Reach = [across / 2 / short, down / 2 / short];
+      isWhole = !showsThrough(plan, [LAID.reaches * half[0], LAID.reaches * half[1]]);
+      const shown = coverShown(plan, half, risenIn(plan) < 1 ? tall : undefined);
+      read = readIn(shown, [across, down]);
       view = [beginsAt(across), beginsAt(down), across * LAID.reaches, down * LAID.reaches, 0, 1];
       const layers = new Map<number, Record<'edges' | 'fills', Go[]>>();
       for (const { of, metre, pages } of plan.stays) {
@@ -257,6 +272,7 @@ export async function buildCover(
       }),
       draw(pass) {
         pass.setViewport(...view);
+        pass.setScissorRect(...read);
         if (goes.length === 0) return;
         const groups = reads();
         let now: Pick<Go, 'pipeline' | 'shelf'> | undefined;
@@ -283,6 +299,27 @@ export async function buildCover(
 function beginsAt(across: number): number {
   const beside = ((LAID.reaches - 1) / 2) * across;
   return Math.ceil(beside) - beside;
+}
+
+/**
+ * Which pixels of the pictures of the cover anybody reads, for a picture that shows such a part of the cover: from the left
+ * and the top, and how many across and down. No others are drawn.
+ */
+function readIn(
+  [left, bottom, right, top]: Box,
+  [across, down]: readonly [number, number],
+): [x: number, y: number, width: number, height: number] {
+  const short = Math.min(across, down);
+  // The line along a shore looks for water aside, and what lies between two pixels is read from both.
+  const beside = LAID.looksAside * Math.max(1, short / 720) + 2;
+  const along = (pixels: number, from: number, to: number) => {
+    const middle = Math.ceil(((LAID.reaches - 1) / 2) * pixels) + pixels / 2;
+    const first = Math.max(0, Math.floor(middle + from * short - beside));
+    const last = Math.min(Math.ceil(LAID.reaches * pixels), Math.ceil(middle + to * short + beside));
+    return [first, last - first] as const;
+  };
+  const [[x, width], [y, height]] = [along(across, left, right), along(down, -top, -bottom)];
+  return [x, y, width, height];
 }
 
 /** The patterns of the ground come again after so many metres. That is a whole number of every pattern in it. */

@@ -277,6 +277,9 @@ fn all_round(@builtin(vertex_index) corner: u32, @builtin(instance_index) ball: 
 // rises out of the picture from above. So that begins without a step.
 @fragment
 fn lay_under(seen: Seen) -> Cover {
+  // The ground of a ball takes long to work out. So that is done only where the ground close by lets it through.
+  let short = min(eye.pixels.x, eye.pixels.y);
+  if !is_ball_in(seen.place, (LOOKS_ASIDE * max(1, short / 720) + 2) / short) { discard; }
   let met = meet(seen.place, seen.ball);
   if met.cover <= 0 || here_at(seen.ball, met.ground) < 1 { discard; }
   let toward = -normalize(way_at(seen.place, eye));
