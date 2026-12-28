@@ -36,10 +36,11 @@ export interface Cell {
   readonly length: bigint;
 }
 
-/** One page: what stands in a tile during a cell. */
+/** One page: what stands in a tile during some cells that follow one another. Mostly that is one cell. */
 export interface Leaf<Stay extends Cuttable> {
   readonly tile: Tile;
-  readonly cell: Cell;
+  /** From the start of the first of those cells to the end of the last. */
+  readonly during: InTime;
   /** The level that its stays are kept at, or the coarsest of them where several sizes lie in one page. */
   readonly kept: number;
   readonly stays: readonly Stay[];
@@ -76,7 +77,32 @@ export function sharedOut<Stay extends Cuttable>(stays: readonly Stay[]): Shared
   for (const [face, inside] of partedBy(stays, FACES.length, (stay) => stay.face).entries()) {
     bySize(out, { face, level: 0, x: 0, y: 0 }, inside);
   }
-  return out;
+  return { ...out, leaves: joinedInTime(out.leaves) };
+}
+
+/**
+ * Makes one page of any that follow one another in a tile and hold the very same stays. Where all of a town lasts through
+ * a cut in time, all of its pages would be there twice.
+ */
+function joinedInTime<Stay extends Cuttable>(leaves: readonly Leaf<Stay>[]): Leaf<Stay>[] {
+  const inTile = Map.groupBy(leaves, ({ tile: { face, level, x, y } }) => `${face} ${level} ${x} ${y}`);
+  return [...inTile.values()].flatMap((there) => {
+    const joined: Leaf<Stay>[] = [];
+    for (const leaf of there) {
+      const at = joined.findIndex((other) => {
+        return other.during.to === leaf.during.from && areTheSame(other.stays, leaf.stays);
+      });
+      const before = joined[at];
+      if (before) joined[at] = { ...before, during: { from: before.during.from, to: leaf.during.to } };
+      else joined.push(leaf);
+    }
+    return joined;
+  });
+}
+
+/** Whether two pages hold the same stays. No cut changes the order in which they come. */
+function areTheSame<Stay>(some: readonly Stay[], others: readonly Stay[]): boolean {
+  return some.length === others.length && some.every((stay, at) => stay === others[at]);
 }
 
 /** Shares out what stands in a tile, from the largest size down. None of it is kept at a coarser level. */
@@ -131,7 +157,8 @@ function byLife<Stay extends Cuttable>(
 }
 
 function leafOf<Stay extends Cuttable>(tile: Tile, cell: Cell, stays: readonly Stay[]): Leaf<Stay> {
-  return { tile, cell, kept: stays.reduce((level, stay) => Math.min(level, stay.level), FINEST), stays };
+  const during = { from: cell.from, to: endOf(cell) };
+  return { tile, during, kept: stays.reduce((level, stay) => Math.min(level, stay.level), FINEST), stays };
 }
 
 /** Whether some stays are few and light enough for one page. */

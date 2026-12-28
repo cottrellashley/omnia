@@ -2,7 +2,6 @@ import type { StaysPage } from '../../contract/lives.ts';
 import type { PageLink } from '../../contract/pages.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import { addSpan, type ExactDate, spanOf, toNanoseconds } from '../../contract/time/dates.ts';
-import { endOf } from './cut.ts';
 import { lastsOf, type StaysOnPage } from './pages.ts';
 import { reachesOf, tilesReached } from './place.ts';
 import type { Carried } from './standing.ts';
@@ -54,8 +53,8 @@ export function listed(
 
 /** What the directory says of a page wherever it names it. */
 function entryOf(page: StaysOnPage, start: ExactDate): StaysPage {
-  const { cell, stays, tile } = page;
-  let [from, to, longest, largest, reach] = [endOf(cell), cell.from, 0n, 0, 0];
+  const { during, stays, tile } = page;
+  let [from, to, longest, largest, reach] = [during.to, during.from, 0n, 0, 0];
   for (const stay of stays) {
     if (stay.from < from) from = stay.from;
     if (stay.to > to) to = stay.to;
@@ -64,8 +63,8 @@ function entryOf(page: StaysOnPage, start: ExactDate): StaysPage {
     largest = Math.max(largest, stay.size);
     reach = Math.max(reach, stay.reach);
   }
-  if (from < cell.from) from = cell.from;
-  if (to > endOf(cell)) to = endOf(cell);
+  if (from < during.from) from = during.from;
+  if (to > during.to) to = during.to;
   const [standsFor] = stays.map(({ standsFor }) => standsFor);
   const models = new Map(stays.flatMap(({ model }) => (model ? [[model.page, linkOf(model)]] : [])));
   return {

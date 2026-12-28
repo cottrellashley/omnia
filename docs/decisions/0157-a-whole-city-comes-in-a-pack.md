@@ -28,6 +28,7 @@
 - The host builds the page at every merge. It gets the files of the repository, and has 45 minutes. To unpack a finished city takes seconds.
 - A number for the form of a page would do in place of the key, for as long as nobody forgets to raise it. The sample cannot be forgotten.
 - On both tiny worlds a pack gives byte for byte the pages that the whole recipe gives.
+- All five boroughs, as they stand today and without their trees and cars, were tried on the machine that runs the agents, with four hands. To make their pack takes 9 minutes and 8 GB of memory. It holds 9,762 pages in 72 MB. To cook our whole universe with it, as the host does, takes 53 seconds and 2.3 GB.
 
 ## What it gives up
 

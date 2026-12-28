@@ -15,7 +15,7 @@ import { addSpan, compareDates, type ExactDate, spanBetween, spanOf } from '../.
 import type { DateWithDoubt } from '../../contract/time/given.ts';
 import { notchAt } from '../../contract/time/notches.ts';
 import { CannotCook } from '../../cook/cannot.ts';
-import { livesOn } from '../../cook/lives/lives.ts';
+import { livesOn, pagesOfStays } from '../../cook/lives/lives.ts';
 import type { Shape, Standing, Stands } from '../../cook/lives/standing.ts';
 import { faultsIn } from '../../cook/prove.ts';
 import { randomWholes } from '../random.ts';
@@ -308,6 +308,20 @@ describe('a smaller town', { timeout: 60_000 }, () => {
       .sort((a, b) => a.at - b.at)
       .map(({ one }) => one);
     expect((await namesOf(shuffled)).sort()).toEqual((await namesOf(town)).sort());
+  });
+
+  test('has each of its pages once where all of it lasts through a cut in time', async () => {
+    const start = { date: dateOf(1_800), doubt };
+    const lasting = town.map((one): Standing => ({ ...one, life: { start } }));
+    const names = await namesOf(lasting);
+    expect(names.length).toBeGreaterThan(10);
+    expect(new Set(names).size).toBe(names.length);
+    // One that comes later parts the dates of its own page alone.
+    const later = { start: { date: dateOf(1_900), doubt } };
+    const [first, ...others] = lasting as [Standing, ...Standing[]];
+    const { list } = await pagesOfStays(townCarried([{ ...first, life: later }, ...others]), TOWN_RELEASE);
+    const pages = list.pages.map(({ entry }) => entry.page);
+    expect(pages.length - new Set(pages).size).toBeLessThanOrEqual(1);
   });
 
   test('keeps the names of nearly all its pages when one more comes', async () => {
