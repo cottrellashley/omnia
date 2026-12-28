@@ -176,6 +176,7 @@ In another picture it is the same share of the short side. So in a small picture
 | What stands in front of the chosen thing | It shows whole up to 1 width of the picture in front, and is gone from 4 widths in front |
 | What the eye would fly into | It shows whole from 6 of its radii from the eye, and is gone at 1.5. It goes clear in full where the way of the eye passes within 1 radius of its middle, and not at all from 2 radii on. That counts in full once it lies 0.33 of its radius before the middle of the picture |
 | Perspective in space | The short side of the picture takes in 45 degrees |
+| Rings | Those of 8 balls in one picture, and 24 rings and 4 lamps for each. What is narrower than 1/720 of the short side is left out |
 | Where the view flattens over a ball | On the way in, between a width of 0.3 and of 0.1 radii |
 | The sharpness of ground on a sharper screen | The level of the tiles counts for a picture no more than 720 pixels high |
 | The tiles of one layer of a globe | At most 140 where the view is flat, as many as are timed with heights, and 200 where it has all of its depth. A flat picture that is longer for its height than 1280 x 720 pixels may have as many more, up to the number with depth |
@@ -186,8 +187,6 @@ In another picture it is the same share of the short side. So in a small picture
 | The glide | 63% of a move is done after 0.2 s, and the rest goes on in the same way. The last 0.01% goes at once |
 | What was picked | The first step in goes to it where it lies no more than 16 times as far from the eye as the middle of the picture |
 | A flight | It takes 2.6 s, and 1 s more for each 32 doublings of the way, up to 4.5 s |
-| Where a flight arrives | 5.2 radii from the middle of a ball, 30 degrees beside the line to its brightest lamp |
-| Rings | Those of 8 balls in one picture, and 24 rings and 4 lamps for each. What is narrower than 1/720 of the short side is left out |
 | Where a flight arrives | 5.2 radii from the middle of a ball, 30 degrees beside the line to its brightest lamp and 12 degrees over it. What is no ball reaches over 80% of the picture, and is seen from 30 degrees or more over its level |
 | A change of pace | It comes in over 1 s, and a pause over 0.5 s |
 | Something that stands on the ground | It begins to come out at 2.7 pixels, and is out in full at twice that |
