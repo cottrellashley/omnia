@@ -6,4 +6,6 @@ The gas between the galaxies is now drawn in fine, sharp threads, blue along the
 
 A recipe now writes the gas of a web as a cloud with the `spread` of a web, and gives it the seed of the galaxies that lie in it. Its knots may have a colour of their own. The wisps are gone from the contract, and the brain no longer counts them for each picture.
 
+From the Big Bang to today the time now runs in one minute, where it took a minute and a half. The first glow swells up in three seconds and stands still for three, and no longer for eleven. The rest goes to what changes: the glow as it cools, the dark, the threads, and the first stars.
+
 Proved: the chip finds the threads and knots where a slow oracle does, the gas is brighter where its galaxies lie, and it is as bright at every width. Webs hand over to each other without a jump. Not measured: how long a laptop takes for a picture of a web, and for the two cubes that the first such picture has to make.
