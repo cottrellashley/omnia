@@ -4,6 +4,7 @@ import bareLandCode from './bare-land.wgsl?raw';
 import bareRockCode from './bare-rock.wgsl?raw';
 import blueGasCode from './blue-gas.wgsl?raw';
 import dustCode from './dust.wgsl?raw';
+import greyIceCode from './grey-ice.wgsl?raw';
 import hazyGasCode from './hazy-gas.wgsl?raw';
 import heightsCode from './heights.wgsl?raw';
 import iceCode from './ice.wgsl?raw';
@@ -70,6 +71,7 @@ const LOOKS: Readonly<Record<string, Look>> = {
   'bare land': { code: bareLandCode, on: 'land', air: CLEAR_AIR, afar: [1, 0.8, 0.6] },
   'young star': { code: youngStarCode, on: 'star', afar: [1, 0.76, 0.5] },
   'shallow sea': { code: shallowSeaCode, on: 'sea', air: CLEAR_AIR, afar: [0.3, 0.86, 1] },
+  'grey ice': { code: greyIceCode, on: 'bare rock', hills: BARE, afar: [1, 0.97, 0.94] },
 };
 
 const NAMES = Object.keys(LOOKS);

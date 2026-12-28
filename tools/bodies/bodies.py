@@ -42,10 +42,12 @@ def even_map(path, across):
     with rasterio.open(path) as raw:
         size = (across // 2, across)
         grid = raw.read(out_shape=(raw.count, *size), resampling=Resampling.average, masked=True)
-        middle = raw.crs.to_dict().get("lon_0", 0)
+        about = raw.crs.to_dict()
+        # Some maps count from their left edge on, and not from their middle.
+        middle = about.get("lon_0", 0) + np.degrees((raw.bounds.left + raw.bounds.right) / 2 / about.get("R", 1))
     known = ~np.ma.getmaskarray(grid).any(axis=0)
     even = np.ma.filled(grid, 0).astype(np.float32)
-    turned = int(round(middle / 360 * across))
+    turned = int(round(middle / 360 * across)) % across
     even, known = np.roll(even, turned, axis=2), np.roll(known, turned, axis=1)
     return (even[0] if len(even) == 1 else np.moveaxis(even, 0, -1)), known
 
@@ -350,6 +352,96 @@ def pluto(raw, across):
     return ramp(even, stops) / 1.65, None, 1.1883e6
 
 
+def toward(even, east, north=0):
+    """How far each place of a map lies toward one of them: 1 at that place, and -1 on the other side of the globe."""
+    up = np.radians(north_of(even))
+    round_to = np.radians((np.arange(even.shape[1]) + 0.5) * 360 / even.shape[1] - 180 - east)
+    near = np.cos(up) * np.cos(np.radians(north)) * np.cos(round_to) + np.sin(up) * np.sin(np.radians(north))
+    return near.astype(np.float32)
+
+
+# The maps of the moons of Saturn are evened, so that each shows its craters and cracks equally well everywhere. Which side
+# of a moon is the darker one is known from pictures of the whole of it, and is put back here. Each keeps one side toward
+# Saturn, so the middle of the side that goes ahead lies at 90 degrees west, and that of the other one at 90 degrees east.
+
+
+def mimas(raw, across):
+    """Grey ice, full of craters. One of them is a third as wide as Mimas is."""
+    even, known = even_map(raw / "MI_170630_DLR_basemap.tif", across)
+    even = evened(filled(even, known & (even > 1)), 30 * across / 360, 0.5)
+    stops = [(20, (88, 86, 83)), (70, (152, 149, 145)), (111, (190, 187, 182)), (165, (226, 224, 220)), (235, (250, 249, 247))]
+    return ramp(even, stops) / 1.65, None, 1.982e5
+
+
+def enceladus(raw, across):
+    """The whitest body that is known, for its own jets snow on it. The young cracks round its south pole are a little blue."""
+    even, known = even_map(raw / "Enceladus_Cassini_ISS_Global_Mosaic_100m_HPF.tif", across)
+    even = evened(filled(even, known & (even > 1)), 30 * across / 360, 0.5)
+    stops = [(30, (138, 150, 160)), (90, (200, 209, 216)), (128, (232, 237, 240)), (170, (249, 251, 252)), (235, (255, 255, 255))]
+    crack = step(110, 70, even) * step(-50, -62, north_of(even))
+    return ramp(even, stops) / 1.65 * (1 - crack[..., None] * np.array([0.34, 0.1, 0.03], np.float32)), None, 2.521e5
+
+
+def tethys(raw, across):
+    """Nearly white ice, with one huge crater and a rift that goes most of the way round. A faint dark belt lies ahead."""
+    even, known = even_map(raw / "Tethys_Cassini_mosaic_global_293m.tif", across)
+    even = evened(filled(even, known & (even > 1)), 30 * across / 360, 0.5)
+    ahead = step(0.1, 0.8, toward(even, -90)) * step(22, 9, np.abs(north_of(even)))
+    even = even - 9 * ahead - 8 * step(0.1, 0.9, toward(even, 90))
+    stops = [(25, (112, 109, 104)), (80, (181, 178, 171)), (120, (214, 211, 204)), (165, (238, 236, 230)), (240, (253, 252, 249))]
+    return ramp(even, stops) / 1.65, None, 5.311e5
+
+
+def dione(raw, across):
+    """The side that goes behind is the darker one, and bright cliffs of ice run over it."""
+    even, known = even_map(raw / "Dione_Cassini_Voyager_mosaic_global_154m.tif", across)
+    even = evened(filled(even, known & (even > 1)), 30 * across / 360, 0.5)
+    behind = step(-0.15, 0.85, toward(even, 90))
+    # What is bright on the dark side stays bright.
+    even = even - 46 * behind * step(190, 130, even)
+    stops = [(20, (80, 77, 72)), (80, (136, 132, 125)), (126, (190, 186, 178)), (170, (226, 223, 216)), (240, (251, 250, 246))]
+    return ramp(even, stops) / 1.65, None, 5.614e5
+
+
+def rhea(raw, across):
+    """Much like Dione, with a fainter veil on the side that goes behind."""
+    even, known = even_map(raw / "Rhea_Cassini_Voyager_mosaic_global_417m.tif", across)
+    even = evened(filled(even, known & (even > 1)), 30 * across / 360, 0.6)
+    behind = step(-0.15, 0.85, toward(even, 90))
+    even = 109 + 1.35 * (even - 109) - 20 * behind * step(170, 125, even)
+    stops = [(20, (86, 82, 76)), (70, (146, 141, 133)), (109, (184, 179, 170)), (150, (216, 212, 203)), (230, (248, 246, 240))]
+    return ramp(even, stops) / 1.65, None, 7.635e5
+
+
+def iapetus(raw, across):
+    """One half is as dark as coal and the other is bright ice, because dust falls on the side that goes ahead."""
+    even, known = even_map(raw / "Iapetus_Cassini_Voyager_mosaic_global_783m.tif", across)
+    even = filled(even, known & (even > 1))
+    even = even - 14 * step(0.35, 0.85, toward(even, -90)) + 8 * step(0.1, 0.7, toward(even, 90))
+    stops = [(30, (33, 26, 20)), (83, (54, 44, 35)), (98, (92, 79, 66)), (114, (158, 147, 133)), (132, (194, 185, 171)), (165, (221, 213, 200)), (235, (242, 238, 229))]
+    return ramp(even, stops) / 1.65, None, 7.343e5
+
+
+def charon(raw, across):
+    """Grey ice, and a north that is red with tar, which has come over from Pluto. Its far south lay in the dark."""
+    even, known = even_map(raw / "Charon_NewHorizons_Global_Mosaic_300m_Jul2017_8bit.tif", across)
+    one = across / 360
+    # What is black but has pictures all round it lies in shadow. Only the far south was never seen.
+    seen = known | (blurred(known.astype(np.float32), 4 * one) > 0.6)
+    even = filled(even, seen, 6 * one, 3 * one)
+    stops = [(3, (74, 68, 62)), (31, (104, 98, 91)), (90, (140, 135, 128)), (130, (162, 157, 150)), (175, (190, 186, 180)), (235, (228, 226, 221))]
+    red = step(58, 76, north_of(even))[..., None] * np.array([0.02, 0.17, 0.3], np.float32)
+    return ramp(even, stops) / 1.65 * (1 - red), None, 6.06e5
+
+
+def phobos(raw, across):
+    """As dark as coal, with grooves and one large crater. It is no ball, but the engine draws it as one."""
+    even, known = even_map(raw / "Phobos_Viking_Mosaic_40ppd_DLRcontrol.tif", across)
+    even = evened(filled(even, known & (even > 1)), 30 * across / 360, 0.6)
+    stops = [(20, (58, 54, 50)), (90, (98, 92, 86)), (128, (121, 114, 107)), (170, (147, 140, 132)), (240, (190, 183, 175))]
+    return ramp(even, stops) / 1.65, None, 1.108e4
+
+
 @dataclass
 class Source:
     file: str
@@ -468,6 +560,70 @@ SOURCES = {
         "Free to use. Its page asks to name the makers",
         "Mosaic of Pluto: NASA, Johns Hopkins APL, Southwest Research Institute, Lunar and Planetary Institute",
     ),
+    "cassini-mimas": Source(
+        "MI_170630_DLR_basemap.tif",
+        "Mimas Global Map, June 2017, PIA17214",
+        "The imaging team of Cassini, and the German Aerospace Center (DLR)",
+        "https://science.nasa.gov/resource/mimas-global-map-june-2017/",
+        "Free to use, by the image policy of the Jet Propulsion Laboratory",
+        "Map of Mimas: NASA/JPL-Caltech/Space Science Institute, DLR",
+    ),
+    "cassini-enceladus": Source(
+        "Enceladus_Cassini_ISS_Global_Mosaic_100m_HPF.tif",
+        "Enceladus Cassini ISS Global Mosaic HPF 110m",
+        "M. T. Bland and others, USGS Astrogeology Science Center",
+        USGS + "enceladus_cassini_iss_global_mosaic_hpf_110m",
+        "Free to use. Its page names no limits",
+        "Mosaic of Enceladus: M. T. Bland and others, USGS Astrogeology Science Center, NASA/JPL/Space Science Institute",
+    ),
+    "cassini-tethys": Source(
+        "Tethys_Cassini_mosaic_global_293m.tif",
+        "Tethys Cassini Global Mosaic 293m",
+        "NASA, JPL, Space Science Institute, and T. Roatsch and others at the German Aerospace Center (DLR)",
+        USGS + "tethys_cassini_global_mosaic_293m",
+        NAMED,
+        "Mosaic of Tethys: NASA/JPL/Space Science Institute, DLR",
+    ),
+    "cassini-dione": Source(
+        "Dione_Cassini_Voyager_mosaic_global_154m.tif",
+        "Dione Cassini - Voyager Global Mosaic 154m",
+        "NASA, JPL, Space Science Institute, and T. Roatsch and others at the German Aerospace Center (DLR)",
+        USGS + "dione_cassini_voyager_global_mosaic_154m",
+        NAMED,
+        "Mosaic of Dione: NASA/JPL/Space Science Institute, DLR",
+    ),
+    "cassini-rhea": Source(
+        "Rhea_Cassini_Voyager_mosaic_global_417m.tif",
+        "Rhea Cassini - Voyager Global Mosaic 417m",
+        "NASA, JPL, Space Science Institute, and T. Roatsch and others at the German Aerospace Center (DLR)",
+        USGS + "rhea_cassini_voyager_global_mosaic_417m",
+        NAMED,
+        "Mosaic of Rhea: NASA/JPL/Space Science Institute, DLR",
+    ),
+    "cassini-iapetus": Source(
+        "Iapetus_Cassini_Voyager_mosaic_global_783m.tif",
+        "Iapetus Cassini - Voyager Global Mosaic 803m",
+        "The imaging team of Cassini, JPL and the Space Science Institute",
+        USGS + "iapetus_cassini_voyager_global_mosaic_803m",
+        NAMED,
+        "Mosaic of Iapetus: NASA/JPL/Space Science Institute, DLR",
+    ),
+    "new-horizons-charon": Source(
+        "Charon_NewHorizons_Global_Mosaic_300m_Jul2017_8bit.tif",
+        "Charon New Horizons LORRI MVIC Global Mosaic 300m",
+        "NASA, Johns Hopkins Applied Physics Laboratory, Southwest Research Institute and the Lunar and Planetary Institute",
+        USGS + "charon_new_horizons_lorri_mvic_global_mosaic_300m",
+        "Free to use. Its page asks to name the makers",
+        "Mosaic of Charon: NASA, Johns Hopkins APL, Southwest Research Institute, Lunar and Planetary Institute",
+    ),
+    "viking-phobos": Source(
+        "Phobos_Viking_Mosaic_40ppd_DLRcontrol.tif",
+        "Phobos Viking Global Mosaic 5m",
+        "Phil Stooke, published by the USGS Astrogeology Science Center",
+        USGS + "phobos_viking_global_mosaic_5m",
+        NAMED,
+        "Mosaic of Phobos: Phil Stooke, USGS Astrogeology Science Center",
+    ),
 }
 
 
@@ -552,6 +708,62 @@ BODIES = {
         "{ year: -10000000, doubt: 5000000 }",
         ("new-horizons-pluto",),
         2,
+    ),
+    "mimas": Body(
+        mimas,
+        "Mimas as an eye would see it, from the pictures of Cassini. Its colours are ours.",
+        "{ year: -4000000000, doubt: 400000000 }",
+        ("cassini-mimas",),
+        2,
+    ),
+    "enceladus": Body(
+        enceladus,
+        "Enceladus as an eye would see it, from the pictures of Cassini. The ground round its south pole is young, and its colours are ours.",
+        "{ year: -50000000, doubt: 50000000 }",
+        ("cassini-enceladus",),
+        2,
+    ),
+    "tethys": Body(
+        tethys,
+        "Tethys as an eye would see it, from the pictures of Cassini. Its colours are ours.",
+        "{ year: -4000000000, doubt: 400000000 }",
+        ("cassini-tethys",),
+        2,
+    ),
+    "dione": Body(
+        dione,
+        "Dione as an eye would see it, from the pictures of Cassini and Voyager. Its colours are ours.",
+        "{ year: -3000000000, doubt: 1000000000 }",
+        ("cassini-dione",),
+        2,
+    ),
+    "rhea": Body(
+        rhea,
+        "Rhea as an eye would see it, from the pictures of Cassini and Voyager. Its colours are ours.",
+        "{ year: -4000000000, doubt: 400000000 }",
+        ("cassini-rhea",),
+        2,
+    ),
+    "iapetus": Body(
+        iapetus,
+        "Iapetus as an eye would see it, from the pictures of Cassini and Voyager. Its colours are ours.",
+        "{ year: -2000000000, doubt: 1500000000 }",
+        ("cassini-iapetus",),
+        2,
+    ),
+    "charon": Body(
+        charon,
+        "Charon as an eye would see it, from the pictures of New Horizons. Its far south lay in the dark, and is one even tone here.",
+        "{ year: -4000000000, doubt: 300000000 }",
+        ("new-horizons-charon",),
+        2,
+    ),
+    "phobos": Body(
+        phobos,
+        "Phobos as an eye would see it, from the pictures of the Viking orbiters. Its colours are ours.",
+        "{ year: -3000000000, doubt: 1000000000 }",
+        ("viking-phobos",),
+        1,
     ),
 }
 

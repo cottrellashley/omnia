@@ -1175,7 +1175,7 @@ evidence:
 part: body
 of: block:cosmos/miranda
 phases:
-  - { radius: 235800, look: ice, material: water, state: frozen }
+  - { radius: 235800, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
@@ -1204,7 +1204,7 @@ evidence:
 part: body
 of: block:cosmos/ariel
 phases:
-  - { radius: 578900, look: ice, material: water, state: frozen }
+  - { radius: 578900, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
@@ -1233,7 +1233,7 @@ evidence:
 part: body
 of: block:cosmos/umbriel
 phases:
-  - { radius: 584700, look: ice, material: water, state: frozen }
+  - { radius: 584700, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
@@ -1265,7 +1265,7 @@ evidence:
 part: body
 of: block:cosmos/titania
 phases:
-  - { radius: 788900, look: ice, material: water, state: frozen }
+  - { radius: 788900, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
@@ -1297,7 +1297,7 @@ evidence:
 part: body
 of: block:cosmos/oberon
 phases:
-  - { radius: 761400, look: ice, material: water, state: frozen }
+  - { radius: 761400, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }

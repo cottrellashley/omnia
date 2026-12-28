@@ -53,7 +53,7 @@ function meanOf(pixels: readonly Light[]): Light {
   return [0, 1, 2].map((part) => pixels.reduce((sum, one) => sum + (one[part] ?? 0), 0) / pixels.length);
 }
 
-/** The looks of bodies that are seen whole from space. They stand in three rows of three. */
+/** The looks of bodies that are seen whole from space. They stand in rows of four. */
 const LOOKS = [
   'bare rock',
   'red dust',
@@ -64,12 +64,13 @@ const LOOKS = [
   'thick cloud',
   'orange haze',
   'sulphur',
+  'grey ice',
 ];
 
 test('a body has the same colour as a ball and as a point of light', { timeout: PATIENCE }, async () => {
   const things = LOOKS.map((look, at) => {
-    const middle: Spot = [((at % 3) - 1) / 3, (1 - Math.floor(at / 3)) / 3, 0];
-    return ballWith(ballAt(`body ${at}`, middle, 0.15), { look, axes: AXES });
+    const middle: Spot = [((at % 4) - 1.5) / 4, (1.5 - Math.floor(at / 4)) / 4, 0];
+    return ballWith(ballAt(`body ${at}`, middle, 0.115), { look, axes: AXES });
   });
   // The lamp stands far to one side of the picture, so that its own glare does not lie over the bodies.
   const lamps = [lampAt('sun', [0, 2000, 10_000], 40)];

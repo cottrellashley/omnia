@@ -1,0 +1,140 @@
+# Phobos as an eye would see it, from the pictures of the Viking orbiters. Its colours are ours.
+# `tools/bodies` has drawn its sheets, and `npm run fold` has made them light enough to lie here.
+
+source: block:cosmos/viking-phobos
+title: Phobos Viking Global Mosaic 5m
+by: Phil Stooke, published by the USGS Astrogeology Science Center
+link: https://astrogeology.usgs.gov/search/map/phobos_viking_global_mosaic_5m
+licence: In the public domain. Its page asks to name the makers
+credit: "Mosaic of Phobos: Phil Stooke, USGS Astrogeology Science Center"
+
+---
+part: map on a globe
+name: from above
+of: block:cosmos/phobos
+detail: 34
+life: { start: { year: -3000000000, doubt: 1000000000 } }
+picture:
+  sheets:
+    - {
+        face: 0,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: phobos/0-0.folded,
+        folded hash: c02a19748b8471f9e28d2698393dfe4b,
+      }
+    - {
+        face: 1,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: phobos/0-1.folded,
+        folded hash: 970cfd4d1ba7bb6ef2d6c1b401bbcd79,
+      }
+    - {
+        face: 2,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: phobos/0-2.folded,
+        folded hash: c188ad1f78f79e23df5a52734055124e,
+      }
+    - {
+        face: 3,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: phobos/0-3.folded,
+        folded hash: 9bd31b1e71106485243a5a08b2b489f5,
+      }
+    - {
+        face: 4,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: phobos/0-4.folded,
+        folded hash: f57f5b791f09d91f78f41723d9f0ee2d,
+      }
+    - {
+        face: 5,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: phobos/0-5.folded,
+        folded hash: 61bda91ecafec0fef96cf2efaa38bdde,
+      }
+    - {
+        face: 0,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: phobos/1-0.folded,
+        folded hash: 8bc58b7b44cf2e54c12211992fd91b8a,
+      }
+    - {
+        face: 1,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: phobos/1-1.folded,
+        folded hash: 8b3737eafe3cf5e9024d0db35b45c1b5,
+      }
+    - {
+        face: 2,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: phobos/1-2.folded,
+        folded hash: 7e7b1dcbbe71f64ec2c8c9bfa65350fb,
+      }
+    - {
+        face: 3,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: phobos/1-3.folded,
+        folded hash: 5069940d2979d571b165dee499340263,
+      }
+    - {
+        face: 4,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: phobos/1-4.folded,
+        folded hash: aa4fad183db45cd03ed58ffdc20201ca,
+      }
+    - {
+        face: 5,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: phobos/1-5.folded,
+        folded hash: ccf0279830b33d862b33f56b72f3aad1,
+      }
+evidence:
+  - { source: block:cosmos/viking-phobos, sure: worked out }

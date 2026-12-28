@@ -26,4 +26,5 @@ export const NAMES_OF_LOOKS: readonly string[] = [
   'bare land',
   'young star',
   'shallow sea',
+  'grey ice',
 ];
