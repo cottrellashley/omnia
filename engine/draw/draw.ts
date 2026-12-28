@@ -22,6 +22,7 @@ import { buildCover, type CoverHeld, type CoverStage } from '../stages/ground/co
 import { buildCrowds, type CrowdsHeld, type CrowdsStage } from '../stages/ground/crowds.ts';
 import { type BuildingPools, type FacesHeld, makeBuildingPools } from '../stages/ground/faces.ts';
 import { buildLand, type LandStage, makeHeightsPool } from '../stages/ground/land.ts';
+import { makeStanding } from '../stages/ground/standing.ts';
 import { buildSpace, type SpaceStage } from '../stages/space/space.ts';
 import { buildSpecimenStage, type SpecimenStage, type SpecimensHeld } from '../stages/specimen/stage.ts';
 import { type GridPools, type GridsHeld, makeGridPools } from '../stages/surface/grids.ts';
@@ -77,7 +78,7 @@ export interface Held
 
 /** What a drawing is built for. */
 export interface Built {
-  /** For how many there is room in each pool. The faces of a page have the slot that its table has. */
+  /** For how many there is room in each pool. */
   readonly slots: Readonly<Record<'tiles' | 'looks' | 'pictures' | 'heights' | 'stays', number>>;
   /** The format of the textures that it draws on. They have to allow a view of `shownAs` this format. */
   readonly format: GPUTextureFormat;
@@ -122,6 +123,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   // Whatever throws shadows joins this list once it is built.
   const casts: Casts[] = [];
   const shade = buildShade(chip, casts);
+  const standing = makeStanding(chip, pools.faces, slots.stays);
   const themes = holdTheme(chip);
   const [surface, light, ink, system, finish] = await Promise.all([
     buildSurface(chip, sights.at(0), pools, { bricks, sky: sky.map }, looks),
@@ -191,9 +193,9 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
         isIn: ({ lands, stays }) => lands.length + stays.length > 0,
         async build() {
           const [cover, land, ground] = await Promise.all([
-            buildCover(chip, sights.at(0), pools, bricks, slots.stays),
+            buildCover(chip, sights.at(0), pools, standing, bricks, slots.stays),
             buildLand(chip, sights.at(0), pools.heights),
-            buildGround(chip, sights.at(0), pools, slots.stays, shade.numbers, bricks, style.pens),
+            buildGround(chip, sights.at(0), pools, standing, shade.numbers, bricks, style.pens),
             surface.more.laid(),
           ]);
           casts.push(ground);
@@ -203,7 +205,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       {
         isIn: ({ stays }) => stays.length > 0,
         async build() {
-          crowds = await buildCrowds(chip, sights.at(0), pools, slots.stays, shade.numbers);
+          crowds = await buildCrowds(chip, sights.at(0), pools, standing, shade.numbers);
           casts.push(crowds);
         },
       },
@@ -288,7 +290,10 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       const paints = themes.take(theme);
       const sight = seenIn(theme, sightOf(plan, drawn));
       const onScreen = seenIn(theme, sightOf(plan, [screen.width, screen.height]));
-      if (close) keepCover(plan);
+      if (close) {
+        keepCover(plan);
+        standing.take(plan, held);
+      }
       close?.ground.take(plan, held, drawn);
       crowds?.take(plan, held);
       const highest = Math.max(close?.ground.between?.[1] ?? 0, crowds?.between?.[1] ?? 0);

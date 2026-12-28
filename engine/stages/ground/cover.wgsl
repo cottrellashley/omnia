@@ -3,10 +3,10 @@
 
 @group(0) @binding(0) var<uniform> eye: Eye;
 @group(0) @binding(1) var<storage, read> stays: array<Stay>;
-// The rows of the cover on a page stand in the slot of its faces, behind those.
+// One shelf of faces. The rows of the cover on a page stand there behind its faces.
 @group(0) @binding(2) var<storage, read> rows: array<vec4u>;
 @group(0) @binding(3) var<storage, read> pages: array<StaysPage>;
-@group(0) @binding(4) var<storage, read> page_of_slot: array<u32>;
+@group(0) @binding(4) var<storage, read> page_of_piece: array<u32>;
 // Where the near place of each page lies on the pattern of the ground, in metres. Then how much higher the flat ground is
 // than the height that the page counts from, in widths.
 @group(0) @binding(5) var<storage, read> patterns: array<vec4f>;
@@ -16,8 +16,8 @@
 @group(0) @binding(8) var ranges: texture_3d<f32>;
 @group(0) @binding(9) var cells: texture_3d<f32>;
 
-// How many rows a slot has room for.
-override ROWS_A_SLOT: u32;
+// How many rows a piece of a shelf has room for.
+override ROWS_A_PIECE: u32;
 // Whether this draws the line round each piece, on its outer side. All of a layer have theirs before any of them is
 // filled. So where two streets meet, no kerb runs across.
 override IS_EDGE: bool;
@@ -49,7 +49,7 @@ const SOFT = 2.0;
 @vertex
 fn lay(@builtin(vertex_index) corner: u32, @builtin(instance_index) at: u32) -> Piece {
   let row = rows[at];
-  let which = page_of_slot[at / ROWS_A_SLOT];
+  let which = page_of_piece[at / ROWS_A_PIECE];
   let page = pages[which];
   let stay = stay_of(row, page);
   var piece: Piece;
@@ -76,7 +76,7 @@ fn lay_rim(@builtin(vertex_index) corner: u32, @builtin(instance_index) of_side:
   let at = of_side / 3;
   let side = of_side % 3;
   let row = rows[at];
-  let which = page_of_slot[at / ROWS_A_SLOT];
+  let which = page_of_piece[at / ROWS_A_PIECE];
   let page = pages[which];
   let stay = stay_of(row, page);
   var piece: Piece;
