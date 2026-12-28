@@ -19,7 +19,7 @@
 
 The glow is followed along each line of sight in up to 64 steps, through ten sorts of matter, and that was done anew for every picture. But it is soft, and from one picture to the next next to nothing in it changes. Round a planet nothing does: the eye would have to go some light-years to see the Milky Way from another side.
 
-The test draws ten pictures of the real galaxy at 960 x 600 pixels, one step of the zoom apart, and holds the last against the same picture with every pixel worked out. A pixel goes from 0 to 255.
+These are pictures of the real galaxy at 960 x 600 pixels, on the software chip. Nine or ten were drawn one step of the zoom apart, and the last was held against the same picture with every pixel worked out. A pixel goes from 0 to 255.
 
 | Width | Zoom for each picture | The middle difference | 99 of 100 pixels differ by less than |
 |---|---|---|---|

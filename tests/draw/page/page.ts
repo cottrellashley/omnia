@@ -12,11 +12,9 @@ export interface DrawingPage {
   plain(): Promise<number>;
 }
 
-/** How a picture is drawn, where that is not as the engine draws it at rest: how its drawing is built, its theme, and what comes before it. */
+/** How a picture is drawn, where that is not as the engine draws it: how its drawing is built, and its theme. */
 export interface How extends Built {
   readonly theme?: Theme;
-  /** Whether it is one of many pictures, while something moves. Without this, each is drawn as one at rest. */
-  readonly follows?: boolean;
 }
 
 export interface Drawn {
@@ -37,12 +35,12 @@ let plain: ReturnType<typeof buildPlain> | undefined;
 let times: PictureTimes | undefined;
 
 globalThis.drawing = {
-  async draw(plan, { theme, follows, ...how } = {}) {
+  async draw(plan, { theme, ...how } = {}) {
     const { chip, drawing, hold } = await drawerFor(how);
     const held = await hold(plan);
     const context = canvas.getContext('webgpu') as GPUCanvasContext;
     const start = performance.now();
-    drawing.draw(plan, held, context.getCurrentTexture(), theme, follows);
+    drawing.draw(plan, held, context.getCurrentTexture(), theme);
     await chip.device.queue.onSubmittedWorkDone();
     const took = performance.now() - start;
     await new Promise(requestAnimationFrame);
