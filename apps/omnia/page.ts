@@ -1,0 +1,66 @@
+import { compareSpans, NANOSECONDS_A_SECOND } from '../../contract/time/dates.ts';
+import { type Pace, STILL } from '../../contract/time/pace.ts';
+import type { Action } from '../../engine/act/actions.ts';
+import { openEngine } from '../../engine/act/engine.ts';
+import type { Notice, Shown } from '../../engine/act/notices.ts';
+import { addressOf, askedFor, keepAddress } from './address.ts';
+import { followHands } from './hand.ts';
+import { byId, makePanel } from './panel.ts';
+import { onceStill } from './still.ts';
+
+/*
+ * The plain page. It opens a world, takes to the engine what a person does, and says in words what the engine tells. It
+ * is there to try the engine out. The site is built in milestone 2.
+ */
+
+/** The worlds that `?world=` can name. Where it names none, the first is opened. */
+const WORLDS = ['one', 'two'];
+
+const wanted = new URLSearchParams(location.search).get('world') ?? 'one';
+const world = WORLDS.includes(wanted) ? wanted : 'one';
+const asked = askedFor();
+
+/** The last picture that was told of. */
+let last: Shown | undefined;
+/** How time runs once the space bar lets it run on. */
+let going: Pace = { days: 0, nanoseconds: NANOSECONDS_A_SECOND };
+
+// Change 0008 settles where a release lies. Until then nothing but this line knows it.
+const release = new URL(`/worlds/${world}/`, location.href).href;
+const place = byId('place');
+const engine = openEngine(place, { release, ...(asked?.value && { view: asked.value }) });
+const act = (action: Action) => engine.act(action);
+
+const panel = makePanel({ act, linkNow: () => (last ? addressOf(last.view) : location.href) });
+const address = keepAddress(({ value, faults }) => {
+  if (value) act({ open: value });
+  else panel.wrongLink(faults);
+});
+const atRest = onceStill(({ view }) => {
+  address.write(view);
+  panel.sayAloud();
+});
+
+if (asked?.faults) panel.wrongLink(asked.faults);
+if (world !== wanted) panel.warn(`There is no world "${wanted}" here, so this is the world "${world}".`);
+engine.listen(hear);
+followHands(place, {
+  act,
+  stopOrGoOn: () => act({ pace: last === undefined || isStill(last) ? going : STILL }),
+});
+
+function hear(notice: Notice): void {
+  if ('opened' in notice) panel.opened(notice.opened);
+  else if ('refused' in notice) panel.refused(notice);
+  else if ('chip' in notice) panel.chip(notice);
+  else {
+    last = notice;
+    if (!isStill(notice)) going = notice.view.pace;
+    panel.shown(notice);
+    atRest(notice);
+  }
+}
+
+function isStill({ view }: Shown): boolean {
+  return compareSpans(view.pace, STILL) === 0;
+}
