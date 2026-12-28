@@ -86,7 +86,8 @@ async function ask(look: Look, date: ExactDate, question: Question, days = 0): P
 /** Somebody looks at something in the town, from so near that it is drawn by itself. */
 function lookAt({ spot, height, size }: InTown): Look {
   const width = size * 10 ** lots.between(0.3, 2.3);
-  return { spot, height, width, heading: lots.between(0, 360), tilt: lots.isSo(4) ? 0 : 45 };
+  const tilt = lots.isSo(4) ? 0 : 45;
+  return { spot, height, width, heading: lots.between(0, 360), tilt, perspective: 0 };
 }
 
 describe('on the chip', { timeout: 60_000 }, () => {

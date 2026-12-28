@@ -1,3 +1,4 @@
+import { tangent } from '../../contract/angles.ts';
 import { hasGround, isStable, largestGround } from '../../contract/fit/ground.ts';
 import type { Outside } from '../../contract/outside.ts';
 import type { Phase } from '../../contract/parts.ts';
@@ -6,14 +7,16 @@ import limits from '../../limits/limits.json' with { type: 'json' };
 
 /*
  * What follows from the width of a view: how far the middle and the top of the picture have come to a thing, how far a
- * thing has come out of what it lies in, and what a click still leaves over. The date enters none of it. So a body
- * counts with the largest ground that it ever has, and all else with the furthest that it ever reaches. Nothing slides or
- * turns because a thing grew.
+ * thing has come out of what it lies in, how deep the picture is, and what a click still leaves over. The date enters
+ * none of it. So a body counts with the largest ground that it ever has, and all else with the furthest that it ever
+ * reaches. Nothing slides or turns because a thing grew.
  *
- * Every change goes by doublings of the width. Decision notes D-0024, D-0041 and D-0048 give the reasons for the numbers.
+ * In perspective a view is not as wide at every thing. What a thing shows of itself goes by the width at that thing, which
+ * `perspective.ts` gives. Every change goes by doublings of the width. Decision notes D-0024, D-0041, D-0048 and D-0090
+ * give the reasons for the numbers.
  */
 
-const { groundJoin, wayIn, inFront, leftOver: leaves } = limits.pictures;
+const { groundJoin, wayIn, inFront, flattens, leftOver: leaves } = limits.pictures;
 
 /**
  * The ground of a body comes in front where the view is less than so many of its radii wide. What lies in a thing comes
@@ -106,14 +109,36 @@ export function highOver(radius: number, width: number): number {
 }
 
 /**
- * How much still shows of what stands in front, from how much nearer to the eye it is than the middle of the picture. It
- * goes clear on the way in, so nothing hides what somebody zooms in on. Decision note D-0081 gives the rule.
+ * As much perspective as a picture has in space: how many widths more it takes in for each width that one goes further
+ * off. Its short side takes in a fixed angle there.
+ */
+export function inFull(): number {
+  return 2 * tangent(limits.pictures.perspective.degrees / 2);
+}
+
+/** How much perspective a view has of its own. It is flat near the ground of a ball. Over what is no ball it never is. */
+export function perspectiveOver(radius: number, width: number): number {
+  return inFull() * (1 - softly(goneFrom(flattens.fromRadii * radius, flattens.toRadii * radius, width)));
+}
+
+/**
+ * How much it still counts that a picture is told at another place than its own middle. The flatter it has become since
+ * then, the less the two places differ in width. In a flat picture all are as wide.
+ */
+export function asDeep(perspective: number, then: number): number {
+  return then > 0 ? Math.min(1, perspective / then) : 0;
+}
+
+/**
+ * How much still shows of what stands in front, from how much nearer to the eye it is than the middle of the picture. As
+ * far as the picture is flat, it goes clear on the way in, so nothing hides what somebody zooms in on. In perspective the
+ * one in front hides the other, as in nature. Decision notes D-0081 and D-0090 give the rule.
  *
  * It counts from the middle and not from the chosen thing itself. A click moves the one and not the other, and is to
  * change nothing that is seen.
  */
-export function shownInFront(nearer: number, width: number): number {
-  return 1 - softly(goneFrom(nearer / inFront.wholeTo, nearer / inFront.goneFrom, width));
+export function shownInFront(nearer: number, width: number, flat: number): number {
+  return 1 - flat * softly(goneFrom(nearer / inFront.wholeTo, nearer / inFront.goneFrom, width));
 }
 
 /** What lies on a ground is seen from above, until the eye stands as low over it as this: the sine of some 6 degrees. */
@@ -130,13 +155,19 @@ export function fromAbove(high: number): number {
 /** Between these two parts of its radius, the line of an orbit fades. It would only cross the picture from edge to edge. */
 const LINE_FADES = [1 / 10, 1 / 20] as const;
 
-/** How strong the line of an orbit is drawn. It comes out of the mark at its middle with the thing that goes round on it. */
-export function strengthOfOrbit(radius: number, width: number): number {
+/**
+ * How strong the line of an orbit is drawn. It comes out of the mark at its middle with the thing that goes round on it, by
+ * the width there. It fades by the width of the picture.
+ */
+export function strengthOfOrbit(radius: number, atItsMiddle: number, width: number): number {
   const [from, to] = LINE_FADES;
-  return comesOut(radius, width) * (1 - softly(goneFrom(from * radius, to * radius, width)));
+  return comesOut(radius, atItsMiddle) * (1 - softly(goneFrom(from * radius, to * radius, width)));
 }
 
-/** How far a zoom has gone from one width to a narrower one. Each time that the view halves counts the same. */
+/**
+ * How far a zoom has gone from one width to a narrower one. Each time that the view halves counts the same. A width of 0 or
+ * less is that at a ball which the eye is in.
+ */
 export function goneFrom(from: number, to: number, width: number): number {
   if (width >= from) return 0;
   return width <= to ? 1 : Math.log2(from / width) / Math.log2(from / to);
@@ -144,5 +175,6 @@ export function goneFrom(from: number, to: number, width: number): number {
 
 /** The same way, begun and ended without a jerk. */
 export function softly(gone: number): number {
-  return gone * gone * (3 - 2 * gone);
+  // Just before the end, the last digit would go beyond it.
+  return Math.min(1, gone * gone * (3 - 2 * gone));
 }

@@ -2,10 +2,10 @@ import { describe, expect, test } from 'vitest';
 import type { View, Window } from '../../contract/view.ts';
 import { randomWholes } from '../random.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
-import { ALONG_Y, expectOver, HAND, midnight, near, viewOf } from './by-hand.ts';
+import { ALONG_Y, expectOver, HAND, inFlat, midnight, near, viewOf } from './by-hand.ts';
 import { draggedBy, type Hand } from './hand.ts';
 import { clicked, dated, zoomed } from './moves.ts';
-import { pictureOf, seenAt } from './picture.ts';
+import { drawnAt, pictureOf, seenAt, widthBeside } from './picture.ts';
 import { frameOf, groundAxes, groundOf, middleOf, sideFrom } from './pin.ts';
 import { exactly, precise, toNumber } from './precise.ts';
 import { add, scaled } from './vectors.ts';
@@ -69,33 +69,36 @@ test('so close to the ground that no pair of angles could follow the hand, a dra
   expect(drag(close, [0.3, 0.1])).not.toEqual(close);
 });
 
-test('something on the ground that a drag takes out of the picture is let go, and its body is chosen', () => {
-  const view = viewOf('town', 0.02, { stars: ALONG_Y });
-  // To the side the picture reaches 0.89 widths, and upward half a width. The ground falls away a little on the way.
-  for (const [hand, isKept] of [
-    [[0.88, 0], true],
-    [[0.92, 0], false],
-    [[0, 0.49], true],
-    [[0, 0.51], false],
-    [[-0.6, -0.6], false],
-  ] as const) {
-    const after = drag(view, hand);
-    expect(after.chosen).toBe(isKept ? 'block:hand/town' : 'block:hand/planet');
-    expect(after.pin).toEqual({ follows: 'body' });
-    // Zooming in heads for the town while it is chosen, and for the ground in the middle once it is not.
-    if (isKept) expectOver(zoomed(HAND, after, 0.02 / 16), [40, 20]);
-    else expectSame(HAND, zoomed(HAND, after, 0.02), after);
-    if (!isKept) expect(after.away).toBeUndefined();
-  }
-  // In a picture that is higher than it is wide, it is the other way round.
-  const upright = { ...WINDOW, across: 720, down: 1280 };
-  expect(drag(view, [0.6, 0], upright).chosen).toBe('block:hand/planet');
-  expect(drag(view, [0, 0.6], upright).chosen).toBe('block:hand/town');
-  // From further out it goes over the edge of the globe.
-  const globe = viewOf('town', 1, { stars: ALONG_Y });
-  expect(drag(globe, [0.2, 0]).chosen).toBe('block:hand/town');
-  expect(drag(globe, [0.3, 0]).chosen).toBe('block:hand/planet');
-});
+test(
+  'something on the ground that a drag takes out of the picture is let go, and its body is chosen',
+  inFlat(() => {
+    const view = viewOf('town', 0.02, { stars: ALONG_Y });
+    // To the side the picture reaches 0.89 widths, and upward half a width. The ground falls away a little on the way.
+    for (const [hand, isKept] of [
+      [[0.88, 0], true],
+      [[0.92, 0], false],
+      [[0, 0.49], true],
+      [[0, 0.51], false],
+      [[-0.6, -0.6], false],
+    ] as const) {
+      const after = drag(view, hand);
+      expect(after.chosen).toBe(isKept ? 'block:hand/town' : 'block:hand/planet');
+      expect(after.pin).toEqual({ follows: 'body' });
+      // Zooming in heads for the town while it is chosen, and for the ground in the middle once it is not.
+      if (isKept) expectOver(zoomed(HAND, after, 0.02 / 16), [40, 20]);
+      else expectSame(HAND, zoomed(HAND, after, 0.02), after);
+      if (!isKept) expect(after.away).toBeUndefined();
+    }
+    // In a picture that is higher than it is wide, it is the other way round.
+    const upright = { ...WINDOW, across: 720, down: 1280 };
+    expect(drag(view, [0.6, 0], upright).chosen).toBe('block:hand/planet');
+    expect(drag(view, [0, 0.6], upright).chosen).toBe('block:hand/town');
+    // From further out it goes over the edge of the globe.
+    const globe = viewOf('town', 1, { stars: ALONG_Y });
+    expect(drag(globe, [0.2, 0]).chosen).toBe('block:hand/town');
+    expect(drag(globe, [0.3, 0]).chosen).toBe('block:hand/planet');
+  }),
+);
 
 test('what was not in the picture is not let go', () => {
   // The town has been chosen from a list, while the eye stood on the other side of the globe.
@@ -139,7 +142,9 @@ describe.for(WORLDS)('tiny world %s', (name) => {
       const middle = isGround ? middleOf(world, body, view.date) : before.middle;
       const far = isGround ? radius : view.width / Math.PI;
       const front = add(middle, scaled(before.eye[2], precise(exactly(far))));
-      const [from, to] = [seenAt(before, view.width, front), seenAt(after, view.width, front)];
+      const [from, to] = [drawnAt(before, front), drawnAt(after, front)];
+      // In perspective, what was clicked may lie beside the eye.
+      if (!from || !to) continue;
       const gone = [(to[0] - from[0]) / 1e-6, (to[1] - from[1]) / 1e-6] as const;
       const along = gone[0] * Math.cos(toward) + gone[1] * Math.sin(toward);
       const aside = gone[1] * Math.cos(toward) - gone[0] * Math.sin(toward);
@@ -147,7 +152,7 @@ describe.for(WORLDS)('tiny world %s', (name) => {
       if (!isGround) continue;
       // Further out than this, or as close to a pole, the globe would turn faster than it may.
       const [, { cosine }] = sideFrom(groundAxes(world, body, view.date), before.eye);
-      if (view.width > Math.PI * radius * toNumber(cosine)) continue;
+      if (widthBeside(before, front) > Math.PI * radius * toNumber(cosine)) continue;
       expect([along, aside]).toEqual([expect.closeTo(1, 4), expect.closeTo(0, 4)]);
     }
   });
@@ -173,7 +178,7 @@ describe.for(WORLDS)('tiny world %s', (name) => {
       const isGround = frameOf(world, view) === 'ground' && body !== undefined;
       const middle = isGround ? middleOf(world, body, view.date) : pictureOf(world, view).middle;
       const [from, to] = [view, after].map((at) => {
-        return seenAt(pictureOf(world, at), view.width, middle).slice(0, 2);
+        return seenAt(pictureOf(world, at), middle).slice(0, 2);
       });
       expect(to).toEqual(from?.map((widths) => expect.closeTo(widths, 9)));
     }

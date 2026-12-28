@@ -53,9 +53,16 @@ export function randomViews(seed: bigint, count: number): View[] {
         ...(isSo() && { sample: pair() }),
       },
       ...(isSo() && {
-        away: { since: width(), by: [widths(), widths(), widths()], turned: share() * 360 - 180 },
+        away: {
+          since: width(),
+          by: [widths(), widths(), widths()],
+          turned: share() * 360 - 180,
+          ...(isSo() && { perspective: share() }),
+          ...(isSo() && { before: width() }),
+        },
       }),
       ...(isSo() && { kept: { thing: id(), since: width() } }),
+      ...(isSo() && { picked: id() }),
       width: width(),
       date: date(),
       pace: { days: 0, nanoseconds: 0 },

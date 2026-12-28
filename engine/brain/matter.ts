@@ -21,7 +21,7 @@ import {
   UPRIGHT,
   type Vector,
 } from './vectors.ts';
-import { goneFrom, softly } from './widths.ts';
+import { goneFrom, inFull, softly } from './widths.ts';
 
 /*
  * What a view shows of matter from within, by decision note D-0112. It follows from the way down, from the width and from
@@ -31,8 +31,7 @@ import { goneFrom, softly } from './widths.ts';
  * says how it is seen.
  */
 
-const { sample, perspective } = limits.pictures;
-const { opensAtReaches: OPENS, hidesAtReaches: HIDES } = sample;
+const { opensAtReaches: OPENS, hidesAtReaches: HIDES } = limits.pictures.sample;
 
 /** How the surface is seen that the first sample lies in. */
 export interface FromOutside {
@@ -54,9 +53,6 @@ export interface ViewWithin {
 
 /** The way to the lamp once nothing of the surface is left: from the left, from above, and from before. */
 const LAMP: Spot = scaledTo1([-0.48, 0.62, 0.62]);
-
-/** How many widths more a picture takes in for each width that something lies further off. */
-const PERSPECTIVE = 2 * Math.tan((perspective.degrees * Math.PI) / 360);
 
 /*
  * The way into the first sample, in its reaches. Its face comes in where it is still small and nothing can be told on it.
@@ -103,7 +99,7 @@ export function samplesIn(way: WayDown, view: ViewWithin, window: Window): Sampl
   const axes = axesFor(steps, view);
   const alone = litAlone(steps, view);
   const from = opened < 1 && at > 0 ? at - 1 : at;
-  const flat = PERSPECTIVE * alone;
+  const flat = inFull() * alone;
   const shown = steps.slice(from, at + 1).map((step, nth): SampleSeen => {
     return {
       specimen: step.specimen,
@@ -129,7 +125,7 @@ export function wordsIn(steps: readonly StepDown[], view: ViewWithin): LabelSeen
   const depth = depthAt(steps, view.width);
   if (!depth) return [];
   const axes = axesFor(steps, view);
-  const flat = PERSPECTIVE * litAlone(steps, view);
+  const flat = inFull() * litAlone(steps, view);
   const { words, reach } = steps[depth.at] as StepDown;
   return words.flatMap(({ names, at, widest = HIDES * reach, narrowest = 0 }) => {
     // They come and go within half a doubling of the width at either end.

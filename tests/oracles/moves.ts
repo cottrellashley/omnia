@@ -8,7 +8,18 @@ import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from './about.ts';
 import { flowed } from './flow.ts';
 import { comeTo, placeOnGround, thingIn } from './ground.ts';
-import { aimOf, leftOver, leftSince, type Picture, pictureOf, seenAt } from './picture.ts';
+import { sizeOf } from './growth.ts';
+import {
+  aimOf,
+  drawnAt,
+  leftOver,
+  leftSince,
+  measuredAt,
+  type Picture,
+  pictureOf,
+  seenAt,
+  widthAt,
+} from './picture.ts';
 import {
   eyeOf,
   frameOf,
@@ -39,22 +50,46 @@ import { type Axes, along, dot, subtract, type Vector } from './vectors.ts';
  * D-0025, D-0040, D-0041, D-0044 or D-0047. How far a hand has to go for a drag is in `hand.ts`.
  */
 
-/** A click. The view is about another thing from then on, and its picture stays as it is. */
+/**
+ * A thing is chosen. The view is about it from then on, and its picture stays as it is. In perspective the width is
+ * measured anew, at that thing.
+ */
 export function clicked(world: World, view: View, id: Id): View {
   const picture = pictureOf(world, view);
   const stars = inDegrees(sideFrom(starAxes(world, id), picture.eye));
-  const next: View = { ...withChosen(world, view, id), pin: { follows: 'body' }, angles: { stars } };
+  const width = widthOfClick(world, view, picture, id);
+  const next: View = {
+    ...withChosen(world, view, id, width / view.width),
+    pin: { follows: 'body' },
+    angles: { stars },
+    width,
+  };
   return showing(world, withGroundPair(world, next), picture);
 }
 
 /**
+ * How wide a view is once another thing is chosen. The ruler goes no further in at once than a click wears off, and stops
+ * at its ends. A width that differs by less than a billionth is the same one.
+ */
+function widthOfClick(world: World, { width, date }: View, picture: Picture, id: Id): number {
+  const { smallest, largest } = world.release.ruler;
+  const { about } = aboutAt(world, id, date);
+  const least = Math.max(picture.width / limits.pictures.leftOver.partOf, smallest);
+  const anew = Math.min(Math.max(widthAt(world, picture, about, date), least), largest);
+  return Math.abs(anew / width - 1) < 1e-9 ? width : anew;
+}
+
+/**
  * A view with another thing chosen. The picture goes on showing what lies in the thing that it was about, so that one
- * stays in detail, or the one that an earlier click has kept: the one whose middle is seen nearer to that of the picture.
- * Where that differs by less than a millionth of the width, nobody can see which is nearer, and it is the later one.
+ * stays in detail, or the one that an earlier click has kept: the one that it shows anything of. Where it does so of both,
+ * or of neither, it is the one whose middle is drawn nearer to that of the picture. Where that differs by less than a
+ * millionth of the width, nobody can see which is nearer, and it is the later one.
  * Where the earlier one lies in the other, both stay with it. What the picture is about next needs no keeping, and
  * neither does anything that this lies in. Nothing that was shown in full fades at a click.
+ *
+ * A click may measure the width anew, so many times as wide. What an earlier one has kept goes along with that.
  */
-export function withChosen(world: World, view: View, id: Id): View {
+export function withChosen(world: World, view: View, id: Id, times = 1): View {
   const { kept: earlier, ...rest } = view;
   const { chosen, width, date } = view;
   const wayTo = (id: Id): Id[] => {
@@ -65,20 +100,28 @@ export function withChosen(world: World, view: View, id: Id): View {
   const [before, after] = [chosen, id].map((thing) => wayTo(aboutOf({ thing }))) as [Id[], Id[]];
   const picture = pictureOf(world, view);
   const fromMiddle = (kept: Kept) => {
-    const [right, up] = seenAt(picture, width, middleOf(world, aboutOf(kept), date));
-    return Math.hypot(right, up);
+    const at = drawnAt(picture, middleOf(world, aboutOf(kept), date));
+    return at ? Math.hypot(...at) : Number.POSITIVE_INFINITY;
   };
   const isKept = earlier && leftSince(earlier.since, width) > 0 && !before.includes(aboutOf(earlier));
   const last = { thing: chosen, since: width };
   const both = [last, ...(isKept ? [earlier] : [])].filter((kept) => !after.includes(aboutOf(kept)));
   const inner = both.find((kept) => kept !== last && wayTo(aboutOf(kept)).includes(aboutOf(last)));
+  /** Whether the view is close to it, or to anything round it that the way to the next choice does not lead through. */
+  const isInDetail = (kept: Kept) => {
+    return wayTo(aboutOf(kept)).some((round) => {
+      return !after.includes(round) && widthAt(world, picture, round, date) < joinAt * sizeOf(world, round);
+    });
+  };
+  const joinAt = limits.pictures.groundJoin.atRadii;
   const [first, second] = both;
-  const isSecond = first && second && fromMiddle(second) < fromMiddle(first) - 1e-6;
-  const stays = inner ?? (isSecond ? second : first);
+  const isNearer = first && second && fromMiddle(second) < fromMiddle(first) - 1e-6;
+  const isMore = first && second && Number(isInDetail(second)) - Number(isInDetail(first));
+  const stays = inner ?? (isMore === 1 || (isMore === 0 && isNearer) ? second : first);
   if (!stays) return { ...rest, chosen: id };
   // Something that it lies in was in detail for the sake of the last choice, and is not for the sake of the next.
   const isFull = wayTo(aboutOf(stays)).some((round) => before.includes(round) && !after.includes(round));
-  return { ...rest, chosen: id, kept: isFull ? { ...stays, since: width } : stays };
+  return { ...rest, chosen: id, kept: { ...stays, since: (isFull ? width : stays.since) * times } };
 }
 
 /**
@@ -122,7 +165,7 @@ function goingOn(world: World, { away, width }: View, next: View, picture: Pictu
   const { turn, length } = leftOver({ ...next, width, ...(away && { away }) });
   const isKept = turn > 1 / limits.pictures.leftOver.dragAnewAtPartOf;
   const from = isKept ? settingOff(world, next, 1 - length) : undefined;
-  const after = from && away && showing(world, from, picture, away.since);
+  const after = from && away && showing(world, from, picture, away);
   return after && Math.abs(after.away?.turned ?? 0) <= 180 ? after : showing(world, next, picture);
 }
 
@@ -329,12 +372,16 @@ function naming(world: World, view: View, body: Id, place: Side): View {
 /**
  * What a click left over, and what it kept in detail, is let go once nothing of it counts any more. Coming back to that
  * width does not bring it back. Among the stars the eye has no way to go over a ground, so there what is left over has to
- * move or turn the picture to count.
+ * change something else to count.
  */
 function letGo(world: World, view: View): View {
   const { away, kept, ...rest } = view;
+  const { perspective, before, by = [], turned } = away ?? {};
   const isStill =
-    frameOf(world, view) === 'stars' && [...(away?.by ?? []), away?.turned].every((left) => !left);
+    frameOf(world, view) === 'stars' &&
+    [...by, turned].every((left) => !left) &&
+    perspective === undefined &&
+    before === undefined;
   const hasAway = !isStill && leftOver(view).turn > 0;
   const hasKept = kept && leftSince(kept.since, view.width) > 0;
   return { ...rest, ...(hasAway && away && { away }), ...(hasKept && { kept }) };
@@ -342,27 +389,33 @@ function letGo(world: World, view: View): View {
 
 /**
  * A view that shows a picture as it stands. What the rest of the view does not give is left over. All of it counts at the
- * width of the view, or at another one that is given. Then it is divided by the share of it that counts here.
+ * width of the view, or on from what an earlier click left over. Then it is divided by the share of it that counts here.
  */
-export function showing(
-  world: World,
-  { away: _, ...view }: View,
-  picture: Picture,
-  since = view.width,
-): View {
-  const { eye } = picture;
+export function showing(world: World, { away: _, ...view }: View, picture: Picture, on?: Away): View {
   const { width } = view;
   // The picture that the view gives while nothing is left but the way over the ground.
-  const onItsWay: View = { ...view, away: { since, by: [0, 0, 0], turned: 0 } };
-  const [start, { turn, length }] = [aimOf(world, onItsWay), leftOver(onItsWay)];
+  const onItsWay: View = { ...view, away: { ...(on ?? { since: width }), by: [0, 0, 0], turned: 0 } };
+  const [start, { turn, length }] = [pictureOf(world, onItsWay), leftOver(onItsWay)];
+  const { eye, perspective, high } = measuredAt(picture, start.width);
   // How much higher the one middle lies than the other is one exact number. In two, its digits would be lost.
-  const seen = seenAt({ ...picture, high: picture.high - start.high }, width, start.middle);
+  const seen = seenAt({ ...picture, width, high: high - start.high }, start.middle);
+  const { since } = on ?? { since: width };
   const [right, up, nearer] = seen;
   const times = width / (length * since);
-  const by = [right * times, up * times, nearer * times] as const;
-  const away: Away = { since, by, turned: leftOf(start.eye, eye) / turn };
+  const { smallest, largest } = world.release.ruler;
+  const before = Math.min(Math.max(picture.width, smallest), largest);
+  const depth = {
+    ...(Math.abs(perspective - start.perspective) >= 1e-12 && { perspective }),
+    ...(Math.abs(before / width - 1) >= 1e-12 && { before }),
+  };
+  const away: Away = {
+    ...(on ?? { since, ...depth }),
+    by: [right * times, up * times, nearer * times],
+    turned: leftOf(start.eye, eye) / turn,
+  };
   const isStill = [...away.by, away.turned].every((left) => Math.abs(left) < 1e-12);
-  return isStill && !hasWayToGo(world, view, eye) ? view : { ...view, away };
+  const isSame = away.perspective === undefined && away.before === undefined;
+  return isStill && isSame && !hasWayToGo(world, view, eye) ? view : { ...view, away };
 }
 
 /**

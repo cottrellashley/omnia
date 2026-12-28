@@ -55,7 +55,7 @@ So they save few pages and much time: the search for tiles no longer runs throug
 ## How it is tested
 
 - `tests/brain/circles.test.ts`: over random tiles and circles, no tile is left out whose grid can tell of a place in the circle, and each that lies more than its own width away is. Nothing is left out of a picture that shows a tile near its circle.
-- The same file: on a globe of 15 plates, a picture is the same with the circles as without them, and the loader asks for the same tiles in the same order. With no page of the directory held, it asks for fewer of them and for no other. A picture stays within the limit of 64.
+- The same file: on a globe of 15 plates, a picture is the same with the circles as without them, and the loader asks for the same tiles in the same order. The few that it asks for besides without the circles, fewer than 2 in 100, are coarse ones that no picture shows. With no page of the directory held, it asks for fewer of them and for no other. A picture stays within the limit of 64.
 - `tests/brain/cooked.test.ts`: under any point of a picture the plan shows what the recipe draws there, with the circles that the cook wrote.
 - `tests/contract/pages.test.ts`: the limit of 20, however the eye leans and is turned.
 - It belongs to gate 23.
