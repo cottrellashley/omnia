@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { pacesOf, stepped } from '../../apps/omnia/paces.ts';
 import { paceInWords } from '../../apps/omnia/words.ts';
 import { type Calendar, calendarOf } from '../../contract/time/calendar.ts';
-import { toNanoseconds } from '../../contract/time/dates.ts';
+import { type Span, toNanoseconds } from '../../contract/time/dates.ts';
 import { type Pace, STILL } from '../../contract/time/pace.ts';
 
 const { value } = calendarOf({ name: 'gregorian', dayZero: '2000-01-01' });
@@ -13,6 +13,7 @@ const [ON, BACK]: Pace[] = [
   { days: -1, nanoseconds: 86_399_000_000_000 },
 ] as const;
 
+const SHORT = ['1 nanosecond', '1 microsecond', '1 millisecond'];
 const STEPS = [
   '1 second',
   '1 minute',
@@ -33,9 +34,9 @@ const STEPS = [
 
 test('the page offers named steps, from the fastest one back to the fastest one on, with the still between', () => {
   expect(PACES.map((pace) => paceInWords(pace, CALENDAR))).toEqual([
-    ...STEPS.map((step) => `${step} back each second`).reverse(),
+    ...[...SHORT, ...STEPS].map((step) => `${step} back each second`).reverse(),
     'It stands still',
-    ...STEPS.map((step) => `${step} on each second`),
+    ...[...SHORT, ...STEPS].map((step) => `${step} on each second`),
   ]);
 });
 
@@ -45,12 +46,16 @@ test('a step back covers exactly as much as the same step on', () => {
 });
 
 describe('faster and slower', () => {
+  const [LATER, EARLY] = [
+    { days: 1, nanoseconds: 0 },
+    { days: 0, nanoseconds: 86_399_999_999_999 },
+  ];
+
   /** The steps that somebody takes who goes on in one way until there is none, in words. */
-  function all(from: Pace, to: 'faster' | 'slower', last: Pace = ON as Pace): string[] {
+  function all(from: Pace, to: 'faster' | 'slower', last: Pace = ON as Pace, since: Span = LATER): string[] {
     const words: string[] = [];
-    for (let pace = stepped(PACES, from, to, last); pace; pace = stepped(PACES, pace, to, last)) {
-      words.push(paceInWords(pace, CALENDAR));
-    }
+    const next = (pace: Pace) => stepped(PACES, pace, to, { last, since });
+    for (let pace = next(from); pace; pace = next(pace)) words.push(paceInWords(pace, CALENDAR));
     return words;
   }
 
@@ -64,11 +69,27 @@ describe('faster and slower', () => {
     expect(all(STILL, 'slower')).toEqual([]);
   });
 
+  test('go through the steps below a second as well, on the first day of all', () => {
+    const [on, back] = ['on', 'back'].map((way) => {
+      return [...SHORT, ...STEPS].map((step) => `${step} ${way} each second`);
+    });
+    expect(all(STILL, 'faster', ON, EARLY)).toEqual(on);
+    expect(all(STILL, 'faster', BACK, EARLY)).toEqual(back);
+    expect(all(ON as Pace, 'slower', ON, EARLY)).toEqual([
+      ...(on ?? []).slice(0, SHORT.length).reverse(),
+      'It stands still',
+    ]);
+    // Nothing ever stays at a step that is passed over: it goes on to the next one, or to the still.
+    const short = { days: 0, nanoseconds: 1000 };
+    expect(all(short, 'slower')).toEqual(['It stands still']);
+    expect(all(short, 'faster')[0]).toBe('1 second on each second');
+  });
+
   test('come from a pace of its own to the step beside it', () => {
     const own = { days: 0, nanoseconds: 90_000_000_000 };
     const ownBack = { days: -1, nanoseconds: 86_400_000_000_000 - own.nanoseconds };
     const next = (pace: Pace, to: 'faster' | 'slower') => {
-      const step = stepped(PACES, pace, to, ON as Pace);
+      const step = stepped(PACES, pace, to, { last: ON as Pace, since: LATER });
       return step && paceInWords(step, CALENDAR);
     };
     expect([next(own, 'faster'), next(own, 'slower')]).toEqual([

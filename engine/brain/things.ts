@@ -155,17 +155,20 @@ function drawnAs({ outside, ball, along, width }: Here): 'ball' | 'mark' | 'cont
   return along && width < GROUND_JOIN * sizeOf(outside) ? 'contents' : 'mark';
 }
 
-/** How strong the sign of a thing is still drawn beside what it is drawn as. */
-function signOf({ outside, along, ball, width }: Here, drawn: ThingSeen['drawn']): number {
-  if (drawn === 'mark') {
-    const { place } = outside;
-    if (ball || along || !place || !('ground' in place)) return 1;
-    // A town needs no sign once the whole picture lies in it. In space nothing else would show that a thing is there.
-    const filled = widthThatShows(sizeOf(outside));
+/**
+ * How strong the sign of a thing is still drawn beside what it is drawn as.
+ *
+ * A town needs none once the whole picture lies in it. In space nothing else would show that a thing is there, so a sign
+ * stays until what lies in the thing has come out of it.
+ */
+function signOf({ outside, opened = 0, ball, width }: Here, drawn: ThingSeen['drawn']): number {
+  if (ball) return drawn === 'mark' || ball.radius < SIGN * width ? 1 : 0;
+  const [{ place }, size] = [outside, sizeOf(outside)];
+  if (place && 'ground' in place) {
+    const filled = widthThatShows(size);
     return 1 - softly(goneFrom(filled, filled / 2, width));
   }
-  if (drawn === 'contents') return 1 - (along?.share ?? 0) * comesOut(sizeOf(outside), width);
-  return ball && ball.radius < SIGN * width ? 1 : 0;
+  return drawn === 'contents' ? 1 - opened * comesOut(size, width) : 1;
 }
 
 /**

@@ -267,68 +267,74 @@ export function landing(known: Known, view: View): ExactDate {
   return atHourOf(known, stand, date);
 }
 
-/** The date nearest to another one on which the lamp stands over the ground at rest as it does in a picture at speed. */
+/**
+ * The date nearest to another one on which the lamp stands over the ground at rest as it does in a picture at speed.
+ *
+ * On a stretched orbit the lamp goes quite unevenly over the ground, and even back for a while. So it is followed step by
+ * step, later and sooner, until it goes through that hour.
+ */
 function atHourOf(known: Known, stand: Stand, near: ExactDate): ExactDate {
   const { rounds, ground, fixed, subject } = stand;
   if (!rounds.hour || !ground) return near;
   const { body, depth } = ground;
+  const lies = fixed[depth] as Fixed;
   const over = (at: Rounds) => lampOver(known, subject.way, fixed, depth, at);
-  const round = body.frame.turn ?? over(rounds)?.round?.orbit;
-  if (!round) return near;
-  const lampAt = (at: Rounds, lamp = over(at)?.to ?? NO_WAY) => {
-    return longitudeOf(groundAxes(body, fixed[depth] as Fixed, at), lamp);
-  };
+  const lamp = over(rounds);
+  if (!lamp) return near;
+  const lampAt = (at: Rounds, to = over(at)?.to ?? NO_WAY) => longitudeOf(groundAxes(body, lies, at), to);
   const wanted = lampAt(rounds, rounds.hour.lamp) + toItsHour(stand);
-  const toGoAt = (date: ExactDate) => asLongitude(wanted - lampAt(atRest(date)));
-  /** How far the lamp goes over the ground at a date, while that turns by one degree. */
-  const goesAt = (date: ExactDate) => asLongitude(toGoAt(date) - toGoAt(goneOn(round, date, 1)));
-  const lands = closest({ from: near, toGoAt, goesAt, round });
-  // Where the same side always faces the lamp, there is no hour to wait for.
-  if (!lands) return near;
-  const date = inRelease(known, lands, timeOf(round, lands, 360 / Math.abs(goesAt(lands))));
-  return date === lands ? date : (closest({ from: date, toGoAt, goesAt, round }) ?? near);
-}
-
-/** A lamp that goes over a ground, and the place that it is to come to. */
-interface Coming {
-  readonly from: ExactDate;
-  /** How many degrees it still has to go at a date, on or back. */
-  readonly toGoAt: (date: ExactDate) => number;
-  readonly goesAt: (date: ExactDate) => number;
-  /** What brings the lamp round. Each step is told in degrees of it. */
-  readonly round: Orbit | Turn;
-}
-
-/**
- * The date at which the lamp has come there, step by step. On a stretched orbit it hurries on one side and lingers on the
- * other. So no step is a long one, and none is taken that does not bring it closer. If one were, it could end some rounds
- * further on.
- */
-function closest({ from, toGoAt, goesAt, round }: Coming): ExactDate | undefined {
-  let [date, toGo] = [from, toGoAt(from)];
-  for (let step = 0; step < STEPS; step += 1) {
-    const goes = goesAt(date);
-    if (Math.abs(goes) < ALMOST_STILL) return undefined;
-    let by = Math.min(LONGEST_STEP, Math.max(-LONGEST_STEP, toGo / goes));
-    let [next, still] = [date, toGo];
-    do {
-      next = goneOn(round, date, by);
-      still = toGoAt(next);
-      by /= 2;
-    } while (Math.abs(still) >= Math.abs(toGo) && Math.abs(by) > NO_STEP);
-    if (Math.abs(still) >= Math.abs(toGo)) return date;
-    [date, toGo] = [next, still];
+  const day = Math.abs(Number(toNanoseconds(rounds.pace))) / daysASecond(body, lies, lamp, rounds);
+  const dateIn = (days: number) => addSpan(near, spanOf(BigInt(Math.round(days * day))));
+  const lampIn: Follow = (days) => {
+    return { days, toGo: asLongitude(wanted - lampAt(atRest(dateIn(days)))) };
+  };
+  const now = lampIn(0);
+  const last = { later: now, sooner: now };
+  for (let step = 1; step <= STEPS; step += 1) {
+    for (const side of ['later', 'sooner'] as const) {
+      const [before, after] = [last[side], lampIn((side === 'later' ? step : -step) / STEPS)];
+      last[side] = after;
+      const there = whenThere(lampIn, before, after);
+      const date = there && dateIn(there.days);
+      if (date && isInRelease(known, date)) return date;
+    }
   }
-  return date;
+  return near;
 }
 
+/** The lamp is followed over a ground in so many steps a day. */
 const STEPS = 16;
 
-/** No step is longer than so many degrees, and one that is shorter than the other number is none. */
-const [LONGEST_STEP, NO_STEP] = [60, 1e-9];
+/** Where a lamp stands over a ground so many days on: it has so many degrees to go to its hour, or is past it by as many. */
+interface LampIn {
+  readonly days: number;
+  readonly toGo: number;
+}
 
-/** The lamp goes over the ground by less than this while that turns by one degree, where the two go together. */
-const ALMOST_STILL = 1e-4;
+type Follow = (days: number) => LampIn;
+
+/** When a lamp is at its hour, if it goes through that between two times. They close in on it from both sides. */
+function whenThere(lampIn: Follow, before: LampIn, after: LampIn): LampIn | undefined {
+  // On the far side of the ground it goes over from half a round past its hour to half a round before it.
+  if (before.toGo * after.toGo > 0 || Math.abs(before.toGo - after.toGo) >= 180) return undefined;
+  let [stays, moves] = [before, after];
+  for (let step = 0; step < CLOSER && Math.abs(moves.toGo) > ALMOST_THERE; step += 1) {
+    const next = lampIn(moves.days - (moves.toGo * (moves.days - stays.days)) / (moves.toGo - stays.toGo));
+    // A side that stays once more counts for half as much. So both sides come closer in the end.
+    stays = next.toGo * moves.toGo < 0 ? moves : { ...stays, toGo: stays.toGo / 2 };
+    moves = next;
+  }
+  return Math.abs(moves.toGo) < 1 ? moves : undefined;
+}
+
+const CLOSER = 12;
+
+/** So many degrees off its hour, nobody sees that the lamp is not quite there. */
+const ALMOST_THERE = 1e-6;
+
+function isInRelease({ release: { start, present } }: Known, date: ExactDate): boolean {
+  return compareDates(date, start) >= 0 && compareDates(date, present) <= 0;
+}
 
 /** A date of the release: the same one, or one that lies a whole round nearer. */
 function inRelease({ release: { start, present } }: Known, date: ExactDate, round: Span): ExactDate {
