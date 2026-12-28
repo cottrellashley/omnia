@@ -1,7 +1,7 @@
 # D-0064: When a picture is drawn
 
 - Date: 28 December 2026
-- Status: accepted. How many pictures a fast screen gets is assumed until the owner confirms (question 30)
+- Status: accepted. [D-0092](0092-as-sharp-and-as-smooth-as-the-screen.md) gives a fast screen up to 120 pictures a second, and closes question 30
 - Decided by: the agent that measures the engine
 - Raised by: the first run of the rig on a real chip, whose screen refreshes 120 times a second. The limits speak of 60 pictures a second, and the loop of the engine drew at every refresh
 

@@ -2,7 +2,7 @@
 
 - Milestone: 1, part 1a
 - Needs: changes 7, 10 and 11
-- Needs the owner: no. It is the first to build on one assumed answer: how night is drawn ([open-questions.md](../open-questions.md), question 17)
+- Needs the owner: no. It is the first to build on two assumed answers: how night is drawn, and how far the ink goes on a globe that is seen from space ([open-questions.md](../open-questions.md), questions 17 and 33)
 - Gates it moves: 1, 7, 8, 9, 11 in plain form and 19, in what they ask of a picture, for the views that a globe fills
 
 ## Why
@@ -15,6 +15,9 @@ In `engine/stages/surface`, `engine/shared` and `engine/draw`.
 
 - Tiles of a globe at one level, with the coarser parents kept behind them. Parent and child tiles are read in one step, so no hole shows while a tile is late. The same step mixes the two, by one share that follows from the width alone (D-0080).
 - Where each tile lies, counted from the middle of the picture. Up to level 7 the shader works out the sphere. From level 8 on the plan gives a middle, two slopes and three bends for each tile (D-0080).
+- **Perspective** (D-0090). The plan gives one number for it, which is 0 until [change 14](0014-depth-and-flights.md). A corner of a tile that lies at `[right, up, toward]`, in widths, is drawn at `[right, up] / (1 - perspective * toward)`, and that divisor is its w. So a globe is seen as far as its horizon.
+- **The size of the screen** (D-0092). Where the view is in full perspective, colour and light are worked at the size of the screen, and the level of the tiles still counts for 720 pixels.
+- **One number of the look says how far the ink goes** on a globe that is seen from space, from an inked drawing to what a camera would see (question 33).
 - The eye in the frame of the ground: the two angles are the place under the middle of the picture. The ground holds still, and the light moves with the date. The globe has the size that its body has at the date, and shows both of its looks while the body goes from one phase to the next.
 - The picture that every stage fills: which thing is under each pixel, where on the thing, how far, which way it faces, what it is made of, and what light it gives. It must fit the 32 bytes a pixel that WebGPU guarantees.
 - Light from the lamps that the block names. Nothing assumes one Sun. The side that no lamp reaches is drawn by the stated convention for night: a dimmer, cooler light.
@@ -61,4 +64,4 @@ Changes 0010 and 0011 proved these on plans. Here each is proved on pictures of 
 
 ## Read first
 
-[design.md](../design.md): "Four stages draw everything", "One surface, from orbit to a street", "The look", and promises 1, 7, 8, 9, 11 and 19. Decision notes [D-0008](../decisions/0008-the-look.md), [D-0010](../decisions/0010-the-real-scope.md), [D-0041](../decisions/0041-the-middle-of-the-picture.md), [D-0047](../decisions/0047-a-drag-and-the-place-under-the-eye.md), [D-0048](../decisions/0048-how-a-ball-changes-with-time.md), [D-0049](../decisions/0049-what-lies-on-a-plate-goes-with-it.md), [D-0051](../decisions/0051-when-the-chip-breaks-down.md) and [D-0080](../decisions/0080-how-a-place-is-added-up.md).
+[design.md](../design.md): "Four stages draw everything", "One surface, from orbit to a street", "The look", and promises 1, 7, 8, 9, 11 and 19. Decision notes [D-0008](../decisions/0008-the-look.md), [D-0010](../decisions/0010-the-real-scope.md), [D-0041](../decisions/0041-the-middle-of-the-picture.md), [D-0047](../decisions/0047-a-drag-and-the-place-under-the-eye.md), [D-0048](../decisions/0048-how-a-ball-changes-with-time.md), [D-0049](../decisions/0049-what-lies-on-a-plate-goes-with-it.md), [D-0051](../decisions/0051-when-the-chip-breaks-down.md), [D-0080](../decisions/0080-how-a-place-is-added-up.md), [D-0090](../decisions/0090-space-is-seen-in-perspective.md) and [D-0092](../decisions/0092-as-sharp-and-as-smooth-as-the-screen.md).

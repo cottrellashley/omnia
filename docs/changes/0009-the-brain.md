@@ -2,7 +2,7 @@
 
 - Milestone: 1, part 1a
 - Needs: changes 3 and 8
-- Needs the owner: no. It is the first to build on eight assumed answers: a flat view of space, a place that follows its rock, a click that moves nothing, what is shown once the chosen thing is gone, a top of the ruler that stays where it is, north that comes to the top, what keeps its place while time runs, and how far a drag turns ([open-questions.md](../open-questions.md), questions 3, 4, 5, 11, 22, 26, 27 and 29)
+- Needs the owner: no. It is the first to build on four assumed answers: a place that follows its rock, what is shown once the chosen thing is gone, a top of the ruler that stays where it is, and north that comes to the top ([open-questions.md](../open-questions.md), questions 4, 11, 22 and 26). It draws space flat, and [change 14](0014-depth-and-flights.md) gives it depth
 - Gates it moves: 1, 2, 6, 8
 
 ## Why

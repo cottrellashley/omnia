@@ -77,3 +77,7 @@ Notes 0001 to 0013 were written on 28 December 2026. They apply the ten blocking
 | [0069](0069-how-pages-are-fetched-and-taken-in.md) | How pages are fetched, checked and unpacked, how much is taken in for a picture, and what happens when one does not come |
 | [0080](0080-how-a-place-is-added-up.md) | How a place is added up, how it reaches the chip, and how two levels of ground are mixed |
 | [0081](0081-what-stands-in-front-and-behind.md) | What stands in front of the chosen thing goes clear, and the stars behind a body are a backdrop |
+| [0090](0090-space-is-seen-in-perspective.md) | Space is seen in perspective, and the ground is seen flat |
+| [0091](0091-how-moving-feels.md) | How moving feels: the glide, a click, a flight, and the steps of time |
+| [0092](0092-as-sharp-and-as-smooth-as-the-screen.md) | In space, as sharp and as smooth as the screen |
+| [0093](0093-what-is-taken-from-openspace.md) | What is taken from OpenSpace, and how it is marked |

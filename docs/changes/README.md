@@ -1,6 +1,6 @@
 # The changes
 
-A change is one small piece of work that leaves the one command green. This folder holds a page for each of the first thirteen. Changes 1 to 7 are milestone 0, and changes 8 to 13 are part 1a of milestone 1. [../status.md](../status.md) says which is next.
+A change is one small piece of work that leaves the one command green. This folder holds a page for each of the first fourteen. Changes 1 to 7 are milestone 0, and changes 8 to 14 are part 1a of milestone 1. Change 14 was written after the owner's words on how moving is to feel (R37), and comes before change 13. [../status.md](../status.md) says which is next.
 
 | No. | Change | Milestone | Needs the owner |
 |---|---|---|---|
@@ -17,6 +17,7 @@ A change is one small piece of work that leaves the one command green. This fold
 | [0011](0011-actions-and-page.md) | The actions, the first notices and a plain page | 1a | No |
 | [0012](0012-surface-far.md) | The Surface stage at its far levels | 1a | No |
 | [0013](0013-system-and-first-crossings.md) | The System stage and the first crossings | 1a | Only for the exit of the part: to run both laptops |
+| [0014](0014-depth-and-flights.md) | Depth in space, the glide and flights | 1a | No |
 
 ## How a change is done
 

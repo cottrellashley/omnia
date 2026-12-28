@@ -2,6 +2,7 @@
 
 - Date: 28 December 2026
 - Status: accepted, for version 0 of the contract. It says how two sentences of [D-0002](0002-the-view.md) are kept: that a place rides its rock, and that a thing slid out of the picture is let go. It replaces the rule of [D-0044](0044-where-two-rules-of-a-view-meet.md) on the date of a ride, and adds to the drags of [D-0041](0041-the-middle-of-the-picture.md). One part is assumed until the owner confirms it: question 29 in [open-questions.md](../open-questions.md). [D-0023](0023-pages-and-grids-of-distances.md) says from which pages the plate under a place is read, and which of two plates counts there
+- Changed by: [D-0091](0091-how-moving-feels.md). A drag turns the picture by one whole turn for each width, and not by half of one. Question 29 is closed
 - Decided by: the agent that searches for faults
 - Raised by: a search for faults in the merged plan, before the brain and the actions were built. The design says that a place stays under the eye, that a clicked thing keeps its place, and that a drag turns the globe. The oracles did none of the three
 

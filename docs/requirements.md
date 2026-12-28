@@ -68,6 +68,16 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R27 | The closer to the human level, the more often things change, so nodes there can appear and then disappear. At the scale of Saturn or the Earth they appear and are then always there. The engine should deal with fast changes efficiently, and take advantage of what is known to stay, if that is worth optimising at all |
 | R28 | When time moves much too fast for a thing, it is acceptable to define a "time is moving too fast" look for it, so that the disc of the cloud becomes a blur until the pace drops |
 
+## How it is to feel
+
+| No. | Requirement |
+|---|---|
+| R37 | From the planets up to the observable universe, a visitor is to feel no difference from [Cosmoscope](https://www.cosmoscope.space). "We're ESSENTIALLY GOING FOR EXATLY THIS" as a user experience, and "they should feel NO difference at planets scales or hight then this". That is to zoom from the observable universe down to a planet of the Solar System, "and then change how fast time flows". "it's smooth, fast, it's high fidelity, it's zoom in and zoom out". Given on 28 December 2026 |
+| R38 | Omnia has fewer things to go to, and goes much further into them: "in ours, only a FEW objects can be zoomed in on... The difference is we can go MUCH smaller and in more detail WITHIN the planets". Given on 28 December 2026 |
+| R39 | Code and behaviour may come from open source tools: "find other open source tools which you CAN take the code and behaviour TOO AND ALSO ON TOP OF CosmosScope". Of the three that were offered with an open licence, "the ONLY ONLY ONE which is remotetly good is OpenSpacwe". Given on 28 December 2026 |
+| R40 | Omnia has a look of its own, and does not copy reality: "We need to have our OWN ink/animated look so that we can get away with lower quality whilst still keeping that visually stunning benefits. When we make something look exactly LIKe reality we loose peple as it TRIES and can never get there". Given on 27 December 2026. The engine itself forces no "level of visual fidelity or style and look or assets" on anybody. Given on 28 December 2026 |
+| R41 | Each thing in the tree has a scale and a flow of time of its own: "within each node we STILL have time flow and scale of their own so at the START of the universe time flows VERY slow since inflation happens in a fraction of a second, then it sppeds up". Given on 28 December 2026 |
+
 ## How the work is to be done
 
 | No. | Requirement |
@@ -98,6 +108,10 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R27 | Design: "Lives long and short". Promise 15 |
 | R28 | Design: "When time runs too fast to show". Promises 12 and 18 |
 | R29, R33 | This repository, and [status.md](status.md) |
+| R37, R38 | Design: "How a person moves", "Depth in space", "The look". [D-0090](decisions/0090-space-is-seen-in-perspective.md), [D-0091](decisions/0091-how-moving-feels.md) and [D-0092](decisions/0092-as-sharp-and-as-smooth-as-the-screen.md) |
+| R39 | [D-0093](decisions/0093-what-is-taken-from-openspace.md) |
+| R40 | Design: "The look". Whether it holds for a globe seen from space is question 33 in [open-questions.md](open-questions.md) |
+| R41 | Design: "How a person moves", and [contract-gaps.md](contract-gaps.md), because no recipe can say it yet |
 | R34, R35, R36 | [AGENTS.md](../AGENTS.md): "How to do a change". [D-0052](decisions/0052-the-build-goes-on.md) says how the build goes on while it waits for a laptop or an answer |
 | R30 | [sources.md](sources.md), [review/](review/README.md) and [decisions/](decisions/README.md) |
 | R32 | [open-questions.md](open-questions.md) |

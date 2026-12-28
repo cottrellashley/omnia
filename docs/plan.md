@@ -310,7 +310,7 @@ WebGPU is on by default in Chrome and Edge on Windows and macOS, in Safari from 
 
 One risk is not technical. A plan like this tempts its builders to make the engine richer before the thread holds. Milestone 1 is plain on purpose.
 
-## The first thirteen changes
+## The first fourteen changes
 
 Each is one small change, and each leaves the one command green. [changes/](changes/README.md) has one page for each, with what to build, its tests and when it is done.
 
@@ -327,8 +327,9 @@ Each is one small change, and each leaves the one command green. [changes/](chan
 11. The actions, the first notices, and a plain page.
 12. The Surface stage at its far levels, with a first look: a globe at two dates.
 13. The System stage and the first crossings, in scale and in time. The exit of part 1a.
+14. Depth in space, the glide and flights. It comes after change 9 and before change 13.
 
-Changes 1 to 7 are milestone 0. After the thirteenth change, a person can choose the Earth from the Solar System, zoom in, and move the date, in both tiny worlds.
+Changes 1 to 7 are milestone 0. After all fourteen, a person can choose the Earth from the Solar System, zoom in, and move the date, in both tiny worlds.
 
 ## Sources
 

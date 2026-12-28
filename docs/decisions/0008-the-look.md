@@ -1,6 +1,7 @@
 # D-0008: Strokes live on things, drawings change at bands, ink is drawn at the screen's size
 
 - Date: 28 December 2026
+- Changed by: [D-0092](0092-as-sharp-and-as-smooth-as-the-screen.md), which draws space at the size of the screen
 - Status: proposed. The moving town of milestone 0 confirms it or changes it, before any limit is set
 - Decided by: the designer
 - Raised by: review, blocking fix 2 (all three reviewers)

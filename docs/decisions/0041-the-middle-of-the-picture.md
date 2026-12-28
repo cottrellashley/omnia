@@ -2,6 +2,7 @@
 
 - Date: 28 December 2026
 - Status: accepted, for version 0 of the contract. It adds to [D-0002](0002-the-view.md), gives the widths that the sixth rule of [D-0017](0017-places-up-and-tiles.md) left open, and adds a case to the third rule of [D-0040](0040-what-is-in-front-and-what-stands-in.md). [D-0044](0044-where-two-rules-of-a-view-meet.md) adds what holds where two of these rules meet, and [D-0047](0047-a-drag-and-the-place-under-the-eye.md) how far a drag goes and when a thing is let go. One part is assumed until the owner confirms it: question 27 in [open-questions.md](../open-questions.md)
+- Changed by: [D-0091](0091-how-moving-feels.md). A click on the picture only picks, and the first step in chooses. What this note says of a click holds from there on. Question 27 is closed
 - Decided by: the agent that searches for faults
 - Raised by: a search for faults in the merged plan, before the brain was built. "A click moves nothing" and "the middle follows from what is chosen and the width" cannot both hold with the fields that a view had
 

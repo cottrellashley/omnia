@@ -81,6 +81,16 @@ Read in full on 28 December 2026, after the owner asked about them. [review/open
 | [Axelsson and others, Dynamic Scene Graph, EuroVis 2017](https://immvis.appvis.se/content/publications/2017_axelsson_costa_dynamicscenegraph.pdf) | Places are added up along the shortest way between two things, and never from the root ([D-0080](decisions/0080-how-a-place-is-added-up.md)). What a camera at a place does by itself, and a parallel view has to say ([D-0081](decisions/0081-what-stands-in-front-and-behind.md)) |
 | [Bladin and others, Globe Browsing, IEEE VIS 2017](https://immvis.appvis.se/content/publications/2017_bladin_axelsson_globebrowsing.pdf) | One level at which tiles go over from the sphere to places counted from the eye, and the mixing of levels ([D-0080](decisions/0080-how-a-place-is-added-up.md)) |
 
+## The feel, and the code of OpenSpace
+
+Read and tried on 28 December 2026, after the owner's words that open R37 to R39.
+
+| Source | Used for |
+|---|---|
+| [Cosmoscope](https://www.cosmoscope.space), tried on the owner's Mac | How moving feels: the wheel, the glide, a drag, a click, a flight, the steps of time and the sharpness ([D-0091](decisions/0091-how-moving-feels.md), [D-0092](decisions/0092-as-sharp-and-as-smooth-as-the-screen.md)). Its numbers were read off the page. Its code is not open, and none of it was taken |
+| [OpenSpace](https://github.com/OpenSpace/OpenSpace), the source code at commit `30d87e4`, MIT licence | The camera, the flights, the glide and the steps of time ([D-0093](decisions/0093-what-is-taken-from-openspace.md)) |
+| [Universe Simulator](https://universesimulator.org), tried on the owner's Mac | A second view on the wheel and the glide. No licence and no source code was found, and none of it was taken |
+
 ## Precedents named by the second design
 
 The second design names these for precision and for smooth travel across scales. Neither the designer nor the reviewers read them for this plan.
