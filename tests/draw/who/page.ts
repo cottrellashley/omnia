@@ -14,7 +14,7 @@ import {
   SHELVES,
 } from '../../../engine/stages/ground/faces.ts';
 import { makeStanding } from '../../../engine/stages/ground/standing.ts';
-import { type BlocksDrawn, buildWho, ROWS_A_SHELF } from '../../../engine/stages/ground/who.ts';
+import { type BlocksDrawn, buildWho } from '../../../engine/stages/ground/who.ts';
 import { A_BLOCK } from '../../../kit/templates/crowd/chip.ts';
 import code from './tell.wgsl?raw';
 
@@ -137,7 +137,7 @@ globalThis.who = {
           right: spot(row + 1),
           chance: whole(row + 1, 3),
           ahead: spot(row + 2),
-          block: 2 * (whole(row + 2, 3) % 2 ** 22) - SHELF * ROWS_A_SHELF - FIRST_ROW,
+          block: 2 * (whole(row + 2, 3) % 2 ** 22) - SHELF * PIECES_A_SHELF * ROWS_A_PIECE - FIRST_ROW,
           ball: Math.floor(whole(row + 2, 3) / 2 ** 22),
           up: spot(row + 3),
           speed: small(row + 3, 3),

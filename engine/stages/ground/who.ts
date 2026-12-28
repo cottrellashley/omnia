@@ -7,7 +7,7 @@ import type { Chip } from '../../gpu/chip.ts';
 import type { WorkPass } from '../../gpu/passes.ts';
 import { makeBufferPool } from '../../gpu/pools.ts';
 import { buildShader } from '../../gpu/shaders.ts';
-import { type CrowdLists, type Drawn, ROWS_A_PIECE } from './crowds.ts';
+import type { CrowdLists, Drawn } from './crowds.ts';
 import { PIECES_A_SHELF, SHELVES } from './faces.ts';
 import code from './who.wgsl?raw';
 
@@ -57,8 +57,6 @@ const MOST_SORTS = 16;
 const GROUP = 64;
 /** What the shader keeps of one who is there, and what it is told of each sort that it draws and of each shelf, in bytes. */
 const [BYTES_A_GOER, BYTES_A_DRAW, BYTES_OF_SHELF] = [64, 16, 16];
-/** So many rows a shelf has room for. */
-export const ROWS_A_SHELF = PIECES_A_SHELF * ROWS_A_PIECE;
 
 /** The sheet of foam behind a boat bends in so many `pieces`. */
 export async function buildWho(
@@ -70,6 +68,8 @@ export async function buildWho(
   if (SORTS.length > MOST_SORTS)
     throw new Error(`The ground can show ${MOST_SORTS} sorts of crowds at most.`);
   const { device } = chip;
+  /** So many rows a shelf has room for. */
+  const rowsAShelf = PIECES_A_SHELF * constants.ROWS_A_PIECE;
   const { STORAGE, UNIFORM, INDIRECT } = GPUBufferUsage;
   const pool = (name: string, bytes: number, usage: GPUBufferUsageFlags) => {
     return makeBufferPool(chip, name, { slots: 1, bytes, usage });
@@ -167,7 +167,7 @@ export async function buildWho(
         for (let at = 0; at < many; at += 1) firstRows[count + at] = first + 2 * at;
         count += many;
       }
-      shelves.write(shelf, Uint32Array.of(begins, count - begins, shelf * ROWS_A_SHELF, 0));
+      shelves.write(shelf, Uint32Array.of(begins, count - begins, shelf * rowsAShelf, 0));
       return { shelf, many: count - begins };
     });
   }
