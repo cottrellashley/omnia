@@ -1,5 +1,5 @@
 import type { Quality, View } from '../../contract/view.ts';
-import type { Notice, Settled } from '../act/notices.ts';
+import type { AboutLine, Notice, Settled } from '../act/notices.ts';
 import type { Asked, Opening, ToEngine } from '../act/threads.ts';
 import { everyPicture, type PictureTime } from './loop.ts';
 import type { Held, Parts } from './parts.ts';
@@ -36,6 +36,8 @@ function runVisit(port: MessagePort, { first, size: opened, picture }: Opening, 
   /** For how many pictures' time the view has stood. */
   let stood = Number.POSITIVE_INFINITY;
   let isOpened = false;
+  /** What was told of the line last. */
+  let line: AboutLine['line'] | undefined;
 
   port.onmessage = ({ data }: MessageEvent<ToEngine>) => {
     if ('action' in data) asked = [...asked, data];
@@ -62,6 +64,8 @@ function runVisit(port: MessagePort, { first, size: opened, picture }: Opening, 
   function turn(time: PictureTime): undefined {
     const hasNews = parts.takeIn();
     const { release, moves } = parts;
+    if (parts.line && parts.line.line !== line) tell(parts.line);
+    line = parts.line?.line ?? line;
     if (!release) {
       visit = { ...visit, picture: visit.picture + time.passed, waits: [...visit.waits, ...asked] };
       asked = [];

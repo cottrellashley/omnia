@@ -12,7 +12,7 @@ import { choose, zoomTo } from '../brain/moves.ts';
 import { planOf } from '../brain/plan.ts';
 import { pagesOfPlates, plateUnder } from '../brain/plate.ts';
 import { goTo, runTo, withPlate } from '../brain/time.ts';
-import { lastOf, subjectAt, wayTo } from '../brain/tree.ts';
+import { lastOf, subjectAt } from '../brain/tree.ts';
 import type { CookedPage } from '../load/fetcher/cooked.ts';
 import { type Fetchers, keyOf, type Told, type Wanted } from '../load/fetching.ts';
 import { Loader } from '../load/loader.ts';
@@ -146,6 +146,9 @@ export function wire({
     get release() {
       return held.known?.release;
     },
+    get line() {
+      return loader.line;
+    },
     moves,
     takeIn() {
       [before, wishes] = [wishes, new Map()];
@@ -164,10 +167,12 @@ export function wire({
     wayTo(id) {
       const known = held.known;
       if (!known) return undefined;
-      if (known.thing(id) === 'none') return [];
-      const way = wayTo(known, id);
-      if (!way) wishForThing(id);
-      return way;
+      const entry = known.thing(id);
+      if (entry === 'none') return [];
+      // The page of its parent would do to choose it, but no date could be found from there. So a view never stands on a
+      // thing before its own page is here, and nothing that is done after a choice has to wait for one.
+      if (!entry) wishForThing(id);
+      return entry?.way;
     },
     drawnAt: (size) => on?.drawnAt(size) ?? size,
     show(view, window) {
