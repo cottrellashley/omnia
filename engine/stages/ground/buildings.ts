@@ -1,6 +1,7 @@
 import { FACES_A_PAGE } from '../../../contract/lives.ts';
 import {
   DEPTH_FORMAT,
+  EDGES,
   EYE,
   FACES_OF_BUILDINGS,
   FILLED,
@@ -48,7 +49,7 @@ export async function buildGround(
   const pageOfSlot = makeBufferPool(chip, 'page of each slot', { slots: 1, bytes: 4 * slots, usage });
   const file = 'engine/stages/ground/buildings.wgsl';
   const [module, casting] = await Promise.all([
-    buildShader(chip, file, buildingsCode, EYE, FILLED, LIVES, FACES_OF_BUILDINGS),
+    buildShader(chip, file, buildingsCode, EYE, FILLED, EDGES, LIVES, FACES_OF_BUILDINGS),
     buildShader(chip, 'engine/stages/ground/casts.wgsl', castsCode, SHADE, LIVES, FACES_OF_BUILDINGS),
   ]);
   const constants = { FACES_A_SLOT: FACES_A_PAGE };

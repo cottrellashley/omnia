@@ -6,7 +6,7 @@ struct Surface {
   // of that thing, together with ON_GROUND.
   thing: u32,
   // Where on the thing it lies, as two shares from 0 to 1. Of what stands on the ground, the first says how much of the
-  // sky it sees.
+  // sky it sees, and the second where the nearest edge of its face runs, as `told_edge` tells it.
   spot: vec2f,
   // Which way it faces: to the right, up, and toward the eye. Its length is 1.
   faces: vec3f,

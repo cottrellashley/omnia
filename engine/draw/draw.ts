@@ -7,6 +7,7 @@ import { TABLE_BYTES, type TablesHeld } from '../plan/lives.ts';
 import type { Plan } from '../plan/plan.ts';
 import { buildFinish, NATURAL, type Style } from '../shared/finish.ts';
 import { bakeHills } from '../shared/hills.ts';
+import { buildInk } from '../shared/ink.ts';
 import { buildLight } from '../shared/light.ts';
 import { makeSharedPicture, type Size } from '../shared/picture.ts';
 import { buildShade, type Casts } from '../shared/shade.ts';
@@ -70,14 +71,15 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   // Whatever throws shadows joins this list once it is built.
   const casts: Casts[] = [];
   const shade = buildShade(chip, casts, drawn);
-  const [surface, ground, light, finish] = await Promise.all([
+  const [surface, ground, light, ink, finish] = await Promise.all([
     bakeHills(chip).then((bricks) => buildSurface(chip, sights.at(0), pools, bricks)),
     buildGround(chip, sights.at(0), pools, slots.stays, shade.numbers),
     buildLight(chip, sights.at(0), shade, () => drawn),
+    buildInk(chip, sights.at(0)),
     buildFinish(chip, format),
   ]);
   casts.push(ground);
-  const later = [light, finish];
+  const later = [light, ink, finish];
   for (const pass of later) pass.over(picture);
   const drawPicture = fixPasses(
     chip,
@@ -93,6 +95,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
         },
       },
       light.pass,
+      ink.pass,
       finish.pass,
     ],
     tell,
@@ -120,6 +123,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       ground.take(plan, held);
       if (shade.take(plan, sight)) light.over(picture);
       light.take(plan, (2 * sight.reach[1]) / down);
+      ink.take(plan, sight);
       finish.take(style, drawn, [screen.width, screen.height], sight.drawn);
       drawPicture(screen);
     },

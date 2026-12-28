@@ -57,7 +57,8 @@ fn line_at_an_edge(behind: f32, pixel: f32) -> f32 {
   return 0.9 * smoothstep(0.55 + 1.2 * pixel, 1.6 + 2.4 * pixel, behind);
 }
 
-// How strong the line is where one side of a thing meets another, from the ways in which the two sides face.
-fn line_at_a_fold(faces: vec3f, other: vec3f) -> f32 {
-  return 0.65 * smoothstep(0.22, 0.5, 1 - dot(faces, other));
+// How strong the line is where one side of a thing meets another, from the ways in which the two sides face. From far off
+// a house is a few pixels large, and only its outline is left.
+fn line_at_a_fold(faces: vec3f, other: vec3f, pixel: f32) -> f32 {
+  return 0.65 * smoothstep(0.22, 0.5, 1 - dot(faces, other)) * (1 - smoothstep(1.5, 5, pixel));
 }

@@ -1,5 +1,6 @@
 import cubeCode from './cube.wgsl?raw';
 import drawnCode from './drawn.wgsl?raw';
+import edgesCode from './edges.wgsl?raw';
 import eyeCode from './eye.wgsl?raw';
 import facesCode from './faces.wgsl?raw';
 import filledCode from './filled.wgsl?raw';
@@ -18,6 +19,9 @@ export const FILLED = { file: 'kit/shaders/filled.wgsl', code: filledCode };
 
 /** Ink and colour: the washes that everything on the ground is laid in, close to it. */
 export const DRAWN = { file: 'kit/shaders/drawn.wgsl', code: drawnCode };
+
+/** Where the edges of flat faces run in the picture, for the ink and for smooth edges. */
+export const EDGES = { file: 'kit/shaders/edges.wgsl', code: edgesCode };
 
 /** Shadows near the ground: the ground as its brightest lamp sees it. */
 export const SHADE = { file: 'kit/shaders/shade.wgsl', code: shadeCode };
