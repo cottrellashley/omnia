@@ -110,13 +110,14 @@ describe('the change to ink and colour', () => {
   const [ball, far] = ['block:planted/ball', 'block:planted/far'] as unknown as readonly [Id, Id];
 
   /** How far it has gone in a picture so many radii of the ball wide. */
-  function drawnAt(width: number, centre: Id = ball, metres = 1000): number {
+  function drawnAt(width: number, centre: Id = ball, metres = 1000, natural?: number): number {
     const things = [
       { thing: far, radius: 400, ball: { look: 'star' } },
       { thing: ball, radius: 1 / width, ball: { look: 'sea' } },
     ];
     const seen = { window: { across: 1280, down: 720 }, width: metres };
-    const plan = { ...seen, centre: { thing: centre, stage: 'surface' }, things };
+    const samples = natural === undefined ? undefined : { natural };
+    const plan = { ...seen, centre: { thing: centre, stage: 'surface' }, things, samples };
     return sightOf(plan as unknown as Plan, [1280, 720]).drawn;
   }
 
@@ -131,13 +132,26 @@ describe('the change to ink and colour', () => {
     for (const [step, gone] of steps.slice(1).entries()) expect(gone).toBeGreaterThan(steps[step] as number);
   });
 
-  test('goes back before a wall, between 45 and 10 cm, so a material is seen as a camera sees it', () => {
+  test('goes back before a wall, between 2.4 m and 10 cm, so a material is seen as a camera sees it', () => {
     const near = (metres: number) => drawnAt(1e-6, ball, metres);
-    expect([1, 0.46, 0.45].map(near)).toEqual([1, 1, 1]);
-    expect(near(Math.sqrt(0.45 * 0.1))).toBeCloseTo(0.5, 9);
+    expect([10, 2.41, 2.4].map(near)).toEqual([1, 1, 1]);
+    expect(near(Math.sqrt(2.4 * 0.1))).toBeCloseTo(0.5, 9);
     expect([0.1, 0.03, 1e-9].map(near)).toEqual([0, 0, 0]);
     // It never brings ink to a picture that had none before.
     expect(drawnAt(3, ball, 0.3)).toBe(0);
+  });
+
+  test('goes back slowly enough for a wall that a theme shows at night, whatever the sample in it is like', () => {
+    // A sample whose own way back is as quick as that of a brick used to be, but begins further out.
+    const ownOf = (metres: number) => Math.min(1, Math.max(0, Math.log(1.4 / metres) / Math.log(1.4 / 0.3)));
+    for (const natural of [() => undefined, () => 0, ownOf]) {
+      const way = Array.from({ length: 300 }, (_, step) => 5 * 2 ** (-step / 30));
+      const drawn = way.map((metres) => drawnAt(1e-6, ball, metres, natural(metres)));
+      const steps = drawn.slice(1).map((gone, at) => (drawn[at] as number) - gone);
+      expect(Math.min(...steps)).toBeGreaterThanOrEqual(0);
+      // No doubling of the width takes more than a third of it, or half where a larger sample hurries it.
+      expect(30 * Math.max(...steps)).toBeLessThan(natural === ownOf ? 0.5 : 1 / 3);
+    }
   });
 
   test('goes by the ball in the middle alone, and not by a large one behind it', () => {

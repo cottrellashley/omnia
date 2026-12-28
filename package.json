@@ -22,7 +22,8 @@
     "build": "node tools/build/build.ts",
     "merge": "node tools/merge/merge.ts",
     "numbers": "node tools/numbers/numbers.ts",
-    "ride": "node tools/ride/ride.ts"
+    "ride": "node tools/ride/ride.ts",
+    "film": "node tools/film/film.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

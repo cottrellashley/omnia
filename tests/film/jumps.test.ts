@@ -1,0 +1,53 @@
+import { describe, expect, test } from 'vitest';
+import type { Drawn } from '../../tools/film/in-page.ts';
+import { unevenIn } from '../../tools/film/jumps.ts';
+import { lengthInWords, zoomOf } from '../../tools/film/way.ts';
+
+/** A film of which only the steps matter. The first picture has none. */
+function filmWith(...steps: readonly number[]): Drawn[] {
+  return [undefined, ...steps].map((step, at) => {
+    return { label: `picture ${at}`, width: 1, light: 100, step, isSettled: true, took: 0, picture: '' };
+  });
+}
+
+describe('the steps that stand out', () => {
+  test('a way on which each picture changes by a little more than the last one is even', () => {
+    expect(unevenIn(filmWith(1, 2, 3.5, 6, 10, 6, 3.5, 2, 1))).toEqual([]);
+  });
+
+  test('a change that comes at once is named, with the pictures on both sides of it', () => {
+    const [first, ...more] = unevenIn(filmWith(0.8, 0.8, 11.4, 1.5, 1.4));
+    expect(more).toEqual([]);
+    expect(first).toEqual({ at: 3, from: 'picture 2', to: 'picture 3', step: 11.4, beside: 1.5 });
+  });
+
+  test('the worst comes first, and what no eye sees is left out', () => {
+    const film = filmWith(0.1, 1.2, 0.1, 5, 0.3, 0.2, 9, 0.4);
+    expect(unevenIn(film).map(({ step }) => step)).toEqual([9, 5]);
+  });
+
+  test('the first and the last step have one neighbour each', () => {
+    expect(unevenIn(filmWith(7, 1, 1, 1)).map(({ at }) => at)).toEqual([1]);
+    expect(unevenIn(filmWith(1, 1, 1, 7)).map(({ at }) => at)).toEqual([4]);
+  });
+});
+
+describe('the pictures of a zoom', () => {
+  test('they go evenly by halves from one width to the other, and both ends are among them', () => {
+    const widths = zoomOf(800, 100, 2).map(({ words }) => Number(words.width));
+    expect(widths).toHaveLength(7);
+    expect([widths.at(0), widths.at(-1)]).toEqual([800, 100]);
+    for (const [at, width] of widths.entries()) {
+      if (at > 0) expect((widths[at - 1] ?? 0) / width).toBeCloseTo(Math.SQRT2, 9);
+    }
+  });
+
+  test('a way out is as long as the way in', () => {
+    expect(zoomOf(1, 1e3, 5)).toHaveLength(zoomOf(1e3, 1, 5).length);
+  });
+
+  test('a width is told in three digits, in the unit that it fills', () => {
+    const told = [1.2e27, 2.2e7, 1500, 999.9, 0.124, 3e-9].map(lengthInWords);
+    expect(told).toEqual(['127 billion ly', '22,000 km', '1.5 km', '1 km', '12.4 cm', '3 nm']);
+  });
+});

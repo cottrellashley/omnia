@@ -1,9 +1,8 @@
 import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { type Browser, chromium } from 'playwright-core';
-import { FLAGS } from '../browser/browser.ts';
-import { pinnedChrome } from '../browser/chrome.ts';
+import type { Browser } from 'playwright-core';
+import { openOwnChrome } from '../browser/own.ts';
 import { buildSite, commitOf, serveSite } from '../build/site.ts';
 import { WORLDS } from '../build/worlds.ts';
 import { rideAlong } from './rider.ts';
@@ -51,7 +50,7 @@ const served = asked.at ? undefined : await serveHere();
 const site = asked.at ?? served?.address ?? '';
 let browser: Browser | undefined;
 try {
-  browser = await openChrome();
+  browser = await openOwnChrome(asked.software);
   const address = new URL(
     `/omnia/${world ? `?world=${world}` : ''}${asked.link ? `#${asked.link}` : ''}`,
     site,
@@ -110,19 +109,4 @@ async function serveHere() {
     writeFileSync(page, told.replace(/(name="worlds" content=")/, `$1${world} `));
   }
   return serveSite(repository, into);
-}
-
-/** The Chrome of this machine in a window of its own, with a clean profile, or the pinned one on its software chip. */
-async function openChrome(): Promise<Browser> {
-  if (asked.software) {
-    return chromium.launch({ executablePath: await pinnedChrome(), args: [...FLAGS] });
-  }
-  // The window may lie behind others while it is measured, and Chrome would then give it fewer pictures.
-  const flags = [
-    '--start-maximized',
-    '--disable-backgrounding-occluded-windows',
-    '--disable-renderer-backgrounding',
-    '--disable-background-timer-throttling',
-  ];
-  return chromium.launch({ channel: 'chrome', headless: false, args: flags });
 }
