@@ -1,3 +1,4 @@
+import type { PageName } from '../contract/pages.ts';
 import { calendarOf } from '../contract/time/calendar.ts';
 import type { World } from '../contract/world.ts';
 import limits from '../limits/limits.json' with { type: 'json' };
@@ -12,13 +13,15 @@ import type { Stands } from './lives/standing.ts';
 import { standsOn } from './lives/stands.ts';
 import { firstTiles, platesUntold } from './lives/walk.ts';
 import { mapsToCut } from './map/sheets.ts';
+import { childrenOn, looksOutOfOrder } from './outside/children.ts';
 import type { Shelf } from './shelf.ts';
 import { bytesInWords, datesInWords, widthsInWords } from './words.ts';
 
 /**
  * Proves a cooked release from its directory, and answers with all that is wrong with it, in words. With no answer, it
  * is proved that there is something true to show on every date and at every width, that every way down into matter is
- * told in full, that every page is found with few enough requests, and that no tile is too heavy for the line.
+ * told in full, that every page is found with few enough requests, that a globe seen from afar has a look on every date,
+ * and that no tile is too heavy for the line.
  */
 export async function faultsIn(world: World, shelf: Shelf, stands: Stands = standsOn): Promise<string[]> {
   const block = blockOf(world);
@@ -54,11 +57,19 @@ async function outOfReach(
   shelf: Shelf,
   stands: Stands,
 ): Promise<string[]> {
-  const requests = await requestsTo(directory, block, (of, lives) => {
+  const unordered: string[] = [];
+  const maps = mapsToCut(block);
+  const inside = async (page: PageName) => {
+    const children = await childrenOn(shelf, page);
+    unordered.push(...looksOutOfOrder(children, maps));
+    return children;
+  };
+  const requests = await requestsTo(directory, block, inside, (of, lives) => {
     return firstTiles(block, stands, of, lives);
   });
   const late = [...requests].filter(([, after]) => after > MOST_REQUESTS);
   return [
+    ...unordered,
     ...(await platesUntold(block, directory, stands)),
     ...shelf
       .names()

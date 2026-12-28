@@ -12,11 +12,12 @@ import {
   STEPS_A_PIXEL,
 } from '../../contract/grids.ts';
 import type { LayerOutlines } from '../../contract/outlines.ts';
-import type { Child } from '../../contract/outside.ts';
+import type { Child, LookEntry } from '../../contract/outside.ts';
 import { contentIn, directoryIn, layOut, listOf, unpacked } from '../../contract/page-file.ts';
 import {
   type DirectoryHeader,
   hashOf,
+  type LooksHeader,
   type OutlinesHeader,
   type OutsidesHeader,
   type PageAddress,
@@ -34,6 +35,24 @@ const TILE: TileHeader = {
   tile: { face: 0, level: 0, x: 0, y: 0 },
 };
 const OUTSIDES: OutsidesHeader = { contract: 0, holds: 'outsides', of: 'block:up/all', entries: 1, grids: 2 };
+const LOOKS: LooksHeader = {
+  contract: 0,
+  holds: 'looks',
+  of: 'block:up/ball',
+  part: 'map',
+  entries: 1,
+  grids: 2,
+};
+const LOOK: LookEntry = {
+  map: 'map',
+  layer: 'land',
+  face: 5,
+  cuts: [
+    { from: { day: 0, nanoseconds: 0 }, grid: 1, blends: true },
+    { from: { day: 4, nanoseconds: 0 }, grid: 0 },
+  ],
+  end: { day: 9, nanoseconds: 0 },
+};
 const OUTLINES: OutlinesHeader = {
   contract: 0,
   holds: 'outlines',
@@ -122,6 +141,14 @@ test('a page of content comes back from its file as it was laid out', async () =
   );
   expect(await contentIn(await hashOf(outsides), await sent(outsides))).toEqual({
     value: { header: OUTSIDES, children: [CHILD], grids: looks },
+  });
+  const onEarlierDates = layOut(
+    LOOKS,
+    [LOOK],
+    looks.map((look) => written(look, LOOK_PIXELS)),
+  );
+  expect(await contentIn(await hashOf(onEarlierDates), await sent(onEarlierDates))).toEqual({
+    value: { header: LOOKS, looks: [LOOK], grids: looks },
   });
   const outlines = layOut(OUTLINES, [LAND]);
   expect(await contentIn(await hashOf(outlines), await sent(outlines))).toEqual({

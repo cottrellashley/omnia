@@ -1,10 +1,12 @@
 import { isThere } from '../../contract/time/life.ts';
 import type { View } from '../../contract/view.ts';
+import type { Known } from '../plan/known.ts';
 import { type Afar, type Ball, type OrbitSeen, SIGN, type Spot, type ThingSeen } from '../plan/plan.ts';
 import { type BallAt, lightOf } from './balls.ts';
 import { groundAxes, onCircle, sizeAt } from './fixed.ts';
 import type { BallSeen, GlobeRead, GlobesRead } from './globe.ts';
-import { layersShown, looksOn, seenAxes } from './layers.ts';
+import { layersShown, seenAxes } from './layers.ts';
+import { type BallLooked, looksOn } from './looks.ts';
 import { goneInto, type Here } from './round.ts';
 import { fromMiddle, type Halves, inShares, isInPicture } from './shares.ts';
 import type { Stand } from './stand.ts';
@@ -56,8 +58,23 @@ function lowestOfGround(things: readonly Here[], width: number, [aside, up]: Hal
   return Math.max(Number.NEGATIVE_INFINITY, ...depths);
 }
 
+/** The balls in a picture that are large enough for a coarse look, as far as their parents hold them. */
+export function ballsWithLooks(
+  things: readonly Here[],
+  { width }: View,
+  halves: Halves,
+): readonly BallLooked[] {
+  return things.flatMap((here) => {
+    const { ball, held, out, shown } = here;
+    if (!held || !ball || drawnAs(here, width) !== 'ball' || out * shown === 0) return [];
+    if (!isInPicture(inShares(here.at, width), ball.radius / width, halves)) return [];
+    return [{ ...held, hasTiles: goneInto(here, width) === 1 }];
+  });
+}
+
 /** The things in the picture. */
 export function thingsSeen(
+  known: Known,
   things: readonly Here[],
   stand: Stand,
   view: View,
@@ -86,7 +103,7 @@ export function thingsSeen(
         strength,
         sign,
         rank: outside.rank,
-        ...(isBall && { ball: ballSeen(here, ball, stand, view, tiled) }),
+        ...(isBall && { ball: ballSeen(known, here, ball, stand, view, tiled) }),
         ...(ball && !isBall && { afar: fromAfar(ball) }),
         marks: view.marks.flatMap(({ thing, style }) => (thing === outside.id ? [style] : [])),
       },
@@ -115,19 +132,27 @@ function signOf({ outside, along }: Here, drawn: ThingSeen['drawn'], radius: num
  * A body as its parent holds it. The coarse looks of its ground are left out where tiles cover the whole of it, and the
  * crossing from the ball to the globe is over.
  */
-function ballSeen(here: Here, ball: BallAt, stand: Stand, view: View, tiled: GlobeRead | undefined): Ball {
+function ballSeen(
+  known: Known,
+  here: Here,
+  ball: BallAt,
+  stand: Stand,
+  view: View,
+  tiled: GlobeRead | undefined,
+): Ball {
   const { outside, held } = here;
   const { material, state } = ball.phase;
   const axes = tiled?.globe.axes ?? seenAxes(groundAxesSeen(here, stand, view));
   const isCovered = tiled?.isWhole === true && tiled.globe.gone === 1;
   const layers = held && isCovered ? [] : layersShown({ outside, axes }, view);
+  const looks = layers.length === 0 ? [] : held && looksOn(known, held, layers, view);
   return {
     ...fromAfar(ball),
     material,
     ...(state !== undefined && { state }),
     axes,
-    areLooksHeld: held !== undefined || layers.length === 0,
-    layers: held ? looksOn(held.child, held.page, layers, view.date) : [],
+    areLooksHeld: looks !== undefined,
+    layers: looks ?? [],
   };
 }
 

@@ -1,7 +1,7 @@
 import type { Entries } from '../../contract/directory.ts';
 import type { LivesOutside } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
-import type { Outside } from '../../contract/outside.ts';
+import type { Child, Outside } from '../../contract/outside.ts';
 import { nameAt, type PageName } from '../../contract/pages.ts';
 import type { Block } from '../block.ts';
 import { livesPagesOf, type TileInPiece } from '../lives/walk.ts';
@@ -20,15 +20,20 @@ import { addressOf, type MapToRead, tilePagesOf } from './tiles.ts';
  *
  * What stands on the ground is asked for by its place. `standing` gives the tiles of the coarsest level that a view can
  * ask for and find something in.
+ *
+ * One page of content names others: that with all that lies in a thing names the coarse looks on earlier dates. `inside`
+ * opens it.
  */
 export async function requestsTo(
   directory: Directory,
   { things, materials }: Pick<Block, 'things' | 'materials'>,
+  inside: (page: PageName) => Promise<readonly Child[]>,
   standing: (of: Id, lives: LivesOutside) => readonly TileInPiece[] = () => [],
 ): Promise<Map<PageName, number>> {
   const requests = new Map<PageName, number>();
   const maps = new Set<string>();
   const stood = new Set<Id>();
+  const opened = new Set<PageName>();
   const reach = (page: PageName, after: number) => {
     requests.set(page, Math.min(after, requests.get(page) ?? after));
   };
@@ -54,6 +59,15 @@ export async function requestsTo(
     }
   };
 
+  const reachInside = async (page: PageName) => {
+    reach(page, 1);
+    if (opened.has(page)) return;
+    opened.add(page);
+    for (const { earlier = [] } of await inside(page)) {
+      for (const link of earlier.flatMap(({ levels }) => levels.flat())) reach(link.page, 2);
+    }
+  };
+
   await reachAt({ holds: 'root' }, 0);
   for (const holds of ['times', 'names'] as const) {
     const [first] = await reachAt({ holds, piece: 0 }, 1);
@@ -68,7 +82,7 @@ export async function requestsTo(
     await reachAt({ holds: 'cover', of }, 1);
     const [entry] = await reachAt({ holds: 'thing', of }, 0);
     for (const outside of [...(entry?.way ?? []), ...(entry?.standIns ?? [])]) {
-      if (outside.inside !== undefined) reach(outside.inside, 1);
+      if (outside.inside !== undefined) await reachInside(outside.inside);
       if (!stood.has(outside.id)) await reachLives(outside);
       for (const { outlines = [] } of outside.maps) for (const { page } of outlines) reach(page, 1);
       for (const map of tiledIn(outside)) {

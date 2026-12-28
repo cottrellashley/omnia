@@ -1,7 +1,7 @@
 import type { ThingEntry, TileEntry } from '../../contract/directory.ts';
 import type { LivesEntry } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
-import type { Child, Outside } from '../../contract/outside.ts';
+import type { Child, LookEntry, Outside } from '../../contract/outside.ts';
 import type { PageName } from '../../contract/pages.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import { tilePagesOf } from '../../cook/directory/tiles.ts';
@@ -14,7 +14,7 @@ import { opened } from '../cook/loader.ts';
 
 /**
  * Answers the brain from the pages of a cooked world, as the loader will. It holds all of them, but for the pages of
- * tiles and of stays that are said to be missing.
+ * tiles, of stays and of coarse looks that are said to be missing.
  */
 export async function knownFrom(
   { shelf, directory, world, block }: Cooked,
@@ -23,6 +23,7 @@ export async function knownFrom(
   const things = new Map<Id, ThingEntry>();
   const outsides = new Map<Id, Outside>();
   const children = new Map<PageName, readonly Child[]>();
+  const looks = new Map<PageName, readonly LookEntry[]>();
   const maps = new Set<string>();
   const tiles = new Map<string, readonly TileEntry[]>();
   const lives = new Map<string, LivesEntry>();
@@ -39,7 +40,14 @@ export async function knownFrom(
       if (outsides.has(outside.id)) continue;
       outsides.set(outside.id, outside);
       const page = outside.inside === undefined ? undefined : await opened(shelf, outside.inside);
-      if (page && 'children' in page) children.set(outside.inside ?? '', page.children);
+      if (page && 'children' in page) {
+        children.set(outside.inside ?? '', page.children);
+        const earlier = page.children.flatMap(({ earlier = [] }) => earlier);
+        for (const { page } of earlier.flatMap(({ levels }) => levels.flat())) {
+          const content = await opened(shelf, page);
+          if ('looks' in content) looks.set(page, content.looks);
+        }
+      }
       for (const map of outside.maps) {
         maps.add(JSON.stringify([outside.id, map.name]));
         for (const { over, piece, entries = [] } of await tilePagesOf(directory, {
@@ -68,6 +76,7 @@ export async function knownFrom(
     outside: (id) => outsides.get(id),
     outsideFrom: (of) => ({ directory: { release: root.release.name, holds: 'thing', of } }),
     children: (inside) => children.get(inside),
+    looks: (page) => (isMissing(page) ? undefined : looks.get(page)),
     tiles(of, map, over, piece) {
       if (!maps.has(JSON.stringify([of, map]))) return undefined;
       // Where the cook writes no page, each tile looks like the one over it. The loader says so with an empty one.

@@ -8,6 +8,7 @@ import type { Block } from '../block.ts';
 import type { Directory } from '../directory/reader.ts';
 import { thingEntry } from '../directory/things.ts';
 import { type MapToCut, mapsToCut } from '../map/sheets.ts';
+import { areInOrder } from '../outside/children.ts';
 import { outlinesIn } from '../outside/outlines.ts';
 import { naming, outsideOf, type PagesNamed } from '../outside/outside.ts';
 import { type Area, coverOf, holesIn, sharedBy } from './areas.ts';
@@ -193,7 +194,7 @@ async function holesInMap(
   pieces: MapPieces | undefined,
 ): Promise<Hole[]> {
   const { map, lasts } = cut;
-  if (pieces && !areInOrder(pieces, lasts.from)) {
+  if (pieces && !areFromStart(pieces, lasts.from)) {
     const said = `The dates on which the pieces of the map "${map.name}" begin are not in order from its start.`;
     return [{ thing: map.of, ...wholeOf(block, map.of), said }];
   }
@@ -208,10 +209,9 @@ async function holesInMap(
 }
 
 /** Whether the dates on which some pieces begin go from the start of their map on. Else no search would find a piece. */
-function areInOrder({ starts }: MapPieces, start: ExactDate): boolean {
+function areFromStart({ starts }: MapPieces, start: ExactDate): boolean {
   const [first] = starts;
-  if (!first || compareDates(first, start) !== 0) return false;
-  return starts.every((date, at) => at === 0 || compareDates(starts[at - 1] as ExactDate, date) < 0);
+  return first !== undefined && compareDates(first, start) === 0 && areInOrder(starts);
 }
 
 /** Where one fault, on however many tiles of a level, would be seen. */

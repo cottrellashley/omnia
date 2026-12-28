@@ -15,9 +15,11 @@ import { requestsTo } from '../../cook/directory/reach.ts';
 import type { InRelease } from '../../cook/directory/reader.ts';
 import { standsOn } from '../../cook/lives/stands.ts';
 import { firstTiles, type TileInPiece } from '../../cook/lives/walk.ts';
+import { childrenOn } from '../../cook/outside/children.ts';
 import gates from '../gates.json' with { type: 'json' };
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { type Cooked, coarser, cooked, entriesAt, fileOf, smallWorld } from './cooked.ts';
+import { opened } from './loader.ts';
 import { restless } from './restless.ts';
 import { matterWorld } from './samples.ts';
 
@@ -47,11 +49,17 @@ async function turnsTo(world: Cooked, chosen: Id): Promise<Map<PageName, number>
     for (const { piece } of first?.further ?? []) await ask({ holds, piece }, 2);
   }
   for (const outside of [...(entry?.way ?? []), ...(entry?.standIns ?? [])]) {
-    if (outside.inside !== undefined) turns.set(outside.inside, 1);
     for (const part of materialsIn(outside)) {
       for (const { steps } of await ask<'material'>({ holds: 'material', part }, 1)) {
         heardOf.push(...steps.map(({ page }) => page));
       }
+    }
+    if (outside.inside !== undefined) {
+      turns.set(outside.inside, 1);
+      const inside = await opened(shelf, outside.inside);
+      if (!('children' in inside)) throw new Error('This page holds what lies in a thing.');
+      const earlier = inside.children.flatMap(({ earlier = [] }) => earlier);
+      heardOf.push(...earlier.flatMap(({ levels }) => levels.flat().map(({ page }) => page)));
     }
     for (const { page } of outside.maps.flatMap(({ outlines = [] }) => outlines)) turns.set(page, 1);
     for (const on of outside.lives ?? []) {
@@ -165,7 +173,12 @@ describe.each(CASES)('in %s', (_, worldOf) => {
     }
     expect([...fewest.keys()].sort()).toEqual([...world.shelf.names()].sort());
     expect(Math.max(...fewest.values())).toBe(MOST);
-    const counted = await requestsTo(world.directory, world.block, standingIn(world));
+    const counted = await requestsTo(
+      world.directory,
+      world.block,
+      (page) => childrenOn(world.shelf, page),
+      standingIn(world),
+    );
     expect([...counted].sort()).toEqual([...fewest].sort());
   });
 
@@ -245,7 +258,9 @@ test('the root is no larger for a world with a thousand more things and happenin
   expect(await sizeOfRoot(crowded)).toBe(await sizeOfRoot(await cooked(world)));
   const [names] = await entriesAt(crowded.directory, { holds: 'names', piece: 0 });
   expect(names?.further).toHaveLength(7);
-  const requests = await requestsTo(crowded.directory, crowded.block);
+  const requests = await requestsTo(crowded.directory, crowded.block, (page) => {
+    return childrenOn(crowded.shelf, page);
+  });
   expect(Math.max(...requests.values())).toBe(MOST);
   expect([...requests.keys()].sort()).toEqual([...crowded.shelf.names()].sort());
 });
