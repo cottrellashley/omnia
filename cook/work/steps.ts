@@ -1,5 +1,6 @@
 import type { Outline } from '../../contract/shapes.ts';
 import { stepsBetween } from '../globe/growth.ts';
+import { type Cluster, gather, type HousesToGather } from '../ground/clusters.ts';
 import { drawHeights, type HeightsToDraw } from '../ground/heights.ts';
 import { type BuildingsToRaise, type Raised, raise } from '../ground/raise.ts';
 import { drawKey } from '../map/drawing.ts';
@@ -39,6 +40,9 @@ export const STEPS = {
   'fold a sheet': async (sheet: SheetToFold): Promise<Done<number>> => {
     const folded = await foldSheet(sheet);
     return { gave: folded.file.length, files: [folded] };
+  },
+  'gather clusters': async (houses: HousesToGather): Promise<Done<readonly Cluster[]>> => {
+    return { gave: gather(houses), files: [] };
   },
   'raise buildings': async (buildings: BuildingsToRaise): Promise<Done<Raised>> => {
     return { gave: raise(buildings), files: [] };

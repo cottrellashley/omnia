@@ -45,23 +45,24 @@ fn hides_body(seen: FromAbove) -> bool {
   return seen.share >= 1 && seen.land >= 1 && (eye.drawn <= 0 || seen.lines.x <= 0);
 }
 
-// The ground of a body with its picture over it. `ground`: what the body is like by itself, `own`: the place on a ball of
-// radius 1, and `pixel`: how large a pixel is there.
-fn with_picture(ground: Skin, seen: FromAbove, own: vec3f, pixel: f32) -> Skin {
+// The ground of a body with its picture over it. `ground`: what the body is like by itself, and `living`: whether plants
+// grow on its land, 1 or 0.
+fn with_picture(ground: Skin, seen: FromAbove, living: f32) -> Skin {
   let land = seen.land;
-  let natural = mixed(ground, Skin(seen.colour, 0, seen.leans, 1, vec3f(0), 0), land);
+  let from_space = mix(seen.colour, land_from_space(seen.colour), living);
+  let natural = mixed(ground, Skin(from_space, 0, seen.leans, 1, vec3f(0), 0), land);
   let skin = mixed(ground, natural, seen.share);
   if eye.drawn <= 0 { return skin; }
 
   // In ink and colour. Open water is told by how smooth it is, and any other pixel by its colour.
   let short = min(eye.pixels.x, eye.pixels.y);
-  let across = pixel * short;
   let river = seen.lines.x * land;
   let road = seen.lines.y;
   let ink = seen.ink * (1 - road);
   let near = near_shore(-seen.off / max(1, short / 720));
   let water = select(ground.colour, mix(DEEP, LIGHT, 0.3 + 0.6 * near), ground.gloss > 0.5);
-  var colour = mix(water, mix(seen.colour, water, river), land);
+  let dry = mix(seen.colour, land_in_ink(seen.colour), living);
+  var colour = mix(water, mix(dry, water, river), land);
   colour = mix(colour, ROAD, road);
   let is_open = land <= 0 && road <= 0;
   let gloss = select(0.0, select(ground.gloss, gloss_near_shore(near), ground.gloss > 0.5), is_open);

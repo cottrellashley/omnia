@@ -51,7 +51,7 @@ export function fixPasses(
       chip.sending.carry();
       const encoder = device.createCommandEncoder({ label: `picture ${picture}` });
       const timed = timers?.timersFor(picture);
-      for (const [at, pass] of passes.entries()) runAll(encoder, pass, view, timed?.writesOf(at));
+      for (const [at, pass] of passes.entries()) runAll(encoder, pass, view, () => timed?.writesOf(at));
       const sendForTimes = timed?.gather(encoder);
       device.queue.submit([encoder.finish()]);
       sendForTimes?.();
@@ -64,17 +64,16 @@ function runAll(
   encoder: GPUCommandEncoder,
   pass: Pass | PassGroup,
   screen: GPUTextureView,
-  writes: GPURenderPassTimestampWrites | undefined,
+  writesOf: () => GPURenderPassTimestampWrites | undefined,
 ): void {
   const all = 'passes' in pass ? pass.passes() : [pass];
   const needed = all.filter((one) => one.isNeeded?.() !== false);
+  // Whoever takes no times takes no time. An empty pass in its place would not do: some chips write nothing down for one.
+  if (needed.length === 0) return;
+  const writes = writesOf();
   for (const [at, one] of needed.entries()) {
     const [isFirst, isLast] = [at === 0, at === needed.length - 1];
     run(encoder, one, screen, isFirst || isLast ? partOf(writes, isFirst, isLast) : undefined);
-  }
-  // A picture tells no times at all where one of them has none. So what is left out takes the time of no work.
-  if (needed.length === 0 && writes) {
-    encoder.beginComputePass({ label: pass.name, timestampWrites: writes }).end();
   }
 }
 

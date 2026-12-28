@@ -280,12 +280,51 @@ test('water is blue, paler at the shore, and darker far out', async () => {
   expect(bright(near)).toBeGreaterThan(bright(far));
 });
 
-test('from afar a wood is greener than the satellite saw it, and a town is warmer', async () => {
-  const seen: Colour = [0.05, 0.06, 0.05];
-  const [town, wood] = (await ask('ground', [
-    [...seen, 0],
-    [...seen, 1],
-  ])) as [Colour, Colour];
-  expect(wood[1] / wood[0]).toBeGreaterThan(seen[1] / seen[0]);
-  expect(town[0] / town[2]).toBeGreaterThan(seen[0] / seen[2]);
+describe('land that plants grow on', () => {
+  // As the satellite saw them: a wood in summer, fields, a town, a desert and snow.
+  const seen = {
+    wood: [0.028, 0.046, 0.026],
+    fields: [0.07, 0.085, 0.045],
+    town: [0.13, 0.125, 0.11],
+    desert: [0.42, 0.31, 0.2],
+    snow: [0.85, 0.87, 0.9],
+  } as const satisfies Record<string, Colour>;
+  const names = Object.keys(seen) as (keyof typeof seen)[];
+  const allOf = async (asked: Asked) => {
+    const told = await ask(asked, Object.values(seen));
+    return Object.fromEntries(names.map((name, nth) => [name, told[nth] as Colour])) as typeof seen;
+  };
+
+  test('is greener in its woods from space and in ink, and in ink its towns are warmer', async () => {
+    const [space, ink] = [await allOf('from_space'), await allOf('in_ink')];
+    for (const told of [space, ink]) expect(told.wood[1] / told.wood[2]).toBeGreaterThan(1.1 * (46 / 26));
+    expect(space.wood[1] / space.wood[0]).toBeGreaterThan(46 / 28);
+    expect(ink.town[0] / ink.town[2]).toBeGreaterThan(1.1 * (13 / 11));
+  });
+
+  test('is lighter where it is dark, and snow and sand stay nearly as they are', async () => {
+    const [space, ink] = [await allOf('from_space'), await allOf('in_ink')];
+    expect(bright(space.wood)).toBeGreaterThan(1.3 * bright(seen.wood));
+    for (const told of [space, ink]) {
+      expect(bright(told.snow) / bright(seen.snow)).toBeGreaterThan(0.99);
+      expect(bright(told.snow) / bright(seen.snow)).toBeLessThan(1.11);
+      expect(told.snow[0] / told.snow[2]).toBeCloseTo(85 / 90, 1);
+    }
+    expect(bright(space.desert) / bright(seen.desert)).toBeCloseTo(1, 1);
+  });
+
+  test('keeps what is lighter lighter, for every colour', async () => {
+    const steps = between(0.002, 1, 60);
+    for (const asked of ['from_space', 'in_ink'] as const) {
+      for (const colour of [...Object.values(seen), ...colours.slice(0, 20)]) {
+        const most = Math.max(...colour);
+        const told = await ask(
+          asked,
+          steps.map((step) => colour.map((part) => (part / most) * step)),
+        );
+        expect(neverFalls(told.map(bright)), `${asked} of ${colour}`).toBe(true);
+        for (const part of told.flat()) expect(part).toBeGreaterThanOrEqual(0);
+      }
+    }
+  });
 });

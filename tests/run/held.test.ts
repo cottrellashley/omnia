@@ -117,7 +117,7 @@ describe('pages with what stands on the ground', () => {
     const [one, other] = pages as [(typeof pages)[number], (typeof pages)[number]];
     const numbers = new StaysNumbers(4);
     const seen = [one, other].map(([page, { header }]) => {
-      return { page, tile: header.tile, many: header.entries, radius: 1, reached: 0, now: 0 };
+      return { page, tile: header.tile, many: header.entries, radius: 1, reached: 0, now: 0, sunk: 0 };
     });
     const near = { across: 0, up: 0, at: [0, 0, 0] };
     const axes = [

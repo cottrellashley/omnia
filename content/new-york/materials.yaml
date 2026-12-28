@@ -1,0 +1,60 @@
+# What the streets and the houses are made of. None of these has a sample of its own yet, as brick has.
+
+material: earth
+names: [{ name: Earth, language: en }]
+states: [{ state: dry }]
+evidence: [{ source: block:new-york/made-up, sure: made up }]
+
+---
+material: sand
+names: [{ name: Sand, language: en }]
+states: [{ state: dry }]
+evidence: [{ source: block:new-york/made-up, sure: made up }]
+
+---
+material: gravel
+names: [{ name: Gravel, language: en }]
+states: [{ state: loose }]
+evidence: [{ source: block:new-york/made-up, sure: made up }]
+
+---
+material: stone
+names: [{ name: Stone, language: en }]
+states: [{ state: solid }]
+evidence: [{ source: block:new-york/made-up, sure: made up }]
+
+---
+material: concrete
+names: [{ name: Concrete, language: en }]
+states: [{ state: set }]
+evidence: [{ source: block:new-york/made-up, sure: made up }]
+
+---
+material: asphalt
+names: [{ name: Asphalt, language: en }]
+states: [{ state: set }]
+evidence: [{ source: block:new-york/made-up, sure: made up }]
+
+---
+material: bitumen
+names: [{ name: Bitumen, language: en }]
+states: [{ state: set }]
+evidence: [{ source: block:new-york/made-up, sure: made up }]
+
+---
+material: steel
+names: [{ name: Steel, language: en }]
+states: [{ state: cold }]
+evidence: [{ source: block:new-york/made-up, sure: made up }]
+
+---
+material: glass
+names: [{ name: Glass, language: en }]
+states: [{ state: clear }]
+evidence: [{ source: block:new-york/made-up, sure: made up }]
+
+---
+material: wood
+names: [{ name: Wood, language: en }]
+states: [{ state: dry }]
+evidence: [{ source: block:new-york/made-up, sure: made up }]

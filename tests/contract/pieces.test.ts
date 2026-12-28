@@ -64,6 +64,17 @@ describe('what is placed on a piece of ground', () => {
     ).toEqual([]);
     expect(faultsIn([town, ground, { ...low({}), place: { ground: [10.1, 50] } }])).toEqual([]);
   });
+
+  test('may lie high over it where it faces sideways, because it is in a wall then', () => {
+    const [town, ground] = [thing('town', { ground: [10, 50], height: 40 }), piece('town', { across: 1000 })];
+    const brick = (height: number, more: object) => {
+      return thing('brick', { ground: [10.001, 50], height, ...more }, { material: 'rock' });
+    };
+    expect(faultsIn([town, ground, brick(54, { faces: 90 })])).toEqual([]);
+    expect(faultsIn([town, ground, brick(54, {})])).toHaveLength(1);
+    // A wall does not go down into the ground.
+    expect(faultsIn([town, ground, brick(38, { faces: 90 })])).toHaveLength(1);
+  });
 });
 
 describe('two pieces that share ground', () => {
