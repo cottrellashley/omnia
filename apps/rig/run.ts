@@ -3,6 +3,7 @@ import limits from '../../limits/limits.json' with { type: 'json' };
 import { type Stretch, toShared } from './clock.ts';
 import type { FirstTold } from './first/page.ts';
 import { framed, within } from './frames.ts';
+import Hand from './hand.ts?worker&inline';
 import { seeBrowser, seeRhythm, seeSoonest } from './machine.ts';
 import { HEAD, type JourneyRead, type Numbers, type TrialRead } from './numbers.ts';
 import type { Rhythm } from './pictures.ts';
@@ -10,6 +11,7 @@ import { spreadOf } from './spread.ts';
 import { type Answers, serve, type Task, type ToPage, type ToThread } from './thread.ts';
 import { type Readings, TRIALS } from './trials/trial.ts';
 import { changedRhythm, tooSmall, watchOver, wrongRhythm } from './watch.ts';
+import RigWorker from './worker.ts?worker&inline';
 
 /** What a run is given by the page that it runs in. */
 export interface Wanted {
@@ -152,10 +154,10 @@ async function ask<Name extends Task>(place: Place, task: Name, thread: Thread):
   const canvas = document.createElement('canvas');
   stage.replaceChildren(canvas);
   Object.assign(canvas, sizeOf(stage));
-  const worker = thread === 'worker' ? newWorker() : undefined;
+  const worker = thread === 'worker' ? new RigWorker() : undefined;
   const port = worker ? startInWorker(canvas, worker) : startInPage(canvas, serve);
   const say = (message: ToThread) => port.postMessage(message);
-  const hand = task === 'the journey' ? newHand() : undefined;
+  const hand = task === 'the journey' ? new Hand() : undefined;
   // What a hand does reaches the engine through the page, and waits where the page is busy.
   hand?.addEventListener('message', ({ data }: MessageEvent<number>) => say({ input: data }));
   try {
@@ -180,14 +182,6 @@ async function ask<Name extends Task>(place: Place, task: Name, thread: Thread):
     hand?.terminate();
     canvas.remove();
   }
-}
-
-function newWorker(): Worker {
-  return new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
-}
-
-function newHand(): Worker {
-  return new Worker(new URL('./hand.ts', import.meta.url), { type: 'module' });
 }
 
 /** Opens the page that makes a first picture from nothing, again and again. */

@@ -23,6 +23,8 @@
 
 **The page carries the commit it was built from.** The file of numbers names it, so it is known which engine ran.
 
+**A run goes on when a newer version comes out.** Each merge into `main` puts new files in the place of the old ones, and may come in the middle of a run. So the page holds all the code that a run needs from the moment it is opened, and asks the host for none of it. Only a page in a frame, such as the one of a first picture, comes from the host when its turn comes. The rig then compares the commit of that page with its own, and takes no number from another version.
+
 ## Why
 
 - The owner works with git worktrees, GitHub and Vercel, and wants nothing beside them.
@@ -33,6 +35,7 @@
 ## What it gives up
 
 - **Nothing is kept, so every visit fetches everything again.** That is right for a page that measures, and wrong for a site with visitors. It has to change before the site opens.
+- **A run that meets a newer version loses its first pictures.** The page says so in plain words, and the other numbers stay.
 - **The host is not tried for large files.** The hosting test does that, before milestone 2.
 - **The proof at the link comes after the merge.** Before it, the one command runs the same pages on this machine. A failure at the link is mended by the next pull request.
 - **The link carries the name of the host.** The project has no address of its own yet.
@@ -45,4 +48,5 @@
 
 - `tests/rig/site.test.ts` holds how the pages are served and named. A rule of `vercel.json` that the test cannot read is refused, and never passed over.
 - `tests/rig/rig.chip.test.ts` opens the built pages and sees the two headers, the fine clock, that nothing is kept, and the way on from the first address.
+- It also takes the files of the rig away from the host once a run has begun. The run has to come to its end, ask for none of them, and refuse the first pictures of a newer version.
 - The same tests run at the public link, in the workflow `published`.

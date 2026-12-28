@@ -7,12 +7,13 @@ import { buildWall } from '../shapes/tiles.ts';
 import { spreadOf } from '../spread.ts';
 import type { Trial } from './trial.ts';
 import type { Unpacked } from './unpacker.ts';
+import Unpacker from './unpacker.ts?worker&inline';
 
 /** How long a packed page is away in another worker, while pictures go on being drawn. */
 export const unpacking: Trial = async (bench) => {
   const { pass } = await buildWall(bench.chip, bench.format);
   const { packed, bytes } = await plainPage(1024 * amount(bench, limits.trials.unpacking.packedKiB, 8));
-  const worker = new Worker(new URL('./unpacker.ts', import.meta.url), { type: 'module' });
+  const worker = new Unpacker();
   const [away, unpacked]: [number[], number[]] = [[], []];
   let isDone = false;
   const sending = (async () => {

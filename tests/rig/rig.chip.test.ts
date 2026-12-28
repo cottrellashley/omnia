@@ -73,10 +73,18 @@ interface Ended extends OpenPage {
   readonly numbers: Numbers;
 }
 
-/** Does what a person does, from opening the page to the file at the end. `first` runs in the page before ours does. */
-async function runRig(asked: string, first?: () => void): Promise<Ended> {
+/** Stands between a page and its host, and is asked for each file. */
+type Line = NonNullable<Parameters<OpenPage['page']['route']>[1]>;
+type Request = Parameters<Line>[1];
+
+/**
+ * Does what a person does, from opening the page to the file at the end. `first` runs in the page before ours does.
+ * `line` stands between the page and its host from the start of the run on.
+ */
+async function runRig(asked: string, first?: () => void, line?: Line): Promise<Ended> {
   const opened = await browser.open(`rig/?size=tiny${asked}`, WINDOW, first);
   const { page } = opened;
+  if (line) await page.route('**/*', line);
   await page.fill('#laptop', LAPTOP);
   await page.click('#start button');
   await page.waitForSelector('#after:not([hidden])', { timeout: PATIENCE });
@@ -247,29 +255,51 @@ test('a journey whose chip cannot be timed at the end keeps what it has told, an
   ]);
 });
 
+/** Whether a file is asked for by a page in a frame, and not by the rig itself. */
+const isOfFrame = (request: Request) => request.frame().parentFrame() !== null;
+
 test('a slow line makes a first picture no slower, because its time is taken out', {
   timeout: PATIENCE,
 }, async () => {
   /** Each file of the page of a first picture comes so much later, in milliseconds. */
   const LATER = 700;
-  const { page } = await browser.open('rig/?size=tiny&only=first', WINDOW);
-  await page.route('**/*', async (route) => {
-    const isOfFirst = route.request().frame().parentFrame() !== null;
-    if (isOfFirst) await new Promise((later) => setTimeout(later, LATER));
+  const { numbers } = await runRig('&only=first', undefined, async (route, request) => {
+    if (isOfFrame(request)) await new Promise((later) => setTimeout(later, LATER));
     await route.continue();
   });
-  await page.fill('#laptop', LAPTOP);
-  await page.click('#start button');
-  await page.waitForSelector('#after:not([hidden])', { timeout: PATIENCE });
-  const { value } = readNumbers(await page.inputValue('#numbers'));
-  expect(value?.troubles).toEqual([]);
+  expect(numbers.troubles).toEqual([]);
   for (const thread of THREADS) {
-    const { ms, also } = (value && read(value, 'first', thread)) ?? {};
+    const { ms, also } = read(numbers, 'first', thread) ?? {};
     const whole = also?.['ms with the time of the line, for 95%'];
     // The page asks for its code, and only then can that ask for more.
     expect(whole, thread).toBeGreaterThan(2 * LATER);
     expect(ms?.most, thread).toBeLessThan(LATER);
   }
+});
+
+test('a newer version that is published meanwhile costs a run its first pictures, and nothing else', {
+  timeout: PATIENCE,
+}, async () => {
+  // The host has the files of the newer version alone, so the rig has to do without.
+  const missed: string[] = [];
+  const { numbers } = await runRig('&only=unpacking,first,journey', undefined, async (route, request) => {
+    if (!isOfFrame(request)) {
+      missed.push(request.url());
+      return route.fulfill({ status: 404 });
+    }
+    const response = await route.fetch();
+    const body = (await response.text()).replace(commitOf(REPOSITORY), 'the commit of the newer one');
+    await route.fulfill({ response, body });
+  });
+  expect(missed).toEqual([]);
+  const why =
+    'A newer version of this page was published while this one ran. This part would come from the newer one, so no number is given.';
+  expect(numbers.troubles).toEqual([
+    `A first picture from cold, drawn from a worker: ${why}`,
+    `A first picture from cold, drawn from the page: ${why}`,
+  ]);
+  for (const thread of THREADS) expect(read(numbers, 'unpacking', thread)).toHaveProperty('ms');
+  expect(numbers.journeys.map(({ thread }) => thread)).toEqual(THREADS);
 });
 
 describe('the site', () => {

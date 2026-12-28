@@ -48,11 +48,13 @@ interface Load {
   timed?: PictureTimes;
 }
 
-/** A load that counts. */
-interface Counted extends Load {
+/** A load that the timer of the chip tells of, and of the one before it too. */
+interface Told extends Load {
   readonly timed: PictureTimes;
   /** How long the chip worked on it alone. */
   readonly whole: number;
+  /** How long the chip did nothing for us before it. Below 0, it started on it before it was done with the last one. */
+  readonly rest: number;
 }
 
 /** Times one piece of work, for a trial. */
@@ -114,7 +116,7 @@ async function timeAtFullSpeed(
   bench: Bench,
   work: Work,
   isEnough: (counted: number, passed: number) => boolean,
-): Promise<{ readonly loads: readonly Load[]; readonly counted: readonly Counted[] }> {
+): Promise<{ readonly loads: readonly Load[]; readonly counted: readonly Told[] }> {
   const { chip, isTiny } = bench;
   const { hasTimer } = chip.about;
   const settling = isTiny ? 0 : SETTLING;
@@ -127,14 +129,18 @@ async function timeAtFullSpeed(
   const loads = all.filter(({ end }) => end >= from + settling);
   if (!hasTimer) return { loads, counted: [] };
 
-  const timed = all.filter((load) => load.timed).length;
-  if (2 * timed < all.length) {
-    throw new Error(`The timer of the chip told a time for ${timed} of ${all.length} loads only.`);
+  const told = toldOf(all);
+  if (2 * told.length < all.length) {
+    throw new Error(`The timer of the chip told a time for ${told.length} of ${all.length} loads only.`);
   }
   const counted = countedIn(all, from + settling, settling);
   if (counted.length === 0) {
+    const rested = told.filter(hasRested);
+    const middle = (ms: readonly number[]) => spreadOf(ms).middle.toFixed(1);
     throw new Error(
-      'Again and again the chip had nothing to do, or it worked for another program. ' +
+      'Again and again the chip had nothing to do, or it worked for another program: ' +
+        `before ${rested.length} of ${told.length} loads, for ${middle(rested.map(({ rest }) => rest))} ms in the ` +
+        `middle case, where a load takes it ${middle(told.map(({ whole }) => whole))} ms. ` +
         'So nobody knows how fast it went, and no number is given.',
     );
   }
@@ -159,20 +165,31 @@ export async function timesToFill(bench: Bench, work: Work, ms: number): Promise
   return Math.min(MOST, Math.max(1, Math.round(ms / each)));
 }
 
-/**
- * The loads that count, from an instant on. Where the thread was held up for too long the chip had nothing to do, and it
- * may have slowed itself down. Then no load counts until it has had some time to settle again.
- */
-function countedIn(loads: readonly Load[], from: number, settling: number): Counted[] {
-  let settled = from;
+/** The loads that the timer of the chip tells of. */
+function toldOf(loads: readonly Load[]): Told[] {
   return loads.flatMap((load, at) => {
     const [own, last] = [load.timed, loads[at - 1]?.timed];
     if (own === undefined || last === undefined) return [];
     // Some chips start on a load before they are done with the last one. No moment counts for two.
     const whole = own.until - Math.max(own.from, last.until);
-    if (own.from - last.until > 0.1 * whole) settled = Math.max(settled, load.end + settling);
-    if (whole < 0 || load.end < settled) return [];
-    return [{ ...load, timed: own, whole }];
+    return [{ ...load, timed: own, whole, rest: own.from - last.until }];
+  });
+}
+
+/** Whether the chip had nothing to do before a load, for so long that it may have slowed itself down. */
+function hasRested({ whole, rest }: Told): boolean {
+  return rest > 0.1 * whole;
+}
+
+/**
+ * The loads that count, from an instant on. Where the thread was held up for too long the chip had nothing to do. Then
+ * no load counts until it has had some time to settle again.
+ */
+function countedIn(loads: readonly Load[], from: number, settling: number): Told[] {
+  let settled = from;
+  return toldOf(loads).filter((load) => {
+    if (hasRested(load)) settled = Math.max(settled, load.end + settling);
+    return load.end >= settled;
   });
 }
 
@@ -271,7 +288,7 @@ const TOO_LITTLE = 3;
  * Holds the timer of the chip against the clock of the thread, for the same loads on a chip that never rests. The clock
  * of the thread sees the asking as well. Beyond that the two agree, or one of them is wrong.
  */
-function compareClocks(loads: readonly Counted[]): void {
+function compareClocks(loads: readonly Told[]): void {
   const wholes = together(loads, ({ whole }) => whole);
   const long = together(loads, ({ step }) => step).flatMap((byThread, at) => {
     return byThread < TOO_LITTLE ? [] : [{ byThread, byTimer: wholes[at] ?? 0 }];
@@ -290,7 +307,7 @@ function compareClocks(loads: readonly Counted[]): void {
  * Holds the passes of one piece of work against its share of the time of a load. A driver may notice that what is drawn
  * is drawn over by the next, and leave it out. The time would then be shared out over work that was never done.
  */
-function compareRepeats(loads: readonly Counted[]): void {
+function compareRepeats(loads: readonly Told[]): void {
   const share = spreadOf(loads.map(({ whole, times }) => whole / times)).middle;
   const passes = loads.map(({ timed }) => Object.values(timed.passes));
   const count = (passes[0]?.length ?? 0) / (loads[0]?.times ?? 1);

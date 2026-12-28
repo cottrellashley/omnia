@@ -1,3 +1,4 @@
+import { engineOf } from './frames.ts';
 import {
   type Judged,
   journeysIn,
@@ -26,7 +27,7 @@ byId<HTMLFormElement>('start').addEventListener('submit', async (event) => {
   try {
     const numbers = await run({
       laptop,
-      engine: document.querySelector<HTMLMetaElement>('meta[name=engine]')?.content ?? 'not a published one',
+      engine: engineOf(document),
       isTiny,
       only: asked.get('only')?.split(',') ?? [],
       stage: byId('stage'),
