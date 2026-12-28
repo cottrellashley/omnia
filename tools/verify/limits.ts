@@ -317,7 +317,7 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
     ],
     'The sharpness of ground on a sharper screen': [
       'pictures.groundLevel',
-      { 'a picture no more than # pixels high': 'atMostPixels' },
+      { 'a picture of # pixels on its short side': 'atMostPixels', 'more than # tiles': 'tilesOfALayer' },
     ],
     'A screen that can show more than # pictures a second': [
       'pictures.fastScreen',

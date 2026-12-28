@@ -51,11 +51,7 @@ export function searchOn<Found>(
   };
 }
 
-/** However large a window is, no layer has more tiles than this in a picture. The chip has to hold them all at once. */
-const MOST_HELD = 200;
-
-/** A window with no more pixels than this along its short side gets a pixel of a tile for each of its own. */
-const ENOUGH = limits.time.chip.heightPixels;
+const { atMostPixels, tilesOfALayer } = limits.pictures.groundLevel;
 
 /**
  * How many pixels of the tiles go along the short side of a picture. In a larger window one of them may cover two of the
@@ -64,7 +60,7 @@ const ENOUGH = limits.time.chip.heightPixels;
  */
 function tilePixelsIn({ across, down }: Window): number {
   const short = Math.min(across, down);
-  return Math.max(Math.min(short, ENOUGH), short / 2);
+  return Math.max(Math.min(short, atMostPixels), short / 2);
 }
 
 /** How large a pixel of a tile may be, in widths. */
@@ -82,7 +78,8 @@ function mostTiles(window: Window): number {
   const { across, down } = window;
   const pixels = across * down * (tilePixelsIn(window) / Math.min(across, down)) ** 2;
   const share = pixels / (time.chip.widthPixels * time.chip.heightPixels);
-  return Math.min(MOST_HELD, trials.heights.tiles * Math.max(1, share));
+  // The chip has to hold them all at once, however large the window is.
+  return Math.min(tilesOfALayer, trials.heights.tiles * Math.max(1, share));
 }
 
 /**

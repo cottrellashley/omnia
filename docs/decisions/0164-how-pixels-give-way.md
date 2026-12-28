@@ -37,5 +37,5 @@
 
 - `tests/run/ease.test.ts` plays chips that are too slow by different amounts, that slow down as they get warm, and that are slow once in a while. It asks how soon each holds the limit, and how often the size changes in a minute.
 - `tests/run/run.test.ts`: what moves is drawn with fewer pixels on a slow chip, and what stands, or was jumped to, with all of them.
-- `tests/brain/sharpness.test.ts`: the tiles of a view stay as they are when its quality falls, and no window needs more than 200 of a layer.
+- `tests/brain/edge.test.ts`: the tiles of a view stay as they are when its quality falls, and no window needs more than 200 of a layer.
 - The two measure laptops, for gate 16.
