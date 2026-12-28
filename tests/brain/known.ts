@@ -24,6 +24,7 @@ import type { Known, PageOfThings } from '../../engine/plan/known.ts';
 import type { Need, Plan } from '../../engine/plan/plan.ts';
 import { aboutAt } from '../oracles/about.ts';
 import { largestRadius, placeOnGround } from '../oracles/ground.ts';
+import { furthestByShare, largestSize } from '../oracles/growth.ts';
 import { plateUnder } from '../oracles/plates.ts';
 import { side } from '../oracles/sides.ts';
 
@@ -233,6 +234,7 @@ function kinOf(world: World, id: Id, seen = new Set<Id>()): Set<Id> {
 
 function outsideOf(world: World, thing: Thing): Outside {
   const { id, names, life, parent, place, frame, material, state, becomes, rank, flow } = thing;
+  const { reach: growth } = thing;
   const cameFrom = world.descents.filter(({ of }) => of === id).flatMap(({ from }) => from);
   const body = world.parts.find((part) => part.kind === 'body' && part.of === id);
   const reach = reachOf(world, id);
@@ -258,19 +260,25 @@ function outsideOf(world: World, thing: Thing): Outside {
     ...(cameFrom.length > 0 && { cameFrom }),
     ...(body?.kind === 'body' && { body: { phases: body.phases, ...(body.life && { life: body.life }) } }),
     ...(!body && reach > 0 && { reach }),
+    ...(growth && growth.sizes.length > 1 && { growth }),
     ...(track && { track: { look: track.look, ...(lines?.life && { life: lines.life }) } }),
     ...(hasChildren && { inside: nameFrom(world.release.name, 'inside', id) }),
   };
 }
 
-/** How far everything that lies in a thing in space lies from its middle at most, in metres. */
+/**
+ * How far a thing ever reaches from its middle, in metres, as its recipe says. Where that gives no size, it is as far as
+ * everything that lies in it in space lies at most.
+ */
 export function reachOf(world: World, id: Id): number {
+  if (thingIn(world, id).reach) return largestSize(world, id);
   const inIt = world.things.filter((thing) => thing.parent === id && !placeOnGround(world, thing.id));
   const reaches = inIt.map(({ id, place }) => {
     const distance = place && 'orbit' in place ? place.orbit.radius : 0;
     const point = place && 'point' in place ? Math.hypot(...place.point) : 0;
     const ball = world.parts.flatMap((part) => (part.kind === 'body' && part.of === id ? part.phases : []));
-    return distance + point + Math.max(...ball.map(({ radius }) => radius), reachOf(world, id));
+    const lies = distance + point + furthestByShare(world, id);
+    return lies + Math.max(...ball.map(({ radius }) => radius), reachOf(world, id));
   });
   return Math.max(0, ...reaches);
 }

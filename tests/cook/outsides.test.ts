@@ -11,7 +11,7 @@ import { withKeys } from '../../cook/map/draw.ts';
 import { mapsToCut } from '../../cook/map/sheets.ts';
 import { naming, outsideOf } from '../../cook/outside/outside.ts';
 import { pageOfChildren, tooLarge } from '../../cook/outside/page.ts';
-import { reachOf } from '../../cook/outside/sizes.ts';
+import { distanceTo, reachOf } from '../../cook/outside/sizes.ts';
 import { shelfInMemory } from '../../cook/shelf.ts';
 import { gatherCrew } from '../../cook/work/crew.ts';
 import { rememberedBy } from '../../cook/work/record.ts';
@@ -33,6 +33,23 @@ test('a thing without a ball reaches as far as the farthest that lies in it, wit
   expect(said('block:one/system')).toBe(7.785e11 + 6.9911e7);
   // A town holds nothing, so there is nothing to say.
   expect(said('block:one/town')).toBeUndefined();
+});
+
+test('a thing whose recipe gives its reach goes that far, whatever lies in it', () => {
+  const [one, two] = [blockOf(tinyWorld('one')), blockOf(tinyWorld('two'))];
+  // Both of these grow. The largest of the sizes is the one that counts on every date.
+  expect(outsideOf(one, 'block:one/all')).toMatchObject({
+    reach: 4.4e26,
+    growth: { grows: 'with its age', sizes: [{ metres: 4e23 }, { metres: 6.6e25 }, { metres: 4.4e26 }] },
+  });
+  expect(outsideOf(two, 'block:two/παν').reach).toBe(1.2e21);
+  // So what lies at a share of it counts as far out as it ever comes.
+  expect((distanceTo(two, 'block:two/銀河') ?? 0) / 1.2e21).toBeCloseTo(Math.sqrt(0.065), 15);
+  // What keeps one size has nothing more to say of it.
+  const small = blockOf(smallWorld({ 'rank: 90': 'reach: 5e9\nrank: 90' }));
+  const space = outsideOf(small, 'block:small/space');
+  expect(space.reach).toBe(5e9);
+  expect(space).not.toHaveProperty('growth');
 });
 
 test('an outside is all that its recipes say of how it looks from outside, and nothing of the evidence', () => {
@@ -92,6 +109,8 @@ test.each(['one', 'two'] as const)('the outsides of world %s say what its recipe
     const { body, maps } = outside;
     const [ball, recipes] = [block.ball(thing.id), block.maps(thing.id)];
     expect(thingIn(outside)).toEqual(thingIn(thing));
+    // Each of the sizes that these recipes give is one of several.
+    expect(outside.growth).toEqual(thing.reach);
     expect(body && [body.phases, ...partIn(body)]).toEqual(ball && [ball.phases, ...partIn(ball)]);
     expect(maps.map(mapIn)).toEqual(recipes.map(mapIn));
     expect(maps.map(({ layers }) => layers.map(layerIn))).toEqual(

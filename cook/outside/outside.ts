@@ -25,7 +25,8 @@ import { reachOf } from './sizes.ts';
 
 /** What a parent holds of a thing, made out of the recipes of that thing. The pages that it is to name come after. */
 export function outsideOf(block: Block, id: Id): Outside {
-  const { names, life, parent, place, frame, material, state, becomes, rank, flow } = block.thing(id);
+  const thing = block.thing(id);
+  const { names, life, parent, place, reach: growth, frame, material, state, becomes, rank, flow } = thing;
   const [ball, orbit, cameFrom] = [block.ball(id), block.orbit(id), block.origins(id)];
   const ground = block.ground(id);
   const reach = ball ? 0 : reachOf(block, id);
@@ -44,6 +45,7 @@ export function outsideOf(block: Block, id: Id): Outside {
     ...(cameFrom && { cameFrom }),
     ...(ball && { body: { ...lifeAndLook(ball), phases: ball.phases } }),
     ...(reach > 0 && { reach }),
+    ...(growth && growth.sizes.length > 1 && { growth }),
     ...(orbit && { track: orbit }),
     maps: block.maps(id).map((map) => mapOutside(block, map)),
     ...(ground && { ground: groundOutside(block, ground) }),

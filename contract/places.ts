@@ -1,4 +1,4 @@
-import { name, number, oneForm, optional, type Reader, record, refuse } from './reading.ts';
+import { andThen, name, number, oneForm, optional, type Reader, record, refuse } from './reading.ts';
 import type { ExactDate, Span } from './time/dates.ts';
 import { type Dating, duration, instant } from './time/life.ts';
 
@@ -7,6 +7,9 @@ import { type Dating, duration, instant } from './time/life.ts';
  *
  * Every thing in space counts places in metres from its own middle, along three axes of its own that keep still against
  * the stars: x, y, and z, which is up. The axes of a thing are those of its parent, leaned as its frame says.
+ *
+ * In a thing that gives its reach, a place may be a share of that instead. It then goes outward as the thing grows, and
+ * keeps its direction.
  *
  * A direction is a longitude and a latitude. Longitude 0 lies toward x, longitude 90 toward y, and latitude 90 toward z.
  *
@@ -38,10 +41,24 @@ export function areOpposite([longitude, latitude]: Pair, [other, across]: Pair):
   return Math.abs(Math.abs(longitude - other) - 180) <= SAME || 90 - Math.abs(latitude) <= SAME;
 }
 
-/** A place in metres from the middle of a thing, along its axes. */
+/** How far a place lies from the middle of a thing, along its axes: in metres, or in shares of how far the thing reaches. */
 export type Point = readonly [x: number, y: number, z: number];
 
 const point = three('three distances [x, y, z], in metres from the middle of the parent');
+
+/** A share is 1 long at the edge of the parent. What is rounded off on the way there does not count. */
+const share = andThen(three('three shares [x, y, z] of the reach of the parent'), (share, given) => {
+  if (lengthOf(share) <= 1 + 1e-12) return share;
+  return refuse(
+    given,
+    'That lies outside of the parent. Give three shares that lie no further than 1 from its middle.',
+  );
+});
+
+/** How far a place lies from the middle, whichever way it lies. */
+export function lengthOf([x, y, z]: Point): number {
+  return Math.sqrt(x * x + y * y + z * z);
+}
 
 /** Reads three numbers, one along each of three axes. */
 export function three(words: string): Reader<readonly [number, number, number]> {
@@ -122,6 +139,8 @@ export const NO_PLATE = 'none';
 export type Place =
   /** It keeps still, in space. */
   | { readonly point: Point }
+  /** It keeps its place in a thing that grows, in space: so many times how far its parent reaches at the date. */
+  | { readonly share: Point }
   /** It goes round, in space. */
   | { readonly orbit: Orbit }
   /**
@@ -133,6 +152,7 @@ export type Place =
 export function place(dating: Dating): Reader<Place> {
   return oneForm<Place>({
     point: record<{ point: Point }>({ point }),
+    share: record<{ share: Point }>({ share }),
     orbit: record<{ orbit: Orbit }>({
       orbit: record<Orbit>({
         radius: metres,
