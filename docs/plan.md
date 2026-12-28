@@ -98,11 +98,8 @@ The repository gets one folder for each part of the design, and a test keeps the
 | `tools/browser` | The pinned Chrome on its software chip, with our own pages to open in it | Nothing of ours |
 | `tools/build` | Builds the pages that are published and cooks the worlds that they open, and serves them on this machine as the host does | `cook` |
 | `tools/gather` | Turns open map data of a place into recipes: its heights, what covers it, and its buildings. It names no place, and is written in Python | Nothing of ours |
-<<<<<<< HEAD
-| `tools/merge` | Merges a pull request into `main` when its turn has come, and otherwise says what it waits for | Nothing of ours |
-=======
 | `tools/bodies` | Turns the open maps of whole planets and moons into recipes, with their pictures from above in sheets. Written in Python | Nothing of ours |
->>>>>>> origin/main
+| `tools/merge` | Merges a pull request into `main` when its turn has come, and otherwise says what it waits for | Nothing of ours |
 | `tools/numbers` | Reads a file of numbers from the rig, and says which limits it holds | `apps/rig` |
 | `tools/prove` | Draws both sides of a crossing, and runs the laws that need a picture | `cook`, `engine`, `kit`, `contract`, `limits`, `tools/browser` |
 | `tools/ride` | Takes the page along the whole way in a real browser, and says how it felt | `tools/browser`, `tools/build`, `apps/rig` |
