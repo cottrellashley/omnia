@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import type { AddressOf, Entries } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
 import { faultsOnWay, openedIn } from '../../contract/opened.ts';
+import type { Outside } from '../../contract/outside.ts';
 import { unpacked } from '../../contract/page-file.ts';
 import { nameAt, type PageName, tileOver } from '../../contract/pages.ts';
 import { FACES, type Tile } from '../../contract/tiles.ts';
@@ -40,7 +41,7 @@ async function turnsTo({ directory, shelf }: Cooked, chosen: Id): Promise<Map<Pa
   for (const outside of [...(entry?.way ?? []), ...(entry?.standIns ?? [])]) {
     if (outside.inside !== undefined) turns.set(outside.inside, 1);
     for (const { page } of outside.maps.flatMap(({ outlines = [] }) => outlines)) turns.set(page, 1);
-    for (const { name: part, finest } of outside.maps) {
+    for (const [part, finest] of finestOf(outside)) {
       // Where no page speaks of a tile, none speaks of anything in it. A loader asks for the pages of those in view.
       const asked = new Set<string>();
       let pages = eachOnce(FACES.map((_, face) => tileOver({ face, level: 0, x: 0, y: 0 })));
@@ -62,6 +63,13 @@ async function turnsTo({ directory, shelf }: Cooked, chosen: Id): Promise<Map<Pa
   }
   for (const page of heardOf) if (!turns.has(page)) turns.set(page, 2);
   return turns;
+}
+
+/** What the tiles of a thing go by in the directory, and the finest level there. Heights go by the name of their ground. */
+function finestOf({ maps, ground }: Outside): ReadonlyMap<string, number> {
+  const finest = new Map(maps.map((map) => [map.name, map.finest]));
+  if (!ground?.heights) return finest;
+  return finest.set(ground.name, Math.max(ground.heights.finest, finest.get(ground.name) ?? 0));
 }
 
 /** The four tiles of the next level that lie in a tile. */

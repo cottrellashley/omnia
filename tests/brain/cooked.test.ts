@@ -226,7 +226,7 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
     const content = contents.get(grid.page) ?? opened(whole.shelf, grid.page);
     contents.set(grid.page, content);
     const page = await content;
-    if ('layers' in page || 'stays' in page) throw new Error(`Page ${grid.page} holds no grid.`);
+    if (!('grid' in page || 'grids' in page)) throw new Error(`Page ${grid.page} holds no grid.`);
     const numbers = 'grid' in page ? page.grid : page.grids[grid.grid];
     return distanceOf(numbers?.[place] as number);
   }

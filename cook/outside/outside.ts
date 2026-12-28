@@ -18,6 +18,7 @@ import { lineOfRoof } from '../../kit/templates/building/from-recipe.ts';
 import { mostStandingOn } from '../../kit/templates/building/standing.ts';
 import type { Block, MapInBlock } from '../block.ts';
 import { circleRound } from '../globe/circle.ts';
+import { highestOn, levelsOfHeights, reliefOf } from '../ground/heights.ts';
 import { carriedBy } from '../map/keys.ts';
 import { finestLevel } from '../map/sheets.ts';
 import { reachOf } from './sizes.ts';
@@ -49,16 +50,21 @@ export function outsideOf(block: Block, id: Id): Outside {
 }
 
 function groundOutside(block: Block, ground: Ground): GroundOutside {
-  const { name, across, heading, heights, styles, buildings } = ground;
-  const { place } = block.thing(ground.of);
-  const flat = (place && 'ground' in place && place.height) || 0;
-  const highestGround = heights ? Math.max(...heights.rows.map((row) => Math.max(...row))) : flat;
+  const { name, across, heading, styles, buildings } = ground;
+  const [levels, relief] = [levelsOfHeights(block, ground), reliefOf(block, ground)];
   const roofs = new Map(styles.map(({ name, roof }) => [name, roof]));
   const highestTop = buildings.reduce((most, building) => {
     const roof = roofs.get(building.style) as RoofStyle;
     return Math.max(most, building.height + lineOfRoof(building, roof).height + mostStandingOn(roof));
   }, 0);
-  return { name, across, heading, ...lifeAndLook(ground), highest: highestGround + highestTop };
+  return {
+    name,
+    across,
+    heading,
+    ...lifeAndLook(ground),
+    highest: (relief ? highestOn(relief) : 0) + highestTop,
+    ...(levels && { heights: levels }),
+  };
 }
 
 /** The pages that an outside names. They are made before it. */

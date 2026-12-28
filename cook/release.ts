@@ -3,12 +3,14 @@ import type { Id } from '../contract/names.ts';
 import type { OutlinesLink } from '../contract/outlines.ts';
 import type { Outside } from '../contract/outside.ts';
 import type { PageName } from '../contract/pages.ts';
+import type { MapOnGlobe } from '../contract/parts.ts';
 import type { Release } from '../contract/release.ts';
 import { calendarOf } from '../contract/time/calendar.ts';
 import type { World } from '../contract/world.ts';
 import { type Block, blockOf, type MapInBlock } from './block.ts';
 import { CannotCook } from './cannot.ts';
 import { pageOfTiles, pagesOfBlock, sourcesOfTiles } from './directory/pages.ts';
+import { drawnHeights, heightsRestOn } from './ground/heights.ts';
 import { livesOn } from './lives/lives.ts';
 import { type Stands, standsOn } from './lives/standing.ts';
 import { type Made, madeFrom } from './made.ts';
@@ -22,7 +24,7 @@ import { directoryPage, type PageFile } from './page.ts';
 import { calledRelease, fieldsIn, ofWhat, piecesOf } from './pieces.ts';
 import type { Shelf } from './shelf.ts';
 import type { Crew } from './work/crew.ts';
-import { type CookRecord, type Making, rememberedBy } from './work/record.ts';
+import { type CookRecord, type Making, type Memory, rememberedBy } from './work/record.ts';
 
 /** What it takes to cook: where the pages go, who does the work, and what an earlier cook has left. */
 export interface Kitchen {
@@ -65,14 +67,19 @@ export async function cookWorld(world: World, kitchen: Kitchen): Promise<CookRec
     return Promise.all(maps.map((map) => drawn(map, memory)));
   });
   const lives = await stage('Share out what stands on the ground', () => writeLives(block, stands, write));
+  const heights = await stage('Cut the heights of the ground', () => {
+    return Promise.all(maps.map(({ map }) => heightsBeside(block, map, memory)));
+  });
   const outsides = await stage('Make the outside of every thing', () => {
     return makeOutsides(block, maps, lives, write);
   });
   await stage('Write the directory', async () => {
     for (const [at, map] of maps.entries()) {
-      const pages = tilePages(levels[at] ?? []);
-      makings.push(...makingsOfTiles(block, map, levels[at] ?? [], pages));
-      const from = sourcesOfTiles(block, map.map);
+      const [ofMap, beside] = [levels[at] ?? [], heights[at] ?? { levels: [], from: [] }];
+      const pages = tilePages(withHeights(ofMap, beside.levels));
+      makings.push(...makingsOfTiles(block, map, ofMap, pages));
+      if (beside.levels.length > 0) makings.push(makingOfHeights(beside));
+      const from = [...sourcesOfTiles(block, map.map), ...beside.from];
       for (const page of pages) write('tiles', await directoryPage(pageOfTiles(block, map.map, page)), from);
     }
     for (const { value, from } of pagesOfBlock(block, outsides)) {
@@ -164,6 +171,33 @@ async function makeOutsides(block: Block, maps: readonly MapWithKeys[], lives: L
   await make(block.root);
   if (wrong.length > 0) throw new CannotCook(wrong.join('\n\n'));
   return outsides;
+}
+
+/** The heights of a piece of ground at every level, and what they rest on. Only the map of its cover has any beside it. */
+interface HeightsBeside {
+  readonly levels: readonly DrawnLayer[];
+  readonly from: readonly string[];
+}
+
+async function heightsBeside(block: Block, { of, name }: MapOnGlobe, memory: Memory): Promise<HeightsBeside> {
+  const ground = block.ground(of);
+  if (ground?.name !== name) return { levels: [], from: [] };
+  return { levels: await drawnHeights(block, ground, memory), from: heightsRestOn(block, ground) };
+}
+
+/** The layers of a map at every level, with the heights of its ground after them. One of the two can go further down. */
+function withHeights(
+  levels: readonly (readonly DrawnLayer[])[],
+  heights: readonly DrawnLayer[],
+): DrawnLayer[][] {
+  return Array.from({ length: Math.max(levels.length, heights.length) }, (_, level) => {
+    return [...(levels[level] ?? []), ...heights.slice(level, level + 1)];
+  });
+}
+
+function makingOfHeights({ levels, from }: HeightsBeside): Making {
+  const tiles = levels.flatMap(({ drawn }) => drawn.flatMap(({ tiles }) => tiles));
+  return { sort: 'heights', pages: tiles.map(({ page }) => page), from };
 }
 
 /** What the tiles of a map were made from. Those that show one stretch of a layer rest on the same pieces. */
