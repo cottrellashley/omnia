@@ -2,7 +2,7 @@
 
 28 December 2026. Part of [change 0018](../changes/0018-lives.md).
 
-The list of what stands in a town may take 256 KiB. The dates of a busy town are now cut by how much that list takes, and not by how many pages it names. So a town with hundreds of models is cooked, where it was refused before. Only a town with too much on one date is still refused. The message then gives the date, the place and the count, and says what helps.
+The list of what stands in a town may take 256 KiB. The dates of a busy town are now cut by how much that list takes, and not by how many pages it names. So a town with hundreds of models is cooked, where it was refused before. Only a town with too much on one date is still refused. The message then gives the date, the place and the count, and says what helps. Two other messages do the same now, and name all that is wrong in one go. One is for things that stand there before the release starts, and one is for a spot on which too many stand.
 
 A new test puts forty things on each side, edge and corner of the cube round a ball. So both poles and the date line are among them. Some stand below the ball and some 40 km above it, on two plates and on none. Whoever puts them in a wrong place, or on a wrong plate, now sees it.
 

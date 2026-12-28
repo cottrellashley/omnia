@@ -30,6 +30,7 @@ import { stretchOf } from '../map/keys.ts';
 import { contentPage, type PageFile } from '../page.ts';
 import { bandOf, type Cuttable, type Leaf } from './cut.ts';
 import { placeOnFace, turnOnFace } from './place.ts';
+import { refuseTooEarly, type Times } from './refused.ts';
 import type { Carried, Standing } from './standing.ts';
 
 /** Something that stands, once its place and its years are whole numbers. */
@@ -39,21 +40,16 @@ export interface Placed extends Omit<Standing, 'whole'>, Cuttable {
   readonly whole?: Whole;
 }
 
-/** When a release starts, and what it calls now. */
-export interface Times {
-  readonly start: ExactDate;
-  readonly present: ExactDate;
-}
-
 /** Works out where each of them stands on the cube round the body, and under which level it is kept. */
-export function placed({ of, radius, standing }: Carried, { start, present }: Times): Placed[] {
+export function placed({ of, radius, standing }: Carried, release: Times): Placed[] {
+  const { start, present } = release;
+  refuseTooEarly(of, standing, release);
   return standing.map(({ whole, ...one }): Placed => {
     const lasts = stretchOf(one.life, present);
     const [from, to] = [lasts.from, lasts.to].map((date) => toNanoseconds(spanBetween(start, date))) as [
       bigint,
       bigint,
     ];
-    if (from < 0n) throw new CannotCook(`Something stands on "${of}" from before the release starts.`);
     const { bytes, faces } = one.shape ?? { bytes: [], faces: 0 };
     if (bytes.length > SHAPES_A_PAGE || faces > FACES_A_PAGE) {
       throw new CannotCook(

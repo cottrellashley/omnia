@@ -13,6 +13,7 @@ import { type Direction, pixelAt, type Tile } from '../../contract/tiles.ts';
 import { addSpan, compareDates, type ExactDate, spanBetween, spanOf } from '../../contract/time/dates.ts';
 import type { DateWithDoubt } from '../../contract/time/given.ts';
 import { notchAt } from '../../contract/time/notches.ts';
+import { CannotCook } from '../../cook/cannot.ts';
 import { livesOn } from '../../cook/lives/lives.ts';
 import type { Standing, Stands } from '../../cook/lives/standing.ts';
 import { faultsIn } from '../../cook/prove.ts';
@@ -22,7 +23,16 @@ import { opened, staysNamed } from './loader.ts';
 import { namesOn } from './names.ts';
 import { crossed, directionAt, shareOf, tileAt, withLength } from './on-cube.ts';
 import { type CookedLives, cookedLives, type Told, toldBy } from './stays.ts';
-import { dateOf, type InTown, RADIUS, TOWN_RELEASE, townCarried, townsfolk } from './town.ts';
+import {
+  dateOf,
+  type InTown,
+  RADIUS,
+  type Spot,
+  TOWN_RELEASE,
+  townCarried,
+  townsfolk,
+  wayTo,
+} from './town.ts';
 
 const whole = randomWholes(1_818n);
 
@@ -339,14 +349,60 @@ describe('a smaller town', { timeout: 60_000 }, () => {
     await expect(namesOf([{ ...one, height: 40_000 }, one])).rejects.toThrow(
       'The ground on "block:town/ball" rises by',
     );
-    await expect(namesOf(Array.from({ length: 600 }, () => one))).rejects.toThrow(
-      '600 things stand on one spot at one time, and a page holds 512. Give them places of their own.',
+  });
+
+  test('is not cooked where a spot is too full, and each such spot is told with its place, its dates and its count', async () => {
+    const [first] = town as readonly [InTown];
+    const at = (day: number) => ({ date: addSpan(dateOf(1_000), { days: day, nanoseconds: 0 }), doubt });
+    const crowd = (many: number, spot: Spot, from: number, to?: number) => {
+      const life = { start: at(from), ...(to !== undefined && { end: at(to) }) };
+      return Array.from({ length: many }, (): Standing => ({ ...first, way: wayTo(spot), life }));
+    };
+    const said = await refusal([
+      ...crowd(600, [0, 0], 0),
+      ...crowd(1_100, [500, 0], 0, 200),
+      ...crowd(512, [0, 900], 0),
+    ]);
+    const [still, brief, ...more] = said.split('\n\n').sort((a, b) => a.length - b.length);
+    const room =
+      'One page has to hold them all, and it has room for 512 things, 65,536 bytes, 8,192 faces and 255 models. Give them places of their own.';
+    expect(still).toBe(
+      `On one spot of "block:town/ball", at longitude 100, latitude 20, 600 things stand at some time from 0999-12-31 00:00:00 until 2000-01-01 00:00:00. They have 0 bytes of shapes, 0 faces and 1 model. ${room}`,
     );
-    const early = { date: addSpan(TOWN_RELEASE.start, spanOf(-1n)), doubt: spanOf(0n) };
-    await expect(namesOf([{ ...one, life: { start: early } }])).rejects.toThrow(
-      'from before the release starts',
+    // 500 m to the east is 0.0061 degrees there.
+    expect(brief).toContain(
+      'at longitude 100.0061, latitude 20, 1,100 things stand at some time from 0999-12-31 00:00:00 until 1000-07-19 00:00:00.',
+    );
+    expect(more).toEqual([]);
+    // Few things are too much as well, where their shapes are heavy.
+    const { model: _, ...rest } = first;
+    const shape = { bytes: new Uint8Array(40_000), faces: 12 };
+    expect(await refusal([rest, rest].map((one) => ({ ...one, shape })))).toContain(
+      '2 things stand at some time from',
     );
   });
+
+  test('is not cooked where things are older than the release, and each is told with its place and its date', async () => {
+    const [first] = town as readonly [InTown];
+    const early = Array.from({ length: 13 }, (_, at): Standing => {
+      const date = addSpan(TOWN_RELEASE.start, { days: -1 - at, nanoseconds: 0 });
+      return { ...first, way: wayTo([0, 0]), life: { start: { date, doubt } } };
+    });
+    const said = (await refusal([...early, first])).split('\n\n');
+    expect(said).toHaveLength(11);
+    // The earliest comes first.
+    expect(said[0]).toMatch(
+      /^Something stands on "block:town\/ball" from -\d+-\d\d-\d\d 00:00:00, at longitude 100, latitude 20\. The release starts later than that, on -\d+-\d\d-\d\d 00:00:00\. Give it a later start\.$/,
+    );
+    expect(said.at(-1)).toBe('There are 3 more like these.');
+  });
+
+  /** The words with which the cook refuses a town. */
+  async function refusal(standing: readonly Standing[]): Promise<string> {
+    const said = await namesOf(standing).catch((error: Error) => error);
+    expect(said).toBeInstanceOf(CannotCook);
+    return (said as Error).message;
+  }
 });
 
 describe('a world with a town on it', { timeout: 60_000 }, () => {
