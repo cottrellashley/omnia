@@ -23,10 +23,13 @@ import { GROUND_JOIN, sizeOf } from './widths.ts';
 
 /* What is strewn round the things of a picture: a great many stars, galaxies or rocks by rule, and clouds of gas and dust. */
 
+/** A swarm, before it is said which of its cells the picture shows. */
+export type Swarm = Omit<SwarmSeen, 'cells'>;
+
 /** All that is strewn round one thing, before it is said which of it the picture shows. */
 export interface Round {
   readonly thing: Omit<Strewn, 'swarms' | 'clouds'>;
-  readonly swarms: readonly Omit<SwarmSeen, 'cells'>[];
+  readonly swarms: readonly Swarm[];
   readonly clouds: readonly CloudSeen[];
   /** The radius of the largest of these, and how far the eye is from the middle. */
   readonly radius: number;
@@ -131,32 +134,32 @@ const lightIn = onceForEach((rule: Rule) => {
   return { members, watts: amountOfAll(members) };
 });
 
-/** What shines of all that is strewn round a thing, as the exposure counts it. */
-export function shiningIn({ thing, swarms, clouds }: Round, { width, perspective }: Extent): Shining[] {
-  const lies = ({ rule, radius, there }: Omit<SwarmSeen, 'cells'> | CloudSeen) => ({
-    law: lawIn(rule.spread),
-    radius: radius * width,
-    eye: eyeFrom(thing.axes, thing.at, radius, perspective),
-    shown: there * thing.strength,
+/** What shines of all that is strewn round some things, as the exposure counts it, and by what it is the light of. */
+export function shiningIn(
+  all: readonly Round[],
+  { width, perspective }: Extent,
+): ReadonlyMap<Swarm | CloudSeen, Shining> {
+  const shining = all.flatMap(({ thing, swarms, clouds }) => {
+    const lies = ({ rule, radius, there }: Swarm | CloudSeen) => ({
+      law: lawIn(rule.spread),
+      radius: radius * width,
+      eye: eyeFrom(thing.axes, thing.at, radius, perspective),
+      there,
+      strength: thing.strength,
+    });
+    return [
+      ...swarms.map((swarm) => {
+        const [light, { focus, radius }] = [lightIn(swarm.rule), swarm];
+        const inFocus = focus && { focus: { away: focus.away / radius, deep: focus.deep / radius } };
+        return [swarm, light && { ...lies(swarm), ...light, ...inFocus }] as const;
+      }),
+      ...clouds.map((cloud) => {
+        const { light } = cloud.rule;
+        return [cloud, light && { ...lies(cloud), watts: light.watts }] as const;
+      }),
+    ];
   });
-  return [
-    ...swarms.flatMap((swarm): Shining[] => {
-      const light = lightIn(swarm.rule);
-      if (!light) return [];
-      const { focus, radius } = swarm;
-      return [
-        {
-          ...lies(swarm),
-          ...light,
-          ...(focus && { focus: { away: focus.away / radius, deep: focus.deep / radius } }),
-        },
-      ];
-    }),
-    ...clouds.flatMap((cloud): Shining[] => {
-      const { light } = cloud.rule;
-      return light ? [{ ...lies(cloud), watts: light.watts }] : [];
-    }),
-  ];
+  return new Map(shining.flatMap(([of, light]) => (light ? [[of, light]] : [])));
 }
 
 /** A picture takes in a little more than it shows, so that the glare of a point beside it still reaches in. */
@@ -216,11 +219,20 @@ export function strewnIn(
   extent: Extent,
   exposure: number,
   halves: Halves,
+  /** The exposure at which each swarm looks well alone. No fainter members of it are looked for than there. */
+  alone: (swarm: Swarm) => number | undefined,
 ): readonly Strewn[] {
   const { perspective } = extent;
   const inPicture = all.filter(({ thing, radius }) => isInSight(eyeOn(thing, radius, halves, perspective)));
   const kept = withinRoom(inPicture).sort((a, b) => b.away - a.away);
-  return withCells(kept, extent, exposure, halves);
+  const sought = kept.map((round) => {
+    const swarms = round.swarms.map((swarm) => {
+      const over = Math.max(1, exposure / (alone(swarm) ?? exposure));
+      return { ...swarm, faintest: swarm.faintest * over };
+    });
+    return { ...round, swarms };
+  });
+  return withCells(sought, extent, exposure, halves);
 }
 
 /** Those that there is room for on the chip, from the one that looks the largest on. */

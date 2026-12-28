@@ -1,12 +1,12 @@
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Window } from '../../contract/view.ts';
 import type { Lamp, Plan } from '../plan/plan.ts';
-import { exposureOf } from './exposure.ts';
+import { exposureOf, type Shining } from './exposure.ts';
 import { byBrightest, litShare, pointsIn } from './points.ts';
 import type { Round } from './round.ts';
 import { type Halves, halvesOf } from './shares.ts';
 import type { Stand } from './stand.ts';
-import { shiningIn, strewnIn, strewnRound } from './strewn.ts';
+import { type Swarm, shiningIn, strewnIn, strewnRound } from './strewn.ts';
 
 /* What a picture shows of deep space, and how bright. */
 
@@ -33,12 +33,13 @@ export function spaceIn(
   const { across, down } = window.quality;
   const halves = halvesOf(window);
   const all = seen.things.flatMap((one) => strewnRound(one, stand, date));
-  const shining = all.flatMap((round) => shiningIn(round, stand));
+  const shining = shiningIn(all, stand);
   const taken = { short: Math.min(across, down), perspective, share: shareTaken(halves, perspective) };
-  const inTheDark = exposureOf(shining, taken) || byBrightest(seen, stand);
-  const exposure = inTheDark / (1 + DAZZLED * Math.sqrt(litShare(seen, lamps, stand, halves)));
+  const inTheDark = exposureOf([...shining.values()], taken, byBrightest(seen, stand));
+  const exposure = inTheDark.all / (1 + DAZZLED * Math.sqrt(litShare(seen, lamps, stand, halves)));
+  const alone = (swarm: Swarm) => inTheDark.alone.get(shining.get(swarm) as Shining);
   return {
-    strewn: strewnIn(all, stand, exposure, halves),
+    strewn: strewnIn(all, stand, exposure, halves, alone),
     points: pointsIn(seen, lamps, stand, exposure, halves),
     exposure,
   };

@@ -51,6 +51,7 @@ export function cellsInSight(
   seenFrom: number,
 ): readonly Near[] {
   const tree = treeOf(rule);
+  begin(tree);
   const reaches = reachesOf(tree, fallOf(watts, tree.crowd), seenFrom);
   const near: Near[] = [];
   const look = (node: Node, eye: Eye) => {
@@ -60,9 +61,8 @@ export function cellsInSight(
     if (away >= from) return;
     near.push({ cell, away });
     if (away >= (reaches[cell.level + 1] as number)) return;
-    for (const under of tree.under(node)) look(under, eye);
+    for (const under of cellsBelow(tree, node)) look(under, eye);
   };
-  tree.begin();
   for (const [band, eye] of eyes.entries()) look(tree.first[band] as Node, eye);
   return near;
 }
@@ -159,7 +159,7 @@ interface Node {
   readonly cell: Cell;
   readonly holder: Holder;
   under?: readonly Node[];
-  /** In which of all pictures they were last looked at. */
+  /** When somebody last looked at them. */
   last: number;
 }
 
@@ -170,63 +170,77 @@ interface Node {
 interface Tree {
   /** The cells of the first level, one for each band. */
   readonly first: readonly Node[];
+  readonly law: Law;
   readonly crowd: Crowd;
   /** How many members are greater than all those of each level. */
   readonly firsts: readonly number[];
-  /** Tells that another picture begins. */
-  begin(): void;
-  under(node: Node): readonly Node[];
+  /** When a picture last showed it. */
+  last: number;
 }
 
 /** No swarm has so many members that it has more levels than this. */
 const LEVELS = 48;
 
-/** So many cells of one swarm are kept at most, before those go that no picture has shown for a while. */
-const KEPT = 30_000;
-/** For so many pictures they stay. */
-const A_WHILE = 60;
-
-const trees = new WeakMap<Rule, Tree>();
+/** Two pages that tell of the same swarm hold two rules with the same words, and those share a tree. */
+const trees = new Map<string, Tree>();
+const wordsOf = new WeakMap<Rule, string>();
 
 function treeOf(rule: Rule): Tree {
-  const known = trees.get(rule);
-  if (known) return known;
-  const made = plant(rule);
-  trees.set(rule, made);
-  return made;
+  const words = wordsOf.get(rule) ?? JSON.stringify(rule);
+  wordsOf.set(rule, words);
+  const tree = trees.get(words) ?? plant(rule);
+  trees.set(words, tree);
+  return tree;
 }
 
 function plant(rule: Rule): Tree {
   const cut = cutOf(rule);
-  const nodeOf = (cell: Cell): Node => ({ cell, holder: holderOf(cut.law, cell), last: 0 });
-  const first = firstCells(rule, cut).map(nodeOf);
-  let [kept, now, pruned] = [first.length, 0, 0];
-  /** Forgets what lies under each cell that no picture has looked under for a while, and counts what is left. */
-  const prune = (nodes: readonly Node[]): number => {
-    return nodes.reduce((sum, node) => {
-      if (node.last < now - A_WHILE) delete node.under;
-      return sum + 1 + prune(node.under ?? []);
-    }, 0);
-  };
-  return {
-    first,
-    crowd: cut,
-    firsts: Array.from({ length: LEVELS }, (_, level) => greaterThan(cut, level)),
-    begin() {
-      now += 1;
-      if (kept <= KEPT || now < pruned + A_WHILE) return;
-      kept = prune(first);
-      pruned = now;
-    },
-    under(node) {
-      node.last = now;
-      if (!node.under) {
-        node.under = cellsUnder(cut.law, node.cell).map(nodeOf);
-        kept += node.under.length;
-      }
-      return node.under;
-    },
-  };
+  const first = firstCells(rule, cut).map((cell) => nodeOf(cut.law, cell));
+  kept += first.length;
+  const firsts = Array.from({ length: LEVELS }, (_, level) => greaterThan(cut, level));
+  return { first, law: cut.law, crowd: cut, firsts, last: now };
+}
+
+function nodeOf(law: Law, cell: Cell): Node {
+  return { cell, holder: holderOf(law, cell), last: now };
+}
+
+function cellsBelow({ law }: Tree, node: Node): readonly Node[] {
+  node.last = now;
+  if (!node.under) {
+    node.under = cellsUnder(law, node.cell).map((cell) => nodeOf(law, cell));
+    kept += node.under.length;
+  }
+  return node.under;
+}
+
+/** So many cells of all swarms are kept at most, before those go that no picture has shown for a while. */
+const KEPT = 30_000;
+/** They stay until so many swarms have been looked at since. A picture shows about ten. */
+const A_WHILE = 300;
+
+/** How many cells are kept, how many swarms have been looked at, and when some were last forgotten. */
+let [kept, now, pruned] = [0, 0, 0];
+
+/** Tells that a picture looks at a swarm. Now and then, it forgets what none has looked at for a while. */
+function begin(tree: Tree): void {
+  now += 1;
+  tree.last = now;
+  if (kept <= KEPT || now < pruned + A_WHILE) return;
+  pruned = now;
+  kept = 0;
+  for (const [words, { first, last }] of trees) {
+    if (last < now - A_WHILE) trees.delete(words);
+    else kept += prune(first);
+  }
+}
+
+/** Forgets what lies under each cell that nobody has looked under for a while, and counts what is left. */
+function prune(nodes: readonly Node[]): number {
+  return nodes.reduce((sum, node) => {
+    if (node.last < now - A_WHILE) delete node.under;
+    return sum + 1 + prune(node.under ?? []);
+  }, 0);
 }
 
 const UP: Vector = [0, 0, 1];
