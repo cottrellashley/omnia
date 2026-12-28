@@ -177,21 +177,28 @@ describe('water and lamps', () => {
 
   test('lamps shine by night alone, the brighter the more light there is, and all go out where none is lit', async () => {
     const [NIGHT, DAY] = [-0.5, 0.2];
+    /** How large a pixel is on a body of radius 1, for the whole of it in view and for a town. */
+    const [AFAR, CLOSE] = [1e-3, 1e-5];
     const shine = async (questions: readonly (readonly number[])[]) =>
       (await ask('lamps', questions)).map(bright);
     const lights = [0, 0.001, 0.01, 0.1, 0.5, 1].map((light) => read(numberOfLamps(light)));
-    const night = await shine(lights.map((number) => [number, NIGHT, 1]));
+    const night = await shine(lights.map((number) => [number, NIGHT, 1, AFAR]));
     expect(night[0]).toBe(0);
     for (const [at, light] of night.slice(1).entries()) expect(light).toBeGreaterThan(night[at] as number);
-    expect(Math.max(...(await shine(lights.map((number) => [number, DAY, 1]))))).toBe(0);
-    expect(Math.max(...(await shine(lights.map((number) => [number, NIGHT, 0]))))).toBe(0);
+    expect(Math.max(...(await shine(lights.map((number) => [number, DAY, 1, AFAR]))))).toBe(0);
+    expect(Math.max(...(await shine(lights.map((number) => [number, NIGHT, 0, AFAR]))))).toBe(0);
+    // Close to a town each spot of light is fainter, so that streets stay apart from what lies between them.
+    const close = await shine(lights.map((number) => [number, NIGHT, 1, CLOSE]));
+    for (const at of [3, 4, 5]) expect(close[at]).toBeLessThan(0.5 * (night[at] as number));
     // While few are lit, they are those of the largest towns.
-    const few = await shine(lights.map((number) => [number, NIGHT, 0.2]));
+    const few = await shine(lights.map((number) => [number, NIGHT, 0.2, AFAR]));
     expect(few.slice(0, 4)).toEqual([0, 0, 0, 0]);
     expect(few[5]).toBeGreaterThan(0.5 * (night[5] as number));
     // Water has none, however deep it is.
     expect(
-      Math.max(...(await shine([1, 100, 600].map((metres) => [read(numberOfDepth(metres)), NIGHT, 1])))),
+      Math.max(
+        ...(await shine([1, 100, 600].map((metres) => [read(numberOfDepth(metres)), NIGHT, 1, AFAR]))),
+      ),
     ).toBe(0);
   });
 });

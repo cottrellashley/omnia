@@ -89,13 +89,16 @@ fn shoal(depth: f32) -> f32 {
 }
 
 // The light of the lamps of a place by night. `number`: that of the place, from 0 to 1. It tells the root of the light.
-// `rise`: the sine of how high the brightest lamp in the sky stands there. While only few are lit, those are in the largest
-// towns.
-fn lamps_by_night(number: f32, rise: f32, dated: Dated) -> vec3f {
+// `rise`: the sine of how high the brightest lamp in the sky stands there. `pixel`: how large a pixel is on a body of radius 1.
+// While only few are lit, those are in the largest towns.
+fn lamps_by_night(number: f32, rise: f32, pixel: f32, dated: Dated) -> vec3f {
   let night = 1 - smoothstep(-0.12, 0.03, rise);
   let few = 0.85 * (1 - dated.lit);
   let root = saturate(((255 * number - 128) / 127 - 0.02 - few) / (0.98 - few));
-  // An eye that is used to the dark sees faint lamps better than their light would say.
-  let light = 3.6 * pow(root, 1.4);
+  // An eye that is used to the dark sees faint lamps better than their light would say. Close to a town it is less used to
+  // it, so streets stay apart from what lies between them.
+  let used = clamp(pow(pixel / FROM_AFAR, 0.23), 0.2, 1);
+  let light = 3.6 * used * pow(root, 1.4);
   return night * smoothstep(0, 0.06, dated.lit) * light * mix(vec3f(1, 0.47, 0.17), vec3f(1, 0.80, 0.55), root);
 }
+const FROM_AFAR = 7.7e-4;

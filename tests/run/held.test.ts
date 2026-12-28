@@ -8,6 +8,7 @@ import type { Known } from '../../engine/plan/known.ts';
 import { StaysNumbers } from '../../engine/plan/lives.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
 import { HeldPages, PLACES as REAL_PLACES } from '../../engine/run/held.ts';
+import { NOTHING_CHANGES } from '../../engine/stages/surface/grids.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { platedWorld } from '../brain/plated.ts';
 import { type PageOfTown, townOnBall } from '../brain/town.ts';
@@ -134,6 +135,40 @@ describe('pages with what stands on the ground', () => {
     expect([numbers.rows.count, numbers.rowOf(one[0]), numbers.rowOf(other[0])]).toEqual([1, undefined, 0]);
     numbers.take(plan, { stays: () => 0 });
     expect([numbers.rows.count, numbers.rowOf(one[0]), numbers.rowOf(other[0])]).toEqual([2, 0, 1]);
+  });
+});
+
+describe('tiles of a picture', () => {
+  const [colour, ground] = [new Uint8Array(16), new Uint8Array(4)];
+  const letIn = (held: HeldPages, page: string, times?: Uint8Array<ArrayBuffer>) => {
+    const wanted = { page: page as PageName, bytes: 9, holds: 'picture' as const };
+    const picture = { colour, ground, ...(times && { times }) };
+    held.letIn(wanted.page, wanted, { picture } as unknown as CookedPage);
+  };
+
+  test('tell in each slot what changes with the date, and that nothing does where a page does not say', () => {
+    const held = new HeldPages('picture', { ...PLACES, pictures: 2 });
+    const [first, second] = [madeUpPools(), madeUpPools()];
+    held.onto(first.pools);
+    const told = new Uint8Array([1, 2, 3, 4]);
+    letIn(held, 'silent');
+    letIn(held, 'telling', told);
+    const [silent, telling] = ['silent', 'telling'].map((page) => held.picture(page as PageName));
+    expect(first.times).toEqual([
+      [silent, NOTHING_CHANGES],
+      [telling, told],
+    ]);
+    // The next page that does not say takes the slot of the first, and all of that stands there already.
+    held.start({ directory: [], pages: [] });
+    letIn(held, 'silent too');
+    expect(first.times).toHaveLength(2);
+    // But the slot of a page that did say has to be cleared.
+    letIn(held, 'silent as well');
+    expect(first.times.slice(2)).toEqual([[telling, NOTHING_CHANGES]]);
+    // Nothing stands on another chip yet.
+    held.onto(second.pools);
+    letIn(held, 'silent');
+    expect(second.times).toHaveLength(1);
   });
 });
 

@@ -20,7 +20,7 @@
 
 **A season is told by the way to the lamp alone.** The brain says how high it stands over the equator now, and where that was a quarter of a round before. Every time in between follows from the two. Snow and leaves follow the lamp a twelfth of a round later, and ice on water a sixth. So a moon has the seasons of its planet, and no number of the Earth stands in the engine.
 
-**At speed the seasons even out.** Where the rounds pass too fast to be followed ([D-0190](0190-what-a-picture-at-speed-is-about.md)), a place is as white as the share of the year in which snow lies there. So no white flickers over a continent.
+**At speed the seasons even out.** Where the rounds pass too fast to be followed ([D-0190](0190-what-a-picture-at-speed-is-about.md)), a place is as white as the share of the year in which snow lies there. That share follows from how high the lamp can stand. So no white flickers over a continent.
 
 **What changes over many years stands in the recipe of the map,** as short lists by date: how many of the lamps are lit (`lamps`), how much of the most ice lies there (`ice`), and how high the sea stands (`sea`). Without a list all lamps are lit, there is no old ice, and the sea stands as it does in the picture.
 
@@ -50,8 +50,8 @@
 - A place has one season of snow and one of leaves in a year. Land with two rains is told by the stronger one.
 - Ice that went another way than it came is not told: every ice age has the shape of the last one at the same amount of ice.
 - The land that comes up when the sea falls has a made-up colour.
-- Heavy tiles lose more of their faintest detail, so that all three parts fit into 24 KB. 
-- The chip reads one more texture for each pixel of ground. COST
+- Heavy tiles lose more of their faintest detail, so that all three parts fit into 24 KB. Over a dense city the lamps of single streets run together.
+- The chip reads one more texture for each pixel of ground, and works a pattern out where the edge of snow or ice runs. On a software chip the difference drowned in the noise of the machine, which was about a fifth. It is not measured on a real chip.
 
 ## What it changes
 

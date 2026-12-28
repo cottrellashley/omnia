@@ -17,7 +17,8 @@ const PAST_SHORE = 2.8;
 fn at_its_date(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32) -> FromAbove {
   var seen = as_told;
   let numbers = seen.dated;
-  seen.gives = lamps_by_night(numbers.z, dot(own, dated.lamp), dated);
+  // Lamps stand closest along the main roads.
+  seen.gives = lamps_by_night(numbers.z, dot(own, dated.lamp), pixel, dated) * (1 + 0.8 * seen.lines.y);
   let depth = depth_of_water(numbers.z);
   seen.shoal = shoal(depth);
   if seen.land > 0 {
@@ -28,7 +29,8 @@ fn at_its_date(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32) -> From
     // Less of it holds where the ground is steep.
     let steep = smoothstep(0.25, 1.1, length(seen.rises));
     let snow = covers(by, ragged, SNOW_RAGGED, dated) * (1 - 0.55 * steep);
-    seen.colour = snowed(seen.colour, snow);
+    // On paper snow is what is left of the paper, and it takes shade like any other wash.
+    seen.colour = snowed(seen.colour, snow) * (1 - ON_PAPER * snow * eye.drawn);
     // Whoever looks down on lamps sees them through what lies on the roofs, and snow round them throws their light back.
     seen.leans *= 1 - 0.25 * snow;
   }
@@ -36,6 +38,7 @@ fn at_its_date(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32) -> From
   if dated.ice > 0 { seen = under_old_ice(seen, dated, own, pixel); }
   return seen;
 }
+const ON_PAPER = 0.24;
 const SNOW_RAGGED = 0.055;
 const ICE_RAGGED = 0.10;
 
@@ -91,5 +94,6 @@ fn water_at_its_date(ground: Skin, seen: FromAbove, dated: Dated, own: vec3f, pi
   let apart = smoothstep(gap - 0.03, gap + 0.05, floe.x) * smoothstep(-0.12, 0.12, 1.25 * much - floe.z);
   lies = mix(much, apart, 0.85 * smoothstep(0.30, 0.10, 140 * pixel) * (1 - smoothstep(0.8, 1, much)));
   pale = 0.93 + 0.14 * floe.z;
-  return mixed(water, Skin(vec3f(0.70, 0.785, 0.85) * pale, 0.12, vec3f(0), 1, vec3f(0)), lies);
+  let ice = vec3f(0.70, 0.785, 0.85) * pale * (1 - ON_PAPER * eye.drawn);
+  return mixed(water, Skin(ice, 0.12, vec3f(0), 1, vec3f(0)), lies);
 }

@@ -115,14 +115,14 @@ fn floor_of_water(@builtin(global_invocation_id) at: vec3u) {
   answers[at.x] = vec4f(floor_shows(depth), depth);
 }
 
-// The number of a place, how high the lamp of the sky stands there, and how many of the lamps are lit.
+// The number of a place, how high the lamp of the sky stands there, how many of the lamps are lit, and how large a pixel is.
 @compute @workgroup_size(64)
 fn lamps(@builtin(global_invocation_id) at: vec3u) {
   if at.x >= arrayLength(&questions) { return; }
   let asked = questions[at.x].first;
   var date = dated(vec2f(0), 0, 0);
   date.lit = asked.z;
-  answers[at.x] = vec4f(lamps_by_night(asked.x, asked.y, date), 1);
+  answers[at.x] = vec4f(lamps_by_night(asked.x, asked.y, asked.w, date), 1);
 }
 
 // Living land as a satellite saw it. The answers are its colour from space, and the one that it has in ink.
