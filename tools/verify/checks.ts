@@ -1,5 +1,6 @@
 import type { Check } from './check.ts';
 import { chips } from './chips.ts';
+import { clashes } from './clashes.ts';
 import { folders } from './folders.ts';
 import { ids } from './ids.ts';
 import { links } from './links.ts';
@@ -13,6 +14,7 @@ import { waits } from './waits.ts';
  * tests/verify/planted-faults.test.ts, which proves that the check still catches it.
  */
 export const checks: readonly Check[] = [
+  clashes,
   style,
   types,
   folders,

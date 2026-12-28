@@ -10,6 +10,8 @@ import { CATEGORIES } from './trace.ts';
 const A_PIXEL = 0.000477;
 /** How long the ride waits for a picture to settle, in milliseconds. */
 const PATIENCE = 10_000;
+/** How long it waits for the page to open. A software chip builds its first shaders for many seconds. */
+const PATIENCE_AT_FIRST = 60_000;
 
 export interface Ridden {
   /** What the browser says of the chip. On a software chip no time means anything. */
@@ -62,9 +64,9 @@ export async function rideAlong(
     await page.waitForFunction(
       () => (globalThis as unknown as { ridden: { last(): unknown } }).ridden.last() !== undefined,
       undefined,
-      { timeout: 60_000 },
+      { timeout: PATIENCE_AT_FIRST },
     );
-    await rest();
+    await page.evaluate(restInPage, PATIENCE_AT_FIRST);
     const first = await take();
     const said = [...first.said];
     const chip = said.find((line) => line.startsWith('chip ')) ?? 'chip unknown';
