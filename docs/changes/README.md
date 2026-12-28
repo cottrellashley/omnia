@@ -1,6 +1,6 @@
 # The changes
 
-A change is one small piece of work that leaves the one command green. This folder holds a page for each of the first thirteen. Changes 1 to 7 are milestone 0, and changes 8 to 13 are part 1a of milestone 1. [../status.md](../status.md) says which is next.
+A change is one small piece of work that leaves the one command green. This folder holds a page for each of the first fourteen. Changes 1 to 7 are milestone 0, and changes 8 to 14 are part 1a of milestone 1. Change 14 was written after the owner's words on how moving is to feel (R37), and comes before change 13. [../status.md](../status.md) says which is next.
 
 | No. | Change | Milestone | Needs the owner |
 |---|---|---|---|
@@ -17,6 +17,7 @@ A change is one small piece of work that leaves the one command green. This fold
 | [0011](0011-actions-and-page.md) | The actions, the first notices and a plain page | 1a | No |
 | [0012](0012-surface-far.md) | The Surface stage at its far levels | 1a | No |
 | [0013](0013-system-and-first-crossings.md) | The System stage and the first crossings | 1a | Only for the exit of the part: to run both laptops |
+| [0014](0014-depth-and-flights.md) | Depth in space, the glide and flights | 1a | No |
 | [0017](0017-deep-space.md) | Deep space: stars, a cloud, and the top of the ruler | 1c, beside 1a | To look at the stills |
 | [0018](0018-lives.md) | Lives that come and go | 1c | No |
 
@@ -29,7 +30,7 @@ A change is one small piece of work that leaves the one command green. This fold
 5. If the change alters the contract, a limit or a pass mark, write a decision note and update the documents in the same change.
 6. Run the one command. It must be green.
 7. Open a pull request. Its text says what the change proves, which gates it moves, which photographs it altered and why, and what is left for the owner.
-8. Update [../status.md](../status.md) in the same pull request.
+8. Add a page to [../log/](../log/README.md), and mend what [../status.md](../status.md) says, in the same pull request.
 
 ## When a change is done
 

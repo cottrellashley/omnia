@@ -66,16 +66,19 @@ interface Given extends Pick<Key, 'from' | 'given'> {
   readonly outlines: readonly Outline[];
 }
 
-/** The keys from one of the recipe's up to the next, in equal steps of the way. */
+/**
+ * The keys from one of the recipe's up to the next, in equal steps of the way. Each lies on a whole nanosecond, and shows
+ * how far the way is by then. That differs from its even step only where the whole way is a matter of milliseconds.
+ */
 function keysBetween(key: Given, next: Given, steps: number): Key[] {
   const way = toNanoseconds(spanBetween(key.from, next.from));
   const all = Array.from({ length: steps }, (_, step): Key => {
-    const gone = stepsGone(step, steps);
-    const after = spanOf(way * BigInt(gone), BigInt(WHOLE_WAY));
+    const after = spanOf(way * BigInt(stepsGone(step, steps)), BigInt(WHOLE_WAY));
+    const gone = Number(toNanoseconds(after) * BigInt(WHOLE_WAY)) / Number(way);
     return {
       from: addSpan(key.from, after),
       given: key.given,
-      shows: { from: key.outlines, to: next.outlines, gone },
+      shows: { from: key.outlines, to: next.outlines, gone: Math.round(gone) },
       blends: true,
     };
   });
