@@ -388,6 +388,8 @@ export interface StaysPageSeen {
   readonly reached: number;
   /** The date in seconds from the middle of the notches. It tells how far something is built, never whether it is there. */
   readonly now: number;
+  /** How far its stays have sunk into the ground, from 0 to 1, where they stand in for others that are out by now. */
+  readonly sunk: number;
   /**
    * A place in the tile, in whole steps of the page, and where it lies in the picture. It lies as near to the middle of
    * the picture as the tile does. All else in the page is worked out from here, so it is exact where it is seen.
