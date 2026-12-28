@@ -47,6 +47,8 @@ export interface CoverStage {
   take(plan: Plan, held: TablesHeld & CoverHeld, drawn: readonly [width: number, height: number]): void;
   /** Makes room for a picture of this size. Whoever reads these pictures has to take them anew after that. */
   makeRoomFor(size: Size): void;
+  /** Gives those pictures back to the chip. */
+  giveBack(): void;
   /** How much of the ground is covered, and with which colour. `cover.wgsl` in the kit reads it. */
   readonly colours: GPUTextureView;
   /** What else is known of that cover. */
@@ -227,6 +229,10 @@ export async function buildCover(
         return makeInnerPicture(chip, names[at] ?? '', { ...room, format });
       });
       views = pictures.map((picture) => picture.createView());
+    },
+    giveBack() {
+      for (const picture of pictures) giveBackPicture(chip, picture);
+      [room, pictures, views] = [{ width: 0, height: 0 }, [], []];
     },
     get colours() {
       return viewOf(0);

@@ -1,6 +1,7 @@
 import type { Chip } from '../gpu/chip.ts';
 import { type DrawPass, fixPasses, type Pass } from '../gpu/passes.ts';
 import { type BufferPool, makeBufferPool, type TexturePool } from '../gpu/pools.ts';
+import { keptWhileNeeded } from '../gpu/spare.ts';
 import type { PictureTimes } from '../gpu/timers.ts';
 import { nearestOver, numbersOf, SIGHT_BYTES, sightOf } from '../plan/eye.ts';
 import type { HeightsOnChip } from '../plan/land.ts';
@@ -120,7 +121,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   const { bricks, baked } = makeHills(chip);
   // Whatever throws shadows joins this list once it is built.
   const casts: Casts[] = [];
-  const shade = buildShade(chip, casts, drawn);
+  const shade = buildShade(chip, casts);
   const themes = holdTheme(chip);
   const [surface, light, ink, system, finish] = await Promise.all([
     buildSurface(chip, sights.at(0), pools, { bricks, sky: sky.map }, looks),
@@ -149,11 +150,21 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   function readFrom(): void {
     for (const pass of [light, space, rings, ink, finish, samples]) pass?.over(picture);
     system.over(picture.depths);
-    if (close) layOver(close);
+    if (isCoverHere) layOver();
   }
-  function layOver({ cover, land, ground }: NonNullable<typeof close>): void {
-    cover.makeRoomFor(picture.room);
-    for (const stage of [land, ground]) stage.over(cover);
+  function layOver(): void {
+    close?.cover.makeRoomFor(picture.room);
+    for (const stage of [close?.land, close?.ground]) if (close) stage?.over(close.cover);
+  }
+  /** The pictures of the cover are large, and only a ground close by needs them. */
+  const isCoverKept = keptWhileNeeded();
+  let isCoverHere = false;
+  function keepCover({ lands, stays }: Plan): void {
+    const isKept = isCoverKept(lands.length + stays.length > 0);
+    if (isKept === isCoverHere) return;
+    isCoverHere = isKept;
+    if (isKept) layOver();
+    else close?.cover.giveBack();
   }
   readFrom();
   const behind = new Behind(
@@ -185,7 +196,6 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
             buildGround(chip, sights.at(0), pools, slots.stays, shade.numbers, bricks, style.pens),
             surface.more.laid(),
           ]);
-          layOver({ cover, land, ground });
           casts.push(ground);
           close = { cover, land, ground };
         },
@@ -278,6 +288,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       const paints = themes.take(theme);
       const sight = seenIn(theme, sightOf(plan, drawn));
       const onScreen = seenIn(theme, sightOf(plan, [screen.width, screen.height]));
+      if (close) keepCover(plan);
       close?.ground.take(plan, held, drawn);
       crowds?.take(plan, held);
       const highest = Math.max(close?.ground.between?.[1] ?? 0, crowds?.between?.[1] ?? 0);
