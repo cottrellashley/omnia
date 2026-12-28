@@ -1,0 +1,29 @@
+# The part of the universe that can be seen today, from its first instant on. Only its size is told here so far.
+
+source: block:cosmos/planck-2018
+title: "Planck 2018 results. VI. Cosmological parameters"
+by: The Planck Collaboration, in Astronomy and Astrophysics 641, A6
+link: https://arxiv.org/abs/1807.06209
+licence: Facts. Only the numbers are used.
+credit: ESA and the Planck Collaboration
+
+---
+thing: block:cosmos/universe
+names:
+  - { name: The visible universe, language: en }
+life: { start: { from: -13807000000, to: -13767000000, best: "-13787000000-01-01 00:00" } }
+rank: 100
+# How far from us that lies which we see today at the edge. It has gone outward with space itself.
+reach:
+  grows: with its age
+  sizes:
+    - { date: "-13787000000-01-01 00:00:01", metres: 7.3e16 }
+    - { date: -13786628000, metres: 4.0e23 }
+    - { date: -13686000000, metres: 1.42e25 }
+    - { date: -12787000000, metres: 6.6e25 }
+    - { date: -8787000000, metres: 1.95e26 }
+    - { date: 2000, metres: 4.37e26 }
+flow:
+  - { pace: 0.000000001 seconds }
+  - { after: 300000000 years, pace: 300000000 years }
+evidence: [{ source: block:cosmos/planck-2018, sure: worked out }]
