@@ -38,7 +38,7 @@ import {
   turnedLeft,
 } from './vectors.ts';
 import { waysThrough } from './ways.ts';
-import { turnWithin } from './within.ts';
+import { overAnother, turnWithin } from './within.ts';
 
 /* What a hand on the picture does, by decision notes D-0047 and D-0101. */
 
@@ -78,7 +78,7 @@ export function turnBy(known: Known, view: View, window: Window, hand: Hand): Vi
   if (within) return within;
   const { frame, ground } = picture;
   if (frame === 'ground' && ground && view.width < TOO_CLOSE * ground.ball.radius) return view;
-  const next = turnedBy(known, view, picture, hand);
+  const next = turnedBy(known, overAnother(view, ways), picture, hand);
   const other = ground && isThingSeen(picture, view, window) ? standOf(known, next) : undefined;
   if (!ground || !other || isThingSeen(other, next, window)) return next;
   return choose(known, next, ground.body.id) ?? next;

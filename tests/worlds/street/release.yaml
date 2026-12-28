@@ -1,0 +1,134 @@
+# A corner of a street on a ball that is as good as flat there: two houses of brick, a tower of granite, a shed of wood, a
+# pavement, a pond and a path of which nobody says what it is made of. Whatever is made of brick, of granite or of water
+# leads down into the real samples of the block. All else is made up.
+
+release: street
+calendar: { name: gregorian, day zero: 1970-01-01 }
+present: 2026-01-01
+ruler: { smallest: 1.6e-35, largest: 1e12 }
+account: measured
+with: [content/matter]
+first view:
+  chosen: block:street/ball
+  angles: { stars: [20, 30], ground: [20, 30] }
+  date: 2026-01-01
+  width: 40
+
+---
+source: block:street/made-up
+title: A corner of a street
+licence: None has been chosen yet. It is part of Omnia, and falls under whatever its owner chooses.
+credit: Omnia
+
+---
+thing: block:street/space
+names: [{ name: Space, language: en }]
+life: { start: 1970-01-01 }
+reach: 1e11
+rank: 100
+evidence: [{ source: block:street/made-up, sure: made up }]
+
+---
+# Seen from the street it stands in the southwest, 50 degrees up.
+thing: block:street/lamp
+names: [{ name: The lamp, language: en }]
+life: { start: 1970-01-01 }
+parent: block:street/space
+place: { point: [6e10, -1.5e10, 1e10] }
+rank: 95
+evidence: [{ source: block:street/made-up, sure: made up }]
+
+---
+part: body
+of: block:street/lamp
+phases: [{ radius: 5e8, look: star, material: plasma, light: { watts: 6e25, kelvin: 5800 } }]
+evidence: [{ source: block:street/made-up, sure: made up }]
+
+---
+thing: block:street/ball
+names: [{ name: A ball, language: en }]
+life: { start: 1970-01-01 }
+parent: block:street/space
+place: { point: [0, 0, 0] }
+rank: 90
+evidence: [{ source: block:street/made-up, sure: made up }]
+
+---
+part: body
+of: block:street/ball
+phases: [{ radius: 1e6, look: heights, material: granite }]
+evidence: [{ source: block:street/made-up, sure: made up }]
+
+---
+thing: block:street/corner
+names: [{ name: A corner of a street, language: en }]
+life: { start: 1970-01-01 }
+parent: block:street/ball
+place: { ground: [20, 30], height: 20 }
+reach: 200
+rank: 80
+evidence: [{ source: block:street/made-up, sure: made up }]
+
+---
+part: ground
+of: block:street/corner
+across: 400
+detail: 1
+heights:
+  apart: 50
+  rows:
+    - [24, 24, 24, 24, 24, 24, 24, 24, 24]
+    - [24, 24, 24, 24, 24, 24, 24, 24, 24]
+    - [23, 23, 23, 23, 23, 23, 23, 23, 23]
+    - [21, 21, 21, 21, 21, 21, 21, 21, 21]
+    - [20, 20, 20, 20, 20, 20, 20, 20, 20]
+    - [20, 20, 20, 20, 20, 20, 20, 20, 20]
+    - [20, 20, 20, 20, 20, 20, 20, 20, 20]
+    - [20, 20, 20, 20, 20, 20, 20, 20, 20]
+    - [20, 20, 20, 20, 20, 20, 20, 20, 20]
+layers:
+  - name: pavement
+    look: paving
+    material: granite
+    shapes: [{ outline: [[-120, -100], [120, -100], [120, 100], [-120, 100]] }]
+  - name: pond
+    look: water
+    material: water
+    shapes: [{ outline: [[30, -80], [90, -80], [90, -40], [30, -40]] }]
+  - name: path
+    look: gravel
+    shapes: [{ along: [[-120, -60], [20, -60]], width: 4 }]
+styles:
+  - name: house
+    walls: punched
+    material: brick
+    roof: { shape: gabled, look: tiles, material: brick, pitch: 40 }
+    floor: 3
+    bay: 3
+  - name: tower
+    walls: plain
+    material: granite
+    roof: { shape: flat, look: gravel, material: granite, rim: 1, lifts: 1, plant: 1, tanks: 1 }
+  - { name: shed, walls: house, material: wood, roof: { shape: flat, look: metal } }
+parts:
+  - { name: rim, material: granite }
+  - { name: tank, material: wood }
+buildings:
+  - { style: house, outline: [[-60, 0], [-40, 0], [-40, 14], [-60, 14]], height: 12 }
+  - { style: house, outline: [[-36, 0], [-16, 0], [-16, 14], [-36, 14]], height: 9, life: { start: 2000 } }
+  - { style: tower, outline: [[10, 10], [40, 4], [46, 34], [16, 40]], height: 45 }
+  - { style: shed, outline: [[-100, 40], [-90, 40], [-90, 48], [-100, 48]], height: 6 }
+evidence: [{ source: block:street/made-up, sure: made up }]
+
+---
+material: plasma
+names: [{ name: Plasma, language: en }]
+states: [{ state: hot }]
+evidence: [{ source: block:street/made-up, sure: made up }]
+
+---
+# Nobody has cut a sample out of it, so nothing leads down there.
+material: wood
+names: [{ name: Wood, language: en }]
+states: [{ state: dry }]
+evidence: [{ source: block:street/made-up, sure: made up }]

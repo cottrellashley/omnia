@@ -94,11 +94,9 @@ export function matterRead(
   { ways, under, lamps }: PictureOver,
 ): MatterRead {
   const down = waysDown(ways);
-  const isOnlyUnder = down.every(({ stand }) => madeOf(lastOf(stand.subject.way), view.date) === undefined);
   // What lies under the middle is the same on both ways.
-  const read = (isOnlyUnder ? down.slice(0, 1).map((way) => ({ ...way, share: 1 })) : down).map((way) => {
-    return readFrom(known, view, window, way, under, lamps);
-  });
+  const each = isOnlyUnder(down, view.date) ? down.slice(0, 1).map((way) => ({ ...way, share: 1 })) : down;
+  const read = each.map((way) => readFrom(known, view, window, way, under, lamps));
   const [only, ...others] = read;
   if (!only || others.length === 0) return only ?? NOT_READ;
   const shown = read.find(({ shown }) => shown)?.shown;
@@ -130,6 +128,11 @@ function waysDown([first, kept]: readonly Along[]): WayDownIn[] {
 
 const HALF = 0.5;
 
+/** Whether nothing leads down in a picture but what lies under its middle. */
+function isOnlyUnder(down: readonly WayDownIn[], date: ExactDate): boolean {
+  return down.every(({ stand }) => madeOf(lastOf(stand.subject.way), date) === undefined);
+}
+
 /** Which thing leads down in a view: what a click has kept, until half of that has worn off, and else what is chosen. */
 function leaderIn({ chosen, kept, width }: View): Id {
   return kept && leftSince(kept.since, width) > HALF ? kept.thing : chosen;
@@ -144,6 +147,16 @@ export function withOwnSample(before: View, { angles, ...view }: View): View {
   const { sample } = before.angles;
   const isSame = leaderIn(before) === leaderIn({ ...view, angles });
   return { ...view, angles: { ...others, ...(isSame && sample && { sample }) } };
+}
+
+/**
+ * A view after a hand has moved the ground. Something else lies under the middle then. So where that leads down, nothing is
+ * left of the side to which a visitor has turned the sample of what lay there before.
+ */
+export function overAnother(view: View, ways: readonly Along[]): View {
+  if (!view.angles.sample || !isOnlyUnder(waysDown(ways), view.date)) return view;
+  const { sample: _, ...angles } = view.angles;
+  return { ...view, angles };
 }
 
 function readFrom(
