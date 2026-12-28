@@ -108,6 +108,8 @@ export interface MapOutside extends Pick<MapOnGlobe, 'name' | 'detail' | 'life' 
    * finds the piece for a date.
    */
   readonly pieces?: MapPieces;
+  /** The picture of the ground that lies under its layers, where it has one. */
+  readonly picture?: PictureOutside;
   readonly layers: readonly LayerOutside[];
   /**
    * The pages with the outlines, whole, of its layers that move and are always shown, in order of date. The first starts
@@ -115,6 +117,15 @@ export interface MapOutside extends Pick<MapOnGlobe, 'name' | 'detail' | 'life' 
    * `pageOfOutlinesAt` finds the page for a date.
    */
   readonly outlines?: readonly OutlinesLink[];
+}
+
+/** What has to be known of the picture of a map to find its tiles. */
+export interface PictureOutside {
+  /**
+   * The finest level that any of its tiles has. It can be finer than that of the layers. Where a tile of some level is not
+   * there, the ground shows what the nearest tile over it does.
+   */
+  readonly finest: number;
 }
 
 export interface LayerOutside extends Omit<MapLayer, 'keys' | 'state'> {

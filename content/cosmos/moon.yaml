@@ -1,0 +1,269 @@
+# The Moon as an eye would see it, from the pictures of Clementine and the heights of the Lunar Reconnaissance Orbiter.
+# `tools/bodies` has drawn its sheets, and `npm run fold` has made them light enough to lie here.
+
+source: block:cosmos/clementine-mosaic
+title: Moon Clementine UVVIS Global Mosaic 118m
+by: USGS Astrogeology Science Center, from the Planetary Data System
+link: https://astrogeology.usgs.gov/search/map/moon_clementine_uvvis_global_mosaic_118m
+licence: In the public domain
+credit: "Clementine mosaic: USGS Astrogeology Science Center"
+
+---
+source: block:cosmos/lola-heights
+title: Moon LRO LOLA DEM 118m
+by: Goddard Space Flight Center
+link: https://astrogeology.usgs.gov/search/map/moon_lro_lola_dem_118m
+licence: In the public domain. Its page asks to name the makers
+credit: "Heights of the Moon: NASA Goddard Space Flight Center, LOLA"
+
+---
+part: map on a globe
+name: from above
+of: block:cosmos/moon
+detail: 1333
+life: { start: { year: -3000000000, doubt: 500000000 } }
+picture:
+  sheets:
+    - {
+        face: 0,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: moon/0-0.folded,
+        folded hash: 0cc9b52ff90eb5ca05f228f6bc5312b3,
+      }
+    - {
+        face: 1,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: moon/0-1.folded,
+        folded hash: ab5d8c93c7d7db6565ee77160bac8789,
+      }
+    - {
+        face: 2,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: moon/0-2.folded,
+        folded hash: a3c7bbf65c58be6e3b09f4e7166d8ea6,
+      }
+    - {
+        face: 3,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: moon/0-3.folded,
+        folded hash: 417a758055d6af1d37ade0d02dfbd13a,
+      }
+    - {
+        face: 4,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: moon/0-4.folded,
+        folded hash: 3f510195d4c4676beca4fc20850c745e,
+      }
+    - {
+        face: 5,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: moon/0-5.folded,
+        folded hash: 53197f66eb0afddde12366b8cea6e72c,
+      }
+    - {
+        face: 0,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: moon/1-0.folded,
+        folded hash: 63ae87ed2743f6044a59d34b5bd340bf,
+      }
+    - {
+        face: 1,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: moon/1-1.folded,
+        folded hash: cc833b1eab0decb9cbffd4b031e9204c,
+      }
+    - {
+        face: 2,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: moon/1-2.folded,
+        folded hash: 320165c7ab45a454f92e40154baf765b,
+      }
+    - {
+        face: 3,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: moon/1-3.folded,
+        folded hash: 793a0e6f4c10be528b6ab6aa7857bc78,
+      }
+    - {
+        face: 4,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: moon/1-4.folded,
+        folded hash: 9568715f4745636f992cdad8fb98f3f4,
+      }
+    - {
+        face: 5,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: moon/1-5.folded,
+        folded hash: 55037e56c306feb0d968bebf0fe36206,
+      }
+    - {
+        face: 0,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: moon/2-0.folded,
+        folded hash: 20bbbae8b67ee43ebe4984f57bb35eef,
+      }
+    - {
+        face: 1,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: moon/2-1.folded,
+        folded hash: d2e5b22fa701053f2ecbfc831184ff3a,
+      }
+    - {
+        face: 2,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: moon/2-2.folded,
+        folded hash: 84e50140086504826aa76fe074229c71,
+      }
+    - {
+        face: 3,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: moon/2-3.folded,
+        folded hash: 70433e13089c4f7bf9f77671c95f22c2,
+      }
+    - {
+        face: 4,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: moon/2-4.folded,
+        folded hash: 9bb9fe562d2ba8652f4f287a3e41adae,
+      }
+    - {
+        face: 5,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: moon/2-5.folded,
+        folded hash: 3bca876ad0b18aac1e8c419fd7ebca01,
+      }
+    - {
+        face: 0,
+        level: 3,
+        x: 0,
+        y: 0,
+        across: 8,
+        up: 8,
+        folded: moon/3-0.folded,
+        folded hash: 0245b47ed65ab71cd1d817cf4c5ea97a,
+      }
+    - {
+        face: 1,
+        level: 3,
+        x: 0,
+        y: 0,
+        across: 8,
+        up: 8,
+        folded: moon/3-1.folded,
+        folded hash: d6a0ca9534ec936442a11562016ff9c5,
+      }
+    - {
+        face: 2,
+        level: 3,
+        x: 0,
+        y: 0,
+        across: 8,
+        up: 8,
+        folded: moon/3-2.folded,
+        folded hash: 15beed8462654cf278dc0c15748fdebf,
+      }
+    - {
+        face: 3,
+        level: 3,
+        x: 0,
+        y: 0,
+        across: 8,
+        up: 8,
+        folded: moon/3-3.folded,
+        folded hash: fb032746a16205681cd572d68198e928,
+      }
+    - {
+        face: 4,
+        level: 3,
+        x: 0,
+        y: 0,
+        across: 8,
+        up: 8,
+        folded: moon/3-4.folded,
+        folded hash: b821d5d9665becd2e75cbe77cf3e5d5d,
+      }
+    - {
+        face: 5,
+        level: 3,
+        x: 0,
+        y: 0,
+        across: 8,
+        up: 8,
+        folded: moon/3-5.folded,
+        folded hash: 39d394d11da099eabca96b49e772f4c9,
+      }
+evidence:
+  - { source: block:cosmos/clementine-mosaic, sure: worked out }
+  - { source: block:cosmos/lola-heights, sure: measured, facts: [picture] }

@@ -263,13 +263,13 @@
       "withinMB": 1.5
     },
     "travelling": {
-      "limit": "Bytes a second while travelling, on a 30 Mbit/s line",
-      "proposed": "2.4 MB, and at most 48 MB over any 20 s",
-      "howItIsMeasured": "The loader's own count",
-      "lineMbitPerSecond": 30,
-      "perSecondMB": 2.4,
+      "limit": "Bytes that are asked for while travelling",
+      "proposed": "At most 48 MB over any 20 s, which is 2.4 MB a second. Up to 8 MB of them may come at once, as fast as the line brings them",
+      "howItIsMeasured": "The loader's own count (D-0165)",
       "burstMB": 48,
-      "burstSeconds": 20
+      "burstSeconds": 20,
+      "perSecondMB": 2.4,
+      "atOnceMB": 8
     },
     "firstPage": {
       "limit": "The first page of a thing just chosen",
