@@ -6,10 +6,13 @@ calendar: { name: gregorian, day zero: 1582-10-15 }
 present: 1066-10-14 09:00
 ruler: { smallest: 1e-21, largest: 3e23 }
 account: другой мир
+# It opens on the dry planet by day, with both lands and the dust in sight, and the line of night across the plains. From
+# further out nothing of this world is as large as a pixel.
 first view:
-  chosen: block:two/δίδυμοι
-  angles: { stars: [-75, 40] }
-  width: 9e11
+  chosen: block:two/सूखा
+  angles: { stars: [-75, 40], ground: [-95, 18] }
+  date: 1066-05-27 14:30
+  width: 3.1e7
 
 ---
 source: block:two/made-up

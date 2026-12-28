@@ -14,7 +14,7 @@ Directory, cover block:two/하나: one page, d932b2c046027e84
 Directory, lives of block:two/सूखा, plate "крыша", piece 0, level 10: 4 pages, d4dcde36066b7698
 Directory, lives of block:two/सूखा, plate "крыша", piece 0, level 11: 4 pages, a386f6753ee3be84
 Directory, names piece 0: one page, 5b4ef0fe61e3d25a
-Directory, root: one page, 661958ebaaff98d7
+Directory, root: one page, df2fb1d40dfb711b
 Directory, thing block:two/δίδυμοι: one page, 7915cc6ed7b04984
 Directory, thing block:two/παν: one page, 86409622fbc44a3a
 Directory, thing block:two/месяц: one page, a57648a664a11db4

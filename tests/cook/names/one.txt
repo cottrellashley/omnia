@@ -9,7 +9,7 @@ Directory, cover block:one/system: one page, 4b933825d0633dfb
 Directory, cover block:one/town: one page, b511172d6dfed000
 Directory, lives of block:one/home, plate "north", piece 0, level 9: 2 pages, 352d3da3411a38fe
 Directory, names piece 0: one page, e370df3c41703f62
-Directory, root: one page, 667dcbae9923f17b
+Directory, root: one page, 2ac235c064e20af1
 Directory, thing block:one/all: one page, 503abdb8d4a49cea
 Directory, thing block:one/galaxy: one page, 193b5e6aa9b1a0ac
 Directory, thing block:one/giant: one page, 298e4b8bf430ecff
