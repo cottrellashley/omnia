@@ -56,7 +56,7 @@ const FROM_AFAR = 80;
  * So many of its smallest things have room side by side on the map of a ground, however wide the ground is. One tile can
  * hold all of a ground. With more in it, it would be too heavy for a steady zoom.
  */
-const SIDE_BY_SIDE = 192;
+const SIDE_BY_SIDE = 160;
 
 /** The map that the layers of a ground make. It goes by the name of the ground, and is of the same thing. */
 export function mapOfGround(ground: Ground, lie: Lie): CoverMap {
