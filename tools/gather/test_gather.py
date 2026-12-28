@@ -22,12 +22,12 @@ import pyarrow
 import pyarrow.parquet as parquet
 import shapely
 
-from buildings import Luck, buildings_of, walls_of
-from crowds import Town, lasting
+from buildings import Luck, buildings_of, walls_of, with_ids
+from crowds import Town, covered, lasting
 from ground import LAYERS, without_holes
 from habits import REGIONS
 from plane import Plane
-from raw import Raw
+from raw import Raw, Square
 from streets import Street, blocks_of, lines_of
 from years import read_years
 
@@ -178,6 +178,23 @@ def lay_town(folder):
     (folder / "place.json").write_text(json.dumps({**place, "summer": "2020-Q3", "kit": "north-american-city"}))
 
 
+def whole(recipes):
+    """The ground as whoever reads the recipes has it: with all that its further recipes add to it."""
+    [ground] = json.loads((recipes / "ground.json").read_text())
+    layers = {layer["name"]: {"shapes": [], **layer} for layer in ground["layers"]}
+    crowds = {crowd["name"]: {"groups": [], **crowd} for crowd in ground.get("crowds", [])}
+    buildings = ground.get("buildings", [])
+    for path in sorted((recipes / "ground").iterdir()):
+        [more] = json.loads(path.read_text())
+        assert more["more ground"] == ground["of"]
+        for layer in more.get("layers", []):
+            layers[layer["name"]]["shapes"] += layer["shapes"]
+        for crowd in more.get("crowds", []):
+            crowds[crowd["name"]]["groups"] += crowd["groups"]
+        buildings += more.get("buildings", [])
+    return {**ground, "layers": [*layers.values()], "buildings": buildings, "crowds": [*crowds.values()]}
+
+
 class DatedBuildings(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -206,6 +223,8 @@ class DatedBuildings(unittest.TestCase):
                 "20",
                 "--since",
                 str(since),
+                "--square",
+                "300",
             ],
             capture_output=True,
             text=True,
@@ -213,14 +232,16 @@ class DatedBuildings(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stderr)
         self.report = run.stdout
         self.release = (recipes / "release.yaml").read_text()
-        return json.loads((recipes / "ground.json").read_text())[0]
+        return whole(recipes)
 
     def buildings(self, since=1800):
         place = json.loads((self.raw / "place.json").read_text())
-        raw = Raw(self.raw, place, 900)
-        raw.summer = place["summer"]
-        years = read_years(self.raw, since, 2025)
-        return buildings_of(raw, raw.grid("ground"), REGIONS[place["kit"]], years)[1]
+        with tempfile.TemporaryDirectory() as scratch:
+            raw = Raw(self.raw, place, 900, Path(scratch), 900)
+            raw.open("building", "building_part")
+            with_ids(raw)
+            years = read_years(self.raw, since, 2025)
+            return buildings_of(Square(raw, 0), raw.grid("ground"), REGIONS[place["kit"]], years)[1]
 
     def test_the_parts_share_the_dates_and_the_credit_reaches_the_release(self):
         self.date([{"id": "a", "start": 1700}, {"id": "told by parts", "start": 1750, "end": 1960}])
@@ -356,9 +377,11 @@ class Gathered(unittest.TestCase):
                 "900",
                 "--apart",
                 "20",
+                "--square",
+                "300",
             ]
             subprocess.run(command, check=True, capture_output=True)
-            [cls.ground] = json.loads((recipes / "ground.json").read_text())
+            cls.ground = whole(recipes)
             cls.world = (recipes / "world.yaml").read_text()
             cls.materials = (recipes / "materials.yaml").read_text()
         cls.layers = {layer["name"]: layer["shapes"] for layer in cls.ground["layers"]}
@@ -528,6 +551,10 @@ CROWNS = {
 }
 
 
+def every_file(recipes):
+    return {path.relative_to(recipes): path.read_text() for path in sorted(recipes.rglob("*")) if path.is_file()}
+
+
 class Crowds(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -536,22 +563,20 @@ class Crowds(unittest.TestCase):
             raw.mkdir()
             lay_crowded_town(raw)
             command = [sys.executable, "-I", Path(__file__).with_name("gather.py"), raw, recipes, "--across", "900"]
-            subprocess.run([*command, "--apart", "20"], check=True, capture_output=True)
-            cls.written = (recipes / "ground.json").read_text()
-            cls.release = (recipes / "release.yaml").read_text()
-            [cls.ground] = json.loads(cls.written)
+            command += ["--apart", "20", "--square", "300"]
+            subprocess.run(command, check=True, capture_output=True)
+            cls.ground, cls.written = whole(recipes), every_file(recipes)
             # As if it had been gathered before there were any crowds.
-            before = {name: value for name, value in cls.ground.items() if name != "crowds"}
-            before["evidence"] = [
-                {**line, "facts": line["facts"][:2]} if "facts" in line else line
-                for line in before["evidence"]
-                if not line["source"].endswith("/crowns")
-            ]
-            (recipes / "ground.json").write_text(json.dumps([before]))
-            (recipes / "release.yaml").write_text(cls.release[: cls.release.rindex("\n---\n")])
+            subprocess.run([*command, "--without", "crowds"], check=True, capture_output=True)
+            cls.before = whole(recipes)
             subprocess.run([*command, "--only", "crowds"], check=True, capture_output=True)
-            cls.renewed = (recipes / "ground.json").read_text()
-            cls.release_renewed = (recipes / "release.yaml").read_text()
+            cls.renewed = every_file(recipes)
+            # As if a person had put all of it into one file.
+            for path in (recipes / "ground").iterdir():
+                path.unlink()
+            (recipes / "ground.json").write_text(json.dumps([cls.before]))
+            subprocess.run([*command, "--only", "crowds"], check=True, capture_output=True)
+            cls.from_one_file = whole(recipes)
         cls.crowds = {crowd["name"]: crowd["groups"] for crowd in cls.ground["crowds"]}
         cls.trees = np.array([tree for group in cls.crowds["trees"] for tree in group["stand"]])
 
@@ -631,10 +656,16 @@ class Crowds(unittest.TestCase):
 
     def test_the_crowds_alone_come_out_the_same(self):
         self.assertEqual(self.renewed, self.written)
-        facts = [line["facts"] for line in self.ground["evidence"] if "facts" in line]
-        self.assertTrue(all("crowds" in its for its in facts))
-        self.assertEqual(self.release_renewed, self.release)
-        self.assertIn("The surveyors", self.release)
+        self.assertEqual(self.from_one_file["crowds"], self.ground["crowds"])
+        self.assertEqual(self.before["crowds"], [])
+        for ground, has_crowds in ((self.before, False), (self.ground, True), (self.from_one_file, True)):
+            facts = {line["source"].split("/")[1]: line["facts"] for line in ground["evidence"] if "facts" in line}
+            speak_for_them = {name for name, its in facts.items() if "crowds" in its}
+            self.assertEqual(speak_for_them, set(facts) if has_crowds else set())
+            self.assertEqual("crowns" in facts, has_crowds)
+
+    def test_the_release_names_the_source_of_the_crowns(self):
+        self.assertEqual(self.written[Path("release.yaml")].count("The surveyors"), 1)
 
     def test_a_crowd_is_there_only_in_the_years_that_had_any(self):
         """This town is shown from the summer of the picture on, which had all of them."""
@@ -657,6 +688,71 @@ class Walls(unittest.TestCase):
         self.assertEqual(self.walls(6.0, 17.7, "glass"), {"glass"})
         self.assertEqual(self.walls(18.0, 17.7), {"punched", "ribbon", "glass"})
         self.assertIn("glass", self.walls(6.0, 60.0))
+
+
+class Squares(unittest.TestCase):
+    """However a place is cut into squares, it is the same place."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.raw = self.folder / "raw"
+        self.raw.mkdir()
+        lay_crowded_town(self.raw)
+
+    def gather(self, side, hands=2):
+        recipes = self.folder / f"{side} by {hands}"
+        command = [sys.executable, "-I", Path(__file__).with_name("gather.py"), self.raw, recipes, "--across", "900"]
+        command += ["--apart", "20", "--square", str(side), "--hands", str(hands)]
+        subprocess.run(command, check=True, capture_output=True)
+        return recipes
+
+    def test_the_size_of_the_squares_changes_nothing_that_can_be_seen(self):
+        one, many = whole(self.gather(900)), whole(self.gather(170))
+        order = lambda building: json.dumps(building, sort_keys=True)
+        self.assertEqual(sorted(one["buildings"], key=order), sorted(many["buildings"], key=order))
+        for name in ("heights", "styles", "evidence"):
+            self.assertEqual(one[name], many[name])
+        self.assertEqual([layer["name"] for layer in one["layers"]], [layer["name"] for layer in many["layers"]])
+        for ours, theirs in zip(one["layers"], many["layers"]):
+            with self.subTest(layer=ours["name"]):
+                ways = [
+                    sorted(json.dumps(way) for way in layer["shapes"] if "along" in way) for layer in (ours, theirs)
+                ]
+                self.assertEqual(*ways)
+                # Each piece of the rim has its own few corners, so there they may part by the width of a hand.
+                parted = shapely.symmetric_difference(ground_under(ours), ground_under(theirs))
+                self.assertTrue(shapely.buffer(parted, -0.2).is_empty)
+        crowds, others = ({crowd.pop("name"): crowd for crowd in ground["crowds"]} for ground in (one, many))
+        [ferry], [other] = (its.pop("ferries")["groups"] for its in (crowds, others))
+        self.assertEqual(crowds, others)
+        self.assertLess(shapely.LineString(ferry["along"]).hausdorff_distance(shapely.LineString(other["along"])), 0.5)
+
+    def test_the_number_of_hands_changes_nothing(self):
+        self.assertEqual(every_file(self.gather(300, hands=1)), every_file(self.gather(300, hands=3)))
+
+    def test_what_reaches_in_from_beyond_the_rim_is_there(self):
+        lay(self.raw, "building", [])
+        lay(self.raw, "building_part", [])
+        # The middle of each lies outside of the ground, and that of the street outside of all squares as well.
+        street = {"subtype": "road", "class": "residential", "shape": shapely.LineString([(-900, -20), (-430, -20)])}
+        lay(self.raw, "segment", [street])
+        lay(self.raw, "land", [{"class": "wood", "shape": box(300, 300, 480, 480)}])
+        layers = {layer["name"]: ground_under(layer) for layer in whole(self.gather(300))["layers"]}
+        self.assertTrue(layers["carriageways"].contains(box(-448, -21, -432, -19)))
+        self.assertTrue(layers["wood"].contains(box(301, 301, 315, 315)))
+
+    def test_an_earlier_run_leaves_nothing_behind(self):
+        recipes = self.gather(300)
+        before = every_file(recipes)
+        (recipes / "ground" / "009-009.json").write_text("[]")
+        self.assertEqual(before, every_file(self.gather(300)))
+
+
+def ground_under(layer):
+    """All that a layer covers."""
+    return shapely.union_all(covered(layer["shapes"]))
 
 
 class Pieces(unittest.TestCase):
