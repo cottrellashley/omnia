@@ -614,7 +614,7 @@
     },
     "groundRises": {
       "limit": "Where the ground close by comes out of the picture from above",
-      "proposed": "On the way in, between a width of 12 and of 6 km",
+      "proposed": "On the way in, between a width of 12,000 and of 6,000 m",
       "fromMetres": 12000,
       "toMetres": 6000
     },
