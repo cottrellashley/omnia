@@ -4,6 +4,7 @@ import type { ExactDate } from '../../contract/time/dates.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
 import type { AxesSeen, Need } from '../plan/plan.ts';
+import { nearTo, showsAnyOf } from './circles.ts';
 import { linksAt } from './cuts.ts';
 import { type Directory, directoryOf, type Said, type Says } from './entries.ts';
 import { type Hand, turnBy } from './hand.ts';
@@ -114,12 +115,12 @@ function outlooksOn(known: Known, window: Window): (view: View) => Outlook {
   const halves = halvesOf(window);
   const maps = new Map<string, MapRead>();
 
-  function layerRead(of: Id, { map: { name, finest }, layer, plate }: LayerShown): LayerRead {
+  function layerRead(of: Id, { map: { name, finest }, layer, plate, circle }: LayerShown): LayerRead {
     const map = kept(maps, `${of}\n${name}`, () => {
       return { finest, directory: directoryOf(known, of, name), layers: new Map() };
     });
     return kept(map.layers, `${layer.name}\n${plate}`, () => {
-      return { map, says: map.directory.tilesOf(layer.name, plate) };
+      return { map, says: map.directory.tilesOf(layer.name, plate, nearTo(circle)) };
     });
   }
 
@@ -128,17 +129,19 @@ function outlooksOn(known: Known, window: Window): (view: View) => Outlook {
     const { balls, needs } = outlookOf(known, view, window);
     const grounds = balls.map((ball) => ({ ball, shown: layersShown(ball, view) }));
     const read = grounds.flatMap(({ ball: { outside, at, radius }, shown }) => {
-      const layers = shown.map((one) => ({ axes: one.axes, layer: layerRead(outside.id, one) }));
       const closest = levelFor(radius, pixel);
+      const layers = shown.flatMap((one) => {
+        const level = Math.min(closest, one.map.finest);
+        if (!showsAnyOf(one.circle, one.axes, { at, radius, level }, halves)) return [];
+        return [{ axes: one.axes, layer: layerRead(outside.id, one), level }];
+      });
       // What lies on the same axes shares the search.
       const searchOn = keptBy((axes: AxesSeen) => {
         const speaking = layers.filter((one) => one.axes === axes).map(({ layer: { says } }) => says);
         const mayHavePages = (tile: Tile) => speaking.some((says) => mayBeCut(says.look(tile)));
         return levelsFrom((level) => tilesDownTo({ axes, at, radius, halves }, level, mayHavePages));
       });
-      return layers.map(({ axes, layer }) => {
-        return { layer, level: Math.min(closest, layer.map.finest), tilesAt: searchOn(axes) };
-      });
+      return layers.map(({ axes, layer, level }) => ({ layer, level, tilesAt: searchOn(axes) }));
     });
     const isStill = pace.days === 0 && pace.nanoseconds === 0;
     /** The levels in time of all layers of this picture. A layer that has its level already keeps that. */

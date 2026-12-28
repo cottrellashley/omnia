@@ -15,6 +15,7 @@ import type {
   TiledLayer,
   TileSeen,
 } from '../plan/plan.ts';
+import { nearTo, showsAnyOf } from './circles.ts';
 import { NOTHING, pagesOf, shownAt } from './cuts.ts';
 import { type Directory, directoryOf, quarterOf, type Said, type Says } from './entries.ts';
 import { type GroundTurned, type LayerShown, layerSeen, layersShown } from './layers.ts';
@@ -103,21 +104,24 @@ export function globesRead(known: Known, view: View, window: Window, balls: read
 }
 
 function globeFound(picture: Picture, ball: BallSeen, layers: readonly LayerShown[]): GlobeFound {
-  const { outside, radius } = ball;
+  const { outside, at, radius } = ball;
   const directories = new Map(
     outside.maps.map(({ name }) => [name, directoryOf(picture.known, outside.id, name)]),
   );
-  const tilesOf = searchOn(ball, picture.halves);
   const closest = levelFor(radius, picture.pixel);
-  const found = layers.flatMap((shown): LayerFound[] => {
-    const { map, layer, plate, axes } = shown;
-    const says = directories.get(map.name)?.tilesOf(layer.name, plate);
-    if (!says) return [];
+  const inPicture = layers.flatMap((shown) => {
+    const { map, circle, axes } = shown;
     // A map has no tiles that are finer than its data.
     const level = Math.min(closest, map.finest);
-    return [
-      { shown, says, level, tiles: tilesOf(axes, level).map((tile) => ({ tile, said: says.ask(tile) })) },
-    ];
+    const isIn = showsAnyOf(circle, axes, { at, radius, level }, picture.halves);
+    return isIn ? [{ shown, level, axes, isNear: nearTo(circle) }] : [];
+  });
+  const tilesOf = searchOn(ball, picture.halves, inPicture);
+  const found = inPicture.flatMap(({ shown, level, axes, isNear }): LayerFound[] => {
+    const says = directories.get(shown.map.name)?.tilesOf(shown.layer.name, shown.plate, isNear);
+    if (!says) return [];
+    const tiles = tilesOf(axes, level).map((tile) => ({ tile, said: says.ask(tile) }));
+    return [{ shown, says, level, tiles }];
   });
   return { ball, layers: found, directories: [...directories.values()] };
 }
@@ -145,13 +149,24 @@ function globeRead(
 /** The tiles of a level that a picture shows of a globe, by the axes that they are cut along. */
 type Search = (axes: AxesSeen, level: number) => readonly Tile[];
 
-/** Layers that are cut along the same axes share the search. */
-function searchOn({ at, radius }: BallSeen, halves: Halves): Search {
+/**
+ * Layers that are cut along the same axes share the search. It leaves out what is near nothing in any of them. The edge of
+ * an outline is softer in the tile over it, so each quarter of a tile that is near counts too.
+ */
+function searchOn(
+  { at, radius }: BallSeen,
+  halves: Halves,
+  layers: readonly { readonly axes: AxesSeen; readonly isNear: (tile: Tile) => boolean }[],
+): Search {
   const found: { readonly axes: AxesSeen; readonly level: number; readonly tiles: readonly Tile[] }[] = [];
   return (axes, level) => {
     const known = found.find((one) => one.axes === axes && one.level === level);
     if (known) return known.tiles;
-    const tiles = tilesIn({ axes, at, radius, halves }, level);
+    const near = layers.filter((one) => one.axes === axes).map(({ isNear }) => isNear);
+    const tiles = tilesIn({ axes, at, radius, halves }, level, (tile) => {
+      const over = quarterOf(tile);
+      return !over || near.some((isNear) => isNear(over));
+    });
     found.push({ axes, level, tiles });
     return tiles;
   };

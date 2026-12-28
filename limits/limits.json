@@ -291,12 +291,18 @@
       "forTheFirstPage": 1
     },
     "directory": {
-      "limit": "Pages of the directory that a picture of 1280 x 720 needs",
+      "limit": "Pages of the directory that a picture of 1280 x 720 needs for one level, along one set of axes",
       "proposed": "20 or fewer",
       "howItIsMeasured": "Counted over random pictures, with the eye straight above and at the fixed tilt (D-0060)",
       "widthPixels": 1280,
       "heightPixels": 720,
       "atMostPages": 20
+    },
+    "directoryInAll": {
+      "limit": "Pages of the directory that it needs for its tiles in all, over both levels that it mixes and all the plates in it",
+      "proposed": "64 or fewer",
+      "howItIsMeasured": "Counted over random pictures of globes that are all plates (D-0162)",
+      "atMostPages": 64
     },
     "directoryOfLives": {
       "limit": "Pages of the directory that it needs besides, for what stands on the ground",

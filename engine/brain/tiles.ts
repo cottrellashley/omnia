@@ -21,15 +21,19 @@ export interface Sight {
   readonly halves: readonly [aside: number, up: number];
 }
 
-/** The tiles of a level that a picture shows any part of, from its middle outward. */
-export function tilesIn(sight: Sight, level: number): readonly Tile[] {
-  return lookedFor(sight, level, level, () => true)[level] ?? [];
+/**
+ * The tiles of a level that a picture shows any part of, from its middle outward. What `goesInto` says no to is left out,
+ * with every tile that lies in it.
+ */
+export function tilesIn(
+  sight: Sight,
+  level: number,
+  goesInto: (tile: Tile) => boolean = () => true,
+): readonly Tile[] {
+  return lookedFor(sight, level, level, goesInto)[level] ?? [];
 }
 
-/**
- * The same for each level from the coarsest down to one, by their numbers. What `goesInto` says no to is left out, with
- * every tile that lies in it.
- */
+/** The same for each level from the coarsest down to one, by their numbers. */
 export function tilesDownTo(
   sight: Sight,
   level: number,
