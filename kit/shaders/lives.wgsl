@@ -46,6 +46,8 @@ struct StaysPage {
   many: u32,
   // The ball that they stand on, by its number among the things of the plan, counted from 1.
   ball: u32,
+  // How far the ground has risen out of the picture from above, from 0 to 1, and all that stands on it too.
+  risen: f32,
 }
 
 const NEVER = 0xffffu;
@@ -63,10 +65,15 @@ fn is_drawn(stay: Stay, page: StaysPage) -> bool {
   return is_there(stay, page) && step_of_size(stay) >= page.least && stay.lasts >= page.shortest;
 }
 
-// How far a stay has come out of the ground: 0 as it begins to, and 1 from twice that size on. It goes by the zoom alone,
-// and never by the date.
-fn come_out(stay: Stay, page: StaysPage) -> f32 {
+// How far a stay has come out by its size: 0 as it begins to, and 1 from twice that size on. It goes by the zoom alone, and
+// never by the date.
+fn large_enough(stay: Stay, page: StaysPage) -> f32 {
   return saturate(size_of(stay) * page.metre / page.comes_out - 1);
+}
+
+// How far a stay has come out of the ground, which rises itself on the way in.
+fn come_out(stay: Stay, page: StaysPage) -> f32 {
+  return large_enough(stay, page) * page.risen;
 }
 
 fn step_of_size(stay: Stay) -> u32 {
@@ -113,13 +120,26 @@ fn placed(stay: Stay, page: StaysPage) -> Placed {
   let angles = vec2f(vec2i(steps) - vec2i(page.near_steps)) * page.step;
   let way = way_on(page.face, page.near_on_face, angles, page.radius);
   let out = way.out;
-  let high = f32(stay.high & 0xffffff) / 512;
+  let high = height_of(stay, page);
   let right = normalize(cross(page.face[1], out));
   let ahead = cross(out, right);
   // Read as a number that may be less than 0, so it is half a turn either way at most. Chips are exact only there.
   let turn = f32(i32(stay.turned << 16) >> 16) * (3.1415927 / 32768);
   let faces = cos(turn) * ahead + sin(turn) * right;
-  return Placed(page.near + way.moved + out * (high * page.metre), mat3x3f(cross(faces, out), faces, out));
+  return Placed(page.near + way.moved + out * high, mat3x3f(cross(faces, out), faces, out));
+}
+
+// How high the ground under a stay lies over the height that its page counts from, in widths.
+fn height_of(stay: Stay, page: StaysPage) -> f32 {
+  return f32(stay.high & 0xffffff) / 512 * page.metre * page.risen;
+}
+
+// How high a point lies over the flat ground: that would be there if all of it lay as high as the middle of the picture.
+// Both numbers in the sum are small, so nothing is lost, however large the ball is.
+fn over_flat(point: vec3f, page: StaysPage) -> f32 {
+  let out = normalize(page.face * vec3f(page.near_on_face, 1));
+  let up = normalize(page.radius * out - page.near);
+  return dot(point, up) + dot(point, point) / (2 * page.radius);
 }
 
 struct WayOn {
