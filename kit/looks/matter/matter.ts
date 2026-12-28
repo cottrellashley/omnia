@@ -7,6 +7,7 @@ import livingCode from './living.wgsl?raw';
 import luminousCode from './luminous.wgsl?raw';
 import matterCode from './matter.wgsl?raw';
 import metalCode from './metal.wgsl?raw';
+import woodCode from './wood.wgsl?raw';
 
 /*
  * How the outside of matter looks from close by: the patterns that a recipe can name for a surface of a specimen, under
@@ -35,6 +36,7 @@ const LOOKS = [
   'rusted',
   'weathered',
   'glass',
+  'wooden',
 ] as const;
 
 /** The number that shaders know a look by. One that the kit does not have shows as the plain one. */
@@ -68,6 +70,7 @@ ${patterns.map((name) => `    case ${name.toUpperCase()}: { return ${name}(speck
     { file: 'kit/looks/matter/living.wgsl', code: livingCode },
     { file: 'kit/looks/matter/luminous.wgsl', code: luminousCode },
     { file: 'kit/looks/matter/metal.wgsl', code: metalCode },
+    { file: 'kit/looks/matter/wood.wgsl', code: woodCode },
     { file: 'kit/looks/matter/matter.ts', code },
   ];
 }

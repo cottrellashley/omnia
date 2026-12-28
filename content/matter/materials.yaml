@@ -36,3 +36,9 @@ states:
   - { state: liquid, sample: block:matter/water/pond }
   - { state: frozen, names: [{ name: Ice, language: en }] }
 evidence: [{ source: block:matter/source/water-density, sure: measured }]
+
+---
+material: wood
+names: [{ name: Wood, language: en }]
+states: [{ state: solid, sample: block:matter/wood/block }]
+evidence: [{ source: block:matter/source/cells-of-pines, sure: measured }]
