@@ -561,22 +561,6 @@
   left: 100%;
 }
 
-/* Whoever asks to be named on the picture itself. */
-.omnia #owed {
-  margin: 2px 0 0;
-  color: var(--ash);
-  font-size: 10px;
-  line-height: 14px;
-  text-align: right;
-}
-.omnia #owed button {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  text-decoration: underline;
-}
-
 /* What the page has to say, and the details for whoever wants to know. */
 .omnia #told {
   position: fixed;
