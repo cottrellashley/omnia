@@ -133,7 +133,7 @@ function isNear(known: Known, view: View, id: Id): boolean {
   const picture = standOf(known, view);
   const subject = subjectAt(known, id, date);
   if (!picture || !subject || subject.way.length === 0) return false;
-  const along = standAlong(picture, subject, inCommon(subject.way, picture.subject.way), date);
+  const along = standAlong(picture, subject, inCommon(subject.way, picture.subject.way));
   const middle = middleOfSubject(along, date);
   const { timesAsFar } = limits.pictures.picked;
   return (

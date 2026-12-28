@@ -15,6 +15,7 @@ import { fromMiddle } from './perspective.ts';
 import { atItsHour } from './racing.ts';
 import { goneInto, type Here, middleOfSubject, type PageInside, roundOf } from './round.ts';
 import { halvesOf, inShares } from './shares.ts';
+import { NO_SPACE, spaceIn } from './space.ts';
 import { type Stand, standOf } from './stand.ts';
 import { ballsCloseBy, ballsWithLooks, orbitsSeen, thingsSeen } from './things.ts';
 import { bodyUnder, lastOf, wayTo } from './tree.ts';
@@ -26,6 +27,8 @@ interface Scene {
   readonly stand: Stand;
   readonly ways: readonly [Along, ...Along[]];
   readonly here: readonly Here[];
+  /** Those that give light, from much further away too. */
+  readonly shining: readonly Here[];
   /** The pages with outsides that the picture asks for. */
   readonly pages: readonly PageInside[];
   /** On each of the ways, the narrowest thing that the view is close to. */
@@ -44,13 +47,13 @@ function sceneOf(known: Known, view: View, window: Window): Scene | undefined {
   if (!standing) return undefined;
   const stand = atItsHour(standing);
   const ways = waysThrough(known, view, stand);
-  const { things: here, pages } = roundOf(known, ways, view);
+  const { things: here, lamps: shining, pages } = roundOf(known, ways, view);
   const closest = ways.map((along) => closestOn(along, here));
   const halves = halvesOf(window);
   const balls = ballsCloseBy(here, stand, halves);
   const grounds = groundsOn(known, here, balls, view.date);
   const looks = looksAsked(known, ballsWithLooks(here, stand, halves), view);
-  return { stand, ways, here, pages, closest, balls, grounds, looks };
+  return { stand, ways, here, shining, pages, closest, balls, grounds, looks };
 }
 
 /** What a picture has to be known by before anybody can say which tiles it shows. A plan says far more. */
@@ -98,7 +101,7 @@ function needsOfThings({ missing }: PagesOfThings, scene: Scene | undefined): re
 export function planOf(known: Known, view: View, window: Window): Plan {
   const scene = sceneOf(known, view, window);
   if (!scene) return planOfNothing(known, view, window);
-  const { stand, here, pages, closest, balls, grounds, looks } = scene;
+  const { stand, here, shining, pages, closest, balls, grounds, looks } = scene;
   const { width } = stand;
   const halves = halvesOf(window);
   const read = globesRead(known, view, window, balls);
@@ -108,6 +111,7 @@ export function planOf(known: Known, view: View, window: Window): Plan {
   const things = thingsSeen(known, here, stand, view, halves, read);
   const drawnAsBall = new Set(things.flatMap(({ thing, ball }) => (ball ? [thing] : [])));
   const asked = pagesOfThings(known, view);
+  const light = lightIn(here, width, (thing) => drawnAsBall.has(thing));
   return {
     release: view.release,
     window,
@@ -120,7 +124,8 @@ export function planOf(known: Known, view: View, window: Window): Plan {
     crossings: crossingsAmong(here),
     things,
     orbits: orbitsSeen(here, stand, view, halves),
-    ...lightIn(here, width, (thing) => drawnAsBall.has(thing)),
+    ...light,
+    ...spaceIn({ things: here, lamps: shining }, light.lamps, stand, view.date, window),
     globes: [...read.globes.values()].map(({ globe }) => globe),
     lands: land.lands,
     stays: standing.stays,
@@ -175,6 +180,7 @@ function planOfNothing(known: Known, view: View, window: Window): Plan {
     lamps: [],
     shadows: [],
     globes: [],
+    ...NO_SPACE,
     lands: [],
     stays: [],
     restsOn: { directory: asked.held, pages: asked.outsides },

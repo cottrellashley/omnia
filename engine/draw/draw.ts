@@ -17,6 +17,7 @@ import { buildGround } from '../stages/ground/buildings.ts';
 import { buildCover, type CoverHeld } from '../stages/ground/cover.ts';
 import { type BuildingPools, type FacesHeld, makeBuildingPools } from '../stages/ground/faces.ts';
 import { buildLand, makeHeightsPool } from '../stages/ground/land.ts';
+import { buildSpace } from '../stages/space/space.ts';
 import { type GridPools, type GridsHeld, makeGridPools } from '../stages/surface/grids.ts';
 import { buildSurface } from '../stages/surface/surface.ts';
 import { buildSystem } from '../stages/system/system.ts';
@@ -88,7 +89,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   // Whatever throws shadows joins this list once it is built.
   const casts: Casts[] = [];
   const shade = buildShade(chip, casts, drawn);
-  const [surface, cover, land, ground, light, ink, system, finish] = await Promise.all([
+  const [surface, cover, land, ground, light, space, ink, system, finish] = await Promise.all([
     bricks.then((made) => buildSurface(chip, sights.at(0), pools, { bricks: made, sky: sky.map }, looks)),
     bricks.then((made) => buildCover(chip, sights.at(0), pools, made, slots.stays)),
     buildLand(chip, sights.at(0), pools.heights),
@@ -96,6 +97,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       buildGround(chip, sights.at(0), pools, slots.stays, shade.numbers, made, style.pens),
     ),
     buildLight(chip, sights.at(0), shade, () => drawn),
+    buildSpace(chip, sights.at(0), LIGHT_FORMAT),
     buildInk(chip, sights.at(0)),
     buildSystem(chip, {
       below: sights.at(0),
@@ -108,7 +110,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   casts.push(ground);
   /** Tells everything that reads the inner pictures which ones those are. */
   function readFrom(): void {
-    for (const pass of [light, ink, finish]) pass.over(picture);
+    for (const pass of [light, space, ink, finish]) pass.over(picture);
     system.over(picture.depths);
     cover.makeRoomFor(picture.room);
     land.over(cover);
@@ -130,6 +132,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
         },
       },
       withMore(light.pass, system.glare),
+      ...space.passes,
       ink.pass,
       withMore(finish.pass, system.lines),
     ],
@@ -171,6 +174,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       land.take(plan, held);
       if (shade.take(plan, sight)) light.over(picture);
       light.take(plan);
+      space.take(plan, sight);
       ink.take(plan, sight, style);
       system.take(plan, onScreen);
       finish.take(style, drawn, [screen.width, screen.height], sight.drawn);

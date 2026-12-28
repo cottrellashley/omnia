@@ -68,11 +68,22 @@ export function numbersOf(
   { reach, pixels, perspective, drawn }: Sight,
   nearest = 0,
 ): Float32Array<ArrayBuffer> {
+  return new Float32Array([...reach, ...pixels, ...depthsFor(perspective, nearest), perspective, drawn]);
+}
+
+/** How deep the picture holds its own middle, and how fast that grows toward the eye. */
+function depthsFor(perspective: number, nearest = 0): readonly [middle: number, grows: number] {
   const [before, behind] = [Math.max(BEFORE, nearest), Math.min(BEHIND, 1 / perspective)];
   const [all, middle] = [before + behind, behind / (before + behind)];
   // Where the last number is 0, no digit is lost however far away something is. So a rounding must not stand there.
-  const grows = behind < BEHIND ? 0 : (1 - behind * perspective) / all;
-  return new Float32Array([...reach, ...pixels, middle, grows, perspective, drawn]);
+  return [middle, behind < BEHIND ? 0 : (1 - behind * perspective) / all];
+}
+
+/** The depth of something that lies so far toward the eye from the middle: 1 for the nearest that the picture shows. */
+export function depthOf(toward: number, { perspective }: Sight): number {
+  const [middle, grows] = depthsFor(perspective);
+  const away = 1 - perspective * toward;
+  return away > 0 ? Math.min(1, (middle + grows * toward) / away) : 1;
 }
 
 /** The size of those numbers in bytes. */

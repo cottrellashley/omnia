@@ -1,7 +1,10 @@
+import type { Cloud } from '../../contract/clouds.ts';
+import type { Cell, Rule } from '../../contract/members.ts';
 import type { Id } from '../../contract/names.ts';
 import type { PageAddress, PageName } from '../../contract/pages.ts';
 import type { Light } from '../../contract/parts.ts';
 import type { Pair } from '../../contract/places.ts';
+import type { Swarm } from '../../contract/swarms.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Frame, Window } from '../../contract/view.ts';
@@ -54,6 +57,12 @@ export interface Plan {
   readonly shadows: readonly Shadow[];
   /** The globes that are drawn from tiles: two at most, from the middle of the picture outward. */
   readonly globes: readonly Globe[];
+  /** What is strewn round the things in the picture, such as the stars of a galaxy and its gas. The farthest comes first. */
+  readonly strewn: readonly Strewn[];
+  /** Every body that shows as a point of light among the stars: one that gives light, or that throws it back. */
+  readonly points: readonly PointSeen[];
+  /** How bright a light of one watt is drawn that is one metre away. No point shines where it is 0. */
+  readonly exposure: number;
   /** How the ground lies where a piece of it is seen from close by, one for each of those pieces. */
   readonly lands: readonly LandSeen[];
   /** What stands on the ground of the same balls: for each of them, all that lies on one plate, and all that lies on none. */
@@ -407,6 +416,79 @@ export interface Shadow {
   readonly radius: number;
   /** How strong it falls: as strong as the body that throws it is drawn, before the eye comes too near to that. */
   readonly strength: number;
+}
+
+/**
+ * A body as a point of light, for as long as its ball is too small to be seen as one. Round one that gives light, a glare
+ * stays however near the eye is.
+ */
+export interface PointSeen {
+  readonly of: Id;
+  readonly at: Spot;
+  readonly radius: number;
+  /** What a lamp would give that is seen as bright from here. Of a body that gives no light, it is what it throws back. */
+  readonly watts: number;
+  readonly kelvin: number;
+  readonly isLamp: boolean;
+  readonly strength: number;
+}
+
+/** What is strewn round one thing: the swarms and the clouds that are a part of it. */
+export interface Strewn {
+  readonly of: Id;
+  /** The middle of that thing. */
+  readonly at: Spot;
+  /** Its axes, which keep still. */
+  readonly axes: AxesSeen;
+  /** How strong all of it is drawn: more than 0, and up to 1. */
+  readonly strength: number;
+  readonly swarms: readonly SwarmSeen[];
+  readonly clouds: readonly CloudSeen[];
+}
+
+interface Part {
+  /** Which of the swarms, or of the clouds, of that thing it is. */
+  readonly part: number;
+  /** The radius of what it is spread over. */
+  readonly radius: number;
+  /** How far its arms have gone round, in degrees. */
+  readonly arms: number;
+  /** The share of it that is there at the date. */
+  readonly there: number;
+}
+
+/** A great many things of one sort. Each is laid out on the chip, from the rule. */
+export interface SwarmSeen extends Part {
+  readonly rule: Rule & Pick<Swarm, 'look'>;
+  /** How far each of its bands has gone round, in degrees, from the innermost out. */
+  readonly rounds: readonly number[];
+  /** Its cells of which the picture shows anything. */
+  readonly cells: readonly CellSeen[];
+  /** The least light that one of its members needs to be seen, where 1 is that of a point whose middle is white. */
+  readonly faintest: number;
+  /** Where only those show that lie about as deep as the middle of the picture. */
+  readonly focus?: Focus;
+  /** The share of their light that is left. Where they stand for much that is smaller, they melt away before that. */
+  readonly left: number;
+}
+
+/**
+ * How deep a picture looks into a web, in widths. What lies as far from the eye as `away` shows in its full light, and so
+ * much further off or nearer that shares out over `deep`, less and less of it.
+ */
+export interface Focus {
+  readonly away: number;
+  readonly deep: number;
+}
+
+export interface CellSeen {
+  readonly cell: Cell;
+  /** How many of its members may be seen, from the greatest on. */
+  readonly members: number;
+}
+
+export interface CloudSeen extends Part {
+  readonly rule: Pick<Cloud, 'seed' | 'spread' | 'rags' | 'light' | 'dims'>;
 }
 
 export interface RestsOn {
