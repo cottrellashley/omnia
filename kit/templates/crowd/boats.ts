@@ -4,6 +4,7 @@ import {
   type Corner,
   colourOf,
   type Face,
+  madeOf,
   type Paint,
   type Ring,
   sides,
@@ -154,10 +155,10 @@ export function barge(): readonly Face[] {
 
 export function yacht(): readonly Face[] {
   const [long, wide] = [15, 4.3];
-  return [
+  return madeOf('glass fibre', [
     ...hull({ long, wide, from: -0.3, to: 1.5, bow: 0.5, paint: WHITE }),
     ...house({ at: -1.2, long: 0.42 * long, wide: 0.7 * wide, from: 1.5, to: 3.1 }),
-  ];
+  ]);
 }
 
 export function sail(): readonly Face[] {
@@ -176,10 +177,9 @@ export function sail(): readonly Face[] {
   ];
   const twoSided = (ring: Ring) => [...within(ring, cloth), ...within(ring.toReversed(), cloth)];
   return [
-    ...hull({ long, wide, from: -0.3, to: 1.1, bow: 0.55, paint: WHITE }),
+    ...madeOf('glass fibre', hull({ long, wide, from: -0.3, to: 1.1, bow: 0.55, paint: WHITE })),
     ...block([-0.08, 0.08, 0.72, 0.88], [1, 14], mast),
-    ...twoSided(main),
-    ...twoSided(fore),
+    ...madeOf('cloth', [...twoSided(main), ...twoSided(fore)]),
   ];
 }
 

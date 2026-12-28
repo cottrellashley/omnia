@@ -22,7 +22,7 @@ import {
   streetLamp,
   streetLampFromAfar,
 } from './people.ts';
-import { type Colour, colourOf, type Face, type Limb, outOf, type Paint } from './shapes.ts';
+import { type Colour, type Corner, colourOf, type Face, type Limb, outOf, type Paint } from './shapes.ts';
 
 /*
  * What the chip needs to draw whoever stands or goes along a line, in rows of 16 bytes: four numbers of 32 bits, the lowest
@@ -222,6 +222,50 @@ const MODELS: Readonly<Record<Exclude<NameOfCrowd, 'broadleaf' | 'conifer'>, rea
   person: people(),
 };
 
+/** Each of the 64 things that one of a sort may be, for every sort. */
+const EACH: readonly (readonly Kind[])[] = CROWDS.map(({ name }) => {
+  const own: Readonly<Record<string, readonly Kind[]>> = MODELS;
+  return (own[name] ?? []).flatMap((kind) => Array.from({ length: kind.of64 }, () => kind));
+});
+
+/** What one of them looks like from close by. */
+export interface CloseShape {
+  readonly faces: readonly Face[];
+  /** How many times as high as its faces say it is. */
+  readonly high: number;
+  /** The least and the most of all its corners: to its right, ahead and up, in metres, whichever way its limbs swing. */
+  readonly from: Corner;
+  readonly to: Corner;
+}
+
+/** No arm and no leg of whoever walks comes further ahead or back than so many metres from where it hangs. */
+const SWINGS = 0.6;
+
+const CLOSE_BY: readonly (readonly CloseShape[])[] = EACH.map((kinds) => {
+  return kinds.map(({ shape: [faces], high: times = 1 }): CloseShape => {
+    // The chip has the height in steps of 1/256.
+    const high = 1 + Math.round((times - 1) * 256) / 256;
+    const corners = faces.flatMap(({ corners }) => corners);
+    const swings = faces.some(({ limb }) => limb) ? SWINGS : 0;
+    const end = (which: (...all: readonly number[]) => number, more: number): Corner => {
+      const [right, ahead, up] = ([0, 1, 2] as const).map((axis) => which(...corners.map((at) => at[axis])));
+      return [right as number, (ahead as number) + more, (up as number) * high];
+    };
+    return { faces, high, from: end(Math.min, -swings), to: end(Math.max, swings) };
+  });
+});
+
+/** What somebody looks like from close by, by its place in CROWDS and the number that it has by chance. */
+export function closeShapeOf(look: number, chance: number): CloseShape | undefined {
+  return CLOSE_BY[look]?.[chance % KINDS];
+}
+
+/** How far any of a sort reaches to a side from where it stands, and how high it is at most, in metres. */
+export function reachOf(look: number): readonly [aside: number, high: number] {
+  const ends = (CLOSE_BY[look] ?? []).flatMap(({ from, to }) => [from, to]);
+  return [Math.max(0, ...ends.map(([x, y]) => Math.hypot(x, y))), Math.max(0, ...ends.map(([, , up]) => up))];
+}
+
 export interface ModelsForChip {
   readonly rows: Uint8Array<ArrayBuffer>;
   /** How many faces the largest shape of a sort has, by its place in CROWDS: close by, in a street and from afar. */
@@ -229,8 +273,7 @@ export interface ModelsForChip {
 }
 
 export function modelsForChip(): ModelsForChip {
-  const own: Readonly<Record<string, readonly Kind[]>> = MODELS;
-  const sorts = CROWDS.map((sort: SortOfCrowd) => ({ ...sort, kinds: own[sort.name] ?? [] }));
+  const sorts = CROWDS.map((sort: SortOfCrowd, at) => ({ ...sort, kinds: EACH[at] ?? [] }));
   const shapes = new Set(sorts.flatMap(({ kinds }) => kinds.flatMap(({ shape }) => shape)));
   const count = [...shapes].reduce((sum, faces) => sum + faces.length, 0);
   const into = new DataView(
@@ -251,8 +294,7 @@ export function modelsForChip(): ModelsForChip {
     const lengths = measures === 'its own' ? [0, 0, 0] : measures;
     const first = sort * ROWS_A_SORT * BYTES_A_ROW;
     for (const [at, length] of [...lengths, foam].entries()) into.setFloat32(first + 4 * at, length, true);
-    const each = kinds.flatMap((kind) => Array.from({ length: kind.of64 }, () => kind));
-    for (const [at, { shape, paint = NONE, high = 1 }] of each.entries()) {
+    for (const [at, { shape, paint = NONE, high = 1 }] of kinds.entries()) {
       const here = first + (1 + at) * BYTES_A_ROW;
       for (const [far, faces] of shape.entries()) into.setUint32(here + 4 * far, told.get(faces) ?? 0, true);
       writeColour(into, here + 12, paint, Math.round((high - 1) * 256));

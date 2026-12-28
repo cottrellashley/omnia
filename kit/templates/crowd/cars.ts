@@ -5,6 +5,7 @@ import {
   colourOf,
   type Face,
   level,
+  madeOf,
   mirrored,
   type Paint,
   type Reach,
@@ -283,8 +284,10 @@ function wheel(ahead: number, half = 0.92, radius = 0.325): readonly Face[] {
   const [inside, outside] = [ring(1, half - 0.18), ring(1, half + 0.025)];
   return [
     ...within(ring(1.23, half + 0.005), TRIM),
-    ...sides(inside, outside, TYRE).filter(({ corners }) => outOf(corners)[2] > -0.5),
-    ...within(outside, TYRE),
+    ...madeOf('rubber', [
+      ...sides(inside, outside, TYRE).filter(({ corners }) => outOf(corners)[2] > -0.5),
+      ...within(outside, TYRE),
+    ]),
     ...within(ring(0.65, half + 0.035), HUB),
   ];
 }

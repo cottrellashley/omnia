@@ -22,6 +22,8 @@ export type Limb = 'left leg' | 'right leg' | 'left arm' | 'right arm';
 export interface Face {
   readonly corners: readonly [Corner, Corner, Corner, Corner];
   readonly paint: Paint;
+  /** What it is made of, by the name of a material. Without this, panes are glass, and all else is painted steel. */
+  readonly material?: string;
   readonly limb?: Limb;
   /** Which way the thing looks at each of the four corners, where it is round. Without this the face is lit as it lies. */
   readonly round?: readonly [Corner, Corner, Corner, Corner];
@@ -191,6 +193,11 @@ export function mirrored(faces: readonly Face[]): readonly Face[] {
   return faces.map(({ corners, round, ...face }) => {
     return { ...face, corners: turned(corners), ...(round && { round: turned(round) }) };
   });
+}
+
+/** The same faces, made of something. Those that say already what they are made of keep that. */
+export function madeOf(material: string, faces: readonly Face[]): readonly Face[] {
+  return faces.map((face) => ({ material, ...face }));
 }
 
 /** The same faces as part of a limb. */
