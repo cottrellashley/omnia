@@ -5,7 +5,8 @@ file with the ground of the town.
     python tools/gather/gather.py <folder with the raw files> <folder for the recipes> --across 13000
 
 The folder holds `place.json` with the name, the middle and the box of the place, tables of shapes in the form of
-Overture Maps, and grids of heights and of light. It needs numpy, scipy, shapely, pyarrow and pillow.
+Overture Maps, and grids of heights and of light. In `place.json`, "heights" is the record of the source of the heights,
+as a release holds it. It needs numpy, scipy, shapely, pyarrow and pillow.
 For dates of individual buildings, add building-years.json as described in CONTRIBUTING.md and set --since.
 """
 
@@ -27,6 +28,13 @@ from raw import Raw, outlines
 from years import read_years
 
 HERE = Path(__file__).resolve().parent
+
+# What the release says of the grid of heights where `place.json` does not say under "heights" where it comes from.
+UNNAMED = {
+    "title": "Heights of the bare ground",
+    "licence": "Not known yet. The raw files do not say where the grid comes from.",
+    "credit": "To be named with the source of the grid",
+}
 
 
 def heights_of(grid, across, step):
@@ -119,9 +127,11 @@ def main():
             "TODAY": time.strftime("%Y-%m-%d", today),
         }.items():
             words = words.replace(f"<{blank}>", value)
-        if years and name == "release":
-            source = {"source": f"block:{slug}/years", **years.source}
-            words += "\n---\n" + json.dumps(source, ensure_ascii=False) + "\n"
+        if name == "release":
+            sources = {"heights": place.get("heights", UNNAMED), **({"years": years.source} if years else {})}
+            for what, source in sources.items():
+                record = {"source": f"block:{slug}/{what}", **source}
+                words += "\n---\n" + json.dumps(record, ensure_ascii=False) + "\n"
         (given.recipes / f"{name}.yaml").write_text(words)
     size = (given.recipes / "ground.json").stat().st_size
     say(f"{len(styles)} styles, {len(buildings)} buildings, {size / 1e6:.1f} MB in {given.recipes}")

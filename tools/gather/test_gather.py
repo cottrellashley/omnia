@@ -22,7 +22,7 @@ import pyarrow
 import pyarrow.parquet as parquet
 import shapely
 
-from buildings import buildings_of
+from buildings import Luck, buildings_of, walls_of
 from ground import LAYERS, without_holes
 from habits import REGIONS
 from plane import Plane
@@ -458,6 +458,21 @@ class Gathered(unittest.TestCase):
         names = [style["name"] for style in self.ground["styles"]]
         self.assertEqual(sorted(set(names)), names)
         self.assertEqual({one["style"] for one in self.ground["buildings"]}, set(names))
+
+
+class Walls(unittest.TestCase):
+    def walls(self, wide, high, made_of=""):
+        many = 400
+        solids = {name: np.full(many, "") for name in ("class", "subtype")}
+        solids |= {"facade_material": np.full(many, made_of), "whose": np.arange(many)}
+        area, tops = np.full(many, 14.0 * wide), np.full(many, high)
+        return set(walls_of(solids, area, np.full(many, wide), tops, np.zeros(many), Luck(np.arange(many))))
+
+    def test_a_low_house_with_a_narrow_front_is_of_brick(self):
+        self.assertEqual(self.walls(6.0, 17.7), {"punched"})
+        self.assertEqual(self.walls(6.0, 17.7, "glass"), {"glass"})
+        self.assertEqual(self.walls(18.0, 17.7), {"punched", "ribbon", "glass"})
+        self.assertIn("glass", self.walls(6.0, 60.0))
 
 
 class Pieces(unittest.TestCase):
