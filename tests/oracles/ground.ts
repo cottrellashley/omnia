@@ -5,7 +5,7 @@ import type { Thing } from '../../contract/things.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { World } from '../../contract/world.ts';
 import { isDuring } from './exists.ts';
-import { exactly, type Fraction, minus, plus, precise, times, toNumber } from './precise.ts';
+import { divide, exactly, type Fraction, minus, plus, precise, times, toNumber } from './precise.ts';
 import { dateIn, inOne } from './time.ts';
 
 /* Whose ground it is that something lies on, and what that body is at a date. */
@@ -99,12 +99,12 @@ export function ballAt(world: World, body: Id, date: ExactDate): Ball | undefine
   const onTheWay = (start: number, end: number) => {
     return toNumber(precise(plus(exactly(start), times(minus(exactly(end), exactly(start)), share))));
   };
-  const [before, after] = [from.light, phase.light];
-  // A light that comes or goes has its own colour all the while.
-  const light = (before || after) && {
-    watts: onTheWay(before?.watts ?? 0, after?.watts ?? 0),
-    kelvin: onTheWay((before ?? after)?.kelvin ?? 0, (after ?? before)?.kelvin ?? 0),
-  };
+  // Two lamps at once: the one goes out as the other comes up.
+  const gone = minus(exactly(1), share);
+  const light = bothTogether([
+    { light: from.light, share: gone },
+    { light: phase.light, share },
+  ]);
   return {
     phase,
     from,
@@ -121,6 +121,22 @@ export function ballOf(world: World, id: Id, date: ExactDate): Ball | undefined 
   const own = isInSpace ? ballAt(world, id, date) : undefined;
   if (own || parent === undefined || (isInSpace && place)) return own;
   return ballOf(world, parent, date);
+}
+
+/** What several lamps give, each a share of its light. The colour is the mean of theirs, counted by their watts. */
+function bothTogether(
+  lamps: readonly { readonly light?: Light | undefined; readonly share: Fraction }[],
+): Light | undefined {
+  const lit = lamps.flatMap(({ light, share }) => {
+    return light ? [{ watts: times(exactly(light.watts), share), kelvin: light.kelvin }] : [];
+  });
+  const [first] = lit;
+  if (!first) return undefined;
+  const watts = lit.map(({ watts }) => watts).reduce(plus);
+  // A light that has not begun to come has the colour that it is to have.
+  if (watts.over === 0n) return { watts: 0, kelvin: first.kelvin };
+  const warmth = lit.map(({ watts, kelvin }) => times(watts, exactly(kelvin))).reduce(plus);
+  return { watts: toNumber(precise(watts)), kelvin: toNumber(divide(precise(warmth), precise(watts))) };
 }
 
 function lightOf({ light }: Phase): Pick<Ball, 'light'> {

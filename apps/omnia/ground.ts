@@ -1,12 +1,14 @@
 import type { BuildingFace, BuildingForm } from '../../contract/building-form.ts';
 import { cross, dot } from '../../contract/directions.ts';
 import { STAY_BYTES, STEPS_A_METRE, STEPS_ACROSS, STEPS_ROUND } from '../../contract/lives.ts';
+import type { Pair } from '../../contract/places.ts';
 import { compassAt, offsetOf } from '../../contract/plane.ts';
 import { type Direction, directionIn, FACES } from '../../contract/tiles.ts';
 import type { CalendarOfRelease } from '../../contract/time/calendar.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { StayEvent, StaysInView } from '../../engine/act/engine.ts';
 import type { Planet } from './atlas.ts';
+import type { Harbour } from './harbour.ts';
 
 export interface Survey {
   file: string;
@@ -18,6 +20,21 @@ export interface Survey {
   credit: string;
 }
 export interface Journey {
+  aerial?: {
+    riverSpan?: number;
+    harbour?: Harbour;
+    /** Half-width east and half-height north in metres reserved for the packed plans. */
+    cut?: Pair;
+    pages: string[];
+    span: number;
+    roofSpan: number;
+    first: number;
+    last: number;
+    offset: number;
+    credit: string;
+  };
+  avenues?: { span: number; credit: string };
+  land?: { span: number; credit: string };
   revision?: string;
   clouds?: { credit: string; source: string };
   streets?: { span: number; credit: string };
@@ -72,14 +89,14 @@ export function appears(
   return b.start <= plan.reached && plan.reached < b.end && b.size >= plan.least;
 }
 /** Read each packed origin and orientation in the same ground frame as the survey. */
-export function placeBuildings({ header, stays, forms, page }: Admission, route: Journey): Building[] {
-  if (header.of !== route.body) return [];
+export function placements({ header, stays, page }: Omit<Admission, 'forms'>, route: Journey) {
+  if (header.of !== route.body) throw new Error('This page belongs to a different body.');
   const compass = compassAt(route.center);
   const face = FACES[header.tile.face];
   if (!face) throw new Error('The page names a face outside the globe.');
   const bytes = new DataView(stays.table.buffer, stays.table.byteOffset, stays.table.byteLength);
-  return forms.map((form) => {
-    const byte = form.row * STAY_BYTES;
+  return (row: number): Omit<Building, 'form'> => {
+    const byte = row * STAY_BYTES;
     const three = (i: number) => bytes.getUint32(byte + i, true) & 0xffffff;
     const way = directionIn(header.tile, three(4) / STEPS_ACROSS, three(8) / STEPS_ACROSS);
     const [x, y] = offsetOf(compass, way, route.radius);
@@ -95,8 +112,7 @@ export function placeBuildings({ header, stays, forms, page }: Admission, route:
     const began = stays.dates[start];
     if (!began) throw new Error('The building has no start date in this page.');
     return {
-      form,
-      key: `${page}.${form.row}`,
+      key: `${page}.${row}`,
       position: [x, y, z],
       north: [Math.sin(angle), Math.cos(angle)],
       size: bytes.getUint8(byte + 22),
@@ -104,7 +120,13 @@ export function placeBuildings({ header, stays, forms, page }: Admission, route:
       end: bytes.getUint16(byte + 2, true),
       began,
     };
-  });
+  };
+}
+
+export function placeBuildings(batch: Admission, route: Journey): Building[] {
+  if (batch.header.of !== route.body) return [];
+  const location = placements(batch, route);
+  return batch.forms.map((form) => ({ ...location(form.row), form }));
 }
 
 function placed(b: Building, [e, n, h]: Point): Point {

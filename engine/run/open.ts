@@ -10,7 +10,7 @@ import { wire } from './wire.ts';
  * Joins a release to the workers that fetch its pages. Only a worker that draws needs a screen.
  */
 export function partsFor(
-  { release, first }: Opening,
+  { release, first, deferForms }: Opening,
   fetchers: readonly MessagePort[],
   screen?: () => Screen | undefined,
   onStays?: HearStays,
@@ -24,7 +24,7 @@ export function partsFor(
     fetchersFor: (hear) => shareAmong<CookedPage>(fetchers, pages, hear),
     now: () => performance.timeOrigin + performance.now(),
     ...(screen && { screen }),
-    ...(onStays && { onStays }),
+    ...(onStays && { onStays, ...(deferForms && { deferForms }) }),
   });
 }
 

@@ -68,13 +68,19 @@ describe.each(WORLDS)('tiny world %s', { timeout: 3 * PATIENCE }, (name) => {
 
   /** Waits until all that is shown is here, and the page has written a link that is wanted. It gives the view of it. */
   async function settled(page: Page, isWanted: (view: View) => boolean): Promise<View> {
-    const linked = () => readLink(new URL(page.url()).hash.slice(1)).value;
+    let accepted: View | undefined;
     const isSettled = async () => {
-      const view = linked();
-      return (await page.textContent('#settled')) === 'It is settled.' && !!view && isWanted(view);
+      // Read the panel and its link together. The worker can publish another view during a round trip.
+      const hash = await page.evaluate(() =>
+        document.querySelector('#settled')?.textContent === 'It is settled.' ? location.hash.slice(1) : '',
+      );
+      const view = hash && readLink(hash).value;
+      if (!view || !isWanted(view)) return false;
+      accepted = view;
+      return true;
     };
     await expect.poll(isSettled, { timeout: PATIENCE }).toBe(true);
-    return linked() as View;
+    return accepted as View;
   }
 
   /**
@@ -112,7 +118,8 @@ describe.each(WORLDS)('tiny world %s', { timeout: 3 * PATIENCE }, (name) => {
     await page.mouse.down();
     await page.mouse.move(560, 270);
     await page.mouse.up();
-    const turned = await settled(page, (view) => linkOf(view) !== linkOf(closer));
+    // A final small wheel step can still change the width. Only the drag turns the ground here.
+    const turned = await settled(page, ({ angles }) => angles.ground?.[0] !== closer.angles.ground?.[0]);
     expectSame(turned, draggedBy(world, closer, [0.1, 0.05], PICTURE));
 
     // A thing that is there at the date, so that nothing stands in for it.

@@ -7,6 +7,7 @@ import { readGivenDate } from '../../contract/time/given.ts';
 import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import { openEngine, type StayEvent } from '../../engine/act/engine.ts';
+import { footprints } from './footprints.ts';
 import { between, distance, hold, pinAt, position, under } from './globe.ts';
 import {
   appears,
@@ -22,6 +23,7 @@ import {
 } from './ground.ts';
 import { landscape } from './landscape.ts';
 import { type MatterAsset, readMatter } from './matter/matter.ts';
+import { controls } from './styles/controls.ts';
 
 const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
@@ -51,13 +53,22 @@ function buildControls() {
   <div id="explain" role="status">Opening the world…</div>
   </main>
   <header><div class="wordmark"><i></i> OMNIA</div>
-   <nav aria-label="Zoom destinations"><button data-stop="0">Earth</button><button data-stop="1">City</button><button data-stop="2">Buildings</button><button data-stop="3">Surface</button><button data-stop="4">Material</button></nav>
-   <button id="inspect" aria-expanded="false" aria-controls="report"><i></i> Engine</button>
+   <nav aria-label="Zoom destinations"><button data-stop="0">Earth</button><button data-stop="1">City</button><button data-stop="5">Aerial</button><button data-stop="2">Buildings</button><button data-stop="3">Surface</button><button data-stop="4">Material</button></nav>
+   <div class="utilities"><button id="inspect" aria-expanded="false" aria-controls="report"><i></i> Engine</button>
+    <button id="settings" type="button" title="Settings" aria-label="Settings" aria-expanded="false" aria-controls="themes">
+     <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+      <path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>
+     </svg><span>Settings</span>
+    </button>
+    <section id="themes" aria-label="Settings" hidden><h2>Theme</h2></section>
+   </div>
   </header>
   <aside id="report" hidden><h2>Inside this view</h2><dl>
   <dt>Release</dt><dd id="release-name"></dd><dt>Imagery in memory</dt><dd id="imagery"></dd>
   <dt>Global tiles in view</dt><dd id="tiles"></dd><dt>Building pages in use</dt><dd id="used"></dd><dt>Building pages fetched</dt><dd id="fetched"></dd>
-  <dt>Forms in memory</dt><dd id="held"></dd><dt>Eligible at this date and scale</dt><dd id="eligible"></dd>
+  <dt>2D plans</dt><dd id="plans"></dd><dt>Time layers</dt><dd id="era"></dd>
+  <dt>Harbour assets</dt><dd id="traffic"></dd>
+  <dt>Building meshes</dt><dd id="meshes"></dd><dt>Forms in memory</dt><dd id="held"></dd><dt>Eligible at this date and scale</dt><dd id="eligible"></dd>
   <dt>Buildings drawn</dt><dd id="drawn"></dd>
   <dt>Material asset</dt><dd id="asset"></dd><dt>Planner</dt><dd id="state">Opening</dd></dl>
   <p id="credit"></p><p id="sources"></p><p id="attribution"></p></aside>
@@ -96,7 +107,7 @@ export async function start(name: string) {
     control.min = String(first);
     control.max = String(last);
   }
-  const stops = [route.radius * 2.82, 34000, Math.min(650, route.across * 0.73), 28, 0.045] as const;
+  const stops = [route.radius * 2.82, 34000, Math.min(650, route.across * 0.73), 28, 0.045, 5600] as const;
   const limits = [0.001, route.radius * 4] as const;
   const menu = [...document.querySelectorAll<HTMLButtonElement>('[data-stop]')];
   const locations = [
@@ -135,6 +146,9 @@ export async function start(name: string) {
   const land = get<HTMLCanvasElement>('land');
   get('attribution').textContent = route.planet?.credit ?? '';
   if (route.clouds) get('attribution').append(' · ', route.clouds.credit);
+  if (route.land) get('attribution').append(' · ', route.land.credit);
+  if (route.aerial) get('attribution').append(' · ', route.aerial.credit);
+  if (route.avenues) get('attribution').append(' · ', route.avenues.credit);
   const home = get('home');
   home.title = `Return to ${route.name}`;
   home.setAttribute('aria-label', home.title);
@@ -193,6 +207,10 @@ export async function start(name: string) {
   let loaded = 0;
 
   const scene = landscape(land, route, base, drawSoon, fault);
+  const palette = controls(params, drawSoon, get('settings'), get('themes'), () => {
+    get('report').hidden = true;
+    get('inspect').setAttribute('aria-expanded', 'false');
+  });
   const matter = scene.matter;
   function drawSoon() {
     if (!scheduled && !ended) scheduled = requestAnimationFrame(draw);
@@ -201,13 +219,27 @@ export async function start(name: string) {
     for (const b of held.get(page) ?? []) scene.drop(b.key);
     held.delete(page);
   }
+  const plans = footprints(
+    route,
+    base,
+    (batch) => {
+      if (batch.forms) held.set(batch.page, placeBuildings({ ...batch, forms: batch.forms }, route));
+    },
+    () => {
+      for (const key of held.keys()) evict(key);
+    },
+    drawSoon,
+    fault,
+  );
   function onStays(event: StayEvent) {
     if ('reset' in event) {
-      for (const page of held.keys()) evict(page);
+      plans.end();
       shown = undefined;
-    } else if ('evicted' in event) evict(event.evicted);
-    else if ('page' in event) {
+    } else if ('evicted' in event) {
+      if (!route.aerial) evict(event.evicted);
+    } else if ('page' in event) {
       fetched++;
+      if (route.aerial) return;
       evict(event.page);
       held.set(event.page, placeBuildings(event, route));
     } else {
@@ -248,7 +280,12 @@ export async function start(name: string) {
       marks: [],
     };
   }
-  const engine = openEngine(get('place'), { release: base, view: viewAt(requested), onStays });
+  const engine = openEngine(get('place'), {
+    release: base,
+    view: viewAt(requested),
+    onStays,
+    deferForms: !!route.aerial,
+  });
   engine.listen((notice) => {
     if ('broken' in notice) fault(notice.broken);
     else if ('refused' in notice) fault(JSON.stringify(notice.why));
@@ -311,6 +348,7 @@ export async function start(name: string) {
       state.set('u', String(x));
       state.set('v', String(y));
     }
+    palette.save(state);
     const hash = `#${state}`;
     if (location.hash !== hash) history.replaceState(null, '', hash);
   }
@@ -325,8 +363,13 @@ export async function start(name: string) {
       width: w,
       aspect: land.width / land.height,
       at: [panX, panY, 0],
-      tilt: TILT * degrees * ease(5300, 2100, w) * ease(siteRange * 3, siteRange, gap),
+      tilt:
+        TILT *
+        degrees *
+        (route.aerial ? ease(2200, 820, w) : ease(5300, 2100, w)) *
+        ease(siteRange * 3, siteRange, gap),
     };
+    const sheet = plans.show(w, gap, view.date);
     visible = shown.shown.flatMap((plan) => (held.get(plan.page) ?? []).filter((b) => appears(b, plan)));
     if (saved) {
       const owner = visible.find((b) => b.key === saved);
@@ -351,7 +394,17 @@ export async function start(name: string) {
     updateMatter(w < 65 && material ? material : '');
     const eye = eyeAt(w);
     const local = gap <= siteRange;
-    const stats = scene.draw(camera, visible, active ? focus : undefined, eye, local, !!patch);
+    const stats = scene.draw(
+      camera,
+      visible,
+      active ? focus : undefined,
+      eye,
+      local,
+      !!patch,
+      palette.current(),
+      y,
+      sheet,
+    );
     const blend = stats.blend;
     const pin = get('pin');
     const plot = pinAt(eye, route.center, route.radius);
@@ -367,6 +420,14 @@ export async function start(name: string) {
     get('coordinates').textContent = `${format(eye[1], 'N', 'S')}   ${format(eye[0], 'E', 'W')}`;
     get('tiles').textContent = `${stats.tiles.count} · ${stats.tiles.web} online`;
     get('drawn').textContent = String(stats.drawn);
+    get('meshes').textContent = String(stats.meshes);
+    get('plans').textContent = sheet
+      ? `${sheet.pages} of ${route.aerial?.pages.length} pages · ${sheet.count} footprints`
+      : 'Outside range';
+    get('era').textContent = stats.era;
+    get('traffic').textContent = `${stats.piers} piers · ${stats.boats} boats`;
+    const dated = !!route.aerial && gap < route.aerial.span * 0.45 && w < route.aerial.span * 2;
+
     const explain = get('explain');
     explain.hidden = w >= 2100 || (!absent && visible.length > 0);
     explain.textContent =
@@ -375,8 +436,8 @@ export async function start(name: string) {
         : absent
           ? `Selected building unavailable in ${y}`
           : 'No building records in view';
-    const phase = w > 180000 ? 0 : w > 2100 ? 1 : w > 95 ? 2 : w > 1 ? 3 : 4;
-    for (const [i, el] of menu.entries()) el.setAttribute('aria-pressed', String(phase === i));
+    const phase = w > 180000 ? 0 : w > 12500 ? 1 : w > 2100 ? 5 : w > 95 ? 2 : w > 1 ? 3 : 4;
+    for (const el of menu) el.setAttribute('aria-pressed', String(phase === Number(el.dataset.stop)));
 
     get('scale').textContent = widthText(w);
     get('place-title').textContent =
@@ -392,11 +453,15 @@ export async function start(name: string) {
       blend > 0.5
         ? 'Illustrative material'
         : w > 2100
-          ? local || gap < w * 0.56
-            ? 'Satellite & aerial context'
-            : w <= floorAway * 1.05
-              ? `Local detail at ${route.name}`
-              : 'Satellite imagery'
+          ? dated
+            ? y === last
+              ? 'Present-day atlas'
+              : 'Illustrative reconstruction'
+            : local || gap < w * 0.56
+              ? 'Satellite & aerial context'
+              : w <= floorAway * 1.05
+                ? `Local detail at ${route.name}`
+                : 'Satellite imagery'
           : absent
             ? 'Change the year or return to Buildings'
             : focus
@@ -411,17 +476,21 @@ export async function start(name: string) {
                 : 'No building records in view';
     get('hint').textContent =
       w > 2100
-        ? !local && w <= floorAway * 1.1
-          ? 'Satellite limit here  ·  Choose Buildings to return'
-          : stats.tiles.missing && !stats.tiles.web && !local
-            ? 'Local imagery  ·  Higher detail unavailable here'
-            : 'Drag to explore  ·  Scroll to zoom  ·  Mixed survey dates'
+        ? dated
+          ? 'Modelled growth & shoreline  ·  Partial building and crossing dates'
+          : !local && w <= floorAway * 1.1
+            ? 'Satellite limit here  ·  Choose Buildings to return'
+            : stats.tiles.missing && !stats.tiles.web && !local
+              ? 'Local imagery  ·  Higher detail unavailable here'
+              : 'Drag to explore  ·  Scroll to zoom  ·  Mixed survey dates'
         : blend > 0.5
           ? 'Surface detail is procedural  ·  Scroll out to return'
           : w < 65 && cacheKey && !patch
             ? 'Loading material…'
             : count
-              ? 'Select a building  ·  Partial record  ·  Static streets'
+              ? dated
+                ? 'Select a building  ·  Partial records  ·  Modelled streets'
+                : 'Select a building  ·  Partial record  ·  Static streets'
               : 'Earlier structures are unknown  ·  Change the year';
     get('imagery').textContent =
       `${String(stats.ready)} of ${route.levels.length}${stats.loading ? ' · loading' : ''}`;
@@ -550,15 +619,16 @@ export async function start(name: string) {
     }, 92);
   }
   const change = (n: number) => go(goal * n);
-  menu.forEach((button, index) => {
+  menu.forEach((button) => {
+    const index = Number(button.dataset.stop);
     button.onclick = () => {
       anchor = undefined;
-      if (index < 3) {
+      if (index < 3 || index === 5) {
         manual = false;
         saved = null;
       }
       const width = stops[index] ?? stops[0];
-      if (index === 0 || (gap <= siteRange && index >= 3)) go(width);
+      if (index === 0 || (gap <= siteRange && (index === 3 || index === 4))) go(width);
       else travel(route.center, width);
     };
   });
@@ -576,6 +646,7 @@ export async function start(name: string) {
   get('back').onclick = () => play(-1);
   get('today').onclick = () => setYear(last);
   get('inspect').onclick = () => {
+    palette.close();
     const r = get('report');
     r.hidden = !r.hidden;
     get('inspect').setAttribute('aria-expanded', String(!r.hidden));
@@ -692,9 +763,10 @@ export async function start(name: string) {
     if (e.key === '+' || e.key === '=') change(0.5);
     if (e.key === '-') change(2);
     if (e.key === 'Escape') {
+      if (palette.close(true)) return;
       get('report').hidden = true;
       get('inspect').setAttribute('aria-expanded', 'false');
-      menu[2]?.click();
+      menu.find((b) => b.dataset.stop === '2')?.click();
     }
   });
   slider.value = when.value = String(year);
@@ -709,6 +781,7 @@ export async function start(name: string) {
       cancelAnimationFrame(move);
       pause();
       abort?.abort();
+      plans.end();
       engine.end();
       scene.dispose();
     },

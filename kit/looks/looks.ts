@@ -12,6 +12,7 @@ import plainsCode from './plains.wgsl?raw';
 import seaCode from './sea.wgsl?raw';
 import skinCode from './skin.wgsl?raw';
 import starCode from './star.wgsl?raw';
+import type { Colour } from './warmth.ts';
 
 interface Look {
   /**
@@ -21,22 +22,28 @@ interface Look {
   readonly code: string;
   /** The air round a body that looks like this. */
   readonly air?: Air;
+  /** Its colour from so far off that nothing else of it is seen. The most of the three is 1, as a mark is always bright. */
+  readonly afar: Colour;
 }
+
+/** The colour of what is no body, and of a look that the kit does not have. */
+export const PALE: Colour = [0.78, 0.88, 1];
 
 /** The standard looks, by the names that recipes give them. */
 const LOOKS: Readonly<Record<string, Look>> = {
   // The first one stands in for every look that the kit does not have.
-  plain: { code: plainCode },
-  sea: { code: seaCode, air: CLEAR_AIR },
-  land: { code: landCode, air: CLEAR_AIR },
-  ice: { code: iceCode },
-  'bare rock': { code: bareRockCode },
-  molten: { code: moltenCode, air: THICK_AIR },
-  star: { code: starCode },
-  'banded gas': { code: bandedGasCode },
-  plains: { code: plainsCode },
-  heights: { code: heightsCode },
-  dust: { code: dustCode },
+  plain: { code: plainCode, afar: PALE },
+  sea: { code: seaCode, air: CLEAR_AIR, afar: [0.3, 0.55, 1] },
+  land: { code: landCode, air: CLEAR_AIR, afar: [1, 0.86, 0.52] },
+  ice: { code: iceCode, afar: [0.84, 0.94, 1] },
+  'bare rock': { code: bareRockCode, afar: [1, 0.93, 0.86] },
+  molten: { code: moltenCode, air: THICK_AIR, afar: [1, 0.4, 0.14] },
+  // One that gives light has the colour of that.
+  star: { code: starCode, afar: [1, 0.9, 0.75] },
+  'banded gas': { code: bandedGasCode, afar: [1, 0.78, 0.52] },
+  plains: { code: plainsCode, afar: [1, 0.74, 0.5] },
+  heights: { code: heightsCode, afar: [1, 0.68, 0.48] },
+  dust: { code: dustCode, afar: [1, 0.8, 0.56] },
 };
 
 const NAMES = Object.keys(LOOKS);
@@ -53,6 +60,11 @@ export function airRound(
 ): Air | undefined {
   const air = LOOKS[look]?.air;
   return from ? airBetween(LOOKS[from.look]?.air, air, from.gone) : air;
+}
+
+/** The colour of a look from very far off. */
+export function colourOfLook(name: string): Colour {
+  return LOOKS[name]?.afar ?? PALE;
 }
 
 /** The files of all looks, and the function that asks the right one. A shader that uses them needs the noise as well. */

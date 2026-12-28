@@ -1,9 +1,10 @@
 import type { Outside } from '../../contract/outside.ts';
+import { comeTo } from '../../contract/parts.ts';
 import type { Pair } from '../../contract/places.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
-import { type BallAt, comeTo } from './balls.ts';
+import type { BallAt } from './balls.ts';
 import { backUp, type Fixed, fixedAlong, fromParent, groundAxes } from './fixed.ts';
 import {
   type Carried,
