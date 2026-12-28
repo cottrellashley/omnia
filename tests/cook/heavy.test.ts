@@ -1,14 +1,19 @@
 import { describe, expect, test } from 'vitest';
 import type { TileEntry } from '../../contract/directory.ts';
 import { type LivesEntry, OWN_BYTES, type StaysPage } from '../../contract/lives.ts';
+import { nameAt } from '../../contract/pages.ts';
 import type { Direction } from '../../contract/tiles.ts';
 import { calendarOf } from '../../contract/time/calendar.ts';
+import { addSpan, spanBetween } from '../../contract/time/dates.ts';
+import type { DateWithDoubt } from '../../contract/time/given.ts';
 import type { World } from '../../contract/world.ts';
 import { CannotCook } from '../../cook/cannot.ts';
 import { pageTooLarge } from '../../cook/directory/heavy.ts';
 import type { Standing, Stands } from '../../cook/lives/standing.ts';
 import { directoryPage } from '../../cook/page.ts';
-import { cooked, smallWorld } from './cooked.ts';
+import { faultsIn } from '../../cook/prove.ts';
+import { cooked, copyOf, entriesAt, smallWorld } from './cooked.ts';
+import { shareOf, tileAt } from './on-cube.ts';
 import { cookedLives } from './stays.ts';
 import { dateOf, wayTo } from './town.ts';
 
@@ -165,7 +170,7 @@ test('nothing is cooked where the directory of what stands on the ground is too 
   );
 });
 
-describe('a busy town with many models', () => {
+describe('a busy town with many models', { timeout: 60_000 }, () => {
   const doubt = { days: 0, nanoseconds: 0 };
   /** 250 things close together, each with a model of its own. The group says when they are there, and how large they are. */
   const groupOf = (group: number, year: number, years: number, size: number): Standing[] => {
@@ -211,6 +216,34 @@ describe('a busy town with many models', () => {
     // Its pages are few, and each of them has many models. In one piece they would take far more than there is room for.
     expect(named.size).toBeLessThan(200);
     expect(JSON.stringify([...named.values()]).length).toBeGreaterThan(1.5 * MOST);
+  });
+
+  test('is not proved where a page of the directory is gone, whichever piece of the dates it speaks of', async () => {
+    const world = smallWorld();
+    const later = spanBetween(dateOf(2_000), world.release.present);
+    const moved = ({ date }: DateWithDoubt) => ({ date: addSpan(date, later), doubt });
+    const standing = Array.from({ length: 20 }, (_, year) => groupOf(year, 1_970 + year, 0.9, 3))
+      .flat()
+      .map(({ life: { start, end }, ...one }): Standing => {
+        return { ...one, life: { start: moved(start), ...(end && { end: moved(end) }) } };
+      });
+    const carried = { of, radius: 1e6, plate: 'none', standing };
+    const stands: Stands = (_, on) => (on === of ? [{ value: carried, from: ['a town'] }] : []);
+    const whole = await cooked(world, undefined, undefined, stands);
+    const [entry] = await entriesAt(whole.directory, { holds: 'thing', of });
+    const outside = entry?.way.find(({ id }) => id === of)?.lives?.[0];
+    if (!outside) throw new Error('No outside tells of the town.');
+    const { pieces, coarsest } = outside;
+    expect(pieces.length).toBeGreaterThan(1);
+    const tile = tileAt(shareOf((standing[0] as Standing).way), coarsest);
+    for (const piece of pieces.keys()) {
+      const name = await nameAt({ release, holds: 'lives', of, part: 'none', tile, piece });
+      const shelf = copyOf(whole.shelf);
+      shelf.take(name);
+      expect(await faultsIn(world, shelf, stands)).toContain(
+        `The directory leads to page ${name}, and there is none.`,
+      );
+    }
   });
 
   test('is refused only where one date alone takes too much', async () => {

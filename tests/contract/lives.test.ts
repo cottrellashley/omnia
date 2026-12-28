@@ -74,7 +74,7 @@ function randomStays(many: number, dates: number): Stay[] {
       turn: whole(0, STEPS_ROUND - 1),
       height: whole(0, STEPS_HIGH - 1),
       size: whole(0, 255),
-      ...(whole(0, 1) > 0 && { model: whole(0, NO_MODEL - 1) }),
+      ...(whole(0, 2) > 0 && { model: whole(0, NO_MODEL - 1) }),
       sure: SURENESS[whole(0, SURENESS.length - 1)] as Stay['sure'],
       own: Uint8Array.from({ length: OWN_BYTES }, () => whole(0, 255)),
     };

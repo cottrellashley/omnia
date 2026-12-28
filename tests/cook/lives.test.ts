@@ -9,7 +9,7 @@ import {
   type StaysPage,
 } from '../../contract/lives.ts';
 import type { PageLink, StaysHeader } from '../../contract/pages.ts';
-import { type Direction, FACES, pixelAt, type Tile } from '../../contract/tiles.ts';
+import { type Direction, pixelAt, type Tile } from '../../contract/tiles.ts';
 import { addSpan, compareDates, type ExactDate, spanBetween, spanOf } from '../../contract/time/dates.ts';
 import type { DateWithDoubt } from '../../contract/time/given.ts';
 import { notchAt } from '../../contract/time/notches.ts';
@@ -20,20 +20,11 @@ import { randomWholes } from '../random.ts';
 import { type Cooked, cooked, copyOf, entriesAt, smallWorld } from './cooked.ts';
 import { opened, staysNamed } from './loader.ts';
 import { namesOn } from './names.ts';
+import { crossed, directionAt, shareOf, tileAt, withLength } from './on-cube.ts';
 import { type CookedLives, cookedLives, type Told, toldBy } from './stays.ts';
 import { dateOf, type InTown, RADIUS, TOWN_RELEASE, townCarried, townsfolk } from './town.ts';
 
 const whole = randomWholes(1_818n);
-
-/** The place under a direction as shares of its face, worked out with the angles that the machine itself has. */
-function shareOf(way: Direction): Pick<Told, 'face' | 'across' | 'up'> {
-  const along = (side: Direction) => way[0] * side[0] + way[1] * side[1] + way[2] * side[2];
-  const toward = FACES.map(({ middle }) => along(middle));
-  const face = toward.indexOf(Math.max(...toward));
-  const { middle, right, up } = FACES[face] as (typeof FACES)[number];
-  const share = (side: Direction) => Math.atan2(along(side), along(middle)) / (Math.PI / 2) + 0.5;
-  return { face, across: share(right), up: share(up) };
-}
 
 /** Another place on the ball, as far from the first as something of this size may lean over. */
 function besides(way: Direction, size: number): Direction {
@@ -48,17 +39,6 @@ function besides(way: Direction, size: number): Direction {
       return out + far * (Math.cos(angle) * x + Math.sin(angle) * y);
     }) as [number, number, number],
   );
-}
-
-function withLength([x, y, z]: Direction): Direction {
-  const length = Math.hypot(x, y, z);
-  return [x / length, y / length, z / length];
-}
-
-function tileAt({ face, across, up }: Pick<Told, 'face' | 'across' | 'up'>, level: number): Tile {
-  // What lies on the last line of a face lies in its last tile.
-  const along = (share: number) => Math.min(2 ** level - 1, Math.floor(share * 2 ** level));
-  return { face, level, x: along(across), y: along(up) };
 }
 
 function isIn({ face, level, x, y }: Tile, place: Pick<Told, 'face' | 'across' | 'up'>): boolean {
@@ -206,20 +186,6 @@ describe('the town', { timeout: 60_000 }, () => {
     await expect(namesOn(onShelf.shelf)).toMatchFileSnapshot('names/town.txt');
   });
 });
-
-function directionAt(face: number, across: number, up: number): Direction {
-  const { middle, right, up: top } = FACES[face] as (typeof FACES)[number];
-  const [u, v] = [Math.tan((across - 0.5) * (Math.PI / 2)), Math.tan((up - 0.5) * (Math.PI / 2))];
-  const [x, y, z] = [0, 1, 2].map((axis) => {
-    return (middle[axis] as number) + u * (right[axis] as number) + v * (top[axis] as number);
-  }) as [number, number, number];
-  const length = Math.hypot(x, y, z);
-  return [x / length, y / length, z / length];
-}
-
-function crossed(a: Direction, b: Direction): Direction {
-  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-}
 
 describe('where faces of the cube meet', { timeout: 60_000 }, () => {
   test('everybody is found from the other face too', async () => {
