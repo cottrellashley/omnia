@@ -67,6 +67,15 @@ The reviewers read these on 27 December 2026 and cite them in [review/](review/R
 | [WESL](https://wesl-lang.dev/) | Still below version 1 when read |
 | [Vitest 4](https://main.vitest.dev/blog/vitest-4), 22 October 2025 | A browser mode with comparison of screenshots |
 
+## Papers on OpenSpace
+
+Read in full on 28 December 2026, after the owner asked about them. [review/openspace.md](review/openspace.md) holds them against the design.
+
+| Source | Used for |
+|---|---|
+| [Axelsson and others, Dynamic Scene Graph, EuroVis 2017](https://immvis.appvis.se/content/publications/2017_axelsson_costa_dynamicscenegraph.pdf) | Places are added up along the shortest way between two things, and never from the root ([D-0080](decisions/0080-how-a-place-is-added-up.md)). What a camera at a place does by itself, and a parallel view has to say ([D-0081](decisions/0081-what-stands-in-front-and-behind.md)) |
+| [Bladin and others, Globe Browsing, IEEE VIS 2017](https://immvis.appvis.se/content/publications/2017_bladin_axelsson_globebrowsing.pdf) | One level at which tiles go over from the sphere to places counted from the eye, and the mixing of levels ([D-0080](decisions/0080-how-a-place-is-added-up.md)) |
+
 ## Precedents named by the second design
 
 The second design names these for precision and for smooth travel across scales. Neither the designer nor the reviewers read them for this plan.
@@ -74,6 +83,5 @@ The second design names these for precision and for smooth travel across scales.
 | Source | For |
 |---|---|
 | [Fu and Hanson, 2007](https://www.cse.cuhk.edu.hk/~cwfu/papers/powersof10/) | Travel across powers of ten |
-| [Axelsson and others, EuroVis 2017](https://alexanderbock.github.io/papers/eurovis17-axelsson-dynamic_scene_graph.pdf) | A scene graph whose frames follow the eye |
 | [JPL SPK, 31 August 2021](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/spk.html) | Tracks of bodies as pieces of polynomials |
 | [van Wijk and Nuij, 2003](https://research.tue.nl/en/publications/smooth-and-efficient-zooming-and-panning/) | Smooth zooming and sliding together |

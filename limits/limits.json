@@ -512,6 +512,12 @@
       "fromTimes": 4,
       "toTimes": 1
     },
+    "inFront": {
+      "limit": "What stands in front of the chosen thing",
+      "proposed": "It shows whole up to 1 width of the picture in front, and is gone from 4 widths in front",
+      "wholeTo": 1,
+      "goneFrom": 4
+    },
     "leftOver": {
       "limit": "What a click leaves over",
       "proposed": "It is gone at a 16th of the width of the click, and at 16 times that width",
