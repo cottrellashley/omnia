@@ -190,6 +190,30 @@ test('a hard stretch of the way does not keep the next one, which is easy, at 60
   expect(pictures.at(-1)?.often).toBe('more');
 });
 
+test('once the way is easier again, more pictures are tried anew half a second later', () => {
+  const ease = makeEase();
+  // A ride on the owner's Mac, back out of a town. The chip gets quicker by a little more than it takes for one more try,
+  // and three tries went wrong before.
+  const TOWN = 30_000;
+  const chip = (now: number) => (ease.often === 'more' ? 1.6 : 1) * (now < TOWN ? 5.4 : 3.6);
+  const pictures = drawn(ease, (_, now) => chip(now), 40);
+  const back = pictures.find(({ now, often }) => now > TOWN && often === 'more');
+  expect(back?.now).toBeLessThan(TOWN + 1200);
+});
+
+test('a picture at rest has all its pixels, and does not come more often than the chip can draw those', () => {
+  const ease = makeEase();
+  const town = drawn(ease, (pixels) => with30Fixed(8.5, pixels), 10).at(-1);
+  expect(town?.often).toBe('more');
+  expect(town?.pixels).toBeLessThan(FULL);
+  expect(ease.oftenFor(town?.pixels ?? 0)).toBe('more');
+  expect(ease.oftenFor(FULL)).toBe('as a rule');
+  // With room for all of them it does.
+  const quick = makeEase();
+  drawn(quick, steady(0.5, 1.6), 10);
+  expect(quick.oftenFor(FULL)).toBe('more');
+});
+
 test('a short hard stretch on the way in costs a few pixels alone, and all of them are back soon', () => {
   // A ride on the owner's Mac: a globe at 2 ms, a town that comes out of it at 8 ms, and then its streets at 4.5 ms.
   const [TOWN, STREETS] = [4000, 4400];
