@@ -130,10 +130,12 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
       'line.requests',
       { '# from the root': 'fromTheRoot', '# for the first page': 'forTheFirstPage' },
     ],
-    'Pages of the directory that a picture of # x # needs': [
+    'Pages of the directory that a picture of # x # needs for one level, along one set of axes': [
       'line.directory',
       { 'a picture of # x #': ['widthPixels', 'heightPixels'], '# or fewer': 'atMostPages' },
     ],
+    'Pages of the directory that it needs for its tiles in all, over both levels that it mixes and all the plates in it':
+      ['line.directoryInAll', { '# or fewer': 'atMostPages' }],
     'Pages of the directory that it needs besides, for what stands on the ground': [
       'line.directoryOfLives',
       { '# or fewer': 'atMostPages' },

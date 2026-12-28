@@ -26,5 +26,13 @@
     "noUnusedParameters": true
   },
   "include": ["**/*"],
-  "exclude": ["**/node_modules", "**/dist", "**/.vite", "**/coverage", "cooked", "tests/photographs/altered"]
+  "exclude": [
+    "**/node_modules",
+    "**/dist",
+    "**/.vite",
+    "**/coverage",
+    "**/__pycache__",
+    "cooked",
+    "tests/photographs/altered"
+  ]
 }

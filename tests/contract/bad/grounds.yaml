@@ -118,6 +118,18 @@ styles: [{ name: hut, walls: planks, colour: red, roof: { shape: flat, look: tar
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
+# A water tank on a roof that slopes, a rim as high as a house, and a chance of more than all
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+styles:
+  - { name: hut, walls: planks, roof: { shape: gabled, look: tar, tanks: 0.5 } } # says: "roof" is {"shape":"gabled","look":"tar","tanks":0.5}. Only a flat roof has "tanks", and this one is gabled. Leave it out.
+  - { name: hall, walls: planks, roof: { shape: flat, look: tar, rim: 9 } } # says: "rim" is 9. Give metres, more than 0 and up to 5.
+  - { name: shop, walls: planks, roof: { shape: flat, look: tar, lifts: 2 } } # says: "lifts" is 2. Give how likely it is, from 0 to 1.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
 # A building that begins over its own walls
 part: ground
 of: block:good/house

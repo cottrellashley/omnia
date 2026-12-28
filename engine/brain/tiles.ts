@@ -26,10 +26,19 @@ export function tilesIn(sight: Sight, level: number): readonly Tile[] {
   return tilesUpTo(sight, level, Number.POSITIVE_INFINITY) ?? [];
 }
 
-/** The same, or nothing where they are more than so many. No more than those are looked for then. */
-export function tilesUpTo(sight: Sight, level: number, most: number): readonly Tile[] | undefined {
+/**
+ * The same, or nothing where they are more than so many. No more than those are looked for then. What `goesInto` says no to
+ * is left out, with every tile that lies in it.
+ */
+export function tilesUpTo(
+  sight: Sight,
+  level: number,
+  most: number,
+  goesInto: (tile: Tile) => boolean = () => true,
+): readonly Tile[] | undefined {
   let count = 0;
   const found = lookedFor(sight, level, level, (tile) => {
+    if (!goesInto(tile)) return false;
     if (tile.level === level) count += 1;
     return count <= most;
   });

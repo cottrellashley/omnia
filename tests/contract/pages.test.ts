@@ -161,7 +161,7 @@ test('the tiles that a page speaks of are those that lead back to it, and no oth
   ]);
 });
 
-test('a picture needs few pages of the directory, at every level and with the eye straight above or leaning', () => {
+test('a picture needs few pages of the directory for one level, however the eye leans and is turned', () => {
   const { atMostPages, widthPixels, heightPixels } = limits.line.directory;
   const random = randomWholes(8n);
   const share = () => random(0, 1_000_001) / 1_000_000;
@@ -171,7 +171,7 @@ test('a picture needs few pages of the directory, at every level and with the ey
     const pixel = (Math.PI / 2 / 2 ** level / TILE_PIXELS) * (1 + share());
     const place: Pair = [360 * share() - 180, (180 / Math.PI) * Math.asin(2 * share() - 1)];
     const [across, high] = [(widthPixels / 2) * pixel, (heightPixels / 2) * pixel];
-    const tiles = tilesSeen(above(place, across, high, at % 2 === 0 ? 45 : 0), level);
+    const tiles = tilesSeen(above(place, across, high, at % 2 === 0 ? 45 : 0, 360 * share()), level);
     return new Set(tiles.map((tile) => JSON.stringify(tileOver(tile)))).size;
   });
   expect(Math.max(...counts)).toBeLessThanOrEqual(atMostPages);

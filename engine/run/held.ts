@@ -163,6 +163,8 @@ export class HeldPages implements Room<CookedPage> {
       if ('address' in wanted) this.#letInDirectory(wanted.address, page.entries);
       return 0;
     }
+    // Nothing asks for heights before change 0020.
+    if ('numbers' in page) return 0;
     if ('grid' in page) this.#tiles.letIn(key, page);
     else if ('stays' in page) this.#stays.letIn(key, page);
     else {

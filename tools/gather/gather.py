@@ -1,0 +1,132 @@
+"""
+Turns open map data of a place into recipes: a file with its release, a file with a sun, a planet and the town, and a
+file with the ground of the town.
+
+    python tools/gather/gather.py <folder with the raw files> <folder for the recipes> --across 13000
+
+The folder holds `place.json` with the name, the middle and the box of the place, tables of shapes in the form of
+Overture Maps, and grids of heights and of light. It needs numpy, scipy, shapely, pyarrow and pillow.
+"""
+
+import argparse
+import json
+import re
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import numpy as np
+
+from buildings import buildings_of
+from ground import layers_of
+from habits import REGIONS
+from raw import Raw, outlines
+
+HERE = Path(__file__).resolve().parent
+
+
+def heights_of(grid, across, step):
+    """Heights at even steps over the whole ground, from north to south and each row from west to east."""
+    half = int(np.ceil(across / 2 / step))
+    steps = np.arange(-half, half + 1) * step
+    east, north = np.meshgrid(steps, -steps)
+    return np.round(grid.at(east, north), 1)
+
+
+def written(record, lists):
+    """A record as JSON, with each entry of its long lists on a line of its own, so that a person can find one."""
+    fields = []
+    for name, value in record.items():
+        if name in lists:
+            entries = ",\n".join(json.dumps(entry, separators=(",", ":")) for entry in value)
+        else:
+            fields.append(f"{json.dumps(name)}:{json.dumps(value)}")
+            continue
+        fields.append(f"{json.dumps(name)}:[\n{entries}\n]")
+    return "{" + ",\n".join(fields) + "}"
+
+
+def main():
+    ask = argparse.ArgumentParser(description="Turns open map data of a place into recipes.")
+    ask.add_argument("raw", type=Path, help="the folder with place.json and the raw files")
+    ask.add_argument("recipes", type=Path, help="the folder for the recipes")
+    ask.add_argument("--across", type=float, default=13000, help="how wide the round ground is, in metres")
+    ask.add_argument("--since", type=int, help="the year from which the town is shown; without it, that of the light")
+    ask.add_argument("--apart", type=float, default=15, help="how far one height lies from the next, in metres")
+    given = ask.parse_args()
+    began = time.time()
+
+    def say(*words):
+        print(f"[{time.time() - began:5.1f} s]", *words, flush=True)
+
+    place = json.loads((given.raw / "place.json").read_text())
+    raw = Raw(given.raw, place, given.across)
+    raw.summer = place["summer"]
+    heights = raw.grid("ground")
+    rows = heights_of(heights, given.across, given.apart)
+    say("heights", rows.shape)
+    styles, buildings, counts = buildings_of(raw, heights, REGIONS[place["kit"]])
+    for what, count in counts.items():
+        say(f"{count} {what}")
+    layers, left_out = layers_of(raw, outlines(buildings))
+    for layer in layers:
+        say(f"{len(layer['shapes'])} shapes of {layer['name']}")
+    say("left out:", ", ".join(f"{count} {what}" for what, count in left_out.items()))
+
+    slug = re.sub(r"[^a-z0-9]+", "-", place["name"].lower()).strip("-")
+    of = f"block:{slug}/town"
+    ground = {
+        "part": "ground",
+        "of": of,
+        "across": given.across,
+        "detail": 1,
+        "heights": {"apart": given.apart, "rows": rows.tolist()},
+        "layers": layers,
+        "styles": styles,
+        "buildings": buildings,
+        "evidence": [
+            {"source": f"block:{slug}/heights", "sure": "worked out"},
+            {"source": f"block:{slug}/map", "sure": "worked out", "facts": ["layers", "buildings"]},
+            {"source": f"block:{slug}/light", "sure": "worked out", "facts": ["layers", "buildings"]},
+        ],
+    }
+    given.recipes.mkdir(parents=True, exist_ok=True)
+    (given.recipes / "ground.json").write_text(f"[{ground_written(ground)}]\n")
+    middle = float(rows[rows.shape[0] // 2, rows.shape[1] // 2])
+    for name in ("release", "world"):
+        words = (HERE / f"{name}.yaml").read_text()
+        for blank, value in {
+            "SLUG": slug,
+            "NAME": json.dumps(place["name"]),
+            "LON": f"{raw.lon:.7f}",
+            "LAT": f"{raw.lat:.7f}",
+            "HEIGHT": f"{middle:.1f}",
+            "WIDTH": f"{given.across:g}",
+            "SINCE": str(given.since or place["summer"][:4]),
+            "TODAY": time.strftime("%Y-%m-%d", time.gmtime()),
+        }.items():
+            words = words.replace(f"<{blank}>", value)
+        (given.recipes / f"{name}.yaml").write_text(words)
+    size = (given.recipes / "ground.json").stat().st_size
+    say(f"{len(styles)} styles, {len(buildings)} buildings, {size / 1e6:.1f} MB in {given.recipes}")
+
+
+def ground_written(ground):
+    """The ground as JSON, with every row of heights, every shape and every building on a line of its own."""
+    fields = []
+    for name, value in ground.items():
+        if name == "heights":
+            fields.append(f'"heights":{written(value, ("rows",))}')
+        elif name == "layers":
+            fields.append('"layers":[\n' + ",\n".join(written(layer, ("shapes",)) for layer in value) + "\n]")
+        elif name in ("styles", "buildings", "evidence"):
+            fields.append(written({name: value}, (name,))[1:-1])
+        else:
+            fields.append(f"{json.dumps(name)}:{json.dumps(value)}")
+    return "{" + ",\n".join(fields) + "}"
+
+
+if __name__ == "__main__":
+    main()

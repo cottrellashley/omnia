@@ -1,4 +1,4 @@
-import type { Child, LayerOutside, MapOutside, Outside } from '../../contract/outside.ts';
+import type { Child, Circle, LayerOutside, MapOutside, Outside } from '../../contract/outside.ts';
 import type { PageName } from '../../contract/pages.ts';
 import { NO_PLATE } from '../../contract/places.ts';
 import { FACES } from '../../contract/tiles.ts';
@@ -25,6 +25,8 @@ export interface LayerShown {
   readonly plate?: string;
   /** The state that its material is in at the date. Without one, it is in the first one of its record. */
   readonly state?: string;
+  /** All that lies in it keeps within this circle. */
+  readonly circle?: Circle;
   /** The axes that its pieces are cut along. Those of a plate are turned with it. */
   readonly axes: AxesSeen;
 }
@@ -43,8 +45,12 @@ export function layersShown({ outside, axes }: GroundTurned, { date, layers }: V
     const shown = map.layers.filter(({ name, shown }) => shown === 'always' || layers.includes(name));
     return shown.flatMap((layer) => {
       const state = stateAt(layer, date);
-      return layer.carriers.map(({ plate }): LayerShown => {
-        const own = { ...(plate !== NO_PLATE && { plate }), ...(state !== undefined && { state }) };
+      return layer.carriers.map(({ plate, circle }): LayerShown => {
+        const own = {
+          ...(plate !== NO_PLATE && { plate }),
+          ...(state !== undefined && { state }),
+          ...(circle && { circle }),
+        };
         return { map, layer, ...own, axes: axesOf(plate) };
       });
     });
