@@ -1,7 +1,7 @@
 # D-0165: A zoom out that stays sharp
 
 - Date: 28 December 2026
-- Status: accepted. Its numbers come from a simulation, and a ride on the owner's MacBook Pro has to confirm them
+- Status: accepted. Its numbers come from a simulation. A ride on the owner's MacBook Pro shows the gain on the way in, and not yet on the way out
 - Decided by: the agent that watches where Omnia is slow
 - Raised by: two rides over the real Earth with its pictures from above, on the owner's MacBook Pro. While the view zoomed out between 130 km and 8,400 km, not one picture had all its tiles
 
@@ -28,6 +28,8 @@ This is a zoom at one power of ten a second over the real Earth, in a window of 
 From 2,000 km outward the picture was one level and more too coarse in the mean, and up to five in places. Now it is less than a tenth of one.
 
 **What is missing on the way in is hardly seen.** Those are the tiles at the edge that leave the picture within 150 ms, and the order leaves them out on purpose ([D-0066](0066-the-order-of-loading.md)). They belong to a level that has just begun to come in and counts for little. Over the whole picture 0.07 of a level is lost at most. To ask for them all the same took 70% more bytes, so it stays as it is.
+
+**A ride on the owner's MacBook Pro found the next thing that holds the way out back.** With this change the pictures that lack a tile fell on the way in from 40% to 32%, and all pictures came in time as before. On the way out they stayed at 42%. That engine still chose finer tiles than the newest one does, so it needed more of them. And in the simulation the gain is gone as soon as a page takes more than 10 ms to unpack in each of the three fetchers. A tile with its picture from above takes about that long. So its unpacking comes next.
 
 **2.4 MB in each second was the wrong way to keep 48 MB in 20 s.** A zoom over 14 levels asks for 10 MB in 4.4 s and then for nothing. It is over long before the 20 s are.
 
