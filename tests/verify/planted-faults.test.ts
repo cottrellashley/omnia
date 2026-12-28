@@ -5,12 +5,15 @@ import { checks } from '../../tools/verify/checks.ts';
 import gates from '../gates.json' with { type: 'json' };
 import { changed, here, verifyWith } from './repositories.ts';
 
-/** A fault that is planted in a copy of this repository, to see that the one command catches it. */
+/**
+ * A fault that is planted in a copy of this repository, to see that the one command catches it. Each copy takes half a
+ * minute. So all faults share one that a check finds by reading, and each has files that no other has. What is drawn is
+ * drawn by the same code everywhere, so a fault in that has a copy to itself, where the command only draws.
+ */
 interface Fault {
   readonly name: string;
-  /** The check that must fail, or the checks, and no other. */
+  /** The check that must fail, or the checks. No other may speak of the files of this fault. */
   readonly check: string | readonly string[];
-  /** Each copy takes seconds, so several faults of one check may share one. */
   readonly files: Readonly<Record<string, string>>;
   /** What the command must say, so that its reader knows what is wrong and where. */
   readonly says: readonly string[];
@@ -23,21 +26,24 @@ const faults: readonly Fault[] = [
     name: 'the two sides of a clash that nobody has settled',
     check: 'clashes',
     files: {
-      'docs/planted.md': `# A page\n\n${'<'.repeat(7)} HEAD\nOne.\n${'='.repeat(7)}\nTwo.\n${'>'.repeat(7)} main\n`,
+      'docs/planted-clash.md': `# A page\n\n${'<'.repeat(7)} HEAD\nOne.\n${'='.repeat(7)}\nTwo.\n${'>'.repeat(7)} main\n`,
     },
-    says: ['docs/planted.md:3 is a mark that git left', 'docs/planted.md:7 is a mark that git left'],
+    says: [
+      'docs/planted-clash.md:3 is a mark that git left',
+      'docs/planted-clash.md:7 is a mark that git left',
+    ],
   },
   {
     name: 'a style fault',
     check: 'style',
-    files: { 'contract/planted.ts': 'export const planted = "not the quotes we use"\n' },
-    says: ['contract/planted.ts format', 'npm run fix'],
+    files: { 'contract/planted-style.ts': 'export const planted = "not the quotes we use"\n' },
+    says: ['contract/planted-style.ts format', 'npm run fix'],
   },
   {
     name: 'a type fault that only strict mode sees',
     check: 'types',
-    files: { 'contract/planted.ts': 'export const planted: string = null;\n' },
-    says: ['contract/planted.ts(1,14)', "Type 'null' is not assignable to type 'string'"],
+    files: { 'contract/planted-type.ts': 'export const planted: string = null;\n' },
+    says: ['contract/planted-type.ts(1,14)', "Type 'null' is not assignable to type 'string'"],
   },
   {
     name: 'a failing test, and tests that never run',
@@ -182,20 +188,20 @@ const faults: readonly Fault[] = [
   {
     name: 'an id in the engine',
     check: 'ids',
-    files: { 'engine/brain/planted.ts': "export const planted = 'block:earth';\n" },
-    says: ['engine/brain/planted.ts:1 names "block:earth", an id from the block'],
+    files: { 'engine/brain/planted-id.ts': "export const planted = 'block:earth';\n" },
+    says: ['engine/brain/planted-id.ts:1 names "block:earth", an id from the block'],
   },
   {
     name: 'a forbidden number in the engine, in the contract, and as a product in a shader',
     check: 'our world',
     files: {
-      'engine/brain/planted.ts': 'export const planted = 6_371_000;\n',
-      'contract/planted.ts': 'export const planted = 6_371_000;\n',
+      'engine/brain/planted-number.ts': 'export const planted = 6_371_000;\n',
+      'contract/planted-number.ts': 'export const planted = 6_371_000;\n',
       'engine/gpu/planted.wgsl': 'const PLANTED = 24.0 * 60.0 * 60.0;\n',
     },
     says: [
-      'engine/brain/planted.ts:1 holds 6371000, the radius of the Earth in m',
-      'contract/planted.ts:1 holds 6371000, the radius of the Earth in m',
+      'engine/brain/planted-number.ts:1 holds 6371000, the radius of the Earth in m',
+      'contract/planted-number.ts:1 holds 6371000, the radius of the Earth in m',
       'engine/gpu/planted.wgsl:1 holds 86400, the length of a day',
     ],
   },
@@ -207,15 +213,15 @@ const faults: readonly Fault[] = [
         'export function planted(shared: Int32Array<SharedArrayBuffer>): void {\n  Atomics.wait(shared, 0, 0);\n}\n',
       'engine/gpu/planted.ts':
         'export function planted(device: GPUDevice, told: GPUComputePipelineDescriptor): GPUComputePipeline {\n  return device.createComputePipeline(told);\n}\n',
-      'engine/load/planted.ts':
+      'engine/load/planted-wait.ts':
         'export async function planted(address: string): Promise<Response> {\n  return await fetch(address);\n}\n',
     },
     says: [
       'engine/run/planted.ts:2 uses Atomics.wait, which can hold up its whole thread',
       'engine/gpu/planted.ts:2 uses createComputePipeline, and the next picture waits until that shader is built. ' +
         'Use createComputePipelineAsync',
-      'engine/load/planted.ts:1 uses an async function, where a picture is worked out',
-      'engine/load/planted.ts:2 uses await, where a picture is worked out',
+      'engine/load/planted-wait.ts:1 uses an async function, where a picture is worked out',
+      'engine/load/planted-wait.ts:2 uses await, where a picture is worked out',
     ],
   },
   {
@@ -241,8 +247,8 @@ const faults: readonly Fault[] = [
   {
     name: 'a broken link',
     check: 'links',
-    files: { 'docs/planted.md': '# Planted\n\nSee [the page](no-such-page.md).\n' },
-    says: ['docs/planted.md:3 links to no-such-page.md. There is no file docs/no-such-page.md'],
+    files: { 'docs/planted-link.md': '# Planted\n\nSee [the page](no-such-page.md).\n' },
+    says: ['docs/planted-link.md:3 links to no-such-page.md. There is no file docs/no-such-page.md'],
   },
 ];
 
@@ -277,22 +283,47 @@ const sound: Readonly<Record<string, string>> = {
 
 const PATIENCE = 120_000;
 
+/** The checks that draw, and the share of the one command that has them both. */
+const DRAWN = ['software chip', 'photographs'];
+const SHARE_THAT_DRAWS = 'pictures';
+
 beforeAll(async () => {
   const { passed, said } = await verifyWith(sound);
   if (passed) return;
   throw new Error(`No fault was planted, because the command fails without one. Mend that first.\n\n${said}`);
 }, PATIENCE);
 
-test.concurrent.for(faults)(
-  'the one command fails on $name',
-  { timeout: PATIENCE },
-  async ({ check, files, says }) => {
-    const { passed, failed, said } = await verifyWith(files);
-    expect(passed).toBe(false);
-    expect(failed, said).toEqual([check].flat());
-    for (const words of says) expect(said).toContain(words);
-  },
-);
+const checksFor = ({ check }: Fault): readonly string[] => [check].flat();
+const isDrawn = (fault: Fault) => checksFor(fault).some((name) => DRAWN.includes(name));
+const read = faults.filter((fault) => !isDrawn(fault));
+let ofAllRead: ReturnType<typeof verifyWith> | undefined;
+
+/** What the one command says of the copy that a fault is in. */
+function answerOn(fault: Fault): ReturnType<typeof verifyWith> {
+  if (isDrawn(fault)) return verifyWith(fault.files, SHARE_THAT_DRAWS);
+  ofAllRead ??= verifyWith(allFilesOf(read));
+  return ofAllRead;
+}
+
+test.concurrent.for(faults)('the one command fails on $name', { timeout: PATIENCE }, async (fault) => {
+  const { passed, told } = await answerOn(fault);
+  expect(passed).toBe(false);
+  const beside = isDrawn(fault) ? [fault] : read;
+  for (const [name, { failed, said }] of told) {
+    expect(failed, said).toBe(beside.some((one) => checksFor(one).includes(name)));
+    if (checksFor(fault).includes(name)) for (const words of fault.says) expect(said).toContain(words);
+    else expect(Object.keys(fault.files).filter((path) => said.includes(path))).toEqual([]);
+  }
+});
+
+/** The files of many faults, for one copy. */
+function allFilesOf(all: readonly Fault[]): Record<string, string> {
+  const paths = all.flatMap(({ files }) => Object.keys(files));
+  const [twice] = paths.filter((path, at) => paths.indexOf(path) !== at);
+  if (twice)
+    throw new Error(`Two faults plant ${twice}, and they share a copy. Give each a file of its own.`);
+  return Object.assign({}, ...all.map(({ files }) => files));
+}
 
 test.for(checks)('a fault is planted for the check of $name', ({ name }) => {
   expect(faults.flatMap(({ check }) => check)).toContain(name);

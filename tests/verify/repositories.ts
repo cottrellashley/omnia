@@ -44,13 +44,24 @@ export interface Answer {
   readonly said: string;
 }
 
-/** Runs the one command on a copy of this repository, and gives the checks whose line said FAIL. */
+/** What one check of the one command said: its line, and each fault under that. */
+export interface Told {
+  readonly failed: boolean;
+  readonly said: string;
+}
+
+/** Runs the one command, or one share of it, on a copy of this repository. Gives what each check said, by its name. */
 export async function verifyWith(
   planted: Readonly<Record<string, string>>,
-): Promise<Answer & { readonly failed: readonly string[] }> {
-  const answer = await inACopy(planted, (copy) => npmRun(copy, 'verify'));
-  const failed = [...answer.said.matchAll(/^FAIL {2}(\S+(?: \S+)*)/gm)].map(([, name = '']) => name);
-  return { ...answer, failed };
+  share?: string,
+): Promise<Answer & { readonly told: ReadonlyMap<string, Told> }> {
+  const answer = await inACopy(planted, (copy) => npmRun(copy, 'verify', ...(share ? [share] : [])));
+  const lines = [...answer.said.matchAll(/^(ok {2}|FAIL) {2}(\S+(?: \S+)*)/gm)];
+  const told = lines.map(([, how, name = ''], at): [string, Told] => {
+    const said = answer.said.slice(lines[at]?.index, lines[at + 1]?.index);
+    return [name, { failed: how === 'FAIL', said }];
+  });
+  return { ...answer, told: new Map(told) };
 }
 
 /** Does some work in a copy of this repository, with some files added to it or changed. */
@@ -79,11 +90,11 @@ function write(folder: string, path: string, text: string): void {
 }
 
 /** Runs one of the commands of `package.json` in a folder. */
-export function npmRun(folder: string, command: string): Promise<Answer> {
+export function npmRun(folder: string, ...command: string[]): Promise<Answer> {
   return new Promise((resolve) => {
     execFile(
       'npm',
-      ['run', '--silent', command],
+      ['run', '--silent', ...command],
       { cwd: folder, env: ownSettings(), shell: process.platform === 'win32' },
       (error, out, wrong) => resolve({ passed: error === null, said: out + wrong }),
     );
