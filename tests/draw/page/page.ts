@@ -6,11 +6,21 @@ import type { PictureTimes } from '../../../engine/gpu/timers.ts';
 import type { Grid, Plan, Shown } from '../../../engine/plan/plan.ts';
 import { NATURAL, type Style } from '../../../engine/shared/finish.ts';
 import { shownAs } from '../../../engine/shared/picture.ts';
+import { buildPlain } from './plain.ts';
 
 /** What a test can do with the page, from outside the browser. */
 export interface DrawingPage {
   /** Draws a plan on the whole page, once every page that it names has been fetched. Tells how long that took. */
-  draw(plan: Plan, look?: { readonly perspective?: number; readonly style?: Partial<Style> }): Promise<Drawn>;
+  draw(plan: Plan, how?: How): Promise<Drawn>;
+  /** Draws a pass of a fixed weight on the same chip, at the same size, and tells how many milliseconds it took. */
+  plain(): Promise<number>;
+}
+
+/** How a drawing is built, where that is not as the engine builds it. */
+export interface How {
+  readonly perspective?: number;
+  readonly style?: Partial<Style>;
+  readonly looks?: readonly string[];
 }
 
 export interface Drawn {
@@ -27,15 +37,16 @@ const canvas = document.querySelector('canvas') as HTMLCanvasElement;
 canvas.width = innerWidth;
 canvas.height = innerHeight;
 let chip: Chip | undefined;
-let built: { readonly drawing: Drawing; readonly look: string } | undefined;
+let built: { readonly drawing: Drawing; readonly how: string } | undefined;
+let plain: ReturnType<typeof buildPlain> | undefined;
 let times: PictureTimes | undefined;
 const tiles = new Map<PageName, number>();
 const looks = new Map<string, number>();
 
 globalThis.drawing = {
-  async draw(plan, { perspective = 0, style = {} } = {}) {
-    const look = JSON.stringify({ perspective, style });
-    if (built?.look !== look) {
+  async draw(plan, { style, ...others } = {}) {
+    const how = JSON.stringify({ style, ...others });
+    if (built?.how !== how) {
       chip?.device.destroy();
       chip = await openChip();
       chip.device.addEventListener('uncapturederror', ({ error }) => console.error(error.message));
@@ -51,14 +62,15 @@ globalThis.drawing = {
         slots: { tiles: 1024, looks: 4096, stays: 1 },
         format,
         first: canvas,
-        perspective,
+        ...others,
         style: { ...NATURAL, ...style },
         tell(told) {
           times = told;
         },
       });
       for (const held of [tiles, looks]) held.clear();
-      built = { drawing, look };
+      built = { drawing, how };
+      plain = undefined;
     }
     const { drawing } = built;
     await Promise.all([...gridsIn(plan)].map(({ page }) => hold(page, drawing)));
@@ -74,6 +86,11 @@ globalThis.drawing = {
     const took = performance.now() - start;
     await new Promise(requestAnimationFrame);
     return { took, ...(times && { passes: times }) };
+  },
+  async plain() {
+    if (!chip) throw new Error('No picture has been drawn yet, so no chip is open.');
+    plain ??= buildPlain(chip.device, canvas);
+    return (await plain)();
   },
 };
 

@@ -41,13 +41,15 @@ export interface Built {
   /** How much smaller things get with their distance. The brain counts on 0 until change 0014. */
   readonly perspective?: number;
   readonly style?: Style;
+  /** The names of the looks that the ground can have. Every other one shows as the plain one. Without this, all are there. */
+  readonly looks?: readonly string[];
   /** Told how long each pass took on the chip, where that can be timed. */
   readonly tell?: (times: PictureTimes) => void;
 }
 
 /** Builds all that draws, once for each chip. */
 export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
-  const { slots, format, first, perspective = 0, style = NATURAL, tell = () => {} } = built;
+  const { slots, format, first, perspective = 0, style = NATURAL, looks, tell = () => {} } = built;
   const pools: Pools = {
     ...makeGridPools(chip, slots),
     stays: makeBufferPool(chip, 'what stands on the ground', {
@@ -66,7 +68,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   let drawn: readonly [number, number] = [first.width, first.height];
 
   const [surface, light, system, finish] = await Promise.all([
-    bakeHills(chip).then((bricks) => buildSurface(chip, sights.at(0), pools, bricks)),
+    bakeHills(chip).then((bricks) => buildSurface(chip, sights.at(0), pools, bricks, looks)),
     buildLight(chip, sights.at(0), () => drawn),
     buildSystem(chip, {
       below: sights.at(0),

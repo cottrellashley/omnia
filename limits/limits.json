@@ -317,9 +317,9 @@
       "atMostPages": 20
     },
     "directoryInAll": {
-      "limit": "Pages of the directory that it needs for its tiles in all, over both levels that it mixes and all the plates in it",
+      "limit": "Pages of the directory that it needs for the tiles of each map, over both levels that it mixes and all the plates in the map",
       "proposed": "64 or fewer",
-      "howItIsMeasured": "Counted over random pictures of globes that are all plates (D-0162)",
+      "howItIsMeasured": "Counted over random pictures of globes that are all plates (D-0162, D-0163)",
       "atMostPages": 64
     },
     "directoryOfLives": {

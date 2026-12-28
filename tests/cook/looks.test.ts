@@ -3,12 +3,18 @@ import { LOOK_PIXELS } from '../../contract/grids.ts';
 import type { EarlierLooks } from '../../contract/looks.ts';
 import type { Child } from '../../contract/outside.ts';
 import type { PageName } from '../../contract/pages.ts';
+import type { MapOnGlobe } from '../../contract/parts.ts';
+import type { Pair } from '../../contract/places.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
-import { mapsToCut } from '../../cook/map/sheets.ts';
+import { blockOf } from '../../cook/block.ts';
+import { withKeys } from '../../cook/map/draw.ts';
+import { type MapToCut, mapsToCut } from '../../cook/map/sheets.ts';
 import { looksOutOfOrder } from '../../cook/outside/children.ts';
-import { looksTooLarge, pageOfLooks } from '../../cook/outside/looks.ts';
+import { looksOf, looksTooLarge, pageOfLooks } from '../../cook/outside/looks.ts';
 import { faultsIn } from '../../cook/prove.ts';
+import { shelfInMemory } from '../../cook/shelf.ts';
 import { type Crew, gatherCrew } from '../../cook/work/crew.ts';
+import { rememberedBy } from '../../cook/work/record.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { dateIn, inOne } from '../oracles/time.ts';
 import { randomWholes } from '../random.ts';
@@ -18,6 +24,8 @@ import { lookAt, opened } from './loader.ts';
 import { randomDate } from './places.ts';
 import { drifting } from './restless.ts';
 import { type Sheet, sheetsIn } from './truth.ts';
+
+type LayerKey = MapOnGlobe['layers'][number]['keys'][number];
 
 describe('a globe that changes all over on more dates than the page of its parent has room for', () => {
   const of = 'block:small/globe';
@@ -138,6 +146,35 @@ describe('a globe that changes all over on more dates than the page of its paren
     return 'children' in page ? page.children.find(({ outside }) => outside.id === of) : undefined;
   }
 });
+
+test('a page of looks takes no more room in memory than it may, however plain and small all is that it shows', async () => {
+  const world = drifting(400);
+  const parts = world.parts.map((part) => {
+    if (part.kind !== 'map on a globe') return part;
+    return { ...part, layers: part.layers.map((layer) => ({ ...layer, keys: layer.keys.map(withSpecks) })) };
+  });
+  const block = blockOf({ ...world, parts });
+  const crew = gatherCrew(1);
+  const memory = rememberedBy(crew, shelfInMemory(), undefined);
+  const [map] = mapsToCut(block);
+  const { earlier } = looksOf(await withKeys(map as MapToCut, memory));
+  await crew.dismiss();
+  const sizes = earlier?.levels.flat().map(({ grids }) => {
+    return grids.reduce((sum, { byteLength }) => sum + byteLength, 0);
+  });
+  // The grids are so plain that the first pages are full of them, and not of what they take over the line.
+  expect(Math.max(...(sizes ?? []))).toBeGreaterThan(240 * 1024);
+  expect(Math.max(...(sizes ?? []))).toBeLessThanOrEqual(256 * 1024);
+});
+
+/** A key with a speck of one degree in place of each outline on the four faces round the equator. */
+function withSpecks(key: LayerKey): LayerKey {
+  const shapes = key.shapes.slice(0, 4).map(({ outline }) => {
+    const [[east, north]] = outline as [Pair];
+    return { outline: [[east, north] as const, [east + 1, north] as const, [east, north + 1] as const] };
+  });
+  return { ...key, shapes };
+}
 
 test('a page with the look on one date that is too large is refused, and says what to do', async () => {
   const from: ExactDate = { day: 0, nanoseconds: 0 };

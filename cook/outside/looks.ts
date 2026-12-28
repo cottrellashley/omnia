@@ -70,6 +70,9 @@ const INSIDE = 24 * 1024;
 /** And so much on a page of its own. The rest up to the limit is there because the reckoning is a rough one. */
 const ON_A_PAGE = 0.75 * limits.line.looks.atMostKiB * 1024;
 
+/** The grids of such a page take no more than this once they are unpacked. So 32 pages fit in the 8 MiB of D-0163. */
+const IN_MEMORY = 256 * 1024;
+
 /** Draws the coarse look of a map at all the keys that its sheets have at this size, and shares it out. */
 export function looksOf(map: MapWithKeys): LooksOfMap {
   const grids = emptyGrids();
@@ -146,14 +149,14 @@ type Weigh = (entries: readonly LookEntry[]) => number;
  * alone. A grid counts 4 bytes for every 5 numbers in it that are not as the one over them. The looks of smooth and of
  * rough coasts, and of many small islands, take from 0.68 to 0.79 bytes for each.
  *
- * On a page of its own, none counts for less than an eighth of what it takes once it is unpacked. So the page takes no
- * more than eight times as much in the memory of the engine as over the line, however plain its grids are.
+ * On a page of its own, none counts for less than the share that it takes of `IN_MEMORY` once it is unpacked. So the page
+ * is no burden in the memory of the engine, however plain its grids are and however well they pack.
  */
 function weighing(grids: readonly Uint8Array[], isAlone: boolean): Weigh {
   const across = acrossGrid(LOOK_PIXELS);
   const weights = grids.map((grid) => {
     const changes = grid.reduce((count, number, at) => (number === grid[at - across] ? count : count + 1), 0);
-    return Math.max(0.8 * changes, isAlone ? grid.length / 8 : 0);
+    return Math.max(0.8 * changes, isAlone ? (grid.length / IN_MEMORY) * ON_A_PAGE : 0);
   });
   return (entries) => {
     const cuts = entries.flatMap(({ cuts }) => cuts);

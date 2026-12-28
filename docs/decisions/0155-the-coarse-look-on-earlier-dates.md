@@ -27,7 +27,7 @@ The 24 KiB, the second and the 0.2 seconds are proposals. No laptop has measured
 - **Whoever looks at the present needs nothing more than before.** Most views are of the present, and a click there has a true picture at once.
 - **Each map has the same room, whatever else lies beside it.** The room could be shared out by who needs it. Then the pages of one planet would change with the map of another, and a cook would have to make them anew.
 - **Halving the keys in the page of the parent was tried first on paper.** With 500 dates it would have kept two or three of them, and shown a warm age in the middle of an ice age.
-- How a page is cut goes by a reckoning from its grids, never by its packed size. So two machines cut in the same places, and gate 22 holds. A page is filled to 96 KiB of the reckoning, because that can be wrong by some hundredths. No grid counts for less than an eighth of its size, so a page takes 768 KiB of grids in memory at most.
+- How a page is cut goes by a reckoning from its grids, never by its packed size. So two machines cut in the same places, and gate 22 holds. A page is filled to 96 KiB of the reckoning, because that can be wrong by some hundredths. A plain grid packs to almost nothing, and still takes 5 KB in memory. So each counts for 2 KB at least. Then a page has 256 KiB of grids at most, and 32 such pages fit in the 8 MiB that [D-0163](0163-each-map-has-its-own-pages.md) leaves for them.
 
 ## What it gives up
 
