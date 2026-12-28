@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, sep } from 'node:path';
 import { startBrowser } from '../browser/browser.ts';
-import { CHROME } from '../browser/chrome.ts';
+import { CHROME, pinnedChrome } from '../browser/chrome.ts';
 import { type Check, count, type Outcome } from './check.ts';
 import { CODE } from './syntax.ts';
 
@@ -65,29 +65,36 @@ export const tests: Check = {
 export const softwareChip: Check = {
   name: 'software chip',
   async run({ root, files }) {
+    // The first run on a machine fetches the browser. That may take minutes, and no test waits so long.
+    const unfetched = await whyNot(pinnedChrome);
+    if (unfetched !== undefined) return nothingDrawn(unfetched);
     // One file at a time, because each keeps the whole machine busy.
     const outcome = await runTests(root, filesOfTests(files, true), [ON_CHIP, '--no-file-parallelism']);
     if (outcome.faults.length === 0) return { said: `${outcome.said}, in Chrome ${CHROME}`, faults: [] };
-    const why = await whyNoChip(root);
-    if (why === undefined) return outcome;
-    return {
-      said: 'NOTHING WAS DRAWN, because no software chip starts on this machine',
-      faults: [
-        `${why}\nCONTRIBUTING.md, "The software chip", says what it needs. Until it starts here, trust a picture only when ` +
-          'the run of this command on GitHub is green.',
-      ],
-    };
+    const unstarted = await whyNot(async () => (await startBrowser(root)).close());
+    return unstarted === undefined ? outcome : nothingDrawn(unstarted);
   },
 };
+
+function nothingDrawn(why: string): Outcome {
+  return {
+    said: 'NOTHING WAS DRAWN, because no software chip starts on this machine',
+    faults: [
+      `${why}\nCONTRIBUTING.md, "The software chip", says what it needs. Until it starts here, trust a picture only when ` +
+        'the run of this command on GitHub is green.',
+    ],
+  };
+}
 
 /** The files that hold tests: those that draw on a software chip, or those that need none. */
 function filesOfTests(files: readonly string[], onChip: boolean): readonly string[] {
   return files.filter((path) => A_TEST.test(path) && path.endsWith(ON_CHIP) === onChip);
 }
 
-async function whyNoChip(root: string): Promise<string | undefined> {
+/** Why something cannot be done, or nothing where it can. */
+async function whyNot(done: () => Promise<unknown>): Promise<string | undefined> {
   try {
-    await (await startBrowser(root)).close();
+    await done();
     return undefined;
   } catch (error) {
     return error instanceof Error ? error.message : String(error);
@@ -102,8 +109,10 @@ async function runTests(root: string, files: readonly string[], which: readonly 
     const { passed, output } = await runTool(root, 'vitest/vitest.mjs', [
       'run',
       '--allowOnly=false',
-      // Everything runs at once here, so a sound test can be slow. Only one that hangs should fail for its time.
+      // Everything runs at once here, so a sound test can be slow, and so can what it needs beforehand. Only one that
+      // hangs should fail for its time.
       '--testTimeout=60000',
+      '--hookTimeout=60000',
       // A worktree inside the repository, such as one in .claude/, holds tests of its own.
       '--exclude=**/.*/**',
       '--reporter=default',
