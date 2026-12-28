@@ -133,7 +133,7 @@ describe('over the line of the limits, with tiles as heavy as they may be', () =
   const { lineMbitPerSecond, roundTripMs, withinSeconds, forPercent } = limits.time.coldJump;
   const places = [somewhere(), somewhere(), somewhere()].map(lookAt);
   const over = (rest: Omit<Ride, 'line' | 'tileBytes'>) => {
-    const line = new HomeLine<string>(lineMbitPerSecond, roundTripMs);
+    const line = new HomeLine<number>(lineMbitPerSecond, roundTripMs);
     return ride({ ...rest, line, tileBytes: 1000 * limits.content.tile.aboutKB });
   };
   /** How many seconds it takes until a picture is no more than so many levels behind. */

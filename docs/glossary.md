@@ -81,6 +81,8 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | The brain | The part that turns a view into a plan. It runs with no graphics chip |
 | A plan | What to draw for one picture, as a value that can be saved and drawn again |
 | The loader | The part that fetches pages, checks them, and fills the room |
+| A fetcher | A worker of the loader that fetches pages, checks them and unpacks them |
+| A source | Where a fetcher gets its pages from. Files today, and packs perhaps later |
 | Under way | Said of a page that was asked for and is not here yet |
 | The gauge | The part of the loader that learns from the pages that come how many bytes may be under way at once |
 | The room | The fixed amount of memory that everything held must fit in |

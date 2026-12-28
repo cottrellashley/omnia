@@ -110,6 +110,8 @@ A link takes four requests in a row: the page of the directory for its thing, th
 
 How many bytes are under way at once is no limit, because no one number serves every line. The loader learns it from the pages that come ([D-0067](decisions/0067-how-much-is-under-way.md)).
 
+While the view moves, 1 MiB goes to the chip for one picture at most, which is what the trial of sending times. While it rests, 4 MiB may ([D-0069](decisions/0069-how-pages-are-fetched-and-taken-in.md)).
+
 ## The trials
 
 Milestone 0 runs eleven trials on plain shapes, before the engine is built round them. Each has one number, written down before any laptop ran it. Where a measure laptop goes beyond it, with the chip driven from a worker, the design changes in the way that the row says. [D-0019](decisions/0019-the-rig.md) says where each number comes from, how it is read, and what it cannot tell. [D-0062](decisions/0062-ground-as-heavy-as-real-ground.md) says why the ground weighs what it does.
