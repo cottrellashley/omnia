@@ -66,3 +66,4 @@ Notes 0001 to 0013 were written on 28 December 2026. They apply the ten blocking
 | [0063](0063-pixels-go-through-open-buffers.md) | Pixels go to the chip through buffers that lie open |
 | [0064](0064-when-a-picture-is-drawn.md) | How often a picture is drawn on a fast or a slow screen, and that none is drawn where nothing is new |
 | [0065](0065-several-slots-in-a-layer.md) | A pool can have more slots than a texture has layers, and the room for ground has 384 |
+| [0066](0066-the-order-of-loading.md) | The order in which tiles are asked for, and how much is under way at once |

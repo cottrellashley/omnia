@@ -210,7 +210,7 @@ Whether the three stages that turn freely are one program with three settings is
 
 ## One surface, from orbit to a street
 
-The Surface stage is a pyramid of tiles on a sphere, and the whole picture is always drawn at one level of it. Maps on the web are drawn this way, and the fixed tilt is what allows it here.
+The Surface stage is a pyramid of tiles on a sphere, and a settled picture is drawn at one level of it. Maps on the web are drawn this way, and the fixed tilt is what allows it here. A live picture shows at each place the finest tile that is there.
 
 - **Levels.** A cube round the sphere cuts it into six tiles, and each level cuts a tile in four ([D-0017](decisions/0017-places-up-and-tiles.md)). Nineteen halvings take the side of a tile of the Earth from a quarter of the way round down to 19 metres, which is 7 cm to a pixel at 256 pixels a tile. The count of levels follows from the radius of the body and its finest data, which its recipe states.
 - **The level of a picture.** It is the coarsest one whose pixels are no larger than those of the picture. Close in, at the fixed tilt, a picture of 1280 x 720 then holds about 117 tiles as a level first comes and 145 at most, and about 36 of them are still in view when the next one comes. Where most of a globe is in view it can hold 136.
@@ -244,7 +244,7 @@ Between the maps from orbit and the first specimen lie scales that almost no dat
 
 Typical ground is no eleventh kind. It is a rule of the Ground kind, and its things are props and swarms placed by rule.
 
-The content also needs limits of its own, which the cook enforces. At one power of ten a second, 3.3 levels pass each second. With about 30 tiles in view and 2.4 MB a second on the line, that leaves about 24 KB for each tile, all layers together. A steady zoom will therefore show coarse levels and sharpen when it stops, so the look must hold on coarse data.
+The content also needs limits of its own, which the cook enforces. At one power of ten a second, 3.3 levels pass each second. About 30 tiles of a level are still in view when the next one comes, and the line brings 2.4 MB a second. That leaves about 24 KB for each tile, all layers together. A steady zoom will therefore be coarser at its edges and sharpen when it stops, so the look must hold on coarse data.
 
 ## The look
 
@@ -479,7 +479,7 @@ The engine has six parts, and the fixed view makes three of them far simpler tha
 | The cook | Turns records and parts into pages: tiles by level in space and in time, props for the fixed angle, prepared happenings, the tree, the directory and the indexes. Runs the checks that need no picture | It runs before anyone visits, at any cost |
 | The directory | Says where every page is. A small root for each release, always held, and directory pages under it | Any page is at most two requests from the root |
 | The brain | Turns a view into a plan: which nodes, which level, which tiles and keys, and how far a crossing has gone | The tile is found by arithmetic, and the date by a short search in a sorted list. Detail is not judged thing by thing |
-| The loader | Fetches pages by name, checks them, fills a fixed room, and swaps whole groups | The next tiles are the neighbours, one level up or down, and the next stretch of time |
+| The loader | Fetches pages by name, checks them, fills a fixed room, and swaps whole groups | Tiles are asked for in one fixed order: what makes every place true, the picture itself, what lies round it, and what lies further on ([D-0066](decisions/0066-the-order-of-loading.md)) |
 | The stages and the shared half | Fill the picture, then work light, tone and the look | One scale, one side, no horizon |
 | The actions | Open a view, zoom, turn, choose, travel, set the date and the pace, show layers, mark things, and ask what is there. Tells what is shown | One set serves the page, the tests and the agent |
 
