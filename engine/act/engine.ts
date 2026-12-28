@@ -5,8 +5,10 @@ import { keepWorker } from './keep.ts';
 import { type Hear, makeListeners } from './listeners.ts';
 import type { Notice, Shown } from './notices.ts';
 import { fillPlace } from './place.ts';
+import type { HearStays } from './stays.ts';
 import type { Asked, Opening } from './threads.ts';
 
+export type { HearStays, StayEvent, StaysInView } from './stays.ts';
 export type { Hear };
 
 /** The one door to the engine. Whatever is built on it can do what a person can do, and hears what is shown. */
@@ -27,6 +29,11 @@ export interface Wanted {
   readonly release: string;
   /** What is to be seen first. Where there is none, or where it does not fit the release, its first view is. */
   readonly view?: View;
+  /**
+   * Lets the application draw the whole picture. The worker plans it without opening WebGPU. It sends each page
+   * of stays as it arrives, then the choices of the brain for each picture. The engine canvas still measures the place.
+   */
+  readonly onStays?: HearStays;
 }
 
 /** After a breakdown it can take a moment until there is a chip again. The page hears of none after so many ms. */
@@ -40,7 +47,7 @@ const NOT_OURS = [
  * Starts the engine in a worker, on a canvas of its own that fills the place it is given. A canvas is replaced after a
  * breakdown of the chip. So whoever listens to the hand of a person listens to the place, and not to the canvas.
  */
-export function openEngine(place: HTMLElement, { release, view }: Wanted): Engine {
+export function openEngine(place: HTMLElement, { release, view, onStays }: Wanted): Engine {
   const listeners = makeListeners();
   /** What was asked for and is neither done nor refused yet, by its number. */
   const asked = new Map<number, Asked>();
@@ -53,7 +60,7 @@ export function openEngine(place: HTMLElement, { release, view }: Wanted): Engin
 
   if (view) ask({ open: view });
   const picture = fillPlace(place, (size) => worker.say({ size }));
-  const worker = keepWorker({ freshCanvas: picture.freshCanvas, opening, hear });
+  const worker = keepWorker({ freshCanvas: picture.freshCanvas, opening, hear, ...(onStays && { onStays }) });
   return {
     act(given, answers) {
       const next = ask(given, answers);
@@ -93,6 +100,7 @@ export function openEngine(place: HTMLElement, { release, view }: Wanted): Engin
       size: picture.size,
       first: [...stood, ...asked.values()],
       picture: last?.picture ?? 0,
+      ...(onStays && { followStays: true }),
     };
   }
 

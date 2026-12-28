@@ -1,0 +1,38 @@
+{
+  "name": "Concrete",
+  "shadow": "#232127",
+  "body": "#b1ab9d",
+  "light": "#fff8e1",
+  "layers": [
+    {
+      "form": "split",
+      "metres": 2.4,
+      "relief": 0.51,
+      "strength": 0.9
+    },
+    {
+      "form": "pores",
+      "metres": 0.16,
+      "relief": 0.55,
+      "strength": 0.72
+    },
+    {
+      "form": "round",
+      "metres": 0.018,
+      "relief": 0.5,
+      "strength": 0.62
+    },
+    {
+      "form": "pores",
+      "metres": 0.002,
+      "relief": 0.42,
+      "strength": 0.66
+    },
+    {
+      "form": "angular",
+      "metres": 0.00027,
+      "relief": 0.62,
+      "strength": 0.65
+    }
+  ]
+}

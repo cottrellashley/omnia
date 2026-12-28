@@ -90,7 +90,7 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 
 | No. | Requirement |
 |---|---|
-| R29 | The repository starts empty. No existing code is assumed |
+| R29 | The repository started empty. Now that the engine is being built, use and contribute to the existing Omnia repository. Clarified on 28 December 2026 |
 | R30 | The research is kept in full: the decisions, the constraints, the evidence, the counterexamples in numbers, the budgets and the questions still open |
 | R31 | "Do not treat proposed performance targets as measured results" |
 | R32 | The owner is not an expert in engines, and asks the builders to improve the picture where they know better, and to say so |
@@ -99,6 +99,8 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R35 | The build goes wide: "i think you are being too conservative.... we have no token sortage, find issues, find optimizations, measure things". Given on 28 December 2026 |
 | R36 | The build is to go faster: "We need to speed things up...", and "Run more agents if needed". Given on 28 December 2026 |
 | R49 | The engine is made in two halves and then joined: "there are TWO spaces here, with satelite level view being the BRIDGE from one to the other... one is bellow (THIS CURRENT MODEL) and one above (THE OpenSpace model)", and "we can kind of work on making the WHOLE thing SUPER smooth and optimal on both independently and then we CONNECT THEM". Before all else, "we need to get the game engine SPOT on and the whole thing WORKING properly". Given on 28 December 2026 |
+| R50 | Prove one route in the existing engine first, a "FULL thin slice of the WHOLE pie". Start with the Earth, zoom through the satellite view into one part of New York, load the places and assets from disk, move through time and zoom into the material of a building. Extend the area after the whole route works. Given on 28 December 2026 |
+| R51 | Make the whole Earth free to explore at satellite scale, as on a satellite map. The first trial needs deeper detail only in New York. The move from the globe to the map and on into the city should feel seamless. Given on 28 December 2026 |
 
 ## Where each requirement is answered
 
@@ -129,6 +131,7 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R46 | Design: "The engine knows kinds, and never things". [D-0029](decisions/0029-the-laws-are-authored-once.md) holds the design against the five parts, and names what it lacks |
 | R47 | The same note, for the laws. How few bytes the whole Earth needs is being worked out |
 | R48, R49 | Plan: "Two halves and the join". [D-0030](decisions/0030-two-halves-that-meet.md) |
+| R50, R51 | Plan, "Two halves and the join". [D-0107](decisions/0107-from-survey-to-material.md) describes the first local trial |
 | R34, R35, R36 | [AGENTS.md](../AGENTS.md): "How to do a change". [D-0052](decisions/0052-the-build-goes-on.md) says how the build goes on while it waits for a laptop or an answer |
 | R30 | [sources.md](sources.md), [review/](review/README.md) and [decisions/](decisions/README.md) |
 | R32 | [open-questions.md](open-questions.md) |
