@@ -66,6 +66,7 @@ const address = keepAddress(({ view, theme: named }) => {
   if (view.value) act({ open: view.value });
   else panel.wrongLink(view.faults);
 });
+const nameOnPicture = listSources(byId<HTMLDetailsElement>('sources'), byId('owed'), release);
 const atRest = onceStill(({ view }) => {
   address.write(view, theme);
   panel.sayAloud();
@@ -100,7 +101,6 @@ followHands(place, {
     if (picked !== undefined) act(what === 'fly' ? { fly: { to: picked } } : { pick: 'nothing' });
   },
 });
-listSources(byId<HTMLDetailsElement>('sources'), release);
 
 function hear(notice: Notice): void {
   if ('opened' in notice) {
@@ -117,6 +117,7 @@ function hear(notice: Notice): void {
     if (!isStill(notice.view.pace)) going = notice.view.pace;
     document.body.dataset.shown = notice.settled;
     for (const shown of [panel.shown, names.shown, ruler.shown, foot.shown, steps]) shown(notice);
+    if (notice.settled !== 'not here yet') nameOnPicture();
     atRest(notice);
   }
 }

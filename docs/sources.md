@@ -78,7 +78,7 @@ Read on 28 December 2026: the first two for [change 0001](changes/0001-repositor
 
 ### Data that the trial of today's Earth used
 
-These stand behind the stills in [look.md](look.md) ([D-0171](decisions/0171-what-todays-earth-is-made-from.md)). **None of the data is in this repository, and no source is chosen.** Which licences are welcome is question N4 of [open-questions.md](open-questions.md). Each was read on 28 December 2026, at the page that is linked.
+These stand behind the stills in [look.md](look.md) ([D-0171](decisions/0171-what-todays-earth-is-made-from.md)). **None of the raw data is in this repository.** What was made of it for New York is, in [`content/new-york`](../content/new-york/README.md), under the terms that the makers ask for ([D-0210](decisions/0210-a-map-that-is-free-to-take.md)). Which licences are welcome beyond that is question N4 of [open-questions.md](open-questions.md). Each was read on 28 December 2026, at the page that is linked.
 
 | Source | Used for | Its licence, and what it asks of whoever publishes |
 |---|---|---|

@@ -482,6 +482,11 @@ async function openPage(world: string, link = '', worker = ON_ORACLES): Promise<
   await page.route('**/engine/run/worker.ts*', (route) => {
     return route.fulfill({ contentType: 'text/javascript', body: worker });
   });
+  // The build lays the sources of a world beside its pages. Nothing was built here.
+  await page.route('**/worlds/*/sources.json', (route) => {
+    const name = WORLDS.find((one) => route.request().url().includes(`/worlds/${one}/`));
+    return route.fulfill({ json: name === undefined ? [] : tinyWorld(name).sources });
+  });
   await page.goto(`${address}?world=${world}#${link}`);
   return page;
 }

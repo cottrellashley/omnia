@@ -100,6 +100,29 @@ test('without a name the plain page opens the first world of the site', {
   await page.close();
 });
 
+test('the picture itself names whoever asks for that, and leads to all the others', {
+  timeout: 2 * PATIENCE,
+}, async () => {
+  const { page } = await opened('omnia/?world=one');
+  const owed = page.locator('#owed');
+  await owed.waitFor();
+  const asked = tinyWorld('one').sources.flatMap(({ onPicture }) => onPicture ?? []);
+  expect(asked).not.toEqual([]);
+  expect(await owed.textContent()).toBe(`${asked.join('. ')}. All sources`);
+
+  // The list lies within the details, which are folded away until somebody opens them.
+  const credits = page.locator('#sources li');
+  expect(await credits.count()).toBe(0);
+  await owed.getByRole('button').click();
+  await credits.first().waitFor();
+  await page.close();
+
+  const { page: other } = await opened('omnia/?world=two');
+  expect(tinyWorld('two').sources.flatMap(({ onPicture }) => onPicture ?? [])).toEqual([]);
+  expect(await other.locator('#owed').isVisible()).toBe(false);
+  await other.close();
+});
+
 describe('the host', () => {
   test.for(['omnia', 'rig', 'rig/first', 'look'])(
     'sends "/%s" on to the folder of that page',
