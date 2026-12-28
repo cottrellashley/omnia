@@ -30,11 +30,11 @@ What there is to see at each scale in each age, from the Bang to now, and how fa
 | Dark | – | – | – | – | – | The first molecules, of hydrogen |
 | First stars and galaxies | – | – | – | – | – | The first carbon, oxygen and iron, made in stars |
 | The galaxy grows | – | – | – | – | – | Water, ice and dust between the stars |
-| The Sun and its planets are born | **A body somewhat heavier than Mars strikes the Earth, and the Moon is there.** It gathers from what is thrown out, 16 times closer than today | **Melted rock, dark crust and a new blow, again and again. After the great impact all of it is melted for some 2 million years** | Seas of lava with rafts of crust | – | Grains no bigger than a fingernail. Glass beads | The first minerals. Zircons from 4,400 million years ago on |
+| The Sun and its planets are born | **A body somewhat heavier than Mars strikes the Earth, and the Moon is there.** It gathers from what is thrown out, 16 times closer than today | **Melted rock, dark crust and a new blow, again and again. After the great impact all of it is melted for some 2 million years, and then steam hides it** | Seas of lava with rafts of crust | – | Grains no bigger than a fingernail. Glass beads | The first minerals. Zircons from 4,400 million years ago on |
 | The young Earth | The Moon goes from a third of today's distance out to 0.8 of it. A day grows from some 5 hours to 17 | **A sea nearly everywhere**, at times under an orange haze. **The first lands that last, from 4,000 million years ago on** | Bare islands with volcanoes. Great blows, ever fewer | Hot springs on black rock | Mats of microbes, a few centimetres high, from 3,480 million years ago on | The first cells, perhaps 4,200 million years ago |
-| The long middle | The Moon at 0.8 to 0.97 of today's distance | **Bare brown lands that gather and part, as Columbia and as Rodinia.** Oxygen comes into the air. Ice from pole to pole 717 and 650 million years ago | Rust-red ground, rivers without a green bank, sheets of ice | The same | Seaweed, and the first soft animals | Cells with a nucleus, some 1,650 million years ago |
-| Life on land | – | **The lands gather into Pangaea and part again. Green from 470 million years ago on**, forests from 390. Ice round the South Pole three times | Mountains rise and wear down. The Atlantic opens. A blow in Mexico 66 million years ago | Coal swamps, then conifers, then flowers. Dinosaurs, then mammals | Bark, ferns, feathers, petals | Wood, bone, the green of leaves |
-| The ice ages | – | Ice grows and shrinks some 50 times. The sea falls by some 130 m and rises again | The edge of the ice, lakes along it, dry sea beds. New York lies under ice until some 20,000 years ago | Cold grassland, camps of hunters | Stone blades, hides, fire | – |
+| The long middle | The Moon at 0.8 to 0.97 of today's distance | **Bare brown lands that gather and part, as Columbia and as Rodinia.** Oxygen comes into the air. **Ice from pole to pole 2,460, 717 and 640 million years ago** | Rust-red ground, rivers without a green bank, sheets of ice | The same | Seaweed, and the first soft animals | Cells with a nucleus, some 1,650 million years ago |
+| Life on land | – | **The lands gather into Pangaea and part again. Green from 470 million years ago on. Ice round the South Pole three times, and on Antarctica for the last 34 million years.** Forests from 390 | Mountains rise and wear down. The Atlantic opens. A blow in Mexico 66 million years ago | Coal swamps, then conifers, then flowers. Dinosaurs, then mammals | Bark, ferns, feathers, petals | Wood, bone, the green of leaves |
+| The ice ages | – | **Ice grows and shrinks, some 30 times so far that it shows from here. The sea falls by some 130 m and rises again** | **The edge of the ice, and dry sea beds.** Lakes along it. **New York lies under ice** until some 20,000 years ago | Cold grassland, camps of hunters | Stone blades, hides, fire | – |
 | Fields, towns and states | – | **The coasts of today.** Fields spread from the few places where people first sowed | Fields, roads, walls of cities | Villages, then towns. Along the Hudson the woods, clearings and paths of the Lenape | Clay, brick, wood, iron | Bronze, glass, steel |
 | New York | – | Lights at night from 1880 on | The island fills up from its southern end, and its shores grow outward | Streets, houses, towers, each from the year in which it was built | Brick, stone, glass, asphalt, trees and water, down to their grain | What each of these is made of, down to the nuclei |
 
@@ -57,19 +57,21 @@ These paces are choices, and no facts. A recipe gives them in the `flow` of a th
 | | 4,500, the last great collisions | 5 million years | 16 s |
 | | 4,000 to 100, little happens | 100 million years | 61 s |
 | | The present | 10 days | |
-| The Earth, 8 minutes in all | 4,566 million years ago, it gathers | 1 to 3 million years | 35 s |
-| | The two days of the great impact | 2 hours | 24 s |
-| | 1,000 years later | 1,000 years | 14 s |
-| | 2 million years later, a crust | 1 million years | 18 s |
+| The Earth, 9 minutes in all | 4,566 million years ago, it gathers | 300,000 years to 3 million | 47 s |
+| | The four days round the great impact | 1 to 6 hours | 43 s |
+| | 1,000 years later | 1,000 years, and then more and more | 28 s |
+| | 2 million years later, steam | 1 million years | 18 s |
 | | 4,400, the first sea | 20 million years | 12 s |
-| | 4,000 to 2,500, the first lands | 50 million years | 33 s |
-| | 2,400 to 2,060, ice and oxygen | 20 million years | 25 s |
-| | 1,800 to 760, Columbia and Rodinia | 50 million years | 23 s |
-| | 717 to 635, ice from pole to pole | 5 million years | 30 s |
-| | 540 to 66, life on land | 10 million years | 73 s |
-| | 2.6 million years ago, the ice ages | 200,000 years | 17 s |
-| | 800,000 years ago | 50,000 years | 27 s |
-| | 130,000 years ago | 10,000 years | 28 s |
+| | 4,000 to 2,500, the first lands | 50 million years | 30 s |
+| | 2,500 to 2,300, the first ice from pole to pole | 10 million years | 12 s |
+| | 2,300 to 760, Columbia and Rodinia | 50 million years | 31 s |
+| | 760 to 620, ice from pole to pole twice | 1 to 12 million years | 30 s |
+| | 620 to 540, the first animals | 5 million years | 14 s |
+| | 540 to 40, life on land | 10 million years | 53 s |
+| | 40 to 3.6, ice on Antarctica, and grass | 1.5 to 5 million years | 21 s |
+| | 3.6 million years ago, the ice ages | 150,000 years | 33 s |
+| | 800,000 years ago | 50,000 years | 29 s |
+| | 130,000 years ago | 8,000 years, and then 2,000 | 28 s |
 | | 20,000 BC, the ice melts | 1,000 years | 19 s |
 | | 6000 BC, fields and towns | 500 years | 39 s |
 | | 1600 | 50 years | 12 s |

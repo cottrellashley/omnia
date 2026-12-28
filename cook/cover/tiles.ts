@@ -248,7 +248,8 @@ function faultsInTile(sheet: Sheet, { tile, entries, dates: lasts }: Told, truth
         const until = next?.from ?? end;
         // A coarser level in time leaves out dates on purpose.
         const passed = halved === 0 ? datesBetween(truth.dates, cut.from, until, lasts) : [];
-        const wrong = whatIsWrong(tile, cut, next, passed, truth) ?? howItGoesOver(cut, next, halved, truth);
+        const wrong =
+          whatIsWrong(tile, cut, next, halved, passed, truth) ?? howItGoesOver(cut, next, halved, truth);
         return wrong ? [fault(wrong.from, until, wrong.said)] : [];
       }),
     ];
@@ -313,13 +314,16 @@ function whatIsWrong(
   tile: Tile,
   cut: Cut<PageLink>,
   next: Cut<PageLink> | undefined,
+  halved: number,
   passed: readonly ExactDate[],
   truth: Truth,
 ): Wrong | undefined {
   const { from } = cut;
   if (cut.blends) {
     const hasPage = 'page' in cut || (next && 'page' in next);
-    if (!hasPage) return { from, said: 'It goes over from one word to another.' };
+    // What grows can cover a whole tile between two keys that a coarser level in time keeps. That level knows nothing of
+    // the way there, so all of the tile changes at once, halfway.
+    if (!hasPage && halved === 0) return { from, said: 'It goes over from one word to another.' };
     if (passed.length > 0) {
       return { from, said: 'It goes past a date at which the outlines are to be shown.' };
     }

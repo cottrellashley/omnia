@@ -322,6 +322,9 @@ describe('in the tiles of the small world', () => {
     });
   }
 
+  /** Whether a cut or the one after it has a page. */
+  const hasPage = (cuts: readonly Cut[], at: number) => cuts.slice(at, at + 2).some((cut) => 'page' in cut);
+
   const widthsOf = ({ tile }: TileEntry) => {
     const least = 720 * pixelAt(1e6, tile.level);
     return { from: least, to: 2 * least };
@@ -418,6 +421,34 @@ describe('in the tiles of the small world', () => {
     expect(await holesOf(holdsOn)).toEqual([
       { thing: of, dates: { from: key, to: tile.end }, widths: widthsOf(tile), said },
     ]);
+  });
+
+  test('a tile that is covered in one step is right in a coarser level in time, and is found in the finest', async () => {
+    // The island covers all of the face within ten years, and takes six hundred to shrink again. So a coarser level in
+    // time lets go of all that it was on the way out.
+    const swelling = smallWorld({
+      'date: 1800': [
+        'date: 1210',
+        '        shapes: [{ outline: [[-76, -44], [76, -44], [76, 44], [-76, 44]] }]',
+        '      - date: 1800',
+      ].join('\n'),
+    });
+    const swells = await cooked(coarser(swelling, 16));
+    const entries = await entriesAt(swells.directory, address);
+    const inOneStep = ({ cuts }: TileEntry) => cuts.some((cut, at) => cut.blends && !hasPage(cuts, at));
+    const levels = new Set(entries.filter(inOneStep).map(({ halved }) => halved));
+    expect(levels.size).toBeGreaterThan(0);
+    expect(levels.has(0)).toBe(false);
+    expect(await holesOf(swells)).toEqual([]);
+
+    const coarse = entries.find((entry) => entry.halved > 0 && inOneStep(entry)) as TileEntry;
+    const finest = entries.find(({ tile, halved }) => {
+      return halved === 0 && JSON.stringify(tile) === JSON.stringify(coarse.tile);
+    }) as TileEntry;
+    const holes = await holesOf(await withTile(finest, [{ ...coarse, halved: 0 }], swells));
+    expect(holes.map(({ said }) => said)).toContain(
+      `${nameOf(finest)}: It goes over from one word to another.`,
+    );
   });
 
   test('a tile that an outline only comes through on its way between two keys, and that shows none, is found', async () => {
