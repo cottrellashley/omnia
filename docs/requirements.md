@@ -106,6 +106,7 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R34 | The build goes on from one change to the next: "Do not stop until it is all complete." The agent may merge its own work: "You can merege whatever you need to in main". Given on 28 December 2026 |
 | R35 | The build goes wide: "i think you are being too conservative.... we have no token sortage, find issues, find optimizations, measure things". Given on 28 December 2026 |
 | R36 | The build is to go faster: "We need to speed things up...", and "Run more agents if needed". Given on 28 December 2026 |
+| R62 | The agents choose for themselves and do not ask: "stop asking me questions! I need all agents to act as they see fit to get this all done!", and "Just get it done!" Given on 28 December 2026 |
 | R49 | The engine is made in two halves and then joined: "there are TWO spaces here, with satelite level view being the BRIDGE from one to the other... one is bellow (THIS CURRENT MODEL) and one above (THE OpenSpace model)", and "we can kind of work on making the WHOLE thing SUPER smooth and optimal on both independently and then we CONNECT THEM". Before all else, "we need to get the game engine SPOT on and the whole thing WORKING properly". Given on 28 December 2026 |
 | R50 | Prove one route in the existing engine first, a "FULL thin slice of the WHOLE pie". Start with the Earth, zoom through the satellite view into one part of New York, load the places and assets from disk, move through time and zoom into the material of a building. Extend the area after the whole route works. Given on 28 December 2026 |
 | R51 | Make the whole Earth free to explore at satellite scale, as on a satellite map. The first trial needs deeper detail only in New York. The move from the globe to the map and on into the city should feel seamless. Given on 28 December 2026 |
@@ -150,7 +151,7 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R52 | [The look](design.md#the-look) and [D-0108](decisions/0108-one-view-several-looks.md) describe the theme setting |
 | R53 | [D-0109](decisions/0109-the-city-through-time.md) describes the shared building pages and the limits of the [dated survey](../CONTRIBUTING.md#dated-city-and-aerial-views) |
 | R61 | [D-0029](decisions/0029-the-laws-are-authored-once.md): the engine draws, and one rule chooses what. [contract-gaps.md](contract-gaps.md) names the three things that no recipe can say yet: the facts of a region, the rules with their versions, and what the surfaces of a piece are made of |
-| R34, R35, R36 | [AGENTS.md](../AGENTS.md): "How to do a change". [D-0052](decisions/0052-the-build-goes-on.md) says how the build goes on while it waits for a laptop or an answer |
+| R34, R35, R36, R62 | [AGENTS.md](../AGENTS.md): "How to do a change". [D-0052](decisions/0052-the-build-goes-on.md) says how the build goes on while it waits for a laptop or an answer. A choice that the owner has not made is taken as assumed, and its note says so |
 | R30 | [sources.md](sources.md), [review/](review/README.md) and [decisions/](decisions/README.md) |
 | R32 | [open-questions.md](open-questions.md) |
 

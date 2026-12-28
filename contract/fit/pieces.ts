@@ -115,7 +115,8 @@ export function* standOnTheirGround(records: Records): Faults {
 
 /**
  * All else that is placed on a piece of ground stands on it too. The middle of a picture goes to the height that a thing
- * gives. So one that lies in a hill or over it would leave the picture as somebody zooms in on it.
+ * gives. So one that lies in a hill or over it would leave the picture as somebody zooms in on it. Only what faces
+ * sideways may lie higher, because it is in a wall that stands there.
  */
 export function* standOnPieces(records: Records): Faults {
   const { under } = groundsIn(records);
@@ -125,13 +126,13 @@ export function* standOnPieces(records: Records): Faults {
     const { id, place, life } = held.value;
     // One with a ground of its own stands on that. Whether the two grounds agree is another question.
     if (!place || !('ground' in place) || owners.has(id)) continue;
-    const { ground, height = 0, plate = NO_PLATE } = place;
+    const { ground, height = 0, plate = NO_PLATE, faces } = place;
     const way = directionOf(ground);
     for (const piece of pieces) {
       const at = piece.plate === plate && areThereTogether(piece.life, life) && within(piece, way);
       if (!at || piece.body !== under(id)) continue;
       const there = heightOf(piece, at);
-      if (Math.abs(there - height) <= NEAR) continue;
+      if (Math.abs(there - height) <= NEAR || (faces !== undefined && height > there)) continue;
       const lies = `${inTenths(Math.abs(there - height))} m ${height < there ? 'under' : 'over'} it`;
       const said = `The ground of "${piece.held.value.of}" lies ${inTenths(there)} m above the ball here. This is placed at ${height} m, and so ${lies}. A height counts from the ball, so give this "height: ${inTenths(there)}".`;
       yield held.wrong(['place', 'height'], said);
