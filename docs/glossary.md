@@ -141,7 +141,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A key | The state of something at one date. What lies between two of them is blended on the chip, or worked out by the brain |
 | A band | A range of levels over which the drawing of a place stays the same drawing |
 | A stay | One thing that stands at one place on the ground, from its start to its end. It is a copy of a model, or has a shape of its own. The house that is built where another stood is another stay |
-| A crowd | All of one sort that is on a piece of ground by the many, such as its trees, its cars or its people. None of them can be chosen, and where each of them is follows from the date |
+| A crowd | All of one sort that is on a piece of ground by the many, such as its trees, its cars or its people. None of them can be chosen, and where each of them is follows from the date. How many of them there are can go by date as well |
 | A grove | The trees of about one height in one square of the ground. On a page they are one stay |
 | The whole of a stay | The thing that several stays tell of, one after another, because it changes now and then. A house that gets one more storey is two stays of one whole |
 | A cluster | One plain solid that stands for the houses of a block in a picture that is too wide to show each of them. It is a stay too, and sinks into the ground once the houses are out |

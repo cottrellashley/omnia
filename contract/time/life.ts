@@ -1,5 +1,5 @@
 import type { Checked } from '../checked.ts';
-import { andThen, inside, list, optional, type Reader, record, refuse, say } from '../reading.ts';
+import { andThen, type Given, inside, list, optional, type Reader, record, refuse, say } from '../reading.ts';
 import { lengthOfTimeMeant } from './as-meant.ts';
 import type { Calendar } from './calendar.ts';
 import {
@@ -31,17 +31,20 @@ export function life(dating: Dating): Reader<Life> {
   return endsLater(record<Life>({ start: date(dating), end: optional(date(dating)) }));
 }
 
-/** The life of something on a ground. The pages of a ground hold whole nanoseconds, and nothing there is as short as one. */
+/** The life of something on a ground. */
 export function lifeOnGround(dating: Dating): Reader<Life> {
   return andThen(life(dating), (life, given) => {
-    for (const edge of ['start', 'end'] as const) {
-      if (life[edge]?.date.finer === undefined) continue;
-      const said =
-        'What is on a ground starts and ends on a whole nanosecond. Write no more than nine digits after';
-      say(inside(given, edge), `${said} the point of the seconds.`);
-    }
+    for (const edge of ['start', 'end'] as const) onWhole(inside(given, edge), life[edge]);
     return life;
   });
+}
+
+/** Refuses a date for something on a ground that lies between two nanoseconds. The pages of a ground hold whole ones. */
+export function onWhole(given: Given, date: DateWithDoubt | undefined): void {
+  if (date?.date.finer === undefined) return;
+  const said =
+    'What is on a ground starts and ends on a whole nanosecond. Write no more than nine digits after';
+  say(given, `${said} the point of the seconds.`);
 }
 
 /** Refuses what ends before it starts. */
