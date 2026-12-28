@@ -64,6 +64,67 @@ fn water(@builtin(global_invocation_id) at: vec3u) {
   answers[at.x] = vec4f(water_of(asked.x, asked.y, asked.z, asked.w, theme), 1);
 }
 
+// What the date does to a ground, out of four of the numbers of `Dated`: the two of its season, how far that is evened out,
+// and how much old ice there is. All of its lamps are lit here.
+fn dated(season: vec2f, evened: f32, ice: f32) -> Dated {
+  return Dated(vec3f(0, 0, 1), 1, season, evened, ice, 0);
+}
+
+// How high the lamp stands now and stood a quarter of a round before, how far north the place lies, and then 1 for ice on
+// water, or 0 for snow. The answer is how high it stood when that was decided.
+@compute @workgroup_size(64)
+fn stood(@builtin(global_invocation_id) at: vec3u) {
+  if at.x >= arrayLength(&questions) { return; }
+  let asked = questions[at.x].first;
+  let lags = select(SNOW_LAGS, ICE_LAGS, asked.w > 0);
+  answers[at.x] = vec4f(lamp_stood(dated(asked.xy, 0, 0), lags, asked.z), 0, 0, 1);
+}
+
+// The number of a place, how high the lamp stood, how far the rounds are evened out and how much old ice there is. Then what
+// breaks the edge up there and how much, and how high the lamp can stand. The answer is how much of the spot is covered.
+@compute @workgroup_size(64)
+fn covered(@builtin(global_invocation_id) at: vec3u) {
+  if at.x >= arrayLength(&questions) { return; }
+  let asked = questions[at.x];
+  let date = dated(vec2f(asked.second.z, 0), asked.first.z, asked.first.w);
+  let by = lies_by(asked.first.x, asked.first.y, date);
+  answers[at.x] = vec4f(covers(by, asked.second.x, asked.second.y, date), 0, 0, 1);
+}
+
+// A colour and the number of its leaves, and then the two numbers of the season.
+@compute @workgroup_size(64)
+fn leaves(@builtin(global_invocation_id) at: vec3u) {
+  if at.x >= arrayLength(&questions) { return; }
+  let asked = questions[at.x];
+  answers[at.x] = vec4f(by_season(asked.first.rgb, asked.first.a, dated(asked.second.xy, 0, 0)), 1);
+}
+
+// A colour, and how much snow lies on it.
+@compute @workgroup_size(64)
+fn snow_on(@builtin(global_invocation_id) at: vec3u) {
+  if at.x >= arrayLength(&questions) { return; }
+  let asked = questions[at.x].first;
+  answers[at.x] = vec4f(snowed(asked.rgb, asked.a), 1);
+}
+
+// The number of a place under water. The answer is the light that its floor throws back, and how many metres deep it is.
+@compute @workgroup_size(64)
+fn floor_of_water(@builtin(global_invocation_id) at: vec3u) {
+  if at.x >= arrayLength(&questions) { return; }
+  let depth = depth_of_water(questions[at.x].first.x);
+  answers[at.x] = vec4f(floor_shows(depth), depth);
+}
+
+// The number of a place, how high the lamp of the sky stands there, and how many of the lamps are lit.
+@compute @workgroup_size(64)
+fn lamps(@builtin(global_invocation_id) at: vec3u) {
+  if at.x >= arrayLength(&questions) { return; }
+  let asked = questions[at.x].first;
+  var date = dated(vec2f(0), 0, 0);
+  date.lit = asked.z;
+  answers[at.x] = vec4f(lamps_by_night(asked.x, asked.y, date), 1);
+}
+
 // Living land as a satellite saw it. The answers are its colour from space, and the one that it has in ink.
 @compute @workgroup_size(64)
 fn from_space(@builtin(global_invocation_id) at: vec3u) {

@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { beforeAll, describe, expect, test } from 'vitest';
 import { dot } from '../../contract/directions.ts';
 import type { GroundByDate } from '../../contract/ground-by-date.ts';
 import type { Id } from '../../contract/names.ts';
@@ -8,9 +8,10 @@ import type { View } from '../../contract/view.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import type { GroundAtDate, Plan } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
-import { type OnSheet, pictureRecipe } from '../sheets.ts';
-import { materialsOf, worldIn } from '../worlds/worlds.ts';
-import { blockOf, knownIn } from './known.ts';
+import { cooked } from '../cook/cooked.ts';
+import { drawSheets, FACES_WHOLE, ownFolder, pictureRecipe } from '../sheets.ts';
+import { GLOBE, LAMP, LEAN, MOON, onDay, SOURCE, worldOfYear, YEAR, ZERO } from '../worlds/year.ts';
+import { knownFrom } from './cooked.ts';
 import { WINDOW } from './views.ts';
 
 /*
@@ -19,89 +20,37 @@ import { WINDOW } from './views.ts';
  * work out.
  */
 
-const [YEAR, LEAN, HOURS, ZERO] = [400, 30, 20, 100] as const;
-const [GLOBE, MOON, LAMP] = ['block:year/globe', 'block:year/moon', 'block:year/lamp'] as const;
+const folder = ownFolder();
+const SHEETS = drawSheets(
+  folder,
+  () => ({ colour: [90, 110, 60], shore: 1, river: 1, road: 1, lean: [0, 0], dated: [90, 200, 128, 0] }),
+  FACES_WHOLE,
+);
 
-const thing = (name: string, rest: string) => `
-thing: block:year/${name}
-names: [{ name: ${name}, language: en }]
-life: { start: -1000000 }
-${rest}
-rank: 1
-evidence: [{ source: block:year/source, sure: made up }]
-`;
-const body = (name: string, phase: string) => `
-part: body
-of: block:year/${name}
-phases: [{ ${phase} }]
-evidence: [{ source: block:year/source, sure: made up }]
-`;
-const zero = new Date(Date.UTC(2000, 0, 1 + ZERO)).toISOString().slice(0, 10);
-
-/** The world, in which the pictures of the globe and of the moon change in this way with the years. */
-function worldWith(byDate: GroundByDate) {
-  const text = [
-    `
-release: year
-calendar: { name: gregorian, day zero: 2000-01-01 }
-present: 2001-01-01
-ruler: { smallest: 1, largest: 1e13 }
-account: made up
-first view: { chosen: ${GLOBE}, angles: { stars: [0, 0], ground: [0, 0] }, width: 1e7 }
-`,
-    `
-source: block:year/source
-title: Worked by hand
-licence: made for a test
-credit: Nobody
-`,
-    thing('all', ''),
-    thing('lamp', 'parent: block:year/all'),
-    body('lamp', 'radius: 7e8, look: star, material: plasma, light: { watts: 4e26, kelvin: 5800 }'),
-    thing(
-      'globe',
-      `parent: block:year/all
-place: { orbit: { radius: 1.5e11, period: ${YEAR} days, zero: ${zero} 00:00 } }
-frame: { lean: { by: ${LEAN}, toward: 90 }, turn: { period: ${HOURS} hours, zero: ${zero} 00:00 } }`,
-    ),
-    body('globe', 'radius: 6e6, look: sea, material: water'),
-    thing(
-      'moon',
-      `parent: ${GLOBE}\nplace: { orbit: { radius: 4e8, period: 30 days, zero: ${zero} 00:00 } }`,
-    ),
-    body('moon', 'radius: 2e6, look: bare rock, material: rock'),
-  ].join('---');
-  const whole: OnSheet = { face: 0, level: 0, x: 0, y: 0, across: 1, up: 1 };
-  const files = {
-    folded: 'none.folded',
-    foldedHash: '0'.repeat(32),
-    times: 'none.png',
-    timesHash: '1'.repeat(32),
-  };
-  const pictures = [GLOBE, MOON].map((of, at) => {
-    const { text, path } = pictureRecipe(
-      `${at}`,
-      { of, source: 'block:year/source', detail: 1e5 },
-      [{ ...whole, ...files }],
-      byDate,
-    );
-    return { text, path };
+/** The world once it is cooked, in which the pictures of the globe and of the moon change in this way with the years. */
+async function knownWith(byDate: GroundByDate) {
+  const pictures = [GLOBE, MOON].map((of) => {
+    const { text } = pictureRecipe(folder, { of, source: SOURCE, detail: 1e5 }, SHEETS, byDate);
+    return { path: `${folder}/${of.slice(-5)}.json`, text };
   });
-  const materials = materialsOf('block:year/source', 'plasma', 'water', 'rock');
-  return worldIn([{ path: 'year.yaml', text }, materials, ...pictures]);
+  const world = worldOfYear(pictures);
+  return { known: await knownFrom(await cooked(world)), first: world.release.firstView };
 }
 
+let plain: Awaited<ReturnType<typeof knownWith>>;
+beforeAll(async () => {
+  plain = await knownWith({});
+}, 30_000);
+
 /** A plan of the ground of a body from straight above, so many days after the zero of its orbit. */
-function planAt(byDate: GroundByDate, of: Id, days: number, pace: Pace = STILL): Plan {
-  const world = worldWith(byDate);
+function planAt(of: Id, days: number, pace: Pace = STILL, { known, first } = plain): Plan {
   const day = Math.floor(days);
   const date = {
     day: ZERO + day,
     nanoseconds: Math.round((days - day) * SECONDS_A_DAY) * NANOSECONDS_A_SECOND,
   };
   const angles: View['angles'] = { stars: [20, 10], ground: [0, 0] };
-  const view = { ...world.release.firstView, chosen: of, date, pace, angles, width: 1e7 };
-  return planOf(knownIn(blockOf(world)), view, WINDOW);
+  return planOf(known, { ...first, chosen: of, date, pace, angles, width: 1e7 }, WINDOW);
 }
 
 function datedIn({ globes }: Plan, of: Id = GLOBE): GroundAtDate {
@@ -118,7 +67,7 @@ function heightOfLamp(days: number): number {
 describe('the season of a globe', () => {
   test('is how high its lamp stands over the equator, now and a quarter of a round before', () => {
     for (const days of [0, 17.25, 100, 163.5, 200, 261, 300, 399.75, 400 * 87 + 61, -400 * 55 - 12.5]) {
-      const { season, evened, lamp } = datedIn(planAt({}, GLOBE, days));
+      const { season, evened, lamp } = datedIn(planAt(GLOBE, days));
       expect(season[0]).toBeCloseTo(heightOfLamp(days), 7);
       expect(season[1]).toBeCloseTo(heightOfLamp(days - YEAR / 4), 7);
       expect(evened).toBe(0);
@@ -129,7 +78,7 @@ describe('the season of a globe', () => {
 
   test('has its lamp over the meridian that stands toward it', () => {
     for (const days of [0, 0.31, 12.02, 250.77]) {
-      const plan = planAt({}, GLOBE, days);
+      const plan = planAt(GLOBE, days);
       const globe = plan.globes.find(({ of }) => of === GLOBE);
       const own = datedIn(plan).lamp;
       const [star, ball] = [LAMP, GLOBE].map((id) => plan.lamps.find(({ thing }) => thing === id)?.at);
@@ -143,59 +92,57 @@ describe('the season of a globe', () => {
     }
   });
 
-  test('is that of its planet on a moon that stands upright', () => {
+  test('is the same on its moon, which leans as it does', () => {
     for (const days of [40, 100, 311]) {
-      const { season } = datedIn(planAt({}, MOON, days), MOON);
-      expect(Math.abs(season[0])).toBeLessThan(1e-2);
-      expect(Math.abs(season[1])).toBeLessThan(1e-2);
+      const { season } = datedIn(planAt(MOON, days), MOON);
+      // The moon stands a little beside the globe, so its lamp is not at quite the same height.
+      expect(Math.abs(season[0] - heightOfLamp(days))).toBeLessThan(3e-3);
+      expect(Math.abs(season[1] - heightOfLamp(days - YEAR / 4))).toBeLessThan(3e-3);
     }
   });
 
   test('fades into the mean of the year where years go by too fast to be followed', () => {
     const { fromRounds, toRounds } = limits.fastTime.standsStill;
     const evenedAt = (rounds: number) => {
-      return datedIn(planAt({}, GLOBE, 100, { days: rounds * YEAR, nanoseconds: 0 }));
+      return datedIn(planAt(GLOBE, 100, { days: rounds * YEAR, nanoseconds: 0 }));
     };
-    const slow = evenedAt(0.99 * fromRounds);
-    expect(slow.evened).toBe(0);
-    expect(slow.season[0]).toBeCloseTo(heightOfLamp(100), 7);
+    expect(evenedAt(0.99 * fromRounds).evened).toBe(0);
     const between = evenedAt((fromRounds + toRounds) / 2);
     expect(between.evened).toBeGreaterThan(0.1);
     expect(between.evened).toBeLessThan(0.9);
     for (const rounds of [1.01 * toRounds, 1e3, -1e6]) {
-      const fast = evenedAt(rounds);
-      expect(fast.evened).toBe(1);
-      expect(fast.season.map(Math.abs)).toEqual([0, 0]);
+      const { evened, season } = evenedAt(rounds);
+      expect(evened).toBe(1);
+      // How high the lamp can stand is told all the same.
+      expect(Math.hypot(...season)).toBeCloseTo(Math.sin((LEAN * Math.PI) / 180), 6);
     }
   });
 });
 
 describe('what comes and goes over many years', () => {
-  test('is there as its recipe says, and goes evenly from date to date', () => {
-    const day = (days: number) => ({ day: ZERO + days, nanoseconds: 0 });
-    const dates = [0, 100, 300].map((days) =>
-      new Date(Date.UTC(2000, 0, 1 + ZERO + days)).toISOString().slice(0, 10),
-    );
-    expect(day(0).day).toBe(ZERO);
+  test('is there as its recipe says, and goes evenly from date to date', async () => {
+    // A day that is written without a time is told as its middle.
+    const dates = [0, 100, 200].map((days) => `${onDay(days)} 00:00`);
     const byDate = {
       lamps: [0, 0.5, 1].map((share, at) => ({ date: dates[at], share })),
       ice: [1, 0.2, 0].map((share, at) => ({ date: dates[at], share })),
       sea: [-120, -20, 0].map((metres, at) => ({ date: dates[at], metres })),
     } as unknown as GroundByDate;
+    const changing = await knownWith(byDate);
     const at = (days: number) => {
-      const { lit, ice, sea } = datedIn(planAt(byDate, GLOBE, days));
-      return [lit, ice, sea].map((number) => Math.round(number * 1e9) / 1e9);
+      const { lit, ice, sea } = datedIn(planAt(GLOBE, days, STILL, changing));
+      return [lit, ice, sea].map((number) => Math.round(number * 1e4) / 1e4);
     };
     expect(at(-50)).toEqual([0, 1, -120]);
     expect(at(0)).toEqual([0, 1, -120]);
     expect(at(25)).toEqual([0.125, 0.8, -95]);
     expect(at(100)).toEqual([0.5, 0.2, -20]);
-    expect(at(200)).toEqual([0.75, 0.1, -10]);
+    expect(at(150)).toEqual([0.75, 0.1, -10]);
     expect(at(1000)).toEqual([1, 0, 0]);
   });
 
   test('is all there without a list, but for old ice, of which there is none', () => {
-    const { lit, ice, sea } = datedIn(planAt({}, GLOBE, 12));
+    const { lit, ice, sea } = datedIn(planAt(GLOBE, 12));
     expect([lit, ice, sea]).toEqual([1, 0, 0]);
   });
 });

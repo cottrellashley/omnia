@@ -1,0 +1,210 @@
+import { resolve } from 'node:path';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import {
+  depthOf,
+  numberOfDepth,
+  numberOfLamps,
+  numberOfLeaves,
+  numberOfOldIce,
+  numberOfSnow,
+  SEASON,
+  snowOf,
+} from '../../contract/ground-by-date.ts';
+import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
+import type { Asked } from './drawn/page.ts';
+
+/*
+ * What the date does to a ground (D-0076). The chip is asked, and its answers are held against a year that is gone through
+ * day by day. No picture is drawn.
+ */
+
+let browser: PinnedBrowser;
+let shown: OpenPage;
+beforeAll(async () => {
+  browser = await startBrowser(resolve(import.meta.dirname, '../..'));
+  shown = await browser.open('tests/kit/drawn/index.html', { width: 64, height: 64 });
+  await shown.page.waitForFunction(() => 'look' in globalThis);
+}, 60_000);
+afterAll(() => browser?.close());
+
+type Four = readonly [number, number, number, number];
+
+async function ask(asked: Asked, questions: readonly (readonly number[])[]): Promise<Four[]> {
+  const answers = await shown.page.evaluate(
+    ({ asked, questions }) => globalThis.look.ask(asked, questions, 'ink'),
+    { asked, questions },
+  );
+  expect(shown.faults).toEqual([]);
+  return answers.map(([one = 0, two = 0, three = 0, four = 0]) => [one, two, three, four]);
+}
+
+/** So far a lamp goes up and down over a globe that leans as the Earth does. */
+const HIGH = Math.sin((23.44 * Math.PI) / 180);
+/** How high it stands over the equator, once this share of a year has gone since it stood there on its way to the north. */
+const stands = (year: number) => HIGH * Math.sin(2 * Math.PI * year);
+/** Every fifth day of a year, as shares of it. */
+const YEAR = Array.from({ length: 73 }, (_, at) => at / 73);
+const seasonAt = (year: number) => [stands(year), stands(year - 1 / 4)] as const;
+const bright = ([red, green, blue]: readonly number[]) =>
+  0.3 * (red ?? 0) + 0.55 * (green ?? 0) + 0.15 * (blue ?? 0);
+/** The number of a file as a shader reads it. */
+const read = (number: number) => number / 255;
+
+describe('snow and ice', () => {
+  test('follow the lamp as late as they are told to, and lie on either side of the equator in its own winter', async () => {
+    for (const [kind, late] of [
+      [0, SEASON.snow],
+      [1, SEASON.ice],
+    ] as const) {
+      const ask_at = (north: number) =>
+        ask(
+          'stood',
+          YEAR.map((year) => [...seasonAt(year), north, kind]),
+        );
+      const [north, south] = [await ask_at(0.7), await ask_at(-0.4)];
+      for (const [at, year] of YEAR.entries()) {
+        expect(north[at]?.[0]).toBeCloseTo(stands(year - late), 5);
+        expect(south[at]?.[0]).toBeCloseTo(-stands(year - late), 5);
+      }
+    }
+  });
+
+  test('cover a place on as many days as its number was made from', async () => {
+    for (const days of [15, 40, 90, 180, 270, 340]) {
+      // The lamp stands lower than this on so many days.
+      const number = read(numberOfSnow(-HIGH * Math.cos((Math.PI * days) / 365)));
+      const over = async (evened: number) => {
+        const told = await ask(
+          'covered',
+          YEAR.map((year) => [number, (1 - evened) * stands(year), evened, 0, 0, 0, HIGH]),
+        );
+        return told.reduce((sum, [covered]) => sum + covered, 0) / told.length;
+      };
+      expect(Math.abs(365 * (await over(0)) - days)).toBeLessThan(9);
+      // At speed a place is as white as that share of the year.
+      expect(Math.abs(365 * (await over(1)) - days)).toBeLessThan(5);
+    }
+  });
+
+  test('never lie where a place never has any, always where it always has, and longer in an ice age', async () => {
+    const covered = async (number: number, ice = 0) => {
+      const told = await ask(
+        'covered',
+        YEAR.map((year) => [read(number), stands(year), 0, ice, 1, 0.1]),
+      );
+      return told.map(([much]) => much);
+    };
+    expect(Math.max(...(await covered(0)))).toBe(0);
+    expect(Math.min(...(await covered(255)))).toBe(1);
+    const sum = (numbers: readonly number[]) => numbers.reduce((sum, number) => sum + number, 0);
+    const half = numberOfSnow(-0.1);
+    expect(sum(await covered(half, 0.7))).toBeGreaterThan(sum(await covered(half)) + 5);
+  });
+
+  test('make fields white and leave woods dark, and change nothing of what is white already', async () => {
+    const [wood, field, ice] = [
+      [0.02, 0.035, 0.015],
+      [0.13, 0.15, 0.07],
+      [0.86, 0.88, 0.9],
+    ] as const;
+    const told = await ask(
+      'snow_on',
+      [wood, field, ice].flatMap((colour) => [0, 1].map((much) => [...colour, much])),
+    );
+    const [bare, snowy, open, white, before, after] = told.map(bright) as [
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+    ];
+    expect(bare).toBeCloseTo(bright(wood), 5);
+    expect(snowy).toBeGreaterThan(3 * bare);
+    expect(white).toBeGreaterThan(0.7);
+    expect(snowy).toBeLessThan(0.4 * white);
+    expect(open).toBeCloseTo(bright(field), 5);
+    expect(after).toBeCloseTo(before, 5);
+  });
+});
+
+describe('leaves', () => {
+  const green = [0.06, 0.1, 0.03] as const;
+
+  test('are green in one half of the year, and turn to straw in the other', async () => {
+    const over = (loses: number) => {
+      return ask(
+        'leaves',
+        YEAR.map((year) => [...green, read(numberOfLeaves(loses)), ...seasonAt(year)]),
+      );
+    };
+    const greenness = ([red, leaf]: Four) => leaf / red;
+    const [north, south, never] = [await over(1), await over(-1), await over(0)];
+    const at = (list: readonly Four[], year: number) => list[Math.round(73 * year)] as Four;
+    // The lamp stands highest a quarter of a year on, and the leaves come out a month later.
+    const [summer, winter] = [1 / 4 + SEASON.leaves, 3 / 4 + SEASON.leaves];
+    expect(greenness(at(north, summer))).toBeCloseTo(green[1] / green[0], 2);
+    expect(greenness(at(north, winter))).toBeLessThan(0.75);
+    expect(greenness(at(south, winter))).toBeCloseTo(green[1] / green[0], 2);
+    expect(greenness(at(south, summer))).toBeLessThan(0.75);
+    // Straw is a little lighter than the leaf was.
+    expect(bright(at(north, winter))).toBeGreaterThan(bright(green));
+    for (const colour of never) {
+      for (const [which, part] of green.entries()) expect(colour[which]).toBeCloseTo(part, 5);
+    }
+  });
+});
+
+describe('water and lamps', () => {
+  test('a floor is seen through shallow water, and the red of it goes first', async () => {
+    const depths = [0.5, 1, 2, 5, 10, 20, 40, 80, 300, 600];
+    const told = await ask(
+      'floor_of_water',
+      depths.map((metres) => [read(numberOfDepth(metres))]),
+    );
+    for (const [at, [red, green, blue, deep]] of told.entries()) {
+      const metres = depths[at] as number;
+      expect(deep).toBeCloseTo(depthOf(numberOfDepth(metres)), 2);
+      expect(Math.abs(deep - metres)).toBeLessThan(0.05 + 0.06 * metres);
+      if (metres > 1.5) expect(red).toBeLessThan(green);
+      if (at > 0) expect(green).toBeLessThan(told[at - 1]?.[1] as number);
+      if (metres > 50) expect(Math.max(red, green, blue)).toBeLessThan(0.01);
+    }
+    // A place that tells of lamps says nothing of a floor.
+    const [bridge] = await ask('floor_of_water', [[read(numberOfLamps(0.2))]]);
+    expect(Math.max(...(bridge as Four).slice(0, 3))).toBeLessThan(1e-6);
+  });
+
+  test('lamps shine by night alone, the brighter the more light there is, and all go out where none is lit', async () => {
+    const [NIGHT, DAY] = [-0.5, 0.2];
+    const shine = async (questions: readonly (readonly number[])[]) =>
+      (await ask('lamps', questions)).map(bright);
+    const lights = [0, 0.001, 0.01, 0.1, 0.5, 1].map((light) => read(numberOfLamps(light)));
+    const night = await shine(lights.map((number) => [number, NIGHT, 1]));
+    expect(night[0]).toBe(0);
+    for (const [at, light] of night.slice(1).entries()) expect(light).toBeGreaterThan(night[at] as number);
+    expect(Math.max(...(await shine(lights.map((number) => [number, DAY, 1]))))).toBe(0);
+    expect(Math.max(...(await shine(lights.map((number) => [number, NIGHT, 0]))))).toBe(0);
+    // While few are lit, they are those of the largest towns.
+    const few = await shine(lights.map((number) => [number, NIGHT, 0.2]));
+    expect(few.slice(0, 4)).toEqual([0, 0, 0, 0]);
+    expect(few[5]).toBeGreaterThan(0.5 * (night[5] as number));
+    // Water has none, however deep it is.
+    expect(
+      Math.max(...(await shine([1, 100, 600].map((metres) => [read(numberOfDepth(metres)), NIGHT, 1])))),
+    ).toBe(0);
+  });
+});
+
+test('the numbers of a file say what they were made from', () => {
+  for (const sine of [-1, -0.39, -0.1, 0, 0.2, 1]) {
+    expect(Math.abs(snowOf(numberOfSnow(sine)) - sine)).toBeLessThan(0.005);
+  }
+  expect([numberOfSnow(-1), numberOfSnow(1), numberOfSnow(7)]).toEqual([0, 255, 255]);
+  expect([numberOfLeaves(0), numberOfLeaves(1), numberOfLeaves(-1)]).toEqual([128, 255, 1]);
+  expect([numberOfDepth(0), numberOfDepth(600), numberOfDepth(9000)]).toEqual([128, 1, 1]);
+  expect([numberOfLamps(0), numberOfLamps(1)]).toEqual([128, 255]);
+  expect([numberOfOldIce(1), numberOfOldIce(0)]).toEqual([0, 255]);
+  // A village that gives a hundredth of the light of a city is told by a tenth of the numbers.
+  expect(numberOfLamps(0.01) - numberOfLamps(0)).toBe(13);
+});

@@ -18,7 +18,7 @@ import { into, lengthOf, minus, NO_WAY, times, type Vector } from './vectors.ts'
  * where it was a quarter of a round before. Any time in between follows from the two.
  *
  * Where the rounds pass so fast that the body stands still on its circle (D-0190), no season would be the right one. There
- * the wave falls to nothing, and the ground looks as it does over the whole of a round.
+ * the ground looks as it does over the whole of a round, and `evened` says how far it has come to that.
  */
 
 /** Says of a globe with a picture of its ground what that is like at the date. */
@@ -85,8 +85,7 @@ function seasonOf(
   if (!round) return { season: [now, now], evened: 0 };
   // The way to the lamp goes round about the same pole as the body does, so a quarter before it lay so far behind.
   const before = -dot(up, cross(into(eye, round.pole), to));
-  const evened = heldAt(roundsASecond(round.orbit, pace));
-  return { season: [(1 - evened) * now, (1 - evened) * before], evened };
+  return { season: [now, before], evened: heldAt(roundsASecond(round.orbit, pace)) };
 }
 
 /**
