@@ -299,7 +299,7 @@ The reviews raised these besides the ten blocking fixes. None stops the first ch
 | The proof of cover, at the size of a city | Each page is proved alone, and a parent checks that its children's proofs fit together | Milestone 4 |
 | A release, rights and doubt | A release names its data, its engine and its look. Every recipe states its rights. Doubt reaches the picture as a mark | Part 1c |
 | Looks as shaders | Each new look is new code for the chip. Cap them, build them ahead of need, and keep a plain look for each kind that is always ready | Part 1b |
-| The heading of a region, and the rule near a pole | One heading for each region, written in its recipe (assumed: question 12). A piece of ground holds one now (D-0100). The rule near a pole is not written | Part 1b |
+| The heading of a region, and the rule near a pole | One heading for each region, written in its recipe (assumed: question 12). A piece of ground holds one now, and it counts from the north of its middle, near a pole too (D-0100) | Part 1b |
 | Water near a coast | No kind covers it yet | Part 1b |
 | The broad colour of a town | The tiles of a town are made from its houses, and those round them from another source. In an earlier trial the town then showed as a square of another colour. Proposed: the coarse level owns the broad colour, and a finer one adds only what is finer | Part 1b |
 | Bodies with no ground | A black hole is a body with a look of its own | Milestone 3 |

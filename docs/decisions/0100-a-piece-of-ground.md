@@ -21,6 +21,8 @@
 
 **From which side it is seen** is told in one file for the cook and the engine (`contract/tilt.ts`). The eye leans back between two widths. A body may give them as its `tilt`, and otherwise they follow from its radius: from 0.3 of it down to 0.015. Close in it looks down at 45 degrees. A ground gives its `heading`, which way is up in the picture. Without one, north is up. On a pole, north is the way that the longitude of the place gives it.
 
+**There is one north for a whole piece.** It is that of its middle, as it lies when its plate has turned by 0, and the heading counts from there. The picture keeps to it anywhere over the piece and on every date, so it goes with the plate. `axesOver` asks for the middle of the piece, and never for the place under the eye. The cook prepares a piece as one flat sheet with one heading. Near a pole, and on a plate that has turned, the north of the place under the eye is another way, and a picture that went by it would lack walls.
+
 **Pieces may lie over each other, and are one ground where they do.** Pieces are round, so several that cover a wide ground without a gap always overlap. Where two of one body and one plate share ground at one date, they have to look the same way, to within 5 degrees, and give the same heights. The check names both pieces and says which heading to write, or where their heights differ the most. Two heights may differ by a metre, and by a quarter of what the ground rises among the heights round that place, because two grids of one hill hold it at other places. Two pieces that only lie side by side may look any way they like.
 
 ## Why
@@ -36,6 +38,7 @@ One file for the angle keeps the cook and the engine from ever disagreeing about
 ## What it gives up
 
 - A piece wider than a tenth of the radius has to be cut in two. At the edge of the widest one, a place lies off by 1 part in 1,200, and a length by up to 1 part in 400.
+- On a plate that has turned, north is not at the top of a picture whose heading is 0.
 - Two pieces on two plates can come to lie over each other as the plates move. Nothing tells of that.
 - Heights do not change with the date yet. A hill that is dug away waits for the effects of part 1c.
 - A roof has one of six shapes. Anything else is a model.
@@ -49,4 +52,4 @@ One file for the angle keeps the cook and the engine from ever disagreeing about
 
 ## How it is tested
 
-`tests/contract/plane.test.ts`, `tests/contract/tilt.test.ts`, `tests/contract/pieces.test.ts`, and the bad examples in `tests/contract/bad/grounds.yaml`. Gates 3 and 14.
+`tests/contract/plane.test.ts`, `tests/contract/tilt.test.ts`, `tests/contract/pieces.test.ts`, `tests/cook/hidden.test.ts`, and the bad examples in `tests/contract/bad/grounds.yaml`. Gates 3 and 14.

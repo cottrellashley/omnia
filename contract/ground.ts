@@ -32,7 +32,7 @@ import { type Life, life } from './time/life.ts';
 export interface Ground extends OfAnyKind<'ground'> {
   /** How wide it is, in metres. It is round. */
   readonly across: number;
-  /** The way that is up in every picture of it, in degrees from north toward east. */
+  /** The way that is up in every picture of it, in degrees from the north of its middle toward east (`tilt.ts`). */
   readonly heading: number;
   /** The size in metres of the smallest thing that its layers show. */
   readonly detail: number;
