@@ -52,6 +52,7 @@ const LOOKS = [
   'frosted',
   'rocky',
   'tarred',
+  'withered',
 ] as const;
 
 /** The number that shaders know a look by. One that the kit does not have shows as the plain one. */

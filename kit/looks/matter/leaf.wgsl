@@ -1,4 +1,5 @@
-// Leaves: long blades with veins from end to end, a fold along the middle, and skin that is laid out in rows of cells.
+// Leaves. The blades of grasses are long, with veins from end to end, a fold along the middle, and skin that is laid out in
+// rows of cells. Those of trees have a rib along the middle, and a net of veins.
 //
 // The pattern is told in thousandths of a metre.
 
@@ -183,4 +184,71 @@ fn leafy(speck: Speck, plainly: Looked) -> Looked {
   let through = green * saturate(-1.3 * dot(on.facing, speck.lamp)) * smoothstep(2.0, 15.0, at.z);
   wash = mix(wash, wash * vec3f(1.22, 1.12, 0.60), through);
   return Looked(max(wash, vec3f(0.002)), clamp(rough, 0.2, 1.0), facing, 0.24 * through, 0);
+}
+
+// How far an old leaf reaches from its middle to both ends along x, and to both sides along y where it is widest.
+const OLD_LEAF = vec2f(10.0, 4.4);
+
+// How steeply it has curled at a place, along it and across it.
+fn curled_at(place: vec2f) -> vec2f {
+  let share = place / OLD_LEAF;
+  let wave = cos(2.6 * share.x + 1.9 * share.y);
+  return vec2f(1.8 * share.x * share.x + 0.91 * wave, (2.5 + 1.2 * share.y) * share.y + 0.665 * wave) / OLD_LEAF;
+}
+
+// An old leaf that has fallen and dried. A rib runs along its middle, veins leave that on both sides and bend toward the
+// tip, and a net of finer ones fills what is between them. Above they lie in furrows, and below they stand out. Its upper
+// side looks toward z.
+fn withered(speck: Speck, plainly: Looked) -> Looked {
+  let stuff = speck.stuff;
+  let pixel = speck.pixel / speck.each;
+  let at = speck.place / speck.each;
+  let turn = bitcast<vec4u>(turn_of_piece);
+  let some = chances(stirred(turn.x + 31 * turn.y) + turn.z);
+  let above = select(-1.0, 1.0, speck.facing.z > 0);
+  // It bends little by little, whatever the flat pieces are that it is built from. Only its rim is as they are.
+  let facing = mix(above * normalize(vec3f(-curled_at(at.xy), 1)), speck.facing, smoothstep(0.50, 0.25, abs(speck.facing.z)));
+
+  let broad = crumbling(vec3f(at.xy, 2 * above) / 2.9 + 20 * some, pixel / 2.9, 2);
+  let fine = crumbling(at / 0.21 + 20 * some.yzx, pixel / 0.21, 2);
+  let half = OLD_LEAF.y * pow(max(1 - pow(min(abs(at.x) / OLD_LEAF.x, 1.0), 2.6), 1e-4), 0.62);
+  let beside = abs(at.y);
+  let to_side = select(-1.0, 1.0, at.y > 0);
+  let rim = saturate(beside / half);
+
+  // The veins, and how the leaf bulges between them.
+  let apart = 1.45;
+  let slant = vec2f(1, -to_side * (0.60 + 0.10 * beside));
+  let along = (at.x - (0.60 + 0.05 * beside) * beside + 0.22 * broad.w) / apart + select(0.0, 0.5, at.y > 0);
+  let off = along - floor(along) - 0.5;
+  let vein = line_of(off * apart / length(slant), mix(0.060, 0.020, rim), pixel) * smoothstep(1.0, 0.86, rim);
+  let rib = line_of(at.y, mix(0.21, 0.08, saturate(0.5 + 0.5 * at.x / OLD_LEAF.x)), pixel);
+  let net = mud(TURNED * vec3f(at.xy, 0) / 0.62 + 20 * some, pixel / 0.62);
+  let nets = smoothstep(0.045, 0.018, pixel) * (1 - smoothstep(0.02, 0.07 + pixel / 0.62, net.x));
+  var lean = vec3f(slant / length(slant), 0) * sign(off) * 0.55 * exp(-6.0 * abs(off)) * smoothstep(0.30, 0.06, pixel);
+  lean += vec3f(0, to_side, 0) * 0.60 * exp(-beside / 0.40);
+  lean *= above;
+
+  // Brown, darker where it has begun to rot, and paler in its veins.
+  var wash = stuff.wash * (1 + 0.42 * broad.w + 0.16 * fine.w);
+  wash = mix(wash, wash * vec3f(0.42, 0.33, 0.28), smoothstep(0.05, 0.50, -broad.w + 0.55 * (rim - 0.75)));
+  wash *= select(vec3f(1.12, 1.10, 1.06), vec3f(1), above > 0);
+  let spots = mud(TURNED * vec3f(at.xy, 9) / 1.9 + 20 * some.zxy, pixel / 1.9);
+  let spot = smoothstep(0.27, 0.19, spots.y + 0.05 * fine.w) * step(spots.z, 0.34) * smoothstep(0.03, 0.08, spots.x);
+  wash = mix(wash, vec3f(0.060, 0.036, 0.022), 0.85 * spot);
+  wash *= 1 - 0.30 * nets * select(-0.6, 1.0, above > 0);
+  wash = mix(wash, stuff.wash * vec3f(1.55, 1.62, 1.75), max(0.55 * vein, 0.75 * rib) * (1 - 0.6 * spot));
+  lean += 0.10 * fine.xyz + 0.05 * broad.xyz;
+  var rough = stuff.rough + 0.10 * fine.w + 0.12 * spot;
+
+  // Dust and grains of soil have stuck to it.
+  let speckled = lying_at(TURNED * at / 0.60 + 40 * some, 0.20, 0.03, 0.17);
+  let clings = smoothstep(0.0, 0.25, speckled.inside) * smoothstep(1.0, 3.0, 0.09 / pixel);
+  if (clings > 0) {
+    let own = chances(speckled.own + 9);
+    wash = mix(wash, select(vec3f(0.15, 0.095, 0.055), colour_of_grain(own.zxy), own.x > 0.55), 0.9 * clings);
+    rough = mix(rough, 0.8, clings);
+    lean -= clings * 0.8 * (speckled.out * TURNED / speckled.radius);
+  }
+  return Looked(max(wash, vec3f(0.002)), clamp(rough, 0.2, 1.0), normalize(facing - (lean - facing * dot(lean, facing))), 0, 0);
 }
