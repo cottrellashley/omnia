@@ -1,0 +1,48 @@
+# D-0020: Where the pages are published
+
+- Date: 28 December 2026
+- Status: accepted for the pages of milestone 0. The hosts for the block, and for the site that visitors open, stay open ([open-questions.md](../open-questions.md), N5)
+- Decided by: the agent that built change 0005
+- Raised by: change 0005, which has to put the rig at a public link
+
+## Decision
+
+**Vercel publishes the pages of this repository, from `main`.** Each merge into `main` builds them with `npm run build`, and puts them at one link that anybody can open: https://omnia-zeta-six.vercel.app/rig/. The address of the site itself sends a visitor on to the rig for now. There is one project there, named `omnia`. What is set in it and not in the repository is this: the public link opens for anybody and the copies for pull requests do not, a build is told the commit that it builds, and the host adds no toolbar of its own to a page.
+
+**`vercel.json` says how the pages are built and served.** The tests build the same pages and serve them on this machine by the same file, so what is tested is what is published.
+
+| In `vercel.json` | Why |
+|---|---|
+| Two headers that keep our pages apart from every other page: `Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy` | Only then does a browser give a page a fine clock. In Chrome it counts in steps of 0.005 ms in place of 0.1 ms |
+| Nothing is kept by a browser or on the way: `Cache-Control: no-store` | Nobody measures with an old copy of the page. Each first picture fetches its files again, as a first visit does |
+| No comments on GitHub | Its checks say the same |
+
+**A pull request gets a copy of the pages of its own,** which only members of the project can open. The public link shows `main` alone.
+
+**The pages are looked at where they are published.** After each merge into `main` the workflow `published` waits until the link in [measurements/README.md](../measurements/README.md) gives the engine that was just merged. Then it opens the pages there as anybody can, and runs the rig to its end on a software chip. It turns red where the pages do not come within five minutes, or the rig does not come to its end.
+
+**The page carries the commit it was built from.** The file of numbers names it, so it is known which engine ran.
+
+## Why
+
+- The owner works with git worktrees, GitHub and Vercel, and wants nothing beside them.
+- GitHub Pages cannot send headers of our own, so the clock would be a coarse one. The owner would also have to switch it on by hand.
+- A link that never changes is easier for the owner than one for each version.
+- The workflow asks the link itself, and waits for no word from the host. So a publication that fails is seen too, and the proof is had at the very link that the owner opens.
+
+## What it gives up
+
+- **Nothing is kept, so every visit fetches everything again.** That is right for a page that measures, and wrong for a site with visitors. It has to change before the site opens.
+- **The host is not tried for large files.** The hosting test does that, before milestone 2.
+- **The proof at the link comes after the merge.** Before it, the one command runs the same pages on this machine. A failure at the link is mended by the next pull request.
+- **The link carries the name of the host.** The project has no address of its own yet.
+
+## What it changes
+
+`docs/plan.md`: "The tools", a row for `tools/build` in the table of folders, and "Milestone 0". `CONTRIBUTING.md`: `npm run build`. `docs/measurements/README.md`: the link. In the code: `tools/build`, `vercel.json` and `.github/workflows/published.yml`.
+
+## How it is tested
+
+- `tests/rig/site.test.ts` holds how the pages are served and named. A rule of `vercel.json` that the test cannot read is refused, and never passed over.
+- `tests/rig/rig.chip.test.ts` opens the built pages and sees the two headers, the fine clock, that nothing is kept, and the way on from the first address.
+- The same tests run at the public link, in the workflow `published`.

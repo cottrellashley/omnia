@@ -43,7 +43,7 @@
     "chip": {
       "limit": "Chip work for one picture, at 1280 x 720",
       "proposed": "13.5 ms or less for 95%, and 16 ms or less for 99%",
-      "howItIsMeasured": "The whole picture, timed on the chip where the browser offers a timer, over many pictures. Each pass is timed as well",
+      "howItIsMeasured": "The whole picture, timed on the chip where the browser offers a timer, over many pictures. A chip with room to spare slows itself down, so it is given no rest while it is timed. What it takes as a journey goes is told apart, and so is each pass",
       "laptopA": "Not measured",
       "laptopB": "Not measured",
       "widthPixels": 1280,
@@ -272,6 +272,106 @@
       "doublingsPerSecond": 3,
       "leavesSeconds": 1,
       "bringsMB": 2
+    }
+  },
+  "trials": {
+    "filling": {
+      "trial": "Filling pixels",
+      "whatIsTimed": "One pass over a picture of 2560 x 1600. For each pixel it reads 9 of what was drawn, one of its colour and one of the gas",
+      "theNumber": "2.5 ms or less, for 95%",
+      "whatChangesBeyondIt": "Ink is drawn at the inner size of the picture, and enlarged with it",
+      "widthPixels": 2560,
+      "heightPixels": 1600,
+      "reads": 9,
+      "atMostMs": 2.5,
+      "forPercent": 95
+    },
+    "copies": {
+      "trial": "Drawing many copies",
+      "whatIsTimed": "10,000 copies of a shape of 100 triangles",
+      "theNumber": "2.5 ms or less, for 95%",
+      "whatChangesBeyondIt": "The cook joins small things that stand far off into one shape",
+      "copies": 10000,
+      "triangles": 100,
+      "atMostMs": 2.5,
+      "forPercent": 95
+    },
+    "gas": {
+      "trial": "Reading bricks of gas",
+      "whatIsTimed": "64 steps along one ray for each square of 2 x 2 pixels, at 1280 x 720",
+      "theNumber": "5.5 ms or less, for 95%",
+      "whatChangesBeyondIt": "Fewer steps, and gas far away is a prepared picture",
+      "steps": 64,
+      "acrossARay": 2,
+      "downARay": 2,
+      "widthPixels": 1280,
+      "heightPixels": 720,
+      "atMostMs": 5.5,
+      "forPercent": 95
+    },
+    "heights": {
+      "trial": "Reading heights",
+      "whatIsTimed": "The ground of 87 tiles, each a grid of 64 x 64 squares that a picture of heights raises",
+      "theNumber": "2.4 ms or less, for 95%",
+      "whatChangesBeyondIt": "A coarser grid, and small hills are shading alone",
+      "tiles": 87,
+      "acrossSquares": 64,
+      "downSquares": 64,
+      "atMostMs": 2.4,
+      "forPercent": 95
+    },
+    "sending": {
+      "trial": "Sending tiles to the chip",
+      "whatIsTimed": "1 MiB sent for each picture, in the thread of the engine",
+      "theNumber": "1 ms or less, for 95%",
+      "whatChangesBeyondIt": "Tiles go to the chip in smaller pieces, over more pictures",
+      "sentMiB": 1,
+      "atMostMs": 1,
+      "forPercent": 95
+    },
+    "shaders": {
+      "trial": "Building shaders from cold",
+      "whatIsTimed": "8 shaders that this chip has never built, all at once",
+      "theNumber": "1,000 ms or less, for 95%",
+      "whatChangesBeyondIt": "A first picture has fewer looks, and the plain look of a kind stands in for longer",
+      "shaders": 8,
+      "atMostMs": 1000,
+      "forPercent": 95
+    },
+    "pixel": {
+      "trial": "Reading back one pixel",
+      "whatIsTimed": "From asking what is under a pixel to having the answer",
+      "theNumber": "50 ms or less, for 95%",
+      "whatChangesBeyondIt": "The brain answers from its plan, and not from the picture",
+      "atMostMs": 50,
+      "forPercent": 95
+    },
+    "unpacking": {
+      "trial": "Unpacking in a worker",
+      "whatIsTimed": "A packed page of 128 KiB, from handing it over to having it back",
+      "theNumber": "50 ms or less, for 95%",
+      "whatChangesBeyondIt": "Pages are smaller, or packed in a lighter way",
+      "packedKiB": 128,
+      "atMostMs": 50,
+      "forPercent": 95
+    },
+    "held": {
+      "trial": "Drawing while the page is held",
+      "whatIsTimed": "From one picture to the next, while the thread of the page is held for 1,000 ms",
+      "theNumber": "33.4 ms or less, for 100%",
+      "whatChangesBeyondIt": "The choice of thread in D-0007 is opened again",
+      "heldMs": 1000,
+      "atMostMs": 33.4,
+      "forPercent": 100
+    },
+    "first": {
+      "trial": "A first picture from cold",
+      "whatIsTimed": "From opening a page to a picture that uses 8 new shaders, less the time that the line took",
+      "theNumber": "1,500 ms or less, for 95%",
+      "whatChangesBeyondIt": "A picture made beforehand stands in until the engine has drawn its own",
+      "shaders": 8,
+      "atMostMs": 1500,
+      "forPercent": 95
     }
   },
   "fastTime": {

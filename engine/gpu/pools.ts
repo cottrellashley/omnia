@@ -5,6 +5,8 @@ import { Slots } from './slots.ts';
 const BYTES_A_PIXEL = {
   r8unorm: 1,
   rgba8unorm: 4,
+  r32uint: 4,
+  depth32float: 4,
   rgba16float: 8,
 } as const satisfies Partial<Record<GPUTextureFormat, number>>;
 
@@ -26,9 +28,9 @@ export interface BufferPool extends Pool {
 }
 
 export interface TexturePool extends Pool {
-  /** One texture with a layer for each slot, so a pass is given them all at once. */
+  /** One texture that holds every slot, so a pass is given them all at once. */
   readonly texture: GPUTexture;
-  /** Fills one slot. The rows of the picture come from the top down. */
+  /** Fills one slot. Its pixels come row by row, from the top down, and a brick comes layer by layer. */
   write(slot: number, data: ArrayBufferView<ArrayBuffer>): void;
 }
 
@@ -84,6 +86,42 @@ export function makeTexturePool(
   };
 }
 
+/** How many slots lie side by side in each of the three directions of a pool of bricks. */
+export type Pile = readonly [number, number, number];
+
+/** A pool of cubes. They lie in one texture of three dimensions, so that a pass can read between the pixels of one. */
+export function makeBrickPool(
+  chip: Chip,
+  name: string,
+  row: { readonly pile: Pile; readonly side: number; readonly format: Format },
+): TexturePool {
+  const { pile, side, format } = row;
+  const [across, down, deep] = pile;
+  const bytesPerRow = side * BYTES_A_PIXEL[format];
+  const each = bytesPerRow * side * side;
+  hold(chip, name, across * down * deep * each);
+  const texture = chip.device.createTexture({
+    label: name,
+    dimension: '3d',
+    size: [across * side, down * side, deep * side],
+    format,
+    usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+  });
+  return {
+    slots: new Slots(across * down * deep),
+    texture,
+    write(slot, data) {
+      if (data.byteLength !== each) {
+        throw new Error(`A slot of "${name}" takes ${each} bytes, and was given ${data.byteLength}.`);
+      }
+      const [x, y, z] = [slot % across, Math.floor(slot / across) % down, Math.floor(slot / (across * down))];
+      const origin = [x * side, y * side, z * side];
+      const layout = { bytesPerRow, rowsPerImage: side };
+      chip.device.queue.writeTexture({ texture, origin }, data, layout, [side, side, side]);
+    },
+  };
+}
+
 /** A picture that one pass draws into and a later one reads. It is made once, like a pool. */
 export function makeInnerPicture(
   chip: Chip,
@@ -96,7 +134,8 @@ export function makeInnerPicture(
     label: name,
     size: [width, height],
     format,
-    usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
+    // It can be copied from as well, so that one pixel of it can be read back.
+    usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC,
   });
 }
 

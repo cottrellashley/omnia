@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Omnia: the measuring page</title>
+    <link rel="stylesheet" href="./page.css" />
+    <script type="module" src="./page.ts"></script>
+  </head>
+  <body>
+    <main id="before">
+      <h1>The measuring page of Omnia</h1>
+      <p>
+        This page draws plain shapes for about six minutes, and writes down how fast this laptop draws them. At the
+        end it gives you one file to hand over. Nothing is sent anywhere.
+      </p>
+      <ol>
+        <li>Plug the laptop in. Unplug any other screen. Close every other program, and every other tab.</li>
+        <li>Write below which laptop this is.</li>
+        <li>
+          Press Start. The page fills the screen. Then leave the laptop alone until the page says that it has
+          finished.
+        </li>
+      </ol>
+      <dl id="sights"></dl>
+      <form id="start">
+        <label for="laptop">The maker and the model of this laptop, and its memory</label>
+        <input id="laptop" name="laptop" required placeholder="MacBook Air, M1, 8 GB" autocomplete="off" />
+        <button type="submit">Start</button>
+      </form>
+    </main>
+    <div id="during" hidden>
+      <div id="stage"></div>
+      <p id="step" role="status"></p>
+    </div>
+    <main id="after" hidden>
+      <h1 id="outcome">It has finished</h1>
+      <p id="next"></p>
+      <ul id="reasons" class="wrong"></ul>
+      <div id="made">
+        <a id="save" href="#numbers">Save the file</a>
+        <h2>The ten trials</h2>
+        <p>
+          Each was run twice. The engine draws from a worker, so the third column is the one that counts. The page is
+          there to compare with, and it cannot hold the trial in which it is kept busy itself.
+        </p>
+        <table>
+          <thead>
+            <tr><th>What was tried</th><th>The limit</th><th>From a worker</th><th>From the page</th></tr>
+          </thead>
+          <tbody id="trials"></tbody>
+        </table>
+        <h2>The journeys</h2>
+        <p>These limits are for the finished engine. A journey over plain shapes shows how much room there is.</p>
+        <table>
+          <thead>
+            <tr><th>What was read</th><th>The limit</th><th>From a worker</th><th>From the page</th></tr>
+          </thead>
+          <tbody id="journeys"></tbody>
+        </table>
+        <section id="troubled">
+          <h2>What gave no numbers</h2>
+          <ul id="troubles"></ul>
+        </section>
+        <label for="numbers">The same file as text, to copy</label>
+        <textarea id="numbers" readonly rows="12" spellcheck="false"></textarea>
+        <button id="copy" type="button">Copy the text</button>
+      </div>
+    </main>
+  </body>
+</html>

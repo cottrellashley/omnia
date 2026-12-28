@@ -68,7 +68,7 @@ The first honest dates come at the end of part 1a, when one of every part has be
 
 ## The repository
 
-The repository gets one folder for each part of the design, and a test keeps the lines between them. Decision notes [D-0007](decisions/0007-folders-and-threads.md), [D-0014](decisions/0014-the-one-command.md) and [D-0018](decisions/0018-the-chip-layer.md) give the reasons.
+The repository gets one folder for each part of the design, and a test keeps the lines between them. Decision notes [D-0007](decisions/0007-folders-and-threads.md), [D-0014](decisions/0014-the-one-command.md), [D-0018](decisions/0018-the-chip-layer.md), [D-0019](decisions/0019-the-rig.md) and [D-0020](decisions/0020-where-the-pages-are-published.md) give the reasons.
 
 | Folder | Holds | May use |
 |---|---|---|
@@ -90,6 +90,8 @@ The repository gets one folder for each part of the design, and a test keeps the
 | `apps/omnia` | The site, and what is built on top | `engine/act`, `contract`, `limits`, `top` |
 | `apps/bench`, `apps/rig` | One asset alone, and the measuring page | `engine`, `contract`, `limits` |
 | `tools/browser` | The pinned Chrome on its software chip, with our own pages to open in it | Nothing of ours |
+| `tools/build` | Builds the pages that are published, and serves them on this machine as the host does | Nothing of ours |
+| `tools/numbers` | Reads a file of numbers from the rig, and says which limits it holds | `apps/rig` |
 | `tools/prove` | Draws both sides of a crossing, and runs the laws that need a picture | `cook`, `engine`, `kit`, `contract`, `limits`, `tools/browser` |
 | `tools/verify` | The one command and its checks | `tools/browser` |
 | `tests/` | The oracles, the list of photographed views, the faults, the two tiny worlds, and the gates as a file that tests read | Everything |
@@ -108,7 +110,7 @@ The brain, the loader's swaps and the chip side live in one worker, which draws 
 
 Tools that read the world's data may be written in any language: a simulation in C++, plates of the Earth in Python. Each hands the cook plain files in an agreed form, and the cook itself reads nothing else.
 
-The tools are TypeScript in strict mode, Biome for the style of the code, Vitest for the tests, and `yaml` to read recipes. Vite serves the pages, and Playwright drives the Chrome that draws the pictures. Shaders are plain WGSL files, and a small step that joins them is still proposed. All sit behind the one command, so any of them can be swapped without touching the rest. The versions of the cook's tools, and of the browser that draws the pictures, are pinned.
+The tools are TypeScript in strict mode, Biome for the style of the code, Vitest for the tests, and `yaml` to read recipes. Vite serves and builds the pages, and Playwright drives the Chrome that draws the pictures. Vercel publishes the pages from `main` ([D-0020](decisions/0020-where-the-pages-are-published.md)). Shaders are plain WGSL files, and a small step that joins them is still proposed. All sit behind the one command, so any of them can be swapped without touching the rest. The versions of the cook's tools, and of the browser that draws the pictures, are pinned.
 
 ## Milestone 0: the instruments
 
@@ -121,8 +123,8 @@ Before the engine, build what will tell us whether the engine is right, fast and
 | The contract, version 0 | The release, the view with its frames, things, happenings, parts, effects, descent, a journey, the directory and the header of a page, evidence with rights. The first records of both tiny worlds | Every wrong recipe in a folder of bad examples gets a plain message, with its line |
 | The oracles | Slow, plain versions of four things: what exists at a date, where the pin is in high precision, which pieces of date and scale are covered, and which tiles a view needs | They agree with cases worked by hand |
 | The chip layer | The device in its worker, pools, the fixed list of passes, each with a timer, and one lit ball. The same code runs in the page | One picture on the software chip, inside the one command |
-| The rig | A page that reports the chip and its limits, plays a journey, times every pass and the whole picture, and writes one file of numbers. It runs every trial in the page and in a worker. It is published at a link | A file from each measure laptop lies in `docs/measurements` |
-| Ten trials on plain shapes | Filling pixels. Drawing many copies. Reading bricks of gas. Reading heights. Sending tiles to the chip. Building a set of shaders from cold. Reading back one pixel of identities. Unpacking in a worker. Drawing while the page's thread is held for a second. A first picture from cold on a clean profile | Each has a number, written before it is run, that means "change the design" |
+| The rig | A page that reports the chip and its limits, plays a journey, times every pass and the whole picture, and writes one file of numbers. It runs every trial in the page and in a worker. It is published at a link, which [measurements/README.md](measurements/README.md) gives | A file from each measure laptop lies in `docs/measurements` |
+| Ten trials on plain shapes | Filling pixels. Drawing many copies. Reading bricks of gas. Reading heights. Sending tiles to the chip. Building a set of shaders from cold. Reading back one pixel of identities. Unpacking in a worker. Drawing while the page's thread is held for a second. A first picture from cold | Each has a number, written before any laptop ran it, that means "change the design" ([limits.md](limits.md), "The ten trials") |
 | The look, on paper | Three stills and the written rules of the ink: a sky, a globe, and a town at the fixed tilt. Any tool may make them | The owner approves them |
 | The look, moving | Two throwaway WebGPU pages, run through the rig: a town, and the cloud of the Sun | The owner approves both films on a measure laptop. The town meets the marks for strokes inside the limit for one picture |
 | The photographs | A list of views. Each is drawn settled on a software chip and compared with its last picture. They are drawn small at every change, and at full size on a measure laptop at the end of each part | A planted shift of one pixel is caught |
@@ -134,7 +136,7 @@ Before the engine, build what will tell us whether the engine is right, fast and
 
 The four plain trials of the first plan stay, as calibration. The limits file is written from the two films, because plain shapes say nothing about what the final look costs. If the town cannot hold the limits, the look changes now, while that is cheap.
 
-The rig drives itself, so it runs in any browser by opening a link. It times each pass with the browser's own timer where one is offered, and the whole picture as well, because on some chips passes overlap and their sum is not the time of a picture. Chrome rounds the timer to 0.1 ms unless a developer flag is set.
+The rig drives itself, so it runs in any browser by opening a link. It times each pass with the browser's own timer where one is offered, and the whole picture as well, because on some chips passes overlap and their sum is not the time of a picture. Chrome rounds the timer to 0.1 ms unless a developer flag is set, so a trial does its work many times in one picture and shares the time out. [D-0019](decisions/0019-the-rig.md) says how each thing is read, and what the rig cannot tell.
 
 The photographs prove that a picture is right, and say nothing of speed. One pinned version of headless Chrome draws WebGPU on a software chip, behind flags that Chrome labels unsafe ([D-0018](decisions/0018-the-chip-layer.md)). Baselines are kept for each stack and compared only within a stack, and a second route is kept in reserve.
 

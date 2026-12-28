@@ -2,16 +2,27 @@
 export interface PictureTimes {
   /** Which picture it was, counted from 1 on each chip. */
   readonly picture: number;
-  /** From the start of the first pass to the end of the last. It is not the sum of them, because passes may overlap. */
+  /**
+   * When its first pass started and its last one ended, by the clock of the chip. That clock starts anywhere, so only
+   * the time between two such instants means something. A chip may start on a picture before the last one has ended.
+   */
+  readonly from: number;
+  readonly until: number;
+  /** From the one to the other. It is not the sum of the passes, because they may overlap. */
   readonly whole: number;
   readonly passes: Readonly<Record<string, number>>;
 }
 
 export interface Timers {
+  /** The timers for a picture. There are none while too many pictures wait for their times. */
+  timersFor(picture: number): PictureTimers | undefined;
+}
+
+export interface PictureTimers {
   /** Where the chip writes down when a pass starts and ends. */
   writesOf(pass: number): GPURenderPassTimestampWrites;
-  /** Ends the work of a picture with its times. Gives back what sends for them, once the work is on its way. */
-  gather(encoder: GPUCommandEncoder, picture: number): () => void;
+  /** Ends the work of the picture with its times. Gives back what sends for them, once the work is on its way. */
+  gather(encoder: GPUCommandEncoder): () => void;
 }
 
 /** How many pictures may wait for their times at once. Beyond that a picture goes untimed, and never waits. */
@@ -26,61 +37,77 @@ export function makeTimers(
 ): Timers {
   const count = 2 * passes.length;
   const size = count * BYTES_A_STAMP;
-  const stamps = device.createQuerySet({ label: 'timers', type: 'timestamp', count });
+  const stamps = device.createQuerySet({ label: 'timers', type: 'timestamp', count: WAITING * count });
   const resolved = device.createBuffer({
     label: 'timers',
     size,
     usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC,
   });
+  // A chip may start on a picture before it has handed out the times of the last one. So each picture on its way has
+  // stamps of its own, and none is written over.
   const free = Array.from({ length: WAITING }, (_, at) => {
     const usage = GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ;
-    return device.createBuffer({ label: `timers, on their way ${at}`, size, usage });
+    const buffer = device.createBuffer({ label: `timers, on their way ${at}`, size, usage });
+    return { first: at * count, buffer };
   });
 
   return {
-    writesOf: (pass) => ({
-      querySet: stamps,
-      beginningOfPassWriteIndex: 2 * pass,
-      endOfPassWriteIndex: 2 * pass + 1,
-    }),
-    gather(encoder, picture) {
-      const buffer = free.pop();
-      if (buffer === undefined) return () => {};
-      encoder.resolveQuerySet(stamps, 0, count, resolved, 0);
-      encoder.copyBufferToBuffer(resolved, 0, buffer, 0, size);
-      return () => void read(buffer, picture);
+    timersFor(picture) {
+      const own = free.pop();
+      if (own === undefined) return undefined;
+      const { first, buffer } = own;
+      return {
+        writesOf: (pass) => ({
+          querySet: stamps,
+          beginningOfPassWriteIndex: first + 2 * pass,
+          endOfPassWriteIndex: first + 2 * pass + 1,
+        }),
+        gather(encoder) {
+          encoder.resolveQuerySet(stamps, first, count, resolved, 0);
+          encoder.copyBufferToBuffer(resolved, 0, buffer, 0, size);
+          return () => void read(own, picture);
+        },
+      };
     },
   };
 
-  async function read(buffer: GPUBuffer, picture: number): Promise<void> {
+  async function read(own: (typeof free)[number], picture: number): Promise<void> {
+    const { buffer } = own;
+    let instants: BigInt64Array;
     try {
       await buffer.mapAsync(GPUMapMode.READ);
+      // Whoever holds the chip may give it back between the answer and this line.
+      instants = new BigInt64Array(buffer.getMappedRange());
     } catch {
-      // The chip was lost while the times were on their way, and they were lost with it.
+      // The chip was lost or given back while the times were on their way, and they are gone with it.
       return;
     }
-    const times = timesFrom(new BigInt64Array(buffer.getMappedRange()), passes);
+    const times = timesFrom(instants, passes);
     buffer.unmap();
-    free.push(buffer);
+    free.push(own);
     if (times !== undefined) tell({ picture, ...times });
   }
 }
 
 /**
  * The times of a picture, from the instants at which its passes started and ended, in nanoseconds. A chip may give
- * instants that run backwards, for example after it slept, and then there is no time to tell.
+ * instants that run backwards, for example after it slept. An instant that it never wrote down reads as 0. In both
+ * cases there is no time to tell.
  */
 export function timesFrom(
   stamps: BigInt64Array,
   passes: readonly string[],
 ): Omit<PictureTimes, 'picture'> | undefined {
   const [origin = 0n] = stamps;
+  if (stamps.includes(0n)) return undefined;
   const instant = (at: number) => Number((stamps[at] ?? origin) - origin);
   const spans = passes.map((name, at) => ({ name, start: instant(2 * at), end: instant(2 * at + 1) }));
   if (spans.some(({ start, end }) => end < start)) return undefined;
   const first = Math.min(...spans.map(({ start }) => start));
   const last = Math.max(...spans.map(({ end }) => end));
   return {
+    from: Number(origin + BigInt(first)) / 1e6,
+    until: Number(origin + BigInt(last)) / 1e6,
     whole: (last - first) / 1e6,
     passes: Object.fromEntries(spans.map(({ name, start, end }) => [name, (end - start) / 1e6])),
   };

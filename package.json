@@ -9,7 +9,9 @@
     "verify": "node tools/verify/verify.ts",
     "fix": "biome check --write",
     "tables": "node tools/verify/make-tables.ts",
-    "pages": "vite --host 127.0.0.1"
+    "pages": "vite --host 127.0.0.1",
+    "build": "node tools/build/build.ts",
+    "numbers": "node tools/numbers/numbers.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

@@ -29,13 +29,16 @@ export interface OpenPage {
 
 /** The pinned Chrome on its software chip, with our own pages to open in it. */
 export interface PinnedBrowser {
-  /** Opens a page of the repository by its path. `first` runs in the page before anything of ours does. */
+  /** Opens a page by its path. `first` runs in the page before anything of ours does. */
   open(path: string, window: Window, first?: () => void): Promise<OpenPage>;
   close(): Promise<void>;
 }
 
-/** Starts the browser, or says in plain words why no software chip starts on this machine. */
-export async function startBrowser(root: string): Promise<PinnedBrowser> {
+/**
+ * Starts the browser on the pages of a repository, given by its folder, or on pages that are served already, given by
+ * their address. Where no software chip starts on this machine, it says so in plain words.
+ */
+export async function startBrowser(pages: string): Promise<PinnedBrowser> {
   const started: { close(): Promise<void> }[] = [];
   const close = async () => {
     await Promise.all(started.map((each) => each.close()));
@@ -43,9 +46,12 @@ export async function startBrowser(root: string): Promise<PinnedBrowser> {
   try {
     const browser = await startChrome();
     started.push(browser);
-    const server = await servePages(root);
-    started.push(server);
-    const [address = ''] = server.resolvedUrls?.local ?? [];
+    let address = pages;
+    if (!/^https?:/.test(pages)) {
+      const server = await servePages(pages);
+      started.push(server);
+      address = server.resolvedUrls?.local[0] ?? '';
+    }
     const chip = await chipOf(browser, address);
     if (chip === 'swiftshader') return { open: pagesOf(browser, address), close };
     throw new Error(

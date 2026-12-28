@@ -496,7 +496,7 @@ A page is one file in milestone 1. A page of content is named by the SHA-256 of 
 
 The brain, the loader's swaps and the chip side live in one worker. It draws to a canvas that the page hands over. Fetching and unpacking run in other workers. The page holds the actions, the names on the picture and everything built on top. The same code can run in the page, for a browser that cannot draw from a worker.
 
-A chip device and its buffers cannot be passed between threads, so this is decided before the chip layer is built. The rig confirms it in milestone 0, by running every trial both ways with the page's thread held for one second.
+A chip device and its buffers cannot be passed between threads, so this is decided before the chip layer is built. The rig confirms it in milestone 0. It runs every trial both ways, and holds the page's thread for one second in one of them ([D-0019](decisions/0019-the-rig.md)).
 
 ### The fixed room
 

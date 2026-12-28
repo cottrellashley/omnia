@@ -1,8 +1,8 @@
 import { openChip } from '../../../engine/gpu/chip.ts';
 import { fixPasses } from '../../../engine/gpu/passes.ts';
-import { makeBufferPool, makeTexturePool } from '../../../engine/gpu/pools.ts';
+import { makeBrickPool, makeBufferPool, makeTexturePool } from '../../../engine/gpu/pools.ts';
 import { buildShader } from '../../../engine/gpu/shaders.ts';
-import { colourOf, PICTURE, SLOTS } from './slots.ts';
+import { BRICKS, colourInBrick, colourOf, PICTURE, PILE, SIDE, SLOTS } from './slots.ts';
 import code from './slots.wgsl?raw';
 
 declare global {
@@ -16,7 +16,7 @@ declare global {
 
 const canvas = document.querySelector('canvas') as HTMLCanvasElement;
 canvas.width = SLOTS * PICTURE.width;
-canvas.height = 1 + PICTURE.height;
+canvas.height = 1 + PICTURE.height + BRICKS;
 const chip = await openChip();
 const { device } = chip;
 const context = canvas.getContext('webgpu') as GPUCanvasContext;
@@ -38,15 +38,24 @@ for (let slot = SLOTS - 1; slot >= 0; slot -= 1) {
   ]);
   pictures.write(slot, new Uint8Array(pixels.flat()));
 }
+const bricks = makeBrickPool(chip, 'bricks', { pile: PILE, side: SIDE, format: 'rgba8unorm' });
+for (let slot = bricks.slots.count - 1; slot >= 0; slot -= 1) {
+  const pixels = Array.from({ length: SIDE ** 3 }, (_, at) => [...colourInBrick(slot, at), 255]);
+  bricks.write(slot, new Uint8Array(pixels.flat()));
+}
 
 const module = await buildShader(chip, 'tests/gpu/pools/slots.wgsl', code);
-const draw = (entryPoint: string) =>
+const draw = (entryPoint: string, constants: Record<string, number> = {}) =>
   device.createRenderPipelineAsync({
     layout: 'auto',
     vertex: { module },
-    fragment: { module, entryPoint, targets: [{ format }] },
+    fragment: { module, entryPoint, constants, targets: [{ format }] },
   });
-const [showNumbers, showPicture] = await Promise.all([draw('numbers'), draw('picture')]);
+const [showNumbers, showPicture, showBrick] = await Promise.all([
+  draw('numbers'),
+  draw('picture'),
+  draw('brick', { FIRST_BRICK: 1 + PICTURE.height, SIDE }),
+]);
 const each = Array.from({ length: SLOTS }, (_, slot) =>
   device.createBindGroup({
     layout: showNumbers.getBindGroupLayout(0),
@@ -56,6 +65,10 @@ const each = Array.from({ length: SLOTS }, (_, slot) =>
 const all = device.createBindGroup({
   layout: showPicture.getBindGroupLayout(1),
   entries: [{ binding: 0, resource: pictures.texture.createView({ dimension: '2d-array' }) }],
+});
+const piled = device.createBindGroup({
+  layout: showBrick.getBindGroupLayout(2),
+  entries: [{ binding: 0, resource: bricks.texture.createView() }],
 });
 const drawPicture = fixPasses(
   chip,
@@ -75,6 +88,10 @@ const drawPicture = fixPasses(
         pass.setPipeline(showPicture);
         pass.setBindGroup(1, all);
         pass.draw(3);
+        pass.setScissorRect(0, 1 + PICTURE.height, canvas.width, BRICKS);
+        pass.setPipeline(showBrick);
+        pass.setBindGroup(2, piled);
+        pass.draw(3);
       },
     },
   ],
@@ -89,6 +106,7 @@ globalThis.pools = {
     madeWhileDrawing: refusal(() => fixPasses(chip, [late], () => {})(context.getCurrentTexture())),
     tooLongForASlot: refusal(() => numbers.write(0, new Uint8Array(17))),
     notAWholePicture: refusal(() => pictures.write(0, new Uint8Array(23))),
+    notAWholeBrick: refusal(() => bricks.write(0, new Uint8Array(31))),
     nameTaken: refusal(() => makeBufferPool(chip, 'numbers', { slots: 1, bytes: 4, usage: 0 })),
     passesOfOneName: refusal(() => fixPasses(chip, [late, late], () => {})),
   },

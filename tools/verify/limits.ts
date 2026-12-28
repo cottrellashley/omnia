@@ -23,6 +23,9 @@ const PEAKS: Reading = {
   'Spare to 512: #': 'spareMiB',
 };
 
+/** The number of a trial. */
+const AT_MOST: Reading = { '# ms or less, for #%': ['atMostMs', 'forPercent'] };
+
 /**
  * For each heading on docs/limits.md, the rows and the sentences that hold a limit. A row is known by the words in
  * its first cell, with `#` for each number. Beside it stand the place where code finds it, and its numbers.
@@ -135,6 +138,39 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
         },
       ],
   },
+  'The ten trials': {
+    'Filling pixels': [
+      'trials.filling',
+      {
+        'picture of # x #': ['widthPixels', 'heightPixels'],
+        'reads # of what was drawn': 'reads',
+        ...AT_MOST,
+      },
+    ],
+    'Drawing many copies': [
+      'trials.copies',
+      { '# copies of a shape of # triangles': ['copies', 'triangles'], ...AT_MOST },
+    ],
+    'Reading bricks of gas': [
+      'trials.gas',
+      {
+        '# steps along one ray': 'steps',
+        'each square of # x # pixels': ['acrossARay', 'downARay'],
+        'at # x #': ['widthPixels', 'heightPixels'],
+        ...AT_MOST,
+      },
+    ],
+    'Reading heights': [
+      'trials.heights',
+      { 'ground of # tiles': 'tiles', 'grid of # x # squares': ['acrossSquares', 'downSquares'], ...AT_MOST },
+    ],
+    'Sending tiles to the chip': ['trials.sending', { '# MiB sent': 'sentMiB', ...AT_MOST }],
+    'Building shaders from cold': ['trials.shaders', { '# shaders': 'shaders', ...AT_MOST }],
+    'Reading back one pixel': ['trials.pixel', AT_MOST],
+    'Unpacking in a worker': ['trials.unpacking', { 'page of # KiB': 'packedKiB', ...AT_MOST }],
+    'Drawing while the page is held': ['trials.held', { 'held for # ms': 'heldMs', ...AT_MOST }],
+    'A first picture from cold': ['trials.first', { 'uses # new shaders': 'shaders', ...AT_MOST }],
+  },
   'Fast time, and flashing': {
     'Motion keeps its strength': [
       'fastTime.motionKept',
@@ -201,7 +237,14 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
 };
 
 /** The columns that say how a limit is worked out, how it is measured, and what was measured. Code reads no number there. */
-const EXPLAINS = ['How it is measured', 'Made of', 'The sum', 'Laptop A', 'Laptop B'];
+const EXPLAINS = [
+  'How it is measured',
+  'Made of',
+  'The sum',
+  'What changes beyond it',
+  'Laptop A',
+  'Laptop B',
+];
 
 /** The headings with a table that holds no limit. */
 const NO_LIMITS = ['The two measure laptops', 'Still to be given a limit'];
