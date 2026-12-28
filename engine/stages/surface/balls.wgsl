@@ -111,7 +111,9 @@ struct Seen {
 
 @vertex
 fn box(@builtin(vertex_index) corner: u32, @builtin(instance_index) ball: u32) -> Seen {
-  let place = mix(balls[ball].box.xy, balls[ball].box.zw, vec2f(vec2u(corner, corner >> 1) & vec2u(1)));
+  let share = vec2f(vec2u(corner, corner >> 1) & vec2u(1));
+  // Half a pixel more on every side, because the edge of a ball shows in pixels whose middles lie just outside of it.
+  let place = mix(balls[ball].box.xy, balls[ball].box.zw, share) + (share - 0.5) * pixel_at(0, eye);
   return Seen(vec4f(place / eye.reach, 0, 1), place, ball);
 }
 
