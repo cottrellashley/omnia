@@ -10,6 +10,7 @@ import filledCode from './filled.wgsl?raw';
 import hillsCode from './hills.wgsl?raw';
 import laidCode from './laid.wgsl?raw';
 import livesCode from './lives.wgsl?raw';
+import livingCode from './living.wgsl?raw';
 import mappedCode from './mapped.wgsl?raw';
 import nearCode from './near.wgsl?raw';
 import noiseCode from './noise.wgsl?raw';
@@ -30,6 +31,9 @@ export const DRAWN = { file: 'kit/shaders/drawn.wgsl', code: drawnCode };
 
 /** What a map draws on the ground in ink and colour. A shader that uses it needs the noise as well. */
 export const MAPPED = { file: 'kit/shaders/mapped.wgsl', code: mappedCode };
+
+/** The colours of land that plants grow on, from space and in ink, out of those that a satellite saw. */
+export const LIVING = { file: 'kit/shaders/living.wgsl', code: livingCode };
 
 /** Where the edges of flat faces run in the picture, for the ink and for smooth edges. */
 export const EDGES = { file: 'kit/shaders/edges.wgsl', code: edgesCode };
