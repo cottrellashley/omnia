@@ -140,7 +140,7 @@ export function wire({ release, link, fetchersFor, now, screen, places }: Wiring
       if (on !== screen?.()) {
         on = screen?.();
         drawn = undefined;
-        held.onto(on?.grids);
+        held.onto(on?.pools);
       }
       loader.takeIn();
       if (held.hasNoRoot && !isToldOfNone) {

@@ -35,7 +35,11 @@ export interface Told {
   readonly turn: number;
   readonly height: number;
   readonly size: number;
+  readonly model: number;
+  readonly sure: number;
   readonly chance: number;
+  /** When it started, in seconds from the middle of the dates of its page, and how long it lasts. */
+  readonly began: number;
   readonly lasts: number;
 }
 
@@ -56,7 +60,10 @@ export function toldBy({ tile, base, entries }: StaysHeader, { table }: Stays): 
       turn: view.getUint16(byte + 20, true),
       height: base + (view.getUint32(byte + 24, true) & 0xffffff) / 512,
       size: view.getUint8(byte + 22),
+      model: view.getUint8(byte + 7),
+      sure: view.getUint8(byte + 11),
       chance: view.getUint8(byte + 23),
+      began: view.getFloat32(byte + 12, true),
       lasts: view.getFloat32(byte + 16, true),
     };
   });
