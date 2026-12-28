@@ -69,7 +69,8 @@ test('one slow picture changes nothing, and five of forty do', () => {
     };
   };
   expect(drawn(ease, often(20), 20).at(-1)?.pixels).toBe(FULL);
-  expect(drawn(ease, often(7), 1, 20_000).at(-1)?.pixels).toBeLessThan(FULL);
+  // The pictures above 60 a second go first, and then the pixels.
+  expect(drawn(ease, often(7), 2, 20_000).at(-1)?.pixels).toBeLessThan(FULL);
 });
 
 test('all pixels come back once the chip has time again, not at once and not after a minute', () => {
@@ -102,6 +103,17 @@ test('a chip with room gets more pictures after a while, and one without never d
   // It is under the limit of 13.5 ms, and over the half of it.
   const middling = drawn(makeEase(), steady(1, 2.1, 6n), 20);
   expect(new Set(middling.map(({ often }) => often))).toEqual(new Set(['as a rule']));
+});
+
+test('a chip that runs slower now and then, to save power, gets more pictures as well', () => {
+  let count = 0;
+  const saving: MadeUpChip = () => {
+    count += 1;
+    return count % 15 === 0 ? 7.8 : 4.4;
+  };
+  const pictures = drawn(makeEase(), saving, 30);
+  expect(pictures.find(({ often }) => often === 'more')?.now).toBeLessThan(3000);
+  expect(changesOf(pictures)).toBe(1);
 });
 
 test('the pictures above 60 a second go first, and no pixel goes with them', () => {

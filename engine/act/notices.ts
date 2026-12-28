@@ -59,9 +59,9 @@ export interface Named {
 }
 
 /**
- * Whether the picture is the one that its view shows for good, and if not, why. A glide or a flight can be under way, and
- * while time runs the next picture is another one. It is coarse while something finer is on its way, and before that there
- * may be nothing to show at all.
+ * Whether the picture is the one that its view shows for good, and if not, why. A glide or a flight can be under way,
+ * or a hand can just have moved the view. While time runs the next picture is another one. It is coarse while something
+ * finer is on its way, and before that there may be nothing to show at all.
  */
 export type Settled = 'yes' | 'on its way' | 'time runs' | 'still coarse' | 'not here yet';
 

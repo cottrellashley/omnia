@@ -111,7 +111,8 @@ function runVisit(
       const settled = settledAs(held, {
         isOnItsWay: Boolean(glide ?? flight),
         isRunning: Boolean(run),
-        isEased: drawn.across < best.across || parts.leansBack === true,
+        isEased: drawn.across < best.across,
+        leansBack: parts.leansBack === true,
       });
       const [chosen, pace, names] = [moves.aboutAt(view), moves.paceOf(view), parts.names ?? []];
       notice = { picture: next.visit.picture, view, quality, chosen, pace, settled, names, done: next.done };
@@ -135,13 +136,16 @@ function isSame(one: Quality, other: Quality): boolean {
 interface Under {
   readonly isOnItsWay: boolean;
   readonly isRunning: boolean;
-  /** It is drawn with fewer pixels than the view gets at rest, or with some of those of the picture before. */
+  /** It is drawn with fewer pixels than the view gets at rest. */
   readonly isEased: boolean;
+  /** Some of it comes from the picture before, because the view was on the move. */
+  readonly leansBack: boolean;
 }
 
-function settledAs(held: Held, { isOnItsWay, isRunning, isEased }: Under): Settled {
+function settledAs(held: Held, { isOnItsWay, isRunning, isEased, leansBack }: Under): Settled {
   if (held !== 'all') return held;
   if (isOnItsWay) return 'on its way';
   if (isRunning) return 'time runs';
-  return isEased ? 'still coarse' : 'yes';
+  if (isEased) return 'still coarse';
+  return leansBack ? 'on its way' : 'yes';
 }

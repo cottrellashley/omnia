@@ -95,7 +95,11 @@ export function makeEase(): Ease {
   };
 
   function hasTooManySlow(): boolean {
-    return times.filter((time) => time > MOST_OF[often]).length > TOO_MANY;
+    return countAbove(MOST_OF[often]) > TOO_MANY;
+  }
+
+  function countAbove(most: number): number {
+    return times.filter((time) => time > most).length;
   }
 
   /** The first step with no more pixels than this. */
@@ -116,13 +120,16 @@ export function makeEase(): Ease {
 
   function up(now: number): void {
     const slow = times.toSorted((one, other) => one - other)[Math.floor(0.95 * times.length)] ?? 0;
+    // A chip with little to do runs slower to save power, and then a few pictures take it longer than they would at speed.
+    // So more pictures need room in the middle one, and no more slow ones than it goes down for.
+    const hasRoomForMore = middleOf(times) <= ROOM_UP * MOST_OF.more && countAbove(MOST_OF.more) <= TOO_MANY;
     const pixels = pixelsAt(steps);
     if (often === 'more') return;
     if (often === 'half') {
       if (slow > ROOM_UP * MOST) return;
       often = 'as a rule';
     } else if (steps === 0) {
-      if (slow > ROOM_UP * MOST_OF.more) return;
+      if (!hasRoomForMore) return;
       often = 'more';
     } else {
       const most = Math.min(MOST_AT_ONCE, (ROOM_UP * MOST) / slow) * pixels;

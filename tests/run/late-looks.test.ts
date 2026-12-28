@@ -96,7 +96,7 @@ test('a picture that took something over from the one before comes once more whe
     done += 1;
   });
   // The first picture of a move comes after a rest, so it takes nothing over.
-  expect(told).toEqual(['yes', ...Array.from({ length: 19 }, () => 'still coarse'), 'yes']);
+  expect(told).toEqual(['yes', ...Array.from({ length: 19 }, () => 'on its way'), 'yes']);
   expect(screen.leansBack).toBe(false);
 
   // From then on there is nothing more to draw.

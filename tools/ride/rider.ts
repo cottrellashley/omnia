@@ -122,12 +122,12 @@ export async function rideAlong(
         page.evaluate(linkInPage, { width: `${width}` }),
       );
     }
-    for (const { width, paces } of route.running) {
+    for (const { width, paces, from = route.runningFrom } of route.running) {
       await page.evaluate(linkInPage, { width: `${width}` });
       for (const pace of paces) {
         // Each starts from the same date, and far enough from the present that time does not run into it.
         await rest();
-        await page.evaluate(writeInPage, ['when', route.runningFrom] as const);
+        await page.evaluate(writeInPage, ['when', from] as const);
         await rest();
         await ride(`${widthInWords(width)}, ${pace}`, async () => {
           const began = await page.evaluate(paceInPage, pace);

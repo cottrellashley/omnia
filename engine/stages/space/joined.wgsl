@@ -27,6 +27,9 @@ fn joined(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
   var counted = 0.0;
   var least = 1e30;
   var most = 0.0;
+  // How bright those of them are that have a past, and how bright the picture before has the same places.
+  var new_there = 0.0;
+  var old_there = 0.0;
   for (var one = 0u; one < 4; one += 1) {
     let step = vec2f(f32(one & 1), f32(one >> 1));
     let weights = mix(1 - share, share, step);
@@ -40,14 +43,21 @@ fn joined(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
     let bright = brightness(light.rgb);
     least = min(least, bright);
     most = max(most, bright);
+    let was = was_at(2 * at + parts.spot);
+    if (was.z == 0) { continue; }
+    new_there += counts * bright;
+    old_there += counts * brightness(kept(was.xy).rgb);
   }
   let was = was_at(spot);
   if (was.z == 0) {
     // It has just come into the picture.
     return select(vec4f(0, 0, 0, 1), sum / max(counted, 1e-6), counted > 0);
   }
-  let kept = sharp(was.xy);
-  let old = vec4f(kept.rgb * parts.brighter, kept.a);
+  // The light of the same matter changes a little from picture to picture, as its stars melt into each other or the eye gets
+  // used to more. The new pixels tell by how much. Without that, they would stand out from the others as a fine weave.
+  let told = clamp(new_there / max(old_there * parts.brighter, 1e-9), 1 / CHANGES, CHANGES);
+  let past = sharp(was.xy);
+  let old = vec4f(past.rgb * parts.brighter * select(1.0, told, old_there > 0), past.a);
   // What lay behind a surface until now was dark there, and what lies behind one now was not.
   let bright = brightness(old.rgb);
   let was_hidden = bright < HIDDEN * least;
@@ -69,7 +79,13 @@ fn was_at(spot: vec2f) -> vec3f {
   return vec3f((then * vec2f(1, -1) + 1) / 2 * parts.was, select(0.0, 1.0, all(abs(then) <= vec2f(1))));
 }
 
-// Reads the picture before between its pixels. A straight mean of four would blur the glow a little more with every
+// The picture before, between its pixels.
+fn kept(at: vec2f) -> vec4f {
+  let place = clamp(at, vec2f(0.5), floor(parts.was) - 0.5) / vec2f(textureDimensions(before));
+  return textureSampleLevel(before, between, place, 0);
+}
+
+// The same, and sharper. A straight mean of four would blur the glow a little more with every
 // picture that takes it over. So this follows a curve through four pixels each way (E. Catmull and R. Rom, "A class of local
 // interpolating splines", 1974). The middle two are read at once, and the corners add too little to be read at all. No more
 // comes of it than the pixels round it hold.
@@ -110,3 +126,5 @@ fn brightness(light: vec3f) -> f32 {
 
 // So many times darker than all that lies round it, a pixel was hidden. The glow itself is smoother than that.
 const HIDDEN = 0.25;
+// In one picture's time the light of matter changes by less than so many times.
+const CHANGES = 1.5;
