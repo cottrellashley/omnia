@@ -17,7 +17,7 @@
 | 144 or 165 times | 72 or 82 | 36 or 41 |
 | 48 or 50 times | 48 or 50 | 24 or 25 |
 
-**The engine finds the length of a refresh by itself, and goes on looking.** It takes the lower quarter of the last 16 steps from one refresh to the next. After a picture that came late the next one keeps its full distance.
+**The engine finds the length of a refresh by itself, and goes on looking.** It takes the lower quarter of the last 16 steps from one refresh to the next. After slow pictures all of those are too long, so a step that is under three quarters of that length counts in its place. After a picture that came late the next one keeps its full distance.
 
 **A picture that would come out as the one that stands is not drawn.** Promise 1 says when that is: the view, the window and all that is held for them are as they were. The loop goes on listening, and the next input is answered in the next picture as always.
 
@@ -25,7 +25,7 @@
 
 **The limits.** All of them are for 60 pictures a second. A laptop with a screen of 120 would have drawn twice as many, with half the time for each. The rig already drew 60 there, by a rule of its own. Now it draws at the pace of the engine, so a run also tells how even that is.
 
-**The length of a refresh.** No browser tells it. A window may move to another screen, and a laptop on its battery may slow its own down. A browser leaves out a refresh now and then, so a step can only seem too long. That is why a short step tells more than the middle one. In the test a browser that leaves out one refresh in forty does not change the pace, and a move from one screen to another settles within 20 refreshes.
+**The length of a refresh.** No browser tells it. A window may move to another screen, and a laptop on its battery may slow its own down. A browser leaves out a refresh now and then, so a step can only seem too long. That is why a short step tells more than the middle one. In the test a browser that leaves out one refresh in forty does not change the pace, and a move from one screen to another settles within 20 refreshes. Pictures that take several refreshes each hide the short steps. Without the rule for a far shorter step the loop left out four more refreshes after them, although the pictures were quick again.
 
 **A picture that is not drawn costs nothing.** Omnia is for study, so a view stands still while somebody reads. The test scene of the rig keeps the chip of a MacBook Pro with an M4 Pro busy for 1.2 ms of each 16.7. By my estimate an M1 needs four to six times as long. A MacBook Air has no fan, so heat that is not made at rest is room for the next journey. How much power it saves has not been measured.
 
@@ -41,7 +41,7 @@
 
 ## How it is tested
 
-- `tests/run/loop.test.ts`, on eleven screens from 30 to 240 refreshes a second: which refreshes show a picture, with a clock that counts whole milliseconds, with refreshes left out, and with a window that moves from one screen to another.
+- `tests/run/loop.test.ts`, on eleven screens from 30 to 240 refreshes a second: which refreshes show a picture, with a clock that counts whole milliseconds, with instants that are up to 0.2 ms off, with refreshes left out, after pictures that took 2 to 12 refreshes each, and with a window that moves from one screen to another.
 - `tests/rig/film.test.ts`: a screen of 120 gets 60 pictures, all of them on time.
 - That nothing is drawn at rest is tested in changes 0011 and 0012, which build the loop round it.
 - It belongs to gate 16.

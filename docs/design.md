@@ -55,7 +55,7 @@ Four controls work the same everywhere, and nothing else moves the view.
 | Click | Chooses another thing, and moves nothing. The date, the width and the middle of the picture stay as they are, and the chosen thing is marked. Zooming in then heads for it (assumed: question 5) |
 | The line of time | Moves the date, at any scale. One date holds for everything, and moving it never changes the width or what is chosen. It stops at the start of the release and at its present |
 
-What can be chosen depends on the date. The tree at a date is read from the block like everything else, and a thing is on it from its birth to its end. When a person stays at the scale of the galaxy and runs time, the Sun and its planets appear as marks at their dates. Nothing of theirs is loaded until one of them is chosen and close.
+What can be chosen depends on the date. The tree at a date is read from the block like everything else, and a thing is on it from its birth to its end. When a person stays at the scale of the galaxy and runs time, the Sun and its planets appear as marks at their dates. Nothing of theirs is loaded until one of them is chosen. Its first page then comes at once, and the rest when it is close.
 
 Where the chosen thing is at the date is worked out from the block, and is called the pin. In space the pin follows a body. On a surface it follows a place, and a place rides its rock through deep time unless the person asks for latitude and longitude (assumed: question 4). A town brings its own plate. Where a planet itself is chosen, the pin takes up the place under the eye as the date starts to move, with the plate that carries that place. It lets go of both at the next click, drag or zoom over the join. Following one piece of matter through time is offered only where a source can trace it.
 
@@ -183,7 +183,7 @@ A stage is a small program that draws one kind of centre. Four are planned, and 
 | Surface | One body that can be mapped: the Earth, the Moon, a planet, a neutron star, a star seen as a globe | From far away, turn the globe. Close in, slide the ground under one fixed tilt. Both against the ground | Tiles of a sphere at one level: maps from far away, and heights, cover and props close in | One scale on the screen, no horizon, one side of every thing |
 | Specimen | A sample of matter: a material, a cell, a molecule, an atom, a nucleus | Turn the sample | A few dozen kinds, each made once with great care | A sample is small, has an edge, and serves everywhere |
 
-Every stage fills the same picture: which thing is under each pixel, where on the thing that pixel lies, how far away it is, which way it faces, what it is made of and what light it gives. Gas, glass and points of light add what they give and what they let through, in order of depth. Light, tone and the inked look are then worked once, the same for all four. That shared half is what makes a galaxy and a street look like parts of one world.
+Every stage fills the same picture: which thing is under each pixel, where on the thing that pixel lies, how far away it is, which way it faces, what it is made of and what light it gives. The mark of a thing that can be chosen fills an area that is large enough to hit. Gas, glass and points of light add what they give and what they let through, in order of depth. Light, tone and the inked look are then worked once, the same for all four. That shared half is what makes a galaxy and a street look like parts of one world.
 
 A body gets a surface of tiles only once it has a stable one. Each phase in its recipe says whether that is so. In the hours after a collision it is drawn from its prepared happening, on the System stage. A star and a gas giant have no ground to stand on, and count as stable once they have settled. Their far levels can still be maps on a globe, where a source gives them, and they have no near levels: below the last map, the recipe says what fills the widths down to a first sample of gas or plasma. A black hole has no surface at all. It is drawn by the System stage as a body with a look of its own, and it bends the light of what lies behind it, which gets limits of its own before milestone 3.
 
@@ -236,11 +236,11 @@ Between the maps from orbit and the first specimen lie scales that almost no dat
 
 - **Every tile of ground carries its cover,** even where nothing finer is known: what covers the ground, how rough it is, what grows there and in which season. That is a few bytes for each tile, taken from the far maps of that age.
 - **Below the finest true tile of a place, the engine draws typical ground.** Patches and typical things from the kit are laid out by a fixed rule from the place and the date. Nothing is simulated, and the same place and date give the same picture on every visit.
-- **Typical is marked as typical.** In the picture it carries the mark for an example. The notice "pointed at" says that the thing is typical, and gives the source of the cover it was made from.
+- **Typical is marked as typical.** In the picture it carries the mark for a typical thing. The notice "pointed at" says that the thing is typical, and gives the source of the cover it was made from.
 - **What is known beats what is typical.** Where a record exists, the typical gives way to it.
 - **The outside of a material is made in bands of width.** A patch, then an element such as a blade, a cobble or a roof tile, then a surface. Each prepared piece states the widths it serves.
 - **A body or a cloud without tiles says what fills the widths** between its last prepared picture and its first sample. The molten Earth, the Sun, a gas giant and a cloud of gas are of this sort.
-- **A stretched tile is not a true picture.** In a settled picture a tile counts toward promise 3 up to four times its own size. Beyond that the view must show typical ground, a labelled diagram, or a plain "nothing here". A live picture may stretch what it holds further, until finer tiles come, and the notice "Settled" says that it is still coarse ([D-0046](decisions/0046-marks-and-when-gates-fall-due.md)).
+- **A stretched tile is not a true picture.** In a settled picture a tile counts toward promise 3 up to four times its own size. Beyond that the view must show typical ground, a labelled diagram, a plain "nothing here", or a plain "not made yet". A live picture may stretch what it holds further, until finer tiles come, and the notice "Settled" says that it is still coarse ([D-0046](decisions/0046-marks-and-when-gates-fall-due.md)).
 
 Typical ground is no eleventh kind. It is a rule of the Ground kind, and its things are props and swarms placed by rule.
 
@@ -259,7 +259,7 @@ In Deep space nothing has a surface, so there the look lives in the pass for cle
 
 The picture that every stage fills must fit the 32 bytes a pixel that WebGPU guarantees for one pass. The trial sets its layout.
 
-How sure a thing is reaches the picture through the look. An example, a typical thing, a slowed motion and an untested idea each have a mark, and the written rules of the ink say what each mark is.
+How sure a thing is reaches the picture through the look. An example, a typical thing, a slowed motion, a loop and an untested idea each have a mark, and the written rules of the ink say what each mark is.
 
 ### Names
 
@@ -324,6 +324,8 @@ Six more rules keep a crossing cheap and whole.
 
 A jump of at most 0.25 pixel at the handover. A pinned point that drifts at most 0.1 pixel against a high-precision answer. Light that agrees within 2%. All three are proposals, and [limits.md](limits.md) says in which picture a pixel counts. Each crossing is filmed going in, coming out, with its tiles arriving late, and with the date run forward and back across every birth, end and change of stage, at three widths.
 
+These marks hold where both sides draw one and the same thing. At a birth, an end, a merger or a split, another thing may come to stand in for the chosen one. The picture then goes over to it in one step, at that exact tick and at no other ([D-0040](decisions/0040-what-is-in-front-and-what-stands-in.md)). The step is as long as the two lie apart, so a recipe has to keep it short: what a happening begins or ends lies where it takes place ([D-0052](decisions/0052-the-build-goes-on.md)).
+
 The risk of a tree is a scene for each scale, joined by fades set by hand, which is what the first engine became. Three things prevent it. A node is data and never code. There is one engine, one clock and one date. And no crossing is a fade: both sides are really drawn, and really agree.
 
 ## Into matter, and why the zoom never ends
@@ -353,7 +355,7 @@ Each part of a prop, a body or a stretch of ground names what it is made of, and
 
 The same holds in empty space. Every part of a node says what fills it at each date: thin gas, plasma, dust, air, water or rock. Before the first stars there is no Sun to find, and zooming in still leads somewhere, into the gas of that age and down to its atoms. Before atoms could hold together, about 380,000 years after the Bang, it leads into plasma. Where there is nothing, the answer is nothing: the ruler goes on, and no sample is made up.
 
-**"Always" is a check that the cook runs.** It follows every kind of pixel, in every stretch of time, down the tree to the bottom and up to the root. A path that ends early stops the build.
+**"Always" is a check that the cook runs.** It follows every kind of pixel, in every stretch of time, down the tree to the bottom and up to the root. A path that ends early stops the build. Where it ends only because nobody has made the next piece yet, the view says "not made yet" in plain words, and the build goes on. The cook counts each of these as a debt and lists them. The tiny worlds have none left at the end of milestone 1, and the block has none left at the end of milestone 5 (assumed: question 31). "Nothing here" is only for a place where nothing is.
 
 From the Planck length, 1.6 × 10⁻³⁵ m, to the width of the observable universe, about 8.8 × 10²⁶ m, is 62 powers of ten. At one power of ten a second the whole zoom takes about a minute. The ruler keeps that whole range at every date, so the date and the width never pull on each other. Early on, our part of the universe is drawn at the size it then had, and what lies beyond it on the ruler is a labelled diagram and not empty space.
 
@@ -501,6 +503,8 @@ The brain, the loader's swaps and the chip side live in one worker. It draws to 
 
 The worker draws 60 pictures a second, or as few above that as the screen allows. A picture that would come out as the one that stands is not drawn ([D-0064](decisions/0064-when-a-picture-is-drawn.md)).
 
+When the worker loses its chip, the page ends it, starts another on a fresh canvas, and hands it the view that stood. After a real breakdown of the chip a new one is not enough, because Chrome gives the old worker no refresh any more ([D-0051](decisions/0051-when-the-chip-breaks-down.md)).
+
 A chip device and its buffers cannot be passed between threads, so this is decided before the chip layer is built. The rig confirms it in milestone 0. It runs every trial both ways, and holds the page's thread for one second in one of them ([D-0019](decisions/0019-the-rig.md)).
 
 ### The fixed room
@@ -635,7 +639,7 @@ A test knows the answer without the engine wherever the answer is a decision. Pi
 |---|---|---|
 | 1 | A settled picture follows from the view and the window alone | 1,000 random settled views, each reached by three routes: travel and then set the date, set the date and then travel, and open the link. The plans are equal field by field, and pixels are compared on a sample |
 | 2 | The visitor is never lost | 10,000 changes of date, choice and width at once, and every start and end one tick before, on and after. No date or width is ever changed for the person, the chosen thing is never swapped for a neighbour, and the angles return when the chosen thing exists again |
-| 3 | Always in, always out | The cook cuts date and scale at every start and end. In every piece it finds a true picture, typical ground, a labelled diagram, or a plain "nothing here". In a settled picture, a tile stretched beyond four times its size does not count |
+| 3 | Always in, always out | The cook cuts date and scale at every start and end. In every piece it finds a true picture, typical ground, a labelled diagram, a plain "nothing here", or a plain "not made yet". In a settled picture, a tile stretched beyond four times its size does not count |
 | 4 | A crossing matches, in scale and in time | `tools/prove` draws both sides of every sort of crossing and compares them against the pass mark. Each is filmed going in, coming out, with tiles arriving late, and with the date run across it |
 | 5 | A parent stands alone | Withhold every page of the Earth and run the Solar System. Its mark, light and shadow are right, and nothing of its inside is asked for. A choice made when it is 32, 128, 192 and 256 pixels across always has a dated picture to show |
 | 6 | Time is exact, and any date opens directly | 10,000 random dates, and every birth and end one tick before, on and after, checked against a search through everything |
@@ -651,7 +655,7 @@ A test knows the answer without the engine wherever the answer is a decision. Pi
 | 16 | It is on time | Four 20-minute journeys on each measure laptop, inside every limit of [limits.md](limits.md) |
 | 17 | What is shown says how sure it is | For 1,000 random pixels of settled views, "ask what is there" returns a source or one of the marks: an example, typical, slowed, untested |
 | 18 | Nothing flashes | A flash meter runs over every journey of the rig and every story. Brightness over a quarter of the picture never rises and falls again more than three times a second, at any pace |
-| 19 | A lost device comes back | Lose the device in mid-journey. The same view returns within 3 s of getting a device again |
+| 19 | A lost device comes back | Lose the device in mid-journey, once alone and once with the process of the browser that drives it. The same view returns within 3 s of getting a device again |
 | 20 | Lines and places hold still | Through a zoom and a change of band, strokes stray at most 0.5 pixel for 95% of cases, and none jumps more than 1 pixel without a cause. A pinned point drifts at most 0.1 pixel |
 | 21 | A link outlives a correction and a removal | Cook a release and make links. Cook a second with one correction and one removal. Each link opens the same view in the second, and says what changed |
 | 22 | The cook repeats itself | The same inputs give the same page names on two machines. A partial cook gives exactly what a clean cook gives |

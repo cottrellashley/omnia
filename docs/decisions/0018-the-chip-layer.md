@@ -1,7 +1,7 @@
 # D-0018: The chip layer, and the browser that draws its pictures
 
 - Date: 28 December 2026
-- Status: accepted
+- Status: accepted. [D-0051](0051-when-the-chip-breaks-down.md) says what else a page does when a worker loses its chip, and what a pool refuses
 - Decided by: the agent that built change 0004
 - Raised by: change 0004, which leaves open how the pages are served, which browser draws the pictures and how it is pinned, and what the layer allows
 
@@ -23,7 +23,7 @@
 | Nothing is made on the path of a picture | While a picture is drawn, every call that makes something on the chip is refused with a message. An encoder is allowed, because each picture needs a fresh one |
 | Pools have a fixed size | A pool of buffers is one buffer cut into slots. A pool of textures is one texture with a layer for each slot. So a pass is given a pool once, and never again for each thing. The engine counts the bytes of each |
 | Nobody waits for the timers | At most four pictures wait for their times. A picture beyond that goes untimed. Each of the four has stamps of its own, because a chip may start on the next picture before it has handed out the times of the last one |
-| A lost chip is replaced | Everything is built again on the new one. A chip that is lost again within ten seconds is asked for after a pause, which grows from 0.05 to 2 seconds |
+| A lost chip is replaced | Everything is built again on the new one. Where a worker draws, the page starts another worker as well ([D-0051](0051-when-the-chip-breaks-down.md)). A chip that is lost again within ten seconds is asked for after a pause, which grows from 0.05 to 2 seconds |
 
 **The loop and the choice of thread are in `engine/run`,** where [D-0007](0007-folders-and-threads.md) puts them. The page and the engine talk through a port. The port is the same in both threads, so the same code runs in either.
 

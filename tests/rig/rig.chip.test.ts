@@ -300,6 +300,19 @@ test('a slow line makes a first picture no slower, because its time is taken out
   }
 });
 
+test('a first picture that the chip refuses gives no number', { timeout: PATIENCE }, async () => {
+  const { numbers } = await runRig('&only=first', () => {
+    // This runs in the page and in its frames, and never in a worker. Without a pipeline the chip refuses the picture.
+    GPURenderPassEncoder.prototype.setPipeline = () => {};
+  });
+  expect(read(numbers, 'first', 'worker')).toHaveProperty('ms');
+  expect(read(numbers, 'first', 'page')).toBeUndefined();
+  expect(numbers.troubles).toHaveLength(1);
+  expect(numbers.troubles[0]).toMatch(
+    /^A first picture from cold, drawn from the page: The chip was asked for something wrong\. /,
+  );
+});
+
 test('a newer version that is published meanwhile costs a run its first pictures, and nothing else', {
   timeout: PATIENCE,
 }, async () => {

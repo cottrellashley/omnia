@@ -40,6 +40,57 @@ test.for([0, 1, 2, 3])(
   },
 );
 
+/** A chip that is made up. Each picture that it draws writes down the instants that are next in the list. */
+function madeUp(...pictures: readonly BigInt64Array[]) {
+  vi.stubGlobal('GPUMapMode', { READ: 1 });
+  vi.stubGlobal('GPUBufferUsage', { QUERY_RESOLVE: 0, COPY_SRC: 0, COPY_DST: 0, MAP_READ: 0 });
+  const next = [...pictures];
+  const createBuffer = () => {
+    const holds = new BigInt64Array(2);
+    return { holds, async mapAsync() {}, getMappedRange: () => holds.buffer, unmap() {} };
+  };
+  const writeBuffer = ({ holds }: ReturnType<typeof createBuffer>, at: number, bytes: Uint8Array) => {
+    new Uint8Array(holds.buffer).set(bytes, at);
+  };
+  const device = { createQuerySet: () => ({}), createBuffer, queue: { writeBuffer } };
+  const encoder = {
+    resolveQuerySet() {},
+    copyBufferToBuffer(_from: unknown, _at: number, { holds }: { holds: BigInt64Array }) {
+      holds.set(next.shift() ?? []);
+    },
+  };
+  const tell = vi.fn();
+  const timers = makeTimers(device as unknown as GPUDevice, ['gas'], tell);
+  return {
+    timers,
+    told: () => tell.mock.calls.map(([{ picture }]) => picture),
+    /** Draws one picture. The chip refuses it whole where `isRefused`, and then nothing in it is done. */
+    async draw(picture: number, isRefused = false) {
+      const refusing = { resolveQuerySet() {}, copyBufferToBuffer() {} };
+      const own = timers.timersFor(picture);
+      own?.gather((isRefused ? refusing : encoder) as unknown as GPUCommandEncoder)();
+      await new Promise((settled) => setImmediate(settled));
+    },
+  };
+}
+
+test('a picture that the chip refuses is not told with the times of an older one', async () => {
+  const { draw, told } = madeUp(at(0, 1), at(2, 3), at(4, 5));
+  await draw(1);
+  await draw(2, true);
+  await draw(3);
+  await draw(4, true);
+  await draw(5);
+  expect(told()).toEqual([1, 3, 5]);
+});
+
+test('pictures that break before they are sent take no timers from the later ones', async () => {
+  const { timers, draw, told } = madeUp(at(0, 1));
+  for (let picture = 1; picture < 10; picture += 1) expect(timers.timersFor(picture)).toBeDefined();
+  await draw(10);
+  expect(told()).toEqual([10]);
+});
+
 test.for([
   { what: 'before they came', mapAsync: () => Promise.reject(new Error('The chip is gone.')) },
   { what: 'just as they came', mapAsync: () => Promise.resolve() },
