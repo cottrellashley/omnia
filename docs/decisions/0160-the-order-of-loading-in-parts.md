@@ -29,12 +29,12 @@ Between two parts the order says `pause`. There the loader stops, and goes on af
 
 ## Why
 
-The brain has 2 ms for one picture ([limits.md](../limits.md)), and its plan is needed first. The numbers are in ms, on a machine in the cloud with nothing else running. They are for the pictures with ground in a journey through each tiny world, whose maps were made as fine as real ones. All that the order asks about is held, so it is gone through to its end, and that takes the longest.
+The brain has 2 ms for one picture ([limits.md](../limits.md)), and its plan is needed first. The numbers are in ms, on a machine in the cloud with nothing else running. That machine is shared, and gave slower times in one hour than in another, so each number is a range. The old way and the new were timed in the same hours. They are for the pictures with ground in a journey through each tiny world, whose maps were made as fine as real ones. All that the order asks about is held, so it is gone through to its end, and that takes the longest.
 
 | | Middle case | For 95% |
 |---|---|---|
-| The whole order as it was | 3.1 to 3.4 | 8.3 |
-| A plan and the longest part of the order now | 0.60 to 0.62 | 1.2 to 1.5 |
+| A plan and the whole order as it was | 3.2 to 4.5 | 8.3 to 12.5 |
+| A plan and the longest part of the order now | 0.6 to 1.0 | 1.2 to 2.2 |
 
 **The same pages are asked for.** Over every fourth picture of such a journey the old order and the new were gone through to the end, with no tile held. The new one asked for every page that the old one had asked for, and for about 1% more: 5,960 in place of 5,913 in the first world, and 9,197 in place of 9,095 in the second.
 
@@ -46,7 +46,7 @@ The brain has 2 ms for one picture ([limits.md](../limits.md)), and its plan is 
 - **In about 3 of 100 cases a layer of a picture further on is loaded at another level in time than it will be read at.** The right one is asked for once that picture is near. Until then the tile over it stands in.
 - **About 1% more pages are asked for.**
 - **`moved` of the loader has to be called at every turn of the loop**, also while nothing is drawn. Otherwise the order stays at its pause. The loop does so.
-- **The margin is thin.** Beside all the other tests, on the same machine, 95% of the pictures took up to 2.5 ms, which is over the limit. So the test holds the middle case to the limit, and 95% to twice the limit. Whether 95% keep to 2 ms on a measure laptop is not known until the rig has run there.
+- **For 95% of the pictures the limit is met in a good hour of that machine, and not in a bad one.** Of the 2.2 ms the plan alone took 1.2. With all the other tests running beside it, 95% took up to 2.5 ms. So the test holds the middle case to the limit, and 95% to twice the limit. Whether 95% keep to 2 ms on a measure laptop is not known until the rig has run there.
 
 ## What it changes
 

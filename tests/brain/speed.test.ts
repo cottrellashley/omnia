@@ -134,8 +134,8 @@ describe.for(WORLDS)('over a journey through tiny world %s', { timeout: 60_000 }
     );
     expect(times.length).toBeGreaterThan(150);
     expect(middle).toBeLessThan(limits.time.brain.atMostMs);
-    // Alone on the machine this was 1.8 ms, and 2.5 ms with the other tests running beside it. So the limit itself can be
-    // held for 95 of 100 only on a machine that does nothing else. The order in one piece took 7 to 10 ms, and is caught.
+    // On a machine in the cloud this was 1.2 to 2.2 ms by the hour, and 2.5 with the other tests running beside it. So
+    // here the limit itself cannot be held for 95 of 100. The order in one piece took 7 to 10 ms, and is caught.
     expect(most).toBeLessThan(2 * limits.time.brain.atMostMs);
   });
 });
