@@ -16,7 +16,7 @@ export interface Arrival {
   readonly first?: View;
   /** How many pages the room of the engine takes. */
   readonly places?: Places;
-  /** What draws. Without it nothing is drawn. */
+  /** What draws. Without it nothing does, and the engine only makes plans. */
   readonly screen?: Screen;
   /** Is told of each picture right as it is shown, before anything else can come. */
   readonly sees?: (shown: Shown, parts: Wired) => void;

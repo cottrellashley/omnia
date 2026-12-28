@@ -25,6 +25,7 @@ class MadeUpScreen implements Screen {
   } as unknown as Pools;
   readonly drawnAt = (size: { across: number; down: number }) => size;
   readonly isHalved = false;
+  readonly canDraw = () => true;
   drawn = 0;
   isHere = false;
   #shown = 0;
@@ -36,6 +37,8 @@ class MadeUpScreen implements Screen {
   get hasMore(): boolean {
     return this.isHere && this.#shown < ALL;
   }
+
+  prepareForSamples(): void {}
 
   draw(): void {
     this.drawn += 1;

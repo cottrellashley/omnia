@@ -277,3 +277,24 @@ layers:
       - { outline: [[20, 0], [29, 0], [20, 9]], life: { start: 1360, end: 1380 } }
       - { outline: [[20, 0], [29, 0], [20, 9]], state: molten, life: { start: 1379 } } # says: Something else in this layer is there at the same time in the first state of its material, and this is in the state "molten". A layer is in one state at a date. Give this a layer of its own, or correct the dates. Where both are meant to be in one, name it for both.
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A brick in a wall that says which way the wall faces, and not what it is made of
+thing: block:bad/x
+names: [{ name: Brick, language: en }]
+life: { start: 1300, end: 1310 }
+rank: 10
+parent: block:good/house
+place: { ground: [3, 3], height: 2, faces: 212.8, plate: east } # says: This says which way a surface faces, and nothing says what it is made of. Give the "material" of this thing, or leave "faces" out.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A brick in a wall that faces no way there is
+thing: block:bad/x
+names: [{ name: Brick, language: en }]
+life: { start: 1300, end: 1310 }
+rank: 10
+parent: block:good/house
+place: { ground: [3, 3], height: 2, faces: 360, plate: east } # says: "faces" is 360. Give degrees from north toward east, from 0 up to 360.
+material: rock
+evidence: [{ source: block:good/source, sure: made up }]

@@ -20,6 +20,7 @@ import { buildCrowds, type CrowdsHeld } from '../stages/ground/crowds.ts';
 import { type BuildingPools, type FacesHeld, makeBuildingPools } from '../stages/ground/faces.ts';
 import { buildLand, makeHeightsPool } from '../stages/ground/land.ts';
 import { buildSpace } from '../stages/space/space.ts';
+import { buildSpecimenStage, type SpecimenStage, type SpecimensHeld } from '../stages/specimen/stage.ts';
 import { type GridPools, type GridsHeld, makeGridPools } from '../stages/surface/grids.ts';
 import { buildSurface } from '../stages/surface/surface.ts';
 import { buildSystem } from '../stages/system/system.ts';
@@ -30,6 +31,13 @@ export interface Drawing {
   readonly pools: Pools;
   /** Draws a plan on a texture, such as the one that a canvas is about to show. */
   draw(plan: Plan, held: Held, screen: GPUTexture, theme?: Theme): void;
+  /** Whether all is built that a plan asks for. What is not is missing from its picture. */
+  canDraw(plan: Plan): boolean;
+  /**
+   * Builds what draws samples of matter, where nobody has begun to. That takes longer than all else, and few pictures come
+   * to a sample. So the first picture does not wait for it, and it is begun as soon as the page of a sample is held.
+   */
+  prepareForSamples(): Promise<void>;
   /** Whether the last picture had all that its looks are made of. Until that has come it lacks something, such as clouds. */
   readonly isWhole: boolean;
   /** Whether the same plan would make another picture by now, because more of that is here. */
@@ -46,8 +54,15 @@ export interface Pools extends GridPools, BuildingPools {
   readonly stays: BufferPool;
 }
 
-/** Which slot of those pools each of them stands in. */
-export interface Held extends GridsHeld, HeightsOnChip, TablesHeld, FacesHeld, CoverHeld, CrowdsHeld {}
+/** What a picture is drawn from: which slot of those pools each page stands in, and what goes to the chip with it alone. */
+export interface Held
+  extends GridsHeld,
+    HeightsOnChip,
+    TablesHeld,
+    FacesHeld,
+    CoverHeld,
+    CrowdsHeld,
+    SpecimensHeld {}
 
 /** What a drawing is built for. */
 export interface Built {
@@ -112,12 +127,15 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     buildFinish(chip, shownAs(format), themes),
   ]);
   casts.push(ground, crowds);
+  let samples: SpecimenStage | undefined;
+  let prepared: Promise<void> | undefined;
   /** Tells everything that reads the inner pictures which ones those are. */
   function readFrom(): void {
     for (const pass of [light, space, ink, finish]) pass.over(picture);
     system.over(picture.depths);
     cover.makeRoomFor(picture.room);
     land.over(cover);
+    samples?.over(picture);
   }
   readFrom();
   const drawPicture = fixPasses(
@@ -139,6 +157,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       withMore(light.pass, system.glare),
       ...space.passes,
       ink.pass,
+      { name: 'samples of matter', passes: () => samples?.passes ?? [] },
       withMore(finish.pass, system.lines),
     ],
     tell,
@@ -155,8 +174,19 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     readFrom();
   }
 
+  async function buildForSamples(): Promise<void> {
+    const stage = await buildSpecimenStage(chip, await bricks, LIGHT_FORMAT);
+    stage.over(picture);
+    samples = stage;
+  }
+
   return {
     pools,
+    canDraw: (plan) => plan.samples === undefined || samples !== undefined,
+    prepareForSamples() {
+      prepared ??= buildForSamples();
+      return prepared;
+    },
     get isWhole() {
       return sky.isWhole;
     },
@@ -185,6 +215,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       space.take(plan, sight);
       ink.take(plan, sight, style, paints.ink);
       system.take(plan, onScreen);
+      samples?.take(plan, held, { width: across, height: down });
       finish.take(style, sight, onScreen.pixels);
       drawPicture(screen);
     },

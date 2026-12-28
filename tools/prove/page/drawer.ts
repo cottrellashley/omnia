@@ -56,6 +56,8 @@ export async function openDrawer(
   await drawing.whole();
   // The page that was asked for the longest ago stands at the front.
   const here = new Map<PageName, OnChip>();
+  /** The pages of samples. They go to the chip only with a picture that shows them. */
+  const samples = new Map<PageName, Extract<CookedPage, { readonly specimen: unknown }>>();
   return {
     chip,
     drawing,
@@ -67,6 +69,7 @@ export async function openDrawer(
         here.set(page, one);
       }
       await Promise.all([...needed].map((page) => bring(page, needed)));
+      if (plan.samples) await drawing.prepareForSamples();
       const first = (page: PageName) => here.get(page)?.slots[0];
       return {
         tile: first,
@@ -77,14 +80,19 @@ export async function openDrawer(
         faces: (page) => here.get(page)?.stays,
         cover: (page) => here.get(page)?.stays?.cover,
         crowds: (page) => here.get(page)?.stays?.crowds,
+        specimen: (page) => samples.get(page),
       };
     },
   };
 
   async function bring(page: PageName, needed: ReadonlySet<PageName>): Promise<void> {
-    if (here.has(page)) return;
+    if (here.has(page) || samples.has(page)) return;
     const answer = await fetch(`/pages/${page}`);
     const { unpacked } = await cookedForm.content(new Uint8Array(await answer.arrayBuffer()), page);
+    if ('specimen' in unpacked) {
+      samples.set(page, unpacked);
+      return;
+    }
     const put = written(unpacked, drawing.pools, (from, many) => roomIn(from, here, many, needed));
     if (put) here.set(page, put);
     // More is written here at once than the open buffers hold, so each page is handed over by itself.
@@ -151,7 +159,7 @@ function roomIn(
   });
 }
 
-function* pagesIn({ globes, things, lands, stays }: Plan): Generator<PageName> {
+function* pagesIn({ globes, things, lands, stays, samples }: Plan): Generator<PageName> {
   const pages = ({ now, next }: Partial<Shown> = {}) => {
     return [now, next?.grid].flatMap((grid) => (isHeld(grid) ? [grid.page] : []));
   };
@@ -165,6 +173,7 @@ function* pagesIn({ globes, things, lands, stays }: Plan): Generator<PageName> {
   }
   for (const { tiles } of lands) yield* tiles.flatMap(({ heights }) => (heights ? [heights.page] : []));
   for (const stay of stays) yield* stay.pages.map(({ page }) => page);
+  yield* samples?.samples.map(({ page }) => page) ?? [];
 }
 
 function isHeld(grid: Grid | undefined): grid is Exclude<Grid, string> {

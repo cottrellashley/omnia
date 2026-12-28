@@ -33,14 +33,15 @@ const [WALL, SAMPLE] = [0.45, 0.1] as const;
 
 /**
  * How far the change to ink and colour has gone. It follows from the width alone, against the body in the middle of the
- * picture. So it goes the same way in and out, and stands still where the zoom does.
+ * picture. So it goes the same way in and out, and stands still where the zoom does. On the way in to a wall or to
+ * a sample of matter the picture goes back to what a camera sees.
  */
-function drawnAt({ centre, things, width }: Plan): number {
+function drawnAt({ centre, things, samples, width }: Plan): number {
   const radius = things.find(({ thing, ball }) => thing === centre?.thing && ball)?.radius ?? 0;
   // A width is felt by how many times it doubles, so the change runs evenly over those.
   const gone = Math.log(NATURAL * radius) / Math.log(NATURAL / INKED);
   const back = Math.log(width / SAMPLE) / Math.log(WALL / SAMPLE);
-  return eased(gone) * eased(back);
+  return eased(gone) * eased(back) * (1 - (samples?.natural ?? 0));
 }
 
 function eased(gone: number): number {

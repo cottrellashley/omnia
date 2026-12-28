@@ -8,6 +8,7 @@ import type { Swarm } from '../../contract/swarms.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Frame, Window } from '../../contract/view.ts';
+import type { SamplesSeen } from './samples.ts';
 
 /*
  * A plan says what the chip is to draw for one picture, and leaves it nothing to decide.
@@ -67,6 +68,8 @@ export interface Plan {
   readonly lands: readonly LandSeen[];
   /** What stands on the ground of the same balls: for each of them, all that lies on one plate, and all that lies on none. */
   readonly stays: readonly StaysSeen[];
+  /** The samples of matter that the picture has come to, where it has. They are laid over all that the rest of it draws. */
+  readonly samples?: SamplesSeen;
   /** What the plan was made from, and what it draws. None of it may go out while the picture stands. */
   readonly restsOn: RestsOn;
   /**
@@ -495,8 +498,8 @@ export interface RestsOn {
   /** The pages of the directory. */
   readonly directory: readonly PageAddress[];
   /**
-   * The pages of content: the outsides, the coarse looks, the tiles that are drawn, the heights, and what stands on the
-   * ground.
+   * The pages of content: the outsides, the coarse looks, the tiles that are drawn, the heights, what stands on the
+   * ground, and the samples of matter.
    */
   readonly pages: readonly PageName[];
 }
@@ -509,4 +512,5 @@ export type Need =
   | { readonly tile: PageName; readonly bytes: number }
   | { readonly picture: PageName; readonly bytes: number }
   | { readonly heights: PageName; readonly bytes: number }
-  | { readonly stays: PageName; readonly bytes: number };
+  | { readonly stays: PageName; readonly bytes: number }
+  | { readonly specimen: PageName; readonly bytes: number };

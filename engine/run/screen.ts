@@ -3,6 +3,7 @@ import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Size } from '../act/threads.ts';
 import { buildDrawing, type Held, type Pools } from '../draw/draw.ts';
 import type { Chip } from '../gpu/chip.ts';
+import { unlessLost } from '../gpu/keep.ts';
 import type { PictureTimes } from '../gpu/timers.ts';
 import type { Plan } from '../plan/plan.ts';
 import { BYTES_A_PIXEL, shownAs } from '../shared/picture.ts';
@@ -19,6 +20,10 @@ export interface Screen {
   readonly isHalved: boolean;
   /** Draws a plan in a theme. The page shows it at the end of this turn. */
   draw(plan: Plan, held: Held, theme: Theme): void;
+  /** Whether all is built that a plan asks for. Once it is, a picture that lacked something has to be drawn anew. */
+  canDraw(plan: Plan): boolean;
+  /** Told that a picture may soon come to a sample of matter. What draws those is built only then. */
+  prepareForSamples(): void;
   /** Whether the last picture had all that its looks are made of, such as clouds. */
   readonly isWhole: boolean;
   /** Whether the same plan would make another picture by now, because more of that is here. */
@@ -57,9 +62,15 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
     first: { width: first.across, height: first.down },
     tell: clock.tell,
   });
+  let isPreparing = false;
   return {
     pools: drawing.pools,
     drawnAt,
+    canDraw: drawing.canDraw,
+    prepareForSamples() {
+      if (!isPreparing) void unlessLost(chip, drawing.prepareForSamples());
+      isPreparing = true;
+    },
     get isHalved() {
       return ease.isHalved;
     },

@@ -39,7 +39,7 @@ export const cookedForm: Form<CookedPage> = {
   async content(file, name) {
     const content = withFaces(await opened(file, name));
     const onChip = forTheChip(content);
-    const given = 'stays' in content ? [...onChip, content.stays.shapes] : onChip;
+    const given = [...onChip, ...besidesTheChip(content)];
     return {
       unpacked: content,
       bytes: onChip.reduce((sum, { byteLength }) => sum + byteLength, 0),
@@ -106,6 +106,14 @@ export function forTheChip(
   if ('numbers' in content) return [content.numbers];
   if ('stays' in content) return [content.stays.table, content.buildings.faces, content.buildings.solids];
   return 'grids' in content ? content.grids : [];
+}
+
+/** What else of a page is given over whole. A sample of matter goes to the chip later, with the first picture of it. */
+function besidesTheChip(
+  content: Exclude<CookedPage, { readonly entries: unknown }>,
+): readonly Uint8Array<ArrayBuffer>[] {
+  if ('stays' in content) return [content.stays.shapes];
+  return 'specimen' in content ? [content.specimen.rows] : [];
 }
 
 function sound<Value>({ value, fault }: Checked<Value>): Value {

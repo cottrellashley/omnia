@@ -41,6 +41,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A state | What a material is in at a date, such as liquid or frozen. Each material lists its own |
 | A specimen, a sample | A piece of matter that is held up and can be turned: a cube of rock, a drop, a molecule. It is made once, and stands for many of its kind. A labelled diagram is one too |
 | The way down | The specimens under a material, each inside the one before it, down to the last diagrams |
+| Which way a surface faces | The way out of an upright surface such as a wall, in degrees from north toward east |
 | A form | What a specimen is made of: a ball, an egg, a rod, a solid with flat sides, a block that was cut out of something, a thread, a cloud of dots, or a block of grains. A few forms that move together are a piece |
 | Reach | How far everything in a thing or a specimen lies from its middle at most |
 | Typical | Laid out by rule from what is known of a place and a date, where no record exists. Always marked |

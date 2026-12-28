@@ -22,6 +22,8 @@ import {
   sideFrom,
   turnedLeft,
 } from './vectors.ts';
+import { waysThrough } from './ways.ts';
+import { turnWithin } from './within.ts';
 
 /* What a hand on the picture does, by decision note D-0047. */
 
@@ -49,10 +51,14 @@ const TOO_CLOSE = 1e-14;
  * So close to the ground that no pair of angles could follow the hand, a drag changes nothing. Else the least touch would
  * throw the eye many widths aside, and let go of what is chosen. While a view has no picture yet, nothing faces the eye, and
  * a drag changes nothing either.
+ *
+ * Where a sample of matter stands alone, the hand turns that.
  */
 export function turnBy(known: Known, view: View, window: Window, hand: Hand): View {
   const picture = standOf(known, view);
   if (!picture) return view;
+  const within = turnWithin(known, view, window, waysThrough(known, view, picture), hand);
+  if (within) return within;
   const { frame, ground } = picture;
   if (frame === 'ground' && ground && view.width < TOO_CLOSE * ground.ball.radius) return view;
   const next = turnedBy(known, view, picture, hand);

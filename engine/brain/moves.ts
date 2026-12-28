@@ -14,6 +14,7 @@ import { ballUnder, isOnGround, type Subject, subjectAt, type Way } from './tree
 import { NO_WAY } from './vectors.ts';
 import { inCommon, standAlong, waysThrough } from './ways.ts';
 import { GROUND_JOIN, leftSince, sizeOf } from './widths.ts';
+import { withOwnSample } from './within.ts';
 
 /*
  * What a click and a zoom make of a view. A drag is in `hand.ts`, and another date in `time.ts`. Each of them is a plain
@@ -67,7 +68,7 @@ function aboutElse(
     width,
   };
   const angles = sidesOf(known, next, picture.eye);
-  return angles && withLeft(known, { ...next, angles }, picture);
+  return angles && withLeft(known, withOwnSample(view, { ...next, angles }), picture);
 }
 
 /**
@@ -248,12 +249,12 @@ export function zoomTo(known: Known, view: View, width: number): View | undefine
   const join = joinOf(known, view);
   if (join === undefined) return undefined;
   const isGround = wide < join;
-  if (view.width < join === isGround) return letGo({ ...view, width: wide }, isGround);
+  if (view.width < join === isGround) return letGo(withOwnSample(view, { ...view, width: wide }), isGround);
   // The two sides of the join are as close as two widths can be.
   const inside = join * (1 - 2 ** -53);
   const [last, first] = isGround ? [join, inside] : [inside, join];
   const across = overWidth(known, { ...view, width: last }, { ...released(view), width: first });
-  return letGo({ ...across, width: wide }, isGround);
+  return letGo(withOwnSample(view, { ...across, width: wide }), isGround);
 }
 
 /**
