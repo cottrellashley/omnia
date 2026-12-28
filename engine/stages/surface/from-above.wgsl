@@ -1,0 +1,139 @@
+// The land as it is seen from above, out of the tiles of a picture. It lies under every layer, and over the body itself,
+// which shows through it as water beyond the shores. `contract/pictures.ts` lays the tiles out.
+
+// The tiles of pictures. The first holds their colours, and how far the shore is. The second holds how the ground leans, and
+// how far a river and a road are.
+@group(0) @binding(14) var pictures: texture_2d_array<f32>;
+@group(0) @binding(15) var grounds: texture_2d_array<f32>;
+
+// How many of them lie side by side in one layer of their textures.
+override PICTURES_ACROSS: u32;
+
+// What a picture says of one spot of the ground.
+struct FromAbove {
+  // How much of it shows: none where no tile is held, and a part of it while the globe goes over to its tiles.
+  share: f32,
+  // How much of the light the land throws back.
+  colour: vec3f,
+  // How far inside the land the spot lies, in radii of the ball. Then how fast that grows to the right and up on the face.
+  shore: vec3f,
+  // How many metres the ground rises for each metre to the right on the face, and for each metre up.
+  rises: vec2f,
+  // How strong the line of a river is there, and that of a road.
+  lines: vec2f,
+}
+
+// The ground of a body with its picture over it, where it has one. `ground`: what the body is like by itself.
+fn with_picture(ground: Skin, ball: u32, up: vec3f, toward: vec3f, square: f32, pixel: f32) -> Skin {
+  // A ball without a picture has no sheet for it, and then none of this is worked out.
+  var skin = ground;
+  for (var which = balls[ball].picture; which > 0; which = 0) {
+    let axes = balls[ball].axes;
+    let own = up * axes;
+    let under = Under(own, on_cube(own), toward * axes, square, pixel);
+    let pen = max(1, min(eye.pixels.x, eye.pixels.y) / 720);
+    let seen = from_above(which - 1, under, balls[ball].tiled, pen);
+    if seen.share <= 0 { break; }
+
+    // Along the way to the shore a pixel is as long as the ground lies aslant there.
+    let off = seen.shore.x / (pixel * aslant(seen.shore.yz, under));
+    let land = saturate(0.5 + off);
+    let rises = balls[ball].steeper * way_up(seen.rises / sqrt(1 + under.cube.place.yx * under.cube.place.yx), own, under.cube);
+    let natural = mixed(ground, Skin(seen.colour, 0, rises, 1, vec3f(0)), land);
+    skin = mixed(ground, natural, seen.share);
+    if eye.drawn <= 0 { break; }
+
+    // In ink and colour. Open water is told by how smooth it is, and any other pixel by its colour.
+    let across = pixel * min(eye.pixels.x, eye.pixels.y);
+    let tone = strokes(own, across, pixel, -off / pen);
+    let water = select(ground.colour, mix(DEEP, LIGHT, tone), ground.gloss > 0.5);
+    let river = seen.lines.x * land;
+    let road = seen.lines.y;
+    let ink = shore_line(off, pen) * (1 - road);
+    var colour = mix(water, mix(seen.colour * wash_lies(own, across, pixel), water, river), land);
+    colour = mix(mix(colour, ROAD, road), vec3f(0), ink);
+    let is_open = land <= 0 && road <= 0 && ink <= 0;
+    let gloss = select(0.0, select(ground.gloss, gloss_of_water(tone), ground.gloss > 0.5), is_open);
+    let drawn = Skin(colour, gloss, rises * land, 1, ground.gives * (1 - land));
+    skin = mixed(skin, drawn, seen.share * eye.drawn);
+    break;
+  }
+  return skin;
+}
+
+// Reads the tile under a spot. While its level comes in, the tile over it counts for the rest.
+fn from_above(which: u32, under: Under, tiled: f32, pen: f32) -> FromAbove {
+  var sum = FromAbove(0, vec3f(0), vec3f(0), vec2f(0), vec2f(0));
+  let level = sheets[which].level;
+  let at = place_of_tile(which, level, under.cube.face, under.cube.share);
+  if at == 0 { return sum; }
+  let shown = tiles[at - 1];
+  if shown.grid < FIRST_SLOT { return sum; }
+  let rest = select(1 - sheets[which].counts, 0.0, shown.over < FIRST_SLOT);
+  add_tile(&sum, shown.grid - FIRST_SLOT, level - shown.coarser, 1 - rest, under, pen);
+  if rest > 0 { add_tile(&sum, shown.over - FIRST_SLOT, level - 1, rest, under, pen); }
+  sum.share = tiled;
+  return sum;
+}
+
+fn add_tile(sum: ptr<function, FromAbove>, slot: u32, level: u32, counts: f32, under: Under, pen: f32) {
+  let across = f32(1u << level);
+  let place = under.cube.share * across;
+  let within = place - clamp(floor(place), vec2f(0), vec2f(across - 1));
+  let layer = slot / (PICTURES_ACROSS * PICTURES_ACROSS);
+  let in_layer = slot % (PICTURES_ACROSS * PICTURES_ACROSS);
+  let corner = vec2f(vec2u(in_layer % PICTURES_ACROSS, in_layer / PICTURES_ACROSS)) * (TILE_PIXELS + 2 * GUTTER);
+  // The rows run from the top down. The second texture has half as many pixels, and each spot has the same place in both.
+  let pixel = corner + GUTTER + vec2f(within.x, 1 - within.y) * TILE_PIXELS;
+  let size = (TILE_PIXELS + 2 * GUTTER) * f32(PICTURES_ACROSS);
+  (*sum).colour += counts * textureSampleLevel(pictures, round_again, pixel / size, layer, 0).rgb;
+
+  let first = floor(pixel - 0.5);
+  let shore = of_four(textureGather(3, pictures, by_itself, (first + 1) / size, layer), pixel - 0.5 - first);
+  let wide = QUARTER / TILE_PIXELS / across;
+  (*sum).shore += counts * shore * vec3f(wide, 1, 1);
+  // Small rises are told more finely than great ones.
+  let roots = (textureSampleLevel(grounds, round_again, pixel / size, layer, 0).xy * 255 - 128) / 127;
+  (*sum).rises += counts * roots * abs(roots);
+  // A river that only one of two levels has comes in as strongly as that level counts.
+  let start = floor(pixel / 2 - 0.5);
+  let share = pixel / 2 - 0.5 - start;
+  let four = 2 * (start + 1) / size;
+  let long = 2 * wide / under.pixel;
+  let river = long * from_line(textureGather(2, grounds, by_itself, four, layer) * LINE_STEPS, share);
+  let road = long * from_line(textureGather(3, grounds, by_itself, four, layer) * LINE_STEPS, share);
+  (*sum).lines += counts * vec2f(river_line(river, pen), road_line(road, pen));
+}
+
+// How many steps of the second texture the largest distance to a line is that it can tell.
+const LINE_STEPS = 255.0 / 32 / 2;
+
+// How far a place is from the middle of a line, out of the distances of the four pixels round it, all in steps from one
+// pixel to the next. Those do not say on which side of the line a pixel lies. So of all the ways in which a line can pass
+// between them, this takes the one in which the distance grows by one for each step across it.
+fn from_line(four: vec4f, share: vec2f) -> f32 {
+  var sides = four;
+  // A line that passes between them is near to one of them.
+  if min(min(four.x, four.y), min(four.z, four.w)) < 0.75 {
+    sides = straighter(sides, four * vec4f(-1, 1, 1, 1));
+    sides = straighter(sides, four * vec4f(1, -1, 1, 1));
+    sides = straighter(sides, four * vec4f(1, 1, -1, 1));
+    sides = straighter(sides, four * vec4f(1, 1, 1, -1));
+    sides = straighter(sides, four * vec4f(1, 1, -1, -1));
+    sides = straighter(sides, four * vec4f(-1, 1, 1, -1));
+  }
+  return abs(mix(mix(sides.w, sides.z, share.x), mix(sides.x, sides.y, share.x), share.y));
+}
+
+fn straighter(one: vec4f, other: vec4f) -> vec4f {
+  return select(one, other, off_by(other) < off_by(one));
+}
+
+// How far four distances are from those to a straight line. Gather gives them from the lower left round to the upper left.
+fn off_by(four: vec4f) -> f32 {
+  let right = 0.5 * (four.y + four.z - four.x - four.w);
+  let down = 0.5 * (four.x + four.y - four.z - four.w);
+  let twist = four.x + four.z - four.y - four.w;
+  let steep = right * right + down * down - 1;
+  return twist * twist + steep * steep;
+}

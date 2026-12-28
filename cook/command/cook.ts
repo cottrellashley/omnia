@@ -81,6 +81,7 @@ function timed(stage: string, seconds: number): string {
 const SORTS: Readonly<Record<CookRecord['makings'][number]['sort'], string>> = {
   tile: 'Tiles of maps',
   heights: 'Tiles of heights',
+  picture: 'Tiles of pictures',
   outsides: 'What a thing holds of those in it',
   looks: 'Coarse looks of maps, on earlier dates',
   outlines: 'Outlines of maps, whole',

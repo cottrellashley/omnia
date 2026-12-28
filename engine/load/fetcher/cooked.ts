@@ -31,9 +31,10 @@ export const cookedForm: Form<CookedPage> = {
   },
 };
 
-/** What of a page goes to the chip: its grids, or the table of what stands on the ground, with the shapes in it. */
+/** What of a page goes to the chip: its grids, its picture, or the table of what stands on the ground, with the shapes in it. */
 export function forTheChip(content: Content): readonly Uint8Array<ArrayBuffer>[] {
   if ('grid' in content) return [content.grid];
+  if ('picture' in content) return [content.picture.colour, content.picture.ground];
   if ('stays' in content) return [content.stays.table, content.stays.shapes];
   return 'grids' in content ? content.grids : [];
 }

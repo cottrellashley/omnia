@@ -3,6 +3,7 @@ import { type OfAnyKind, ofAnyKind, substance } from './any-part.ts';
 import { type Cloud, cloud } from './clouds.ts';
 import { type Ground, ground } from './ground.ts';
 import { type Id, id } from './names.ts';
+import { type MapPicture, mapPicture, PICTURE } from './pictures.ts';
 import { areOpposite, type Carrier, metres, NO_PLATE, type Pair, pair } from './places.ts';
 import {
   andThen,
@@ -73,12 +74,14 @@ export interface Light {
   readonly kelvin: number;
 }
 
-/** Outlines on a globe, in layers that each change at dates of their own. */
+/** Outlines on a globe, in layers that each change at dates of their own, and a picture under them. It has one of the two. */
 export interface MapOnGlobe extends OfAnyKind<'map on a globe'> {
   /** The size in metres of the smallest thing that the map shows. */
   readonly detail: number;
   readonly plates: readonly Plate[];
-  /** The layers, from the lowest to the highest. Where none lies, the body itself shows. */
+  /** The ground as it is seen from above. It stays as it is for as long as the map is there. */
+  readonly picture?: MapPicture;
+  /** The layers, from the lowest to the highest. Where none lies, the picture shows, or else the body itself. */
   readonly layers: readonly MapLayer[];
 }
 
@@ -273,11 +276,16 @@ function looksOther(one: Phase, other: Phase): boolean {
 }
 
 function mapOnGlobe(terms: Terms): Reader<MapOnGlobe> {
-  return record<MapOnGlobe>({
-    ...ofAnyKind('map on a globe', terms, 'detail', 'plates', 'layers'),
+  const fields = record<MapOnGlobe>({
+    ...ofAnyKind('map on a globe', terms, 'detail', 'plates', 'picture', 'layers'),
     detail: metres,
     plates: optional(eachNamed(plate(terms), 0), []),
-    layers: eachNamed(layer(terms)),
+    picture: optional(mapPicture),
+    layers: optional(eachNamed(layer(terms)), []),
+  });
+  return andThen(fields, (map, given) => {
+    if (map.picture || map.layers.length > 0) return map;
+    return say(under(given, 'layers'), 'This map shows nothing. Give it "layers", or a "picture".');
   });
 }
 
@@ -294,7 +302,10 @@ function plate(terms: Terms): Reader<Plate> {
 
 function layer(terms: Terms): Reader<MapLayer> {
   const fields = record<MapLayer>({
-    name,
+    name: andThen(name, (name, given) => {
+      if (name !== PICTURE) return name;
+      return refuse(given, 'The picture of a map goes by that word. Give another name.');
+    }),
     look: name,
     shown: optional(oneOf('always', 'when asked'), 'always'),
     material: optional(substance('Where a layer is made of nothing, as a border is, leave "material" out.')),

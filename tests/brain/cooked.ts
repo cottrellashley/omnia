@@ -50,9 +50,11 @@ export async function knownFrom(
       }
       for (const map of outside.maps) {
         maps.add(JSON.stringify([outside.id, map.name]));
+        const finest = Math.max(map.finest, map.picture?.finest ?? 0);
         for (const { over, piece, entries = [] } of await tilePagesOf(directory, {
           ...map,
           of: outside.id,
+          finest,
         })) {
           tiles.set(JSON.stringify([outside.id, map.name, over, piece]), entries);
         }

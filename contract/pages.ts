@@ -37,7 +37,14 @@ const version: Reader<typeof VERSION> = (given) => {
 
 /** What stands at the head of a page of content. */
 export type ContentHeader =
-  TileHeader | HeightsHeader | OutsidesHeader | LooksHeader | OutlinesHeader | StaysHeader | SpecimenHeader;
+  | TileHeader
+  | HeightsHeader
+  | PictureHeader
+  | OutsidesHeader
+  | LooksHeader
+  | OutlinesHeader
+  | StaysHeader
+  | SpecimenHeader;
 
 /**
  * The head of a page that holds one tile of one layer, as it is at one date. The page does not say when that is. The
@@ -65,6 +72,14 @@ export interface HeightsHeader extends Omit<TileHeader, 'holds' | 'layer'> {
   readonly step: number;
   /** The lowest height, in steps over the ball. It is less than 0 where the ground lies under it. */
   readonly lowest: number;
+}
+
+/**
+ * The head of a page that holds one tile of the picture under the layers of a map. `pictures.ts` says how such a page is
+ * read. The directory names it as it names the tiles of those layers, under the layer `picture`.
+ */
+export interface PictureHeader extends Omit<TileHeader, 'holds' | 'layer' | 'plate'> {
+  readonly holds: 'picture';
 }
 
 /** The head of a page that holds the outsides of everything that lies directly in a thing. */
@@ -141,7 +156,7 @@ export interface SpecimenHeader {
   readonly cells: number;
 }
 
-const contentSort = oneOf('tile', 'heights', 'outsides', 'looks', 'outlines', 'stays', 'specimen');
+const contentSort = oneOf('tile', 'heights', 'picture', 'outsides', 'looks', 'outlines', 'stays', 'specimen');
 
 const tileHeader = record<TileHeader>({
   contract: version,
@@ -162,6 +177,14 @@ const heightsHeader = record<HeightsHeader>({
   tile,
   step: number('metres, more than 0', (length) => length > 0),
   lowest: number('a whole number of steps', Number.isSafeInteger),
+});
+
+const pictureHeader = record<PictureHeader>({
+  contract: version,
+  holds: oneOf('picture'),
+  of: id,
+  part: name,
+  tile,
 });
 
 const outsidesHeader = record<OutsidesHeader>({
@@ -217,6 +240,7 @@ const specimenHeader = record<SpecimenHeader>({
 const contentHeaders = {
   tile: tileHeader,
   heights: heightsHeader,
+  picture: pictureHeader,
   outsides: outsidesHeader,
   looks: looksHeader,
   outlines: outlinesHeader,
