@@ -180,7 +180,7 @@ function takenUp(world: World, view: View): View {
 }
 
 /** The view once its pin has let go of the place that it took up. It follows the chosen thing again. */
-function released({ pin: { rides: _, ...pin }, ...view }: View): View {
+export function released({ pin: { rides: _, ...pin }, ...view }: View): View {
   return { ...view, pin: { ...pin, follows: 'body' } };
 }
 
@@ -203,7 +203,7 @@ function withGroundPair(world: World, view: View): View {
 }
 
 /** A view with the pair of the frame in front set from an eye. */
-function seenFrom(world: World, view: View, eye: Axes): View {
+export function seenFrom(world: World, view: View, eye: Axes): View {
   const { chosen, angles, date } = view;
   const body = bodyInFront(world, view);
   if (body !== undefined) return naming(world, view, body, sideFrom(groundAxes(world, body, date), eye));
@@ -227,7 +227,7 @@ function letGo(world: World, view: View): View {
 }
 
 /** A view that shows a picture as it stands. What the rest of the view does not give is left over. */
-function showing(world: World, { away: _, ...view }: View, { middle, eye }: Picture): View {
+export function showing(world: World, { away: _, ...view }: View, { middle, eye }: Picture): View {
   const { width } = view;
   // The picture that the view gives while all of the way over the ground is still to go.
   const start = aimOf(world, { ...view, away: { since: width, by: [0, 0, 0], turned: 0 } });
