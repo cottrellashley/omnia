@@ -396,8 +396,8 @@ The engine starts with ten kinds. A kind is how the engine draws, and it is what
 | Ground | Heights and cover | Tiles, relief and shadows, and typical ground where nothing finer is known |
 | Prop | A model of one kind of thing, and what may vary in it | Prepares it for the fixed angle, places it, grows it in, lights it and inks it |
 | Body | A ball, or another solid shape, and its phases: rock, gas, a star, a black hole. How long it takes to come to each, and whether its surface is then stable | Turns it, lights it, gives it air, and draws its mark when it is far away |
-| Swarm | Many points with tracks: stars, galaxies, rubble, people | Draws a million as one, and thins them by rank |
-| Cloud | Gas, dust, plasma or air, as bricks with dates | Walks rays through it with a cap on the steps, and joins it with what is solid |
+| Swarm | How many there are, what the greatest and the least are like, the shape that they fill, and how they go round: stars, galaxies, rubble, people. They are laid out by rule, from a seed and the date ([D-0120](decisions/0120-swarms-and-clouds-by-rule.md)) | Makes those that are near or bright enough to show, however far in a person goes, and draws them all as one |
+| Cloud | Gas, dust, plasma or air: the light that it gives, the light that it takes, and the shape that it fills. By rule at first, and later as bricks with dates | Walks rays through it with a cap on the steps, and joins it with what is solid |
 | Lines | Orbits, borders, routes, with dates along their length where they grow. A line on the ground names its plate, and a ribbon gives its width in metres | Keeps a line's width on the screen, and a ribbon's width on the ground |
 | Clip | A prepared happening: swarms, clouds and bodies with keys close together in time | Reads the keys round the date, at the level in time that suits the pace, and blends them. It adds no path of its own on the chip |
 | Specimen | A sample of matter, with its outside. A labelled diagram is a specimen that is a drawing | Turns it, and makes the crossing into it |

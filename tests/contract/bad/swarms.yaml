@@ -1,0 +1,261 @@
+# A swarm that says nothing of its members
+part: swarm # says: "look" is missing. Give a name, in letters, digits, spaces, dots and hyphens. # says: "material" is missing. Give a name, in letters, digits, spaces, dots and hyphens. # says: "seed" is missing. Give a whole number from 0 to 4,294,967,295. # says: "count" is missing. Give a whole number, 2 or more. # says: "each" is missing. Give a record with "radius" and "light". # says: "spread" is missing. Give a record with "ball", "disc" or "web".
+of: block:good/all
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# One member alone, a seed that is no whole number, and members made of nothing
+part: swarm
+of: block:good/all
+look: star
+material: nothing # says: "material" is "nothing". That word says that nothing is there. Say what each of them is made of.
+seed: 0.5 # says: "seed" is 0.5. Give a whole number from 0 to 4,294,967,295.
+count: 1 # says: "count" is 1. Give a whole number, 2 or more.
+each: { radius: { least: 1, most: 2 } }
+spread: { ball: { radius: 1e10 } }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Members that nobody could see
+part: swarm
+of: block:good/all
+look: star
+material: gas
+seed: 1
+count: 100
+each: {} # says: Nothing here says how one of them can be seen. Give its "radius", its "light" or both.
+spread: { ball: { radius: 1e10 } }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Members of which the least is the greatest
+part: swarm
+of: block:good/all
+look: star
+material: gas
+seed: 1
+count: 100
+each:
+  light:
+    watts: { least: 1e30, most: 1e20 } # says: The least of these is more than the most. Give the two the other way round.
+    kelvin: { least: 0, most: 9000 } # says: "least" is 0. Give a number of kelvin, more than 0.
+spread: { ball: { radius: 1e10 } }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A swarm in no shape that anybody knows
+part: swarm
+of: block:good/all
+look: star
+material: gas
+seed: 1
+count: 100
+each: { radius: { least: 1, most: 2 } }
+spread: { cube: { radius: 1e10 } } # says: "spread" is {"cube":{"radius":10000000000}}. Give a record with "ball", "disc" or "web".
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A ball whose half lies farther out than in an even one
+part: swarm
+of: block:good/all
+look: star
+material: gas
+seed: 1
+count: 100
+each: { radius: { least: 1, most: 2 } }
+spread: { ball: { radius: 1000, half: 900 } } # says: Half of all cannot lie within 900 metres here. Give less than 541, or leave "half" out for an even spread.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A ring that is all hole, and thicker than it is wide
+part: swarm
+of: block:good/all
+look: rubble
+material: rock
+seed: 1
+count: 100
+each: { radius: { least: 1, most: 2 } }
+spread:
+  disc:
+    radius: 1000
+    hole: 1000 # says: The hole is as wide as the disc, or wider. Give less than the "radius".
+    thick: 5
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A disc that is a pillar
+part: swarm
+of: block:good/all
+look: rubble
+material: rock
+seed: 1
+count: 100
+each: { radius: { least: 1, most: 2 } }
+spread:
+  disc:
+    radius: 1000
+    thick: 1001 # says: This is thicker than it is wide. Give a "ball", or less than the "radius".
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A ring whose half lies in its hole
+part: swarm
+of: block:good/all
+look: rubble
+material: rock
+seed: 1
+count: 100
+each: { radius: { least: 1, most: 2 } }
+spread:
+  disc:
+    radius: 1000
+    hole: 500
+    half: 400 # says: Half of all cannot lie within 400 metres here. Give more than 602 and less than 685, or leave "half" out for an even spread.
+    thick: 5
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Arms by the half, that lead straight outward, take nothing away and never come round
+part: swarm
+of: block:good/all
+look: star
+material: gas
+seed: 1
+count: 100
+each: { radius: { least: 1, most: 2 } }
+spread:
+  disc:
+    radius: 1000
+    thick: 5
+    arms:
+      number: 2.5 # says: "number" is 2.5. Give a whole number of arms, from 1 to 12.
+      pitch: 90 # says: "pitch" is 90. Give degrees, more than 0 and less than 90.
+      strength: 0 # says: "strength" is 0. Arms that take no light away do not show. Leave "arms" out.
+      turn: { period: 0 years, zero: 1900 } # says: "period" is "0 years". Give a length of time longer than nothing.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A web with room for one empty place
+part: swarm
+of: block:good/all
+look: galaxy
+material: gas
+seed: 1
+count: 100
+each: { radius: { least: 1, most: 2 } }
+spread: { web: { radius: 1000, voids: 1000 } } # says: One empty place would fill all of this. Give less than the "radius".
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Rounds as one piece that hold only so far out
+part: swarm
+of: block:good/all
+look: star
+material: gas
+seed: 1
+count: 100
+each: { radius: { least: 1, most: 2 } }
+spread: { ball: { radius: 1000 } }
+rounds:
+  way: as one piece
+  period: 5 years
+  radius: 300 # says: As one piece, all of them go round in the same time. Leave "radius" out.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Rounds as planets do, with a period that holds nobody knows where
+part: swarm
+of: block:good/all
+look: star
+material: gas
+seed: 1
+count: 100
+each: { radius: { least: 1, most: 2 } }
+spread: { ball: { radius: 1000 } }
+rounds: { way: as planets do, period: 5 years } # says: The time of one round goes with the distance here. Give the "radius" at which this "period" holds.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A share that never changes
+part: swarm
+of: block:good/all
+look: star
+material: gas
+seed: 1
+count: 100
+each: { radius: { least: 1, most: 2 } }
+spread: { ball: { radius: 1000 } }
+there: [{ share: 0.5 }] # says: One share alone never changes. Give two or more, each with its date, or leave this out.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# More than all of them
+part: swarm
+of: block:good/all
+look: star
+material: gas
+seed: 1
+count: 100
+each: { radius: { least: 1, most: 2 } }
+spread: { ball: { radius: 1000 } }
+there:
+  - { share: 0 }
+  - { date: 1000, share: 1.5 } # says: "share" is 1.5. Give a share, from 0 to 1.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A share that says what the ones round it say already
+part: swarm
+of: block:good/all
+look: star
+material: gas
+seed: 1
+count: 100
+each: { radius: { least: 1, most: 2 } }
+spread: { ball: { radius: 1000 } }
+there:
+  - { share: 0 }
+  - { date: 1000, share: 1 }
+  - { date: 1100, share: 1 } # says: The share is the same before this and after it. Take this out.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A share that was reached before the swarm was there
+part: swarm
+of: block:good/ball
+life: { start: 1000 }
+look: rubble
+material: rock
+seed: 1
+count: 100
+each: { radius: { least: 1, most: 2 } }
+spread: { ball: { radius: 1000 } }
+there:
+  - { date: 900, share: 0 } # says: This counts for nothing: this part starts on 1000-07-02 12:00:00, and by then the next one has taken over. Correct the dates, or take this out.
+  - { date: 950, share: 1 }
+  - { date: 1200, share: 0.5 }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A swarm on the ground, before its time
+part: swarm
+of: block:good/town # says: "block:good/town" lies on the ground, and a swarm can lie only in space so far. Name a thing in space.
+look: star
+material: gas
+seed: 1
+count: 100
+each: { radius: { least: 1, most: 2 } }
+spread: { ball: { radius: 1000 } }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A swarm round a happening
+part: swarm
+of: block:good/storm # says: "block:good/storm" is a happening, and has no middle that a swarm could lie round. Name a thing in space.
+look: star
+material: gas
+seed: 1
+count: 100
+each: { radius: { least: 1, most: 2 } }
+spread: { ball: { radius: 1000 } }
+evidence: [{ source: block:good/source, sure: made up }]

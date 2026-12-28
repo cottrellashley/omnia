@@ -22,7 +22,7 @@ Last updated: 28 December 2026.
 | The chip layer | Built, in `engine/gpu` and `engine/run`: the device and what happens when it is lost, pools, passes with their timers, and a worker or the page to draw from. It has run on a software chip only |
 | The loader | Built, in `engine/load`: the order, the gauge, the fetchers in their workers, and the faults that can be switched on. It fetches the pages of the cook into a room of a fixed size, from which the brain is answered. It has run over an imitated line, with every fault, and in the pinned Chrome. Asking for what comes next takes longer than the limit on a machine in the cloud, and that is being mended |
 | The door and the plain page | Built, in `engine/act`, `engine/run` and `apps/omnia`: the six actions, the notices, the loop with its clock, and a page that zooms, turns, chooses a thing by its id and moves the date. The real loader and brain stand behind them. The page is at https://omnia-zeta-six.vercel.app/omnia/, and says in words what the engine shows |
-| The tiny worlds | The first records of both are written, in `tests/worlds`, and pass the check. The second has no body with rings yet, because rings are a swarm, and that kind cannot be used yet. The plan wants the second written by somebody who does not build the engine. These records of it are by the agent that built change 0003, so that is still owed |
+| The tiny worlds | The first records of both are written, in `tests/worlds`, and pass the check. The second has no body with rings yet: rings are a swarm, and nothing cooks or draws a swarm yet. The plan wants the second written by somebody who does not build the engine. These records of it are by the agent that built change 0003, so that is still owed |
 
 ## What there is to see
 
