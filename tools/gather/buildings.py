@@ -167,7 +167,7 @@ def tops_of(solids, area, habits, luck):
 
 
 def walls_of(solids, area, top, start, habits, luck):
-    """The sort of its walls, by the names of kit/looks/walls.ts. It follows from how high it is and from what it is for."""
+    """The sort of its walls, by the names that the kit gives to walls. It follows from how high it is and from what it is for."""
     kind, group, made_of = solids["class"], solids["subtype"], solids["facade_material"]
     highest = np.zeros(solids["whose"].max(initial=-1) + 1)
     np.maximum.at(highest, solids["whose"], top)
@@ -248,7 +248,7 @@ def ridges_of(solids, shape, ahead):
 
 
 def roof_looks(solids, shape, sort):
-    """What covers each roof, by the names of kit/looks/roofs.ts. Few towers have shingles, and few houses have metal."""
+    """What covers each roof, by the names that the kit gives to roofs. Few towers have shingles, and few houses have metal."""
     is_low = np.isin(sort, ("house", "punched", "works"))
     return np.select(
         [shape != "flat", solids["roof_material"] == "grass"],
