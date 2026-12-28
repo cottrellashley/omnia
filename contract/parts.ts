@@ -1,3 +1,5 @@
+import { kelvin, watts } from './amounts.ts';
+import { type Cloud, cloud } from './clouds.ts';
 import { type Evidence, evidenceFor } from './evidence.ts';
 import { type Id, id } from './names.ts';
 import { areOpposite, type Carrier, metres, NO_PLATE, type Pair, pair } from './places.ts';
@@ -22,16 +24,17 @@ import {
 } from './reading.ts';
 import type { Terms } from './release.ts';
 import { type Outline, outline, row, wayRound } from './shapes.ts';
-import { NOTHING } from './things.ts';
+import { type Swarm, swarm } from './swarms.ts';
+import { substance } from './things.ts';
 import { addSpan, compareDates, type Span } from './time/dates.ts';
 import type { DateWithDoubt } from './time/given.ts';
 import { date, duration, inOrder, type Life, life } from './time/life.ts';
 
 /** One piece of how a thing or a happening is drawn. */
-export type Part = MapOnGlobe | Body | Lines;
+export type Part = MapOnGlobe | Body | Swarm | Cloud | Lines;
 
 /** What a part says, whatever its kind. */
-interface OfAnyKind<Kind extends string> {
+export interface OfAnyKind<Kind extends string> {
   readonly kind: Kind;
   /** The thing or the happening that it shows. */
   readonly of: Id;
@@ -160,8 +163,10 @@ const KINDS: Readonly<Record<string, ((terms: Terms) => Reader<Part>) | undefine
   ground: undefined,
   prop: undefined,
   body,
-  swarm: undefined,
-  cloud: undefined,
+  swarm: (terms) =>
+    swarm(ofAnyKind('swarm', terms, 'material', 'count', 'each', 'spread', 'rounds', 'there'), terms),
+  cloud: (terms) =>
+    cloud(ofAnyKind('cloud', terms, 'material', 'spread', 'rags', 'light', 'dims', 'there'), terms),
   lines,
   clip: undefined,
   specimen: undefined,
@@ -198,8 +203,6 @@ function ofAnyKind<Kind extends string>(
 }
 
 function body(terms: Terms): Reader<Body> {
-  const moreThanNothing = (unit: string) =>
-    number(`a number of ${unit}, more than 0`, (amount) => amount > 0);
   return record<Body>({
     ...ofAnyKind('body', terms, 'phases'),
     name: (given) => {
@@ -217,22 +220,12 @@ function body(terms: Terms): Reader<Body> {
           radius: metres,
           look: name,
           material: substance('Say what the ball is made of.'),
-          light: optional(
-            record<Light>({ watts: moreThanNothing('watts'), kelvin: moreThanNothing('kelvin') }),
-          ),
+          light: optional(record<Light>({ watts, kelvin })),
           surface: optional(oneOf('stable', 'not stable'), 'stable'),
         }),
       ),
       oneAfterAnother,
     ),
-  });
-}
-
-/** What something that shows is made of. */
-function substance(advice: string): Reader<string> {
-  return andThen(name, (name, given) => {
-    if (name !== NOTHING) return name;
-    return refuse(given, `That word says that nothing is there. ${advice}`);
   });
 }
 

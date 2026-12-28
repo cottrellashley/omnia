@@ -47,7 +47,7 @@ function* everyOne(
   }
 }
 
-/** Every phase of a ball, every key of a map and every line is seen at some date of what it belongs to. */
+/** Every phase of a ball, every key of a map, every share and every line is seen at some date of what it belongs to. */
 export function* partsCount({ things, happenings, parts }: Records, terms: Terms): Faults {
   const lives = new Map([...things, ...happenings].map(({ value: { id, life } }) => [id, life]));
   for (const held of parts) {
@@ -63,6 +63,10 @@ export function* partsCount({ things, happenings, parts }: Records, terms: Terms
         yield* everyOne(held, ['layers', at, 'keys'], layer.keys, keysCount(layer), lived, terms);
       }
     }
+    if (part.kind === 'swarm' || part.kind === 'cloud') {
+      const { there = [] } = part;
+      yield* everyOne(held, ['there'], there, onTheWay(there), lived, terms);
+    }
     if (part.kind === 'lines') {
       for (const [at, line] of part.lines.entries()) {
         const [first] = ('points' in line && line.dates) || [];
@@ -74,9 +78,13 @@ export function* partsCount({ things, happenings, parts }: Records, terms: Terms
   }
 }
 
-/** The outlines of a layer that grows are on their way to a key from the date of the one before it. */
 function keysCount({ change, keys }: MapLayer): (at: number) => DateWithDoubt | undefined {
-  return (at) => keys[change === 'grows' ? Math.max(at - 1, 0) : at]?.date;
+  return change === 'grows' ? onTheWay(keys) : (at) => keys[at]?.date;
+}
+
+/** What goes from each key to the next is on its way to a key from the date of the one before it. */
+function onTheWay(keys: readonly Entry[]): (at: number) => DateWithDoubt | undefined {
+  return (at) => keys[Math.max(at - 1, 0)]?.date;
 }
 
 /** Every turn of a plate is part of how it moves while the ground is there. Before its first turn a plate rests. */

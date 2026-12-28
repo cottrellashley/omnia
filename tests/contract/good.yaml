@@ -176,3 +176,34 @@ part: body
 of: block:good/loose
 phases: [{ radius: 10, look: rock, material: rock, surface: not stable }]
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+part: swarm
+of: block:good/all
+look: star
+material: plasma
+seed: 1
+count: 1000
+each: { light: { watts: { least: 1e20, most: 1e26 }, kelvin: { least: 3000, most: 9000 } } }
+spread: { ball: { radius: 1e13, half: 3e12 } }
+rounds: { way: at one speed, radius: 3e12, period: 900 years }
+there: [{ share: 0 }, { date: -500000, share: 1 }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+part: cloud
+of: block:good/all
+look: gas
+material: hydrogen
+seed: 1
+spread:
+  disc:
+    radius: 1e13
+    hole: 1e11
+    half: 3e12
+    thick: 2e11
+    arms: { number: 2, pitch: 15, strength: 0.8, turn: { period: 2000 years, zero: 1900 } }
+rags: 0.5
+light: { watts: 1e27, kelvin: 6000 }
+dims: 0.4
+evidence: [{ source: block:good/source, sure: made up }]

@@ -1,0 +1,32 @@
+# A cloud that nobody could see
+part: cloud # says: Nothing here says how this cloud can be seen. Give the "light" that it gives out, what it "dims", or both.
+of: block:good/all
+look: gas
+material: hydrogen
+seed: 1
+spread: { ball: { radius: 1e10 } }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A cloud that dims all, is torn more than wholly, and shines with a cold light
+part: cloud
+of: block:good/all
+look: gas
+material: hydrogen
+seed: 1
+spread: { ball: { radius: 1e10 } }
+rags: 2 # says: "rags" is 2. Give a share, from 0 to 1.
+light: { watts: 1e30, kelvin: 0 } # says: "kelvin" is 0. Give a number of kelvin, more than 0.
+dims: 1 # says: "dims" is 1. Give a share between 0 and 1. Leave "dims" out for a cloud that takes no light.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A cloud in a house
+part: cloud
+of: block:good/house # says: "block:good/house" lies on the ground, and a cloud can lie only in space so far. Name a thing in space.
+look: smoke
+material: carbon
+seed: 1
+spread: { ball: { radius: 2 } }
+dims: 0.5
+evidence: [{ source: block:good/source, sure: made up }]

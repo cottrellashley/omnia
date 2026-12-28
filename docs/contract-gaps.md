@@ -6,7 +6,7 @@ The contract is at version 0 until milestone 1 ends, and is then frozen. This pa
 - **Whoever closes a gap** writes a decision note, puts the case into a tiny world or among the bad examples, and takes the line out of this page.
 - **Until changes 6 to 9 are in `main`,** the contract changes only for a gap that stops one of them. Any other change to it makes them do work again.
 
-Seven of the ten kinds cannot be used yet: ground, a prop, a swarm, a cloud, a clip, a specimen and a set of data. Each gets its form in the part that builds it, and is no gap.
+Five of the ten kinds cannot be used yet: ground, a prop, a clip, a specimen and a set of data. A swarm and a cloud can lie only in space so far. Each gets its form in the part that builds it, and is no gap.
 
 ## To be closed in part 1a
 
