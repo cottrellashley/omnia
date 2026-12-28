@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import type { CoverEntry, Entries, TileEntry } from '../../contract/directory.ts';
 import type { Outside } from '../../contract/outside.ts';
 import { nameAt, tileOver, tilesUnder } from '../../contract/pages.ts';
+import type { MapLayer } from '../../contract/parts.ts';
 import type { Pair } from '../../contract/places.ts';
 import { NOTHING } from '../../contract/things.ts';
 import { pixelAt, type Tile } from '../../contract/tiles.ts';
@@ -9,9 +10,11 @@ import type { Stretch } from '../../contract/time/dates.ts';
 import { blockOf } from '../../cook/block.ts';
 import { wholeOf } from '../../cook/cover/promises.ts';
 import { type Hole, holesInCover } from '../../cook/cover/proof.ts';
+import { faultsInTiles } from '../../cook/cover/tiles.ts';
 import { directoryOn, type InRelease } from '../../cook/directory/reader.ts';
 import { tilePagesOf } from '../../cook/directory/tiles.ts';
-import type { DirectoryPage } from '../../cook/page.ts';
+import { type MapToCut, mapsToCut } from '../../cook/map/sheets.ts';
+import { type DirectoryPage, directoryPage } from '../../cook/page.ts';
 import { faultsIn } from '../../cook/prove.ts';
 import { dateIn, inOne } from '../oracles/time.ts';
 import { randomWholes } from '../random.ts';
@@ -219,6 +222,61 @@ test.each(WORLDS)('a cook of world %s that forgot any one key of a layer is foun
     for (const { said } of others)
       expect(said).toMatch(/^Its page does not hold ".*" as the recipe of that has it\.$/);
   }
+});
+
+describe.each(WORLDS)('in the tiles of world %s', (name) => {
+  let world: Cooked;
+  let maps: readonly MapToCut[];
+  beforeAll(async () => {
+    world = await cooked(coarser(tinyWorld(name), 4));
+    maps = mapsToCut(world.block);
+  });
+
+  /** Says something else of every cut that has one after it, in all layers that change in some way, and what is found. */
+  async function withCuts(changes: readonly MapLayer['change'][], other: (cut: Cut) => Cut) {
+    const shelf = copyOf(world.shelf);
+    let altered = 0;
+    for (const { map, finest } of maps) {
+      const { of, name: part, layers } = map;
+      const changing = new Set(
+        layers.flatMap(({ name, change }) => (changes.includes(change) ? [name] : [])),
+      );
+      for (const { over: tile, entries = [] } of await tilePagesOf(world.directory, {
+        of,
+        name: part,
+        finest,
+      })) {
+        const others = entries.map((entry): TileEntry => {
+          if (!changing.has(entry.layer)) return entry;
+          const cuts = entry.cuts.map((cut, at) => (at < entry.cuts.length - 1 ? other(cut) : cut));
+          altered += cuts.filter((cut, at) => cut !== entry.cuts[at]).length;
+          return { ...entry, cuts };
+        });
+        const address = { release: world.directory.release, holds: 'tiles', of, part, tile } as const;
+        shelf.put(await directoryPage({ address, entries: others }));
+      }
+    }
+    const directory = directoryOn(shelf, world.directory.release);
+    const faults = await Promise.all(maps.map((map) => faultsInTiles(directory, map)));
+    return { altered, said: faults.flat().map(({ said }) => said) };
+  }
+
+  test('a layer that grows, and jumps from key to key instead, is found at every cut and level in time', async () => {
+    const { altered, said } = await withCuts(['grows'], (cut) => {
+      const { blends, ...rest } = cut;
+      return blends ? rest : cut;
+    });
+    expect(altered).toBeGreaterThan(100);
+    expect(said).toHaveLength(altered);
+    expect(new Set(said)).toContain('It jumps to what comes next, and its layer grows on the way there.');
+  });
+
+  test('a layer that moves or jumps, and goes over from key to key instead, is found at every cut', async () => {
+    const { altered, said } = await withCuts(['moves', 'jumps'], (cut) => ({ ...cut, blends: true }));
+    expect(altered).toBeGreaterThan(10);
+    expect(said).toHaveLength(altered);
+    expect(new Set(said)).toContain('It goes over into what comes next, and its layer does not grow then.');
+  });
 });
 
 describe('in the tiles of the small world', () => {
