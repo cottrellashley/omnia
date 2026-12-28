@@ -1,0 +1,5 @@
+# Depth in space
+
+28 December 2026. The first half of [change 0014](../changes/0014-depth-and-flights.md).
+
+Space is seen as an eye sees it. A far moon is smaller than a near one, goes in front of its planet and behind it, and the sun stands behind them all. Near a ground the picture goes flat, so all that is prepared for the fixed tilt stays as it is. A click still moves nothing, and from then on each step of the zoom brings the eye the same share closer to what was clicked. The globe, the lines of orbits, the marks and the glare are drawn with the same depth that the plan has. The brain is held against exact oracles in both tiny worlds, in deep pictures and in flat ones. The index of cover knows of the depth too, so a few of its widths have moved. A deep picture shows more of a globe, so a layer may have 200 tiles there in place of 140. That limit is a proposal, and no laptop has timed it. The glide, the flights and the ruler come next. Decision note [D-0090](../decisions/0090-space-is-seen-in-perspective.md).

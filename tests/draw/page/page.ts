@@ -18,7 +18,6 @@ export interface DrawingPage {
 
 /** How a drawing is built, where that is not as the engine builds it. */
 export interface How {
-  readonly perspective?: number;
   readonly style?: Partial<Style>;
   readonly looks?: readonly string[];
 }

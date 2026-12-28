@@ -2,7 +2,15 @@ import { colourFromAfar } from '../../../kit/looks/afar.ts';
 import { lineOf } from '../../../kit/looks/lines.ts';
 import { colourOfWarmth } from '../../../kit/looks/warmth.ts';
 import { boxRound, type Sight } from '../../plan/eye.ts';
-import { type Lamp, type OrbitSeen, type Plan, SIGN, type ThingSeen } from '../../plan/plan.ts';
+import {
+  type Lamp,
+  LINE_ENDS,
+  type OrbitSeen,
+  type Plan,
+  SIGN,
+  type Spot,
+  type ThingSeen,
+} from '../../plan/plan.ts';
 
 /* Turns the orbits, the marks and the lamps of a plan into the numbers that the shaders of this stage draw from. */
 
@@ -58,16 +66,19 @@ export class SystemNumbers {
   take(plan: Plan, sight: Sight): void {
     for (const list of [this.orbits, this.marks, this.glares]) list.count = 0;
     this.pieces.length = 0;
-    const rings = new Map(plan.things.map((thing) => [thing.thing, ringOf(thing)]));
+    const rings = new Map(plan.things.map((thing) => [thing.thing, ringOf(thing, sight)]));
     for (const orbit of plan.orbits.slice(0, ORBITS)) this.#orbit(orbit, rings.get(orbit.of) ?? 0, sight);
-    for (const thing of plan.things) this.#mark(thing);
+    for (const thing of plan.things) this.#mark(thing, sight);
     for (const lamp of plan.lamps) this.#glare(lamp, sight);
   }
 
   #orbit({ at, out, along, look, afar, strength }: OrbitSeen, ring: number, sight: Sight): void {
     const { light, tinted, wide, faded, hides } = lineOf(look);
     const radius = Math.max(Math.hypot(...out), Math.hypot(...along));
-    const pieces = piecesOf((radius * sight.pixels[1]) / (2 * sight.reach[1]));
+    // The side of a circle that comes nearest to the eye is drawn the largest.
+    const nearest = at[2] - out[2] + Math.hypot(out[2], along[2]);
+    const away = Math.max(LINE_ENDS, 1 - sight.perspective * nearest);
+    const pieces = piecesOf((radius * sight.pixels[1]) / (2 * sight.reach[1] * away));
     const bright = Math.max(...light);
     const colour = colourFromAfar(afar).map((part, at) => {
       return strength * ((1 - tinted) * (light[at] ?? 0) + tinted * bright * part);
@@ -81,17 +92,20 @@ export class SystemNumbers {
     this.orbits.add(...place, ...way, ...back, ...colour, strength * hides, pieces, 0, 0, 0);
   }
 
-  #mark(thing: ThingSeen): void {
+  #mark(thing: ThingSeen, sight: Sight): void {
     const { at, strength, sign, ball, afar, radius } = thing;
     if (strength * sign === 0) return;
     // A ball takes the place of its point while it grows out of it.
-    const dot = strength * sign * (ball ? 1 - smooth(POINT, 3 * POINT, radius) : 1);
-    this.marks.add(...at, ringOf(thing), ...colourFromAfar(ball ?? afar), dot);
+    const dot = strength * sign * (ball ? 1 - smooth(POINT, 3 * POINT, asDrawn(radius, at, sight)) : 1);
+    this.marks.add(...at, ringOf(thing, sight), ...colourFromAfar(ball ?? afar), dot);
   }
 
   #glare({ at, radius, kelvin, shows }: Lamp, sight: Sight): void {
-    const reach = 5 * radius + 0.16;
-    if (shows <= 0 || !boxRound(at, reach, sight)) return;
+    const away = awayAt(at, sight);
+    if (shows <= 0 || away <= 0) return;
+    // How far it reaches is told as the picture draws it, however deep in it the lamp lies.
+    const reach = (5 * radius) / away + 0.16;
+    if (!boxRound(at, reach * away, sight)) return;
     const [light, tint] = [kelvin, COOLER * kelvin].map((warm) => {
       return colourOfWarmth(warm).map((part) => shows * part);
     }) as [number[], number[]];
@@ -100,8 +114,19 @@ export class SystemNumbers {
 }
 
 /** How strong the ring round a thing is drawn. A ball grows into its own ring, and that is gone before the two meet. */
-function ringOf({ strength, sign, ball, radius }: ThingSeen): number {
-  return strength * sign * (ball ? 1 - smooth(0.5 * SIGN, SIGN, radius) : 1);
+function ringOf({ at, strength, sign, ball, radius }: ThingSeen, sight: Sight): number {
+  return strength * sign * (ball ? 1 - smooth(0.5 * SIGN, SIGN, asDrawn(radius, at, sight)) : 1);
+}
+
+/** How many times as far from the eye a place lies as the middle of the picture. Behind the eye it is less than 0. */
+function awayAt([, , toward]: Spot, { perspective }: Sight): number {
+  return 1 - perspective * toward;
+}
+
+/** The radius of a ball as the picture draws it: the nearer, the larger. One that reaches the eye fills all of it. */
+function asDrawn(radius: number, at: Spot, sight: Sight): number {
+  const away = awayAt(at, sight);
+  return away > 0 ? radius / away : Number.POSITIVE_INFINITY;
 }
 
 /** With how many straight pieces a circle is drawn that is so many pixels in radius, so that nobody sees its corners. */

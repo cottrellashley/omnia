@@ -72,6 +72,7 @@ export function* notInRelease(
   const widths = [
     { path: ['width'], length: width },
     { path: ['away', 'since'], length: away?.since },
+    { path: ['away', 'before'], length: away?.before },
     { path: ['kept', 'since'], length: kept?.since },
   ];
   for (const { path, length } of widths) {

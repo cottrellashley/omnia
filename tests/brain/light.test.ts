@@ -19,7 +19,7 @@ import { middleOf } from '../oracles/pin.ts';
 import { toNumber } from '../oracles/precise.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { blockOf, knownIn, withoutOthers } from './known.ts';
-import { type Chances, chances, lotsOf, WINDOW } from './views.ts';
+import { type Chances, chances, flattened, lotsOf, WINDOW } from './views.ts';
 
 /** A ball for a test. All its lengths are in metres. */
 interface TestBall {
@@ -42,7 +42,8 @@ function hereOf({ thing, at, radius, watts }: TestBall): Here {
   const light = watts === undefined ? {} : { light: { watts, kelvin: 5800 } };
   const phase: Phase = { radius, look: 'plain', material: 'rock', surface: 'stable', ...light };
   const ball = { phase, share: 1, radius, ...light };
-  return { outside, fixed: { axes: UPRIGHT, distance: 0 }, at, ball, share: 1, out: 1, shown: 1 };
+  const seen = { width: 1, widthRound: 1, share: 1, out: 1, shown: 1 };
+  return { outside, fixed: { axes: UPRIGHT, distance: 0 }, at, ball, ...seen };
 }
 
 /** A place anywhere in a ball. */
@@ -242,7 +243,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
           marks: [],
         };
         // Another thing is chosen by a click, so the picture stays as it is.
-        const view = choose(known, start, chosen);
+        const view = choose(known, lots.isSo() ? flattened(start) : start, chosen);
         if (!view) throw new Error(`"${chosen}" cannot be chosen.`);
         const plan = planOf(known, view, WINDOW);
         const words = `${of} before ${lamp} on ${on}, in ${JSON.stringify(view)}`;

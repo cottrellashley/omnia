@@ -184,6 +184,16 @@ describe('the number of a trial comes from another limit', () => {
     expect(trials.ground.pages).toBe(trials.heights.tiles);
   });
 
+  test('a flat globe has no more tiles in a layer than are timed with heights', () => {
+    const { flat, deep, widthPixels, heightPixels } = pictures.tilesOfLayer;
+    expect(flat).toBe(trials.heights.tiles);
+    expect(deep).toBeGreaterThan(flat);
+    expect({ widthPixels, heightPixels }).toEqual({
+      widthPixels: time.chip.widthPixels,
+      heightPixels: time.chip.heightPixels,
+    });
+  });
+
   test('a first picture has what its limit leaves after the line', () => {
     const { lineMbitPerSecond, roundTripMs, withinMB, withinSeconds, forPercent } = line.firstPicture;
     // All that may come, and five round trips: three to reach the host, one for the page and one for its code.

@@ -9,11 +9,12 @@ import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import { choose } from '../../engine/brain/moves.ts';
 import { planOf } from '../../engine/brain/plan.ts';
-import type { Plan } from '../../engine/plan/plan.ts';
+import type { Plan, Spot } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { type About, aboutAt } from '../oracles/about.ts';
 import { whatExists } from '../oracles/exists.ts';
 import { groundUnder, isStable, placeOnGround } from '../oracles/ground.ts';
+import { pictureOf } from '../oracles/picture.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { blockOf, dateTo, knownIn, wayTo, widthTo } from './known.ts';
 import { instantsOf, lotsOf, roundTick, turningPointsOf, WINDOW } from './views.ts';
@@ -43,8 +44,11 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
 
   function expectNotLost(view: View, plan: Plan, { state, about }: About): void {
     const words = JSON.stringify(view);
-    // No date or width was changed for the person, and no other thing was chosen.
-    expect([plan.date, plan.width, plan.chosen.thing], words).toEqual([view.date, view.width, view.chosen]);
+    // No date or width was changed for the person, and no other thing was chosen. The picture is told as wide as it was at
+    // the last click, for as long as anything is left over of that.
+    expect([plan.date, plan.chosen.thing], words).toEqual([view.date, view.chosen]);
+    if (view.away) expect(plan.width / pictureOf(world, view).width, words).toBeCloseTo(1, 11);
+    else expect(plan.width, words).toBe(view.width);
     // It says whether the chosen thing is there, and what is shown in its place.
     expect([plan.chosen.state, plan.chosen.about], words).toEqual([state, about]);
     // Nothing is shown that is not there.
@@ -76,14 +80,20 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     // While the ground under such a thing comes or goes, the eye is still on its way to it, by the date (D-0048).
     if (ground?.from && isInFront(view, ground.from) !== isInFront(view, ground.phase)) return;
     const [right = 1, up = 1, toward = 0] = plan.chosen.at ?? [];
-    expect(Math.hypot(right, up), words).toBeLessThan(0.5);
+    const { perspective = 0 } = plan.eye ?? {};
+    /** How far from the chosen thing something is drawn, or how far from the middle of the picture. */
+    const apart = (at: Spot, from: Spot = [0, 0, 0]) => {
+      const [one, other] = [at, from].map((spot) => 1 - perspective * spot[2]) as [number, number];
+      return one > 0 ? Math.hypot(at[0] / one - from[0] / other, at[1] / one - from[1] / other) : 1;
+    };
+    expect(apart([right, up, toward]), words).toBeLessThan(0.5);
     if (!thereAt(view.date).has(about)) return;
     // Far out, the place under the eye may lie on the far side of the globe.
     if (ground && !isInFront(view, ground.phase)) return;
     const way = wayTo(world, about);
     const near = plan.things.filter(({ thing, at, strength, sign, ball }) => {
-      const apart = Math.hypot(at[0] - right, at[1] - up);
-      return way.includes(thing) && strength * Math.max(sign, ball ? 1 : 0) > 0.4 && apart < 1 / (JOIN / 2);
+      const isBeside = apart(at, [right, up, toward]) < 1 / (JOIN / 2);
+      return way.includes(thing) && strength * Math.max(sign, ball ? 1 : 0) > 0.4 && isBeside;
     });
     const isAllRound = plan.things.some(({ thing, drawn }) => thing === about && drawn === 'contents');
     expect(near.length > 0 || isAllRound, `${toward} ${words}`).toBe(true);

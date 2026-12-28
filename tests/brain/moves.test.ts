@@ -7,18 +7,22 @@ import { turnBy } from '../../engine/brain/hand.ts';
 import { choose } from '../../engine/brain/moves.ts';
 import { type Stand, standOf } from '../../engine/brain/stand.ts';
 import { goTo, runTo } from '../../engine/brain/time.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from '../oracles/about.ts';
 import { groundUnder, placeOnGround } from '../oracles/ground.ts';
 import { draggedBy, type Hand } from '../oracles/hand.ts';
 import { clicked, dated, ran, zoomed } from '../oracles/moves.ts';
-import { pictureOf, seenAt } from '../oracles/picture.ts';
+import { drawnAt, facesEye, type Picture, pictureOf } from '../oracles/picture.ts';
 import { frameOf, groundOf, joinOf, middleOf } from '../oracles/pin.ts';
 import { shorterWay } from '../oracles/sides.ts';
-import { dot, subtract } from '../oracles/vectors.ts';
+import type { Vector } from '../oracles/vectors.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { GRAIN, JUMP, LEAST, PIXELS, pixelsApart } from './apart.ts';
 import { answered, blockOf, dateTo, knownIn, made, widthTo } from './known.ts';
-import { instantsOf, type Lots, lotsOf, roundTick, WINDOW } from './views.ts';
+import { instantsOf, type Lots, lotsOf, roundTick, WINDOW, wayToGo } from './views.ts';
+
+/** Over a ball, a picture begins to flatten once it is so many radii wide. */
+const FLATTENS = limits.pictures.flattens.fromRadii;
 
 describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   const world = tinyWorld(name);
@@ -83,7 +87,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
         const move = randomMove(lots, before);
         if (!move) continue;
         // Something further away than a thousand million widths is not reached from the picture as it stands.
-        if (Math.hypot(...(move.exact.away?.by ?? [])) > 1e9) break;
+        if (wayToGo(move.exact, pictureOf(world, before)) > 0.99e9) break;
         expectSameView(move, before);
         // Whatever a person does, the view can be held by a link. It opens on a still.
         expect(readLink(linkOf(move.mine))).toEqual({ value: { ...move.mine, pace: STILL } });
@@ -97,30 +101,40 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   /** Two views that say the same, up to what is rounded off, and that show the same picture. */
   function expectSameView({ kind, mine, exact }: Move, from: View): void {
     const words = `${kind} from ${JSON.stringify(from)}\nto ${JSON.stringify(mine)}\nand not to ${JSON.stringify(exact)}`;
-    const { angles: _a, away: _b, ...rest } = exact;
+    const { angles: _a, away: _b, kept, width, ...rest } = exact;
     expect(mine, words).toMatchObject(rest);
     expect(pixelsApart(world, mine, exact), words).toBeLessThan(JUMP);
+    const [picture, aim] = [mine, exact].map((view) => pictureOf(world, view)) as [Picture, Picture];
+    // What lies far away is known to as many digits, and to no more.
+    const far = 1 + wayToGo(exact, aim) + wayToGo(from, aim);
+    /** Two widths that are the same, up to what is rounded off. In perspective a click measures the width. */
+    const expectAsWide = (one: number | undefined, other: number | undefined) => {
+      if (one === undefined || other === undefined) expect(one, words).toBe(other);
+      else expect(Math.abs(one / other - 1), words).toBeLessThan(1e-11 + far * 1e-15);
+    };
+    expectAsWide(mine.width, width);
+    expect(mine.kept?.thing, words).toBe(kept?.thing);
+    expectAsWide(mine.kept?.since, kept?.since);
     if (exact.pin.rides) {
       // The plate has to carry the place on to where the oracle has it on another date as well.
       const [later, exactLater] = [mine, exact].map((view) => ({ ...view, date: world.release.present }));
       expect(pixelsApart(world, later as View, exactLater as View), words).toBeLessThan(JUMP);
     }
     expect(Object.keys(mine.angles).sort(), words).toEqual(Object.keys(exact.angles).sort());
-    expect([mine.pin, mine.kept], words).toEqual([exact.pin, exact.kept]);
+    expect(mine.pin, words).toEqual(exact.pin);
+    // The two are as wide and as deep, and go on to be so as what is left over wears off.
+    expectAsWide(picture.width, aim.width);
+    expect(picture.perspective, words).toBeCloseTo(aim.perspective, 9);
     // Right over a pole, a longitude and a turn can say the same. So one of the two may have nothing left over there.
     const isOverPole = Object.values(exact.angles).some(([, latitude]) => 90 - Math.abs(latitude) < 1e-9);
     const [left, exactLeft] = [mine, exact].map(({ away }) => away ?? { since: 0, by: [0, 0, 0], turned: 0 });
     if (isOverPole || !left || !exactLeft) return;
-    // What lies far away is known to as many digits, and to no more.
-    const far = 1 + Math.hypot(...exactLeft.by) + Math.hypot(...(from.away?.by ?? []));
-    expect(
-      Math.hypot(...left.by.map((share, at) => share - (exactLeft.by[at] ?? 9))) / far,
-      words,
-    ).toBeLessThan(1e-7);
+    const off = left.by.map((share, at) => share * left.since - (exactLeft.by[at] ?? 9) * exactLeft.since);
+    expect(Math.hypot(...off) / aim.width / far, words).toBeLessThan(1e-7);
     // That turns the edge of the picture by a thousandth of a pixel. Close to a pole the digits say no more.
     expect(Math.abs(shorterWay(left.turned - exactLeft.turned)), words).toBeLessThan(1e-4);
     const isLeft = Math.hypot(...exactLeft.by) > 1e-9 || Math.abs(exactLeft.turned) > 1e-4;
-    if (isLeft && mine.away && exact.away) expect(mine.away.since, words).toBe(exact.away.since);
+    if (isLeft && mine.away && exact.away) expectAsWide(mine.away.since, exact.away.since);
   }
 
   test('a tiny step of the zoom changes the picture by as little, over every join and turning point as well', () => {
@@ -136,7 +150,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       const next = widthTo(known, view, Math.min(largest, Math.max(smallest, view.width * by)));
       if (frameOf(world, next) !== frameOf(world, view)) joins += 1;
       // A picture that has a long way to go moves by a share of that.
-      const most = JUMP * Math.max(1, widthsToGo(view));
+      const most = JUMP * Math.max(1, widthsToGo(view) + wayToGo(view, pictureOf(world, view)));
       expect(pixelsApart(world, view, next), JSON.stringify(view)).toBeLessThan(most);
     }
     expect(joins).toBeGreaterThan(50);
@@ -236,9 +250,12 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
         if (aboutAt(world, id, first).about !== about) continue;
         const width = Math.max(lots.width(id), 1);
         const view: View = { ...lots.view(), pin: { follows: 'body' }, chosen: id, date: last, width };
-        // Where a ball is there at once, the eye is over a chosen thing on it at once as well.
+        // Where a ball is there at once, the eye is over a chosen thing on it at once as well. A picture close to the ball
+        // is flat at once too, and shows nothing else by then.
         const [before, after] = [last, first].map((date) => groundUnder(world, about, date));
-        if (placeOnGround(world, about) && !before !== !after && !after?.from) continue;
+        const flattens = FLATTENS * ((before ?? after)?.radius ?? 0);
+        const isOver = placeOnGround(world, about) !== undefined || width < flattens;
+        if (isOver && !before !== !after && !after?.from) continue;
         const next = dateTo(known, world, view, first);
         expect(pixelsApart(world, view, next), JSON.stringify(view)).toBeLessThan(JUMP);
         count += 1;
@@ -334,7 +351,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     const lots = lotsOf(world, 13n);
     const onGround = world.things.filter(({ id }) => placeOnGround(world, id));
     let letGo = 0;
-    for (let walk = 0; walk < 60; walk += 1) {
+    for (let walk = 0; walk < 100; walk += 1) {
       const { id, life } = lots.oneOf(onGround);
       const { body, radius } = groundUnder(world, id, life.start.date) ?? { body: '', radius: 1 };
       const { away: _, ...rest } = lots.view();
@@ -362,11 +379,10 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   /** Whether the middle of a thing on a ground lies in the picture, on the side of the ground that is seen. */
   function isInPicture(view: View, id: string, body: string): boolean {
     const picture = pictureOf(world, view);
-    const place = middleOf(world, id, view.date);
-    const [right, up] = seenAt(picture, view.width, place);
-    const toEye = dot(subtract(place, middleOf(world, body, view.date)), picture.eye[2]);
+    const [place, middle] = [id, body].map((of) => middleOf(world, of, view.date)) as [Vector, Vector];
+    const [right, up] = drawnAt(picture, place) ?? [Number.POSITIVE_INFINITY, 0];
     const [aside, above] = [WINDOW.across / PIXELS / 2, WINDOW.down / PIXELS / 2];
-    return toEye >= 0n && Math.abs(right) <= aside && Math.abs(up) <= above;
+    return facesEye(picture, place, middle) && Math.abs(right) <= aside && Math.abs(up) <= above;
   }
 
   test('a zoom, a date and a drag never change what is chosen, nor what another of them has set', () => {
@@ -381,11 +397,17 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       expect(view).toMatchObject({ chosen, layers, marks, pace, width, date });
       const id = lots.thing();
       view = choose(known, view, id) ?? view;
-      expect(view).toMatchObject({ chosen: id, layers, marks, pace, width, date });
+      // A click measures the width at the thing that it chooses.
+      expect(view).toMatchObject({ chosen: id, layers, marks, pace, date });
+      const { width: wide } = view;
       view = turnBy(known, view, WINDOW, randomHand(lots, 1));
-      // Only something on the ground is let go, once a drag has taken it out of the picture.
-      const held = view.chosen === id ? id : placeOnGround(world, id) && groundUnder(world, id, date)?.body;
-      expect(view).toMatchObject({ chosen: held, layers, marks, pace, width, date });
+      if (view.chosen === id) {
+        expect(view).toMatchObject({ layers, marks, pace, width: wide, date });
+        continue;
+      }
+      // Only something on the ground is let go, once a drag has taken it out of the picture. That is as good as a click.
+      const body = placeOnGround(world, id) && groundUnder(world, id, date)?.body;
+      expect(view).toMatchObject({ chosen: body, layers, marks, pace, date });
     }
   });
 });

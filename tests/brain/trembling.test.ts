@@ -6,9 +6,8 @@ import { type Stand, standOf } from '../../engine/brain/stand.ts';
 import { asLongitude, rightOfTop } from '../../engine/brain/vectors.ts';
 import { aboutAt } from '../oracles/about.ts';
 import { groundUnder } from '../oracles/ground.ts';
-import { pictureOf, seenAt } from '../oracles/picture.ts';
+import { drawnAt, facesEye, pictureOf } from '../oracles/picture.ts';
 import { frameOf, middleOf } from '../oracles/pin.ts';
-import { dot, subtract } from '../oracles/vectors.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { PIXELS } from './apart.ts';
 import { blockOf, knownIn, widthTo } from './known.ts';
@@ -55,12 +54,12 @@ describe.for(WORLDS)('tiny world %s', { timeout: 120_000 }, (name) => {
 
   /** Where the thing is seen that a view is about: how many pixels from the middle, and whether it faces the eye. */
   function seenIn(view: View): { readonly far: number; readonly isFacing: boolean } {
-    const { chosen, date, width } = view;
+    const { chosen, date } = view;
     const { about } = aboutAt(world, chosen, date);
     const [picture, place] = [pictureOf(world, view), middleOf(world, about, date)];
-    const [right, up] = seenAt(picture, width, place);
+    const [right, up] = drawnAt(picture, place) ?? [Number.POSITIVE_INFINITY, 0];
     const body = frameOf(world, view) === 'ground' ? groundUnder(world, about, date)?.body : undefined;
-    const isFacing = !body || dot(subtract(place, middleOf(world, body, date)), picture.eye[2]) > 0n;
+    const isFacing = !body || facesEye(picture, place, middleOf(world, body, date));
     return { far: Math.hypot(right, up) * PIXELS, isFacing };
   }
 
