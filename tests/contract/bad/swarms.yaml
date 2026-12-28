@@ -110,7 +110,7 @@ spread:
   disc:
     radius: 1000
     hole: 500
-    half: 400 # says: Half of all cannot lie within 400 metres here. Give more than 632 and less than 791, or leave "half" out for an even spread.
+    half: 400 # says: Half of all cannot lie within 400 metres here. Give more than 602 and less than 685, or leave "half" out for an even spread.
     thick: 5
 evidence: [{ source: block:good/source, sure: made up }]
 

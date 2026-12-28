@@ -58,12 +58,50 @@ test.for([
   // The marks that these are written with are letters to whoever reads them, and stay.
   ['सूखा', 'सूखा'],
   ['ที่', 'ที่'],
+  // Letters with a stroke, and two letters written as one. None of them comes apart into a letter and an accent.
+  ['Łódź', 'lodz'],
+  ['Tromsø', 'tromso'],
+  ['Đà Nẵng', 'da nang'],
+  ['Ħamrun', 'hamrun'],
+  ['Diyarbakır', 'diyarbakir'],
+  ['İzmir', 'izmir'],
+  ['Straße', 'strasse'],
+  ['STRASSE', 'straße'],
+  ['Æthelred', 'aethelred'],
+  ['Œuvre', 'oeuvre'],
+  ['Þingvellir', 'thingvellir'],
+  ['Ísafjörður', 'isafjordur'],
+  ['Ŋamɛ', 'name'],
+  ['Ɗan Ƙasa', 'dan kasa'],
+  // The last letter of a word has a form of its own.
+  ['Ὀδυσσεύς', 'οδυσσευσ'],
+  ['Ὀδυσσεύς', 'ΟΔΥΣΣΕΥΣ'],
+  // Points that say how a word sounds are left out in most writing.
+  ['שָׁלוֹם', 'שלום'],
+  ['أُحُد', 'احد'],
+  // A phone writes a curly apostrophe and a long dash where a computer writes the plain ones.
+  ["Xi'an", 'xi’an'],
+  ['Nukuʻalofa', "nuku'alofa"],
+  ['Bosnia–Herzegovina', 'bosnia-herzegovina'],
 ] as const)('"%s" is found by whoever types "%s"', ([name, typed]) => {
   expect(asTyped(name)).toBe(asTyped(typed));
   expect(asTyped(asTyped(name))).toBe(asTyped(name));
 });
 
 test('two names that differ in a letter are typed otherwise', () => {
-  const names = ['Énée', 'Enna', 'सूखा', 'सख', '兄', '弟', '하나', '한', 'половина', 'половине'];
+  const names = [
+    'Énée',
+    'Enna',
+    'सूखा',
+    'सख',
+    '兄',
+    '弟',
+    '하나',
+    '한',
+    'половина',
+    'половине',
+    'سلام',
+    'سلم',
+  ];
   expect(new Set(names.map(asTyped)).size).toBe(names.length);
 });

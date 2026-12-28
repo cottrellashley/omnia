@@ -161,7 +161,9 @@ function untrueIn(
 /** The faults in the tiles of a map, as the dates and the widths at which somebody would see them. */
 async function holesInMap(block: Block, directory: Directory, cut: MapToCut): Promise<Hole[]> {
   const { map } = cut;
-  const pictures = promisedFor(block, map.of).filter(({ tiles }) => tiles?.map === map.name);
+  const pictures = promisedFor(block, map.of).filter(({ tiles }) => {
+    return tiles?.of === map.of && tiles.map === map.name;
+  });
   const faults = await faultsInTiles(directory, cut);
   const alike = Map.groupBy(faults, ({ sheet, tile, dates, said }) => {
     return JSON.stringify([sheet.layer.name, sheet.carrier, tile.level, dates, said]);

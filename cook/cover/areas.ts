@@ -55,7 +55,7 @@ interface Band {
 
 /** Cuts the dates wherever something starts or ends, so that between two cuts the same widths are covered. */
 function bandsOf(whole: Area, by: readonly Area[]): Band[] {
-  const inside = by.flatMap((area) => sharedBy(whole, area) ?? []);
+  const inside = widestOf(by.flatMap((area) => sharedBy(whole, area) ?? []));
   const dates = inside
     .flatMap(({ dates }) => [dates.from, dates.to])
     .concat(whole.dates.from, whole.dates.to)
@@ -77,6 +77,18 @@ function bandsOf(whole: Area, by: readonly Area[]): Band[] {
     }
   }
   return bands;
+}
+
+/** The areas that cover as much as all of them do. One that lies whole in another adds nothing, and there may be many. */
+function widestOf(areas: readonly Area[]): Area[] {
+  const widest: Area[] = [];
+  for (const area of areas.toSorted((a, b) => a.widths.from - b.widths.from)) {
+    const isInAnother = widest.some(({ dates, widths }) => {
+      return topOf(area.widths) <= topOf(widths) && isWithin(area.dates, dates);
+    });
+    if (!isInAnother) widest.push(area);
+  }
+  return widest;
 }
 
 function isWithin(inner: Stretch, outer: Stretch): boolean {

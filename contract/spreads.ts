@@ -36,7 +36,10 @@ export interface Disc {
   readonly radius: number;
   /** The radius of the hole in the middle, for a ring. */
   readonly hole?: number;
-  /** Half of all lies nearer to the middle than this. Without this, the disc is covered evenly. */
+  /**
+   * Half of all lies nearer to the middle than this, and the disc thins out to nothing at its edge. Without this, it is
+   * covered evenly and its edge is sharp.
+   */
   readonly half?: number;
   /** Half of all lies no farther than this above or below the plane through the middle. */
   readonly thick: number;
@@ -97,10 +100,15 @@ function disc(dating: Dating): Reader<Disc> {
   });
 }
 
-/** Between which two distances half of a disc can lie. At the second of them it is covered evenly. */
+/**
+ * Between which two distances half of a disc can lie. The nearer it comes to the first, the more of the disc crowds round
+ * its middle or its hole. The nearer it comes to the second, the more evenly the disc thins out toward its edge.
+ */
 function halvesOf(radius: number, hole: number): readonly [least: number, most: number] {
-  const [inner, outer] = [hole * hole, radius * radius];
-  return [Math.sqrt((2 * inner * outer) / (inner + outer)), Math.sqrt((inner + outer) / 2)];
+  const inner = (hole / radius) ** 2;
+  const crowded = 1 + (inner + 1 / inner) / 2;
+  const least = hole === 0 ? 0 : (crowded - Math.sqrt(crowded * crowded - 4)) / 2;
+  return [radius * Math.sqrt(least), radius * Math.sqrt(1 - (1 - inner) * Math.sqrt(1 / 2))];
 }
 
 function withHalf<Shape extends { readonly half?: number }>(

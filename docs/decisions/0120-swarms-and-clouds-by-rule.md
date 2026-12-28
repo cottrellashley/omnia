@@ -14,7 +14,7 @@
 | Shape | What it is for | Where the members lie |
 |---|---|---|
 | `ball` | A cluster, the bulge of a galaxy, a halo of comets | Evenly in the ball. With a `half`, the share within the distance r is the square of r / (r + a), and a follows from the half |
-| `disc` | A galaxy, a belt, a ring | Evenly over its face. With a `half`, the share within r goes as r² / (r² + a²). Across the plane, the share goes as z / √(z² + h²), up to ten times h |
+| `disc` | A galaxy, a belt, a ring | Evenly over its face, up to a sharp edge. With a `half`, it is fullest in the middle and thins out to nothing at its edge. For a radius of 1, with s for r², the share within r is then s ((1 + c)² / (s + c) - c), and c follows from the half. Across the plane, the share goes as z / √(z² + h²), up to ten times h |
 | `web` | The galaxies of our part of the universe | In sheets and threads round empty places. The middles of the empty places are strewn by the seed, `voids` apart, and each member lies where two, three or four of them are equally far |
 
 **A swarm says what each of its members is like by the two ends.** The n-th greatest of all has most × (least / most) ^ (ln n / ln count), in its radius and in its light. So there is one greatest, and each halving holds so many times more than the one before. The colours are shared out evenly by 1 / kelvin, whatever the size.
@@ -47,7 +47,7 @@ Left open on purpose:
 
 - Every member goes round in a circle, level with the disc. None bobs through the plane, and no orbit is an ellipse.
 - No member can be chosen, and none has a name. A star that matters is a thing with a recipe, and stands among the others.
-- A disc thins out toward its edge a little more slowly than a true galaxy. At three times its half it holds a hundredth of what its middle does, where e to the minus r would leave a hundred and fiftieth.
+- A disc is fuller round its half than a true galaxy. With a half at 0.3 of the radius, it holds a third there of what its middle does, where e to the minus r would leave a fifth. At three times the half the two are alike again.
 - A cloud has one light and one colour. The golden middle of a galaxy and its blue arms are two clouds.
 
 ## What it changes
