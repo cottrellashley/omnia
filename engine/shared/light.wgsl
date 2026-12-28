@@ -241,17 +241,17 @@ fn thrown_back(surface: Surface, way: vec3f, toward: vec3f, pixel: f32) -> vec3f
   // A smooth surface is taken as many small mirrors that lean each their own way, as waves do. This says how much. On a
   // small ball the ground itself turns within a pixel, and its mirrors with it.
   let sees = max(dot(faces, toward), 0.001);
-  let leans = max((1 - surface.gloss) * (1 - surface.gloss) * 0.45, 0.0004) + pixel * pixel / (6 * max(sees, 0.1));
+  let leans = max((1 - surface.gloss) * (1 - surface.gloss) * 0.4, 0.0004) + pixel * pixel / (6 * max(sees, 0.1));
   let half = normalize(way + toward);
   let square = max(dot(faces, half), 0.001);
-  // Most of them lean a little, and some a good deal. So a shine has a bright heart, and a wide and faint ring round it.
+  // Most of them lean a little, and some a good deal. So a shine has a bright heart, and goes over softly into the sea.
   let steep = 1 / (square * square) - 1;
-  let turned = (0.86 * exp(-steep / leans) + 0.14 / 5 * exp(-steep / (5 * leans))) / (leans * pow(square, 4));
+  let turned = (0.7 * exp(-steep / leans) + 0.3 / 5 * exp(-steep / (5 * leans))) / (leans * pow(square, 4));
   // Two hundredths come back from water that is seen from straight above, and nearly all from water seen along its face.
   let mirror = 0.02 + 0.98 * pow(1 - max(dot(half, toward), 0), 5);
-  let shine = 0.75 * mirror * turned * not_hidden(falls, leans) * not_hidden(sees, leans) / (4 * sees);
+  let shine = 0.5 * mirror * turned * not_hidden(falls, leans) * not_hidden(sees, leans) / (4 * sees);
   // A mirror for the lamp would burn a white hole into the picture. So it comes near to a limit, as on a film.
-  return even + shine / (1 + 0.5 * shine);
+  return even + shine / (1 + 1.1 * shine);
 }
 
 // How much of the small mirrors the others do not hide, on the way to a lamp or to the eye.

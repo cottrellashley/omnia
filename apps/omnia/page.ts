@@ -5,6 +5,7 @@ import type { Notice, Shown } from '../../engine/act/notices.ts';
 import { addressOf, askedFor, keepAddress } from './address.ts';
 import { followHands } from './hand.ts';
 import { byId, makePanel } from './panel.ts';
+import { listSources } from './sources.ts';
 import { onceStill } from './still.ts';
 import { worldFor } from './world.ts';
 
@@ -50,6 +51,7 @@ if (world !== wanted) panel.warn(`There is no world "${wanted}" here, so this is
 if (asked?.faults) panel.wrongLink(asked.faults);
 engine.listen(hear);
 followHands(place, { act, stopOrGoOn });
+listSources(byId<HTMLDetailsElement>('sources'), release);
 
 function hear(notice: Notice): void {
   if ('opened' in notice) panel.opened(notice.opened);
