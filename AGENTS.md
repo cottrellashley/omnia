@@ -97,5 +97,6 @@ Do not quietly build something else.
 | What is next | `docs/status.md` and `docs/changes/` |
 | Why a thing is the way it is | `docs/decisions/` |
 | What the owner still has to decide | `docs/open-questions.md` |
+| What the contract still lacks | `docs/contract-gaps.md` |
 | The words | `docs/glossary.md` |
 | What three independent reviewers found | `docs/review/` |

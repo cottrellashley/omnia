@@ -14,15 +14,16 @@ There must always be something true to draw, whatever the line does. The loader 
 In `engine/load`.
 
 - Fetch a page by its name, unpack it in a worker of its own, and read it with `contract/page-file.ts`. That checks a page of content against its hash, and a page of the directory against its address and the hash it gives. Both are taken of the bytes as they are unpacked. Hand the grids to the chip in whole groups.
-- The root of a release and the page of the chosen thing, asked for together. The root is always held. From there a directory page, then content: never more than two requests one after another.
-- Where a page of the directory for tiles is not there, each tile that it would speak of looks like the tile over it. So an answer that there is no such page is no fault there. The pages at hand say where there are more. A view that opens far down has none at hand, and asks for those of its own level and of every level above it, all at once.
+- The root of a release and the page of the chosen thing, asked for together. The root is always held. From there a directory page, then content: never more than two requests one after another. So a link with nothing held but the root takes three in a row ([limits.md](../limits.md), "The line").
+- **"No such page" is an answer,** and no fault of the line. Where the host says that nothing lies at an address, the loader hands that on and does not ask again. So a link to a thing that is not in the release opens the first view (D-0043). And where there is no page of the directory for some tiles, each of them looks like the tile over it (D-0032). Silence, a broken answer and a host in trouble count as a dead line, and there the loader asks again.
+- The pages of the directory at hand say where there are more. A view that opens far down has none at hand, and asks for those of its own level and of every level above it, all at once.
 - **The order**, by D-0066. `nextTiles` in `engine/brain/order.ts` gives the tiles to ask for, first things first. The loader takes from it while the gauge lets it. The note says when the order is made anew, and which pages of the directory come with a tile.
 - **How much is under way**, by D-0067. `Gauge` in `engine/load/gauge.ts` is written. The loader asks for a page only while `mayAsk` holds, keeps what `ask` gives it, and hands that to `came` when the page is here. It takes in every page that has come before it asks for more. `wait` tells how long a page will take, for the pictures that the order looks at. The gauge wants to hear how many bytes a page has as it is asked for. The directory says so of tiles alone, so for its own pages, and for what lies in a thing, the loader has to guess ([D-0032](../decisions/0032-the-directory-cover-and-the-record.md)).
 - **What did not come over the line** goes to `leave` in place of `came`. The browser keeps an entry of each request, and it is there as soon as the page is. If its `transferSize` is 0 and its `encodedBodySize` is not, the page came out of the browser's own store. If both are 0, the host is another one that does not send `Timing-Allow-Origin`, and nothing can be told. The browser keeps 250 entries, so the loader clears them as it reads them.
 - **The fixed room**: pools of a fixed size on the chip and in the page, filled by the brain's table of slots, and counted from the engine's own pools.
 - **Whole swaps.** A group of pages replaces another all at once, between two pictures. A picture is never drawn from half of each.
 - One interface to where pages come from, so that files and later packs sit behind it unseen.
-- **Faults that can be switched on**: a dead line, a late answer, a wrong or cut-short answer, a packet that is out of date, a page that others need and that never comes, a full list of things to draw, a lost device.
+- **Faults that can be switched on**: a dead line, a late answer, a wrong or cut-short answer, a packet that is out of date, a page that others need and that never comes, a full list of things to draw, a lost device, and a lost device with its worker (D-0051).
 - What a plan says after a jump with nothing held: a plain "not here yet", with the ruler and the date right.
 
 ## Tests
@@ -34,7 +35,9 @@ No plan can be drawn before change 0012. So these tests look at the plans, and a
 - The loader rides over the imitated line of `tests/home-line.ts`, in place of the small loader in `tests/brain/ride.ts`, and is held to the marks of `tests/brain/order.test.ts`.
 - A page that arrives after the view has moved on is dropped, and no plan names it.
 - A wrong hash is refused, and the plan stays as it was.
-- After a lost device, the room holds the same pages again, and the view has the same plan.
+- An address with nothing at it is told as such after one request. A dead line, a late answer and a host in trouble are never taken for it.
+- With nothing held but the root, the first tiles of a link are asked for after two answers in a row, and no later.
+- After a lost device, the room holds the same pages again, and the view has the same plan. So it is when the worker is lost too, and another starts with nothing but the view that stood.
 
 ## Done when
 
@@ -49,4 +52,4 @@ No plan can be drawn before change 0012. So these tests look at the plans, and a
 
 ## Read first
 
-[design.md](../design.md): "The parts of the engine", promises 7, 8 and 9. Decision notes [D-0006](../decisions/0006-the-directory.md), [D-0022](../decisions/0022-notches-and-addresses.md), [D-0023](../decisions/0023-pages-and-grids-of-distances.md), [D-0032](../decisions/0032-the-directory-cover-and-the-record.md), [D-0066](../decisions/0066-the-order-of-loading.md) and [D-0067](../decisions/0067-how-much-is-under-way.md). [limits.md](../limits.md): "Memory" and "The line".
+[design.md](../design.md): "The parts of the engine", promises 7, 8 and 9. Decision notes [D-0006](../decisions/0006-the-directory.md), [D-0022](../decisions/0022-notches-and-addresses.md), [D-0023](../decisions/0023-pages-and-grids-of-distances.md), [D-0032](../decisions/0032-the-directory-cover-and-the-record.md), [D-0043](../decisions/0043-an-opened-link-fits-its-release.md), [D-0051](../decisions/0051-when-the-chip-breaks-down.md), [D-0066](../decisions/0066-the-order-of-loading.md) and [D-0067](../decisions/0067-how-much-is-under-way.md). [limits.md](../limits.md): "Memory" and "The line".

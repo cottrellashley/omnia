@@ -60,14 +60,16 @@ export function makeSending(device: GPUDevice, { buffers, bytes } = RING): Sendi
 
   const carry = () => {
     if (filled.length === 0) return;
+    // They leave the list first. So if the browser refuses a copy, that troubles this picture and no later one.
+    const going = filled;
+    filled = [];
     const encoder = device.createCommandEncoder({ label: 'what was sent' });
-    for (const { buffer, copies } of filled) {
+    for (const { buffer, copies } of going) {
       buffer.unmap();
       for (const { from, to, size } of copies) encoder.copyBufferToTexture({ buffer, ...from }, to, size);
     }
     queue.submit([encoder.finish()]);
-    for (const { buffer } of filled) void openAgain(buffer);
-    filled = [];
+    for (const { buffer } of going) void openAgain(buffer);
   };
 
   return {
@@ -85,6 +87,8 @@ export function makeSending(device: GPUDevice, { buffers, bytes } = RING): Sendi
         return;
       }
       const { room, copies, used } = open;
+      // The chip was given back, and its buffers with it. Whatever comes next is sent to another one.
+      if (room.byteLength === 0) return;
       const given = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
       if (row === bytesPerRow) room.set(given, used);
       else {

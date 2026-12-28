@@ -29,6 +29,8 @@ interface From {
 /** A chip whose pixels are single bytes. */
 function madeUp() {
   const heard: string[] = [];
+  const rooms: ArrayBuffer[] = [];
+  let isGivenBack = false;
   let waiting: { open(): void; fail(): void }[] = [];
   /** Writes a picture into a texture, which holds the pixels of each place that was ever written to. */
   const place = (
@@ -43,7 +45,10 @@ function madeUp() {
     let isOpen = mappedAtCreation;
     const buffer = {
       room: new Uint8Array(size),
-      getMappedRange: () => buffer.room.buffer,
+      getMappedRange() {
+        rooms.push(buffer.room.buffer);
+        return buffer.room.buffer;
+      },
       unmap() {
         if (!isOpen) throw new Error('This buffer is shut already.');
         isOpen = false;
@@ -64,6 +69,7 @@ function madeUp() {
     const work: (() => void)[] = [];
     return {
       copyBufferToTexture({ buffer, offset, bytesPerRow }: From, to: Place, size: Size) {
+        if (to.origin === undefined) throw new Error('This is no place.');
         expect(offset % 512).toBe(0);
         expect(bytesPerRow % 256).toBe(0);
         work.push(() => {
@@ -75,6 +81,7 @@ function madeUp() {
   };
   const queue = {
     submit: ([work]: [(() => void)[]]) => {
+      if (isGivenBack) return;
       heard.push(`${work.length} copied by the chip`);
       for (const each of work) each();
     },
@@ -107,6 +114,11 @@ function madeUp() {
       for (const { fail } of waiting) fail();
       waiting = [];
       await new Promise((settled) => setImmediate(settled));
+    },
+    /** The engine gives the chip back. The browser then takes the room of every open buffer away at once. */
+    giveBack() {
+      isGivenBack = true;
+      for (const room of rooms) structuredClone(room, { transfer: [room] });
     },
   };
 }
@@ -172,6 +184,26 @@ test('a buffer is used again once the chip is done with it, and not before', asy
   expect(heard).toEqual(Array.from({ length: 5 }, () => '4 copied by the chip'));
   send(0, 2, 2);
   expect(heard.at(-1)).toBe('one the slow way');
+});
+
+test('a copy that the browser refuses troubles one picture, and no later one', () => {
+  const { sending, send, holds } = madeUp();
+  const pixels: Pixels = { data: new Uint8Array(4), bytesPerRow: 2, rowsPerLayer: 2 };
+  sending.send(pixels, {} as GPUTexelCopyTextureInfo, [2, 2, 1]);
+  expect(() => sending.carry()).toThrow('This is no place.');
+  const next = send(1, 2, 2);
+  sending.carry();
+  expect(holds(1)).toEqual(next);
+});
+
+test('what is sent to a chip that was given back goes nowhere, and nothing breaks', () => {
+  const { sending, send, giveBack } = madeUp();
+  send(0, 2, 2);
+  giveBack();
+  // The first goes to a buffer that has something in it already, and the second is too long for that one.
+  send(1, 260, 3);
+  send(2, 256, 4);
+  sending.carry();
 });
 
 test('buffers go with a chip that is gone, and nothing breaks', async () => {
