@@ -223,7 +223,7 @@ fn lay_under(seen: Seen) -> Cover {
   let up = met.ground.up;
   let pixel = pixel_at(met.near, eye) / balls[seen.ball].radius;
   let skin = ground_at(seen.ball, met.ground, toward, max(dot(up, toward), 0), pixel);
-  return laid(skin.colour, skin.gloss, along_ground(skin.leans, up).xy, 1);
+  return covering(skin.colour, skin.gloss, along_ground(skin.leans, up).xy, 1);
 }
 
 // Whether it is known what lies at a spot of a ball.

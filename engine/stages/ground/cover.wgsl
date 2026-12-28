@@ -186,7 +186,7 @@ fn paint(piece: Piece) -> Cover {
 }
 
 fn painted(ground: Ground, much: f32) -> Cover {
-  return laid(ground.colour, ground.gloss, vec2f(0), much * ground.much);
+  return covering(ground.colour, ground.gloss, vec2f(0), much * ground.much);
 }
 
 // While the ground rises out of the picture from above, its cover counts only as far as it has. A constant of the blend

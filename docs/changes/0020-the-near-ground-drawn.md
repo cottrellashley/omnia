@@ -15,6 +15,7 @@ In `kit`, `engine/brain`, `engine/plan`, `engine/load`, `engine/run`, `engine/st
 
 - **Buildings.** A worker makes the faces of all buildings of a page, and keeps what the one angle never sees for the shadows alone. The chip draws each face as four corners. Who is there at a date, and where, it finds out from the table of the page.
 - **Walls and roofs.** Every sort of wall and of roof that the kit names has a look of its own: windows with their depth, courses, blades, panes, tiles and felt. Where a window is smaller than a pixel, its mean is drawn, so that nothing flickers.
+- **Walls close by.** From where a pixel is smaller than 7 cm, frames, sills, hoods and single bricks stand out of a wall, with their shadows. Each pixel works that out, so nothing is loaded ([D-0172](../decisions/0172-a-wall-close-by.md)).
 - **Cover as lines.** Parks, streets and water come as lines on the pages of what stands on the ground. The chip draws them flat, layer over layer, into a picture of the ground as the eye sees it. The land then takes its colour from there. So a kerb is sharp at every width.
 - **Heights.** The brain names the tiles with heights of a picture, and the land is drawn as a net over them. Two tiles that meet have no gap between them.
 - **Shadows of the lamp.** Everything close to the ground is drawn once more as the brightest lamp sees it. The pass of light asks that picture how much of the lamp a place sees.

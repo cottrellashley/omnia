@@ -1,7 +1,9 @@
+import bricksCode from './bricks.wgsl?raw';
 import { ROOFINGS } from './roofs.ts';
 import roofsCode from './roofs.wgsl?raw';
 import { WALLS } from './walls.ts';
 import wallsCode from './walls.wgsl?raw';
+import closeCode from './walls-close.wgsl?raw';
 import streetCode from './walls-street.wgsl?raw';
 import windowsCode from './walls-windows.wgsl?raw';
 
@@ -34,6 +36,8 @@ ${cases.slice(1).join('\n')}
     { file: 'kit/looks/walls.wgsl', code: wallsCode },
     { file: 'kit/looks/walls-windows.wgsl', code: windowsCode },
     { file: 'kit/looks/walls-street.wgsl', code: streetCode },
+    { file: 'kit/looks/walls-close.wgsl', code: closeCode },
+    { file: 'kit/looks/bricks.wgsl', code: bricksCode },
     { file: 'kit/looks/roofs.wgsl', code: roofsCode },
     { file: 'kit/looks/buildings.ts', code: [...numbers, ...sorts].join('\n') },
   ];

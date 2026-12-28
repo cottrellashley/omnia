@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { Id } from '../../contract/names.ts';
-import { boxRound, numbersOf, type Sight, sightOf } from '../../engine/plan/eye.ts';
+import { boxRound, nearestOver, numbersOf, type Sight, sightOf } from '../../engine/plan/eye.ts';
 import type { Plan, Spot } from '../../engine/plan/plan.ts';
 import { randomWholes } from '../random.ts';
 
@@ -68,16 +68,55 @@ describe.each(LENSES)('with a perspective of %d', (perspective) => {
   });
 });
 
+describe('in a picture of a single brick', () => {
+  /** An eye that leans back by 45 degrees over the ground of the Earth, and sees so few metres of it. */
+  const over = (metres: number) => {
+    const radius = 6_371_000 / metres;
+    const things = [
+      { thing: 'block:planted/ball', radius, at: [0, -radius / Math.SQRT2, -radius / Math.SQRT2] },
+    ];
+    return { centre: { thing: 'block:planted/ball' }, things } as unknown as Plan;
+  };
+
+  test('all of its house is told apart in depth, however far it stands before the middle', () => {
+    const eye = looking(0);
+    const between = numbers(23n);
+    for (const metres of [3, 0.45, 0.03]) {
+      const high = 18 / metres;
+      const nearest = nearestOver(over(metres), eye, high);
+      const [middle, grows] = numbersOf(eye, nearest).slice(4, 6) as unknown as [number, number];
+      const deep = (toward: number) => middle + grows * toward;
+      for (let step = 0; step < 500; step += 1) {
+        // A spot up to 18 m over the ground, somewhere in the picture.
+        const [up, above] = [between(-eye.reach[1], eye.reach[1]), between(0, high)];
+        const toward = above * Math.SQRT2 - up;
+        expect(deep(toward)).toBeLessThanOrEqual(1);
+        expect(deep(toward)).toBeGreaterThan(0);
+        // What hides something does so by a thousandth of the width or more, and the chip keeps 24 bits of a depth.
+        expect(deep(toward) - deep(toward - 0.001)).toBeGreaterThan(2 ** -24);
+      }
+    }
+  });
+
+  test('nothing is lost where all lies close to the middle', () => {
+    expect([...numbersOf(looking(0), nearestOver(over(700), looking(0), 0.02))]).toEqual([
+      ...numbersOf(looking(0)),
+    ]);
+    expect(nearestOver({ things: [] } as unknown as Plan, looking(0), 5)).toBe(0);
+  });
+});
+
 describe('the change to ink and colour', () => {
   const [ball, far] = ['block:planted/ball', 'block:planted/far'] as unknown as readonly [Id, Id];
 
   /** How far it has gone in a picture so many radii of the ball wide. */
-  function drawnAt(width: number, centre: Id = ball): number {
+  function drawnAt(width: number, centre: Id = ball, metres = 1000): number {
     const things = [
       { thing: far, radius: 400, ball: { look: 'star' } },
       { thing: ball, radius: 1 / width, ball: { look: 'sea' } },
     ];
-    const plan = { window: { across: 1280, down: 720 }, centre: { thing: centre, stage: 'surface' }, things };
+    const seen = { window: { across: 1280, down: 720 }, width: metres };
+    const plan = { ...seen, centre: { thing: centre, stage: 'surface' }, things };
     return sightOf(plan as unknown as Plan, [1280, 720]).drawn;
   }
 
@@ -90,6 +129,15 @@ describe('the change to ink and colour', () => {
     expect(drawnAt(Math.sqrt(0.3 * 0.1))).toBeCloseTo(0.5, 9);
     const steps = Array.from({ length: 50 }, (_, step) => drawnAt(0.3 * 3 ** (-step / 49)));
     for (const [step, gone] of steps.slice(1).entries()) expect(gone).toBeGreaterThan(steps[step] as number);
+  });
+
+  test('goes back before a wall, between 45 and 10 cm, so a material is seen as a camera sees it', () => {
+    const near = (metres: number) => drawnAt(1e-6, ball, metres);
+    expect([1, 0.46, 0.45].map(near)).toEqual([1, 1, 1]);
+    expect(near(Math.sqrt(0.45 * 0.1))).toBeCloseTo(0.5, 9);
+    expect([0.1, 0.03, 1e-9].map(near)).toEqual([0, 0, 0]);
+    // It never brings ink to a picture that had none before.
+    expect(drawnAt(3, ball, 0.3)).toBe(0);
   });
 
   test('goes by the ball in the middle alone, and not by a large one behind it', () => {

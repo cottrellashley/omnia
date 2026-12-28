@@ -12,7 +12,7 @@ struct Cover {
 }
 
 // Something that covers so much of a pixel. `leans` is how fast it rises to the right and up, against ground that lies level.
-fn laid(colour: vec3f, gloss: f32, leans: vec2f, much: f32) -> Cover {
+fn covering(colour: vec3f, gloss: f32, leans: vec2f, much: f32) -> Cover {
   return Cover(vec4f(sqrt(colour), 1) * much, vec4f(gloss, told_leans(leans), 1) * much);
 }
 

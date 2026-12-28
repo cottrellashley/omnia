@@ -3,72 +3,22 @@ import { addSpan, type ExactDate } from '../../contract/time/dates.ts';
 import { isByFlow, STILL, timeCovered } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import type { Action } from '../../engine/act/actions.ts';
-import type { Asked } from '../../engine/act/threads.ts';
 import type { Run } from '../../engine/brain/clock.ts';
 import type { Moves } from '../../engine/run/parts.ts';
-import { type Between, type Next, nextVisit, type Visit } from '../../engine/run/visit.ts';
 import { DAY, HAND, viewOf } from '../oracles/by-hand.ts';
 import { clicked, ran, zoomed } from '../oracles/moves.ts';
 import { dateIn, inOne } from '../oracles/time.ts';
 import { randomWholes } from '../random.ts';
-import { wayTo } from '../worlds/way.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { movesIn } from './oracles/parts.ts';
+import { asked, refusals, walk } from './walk.ts';
 
 /* What the actions of a person and the time make of a visit, one picture after another. The oracles know each move. */
 
-const SIZE = { across: 800, down: 600 };
 const ONE = tinyWorld('one');
 const FIRST = ONE.release.firstView;
 const HOME = 'block:one/home';
 const TOWN = 'block:one/town';
-
-/** A visit that a test takes from picture to picture. */
-interface Walk {
-  readonly now: Visit;
-  /** Goes on to the next picture, with whatever is asked for before it. */
-  next(asked?: readonly Asked[], between?: Partial<Between>): Next;
-  /** From now on the way to a thing is known. */
-  learns(id: string): void;
-}
-
-/** What is known of some things comes later: whatever is named here is not known until the visit learns it. */
-function walk({ world = ONE, unknown = [], from = {}, moves = movesIn(world) }: Partial<Start> = {}): Walk {
-  const late = new Set(unknown);
-  let now: Visit = { picture: 0, touched: 0, waits: [], ...from };
-  const known = {
-    release: world.release,
-    moves,
-    wayTo: (id: string) => (late.has(id) ? undefined : wayTo(world, id)),
-  };
-  return {
-    get now() {
-      return now;
-    },
-    next(asked = [], between = {}) {
-      const next = nextVisit(now, { asked, size: SIZE, aSecond: 60, passed: 1, ...between }, known);
-      now = next.visit;
-      return next;
-    },
-    learns: (id) => late.delete(id),
-  };
-}
-
-interface Start {
-  readonly world: typeof ONE;
-  readonly unknown: readonly string[];
-  readonly from: Partial<Visit>;
-  readonly moves: Moves;
-}
-
-function asked(number: number, action: Action, answers?: number): Asked {
-  return { action, number, ...(answers !== undefined && { answers }) };
-}
-
-/** What a refusal says, in short: the number of the action, and how many faults it names. */
-function refusals({ refused }: Next): [number: number, faults: number][] {
-  return refused.map(({ number, why }) => [number, why.length]);
-}
 
 describe('before anything is shown', () => {
   test('the first view of the release opens where nothing else is asked for', () => {
@@ -353,6 +303,10 @@ const PLAIN: Moves = {
   dated: (view, date) => ({ view: { ...view, date } }),
   ran: (view, run) => ({ view: { ...view, date: comeTo(view, run) } }),
   riding: () => undefined,
+  steppedIn: (view, width) => ({ view: { ...view, width }, times: 1 }),
+  flightTo: () => undefined,
+  flownOn: () => undefined,
+  flightAtPace: () => undefined,
 };
 
 /** The date that a run at a set pace comes to. */

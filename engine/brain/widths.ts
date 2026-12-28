@@ -65,6 +65,15 @@ export function topTurned(done: number, width: number): number {
   return softly(goneFrom(wayIn.fromTimes * wayIn.topAtPartOf * done, done, width));
 }
 
+/**
+ * The width from which on a thing is no more than a mark in the picture of what it lies in: that is about the middle of
+ * what lies round the thing, and shows nothing that lies in it. It is told by how large the thing is, and by its distance
+ * to what it lies in.
+ */
+export function widthOfMark(size: number, distance: number): number {
+  return Math.max(wayIn.fromTimes * distance, GROUND_JOIN * size);
+}
+
 /** How much still counts of what a click left at some width. All of it does there, and it wears off either way. */
 export function leftSince(click: number, width: number): number {
   const doublings = Math.abs(Math.log2(width / click));
