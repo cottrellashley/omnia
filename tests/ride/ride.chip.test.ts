@@ -1,0 +1,51 @@
+import { resolve } from 'node:path';
+import { type Browser, chromium } from 'playwright-core';
+import { afterAll, beforeAll, expect, test } from 'vitest';
+import { FLAGS } from '../../tools/browser/browser.ts';
+import { pinnedChrome } from '../../tools/browser/chrome.ts';
+import { rideAlong } from '../../tools/ride/rider.ts';
+import type { Route } from '../../tools/ride/route.ts';
+import { openSite, PATIENCE_AT_FIRST, type Site } from '../published.ts';
+
+/* The ride listens in on the page and its workers from outside. A change of either could make it hear nothing. */
+
+const REPOSITORY = resolve(import.meta.dirname, '../..');
+const ROUTE: Route = {
+  widest: 3e7,
+  narrowest: 1.4e7,
+  running: [],
+  secondsOfRunning: 0,
+  dates: ['1900'],
+  widths: [3e5],
+};
+
+let site: Site;
+let browser: Browser;
+beforeAll(async () => {
+  site = await openSite(REPOSITORY, ['tests/worlds/one']);
+  browser = await chromium.launch({ executablePath: await pinnedChrome(), args: [...FLAGS] });
+}, PATIENCE_AT_FIRST);
+afterAll(async () => {
+  await browser?.close();
+  await site?.close();
+});
+
+test('the ride hears of pictures, of the chip, of its room and of what comes over the line', async () => {
+  const window = { width: 160, height: 90 };
+  const address = new URL('/omnia/?world=one', site.address).href;
+  const { opening, legs, jumps, isSoftware, faults } = await rideAlong(
+    browser,
+    address,
+    { route: ROUTE, window },
+    () => undefined,
+  );
+  expect(isSoftware).toBe(true);
+  expect(faults.filter((fault) => !fault.startsWith('No picture came'))).toEqual([]);
+  expect(opening.seen).toBeGreaterThan(0);
+  expect(opening.sharp).toBeGreaterThanOrEqual(opening.seen ?? 0);
+  expect(opening.bytes).toBeGreaterThan(1000);
+  expect(jumps.map(({ jump }) => jump)).toEqual(['To the date 1900', 'To 300 km by a link']);
+  const leg = legs.find(({ thread }) => thread !== undefined);
+  expect(leg?.chip?.most).toBeGreaterThan(0);
+  expect(leg?.onChip).toBeGreaterThan(1e6);
+}, 120_000);
