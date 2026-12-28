@@ -3,7 +3,7 @@
 - Date: 28 December 2026
 - Status: accepted, for version 0 of the contract. It ends what [D-0154](0154-the-lists-of-tiles-are-cut-by-date.md) began
 - Decided by: the agent that mends the cook, with the thread that writes the contract
-- Raised by: the owner's wish that the whole Earth changes over time. The page of a parent held the coarse look of each child on every date, and it may take no more than 128 KiB. A globe that changed all over on more than some 47 dates was refused
+- Raised by: the owner's wish that the whole Earth changes over time. The page of a parent held the coarse look of each child on every date, and it may take no more than 128 KiB. A made-up globe that changes all over on 8 dates was cooked, and with 16 it was refused, at 186 KiB
 
 ## Decision
 
@@ -23,7 +23,7 @@ The 24 KiB, the second and the 0.2 seconds are proposals. No laptop has measured
 
 ## Why
 
-- **It fits the history of a whole Earth.** RESULT
+- **It fits the history of a whole Earth.** The same made-up globe was cooked with 500 dates, which is about what all layers of a whole Earth need together. It has 6 lands that drift and 6 fields of ice that jump, and the ice changes on every date. It was proved without a fault. All 500 dates fit in 197 pages at 7 levels, of 42 to 83 KB each, and the page of the parent has 28 KB. Those are counts from one run, and no measure of speed.
 - **Whoever looks at the present needs nothing more than before.** Most views are of the present, and a click there has a true picture at once.
 - **Each map has the same room, whatever else lies beside it.** The room could be shared out by who needs it. Then the pages of one planet would change with the map of another, and a cook would have to make them anew.
 - **Halving the keys in the page of the parent was tried first on paper.** With 500 dates it would have kept two or three of them, and shown a warm age in the middle of an ice age.
@@ -33,7 +33,7 @@ The 24 KiB, the second and the 0.2 seconds are proposals. No laptop has measured
 
 - On a date that the page of the parent does not tell, the first picture of a ball needs one more answer. Any page is still two requests away.
 - Whoever stops time where it ran through a page with every key in less than 0.2 seconds sees the ball without its layers, until that page is here.
-- The links take room in the page of the parent. LINKS
+- The links take room in the page of the parent. With 500 dates they are 16 KB before they are packed. With some thousands of dates they would fill a good part of the 128 KiB, by estimate.
 - A page is still refused where one date alone fills it. The message says what to do.
 
 ## What it changes
