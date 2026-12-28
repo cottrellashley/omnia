@@ -46,7 +46,7 @@ HERE = Path(__file__).resolve().parent
 
 # In a wide picture, houses with no wider a gap between them than a yard are one solid. A street is wider than that.
 CLUSTERS = {"gaps": 8, "up to": 30, "size": 9}
-# What the parts are made of that the kit draws on every building with them: `kit/looks/parts.ts` names them.
+# What the parts are made of that Omnia draws on every building with them. Its kit has the list of their names.
 PARTS = {"pane": "glass", "rim": "stone", "unit": "steel", "tank": "wood"}
 # What the release says of the grid of heights where `place.json` does not say under "heights" where it comes from. It says
 # the same of the grid of crowns where crowns.json is missing.
