@@ -90,7 +90,7 @@ interface HeldHeights extends HeightsHeld {
 /** A page with what stands on the ground. Its table and its faces are kept here in the same way. */
 interface HeldStays extends StaysHeld {
   readonly page: PageName;
-  readonly faces: { readonly seen: number; readonly all: number };
+  readonly faces: { readonly seen: number; readonly all: number; readonly high: number };
   readonly cover: CoverOnPage;
   readonly waits: StaysPage | undefined;
 }
@@ -310,7 +310,7 @@ export class HeldPages implements Room<CookedPage>, Held {
   #letInStays(page: PageName, content: StaysPage): void {
     const { header, stays, buildings, cover: layers } = content;
     const { dates, table } = stays;
-    const faces = { seen: buildings.seen, all: buildings.many };
+    const faces = { seen: buildings.seen, all: buildings.many, high: buildings.high };
     const cover = { behind: buildings.many, layers };
     const waits = this.#usesChip && !this.#onChip ? content : undefined;
     const out = this.#stays.letIn(page, { page, header, stays: { dates }, faces, cover, waits });

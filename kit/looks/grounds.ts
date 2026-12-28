@@ -1,9 +1,8 @@
 import type { Colour } from '../../contract/buildings.ts';
-import groundsCode from './grounds.wgsl?raw';
 
 /*
  * The sorts of cover that this kit can draw on a ground close by. A layer of a ground gives one of these names for its
- * `look`. `grounds.wgsl` draws them.
+ * `look`. The cook reads this list too, so it holds no shader. `cover.ts` hands over how they are drawn.
  */
 
 export interface SortOfGround {
@@ -58,56 +57,10 @@ export function numberOfGround(name: string): number {
   );
 }
 
-const EDGES = GROUNDS.map((ground: SortOfGround) => ground.edge);
+/** The lines round the pieces of each sort, by its number. */
+export const EDGES_OF_GROUNDS = GROUNDS.map((ground: SortOfGround) => ground.edge);
 
 /** Whether a line goes round each piece of a sort. */
 export function hasEdge(look: number): boolean {
-  return EDGES[look] !== undefined;
-}
-
-/** What else is painted or built on these grounds. */
-const PAINTS = {
-  DARK_WOOD: '#54483c',
-  STEEL: '#9d9a95',
-  WHITE_PAINT: '#d9d8d2',
-  YELLOW_PAINT: '#c9a53a',
-} as const satisfies Record<string, Colour>;
-
-const COURTS = ['#6d7f77', '#7d6a5c', '#5a6f63', '#8a6f62'] as const satisfies readonly Colour[];
-
-/**
- * The looks of these grounds, as a part of a shader. It needs `NOISE` and `STRIPES` as well. Every sort has its number
- * under its own name there, written large.
- */
-export const LOOKS_OF_GROUNDS = {
-  file: 'kit/looks/grounds.wgsl',
-  code: [
-    groundsCode,
-    ...GROUNDS.map(({ name }, at) => `const ${name.toUpperCase().replaceAll(' ', '_')} = ${at}u;`),
-    `const GROUND_SORTS = ${GROUNDS.length}u;`,
-    listOf(
-      'GROUND_COLOURS',
-      GROUNDS.map(({ colour }) => colour),
-    ),
-    listOf('COURTS', COURTS),
-    listOf(
-      'EDGES',
-      EDGES.map((edge) => edge?.colour ?? '#000000'),
-    ),
-    `const EDGES_WIDE = array<f32, ${EDGES.length}>(${EDGES.map((edge) => edge?.wide ?? 0).join(', ')});`,
-    ...Object.entries(PAINTS).map(([name, colour]) => `const ${name} = ${thrownBack(colour)};`),
-  ].join('\n'),
-};
-
-function listOf(name: string, colours: readonly Colour[]): string {
-  return `const ${name} = array<vec3f, ${colours.length}>(${colours.map(thrownBack).join(', ')});`;
-}
-
-/** How much light of each sort something throws back that has this colour on a screen. */
-function thrownBack(colour: Colour): string {
-  const shares = [1, 3, 5].map((at) => {
-    const share = Number.parseInt(colour.slice(at, at + 2), 16) / 255;
-    return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
-  });
-  return `vec3f(${shares.map((share) => share.toFixed(4)).join(', ')})`;
+  return EDGES_OF_GROUNDS[look] !== undefined;
 }

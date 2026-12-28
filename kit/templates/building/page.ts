@@ -3,7 +3,7 @@ import { ROOFS } from '../../../contract/buildings.ts';
 import { NO_MODEL, STAY_BYTES, STEPS_ACROSS, STEPS_ROUND, type Stays } from '../../../contract/lives.ts';
 import type { Facing } from '../../../contract/tilt.ts';
 import { shapeAt } from '../cover/packed.ts';
-import { facesForChip, type OnPage } from './chip.ts';
+import { BYTES_A_FACE, facesForChip, type OnPage } from './chip.ts';
 import { solidAt } from './packed.ts';
 import { areaOf, linesOf, STEP } from './polygon.ts';
 import type { Corner, Solid } from './solid.ts';
@@ -28,6 +28,8 @@ export interface BuildingsForChip {
   /** How many faces there are, and how many of them are seen. Those behind them only throw shadows. */
   readonly many: number;
   readonly seen: number;
+  /** How far the highest of them reaches over the height that the page counts from, in metres. */
+  readonly high: number;
   readonly solids: Uint8Array<ArrayBuffer>;
 }
 
@@ -41,7 +43,19 @@ export function buildingsForChip(
   const into = new DataView(solids.buffer);
   for (const { solid, row } of buildings) writeSolid(into, row * BYTES_A_SOLID, solid);
   const { bytes, seen, onlyShadows } = facesForChip(buildings, facing);
-  return { faces: bytes, many: seen + onlyShadows, seen, solids };
+  return { faces: bytes, many: seen + onlyShadows, seen, high: highestIn(bytes, table), solids };
+}
+
+/** The highest corner of all these faces, each counted from the ground under its building. */
+function highestIn(faces: Uint8Array<ArrayBuffer>, table: Uint8Array<ArrayBuffer>): number {
+  const [corners, rows] = [new Int16Array(faces.buffer), new Uint16Array(faces.buffer)];
+  const stays = new DataView(table.buffer, table.byteOffset, table.byteLength);
+  let highest = 0;
+  for (let face = 0; face < corners.length; face += BYTES_A_FACE / 2) {
+    const ground = (stays.getUint32((rows[face + 12] as number) * STAY_BYTES + 24, true) % 2 ** 24) / 512;
+    for (const up of [2, 5, 8, 11]) highest = Math.max(highest, ground + (corners[face + up] as number) * STEP);
+  }
+  return highest;
 }
 
 /**

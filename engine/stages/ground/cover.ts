@@ -1,6 +1,7 @@
 import { FACES_A_PAGE, STEPS_ACROSS } from '../../../contract/lives.ts';
 import type { PageName } from '../../../contract/pages.ts';
-import { hasEdge, LOOKS_OF_GROUNDS } from '../../../kit/looks/grounds.ts';
+import { LOOKS_OF_GROUNDS } from '../../../kit/looks/cover.ts';
+import { hasEdge } from '../../../kit/looks/grounds.ts';
 import { COVER, EYE, LIVES, NOISE, STRIPES } from '../../../kit/shaders/pieces.ts';
 import { BYTES_A_FACE } from '../../../kit/templates/building/chip.ts';
 import { BYTES_A_ROW, type LayerOnPage } from '../../../kit/templates/cover/chip.ts';

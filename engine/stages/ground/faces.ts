@@ -13,8 +13,15 @@ export interface BuildingPools {
 
 /** The faces of a page that is held. */
 export interface FacesHeld {
-  /** How many of its faces are seen, and how many there are with those that only throw shadows. */
-  faces(page: PageName): { readonly seen: number; readonly all: number } | undefined;
+  faces(page: PageName): FacesOfPage | undefined;
+}
+
+export interface FacesOfPage {
+  /** How many of them are seen, and how many there are with those that only throw shadows. */
+  readonly seen: number;
+  readonly all: number;
+  /** How far the highest of them reaches over the height that the page counts from, in metres. */
+  readonly high: number;
 }
 
 export function makeBuildingPools(chip: Chip, slots: number): BuildingPools {

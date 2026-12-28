@@ -8,8 +8,10 @@ import { TABLE_BYTES, type TablesHeld } from '../plan/lives.ts';
 import type { Plan } from '../plan/plan.ts';
 import { buildFinish, NATURAL, type Style } from '../shared/finish.ts';
 import { bakeHills } from '../shared/hills.ts';
+import { buildInk } from '../shared/ink.ts';
 import { buildLight } from '../shared/light.ts';
 import { makeSharedPicture, type Size } from '../shared/picture.ts';
+import { buildShade, type Casts } from '../shared/shade.ts';
 import { buildGround } from '../stages/ground/buildings.ts';
 import { buildCover, type CoverHeld } from '../stages/ground/cover.ts';
 import { type BuildingPools, type FacesHeld, makeBuildingPools } from '../stages/ground/faces.ts';
@@ -73,15 +75,20 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   let drawn: readonly [number, number] = [first.width, first.height];
 
   const bricks = bakeHills(chip);
-  const [surface, cover, land, ground, light, finish] = await Promise.all([
+  // Whatever throws shadows joins this list once it is built.
+  const casts: Casts[] = [];
+  const shade = buildShade(chip, casts, drawn);
+  const [surface, cover, land, ground, light, ink, finish] = await Promise.all([
     bricks.then((made) => buildSurface(chip, sights.at(0), pools, made)),
     bricks.then((made) => buildCover(chip, sights.at(0), pools, made, slots.stays)),
     buildLand(chip, sights.at(0), pools.heights),
-    buildGround(chip, sights.at(0), pools, slots.stays),
-    buildLight(chip, sights.at(0), () => drawn),
+    buildGround(chip, sights.at(0), pools, slots.stays, shade.numbers),
+    buildLight(chip, sights.at(0), shade, () => drawn),
+    buildInk(chip, sights.at(0)),
     buildFinish(chip, format),
   ]);
-  const later = [light, finish];
+  casts.push(ground);
+  const later = [light, ink, finish];
   for (const pass of later) pass.over(picture);
   cover.makeRoomFor(picture.room);
   land.over(cover);
@@ -89,6 +96,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     chip,
     [
       cover.pass,
+      shade.pass,
       {
         name: 'surfaces',
         onto: () => picture.onto,
@@ -100,6 +108,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
         },
       },
       light.pass,
+      ink.pass,
       finish.pass,
     ],
     tell,
@@ -129,7 +138,9 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       cover.take(plan, held, drawn);
       land.take(plan, held);
       ground.take(plan, held);
+      if (shade.take(plan, sight)) light.over(picture);
       light.take(plan, (2 * sight.reach[1]) / down);
+      ink.take(plan, sight);
       finish.take(style, drawn, [screen.width, screen.height], sight.drawn);
       drawPicture(screen);
     },
