@@ -1,5 +1,5 @@
+import type { Start } from '../../../engine/act/threads.ts';
 import { openChip } from '../../../engine/gpu/chip.ts';
-import type { Start } from '../../../engine/run/threads.ts';
 import limits from '../../../limits/limits.json' with { type: 'json' };
 import { openScreen } from '../bench.ts';
 import { type Stretch, toShared } from '../clock.ts';

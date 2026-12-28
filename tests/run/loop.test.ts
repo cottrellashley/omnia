@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { everyFor, everyPicture, makePace } from '../../engine/run/loop.ts';
+import { everyFor, everyPicture, makePace, type PictureTime } from '../../engine/run/loop.ts';
 import { randomWholes } from '../random.ts';
 
 /* At which refreshes a picture is drawn. The screens are made up, and a refresh is only its instant. */
@@ -8,6 +8,12 @@ import { randomWholes } from '../random.ts';
 function picturesAt(refreshes: readonly number[], isHalved = false): number[] {
   const isDue = makePace();
   return refreshes.filter((now) => isDue(now, isHalved));
+}
+
+/** What time each of those pictures has. */
+function timesAt(refreshes: readonly number[]): PictureTime[] {
+  const timeAt = makePace();
+  return refreshes.flatMap((now) => timeAt(now, false) ?? []);
 }
 
 /** So many refreshes of a screen, from an instant on. */
@@ -19,6 +25,9 @@ function screen(hertz: number, count: number, from = 0): number[] {
 function stood(pictures: readonly number[], hertz: number): number[] {
   return pictures.slice(1).map((now, at) => Math.round(((now - (pictures[at] ?? 0)) * hertz) / 1000));
 }
+
+/** Refreshes after which a pace knows its screen. */
+const SEEN = 100;
 
 const SCREENS = [
   { hertz: 60, every: 1 },
@@ -32,6 +41,11 @@ const SCREENS = [
   { hertz: 240, every: 4 },
   { hertz: 48, every: 1 },
   { hertz: 30, every: 1 },
+];
+
+const CLOCKS = [
+  { clock: 'an exact clock', read: (now: number) => now },
+  { clock: 'a clock of whole milliseconds', read: Math.round },
 ];
 
 describe.for(SCREENS)('a screen that refreshes $hertz times a second', ({ hertz, every }) => {
@@ -60,6 +74,30 @@ describe.for(SCREENS)('a screen that refreshes $hertz times a second', ({ hertz,
     const instants = screen(hertz, 4000).map((now) => now + random(-200, 201) / 1000);
     const seen = stood(picturesAt(instants), hertz);
     expect(new Set(seen.slice(4))).toEqual(new Set([every]));
+  });
+
+  test.for(CLOCKS)('says by $clock how many pictures a second there are', ({ read }) => {
+    // After the first refreshes the count is found, and then it never changes.
+    const times = timesAt(screen(hertz, 4000).map(read)).slice(SEEN);
+    const counts = new Set(times.map(({ aSecond }) => aSecond));
+    expect(counts.size).toBe(1);
+    for (const count of counts) expect(Math.abs(count - hertz / every)).toBeLessThanOrEqual(1);
+    expect(new Set(times.map(({ passed }) => passed))).toEqual(new Set([1]));
+  });
+
+  test.for(CLOCKS)('says by $clock how much time went by, where refreshes are left out', ({ read }) => {
+    const random = randomWholes(65n);
+    const refreshes = screen(hertz, 4000).filter((_, at) => at < SEEN || random(0, 20) > 0);
+    const timeAt = makePace();
+    let [from, passed, aSecond] = [0, 0, 60];
+    for (const [at, now] of refreshes.map(read).entries()) {
+      const time = timeAt(now, false);
+      if (time && at < SEEN) [from, passed, aSecond] = [now, 0, time.aSecond];
+      else if (time) passed += time.passed;
+      // The count of pictures a second is a whole number, so it may be off by one in a hundred.
+      const gone = (now - from) / 1000;
+      if (time) expect(Math.abs(passed / aSecond - gone)).toBeLessThan(0.01 * gone + 1 / aSecond);
+    }
   });
 
   test.for([2, 3, 5, 12])(
@@ -102,6 +140,23 @@ test.for([
   expect(new Set(stood(later, to))).toEqual(new Set([everyFor(1000 / to)]));
 });
 
+test('a late picture says how long nothing came, and one after a long rest does not', () => {
+  const timeAt = makePace();
+  let last = 0;
+  const after = (ms: number) => {
+    last += ms;
+    return timeAt(last, false);
+  };
+  for (const _ of screen(60, 100)) after(1000 / 60);
+  expect(after(1000 / 60)).toEqual({ aSecond: 60, passed: 1 });
+  expect(after(5000 / 60)).toEqual({ aSecond: 60, passed: 5 });
+  expect(after(990)).toEqual({ aSecond: 60, passed: 59 });
+  // Nobody saw a picture in such a time, as in a tab that was hidden.
+  expect(after(1010)).toEqual({ aSecond: 60, passed: 1 });
+  expect(after(3_600_000)).toEqual({ aSecond: 60, passed: 1 });
+  expect(after(1000 / 60)).toEqual({ aSecond: 60, passed: 1 });
+});
+
 describe('the loop', () => {
   afterEach(() => vi.unstubAllGlobals());
 
@@ -117,7 +172,9 @@ describe('the loop', () => {
     const drawn: number[] = [];
     let isHalved = false;
     const loop = everyPicture(
-      (now) => drawn.push(now),
+      (now) => {
+        drawn.push(now);
+      },
       () => isHalved,
     );
     const refreshes = screen(120, 120);

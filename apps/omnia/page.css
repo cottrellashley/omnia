@@ -1,0 +1,174 @@
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(#f4f0e6, #10141d);
+  --ink: light-dark(#1b2029, #e6e2d8);
+  --quiet: light-dark(#5a5f6b, #a9adb8);
+  --line: light-dark(#8f8a7c, #5b6272);
+  --field: light-dark(#fffdf8, #171c27);
+  --button: light-dark(#e1dac9, #2b3344);
+  --sign: light-dark(#8a5f0a, #e0b45c);
+  --wrong: light-dark(#a02f17, #ffa98f);
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font:
+    15px / 1.5 system-ui,
+    sans-serif;
+}
+
+/* The browser would otherwise scroll or zoom its own page under the fingers. */
+#place {
+  position: fixed;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+
+#place:active {
+  cursor: grabbing;
+}
+
+:focus-visible {
+  outline: 2px solid var(--sign);
+  outline-offset: 2px;
+}
+
+#place:focus-visible {
+  outline-offset: -2px;
+}
+
+#panel {
+  position: fixed;
+  top: 1rem;
+  left: 1rem;
+  box-sizing: border-box;
+  width: min(20rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: 0.8rem 1rem;
+  border-radius: 4px;
+  background: var(--ground);
+}
+
+#panel:not([open]) {
+  width: auto;
+}
+
+summary {
+  cursor: pointer;
+}
+
+h1 {
+  display: inline;
+  font-size: 1rem;
+}
+
+p,
+dl,
+form {
+  margin: 0.65rem 0 0;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.1rem 0.9rem;
+}
+
+dt,
+dd {
+  margin: 0;
+}
+
+dt,
+#hands {
+  color: var(--quiet);
+}
+
+dd {
+  grid-column: 2;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+form {
+  display: grid;
+  grid-template-columns: 1fr max-content;
+  gap: 0.2rem 0.5rem;
+}
+
+label,
+select,
+#steps {
+  grid-column: 1 / -1;
+}
+
+#steps {
+  display: flex;
+  gap: 0.3rem;
+}
+
+input,
+select {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--field);
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  padding: 0.3rem 0.9rem;
+  border: 0;
+  border-radius: 4px;
+  background: var(--button);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+#steps > button {
+  flex: 1;
+  padding-inline: 0;
+}
+
+#copy {
+  margin-top: 0.65rem;
+}
+
+#hands {
+  font-size: 0.86rem;
+}
+
+.wrong {
+  color: var(--wrong);
+}
+
+.wrong > p + p {
+  margin-top: 0.2rem;
+}
+
+:is(p, dd):empty {
+  display: none;
+}
+
+/* Words for a program that reads the page aloud. */
+.unseen {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

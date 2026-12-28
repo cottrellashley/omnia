@@ -1,4 +1,4 @@
-import { startInPage, startInWorker, type Thread } from '../../engine/run/threads.ts';
+import { startInPage, startInWorker, type Thread } from '../../engine/act/threads.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { FILMS, type FilmName } from '../look/films.ts';
 import { type Stretch, toShared } from './clock.ts';
