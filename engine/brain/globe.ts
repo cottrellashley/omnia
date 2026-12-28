@@ -97,12 +97,14 @@ function globeFound(
   const finest = levelThatFits(ball, layers, window, tilesOf);
   const found = layers.flatMap((shown): LayerFound[] => {
     const { map, layer, plate, circle, axes } = shown;
-    const said = directories.get(map.name)?.tilesOf(layer.name, plate, nearTo(circle));
-    if (!said) return [];
-    const says = isPicture(shown) ? saysOfPicture(said) : said;
     // A map has no tiles that are finer than its data.
     const level = Math.min(finest, map.finest);
     const tiles = tilesOf(axes, level) ?? [];
+    // Most of what many plates carry lies beyond the horizon.
+    if (tiles.length === 0) return [];
+    const said = directories.get(map.name)?.tilesOf(layer.name, plate, nearTo(circle));
+    if (!said) return [];
+    const says = isPicture(shown) ? saysOfPicture(said) : said;
     return [{ shown, says, level, tiles: tiles.map((tile) => ({ tile, said: says.ask(tile) })) }];
   });
   return { ball, layers: found, directories: [...directories.values()] };

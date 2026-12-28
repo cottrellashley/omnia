@@ -10,4 +10,6 @@ A test holds them against what anybody can look up. 200 million years ago Brazil
 
 Four things had to change for this. A plate can have a new pole at each of its dates ([D-0183](../decisions/0183-a-plate-has-a-new-pole-at-each-date.md)). The cook weighs all the tiles that a picture shows, and no longer one alone ([D-0184](../decisions/0184-a-tile-is-weighed-with-those-beside-it.md)). The look of an age that is over is loaded when somebody goes there ([D-0185](../decisions/0185-an-age-that-is-over-is-loaded-when-asked-for.md)). And the cook counts the keys of what grows many times faster than before, with the same results.
 
+Forty-eight pieces of crust ask the brain the same things again and again: where the tiles lie, what the horizon hides, how each piece lies at a date. The brain works these out once now. On a machine in the cloud a plan of the whole Earth of 300 million years ago took 2.8 ms, and 3.5 before. The longest part of the order of loading took 6.4 ms while time runs, and 10.9 before. No laptop has measured either.
+
 Still missing: ice ages, forests, shallow seas over the edges of the lands, and mountains that rise and wear down.

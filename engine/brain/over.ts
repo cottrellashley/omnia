@@ -1,7 +1,7 @@
 import { sineAndCosine } from '../../contract/angles.ts';
 import type { Outside, PlateOutside } from '../../contract/outside.ts';
 import { type Carrier, NO_PLATE, type Pair, type Place } from '../../contract/places.ts';
-import type { ExactDate } from '../../contract/time/dates.ts';
+import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import { isOnGround, type Way } from './tree.ts';
 import { type Carried, turnedBy } from './turns.ts';
 import {
@@ -31,13 +31,33 @@ export function placeOnGround(way: Way): PlaceOnGround | undefined {
 
 /** What has been done by a date to whatever some plate carries. Nothing has where no plate does, or it has turned by 0. */
 export function carriedBy(plate: Carrier | undefined, body: Outside, date: ExactDate): Carried | undefined {
-  return plate === undefined || plate === NO_PLATE ? undefined : turnedBy(plateOf(body, plate), date);
+  if (plate === undefined || plate === NO_PLATE) return undefined;
+  const turning = plateOf(body, plate);
+  const last = LAST.get(turning);
+  if (last && compareDates(last.date, date) === 0) return last.carried;
+  const carried = turnedBy(turning, date);
+  LAST.set(turning, { date, carried });
+  return carried;
 }
 
-function plateOf({ id, maps }: Outside, name: string): PlateOutside {
-  const plate = maps.flatMap(({ plates }) => plates).find((plate) => plate.name === name);
+/** What each plate had done by the date that was last asked for. Many views that lie ahead are of one date. */
+const LAST = new WeakMap<PlateOutside, { readonly date: ExactDate; readonly carried: Carried | undefined }>();
+
+/** The plates of the bodies whose pages are held, by their names. A picture asks for each of them. */
+const PLATES = new WeakMap<Outside, ReadonlyMap<string, PlateOutside>>();
+
+function plateOf(body: Outside, name: string): PlateOutside {
+  const { id, maps } = body;
+  const plates = PLATES.get(body) ?? byName(maps.flatMap(({ plates }) => plates));
+  PLATES.set(body, plates);
+  const plate = plates.get(name);
   if (!plate) throw new Error(`No map of "${id}" has a plate "${name}". Name one that it has.`);
   return plate;
+}
+
+/** Where two maps speak of one plate, the first of them counts. */
+function byName(plates: readonly PlateOutside[]): ReadonlyMap<string, PlateOutside> {
+  return new Map(plates.toReversed().map((plate) => [plate.name, plate]));
 }
 
 /**
