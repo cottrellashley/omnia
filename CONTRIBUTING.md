@@ -65,6 +65,8 @@ GitHub draws the same pictures on every pull request, so its answer is there eve
 
 The two tiny worlds in `tests/worlds` are made of recipes, and show each sort of record in use. `tests/contract/bad` holds the wrong ones. Each stands under a comment that says what is wrong with it, and the message that it must get is written at the end of the line at fault. A new rule for recipes comes with such an example.
 
+Recipes that several worlds share lie in a folder of their own. A world names such a folder in the recipe of its release, by the way to it from the top of the repository: `with: [content/matter]`. Everything that reads the recipes of the world then reads those beside them, as if they lay in its own folder. So no two of them may describe the same thing or the same material.
+
 ## The pages of the tiny worlds
 
 The cook gives the same recipes the same pages on every machine. So `tests/cook/names` holds one line for each sort of page of both tiny worlds: how many there are, and a hash of them all. The one command cooks both worlds and compares. GitHub does so once more on another sort of processor.

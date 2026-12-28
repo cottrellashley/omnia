@@ -8,7 +8,7 @@ import { cooked, entriesAt } from './cooked.ts';
 
 /* Recipes that several worlds share. A world names the folders that hold them in the recipe of its release. */
 
-const SMALL = readFileSync(new URL('small/world.yaml', import.meta.url), 'utf8');
+const SMALL = readFileSync(new URL('./small/world.yaml', import.meta.url), 'utf8');
 const RELEASE = 'release: small\n';
 
 /** The recipes of the small world, which also names some folders. */
@@ -63,7 +63,7 @@ describe('the folders that a world shares', () => {
     const { files, faults } = recipesSharedBy(own('content/mater', 'content/empty', 'content/matter'), top);
     expect(files).toHaveLength(2);
     const path = join(top, 'world/world.yaml');
-    const line = 1 + SMALL.slice(0, SMALL.indexOf(RELEASE) + RELEASE.length).split('\n').length - 1;
+    const line = SMALL.slice(0, SMALL.indexOf(RELEASE) + RELEASE.length).split('\n').length;
     expect(faults).toEqual([
       {
         path,
@@ -112,7 +112,7 @@ describe('a command that reads a world', () => {
       'look: land\n    material: marble',
     );
     const { folder, answer } = asked('nowhere', ofMarble);
-    const line = 1 + ofMarble.slice(0, ofMarble.indexOf('with:')).split('\n').length - 1;
+    const line = ofMarble.slice(0, ofMarble.indexOf('with:')).split('\n').length;
     expect(answer).toEqual({
       fault: [
         'One thing is wrong in the recipes. Nothing can be cooked until it is mended.',
