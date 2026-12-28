@@ -17,7 +17,7 @@ import { townsfolk } from '../cook/town.ts';
 
 /* The room for the pages. The pools on the chip are made up, and keep whatever is written to them. */
 
-const PLACES = { tiles: 1024, pictures: 192, outsides: 4, heights: 8, stays: 8, directory: 2 ** 20 };
+const PLACES = { tiles: 1024, pictures: 256, outsides: 4, heights: 8, stays: 8, directory: 2 ** 20 };
 
 /** What a fetcher adds to such a page: the faces of its buildings, and what those of one building share. */
 const BUILT = { faces: new Uint8Array(10 * 32), solids: new Uint8Array(3 * 16), seen: 8, many: 10, high: 12 };

@@ -1,7 +1,7 @@
 import type { PageName } from '../../../contract/pages.ts';
 import { NO_PLATE } from '../../../contract/places.ts';
 import { FACES } from '../../../contract/tiles.ts';
-import { airRound, numberOfLook } from '../../../kit/looks/looks.ts';
+import { airRound, hillsOf, numberOfLook } from '../../../kit/looks/looks.ts';
 import { steeperAt } from '../../../kit/looks/relief.ts';
 import { type Box, boxRound, type Sight } from '../../plan/eye.ts';
 import { isNear, type MiddleOn, middleOn, onTiles } from '../../plan/near.ts';
@@ -126,7 +126,7 @@ export class BallNumbers {
       );
       this.balls.broken(row + 28, strength, cloudsOver(ball, radius));
       this.balls.whole(row + 30, TOLD[toldOf(plan, seen)], this.#picture(globe?.picture, ground));
-      this.balls.broken(row + 32, steeperAt(plan.width, sight.drawn), under);
+      this.balls.broken(row + 32, steeperAt(plan.width, sight.drawn, hillsOf(look)), under);
     }
   }
 

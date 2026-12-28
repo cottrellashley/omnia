@@ -436,6 +436,40 @@ picture:
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
+# A sheet that is folded, in a file of another sort
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+picture:
+  sheets:
+    - face: 0
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      folded: colour.png # says: "folded" is "colour.png". Give the name of a file that "npm run fold" has made beside this recipe, or in a folder there, as in "pictures/town.folded".
+      folded hash: 0123456789abcdef0123456789abcdef
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A sheet without any file
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+picture:
+  sheets:
+    - face: 0 # says: Number 1 of "sheets" is {"face":0,"level":0,"x":0,"y":0,"across":1,"up":1}. Give a record with "colour" or "folded".
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
 # A sheet that goes beyond the edge of its face
 part: map on a globe
 name: second map
