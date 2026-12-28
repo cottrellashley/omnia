@@ -41,7 +41,12 @@ of: block:good/ball
 detail: 1000
 plates: [{ name: east, pole: [0, 90], turns: [{ date: 1900, by: 10 }] }]
 layers:
-  - { name: land, look: land, change: jumps, keys: [{ shapes: [{ outline: [[0, 0], [9, 0], [0, 9]] }] }] }
+  - {
+      name: land,
+      look: land,
+      change: jumps,
+      keys: [{ shapes: [{ outline: [[0, 0], [9, 0], [0, 9]], plate: east }] }],
+    }
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
@@ -97,7 +102,7 @@ evidence: [{ source: block:good/source, sure: made up }]
 ---
 part: lines
 of: block:good/storm
-lines: [{ look: road, points: [[0, 0], [1, 1]] }]
+lines: [{ look: road, points: [[0, 0], [1, 1]], plate: none }]
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---

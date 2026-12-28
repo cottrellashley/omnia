@@ -1,6 +1,6 @@
 import { type Evidence, evidenceFor } from './evidence.ts';
 import { type Id, id } from './names.ts';
-import { areOpposite, metres, type Pair, pair } from './places.ts';
+import { areOpposite, type Carrier, metres, NO_PLATE, type Pair, pair } from './places.ts';
 import {
   andThen,
   eachNamed,
@@ -111,14 +111,15 @@ export interface MapLayer {
   /** What it is made of. A border is made of nothing, and there the ground under it counts. */
   readonly material?: string;
   /**
-   * What happens to its outlines between two keys. In a layer that moves, plates carry them. In one that grows, each
-   * point goes straight to its place in the next key. In one that jumps, they keep still until the next key.
+   * What happens to its outlines between two keys, beside what their plates do. In a layer that moves, plates carry them
+   * and nothing else changes. In one that grows, each point goes to its place in the next key, the shortest way and at
+   * one speed. In one that jumps, they keep still on the ground until the next key.
    */
   readonly change: 'moves' | 'grows' | 'jumps';
   readonly keys: readonly MapKey[];
 }
 
-/** The outlines of a layer from one date on. A first key without a date is there from the start. */
+/** The outlines of a layer from one date on. A first key without a date stands at the start of the map. */
 export interface MapKey {
   readonly date?: DateWithDoubt;
   readonly shapes: readonly MapShape[];
@@ -126,8 +127,7 @@ export interface MapKey {
 
 export interface MapShape {
   readonly outline: Outline;
-  /** The plate that carries it, in a layer that moves. */
-  readonly plate?: string;
+  readonly plate?: Carrier;
 }
 
 export interface Lines extends OfAnyKind<'lines'> {
@@ -150,6 +150,7 @@ export interface Course {
   /** Its width on the ground in metres, for a river or a road. Without one it is as wide as the look draws it. */
   readonly width?: number;
   readonly look: string;
+  readonly plate?: Carrier;
 }
 
 /** The ten kinds. One without a reader is known, and cannot be used yet. */
@@ -278,28 +279,20 @@ function looksOther(one: Phase, other: Phase): boolean {
 }
 
 function mapOnGlobe(terms: Terms): Reader<MapOnGlobe> {
-  const fields = record<MapOnGlobe>({
+  return record<MapOnGlobe>({
     ...ofAnyKind('map on a globe', terms, 'detail', 'plates', 'layers'),
     detail: metres,
     plates: optional(eachNamed(plate(terms), 0), []),
     layers: eachNamed(layer(terms)),
   });
-  return andThen(fields, (map, given) => {
-    const plates = map.plates.map(({ name }) => name);
-    for (const { plate, path } of shapesOf(map.layers)) {
-      if (plate === undefined || plates.includes(plate)) continue;
-      say(
-        inside(given, 'layers', ...path, 'plate'),
-        `This map has no plate "${plate}". Describe it under "plates".`,
-      );
-    }
-    return map;
-  });
 }
 
 function plate(terms: Terms): Reader<Plate> {
   return record<Plate>({
-    name,
+    name: andThen(name, (name, given) => {
+      if (name !== NO_PLATE) return name;
+      return refuse(given, 'That word says that no plate carries something. Give another name.');
+    }),
     pole: pair,
     turns: inOrder(record<PlateTurn>({ date: date(terms), by: number('degrees', () => true) })),
   });
@@ -321,21 +314,14 @@ function layer(terms: Terms): Reader<MapLayer> {
   });
   return andThen(fields, (layer, given) => {
     for (const {
-      plate,
+      plate = NO_PLATE,
       path: [, ...path],
     } of shapesOf([layer])) {
-      if (layer.change === 'moves' && plate === undefined) {
-        say(
-          inside(given, ...path),
-          'This layer moves, and nothing says what carries this outline. Name its "plate".',
-        );
-      }
-      if (layer.change !== 'moves' && plate !== undefined) {
-        say(
-          inside(given, ...path, 'plate'),
-          'Only a layer that moves is carried by a plate. Leave the "plate" out.',
-        );
-      }
+      if (layer.change !== 'moves' || plate !== NO_PLATE) continue;
+      say(
+        inside(given, ...path),
+        'This layer moves, and nothing says what carries this outline. Name its "plate".',
+      );
     }
     if (layer.change === 'grows') canGrow(layer.keys, inside(given, 'keys'));
     return layer;
@@ -355,9 +341,16 @@ function canGrow(keys: readonly MapKey[], given: Given): void {
     );
   }
   for (const [k, { shapes }] of keys.entries()) {
-    for (const [s, { outline }] of shapes.entries()) {
-      const before = keys[k - 1]?.shapes[s]?.outline ?? outline;
-      const at = outline.findIndex((place, at) => areOpposite(before[at] as Pair, place));
+    for (const [s, shape] of shapes.entries()) {
+      const { outline, plate = NO_PLATE } = shape;
+      const before = keys[k - 1]?.shapes[s] ?? shape;
+      if ((before.plate ?? NO_PLATE) !== plate) {
+        say(
+          inside(given, k, 'shapes', s),
+          'In the key before, another plate carries this outline, or none does. An outline that grows stays with its plate, so name the same one in every key.',
+        );
+      }
+      const at = outline.findIndex((place, at) => areOpposite(before.outline[at] as Pair, place));
       if (at < 0) continue;
       say(
         inside(given, k, 'shapes', s, 'outline', at),
@@ -368,7 +361,7 @@ function canGrow(keys: readonly MapKey[], given: Given): void {
 }
 
 /** Every outline of some layers, with the way to it. */
-function* shapesOf(layers: readonly MapLayer[]): Generator<MapShape & { path: Path }> {
+export function* shapesOf(layers: readonly MapLayer[]): Generator<MapShape & { path: Path }> {
   for (const [l, { keys }] of layers.entries()) {
     for (const [k, { shapes }] of keys.entries()) {
       for (const [s, shape] of shapes.entries()) yield { ...shape, path: [l, 'keys', k, 'shapes', s] };
@@ -382,6 +375,7 @@ function lines(terms: Terms): Reader<Lines> {
     dates: optional(list(date(terms))),
     width: optional(metres),
     look: name,
+    plate: optional(name),
   });
   return record<Lines>({
     ...ofAnyKind('lines', terms, 'lines'),

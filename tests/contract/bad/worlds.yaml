@@ -22,7 +22,7 @@ names: [{ name: X, language: en }]
 moment: 1200
 where: everywhere
 rank: 1
-clock: { name: storm, tick: 1 } # says: There is a clock "storm" already, in good.yaml:61. Keep one of the two, or rename this one.
+clock: { name: storm, tick: 1 } # says: There is a clock "storm" already, in good.yaml:66. Keep one of the two, or rename this one.
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
@@ -37,12 +37,12 @@ plates:
     turns: [{ date: 1900, by: 5 }]
 layers:
   - { name: sea, look: sea, change: jumps, keys: [{ shapes: [] }] }
-  - { name: land, look: sea, change: jumps, keys: [{ shapes: [] }] } # says: There is a layer "land" of "block:good/ball" already, in good.yaml:44. Keep one of the two, or rename this one.
+  - { name: land, look: sea, change: jumps, keys: [{ shapes: [] }] } # says: There is a layer "land" of "block:good/ball" already, in good.yaml:45. Keep one of the two, or rename this one.
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
 # A journey of a name that is taken
-journey: there # says: There is a journey "there" already, in good.yaml:65. Keep one of the two, or rename this one.
+journey: there # says: There is a journey "there" already, in good.yaml:70. Keep one of the two, or rename this one.
 stops:
   - view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 1e8 }
   - { leg: 1, view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 1e7 } }
@@ -153,7 +153,7 @@ thing: block:bad/x
 names: [{ name: X, language: en }]
 life: { start: 1200 }
 parent: block:good/ball
-place: { ground: [0, 0] }
+place: { ground: [0, 0], plate: none }
 frame: { turn: { period: 1 day, zero: 1900 } } # says: This lies on the ground, and turns with it. Leave its "frame" out.
 rank: 1
 evidence: [{ source: block:good/source, sure: made up }]
@@ -186,6 +186,55 @@ life: { start: 1200 }
 parent: block:good/town
 place: { ground: [0, 0], plate: west } # says: No map of "block:good/ball" has a plate "west". Correct the name, or describe it on a map.
 rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A village on ground that moves on plates, and it does not say on which
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1300 }
+parent: block:good/ball
+place: { ground: [0, 0] } # says: The ground of "block:good/ball" moves on plates, and nothing says which of them carries this. Name its "plate", or give "plate: none" to keep it at its longitude and latitude.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# The fall of a stone there, and the hole that it made
+happening: block:bad/x
+names: [{ name: X, language: en }]
+moment: 1200
+where: { thing: block:good/ball, ground: [0, 0] } # says: The ground of "block:good/ball" moves on plates, and nothing says which of them carries this. Name its "plate", or give "plate: none" to keep it at its longitude and latitude.
+rank: 1
+effects:
+  - effect: crater
+    on: block:good/ball
+    life: { start: 1200 }
+    within: { circle: { middle: [0, 0], radius: 10 } } # says: The ground of "block:good/ball" moves on plates, and nothing says which of them carries this. Name its "plate", or give "plate: none" to keep it at its longitude and latitude.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A road there that names no plate, and one on a plate that is not there
+part: lines
+of: block:good/town
+lines:
+  - { look: road, points: [[0, 0], [1, 1]] } # says: The ground of "block:good/ball" moves on plates, and nothing says which of them carries this. Name its "plate", or give "plate: none" to keep it at its longitude and latitude.
+  - { look: road, points: [[0, 0], [1, 1]], plate: west } # says: No map of "block:good/ball" has a plate "west". Correct the name, or describe it on a map.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Ice there, on another map than the one with the plates
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+layers:
+  - name: ice
+    look: ice
+    change: grows
+    keys:
+      - shapes:
+          - { plate: none, outline: [[0, 70], [120, 70], [-120, 70]] }
+          - { outline: [[0, -70], [120, -70], [-120, -70]] } # says: The ground of "block:good/ball" moves on plates, and nothing says which of them carries this. Name its "plate", or give "plate: none" to keep it at its longitude and latitude.
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
@@ -349,7 +398,7 @@ stops:
 
 ---
 # A second descent of one thing
-descent: block:good/town # says: There is a descent of "block:good/town" already, in good.yaml:128. Keep one of the two, and name all that this came from in it.
+descent: block:good/town # says: There is a descent of "block:good/town" already, in good.yaml:133. Keep one of the two, and name all that this came from in it.
 from: [{ thing: block:good/all }]
 evidence: [{ source: block:good/source, sure: made up }]
 
@@ -382,7 +431,7 @@ effects:
   - effect: crater
     on: block:good/ball
     life: { start: 1100 } # says: This starts before what causes it, which starts on 1200-07-02 00:00:00. Correct one of the two dates.
-    within: { circle: { middle: [0, 0], radius: 10 } }
+    within: { circle: { middle: [0, 0], radius: 10 }, plate: none }
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---

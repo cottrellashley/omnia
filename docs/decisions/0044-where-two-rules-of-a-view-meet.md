@@ -1,7 +1,7 @@
 # D-0044: What a view shows where two of its rules meet
 
 - Date: 28 December 2026
-- Status: accepted, for version 0 of the contract. It adds to the sixth rule of [D-0017](0017-places-up-and-tiles.md), to the third rule and the table of [D-0040](0040-what-is-in-front-and-what-stands-in.md), and to the way in, the drag and the date in [D-0041](0041-the-middle-of-the-picture.md). [D-0047](0047-a-drag-and-the-place-under-the-eye.md) replaces its rule on the date of a ride. A ride has no date any more. [D-0048](0048-how-a-ball-changes-with-time.md) gives the eye time to go to something on the ground as that ground comes
+- Status: accepted, for version 0 of the contract. It adds to the sixth rule of [D-0017](0017-places-up-and-tiles.md), to the third rule and the table of [D-0040](0040-what-is-in-front-and-what-stands-in.md), and to the way in, the drag and the date in [D-0041](0041-the-middle-of-the-picture.md). [D-0047](0047-a-drag-and-the-place-under-the-eye.md) replaces its rule on the date of a ride. A ride has no date any more. [D-0048](0048-how-a-ball-changes-with-time.md) gives the eye time to go to something on the ground as that ground comes. [D-0049](0049-what-lies-on-a-plate-goes-with-it.md) gives plates tiles of their own in every sort of layer
 - Decided by: the agent that searches for faults
 - Raised by: a second set of oracles, written from the pages alone. Where the two sets differed, or where a picture jumped, a rule was missing or two rules could not both hold
 

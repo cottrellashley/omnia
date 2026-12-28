@@ -1,8 +1,8 @@
 import { type Effect, effect } from './effects.ts';
 import { type Evidence, evidenceFor } from './evidence.ts';
 import { type Id, id } from './names.ts';
-import { type Pair, pair } from './places.ts';
-import { andThen, list, name, optional, type Reader, record, say } from './reading.ts';
+import { type Carrier, type Pair, pair } from './places.ts';
+import { andThen, inside, list, name, optional, type Reader, record, say } from './reading.ts';
 import type { Terms } from './release.ts';
 import { everywhereOr } from './shapes.ts';
 import { type NameByDate, names, rank } from './things.ts';
@@ -33,7 +33,19 @@ export interface Happening {
 export interface Spot {
   readonly thing: Id;
   readonly ground?: Pair;
+  readonly plate?: Carrier;
 }
+
+const spot: Reader<Spot> = andThen(
+  record<Spot>({ thing: id, ground: optional(pair), plate: optional(name) }),
+  (spot, given) => {
+    if (spot.ground || spot.plate === undefined) return spot;
+    return say(
+      inside(given, 'plate'),
+      'A plate carries a place. Give that place as "ground", or leave the "plate" out.',
+    );
+  },
+);
 
 export function happening(terms: Terms): Reader<Happening> {
   const fields = record<
@@ -43,7 +55,7 @@ export function happening(terms: Terms): Reader<Happening> {
     names: names(terms),
     moment: optional(date(terms)),
     life: optional(life(terms)),
-    where: everywhereOr(record<Spot>({ thing: id, ground: optional(pair) })),
+    where: everywhereOr(spot),
     rank,
     clock: optional(clock(terms)),
     begins: optional(list(id, 0), []),

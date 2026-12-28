@@ -1,11 +1,11 @@
 import type { Id } from '../../contract/names.ts';
 import type { Plate } from '../../contract/parts.ts';
+import { type Carrier, NO_PLATE } from '../../contract/places.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { World } from '../../contract/world.ts';
-import { isDuring } from './exists.ts';
-import { isInside } from './outlines.ts';
+import { layersOver } from './layers.ts';
 import { type Fraction, minus, NOTHING, plus, times } from './precise.ts';
-import { inDegrees, inTurns, type Side, side, sideAlong, wayTo } from './sides.ts';
+import { inTurns, type Side, side, sideAlong, wayTo } from './sides.ts';
 import { inOne } from './time.ts';
 import { turned, UPRIGHT } from './vectors.ts';
 
@@ -19,11 +19,11 @@ export function carried(
   world: World,
   body: Id,
   place: Side,
-  name: string | undefined,
+  name: Carrier | undefined,
   date: ExactDate,
   way: 'there' | 'back' = 'there',
 ): Side {
-  if (name === undefined) return place;
+  if (name === undefined || name === NO_PLATE) return place;
   const plate = plateIn(world, body, name);
   const turn = turnOfPlate(plate, date);
   if (turn.over === 0n) return place;
@@ -37,19 +37,8 @@ export function carried(
  * outline there. Of two outlines in one layer the first counts. Where there is none, nothing carries the ground.
  */
 export function plateUnder(world: World, body: Id, place: Side, date: ExactDate): string | undefined {
-  const layers = world.parts.flatMap((part) => {
-    const isThere = part.of === body && (!part.life || isDuring(part.life, date));
-    return isThere && part.kind === 'map on a globe' ? part.layers : [];
-  });
-  for (const { change, shown, keys } of layers.toReversed()) {
-    if (change !== 'moves' || shown !== 'always') continue;
-    const key = keys.findLast(({ date: from }) => !from || inOne(from.date) <= inOne(date));
-    const shape = key?.shapes.find(({ outline, plate }) => {
-      return isInside(outline, inDegrees(carried(world, body, place, plate, date, 'back')));
-    });
-    if (shape) return shape.plate;
-  }
-  return undefined;
+  const layers = layersOver(world, body, place, date);
+  return layers.findLast(({ layer }) => layer.change === 'moves' && layer.shown === 'always')?.shape.plate;
 }
 
 /** How far a plate has turned at a date, in whole turns. Between two dates it turns at one speed, and elsewhere it rests. */

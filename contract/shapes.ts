@@ -1,5 +1,17 @@
-import { areOpposite, metres, type Pair, pair } from './places.ts';
-import { andThen, type Given, inside, list, oneForm, type Reader, record, refuse, say } from './reading.ts';
+import { areOpposite, type Carrier, metres, type Pair, pair } from './places.ts';
+import {
+  andThen,
+  type Given,
+  inside,
+  list,
+  name,
+  oneForm,
+  optional,
+  type Reader,
+  record,
+  refuse,
+  say,
+} from './reading.ts';
 
 /**
  * A line round a piece of a globe, as three places or more. Each is joined to the next by the shortest way along the
@@ -28,17 +40,27 @@ function areJoined(places: readonly Pair[], given: Given): void {
 }
 
 /** How far something reaches: over the whole of a thing, over a piece of its ground, or over a ring round its middle. */
-export type Reach =
-  | 'everywhere'
-  | { readonly circle: { readonly middle: Pair; readonly radius: number } }
-  | { readonly outline: Outline }
-  | { readonly ring: { readonly inner: number; readonly outer: number } };
+export type Reach = 'everywhere' | InCircle | InOutline | InRing;
+
+interface InCircle {
+  readonly circle: { readonly middle: Pair; readonly radius: number };
+  readonly plate?: Carrier;
+}
+
+interface InOutline {
+  readonly outline: Outline;
+  readonly plate?: Carrier;
+}
+
+interface InRing {
+  readonly ring: { readonly inner: number; readonly outer: number };
+}
 
 export const reach: Reader<Reach> = everywhereOr(
   oneForm<Exclude<Reach, 'everywhere'>>({
-    circle: record({ circle: record({ middle: pair, radius: metres }) }),
-    outline: record({ outline }),
-    ring: record({
+    circle: record<InCircle>({ circle: record({ middle: pair, radius: metres }), plate: optional(name) }),
+    outline: record<InOutline>({ outline, plate: optional(name) }),
+    ring: record<InRing>({
       ring: andThen(record({ inner: metres, outer: metres }), (ring, given) => {
         return ring.inner < ring.outer
           ? ring
