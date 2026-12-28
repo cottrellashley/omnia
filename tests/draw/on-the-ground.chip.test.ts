@@ -9,6 +9,7 @@ import { cooked } from '../cook/cooked.ts';
 import { type Laid, laidIn } from '../cook/laid.ts';
 import { type DrawnWorld, openDrawing } from './drawn.ts';
 import { giants } from './giants/giants.ts';
+import { seenFromAbove } from './straight.ts';
 
 /*
  * What ink and colour lays on the ground: shadows, the paint and the ink of a shore. The town has a tower of 700 m, and the
@@ -22,7 +23,7 @@ let browser: PinnedBrowser;
 let town: DrawnWorld;
 let laid: Laid;
 beforeAll(async () => {
-  const cooking = cooked(giants());
+  const cooking = cooked(seenFromAbove(giants(), 40));
   browser = await startBrowser(resolve(import.meta.dirname, '../..'));
   const whole = await cooking;
   town = await openDrawing(browser, whole, WINDOW);

@@ -3,7 +3,6 @@ import { expect } from 'vitest';
 import type { Id } from '../../contract/names.ts';
 import { compassAt, type Offset, pairOf, wayTo } from '../../contract/plane.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
-import type { World } from '../../contract/world.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
 import type { PinnedBrowser } from '../../tools/browser/browser.ts';
 import { type Cooked, coarser, cooked } from '../cook/cooked.ts';
@@ -12,6 +11,7 @@ import { carried } from '../oracles/plates.ts';
 import { inDegrees, side } from '../oracles/sides.ts';
 import { tinyWorld } from '../worlds/worlds.ts';
 import { type DrawnWorld, openDrawing } from './drawn.ts';
+import { seenFromAbove } from './straight.ts';
 
 /*
  * The town of tiny world one in pictures that look straight down on it, so that a pixel is a place on its ground. Two
@@ -37,7 +37,7 @@ export class TownFromAbove {
   }
 
   static async open(browser: PinnedBrowser): Promise<TownFromAbove> {
-    const whole = await cooked(seenFromAbove(coarser(tinyWorld('one'), 16)));
+    const whole = await cooked(seenFromAbove(coarser(tinyWorld('one'), 16), WIDTH));
     return new TownFromAbove(whole, await openDrawing(browser, whole, WINDOW));
   }
 
@@ -63,15 +63,6 @@ export class TownFromAbove {
     expect(this.#drawn.faults).toEqual([]);
     return PNG.sync.read(await this.#drawn.page.screenshot()).data;
   }
-}
-
-/** The same world for an eye that still looks straight down from so near, with north up in every picture of its town. */
-function seenFromAbove(world: World): World {
-  const parts = world.parts.map((part) => {
-    if (part.kind === 'body') return { ...part, tilt: { from: WIDTH / 10, to: WIDTH / 20 } };
-    return part.kind === 'ground' ? { ...part, heading: 0 } : part;
-  });
-  return { ...world, parts };
 }
 
 /** How long the shadow of something is that is 1 m high. By night it goes on without an end. */

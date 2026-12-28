@@ -2,7 +2,8 @@
 # ground.json. The public page takes the pack that fits, and shows ground.json where there is none.
 #
 # The sample is a made-up corner of a town that holds one of nearly everything a town can have. The cook makes its pages,
-# and what comes of that is the key of the pack that fits. README.md says how a pack is made.
+# and what comes of that is the key of the pack that fits. Its middle lies as high as town.yaml places the town. README.md
+# says how a pack is made.
 
 packs of: block:new-york/town
 lie at: https://github.com/cottrellashley/omnia/releases/download/new-york/
@@ -17,7 +18,7 @@ sample:
     apart: 350
     rows:
       - [10, 14, 9]
-      - [11, 16.3, 17]
+      - [11, 4.2, 17]
       - [8, 13, 21]
   clusters: { gaps: 8, up to: 30, size: 9 }
   layers:
