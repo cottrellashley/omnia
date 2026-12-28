@@ -15,6 +15,7 @@ import { goOver, withoutPick, zoomTo } from './moves.ts';
 import { placeOnGround, sideAt } from './over.ts';
 import { widthAt } from './perspective.ts';
 import { roundsIn } from './racing.ts';
+import { hasRings } from './rings.ts';
 import type { Rounds } from './rounds.ts';
 import { pairNaming, withGroundPair, withLeft } from './showing.ts';
 import { joinOf, type Stand, standOf } from './stand.ts';
@@ -39,7 +40,7 @@ import {
   type Vector,
 } from './vectors.ts';
 import { inCommon } from './ways.ts';
-import { inFull, radiusOfGround, sizeOf, softly, widthOfMark } from './widths.ts';
+import { inFull, radiusOfGround, sizeOf, softly, widthOfMark, widthThatShows } from './widths.ts';
 
 /*
  * A flight to a thing or to a width, by decision note D-0091. It is a zoom and a turn that the engine does for a person.
@@ -222,7 +223,7 @@ export function widthOfArrival(way: Way, date: ExactDate): number {
     return widthAt({ width: perspective * arrival.radii * radius, perspective }, NO_WAY, radius);
   }
   const size = sizeAt(thing, date) || (isOnGround(way) ? roundOnGround(way) : lastFar(way)) / 100;
-  return (2 * size) / (arrival.percentOfPicture / 100);
+  return widthThatShows(size);
 }
 
 function roundOnGround(way: Way): number {
@@ -385,9 +386,10 @@ function offPole(known: Known, flight: Flight, turn: Turn, view: View): View | u
 
 /**
  * The side from which a flight sees a thing at its end, along the axes of its turn. The eye comes to the lit side of a
- * ball, a little beside the line to its lamp, on the side that it sets off from. It looks down on a system and on a lamp. A
- * place on a ground it sees from straight above, so there the side goes round with the ground. At speed all of these count
- * where the picture has them at that pace.
+ * ball, a little beside the line to its lamp, on the side that it sets off from. Where rings go round that ball, it comes to
+ * the side of them that the lamp shines on. It looks down on a system and on a lamp. A place on a ground it sees from
+ * straight above, so there the side goes round with the ground. At speed all of these count where the picture has them at
+ * that pace.
  */
 function sideOfArrival(known: Known, end: View, view: View, { axes, from }: Turn): Pair | undefined {
   const { chosen } = end;
@@ -404,10 +406,21 @@ function sideOfArrival(known: Known, end: View, view: View, { axes, from }: Turn
   }
   const lamp = wayToLamp(known, way, fixed, roundsIn(known, end, way, fixed));
   if (lamp) {
+    const { degreesBesideLamp, degreesOverLamp, degreesOverRings } = arrival;
+    /** The place beside the lamp, on the side from which the eye comes. */
+    const beside = (toLamp: number, comesFrom: number) => {
+      const isBefore = shorterWay(comesFrom - toLamp) < 0;
+      return asLongitude(toLamp + (isBefore ? -degreesBesideLamp : degreesBesideLamp));
+    };
+    if (hasRings(lastOf(way), date)) {
+      const level = (fixed.at(-1) as Fixed).axes;
+      const [toLamp, high] = sideOf(level, lamp);
+      const [comesFrom] = sideOf(level, outOf(axes, directionOf(from)));
+      const over = high < 0 ? -degreesOverRings : degreesOverRings;
+      return sideOf(axes, outOf(level, directionOf([beside(toLamp, comesFrom), over])));
+    }
     const [toLamp, high] = sideOf(axes, lamp);
-    const { degreesBesideLamp: beside, degreesOverLamp: over } = arrival;
-    const isBefore = shorterWay(from[0] - toLamp) < 0;
-    return [asLongitude(toLamp + (isBefore ? -beside : beside)), Math.min(90, high + over)];
+    return [beside(toLamp, from[0]), Math.min(90, high + degreesOverLamp)];
   }
   // Along its own axes, because a system may be tipped over against what it lies in.
   const own = (fixed.at(-1) as Fixed).axes;

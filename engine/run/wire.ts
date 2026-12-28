@@ -14,6 +14,7 @@ import { turnBy } from '../brain/hand.ts';
 import { choose, stepIn, zoomTo } from '../brain/moves.ts';
 import { planOf } from '../brain/plan.ts';
 import { pagesOfPlates, plateUnder } from '../brain/plate.ts';
+import { runToRest } from '../brain/stopping.ts';
 import { goTo, runTo, withPlate } from '../brain/time.ts';
 import { lastOf, subjectAt } from '../brain/tree.ts';
 import type { CookedPage } from '../load/fetcher/cooked.ts';
@@ -137,6 +138,7 @@ export function wire({
       if (!next) wishForThing(view.chosen);
       return next;
     },
+    stopping: (view, speed, aSecond) => runToRest(known(), view, speed, aSecond),
     riding(view, taken) {
       const { of, view: then } = taken;
       const [body, place] = [known().outside(of), then.angles.ground];

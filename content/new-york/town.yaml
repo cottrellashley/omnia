@@ -6,6 +6,7 @@ names: [{ name: New York, language: en }]
 life: { start: 2025 }
 parent: block:cosmos/earth
 place: { ground: [-74.0080000, 40.7192564], height: 16.3, plate: none }
+reach: 9200
 material: concrete
 rank: 60
 evidence:
@@ -20,6 +21,7 @@ names: [{ name: A brick in SoHo, language: en }]
 life: { start: 2025 }
 parent: block:cosmos/earth
 place: { ground: [-74.004002287, 40.722588781], height: 14.506, faces: 212.891, plate: none }
+reach: 0.11
 material: brick
 rank: 40
 evidence:

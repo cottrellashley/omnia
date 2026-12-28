@@ -73,6 +73,8 @@ export interface Moves {
   dated(view: View, date: ExactDate): Moved | undefined;
   /** The view after a run of its date, at its pace. It gives nothing where another date does not. */
   ran(view: View, run: Run): Moved | undefined;
+  /** The run that brings the date to rest from the speed that it has, where the picture at rest looks the same. */
+  stopping(view: View, speed: Pace, aSecond: number): Run;
   /** The view once it is known which plate carries a place that its pin took up. Nothing, while no page here says so. */
   riding(view: View, place: PlaceTakenUp): View | undefined;
   /**

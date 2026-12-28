@@ -158,7 +158,7 @@ export function paceInWords(pace: Pace, calendar: Calendar): string {
 export function speedInWords(pace: Pace, calendar: Calendar): string {
   if (compareSpans(pace, STILL) === 0) return 'Time stands still';
   const { covered, isBack } = coveredBy(pace, calendar, 2);
-  return `${covered} a second${isBack ? ', backward' : ''}`;
+  return `${covered} ${isBack ? 'back ' : ''}a second`;
 }
 
 /** How much of the block's time goes by in a second of watching, to so many digits. */

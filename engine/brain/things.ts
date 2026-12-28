@@ -13,7 +13,15 @@ import { whirls } from './rounds.ts';
 import { type Halves, inShares, isCircleInPicture, isInPicture, isSignInPicture } from './shares.ts';
 import type { Stand } from './stand.ts';
 import { type Axes, eachInto, into } from './vectors.ts';
-import { comesOut, GROUND_JOIN, sizeOf, strengthOfOrbit } from './widths.ts';
+import {
+  comesOut,
+  GROUND_JOIN,
+  goneFrom,
+  sizeOf,
+  softly,
+  strengthOfOrbit,
+  widthThatShows,
+} from './widths.ts';
 
 /* What a plan says of the things in the picture, and of the circles that they go round on. */
 
@@ -136,7 +144,13 @@ function drawnAs({ outside, ball, along, width }: Here): 'ball' | 'mark' | 'cont
 
 /** How strong the sign of a thing is still drawn beside what it is drawn as. */
 function signOf({ outside, along, ball, width }: Here, drawn: ThingSeen['drawn']): number {
-  if (drawn === 'mark') return 1;
+  if (drawn === 'mark') {
+    const { place } = outside;
+    if (ball || along || !place || !('ground' in place)) return 1;
+    // A town needs no sign once the whole picture lies in it. In space nothing else would show that a thing is there.
+    const filled = widthThatShows(sizeOf(outside));
+    return 1 - softly(goneFrom(filled, filled / 2, width));
+  }
   if (drawn === 'contents') return 1 - (along?.share ?? 0) * comesOut(sizeOf(outside), width);
   return ball && ball.radius < SIGN * width ? 1 : 0;
 }

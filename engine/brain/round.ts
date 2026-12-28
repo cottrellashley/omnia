@@ -16,7 +16,7 @@ import { type GroundSeen, groundSeen, type Stand, seenIn } from './stand.ts';
 import { groundUnder } from './tree.ts';
 import { into, minus, NO_WAY, outOf, plus, times, type Vector } from './vectors.ts';
 import { type Along, staysInSight } from './ways.ts';
-import { apartFrom, comesOut, crossedInto, fromAbove, inFull, shownInFront } from './widths.ts';
+import { cameOut, crossedInto, fromAbove, inFull, shownInFront } from './widths.ts';
 
 /* What is there in a picture: everything on the ways that it is planned along, and everything beside them. */
 
@@ -129,7 +129,7 @@ export function roundOf(known: Known, ways: readonly [Along, ...Along[]], view: 
         const further = onWay?.along;
         if (!isThere(date, outside.life)) continue;
         const lies = fixedIn(stand.fixed[depth], outside, parent);
-        const out = share * comesOut(apartFrom(parent, outside, lies.distance), round.width);
+        const out = share * cameOut(parent, outside, lies.distance, round.width, further?.share ?? 0);
         if (out === 0 && !givesLight(outside)) continue;
         const spotted = spot(outside, lies, further === along);
         const ball = ballAt(outside, date);

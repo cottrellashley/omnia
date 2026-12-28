@@ -3,7 +3,7 @@ import { addSpan, type ExactDate } from '../../contract/time/dates.ts';
 import { isByFlow, STILL, timeCovered } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import type { Action } from '../../engine/act/actions.ts';
-import type { Run } from '../../engine/brain/clock.ts';
+import { type Run, runWithChange } from '../../engine/brain/clock.ts';
 import type { Moves } from '../../engine/run/parts.ts';
 import { DAY, HAND, viewOf } from '../oracles/by-hand.ts';
 import { clicked, ran, zoomed } from '../oracles/moves.ts';
@@ -304,6 +304,7 @@ const PLAIN: Moves = {
   zoomed: (view, width) => ({ ...view, width }),
   dated: (view, date) => ({ view: { ...view, date } }),
   ran: (view, run) => ({ view: { ...view, date: comeTo(view, run) } }),
+  stopping: ({ date }, speed, aSecond) => runWithChange(date, speed, STILL, aSecond),
   riding: () => undefined,
   steppedIn: (view, width) => ({ view: { ...view, width }, times: 1 }),
   flightTo: () => undefined,
