@@ -382,7 +382,7 @@ Above a globe almost nothing goes over the line. The recipe of a galaxy weighs a
 | Stored | Each of these is a layer with its own dates, its own sources and its own pace. An outline is kept as a grid of distances to the nearest edge. So a coast is sharp at any size, and it truly moves. Two pictures of a coast, blended, would show two faint coasts. For today there are pictures from satellites |
 | Made by rule | Where land lies between two dates that are known, carried on its plate. Day and night, air and shadow |
 | Loaded | The tiles that lie in the picture, as fine as the screen can show and no finer. While somebody zooms steadily there is room for about 24 KB for each |
-| How far it is | Built: the globe of a made-up world with light, air, clouds and night, [open to everybody](https://omnia-zeta-six.vercel.app/omnia/). Tried: the whole true Earth from satellite pictures, in the local journey ([D-0107](decisions/0107-from-survey-to-material.md)). Designed: its history (milestone 2) |
+| How far it is | Built: the globe with light, air, clouds and night, [open to everybody](https://omnia-zeta-six.vercel.app/omnia/), and the whole true Earth of today, from pictures by satellites ([D-0074](decisions/0074-the-real-earth-from-above.md)). Designed: its history (milestone 2) |
 
 The Moon, the other planets and their moons go the same way, with maps of their own. A gas giant and a star have no ground. Below their last map their recipe is to say what fills the picture, down to a first sample of gas.
 
@@ -728,7 +728,7 @@ Every scale down here has a version of its own, made for the size at which it is
 | Stored | The colour and the lie of the land in tiles, how far each point is from the shore, and the outline of the town by date |
 | Made by rule | The light and the relief. How far the town reached between two dates that are known |
 | Loaded | One level of tiles, up to about 145 for a picture |
-| How far it is | Built: the change from a camera's light to washes ([D-0070](decisions/0070-the-picture-that-every-stage-fills.md)). Tried: satellite pictures of the whole Earth, free to move about in, and a New York that grows with the year there, with its shores, its bridges and its harbour ([D-0109](decisions/0109-the-city-through-time.md)). Being built: the washes, the hills and the coasts of the real Earth ([change 0012](changes/0012-surface-far.md) and [change 0015](changes/0015-the-near-ground.md)) |
+| How far it is | Built: the change from a camera's light to washes ([D-0070](decisions/0070-the-picture-that-every-stage-fills.md)), and the washes, the hills and the coasts of the real Earth, with New York down to its streets ([D-0075](decisions/0075-the-ground-round-new-york.md)). Tried: a New York that grows with the year, with its shores, its bridges and its harbour ([D-0109](decisions/0109-the-city-through-time.md)) |
 
 **On into the view from a plane.** The widest roads were lines, and now the narrower ones come in beside them. The mass of the town breaks up along them into blocks, and the tallest buildings come first. Each block has the colour that the mass had there. The ground between them keeps the colour that the satellite saw, until the drawn streets, parks and water are large enough to take its place. They do so all over the picture at once, so no edge of them is ever seen.
 
