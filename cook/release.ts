@@ -1,8 +1,9 @@
 import type { LivesOutside } from '../contract/lives.ts';
+import type { EarlierLooks, LooksLink } from '../contract/looks.ts';
 import type { Id } from '../contract/names.ts';
 import type { OutlinesLink } from '../contract/outlines.ts';
 import type { Outside } from '../contract/outside.ts';
-import type { PageName } from '../contract/pages.ts';
+import type { PageLink, PageName } from '../contract/pages.ts';
 import type { MapOnGlobe } from '../contract/parts.ts';
 import type { Release } from '../contract/release.ts';
 import { calendarOf } from '../contract/time/calendar.ts';
@@ -20,12 +21,14 @@ import { type PagesByDate, pagesByDate } from './map/by-date.ts';
 import { drawn, type MapWithKeys, withKeys } from './map/draw.ts';
 import type { DrawnLayer, TilePage } from './map/entries.ts';
 import { mapsToCut, restsOf } from './map/sheets.ts';
+import { type Looks, looksOf, looksTooLarge, pageOfLooks } from './outside/looks.ts';
 import { outlinesIn, outlinesTooLarge, pageOfOutlines } from './outside/outlines.ts';
 import { naming, outsideOf } from './outside/outside.ts';
 import { type ChildToHold, pageOfChildren, tooLarge } from './outside/page.ts';
 import { type DirectoryPage, directoryPage, type PageFile } from './page.ts';
 import { calledRelease, fieldsIn, ofWhat, piecesOf } from './pieces.ts';
 import type { Shelf } from './shelf.ts';
+import { toLayOut } from './specimen/page.ts';
 import { inShort } from './words.ts';
 import type { Crew } from './work/crew.ts';
 import { type CookRecord, type Making, type Memory, rememberedBy } from './work/record.ts';
@@ -82,6 +85,10 @@ export async function cookWorld(world: World, kitchen: Kitchen): Promise<CookRec
       };
     });
   });
+  const samples = await stage('Lay out the samples of matter', () => layOutSamples(block, memory));
+  for (const { value, from } of samples.values()) {
+    makings.push({ sort: 'specimen', pages: [value.page], from });
+  }
   const directory = weighing(write);
   const lives = await stage('Share out what stands on the ground', () => {
     return writeLives(block, stands, memory, write, directory);
@@ -97,13 +104,28 @@ export async function cookWorld(world: World, kitchen: Kitchen): Promise<CookRec
       if (beside && beside.levels.length > 0) makings.push(makingOfHeights(beside));
       for (const page of pages) await directory.put(pageOfTiles(block, map.map, page), from);
     }
-    for (const { value, from } of pagesOfBlock(block, outsides)) await directory.put(value, from);
+    for (const { value, from } of pagesOfBlock(block, outsides, samples)) await directory.put(value, from);
     directory.end();
   });
 
   const named = new Set(makings.flatMap(({ pages }) => pages));
   for (const name of shelf.names()) if (!named.has(name)) shelf.take(name);
   return { cook, pieces: piecesOf(world), makings, steps: memory.steps() };
+}
+
+/** Lays out every sample of matter, and gives the page of each. A long step has put that on the shelf already. */
+async function layOutSamples(block: Block, memory: Memory): Promise<ReadonlyMap<Id, Made<PageLink>>> {
+  const all = await Promise.all(
+    block.specimens.map(async (id) => {
+      const { value: sample, from } = madeFrom(block, (block) => toLayOut(block.specimen(id)));
+      return { id, from, laidOut: await memory.work('lay out a sample', sample) };
+    }),
+  );
+  const wrong = all.flatMap(({ laidOut }) => ('fault' in laidOut ? [laidOut.fault] : []));
+  if (wrong.length > 0) throw new CannotCook(wrong.join('\n\n'));
+  return new Map(
+    all.flatMap(({ id, from, laidOut }) => ('fault' in laidOut ? [] : [[id, { value: laidOut, from }]])),
+  );
 }
 
 type Write = (sort: Making['sort'], page: PageFile, from: readonly string[]) => PageName;
@@ -197,9 +219,35 @@ async function makeOutsides(
       ...(standing?.from ?? []),
     ];
     outsides.set(id, { value, from: rests });
-    // A piece of ground is far smaller than a pixel of the coarse look of a globe, so only a ball has any.
-    const isBall = block.ball(id) !== undefined;
-    return { outside: value, maps: isBall ? maps.filter(({ map }) => map.of === id) : [] };
+    return { outside: value, ...(await looksOn(id)) };
+  }
+  /** The coarse looks of the maps on a ball, as its parent holds them. It writes the pages with those of earlier dates. */
+  async function looksOn(id: Id): Promise<Pick<ChildToHold, 'looks' | 'earlier'>> {
+    // Nothing holds the root of the tree. A piece of ground is far smaller than a pixel of the coarse look of a globe.
+    if (id === block.root || !block.ball(id)) return { looks: [], earlier: [] };
+    const looks: Looks[] = [];
+    const pages: EarlierLooks[] = [];
+    for (const map of maps.filter(({ map }) => map.of === id)) {
+      const { inside, earlier } = looksOf(map);
+      looks.push(inside);
+      if (!earlier) continue;
+      const levels: LooksLink[][] = [];
+      for (const ofLevel of earlier.levels) {
+        const links: LooksLink[] = [];
+        for (const onPage of ofLevel) {
+          const page = await pageOfLooks(map.map, onPage);
+          const fault = looksTooLarge(map.map, onPage.from, page, calendar);
+          if (fault !== undefined) wrong.push(fault);
+          links.push({ from: onPage.from, page: write('looks', page, sourcesOfLooks(map.map)) });
+        }
+        levels.push(links);
+      }
+      pages.push({ map: map.map.name, until: earlier.until, levels });
+    }
+    return { looks, earlier: pages };
+  }
+  function sourcesOfLooks(map: MapOnGlobe): string[] {
+    return map.layers.flatMap((layer) => restsOf(block, map, layer));
   }
   /** Writes the outlines of each map of a thing that has any to tell, and gives those pages by the name of the map. */
   async function writeOutlines(id: Id): Promise<ReadonlyMap<string, readonly OutlinesLink[]>> {
@@ -228,11 +276,10 @@ async function makeOutsides(
       from: cut.flatMap(({ from = [] }) => from),
     };
   }
-  function sourcesOfChild({ outside, maps }: ChildToHold): string[] {
-    return [
-      ...(outsides.get(outside.id)?.from ?? []),
-      ...maps.flatMap(({ map }) => map.layers.flatMap((layer) => restsOf(block, map, layer))),
-    ];
+  function sourcesOfChild({ outside: { id }, earlier }: ChildToHold): string[] {
+    const ofLooks = block.ball(id) ? block.maps(id).flatMap(sourcesOfLooks) : [];
+    const pages = earlier.flatMap(({ levels }) => levels.flat().map(({ page }) => page));
+    return [...(outsides.get(id)?.from ?? []), ...ofLooks, ...pages];
   }
   await make(block.root);
   if (wrong.length > 0) throw new CannotCook(inShort(wrong));

@@ -58,7 +58,7 @@ export function ofWhat(of: Id, what: 'children' | 'ball' | 'matter' | 'maps' | '
   return `which ${what} ${of} has`;
 }
 
-export function ofAll(what: 'things' | 'happenings'): string {
+export function ofAll(what: 'things' | 'happenings' | 'materials' | 'specimens'): string {
   return `which ${what} there are`;
 }
 
@@ -102,6 +102,8 @@ export function piecesOf(world: World): Readonly<Record<string, string>> {
     [WHICH_ROOT, hashOf(block.root)],
     [ofAll('things'), hashOf(block.things)],
     [ofAll('happenings'), hashOf(block.happenings.map(({ id }) => id))],
+    [ofAll('materials'), hashOf(block.materials)],
+    [ofAll('specimens'), hashOf(block.specimens)],
     ...block.things.flatMap((id) => ofThing(block, id)),
     ...world.parts.flatMap((part) => {
       return part.kind === 'map on a globe' ? [] : fieldsOf(calledPart(part), part);
@@ -125,6 +127,7 @@ function ofThing(block: Block, id: Id): Named[] {
     [ofWhat(id, 'ball'), hashOf(block.ball(id)?.name ?? '')],
     [ofWhat(id, 'maps'), hashOf(block.maps(id).map(({ name }) => name))],
     [ofWhat(id, 'ground'), hashOf(block.ground(id)?.name ?? '')],
+    [ofWhat(id, 'matter'), hashOf(block.matter(id).map(({ name }) => name))],
     ...(orbit ? [[ofOrbit(id), hashOf(orbit)] as const] : []),
     ...block.maps(id).flatMap(ofMap),
   ];

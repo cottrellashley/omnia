@@ -6,7 +6,7 @@ The contract is at version 0 until milestone 1 ends, and is then frozen. This pa
 - **Whoever closes a gap** writes a decision note, puts the case into a tiny world or among the bad examples, and takes the line out of this page.
 - **[Change 0019](changes/0019-what-a-recipe-could-not-say.md)** closes them one by one, those of part 1a first. It says what each new form is to look like, and which gaps come with another change.
 
-Three of the ten kinds cannot be used yet: a prop, a clip and a set of data. A swarm and a cloud can lie only in space so far. A specimen has a record, which does not say yet what is in it. Each gets its form in the part that builds it, and is no gap.
+Three of the ten kinds cannot be used yet: a prop, a clip and a set of data. A swarm and a cloud can lie only in space so far. Each gets its form in the part that builds it, and is no gap.
 
 ## To be closed in part 1a
 
@@ -56,6 +56,10 @@ Three of the ten kinds cannot be used yet: a prop, a clip and a set of data. A s
 | A thing has one parent for its whole life. So a probe cannot leave the Earth and arrive at Saturn, a moon cannot be caught by a planet, and a stone cannot fall from the sky. OpenSpace moves a spacecraft from one parent to the next ([review/openspace.md](review/openspace.md)) | A thing may give its parent by date, as a list of stretches with a place in each. Where two stretches meet, both give the same place at that tick, and the check holds them to it |
 | A happening lies at a thing, at one place on the ground, or everywhere, and a line lies on the ground. So no recipe can give a plague over a region, or the way of a probe through space | A happening may have an outline, and a line may go through space |
 | No record says that something was corrected, removed or withdrawn. Gate 21 asks for it in milestone 2, when the contract is already frozen | A record with the id, the release and the reason |
+| A cloud keeps its place while the stars of its galaxy go round, so its rags never move along with them | A cloud may give its `rounds`, as a swarm does |
+| Nothing round is a hollow shell or a flattened ball. So the bubble that a star blew off, and a galaxy that is an egg and no disc, cannot be told. A galaxy has no bar across its middle either, although most have one | A ball may give a `hole`, and how `flat` it is. A disc may give its `bar`: how long it is and how fast it turns |
+| The light and the colours of a swarm or a cloud are the same at every date. So a cloud that lights up when its first stars are born, or a galaxy that reddens as it ages, is told as two that come and go | The light may have keys with dates, as a ball has phases |
+| The labelled diagrams at the two ends of the ruler have no record that says what is drawn in them. The one beyond the edge of the universe is to have a ring for each age | A record for a diagram in space: its rings, by distance and date, with the names of the ages |
 | No record holds a template, although authors are to think in templates | A record that names the template, its version and what the author filled in |
 | A view cannot hold a filter on a set of data, or a look for a layer. Lines cannot be shown only when asked, as a layer can. A window cannot say that a person asked for less motion | A field for each |
 | All that lies directly in a thing is one page for all dates. 128 KiB holds about 290 outsides as JSON, and a planet has more towns than that | Cut it by date and by place, and sort it by the length of the lives |

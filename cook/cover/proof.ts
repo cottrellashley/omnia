@@ -8,6 +8,7 @@ import type { Block } from '../block.ts';
 import type { Directory } from '../directory/reader.ts';
 import { thingEntry } from '../directory/things.ts';
 import { type MapToCut, mapsToCut } from '../map/sheets.ts';
+import { areInOrder } from '../outside/children.ts';
 import { outlinesIn } from '../outside/outlines.ts';
 import { naming, outsideOf, type PagesNamed } from '../outside/outside.ts';
 import { type Area, coverOf, holesIn, sharedBy } from './areas.ts';
@@ -19,8 +20,9 @@ import { faultsInTiles, type TileFault } from './tiles.ts';
  *
  * For each thing, date and scale are cut wherever anything starts or ends. In every piece the directory has to name a
  * picture, a labelled diagram, a plain "nothing here" or a plain "not made yet". It may say "a picture" only where it
- * holds what gives one, and one of the two plain answers only where the recipes promise no picture. "Nothing here" is
- * only for a place where they say that nothing is. The proof reads the directory, and opens no other page.
+ * holds what gives one, and "a diagram" only where a diagram is all that there is. One of the two plain answers is only
+ * for where the recipes promise neither, and "nothing here" is only for a place where they say that nothing is. The proof
+ * reads the directory, and opens no other page.
  */
 
 /** A piece of date and scale in which the directory shows less than it should, or something that is not so. */
@@ -158,18 +160,28 @@ function untrueIn(
   const wrong = (area: Area, truth: string) => {
     return { ...area, said: `The index of cover says "${shows}", and ${truth}.` };
   };
-  return coverOf(claimed, promised).flatMap(({ isCovered, ...area }) => {
+  const [pictures, diagrams] = [
+    promised.filter(({ shows }) => shows === 'picture'),
+    promised.filter(({ shows }) => shows === 'diagram'),
+  ];
+  const promisedIn = (area: Area, by: readonly Promised[]) => by.find((one) => sharedBy(area, one))?.by;
+  return coverOf(claimed, pictures).flatMap(({ isCovered, ...area }) => {
     if (isCovered) {
-      const picture = promised.find((picture) => sharedBy(area, picture));
-      return shows === 'picture' ? [] : [wrong(area, `the recipes promise ${picture?.by}`)];
+      return shows === 'picture' ? [] : [wrong(area, `the recipes promise ${promisedIn(area, pictures)}`)];
     }
-    if (!isPlain) return [wrong(area, 'no recipe gives one')];
-    return coverOf(area, filled).flatMap(({ isCovered: isFilled, ...area }) => {
-      if (isFilled === (shows === 'not made yet')) return [];
-      const isDue = isFilled
-        ? 'something is there, so "not made yet" is due'
-        : 'a recipe says that nothing is there, so "nothing" is due';
-      return [wrong(area, isDue)];
+    return coverOf(area, diagrams).flatMap(({ isCovered, ...area }) => {
+      if (isCovered) {
+        const truth = `the recipes promise a diagram there, on ${promisedIn(area, diagrams)}`;
+        return shows === 'diagram' ? [] : [wrong(area, truth)];
+      }
+      if (!isPlain) return [wrong(area, 'no recipe gives one')];
+      return coverOf(area, filled).flatMap(({ isCovered: isFilled, ...area }) => {
+        if (isFilled === (shows === 'not made yet')) return [];
+        const isDue = isFilled
+          ? 'something is there, so "not made yet" is due'
+          : 'a recipe says that nothing is there, so "nothing" is due';
+        return [wrong(area, isDue)];
+      });
     });
   });
 }
@@ -182,7 +194,7 @@ async function holesInMap(
   pieces: MapPieces | undefined,
 ): Promise<Hole[]> {
   const { map, lasts } = cut;
-  if (pieces && !areInOrder(pieces, lasts.from)) {
+  if (pieces && !areFromStart(pieces, lasts.from)) {
     const said = `The dates on which the pieces of the map "${map.name}" begin are not in order from its start.`;
     return [{ thing: map.of, ...wholeOf(block, map.of), said }];
   }
@@ -197,10 +209,9 @@ async function holesInMap(
 }
 
 /** Whether the dates on which some pieces begin go from the start of their map on. Else no search would find a piece. */
-function areInOrder({ starts }: MapPieces, start: ExactDate): boolean {
+function areFromStart({ starts }: MapPieces, start: ExactDate): boolean {
   const [first] = starts;
-  if (!first || compareDates(first, start) !== 0) return false;
-  return starts.every((date, at) => at === 0 || compareDates(starts[at - 1] as ExactDate, date) < 0);
+  return first !== undefined && compareDates(first, start) === 0 && areInOrder(starts);
 }
 
 /** Where one fault, on however many tiles of a level, would be seen. */

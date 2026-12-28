@@ -4,8 +4,10 @@ import {
   calledHappening,
   calledKey,
   calledLayer,
+  calledMaterial,
   calledPart,
   calledRelease,
+  calledSpecimen,
   calledThing,
   FIELDS,
   ofAll,
@@ -60,6 +62,14 @@ export function madeFrom<Value>(block: Block, make: (block: Block) => Value): Ma
     },
     origins: (of) => ask(`${calledDescent(of)}: from`, block.origins(of)),
     orbit: (of) => ask(ofOrbit(of), block.orbit(of)),
+    get materials() {
+      return ask(ofAll('materials'), block.materials);
+    },
+    get specimens() {
+      return ask(ofAll('specimens'), block.specimens);
+    },
+    material: (name) => noting(calledMaterial(name), block.material(name), read),
+    specimen: (id) => noting(calledSpecimen(id), block.specimen(id), read),
   };
   // Writing it out reads whatever has not been read yet, and leaves plain data.
   const value = JSON.parse(JSON.stringify(make(noted))) as Value;

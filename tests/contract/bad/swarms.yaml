@@ -1,5 +1,5 @@
 # A swarm that says nothing of its members
-part: swarm # says: "look" is missing. Give a name, in letters, digits, spaces, dots and hyphens. # says: "material" is missing. Give a name, in letters, digits, spaces, dots and hyphens. # says: "seed" is missing. Give a whole number from 0 to 4,294,967,295. # says: "count" is missing. Give a whole number, 2 or more. # says: "each" is missing. Give a record with "radius" and "light". # says: "spread" is missing. Give a record with "ball", "disc" or "web".
+part: swarm # says: "look" is missing. Give a name, in letters, digits, spaces, dots and hyphens. # says: "material" is missing. Give a name, in letters, digits, spaces, dots and hyphens. # says: "seed" is missing. Give a whole number from 0 to 4,294,967,295. # says: "count" is missing. Give a whole number, from 2 to 9 million billion. # says: "each" is missing. Give a record with "radius" and "light". # says: "spread" is missing. Give a record with "ball", "disc" or "web".
 of: block:good/all
 evidence: [{ source: block:good/source, sure: made up }]
 
@@ -10,7 +10,33 @@ of: block:good/all
 look: star
 material: nothing # says: "material" is "nothing". That word says that nothing is there. Say what each of them is made of.
 seed: 0.5 # says: "seed" is 0.5. Give a whole number from 0 to 4,294,967,295.
-count: 1 # says: "count" is 1. Give a whole number, 2 or more.
+count: 1 # says: "count" is 1. Give a whole number, from 2 to 9 million billion.
+each: { radius: { least: 1, most: 2 } }
+spread: { ball: { radius: 1e10 } }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# More members than a computer can tell apart, and fewer than one of them about as great as the greatest
+part: swarm
+of: block:good/all
+look: star
+material: gas
+seed: 1
+count: 1e17 # says: "count" is 100000000000000000. Give a whole number, from 2 to 9 million billion.
+greatest: 0.5 # says: "greatest" is 0.5. Give a number, 1 or more.
+each: { radius: { least: 1, most: 2 } }
+spread: { ball: { radius: 1e10 } }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Members that are all as great as the greatest, where the least gives less
+part: swarm
+of: block:good/all
+look: star
+material: gas
+seed: 1
+count: 100
+greatest: 100 # says: Not all of them can be as great as the greatest. Give less than the "count", or two equal ends in "each".
 each: { radius: { least: 1, most: 2 } }
 spread: { ball: { radius: 1e10 } }
 evidence: [{ source: block:good/source, sure: made up }]

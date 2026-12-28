@@ -11,12 +11,12 @@ From a system up nothing has a surface. All that is seen are stars, gas, dust an
 
 ## Build
 
-In this order. Each piece comes into `main` by itself once it is green.
+In this order. Each piece comes into `main` by itself once it is green. The first two are in.
 
 1. **How a recipe says it**, in `contract`: the kinds swarm and cloud ([D-0120](../decisions/0120-swarms-and-clouds-by-rule.md)).
-2. **Where each member lies**, in `contract`: three numbers from 0 to 1 become a place, by the shape of the swarm. A swarm is cut into cells by how bright its members are and by where they lie. All members of a cell go round together.
+2. **Where each member lies**, in `contract`: three numbers from 0 to 1 become a place, by the shape of the swarm. A swarm is cut into cells by how bright its members are and by where they lie. All members of a cell go round together. The cook hands the rule on, and counts swarms and clouds for how far a thing reaches, how bright it is and what there is to see of it.
 3. **What a picture needs**, in `engine/brain`: which cells of each swarm can be seen from where the eye stands, where each of them lies at the date, and how much light the picture takes in, so that a picture shows about as many stars in the middle of a galaxy as at its edge.
-4. **The making of cells**, in `engine/load`: a cell is made by the rule, in a worker, and goes to the chip like a page. Nothing comes over the line.
+4. **The laying out of the stars**, on the chip: for every picture anew, by the rule, from the cells that the plan names. Nothing of it is loaded, held or sent, so no picture ever waits for a star.
 5. **The stage**, in `engine/stages`: stars as points of light in their true colours, galaxies as small discs that lean every way, the glow and the dust of a galaxy, and the light of all the stars that are too faint to be told apart.
 6. **The top of the ruler**: our part of the universe at the size that it had at the date, and beyond it a labelled diagram, with a ring for each age.
 7. **The tiny worlds**: stars, gas and dust in the galaxy of the first, and galaxies in its universe. In the second, a planet with rings.

@@ -74,7 +74,10 @@ export function* nextPages(
 
   const soon = [after(0), after(STEP), after(2 * STEP)];
   // Until it is known what is there, nobody can say which tiles are wanted.
-  for (const page of soon.flatMap(({ needs }) => needs)) if (!isComing(page)) yield page;
+  yield* missingOf(
+    soon.flatMap(({ needs }) => needs),
+    isComing,
+  );
   const maps = new Set(soon.flatMap(({ sheets }) => sheets.map(({ layer }) => layer.map)));
   const orders = Array.from(maps, (map) => nextOn(map, { after, wider }, isComing));
   if (soon.some(({ grounds }) => grounds.length > 0)) {
@@ -82,13 +85,29 @@ export function* nextPages(
   }
   const hasStays = soon.some(({ balls }) => balls.some(({ outside }) => outside.lives?.length));
   if (hasStays) orders.push(nextStays(known, window, { after, wider }, isComing));
+  orders.push(
+    missingOf(
+      soon.flatMap(({ besides }) => besides),
+      isComing,
+    ),
+  );
   yield* inTurn(orders);
+}
+
+/** Of some pages, those that are neither here nor on their way. */
+function* missingOf(
+  pages: readonly Need[],
+  isComing: (page: Need) => boolean,
+): Generator<Need | 'pause', void> {
+  for (const page of pages) if (!isComing(page)) yield page;
 }
 
 /** A picture that lies ahead, as far as the order of loading has to know it. */
 interface Outlook extends PictureAhead {
   /** The pages that say what is there, as far as they are not held. */
   readonly needs: readonly Need[];
+  /** Pages with coarse looks that are good to have besides, held or not. They come in turn with the tiles. */
+  readonly besides: readonly Need[];
   readonly sheets: readonly Sheet[];
 }
 
@@ -152,7 +171,7 @@ function outlooksOn(known: Known, window: Window): (view: View) => Outlook {
   return keptBy((view: View): Outlook => {
     const { date } = view;
     const pace = paceOf(known, view);
-    const { balls, grounds: near, needs } = outlookOf(known, view, window);
+    const { balls, grounds: near, needs, besides } = outlookOf(known, view, window);
     const grounds = balls.map((ball) => ({ ball, shown: layersShown(ball, view) }));
     const read = grounds.flatMap(({ ball, shown }) => {
       if (shown.length === 0) return [];
@@ -192,7 +211,7 @@ function outlooksOn(known: Known, window: Window): (view: View) => Outlook {
       };
       return { layer, says, level, tilesAt, date, halved };
     });
-    return { view, balls, grounds: near, needs, sheets };
+    return { view, balls, grounds: near, needs, besides, sheets };
   });
 }
 

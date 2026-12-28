@@ -94,10 +94,11 @@ The town through its history has the smallest margin, so it is the first test of
 | First useful picture, on a 15 Mbit/s line with a 60 ms round trip | 3 s for 95% of cold starts, within 1.5 MB | 100 cold starts on a clean profile, for each pair of laptop and browser. Building the first shaders is inside the 3 s |
 | Bytes a second while travelling, on a 30 Mbit/s line | 2.4 MB, and at most 48 MB over any 20 s | The loader's own count |
 | The first page of a thing just chosen | 128 KiB or less, with everything it needs inside it | The cook refuses a larger one |
+| A page with the coarse look of a map on earlier dates | 128 KiB or less. A long history is cut by dates into several pages | The cook refuses a larger one ([D-0155](decisions/0155-the-coarse-look-on-earlier-dates.md)) |
 | A page with the outlines of a map | 128 KiB or less. A long history is cut by dates into several pages | The cook refuses a larger one ([D-0150](decisions/0150-outlines-are-cut-by-dates.md)) |
 | A page of the directory, once it is unpacked | 256 KiB or less. A long history of a map is cut by date into several pages | The cook refuses a larger one ([D-0153](decisions/0153-a-page-of-the-directory-has-a-limit.md), [D-0154](decisions/0154-the-lists-of-tiles-are-cut-by-date.md)) |
 | Dates on which the light of all that lies in a thing is told | 64 or fewer | The cook leaves out the smallest changes ([D-0028](decisions/0028-a-thing-between-two-others.md)) |
-| Requests in a row to reach any page | Two from the root and the page of the chosen thing, which are asked for together. One for the first page of a thing just chosen. Three for the first tiles of a link, with nothing held but the root | The cook proves it from the directory |
+| Requests in a row to reach any page | Two from the root and the page of the chosen thing, which are asked for together. One for the first page of a thing just chosen. Three for the first tiles of a link, with nothing held but the root | The cook proves it from the directory, and from the pages with all that lies in a thing |
 | Pages of the directory that a picture of 1280 x 720 needs for one level, along one set of axes | 20 or fewer | Counted over random pictures, with the eye straight above and at the fixed tilt ([D-0060](decisions/0060-small-pages-of-the-directory.md)) |
 | Pages of the directory that it needs for the tiles of each map, over both levels that it mixes and all the plates in the map | 64 or fewer | Counted over random pictures of globes that are all plates ([D-0162](decisions/0162-the-circles-and-the-pages-of-a-picture.md), [D-0163](decisions/0163-each-map-has-its-own-pages.md)) |
 | Pages of the directory that it needs besides, for what stands on the ground | 12 or fewer | Counted in the same way ([D-0130](decisions/0130-what-stands-on-the-ground.md)) |
@@ -168,6 +169,8 @@ In another picture it is the same share of the short side. So in a small picture
 | A tile counts as true in a settled picture | Up to four times its own size. A live picture may stretch what it holds further, and says that it is still coarse |
 | The join between the stars and the ground | At a width of 45 radii of the body. Its disc is then 32 pixels across in a picture 720 pixels high |
 | The way in to a thing from what lies round it | The middle of the picture goes from the one to the other between 4 times and 1 times the distance between them. The top starts to turn with it, and is done at a 32nd of that distance |
+| A sample of matter that opens in what it lies in | It begins to show at a width of 45 times its reach, and hides all of that at 2.2 times. It never begins before what it lies in has hidden the last one |
+| The loop that samples of matter move on | 12 s from one beat to the next |
 | What stands in front of the chosen thing | It shows whole up to 1 width of the picture in front, and is gone from 4 widths in front |
 | What the eye would fly into | It shows whole from 6 of its radii from the eye, and is gone at 1.5. It goes clear in full where the way of the eye passes within 1 radius of its middle, and not at all from 2 radii on. That counts in full once it lies 0.33 of its radius before the middle of the picture |
 | Perspective in space | The short side of the picture takes in 45 degrees |
@@ -192,5 +195,5 @@ In another picture it is the same share of the short side. So in a small picture
 | The seconds that `tools/prove` takes for each changed entry | Recorded from part 1a |
 | How far a photograph from a laptop may be from its last picture | The end of part 1a, once the same view has been drawn there twice |
 | The number of looks in one release, and the time to build them | Part 1b |
-| The bytes that the strokes of one tile may take on the line. In the moving town of milestone 0, packed one by one, they take up to 146 KiB ([D-0026](decisions/0026-the-rules-of-the-ink.md)) | Part 1b |
+| The bytes that one view of a city may take on the line. In the trial of today's Earth, lower Manhattan takes 0.36 MB when it is 2,150 m across and 0.08 MB when it is 700 m across, all layers together ([D-0170](decisions/0170-who-draws-what-on-the-way-down.md)). Lines take none | Part 1b |
 | The bending of light round a black hole | Before milestone 3 |

@@ -25,8 +25,9 @@ import { Pool, WeighedPool } from './pool.ts';
 export interface Places {
   readonly tiles: number;
   /**
-   * Pages with all that lies in a thing, or with the outlines of a map. A picture rests on one of the first sort for each
-   * thing on its two ways at most. The second sort is asked for only until it is known which plate lies under a place.
+   * Pages with all that lies in a thing, or with the coarse look or the outlines of a map. A picture rests on one of the
+   * first sort for each thing on its two ways at most, and on one of the second for each map with a long history. The third
+   * is asked for only until it is known which plate lies under a place.
    */
   readonly outsides: number;
   /** Pages with the heights of the ground. */
@@ -41,7 +42,8 @@ export interface Places {
  * The tiles have the slots that the design gives the ground, on the chip. Of the heights and of what stands on the ground
  * there is room for two pictures, so that the next one can come while this one stands. The pages of the other two lie in the
  * memory of the page, and share what the limits give the directory. The 32 with things or outlines take 6 MB in the two tiny
- * worlds, at most (D-0054), and have 8 MiB of it. All the rest is for the directory (D-0163).
+ * worlds, at most (D-0054), and have 8 MiB of it. One with looks takes 256 KiB at most (D-0155). All the rest is for the
+ * directory (D-0163).
  */
 export const PLACES: Places = {
   tiles: 1024,
@@ -117,7 +119,7 @@ export class HeldPages implements Room<CookedPage>, Held {
   readonly places: Places;
   readonly #root: string;
   #tiles: Pool<HeldTile>;
-  readonly #outsides: Pool<PageOf<'outsides'> | PageOf<'outlines'>>;
+  readonly #outsides: Pool<PageOf<'outsides'> | PageOf<'looks'> | PageOf<'outlines'>>;
   #heights: Pool<HeldHeights>;
   #stays: Pool<HeldStays>;
   readonly #onStays: HearStays | undefined;
@@ -289,6 +291,8 @@ export class HeldPages implements Room<CookedPage>, Held {
       if ('address' in wanted) this.#letInDirectory(wanted.address, page);
       return 0;
     }
+    // Nothing asks for a specimen before change 0016 has joined its stage to the picture.
+    if ('specimen' in page) return 0;
     if ('grid' in page) this.#letInTile(key, page.grid);
     else if ('numbers' in page) this.#letInHeights(key, page.header, page.numbers);
     else if ('stays' in page) {
@@ -418,6 +422,10 @@ export class HeldPages implements Room<CookedPage>, Held {
       children: (inside) => {
         const page = this.#outsides.get(inside);
         return page && 'children' in page ? page.children : undefined;
+      },
+      looks: (name) => {
+        const page = this.#outsides.get(name);
+        return page && 'looks' in page ? page.looks : undefined;
       },
       tiles: (of, part, tile, piece) => {
         const page = said({ holds: 'tiles', of, part, tile, ...(piece !== undefined && { piece }) });

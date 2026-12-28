@@ -11,8 +11,10 @@ const SHADE = vec3f(0.35, 0.42, 0.69);
 // What the night leaves of a colour, before the lamps are lit.
 const NIGHT_WASH = vec3f(0.125, 0.15, 0.30);
 // Water, where it is deep and where it is lighter. Strokes in the way of the wind go from one to the other.
-const DEEP_WATER = vec3f(0.088, 0.228, 0.275);
-const LIGHT_WATER = vec3f(0.161, 0.350, 0.375);
+const DEEP_WATER = vec3f(0.066, 0.178, 0.226);
+const LIGHT_WATER = vec3f(0.122, 0.282, 0.318);
+// Water close to the shore.
+const SHALLOWS = vec3f(0.160, 0.350, 0.360);
 
 // The wash that stands for a real colour of the ground or of a thing. It keeps the hue, and is fuller and a little lighter.
 // `colour` is what the ground throws back of red, green and blue light, each from 0 to 1.
@@ -51,15 +53,42 @@ fn by_day(rise: f32) -> f32 {
   return smoothstep(-0.02, 0.2, rise);
 }
 
-// How strong the line is that a pixel holds, where a thing ends before another. The line lies beside the nearer of the two.
-// `behind`: how much further the other one lies, and `pen`: how wide the pen is there, both in metres.
+// How strong the line is that a pixel holds, where a thing ends before another. The line lies beside the nearer of the
+// two. `behind`: how much further the other one lies, and `pen`: how wide the pen is there, both in metres.
+// Close by a smaller step makes a line, down to the edge of a brick. The line of a small step is weaker than that of a
+// tower.
 fn line_at_an_edge(behind: f32, pen: f32) -> f32 {
-  let ends = smoothstep(min(0.55, 5.5 * pen) + 1.2 * pen, min(1.6, 16 * pen) + 2.4 * pen, behind);
-  return ends * mix(0.7, 1, ends);
+  let whole = smoothstep(min(0.55, 5.5 * pen) + 1.2 * pen, min(1.6, 16 * pen) + 2.4 * pen, behind);
+  return 0.9 * whole * mix(0.7, 1, smoothstep(min(4, 40 * pen), min(20, 200 * pen), behind));
 }
 
 // How strong the line is where one side of a thing meets another, from the ways in which the two sides face. From far off
 // a house is a few pixels large, and only its outline is left.
 fn line_at_a_fold(faces: vec3f, other: vec3f, pixel: f32) -> f32 {
   return 0.65 * smoothstep(0.22, 0.5, 1 - dot(faces, other)) * (1 - smoothstep(1.5, 5, pixel));
+}
+
+// How strong the ink of things is, from how many metres lie across the shorter side of the picture. A thing that is a few
+// pixels wide is not drawn round, or its lines would run together. Its washes alone tell what it is. The ink of the ground
+// itself, on coasts and beside roads, is always whole.
+fn ink_of_things(across: f32) -> f32 {
+  return mix(1, 0.2, smoothstep(log2(1690.0), log2(22500.0), log2(across)));
+}
+
+// The colour of the ground from afar, before it becomes a wash. A satellite sees woods and towns through the air, and
+// leaves, roofs and streets through each other, so both come out grey. This gives each back a little of its own.
+// `colour` is what the satellite saw, and `leaf` how much of it is covered by plants, from 0 to 1.
+fn ground_of(colour: vec3f, leaf: f32) -> vec3f {
+  let grey = max(dot(colour, vec3f(0.3, 0.55, 0.15)), 0.004);
+  return colour * pow(grey / 0.075, 0.30) * mix(vec3f(1.17, 1.08, 1), vec3f(0.76, 1.14, 0.54), leaf);
+}
+
+// Water by day: washes in long strokes that lie in the way of the wind, paler at the shore and deeper far out.
+// `broad` and `fine` are patterns of chance from 0 to 1 that lie on the water, 0.42 and 0.06 of the picture long.
+// `crest` is a second one, as long as the fine one. `off` is how far the shore is, in widths of the pen.
+fn water_of(broad: f32, fine: f32, crest: f32, off: f32) -> vec3f {
+  let deep = mix(DEEP_WATER, LIGHT_WATER, smoothstep(0.38, 0.74, 0.6 * broad + 0.4 * fine));
+  let stroke = deep * (1 + 0.14 * smoothstep(0.55, 0.61, crest));
+  let near = mix(stroke, SHALLOWS, 0.6 * exp(-max(off, 0) / 5));
+  return near * mix(1, 0.80, smoothstep(12, 150, off));
 }

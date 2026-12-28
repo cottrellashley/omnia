@@ -277,6 +277,12 @@
       "howItIsMeasured": "The cook refuses a larger one",
       "atMostKiB": 128
     },
+    "looks": {
+      "limit": "A page with the coarse look of a map on earlier dates",
+      "proposed": "128 KiB or less. A long history is cut by dates into several pages",
+      "howItIsMeasured": "The cook refuses a larger one (D-0155)",
+      "atMostKiB": 128
+    },
     "outlines": {
       "limit": "A page with the outlines of a map",
       "proposed": "128 KiB or less. A long history is cut by dates into several pages",
@@ -298,7 +304,7 @@
     "requests": {
       "limit": "Requests in a row to reach any page",
       "proposed": "Two from the root and the page of the chosen thing, which are asked for together. One for the first page of a thing just chosen. Three for the first tiles of a link, with nothing held but the root",
-      "howItIsMeasured": "The cook proves it from the directory",
+      "howItIsMeasured": "The cook proves it from the directory, and from the pages with all that lies in a thing",
       "fromTheRoot": 2,
       "forTheFirstPage": 1
     },
@@ -568,6 +574,17 @@
       "fromTimes": 4,
       "toTimes": 1,
       "topAtPartOf": 32
+    },
+    "sample": {
+      "limit": "A sample of matter that opens in what it lies in",
+      "proposed": "It begins to show at a width of 45 times its reach, and hides all of that at 2.2 times. It never begins before what it lies in has hidden the last one",
+      "opensAtReaches": 45,
+      "hidesAtReaches": 2.2
+    },
+    "beat": {
+      "limit": "The loop that samples of matter move on",
+      "proposed": "12 s from one beat to the next",
+      "seconds": 12
     },
     "inFront": {
       "limit": "What stands in front of the chosen thing",

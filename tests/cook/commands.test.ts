@@ -58,14 +58,14 @@ test('check says what sound recipes describe, and what cannot be shown yet', asy
 test('cook names the first of what is not made yet, and check names all of it', () => {
   const world = tinyWorld('one');
   const [first, ...all] = notMadeYet(world);
-  expect(first).toMatch(/^17 stretches of dates and widths are "not made yet"\./);
-  expect(all).toHaveLength(17);
-  expect(notMadeYet(world, 12)).toEqual([
+  expect(first).toMatch(/^14 stretches of dates and widths are "not made yet"\./);
+  expect(all).toHaveLength(14);
+  expect(notMadeYet(world, 9)).toEqual([
     first,
-    ...all.slice(0, 12),
+    ...all.slice(0, 9),
     '  and 5 more, which the command "check" lists',
   ]);
-  expect(notMadeYet(world, 17)).toEqual([first, ...all]);
+  expect(notMadeYet(world, 14)).toEqual([first, ...all]);
   // An empty space owes nothing.
   const [root] = world.things.filter(({ parent }) => parent === undefined);
   const things = root ? [{ ...root, material: NOTHING }] : [];
@@ -131,7 +131,7 @@ test('cook leaves the pages of a release, and the next one says what a change ha
   const first = await said((say) => cook([recipes('world', (text) => text)], cooked, say));
   expect(first.isFine).toBe(true);
   expect(first.text).toContain(
-    'On every date and at every width there is a true picture, a plain "nothing here", or a plain "not made yet".',
+    'On every date and at every width there is a true picture, a labelled diagram, a plain "nothing here", or a plain "not made yet".',
   );
   const shelf = join(cooked, 'small', 'pages');
   const pages = readdirSync(shelf).sort();

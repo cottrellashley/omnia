@@ -121,6 +121,7 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
       },
     ],
     'The first page of a thing just chosen': ['line.firstPage', { '# KiB or less': 'atMostKiB' }],
+    'A page with the coarse look of a map on earlier dates': ['line.looks', { '# KiB or less': 'atMostKiB' }],
     'A page with the outlines of a map': ['line.outlines', { '# KiB or less': 'atMostKiB' }],
     'A page of the directory, once it is unpacked': [
       'line.pageOfDirectory',
@@ -286,6 +287,14 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
         'between # times and # times the distance': ['fromTimes', 'toTimes'],
         'is done at a #nd of that distance': 'topAtPartOf',
       },
+    ],
+    'A sample of matter that opens in what it lies in': [
+      'pictures.sample',
+      { 'a width of # times its reach': 'opensAtReaches', 'hides all of that at # times': 'hidesAtReaches' },
+    ],
+    'The loop that samples of matter move on': [
+      'pictures.beat',
+      { '# s from one beat to the next': 'seconds' },
     ],
     'What stands in front of the chosen thing': [
       'pictures.inFront',

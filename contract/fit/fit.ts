@@ -3,7 +3,7 @@ import { detailsCount, flowsCount, partsCount, sizesCount, turnsCount } from './
 import { onGround, onOrbits, onPlates, roundGlobes, turnsWithGround, withGround } from './ground.ts';
 import { described, oneOfEach } from './ids.ts';
 import { withHappenings, withHeirs, withNames, withOrigins, withoutCircles, withParents } from './lives.ts';
-import { madeOfWhatIsThere, materialsDescribed, waysLeadDown } from './matter.ts';
+import { madeOfWhatIsThere, materialsDescribed, onSomeWay, waysLeadDown } from './matter.ts';
 import { fitTheirGlobes, haveMiddles, lastWithTheirGround, standOnTheirGround } from './pieces.ts';
 import type { FaultInFile, Faults, Records } from './records.ts';
 import { ballsGiveNone, sharesOfReach, withinSizes } from './sizes.ts';
@@ -25,6 +25,7 @@ const ROUNDS: readonly (readonly Check[])[] = [
     withHeirs,
     withinReach,
     madeOfWhatIsThere,
+    onSomeWay,
     sizesCount,
     ballsGiveNone,
   ],
