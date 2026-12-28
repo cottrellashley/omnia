@@ -59,6 +59,7 @@ export function partlyOf(world: World, whole: Known): Partly {
       return has(page) ? whole.lives(of, part, tile, piece) : undefined;
     },
     stays: (page) => (has(page) ? whole.stays(page) : undefined),
+    heights: (page) => (has(page) ? whole.heights(page) : undefined),
     isHeld: (page) => has(page) && whole.isHeld(page),
   });
 }

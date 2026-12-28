@@ -112,6 +112,20 @@ describe('light and shade', () => {
     expect(at(1)).toBeGreaterThan(1.2 * at(0.38));
   });
 
+  test('what the lamp does not reach is as dark as a side that faces away from it', async () => {
+    const [hidden, away] = [
+      await ask(
+        'light',
+        colours.map((colour) => [...colour, 1, 1, 0, 0.6, 1]),
+      ),
+      await ask(
+        'light',
+        colours.map((colour) => [...colour, 0, 1, 0, 0.6]),
+      ),
+    ];
+    expect(hidden).toEqual(away);
+  });
+
   test('night is darker than the deepest shade of the day, and blue', async () => {
     const sides = [0, 1].flatMap((falls) =>
       [0, 1].flatMap((open) => [-1, 0, 1].map((up) => [falls, open, up])),
@@ -179,6 +193,17 @@ describe('a line', () => {
     expect(neverFalls(lines)).toBe(true);
     expect(lines[30]).toBe(0);
     expect(lines[90]).toBeCloseTo(0.65, 4);
+  });
+
+  test('goes where a house is only a few pixels large, and its outline is left', async () => {
+    const folds = await strengths(
+      'fold',
+      [0.1, 1.5, 3, 5, 50].map((pixel) => [Math.PI / 2, pixel]),
+    );
+    expect(folds[0]).toBeGreaterThan(0.6);
+    expect(folds[1]).toBe(folds[0]);
+    expect(neverFalls(folds.toReversed())).toBe(true);
+    expect(folds.slice(3)).toEqual([0, 0]);
   });
 });
 

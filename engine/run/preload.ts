@@ -1,7 +1,7 @@
 import { pageName } from '../../contract/pages.ts';
 import { read } from '../../contract/reading.ts';
 import type { PlanPage, PlanReply, PlanStart, PlanZoom } from '../act/preload.ts';
-import { cookedForm } from '../load/fetcher/cooked.ts';
+import { opened } from '../load/fetcher/cooked.ts';
 import { filesUnder } from '../load/fetcher/source.ts';
 import { formsOf, plansOf } from '../stages/ground/forms.ts';
 
@@ -43,9 +43,9 @@ export function startPlans({ base, preload, port }: PlanStart) {
       try {
         if (read(pageName, page).faults) throw new Error('Give a valid content name.');
         const { bytes } = await source.get(page, how);
-        const { unpacked } = await cookedForm.content(bytes, page);
-        if (!('stays' in unpacked)) throw new Error('This page holds no stays.');
-        const { header, stays } = unpacked;
+        const content = await opened(bytes, page);
+        if (!('stays' in content)) throw new Error('This page holds no stays.');
+        const { header, stays } = content;
         const packed = { page, header, stays };
         send({ ...packed, plans: plansOf(header, stays) });
         held.set(page, packed);

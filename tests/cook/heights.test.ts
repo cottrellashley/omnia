@@ -13,13 +13,7 @@ import type { Pair } from '../../contract/places.ts';
 import { compassAt, type Offset, wayTo } from '../../contract/plane.ts';
 import { directionIn, pixelAt } from '../../contract/tiles.ts';
 import { blockOf } from '../../cook/block.ts';
-import {
-  drawHeights,
-  drawnHeights,
-  highestOn,
-  levelsOfHeights,
-  reliefOf,
-} from '../../cook/ground/heights.ts';
+import { drawHeights, drawnHeights, levelsOfHeights, rangeOf, reliefOf } from '../../cook/ground/heights.ts';
 import { wordOf } from '../../cook/map/entries.ts';
 import { type Shelf, shelfInMemory } from '../../cook/shelf.ts';
 import { gatherCrew } from '../../cook/work/crew.ts';
@@ -90,7 +84,7 @@ describe.each(WORLDS)('the ground in world %s', (name) => {
       const { tile, across, up } = spotUnder(wayTo(compass, at, radius), levels.finest);
       const shown = heightIn(tiles.get(wordOf(tile)) as HeightsOfTile, across, up);
       expect(Math.abs(heightAt(relief, at) - shown)).toBeLessThan(NEAR * pixelAt(radius, levels.finest));
-      expect(shown).toBeLessThanOrEqual(highestOn(relief) + stepUp(radius, levels.finest));
+      expect(shown).toBeLessThanOrEqual(rangeOf(relief).highest + stepUp(radius, levels.finest));
     }
   });
 });

@@ -29,6 +29,8 @@ struct Ball {
   clouds: f32,
   // How much of its ground may be drawn: ALL of it, only WHAT_TILES_TELL, or nothing yet.
   told: u32,
+  // How far under it the lowest of the ground lies that is drawn by itself.
+  under: f32,
 }
 
 // The sheets of one layer: the first in the list, and how many.
@@ -180,7 +182,7 @@ fn fill(seen: Seen) -> Out {
   let faces = normalize(up - (skin.leans - up * dot(skin.leans, up)));
   let spot = on_square(up * ball.axes) * 0.5 + 0.5;
   let filled = packed(Surface(ball.thing, spot, faces, skin.colour, skin.gloss, skin.gives, cover));
-  return Out(filled.thing, filled.rest, depth_of(near, eye));
+  return Out(filled.thing, filled.rest, depth_of(near - sunk(ball.under, -dot(up, way)), eye));
 }
 
 // What stands in the place of ground that is not here yet: a plain and even disc in a dim grey, without a day side or a

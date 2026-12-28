@@ -35,7 +35,8 @@ export interface SystemFor {
 }
 
 /** What is laid over a picture covers a share of it, and what shines adds to it. Both follow from one rule. */
-const LAID_OVER: GPUBlendComponent = { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' };
+const COVERS: GPUBlendComponent = { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' };
+const LAID_OVER: GPUBlendState = { color: COVERS, alpha: COVERS };
 
 const THIN = { file: 'engine/stages/system/thin.wgsl', code: thinCode };
 
@@ -49,6 +50,8 @@ export async function buildSystem(chip: Chip, { below, screen, light, shown }: S
   const marks = pool('marks', numbers.marks);
   const glares = pool('glares', numbers.glares);
 
+  // The fourth number of a pixel is left as it is. In the picture of light it belongs to the ink.
+  const writeMask = GPUColorWrite.RED | GPUColorWrite.GREEN | GPUColorWrite.BLUE;
   const build = async (
     label: string,
     [code, ...pieces]: readonly [string, ...(typeof EYE)[]],
@@ -60,7 +63,7 @@ export async function buildSystem(chip: Chip, { below, screen, light, shown }: S
       label,
       layout: 'auto',
       vertex: { module, constants },
-      fragment: { module, constants, targets: [{ format, blend: { color: LAID_OVER, alpha: LAID_OVER } }] },
+      fragment: { module, constants, targets: [{ format, blend: LAID_OVER, writeMask }] },
       primitive: { topology: 'triangle-strip' },
     });
   };

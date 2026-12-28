@@ -22,8 +22,10 @@ export interface Standing {
   /** How high the ground lies under it, in metres above the ball of the body. */
   readonly height: number;
   readonly life: Life;
-  /** Its height or its width in metres, whichever is larger. */
+  /** Its size in metres, which says from which width on it is drawn. What stands is as large as it is high or wide. */
   readonly size: number;
+  /** No part of it lies further from its place than this, in metres. */
+  readonly reach: number;
   readonly sure: Sureness;
   /** Five bytes that only whoever draws it understands. */
   readonly own: Uint8Array;
@@ -71,4 +73,38 @@ export async function withShapes({ shapes, ...carried }: Carried, memory: Memory
     return shape ? { ...one, shape } : one;
   });
   return { ...carried, standing };
+}
+
+/** Puts shapes together that say themselves how many bytes they are, so they need nothing between one and the next. */
+export function joined(all: readonly Uint8Array[]): Uint8Array {
+  const whole = new Uint8Array(all.reduce((sum, { length }) => sum + length, 0));
+  let from = 0;
+  for (const bytes of all) {
+    whole.set(bytes, from);
+    from += bytes.length;
+  }
+  return whole;
+}
+
+/** Makes one of all that several kinds have put on one plate. Their shapes have to be in a form that `joined` can put together. */
+export function together(all: readonly Made<Carried>[]): Made<Carried> {
+  const [first, ...others] = all as readonly [Made<Carried>, ...Made<Carried>[]];
+  if (others.length === 0) return first;
+  const { of, radius, plate } = first.value;
+  return {
+    value: {
+      of,
+      radius,
+      plate,
+      standing: all.flatMap(({ value }) => value.standing),
+      shapes: async (memory) => {
+        const shapes = await Promise.all(
+          all.map(({ value }) => value.shapes?.(memory) ?? value.standing.map(({ shape }) => shape)),
+        );
+        return shapes.flat();
+      },
+      join: joined,
+    },
+    from: [...new Set(all.flatMap(({ from }) => from))],
+  };
 }
