@@ -8,8 +8,9 @@ The folder holds `place.json` with the name, the middle and the box of the place
 Overture Maps, and grids of heights and of light. In `place.json`, "heights" is the record of the source of the heights,
 as a release holds it. It needs numpy, scipy, shapely, pyarrow and pillow.
 For dates of individual buildings, add building-years.json as described in CONTRIBUTING.md and set --since.
-A grid of the heights of crowns in chm.npz tells where the trees stand. With --only crowds, the trees, the cars, the
-lamps, the boats and the people of the place go into the ground.json that is in the folder for the recipes already.
+A grid of the heights of crowns in chm.npz tells where the trees stand, and crowns.json beside it names its source. With
+--only crowds, the trees, the cars, the lamps, the boats and the people of the place go into the ground.json that is in
+the folder for the recipes already.
 """
 
 import argparse
@@ -34,7 +35,8 @@ HERE = Path(__file__).resolve().parent
 
 # In a wide picture, houses with no wider a gap between them than a yard are one solid. A street is wider than that.
 CLUSTERS = {"gaps": 8, "up to": 30, "size": 9}
-# What the release says of the grid of heights where `place.json` does not say under "heights" where it comes from.
+# What the release says of the grid of heights where `place.json` does not say under "heights" where it comes from. It says
+# the same of the grid of crowns where crowns.json is missing.
 UNNAMED = {
     "title": "Heights of the bare ground",
     "licence": "Not known yet. The raw files do not say where the grid comes from.",
@@ -79,7 +81,7 @@ def main():
 
     place = json.loads((given.raw / "place.json").read_text())
     if given.only:
-        renew_crowds(given.raw, place, given.recipes / "ground.json", say)
+        renew_crowds(given, place, say)
         return
     raw = Raw(given.raw, place, given.across)
     raw.summer = place["summer"]
@@ -100,7 +102,7 @@ def main():
     for layer in layers:
         say(f"{len(layer['shapes'])} shapes of {layer['name']}")
     say("left out:", ", ".join(f"{count} {what}" for what, count in left_out.items()))
-    crowds = told(crowds_of(raw, standing, layers), say)
+    crowds = told(crowds_of(raw, standing, layers, since, REGIONS[place["kit"]]), say)
 
     slug = re.sub(r"[^a-z0-9]+", "-", place["name"].lower()).strip("-")
     of = f"block:{slug}/town"
@@ -123,6 +125,9 @@ def main():
     }
     if years:
         ground["evidence"].append({"source": f"block:{slug}/years", "sure": "worked out", "facts": ["buildings"]})
+    crowns = source_of_crowns(given.raw, slug)
+    if crowns:
+        ground["evidence"].append(speaks_for_crowds(crowns))
     given.recipes.mkdir(parents=True, exist_ok=True)
     (given.recipes / "ground.json").write_text(f"[{ground_written(ground)}]\n")
     middle = float(rows[rows.shape[0] // 2, rows.shape[1] // 2])
@@ -141,26 +146,51 @@ def main():
             words = words.replace(f"<{blank}>", value)
         if name == "release":
             sources = {"heights": place.get("heights", UNNAMED), **({"years": years.source} if years else {})}
-            for what, source in sources.items():
-                record = {"source": f"block:{slug}/{what}", **source}
+            records = [{"source": f"block:{slug}/{what}", **source} for what, source in sources.items()]
+            for record in [*records, *([crowns] if crowns else [])]:
                 words += "\n---\n" + json.dumps(record, ensure_ascii=False) + "\n"
         (given.recipes / f"{name}.yaml").write_text(words)
     size = (given.recipes / "ground.json").stat().st_size
     say(f"{len(styles)} styles, {len(buildings)} buildings, {size / 1e6:.1f} MB in {given.recipes}")
 
 
-def renew_crowds(folder, place, path, say):
-    """Puts the crowds of the raw data into a ground that is there already. All else in it stays as it is."""
+def source_of_crowns(folder, slug):
+    """The source of the grid of crowns as a record of a recipe, or nothing where there is no such grid."""
+    if not (folder / "chm.npz").exists():
+        return None
+    path = folder / "crowns.json"
+    source = json.loads(path.read_text()) if path.exists() else {**UNNAMED, "title": "Heights of the crowns of trees"}
+    return {"source": f"block:{slug}/crowns", **source}
+
+
+def speaks_for_crowds(source):
+    return {"source": source["source"], "sure": "worked out", "facts": ["crowds"]}
+
+
+def renew_crowds(given, place, say):
+    """
+    Puts the crowds of the raw data into a ground that is there already, and their source into its release. All else stays
+    as it is.
+    """
+    path = given.recipes / "ground.json"
     if not path.exists():
         raise SystemExit(f"There is no {path} yet. Leave out --only to gather the whole place first.")
     [ground] = json.loads(path.read_text())
-    raw = Raw(folder, place, ground["across"])
+    raw = Raw(given.raw, place, ground["across"])
+    since = given.since if given.since is not None else int(place["summer"][:4])
     standing = [building for building in ground.get("buildings", []) if "end" not in building.get("life", {})]
-    crowds = told(crowds_of(raw, standing, ground["layers"]), say)
+    crowds = told(crowds_of(raw, standing, ground["layers"], since, REGIONS[place["kit"]]), say)
     evidence = ground.pop("evidence")
     for line in evidence:
         if {"layers", "buildings"} <= set(line.get("facts", [])) and "crowds" not in line["facts"]:
             line["facts"].append("crowds")
+    crowns = source_of_crowns(given.raw, ground["of"].removeprefix("block:").split("/")[0])
+    if crowns and speaks_for_crowds(crowns) not in evidence:
+        evidence.append(speaks_for_crowds(crowns))
+        release = given.recipes / "release.yaml"
+        if release.exists() and f'"{crowns["source"]}"' not in release.read_text():
+            with release.open("a") as words:
+                words.write("\n---\n" + json.dumps(crowns, ensure_ascii=False) + "\n")
     path.write_text(f"[{ground_written({**ground, 'crowds': crowds, 'evidence': evidence})}]\n")
     say(f"{path.stat().st_size / 1e6:.1f} MB in {path}")
 
@@ -203,7 +233,7 @@ def crowd_written(crowd, most=100):
             groups.append('{"stand":[\n' + ",\n".join(rows) + "\n]}")
         else:
             groups.append(json.dumps(group, separators=(",", ":")))
-    told = json.dumps({**crowd, "groups": []})
+    told = json.dumps({**{name: value for name, value in crowd.items() if name != "groups"}, "groups": []})
     return told.removesuffix("]}") + "\n" + ",\n".join(groups) + "\n]}"
 
 

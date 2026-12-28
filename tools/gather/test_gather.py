@@ -23,7 +23,7 @@ import pyarrow.parquet as parquet
 import shapely
 
 from buildings import Luck, buildings_of, walls_of
-from crowds import Town
+from crowds import Town, lasting
 from ground import LAYERS, without_holes
 from habits import REGIONS
 from plane import Plane
@@ -512,6 +512,7 @@ def lay_crowded_town(folder):
     for (x, y), high in CROWNS.items():
         crowns = np.maximum(crowns, high - 1.5 * np.hypot(east - x, north - y))
     np.savez(folder / "chm.npz", a=crowns.round().astype(np.uint8))
+    (folder / "crowns.json").write_text(json.dumps({"title": "Crowns", "licence": "Free", "credit": "The surveyors"}))
 
 
 # Where the crowns have their tops, and how high these are. Three stand free, one of them on a pier. Then come one on a
@@ -537,15 +538,20 @@ class Crowds(unittest.TestCase):
             command = [sys.executable, "-I", Path(__file__).with_name("gather.py"), raw, recipes, "--across", "900"]
             subprocess.run([*command, "--apart", "20"], check=True, capture_output=True)
             cls.written = (recipes / "ground.json").read_text()
+            cls.release = (recipes / "release.yaml").read_text()
             [cls.ground] = json.loads(cls.written)
             # As if it had been gathered before there were any crowds.
             before = {name: value for name, value in cls.ground.items() if name != "crowds"}
             before["evidence"] = [
-                {**line, "facts": line["facts"][:2]} if "facts" in line else line for line in before["evidence"]
+                {**line, "facts": line["facts"][:2]} if "facts" in line else line
+                for line in before["evidence"]
+                if not line["source"].endswith("/crowns")
             ]
             (recipes / "ground.json").write_text(json.dumps([before]))
+            (recipes / "release.yaml").write_text(cls.release[: cls.release.rindex("\n---\n")])
             subprocess.run([*command, "--only", "crowds"], check=True, capture_output=True)
             cls.renewed = (recipes / "ground.json").read_text()
+            cls.release_renewed = (recipes / "release.yaml").read_text()
         cls.crowds = {crowd["name"]: crowd["groups"] for crowd in cls.ground["crowds"]}
         cls.trees = np.array([tree for group in cls.crowds["trees"] for tree in group["stand"]])
 
@@ -587,6 +593,10 @@ class Crowds(unittest.TestCase):
         self.assertEqual({there["along"][0][0], back["along"][0][0]}, {-400, 80})
         self.assertEqual(there["along"], back["along"][::-1])
 
+    def test_the_cars_are_those_of_the_region(self):
+        looks = {crowd["name"]: crowd["look"] for crowd in self.ground["crowds"]}
+        self.assertEqual(looks["cars"], "car or cab")
+
     def test_cars_keep_to_the_right(self):
         found = 0
         for (_, north), ahead in self.spots("cars"):
@@ -623,6 +633,15 @@ class Crowds(unittest.TestCase):
         self.assertEqual(self.renewed, self.written)
         facts = [line["facts"] for line in self.ground["evidence"] if "facts" in line]
         self.assertTrue(all("crowds" in its for its in facts))
+        self.assertEqual(self.release_renewed, self.release)
+        self.assertIn("The surveyors", self.release)
+
+    def test_a_crowd_is_there_only_in_the_years_that_had_any(self):
+        """This town is shown from the summer of the picture on, which had all of them."""
+        self.assertTrue(all("life" not in crowd for crowd in self.ground["crowds"]))
+        self.assertEqual(lasting("cars", 1624), {"life": {"start": {"year": 1905, "doubt": 5}}})
+        self.assertEqual(lasting("cars", 1950), {})
+        self.assertEqual(lasting("trees", 1624), {})
 
 
 class Walls(unittest.TestCase):
