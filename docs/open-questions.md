@@ -1,6 +1,6 @@
 # Questions for the owner
 
-Seven things are needed from the owner and cannot be assumed. Thirty-two more choices have an answer that the design has taken as assumed. Any of them can be changed by a word from the owner.
+Seven things are needed from the owner and cannot be assumed. Thirty-three more choices have an answer that the design has taken as assumed. Any of them can be changed by a word from the owner.
 
 An agent reads this page before it starts. The column "Ask before" names the change or the part that first builds on an answer. The agent that builds it asks the owner about that answer, in plain words. The owner said that the build does not stop (R34), so while it waits the agent goes on with the answer taken here ([D-0052](decisions/0052-the-build-goes-on.md)). Before that change is built, another answer alters a few pages. After it, what stands under "If the owner answers differently" is built again.
 
@@ -58,6 +58,7 @@ Questions 1 to 8 shape the blocking fixes of the review, and each was shown to t
 | 30 | On a screen that can show 120 pictures a second, does Omnia draw 60 or 120? | 60 | `docs/limits.md`. D-0064 | It draws 120 while something moves and the laptop has room, and goes back to 60 before anything else gives way. That takes up to twice the work | D-0064, which is built |
 | 31 | Where something is, and nobody has made the picture of it yet, may Omnia say "not made yet"? | Yes, in those words. "Nothing here" is only for a place where nothing is. The cook counts each one as a debt | Design, "Into matter, and why the zoom never ends". D-0052 | The cook stops until every material has all its samples, which milestone 5 makes. Until then no world but the tiny ones can be shown | Change 8 |
 | 32 | When another body stands between the eye and the thing that somebody zooms in on, such as Mars before its moon, what do they see? | The one in front goes clear on the way in, and the chosen thing shows. Its shadow stays | Design, "The view". D-0081 | It stays solid and hides the chosen thing, until the person turns the picture or time moves it away | Change 13 |
+| 33 | When somebody opens a link or clicks on something whose pages have not come yet, what do they see until the first of them is here? | What they saw before. It stays, and they can go on moving in it. On a home line that lasts a tenth of a second or two. At the very start the page says that the world is being opened | Design, promise 7. D-0054 | The picture goes at once, and "not here yet" stands in its place, with the new width and date | Change 11 |
 
 ## How an answer is recorded
 

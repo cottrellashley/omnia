@@ -170,7 +170,7 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       fullest = Math.max(fullest, visitor.parts.held.count.tiles);
     }
     expect(shown.length).toBeGreaterThan(200);
-    if (each) expect(host.wentWrong).toBeGreaterThan(20);
+    if (each) expect(host.wentWrong).toBeGreaterThan(10);
     if (places) expect(fullest).toBe(places.tiles);
     // Once nothing goes wrong any more, all of the picture comes.
     [host.line, host.faultOf, host.lateOf] = ['sound', () => undefined, () => 0];

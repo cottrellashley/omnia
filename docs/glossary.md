@@ -90,6 +90,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A fetcher | A worker of the loader that fetches pages, checks them and unpacks them |
 | A source | Where a fetcher gets its pages from. Files today, and packs perhaps later |
 | Under way | Said of a page that was asked for and is not here yet |
+| A wish | A page that a move of the view needs and that is not here. It is asked for first |
 | The gauge | The part of the loader that learns from the pages that come how many bytes may be under way at once |
 | The room | The fixed amount of memory that everything held must fit in |
 | A pool | A row of slots of one size on the chip, made once |

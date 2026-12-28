@@ -23,7 +23,7 @@ In `engine/stages/surface`, `engine/shared` and `engine/draw`.
 - Two dates of each tiny world, with land carried between its keys as the recipe says. What lies on a plate goes with it in every layer (D-0049).
 - **Which plate lies under the eye**, for the pin (D-0047). The answer comes from the outlines of the map, which lie whole in pages of their own, cut by dates ([D-0150](../decisions/0150-outlines-are-cut-by-dates.md)), and not from the pixels of a tile, so it is the same at every width. The page for the date is asked for as the date starts to move, and nothing waits for it.
 - What is under a pixel, read back from the picture of identities a moment later, and never waited for. With it a click chooses the thing that it lands on, and moves nothing. The chosen thing is marked in the picture.
-- What is shown after a jump with nothing held: a plain "not here yet", with the ruler and the date right.
+- What is shown after a jump with nothing held, once the first page of the new place is here: a plain "not here yet" for whatever has not come, with the ruler and the date right. Until that page is here the picture before stays (question 33).
 
 ## Tests
 

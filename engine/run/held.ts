@@ -22,8 +22,11 @@ export interface Places {
   readonly directory: number;
 }
 
-/** The tiles have the slots that the design gives the ground. The pages of the other two lie in the memory of the page. */
-export const PLACES: Places = { tiles: 384, outsides: 64, directory: 512 };
+/**
+ * The tiles have the slots that the design gives the ground. The pages of the other two lie in the memory of the page. So
+ * many of the heaviest in the two tiny worlds stay inside the 48 MiB that the limits give the directory (D-0054).
+ */
+export const PLACES: Places = { tiles: 384, outsides: 32, directory: 128 };
 
 /** What a page of the directory says, or that nothing lies at its address. */
 type Said =

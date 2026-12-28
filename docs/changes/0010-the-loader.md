@@ -2,7 +2,7 @@
 
 - Milestone: 1, part 1a
 - Needs: changes 4, 8 and 9
-- Needs the owner: no
+- Needs the owner: no. One assumed answer is used: until the first page of a new place is here, the picture before stays ([open-questions.md](../open-questions.md), question 33)
 - Gates it moves: 7, 8, 9 and 19, in all that needs no picture. What they ask of a picture passes in [change 0012](0012-surface-far.md), which draws the first plan
 
 ## Why
@@ -11,11 +11,11 @@ There must always be something true to draw, whatever the line does. The loader 
 
 ## Build
 
-In `engine/load`. Its first part is written, by [D-0069](../decisions/0069-how-pages-are-fetched-and-taken-in.md): the loader, the fetchers in workers of their own, and the faults of the line and of its answers. It knows nothing yet of how the cook writes a page, of the table of slots, or of a plan. Those come with changes 8 and 9, and join it here.
+In `engine/load`, and in `engine/run`, which joins it to the brain and to the loop.
 
-- Fetch a page by its name, unpack it in a worker of its own, and check it: a page of content against its hash, and a page of the directory against its address and the hash it gives. Both are taken of the bytes as they are unpacked. Hand the grids to the chip in whole groups. What reads a page is given to the fetcher as a `Form`. The one for the pages of the cook has to be written, round `contract/page-file.ts`.
+- Fetch a page by its name, unpack it in a worker of its own, and check it: a page of content against its hash, and a page of the directory against its address and the hash it gives. Both are taken of the bytes as they are unpacked. Hand the grids to the chip in whole groups. What reads a page is given to the fetcher as a `Form`. The one for the pages of the cook stands on `contract/page-file.ts`.
 - The root of a release and the page of the chosen thing, asked for together. The root is always held. From there a directory page, then content: never more than two requests one after another. So a link with nothing held but the root takes three in a row ([limits.md](../limits.md), "The line").
-- **"No such page" is an answer,** and no fault of the line. Where the host says that nothing lies at an address, the loader hands that on and does not ask again. So a link to a thing that is not in the release opens the first view (D-0043). And where there is no page of the directory for some tiles, each of them looks like the tile over it (D-0032). Silence, a broken answer and a host in trouble count as a dead line, and there the loader asks again. This is written: the room is told by `nothingAt`.
+- **"No such page" is an answer,** and no fault of the line. Where the host says that nothing lies at an address, the loader hands that on and does not ask again. So a link to a thing that is not in the release opens the first view (D-0043). And where there is no page of the directory for some tiles, each of them looks like the tile over it (D-0032). Silence, a broken answer and a host in trouble count as a dead line, and there the loader asks again.
 - The pages of the directory at hand say where there are more. A view that opens far down has none at hand, and asks for those of its own level and of every level above it, all at once.
 - **The order**, by D-0066. `nextTiles` in `engine/brain/order.ts` gives the tiles to ask for, first things first. `nextPages` in `engine/brain/ahead.ts` turns that into pages, over all the maps of a picture, with the pages of the directory that come with a tile. The loader takes from it while the gauge lets it. The note says when the order is made anew.
 - **How much is under way**, by D-0067. `wait` of the loader tells how long a page will take, for the pictures that the order looks at. The directory says how many bytes a page has for tiles alone. For its own pages, and for what lies in a thing, the loader has to guess ([D-0032](../decisions/0032-the-directory-cover-and-the-record.md)).
@@ -24,8 +24,8 @@ In `engine/load`. Its first part is written, by [D-0069](../decisions/0069-how-p
 - **A worker that calls `serve`**, with the form of the cook's pages. The page starts three of them beside the worker of the engine, and gives that one a port to each, so `engine/act` has to know its address. The engine shares its errands among them with `shareAmong`.
 - **Whole swaps.** A group of pages replaces another all at once, between two pictures. A picture is never drawn from half of each.
 - One interface to where pages come from, so that files and later packs sit behind it unseen.
-- **Faults that can be switched on**: a dead line, a late answer, a wrong or cut-short answer, a packet that is out of date, a page that others need and that never comes, a full list of things to draw, a lost device, and a lost device with its worker (D-0051). Those of the line and of its answers are written, in `engine/load/fetcher/faults.ts`. `keepChip` can lose the device.
-- What a plan says after a jump with nothing held: a plain "not here yet", with the ruler and the date right.
+- **Faults that can be switched on**: a dead line, a late answer, a wrong or cut-short answer, a packet that is out of date, a page that others need and that never comes, a full list of things to draw, a lost device, and a lost device with its worker (D-0051). Those of the line and of its answers are in `engine/load/fetcher/faults.ts`. `keepChip` can lose the device.
+- What is seen after a jump with nothing held. Until the page of its thing is here, the picture before stays, and at the very start the page says that the world is being opened. This is an assumed answer ([open-questions.md](../open-questions.md), question 33). From then on the width and the date are those that were asked for, and the notice says that the picture is still coarse.
 
 ## Tests
 
@@ -33,7 +33,7 @@ No plan can be drawn before change 0012. So these tests look at the plans, and a
 
 - With each fault switched on, in both tiny worlds: every plan can be drawn from what is held, with nothing from another age and nothing from another release. A change of the view never waits, and the room is never passed.
 - The line is cut for 2 s during a zoom and a change of date together. The plans go on, stretch what is held, and say that they are still coarse.
-- The loader rides over the imitated line of `tests/home-line.ts`, and is held to the marks of `tests/brain/order.test.ts`. This is written.
+- The loader rides over the imitated line of `tests/home-line.ts`, and is held to the marks of `tests/brain/order.test.ts`.
 - A page that arrives after the view has moved on is dropped, and no plan names it.
 - A wrong hash is refused, and the plan stays as it was.
 - An address with nothing at it is told as such after one request. A dead line, a late answer and a host in trouble are never taken for it.
@@ -53,4 +53,4 @@ No plan can be drawn before change 0012. So these tests look at the plans, and a
 
 ## Read first
 
-[design.md](../design.md): "The parts of the engine", promises 7, 8 and 9. Decision notes [D-0006](../decisions/0006-the-directory.md), [D-0022](../decisions/0022-notches-and-addresses.md), [D-0023](../decisions/0023-pages-and-grids-of-distances.md), [D-0032](../decisions/0032-the-directory-cover-and-the-record.md), [D-0043](../decisions/0043-an-opened-link-fits-its-release.md), [D-0051](../decisions/0051-when-the-chip-breaks-down.md), [D-0066](../decisions/0066-the-order-of-loading.md), [D-0067](../decisions/0067-how-much-is-under-way.md), [D-0068](../decisions/0068-a-check-against-waiting.md) and [D-0069](../decisions/0069-how-pages-are-fetched-and-taken-in.md). [limits.md](../limits.md): "Memory" and "The line".
+[design.md](../design.md): "The parts of the engine", promises 7, 8 and 9. Decision notes [D-0006](../decisions/0006-the-directory.md), [D-0022](../decisions/0022-notches-and-addresses.md), [D-0023](../decisions/0023-pages-and-grids-of-distances.md), [D-0032](../decisions/0032-the-directory-cover-and-the-record.md), [D-0043](../decisions/0043-an-opened-link-fits-its-release.md), [D-0051](../decisions/0051-when-the-chip-breaks-down.md), [D-0066](../decisions/0066-the-order-of-loading.md), [D-0067](../decisions/0067-how-much-is-under-way.md) and [D-0068](../decisions/0068-a-check-against-waiting.md). What this change settled stands in [D-0069](../decisions/0069-how-pages-are-fetched-and-taken-in.md) and [D-0054](../decisions/0054-the-engine-is-joined.md). [limits.md](../limits.md): "Memory" and "The line".
