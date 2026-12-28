@@ -169,24 +169,22 @@ test('a view that stands makes no plan in two seconds, and what is asked then ha
   expect(await plansOf(page)).toBe(before);
   // The least of several, because this machine may be busy with something else.
   const waits: number[] = [];
+  let { width: stood } = FIRST;
   for (let at = 0; at < 6; at += 1) {
-    const wait = await page.evaluate(() => {
+    const { wait, width } = await page.evaluate((stood) => {
       const from = performance.now();
-      return new Promise<number>((go) => {
-        let isFirst = true;
+      return new Promise<{ wait: number; width: number }>((go) => {
         const leave = held.engine.listen((notice) => {
-          // The first that it hears is what stands already.
-          if (!('view' in notice) || isFirst) {
-            if ('view' in notice) isFirst = false;
-            return;
-          }
+          // It hears first what stands already. If the page is held meanwhile, it hears the new picture in its place.
+          if (!('view' in notice) || notice.view.width === stood) return;
           leave();
-          go(performance.now() - from);
+          go({ wait: performance.now() - from, width: notice.view.width });
         });
         held.engine.act({ zoom: 0.9 });
       });
-    });
+    }, stood);
     waits.push(wait);
+    stood = width;
     await pause(100);
   }
   expect(await plansOf(page)).toBe(before + 6);
