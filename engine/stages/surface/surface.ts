@@ -38,8 +38,9 @@ export async function buildSurface(
 ): Promise<SurfaceStage> {
   const { device } = chip;
   const numbers = new BallNumbers();
-  const lists = [numbers.balls, numbers.carriers, numbers.sheets, numbers.tiles, numbers.table];
-  const names = ['balls', 'what carries sheets', 'sheets', 'tiles shown', 'table of tiles'];
+  const { balls, layers, sheets, carriers, table } = numbers;
+  const lists = [balls, layers, sheets, carriers, numbers.tiles, table];
+  const names = ['balls', 'layers', 'sheets', 'what carries sheets', 'tiles shown', 'table of tiles'];
   const pools = lists.map(({ bytes }, at) => {
     return makeBufferPool(chip, names[at] ?? '', { slots: 1, bytes, usage: GPUBufferUsage.STORAGE });
   });

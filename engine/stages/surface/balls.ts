@@ -3,7 +3,7 @@ import { NO_PLATE } from '../../../contract/places.ts';
 import { FACES } from '../../../contract/tiles.ts';
 import { airRound, numberOfLook } from '../../../kit/looks/looks.ts';
 import { steeperAt } from '../../../kit/looks/relief.ts';
-import { boxRound, type Sight } from '../../plan/eye.ts';
+import { type Box, boxRound, type Sight } from '../../plan/eye.ts';
 import type {
   AxesSeen,
   Ball,
@@ -14,6 +14,7 @@ import type {
   Plan,
   Shown,
   Spot,
+  ThingSeen,
   TiledLayer,
   TileSeen,
 } from '../../plan/plan.ts';
@@ -38,10 +39,19 @@ const EVERYWHERE = -2;
 /** Where the grid of a tile stands in the pool of its sort, by its page. */
 type SlotOf = (page: PageName) => number | undefined;
 
+/** So many balls are drawn at once. */
+const BALLS = 256;
+
+/** A ball in the picture, with its place among the things of the plan and the box round it. */
+interface InPicture {
+  readonly at: number;
+  readonly seen: ThingSeen;
+  readonly ball: Ball;
+  readonly box: Box;
+}
+
 /** One layer of a map, or what one plate carries in it: from its tiles, as a coarse look, or as both. */
 interface Sheet {
-  /** Its layer, counted from the lowest. */
-  readonly layer: number;
   readonly seen: LayerSeen;
   readonly tiled?: TiledLayer;
   readonly coarse?: LookSeen;
@@ -49,9 +59,10 @@ interface Sheet {
 
 /** The numbers of the balls of one picture. */
 export class BallNumbers {
-  readonly balls = new Rows(256, 36);
-  readonly carriers = new Rows(1024, 20);
-  readonly sheets = new Rows(2048, 52);
+  readonly balls = new Rows(BALLS, 32);
+  readonly layers = new Rows(4096, 2);
+  readonly sheets = new Rows(2048, 56);
+  readonly carriers = new Rows(1024, 12);
   readonly tiles = new Rows(4096, 7);
   readonly table = new Rows(32_768, 1);
   /** Whether something was left out, because there was no room for it. */
@@ -61,50 +72,42 @@ export class BallNumbers {
   /** Writes the balls of a plan in the place of those of the last one. */
   take(plan: Plan, sight: Sight, held: GridsHeld): void {
     this.#held = held;
-    this.isCut = false;
-    for (const rows of [this.balls, this.carriers, this.sheets, this.tiles, this.table]) rows.count = 0;
-    for (const [at, { thing, drawn, ball, at: middle, radius, strength }] of plan.things.entries()) {
-      const box = ball && boxRound(middle, radius, sight);
-      if (!box) continue;
-      const globe = drawn === 'globe' ? plan.globes.find(({ of }) => of === thing) : undefined;
-      const row = this.balls.add();
-      if (row === undefined) {
-        this.isCut = true;
-        return;
-      }
+    for (const rows of [this.balls, this.layers, this.sheets, this.carriers, this.tiles, this.table])
+      rows.count = 0;
+    const inPicture = ballsIn(plan, sight);
+    const drawn = inPicture.length > BALLS ? mostOf(inPicture, plan) : inPicture;
+    this.isCut = drawn !== inPicture;
+    for (const { at, seen, ball, box } of drawn) {
+      const { thing, at: middle, radius, strength } = seen;
+      const globe = seen.drawn === 'globe' ? plan.globes.find(({ of }) => of === thing) : undefined;
+      const row = this.balls.add() ?? 0;
       const { look, from, axes } = ball;
-      const [layers, sheets] = sheetsOn(ball, globe);
-      const first = this.carriers.count;
+      const first = this.layers.count;
       const tiled = globe?.gone ?? 0;
-      for (const carried of sheets) this.#carrier(carried, tiled);
+      const carriers = new Map<string, number>();
+      for (const sheets of layersOn(ball, globe)) this.#layer(sheets, tiled, carriers);
       const [right, up, nearer] = middle;
       this.balls.axes(row, axes);
       this.balls.broken(row + 12, right, up, nearer, radius);
       this.balls.broken(row + 16, right * right + up * up + (nearer - radius) * (nearer + radius));
       this.balls.whole(row + 17, at + 1, numberOfLook(look), numberOfLook(from?.look ?? look));
       this.balls.broken(row + 20, from?.gone ?? 1, tiled);
-      this.balls.whole(row + 22, first, this.carriers.count - first);
+      this.balls.whole(row + 22, first, this.layers.count - first);
       this.balls.broken(row + 24, ...box);
-      this.balls.whole(row + 28, layers);
-      this.balls.broken(row + 29, strength, cloudsOver(ball, radius));
-      this.balls.whole(row + 31, this.#picture(globe?.picture));
-      this.balls.broken(row + 32, steeperAt(plan.width, sight.drawn));
+      this.balls.broken(row + 28, strength, cloudsOver(ball, radius));
+      this.balls.whole(row + 30, this.#picture(globe?.picture));
+      this.balls.broken(row + 31, steeperAt(plan.width, sight.drawn));
     }
   }
 
-  /** What one plate carries, or what lies on none. */
-  #carrier(sheets: readonly Sheet[], tiled: number): void {
-    const [row, first] = [this.carriers.add(), this.sheets.count];
-    const axes = sheets[0]?.seen.axes;
-    if (row === undefined || axes === undefined) {
-      this.isCut = true;
-      return;
-    }
-    const corners: Spot[] = [];
-    for (const sheet of sheets) this.#sheet(sheet, tiled, corners);
-    this.carriers.axes(row, axes);
-    this.carriers.broken(row + 12, ...circleRound(corners, axes, tiled < 1 ? SOFT_EDGE + SPARE : SPARE));
-    this.carriers.whole(row + 16, first, this.sheets.count - first);
+  /** All sheets of one layer. `carriers` has the rows of the plates that carry something on this ball. */
+  #layer(sheets: readonly Sheet[], tiled: number, carriers: Map<string, number>): void {
+    const first = this.sheets.count;
+    for (const sheet of sheets) this.#sheet(sheet, tiled, carriers);
+    if (this.sheets.count === first) return;
+    const row = this.layers.add();
+    if (row === undefined) this.isCut = true;
+    else this.layers.whole(row, first, this.sheets.count - first);
   }
 
   /** The sheet with the picture of a ground, counted from 1, or 0 where there is none. Nothing carries it: it lies on all of it. */
@@ -116,31 +119,49 @@ export class BallNumbers {
       this.isCut = true;
       return 0;
     }
-    this.sheets.whole(row, 0, 0, tiled.level);
-    this.sheets.broken(row + 3, tiled.counts);
+    this.sheets.whole(row + 6, tiled.level);
+    this.sheets.broken(row + 7, tiled.counts);
     const slotOf = (page: PageName) => this.#held.picture(page);
-    for (const face of FACES.keys()) this.#window(row + 4 + 4 * face, tiled, face, slotOf);
+    for (const face of FACES.keys()) this.#window(row + 8 + 4 * face, tiled, face, slotOf);
     return at + 1;
   }
 
-  #sheet({ layer, seen, tiled, coarse }: Sheet, gone: number, corners: Spot[]): void {
+  #sheet({ seen, tiled, coarse }: Sheet, gone: number, carriers: Map<string, number>): void {
+    const carrier = this.#carrier(seen, carriers);
     const row = this.sheets.add();
-    if (row === undefined) {
+    if (row === undefined || carrier === undefined) {
       this.isCut = true;
       return;
     }
-    this.sheets.whole(row, layer, numberOfLook(seen.look), tiled?.level ?? 0);
-    this.sheets.broken(row + 3, tiled?.counts ?? 1);
+    this.sheets.whole(row + 4, carrier, numberOfLook(seen.look), tiled?.level ?? 0);
+    this.sheets.broken(row + 7, tiled?.counts ?? 1);
+    const corners: Spot[] = [];
+    // Without any tile in the picture, a coarse look may still be on its way out.
+    const isCoarse = gone < 1 && !tiled?.tiles.length;
     const slotOf = (page: PageName) => this.#held.tile(page);
     for (const face of FACES.keys()) {
-      if (tiled) corners.push(...this.#window(row + 4 + 4 * face, tiled, face, slotOf));
+      if (tiled) corners.push(...this.#window(row + 8 + 4 * face, tiled, face, slotOf));
       const shown = coarse?.faces[face];
       if (!shown || (shown.now === 'nothing' && !shown.next)) continue;
-      if (gone < 1 && !tiled) corners.push(...cornersOf(face, 0, 0, 1, 1, 1));
+      if (isCoarse) corners.push(...cornersOf(face, 0, 0, 1, 1, 1));
       const { now, next } = shown;
-      this.sheets.whole(row + 28 + 4 * face, this.#look(now), next ? this.#look(next.grid) : NOTHING);
-      this.sheets.broken(row + 30 + 4 * face, next?.gone ?? 0);
+      this.sheets.whole(row + 32 + 4 * face, this.#look(now), next ? this.#look(next.grid) : NOTHING);
+      this.sheets.broken(row + 34 + 4 * face, next?.gone ?? 0);
     }
+    // What shows nothing in this picture is not asked at any pixel.
+    if (corners.length === 0) this.sheets.count -= 1;
+    else this.sheets.broken(row, ...circleRound(corners, seen.axes, gone < 1 ? SOFT_EDGE + SPARE : SPARE));
+  }
+
+  /** The row of what carries a sheet: a plate, or the ground itself. */
+  #carrier({ plate = NO_PLATE, axes }: LayerSeen, carriers: Map<string, number>): number | undefined {
+    const known = carriers.get(plate);
+    if (known !== undefined) return known;
+    const [at, row] = [this.carriers.count, this.carriers.add()];
+    if (row === undefined) return undefined;
+    this.carriers.axes(row, axes);
+    carriers.set(plate, at);
+    return at;
   }
 
   /**
@@ -219,25 +240,36 @@ function cloudsOver({ look, from }: Ball, radius: number): number {
   return (air?.clouds ?? 0) * far * far * (3 - 2 * far);
 }
 
-/** How many layers lie on a ball, and all their sheets by what carries them. */
-function sheetsOn(ball: Ball, globe: Globe | undefined): [layers: number, carried: Iterable<Sheet[]>] {
+/** The balls that lie in the picture, in the order of the plan. */
+function ballsIn({ things }: Plan, sight: Sight): readonly InPicture[] {
+  return things.flatMap((seen, at) => {
+    const box = seen.ball && boxRound(seen.at, seen.radius, sight);
+    return seen.ball && box ? [{ at, seen, ball: seen.ball, box }] : [];
+  });
+}
+
+/** What is drawn where there is no room for every ball: what the picture is about, and then the largest. */
+function mostOf(balls: readonly InPicture[], { chosen }: Plan): readonly InPicture[] {
+  const about = chosen.about ?? chosen.thing;
+  const size = ({ seen }: InPicture) => (seen.thing === about ? Infinity : seen.radius);
+  const smallest = [...balls].sort((one, other) => size(one) - size(other)).slice(0, balls.length - BALLS);
+  const isLeftOut = new Set(smallest);
+  return balls.filter((one) => !isLeftOut.has(one));
+}
+
+/** The sheets of each layer on a ball, from the lowest up. */
+function layersOn(ball: Ball, globe: Globe | undefined): readonly Sheet[][] {
   const tiled = globe?.layers ?? [];
-  const layers = inOneOrder(ball.layers.map(layerOf), tiled.map(layerOf));
   const sheets = new Map<string, Sheet>();
-  for (const seen of tiled)
-    sheets.set(sheetOf(seen), { layer: layers.indexOf(layerOf(seen)), seen, tiled: seen });
+  for (const seen of tiled) sheets.set(sheetOf(seen), { seen, tiled: seen });
   for (const seen of ball.layers) {
-    const [name, layer] = [sheetOf(seen), layers.indexOf(layerOf(seen))];
-    sheets.set(name, { layer, seen, ...sheets.get(name), coarse: seen });
+    const name = sheetOf(seen);
+    sheets.set(name, { seen, ...sheets.get(name), coarse: seen });
   }
-  const carried = new Map<string, Sheet[]>();
-  for (const sheet of sheets.values()) {
-    const { plate = NO_PLATE } = sheet.seen;
-    const others = carried.get(plate);
-    if (others) others.push(sheet);
-    else carried.set(plate, [sheet]);
-  }
-  return [layers.length, carried.values()];
+  const names = inOneOrder(ball.layers.map(layerOf), tiled.map(layerOf));
+  const layers = new Map(names.map((name): [string, Sheet[]] => [name, []]));
+  for (const sheet of sheets.values()) layers.get(layerOf(sheet.seen))?.push(sheet);
+  return [...layers.values()];
 }
 
 /** The name of the layer that a sheet belongs to, and that of the sheet itself. No name holds a line break. */

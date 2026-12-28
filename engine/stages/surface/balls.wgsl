@@ -18,13 +18,11 @@ struct Ball {
   changed: f32,
   // How far the crossing has gone from the coarse looks, which its parent holds, to its tiles.
   tiled: f32,
-  // What carries the sheets on it: the first in the list, and how many.
+  // The layers on it: the first in the list, which is the lowest, and how many.
   first: u32,
-  carriers: u32,
+  layers: u32,
   // The box round it in the picture: from the left and the bottom to the right and the top.
   box: vec4f,
-  // How many layers lie on it.
-  layers: u32,
   // How strong it is drawn.
   strength: f32,
   // How cloudy its sky is, from 0 to 1.
@@ -35,19 +33,17 @@ struct Ball {
   steeper: f32,
 }
 
-// What carries some sheets: a plate, or the ground itself.
-struct Carrier {
-  // The axes that its tiles are cut along, as the eye sees them.
-  axes: mat3x3f,
-  // A circle round all that its sheets show in this picture: the way to its middle, and the cosine of its reach.
-  round: vec4f,
+// The sheets of one layer: the first in the list, and how many.
+struct Layer {
   first: u32,
   sheets: u32,
 }
 
 struct Sheet {
-  // Its layer, counted from the lowest.
-  layer: u32,
+  // A circle round all that it shows in this picture: the way to its middle, and the cosine of its reach.
+  round: vec4f,
+  // What carries it.
+  carrier: u32,
   look: u32,
   level: u32,
   // How much the tiles of the level count beside those of the level over it.
@@ -73,19 +69,22 @@ struct Tile {
 
 @group(0) @binding(0) var<uniform> eye: Eye;
 @group(0) @binding(1) var<storage, read> balls: array<Ball>;
-@group(0) @binding(2) var<storage, read> carriers: array<Carrier>;
+@group(0) @binding(2) var<storage, read> layers: array<Layer>;
 @group(0) @binding(3) var<storage, read> sheets: array<Sheet>;
-@group(0) @binding(4) var<storage, read> tiles: array<Tile>;
+// What carries the sheets: a plate, or the ground itself. Of each, the axes that its tiles are cut along, as the eye sees
+// them.
+@group(0) @binding(4) var<storage, read> carriers: array<mat3x3f>;
+@group(0) @binding(5) var<storage, read> tiles: array<Tile>;
 // For each tile that a sheet may have, its place in the list above, counted from 1.
-@group(0) @binding(5) var<storage, read> table: array<u32>;
-@group(0) @binding(6) var grids: texture_2d_array<f32>;
-@group(0) @binding(7) var looks: texture_2d_array<f32>;
-@group(0) @binding(8) var by_itself: sampler;
+@group(0) @binding(6) var<storage, read> table: array<u32>;
+@group(0) @binding(7) var grids: texture_2d_array<f32>;
+@group(0) @binding(8) var looks: texture_2d_array<f32>;
+@group(0) @binding(9) var by_itself: sampler;
 // What the looks are made of.
-@group(0) @binding(9) var round_again: sampler;
-@group(0) @binding(10) var brick: texture_3d<f32>;
-@group(0) @binding(11) var ranges: texture_3d<f32>;
-@group(0) @binding(12) var cells: texture_3d<f32>;
+@group(0) @binding(10) var round_again: sampler;
+@group(0) @binding(11) var brick: texture_3d<f32>;
+@group(0) @binding(12) var ranges: texture_3d<f32>;
+@group(0) @binding(13) var cells: texture_3d<f32>;
 
 // How many slots of the two pools lie side by side in one layer of their textures.
 override TILES_ACROSS: u32;
@@ -104,7 +103,6 @@ const GUTTER = 4.0;
 const STEPS_A_PIXEL = 8.0;
 
 const QUARTER = 1.5707964;
-const MOST_LAYERS = 16u;
 
 struct Seen {
   @builtin(position) pixel: vec4f,
@@ -159,32 +157,10 @@ fn fill(seen: Seen) -> Out {
 }
 
 // What the ground shows in one direction from the middle of a ball. How it leans is told along the axes of the picture.
+//
+// It keeps nothing for each layer: where every pixel has lists of its own, some chips take a quarter longer for the whole
+// picture.
 fn ground_at(ball: u32, up: vec3f, toward: vec3f, square: f32, pixel: f32) -> Skin {
-  var covers: array<f32, MOST_LAYERS>;
-  // Of the sheets of a layer that meet here, the one that covers the most says how the ground looks.
-  var most: array<f32, MOST_LAYERS>;
-  var looks: array<u32, MOST_LAYERS>;
-  var by: array<u32, MOST_LAYERS>;
-  let first = balls[ball].first;
-  for (var at = first; at < first + balls[ball].carriers; at += 1) {
-    if dot(up, carriers[at].round.xyz) < carriers[at].round.w { continue; }
-    let own = up * carriers[at].axes;
-    let under = Under(own, on_cube(own), toward * carriers[at].axes, square, pixel);
-    let start = carriers[at].first;
-    for (var which = start; which < start + carriers[at].sheets; which += 1) {
-      let cover = cover_of(which, balls[ball].tiled, under);
-      if cover <= 0 { continue; }
-      let layer = sheets[which].layer;
-      // Where two plates meet, each covers its part of the pixels between them.
-      covers[layer] = min(1, covers[layer] + cover);
-      if cover > most[layer] {
-        most[layer] = cover;
-        looks[layer] = sheets[which].look;
-        by[layer] = at;
-      }
-    }
-  }
-
   let axes = balls[ball].axes;
   let north = dot(up, axes[2]);
   let seen_at = pixel / max(pow(square, 0.75), 0.1);
@@ -197,12 +173,28 @@ fn ground_at(ball: u32, up: vec3f, toward: vec3f, square: f32, pixel: f32) -> Sk
     left -= over.hides;
   }
   for (var above = balls[ball].layers; above > 0 && left > 0.002; above -= 1) {
-    let layer = above - 1;
-    if covers[layer] <= 0 { continue; }
-    let own = carriers[by[layer]].axes;
-    let one = skin_of(looks[layer], Spot(up * own, north, seen_at, square));
-    let share = left * covers[layer] * one.hides;
-    skin = added(skin, one, own, share);
+    let layer = layers[balls[ball].first + above - 1];
+    var covers = 0.0;
+    // Of the sheets that meet here, the one that covers the most says how the ground looks.
+    var most = 0.0;
+    var by = 0u;
+    for (var which = layer.first; which < layer.first + layer.sheets && covers < 1; which += 1) {
+      if dot(up, sheets[which].round.xyz) < sheets[which].round.w { continue; }
+      let turned = carriers[sheets[which].carrier];
+      let own = up * turned;
+      let cover = cover_of(which, balls[ball].tiled, Under(own, on_cube(own), toward * turned, square, pixel));
+      if cover > most {
+        most = cover;
+        by = which;
+      }
+      // Where two plates meet, each covers its part of the pixels between them.
+      covers = min(1, covers + cover);
+    }
+    if covers <= 0 { continue; }
+    let turned = carriers[sheets[by].carrier];
+    let one = skin_of(sheets[by].look, Spot(up * turned, north, seen_at, square));
+    let share = left * covers * one.hides;
+    skin = added(skin, one, turned, share);
     left -= share;
   }
   if left <= 0.002 { return skin; }

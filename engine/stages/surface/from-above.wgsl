@@ -3,8 +3,8 @@
 
 // The tiles of pictures. The first holds their colours, and how far the shore is. The second holds how the ground leans, and
 // how far a river and a road are.
-@group(0) @binding(13) var pictures: texture_2d_array<f32>;
-@group(0) @binding(14) var grounds: texture_2d_array<f32>;
+@group(0) @binding(14) var pictures: texture_2d_array<f32>;
+@group(0) @binding(15) var grounds: texture_2d_array<f32>;
 
 // How many of them lie side by side in one layer of their textures.
 override PICTURES_ACROSS: u32;
