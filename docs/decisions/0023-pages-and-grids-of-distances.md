@@ -30,7 +30,7 @@
 | Moves or jumps | The same ones. At its next date others take their place at once, and never by a blend |
 | Grows | Every corner goes straight to its place in the next key, at one speed. The cook adds keys between two of the recipe's, in equal steps, and the engine blends from each to the next. It adds the fewest with which the outline that is shown strays by half a pixel at most. A coarse level has larger pixels, so it needs fewer |
 
-**There are levels in time as there are levels in space.** Each holds half of the keys of the one before it, rounded up. Those that lie closest together go first, because at a fast pace they are the ones that would rush past.
+**There are levels in time as there are levels in space.** Each holds half of the keys of the one before it, rounded up. Those that lie closest together go first, because at a fast pace they are the ones that would rush past. A key at which nothing changes is left out before that, for each plate alone. Otherwise it would take the place of one at which something does.
 
 **Which plate lies under a place is read from the outlines themselves.** The pin asks for it as the date starts to move ([D-0047](0047-a-drag-and-the-place-under-the-eye.md)). No tile can say it, because a tile shows one plate, and only as finely as its level. So the outlines of a map lie whole in pages of their own, for its layers that move and are always shown, at every key. They are cut by dates, and the outside of the map names each page with the date from which it serves ([D-0150](0150-outlines-are-cut-by-dates.md)). Where two outlines of a layer lie over each other, the first of them counts.
 
