@@ -11,12 +11,30 @@ export interface Sight {
   readonly pixels: readonly [across: number, down: number];
   /** How many widths more the picture takes in for each width that one goes further off. At 0 the view is parallel. */
   readonly perspective: number;
+  /** How far the picture has gone from what a camera sees to ink and colour: 0 from space, and 1 close to the ground. */
+  readonly drawn: number;
 }
 
 /** The sight of a plan, drawn in so many pixels. */
-export function sightOf({ window: { across, down } }: Plan, pixels: Sight['pixels'], perspective = 0): Sight {
+export function sightOf(plan: Plan, pixels: Sight['pixels'], perspective = 0): Sight {
+  const { across, down } = plan.window;
   const short = 2 * Math.min(across, down);
-  return { reach: [across / short, down / short], pixels, perspective };
+  return { reach: [across / short, down / short], pixels, perspective, drawn: drawnAt(plan) };
+}
+
+/** A globe goes over into ink and colour between these two widths, in radii of it. */
+const [INKED, NATURAL] = [0.1, 0.3] as const;
+
+/**
+ * How far the change to ink and colour has gone. It follows from the width alone, against the body in the middle of the
+ * picture. So it goes the same way in and out, and stands still where the zoom does.
+ */
+function drawnAt({ centre, things }: Plan): number {
+  const radius = things.find(({ thing, ball }) => thing === centre?.thing && ball)?.radius ?? 0;
+  // A width is felt by how many times it doubles, so the change runs evenly over those.
+  const gone = Math.log(NATURAL * radius) / Math.log(NATURAL / INKED);
+  const share = Math.min(1, Math.max(0, gone));
+  return share * share * (3 - 2 * share);
 }
 
 /**
@@ -27,12 +45,12 @@ export function sightOf({ window: { across, down } }: Plan, pixels: Sight['pixel
 const [BEFORE, BEHIND] = [16, 32] as const;
 
 /** The numbers of a sight as the chip reads them. */
-export function numbersOf({ reach, pixels, perspective }: Sight): Float32Array<ArrayBuffer> {
+export function numbersOf({ reach, pixels, perspective, drawn }: Sight): Float32Array<ArrayBuffer> {
   const behind = Math.min(BEHIND, 1 / perspective);
   const [all, middle] = [BEFORE + behind, behind / (BEFORE + behind)];
   // Where the last number is 0, no digit is lost however far away something is. So a rounding must not stand there.
   const grows = behind < BEHIND ? 0 : (1 - behind * perspective) / all;
-  return new Float32Array([...reach, ...pixels, middle, grows, perspective, 0]);
+  return new Float32Array([...reach, ...pixels, middle, grows, perspective, drawn]);
 }
 
 /** The size of those numbers in bytes. */
