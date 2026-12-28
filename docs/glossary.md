@@ -28,6 +28,11 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | Rank | How much a thing or a happening matters. It is data, and decides what shows at a width |
 | An account | One telling of the past. Rival accounts can later be held side by side |
 | Evidence | Where a fact is known from, under what rights, and how sure it is |
+| A material | What something is made of, such as water or brick. Recipes call it by a name, and its record leads into it |
+| A state | What a material is in at a date, such as liquid or frozen. Each material lists its own |
+| A specimen, a sample | A piece of matter that is held up and can be turned: a cube of rock, a drop, a molecule. It is made once, and stands for many of its kind. A labelled diagram is one too |
+| The way down | The specimens under a material, each inside the one before it, down to the last diagrams |
+| Reach | How far everything in a thing or a specimen lies from its middle at most |
 | Typical | Laid out by rule from what is known of a place and a date, where no record exists. Always marked |
 | Nothing here | What a view says of a place where nothing is |
 | Not made yet | What a view says where something is, and nobody has prepared the picture of it. The cook counts each one as a debt |
@@ -36,16 +41,22 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 
 | Word | Means |
 |---|---|
-| A view | The whole state of where a person is: the release, what is chosen, what the pin follows, the angles, what a click or a drag left over, what a click has kept, the width, the date, the pace, the layers and the marks |
-| Chosen | The one thing the view is about. A click chooses |
+| A view | The whole state of where a person is: the release, what is chosen, what is picked, what the pin follows, the angles, what a click or a drag left over, what a click has kept, the width, the date, the pace, the layers and the marks |
+| Chosen | The one thing the view is about |
+| Picked | The thing that was clicked, and is not chosen yet. It has a ring and its name. The first step in chooses it |
 | The pin | Where the chosen thing is at the date, or the place on its ground that the view has taken up |
 | The middle of the picture | The place that the eye looks at. On the way in it goes from the middle of what lies round the chosen thing to the pin |
 | What a click or a drag leaves over | How the picture still differs from the one that the view is on its way to. A click moves nothing, so all of it is left at first. It wears off as the width changes |
 | Kept | Said of what was chosen before a click. It stays in detail for a while, so that nothing goes at once. It wears off as the width changes |
 | Let go | Said of a chosen thing on the ground that a drag takes out of the picture. Its body is chosen from then on |
-| In front | Nearer to the eye than the pin. A body in front goes clear on the way in |
-| The backdrop | The stars behind a body, drawn by their directions and not at their places |
-| The width | The length of the short side of the picture, in metres, measured across the line of sight at the pin |
+| In front | Nearer to the eye than the middle of the picture. A body in front goes clear when the eye would fly into it, and near a ground on the way in |
+| Perspective | What lies further off is smaller. One number says how much of it a picture has: 0.83 in space, and 0 near a ground |
+| Flat | Seen without perspective: a thing has the same size at any distance. The ground is seen flat |
+| The width at a thing | How much the short side of the picture takes in at the depth of that thing |
+| The glide | A move goes on for a moment after the hand has stopped, and ends where the hand asked |
+| A flight | A zoom and a turn that the engine does for a person, from one thing to another or to a width of the ruler |
+| The flow of time of a thing | A short list of dates with a pace at each, which counts until a person sets a pace |
+| The width | The length of the short side of the picture, in metres, measured in the middle of the picture. Over a ball that is on the side that faces the eye |
 | The ruler | The fixed range of widths, from the Planck length to the observable universe |
 | The tilt | How far the eye leans back over the ground: not at all from afar, and 45 degrees close in, where it stays |
 | The heading | The way on the ground that is up in the picture. Each piece of ground has one, and nobody turns it by hand |
@@ -95,6 +106,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A fetcher | A worker of the loader that fetches pages, checks them and unpacks them |
 | A source | Where a fetcher gets its pages from. Files today, and packs perhaps later |
 | Under way | Said of a page that was asked for and is not here yet |
+| A wish | A page that a move of the view needs and that is not here. It is asked for first |
 | The gauge | The part of the loader that learns from the pages that come how many bytes may be under way at once |
 | The room | The fixed amount of memory that everything held must fit in |
 | A pool | A row of slots of one size on the chip, made once |
@@ -112,6 +124,8 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A brick | A small cube of a cloud, held on the chip. A pile of bricks is the one block on the chip that holds them all |
 | A key | The state of something at one date, between which the chip blends |
 | A band | A range of levels over which the drawing of a place stays the same drawing |
+| A stay | One thing that stands at one place on the ground, from its start to its end. It is a copy of a model, or has a shape of its own. The house that is built where another stood is another stay |
+| A band of lives | All stays whose lives are of like length. The longest in it lasts up to eight times as long as the shortest |
 | A crossing | A change of what draws the centre: in scale, into a thing inside another, or in time, when the date changes what a thing is drawn from |
 | The outside | What a parent holds of a child: its mark, track, size, light and a coarse look |
 | A coarse look | A small grid for each side of the globe of a child, at each of its keys |

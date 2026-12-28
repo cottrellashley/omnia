@@ -6,7 +6,7 @@ of: block:bad/x
 ---
 # A page that holds something unknown
 contract: 0
-holds: sounds # says: "holds" is "sounds". Give one of these: tile, outsides, outlines.
+holds: sounds # says: "holds" is "sounds". Give one of these: tile, outsides, outlines, stays.
 of: block:bad/x
 
 ---
@@ -50,3 +50,16 @@ contract: 0 # says: "part" is missing. Give a name, in letters, digits, spaces, 
 holds: outlines
 of: block:bad/x
 entries: 2
+
+---
+# Stays on no plate, on a first day that is no day, and with a model that is named by hand
+contract: 0 # says: "plate" is missing. Give a name, in letters, digits, spaces, dots and hyphens.
+holds: stays
+of: block:bad/x
+tile: { face: 0, level: 12, x: 9, y: 9 }
+entries: 3
+dates: 5
+first: 12.5 # says: "first" is 12.5. Give a whole number of days.
+base: 0.5 # says: "base" is 0.5. Give a whole number of metres.
+models: [house] # says: Number 1 of "models" is "house". Give the hash of the page, as 32 digits from 0 to 9 and a to f.
+shapes: 0

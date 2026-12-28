@@ -25,7 +25,7 @@
 
 **A page that is there tells every layer of each of its tiles,** also where that is a plain "nothing" at every date. So whoever holds it needs no other to read it. That makes the pages of the tiny worlds 4% larger at most.
 
-**An index comes in two levels.** The first piece holds the 128 entries of highest rank, and gives the first key of every other piece. So what matters most takes one request, and everything else two. A name is looked for in small letters and without accents, so "enee" finds "Énée".
+**An index comes in two levels.** The first piece holds the 128 entries of highest rank, and gives the first key of every other piece. So what matters most takes one request, and everything else two. A name is looked for by what a person types, so "enee" finds "Énée" and "lodz" finds "Łódź" ([D-0151](0151-how-a-name-is-typed.md)).
 
 **The root lists the layers that are shown only when asked,** each name once. An opened link that asks for a layer which no map has is refused, as one with a date outside the release is. A mark on a thing that the release does not hold is found out as a chosen thing is: the directory has no page for it. The root of the tree has a page like every other thing.
 
@@ -36,11 +36,12 @@
 - A ball gives one from the width of its own radius up, in each of its phases. While it goes from one phase to the next ([D-0048](0048-how-a-ball-changes-with-time.md)), the larger of its two sizes counts. So a picture is promised only where there is one on every date of the change.
 - A map gives one from each of its levels. The finest serves until it is enlarged four times.
 - A child in the middle of a thing gives its own pictures. One that lies elsewhere gives its mark, from twice its distance up. What lies in a ball is hidden by it, and gives nothing.
+- A ball that is not in the middle gives its pictures from twice the way to its near edge up. Where it is only a mark by then, its middle counts. That goes for a child, and for what lies round a thing in space that is no ball itself ([D-0152](0152-cover-round-a-thing-in-space.md)).
 - What lies on the ground shows that ground.
 
 Then date and width are cut wherever anything starts or ends, and in every piece the promise is held against the directory. These are holes: a piece of which the directory says nothing, a plain answer where a picture is promised, "nothing here" where no recipe says that nothing is, and "a picture" where nothing gives one. A tile without its page counts as the last of these, and so does a thing without its outside. So nobody passes the proof by writing "nothing here" into every gap. The message names the thing, the dates, the widths and what is missing.
 
-**"Nothing here" is only for a place where a recipe says that nothing is** ([D-0052](0052-the-build-goes-on.md)). A recipe says so with the word `nothing` as the material of a thing. Nothing that shows can be made of that. Everywhere else, where no picture is promised, something is there and nobody has made its picture. Then the answer is "not made yet". Both commands count those places and list them.
+**"Nothing here" is only for a place where a recipe says that nothing is** ([D-0052](0052-the-build-goes-on.md)). A recipe says so with the word `nothing` as the material of a thing. Nothing that shows can be made of that. Everywhere else, where no picture is promised, something is there and nobody has made its picture. Then the answer is "not made yet". Both commands count those places and list them. Where a picture may reach something beside such a place, the answer is "not made yet" as well (D-0152).
 
 **An old page that goes on is a hole as well.** The directory does not say what a page shows. But no page is right both before and after an outline in it has moved by 2 pixels. So from then on the tile needs another page.
 

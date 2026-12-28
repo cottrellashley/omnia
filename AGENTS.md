@@ -9,7 +9,7 @@ Omnia is a browser engine that lets a person zoom from the Planck length to the 
 1. Read [docs/status.md](docs/status.md). It says where the build stands, which change is next, and what waits on the owner.
 2. Read the page of that change in [docs/changes/](docs/changes/README.md), and the sections of the design it names.
 3. Read [docs/open-questions.md](docs/open-questions.md). If the change rests on an answer marked "ask before" that change, ask the owner first.
-4. Do the change. Then update `docs/status.md` before you stop.
+4. Do the change. Then add its page to `docs/log`, and update `docs/status.md` where it is no longer true, before you stop.
 
 On your first session, also read [docs/requirements.md](docs/requirements.md) in full, the lead of [docs/design.md](docs/design.md), and [docs/plan.md](docs/plan.md) as far as "Milestone 1".
 
@@ -32,6 +32,7 @@ If two pages disagree, the higher one wins. Fix the lower one in the same change
 - **The folder lines hold.** The table in `docs/plan.md`, "The repository", says what each folder may use.
 - **Nothing on the path of a picture waits** on the network, on a shader being built, or on an answer from the chip.
 - **No code from the earlier engine.** This repository started empty on purpose.
+- **Code by others comes from OpenSpace alone.** Each piece says so in its file, and keeps the notice of its licence ([D-0093](docs/decisions/0093-what-is-taken-from-openspace.md)).
 - **A gate or a limit is never weakened to make a test pass.** If one is wrong, write a decision note that says what is given up.
 - **Do not add a licence file.** The owner has not chosen one.
 - **Do not commit to `main`.** Work on a branch, open a pull request, and merge that.
@@ -43,12 +44,20 @@ If two pages disagree, the higher one wins. Fix the lower one in the same change
 3. If you alter the contract, a limit or a pass mark, write a decision note from `docs/decisions/0000-template.md`, and update the pages it changes in the same change.
 4. Run the one command, `npm run verify`. It must be green on a clean copy. [CONTRIBUTING.md](CONTRIBUTING.md) says how to set it up.
 5. Open one pull request for the change. Say what it proves, which gates it moves, which photographs it altered and why, and what is left for the owner.
-6. Update `docs/status.md` in the same pull request.
+6. In the same pull request, add a page to `docs/log`, and update `docs/status.md` where it is no longer true.
 7. Merge the pull request yourself once its checks are green on GitHub, and go on to the next change (R34).
 
 Changes that do not need each other are built side by side, each in a worktree of its own (R35). They are brought into `main` one at a time and in order, each by a pull request of its own on top of the newest `main`. When a change waits on the owner, say what it waits for, and go on with the next one that does not need it.
 
 A change is done when everything under "Done when" on its page holds. If something does not hold, say so plainly in the pull request. Never report a change as done when a test is failing or a part is missing.
+
+## Many changes at once
+
+Several agents build side by side, and `main` moves under all of them. Three rules keep them from holding each other up.
+
+- **What every change adds goes into a file of its own.** That is a page in `docs/log`, and a note in `docs/decisions`. Neither has a table that all write into.
+- **Touch a shared page only where your change makes it untrue.** Do not tidy lines that others may be changing.
+- **Once a pull request is green, merge it.** A pull request that waits has to be joined with `main` and checked once more for everything that overtakes it.
 
 ## What you cannot do, and how to hand over
 

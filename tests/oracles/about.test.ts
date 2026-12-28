@@ -7,7 +7,7 @@ import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import { sound } from '../contract/time/made-up.ts';
 import { randomWholes } from '../random.ts';
-import { type TinyWorld, tinyWorld, WORLDS, worldIn } from '../worlds/worlds.ts';
+import { materialsOf, type TinyWorld, tinyWorld, WORLDS, worldIn } from '../worlds/worlds.ts';
 import { aboutAt } from './about.ts';
 import { frameOf, middleOf, pinOf } from './pin.ts';
 import { toNumber } from './precise.ts';
@@ -81,6 +81,7 @@ evidence: [{ source: block:hand/source, sure: made up }]
 `,
     ].join('---'),
   },
+  materialsOf('block:hand/source', 'rock'),
 ]);
 
 function thing(name: string, start: number, end?: number, rest = ''): string {

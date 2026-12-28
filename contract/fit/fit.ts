@@ -3,6 +3,7 @@ import { detailsCount, partsCount, turnsCount } from './counts.ts';
 import { onGround, onOrbits, onPlates, roundGlobes, turnsWithGround, withGround } from './ground.ts';
 import { described, oneOfEach } from './ids.ts';
 import { withHappenings, withHeirs, withNames, withOrigins, withoutCircles, withParents } from './lives.ts';
+import { madeOfWhatIsThere, materialsDescribed, waysLeadDown } from './matter.ts';
 import { fitTheirGlobes, haveMiddles, lastWithTheirGround, standOnTheirGround } from './pieces.ts';
 import type { FaultInFile, Faults, Records } from './records.ts';
 import { oneTree, withinReach } from './tree.ts';
@@ -12,9 +13,9 @@ type Check = (records: Records, terms: Terms) => Faults;
 
 /** Each round rests on the one before it, so the first with a fault is the last. */
 const ROUNDS: readonly (readonly Check[])[] = [
-  [oneOfEach, described],
-  [oneTree],
-  [withParents, withNames, withHappenings, withOrigins, withHeirs, withinReach],
+  [oneOfEach, described, materialsDescribed],
+  [oneTree, waysLeadDown],
+  [withParents, withNames, withHappenings, withOrigins, withHeirs, withinReach, madeOfWhatIsThere],
   [
     withoutCircles,
     partsCount,

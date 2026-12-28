@@ -2,7 +2,7 @@
 
 - Milestone: 1, part 1a
 - Needs: changes 9 and 10
-- Needs the owner: no. Four assumed answers are used: a click chooses and moves nothing, what was clicked keeps its place in the picture while time runs, a wrong link opens the first view, and a drag turns the picture by half a turn for each width ([open-questions.md](../open-questions.md), questions 5, 27, 28 and 29)
+- Needs the owner: no. One assumed answer is used: a wrong link opens the first view ([open-questions.md](../open-questions.md), question 28). How moving feels follows [D-0091](../decisions/0091-how-moving-feels.md). This change builds the wheel, the pinch, and the steps of time with slower, faster, pause and now. [Change 14](0014-depth-and-flights.md) builds the rest
 - Gates it moves: 10 in plain form, and 11 in all that needs no picture. What gate 11 asks of a picture passes in [change 0012](0012-surface-far.md), which draws the first plan
 
 ## Why
@@ -11,7 +11,7 @@ Every command is an action, and the engine tells what it shows. A page, a test a
 
 ## Build
 
-In `engine/act` and `engine/run`, and a plain page in `apps/omnia`. All of it is written, by [D-0053](../decisions/0053-one-door.md), but for one thing: the brain of change 9 and the pages of change 8 are not wired in. `engine/run/parts.ts` names what the loop asks of them, and `tests/run/oracles/parts.ts` fills that with the oracles. `engine/run/worker.ts` has to fill it with the real parts. Until then the page says that the world is being opened, and stays there, and so it is not published.
+In `engine/act` and `engine/run`, and a plain page in `apps/omnia`. `engine/run/parts.ts` names what the loop asks of the other parts of the engine. `engine/run/wire.ts` fills that with the loader and the brain, and `tests/run/oracles/parts.ts` with the oracles.
 
 - **Actions**: open a view, zoom, turn, choose, set the date, set the pace. Each is plain data. A turn says how far the hand has gone, to the right and upward, in widths of the picture, and the brain works out the rest (D-0047). A zoom and a date stop at the ends of the release. A view that is opened and does not fit the release changes nothing, and is answered in plain words. Every action is answered once: it is done or it is refused (D-0053).
 - **Notices**: the view, what is settled and why, and the state of what is chosen: there, not there yet, gone. Each says which picture and which release it belongs to, and leaves after the picture is sent.
@@ -31,7 +31,7 @@ In `engine/act` and `engine/run`, and a plain page in `apps/omnia`. All of it is
 - With a settled view at a still date and nothing that moves on the beat, two seconds go by without a plan. The next input has its plan at the next picture.
 - A notice from an older picture is never acted on.
 - A recorded session, replayed as actions, gives equal settled plans.
-- 10,000 random actions never change a date or a width that the person set. They run with plain moves, and 300 with those of the oracles. Once the brain is wired in, all of them run with its moves. A pace changes by itself in one case only: a run that comes to the start or to the present is over, and the pace is zero.
+- 10,000 random actions never change a date or a width that the person set. They run with plain moves and with those of the brain, and 300 with those of the oracles. A pace changes by itself in one case only: a run that comes to the start or to the present is over, and the pace is zero.
 - A thing on the ground that a turn takes out of the picture is let go, and a notice says that its body is chosen now.
 - A link with each fault that D-0043 names opens the first view, and the page shows the words for that fault. A link from another release opens, and the view names the release at hand.
 

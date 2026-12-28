@@ -132,6 +132,15 @@
     }
   },
   "givesWay": {
+    "morePictures": {
+      "words": "The pictures above 60 a second.",
+      "picturesPerSecond": 60
+    },
+    "fullSize": {
+      "words": "In space, the size at which colour and light are worked, from that of the screen down to 1280 x 720.",
+      "widthPixels": 1280,
+      "heightPixels": 720
+    },
     "fewerPixels": {
       "words": "Pixels inside the picture, down to 960 x 540. Ink and names stay at the size of the screen.",
       "widthPixels": 960,
@@ -288,6 +297,12 @@
       "widthPixels": 1280,
       "heightPixels": 720,
       "atMostPages": 20
+    },
+    "directoryOfLives": {
+      "limit": "Pages of the directory that it needs besides, for what stands on the ground",
+      "proposed": "12 or fewer",
+      "howItIsMeasured": "Counted in the same way (D-0130)",
+      "atMostPages": 12
     }
   },
   "content": {
@@ -457,6 +472,12 @@
       "limit": "A mark for a passed happening",
       "proposed": "Shown while the date is within half a second of watching of it",
       "withinSeconds": 0.5
+    },
+    "paceChange": {
+      "limit": "A change of the pace",
+      "proposed": "A new pace comes in over 1 s, and a pause over 0.5 s",
+      "comesInSeconds": 1,
+      "pauseSeconds": 0.5
     }
   },
   "pictures": {
@@ -525,6 +546,38 @@
       "wholeTo": 1,
       "goneFrom": 4
     },
+    "inTheWay": {
+      "limit": "What the eye would fly into",
+      "proposed": "It shows whole from 6 of its radii from the eye, and is gone at 1.5. It goes clear in full where the way of the eye passes within 1 radius of its middle, and not at all from 2 radii on. That counts in full once it lies 0.33 of its radius before the middle of the picture",
+      "wholeFromRadii": 6,
+      "goneAtRadii": 1.5,
+      "inFullWithinRadii": 1,
+      "notFromRadii": 2,
+      "beforeRadii": 0.33
+    },
+    "perspective": {
+      "limit": "Perspective in space",
+      "proposed": "The short side of the picture takes in 45 degrees",
+      "degrees": 45
+    },
+    "flattens": {
+      "limit": "Where the view flattens over a ball",
+      "proposed": "On the way in, between a width of 0.3 and of 0.1 radii",
+      "fromRadii": 0.3,
+      "toRadii": 0.1
+    },
+    "groundLevel": {
+      "limit": "The sharpness of ground on a sharper screen",
+      "proposed": "The level of the tiles counts for a picture no more than 720 pixels high",
+      "atMostPixels": 720
+    },
+    "fastScreen": {
+      "limit": "A screen that can show more than 60 pictures a second",
+      "proposed": "It gets up to 120 while something moves and the chip needs no more than 6.75 ms for one picture",
+      "moreThan": 60,
+      "upTo": 120,
+      "chipAtMostMs": 6.75
+    },
     "leftOver": {
       "limit": "What a click leaves over",
       "proposed": "It is gone at a 16th of the width of the click, and at 16 times that width",
@@ -533,9 +586,41 @@
     },
     "drag": {
       "limit": "A drag",
-      "proposed": "What faces the eye goes with the hand. While the hand goes one width, the picture turns by no more than 180 degrees",
+      "proposed": "What faces the eye goes with the hand. While the hand goes one width, the picture turns by no more than 360 degrees",
       "widths": 1,
-      "atMostDegrees": 180
+      "atMostDegrees": 360
+    },
+    "wheel": {
+      "limit": "The wheel",
+      "proposed": "100 pixels of it change the width by 4.9%",
+      "pixels": 100,
+      "percent": 4.9
+    },
+    "glide": {
+      "limit": "The glide",
+      "proposed": "63% of a move is done after 0.2 s, and the rest goes on in the same way. The last 0.01% goes at once",
+      "percent": 63,
+      "afterSeconds": 0.2,
+      "lastPercent": 0.01
+    },
+    "picked": {
+      "limit": "What was picked",
+      "proposed": "The first step in goes to it where it lies no more than 16 times as far from the eye as the middle of the picture",
+      "timesAsFar": 16
+    },
+    "flight": {
+      "limit": "A flight",
+      "proposed": "It takes 2.6 s, and 1 s more for each 32 doublings of the way, up to 4.5 s",
+      "seconds": 2.6,
+      "moreSeconds": 1,
+      "doublings": 32,
+      "atMostSeconds": 4.5
+    },
+    "arrival": {
+      "limit": "Where a flight arrives",
+      "proposed": "5.2 radii from the middle of a ball, 30 degrees beside the line to its brightest lamp",
+      "radii": 5.2,
+      "degreesBesideLamp": 30
     },
     "names": {
       "limit": "Names drawn by the page in milestone 1",

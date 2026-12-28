@@ -41,6 +41,14 @@ export function calledDescent(of: Id): string {
   return `what ${of} came from`;
 }
 
+export function calledMaterial(name: string): string {
+  return `material "${name}"`;
+}
+
+export function calledSpecimen(id: Id): string {
+  return `specimen ${id}`;
+}
+
 export function ofOrbit(of: Id): string {
   return `how the orbit of ${of} is drawn`;
 }
@@ -98,6 +106,8 @@ export function piecesOf(world: World): Readonly<Record<string, string>> {
       return part.kind === 'map on a globe' ? [] : fieldsOf(calledPart(part), part);
     }),
     ...world.happenings.flatMap((happening) => fieldsOf(calledHappening(happening.id), happening)),
+    ...world.materials.flatMap((material) => fieldsOf(calledMaterial(material.name), material)),
+    ...world.specimens.flatMap((specimen) => fieldsOf(calledSpecimen(specimen.id), specimen)),
     ...world.descents.flatMap((descent) => fieldsOf(calledDescent(descent.of), descent)),
     ...world.journeys.flatMap((journey) => fieldsOf(`journey "${journey.name}"`, journey)),
     ...world.sources.flatMap((source) => fieldsOf(`source ${source.id}`, source)),

@@ -69,6 +69,11 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
     'The ground into a specimen': ['chipShares.groundToSpecimen', SHARES],
   },
   'What gives way, and in what order': {
+    'The pictures above # a second.': ['givesWay.morePictures', { 'above # a second': 'picturesPerSecond' }],
+    'In space, the size at which colour and light are worked, from that of the screen down to # x #.': [
+      'givesWay.fullSize',
+      { 'down to # x #': ['widthPixels', 'heightPixels'] },
+    ],
     'Pixels inside the picture, down to # x #. Ink and names stay at the size of the screen.': [
       'givesWay.fewerPixels',
       { 'down to # x #': ['widthPixels', 'heightPixels'] },
@@ -124,6 +129,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
     'Pages of the directory that a picture of # x # needs': [
       'line.directory',
       { 'a picture of # x #': ['widthPixels', 'heightPixels'], '# or fewer': 'atMostPages' },
+    ],
+    'Pages of the directory that it needs besides, for what stands on the ground': [
+      'line.directoryOfLives',
+      { '# or fewer': 'atMostPages' },
     ],
     'At one power of ten a second, # levels pass each second': [
       'content.levels',
@@ -214,6 +223,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
       'fastTime.passedMark',
       { 'within # second of watching': 'withinSeconds' },
     ],
+    'A change of the pace': [
+      'fastTime.paceChange',
+      { 'A new pace comes in over # s': 'comesInSeconds', 'a pause over # s': 'pauseSeconds' },
+    ],
   },
   Pictures: {
     'Every mark in pixels counts in a picture # pixels high.': [
@@ -263,6 +276,33 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
       'pictures.inFront',
       { 'whole up to # width of the picture in front': 'wholeTo', 'gone from # widths': 'goneFrom' },
     ],
+    'What the eye would fly into': [
+      'pictures.inTheWay',
+      {
+        'whole from # of its radii from the eye': 'wholeFromRadii',
+        'gone at #': 'goneAtRadii',
+        'in full where the way of the eye passes within # radius': 'inFullWithinRadii',
+        'not at all from # radii on': 'notFromRadii',
+        'once it lies # of its radius before the middle': 'beforeRadii',
+      },
+    ],
+    'Perspective in space': ['pictures.perspective', { 'takes in # degrees': 'degrees' }],
+    'Where the view flattens over a ball': [
+      'pictures.flattens',
+      { 'between a width of # and of # radii': ['fromRadii', 'toRadii'] },
+    ],
+    'The sharpness of ground on a sharper screen': [
+      'pictures.groundLevel',
+      { 'a picture no more than # pixels high': 'atMostPixels' },
+    ],
+    'A screen that can show more than # pictures a second': [
+      'pictures.fastScreen',
+      {
+        'more than # pictures a second': 'moreThan',
+        'up to #': 'upTo',
+        'the chip needs no more than # ms': 'chipAtMostMs',
+      },
+    ],
     'What a click leaves over': [
       'pictures.leftOver',
       { 'gone at a #th of the width of the click, and at # times that width': ['partOf', 'times'] },
@@ -274,6 +314,30 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
           'widths',
           'atMostDegrees',
         ],
+      },
+    ],
+    'The wheel': ['pictures.wheel', { '# pixels of it change the width by #%': ['pixels', 'percent'] }],
+    'The glide': [
+      'pictures.glide',
+      {
+        '#% of a move is done after # s': ['percent', 'afterSeconds'],
+        'The last #% goes at once': 'lastPercent',
+      },
+    ],
+    'What was picked': ['pictures.picked', { 'no more than # times as far from the eye': 'timesAsFar' }],
+    'A flight': [
+      'pictures.flight',
+      {
+        'It takes # s': 'seconds',
+        '# s more for each # doublings of the way': ['moreSeconds', 'doublings'],
+        'up to # s': 'atMostSeconds',
+      },
+    ],
+    'Where a flight arrives': [
+      'pictures.arrival',
+      {
+        '# radii from the middle of a ball': 'radii',
+        '# degrees beside the line to its brightest lamp': 'degreesBesideLamp',
       },
     ],
     'Names drawn by the page in milestone 1': ['pictures.names', { 'At most #': 'atMost' }],

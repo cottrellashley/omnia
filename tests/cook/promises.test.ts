@@ -69,11 +69,13 @@ const BY_HAND: Readonly<Record<TinyWorld, Readonly<Record<string, readonly strin
       'not made yet from -3100000000-07-02 00:00:00 until 1066-10-14 09:00:00.000000001, where the view is from 1e-21 m to 8.8e19 m wide',
       'picture from -3100000000-07-02 00:00:00 until 1066-10-14 09:00:00.000000001, where the view is 8.8e19 m wide or more',
     ],
-    // Its recipe says that nothing is between its two suns. The nearer of them is 6.1e9 m away.
+    // Its recipe says that nothing is between its two suns. The nearer edge of the nearer one is 5.17e9 m away. A corner
+    // may come to it from a width of two thirds of that on, and from twice that on it is in the picture from every side.
     'block:two/δίδυμοι': [
       'nothing from -3100000000-07-02 00:00:00 until -3099000000-07-02 00:00:00, where the view is from 1e-21 m to 2.88e13 m wide',
-      'nothing from -3099000000-07-02 00:00:00 until 1066-10-14 09:00:00.000000001, where the view is from 1e-21 m to 1.22e10 m wide',
-      'picture from -3099000000-07-02 00:00:00 until 1066-10-14 09:00:00.000000001, where the view is from 1.22e10 m to 2.88e13 m wide',
+      'nothing from -3099000000-07-02 00:00:00 until 1066-10-14 09:00:00.000000001, where the view is from 1e-21 m to 3,447,000 km wide',
+      'not made yet from -3099000000-07-02 00:00:00 until 1066-10-14 09:00:00.000000001, where the view is from 3,447,000 km to 1.034e10 m wide',
+      'picture from -3099000000-07-02 00:00:00 until 1066-10-14 09:00:00.000000001, where the view is from 1.034e10 m to 2.88e13 m wide',
     ],
     // It shrinks from the middle of 1050 on, for three years and a half.
     'block:two/하나': [
@@ -171,14 +173,28 @@ describe('where nobody has made a picture', () => {
     return { date: { day, nanoseconds }, doubt: { days: 0, nanoseconds: 0 } };
   };
 
+  // The globe is 3,000,000 km from the middle of the space that it lies in, and its near edge 1,000 km closer. A corner may
+  // come to that edge from two thirds of this on. The globe is a mark by then, and is in from every side at twice as far.
+  const NEAR = '1,999,000 km';
+  const IN_IT = '6,000,000 km';
+
   test('only a recipe can say that nothing is there', () => {
-    const words = (plain: string) => [
-      `${plain} from 1000-07-02 12:00:00 until 1100-07-02 12:00:00, where the view is 1e-10 m wide or more`,
-      `${plain} from 1100-07-02 12:00:00 until 2000-12-31 12:00:00.000000001, where the view is from 1e-10 m to 6,000,000 km wide`,
-      'picture from 1100-07-02 12:00:00 until 2000-12-31 12:00:00.000000001, where the view is 6,000,000 km wide or more',
+    const [before, after] = [
+      'from 1000-07-02 12:00:00 until 1100-07-02 12:00:00',
+      'from 1100-07-02 12:00:00 until 2000-12-31 12:00:00.000000001',
     ];
-    expect(saidOf(smallWorld(), space.id)).toEqual(words('not made yet'));
-    expect(saidOf(smallWorld(EMPTY), space.id)).toEqual(words('nothing'));
+    const picture = `picture ${after}, where the view is ${IN_IT} wide or more`;
+    expect(saidOf(smallWorld(), space.id)).toEqual([
+      `not made yet ${before}, where the view is 1e-10 m wide or more`,
+      `not made yet ${after}, where the view is from 1e-10 m to ${IN_IT} wide`,
+      picture,
+    ]);
+    expect(saidOf(smallWorld(EMPTY), space.id)).toEqual([
+      `nothing ${before}, where the view is 1e-10 m wide or more`,
+      `nothing ${after}, where the view is from 1e-10 m to ${NEAR} wide`,
+      `not made yet ${after}, where the view is from ${NEAR} to ${IN_IT} wide`,
+      picture,
+    ]);
     // It says so of itself alone, and not of what lies in it.
     expect(saidOf(smallWorld(EMPTY), globe.id)).toEqual(saidOf(smallWorld(), globe.id));
   });
@@ -188,11 +204,13 @@ describe('where nobody has made a picture', () => {
     const { place: _, ...unplaced } = globe;
     const life = { start: day(-200_000), end: day(-100_000) };
     const heart = { ...unplaced, id: 'block:small/heart', life };
-    const rest = 'where the view is from 1e-10 m to 6,000,000 km wide';
+    const [near, further, all] = [`1e-10 m to ${NEAR}`, `${NEAR} to ${IN_IT}`, `1e-10 m to ${IN_IT}`];
     expect(saidOf({ ...world, things: [...world.things, heart] }, space.id).slice(1, -1)).toEqual([
-      `nothing from 1100-07-02 12:00:00 until 1452-06-02 00:00:00, ${rest}`,
-      `not made yet from 1452-06-02 00:00:00 until 1726-03-18 00:00:00, ${rest}`,
-      `nothing from 1726-03-18 00:00:00 until 2000-12-31 12:00:00.000000001, ${rest}`,
+      `nothing from 1100-07-02 12:00:00 until 1452-06-02 00:00:00, where the view is from ${near} wide`,
+      `not made yet from 1100-07-02 12:00:00 until 1452-06-02 00:00:00, where the view is from ${further} wide`,
+      `not made yet from 1452-06-02 00:00:00 until 1726-03-18 00:00:00, where the view is from ${all} wide`,
+      `nothing from 1726-03-18 00:00:00 until 2000-12-31 12:00:00.000000001, where the view is from ${near} wide`,
+      `not made yet from 1726-03-18 00:00:00 until 2000-12-31 12:00:00.000000001, where the view is from ${further} wide`,
     ]);
     const hollow = { ...heart, material: 'nothing' };
     expect(saidOf({ ...world, things: [...world.things, hollow] }, space.id)).toEqual(
@@ -256,6 +274,61 @@ test('what has no size is a mark in the picture of what it lies in, once all of 
       'not made yet from 1100-07-02 12:00:00 until 2000-12-31 12:00:00.000000001, where the view is from 1e-10 m to 6,002,000 km wide',
     ]);
   }
+});
+
+describe('what lies beside something in space shows in the picture of it', () => {
+  const ALWAYS = 'from 1100-07-02 12:00:00 until 2000-12-31 12:00:00.000000001';
+  const world = smallWorld();
+  const [space, globe] = world.things;
+  const [ball] = world.parts;
+  if (!space || !globe || ball?.kind !== 'body') throw new Error('The small world has all of these.');
+  const at = (name: string, parent: Id, far: number) => {
+    return { ...globe, id: `block:small/${name}`, parent, place: { point: [0, far, 0] as const } };
+  };
+
+  test.each([
+    // The globe is 1,000 km from its middle to its edge. Its map serves down to a width of 34.51 km.
+    ['low over a globe, down to where its near edge may be out of the picture', 1.2e6, '400 km', '2,400 km'],
+    ['high over a globe, down to the same', 4e6, '6,000 km', '8,000 km'],
+  ])('%s', (_, far, from, to) => {
+    const craft = at('craft', globe.id, far);
+    const said = saidOf({ ...world, things: [...world.things, craft] }, craft.id);
+    expect(said).toEqual([
+      `not made yet ${ALWAYS}, where the view is from 1e-10 m to ${from} wide`,
+      `picture ${ALWAYS}, where the view is from ${from} to ${to} wide`,
+    ]);
+  });
+
+  test('a ball that grows counts with its smaller size until that is done', () => {
+    const phases = `
+  - { radius: 1e6, look: sea, material: water }
+  - { date: 1300, takes: 100 years, radius: 2e6, look: sea, material: water }`;
+    const growing = smallWorld({ '[{ radius: 1e6, look: sea, material: water }]': phases });
+    const craft = at('craft', globe.id, 3e6);
+    const said = saidOf({ ...growing, things: [...growing.things, craft] }, craft.id);
+    expect(said.filter((words) => words.startsWith('picture'))).toEqual([
+      'picture from 1100-07-02 12:00:00 until 1400-07-02 18:00:00, where the view is from 4,000 km to 6,000 km wide',
+      'picture from 1400-07-02 18:00:00 until 2000-12-31 12:00:00.000000001, where the view is from 2,000 km to 6,000 km wide',
+    ]);
+  });
+
+  test('a ball that lies beside it in the same space, on whichever side', () => {
+    const [probe, rock] = [at('probe', space.id, 1e9), at('rock', space.id, 1e8)];
+    const { place: _, ...unplaced } = globe;
+    const crumb = { ...unplaced, id: 'block:small/crumb', parent: probe.id };
+    const other = {
+      ...world,
+      things: [...world.things, probe, rock, crumb],
+      parts: [...world.parts, { ...ball, of: rock.id }],
+    };
+    // The two are 1,100,000 km from each other at the most, and the rock is only a mark from so far off.
+    for (const { id } of [probe, crumb]) {
+      expect(saidOf(other, id)).toEqual([
+        `not made yet ${ALWAYS}, where the view is from 1e-10 m to 2,200,000 km wide`,
+        `picture ${ALWAYS}, where the view is from 2,200,000 km to 6,002,000 km wide`,
+      ]);
+    }
+  });
 });
 
 /** The oracle knows no widths without an end. The top of the ruler stands for that. */

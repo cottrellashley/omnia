@@ -1,5 +1,6 @@
 import type { Origin } from './descent.ts';
 import type { Ground } from './ground.ts';
+import type { LivesOutside } from './lives.ts';
 import type { OutlinesLink } from './outlines.ts';
 import type { PageName } from './pages.ts';
 import type { Body, MapLayer, MapOnGlobe, Track } from './parts.ts';
@@ -16,7 +17,7 @@ import type { Life } from './time/life.ts';
 export interface Outside
   extends Pick<
     Thing,
-    'id' | 'names' | 'life' | 'parent' | 'place' | 'frame' | 'material' | 'becomes' | 'rank'
+    'id' | 'names' | 'life' | 'parent' | 'place' | 'frame' | 'material' | 'state' | 'becomes' | 'rank'
   > {
   /** What it came from, which stands in for it before its start. */
   readonly cameFrom?: readonly Origin[];
@@ -30,6 +31,8 @@ export interface Outside
   readonly maps: readonly MapOutside[];
   /** The piece of ground round it that is seen from close by, where it has one. */
   readonly ground?: GroundOutside;
+  /** What stands on its ground, for each plate that carries any of it. Left out where nothing does. */
+  readonly lives?: readonly LivesOutside[];
   /**
    * The page with the outsides of all that lies directly in it, where anything does. Its size is not given, because an
    * outside is itself in a page that is named by what it holds, and two machines may pack one page to two sizes. It is
@@ -57,9 +60,21 @@ export interface MapOutside extends Pick<MapOnGlobe, 'name' | 'detail' | 'life' 
   readonly outlines?: readonly OutlinesLink[];
 }
 
-export interface LayerOutside extends Omit<MapLayer, 'keys'> {
+export interface LayerOutside extends Omit<MapLayer, 'keys' | 'state'> {
+  /**
+   * Which state its material is in, from when on, in order of date. Before the first of them, and where there is none, it
+   * is in the first state of its record.
+   */
+  readonly states?: readonly StateFrom[];
   /** What carries anything in it. Each of them has tiles of its own, and nothing else has any. */
   readonly carriers: readonly CarrierOutside[];
+}
+
+/** The state of a material from a date on. An entry without a state says that it is in the first one of its record again. */
+export interface StateFrom {
+  /** Left out where the first key of the layer has no date either: from the start of the map. */
+  readonly from?: ExactDate;
+  readonly state?: string;
 }
 
 /** All that one plate carries in a layer, or all in it that lies on no plate. */

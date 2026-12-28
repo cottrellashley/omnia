@@ -1,19 +1,28 @@
-import type { Tile } from '../../contract/tiles.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 
-/** The pictures that lie ahead. Each is given as all the tiles of one level that it shows, nearest to its middle first. */
-export interface Ahead<T extends Tile> {
+/** A picture that lies ahead. */
+export interface Picture<T> {
+  /** The level that it is drawn at. Where it shows no ground, that is 0. */
+  readonly level: number;
+  /**
+   * All that it shows of its ground, cut at its own level or at a coarser one, nearest to its middle first. What it shows
+   * at a coarser level costs little once a finer one has been asked for.
+   */
+  at(level: number): readonly T[];
+}
+
+export interface Ahead<T> {
   /**
    * What is shown so many ms after the moment at which a page that is asked for now can be drawn, if the view goes on as
    * it goes now.
    */
-  after(ms: number): readonly T[];
+  after(ms: number): Picture<T>;
   /** What the picture of now would show if it were so many times as wide. */
-  wider(times: number): readonly T[];
+  wider(times: number): Picture<T>;
 }
 
 /** A tile to ask for. */
-export interface Wanted<T extends Tile> {
+export interface Wanted<T> {
   readonly tile: T;
   /** It is wanted for the date of the picture that lies so many ms ahead. */
   readonly after: number;
@@ -31,42 +40,45 @@ const STILL_TRUE = Math.log2(limits.pictures.stretch.upToTimes);
  *
  * `isComing` says whether a tile is here or on its way, with what it shows at the date of that picture. It has to say so
  * at once of each tile that was taken from here, and always of one that the release does not have.
+ *
+ * The order comes in three parts, with a `pause` between two of them. There, whoever asks may stop until the next picture
+ * is drawn, and go on then. The brain has 2 ms for a picture, and the whole order may take more than the plan leaves of
+ * that. Decision note D-0160 has the numbers.
  */
-export function* nextTiles<T extends Tile>(
+export function* nextTiles<T>(
   ahead: Ahead<T>,
   isComing: (tile: T, after: number) => boolean,
-): Generator<Wanted<T>, void> {
+): Generator<Wanted<T> | 'pause', void> {
+  const gone = new Map<Picture<T>, Set<number>>();
   const [now, soon, later] = [ahead.after(0), ahead.after(STEP), ahead.after(2 * STEP)];
+  const own = Math.min(now.level, soon.level);
+  soon.at(own);
   // Before all else no place may be without a tile that is still true.
-  yield* missing(soon, STILL_TRUE, STEP);
-  yield* missing(later, STILL_TRUE, 2 * STEP);
+  yield* missing(soon, soon.level - STILL_TRUE, STEP);
+  yield* missing(later, later.level - STILL_TRUE, 2 * STEP);
   // Then the picture itself, as far as a step later still shows it, and the tiles right over it that it is mixed with.
-  yield* missing(soon, finer(soon, now), 0);
-  yield* missing(soon, finer(soon, now) + 1, 0);
+  yield* missing(soon, own, 0);
+  yield* missing(soon, own - 1, 0);
+  yield 'pause';
   // Then what lies round it, for a drag and for the way out.
-  yield* missing(ahead.wider(2), 1, 0);
-  for (const times of [4, 8, 16]) yield* missing(ahead.wider(times), STILL_TRUE, 0);
-  // Then what lies further on.
-  yield* missing(later, finer(later, soon), STEP);
-  const last = ahead.after(3 * STEP);
-  yield* missing(last, finer(last, later), 2 * STEP);
-
-  /** What is not coming yet of a picture that is so many levels coarser. */
-  function* missing(tiles: readonly T[], levels: number, after: number): Generator<Wanted<T>, void> {
-    for (const tile of tiles) {
-      const wanted = over(tile, levels);
-      if (!isComing(wanted, after)) yield { tile: wanted, after };
-    }
+  const round = ahead.wider(2);
+  yield* missing(round, round.level - 1, 0);
+  for (const times of [4, 8, 16]) {
+    const wider = ahead.wider(times);
+    yield* missing(wider, wider.level - STILL_TRUE, 0);
   }
-}
+  yield 'pause';
+  // Then what lies further on.
+  yield* missing(later, Math.min(soon.level, later.level), STEP);
+  const last = ahead.after(3 * STEP);
+  yield* missing(last, Math.min(later.level, last.level), 2 * STEP);
 
-/** How many levels finer one picture is than another. On the way out it is no finer, and that is 0. */
-function finer(one: readonly Tile[], other: readonly Tile[]): number {
-  return Math.max(0, (one[0]?.level ?? 0) - (other[0]?.level ?? 0));
-}
-
-/** The tile so many levels coarser that a tile lies in, or else the coarsest. */
-function over<T extends Tile>(tile: T, levels: number): T {
-  const up = Math.min(levels, tile.level);
-  return { ...tile, level: tile.level - up, x: tile.x >> up, y: tile.y >> up };
+  /** What is not coming yet of a picture, cut at a level. In a view that stands still, more than one picture is the same. */
+  function* missing(picture: Picture<T>, level: number, after: number): Generator<Wanted<T>, void> {
+    const at = Math.max(0, level);
+    const levels = gone.get(picture) ?? new Set();
+    if (levels.has(at)) return;
+    gone.set(picture, levels.add(at));
+    for (const tile of picture.at(at)) if (!isComing(tile, after)) yield { tile, after };
+  }
 }

@@ -7,6 +7,7 @@
   },
   "scripts": {
     "verify": "node tools/verify/verify.ts",
+    "test": "vitest run --testTimeout=60000 --hookTimeout=60000",
     "approve": "node tests/photographs/approve.ts",
     "fix": "biome check --write",
     "tables": "node tools/verify/make-tables.ts",

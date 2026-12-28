@@ -247,7 +247,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     expect(count).toBeGreaterThan(100);
   });
 
-  test('a drag turns the whole picture by no more than half a turn for each width of it', () => {
+  test('a drag turns the whole picture by no more than one turn for each width of it', () => {
     const lots = lotsOf(world, 10n);
     const count = { stars: 0, ground: 0, turned: 0 };
     for (let at = 0; at < 3000; at += 1) {
@@ -257,15 +257,15 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       const [before, after] = [stand(view), stand(next)];
       // To choose the body of a thing that is let go turns nothing.
       const by = turnBetween(before.eye, after.eye);
-      const most = Math.PI * Math.hypot(...hand);
+      const most = 2 * Math.PI * Math.hypot(...hand);
       expect(by, JSON.stringify([view, hand])).toBeLessThan(most * (1 + 1e-6) + LEAST);
       count[before.frame] += 1;
       if (before.turned !== 0) count.turned += 1;
       // Among the stars it turns by all of that, but for a hand that goes to the side of a pole or over it.
       const latitude = Math.abs(before.from[1]);
       const isUpright = before.frame === 'stars' && before.top.isOwn && before.left.turned === 0;
-      if (isUpright && latitude + 180 * Math.abs(hand[1]) < 90) {
-        expect(by).toBeGreaterThan(Math.PI * Math.abs(hand[1]) * (1 - 1e-6) - LEAST);
+      if (isUpright && latitude + 360 * Math.abs(hand[1]) < 90) {
+        expect(by).toBeGreaterThan(2 * Math.PI * Math.abs(hand[1]) * (1 - 1e-6) - LEAST);
       }
     }
     for (const [kind, times] of Object.entries(count)) expect(times, kind).toBeGreaterThan(300);
