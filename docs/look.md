@@ -145,7 +145,7 @@ Only capital letters, digits and a few names have been drawn. Which names show, 
 ## When time runs
 
 - **A thing is built, and taken down in the same way.** Walls rise from the ground, and whatever lies higher is pressed down to where they have come. Both take 1.4 years, and never less than about a third of a second of watching. So nothing jumps, and the years look the same in both directions.
-- **Up to six years a second the lamp stands at its hour.** From 26 years a second on no hour can be shown, so the light comes from the whole sky and nothing throws a shadow. In between, one goes over into the other.
+- **The lamp stands at its hour,** at every pace at which days go by too fast to be followed. That is an afternoon, so the ground keeps its form and its shadows ([D-0190](decisions/0190-one-hour-and-one-day-at-speed.md)). What comes and goes too fast to be drawn throws no shadow either.
 - **An earlier century is drawn in the same way.** Its facts differ, and its ways of building.
 
 ## In space

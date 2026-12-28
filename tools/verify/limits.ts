@@ -231,6 +231,18 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
         'Fades from # cycles a second, and is gone by #': ['fadesFromCycles', 'goneByCycles'],
       },
     ],
+    'What a picture is about, and the light over the ground under the eye': [
+      'fastTime.standsStill',
+      { 'up to # round a second, and has come to a stand by #': ['fromRounds', 'toRounds'] },
+    ],
+    'Whatever else goes round': [
+      'fastTime.becomesRing',
+      { 'between # and # rounds a second': ['fromRounds', 'toRounds'] },
+    ],
+    'The hour under the eye, over a ground that stands still': [
+      'fastTime.hour',
+      { '# degrees past noon': 'degreesPastNoon' },
+    ],
     'A mark for a passed happening': [
       'fastTime.passedMark',
       { 'within # second of watching': 'withinSeconds' },

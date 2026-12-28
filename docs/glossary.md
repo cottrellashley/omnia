@@ -153,6 +153,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | To stray, to jump | A line strays by how far it lies from its place on its thing. It jumps by how much that changes from one picture to the next |
 | The four marks | How a picture shows that a thing is typical, or an example, or slowed, or an idea that nobody has tested |
 | A look for speed | What a thing shows when time runs too fast for it to be drawn as it is |
+| A landing | The nearest date at which a picture at rest looks as one at speed does. Time that is stopped goes on to it, so nothing is seen to move |
 
 ## What the engine says and takes
 

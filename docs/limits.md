@@ -150,6 +150,9 @@ Milestone 0 runs eleven trials on plain shapes, before the engine is built round
 | Motion keeps its strength | Up to 0.3 of the pictures shown each second: 18 cycles at 60 pictures a second |
 | Motion is gone | Above 0.5 of the pictures shown each second: 30 cycles at 60 |
 | A change of brightness over more than a quarter of the picture | Fades from 2 cycles a second, and is gone by 3 |
+| What a picture is about, and the light over the ground under the eye | Goes round as it does up to 1 round a second, and has come to a stand by 1.5 |
+| Whatever else goes round | Becomes an even ring between 3 and 9 rounds a second |
+| The hour under the eye, over a ground that stands still | The brightest lamp is 40 degrees past noon |
 | A mark for a passed happening | Shown while the date is within half a second of watching of it |
 | A change of the pace | A new pace comes in over 1 s, and a pause over 0.5 s |
 | Something that stands on the ground, while time runs | Drawn by itself where it lasts at least 0.5 s of watching |
