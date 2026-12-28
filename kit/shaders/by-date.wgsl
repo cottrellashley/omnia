@@ -18,10 +18,11 @@ struct Dated {
   sea: f32,
 }
 
-// Snow and leaves follow the lamp a twelfth of a round later, and ice on water a sixth. These are the cosine and the sine of
-// those angles, so together with the two numbers of a season they give the height that the lamp had then.
-const SNOW_LAGS = vec2f(0.8660254, 0.5);
-const ICE_LAGS = vec2f(0.5, 0.8660254);
+// Leaves follow the lamp a twelfth of a round later, snow a ninth, and ice on water five parts in 24. These are the cosine and
+// the sine of those angles, so together with the two numbers of a season they give the height that the lamp had then.
+const LEAF_LAGS = vec2f(0.8660254, 0.5);
+const SNOW_LAGS = vec2f(0.7660444, 0.6427876);
+const ICE_LAGS = vec2f(0.2588190, 0.9659258);
 
 // How high the lamp stood, toward the pole on the side of a place. `north`: the sine of its latitude. Close to the equator
 // the one side goes over into the other.
@@ -55,7 +56,7 @@ fn is_at_edge(by: f32, much: f32) -> bool {
 // yellow as the leaf was green, and a little lighter. `number`: that of the place, from 0 to 1.
 fn by_season(colour: vec3f, number: f32, dated: Dated) -> vec3f {
   let loses = (255 * number - 128) / 127;
-  let stood = (1 - dated.evened) * dot(dated.season, SNOW_LAGS);
+  let stood = (1 - dated.evened) * dot(dated.season, LEAF_LAGS);
   let far = abs(loses) * saturate(0.5 - sign(loses) * stood / 0.72);
   return mix(colour, greyness(colour) * exp(0.87 * far) * vec3f(1.36, 0.905, 0.628), far);
 }

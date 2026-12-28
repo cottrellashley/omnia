@@ -18,7 +18,7 @@
 
 **One picture so serves every date.** Nothing is drawn beforehand for a month or an age, and nothing is loaded when the date moves. Snow comes down a mountain as evenly as the date goes.
 
-**A season is told by the way to the lamp alone.** The brain says how high it stands over the equator now, and where that was a quarter of a round before. Every time in between follows from the two. Snow and leaves follow the lamp a twelfth of a round later, and ice on water a sixth. So a moon has the seasons of its planet, and no number of the Earth stands in the engine.
+**A season is told by the way to the lamp alone.** The brain says how high it stands over the equator now, and where that was a quarter of a round before. Every time in between follows from the two. Leaves follow the lamp a twelfth of a round later, snow a ninth, and ice on water five parts in 24. So a moon has the seasons of its planet, and no number of the Earth stands in the engine.
 
 **At speed the seasons even out.** Where the rounds pass too fast to be followed ([D-0190](0190-one-hour-and-one-day-at-speed.md)), a place is as white as the share of the year in which snow lies there. That share follows from how high the lamp can stand. So no white flickers over a continent.
 
@@ -40,7 +40,7 @@
 ## Why
 
 - A picture for each month would weigh twelve times as much, and would jump or blur from one to the next. Four numbers weigh about 2.5 KB a tile, a fifth of what a tile takes without them.
-- Snow lies about as long before the coldest day as after it, once that day is set a month behind the lamp. In the climate record of 1991 to 2020 the middle of the snow in New York lies 33 days after the shortest day, and that of the ice on Hudson Bay 76 days after it.
+- Snow lies about as long before one day of the winter as after it, so one number for a place is enough. In the climate record of 2011 to 2024 that day comes some 40 days after the shortest one, over all land of the north where snow comes and goes. For ice on the sea it is some 76 days.
 - The numbers are the same for every body with a season, so Mars can have its caps by the same means.
 
 ## What it gives up

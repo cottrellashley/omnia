@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { PNG } from 'pngjs';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { numberOfLamps, numberOfSnow } from '../../contract/ground-by-date.ts';
+import { numberOfLamps, numberOfSnow, SEASON } from '../../contract/ground-by-date.ts';
 import { NANOSECONDS_A_SECOND, SECONDS_A_DAY } from '../../contract/time/dates.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
 import { type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
@@ -37,8 +37,11 @@ beforeAll(async () => {
 }, PATIENCE);
 afterAll(() => browser?.close());
 
-/** Snow follows the lamp a twelfth of a year later, so these are the days on which the most of it lies on either half. */
-const [NORTH_WHITE, SOUTH_WHITE] = [YEAR / 4 + YEAR / 12, (3 * YEAR) / 4 + YEAR / 12];
+/** The days on which the most snow lies on either half: so long after its lamp stood lowest there. */
+const [NORTH_WHITE, SOUTH_WHITE] = [1 / 4, 3 / 4].map((lowest) => YEAR * (lowest + SEASON.snow)) as [
+  number,
+  number,
+];
 /** So far from the globe it looks natural, and so close it is in ink, as shares of its radius. */
 const [NATURAL, IN_INK] = [0.5, 0.05];
 

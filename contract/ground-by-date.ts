@@ -26,8 +26,11 @@ import type { Dating } from './time/life.ts';
 /** The four numbers where nothing is known, and nothing changes: no snow, deep water without lamps, and no old ice. */
 export const UNCHANGING = [0, 128, 1, 0] as const;
 
-/** How far what lies on the ground is behind the lamp, as a share of the time in which its season comes round once. */
-export const SEASON = { snow: 1 / 12, leaves: 1 / 12, ice: 1 / 6 } as const;
+/**
+ * How far what lies on the ground is behind the lamp, as a share of the time in which its season comes round once. On the
+ * Earth the middle of the snow lies some 40 days after the shortest day, and that of the ice on the sea some 76.
+ */
+export const SEASON = { snow: 1 / 9, leaves: 1 / 12, ice: 5 / 24 } as const;
 
 /** The number that says that snow lies while the lamp stands lower than this. From -1, never, up to 1, always. */
 export function numberOfSnow(sine: number): number {
