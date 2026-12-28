@@ -51,6 +51,13 @@ export function largestRadius(world: World, id: Id): number {
   return Math.max(0, ...phases.filter(isStable).map(({ radius }) => radius));
 }
 
+/** The radii of the ball that a thing is, one phase after another. */
+export function radiiOf({ parts }: World, id: Id): number[] {
+  return parts.flatMap((part) => {
+    return part.kind === 'body' && part.of === id ? part.phases.map(({ radius }) => radius) : [];
+  });
+}
+
 /**
  * Whose ground is meant where something lies on a thing: its own, or that of the body under it. A body has one if its
  * surface is stable at some date.

@@ -11,10 +11,10 @@
 
 - What lies in that thing goes on showing, and so do the tiles of its ground.
 - It wears off by the width, just as what a click leaves over does: gone at a 16th of the width of the click, and at 16 times that width.
-- One thing is kept at most, so two are in detail at once at most. After two clicks it is the one that is seen nearer to the middle of the picture. Where both are as near, it is the later one. Where the earlier one lies in the other, both stay, because the way to it leads through that.
+- One thing is kept at most, so two are in detail at once at most. After two clicks it is the one that the picture still shows anything of. Of both, or of neither, it is the one that is drawn nearer to the middle. Where both are as near, it is the later one. Where the earlier one lies in the other, both stay, because the way to it leads through that.
 - What the next choice lies in is in detail anyway, and is not kept.
 
-**A view that is a billion widths from the chosen thing opens at that thing.** No digits are left to say where else the middle would be.
+**A view that is a billion widths from the chosen thing opens at that thing.** They are widths of the picture that is seen. No digits are left to say where else the middle would be.
 
 **What shifts or turns a picture by less than a millionth of a pixel is no difference,** and the view does not write it down. So a way there and back gives the same view, to the last digit.
 

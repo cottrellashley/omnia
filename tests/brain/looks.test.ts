@@ -207,9 +207,12 @@ describe.for(WORLDS)('tiny world %s, with a long history', { timeout: 60_000 }, 
       // By then it may have come to another page, and that can be over in a moment.
       if (days === 0 || daysOfPage(stopped) < days / 4) continue;
       const plan = planOf(knownIn(block, loaded({ ...far, pace })), stopped, WINDOW);
-      const ball = plan.things.find(({ thing }) => thing === far.chosen)?.ball;
-      expect(ball?.areLooksHeld, JSON.stringify({ ...far, pace })).toBe(true);
-      expect(plan.things).toEqual(planOf(known, stopped, WINDOW).things);
+      const whole = planOf(known, stopped, WINDOW);
+      expect(plan.things, JSON.stringify({ ...far, pace })).toEqual(whole.things);
+      // What a list or a search has chosen may still lie beside the picture, or behind the eye.
+      const ball = whole.things.find(({ thing }) => thing === far.chosen)?.ball;
+      if (!ball) continue;
+      expect(ball.areLooksHeld).toBe(true);
       early += 1;
     }
     expect(early).toBeGreaterThan(40);

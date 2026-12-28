@@ -23,7 +23,12 @@ export interface View {
   readonly away?: Away;
   /** What was chosen before the last click, while it stays in detail. Then the view holds it no longer. */
   readonly kept?: Kept;
-  /** The length of the short side of the picture in metres, measured across the line of sight at the pin. */
+  /** What a click has picked. It gets a ring and its name, and the first step in goes to it. Decision note D-0091 says how. */
+  readonly picked?: Id;
+  /**
+   * The length of the short side of the picture in metres, measured across the line of sight at the pin. In space what lies
+   * further off is seen smaller, so there it holds for the middle of the picture alone. Decision note D-0090 says how.
+   */
   readonly width: number;
   readonly date: ExactDate;
   /**
@@ -104,6 +109,16 @@ export interface Away {
   readonly by: readonly [right: number, up: number, nearer: number];
   /** How far the picture was turned against the one that the view is on its way to, in degrees, to the left. */
   readonly turned: number;
+  /**
+   * How much perspective the picture had, where it is not as much as the rest of the view gives: how many widths more it
+   * took in for each width that one goes further off.
+   */
+  readonly perspective?: number;
+  /**
+   * How wide the picture was before the click, where that is not the width of the click. In perspective a click measures the
+   * width anew, at the thing that it chooses. What stands in front is still counted from where the middle was before.
+   */
+  readonly before?: number;
 }
 
 /**
@@ -136,8 +151,17 @@ export function viewIn({ release, date, pace }: Writing): Reader<View> {
     chosen: id,
     pin: optional(pin, { follows: 'body' }),
     angles: record<Angles>({ stars: pair, ground: optional(pair), sample: optional(pair) }),
-    away: optional(record<Away>({ since: metres, by: three(BY), turned })),
+    away: optional(
+      record<Away>({
+        since: metres,
+        by: three(BY),
+        turned,
+        perspective: optional(perspective),
+        before: optional(metres),
+      }),
+    ),
     kept: optional(record<Kept>({ thing: id, since: metres })),
+    picked: optional(id),
     width: metres,
     date,
     pace,
@@ -162,6 +186,11 @@ export function viewIn({ release, date, pace }: Writing): Reader<View> {
 const BY = 'three lengths [to the right, upward, toward the eye], in widths of the picture';
 
 const turned = number('degrees, from -180 to 180', (degrees) => degrees >= -180 && degrees <= 180);
+
+const perspective = number(
+  'how many widths more the picture takes in for each width that one goes further off, 0 or more',
+  (more) => more >= 0,
+);
 
 const pin: Reader<Pin> = andThen(
   record<Omit<Pin, 'follows'> & { follows: Pin['follows'] | 'matter' }>({

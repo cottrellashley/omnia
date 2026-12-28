@@ -11,6 +11,7 @@ import { layersShown } from '../../engine/brain/layers.ts';
 import { LINE, levelsInTime as levelsOf } from '../../engine/brain/pace.ts';
 import { outlookOf, planOf } from '../../engine/brain/plan.ts';
 import { halvesOf } from '../../engine/brain/shares.ts';
+import { pixelOn } from '../../engine/brain/sharpness.ts';
 import { tilesIn } from '../../engine/brain/tiles.ts';
 import { inOne } from '../oracles/time.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
@@ -213,7 +214,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     const lots = lotsOf(world, 162n);
     const { layers = [] } = world.release;
     const count = { pictures: 0, coarser: 0 };
-    for (let at = 0; at < 700; at += 1) {
+    for (let at = 0; at < 800; at += 1) {
       const days = Math.trunc(10 ** lots.between(5, 10.5)) * lots.oneOf([1, -1]);
       const view: View = { ...lots.viewOfGround(), layers: [...layers], pace: { days, nanoseconds: 0 } };
       const { globes } = planOf(known, view, WINDOW);
@@ -238,13 +239,12 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
 
     /** Each layer that a view shows, with what the directory says of all its tiles in the picture. */
     function tilesOf(view: View) {
-      const pixel = 1 / Math.min(WINDOW.quality.across, WINDOW.quality.down);
       return outlookOf(known, view, WINDOW).balls.flatMap((ball) => {
-        const { outside, at, radius } = ball;
+        const { outside, radius } = ball;
         return layersShown(ball, view).map(({ map, layer, plate, axes }) => {
           const says = directoryOf(known, outside.id, map, view.date).tilesOf(layer.name, plate);
-          const level = Math.min(levelFor(radius, pixel), map.finest);
-          const tiles = tilesIn({ axes, at, radius, halves: halvesOf(WINDOW) }, level).flatMap((tile) => {
+          const level = Math.min(levelFor(radius, pixelOn(ball, WINDOW)), map.finest);
+          const tiles = tilesIn({ ...ball, axes, halves: halvesOf(WINDOW) }, level).flatMap((tile) => {
             const entries = says.look(tile).of?.entries;
             return entries ? [entries] : [];
           });

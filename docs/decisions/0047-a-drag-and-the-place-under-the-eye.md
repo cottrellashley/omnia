@@ -2,7 +2,7 @@
 
 - Date: 28 December 2026
 - Status: accepted, for version 0 of the contract. It says how two sentences of [D-0002](0002-the-view.md) are kept: that a place rides its rock, and that a thing slid out of the picture is let go. It replaces the rule of [D-0044](0044-where-two-rules-of-a-view-meet.md) on the date of a ride, and adds to the drags of [D-0041](0041-the-middle-of-the-picture.md). One part is assumed until the owner confirms it: question 29 in [open-questions.md](../open-questions.md). [D-0023](0023-pages-and-grids-of-distances.md) says from which pages the plate under a place is read, and which of two plates counts there
-- Changed by: [D-0091](0091-how-moving-feels.md). A drag turns the picture by one whole turn for each width, and not by half of one. Question 29 is closed
+- Changed by: [D-0091](0091-how-moving-feels.md). A drag turns the picture by one whole turn for each width, and not by half of one. Question 29 is closed. In space the width that a drag over a globe goes by is the one at its front ([D-0090](0090-space-is-seen-in-perspective.md))
 - Decided by: the agent that searches for faults
 - Raised by: a search for faults in the merged plan, before the brain and the actions were built. The design says that a place stays under the eye, that a clicked thing keeps its place, and that a drag turns the globe. The oracles did none of the three
 
@@ -34,14 +34,14 @@ Whoever wants latitude and longitude instead (question 4) gets a pin on a place 
 | In front | While the hand goes one width |
 |---|---|
 | The ground, close by | The ground goes one width as well |
-| The ground, once the picture is wider than half of the way round the globe | The globe turns by half a turn |
-| The stars | The picture turns by half a turn |
+| The ground, once the picture is wider than all of the way round the globe | The globe turns by one turn |
+| The stars | The picture turns by one turn |
 
-- Toward a pole the longitudes lie closer together. So a hand to the side goes over more of them, by one over the cosine of the latitude. It never turns the globe by more than half a turn for each width.
+- Toward a pole the longitudes lie closer together. So a hand to the side goes over more of them, by one over the cosine of the latitude. It never turns the globe by more than one turn for each width.
 - East and north are those of the thing whose up is at the top of the picture. On the way in, that is the innermost thing whose own way in is at least half done.
 - A drag stops at the poles of that thing. Beyond a pole the top of the picture would lie the other way.
 - Where part 1b tips the eye over to the fixed tilt, the ground goes with the hand as well. The tilt shortens the way up the picture, so there the ground goes further by as much.
-- Half a turn is a proposal, and it is the owner's to change (assumed, question 29).
+- One turn is a proposal. It is what [Cosmoscope](https://www.cosmoscope.space) does.
 
 **A drag on the ground turns the globe about its own middle.** The globe stays where it is in the picture, and the top keeps what is left of its turn. Where something on the ground is chosen, the view is on its way to it, and what is left over goes on to count from the width of the click ([D-0041](0041-the-middle-of-the-picture.md)).
 

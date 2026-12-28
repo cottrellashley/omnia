@@ -12,11 +12,13 @@ import type { Plan, Spot, ThingSeen } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from '../oracles/about.ts';
 import { ballAt } from '../oracles/ground.ts';
-import { leftSince, pictureOf, seenAt } from '../oracles/picture.ts';
-import { middleOf } from '../oracles/pin.ts';
+import { inFull, leftSince, pictureOf, seenAt } from '../oracles/picture.ts';
+import { lengthOf, middleOf } from '../oracles/pin.ts';
+import { toNumber } from '../oracles/precise.ts';
+import { subtract, type Vector } from '../oracles/vectors.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { blockOf, heldBy, isIn, knownIn, wayTo, withoutOthers } from './known.ts';
-import { type Lots, lotsOf, sideWith, WINDOW } from './views.ts';
+import { flattened, type Lots, lotsOf, sideWith, WINDOW, wayToGo } from './views.ts';
 
 /*
  * Gate 5: a parent stands alone. What nobody has chosen is drawn from what its parent holds of it. Nothing that lies in it
@@ -63,25 +65,39 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
 
   /**
    * A view of one thing, in which another one lies somewhere in the picture and is so many pixels across. The eye looks
-   * along the line through both, so each hides the other or is hidden, however far apart they are.
+   * along the line through both. In a flat picture each hides the other or is hidden, however far apart they are. In one
+   * with depth the chosen thing stands behind the other: from as close by, all else is far away.
    */
-  function viewBeside(lots: Lots, chosen: Id, other: Id, pixels: number): View {
+  function viewBeside(lots: Lots, chosen: Id, other: Id, pixels: number, isFlat = lots.isSo()): View {
     const date = lots.date(lots.isSo() ? chosen : other);
     const { radius } = ballAt(world, other, date) ?? { radius: 1 };
     const { about } = aboutAt(world, chosen, date);
-    const width = (2 * radius * WINDOW.down) / pixels;
-    return {
+    /** How wide the view is at the other one. */
+    const wide = (2 * radius * WINDOW.down) / pixels;
+    const [first, second] = isFlat ? [about, other] : [other, about];
+    // Counted from the side of the other one that faces the eye, which is as far from the eye as the width at it says.
+    const apart = isFlat ? 0 : radius + distanceBetween(about, other, date);
+    const width = wide + inFull() * apart;
+    const [right, up] = [lots.between(-0.4, 0.4), lots.between(-0.4, 0.4)];
+    const view: View = {
       release: world.release.name,
       chosen,
       pin: { follows: 'body' },
-      angles: { stars: sideWith(world, chosen, about, other, date) },
-      away: { since: width, by: [lots.between(-0.4, 0.4), lots.between(-0.4, 0.4), 0], turned: 0 },
+      angles: { stars: sideWith(world, chosen, first, second, date) },
+      away: { since: width, by: [(right * wide) / width, (up * wide) / width, 0], turned: 0 },
       width,
       date,
       pace: STILL,
       layers: [],
       marks: [],
     };
+    return isFlat ? flattened(view) : view;
+  }
+
+  /** How many metres the middles of two things lie apart. */
+  function distanceBetween(one: Id, other: Id, date: ExactDate): number {
+    const [from, to] = [one, other].map((id) => middleOf(world, id, date)) as [Vector, Vector];
+    return toNumber(lengthOf(subtract(to, from)));
   }
 
   test.for(ACROSS)(
@@ -113,7 +129,8 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
         expect(late.chosen, words).toMatchObject({ thing: planet.id, state: 'there', about: planet.id });
         // It stands where it stood, and looks as it looked.
         const again = late.things.find(({ thing }) => thing === planet.id);
-        expectSamePlace(seen, again, words);
+        const digits = HAIR + wayToGo(next, pictureOf(world, view)) * 1e-15;
+        expectSamePlace(seen, again, { digits, words });
         expect(
           again?.ball?.layers.map(({ faces }) => faces),
           words,
@@ -141,24 +158,26 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
 
   /** Holds a thing in a picture against the oracles: its place, its size and what it is at the date. */
   function expectRight(view: View, { thing, at, radius, ball }: ThingSeen, words: string): void {
-    const { date, width } = view;
-    const exact = seenAt(pictureOf(world, view), width, middleOf(world, thing, date));
-    expectSameSpot(at, exact, words);
+    const { date } = view;
+    const picture = pictureOf(world, view);
+    const digits = HAIR + wayToGo(view, picture) * 1e-15;
+    expectSameSpot(at, seenAt(picture, middleOf(world, thing, date)), { digits, words });
     const { phase, radius: large = 0 } = ballAt(world, thing, date) ?? {};
-    expect(radius / (large / width), words).toBeCloseTo(1, 12);
+    expect(radius / (large / picture.width), words).toBeCloseTo(1, 12);
     if (!ball) return;
     expect(ball, words).toMatchObject({ look: phase?.look, material: phase?.material });
     expect(ball.state, words).toBe(phase?.state);
   }
 
-  function expectSamePlace(seen: ThingSeen, again: ThingSeen | undefined, words: string): void {
-    expectSameSpot(again?.at ?? [Number.NaN, 0, 0], seen.at, words);
-    expect(again, words).toMatchObject({ radius: seen.radius, strength: seen.strength, sign: seen.sign });
+  function expectSamePlace(seen: ThingSeen, again: ThingSeen | undefined, off: Off): void {
+    expectSameSpot(again?.at ?? [Number.NaN, 0, 0], seen.at, off);
+    const [radius, strength] = [seen.radius, seen.strength].map((size) => expect.closeTo(size, 9));
+    expect(again, off.words).toMatchObject({ radius, strength, sign: seen.sign });
   }
 
-  function expectSameSpot(spot: Spot, exact: Spot, words: string): void {
+  function expectSameSpot(spot: Spot, exact: Spot, { digits, words }: Off): void {
     const off = Math.hypot(...spot.map((share, on) => share - (exact[on] ?? 0)));
-    expect(off, words).toBeLessThan(HAIR + Math.hypot(...exact) * 1e-9);
+    expect(off, words).toBeLessThan(digits + Math.hypot(...exact) * 1e-9);
   }
 
   test('a moon that crosses a planet stands before it, while nothing of the ground is held', () => {
@@ -170,8 +189,10 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       const moons = world.things.filter(({ id, parent }) => parent === planet && bodies.has(id));
       const moon = lots.oneOf(moons).id;
       // The eye is on the side of the moon. Either of the two is chosen.
-      const beside = viewBeside(lots, moon, planet, lots.oneOf(ACROSS));
-      const view = lots.isSo() ? beside : choose(known, beside, planet);
+      const isFlat = lots.isSo();
+      const [one, other] = isFlat ? [moon, planet] : [planet, moon];
+      const beside = viewBeside(lots, one, other, lots.oneOf(ACROSS), isFlat);
+      const view = lots.isSo() ? beside : choose(known, beside, other);
       if (!view || ![moon, planet].every((id) => ballAt(world, id, view.date))) continue;
       count += 1;
       const words = JSON.stringify(view);
@@ -195,6 +216,12 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     expect(count).toBeGreaterThan(100);
   });
 });
+
+/** How far a place may be off, in widths of the picture, and what a message says of it. */
+interface Off {
+  readonly digits: number;
+  readonly words: string;
+}
 
 /** What is known while no tile is held, and no page of the directory that speaks of any. */
 function withoutTiles(known: Known): Known {

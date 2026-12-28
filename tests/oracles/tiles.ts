@@ -2,8 +2,9 @@ import type { MapOnGlobe } from '../../contract/parts.ts';
 import { type Direction, directionIn, TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Ground } from './ground.ts';
-import { pictureOf, seenAt } from './picture.ts';
+import { pictureOf, seenAt, widthAt } from './picture.ts';
 import { groundOf, middleOf, onGround } from './pin.ts';
 import { toNumber } from './precise.ts';
 import { dot as preciseDot, subtract, type Vector } from './vectors.ts';
@@ -22,7 +23,10 @@ export function tilesFor(
 ): Tile[] {
   const ground = groundOf(world, view);
   if (ground?.body !== of) return [];
-  const pixel = view.width / Math.min(window.quality.across, window.quality.down);
+  const { across, down } = window.quality;
+  // On a sharper screen the ground is no sharper than on one that is so many pixels high.
+  const pixels = Math.min(across, down, limits.pictures.groundLevel.atMostPixels);
+  const pixel = widthAt(world, pictureOf(world, view), of, view.date) / pixels;
   // A map has no level that is finer than its data.
   const level = Math.min(levelFor(ground.radius, pixel), levelFor(ground.radius, detail));
   return tilesSeen(sightOf(world, view, window, ground, plate), level);
@@ -46,6 +50,11 @@ export interface Sight {
     readonly bottom: number;
     readonly top: number;
   };
+  /**
+   * In perspective, where the eye stands, and how near to it the edges lie. Both are seen from the middle of the globe: to
+   * the right, up and toward the eye. Without this the picture is flat, and the eye stands nowhere.
+   */
+  readonly from?: { readonly stands: Direction; readonly edgesAt: number };
 }
 
 /** The places of a globe that its axes go through: longitude 0, longitude 90, and the pole. */
@@ -56,8 +65,9 @@ const ON_AXES = [
 ] as const;
 
 function sightOf(world: World, view: View, window: Window, { body, radius }: Ground, plate?: string): Sight {
-  const { date, width } = view;
+  const { date } = view;
   const picture = pictureOf(world, view);
+  const { width, perspective } = picture;
   const middle = middleOf(world, body, date);
   // The globe of a plate is cut as it lies when that has turned by 0, so the plate has carried its axes along.
   const axes = ON_AXES.map((ground) => {
@@ -68,10 +78,15 @@ function sightOf(world: World, view: View, window: Window, { body, radius }: Gro
     return [x, y, z];
   };
   const [right, up, toEye] = picture.eye;
-  const [aside, above] = seenAt(picture, width, middle);
+  const [aside, above, toward] = seenAt(picture, middle);
   const short = Math.min(window.across, window.down);
   const edge = (side: number, middle: number) => ((side / short - middle) * width) / radius;
+  const from = {
+    stands: [edge(0, aside), edge(0, above), edge(short / perspective, toward)] as const,
+    edgesAt: edge(0, toward),
+  };
   return {
+    ...(perspective > 0 && { from }),
     eye: [alongGlobe(right), alongGlobe(up), alongGlobe(toEye)],
     edges: {
       left: edge(-window.across / 2, aside),
@@ -84,7 +99,7 @@ function sightOf(world: World, view: View, window: Window, { body, radius }: Gro
 
 /** The tiles of one level which a picture shows any part of. One that the picture only touches is among them. */
 export function tilesSeen(sight: Sight, level: number): Tile[] {
-  const picture = sidesOfPicture(sight);
+  const picture = sidesSeen(sight);
   const isSeen = (tile: Tile) => keepAny([...picture, ...sidesOfTile(tile)]);
   let tiles = [0, 1, 2, 3, 4, 5].map((face): Tile => ({ face, level: 0, x: 0, y: 0 })).filter(isSeen);
   // Where nothing of a tile is seen, nothing of its quarters is, so only the quarters of the others are asked.
@@ -103,15 +118,51 @@ interface Cut {
   readonly least: number;
 }
 
-/** A picture shows the near side of the globe, as far as its own four edges. */
-function sidesOfPicture({ eye: [right, up, toEye], edges }: Sight): Cut[] {
-  return [
-    { along: toEye, least: 0 },
-    { along: right, least: edges.left },
-    { along: opposite(right), least: -edges.right },
-    { along: up, least: edges.bottom },
-    { along: opposite(up), least: -edges.top },
+/**
+ * A picture shows the near side of the globe, as far as its own four edges. In perspective the eye sees no further round
+ * than its horizon, and each edge goes on as a plane that the eye stands in.
+ */
+export function sidesSeen({ eye: [right, up, toEye], edges, from }: Sight): Cut[] {
+  const { left, right: rightmost, bottom, top } = edges;
+  if (!from) {
+    return [
+      { along: toEye, least: 0 },
+      { along: right, least: left },
+      { along: opposite(right), least: -rightmost },
+      { along: up, least: bottom },
+      { along: opposite(up), least: -top },
+    ];
+  }
+  const { stands, edgesAt } = from;
+  const seen = ([x, y, z]: Direction): Direction => {
+    const [a, b, c] = [0, 1, 2].map((axis) => {
+      return x * (right[axis] ?? 0) + y * (up[axis] ?? 0) + z * (toEye[axis] ?? 0);
+    }) as [number, number, number];
+    return [a, b, c];
+  };
+  /** The plane through the eye and a point of an edge. It keeps what lies to one side of it, seen along the edge. */
+  const through = (point: Direction, way: Direction): Cut => {
+    const [x, y, z] = [stands[0] - point[0], stands[1] - point[1], stands[2] - point[2]] as const;
+    const along = withLength(1, cross([x, y, z], way));
+    return { along: seen(along), least: dot(along, point) };
+  };
+  const [upward, sideways]: [Direction, Direction] = [
+    [0, 1, 0],
+    [1, 0, 0],
   ];
+  const far = Math.hypot(...stands);
+  return [
+    { along: seen(withLength(1, stands)), least: 1 / far },
+    through([left, 0, edgesAt], opposite(upward)),
+    through([rightmost, 0, edgesAt], upward),
+    through([0, bottom, edgesAt], sideways),
+    through([0, top, edgesAt], opposite(sideways)),
+  ];
+}
+
+/** How far inside a picture a point of the globe lies, in radii. Less than 0 is outside. */
+export function insideOf(sight: Sight, point: Direction): number {
+  return Math.min(...sidesSeen(sight).map(({ along, least }) => dot(point, along) - least));
 }
 
 /** Each side of a tile is a piece of a line over its whole face. The two ends of that line give the cut most exactly. */
@@ -140,12 +191,14 @@ function leftOf(from: Direction, to: Direction): Cut {
 const HAIR = 1e-12;
 
 /**
- * Whether any point of the globe is kept by a picture and a tile together. What they both keep has corners, because no
- * edge of a picture lies whole inside a tile. Each corner lies where two planes cross, so all such points are tried.
+ * Whether any point of the globe is kept by a picture and a tile together. What they both keep has corners, and each of
+ * these lies where two planes cross, so all such points are tried. Only a whole circle has no corner, such as all that an
+ * eye close to the ground sees, where that lies inside one tile. So the middle of each circle is tried as well.
  */
 function keepAny(cuts: readonly Cut[]): boolean {
   const corners = cuts.flatMap((cut, at) => cuts.slice(at + 1).flatMap((other) => crossings(cut, other)));
-  return corners.some((corner) => cuts.every(({ along, least }) => dot(corner, along) >= least - HAIR));
+  const points = [...corners, ...cuts.map(({ along }) => along)];
+  return points.some((point) => cuts.every(({ along, least }) => dot(point, along) >= least - HAIR));
 }
 
 /** The two points of the globe that lie on both of two planes, if there are any. */
