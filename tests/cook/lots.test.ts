@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import type { SheetInTime } from '../../contract/pictures-by-date.ts';
 import type { ExactDate, Span } from '../../contract/time/dates.ts';
-import { lotsOf } from '../../cook/map/lots.ts';
+import { type Lot, lotsOf, NONE } from '../../cook/map/lots.ts';
+import { chances } from '../brain/views.ts';
 
 /* What the tiles of a picture show through the years, from the sheets that hold them. */
 
@@ -16,13 +17,23 @@ const alive = (start?: number, end?: number, takes?: number): SheetInTime => ({
   ...(takes !== undefined && { takes: days(takes) }),
 });
 
-/** What one tile shows that all these sheets hold: for each key its day, its sheet, and whether it goes over. */
-function shownBy(sheets: readonly SheetInTime[], lasts = { from: day(0), to: day(100) }) {
-  const holders = new Map([['tile', sheets.map((_, at) => at)]]);
-  const [lot] = lotsOf(holders, sheets, lasts);
-  return (lot?.keys ?? []).map(({ from, blends }, at) => {
-    return [from.day, lot?.shows[at], ...(blends ? ['goes over'] : [])];
-  });
+const LASTS = { from: day(0), to: day(100) };
+
+/** The lot of one tile that all these sheets hold. */
+function lotOf(sheets: readonly SheetInTime[], over?: Lot, lasts = LASTS): Lot {
+  const holder = { sheets: sheets.map((_, at) => at), ...(over && { over }) };
+  const [lot] = lotsOf(new Map([['tile', holder]]), sheets, lasts);
+  if (!lot) throw new Error('One tile makes one lot.');
+  return lot;
+}
+
+/** What a lot shows: for each key its day, its sheet, and whether it goes over. */
+function toldBy({ keys, shows }: Lot) {
+  return keys.map(({ from, blends }, at) => [from.day, shows[at], ...(blends ? ['goes over'] : [])]);
+}
+
+function shownBy(sheets: readonly SheetInTime[], lasts = LASTS) {
+  return toldBy(lotOf(sheets, undefined, lasts));
 }
 
 describe('a tile that some sheets hold', () => {
@@ -77,12 +88,103 @@ describe('a tile that some sheets hold', () => {
   });
 });
 
+describe('a tile with nothing of its own on some dates', () => {
+  test('shows nothing until its first sheet comes, which is there at once', () => {
+    expect(shownBy([alive(70, undefined, 9)])).toEqual([
+      [0, NONE],
+      [70, 0],
+    ]);
+  });
+
+  test('shows nothing after its last sheet, and that goes at once', () => {
+    expect(shownBy([alive(undefined, 70, 9)])).toEqual([
+      [0, 0],
+      [70, NONE],
+    ]);
+  });
+});
+
+describe('a tile under one that had another look', () => {
+  const over = lotOf([{}, alive(20, 40, 5)]);
+
+  test('shows its usual look only where the tile over it has wholly that look', () => {
+    expect(toldBy(lotOf([{}], over))).toEqual([
+      [0, 0],
+      [20, NONE],
+      [45, 0],
+    ]);
+  });
+
+  test('hands that on to the tiles under it, whether it shows anything itself or not', () => {
+    const between = lotOf([alive(60, 70)], over);
+    expect(toldBy(between)).toEqual([
+      [0, NONE],
+      [20, NONE],
+      [45, NONE],
+      [60, 0],
+      [70, NONE],
+    ]);
+    expect(toldBy(lotOf([{}], between))).toEqual([
+      [0, 0],
+      [20, NONE],
+      [45, 0],
+      [60, NONE],
+      [70, 0],
+    ]);
+  });
+
+  test('keeps every other look of its own', () => {
+    expect(toldBy(lotOf([{}, alive(20, 40, 5)], over))).toEqual(toldBy(over));
+    expect(toldBy(lotOf([{}, alive(25, 35)], over))).toEqual([
+      [0, 0],
+      [20, NONE],
+      [25, 1],
+      [35, NONE],
+      [45, 0],
+    ]);
+  });
+});
+
+test('on any date a tile has its usual look if it and all that are over it have no other', () => {
+  const lots = chances(977n);
+  /** A usual look or none, and some others that do not meet. */
+  const someSheets = (): SheetInTime[] => {
+    const dates = [...new Set(Array.from({ length: 2 * lots.whole(0, 3) }, () => lots.whole(1, 99)))];
+    dates.sort((one, other) => one - other);
+    const dated = dates.flatMap((start, at) => (at % 2 === 0 ? [alive(start, dates[at + 1] ?? 100)] : []));
+    return lots.isSo() ? [{}, ...dated] : dated.length > 0 ? dated : [{}];
+  };
+  const isAlive = ({ life }: SheetInTime, at: number) => {
+    return life !== undefined && at >= (life.start?.date.day ?? 0) && at < (life.end?.date.day ?? 100);
+  };
+  for (let round = 0; round < 300; round += 1) {
+    const levels = [
+      [{}, ...someSheets().filter(({ life }) => life)],
+      someSheets(),
+      someSheets(),
+      someSheets(),
+    ];
+    let over: Lot | undefined;
+    for (const [level, sheets] of levels.entries()) {
+      const lot = lotOf(sheets, over);
+      for (let at = 0; at < 100; at += 1) {
+        const key = lot.keys.findLastIndex(({ from }) => from.day <= at);
+        const other = sheets.findIndex((sheet) => isAlive(sheet, at));
+        const hidden = levels.slice(0, level).some((above) => above.some((sheet) => isAlive(sheet, at)));
+        const usual = hidden ? NONE : sheets.findIndex(({ life }) => !life);
+        expect(lot.shows[key], JSON.stringify({ levels, level, at })).toBe(other >= 0 ? other : usual);
+      }
+      over = lot;
+    }
+  }
+});
+
 test('tiles that the same sheets hold make one lot', () => {
   const holders = new Map([
-    ['one', [0]],
-    ['two', [0, 1]],
-    ['three', [0]],
-    ['four', [0, 1]],
+    ['one', { sheets: [0] }],
+    ['two', { sheets: [0, 1] }],
+    ['three', { sheets: [0] }],
+    ['four', { sheets: [0, 1] }],
   ]);
   const lots = lotsOf(holders, [{}, alive(20, 30)], { from: day(0), to: day(100) });
   expect(lots.map(({ tiles, shows }) => [tiles, shows])).toEqual([
