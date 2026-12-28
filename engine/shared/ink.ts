@@ -12,7 +12,7 @@ import { LIGHT_FORMAT, type SharedPicture } from './picture.ts';
 /* The pass that lays lines of ink over the light, on what stands on the ground. */
 
 /** The colour of the ink, as amounts of light. The same stands in `drawn.wgsl`. */
-const INK = [0.03, 0.026, 0.05, 1];
+export const INK = [0.03, 0.026, 0.05, 1];
 
 /** How wide the pen is, in pixels, where so many of its lines go into the short side of the picture. */
 export function penFor([across, down]: Sight['pixels'], pens: number): number {

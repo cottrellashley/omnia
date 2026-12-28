@@ -66,7 +66,7 @@ export function viewOfLamp(
   if (!body?.ball || !(width > 0)) return undefined;
   const lamp = brightestOn(body.thing, body.at, lamps);
   if (!lamp) return undefined;
-  const { at, ball } = body;
+  const { at, ball, radius } = body;
   const far = length(at);
   const out = scaled(at, -1 / far);
   const toward = scaled(minus(lamp.at, at), 1 / length(minus(lamp.at, at)));
@@ -74,8 +74,9 @@ export function viewOfLamp(
   if (rise < LOWEST) return undefined;
 
   // A place near the middle that stays the same until the view has gone about a width further. It stands on a grid that
-  // belongs to the body, so it is found again from wherever the view comes.
-  const cell = 2 ** Math.round(Math.log2(1 / far)) * far;
+  // belongs to the body, so it is found again from wherever the view comes. The grid is counted from the radius, because
+  // the middle of the picture rises and falls as the view goes over hills.
+  const cell = 2 ** Math.round(Math.log2(1 / radius)) * radius;
   const [x, y, z] = ball.axes;
   const [east, north, over] = [x, y, z].map((axis) => Math.round(-dot(at, axis) / cell) * cell) as Triple;
   const place = plus(plus(scaled(x, east), scaled(y, north)), scaled(z, over));
@@ -104,7 +105,7 @@ export function viewOfLamp(
     const along = spots.map((spot) => dot(minus(spot, still), axis));
     return [Math.min(...along), Math.max(...along)] as const;
   };
-  const [alongRight, alongUp] = [onGrid(spans(right), far, side), onGrid(spans(up), far, side)];
+  const [alongRight, alongUp] = [onGrid(spans(right), radius, side), onGrid(spans(up), radius, side)];
 
   // Everything between the two heights that lies over or under that, toward the lamp and away from it.
   const deeps: number[] = [];
@@ -128,11 +129,11 @@ export function viewOfLamp(
 
 /**
  * Lays so many pixels over a span. They stand on a grid that begins at 0, and their size is one of four between a size
- * and its double. `far` is the radius of the body, which the sizes are counted from.
+ * and its double, and are counted from the radius of the body.
  */
-function onGrid([begins, ends]: readonly [number, number], far: number, side: number) {
-  const least = (ends - begins) / (side - 2 * FREE - 1) / far;
-  const pixel = 2 ** (Math.ceil(4 * Math.log2(least)) / 4) * far;
+function onGrid([begins, ends]: readonly [number, number], radius: number, side: number) {
+  const least = (ends - begins) / (side - 2 * FREE - 1) / radius;
+  const pixel = 2 ** (Math.ceil(4 * Math.log2(least)) / 4) * radius;
   const spare = side - (ends - begins) / pixel;
   return { from: Math.floor(begins / pixel - spare / 2) * pixel, size: side * pixel };
 }
