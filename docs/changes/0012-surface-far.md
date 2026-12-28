@@ -29,6 +29,7 @@ In `engine/stages/surface`, `engine/shared` and `engine/draw`.
 - Photographs of both globes, at both dates, at three widths, added to the list.
 - With tiles withheld, the coarser parent shows and nothing is empty.
 - The same plan drawn twice gives the same picture.
+- While a settled view stands at a still date, no work is handed to the chip (D-0064).
 - The second world, with two suns and another radius, draws with no change in the code.
 - The count of draws does not grow with the count of looks.
 - With the first world's planet chosen over land, the same rock lies in the middle of the picture at both dates. The plate that was found is the one that the oracle `plates.ts` names, at 1,000 random places and dates.

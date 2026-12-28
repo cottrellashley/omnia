@@ -32,7 +32,7 @@ async function draw(canvas: Start['canvas'], { isTiny, rhythm }: FirstWanted): P
   const chip = await openChip();
   const { screen, format } = openScreen(chip, canvas);
   const looks = await buildLooks(chip, format, isTiny ? 2 : limits.trials.first.shaders);
-  const pictures = await film({ chip, screen, rhythm }, { passes: [looks], enough: (drawn) => drawn > 0 });
+  const pictures = await film({ chip, screen }, { passes: [looks], enough: (drawn) => drawn > 0 });
   // The next page of this kind finds the chip as empty as this one did.
   chip.device.destroy();
   const [seen] = shown(pictures, rhythm);

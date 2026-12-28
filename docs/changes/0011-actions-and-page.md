@@ -15,7 +15,7 @@ In `engine/act` and `engine/run`, and a plain page in `apps/omnia`.
 
 - **Actions**: open a view, zoom, turn, choose, set the date, set the pace. Each is plain data. A turn says how far the hand has gone, to the right and upward, in widths of the picture, and the brain works out the rest (D-0047). A zoom and a date stop at the ends of the release. A view that is opened and does not fit the release changes nothing, and is answered in plain words.
 - **Notices**: the view, what is settled and why, and the state of what is chosen: there, not there yet, gone. Each says which picture and which release it belongs to, and leaves after the picture is sent.
-- **`engine/run`**: the loop, the clock and the wiring, inside the worker. It is the only folder that joins the parts of the engine. The loop makes a plan for each picture, and nothing draws it before change 0012.
+- **`engine/run`**: the loop, the clock and the wiring, inside the worker. It is the only folder that joins the parts of the engine. The loop makes a plan for each picture, at the pace of `everyPicture`, and nothing draws it before change 0012. It makes none where the last one still holds (D-0064).
 - `engine/act` starts the worker of `engine/run`, so the page has one door ([plan.md](../plan.md), "The repository").
 - The page hands its canvas to the worker, sends actions and listens to notices. It draws nothing into the picture.
 - A link for the view in the address of the page, written when the view settles and read when the page opens. One that does not fit the release opens the first view, and the page says what was wrong with it (D-0043).
@@ -26,6 +26,7 @@ In `engine/act` and `engine/run`, and a plain page in `apps/omnia`.
 - The scan of the site finds no call into the engine except through `act`.
 - A listener that takes a second to answer makes no plan late.
 - With the page's thread held for a second, plans go on and input waits.
+- With a settled view at a still date and nothing that moves on the beat, two seconds go by without a plan. The next input has its plan at the next picture.
 - A notice from an older picture is never acted on.
 - A recorded session, replayed as actions, gives equal settled plans.
 - 10,000 random actions never change a date or a width that the person set. A pace changes by itself in one case only: a run that comes to the start or to the present is over, and the pace is zero.
@@ -45,4 +46,4 @@ In `engine/act` and `engine/run`, and a plain page in `apps/omnia`.
 
 ## Read first
 
-[design.md](../design.md): "How a person moves", "What the universe tells", "What sits on top". Decision notes [D-0007](../decisions/0007-folders-and-threads.md), [D-0041](../decisions/0041-the-middle-of-the-picture.md), [D-0043](../decisions/0043-an-opened-link-fits-its-release.md), [D-0047](../decisions/0047-a-drag-and-the-place-under-the-eye.md) and [D-0045](../decisions/0045-what-the-one-command-lets-through.md), which lets `engine/act` start the worker from `engine/run/worker.ts`.
+[design.md](../design.md): "How a person moves", "What the universe tells", "What sits on top". Decision notes [D-0007](../decisions/0007-folders-and-threads.md), [D-0041](../decisions/0041-the-middle-of-the-picture.md), [D-0043](../decisions/0043-an-opened-link-fits-its-release.md), [D-0047](../decisions/0047-a-drag-and-the-place-under-the-eye.md), [D-0064](../decisions/0064-when-a-picture-is-drawn.md) and [D-0045](../decisions/0045-what-the-one-command-lets-through.md), which lets `engine/act` start the worker from `engine/run/worker.ts`.

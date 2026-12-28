@@ -115,7 +115,7 @@ The view is parallel in all four stages for the first thread, so the width means
 
 ### When the date stands still
 
-At a still date the picture is a still, except for what moves on the beat: specimens in their prepared loops, and gentle loops of water and of people, each marked as a loop (assumed: question 10). A photograph in a test is taken at phase zero of the beat.
+At a still date the picture is a still, except for what moves on the beat: specimens in their prepared loops, and gentle loops of water and of people, each marked as a loop (assumed: question 10). Where nothing moves on the beat, nothing is drawn, and the picture that stands stays. A photograph in a test is taken at phase zero of the beat.
 
 ## Exact time and the line of time
 
@@ -496,6 +496,8 @@ A page is one file in milestone 1. A page of content is named by the first half 
 ### One engine worker
 
 The brain, the loader's swaps and the chip side live in one worker. It draws to a canvas that the page hands over. Fetching and unpacking run in other workers. The page holds the actions, the names on the picture and everything built on top. The same code can run in the page, for a browser that cannot draw from a worker.
+
+The worker draws 60 pictures a second, or as few above that as the screen allows. A picture that would come out as the one that stands is not drawn ([D-0064](decisions/0064-when-a-picture-is-drawn.md)).
 
 A chip device and its buffers cannot be passed between threads, so this is decided before the chip layer is built. The rig confirms it in milestone 0. It runs every trial both ways, and holds the page's thread for one second in one of them ([D-0019](decisions/0019-the-rig.md)).
 

@@ -1,4 +1,4 @@
-import { everyRefresh } from '../../engine/run/loop.ts';
+import { everyFor, everyRefresh } from '../../engine/run/loop.ts';
 import { type Rhythm, stepsIn } from './pictures.ts';
 import { spreadOf } from './spread.ts';
 
@@ -87,12 +87,6 @@ export function lengthOf(instants: readonly number[]): number {
   // The clock is rounded, and a refresh may have been left out. The whole time, shared out over all of them, is finer.
   const passed = steps.reduce((sum, step) => sum + Math.round(step / middle), 0);
   return steps.reduce((sum, step) => sum + step, 0) / passed;
-}
-
-/** Of how many refreshes one shows a new picture, so that there are 60 pictures a second or just above. */
-export function everyFor(refresh: number): number {
-  // No screen refreshes at exactly 60, so one that is a little slower counts as well.
-  return Math.max(1, Math.floor(1000 / 60 / refresh + 0.1));
 }
 
 /** Chrome rounds the instant at which something was shown up to a multiple of this, in milliseconds. */

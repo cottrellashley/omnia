@@ -54,7 +54,7 @@ When load rises, the engine gives up these in order (assumed: question 7).
 
 These never give way: the date, the chosen thing, and that every input is answered in the next picture to start. A laptop that cannot hold the third step with content at the full proposed weight means the design changes.
 
-In the third step a picture comes at every second refresh of the screen, and is counted against those. So four limits are longer there, and every other limit stays as it is. The lowest quality means the end of the second step, in this mode as at 60 pictures a second. [D-0046](decisions/0046-marks-and-when-gates-fall-due.md) says what that gives up.
+In the third step half as many pictures are drawn ([D-0064](decisions/0064-when-a-picture-is-drawn.md)), and they are counted against that. On a screen of 60 refreshes a second a picture then comes at every second one. So four limits are longer there, and every other limit stays as it is. The lowest quality means the end of the second step, in this mode as at 60 pictures a second. [D-0046](decisions/0046-marks-and-when-gates-fall-due.md) says what that gives up.
 
 | Limit | Proposed | The sum |
 |---|---|---|
