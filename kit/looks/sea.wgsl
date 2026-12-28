@@ -8,6 +8,7 @@ fn sea(spot: Spot) -> Skin {
   let wind = hills_on_hills(vec3f(9, 9, 17) * stream.yxz + 4.4, 13 * spot.pixel, 2, 0.3).w;
   let green = saturate(0.4 + 0.75 * slow.w + 0.3 * threads);
   var skin = matt(mix(vec3f(0.0016, 0.007, 0.0235), vec3f(0.0036, 0.021, 0.041), green * green));
-  skin.gloss = 0.944 - 0.014 * slow.w - 0.016 * wind - 0.006 * threads;
+  // Waves lean by about 8 degrees where a fresh wind blows, and by less in its lee.
+  skin.gloss = 0.888 - 0.02 * slow.w - 0.034 * wind - 0.012 * threads;
   return skin;
 }
