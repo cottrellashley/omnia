@@ -27,6 +27,7 @@ import { buildSpecimenStage, type SpecimenStage, type SpecimensHeld } from '../s
 import { type GridPools, type GridsHeld, makeGridPools } from '../stages/surface/grids.ts';
 import { buildSurface } from '../stages/surface/surface.ts';
 import { buildSystem } from '../stages/system/system.ts';
+import { type Loops, loopsIn } from './loops.ts';
 
 /* A plan goes in, and a picture comes out. */
 
@@ -36,6 +37,8 @@ export interface Drawing {
   draw(plan: Plan, held: Held, screen: GPUTexture, theme?: Theme): void;
   /** Whether all is built that a plan asks for. What is not is missing from its picture. */
   canDraw(plan: Plan): boolean;
+  /** How the last picture goes on moving on the beat, or nothing where all of it stands still. */
+  readonly loops: Loops | undefined;
   /**
    * Builds what draws samples of matter, where nobody has begun to. That takes longer than all else, and few pictures come
    * to a sample. So the first picture does not wait for it, and it is begun as soon as the page of a sample is held.
@@ -138,6 +141,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   casts.push(ground, crowds);
   let samples: SpecimenStage | undefined;
   let prepared: Promise<void> | undefined;
+  let loops: Loops | undefined;
   /** Tells everything that reads the inner pictures which ones those are. */
   function readFrom(): void {
     for (const pass of [fit, light, space, rings, ink, finish]) pass.over(picture);
@@ -206,6 +210,9 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       prepared ??= buildForSamples();
       return prepared;
     },
+    get loops() {
+      return loops;
+    },
     get isWhole() {
       return sky.isWhole;
     },
@@ -220,6 +227,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       const paints = themes.take(theme);
       const sight = seenIn(theme, sightOf(plan, drawn));
       const onScreen = seenIn(theme, sightOf(plan, [screen.width, screen.height]));
+      loops = loopsIn(plan, held, sight);
       ground.take(plan, held, drawn);
       crowds.take(plan, held);
       const highest = Math.max(ground.between?.[1] ?? 0, crowds.between?.[1] ?? 0);

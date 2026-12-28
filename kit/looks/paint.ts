@@ -12,14 +12,16 @@ export interface PatternOfPaint {
   readonly drawnOut?: readonly [along: number, across: number];
   /** Where it begins, in steps. So no two of them lie on each other. */
   readonly begins: number;
+  /** How far it goes to and fro on the beat, in steps. One that stands still leaves this out. */
+  readonly sways?: number;
 }
 
 /** In the order in which `Paint` of the shader holds them. */
 export const PATTERNS = {
   grain: { step: 0.034, begins: 0 },
   tooth: { step: 0.0085, begins: 2.7 },
-  broad: { step: 0.22, drawnOut: [0.5, 1.4], begins: 1.3 },
-  fine: { step: 0.02, drawnOut: [0.35, 1.9], begins: 5.3 },
+  broad: { step: 0.22, drawnOut: [0.5, 1.4], begins: 1.3, sways: 0.3 },
+  fine: { step: 0.02, drawnOut: [0.35, 1.9], begins: 5.3, sways: 0.7 },
 } as const satisfies Record<string, PatternOfPaint>;
 
 /** The wind goes along every plane that this stands square to. Its length is 1. */

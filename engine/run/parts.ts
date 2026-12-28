@@ -12,6 +12,7 @@ import type { Run } from '../brain/clock.ts';
 import type { Flight } from '../brain/flight.ts';
 import type { SteppedIn } from '../brain/moves.ts';
 import type { Moved, PlaceTakenUp } from '../brain/time.ts';
+import type { Loops } from '../draw/loops.ts';
 
 /**
  * What the loop asks of the other parts of the engine. The wiring fills it with the loader and the brain, and a test
@@ -39,6 +40,8 @@ export interface Parts {
   readonly isHalved?: boolean;
   /** Works out one picture and draws it in a theme, and says how much of what it shows is here. */
   show(view: View, window: Window, theme: Theme): Held;
+  /** How the picture that was shown last goes on moving on the beat, or nothing where all of it stands still. */
+  readonly loops?: Loops | undefined;
   /** What has a name in the picture that was shown last. */
   readonly names?: readonly Named[];
   /** Told at the end of each turn whether the view is moving, and whether it went somewhere else at once. */
