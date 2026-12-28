@@ -62,6 +62,7 @@ Notes 0001 to 0013 were written on 28 December 2026. They apply the ten blocking
 | [0049](0049-what-lies-on-a-plate-goes-with-it.md) | Whatever lies on the ground names the plate that carries it, in every sort of layer |
 | [0050](0050-what-a-journey-shows-between-two-stops.md) | What a journey shows on the way from one stop to the next |
 | [0051](0051-when-the-chip-breaks-down.md) | What follows when the chip fails, breaks down or refuses, and what a pool refuses |
+| [0052](0052-the-build-goes-on.md) | The build goes on while it waits for a laptop or an answer, and a view may say "not made yet" |
 | [0060](0060-small-pages-of-the-directory.md) | A page of the directory speaks of 16 tiles, and a name has 32 digits |
 | [0062](0062-ground-as-heavy-as-real-ground.md) | The trials draw and unpack as much ground as a real picture holds |
 | [0063](0063-pixels-go-through-open-buffers.md) | Pixels go to the chip through buffers that lie open |

@@ -2,7 +2,7 @@
 
 - Milestone: 1, part 1a. This change ends the part
 - Needs: change 12
-- Needs the owner: yes, to run both laptops. Two assumed answers are used: a parallel view in space, and north that comes to the top on the way in ([open-questions.md](../open-questions.md), questions 3 and 26)
+- Needs the owner: only for the exit of part 1a, to run both laptops. It is the first to build on one assumed answer: what gives way first ([open-questions.md](../open-questions.md), question 7)
 - Gates it moves: 4 for two crossings, 5 for all but the flash of a collision, 16 on a stretch of one journey, and the exit of part 1a
 
 ## Why
@@ -11,7 +11,7 @@ The joins are the largest risk in the design. This change builds the first one i
 
 ## Build
 
-In `engine/stages/system`, `engine/brain` and `tools/prove`.
+In `engine/stages/system`, `engine/brain`, `tools/prove` and `apps/rig`.
 
 - Bodies as small balls on their tracks, lit by the lamps of the system, and orbits as lines. The eye in the frame of the stars. A ball that goes from one phase to the next has the size, the light and the mix of looks of the date.
 - Each body as the outside that its parent holds: a mark, a track, a size, a light and a coarse look.
@@ -20,6 +20,7 @@ In `engine/stages/system`, `engine/brain` and `tools/prove`.
 - **`tools/prove`**: draws both sides of a crossing at the same view and compares outline, place and brightness against the pass mark. It draws only for entries that changed. The seconds it takes are recorded.
 - Synthetic content at the full proposed weight, so that the numbers from the laptops mean something. The weight is the one that [limits.md](../limits.md) gives "A globe to a town".
 - **The way between two stops of a journey**, in `engine/brain`, by the rule of [D-0050](../decisions/0050-what-a-journey-shows-between-two-stops.md). The clock is `progressAt` in `contract/journeys.ts`. The rig then shows each stop and each leg by it, in place of the way of its own that it has now.
+- **What gives way on a laptop that is too slow,** in `engine/brain`, by the steps of [limits.md](../limits.md), "What gives way, and in what order". The brain is told how long the last pictures took. Over a limit it takes the next step, and with room to spare for a while it goes back by one. How long each wait is becomes a limit of its own on that page, so that a picture does not change to and fro. The first step has no field in `Quality` (`contract/view.ts`) yet: by how many levels the picture is coarser. The rig then judges the mode at 30 pictures a second by the four limits of that mode (D-0046).
 - A journey for the rig through both crossings, in both tiny worlds. It is the first stretch of "A globe to a town", and gate 16 plays it for 20 minutes ([gates.md](../gates.md), "Which gates end which part").
 
 ## Tests
@@ -29,19 +30,22 @@ In `engine/stages/system`, `engine/brain` and `tools/prove`.
 - A moon crossing the planet darkens it, and none of the moon's own surface is loaded.
 - A ball in the middle of a change, from both stages: the same size, the same light and the same mix of its two looks.
 - At 200 random moments of the journeys of both tiny worlds, the brain shows the picture that the oracle `travel.ts` gives. An input in the middle of a leg gives the person the very picture that they see.
+- With pictures that are told as slow and then as quick again, the quality goes down one step at a time in the order of the page, and comes back the same way. It never changes to and fro. The date, what is chosen and what is in the picture stay as they were, and every input is answered in the next picture.
+- A made-up run in the mode at 30 pictures a second passes by the limits of that mode, and fails by those at 60.
 - At the join between the stars and the ground, the rate of turning on both sides is recorded at three paces. The picture at the join is the same on both sides.
 
 ## Done when
 
 - A person can choose a planet from its system, zoom in, and move the date, in both tiny worlds.
-- Every gate that [gates.md](../gates.md) lists for part 1a passes.
-- Files of numbers from both laptops lie in `docs/measurements`, on plain content and on synthetic content at the full proposed weight.
-- [status.md](../status.md) says what the numbers show, and what was learned about the join at a fast pace.
-- The pages for the changes of part 1b are written.
+- Every gate that [gates.md](../gates.md) lists for part 1a passes, in all that needs no laptop.
+- [status.md](../status.md) says what was learned about the join at a fast pace.
+- The pages for the changes of part 1b are written, and the first of them is begun.
+
+Part 1a has its exit once those gates pass on both laptops too. Files of numbers then lie in `docs/measurements`, on plain content and on synthetic content at the full proposed weight, and [status.md](../status.md) says what they show. The build does not wait for that ([D-0052](../decisions/0052-the-build-goes-on.md)).
 
 ## Do not
 
-- Do not start part 1b before the laptops have reported.
+- Do not claim the exit of part 1a before the laptops have reported.
 - Do not hide a mismatch with a fade. Both sides are really drawn, and really agree.
 
 ## Read first

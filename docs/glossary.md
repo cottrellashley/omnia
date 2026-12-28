@@ -26,6 +26,8 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | An account | One telling of the past. Rival accounts can later be held side by side |
 | Evidence | Where a fact is known from, under what rights, and how sure it is |
 | Typical | Laid out by rule from what is known of a place and a date, where no record exists. Always marked |
+| Nothing here | What a view says of a place where nothing is |
+| Not made yet | What a view says where something is, and nobody has prepared the picture of it. The cook counts each one as a debt |
 
 ## Where a person is
 

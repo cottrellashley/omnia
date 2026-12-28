@@ -2,7 +2,7 @@
 
 - Milestone: 1, part 1a
 - Needs: changes 7, 10 and 11
-- Needs the owner: no
+- Needs the owner: no. It is the first to build on one assumed answer: how night is drawn ([open-questions.md](../open-questions.md), question 17)
 - Gates it moves: 1, 7, 8, 9, 11 in plain form and 19, in what they ask of a picture, for the views that a globe fills
 
 ## Why
@@ -16,7 +16,7 @@ In `engine/stages/surface`, `engine/shared` and `engine/draw`.
 - Tiles of a globe at one level, with the coarser parents kept behind them. Parent and child tiles are read in one step, so no hole shows while a tile is late.
 - The eye in the frame of the ground: the two angles are the place under the middle of the picture. The ground holds still, and the light moves with the date. The globe has the size that its body has at the date, and shows both of its looks while the body goes from one phase to the next.
 - The picture that every stage fills: which thing is under each pixel, where on the thing, how far, which way it faces, what it is made of, and what light it gives. It must fit the 32 bytes a pixel that WebGPU guarantees.
-- Light from the lamps that the block names. Nothing assumes one Sun.
+- Light from the lamps that the block names. Nothing assumes one Sun. The side that no lamp reaches is drawn by the stated convention for night: a dimmer, cooler light.
 - A first look: tone, and the outer outline from the picture of identities.
 - `engine/draw`: a plan goes in, a picture comes out.
 - Two dates of each tiny world, with land carried between its keys as the recipe says. What lies on a plate goes with it in every layer (D-0049).
