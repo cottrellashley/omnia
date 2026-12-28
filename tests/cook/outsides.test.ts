@@ -27,7 +27,9 @@ test('a thing without a ball reaches as far as the farthest that lies in it, wit
   // Its largest moon goes round at 3.844e8 m, and the town on its ground does not count.
   expect(reachOf(one, 'block:one/home')).toBe(3.844e8 + 1.7374e6);
   expect(reachOf(one, 'block:one/system')).toBe(7.785e11 + 6.9911e7);
-  expect(reachOf(one, 'block:one/galaxy')).toBe(2.5e20 + (7.785e11 + 6.9911e7));
+  // Its stars lie further out than its one system, and those of the web of galaxies further than that.
+  expect(reachOf(one, 'block:one/galaxy')).toBe(5.2e20);
+  expect(reachOf(one, 'block:one/all')).toBe(4.4e26);
   // A ball says so as well where something goes round it.
   const said = (id: Id) => outsideOf(one, id).reach;
   expect(said('block:one/home')).toBe(3.844e8 + 1.7374e6);

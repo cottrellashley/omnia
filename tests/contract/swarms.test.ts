@@ -24,6 +24,7 @@ look: rubble
 material: rock
 seed: 7
 count: 1e12
+greatest: 2e6
 each: { radius: { least: 0.01, most: 10 } }
 spread: { disc: { radius: 1.4e7, hole: 7e6, thick: 10 } }
 evidence: [{ source: block:good/source, sure: example }]
@@ -39,6 +40,7 @@ test('a swarm holds what its recipe says, and nothing that it leaves out', () =>
     material: 'rock',
     seed: 7,
     count: 1e12,
+    greatest: 2e6,
     each: { radius: { least: 0.01, most: 10 } },
     spread: { disc: { radius: 1.4e7, hole: 7e6, thick: 10 } },
     evidence: [{ source: 'block:good/source', sure: 'example' }],
@@ -54,11 +56,11 @@ of: block:good/all
 look: gas
 material: gas
 seed: 0
-spread: { web: { radius: 1e20, voids: 1e18 } }
+spread: { ball: { radius: 1e20 } }
 light: { watts: 1e30, kelvin: 4000 }
 evidence: [{ source: block:good/source, sure: made up }]
 `).find(({ name }) => name === 'haze');
-  expect(haze).toMatchObject({ kind: 'cloud', rags: 0, spread: { web: { radius: 1e20, voids: 1e18 } } });
+  expect(haze).toMatchObject({ kind: 'cloud', rags: 0, spread: { ball: { radius: 1e20 } } });
   expect(haze).not.toHaveProperty('dims');
   expect(haze).not.toHaveProperty('there');
 });

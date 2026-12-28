@@ -1,4 +1,5 @@
 import type { Id } from '../../contract/names.ts';
+import { radiusOf } from '../../contract/spreads.ts';
 import type { Thing } from '../../contract/things.ts';
 import { type ExactDate, spanOf } from '../../contract/time/dates.ts';
 import type { Flow } from '../../contract/time/flow.ts';
@@ -146,7 +147,10 @@ function sizeOf(world: World, id: Id): number {
   return radii.length > 0 ? Math.max(...radii) : reachOf(world, id);
 }
 
-/** How far a thing in space reaches from its middle, with all that lies in it. What lies on a ground adds nothing. */
+/**
+ * How far a thing in space reaches from its middle, with all that lies in it or is strewn round it. What lies on a ground
+ * adds nothing.
+ */
 function reachOf(world: World, id: Id): number {
   const inIt = world.things.filter((thing) => thing.parent === id && !placeOnGround(world, thing.id));
   const reaches = inIt.map(({ id, place }) => {
@@ -154,7 +158,10 @@ function reachOf(world: World, id: Id): number {
     const far = place && 'orbit' in place ? place.orbit.radius : Math.hypot(x, y, z);
     return far + reachOf(world, id);
   });
-  return Math.max(0, ...phasesOf(world, id).map(({ radius }) => radius), ...reaches);
+  const strewn = world.parts.flatMap((part) => {
+    return (part.kind === 'swarm' || part.kind === 'cloud') && part.of === id ? [radiusOf(part.spread)] : [];
+  });
+  return Math.max(0, ...phasesOf(world, id).map(({ radius }) => radius), ...reaches, ...strewn);
 }
 
 function phasesOf({ parts }: World, id: Id) {
