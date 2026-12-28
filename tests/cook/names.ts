@@ -40,6 +40,7 @@ function headAndList(shelf: Shelf, name: string) {
 
 function contentLine(head: ContentHeader): string {
   if (head.holds === 'outsides') return `What lies in ${head.of}`;
+  if (head.holds === 'outlines') return `Outlines of ${head.of}, map "${head.part}", whole`;
   const { of, part, layer, plate, tile } = head;
   const carried = plate === undefined ? '' : ` on plate "${plate}"`;
   return `Tiles of ${of}, map "${part}", layer "${layer}"${carried}, level ${tile.level}`;

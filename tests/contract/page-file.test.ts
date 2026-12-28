@@ -11,11 +11,13 @@ import {
   NUMBERS_IN_TILE,
   STEPS_A_PIXEL,
 } from '../../contract/grids.ts';
+import type { LayerOutlines } from '../../contract/outlines.ts';
 import type { Child } from '../../contract/outside.ts';
 import { contentIn, directoryIn, layOut, listOf, unpacked } from '../../contract/page-file.ts';
 import {
   type DirectoryHeader,
   hashOf,
+  type OutlinesHeader,
   type OutsidesHeader,
   type PageAddress,
   type TileHeader,
@@ -32,6 +34,31 @@ const TILE: TileHeader = {
   tile: { face: 0, level: 0, x: 0, y: 0 },
 };
 const OUTSIDES: OutsidesHeader = { contract: 0, holds: 'outsides', of: 'block:up/all', entries: 1, grids: 2 };
+const OUTLINES: OutlinesHeader = {
+  contract: 0,
+  holds: 'outlines',
+  of: 'block:up/ball',
+  part: 'map',
+  entries: 1,
+};
+const LAND: LayerOutlines = {
+  layer: 'land',
+  keys: [
+    {
+      from: { day: 0, nanoseconds: 0 },
+      shapes: [
+        {
+          plate: 'north',
+          outline: [
+            [0, 0],
+            [9.25, 0],
+            [0, 9],
+          ],
+        },
+      ],
+    },
+  ],
+};
 
 /** Of a child only its form matters here, because the reader looks at the hash and not into the list. */
 const CHILD: Child = {
@@ -95,6 +122,10 @@ test('a page of content comes back from its file as it was laid out', async () =
   );
   expect(await contentIn(await hashOf(outsides), await sent(outsides))).toEqual({
     value: { header: OUTSIDES, children: [CHILD], grids: looks },
+  });
+  const outlines = layOut(OUTLINES, [LAND]);
+  expect(await contentIn(await hashOf(outlines), await sent(outlines))).toEqual({
+    value: { header: OUTLINES, layers: [LAND] },
   });
 });
 

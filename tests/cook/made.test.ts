@@ -56,10 +56,15 @@ test('the layers of a map and their keys are told apart', () => {
   ]);
 });
 
-test('an outside rests on what carries something in a layer, and on none of its outlines', () => {
-  const { from } = madeFrom(block, (block) => outsideOf(block, 'block:one/home', undefined));
-  expect(from).toContain('part "map" of block:one/home, layer "ice": carriers');
-  expect(from.filter((piece) => /: (keys|shapes)$/.test(piece))).toEqual([]);
+test('an outside rests on the outlines of every key, because its circles go round all of them', () => {
+  const { from } = madeFrom(block, (block) => outsideOf(block, 'block:one/home'));
+  const layers = block.maps('block:one/home').flatMap(({ layers }) => layers);
+  for (const { name } of layers) {
+    expect(from).toContain(`part "map" of block:one/home, layer "${name}": carriers`);
+    expect(from).toContain(`part "map" of block:one/home, layer "${name}": keys`);
+  }
+  const keys = layers.flatMap(({ keys }) => keys);
+  expect(from.filter((piece) => piece.endsWith(': shapes'))).toHaveLength(keys.length);
 });
 
 test('every field that a recipe has can be told apart from the others', () => {

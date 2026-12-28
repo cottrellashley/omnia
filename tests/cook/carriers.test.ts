@@ -37,7 +37,8 @@ describe('what lies on a plate, and what lies on none, in one layer that grows',
 
   test('has tiles of its own, with only the keys that its own outlines need', async () => {
     const [entry] = await entriesAt(world.directory, { holds: 'thing', of: 'block:small/globe' });
-    expect(entry?.way.at(-1)?.maps[0]?.layers[0]?.carriers).toEqual(['raft', 'none']);
+    const { carriers } = entry?.way.at(-1)?.maps[0]?.layers[0] ?? { carriers: [] };
+    expect(carriers.map(({ plate }) => plate)).toEqual(['raft', 'none']);
     const told = await entriesAt(world.directory, {
       holds: 'tiles',
       of: 'block:small/globe',

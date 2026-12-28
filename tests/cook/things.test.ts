@@ -68,7 +68,7 @@ test('the page of a thing holds whatever a view of it is about, with all that th
     const world = randomTree(random, 9);
     const block = blockOf(world);
     for (const { id } of world.things) {
-      const { way, standIns } = thingEntry(block, id, (id) => outsideOf(block, id, undefined));
+      const { way, standIns } = thingEntry(block, id, (id) => outsideOf(block, id));
       const held = new Map([...way, ...standIns].map((outside) => [outside.id, outside]));
       expect(held.size).toBe(way.length + standIns.length);
       // The way begins at the root, and each thing on it lies in the one before.

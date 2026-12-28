@@ -10,7 +10,10 @@ import { bytesInWords } from '../words.ts';
 import { gatherCrew } from '../work/crew.ts';
 import { type CookRecord, changesSince, reachedFrom } from '../work/record.ts';
 import { worldAsked } from './recipes.ts';
-import { counted, describedBy, inColumns, notCooked } from './summary.ts';
+import { counted, describedBy, inColumns, notCooked, notMadeYet } from './summary.ts';
+
+/** How many of the pictures that nobody has made yet are named one by one. */
+const MOST_DEBTS = 12;
 
 /** Says a line to whoever runs a command. */
 export type Say = (line: string) => void;
@@ -48,8 +51,11 @@ export async function cook(given: readonly string[], cooked: string, say: Say): 
   writeWhole(path, JSON.stringify(record));
   for (const line of ['', ...pagesOf(record, shelf)]) say(line);
   if (before) say(`\n${sinceLast(before, record)}`);
-  say('\nOn every date and at every width there is a true picture, or a plain "nothing here".');
-  say(`No page holds these yet: ${notCooked(world).join('; ')}.`);
+  say(
+    '\nOn every date and at every width there is a true picture, a plain "nothing here", or a plain "not made yet".',
+  );
+  for (const line of notMadeYet(world, MOST_DEBTS)) say(line);
+  say(`\nNo page holds these yet: ${notCooked(world).join('; ')}.`);
   say(`The pages lie in ${join(own, 'pages')}.`);
   return true;
 }
@@ -81,6 +87,7 @@ function inShort(faults: readonly string[]): string {
 const SORTS: Readonly<Record<CookRecord['makings'][number]['sort'], string>> = {
   tile: 'Tiles of maps',
   outsides: 'What a thing holds of those in it',
+  outlines: 'Outlines of maps, whole',
   root: 'The directory: its root',
   thing: 'The directory: things',
   tiles: 'The directory: tiles',

@@ -1,7 +1,9 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import type { CoverEntry, Entries, TileEntry } from '../../contract/directory.ts';
+import type { Outside } from '../../contract/outside.ts';
 import { nameAt, tileOver, tilesUnder } from '../../contract/pages.ts';
 import type { Pair } from '../../contract/places.ts';
+import { NOTHING } from '../../contract/things.ts';
 import { pixelAt, type Tile } from '../../contract/tiles.ts';
 import type { Stretch } from '../../contract/time/dates.ts';
 import { blockOf } from '../../cook/block.ts';
@@ -51,6 +53,42 @@ function oneTickIn({ from, to }: Stretch): Stretch {
   return { from: dateIn(middle), to: dateIn(middle + TICK) };
 }
 
+/** A hole of one nanosecond and one step of zoom in what the index of cover says, and what it says round that. */
+function pierced({ shows, dates, widths }: CoverEntry): {
+  hole: Omit<CoverEntry, 'shows'>;
+  round: CoverEntry[];
+} {
+  const [tick, least] = [oneTickIn(dates), widths.from * 1.2];
+  return {
+    hole: { dates: tick, widths: { from: least, to: 2 * least } },
+    round: [
+      { shows, widths, dates: { from: dates.from, to: tick.from } },
+      { shows, widths: { from: widths.from, to: least }, dates: tick },
+      { shows, widths: { ...widths, from: 2 * least }, dates: tick },
+      { shows, widths, dates: { from: tick.to, to: dates.to } },
+    ],
+  };
+}
+
+const NO_RECIPE = /^The index of cover says "(picture|diagram)", and no recipe gives one\.$/;
+const PROMISED = /^The index of cover says "(diagram|nothing|not made yet)", and the recipes promise .+\.$/;
+
+/** What is said of each wrong answer, by what is true. The middle of a rock is never "nothing". */
+const WRONG: Readonly<Record<CoverEntry['shows'], Readonly<Partial<Record<CoverEntry['shows'], RegExp>>>>> = {
+  picture: { diagram: PROMISED, nothing: PROMISED, 'not made yet': PROMISED },
+  diagram: {},
+  nothing: {
+    picture: NO_RECIPE,
+    diagram: NO_RECIPE,
+    'not made yet': /says "not made yet", and a recipe says that nothing is there, so "nothing" is due\.$/,
+  },
+  'not made yet': {
+    picture: NO_RECIPE,
+    diagram: NO_RECIPE,
+    nothing: /says "nothing", and something is there, so "not made yet" is due\.$/,
+  },
+};
+
 const CASES = [
   { name: 'the small world', worldOf: smallWorld },
   ...WORLDS.map((name) => ({ name: `world ${name}`, worldOf: () => coarser(tinyWorld(name), 4) })),
@@ -62,50 +100,32 @@ describe.each(CASES)('in $name', ({ worldOf }) => {
     world = await cooked(worldOf());
   });
 
-  test('a hole of one nanosecond and one step of zoom is found in what is said of any thing', async () => {
+  test('a hole of one nanosecond and one step of zoom is found, and only the true answer fills it', async () => {
     const random = randomWholes(43n);
+    const met = new Set<CoverEntry['shows']>();
     for (const id of world.block.things) {
-      const claims = await entriesAt(world.directory, { holds: 'cover', of: id });
-      const pictures = claims.filter(({ shows, widths: { from, to = Number.MAX_VALUE } }) => {
-        return shows === 'picture' && to > 2.5 * from;
-      });
-      const claim = pictures[random(0, pictures.length)] as CoverEntry;
-      const dates = oneTickIn(claim.dates);
-      const least = claim.widths.from * 1.2;
-      const hole = { dates, widths: { from: least, to: 2 * least } };
-      const { shows, widths } = claim;
-      const round: CoverEntry[] = [
-        { shows, widths, dates: { from: claim.dates.from, to: dates.from } },
-        { shows, widths: { from: widths.from, to: least }, dates },
-        { shows, widths: { ...widths, from: 2 * least }, dates },
-        { shows, widths, dates: { from: dates.to, to: claim.dates.to } },
-      ];
-      const others = claims.filter((other) => other !== claim);
       const address = { holds: 'cover', of: id } as const;
-
-      const open = await planted(world, address, () => [...others, ...round]);
-      expect(await holesOf(open)).toEqual([
-        { thing: id, ...hole, said: 'The index of cover says nothing of it at all.' },
-      ]);
-      // Filling it with "nothing here" does not hide it, because the recipes promise a picture there.
-      const filled = await planted(world, address, () => [
-        ...others,
-        ...round,
-        { shows: 'nothing', ...hole },
-      ]);
-      const said = expect.stringMatching(/^The index of cover says "nothing", and the recipes promise .+\.$/);
-      expect(await holesOf(filled)).toEqual([{ thing: id, ...hole, said }]);
+      const claims = await entriesAt(world.directory, address);
+      const wide = claims.filter(({ widths: { from, to = Number.MAX_VALUE } }) => to > 2.5 * from);
+      for (const [truth, alike] of Map.groupBy(wide, ({ shows }) => shows)) {
+        met.add(truth);
+        const claim = alike[random(0, alike.length)] as CoverEntry;
+        const others = claims.filter((other) => other !== claim);
+        const { hole, round } = pierced(claim);
+        const open = await planted(world, address, () => [...others, ...round]);
+        expect(await holesOf(open)).toEqual([
+          { thing: id, ...hole, said: 'The index of cover says nothing of it at all.' },
+        ]);
+        for (const [shows, said] of Object.entries(WRONG[truth]) as [CoverEntry['shows'], RegExp][]) {
+          const filled = await planted(world, address, () => [...others, ...round, { shows, ...hole }]);
+          expect(await holesOf(filled)).toEqual([{ thing: id, ...hole, said: expect.stringMatching(said) }]);
+        }
+        const mended = await planted(world, address, () => [...others, ...round, { shows: truth, ...hole }]);
+        expect(await holesOf(mended)).toEqual([]);
+      }
     }
-  });
-
-  test('a claim of a picture that no recipe gives is found', async () => {
-    const id = world.block.root;
-    const other = await planted(world, { holds: 'cover', of: id }, (claims) => {
-      return claims.map((claim, at) => (at === 0 ? { ...claim, shows: 'picture' } : claim));
-    });
-    const [first] = await entriesAt(world.directory, { holds: 'cover', of: id });
-    const said = 'The index of cover says "picture", and no recipe gives one.';
-    expect(await holesOf(other)).toEqual([{ thing: id, dates: first?.dates, widths: first?.widths, said }]);
+    const saysNothing = world.block.things.some((id) => world.block.thing(id).material === NOTHING);
+    expect(met).toEqual(new Set(['picture', 'not made yet', ...(saysNothing ? ['nothing'] : [])]));
   });
 
   test('a page of a thing that lacks what lies round it, or what stands in for it, is found', async () => {
@@ -132,6 +152,37 @@ describe.each(CASES)('in $name', ({ worldOf }) => {
     }
   });
 });
+
+test.each(CASES)(
+  'in $name, an outside that names no page with what it has to is found',
+  async ({ worldOf }) => {
+    const world = await cooked(worldOf());
+    let maps = 0;
+    for (const id of world.block.things) {
+      const address = { holds: 'thing', of: id } as const;
+      const [entry] = await entriesAt(world.directory, address);
+      const own = entry?.way.at(-1);
+      if (!entry || !own) throw new Error('Each thing has its page.');
+      const saidWith = async (other: Outside) => {
+        const way = [...entry.way.slice(0, -1), other];
+        const holes = await holesOf(await planted(world, address, () => [{ ...entry, way }]));
+        return holes.map(({ said }) => said);
+      };
+      const { inside, ...alone } = own;
+      expect(await saidWith(alone)).toEqual(
+        inside === undefined ? [] : [`Its page names no page with what lies in "${id}".`],
+      );
+      const bare = own.maps.map(({ outlines: _, ...map }) => map);
+      const named = own.maps.filter(({ outlines }) => outlines !== undefined);
+      maps += named.length;
+      expect(await saidWith({ ...own, maps: bare })).toEqual(
+        named.map(({ name }) => `Its page names no page with the outlines of the map "${name}" of "${id}".`),
+      );
+    }
+    // The land of both tiny worlds moves, and that of the small world does not.
+    expect(maps).toBe(world.world.release.name === 'small' ? 0 : 1);
+  },
+);
 
 test('a message names the thing, the dates and the widths in words', async () => {
   const world = await cooked(smallWorld());
@@ -161,9 +212,12 @@ test.each(WORLDS)('a cook of world %s that forgot any one key of a layer is foun
   for (const { said, world: without } of withoutOneKey(world)) {
     const { directory } = await cooked(without);
     const holes = await holesInCover(blockOf(world), directory);
-    expect(holes.length, said).toBeGreaterThan(0);
     const layer = said.replace(/ without.*/, '');
-    for (const { said } of holes) expect(said).toContain(`, ${layer}`);
+    const others = holes.filter((hole) => !hole.said.includes(`, ${layer}`));
+    expect(holes.length, said).toBeGreaterThan(others.length);
+    // An outside gives a circle round each outline of a layer, so that of the thing may be another one too.
+    for (const { said } of others)
+      expect(said).toMatch(/^Its page does not hold ".*" as the recipe of that has it\.$/);
   }
 });
 
@@ -480,7 +534,8 @@ test('a tile that is too heavy for a steady zoom is found, with its date', async
     [
       'A tile of the map "ground" of "block:small/globe" takes 26.0 KB over the line, all its layers together.',
       '  A steady zoom leaves room for about 24.0 KB. It is tile 2, 2 of face 0',
-      '  at level 2, on 1200-07-02 00:00:00. Give the map fewer layers, or simpler outlines there.',
+      '  at level 2, on 1200-07-02 00:00:00. Its heaviest layer is "land", with 26.0 KB.',
+      '  Give the map fewer layers, or simpler outlines there.',
     ].join('\n'),
   ]);
 });

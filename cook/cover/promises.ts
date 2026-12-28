@@ -1,6 +1,7 @@
 import { groundsOf } from '../../contract/fit/ground.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Body, MapOnGlobe } from '../../contract/parts.ts';
+import { NOTHING } from '../../contract/things.ts';
 import { pixelAt } from '../../contract/tiles.ts';
 import { addSpan, type Stretch } from '../../contract/time/dates.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
@@ -12,7 +13,8 @@ import { type Area, sharedBy, topOf, widthsBetween } from './areas.ts';
 
 /*
  * What the recipes of a world promise: on which dates, and at which widths, there is something true to show while a
- * thing is chosen. The proof of cover holds what was cooked against this.
+ * thing is chosen. And where nobody has made a picture, whether something is there at all. The proof of cover holds
+ * what was cooked against both.
  */
 
 /** A picture that the recipes promise, and what gives it. */
@@ -62,11 +64,31 @@ export function promisedFor(block: Block, id: Id): Promised[] {
   return within(wholeOf(block, id), ownPictures(block, bodyShownFor(block, id)));
 }
 
-/** The pictures that lie in an area, each cut off at its edges. */
-function within(whole: Area, pictures: readonly Promised[]): Promised[] {
-  return pictures.flatMap((picture) => {
-    const shared = sharedBy(whole, picture);
-    return shared ? [{ ...picture, ...shared }] : [];
+/**
+ * Where something is while a thing is chosen, whether or not anybody has made a picture of it. Only a recipe can say that
+ * nothing is somewhere. Where it leaves out what fills a thing, something is there, and it is not made yet.
+ */
+export function filledFor(block: Block, id: Id): Area[] {
+  return within(wholeOf(block, id), filledIn(block, bodyShownFor(block, id)));
+}
+
+/** When there is something in the middle of a thing, which is where the zoom leads. */
+function filledIn(block: Block, id: Id): Area[] {
+  const whole = wholeOf(block, id);
+  if (block.thing(id).material !== NOTHING) return [whole];
+  const ball = block.ball(id);
+  const inTheMiddle = block.children(id).filter((child) => distanceTo(block.thing(child).place) === 0);
+  return [
+    ...(ball ? within(whole, [{ ...whole, dates: stretchOfBall(block, id, ball) }]) : []),
+    ...inTheMiddle.flatMap((child) => filledIn(block, child)),
+  ];
+}
+
+/** What lies in an area, each piece of it cut off at the edges. */
+function within<Any extends Area>(whole: Area, areas: readonly Any[]): Any[] {
+  return areas.flatMap((area) => {
+    const shared = sharedBy(whole, area);
+    return shared ? [{ ...area, ...shared }] : [];
   });
 }
 

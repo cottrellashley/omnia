@@ -83,7 +83,11 @@ export interface TileEntry {
 export interface CoverEntry {
   readonly dates: Stretch;
   readonly widths: Widths;
-  readonly shows: 'picture' | 'diagram' | 'nothing';
+  /**
+   * A true picture, or a labelled diagram. Where there is neither, it is one of two plain answers: `nothing` where the
+   * recipes say that nothing is there, and `not made yet` everywhere else.
+   */
+  readonly shows: 'picture' | 'diagram' | 'nothing' | 'not made yet';
 }
 
 /** Some widths of a view, in metres. The first belongs to them, and the last does not. */

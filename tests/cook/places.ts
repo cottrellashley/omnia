@@ -74,7 +74,7 @@ async function layersAt(
   const { directory, shelf, world } = whole;
   const shown = new Set<string>();
   for (const { name: layer, carriers } of (await outsideOf(whole, map)).layers) {
-    for (const plate of carriers) {
+    for (const { plate } of carriers) {
       const { tile, across, up } = spotUnder(onPlate(world, map, place, plate, date), level);
       const { cuts } = await entryOf(directory, map, { layer, plate, tile, halved: 0 });
       const asShown = shownAt(cuts, date);
@@ -101,15 +101,18 @@ function degreesOfPixel(level: number): number {
   return 90 / TILE_PIXELS / 2 ** level;
 }
 
-/** A place anywhere on a globe, or more often one that lies beside an outline of a sheet at that date. */
-function randomSide(random: Random, world: World, sheet: Sheet, date: ExactDate, level: number): Side {
+/**
+ * A place anywhere on a globe, or more often one that lies beside an outline of a sheet at that date. It never lies on
+ * the line itself, where either side will do.
+ */
+export function randomSide(random: Random, world: World, sheet: Sheet, date: ExactDate, level: number): Side {
   const shapes = shapesOn(sheet, date);
   const { outline } = shapes[random(0, Math.max(1, shapes.length))] ?? {};
   if (!outline || random(0, 4) === 0) return side(randomPlace(random));
   const corner = random(0, outline.length);
   const [from, to] = [outline[corner], outline[(corner + 1) % outline.length]] as [Pair, Pair];
   const onLine = between(from, to, random(0, 1001) / 1000);
-  const beside = placeFrom(onLine, random(0, 360), (degreesOfPixel(level) * random(0, 2000)) / 100);
+  const beside = placeFrom(onLine, random(0, 360), (degreesOfPixel(level) * random(1, 2001)) / 100);
   return carried(world, sheet.map.of, side(beside), sheet.plate, date);
 }
 

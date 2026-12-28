@@ -1,0 +1,290 @@
+import { describe, expect, test } from 'vitest';
+import { keyOf, type Wanted } from '../../engine/load/fetching.ts';
+import { randomWholes } from '../random.ts';
+import { pages, Rehearsal } from './rehearsal.ts';
+
+const directory = (piece: number) => ({ address: { release: 'pretend', holds: 'names', piece } as const });
+
+describe('what is asked for', () => {
+  test('it asks in the order of what is wanted, and once for each page', () => {
+    const one = new Rehearsal();
+    one.wanted = pages(0, 100);
+    expect(one.untilHeld()).toBeLessThan(1500);
+    one.goOn(1000);
+    expect(one.sent.map(({ key }) => key)).toEqual(
+      one.wanted.map((wanted) => 'page' in wanted && wanted.page),
+    );
+  });
+
+  test('what is held is not asked for again, also when the view comes back to it', () => {
+    const one = new Rehearsal();
+    for (const from of [0, 10, 0]) {
+      one.jumpTo(pages(from, 20));
+      one.untilHeld();
+    }
+    expect(one.sent).toHaveLength(30);
+  });
+
+  test('a page of the directory is taken in at once, and what it names is asked for in the same moment', () => {
+    const one = new Rehearsal();
+    one.wanted = [directory(0)];
+    let named = 0;
+    one.goOn(200, () => {
+      if (named > 0 || !one.loader.isComing(directory(0)) || one.held.size === 0) return;
+      named = one.now;
+    });
+    expect(named).toBeGreaterThan(60);
+    expect(named).toBeLessThan(80);
+  });
+
+  test('while the view moves, it keeps to the bytes a second of the limits. At rest it uses the whole line', () => {
+    const one = new Rehearsal([100, 20]);
+    one.isMoving = true;
+    one.wanted = pages(0, 1_000);
+    one.goOn(2_000);
+    const moving = one.sentIn(1_000, 2_000) * 24_000;
+    expect(moving).toBeGreaterThan(2.3e6);
+    expect(moving).toBeLessThan(2.5e6);
+    one.isMoving = false;
+    one.goOn(500);
+    expect(one.sentIn(2_100, 2_500) * 24_000).toBeGreaterThan(3e6);
+  });
+
+  test('a page that finds no place is not asked for', () => {
+    const one = new Rehearsal([30, 60], 10);
+    one.wanted = pages(0, 40);
+    one.goOn(3_000);
+    expect(one.held.size).toBe(10);
+    // What was under way when the last place was taken came for nothing, and nothing after it.
+    expect(one.sent.length).toBeLessThan(30);
+    expect(one.sentIn(1_000, 3_000)).toBe(0);
+  });
+});
+
+describe('what is taken in', () => {
+  test.for([
+    { isMoving: true, most: 2 ** 20 },
+    { isMoving: false, most: 2 ** 22 },
+  ])(
+    'no more than $most bytes go to the chip for one picture where isMoving is $isMoving',
+    ({ isMoving, most }) => {
+      const one = new Rehearsal([1_000, 10]);
+      one.isMoving = isMoving;
+      one.wanted = pages(0, 200);
+      one.goOn(3_000);
+      expect(one.held.size).toBe(200);
+      expect(Math.max(...one.pictures)).toBe(most);
+    },
+  );
+
+  test('what is held changes between two pictures only', () => {
+    const one = new Rehearsal();
+    one.wanted = pages(0, 100);
+    let [held, pictures] = [0, 0];
+    one.goOn(1_500, () => {
+      if (one.pictures.length === pictures) expect(one.held.size).toBe(held);
+      [held, pictures] = [one.held.size, one.pictures.length];
+    });
+    expect(held).toBe(100);
+  });
+
+  test('a page that comes after the view has gone elsewhere is dropped', () => {
+    const one = new Rehearsal();
+    one.wanted = pages(0, 60);
+    one.goOn(150);
+    const elsewhere = pages(100, 60);
+    one.jumpTo(elsewhere);
+    const before = new Set(one.held);
+    one.untilHeld();
+    const names = new Set(elsewhere.map((wanted) => 'page' in wanted && wanted.page));
+    expect([...one.held].filter((key) => !before.has(key) && !names.has(key))).toEqual([]);
+  });
+});
+
+describe('what fails', () => {
+  test('a wrong page is asked for again at once and from the host, and then less and less often', () => {
+    const one = new Rehearsal();
+    one.wanted = pages(0, 1);
+    one.fateOf = () => 'wrong';
+    one.goOn(8_500);
+    const [first, second, ...later] = one.sent;
+    expect(first?.from).toBe('anywhere');
+    expect(second?.from).toBe('host');
+    // A first page takes two round trips, because a new connection starts slowly.
+    expect((second?.at ?? 0) - (first?.at ?? 0)).toBeLessThan(130);
+    const waits = one.sent.slice(1).map(({ at }, before) => at - (one.sent[before]?.at ?? 0));
+    expect(later.length).toBe(3);
+    for (const [at, wait] of waits.slice(1).entries()) {
+      expect(wait).toBeGreaterThanOrEqual(1_000 * 2 ** at);
+      expect(wait).toBeLessThan(1_000 * 2 ** at + 160);
+    }
+    one.fateOf = () => 'sound';
+    expect(one.untilHeld()).toBeLessThan(8_000);
+  });
+
+  test('a page that the host does not have holds up no other', () => {
+    const [whole, one] = [new Rehearsal(), new Rehearsal()];
+    for (const each of [whole, one]) each.wanted = pages(0, 100);
+    one.fateOf = (key) => (key === 'page 3' ? 'not there' : 'sound');
+    const time = whole.untilHeld();
+    one.goOn(time + 50);
+    expect(one.held.size).toBe(99);
+    one.goOn(60_000);
+    // It is asked for 0.5, 1.5, 3.5, 7.5, 15.5, 31.5 s after the first time, and then every half minute.
+    expect(one.sent.filter(({ key }) => key === 'page 3').length).toBeLessThanOrEqual(8);
+    one.fateOf = () => 'sound';
+    expect(one.untilHeld()).toBeLessThan(31_000);
+  });
+
+  test.for([500, 2_000, 10_000, 60_000])(
+    'a line that is cut for %i ms is tried now and then, and used in full soon after it is back',
+    (ms) => {
+      const one = new Rehearsal();
+      one.wanted = pages(0, 1_000);
+      one.goOn(500);
+      const underWay = one.line.underWay / 24_000;
+      one.isCut = true;
+      one.goOn(ms);
+      // Whatever was under way fails, and after that there is one try at a time, no more than one a second.
+      expect(one.sentIn(500, 500 + ms)).toBeLessThanOrEqual(underWay + 3 + ms / 1_000);
+      one.isCut = false;
+      const from = one.now;
+      one.goOn(2_500);
+      expect(one.sentIn(from + 1_500, from + 2_500) * 24_000).toBeGreaterThan(3.3e6);
+    },
+  );
+
+  test.for([300, 2_000, 10_000, 60_000])(
+    'once a line is back that was cut for %i ms, all that is wanted comes as if it had never been away',
+    (ms) => {
+      const [whole, one] = [new Rehearsal(), new Rehearsal()];
+      for (const each of [whole, one]) each.wanted = pages(0, 144);
+      const time = whole.untilHeld();
+      one.isCut = true;
+      one.goOn(ms);
+      one.isCut = false;
+      // The next try comes after a second at most.
+      expect(one.untilHeld()).toBeLessThan(time + 1_100);
+    },
+  );
+
+  test('a view that goes elsewhere is reason enough to try a dead line at once', () => {
+    const one = new Rehearsal();
+    one.wanted = pages(0, 100);
+    one.isCut = true;
+    one.goOn(20_000);
+    one.isCut = false;
+    one.jumpTo(pages(200, 20));
+    expect(one.untilHeld()).toBeLessThan(600);
+  });
+
+  test('while the line is dead, what the fetchers have kept comes at once, whatever else is missing', () => {
+    const one = new Rehearsal([30, 60], 144);
+    const [seen, elsewhere] = [pages(0, 72), pages(1_000, 144)];
+    for (const each of [seen, elsewhere]) {
+      one.jumpTo(each);
+      one.untilHeld();
+    }
+    one.isCut = true;
+    // Every other page of this view was never here.
+    const never = pages(2_000, 72);
+    one.jumpTo(seen.flatMap((page, at) => [never[at] as Wanted, page]));
+    one.goOn(500);
+    expect(seen.filter((wanted) => one.held.has(keyOf(wanted)))).toHaveLength(72);
+    const from = one.now;
+    one.goOn(5_000);
+    expect(one.sentIn(from, one.now)).toBeLessThanOrEqual(6);
+  });
+
+  test('a chip that is lost while the line is cut gets back all that it held', () => {
+    const one = new Rehearsal();
+    one.wanted = pages(0, 144);
+    one.untilHeld();
+    one.isCut = true;
+    one.held.clear();
+    one.jumpTo(one.wanted);
+    // Four MiB go to the chip for each picture, so 36 MiB take nine pictures at least.
+    expect(one.untilHeld()).toBeLessThan(500);
+  });
+
+  test('where nothing lies at an address, the room is told once, and it is not asked for again', () => {
+    const one = new Rehearsal();
+    one.wanted = [directory(0), ...pages(0, 10)];
+    one.fateOf = (key) => (key.startsWith('page') ? 'sound' : 'not there');
+    one.goOn(5_000);
+    expect(one.nothing).toEqual([keyOf(directory(0))]);
+    expect(one.held.size).toBe(10);
+    expect(one.sent).toHaveLength(11);
+  });
+
+  test('a dead line, a broken answer and a late one are never taken for an address with nothing at it', () => {
+    const one = new Rehearsal();
+    one.wanted = [directory(0)];
+    one.isCut = true;
+    one.goOn(5_000);
+    one.isCut = false;
+    one.fateOf = () => 'wrong';
+    one.goOn(5_000);
+    one.line.become(0, 60);
+    one.goOn(30_000);
+    expect(one.nothing).toEqual([]);
+    one.fateOf = () => 'sound';
+    one.line.become(30, 60);
+    expect(one.untilHeld()).toBeLessThan(31_000);
+  });
+
+  test('it says in plain words why a page does not come, and no longer than that is so', () => {
+    const one = new Rehearsal();
+    one.wanted = pages(0, 30);
+    const [third, last] = [one.wanted[3] as Wanted, one.wanted[29] as Wanted];
+    one.fateOf = (key) => (key === 'page 3' ? 'not there' : 'sound');
+    one.goOn(100);
+    expect([third, last].map((page) => one.loader.whyNot(page))).toEqual([undefined, undefined]);
+    one.goOn(3_000);
+    expect([third, last].map((page) => one.loader.whyNot(page))).toEqual(['It is not there.', undefined]);
+    one.isCut = true;
+    one.jumpTo(pages(100, 30));
+    one.goOn(1_000);
+    expect(one.wanted.map((page) => one.loader.whyNot(page))).toEqual(Array(30).fill('The line is cut.'));
+    one.isCut = false;
+    one.untilHeld();
+    expect(one.wanted.map((page) => one.loader.whyNot(page))).toEqual(Array(30).fill(undefined));
+  });
+
+  test('what never comes is given up, called back and asked for again. If it comes after all, nobody looks at it', () => {
+    const one = new Rehearsal();
+    one.wanted = pages(0, 5);
+    one.line.become(0, 60);
+    one.goOn(9_900);
+    expect(one.calledBack.size).toBe(0);
+    one.goOn(200);
+    expect([...one.calledBack]).toEqual([1, 2, 3, 4, 5]);
+    one.line.become(30, 60);
+    expect(one.untilHeld()).toBeLessThan(5_000);
+    expect(one.held.size).toBe(5);
+  });
+});
+
+test('whatever goes wrong, all that is wanted is here soon after it is over, and nothing is asked for twice at once', () => {
+  const whole = randomWholes(69n);
+  for (let go = 0; go < 30; go += 1) {
+    const one = new Rehearsal([whole(5, 300), whole(10, 200)], 300);
+    const fates = ['sound', 'sound', 'sound', 'wrong', 'not there'] as const;
+    for (let event = 0; event < 12; event += 1) {
+      const what = whole(0, 5);
+      if (what === 0) one.isCut = !one.isCut;
+      if (what === 1) one.jumpTo(pages(whole(0, 2_000), whole(0, 250)));
+      if (what === 2) one.isMoving = !one.isMoving;
+      if (what === 3) one.line.become(whole(5, 300), whole(10, 200));
+      if (what === 4) one.fateOf = () => fates[whole(0, fates.length)] ?? 'sound';
+      if (what === 5) one.fateOf = () => 'sound';
+      one.goOn(whole(1, 3_000));
+      expect(one.held.size).toBeLessThanOrEqual(300);
+    }
+    one.isCut = false;
+    one.isMoving = false;
+    one.fateOf = () => 'sound';
+    // The longest wait before a page is asked for again is half a minute.
+    expect(one.untilHeld(), `the ${go}th go`).toBeLessThan(35_000);
+  }
+});

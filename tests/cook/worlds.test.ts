@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { directionOf } from '../../contract/directions.ts';
-import type { NameEntry, Piece, TimeEntry } from '../../contract/directory.ts';
+import type { NameEntry, Piece, TileEntry, TimeEntry } from '../../contract/directory.ts';
 import { acrossGrid, distanceOf, LOOK_PIXELS } from '../../contract/grids.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Outside } from '../../contract/outside.ts';
@@ -65,6 +65,30 @@ describe.each(WORLDS)('world %s', (name) => {
         shown,
         read,
       });
+    }
+  });
+
+  test('at each level in time one thing serves a tile on every date, and in the end one key does', async () => {
+    const random = randomWholes(41n);
+    for (let round = 0; round < 200; round += 1) {
+      const sheet = sheets[random(0, sheets.length)] as Sheet;
+      const { map, layer, plate, lasts } = sheet;
+      const tile = randomTile(random, sheet, randomDate(random, sheet));
+      const key = { layer: layer.name, ...(plate !== undefined && { plate }), tile };
+      let cuts: TileEntry['cuts'] = [];
+      for (let halved = 0; halved === 0 || cuts.length > 1; halved += 1) {
+        const entry = await entryOf(whole.directory, map, { ...key, halved });
+        cuts = entry.cuts;
+        for (const cut of cuts) {
+          expect(['page', 'whole', 'nothing'].filter((answer) => answer in cut)).toHaveLength(1);
+        }
+        const dates = [...cuts.map(({ from }) => from), entry.end].map(inOne);
+        expect(dates.slice(1).every((date, at) => date > (dates[at] as bigint))).toBe(true);
+        expect(dates[0]).toBeLessThanOrEqual(inOne(lasts.from));
+        expect(dates.at(-1)).toBeGreaterThanOrEqual(inOne(lasts.to));
+        // Of 136 keys, the most that any layer has here, eight halvings leave one.
+        expect(halved).toBeLessThanOrEqual(8);
+      }
     }
   });
 

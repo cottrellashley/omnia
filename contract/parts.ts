@@ -22,6 +22,7 @@ import {
 } from './reading.ts';
 import type { Terms } from './release.ts';
 import { type Outline, outline, row, wayRound } from './shapes.ts';
+import { NOTHING } from './things.ts';
 import { addSpan, compareDates, type Span } from './time/dates.ts';
 import type { DateWithDoubt } from './time/given.ts';
 import { date, duration, inOrder, type Life, life } from './time/life.ts';
@@ -215,7 +216,7 @@ function body(terms: Terms): Reader<Body> {
           takes: optional(duration(terms)),
           radius: metres,
           look: name,
-          material: name,
+          material: substance('Say what the ball is made of.'),
           light: optional(
             record<Light>({ watts: moreThanNothing('watts'), kelvin: moreThanNothing('kelvin') }),
           ),
@@ -224,6 +225,14 @@ function body(terms: Terms): Reader<Body> {
       ),
       oneAfterAnother,
     ),
+  });
+}
+
+/** What something that shows is made of. */
+function substance(advice: string): Reader<string> {
+  return andThen(name, (name, given) => {
+    if (name !== NOTHING) return name;
+    return refuse(given, `That word says that nothing is there. ${advice}`);
   });
 }
 
@@ -303,7 +312,7 @@ function layer(terms: Terms): Reader<MapLayer> {
     name,
     look: name,
     shown: optional(oneOf('always', 'when asked'), 'always'),
-    material: optional(name),
+    material: optional(substance('Where a layer is made of nothing, as a border is, leave "material" out.')),
     change: oneOf('moves', 'grows', 'jumps'),
     keys: inOrder(
       record<MapKey>({

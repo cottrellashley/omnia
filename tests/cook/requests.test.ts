@@ -6,6 +6,7 @@ import type { Outside } from '../../contract/outside.ts';
 import { unpacked } from '../../contract/page-file.ts';
 import { nameAt, type PageName, tileOver } from '../../contract/pages.ts';
 import { FACES, type Tile } from '../../contract/tiles.ts';
+import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import { requestsTo } from '../../cook/directory/reach.ts';
 import type { InRelease } from '../../cook/directory/reader.ts';
@@ -39,6 +40,7 @@ async function turnsTo({ directory, shelf }: Cooked, chosen: Id): Promise<Map<Pa
   }
   for (const outside of [...(entry?.way ?? []), ...(entry?.standIns ?? [])]) {
     if (outside.inside !== undefined) turns.set(outside.inside, 1);
+    for (const { outlines } of outside.maps) if (outlines !== undefined) turns.set(outlines, 1);
     for (const { part, tile } of pagesOfTiles(outside)) {
       for (const { cuts } of await ask<'tiles'>({ holds: 'tiles', of: outside.id, part, tile }, 1)) {
         heardOf.push(...cuts.flatMap((cut) => ('page' in cut ? [cut.page] : [])));
@@ -104,6 +106,23 @@ describe.each(CASES)('in %s', (_, worldOf) => {
         [],
       );
     }
+  });
+
+  test('the root of the release alone tells whether a link to the root of the tree fits', async () => {
+    const [root] = await entriesAt(world.directory, { holds: 'root' });
+    if (!root) throw new Error('A release has a root.');
+    const { release, first } = root;
+    // Every way begins at the root of the tree, and that to the thing of the first view does as well.
+    const [top] = first.way;
+    const view: View = { ...release.firstView, chosen: world.block.root, pin: { follows: 'body' } };
+    expect(openedIn(view, release)).toEqual({ value: view });
+    expect(faultsOnWay(view, top ? [top] : [])).toEqual([]);
+    for (const layer of release.layers) {
+      expect(openedIn({ ...view, layers: [layer] }, release).faults).toBeUndefined();
+    }
+    expect(openedIn({ ...view, layers: ['votes'] }, release).faults?.map(({ path }) => path)).toEqual([
+      ['layers', 'votes'],
+    ]);
   });
 
   test('the first page of what lies in a thing takes one request from the page of that thing', async () => {

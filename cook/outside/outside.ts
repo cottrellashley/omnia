@@ -1,13 +1,16 @@
 import type { Id } from '../../contract/names.ts';
-import type { LayerOutside, MapOutside, Outside } from '../../contract/outside.ts';
+import type { CarrierOutside, LayerOutside, MapOutside, Outside } from '../../contract/outside.ts';
 import type { PageName } from '../../contract/pages.ts';
-import type { MapOnGlobe } from '../../contract/parts.ts';
+import type { MapLayer, MapOnGlobe } from '../../contract/parts.ts';
+import type { Carrier } from '../../contract/places.ts';
 import type { Block, MapInBlock } from '../block.ts';
+import { circleRound } from '../globe/circle.ts';
+import { carriedBy } from '../map/keys.ts';
 import { finestLevel } from '../map/sheets.ts';
 import { reachOf } from './sizes.ts';
 
-/** What a parent holds of a thing, made out of the recipes of that thing. `inside` is the page with all that lies in it. */
-export function outsideOf(block: Block, id: Id, inside: PageName | undefined): Outside {
+/** What a parent holds of a thing, made out of the recipes of that thing. The pages that it is to name come after. */
+export function outsideOf(block: Block, id: Id): Outside {
   const { names, life, parent, place, frame, material, becomes, rank } = block.thing(id);
   const [ball, orbit, cameFrom] = [block.ball(id), block.orbit(id), block.origins(id)];
   const reach = ball ? 0 : reachOf(block, id);
@@ -26,8 +29,24 @@ export function outsideOf(block: Block, id: Id, inside: PageName | undefined): O
     ...(reach > 0 && { reach }),
     ...(orbit && { track: orbit }),
     maps: block.maps(id).map((map) => mapOutside(block, map)),
-    ...(inside !== undefined && { inside }),
   };
+}
+
+/** The pages that an outside names. They are made before it. */
+export interface PagesNamed {
+  /** The page with all that lies in the thing. */
+  readonly inside?: PageName | undefined;
+  /** The pages with the outlines of its maps, whole, by the names of the maps. */
+  readonly outlines: ReadonlyMap<string, PageName>;
+}
+
+/** An outside with the pages that it is to name. */
+export function naming(outside: Outside, { inside, outlines }: PagesNamed): Outside {
+  const maps = outside.maps.map((map): MapOutside => {
+    const page = outlines.get(map.name);
+    return { ...map, ...(page !== undefined && { outlines: page }) };
+  });
+  return { ...outside, maps, ...(inside !== undefined && { inside }) };
 }
 
 function mapOutside(block: Block, map: MapInBlock): MapOutside {
@@ -40,9 +59,21 @@ function mapOutside(block: Block, map: MapInBlock): MapOutside {
     finest: finestLevel(block, map),
     layers: layers.map((layer): LayerOutside => {
       const { name, look, shown, material, change, carriers } = layer;
-      return { name, look, shown, ...(material !== undefined && { material }), change, carriers };
+      return {
+        name,
+        look,
+        shown,
+        ...(material !== undefined && { material }),
+        change,
+        carriers: carriers.map((plate) => carrierOutside(layer, plate)),
+      };
     }),
   };
+}
+
+function carrierOutside({ keys }: MapLayer, plate: Carrier): CarrierOutside {
+  const circle = circleRound(keys.flatMap((key) => carriedBy(plate, key)));
+  return { plate, ...(circle && { circle }) };
 }
 
 /** Both are left out where the recipe leaves them out. */

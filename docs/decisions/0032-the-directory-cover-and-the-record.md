@@ -14,7 +14,7 @@
 | The root | What is true of the whole release, and what the page of the first view's thing says | A new name of a layer that is shown only when asked. Nothing else |
 | One thing | The outside of everything from the root of the tree down to it, and of all that can stand in for it | How deep it lies in the tree, and how much it came from |
 | Some tiles | For the 16 tiles two levels below its own ([D-0060](0060-small-pages-of-the-directory.md)): which page of each layer serves from when. The page of a face speaks of the face and of its quarters too | The dates at which they change |
-| What the zoom shows | For one thing: on which dates and at which widths there is a picture, a diagram, or a plain "nothing here" | The phases that the thing goes through |
+| What the zoom shows | For one thing: on which dates and at which widths there is a picture, a diagram, a plain "nothing here" or a plain "not made yet" | The phases that the thing goes through |
 | A piece of an index | 128 happenings by their dates, or 128 names by their letters | Nothing. A longer index has more pieces |
 
 **How requests are counted.** A link names the release and the chosen thing, so the root and the page of that thing are asked for together. From those two, every page is reached in two requests at most, one after another: a page of the directory, and then a page of content. Gate 23 now says so. The pages that may speak of one place, one for each level, are asked for together too, because their addresses follow from the place.
@@ -38,7 +38,9 @@
 - A child in the middle of a thing gives its own pictures. One that lies elsewhere gives its mark, from twice its distance up. What lies in a ball is hidden by it, and gives nothing.
 - What lies on the ground shows that ground.
 
-Then date and width are cut wherever anything starts or ends, and in every piece the promise is held against the directory. These are holes: a piece of which the directory says nothing, "nothing here" where a picture is promised, and "a picture" where nothing gives one. A tile without its page counts as the last of these, and so does a thing without its outside. So nobody passes the proof by writing "nothing here" into every gap. The message names the thing, the dates, the widths and what is missing.
+Then date and width are cut wherever anything starts or ends, and in every piece the promise is held against the directory. These are holes: a piece of which the directory says nothing, a plain answer where a picture is promised, "nothing here" where no recipe says that nothing is, and "a picture" where nothing gives one. A tile without its page counts as the last of these, and so does a thing without its outside. So nobody passes the proof by writing "nothing here" into every gap. The message names the thing, the dates, the widths and what is missing.
+
+**"Nothing here" is only for a place where a recipe says that nothing is** ([D-0052](0052-the-build-goes-on.md)). A recipe says so with the word `nothing` as the material of a thing. Nothing that shows can be made of that. Everywhere else, where no picture is promised, something is there and nobody has made its picture. Then the answer is "not made yet". Both commands count those places and list them.
 
 **An old page that goes on is a hole as well.** The directory does not say what a page shows. But no page is right both before and after an outline in it has moved by 2 pixels. So from then on the tile needs another page.
 
@@ -75,11 +77,11 @@ None of the following stops the tiny worlds. The first three need a change to th
 
 ## What it changes
 
-`contract/`: `directory.ts` is new, and holds the entries that stood in `pages.ts`. `release.ts`, `opened.ts` and `fit/` for the names of the layers. `cook/`: `directory`, `cover`, `work` and `command`. `.github/workflows/verify.yml`. `docs/design.md`: "The view", "The directory" and "What a release is". `docs/gates.md` and `docs/limits.md`: from where requests are counted. `docs/plan.md`: "Still to settle". The pages of changes 0008 and 0010. `docs/glossary.md`. `CONTRIBUTING.md`.
+`contract/`: `directory.ts` is new, and holds the entries that stood in `pages.ts`. `release.ts`, `opened.ts` and `fit/` for the names of the layers. `things.ts` and `parts.ts` for the word `nothing`. `cook/`: `directory`, `cover`, `work` and `command`. `.github/workflows/verify.yml`. `docs/design.md`: "The view", "The directory" and "What a release is". `docs/gates.md` and `docs/limits.md`: from where requests are counted. `docs/plan.md`: "Still to settle". The pages of changes 0008 and 0010. `docs/glossary.md`. `CONTRIBUTING.md`.
 
 ## How it is tested
 
-- **Gate 3, for cover.** A hole of one nanosecond and one step of zoom is planted for every thing of three worlds, and in single tiles. Each is found, with the right thing, dates and widths. A "nothing here" over a promised picture is found, and so is a lie that two pages of the directory agree on. A cook that forgot any one key of a layer is found too.
+- **Gate 3, for cover.** A hole of one nanosecond and one step of zoom is planted for every thing of three worlds, and in single tiles. Each is found, with the right thing, dates and widths. A "nothing here" over a promised picture is found, and so are one where something is, and a lie that two pages of the directory agree on. A cook that forgot any one key of a layer is found too.
 - **Gate 22.** 138 changes to world one and 111 to world two, spread over every field that their recipes have, are each cooked twice: once after the cook before, and once from nothing. So is each world without any one key of a layer. Twelve larger changes to a small world, such as a globe that loses its map, are cooked there and back. The pages and the record come out the same byte for byte, and every new page is one that the record names.
 - **Gate 23.** The requests are counted as a loader makes them. The root has the same size for a globe with four times as many tiles, and for a world with 1,000 more things and happenings.
 - The cut of dates and widths agrees with the oracle of cover, for random pieces.

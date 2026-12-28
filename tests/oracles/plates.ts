@@ -34,8 +34,7 @@ export function carried(
 
 /**
  * The plate that carries the ground at a place: that of the highest layer that moves, is always shown, and has an
- * outline there. Of two plates in one layer the one that it names first counts. Where there is none, nothing carries the
- * ground.
+ * outline there. Of two outlines in one layer the first counts. Where there is none, nothing carries the ground.
  */
 export function plateUnder(world: World, body: Id, place: Side, date: ExactDate): string | undefined {
   const layers = layersOver(world, body, place, date);

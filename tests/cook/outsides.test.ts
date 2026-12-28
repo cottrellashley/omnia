@@ -8,7 +8,7 @@ import type { World } from '../../contract/world.ts';
 import { blockOf } from '../../cook/block.ts';
 import { withKeys } from '../../cook/map/draw.ts';
 import { mapsToCut } from '../../cook/map/sheets.ts';
-import { outsideOf } from '../../cook/outside/outside.ts';
+import { naming, outsideOf } from '../../cook/outside/outside.ts';
 import { pageOfChildren, tooLarge } from '../../cook/outside/page.ts';
 import { reachOf } from '../../cook/outside/sizes.ts';
 import { shelfInMemory } from '../../cook/shelf.ts';
@@ -27,7 +27,7 @@ test('a thing without a ball reaches as far as the farthest that lies in it, wit
   expect(reachOf(one, 'block:one/system')).toBe(7.785e11 + 6.9911e7);
   expect(reachOf(one, 'block:one/galaxy')).toBe(2.5e20 + (7.785e11 + 6.9911e7));
   // Only what has no ball needs to say so.
-  const said = (id: Id) => outsideOf(one, id, undefined).reach;
+  const said = (id: Id) => outsideOf(one, id).reach;
   expect(said('block:one/home')).toBeUndefined();
   expect(said('block:one/system')).toBe(7.785e11 + 6.9911e7);
   // A town holds nothing, so there is nothing to say.
@@ -36,7 +36,8 @@ test('a thing without a ball reaches as far as the farthest that lies in it, wit
 
 test('an outside is all that its recipes say of how it looks from outside, and nothing of the evidence', () => {
   const world = tinyWorld('one');
-  const home = outsideOf(blockOf(world), 'block:one/home', 'the page of what lies in it');
+  const pages = { inside: 'the page of what lies in it', outlines: new Map([['map', 'its outlines']]) };
+  const home = naming(outsideOf(blockOf(world), 'block:one/home'), pages);
   const thing = world.things.find(({ id }) => id === 'block:one/home');
   expect(home).toMatchObject({ id: thing?.id, names: thing?.names, life: thing?.life, place: thing?.place });
   expect(home).not.toHaveProperty('evidence');
@@ -52,19 +53,21 @@ test('an outside is all that its recipes say of how it looks from outside, and n
   expect(home.track).toEqual({ look: 'orbit' });
   expect(home.inside).toBe('the page of what lies in it');
   const [map] = home.maps;
-  expect(map?.finest).toBe(3);
-  const carriersIn = (map?: MapOutside) => map?.layers.map(({ name, carriers }) => [name, ...carriers]);
+  expect(map).toMatchObject({ finest: 3, outlines: 'its outlines' });
+  const carriersIn = (map?: MapOutside) => {
+    return map?.layers.map(({ name, carriers }) => [name, ...carriers.map(({ plate }) => plate)]);
+  };
   expect(carriersIn(map)).toEqual([
     ['land', 'north', 'south'],
     ['ice', 'none'],
     ['borders', 'north'],
   ]);
-  const dry = outsideOf(blockOf(tinyWorld('two')), 'block:two/सूखा', undefined);
+  const dry = outsideOf(blockOf(tinyWorld('two')), 'block:two/सूखा');
   expect(carriersIn(dry.maps[0])).toEqual([
     ['heights', 'крыша'],
     ['dust', 'none', 'крыша'],
   ]);
-  const moon = outsideOf(blockOf(world), 'block:one/moon', undefined);
+  const moon = outsideOf(blockOf(world), 'block:one/moon');
   expect(moon.cameFrom?.map(({ thing }) => thing)).toEqual(['block:one/striker', 'block:one/home']);
   expect(moon).not.toHaveProperty('inside');
 });
@@ -83,7 +86,7 @@ test.each(['one', 'two'] as const)('the outsides of world %s say what its recipe
   const world = tinyWorld(name);
   const block = blockOf(world);
   for (const thing of world.things) {
-    const outside = outsideOf(block, thing.id, undefined);
+    const outside = outsideOf(block, thing.id);
     const { body, maps } = outside;
     const [ball, recipes] = [block.ball(thing.id), block.maps(thing.id)];
     expect(thingIn(outside)).toEqual(thingIn(thing));
@@ -128,7 +131,7 @@ async function pageIn(world: World) {
   const memory = rememberedBy(gatherCrew(1), shelfInMemory(), undefined);
   const maps = await Promise.all(mapsToCut(block).map((map) => withKeys(map, memory)));
   const children = block.children('block:small/space').map((id) => ({
-    outside: outsideOf(block, id, undefined),
+    outside: outsideOf(block, id),
     maps: maps.filter(({ map }) => map.of === id),
   }));
   return { children, page: await pageOfChildren('block:small/space', children) };

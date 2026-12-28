@@ -68,12 +68,13 @@ async function tooHeavy(block: Block, directory: Directory): Promise<string[]> {
     const pages = await tilePagesOf(directory, { of: map.of, name: map.name, finest });
     const heaviest = heaviestOf(pages.flatMap(({ entries = [] }) => entries));
     if (!heaviest || heaviest.bytes <= MOST_BYTES) continue;
-    const { bytes, date, tile } = heaviest;
+    const { bytes, date, tile, most } = heaviest;
     faults.push(
       [
         `A tile of the map "${map.name}" of "${map.of}" takes ${bytesInWords(bytes)} over the line, all its layers together.`,
         `  A steady zoom leaves room for about ${bytesInWords(MOST_BYTES)}. It is tile ${tile.x}, ${tile.y} of face ${tile.face}`,
-        `  at level ${tile.level}, on ${calendar?.inWords(date)}. Give the map fewer layers, or simpler outlines there.`,
+        `  at level ${tile.level}, on ${calendar?.inWords(date)}. Its heaviest layer is "${most.layer}", with ${bytesInWords(most.bytes)}.`,
+        '  Give the map fewer layers, or simpler outlines there.',
       ].join('\n'),
     );
   }

@@ -1,6 +1,7 @@
 import { type Checked, shown } from './checked.ts';
 import type { AddressOf, Entries } from './directory.ts';
 import { gridsIn, LOOK_PIXELS } from './grids.ts';
+import type { LayerOutlines } from './outlines.ts';
 import type { Child } from './outside.ts';
 import {
   type ContentHeader,
@@ -8,6 +9,7 @@ import {
   directoryHeader,
   hashOf,
   nameAt,
+  type OutlinesHeader,
   type OutsidesHeader,
   type PageName,
   type TileHeader,
@@ -24,7 +26,7 @@ import { TILE_PIXELS } from './tiles.ts';
  * | the head | What the page is, in JSON |
  * | 4 bytes | How many bytes the list takes |
  * | the list | The entries, as a list in JSON. A tile has none |
- * | the rest | The grids of distances, one after another. A page of the directory has none |
+ * | the rest | The grids of distances, one after another. Only tiles and outsides have any |
  *
  * The first two never change, in any version of the contract, because the head is where a page says which version it is.
  *
@@ -39,7 +41,8 @@ export type Content =
       readonly header: OutsidesHeader;
       readonly children: readonly Child[];
       readonly grids: readonly Uint8Array<ArrayBuffer>[];
-    };
+    }
+  | { readonly header: OutlinesHeader; readonly layers: readonly LayerOutlines[] };
 
 /** Lays out a page. The grids are written as `asDifferences` gives them. */
 export function layOut(
@@ -96,10 +99,11 @@ export async function contentIn(name: PageName, page: Uint8Array<ArrayBuffer>): 
     const { value: grids, fault } = gridsIn(rest, 1, TILE_PIXELS);
     return grids ? { value: { header, grid: grids[0] as Uint8Array<ArrayBuffer> } } : { fault };
   }
-  const { value: grids, fault: ofGrids } = gridsIn(rest, header.grids, LOOK_PIXELS);
-  if (!grids) return { fault: ofGrids };
   // The hash says that these are the bytes that the cook wrote, and the cook writes no other form in this version.
-  return { value: { header, children: JSON.parse(textOf(list)) as readonly Child[], grids } };
+  const entries: unknown = JSON.parse(textOf(list));
+  if (header.holds === 'outlines') return { value: { header, layers: entries as readonly LayerOutlines[] } };
+  const { value: grids, fault: ofGrids } = gridsIn(rest, header.grids, LOOK_PIXELS);
+  return grids ? { value: { header, children: entries as readonly Child[], grids } } : { fault: ofGrids };
 }
 
 /** Reads a page of the directory, once it has been unpacked, and proves that it lies at this address and is whole. */

@@ -32,44 +32,44 @@ const BY_HAND: Readonly<Record<TinyWorld, Readonly<Record<string, readonly strin
   one: {
     // Its one child lies 3.406e22 m from its middle, and nothing else is known to be in it.
     'block:one/all': [
-      'nothing from -13800000000-07-02 00:00:00 until -13150000000-07-02 00:00:00, where the view is 1.6e-35 m wide or more',
-      'nothing from -13150000000-07-02 00:00:00 until 2027-01-01 00:00:00.000000001, where the view is from 1.6e-35 m to 6.811e22 m wide',
+      'not made yet from -13800000000-07-02 00:00:00 until -13150000000-07-02 00:00:00, where the view is 1.6e-35 m wide or more',
+      'not made yet from -13150000000-07-02 00:00:00 until 2027-01-01 00:00:00.000000001, where the view is from 1.6e-35 m to 6.811e22 m wide',
       'picture from -13150000000-07-02 00:00:00 until 2027-01-01 00:00:00.000000001, where the view is 6.811e22 m wide or more',
     ],
     // The sun lies in its middle, so what the sun shows is in its picture too. The sun shrinks over 15 million years,
     // and the larger of its two sizes counts until that is done.
     'block:one/system': [
-      'nothing from -4568000000-07-02 00:00:00 until -4567000000-07-02 00:00:00, where the view is from 1.6e-35 m to 3.504e13 m wide',
-      'nothing from -4567000000-07-02 00:00:00 until -4515000000-07-02 00:00:00, where the view is from 1.6e-35 m to 1,100,000 km wide',
+      'not made yet from -4568000000-07-02 00:00:00 until -4567000000-07-02 00:00:00, where the view is from 1.6e-35 m to 3.504e13 m wide',
+      'not made yet from -4567000000-07-02 00:00:00 until -4515000000-07-02 00:00:00, where the view is from 1.6e-35 m to 1,100,000 km wide',
       'picture from -4567000000-07-02 00:00:00 until -4515000000-07-02 00:00:00, where the view is from 1,100,000 km to 3.504e13 m wide',
-      'nothing from -4515000000-07-02 00:00:00 until 2027-01-01 00:00:00.000000001, where the view is from 1.6e-35 m to 695,700 km wide',
+      'not made yet from -4515000000-07-02 00:00:00 until 2027-01-01 00:00:00.000000001, where the view is from 1.6e-35 m to 695,700 km wide',
       'picture from -4515000000-07-02 00:00:00 until 2027-01-01 00:00:00.000000001, where the view is from 695,700 km to 3.504e13 m wide',
     ],
     // It grows with the fall of the striker, and has a map from 400 million years ago on.
     'block:one/home': [
-      'nothing from -4540000000-07-02 00:00:00 until -4510000000-03-09 06:00:00, where the view is from 1.6e-35 m to 6,100 km wide',
+      'not made yet from -4540000000-07-02 00:00:00 until -4510000000-03-09 06:00:00, where the view is from 1.6e-35 m to 6,100 km wide',
       'picture from -4540000000-07-02 00:00:00 until -4510000000-03-09 06:00:00, where the view is from 6,100 km to 286,700 km wide',
-      'nothing from -4510000000-03-09 06:00:00 until -400000000-07-02 00:00:00, where the view is from 1.6e-35 m to 6,371 km wide',
+      'not made yet from -4510000000-03-09 06:00:00 until -400000000-07-02 00:00:00, where the view is from 1.6e-35 m to 6,371 km wide',
       'picture from -4510000000-03-09 06:00:00 until -400000000-07-02 00:00:00, where the view is from 6,371 km to 286,700 km wide',
-      'nothing from -400000000-07-02 00:00:00 until 2027-01-01 00:00:00.000000001, where the view is from 1.6e-35 m to 879.6 km wide',
+      'not made yet from -400000000-07-02 00:00:00 until 2027-01-01 00:00:00.000000001, where the view is from 1.6e-35 m to 879.6 km wide',
       'picture from -400000000-07-02 00:00:00 until 2027-01-01 00:00:00.000000001, where the view is from 879.6 km to 286,700 km wide',
     ],
     // It lies on the ground of `home`, and its picture is of that ground for as long as it is there.
     'block:one/town': [
-      'nothing from -0752-07-02 00:00:00 until 2027-01-01 00:00:00.000000001, where the view is from 1.6e-35 m to 879.6 km wide',
+      'not made yet from -0752-07-02 00:00:00 until 2027-01-01 00:00:00.000000001, where the view is from 1.6e-35 m to 879.6 km wide',
       'picture from -0752-07-02 00:00:00 until 2027-01-01 00:00:00.000000001, where the view is from 879.6 km to 286,700 km wide',
     ],
   },
   two: {
     // One galaxy lies in its middle, and is a mark from 45 times its reach up. A system lies 4.4e19 m from there.
     'block:two/παν': [
-      'nothing from -9000000000-07-02 00:00:00 until -8200000000-07-02 00:00:00, where the view is 1e-21 m wide or more',
-      'nothing from -8200000000-07-02 00:00:00 until -3100000000-07-02 00:00:00, where the view is from 1e-21 m to 1.98e21 m wide',
+      'not made yet from -9000000000-07-02 00:00:00 until -8200000000-07-02 00:00:00, where the view is 1e-21 m wide or more',
+      'not made yet from -8200000000-07-02 00:00:00 until -3100000000-07-02 00:00:00, where the view is from 1e-21 m to 1.98e21 m wide',
       'picture from -8200000000-07-02 00:00:00 until -3100000000-07-02 00:00:00, where the view is 1.98e21 m wide or more',
-      'nothing from -3100000000-07-02 00:00:00 until 1066-10-14 09:00:00.000000001, where the view is from 1e-21 m to 8.8e19 m wide',
+      'not made yet from -3100000000-07-02 00:00:00 until 1066-10-14 09:00:00.000000001, where the view is from 1e-21 m to 8.8e19 m wide',
       'picture from -3100000000-07-02 00:00:00 until 1066-10-14 09:00:00.000000001, where the view is 8.8e19 m wide or more',
     ],
-    // Nothing lies in its middle. The nearer of its two suns is 6.1e9 m away.
+    // Its recipe says that nothing is between its two suns. The nearer of them is 6.1e9 m away.
     'block:two/δίδυμοι': [
       'nothing from -3100000000-07-02 00:00:00 until -3099000000-07-02 00:00:00, where the view is from 1e-21 m to 2.88e13 m wide',
       'nothing from -3099000000-07-02 00:00:00 until 1066-10-14 09:00:00.000000001, where the view is from 1e-21 m to 1.22e10 m wide',
@@ -77,20 +77,20 @@ const BY_HAND: Readonly<Record<TinyWorld, Readonly<Record<string, readonly strin
     ],
     // It shrinks from the middle of 1050 on, for three years and a half.
     'block:two/하나': [
-      'nothing from 0988-08-01 12:00:00 until 1053-12-31 20:22:12, where the view is from 1e-21 m to 1,400 km wide',
+      'not made yet from 0988-08-01 12:00:00 until 1053-12-31 20:22:12, where the view is from 1e-21 m to 1,400 km wide',
       'picture from 0988-08-01 12:00:00 until 1053-12-31 20:22:12, where the view is from 1,400 km to 63,000 km wide',
-      'nothing from 1053-12-31 20:22:12 until 1066-10-14 09:00:00.000000001, where the view is from 1e-21 m to 1,350 km wide',
+      'not made yet from 1053-12-31 20:22:12 until 1066-10-14 09:00:00.000000001, where the view is from 1e-21 m to 1,350 km wide',
       'picture from 1053-12-31 20:22:12 until 1066-10-14 09:00:00.000000001, where the view is from 1,350 km to 63,000 km wide',
     ],
     // Its ball goes a year before the thing itself does, and nothing else is known to be in it.
     'block:two/месяц': [
-      'nothing from -2400000000-07-02 00:00:00 until -61000001-07-02 12:00:00, where the view is from 1e-21 m to 840 km wide',
+      'not made yet from -2400000000-07-02 00:00:00 until -61000001-07-02 12:00:00, where the view is from 1e-21 m to 840 km wide',
       'picture from -2400000000-07-02 00:00:00 until -61000001-07-02 12:00:00, where the view is from 840 km to 37,800 km wide',
-      'nothing from -61000001-07-02 12:00:00 until -61000000-07-02 00:00:00, where the view is from 1e-21 m to 37,800 km wide',
+      'not made yet from -61000001-07-02 12:00:00 until -61000000-07-02 00:00:00, where the view is from 1e-21 m to 37,800 km wide',
     ],
     // It is gone before the present, and says nothing of the dates after its end.
     'block:two/เมือง': [
-      'nothing from 0650-07-02 12:00:00 until 1021-02-13 12:00:00, where the view is from 1e-21 m to 1,278 km wide',
+      'not made yet from 0650-07-02 12:00:00 until 1021-02-13 12:00:00, where the view is from 1e-21 m to 1,278 km wide',
       'picture from 0650-07-02 12:00:00 until 1021-02-13 12:00:00, where the view is from 1,278 km to 416,700 km wide',
     ],
   },
@@ -151,13 +151,74 @@ describe('what lies in the middle of a ball', () => {
       { ...ball, of: core.id, phases: [{ ...phase, radius: 1e5 }] },
     ] as World['parts'];
     expect(saidOf({ ...world, things: [...world.things, core], parts }, globe.id)).toEqual([
-      'nothing from 1100-07-02 12:00:00 until 1500-07-02 12:00:00, where the view is from 1e-10 m to 100 km wide',
+      'not made yet from 1100-07-02 12:00:00 until 1500-07-02 12:00:00, where the view is from 1e-10 m to 100 km wide',
       'picture from 1100-07-02 12:00:00 until 1500-07-02 12:00:00, where the view is from 100 km to 45,000 km wide',
-      'nothing from 1500-07-02 12:00:00 until 1900-07-02 12:00:00, where the view is from 1e-10 m to 1,000 km wide',
+      'not made yet from 1500-07-02 12:00:00 until 1900-07-02 12:00:00, where the view is from 1e-10 m to 1,000 km wide',
       'picture from 1500-07-02 12:00:00 until 1900-07-02 12:00:00, where the view is from 1,000 km to 45,000 km wide',
-      'nothing from 1900-07-02 12:00:00 until 2000-12-31 12:00:00.000000001, where the view is from 1e-10 m to 100 km wide',
+      'not made yet from 1900-07-02 12:00:00 until 2000-12-31 12:00:00.000000001, where the view is from 1e-10 m to 100 km wide',
       'picture from 1900-07-02 12:00:00 until 2000-12-31 12:00:00.000000001, where the view is from 100 km to 45,000 km wide',
     ]);
+  });
+});
+
+describe('where nobody has made a picture', () => {
+  const EMPTY = { 'life: { start: 1000 }': 'life: { start: 1000 }\nmaterial: nothing' };
+  const [space, globe] = smallWorld().things;
+  const [ball, map] = smallWorld().parts;
+  if (!space || !globe || ball?.kind !== 'body' || map?.kind !== 'map on a globe')
+    throw new Error('The small world has all of these.');
+  const day = (day: number, nanoseconds = 0) => {
+    return { date: { day, nanoseconds }, doubt: { days: 0, nanoseconds: 0 } };
+  };
+
+  test('only a recipe can say that nothing is there', () => {
+    const words = (plain: string) => [
+      `${plain} from 1000-07-02 12:00:00 until 1100-07-02 12:00:00, where the view is 1e-10 m wide or more`,
+      `${plain} from 1100-07-02 12:00:00 until 2000-12-31 12:00:00.000000001, where the view is from 1e-10 m to 6,000,000 km wide`,
+      'picture from 1100-07-02 12:00:00 until 2000-12-31 12:00:00.000000001, where the view is 6,000,000 km wide or more',
+    ];
+    expect(saidOf(smallWorld(), space.id)).toEqual(words('not made yet'));
+    expect(saidOf(smallWorld(EMPTY), space.id)).toEqual(words('nothing'));
+    // It says so of itself alone, and not of what lies in it.
+    expect(saidOf(smallWorld(EMPTY), globe.id)).toEqual(saidOf(smallWorld(), globe.id));
+  });
+
+  test('something is there for as long as anything lies in the middle', () => {
+    const world = smallWorld(EMPTY);
+    const { place: _, ...unplaced } = globe;
+    const life = { start: day(-200_000), end: day(-100_000) };
+    const heart = { ...unplaced, id: 'block:small/heart', life };
+    const rest = 'where the view is from 1e-10 m to 6,000,000 km wide';
+    expect(saidOf({ ...world, things: [...world.things, heart] }, space.id).slice(1, -1)).toEqual([
+      `nothing from 1100-07-02 12:00:00 until 1452-06-02 00:00:00, ${rest}`,
+      `not made yet from 1452-06-02 00:00:00 until 1726-03-18 00:00:00, ${rest}`,
+      `nothing from 1726-03-18 00:00:00 until 2000-12-31 12:00:00.000000001, ${rest}`,
+    ]);
+    const hollow = { ...heart, material: 'nothing' };
+    expect(saidOf({ ...world, things: [...world.things, hollow] }, space.id)).toEqual(
+      saidOf(world, space.id),
+    );
+  });
+
+  test('a ball is never empty, whatever its thing is said to be made of', () => {
+    const world = smallWorld({ 'life: { start: 1100 }': 'life: { start: 1100 }\nmaterial: nothing' });
+    const short = { ...ball, life: { start: globe.life.start, end: day(-100_000) } };
+    expect(saidOf({ ...world, parts: [short] }, globe.id)).toEqual([
+      'not made yet from 1100-07-02 12:00:00 until 1726-03-18 00:00:00, where the view is from 1e-10 m to 1,000 km wide',
+      'picture from 1100-07-02 12:00:00 until 1726-03-18 00:00:00, where the view is from 1,000 km to 45,000 km wide',
+      'nothing from 1726-03-18 00:00:00 until 2000-12-31 12:00:00.000000001, where the view is from 1e-10 m to 45,000 km wide',
+    ]);
+  });
+
+  test('a gap of one nanosecond between two maps of one ground is told as "not made yet"', () => {
+    const before = { ...map, name: 'before', life: { start: globe.life.start, end: day(-100_000) } };
+    const after = { ...map, name: 'after', life: { start: day(-100_000, 1) } };
+    const said = saidOf({ ...smallWorld(), parts: [ball, before, after] }, globe.id);
+    expect(said.filter((words) => words.includes('one nanosecond'))).toEqual([
+      'not made yet for the one nanosecond that begins on 1726-03-18 00:00:00, where the view is from 1e-10 m to 1,000 km wide',
+      'picture for the one nanosecond that begins on 1726-03-18 00:00:00, where the view is from 1,000 km to 45,000 km wide',
+    ]);
+    expect(said.filter((words) => words.startsWith('nothing'))).toEqual([]);
   });
 });
 
@@ -172,11 +233,11 @@ test('a cloud counts for the widths at which a thing is shown, and not for how f
   expect(map?.finest).toBe(5);
   // The widths of the map are those of level 5 with 191.7 m a pixel, times 720, by 4. In the cloud a pixel is 1,000 times as large.
   expect(saidOf(world, 'block:small/globe')).toEqual([
-    'nothing from 1100-07-02 12:00:00 until 1300-07-02 12:00:00, where the view is from 1e-10 m to 1,000,000 km wide',
+    'not made yet from 1100-07-02 12:00:00 until 1300-07-02 12:00:00, where the view is from 1e-10 m to 1,000,000 km wide',
     'picture from 1100-07-02 12:00:00 until 1300-07-02 12:00:00, where the view is from 1,000,000 km to 4.5e10 m wide',
-    'nothing from 1300-07-02 12:00:00 until 1400-07-02 18:00:00, where the view is from 1e-10 m to 34,510 km wide',
+    'not made yet from 1300-07-02 12:00:00 until 1400-07-02 18:00:00, where the view is from 1e-10 m to 34,510 km wide',
     'picture from 1300-07-02 12:00:00 until 1400-07-02 18:00:00, where the view is from 34,510 km to 4.5e10 m wide',
-    'nothing from 1400-07-02 18:00:00 until 2000-12-31 12:00:00.000000001, where the view is from 1e-10 m to 34.51 km wide',
+    'not made yet from 1400-07-02 18:00:00 until 2000-12-31 12:00:00.000000001, where the view is from 1e-10 m to 34.51 km wide',
     'picture from 1400-07-02 18:00:00 until 2000-12-31 12:00:00.000000001, where the view is from 34.51 km to 4.5e10 m wide',
   ]);
 });
@@ -192,7 +253,7 @@ test('what has no size is a mark in the picture of what it lies in, once all of 
   // The globe reaches farthest: it lies 3,000,000 km from the middle, and is 1,000 km more to its far side.
   for (const { id } of [probe, crumb]) {
     expect(saidOf(other, id)).toEqual([
-      'nothing from 1100-07-02 12:00:00 until 2000-12-31 12:00:00.000000001, where the view is from 1e-10 m to 6,002,000 km wide',
+      'not made yet from 1100-07-02 12:00:00 until 2000-12-31 12:00:00.000000001, where the view is from 1e-10 m to 6,002,000 km wide',
     ]);
   }
 });

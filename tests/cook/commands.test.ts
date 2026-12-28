@@ -3,9 +3,12 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
+import { NOTHING } from '../../contract/things.ts';
 import { check } from '../../cook/command/check.ts';
 import { cook } from '../../cook/command/cook.ts';
+import { notMadeYet } from '../../cook/command/summary.ts';
 import { randomWholes } from '../random.ts';
+import { tinyWorld } from '../worlds/worlds.ts';
 
 /* The two commands, as somebody meets them who has never seen the engine. */
 
@@ -42,10 +45,31 @@ test('check says what sound recipes describe, and what cannot be shown yet', asy
   expect(text).toContain(
     'They describe release "small": 3 things, 1 happening, 2 parts, 0 descents, 0 journeys and 1 source.',
   );
-  // Space is there for a hundred years before the globe is.
-  expect(text).toContain('The zoom has nothing to show of these, at any width, until recipes say more:');
-  expect(text).toContain('"block:small/space" from 1000-07-02 12:00:00 until 1100-07-02 12:00:00');
+  expect(text).toContain(
+    '4 stretches of dates and widths are "not made yet". Something is there, and no recipe gives a picture of it:',
+  );
+  // Space is there for a hundred years before the globe is, and no recipe says what is in it.
+  expect(text).toContain(
+    '  "block:small/space" from 1000-07-02 12:00:00 until 1100-07-02 12:00:00, where the view is 1e-10 m wide or more',
+  );
   expect(text).toContain('No page can hold these yet: the sources, and how sure each fact is.');
+});
+
+test('cook names the first of what is not made yet, and check names all of it', () => {
+  const world = tinyWorld('one');
+  const [first, ...all] = notMadeYet(world);
+  expect(first).toMatch(/^17 stretches of dates and widths are "not made yet"\./);
+  expect(all).toHaveLength(17);
+  expect(notMadeYet(world, 12)).toEqual([
+    first,
+    ...all.slice(0, 12),
+    '  and 5 more, which the command "check" lists',
+  ]);
+  expect(notMadeYet(world, 17)).toEqual([first, ...all]);
+  // An empty space owes nothing.
+  const [root] = world.things.filter(({ parent }) => parent === undefined);
+  const things = root ? [{ ...root, material: NOTHING }] : [];
+  expect(notMadeYet({ ...world, things, parts: [] })).toEqual(['Nothing in it is "not made yet".']);
 });
 
 test.each([
@@ -93,7 +117,7 @@ test('cook leaves the pages of a release, and the next one says what a change ha
   const first = await said((say) => cook([recipes('world', (text) => text)], cooked, say));
   expect(first.isFine).toBe(true);
   expect(first.text).toContain(
-    'On every date and at every width there is a true picture, or a plain "nothing here".',
+    'On every date and at every width there is a true picture, a plain "nothing here", or a plain "not made yet".',
   );
   const shelf = join(cooked, 'small', 'pages');
   const pages = readdirSync(shelf).sort();
@@ -138,6 +162,9 @@ test('cook does not pass pages that are too heavy for the line, and says what to
   );
   expect(text).toMatch(
     /A tile of the map "ground" of "block:small\/globe" takes [34]\d\.\d KB over the line/,
+  );
+  expect(text).toMatch(
+    /It is tile \d+, \d+ of face \d\n {2}at level \d, on .+\. Its heaviest layer is "(land|snow)", with [12]\d\.\d KB\./,
   );
   expect(text).toContain('Give the map fewer layers, or simpler outlines there.');
 });

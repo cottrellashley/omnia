@@ -155,5 +155,5 @@ evidence: [{ source: block:two/made-up, sure: made up }]
 function wayTo(world: World, id: Id): readonly Outside[] {
   const block = blockOf(world);
   if (!block.things.includes(id)) return [];
-  return thingEntry(block, id, (id) => outsideOf(block, id, undefined)).way;
+  return thingEntry(block, id, (id) => outsideOf(block, id)).way;
 }

@@ -23,7 +23,7 @@
 
 **A tile needs no page where a layer covers all of it, or where nothing of the layer is near.** The directory says which of the two it is. All the tiles under such a one look the same.
 
-**In every layer, each plate that carries something has tiles of its own, and so has all that no plate carries** ([D-0049](0049-what-lies-on-a-plate-goes-with-it.md)). They are cut as the globe lies when that plate has turned by 0. So no tile changes because a plate turns, and the engine works out the turn. The outside of a map names for each layer what has tiles in it.
+**In every layer, each plate that carries something has tiles of its own, and so has all that no plate carries** ([D-0049](0049-what-lies-on-a-plate-goes-with-it.md)). They are cut as the globe lies when that plate has turned by 0. So no tile changes because a plate turns, and the engine works out the turn. The outside of a map names for each layer what has tiles in it. For each of those it gives a circle that all its outlines keep within, on every date. So nobody asks for tiles of a plate that lies out of the picture.
 
 | The layer | Its tiles, from one of its dates to the next |
 |---|---|
@@ -32,7 +32,7 @@
 
 **There are levels in time as there are levels in space.** Each holds half of the keys of the one before it, rounded up. Those that lie closest together go first, because at a fast pace they are the ones that would rush past.
 
-**Which plate lies under a place is read from the finest level.** The pin asks for it as the date starts to move ([D-0047](0047-a-drag-and-the-place-under-the-eye.md)). No page holds the outlines themselves, because all the corners of a fine coast would be far too much for one answer. The finest level is the same whatever the width of the view, so the answer is the same too. It can differ from what the outline says only within a pixel of that level. The pages tell plates apart, and not outlines. So where two plates of one layer lie over each other, the one that the layer names first counts, and no longer the first outline.
+**Which plate lies under a place is read from the outlines themselves.** The pin asks for it as the date starts to move ([D-0047](0047-a-drag-and-the-place-under-the-eye.md)). No tile can say it, because a tile shows one plate, and only as finely as its level. So the outlines of a map lie whole in one page of their own, for its layers that move and are always shown, at every key. The outside of the map names that page. Where two outlines of a layer lie over each other, the first of them counts.
 
 **Everything that an outline goes round is inside it.** That settles an outline that crosses itself, which [D-0042](0042-what-counts-for-nothing-is-refused.md) left open. The check of recipes refuses three more slips: an outline that cuts the globe into two halves of one size, one that would turn inside out on its way to the next key, and a second line for one orbit.
 
@@ -77,9 +77,11 @@ A steady zoom from the root to the ground was added up for world one, in a pictu
 
 **128 KiB for all the children of a thing will not hold the Earth.** A coarse grid of a rough coast takes 2 to 2.4 KB. So there is room for about 55 of them, over all children, layers, faces and dates together. The plainest way out is to cut the page into stretches of dates. That changes the contract, so it has to be done before version 1 is frozen.
 
+**The outlines of a real map are too much for one page.** The page of outlines holds every corner at every key. In the tiny worlds that is 300 bytes. A fine coast has hundreds of thousands of corners. So for a real world the page has to be cut by dates, or hold coarser corners than the tiles do. That has to be settled before the first real coast is cooked, in milestone 2.
+
 ## What it changes
 
-`contract/`: `page-file.ts`, `grids.ts`, `angles.ts` and `directions.ts` are new. `pages.ts`, `outside.ts`, `tiles.ts`, `shapes.ts` and `parts.ts` change. `cook/`: `globe`, `map` and `outside`. `docs/design.md`: "One surface, from orbit to a street", "Crossings" and "The directory". `docs/changes/0010-the-loader.md` and `0012-surface-far.md`. `docs/glossary.md`. Of [D-0047](0047-a-drag-and-the-place-under-the-eye.md) one rule, and its oracle.
+`contract/`: `page-file.ts`, `grids.ts`, `outlines.ts`, `angles.ts` and `directions.ts` are new. `pages.ts`, `outside.ts`, `tiles.ts`, `shapes.ts` and `parts.ts` change. `cook/`: `globe`, `map` and `outside`. `docs/design.md`: "One surface, from orbit to a street", "Crossings" and "The directory". `docs/changes/0010-the-loader.md` and `0012-surface-far.md`. `docs/glossary.md`.
 
 ## How it is tested
 
@@ -87,5 +89,6 @@ A steady zoom from the root to the ground was added up for world one, in a pictu
 - Between two keys that the cook adds, the blend is held against the exact outline, in both worlds and for random ones.
 - 300 random tiles of each world, on random dates, are found through the directory as a loader finds them, and held against the recipes. So are 150 coarse looks.
 - At 1,000 random places and dates of each world, the pages show the layers that the oracle of layers names there. Close to half of the places lie within 16 pixels of an outline, and more than 100 of the dates between two keys of a layer that grows. The same is done where an island grows on a plate that turns by 70 degrees meanwhile, beside one that lies on no plate.
+- At 1,000 random places and dates of each world, the outlines in their own page give the plate that the oracle of plates names. No outline reaches out of its circle, at a key or between two.
 - A page with one bit changed, one cut short, one under another name and one of another version are each refused in plain words.
 - A scan of the code that the cook reaches finds any use of a sum that machines round in their own way.

@@ -1,22 +1,24 @@
-import type { ThingEntry } from '../../contract/directory.ts';
+import type { CoverEntry, ThingEntry } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
+import type { Outside } from '../../contract/outside.ts';
 import { NO_PLATE } from '../../contract/places.ts';
 import type { Block } from '../block.ts';
 import type { Directory } from '../directory/reader.ts';
 import { thingEntry } from '../directory/things.ts';
 import { type MapToCut, mapsToCut } from '../map/sheets.ts';
-import { outsideOf } from '../outside/outside.ts';
+import { outlinesIn } from '../outside/outlines.ts';
+import { naming, outsideOf, type PagesNamed } from '../outside/outside.ts';
 import { type Area, coverOf, holesIn, sharedBy } from './areas.ts';
-import { type Promised, promisedFor, wholeOf } from './promises.ts';
+import { filledFor, type Promised, promisedFor, wholeOf } from './promises.ts';
 import { faultsInTiles, type TileFault } from './tiles.ts';
 
 /*
  * The proof that there is always something true to show.
  *
  * For each thing, date and scale are cut wherever anything starts or ends. In every piece the directory has to name a
- * picture, a labelled diagram or a plain "nothing here". It may say "nothing here" only where the recipes promise no
- * picture, and it may say "a picture" only where it holds what gives one. The proof reads the directory, and opens no
- * other page.
+ * picture, a labelled diagram, a plain "nothing here" or a plain "not made yet". It may say "a picture" only where it
+ * holds what gives one, and one of the two plain answers only where the recipes promise no picture. "Nothing here" is
+ * only for a place where they say that nothing is. The proof reads the directory, and opens no other page.
  */
 
 /** A piece of date and scale in which the directory shows less than it should, or something that is not so. */
@@ -27,9 +29,10 @@ export interface Hole extends Area {
 
 export async function holesInCover(block: Block, directory: Directory): Promise<Hole[]> {
   const holes: Hole[] = [];
+  const outsides = new Map(block.things.map((id) => [id, outsideOf(block, id)]));
   for (const thing of block.things) {
     holes.push(
-      ...(await holesInWay(block, directory, thing)),
+      ...(await holesInWay(block, directory, thing, outsides)),
       ...(await holesInClaims(block, directory, thing)),
     );
   }
@@ -41,55 +44,89 @@ export async function holesInCover(block: Block, directory: Directory): Promise<
  * A ball and a mark are drawn from what the directory says of the things themselves. So the page of a thing has to hold
  * everything on the way to it, and all that can stand in for it, each just as its recipe has it.
  */
-async function holesInWay(block: Block, directory: Directory, thing: Id): Promise<Hole[]> {
+async function holesInWay(
+  block: Block,
+  directory: Directory,
+  thing: Id,
+  outsides: ReadonlyMap<Id, Outside>,
+): Promise<Hole[]> {
   const hole = (said: string): Hole => ({ thing, ...wholeOf(block, thing), said });
   const { value, fault } = await directory.read({ holds: 'thing', of: thing });
   if (fault !== undefined) return [hole(fault)];
   const { way = [], standIns = [] }: Partial<ThingEntry> = value[0] ?? {};
-  const pages = new Map([...way, ...standIns].map(({ id, inside }) => [id, inside]));
-  const truth = thingEntry(block, thing, (id) => outsideOf(block, id, pages.get(id)));
-  return (['way', 'standIns'] as const).flatMap((which) => {
-    const held = { way, standIns }[which];
+  const held = new Map([...way, ...standIns].map((outside) => [outside.id, outside]));
+  const truth = thingEntry(block, thing, (id) => {
+    return naming(outsides.get(id) as Outside, pagesNamedIn(held.get(id)));
+  });
+  const untrue = (['way', 'standIns'] as const).flatMap((which) => {
     return truth[which].flatMap((outside, at) => {
-      if (JSON.stringify(held[at]) === JSON.stringify(outside)) return [];
-      const said = `Its page does not hold "${outside.id}" as the recipe of that has it.`;
-      return [hole(said)];
+      if (JSON.stringify({ way, standIns }[which][at]) === JSON.stringify(outside)) return [];
+      return [`does not hold "${outside.id}" as the recipe of that has it`];
     });
+  });
+  const unnamed = [...held.values()].flatMap((outside) => notNamedIn(block, outside));
+  return [...untrue, ...unnamed.map((what) => `names no page with ${what}`)].map((lack) => {
+    return hole(`Its page ${lack}.`);
   });
 }
 
-/** What the index of cover says of a thing: all of it, once, and just as the recipes promise. */
+/** The pages that an outside in the directory names. Whether they are there is asked elsewhere. */
+function pagesNamedIn({ inside, maps }: Pick<Outside, 'inside' | 'maps'> = { maps: [] }): PagesNamed {
+  const outlines = maps.flatMap(({ name, outlines }) =>
+    outlines === undefined ? [] : [[name, outlines] as const],
+  );
+  return { inside, outlines: new Map(outlines) };
+}
+
+/** What a thing has, and what its outside names no page for. Nobody could ever ask for that. */
+function notNamedIn(block: Block, { id, inside, maps }: Outside): string[] {
+  const without = block.maps(id).filter((map) => {
+    const isNamed = maps.some(({ name, outlines }) => name === map.name && outlines !== undefined);
+    return !isNamed && outlinesIn(block, map).length > 0;
+  });
+  return [
+    ...(inside === undefined && block.children(id).length > 0 ? [`what lies in "${id}"`] : []),
+    ...without.map(({ name }) => `the outlines of the map "${name}" of "${id}"`),
+  ];
+}
+
+/** What the index of cover says of a thing: all of it, once, and just as the recipes have it. */
 async function holesInClaims(block: Block, directory: Directory, thing: Id): Promise<Hole[]> {
   const whole = wholeOf(block, thing);
   const { value: claims, fault } = await directory.read({ holds: 'cover', of: thing });
   if (fault !== undefined) return [{ thing, ...whole, said: fault }];
-  const promised = promisedFor(block, thing);
-  const [shown, empty] = [
-    claims.filter(({ shows }) => shows !== 'nothing'),
-    claims.filter(({ shows }) => shows === 'nothing'),
-  ];
-  const hole = (area: Area, said: string): Hole => ({
-    thing,
-    dates: area.dates,
-    widths: area.widths,
-    said,
+  const [promised, filled] = [promisedFor(block, thing), filledFor(block, thing)];
+  const unsaid = holesIn(whole, claims).map((area) => {
+    return { ...area, said: 'The index of cover says nothing of it at all.' };
   });
-  return [
-    ...holesIn(whole, claims).map((area) => hole(area, 'The index of cover says nothing of it at all.')),
-    ...empty.flatMap((claim) => {
-      return coverOf(claim, promised).flatMap(({ isCovered, ...area }) => {
-        const picture = isCovered && promised.find((picture) => sharedBy(area, picture));
-        return picture
-          ? [hole(area, `The index of cover says "nothing", and the recipes promise ${picture.by}.`)]
-          : [];
-      });
-    }),
-    ...shown.flatMap((claim) => {
-      return holesIn(claim, promised).map((area) => {
-        return hole(area, `The index of cover says "${claim.shows}", and no recipe gives one.`);
-      });
-    }),
-  ];
+  const untrue = claims.flatMap((claim) => untrueIn(claim, promised, filled));
+  return [...unsaid, ...untrue].map((hole) => ({ thing, ...hole }));
+}
+
+/** Where a claim is not so, and what is so there. */
+function untrueIn(
+  { shows, ...claimed }: CoverEntry,
+  promised: readonly Promised[],
+  filled: readonly Area[],
+): Omit<Hole, 'thing'>[] {
+  const isPlain = shows === 'nothing' || shows === 'not made yet';
+  const wrong = (area: Area, truth: string) => {
+    return { ...area, said: `The index of cover says "${shows}", and ${truth}.` };
+  };
+  return coverOf(claimed, promised).flatMap(({ isCovered, ...area }) => {
+    if (isCovered) {
+      const picture = promised.find((picture) => sharedBy(area, picture));
+      return shows === 'picture' ? [] : [wrong(area, `the recipes promise ${picture?.by}`)];
+    }
+    if (!isPlain) return [wrong(area, 'no recipe gives one')];
+    return coverOf(area, filled).flatMap(({ isCovered: isFilled, ...area }) => {
+      if (isFilled === (shows === 'not made yet')) return [];
+      const isDue = isFilled
+        ? 'something is there, so "not made yet" is due'
+        : 'a recipe says that nothing is there, so "nothing" is due';
+      return [wrong(area, isDue)];
+    });
+  });
 }
 
 /** The faults in the tiles of a map, as the dates and the widths at which somebody would see them. */

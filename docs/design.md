@@ -488,7 +488,7 @@ The engine has six parts, and the fixed view makes three of them far simpler tha
 | The cook | Turns records and parts into pages: tiles by level in space and in time, props for the fixed angle, prepared happenings, the tree, the directory and the indexes. Runs the checks that need no picture | It runs before anyone visits, at any cost |
 | The directory | Says where every page is. A small root for each release, always held, a page for each thing, and more pages under those | Once the root and the page of the chosen thing are there, any page is at most two requests away |
 | The brain | Turns a view into a plan: which nodes, which level, which tiles and keys, and how far a crossing has gone | The tile is found by arithmetic, and the date by a short search in a sorted list. Detail is not judged thing by thing |
-| The loader | Fetches pages by name, checks them, fills a fixed room, and swaps whole groups | Tiles are asked for in one fixed order: what makes every place true, the picture itself, what lies round it, and what lies further on ([D-0066](decisions/0066-the-order-of-loading.md)). It learns from the pages that come how many bytes may be under way at once ([D-0067](decisions/0067-how-much-is-under-way.md)) |
+| The loader | Fetches pages by name, checks them, fills a fixed room, and swaps whole groups | Tiles are asked for in one fixed order: what makes every place true, the picture itself, what lies round it, and what lies further on ([D-0066](decisions/0066-the-order-of-loading.md)). It learns from the pages that come how many bytes may be under way at once ([D-0067](decisions/0067-how-much-is-under-way.md)). What does not come is asked for again, and nothing else is held up by it ([D-0069](decisions/0069-how-pages-are-fetched-and-taken-in.md)) |
 | The stages and the shared half | Fill the picture, then work light, tone and the look | One scale, one side, no horizon |
 | The actions | Open a view, zoom, turn, choose, travel, set the date and the pace, show layers, mark things, and ask what is there. Tells what is shown | One set serves the page, the tests and the agent |
 
@@ -509,7 +509,7 @@ A page is one file in milestone 1. Its head says what it is, then comes what it 
 
 ### One engine worker
 
-The brain, the loader's swaps and the chip side live in one worker. It draws to a canvas that the page hands over. Fetching and unpacking run in other workers. The page holds the actions, the names on the picture and everything built on top. The same code can run in the page, for a browser that cannot draw from a worker.
+The brain, the loader's swaps and the chip side live in one worker. It draws to a canvas that the page hands over. Fetching and unpacking run in other workers. The page starts them, and each keeps the pages that it fetched, still packed. So they go on when the worker of the engine loses its chip ([D-0069](decisions/0069-how-pages-are-fetched-and-taken-in.md)). The page holds the actions, the names on the picture and everything built on top. The same code can run in the page, for a browser that cannot draw from a worker.
 
 The worker draws 60 pictures a second, or as few above that as the screen allows. A picture that would come out as the one that stands is not drawn ([D-0064](decisions/0064-when-a-picture-is-drawn.md)).
 

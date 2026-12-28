@@ -397,3 +397,21 @@ layers:
       - shapes: [{ outline: [[0, 60], [90, 60], [180, 60], [-90, 60]] }]
       - { date: 1910, shapes: [{ outline: [[0, -20], [90, -20], [180, -20], [-90, -20]] }] } # says: On its way here this outline would turn inside out: the key before goes round its inside the other way. Give the points of both in the same order, and let neither go round more than half of the globe.
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A ball that is made of nothing
+part: body
+of: block:good/old
+phases:
+  - { radius: 5, look: rock, material: nothing } # says: "material" is "nothing". That word says that nothing is there. Say what the ball is made of.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A layer that is made of nothing
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+layers:
+  - { name: rim, look: line, material: nothing, change: jumps, keys: [{ shapes: [] }] } # says: "material" is "nothing". That word says that nothing is there. Where a layer is made of nothing, as a border is, leave "material" out.
+evidence: [{ source: block:good/source, sure: made up }]

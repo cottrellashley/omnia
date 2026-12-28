@@ -1,4 +1,5 @@
-# Two suns round one middle, a dry planet on its side, a moon that splits, and two small worlds that become one.
+# Two suns round one middle with nothing between them, a dry planet on its side, a moon that splits, and two small
+# worlds that become one.
 
 thing: block:two/δίδυμοι
 names:
@@ -9,6 +10,7 @@ place:
   orbit: { radius: 4.4e19, period: 97000000 years, zero: 0001-01-01, lean: { by: 171, toward: 33 } }
 frame:
   lean: { by: 118, toward: 12 }
+material: nothing
 rank: 88
 evidence: [{ source: block:two/made-up, sure: made up }]
 

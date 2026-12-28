@@ -42,6 +42,7 @@ const CONTENT: readonly ContentHeader[] = [
     tile: TILE,
   },
   { contract: 0, holds: 'outsides', of: 'block:up/all', entries: 3, grids: 12 },
+  { contract: 0, holds: 'outlines', of: 'block:up/ball', part: 'map', entries: 2 },
 ];
 
 const DIRECTORY: DirectoryHeader = { contract: 0, address: TILES, hash: HASH, entries: 41 };

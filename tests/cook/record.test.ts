@@ -3,8 +3,9 @@ import type { MapOnGlobe } from '../../contract/parts.ts';
 import type { DateWithDoubt } from '../../contract/time/given.ts';
 import type { World } from '../../contract/world.ts';
 import { cookWorld } from '../../cook/release.ts';
+import { type Shelf, shelfInMemory } from '../../cook/shelf.ts';
 import type { Crew } from '../../cook/work/crew.ts';
-import { changesSince, type Making, reachedFrom } from '../../cook/work/record.ts';
+import { type CookRecord, changesSince, type Making, reachedFrom } from '../../cook/work/record.ts';
 import { doStep } from '../../cook/work/steps.ts';
 import { randomWholes } from '../random.ts';
 import { filesOf, tinyWorld, WORLDS } from '../worlds/worlds.ts';
@@ -190,6 +191,30 @@ describe('the record names the pages that a change can reach, and few others', (
     await reachedBy(world, await cooked(change(world)));
   });
 
+  test('an outline of a layer that moves reaches the page with the outlines, and all that names it', async () => {
+    const world = tinyWorld('one');
+    const before = await cooked(coarser(world, 8));
+    const moved = (name: string) => {
+      return ofMaps((map) => ({
+        ...map,
+        layers: map.layers.map((layer) => {
+          if (layer.name !== name) return layer;
+          const [first, ...others] = layer.keys;
+          const [shape, ...shapes] = first?.shapes ?? [];
+          if (!first || !shape) throw new Error('The first key of each layer shows something.');
+          const outline = shape.outline.map(([longitude, latitude]) => [longitude + 1, latitude] as const);
+          return { ...layer, keys: [{ ...first, shapes: [{ ...shape, outline }, ...shapes] }, ...others] };
+        }),
+      }));
+    };
+    const sortsAfter = async (change: Change) => {
+      const reached = await reachedBy(coarser(change(world), 8), before);
+      return [...new Set(reached.map(({ sort }) => sort))].sort();
+    };
+    expect(await sortsAfter(moved('land'))).toContain('outlines');
+    expect(await sortsAfter(moved('borders'))).not.toContain('outlines');
+  });
+
   test('one key of a layer reaches the tiles of that stretch, and of no other', async () => {
     const world = tinyWorld('one');
     const before = await cooked(coarser(world, 8));
@@ -211,6 +236,31 @@ describe('the record names the pages that a change can reach, and few others', (
     const ofTiles = (makings: readonly Making[]) => makings.filter(({ sort }) => sort === 'tile').length;
     expect([ofTiles(before.record.makings), ofTiles(reached)]).toEqual([13, 2]);
   });
+});
+
+test('another version of the cook makes every page anew, and leaves just what a clean cook leaves', async () => {
+  const world = coarser(tinyWorld('one'), 8);
+  const [crew, { shelf, record }] = [byHeart(), await cooked(world)];
+  // Whatever the older cook has left is spoilt here, though no file is longer or shorter than it was.
+  const spoilt = () => {
+    return shelfInMemory(shelf.names().map((name) => ({ name, file: new Uint8Array(shelf.bytes(name)) })));
+  };
+  const cookOn = async (shelf: Shelf, cook: string, before?: CookRecord) => {
+    const record = await cookWorld(world, { shelf, crew, cook, before });
+    return JSON.stringify([
+      record,
+      shelf
+        .names()
+        .toSorted()
+        .map((name) => [name, [...fileOf(shelf, name)]]),
+    ]);
+  };
+  const clean = await cookOn(shelfInMemory(), 'a later cook');
+  expect((await cookOn(spoilt(), 'a later cook', record)) === clean).toBe(true);
+  // The same cook would have trusted what it left, so the version is what makes the difference.
+  expect((await cookOn(spoilt(), record.cook, record)) === (await cookOn(shelfInMemory(), record.cook))).toBe(
+    false,
+  );
 });
 
 test('what another cook has made is made anew, and so is a page that is gone or was cut short', async () => {

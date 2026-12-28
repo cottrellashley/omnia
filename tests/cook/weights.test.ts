@@ -12,6 +12,7 @@ const goesOver = (from: number, bytes: number): Cut => ({ ...holds(from, bytes),
 const said = (layer: string, x: number, cuts: readonly Cut[], halved = 0): TileEntry => {
   return { layer, tile: { face: 0, level: 1, x, y: 0 }, halved, cuts, end: day(50) };
 };
+const TILE = { face: 0, level: 1, x: 0, y: 0 };
 
 test('a tile weighs what all its layers take on one date, and one that goes over takes two pages', () => {
   const entries = [
@@ -22,7 +23,18 @@ test('a tile weighs what all its layers take on one date, and one that goes over
     said('land', 1, [holds(0, 350)]),
   ];
   // On day 10 there are 300 for the land, and 20 and 40 for the ice.
-  expect(heaviestOf(entries)).toEqual({ tile: { face: 0, level: 1, x: 0, y: 0 }, date: day(10), bytes: 360 });
+  const most = { layer: 'land', bytes: 300 };
+  expect(heaviestOf(entries)).toEqual({ tile: TILE, date: day(10), bytes: 360, most });
+});
+
+test('the heaviest layer of a tile counts with all that its plates carry there', () => {
+  const entries = [
+    said('land', 0, [holds(0, 100)]),
+    { ...said('ice', 0, [holds(0, 60)]), plate: 'north' },
+    { ...said('ice', 0, [holds(0, 70)]), plate: 'south' },
+  ];
+  const most = { layer: 'ice', bytes: 130 };
+  expect(heaviestOf(entries)).toEqual({ tile: TILE, date: day(0), bytes: 230, most });
 });
 
 test('a map that needs no page has no heaviest tile', () => {

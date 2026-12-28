@@ -2,9 +2,8 @@ import { withCommas } from '../../contract/checked.ts';
 import { calendarOf } from '../../contract/time/calendar.ts';
 import type { World } from '../../contract/world.ts';
 import { blockOf } from '../block.ts';
-import { coverOf } from '../cover/areas.ts';
-import { promisedFor, wholeOf } from '../cover/promises.ts';
-import { datesInWords } from '../words.ts';
+import { claimsFor } from '../cover/claims.ts';
+import { datesInWords, widthsInWords } from '../words.ts';
 
 /** What the recipes of a world describe, counted. */
 export function describedBy(world: World): string {
@@ -20,21 +19,30 @@ export function describedBy(world: World): string {
   return `They describe release "${release.name}": ${counts.slice(0, -1).join(', ')} and ${counts.at(-1)}.`;
 }
 
-export function counted(count: number, what: string): string {
-  return `${withCommas(count)} ${count === 1 ? what : `${what}s`}`;
+export function counted(count: number, what: string, whats = `${what}s`): string {
+  return `${withCommas(count)} ${count === 1 ? what : whats}`;
 }
 
-/** The dates on which a thing can be chosen and the zoom has nothing to show at any width up to its parent. */
-export function emptyDates(world: World): string[] {
+/**
+ * Where something is and nobody has made a picture of it, one line for each stretch of dates and widths of a thing. Each
+ * is a debt, and the zoom says there that it is not made yet. After so many lines it only counts the rest.
+ */
+export function notMadeYet(world: World, most = Number.POSITIVE_INFINITY): string[] {
   const block = blockOf(world);
   const { value: calendar } = calendarOf(block.release.calendar);
-  return block.things.flatMap((id) => {
-    const whole = wholeOf(block, id);
-    return coverOf(whole, promisedFor(block, id)).flatMap(({ dates, widths, isCovered }) => {
-      const isWhole = widths.from === whole.widths.from && widths.to === whole.widths.to;
-      return isCovered || !isWhole || !calendar ? [] : [`"${id}" ${datesInWords(dates, calendar)}`];
+  const debts = block.things.flatMap((id) => {
+    return claimsFor(block, id).flatMap(({ dates, widths, shows }) => {
+      if (shows !== 'not made yet' || !calendar) return [];
+      return [`"${id}" ${datesInWords(dates, calendar)}, ${widthsInWords(widths)}`];
     });
   });
+  if (debts.length === 0) return ['Nothing in it is "not made yet".'];
+  const left = debts.length - most;
+  return [
+    `${counted(debts.length, 'stretch', 'stretches')} of dates and widths ${debts.length === 1 ? 'is' : 'are'} "not made yet". Something is there, and no recipe gives a picture of it:`,
+    ...debts.slice(0, most).map((debt) => `  ${debt}`),
+    ...(left > 0 ? [`  and ${withCommas(left)} more, which the command "check" lists`] : []),
+  ];
 }
 
 /** What the recipes describe and no page holds yet, so that nobody looks for it in the picture. */

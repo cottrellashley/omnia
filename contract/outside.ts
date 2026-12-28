@@ -1,7 +1,7 @@
 import type { Origin } from './descent.ts';
 import type { PageName } from './pages.ts';
 import type { Body, MapLayer, MapOnGlobe, Track } from './parts.ts';
-import type { Carrier } from './places.ts';
+import type { Carrier, Pair } from './places.ts';
 import type { Thing } from './things.ts';
 import type { ExactDate } from './time/dates.ts';
 import type { Life } from './time/life.ts';
@@ -34,19 +34,39 @@ export interface Outside
   readonly inside?: PageName;
 }
 
-/** What has to be known of a map to find its tiles. The outlines themselves are in the tiles. */
+/** What has to be known of a map to find its tiles, and to find the plate that lies under a place. */
 export interface MapOutside extends Pick<MapOnGlobe, 'name' | 'detail' | 'life' | 'fastLook' | 'plates'> {
   /** The finest level of its tiles. Nothing in the map is smaller than what that level shows. */
   readonly finest: number;
   readonly layers: readonly LayerOutside[];
+  /**
+   * The page with the outlines, whole, of its layers that move and are always shown. A map without such a layer has none,
+   * and no plate of it carries the place under the eye.
+   */
+  readonly outlines?: PageName;
 }
 
 export interface LayerOutside extends Omit<MapLayer, 'keys'> {
+  /** What carries anything in it. Each of them has tiles of its own, and nothing else has any. */
+  readonly carriers: readonly CarrierOutside[];
+}
+
+/** All that one plate carries in a layer, or all in it that lies on no plate. */
+export interface CarrierOutside {
+  /** The plate by its name, or `none`. */
+  readonly plate: Carrier;
   /**
-   * What carries anything in it: plates by their names, and `none` where something in it lies on no plate. Each has
-   * tiles of its own, and nothing else has any.
+   * A circle that all of its outlines keep within, on every date, as the globe lies when the plate has turned by 0. So
+   * no tile has to be asked for that lies outside of it, but for the edge: a tile also tells how far off an outline is
+   * on the ground beside it, up to 16 of its pixels. Left out, the outlines reach round half of the globe or more.
    */
-  readonly carriers: readonly Carrier[];
+  readonly circle?: Circle;
+}
+
+/** Everything on a globe that lies so many degrees from a middle, or less. */
+export interface Circle {
+  readonly middle: Pair;
+  readonly degrees: number;
 }
 
 /** A child as the page of its parent holds it: its outside, and the coarse looks of its maps. */

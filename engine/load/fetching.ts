@@ -1,0 +1,53 @@
+import type { PageAddress, PageLink, PageName } from '../../contract/pages.ts';
+
+/** A page that is wanted: one of content by its link, or one of the directory by its address. */
+export type Wanted = PageLink | { readonly address: PageAddress };
+
+/** What a page is known by while it is wanted, on its way or here. */
+export function keyOf(wanted: Wanted): string {
+  if ('page' in wanted) return wanted.page;
+  const { release, holds, of, part, tile, piece } = wanted.address;
+  return JSON.stringify([release, holds, of, part, tile && [tile.face, tile.level, tile.x, tile.y], piece]);
+}
+
+/** One errand of a fetcher. */
+export interface Errand {
+  /** Its number. Whatever is told of it names that. */
+  readonly errand: number;
+  readonly get: { readonly page: PageName } | { readonly address: PageAddress };
+  /**
+   * Where the page may come from. It is the `host` where a copy that lay nearer was wrong. While the line brings
+   * nothing, it is what the fetcher has `kept`.
+   */
+  readonly from: 'anywhere' | 'host' | 'kept';
+}
+
+/**
+ * Why a page did not come: the line gave no answer, the host does not have it, it is not what it has to be, or it was
+ * only to come if the fetcher had kept it.
+ */
+export type Failure = 'no answer' | 'not there' | 'wrong' | 'not kept';
+
+/** What is told of an errand: that the page is here, and then that it is unpacked. Or that it failed, at any time. */
+export type Told<Unpacked> =
+  | {
+      readonly errand: number;
+      /** When its last byte came, in ms since 1970, because each thread has a clock of its own. */
+      readonly here: number;
+      /** Whether it came over the line. If not, the browser or the fetcher still had it, or nobody can tell. */
+      readonly cameOverLine: boolean;
+    }
+  | {
+      readonly errand: number;
+      readonly unpacked: Unpacked;
+      /** The bytes of it now. */
+      readonly bytes: number;
+    }
+  | { readonly errand: number; readonly failed: Failure; readonly why: string };
+
+/** Whoever fetches pages, checks them and unpacks them. What is told of them comes later, and in any order. */
+export interface Fetchers {
+  send(errand: Errand): void;
+  /** Gives an errand up. Whatever is still told of it, nobody looks at. */
+  callBack(errand: number): void;
+}

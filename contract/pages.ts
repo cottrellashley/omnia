@@ -36,7 +36,7 @@ const version: Reader<typeof VERSION> = (given) => {
 };
 
 /** What stands at the head of a page of content. */
-export type ContentHeader = TileHeader | OutsidesHeader;
+export type ContentHeader = TileHeader | OutsidesHeader | OutlinesHeader;
 
 /**
  * The head of a page that holds one tile of one layer, as it is at one date. The page does not say when that is. The
@@ -65,7 +65,17 @@ export interface OutsidesHeader {
   readonly grids: number;
 }
 
-const contentSort = oneOf('tile', 'outsides');
+/** The head of a page that holds the outlines of a map, whole, in all its layers that move and are always shown. */
+export interface OutlinesHeader {
+  readonly contract: typeof VERSION;
+  readonly holds: 'outlines';
+  readonly of: Id;
+  readonly part: string;
+  /** How many layers there are. */
+  readonly entries: number;
+}
+
+const contentSort = oneOf('tile', 'outsides', 'outlines');
 
 const tileHeader = record<TileHeader>({
   contract: version,
@@ -85,8 +95,18 @@ const outsidesHeader = record<OutsidesHeader>({
   grids: count,
 });
 
+const outlinesHeader = record<OutlinesHeader>({
+  contract: version,
+  holds: oneOf('outlines'),
+  of: id,
+  part: name,
+  entries: count,
+});
+
+const contentHeaders = { tile: tileHeader, outsides: outsidesHeader, outlines: outlinesHeader };
+
 export const contentHeader: Reader<ContentHeader> = inThisVersion((given) => {
-  return contentSort(under(given, 'holds')) === 'tile' ? tileHeader(given) : outsidesHeader(given);
+  return contentHeaders[contentSort(under(given, 'holds'))](given);
 });
 
 /** What a page of the directory speaks of. Its name follows from this alone. */
