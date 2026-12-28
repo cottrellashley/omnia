@@ -10,11 +10,9 @@ import { NO_PLATE } from '../../contract/places.ts';
 import { directionIn, type Tile } from '../../contract/tiles.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import { notchAt } from '../../contract/time/notches.ts';
-import type { View, Window } from '../../contract/view.ts';
 import type { Known, StaysHeld } from '../plan/known.ts';
 import type { Near, Need, RestsOn, Spot, StaysPageSeen, StaysSeen } from '../plan/plan.ts';
-import type { BallSeen } from './globe.ts';
-import { type Asked, staysAsked } from './standing.ts';
+import type { Asked } from './standing.ts';
 import { placeIn, type Sight } from './tiles.ts';
 import { into, outOf, plain, plus, times } from './vectors.ts';
 
@@ -28,11 +26,11 @@ export interface StaysRead {
   readonly needs: readonly Need[];
 }
 
-export function staysRead(known: Known, view: View, window: Window, balls: readonly BallSeen[]): StaysRead {
-  const asked = staysAsked(known, view, window, balls);
+/** `asked` is what the picture asks for of all that stands on its balls. */
+export function staysRead(known: Known, date: ExactDate, asked: readonly Asked[]): StaysRead {
   const pages = asked.flatMap((one) => one.pages);
   return {
-    stays: asked.flatMap((one) => staysSeen(known, view.date, one)),
+    stays: asked.flatMap((one) => staysSeen(known, date, one)),
     restsOn: {
       directory: asked.flatMap(({ read }) => read),
       pages: pages.filter(({ page }) => known.stays(page)).map(({ page }) => page),

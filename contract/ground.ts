@@ -47,6 +47,8 @@ export interface Ground extends OfAnyKind<'ground'> {
   /** What the buildings on it have in common, and the buildings. */
   readonly styles: readonly Style[];
   readonly buildings: readonly Building[];
+  /** What the parts are made of that everything of a sort has, whatever its style. Without it, nobody knows. */
+  readonly parts: readonly PartMadeOf[];
   /** Without this, every building comes out by itself, and a picture of a whole city shows only the large ones. */
   readonly clusters?: Clusters;
   /** What is there by the many: its trees, its cars, its boats and its people. */
@@ -67,6 +69,17 @@ export interface Clusters {
    * clusters to its houses at one width, and nowhere is a place left empty.
    */
   readonly size: number;
+}
+
+/**
+ * What a part is made of that everything of a sort has: the pane of any window, or the tank on any roof. The kit says which
+ * there are, because it draws them.
+ */
+export interface PartMadeOf {
+  readonly name: string;
+  readonly material: string;
+  /** Which of its states that is in. Without this, it is in the first one of its record. */
+  readonly state?: string;
 }
 
 /** Heights at even steps both ways, in metres above the ball of the body. Between them the ground goes over smoothly. */
@@ -167,6 +180,17 @@ export function ground(terms: Terms): Reader<Ground> {
     layers: optional(eachNamed(andThen(layer, inOneState), 0), []),
     styles: optional(styles, []),
     buildings: optional(list(building(terms), 0), []),
+    parts: optional(
+      eachNamed(
+        record<PartMadeOf>({
+          name,
+          material: substance('Where nobody knows what a part is made of, leave the part out.'),
+          state: optional(name),
+        }),
+        0,
+      ),
+      [],
+    ),
     clusters: optional(record<Clusters>({ gaps: metres, upTo: metres, size: metres })),
     crowds: optional(eachNamed(groundCrowd(terms), 0), []),
   });

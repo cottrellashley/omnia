@@ -5,8 +5,11 @@ import type { PageName, StaysHeader } from '../../contract/pages.ts';
 import { compassAt, pairOf } from '../../contract/plane.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import { axesOver } from '../../contract/tilt.ts';
+import type { View } from '../../contract/view.ts';
 import type { Standing } from '../../cook/lives/standing.ts';
 import type { BallSeen } from '../../engine/brain/globe.ts';
+import { type StaysRead, staysRead } from '../../engine/brain/lives.ts';
+import { staysAsked } from '../../engine/brain/standing.ts';
 import { keyOf } from '../../engine/load/fetching.ts';
 import type { Known, StaysHeld } from '../../engine/plan/known.ts';
 import type { Spot } from '../../engine/plan/plan.ts';
@@ -14,6 +17,7 @@ import { opened } from '../cook/loader.ts';
 import { cookedLives, type Told, toldBy } from '../cook/stays.ts';
 import { MIDDLE, RADIUS, type Spot as SpotInTown, TOWN_RELEASE, wayTo } from '../cook/town.ts';
 import { heldStays } from './cooked.ts';
+import { WINDOW } from './views.ts';
 
 /** The body that the town stands on. It is the only thing there is. */
 export const BALL: Id = 'block:town/ball';
@@ -119,4 +123,9 @@ export function ballFrom(outside: Outside, look: Look): BallSeen {
     metre: 1 / width,
     gone: 1,
   };
+}
+
+/** What a picture reads of all that stands on some balls. */
+export function readOf(known: Known, view: View, balls: readonly BallSeen[]): StaysRead {
+  return staysRead(known, view.date, staysAsked(known, view, WINDOW, balls));
 }

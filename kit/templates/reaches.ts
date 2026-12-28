@@ -72,10 +72,7 @@ function reachOfCrowd(shapes: Uint8Array, at: number, look: number): Reach {
   const aside = Math.max(0, ...some.files.map(({ aside }) => Math.abs(aside)));
   const up = Math.max(0, ...some.corners.map(({ up }) => up));
   const corners = some.corners.map(({ at }) => at);
-  return [
-    furthest(corners) + aside + Math.sqrt(long * long + wide * wide) / 2,
-    up + heightOfCrowd(look),
-  ];
+  return [furthest(corners) + aside + Math.sqrt(long * long + wide * wide) / 2, up + heightOfCrowd(look)];
 }
 
 function furthest(corners: readonly Offset[]): number {

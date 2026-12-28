@@ -22,9 +22,7 @@ export interface BuildingToMeet {
  * its own manner, such as the pane of a window.
  */
 export type PartOfBuilding =
-  | { readonly walls: string }
-  | { readonly roof: string }
-  | { readonly part: PartName };
+  { readonly walls: string } | { readonly roof: string } | { readonly part: PartName };
 
 export type PartName = 'pane' | 'rim' | 'unit' | 'tank';
 
