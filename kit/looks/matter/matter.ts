@@ -1,5 +1,6 @@
 import builtCode from './built.wgsl?raw';
 import crystalCode from './crystal.wgsl?raw';
+import glassCode from './glass.wgsl?raw';
 import grainsCode from './grains.wgsl?raw';
 import hollowCode from './hollow.wgsl?raw';
 import livingCode from './living.wgsl?raw';
@@ -33,6 +34,7 @@ const LOOKS = [
   'bare',
   'rusted',
   'weathered',
+  'glass',
 ] as const;
 
 /** The number that shaders know a look by. One that the kit does not have shows as the plain one. */
@@ -60,6 +62,7 @@ ${patterns.map((name) => `    case ${name.toUpperCase()}: { return ${name}(speck
     { file: 'kit/looks/matter/matter.wgsl', code: matterCode },
     { file: 'kit/looks/matter/built.wgsl', code: builtCode },
     { file: 'kit/looks/matter/crystal.wgsl', code: crystalCode },
+    { file: 'kit/looks/matter/glass.wgsl', code: glassCode },
     { file: 'kit/looks/matter/grains.wgsl', code: grainsCode },
     { file: 'kit/looks/matter/hollow.wgsl', code: hollowCode },
     { file: 'kit/looks/matter/living.wgsl', code: livingCode },

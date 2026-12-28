@@ -24,6 +24,12 @@ states: [{ state: solid, sample: block:matter/copper/block }]
 evidence: [{ source: block:matter/source/patina-of-old-roofs, sure: measured }]
 
 ---
+material: glass
+names: [{ name: Glass, language: en }]
+states: [{ state: solid, sample: block:matter/glass/block }]
+evidence: [{ source: block:matter/source/make-up-of-window-glass, sure: measured }]
+
+---
 material: water
 names: [{ name: Water, language: en }]
 states:
