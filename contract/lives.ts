@@ -18,7 +18,8 @@ import type { Notches } from './time/notches.ts';
  * What stands on the ground comes and goes.
  *
  * One thing that stands at one place, from its start to its end, is a stay. A house is one stay, and the house that is
- * built in its place is another. A stay is a copy of a model, or it has a shape of its own.
+ * built in its place is another. A stay is a copy of a model, or it has a shape of its own. What covers the ground close by
+ * is told in the same way: a park is a stay, and so is a stretch of a street.
  *
  * A page holds up to 512 stays with the exact dates of them all. Whoever holds it can show any date that it serves, and
  * the chip knows to the nanosecond who is there. The pages are cut by the size of the stays, by how long they last, by
@@ -74,11 +75,12 @@ export interface LivesEntry {
 }
 
 /**
- * What stands beside a tile can be seen over it. The eye leans back by 45 degrees at most, so the top of a stay lies over
- * ground that is as far away as the stay is high, and no side of it is longer than its size. So a stay is counted among
- * those of a tile where it stands no further from it than so many times its own size.
+ * What stands beside a tile can be seen over it. The eye leans back by 45 degrees at most, so a part that lies so many
+ * metres high is seen over ground that is as many metres away. A part of a stay lies to the side of its place and over it,
+ * and both together are no more than the root of 2 times as far as the part itself. So a stay is counted among those of a
+ * tile where it stands no further from it than so many times its own reach.
  */
-export const REACH = 2;
+export const REACH = 1.5;
 
 /** What the directory says of one page of stays. */
 export interface StaysPage extends PageLink {
@@ -90,6 +92,8 @@ export interface StaysPage extends PageLink {
   readonly dates: Stretch;
   /** The size of the largest of its stays, in metres. In a picture where that is too small to be seen, nobody needs it. */
   readonly largest: number;
+  /** No part of any of its stays lies further from its own place than this, in metres. */
+  readonly reach: number;
   /** How long the longest of its stays lasts. Left out where one of them has no end. */
   readonly longest?: Span;
   /** The models that its stays are copies of, so that they can be asked for together with it. */
@@ -112,6 +116,7 @@ const staysPage = record<StaysPage>({
   heights,
   dates: stretch,
   largest: metres,
+  reach: metres,
   longest: optional(exactSpan),
   models: list(pageLink, 0),
 });
@@ -135,7 +140,7 @@ export const livesEntry: Reader<LivesEntry> = record<LivesEntry>({
 /**
  * The level of the tiles that a stay is kept under, by its size in metres: the finest one on which it is no larger than a
  * pixel. So its tile is 256 to 512 times as wide as it is, and each level keeps what is up to twice as large as what the
- * next finer one keeps.
+ * next finer one keeps. What reaches very much further than its size says may be kept under a coarser level than this.
  */
 export function levelOfStay(radius: number, size: number): number {
   let level = 0;
@@ -193,7 +198,10 @@ export interface Stay {
   readonly turn: number;
   /** How high the ground lies under it, in steps from the `base` of the page. */
   readonly height: number;
-  /** Its height or its width, whichever is larger, by `stepOfSize`. */
+  /**
+   * Its size by `stepOfSize`. It says from which width on a picture draws it, and nothing else. For what stands upright it
+   * is the height or the width, whichever is larger. What lies flat and is long and thin has a smaller one than its length.
+   */
   readonly size: number;
   /** Which of the models of the page it is a copy of. Left out where it has a shape of its own. */
   readonly model?: number;
@@ -203,8 +211,8 @@ export interface Stay {
 }
 
 /**
- * A place is kept to one part in so many of the tile that the stay is kept under by its size, which is 1/2,000 of the
- * size of the stay or less.
+ * A place is kept to one part in so many of the tile that the stay is kept under. By its size, that is 1/2,000 of the size
+ * of the stay or less.
  */
 export const STEPS_KEPT = 2 ** 20;
 

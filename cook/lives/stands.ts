@@ -1,5 +1,9 @@
 import { buildingsOn } from '../ground/buildings.ts';
-import type { Stands } from './standing.ts';
+import { patchesOn } from '../ground/patches.ts';
+import { type Stands, together } from './standing.ts';
 
-/** Everything that the recipes put on the ground of a thing. Each kind that stands somewhere for some time is asked here. */
-export const standsOn: Stands = (block, of) => buildingsOn(block, of);
+/** Everything that the recipes put on the ground of a thing. Each kind that stands or lies there for some time is asked. */
+export const standsOn: Stands = (block, of) => {
+  const all = [...buildingsOn(block, of), ...patchesOn(block, of)];
+  return [...Map.groupBy(all, ({ value }) => value.plate).values()].map(together);
+};

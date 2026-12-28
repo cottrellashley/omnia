@@ -42,7 +42,7 @@ export interface CoverKey extends MapKey {
 }
 
 /** How far a corner may stray from the line that it stands for, as a share of the smallest thing that a ground shows. */
-const STRAY = 1 / 8;
+export const STRAY = 1 / 8;
 
 /** The map that the layers of a ground make. It goes by the name of the ground, and is of the same thing. */
 export function mapOfGround(ground: Ground, lie: Lie): CoverMap {

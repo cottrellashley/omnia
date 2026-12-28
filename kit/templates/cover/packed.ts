@@ -6,7 +6,8 @@ import type { Offset } from '../../../contract/plane.ts';
  * tells the two apart: a building never has it.
  *
  *   how many bytes follow
- *   1 byte    128, and FLAGS, and in three bits how long a step is: 1/32 m, or that doubled up to seven times
+ *   1 byte    128, and 1 for a way, and in three bits from the third on how long a step is: 1/32 m, or that doubled up to
+ *             seven times
  *             how wide it is, in steps of 1/32 m, if it is a way
  *             how many corners, and the corners in steps, each told from the one before it
  *
@@ -18,18 +19,19 @@ import type { Offset } from '../../../contract/plane.ts';
  * other three are 0.
  */
 
-/** A piece of cover. All of it is told in metres to the east and to the north of its place. */
+/** A piece of cover. All of it is told in metres from its place: to the right of the way that it faces, and ahead. */
 export interface PieceOfCover {
-  /** The line round it, or the line through the middle of a way. */
+  /**
+   * The corners of the line round it, or of the line through the middle of a way. The line round it goes leftward, and its
+   * last corner is joined to the first.
+   */
   readonly line: readonly Offset[];
-  /** How wide a way is, in metres. A piece without it lies inside its line. */
+  /** How wide a way is, in metres. Its ends are round. A piece without it lies inside its line. */
   readonly width?: number;
-  /** Whether its line goes round its corners smoothly. */
-  readonly isSmooth: boolean;
 }
 
 const COVER = 128;
-const FLAGS = { way: 1, smooth: 2 } as const;
+const WAY = 1;
 /** In the head byte, the length of a step stands from this bit on. */
 const STEPS_AT = 4;
 const SHORTEST = 1 / 32;
@@ -41,27 +43,48 @@ export function stepOf(doubled: number): number {
   return SHORTEST * 2 ** doubled;
 }
 
-/** Writes a piece of cover. Its corners are rounded to steps that are doubled so often. */
-export function bytesOfCover({ line, width, isSmooth }: PieceOfCover, doubled: number): Uint8Array {
+/** A piece of cover with its corners and its width as a page can hold them. No two corners after one another are the same. */
+export function rounded({ line, width }: PieceOfCover, doubled: number): PieceOfCover {
   const step = stepOf(doubled);
-  const bytes: number[] = [];
-  bytes.push(
-    COVER + (width === undefined ? 0 : FLAGS.way) + (isSmooth ? FLAGS.smooth : 0) + STEPS_AT * doubled,
-  );
-  if (width !== undefined) pushWhole(bytes, Math.max(1, Math.round(width / SHORTEST)));
+  const corners = line.map(([right, ahead]): Offset => [toStep(right, step), toStep(ahead, step)]);
+  const isAnother = (one: Offset | undefined, [right, ahead]: Offset) => {
+    return !one || one[0] !== right || one[1] !== ahead;
+  };
+  const apart = corners.filter((corner, at) => isAnother(corners[at - 1], corner));
+  if (width !== undefined) return { line: apart, width: Math.max(SHORTEST, toStep(width, SHORTEST)) };
+  while (apart.length > 1 && !isAnother(apart[0], apart.at(-1) as Offset)) apart.pop();
+  return { line: apart };
+}
+
+function toStep(length: number, step: number): number {
+  return Math.round(length / step) * step + 0;
+}
+
+/** Writes a piece of cover that is rounded to steps which are doubled so often. */
+export function bytesOfCover({ line, width }: PieceOfCover, doubled: number): Uint8Array {
+  const step = stepOf(doubled);
+  const bytes: number[] = [COVER + (width === undefined ? 0 : WAY) + STEPS_AT * doubled];
+  if (width !== undefined) pushWhole(bytes, width / SHORTEST);
   pushWhole(bytes, line.length);
   let before: Offset = [0, 0];
   for (const corner of line) {
-    const steps = [Math.round(corner[0] / step), Math.round(corner[1] / step)] as const;
     for (const axis of [0, 1] as const) {
-      const further = steps[axis] - before[axis];
-      pushWhole(bytes, further < 0 ? -2 * further - 1 : 2 * further);
+      const steps = (corner[axis] - before[axis]) / step;
+      pushWhole(bytes, steps < 0 ? -2 * steps - 1 : 2 * steps);
     }
-    before = steps;
+    before = corner;
   }
   const head: number[] = [];
   pushWhole(head, bytes.length);
   return Uint8Array.from([...head, ...bytes]);
+}
+
+/**
+ * How many flat pieces the chip draws a piece of cover with, at most: a triangle for every corner but two, or a straight
+ * stretch of a way between two corners. The faces of the buildings of a page and these are no more than `FACES_A_PAGE`.
+ */
+export function partsOfCover({ line, width }: PieceOfCover): number {
+  return Math.max(1, width === undefined ? line.length - 2 : line.length - 1);
 }
 
 /** Whether the shape that begins at a place in some bytes is a piece of cover, and where the next shape begins. */
@@ -80,8 +103,8 @@ export function coverAt(bytes: Uint8Array, at: number): PieceOfCover {
     here = next;
     return number;
   };
-  const step = stepOf(Math.floor(head / STEPS_AT) % 8);
-  const width = head % 2 === 1 ? whole() * SHORTEST : undefined;
+  const step = stepOf(Math.floor(head / STEPS_AT) % (MOST_DOUBLED + 1));
+  const width = head % 2 === WAY ? whole() * SHORTEST : undefined;
   let [x, y] = [0, 0];
   const further = () => {
     const number = whole();
@@ -92,7 +115,7 @@ export function coverAt(bytes: Uint8Array, at: number): PieceOfCover {
     y += further();
     return [x * step, y * step];
   });
-  return { line, ...(width !== undefined && { width }), isSmooth: Math.floor(head / FLAGS.smooth) % 2 === 1 };
+  return { line, ...(width !== undefined && { width }) };
 }
 
 /** Seven bits a byte, the lowest first. The top bit of a byte says that more follow. */
