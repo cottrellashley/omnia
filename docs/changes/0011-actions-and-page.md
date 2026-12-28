@@ -2,7 +2,7 @@
 
 - Milestone: 1, part 1a
 - Needs: changes 9 and 10
-- Needs the owner: no. Four assumed answers are used: a click chooses and moves nothing, what was clicked keeps its place in the picture while time runs, a wrong link opens the first view, and a drag turns the picture by half a turn for each width ([open-questions.md](../open-questions.md), questions 5, 27, 28 and 29)
+- Needs the owner: no. One assumed answer is used: a wrong link opens the first view ([open-questions.md](../open-questions.md), question 28). How moving feels follows [D-0091](../decisions/0091-how-moving-feels.md). This change builds the wheel, the pinch, and the steps of time with slower, faster, pause and now. [Change 14](0014-depth-and-flights.md) builds the rest
 - Gates it moves: 10 in plain form, and 11 in all that needs no picture. What gate 11 asks of a picture passes in [change 0012](0012-surface-far.md), which draws the first plan
 
 ## Why

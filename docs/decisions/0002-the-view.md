@@ -1,7 +1,7 @@
 # D-0002: What a view holds, and the frame its angles are measured in
 
 - Date: 28 December 2026
-- Status: accepted. Three parts are assumed until the owner confirms them (see D-0013, questions 3, 4 and 5). [D-0040](0040-what-is-in-front-and-what-stands-in.md) restates the first three rules of the frames. [D-0041](0041-the-middle-of-the-picture.md) adds a tenth thing to the view: what a click left over. [D-0047](0047-a-drag-and-the-place-under-the-eye.md) says which plate carries a place, how far a drag goes, and when a thing is let go
+- Status: accepted. One part is assumed until the owner confirms it (see D-0013, question 4). [D-0090](0090-space-is-seen-in-perspective.md) replaces the flat view of space, and [D-0091](0091-how-moving-feels.md) what a click does. [D-0040](0040-what-is-in-front-and-what-stands-in.md) restates the first three rules of the frames. [D-0041](0041-the-middle-of-the-picture.md) adds a tenth thing to the view: what a click left over. [D-0047](0047-a-drag-and-the-place-under-the-eye.md) says which plate carries a place, how far a drag goes, and when a thing is let go
 - Decided by: the designer
 - Raised by: review, blocking fix 1 (all three reviewers)
 
