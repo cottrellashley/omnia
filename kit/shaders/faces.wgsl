@@ -87,6 +87,34 @@ fn walls_end(solid: Solid) -> f32 {
   return f32(solid.height & 0xffff) * FOOT;
 }
 
+fn walls_begin(solid: Solid) -> f32 {
+  return f32(solid.height >> 16) * FOOT;
+}
+
+// The way of the longest edge of its plan, to the east and to the north. Its length is 1.
+fn way_along(solid: Solid) -> vec2f {
+  return normalize(vec2f(vec2i(i32(solid.along << 16) >> 16, i32(solid.along) >> 16)));
+}
+
+// How large its plan is, in square metres.
+fn area_of(solid: Solid) -> f32 {
+  return f32(solid.plan & 0xffff);
+}
+
+// A number by chance, for all that is set down by rule on a building. It follows from the building alone, so it is the
+// same in every page that holds it and at every date.
+fn seed_of(solid: Solid) -> i32 {
+  let chance = (solid.floors >> 16) & 0xff;
+  return i32((chance + solid.height * 1664525u + solid.plan * 1013904223u) >> 8);
+}
+
+// The side of a building that a wall belongs to, as one of eight numbers. It says roughly which way the wall runs.
+fn side_of(face: u32) -> i32 {
+  let way = vec2i(part_of(face, 3) - part_of(face, 0), part_of(face, 4) - part_of(face, 1));
+  let first = select(0, 1, way.x > 0) + select(0, 2, way.y > 0);
+  return first + select(0, 4, abs(way.x) > abs(way.y));
+}
+
 // The colours that five bytes of a stay tell: of its walls and of its roof, as amounts of light. The last byte names the
 // sort of its walls and that of its roof. `dress.ts` lays them out.
 struct Dress {

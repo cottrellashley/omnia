@@ -1,4 +1,5 @@
 import { FACES_A_PAGE } from '../../../contract/lives.ts';
+import { piecesOfBuildings } from '../../../kit/looks/buildings.ts';
 import {
   DEPTH_FORMAT,
   EDGES,
@@ -7,7 +8,9 @@ import {
   FILLED,
   FILLED_FORMATS,
   LIVES,
+  NOISE,
   SHADE,
+  STRIPES,
 } from '../../../kit/shaders/pieces.ts';
 import type { Chip } from '../../gpu/chip.ts';
 import { type BufferPool, makeBufferPool } from '../../gpu/pools.ts';
@@ -34,12 +37,16 @@ interface PageDrawn {
   readonly all: number;
 }
 
+const ROUND_AGAIN = { addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat' } as const;
+const SMOOTH = { magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' } as const;
+
 export async function buildGround(
   chip: Chip,
   sight: GPUBufferBinding,
   { stays, faces, solids }: BuildingPools & { readonly stays: BufferPool },
   most: number,
   shade: GPUBufferBinding,
+  [brick]: readonly GPUTexture[],
 ): Promise<GroundStage> {
   const { device } = chip;
   const usage = GPUBufferUsage.STORAGE;
@@ -48,8 +55,9 @@ export async function buildGround(
   const pages = makeBufferPool(chip, 'pages of stays', { slots: 1, bytes: numbers.rows.bytes, usage });
   const pageOfSlot = makeBufferPool(chip, 'page of each slot', { slots: 1, bytes: 4 * slots, usage });
   const file = 'engine/stages/ground/buildings.wgsl';
+  const pieces = [EYE, FILLED, EDGES, LIVES, FACES_OF_BUILDINGS, STRIPES, NOISE, ...piecesOfBuildings()];
   const [module, casting] = await Promise.all([
-    buildShader(chip, file, buildingsCode, EYE, FILLED, EDGES, LIVES, FACES_OF_BUILDINGS),
+    buildShader(chip, file, buildingsCode, ...pieces),
     buildShader(chip, 'engine/stages/ground/casts.wgsl', castsCode, SHADE, LIVES, FACES_OF_BUILDINGS),
   ]);
   const constants = { FACES_A_SLOT: FACES_A_PAGE };
@@ -72,12 +80,14 @@ export async function buildGround(
     }),
   ]);
   const whole = ({ buffer }: BufferPool) => ({ buffer });
-  const reading = (from: GPURenderPipeline, ...lists: readonly GPUBufferBinding[]) => {
+  const reading = (from: GPURenderPipeline, ...lists: readonly GPUBindingResource[]) => {
     const entries = lists.map((resource, binding) => ({ binding, resource }));
     return device.createBindGroup({ layout: from.getBindGroupLayout(0), entries });
   };
   const ofPages = [pages.at(0), pageOfSlot.at(0)];
-  const reads = reading(pipeline, sight, whole(stays), whole(solids), whole(faces), ...ofPages);
+  const patterns = [device.createSampler({ ...ROUND_AGAIN, ...SMOOTH }), (brick as GPUTexture).createView()];
+  const lists = [whole(stays), whole(solids), whole(faces), ...ofPages, ...patterns];
+  const reads = reading(pipeline, sight, ...lists);
   const readsToCast = reading(casts, shade, whole(stays), whole(faces), ...ofPages);
   const rowOfSlot = new Uint32Array(slots);
   let drawn: readonly PageDrawn[] = [];

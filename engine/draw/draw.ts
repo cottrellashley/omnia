@@ -82,7 +82,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     bricks.then((made) => buildSurface(chip, sights.at(0), pools, made)),
     bricks.then((made) => buildCover(chip, sights.at(0), pools, made, slots.stays)),
     buildLand(chip, sights.at(0), pools.heights),
-    buildGround(chip, sights.at(0), pools, slots.stays, shade.numbers),
+    bricks.then((made) => buildGround(chip, sights.at(0), pools, slots.stays, shade.numbers, made)),
     buildLight(chip, sights.at(0), shade, () => drawn),
     buildInk(chip, sights.at(0)),
     buildFinish(chip, format),
