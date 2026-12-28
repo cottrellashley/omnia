@@ -4,7 +4,9 @@ import { keptWhileNeeded } from '../../engine/gpu/spare.ts';
 /** So many pictures of each kind, one after the other. Gives what was kept at each. */
 function through(...stretches: readonly (readonly [isNeeded: boolean, pictures: number])[]): boolean[] {
   const isKept = keptWhileNeeded();
-  return stretches.flatMap(([isNeeded, pictures]) => Array.from({ length: pictures }, () => isKept(isNeeded)));
+  return stretches.flatMap(([isNeeded, pictures]) =>
+    Array.from({ length: pictures }, () => isKept(isNeeded)),
+  );
 }
 
 test('nothing is made before something needs it', () => {

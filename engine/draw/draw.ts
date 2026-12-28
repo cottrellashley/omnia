@@ -300,7 +300,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       close?.land.take(plan, held);
       if (shade.take(plan, sight)) light.over(picture);
       light.take(plan, sight.drawn > 0);
-      space?.take(plan, sight, follows);
+      space?.take(plan, sight, follows ? plan.window.quality.pictures : undefined);
       rings?.take(plan, sight);
       ink.take(plan, sight, style, paints.ink);
       system.take(plan, onScreen);

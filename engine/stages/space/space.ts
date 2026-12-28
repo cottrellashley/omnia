@@ -16,7 +16,7 @@ import laidCode from './laid.wgsl?raw';
 import { lensOf } from './lens.ts';
 import { Matters } from './matters.ts';
 import { buildMembers, FIRST_BODY } from './members.ts';
-import { PARTS_BYTES, Parts, pastOf, type Stand } from './past.ts';
+import { blocksFor, PARTS_BYTES, Parts, pastOf, type Stand } from './past.ts';
 import { ARMS, BEHIND, PARTS, POINTS, SEEN } from './pieces.ts';
 import { POINT_BYTES } from './points.ts';
 import { roomFor } from './room.ts';
@@ -33,10 +33,10 @@ export interface SpaceStage {
   /** Adds light to what was drawn before, and takes some of that away. It comes after all the others. */
   readonly pass: DrawPass;
   /**
-   * Takes in what a plan says of deep space. It is drawn until the next plan comes. A picture that `follows` another one
-   * may take a part of its glow from there.
+   * Takes in what a plan says of deep space. It is drawn until the next plan comes. A picture that follows another one,
+   * with so many of them `aSecond`, may take a part of its glow from there.
    */
-  take(plan: Plan, sight: Sight, follows?: boolean): void;
+  take(plan: Plan, sight: Sight, aSecond?: number): void;
   /** Whether the last picture took a part of its glow from the one before. */
   readonly leansBack: boolean;
   /** Draws onto this picture from now on. */
@@ -187,7 +187,7 @@ export async function buildSpace(
     get leansBack() {
       return leansBack;
     },
-    take(plan, sight, follows = false) {
+    take(plan, sight, aSecond) {
       // A flat picture is one of the ground, and no sky shows over it.
       const { strewn, points: seen, exposure, width } = sight.perspective > 0 ? plan : { ...plan, ...NO_SKY };
       drawn = sight.pixels;
@@ -201,9 +201,9 @@ export async function buildSpace(
       }
       keepPictures();
       const { stand } = matters;
-      const past = follows && stand && stood ? pastOf(stand, stood) : undefined;
+      const past = aSecond && stand && stood ? pastOf(stand, stood) : undefined;
       leansBack = past !== undefined;
-      if (stand && stood && past) parts.some(past, stand, stood);
+      if (aSecond && stand && stood && past) parts.some(past, stand, stood, blocksFor(aSecond));
       else parts.whole(drawn);
       ofParts.write(0, parts.written);
       now = now === 0 ? 1 : 0;
