@@ -11,8 +11,8 @@ Directory, cover block:two/銀河: one page, 40951dd4f4ae56a1
 Directory, cover block:two/오른쪽: one page, 986c52e3538fc3e6
 Directory, cover block:two/왼쪽: one page, 0a2095c5213efa86
 Directory, cover block:two/하나: one page, d932b2c046027e84
-Directory, lives of block:two/सूखा, plate "крыша", piece 0, level 10: 4 pages, 0fa8efc0bdda7beb
-Directory, lives of block:two/सूखा, plate "крыша", piece 0, level 11: 4 pages, 65fa9a81dac9a854
+Directory, lives of block:two/सूखा, plate "крыша", piece 0, level 10: 4 pages, b0e2242553b260e8
+Directory, lives of block:two/सूखा, plate "крыша", piece 0, level 11: 4 pages, 9ccc80611040af95
 Directory, material "basalt": one page, 9202870057636e5c
 Directory, material "dust": one page, eecf2618f27eb5f9
 Directory, material "granite": one page, 6bbcb4f0a8bdd6ae
@@ -138,4 +138,4 @@ What lies in block:two/δίδυμοι: one page, 3a80f7802ef94472
 What lies in block:two/παν: one page, dafe75f29ceebda2
 What lies in block:two/सूखा: one page, 59f1011339829a08
 What lies in block:two/銀河: one page, 80965d7668801c61
-What stands on block:two/सूखा, plate "крыша", level 9: 4 pages, f9ab2cd724e59ea0
+What stands on block:two/सूखा, plate "крыша", level 9: 4 pages, 0e7038868c60a9f1

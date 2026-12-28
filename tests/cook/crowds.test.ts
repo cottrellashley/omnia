@@ -13,7 +13,7 @@ import { STRAY } from '../../cook/ground/cover.ts';
 import { reliefOf } from '../../cook/ground/heights.ts';
 import { cornersOf, lengthOf } from '../../cook/ground/lines.ts';
 import { stretchOf } from '../../cook/map/keys.ts';
-import { sortOfCrowd } from '../../kit/looks/crowds.ts';
+import { CROWDS, type SortOfCrowd, showsAlong, sortOfCrowd } from '../../kit/looks/crowds.ts';
 import { type Stretch, someOfCrowdAt, type TreeStood } from '../../kit/templates/crowd/packed.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { type Cooked, coarser, cooked } from './cooked.ts';
@@ -104,14 +104,8 @@ describe.each(WORLDS)('what is on the ground by the many in world %s', { timeout
   });
 
   test('has every line in stretches that join, on its ground, with the same word for all of them', () => {
-    const lines = ground.crowds.flatMap((crowd) => {
-      return crowd.groups.flatMap((group) => ('along' in group ? [{ crowd, file: group }] : []));
-    });
+    const [lines, stretches] = [linesOf(ground), stretchesIn(rows)];
     expect(lines.length).toBeGreaterThan(0);
-    const stretches = rows.flatMap((row) => {
-      const some = someOfCrowdAt(row.shape.bytes, row.shape.begins);
-      return 'files' in some ? [{ row, some }] : [];
-    });
     const seen = new Set<Stretch>();
     for (const { crowd, file } of lines) {
       const line = lineOf(file);
@@ -134,23 +128,79 @@ describe.each(WORLDS)('what is on the ground by the many in world %s', { timeout
         expect(row.to ?? to).toEqual(to);
         expect(some).toMatchObject({ rounds: own[0]?.some.rounds, chance: own[0]?.some.chance });
         expect(some.files).toEqual(own[0]?.some.files);
-        expect(some.begins).toBeCloseTo(gone, 0);
+        // No step lies between one stretch and the next, so nobody is ever on neither of them.
+        expect(some.begins).toBe(gone);
         const corners = some.corners.map(({ at }) => onSheet(row, at));
-        expect(apart(corners[0] as Offset, before)).toBeLessThan(0.2);
+        expect(apart(placeOn(corners, some.lead), before)).toBeLessThan(0.2);
         for (const [at, corner] of corners.entries()) {
           expect(awayFrom(line, corner)).toBeLessThan(0.2);
           const foot = row.height + (some.corners[at] as Stretch['corners'][number]).up;
           expect(Math.abs(foot - heightOf(corner))).toBeLessThan(0.2);
         }
-        gone += lengthOf(corners);
-        before = corners.at(-1) as Offset;
+        gone += some.own;
+        before = placeOn(corners, some.lead + some.own);
       }
       expect(apart(before, line.at(-1) as Offset)).toBeLessThan(0.2);
-      expect(gone).toBeCloseTo(lengthOf(line), 0);
+      expect(gone).toBeCloseTo(lengthOf(line), 1);
     }
     expect(seen.size).toBe(stretches.length);
   });
+
+  test('tells on each stretch how its line runs on, as far as somebody there still shows', () => {
+    let bends = 0;
+    for (const { crowd, file } of linesOf(ground)) {
+      const line = lineOf(file);
+      const long = lengthOf(line);
+      const isRound = apart(line[0] as Offset, line.at(-1) as Offset) === 0;
+      const [behind, before] = showsAlong(CROWDS.find(({ name }) => name === crowd.look) as SortOfCrowd);
+      for (const { row, some } of stretchesIn(rows)) {
+        if (!isOf(row, some, { crowd, file, long })) continue;
+        const corners = some.corners.map(({ at }) => onSheet(row, at));
+        for (const share of [0.1, 0.35, 0.6, 0.85, 1]) {
+          for (const from of [-share * behind, some.own + share * before]) {
+            const onLine = some.begins + from;
+            // Past the end of a line that is no round there is nothing to run on to.
+            if (!isRound && (onLine < 0 || onLine > long)) continue;
+            const there = placeOn(line, ((onLine % long) + long) % long);
+            expect(apart(placeOn(corners, some.lead + from), there)).toBeLessThan(0.3);
+          }
+        }
+        if (some.lead > 0) bends += 1;
+      }
+    }
+    // The boats of world one go round bends. Nobody in the other world is long enough for them to matter.
+    expect(bends > 0).toBe(name === 'one');
+  });
 });
+
+/** Every line of a ground along which something stands or goes. */
+function linesOf({ crowds }: Ground): { readonly crowd: GroundCrowd; readonly file: File }[] {
+  return crowds.flatMap((crowd) => {
+    return crowd.groups.flatMap((group) => ('along' in group ? [{ crowd, file: group }] : []));
+  });
+}
+
+function stretchesIn(rows: readonly RowOnPage[]): { readonly row: RowOnPage; readonly some: Stretch }[] {
+  return rows.flatMap((row) => {
+    const some = someOfCrowdAt(row.shape.bytes, row.shape.begins);
+    return 'files' in some ? [{ row, some }] : [];
+  });
+}
+
+/** The place on a line so many metres after its first corner. Before that and past its end the line runs straight on. */
+function placeOn(line: readonly Offset[], along: number): Offset {
+  let gone = 0;
+  for (const [at, to] of line.slice(1).entries()) {
+    const from = line[at] as Offset;
+    const long = apart(from, to);
+    if (long > 0 && (gone + long >= along || at === line.length - 2)) {
+      const share = (along - gone) / long;
+      return [from[0] + share * (to[0] - from[0]), from[1] + share * (to[1] - from[1])];
+    }
+    gone += long;
+  }
+  return line[0] as Offset;
+}
 
 interface LineTold {
   readonly crowd: GroundCrowd;

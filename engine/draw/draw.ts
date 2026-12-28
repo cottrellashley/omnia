@@ -210,6 +210,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     chip,
     [
       { name: 'cover', passes: () => (close ? [withMore(close.cover.pass, surface.lay)] : []) },
+      { name: 'who is there', passes: () => (crowds ? [crowds.who] : []) },
       shade.pass,
       {
         name: 'surfaces',
@@ -279,7 +280,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       const sight = seenIn(theme, sightOf(plan, drawn));
       const onScreen = seenIn(theme, sightOf(plan, [screen.width, screen.height]));
       close?.ground.take(plan, held, drawn);
-      crowds?.take(plan, held);
+      crowds?.take(plan, held, drawn);
       const highest = Math.max(close?.ground.between?.[1] ?? 0, crowds?.between?.[1] ?? 0);
       const nearest = nearestOver(plan, sight, highest);
       sights.write(0, numbersOf(sight, nearest));
