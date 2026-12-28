@@ -3,7 +3,7 @@ import { addSpan, compareDates, type ExactDate, spanOf } from '../../contract/ti
 import { isByFlow, STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
-import { dateOf, isOverAt, type Run } from './clock.ts';
+import { dateOf, isOverAt, type Run, secondsByFlow } from './clock.ts';
 import { flownTo, paceOf } from './flow.ts';
 import { instantsBetween } from './instants.ts';
 import { isSamePair, pairNaming, sidesOf, withGroundPair, withSides } from './showing.ts';
@@ -93,21 +93,25 @@ const ONE_BACK = spanOf(-1n);
  * by the flow begins anew. A run that comes to the start of the release or to its present is over, and time stands still
  * from there on.
  *
+ * While the flow comes in after another pace, the date goes on by what is left of that one, and by the flow from there.
+ *
  * It gives nothing where another date does not. The view waits at its date, and the pictures go on to count. So once the
  * page is here, the run comes to the date at which it would be.
  */
 export function runTo(known: Known, view: View, run: Run): Moved | undefined {
-  const { release } = known;
-  const start: View = { ...view, date: run.from };
-  const pace = paceOf(known, start);
-  const seconds = ((view.pace === 'flow back' ? -1 : 1) * run.pictures) / run.aSecond;
-  const next = goTo(
-    known,
-    view,
-    isByFlow(view.pace) ? flownTo(known, start, seconds) : dateOf(run, pace, release),
-  );
-  if (!next || !isOverAt(next.view.date, pace, release)) return next;
+  const pace = paceOf(known, { ...view, date: run.from });
+  const next = goTo(known, view, dateAfter(known, view, run));
+  if (!next || !isOverAt(next.view.date, pace, known.release)) return next;
   return { ...next, view: { ...next.view, pace: STILL } };
+}
+
+/** The date that a run comes to at the pace of a view, or by the flow of what it shows. */
+export function dateAfter(known: Known, view: View, run: Run): ExactDate {
+  const { release } = known;
+  if (!isByFlow(view.pace)) return dateOf(run, view.pace, release);
+  const seconds = secondsByFlow(run);
+  const from = { ...view, date: dateOf(run, STILL, release) };
+  return flownTo(known, from, view.pace === 'flow back' ? -seconds : seconds);
 }
 
 /**
