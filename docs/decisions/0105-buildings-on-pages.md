@@ -15,9 +15,9 @@
 
 **Its five free bytes say how it is dressed:** the colour of its walls and of its roof in two bytes each, and in the last one the sort of both. The sorts are lists in `kit/looks/walls.ts` and `kit/looks/roofs.ts`. A style names one from each. A name that is not on the list gets the usual one.
 
-**What the one angle sees is found in squares of 500 m, by a step that is remembered.** A new colour or a new year for one building looks at nothing again. A new height looks at its own square and at those near it.
+**Buildings are made in squares of 500 m, by a step that is remembered.** Any processor makes any square: it takes the recipes of the buildings there and of all that is near, makes the solids, and finds what the one angle sees of them (`cook/ground/raise.ts`). A new colour makes nothing again. A new height or a new year makes its own square again, and those near it. What is near a square goes by a box round each building that is never too small (`plots.ts`), so nobody has to make a building in order to know who needs it.
 
-**The proof asks only what stands where and when.** The shapes are made when the pages are written, and nobody waits for them who does not need them.
+**The cook and its proof share one memory.** What was made for the pages is there for the proof, and nothing is made twice.
 
 ## Why
 

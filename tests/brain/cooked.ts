@@ -10,7 +10,7 @@ import { standsOn } from '../../cook/lives/stands.ts';
 import { firstTiles, livesPagesOf } from '../../cook/lives/walk.ts';
 import { keyOf } from '../../engine/load/fetching.ts';
 import type { HeightsHeld, Known, StaysHeld } from '../../engine/plan/known.ts';
-import { type Cooked, entriesAt } from '../cook/cooked.ts';
+import { type Cooked, entriesAt, noMemory } from '../cook/cooked.ts';
 import { opened } from '../cook/loader.ts';
 
 /**
@@ -30,6 +30,7 @@ export async function knownFrom(
   const lives = new Map<string, LivesEntry>();
   const stays = new Map<PageName, StaysHeld>();
   const heights = new Map<PageName, HeightsHeld>();
+  const memory = noMemory();
   const keyOfLives = (of: Id, part: string, tile: Tile, piece: number) => {
     return keyOf({ address: { release: directory.release, holds: 'lives', of, part, tile, piece } });
   };
@@ -70,7 +71,7 @@ export async function knownFrom(
         }
       }
       for (const on of outside.lives ?? []) {
-        const first = firstTiles(block, standsOn, outside.id, on);
+        const first = await firstTiles(block, standsOn, memory, outside.id, on);
         for (const { tile, piece, entry } of await livesPagesOf(directory, outside.id, on, first)) {
           if (!entry) continue;
           lives.set(keyOfLives(outside.id, on.plate, tile, piece), entry);
