@@ -18,7 +18,7 @@ import { CannotCook } from '../cannot.ts';
 import { contentPage, type PageFile } from '../page.ts';
 import { type Copy, laidOut } from './arrange.ts';
 import { grown, NEAR, widthOfGrain } from './grains.ts';
-import { boxOf, type Flat, solidRound } from './solids.ts';
+import { boxOf, type Flat, solidRound, wornBox } from './solids.ts';
 import { type Stretch, stretchesOf, tangled } from './threads.ts';
 import { minus, times } from './turns.ts';
 
@@ -179,6 +179,8 @@ export function onPage(specimen: SampleToLayOut): {
       putStretches(tangled(form), surface);
     } else if ('solid' in form) {
       putFlat(solidRound(form.solid.corners, called), FORMS.solid, surface);
+    } else if ('block' in form) {
+      putFlat(wornBox(form.block, called), FORMS.solid, surface);
     } else {
       dots.push(dotsOnPage(form, surface));
     }

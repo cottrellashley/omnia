@@ -1,0 +1,200 @@
+# Callisto as an eye would see it, from the pictures of Galileo and Voyager. Its colours are ours.
+# `tools/bodies` has drawn its sheets, and `npm run fold` has made them light enough to lie here.
+
+source: block:cosmos/galileo-callisto
+title: Callisto Galileo SSI / Voyager Global Mosaic 1km
+by: USGS Astrogeology Science Center
+link: https://astrogeology.usgs.gov/search/map/callisto_galileo_voyager_global_mosaic_1km
+licence: In the public domain
+credit: "Mosaic of Callisto: USGS Astrogeology Science Center"
+
+---
+part: map on a globe
+name: from above
+of: block:cosmos/callisto
+detail: 3696
+life: { start: { year: -3800000000, doubt: 400000000 } }
+picture:
+  sheets:
+    - {
+        face: 0,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: callisto/0-0.folded,
+        folded hash: 311979f08a967bbeb30054e92c9bb410,
+      }
+    - {
+        face: 1,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: callisto/0-1.folded,
+        folded hash: 5003495b6d8af2ab278ee814fe5a340e,
+      }
+    - {
+        face: 2,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: callisto/0-2.folded,
+        folded hash: 17aab4503126483fe01a411c6573c35f,
+      }
+    - {
+        face: 3,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: callisto/0-3.folded,
+        folded hash: 909122a516d9a997405ec6337d7801ef,
+      }
+    - {
+        face: 4,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: callisto/0-4.folded,
+        folded hash: 0b33b6a6c6b0f660a56b02fc8b44f504,
+      }
+    - {
+        face: 5,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: callisto/0-5.folded,
+        folded hash: 719ff67ad899a3b7988ab81964e23251,
+      }
+    - {
+        face: 0,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: callisto/1-0.folded,
+        folded hash: 15fbf1fcdd98195ec3cc2251ac5fcc5d,
+      }
+    - {
+        face: 1,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: callisto/1-1.folded,
+        folded hash: c8a294cdc2d898f5ec3f6f6fdd0493f6,
+      }
+    - {
+        face: 2,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: callisto/1-2.folded,
+        folded hash: 172797102c105f58828ce3cfdd5ecee6,
+      }
+    - {
+        face: 3,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: callisto/1-3.folded,
+        folded hash: 1ded562e9549047ab494edc970c84515,
+      }
+    - {
+        face: 4,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: callisto/1-4.folded,
+        folded hash: 6e22dc25673cec00d1e77b33e1dded21,
+      }
+    - {
+        face: 5,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: callisto/1-5.folded,
+        folded hash: fb5c5d39b2acf0fb87d90573cd2ed679,
+      }
+    - {
+        face: 0,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: callisto/2-0.folded,
+        folded hash: 4a8d37c287ad0756206678858fff5f0d,
+      }
+    - {
+        face: 1,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: callisto/2-1.folded,
+        folded hash: 10070a61b6c58d3819a300271af7928d,
+      }
+    - {
+        face: 2,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: callisto/2-2.folded,
+        folded hash: 17a39782d6e4e47c5798ecb30cd4fe3b,
+      }
+    - {
+        face: 3,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: callisto/2-3.folded,
+        folded hash: 0203925789032911f75d4109b5c55b80,
+      }
+    - {
+        face: 4,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: callisto/2-4.folded,
+        folded hash: fa410724761778c9d2f7f77c51f47849,
+      }
+    - {
+        face: 5,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: callisto/2-5.folded,
+        folded hash: 6534dc177735e379980325a911946b25,
+      }
+evidence:
+  - { source: block:cosmos/galileo-callisto, sure: worked out }

@@ -50,7 +50,7 @@ The rules stand as code in `kit/shaders/drawn.wgsl`. Whatever draws on the groun
 
 **What takes over looks like what was there, only sharper.** It has the same average colour, the same edges and the same shade. So nothing jumps when one form gives its place to the next ([D-0170](decisions/0170-who-draws-what-on-the-way-down.md)).
 
-**At the other end the drawing goes back into nature.** A sample of a material is seen in natural light. So `drawn` goes back from 1 to 0 on the last way into the wall, between 80 and 18 cm. Along the shorter side that is 45 to 10 cm. It has not been drawn yet.
+**At the other end the drawing goes back into nature.** A sample of a material is seen in natural light. So `drawn` goes back from 1 to 0 on the last way into the wall, between 80 and 18 cm. Along the shorter side that is 45 to 10 cm ([D-0172](decisions/0172-a-wall-close-by.md)).
 
 ## Washes
 
@@ -92,7 +92,7 @@ The rules stand as code in `kit/shaders/drawn.wgsl`. Whatever draws on the groun
 
 | Where a line lies | How strong it is |
 |---|---|
-| Where a thing ends before another. The line lies on the nearer of the two | 0.7 for a small step, up to 1 where 20 m or more lie behind |
+| Where a thing ends before another. The line lies beside the nearer of the two, on what is behind it, so it never covers a chimney that is a few pixels wide ([D-0203](decisions/0203-shadows-ink-and-edges.md)) | 0.7 for a small step, up to 1 where 20 m or more lie behind |
 | Where one side of a thing meets another | 0.72, on one of the two sides only |
 | Round a tree | 0.6 |
 | Round a bridge, a car or a ship | 0.85, and 0.4 for its folds |
@@ -208,17 +208,16 @@ None of this is a time. The reads are counted, and the bytes come from real plac
 
 ## What has not been drawn yet
 
-- **The lines, in the engine.** It has the washes, the light and the water.
 - **The four marks, names, people and the changes of time** in this look.
 - **Other materials close by** than brick: stone, glass in a frame of steel, concrete, wood, plaster, metal, asphalt, leaves, grass and water.
-- **Other parts close by** than a brick front: tiled roofs, glass towers, trees, cars and people.
-- **The way back into natural light,** from the wall into its material. The still of 45 cm is all ink. By the rule a third of it would be gone there.
+- **Other parts close by** than a brick front: iron stairs, shops, tiled roofs, glass towers, trees, cars and people.
 - Deserts, high mountains and snow at the fixed tilt. Seasons and weather.
 - A thing of uneven shape that a person turns freely, such as a sample.
 - Any script but Latin capitals.
 
 ## How the rules are tested
 
+- `tests/kit/walls.chip.test.ts` holds a wall close by against a slow way, and proves that nothing jumps on the way to it.
 - `tests/kit/drawn.chip.test.ts` asks the functions of `kit/shaders/drawn.wgsl` on the software chip. A wash keeps its hue, shade is never black and never grey, night is darker than day, and a line comes with the step in depth and never goes with a greater one.
 - **Whether lines hold still** is for gate 20 ([gates](gates.md)). The view is parallel, so the picture of one moment can be laid exactly over the picture of the next. What is left over is what the lines have moved.
 - **Whether it is beautiful** no test can say. That is for the owner's eye ([gates](gates.md), "The owner's gates").

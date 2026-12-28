@@ -1,0 +1,24 @@
+// The faces of buildings as the brightest lamp sees them, for the shadows that they throw. Only how near each of them is to
+// the lamp is kept.
+
+@group(0) @binding(0) var<uniform> shade: Shade;
+// The rest is bound as in buildings.wgsl.
+@group(0) @binding(1) var<storage, read> stays: array<Stay>;
+@group(0) @binding(2) var<storage, read> faces: array<Face>;
+@group(0) @binding(3) var<storage, read> pages: array<StaysPage>;
+@group(0) @binding(4) var<storage, read> page_of_slot: array<u32>;
+
+// How many faces a slot has room for.
+override FACES_A_SLOT: u32;
+
+@vertex
+fn throw_shadow(@builtin(vertex_index) at: u32, @builtin(instance_index) face: u32) -> @builtin(position) vec4f {
+  let page = pages[page_of_slot[face / FACES_A_SLOT]];
+  let stay = stays[page.first + row_of(face)];
+  // Whoever is not there at this date, or is too small, comes to nothing.
+  if !is_drawn(stay, page) { return vec4f(0); }
+  let standing = placed(stay, page);
+  // The corners go round the face, and a strip of two triangles takes the last two the other way about.
+  let corner = corner_of(face, select(at, 5 - at, at > 1)) * vec3f(1, 1, come_out(stay, page));
+  return drawn_for_lamp(standing.foot + page.metre * (standing.axes * corner), shade);
+}

@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import type { TileEntry } from '../../contract/directory.ts';
 import type { LivesEntry } from '../../contract/lives.ts';
 import type { PageAddress } from '../../contract/pages.ts';
 import type { Tile } from '../../contract/tiles.ts';
@@ -93,6 +94,31 @@ test('the pages for what stands in a town say of each other whether they are the
   expect(count.there).toBeGreaterThan(50);
   expect(count['not there']).toBeGreaterThan(100);
   expect(count['nobody says so']).toBeLessThan(count.there / 10);
+});
+
+test('the heights of a ground that no map covers have pages down to their own finest level', () => {
+  const from = { day: 0, nanoseconds: 0 };
+  /** Each tile whose place across is even has heights, down to level 5. */
+  const tiles = (_: string, part: string, over: Tile): readonly TileEntry[] | undefined => {
+    if (part !== 'ground') return undefined;
+    return inIt(over)
+      .flatMap(inIt)
+      .map((tile) => ({
+        layer: 'heights',
+        tile,
+        halved: 0,
+        cuts: [tile.x % 2 === 0 ? { from, page: 'a'.repeat(32), bytes: 1 } : { from, nothing: true }],
+        end: { day: 1, nanoseconds: 0 },
+      })) as readonly TileEntry[];
+  };
+  const ground = { name: 'ground', heights: { coarsest: 3, finest: 5 } };
+  const known = { outside: () => ({ maps: [], ground }), tiles } as unknown as Known;
+  const isSaid = (part: string, level: number) => {
+    const tile = { face: 0, level, x: 4, y: 6 };
+    return isNamed(known, { release: 'any', holds: 'tiles', of: 'block:any/hill', part, tile });
+  };
+  expect([2, 3, 4, 5].map((level) => isSaid('ground', level))).toEqual([true, true, false, false]);
+  expect(isSaid('another', 3)).toBe(false);
 });
 
 const FACES: readonly Tile[] = [0, 1, 2, 3, 4, 5].map((face) => ({ face, level: 0, x: 0, y: 0 }));

@@ -23,7 +23,8 @@ export function wayTo(world: World, id: Id): Outside[] {
         return { name, turns: turns.map(({ date, pole, by }) => ({ date: date.date, pole, by })) };
       });
       const layers = part.layers.map((layer) => ({ ...layer, carriers: [] }));
-      return { ...part, plates, finest: 0, layers };
+      const { picture: _, ...map } = part;
+      return { ...map, plates, finest: 0, layers };
     }),
   };
   return [...(thing.parent === undefined ? [] : wayTo(world, thing.parent)), outside];

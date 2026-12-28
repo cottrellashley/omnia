@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import type { Cloud } from '../../contract/clouds.ts';
 import type { ThingEntry, TileEntry } from '../../contract/directory.ts';
 import type { EarlierLooks, LooksLink } from '../../contract/looks.ts';
@@ -27,6 +26,7 @@ import { zoomTo } from '../../engine/brain/moves.ts';
 import { goTo, type Moved, withPlate } from '../../engine/brain/time.ts';
 import type { Known, PageOfThings } from '../../engine/plan/known.ts';
 import type { Need, Plan } from '../../engine/plan/plan.ts';
+import { digestOf } from '../digest.ts';
 import { aboutAt } from '../oracles/about.ts';
 import { largestRadius } from '../oracles/ground.ts';
 import { reachOf } from '../oracles/growth.ts';
@@ -284,6 +284,8 @@ export function knownIn({ world, things, outsides, looks, tilesIn }: Block, held
     // Nothing stands on the ground of these worlds.
     lives: () => 'none',
     stays: () => undefined,
+    // And none of their ground is seen from close by.
+    heights: () => undefined,
     isHeld,
   };
 }
@@ -307,7 +309,9 @@ export function isIn({ pages, directory }: Held, page: Need): boolean {
 /** The name of a page of content. */
 function nameOf(need: Exclude<Need, { readonly directory: PageAddress }>): PageName {
   if ('outsides' in need) return need.outsides;
+  if ('heights' in need) return need.heights;
   if ('looks' in need) return need.looks;
+  if ('picture' in need) return need.picture;
   return 'stays' in need ? need.stays : need.tile;
 }
 
@@ -374,7 +378,7 @@ export function wordOf({ release, holds, of = '', part = '', tile, piece = 0 }: 
 
 /** A name for a page, made from what it is about and not from what it holds, because it holds nothing here. */
 export function nameFrom(...words: readonly unknown[]): PageName {
-  return createHash('sha256').update(JSON.stringify(words)).digest('hex').slice(0, 32);
+  return digestOf(JSON.stringify(words)).slice(0, 32);
 }
 
 function thingIn({ things }: World, id: Id): Thing {

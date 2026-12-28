@@ -113,11 +113,12 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
         '# s for #% of cold starts, within # MB': ['withinSeconds', 'forPercent', 'withinMB'],
       },
     ],
-    'Bytes a second while travelling, on a # Mbit/s line': [
+    'Bytes that are asked for while travelling': [
       'line.travelling',
       {
-        'on a # Mbit/s line': 'lineMbitPerSecond',
-        '# MB, and at most # MB over any # s': ['perSecondMB', 'burstMB', 'burstSeconds'],
+        'At most # MB over any # s': ['burstMB', 'burstSeconds'],
+        'which is # MB a second': 'perSecondMB',
+        'Up to # MB of them may come at once': 'atOnceMB',
       },
     ],
     'The first page of a thing just chosen': ['line.firstPage', { '# KiB or less': 'atMostKiB' }],
@@ -372,8 +373,17 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
       'pictures.arrival',
       {
         '# radii from the middle of a ball': 'radii',
-        '# degrees beside the line to its brightest lamp': 'degreesBesideLamp',
+        '# degrees beside the line to its brightest lamp and # degrees over it': [
+          'degreesBesideLamp',
+          'degreesOverLamp',
+        ],
+        'What is no ball reaches over #% of the picture': 'percentOfPicture',
+        'from # degrees or more over its level': 'degreesOverLevel',
       },
+    ],
+    'A change of pace': [
+      'pictures.changeOfPace',
+      { 'It comes in over # s': 'comesInSeconds', 'a pause over # s': 'stopsInSeconds' },
     ],
     'Something that stands on the ground': [
       'pictures.standing',

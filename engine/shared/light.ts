@@ -1,7 +1,7 @@
 import type { Id } from '../../contract/names.ts';
 import { airRound } from '../../kit/looks/looks.ts';
 import { colourOfWarmth } from '../../kit/looks/warmth.ts';
-import { DRAWN, EYE, FILLED } from '../../kit/shaders/pieces.ts';
+import { DRAWN, EYE, FILLED, SHADE } from '../../kit/shaders/pieces.ts';
 import type { Chip } from '../gpu/chip.ts';
 import type { DrawPass } from '../gpu/passes.ts';
 import { makeBufferPool } from '../gpu/pools.ts';
@@ -11,11 +11,12 @@ import { toldOf } from '../plan/waiting.ts';
 import airCode from './air.wgsl?raw';
 import lightCode from './light.wgsl?raw';
 import { LIGHT_FORMAT, type SharedPicture } from './picture.ts';
+import type { ShadePass } from './shade.ts';
 
 /* The pass that works out light from the picture that the stages have filled. */
 
 /** The words of 4 bytes in each number of `light.wgsl`, and for how many of each there is room. */
-const [BODY, LAMP, SHADOW] = [16, 8, 8] as const;
+const [BODY, LAMP, SHADOW] = [20, 8, 8] as const;
 const [BODIES, LAMPS, SHADOWS] = [4096, 1024, 1024] as const;
 /** So many bodies are drawn with their air at once: those that fill the most of the picture. */
 const WITH_AIR = 8;
@@ -46,6 +47,8 @@ export class LightNumbers {
       this.#bodies.set([...middle, radius], row);
       const lamps = lampsOn(thing, middle, plan.lamps);
       this.#counts.set([this.#used.lamps, 0, this.#used.shadows, 0], row + 12);
+      const under = plan.lands.filter(({ on }) => on === thing).map((land) => land.under);
+      this.#bodies[row + 16] = Math.max(0, ...under);
       for (const lamp of lamps) this.#lamp(lamp, row);
       this.#shadowsOn(thing, lamps, plan, row);
       const air = airRound(ball.look, ball.from);
@@ -103,6 +106,12 @@ interface LampOn {
   readonly gives: Spot;
 }
 
+/** The lamp that gives a body the most light. It is the first one that the light of the picture asks. */
+export function brightestOn(thing: Id, middle: Spot, lamps: readonly Lamp[]): Lamp | undefined {
+  const [first] = lampsOn(thing, middle, lamps);
+  return lamps.find((lamp) => lamp.thing === first?.of);
+}
+
 /**
  * The lamps that shine on a body. Together they give it a light of 1, however far they are. So a picture shows a body far
  * out as well as one close to its star, as a camera does that is set anew for each.
@@ -127,7 +136,7 @@ function lampsOn(thing: Id, middle: Spot, lamps: readonly Lamp[]): readonly Lamp
 export interface LightPass {
   readonly pass: DrawPass;
   take(plan: Plan, pixel: number): void;
-  /** Reads this picture from now on, and fills its light. */
+  /** Reads this picture from now on, and that of the lamp as it is now. Fills the light of the picture. */
   over(picture: SharedPicture): void;
 }
 
@@ -135,6 +144,7 @@ export interface LightPass {
 export async function buildLight(
   chip: Chip,
   sight: GPUBufferBinding,
+  shade: Pick<ShadePass, 'numbers' | 'picture'>,
   drawn: () => readonly [width: number, height: number],
 ): Promise<LightPass> {
   const { device } = chip;
@@ -144,20 +154,28 @@ export async function buildLight(
   const lamps = makeBufferPool(chip, 'lamps on bodies', { slots: 1, bytes: 4 * LAMPS * LAMP, usage });
   const shadows = makeBufferPool(chip, 'shadows on bodies', { slots: 1, bytes: 4 * SHADOWS * SHADOW, usage });
   const withAir = makeBufferPool(chip, 'bodies with air', { slots: 1, bytes: 4 * (1 + WITH_AIR), usage });
-  const module = await buildShader(chip, 'engine/shared/light.wgsl', lightCode, EYE, FILLED, DRAWN, {
+  const module = await buildShader(chip, 'engine/shared/light.wgsl', lightCode, EYE, FILLED, DRAWN, SHADE, {
     file: 'engine/shared/air.wgsl',
     code: airCode,
   });
-  const pipeline = await device.createRenderPipelineAsync({
-    label: 'light',
-    layout: 'auto',
-    vertex: { module },
-    fragment: { module, targets: [{ format: LIGHT_FORMAT }] },
-  });
+  // One for globes alone, and one for pictures in which something stands on the ground.
+  const pipelines = await Promise.all(
+    [0, 1].map((IS_BUILT) => {
+      return device.createRenderPipelineAsync({
+        label: IS_BUILT ? 'light on what stands' : 'light',
+        layout: 'auto',
+        vertex: { module },
+        fragment: { module, constants: { IS_BUILT }, targets: [{ format: LIGHT_FORMAT }] },
+      });
+    }),
+  );
+  const plain = device.createSampler();
   let onto: GPURenderPassDescriptor;
-  let reads: GPUBindGroup;
+  let forms: readonly { readonly pipeline: GPURenderPipeline; readonly reads: GPUBindGroup }[];
+  let isBuilt = false;
   return {
     take(plan, pixel) {
+      isBuilt = plan.stays.length > 0 || plan.lands.length > 0;
       numbers.take(plan, pixel);
       bodies.write(0, numbers.bodies);
       lamps.write(0, numbers.lamps);
@@ -166,20 +184,23 @@ export async function buildLight(
     },
     over({ things, rest, depths, light }) {
       const lists = [bodies, lamps, shadows, withAir].map((pool) => pool.at(0));
-      const entries = [sight, ...lists, things, rest, depths].map((resource, binding) => ({
-        binding,
-        resource,
-      }));
+      const pictures = [things, rest, depths, shade.numbers, shade.picture, plain];
+      const entries = [sight, ...lists, ...pictures].map((resource, binding) => ({ binding, resource }));
       onto = { colorAttachments: [{ view: light, loadOp: 'clear', storeOp: 'store' }] };
-      reads = device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries });
+      forms = pipelines.map((pipeline) => {
+        const layout = pipeline.getBindGroupLayout(0);
+        return { pipeline, reads: device.createBindGroup({ layout, entries }) };
+      });
     },
     pass: {
       name: 'light',
       onto: () => onto,
       draw(pass) {
         pass.setViewport(0, 0, ...drawn(), 0, 1);
-        pass.setPipeline(pipeline);
-        pass.setBindGroup(0, reads);
+        const form = forms[isBuilt ? 1 : 0];
+        if (!form) return;
+        pass.setPipeline(form.pipeline);
+        pass.setBindGroup(0, form.reads);
         pass.draw(3);
       },
     },

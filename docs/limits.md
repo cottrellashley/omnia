@@ -94,7 +94,7 @@ The town through its history has the smallest margin, so it is the first test of
 | Limit | Proposed | How it is measured |
 |---|---|---|
 | First useful picture, on a 15 Mbit/s line with a 60 ms round trip | 3 s for 95% of cold starts, within 1.5 MB | 100 cold starts on a clean profile, for each pair of laptop and browser. Building the first shaders is inside the 3 s |
-| Bytes a second while travelling, on a 30 Mbit/s line | 2.4 MB, and at most 48 MB over any 20 s | The loader's own count |
+| Bytes that are asked for while travelling | At most 48 MB over any 20 s, which is 2.4 MB a second. Up to 8 MB of them may come at once, as fast as the line brings them | The loader's own count ([D-0165](decisions/0165-a-zoom-out-that-stays-sharp.md)) |
 | The first page of a thing just chosen | 128 KiB or less, with everything it needs inside it | The cook refuses a larger one |
 | A page with the coarse look of a map on earlier dates | 128 KiB or less. A long history is cut by dates into several pages | The cook refuses a larger one ([D-0155](decisions/0155-the-coarse-look-on-earlier-dates.md)) |
 | A page with the outlines of a map | 128 KiB or less. A long history is cut by dates into several pages | The cook refuses a larger one ([D-0150](decisions/0150-outlines-are-cut-by-dates.md)) |
@@ -123,7 +123,7 @@ A link takes three requests in a row: the page of the directory for its thing, t
 
 How many bytes are under way at once is no limit, because no one number serves every line. The loader learns it from the pages that come ([D-0067](decisions/0067-how-much-is-under-way.md)).
 
-While the view moves, 1 MiB goes to the chip for one picture at most, which is what the trial of sending times. While it rests, 4 MiB may ([D-0069](decisions/0069-how-pages-are-fetched-and-taken-in.md)).
+While the view moves, 1 MiB goes to the chip for one picture, which is what the trial of sending times. Up to 2 MiB go where the machine sends them in less than half of the time of that trial ([D-0165](decisions/0165-a-zoom-out-that-stays-sharp.md)). While the view rests, 4 MiB may ([D-0069](decisions/0069-how-pages-are-fetched-and-taken-in.md)).
 
 ## The trials
 
@@ -186,7 +186,8 @@ In another picture it is the same share of the short side. So in a small picture
 | The glide | 63% of a move is done after 0.2 s, and the rest goes on in the same way. The last 0.01% goes at once |
 | What was picked | The first step in goes to it where it lies no more than 16 times as far from the eye as the middle of the picture |
 | A flight | It takes 2.6 s, and 1 s more for each 32 doublings of the way, up to 4.5 s |
-| Where a flight arrives | 5.2 radii from the middle of a ball, 30 degrees beside the line to its brightest lamp |
+| Where a flight arrives | 5.2 radii from the middle of a ball, 30 degrees beside the line to its brightest lamp and 12 degrees over it. What is no ball reaches over 80% of the picture, and is seen from 30 degrees or more over its level |
+| A change of pace | It comes in over 1 s, and a pause over 0.5 s |
 | Something that stands on the ground | It begins to come out at 2.7 pixels, and is out in full at twice that |
 | Names drawn by the page in milestone 1 | At most 40 |
 

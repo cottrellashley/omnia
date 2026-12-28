@@ -101,6 +101,79 @@ describe('a solid from its corners', () => {
   });
 });
 
+describe('a block that was cut out of something', () => {
+  const box: Point = [0.42, 0.34, 0.3];
+  const worn = 0.015;
+  const corners = [-1, 1].flatMap((x) => {
+    return [-1, 1].flatMap((y) => [-1, 1].map((z): Point => [x * box[0], y * box[1], z * box[2]]));
+  });
+
+  async function cutOut(more = '') {
+    const { forms, sides } = await laidOutOnPage(
+      `\n  - made of: [{ block: { box: ${JSON.stringify(box)}, worn: ${worn}${more} }, ${surface} }]`,
+    );
+    const [form] = forms;
+    if (!form) throw new Error('A block is one form.');
+    expect([forms.length, form.form]).toEqual([1, FORMS.solid]);
+    expect(form.sides).toEqual([0, sides.length]);
+    /** How far a place lies in front of the side that it is furthest in front of. Inside, that is less than nothing. */
+    const inFront = (place: Point) => {
+      return Math.max(...sides.map(({ out, far }) => dot(out, minus(place, form.from)) - far));
+    };
+    return { sides, inFront, radius: form.radius };
+  }
+
+  test('has six faces, and a narrow side along each edge and at each corner', async () => {
+    const { sides, inFront, radius } = await cutOut();
+    expect(sides.length).toBe(6 + 12 + 8);
+    for (const { out } of sides) expect(Math.hypot(...out)).toBeCloseTo(1, 6);
+    // The middle of each face is as whole as it was cut.
+    for (const axis of [0, 1, 2]) {
+      for (const end of [-1, 1]) {
+        const middle = box.map((far, at) => (at === axis ? end * far : 0)) as unknown as Point;
+        expect(Math.abs(inFront(middle))).toBeLessThan(1e-6);
+      }
+    }
+    for (const corner of corners) {
+      expect(inFront(corner)).toBeGreaterThan(0.5 * worn);
+      expect(Math.hypot(...corner)).toBeLessThan(radius * (1 + 1e-6));
+    }
+  });
+
+  test('is worn by no more than it says, at every edge by an amount of its own', async () => {
+    const { inFront } = await cutOut();
+    const random = randomWholes(26n);
+    for (let nth = 0; nth < 2000; nth += 1) {
+      const place = box.map((far) => (random(-1000, 1001) / 1000) * (far - 1.7 * worn)) as unknown as Point;
+      expect(inFront(place), `${place}`).toBeLessThan(0);
+    }
+    const lost = [-1, 1].flatMap((x) => [-1, 1].map((y) => inFront([x * box[0], y * box[1], 0])));
+    expect(new Set(lost.map((far) => far.toFixed(6))).size).toBe(4);
+    for (const far of lost) expect(far).toBeLessThan(1.2 * worn);
+  });
+
+  test('has lost a piece at one corner where it says so, and a smaller one across from there', async () => {
+    const [whole, broken] = [await cutOut(), await cutOut(', broken: 0.08')];
+    const more = corners.map((corner) => broken.inFront(corner) - whole.inFront(corner));
+    expect(more.filter((far) => far > 0.07).length).toBe(1);
+    expect(more.filter((far) => far > 0.04).length).toBe(2);
+    const [first, second] = corners.filter((_, nth) => (more[nth] as number) > 0.04) as [Point, Point];
+    expect(first.map((far) => 0 - far)).toEqual(second);
+  });
+
+  test('is the same one from the same seed, and another one from another', async () => {
+    const [once, again, other] = [await cutOut(), await cutOut(', seed: 1'), await cutOut(', seed: 2')];
+    expect(again.sides).toEqual(once.sides);
+    expect(other.sides).not.toEqual(once.sides);
+  });
+
+  test('that would lose more than it has is refused in plain words', async () => {
+    const said =
+      'loses more at its edges or corners than it has. Give "worn" and "broken" at most half of the smallest number in "box".';
+    await expect(cutOut(', broken: 0.16')).rejects.toThrow(said);
+  });
+});
+
 describe('a block of grains', () => {
   interface Block {
     readonly box: Point;

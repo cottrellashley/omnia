@@ -1,0 +1,51 @@
+# Change 0020: The near ground, drawn
+
+- Milestone: 1, part 1c
+- Needs: change 15 for the pages, change 12 for the pass of light, and change 18 for who is drawn at a date. It comes into `main` in small pieces
+- Needs the owner: the look is chosen, ink and colour. The owner's eye says whether the stills are right
+- Gates it moves: 3, 8, 14, 17 and 22, in what they ask of a picture close to the ground
+
+## Why
+
+On 28 December 2026 the owner chose ink and colour for everything close to the ground: the real city, building by building, as an illustration. On the same day the owner asked for all of New York, in one zoom from the whole Earth down to a wall. Change 15 puts the city onto pages. This one draws them, at the one angle from which the ground is seen.
+
+## Build
+
+In `kit`, `engine/brain`, `engine/plan`, `engine/load`, `engine/run`, `engine/stages/ground`, `engine/shared` and `engine/draw`.
+
+- **Buildings.** A worker makes the faces of all buildings of a page, and keeps what the one angle never sees for the shadows alone. The chip draws each face as four corners. Who is there at a date, and where, it finds out from the table of the page.
+- **Walls and roofs.** Every sort of wall and of roof that the kit names has a look of its own: windows with their depth, courses, blades, panes, tiles and felt. Where a window is smaller than a pixel, its mean is drawn, so that nothing flickers.
+- **Walls close by.** From where a pixel is smaller than 7 cm, frames, sills, hoods and single bricks stand out of a wall, with their shadows. Each pixel works that out, so nothing is loaded ([D-0172](../decisions/0172-a-wall-close-by.md)).
+- **Cover as lines.** Parks, streets and water come as lines on the pages of what stands on the ground. The chip draws them flat, layer over layer, into a picture of the ground as the eye sees it. The land then takes its colour from there. So a kerb is sharp at every width.
+- **Heights.** The brain names the tiles with heights of a picture, and the land is drawn as a net over them. Two tiles that meet have no gap between them.
+- **Shadows of the lamp.** Everything close to the ground is drawn once more as the brightest lamp sees it. The pass of light asks that picture how much of the lamp a place sees.
+- **Ink.** One pass finds the lines in the picture that all stages have filled: where one thing ends before another, and where two sides meet. It comes after the light and before the finish.
+- **Night.** Windows are lit by chance, and lamps shine once the brightest lamp of the sky is down.
+- **Wide views.** Where a house is under three pixels, a page holds blocks with the mean height and colour of their houses, and the towers that still stand out.
+
+## Tests
+
+- A picture on the software chip shows each building of a small town where the oracle says that it stands, on three dates: before it is built, while it stands, and after it is gone.
+- The cover under any point of a picture is that of the recipe: the highest layer that is there at the date.
+- The heights that the net shows lie as near to the true ones as their level promises, and no hole shows between two tiles.
+- A place lies in shade where a ray to the lamp meets a building, and in light where none does, but for the places within two pixels of an edge.
+- A line of ink lies where the depth jumps, and nowhere on an even wall, also where that wall runs away from the eye.
+- The same view gives the same picture twice, and a view that pans by whole pixels moves the pattern of the ground along with it.
+- Photographs: a small town by day, at dusk, and from three widths.
+
+## Done when
+
+- A made-up town of one of the tiny worlds is drawn from its pages by the engine as it runs in a page, with all of the above.
+- The real city is drawn from its pages, and the owner has seen the stills.
+- The tests above hold, and the one command is green.
+- The rig has a view of a town, and the steps for the two measure laptops are written down.
+
+## Do not
+
+- Do not draw anything of our own world by name. A city is data.
+- Do not let a picture wait for a page, for a shader or for the chip. What is not here yet is left out, and comes in softly.
+- Do not add a second angle, or a way to turn the ground by hand.
+
+## Read first
+
+[design.md](../design.md): "One surface, from orbit to a street", "The middle of the zoom" and "Lives long and short". Decision notes [D-0070](../decisions/0070-the-picture-that-every-stage-fills.md), [D-0103](../decisions/0103-what-the-one-angle-never-sees.md), [D-0105](../decisions/0105-buildings-on-pages.md), [D-0131](../decisions/0131-who-is-drawn-and-when.md) and [D-0132](../decisions/0132-the-chip-finds-who-is-there.md).

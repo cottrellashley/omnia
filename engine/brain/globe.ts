@@ -7,10 +7,10 @@ import type { Known } from '../plan/known.ts';
 import type { Globe, Need, RestsOn, Shown, TiledLayer, TileSeen } from '../plan/plan.ts';
 import { nearTo } from './circles.ts';
 import { NOTHING, pagesOf } from './cuts.ts';
-import { type Directory, directoryOf, quarterOf, type Said, type Says } from './entries.ts';
+import { type Directory, directoryOf, quarterOf, type Said, type Says, saysOfPicture } from './entries.ts';
 import { paceOf } from './flow.ts';
 import { heldIn, onlyGrid, shownIn } from './held.ts';
-import { type GroundTurned, type LayerShown, layerSeen, layersShown } from './layers.ts';
+import { type GroundTurned, isPicture, type LayerShown, layerSeen, sheetsShown } from './layers.ts';
 import { type LayerSaid, levelsInTime } from './pace.ts';
 import { levelThatFits, type Placed, pixelOn, searchOn } from './sharpness.ts';
 import { tilesUpTo } from './tiles.ts';
@@ -26,7 +26,7 @@ export interface BallSeen extends GroundTurned, Placed {
 /** A globe that is drawn from tiles. */
 export interface GlobeRead {
   readonly globe: Globe;
-  /** Whether something true at the date is held for every tile of it. */
+  /** Whether something true at the date is held for every tile of its layers. */
   readonly isWhole: boolean;
   /** What the directory says of its maps. */
   readonly directories: readonly Directory[];
@@ -63,10 +63,10 @@ interface LayerFound {
   readonly tiles: readonly { readonly tile: Tile; readonly said: Said }[];
 }
 
-/** Plans the globes of a picture from the tiles of the layers that a view shows on them. One without a map stays a ball. */
+/** Plans the globes of a picture from the tiles that a view shows on them. One without a map stays a ball. */
 export function globesRead(known: Known, view: View, window: Window, balls: readonly BallSeen[]): GlobesRead {
   const mapped = balls
-    .map((ball) => ({ ball, layers: layersShown(ball, view) }))
+    .map((ball) => ({ ball, layers: sheetsShown(ball, view) }))
     .filter(({ layers }) => layers.length > 0);
   const asked = new Asked(known);
   const picture: Picture = { known, date: view.date, window, asked };
@@ -97,8 +97,9 @@ function globeFound(
   const finest = levelThatFits(ball, layers, window, tilesOf);
   const found = layers.flatMap((shown): LayerFound[] => {
     const { map, layer, plate, circle, axes } = shown;
-    const says = directories.get(map.name)?.tilesOf(layer.name, plate, nearTo(circle));
-    if (!says) return [];
+    const said = directories.get(map.name)?.tilesOf(layer.name, plate, nearTo(circle));
+    if (!said) return [];
+    const says = isPicture(shown) ? saysOfPicture(said) : said;
     // A map has no tiles that are finer than its data.
     const level = Math.min(finest, map.finest);
     const tiles = tilesOf(axes, level) ?? [];
@@ -122,9 +123,11 @@ function globeRead(
   halvedOf: ReadonlyMap<LayerFound, number>,
 ): GlobeRead {
   const { outside, gone, at, radius, axes } = ball;
-  const drawn = layers.flatMap((found) => layerRead(picture, ball, found, halvedOf.get(found) ?? 0));
+  const read = (found: LayerFound) => layerRead(picture, ball, found, halvedOf.get(found) ?? 0);
+  const [below] = layers.filter(({ shown }) => isPicture(shown)).flatMap(read);
+  const drawn = layers.filter(({ shown }) => !isPicture(shown)).flatMap(read);
   return {
-    globe: { of: outside.id, gone, at, radius, axes, layers: drawn },
+    globe: { of: outside.id, gone, at, radius, axes, ...(below && { picture: below }), layers: drawn },
     isWhole: drawn.every(({ tiles }) => tiles.every(({ shown }) => shown)),
     directories,
   };
@@ -151,14 +154,18 @@ function layerRead(
   const drawn = (said: Said, shown: Shown | undefined) => {
     return shown && asked.isReady(shown) ? shown : heldOf(said);
   };
+  const sort = isPicture(shown) ? 'picture' : 'tile';
   const seen = tiles.flatMap(({ tile, said }): TileSeen[] => {
-    const parent = counts < 1 ? quarterOf(tile) : undefined;
+    // Where a coarser tile stands for this one, it stands for the one over it as well.
+    const parent = counts < 1 && !said.from ? quarterOf(tile) : undefined;
     const behind = parent && says.ask(parent);
-    const [own, over] = [asked.read(said, halved, date), behind && asked.read(behind, halved, date)];
+    const read = (said: Said) => asked.read(sort, said, halved, date);
+    const [own, over] = [read(said), behind && read(behind)];
     // The edge of an outline is softer in the tile over it, so it may reach over the side of this one.
     if (own === NOTHING && (over === undefined || over === NOTHING)) return [];
     const shown = drawn(said, own);
-    if (!shown) return [{ tile, ...heldOver(tile, says, heldOf) }];
+    if (!shown) return [{ tile, ...heldOver(said.from ?? tile, says, heldOf) }];
+    if (said.from) return [{ tile, shown, over: said.from }];
     const mixed = behind && drawn(behind, over);
     return [{ tile, shown, ...(mixed && { behind: mixed }) }];
   });
@@ -194,7 +201,7 @@ function heldOver(
 class Asked {
   readonly held = new Set<PageName>();
   readonly #known: Known;
-  readonly #needs = new Map<PageName, number>();
+  readonly #needs = new Map<PageName, Need>();
 
   constructor(known: Known) {
     this.#known = known;
@@ -204,12 +211,12 @@ class Asked {
     return this.#known.isHeld(page);
   }
 
-  /** What a tile shows at a date. Every page that this is read from is asked for. */
-  read(said: Said, halved: number, date: ExactDate): Shown | undefined {
+  /** What a tile shows at a date, of a layer or of a picture. Every page that this is read from is asked for. */
+  read(sort: 'tile' | 'picture', said: Said, halved: number, date: ExactDate): Shown | undefined {
     return shownIn(said, halved, date, (link) => {
       const { page, bytes } = link;
       if (this.isHeld(page)) this.held.add(page);
-      else this.#needs.set(page, bytes);
+      else this.#needs.set(page, sort === 'tile' ? { tile: page, bytes } : { picture: page, bytes });
       return onlyGrid(link);
     });
   }
@@ -221,6 +228,6 @@ class Asked {
   }
 
   needs(): Need[] {
-    return Array.from(this.#needs, ([tile, bytes]) => ({ tile, bytes }));
+    return [...this.#needs.values()];
   }
 }

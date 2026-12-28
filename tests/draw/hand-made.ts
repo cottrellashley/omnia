@@ -66,6 +66,7 @@ export function planOf({ width, height }: Window, shows: Partial<Plan>): Plan {
     lamps: [],
     shadows: [],
     globes: [],
+    lands: [],
     stays: [],
     restsOn: { directory: [], pages: [] },
     needs: [],

@@ -59,19 +59,33 @@ export function drawnAt(
  * The place is given in widths, as `drawnAt` gives it. There is nothing where the ball is not drawn there.
  */
 export function depthAt(
+  extent: Extent,
+  place: readonly [right: number, up: number],
+  middle: Vector,
+  radius: number,
+): number | undefined {
+  const [front] = throughBall(extent, place, middle, radius) ?? [];
+  return front !== undefined && extent.perspective * front < extent.width ? front : undefined;
+}
+
+/**
+ * The two depths between which the line of sight through some place of the picture lies in a ball, the nearer one first. The
+ * eye may stand between them, or before both. There is nothing where the line goes by beside the ball.
+ */
+export function throughBall(
   { width, perspective }: Extent,
   [right, up]: readonly [right: number, up: number],
   middle: Vector,
   radius: number,
-): number | undefined {
+): readonly [front: number, back: number] | undefined {
   // The line of sight through that place. Each metre toward the eye brings it so far to the side.
   const way: Vector = [-perspective * right, -perspective * up, 1];
   const from = minus([width * right, width * up, 0], middle);
   const [square, half, rest] = [dot(way, way), dot(from, way), dot(from, from) - radius * radius];
   const under = half * half - square * rest;
   if (under < 0) return undefined;
-  const toward = (Math.sqrt(under) - half) / square;
-  return perspective * toward < width ? toward : undefined;
+  const root = Math.sqrt(under);
+  return [(root - half) / square, (-root - half) / square];
 }
 
 /** How far from the middle of a picture a place is drawn, in widths. What is drawn nowhere counts as the furthest. */

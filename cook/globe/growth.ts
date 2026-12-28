@@ -71,16 +71,18 @@ export function stepsBetween(from: readonly Outline[], to: readonly Outline[], p
     const [before, after] = [at(step), at(step + 1)];
     return SHARES.every((share) => isTrueBlend({ before, after, truth: at(step + share), share }, pixel));
   };
-  // Where a blend was wrong it is likely to be wrong with one step more, so there is where to look first.
-  const wrong: number[] = [];
+  // Where a blend was wrong it is likely to be wrong with one step more, so that is where to look first. What was true up
+  // to there is likely to be true again, so it comes last.
+  let wrong = 0;
   const areTrue = (steps: number) => {
-    const known = wrong.map((place) => Math.floor(place * steps));
-    if (!known.every((step) => isTrue(step, steps))) return false;
-    const others = Array.from({ length: steps }, (_, step) => step).filter((step) => !known.includes(step));
-    const found = others.find((step) => !isTrue(step, steps));
-    if (found === undefined) return true;
-    wrong.unshift((found + 0.5) / steps);
-    return false;
+    const first = Math.floor(wrong * steps);
+    for (let count = 0; count < steps; count += 1) {
+      const step = (first + count) % steps;
+      if (isTrue(step, steps)) continue;
+      wrong = (step + 0.5) / steps;
+      return false;
+    }
+    return true;
   };
   let steps = 1;
   // With steps of less than a pixel nothing can stray further than half of one, so this comes to an end.

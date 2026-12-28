@@ -45,7 +45,7 @@ struct Told {
   let near = near_on_cube(one.middle, moved);
   let face = near.cube.face;
   let place = on_tile(one.on[face], near.grown, one.first[face], one.level);
-  let four = four_round(place);
+  let four = four_round(place, 256);
   told[id.x] = Told(
     near.cube.share,
     steps_in(one.four / 255, four.share),
