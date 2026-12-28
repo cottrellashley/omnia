@@ -215,7 +215,7 @@ fn deck(colour: vec3f, spot: Spot) -> vec3f {
 fn lamps_over(look: u32, spot: Spot) -> f32 {
   let is_street = look == ASPHALT || look == BRIDGE || look == ZEBRA;
   // Whatever people walk on lies beside a street, and has what is left of its light.
-  if !is_street { return select(0.0, 0.2, look == PAVING || look == PIER || look == SPORTS_GROUND); }
+  if !is_street { return select(0.0, 0.07, look == PAVING || look == PIER || look == SPORTS_GROUND); }
   if spot.wide == 0 { return 0.3; }
   let along = spot.own.x / LAMPS_APART;
   let beside = spot.wide / 2 - 0.6;
