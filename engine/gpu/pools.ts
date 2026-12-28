@@ -7,7 +7,9 @@ const BYTES_A_PIXEL = {
   r8uint: 1,
   r16sint: 2,
   rgba8unorm: 4,
+  rgba8snorm: 4,
   r32uint: 4,
+  rgba32uint: 16,
   depth32float: 4,
   rgba16float: 8,
 } as const satisfies Partial<Record<GPUTextureFormat, number>>;
@@ -195,6 +197,29 @@ export function makeInnerPicture(
     format,
     // It can be copied from as well, so that one pixel of it can be read back.
     usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC,
+  });
+}
+
+/**
+ * A cube that the chip works out by itself, once, before the first picture. Passes read it as they read a pool. With
+ * `copies` there is room for so many smaller copies of it, each half as large as the one before.
+ */
+export function makeBakedCube(
+  chip: Chip,
+  name: string,
+  cube: { readonly side: number; readonly format: 'rgba16float' | 'rgba8snorm'; readonly copies?: number },
+): GPUTexture {
+  const { side, format, copies = 0 } = cube;
+  let pixels = 0;
+  for (let copy = 0; copy <= copies; copy += 1) pixels += Math.floor(side / 2 ** copy) ** 3;
+  hold(chip, name, pixels * BYTES_A_PIXEL[format]);
+  return chip.device.createTexture({
+    label: name,
+    dimension: '3d',
+    size: [side, side, side],
+    mipLevelCount: 1 + copies,
+    format,
+    usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
   });
 }
 
