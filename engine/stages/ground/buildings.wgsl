@@ -12,12 +12,24 @@
 
 // How many faces a slot has room for.
 override FACES_A_SLOT: u32;
+// Whether somebody is so close that the walls show what stands out of them. There is a pipeline for each of the two, so
+// a city seen from further off pays nothing for it.
+override CLOSE: bool;
+// How many lines of the pen go into the short side of the picture.
+override PENS: f32;
 
 // What patterns are made of. Only `brick` is read here.
 @group(0) @binding(6) var round_again: sampler;
 @group(0) @binding(7) var brick: texture_3d<f32>;
-@group(0) @binding(8) var ranges: texture_3d<f32>;
-@group(0) @binding(9) var cells: texture_3d<f32>;
+// Where the brightest lamp stands.
+@group(0) @binding(8) var<uniform> shade: Shade;
+// What covers the ground, as `cover.wgsl` in the kit reads it.
+@group(0) @binding(9) var cover_colours: texture_2d<f32>;
+@group(0) @binding(10) var cover_rest: texture_2d<f32>;
+@group(0) @binding(11) var cover_between: sampler;
+// The noise names these two as well. Nothing here reads them, so nothing is bound to them.
+@group(0) @binding(12) var ranges: texture_3d<f32>;
+@group(0) @binding(13) var cells: texture_3d<f32>;
 
 struct Drawn {
   @builtin(position) at: vec4f,
@@ -34,6 +46,15 @@ struct Drawn {
   @location(4) @interpolate(flat) of_whom: vec3u,
   // How far it is from here to each edge of the face, in pixels.
   @location(5) @interpolate(linear) edges: vec4f,
+  // Of a wall: the spot that the middle of the picture shows, along its edge and up it, and how large a pixel is, all in
+  // metres. Then how far the spot moves along and up for a pixel to the right, and for one down.
+  @location(6) @interpolate(flat) middle: vec3f,
+  @location(7) @interpolate(flat) moves: vec4f,
+  // The way to the lamp: along the wall, up it, and out of it.
+  @location(8) @interpolate(flat) lamp: vec3f,
+  // The place on the ground right under this one, as the cover is drawn: as if all ground lay as high as the middle of the
+  // picture. Then how far the ground has risen out of the picture from above.
+  @location(9) under: vec4f,
 }
 
 @vertex
@@ -56,18 +77,38 @@ fn stand(@builtin(vertex_index) at: u32, @builtin(instance_index) face: u32) -> 
     if next == which { drawn.at = landed; }
   }
   drawn.edges = from_edges(corners, which);
+  let foot = standing.foot + page.metre * (standing.axes * vec3f(corner.xy, 0));
+  drawn.under = vec4f(foot - standing.axes[2] * over_flat(foot, page), page.risen);
 
   let part = edge_of(face);
   drawn.spot = vec4f(corner, mix(part.x, part.y, select(0.0, 1.0, which == 1 || which == 2)));
   let first = corner_of(face, 0);
   let next = corner_of(face, 1);
   drawn.turned = normalize(cross(corner_of(face, 2) - first, corner_of(face, 3) - next));
-  drawn.faces = standing.axes * drawn.turned;
+  // A roof that has not come out all the way lies flatter. A wall stands upright all the same.
+  let lies = vec3f(drawn.turned.xy * grown.z, drawn.turned.z);
+  drawn.faces = standing.axes * select(drawn.turned, normalize(lies), drawn.turned.z > 0.01);
   // Whoever stands outside a wall and looks at it has this on the right.
   let right = cross(standing.axes[2], drawn.faces);
   let behind = vec2f(right.z, standing.axes[2].z) / max(drawn.faces.z, 0.2);
   drawn.edge = vec3f(distance(first, next) / max(part.y - part.x, 0.004), behind);
   drawn.of_whom = vec3u(face, row, page.ball);
+  if !CLOSE { return drawn; }
+
+  // Between two pixels a chip loses the last digits of a place on a large wall. So each pixel counts its own place, from
+  // the spot that lies in the middle of the picture. Close to the ground the view is parallel, so that runs evenly.
+  let up = standing.axes[2];
+  let faces = drawn.faces;
+  let steep = max(faces.z, 0.02);
+  let corner_at = standing.foot + page.metre * (standing.axes * first);
+  let from_corner = vec3f(0, 0, dot(faces, corner_at) / steep) - corner_at;
+  let pixel = 2 * eye.reach.y / eye.pixels.y / page.metre;
+  let begins = vec2f(part.x * drawn.edge.x, first.z);
+  drawn.middle = vec3f(begins + vec2f(dot(from_corner, right), dot(from_corner, up)) / page.metre, pixel);
+  let to_the_right = pixel * vec3f(1, 0, -faces.x / steep);
+  let down = pixel * vec3f(0, -1, faces.y / steep);
+  drawn.moves = vec4f(dot(to_the_right, right), dot(to_the_right, up), dot(down, right), dot(down, up));
+  drawn.lamp = vec3f(dot(shade.toward, right), dot(shade.toward, up), dot(shade.toward, faces));
   return drawn;
 }
 
@@ -87,9 +128,21 @@ fn fill(drawn: Drawn) -> Filled {
   } else {
     painted = roof_there(drawn, solid, dress, mat2x3f(across, down));
   }
+  var open = sky_over(face, drawn.spot.z) * painted.open;
+  var faces = drawn.faces;
+  // On the way in it comes up with its ground. So it begins as what lies there already, and turns into what it is.
+  let risen = drawn.under.w;
+  if !CLOSE && risen < 1 {
+    let ground = cover_at(drawn.under.xyz, eye);
+    let root = mix(sqrt(ground.colour), sqrt(painted.colour), risen);
+    let lamp = mix(1, painted.lamp, risen);
+    painted = Painted(root * root, risen * painted.glass, risen * painted.gives, 1, lamp);
+    open = mix(1, open, risen);
+    if sort != WALL && sort != BARE_WALL { faces = leaning(faces, (1 - risen) * ground.leans); }
+  }
   // The rim of a roof is narrow. What counts of it is the edge on its outer side, and that at its foot on the inner one.
-  let spot = vec2f(sky_over(face, drawn.spot.z) * painted.open, told_edge(drawn.edges, sort == RIM));
-  return packed(Surface(drawn.of_whom.z | ON_GROUND, spot, drawn.faces, painted.colour, painted.glass, painted.gives, 1));
+  let spot = vec2f(sky_and_lamp(open, painted.lamp), told_edge(drawn.edges, sort == RIM));
+  return packed(Surface(drawn.of_whom.z | ON_GROUND, spot, faces, painted.colour, painted.glass, painted.gives, 1));
 }
 
 fn wall_there(drawn: Drawn, solid: Solid, dress: Dress, moves: mat2x3f) -> Painted {
@@ -98,6 +151,14 @@ fn wall_there(drawn: Drawn, solid: Solid, dress: Dress, moves: mat2x3f) -> Paint
   var on: OnWall;
   on.at = vec2f(drawn.spot.w * drawn.edge.x, drawn.spot.z);
   on.pixel = max(vec2f(length(right * moves), length(vec3f(0, 0, 1) * moves)), vec2f(0.0001));
+  if CLOSE {
+    let off = drawn.at.xy - eye.pixels / 2;
+    on.at = drawn.middle.xy + off.x * drawn.moves.xy + off.y * drawn.moves.zw;
+    on.pixel = vec2f(length(drawn.moves.xz), length(drawn.moves.yw));
+  }
+  on.lamp = drawn.lamp;
+  on.pen = drawn.middle.z * clamp(min(eye.pixels.x, eye.pixels.y) / PENS, 1, 3.4);
+  on.inked = eye.inked;
   on.edge = drawn.edge.x;
   on.behind = drawn.edge.yz;
   on.area = area_of(solid);
@@ -107,18 +168,7 @@ fn wall_there(drawn: Drawn, solid: Solid, dress: Dress, moves: mat2x3f) -> Paint
   on.own = strewn(vec3i(on.seed, 1, 1));
   on.walls = vec2f(walls_begin(solid), walls_end(solid));
   if sort_of(face) == BARE_WALL { return bare_wall(on); }
-
-  let ends = ends_of(dress.walls, on.walls.x, on.walls.y);
-  on.floors = vec2f(on.walls.x + ends.shops, on.walls.y - ends.top);
-  let high = on.floors.y - on.floors.x;
-  // A wall that is lower than one floor has no windows.
-  if high < 0.7 * floor_of(solid) { return bare_wall(on); }
-  on.cell = vec2f(on.edge / bays_of(face), high / max(round(high / floor_of(solid)), 1));
-  on.grid = (on.at - vec2f(0, on.floors.x)) / on.cell;
-  on.step = on.pixel / on.cell;
-  on.lost = max(lost(on.step.x), lost(on.step.y));
-  on.chance = mix(strewn(vec3i(vec2i(floor(on.grid)), on.seed + 7 * on.side)), vec3f(0.5), on.lost);
-  return wall_of(dress.walls, on);
+  return wall_with_floors(on, dress.walls, floor_of(solid), bays_of(face));
 }
 
 fn roof_there(drawn: Drawn, solid: Solid, dress: Dress, moves: mat2x3f) -> Painted {

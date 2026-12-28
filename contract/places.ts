@@ -303,17 +303,28 @@ export type Place =
    * It lies on the ground. The ground is that of its parent, or of the body that its parent lies on. Its height is told
    * in metres above the ball of that body, as the heights of a piece of ground are. So what stands on a hill has the
    * height of the hill, and without a height it lies on the ball.
+   *
+   * What lies in an upright surface, such as a wall, also says which way that faces: the way out of it, in degrees from
+   * north toward east. Without that it lies in a level one.
    */
-  | { readonly ground: Pair; readonly height?: number; readonly plate?: Carrier };
+  | {
+      readonly ground: Pair;
+      readonly height?: number;
+      readonly faces?: number;
+      readonly plate?: Carrier;
+    };
 
 export function place(dating: Dating): Reader<Place> {
   return oneForm<Place>({
     point: record<{ point: Point }>({ point }),
     share: record<{ share: Point }>({ share }),
     orbit: record<{ orbit: Orbit }>({ orbit: orbit(dating) }),
-    ground: record<{ ground: Pair; height?: number; plate?: Carrier }>({
+    ground: record<Extract<Place, { readonly ground: unknown }>>({
       ground: pair,
       height: optional(number('metres above the ball of the body, less than 0 for below it', () => true)),
+      faces: optional(
+        number('degrees from north toward east, from 0 up to 360', (angle) => angle >= 0 && angle < 360),
+      ),
       plate: optional(name),
     }),
   });

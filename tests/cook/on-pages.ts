@@ -34,6 +34,8 @@ export interface RowOnPage {
   /** The bytes that are left to whoever draws it. */
   readonly own: Uint8Array;
   readonly isCover: boolean;
+  /** Whether it is some of what is there by the many, such as trees. */
+  readonly isCrowd: boolean;
   /** Its shape begins at this place in all the shapes of its page. */
   readonly shape: { readonly bytes: Uint8Array; readonly begins: number };
 }
@@ -65,7 +67,7 @@ export async function rowsOnPages(
         return (way[axis] as number) + (facing[axis] as number) / radius;
       }) as unknown as Direction;
       const [east, north] = offsetOf(compass, further, radius);
-      const { isCover, next } = shapeAt(stays.shapes, begins);
+      const { isCover, isCrowd = false, next } = shapeAt(stays.shapes, begins);
       rows.push({
         page: name,
         from: stays.dates[start] as ExactDate,
@@ -77,6 +79,7 @@ export async function rowsOnPages(
         sure: SURENESS[view.getUint8(byte + 11)] as string,
         own: stays.table.subarray(byte + STAY_BYTES - OWN_BYTES, byte + STAY_BYTES),
         isCover,
+        isCrowd,
         shape: { bytes: stays.shapes, begins },
       });
       begins = next;

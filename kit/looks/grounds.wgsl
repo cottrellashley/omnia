@@ -209,3 +209,26 @@ fn deck(colour: vec3f, spot: Spot) -> vec3f {
   let is_street = band(spot.own.y, -street.wide / 2, street.wide / 2, spot.fine.y);
   return mix(paving(colour, spot), asphalt(GROUND_COLOURS[ASPHALT], street), is_street);
 }
+
+// How much of the light of the street lamps falls on a spot at night, from 0 to 1. Lamps stand on both sides of a way in
+// turn, and each lights a round patch under it. No source says where they stand, so one rule serves for every street.
+fn lamps_over(look: u32, spot: Spot) -> f32 {
+  let is_street = look == ASPHALT || look == BRIDGE || look == ZEBRA;
+  // Whatever people walk on lies beside a street, and has what is left of its light.
+  if !is_street { return select(0.0, 0.07, look == PAVING || look == PIER || look == SPORTS_GROUND); }
+  if spot.wide == 0 { return 0.3; }
+  let along = spot.own.x / LAMPS_APART;
+  let beside = spot.wide / 2 - 0.6;
+  var sum = 0.0;
+  for (var next = -1.0; next <= 1; next += 1) {
+    let lamp = round(along) + next;
+    let side = select(-beside, beside, fract(lamp / 2) == 0);
+    let far = vec2f((along - lamp) * LAMPS_APART, spot.own.y - side) / LAMPS_HIGH;
+    sum += pow(1 + dot(far, far), -1.5);
+  }
+  // From afar a street is one even band of light.
+  let even = min(3.1416 * LAMPS_HIGH * LAMPS_HIGH / (LAMPS_APART * max(spot.wide, 8)), 0.8);
+  return mix(min(sum, 1), even, smoothstep(0.12, 0.5, spot.pixel / LAMPS_APART));
+}
+const LAMPS_APART = 24.0;
+const LAMPS_HIGH = 6.0;

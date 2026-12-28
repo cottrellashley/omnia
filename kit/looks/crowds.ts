@@ -1,0 +1,57 @@
+/*
+ * What this kit can put on a ground by the many: its trees, its cars, its boats and its people. A crowd of a ground gives
+ * one of these names for its `look`. The cook reads this list too, so it holds no shader.
+ */
+
+export interface SortOfCrowd {
+  readonly name: string;
+  /** What somebody sees. */
+  readonly shows: string;
+  /** A tree is told with its own height and width. All else is as long, as wide and as high as this, in metres. */
+  readonly measures: 'its own' | readonly [long: number, wide: number, high: number];
+  /**
+   * How large it counts, in metres. That says from which width on a picture draws it. What is thin counts for less than
+   * it is high.
+   */
+  readonly counts?: number;
+}
+
+/** The number of a sort is its place in this list, so add at the end. There is room for 256. */
+export const CROWDS = [
+  { name: 'broadleaf', shows: 'trees with a round crown', measures: 'its own' },
+  { name: 'conifer', shows: 'trees that run to a point', measures: 'its own' },
+  { name: 'car', shows: 'cars, cabs and vans', measures: [4.7, 1.85, 1.5] },
+  { name: 'lorry', shows: 'lorries', measures: [9, 2.5, 3.4] },
+  { name: 'bus', shows: 'buses', measures: [12, 2.55, 3.1] },
+  { name: 'lamp', shows: 'street lamps', measures: [2.4, 0.3, 9], counts: 4 },
+  { name: 'ferry', shows: 'small ferries with two decks', measures: [27, 8, 7] },
+  { name: 'great ferry', shows: 'large ferries that go both ways', measures: [92, 20, 18] },
+  { name: 'tug', shows: 'tugs', measures: [26, 8.6, 8.4] },
+  { name: 'barge', shows: 'flat boats with a load', measures: [76, 16, 4.6] },
+  { name: 'yacht', shows: 'motor boats', measures: [15, 4.3, 3.1] },
+  { name: 'sail', shows: 'sailing boats', measures: [11, 3.3, 14], counts: 11 },
+  { name: 'person', shows: 'people on foot', measures: [0.5, 0.6, 1.75], counts: 1 },
+] as const satisfies readonly SortOfCrowd[];
+
+export type NameOfCrowd = (typeof CROWDS)[number]['name'];
+
+/** The number of a sort, or nothing for a name that is not on the list. Nobody draws those. */
+export function numberOfCrowd(name: string): number | undefined {
+  const at = CROWDS.findIndex((crowd) => crowd.name === name);
+  return at < 0 ? undefined : at;
+}
+
+export function sortOfCrowd(look: number): SortOfCrowd | undefined {
+  return CROWDS[look];
+}
+
+/** How large one of a sort counts, in metres, where it is not told with a size of its own. */
+export function sizeOfSort({ measures, counts }: SortOfCrowd): number {
+  return counts ?? (measures === 'its own' ? 0 : Math.max(...measures));
+}
+
+/** How high they are, in metres, by their number. */
+export function heightOfCrowd(look: number): number {
+  const measures = sortOfCrowd(look)?.measures;
+  return measures === undefined || measures === 'its own' ? 0 : measures[2];
+}

@@ -71,6 +71,7 @@ export class StaysNumbers {
     rows.whole(at + 24, stays.least, reached);
     rows.broken(at + 26, now);
     rows.whole(at + 27, slot * STAYS_A_PAGE, many, ball);
+    rows.broken(at + 30, stays.risen);
   }
 }
 

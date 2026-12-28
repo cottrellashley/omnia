@@ -7,6 +7,7 @@ import type { Block } from '../block.ts';
 import type { Directory } from '../directory/reader.ts';
 import { wordOf } from '../map/entries.ts';
 import { stretchOf } from '../map/keys.ts';
+import type { Memory } from '../work/record.ts';
 import { placed } from './pages.ts';
 import { reachesOf, tilesReached } from './place.ts';
 import type { Stands } from './standing.ts';
@@ -26,15 +27,16 @@ export interface LivesPageRead extends TileInPiece {
  * The tiles of the coarsest level that anything stands in or reaches into, for each piece of the dates. They are worked
  * out from the recipes, so nothing can be missing from the directory without being missed here.
  */
-export function firstTiles(
+export async function firstTiles(
   block: Block,
   stands: Stands,
+  memory: Memory,
   of: Id,
   { plate, radius, coarsest, pieces }: LivesOutside,
-): TileInPiece[] {
+): Promise<TileInPiece[]> {
   const { release } = block;
   const found = new Map<string, TileInPiece>();
-  for (const { value: carried } of stands(block, of)) {
+  for (const { value: carried } of await stands(block, of, memory)) {
     if (carried.plate !== plate) continue;
     for (const stay of placed(carried, release)) {
       const { from, to } = stretchOf(stay.life, release.present);
@@ -50,10 +52,16 @@ export function firstTiles(
 }
 
 /** Says of which plates something stands on, and the outside of the body tells nobody. */
-export async function platesUntold(block: Block, directory: Directory, stands: Stands): Promise<string[]> {
+export async function platesUntold(
+  block: Block,
+  directory: Directory,
+  stands: Stands,
+  memory: Memory,
+): Promise<string[]> {
   const untold: string[] = [];
   for (const of of block.things) {
-    const plates = stands(block, of).flatMap(({ value }) => (value.standing.length > 0 ? [value.plate] : []));
+    const carried = await stands(block, of, memory);
+    const plates = carried.flatMap(({ value }) => (value.standing.length > 0 ? [value.plate] : []));
     if (plates.length === 0) continue;
     const { value } = await directory.read({ holds: 'thing', of });
     const outside = value?.[0]?.way.find(({ id }) => id === of);

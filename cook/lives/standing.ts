@@ -52,28 +52,20 @@ export interface Carried {
   readonly radius: number;
   readonly plate: Carrier;
   readonly standing: readonly Standing[];
-  /**
-   * Makes the shapes of all that stands there, one for each of them in their order. That may take long, so whoever only
-   * asks what stands where and when does without. Left out where nothing has a shape of its own, or has it already.
-   */
-  readonly shapes?: (memory: Memory) => Promise<readonly (Shape | undefined)[]>;
   /** Puts the shapes of a page together, in the order in which their stays lie in the page. */
   readonly join?: (shapes: readonly Uint8Array[]) => Uint8Array;
 }
 
-/** Gives what stands on the ground of a thing, by the plates that carry it, with the pieces of the recipes that say so. */
-export type Stands = (block: Block, of: Id) => readonly Made<Carried>[];
-
-/** The same, with the shape of each. */
-export async function withShapes({ shapes, ...carried }: Carried, memory: Memory): Promise<Carried> {
-  if (!shapes) return carried;
-  const made = await shapes(memory);
-  const standing = carried.standing.map((one, at): Standing => {
-    const shape = made[at];
-    return shape ? { ...one, shape } : one;
-  });
-  return { ...carried, standing };
-}
+/**
+ * Gives what stands on the ground of a thing, by the plates that carry it, with the pieces of the recipes that say so. To
+ * make the shapes of a city takes minutes, so that is done through the memory of the cook. Whoever asks a second time with
+ * the same memory waits for nothing.
+ */
+export type Stands = (
+  block: Block,
+  of: Id,
+  memory: Memory,
+) => readonly Made<Carried>[] | Promise<readonly Made<Carried>[]>;
 
 /** Puts shapes together that say themselves how many bytes they are, so they need nothing between one and the next. */
 export function joined(all: readonly Uint8Array[]): Uint8Array {
@@ -97,12 +89,6 @@ export function together(all: readonly Made<Carried>[]): Made<Carried> {
       radius,
       plate,
       standing: all.flatMap(({ value }) => value.standing),
-      shapes: async (memory) => {
-        const shapes = await Promise.all(
-          all.map(({ value }) => value.shapes?.(memory) ?? value.standing.map(({ shape }) => shape)),
-        );
-        return shapes.flat();
-      },
       join: joined,
     },
     from: [...new Set(all.flatMap(({ from }) => from))],

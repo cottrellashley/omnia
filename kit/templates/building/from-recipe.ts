@@ -13,6 +13,16 @@ export interface Placed {
   readonly solid: Solid;
 }
 
+/** What of a recipe says how a building is shaped. Its colours do not. */
+export type Shaped = Omit<Building, 'style' | 'wallColour' | 'roofColour' | 'life' | 'whole'>;
+
+/** What of a style does. */
+export interface ShapedStyle extends Pick<Style, 'floor' | 'bay'> {
+  readonly roof: ShapedRoof;
+}
+
+export type ShapedRoof = Omit<RoofStyle, 'look' | 'material' | 'state' | 'colour'>;
+
 /** How many ways a roof can run in a page. */
 export const WAYS = 65_536;
 
@@ -31,8 +41,8 @@ export const MOST = 255;
  * There is no solid for a building that is too small to see.
  */
 export function solidOf(
-  building: Building,
-  style: Style,
+  building: Shaped,
+  style: ShapedStyle,
   groundAt: (place: Offset) => number,
 ): Placed | undefined {
   const { outline, yards = [], from = 0 } = building;
@@ -74,7 +84,7 @@ export function solidOf(
 }
 
 /** The middle of the box round a line, on a whole step. */
-function middleOf(outline: Ring): Offset {
+export function middleOf(outline: Ring): Offset {
   const between = (all: readonly number[]) => toStep((Math.min(...all) + Math.max(...all)) / 2);
   return [between(outline.map(([east]) => east)), between(outline.map(([, north]) => north))];
 }
@@ -86,7 +96,7 @@ function chanceAt([east, north]: Offset): number {
 }
 
 /** How high the highest line of a roof lies over the walls, and the way that it runs, in degrees from north toward east. */
-export function lineOfRoof(building: Building, roof: RoofStyle): { height: number; along: number } {
+export function lineOfRoof(building: Shaped, roof: ShapedRoof): { height: number; along: number } {
   const { outline, roofHeight } = building;
   if (roof.shape === 'flat') return { height: 0, along: 0 };
   const along = building.along ?? longerWayOf(outline);

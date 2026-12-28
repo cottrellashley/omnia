@@ -12,6 +12,7 @@ import { reachAt } from '../../contract/growth.ts';
 import type { Outside } from '../../contract/outside.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import { degreesRound, radiiOf, radiusAt } from '../../contract/turns.ts';
+import { dateOfTurn, goneRoundOn, type Rounds } from './rounds.ts';
 import type { Way } from './tree.ts';
 import { lengthOf, minus, NO_WAY, times } from './vectors.ts';
 import { sizeOf } from './widths.ts';
@@ -72,11 +73,11 @@ export function fixedAlong(way: Way): readonly Fixed[] {
   return all;
 }
 
-/** The way to a thing in space at a date, from the middle of its parent. */
-export function fromParent(thing: Outside, fixed: Fixed, date: ExactDate): Vector {
+/** The way to a thing in space, from the middle of its parent. */
+export function fromParent(thing: Outside, fixed: Fixed, rounds: Rounds): Vector {
   const { point, share } = fixed;
-  if (share) return times(sizeAt(share.of, date), share.way);
-  return point ?? onCircle(thing, fixed, date)[0];
+  if (share) return times(sizeAt(share.of, rounds.date), share.way);
+  return point ?? onCircle(thing, fixed, rounds)[0];
 }
 
 /**
@@ -84,19 +85,19 @@ export function fromParent(thing: Outside, fixed: Fixed, date: ExactDate): Vecto
  * goes. For one that keeps still there is no way.
  */
 export function onCircle(
-  { place }: Outside,
-  { circle }: Fixed,
-  date: ExactDate,
+  { id, place }: Outside,
+  { circle, axes }: Fixed,
+  rounds: Rounds,
 ): readonly [out: Vector, along: Vector] {
   if (!circle || !place || !('orbit' in place)) return [NO_WAY, NO_WAY];
-  const [out, along] = turnedOnZ(circle, degreesRound(place.orbit, date));
-  const radius = radiusAt(place.orbit, date);
+  const [out, along] = turnedOnZ(circle, goneRoundOn(circle, axes[2], id, place.orbit, rounds));
+  const radius = radiusAt(place.orbit, rounds.date);
   return [times(radius, out), times(radius, along)];
 }
 
-/** The axes of the ground of a body at a date: those that keep still, turned eastward. */
-export function groundAxes({ frame }: Outside, { axes }: Fixed, date: ExactDate): Axes {
-  return frame.turn ? turnedOnZ(axes, degreesRound(frame.turn, date)) : axes;
+/** The axes of the ground of a body: those that keep still, turned eastward. */
+export function groundAxes({ id, frame: { turn } }: Outside, { axes }: Fixed, rounds: Rounds): Axes {
+  return turn ? turnedOnZ(axes, degreesRound(turn, dateOfTurn(rounds, id, turn))) : axes;
 }
 
 /**
@@ -109,14 +110,14 @@ export function backUp(
   depth: number,
   first: Vector,
   eye: Axes,
-  date: ExactDate,
+  rounds: Rounds,
 ): readonly Vector[] {
   const places: Vector[] = [];
   let place = first;
   for (let at = depth; at >= 0; at -= 1) {
     places[at] = place;
     const [thing, lies] = [way[at], fixed[at]];
-    if (thing && lies) place = minus(place, into(eye, fromParent(thing, lies, date)));
+    if (thing && lies) place = minus(place, into(eye, fromParent(thing, lies, rounds)));
   }
   return places;
 }

@@ -19,15 +19,17 @@ interface BallHere extends Pick<BallAt, 'radius' | 'light'> {
   readonly out: number;
   /** How much of it still shows where it stands in front. */
   readonly shown: number;
+  /** How far it has become its ring. */
+  readonly whirl: number;
 }
 
 type LampHere = BallHere & { readonly light: Light };
 
 function ballsAmong(things: readonly Here[]): readonly BallHere[] {
-  return things.flatMap(({ outside, at, ball, out, shown }): BallHere[] => {
+  return things.flatMap(({ outside, at, ball, out, shown, whirl }): BallHere[] => {
     if (!ball) return [];
     const light = lightOf(ball);
-    return [{ thing: outside.id, at, radius: ball.radius, out, shown, ...(light && { light }) }];
+    return [{ thing: outside.id, at, radius: ball.radius, out, shown, whirl, ...(light && { light }) }];
   });
 }
 
@@ -51,15 +53,16 @@ export function lightIn(
     }),
     shadows: lamps.flatMap((lamp) => {
       return inPicture.flatMap((on) => {
-        const between = balls.filter((ball) => isBetween(ball, on, lamp));
-        return between.map(({ thing, at, radius, out: strength }): Shadow => {
+        const between = balls.filter((ball) => ball.whirl < 1 && isBetween(ball, on, lamp));
+        return between.map(({ thing, at, radius, out, whirl }): Shadow => {
           return {
             on: on.thing,
             of: thing,
             lamp: lamp.thing,
             at: inShares(at, width),
             radius: radius / width,
-            strength,
+            // A ring throws no shadow.
+            strength: out * (1 - whirl),
           };
         });
       });

@@ -1,5 +1,5 @@
 import type { Window } from '../../contract/view.ts';
-import { LINE_ENDS, SIGN, type Spot } from '../plan/plan.ts';
+import { LINE, LINE_ENDS, SIGN, type Spot } from '../plan/plan.ts';
 import { drawnAt } from './perspective.ts';
 import { plain, times, type Vector } from './vectors.ts';
 
@@ -51,7 +51,7 @@ export function isInPicture(at: Spot, radius: number, [aside, above]: Halves, pe
   return Math.hypot(right - aside * atCorner, up - above * atCorner, deeper) <= radius;
 }
 
-/** Whether a picture shows any part of the box round a circle. In perspective the four planes go through the eye. */
+/** Whether a picture shows any part of the line in the box round a circle. In perspective the four planes go through the eye. */
 export function isCircleInPicture(
   at: Spot,
   out: Spot,
@@ -59,13 +59,13 @@ export function isCircleInPicture(
   halves: Halves,
   perspective: number,
 ): boolean {
-  // How far the circle reaches beyond a plane, from its middle and from its two ways: the least that any place on it does.
-  const least = (axis: 0 | 1, side: 1 | -1) => {
-    const beyond = (way: Spot) => side * way[axis] + halves[axis] * perspective * way[2];
-    return beyond(at) - beyond(out) - Math.hypot(beyond(out), beyond(along));
-  };
   const isInside = ([0, 1] as const).every((axis) => {
-    return least(axis, 1) <= halves[axis] && least(axis, -1) <= halves[axis];
+    const reach = halves[axis] + LINE;
+    // How far the circle reaches beyond a plane, from its middle and from its two ways: the least that any place on it does.
+    return [1, -1].every((side) => {
+      const beyond = (way: Spot) => side * way[axis] + reach * perspective * way[2];
+      return beyond(at) - beyond(out) - Math.hypot(beyond(out), beyond(along)) <= reach;
+    });
   });
   // The place on it that lies furthest off is where the picture is widest.
   const widest = 1 - perspective * (at[2] - out[2] - Math.hypot(out[2], along[2]));

@@ -1,8 +1,8 @@
 import { type Air, airBetween, CLEAR_AIR, DEEP_HAZE, DUSTY_AIR, HAZE_OVER_CLOUD, THICK_AIR } from './air.ts';
 import bandedGasCode from './banded-gas.wgsl?raw';
+import bareLandCode from './bare-land.wgsl?raw';
 import bareRockCode from './bare-rock.wgsl?raw';
 import blueGasCode from './blue-gas.wgsl?raw';
-import cloudsCode from './clouds.wgsl?raw';
 import dustCode from './dust.wgsl?raw';
 import hazyGasCode from './hazy-gas.wgsl?raw';
 import heightsCode from './heights.wgsl?raw';
@@ -20,6 +20,7 @@ import starCode from './star.wgsl?raw';
 import sulphurCode from './sulphur.wgsl?raw';
 import thickCloudCode from './thick-cloud.wgsl?raw';
 import type { Colour } from './warmth.ts';
+import youngStarCode from './young-star.wgsl?raw';
 
 interface Look {
   /**
@@ -27,6 +28,8 @@ interface Look {
    * is given a spot of a thing, and says what the ground is like there.
    */
   readonly code: string;
+  /** The look whose file that function needs beside its own, because the two are the same but for a number. */
+  readonly on?: string;
   /** The air round a body that looks like this. */
   readonly air?: Air;
   /** How much steeper its hills are told, beside those of the land under clear air. Without it, as much. */
@@ -63,6 +66,8 @@ const LOOKS: Readonly<Record<string, Look>> = {
   'thick cloud': { code: thickCloudCode, air: HAZE_OVER_CLOUD, afar: [1, 0.88, 0.64] },
   'orange haze': { code: orangeHazeCode, air: DEEP_HAZE, afar: [1, 0.65, 0.31] },
   sulphur: { code: sulphurCode, hills: BARE, afar: [1, 0.83, 0.5] },
+  'bare land': { code: bareLandCode, on: 'land', air: CLEAR_AIR, afar: [1, 0.8, 0.6] },
+  'young star': { code: youngStarCode, on: 'star', afar: [1, 0.76, 0.5] },
 };
 
 const NAMES = Object.keys(LOOKS);
@@ -98,7 +103,8 @@ export function colourOfLook(name: string): Colour {
 export function piecesOfLooks(
   only: readonly string[] = NAMES,
 ): readonly { readonly file: string; readonly code: string }[] {
-  const looks = Object.entries(LOOKS).filter(([name], number) => number === 0 || only.includes(name));
+  const needed = new Set([...only, ...only.map((name) => LOOKS[name]?.on)]);
+  const looks = Object.entries(LOOKS).filter(([name], number) => number === 0 || needed.has(name));
   const cases = looks.map(([name]) => {
     return `    case ${numberOfLook(name)}: { return ${name.replaceAll(' ', '_')}(spot); }`;
   });
@@ -112,7 +118,6 @@ ${cases.slice(1).join('\n')}
 `;
   return [
     { file: 'kit/looks/skin.wgsl', code: skinCode },
-    { file: 'kit/looks/clouds.wgsl', code: cloudsCode },
     ...looks.map(([name, { code }]) => ({ file: `kit/looks/${name.replaceAll(' ', '-')}.wgsl`, code })),
     { file: 'kit/looks/looks.ts', code },
   ];

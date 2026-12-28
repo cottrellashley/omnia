@@ -28,13 +28,16 @@ type Key = RoundByKeys['keys'][number];
  * turns would have no digits left for the part of a turn that is seen.
  */
 export function degreesRound(round: Round, date: ExactDate): number {
-  if ('keys' in round) return degreesOf(partsGone(round, date) - sumsOf(round).atZero, PARTS);
-  return degreesOf(nanosecondsBetween(round.zero, date), toNanoseconds(round.period));
+  if ('keys' in round) return degreesSince(partsGone(round, date) - sumsOf(round).atZero, PARTS);
+  return degreesSince(nanosecondsBetween(round.zero, date), toNanoseconds(round.period));
 }
 
-/** What is left of a count once all whole turns are taken away. So many of what is counted make one. */
-function degreesOf(count: bigint, once: bigint): number {
-  const rest = count % once;
+/**
+ * How far round something is once so much has gone by, in degrees from 0 up to 360. Once round is so much of the same: of
+ * the nanoseconds, or of the parts of a turn.
+ */
+export function degreesSince(gone: bigint, once: bigint): number {
+  const rest = gone % once;
   return (Number(rest < 0n ? rest + once : rest) / Number(once)) * 360;
 }
 

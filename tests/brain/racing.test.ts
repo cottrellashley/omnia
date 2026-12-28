@@ -1,0 +1,431 @@
+import { describe, expect, test } from 'vitest';
+import type { Id } from '../../contract/names.ts';
+import type { Orbit, Turn } from '../../contract/places.ts';
+import {
+  addSpan,
+  compareDates,
+  type ExactDate,
+  type Span,
+  spanBetween,
+  spanOf,
+  toNanoseconds,
+} from '../../contract/time/dates.ts';
+import { type Pace, STILL } from '../../contract/time/pace.ts';
+import { periodAt, radiusAt } from '../../contract/turns.ts';
+import type { View } from '../../contract/view.ts';
+import { planOf } from '../../engine/brain/plan.ts';
+import { landing } from '../../engine/brain/racing.ts';
+import { goTo, runTo } from '../../engine/brain/time.ts';
+import type { OrbitSeen, Plan, Spot, ThingSeen } from '../../engine/plan/plan.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
+import { aboutAt } from '../oracles/about.ts';
+import { groundUnder, placeOnGround, radiiOf, thingIn } from '../oracles/ground.ts';
+import { joinOf } from '../oracles/pin.ts';
+import { shorterWay } from '../oracles/sides.ts';
+import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
+import { blockOf, knownIn, made, wayTo, widthTo } from './known.ts';
+import { instantsOf, type Lots, lotsOf, WINDOW } from './views.ts';
+
+/*
+ * What a picture shows while its date races, by decision note D-0190. What it is about stands still at one hour of the
+ * day and on one day of the year, and whatever goes round beside that becomes its ring.
+ */
+
+const { brightness, standsStill, becomesRing, hour } = limits.fastTime;
+const { wayIn } = limits.pictures;
+const PICTURES = 60;
+const DEGREES = 180 / Math.PI;
+
+const dot = (a: Spot, b: Spot) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const minus = (a: Spot, b: Spot): Spot => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const long = (a: Spot) => Math.hypot(...a);
+
+/** The way to the eye from the middle of a picture. */
+const TO_EYE: Spot = [0, 0, 1];
+
+test('a light that comes to a stand can pass its brightest twice in a round, and even so flashes no more than the gate allows', () => {
+  expect(2 * standsStill.toRounds).toBeLessThanOrEqual(brightness.goneByCycles);
+});
+
+describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
+  const world = tinyWorld(name);
+  const known = knownIn(blockOf(world));
+  const { start, present } = world.release;
+
+  /** The body whose ground lies under what a view is about, if there is one. */
+  function bodyOf({ chosen, date }: View): Id | undefined {
+    return groundUnder(world, aboutAt(world, chosen, date).about, date)?.body;
+  }
+
+  /** The circles that the things on the way to one go round on. */
+  function orbitsOnWay(id: Id): Orbit[] {
+    return wayTo(world, id).flatMap((on) => {
+      const { place } = thingIn(world, on);
+      return place && 'orbit' in place ? [place.orbit] : [];
+    });
+  }
+
+  /** How long a round takes at a date, in nanoseconds. */
+  const once = (round: Orbit | Turn, date: ExactDate) => Number(toNanoseconds(periodAt(round, date)));
+
+  /** Everything that makes a lamp go over the ground of a body. */
+  function roundsUnder(body: Id): (Orbit | Turn)[] {
+    const { turn } = thingIn(world, body).frame;
+    return [...orbitsOnWay(body), ...(turn ? [turn] : [])];
+  }
+
+  /**
+   * How many days go by over the ground of a body in each second of the block, at a date. From each date on which one of
+   * its rounds has a key, that goes evenly to the next.
+   */
+  function daysASecond(body: Id, date: ExactDate): number {
+    const keys = roundsUnder(body)
+      .flatMap((round) => ('keys' in round ? round.keys.map((key) => key.date.date) : []))
+      .toSorted(compareDates);
+    const last = keys.findLast((key) => compareDates(key, date) <= 0);
+    const next = keys.find((key) => compareDates(key, date) > 0);
+    if (!last || !next) return daysWatched(body, last ?? next);
+    const [gone, whole] = [date, next].map((at) => Number(toNanoseconds(spanBetween(last, at)))) as [
+      number,
+      number,
+    ];
+    return daysWatched(body, last) * (1 - gone / whole) + daysWatched(body, next) * (gone / whole);
+  }
+
+  const days = new Map<string, number>();
+
+  /**
+   * The same from a date on. It is found by watching the hour at one place at rest, over two rounds of whatever goes round
+   * on the way there. It is 0 where no lamp goes over that ground.
+   */
+  function daysWatched(body: Id, since?: ExactDate): number {
+    const name = JSON.stringify([body, since]);
+    const known = days.get(name);
+    if (known !== undefined) return known;
+    const end = thingIn(world, body).life.end?.date ?? present;
+    const periods = roundsUnder(body)
+      .map((round) => once(round, since ?? end))
+      // Nobody has yet seen a galaxy go round.
+      .filter((period) => period < 1e21);
+    const [step, last] = [Math.min(...periods) / 6, 2 * Math.max(...periods)];
+    const from = since ?? addSpan(end, spanOf(BigInt(-Math.round(2 * last))));
+    let [gone, before] = [0, hourAt(body, from)];
+    for (let at = step; before !== undefined && at < last; at += step) {
+      const now = hourAt(body, addSpan(from, spanOf(BigInt(Math.round(at)))));
+      if (now === undefined)
+        throw new Error(`${body} has no hour ${at} nanoseconds after ${JSON.stringify(from)}`);
+      gone += shorterWay(now - before);
+      before = now;
+    }
+    const found = Math.abs(gone) < 1 ? 0 : Math.abs(gone) / 360 / (last / 1e9);
+    days.set(name, found);
+    return found;
+  }
+
+  /** The hour at rest over the place at longitude 0 and latitude 0. Where no lamp is there is none. */
+  function hourAt(body: Id, date: ExactDate): number | undefined {
+    const { firstView, name } = world.release;
+    const angles = { stars: [0, 0], ground: [0, 0] } as const;
+    const width = 20 * Math.min(...radiiOf(world, body));
+    const about = { release: name, chosen: body, pin: { follows: 'body' }, angles, date, width } as const;
+    return hourIn(planOf(known, { ...firstView, ...about, pace: STILL }, WINDOW), body);
+  }
+
+  /** The pace at which something goes round so many times in a second of watching, on or back. */
+  function paceFor(rounds: number, aSecond: number): Span {
+    return spanOf(BigInt(Math.round((rounds / aSecond) * 1e9)));
+  }
+
+  /** The body that a picture is about, and the way from there to the lamp that gives it the most light. */
+  interface Lit {
+    readonly it: ThingSeen;
+    readonly of: Id;
+    readonly lamp: Spot;
+  }
+
+  function bodyAndLamp(plan: Plan, body: Id): Lit | undefined {
+    const it = plan.things.find(({ thing }) => thing === body);
+    if (!it?.ball) return undefined;
+    const lamps = plan.lamps
+      .filter(({ thing }) => thing !== body)
+      .map(({ thing, at, watts }) => ({ of: thing, way: minus(at, it.at), watts }))
+      .toSorted((a, b) => b.watts / long(b.way) ** 2 - a.watts / long(a.way) ** 2);
+    return lamps[0] && { it, of: lamps[0].of, lamp: lamps[0].way };
+  }
+
+  /** How far the lamp is past noon over the place under the eye, in degrees. Over a pole there is no hour. */
+  function hourIn(plan: Plan, body: Id): number | undefined {
+    const seen = bodyAndLamp(plan, body);
+    const axes = seen?.it.ball?.axes;
+    if (!seen || !axes || Math.abs(dot(axes[2], TO_EYE)) > 0.999) return undefined;
+    const longitude = (way: Spot) => Math.atan2(dot(way, axes[1]), dot(way, axes[0])) * DEGREES;
+    return shorterWay(longitude(TO_EYE) - longitude(seen.lamp));
+  }
+
+  /** A view of a ground that fills more than a little of the picture. */
+  function overGround(lots: Lots): { readonly view: View; readonly body: Id } | undefined {
+    const any = lots.viewOfGround();
+    const { away: _, kept: __, ...view } = any;
+    const body = bodyOf(view);
+    if (!body) return undefined;
+    // From half of the join on, the hour has come out in full.
+    return { view: { ...view, width: Math.min(view.width, 0.5 * joinOf(world, view)) }, body };
+  }
+
+  test('at speed it is the same hour under the eye at every date, wherever that stands and however fast time runs', () => {
+    const lots = lotsOf(world, 190n);
+    let seen = 0;
+    for (let at = 0; at < 400; at += 1) {
+      const over = overGround(lots);
+      if (!over) continue;
+      const { view, body } = over;
+      const days = daysASecond(body, view.date);
+      if (days === 0) continue;
+      const rounds = standsStill.toRounds * 10 ** lots.between(0, 9) * lots.oneOf([1, -1]);
+      const pace = paceFor(rounds, days);
+      const past = hourIn(planOf(known, { ...view, pace }, WINDOW), body);
+      if (past === undefined) continue;
+      expect(past, JSON.stringify([view, pace])).toBeCloseTo(hour.degreesPastNoon, 6);
+      seen += 1;
+    }
+    expect(seen).toBeGreaterThan(150);
+  });
+
+  /** How light it is under the eye, and how much of the disc is lit, each from 0 to 1. */
+  function lightIn(plan: Plan, body: Id): readonly [under: number, disc: number] | undefined {
+    const seen = bodyAndLamp(plan, body);
+    if (!seen) return undefined;
+    const rise = dot(seen.lamp, TO_EYE) / long(seen.lamp);
+    return [Math.max(0, rise), (1 + rise) / 2];
+  }
+
+  /** The most often that a light goes up and down again by a tenth or more, within any second of pictures. */
+  function flashes(lights: readonly number[]): number {
+    const turns: number[] = [];
+    let [last, way] = [lights[0] ?? 0, 0];
+    for (const [at, light] of lights.entries()) {
+      const goes = Math.sign(light - last);
+      if (Math.abs(light - last) >= 0.1) {
+        if (way !== 0 && goes !== way) turns.push(at);
+        [last, way] = [light, goes];
+      } else if (goes === way) last = light;
+    }
+    return (
+      Math.max(0, ...turns.map((from) => turns.filter((at) => at >= from && at < from + PICTURES).length)) / 2
+    );
+  }
+
+  test('no light flashes more than three times in a second, however fast time runs on or back', () => {
+    const lots = lotsOf(world, 191n);
+    const count = { followed: 0, 'coming to a stand': 0, standing: 0 };
+    for (let at = 0; at < 120; at += 1) {
+      const any = lots.isSo(4) ? undefined : overGround(lots);
+      const view = any?.view ?? lots.view();
+      const body = bodyOf(view);
+      const days = body ? daysASecond(body, view.date) : 0;
+      if (!body || days === 0) continue;
+      // Most of what could flash does so close to the pace at which it comes to a stand.
+      const rounds = lots.isSo() ? lots.between(0.8, 2) : 10 ** lots.between(-1, 11);
+      const running = { ...view, pace: paceFor(rounds * lots.oneOf([1, -1]), days) };
+      const run = { from: view.date, aSecond: PICTURES };
+      const lights = Array.from({ length: 1.5 * PICTURES }, (_, pictures) => {
+        const now = made(runTo(known, running, { ...run, pictures })).view;
+        // A run that has come to an end stands there, and is another picture.
+        return now.pace === STILL ? undefined : lightIn(planOf(known, now, WINDOW), bodyOf(now) ?? body);
+      }).filter((light) => light !== undefined);
+      for (const each of [0, 1] as const) {
+        const often = flashes(lights.map((light) => light[each]));
+        expect(often, JSON.stringify(running)).toBeLessThanOrEqual(brightness.goneByCycles);
+      }
+      if (rounds < standsStill.fromRounds) count.followed += 1;
+      else if (rounds < standsStill.toRounds) count['coming to a stand'] += 1;
+      else count.standing += 1;
+    }
+    for (const [kind, times] of Object.entries(count)) expect(times, kind).toBeGreaterThan(8);
+  });
+
+  /** Two pictures that show the same things in the same places, in the same light and as strong. */
+  function expectSamePicture(plan: Plan, other: Plan, words: string, within = 1e-5): void {
+    const isNear = (a: number, b: number) => {
+      expect(Math.abs(a - b) / (1 + Math.abs(a)), words).toBeLessThan(within);
+    };
+    const isSame = (a: Spot, b: Spot) => isNear(long(minus(a, b)) / (1 + long(a)), 0);
+    // What is as good as gone may be there in the one and not in the other.
+    const isThere = ({ strength }: { readonly strength: number }) => strength > within;
+    const [things, others] = [plan, other].map((side) => side.things.filter(isThere)) as [
+      ThingSeen[],
+      ThingSeen[],
+    ];
+    expect(others.map(({ thing }) => thing).sort(), words).toEqual(things.map(({ thing }) => thing).sort());
+    for (const one of things) {
+      const two = others.find(({ thing }) => thing === one.thing) as ThingSeen;
+      isSame(one.at, two.at);
+      isNear(one.strength, two.strength);
+    }
+    const [orbits, circles] = [plan, other].map((side) => side.orbits.filter(isThere));
+    expect(circles?.map(({ of }) => of).sort(), words).toEqual(orbits?.map(({ of }) => of).sort());
+    for (const one of orbits ?? []) {
+      const two = circles?.find(({ of }) => of === one.of) as typeof one;
+      isNear(one.strength, two.strength);
+      isNear(one.even ?? 0, two.even ?? 0);
+      // Where on its ring something was that has wholly become it tells nobody anything.
+      if ((one.even ?? 0) < 1 - within) isSame(one.at, two.at);
+    }
+    expect(other.lamps.length, words).toBe(plan.lamps.length);
+    for (const one of plan.lamps) {
+      isSame(one.at, (other.lamps.find(({ thing }) => thing === one.thing) as typeof one).at);
+    }
+  }
+
+  test('nothing jumps as time speeds up: not where anything begins to stand still, stands, or has become its ring', () => {
+    const lots = lotsOf(world, 192n);
+    let count = 0;
+    for (let at = 0; at < 300; at += 1) {
+      const view = lots.isSo() ? lots.view() : lots.viewInto();
+      const body = bodyOf(view);
+      const rounds = world.things.flatMap(({ place }) => (place && 'orbit' in place ? [place.orbit] : []));
+      const each = [
+        ...(body ? [daysASecond(body, view.date)] : []),
+        ...rounds.map((round) => 1e9 / once(round, view.date)),
+      ].filter((aSecond) => aSecond > 0);
+      const [{ fromRounds, toRounds }, last] = [standsStill, becomesRing.toRounds];
+      const pace = lots.oneOf([fromRounds, toRounds, last]) / lots.oneOf(each);
+      const [slower, faster] = [1 - 1e-8, 1 + 1e-8].map((times) => {
+        return planOf(known, { ...view, pace: paceFor(times * pace, 1) }, WINDOW);
+      }) as [Plan, Plan];
+      expectSamePicture(slower, faster, JSON.stringify([view, pace]));
+      count += slower.things.length;
+    }
+    expect(count).toBeGreaterThan(300);
+  });
+
+  test('nothing jumps where a ground comes in front while time races', () => {
+    const lots = lotsOf(world, 193n);
+    let count = 0;
+    for (let at = 0; at < 300; at += 1) {
+      const { away: _, kept: __, ...view } = lots.isSo() ? lots.viewOfGround() : lots.view();
+      const join = joinOf(world, view);
+      if (!(join > 0) || join * 1.01 > world.release.ruler.largest) continue;
+      const pace: Pace = {
+        days: Math.floor(10 ** lots.between(0, 11)) * lots.oneOf([1, -1]),
+        nanoseconds: 0,
+      };
+      const outside: View = { ...view, width: join * (1 + 1e-9), pace };
+      const inside = widthTo(known, outside, join * (1 - 1e-9));
+      const [out, into] = [outside, inside].map((side) => planOf(known, side, WINDOW)) as [Plan, Plan];
+      if (out.eye?.frame === into.eye?.frame) continue;
+      const words = JSON.stringify([outside, inside]);
+      expectSamePicture(out, into, words);
+      const body = bodyOf(view) as Id;
+      const [before, after] = [out, into].map(({ things }) => {
+        return things.find(({ thing }) => thing === body)?.ball?.axes;
+      });
+      for (const [on, axis] of (before ?? []).entries()) {
+        expect(long(minus(axis, after?.[on] ?? TO_EYE)), words).toBeLessThan(1e-5);
+      }
+      count += 1;
+    }
+    expect(count).toBeGreaterThan(60);
+  });
+
+  test('whatever goes round too fast beside the way is its ring at every date, and nothing of itself', () => {
+    const lots = lotsOf(world, 194n);
+    let count = 0;
+    for (let at = 0; at < 400; at += 1) {
+      const { away: _, kept: __, ...any } = lots.viewInto();
+      // The same place lies under the eye at both dates.
+      const angles = { ...any.angles, ground: lots.side() };
+      const view: View = { ...any, angles, pin: { follows: 'body' } };
+      const beside = world.things.flatMap(({ id, parent, place }) => {
+        return parent === view.chosen && place && 'orbit' in place ? [{ id, orbit: place.orbit }] : [];
+      });
+      if (beside.length === 0) continue;
+      // So fast that a year of whatever lights it is too short to be followed as well.
+      const pace: Pace = { days: Math.floor(10 ** lots.between(5, 9)), nanoseconds: 0 };
+      const other = lots.date(view.chosen);
+      const [now, then] = [view.date, other].map((date) => planOf(known, { ...view, date, pace }, WINDOW));
+      for (const { id, orbit } of beside) {
+        if (Number(toNanoseconds(pace)) / once(orbit, view.date) < becomesRing.toRounds) continue;
+        const [ring, again] = [now, then].map((plan) => plan?.orbits.find(({ of }) => of === id));
+        expect(now?.things.some(({ thing }) => thing === id)).toBe(false);
+        if (!ring) continue;
+        expect(ring.even).toBe(1);
+        count += 1;
+        // The thing itself may not be there at the other date.
+        if (!again || again.strength !== ring.strength) continue;
+        const words = JSON.stringify([view, other, pace]);
+        // The ring may have been smaller at one of the two dates. It stands at the same place on both.
+        const inRadii = ({ out: [x, y, z] }: OrbitSeen, date: ExactDate): Spot => {
+          const radius = radiusAt(orbit, date) / view.width;
+          return [x / radius, y / radius, z / radius];
+        };
+        expect(long(minus(inRadii(again, other), inRadii(ring, view.date))), words).toBeLessThan(1e-9);
+      }
+    }
+    expect(count).toBeGreaterThan(20);
+  });
+
+  const instants = instantsOf(world);
+
+  test('whoever stops time where it lands sees nothing move: it is the same hour, and the same day of the year', () => {
+    const lots = lotsOf(world, 195n);
+    const count = { hour: 0, season: 0, followed: 0 };
+    for (let at = 0; at < 600; at += 1) {
+      const { away: _, kept: __, ...any } = lots.isSo(3) ? lots.view() : lots.viewOfGround();
+      const pace: Pace = { days: Math.floor(10 ** lots.between(0, 9)) * lots.oneOf([1, -1]), nanoseconds: 0 };
+      const view: View = { ...any, pace };
+      const lands = landing(known, view);
+      const words = JSON.stringify([view, lands]);
+      expect(compareDates(lands, start), words).toBeGreaterThanOrEqual(0);
+      expect(compareDates(lands, present), words).toBeLessThanOrEqual(0);
+      const { about } = aboutAt(world, view.chosen, view.date);
+      // From further off, what the view is about is one of many that go round, and does not stand still.
+      if (orbitsOnWay(about).some((orbit) => view.width > wayIn.toTimes * radiusAt(orbit, view.date)))
+        continue;
+      // While the ground under a thing comes or goes, the eye is on its way there or back.
+      const isComing = [view.date, lands].some((date) => groundUnder(world, about, date)?.from !== undefined);
+      if (isComing && placeOnGround(world, about)) continue;
+      const speed = Math.abs(Number(toNanoseconds(pace)));
+      const periods = orbitsOnWay(about).map((orbit) => once(orbit, view.date));
+      const still = periods.filter((period) => speed / period > standsStill.fromRounds);
+      const body = bodyOf(view);
+      const days = body ? daysASecond(body, view.date) : 0;
+      const isHeld = (days * speed) / 1e9 > standsStill.fromRounds;
+      const moved = Math.abs(Number(toNanoseconds(spanBetween(view.date, lands))));
+      if (still.length === 0 && !isHeld) {
+        expect(lands, words).toEqual(view.date);
+        count.followed += 1;
+        continue;
+      }
+      // That is less than a round away of the slowest that stands still, and one more where the release ends.
+      const day = days > 0 ? 1e9 / days : 0;
+      expect(moved, words).toBeLessThan(1.1 * Math.max(0, ...still) * (still.length + 1) + 2.2 * day);
+      if (hasInstantBetween(view.date, lands)) continue;
+      const stopped = { ...made(goTo(known, view, lands)).view, pace: STILL };
+      const [running, rests] = [view, stopped].map((side) => planOf(known, side, WINDOW)) as [Plan, Plan];
+      const seen = body === undefined ? undefined : bodyAndLamp(running, body);
+      const after = body === undefined ? undefined : bodyAndLamp(rests, body);
+      if (!seen || !after) continue;
+      const [way, other] = [seen.lamp, after.lamp].map((lamp) => lamp.map((part) => part / long(lamp)));
+      const off = Math.hypot(...(way ?? []).map((part, on) => part - (other?.[on] ?? 9)));
+      // The lamp itself may go round something as well, and is not on the way.
+      const { place } = thingIn(world, seen.of);
+      const aside =
+        place && 'orbit' in place
+          ? (2 * radiusAt(place.orbit, view.date)) / (long(seen.lamp) * running.width)
+          : 0;
+      // Whatever goes round has gone on by the time in which the hour comes, and what does not stand still by all of it.
+      const slack = periods.reduce((sum, period) => {
+        return sum + (7 * (still.includes(period) ? day : moved)) / period;
+      }, 1e-4 + aside);
+      expect(off, words).toBeLessThan(slack);
+      count[still.length > 0 ? 'season' : 'hour'] += 1;
+    }
+    for (const [kind, times] of Object.entries(count)) expect(times, kind).toBeGreaterThan(20);
+  });
+
+  function hasInstantBetween(date: ExactDate, other: ExactDate): boolean {
+    const [first, last] = [date, other].toSorted(compareDates) as [ExactDate, ExactDate];
+    return instants.some((instant) => compareDates(first, instant) <= 0 && compareDates(instant, last) <= 0);
+  }
+});

@@ -4,7 +4,16 @@ import { dot } from '../../contract/directions.ts';
 import type { Pair } from '../../contract/places.ts';
 
 /** What the contract needs as well stands there, and the brain finds it here with the rest. */
-export { type Axes, eachTurned, into, outOf, turnedOnZ, UPRIGHT, type Vector } from '../../contract/axes.ts';
+export {
+  type Axes,
+  eachTurned,
+  into,
+  outOf,
+  turned,
+  turnedOnZ,
+  UPRIGHT,
+  type Vector,
+} from '../../contract/axes.ts';
 
 export const NO_WAY: Vector = [0, 0, 0];
 

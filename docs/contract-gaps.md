@@ -29,7 +29,7 @@ Three of the ten kinds cannot be used yet: a prop, a clip and a set of data. A s
 | A bridge lies on the ground like any other cover, because no shape says how high it hangs. Cars and ships would then go through each other | A way may give its height over the ground at each of its places |
 | A building has one shape of roof out of six, one material for its walls, and the same windows on all sides and floors. A roof in two steps, a round tower on a corner and a shop at the foot of a house cannot be told | More shapes, and an own style for a stretch of floors |
 | A yard can be cut into a building, and no hole into a patch of cover. A lake with an island is told as an island over a lake | A patch may give the lines round its holes |
-| No recipe can place a tree, a lamp or a car, and none can say that a wood is dense or old | A rule of cover sets them down, from what grows there and how densely. A record for each only where one is known |
+| No recipe can say that a wood is dense or old. Each of its trees has to be told with its place | A rule of cover sets them down, from what grows there and how densely. A record for each only where one is known |
 
 ## To be closed in part 1c, before the contract is frozen
 

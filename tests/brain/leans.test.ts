@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { type Fixed, fixedAlong, fromParent, groundAxes } from '../../engine/brain/fixed.ts';
+import { atRest } from '../../engine/brain/rounds.ts';
 import type { Way } from '../../engine/brain/tree.ts';
 import type { Vector } from '../../engine/brain/vectors.ts';
 import { groundAxes as exactAxes, middleOf } from '../oracles/pin.ts';
@@ -26,9 +27,11 @@ test('everything lies and turns as the precise oracle says, wherever its leans c
       const way = things.get(id)?.way as Way;
       const [thing, lies] = [way.at(-1), fixedAlong(way).at(-1)] as [Way[number], Fixed];
       const exact = subtract(middleOf(world, id, date), middleOf(world, parent, date));
-      expect(off(fromParent(thing, lies, date), exact), words).toBeLessThanOrEqual(lies.distance * HAIR);
+      expect(off(fromParent(thing, lies, atRest(date)), exact), words).toBeLessThanOrEqual(
+        lies.distance * HAIR,
+      );
       const axes = exactAxes(world, id, date);
-      for (const [at, axis] of groundAxes(thing, lies, date).entries()) {
+      for (const [at, axis] of groundAxes(thing, lies, atRest(date)).entries()) {
         expect(off(axis, axes[at] as Exact), words).toBeLessThan(HAIR);
       }
       const orbit = place && 'orbit' in place ? place.orbit : undefined;

@@ -10,6 +10,7 @@ import { layersShown, seenAxes } from './layers.ts';
 import { type BallLooked, looksOn } from './looks.ts';
 import { depthAt, type Extent, fromMiddle } from './perspective.ts';
 import { goneInto, type Here } from './round.ts';
+import { whirls } from './rounds.ts';
 import { type Halves, inShares, isCircleInPicture, isInPicture, isSignInPicture } from './shares.ts';
 import type { Stand } from './stand.ts';
 import { type Axes, eachInto, into } from './vectors.ts';
@@ -27,12 +28,7 @@ const IN_DETAIL = 2;
  * The balls in a picture that the view is so close to that their maps are drawn from tiles, from its middle outward. One
  * that lies wholly behind the ground in front is none of them.
  */
-export function ballsCloseBy(
-  things: readonly Here[],
-  stand: Stand,
-  view: View,
-  halves: Halves,
-): readonly BallSeen[] {
+export function ballsCloseBy(things: readonly Here[], stand: Stand, halves: Halves): readonly BallSeen[] {
   const { width, perspective } = stand;
   const ground = lowestOfGround(things, stand, halves);
   const close = things.flatMap((here): BallSeen[] => {
@@ -41,7 +37,7 @@ export function ballsCloseBy(
     if (!here.ball || gone === 0 || here.shown === 0 || here.width <= 0) return [];
     const [at, radius] = [inShares(here.at, width), here.ball.radius / width];
     if (!isInPicture(at, radius, halves, perspective) || frontOf(at, radius) < ground) return [];
-    const axes = seenAxes(groundAxesSeen(here, stand, view));
+    const axes = seenAxes(groundAxesSeen(here, stand));
     const [wide, metre] = [here.width / width, 1 / width];
     return [{ outside: here.outside, axes, at, radius, perspective, wide, metre, gone }];
   });
@@ -130,8 +126,8 @@ export function thingsSeen(
 }
 
 /** The axes of the ground of a body. Those of the ground under the subject are known already. */
-function groundAxesSeen({ outside, fixed }: Here, { eye, ground }: Stand, { date }: View): Axes {
-  return ground?.body.id === outside.id ? ground.axes : eachInto(eye, groundAxes(outside, fixed, date));
+function groundAxesSeen({ outside, fixed }: Here, { eye, ground, rounds }: Stand): Axes {
+  return ground?.body.id === outside.id ? ground.axes : eachInto(eye, groundAxes(outside, fixed, rounds));
 }
 
 function drawnAs({ outside, ball, along, width }: Here): 'ball' | 'mark' | 'contents' {
@@ -160,7 +156,7 @@ function ballSeen(
 ): Ball {
   const { outside, held } = here;
   const { material, state } = ball.phase;
-  const axes = tiled?.globe.axes ?? seenAxes(groundAxesSeen(here, stand, view));
+  const axes = tiled?.globe.axes ?? seenAxes(groundAxesSeen(here, stand));
   const isCovered = tiled?.isWhole === true && tiled.globe.gone === 1;
   const layers = held && isCovered ? [] : layersShown({ outside, axes }, view);
   const looks = layers.length === 0 ? [] : held && looksOn(known, held, layers, view);
@@ -186,25 +182,35 @@ function fromAfar(ball: BallAt): Afar {
   };
 }
 
-/** The circles in the picture that things go round on, where a recipe asks for their lines. */
+/**
+ * The circles in the picture that things go round on, where a recipe asks for their lines. Whatever goes round too fast to
+ * be followed becomes its circle, whether a recipe asks for that or not.
+ */
 export function orbitsSeen(
   things: readonly Here[],
-  { eye, width, perspective }: Stand,
+  { eye, width, perspective, rounds }: Stand,
   { date }: View,
   halves: Halves,
 ): readonly OrbitSeen[] {
-  return things.flatMap(({ outside, fixed, ball, at: spot, share, widthRound }): OrbitSeen[] => {
-    const { track, place } = outside;
-    if (!track || !place || !('orbit' in place) || !isThere(date, track.life ?? outside.life)) return [];
-    const strength = share * strengthOfOrbit(radiusAt(place.orbit, date), widthRound, width);
+  return things.flatMap(({ outside, fixed, ball, at: spot, share, whirl, widthRound }): OrbitSeen[] => {
+    const { id: of, life, place, track } = outside;
+    if (!place || !('orbit' in place)) return [];
+    const isAsked = track !== undefined && isThere(date, track.life ?? life);
+    const far = radiusAt(place.orbit, date);
+    const strength = share * (isAsked ? 1 : whirl) * strengthOfOrbit(far, widthRound, width);
     if (strength === 0) return [];
-    const [out, along] = onCircle(outside, fixed, date).map((way) => inShares(into(eye, way), width)) as [
+    const [out, along] = onCircle(outside, fixed, rounds).map((way) => inShares(into(eye, way), width)) as [
       Spot,
       Spot,
     ];
     const at = inShares(spot, width);
     if (!isCircleInPicture(at, out, along, halves, perspective)) return [];
     const afar = ball && { afar: fromAfar(ball) };
-    return [{ of: outside.id, look: track.look, ...afar, at, out, along, strength }];
+    const even = whirls(place.orbit, rounds);
+    const look = track?.look ?? RING;
+    return [{ of, look, ...afar, at, out, along, strength, ...(even > 0 && { even }) }];
   });
 }
+
+/** The look of a ring that no recipe has asked for. */
+const RING = 'orbit';

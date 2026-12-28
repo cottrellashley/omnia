@@ -4,7 +4,7 @@ import { daysCount, leansCount } from './frames.ts';
 import { onGround, onOrbits, onPlates, roundGlobes, turnsWithGround, withGround } from './ground.ts';
 import { described, oneOfEach } from './ids.ts';
 import { withHappenings, withHeirs, withNames, withOrigins, withoutCircles, withParents } from './lives.ts';
-import { madeOfWhatIsThere, materialsDescribed, onSomeWay, waysLeadDown } from './matter.ts';
+import { facesOfMatter, madeOfWhatIsThere, materialsDescribed, onSomeWay, waysLeadDown } from './matter.ts';
 import { agreeWhereTheyMeet } from './meeting.ts';
 import {
   fitTheirGlobes,
@@ -46,6 +46,7 @@ const ROUNDS: readonly (readonly Check[])[] = [
     onGround,
     inSpace,
     turnsWithGround,
+    facesOfMatter,
     roundGlobes,
     onPlates,
     onOrbits,

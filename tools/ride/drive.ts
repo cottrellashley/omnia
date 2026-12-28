@@ -49,7 +49,7 @@ export async function restInPage(patience: number): Promise<boolean> {
   const began = performance.now();
   for (;;) {
     const last = ridden.last();
-    if (last && last.settled !== 'still coarse' && last.settled !== 'not here yet') {
+    if (last && (last.settled === 'yes' || last.settled === 'time runs')) {
       if (performance.now() - Math.max(last.at, began) > 150) return true;
     }
     if (performance.now() - began > patience) return false;

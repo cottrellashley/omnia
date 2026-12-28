@@ -1,4 +1,13 @@
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
@@ -73,6 +82,10 @@ test('a world that is not there yet or cannot be cooked does not keep the others
   expect(offered).toEqual({ first: 'wrong', there: ['small'] });
   expect(existsSync(join(site, 'small', 'record.json'))).toBe(false);
   expect(readdirSync(join(site, 'small', 'pages')).length).toBeGreaterThan(5);
+  // The page names whoever made what it shows, on their terms.
+  const sources = JSON.parse(readFileSync(join(site, 'small', 'sources.json'), 'utf8'));
+  expect(sources).not.toEqual([]);
+  for (const source of sources) expect(source).toMatchObject({ credit: /./, licence: /./ });
   expect(said).toHaveLength(3);
   expect(said[0]).toContain('The world in missing is not on the site.\n\nThere is no folder "');
   expect(said[1]).toContain('The world in wrong is not on the site.\n\n');

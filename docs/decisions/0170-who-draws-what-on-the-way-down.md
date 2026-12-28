@@ -63,7 +63,6 @@
 
 - **Other materials close by:** stone, glass in a frame of steel, concrete, wood, plaster, sheet metal, asphalt, leaves, grass and water. Only brick is drawn.
 - **Other parts close by:** roofs with tiles, towers of glass, trees, cars and people.
-- **The way from the wall back into natural light,** between 80 and 18 cm. Along the shorter side that is 45 to 10 cm.
 - **Towns that grow a little darker on the map** before their houses come, so that the step between 18 and 9 km goes away.
 - The change from one form to the next, seen in the engine.
 
@@ -74,5 +73,5 @@
 ## How it is tested
 
 - A picture just before a change and one just after it are laid over each other. They agree in place and outline by the marks of gate 4, and in average colour by 10 of 255 steps or fewer. The pictures do so everywhere but between 18 and 9 km.
-- For a wall, the middles of all windows from the far form and from the close one are the same numbers.
+- For a wall, the middles of all windows from the far form and from the close one are the same numbers. How the engine draws the close one is in [D-0173](0173-a-wall-close-by.md).
 - `tests/kit/drawn.chip.test.ts` holds how the ink of things grows.

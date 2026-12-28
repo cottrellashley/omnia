@@ -1,6 +1,9 @@
+import type { Theme } from '../../contract/theme.ts';
 import type { Quality, View } from '../../contract/view.ts';
 import type { AboutLine, Notice, Settled } from '../act/notices.ts';
 import type { Asked, Opening, ToEngine } from '../act/threads.ts';
+import { isChanging } from '../brain/clock.ts';
+import { paceNow } from './going.ts';
 import { everyPicture, type PictureTime } from './loop.ts';
 import type { Held, Parts } from './parts.ts';
 import { nextVisit, type Visit } from './visit.ts';
@@ -27,14 +30,18 @@ export function runEngine(port: MessagePort, partsFor: (opening: Opening) => Par
   };
 }
 
-function runVisit(port: MessagePort, { first, size: opened, picture }: Opening, parts: Parts): void {
+function runVisit(
+  port: MessagePort,
+  { first, size: opened, picture, theme: chosen }: Opening,
+  parts: Parts,
+): void {
   const tell = (notice: Notice) => port.postMessage(notice);
-  let size = opened;
+  let [size, theme] = [opened, chosen];
   /** What came since the last turn that did not break. */
   let asked: readonly Asked[] = first;
   // Nobody knows any more what a person did before a breakdown. So only an answer to the last picture still counts.
   let visit: Visit = { picture, touched: picture, waits: [] };
-  let shown: { readonly view: View; readonly quality: Quality } | undefined;
+  let shown: { readonly view: View; readonly quality: Quality; readonly theme: Theme } | undefined;
   /** For how many pictures' time the view has stood. */
   let stood = Number.POSITIVE_INFINITY;
   let isOpened = false;
@@ -44,6 +51,7 @@ function runVisit(port: MessagePort, { first, size: opened, picture }: Opening, 
   port.onmessage = ({ data }: MessageEvent<ToEngine>) => {
     if ('action' in data) asked = [...asked, data];
     else if ('size' in data) size = data.size;
+    else if ('theme' in data) theme = data.theme;
   };
   const isHalved = () => parts.isHalved ?? false;
   everyPicture((_, time) => {
@@ -80,21 +88,32 @@ function runVisit(port: MessagePort, { first, size: opened, picture }: Opening, 
 
     const known = { release, moves, wayTo: (id: string) => parts.wayTo(id) };
     const next = nextVisit(visit, { asked, size, ...time }, known);
-    const { view, run } = next.visit;
+    const { view, run, glide, flight } = next.visit;
     // A jump is seen as a still, and so is what stands. Only what moves is drawn with fewer pixels on a slow chip.
     const isMoving = !next.hasJumped && (view !== visit.view || stood < AT_REST * time.aSecond);
     const best = parts.drawnAt(size);
     const drawn = isMoving ? parts.drawnAt(size, true) : best;
     const quality: Quality = { ...drawn, pictures: time.aSecond };
     const isEased = drawn.across < best.across;
-    const isAsBefore = shown !== undefined && view === shown.view && isSame(quality, shown.quality);
+    // While another pace comes in, the picture is drawn at the speed that time has in it.
+    const drawing = view && run && isChanging(run) ? { ...view, pace: paceNow({ view, run }, moves) } : view;
+    const isAsBefore =
+      shown !== undefined &&
+      drawing === shown.view &&
+      theme === shown.theme &&
+      isSame(quality, shown.quality);
     let notice: Notice | undefined;
-    if (view && (!isAsBefore || hasNews || next.done.length > 0)) {
+    if (view && drawing && (!isAsBefore || hasNews || next.done.length > 0)) {
       // Nothing moves on the beat yet.
-      const settled = settledAs(parts.show(view, { ...size, quality, beat: 0 }), run !== undefined, isEased);
-      const [chosen, pace] = [moves.aboutAt(view), moves.paceOf(view)];
-      notice = { picture: next.visit.picture, view, quality, chosen, pace, settled, done: next.done };
-      shown = { view, quality };
+      const held = parts.show(drawing, { ...size, quality, beat: 0 }, theme);
+      const settled = settledAs(held, {
+        isOnItsWay: Boolean(glide ?? flight),
+        isRunning: Boolean(run),
+        isEased,
+      });
+      const [chosen, pace, names] = [moves.aboutAt(view), moves.paceOf(view), parts.names ?? []];
+      notice = { picture: next.visit.picture, view, quality, chosen, pace, settled, names, done: next.done };
+      shown = { view: drawing, quality, theme };
     }
     // From here on all of it is done.
     stood = view === visit.view ? stood + time.passed : 0;
@@ -110,9 +129,17 @@ function isSame(one: Quality, other: Quality): boolean {
   return one.across === other.across && one.down === other.down && one.pictures === other.pictures;
 }
 
-/** A picture with fewer pixels than its view gets at rest is not yet the one that the view shows for good. */
-function settledAs(held: Held, isRunning: boolean, isEased: boolean): Settled {
+/** What keeps a picture from being the one that its view shows for good, although all of it is here. */
+interface Under {
+  readonly isOnItsWay: boolean;
+  readonly isRunning: boolean;
+  /** It is drawn with fewer pixels than the view gets at rest. */
+  readonly isEased: boolean;
+}
+
+function settledAs(held: Held, { isOnItsWay, isRunning, isEased }: Under): Settled {
   if (held !== 'all') return held;
+  if (isOnItsWay) return 'on its way';
   if (isRunning) return 'time runs';
   return isEased ? 'still coarse' : 'yes';
 }

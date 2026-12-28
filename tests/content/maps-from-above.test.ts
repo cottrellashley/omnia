@@ -24,7 +24,7 @@ interface SheetTold {
   readonly folded: string;
 }
 
-/** Red, green and blue of a map at a place, from 0 to 255, as the mean over so many pixels each way round it. */
+/** Red, green, blue and the shore of a map at a place, from 0 to 255: the mean over so many pixels each way round it. */
 function mapOf(body: string, wide = 2): (lon: number, lat: number) => readonly number[] {
   const recipe = parseAllDocuments(readFileSync(resolve(FOLDER, `${body}.yaml`), 'utf8'));
   const { sheets = [] } = recipe.map((one) => one.toJS()?.picture).find((one) => one) ?? {};
@@ -46,12 +46,17 @@ function mapOf(body: string, wide = 2): (lon: number, lat: number) => readonly n
       number,
     ];
     const tile = faces.get(face)?.[row * SIDE + column] ?? new Uint8Array();
-    const pixel = (share: number, at: number) => GUTTER + Math.floor((share * SIDE - at) * TILE_PIXELS);
-    const sum = [0, 0, 0];
+    const pixel = (share: number, at: number, off: number) => {
+      return Math.min(
+        ACROSS_COLOUR - 1,
+        Math.max(0, GUTTER + Math.floor((share * SIDE - at) * TILE_PIXELS) + off),
+      );
+    };
+    const sum = [0, 0, 0, 0];
     for (let y = -wide; y <= wide; y += 1) {
       for (let x = -wide; x <= wide; x += 1) {
-        const at = (pixel(down, row) + y) * ACROSS_COLOUR + pixel(right, column) + x;
-        for (const part of [0, 1, 2]) sum[part] = (sum[part] as number) + (tile[4 * at + part] as number);
+        const at = pixel(down, row, y) * ACROSS_COLOUR + pixel(right, column, x);
+        for (const part of [0, 1, 2, 3]) sum[part] = (sum[part] as number) + (tile[4 * at + part] as number);
       }
     }
     return sum.map((part) => part / (2 * wide + 1) ** 2);
@@ -117,4 +122,94 @@ test('Jupiter has its spot south of the equator, and a dark belt on each side of
   // The spot is the reddest place at its latitude.
   const round = Array.from({ length: 72 }, (_, step) => redness(at(5 * step - 180, -21)));
   expect(redness(at(-48, -21))).toBeGreaterThan(Math.max(...round) - 12);
+});
+
+test('the Earth has its deserts, its forests and its ice where they are', () => {
+  const at = mapOf('earth');
+  const places = {
+    Sahara: at(5, 24),
+    Amazon: at(-63, -4),
+    Congo: at(22, 0),
+    Australia: at(130, -24),
+    Greenland: at(-41, 73),
+    'the South Pole': at(0, -89),
+    Antarctica: at(100, -75),
+  };
+  for (const forest of ['Amazon', 'Congo'] as const) {
+    const [red = 0, green = 0] = places[forest];
+    expect(green, forest).toBeGreaterThan(red);
+    for (const bright of ['Sahara', 'Australia'] as const) {
+      expect(light(places[forest]), `${forest} beside ${bright}`).toBeLessThan(light(places[bright]) - 30);
+    }
+  }
+  for (const [ice, colour] of Object.entries(places).slice(4)) {
+    expect(light(colour), ice).toBeGreaterThan(light(places.Sahara) + 30);
+  }
+  const [red = 0, , blue = 0] = places.Australia;
+  expect(red).toBeGreaterThan(blue + 40);
+});
+
+test('the Earth has its land and its sea where they are', () => {
+  const at = mapOf('earth', 0);
+  // Inside a shore the number is above the middle of what a byte can tell, and outside it is below.
+  const isLand = (lon: number, lat: number) => (at(lon, lat)[3] as number) > 127.5;
+  const land = { Paris: [2.3, 48.9], Lhasa: [91.1, 29.7], Nairobi: [36.8, -1.3], Denver: [-105, 39.7] };
+  const more = {
+    Madagascar: [47, -19],
+    Tasmania: [146.6, -42.2],
+    Kansai: [135.8, 34.8],
+    Cuba: [-78.5, 21.8],
+  };
+  const sea = {
+    Atlantic: [-40, 30],
+    'Black Sea': [34, 43.3],
+    'Lake Victoria': [33, -1.2],
+    Tasman: [160, -40],
+  };
+  const also = { 'Red Sea': [38, 20], 'Hudson Bay': [-85, 60], 'Bay of Bengal': [88, 15], Caspian: [51, 42] };
+  for (const [name, [lon = 0, lat = 0]] of Object.entries({ ...land, ...more })) {
+    expect(isLand(lon, lat), name).toBe(true);
+  }
+  for (const [name, [lon = 0, lat = 0]] of Object.entries({ ...sea, ...also })) {
+    expect(isLand(lon, lat), name).toBe(false);
+  }
+});
+
+test('Io has the red ring of Pele round a paler middle, and the dark lake of Loki', () => {
+  const at = mapOf('io');
+  const redness = ([red = 0, green = 0]: readonly number[]) => red / Math.max(1, green);
+  // Pele lies at 19 degrees south and 105 east. Its ring is some 20 degrees wide.
+  const ring = [at(94, -19), at(105, -29), at(105, -8)].map(redness);
+  const far = [at(60, -19), at(150, -19), at(0, 0)].map(redness);
+  expect(Math.min(...ring)).toBeGreaterThan(Math.max(...far) + 0.05);
+  // Loki is a dark horseshoe, open to the north, round 13 degrees north and 52 east.
+  expect(light(at(51, 10))).toBeLessThan(light(at(42, 10)) - 18);
+  expect(light(at(51, 10))).toBeLessThan(light(at(51, 5)) - 18);
+});
+
+test('the bright marks of the three moons of ice round Jupiter lie where they are known to be', () => {
+  // The rays of Pwyll on Europa, Osiris on Ganymede, and the middle of Valhalla on Callisto, beside ground near them.
+  for (const [body, [lon, lat], [east, north]] of [
+    ['europa', [89, -25], [89, 5]],
+    ['ganymede', [-166, -38], [-138, 36]],
+    ['callisto', [-56, 15], [-90, 15]],
+  ] as const) {
+    const at = mapOf(body, 5);
+    expect(light(at(lon, lat)), body).toBeGreaterThan(light(at(east, north)) + 12);
+  }
+});
+
+test('Pluto has its pale heart, and its dark belt beside it', () => {
+  const at = mapOf('pluto', 4);
+  expect(light(at(178, 22))).toBeGreaterThan(light(at(120, -8)) + 100);
+  // The belt is dark red, and the heart nearly white.
+  const [red = 0, , blue = 0] = at(120, -8);
+  expect(red).toBeGreaterThan(1.6 * blue);
+});
+
+test('Triton stands on its head, with its pale south on top', () => {
+  const at = mapOf('triton', 8);
+  const cap = [-150, -90, -30, 30, 90, 150].map((lon) => light(at(lon, 45)));
+  const rest = [-150, -90, -30, 30, 90, 150].map((lon) => light(at(lon, -45)));
+  expect(Math.min(...cap)).toBeGreaterThan(Math.max(...rest) + 10);
 });

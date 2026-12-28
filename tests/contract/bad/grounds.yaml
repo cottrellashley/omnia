@@ -294,3 +294,57 @@ layers:
     look: field
     shapes: [{ outline: [[3.001, 3.001], [3.003, 3.001], [3.003, 3.0025]] }] # says: Nothing in this layer is longer than 0.0020 m. A place on a ground is [east, north] in metres from its middle, and not a longitude and a latitude.
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A tree without a width, one without a height, a line that leads nowhere, and somebody who is too fast
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+crowds:
+  - name: trees
+    look: broadleaf
+    groups:
+      - stand: [[1, 2, 9, 7], [3, 4, 9]] # says: Number 2 of "stand" is [3,4,9]. Give [east, north, high, wide], all in metres. What stands is higher and wider than 0.
+      - stand: [[1, 2, 0, 7]] # says: Number 1 of "stand" is [1,2,0,7]. Give [east, north, high, wide], all in metres. What stands is higher and wider than 0.
+  - name: cars
+    look: car
+    material: brick
+    groups:
+      - { along: [[3, 3], [3, 3]], apart: 9 } # says: All corners of this line are in one place. Give at least two places.
+      - { along: [[3, 3], [9, 3]], apart: 9, speed: 900 } # says: "speed" is 900. Give metres a second, from 0 up to 200.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A tree beyond the edge of its ground
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+crowds:
+  - name: trees
+    look: broadleaf
+    groups: [{ stand: [[1, 70, 9, 7]] }] # says: This place lies 70 m from the middle, and the ground reaches 50 m. Move it, or give a wider ground.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A line that goes on beyond the edge of its ground
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+crowds:
+  - name: cars
+    look: car
+    groups:
+      - { along: [[3, 3], [60, 3]], apart: 9 } # says: This place lies 60 m from the middle, and the ground reaches 50 m. Move it, or give a wider ground.
+
+---
+# A building that is sure in a word of its own
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+styles: [{ name: hut, walls: planks, roof: { shape: flat, look: tar } }]
+buildings: [{ style: hut, outline: [[0, 0], [9, 0], [0, 9]], height: 4, sure: quite }] # says: "sure" is "quite". Give one of these: measured, worked out, disputed, untested, example, made up.
+evidence: [{ source: block:good/source, sure: made up }]

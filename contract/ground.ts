@@ -1,7 +1,9 @@
 import { type OfAnyKind, ofAnyKind, substance } from './any-part.ts';
 import { type Building, building, type Style, styles, withStyles } from './buildings.ts';
 import { withCommas } from './checked.ts';
+import { type Sureness, sureness } from './evidence.ts';
 import { holdsNothing, lengthOf } from './footprints.ts';
+import { type GroundCrowd, groundCrowd } from './ground-crowds.ts';
 import { metres } from './places.ts';
 import { type Offset, offset } from './plane.ts';
 import {
@@ -45,6 +47,8 @@ export interface Ground extends OfAnyKind<'ground'> {
   /** What the buildings on it have in common, and the buildings. */
   readonly styles: readonly Style[];
   readonly buildings: readonly Building[];
+  /** What is there by the many: its trees, its cars, its boats and its people. */
+  readonly crowds: readonly GroundCrowd[];
 }
 
 /** Heights at even steps both ways, in metres above the ball of the body. Between them the ground goes over smoothly. */
@@ -79,6 +83,8 @@ interface Lasting {
    * water ends. What is there at one date is all in one state.
    */
   readonly state?: string;
+  /** How sure it is, where that differs from what the evidence of the ground says of its layers. */
+  readonly sure?: Sureness;
 }
 
 export interface Patch extends Lasting {
@@ -106,6 +112,7 @@ export function ground(terms: Terms): Reader<Ground> {
     bends: optional(oneOf('smoothly', 'sharply'), 'sharply'),
     life: optional(life(terms)),
     state: optional(name),
+    sure: optional(sureness),
   };
   const layer = record<GroundLayer>({
     name: andThen(name, (name, given) => {
@@ -124,7 +131,7 @@ export function ground(terms: Terms): Reader<Ground> {
     ),
   });
   const fields = record<Ground>({
-    ...ofAnyKind('ground', terms, 'heights', 'layers', 'buildings'),
+    ...ofAnyKind('ground', terms, 'heights', 'layers', 'buildings', 'crowds'),
     name: (given) => {
       if (given.value === undefined) return 'ground';
       return say(given, 'A thing has one ground, so it goes by no name of its own. Leave the "name" out.');
@@ -139,6 +146,7 @@ export function ground(terms: Terms): Reader<Ground> {
     layers: optional(eachNamed(andThen(layer, inOneState), 0), []),
     styles: optional(styles, []),
     buildings: optional(list(building(terms), 0), []),
+    crowds: optional(eachNamed(groundCrowd(terms), 0), []),
   });
   return andThen(fields, (ground, given) => {
     withStyles(ground.buildings, ground.styles, given);
@@ -238,9 +246,9 @@ function inMetres({ detail, layers, buildings }: Ground, given: Given): void {
 }
 
 /** Refuses what lies outside of the ground that it is told of, and heights that do not reach over all of it. */
-function withinIt({ across, heights, layers, buildings }: Ground, given: Given): void {
+function withinIt({ across, heights, layers, buildings, crowds }: Ground, given: Given): void {
   const reach = across / 2;
-  for (const { at, path } of placesIn(layers, buildings)) {
+  for (const { at, path } of placesIn(layers, buildings, crowds)) {
     const far = Math.sqrt(at[0] * at[0] + at[1] * at[1]);
     if (far <= reach) continue;
     say(
@@ -266,6 +274,7 @@ function withinIt({ across, heights, layers, buildings }: Ground, given: Given):
 function* placesIn(
   layers: readonly GroundLayer[],
   buildings: readonly Building[],
+  crowds: readonly GroundCrowd[],
 ): Generator<{ readonly at: Offset; readonly path: Path }> {
   for (const [l, { shapes }] of layers.entries()) {
     for (const [s, shape] of shapes.entries()) {
@@ -276,6 +285,18 @@ function* placesIn(
   }
   for (const [b, { outline }] of buildings.entries()) {
     for (const [p, at] of outline.entries()) yield { at, path: ['buildings', b, 'outline', p] };
+  }
+  for (const [c, { groups }] of crowds.entries()) {
+    for (const [g, group] of groups.entries()) {
+      const path = ['crowds', c, 'groups', g];
+      if ('along' in group) {
+        for (const [p, at] of group.along.entries()) yield { at, path: [...path, 'along', p] };
+        continue;
+      }
+      for (const [p, [east, north]] of group.stand.entries()) {
+        yield { at: [east, north], path: [...path, 'stand', p] };
+      }
+    }
   }
 }
 

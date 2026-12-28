@@ -14,6 +14,8 @@ struct Eye {
   perspective: f32,
   // How far the picture has gone from what a camera sees to ink and colour: 0 from space, and 1 close to the ground.
   drawn: f32,
+  // How strong the lines are that a thing close by has on it.
+  inked: f32,
 }
 
 // Where a point lands. What is nearer to the eye is larger, and has the greater depth. The depth runs evenly over

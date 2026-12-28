@@ -6,6 +6,7 @@ import type { HeightsHeader, PageAddress, PageName, StaysHeader } from '../../co
 import type { Carrier } from '../../contract/places.ts';
 import type { Release } from '../../contract/release.ts';
 import type { Tile } from '../../contract/tiles.ts';
+import type { WayDown } from '../../contract/way-down.ts';
 
 /** A page that says what is there: that of a thing in the directory, or the one with all that lies in a thing. */
 export type PageOfThings = { readonly directory: PageAddress } | { readonly outsides: PageName };
@@ -59,6 +60,10 @@ export interface Known {
   stays(page: PageName): StaysHeld | undefined;
   /** A page with the heights of a tile. */
   heights(page: PageName): HeightsHeld | undefined;
-  /** Whether the page of a tile is held, so that the chip can read it in this picture. */
+  /**
+   * What the directory says of a material that some thing is made of: the way down from each of its states, in their order.
+   */
+  material(name: string): readonly WayDown[] | undefined;
+  /** Whether the page of a tile, or that of a sample of matter, is held, so that the chip can read it in this picture. */
   isHeld(page: PageName): boolean;
 }

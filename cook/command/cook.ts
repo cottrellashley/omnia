@@ -3,14 +3,15 @@ import { join } from 'node:path';
 import type { FaultInFile } from '../../contract/fit/records.ts';
 import type { World } from '../../contract/world.ts';
 import { CannotCook } from '../cannot.ts';
+import { standsOn } from '../lives/stands.ts';
 import { looksInTheKit } from '../looks.ts';
 import { faultsIn } from '../prove.ts';
-import { cookWorld } from '../release.ts';
+import { cookWorld, type Kitchen } from '../release.ts';
 import { type Shelf, shelfIn, writeWhole } from '../shelf.ts';
 import { thisCook } from '../version.ts';
 import { bytesInWords, inShort } from '../words.ts';
 import { gatherCrew } from '../work/crew.ts';
-import { type CookRecord, changesSince, reachedFrom } from '../work/record.ts';
+import { type CookRecord, changesSince, type Memory, reachedFrom, rememberedBy } from '../work/record.ts';
 import { told, worldAsked } from './recipes.ts';
 import { counted, describedBy, inColumns, notCooked, notMadeYet } from './summary.ts';
 
@@ -48,11 +49,12 @@ export async function cook(given: readonly string[], cooked: string, say: Say): 
   const before = existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as CookRecord) : undefined;
 
   const start = performance.now();
-  const record = await pagesFor(world, shelf, before, say);
-  if (!record) return false;
-  const proving = performance.now();
-  const faults = await faultsIn(world, shelf);
-  say(timed('Prove the release', (performance.now() - proving) / 1000));
+  const crew = gatherCrew();
+  const cook = thisCook();
+  const memory = rememberedBy(crew, shelf, before?.cook === cook ? before : undefined);
+  const came = await cookedAndProved(world, { shelf, crew, cook, memory }, say).finally(() => crew.dismiss());
+  if (!came) return false;
+  const { record, faults } = came;
   say(timed('All of it, on this machine', (performance.now() - start) / 1000));
   if (faults.length > 0) {
     say(
@@ -73,17 +75,26 @@ export async function cook(given: readonly string[], cooked: string, say: Say): 
   return true;
 }
 
-async function pagesFor(world: World, shelf: Shelf, before: CookRecord | undefined, say: Say) {
-  const crew = gatherCrew();
+/** Cooks a world, and lets the same crew and the same memory prove it, or says why nothing can be cooked. */
+async function cookedAndProved(world: World, kitchen: Kitchen & { readonly memory: Memory }, say: Say) {
+  const record = await pagesFor(world, kitchen, say);
+  if (!record) return undefined;
+  const proving = performance.now();
+  const faults = await faultsIn(world, kitchen.shelf, standsOn, kitchen.memory);
+  say(timed('Prove the release', (performance.now() - proving) / 1000));
+  return { record, faults };
+}
+
+async function pagesFor(world: World, kitchen: Kitchen, say: Say) {
   try {
-    const tell = (stage: string, seconds: number) => say(timed(stage, seconds));
-    return await cookWorld(world, { shelf, crew, cook: thisCook(), before, tell });
+    return await cookWorld(world, {
+      ...kitchen,
+      tell: (stage, seconds) => say(timed(stage, seconds)),
+    });
   } catch (error) {
     if (!(error instanceof CannotCook)) throw error;
     say(`\nNothing can be cooked from these recipes as they stand.\n\n${error.message}`);
     return undefined;
-  } finally {
-    await crew.dismiss();
   }
 }
 

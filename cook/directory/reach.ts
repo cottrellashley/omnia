@@ -28,7 +28,7 @@ export async function requestsTo(
   directory: Directory,
   { things, materials }: Pick<Block, 'things' | 'materials'>,
   inside: (page: PageName) => Promise<readonly Child[]>,
-  standing: (of: Id, lives: LivesOutside) => readonly TileInPiece[] = () => [],
+  standing: (of: Id, lives: LivesOutside) => Promise<readonly TileInPiece[]> = async () => [],
 ): Promise<Map<PageName, number>> {
   const requests = new Map<PageName, number>();
   const maps = new Set<string>();
@@ -50,7 +50,7 @@ export async function requestsTo(
   const reachLives = async ({ id: of, lives = [] }: Outside) => {
     stood.add(of);
     for (const on of lives) {
-      for (const { tile, piece, entry } of await livesPagesOf(directory, of, on, standing(of, on))) {
+      for (const { tile, piece, entry } of await livesPagesOf(directory, of, on, await standing(of, on))) {
         reach(await nameOf({ holds: 'lives', of, part: on.plate, tile, piece }), 1);
         for (const { page, models } of entry?.pages ?? []) {
           for (const link of [page, ...models.map((model) => model.page)]) reach(link, 2);

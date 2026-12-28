@@ -1,7 +1,17 @@
-# Our galaxy, as a place for the Sun to go round in.
+# Our galaxy: its stars, its dust and its glowing gas, from the first small clumps on.
 #
-# Its axes: x leads from its middle to the Sun of the year 2000, and up is its south pole, because it turns eastward so.
+# Its axes: x leads from its middle to the Sun of the year 2000, y the way that the Sun goes, and up is its south pole,
+# because it turns eastward so. Nobody tells where any star lies. That follows from the rules and their seeds, and from how
+# many there are, how bright they are and how they are spread, which has been measured.
 
+source: block:cosmos/bland-hawthorn-2016
+title: "The Galaxy in Context: Structural, Kinematic, and Integrated Properties"
+by: J. Bland-Hawthorn and O. Gerhard, in Annual Review of Astronomy and Astrophysics 54
+link: https://arxiv.org/abs/1602.07702
+licence: Facts. Only the numbers are used.
+credit: Bland-Hawthorn and Gerhard, 2016
+
+---
 source: block:cosmos/gravity-2019
 title: A geometric distance measurement to the Galactic center black hole with 0.3% uncertainty
 by: The GRAVITY Collaboration, in Astronomy and Astrophysics 625, L10
@@ -10,11 +20,312 @@ licence: Facts. Only the numbers are used.
 credit: ESO and the GRAVITY Collaboration
 
 ---
+source: block:cosmos/xiang-2025
+title: The formation and survival of the Milky Way's oldest stellar disk
+by: M. Xiang and others, in Nature Astronomy
+link: https://arxiv.org/abs/2410.09705
+licence: Facts. Only the numbers are used.
+credit: Xiang and others, 2025
+
+---
+source: block:cosmos/van-dokkum-2013
+title: The assembly of Milky Way-like galaxies since z~2.5
+by: P. van Dokkum and others, in The Astrophysical Journal Letters 771, L35
+link: https://arxiv.org/abs/1304.2391
+licence: Facts. Only the numbers are used.
+credit: van Dokkum and others, 2013
+
+---
 thing: block:cosmos/milky-way
 names:
   - { name: The Milky Way, language: en }
 life: { start: { from: -13600000000, to: -13000000000 } }
 parent: block:cosmos/universe
 rank: 97
-flow: [{ pace: 20000000 years }]
-evidence: [{ source: block:cosmos/gravity-2019, sure: worked out }]
+# Four times the distance within which half of its stars lie.
+reach:
+  grows: evenly
+  sizes:
+    - { date: -13400000000, metres: 3.7e19 }
+    - { date: -12450000000, metres: 1.23e20 }
+    - { date: -10070000000, metres: 2.22e20 }
+    - { date: -7000000000, metres: 3.7e20 }
+    - { date: -4400000000, metres: 5.06e20 }
+    - { date: 2000, metres: 5.25e20 }
+flow:
+  - { pace: 60000000 years }
+  - { date: -100000000, pace: 20000000 years }
+evidence:
+  - { source: block:cosmos/bland-hawthorn-2016, sure: measured }
+  - { source: block:cosmos/xiang-2025, sure: worked out, facts: [life] }
+  - { source: block:cosmos/van-dokkum-2013, sure: worked out, facts: [reach] }
+
+---
+# Stars that have swollen up at the end of their lives. They are few, and give most of what is seen from far away.
+part: swarm
+name: old giants
+of: block:cosmos/milky-way
+look: stars
+material: plasma
+seed: 11
+count: 800000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3900, most: 6400 } } }
+spread: { disc: { radius: 5.25e20, half: 1.54e20, thick: 9.3e18 } }
+rounds: { way: at one speed, period: 212000000 years, radius: 2.53e20 }
+there:
+  - { date: -13400000000, share: 0 }
+  - { date: -11200000000, share: 0.12 }
+  - { date: -9500000000, share: 0.44 }
+  - { date: -7900000000, share: 0.67 }
+  - { date: -3500000000, share: 0.95 }
+  - { date: 2000, share: 1 }
+evidence:
+  - { source: block:cosmos/bland-hawthorn-2016, sure: worked out }
+  - { source: block:cosmos/van-dokkum-2013, sure: worked out, facts: [there] }
+
+---
+# Stars like the Sun, a few that are brighter, and most that are far fainter.
+part: swarm
+name: lasting stars
+of: block:cosmos/milky-way
+look: stars
+material: plasma
+seed: 12
+count: 80000000000
+greatest: 1000
+each: { light: { watts: { least: 1e24, most: 4e28 }, kelvin: { least: 3200, most: 9500 } } }
+spread: { disc: { radius: 5.25e20, half: 1.54e20, thick: 9.3e18 } }
+rounds: { way: at one speed, period: 212000000 years, radius: 2.53e20 }
+there:
+  - { date: -13400000000, share: 0 }
+  - { date: -11200000000, share: 0.12 }
+  - { date: -9500000000, share: 0.44 }
+  - { date: -7900000000, share: 0.67 }
+  - { date: -3500000000, share: 0.95 }
+  - { date: 2000, share: 1 }
+evidence:
+  - { source: block:cosmos/bland-hawthorn-2016, sure: worked out }
+  - { source: block:cosmos/van-dokkum-2013, sure: worked out, facts: [there] }
+
+---
+# The oldest stars, close round the middle.
+part: swarm
+name: stars of the middle
+of: block:cosmos/milky-way
+look: stars
+material: plasma
+seed: 13
+count: 500000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 2e30 }, kelvin: { least: 3700, most: 5400 } } }
+spread: { ball: { radius: 1.85e20, half: 3.7e19 } }
+there:
+  - { date: -13400000000, share: 0 }
+  - { date: -11000000000, share: 0.5 }
+  - { date: -8000000000, share: 1 }
+evidence:
+  - { source: block:cosmos/bland-hawthorn-2016, sure: worked out }
+  - { source: block:cosmos/xiang-2025, sure: worked out, facts: [there] }
+
+---
+# In the young galaxy stars were born everywhere, six times as many in a year as today.
+part: swarm
+name: first young stars
+of: block:cosmos/milky-way
+look: stars
+material: plasma
+seed: 14
+count: 1200000000
+greatest: 100
+each: { light: { watts: { least: 2e27, most: 2e32 }, kelvin: { least: 7000, most: 28000 } } }
+spread: { disc: { radius: 5e20, half: 2e20, thick: 3e19 } }
+rounds: { way: at one speed, period: 212000000 years, radius: 2.53e20 }
+there:
+  - { date: -13500000000, share: 0 }
+  - { date: -13200000000, share: 0.2 }
+  - { date: -11000000000, share: 1 }
+  - { date: -9500000000, share: 0.6 }
+  - { date: -8000000000, share: 0 }
+evidence: [{ source: block:cosmos/xiang-2025, sure: worked out }]
+
+---
+# The arms are where stars are born today, and the brightest of them die before they have left one.
+part: swarm
+name: young stars
+of: block:cosmos/milky-way
+look: stars
+material: plasma
+seed: 15
+count: 500000000
+greatest: 50
+each: { light: { watts: { least: 2e27, most: 2e32 }, kelvin: { least: 5600, most: 20000 } } }
+spread:
+  disc:
+    radius: 4.94e20
+    hole: 3.1e19
+    half: 2.16e20
+    thick: 5e18
+    arms: { number: 2, pitch: 15, strength: 0.93, turn: { period: 250000000 years, zero: 43057000 } }
+rounds: { way: at one speed, period: 212000000 years, radius: 2.53e20 }
+there:
+  - { date: -9000000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+  - { date: 2000, share: 0.4 }
+evidence:
+  - { source: block:cosmos/bland-hawthorn-2016, sure: worked out }
+  - { source: block:cosmos/xiang-2025, sure: worked out, facts: [there] }
+
+---
+part: cloud
+name: dust
+of: block:cosmos/milky-way
+look: dust
+material: dust
+seed: 14
+rags: 0.75
+dims: 0.55
+spread:
+  disc:
+    radius: 4.94e20
+    half: 2e20
+    thick: 3.1e18
+    arms: { number: 2, pitch: 15, strength: 0.8, turn: { period: 250000000 years, zero: 33300000 } }
+there:
+  - { date: -12800000000, share: 0 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/bland-hawthorn-2016, sure: example }]
+
+---
+# Hydrogen that hot young stars make glow, in red and a little blue-green.
+part: cloud
+name: glowing hydrogen
+of: block:cosmos/milky-way
+look: gas
+material: gas
+seed: 15
+rags: 0.95
+light:
+  watts: 8e35
+  lines:
+    - { wave: 6.563e-7, share: 0.8 }
+    - { wave: 4.861e-7, share: 0.2 }
+spread:
+  disc:
+    radius: 4.6e20
+    hole: 4.6e19
+    half: 2.16e20
+    thick: 1.9e18
+    arms: { number: 2, pitch: 15, strength: 0.97, turn: { period: 250000000 years, zero: 40300000 } }
+there:
+  - { date: -9000000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/bland-hawthorn-2016, sure: example }]
+
+---
+# The light of the young stars that are too many to be told apart, and that the gas round them throws back.
+part: cloud
+name: blue light of the arms
+of: block:cosmos/milky-way
+look: gas
+material: gas
+seed: 16
+rags: 0.55
+light: { watts: 1.1e37, kelvin: 25000 }
+spread:
+  disc:
+    radius: 4.94e20
+    hole: 3.1e19
+    half: 2.16e20
+    thick: 3.1e18
+    arms: { number: 2, pitch: 15, strength: 0.95, turn: { period: 250000000 years, zero: 43057000 } }
+there:
+  - { date: -9000000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/bland-hawthorn-2016, sure: example }]
+
+---
+# Before it had arms, the galaxy was a thick and ragged disc of gas in which stars were born everywhere.
+part: cloud
+name: gas of the first disc
+of: block:cosmos/milky-way
+look: gas
+material: gas
+seed: 17
+rags: 0.85
+light:
+  watts: 4e36
+  lines:
+    - { wave: 6.563e-7, share: 0.6 }
+    - { wave: 4.861e-7, share: 0.4 }
+spread: { disc: { radius: 5.1e20, half: 2.4e20, thick: 4.6e19 } }
+there:
+  - { date: -13550000000, share: 0 }
+  - { date: -13000000000, share: 0.5 }
+  - { date: -11000000000, share: 1 }
+  - { date: -8000000000, share: 0 }
+evidence: [{ source: block:cosmos/xiang-2025, sure: example }]
+
+---
+# Young stars are born in crowds, and stay together for a while. The brightest crowds stand out from far away.
+part: swarm
+name: young clusters
+of: block:cosmos/milky-way
+look: stars
+material: plasma
+seed: 18
+count: 40000
+greatest: 12
+each:
+  radius: { least: 2e16, most: 2e17 }
+  light: { watts: { least: 3e31, most: 6e34 }, kelvin: { least: 6500, most: 20000 } }
+spread:
+  disc:
+    radius: 4.94e20
+    hole: 3.1e19
+    half: 2.16e20
+    thick: 3.7e18
+    arms: { number: 2, pitch: 15, strength: 0.97, turn: { period: 250000000 years, zero: 41500000 } }
+rounds: { way: at one speed, period: 212000000 years, radius: 2.53e20 }
+there:
+  - { date: -9000000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/bland-hawthorn-2016, sure: example }]
+
+---
+# Old crowds of up to a million stars, which lie all round the galaxy.
+part: swarm
+name: old clusters
+of: block:cosmos/milky-way
+look: stars
+material: plasma
+seed: 19
+count: 170
+greatest: 8
+each:
+  radius: { least: 5e16, most: 6e17 }
+  light: { watts: { least: 1e30, most: 4e32 }, kelvin: { least: 4600, most: 6000 } }
+spread: { ball: { radius: 1.5e21, half: 1.9e20 } }
+there:
+  - { date: -13200000000, share: 0 }
+  - { date: -11000000000, share: 1 }
+evidence: [{ source: block:cosmos/bland-hawthorn-2016, sure: example }]
+
+---
+# The small galaxies that go round ours. The two Magellanic Clouds are the greatest of them. Their places are an example.
+part: swarm
+name: small galaxies round ours
+of: block:cosmos/milky-way
+look: galaxies
+material: plasma
+seed: 20
+count: 60
+greatest: 2
+each:
+  radius: { least: 5e18, most: 1.5e20 }
+  light: { watts: { least: 1e30, most: 6e35 }, kelvin: { least: 4600, most: 9000 } }
+spread: { ball: { radius: 8e21, half: 3.5e21 } }
+there:
+  - { date: -13400000000, share: 0 }
+  - { date: -12000000000, share: 1 }
+evidence: [{ source: block:cosmos/bland-hawthorn-2016, sure: example }]
