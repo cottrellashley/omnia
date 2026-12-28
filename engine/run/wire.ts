@@ -234,6 +234,7 @@ export function wire({
     /** What was asked about. Once there are as many pages as there are slots for them, the rest would only drive them out. */
     const about = {
       tiles: new Set<string>(),
+      pictures: new Set<string>(),
       heights: new Set<string>(),
       stays: new Set<string>(),
       specimens: new Set<string>(),
@@ -261,8 +262,9 @@ function thingsIn(view: View | undefined): readonly Id[] {
 }
 
 /** The pool that a page goes to, where a picture may want more of its sort than there is room for. */
-function roleOf(need: Need): 'tiles' | 'heights' | 'stays' | 'specimens' | undefined {
+function roleOf(need: Need): 'tiles' | 'pictures' | 'heights' | 'stays' | 'specimens' | undefined {
   if ('tile' in need) return 'tiles';
+  if ('picture' in need) return 'pictures';
   if ('heights' in need) return 'heights';
   if ('stays' in need) return 'stays';
   return 'specimen' in need ? 'specimens' : undefined;
@@ -274,6 +276,7 @@ function wantedFor(need: Need): Wanted {
   if ('looks' in need) return { page: need.looks, bytes: LOOKS_BYTES, holds: 'looks' };
   if ('stays' in need) return { page: need.stays, bytes: need.bytes, holds: 'stays' };
   if ('specimen' in need) return { page: need.specimen, bytes: need.bytes, holds: 'specimen' };
+  if ('picture' in need) return { page: need.picture, bytes: need.bytes, holds: 'picture' };
   if ('heights' in need) return { page: need.heights, bytes: need.bytes, holds: 'heights' };
   return { page: need.tile, bytes: need.bytes };
 }

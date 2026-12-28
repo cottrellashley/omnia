@@ -325,6 +325,7 @@ function nameOf(need: Exclude<Need, { readonly directory: PageAddress }>): PageN
   if ('heights' in need) return need.heights;
   if ('looks' in need) return need.looks;
   if ('specimen' in need) return need.specimen;
+  if ('picture' in need) return need.picture;
   return 'stays' in need ? need.stays : need.tile;
 }
 

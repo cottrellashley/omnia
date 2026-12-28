@@ -74,11 +74,12 @@ function joined(one: Uint8Array<ArrayBuffer>, other: Uint8Array<ArrayBuffer>): U
   return both;
 }
 
-/** What of a page goes to the chip: grids, heights, or the table of what stands on the ground with all that draws it. */
+/** What of a page goes to the chip: grids, a picture, heights, or the table of what stands on the ground with all that draws it. */
 export function forTheChip(
   content: Exclude<CookedPage, { readonly entries: unknown }>,
 ): readonly (Uint8Array<ArrayBuffer> | Uint16Array<ArrayBuffer>)[] {
   if ('grid' in content) return [content.grid];
+  if ('picture' in content) return [content.picture.colour, content.picture.ground];
   if ('numbers' in content) return [content.numbers];
   if ('stays' in content) return [content.stays.table, content.buildings.faces, content.buildings.solids];
   return 'grids' in content ? content.grids : [];
