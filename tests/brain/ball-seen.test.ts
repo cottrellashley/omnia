@@ -75,6 +75,65 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     expect(Math.min(...Object.values(count))).toBeGreaterThan(20);
   });
 
+  test('a mark and the line of an orbit know the look and the light of their body, and no more of it', () => {
+    const lots = lotsOf(world, 163n);
+    const count = { marks: 0, orbits: 0, 'on its way': 0, 'no body': 0 };
+    for (let at = 0; at < 1500; at += 1) {
+      const view = anyView(lots);
+      const { things, orbits } = planOf(known, view, WINDOW);
+      const words = JSON.stringify(view);
+      /** What the oracle says that a body shows from afar. */
+      const fromAfar = (id: Id) => {
+        const exact = ballAt(world, id, view.date);
+        if (!exact) return undefined;
+        const { phase, from, share, light } = exact;
+        return {
+          look: phase.look,
+          ...(from &&
+            from.look !== phase.look && { from: { look: from.look, gone: expect.closeTo(share, 9) } }),
+          ...(light && {
+            light: { watts: expect.closeTo(light.watts, -15), kelvin: expect.closeTo(light.kelvin, 6) },
+          }),
+        };
+      };
+      for (const { thing, ball, afar } of things) {
+        if (ball) {
+          expect(afar, words).toBeUndefined();
+          expect(ball, words).toMatchObject(fromAfar(thing) as object);
+          continue;
+        }
+        expect(afar, words).toEqual(fromAfar(thing));
+        count[afar ? 'marks' : 'no body'] += 1;
+        if (afar?.from) count['on its way'] += 1;
+      }
+      for (const { of, afar } of orbits) {
+        expect(afar, words).toEqual(fromAfar(of));
+        count.orbits += 1;
+      }
+    }
+    for (const [what, times] of Object.entries(count)) expect(times, what).toBeGreaterThan(10);
+  });
+
+  test('a lamp shows as much as its body does, and gives its light all the same', () => {
+    const lots = lotsOf(world, 164n);
+    const count = { whole: 0, partly: 0 };
+    for (let at = 0; at < 3000; at += 1) {
+      const view = anyView(lots);
+      const { things, lamps } = planOf(known, view, WINDOW);
+      for (const { thing, shows, watts } of lamps) {
+        const words = `${thing} in ${JSON.stringify(view)}`;
+        expect(shows, words).toBeGreaterThanOrEqual(0);
+        expect(shows, words).toBeLessThanOrEqual(1);
+        expect(watts, words).toBeGreaterThan(0);
+        const body = things.find((other) => other.thing === thing);
+        if (!body) continue;
+        expect(shows, words).toBeCloseTo(body.strength, 12);
+        count[shows === 1 ? 'whole' : 'partly'] += 1;
+      }
+    }
+    expect(Math.min(...Object.values(count))).toBeGreaterThan(10);
+  });
+
   test('a sun that is none of the four lamps shines as well', () => {
     const { suns, among } = withSuns(6);
     const { release } = world;

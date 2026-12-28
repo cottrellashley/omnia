@@ -6,16 +6,32 @@ import { WALLS } from '../../../kit/looks/walls.ts';
 import { dressIn } from '../../../kit/templates/building/dress.ts';
 import { facesOf } from '../../../kit/templates/building/faces.ts';
 import { solidAt } from '../../../kit/templates/building/packed.ts';
+import { linesOf } from '../../../kit/templates/building/polygon.ts';
 
 /** Models have no inline shape. One cursor walks only the stays with their own buildings. */
-export function formsOf(header: StaysHeader, stays: Stays): readonly BuildingForm[] {
-  const result: BuildingForm[] = [];
+function* solids(header: StaysHeader, stays: Stays) {
   let at = 0;
   for (let row = 0; row < header.entries; row++) {
     const offset = row * STAY_BYTES;
     if (stays.table[offset + 7] !== NO_MODEL) continue;
     const { solid, sight, next } = solidAt(stays.shapes, at);
     at = next;
+    yield { row, offset, solid, sight };
+  }
+}
+
+/** The aerial view needs no dress, roof furniture, or triangles. */
+export function plansOf(header: StaysHeader, stays: Stays) {
+  return Array.from(solids(header, stays), ({ row, solid }) => ({
+    row,
+    seed: solid.chance,
+    rings: linesOf(solid.plan),
+  }));
+}
+
+export function formsOf(header: StaysHeader, stays: Stays): readonly BuildingForm[] {
+  const result: BuildingForm[] = [];
+  for (const { row, offset, solid, sight } of solids(header, stays)) {
     const dress = dressIn(stays.table.subarray(offset + 27, offset + 32));
     const faces = facesOf(solid).map((face) => {
       if (face.edge !== undefined && sight.walls[face.edge]?.look === 'bare')

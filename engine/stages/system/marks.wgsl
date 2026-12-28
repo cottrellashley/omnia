@@ -1,0 +1,49 @@
+// Draws the marks of things: a point of light, and a thin ring round it. Both keep their size in the picture however far
+// the thing is.
+
+struct Mark {
+  // Where the thing is, counted from the middle of the picture.
+  at: vec3f,
+  // How strong the ring is drawn.
+  ring: f32,
+  light: vec3f,
+  // How strong the point is drawn.
+  dot: f32,
+}
+
+@group(0) @binding(3) var<storage, read> marks: array<Mark>;
+
+// How far the ring lies from the middle, how wide it is, and how large the point is, all in widths of the picture.
+override SIGN: f32;
+override RING: f32;
+override POINT: f32;
+
+struct OnMark {
+  @builtin(position) position: vec4f,
+  // How far from the middle of the mark, in widths of the picture.
+  @location(0) @interpolate(linear) aside: vec2f,
+  @location(1) @interpolate(flat) mark: u32,
+}
+
+@vertex
+fn square(@builtin(vertex_index) corner: u32, @builtin(instance_index) which: u32) -> OnMark {
+  let side = vec2f(vec2u(corner, corner >> 1) & vec2u(1)) * 2 - 1;
+  let aside = side * (SIGN + RING + 2 * pixel_at(0, eye));
+  // A mark that lies on the ground of a globe stands a little over it, or half of it would lie in the ground.
+  var position = in_picture(marks[which].at + vec3f(0, 0, SIGN), eye);
+  // It is the place of the thing itself that counts, and not that of the mark which stands before it.
+  let middle = marks[which].at.xy / (1 - eye.perspective * marks[which].at.z);
+  position = vec4f((middle + aside) / eye.reach * position.w, position.zw);
+  return OnMark(position, aside, which);
+}
+
+@fragment
+fn draw(seen: OnMark) -> @location(0) vec4f {
+  let mark = marks[seen.mark];
+  let pixel = pixel_at(0, eye);
+  let far = length(seen.aside);
+  let dot = mark.dot * saturate((max(POINT, 0.7 * pixel) - far) / pixel + 0.5);
+  let ring = mark.ring * saturate((max(RING, pixel) / 2 - abs(far - SIGN)) / pixel + 0.5) * min(RING / pixel, 1);
+  // The point shines, and hides what lies behind it. The ring only lies over it.
+  return left_of(seen.position) * vec4f(mark.light * dot + mix(mark.light, vec3f(0.6), 0.35) * 0.6 * ring, dot + 0.4 * ring);
+}

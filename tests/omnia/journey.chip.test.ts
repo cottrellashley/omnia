@@ -1,14 +1,15 @@
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { Page } from 'playwright-core';
 import { PNG } from 'pngjs';
 import { type PreviewServer, preview } from 'vite';
 import { afterAll, beforeAll, expect, test } from 'vitest';
+import { cook } from '../../cook/command/cook.ts';
+import type { CookRecord } from '../../cook/work/record.ts';
 import { type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
 import { buildSite } from '../../tools/build/site.ts';
 import { stageJourney } from '../../tools/build/snapshot.ts';
-import { cookWorlds } from '../../tools/build/worlds.ts';
 import { PATIENCE_AT_FIRST } from '../published.ts';
 import { type TinyWorld, tinyWorld, WORLDS } from '../worlds/worlds.ts';
 
@@ -18,6 +19,70 @@ const PATIENCE = 60_000;
 const folder = mkdtempSync(join(tmpdir(), 'omnia-journey-'));
 let server: PreviewServer;
 let browser: PinnedBrowser;
+let aerialPages: number;
+
+/** A growing town, rows of roofs and a bridge over a strip of water, all made up. */
+function aerial(root: string) {
+  const { makings } = JSON.parse(readFileSync(join(root, 'record.json'), 'utf8')) as CookRecord;
+  const pages = [...new Set(makings.filter((m) => m.sort === 'stays').flatMap((m) => m.pages))];
+  if (!pages.length) throw new Error('World one needs building pages for the aerial view.');
+  aerialPages = pages.length;
+  const first = 1650,
+    last = 2026,
+    offset = 1800;
+  const side = 256;
+  function image(name: string, colour: (x: number, y: number) => [number, number, number]) {
+    const tile = new PNG({ width: side, height: side });
+    for (let y = 0; y < side; y++) {
+      for (let x = 0; x < side; x++) tile.data.set([...colour(x, y), 255], 4 * (x + y * side));
+    }
+    writeFileSync(
+      join(root, 'images', `${name}.png`),
+      PNG.sync.write(tile, { colorType: name === 'spans' ? 0 : 2 }),
+    );
+  }
+  image('growth', (x, y) => {
+    const built = 1750 + Math.floor(Math.hypot(x - 128, y - 128));
+    return [1 + Math.round((254 * (built - first)) / (last - first)), 220, 155];
+  });
+  image('roofs', (x, y) => {
+    const built = 1810 + ((x + y) % 170);
+    return x % 8 < 6 && y % 8 < 5 ? [built >> 8, built & 255, 140 + (x % 90)] : [0, 0, 0];
+  });
+  const grey = (n: number): [number, number, number] => [n, n, n];
+  image('land', () => grey(255));
+  image('harbour', (x) => grey(Math.abs(x - 116) < 5 ? 0 : 255));
+  image(
+    'rivers',
+    (x) => [5, 10, 7].map((half) => (Math.abs(x - 116) < half ? 0 : 255)) as [number, number, number],
+  );
+  const harbour = {
+    ports: [
+      { from: [-1180, -300], to: [-1180, 300], out: [1, 0], since: 1860, until: 2040, length: 150, count: 4 },
+    ],
+    routes: [
+      {
+        line: [
+          [-850, -1400],
+          [-850, 1400],
+        ],
+        since: 1820,
+        density: 3,
+      },
+    ],
+  };
+  image('avenues', (x, y) => grey(x % 16 === 0 || y % 16 === 0 ? 255 : 0));
+  image('spans', (x, y) => {
+    const code = Math.abs(y - 128) < 2 && Math.abs(x - 116) < 8 ? 1910 - offset : 0;
+    return [code, code, code];
+  });
+  const region = { span: 46000, credit: 'Made-up town history' };
+  return {
+    land: region,
+    avenues: region,
+    aerial: { ...region, pages, roofSpan: 10000, riverSpan: 18000, harbour, offset, first, last },
+  };
+}
 
 /** Add made-up survey colours and a material library beside each real set of cooked pages. */
 function survey(name: TinyWorld) {
@@ -37,7 +102,7 @@ function survey(name: TinyWorld) {
   mkdirSync(join(root, 'images'));
   for (const file of ['brick.json', 'gravel.json'])
     copyFileSync(join(REPOSITORY, 'apps/omnia/matter', file), join(root, 'matter', file));
-  const levels = [1e8, 2e3].map((span, i) => {
+  const levels = [1e8, name === 'one' ? 46000 : 2e3].map((span, i) => {
     const file = `images/level-${i}.png`;
     const tile = new PNG({ width: 32, height: 16 });
     for (let k = 0; k < tile.data.length; k += 4) tile.data.set([i * 100 + 40, 80 + (k % 128), 170, 255], k);
@@ -58,18 +123,20 @@ function survey(name: TinyWorld) {
       sources,
       surfaces,
       levels,
+      ...(name === 'one' && aerial(root)),
     }),
   );
 }
 
 beforeAll(async () => {
   await buildSite(REPOSITORY, folder);
-  await cookWorlds(
-    REPOSITORY,
-    folder,
-    WORLDS.map((name) => `tests/worlds/${name}`),
-  );
   for (const name of WORLDS) {
+    // cookWorlds removes the record. The local journey needs it to build its page index.
+    const said: string[] = [];
+    const made = await cook([join(REPOSITORY, 'tests/worlds', name)], join(folder, 'worlds'), (line) =>
+      said.push(line),
+    );
+    if (!made) throw new Error(said.join('\n'));
     survey(name);
     stageJourney(join(folder, 'worlds', name), folder);
   }
@@ -79,7 +146,8 @@ beforeAll(async () => {
     appType: 'mpa',
     publicDir: false,
     build: { outDir: folder },
-    preview: { host: '127.0.0.1', port: 0, cors: false },
+    // Vite's port 0 probe can abandon startup when several test servers start together.
+    preview: { host: '127.0.0.1', strictPort: false, cors: false },
   });
   const address = server.resolvedUrls?.local[0];
   if (!address) throw new Error('The local release needs a host.');
@@ -144,6 +212,9 @@ test.for(WORLDS)(
       await page.click('[data-stop="2"]');
       await at(page, width, past);
       await expect.poll(() => page.textContent('#eligible'), { timeout: PATIENCE }).toBe(String(pastCount));
+      await expect
+        .poll(async () => Number(await page.textContent('#meshes')), { timeout: 15000 })
+        .toBeGreaterThan(0);
       expect(Number(await page.textContent('#drawn'))).toBeGreaterThan(0);
       expect(await page.textContent('#asset')).toContain('0 loaded');
       await expect.poll(() => page.textContent('#credit'), { timeout: PATIENCE }).toBe('Survey 1');
@@ -182,6 +253,22 @@ async function picture(page: Page) {
   return PNG.sync.read(await page.screenshot({ clip: town })).data;
 }
 
+/** The survey fades in after the last tile arrives. Wait for consecutive equal pictures. */
+async function settledPicture(page: Page) {
+  let frame = await picture(page);
+  await expect
+    .poll(
+      async () => {
+        const previous = frame;
+        frame = await picture(page);
+        return previous.equals(frame);
+      },
+      { timeout: PATIENCE },
+    )
+    .toBe(true);
+  return frame;
+}
+
 function visiblyDifferent(a: Buffer, b: Buffer) {
   let different = 0;
   for (let i = 0; i < a.length; i += 4) {
@@ -194,6 +281,50 @@ function visiblyDifferent(a: Buffer, b: Buffer) {
   }
   return different / (town.width * town.height);
 }
+
+test.for([34000, 5600])(
+  'the aerial record at %i metres returns to the same year without building meshes',
+  {
+    timeout: PATIENCE,
+  },
+  async (width) => {
+    const { page, faults } = await browser.open(
+      `omnia/?journey=one#width=${width}&year=1700&style=sunbeam`,
+      WINDOW,
+    );
+    async function check(year: number, count: number) {
+      await at(page, width, year);
+      await expect.poll(() => page.textContent('#era'), { timeout: 15000 }).toBe('Ready');
+      await expect
+        .poll(() => page.textContent('#plans'), { timeout: 15000 })
+        .toBe(`${aerialPages} of ${aerialPages} pages · ${count} footprints`);
+      expect(await page.textContent('#meshes')).toBe('0');
+      expect(await page.textContent('#traffic')).toBe(
+        year === 1700 ? '0 piers · 0 boats' : '4 piers · 3 boats',
+      );
+      expect(await page.textContent('#asset')).toMatch(/ · 0 loaded$/);
+    }
+    async function select(year: number, count: number) {
+      await page.fill('#when', String(year));
+      await page.press('#when', 'Enter');
+      await check(year, count);
+    }
+    try {
+      // A chapel and four houses stand in 1700. A house is replaced and three towers stand in 2025.
+      await check(1700, 5);
+      const early = await settledPicture(page);
+      await select(2025, 8);
+      const late = await settledPicture(page);
+      expect(visiblyDifferent(early, late)).toBeGreaterThan(0.05);
+      await select(1700, 5);
+      await expect.poll(async () => early.equals(await picture(page)), { timeout: 15000 }).toBe(true);
+      expect(await page.isVisible('#failure')).toBe(false);
+      checkFaults(faults);
+    } finally {
+      await page.close();
+    }
+  },
+);
 
 test('Settings changes and remembers the theme while keeping the dated town and camera', {
   timeout: 2 * PATIENCE,
@@ -208,6 +339,7 @@ test('Settings changes and remembers the theme while keeping the dated town and 
     await at(page, 438, 1900);
     await expect.poll(() => page.textContent('#imagery'), { timeout: PATIENCE }).toBe('2 of 2');
     await expect.poll(() => page.textContent('#eligible'), { timeout: PATIENCE }).toBe('7');
+    await expect.poll(() => page.textContent('#era'), { timeout: 15000 }).toBe('Ready');
     expect(Number(await page.textContent('#drawn'))).toBeGreaterThan(0);
     const original = await report();
     const pictures = new Map<string, Buffer>();
@@ -225,18 +357,7 @@ test('Settings changes and remembers the theme while keeping the dated town and 
       expect(await settings.getAttribute('aria-expanded')).toBe('false');
       expect(await button(title).isVisible()).toBe(false);
       expect(await report()).toEqual(original);
-      let frame = await picture(page);
-      // The survey fades in after the last tile arrives. Wait for consecutive equal pictures.
-      await expect
-        .poll(
-          async () => {
-            const previous = frame;
-            frame = await picture(page);
-            return previous.equals(frame);
-          },
-          { timeout: PATIENCE },
-        )
-        .toBe(true);
+      const frame = await settledPicture(page);
       for (const [other, prior] of pictures)
         expect(visiblyDifferent(frame, prior), `${title} and ${other}`).toBeGreaterThan(0.1);
       expect(link()).toEqual({ ...view, style });
@@ -252,6 +373,7 @@ test('Settings changes and remembers the theme while keeping the dated town and 
       await page.goto(new URL(path, page.url()).href);
       await at(page, 438, 1900);
       await expect.poll(link, { timeout: PATIENCE }).toEqual({ ...view, style });
+      await expect.poll(() => page.textContent('#era'), { timeout: 15000 }).toBe('Ready');
       await expect.poll(async () => expected.equals(await picture(page)), { timeout: PATIENCE }).toBe(true);
       expect(await report()).toEqual(original);
       await settings.click();

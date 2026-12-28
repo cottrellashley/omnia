@@ -146,11 +146,11 @@ The hosted EOX tiles in the private trial use the provider's [non-commercial ser
 
 **Optional cloud cover.** A global `clouds.jpg` can carry cloud opacity from black to white. Give its source and credit in `clouds.json`. The view from orbit uses the same composite at each date.
 
-**Optional coasts.** Put `land.json` with `{"span":50000,"credit":"Example sources for both masks"}` beside the survey. Supply both `land.png` covering the globe in longitude and latitude and `harbour.png` covering a square centred on the town. Use north up, white for land and black for water. The span gives the side of the local square in metres. Both masks serve all dates. Without them the app estimates water from colour.
+**Optional coasts.** Put `land.json` with `{"span":50000,"credit":"Example sources for both masks"}` beside the survey. Supply both `land.png` covering the globe in longitude and latitude and `harbour.png` covering a square centred on the town. Use north up, white for land and black for water. The span gives the side of the local square in metres. These give the modern coast. The [dated survey](#dated-city-and-aerial-views) can supply earlier shores. Without the masks the app estimates water from colour.
 
 **Optional roads seen from above.** Where local data allows, give `avenues.json` with `{"span":50000,"credit":"Example road map"}` and a matching `avenues.png`. Use a north-up square centred on the town, with the span in metres. Brighter greys mark stronger roads. This pattern serves the illustrated styles at aerial scale.
 
-**Optional street reference.** Beside the survey put `streets.json` with `{"span":2400,"credit":"Example street plan"}` and a north-up `streets.png` centred on the town. The span is in metres. Red marks streets, green marks pavements and blue marks paint. This layer serves all dates.
+**Optional street reference.** Beside the survey put `streets.json` with `{"span":2400,"credit":"Example street plan"}` and a north-up `streets.png` centred on the town. The span is in metres. Red marks streets, green marks pavements and blue marks paint. This image describes the present street layout. A dated survey can change which streets are visible.
 
 ```sh
 npm run journey -- /path/to/recipes /path/to/survey apps/omnia/matter
@@ -166,6 +166,35 @@ Open `http://127.0.0.1:41877/omnia/?journey=sample` in Chrome with WebGL 2 and w
 In a prepared journey, open **Settings > Theme**. Choose Survey (`survey`), Ink & wash (`ink`), Sunbeam (`sunbeam`), Diorama (`diorama`) or Nocturne (`nocturne`). The theme applies across the whole journey. Choose **Aerial** between City and Buildings for a closer look at the street pattern.
 
 Choosing a theme in Settings saves it in that browser for the same origin (scheme, host and port). A link with `#style=<id>` takes precedence when opened. For example, `http://127.0.0.1:41877/omnia/?journey=sample#style=ink` opens Ink & wash and leaves your saved preference intact. Older links keep the theme previously shown on the right. Without a valid link theme or saved choice, the journey opens in Sunbeam.
+
+### Dated City and Aerial views
+
+The local journey can show the same building through time from above and at street scale. The town needs one patch with at least one cooked page of stays. The build finds their names in the cook's record. Keep those buildings out of the surrounding roof map. The [worker](docs/decisions/0109-the-city-through-time.md) sends the app their outlines from the packed records and makes faces when the eye comes close.
+
+To enable the dated survey, add `growth.json` to the survey folder before running `npm run journey`. Include the roads seen from above, and supply each layer below as a PNG with a JSON file of the same name. Use north-up squares centred on the town. Give each JSON file a positive `span` in metres, `center` as longitude then latitude, and a `credit`. The growth, road and crossing maps must cover the same square. Roof and river maps may have smaller extents. Use linear 8-bit channels. Keep the integer years intact when resizing or serving the files.
+
+| Layer | What to supply |
+|---|---|
+| `growth` | Give the integer years `first` and `last`, with `first` earlier. In red, 0 means no urban growth, 1 means the first year and 255 the last. Intermediate values divide that range evenly. Green and blue give the present shares of built land and tree cover from 0 to 255. |
+| `spans` | Give an integer `offset` in years. A greyscale value of 0 leaves the road under the ordinary growth rule. A positive value plus the offset gives the opening year of a crossing. Cover the whole width of that crossing on the road map. |
+| `roofs` | Use red times 256 plus green for the first year. For an unknown start use the year of observation. Blue from 1 to 255 gives a stable tone. Use zero in all three channels off the roofs. The centre may also be given in `meta.center`. An optional `cut` reserves the rectangle covered by packed plans. Give west, south, east and north in metres, centred on the town. |
+| `rivers` (optional) | Each channel gives land cover from 0 for water to 255 for land. Red is the modern shore, green the early estimate and blue the intermediate estimate. The artist chooses these shapes. The renderer blends them during the growth interval. |
+
+**Optional harbour.** A separate `harbour.json` gives examples of shipping routes and working waterfronts. Keep `harbour.png` for the modern coast if you use the optional coast masks. In the JSON, positions are pairs of east and north offsets in metres from the town centre. Each route follows a `line` of at least two points. The number of boats increases from `since` up to `density`. Each port places up to `count` piers along the segment between `from` and `to`. The vector `out` points toward the water. Give a reference `length` in metres. Piers appear in stages beginning at `since` and disappear at `until`. A given year always produces the same traffic. Here is a made-up example.
+
+```json
+{
+  "credit": "Example harbour",
+  "routes": [{ "line": [[-800, -400], [-720, 470]], "since": 1800, "density": 3 }],
+  "ports": [
+    { "from": [-550, -200], "to": [-550, 300], "out": [-1, 0], "length": 80, "count": 4, "since": 1810, "until": 1970 }
+  ]
+}
+```
+
+**Try the local New York release.** Choose **City**, open **Engine** and set 1900. Once the six building pages arrive, **2D plans** shows 238 footprints. Move to **Aerial** and try 2026, when the count is 374. Return to 1900 and check the count again. The count covers only the packed sample. The outer roofs appear in the picture without entering the count. Choose **Buildings** to see faces at that same date. An early year with few records is a good way to check what remains unknown.
+
+The optional files and the local New York release stay outside Git. The public tests use small made-up inputs. Run `npm test -- tests/act/preload.test.ts tests/omnia/journey.chip.test.ts` for the two passes over a page and the return to the same year.
 
 ## The pages of the tiny worlds
 
