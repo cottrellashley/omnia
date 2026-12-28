@@ -70,8 +70,11 @@ fn light(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
     if eye.drawn > 0 { sum += eye.drawn * washed(surface, point); }
   }
   sum *= cover;
-  for (var next = 1u; next <= with_air[0]; next += 1) {
-    sum = behind_air(sum, with_air[next], thing, cover, place, way, far);
+  // Close to the ground the picture is drawn and no longer seen through air.
+  if eye.drawn < 1 {
+    for (var next = 1u; next <= with_air[0]; next += 1) {
+      sum = mix(behind_air(sum, with_air[next], thing, cover, place, way, far), sum, eye.drawn);
+    }
   }
   return vec4f(sum, 1);
 }
@@ -198,10 +201,16 @@ fn behind_air(sum: vec3f, which: u32, thing: u32, cover: f32, place: vec2f, way:
   let stands = -(max(body.middle.z + body.radius, 0) + STANDS);
   let enters = max(middle - sqrt(inside), stands * step / body.radius);
   let leaves = middle + sqrt(inside);
-  let ends = far * step / body.radius;
+  let ends = max(far * step / body.radius, enters);
   // The pixels on the edge of the body see its ground, and past it as well.
   let is_ground = thing == which + 1;
-  let open = select(select(1.0, 0.0, ends < enters), 1 - cover, is_ground);
+  let open = select(select(1.0, 0.0, ends <= enters), 1 - cover, is_ground);
+  // Nearly all of the air on a way to the ground lies close to its end. Seen from above it gets thicker so evenly that 5
+  // steps show what 500 would. Along the ground it takes more of them.
+  let ground = start + ends * onward;
+  let is_aslant = dot(ground, onward) > -0.35;
+  // The air past the edge is thickest where the way comes closest to the body.
+  let closest = start + max(middle, enters) * onward;
 
   var result = sum;
   var left = vec3f(1);
@@ -209,14 +218,18 @@ fn behind_air(sum: vec3f, which: u32, thing: u32, cover: f32, place: vec2f, way:
     let lamp = lamps[body.lamps.x + next];
     let to_lamp = normalize(lamp.way);
     if is_ground {
-      let one = through_air(body.air, start, onward, enters, max(ends, enters), to_lamp);
+      let many = select(5u, 10u, is_aslant);
+      let bent = select(2.5, 2.0, is_aslant);
+      let one = through_air(body.air, start, onward, enters, ends, to_lamp, many, bent);
+      let reaches = left_of_shadows(body, next, body.middle + body.radius * ground, lamp);
       left = one.left;
-      result += cover * one.comes * lamp.gives;
+      result += cover * reaches * one.comes * lamp.gives;
     }
     if open > 0 {
-      result += open * through_air(body.air, start, onward, enters, leaves, to_lamp).comes * lamp.gives;
+      let one = through_air(body.air, start, onward, enters, leaves, to_lamp, 12, 1);
+      let reaches = left_of_shadows(body, next, body.middle + body.radius * closest, lamp);
+      result += open * reaches * one.comes * lamp.gives;
     }
   }
-  // Close to the ground the picture is drawn and no longer seen through air.
-  return mix(result - sum + sum * left, sum, eye.drawn);
+  return result - sum + sum * left;
 }
