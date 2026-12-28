@@ -1,0 +1,109 @@
+// What every pass of a specimen knows: how the picture is seen, where the samples lie in it, and what their rows hold.
+//
+// Lengths are widths of the view. A place is told as the eye sees it: to the right, up, and toward the eye, counted from
+// the middle of the picture. A point at [right, up, toward] is drawn at [right, up] / (1 - perspective * toward).
+
+struct Picture {
+  // The picture in pixels, and how far it reaches from its middle in widths.
+  size: vec2f,
+  half: vec2f,
+  perspective: f32,
+  // How wide one pixel is, and how wide a pixel would be in a picture 720 high.
+  pixel: f32,
+  mark: f32,
+  beat: f32,
+  // The three ways along which it is seen. For the picture itself they are those of the eye. For the picture that the lamp
+  // sees, they are those of the lamp.
+  right: vec4f,
+  up: vec4f,
+  toward: vec4f,
+  // The way to the lamp.
+  lamp: vec4f,
+}
+
+struct Sample {
+  // Its three axes as the eye sees them.
+  x: vec4f,
+  y: vec4f,
+  z: vec4f,
+  // Where its pin lies, and how many widths it reaches.
+  at: vec3f,
+  reach: f32,
+  // The window that it shows in: its middle, its radius, and 1 for inside it, -1 for outside, or 0 for everywhere.
+  window: vec2f,
+  opened: f32,
+  side: f32,
+  // What fills it: the colour away from the lamp and toward it, and how many widths away something is half lost.
+  dark: vec3f,
+  sight: f32,
+  light: vec3f,
+  // How far things lie apart in it, for the size of patterns.
+  each: f32,
+  // Where its rows begin: flat sides, copies, grains and cells.
+  rows: vec4u,
+  // Where its middle lies in it, counted from the pin.
+  middle: vec4f,
+  // The block of grains: how far it reaches, and how many cells it has along each axis.
+  box: vec4f,
+  cells: vec4u,
+}
+
+const TURN = 6.283185307;
+
+// From somewhere to the point of the picture where it is drawn.
+fn drawn_at(place: vec3f, perspective: f32) -> vec2f {
+  return place.xy / (1 - perspective * place.z);
+}
+
+// How near something is, as the buffer of depth holds it: 0 for what is without end far away, and 1 for the other way.
+fn nearness(toward: f32) -> f32 {
+  return 0.5 + 0.5 * toward / (2 + abs(toward));
+}
+
+fn toward_of(nearness: f32) -> f32 {
+  let share = 2 * nearness - 1;
+  return 2 * share / (1 - abs(share));
+}
+
+// A number from a seed. It looks like chance, and is the same on every chip, because it is made of whole numbers.
+fn stirred(seed: u32) -> u32 {
+  var bits = (seed + 1) * 0x9e3779b9u;
+  bits = (bits ^ (bits >> 16)) * 0x6b43a9b5u;
+  bits = (bits ^ (bits >> 15)) * 0x52a7e8d3u;
+  return bits ^ (bits >> 15);
+}
+
+fn chance(seed: u32) -> f32 {
+  return f32(stirred(seed) >> 8) / 16777216.0;
+}
+
+fn chances(seed: u32) -> vec3f {
+  return vec3f(chance(seed * 3), chance(seed * 3 + 1), chance(seed * 3 + 2));
+}
+
+// Whether a window lets a point of the picture show what lies in it.
+fn shows_at(sample: Sample, point: vec2f) -> bool {
+  return (sample.opened - distance(point, sample.window)) * sample.side >= 0;
+}
+
+fn turned(turn: vec4f, way: vec3f) -> vec3f {
+  let aside = 2 * cross(turn.xyz, way);
+  return way + turn.w * aside + cross(turn.xyz, aside);
+}
+
+fn turned_back(turn: vec4f, way: vec3f) -> vec3f {
+  return turned(vec4f(-turn.xyz, turn.w), way);
+}
+
+// Two turns as one: first the inner, and then the outer.
+fn both_turns(outer: vec4f, inner: vec4f) -> vec4f {
+  return vec4f(
+    outer.w * inner.xyz + inner.w * outer.xyz + cross(outer.xyz, inner.xyz),
+    outer.w * inner.w - dot(outer.xyz, inner.xyz),
+  );
+}
+
+// A turn by an angle about an axis that is 1 long.
+fn turn_about(axis: vec3f, angle: f32) -> vec4f {
+  return vec4f(axis * sin(angle / 2), cos(angle / 2));
+}

@@ -13,10 +13,12 @@ import {
   type OutlinesHeader,
   type OutsidesHeader,
   type PageName,
+  type SpecimenHeader,
   type StaysHeader,
   type TileHeader,
 } from './pages.ts';
 import { type Reader, read } from './reading.ts';
+import { type OpenSpecimen, type SpecimenOnPage, specimenIn } from './specimen-page.ts';
 import { TILE_PIXELS } from './tiles.ts';
 
 /*
@@ -28,7 +30,7 @@ import { TILE_PIXELS } from './tiles.ts';
  * | the head | What the page is, in JSON |
  * | 4 bytes | How many bytes the list takes |
  * | the list | The entries, as a list in JSON. A tile and a page of stays have none |
- * | the rest | The grids of distances of a tile and of outsides, one after another, or the stays with their dates |
+ * | the rest | The grids of distances of a tile and of outsides, one after another, the stays with their dates, or the rows of a specimen |
  *
  * The first two never change, in any version of the contract, because the head is where a page says which version it is.
  *
@@ -45,7 +47,8 @@ export type Content =
       readonly grids: readonly Uint8Array<ArrayBuffer>[];
     }
   | { readonly header: OutlinesHeader; readonly layers: readonly LayerOutlines[] }
-  | { readonly header: StaysHeader; readonly stays: Stays };
+  | { readonly header: StaysHeader; readonly stays: Stays }
+  | { readonly header: SpecimenHeader; readonly specimen: OpenSpecimen };
 
 /** Lays out a page. Grids are written as `asDifferences` gives them, and stays as `asColumns` does. */
 export function layOut(
@@ -109,6 +112,10 @@ export async function contentIn(name: PageName, page: Uint8Array<ArrayBuffer>): 
   // The hash says that these are the bytes that the cook wrote, and the cook writes no other form in this version.
   const entries: unknown = JSON.parse(textOf(list));
   if (header.holds === 'outlines') return { value: { header, layers: entries as readonly LayerOutlines[] } };
+  if (header.holds === 'specimen') {
+    const { value: specimen, fault } = specimenIn(header, entries as readonly SpecimenOnPage[], rest);
+    return specimen ? { value: { header, specimen } } : { fault };
+  }
   const { value: grids, fault: ofGrids } = gridsIn(rest, header.grids, LOOK_PIXELS);
   return grids ? { value: { header, children: entries as readonly Child[], grids } } : { fault: ofGrids };
 }

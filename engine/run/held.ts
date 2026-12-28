@@ -132,6 +132,8 @@ export class HeldPages implements Room<CookedPage> {
     }
     // Nothing asks for what stands on the ground before change 0018, which gives it a pool of its own.
     if ('stays' in page) return 0;
+    // Nor for a specimen before change 0016 has joined its stage to the picture.
+    if ('specimen' in page) return 0;
     const out = this.#outsides.letIn(key, page);
     if (out && 'children' in out) this.#forget(outsidesOn(out.children));
     if (!('children' in page)) return 0;

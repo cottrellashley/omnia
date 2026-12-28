@@ -36,7 +36,7 @@ const version: Reader<typeof VERSION> = (given) => {
 };
 
 /** What stands at the head of a page of content. */
-export type ContentHeader = TileHeader | OutsidesHeader | OutlinesHeader | StaysHeader;
+export type ContentHeader = TileHeader | OutsidesHeader | OutlinesHeader | StaysHeader | SpecimenHeader;
 
 /**
  * The head of a page that holds one tile of one layer, as it is at one date. The page does not say when that is. The
@@ -100,7 +100,20 @@ export interface StaysHeader {
   readonly shapes: number;
 }
 
-const contentSort = oneOf('tile', 'outsides', 'outlines', 'stays');
+/** The head of a page that holds a specimen. `specimen-page.ts` says how. */
+export interface SpecimenHeader {
+  readonly contract: typeof VERSION;
+  readonly holds: 'specimen';
+  readonly of: Id;
+  /** How many of each there are: forms, flat sides, copies, grains, and cells of the block that the grains fill. */
+  readonly forms: number;
+  readonly sides: number;
+  readonly copies: number;
+  readonly grains: number;
+  readonly cells: number;
+}
+
+const contentSort = oneOf('tile', 'outsides', 'outlines', 'stays', 'specimen');
 
 const tileHeader = record<TileHeader>({
   contract: version,
@@ -142,11 +155,23 @@ const staysHeader = record<StaysHeader>({
   shapes: count,
 });
 
+const specimenHeader = record<SpecimenHeader>({
+  contract: version,
+  holds: oneOf('specimen'),
+  of: id,
+  forms: count,
+  sides: count,
+  copies: count,
+  grains: count,
+  cells: count,
+});
+
 const contentHeaders = {
   tile: tileHeader,
   outsides: outsidesHeader,
   outlines: outlinesHeader,
   stays: staysHeader,
+  specimen: specimenHeader,
 };
 
 export const contentHeader: Reader<ContentHeader> = inThisVersion((given) => {

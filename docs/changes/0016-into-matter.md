@@ -1,0 +1,74 @@
+# Change 0016: Into matter, down to the last diagrams
+
+- Milestone: 1, part 1b, "Water and one stone"
+- Needs: changes 7 to 11. [Change 13](0013-system-and-first-crossings.md) joins the stage to the one picture, and change 15 gives the ground above it. Everything else here is built and proved before those two
+- Needs the owner: which stone comes first ([open-questions.md](../open-questions.md), question 16: granite is taken), whether water moves while the date stands still (question 10: in a gentle loop), and an eye on the first pictures. Nothing waits for that
+- Gates it moves: 1 and 2 for a view inside a sample, 3 for the stretch from a surface to the end of the ruler, 4 for crossings 7, 8 and 9, 17 for the marks, 22 and 23
+
+## Why
+
+Going far down into matter is what Omnia has and others do not. A person who zooms on after the last tile of the ground goes into the water or the stone that lies there, past what lives in it, past its crystals and molecules, into one atom, and on to what people have only thought of. It has to be as smooth, as rich and as beautiful as space is.
+
+## The way down
+
+Each step is one specimen. Its reach is half of what it is across.
+
+| Water | Reach | | Granite | Reach |
+|---|---|---|---|---|
+| A block of a pond, with water fleas and green colonies in it | 12.5 mm | | A block with its grains of quartz, feldspar and mica | 12.5 mm |
+| A drop of it, with algae and shells of glass | 0.25 mm | | One grain of quartz, with veils of small holes | 0.2 mm |
+| One bacterium, and the viruses round it | 1.5 µm | | One hole, with salt water and a bubble that never rests | 8 µm |
+| One virus | 0.13 µm | | The lines along which the crystal once slipped | 0.8 µm |
+| A crowd of water molecules | 2.5 nm | | The frame of the crystal, atom by atom | 2.5 nm |
+| One molecule, and where its electrons are | 0.3 nm | | One oxygen between two silicons | 0.35 nm |
+
+Frozen water has a way of its own: a block of ice with its bubbles, the six-sided figures that melt inside it, and the frame of its molecules. It meets the way of water at the one molecule. All three ways end on the same steps:
+
+| Shared by all matter | Reach |
+|---|---|
+| The nucleus of an oxygen atom | 8 fm |
+| One proton: three quarks, and what holds them | 1 fm |
+| A quark. Nobody has found a size for it. Here the labelled diagrams begin | 10⁻¹⁸ m |
+| What people have proposed below that: where the forces may become one, strings, and loops of space | Down to the end of the ruler |
+
+## Build
+
+**In the contract.** What a specimen holds: its pieces and the forms they are made of, how many copies there are and where, how they move on the beat, what fills the space between them, its words, and how much true time one beat stands for. The page of a specimen, and the page of a material, which names every step of the way down at once ([D-0113](../decisions/0113-what-a-specimen-holds.md)).
+
+**In the cook.** It places the copies by rule, works out the corners of whatever has flat sides, and counts everything from the point where the way goes on. So a number that the chip gets is never too small for it. It proves that no width between the ground and the end of the ruler is left without an answer.
+
+**In the brain.** Which specimens show at a width, two at most. How far the inner one has opened, from which side they are seen, and how the two angles come free. What to ask for next ([D-0112](../decisions/0112-the-way-into-a-specimen.md)).
+
+**On the chip.** The Specimen stage: balls, eggs, rods and flat-sided pieces, worked out for each pixel. Clear skins, dots that glow, and thin lines. Light from one lamp with its shadow, light from all round with the dark of narrow places, haze, and the blur of what lies far from the middle ([D-0111](../decisions/0111-matter-looks-as-a-camera-would-show-it.md)).
+
+**The contents** of the three ways, each with its sources and how sure each fact is.
+
+**A page to try it**, where a person zooms from the ground to the end of the ruler and turns whatever is there.
+
+## Tests
+
+- What the recipe may say, and 1 wrong example for each fault, with its message.
+- Each arrangement by rule against what must hold: no two copies of a crowd closer than they may be, the frame of quartz with four oxygens round each silicon and two silicons round each oxygen, at their measured distances.
+- The same recipe gives the same page on two machines (gate 22). The first page of each specimen is 128 KiB or less (gate 23).
+- The two angles, the opening and the place of every specimen against a slow oracle in exact numbers, over random widths from the ground to the end of the ruler.
+- Both ways through each crossing: one step of zoom moves nothing in the picture by more than 0.25 pixel beyond the zoom itself, and the point under the pin drifts by 0.1 at most (gate 4).
+- Every specimen as a photograph, and the picture in the middle of each crossing.
+- At beat 0 and one beat later the picture is the same.
+- Nothing is made on the chip while a picture is drawn.
+
+## Done when
+
+- From the surface of water, ice and granite to the end of the ruler, every width has a picture or a labelled diagram, going in and coming out.
+- Every specimen has its sources, and says whether it is an example, slowed or untested.
+- A person can go the whole way down on a page that anybody can open.
+- The one command is green, with the new photographs.
+
+## Do not
+
+- Do not draw the ground, or what stands on it. The near ground is change 15.
+- Do not let anything flow that would have to be worked out while a person watches. All motion is a loop that follows from the beat.
+- Do not build plasma, gas and the crossing from empty space straight into a sample. They are part 1c, and end on the steps that this change makes.
+
+## Read first
+
+[design.md](../design.md): "Into matter, and why the zoom never ends", "Crossings", "The view". [plan.md](../plan.md), part 1b. Decision notes [D-0010](../decisions/0010-the-real-scope.md), [D-0040](../decisions/0040-what-is-in-front-and-what-stands-in.md), [D-0090](../decisions/0090-space-is-seen-in-perspective.md) and [D-0110](../decisions/0110-what-a-thing-is-made-of.md).
