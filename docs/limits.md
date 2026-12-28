@@ -56,7 +56,7 @@ When load rises, the engine gives up these in order (assumed: question 7).
 
 The size falls by a fifth of the pixels at a time, and only while something moves. It falls when the middle one of the last five pictures took the chip longer than its limit, or more than four of the last 40 did. It goes back up after 2 s with room to spare. A step up that proves wrong within 5 s doubles that wait, up to 64 s. A view that has stood for 0.3 s is drawn with all its pixels. The third step is not built yet ([D-0164](decisions/0164-how-pixels-give-way.md)).
 
-The pictures above 60 a second come and go by the same rule. They come once a picture with all its pixels has left the chip that room for 2 s. They go at once, before any pixel does, when the chip no longer has it, or when more than four of the last 40 pictures came late.
+The pictures above 60 a second come and go by the same rule. They come once a picture with all its pixels has left the chip that room for 2 s, or for 0.5 s after a hard stretch that ended them. They go at once, before any pixel does, when the chip no longer has it, or when more than four of the last 40 pictures came late.
 
 The first two hold only what a fast screen and a view of space get on top ([D-0092](decisions/0092-as-sharp-and-as-smooth-as-the-screen.md)). Every limit below is for the picture that is left without them.
 
