@@ -40,6 +40,7 @@ export interface Wiring {
   readonly screen?: () => Screen | undefined;
   readonly places?: Places;
   readonly onStays?: HearStays;
+  readonly deferForms?: boolean;
 }
 
 export interface Wired extends Parts {
@@ -59,8 +60,17 @@ const NAMED_BYTES = 4_000;
 const UNPACKED_AND_IN = 2 * (1000 / 60);
 
 /** Joins the loader and the brain. Nothing here waits, and a picture is worked out from what is held. */
-export function wire({ release, link, fetchersFor, now, screen, places, onStays }: Wiring): Wired {
-  const held = new HeldPages(release, places, onStays, screen !== undefined);
+export function wire({
+  release,
+  link,
+  fetchersFor,
+  now,
+  screen,
+  places,
+  onStays,
+  deferForms,
+}: Wiring): Wired {
+  const held = new HeldPages(release, places, onStays, screen !== undefined, deferForms);
   const loader: Loader<CookedPage> = new Loader({
     fetchers: fetchersFor((news) => loader.told(news)),
     room: held,
