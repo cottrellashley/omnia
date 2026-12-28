@@ -124,13 +124,21 @@ export function* withGround(records: Records, terms: Terms): Faults {
   }
 }
 
-/** What lies on the ground turns with it, and so does all that is in it. */
+/**
+ * What lies on the ground turns with it, and so does all that is in it. So does what lies at the middle of a ball and is
+ * no ball itself, because the ground of that one is what lies under it.
+ */
 export function* turnsWithGround(records: Records): Faults {
-  const { isOnGround } = groundsIn(records);
+  const { isOnGround, under } = groundsIn(records);
   for (const held of records.things) {
     const { id, place, parent = '', frame } = held.value;
-    if (isOnGround(id) && (frame.lean || frame.turn)) {
+    const body = under(id);
+    const hasOwnFrame = frame.lean !== undefined || frame.turn !== undefined;
+    if (hasOwnFrame && isOnGround(id)) {
       yield held.wrong(['frame'], 'This lies on the ground, and turns with it. Leave its "frame" out.');
+    } else if (hasOwnFrame && body !== undefined && body !== id) {
+      const said = `This lies at the middle of "${body}" and is no ball itself, so it turns with that one. Leave its "frame" out.`;
+      yield held.wrong(['frame'], said);
     }
     if (place && !('ground' in place) && isOnGround(parent)) {
       const said = `"${parent}" lies on the ground, and so does all that is in it. Give a place on the "ground".`;

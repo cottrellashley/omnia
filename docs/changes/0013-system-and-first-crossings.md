@@ -16,7 +16,7 @@ In `engine/stages/system` and `tools/prove`.
 - Bodies as small balls on their tracks, lit by the lamps of the system, and orbits as lines. The eye in the frame of the stars.
 - Each body as the outside that its parent holds: a mark, a track, a size, a light and a coarse look.
 - **The crossing in scale**: a mark grows into the globe of change 12, and back. The inner thing owns every pixel inside its own outline. The frame of the angles changes at a width of 45 radii of the body.
-- **The crossing in time**: a body that gains its surface, or a thing that is born while it is chosen. An overlap in time, with both sides prepared. Where the ground comes in front by the date, the eye stays as it stands.
+- **The crossing in time**: a body that gains its surface, or a thing that is born while it is chosen. An overlap in time, with both sides prepared. Where a body itself is chosen and its ground comes in front by the date, the eye stays as it stands.
 - **`tools/prove`**: draws both sides of a crossing at the same view and compares outline, place and brightness against the pass mark. It draws only for entries that changed. The seconds it takes are recorded.
 - Synthetic content at the full proposed weight, so that the numbers from the laptops mean something.
 - A journey for the rig through both crossings, in both tiny worlds.
@@ -43,4 +43,4 @@ In `engine/stages/system` and `tools/prove`.
 
 ## Read first
 
-[design.md](../design.md): "Crossings", "The view". Decision notes [D-0002](../decisions/0002-the-view.md), [D-0010](../decisions/0010-the-real-scope.md) and [D-0040](../decisions/0040-what-is-in-front-and-what-stands-in.md). [plan.md](../plan.md): "Part 1a".
+[design.md](../design.md): "Crossings", "The view". Decision notes [D-0002](../decisions/0002-the-view.md), [D-0010](../decisions/0010-the-real-scope.md), [D-0040](../decisions/0040-what-is-in-front-and-what-stands-in.md), [D-0041](../decisions/0041-the-middle-of-the-picture.md) and [D-0044](../decisions/0044-where-two-rules-of-a-view-meet.md). [plan.md](../plan.md): "Part 1a".

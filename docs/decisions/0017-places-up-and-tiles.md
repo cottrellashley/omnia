@@ -1,7 +1,7 @@
 # D-0017: How places are measured, which way is up, and how a globe is cut
 
 - Date: 28 December 2026
-- Status: accepted, for version 0 of the contract. One part is assumed until the owner confirms it: question 26 in [open-questions.md](../open-questions.md). [D-0041](0041-the-middle-of-the-picture.md) gives the two widths between which up turns
+- Status: accepted, for version 0 of the contract. One part is assumed until the owner confirms it: question 26 in [open-questions.md](../open-questions.md). [D-0041](0041-the-middle-of-the-picture.md) gives the two widths between which up turns. [D-0044](0044-where-two-rules-of-a-view-meet.md) says whose up it is while something stands in for the chosen thing, which way round it goes, and that what lies at the middle of a ball leans and turns with it
 - Decided by: the agent that built change 0003
 - Raised by: change 0003. The design gives each centre a frame. It leaves open where the axes of a frame point, what the two angles are counted along, and how a sphere becomes square tiles
 

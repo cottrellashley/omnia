@@ -5,9 +5,15 @@ import { type Direction, directionIn, type Tile } from '../../contract/tiles.ts'
 import { STILL } from '../../contract/time/pace.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
 import { randomWholes } from '../random.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
+import { clicked, zoomed } from './moves.ts';
+import { pictureOf, seenAt } from './picture.ts';
+import { groundAxes, inDegrees, middleOf, onGround, sideFrom } from './pin.ts';
+import { toNumber } from './precise.ts';
 import { levelFor, type Sight, tilesFor, tilesSeen } from './tiles.ts';
+import { dot, subtract, type Vector } from './vectors.ts';
 
 const DEGREE = Math.PI / 180;
 
@@ -113,6 +119,7 @@ describe.for(WORLDS)('tiny world %s', (name) => {
   const map = mapIn(world);
   const { present, firstView } = world.release;
   const radius = { one: 6.371e6, two: 9.26e6 }[name];
+  const town = { one: 'block:one/town', two: 'block:two/เมือง' }[name];
 
   test('takes the level from the picture, down to the finest that the map has', () => {
     const levels = (width: number, share = 1) => {
@@ -152,13 +159,116 @@ describe.for(WORLDS)('tiny world %s', (name) => {
     const needsTiles = (chosen: string) => {
       return tilesFor(world, { ...firstView, chosen, width: radius }, windowOf(1), map).length > 0;
     };
-    const [system, moon, town] = {
-      one: ['block:one/system', 'block:one/moon', 'block:one/town'],
-      two: ['block:two/δίδυμοι', 'block:two/하나', 'block:two/เมือง'],
-    }[name] as [string, string, string];
+    const [system, moon] = {
+      one: ['block:one/system', 'block:one/moon'],
+      two: ['block:two/δίδυμοι', 'block:two/하나'],
+    }[name] as [string, string];
     expect([map.of, system, moon, town].map(needsTiles)).toEqual([true, false, false, true]);
   });
+
+  /** A view of the globe from beside the town, before the town is clicked. */
+  const beside: View = {
+    ...firstView,
+    chosen: map.of,
+    angles: { stars: [20, 30], ground: name === 'one' ? [-10, 25] : [50, 70] },
+    width: radius,
+  };
+
+  test('needs the tiles that the picture shows, on the way from one place to another as well', () => {
+    const after = clicked(world, beside, town);
+    expect(listOf(after)).toEqual(listOf(beside));
+    for (const times of [2, 1, 1 / 2, 1 / 8]) expectTilesOfPicture(zoomed(world, after, radius * times));
+  });
+
+  test('needs the tiles that the picture shows, among the stars as well', () => {
+    const outside = limits.pictures.groundJoin.atRadii * radius;
+    const away = { since: outside, by: [0.01, -0.005, 0], turned: 50 } as const;
+    // The globe is seen from high over its north. That shows five of its faces, and no part of the sixth.
+    const out: View = { ...beside, angles: { stars: [20, 80] }, width: outside, away };
+    expect(listOf(out)).toEqual(tilesAtPoints(out));
+    expect(listOf(out)).toHaveLength(5);
+    // The picture is the same on both sides of the join, and so are its tiles.
+    expect(listOf(zoomed(world, out, outside * (1 - 2 ** -53)))).toEqual(listOf(out));
+  });
+
+  test('needs for a plate the tiles of the globe as it lies when that has turned by 0', () => {
+    const date = { day: present.day - 120_000_000_000, nanoseconds: 1 };
+    const view: View = { ...beside, width: radius / 2, date };
+    for (const { name: plate } of map.plates) {
+      expect(listOf(view, plate)).not.toEqual(listOf(view));
+      expectTilesOfPicture(view, plate);
+    }
+  });
+
+  function listOf(view: View, plate?: string): string[] {
+    return inShort(tilesFor(world, view, windowOf(1), map, plate));
+  }
+
+  /** Every tile that lies at a point of the picture is needed. */
+  function expectTilesOfPicture(view: View, plate?: string): void {
+    const needed = listOf(view, plate);
+    expect(needed).toEqual(expect.arrayContaining(tilesAtPoints(view, plate)));
+    // Where the picture lies whole on the globe, none is needed that lies neither in it nor in a margin round it.
+    if (view.width < radius) expect(tilesAtPoints(view, plate, 1.1)).toEqual(expect.arrayContaining(needed));
+  }
+
+  /** The tiles that lie at points spread evenly over a picture, or over so many times as much. Each of them once. */
+  function tilesAtPoints(view: View, plate?: string, times = 1): string[] {
+    const { across, down } = windowOf(1);
+    const placeAt = placesIn(view, plate);
+    const [{ level } = { level: 0 }] = tilesFor(world, view, windowOf(1), map, plate);
+    // The points lie less than a tenth of a radius apart.
+    const count = Math.max(32, Math.ceil((20 * view.width) / radius));
+    const steps = Array.from({ length: count + 1 }, (_, at) => (at / count - 0.5) * times);
+    const tiles = steps.flatMap((x) => {
+      const places = steps.map((y) => placeAt((x * across) / down, y));
+      return inShort(places.flatMap((place) => (place ? [tileOver(place, level)] : [])));
+    });
+    return [...new Set(tiles)].sort();
+  }
+
+  /** Which place of the globe lies at a point of a picture, as the map is cut. The points are in widths from the middle. */
+  function placesIn(view: View, plate?: string): (right: number, up: number) => Direction | undefined {
+    const { width, date } = view;
+    const picture = pictureOf(world, view);
+    const [aside, high] = seenAt(picture, width, middleOf(world, map.of, date));
+    // Each axis of the picture points to a place of the globe. The plate carries that on to a day on which it has turned by 0.
+    const now = { day: present.day - 1, nanoseconds: 0 };
+    const [right, up, toEye] = picture.eye.map((way): Direction => {
+      const ground = inDegrees(
+        sideFrom(groundAxes(world, map.of, date), [picture.eye[0], picture.eye[1], way]),
+      );
+      const place = { ground, ...(plate !== undefined && { plate, on: date }) };
+      const then = subtract(onGround(world, map.of, place, now), middleOf(world, map.of, now));
+      const [x, y, z] = groundAxes(world, map.of, now);
+      return [along(then, x), along(then, y), along(then, z)];
+    }) as [Direction, Direction, Direction];
+    return (toRight, upward) => {
+      const [x, y] = [((toRight - aside) * width) / radius, ((upward - high) * width) / radius];
+      const near = Math.sqrt(1 - x * x - y * y);
+      const far = (axis: 0 | 1 | 2) => x * right[axis] + y * up[axis] + near * toEye[axis];
+      return Number.isNaN(near) ? undefined : [far(0), far(1), far(2)];
+    };
+  }
+
+  /** How far something on the ground lies along an axis, in radii of the globe. */
+  function along(place: Vector, axis: Vector): number {
+    return toNumber(dot(place, axis)) / radius;
+  }
 });
+
+/** The tile of a level that a place lies in. This goes the other way round than `directionIn`. */
+function tileOver(place: Direction, level: number): Tile {
+  const toward = (point: Direction) => point[0] * place[0] + point[1] * place[1] + point[2] * place[2];
+  const ahead = (face: Tile) => toward(directionIn(face, 0.5, 0.5));
+  const face = tilesAt(0).reduce((best, other) => (ahead(other) > ahead(best) ? other : best));
+  // The middle of each edge lies an eighth of the way round from the middle of the face.
+  const count = (edge: Direction) => {
+    const angle = Math.atan2(Math.SQRT2 * toward(edge) - ahead(face), ahead(face));
+    return Math.floor((angle / (Math.PI / 2) + 0.5) * 2 ** level);
+  };
+  return { ...face, level, x: count(directionIn(face, 1, 0.5)), y: count(directionIn(face, 0.5, 1)) };
+}
 
 function windowOf(share: number): Window {
   const quality = { across: 1280 * share, down: 720 * share, pictures: 60 };

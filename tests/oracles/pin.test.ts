@@ -16,7 +16,6 @@ import {
   middleOf,
   onGround,
   pinOf,
-  seen,
   starAxes,
   starsToGround,
 } from './pin.ts';
@@ -352,6 +351,13 @@ describe.for(WORLDS)('tiny world %s', (name) => {
     }
   });
 });
+
+/** What the eye of a view sees of a place: how far it lies from the pin to the right, upward, and toward the eye. */
+function seen(world: World, view: View, frame: 'stars' | 'ground', place: Vector): Vector {
+  const [right, up, toEye] = eyeOf(world, view, frame);
+  const away = subtract(place, pinOf(world, view));
+  return [dot(away, right), dot(away, up), dot(away, toEye)];
+}
 
 function expectAt(name: string, date: string, expected: readonly number[]): void {
   expectNear(middleOf(HAND, `block:hand/${name}`, dateIn(HAND, date)), expected);

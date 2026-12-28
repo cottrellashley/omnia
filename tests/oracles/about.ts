@@ -7,7 +7,7 @@ import { inOne } from './time.ts';
 
 /*
  * What a view is about at a date. What is chosen never changes with the date. While the chosen thing is not there, the
- * view is read as being about something else, by the rules of decision note D-0040.
+ * view is read as being about something else, by the rules of decision notes D-0040 and D-0044.
  */
 
 export interface About {
@@ -32,15 +32,22 @@ export function aboutAt(world: World, chosen: Id, date: ExactDate): About {
   return { state, about: aboutAt(world, parent, date).about };
 }
 
-/** The nearest thing that another came from and that is there at a date. Of several, the one that gave the most. */
+/**
+ * The nearest thing that another came from and that is there at a date: the one that lies the fewest steps back. Of
+ * several, the one that gave the most, step by step from the thing itself.
+ */
 function originOf(world: World, id: Id, date: ExactDate): Id | undefined {
-  const origins = world.descents
-    .flatMap(({ of, from }) => (of === id ? from : []))
-    .toSorted((a, b) => (b.share ?? 0) - (a.share ?? 0))
-    .map(({ thing }) => thing);
-  const isThere = (origin: Id) => isDuring(thingIn(world, origin).life, date);
-  const further = () => origins.map((origin) => originOf(world, origin, date));
-  return origins.find(isThere) ?? further().find((origin) => origin !== undefined);
+  const originsOf = (id: Id) => {
+    return world.descents
+      .flatMap(({ of, from }) => (of === id ? from : []))
+      .toSorted((a, b) => (b.share ?? 0) - (a.share ?? 0))
+      .map(({ thing }) => thing);
+  };
+  for (let origins = originsOf(id); origins.length > 0; origins = origins.flatMap(originsOf)) {
+    const origin = origins.find((origin) => isDuring(thingIn(world, origin).life, date));
+    if (origin !== undefined) return origin;
+  }
+  return undefined;
 }
 
 /** Whether the place of a thing is there, though the thing is not: its parent in space, or the ground that it lies on. */

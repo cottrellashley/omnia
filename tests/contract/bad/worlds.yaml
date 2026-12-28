@@ -159,6 +159,16 @@ rank: 1
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
+# A thing at the middle of a ball that leans by itself, and is no ball
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/ball
+frame: { lean: { by: 30, toward: 90 } } # says: This lies at the middle of "block:good/ball" and is no ball itself, so it turns with that one. Leave its "frame" out.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
 # A thing in a town that keeps still in space
 thing: block:bad/x
 names: [{ name: X, language: en }]

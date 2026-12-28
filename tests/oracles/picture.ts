@@ -1,20 +1,22 @@
 import type { Id } from '../../contract/names.ts';
-import type { Pair } from '../../contract/places.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Away, View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from './about.ts';
-import { largestRadius, placeOnGround, thingIn } from './ground.ts';
+import { largestRadius, thingIn } from './ground.ts';
 import {
   eyeOf,
   frameOf,
   groundAxes,
   groundOf,
+  groundPair,
+  inDegrees,
   inTurns,
   lookingFrom,
   middleOf,
   noGround,
+  ownPlace,
   pinOf,
   type Side,
   side,
@@ -26,7 +28,8 @@ import { type Axes, add, along, dot, scaled, subtract, turned, type Vector } fro
 
 /*
  * What a view shows: which place is in the middle of the picture, and which way right and up in it lie. Each step is a
- * sentence of decision note D-0041. Nothing here tips the eye over yet. What a person does to a view is in `moves.ts`.
+ * sentence of decision note D-0041 or D-0044. Nothing here tips the eye over yet. What a person does to a view is in
+ * `moves.ts`.
  */
 
 export interface Picture {
@@ -47,7 +50,7 @@ export function pictureOf(world: World, view: View): Picture {
 }
 
 /** The eye for which the picture is turned to the left by so many degrees, against what this eye sees. */
-function turnedLeft([right, up, toEye]: Axes, degrees: number): Axes {
+export function turnedLeft([right, up, toEye]: Axes, degrees: number): Axes {
   const back = inTurns(-degrees);
   return [turned(right, toEye, back), turned(up, toEye, back), toEye];
 }
@@ -77,28 +80,53 @@ export function aimOf(world: World, view: View): Picture {
   return { middle: add(middleOnTheWay(world, body, date, width), scaled(eye[2], high)), eye };
 }
 
-/** The middle of something in space, or a place between it and the middle of what lies round it. */
-function middleOnTheWay(world: World, id: Id, date: ExactDate, width: number): Vector {
+/**
+ * The middle of something in space, or a place between it and the middle of what lies round it. That one is on its way
+ * from what lies round it in turn, and is never behind: as much of its way is done, at least.
+ */
+function middleOnTheWay(world: World, id: Id, date: ExactDate, width: number, atLeast = 0): Vector {
   const { parent } = thingIn(world, id);
   const middle = middleOf(world, id, date);
   if (parent === undefined) return middle;
   const away = subtract(middle, middleOf(world, parent, date));
   const { fromTimes, toTimes } = limits.pictures.wayIn;
   const far = toNumber(lengthOf(away));
-  const share = gone(width, fromTimes * far, toTimes * far);
-  return add(middleOnTheWay(world, parent, date, width), scaled(away, precise(exactly(share))));
+  const share = Math.max(atLeast, gone(width, fromTimes * far, toTimes * far));
+  return add(middleOnTheWay(world, parent, date, width, share), scaled(away, precise(exactly(share))));
 }
 
 /** The eye among the stars. Up in the picture goes from the up of what lies round a thing to its own on the way in. */
 function eyeOnTheWay(world: World, view: View): Axes {
+  const turns = turnsOfTop(world, view).map(({ toGo, by }) => toGo * by);
+  return turnedLeft(
+    eyeOf(world, view, 'stars'),
+    turns.reduce((sum, by) => sum + by),
+  );
+}
+
+/** A turn of the top of the picture, in degrees to the right, and how much of it is still to go. */
+interface Turn {
+  readonly by: number;
+  readonly toGo: number;
+}
+
+/**
+ * The turns that lead from the up of the chosen thing to the top of the picture. The first goes to the up of what the
+ * view is about, which may stand in for that thing. Each of the others goes from the up of a thing to that of what lies
+ * round it, the shorter way, as far as the way in to that thing is not done yet. No step of it is behind the one below.
+ */
+export function turnsOfTop(world: World, view: View): readonly Turn[] {
   const { chosen, date, width } = view;
   const eye = eyeOf(world, view, 'stars');
-  let [turn, own] = [0, 0];
-  for (let id = chosen; ; ) {
+  let id = aboutAt(world, chosen, date).about;
+  let own = upIn(eye, starAxes(world, id)[2]) ?? 0;
+  const turns: Turn[] = [{ by: own, toGo: 1 }];
+  for (let done = 0; ; ) {
     const { parent } = thingIn(world, id);
-    if (parent === undefined) return turnedLeft(eye, turn);
+    if (parent === undefined) return turns;
     const around = upIn(eye, starAxes(world, parent)[2]) ?? own;
-    turn += (1 - upOnTheWay(world, id, date, width)) * shorterWay(around - own);
+    done = Math.max(done, upOnTheWay(world, id, date, width));
+    turns.push({ by: shorterWay(around - own), toGo: 1 - done });
     [id, own] = [parent, around];
   }
 }
@@ -124,14 +152,10 @@ function upOnTheWay(world: World, id: Id, date: ExactDate, width: number): numbe
 
 /** The place under the middle of the picture. After a click it is on its way from the ground pair's to the thing's own. */
 function sideOnTheWay(world: World, view: View, body: Id): Side {
-  const { chosen, pin, angles, date } = view;
-  const axes = groundAxes(world, body, date);
-  const own = sideFrom(axes, eyeOf(world, view, 'ground'));
-  const { about } = aboutAt(world, chosen, date);
-  const isPlace = pin.follows === 'place' && about === chosen;
+  const own = sideFrom(groundAxes(world, body, view.date), eyeOf(world, view, 'ground'));
   const left = leftOver(view).length;
-  if (left === 0 || isPlace || !placeOnGround(world, about)) return own;
-  const [longitude, latitude] = angles.ground ?? inDegrees(sideFrom(axes, eyeOf(world, view, 'stars')));
+  if (left === 0 || !ownPlace(world, view)) return own;
+  const [longitude, latitude] = groundPair(world, view, body);
   const [toLongitude, toLatitude] = inDegrees(own);
   // North stays at the top, so the globe turns about its own axis.
   const share = 1 - left;
@@ -162,13 +186,6 @@ function gone(width: number, from: number, to: number): number {
 function smooth(share: number): number {
   const at = Math.min(Math.max(share, 0), 1);
   return at * at * (3 - 2 * at);
-}
-
-export function inDegrees([longitude, latitude]: Side): Pair {
-  const [across, high] = [longitude, latitude].map(({ sine, cosine }) => {
-    return (Math.atan2(toNumber(sine), toNumber(cosine)) * 180) / Math.PI;
-  });
-  return [across === 180 ? -180 : (across ?? 0), high ?? 0];
 }
 
 export function lengthOf(vector: Vector): Precise {
