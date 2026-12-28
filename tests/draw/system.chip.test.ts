@@ -2,9 +2,10 @@ import { resolve } from 'node:path';
 import { PNG } from 'pngjs';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { LINE_ENDS, type Plan, SIGN, type Spot } from '../../engine/plan/plan.ts';
-import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
+import type { OpenPage, PinnedBrowser } from '../../tools/browser/browser.ts';
 import { randomWholes } from '../random.ts';
 import { ballAt, lampAt, markAt, onOrbit, orbitOf, planByHand, SIDE } from './by-hand.ts';
+import { startBrowser } from './kept.ts';
 
 /*
  * What is thin in space, drawn on the software chip from plans that are written by hand: the lines of orbits, the marks,
@@ -35,7 +36,7 @@ type Place = readonly [right: number, up: number];
 async function drawn(plan: Plan, perspective = 0): Promise<Bright> {
   opened ??= openPage();
   const { page, faults } = await opened;
-  const eye = { frame: 'stars', from: [0, 0], turned: 0, perspective } as const;
+  const eye = { frame: 'stars', from: [0, 0], turned: 0, tilt: 0, perspective } as const;
   await page.evaluate((plan) => globalThis.drawing.draw(plan), { ...plan, eye });
   const { data } = PNG.sync.read(await page.screenshot());
   expect(faults).toEqual([]);

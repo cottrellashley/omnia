@@ -17,8 +17,9 @@ const PAST_SHORE = 2.8;
 fn at_its_date(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32) -> FromAbove {
   var seen = as_told;
   let numbers = seen.dated;
-  // Lamps stand closest along the main roads.
-  seen.gives = lamps_by_night(numbers.z, dot(own, dated.lamp), pixel, dated) * (1 + 0.8 * seen.lines.y);
+  // Lamps stand closest along the main roads, and none on land where ice lies in every summer.
+  let lamps = lamps_by_night(numbers.z, dot(own, dated.lamp), pixel, dated);
+  seen.gives = select(lamps * (1 + 0.8 * seen.lines.y), vec3f(0), numbers.x > LASTING);
   let depth = depth_of_water(numbers.z);
   seen.shoal = shoal(depth);
   if seen.land > 0 {
@@ -38,6 +39,7 @@ fn at_its_date(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32) -> From
   if dated.ice > 0 { seen = under_old_ice(seen, dated, own, pixel); }
   return seen;
 }
+const LASTING = 0.75;
 const ON_PAPER = 0.24;
 const SNOW_RAGGED = 0.055;
 const ICE_RAGGED = 0.10;
@@ -95,5 +97,5 @@ fn water_at_its_date(ground: Skin, seen: FromAbove, dated: Dated, own: vec3f, pi
   lies = mix(much, apart, 0.85 * smoothstep(0.30, 0.10, 140 * pixel) * (1 - smoothstep(0.8, 1, much)));
   pale = 0.93 + 0.14 * floe.z;
   let ice = vec3f(0.70, 0.785, 0.85) * pale * (1 - ON_PAPER * eye.drawn);
-  return mixed(water, Skin(ice, 0.12, vec3f(0), 1, vec3f(0)), lies);
+  return mixed(water, Skin(ice, 0.12, vec3f(0), 1, vec3f(0), 0), lies);
 }

@@ -12,6 +12,6 @@ with: [content/matter, content/new-york]
 # the planets are seen from half above the plane in which they go round, and not from the edge of it.
 first view:
   chosen: block:cosmos/earth
-  angles: { stars: [116.237, 40.719], ground: [-74.008, 40.719] }
+  angles: { stars: [116.241, 40.7226], ground: [-74.004, 40.7226] } # Over the house in SoHo where the way down ends
   date: 2026-09-22 19:00
   width: 2.2e7

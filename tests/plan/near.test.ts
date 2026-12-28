@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import type { Pair } from '../../contract/places.ts';
 import { directionIn, pixelAt, TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
+import { TILT } from '../../contract/tilt.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import { halvesOf } from '../../engine/brain/shares.ts';
 import { tilesIn } from '../../engine/brain/tiles.ts';
@@ -186,15 +187,22 @@ test.for(WORLDS)(
   (name) => {
     const world = finelyMapped(tinyWorld(name), 2000);
     const [known, lots, halves] = [knownIn(blockOf(world)), lotsOf(world, 11n), halvesOf(WINDOW)];
-    const counted = { 'right under the eye': 0, 'beside the middle': 0 };
+    const counted = {
+      'under an eye that leans in full': 0,
+      'under one on its way there': 0,
+      'beside the middle': 0,
+    };
     for (let n = 0; n < 400; n += 1) {
       const { globes, eye } = planOf(known, lots.viewOfGround(), WINDOW);
-      const { perspective = 0 } = eye ?? {};
+      const { perspective = 0, tilt = 0 } = eye ?? {};
       // The pixels are found here as a flat picture has them. Close to the ground it is flat.
       if (perspective > 0) continue;
       for (const { at, radius, layers } of globes) {
         if (!isNear({ at, radius }, sightOf(halves))) continue;
-        counted[Math.hypot(at[0], at[1]) > 1e-6 ? 'beside the middle' : 'right under the eye'] += 1;
+        // An eye that leans has the middle of the globe straight below that of the picture, by as much as it leans.
+        const beside = Math.hypot(at[0], at[1] - at[2] * Math.tan((tilt * Math.PI) / 180));
+        const leans = tilt < TILT ? 'under one on its way there' : 'under an eye that leans in full';
+        counted[beside > 1e-9 * radius ? 'beside the middle' : leans] += 1;
         for (const { axes, level } of layers) {
           // Those of them that hold nothing of the layer are not in the plan.
           const names = new Set(tilesIn({ axes, at, radius, halves, perspective }, level).map(nameOf));
@@ -209,7 +217,7 @@ test.for(WORLDS)(
         }
       }
     }
-    // While a picture is still on its way to what a click chose, the globe does not lie right under the eye.
+    // While a picture is still on its way to what a click chose, what is under the eye does not lie in the middle.
     for (const [lies, count] of Object.entries(counted)) expect(count, lies).toBeGreaterThan(5);
   },
 );

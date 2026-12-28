@@ -94,7 +94,9 @@ fn shoal(depth: f32) -> f32 {
 fn lamps_by_night(number: f32, rise: f32, pixel: f32, dated: Dated) -> vec3f {
   let night = 1 - smoothstep(-0.12, 0.03, rise);
   let few = 0.85 * (1 - dated.lit);
-  let root = saturate(((255 * number - 128) / 127 - 0.02 - few) / (0.98 - few));
+  // A tile comes back a little uneven once it was folded, so the faintest numbers tell of no lamp.
+  let told = 255 * number - 128;
+  let root = smoothstep(4, 12, told) * saturate((told / 127 - few) / (1 - few));
   // An eye that is used to the dark sees faint lamps better than their light would say. Close to a town it is less used to
   // it, so streets stay apart from what lies between them.
   let used = clamp(pow(pixel / FROM_AFAR, 0.23), 0.2, 1);

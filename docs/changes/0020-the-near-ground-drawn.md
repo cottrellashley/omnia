@@ -18,10 +18,12 @@ In `kit`, `engine/brain`, `engine/plan`, `engine/load`, `engine/run`, `engine/st
 - **Walls close by.** From where a pixel is smaller than 7 cm, frames, sills, hoods and single bricks stand out of a wall, with their shadows. Each pixel works that out, so nothing is loaded ([D-0173](../decisions/0173-a-wall-close-by.md)).
 - **Cover as lines.** Parks, streets and water come as lines on the pages of what stands on the ground. The chip draws them flat, layer over layer, into a picture of the ground as the eye sees it. The land then takes its colour from there. So a kerb is sharp at every width.
 - **Heights.** The brain names the tiles with heights of a picture, and the land is drawn as a net over them. Two tiles that meet have no gap between them.
-- **Shadows of the lamp.** Everything close to the ground is drawn once more as the brightest lamp sees it. The pass of light asks that picture how much of the lamp a place sees.
+- **Shadows of the lamp.** Everything close to the ground is drawn once more as the brightest lamp sees it. The pass of light asks that picture how much of the lamp a place sees. The chip lays its pixels over what the eye sees, so they are as fine as they can be ([D-0176](../decisions/0176-the-lamp-shows-what-the-eye-sees.md)).
+- **Paint.** The pass of light lays one paint on the whole ground, from the globe down to a wall: the grain of a wash, and long strokes on water. It lies on the ground, and keeps its size in the picture ([D-0175](../decisions/0175-one-paint-for-every-scale.md)). A line of ink runs along every shore.
 - **Ink.** One pass finds the lines in the picture that all stages have filled: where one thing ends before another, and where two sides meet. It comes after the light and before the finish.
 - **Night.** Windows are lit by chance, and lamps shine once the brightest lamp of the sky is down.
 - **Themes.** One of five draws the Earth, and each is a row of numbers for the same program ([D-0174](../decisions/0174-a-theme-is-a-row-of-numbers.md)).
+- **The lean.** On the way in the eye leans back from straight above to 45 degrees, and what is in the middle of the picture stays there ([D-0101](../decisions/0101-how-the-eye-leans-and-which-way-is-up.md)).
 - **The way from above.** The ground close by rises out of the picture from above, between a width of 12 and of 6 km ([D-0204](../decisions/0204-the-ground-rises-out-of-the-picture.md)).
 - **Wide views.** Where a house is under three pixels, a page holds blocks with the mean height and colour of their houses, and the towers that still stand out.
 

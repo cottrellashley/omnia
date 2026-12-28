@@ -8,7 +8,7 @@ import type { Plan } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { whatExists } from '../oracles/exists.ts';
 import { furthestByShare, largestSize, sizeAt } from '../oracles/growth.ts';
-import { pictureOf, seenAt } from '../oracles/picture.ts';
+import { middleIn, pictureOf, seenAt } from '../oracles/picture.ts';
 import { lengthOf, middleOf } from '../oracles/pin.ts';
 import { toNumber } from '../oracles/precise.ts';
 import { subtract } from '../oracles/vectors.ts';
@@ -118,7 +118,7 @@ describe.for(WORLDS)('tiny world %s with more that grows', { timeout: 60_000 }, 
       const { width } = picture;
       for (const { thing: id, at, radius } of planOf(known, view, WINDOW).things) {
         const { place, reach } = world.things.find((thing) => thing.id === id) ?? {};
-        const exact = seenAt(picture, middleOf(world, id, date));
+        const exact = seenAt(picture, middleIn(world, view, id));
         const off = Math.hypot(...at.map((share, on) => share - (exact[on] ?? 0)));
         expect(off, `${id} in ${words}`).toBeLessThan(HAIR + Math.hypot(...exact) * 1e-9);
         if (place && 'share' in place) count['at a share'] += 1;

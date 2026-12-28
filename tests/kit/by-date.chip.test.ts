@@ -182,12 +182,14 @@ describe('water and lamps', () => {
     const [AFAR, CLOSE] = [1e-3, 1e-5];
     const shine = async (questions: readonly (readonly number[])[]) =>
       (await ask('lamps', questions)).map(bright);
-    const lights = [0, 0.001, 0.01, 0.1, 0.5, 1].map((light) => read(numberOfLamps(light)));
+    const lights = [0, 0.006, 0.02, 0.1, 0.5, 1].map((light) => read(numberOfLamps(light)));
     const night = await shine(lights.map((number) => [number, NIGHT, 1, AFAR]));
     expect(night[0]).toBe(0);
     for (const [at, light] of night.slice(1).entries()) expect(light).toBeGreaterThan(night[at] as number);
     expect(Math.max(...(await shine(lights.map((number) => [number, DAY, 1, AFAR]))))).toBe(0);
     expect(Math.max(...(await shine(lights.map((number) => [number, NIGHT, 0, AFAR]))))).toBe(0);
+    // Dark land comes back a little uneven once it was folded, and still has no lamps.
+    expect(await shine([129, 130, 132].map((number) => [read(number), NIGHT, 1, AFAR]))).toEqual([0, 0, 0]);
     // Close to a town each spot of light is fainter, so that streets stay apart from what lies between them.
     const close = await shine(lights.map((number) => [number, NIGHT, 1, CLOSE]));
     for (const at of [3, 4, 5]) expect(close[at]).toBeLessThan(0.5 * (night[at] as number));

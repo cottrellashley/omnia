@@ -79,7 +79,12 @@ describe('a map with a picture', () => {
 
   /** Every tile of the picture that the directory names, by its name in one word. */
   async function named(): Promise<ReadonlyMap<string, { tile: Tile; page: string }>> {
-    const pages = await tilePagesOf(all.directory, { of: GLOBE, name: 'from above', finest: 2 });
+    const pages = await tilePagesOf(all.directory, {
+      of: GLOBE,
+      name: 'from above',
+      finest: 2,
+      pieces: undefined,
+    });
     const entries = pages.flatMap(({ entries = [] }) => entries).filter(({ layer }) => layer === 'picture');
     return new Map(
       entries.flatMap(({ tile, cuts }) => {

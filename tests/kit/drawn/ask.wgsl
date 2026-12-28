@@ -49,6 +49,13 @@ fn fold(@builtin(global_invocation_id) at: vec3u) {
   answers[at.x] = vec4f(line_at_a_fold(vec3f(0, 0, 1), other, asked.y), 0, 0, 1);
 }
 
+// How high the lamp stands, as the sine of its height.
+@compute @workgroup_size(64)
+fn ink(@builtin(global_invocation_id) at: vec3u) {
+  if at.x >= arrayLength(&questions) { return; }
+  answers[at.x] = vec4f(ink_at(questions[at.x].first.x, theme), 1);
+}
+
 // How many metres lie across the picture.
 @compute @workgroup_size(64)
 fn things(@builtin(global_invocation_id) at: vec3u) {
@@ -56,12 +63,12 @@ fn things(@builtin(global_invocation_id) at: vec3u) {
   answers[at.x] = vec4f(ink_of_things(questions[at.x].first.x), 0, 0, 1);
 }
 
-// Three patterns of chance, and how far the shore is.
+// How light the strokes of the wind are there, how much of a lighter stroke, and how near the shore is. It is day.
 @compute @workgroup_size(64)
 fn water(@builtin(global_invocation_id) at: vec3u) {
   if at.x >= arrayLength(&questions) { return; }
   let asked = questions[at.x].first;
-  answers[at.x] = vec4f(water_of(asked.x, asked.y, asked.z, asked.w, theme), 1);
+  answers[at.x] = vec4f(water_wash(asked.xy, asked.z, 1, 0.6, theme), 1);
 }
 
 // What the date does to a ground, out of four of the numbers of `Dated`: the two of its season, how far that is evened out,

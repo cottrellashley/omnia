@@ -115,8 +115,13 @@ export interface Eye {
    * with the ground in front it is the place that the eye stands over.
    */
   readonly from: Pair;
-  /** How far the picture is turned to the left, in degrees, from where the north of that side is at the top. */
+  /**
+   * How far the picture is turned to the left, in degrees, from where the north of that side is at the top. With the ground
+   * in front it is also the heading: the way on the ground that is up in the picture, from north toward east.
+   */
   readonly turned: number;
+  /** How far the eye leans back from straight above that place, in degrees: 0 from afar, and `TILT` close to a ground. */
+  readonly tilt: number;
   /**
    * How many widths more the picture takes in for each width that one goes further off. The eye stands as many widths
    * before the middle as this goes into 1. A place so far to the right, up and toward the eye is drawn at

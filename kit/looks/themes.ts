@@ -31,8 +31,8 @@ export interface Paints {
   readonly full: Colour;
   /** What is left of the light between walls that stand close. */
   readonly between: Colour;
-  /** What the night leaves of a colour, before the lamps are lit. */
-  readonly night: Colour;
+  /** What the night leaves of a colour, before the lamps are lit, and what it leaves of the ink. */
+  readonly night: readonly [...Colour, ink: number];
   /** What becomes of the light of windows and street lamps, and how many of them are lit by day. */
   readonly lamps: readonly [...Colour, byDay: number];
   /** Water, where it is deep and where it is lighter. */
@@ -58,10 +58,10 @@ export const PAINTS: Readonly<Record<Exclude<Theme, 'survey'>, Paints>> = {
     aslant: [1.06, 1, 0.95],
     full: [1.36, 1.36, 1.36],
     between: [0.62, 0.6, 0.72],
-    night: [0.05, 0.072, 0.175],
+    night: [0.05, 0.072, 0.175, 0.2],
     lamps: [1.12, 0.94, 0.72, 0],
-    deep: [0.066, 0.178, 0.226],
-    light: [0.122, 0.282, 0.318],
+    deep: [0.058, 0.158, 0.224],
+    light: [0.114, 0.268, 0.336],
     pane: [0.085, 0.15, 0.205, 0.05],
     focus: 0,
   },
@@ -77,7 +77,7 @@ export const PAINTS: Readonly<Record<Exclude<Theme, 'survey'>, Paints>> = {
     aslant: [1.2, 1.02, 0.8],
     full: [1.76, 1.54, 1.14],
     between: [0.66, 0.6, 0.82],
-    night: [0.055, 0.065, 0.24],
+    night: [0.055, 0.065, 0.24, 0.2],
     lamps: [1.15, 0.95, 0.72, 0],
     deep: [0.012, 0.17, 0.42],
     light: [0.03, 0.44, 0.62],
@@ -96,7 +96,7 @@ export const PAINTS: Readonly<Record<Exclude<Theme, 'survey'>, Paints>> = {
     aslant: [1.08, 0.98, 0.86],
     full: [1.5, 1.38, 1.18],
     between: [0.62, 0.53, 0.5],
-    night: [0.085, 0.075, 0.13],
+    night: [0.085, 0.075, 0.13, 1],
     lamps: [1.1, 0.92, 0.66, 0],
     deep: [0.03, 0.2, 0.24],
     light: [0.07, 0.34, 0.36],
@@ -115,7 +115,7 @@ export const PAINTS: Readonly<Record<Exclude<Theme, 'survey'>, Paints>> = {
     aslant: [0.12, 0.11, 0.26],
     full: [0.24, 0.21, 0.46],
     between: [0.55, 0.55, 0.75],
-    night: [0.06, 0.07, 0.17],
+    night: [0.06, 0.07, 0.17, 1],
     lamps: [1.25, 0.86, 0.45, 1],
     deep: [0.004, 0.014, 0.05],
     light: [0.01, 0.045, 0.11],
@@ -123,6 +123,16 @@ export const PAINTS: Readonly<Record<Exclude<Theme, 'survey'>, Paints>> = {
     focus: 0,
   },
 };
+
+/** The ink while the lamp stands so high, as the sine of its height. `ink_at` of `drawn.wgsl` tells it to the chip. */
+export function inkAt(
+  rise: number,
+  { ink: [red, green, blue], night }: Pick<Paints, 'ink' | 'night'>,
+): Colour {
+  const share = Math.min(1, Math.max(0, (rise + 0.02) / 0.22));
+  const left = night[3] + (1 - night[3]) * share * share * (3 - 2 * share);
+  return [red * left, green * left, blue * left];
+}
 
 /** Whether a theme draws things to colours of its own. */
 export function hasPalette({ leaf, warm, grey, street }: Paints): boolean {

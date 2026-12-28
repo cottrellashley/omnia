@@ -3,10 +3,11 @@ import { PNG } from 'pngjs';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import type { Plan, Spot } from '../../engine/plan/plan.ts';
 import type { RingSeen, RingsSeen } from '../../engine/plan/rings.ts';
-import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
+import type { OpenPage, PinnedBrowser } from '../../tools/browser/browser.ts';
 import { dot, type MetOnTheWay, metOnTheWay, type Ringed } from '../oracles/rings.ts';
 import { randomWholes } from '../random.ts';
 import { ballAt, ballWith, lampAt, planByHand, SIDE } from './by-hand.ts';
+import { startBrowser } from './kept.ts';
 
 /* The rings of a ball, drawn on the software chip from plans that are written by hand. */
 
@@ -27,7 +28,7 @@ type LightAt = (right: number, up: number) => number;
 
 /** Draws a plan. Light is drawn as it is, and never softened. */
 async function drawn(plan: Plan, perspective = 0): Promise<LightAt> {
-  const eye = { frame: 'stars', from: [0, 0], turned: 0, perspective } as const;
+  const eye = { frame: 'stars', from: [0, 0], turned: 0, tilt: 0, perspective } as const;
   await open.page.evaluate((plan) => globalThis.drawing.draw(plan, { style: { bright: 1 } }), {
     ...plan,
     eye,

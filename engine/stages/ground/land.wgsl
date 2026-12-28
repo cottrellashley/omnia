@@ -39,7 +39,7 @@ struct Land {
 @group(0) @binding(3) var cover_colours: texture_2d<f32>;
 @group(0) @binding(4) var cover_rest: texture_2d<f32>;
 @group(0) @binding(5) var cover_between: sampler;
-// How much of the light of the street lamps falls there at night.
+// How much of the light of the street lamps falls there at night, and the ink that lies on it.
 @group(0) @binding(6) var cover_lamps: texture_2d<f32>;
 
 // So many squares a tile is across, and so many rows of heights lie round it, as contract/heights.ts has it.
@@ -96,12 +96,20 @@ fn fill(drawn: Drawn) -> Filled {
   if cover.own < 0.5 * drawn.risen { discard; }
   // The look of the ball may lie on it still, and that says by itself how the ground leans.
   let faces = leaning(normalize(drawn.faces), cover.leans);
-  // Its colours have soft edges already, so no edge of a face runs through it.
-  let spot = vec2f(1, NO_EDGE_TOLD);
-  let lamps = textureSampleLevel(cover_lamps, cover_between, cover.at, 0).r;
-  let gives = STREET_LAMP * sqrt(cover.colour) * lamps;
-  return packed(Surface(drawn.ball | ON_GROUND | LAND, spot, faces, cover.colour, cover.gloss, gives, 1));
+  let laid = textureSampleLevel(cover_lamps, cover_between, cover.at, 0).rg;
+  let gives = STREET_LAMP * sqrt(cover.colour) * laid.r;
+  var ink = laid.g;
+  var gloss = cover.gloss;
+  if eye.drawn > 0 {
+    let shore = shore_round(cover.at, gloss, max(1, min(eye.pixels.x, eye.pixels.y) / 720));
+    ink = max(ink, SHORE_INK * shore.ink * cover.own);
+    if shore.near > 0 { gloss = mix(gloss, gloss_near_shore(shore.near), eye.drawn); }
+  }
+  // It sees all of the sky, and no shape of its own hides the lamp from it.
+  return packed(Surface(drawn.ball | ON_GROUND | LAND, vec2f(1, ink), faces, cover.colour, gloss, gives, 1));
 }
+// How strong the ink of a shore is.
+const SHORE_INK = 0.9;
 // The light of the lamps in a street.
 const STREET_LAMP = vec3f(0.95, 0.6, 0.28);
 

@@ -2,8 +2,9 @@ import { resolve } from 'node:path';
 import { PNG } from 'pngjs';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import type { LookSeen, Plan, Shadow, ThingSeen } from '../../engine/plan/plan.ts';
-import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
+import type { OpenPage, PinnedBrowser } from '../../tools/browser/browser.ts';
 import { ballAt, ballWith, lampAt, planByHand, SIDE } from './by-hand.ts';
+import { startBrowser } from './kept.ts';
 
 /* Balls, drawn on the software chip from plans that are written by hand. */
 

@@ -105,16 +105,17 @@ export async function requestsTo(
  * All of a thing that has tiles in the directory, each with the finest level there. The picture of a map can go further
  * down than its layers. The heights of a ground stand under the name of that ground, and so does the map of its cover.
  */
-function tiledIn({ id: of, maps, ground }: Outside): readonly MapToRead[] {
+export function tiledIn({ id: of, maps, ground }: Outside): readonly MapToRead[] {
   const tiled = new Map(
-    maps.map((map): [string, MapToRead] => {
-      return [map.name, { ...map, of, finest: Math.max(map.finest, map.picture?.finest ?? 0) }];
+    maps.map(({ name, finest, picture, pieces }): [string, MapToRead] => {
+      return [name, { of, name, finest: Math.max(finest, picture?.finest ?? 0), pieces }];
     }),
   );
   if (ground?.heights) {
     const { name, heights } = ground;
     const cover = tiled.get(name);
-    tiled.set(name, { of, name, ...cover, finest: Math.max(heights.finest, cover?.finest ?? 0) });
+    const finest = Math.max(heights.finest, cover?.finest ?? 0);
+    tiled.set(name, { of, name, finest, pieces: cover?.pieces });
   }
   return [...tiled.values()];
 }

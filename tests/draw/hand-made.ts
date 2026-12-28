@@ -81,11 +81,13 @@ export function planOf({ width, height }: Window, shows: Partial<Plan>): Plan {
 /** What a picture shows at a pixel, as amounts of light from 0 to 1. Pixels are counted from the upper left. */
 export type Light = (x: number, y: number) => readonly [red: number, green: number, blue: number];
 
-/** Opens a page of its own, which draws plans in a window of this size. */
-export async function openPage(browser: PinnedBrowser, window: Window) {
-  const { page, faults } = await browser.open('tests/draw/page/index.html', window);
+/** Opens a page of its own, which draws plans in a window of this size, or of so many times its size. */
+export async function openPage(browser: PinnedBrowser, { width, height }: Window) {
+  const { page, faults } = await browser.open('tests/draw/page/index.html', { width, height });
   await page.waitForFunction(() => 'drawing' in globalThis);
-  return async (shows: Partial<Plan>): Promise<Light> => {
+  return async (shows: Partial<Plan>, times = 1): Promise<Light> => {
+    const window = { width: times * width, height: times * height };
+    await page.setViewportSize(window);
     await page.evaluate((plan) => globalThis.drawing.draw(plan), planOf(window, shows));
     const { data } = PNG.sync.read(await page.screenshot());
     expect(faults).toEqual([]);

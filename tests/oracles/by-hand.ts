@@ -195,7 +195,7 @@ export function expectOver(view: View, ground: Pair, name = 'planet'): void {
   const picture = pictureOf(HAND, view);
   const above = subtract(onGround(HAND, body, { ground }, view.date), middleOf(HAND, body, view.date));
   const { radius } = groundUnder(HAND, body, view.date) ?? {};
-  expect(picture.eye.map((axis) => toNumber(dot(above, axis)))).toEqual(near([0, 0, radius]));
+  expect(picture.above.map((axis) => toNumber(dot(above, axis)))).toEqual(near([0, 0, radius]));
 }
 
 /** The same thing, with every number in it only as near as ordinary numbers come. */

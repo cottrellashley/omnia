@@ -15,6 +15,7 @@ import livingCode from './living.wgsl?raw';
 import mappedCode from './mapped.wgsl?raw';
 import nearCode from './near.wgsl?raw';
 import noiseCode from './noise.wgsl?raw';
+import paintCode from './paint.wgsl?raw';
 import shadeCode from './shade.wgsl?raw';
 import stripesCode from './stripes.wgsl?raw';
 import treesCode from './trees.wgsl?raw';
@@ -29,6 +30,9 @@ export const FILLED = { file: 'kit/shaders/filled.wgsl', code: filledCode };
 
 /** Ink and colour: the washes that everything on the ground is laid in, close to it. */
 export const DRAWN = { file: 'kit/shaders/drawn.wgsl', code: drawnCode };
+
+/** The grain of that paint, and the strokes that water is laid in. A shader that uses it needs the noise as well. */
+export const PAINT = { file: 'kit/shaders/paint.wgsl', code: paintCode };
 
 /** What a map draws on the ground in ink and colour. A shader that uses it needs the noise as well. */
 export const MAPPED = { file: 'kit/shaders/mapped.wgsl', code: mappedCode };
@@ -93,7 +97,7 @@ export const LAID = {
   file: 'kit/shaders/laid.wgsl',
   code: `${laidCode}\nconst COVER_REACHES = ${REACHES};\n`,
   reaches: REACHES,
-  formats: ['rgba8unorm', 'rgba8unorm', 'r8unorm'],
+  formats: ['rgba8unorm', 'rgba8unorm', 'rg8unorm'],
 } as const;
 
 /** What covers the ground at a place. A shader binds those pictures, and a sampler, by name. It needs `EYE` and `LAID` too. */

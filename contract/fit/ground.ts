@@ -27,6 +27,11 @@ export function largestGround(phases: readonly Phase[]): number {
   return Math.max(...phases.filter(isStable).map(({ radius }) => radius));
 }
 
+/** The radius of the ground of a body, where that is smallest. It is the same on every date, and so is where the eye leans. */
+export function smallestGround(phases: readonly Phase[]): number {
+  return Math.min(...phases.filter(isStable).map(({ radius }) => radius));
+}
+
 /** Whose ground it is that something lies on, by the place of each thing and by which of them have one of their own. */
 export function groundsOf(
   things: Pick<ReadonlyMap<Id, Pick<Thing, 'place' | 'parent'>>, 'get'>,

@@ -9,6 +9,9 @@ struct Ink {
   metre: f32,
   // How strong the ink is, from 0 to 1.
   strong: f32,
+  // How far the ground has risen out of the picture from above. Till it has, both sides of an edge look alike, so an edge
+  // cuts a pixel for as much as that.
+  risen: f32,
 }
 
 @group(0) @binding(0) var<uniform> eye: Eye;
@@ -50,7 +53,7 @@ fn draw_ink(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
   let round = round_the_nearer(here, pixel.xy, wide, depth);
   // A ball and the ground on it have no faces, so they have no lines of their own.
   if here.thing < ON_GROUND || (here.thing & LAND) != 0 {
-    return vec4f(vec3f(round.line * ink.strong), told_cut(round.cut));
+    return vec4f(vec3f(round.line * ink.strong), told_cut(come_in(round.cut)));
   }
   var line = 0.0;
   if is_rough(here) {
@@ -62,7 +65,11 @@ fn draw_ink(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
   }
   var cut = cut_by(here.edge);
   if cut.much == 0 { cut = round.cut; }
-  return vec4f(vec3f(max(line, round.line) * ink.strong), told_cut(cut));
+  return vec4f(vec3f(max(line, round.line) * ink.strong), told_cut(come_in(cut)));
+}
+
+fn come_in(cut: Cut) -> Cut {
+  return Cut(cut.side, cut.much * ink.risen);
 }
 
 fn piece_at(at: vec2f, wide: f32) -> Piece {
@@ -70,7 +77,8 @@ fn piece_at(at: vec2f, wide: f32) -> Piece {
   let surface = unpacked(textureLoad(things, pixel, 0).r, textureLoad(rest, pixel, 0));
   let toward = toward_at(textureLoad(depths, pixel, 0), eye) / wide;
   let runs = vec2f(-surface.faces.x, surface.faces.y) / max(surface.faces.z, 0.04);
-  let edge = edge_in(surface.spot.y);
+  // The ground has no faces, so it tells of no edge.
+  let edge = edge_in(select(surface.spot.y, NO_EDGE_TOLD, (surface.thing & LAND) != 0));
   return Piece(surface.thing, surface.faces, toward, select(runs, vec2f(0), (surface.thing & ROUGH) != 0), edge);
 }
 

@@ -142,7 +142,7 @@ export function flightTo(known: Known, view: View, goal: Goal, run?: Run): Fligh
     ...(apart === undefined && {
       turn: {
         axes,
-        from: sideFrom(eachInto(axes, picture.eye)),
+        from: sideFrom(eachInto(axes, picture.above)),
         since: at(Math.max(from, joins[0]), 'out'),
         until: at(Math.max(width, joins[1]), 'in'),
       },

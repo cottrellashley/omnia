@@ -80,6 +80,6 @@ export function standAlong(stand: Stand, subject: Subject, from: number): Stand 
   const under = groundUnder(way, rounds.date);
   const middle = under && seenIn({ ...stand, places }, under.depth);
   const isSame = under !== undefined && under.body.id === other?.body.id;
-  const ground = isSame ? other : middle && groundSeen(under, fixed, middle, eye, rounds);
+  const ground = isSame ? other : middle && groundSeen(under, fixed, middle, eye, rounds, stand.width);
   return { ...rest, eye, subject, fixed, places, ...(ground && { ground }) };
 }

@@ -17,6 +17,10 @@ class BuildingYears:
         start, end = self.intervals.get(name, (self.observed, None))
         return start <= year and (end is None or year < end)
 
+    def is_gone(self, name):
+        """Whether it has ended by now, so that nothing of today has to leave room for it."""
+        return self.intervals.get(name, (self.observed, None))[1] is not None
+
     def life(self, name):
         """None means outside the town's dates. An empty record lasts as long as the town."""
         start, end = self.intervals.get(name, (self.observed, None))

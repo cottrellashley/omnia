@@ -20,7 +20,7 @@
 
 **A season is told by the way to the lamp alone.** The brain says how high it stands over the equator now, and where that was a quarter of a round before. Every time in between follows from the two. Snow and leaves follow the lamp a twelfth of a round later, and ice on water a sixth. So a moon has the seasons of its planet, and no number of the Earth stands in the engine.
 
-**At speed the seasons even out.** Where the rounds pass too fast to be followed ([D-0190](0190-what-a-picture-at-speed-is-about.md)), a place is as white as the share of the year in which snow lies there. That share follows from how high the lamp can stand. So no white flickers over a continent.
+**At speed the seasons even out.** Where the rounds pass too fast to be followed ([D-0190](0190-one-hour-and-one-day-at-speed.md)), a place is as white as the share of the year in which snow lies there. That share follows from how high the lamp can stand. So no white flickers over a continent.
 
 **What changes over many years stands in the recipe of the map,** as short lists by date: how many of the lamps are lit (`lamps`), how much of the most ice lies there (`ice`), and how high the sea stands (`sea`). Without a list all lamps are lit, there is no old ice, and the sea stands as it does in the picture.
 
@@ -30,7 +30,7 @@
 - Withered land turns to straw. Its colour mixes with a pale yellow of the same light.
 - Ice on water has floes at its edge, with dark water between them.
 - The floor of a shallow sea shines through. Water takes the red out of it first. In ink the wash is paler there.
-- Lamps shine where the Sun is down. The fewer are lit at a date, the larger the towns that they are in.
+- Lamps shine where the Sun is down. The fewer are lit at a date, the larger the towns that they are in. The faintest numbers tell of none, because a tile comes back a little uneven once it was folded.
 - Old ice is smooth and white, and hides the land, its shores, rivers and roads.
 - Where the sea has fallen below its floor there is bare land.
 - Close to a shore each side reads its own pixels, so no rim of shallows runs round a coast.
@@ -61,4 +61,4 @@
 
 - `tests/contract/pictures.test.ts` and `tests/cook`: the third part comes back as it was written, beside a drawn sheet and beside a folded one. A page without it stays as it was.
 - `tests/brain/dated.test.ts`: the season against a sine that anybody can work out, for a planet and for its moon, at rest and at speed, and the lists by date.
-- `tests/kit/by-date.chip.test.ts`: what the shader makes of the numbers. `tests/draw/from-above.chip.test.ts`: snow in winter and none in summer, and lamps by night alone.
+- `tests/kit/by-date.chip.test.ts`: what the shader makes of the numbers. `tests/draw/by-date.chip.test.ts`: a globe is white in the winter of its own half, and lamps shine by night alone.

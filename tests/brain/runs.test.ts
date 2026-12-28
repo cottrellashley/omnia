@@ -17,7 +17,7 @@ import { isPole, type Side, side, wayTo } from '../oracles/sides.ts';
 import { inOne } from '../oracles/time.ts';
 import { subtract } from '../oracles/vectors.ts';
 import { materialsOf, tinyWorld, WORLDS, worldIn } from '../worlds/worlds.ts';
-import { JUMP, pixelsApart } from './apart.ts';
+import { apartFromAbove, JUMP, pixelsApart } from './apart.ts';
 import { answered, blockOf, dateTo, knownIn, made, widthTo } from './known.ts';
 import { type Lots, lotsOf, WINDOW } from './views.ts';
 
@@ -133,10 +133,10 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     expect(moved).toBeGreaterThan(100);
   });
 
-  /** How far the middle of the chosen thing lies from that of the picture, in widths of it. */
+  /** How far the middle of the chosen thing lies from that of the picture, in widths of it, however the eye leans. */
   function distanceOf(view: View): number | undefined {
-    const { at } = planOf(known, view, WINDOW).chosen;
-    return at && Math.hypot(at[0], at[1]);
+    const plan = planOf(known, view, WINDOW);
+    return plan.chosen.at && apartFromAbove(plan, plan.chosen.at);
   }
 
   test('an answer about the plate that comes 100 pictures late ends in the same view as one that comes at once', () => {

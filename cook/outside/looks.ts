@@ -54,7 +54,7 @@ export interface LooksOnPage extends Looks {
 
 /** The coarse look of a map, shared out over pages. */
 export interface LooksOfMap {
-  /** What the page of the parent holds: the look on all dates, or on the last ones where that is too much. */
+  /** What the page of the parent holds: the look on all dates, on the last ones where that is too much, or on none. */
   readonly inside: Looks;
   /** The pages for all dates before that, in order of date and by level in time, and where they end. */
   readonly earlier?: { readonly until: ExactDate; readonly levels: readonly (readonly LooksOnPage[])[] };
@@ -66,6 +66,12 @@ export interface LooksOfMap {
  * whatever else lies in the parent. So no page with the looks of one thing changes as another thing does.
  */
 const INSIDE = 24 * 1024;
+
+/**
+ * And so much where the map has ended before the present. Most views are of the present, and nobody should wait there for
+ * the look of an age that is over. Where even its last date takes more, all of it is on pages of its own.
+ */
+const INSIDE_OVER = 2 * 1024;
 
 /** And so much on a page of its own. The rest up to the limit is there because the reckoning is a rough one. */
 const ON_A_PAGE = 0.75 * limits.line.looks.atMostKiB * 1024;
@@ -82,14 +88,13 @@ export function looksOf(map: MapWithKeys): LooksOfMap {
 
   const all = inTime(0);
   const dates = datesOf(all, map.lasts.from);
-  const since = mostThatFit(dates.length, (count) => {
-    return weigh(all.map((entry) => during(entry, dates.at(-count) as ExactDate))) > INSIDE;
-  });
-  const start = dates[dates.length - since] as ExactDate;
-  const inside = onPage(
-    all.map((entry) => during(entry, start)),
-    grids.all,
-  );
+  const room = map.isOver ? INSIDE_OVER : INSIDE;
+  const isTooMuch = (count: number) => {
+    return weigh(all.map((entry) => during(entry, dates.at(-count) as ExactDate))) > room;
+  };
+  const since = map.isOver && isTooMuch(1) ? 0 : mostThatFit(dates.length, isTooMuch);
+  const start = dates[dates.length - since] ?? map.lasts.to;
+  const inside = onPage(since === 0 ? [] : all.map((entry) => during(entry, start)), grids.all);
   if (since === dates.length) return { inside };
   const levels: LooksOnPage[][] = [];
   // At its coarsest a sheet has one key left, so in the end one page tells all.

@@ -9,13 +9,14 @@ import { type Direction, FACES, TILE_PIXELS } from '../../contract/tiles.ts';
 import { sightOf } from '../../engine/plan/eye.ts';
 import { isNear } from '../../engine/plan/near.ts';
 import type { AxesSeen, Globe, Plan, Spot, TiledLayer } from '../../engine/plan/plan.ts';
-import { type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
+import type { PinnedBrowser } from '../../tools/browser/browser.ts';
 import { chances } from '../brain/views.ts';
 import { type Cooked, coarser, cooked } from '../cook/cooked.ts';
 import { opened } from '../cook/loader.ts';
 import { tinyWorld } from '../worlds/worlds.ts';
 import { lampAt } from './by-hand.ts';
 import { type DrawnWorld, openDrawing } from './drawn.ts';
+import { startBrowser } from './kept.ts';
 
 /*
  * The ground of a globe as an eye close to it sees it. The places of its outlines are worked out here in numbers of 64
