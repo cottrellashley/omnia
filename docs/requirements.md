@@ -47,6 +47,7 @@ The owner offered this picture as an idea and asked for it to be improved where 
 | R18 | From orbit, the Earth through its ages is simple to show: "it's just 2d on sphere". The warm early Earth, the plates, animals and dinosaurs, the ice ages, early civilisations, and the borders of all nations as they change |
 | R19 | Stopping at a time and zooming in on a place enters that place as it was at that time, at the fixed angle. Time still moves the shadows, which should be cheap |
 | R20 | Below a town there is a level for the state of matter and the kind of life. A person can zoom into a plant, a tree or grass, an animal, water, stone, walls or roofs, and each shows its own cellular or material structure |
+| R42 | The block is a tree that changes over time, and a node can always be put between two others: "it's quite literally just a tree which changes over time or even if needed a tree which ALSO has time as a node parameter", and "at each node we can always place a new node in between nodes within the tree". Given on 28 December 2026 |
 
 ## What the engine must make possible
 
@@ -92,6 +93,7 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R6, R9 | Design: "Crossings", "When time runs too fast to show". Promises 4, 7, 9, 12 and 16 |
 | R10, R11, R12, R13 | Design: "How a person moves", "The view", "One surface, from orbit to a street" |
 | R15, R16, R17 | Design: "The picture, with six refinements", and the rule that a parent holds the outside of its children |
+| R42 | Design: "The picture, with six refinements", "Things, happenings and templates". [Change 0019](changes/0019-what-a-recipe-could-not-say.md) lets the parent and the place of a thing change by date |
 | R18, R19, R20 | Design: "One surface, from orbit to a street", "Into matter, and why the zoom never ends" |
 | R21, R22, R23, R24 | Design: "What the universe tells", "What sits on top", and the two sections that follow it. Promises 11 and 13 |
 | R25, R26 | Design: "The engine knows kinds, and never things". Promise 14 |

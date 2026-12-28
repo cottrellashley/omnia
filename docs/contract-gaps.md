@@ -4,7 +4,7 @@ The contract is at version 0 until milestone 1 ends, and is then frozen. This pa
 
 - **Whoever writes the pages for a part** takes in every gap that is to be closed by the end of that part.
 - **Whoever closes a gap** writes a decision note, puts the case into a tiny world or among the bad examples, and takes the line out of this page.
-- **Until changes 6 to 9 are in `main`,** the contract changes only for a gap that stops one of them. Any other change to it makes them do work again.
+- **[Change 0019](changes/0019-what-a-recipe-could-not-say.md)** closes them one by one, those of part 1a first. It says what each new form is to look like, and which gaps come with another change.
 
 Seven of the ten kinds cannot be used yet: ground, a prop, a swarm, a cloud, a clip, a specimen and a set of data. Each gets its form in the part that builds it, and is no gap.
 
@@ -21,7 +21,6 @@ Seven of the ten kinds cannot be used yet: ground, a prop, a swarm, a cloud, a c
 | A thing without a place lies in the middle of its parent, and nothing is said. An empire then lies in the middle of its planet, and a planet whose place was forgotten in the middle of its sun | In a ball, or beside one that lies in the middle, a recipe gives a place, or says `place: middle` or `place: none` |
 | Impossible numbers pass: an orbit inside the body that it goes round, a height below the middle of a ball, a town on a sun, a plate that never comes to where its outlines are drawn, and a life with nothing after `end:` | Refuse each, and name the two facts that do not fit |
 | A happening may lie before the root of the tree starts, or outside the life of the thing that it happens in. It may be given a ball, which nothing ever shows. What a click leaves over may be 1e300 widths of the picture | Refuse each |
-| The outside that a parent holds lacks the life of the ball, what the thing came from, and the address of its first page with a coarse picture. Without the second, the brain cannot tell what stands in before a birth | The cook puts all three in |
 
 ## To be closed in part 1b
 
@@ -53,7 +52,9 @@ Seven of the ten kinds cannot be used yet: ground, a prop, a swarm, a cloud, a c
 | No record holds a template, although authors are to think in templates | A record that names the template, its version and what the author filled in |
 | A view cannot hold a filter on a set of data, or a look for a layer. Lines cannot be shown only when asked, as a layer can. A window cannot say that a person asked for less motion | A field for each |
 | All that lies directly in a thing is one page for all dates. 128 KiB holds about 290 outsides as JSON, and a planet has more towns than that | Cut it by date and by place, and sort it by the length of the lives |
-| The root of a release holds the clock of every happening, so it grows with the block. The design says that it does not | A clock lies with its happening in the index of time |
 | Where a list may name a thing once, the check holds each entry against all those before it. With 32,000 entries that took 7 s on a machine in the cloud | It keeps a table of the names that it has seen |
 | Two honest dates can be refused. A tower that started in 1889 did not open on 31 March of that year, because a bare year counts as its middle | Where the doubts of two dates overlap, the message shows the form that says it: `{ from: 1889, to: 1890, best: 1889-03-31 }` |
+| A link with a malformed date is answered with "Give a record with day and nanoseconds" | The message says what a date in a link looks like |
+| A person who types "lodz" does not find Łódź, nor "tromso" Tromsø, because no accent can be taken off such a letter | A short table of the letters that are typed otherwise |
+| With more than some 100,000 faults in one file, the check breaks down and tells none of them | It gathers them one after another |
 | Some messages lead astray. `753 BC`, `66 Ma`, `-13,787,000,000` and `present` are all answered with "Write the year first". `1904-05`, meant as two years, passes as the month of May | The message says what to write in place of each. The small stranger's test comes after that |
