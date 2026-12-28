@@ -22,7 +22,8 @@ import type { GridPools, GridsHeld } from './grids.ts';
 
 /*
  * The Surface stage: balls, and all that lies on their ground. It fills the shared picture in two draws at most: one for the
- * balls that the eye is near to, and one for all others.
+ * balls that the eye is near to, and one for all others. Each has a shader for balls with a picture of their ground, and one
+ * that knows of none, which is quicker.
  */
 
 export interface SurfaceStage {
@@ -74,16 +75,17 @@ export async function buildSurface(
     LOOKS_ACROSS: looks.across,
     PICTURES_ACROSS: pictures.across,
   };
-  const [far, near] = await Promise.all(
-    [false, true].map(async (isNear) => {
+  const ways = [false, true].flatMap((isNear) => [false, true].map((isPictured) => ({ isNear, isPictured })));
+  const built = await Promise.all(
+    ways.map(async ({ isNear, isPictured }) => {
       const pipeline = await device.createRenderPipelineAsync({
-        label: isNear ? 'balls close by' : 'balls',
+        label: `balls${isNear ? ' close by' : ''}${isPictured ? ', with a picture' : ''}`,
         layout: 'auto',
         vertex: { module },
         fragment: {
           module,
           targets: FILLED_FORMATS.map((format) => ({ format })),
-          constants: { ...across, NEAR: Number(isNear) },
+          constants: { ...across, NEAR: Number(isNear), PICTURED: Number(isPictured) },
         },
         primitive: { topology: 'triangle-strip' },
         depthStencil: { format: DEPTH_FORMAT, depthCompare: 'greater', depthWriteEnabled: true },
@@ -92,7 +94,7 @@ export async function buildSurface(
         layout: pipeline.getBindGroupLayout(0),
         entries: resources.map((resource, binding) => ({ binding, resource })),
       });
-      return { pipeline, reads };
+      return { isNear, isPictured, pipeline, reads };
     }),
   );
   return {
@@ -103,10 +105,11 @@ export async function buildSurface(
     },
     draw(pass) {
       const others = numbers.balls.count - numbers.near;
-      for (const [how, count, first] of [
-        [far, others, 0],
-        [near, numbers.near, others],
+      for (const [isNear, count, first] of [
+        [false, others, 0],
+        [true, numbers.near, others],
       ] as const) {
+        const how = built.find((one) => one.isNear === isNear && one.isPictured === numbers.isPictured);
         if (!how || count === 0) continue;
         pass.setPipeline(how.pipeline);
         pass.setBindGroup(0, how.reads);

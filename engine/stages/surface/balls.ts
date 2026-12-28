@@ -90,6 +90,8 @@ export class BallNumbers {
   readonly table = new Rows(32_768, 1);
   /** How many of the balls the eye is near to, so that their places are counted from the middle of the picture. */
   near = 0;
+  /** Whether one of them has a picture of its ground. */
+  isPictured = false;
   /** Whether something was left out, because there was no room for it. */
   isCut = false;
   /** Whether there are clouds in the picture. */
@@ -108,6 +110,7 @@ export class BallNumbers {
     const sky = skyAt(plan.date, plan.pace);
     const near = drawn.filter(({ seen }) => isNear(seen, sight));
     this.near = near.length;
+    this.isPictured = false;
     for (const { at, seen, ball, box } of [...drawn.filter((one) => !near.includes(one)), ...near]) {
       const { thing, at: middle, radius, strength } = seen;
       const globe = seen.drawn === 'globe' ? plan.globes.find(({ of }) => of === thing) : undefined;
@@ -131,8 +134,10 @@ export class BallNumbers {
         (most, land) => (land.on === thing ? Math.max(most, land.under) : most),
         0,
       );
+      const picture = this.#picture(globe?.picture, ground);
+      this.isPictured ||= picture > 0;
       this.balls.broken(row + 28, strength);
-      this.balls.whole(row + 29, TOLD[toldOf(plan, seen)], this.#picture(globe?.picture, ground));
+      this.balls.whole(row + 29, TOLD[toldOf(plan, seen)], picture);
       this.balls.broken(row + 31, steeperAt(plan.width, sight.drawn, hillsOf(look)), under);
       this.balls.broken(row + 36, ...sky.turned, ...sky.days, ...sky.strength, sky.mean, clouds * cloudy);
     }

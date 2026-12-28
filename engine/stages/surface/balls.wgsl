@@ -106,6 +106,8 @@ override LOOKS_ACROSS: u32;
 // Whether the eye is so close to these balls that a place on their tiles has to be counted from the middle of the picture.
 // engine/plan/near.ts says when, and why.
 override NEAR: bool;
+// Whether one of the balls has a picture of its ground. The others then need no shader that knows of pictures.
+override PICTURED: bool;
 
 // What stands in the place of a grid where there is none.
 const NOTHING = 0u;
@@ -209,7 +211,7 @@ fn is_told(ball: u32, spot: Ground) -> bool {
       if is_missing(which, spot) { return false; }
     }
   }
-  return balls[ball].picture == 0 || !is_missing(balls[ball].picture - 1, spot);
+  return !PICTURED || balls[ball].picture == 0 || !is_missing(balls[ball].picture - 1, spot);
 }
 
 // Whether a sheet has a tile at a spot, and nothing of it is here yet.
@@ -262,11 +264,18 @@ fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) ->
     left -= share;
   }
   if left <= 0.002 { return skin; }
-  let bare = Spot(up * axes, north, seen_at, square);
-  let changed = balls[ball].changed;
-  var ground = skin_of(balls[ball].look, bare);
-  if changed < 1 { ground = mixed(skin_of(balls[ball].look_before, bare), ground, changed); }
-  return added(skin, with_picture(ground, ball, spot, toward, square, pixel), axes, left);
+  var seen = FromAbove();
+  if PICTURED { seen = picture_at(ball, spot, toward, square, pixel); }
+  var ground = matt(vec3f(0));
+  // Land in a picture hides the body, so nobody works out how that one looks there.
+  if !hides_body(seen) {
+    let bare = Spot(up * axes, north, seen_at, square);
+    let changed = balls[ball].changed;
+    ground = skin_of(balls[ball].look, bare);
+    if changed < 1 { ground = mixed(skin_of(balls[ball].look_before, bare), ground, changed); }
+  }
+  if PICTURED && seen.share > 0 { ground = with_picture(ground, seen, up * axes, pixel); }
+  return added(skin, ground, axes, left);
 }
 
 // Adds a share of one more skin, which tells how it leans along axes of its own.
