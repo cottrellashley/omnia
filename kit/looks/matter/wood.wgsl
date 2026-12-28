@@ -186,7 +186,8 @@ fn loose_cell(speck: Speck) -> Looked {
   var wash = stuff.wash * (1 + 0.22 * wave.w + 0.20 * fine.w) * (1 - 0.30 * groove);
   wash *= 1 - ring * (0.62 * (1 - smoothstep(0.30, 0.52, pit)) - 0.22 * smoothstep(0.52, 0.74, pit) * (1 - smoothstep(0.90, 1.12, pit)));
   // Where it is thinner than a pixel, it does not stand out from the wood.
-  wash *= mix(1.0, 0.58, smoothstep(0.35, 1.0, 0.5 * speck.pixel / speck.radius));
+  let thin = 0.5 * speck.pixel / speck.radius;
+  wash *= (1 - 0.42 * smoothstep(0.35, 1.0, thin)) * (1 - 0.32 * smoothstep(1.0, 3.0, thin));
   facing += 0.025 * vec3f(0.05, 1, 1) * fine.xyz + 0.35 * groove * beside * vec3f(0, -flat.z, flat.y);
   return Looked(max(wash, vec3f(0.002)), stuff.rough, normalize(facing), 0, 0);
 }
