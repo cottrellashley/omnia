@@ -1,4 +1,4 @@
-import { startInPage, startInWorker } from '../../../engine/run/threads.ts';
+import { startInPage, startInWorker } from '../../../engine/act/threads.ts';
 import { type Asked, type Happened, runBall } from './run.ts';
 
 /** What a test can do with the page, from outside the browser. */

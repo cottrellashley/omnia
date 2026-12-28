@@ -1,5 +1,5 @@
+import type { Start } from '../../engine/act/threads.ts';
 import { openChip } from '../../engine/gpu/chip.ts';
-import type { Start } from '../../engine/run/threads.ts';
 import { FILMS, type FilmName } from '../look/films.ts';
 import { type ChipSeen, seeChip } from './about.ts';
 import { type Bench, openScreen } from './bench.ts';

@@ -69,6 +69,7 @@ Notes 0001 to 0013 were written on 28 December 2026. They apply the ten blocking
 | [0050](0050-what-a-journey-shows-between-two-stops.md) | What a journey shows on the way from one stop to the next |
 | [0051](0051-when-the-chip-breaks-down.md) | What follows when the chip fails, breaks down or refuses, and what a pool refuses |
 | [0052](0052-the-build-goes-on.md) | The build goes on while it waits for a laptop or an answer, and a view may say "not made yet" |
+| [0053](0053-one-door.md) | One door to the engine, one notice for each picture, and what becomes of an action |
 | [0060](0060-small-pages-of-the-directory.md) | A page of the directory speaks of 16 tiles, and a name has 32 digits |
 | [0062](0062-ground-as-heavy-as-real-ground.md) | The trials draw and unpack as much ground as a real picture holds |
 | [0063](0063-pixels-go-through-open-buffers.md) | Pixels go to the chip through buffers that lie open |
@@ -81,3 +82,4 @@ Notes 0001 to 0013 were written on 28 December 2026. They apply the ten blocking
 | [0080](0080-how-a-place-is-added-up.md) | How a place is added up, how it reaches the chip, and how two levels of ground are mixed |
 | [0081](0081-what-stands-in-front-and-behind.md) | What stands in front of the chosen thing goes clear, and the stars behind a body are a backdrop |
 | [0130](0130-what-stands-on-the-ground.md) | What stands on the ground, and how it is cut into pages |
+| [0150](0150-outlines-are-cut-by-dates.md) | The outlines of a map are cut by dates into pages with a limit |

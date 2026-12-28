@@ -1,8 +1,8 @@
+import type { Start } from '../../../engine/act/threads.ts';
 import { buildBall } from '../../../engine/gpu/ball.ts';
 import { type ChipNotice, keepChip } from '../../../engine/gpu/keep.ts';
 import type { PictureTimes } from '../../../engine/gpu/timers.ts';
 import { everyRefresh } from '../../../engine/run/loop.ts';
-import type { Start } from '../../../engine/run/threads.ts';
 
 /** What the page can ask of the ball. */
 export type Asked = 'lose the chip';

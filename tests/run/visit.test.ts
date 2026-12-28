@@ -1,0 +1,356 @@
+import { describe, expect, test } from 'vitest';
+import type { ExactDate } from '../../contract/time/dates.ts';
+import { STILL } from '../../contract/time/pace.ts';
+import type { View } from '../../contract/view.ts';
+import type { Action } from '../../engine/act/actions.ts';
+import type { Asked } from '../../engine/act/threads.ts';
+import type { Moves } from '../../engine/run/parts.ts';
+import { type Between, type Next, nextVisit, type Visit } from '../../engine/run/visit.ts';
+import { DAY, HAND, viewOf } from '../oracles/by-hand.ts';
+import { clicked, ran, zoomed } from '../oracles/moves.ts';
+import { dateIn, inOne } from '../oracles/time.ts';
+import { randomWholes } from '../random.ts';
+import { wayTo } from '../worlds/way.ts';
+import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
+import { movesIn } from './oracles/parts.ts';
+
+/* What the actions of a person and the time make of a visit, one picture after another. The oracles know each move. */
+
+const SIZE = { across: 800, down: 600 };
+const ONE = tinyWorld('one');
+const FIRST = ONE.release.firstView;
+const HOME = 'block:one/home';
+const TOWN = 'block:one/town';
+
+/** A visit that a test takes from picture to picture. */
+interface Walk {
+  readonly now: Visit;
+  /** Goes on to the next picture, with whatever is asked for before it. */
+  next(asked?: readonly Asked[], between?: Partial<Between>): Next;
+  /** From now on the way to a thing is known. */
+  learns(id: string): void;
+}
+
+/** What is known of some things comes later: whatever is named here is not known until the visit learns it. */
+function walk({ world = ONE, unknown = [], from = {}, moves = movesIn(world) }: Partial<Start> = {}): Walk {
+  const late = new Set(unknown);
+  let now: Visit = { picture: 0, touched: 0, waits: [], ...from };
+  const known = {
+    release: world.release,
+    moves,
+    wayTo: (id: string) => (late.has(id) ? undefined : wayTo(world, id)),
+  };
+  return {
+    get now() {
+      return now;
+    },
+    next(asked = [], between = {}) {
+      const next = nextVisit(now, { asked, size: SIZE, aSecond: 60, passed: 1, ...between }, known);
+      now = next.visit;
+      return next;
+    },
+    learns: (id) => late.delete(id),
+  };
+}
+
+interface Start {
+  readonly world: typeof ONE;
+  readonly unknown: readonly string[];
+  readonly from: Partial<Visit>;
+  readonly moves: Moves;
+}
+
+function asked(number: number, action: Action, answers?: number): Asked {
+  return { action, number, ...(answers !== undefined && { answers }) };
+}
+
+/** What a refusal says, in short: the number of the action, and how many faults it names. */
+function refusals({ refused }: Next): [number: number, faults: number][] {
+  return refused.map(({ number, why }) => [number, why.length]);
+}
+
+describe('before anything is shown', () => {
+  test('the first view of the release opens where nothing else is asked for', () => {
+    const visit = walk();
+    expect(visit.next()).toMatchObject({ visit: { view: FIRST, picture: 1 }, done: [], hasJumped: true });
+    expect(visit.next()).toMatchObject({ visit: { view: FIRST, picture: 2 }, hasJumped: false });
+    expect(visit.next().visit.view).toBe(visit.now.view);
+  });
+
+  test('a view that is asked for opens in its place, once the way to its thing is known', () => {
+    const view = { ...FIRST, chosen: TOWN, width: 2e7, release: 'last year' };
+    const visit = walk({ unknown: [TOWN] });
+    const waiting = visit.next([asked(1, { open: view }), asked(2, { zoom: 0.5 })]);
+    expect(waiting.visit.view).toBeUndefined();
+    expect(waiting).toMatchObject({ done: [], refused: [], hasJumped: false });
+    // What came after it waits behind it.
+    visit.next([asked(3, { zoom: 0.5 })]);
+    visit.learns(TOWN);
+    const opened = visit.next();
+    expect(opened).toMatchObject({ done: [1, 2, 3], refused: [], hasJumped: true });
+    expect(opened.visit).toMatchObject({
+      view: { ...view, release: 'one', width: 5e6 },
+      picture: 3,
+      waits: [],
+    });
+  });
+
+  test('a view that does not fit opens the first one, and is refused with the reasons', () => {
+    const wrong: Partial<View>[] = [{ width: 1e30 }, { chosen: 'block:one/nowhere' }];
+    for (const part of wrong) {
+      const next = walk().next([asked(1, { open: { ...FIRST, ...part } })]);
+      expect(next).toMatchObject({ visit: { view: FIRST }, done: [], hasJumped: true });
+      expect(refusals(next)).toEqual([[1, 1]]);
+    }
+  });
+
+  test('of several views the last one that is ready opens, and nobody waits for those before it', () => {
+    const open = (chosen: string) => ({ open: { ...FIRST, chosen } });
+    const visit = walk({ unknown: [TOWN] });
+    visit.next([asked(1, open(TOWN)), asked(2, { zoom: 2 })]);
+    const next = visit.next([asked(3, open(HOME)), asked(4, { zoom: 2 })]);
+    expect(refusals(next)).toEqual([
+      [1, 0],
+      [2, 0],
+    ]);
+    expect(next).toMatchObject({ done: [3, 4], visit: { view: { chosen: HOME, width: 2 * FIRST.width } } });
+  });
+
+  test('whatever else is asked for is done to the first view', () => {
+    const next = walk().next([asked(1, { zoom: 0.5 })]);
+    expect(next).toMatchObject({ done: [1], hasJumped: true });
+    expect(next.visit.view).toEqual(zoomed(ONE, FIRST, FIRST.width / 2));
+  });
+});
+
+describe('what is asked for', () => {
+  test('is done in its order, before the time goes on', () => {
+    const visit = walk();
+    visit.next();
+    const date = { day: 0, nanoseconds: 0 };
+    const next = visit.next([
+      asked(1, { zoom: 0.5 }),
+      asked(2, { choose: TOWN }),
+      asked(3, { date }),
+      asked(4, { pace: { days: 1, nanoseconds: 0 } }),
+    ]);
+    expect(next.done).toEqual([1, 2, 3, 4]);
+    expect(next.visit.view).toMatchObject({ width: FIRST.width / 2, chosen: TOWN, date });
+    expect(visit.next().visit.view?.date).toEqual({ day: 0, nanoseconds: 1_440_000_000_000 });
+  });
+
+  test('waits for the page of a thing, and all else goes on meanwhile', () => {
+    const visit = walk({ unknown: [TOWN] });
+    visit.next();
+    const waiting = visit.next([asked(1, { choose: TOWN }), asked(2, { zoom: 0.5 })]);
+    expect(waiting).toMatchObject({ done: [2], refused: [], visit: { view: { chosen: FIRST.chosen } } });
+    expect(waiting.visit.waits.map(({ number }) => number)).toEqual([1]);
+    visit.next([asked(3, { zoom: 0.5 })]);
+    const { view } = visit.now;
+    visit.learns(TOWN);
+    const next = visit.next();
+    expect(next).toMatchObject({ done: [1], hasJumped: false, visit: { waits: [] } });
+    expect(next.visit.view).toEqual(clicked(ONE, view as View, TOWN));
+  });
+
+  test('waits no longer once something else is to be opened or chosen', () => {
+    for (const other of [{ choose: HOME }, { open: { ...FIRST, width: 1e7 } }]) {
+      const visit = walk({ unknown: [TOWN] });
+      visit.next();
+      visit.next([asked(1, { choose: TOWN })]);
+      const next = visit.next([asked(2, other)]);
+      expect(next).toMatchObject({ done: [2], visit: { waits: [], view: { chosen: HOME } } });
+      expect(refusals(next)).toEqual([[1, 0]]);
+      visit.learns(TOWN);
+      expect(visit.next()).toMatchObject({ done: [], refused: [], visit: { view: { chosen: HOME } } });
+    }
+  });
+
+  test('of two that wait, only the later one is done', () => {
+    const [north, later] = ['block:one/moon', TOWN];
+    const visit = walk({ unknown: [north, later] });
+    visit.next();
+    const next = visit.next([asked(1, { choose: north }), asked(2, { choose: later })]);
+    expect(refusals(next)).toEqual([[1, 0]]);
+    visit.learns(north);
+    visit.learns(later);
+    expect(visit.next()).toMatchObject({ done: [2], visit: { view: { chosen: later } } });
+  });
+
+  test('is refused with the reasons where it does not fit, and then changes nothing', () => {
+    const visit = walk();
+    visit.next([asked(1, { choose: HOME })]);
+    const { view } = visit.now;
+    const wrong: Action[] = [
+      { choose: 'block:one/nowhere' },
+      { open: { ...FIRST, width: 1e30 } },
+      { open: { ...FIRST, chosen: 'block:one/nowhere' } },
+    ];
+    for (const action of wrong) {
+      const next = visit.next([asked(9, action)]);
+      expect(next).toMatchObject({ done: [], hasJumped: false });
+      expect(refusals(next)).toEqual([[9, 1]]);
+      expect(next.refused[0]?.refused).toBe(action);
+      expect(next.visit.view).toBe(view);
+    }
+  });
+});
+
+describe('an answer to a picture', () => {
+  test('counts for nothing once a person has done something since', () => {
+    const visit = walk();
+    visit.next();
+    visit.next([asked(1, { zoom: 0.5 })]);
+    const [before, at] = [visit.now.picture - 1, visit.now.picture];
+    const next = visit.next([asked(2, { zoom: 0.5 }, before), asked(3, { zoom: 0.5 }, at)]);
+    expect(next.done).toEqual([3]);
+    expect(refusals(next)).toEqual([[2, 1]]);
+    expect(next.visit.view?.width).toBe(FIRST.width / 4);
+  });
+
+  test('does not stand in the way of another answer, nor does what was opened again after a breakdown', () => {
+    const visit = walk({ from: { picture: 40, touched: 40 } });
+    visit.next([asked(0, { open: FIRST })]);
+    visit.next([asked(1, { zoom: 0.5 }, 40)]);
+    expect(visit.next([asked(2, { zoom: 0.5 }, 40)]).done).toEqual([2]);
+    expect(visit.now.touched).toBe(40);
+  });
+
+  test('that waits counts for nothing either, once a person does something', () => {
+    const visit = walk({ unknown: [TOWN] });
+    visit.next();
+    visit.next([asked(1, { choose: TOWN }, 1)]);
+    visit.next([asked(2, { zoom: 0.5 })]);
+    expect(refusals(visit.next())).toEqual([[1, 1]]);
+    expect(visit.now.waits).toEqual([]);
+  });
+});
+
+describe('time', () => {
+  const pace = { days: 1, nanoseconds: 0 };
+  const from = { day: 100, nanoseconds: 0 };
+
+  test('runs by the count of the pictures, from the date at which it is let go', () => {
+    const visit = walk();
+    visit.next([asked(1, { date: from }), asked(2, { pace })]);
+    expect(visit.now.view?.date).toEqual(from);
+    for (const _ of Array(29)) visit.next();
+    // One picture comes late, and takes the time of three.
+    visit.next([], { passed: 3 });
+    for (const _ of Array(28)) visit.next();
+    expect(visit.now.view).toMatchObject({ date: { day: 101, nanoseconds: 0 }, pace });
+  });
+
+  test('goes on as before where a person zooms, turns or chooses', () => {
+    const [visit, other] = [walk(), walk()];
+    for (const one of [visit, other]) one.next([asked(1, { date: from }), asked(2, { pace })]);
+    const actions: Action[] = [{ zoom: 0.9 }, { turn: [0.1, 0.05] }, { choose: TOWN }];
+    for (const [at, action] of actions.entries()) {
+      visit.next([asked(3 + at, action)]);
+      other.next();
+      expect(visit.now.view?.date).toEqual(other.now.view?.date);
+    }
+  });
+
+  test('loses nothing where the screen changes how many pictures there are in a second', () => {
+    const visit = walk();
+    visit.next([asked(1, { date: from }), asked(2, { pace })]);
+    for (const _ of Array(30)) visit.next();
+    for (const _ of Array(36)) visit.next([], { aSecond: 72 });
+    expect(visit.now.view?.date).toEqual({ day: 101, nanoseconds: 0 });
+  });
+
+  test('stands still from the end of the release on, and runs again from another date', () => {
+    const visit = walk();
+    const { present } = ONE.release;
+    visit.next([asked(1, { date: { ...present, day: present.day - 1 } }), asked(2, { pace })]);
+    for (const _ of Array(59)) visit.next();
+    expect(visit.now.view?.pace).toEqual(pace);
+    visit.next();
+    expect(visit.now.view).toMatchObject({ date: present, pace: STILL });
+    expect(visit.now.run).toBeUndefined();
+    const { view } = visit.now;
+    expect(visit.next().visit.view).toBe(view);
+    // At the end there is nowhere to go on to, so it stands still at once.
+    expect(visit.next([asked(3, { pace })]).visit.view).toMatchObject({ date: present, pace: STILL });
+    visit.next([asked(4, { pace: { days: -1, nanoseconds: 0 } })]);
+    for (const _ of Array(60)) visit.next();
+    expect(visit.now.view?.date).toEqual({ ...present, day: present.day - 1 });
+  });
+
+  test('comes to the same view as in the oracle, over everything that starts and ends on the way', () => {
+    for (const name of WORLDS) {
+      const world = tinyWorld(name);
+      const { start, present, firstView } = world.release;
+      const all = inOne(present) - inOne(start);
+      const date = dateIn(inOne(present) - all / 1000n);
+      const pace = { days: Math.floor(Number(all / 86_400_000_000_000n) / 1900), nanoseconds: 0 };
+      const visit = walk({ world });
+      const view = { ...firstView, date, pace };
+      visit.next([asked(1, { open: view })]);
+      let wanted: View = visit.now.view as View;
+      for (let picture = 1; picture <= 20; picture += 1) {
+        visit.next();
+        wanted = ran(world, { ...view, date }, 60, picture);
+        expect(visit.now.view).toEqual(wanted);
+      }
+    }
+  });
+});
+
+test('a turn lets go of a thing on the ground that it takes out of the picture', () => {
+  const view = viewOf('village', 0.05, { stars: [0, 0], ground: [10, 15] }, { date: DAY });
+  const visit = walk({ world: HAND });
+  const chosenAfter = (number: number, action: Action) => {
+    expect(visit.next([asked(number, action)]).done).toEqual([number]);
+    return visit.now.view?.chosen;
+  };
+  expect(chosenAfter(1, { open: view })).toBe('block:hand/village');
+  expect(chosenAfter(2, { turn: [0.1, 0] })).toBe('block:hand/village');
+  expect(chosenAfter(3, { turn: [0.8, 0] })).toBe('block:hand/planet');
+});
+
+/** Moves that change what they are for, and nothing else. An oracle takes some milliseconds for each. */
+const PLAIN: Moves = {
+  aboutAt: ({ chosen }) => ({ state: 'there', about: chosen }),
+  chosen: (view, chosen) => ({ ...view, chosen }),
+  turned: (view, [right, up]) => ({ ...view, angles: { stars: [90 * right, 45 * up] } }),
+  zoomed: (view, width) => ({ ...view, width }),
+  dated: (view, date) => ({ ...view, date }),
+};
+
+describe.for(WORLDS)('in tiny world %s', (name) => {
+  test.for([
+    { count: 10_000, by: 'plain moves', moves: PLAIN },
+    { count: 300, by: 'the moves of the oracles', moves: undefined },
+  ])(
+    'nothing but a date changes the date, and nothing but a zoom the width, over $count actions with $by',
+    ({ count, moves }) => {
+      const world = tinyWorld(name);
+      const { firstView, start, present, ruler } = world.release;
+      const whole = randomWholes(82n);
+      const share = () => whole(0, 2 ** 53) / 2 ** 53;
+      const all = inOne(present) - inOne(start);
+      const visit = walk({ world, ...(moves && { moves }) });
+      visit.next();
+      let { width, date }: { width: number; date: ExactDate } = firstView;
+      for (let number = 1; number <= count; number += 1) {
+        const kind = whole(0, 5);
+        let action: Action | undefined;
+        if (kind === 0) {
+          // It stays on the ruler, where a zoom would stop.
+          const to = ruler.smallest * (ruler.largest / ruler.smallest) ** share();
+          action = { zoom: to / width };
+          width *= action.zoom;
+        } else if (kind === 1) {
+          date = dateIn(inOne(start) + (all * BigInt(whole(0, 1_000_001))) / 1_000_000n);
+          action = { date };
+        } else if (kind === 2) action = { turn: [share() - 0.5, share() - 0.5] };
+        else if (kind === 3) action = { choose: world.things[whole(0, world.things.length)]?.id ?? '' };
+        visit.next(action && [asked(number, action)]);
+        expect(visit.now.view?.width).toBe(width);
+        expect(visit.now.view?.date).toEqual(date);
+      }
+    },
+  );
+});

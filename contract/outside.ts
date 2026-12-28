@@ -1,5 +1,6 @@
 import type { Origin } from './descent.ts';
 import type { LivesOutside } from './lives.ts';
+import type { OutlinesLink } from './outlines.ts';
 import type { PageName } from './pages.ts';
 import type { Body, MapLayer, MapOnGlobe, Track } from './parts.ts';
 import type { Carrier, Pair } from './places.ts';
@@ -43,10 +44,11 @@ export interface MapOutside extends Pick<MapOnGlobe, 'name' | 'detail' | 'life' 
   readonly finest: number;
   readonly layers: readonly LayerOutside[];
   /**
-   * The page with the outlines, whole, of its layers that move and are always shown. A map without such a layer has none,
-   * and no plate of it carries the place under the eye.
+   * The pages with the outlines, whole, of its layers that move and are always shown, in order of date. The first starts
+   * with the map. A map without such a layer has none, and no plate of it carries the place under the eye.
+   * `pageOfOutlinesAt` finds the page for a date.
    */
-  readonly outlines?: PageName;
+  readonly outlines?: readonly OutlinesLink[];
 }
 
 export interface LayerOutside extends Omit<MapLayer, 'keys'> {

@@ -1,0 +1,64 @@
+import type { Id } from '../../contract/names.ts';
+import type { Fault } from '../../contract/reading.ts';
+import type { Release } from '../../contract/release.ts';
+import type { Quality, View } from '../../contract/view.ts';
+import type { Action } from './actions.ts';
+
+/** What the engine tells a page, as plain data. */
+export type Notice = Opened | Shown | Refused | AboutChip | Broken;
+
+/** The root of the release is here. This holds for all that is shown from now on. */
+export interface Opened {
+  readonly opened: Release;
+}
+
+/**
+ * What one picture shows. It leaves after the picture. Whoever falls behind gets the last one, and none of those that
+ * lay between. What was done in those is named in the last one as well, so that everybody hears what became of an action.
+ */
+export interface Shown {
+  /**
+   * The number of the picture. It grows by one in each picture's time, so a picture that was left out has a number as
+   * well. What a view shows after a run of time follows from these numbers.
+   */
+  readonly picture: number;
+  /** It names the release too. */
+  readonly view: View;
+  readonly quality: Quality;
+  readonly chosen: StateOfChosen;
+  readonly settled: Settled;
+  /** The actions that this picture is the first to show, by their numbers and in the order in which they were done. */
+  readonly done: readonly number[];
+}
+
+/** What has become of the chosen thing at the date of the view. */
+export interface StateOfChosen {
+  readonly state: 'there' | 'not there yet' | 'gone' | 'became another';
+  /** What the picture is about: the chosen thing itself, or what stands in for it. */
+  readonly about: Id;
+}
+
+/**
+ * Whether the picture is the one that its view shows for good, and if not, why. While time runs, the next picture is
+ * another one. It is coarse while something finer is on its way, and before that there may be nothing to show at all.
+ */
+export type Settled = 'yes' | 'time runs' | 'still coarse' | 'not here yet';
+
+/**
+ * An action that changed nothing, and why. No fault is named where nothing was wrong with it: something else was opened
+ * or chosen before its turn came, or the engine broke.
+ */
+export interface Refused {
+  readonly refused: Action;
+  readonly number: number;
+  readonly why: readonly Fault[];
+}
+
+/** What has become of the chip. While there is none, no picture is drawn. */
+export type AboutChip =
+  { readonly chip: 'open' } | { readonly chip: 'lost' | 'missing' | 'misused'; readonly why: string };
+
+/** Something in the engine itself broke. The mistake is in the engine, and not in the machine or in what a person did. */
+export interface Broken {
+  readonly broken: string;
+}
