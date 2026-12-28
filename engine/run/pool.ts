@@ -8,7 +8,7 @@ import type { Table } from '../plan/room.ts';
 export class Pool<Page> {
   readonly #table: Table;
   /** What stands in each slot. */
-  readonly #slots: { readonly key: string; readonly page: Page }[] = [];
+  readonly #slots: { readonly key: string; readonly page: Page | undefined }[] = [];
 
   constructor(count: number) {
     this.#table = tableOf(count);
@@ -20,7 +20,7 @@ export class Pool<Page> {
   }
 
   has(key: string): boolean {
-    return this.#table.slotOf(key) !== undefined;
+    return this.get(key) !== undefined;
   }
 
   slotOf(key: string): number | undefined {
@@ -34,7 +34,7 @@ export class Pool<Page> {
 
   /** All that are held, by their slots. */
   get all(): readonly { readonly key: string; readonly page: Page }[] {
-    return this.#slots;
+    return this.#slots.flatMap(({ key, page }) => (page === undefined ? [] : [{ key, page }]));
   }
 
   /** Starts a picture. What it rests on stays for as long as it stands, and so does what is used from now on. */
@@ -45,6 +45,12 @@ export class Pool<Page> {
   /** Says of a page that is held that a picture still wants it. */
   use(key: string): void {
     if (this.has(key)) this.#table.letIn(key);
+  }
+
+  /** Drops a page before its time. Its slot waits for it, until another page needs one. */
+  drop(key: string): void {
+    const slot = this.slotOf(key);
+    if (slot !== undefined) this.#slots[slot] = { key, page: undefined };
   }
 
   hasPlaceFor(key: string): boolean {

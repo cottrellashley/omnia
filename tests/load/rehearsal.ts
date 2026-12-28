@@ -69,6 +69,7 @@ export class Rehearsal {
         },
         nothingAt: (key) => {
           this.nothing.push(key);
+          return true;
         },
       },
     });
