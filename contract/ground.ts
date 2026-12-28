@@ -45,6 +45,24 @@ export interface Ground extends OfAnyKind<'ground'> {
   /** What the buildings on it have in common, and the buildings. */
   readonly styles: readonly Style[];
   readonly buildings: readonly Building[];
+  /** Without this, every building comes out by itself, and a picture of a whole city shows only the large ones. */
+  readonly clusters?: Clusters;
+}
+
+/**
+ * How the houses of a town are put together for a picture that is too wide to show each of them. Those that stand close to
+ * one another are one cluster: a single solid with a flat roof, as high as they are on average, and in their colours.
+ */
+export interface Clusters {
+  /** Two buildings with no more than so many metres between them belong to one cluster. */
+  readonly gaps: number;
+  /** A building whose walls are higher than this, in metres, is in no cluster and always stands by itself. */
+  readonly upTo: number;
+  /**
+   * The buildings of all clusters come out as if each of them were so many metres large. So a town goes over from its
+   * clusters to its houses at one width, and nowhere is a place left empty.
+   */
+  readonly size: number;
 }
 
 /** Heights at even steps both ways, in metres above the ball of the body. Between them the ground goes over smoothly. */
@@ -139,6 +157,7 @@ export function ground(terms: Terms): Reader<Ground> {
     layers: optional(eachNamed(andThen(layer, inOneState), 0), []),
     styles: optional(styles, []),
     buildings: optional(list(building(terms), 0), []),
+    clusters: optional(record<Clusters>({ gaps: metres, upTo: metres, size: metres })),
   });
   return andThen(fields, (ground, given) => {
     withStyles(ground.buildings, ground.styles, given);

@@ -48,12 +48,13 @@ interface Answer {
 
 const onChip = new Set<string>();
 
-/** Has the chip tell of every stay in the pages that a picture asks for, while time stands still or runs. */
-async function ask(look: Look, date: ExactDate, question: Question, days = 0): Promise<Answer[]> {
+/** Has the chip tell of every stay in the pages that a picture asks for, while time stands still or runs, sunk so far. */
+async function ask(look: Look, date: ExactDate, question: Question, days = 0, sunk = 0): Promise<Answer[]> {
   const pace = days === 0 ? STILL : { days, nanoseconds: 0 };
   const view = { width: look.width, date, pace } as unknown as View;
-  const { stays, needs } = staysRead(on.known(), view, WINDOW, [ballFrom(on.ball, look)]);
-  expect(needs).toEqual([]);
+  const read = staysRead(on.known(), view, WINDOW, [ballFrom(on.ball, look)]);
+  expect(read.needs).toEqual([]);
+  const stays = read.stays.map((one) => ({ ...one, pages: one.pages.map((page) => ({ ...page, sunk })) }));
   const rows = stays.flatMap((one) => one.pages.map((page) => ({ stays: one, page })));
   const tables = rows.flatMap(({ page: { page } }) => {
     const table = on.pages.get(page)?.stays.table;
@@ -177,6 +178,24 @@ describe('on the chip', { timeout: 60_000 }, () => {
         expect(Math.abs(age - secondsFrom(one.life.start.date, date))).toBeLessThan(loses);
         expect(chance).toBeCloseTo(told.chance / 255, 5);
       }
+    }
+  });
+
+  test('what stands in for others is as far out of the ground as its page says', async () => {
+    const chosen = lots.oneOf(town);
+    const { date } = chosen.life.start;
+    const outAt = async (sunk: number) => {
+      const answers = await ask(lookAt(chosen), date, 'who and where', 0, sunk);
+      return answers.flatMap(({ told, stays, words }) => {
+        const grown =
+          (sizeOfStep(told.size) * stays.metre * highPixels) / limits.pictures.standing.fromPixels - 1;
+        return words ? [{ out: words.broken[5] as number, grown: Math.min(1, Math.max(0, grown)) }] : [];
+      });
+    };
+    for (const sunk of [0, 0.25, 0.75, 1]) {
+      const all = await outAt(sunk);
+      expect(all.length).toBeGreaterThan(0);
+      for (const { out, grown } of all) expect(out).toBeCloseTo(grown * (1 - sunk), 3);
     }
   });
 });

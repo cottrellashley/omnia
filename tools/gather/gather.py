@@ -28,6 +28,9 @@ from years import read_years
 
 HERE = Path(__file__).resolve().parent
 
+# In a wide picture, houses with no wider a gap between them than a yard are one solid. A street is wider than that.
+CLUSTERS = {"gaps": 8, "up to": 30, "size": 9}
+
 
 def heights_of(grid, across, step):
     """Heights at even steps over the whole ground, from north to south and each row from west to east."""
@@ -95,6 +98,7 @@ def main():
         "layers": layers,
         "styles": styles,
         "buildings": buildings,
+        "clusters": CLUSTERS,
         "evidence": [
             {"source": f"block:{slug}/heights", "sure": "worked out"},
             {"source": f"block:{slug}/map", "sure": "worked out", "facts": ["layers", "buildings"]},

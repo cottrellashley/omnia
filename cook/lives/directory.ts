@@ -1,6 +1,12 @@
-import type { Heights, LivesEntry, LivesOutside, StaysPage } from '../../contract/lives.ts';
+import {
+  GONE,
+  type Heights,
+  type LivesEntry,
+  type LivesOutside,
+  type StaysPage,
+} from '../../contract/lives.ts';
 import type { PageLink } from '../../contract/pages.ts';
-import type { Tile } from '../../contract/tiles.ts';
+import { FINEST, pixelAt, type Tile } from '../../contract/tiles.ts';
 import { addSpan, type ExactDate, spanOf, toNanoseconds } from '../../contract/time/dates.ts';
 import { inOrder } from '../block.ts';
 import { BESIDE, bytesToName, MOST_UNPACKED } from '../directory/heavy.ts';
@@ -53,7 +59,7 @@ export function directoryOfLives(
   // Every tile that may have a page has a number now, so each page can say which of them it is named in.
   const named = placed
     .map(({ page, reaches, own }) => {
-      const named = namedBy(page, release.start);
+      const named = namedBy(page, release.start, radius);
       const bytes = bytesToName(named.entry);
       return { ...named, bytes, own, reached: tree.reachedBy(reaches, coarsest) };
     })
@@ -87,6 +93,8 @@ interface Named {
   /** How many bytes the entry takes in a page of the directory. */
   readonly bytes: number;
   readonly kept: number;
+  /** The first level whose pictures never need it, or endless for what stands for itself. */
+  readonly goneFrom: number;
   /** The dates that it serves, in nanoseconds since the start of the release. */
   readonly from: bigint;
   readonly to: bigint;
@@ -96,9 +104,13 @@ interface Named {
   readonly reached: ReadonlyMap<number, Heights>;
 }
 
-/** Whether a page is named for a tile. The tiles over the level that it is kept at leave it out. */
-function isNamedFor({ kept }: Named, { level }: Tile): boolean {
-  return level >= kept;
+/**
+ * Whether a page is named for a tile. The tiles over the level that it is kept at leave it out. So do those of the narrow
+ * pictures in which what its stays stand in for is long out. A picture that is short of room lets things come out later,
+ * up to twice as late here.
+ */
+function isNamedFor({ kept, goneFrom }: Named, { level }: Tile): boolean {
+  return level >= kept && level < goneFrom;
 }
 
 /** Where something reaches to, and how high the ground lies under it. */
@@ -120,7 +132,11 @@ function bothHeights(one: Heights, other: Heights): Heights {
 }
 
 /** What the directory says of a page wherever it names it. */
-function namedBy(page: StaysOnPage, start: ExactDate): Omit<Named, 'bytes' | 'own' | 'reached'> {
+function namedBy(
+  page: StaysOnPage,
+  start: ExactDate,
+  radius: number,
+): Omit<Named, 'bytes' | 'own' | 'reached'> {
   const { cell, kept, stays, tile } = page;
   let [from, to, longest, largest, reach] = [endOf(cell), cell.from, 0n, 0, 0];
   for (const stay of stays) {
@@ -133,6 +149,7 @@ function namedBy(page: StaysOnPage, start: ExactDate): Omit<Named, 'bytes' | 'ow
   }
   if (from < cell.from) from = cell.from;
   if (to > endOf(cell)) to = endOf(cell);
+  const [standsFor] = stays.map(({ standsFor }) => standsFor);
   const models = new Map(stays.flatMap(({ model }) => (model ? [[model.page, linkOf(model)]] : [])));
   return {
     entry: {
@@ -143,12 +160,21 @@ function namedBy(page: StaysOnPage, start: ExactDate): Omit<Named, 'bytes' | 'ow
       largest,
       reach: upToMillimetres(reach),
       ...(stays.every(lastsOf) && { longest: spanOf(longest) }),
+      ...(standsFor !== undefined && { standsFor }),
       models: [...models.values()],
     },
     kept,
+    goneFrom: standsFor === undefined ? Number.POSITIVE_INFINITY : goneFrom(radius, standsFor),
     from,
     to,
   };
+}
+
+/** On the tiles of this level and of finer ones, whatever comes out in a picture is far smaller than what is out already. */
+function goneFrom(radius: number, standsFor: number): number {
+  let level = 0;
+  while (level < FINEST && standsFor < 2 * GONE * pixelAt(radius, level)) level += 1;
+  return level;
 }
 
 /** A length that says no less than it should, in few digits. */

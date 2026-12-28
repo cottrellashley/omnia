@@ -45,7 +45,9 @@ struct StaysPage {
   first: u32,
   many: u32,
   // The ball that they stand on, by its number among the things of the plan, counted from 1.
-  ball: u32,
+  @size(8) ball: u32,
+  // How far its stays have sunk into the ground, from 0 to 1, where they stand in for others that are out by now.
+  sunk: f32,
 }
 
 const NEVER = 0xffffu;
@@ -63,10 +65,10 @@ fn is_drawn(stay: Stay, page: StaysPage) -> bool {
   return is_there(stay, page) && step_of_size(stay) >= page.least && stay.lasts >= page.shortest;
 }
 
-// How far a stay has come out of the ground: 0 as it begins to, and 1 from twice that size on. It goes by the zoom alone,
-// and never by the date.
+// How far a stay has come out of the ground: 0 as it begins to, and 1 from twice that size on. What stands in for others
+// goes back into it once they are out. All of it goes by the zoom alone, and never by the date.
 fn come_out(stay: Stay, page: StaysPage) -> f32 {
-  return saturate(size_of(stay) * page.metre / page.comes_out - 1);
+  return saturate(size_of(stay) * page.metre / page.comes_out - 1) * (1 - page.sunk);
 }
 
 fn step_of_size(stay: Stay) -> u32 {

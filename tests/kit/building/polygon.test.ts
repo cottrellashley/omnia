@@ -11,6 +11,8 @@ import {
   piecesOf,
   planOf,
 } from '../../../kit/templates/building/polygon.ts';
+import { trianglesOf } from '../../oracles/triangles.ts';
+import { randomWholes } from '../../random.ts';
 import { randomSolids } from './forms.ts';
 
 const plans = randomSolids(5n, 1000).map(({ plan }) => plan);
@@ -27,6 +29,25 @@ describe('a plan', () => {
       }
       expect(pieces.reduce((sum, piece) => sum + areaOf(piece), 0)).toBeCloseTo(areaOfPlan(plan), 6);
     }
+  });
+
+  test('is cut into the triangles that the plainest way gives, however long and wild its line is', () => {
+    const whole = randomWholes(6n);
+    let many = 0;
+    for (let round = 0; round < 200; round += 1) {
+      const corners = whole(4, 90);
+      const outline = Array.from({ length: corners }, (_, at): Offset => {
+        // Every third line goes back on itself here and there, and so crosses itself.
+        const angle = ((at + (round % 3 === 0 ? whole(-2, 3) : 0)) / corners) * 2 * Math.PI;
+        const far = whole(100, 600) / 10;
+        return [far * Math.cos(angle), far * Math.sin(angle)];
+      });
+      const plan = planOf(outline);
+      if (!plan || isConvex(plan.outline)) continue;
+      expect(piecesOf(plan)).toEqual(trianglesOf(plan.outline));
+      many += 1;
+    }
+    expect(many).toBeGreaterThan(150);
   });
 
   test('goes round leftward, and its yards rightward, whichever way the recipe has them', () => {

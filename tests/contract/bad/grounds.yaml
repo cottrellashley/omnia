@@ -294,3 +294,16 @@ layers:
     look: field
     shapes: [{ outline: [[3.001, 3.001], [3.003, 3.001], [3.003, 3.0025]] }] # says: Nothing in this layer is longer than 0.0020 m. A place on a ground is [east, north] in metres from its middle, and not a longitude and a latitude.
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Clusters of houses that count as no size, with a width that is a word, and one name too many
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+clusters:
+  gaps: near # says: "gaps" is "near". Give metres, more than 0.
+  up to: 30
+  size: 0 # says: "size" is 0. Give metres, more than 0.
+  colour: red # says: There is no "colour" here. The fields are "gaps", "up to" and "size".
+evidence: [{ source: block:good/source, sure: made up }]

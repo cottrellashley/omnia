@@ -7,6 +7,7 @@ import {
   type StaysPage,
   sizeOfStep,
   stepOfSize,
+  sunkAt,
 } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
 import type { PageAddress, PageName } from '../../contract/pages.ts';
@@ -228,6 +229,8 @@ export function pagesOn(
     met.add(page.page);
     if (page.largest < least || (page.longest && Math.fround(inSeconds(page.longest)) < shortest))
       return false;
+    // What stands in for others is gone once they are out.
+    if (page.standsFor !== undefined && sunkAt(page.standsFor, seenFrom) === 1) return false;
     return isInPicture(page, sight, metre);
   };
   return entries.flatMap(({ pages }) => pages.filter((page) => serves(page) && isWanted(page)));
@@ -254,17 +257,18 @@ export function staysAsked(
   window: Window,
   balls: readonly BallSeen[],
 ): readonly Asked[] {
-  const asked = standingOn(known, view, window, balls).map((standing): Asked => {
+  const askedFrom = (standing: Standing): Asked => {
     return { ...standing, pages: pagesOn(standing, ({ dates }) => isDuring(view.date, dates)) };
-  });
-  const [tooMany] = asked
-    .flatMap(({ pages }) => pages.map(({ largest }) => largest))
-    .sort((a, b) => b - a)
-    .slice(MOST_PAGES);
-  if (tooMany === undefined) return asked;
-  const least = sizeOfStep(stepOfSize(tooMany) + 1);
-  return asked.map((one) => {
-    const pages = one.pages.filter(({ largest }) => largest >= least);
-    return { ...one, seenFrom: Math.max(one.seenFrom, least), pages };
-  });
+  };
+  let asked = standingOn(known, view, window, balls).map(askedFrom);
+  for (;;) {
+    const [tooMany] = asked
+      .flatMap(({ pages }) => pages.map(({ largest }) => largest))
+      .sort((a, b) => b - a)
+      .slice(MOST_PAGES);
+    if (tooMany === undefined) return asked;
+    const least = sizeOfStep(stepOfSize(tooMany) + 1);
+    // Where small things come out later, what stands in for them has to stay for longer.
+    asked = asked.map((one) => askedFrom({ ...one, seenFrom: Math.max(one.seenFrom, least) }));
+  }
 }

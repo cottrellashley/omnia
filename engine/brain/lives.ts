@@ -5,6 +5,7 @@ import {
   STEPS_ACROSS,
   type StaysPage,
   secondsBetween,
+  sunkAt,
 } from '../../contract/lives.ts';
 import { NO_PLATE } from '../../contract/places.ts';
 import { type Direction, directionIn, FACES, type Face, type Tile } from '../../contract/tiles.ts';
@@ -69,9 +70,9 @@ function staysSeen(known: Known, date: ExactDate, asked: Asked): readonly StaysS
 
 /** How a page lies in the picture, and which of its dates have passed. */
 function pageSeen(
-  { page, tile }: StaysPage,
+  { page, tile, standsFor }: StaysPage,
   { header, stays: { dates } }: StaysHeld,
-  { sight, metre }: Asked,
+  { sight, metre, seenFrom }: Asked,
   date: ExactDate,
 ): StaysPageSeen {
   const radius = sight.radius + header.base * metre;
@@ -82,6 +83,7 @@ function pageSeen(
     radius,
     reached: notchAt(dates, date),
     now: secondsBetween(middleOf(dates), date),
+    sunk: standsFor === undefined ? 0 : sunkAt(standsFor, seenFrom),
     near: nearest(tile, sight, radius, STEPS_ACROSS, STEPS_ACROSS - 1),
   };
 }
