@@ -9,7 +9,7 @@ import { type CookRecord, changesSince, type Making, reachedFrom } from '../../c
 import { doStep } from '../../cook/work/steps.ts';
 import { randomWholes } from '../random.ts';
 import { filesOf, tinyWorld, WORLDS } from '../worlds/worlds.ts';
-import { everyChangeOf, sortsOfRecipe, withoutOneKey } from './changes.ts';
+import { everyChangeOf, type ShareOfChanges, sortsOfRecipe, withoutOneKey } from './changes.ts';
 import { type Cooked, coarser, cooked, copyOf, fileOf, smallWorld } from './cooked.ts';
 
 /*
@@ -68,9 +68,15 @@ describe.each(WORLDS)('a cook of world %s that remembers gives what a clean one 
     before = await quick(tinyWorld(name));
   });
 
-  test.each(sortsOfRecipe(files))('after any change in a recipe of this sort: %s', async (sort) => {
+  // The changes in a thing take twice as long as those in any other recipe, so two tests share them out.
+  const shares = sortsOfRecipe(files).flatMap((sort): [string, ShareOfChanges][] => {
+    if (sort !== 'thing') return [[sort, { share: 0, of: 1 }]];
+    return [0, 1].map((share) => [`${sort}, half ${share + 1}`, { share, of: 2 }]);
+  });
+  test.each(shares)('after any change in a recipe of this sort: %s', async (words, share) => {
     let count = 0;
-    for (const { said, world } of everyChangeOf(files, sort, randomWholes(61n))) {
+    const [sort = ''] = words.split(',');
+    for (const { said, world } of everyChangeOf(files, sort, randomWholes(61n), share)) {
       count += 1;
       await reachedBy(coarser(world, 8), before, crew).catch((fault: Error) => {
         fault.message = `${said}: ${fault.message}`;

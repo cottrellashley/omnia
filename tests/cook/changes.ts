@@ -16,6 +16,12 @@ export function sortsOfRecipe(files: readonly RecipeFile[]): string[] {
   return [...new Set(recipesIn(files).map(sortOfRecipe))];
 }
 
+/** Which of the fields are changed, where several tests share them out: the first of 2, say, is { share: 0, of: 2 }. */
+export interface ShareOfChanges {
+  readonly share: number;
+  readonly of: number;
+}
+
 /**
  * Everything that somebody can change in the recipes of one sort, once: each number and each word made another, each
  * field left out, a recipe taken away, and each list given one entry less, one more, and the other order. Which recipe
@@ -26,10 +32,12 @@ export function* everyChangeOf(
   files: readonly RecipeFile[],
   sort: string,
   random: Random,
+  { share, of }: ShareOfChanges,
 ): Generator<Change> {
   const recipes = recipesIn(files);
   const ofSort = [...pathsIn(recipes)].filter(([recipe = 0]) => sortOfRecipe(at(recipes, [recipe])) === sort);
-  for (const [field, paths] of Map.groupBy(ofSort, fieldOf)) {
+  const fields = [...Map.groupBy(ofSort, fieldOf)].filter((_, at) => at % of === share);
+  for (const [field, paths] of fields) {
     const path = paths[random(0, paths.length)] as Path;
     const others = paths.map((path) => at(recipes, path));
     for (const [how, value] of changesOf(at(recipes, path), others, random)) {
