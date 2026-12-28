@@ -95,6 +95,25 @@ const SWARMS: readonly (readonly [string, SwarmOutside, readonly Looking[]])[] =
       { width: 2e24, from: [120, -10], at: [3e25, 0, 1e25] },
     ],
   ],
+  [
+    'a web of crowds that melt away as they come near',
+    lights({
+      look: 'crowds',
+      seed: 5,
+      count: 4e8,
+      greatest: 100,
+      each: {
+        is: 'crowd',
+        radius: { least: 2.5e22, most: 1e23 },
+        light: { watts: { least: 3e38, most: 3e40 }, kelvin: { least: 3900, most: 8000 } },
+      },
+      spread: { web: { radius: 4.4e26, voids: 8.8e24 } },
+    }),
+    [
+      { width: 5e25, from: [30, 30] },
+      { width: 2e25, from: [120, -10], at: [3e25, 0, 1e25] },
+    ],
+  ],
 ];
 
 describe('the members of', { timeout: 60_000 }, () => {
