@@ -36,32 +36,18 @@ fn in_small(radius: f32) -> f32 {
   return smoothstep(2.5, 5.0, radius);
 }
 
-// How a soft glow lies in the picture, in reaches of the core.
-struct Softly {
-  // From its middle along its longer side and along its shorter one, to where e has gone into its light half a time.
-  long_way: vec2f,
-  short_way: vec2f,
-  // The share of its light that arrives in its very middle.
-  middle: f32,
-}
-
-// None of its sides is drawn narrower than `least`.
-fn softly(point: Point, least: f32) -> Softly {
-  let lean = unpack2x16unorm(point.lean);
+// How far from the middle of a soft glow e has gone into its light half a time, in reaches of the core. None is drawn
+// narrower than `least`. One over the square of it is the share of its light that arrives in its very middle.
+fn softly(point: Point, least: f32) -> f32 {
   let radius = radius_of(point);
-  let turn = (lean.x - 0.5) * 6.283185307179586;
-  let longer = lean.y * LONGER;
-  let far = sqrt(least * least + radius * radius * longer * longer / 4);
-  let near = sqrt(least * least + radius * radius / (4 * longer * longer));
-  let way = vec2f(cos(turn), sin(turn));
-  return Softly(far * way, near * vec2f(-way.y, way.x), 1 / (far * near));
+  return sqrt(least * least + radius * radius / 4);
 }
 
 // Which share of a point can be seen past all that has a surface.
 fn left_of(point: Point) -> f32 {
   let middle = (point.at * vec2f(0.5, -0.5) + 0.5) * eye.pixels;
   let wide = radius_of(point) * lens.core;
-  if (wide < 1 || (point.own != SOFT && point.lean > 0)) { return is_clear(middle, point.depth); }
+  if (wide < 1 || point.lean > 0) { return is_clear(middle, point.depth); }
   var sum = 0.0;
   for (var one = 0; one < 16; one += 1) {
     // They lie on a spiral, so that each stands for as much of the disc.

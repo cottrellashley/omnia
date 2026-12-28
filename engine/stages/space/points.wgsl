@@ -9,14 +9,12 @@ struct Point {
   light: u32,
   // Its radius, as a share of the short side of the picture. It is 0 where it has none.
   radius: f32,
-  // Which way a galaxy leans, and how round that makes it look. Of a soft glow, which way it is longer, and by how much.
+  // Which way a galaxy leans, and how round that makes it look.
   lean: u32,
   // Thrown for whoever draws a galaxy. It is `SOFT` for a soft glow.
   own: u32,
 }
 const SOFT = 1u;
-// A soft glow is at most so many times longer than a round one that covers as much, and as many times narrower.
-const LONGER = 2.4;
 
 struct Lens {
   // How far the core of a point reaches, in pixels.
