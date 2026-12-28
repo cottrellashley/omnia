@@ -19,6 +19,8 @@ import {
   say,
 } from './reading.ts';
 import type { Terms } from './release.ts';
+import { compareDates } from './time/dates.ts';
+import type { DateWithDoubt } from './time/given.ts';
 import { type Life, life } from './time/life.ts';
 
 /*
@@ -57,6 +59,8 @@ export interface GroundLayer {
   /** Whether every view shows it, or only a view that names it among its layers. */
   readonly shown: 'always' | 'when asked';
   readonly material?: string;
+  /** Which of its states that is in, wherever a shape does not say otherwise. */
+  readonly state?: string;
   readonly shapes: readonly GroundShape[];
 }
 
@@ -68,6 +72,11 @@ interface Lasting {
   readonly bends: 'smoothly' | 'sharply';
   /** When it is there. Without this, for as long as the ground is. */
   readonly life?: Life;
+  /**
+   * Which state the material of the layer is in here. So a pond can freeze: its ice takes over on the date on which its
+   * water ends. What is there at one date is all in one state.
+   */
+  readonly state?: string;
 }
 
 export interface Patch extends Lasting {
@@ -84,7 +93,11 @@ export interface Way extends Lasting {
 const TAKEN = ['heights', 'sky'];
 
 export function ground(terms: Terms): Reader<Ground> {
-  const lasting = { bends: optional(oneOf('smoothly', 'sharply'), 'sharply'), life: optional(life(terms)) };
+  const lasting = {
+    bends: optional(oneOf('smoothly', 'sharply'), 'sharply'),
+    life: optional(life(terms)),
+    state: optional(name),
+  };
   const layer = record<GroundLayer>({
     name: andThen(name, (name, given) => {
       if (!TAKEN.includes(name)) return name;
@@ -93,6 +106,7 @@ export function ground(terms: Terms): Reader<Ground> {
     look: name,
     shown: optional(oneOf('always', 'when asked'), 'always'),
     material: optional(substance('Where a layer is made of nothing, leave "material" out.')),
+    state: optional(name),
     shapes: list(
       oneForm<GroundShape>({
         outline: record<Patch>({ outline: list(offset, 3), ...lasting }),
@@ -113,7 +127,7 @@ export function ground(terms: Terms): Reader<Ground> {
     ),
     detail: metres,
     heights: optional(heights),
-    layers: optional(eachNamed(layer, 0), []),
+    layers: optional(eachNamed(andThen(layer, inOneState), 0), []),
     styles: optional(styles, []),
     buildings: optional(list(building(terms), 0), []),
   });
@@ -145,6 +159,45 @@ const heights: Reader<Heights> = andThen(
     );
   },
 );
+
+/** Refuses a layer that would be in two states at one date, because its pages tell one for all of it. */
+function inOneState(layer: GroundLayer, given: Given): GroundLayer {
+  const { state: usual, shapes } = layer;
+  if (shapes.every(({ state }) => state === undefined)) return layer;
+  const inOrder = [...shapes.entries()].sort(([, { life: one }], [, { life: other }]) => {
+    if (!one || !other) return Number(one !== undefined) - Number(other !== undefined);
+    return compareDates(one.start.date, other.start.date);
+  });
+  // Of all that came before in one state, only what lasts longest can still be there.
+  const lasts = new Map<string | undefined, Life | undefined>();
+  for (const [at, { state = usual, life }] of inOrder) {
+    for (const [other, until] of lasts) {
+      if (other === state || (until?.end && life && compareDates(until.end.date, life.start.date) <= 0))
+        continue;
+      // Which state is the first one stands in the record of the material, and that is not known here.
+      const same =
+        state === undefined || other === undefined
+          ? ' Where both are meant to be in one, name it for both.'
+          : '';
+      say(
+        inside(given, 'shapes', at),
+        `Something else in this layer is there at the same time in ${inWords(other)}, and this is in ${inWords(state)}. A layer is in one state at a date. Give this a layer of its own, or correct the dates.${same}`,
+      );
+    }
+    const longest = lasts.get(state);
+    const isLonger = !lasts.has(state) || (longest?.end && (!life?.end || isLater(life.end, longest.end)));
+    if (isLonger) lasts.set(state, life);
+  }
+  return layer;
+}
+
+function inWords(state: string | undefined): string {
+  return state === undefined ? 'the first state of its material' : `the state "${state}"`;
+}
+
+function isLater(one: DateWithDoubt, other: DateWithDoubt): boolean {
+  return compareDates(one.date, other.date) > 0;
+}
 
 /** Refuses what lies outside of the ground that it is told of, and heights that do not reach over all of it. */
 function withinIt({ across, heights, layers, buildings }: Ground, given: Given): void {

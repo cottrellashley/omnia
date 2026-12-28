@@ -195,12 +195,12 @@ layers:
   - name: fields
     look: field
     material: rock
-    shapes: [{ outline: [[-90, 20], [-30, 20], [-30, 80]], life: { start: 1100, end: 1500 } }]
+    shapes: [{ outline: [[-90, 20], [-30, 20], [-30, 80]], state: solid, life: { start: 1100, end: 1500 } }]
   - name: roads
     look: road
     shapes: [{ along: [[-150, 0], [0, 0], [90, 40]], width: 5, bends: smoothly }]
 styles:
-  - { name: hut, walls: planks, roof: { shape: gabled, look: thatch, pitch: 50 } }
+  - { name: hut, walls: planks, roof: { shape: gabled, look: reed, material: rock, state: solid, pitch: 50 } }
 buildings:
   - { style: hut, outline: [[10, 10], [18, 10], [18, 15], [10, 15]], height: 3, life: { start: 1300 } }
 evidence: [{ source: block:good/source, sure: made up }]
@@ -252,6 +252,7 @@ part: swarm
 of: block:good/all
 look: star
 material: gas
+state: thin
 seed: 1
 count: 1000
 each: { light: { watts: { least: 1e20, most: 1e26 }, kelvin: { least: 3000, most: 9000 } } }
@@ -265,6 +266,7 @@ part: cloud
 of: block:good/all
 look: gas
 material: gas
+state: thin
 seed: 1
 spread:
   disc:

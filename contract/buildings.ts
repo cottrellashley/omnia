@@ -37,6 +37,8 @@ export interface Style {
   /** The look of the walls, and what they are made of. */
   readonly walls: string;
   readonly material?: string;
+  /** Which of its states that is in. Without this, it is in the first one of its record. */
+  readonly state?: string;
   readonly colour?: Colour;
   readonly roof: RoofStyle;
   /** How high a floor is, and how far one window lies from the next, in metres. Without them the walls have no windows. */
@@ -47,7 +49,9 @@ export interface Style {
 export interface RoofStyle {
   readonly shape: RoofShape;
   readonly look: string;
+  /** What lies on it, and in which state. A roof may be of water that is frozen. */
   readonly material?: string;
+  readonly state?: string;
   readonly colour?: Colour;
   /** How steep it is, in degrees. A flat roof has none, and nor has a dome. Without it, a roof is as steep as most are. */
   readonly pitch?: number;
@@ -110,6 +114,7 @@ const roofStyle: Reader<RoofStyle> = andThen(
     shape: oneOf(...ROOFS),
     look: name,
     material: optional(name),
+    state: optional(name),
     colour: optional(colour),
     pitch: optional(pitch),
     rim: optional(rim),
@@ -118,7 +123,10 @@ const roofStyle: Reader<RoofStyle> = andThen(
     tanks: optional(likely),
   }),
   (roof, given) => {
-    const { shape } = roof;
+    const { shape, material, state } = roof;
+    if (state !== undefined && material === undefined) {
+      say(inside(given, 'state'), 'This names a state, and nothing says of what. Give the "material" too.');
+    }
     if ((shape === 'flat' || shape === 'dome') && roof.pitch !== undefined) {
       return refuse(inside(given, 'pitch'), `A roof that is ${shape} has no slope. Leave "pitch" out.`);
     }
@@ -137,6 +145,7 @@ export const styles: Reader<readonly Style[]> = eachNamed(
     name,
     walls: name,
     material: optional(name),
+    state: optional(name),
     colour: optional(colour),
     roof: roofStyle,
     floor: optional(moreThanNothing),

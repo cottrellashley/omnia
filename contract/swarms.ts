@@ -16,6 +16,8 @@ export interface Swarm extends OfAnyKind<'swarm'> {
   readonly look: string;
   /** What its members are made of. */
   readonly material: string;
+  /** Which of its states that is in. Without this, it is in the first one of its record. */
+  readonly state?: string;
   /** What the rule starts from. Another seed lays out others, as many and in the same way. */
   readonly seed: number;
   /** How many there are, once all of them are there. */
@@ -61,9 +63,21 @@ export interface Rounds {
 
 export function swarm(terms: Terms): Reader<Swarm> {
   const fields = record<Swarm>({
-    ...ofAnyKind('swarm', terms, 'material', 'count', 'greatest', 'each', 'spread', 'rounds', 'there'),
+    ...ofAnyKind(
+      'swarm',
+      terms,
+      'material',
+      'state',
+      'count',
+      'greatest',
+      'each',
+      'spread',
+      'rounds',
+      'there',
+    ),
     look: name,
     material: substance('Say what each of them is made of.'),
+    state: optional(name),
     seed,
     count,
     greatest: optional(number('a number, 1 or more', (greatest) => greatest >= 1)),
