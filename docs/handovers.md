@@ -16,8 +16,8 @@ All widths are those of the shorter side of the picture. Unless a line says othe
 
 | Where | What gives way to what | What was seen | Holds | Who has it |
 |---|---|---|---|---|
-| 93 to 1.6 billion light-years | The whole universe to one web, and that to a finer one | A ball of fine threads at the start. Then a blur of streaks at 10.6, dim small worms at 4.2, and single streaks at 1.6. That is three looks within three doublings | No | Stars and galaxies. New threads are on their way |
-| 210 to 85 million light-years | The web with its gas to single galaxies | The gas goes out at once, and only points are left | No | Stars and galaxies, with the threads |
+| 98 billion to 160 million light-years | The whole universe to one web, and that to finer ones | One look of fine threads all the way, with steps of 4 to 16. Seen on the software chip, three pictures to a doubling. Small faults: a knot swells into a pale blur between 10 and 4 billion, and some galaxies stand in short curved strings | Yes | Stars and galaxies, for the small faults |
+| 160 million to 1 million light-years | The web with its gas to single galaxies, and to ours | The gas thins out into its galaxies and those go by, with steps that sink evenly from 15 to nearly nothing. Seen the same way | Yes | |
 | 200,000 to 26,000 light-years | Our galaxy to the place of the Sun in it | The spiral turns into stars evenly. The middle swings aside between 92,000 and 26,000 light-years, by a step of up to 20 | Nearly | The engine. A wider band is asked for |
 | 26,000 to 1.4 light-years | The stars of the galaxy to those round the Sun | Even, with steps of 2 to 7 | Yes | |
 | 1.4 light-years to 460 times the way from the Sun to the Earth | The stars to the planets | Nothing changes for about two seconds of a quick zoom | Yes, but it is empty | Stars and galaxies |
@@ -47,7 +47,7 @@ All widths are those of the shorter side of the picture. Unless a line says othe
 | The whole Earth, at any speed | Time that stands to time that runs too fast to show | At seven speeds, from an hour to 100 years a second, no spot flashes ([D-0190](decisions/0190-one-hour-and-one-day-at-speed.md)). Seen on the software chip | Yes | |
 | Any date, by any way | One moment to another | The same picture whichever way one came. Gate 1 holds it with every build | Yes | |
 | The Big Bang and today | Time that runs to its end | It stopped with a jump. It comes to rest softly now | To be seen again | The joins |
-| The first 76 seconds of the block at its own pace | The first glow to the dark, to the first stars, to the web | Nothing pops, and nothing stands empty. The glow stood unchanged for ten seconds | Nearly | Stars and galaxies. A mend is on its way |
+| All of time at its own pace, in one minute | The first glow to the dark, to the first stars, to the web | A spark swells into a glow, which turns white, gold and orange. Then come the dark with its first threads, and the web. Seen on the software chip, which is too slow to show whether it is even | To be seen again | Stars and galaxies |
 | The birth of the Earth to today | A young ball to drifting lands, to the picture of today | 640 seconds without a pop. For 125 of them nothing changed, between a million years ago and 1750. The paces are mended since | To be seen again | The joins |
 | The sky, 2.47 and 1.09 billion years ago | The Sun goes round the galaxy | The sky lights up for half a second, each time | No | Stars and galaxies |
 | Below 2 km, while time runs | Shadows, traffic and light from one hour to the next | Not looked at yet | Not known | The joins |
