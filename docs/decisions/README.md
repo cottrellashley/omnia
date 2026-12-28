@@ -13,7 +13,7 @@ A note is not needed for ordinary code inside one folder, behind its interface a
 
 ## How a note is written
 
-Copy `0000-template.md` to the next free number. Fill in every heading. The same change that adds the note also updates the text it changes, in `docs/design.md`, `docs/plan.md`, `docs/gates.md` or `docs/limits.md`. A note never stands in for an out-of-date document.
+Copy `0000-template.md` to a free number. Agents that build side by side each have a block of numbers of their own. Fill in every heading. The same change that adds the note also updates the text it changes, in `docs/design.md`, `docs/plan.md`, `docs/gates.md` or `docs/limits.md`. A note never stands in for an out-of-date document.
 
 ## Who decides
 
@@ -23,7 +23,11 @@ Copy `0000-template.md` to the next free number. Fill in every heading. The same
 | How the engine is built | The agent doing the change, by a note, within the design |
 | A proposed limit that a laptop has now measured | The numbers decide. The note records them and the file they came from |
 
-## The notes so far
+## Where the list of notes is
+
+The folder is the list. The name of each note says what it decides, and its first line says it in words. The table below holds the notes up to 28 December 2026, and no line is added to it.
+
+## The first notes
 
 Notes 0001 to 0013 were written on 28 December 2026. They apply the ten blocking fixes of the three independent reviews in `docs/review/`.
 
