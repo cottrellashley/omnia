@@ -16,7 +16,7 @@
 
 **A sheet may say how long it takes to come in.** From the start of its life on it comes in place of what showed there before. At the end of that life the usual look comes back as slowly. Without a time, each change is over at once.
 
-**On each tile the sheets follow each other.** `check` refuses two that show on one tile on one date. It refuses a change that begins before the last one is over. A tile may have no sheet on some dates, and then the tile over it shows ([D-0211](0211-the-past-may-be-told-more-coarsely.md)).
+**On each tile the sheets follow each other.** `check` refuses two that show on one tile on one date. It refuses a change that begins before the last one is over. A tile may have no sheet on some dates, and then the tile over it shows ([D-0212](0212-the-past-may-be-told-more-coarsely.md)).
 
 **A whole picture may take its time as well.** It then comes in from the start of its map on, over all that lies under it: the body itself, and the layers of every map that began before its own. Such a layer is hidden once the picture is there. A map that began on the same date or later lies over the picture, as every layer did until now. Where several maps have a picture on one date, that of the one that began last shows.
 
