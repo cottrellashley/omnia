@@ -522,6 +522,20 @@ describe('the picture of space', { timeout: 60_000 }, () => {
     expect(Math.max(...lights) / Math.min(...lights)).toBeLessThan(1.08);
   });
 
+  test('leaves the sky dark above an eye that stands within a disc of gas, and shows the band of it', async () => {
+    const light = { watts: 1e36, kelvin: 6500 };
+    const spread = { disc: { radius: 1e20, half: 4e19, thick: 2e18 } };
+    const gas = { name: 'gas', look: 'gas', material: 'gas', seed: 4, light, spread } as CloudOutside;
+    const all = async (from: Looking['from']) => {
+      const seen = lookAt({ clouds: [gas] }, { width: 1e15, from, at: [4e19, 0, 0] }, SMALL);
+      return (await drawn({ ...seen, exposure: 1e9 })).glow;
+    };
+    const [band, sky] = [await all([180, 0]), await all([180, 90])];
+    expect(sky).toBeGreaterThan(0);
+    // Where the gas right round the eye counts in full, it comes to no more than 3.5 times.
+    expect(band / sky).toBeGreaterThan(9);
+  });
+
   test('thins out toward the edge of a ball as its law says, however evenly that is', async () => {
     const [radius, width] = [1e20, 2.4e20];
     const lights: number[] = [];
