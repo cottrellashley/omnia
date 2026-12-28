@@ -22,6 +22,8 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A piece of ground | A round piece of the surface of a body, told in metres round the place of a thing such as a town: its heights, what covers it, and what is built on it |
 | A footprint | The line round the foot of a building |
 | A style | What many buildings of one place share: the look of walls and roof, how high a floor is, and how far one window lies from the next |
+| Relief | How high a piece of ground lies at every place, as its tiles show it. Whatever is built there takes its height from it |
+| A solid | A building between its recipe and its picture: its plan, its heights and its roof in a few dozen bytes. One program makes the faces out of it, in the cook and on the visitor's machine |
 | A phase of a body | What a body is from one date until the next: its size, its look, what it is made of, the light it gives, and whether its surface is stable. Its recipe says how long the body takes to come to it |
 | The tree | What can be chosen at a date, and what lies inside what |
 | A node | One thing in the tree, with what is hung under it |

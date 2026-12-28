@@ -30,6 +30,10 @@ Five of the ten kinds cannot be used yet: a prop, a swarm, a cloud, a clip and a
 | The record of a material leads into it, and says nothing of how it looks from outside. So nothing fills the widths between the last tile and the first specimen | The outside of a material in bands of width, in the same record |
 | One line of evidence speaks for a whole ball or a whole map. So no recipe can say that one phase, one key or one outline is less sure than the rest, or that borders of two ages come from two sources. The outside that a parent holds has no evidence at all | A phase, a key and an outline may have evidence of their own, and the outside hands it on. Gate 17 needs it |
 | The design says that recipes give what fills the widths of a star or a cloud down to its first sample, and a solid shape that is no ball. No recipe can | A field for each, or a rule in the design that works it out |
+| A bridge lies on the ground like any other cover, because no shape says how high it hangs. Cars and ships would then go through each other | A way may give its height over the ground at each of its places |
+| A building has one shape of roof out of six, one material for its walls, and the same windows on all sides and floors. A roof in two steps, a round tower on a corner and a shop at the foot of a house cannot be told | More shapes, and an own style for a stretch of floors |
+| A yard can be cut into a building, and no hole into a patch of cover. A lake with an island is told as an island over a lake | A patch may give the lines round its holes |
+| No recipe can place a tree, a lamp or a car, and none can say that a wood is dense or old | A rule of cover sets them down, from what grows there and how densely. A record for each only where one is known |
 
 ## To be closed in part 1c, before the contract is frozen
 
