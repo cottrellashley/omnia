@@ -1,3 +1,4 @@
+import { fallOf } from '../../contract/crowds.ts';
 import {
   amountAt,
   type Cell,
@@ -76,6 +77,7 @@ function ofSwarm(
   const { rule, radius, rounds, focus, faintest } = swarm;
   const { watts } = rule.each.light ?? { watts: { least: 0, most: 0 } };
   const cut = cutOf(rule);
+  const fall = fallOf(watts, cut);
   return swarm.cells.flatMap(({ cell, members }) => {
     return numbered(rule, cut, cell).flatMap((member): PointShown[] => {
       if (member.number >= members) return [];
@@ -86,7 +88,7 @@ function ofSwarm(
       }) as [number, number, number];
       const away = 1 / perspective - at[2];
       const metres = Math.hypot(at[0], at[1], away) * width;
-      let light = (exposure * amountAt(watts, cut.count, member.rank)) / (4 * Math.PI * metres * metres);
+      let light = (exposure * amountAt(fall, member.rank)) / (4 * Math.PI * metres * metres);
       light *= inArms(rule.spread, place, swarm.arms);
       if (focus) light *= Math.exp(-(((away - focus.away) / focus.deep) ** 2));
       light *= Math.min(1, Math.max(0, (1.01 * swarm.there - member.comes) * 100));

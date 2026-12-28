@@ -55,9 +55,9 @@ struct Matter {
   // How many times brighter its brightest member is at the distance of its radius than the faintest that is seen by itself,
   // or 0 where it has none.
   brightest: f32,
-  // Which share of its light is too faint for that: a power, and where it ends.
+  // Which share of its light is too faint for that: a power, and the logarithm of where it ends.
   fades: f32,
-  whole: f32,
+  ends: f32,
 }
 
 @group(0) @binding(0) var<uniform> eye: Eye;
@@ -225,8 +225,11 @@ fn fullness(matter: Matter, square: f32) -> f32 {
 }
 
 fn too_faint(matter: Matter, away: f32) -> f32 {
-  let needed = 1.45 * away * away / matter.brightest;
-  return (matter.whole - clamp(pow(needed, matter.fades), 1, matter.whole)) / (matter.whole - 1);
+  let needed = max(1.45 * away * away / matter.brightest, 1e-30);
+  // Logarithms hold what the power itself would have no room for.
+  let starts = clamp(matter.fades * log2(needed), min(matter.ends, 0), max(matter.ends, 0));
+  let last = exp2(matter.ends);
+  return (last - exp2(starts)) / (last - 1);
 }
 
 struct Pattern {

@@ -44,6 +44,8 @@ class Raw:
 
 def outlines(buildings):
     """The outlines of buildings as they stand in a recipe, for whatever has to find room between them."""
+    if not buildings:
+        return np.array([], dtype=object)
     lengths = [len(building["outline"]) + 1 for building in buildings]
     xy = np.concatenate([np.array([*building["outline"], building["outline"][0]]) for building in buildings])
     return shapely.polygons(shapely.linearrings(xy, indices=np.repeat(np.arange(len(lengths)), lengths)))

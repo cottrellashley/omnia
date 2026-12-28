@@ -21,7 +21,10 @@ import { type Dating, duration, instant } from './time/life.ts';
  * the thing changes with the date, all of this goes with it. A recipe gives the lengths as they are once the thing has
  * come to the last of its sizes.
  */
-export type Spread = { readonly ball: Ball } | { readonly disc: Disc } | { readonly web: Web };
+export type Spread = SpreadRound | { readonly web: Web };
+
+/** What lies round one middle. */
+export type SpreadRound = { readonly ball: Ball } | { readonly disc: Disc };
 
 /** The same on every side of the middle. */
 export interface Ball {
@@ -77,11 +80,18 @@ export function radiusOf(spread: Spread): number {
 }
 
 export function spread(dating: Dating): Reader<Spread> {
-  return oneForm<Spread>({
+  return oneForm<Spread>({ ...formsRound(dating), web: record<{ web: Web }>({ web }) });
+}
+
+export function spreadRound(dating: Dating): Reader<SpreadRound> {
+  return oneForm<SpreadRound>(formsRound(dating));
+}
+
+function formsRound(dating: Dating) {
+  return {
     ball: record<{ ball: Ball }>({ ball }),
     disc: record<{ disc: Disc }>({ disc: disc(dating) }),
-    web: record<{ web: Web }>({ web }),
-  });
+  };
 }
 
 /** Half of what thins out to nothing at its edge lies nearer to the middle than this, as a share of its radius. */

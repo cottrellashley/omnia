@@ -110,7 +110,7 @@ export function roundOf(known: Known, ways: readonly [Along, ...Along[]], view: 
         const { outside } = onWay ?? child;
         const further = onWay?.along;
         if (!isThere(date, outside.life)) continue;
-        const lies = fixedIn(stand.fixed[depth], outside);
+        const lies = fixedIn(stand.fixed[depth], outside, parent);
         const out = share * comesOut(apartFrom(parent, outside, lies), width);
         if (out === 0 && !givesLight(outside)) continue;
         const seen = spot(outside, lies, further === along);

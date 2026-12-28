@@ -1,0 +1,38 @@
+{
+  "name": "Roof gravel",
+  "shadow": "#191c25",
+  "body": "#93837a",
+  "light": "#fff3d5",
+  "layers": [
+    {
+      "form": "split",
+      "metres": 3,
+      "relief": 0.29,
+      "strength": 0.65
+    },
+    {
+      "form": "round",
+      "metres": 0.32,
+      "relief": 0.82,
+      "strength": 0.88
+    },
+    {
+      "form": "angular",
+      "metres": 0.017,
+      "relief": 0.54,
+      "strength": 0.7
+    },
+    {
+      "form": "split",
+      "metres": 0.003,
+      "relief": 0.65,
+      "strength": 0.56
+    },
+    {
+      "form": "angular",
+      "metres": 0.00047,
+      "relief": 0.64,
+      "strength": 0.63
+    }
+  ]
+}

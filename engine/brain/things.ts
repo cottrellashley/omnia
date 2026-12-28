@@ -2,7 +2,7 @@ import { isThere } from '../../contract/time/life.ts';
 import type { View } from '../../contract/view.ts';
 import { type Ball, type OrbitSeen, SIGN, type Spot, type ThingSeen } from '../plan/plan.ts';
 import { type BallAt, lightOf } from './balls.ts';
-import { groundAxes, onCircle } from './fixed.ts';
+import { groundAxes, onCircle, sizeAt } from './fixed.ts';
 import type { BallSeen, GlobeRead, GlobesRead } from './globe.ts';
 import { layersShown, looksOn, seenAxes } from './layers.ts';
 import { goneInto, type Here } from './round.ts';
@@ -64,11 +64,11 @@ export function thingsSeen(
   halves: Halves,
   { globes }: GlobesRead,
 ): readonly ThingSeen[] {
-  const { width } = view;
+  const { width, date } = view;
   return things.flatMap((here): ThingSeen[] => {
     const { outside, ball } = here;
     const at = inShares(here.at, width);
-    const radius = (ball?.radius ?? sizeOf(outside)) / width;
+    const radius = (ball?.radius ?? sizeAt(outside, date)) / width;
     const tiled = globes.get(outside.id);
     const drawn = tiled ? 'globe' : drawnAs(here, width);
     // What the picture lies in is all round the eye, so it never stands in the way. Its sign can.

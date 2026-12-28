@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   coverAt,
+  coverAtHalf,
   fullnessAt,
   type Law,
   lawOf,
@@ -88,6 +89,22 @@ test('the cover of a disc is all that lies over its plane', () => {
       }
       expect(sum).toBeCloseTo(coverAt(law, out * out), 4);
     }
+  }
+});
+
+test('at the half, as much lies over the plane as all heights there come to', () => {
+  for (const [, spread] of SPREADS) {
+    const law = lawOf(spread);
+    if (law.sort === 'web') continue;
+    const half = measured(law, 0, 1 / 2);
+    const tall = law.sort === 'disc' ? 10 * law.high : 1;
+    let sum = 0;
+    const steps = 40_000;
+    for (let step = 0; step < steps; step += 1) {
+      const height = tall * ((2 * (step + 0.5)) / steps - 1);
+      sum += fullnessAt(law, [half, 0, height]) * ((2 * tall) / steps);
+    }
+    expect(coverAtHalf(law) / sum).toBeCloseTo(1, 3);
   }
 });
 

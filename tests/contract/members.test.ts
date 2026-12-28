@@ -1,21 +1,19 @@
 import { describe, expect, test } from 'vitest';
-import type { Range } from '../../contract/amounts.ts';
 import { fullnessAt } from '../../contract/laws.ts';
 import {
-  amountAt,
-  amountOfAll,
   type Cell,
   cellsUnder,
   cutOf,
   firstCells,
   greaterThan,
-  howManyOver,
   IN_CELL,
   type Member,
   membersOf,
+  periodsOf,
   type Rule,
 } from '../../contract/members.ts';
 import { seedIn, thrown } from '../../contract/seeds.ts';
+import { toNanoseconds } from '../../contract/time/dates.ts';
 
 const LIGHT = { watts: { least: 1, most: 1000 }, kelvin: { least: 3000, most: 9000 } };
 const ROUNDS = { way: 'at one speed', period: { days: 1000, nanoseconds: 0 }, radius: 20 } as const;
@@ -132,33 +130,74 @@ test('the eight cells under one fill it, and hold equally many', () => {
   }
 });
 
-describe('an amount', () => {
-  const ranges: readonly (readonly [Range, number])[] = [
-    [{ least: 1, most: 1000 }, 5000],
-    [{ least: 2, most: 3 }, 900],
-    // It falls just as fast as the rank grows, so that every halving gives as much as the one before.
-    [{ least: 0.001, most: 1 }, 1000],
-    [{ least: 1e24, most: 4e30 }, 1e5],
-  ];
+describe('a swarm of two million million', () => {
+  // A number of 32 bits ends at 4,294,967,295. Whoever counts members with one lays out the same few again and again.
+  const rule: Rule = {
+    seed: 3,
+    count: 2e12,
+    greatest: 1e9,
+    each: { light: LIGHT },
+    spread: { disc: { radius: 5e20, half: 2e20, thick: 1e19 } },
+    rounds: ROUNDS,
+  };
+  const cut = cutOf(rule);
 
-  test.for(ranges)('goes from the most for the greatest to the least for the last: %o', ([range, count]) => {
-    expect(amountAt(range, count, 0)).toBe(range.most);
-    expect(amountAt(range, count, count - 1) / range.least).toBeCloseTo(1, 9);
-    for (const rank of [0, 3, 77, 500]) {
-      expect(howManyOver(range, count, amountAt(range, count, rank))).toBeCloseTo(
-        rank === 0 ? 0 : rank + 1,
-        6,
-      );
+  test('has a place of its own for each member, also for those numbered over four thousand million', () => {
+    // Down from the first level into one cell after another, and all of what lies in the eight round each way.
+    let cell = firstCells(rule, cut)[11] as Cell;
+    const places = new Set<string>();
+    let many = 0;
+    for (let level = 1; greaterThan(cut, level) < cut.count; level += 1) {
+      const eight = cellsUnder(cut.law, cell);
+      for (const one of eight) {
+        const members = membersOf(rule, cut, one);
+        const [first, next] = [greaterThan(cut, level), greaterThan(cut, level + 1)];
+        for (const member of members) {
+          expect(member.rank >= first && member.rank < next).toBe(true);
+          expect(Number.isInteger(member.rank)).toBe(true);
+          places.add(placed(member));
+        }
+        many += members.length;
+      }
+      cell = eight[level % 8] as Cell;
     }
-    expect(howManyOver(range, count, range.most * 2)).toBe(0);
-    expect(howManyOver(range, count, range.least / 2)).toBe(count);
+    expect(cell.level).toBe(9);
+    expect(greaterThan(cut, 8)).toBeGreaterThan(2 ** 32);
+    expect(many).toBeGreaterThan(30_000);
+    expect(places.size).toBe(many);
+  });
+});
+
+describe('a round', () => {
+  const swarm: Rule = {
+    seed: 8,
+    count: 200_000,
+    each: { light: LIGHT },
+    spread: { disc: { radius: 40, hole: 4, half: 17, thick: 2 } },
+  };
+
+  test.for([
+    ['at one speed', 1],
+    ['as planets do', 3 / 2],
+  ] as const)('%s takes as long for a band as it does where half of the band lies nearer', ([way, power]) => {
+    const rule: Rule = { ...swarm, rounds: { way, period: { days: 700, nanoseconds: 13 }, radius: 10 } };
+    const cut = cutOf(rule);
+    const outward = Map.groupBy(allCells(rule), ({ band }) => band);
+    const periods = periodsOf(rule);
+    expect(periods).toHaveLength(32);
+    for (const [band, period] of periods.entries()) {
+      const members = (outward.get(band) ?? []).flatMap((cell) => membersOf(rule, cut, cell));
+      const far = members.map(({ place: [x, y] }) => Math.hypot(x, y) * 40).sort((a, b) => a - b);
+      const middle = far[Math.floor(far.length / 2)] as number;
+      const once = Number(toNanoseconds({ days: 700, nanoseconds: 13 }));
+      expect(Number(period) / (once * (middle / 10) ** power)).toBeCloseTo(1, 1.6);
+    }
   });
 
-  test.for(ranges)('of all together is the sum of all: %o', ([range, count]) => {
-    let sum = 0;
-    // The amount that lies between two ranks is that of the place in between.
-    for (let rank = 0; rank < count - 1; rank += 1) sum += amountAt(range, count, rank + 0.5);
-    expect(amountOfAll(range, count) / sum).toBeCloseTo(1, 1);
+  test('as one piece takes as long everywhere, and what does not go round has none', () => {
+    const period = { days: 700, nanoseconds: 13 };
+    expect(periodsOf({ ...swarm, rounds: { way: 'as one piece', period } })).toEqual([toNanoseconds(period)]);
+    expect(periodsOf(swarm)).toEqual([]);
   });
 });
 

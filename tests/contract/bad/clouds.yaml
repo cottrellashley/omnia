@@ -79,3 +79,14 @@ seed: 1
 spread: { ball: { radius: 1e10 } }
 light: { watts: 1e30, kelvin: 5000, lines: [{ wave: 5e-7, share: 1 }] } # says: There is no "lines" here. The fields are "watts" and "kelvin".
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A cloud in sheets and threads
+part: cloud
+of: block:good/all
+look: gas
+material: gas
+seed: 1
+spread: { web: { radius: 1000, voids: 10 } } # says: "spread" is {"web":{"radius":1000,"voids":10}}. Give a record with "ball" or "disc".
+dims: 0.5
+evidence: [{ source: block:good/source, sure: made up }]

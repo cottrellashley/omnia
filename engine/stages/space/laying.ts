@@ -1,4 +1,5 @@
-import { cutOf, fallOf, greaterThan, IN_CELL } from '../../../contract/members.ts';
+import { fallOf } from '../../../contract/crowds.ts';
+import { cutOf, greaterThan, IN_CELL } from '../../../contract/members.ts';
 import type { Strewn, SwarmSeen } from '../../plan/plan.ts';
 import { eyeFrom, ROOM, TOGETHER } from '../../plan/space.ts';
 import { colourOfHeat } from './colours.ts';
@@ -75,7 +76,7 @@ function writeSwarm(
   into.real.set(
     [
       crowd.count,
-      each.light ? fallOf(each.light.watts, crowd).falls : 0,
+      each.light ? fallOf(each.light.watts, crowd).power : 0,
       law.sort === 'web' ? 0 : law.core,
       law.sort === 'disc' ? law.hole : 0,
       law.sort === 'disc' ? law.high : 0,
@@ -95,7 +96,7 @@ function writeSwarm(
   const { focus } = swarm;
   into.real.set(
     [
-      each.radius ? fallOf(each.radius, crowd).falls : 0,
+      each.radius ? fallOf(each.radius, crowd).power : 0,
       swarm.faintest,
       focus ? focus.away / swarm.radius : 0,
       focus ? swarm.radius / focus.deep : 0,

@@ -93,6 +93,26 @@ function onTheWay(keys: readonly Entry[]): (at: number) => Dated | undefined {
   return (at) => keys[Math.max(at - 1, 0)]?.date;
 }
 
+/**
+ * Every size that a thing gives is one that it has, or one that it is on its way to or from. What grows with its age has an
+ * age at each of them.
+ */
+export function* sizesCount({ things }: Records, terms: Terms): Faults {
+  for (const held of things) {
+    const { life, reach } = held.value;
+    if (!reach) continue;
+    const { grows, sizes } = reach;
+    const path = ['reach', 'sizes'];
+    const from = (at: number) => sizes[grows === 'in steps' ? at : Math.max(at - 1, 0)]?.date;
+    yield* everyOne(held, path, sizes, from, { life, called: 'this thing' }, terms);
+    const { date } = life.start;
+    const ageless = sizes.findLastIndex((size) => size.date && compareDates(size.date.date, date) <= 0);
+    if (grows !== 'with its age' || ageless < 0) continue;
+    const said = `This thing starts on ${terms.calendar.inWords(date)}, and what grows with its age has a size to grow from only after that. Give this size a later date.`;
+    yield held.wrong([...path, ageless, 'date'], said);
+  }
+}
+
 /** Every turn of a plate is part of how it moves while the ground is there. Before its first turn a plate rests. */
 export function* turnsCount(records: Records, terms: Terms): Faults {
   const { under, livesOfGround } = groundsIn(records);

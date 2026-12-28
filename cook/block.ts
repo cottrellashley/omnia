@@ -25,11 +25,10 @@ export interface Block {
   children(of: Id): readonly Id[];
   /** The ball that a thing is. What is no body has none. */
   ball(of: Id): Body | undefined;
+  /** The swarms and the clouds that lie round the middle of a thing, in the order of their names. */
+  matter(of: Id): readonly (Swarm | Cloud)[];
   /** The maps on the ground of a thing, in the order of their names. What covers a piece of ground is one as well. */
   maps(of: Id): readonly MapInBlock[];
-  /** The swarms and the clouds of a thing, each in the order of their names. */
-  swarms(of: Id): readonly Swarm[];
-  clouds(of: Id): readonly Cloud[];
   /** The piece of ground that lies round a thing, as it is seen from close by. */
   ground(of: Id): Ground | undefined;
   /** What a thing came from. */
@@ -65,17 +64,13 @@ export function blockOf({ release, things, happenings, parts, descents }: World)
   const grounds = new Map(parts.flatMap((part) => (part.kind === 'ground' ? [[part.of, part]] : [])));
   const maps = parts
     .filter((part) => part.kind === 'map on a globe')
-    .toSorted(byTheirNames)
+    .toSorted((a, b) => inOrder(a.name, b.name))
     .map((map): MapInBlock => ({ ...map, layers: map.layers.map(withCarriers) }));
   const mapsOf = Map.groupBy(maps, ({ of }) => of);
-  const swarmsOf = Map.groupBy(
-    parts.filter((part) => part.kind === 'swarm').toSorted(byTheirNames),
-    ({ of }) => of,
-  );
-  const cloudsOf = Map.groupBy(
-    parts.filter((part) => part.kind === 'cloud').toSorted(byTheirNames),
-    ({ of }) => of,
-  );
+  const matter = parts
+    .filter((part) => part.kind === 'swarm' || part.kind === 'cloud')
+    .toSorted((a, b) => inOrder(a.name, b.name));
+  const matterOf = Map.groupBy(matter, ({ of }) => of);
   const covers = new Map<Id, readonly MapInBlock[]>();
   const from = new Map(descents.map(({ of, from }) => [of, from]));
   const orbits = new Map(
@@ -100,6 +95,7 @@ export function blockOf({ release, things, happenings, parts, descents }: World)
     },
     children: (of) => (children.get(of) ?? []).map(({ id }) => id),
     ball: (of) => balls.get(of),
+    matter: (of) => matterOf.get(of) ?? [],
     maps(of) {
       const [ground, known] = [grounds.get(of), covers.get(of)];
       if (!ground || known) return known ?? mapsOf.get(of) ?? [];
@@ -108,8 +104,6 @@ export function blockOf({ release, things, happenings, parts, descents }: World)
       covers.set(of, inTheirOrder);
       return inTheirOrder;
     },
-    swarms: (of) => swarmsOf.get(of) ?? [],
-    clouds: (of) => cloudsOf.get(of) ?? [],
     ground: (of) => grounds.get(of),
     origins: (of) => from.get(of),
     orbit: (of) => orbits.get(of),
@@ -156,10 +150,6 @@ function withCarriers(layer: MapLayer): LayerInBlock {
 
 function byTheirIds(a: { readonly id: Id }, b: { readonly id: Id }): number {
   return inOrder(a.id, b.id);
-}
-
-function byTheirNames(a: { readonly name: string }, b: { readonly name: string }): number {
-  return inOrder(a.name, b.name);
 }
 
 /** One order for everybody. The order of the letters in some language would differ from machine to machine. */

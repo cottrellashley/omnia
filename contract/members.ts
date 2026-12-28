@@ -1,8 +1,10 @@
-import type { Range } from './amounts.ts';
+import { type Crowd, crowdOf, type Fall } from './crowds.ts';
 import { type Law, lawOf, type Measures, measured, type Numbers, placeOf } from './laws.ts';
 import type { Point } from './places.ts';
 import { seedIn, thrown } from './seeds.ts';
+import { radiusOf } from './spreads.ts';
 import type { Swarm } from './swarms.ts';
+import { toNanoseconds } from './time/dates.ts';
 import { gathered } from './webs.ts';
 
 /*
@@ -49,12 +51,6 @@ export interface Member {
   readonly comes: number;
 }
 
-/** How many of something there are, and how many of those are about as great as the greatest. */
-export interface Crowd {
-  readonly count: number;
-  readonly greatest: number;
-}
-
 /** How a swarm is cut up. Of a web, all candidates count. They fill the cube round it, and those outside of the ball go. */
 export interface Cut extends Crowd {
   readonly law: Law;
@@ -70,8 +66,23 @@ export function cutOf(rule: Rule): Cut {
   return { law, bands, count: count * candidates, greatest: greatest * candidates };
 }
 
-export function crowdOf({ count, greatest = 1 }: Rule): Crowd {
-  return { count, greatest };
+/**
+ * How long one round of each band takes, in whole nanoseconds. It is the time that the rule gives for the distance that
+ * half of the band lies within. What does not go round has none.
+ */
+export function periodsOf(rule: Rule): readonly bigint[] {
+  const { rounds, spread } = rule;
+  if (!rounds) return [];
+  const { way, radius = 1 } = rounds;
+  const period = toNanoseconds(rounds.period);
+  if (way === 'as one piece') return [period];
+  const { law, bands } = cutOf(rule);
+  return Array.from({ length: bands }, (_, band) => {
+    const further = (measured(law, 0, (band + 0.5) / bands) * radiusOf(spread)) / radius;
+    // Products and square roots alone, so every machine comes to the same nanosecond.
+    const longer = way === 'at one speed' ? further : further * Math.sqrt(further);
+    return BigInt(Math.max(1, Math.round(Number(period) * longer)));
+  });
 }
 
 const CUBE_ROUND_BALL = 6 / Math.PI;
@@ -145,7 +156,8 @@ export function membersOf({ seed }: Rule, cut: Cut, cell: Cell): readonly Member
   for (let at = 0; at < IN_CELL; at += 1) {
     const throwOf = (which: number) => thrown(cell.seed, THROWS * (at + 1) + which);
     // Each member of a cell has a strip of the ranks of its level to itself, so that they come in order.
-    const rank = first + ((at + throwOf(RANK)) / IN_CELL) * (next - first);
+    const strip = (next - first) / IN_CELL;
+    const rank = first + at * strip + Math.floor(throwOf(RANK) * strip);
     if (rank >= cut.count) break;
     const numbers = [OUT, ROUND, ACROSS].map((which) => {
       const [from, to] = [cell.from[which] as number, cell.to[which] as number];
@@ -159,43 +171,14 @@ export function membersOf({ seed }: Rule, cut: Cut, cell: Cell): readonly Member
   return members;
 }
 
-/**
- * How much of something a member has, by how many there are that are greater: the most of it for the first, and the least
- * for the last. As long as only a few of the greatest come before it, it has nearly as much. From there on, each halving
- * holds so many times more members than the one before.
- */
-export function amountAt({ least, most }: Range, crowd: Crowd, rank: number): number {
-  return most * (least / most) ** (Math.log(1 + rank / crowd.greatest) / Math.log(timesTheGreatest(crowd)));
+/** How much of something a member has that so many others are greater than. */
+export function amountAt({ most, greatest, power }: Fall, rank: number): number {
+  return most * (1 + rank / greatest) ** power;
 }
 
-/** The other way round: how many of all members have more than some amount. */
-export function howManyOver({ least, most }: Range, crowd: Crowd, amount: number): number {
+/** The other way round: how many of all have more than some amount. */
+export function howManyOver({ least, most, count, greatest, power }: Fall, amount: number): number {
   if (amount >= most) return 0;
-  if (amount <= least) return crowd.count;
-  return crowd.greatest * (timesTheGreatest(crowd) ** (Math.log(amount / most) / Math.log(least / most)) - 1);
-}
-
-/** How much of it all members have together. */
-export function amountOfAll({ least, most }: Range, crowd: Crowd): number {
-  const { falls, times } = fallOf({ least, most }, crowd);
-  return (most * crowd.greatest * (times ** (1 + falls) - 1)) / (1 + falls);
-}
-
-/** How many times as many there are as the greatest, but for the first of all. */
-function timesTheGreatest({ count, greatest }: Crowd): number {
-  return 1 + (count - 1) / greatest;
-}
-
-/** How an amount falls from the greatest member to the least: by a power of how many times the greatest come before it. */
-export interface Fall {
-  readonly falls: number;
-  /** How many times the greatest there are in all. */
-  readonly times: number;
-}
-
-export function fallOf({ least, most }: Range, crowd: Crowd): Fall {
-  const times = timesTheGreatest(crowd);
-  const falls = Math.log(least / most) / Math.log(times);
-  // Where it falls just as fast as their number grows, their sum would need a logarithm. So it is kept a little off that.
-  return { falls: Math.abs(1 + falls) < 0.01 ? -1.01 : falls, times };
+  if (amount <= least) return count;
+  return greatest * ((amount / most) ** (1 / power) - 1);
 }

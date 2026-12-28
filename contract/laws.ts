@@ -1,5 +1,5 @@
 import type { Point } from './places.ts';
-import type { Ball, Disc, Spread } from './spreads.ts';
+import type { Ball, Disc, Spread, SpreadRound } from './spreads.ts';
 
 /*
  * The law by which a spread fills space.
@@ -53,6 +53,8 @@ export type Measures = readonly [number, number, number];
 export const HIGHEST = 10;
 const HALFWAY_UP = HIGHEST / Math.sqrt(HIGHEST * HIGHEST + 1);
 
+export function lawOf(spread: SpreadRound): BallLaw | DiscLaw;
+export function lawOf(spread: Spread): Law;
 export function lawOf(spread: Spread): Law {
   if ('ball' in spread) return { sort: 'ball', core: coreOfBall(spread.ball) };
   if ('disc' in spread) return lawOfDisc(spread.disc);
@@ -163,6 +165,21 @@ export function coverAt({ hole, core }: DiscLaw, square: number): number {
   const all = Math.PI * (1 - within(fall, inner));
   return (fall * (((1 + fall) / (square + fall)) ** 2 - 1)) / all;
 }
+
+/** How much lies over a unit of the plane through the middle, as far from the axis as half of all lies. */
+export function coverAtHalf(law: BallLaw | DiscLaw): number {
+  const half = measured(law, 0, 1 / 2);
+  if (law.sort === 'disc') return coverAt(law, half * half);
+  const high = Math.sqrt(1 - half * half);
+  if (law.core === 0) return (3 * high) / (2 * Math.PI);
+  let sum = 0;
+  for (let step = 0; step < STEPS_UP; step += 1) {
+    sum += fullnessAt(law, [half, 0, (high * (step + 0.5)) / STEPS_UP]);
+  }
+  return (2 * high * sum) / STEPS_UP;
+}
+
+const STEPS_UP = 64;
 
 /** Which share of what lies over a place in the plane of a disc lies at a height, for each unit of height. */
 function crowdingAt({ high }: DiscLaw, height: number): number {

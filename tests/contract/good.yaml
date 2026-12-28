@@ -277,3 +277,34 @@ rags: 0.5
 light: { watts: 1e27, kelvin: 6000 }
 dims: 0.4
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A cloud that draws together, and spreads again. One thing keeps to its edge, and another is gone before the cloud is
+# too small for it.
+thing: block:good/cloud
+names: [{ name: Cloud, language: en }]
+life: { start: 500, end: 1600 }
+parent: block:good/all
+reach:
+  grows: evenly
+  sizes: [{ metres: 1e6 }, { date: 1200, metres: 1e3 }, { date: 1400, metres: 5e3 }]
+rank: 5
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+thing: block:good/edge
+names: [{ name: Edge, language: en }]
+life: { start: 500, end: 1600 }
+parent: block:good/cloud
+place: { share: [0.6, 0, -0.8] }
+rank: 5
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+thing: block:good/early
+names: [{ name: Early, language: en }]
+life: { start: 600, end: 700 }
+parent: block:good/cloud
+place: { point: [7e5, 0, 0] }
+rank: 5
+evidence: [{ source: block:good/source, sure: made up }]

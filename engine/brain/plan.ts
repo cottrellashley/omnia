@@ -11,7 +11,7 @@ import { fromMiddle, halvesOf, inShares } from './shares.ts';
 import { NO_SPACE, spaceIn } from './space.ts';
 import { type Stand, standOf } from './stand.ts';
 import { ballsCloseBy, orbitsSeen, thingsSeen } from './things.ts';
-import { ballUnder, lastOf, wayTo } from './tree.ts';
+import { ballUnder, bodyUnder, lastOf, wayTo } from './tree.ts';
 import { type Along, waysThrough } from './ways.ts';
 import { GROUND_JOIN, leftSince, perspectiveOver, sizeOf } from './widths.ts';
 
@@ -209,12 +209,20 @@ function centreOf(
   const [centre] = closest
     .flatMap((thing) => thing ?? [])
     .sort((a, b) => fromMiddle(a.at) - fromMiddle(b.at));
-  const thing = (centre?.outside ?? subject.way[0] ?? lastOf(subject.way)).id;
-  if (globes.has(thing)) return { thing, stage: 'surface' };
+  const { id: thing } = centre?.outside ?? subject.way[0] ?? lastOf(subject.way);
+  const drawnBy = (centre && bodyUnderIt(centre)) ?? thing;
+  if (globes.has(drawnBy)) return { thing, stage: 'surface' };
   const hasBalls = here.some(({ outside, ball }) => {
-    return ball && (outside.id === thing || outside.parent === thing);
+    return ball && (outside.id === drawnBy || outside.parent === drawnBy);
   });
   return { thing, stage: hasBalls ? 'system' : 'deep space' };
+}
+
+/** The body on whose ground something lies that is no ball, as a town does. That one draws the middle of the picture. */
+function bodyUnderIt({ outside, ball, along }: Here): Id | undefined {
+  if (ball || !along) return undefined;
+  const { way } = along.stand.subject;
+  return bodyUnder(way.slice(0, way.indexOf(outside) + 1))?.id;
 }
 
 function crossingsAmong(things: readonly Here[], width: number): readonly Crossing[] {

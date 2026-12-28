@@ -5,10 +5,12 @@ calendar: { name: gregorian, day zero: 2000-01-01 }
 present: 2027-01-01 00:00
 ruler: { smallest: 1.6e-35, largest: 8.8e26 }
 account: made up
+# It opens on a morning, with the land in the light and the line of night across the sea. At the present it is night there.
 first view:
   chosen: block:one/home
   angles: { stars: [30, 20], ground: [12, 30] }
-  width: 4e7
+  date: 2026-12-31 08:30
+  width: 2.2e7
 
 ---
 source: block:one/made-up

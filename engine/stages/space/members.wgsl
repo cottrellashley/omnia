@@ -98,7 +98,7 @@ fn seen(cell: Cell, at: u32) -> Point {
   let swarm = swarms[cell.swarm];
   let band = bands[cell.band];
   let throws = THROWS * (at + 1);
-  let rank = cell.first + (f32(at) + thrown(cell.seed, throws + 3)) * cell.strip;
+  let rank = cell.first + f32(at) * cell.strip + floor(thrown(cell.seed, throws + 3) * cell.strip);
   if (rank >= swarm.count) { return HIDDEN; }
   // How many times the greatest come before it.
   let below = 1 + rank / swarm.greatest;

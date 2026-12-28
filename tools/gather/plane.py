@@ -42,7 +42,8 @@ class Plane:
     def of(self, places):
         """Longitudes and latitudes, in metres toward east and north."""
         away = _in_space(places[:, 0], places[:, 1]) - self.middle
-        flat = away @ self.axes.T
+        # A matrix multiply can round the last row differently and leave a closed ring open.
+        flat = np.einsum("ij,kj->ik", away, self.axes)
         straight = np.linalg.norm(away, axis=1)
         along = 2 * self.round * np.arcsin(np.minimum(straight / (2 * self.round), 1))
         return flat * (along / np.maximum(np.linalg.norm(flat, axis=1), 1e-9))[:, None]

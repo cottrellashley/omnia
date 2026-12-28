@@ -1,9 +1,9 @@
 import type { Range } from '../../contract/amounts.ts';
+import { type Crowd, fallOf } from '../../contract/crowds.ts';
 import type { Law, Measures } from '../../contract/laws.ts';
 import {
   amountAt,
   type Cell,
-  type Crowd,
   cellsUnder,
   cutOf,
   firstCells,
@@ -46,9 +46,10 @@ export function cellsInSight(
 ): readonly CellSeen[] {
   const tree = treeOf(rule);
   const { firsts, crowd } = tree;
+  const fall = fallOf(watts, crowd);
   /** How far away the greatest member of each level is seen. Where a level has none, that is nowhere. */
   const reaches = firsts.map((first) => {
-    return first < crowd.count ? seenFrom * Math.sqrt(amountAt(watts, crowd, first)) : 0;
+    return first < crowd.count ? seenFrom * Math.sqrt(amountAt(fall, first)) : 0;
   });
   const found: CellSeen[] = [];
   const look = (node: Node, eye: Eye) => {
@@ -63,7 +64,7 @@ export function cellsInSight(
       return;
     }
     const first = firsts[level] as number;
-    const over = howManyOver(watts, crowd, (away / seenFrom) ** 2) - first;
+    const over = howManyOver(fall, (away / seenFrom) ** 2) - first;
     const share = over / ((firsts[level + 1] as number) - first);
     if (share > 0) found.push({ cell, members: Math.min(IN_CELL, Math.ceil(share * IN_CELL)) });
   };

@@ -14,24 +14,28 @@ import {
   say,
 } from './reading.ts';
 import type { Terms } from './release.ts';
-import { type Spread, spread } from './spreads.ts';
+import { type SpreadRound, spreadRound } from './spreads.ts';
 import { seed } from './swarms.ts';
 
 /**
- * Gas, dust, or the light of what is too small and too many to be told apart. It has no surface, and what lies behind it
- * shows through. It is laid out by rule, from the seed and the date alone, so that every visit shows the same.
+ * Gas or dust. It has no surface, and what lies behind it shows through. It is laid out by rule, from the seed and the date
+ * alone, so that every visit shows the same. The light of stars comes from their swarm, also where they are too faint to be
+ * told apart. So no cloud stands in for them.
  */
 export interface Cloud extends OfAnyKind<'cloud'> {
   readonly look: string;
   readonly material: string;
   /** What the rule starts from. Another seed tears it otherwise. */
   readonly seed: number;
-  readonly spread: Spread;
+  readonly spread: SpreadRound;
   /** How torn it is: 0 for an even haze, and 1 for threads with nothing between them. */
   readonly rags: number;
   /** All the light that it gives out by itself. */
   readonly light?: Light | PureLight;
-  /** The share of the light from behind that is lost on the straight way through its middle, from above to below. */
+  /**
+   * The share of the light from behind that is lost on the way through it from above to below, as far from its axis as half
+   * of it lies. It is thicker further in, and thinner further out. In a disc with arms, this is the mean of all round.
+   */
   readonly dims?: number;
   /** The share of it that is there. Without this, all of it is. */
   readonly there?: readonly ShareByDate[];
@@ -57,7 +61,7 @@ export function cloud(terms: Terms): Reader<Cloud> {
     look: name,
     material: substance('Say what the cloud is made of.'),
     seed,
-    spread: spread(terms),
+    spread: spreadRound(terms),
     rags: optional(share, 0),
     light: optional(light),
     dims: optional(

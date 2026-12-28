@@ -18,3 +18,11 @@ export function shown(value: unknown): string {
 export function withCommas(count: number): string {
   return count.toLocaleString('en');
 }
+
+/** A length to so many digits, in kilometres where that reads well: 879.6 km, 37 m, 8.8e26 m, 1.6e-35 m. */
+export function lengthInWords(metres: number, digits = 4): string {
+  const short = Number(metres.toPrecision(digits));
+  if (short >= 1e10) return `${short.toExponential().replace('+', '')} m`;
+  const [amount, unit] = short >= 1e4 ? [short / 1000, 'km'] : [short, 'm'];
+  return `${amount >= 1 ? amount.toLocaleString('en', { maximumFractionDigits: 20 }) : amount} ${unit}`;
+}

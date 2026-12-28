@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { fallOf } from '../../contract/crowds.ts';
 import { cross, dot } from '../../contract/directions.ts';
 import { amountAt, cutOf, IN_CELL, type Rule } from '../../contract/members.ts';
 import { cellsInSight, type Eye } from '../../engine/brain/cells.ts';
@@ -44,6 +45,7 @@ describe.each(RULES)('the cells of %s', (_, rule) => {
   const members = everyMember(rule);
   const lot = chances(7n);
   const { watts } = LIGHT;
+  const fall = fallOf(watts, cut);
 
   test('hold every member that a picture shows', () => {
     let seen = 0;
@@ -55,7 +57,7 @@ describe.each(RULES)('the cells of %s', (_, rule) => {
       expect(many.size).toBe(cells.length);
       for (const { place, rank, cell, number } of members) {
         const eye = eyes[cell.band] as Eye;
-        if (!isSeen(eye, place, seenFrom * Math.sqrt(amountAt(watts, cut.count, rank)))) continue;
+        if (!isSeen(eye, place, seenFrom * Math.sqrt(amountAt(fall, rank)))) continue;
         seen += 1;
         expect(number, `a member of level ${cell.level}`).toBeLessThan(
           many.get(`${cell.level} ${cell.seed}`) ?? 0,

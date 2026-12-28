@@ -111,7 +111,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       surface.take(plan, sight, held);
       light.take(plan, (2 * sight.reach[1]) / down);
       space.take(plan, sight);
-      finish.take(style, drawn, [screen.width, screen.height]);
+      finish.take(style, drawn, [screen.width, screen.height], sight.drawn);
       drawPicture(screen);
     },
   };

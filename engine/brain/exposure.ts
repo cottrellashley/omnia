@@ -1,6 +1,6 @@
-import type { Range } from '../../contract/amounts.ts';
-import { coverAt, type Law, measured, shareBelow } from '../../contract/laws.ts';
-import { type Crowd, howManyOver } from '../../contract/members.ts';
+import type { Fall } from '../../contract/crowds.ts';
+import { coverAt, coverAtHalf, type Law, shareBelow } from '../../contract/laws.ts';
+import { howManyOver } from '../../contract/members.ts';
 import type { Focus } from '../plan/plan.ts';
 import { FAINTEST, skyOf } from '../plan/space.ts';
 import { lengthOf, type Vector } from './vectors.ts';
@@ -25,14 +25,10 @@ export interface Shining {
   readonly shown: number;
   /** All of its light, in watts. */
   readonly watts: number;
-  /** What its members give, where it has any, and how many they are. */
-  readonly members?: Members;
+  /** What its members give, where it has any. */
+  readonly members?: Fall;
   /** Where only what lies about so far from the eye shows, in radii of its spread. */
   readonly focus?: Focus;
-}
-
-export interface Members extends Crowd {
-  readonly watts: Range;
 }
 
 /** How a picture takes in what the eye sees. */
@@ -80,7 +76,7 @@ function byCount(one: Shining, taken: Taken): number | undefined {
   if (most === 0) return undefined;
   // Where there are too few of them for a picture, only the greater ones are shown.
   const wanted = 1 - Math.exp(-OF_FEW * most);
-  const { least, most: brightest } = members.watts;
+  const { least, most: brightest } = members;
   let high = Math.max(...shells.map(({ all }) => all));
   let low = Math.min(...shells.map(({ all }) => all)) - Math.log(brightest / least) - 1;
   for (let step = 0; step < 32; step += 1) {
@@ -94,11 +90,11 @@ function byCount(one: Shining, taken: Taken): number | undefined {
 }
 
 /** Which share of the members of a shell is seen at an exposure, by how far that is over the one at which all of them are. */
-function shareSeen({ watts, ...crowd }: Members, over: number): number {
+function shareSeen(members: Fall, over: number): number {
   if (over >= 0) return 1;
   // Where all give the same, all of them come into sight nearly at once.
-  if (watts.least === watts.most) return Math.exp(40 * over);
-  return howManyOver(watts, crowd, watts.least * Math.exp(-over)) / crowd.count;
+  if (members.power === 0) return Math.exp(40 * over);
+  return howManyOver(members, members.least * Math.exp(-over)) / members.count;
 }
 
 /** Of a few, so large a share is shown. The others would only be as bright as those in a crowd by being drawn too bright. */
@@ -107,7 +103,7 @@ const OF_FEW = 1 / 3;
 /** So many shells are laid round the eye. Each is so many times larger than the one before. */
 const SHELLS = 24;
 
-function shellsOf({ law, radius, eye, shown }: Shining, { watts, count }: Members, taken: Taken): Shell[] {
+function shellsOf({ law, radius, eye, shown }: Shining, { least, count }: Fall, taken: Taken): Shell[] {
   const from = lengthOf(eye);
   // Nearer than this there is hardly ever one.
   const near = Math.max(from - 1, 0.1 * Math.cbrt(1 / count));
@@ -117,7 +113,7 @@ function shellsOf({ law, radius, eye, shown }: Shining, { watts, count }: Member
     const inner = near * wider ** at;
     const middle = inner * Math.sqrt(wider);
     const held = shareAt(law, eye, from, middle) * inner * (wider - 1);
-    const all = Math.log((4 * Math.PI * FAINTEST.star * (middle * radius) ** 2) / watts.least);
+    const all = Math.log((4 * Math.PI * FAINTEST.star * (middle * radius) ** 2) / least);
     return { much: much * held, all };
   });
 }
@@ -125,7 +121,7 @@ function shellsOf({ law, radius, eye, shown }: Shining, { watts, count }: Member
 /** The same where only what lies about as deep as the middle of the picture shows. */
 function shellsInFocus(
   { law, radius, eye, shown }: Shining,
-  { watts, count }: Members,
+  { least, count }: Fall,
   { away, deep }: Focus,
   taken: Taken,
 ): Shell[] {
@@ -137,7 +133,7 @@ function shellsInFocus(
     const middle = near + (at + 0.5) * thick;
     const off = (middle - away) / deep;
     const held = shareAt(law, eye, from, middle) * thick;
-    const all = Math.log((4 * Math.PI * FAINTEST.inWeb * (middle * radius) ** 2) / watts.least) + off * off;
+    const all = Math.log((4 * Math.PI * FAINTEST.inWeb * (middle * radius) ** 2) / least) + off * off;
     return { much: much * held, all };
   });
 }
@@ -201,7 +197,7 @@ function glareOf({ law, radius, eye, shown, watts }: Shining, { short, perspecti
   const wide = 2 / (perspective * lengthOf(eye));
   const fills = (wide * wide) / (wide * wide + 0.05 ** 2);
   const all = (watts * shown * skyOf(short, perspective)) / (4 * Math.PI * radius * radius);
-  return (outside * fills * all * thickOf(law)) / FULL;
+  return (outside * fills * all * coverAtHalf(law)) / FULL;
 }
 
 /** How far the eye stands from a disc, or from the inner part of a ball, in radii. */
@@ -211,9 +207,3 @@ function heightOver(law: Law, [x, y, z]: Vector): number {
 }
 
 const INNER = 0.7;
-
-/** How much of all lies behind a unit of the picture, at the distance from the middle that half of it lies within. */
-function thickOf(law: Law): number {
-  const half = measured(law, 0, 1 / 2);
-  return law.sort === 'disc' ? coverAt(law, half * half) : 0.12 / (half * half);
-}

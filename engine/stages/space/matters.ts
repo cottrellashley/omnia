@@ -1,5 +1,6 @@
-import { coverAt, type Law, lawOf } from '../../../contract/laws.ts';
-import { amountOfAll, crowdOf, fallOf } from '../../../contract/members.ts';
+import { amountOfAll, crowdOf, fallOf } from '../../../contract/crowds.ts';
+import { type BallLaw, coverAt, coverAtHalf, type DiscLaw, lawOf } from '../../../contract/laws.ts';
+import type { SpreadRound } from '../../../contract/spreads.ts';
 import { type Box, boxRound, type Sight } from '../../plan/eye.ts';
 import type { CloudSeen, Strewn, SwarmSeen } from '../../plan/plan.ts';
 import { eyeFrom, ROOM } from '../../plan/space.ts';
@@ -27,8 +28,11 @@ export class Matters {
     let [things, matters] = [0, 0];
     for (const thing of strewn) {
       // What lies in a web is seen member by member, down to the faintest, and leaves no glow of its own.
-      const swarms = thing.swarms.filter(({ rule }) => rule.each.light && !('web' in rule.spread));
-      const all = [...swarms.map((swarm) => ofSwarm(swarm, width, lens)), ...thing.clouds.map(ofCloud)];
+      const swarms = thing.swarms.flatMap((swarm) => {
+        const { each, spread } = swarm.rule;
+        return each.light && !('web' in spread) ? [ofSwarm(swarm, spread, each.light, width, lens)] : [];
+      });
+      const all = [...swarms, ...thing.clouds.map(ofCloud)];
       const radius = Math.max(0, ...all.map((one) => one.radius));
       const box = boxRound(thing.at, radius, sight);
       if (!box || all.length === 0) continue;
@@ -57,19 +61,19 @@ interface Matter {
   readonly radius: number;
   readonly arms: number;
   readonly there: number;
-  readonly spread: SwarmSeen['rule']['spread'];
-  readonly law: Law;
+  readonly spread: SpreadRound;
+  readonly law: BallLaw | DiscLaw;
   readonly watts: number;
   readonly colour: Colour;
   readonly dims: number;
   readonly rags: number;
   /**
    * Of a swarm: how many times brighter its brightest member is, at the distance of its radius, than the faintest that is
-   * seen by itself. Then which share of its light is too faint for that.
+   * seen by itself. Then which share of its light is too faint for that: a power, and the logarithm of where it ends.
    */
   readonly brightest: number;
   readonly fades: number;
-  readonly whole: number;
+  readonly ends: number;
 }
 
 function ofCloud({ radius, arms, there, rule: { spread, light, dims = 0, rags } }: CloudSeen): Matter {
@@ -83,31 +87,34 @@ function colourOf(light: CloudSeen['rule']['light']): Colour {
   return 'lines' in light ? colourOfLines(light.lines) : colourOfHeat(light.kelvin);
 }
 
-const NO_MEMBERS = { brightest: 0, fades: 0, whole: 2 } as const;
+const NO_MEMBERS = { brightest: 0, fades: 0, ends: 0 } as const;
 
 function ofSwarm(
   { radius, arms, there, rule, faintest }: SwarmSeen,
+  spread: SpreadRound,
+  { watts }: NonNullable<SwarmSeen['rule']['each']['light']>,
   width: number,
   { exposure }: Lens,
 ): Matter {
-  const [law, crowd] = [lawOf(rule.spread), crowdOf(rule)];
-  const { watts } = rule.each.light ?? { watts: { least: 0, most: 0 } };
-  const { falls, times } = fallOf(watts, crowd);
+  const fall = fallOf(watts, crowdOf(rule));
+  // Where it falls just as fast as their number grows, the share that is too faint would need a logarithm, and where all
+  // give the same it would jump. So it is kept a little off both.
+  const power = Math.abs(1 + fall.power) < 0.01 ? -1.01 : Math.min(fall.power, -0.01);
   const [cool, tepid, warm, hot] = coloursOf(rule) as [Colour, Colour, Colour, Colour];
   const mean = (part: 0 | 1 | 2) => (cool[part] + 2 * tepid[part] + 2 * warm[part] + hot[part]) / 6;
   return {
     radius,
     arms,
     there,
-    spread: rule.spread,
-    law,
-    watts: amountOfAll(watts, crowd),
+    spread,
+    law: lawOf(spread),
+    watts: amountOfAll(fall),
     colour: [mean(0), mean(1), mean(2)],
     dims: 0,
     rags: 0,
     brightest: (exposure * watts.most) / (4 * Math.PI * (radius * width) ** 2) / faintest,
-    fades: (1 + falls) / falls,
-    whole: times ** (1 + falls),
+    fades: (1 + power) / power,
+    ends: (1 + power) * Math.log2(1 + (fall.count - 1) / fall.greatest),
   };
 }
 
@@ -171,14 +178,14 @@ function writeMatter(
     matter.colour.map((part) => part * light),
     start,
   );
-  into.real[start + 3] = (-Math.log(1 - matter.dims) / throughMiddle(law)) * much;
+  into.real[start + 3] = (-Math.log(1 - matter.dims) / coverAtHalf(law)) * much;
   // The first two patterns of the billows are threads, for what dims. The other two are clouds, for what shines.
   into.real[start + 4 + (matter.dims > 0 ? 0 : 2) + (one % 2)] = 1;
   into.whole[start + 8] = SORTS[law.sort];
   into.real.set(
     [
       matter.radius / greatest,
-      law.sort === 'web' ? 0 : law.core,
+      law.core,
       law.sort === 'disc' ? law.hole : 0,
       law.sort === 'disc' ? law.high : 0,
       allOf(law),
@@ -190,25 +197,19 @@ function writeMatter(
       matter.arms / 360,
       matter.brightest,
       matter.fades,
-      matter.whole,
+      matter.ends,
     ],
     start + 9,
   );
 }
 
 /** What the shader multiplies its law with, so that all of the matter together comes to one. */
-function allOf(law: Law): number {
-  if (law.sort === 'web' || (law.sort === 'ball' && law.core === 0)) return 3 / (4 * Math.PI);
-  if (law.sort === 'ball') return (law.core * (1 + law.core) ** 2) / Math.PI;
+function allOf(law: BallLaw | DiscLaw): number {
+  if (law.sort === 'ball') {
+    return law.core === 0 ? 3 / (4 * Math.PI) : (law.core * (1 + law.core) ** 2) / Math.PI;
+  }
   const inner = law.hole * law.hole;
   if (law.core === 0) return 1 / (Math.PI * (1 - inner));
   const fall = law.core * law.core;
   return coverAt(law, inner) / (((1 + fall) / (inner + fall)) ** 2 - 1);
-}
-
-/** How much of it lies along the straight way through its middle, from above to below. */
-function throughMiddle(law: Law): number {
-  if (law.sort === 'disc') return coverAt(law, law.hole * law.hole);
-  if (law.sort === 'web' || law.core === 0) return 3 / (2 * Math.PI);
-  return (4.4 * (1 + law.core) ** 2) / (Math.PI * law.core ** 2);
 }

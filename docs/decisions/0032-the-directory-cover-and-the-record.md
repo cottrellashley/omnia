@@ -1,7 +1,7 @@
 # D-0032: How the directory is shared out, how cover is proved, and what the cook remembers
 
 - Date: 28 December 2026
-- Status: accepted, for version 0 of the contract. It adds to [D-0022](0022-notches-and-addresses.md), and settles what [D-0043](0043-an-opened-link-fits-its-release.md) left to change 0008
+- Status: accepted, for version 0 of the contract. It adds to [D-0022](0022-notches-and-addresses.md), and settles what [D-0043](0043-an-opened-link-fits-its-release.md) left to change 0008. [D-0143](0143-how-a-thing-grows.md) says how large a thing is that gives its reach
 - Decided by: the agent that built change 0008
 - Raised by: change 0008. The design names the pages of the directory, the proof of cover and the record of what depended on what. It leaves open what each page says, what the proof holds it to, and how the record comes about
 
@@ -85,7 +85,7 @@ None of the following stops the tiny worlds. The first three need a change to th
 ## How it is tested
 
 - **Gate 3, for cover.** A hole of one nanosecond and one step of zoom is planted for every thing of three worlds, and in single tiles. Each is found, with the right thing, dates and widths. A "nothing here" over a promised picture is found, and so are one where something is, and a lie that two pages of the directory agree on. A cook that forgot any one key of a layer is found too. So is each single cut that blends where its layer does not grow, or that does not where it grows.
-- **Gate 22.** 138 changes to world one and 111 to world two, spread over every field that their recipes have, are each cooked twice: once after the cook before, and once from nothing. So is each world without any one key of a layer. Twelve larger changes to a small world, such as a globe that loses its map, are cooked there and back. The pages and the record come out the same byte for byte, and every new page is one that the record names.
+- **Gate 22.** More than 100 changes to each world, spread over every field that its recipes have, are each cooked twice: once after the cook before, and once from nothing. So is each world without any one key of a layer. Twelve larger changes to a small world, such as a globe that loses its map, are cooked there and back. The pages and the record come out the same byte for byte, and every new page is one that the record names.
 - **Gate 23.** The requests are counted as a loader makes them. The root has the same size for a globe with four times as many tiles, and for a world with 1,000 more things and happenings.
 - The cut of dates and widths agrees with the oracle of cover, for random pieces.
 - What the page of a thing holds is held against the oracle of what a view is about, in both worlds and in random trees.

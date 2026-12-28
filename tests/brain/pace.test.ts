@@ -26,6 +26,12 @@ const CHANGES = [
   { change: 'ten times faster', from: 0.1, to: 1 },
 ] as const;
 
+/**
+ * So many views are drawn for each change, and more of them until so many tiles were caught that stand at another level in
+ * time than the one that the new pace asks for. Few views have such a tile, and some have a hundred.
+ */
+const [VIEWS, AT_MOST, ENOUGH] = [200, 2000, 10];
+
 describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   const world = tinyWorld(name);
   const block = blockOf(finelyMapped(world));
@@ -54,7 +60,8 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     ({ from, to }) => {
       const lots = lotsOf(world, 151n);
       const count = { tiles: 0, 'at another level in time': 0, 'of a layer that changes in one step': 0 };
-      for (let at = 0; at < 200; at += 1) {
+      const isEnough = () => count['at another level in time'] > ENOUGH;
+      for (let at = 0; at < VIEWS || (at < AT_MOST && !isEnough()); at += 1) {
         const [view, daysASecond] = [viewOfAll(lots), 10 ** lots.between(6, 12)];
         const atPace = (times: number) => ({ days: Math.trunc(daysASecond * times), nanoseconds: 0 });
         const before = { ...view, pace: atPace(from) };
@@ -99,7 +106,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
         }
       }
       expect(count.tiles).toBeGreaterThan(2000);
-      expect(count['at another level in time']).toBeGreaterThan(10);
+      expect(count['at another level in time']).toBeGreaterThan(ENOUGH);
     },
   );
 

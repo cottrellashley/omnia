@@ -1,4 +1,6 @@
 import { resolve } from 'node:path';
+import type { Page } from 'playwright-core';
+import { PNG } from 'pngjs';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { linkOf, readLink } from '../../contract/link.ts';
 import { type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
@@ -37,8 +39,27 @@ async function opened(path: string) {
   return { page, faults, view };
 }
 
+/**
+ * What the picture shows beside the panel, as a person sees it: how much of it is light enough to be seen, and how many
+ * colours it has.
+ */
+async function seen(page: Page): Promise<{ light: number; colours: number }> {
+  const panel = (await page.locator('#panel').boundingBox()) as { x: number; width: number };
+  const from = Math.ceil(panel.x + panel.width);
+  const { width, height, data } = PNG.sync.read(await page.screenshot());
+  const colours = new Set<number>();
+  let light = 0;
+  for (let pixel = 0; pixel < width * height; pixel += 1) {
+    if (pixel % width < from) continue;
+    const [red = 0, green = 0, blue = 0] = data.subarray(4 * pixel);
+    colours.add((red << 16) | (green << 8) | blue);
+    if (Math.max(red, green, blue) >= 48) light += 1;
+  }
+  return { light: light / ((width - from) * height), colours: colours.size };
+}
+
 test.for(WORLDS)(
-  'the plain page opens tiny world %s, at its first view and at a link',
+  'the plain page opens tiny world %s, at a first view that is neither dark nor empty, and at a link',
   {
     timeout: 2 * PATIENCE,
   },
@@ -46,6 +67,11 @@ test.for(WORLDS)(
     const { firstView } = tinyWorld(name).release;
     const first = await opened(`omnia/?world=${name}`);
     expect(first.view).toEqual(firstView);
+    // The chip may still be drawing. A twentieth of the picture is a globe of which a good half lies in the light.
+    await expect
+      .poll(async () => (await seen(first.page)).light, { timeout: PATIENCE / 2 })
+      .toBeGreaterThan(0.05);
+    expect((await seen(first.page)).colours).toBeGreaterThan(1000);
     expect(first.faults).toEqual([]);
     await first.page.close();
 

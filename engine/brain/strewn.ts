@@ -1,8 +1,9 @@
 import type { ShareByDate } from '../../contract/amounts.ts';
 import { sineAndCosine } from '../../contract/angles.ts';
+import { amountOfAll, crowdOf, fallOf } from '../../contract/crowds.ts';
 import { dot } from '../../contract/directions.ts';
-import { lawOf, measured } from '../../contract/laws.ts';
-import { amountOfAll, crowdOf, cutOf, type Rule } from '../../contract/members.ts';
+import { lawOf } from '../../contract/laws.ts';
+import { periodsOf, type Rule } from '../../contract/members.ts';
 import type { CloudOutside, SwarmOutside } from '../../contract/outside.ts';
 import { radiusOf, type Spread } from '../../contract/spreads.ts';
 import { compareDates, type ExactDate, spanBetween, toNanoseconds } from '../../contract/time/dates.ts';
@@ -100,7 +101,7 @@ function armsRound(spread: Spread, date: ExactDate): number {
 /** The day from which the rounds of a swarm are counted. */
 const DAY_0: ExactDate = { day: 0, nanoseconds: 0 };
 
-/** How long one round of each band takes, in nanoseconds. It follows from the rule alone. */
+/** How long one round of each band takes. It follows from the rule alone. */
 const PERIODS = new WeakMap<Rule, readonly bigint[]>();
 
 /** How far each band of a swarm has gone round since day 0 of the calendar, in degrees. */
@@ -115,20 +116,6 @@ function roundsAt(rule: Rule, date: ExactDate): readonly number[] {
   return periods.map((period) => degreesSince(since, period));
 }
 
-function periodsOf(rule: Rule): readonly bigint[] {
-  const { rounds, spread } = rule;
-  if (!rounds) return [];
-  const period = toNanoseconds(rounds.period);
-  const { way, radius = 1 } = rounds;
-  if (way === 'as one piece') return [period];
-  const { law, bands } = cutOf(rule);
-  const power = way === 'at one speed' ? 1 : 3 / 2;
-  return Array.from({ length: bands }, (_, band) => {
-    const middle = measured(law, 0, (band + 0.5) / bands) * radiusOf(spread);
-    return BigInt(Math.max(1, Math.round(Number(period) * (middle / radius) ** power)));
-  });
-}
-
 /** What shines of all that is strewn round a thing, as the exposure counts it. */
 export function shiningIn({ thing, swarms, clouds }: Round, width: number, perspective: number): Shining[] {
   const lies = ({ rule, radius, there }: Omit<SwarmSeen, 'cells'> | CloudSeen) => ({
@@ -141,14 +128,13 @@ export function shiningIn({ thing, swarms, clouds }: Round, width: number, persp
     ...swarms.flatMap((swarm): Shining[] => {
       const { each } = swarm.rule;
       if (!each.light) return [];
-      const crowd = crowdOf(swarm.rule);
-      const { watts } = each.light;
+      const members = fallOf(each.light.watts, crowdOf(swarm.rule));
       const { focus, radius } = swarm;
       return [
         {
           ...lies(swarm),
-          watts: amountOfAll(watts, crowd),
-          members: { watts, ...crowd },
+          watts: amountOfAll(members),
+          members,
           ...(focus && { focus: { away: focus.away / radius, deep: focus.deep / radius } }),
         },
       ];

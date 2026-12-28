@@ -7,7 +7,8 @@ import limits from '../../limits/limits.json' with { type: 'json' };
 /*
  * What follows from the width of a view: how far the middle and the top of the picture have come to a thing, how far a
  * thing has come out of what it lies in, and what a click still leaves over. The date enters none of it. So a body
- * counts with the largest ground that it ever has, and nothing slides or turns because a body grew.
+ * counts with the largest ground that it ever has, and all else with the furthest that it ever reaches. Nothing slides or
+ * turns because a thing grew.
  *
  * Every change goes by doublings of the width. Decision notes D-0024, D-0041 and D-0048 give the reasons for the numbers.
  */
@@ -45,8 +46,8 @@ export function radiusOfGround({ body }: Outside): number {
 }
 
 /**
- * How large a thing is. For a body that is its ground where that is largest, and its ball where it never has a ground. For
- * all else it is as far as what lies in the thing reaches. Of some nothing says.
+ * How large a thing ever is. For a body that is its ground where that is largest, and its ball where it never has a ground.
+ * For all else it is the furthest that the thing reaches. Of some nothing says.
  */
 export function sizeOf(thing: Outside): number {
   const { body, reach = 0 } = thing;

@@ -1,4 +1,3 @@
-import type { Part } from '../contract/parts.ts';
 import type { Block, MapInBlock } from './block.ts';
 import {
   calledDescent,
@@ -50,9 +49,11 @@ export function madeFrom<Value>(block: Block, make: (block: Block) => Value): Ma
       const ball = ask(ofWhat(of, 'ball'), block.ball(of));
       return ball && noting(calledPart(ball), ball, read);
     },
+    matter(of) {
+      const matter = ask(ofWhat(of, 'matter'), block.matter(of));
+      return matter.map((part) => noting(calledPart(part), part, read));
+    },
     maps: (of) => ask(ofWhat(of, 'maps'), block.maps(of)).map((map) => notingMap(map, read)),
-    swarms: (of) => ask(ofWhat(of, 'swarms'), block.swarms(of)).map(notingPart(read)),
-    clouds: (of) => ask(ofWhat(of, 'clouds'), block.clouds(of)).map(notingPart(read)),
     ground(of) {
       const ground = ask(ofWhat(of, 'ground'), block.ground(of));
       return ground && noting(calledPart(ground), ground, read);
@@ -81,10 +82,6 @@ function noting<Recipe extends object>(called: string, recipe: Recipe, read: Set
       return Reflect.ownKeys(held);
     },
   });
-}
-
-function notingPart(read: Set<string>) {
-  return <Recipe extends Part>(part: Recipe): Recipe => noting(calledPart(part), part, read);
 }
 
 /** The same map. Its layers and their keys are noted one by one. */
