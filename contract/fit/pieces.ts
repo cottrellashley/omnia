@@ -1,6 +1,6 @@
 import { withCommas } from '../checked.ts';
 import { directionOf } from '../directions.ts';
-import { type Ground, heightAt } from '../ground.ts';
+import { type Ground, heightAt, statesAtOnce } from '../ground.ts';
 import { NO_PLATE } from '../places.ts';
 import type { Path } from '../reading.ts';
 import type { Terms } from '../release.ts';
@@ -27,6 +27,26 @@ export function* haveMiddles(records: Records): Faults {
     if ((place && 'ground' in place) || under(held.value.of) === undefined) continue;
     const said = `A piece of ground lies round a place on a body, and "${held.value.of}" has none. Give that thing a place on the "ground", or name a thing that has one, such as a town.`;
     yield held.wrong(['of'], said);
+  }
+}
+
+/** Something lies in each of its layers, whichever of its recipes tells it. */
+export function* fillTheirLayers(records: Records): Faults {
+  for (const held of piecesOfGround(records)) {
+    const empty = held.value.layers.findIndex(({ shapes }) => shapes.length === 0);
+    if (empty < 0) continue;
+    const said =
+      'Nothing lies in this layer. Give it "shapes", here or in a recipe that begins with "more ground", or leave it out.';
+    yield held.wrong(['layers', empty], said);
+  }
+}
+
+/** Each of its layers is in one state at a date, also where several recipes tell of one. */
+export function* inOneStateEach(records: Records): Faults {
+  for (const held of piecesOfGround(records)) {
+    for (const [layer, told] of held.value.layers.entries()) {
+      for (const { at, said } of statesAtOnce(told)) yield held.wrong(['layers', layer, 'shapes', at], said);
+    }
   }
 }
 
