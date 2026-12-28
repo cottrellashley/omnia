@@ -76,7 +76,7 @@ fn sawn(at: vec3f, out: vec3f, halfway: vec3f, colour: vec3f, pixel: f32) -> Ski
   var wash = colour * (1 - 0.32 * deep + 0.16 * hairs.w + 0.14 * lines.w + 0.05 * teeth.w);
   // Along the lines it shines like a mirror. So the lamp lies on them as a band across, and each line ends it elsewhere.
   let beside = dot(halfway, along) / max(dot(halfway, out), 0.2) + 0.045 * run + 0.10 * lines.w + 0.07 * hairs.w;
-  wash *= 0.74 + 0.56 / (1 + 45 * beside * beside);
+  wash *= 0.60 + 0.80 / (1 + 40 * beside * beside);
   // Where the saw has rubbed it smooth, its grains show.
   if (pixel < 0.007) {
     let grain = mud(TURNED * at / 0.013, pixel / 0.013);
