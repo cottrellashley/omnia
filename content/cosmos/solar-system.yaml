@@ -951,7 +951,7 @@ evidence:
 part: body
 of: block:cosmos/mimas
 phases:
-  - { radius: 198200, look: ice, material: water, state: frozen }
+  - { radius: 198200, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
@@ -1009,7 +1009,7 @@ evidence:
 part: body
 of: block:cosmos/tethys
 phases:
-  - { radius: 531100, look: ice, material: water, state: frozen }
+  - { radius: 531100, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
@@ -1038,7 +1038,7 @@ evidence:
 part: body
 of: block:cosmos/dione
 phases:
-  - { radius: 561400, look: ice, material: water, state: frozen }
+  - { radius: 561400, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
@@ -1070,7 +1070,7 @@ evidence:
 part: body
 of: block:cosmos/rhea
 phases:
-  - { radius: 763500, look: ice, material: water, state: frozen }
+  - { radius: 763500, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
@@ -1134,7 +1134,7 @@ evidence:
 part: body
 of: block:cosmos/iapetus
 phases:
-  - { radius: 734300, look: ice, material: water, state: frozen }
+  - { radius: 734300, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
@@ -1374,7 +1374,7 @@ evidence:
 part: body
 of: block:cosmos/charon
 phases:
-  - { radius: 606000, look: ice, material: water, state: frozen }
+  - { radius: 606000, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }

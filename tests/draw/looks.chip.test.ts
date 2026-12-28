@@ -178,3 +178,34 @@ test(
   },
   PATIENCE,
 );
+
+describe('the ground from close by', { timeout: PATIENCE }, () => {
+  /** How bright the picture is at each place in its middle. The body is so many pictures wide in radius, and lit aslant. */
+  const groundFrom = async (look: string, radius: number): Promise<number[]> => {
+    const body = ballWith(ballAt(look, [0, 0, -radius], radius), { look, axes: AXES });
+    const lamps = [lampAt('lamp', [-60 * radius, 40 * radius, 70 * radius], 0.3 * radius)];
+    await open.page.evaluate(
+      (plan) => globalThis.drawing.draw(plan, { style: { bright: 1 } }),
+      planByHand({ things: [body], lamps }),
+    );
+    const { data } = PNG.sync.read(await open.page.screenshot());
+    expect(open.faults).toEqual([]);
+    return Array.from({ length: SIDE * SIDE }, (_, at) => (data[4 * at] ?? 0) + (data[4 * at + 1] ?? 0));
+  };
+
+  /** How bright a picture is on the whole, and how much of that each pixel differs from the one beside the next. */
+  const seenIn = (ground: readonly number[]) => {
+    const mean = ground.reduce((sum, one) => sum + one, 0) / ground.length;
+    const steps = ground.slice(4).map((one, at) => Math.abs(one - (ground[at] ?? 0)));
+    return { mean, rough: steps.reduce((sum, one) => sum + one, 0) / steps.length / mean };
+  };
+
+  test('goes on however close somebody comes, and a plain ball stays plain', async () => {
+    for (const look of ['bare rock', 'red dust', 'ice', 'sulphur', 'grey ice']) {
+      for (const radius of [10, 100, 1000, 5000]) {
+        expect(seenIn(await groundFrom(look, radius)).rough, `${look} at ${radius}`).toBeGreaterThan(0.004);
+      }
+    }
+    expect(seenIn(await groundFrom('plain', 1000)).rough).toBeLessThan(0.001);
+  });
+});

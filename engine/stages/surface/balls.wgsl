@@ -310,14 +310,20 @@ fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) ->
   var seen = FromAbove();
   if PICTURED { seen = picture_at(ball, spot, toward, square, pixel); }
   var ground = matt(vec3f(0));
+  let look = balls[ball].look;
+  let bare = Spot(up * axes, north, seen_at, square);
   // Land in a picture hides the body, so nobody works out how that one looks there.
   if !hides_body(seen) {
-    let bare = Spot(up * axes, north, seen_at, square);
     let changed = balls[ball].changed;
-    ground = skin_of(balls[ball].look, bare);
+    ground = skin_of(look, bare);
     if changed < 1 { ground = mixed(skin_of(balls[ball].look_before, bare), ground, changed); }
+    let grain = changed * grain_of(look, bare, LOOKS_END);
+    ground.leans += grain.xyz;
+    ground.colour *= max(1 + grain.w, 0.2);
   }
-  if PICTURED && seen.share > 0 { ground = with_picture(ground, seen, up * axes, pixel); }
+  if PICTURED && seen.share > 0 {
+    ground = with_picture(ground, grained(seen, grain_of(look, bare, seen.mapped)), bare.at, pixel);
+  }
   return added(skin, ground, axes, left);
 }
 

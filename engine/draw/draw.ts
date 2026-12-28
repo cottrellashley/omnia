@@ -209,8 +209,8 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       makeRoomFor({ width: across, height: down });
       drawn = [across, down];
       const paints = themes.take(theme);
-      const sight = seenIn(theme, sightOf(plan, drawn));
-      const onScreen = seenIn(theme, sightOf(plan, [screen.width, screen.height]));
+      const sight = seenIn(theme, sightOf(plan, drawn), plan);
+      const onScreen = seenIn(theme, sightOf(plan, [screen.width, screen.height]), plan);
       ground.take(plan, held, drawn);
       crowds.take(plan, held);
       const highest = Math.max(ground.between?.[1] ?? 0, crowds.between?.[1] ?? 0);

@@ -4,6 +4,7 @@ import bareLandCode from './bare-land.wgsl?raw';
 import bareRockCode from './bare-rock.wgsl?raw';
 import blueGasCode from './blue-gas.wgsl?raw';
 import dustCode from './dust.wgsl?raw';
+import grainsCode from './grains.wgsl?raw';
 import greyIceCode from './grey-ice.wgsl?raw';
 import hazyGasCode from './hazy-gas.wgsl?raw';
 import heightsCode from './heights.wgsl?raw';
@@ -36,6 +37,10 @@ interface Look {
   readonly air?: Air;
   /** How much steeper its hills are told, beside those of the land under clear air. Without it, as much. */
   readonly hills?: number;
+  /** Set where such a body has no ground: what is seen of it is light, gas or cloud. So it is never drawn in ink. */
+  readonly groundless?: true;
+  /** What goes on below the finest pixel of a map of such a body: one of the patterns in `grains.wgsl`. */
+  readonly grain?: 'struck' | 'dusty' | 'cracked' | 'rough' | 'cloudy';
   /** Its colour from so far off that nothing else of it is seen. The most of the three is 1, as a mark is always bright. */
   readonly afar: Colour;
 }
@@ -52,26 +57,26 @@ const LOOKS: Readonly<Record<string, Look>> = {
   plain: { code: plainCode, afar: PALE },
   sea: { code: seaCode, air: CLEAR_AIR, afar: [0.3, 0.55, 1] },
   land: { code: landCode, air: CLEAR_AIR, afar: [1, 0.86, 0.52] },
-  ice: { code: iceCode, hills: BARE, afar: [0.84, 0.94, 1] },
-  'bare rock': { code: bareRockCode, hills: BARE, afar: [1, 0.93, 0.86] },
+  ice: { code: iceCode, hills: BARE, grain: 'cracked', afar: [0.84, 0.94, 1] },
+  'bare rock': { code: bareRockCode, hills: BARE, grain: 'struck', afar: [1, 0.93, 0.86] },
   molten: { code: moltenCode, air: THICK_AIR, afar: [1, 0.4, 0.14] },
   // One that gives light has the colour of that.
-  star: { code: starCode, afar: [1, 0.9, 0.75] },
-  'banded gas': { code: bandedGasCode, afar: [1, 0.78, 0.52] },
+  star: { code: starCode, groundless: true, afar: [1, 0.9, 0.75] },
+  'banded gas': { code: bandedGasCode, groundless: true, grain: 'cloudy', afar: [1, 0.78, 0.52] },
   plains: { code: plainsCode, afar: [1, 0.74, 0.5] },
   heights: { code: heightsCode, afar: [1, 0.68, 0.48] },
   dust: { code: dustCode, afar: [1, 0.8, 0.56] },
-  'red dust': { code: redDustCode, air: DUSTY_AIR, hills: DUSTY, afar: [1, 0.59, 0.34] },
-  'pale gas': { code: paleGasCode, afar: [1, 0.85, 0.6] },
-  'blue gas': { code: blueGasCode, afar: [0.36, 0.67, 1] },
-  'hazy gas': { code: hazyGasCode, afar: [0.64, 0.95, 1] },
-  'thick cloud': { code: thickCloudCode, air: HAZE_OVER_CLOUD, afar: [1, 0.88, 0.64] },
-  'orange haze': { code: orangeHazeCode, air: DEEP_HAZE, afar: [1, 0.65, 0.31] },
-  sulphur: { code: sulphurCode, hills: BARE, afar: [1, 0.83, 0.5] },
+  'red dust': { code: redDustCode, air: DUSTY_AIR, hills: DUSTY, grain: 'dusty', afar: [1, 0.59, 0.34] },
+  'pale gas': { code: paleGasCode, groundless: true, grain: 'cloudy', afar: [1, 0.85, 0.6] },
+  'blue gas': { code: blueGasCode, groundless: true, grain: 'cloudy', afar: [0.36, 0.67, 1] },
+  'hazy gas': { code: hazyGasCode, groundless: true, grain: 'cloudy', afar: [0.64, 0.95, 1] },
+  'thick cloud': { code: thickCloudCode, groundless: true, air: HAZE_OVER_CLOUD, afar: [1, 0.88, 0.64] },
+  'orange haze': { code: orangeHazeCode, groundless: true, air: DEEP_HAZE, afar: [1, 0.65, 0.31] },
+  sulphur: { code: sulphurCode, hills: BARE, grain: 'rough', afar: [1, 0.83, 0.5] },
   'bare land': { code: bareLandCode, on: 'land', air: CLEAR_AIR, afar: [1, 0.8, 0.6] },
-  'young star': { code: youngStarCode, on: 'star', afar: [1, 0.76, 0.5] },
+  'young star': { code: youngStarCode, groundless: true, on: 'star', afar: [1, 0.76, 0.5] },
   'shallow sea': { code: shallowSeaCode, on: 'sea', air: CLEAR_AIR, afar: [0.3, 0.86, 1] },
-  'grey ice': { code: greyIceCode, on: 'bare rock', hills: BARE, afar: [1, 0.97, 0.94] },
+  'grey ice': { code: greyIceCode, on: 'bare rock', hills: BARE, grain: 'struck', afar: [1, 0.97, 0.94] },
 };
 
 const NAMES = Object.keys(LOOKS);
@@ -95,6 +100,11 @@ export function hillsOf(name: string): number {
   return LOOKS[name]?.hills ?? 1;
 }
 
+/** Whether a body with a look has a ground, which can be drawn. */
+export function hasGround(name: string): boolean {
+  return !LOOKS[name]?.groundless;
+}
+
 /** The colour of a look from very far off. */
 export function colourOfLook(name: string): Colour {
   return LOOKS[name]?.afar ?? PALE;
@@ -112,6 +122,19 @@ export function piecesOfLooks(
   const cases = looks.map(([name]) => {
     return `    case ${numberOfLook(name)}: { return ${name.replaceAll(' ', '_')}(spot); }`;
   });
+  // Those that share a pattern share a case, so that a chip builds each pattern once.
+  const grains = [...new Set(looks.flatMap(([, { grain }]) => grain ?? []))].map((grain) => {
+    const numbers = looks.filter(([, look]) => look.grain === grain).map(([name]) => numberOfLook(name));
+    return `    case ${numbers.join(', ')}: { return ${grain}_grain(spot, mapped); }`;
+  });
+  const patterns = `
+fn pattern_of(look: u32, spot: Spot, mapped: f32) -> vec4f {
+  switch look {
+${grains.join('\n')}
+    default: { return vec4f(0); }
+  }
+}
+`;
   const code = `
 fn skin_of(look: u32, spot: Spot) -> Skin {
   switch look {
@@ -122,7 +145,9 @@ ${cases.slice(1).join('\n')}
 `;
   return [
     { file: 'kit/looks/skin.wgsl', code: skinCode },
+    { file: 'kit/looks/grains.wgsl', code: grainsCode },
     ...looks.map(([name, { code }]) => ({ file: `kit/looks/${name.replaceAll(' ', '-')}.wgsl`, code })),
+    { file: 'kit/looks/looks.ts', code: patterns },
     { file: 'kit/looks/looks.ts', code },
   ];
 }
