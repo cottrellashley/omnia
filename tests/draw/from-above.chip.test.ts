@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { PNG } from 'pngjs';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import type { TileSeen } from '../../engine/plan/plan.ts';
 import type { PinnedBrowser } from '../../tools/browser/browser.ts';
 import { cooked } from '../cook/cooked.ts';
 import {
@@ -94,6 +95,30 @@ describe('a globe with a picture of its ground', { timeout: PATIENCE }, () => {
     expect(land.filter((place) => isRed(own(...place))).length).toBeGreaterThan(0.6 * land.length);
     expect(land.filter((place) => isRed(without(...place)))).toEqual([]);
     for (const place of round(0.6 * RADIUS)) expect(own(...place)).toEqual(without(...place));
+  });
+
+  test('shows what lies under the picture as long as no tile of that is here', async () => {
+    if (!pictured) throw new Error('The world is not open.');
+    const { page, planOf, draw } = pictured;
+    const plan = planOf({ angles: { stars: [0, 0], ground: [0, 0] }, width: 1.6e6 });
+    /** The same plan with other tiles of the picture, or without a picture. Every layer lies under it. */
+    const drawnWith = async (tilesOf: ((tiles: readonly TileSeen[]) => readonly TileSeen[]) | undefined) => {
+      const globes = plan.globes.map(({ picture, ...globe }) => ({
+        ...globe,
+        ...(picture && tilesOf && { picture: { ...picture, tiles: tilesOf(picture.tiles) } }),
+        layers: globe.layers.map((layer) => ({ ...layer, isBeneath: true as const })),
+      }));
+      await draw({ ...plan, globes }, { style: { bright: 12 } });
+      return page.screenshot();
+    };
+    const [whole, late, none] = [
+      await drawnWith((tiles) => tiles),
+      await drawnWith(() => []),
+      await drawnWith(undefined),
+    ];
+    expect(plan.globes[0]?.layers.length).toBeGreaterThan(0);
+    expect(late.equals(none)).toBe(true);
+    expect(late.equals(whole)).toBe(false);
   });
 
   test('draws the shore in ink between land and water, close by', async () => {

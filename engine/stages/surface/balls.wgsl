@@ -376,16 +376,21 @@ fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) ->
       ground.colour *= max(1 + changed * grain.w, 0.2);
     }
   }
-  if !is_mapped { return added(skin, ground, axes, left); }
-  var over = with_picture(ground, grained(seen, grain), balls[ball].living);
+  if !is_mapped && beneath == 0 { return added(skin, ground, axes, left); }
+  var over = ground;
+  if is_mapped { over = with_picture(ground, grained(seen, grain), balls[ball].living); }
   if seen.share > 0.999 { return added(skin, over, axes, left); }
   // All that lies under the picture, laid together first: the layers that began before it, and the body itself.
   var under = Skin(vec3f(0), 0, vec3f(0), 1, vec3f(0), 0);
   var rest = 1.0;
   add_layers(&under, &rest, ball, vec2u(0, beneath), spot, toward, bare, pixel);
   under = added(under, ground, axes, rest);
-  over.leans = axes * over.leans;
-  return added(skin, coming_over(under, over, seen.share), AS_SEEN, left);
+  // Where no tile of the picture is here yet, that is all there is to see.
+  if is_mapped {
+    over.leans = axes * over.leans;
+    under = coming_over(under, over, seen.share);
+  }
+  return added(skin, under, AS_SEEN, left);
 }
 
 // The axes of the picture itself, along which a skin tells how it leans once it is laid on others.

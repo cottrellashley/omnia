@@ -77,13 +77,13 @@ test('the first picture waits for what draws a globe from space, and for nothing
   }
 });
 
-/** What a plan can ask for, and how the labels of the shaders begin that draw that. */
-const PARTS: readonly (readonly [asks: (plan: Plan) => boolean, label: string])[] = [
-  [asksForNear, 'balls close by'],
-  [asksForGround, 'cover, lay'],
-  [asksForThrough, 'balls under their cover'],
-  [asksForWalls, 'buildings close by'],
-  [asksForPaint, 'light on what stands in a theme'],
+/** What a plan can ask for, and which labels the shaders have that draw that. */
+const PARTS: readonly (readonly [asks: (plan: Plan) => boolean, label: RegExp])[] = [
+  [asksForNear, /^balls close by/],
+  [asksForGround, /^cover, lay/],
+  [asksForThrough, /^balls under their cover/],
+  [asksForWalls, /^buildings close by$/],
+  [asksForPaint, /^light.* in a theme$/],
 ];
 
 test('a picture waits for what it is drawn with, and for nothing else', { timeout: PATIENCE }, async () => {
@@ -101,13 +101,13 @@ test('a picture waits for what it is drawn with, and for nothing else', { timeou
     };
   });
   const seen = PARTS.map(() => new Set<boolean>());
-  for (const width of [3e7, 1e6, 60_000, 9000, 3000, 900, 200, 30]) {
+  for (const width of [3e7, 1e6, 60_000, 9000, 3000, 900, 200, 8]) {
     const plan = town.planOf({ width });
     await town.page.evaluate(() => globalThis.used.clear());
     await town.draw(plan, { theme: 'diorama' });
     const used = await town.page.evaluate(() => [...globalThis.used]);
     for (const [at, [asks, label]] of PARTS.entries()) {
-      const isUsed = used.some((one) => one.startsWith(label));
+      const isUsed = used.some((one) => label.test(one));
       expect(asks(plan), `${label}, at ${width} m: ${used.join('; ')}`).toBe(isUsed);
       seen[at]?.add(isUsed);
     }
