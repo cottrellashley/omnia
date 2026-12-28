@@ -17,6 +17,7 @@ import type {
   TileSeen,
 } from '../../plan/plan.ts';
 import { Rows } from '../../plan/rows.ts';
+import { type Told, toldOf } from '../../plan/waiting.ts';
 import type { GridsHeld } from './grids.ts';
 
 /*
@@ -26,6 +27,9 @@ import type { GridsHeld } from './grids.ts';
 
 /** What stands in the place of a grid where there is none, as in the shader. */
 const [NOTHING, WHOLE, NOT_HELD, FIRST_SLOT] = [0, 1, 2, 3] as const;
+
+/** How much of the ground of a ball may be drawn, as the shader has it. */
+const TOLD: Readonly<Record<Told, number>> = { all: 0, 'what its tiles tell': 1, nothing: 2 };
 
 /** Beside the tiles that show an outline, its coarse look may still reach a little further: two of its pixels, in radians. */
 const SOFT_EDGE = Math.PI / 64;
@@ -90,6 +94,7 @@ export class BallNumbers {
       this.balls.whole(row + 22, first, this.layers.count - first);
       this.balls.broken(row + 24, ...box);
       this.balls.broken(row + 28, strength, cloudsOver(ball, radius));
+      this.balls.whole(row + 30, TOLD[toldOf(plan, seen)]);
     }
   }
 

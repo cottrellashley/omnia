@@ -8,7 +8,7 @@ import { check } from '../../cook/command/check.ts';
 import { cook } from '../../cook/command/cook.ts';
 import { notMadeYet } from '../../cook/command/summary.ts';
 import { randomWholes } from '../random.ts';
-import { tinyWorld } from '../worlds/worlds.ts';
+import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 
 /* The two commands, as somebody meets them who has never seen the engine. */
 
@@ -112,6 +112,33 @@ test('both commands refuse recipes with faults, and say where each lies', async 
   }
 });
 
+test('both commands refuse a look that the kit does not have, and name those that are near to it', async () => {
+  const own = recipes('looks', (text) => {
+    return text.replace('look: sea', 'look: open sea').replace('look: land', 'look: lnad');
+  });
+  const all =
+    'The kit has these: "plain", "sea", "land", "ice", "bare rock", "molten", "star", "banded gas", "plains", ' +
+    '"heights" and "dust".';
+  for (const run of [checkOnly, cookOnly]) {
+    const { isFine, text } = await run([own]);
+    expect(isFine).toBe(false);
+    expect(text.split('\n')).toEqual([
+      '2 things are wrong in the recipes. Nothing can be cooked until they are mended.',
+      '',
+      `${own}/world.yaml:39`,
+      `  There is no look "open sea", so this would show as plain grey ground. Did you mean "sea"? ${all}`,
+      '',
+      `${own}/world.yaml:49`,
+      `  There is no look "lnad", so this would show as plain grey ground. Did you mean "land"? ${all}`,
+    ]);
+  }
+});
+
+test.each(WORLDS)('tiny world %s names no look that the kit does not have', async (name) => {
+  const { text } = await checkOnly([join(ROOT, 'tests/worlds', name)]);
+  expect(text).toMatch(/^The recipes in .* are sound\./);
+});
+
 test('a command tells the first hundred of many faults, and how many more there are', async () => {
   const own = recipes('wrong all over', (text) => {
     return `${text}\n---\n${Array.from({ length: 1200 }, (_, at) => `thing: block:small/ball-${at}`).join('\n---\n')}\n`;
@@ -165,7 +192,7 @@ test('cook does not pass pages that are too heavy for the line, and says what to
     return `change: jumps, keys: [{ shapes: [{ outline: ${JSON.stringify(corners)} }] }]`;
   };
   const own = recipes('burr', (text) => {
-    const layers = ['land', 'snow'].map((name) => `{ name: ${name}, look: ${name}, ${burr()} }`);
+    const layers = ['land', 'ice'].map((name) => `{ name: ${name}, look: ${name}, ${burr()} }`);
     const plain = text.replace('detail: 200', 'detail: 800');
     return plain.replace(/layers:\n.*?\nevidence/s, `layers: [${layers.join(', ')}]\nevidence`);
   });
