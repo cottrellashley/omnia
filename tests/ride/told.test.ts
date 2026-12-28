@@ -1,6 +1,13 @@
 import { expect, test } from 'vitest';
 import type { Gathered, Heard } from '../../tools/ride/listen.ts';
-import { jumpOf, mostInASecond, tableOf, toldOf, widthInWords } from '../../tools/ride/told.ts';
+import {
+  jumpOf,
+  mostInASecond,
+  tableOf,
+  tableOfStretches,
+  toldOf,
+  widthInWords,
+} from '../../tools/ride/told.ts';
 
 /** Pictures by when they came, their numbers, how wide they were and whether something finer was on its way. */
 function shown(
@@ -53,6 +60,26 @@ test('a leg tells of its longest gap, where that was, and how many pictures were
   expect(told?.thread).toMatchObject({ middle: 2, most: 4 });
   expect(told?.chip).toBeUndefined();
   expect(told).toMatchObject({ files: 2, bytes: 7000, bytesASecond: 7000, onChip: 9 });
+});
+
+test('a leg is told by width too, and each time of the chip goes to the picture that it was for', () => {
+  const told = toldOf('In', 0, {
+    ...nothing,
+    heard: shown([10, 1, 60], [26, 2, 20], [43, 3, 17, 'still coarse'], [60, 4, 15]),
+    chip: [
+      [9, 3],
+      [25, 5],
+      [42, 7],
+      [59, 9],
+      [70, 100],
+    ],
+  });
+  expect(told?.stretches).toMatchObject([
+    { width: 32, pictures: 3, longest: 17, coarse: 1 / 3, chip: { most: 7 } },
+    { width: 8, pictures: 1, longest: 17, coarse: 0, chip: { most: 9 } },
+  ]);
+  if (!told) throw new Error('There is a leg.');
+  expect(tableOfStretches(told).split('\n')).toHaveLength(4);
 });
 
 test('a leg with fewer than two pictures tells nothing', () => {

@@ -31,6 +31,7 @@ None of these numbers is a measure in the sense of [limits.md](limits.md), becau
 | `-- --cooked cooked/sample` | Rides through another world, from the folder that the cook made |
 | `-- --at https://omnia-zeta-six.vercel.app` | Rides the public pages |
 | `-- --into <file>` | Keeps the numbers as a file |
+| `-- --trace <file>` | Chrome writes down what each of its threads did on the way down, and the longest pieces of work are told. That leg is slower for it |
 | `-- --short` | A few seconds of the way |
 | `-- --software` | On the software chip, for a machine without a graphics chip. Only bytes and counts mean something there |
 
