@@ -5,6 +5,7 @@ import { links } from './links.ts';
 import { gates, limits } from './made-files.ts';
 import { ourWorld } from './our-world.ts';
 import { softwareChip, style, tests, types } from './tools.ts';
+import { waits } from './waits.ts';
 
 /**
  * Everything that the one command looks at, in the order of its lines. A new check comes with a planted fault in
@@ -16,6 +17,7 @@ export const checks: readonly Check[] = [
   folders,
   ids,
   ourWorld,
+  waits,
   limits,
   gates,
   links,
