@@ -397,7 +397,7 @@ The satellite view of the Earth is the last picture of the upper half and the fi
 | More than 1,900 km | Full | Natural light | Looks straight down at the middle |
 | 1,900 to 640 km | Closes | Goes over into ink and colour | The same |
 | 640 km | None. The picture is flat | Ink and colour | The same. North is up |
-| Less than 640 km | None | Ink and colour | Leans back, step by step, to 45 degrees, and stays there |
+| Less than 640 km | None | Ink and colour | Leans back, step by step. At 25 km it has reached 45 degrees, and stays there |
 
 So the globe lays itself flat and becomes a drawing in one movement. While it does so it fills the picture, so there is no sky left that could show the change.
 
@@ -922,8 +922,7 @@ These are easy to miss, and each one was asked for or was learned from a picture
 | A chosen place rides on its land as the lands drift, unless a person asks for latitude and longitude (assumed) | Otherwise a town would slip into the sea |
 | What stands in front goes clear when the eye would fly into it. Its shadow stays | Nobody ends up inside something |
 | A stroke of ink lies on its thing, and never on the screen | The first engine failed here: its strokes slid when the view moved |
-| A finer stroke grows out of a coarser one | A change of level must not look like a change of drawing |
-| A small thing is drawn with fewer strokes, and not with smaller ones | Far away it would turn into a blot |
+| A thing gets its lines when it is large enough for them, and they come in slowly | A small thing with a line all round it would be a blot. Its colour alone tells what it is |
 | A coast moves. It is never blended from one picture into another | Two pictures of a coast show two faint coasts |
 | A border jumps at its date | Half a border is wrong on every day |
 | No star swells into a ball from afar, and none pops up | Then a sky looks like a sky, and not like a screen saver |
@@ -1012,7 +1011,7 @@ These are what all of it is for in the end, and none of them is part of the engi
 - The city changes with the year at every width, with its roads, banks, ports and boats (R53).
 - What a person can watch on the Earth goes far beyond a city: peoples, forests, rivers, seas (R55). The general way to make them comes before one beautiful town (R56).
 - What is guessed is never shown as known, and a border is never guessed (R57).
-- Globes from space in the light of a camera, and the ground of today's Earth in ink and colour, as an illustration of the real place ([D-0070](decisions/0070-the-picture-that-every-stage-fills.md)).
+- Globes from space in the light of a camera, and the ground of today's Earth in ink and colour, as an illustration of the real place (R54, [D-0140](decisions/0140-ink-and-colour-on-the-ground.md)).
 - Every visitor can choose a theme in the settings. One theme draws the whole view at a time, and the owner prefers the look of animated illustration (R52).
 - One thin slice through everything first (R50), the whole Earth free from above (R51), and all of New York (R48).
 - Two halves, made smooth on their own and then joined (R49).
@@ -1032,7 +1031,6 @@ These are what all of it is for in the end, and none of them is part of the engi
 | **May the packed map data of New York be free for anyone to take?** The open map asks for that. Which licences Omnia itself gets (N4) | The city can be built and shown on one machine, and not put online |
 | **How a theme and natural light go together above the satellite view** (question 34). Both are the owner's words, and the themes are the newer ones | Whether a theme also paints space, or only the Earth |
 | **Which Windows laptop is the measure, and a run of the measuring page on both** (N1, N2) | Every limit stays a proposal until then |
-| **Where the eye begins to lean, and where it has leaned all the way.** The design, the plan for New York and the local journey each have other widths | The whole way from the satellite view to an eagle's view |
 | **Which way is up in a town:** north, or along its streets (question 12) | From which side every building is made |
 | **How the local journey becomes part of the engine.** It draws by itself today (D-0107) | The join, the shared light, and one count of what is loaded |
 | **The form of a region's facts, and of the rules with their versions** | The whole past below the satellite view |
@@ -1040,7 +1038,7 @@ These are what all of it is for in the end, and none of them is part of the engi
 
 ### Where two pages do not agree yet
 
-[look.md](look.md) describes the first trial of the look. It inks space and what is held up as a sample, and asks that no line is ever looked for in a finished picture. The owner has since chosen the light of a camera for space. The themes of the local journey find some of their lines in the picture, and those can shift while the view moves ([D-0108](decisions/0108-one-view-several-looks.md)). Until look.md is rewritten, the later words count, and the proof that strokes hold still is owed by whichever way is taken (promise 20).
+The rule on strokes asks that they lie on their things (promise 20). Ink and colour finds its lines in the picture, and so do the themes of the local journey ([D-0140](decisions/0140-ink-and-colour-on-the-ground.md), [D-0108](decisions/0108-one-view-several-looks.md)). Nobody has shown yet that such lines hold still while the view moves.
 
 The design asks that a coast moves and is never blended. The local journey blends its shores from one estimate to the next (D-0109). That holds for the trial alone.
 
@@ -1051,7 +1049,7 @@ As of 28 December 2026. [status.md](status.md) is always newer.
 | Part | Built | Tried | Being built, or only designed |
 |---|---|---|---|
 | Moving, time and the tree | The view, exact time, the four controls, the flow of time, how things grow | Flights in the local journey | Being built: depth, the glide and flights in the engine (change 14) |
-| Deep space | How a recipe tells a crowd of stars or a cloud of gas | A galaxy, as a still of the look | Being built: drawing them, and the diagram at the top (change 17). Designed: the black hole |
+| Deep space | How a recipe tells a crowd of stars or a cloud of gas | | Being built: drawing them, and the diagram at the top (change 17). Designed: the black hole |
 | Systems and planets | Lit balls with maps, air, clouds and night, the trails of their orbits, marks, and the glare of stars, in two made-up worlds | The true Earth, from satellite pictures | Being built: the recipe of the true Solar System. Designed: the histories of the Earth |
 | The bridge | The change from a camera's light to washes | One movement from the globe to the ground | Designed: the proof that both halves agree |
 | The near ground | Heights, cover and buildings in the cook, pages of what stands there, who is there at a date | One neighbourhood of New York through its years | Being built: the drawing in the engine, blocks for wide views, the other boroughs |
