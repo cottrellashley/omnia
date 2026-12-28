@@ -32,6 +32,7 @@ If two pages disagree, the higher one wins. Fix the lower one in the same change
 - **The folder lines hold.** The table in `docs/plan.md`, "The repository", says what each folder may use.
 - **Nothing on the path of a picture waits** on the network, on a shader being built, or on an answer from the chip.
 - **No code from the earlier engine.** This repository started empty on purpose.
+- **Code by others comes from OpenSpace alone.** Each piece says so in its file, and keeps the notice of its licence ([D-0093](docs/decisions/0093-what-is-taken-from-openspace.md)).
 - **A gate or a limit is never weakened to make a test pass.** If one is wrong, write a decision note that says what is given up.
 - **Do not add a licence file.** The owner has not chosen one.
 - **Do not commit to `main`.** Work on a branch, open a pull request, and merge that.
