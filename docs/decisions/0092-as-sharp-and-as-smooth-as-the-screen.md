@@ -13,6 +13,10 @@
 
 **On a screen that can show 120 pictures a second, Omnia draws 120 while something moves and the laptop has room.** It has room while the chip needs no more than half of its limit for one picture, 6.75 ms. At 60 a second everything stays as [D-0064](0064-when-a-picture-is-drawn.md) has it.
 
+**It begins with 60, and tries 120 once the chip has shown its room for 2 s.** It goes back when the middle one of the last five pictures needs more than those 6.75 ms, or when more than four of the last forty do or come late. So a laptop whose chip has room and whose other threads have none gets 60 as well. A try that fails within 5 s doubles the wait, up to 64 s.
+
+**What a picture is made of stays the same at 60 and at 120.** A layer that runs with time is read at the level in time that 60 pictures a second ask for ([D-0004](0004-fast-time.md)). So a chip that gets more pictures, or loses them, loads nothing new, and nothing in the picture changes but how often it comes.
+
 **Two things give way before all others,** in this order:
 
 1. The pictures above 60 a second.
@@ -36,10 +40,11 @@ After them comes the order that stood already.
 
 ## What it changes
 
-`docs/design.md`: "The look" and "One engine worker". `docs/limits.md`: "What gives way, and in what order", and a row under "Pictures". `docs/open-questions.md`: questions 8 and 30. The pages of changes 12 and 13. In the code: `engine/run/loop.ts`, and the quality that `engine/run` hands to the brain.
+`docs/design.md`: "The look" and "One engine worker". `docs/limits.md`: "What gives way, and in what order", and a row under "Pictures". `docs/open-questions.md`: questions 8 and 30. The pages of changes 12 and 13. In the code: `engine/run/loop.ts`, `engine/run/ease.ts`, the quality that `engine/run` hands to the brain, and `engine/brain/pace.ts`.
 
 ## How it is tested
 
-- The loop on eleven screens, as in D-0064, with room and without, and back again. It does not go to and fro.
+- `tests/run/loop.test.ts`: the loop on eleven screens, as in D-0064, with room and without, and back again. However often it changes between them, time goes on by the clock.
+- `tests/run/ease.test.ts`: chips with room, without, and at the edge of it, and a laptop that is too late for another reason. None goes to and fro.
 - A picture of a globe from space has its edge at the size of the screen, on the software chip.
 - The two laptops, for gate 16.
