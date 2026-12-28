@@ -12,7 +12,7 @@ import type { ExactDate } from '../../contract/time/dates.ts';
 import { notchAt } from '../../contract/time/notches.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Known, StaysHeld } from '../plan/known.ts';
-import type { Need, RestsOn, Spot, StaysPageSeen, StaysSeen } from '../plan/plan.ts';
+import type { Near, Need, RestsOn, Spot, StaysPageSeen, StaysSeen } from '../plan/plan.ts';
 import type { BallSeen } from './globe.ts';
 import { type Asked, staysAsked } from './standing.ts';
 import type { Sight } from './tiles.ts';
@@ -82,16 +82,19 @@ function pageSeen(
     radius,
     reached: notchAt(dates, date),
     now: secondsBetween(middleOf(dates), date),
-    near: nearest(tile, sight, radius),
+    near: nearest(tile, sight, radius, STEPS_ACROSS, STEPS_ACROSS - 1),
   };
 }
 
-/** The place in a tile that lies nearest to the middle of the picture, on the ball at some height. */
-function nearest(tile: Tile, sight: Sight, height: number): StaysPageSeen['near'] {
+/**
+ * The place in a tile that lies nearest to the middle of the picture, on the ball at some height. It is told in steps, of
+ * which the tile has so many both ways, and `last` is the last that counts.
+ */
+export function nearest(tile: Tile, sight: Sight, height: number, steps: number, last = steps): Near {
   const [across, up] = (underMiddle(tile, sight) ?? [0.5, 0.5]).map((share) => {
-    return Math.round(Math.min(1, Math.max(0, share)) * (STEPS_ACROSS - 1));
+    return Math.round(Math.min(1, Math.max(0, share)) * last);
   }) as [number, number];
-  const way = directionIn(tile, across / STEPS_ACROSS, up / STEPS_ACROSS);
+  const way = directionIn(tile, across / steps, up / steps);
   return { across, up, at: plain(plus(sight.at, times(height, outOf(sight.axes, way)))) as Spot };
 }
 

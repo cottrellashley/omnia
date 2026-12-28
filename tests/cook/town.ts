@@ -104,6 +104,8 @@ export function townsfolk(many = TOWNSFOLK, seed = 18n): readonly InTown[] {
         ...(compareDates(end, present) < 0 && { end: { date: end, doubt: NONE } }),
       },
       size,
+      // The furthest corner of a roof that is as high as it is wide.
+      reach: 1.25 * size,
       sure,
       own: Uint8Array.from({ length: OWN_BYTES }, (_, byte) => all.length / 256 ** byte),
       ...(hasShape ? { shape: shapeOf(size) } : { model: modelOf(kind, whole(0, models)) }),

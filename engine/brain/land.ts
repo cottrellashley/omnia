@@ -1,0 +1,273 @@
+import { HEIGHTS, SQUARES } from '../../contract/heights.ts';
+import type { Heights } from '../../contract/lives.ts';
+import type { GroundOutside, Outside } from '../../contract/outside.ts';
+import type { PageLink } from '../../contract/pages.ts';
+import { NO_PLATE, type Place } from '../../contract/places.ts';
+import { levelFor, TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
+import type { ExactDate } from '../../contract/time/dates.ts';
+import { isThere } from '../../contract/time/life.ts';
+import type { View, Window } from '../../contract/view.ts';
+import type { HeightsHeld, Known } from '../plan/known.ts';
+import { MOST_LANDS } from '../plan/land.ts';
+import type { LandSeen, LandTile, Need, RestsOn } from '../plan/plan.ts';
+import { shareNear } from './circles.ts';
+import { linksAt } from './cuts.ts';
+import { type Directory, directoryOf, quarterOf, type Said, type Says } from './entries.ts';
+import type { BallSeen } from './globe.ts';
+import { axesOfPlate } from './layers.ts';
+import { nearest } from './lives.ts';
+import type { Here } from './round.ts';
+import { halvesOf } from './shares.ts';
+import { pixelIn } from './sharpness.ts';
+import { between } from './standing.ts';
+import { isTileSeen, type Sight, tilesUpTo } from './tiles.ts';
+
+/*
+ * How the ground lies in a picture, where a piece of it is seen from close by.
+ *
+ * Such a piece is drawn as a net of even squares, and its heights raise the corners of that net. All of a picture has one
+ * level, that at which a square is a few pixels across. Closer to the ground than its finest heights the net gets finer
+ * still, and follows the curve that runs through them. So a picture has a few tiles, however near or far the eye is.
+ *
+ * While the heights of a tile are on their way, those of the finest tile over it that is held stand in for them.
+ */
+
+/** A square of the net is no more than so many pixels across, and more than half as many. */
+const PIXELS_A_SQUARE = 8;
+
+/** Between the heights of a page the ground follows a curve. It goes over them by no more than this share of their range. */
+const CURVES_OVER = 9 / 32;
+
+/** A piece of ground that a view is close to, and the ball that it lies on. */
+export interface GroundOnBall {
+  readonly ball: BallSeen;
+  readonly outside: Outside;
+  readonly ground: GroundOutside;
+  readonly place: Extract<Place, { readonly ground: unknown }>;
+}
+
+/** The pieces of ground on some balls that are there at a date. */
+export function groundsOn(
+  known: Known,
+  things: readonly Here[],
+  balls: readonly BallSeen[],
+  date: ExactDate,
+): readonly GroundOnBall[] {
+  return things.flatMap(({ outside }): GroundOnBall[] => {
+    const { ground, place, life } = outside;
+    if (!ground || !place || !('ground' in place) || !isThere(date, ground.life ?? life)) return [];
+    const ball = ballUnder(known, outside, balls);
+    return ball ? [{ ball, outside, ground, place }] : [];
+  });
+}
+
+/** The ball on which something lies, where the view is close to that. */
+function ballUnder(known: Known, { parent }: Outside, balls: readonly BallSeen[]): BallSeen | undefined {
+  for (let id = parent; id !== undefined; id = known.outside(id)?.parent) {
+    const ball = balls.find(({ outside }) => outside.id === id);
+    if (ball) return ball;
+  }
+  return undefined;
+}
+
+/** How the ground lies in a picture, with what it is read from. */
+export interface LandsRead {
+  readonly lands: readonly LandSeen[];
+  readonly restsOn: RestsOn;
+  /** What is not held of all that the picture asks for. */
+  readonly needs: readonly Need[];
+}
+
+export function landsRead(
+  known: Known,
+  view: View,
+  window: Window,
+  grounds: readonly GroundOnBall[],
+): LandsRead {
+  const asked = grounds.flatMap((ground) => landAsked(known, view, window, ground) ?? []);
+  const held = new Set<string>();
+  const lands = asked.flatMap((land) => landSeen(known, land, held));
+  const links = asked.flatMap(({ tiles }) => tiles.flatMap(({ link }) => link ?? []));
+  const missing = links.filter(({ page }) => !known.heights(page));
+  for (const { page } of links) if (known.heights(page)) held.add(page);
+  return {
+    lands,
+    restsOn: {
+      directory: asked.flatMap(({ directory }) => directory.asked(true)),
+      pages: [...held],
+    },
+    needs: [
+      ...asked.flatMap(({ directory }) => directory.asked(false).map((directory) => ({ directory }))),
+      ...eachOnce(missing).map(({ page, bytes }) => ({ heights: page, bytes })),
+    ],
+  };
+}
+
+/** Every page that a picture asks for because of how the ground lies, whether it is held or not. */
+export function pagesOfLand(
+  known: Known,
+  view: View,
+  window: Window,
+  grounds: readonly GroundOnBall[],
+): readonly Need[] {
+  const asked = grounds.flatMap((ground) => landAsked(known, view, window, ground) ?? []);
+  const links = asked.flatMap(({ tiles }) => tiles.flatMap(({ link }) => link ?? []));
+  return [
+    ...asked.flatMap(({ directory }) => {
+      return [...directory.asked(true), ...directory.asked(false)].map((directory) => ({ directory }));
+    }),
+    ...eachOnce(links).map(({ page, bytes }) => ({ heights: page, bytes })),
+  ];
+}
+
+/** One page can serve many tiles of the net. */
+function eachOnce(links: readonly PageLink[]): readonly PageLink[] {
+  return [...new Map(links.map((link) => [link.page, link])).values()];
+}
+
+/** What a picture asks for of one piece of ground. */
+interface Asked {
+  readonly on: GroundOnBall;
+  /** How its tiles lie in the picture, at the height of the ball. */
+  readonly sight: Sight;
+  /** How long a metre is, in widths. */
+  readonly metre: number;
+  readonly date: ExactDate;
+  readonly directory: Directory;
+  /** What the directory says of its heights. Where none would show, nobody asks. */
+  readonly says?: Says;
+  readonly tiles: readonly TileAsked[];
+}
+
+/** A tile of the net. */
+interface TileAsked {
+  readonly tile: Tile;
+  /** The tile that its heights are asked of: itself, or the one over it that has the finest there are. */
+  readonly own: Tile;
+  /** The page with those heights, once it is known. */
+  readonly link?: PageLink;
+}
+
+/** Finds the tiles of the net, and the pages that raise it. Where the picture shows none of the ground, there is nothing. */
+function landAsked(known: Known, view: View, window: Window, on: GroundOnBall): Asked | undefined {
+  const { ball, outside, ground, place } = on;
+  const { date, width } = view;
+  const [metre, pixel, plate] = [1 / width, pixelIn(window), place.plate ?? NO_PLATE];
+  // A ground that is no larger than two squares of the net is a speck on the ball.
+  if (ground.across * metre < 2 * PIXELS_A_SQUARE * pixel) return undefined;
+  const sight: Sight = {
+    axes: axesOfPlate(plate, ball.outside, ball.axes, date),
+    at: ball.at,
+    radius: ball.radius,
+    halves: halvesOf(window),
+  };
+  const { lowest, highest, coarsest, finest } = ground.heights ?? FLAT;
+  const all = between(sight, [lowest, highest], metre);
+  const degrees = (ground.across * metre * 90) / (Math.PI * ball.radius);
+  const among = { shareOf: shareNear({ middle: place.ground, degrees }), most: MOST_LANDS };
+  let level = levelFor(ball.radius, ((PIXELS_A_SQUARE * SQUARES) / TILE_PIXELS) * pixel);
+  let found = tilesUpTo(all, level, among);
+  while (!found && level > 0) {
+    level -= 1;
+    found = tilesUpTo(all, level, among);
+  }
+  if (!found || found.length === 0) return undefined;
+  // Its heights are listed with the tiles of its cover, which is a map with the name of the ground.
+  const map = outside.maps.find(({ name }) => name === ground.name) ?? ground;
+  const directory = directoryOf(known, outside.id, map, date);
+  // At a coarser level than that no height would show.
+  const says = level < coarsest ? undefined : directory.tilesOf(HEIGHTS, plateIn(plate));
+  const tiles = found.flatMap((tile): TileAsked[] => {
+    if (!says) return [{ tile, own: tile }];
+    const own = overAt(tile, Math.min(level, finest));
+    const said = says.ask(own);
+    const link = linkIn(said, date);
+    if (link) return [{ tile, own, link }];
+    // The ground comes to every tile that has a page, and to no other.
+    return said.missing.length > 0 ? [{ tile, own }] : [];
+  });
+  return { on, sight, metre, date, directory, ...(says && { says }), tiles };
+}
+
+/** A ground without heights is drawn flat at every level. */
+const FLAT = { lowest: 0, highest: 0, coarsest: Number.POSITIVE_INFINITY, finest: 0 };
+
+function plateIn(plate: string): string | undefined {
+  return plate === NO_PLATE ? undefined : plate;
+}
+
+/** The tile of a level that lies over a tile. */
+function overAt({ face, level, x, y }: Tile, coarser: number): Tile {
+  const wider = 2 ** (level - coarser);
+  return { face, level: coarser, x: Math.floor(x / wider), y: Math.floor(y / wider) };
+}
+
+/** The page with the heights of a tile, as far as the directory is held. A ground has the same heights on every date. */
+function linkIn({ of, missing }: Said, date: ExactDate): PageLink | undefined {
+  const [entry] = of?.entries ?? [];
+  return entry && missing.length === 0 ? linksAt(entry, date)[0] : undefined;
+}
+
+/** A piece of ground as the picture shows it. The pages that it is drawn from are noted as held. */
+function landSeen(known: Known, asked: Asked, held: Set<string>): readonly LandSeen[] {
+  const { on, sight, metre } = asked;
+  const { lowest } = on.ground.heights ?? FLAT;
+  const tiles = asked.tiles.flatMap((one) => tileSeen(known, asked, one, held) ?? []);
+  if (tiles.length === 0) return [];
+  return [
+    { of: on.outside.id, on: on.ball.outside.id, axes: sight.axes, under: Math.max(0, -lowest) * metre, tiles },
+  ];
+}
+
+function tileSeen(known: Known, asked: Asked, { tile, own }: TileAsked, held: Set<string>): LandTile | undefined {
+  const { sight, metre } = asked;
+  const raised = heldUnder(known, asked, own);
+  if (!raised) {
+    const radius = flatAt(asked);
+    return { tile, radius, near: nearest(tile, { ...sight, radius }, radius, SQUARES) };
+  }
+  const { over, page, heights } = raised;
+  const { step, lowest } = heights.header;
+  held.add(page);
+  const [low, high] = [lowest * step, (lowest + heights.most) * step];
+  const more = CURVES_OVER * (high - low);
+  if (!isTileSeen(between(sight, [low - more, high + more], metre), tile)) return undefined;
+  const radius = sight.radius + low * metre;
+  const isOwn = over.level === tile.level;
+  return {
+    tile,
+    heights: { page, ...(!isOwn && { over }), step: step * metre },
+    radius,
+    near: nearest(tile, { ...sight, radius }, radius, SQUARES),
+  };
+}
+
+/** The heights of a tile, or else those of the finest tile over it that are held. */
+function heldUnder(
+  known: Known,
+  { says, date }: Asked,
+  own: Tile,
+): { readonly over: Tile; readonly page: string; readonly heights: HeightsHeld } | undefined {
+  if (!says) return undefined;
+  for (let over: Tile | undefined = own; over; over = quarterOf(over)) {
+    const page = linkIn(says.look(over), date)?.page;
+    const heights = page === undefined ? undefined : known.heights(page);
+    if (page === undefined || !heights) continue;
+    // What says that this is the page may not go out while the picture stands, just as the page itself.
+    says.ask(over);
+    return { over, page, heights };
+  }
+  return undefined;
+}
+
+/**
+ * How far from the middle of the ball a ground is drawn while nothing is known of its heights: as high as the middle of
+ * the picture lies, so that it is right there at least.
+ */
+function flatAt({ on, sight, metre }: Asked): number {
+  const [lowest, highest]: Heights = on.ground.heights
+    ? [on.ground.heights.lowest, on.ground.heights.highest]
+    : [0, 0];
+  const middle = Math.hypot(...sight.at) - sight.radius;
+  return sight.radius + Math.min(highest * metre, Math.max(lowest * metre, middle));
+}

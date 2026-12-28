@@ -29,6 +29,8 @@ struct Ball {
   strength: f32,
   // How cloudy its sky is, from 0 to 1.
   clouds: f32,
+  // How far under it the lowest of the ground lies that is drawn by itself.
+  under: f32,
 }
 
 // What carries some sheets: a plate, or the ground itself.
@@ -151,7 +153,7 @@ fn fill(seen: Seen) -> Out {
   let faces = normalize(up - (skin.leans - up * dot(skin.leans, up)));
   let spot = on_square(up * ball.axes) * 0.5 + 0.5;
   let filled = packed(Surface(ball.thing, spot, faces, skin.colour, skin.gloss, skin.gives, cover));
-  return Out(filled.thing, filled.rest, depth_of(near, eye));
+  return Out(filled.thing, filled.rest, depth_of(near - sunk(ball.under, -dot(up, way)), eye));
 }
 
 // What the ground shows in one direction from the middle of a ball. How it leans is told along the axes of the picture.

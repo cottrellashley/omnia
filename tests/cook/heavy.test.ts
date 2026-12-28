@@ -56,6 +56,7 @@ test('a page for what stands on the ground that is too large is told with its pl
     heights: [0, 1],
     dates: { from: date, to: date },
     largest: 1,
+    reach: 1,
     models: [],
   } as const;
   const entry = {
@@ -107,6 +108,7 @@ test('nothing is cooked where the directory of what stands on the ground is too 
       height: 0,
       life: { start: { date: world.release.start, doubt } },
       size: 10,
+      reach: 12,
       sure: 'made up',
       own: new Uint8Array(OWN_BYTES),
       model: { page: at.toString(16).padStart(32, 'f'), bytes: 100 },

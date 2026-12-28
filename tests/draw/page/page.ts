@@ -31,6 +31,7 @@ let built: { readonly drawing: Drawing; readonly look: string } | undefined;
 let times: PictureTimes | undefined;
 const tiles = new Map<PageName, number>();
 const looks = new Map<string, number>();
+const heights = new Map<PageName, number>();
 const stays = new Map<PageName, { slot: number; seen: number; all: number; cover: CoverOnPage }>();
 
 globalThis.drawing = {
@@ -44,7 +45,7 @@ globalThis.drawing = {
       const format = navigator.gpu.getPreferredCanvasFormat();
       context.configure({ device: chip.device, format, alphaMode: 'opaque' });
       const drawing = await buildDrawing(chip, {
-        slots: { tiles: 1024, looks: 4096, stays: 192 },
+        slots: { tiles: 1024, looks: 4096, heights: 128, stays: 192 },
         format,
         first: canvas,
         perspective,
@@ -53,15 +54,17 @@ globalThis.drawing = {
           times = told;
         },
       });
-      for (const held of [tiles, looks, stays]) held.clear();
+      for (const held of [tiles, looks, heights, stays]) held.clear();
       built = { drawing, look };
     }
     const { drawing } = built;
     const standing = plan.stays.flatMap(({ pages }) => pages);
-    await Promise.all([...gridsIn(plan), ...standing].map(({ page }) => hold(page, drawing)));
+    const raised = plan.lands.flatMap(({ tiles }) => tiles.flatMap(({ heights }) => heights ?? []));
+    await Promise.all([...gridsIn(plan), ...raised, ...standing].map(({ page }) => hold(page, drawing)));
     const held = {
       tile: (page: PageName) => tiles.get(page),
       look: (page: PageName, grid: number) => looks.get(`${page} ${grid}`),
+      heights: (page: PageName) => heights.get(page),
       stays: (page: PageName) => stays.get(page)?.slot,
       faces: (page: PageName) => stays.get(page),
       cover: (page: PageName) => stays.get(page)?.cover,
@@ -76,9 +79,9 @@ globalThis.drawing = {
   },
 };
 
-/** Fetches a page and puts its grids into the pools. */
+/** Fetches a page and puts what it holds into the pools. */
 async function hold(page: PageName, drawing: Drawing): Promise<void> {
-  if (tiles.has(page) || stays.has(page) || looks.has(`${page} 0`)) return;
+  if (tiles.has(page) || heights.has(page) || stays.has(page) || looks.has(`${page} 0`)) return;
   const answer = await fetch(`/pages/${page}`);
   const { unpacked: value } = await cookedForm.content(new Uint8Array(await answer.arrayBuffer()), page);
   const chipOpen = chip as Chip;
@@ -87,6 +90,11 @@ async function hold(page: PageName, drawing: Drawing): Promise<void> {
     const slot = drawing.pools.tiles.pool.slots.take() as number;
     drawing.pools.tiles.pool.write(slot, value.grid);
     tiles.set(page, slot);
+  } else if ('numbers' in value) {
+    if (heights.has(page)) return;
+    const slot = drawing.pools.heights.slots.take() as number;
+    drawing.pools.heights.write(slot, value.numbers);
+    heights.set(page, slot);
   } else if ('buildings' in value) {
     if (stays.has(page)) return;
     const { pools } = drawing;

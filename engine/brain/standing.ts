@@ -145,7 +145,7 @@ function bothHeights(one: Heights, other: Heights): Heights {
  * The sight that takes in all ground between two heights that the picture shows. Whatever lies higher is seen further out
  * from the middle of the ball. Where a picture is so narrow that a height counts, that is one way all over it.
  */
-function between(sight: Sight, [low, high]: Heights, metre: number): Sight {
+export function between(sight: Sight, [low, high]: Heights, metre: number): Sight {
   const { at, radius, halves } = sight;
   const far = Math.hypot(...at);
   const half = ((high - low) / 2) * metre;

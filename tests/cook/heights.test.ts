@@ -16,8 +16,8 @@ import { blockOf } from '../../cook/block.ts';
 import {
   drawHeights,
   drawnHeights,
-  highestOn,
   levelsOfHeights,
+  rangeOf,
   reliefOf,
 } from '../../cook/ground/heights.ts';
 import { wordOf } from '../../cook/map/entries.ts';
@@ -90,7 +90,7 @@ describe.each(WORLDS)('the ground in world %s', (name) => {
       const { tile, across, up } = spotUnder(wayTo(compass, at, radius), levels.finest);
       const shown = heightIn(tiles.get(wordOf(tile)) as HeightsOfTile, across, up);
       expect(Math.abs(heightAt(relief, at) - shown)).toBeLessThan(NEAR * pixelAt(radius, levels.finest));
-      expect(shown).toBeLessThanOrEqual(highestOn(relief) + stepUp(radius, levels.finest));
+      expect(shown).toBeLessThanOrEqual(rangeOf(relief).highest + stepUp(radius, levels.finest));
     }
   });
 });

@@ -10,6 +10,8 @@ struct Body {
   // Its lamps and the shadows on it: the first in the list, and how many.
   lamps: vec2u,
   shadows: vec2u,
+  // How far under it the lowest of the ground lies that is drawn by itself.
+  under: f32,
 }
 
 struct Lamp {
@@ -64,6 +66,7 @@ fn light(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
   if thing > 0 {
     let surface = unpacked(thing, textureLoad(rest, at, 0));
     far = -toward_at(textureLoad(depths, at, 0), eye);
+    if thing < ON_GROUND { far -= stands_before(bodies[thing - 1], vec3f(place, 0) + far * way, way); }
     cover = surface.cover;
     let point = vec3f(place, 0) + far * way;
     if eye.drawn < 1 { sum = (1 - eye.drawn) * lit(surface, point, -normalize(way)); }
@@ -74,6 +77,12 @@ fn light(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
     sum = behind_air(sum, with_air[next], thing & (ON_GROUND - 1), cover, place, way, far);
   }
   return vec4f(sum, 1);
+}
+
+// A ball is held deeper than it lies where some of its ground lies under it. This is how much nearer the point is.
+fn stands_before(body: Body, point: vec3f, way: vec3f) -> f32 {
+  if body.under <= 0 { return 0; }
+  return sunk(body.under, -dot(normalize(point - body.middle), way));
 }
 
 // The same spot in ink and colour: a wash in the light of its hour, as the kit lays it on everything near the ground. Of
