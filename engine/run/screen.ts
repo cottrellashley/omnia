@@ -64,6 +64,7 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
     format,
     first: { width: first.across, height: first.down },
     tell: clock.tell,
+    watch: (work) => void unlessLost(chip, work),
   });
   let isPreparing = false;
   return {

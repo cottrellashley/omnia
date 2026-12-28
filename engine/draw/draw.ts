@@ -1,30 +1,32 @@
 import type { Chip } from '../gpu/chip.ts';
-import { type DrawPass, fixPasses } from '../gpu/passes.ts';
+import { type DrawPass, fixPasses, type Pass } from '../gpu/passes.ts';
 import { type BufferPool, makeBufferPool, type TexturePool } from '../gpu/pools.ts';
 import type { PictureTimes } from '../gpu/timers.ts';
 import { nearestOver, numbersOf, SIGHT_BYTES, sightOf } from '../plan/eye.ts';
 import type { HeightsOnChip } from '../plan/land.ts';
 import { TABLE_BYTES, type TablesHeld } from '../plan/lives.ts';
+import { isNear } from '../plan/near.ts';
 import type { Plan } from '../plan/plan.ts';
 import { buildFinish, NATURAL, type Style } from '../shared/finish.ts';
-import { bakeHills } from '../shared/hills.ts';
+import { makeHills } from '../shared/hills.ts';
 import { buildInk } from '../shared/ink.ts';
 import { buildLight } from '../shared/light.ts';
 import { LIGHT_FORMAT, makeSharedPicture, type Size, shownAs } from '../shared/picture.ts';
-import { buildRings } from '../shared/rings.ts';
+import { buildRings, type RingsDrawn } from '../shared/rings.ts';
 import { buildShade, type Casts } from '../shared/shade.ts';
 import { SkyMap } from '../shared/sky.ts';
 import { holdTheme, seenIn, type Theme } from '../shared/theme.ts';
-import { buildGround } from '../stages/ground/buildings.ts';
-import { buildCover, type CoverHeld } from '../stages/ground/cover.ts';
-import { buildCrowds, type CrowdsHeld } from '../stages/ground/crowds.ts';
+import { buildGround, type GroundStage } from '../stages/ground/buildings.ts';
+import { buildCover, type CoverHeld, type CoverStage } from '../stages/ground/cover.ts';
+import { buildCrowds, type CrowdsHeld, type CrowdsStage } from '../stages/ground/crowds.ts';
 import { type BuildingPools, type FacesHeld, makeBuildingPools } from '../stages/ground/faces.ts';
-import { buildLand, makeHeightsPool } from '../stages/ground/land.ts';
-import { buildSpace } from '../stages/space/space.ts';
+import { buildLand, type LandStage, makeHeightsPool } from '../stages/ground/land.ts';
+import { buildSpace, type SpaceStage } from '../stages/space/space.ts';
 import { buildSpecimenStage, type SpecimenStage, type SpecimensHeld } from '../stages/specimen/stage.ts';
 import { type GridPools, type GridsHeld, makeGridPools } from '../stages/surface/grids.ts';
 import { buildSurface } from '../stages/surface/surface.ts';
 import { buildSystem } from '../stages/system/system.ts';
+import { Behind } from './behind.ts';
 
 /* A plan goes in, and a picture comes out. */
 
@@ -43,7 +45,9 @@ export interface Drawing {
   readonly isWhole: boolean;
   /** Whether the same plan would make another picture by now, because more of that is here. */
   readonly hasMore: boolean;
-  /** Waits for all that the last picture lacked. The next one has it at once. */
+  /**
+   * Waits until all is built but what draws samples, and for all that the last picture lacked. The next one has it at once.
+   */
   whole(): Promise<void>;
 }
 
@@ -78,11 +82,16 @@ export interface Built {
   readonly looks?: readonly string[];
   /** Told how long each pass took on the chip, where that can be timed. */
   readonly tell?: (times: PictureTimes) => void;
+  /** Given each piece of work that goes on behind the pictures, to hear of a fault in it. */
+  readonly watch?: (work: Promise<void>) => void;
 }
 
-/** Builds all that draws, once for each chip. */
+/**
+ * Builds what draws a globe and its light, once for each chip. A machine that has never seen the shaders takes some seconds
+ * for all of them. So all others are built behind the pictures: first what a picture lacks, and then the rest.
+ */
 export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
-  const { slots, format, first, style = NATURAL, looks, tell = () => {} } = built;
+  const { slots, format, first, style = NATURAL, looks, tell = () => {}, watch = () => {} } = built;
   const pools: Pools = {
     ...makeGridPools(chip, slots),
     heights: makeHeightsPool(chip, slots.heights),
@@ -103,22 +112,14 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   let picture = makeSharedPicture(chip, roomFor(first));
   let drawn: readonly [number, number] = [first.width, first.height];
 
-  const bricks = bakeHills(chip);
+  const { bricks, baked } = makeHills(chip);
   // Whatever throws shadows joins this list once it is built.
   const casts: Casts[] = [];
   const shade = buildShade(chip, casts, drawn);
   const themes = holdTheme(chip);
-  const [surface, cover, land, ground, crowds, light, space, rings, ink, system, finish] = await Promise.all([
-    bricks.then((made) => buildSurface(chip, sights.at(0), pools, { bricks: made, sky: sky.map }, looks)),
-    bricks.then((made) => buildCover(chip, sights.at(0), pools, made, slots.stays)),
-    buildLand(chip, sights.at(0), pools.heights),
-    bricks.then((made) =>
-      buildGround(chip, sights.at(0), pools, slots.stays, shade.numbers, made, style.pens),
-    ),
-    buildCrowds(chip, sights.at(0), pools, slots.stays, shade.numbers),
+  const [surface, light, ink, system, finish] = await Promise.all([
+    buildSurface(chip, sights.at(0), pools, { bricks, sky: sky.map }, looks),
     buildLight(chip, sights.at(0), shade, themes, () => drawn),
-    buildSpace(chip, sights.at(0), LIGHT_FORMAT),
-    buildRings(chip, sights.at(0)),
     buildInk(chip, sights.at(0)),
     buildSystem(chip, {
       below: sights.at(0),
@@ -127,45 +128,98 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       shown: shownAs(format),
     }),
     buildFinish(chip, shownAs(format)),
+    baked,
   ]);
-  casts.push(ground, crowds);
+  let space: SpaceStage | undefined;
+  let rings: RingsDrawn | undefined;
+  /** All that a ground close by is drawn with. */
+  let close:
+    | { readonly cover: CoverStage; readonly land: LandStage; readonly ground: GroundStage }
+    | undefined;
+  let crowds: CrowdsStage | undefined;
   let samples: SpecimenStage | undefined;
   let prepared: Promise<void> | undefined;
   /** Tells everything that reads the inner pictures which ones those are. */
   function readFrom(): void {
-    for (const pass of [light, space, rings, ink, finish]) pass.over(picture);
+    for (const pass of [light, space, rings, ink, finish, samples]) pass?.over(picture);
     system.over(picture.depths);
+    if (close) layOver(close);
+  }
+  function layOver({ cover, land, ground }: NonNullable<typeof close>): void {
     cover.makeRoomFor(picture.room);
     for (const stage of [land, ground]) stage.over(cover);
-    samples?.over(picture);
   }
   readFrom();
+  const behind = new Behind(
+    [
+      { isIn: hasNear, build: surface.more.close },
+      {
+        isIn: ({ strewn, points }) => strewn.length + points.length > 0,
+        async build() {
+          const stage = await buildSpace(chip, sights.at(0), LIGHT_FORMAT);
+          stage.over(picture);
+          space = stage;
+        },
+      },
+      {
+        isIn: ({ rings = [] }) => rings.length > 0,
+        async build() {
+          const stage = await buildRings(chip, sights.at(0));
+          stage.over(picture);
+          rings = stage;
+        },
+      },
+      {
+        isIn: ({ lands, stays }) => lands.length + stays.length > 0,
+        async build() {
+          const [cover, land, ground] = await Promise.all([
+            buildCover(chip, sights.at(0), pools, bricks, slots.stays),
+            buildLand(chip, sights.at(0), pools.heights),
+            buildGround(chip, sights.at(0), pools, slots.stays, shade.numbers, bricks, style.pens),
+            surface.more.laid(),
+          ]);
+          layOver({ cover, land, ground });
+          casts.push(ground);
+          close = { cover, land, ground };
+        },
+      },
+      {
+        isIn: ({ stays }) => stays.length > 0,
+        async build() {
+          crowds = await buildCrowds(chip, sights.at(0), pools, slots.stays, shade.numbers);
+          casts.push(crowds);
+        },
+      },
+      { isIn: () => false, build: surface.more.quicker },
+    ],
+    watch,
+  );
   /** Rings lie before the stars, and the glare of a lamp lies over both. So they come with the last pass that adds light. */
   function overLight(pass: GPURenderPassEncoder): void {
-    rings.draw(pass);
+    rings?.draw(pass);
     system.glare(pass);
   }
+  const passesOf = ({ passes, pass }: SpaceStage): readonly Pass[] => [...passes, withMore(pass, overLight)];
   const drawPicture = fixPasses(
     chip,
     [
-      withMore(cover.pass, surface.lay),
+      { name: 'cover', passes: () => (close ? [withMore(close.cover.pass, surface.lay)] : []) },
       shade.pass,
       {
         name: 'surfaces',
         onto: () => picture.onto,
         draw(pass) {
           pass.setViewport(0, 0, ...drawn, 0, 1);
-          ground.draw(pass);
-          crowds.draw(pass);
-          land.draw(pass);
+          close?.ground.draw(pass);
+          crowds?.draw(pass);
+          close?.land.draw(pass);
           surface.draw(pass);
         },
       },
       withMore(light.pass, (pass) => {
-        if (!space.pass.isNeeded?.()) overLight(pass);
+        if (!space?.pass.isNeeded?.()) overLight(pass);
       }),
-      ...space.passes,
-      withMore(space.pass, overLight),
+      { name: 'deep space', passes: () => (space ? passesOf(space) : []) },
       ink.pass,
       { name: 'samples of matter', passes: () => samples?.passes ?? [] },
       withMore(finish.pass, system.lines),
@@ -185,14 +239,14 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   }
 
   async function buildForSamples(): Promise<void> {
-    const stage = await buildSpecimenStage(chip, await bricks, LIGHT_FORMAT);
+    const stage = await buildSpecimenStage(chip, bricks, LIGHT_FORMAT);
     stage.over(picture);
     samples = stage;
   }
 
   return {
     pools,
-    canDraw: (plan) => plan.samples === undefined || samples !== undefined,
+    canDraw: (plan) => behind.has(plan) && (plan.samples === undefined || samples !== undefined),
     prepareForSamples() {
       prepared ??= buildForSamples();
       return prepared;
@@ -203,34 +257,46 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     get hasMore() {
       return sky.hasMore;
     },
-    whole: () => sky.whole(),
-    draw(plan, held, screen, theme = 'ink') {
+    async whole() {
+      await Promise.all([behind.all(), sky.whole()]);
+    },
+    draw(asked, held, screen, theme = 'ink') {
+      // Until a ground close by can be drawn, the ball shows in its place.
+      const plan = close ? asked : { ...asked, lands: [], stays: [] };
       const { across, down } = plan.window.quality;
       makeRoomFor({ width: across, height: down });
       drawn = [across, down];
       const paints = themes.take(theme);
       const sight = seenIn(theme, sightOf(plan, drawn));
       const onScreen = seenIn(theme, sightOf(plan, [screen.width, screen.height]));
-      ground.take(plan, held, drawn);
-      crowds.take(plan, held);
-      const highest = Math.max(ground.between?.[1] ?? 0, crowds.between?.[1] ?? 0);
+      close?.ground.take(plan, held, drawn);
+      crowds?.take(plan, held);
+      const highest = Math.max(close?.ground.between?.[1] ?? 0, crowds?.between?.[1] ?? 0);
       const nearest = nearestOver(plan, sight, highest);
       sights.write(0, numbersOf(sight, nearest));
       sights.write(1, numbersOf(onScreen, nearest));
       if (surface.take(plan, sight, held, sky.next())) sky.want();
-      cover.take(plan, held, drawn);
-      land.take(plan, held);
+      close?.cover.take(plan, held, drawn);
+      close?.land.take(plan, held);
       if (shade.take(plan, sight)) light.over(picture);
       light.take(plan, sight.drawn > 0);
-      space.take(plan, sight);
-      rings.take(plan, sight);
+      space?.take(plan, sight);
+      rings?.take(plan, sight);
       ink.take(plan, sight, style, paints.ink);
       system.take(plan, onScreen);
       samples?.take(plan, held, { width: across, height: down });
       finish.take(style, sight, onScreen.pixels, paints.focus);
       drawPicture(screen);
+      behind.wants(asked);
     },
   };
+}
+
+/** Whether the eye is so near to a ball that its places are counted from the middle of the picture. */
+function hasNear(plan: Plan): boolean {
+  const { across, down } = plan.window.quality;
+  const sight = sightOf(plan, [across, down]);
+  return plan.things.some((seen) => seen.ball && isNear(seen, sight));
 }
 
 /** A pass that draws something more on the same picture. That takes less than a pass of its own. */
