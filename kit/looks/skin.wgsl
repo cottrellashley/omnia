@@ -37,3 +37,11 @@ fn mixed(one: Skin, other: Skin, share: f32) -> Skin {
     mix(one.gives, other.gives, share),
   );
 }
+
+// How far north something lies, in radians, from the sine of that. It is right to a hundredth of a degree, and takes a chip
+// far less time than `asin`. The numbers are those of Hastings ("Approximations for Digital Computers", 1955).
+fn latitude_of(sine: f32) -> f32 {
+  let up = min(abs(sine), 1.0);
+  let rest = 1.5707288 + up * (-0.2121144 + up * (0.074261 - 0.0187293 * up));
+  return sign(sine) * (1.5707963 - sqrt(1 - up) * rest);
+}
