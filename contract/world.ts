@@ -4,6 +4,7 @@ import { misfits } from './fit/fit.ts';
 import { type FaultInFile, type Held, layersToAsk, type Records, startOf } from './fit/records.ts';
 import { type Happening, happening } from './happenings.ts';
 import { type Journey, journey } from './journeys.ts';
+import { readRecords } from './json.ts';
 import { type Material, material } from './materials.ts';
 import { type Part, part } from './parts.ts';
 import { inList, type Reader, read } from './reading.ts';
@@ -25,7 +26,7 @@ export interface World {
   readonly journeys: readonly Journey[];
 }
 
-/** A file of recipes: where it lies, and what it holds. */
+/** A file of recipes: where it lies, and what it holds. One that ends in ".json" is JSON, and any other is YAML. */
 export interface RecipeFile {
   readonly path: string;
   readonly text: string;
@@ -61,7 +62,7 @@ export function readWorld(files: readonly RecipeFile[]): WorldReading {
 function worldIn(files: readonly RecipeFile[]): WorldReading {
   const faults: FaultInFile[] = [];
   const recipes = files.flatMap(({ path, text }) => {
-    const found = readRecipes(text);
+    const found = path.endsWith('.json') ? readRecords(text) : readRecipes(text);
     faults.push(...found.faults.map((fault) => ({ path, ...fault })));
     return found.recipes.map((recipe) => heldIn(path, recipe));
   });
@@ -77,7 +78,7 @@ function worldIn(files: readonly RecipeFile[]): WorldReading {
     return (bySort.get(sort) ?? []).flatMap((recipe) => {
       const { value, faults: found } = read(reader, recipe.given);
       if (found === undefined) return [{ ...recipe, value }];
-      faults.push(...found.map(({ path, said }) => recipe.wrong(path, said)));
+      for (const { path, said } of found) faults.push(recipe.wrong(path, said));
       return [];
     });
   }
@@ -111,8 +112,12 @@ function worldIn(files: readonly RecipeFile[]): WorldReading {
   return wrong.length > 0 ? { faults: wrong } : { world: worldOf({ release: released, ...records }) };
 }
 
-function heldIn(path: string, { given, lineOf }: Recipe): Held<undefined> {
-  return { value: undefined, given, wrong: (way, said) => ({ path, line: lineOf(way), said }) };
+function heldIn(path: string, { given, lineOf, tellOf = (_, said) => said }: Recipe): Held<undefined> {
+  return {
+    value: undefined,
+    given,
+    wrong: (way, said) => ({ path, line: lineOf(way), said: tellOf(way, said) }),
+  };
 }
 
 function worldOf(records: Records): World {

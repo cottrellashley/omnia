@@ -1,4 +1,6 @@
+import { kelvin, watts } from './amounts.ts';
 import { type OfAnyKind, ofAnyKind, substance } from './any-part.ts';
+import { type Cloud, cloud } from './clouds.ts';
 import { type Ground, ground } from './ground.ts';
 import { type Id, id } from './names.ts';
 import { areOpposite, type Carrier, metres, NO_PLATE, type Pair, pair } from './places.ts';
@@ -22,13 +24,14 @@ import {
 } from './reading.ts';
 import type { Terms } from './release.ts';
 import { type Outline, outline, row, wayRound } from './shapes.ts';
+import { type Swarm, swarm } from './swarms.ts';
 import type { Tilting } from './tilt.ts';
 import { addSpan, compareDates, type Span } from './time/dates.ts';
 import type { DateWithDoubt } from './time/given.ts';
 import { date, duration, inOrder } from './time/life.ts';
 
 /** One piece of how a thing or a happening is drawn. */
-export type Part = MapOnGlobe | Body | Ground | Lines;
+export type Part = MapOnGlobe | Body | Ground | Swarm | Cloud | Lines;
 
 /** A ball, and what it goes through. A thing has no more than one, which its ground lies on. */
 export interface Body extends OfAnyKind<'body'> {
@@ -156,8 +159,8 @@ const KINDS: Readonly<Record<string, ((terms: Terms) => Reader<Part>) | string |
   ground,
   prop: undefined,
   body,
-  swarm: undefined,
-  cloud: undefined,
+  swarm,
+  cloud,
   lines,
   clip: undefined,
   specimen:
@@ -180,8 +183,6 @@ export function part(terms: Terms): Reader<Part> {
 }
 
 function body(terms: Terms): Reader<Body> {
-  const moreThanNothing = (unit: string) =>
-    number(`a number of ${unit}, more than 0`, (amount) => amount > 0);
   return record<Body>({
     ...ofAnyKind('body', terms, 'phases', 'tilt'),
     name: (given) => {
@@ -200,9 +201,7 @@ function body(terms: Terms): Reader<Body> {
           look: name,
           material: substance('Say what the ball is made of.'),
           state: optional(name),
-          light: optional(
-            record<Light>({ watts: moreThanNothing('watts'), kelvin: moreThanNothing('kelvin') }),
-          ),
+          light: optional(record<Light>({ watts, kelvin })),
           surface: optional(oneOf('stable', 'not stable'), 'stable'),
         }),
       ),

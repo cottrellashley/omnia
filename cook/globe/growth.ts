@@ -20,6 +20,11 @@ export interface OnTheWay {
   readonly from: readonly Outline[];
   readonly to?: readonly Outline[];
   readonly gone: number;
+  /**
+   * The lines at which they end, where they run into one another. Each goes from one place to the next, and no edge of
+   * the outlines counts beside them. Without these, every edge of every outline does.
+   */
+  readonly borders?: readonly Outline[];
 }
 
 export function ringsOnTheWay({ from, to, gone }: OnTheWay): readonly Ring[] {

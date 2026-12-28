@@ -2,11 +2,14 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { directionOf } from '../../contract/directions.ts';
 import type { NameEntry, Piece, TileEntry, TimeEntry } from '../../contract/directory.ts';
 import { acrossGrid, distanceOf, LOOK_PIXELS } from '../../contract/grids.ts';
+import { heightIn } from '../../contract/heights.ts';
 import type { Id } from '../../contract/names.ts';
-import type { Outside } from '../../contract/outside.ts';
+import type { GroundOutside, HeightsLevels, Outside } from '../../contract/outside.ts';
+import { compassAt, wayTo } from '../../contract/plane.ts';
 import { TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import { MOST_STRAY } from '../../cook/globe/growth.ts';
+import { stretchOf } from '../../cook/map/keys.ts';
 import { faultsIn } from '../../cook/prove.ts';
 import { type Crew, gatherCrew } from '../../cook/work/crew.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
@@ -15,6 +18,7 @@ import { dateIn, inOne } from '../oracles/time.ts';
 import { randomWholes } from '../random.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { type Cooked, cooked, entriesAt, fileOf } from './cooked.ts';
+import { heightsOn, type Laid, laidIn, randomOffset } from './laid.ts';
 import { distanceAt, entryOf, gridsOf, opened, placeIn, type Shown, shownAt } from './loader.ts';
 import { namesOn } from './names.ts';
 import { holdPlaces, randomDate } from './places.ts';
@@ -65,6 +69,30 @@ describe.each(WORLDS)('world %s', (name) => {
         shown,
         read,
       });
+    }
+  });
+
+  test('the directory leads to the heights of its ground at every level, for as long as that is there', async () => {
+    const random = randomWholes(43n);
+    const [laid] = laidIn(whole.block) as [Laid];
+    const { block, ground, middle, radius } = laid;
+    const lasts = stretchOf(ground.life ?? block.thing(ground.of).life, block.release.present);
+    const [entry] = await entriesAt(whole.directory, { holds: 'thing', of: ground.of });
+    const outside = entry?.way.at(-1) as Outside;
+    const { highest, heights } = outside.ground as GroundOutside;
+    const { coarsest, finest } = heights as HeightsLevels;
+    const { plate } = block.thing(ground.of).place as { plate?: string };
+    for (let round = 0; round < 40; round += 1) {
+      const way = wayTo(compassAt(middle), randomOffset(random, laid), radius);
+      const { tile, across, up } = spotUnder(way, random(coarsest, finest + 1));
+      const key = { layer: 'heights', ...(plate !== undefined && { plate }), tile, halved: 0 };
+      const { cuts, end } = await entryOf(whole.directory, ground, key);
+      expect(cuts).toHaveLength(1);
+      expect(cuts[0]?.from).toEqual(lasts.from);
+      expect(end).toEqual(lasts.to);
+      const page = cuts[0] && 'page' in cuts[0] ? cuts[0].page : '';
+      const height = heightIn(await heightsOn(whole.shelf, page), across, up);
+      expect(Math.abs(height)).toBeLessThan(highest);
     }
   });
 

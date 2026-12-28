@@ -1,9 +1,9 @@
 import type { TileEntry } from '../../contract/directory.ts';
 import { type PageLink, tileOver, tilesUnder } from '../../contract/pages.ts';
-import { FACES, type Tile } from '../../contract/tiles.ts';
+import type { Tile } from '../../contract/tiles.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import { cutsOf, type Shown } from './cuts.ts';
-import type { DrawnKey } from './drawing.ts';
+import { type DrawnKey, GLOBE } from './drawing.ts';
 import { type Key, levelsInTime } from './keys.ts';
 
 /** What one plate carries in a layer, or none does, as it is drawn on the tiles of one level at every key. */
@@ -52,9 +52,6 @@ export function tilePages(levels: readonly (readonly DrawnLayer[])[]): TilePage[
 export function pageBelow({ face, level, x, y }: Tile): Tile {
   return tileOver({ face, level: level + 1, x: 2 * x, y: 2 * y });
 }
-
-/** The whole globe, in the six tiles of level 0. */
-export const GLOBE: readonly Tile[] = [...FACES.keys()].map((face) => ({ face, level: 0, x: 0, y: 0 }));
 
 interface ToldTile {
   readonly tile: Tile;

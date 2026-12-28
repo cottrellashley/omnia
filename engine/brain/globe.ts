@@ -5,6 +5,7 @@ import type { ExactDate } from '../../contract/time/dates.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
 import type { Globe, Need, RestsOn, Shown, Spot, TiledLayer, TileSeen } from '../plan/plan.ts';
+import { nearTo } from './circles.ts';
 import { NOTHING, pagesOf } from './cuts.ts';
 import { type Directory, directoryOf, quarterOf, type Said, type Says } from './entries.ts';
 import { heldIn, onlyGrid, shownIn } from './held.ts';
@@ -86,11 +87,11 @@ export function globesRead(known: Known, view: View, window: Window, balls: read
 function globeFound({ known, window }: Picture, ball: BallSeen, layers: readonly LayerShown[]): GlobeFound {
   const { id, maps } = ball.outside;
   const directories = new Map(maps.map(({ name }) => [name, directoryOf(known, id, name)]));
-  const tilesOf = searchOn(ball, window);
+  const tilesOf = searchOn(ball, layers, window);
   const finest = levelThatFits(ball, layers, window, tilesOf);
   const found = layers.flatMap((shown): LayerFound[] => {
-    const { map, layer, plate, axes } = shown;
-    const says = directories.get(map.name)?.tilesOf(layer.name, plate);
+    const { map, layer, plate, circle, axes } = shown;
+    const says = directories.get(map.name)?.tilesOf(layer.name, plate, nearTo(circle));
     if (!says) return [];
     // A map has no tiles that are finer than its data.
     const level = Math.min(finest, map.finest);

@@ -1,16 +1,20 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
+import { withCommas } from '../../contract/checked.ts';
 import { type RecipeFile, readWorld, type World } from '../../contract/world.ts';
 import { inOrder } from '../block.ts';
 
 /** Every file of recipes in a folder and in the folders under it, in the order of their paths. */
 export function recipesIn(folder: string): RecipeFile[] {
   return readdirSync(folder, { recursive: true, encoding: 'utf8' })
-    .filter((path) => /\.ya?ml$/.test(path))
+    .filter((path) => /\.(?:ya?ml|json)$/.test(path))
     .map((path) => join(folder, path))
     .sort(inOrder)
     .map((path) => ({ path: path.split(sep).join('/'), text: readFileSync(path, 'utf8') }));
 }
+
+/** How many faults a command tells at once. A program that writes recipes can make the same slip in each building. */
+const MOST_TOLD = 100;
 
 /** What a command was asked to do, and what it answers where that makes no sense. */
 export type Asked = { readonly world: World; readonly folder: string } | { readonly fault: string };
@@ -27,13 +31,21 @@ export function worldAsked(command: string, given: readonly string[]): Asked {
   }
   const files = recipesIn(folder);
   if (files.length === 0) {
-    return { fault: `The folder "${folder}" holds no recipes. They lie in files that end in ".yaml".` };
+    return {
+      fault: `The folder "${folder}" holds no recipes. They lie in files that end in ".yaml" or ".json".`,
+    };
   }
   const { world, faults } = readWorld(files);
   if (world) return { world, folder };
-  const lines = faults.map(({ path, line, said }) => `${path}:${line}\n  ${said.replaceAll('\n', '\n  ')}`);
+  const lines = faults
+    .slice(0, MOST_TOLD)
+    .map(({ path, line, said }) => `${path}:${line}\n  ${said.replaceAll('\n', '\n  ')}`);
+  if (faults.length > MOST_TOLD) {
+    const more = withCommas(faults.length - MOST_TOLD);
+    lines.push(`And ${more} more. Mend these first, because one slip of a program is often behind them all.`);
+  }
   const [count, them] =
-    faults.length === 1 ? ['One thing is', 'it is'] : [`${faults.length} things are`, 'they are'];
+    faults.length === 1 ? ['One thing is', 'it is'] : [`${withCommas(faults.length)} things are`, 'they are'];
   return {
     fault: `${count} wrong in the recipes. Nothing can be cooked until ${them} mended.\n\n${lines.join('\n\n')}`,
   };

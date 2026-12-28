@@ -70,6 +70,9 @@ interface Use {
 
 /** What the pieces of a part are made of, and from when to when. */
 function* usesIn(part: Part, life: Life): Generator<Use> {
+  if (part.kind === 'swarm' || part.kind === 'cloud') {
+    yield { material: part.material, path: ['material'], lasts: life };
+  }
   if (part.kind === 'body') {
     for (const [at, { material, date }] of part.phases.entries()) {
       yield { material, path: ['phases', at], lasts: between(date, part.phases[at + 1]?.date, life) };

@@ -19,9 +19,15 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | An effect | A change that one recipe declares on another's ground: carve, flatten, cover, veil, gap, crater |
 | Descent | The record of what came from what |
 | A plate | A piece of the ground that turns about a pole, and carries what lies on it: outlines, lines, things, and the places of happenings and effects. It can carry the place under the eye as well |
+| A swarm | A great many things of one sort that have no recipes of their own, such as the stars of a galaxy. They are laid out by rule |
+| A member | One of a swarm. It is typical, and cannot be chosen |
+| A seed | A whole number that a rule starts from. The same seed always lays out the same members |
+| A cloud | Gas, dust, or the light of what is too small to be told apart. It has no surface, and what lies behind it shows through |
 | A piece of ground | A round piece of the surface of a body, told in metres round the place of a thing such as a town: its heights, what covers it, and what is built on it |
 | A footprint | The line round the foot of a building |
 | A style | What many buildings of one place share: the look of walls and roof, how high a floor is, and how far one window lies from the next |
+| Relief | How high a piece of ground lies at every place, as its tiles show it. Whatever is built there takes its height from it |
+| A solid | A building between its recipe and its picture: its plan, its heights and its roof in a few dozen bytes. One program makes the faces out of it, in the cook and on the visitor's machine |
 | A phase of a body | What a body is from one date until the next: its size, its look, what it is made of, the light it gives, and whether its surface is stable. Its recipe says how long the body takes to come to it |
 | The tree | What can be chosen at a date, and what lies inside what |
 | A node | One thing in the tree, with what is hung under it |

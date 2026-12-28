@@ -20,6 +20,7 @@ export interface OfAnyKind<Kind extends string> {
   readonly account: string;
 }
 
+/** The readers of what every part says. The facts are the fields of its kind that its evidence may speak for. */
 export function ofAnyKind<Kind extends string>(
   kind: Kind,
   terms: Terms,

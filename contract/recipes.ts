@@ -6,6 +6,8 @@ export interface Recipe {
   readonly given: unknown;
   /** The line that a value stands on. One that is missing is told on the line of what should hold it. */
   lineOf(path: Path): number;
+  /** What is said of a value, with the way to it where its line alone would not find it. */
+  tellOf?(path: Path, said: string): string;
 }
 
 /** What is wrong on a line of a file. */

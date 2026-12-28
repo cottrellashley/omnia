@@ -1,17 +1,27 @@
 import { sineAndCosine } from '../../contract/angles.ts';
+import { dot } from '../../contract/directions.ts';
 import type { TileEntry } from '../../contract/directory.ts';
 import type { Cut } from '../../contract/outside.ts';
 import { type PageLink, tilesUnder } from '../../contract/pages.ts';
 import type { MapKey } from '../../contract/parts.ts';
 import { NO_PLATE } from '../../contract/places.ts';
-import { timesRound } from '../../contract/shapes.ts';
+import { type Outline, timesRound } from '../../contract/shapes.ts';
 import { type Direction, directionIn, TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
 import { compareDates, type ExactDate, type Stretch } from '../../contract/time/dates.ts';
 import { type Notches, notchAt, shareGone } from '../../contract/time/notches.ts';
 import type { Directory } from '../directory/reader.ts';
 import { tilePagesOf } from '../directory/tiles.ts';
 import { type OnTheWay, ringsOnTheWay, WHOLE_WAY } from '../globe/growth.ts';
-import { type Edge, edgesOf, sineSquared } from '../globe/ring.ts';
+import {
+  type Edge,
+  edgeBetween,
+  edgesOf,
+  minus,
+  type Ring,
+  ringOf,
+  sineSquared,
+  unit,
+} from '../globe/ring.ts';
 import { wordOf } from '../map/entries.ts';
 import { carriedBy } from '../map/keys.ts';
 import type { MapToCut, Sheet } from '../map/sheets.ts';
@@ -91,9 +101,9 @@ interface Truth {
 /** By how many pixels an outline has moved when its old page is wrong. The numbers of a grid tell far less apart. */
 const APART = 2;
 
-/** The outlines of a sheet at a date, and the tiles of a level that they pass through. */
+/** The outlines of a sheet at a date, the lines at which they end, and the tiles of a level that those pass through. */
 interface Lay {
-  readonly rings: ReturnType<typeof ringsOnTheWay>;
+  readonly rings: readonly Reaching[];
   readonly edges: readonly Edge[];
   readonly passed: ReturnType<typeof tilesPassed>;
 }
@@ -108,8 +118,10 @@ function truthAt({ lasts }: MapToCut, sheet: Sheet, level: number, entries: read
     const word = `${date.day} ${date.nanoseconds}`;
     const held = known.get(word);
     if (held) return held;
-    const rings = ringsOnTheWay(shownBy(sheet, date, lasts.from));
-    const found = { rings, edges: rings.flatMap(edgesOf), passed: tilesPassed(rings, level) };
+    const shown = shownBy(sheet, date, lasts.from);
+    const rings = ringsOnTheWay(shown);
+    const edges = shown.borders ? shown.borders.flatMap(borderOf) : rings.flatMap(edgesOf);
+    const found = { rings: rings.map(reaching), edges, passed: tilesPassed(edges, level) };
     known.set(word, found);
     return found;
   };
@@ -123,7 +135,7 @@ function truthAt({ lasts }: MapToCut, sheet: Sheet, level: number, entries: read
       const { rings, passed } = at(date);
       if (passed.has(wordOf(tile))) return 'page';
       const middle = directionIn(tile, 0.5, 0.5);
-      return rings.some((ring) => timesRound(ring, middle) !== 0) ? 'whole' : 'nothing';
+      return rings.some((ring) => isRound(ring, middle)) ? 'whole' : 'nothing';
     },
     differs(tile, date, other) {
       const [one, two] = [at(date), at(other)];
@@ -144,6 +156,42 @@ function truthAt({ lasts }: MapToCut, sheet: Sheet, level: number, entries: read
   };
 }
 
+/** The edge along a line at which shapes end that run into one another. */
+function borderOf(outline: Outline): Edge[] {
+  const [from, to] = ringOf(outline);
+  const edge = from && to && edgeBetween(from, to);
+  return edge ? [edge] : [];
+}
+
+/** A ring with a circle that holds all that it goes round, so that most places are told to lie outside of it at once. */
+interface Reaching {
+  readonly ring: Ring;
+  readonly middle: Direction;
+  /** The square of how far the circle reaches from its middle, in a straight line. */
+  readonly reach: number;
+}
+
+/** A ring this wide or wider can go round anything. The number is the square of a straight line through a globe of 1. */
+const WIDE = 0.25;
+
+function reaching(ring: Ring): Reaching {
+  let [x, y, z] = [0, 0, 0];
+  for (const corner of ring) [x, y, z] = [x + corner[0], y + corner[1], z + corner[2]];
+  const middle = unit([x, y, z]);
+  let reach = 0;
+  for (const corner of ring) {
+    const way = minus(corner, middle);
+    reach = Math.max(reach, dot(way, way));
+  }
+  // Where the corners are spread all round, their middle is nowhere, and the reach is no number.
+  return { ring, middle, reach: reach < WIDE ? reach * 1.0001 : Number.POSITIVE_INFINITY };
+}
+
+function isRound({ ring, middle, reach }: Reaching, place: Direction): boolean {
+  const way = minus(place, middle);
+  return !(dot(way, way) > reach) && timesRound(ring, place) !== 0;
+}
+
 /** What the recipe says that a sheet shows at a date. */
 function shownBy({ layer, carrier }: Sheet, date: ExactDate, start: ExactDate): OnTheWay {
   const { keys, change } = layer;
@@ -151,7 +199,10 @@ function shownBy({ layer, carrier }: Sheet, date: ExactDate, start: ExactDate): 
   const dateOf = ({ date }: MapKey) => date?.date ?? start;
   const at = keys.findLastIndex((key) => compareDates(dateOf(key), date) <= 0);
   const [key, next] = [keys[at], keys[at + 1]];
-  if (change !== 'grows' || !key || !next) return { from: outlines(key), gone: 0 };
+  if (change !== 'grows' || !key || !next) {
+    const { borders } = key ?? {};
+    return { from: outlines(key), gone: 0, ...(borders && { borders }) };
+  }
   const share = shareGone(dateOf(key), dateOf(next), date);
   return { from: outlines(key), to: outlines(next), gone: Math.round(share * WHOLE_WAY) };
 }

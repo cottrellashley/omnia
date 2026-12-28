@@ -3,6 +3,7 @@ import { type PageName, type TileHeader, VERSION } from '../../contract/pages.ts
 import { FACES, TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
 import { type FaceRings, makeDrawer, nearTo, seenFrom, sideOf } from '../globe/grid.ts';
 import { type OnTheWay, ringsOnTheWay } from '../globe/growth.ts';
+import { ringOf } from '../globe/ring.ts';
 import { squareOf } from '../globe/square.ts';
 import { contentPage, type PageFile } from '../page.ts';
 
@@ -10,6 +11,8 @@ import { contentPage, type PageFile } from '../page.ts';
 export interface KeyToDraw extends Pick<TileHeader, 'of' | 'part' | 'layer' | 'plate'> {
   readonly shows: OnTheWay;
   readonly level: number;
+  /** The tile in which the tiles lie that are to be drawn. Without it they are those of the whole globe. */
+  readonly under?: Tile;
 }
 
 /** What a key shows on the tiles of a level. Whatever is not here shows nothing of the layer. */
@@ -27,15 +30,18 @@ export interface DrawnTile {
   readonly bytes: number;
 }
 
+/** The whole globe, in the six tiles of level 0. */
+export const GLOBE: readonly Tile[] = [...FACES.keys()].map((face) => ({ face, level: 0, x: 0, y: 0 }));
+
 const draw = makeDrawer(acrossGrid(TILE_PIXELS));
 
 /** Draws a key, and gives the files of its pages with it. */
 export async function drawKey(key: KeyToDraw): Promise<{ drawn: DrawnKey; files: readonly PageFile[] }> {
-  const { shows, level, ...head } = key;
-  const rings = ringsOnTheWay(shows);
+  const { shows, level, under, ...head } = key;
+  const [rings, borders] = [ringsOnTheWay(shows), shows.borders?.map(ringOf)];
   const [tiles, whole, files]: [DrawnTile[], Tile[], PageFile[]] = [[], [], []];
-  for (const face of FACES.keys()) {
-    for (const [tile, near] of cutUp({ face, level: 0, x: 0, y: 0 }, seenFrom(face, rings), level)) {
+  for (const piece of under ? [under] : GLOBE) {
+    for (const [tile, near] of cutUp(piece, seenFrom(piece.face, rings, borders), level)) {
       const shown = typeof near === 'string' ? near : draw(squareOf(tile, TILE_PIXELS), near);
       if (shown === 'whole') whole.push(tile);
       if (typeof shown === 'string') continue;
@@ -62,7 +68,7 @@ function* cutUp(
 }
 
 /** The four tiles of the next level that lie in a tile. */
-function quartersOf({ face, level, x, y }: Tile): Tile[] {
+export function quartersOf({ face, level, x, y }: Tile): Tile[] {
   const quarter = (right: number, up: number) => ({
     face,
     level: level + 1,

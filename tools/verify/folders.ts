@@ -7,8 +7,8 @@ import { FOLDERS, faultsOfMade, GATES, LIMITS } from './made-files.ts';
 import type { Repository } from './repository.ts';
 import { CODE, withoutComments } from './syntax.ts';
 
-/** Files that are not code and can still name another file by its path. */
-const NAMES_PATHS = /\.(?:json|geojson|gltf|ya?ml|html|css|svg|wgsl)$/;
+/** Files that are not our code and can still name another file by its path. Python imports only what lies beside it. */
+const NAMES_PATHS = /\.(?:json|geojson|gltf|ya?ml|html|css|svg|wgsl|py)$/;
 /** Files that name no other. */
 const NAMES_NOTHING =
   /\.(?:md|txt|csv|tsv|png|jpe?g|webp|avif|gif|ktx2|woff2?|mp3|ogg|wav|mp4|webm|glb|bin|pdf)$/;
