@@ -297,7 +297,7 @@ The content also needs limits of its own, which the cook enforces. At one power 
 
 In Deep space nothing has a surface, so there the look lives in the pass for clear things: the light of stars, gas and dust. How speed shows there is question 23.
 
-On the way in to a globe the light of a camera goes over into ink and colour, between the two widths where the view flattens. So the globe lays itself flat and becomes a drawing in one movement. One number, from the width alone, says how far that has gone ([D-0070](decisions/0070-the-picture-that-every-stage-fills.md)).
+On the way in to a globe the light of a camera goes over into ink and colour, between the two widths where the view flattens. So the globe lays itself flat and becomes a drawing in one movement. One number, from the width alone, says how far that has gone ([D-0070](decisions/0070-the-picture-that-every-stage-fills.md)). A body that has no ground, such as a star or a gas giant, stays in the light of a camera. Where the map of a body ends, its look goes on by a rule ([D-0195](decisions/0195-what-has-no-ground-has-no-ink.md)).
 
 The picture that every stage fills must fit the 32 bytes a pixel that WebGPU guarantees for one pass. It is laid out in 20 of them: which thing it is, where on it the pixel lies, which way it faces, what it throws back, and what light it gives. It holds no light yet. That is worked out from it once, the same for every stage ([D-0070](decisions/0070-the-picture-that-every-stage-fills.md)).
 
@@ -357,7 +357,7 @@ Six more rules keep a crossing cheap and whole.
 | Crossing | Rule |
 |---|---|
 | A thing is born or ends while it is chosen | Far out, its mark appears or goes at the exact tick. Close in, the view shows what it came from or what lies round it, with the thing marked as not there yet or as gone. The width and the date do not move, and the angles are kept for its return |
-| A body goes from one phase to the next | Its size, its light and its look go over at one speed, in the time that its recipe gives. What it is made of changes at the date ([D-0048](decisions/0048-how-a-ball-changes-with-time.md)) |
+| A body goes from one phase to the next | Its size, its shape, its light and its look go over at one speed, in the time that its recipe gives. What it is made of changes at the date ([D-0048](decisions/0048-how-a-ball-changes-with-time.md)) |
 | A happening hands over to a stable form: a collision to a surface, a cloud to a system | An overlap in time, as in scale. The cook prepares both for a stretch of dates, and `tools/prove` draws both and compares them. A body keeps its prepared form until the globe matches it. For a ball the stretch is the time that it takes to come to its phase, and its ground is there for all of it |
 | Things merge or split | The chosen thing stays chosen. The recipe says what it became, and from its end on the view shows that in its place. With no answer, the view stays where the thing was, and shows what lies round it (assumed: question 11). [D-0040](decisions/0040-what-is-in-front-and-what-stands-in.md) gives the order |
 | The substance under the pin changes with the date | An exact cut, with the specimen marked as changed. Tested one tick before, on and after |
@@ -410,7 +410,7 @@ The engine starts with ten kinds. A kind is how the engine draws, and it is what
 | Map on a globe | Pictures or outlines with dates: land, ice, plates, borders. How each layer changes: it moves, it grows, or it jumps. And the plate that carries each outline | Cuts tiles and levels. Carries what lies on a plate, grows ice, and switches a border at its date |
 | Ground | Heights and cover | Tiles, relief and shadows, and typical ground where nothing finer is known |
 | Prop | A model of one kind of thing, and what may vary in it | Prepares it for the fixed angle, places it, grows it in, lights it and inks it |
-| Body | A ball, or another solid shape, and its phases: rock, gas, a star, a black hole. How long it takes to come to each, and whether its surface is then stable | Turns it, lights it, gives it air, and draws its mark when it is far away |
+| Body | A ball, or another solid shape, and its phases: rock, gas, a star, a black hole. How flat it is between its poles ([D-0196](decisions/0196-a-ball-may-be-flat.md)). How long it takes to come to each phase, and whether its surface is then stable | Turns it, lights it, gives it air, and draws its mark when it is far away |
 | Swarm | How many there are, what the greatest and the least are like, the shape that they fill, and how they go round: stars, galaxies, rubble, people. They are laid out by rule, from a seed and the date ([D-0120](decisions/0120-swarms-and-clouds-by-rule.md)) | Makes those that are near or bright enough to show, however far in a person goes, and draws them all as one |
 | Cloud | Gas, dust, plasma or air: the light that it gives, the light that it takes, and the shape that it fills. By rule at first, and later as bricks with dates | Walks rays through it with a cap on the steps, and joins it with what is solid |
 | Lines | Orbits, borders, routes, with dates along their length where they grow. A line on the ground names its plate, and a ribbon gives its width in metres | Keeps a line's width on the screen, and a ribbon's width on the ground |

@@ -43,7 +43,7 @@ function hereOf({ thing, at, radius, watts }: TestBall): Here {
   } as unknown as Outside;
   const light = watts === undefined ? {} : { light: { watts, kelvin: 5800 } };
   const phase: Phase = { radius, look: 'plain', material: 'rock', surface: 'stable', ...light };
-  const ball = { phase, share: 1, radius, ...light };
+  const ball = { phase, share: 1, radius, flat: 0, ...light };
   const seen = { width: 1, widthRound: 1, share: 1, out: 1, shown: 1, whirl: 0 };
   return { outside, fixed: { axes: UPRIGHT, distance: 0 }, at, ball, ...seen };
 }

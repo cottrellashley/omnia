@@ -40,6 +40,8 @@ struct Ball {
   pictured: f32,
   // What lies in the sky over it.
   @align(16) sky: Sky,
+  // How flat it is, as kit/shaders/pressed.wgsl reads it.
+  pressed: vec3f,
 }
 
 // The sheets of one layer: the first in the list, and how many.
@@ -153,7 +155,7 @@ fn box(@builtin(vertex_index) corner: u32, @builtin(instance_index) ball: u32) -
 
 // A spot on the ground of a ball.
 struct Ground {
-  // The way to it from the middle of the ball. Its length is 1.
+  // The way to it from the middle of the ball, in the room where that is round. Its length is 1.
   up: vec3f,
   // The way to it from the middle of the picture, in radii of the ball. It keeps its digits however close the eye is.
   moved: vec3f,
@@ -173,9 +175,12 @@ fn meet(place: vec2f, which: u32) -> Met {
   // It follows from a square with these three numbers.
   let way = way_at(place, eye);
   let start = vec3f(place - ball.middle.xy, -ball.middle.z);
-  let a = dot(way, way);
-  let b = dot(start, way);
-  let c = dot(place, place - 2 * ball.middle.xy) + ball.beyond;
+  // A flat ball gives the same numbers in the room where it is round.
+  let along = dot(way, ball.pressed);
+  let high = dot(start, ball.pressed);
+  let a = dot(way, way) + along * along;
+  let b = dot(start, way) + high * along;
+  let c = dot(place, place - 2 * ball.middle.xy) + ball.beyond + high * high;
   let inside = b * b - a * c;
   // How fast that falls toward the edge of the ball, so that the edge is as smooth as the pixels allow.
   let sees = eye.perspective;
@@ -184,7 +189,8 @@ fn meet(place: vec2f, which: u32) -> Met {
   let cover = ball.strength * saturate(0.5 + inside / max(slope, 1e-30));
   // The outermost pixels see past the ball. For them the point of it counts that they pass closest.
   let deep = meets_at(a, b, c, sqrt(max(inside, 0)));
-  let ground = Ground(normalize(start + deep * way), (vec3f(place, 0) + deep * way) / ball.radius);
+  let up = normalize(unpressed(start + deep * way, ball.pressed));
+  let ground = Ground(up, (vec3f(place, 0) + deep * way) / ball.radius);
   return Met(select(cover, 0, -sees * deep >= 1), -deep, ground);
 }
 
@@ -221,7 +227,7 @@ fn fill_under(seen: Seen) -> Filled {
 }
 
 fn depth_on(seen: Seen, met: Met) -> f32 {
-  let down = -dot(met.ground.up, way_at(seen.place, eye));
+  let down = -dot(straight_up(met.ground, balls[seen.ball].pressed), way_at(seen.place, eye));
   return depth_of(met.near - sunk(balls[seen.ball].under, down), eye);
 }
 
@@ -229,7 +235,7 @@ fn depth_on(seen: Seen, met: Met) -> f32 {
 fn filled_with(seen: Seen, met: Met) -> Filled {
   let ball = balls[seen.ball];
   let toward = -normalize(way_at(seen.place, eye));
-  let up = met.ground.up;
+  let up = straight_up(met.ground, ball.pressed);
   let square = max(dot(up, toward), 0);
   var skin = not_here_yet(square);
   if is_here(seen.ball, met.ground) {
@@ -237,6 +243,12 @@ fn filled_with(seen: Seen, met: Met) -> Filled {
   }
   let faces = normalize(up - along_ground(skin.leans, up));
   return packed(Surface(ball.thing, vec2f(1, skin.ink), faces, skin.colour, skin.gloss, skin.gives, met.cover));
+}
+
+// Which way is straight up from a spot.
+fn straight_up(spot: Ground, pressed: vec3f) -> vec3f {
+  if all(pressed == vec3f(0)) { return spot.up; }
+  return normalize(unpressed(spot.up, pressed));
 }
 
 // What is left of a way once it is laid on ground that goes out this way.
@@ -258,7 +270,7 @@ fn lay_under(seen: Seen) -> Cover {
   let met = meet(seen.place, seen.ball);
   if met.cover <= 0 || !is_here(seen.ball, met.ground) { discard; }
   let toward = -normalize(way_at(seen.place, eye));
-  let up = met.ground.up;
+  let up = straight_up(met.ground, balls[seen.ball].pressed);
   let pixel = pixel_at(met.near, eye) / balls[seen.ball].radius;
   let skin = ground_at(seen.ball, met.ground, toward, max(dot(up, toward), 0), pixel);
   return covering(skin.colour, skin.gloss, along_ground(skin.leans, up).xy, vec2f(0, skin.ink), 1);
@@ -320,16 +332,21 @@ fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) ->
   var seen = FromAbove();
   if PICTURED { seen = picture_at(ball, spot, toward, square, pixel); }
   var ground = matt(vec3f(0));
+  let look = balls[ball].look;
   // Land in a picture hides the body, so nobody works out how that one looks there.
   if !hides_body(seen) {
     let changed = balls[ball].changed;
-    ground = skin_of(balls[ball].look, bare);
+    ground = skin_of(look, bare);
     if changed < 1 { ground = mixed(skin_of(balls[ball].look_before, bare), ground, changed); }
+    let grain = changed * grain_of(look, bare, LOOKS_END);
+    ground.leans += grain.xyz;
+    ground.colour *= max(1 + grain.w, 0.2);
   }
   if PICTURED && seen.share > 0 {
     let share = left * seen.share;
     seen.share = 1;
-    skin = added(skin, with_picture(ground, seen, balls[ball].living), axes, share);
+    let finer = grained(seen, grain_of(look, bare, seen.mapped));
+    skin = added(skin, with_picture(ground, finer, balls[ball].living), axes, share);
     left -= share;
     if left <= 0.002 { return skin; }
     add_layers(&skin, &left, ball, vec2u(0, beneath), spot, toward, bare, pixel);

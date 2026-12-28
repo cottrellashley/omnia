@@ -11,6 +11,7 @@ import {
   MAPPED,
   NEAR,
   NOISE,
+  PRESSED,
 } from '../../../kit/shaders/pieces.ts';
 import type { Chip } from '../../gpu/chip.ts';
 import { makeBufferPool } from '../../gpu/pools.ts';
@@ -85,6 +86,7 @@ export async function buildSurface(
     fromAbove,
     EYE,
     FILLED,
+    PRESSED,
     LAID,
     CUBE,
     NEAR,

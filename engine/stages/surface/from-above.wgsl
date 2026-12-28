@@ -27,6 +27,8 @@ struct FromAbove {
   leans: vec3f,
   // How strong the line of a river is there, and that of a road.
   lines: vec2f,
+  // How large its own pixels are there, in radii of the ball.
+  mapped: f32,
 }
 
 // What the picture of a ball says of a spot. A ball without one has no sheet for it, and then nothing shows.
@@ -39,6 +41,14 @@ fn picture_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) -
     seen = from_above(which - 1, under, balls[ball].pictured, balls[ball].steeper, pen);
   }
   return seen;
+}
+
+// The same with what is finer than its own pixels.
+fn grained(seen: FromAbove, grain: vec4f) -> FromAbove {
+  var finer = seen;
+  finer.leans += grain.xyz;
+  finer.colour *= max(1 + grain.w, 0.2);
+  return finer;
 }
 
 // Whether nothing of the body itself is seen through its picture: the pixel is land, and no line of a river runs there.
@@ -120,6 +130,7 @@ fn add_tile(sum: ptr<function, FromAbove>, slot: u32, level: u32, place: OnTile,
   let wide = QUARTER / TILE_PIXELS / f32(1u << level);
   // Along the way to the shore a pixel is as long as the ground lies aslant there.
   let off = shore.x * wide / (under.pixel * aslant(shore.yz, under));
+  (*sum).mapped += counts * wide;
   (*sum).land += counts * saturate(0.5 + off);
   (*sum).ink += counts * shore_line(off, pen);
   (*sum).off += counts * off;

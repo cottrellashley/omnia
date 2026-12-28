@@ -21,6 +21,7 @@ import type {
   TiledLayer,
   TileSeen,
 } from '../../plan/plan.ts';
+import { pressedOf } from '../../plan/pressed.ts';
 import { Rows } from '../../plan/rows.ts';
 import { type Told, toldOf } from '../../plan/waiting.ts';
 import type { GridsHeld } from './grids.ts';
@@ -83,7 +84,7 @@ interface Sheet {
 
 /** The numbers of the balls of one picture. Those that the eye is near to come last, and at the very end the covered ones. */
 export class BallNumbers {
-  readonly balls = new Rows(BALLS, 44);
+  readonly balls = new Rows(BALLS, 48);
   readonly layers = new Rows(4096, 2);
   readonly sheets = new Rows(2048, 80);
   readonly carriers = new Rows(1024, 20);
@@ -161,6 +162,7 @@ export class BallNumbers {
       this.balls.whole(row + 34, beneath);
       this.balls.broken(row + 35, tiled * (globe?.picture?.come ?? 1));
       this.balls.broken(row + 36, ...sky.turned, ...sky.days, ...sky.strength, sky.mean, clouds * cloudy);
+      this.balls.broken(row + 44, ...pressedOf(ball));
     }
   }
 

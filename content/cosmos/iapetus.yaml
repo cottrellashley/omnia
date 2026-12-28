@@ -1,0 +1,200 @@
+# Iapetus as an eye would see it, from the pictures of Cassini and Voyager. Its colours are ours.
+# `tools/bodies` has drawn its sheets, and `npm run fold` has made them light enough to lie here.
+
+source: block:cosmos/cassini-iapetus
+title: Iapetus Cassini - Voyager Global Mosaic 803m
+by: The imaging team of Cassini, JPL and the Space Science Institute
+link: https://astrogeology.usgs.gov/search/map/iapetus_cassini_voyager_global_mosaic_803m
+licence: In the public domain. Its page asks to name the makers
+credit: "Mosaic of Iapetus: NASA/JPL/Space Science Institute, DLR"
+
+---
+part: map on a globe
+name: from above
+of: block:cosmos/iapetus
+detail: 1126
+life: { start: { year: -2000000000, doubt: 1500000000 } }
+picture:
+  sheets:
+    - {
+        face: 0,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: iapetus/0-0.folded,
+        folded hash: 62ec4d6d22808eb4c3c2908ef7cb58d0,
+      }
+    - {
+        face: 1,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: iapetus/0-1.folded,
+        folded hash: d3851185548ea35cd2bb83f9ae62c4c1,
+      }
+    - {
+        face: 2,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: iapetus/0-2.folded,
+        folded hash: ce1b5a0625ddeb0aed9bee0d921c0f65,
+      }
+    - {
+        face: 3,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: iapetus/0-3.folded,
+        folded hash: 6bc39cc477e71b0df31d28ae19d84043,
+      }
+    - {
+        face: 4,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: iapetus/0-4.folded,
+        folded hash: d5056107f721f44e69d459692f21c409,
+      }
+    - {
+        face: 5,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: iapetus/0-5.folded,
+        folded hash: efdefed333024081e14d1fcedd65581a,
+      }
+    - {
+        face: 0,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: iapetus/1-0.folded,
+        folded hash: 3ac01fc153b2332435241d4b423cbd43,
+      }
+    - {
+        face: 1,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: iapetus/1-1.folded,
+        folded hash: 5a4259ebe9d223bd0791ee2b64f662bc,
+      }
+    - {
+        face: 2,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: iapetus/1-2.folded,
+        folded hash: 91d94c2011061a1851e81c96b5e1974a,
+      }
+    - {
+        face: 3,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: iapetus/1-3.folded,
+        folded hash: 4931722154dc1c297c819840f4a891ac,
+      }
+    - {
+        face: 4,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: iapetus/1-4.folded,
+        folded hash: b5ca519e6adf73abf6d48b1e8a4cefcd,
+      }
+    - {
+        face: 5,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: iapetus/1-5.folded,
+        folded hash: bf2560026eea10ae8df4fe24ec9c8ee1,
+      }
+    - {
+        face: 0,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: iapetus/2-0.folded,
+        folded hash: b0b7df2118613c7b4520220c1b4acf49,
+      }
+    - {
+        face: 1,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: iapetus/2-1.folded,
+        folded hash: ff7c086ba9e65657ec3a732f430b3c4e,
+      }
+    - {
+        face: 2,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: iapetus/2-2.folded,
+        folded hash: 14f847c2422984b36bed7c6ca71c30b5,
+      }
+    - {
+        face: 3,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: iapetus/2-3.folded,
+        folded hash: 2038128adfde7fae82989a6b4659eae4,
+      }
+    - {
+        face: 4,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: iapetus/2-4.folded,
+        folded hash: 1e25f5f36a2adf03df4ccf238e242520,
+      }
+    - {
+        face: 5,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: iapetus/2-5.folded,
+        folded hash: 68c8fb28c414bcd7343a177ed30b103b,
+      }
+evidence:
+  - { source: block:cosmos/cassini-iapetus, sure: worked out }

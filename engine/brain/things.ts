@@ -17,6 +17,7 @@ import {
   comesOut,
   GROUND_JOIN,
   goneFrom,
+  inFull,
   sizeOf,
   softly,
   strengthOfOrbit,
@@ -169,6 +170,8 @@ function ballSeen(
 ): Ball {
   const { outside, held } = here;
   const { material, state } = ball.phase;
+  // Places on its ground are counted on a round ball. So it becomes one as the view flattens, when its edge is out of sight.
+  const flat = ball.flat * Math.min(1, stand.perspective / inFull());
   const axes = tiled?.globe.axes ?? seenAxes(groundAxesSeen(here, stand));
   const isCovered = tiled?.isWhole === true && tiled.globe.gone === 1;
   const layers = held && isCovered ? [] : layersShown({ outside, axes }, view);
@@ -178,6 +181,7 @@ function ballSeen(
     material,
     ...(state !== undefined && { state }),
     axes,
+    ...(flat > 0 && { flat }),
     areLooksHeld: looks !== undefined,
     layers: looks ?? [],
   };

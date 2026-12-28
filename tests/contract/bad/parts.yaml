@@ -36,6 +36,15 @@ phases:
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
+# A body that is flatter than any can be, and then one that is flat by nothing
+part: body
+of: block:good/old
+phases:
+  - { radius: 5, flat: 0.7, look: rock, material: rock } # says: "flat" is 0.7. Give a share more than 0, and 0.5 at most.
+  - { date: 800, takes: 1 year, radius: 5, flat: 0, look: rock, material: rock } # says: "flat" is 0. Give a share more than 0, and 0.5 at most.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
 # Phases of which the second has no date
 part: body
 of: block:good/old

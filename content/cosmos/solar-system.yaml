@@ -499,11 +499,18 @@ phases:
   - { radius: 6e6, look: ice, material: water, state: frozen }
   - { date: -4566990000, takes: 690000 years, radius: 1.6e7, look: ice, material: water, state: frozen }
   # Gas pours onto it. Then it shrinks, for ever more slowly.
-  - { date: -4564300000, takes: 1500000 years, radius: 1.4e8, look: banded gas, material: gas }
-  - { date: -4562700000, takes: 100000000 years, radius: 7.6e7, look: banded gas, material: gas }
-  - { date: -4462000000, takes: 4460000000 years, radius: 6.9911e7, look: banded gas, material: gas }
+  - { date: -4564300000, takes: 1500000 years, radius: 1.4e8, flat: 0.06, look: banded gas, material: gas }
+  - { date: -4562700000, takes: 100000000 years, radius: 7.6e7, flat: 0.065, look: banded gas, material: gas }
+  - {
+      date: -4462000000,
+      takes: 4460000000 years,
+      radius: 7.1492e7,
+      flat: 0.06487,
+      look: banded gas,
+      material: gas,
+    }
 evidence:
-  - { source: block:cosmos/jpl-planets, sure: measured, facts: [phases] }
+  - { source: block:cosmos/iau-spins, sure: measured, facts: [phases] }
   - { source: block:cosmos/jupiters-birth, sure: disputed, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
 
@@ -540,11 +547,18 @@ of: block:cosmos/saturn
 phases:
   - { radius: 6e6, look: ice, material: water, state: frozen }
   - { date: -4565990000, takes: 1500000 years, radius: 1.4e7, look: ice, material: water, state: frozen }
-  - { date: -4563900000, takes: 1200000 years, radius: 1.1e8, look: pale gas, material: gas }
-  - { date: -4562600000, takes: 100000000 years, radius: 6.4e7, look: pale gas, material: gas }
-  - { date: -4462000000, takes: 4460000000 years, radius: 5.8232e7, look: pale gas, material: gas }
+  - { date: -4563900000, takes: 1200000 years, radius: 1.1e8, flat: 0.09, look: pale gas, material: gas }
+  - { date: -4562600000, takes: 100000000 years, radius: 6.4e7, flat: 0.098, look: pale gas, material: gas }
+  - {
+      date: -4462000000,
+      takes: 4460000000 years,
+      radius: 6.0268e7,
+      flat: 0.09796,
+      look: pale gas,
+      material: gas,
+    }
 evidence:
-  - { source: block:cosmos/jpl-planets, sure: measured, facts: [phases] }
+  - { source: block:cosmos/iau-spins, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
 
 ---
@@ -580,9 +594,16 @@ part: body
 of: block:cosmos/uranus
 phases:
   - { radius: 7e6, look: ice, material: water, state: frozen }
-  - { date: -4563900000, takes: 1500000 years, radius: 2.5362e7, look: hazy gas, material: gas }
+  - {
+      date: -4563900000,
+      takes: 1500000 years,
+      radius: 2.5559e7,
+      flat: 0.02293,
+      look: hazy gas,
+      material: gas,
+    }
 evidence:
-  - { source: block:cosmos/jpl-planets, sure: measured, facts: [phases] }
+  - { source: block:cosmos/iau-spins, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
 
 ---
@@ -617,9 +638,16 @@ part: body
 of: block:cosmos/neptune
 phases:
   - { radius: 7e6, look: ice, material: water, state: frozen }
-  - { date: -4563900000, takes: 1500000 years, radius: 2.4622e7, look: blue gas, material: gas }
+  - {
+      date: -4563900000,
+      takes: 1500000 years,
+      radius: 2.4764e7,
+      flat: 0.01708,
+      look: blue gas,
+      material: gas,
+    }
 evidence:
-  - { source: block:cosmos/jpl-planets, sure: measured, facts: [phases] }
+  - { source: block:cosmos/iau-spins, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
 
 ---
@@ -951,7 +979,7 @@ evidence:
 part: body
 of: block:cosmos/mimas
 phases:
-  - { radius: 198200, look: ice, material: water, state: frozen }
+  - { radius: 198200, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
@@ -1009,7 +1037,7 @@ evidence:
 part: body
 of: block:cosmos/tethys
 phases:
-  - { radius: 531100, look: ice, material: water, state: frozen }
+  - { radius: 531100, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
@@ -1038,7 +1066,7 @@ evidence:
 part: body
 of: block:cosmos/dione
 phases:
-  - { radius: 561400, look: ice, material: water, state: frozen }
+  - { radius: 561400, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
@@ -1070,7 +1098,7 @@ evidence:
 part: body
 of: block:cosmos/rhea
 phases:
-  - { radius: 763500, look: ice, material: water, state: frozen }
+  - { radius: 763500, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
@@ -1134,7 +1162,7 @@ evidence:
 part: body
 of: block:cosmos/iapetus
 phases:
-  - { radius: 734300, look: ice, material: water, state: frozen }
+  - { radius: 734300, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
@@ -1175,7 +1203,7 @@ evidence:
 part: body
 of: block:cosmos/miranda
 phases:
-  - { radius: 235800, look: ice, material: water, state: frozen }
+  - { radius: 235800, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
@@ -1204,7 +1232,7 @@ evidence:
 part: body
 of: block:cosmos/ariel
 phases:
-  - { radius: 578900, look: ice, material: water, state: frozen }
+  - { radius: 578900, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
@@ -1233,7 +1261,7 @@ evidence:
 part: body
 of: block:cosmos/umbriel
 phases:
-  - { radius: 584700, look: ice, material: water, state: frozen }
+  - { radius: 584700, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
@@ -1265,7 +1293,7 @@ evidence:
 part: body
 of: block:cosmos/titania
 phases:
-  - { radius: 788900, look: ice, material: water, state: frozen }
+  - { radius: 788900, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
@@ -1297,7 +1325,7 @@ evidence:
 part: body
 of: block:cosmos/oberon
 phases:
-  - { radius: 761400, look: ice, material: water, state: frozen }
+  - { radius: 761400, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
@@ -1374,7 +1402,7 @@ evidence:
 part: body
 of: block:cosmos/charon
 phases:
-  - { radius: 606000, look: ice, material: water, state: frozen }
+  - { radius: 606000, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }

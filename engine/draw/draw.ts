@@ -303,8 +303,8 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       makeRoomFor({ width: across, height: down });
       drawn = [across, down];
       const paints = themes.take(theme);
-      const sight = seenIn(theme, sightOf(plan, drawn));
-      const onScreen = seenIn(theme, sightOf(plan, [screen.width, screen.height]));
+      const sight = seenIn(theme, sightOf(plan, drawn), plan);
+      const onScreen = seenIn(theme, sightOf(plan, [screen.width, screen.height]), plan);
       if (close) {
         keepCover(plan);
         standing.take(plan, held);
