@@ -20,7 +20,7 @@ fn bare_roof(on: OnRoof) -> Painted {
   let patches = hills(at / 17, pixel / 17).w;
   let stains = hills(at / 5 + 40, pixel / 5).w;
   let colour = on.colour * (1 + 0.12 * patches) * (1 - 0.2 * smoothstep(0.15, 0.6, stains)) * (1 + 0.12 * smoothstep(0.1, 0.6, -stains));
-  return Painted(colour, 0, vec3f(0), 1);
+  return Painted(colour, 0, vec3f(0), 1, 1);
 }
 
 fn plain_roof(on: OnRoof) -> Painted {
@@ -104,14 +104,14 @@ fn glass_roof(on: OnRoof) -> Painted {
   let wide = on.pixel / 1.6;
   let pane = stripe(on.at.x / 1.6, 0.07, 1, wide.x) * stripe(on.at.y / 1.6, 0.07, 1, wide.y);
   let colour = mix(vec3f(0.42), on.colour * 0.5, pane);
-  return Painted(colour, 0.9 * pane, vec3f(1, 0.85, 0.6) * 0.45 * pane, 1);
+  return Painted(colour, 0.9 * pane, vec3f(1, 0.85, 0.6) * 0.45 * pane, 1, 1);
 }
 
 // The rim round a flat roof is closed with stone or metal, in long pieces.
 fn rim_of(on: OnRoof) -> Painted {
   let stone = mix(on.walls * 0.95, vec3f(0.36, 0.35, 0.33), 0.35 + 0.4 * on.own.x);
   let joints = stripe(on.at.x / 1.2, 0, 0.03, on.pixel.x / 1.2) * (1 - lost(on.pixel.x / 1.2));
-  return Painted(stone * (1 - 0.3 * joints), 0, vec3f(0), 1);
+  return Painted(stone * (1 - 0.3 * joints), 0, vec3f(0), 1, 1);
 }
 
 // The houses of lifts and the machines on a roof. Most are of pale metal, and some are walled like the house. The sides
@@ -122,19 +122,19 @@ fn unit_of(on: OnRoof, is_lid: bool) -> Painted {
   let colour = select(metal, mix(on.walls, vec3f(0.3), 0.12), is_walled);
   if is_lid {
     // A lid lies a little over the sides, and its edge is folded down.
-    return Painted(colour * 1.08, 0, vec3f(0), 1);
+    return Painted(colour * 1.08, 0, vec3f(0), 1, 1);
   }
   let slits = stripe(on.at.y / 0.24, 0, 0.42, on.pixel.y / 0.24) * stripe(on.at.x / 1.1, 0.1, 0.9, on.pixel.x / 1.1);
-  return Painted(colour * (1 - select(0.24 * slits, 0, is_walled)), 0, vec3f(0), 1);
+  return Painted(colour * (1 - select(0.24 * slits, 0, is_walled)), 0, vec3f(0), 1, 1);
 }
 
 // A water tank: staves of wood in iron hoops, under a lid that comes to a point, on dark legs.
 fn tank_of(on: OnRoof, is_lid: bool, is_leg: bool) -> Painted {
-  if is_leg { return Painted(vec3f(0.07, 0.065, 0.065), 0, vec3f(0), 1); }
+  if is_leg { return Painted(vec3f(0.07, 0.065, 0.065), 0, vec3f(0), 1, 1); }
   let wood = mix(vec3f(0.27, 0.15, 0.075), vec3f(0.33, 0.21, 0.12), on.own.x);
-  if is_lid { return Painted(wood * vec3f(0.72, 0.76, 0.84), 0, vec3f(0), 1); }
+  if is_lid { return Painted(wood * vec3f(0.72, 0.76, 0.84), 0, vec3f(0), 1, 1); }
   let staves = stripe(on.at.x / 0.2, 0, 0.14, on.pixel.x / 0.2);
   let hoops = stripe(on.at.y / 0.7, 0, 0.09, on.pixel.y / 0.7);
   let tone = 0.9 + 0.2 * mix(strewn(vec3i(i32(floor(on.at.x / 0.2)), on.seed, 1)).x, 0.5, lost(on.pixel.x / 0.2));
-  return Painted(wood * tone * (1 - 0.3 * staves) * (1 - 0.55 * hoops), 0, vec3f(0), 1);
+  return Painted(wood * tone * (1 - 0.3 * staves) * (1 - 0.55 * hoops), 0, vec3f(0), 1, 1);
 }

@@ -147,7 +147,7 @@ fn washed(surface: Surface, point: vec3f) -> vec3f {
   if falls > 0 && seen > 0 {
     // The ground is as even as its body here. How it is drawn leans more than it does.
     let even = select(up, surface.faces, stands);
-    seen *= lamp_seen(point, even, pixel_at(point.z, eye), shade, lamps_picture, plain);
+    seen *= lamp_left(surface) * lamp_seen(point, even, pixel_at(point.z, eye), shade, lamps_picture, plain);
   }
   let level = dot(surface.faces, up);
   var wash = wash_of(surface.colour);
@@ -184,8 +184,13 @@ fn lit(surface: Surface, point: vec3f, toward: vec3f) -> vec3f {
     if body.air.high > 0 {
       // Before the lamp comes up, the air over the ground is lit already.
       let sky = (0.02 + 0.5 * (1 - exp(-3.5 * body.air.scatters))) * smoothstep(-0.12, 0.5, rise) * reaches;
-      sum += surface.colour * sky;
+      sum += surface.colour * sky * sky_seen(surface);
       reaches *= left_of_lamp(body.air, 1, rise);
+    }
+    // What stands on the ground may stand in the way of the brightest lamp, and so may its own shapes.
+    if next == 0 && surface.thing >= ON_GROUND {
+      let pixel = pixel_at(point.z, eye);
+      reaches *= lamp_left(surface) * lamp_seen(point, surface.faces, pixel, shade, lamps_picture, plain);
     }
     // A lamp has a size, so it does not go down all at once.
     let size = lamp.radius / length(lamp.way);

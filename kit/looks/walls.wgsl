@@ -11,6 +11,8 @@ struct Painted {
   gives: vec3f,
   // How much of its sky is left to it, from 0 to 1: less under a ledge, and in a niche.
   open: f32,
+  // How much of the lamp its own shapes leave to it, from 0 to 1. It is 1 on whatever is flat.
+  lamp: f32,
 }
 
 // A spot of a wall, and what is known of the wall there. Lengths are in metres.
@@ -39,6 +41,13 @@ struct OnWall {
   own: vec3f,
   chance: vec3f,
   lost: f32,
+  // Where the spot lies in its bay, from the middle of the foot of the bay, in metres.
+  here: vec2f,
+  // The way to the lamp: along the wall, up it, and out of it. It is 1 long, or 0 where no lamp throws a shadow.
+  lamp: vec3f,
+  // How wide a line of the pen is there, in metres, and how much of the picture is ink and colour, from 0 to 1.
+  pen: f32,
+  inked: f32,
 }
 
 // How many metres of a wall are taken by the shops at its foot, and by what closes it at its top.
@@ -57,8 +66,8 @@ fn ends_of(sort: u32, begins: f32, ends: f32) -> Ends {
   return Ends(shops, 0.8);
 }
 
-// A wall without anything on it: the wash of its colour, uneven as a hand lays it, with the courses of brick where
-// somebody stands close enough to see them.
+// A wall without anything on it: the wash of its colour, uneven as a hand lays it, with its bricks where somebody stands
+// close enough to see them.
 fn bare_wall(on: OnWall) -> Painted {
   let at = vec3f(on.at, f32(on.seed & 0xff) * 3.7);
   let pixel = max(on.pixel.x, on.pixel.y);
@@ -67,24 +76,8 @@ fn bare_wall(on: OnWall) -> Painted {
   let streaks = hills(at * vec3f(0.7, 0.09, 1), 0.7 * pixel).w;
   var colour = on.colour * (1 + 0.1 * patches + 0.09 * streaks);
   colour *= 1 - 0.12 * smoothstep(7, 0, on.at.y - on.walls.x) * (0.6 + 0.4 * streaks);
-  return Painted(with_courses(colour, on), 0, vec3f(0), 1);
+  return with_bricks(Painted(colour, 0, vec3f(0), 1, 1), on);
 }
-
-// Bricks in rows, each half over two of the next, with pale mortar between them. Only a wall of a warm colour has them.
-fn with_courses(colour: vec3f, on: OnWall) -> vec3f {
-  let is_brick = smoothstep(0.25, 0.45, (colour.r - colour.b) / max(colour.r, 0.001));
-  let wide = on.pixel / BRICK;
-  if is_brick == 0 || wide.y > 0.6 { return colour; }
-  let row = floor(on.at.y / BRICK.y);
-  let place = vec2f(on.at.x / BRICK.x + 0.5 * (row % 2), on.at.y / BRICK.y);
-  let mortar = 1 - stripe(place.x, 0.03, 0.97, wide.x) * stripe(place.y, 0.09, 0.91, wide.y);
-  let tone = 0.86 + 0.28 * strewn(vec3i(i32(floor(place.x)), i32(row), on.seed)).x;
-  // The mean of the bricks and their mortar is the colour of the wall, so nothing changes as they come in.
-  let near = mix(colour * tone * 0.95, mix(colour, vec3f(0.5, 0.47, 0.42), 0.3), mortar);
-  return mix(colour, near, is_brick * (1 - lost(wide.y)));
-}
-// One brick with its mortar, in metres.
-const BRICK = vec2f(0.215, 0.075);
 
 fn plain_wall(on: OnWall) -> Painted {
   return bare_wall(on);
@@ -95,10 +88,12 @@ fn punched_wall(on: OnWall) -> Painted {
   let stone = stone_beside(on.colour);
   let half = 0.2 + 0.05 * on.own.x;
   let low = 0.24 + 0.05 * on.own.y;
-  let window = Window(vec2f(0.5 - half, low), vec2f(0.5 + half, 0.8 + 0.04 * on.own.z), 0.2, vec2f(0.08, 0.06), 0.93);
+  // Two of three such houses have stone over their windows.
+  let hood = select(0, 0.15, on.own.x >= 0.35);
+  let window = Window(vec2f(0.5 - half, low), vec2f(0.5 + half, 0.8 + 0.04 * on.own.z), 0.2, vec2f(0.08, 0.06), 0.93, hood);
   var wall = with_stone(bare_wall(on), on, stone);
-  wall = with_lintels(wall, on, window, stone);
   wall = with_windows(wall, on, window, stone, DARK_PANE, HOMES);
+  if hood > 0 { wall = with_lintels(wall, on, window, stone); }
   wall = with_air_units(wall, on, window);
   wall = with_iron_stairs(wall, on, window);
   return with_shops(with_ledge(wall, on, stone), on);
@@ -107,7 +102,7 @@ fn punched_wall(on: OnWall) -> Painted {
 // Pillars from the street to the roof. The windows between them lie deep, and the plate under each lies back a little.
 fn piers_wall(on: OnWall) -> Painted {
   let stone = stone_beside(on.colour);
-  let window = Window(vec2f(0.22, 0.24), vec2f(0.78, 0.82), 0.34, vec2f(0.08, 0.06), 1);
+  let window = Window(vec2f(0.22, 0.24), vec2f(0.78, 0.82), 0.34, vec2f(0.08, 0.06), 1, 0);
   var wall = with_stone(bare_wall(on), on, stone);
   let between = stripe(on.grid.x, window.begins.x, window.ends.x, on.step.x) * has_floors(on);
   let plate = between * (1 - stripe(on.grid.y, window.begins.y, window.ends.y, on.step.y));
@@ -118,7 +113,7 @@ fn piers_wall(on: OnWall) -> Painted {
 
 // Glass from floor to floor in thin frames. A band at each floor hides its edge, darker or lighter than the panes.
 fn glass_wall(on: OnWall) -> Painted {
-  let window = Window(vec2f(0.035, 0.02), vec2f(0.965, 0.98), 0.05, vec2f(0), 1);
+  let window = Window(vec2f(0.035, 0.02), vec2f(0.965, 0.98), 0.05, vec2f(0), 1, 0);
   let parts = parts_of(window, on);
   let inside = has_floors(on);
   let plate = stripe(on.grid.y, 0, 0.24 + 0.1 * on.own.y, on.step.y);
@@ -128,20 +123,20 @@ fn glass_wall(on: OnWall) -> Painted {
   pane = mix(pane, BLIND, 0.11 * blinds_in(window, on) * (1 - plate));
   let shown = parts.pane * inside;
   let lit = lamplight(on, OFFICES) * shown * (1 - 0.7 * plate);
-  let wall = Painted(mix(frame, pane, shown), shown * (0.95 - 0.35 * plate), lit, 1);
+  let wall = Painted(mix(frame, pane, shown), shown * (0.95 - 0.35 * plate), lit, 1, 1);
   return with_shops(with_crown(with_sheen(wall, on), on), on);
 }
 
 // A band of glass for every floor, and a band of wall between one and the next.
 fn ribbon_wall(on: OnWall) -> Painted {
-  let window = Window(vec2f(0, 0.34), vec2f(1, 0.86), 0.16, vec2f(0.1, 0), 1);
+  let window = Window(vec2f(0, 0.34), vec2f(1, 0.86), 0.16, vec2f(0.1, 0), 1, 0);
   let wall = with_windows(bare_wall(on), on, window, on.colour, vec3f(0.026, 0.034, 0.04), OFFICES);
   return with_shops(with_crown(wall, on), on);
 }
 
 // Thin blades from top to bottom, dark glass far behind them, and a dark plate at each floor.
 fn fins_wall(on: OnWall) -> Painted {
-  let window = Window(vec2f(0.17, 0.05), vec2f(0.83, 0.93), 0.5, vec2f(0), 1);
+  let window = Window(vec2f(0.17, 0.05), vec2f(0.83, 0.93), 0.5, vec2f(0), 1, 0);
   let plate = stripe(on.grid.y, 0.93, 1, on.step.y) + stripe(on.grid.y, 0, 0.18, on.step.y);
   let pane = mix(DARK_PANE, on.colour * 0.16 + 0.01, 0.9 * saturate(plate));
   let wall = with_windows(bare_wall(on), on, window, on.colour, pane, OFFICES);
@@ -150,7 +145,7 @@ fn fins_wall(on: OnWall) -> Painted {
 
 // A block of flats: the edge of every floor shows, and every second one has balconies in every second bay.
 fn slab_wall(on: OnWall) -> Painted {
-  let window = Window(vec2f(0.2, 0.3), vec2f(0.78, 0.84), 0.16, vec2f(0.07, 0), 1);
+  let window = Window(vec2f(0.2, 0.3), vec2f(0.78, 0.84), 0.16, vec2f(0.07, 0), 1, 0);
   var wall = with_windows(bare_wall(on), on, window, on.colour, DARK_PANE, HOMES);
   let inside = has_floors(on);
   if on.own.x > 0.5 {
@@ -170,7 +165,7 @@ fn slab_wall(on: OnWall) -> Painted {
 fn works_wall(on: OnWall) -> Painted {
   var wall = bare_wall(on);
   wall.colour *= 0.9 + 0.2 * stripe(on.at.x / 0.24, 0, 0.55, on.pixel.x / 0.24);
-  let window = Window(vec2f(0.14, 0.45), vec2f(0.86, 0.85), 0.15, vec2f(0.08, 0.06), 0.6);
+  let window = Window(vec2f(0.14, 0.45), vec2f(0.86, 0.85), 0.15, vec2f(0.08, 0.06), 0.6, 0);
   return with_windows(wall, on, window, on.colour, DARK_PANE, HOMES);
 }
 
@@ -179,21 +174,28 @@ fn house_wall(on: OnWall) -> Painted {
   var wall = bare_wall(on);
   let boards = stripe(on.at.y / 0.2, 0, 0.14, on.pixel.y / 0.2);
   wall.colour *= 1.03 - 0.2 * boards;
-  let window = Window(vec2f(0.3, 0.3), vec2f(0.7, 0.8), 0.1, vec2f(0.08, 0.06), 0.93);
+  let window = Window(vec2f(0.3, 0.3), vec2f(0.7, 0.8), 0.1, vec2f(0.08, 0.06), 0.93, 0);
   let frame = vec3f(0.62, 0.6, 0.56);
-  wall = with_lintels(wall, on, window, frame);
-  return with_windows(wall, on, window, frame, DARK_PANE, HOMES);
+  wall = with_windows(wall, on, window, frame, DARK_PANE, HOMES);
+  if on.own.x < 0.35 { return wall; }
+  return with_lintels(wall, on, window, frame);
 }
 
 // Clay with small dark openings.
 fn mud_wall(on: OnWall) -> Painted {
-  let window = Window(vec2f(0.36, 0.34), vec2f(0.64, 0.78), 0.3, vec2f(0), 0.8);
+  let window = Window(vec2f(0.36, 0.34), vec2f(0.64, 0.78), 0.3, vec2f(0), 0.8, 0);
   return with_windows(bare_wall(on), on, window, on.colour, DARK_PANE, HOMES);
 }
 
 // Lays something flat over a wall. It hides the glass there, and what shines through it.
 fn covered_by(wall: Painted, colour: vec3f, much: f32) -> Painted {
-  return Painted(mix(wall.colour, colour, much), wall.glass * (1 - much), wall.gives * (1 - much), wall.open);
+  return Painted(
+    mix(wall.colour, colour, much),
+    wall.glass * (1 - much),
+    wall.gives * (1 - much),
+    wall.open,
+    mix(wall.lamp, 1, much),
+  );
 }
 
 // 1 where a wall has floors, and 0 under them and over them.

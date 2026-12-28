@@ -11,6 +11,8 @@ struct Window {
   bars: vec2f,
   // How many of the bays have a window, as a share.
   often: f32,
+  // How far a stone stands out of the wall over it, in metres. It is 0 where there is none.
+  hood: f32,
 }
 
 // How a pixel is shared out between what is seen of an opening. The eye looks down, so it sees the sill before the pane.
@@ -43,6 +45,14 @@ fn blinds_in(window: Window, on: OnWall) -> f32 {
 
 // Cuts the windows into a wall. `trim` is what their sills are made of, and `pane` how the glass looks from outside.
 fn with_windows(wall: Painted, on: OnWall, window: Window, trim: vec3f, pane: vec3f, who: u32) -> Painted {
+  let close = close_to(on);
+  if close == 0 { return with_flat_windows(wall, on, window, trim, pane, who); }
+  let deep = with_deep_windows(wall, on, window, trim, pane, who);
+  if close == 1 { return deep; }
+  return mixed(with_flat_windows(wall, on, window, trim, pane, who), deep, close);
+}
+
+fn with_flat_windows(wall: Painted, on: OnWall, window: Window, trim: vec3f, pane: vec3f, who: u32) -> Painted {
   let is_one = has_floors(on) * mix(step(1 - window.often, on.chance.z), window.often, on.lost);
   if is_one == 0 { return wall; }
   let parts = parts_of(window, on);
@@ -53,8 +63,7 @@ fn with_windows(wall: Painted, on: OnWall, window: Window, trim: vec3f, pane: ve
   let stands = stripe(on.grid.x, middle.x - half.x, middle.x + half.x, on.step.x);
   let lies = stripe(on.grid.y, middle.y - half.y, middle.y + half.y, on.step.y);
   let bars = max(stands, lies) * glass;
-  // The frames of one house are all alike: painted white, or dark.
-  let frame = mix(vec3f(0.32, 0.31, 0.29), vec3f(0.72, 0.7, 0.66), step(0.4, on.own.y));
+  let frame = frame_of(on);
 
   var colour = mix(wall.colour, pane * (0.6 + 0.9 * on.chance.y), glass);
   colour = mix(colour, BLIND * (0.7 + 0.5 * on.chance.y), 0.55 * blind * glass);
@@ -65,12 +74,24 @@ fn with_windows(wall: Painted, on: OnWall, window: Window, trim: vec3f, pane: ve
   // A pane lies in a niche of the wall, so it sees less of the sky.
   let open = wall.open * (1 - 0.3 * parts.side * is_one);
   let gives = lamplight(on, who) * glass * (0.75 + 0.5 * blind);
-  return Painted(colour, max(wall.glass, 0.95 * clear), wall.gives + gives, open);
+  return Painted(colour, max(wall.glass, 0.95 * clear), wall.gives + gives, open, wall.lamp);
+}
+
+// The frames of one house are all alike: painted white, or dark.
+fn frame_of(on: OnWall) -> vec3f {
+  return mix(vec3f(0.32, 0.31, 0.29), vec3f(0.72, 0.7, 0.66), step(0.4, on.own.y));
 }
 
 // A bar of stone over each window, and a thinner one under it.
 fn with_lintels(wall: Painted, on: OnWall, window: Window, stone: vec3f) -> Painted {
-  if on.own.x < 0.35 { return wall; }
+  let close = close_to(on);
+  if close == 0 { return with_flat_lintels(wall, on, window, stone); }
+  let stones = with_stones(wall, on, window, stone);
+  if close == 1 { return stones; }
+  return mixed(with_flat_lintels(wall, on, window, stone), stones, close);
+}
+
+fn with_flat_lintels(wall: Painted, on: OnWall, window: Window, stone: vec3f) -> Painted {
   let over = 0.24 / on.cell.y;
   let aside = 0.12 / on.cell.x;
   let across = stripe(on.grid.x, window.begins.x - aside, window.ends.x + aside, on.step.x);
@@ -85,7 +106,7 @@ fn with_sheen(wall: Painted, on: OnWall) -> Painted {
   let slant = fract((on.at.x + 0.85 * on.at.y) / 46 + 0.37 * f32(on.side) + on.own.x);
   let streak = smoothstep(0.62, 0.68, slant) * (1 - smoothstep(0.8, 0.86, slant)) * wall.glass;
   // What is smooth as glass is given one even wash. So a streak is a little rougher, and lighter by itself.
-  return Painted(mix(wall.colour, BRIGHT_SKY, streak), wall.glass * (1 - 0.47 * streak), wall.gives, wall.open);
+  return Painted(mix(wall.colour, BRIGHT_SKY, streak), wall.glass * (1 - 0.47 * streak), wall.gives, wall.open, wall.lamp);
 }
 const BRIGHT_SKY = vec3f(0.07, 0.114, 0.163);
 
@@ -130,5 +151,5 @@ fn with_crown(wall: Painted, on: OnWall) -> Painted {
   let cool = select(vec3f(0.8, 0.9, 1), vec3f(1, 0.93, 0.8), house.y > 0.5);
   let hue = select(vec3f(1, 0.8, 0.52), cool, house.x > 0.62);
   let gives = hue * wall.colour * 1.6 * (1 - 0.72 * up) * (1 - wall.glass);
-  return Painted(wall.colour, wall.glass, wall.gives + gives, wall.open);
+  return Painted(wall.colour, wall.glass, wall.gives + gives, wall.open, wall.lamp);
 }
