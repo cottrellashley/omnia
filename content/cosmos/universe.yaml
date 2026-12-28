@@ -26,6 +26,8 @@ reach:
     - { date: 2000, metres: 4.4e26 }
 flow:
   - { pace: 0.000000001 seconds }
+  # Until its light takes on a colour, all that happens is that it grows. So the time until then goes by three times as fast.
+  - { after: 50000 years, pace: 150000 years }
   - { after: 100000 years, pace: 100000 years }
   - { after: 300000 years, pace: 60000 years }
   - { after: 500000 years, pace: 100000 years }
@@ -112,7 +114,10 @@ spread: { ball: { radius: 4.4e26, half: 1.4e26 } }
 there:
   - { date: -13786600000, share: 0 }
   - { date: -13786200000, share: 1 }
-  - { date: -13782000000, share: 0 }
+  - { date: -13785200000, share: 0.75 }
+  - { date: -13783500000, share: 0.45 }
+  - { date: -13780000000, share: 0.18 }
+  - { date: -13773000000, share: 0 }
 evidence:
   - { source: block:cosmos/fixsen-2009, sure: worked out }
 ---
@@ -124,10 +129,11 @@ of: block:cosmos/universe
 look: gas
 material: gas
 seed: 5
-count: 156000
-greatest: 78000
+count: 40000
+greatest: 20000
 each:
-  radius: { least: 3.5e24, most: 1.2e25 }
+  is: wisp
+  radius: { least: 5.5e24, most: 1.9e25 }
   light: { watts: { least: 1e36, most: 2e36 }, kelvin: { least: 1500, most: 2600 } }
 spread: { web: { radius: 4.4e26, voids: 7e25 } }
 there:
@@ -148,6 +154,7 @@ seed: 13
 count: 80000000
 greatest: 40000000
 each:
+  is: wisp
   radius: { least: 4.4e23, most: 1.5e24 }
   light: { watts: { least: 1e33, most: 2e33 }, kelvin: { least: 1500, most: 2600 } }
 spread: { web: { radius: 4.4e26, voids: 8.8e24 } }
@@ -171,6 +178,7 @@ seed: 5
 count: 156000
 greatest: 78000
 each:
+  is: wisp
   radius: { least: 3.5e24, most: 1.2e25 }
   light: { watts: { least: 1e38, most: 2e38 }, kelvin: { least: 3200, most: 40000 } }
 spread: { web: { radius: 4.4e26, voids: 7e25 } }
@@ -190,7 +198,29 @@ seed: 13
 count: 80000000
 greatest: 40000000
 each:
+  is: wisp
   radius: { least: 4.4e23, most: 1.5e24 }
+  light: { watts: { least: 1e35, most: 2e35 }, kelvin: { least: 3200, most: 40000 } }
+spread: { web: { radius: 4.4e26, voids: 8.8e24 } }
+there:
+  - { date: -13600000000, share: 0 }
+  - { date: -13100000000, share: 0.7 }
+  - { date: -9000000000, share: 1 }
+evidence:
+  - { source: block:cosmos/driver-2016, sure: worked out }
+---
+# In an eighth as many wisps, each twice as wide, for a view that holds too many of the smaller ones.
+part: swarm
+name: coarser gas of the threads between
+of: block:cosmos/universe
+look: gas
+material: plasma
+seed: 13
+count: 10000000
+greatest: 5000000
+each:
+  is: wisp
+  radius: { least: 8.8e23, most: 3e24 }
   light: { watts: { least: 1e35, most: 2e35 }, kelvin: { least: 3200, most: 40000 } }
 spread: { web: { radius: 4.4e26, voids: 8.8e24 } }
 there:
@@ -209,7 +239,29 @@ seed: 21
 count: 5140000000
 greatest: 2570000000
 each:
+  is: wisp
   radius: { least: 1e23, most: 3.4e23 }
+  light: { watts: { least: 1e33, most: 2e33 }, kelvin: { least: 3200, most: 40000 } }
+spread: { web: { radius: 4.4e26, voids: 2e24 } }
+there:
+  - { date: -13600000000, share: 0 }
+  - { date: -13100000000, share: 0.7 }
+  - { date: -9000000000, share: 1 }
+evidence:
+  - { source: block:cosmos/driver-2016, sure: worked out }
+---
+# Fewer and wider ones, as for the threads between.
+part: swarm
+name: coarser gas of the small threads
+of: block:cosmos/universe
+look: gas
+material: plasma
+seed: 21
+count: 640000000
+greatest: 320000000
+each:
+  is: wisp
+  radius: { least: 2e23, most: 6.8e23 }
   light: { watts: { least: 1e33, most: 2e33 }, kelvin: { least: 3200, most: 40000 } }
 spread: { web: { radius: 4.4e26, voids: 2e24 } }
 there:
@@ -232,7 +284,8 @@ seed: 5
 count: 10000000
 greatest: 20
 each:
-  radius: { least: 4e23, most: 2e24 }
+  is: crowd
+  radius: { least: 1.8e23, most: 9e23 }
   light: { watts: { least: 3e40, most: 2e42 }, kelvin: { least: 7000, most: 30000 } }
 spread: { web: { radius: 4.4e26, voids: 7e25 } }
 there:
@@ -253,7 +306,8 @@ seed: 5
 count: 10000000
 greatest: 20
 each:
-  radius: { least: 4e23, most: 2e24 }
+  is: crowd
+  radius: { least: 1.8e23, most: 9e23 }
   light: { watts: { least: 3e40, most: 2e42 }, kelvin: { least: 3900, most: 8000 } }
 spread: { web: { radius: 4.4e26, voids: 7e25 } }
 there:
@@ -276,6 +330,7 @@ seed: 13
 count: 400000000
 greatest: 100
 each:
+  is: crowd
   radius: { least: 2.5e22, most: 1e23 }
   light: { watts: { least: 3e38, most: 3e40 }, kelvin: { least: 7000, most: 30000 } }
 spread: { web: { radius: 4.4e26, voids: 8.8e24 } }
@@ -297,6 +352,7 @@ seed: 13
 count: 400000000
 greatest: 100
 each:
+  is: crowd
   radius: { least: 2.5e22, most: 1e23 }
   light: { watts: { least: 3e38, most: 3e40 }, kelvin: { least: 3900, most: 8000 } }
 spread: { web: { radius: 4.4e26, voids: 8.8e24 } }

@@ -24,6 +24,7 @@ const WALLS = {
     count: 1e7,
     greatest: 20,
     each: {
+      is: 'crowd',
       radius: { least: 4e23, most: 2e24 },
       light: { watts: { least: 3e40, most: 2e42 }, kelvin: { least: 3900, most: 9500 } },
     },

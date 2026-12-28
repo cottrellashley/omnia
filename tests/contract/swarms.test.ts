@@ -48,6 +48,21 @@ test('a swarm holds what its recipe says, and nothing that it leaves out', () =>
   });
 });
 
+test('a member may stand for many, or be a wisp of the gas of a web', () => {
+  const each = (is: string) => RUBBLE.replace('each: {', `each: { is: ${is},`);
+  expect(partsWith(each('crowd')).find(({ name }) => name === 'rubble')).toMatchObject({
+    each: { is: 'crowd', radius: { least: 0.01, most: 10 } },
+  });
+  const web = each('wisp').replace(/disc: .* }/, 'web: { radius: 1.4e7, voids: 1e6 } }');
+  expect(partsWith(web).find(({ name }) => name === 'rubble')).toMatchObject({ each: { is: 'wisp' } });
+  expect(() => partsWith(each('wisp'))).toThrow('Wisps are the gas of a web.');
+  expect(() => partsWith(each('haze'))).toThrow('Give one of these: crowd, wisp.');
+  const light = 'light: { watts: { least: 1, most: 2 }, kelvin: { least: 4000, most: 5000 } }';
+  expect(() => partsWith(each('crowd').replace(/radius: \{ least: 0.01, most: 10 \}/, light))).toThrow(
+    'A crowd has a size. Give its "radius" too.',
+  );
+});
+
 test('a cloud that says nothing of rags is an even haze', () => {
   const haze = partsWith(`
 part: cloud

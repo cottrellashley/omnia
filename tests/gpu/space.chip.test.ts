@@ -97,6 +97,7 @@ const SWARMS: readonly (readonly [string, SwarmOutside, readonly Looking[]])[] =
       count: 8e7,
       greatest: 4e7,
       each: {
+        is: 'wisp',
         radius: { least: 5e23, most: 1.5e24 },
         light: { watts: { least: 1e35, most: 2e35 }, kelvin: { least: 3200, most: 40_000 } },
       },

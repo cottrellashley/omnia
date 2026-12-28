@@ -52,16 +52,12 @@ export function coreOf(short: number): number {
   return Math.max(LEAST_CORE, (CORE * short) / 720);
 }
 
-/**
- * How the members of a swarm are drawn that have a size: as a leaning disc where the look is `disc`, and as a soft glow
- * with any other. Of `crowd`, each stands for a great many things that are too far off to be seen one by one, and it melts
- * away before those as they come near.
- */
-export const LOOKS = { disc: 'galaxies', crowd: 'crowds' } as const;
+/** Members that have a size are drawn as leaning discs with this look, and as soft glows with any other. */
+export const DISCS = 'galaxies';
 
-/** Whether the members of a web are neither galaxies nor crowds of them, but wisps of the gas that lies between those. */
-export function isGasOfWeb({ look, spread, each }: SwarmSeen['rule']): boolean {
-  return 'web' in spread && each.radius !== undefined && look !== LOOKS.disc && look !== LOOKS.crowd;
+/** Whether the members of a swarm are wisps of the gas that lies between the galaxies of a web. */
+export function isGasOfWeb({ each }: SwarmSeen['rule']): boolean {
+  return each.is === 'wisp';
 }
 
 /** What shares out its light over so much that less than this arrives at any pixel is left out. */

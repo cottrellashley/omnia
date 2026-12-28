@@ -10,17 +10,7 @@ import { compareDates, type ExactDate, spanBetween, toNanoseconds } from '../../
 import { isThere } from '../../contract/time/life.ts';
 import { shareGone } from '../../contract/time/notches.ts';
 import type { CloudSeen, Focus, Strewn, SwarmSeen } from '../plan/plan.ts';
-import {
-  coreOf,
-  eyeFrom,
-  FAINTEST,
-  GAS_SEEN,
-  isGasOfWeb,
-  LOOKS,
-  ROOM,
-  THINNEST,
-  TOGETHER,
-} from '../plan/space.ts';
+import { coreOf, eyeFrom, FAINTEST, GAS_SEEN, isGasOfWeb, ROOM, THINNEST, TOGETHER } from '../plan/space.ts';
 import {
   cellsInSight,
   type Eye,
@@ -30,7 +20,7 @@ import {
   membersInSight,
   timesAfter,
 } from './cells.ts';
-import { GAS_ROOM, type Shining } from './exposure.ts';
+import type { Shining } from './exposure.ts';
 import { sizeAt } from './fixed.ts';
 import type { Extent } from './perspective.ts';
 import type { Here } from './round.ts';
@@ -38,7 +28,7 @@ import { type Halves, inShares } from './shares.ts';
 import type { Stand } from './stand.ts';
 import { degreesRound, degreesSince } from './turns.ts';
 import { eachInto, lengthOf, minus, plain, times, type Vector } from './vectors.ts';
-import { GROUND_JOIN, sizeOf } from './widths.ts';
+import { GROUND_JOIN, sizeOf, softly } from './widths.ts';
 
 /* What is strewn round the things of a picture: a great many stars, galaxies or rocks by rule, and clouds of gas and dust. */
 
@@ -123,10 +113,10 @@ function focusOn(
  * web, while the picture comes to show no more than a part of one empty place.
  */
 function leftOf(rule: SwarmSeen['rule'], width: number): number {
-  const { look, spread, each } = rule;
+  const { spread, each } = rule;
   if (isGasOfWeb(rule) && 'web' in spread)
     return 1 / (1 + (spread.web.voids / (HALF_LEFT.voids * width)) ** 4);
-  if (!each.radius || look !== LOOKS.crowd) return 1;
+  if (!each.radius || each.is !== 'crowd') return 1;
   return 1 / (1 + (Math.sqrt(each.radius.least * each.radius.most) / (HALF_LEFT.crowd * width)) ** 4);
 }
 
@@ -187,34 +177,63 @@ const lightIn = onceForEach((rule: Rule) => {
   return { members, watts: amountOfAll(members) };
 });
 
-/** The gas of a web in a picture: the cells of its wisps, and which share of all the room on the chip they take. */
+/**
+ * The gas of a web in a picture: the cells of its wisps, which share of all the room on the chip they take, and how much of
+ * the gas is drawn.
+ */
 export interface GasSeen {
   readonly inSight: InSight;
   readonly room: number;
+  readonly comes: number;
 }
+
+/**
+ * The gas of a web comes in as a view grows narrow enough to hold few of its empty places. None of it is drawn while it
+ * would take the first of these shares of the room on the chip, and all from the second down. Where there is a coarser one
+ * in the same threads, that one stands in for longer, and more room is left for the galaxies.
+ */
+const GAS_ROOM = { alone: { none: 0.5, all: 0.3 }, finer: { none: 0.3, all: 0.18 } } as const;
 
 /**
  * The gas of all webs that a picture shows. How bright that is, and how bright all else, goes by the room that it takes. So
  * it is found first.
+ *
+ * Two that lie in the same threads tell of one gas, in many small wisps and in fewer large ones. The finer one is drawn
+ * while there is room for it, and hands over to the other.
  */
 export function gasIn(all: readonly Round[], extent: Extent, halves: Halves): ReadonlyMap<Swarm, GasSeen> {
   const { width, perspective } = extent;
-  const found = all.flatMap(({ thing, swarms }) => {
-    return swarms.flatMap((swarm): [Swarm, GasSeen][] => {
-      const { rule, rounds, radius, focus } = swarm;
-      if (!isGasOfWeb(rule)) return [];
-      if (roomAtLeast(swarm, perspective, halves) >= GAS_ROOM.none) return [];
-      const from = seenFrom({ ...swarm, faintest: leastOfGas(swarm, extent, 1) }, width, 1);
-      const eye = eyeOn(thing, radius, halves, perspective, focus);
-      const inSight = cellsInSight(
-        rule,
-        rounds.map((degrees) => eyeOnBand(eye, degrees)),
-        from,
-      );
-      return [[swarm, { inSight, room: inSight.left(0).lots / ROOM.eighths }]];
+  const found = new Map<Swarm, GasSeen>();
+  /** How much each web has left for a coarser gas than those that were found. */
+  const left = new Map<string, number>();
+  const gases = all.flatMap(({ thing, swarms }) => {
+    return swarms.flatMap((swarm) => {
+      const { seed, spread } = swarm.rule;
+      return isGasOfWeb(swarm.rule)
+        ? [{ thing, swarm, threads: JSON.stringify([thing.of, seed, spread]) }]
+        : [];
     });
   });
-  return new Map(found);
+  gases.sort((a, b) => b.swarm.rule.count - a.swarm.rule.count);
+  for (const { thing, swarm, threads } of gases) {
+    const { rule, rounds, radius, focus } = swarm;
+    const open = left.get(threads) ?? 1;
+    const isFiner = gases.some((one) => one.threads === threads && one.swarm.rule.count < rule.count);
+    const { none, all } = GAS_ROOM[isFiner ? 'finer' : 'alone'];
+    if (open === 0 || roomAtLeast(swarm, perspective, halves) >= none) continue;
+    const from = seenFrom({ ...swarm, faintest: leastOfGas(swarm, extent, 1) }, width, 1);
+    const eye = eyeOn(thing, radius, halves, perspective, focus);
+    const inSight = cellsInSight(
+      rule,
+      rounds.map((degrees) => eyeOnBand(eye, degrees)),
+      from,
+    );
+    const room = inSight.left(0).lots / ROOM.eighths;
+    const comes = softly(Math.min(1, Math.max(0, (none - room) / (none - all))));
+    found.set(swarm, { inSight, room, comes: comes * open });
+    left.set(threads, open * (1 - comes));
+  }
+  return found;
 }
 
 /** The gas of a web takes no less than this of the room on the chip. Whole cells of it are laid out, and so more is needed. */
@@ -225,6 +244,9 @@ function roomAtLeast({ rule, radius, focus }: Swarm, perspective: number, [aside
   const share = sides.reduce((all, side) => all * Math.min(2, side / radius), 1);
   return (3 * rule.count * share) / (4 * Math.PI) / (ROOM.eighths * TOGETHER);
 }
+
+/** What a gas has that would take more room than there is for any. */
+const NO_ROOM = { room: 1, comes: 0 } as const;
 
 /** What shines of all that is strewn round some things, as the exposure counts it, and by what it is the light of. */
 export function shiningIn(
@@ -247,7 +269,7 @@ export function shiningIn(
           focus: { away: focus.away / radius, deep: focus.deep / radius },
           beside: besideOf(swarm.rule.spread),
         };
-        const gas = isGasOfWeb(swarm.rule) && { gas: gases.get(swarm)?.room ?? 1 };
+        const gas = isGasOfWeb(swarm.rule) && { gas: gases.get(swarm) ?? NO_ROOM };
         return [swarm, light && { ...lies(swarm), ...light, ...inFocus, left: swarm.left, ...gas }] as const;
       }),
       ...clouds.map((cloud) => {
