@@ -21,7 +21,7 @@ import {
   under,
 } from './reading.ts';
 import type { Terms } from './release.ts';
-import { type Outline, outline, row } from './shapes.ts';
+import { type Outline, outline, row, wayRound } from './shapes.ts';
 import { addSpan, compareDates, type Span } from './time/dates.ts';
 import type { DateWithDoubt } from './time/given.ts';
 import { date, duration, inOrder, type Life, life } from './time/life.ts';
@@ -351,11 +351,17 @@ function canGrow(keys: readonly MapKey[], given: Given): void {
         );
       }
       const at = outline.findIndex((place, at) => areOpposite(before.outline[at] as Pair, place));
-      if (at < 0) continue;
-      say(
-        inside(given, k, 'shapes', s, 'outline', at),
-        'In the key before, this point lies right across the globe, so it has no straight way here. Put another key between the two.',
-      );
+      if (at >= 0) {
+        say(
+          inside(given, k, 'shapes', s, 'outline', at),
+          'In the key before, this point lies right across the globe, so it has no straight way here. Put another key between the two.',
+        );
+      } else if ([wayRound(before.outline), wayRound(outline)].sort().join() === 'left,right') {
+        say(
+          inside(given, k, 'shapes', s, 'outline'),
+          'On its way here this outline would turn inside out: the key before goes round its inside the other way. Give the points of both in the same order, and let neither go round more than half of the globe.',
+        );
+      }
     }
   }
 }

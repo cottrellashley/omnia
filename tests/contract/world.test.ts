@@ -42,6 +42,22 @@ describe.for(WORLDS)('tiny world %s', (name) => {
   });
 });
 
+test('a release names each layer that is shown only when asked, and names it once', () => {
+  expect(WORLDS.map((name) => tinyWorld(name).release.layers)).toEqual([['borders'], []]);
+  const [borders, dust] = ['borders', 'dust'].map((name) => {
+    return `{ name: ${name}, look: border, shown: when asked, change: jumps, keys: [{ shapes: [] }] }`;
+  });
+  const text = `
+part: map on a globe
+of: block:one/moon
+detail: 5000
+layers: [${dust}, ${borders}, { name: rock, look: rock, change: jumps, keys: [{ shapes: [] }] }]
+evidence: [{ source: block:one/made-up, sure: made up }]
+`;
+  const { world } = readWorld([...filesOf('one'), { path: 'moon.yaml', text }]);
+  expect(world?.release.layers).toEqual(['borders', 'dust']);
+});
+
 test('the two worlds differ in structure', () => {
   const [one, two] = WORLDS.map(tinyWorld) as [World, World];
   expect(one.release.calendar.dayZero).not.toBe(two.release.calendar.dayZero);

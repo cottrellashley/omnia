@@ -50,7 +50,9 @@ layers:
     keys:
       - shapes: [{ plate: wide, outline: [[-30, -40], [60, -40], [60, 50], [-30, 50]] }]
       - date: 2000-01-08 00:00
-        shapes: [{ plate: wide, outline: [[-30, -40], [20, -40], [20, 50], [-30, 50]] }]
+        shapes:
+          - { plate: small, outline: [[60, -40], [85, -40], [85, -30], [60, -30]] }
+          - { plate: wide, outline: [[-30, -40], [20, -40], [20, 50], [-30, 50]] }
   - name: islands
     look: land
     change: moves
@@ -97,6 +99,9 @@ describe('the plate under a place', () => {
     [[110, 0], 6, 'wide', 'the first key is in force'],
     [[120, 0], 7, undefined, 'the second key is in force, and the land has lost its east'],
     [[80, 0], 7, 'wide', 'the rest of the land is there'],
+    [[80, -35], 7, 'wide', 'both plates have land there, and the layer names this one first'],
+    [[80, -35], 5, 'wide', 'the other has none yet'],
+    [[65, -35], 30, 'small', 'the first has gone on'],
     [[0, 0], -300, undefined, 'the map is not there yet'],
   ])('at %j on day %i it is %s: %s', ([place, day, plate]) => {
     expect(plateUnder(HAND, BALL, side(place), midnight(day))).toBe(plate);

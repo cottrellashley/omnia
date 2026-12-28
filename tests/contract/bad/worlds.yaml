@@ -338,6 +338,15 @@ lines:
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
+# Two lines for one orbit
+part: lines
+of: block:good/all
+lines:
+  - { look: orbit, track: block:good/ball }
+  - { look: ring, track: block:good/ball } # says: There is a line for the orbit of "block:good/ball" already, in worlds.yaml:345. Keep one of the two, because a thing goes round on one orbit.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
 # An effect on something far off
 thing: block:bad/x
 names: [{ name: X, language: en }]
@@ -392,8 +401,8 @@ stops:
       width: 1e8
       layers:
         - borders
-        - votes # says: No map has a layer "votes" that is shown when asked. Correct the name, or give that layer "shown: when asked".
-        - land # says: No map has a layer "land" that is shown when asked. Correct the name, or give that layer "shown: when asked".
+        - votes # says: No map has a layer "votes" that is shown only when asked. Correct the name, or leave it out.
+        - land # says: No map has a layer "land" that is shown only when asked. Correct the name, or leave it out.
   - { leg: 1, view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 1e7 } }
 
 ---

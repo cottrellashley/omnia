@@ -5,7 +5,7 @@ halved: 0
 cuts:
   - from: { day: 0, nanoseconds: 0 } # says: Number 1 of "cuts" is {"from":{"day":0,"nanoseconds":0}}. Give a record with "page", "whole" or "nothing".
   - from: { day: 9, nanoseconds: 0 }
-    nothing: false # says: "nothing" is false. Give true, or name a page.
+    nothing: false # says: "nothing" is false. Give true, or leave it out.
 end: { day: 20, nanoseconds: 0 }
 
 ---
@@ -37,3 +37,15 @@ halved: 0
 cuts:
   - { from: { day: 3, nanoseconds: 0 }, nothing: true }
 end: { day: 3, nanoseconds: 0 } # says: This is no later than the date before it. Put the cuts in order of date, and then the end.
+
+---
+# A last cut that goes over into nothing at all
+layer: land
+tile: { face: 0, level: 0, x: 0, y: 0 }
+halved: 0
+cuts:
+  - { from: { day: 3, nanoseconds: 0 }, blends: true, nothing: true }
+  - from: { day: 4, nanoseconds: 0 }
+    blends: true # says: Nothing comes after the last cut, so it has nothing to go over into. Leave "blends" out.
+    whole: true
+end: { day: 5, nanoseconds: 0 }

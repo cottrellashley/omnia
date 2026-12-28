@@ -48,6 +48,15 @@ export function startOf({ release, things }: Pick<Records, 'release' | 'things'>
   return root?.value.life.start.date ?? release.value.present;
 }
 
+/** The names of the layers that are shown only when a view asks for them, each once and in order. */
+export function layersToAsk({ parts }: Pick<Records, 'parts'>): readonly string[] {
+  const names = parts.flatMap(({ value }) => {
+    if (value.kind !== 'map on a globe') return [];
+    return value.layers.flatMap(({ name, shown }) => (shown === 'when asked' ? [name] : []));
+  });
+  return [...new Set(names)].sort();
+}
+
 /** Every view that a recipe gives, with the way to it. */
 export function* viewsIn({
   release,

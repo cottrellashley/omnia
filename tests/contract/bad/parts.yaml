@@ -351,3 +351,49 @@ layers:
       - shapes: [{ outline: [[0, 70], [120, 70], [-120, 70]] }]
       - { date: 1910, shapes: [{ outline: [[0, 60], [-60, -70], [-120, 60]] }] } # says: In the key before, this point lies right across the globe, so it has no straight way here. Put another key between the two.
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# An outline that leaves as much of the globe on one side as on the other
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+layers:
+  - name: sea
+    look: sea
+    change: jumps
+    keys:
+      - shapes:
+          - outline: [[0, 0], [90, 0], [180, 0], [-90, 0]] # says: This outline cuts the globe into two halves of one size, so neither of them is the inside. Move one of its places.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Ice that grows from a point, and whose points then run the other way round
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+layers:
+  - name: ice
+    look: ice
+    change: grows
+    keys:
+      - shapes: [{ outline: [[0, 90], [0, 90], [0, 90], [0, 90]] }]
+      - { date: 1910, shapes: [{ outline: [[0, 60], [90, 60], [180, 60], [-90, 60]] }] }
+      - { date: 1920, shapes: [{ outline: [[0, 50], [-90, 50], [180, 50], [90, 50]] }] } # says: On its way here this outline would turn inside out: the key before goes round its inside the other way. Give the points of both in the same order, and let neither go round more than half of the globe.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Ice that grows past half of the globe, so that its inside would be on the other side
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+layers:
+  - name: ice
+    look: ice
+    change: grows
+    keys:
+      - shapes: [{ outline: [[0, 60], [90, 60], [180, 60], [-90, 60]] }]
+      - { date: 1910, shapes: [{ outline: [[0, -20], [90, -20], [180, -20], [-90, -20]] }] } # says: On its way here this outline would turn inside out: the key before goes round its inside the other way. Give the points of both in the same order, and let neither go round more than half of the globe.
+evidence: [{ source: block:good/source, sure: made up }]

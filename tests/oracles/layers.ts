@@ -12,7 +12,7 @@ import { inOne } from './time.ts';
 
 /* What the maps of a body show at a place on its ground. */
 
-/** A layer that has an outline at a place, and the first of its outlines there. */
+/** A layer that has an outline at a place, and that outline. Of several it is one on the plate that the layer names first. */
 export interface Layer {
   readonly layer: MapLayer;
   readonly shape: MapShape;
@@ -24,9 +24,11 @@ export function layersOver(world: World, body: Id, place: Side, date: ExactDate)
     const life = part.life ?? thingIn(world, body).life;
     if (part.kind !== 'map on a globe' || part.of !== body || !isDuring(life, date)) return [];
     return part.layers.flatMap((layer) => {
-      const shape = outlinesAt(layer, life.start.date, date).find(({ outline, plate }) => {
+      const there = outlinesAt(layer, life.start.date, date).filter(({ outline, plate }) => {
         return isInside(outline, inDegrees(carried(world, body, place, plate, date, 'back')));
       });
+      const named = layer.keys.flatMap(({ shapes }) => shapes.map(({ plate }) => plate));
+      const [shape] = there.sort((one, other) => named.indexOf(one.plate) - named.indexOf(other.plate));
       return shape ? { layer, shape } : [];
     });
   });
