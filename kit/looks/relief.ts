@@ -10,8 +10,9 @@ const SEEN = 0.55;
 
 /**
  * How many times as steep as they are slopes are told, in a view so many metres wide. `drawn` is how far the picture has
- * gone to ink and colour.
+ * gone to ink and colour. `hills` is how much of this the look of the body asks for. Beside a small body its hills are
+ * high, and no air veils them, so there they are told nearly as they are.
  */
-export function steeperAt(width: number, drawn: number): number {
-  return Math.max(1, Math.sqrt(width / AS_THEY_ARE) * (SEEN + (1 - SEEN) * drawn));
+export function steeperAt(width: number, drawn: number, hills: number): number {
+  return Math.max(1, hills * Math.sqrt(width / AS_THEY_ARE) * (SEEN + (1 - SEEN) * drawn));
 }
