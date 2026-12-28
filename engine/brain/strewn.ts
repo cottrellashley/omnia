@@ -62,13 +62,13 @@ export function strewnRound(here: Here, stand: Stand, date: ExactDate): Round[] 
     there: isThere(date, part.life ?? outside.life) ? shareThere(part.there, date) : 0,
   });
   const seen = {
-    swarms: swarms.map((rule, at) => ({
-      ...part(rule, at),
-      rule,
-      rounds: roundsAt(rule, date),
-      ...focusOn(rule, grown, stand),
-      left: leftOf(rule, width / grown),
-    })),
+    swarms: swarms.map((rule, at) => {
+      const seen = { ...part(rule, at), rule, rounds: roundsAt(rule, date), ...focusOn(rule, grown, stand) };
+      const left = leftOf(rule, width / grown);
+      // Threads with every other wisp missing would be no threads. So where a part of a gas is there, all of it is faint.
+      if (isGasOfWeb(rule)) return { ...seen, there: Math.ceil(seen.there), left: left * seen.there };
+      return { ...seen, left };
+    }),
     clouds: clouds.map((rule, at) => ({ ...part(rule, at), rule })),
   };
   const there = {

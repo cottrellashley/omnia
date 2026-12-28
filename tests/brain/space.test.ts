@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import type { SwarmOutside } from '../../contract/outside.ts';
+import type { CloudOutside, SwarmOutside } from '../../contract/outside.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import { spaceIn } from '../../engine/brain/space.ts';
 import type { Stand } from '../../engine/brain/stand.ts';
@@ -99,6 +99,38 @@ describe('the brightness of space', { timeout: 60_000 }, () => {
       before = exposure;
     }
     expect(before).toBeLessThan(alone);
+  });
+});
+
+describe('what glows alone in the dark', () => {
+  const at = (day: number): ExactDate => ({ day, nanoseconds: 0 });
+  const glow = (kelvin: number, shares: readonly number[]) =>
+    ({
+      name: `${kelvin}`,
+      look: 'gas',
+      material: 'gas',
+      seed: 1,
+      rags: 1,
+      light: { watts: 1e36, kelvin },
+      spread: { ball: { radius: 1e20, half: 3e19 } },
+      there: shares.map((share, one) => ({ date: { date: at(1000 * one) }, share })),
+    }) as unknown as CloudOutside;
+  const clouds = [glow(6000, [1, 0, 0]), glow(3000, [0, 1, 0])];
+  /** How bright all of it is drawn, against how bright the first is. */
+  const bright = (day: number) => {
+    const seen = lookAt({ clouds }, { width: 2.4e20, from: [20, 10], date: at(day) }, WINDOW);
+    const there = seen.strewn.flatMap((thing) => thing.clouds).reduce((sum, { there }) => sum + there, 0);
+    return seen.exposure * there;
+  };
+
+  test('is as bright all the while as one hands over to the next', () => {
+    for (const day of [1, 250, 500, 999]) expect(bright(day) / bright(0)).toBeCloseTo(1, 9);
+  });
+
+  test('grows dark as it goes', () => {
+    for (const left of [0.9, 0.5, 0.1, 0.001]) {
+      expect(bright(2000 - 1000 * left) / bright(0)).toBeCloseTo(left, 9);
+    }
   });
 });
 

@@ -30,6 +30,12 @@
 
 **The web goes out slowly behind a galaxy that one comes nearer to.** Where fainter points no longer make up for the darker picture, the points of the web are drawn brighter: by 0.7 of a power of ten for each that the picture has lost.
 
+**A gas comes in as a whole, and faint.** Of other swarms, the share that is there at a date is so many of its members. Threads with every other wisp missing would be no threads. So all of a gas is there as soon as any of it is, and its share says how brightly it glows.
+
+**What glows alone in the dark grows dark as it goes.** A picture is drawn as bright as looks well, so a glow that thinned out would have looked the same until its very end. Now a picture that holds nothing else gets no brighter for a glow that is there in part. While one glow hands over to the next, all stays as bright as it was.
+
+**A ball of gas has great billows.** The eye looks through all of it, and small billows behind each other come to an even fuzz. So the largest in a ball are about a third of its radius, and each line of sight meets them every twentieth of it.
+
 **The members of a swarm grow with their thing.** The radius of a galaxy, like the spread of its swarm, counts as at the last size of the thing. When all that we can see was a third as large, the galaxies in it were a third as large too. The first galaxies were small, so this errs on the right side.
 
 **There is room for 32 swarms in a picture, and for 48 swarms and clouds together.** It was 16 and 32. The universe alone now has up to 11 swarms at one date, and each takes 160 bytes.
@@ -60,4 +66,6 @@
 
 - `tests/gpu/space.chip.test.ts` holds each member that the chip lays out against the contract, for a web of galaxies and for the gas of one.
 - `tests/contract/webs.test.ts`: the empty places are still empty, and the threads and knots are full.
+- `tests/gpu/space.chip.test.ts` measures a ball of gas from its middle to its edge against its law. Before, one that thins out evenly was cut off at three quarters of its radius.
+- `tests/brain/space.test.ts`: a glow hands over to the next without a change of brightness, and a lone one grows dark as it goes.
 - By eye: 18 moments from one second after the Big Bang to today, and 16 widths from the whole universe to our galaxy.

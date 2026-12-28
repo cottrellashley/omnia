@@ -4,7 +4,7 @@
 
 The universe seen whole was an even ball of points. Now its web stands out: glowing gas lies along the threads, golden where they meet and blue between, some threads are full and others thin, and the rim fades away. The same gas is there at three sizes, one in the other. So on the way from the whole down to our galaxy there are threads and galaxies at every width, and no empty stretch.
 
-Its history has something to see at every date. The glow of the first 400,000 years is torn like a fog, and cools from blue to white, gold and red. As it fades, red gas shows in the same threads in which the galaxies will lie. From 100 million years on, blue points of light come up along them. They turn golden as the stars grow old.
+Its history has something to see at every date. The glow of the first 400,000 years hangs in great billows whose rim fades, and cools from blue to white, gold and orange. It grows dark as it thins out. Then red gas comes up, faint at first, in the same threads in which the galaxies will lie. From 100 million years on, blue points of light come up along them. They turn golden as the stars grow old.
 
 Behind our galaxy the other galaxies no longer go out at once. They fade slowly while one comes nearer.
 

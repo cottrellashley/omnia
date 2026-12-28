@@ -91,10 +91,15 @@ export function exposureOf(all: readonly Shining[], taken: Taken, byLamps: numbe
   const room = Math.max(LEAST_ROOM, 1 - ofGases);
   const byMembers = byCount(crowds, room);
   const counted = all.reduce((sum, { there, strength }) => sum + strength * Math.min(1, there * SOUGHT), 0);
+  const glares = all.map((one) => ({ says: one.there * one.strength, glare: glareOf(one, taken) }));
+  const lit = glares.reduce((sum, { says, glare }) => sum + (glare > 0 ? says : 0), 0);
   const dims =
     (byMembers > 0 ? 1 / byMembers : 0) +
-    all.reduce((sum, one) => sum + one.there * one.strength * glareOf(one, taken), 0) +
-    (byLamps > 0 ? Math.max(0, 1 - counted) / byLamps : 0);
+    glares.reduce((sum, { says, glare }) => sum + says * glare, 0) +
+    // What glows alone in the dark goes out as it goes, and is not made up for by a brighter picture.
+    (byLamps > 0
+      ? Math.max(0, 1 - counted) / byLamps
+      : Math.max(0, 1 - lit) * Math.max(0, ...glares.map(({ says, glare }) => (says > 0 ? glare : 0))));
   const gases = all.filter(({ isGas }) => isGas).map((one) => ofGas(one, taken));
   // Where nothing else shines, the picture goes by its gas.
   const exposure = dims > 0 ? 1 / dims : gases.length > 0 ? Math.min(...gases) : 0;

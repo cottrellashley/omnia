@@ -57,7 +57,7 @@ material: plasma
 seed: 1
 rags: 1
 light: { watts: 1.0e55, kelvin: 20000 }
-spread: { ball: { radius: 4.4e26, half: 2.3e26 } }
+spread: { ball: { radius: 4.4e26, half: 1.4e26 } }
 there:
   - { share: 1 }
   - { date: -13786980000, share: 1 }
@@ -73,7 +73,7 @@ material: plasma
 seed: 1
 rags: 1
 light: { watts: 1.0e55, kelvin: 6500 }
-spread: { ball: { radius: 4.4e26, half: 2.3e26 } }
+spread: { ball: { radius: 4.4e26, half: 1.4e26 } }
 there:
   - { date: -13786980000, share: 0 }
   - { date: -13786930000, share: 1 }
@@ -91,7 +91,7 @@ material: plasma
 seed: 1
 rags: 1
 light: { watts: 1.0e55, kelvin: 3400 }
-spread: { ball: { radius: 4.4e26, half: 2.3e26 } }
+spread: { ball: { radius: 4.4e26, half: 1.4e26 } }
 there:
   - { date: -13786860000, share: 0 }
   - { date: -13786720000, share: 1 }
@@ -108,7 +108,7 @@ material: gas
 seed: 1
 rags: 1
 light: { watts: 1.0e55, kelvin: 1800 }
-spread: { ball: { radius: 4.4e26, half: 2.3e26 } }
+spread: { ball: { radius: 4.4e26, half: 1.4e26 } }
 there:
   - { date: -13786600000, share: 0 }
   - { date: -13786200000, share: 1 }
