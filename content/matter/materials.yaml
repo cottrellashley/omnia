@@ -12,6 +12,12 @@ states: [{ state: solid, sample: block:matter/brick/block }]
 evidence: [{ source: block:matter/source/holes-in-old-bricks, sure: measured }]
 
 ---
+material: steel
+names: [{ name: Steel, language: en }]
+states: [{ state: solid, sample: block:matter/steel/block }]
+evidence: [{ source: block:matter/source/grains-of-mild-steel, sure: measured }]
+
+---
 material: water
 names: [{ name: Water, language: en }]
 states:
