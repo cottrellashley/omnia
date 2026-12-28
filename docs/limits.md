@@ -97,6 +97,7 @@ The town through its history has the smallest margin, so it is the first test of
 | A page with the outlines of a map | 128 KiB or less. A long history is cut by dates into several pages | The cook refuses a larger one ([D-0150](decisions/0150-outlines-are-cut-by-dates.md)) |
 | Requests in a row to reach any page | Two from the root and the page of the chosen thing, which are asked for together. One for the first page of a thing just chosen. Three for the first tiles of a link, with nothing held but the root | The cook proves it from the directory |
 | Pages of the directory that a picture of 1280 x 720 needs | 20 or fewer | Counted over random pictures, with the eye straight above and at the fixed tilt ([D-0060](decisions/0060-small-pages-of-the-directory.md)) |
+| Pages of the directory that it needs besides, for what stands on the ground | 12 or fewer | Counted in the same way ([D-0130](decisions/0130-what-stands-on-the-ground.md)) |
 
 These follow by arithmetic, and the cook enforces them as limits on content.
 
