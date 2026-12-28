@@ -45,4 +45,4 @@ In New York by night, the lit streets of SoHo have a mean red of 94, 96, 97, 107
 - `tests/kit/lamps.chip.test.ts`: the rule is as light from afar as close by for streets of 5 to 40 m, it gives way to the lamps, and where a street ends it is as light as where the next one begins.
 - `tests/draw/traffic.chip.test.ts`: the street ahead of a cart is lighter by night, and the street behind it is not.
 - `tests/draw/lamplight.chip.test.ts`: a house front before and after a street comes, by its height.
-- `tests/kit/drawn.chip.test.ts` and `tests/draw/ink.test.ts`: how many lamps are lit at which hour.
+- `tests/kit/drawn.chip.test.ts` and `tests/draw/theme.test.ts`: how many lamps are lit at which hour.
