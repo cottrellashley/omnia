@@ -1,0 +1,18 @@
+# A piece of concrete, 34 mm long and 28 mm deep, cut out of the outer face of a wall or a pavement: stones and sand in grey
+# cement, with small round holes where air has been. All of it was arranged by eye.
+specimen: block:matter/concrete/block
+names: [{ name: Concrete, language: en }]
+shows: picture
+reach: 2.6e-2
+top: 1.2e-2
+medium: { dark: "#0a0a0a", light: "#565756" }
+pieces:
+  - name: block
+    made of:
+      - block: { box: [1.72e-2, 1.42e-2, 1.2e-2], worn: 7e-4, broken: 2e-3, seed: 11 }
+        wash: "#a19b90"
+        rough: 0.92
+        look: fired
+        wide: 2.2e-3
+evidence:
+  - { source: block:matter/source/by-eye, sure: example }
