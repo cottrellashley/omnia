@@ -7,7 +7,8 @@ import type { Plan } from '../plan/plan.ts';
 import { buildFinish, NATURAL, type Style } from '../shared/finish.ts';
 import { bakeHills } from '../shared/hills.ts';
 import { buildLight } from '../shared/light.ts';
-import { makeSharedPicture, type Size } from '../shared/picture.ts';
+import { LIGHT_FORMAT, makeSharedPicture, type Size } from '../shared/picture.ts';
+import { buildSpace } from '../stages/space/space.ts';
 import { type GridPools, type GridsHeld, makeGridPools } from '../stages/surface/grids.ts';
 import { buildSurface } from '../stages/surface/surface.ts';
 
@@ -47,12 +48,13 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   let picture = makeSharedPicture(chip, roomFor(first));
   let drawn: readonly [number, number] = [first.width, first.height];
 
-  const [surface, light, finish] = await Promise.all([
+  const [surface, light, space, finish] = await Promise.all([
     bakeHills(chip).then((bricks) => buildSurface(chip, sights.at(0), grids, bricks)),
     buildLight(chip, sights.at(0), () => drawn),
+    buildSpace(chip, sights.at(0), LIGHT_FORMAT),
     buildFinish(chip, format),
   ]);
-  const later = [light, finish];
+  const later = [light, space, finish];
   for (const pass of later) pass.over(picture);
   const drawPicture = fixPasses(
     chip,
@@ -66,6 +68,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
         },
       },
       light.pass,
+      ...space.passes,
       finish.pass,
     ],
     tell,
@@ -91,6 +94,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       sights.write(0, numbersOf(sight));
       surface.take(plan, sight, held);
       light.take(plan, (2 * sight.reach[1]) / down);
+      space.take(plan, sight);
       finish.take(style, drawn, [screen.width, screen.height]);
       drawPicture(screen);
     },

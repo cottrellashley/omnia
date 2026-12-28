@@ -1,53 +1,55 @@
 import { coverAt, type Law, lawOf } from '../../../contract/laws.ts';
-import { cutOf } from '../../../contract/members.ts';
+import { amountOfAll, cutOf } from '../../../contract/members.ts';
+import { type Box, boxRound, type Sight } from '../../plan/eye.ts';
 import type { CloudSeen, Strewn, SwarmSeen } from '../../plan/plan.ts';
-import { eyeFrom } from '../../plan/space.ts';
+import { eyeFrom, ROOM } from '../../plan/space.ts';
 import { type Colour, colourOfHeat, colourOfLines } from './colours.ts';
 import { coloursOf, fall } from './laying.ts';
-import { boxOf, type Lens } from './lens.ts';
+import type { Lens } from './lens.ts';
 import { type Room, roomFor } from './room.ts';
 import { armsOf, crossingOf, SORTS, windingOf } from './spreads.ts';
 
 /** So many bytes each of them takes. `glow.wgsl` says what stands where. */
-export const MATTER_BYTES = { thing: 96, matter: 96 } as const;
-
-/** What the chip needs to follow the lines of sight through the glow and the dust. */
-export interface Matters {
-  readonly things: Uint8Array<ArrayBuffer>;
-  readonly matters: Uint8Array<ArrayBuffer>;
-  /** How many things there are. */
-  readonly count: number;
-}
+const BYTES = { thing: 112, matter: 96 } as const;
 
 /** How many times more the thickest places hold than the thinnest, as a logarithm, where a matter is torn all through. */
 const TORN = 20;
 
-/** Writes down the things with all that is strewn round them. `width` is that of the view in metres. */
-export function mattersOf(strewn: readonly Strewn[], width: number, lens: Lens): Matters {
-  const seen = strewn.flatMap((thing) => {
-    // What lies in a web is seen member by member, down to the faintest, and leaves no glow of its own.
-    const swarms = thing.swarms.filter(({ rule }) => rule.each.light && !('web' in rule.spread));
-    const all = [...swarms.map((swarm) => ofSwarm(swarm, width, lens)), ...thing.clouds.map(ofCloud)];
-    const radius = Math.max(0, ...all.map((one) => one.radius));
-    const box = boxOf(thing.at, radius, lens);
-    return box && all.length > 0 ? [{ thing, all, radius, box }] : [];
-  });
-  const things = roomFor(seen.length * MATTER_BYTES.thing);
-  const matters = roomFor(seen.reduce((sum, { all }) => sum + all.length, 0) * MATTER_BYTES.matter);
-  let first = 0;
-  for (const [at, { thing, all, radius, box }] of seen.entries()) {
-    const last = first + all.length;
-    writeThing(things, at, thing, all, radius, lens);
-    const start = (at * MATTER_BYTES.thing) / 4;
-    things.real.set([...box[0], ...box[1]], start);
-    things.whole[start + 7] = first;
-    things.whole[start + 11] = last;
-    for (const [one, matter] of all.entries()) {
-      writeMatter(matters, first + one, matter, one, radius, thing.strength, width, lens);
+/** What the chip needs to follow the lines of sight through the glow and the dust. */
+export class Matters {
+  readonly things = roomFor(ROOM.things * BYTES.thing);
+  readonly matters = roomFor(ROOM.matters * BYTES.matter);
+  /** How many of each are written. */
+  count = { things: 0, matters: 0 };
+
+  /** Writes the things with all that is strewn round them in the place of the last ones. `width` is in metres. */
+  take(strewn: readonly Strewn[], width: number, sight: Sight, lens: Lens): void {
+    let [things, matters] = [0, 0];
+    for (const thing of strewn) {
+      // What lies in a web is seen member by member, down to the faintest, and leaves no glow of its own.
+      const swarms = thing.swarms.filter(({ rule }) => rule.each.light && !('web' in rule.spread));
+      const all = [...swarms.map((swarm) => ofSwarm(swarm, width, lens)), ...thing.clouds.map(ofCloud)];
+      const radius = Math.max(0, ...all.map((one) => one.radius));
+      const box = boxRound(thing.at, radius, sight);
+      if (!box || all.length === 0) continue;
+      writeThing(this.things, things, thing, all, radius, box, matters, sight);
+      for (const [one, matter] of all.entries()) {
+        writeMatter(this.matters, matters + one, matter, one, radius, thing.strength, width, lens);
+      }
+      things += 1;
+      matters += all.length;
     }
-    first = last;
+    this.count = { things, matters };
   }
-  return { things: things.bytes, matters: matters.bytes, count: seen.length };
+
+  /** What is written, for each of the buffers. */
+  get written(): Readonly<Record<keyof Matters['count'], Uint8Array<ArrayBuffer>>> {
+    const { things, matters } = this.count;
+    return {
+      things: this.things.bytes.subarray(0, things * BYTES.thing),
+      matters: this.matters.bytes.subarray(0, matters * BYTES.matter),
+    };
+  }
 }
 
 /** What glows or dims, and is no longer seen member by member. */
@@ -82,9 +84,9 @@ const NO_MEMBERS = { brightest: 0, fades: 0, whole: 2 } as const;
 
 function ofSwarm({ radius, arms, there, rule }: SwarmSeen, width: number, { exposure }: Lens): Matter {
   const { count, law } = cutOf(rule);
-  const most = rule.each.light?.watts.most ?? 0;
+  const { least, most } = rule.each.light?.watts ?? { least: 0, most: 0 };
   // The light of all members together has no end where it falls exactly as the rank grows, so it is kept a little off.
-  let falls = fall(rule.each.light?.watts, count);
+  let falls = fall({ least, most }, count);
   if (Math.abs(1 + falls) < 0.01) falls = -1.01;
   const whole = count ** (1 + falls);
   const [cool, tepid, warm, hot] = coloursOf(rule) as [Colour, Colour, Colour, Colour];
@@ -95,7 +97,7 @@ function ofSwarm({ radius, arms, there, rule }: SwarmSeen, width: number, { expo
     there,
     spread: rule.spread,
     law,
-    watts: (most * (whole - 1)) / (1 + falls),
+    watts: amountOfAll({ least, most }, count),
     colour: [mean(0), mean(1), mean(2)],
     dims: 0,
     rags: 0,
@@ -111,9 +113,11 @@ function writeThing(
   thing: Strewn,
   all: readonly Matter[],
   radius: number,
-  lens: Lens,
+  [left, bottom, right, top]: Box,
+  first: number,
+  { reach: [aside, up], perspective }: Sight,
 ): void {
-  const start = (at * MATTER_BYTES.thing) / 4;
+  const start = (at * BYTES.thing) / 4;
   const sides = [0, 1, 2].map((side) => thing.axes.map((axis) => axis[side] as number));
   const heights = all.flatMap((one) =>
     one.law.sort === 'disc' ? [(one.law.high * one.radius) / radius] : [],
@@ -123,8 +127,11 @@ function writeThing(
   );
   const wound = all.find(({ spread }) => armsOf(spread));
   const arms = wound && armsOf(wound.spread);
-  into.real.set(eyeFrom(thing.axes, thing.at, radius, lens.perspective), start + 4);
+  into.real.set([left / aside, bottom / up, right / aside, top / up], start);
+  into.real.set(eyeFrom(thing.axes, thing.at, radius, perspective), start + 4);
+  into.whole[start + 7] = first;
   into.real.set(sides[0] as number[], start + 8);
+  into.whole[start + 11] = first + all.length;
   into.real.set([...(sides[1] as number[]), heights.length > 0 ? Math.min(...heights) : 0], start + 12);
   into.real.set([...(sides[2] as number[]), heights.length > 0 ? Math.max(...heights) : 0], start + 16);
   const seed = thing.clouds[0]?.rule.seed ?? 0;
@@ -134,6 +141,7 @@ function writeThing(
       arms ? windingOf(arms) : 0,
       (wound?.arms ?? 0) / 360,
       (seed % 977) / 977,
+      radius,
     ],
     start + 20,
   );
@@ -149,7 +157,7 @@ function writeMatter(
   width: number,
   { sky }: Lens,
 ): void {
-  const start = (at * MATTER_BYTES.matter) / 4;
+  const start = (at * BYTES.matter) / 4;
   const { law, spread } = matter;
   const metres = matter.radius * width;
   const much = matter.there * strength;

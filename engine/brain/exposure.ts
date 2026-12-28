@@ -81,7 +81,8 @@ function byCount(one: Shining, taken: Taken): number | undefined {
   for (let step = 0; step < 32; step += 1) {
     const middle = (low + high) / 2;
     let seen = 0;
-    for (const { much, all } of shells) seen += middle >= all ? much : much * Math.exp(grows * (middle - all));
+    for (const { much, all } of shells)
+      seen += middle >= all ? much : much * Math.exp(grows * (middle - all));
     if (seen > wanted) high = middle;
     else low = middle;
   }
@@ -196,7 +197,7 @@ function glareOf({ law, radius, eye, shown, watts }: Shining, { short, perspecti
   const outside = (over * over) / (over * over + 0.15 ** 2);
   // Against half of the picture.
   const wide = 2 / (perspective * lengthOf(eye));
-  const fills = (wide * wide) / (wide * wide + 0.25 ** 2);
+  const fills = (wide * wide) / (wide * wide + 0.05 ** 2);
   const all = (watts * shown * skyOf(short, perspective)) / (4 * Math.PI * radius * radius);
   return (outside * fills * all * thickOf(law)) / FULL;
 }

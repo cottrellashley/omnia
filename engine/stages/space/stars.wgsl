@@ -1,82 +1,80 @@
-// Draws each member of a swarm as a point of light: a bright core, and round it a wide faint glare. That a point has these
-// two, and that its size goes by the light that arrives, is taken from OpenSpace (modules/space/shaders/star_fs.glsl).
-// A galaxy that comes near enough to have a size is drawn as a small leaning disc.
-
-struct Star {
-  at: vec2f,
-  away: f32,
-  light: u32,
-  radius: f32,
-  lean: u32,
-  own: u32,
-}
-
-struct Lens {
-  // Half the size of the picture in pixels.
-  half: vec2f,
-  // How far the core reaches, in pixels.
-  core: f32,
-  // The light of the glare in the middle of a point, as a share of that of its core.
-  glare: f32,
-}
-
-@group(0) @binding(0) var<uniform> lens: Lens;
-@group(0) @binding(1) var<storage, read> stars: array<Star>;
+// Draws each point of light: a bright core, and round it a wide faint glare. That a point has these two, and that its size
+// goes by the light that arrives, is taken from OpenSpace (modules/space/shaders/star_fs.glsl). A galaxy that comes near
+// enough to have a size is drawn as a small leaning disc.
 
 struct Drawn {
   @builtin(position) place: vec4f,
-  // From the middle of the point, in reaches of its core. For a disc in its radii, along its two axes.
+  // From the middle of the point, in reaches of its core. For a galaxy in its radii, along its two axes.
   @location(0) off: vec2f,
-  @location(1) @interpolate(flat) light: vec3f,
-  // How far out its glare is cut off.
-  @location(2) @interpolate(flat) edge: f32,
-  // How much of it is drawn as a disc, how round that looks, how it is wound, and how much of it lies in arms.
-  @location(3) @interpolate(flat) disc: vec4f,
+  // The light of its core, and that of its glare.
+  @location(1) @interpolate(flat) core: vec3f,
+  @location(2) @interpolate(flat) glare: vec3f,
+  // Of a body, how far out its edge lies. Then how wide its glare is, and how far out that is cut off.
+  @location(3) @interpolate(flat) reaches: vec3f,
+  // How much of it is drawn as a galaxy, how round that looks, how it is wound, and how much of it lies in arms.
+  @location(4) @interpolate(flat) disc: vec4f,
 }
 
-const TOGETHER = 64;
 const TURN = 6.283185307179586;
 
 @vertex
-fn corner(@builtin(vertex_index) corner: u32, @builtin(instance_index) group: u32) -> Drawn {
-  let star = stars[group * TOGETHER + corner / 4];
-  if (star.light == 0) { return Drawn(vec4f(9, 9, 0, 1), vec2f(), vec3f(), 1, vec4f()); }
-  let light = unpacked(star.light);
-  let off = vec2f(f32(corner & 1), f32((corner >> 1) & 1)) * 2 - 1;
-  let radius = star.radius * 2 * min(lens.half.x, lens.half.y);
-  let is_disc = smoothstep(2.0, 4.0, radius / lens.core);
-  if (is_disc > 0) {
-    let lean = unpack2x16unorm(star.lean);
+fn corner(@builtin(vertex_index) corner: u32, @builtin(instance_index) one: u32) -> Drawn {
+  let point = point_of(one);
+  let light = light_unpacked(point.light) * left_of(point);
+  let bright = max(light.r, max(light.g, light.b));
+  if (bright <= 0) { return Drawn(vec4f(9, 9, 0, 1), vec2f(), vec3f(), vec3f(), vec3f(), vec4f()); }
+  let off = vec2f(f32(corner & 1), f32(corner >> 1)) * 2 - 1;
+  let radius = radius_of(point);
+  // Reaches of the core, from the middle of the picture to its edges.
+  let step = 2 * lens.core / eye.pixels;
+  if (point.lean > 0 && radius > 2) {
+    let lean = unpack2x16unorm(point.lean);
     // Even from its edge a galaxy looks as thick as an eighth of its width.
-    let round = max(sqrt(lean.y * lean.y + 0.016), 1.5 * lens.core / radius);
+    let round = max(sqrt(lean.y * lean.y + 0.016), 1.5 / radius);
     let turn = (lean.x - 0.5) * TURN;
     let short_way = vec2f(cos(turn), sin(turn));
     let long_way = vec2f(-short_way.y, short_way.x);
     let reaches = off * 1.25;
     let way = radius * (reaches.x * long_way + reaches.y * round * short_way);
-    let wound = f32(star.own & 1023) / 1023;
-    let armed = f32((star.own >> 10) & 1023) / 1023;
+    let wound = f32(point.own & 1023) / 1023;
+    let armed = f32((point.own >> 10) & 1023) / 1023;
     // Its light is shared out over all of it.
-    var shared_out = light * lens.core * lens.core * TURN / (radius * radius * round * 0.36);
+    var shared_out = light * TURN / (radius * radius * round * 0.36);
     // One that lies right before the eye is no brighter than its paper would be. It keeps its shape, and burns out nowhere.
     shared_out *= min(1, 1.6 / max(shared_out.r, max(shared_out.g, shared_out.b)));
-    return Drawn(vec4f(star.at + way / lens.half, 0, 1), reaches, shared_out, 1, vec4f(is_disc, round, wound, armed));
+    let is_disc = smoothstep(2.0, 4.0, radius);
+    return Drawn(vec4f(point.at + way * step, 0, 1), reaches, shared_out, vec3f(), vec3f(), vec4f(is_disc, round, wound, armed));
   }
-  let most = max(light.r, max(light.g, light.b));
+  // The brighter a point is, the wider its glare: as much wider again for each tenfold of its light.
+  let glare = MOST_GLARE * (1 - exp(-lens.glare * bright / MOST_GLARE));
+  let edge = select(radius, 0.0, point.lean > 0);
+  let wide = max(GLARE * (1 + log2(1 + bright / 10) / log2(10.0)), 0.6 * edge);
   // The core is gone at three reaches. The glare goes on for as long as it can be seen.
-  let edge = max(3.2, min(GLARE * pow(lens.glare * most * 300, 1 / 3.0), 60));
-  return Drawn(vec4f(star.at + edge * off * lens.core / lens.half, 0, 1), edge * off, light, edge, vec4f());
+  let cut = max(3.2, wide * sqrt(max(pow(300 * glare, 2 / 3.0) - 1, 0)));
+  // A body that shows a disc is drawn by whoever draws bodies, and leaves only its glare here.
+  let core = min(1, MOST_CORE / bright) * (1 - smoothstep(0.7, 1.7, edge));
+  let far = edge + cut;
+  return Drawn(vec4f(point.at + far * off * step, 0, 1), far * off, light * core, light * (glare / bright), vec3f(edge, wide, cut), vec4f());
 }
 
 // The glare is half as bright as in its middle about this far out, in reaches of the core.
 const GLARE = 2.6;
+// However bright a point is, its core and its glare come to no more than this.
+const MOST_CORE = 30.0;
+const MOST_GLARE = 0.9;
 
 @fragment
-fn point(star: Drawn) -> @location(0) vec4f {
-  let square = dot(star.off, star.off);
-  if (star.disc.x > 0) { return vec4f(1 - exp(-star.light * disc(star.off, star.disc)), 0); }
-  let shine = exp(-square / 2) + lens.glare * (glare(square) - glare(star.edge * star.edge));
-  return vec4f(star.light * max(shine, 0), 0);
+fn point(drawn: Drawn) -> @location(0) vec4f {
+  if (drawn.disc.x > 0) { return vec4f(1 - exp(-drawn.core * disc(drawn.off, drawn.disc)), 0); }
+  let square = dot(drawn.off, drawn.off);
+  let out = max(sqrt(square) - drawn.reaches.x, 0);
+  let falls = max(glare(out / drawn.reaches.y) - glare(drawn.reaches.z / drawn.reaches.y), 0);
+  return vec4f(drawn.core * exp(-square / 2) + drawn.glare * falls, 0);
+}
+
+fn glare(out: f32) -> f32 {
+  let square = 1 + out * out;
+  return 1 / (square * sqrt(square));
 }
 
 // A small galaxy: old and golden in the middle, and young and blue in its arms.
@@ -89,14 +87,4 @@ fn disc(at: vec2f, disc: vec4f) -> vec3f {
   let flat = exp(-4.2 * out) * smoothstep(1.2, 0.75, out) * arms;
   let middle = mix(1.4, 0.5, armed) * exp(-out * out / 0.012);
   return middle * vec3f(1.15, 0.98, 0.72) + flat * mix(vec3f(1.08, 0.98, 0.82), vec3f(0.86, 1, 1.22), armed * smoothstep(0.05, 0.4, out));
-}
-
-fn glare(square: f32) -> f32 {
-  let out = 1 + square / (GLARE * GLARE);
-  return 1 / (out * sqrt(out));
-}
-
-fn unpacked(bits: u32) -> vec3f {
-  let parts = vec3f(f32(bits & 511), f32((bits >> 9) & 511), f32((bits >> 18) & 511));
-  return parts * exp2(f32(i32(bits >> 27) - 15 - 9));
 }

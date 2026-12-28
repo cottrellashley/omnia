@@ -1,50 +1,61 @@
 import { cutOf, greaterThan, IN_CELL } from '../../../contract/members.ts';
 import type { Strewn, SwarmSeen } from '../../plan/plan.ts';
-import { eyeFrom, TOGETHER } from '../../plan/space.ts';
+import { eyeFrom, ROOM, TOGETHER } from '../../plan/space.ts';
 import { colourOfHeat } from './colours.ts';
 import type { Lens } from './lens.ts';
 import { type Room, roomFor } from './room.ts';
 import { armsOf, crossingOf, SORTS, windingOf } from './spreads.ts';
 
 /** So many bytes each of them takes. `members.wgsl` says what stands where. */
-export const LAYING_BYTES = { swarm: 144, band: 80, cell: 48, eighth: 4 } as const;
+const BYTES = { swarm: 160, band: 80, cell: 48, eighth: 4 } as const;
 
 /** Places are counted in steps of a grid that is so many times finer than the radius of a spread. */
 const GRID = 2 ** 30;
 
-/** What the chip needs to lay out the members that a picture shows. */
-export interface Laying {
-  readonly swarms: Uint8Array<ArrayBuffer>;
-  readonly bands: Uint8Array<ArrayBuffer>;
-  readonly cells: Uint8Array<ArrayBuffer>;
+/** What the chip needs to lay out the members that a picture shows. The brain names no more than there is room for. */
+export class Laying {
+  readonly swarms = roomFor(ROOM.swarms * BYTES.swarm);
+  readonly bands = roomFor(ROOM.bands * BYTES.band);
+  readonly cells = roomFor(ROOM.cells * BYTES.cell);
   /** Which members are laid out, 64 at a time: the cell, times 8, and which eighth of it. */
-  readonly eighths: Uint32Array<ArrayBuffer>;
-}
+  readonly eighths = roomFor(ROOM.eighths * BYTES.eighth);
+  /** How many of each are written, and how many bytes they take. */
+  count = { swarms: 0, bands: 0, cells: 0, eighths: 0 };
 
-/** Writes down the swarms, their bands and their cells. `width` is that of the view in metres. */
-export function laying(things: readonly Strewn[], width: number, lens: Lens): Laying {
-  const all = things.flatMap((thing) => thing.swarms.map((swarm) => ({ thing, swarm })));
-  const swarms = roomFor(all.length * LAYING_BYTES.swarm);
-  const bands = roomFor(sum(all, ({ swarm }) => swarm.rounds.length) * LAYING_BYTES.band);
-  const cells = roomFor(sum(all, ({ swarm }) => swarm.cells.length) * LAYING_BYTES.cell);
-  const eighths: number[] = [];
-  let [band, cell] = [0, 0];
-  for (const [at, { thing, swarm }] of all.entries()) {
-    writeSwarm(swarms, at, swarm, thing.strength, width, lens);
-    for (const [one, degrees] of swarm.rounds.entries())
-      writeBand(bands, band + one, thing, swarm, degrees, lens);
-    for (const [one, { members }] of swarm.cells.entries()) {
-      writeCell(cells, cell + one, swarm, one, at, band);
-      for (let eighth = 0; eighth * TOGETHER < members; eighth += 1) eighths.push((cell + one) * 8 + eighth);
+  /** Writes the swarms, their bands and their cells in the place of the last ones. `width` is that of the view in metres. */
+  take(things: readonly Strewn[], width: number, lens: Lens): void {
+    let [swarms, bands, cells, eighths] = [0, 0, 0, 0];
+    for (const thing of things) {
+      for (const swarm of thing.swarms) {
+        writeSwarm(this.swarms, swarms, swarm, thing.strength, width, lens);
+        for (const [one, degrees] of swarm.rounds.entries()) {
+          writeBand(this.bands, bands + one, thing, swarm, degrees, lens);
+        }
+        for (const [one, { members }] of swarm.cells.entries()) {
+          writeCell(this.cells, cells + one, swarm, one, swarms, bands);
+          for (let eighth = 0; eighth * TOGETHER < members; eighth += 1) {
+            this.eighths.whole[eighths] = (cells + one) * 8 + eighth;
+            eighths += 1;
+          }
+        }
+        swarms += 1;
+        bands += swarm.rounds.length;
+        cells += swarm.cells.length;
+      }
     }
-    band += swarm.rounds.length;
-    cell += swarm.cells.length;
+    this.count = { swarms, bands, cells, eighths };
   }
-  return { swarms: swarms.bytes, bands: bands.bytes, cells: cells.bytes, eighths: new Uint32Array(eighths) };
-}
 
-function sum<One>(all: readonly One[], of: (one: One) => number): number {
-  return all.reduce((before, one) => before + of(one), 0);
+  /** What is written, for each of the buffers. */
+  get written(): Readonly<Record<keyof Laying['count'], Uint8Array<ArrayBuffer>>> {
+    const { swarms, bands, cells, eighths } = this.count;
+    return {
+      swarms: this.swarms.bytes.subarray(0, swarms * BYTES.swarm),
+      bands: this.bands.bytes.subarray(0, bands * BYTES.band),
+      cells: this.cells.bytes.subarray(0, cells * BYTES.cell),
+      eighths: this.eighths.bytes.subarray(0, eighths * BYTES.eighth),
+    };
+  }
 }
 
 function writeSwarm(
@@ -55,7 +66,7 @@ function writeSwarm(
   width: number,
   lens: Lens,
 ): void {
-  const start = (at * LAYING_BYTES.swarm) / 4;
+  const start = (at * BYTES.swarm) / 4;
   const { spread, seed, each } = swarm.rule;
   const { law, count } = cutOf(swarm.rule);
   const radius = swarm.radius * width;
@@ -88,6 +99,7 @@ function writeSwarm(
       swarm.faintest,
       focus ? focus.away / swarm.radius : 0,
       focus ? swarm.radius / focus.deep : 0,
+      swarm.radius,
     ],
     start + 32,
   );
@@ -115,7 +127,7 @@ function writeBand(
   degrees: number,
   lens: Lens,
 ): void {
-  const start = (at * LAYING_BYTES.band) / 4;
+  const start = (at * BYTES.band) / 4;
   const [sine, cosine] = [Math.sin((degrees * Math.PI) / 180), Math.cos((degrees * Math.PI) / 180)];
   const [x, y, z] = thing.axes;
   // The axes of the thing, turned about its own z, eastward.
@@ -149,7 +161,7 @@ function writeCell(
   ofSwarm: number,
   firstBand: number,
 ): void {
-  const start = (at * LAYING_BYTES.cell) / 4;
+  const start = (at * BYTES.cell) / 4;
   const { cell } = swarm.cells[one] as SwarmSeen['cells'][number];
   const { from, to, seed, band, level } = cell;
   const bands = { bands: swarm.rounds.length };

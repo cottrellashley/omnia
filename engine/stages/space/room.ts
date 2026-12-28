@@ -1,4 +1,4 @@
-/** Room for the numbers that a shader reads. Each view writes into the same bytes. */
+/** Room for the numbers of one picture that a shader reads. It is made once, and written anew for every picture. */
 export interface Room {
   readonly bytes: Uint8Array<ArrayBuffer>;
   readonly real: Float32Array<ArrayBuffer>;

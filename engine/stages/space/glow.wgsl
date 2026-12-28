@@ -2,16 +2,6 @@
 // away from the eye. What it meets gives light, and takes some of the light from behind. That dust takes more blue light
 // than red, and by how much, is taken from OpenSpace (modules/galaxy/shaders/galaxyraycast.glsl).
 
-struct Sight {
-  // Half the width and half the height of the picture, as shares of its short side.
-  reach: vec2f,
-  perspective: f32,
-  // How wide a pixel of the glow is, one step away from the eye.
-  pixel: f32,
-  // The least light that a point needs to be seen.
-  faintest: f32,
-}
-
 // Something round which matter is strewn. All its lengths are shares of the greatest radius of any of that matter.
 struct Thing {
   // The part of the picture that it may be seen in, where the picture goes from -1 to 1.
@@ -30,10 +20,12 @@ struct Thing {
   tall: f32,
   // How narrow the middle of its balls is, or 0 where it has none.
   narrow: f32,
-  // How its billows are wound, in rounds for each step outward, and how far they have gone round.
+  // How its billows are wound, in rounds for each step outward, how far they have gone round, and where they start.
   winding: f32,
   ahead: f32,
   start: f32,
+  // The greatest radius of its matters, in widths of the view.
+  radius: f32,
 }
 
 struct Matter {
@@ -67,11 +59,13 @@ struct Matter {
   whole: f32,
 }
 
-@group(0) @binding(0) var<uniform> sight: Sight;
-@group(0) @binding(1) var<storage, read> things: array<Thing>;
-@group(0) @binding(2) var<storage, read> matters: array<Matter>;
-@group(0) @binding(3) var billows: texture_3d<f32>;
-@group(0) @binding(4) var again: sampler;
+@group(0) @binding(0) var<uniform> eye: Eye;
+@group(0) @binding(1) var<uniform> lens: Lens;
+@group(0) @binding(2) var<storage, read> things: array<Thing>;
+@group(0) @binding(3) var<storage, read> matters: array<Matter>;
+@group(0) @binding(4) var billows: texture_3d<f32>;
+@group(0) @binding(5) var again: sampler;
+@group(0) @binding(6) var depths: texture_depth_2d;
 
 struct Drawn {
   @builtin(position) place: vec4f,
@@ -96,10 +90,15 @@ const STEPS = 64;
 @fragment
 fn followed(seen: Drawn) -> @location(0) vec4f {
   let thing = things[seen.one];
-  let across = seen.at * sight.reach * sight.perspective;
+  let across = seen.at * eye.reach * eye.perspective;
   let slant = 1 / sqrt(1 + dot(across, across));
   let way = slant * (across.x * thing.right + across.y * thing.up - thing.toward);
-  let ends = met_by(thing, way);
+  var ends = met_by(thing, way);
+  // Nothing shows through a surface.
+  let surface = nothing_behind(vec2u(seen.place.xy), depths, eye);
+  if (surface > 0) {
+    ends.y = min(ends.y, (1 / eye.perspective - toward_at(surface, eye)) / (slant * thing.radius));
+  }
   var light = vec3f();
   var lost = 0.0;
   var near = ends.x;
@@ -226,19 +225,8 @@ fn fullness(matter: Matter, square: f32) -> f32 {
 }
 
 fn too_faint(matter: Matter, away: f32) -> f32 {
-  let needed = 1.45 * sight.faintest * away * away / matter.brightest;
+  let needed = 1.45 * lens.faintest * away * away / matter.brightest;
   return (matter.whole - clamp(pow(needed, matter.fades), 1, matter.whole)) / (matter.whole - 1);
-}
-
-// How bright the arms are at a place: a crest for each of them, and a weaker one between every two further out. They
-// fade out toward the middle, and none is quite even.
-fn arm_light(number: f32, gap: f32, round: f32, steps: f32) -> f32 {
-  let uneven = 0.018 * sin(TURN * (3 * round + 0.9 * steps)) + 0.012 * sin(TURN * (7 * round - 1.7 * steps) + 2);
-  let phase = TURN * number * (round + uneven);
-  let crest = exp(2.6 * (cos(phase) - 1));
-  let between = 0.45 * smoothstep(0.0, 0.9, steps) * exp(4 * (cos(phase + 0.5 * TURN + 0.8 * steps) - 1));
-  let shows = smoothstep(-2.2, -0.7, steps);
-  return 1 - gap * shows * (1 - min(crest + between, 1));
 }
 
 struct Pattern {
@@ -263,7 +251,7 @@ fn billowing(thing: Thing, place: vec3f, out: f32, round: f32, away: f32, long: 
   }
   at += thing.start;
   // How many pixels of the cube one pixel of the picture covers, and how many billows lie behind each other.
-  let covered = log2(max(away * sight.pixel / tile * SIDE, 1e-6)) + SHARPER;
+  let covered = log2(max(away * PIXELS * eye.perspective / min(eye.pixels.x, eye.pixels.y) / tile * SIDE, 1e-6)) + SHARPER;
   let deep = long / tile * 8;
   var pattern = Pattern(vec4f(), 0);
   var scale = 1.0;
@@ -278,6 +266,8 @@ fn billowing(thing: Thing, place: vec3f, out: f32, round: f32, away: f32, long: 
   return pattern;
 }
 
+// A pixel of the glow is so many pixels of the picture wide.
+const PIXELS = 2.0;
 const ACROSS = 2.0;
 const ALONG = 3.0;
 const FLAT = 1.2;

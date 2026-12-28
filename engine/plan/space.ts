@@ -6,7 +6,15 @@ import type { AxesSeen, Spot } from './plan.ts';
  */
 
 /** So much of each has room on the chip in one picture. Members are laid out 64 at a time, which is one eighth of a cell. */
-export const ROOM = { things: 8, matters: 32, swarms: 16, bands: 256, cells: 4096, eighths: 8192 } as const;
+export const ROOM = {
+  things: 8,
+  matters: 32,
+  swarms: 16,
+  bands: 256,
+  cells: 4096,
+  eighths: 8192,
+  bodies: 1024,
+} as const;
 
 /** So many members are laid out together. */
 export const TOGETHER = 64;

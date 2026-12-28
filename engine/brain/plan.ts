@@ -7,8 +7,8 @@ import { type BallSeen, type GlobesRead, globesRead } from './globe.ts';
 import { lightIn } from './light.ts';
 import { goneInto, type Here, middleOfSubject, type PageInside, roundOf } from './round.ts';
 import { fromMiddle, halvesOf, inShares } from './shares.ts';
+import { NO_SPACE, spaceIn } from './space.ts';
 import { type Stand, standOf } from './stand.ts';
-import { NOTHING_STREWN, strewnIn } from './strewn.ts';
 import { ballsCloseBy, orbitsSeen, thingsSeen } from './things.ts';
 import { ballUnder, lastOf, wayTo } from './tree.ts';
 import { type Along, waysThrough } from './ways.ts';
@@ -73,6 +73,7 @@ export function planOf(known: Known, view: View, window: Window): Plan {
   const drawnAsBall = new Set(things.flatMap(({ thing, ball }) => (ball ? [thing] : [])));
   const asked = pagesOfThings(known, view);
   const under = ballUnder(stand.subject.way, date);
+  const light = lightIn(here, width, (thing) => drawnAsBall.has(thing));
   return {
     release: view.release,
     window,
@@ -84,8 +85,8 @@ export function planOf(known: Known, view: View, window: Window): Plan {
     crossings: crossingsAmong(here, width),
     things,
     orbits: orbitsSeen(here, stand, view, halves),
-    ...lightIn(here, width, (thing) => drawnAsBall.has(thing)),
-    ...strewnIn(here, stand, view, window, perspectiveOver(under?.radius ?? 0, width)),
+    ...light,
+    ...spaceIn(here, light.lamps, stand, view, window, perspectiveOver(under?.radius ?? 0, width)),
     globes: [...read.globes.values()].map(({ globe }) => globe),
     restsOn: {
       directory: [...asked.held, ...read.restsOn.directory],
@@ -118,7 +119,7 @@ function planOfNothing(known: Known, view: View, window: Window): Plan {
     lamps: [],
     shadows: [],
     globes: [],
-    ...NOTHING_STREWN,
+    ...NO_SPACE,
     restsOn: { directory: asked.held, pages: asked.outsides },
     needs: needsOfThings(asked, undefined),
   };

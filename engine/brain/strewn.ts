@@ -8,14 +8,13 @@ import type { Spread } from '../../contract/spreads.ts';
 import { compareDates, type ExactDate, spanBetween, toNanoseconds } from '../../contract/time/dates.ts';
 import { isThere } from '../../contract/time/life.ts';
 import { shareGone } from '../../contract/time/notches.ts';
-import type { View, Window } from '../../contract/view.ts';
-import type { AxesSeen, CellSeen, CloudSeen, Focus, Plan, Strewn, SwarmSeen } from '../plan/plan.ts';
+import type { View } from '../../contract/view.ts';
+import type { AxesSeen, CellSeen, CloudSeen, Focus, Strewn, SwarmSeen } from '../plan/plan.ts';
 import { eyeFrom, FAINTEST, ROOM, TOGETHER } from '../plan/space.ts';
-import { lightOf } from './balls.ts';
 import { cellsInSight, type Eye } from './cells.ts';
-import { exposureOf, type Shining } from './exposure.ts';
+import type { Shining } from './exposure.ts';
 import type { Here } from './round.ts';
-import { type Halves, halvesOf, inShares } from './shares.ts';
+import { type Halves, inShares } from './shares.ts';
 import type { Stand } from './stand.ts';
 import { degreesRound, degreesSince } from './turns.ts';
 import { eachInto, lengthOf, minus, times, type Vector } from './vectors.ts';
@@ -23,12 +22,8 @@ import { GROUND_JOIN, sizeOf } from './widths.ts';
 
 /* What is strewn round the things of a picture: a great many stars, galaxies or rocks by rule, and clouds of gas and dust. */
 
-type StrewnInPlan = Pick<Plan, 'strewn' | 'exposure'>;
-
-export const NOTHING_STREWN: StrewnInPlan = { strewn: [], exposure: 0 };
-
 /** All that is strewn round one thing, before it is said which of it the picture shows. */
-interface Round {
+export interface Round {
   readonly thing: Omit<Strewn, 'swarms' | 'clouds'>;
   readonly swarms: readonly Omit<SwarmSeen, 'cells'>[];
   readonly clouds: readonly CloudSeen[];
@@ -37,32 +32,8 @@ interface Round {
   readonly away: number;
 }
 
-/** What of all that is strewn a picture shows, and how bright. `perspective` is that of the picture. */
-export function strewnIn(
-  here: readonly Here[],
-  stand: Stand,
-  view: View,
-  window: Window,
-  perspective: number,
-): StrewnInPlan {
-  // A flat view is one of the ground, and no sky shows over it.
-  if (perspective === 0) return NOTHING_STREWN;
-  const all = here.flatMap((one) => allRound(one, stand, view, perspective));
-  if (all.length === 0) return NOTHING_STREWN;
-  const halves = halvesOf(window);
-  const { across, down } = window.quality;
-  const taken = { short: Math.min(across, down), perspective, share: shareTaken(halves, perspective) };
-  const shining = all.flatMap((round) => shiningIn(round, view.width, perspective));
-  const exposure =
-    exposureOf(shining, taken) / (1 + DAZZLED * litShare(here, view.width, halves, perspective));
-  const inPicture = all.filter(({ thing, radius }) =>
-    isInSight(eyeOn(thing, radius, 0, halves, perspective)),
-  );
-  const kept = withinRoom(inPicture).sort((a, b) => b.away - a.away);
-  return { strewn: withCells(kept, view.width, exposure, halves, perspective), exposure };
-}
-
-function allRound(here: Here, { eye }: Stand, { date, width }: View, perspective: number): Round[] {
+/** What is strewn round a thing in a picture with some perspective, wherever the picture looks. */
+export function strewnRound(here: Here, { eye }: Stand, { date, width }: View, perspective: number): Round[] {
   const { outside, fixed, out, shown, along } = here;
   const { swarms = [], clouds = [] } = outside;
   if (swarms.length + clouds.length === 0) return [];
@@ -159,7 +130,7 @@ function periodsOf(rule: Rule): readonly bigint[] {
 }
 
 /** What shines of all that is strewn round a thing, as the exposure counts it. */
-function shiningIn({ thing, swarms, clouds }: Round, width: number, perspective: number): Shining[] {
+export function shiningIn({ thing, swarms, clouds }: Round, width: number, perspective: number): Shining[] {
   const lies = ({ rule, radius, there }: Omit<SwarmSeen, 'cells'> | CloudSeen) => ({
     law: lawOf(rule.spread),
     radius: radius * width,
@@ -186,12 +157,6 @@ function shiningIn({ thing, swarms, clouds }: Round, width: number, perspective:
       return light ? [{ ...lies(cloud), watts: light.watts }] : [];
     }),
   ];
-}
-
-/** Which share of all that lies round the eye a picture takes in. */
-function shareTaken([aside, up]: Halves, perspective: number): number {
-  const [x, y] = [aside * perspective, up * perspective];
-  return Math.asin((x * y) / Math.sqrt((1 + x * x) * (1 + y * y))) / Math.PI;
 }
 
 /** A picture takes in a little more than it shows, so that the glare of a point beside it still reaches in. */
@@ -240,6 +205,24 @@ function turnedBy(axes: AxesSeen, degrees: number): AxesSeen {
 /** Whether the picture shows any part of the ball with radius 1 round the middle. */
 function isInSight({ at, sides }: Eye): boolean {
   return sides.every((side) => dot(at, side) < 1);
+}
+
+/**
+ * All of it that the picture shows, with every cell of which it shows anything. The farthest comes first. Where there is
+ * more than the chip has room for, the smallest are left out, and the faintest members.
+ */
+export function strewnIn(
+  all: readonly Round[],
+  width: number,
+  exposure: number,
+  halves: Halves,
+  perspective: number,
+): readonly Strewn[] {
+  const inPicture = all.filter(({ thing, radius }) =>
+    isInSight(eyeOn(thing, radius, 0, halves, perspective)),
+  );
+  const kept = withinRoom(inPicture).sort((a, b) => b.away - a.away);
+  return withCells(kept, width, exposure, halves, perspective);
 }
 
 /** Those that there is room for on the chip, from the one that looks the largest on. */
@@ -302,43 +285,4 @@ function seenOf(
   if (!rule.each.light) return [];
   const seenFrom = Math.sqrt(exposure / (4 * Math.PI * faintest)) / (radius * width);
   return cellsInSight(rule, eyes, rule.each.light.watts, seenFrom);
-}
-
-/** A globe in full light that fills the picture leaves so many times less of the light of all stars. */
-const DAZZLED = 24;
-
-/** Which share of a picture is taken by balls in the light, or by what gives it. */
-function litShare(here: readonly Here[], width: number, [aside, up]: Halves, perspective: number): number {
-  const balls = here.flatMap(({ ball, ...one }) => (ball ? [{ ...one, ball }] : []));
-  const eye: Vector = [0, 0, width / perspective];
-  const lamp = balls
-    .flatMap((one) => {
-      const light = lightOf(one.ball);
-      return light ? [{ one, bright: light.watts / lengthOf(minus(one.at, eye)) ** 2 }] : [];
-    })
-    .reduce<{ one: (typeof balls)[number]; bright: number } | undefined>(
-      (a, b) => (a && a.bright > b.bright ? a : b),
-      undefined,
-    );
-  if (!lamp) return 0;
-  const shares = balls.map(({ at, ball, out, shown, outside }) => {
-    const [right, above, toward] = inShares(at, width);
-    const radius = ball.radius / width;
-    const away = 1 - perspective * toward;
-    if (away <= 0) return 0;
-    // As a square that is as large as the disc.
-    const half = (radius * Math.sqrt(Math.PI)) / 2 / away;
-    const over = (middle: number, reach: number) => {
-      return Math.max(0, Math.min(middle + half, reach) - Math.max(middle - half, -reach)) / (2 * reach);
-    };
-    const covered = over(right / away, aside) * over(above / away, up) * out * shown;
-    if (outside.id === lamp.one.outside.id) return covered;
-    const [toLamp, toEye] = [minus(lamp.one.at, at), minus(eye, at)];
-    const facing = dot(toLamp, toEye) / (lengthOf(toLamp) * lengthOf(toEye));
-    return (covered * (1 + facing)) / 2;
-  });
-  return Math.min(
-    1,
-    shares.reduce((sum, share) => sum + share, 0),
-  );
 }

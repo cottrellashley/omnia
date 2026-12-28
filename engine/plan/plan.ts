@@ -47,7 +47,9 @@ export interface Plan {
   readonly globes: readonly Globe[];
   /** What is strewn round the things in the picture, such as the stars of a galaxy and its gas. The farthest comes first. */
   readonly strewn: readonly Strewn[];
-  /** How bright a light of one watt is drawn that is one metre away. Nothing that is strewn shines where it is 0. */
+  /** Every body that shows as a point of light among the stars: one that gives light, or that throws it back. */
+  readonly points: readonly PointSeen[];
+  /** How bright a light of one watt is drawn that is one metre away. No point shines where it is 0. */
   readonly exposure: number;
   /** What the plan was made from, and what it draws. None of it may go out while the picture stands. */
   readonly restsOn: RestsOn;
@@ -271,6 +273,21 @@ export interface Shadow {
   readonly at: Spot;
   readonly radius: number;
   /** How strong it falls: as strong as the body that throws it is drawn, before the eye comes too near to that. */
+  readonly strength: number;
+}
+
+/**
+ * A body as a point of light, for as long as its ball is too small to be seen as one. Round one that gives light, a glare
+ * stays however near the eye is.
+ */
+export interface PointSeen {
+  readonly of: Id;
+  readonly at: Spot;
+  readonly radius: number;
+  /** What a lamp would give that is seen as bright from here. Of a body that gives no light, it is what it throws back. */
+  readonly watts: number;
+  readonly kelvin: number;
+  readonly isLamp: boolean;
   readonly strength: number;
 }
 

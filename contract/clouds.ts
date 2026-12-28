@@ -1,7 +1,18 @@
 import { kelvin, type ShareByDate, share, sharesByDate, watts } from './amounts.ts';
 import { type OfAnyKind, ofAnyKind, substance } from './any-part.ts';
 import type { Light } from './parts.ts';
-import { andThen, name, optional, type Reader, record, refuse, say } from './reading.ts';
+import {
+  andThen,
+  list,
+  name,
+  number,
+  oneForm,
+  optional,
+  type Reader,
+  record,
+  refuse,
+  say,
+} from './reading.ts';
 import type { Terms } from './release.ts';
 import { type Spread, spread } from './spreads.ts';
 import { seed } from './swarms.ts';
@@ -32,9 +43,10 @@ export interface PureLight {
   readonly lines: readonly Line[];
 }
 
+/** One pure colour. */
 export interface Line {
-  /** The length of its waves. */
-  readonly metres: number;
+  /** How long its waves are, in metres. */
+  readonly wave: number;
   /** Which share of the light comes in it. */
   readonly share: number;
 }
@@ -47,7 +59,7 @@ export function cloud(terms: Terms): Reader<Cloud> {
     seed,
     spread: spread(terms),
     rags: optional(share, 0),
-    light: optional(record<Light>({ watts, kelvin })),
+    light: optional(light),
     dims: optional(
       andThen(share, (share, given) => {
         if (share > 0 && share < 1) return share;
@@ -67,3 +79,24 @@ export function cloud(terms: Terms): Reader<Cloud> {
     );
   });
 }
+
+const lines = andThen(
+  list(
+    record<Line>({
+      wave: number('metres, from 3.8e-7 to 7.5e-7, which is as far as an eye can see', (metres) => {
+        return metres >= 3.8e-7 && metres <= 7.5e-7;
+      }),
+      share,
+    }),
+  ),
+  (lines, given) => {
+    const all = lines.reduce((sum, { share }) => sum + share, 0);
+    if (Math.abs(all - 1) <= 0.01) return lines;
+    return say(given, `The shares of these lines come to ${Number(all.toPrecision(3))}. Let them come to 1.`);
+  },
+);
+
+const light = oneForm<Light | PureLight>({
+  kelvin: record<Light>({ watts, kelvin }),
+  lines: record<PureLight>({ watts, lines }),
+});

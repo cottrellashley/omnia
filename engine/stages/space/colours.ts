@@ -40,9 +40,9 @@ function onScreen(wide: number, deep: number): Colour {
  * What an eye takes in of each pure colour is a sum of a few humps, fitted by C. Wyman, P. Sloan and P. Shirley, "Simple
  * Analytic Approximations to the CIE XYZ Color Matching Functions" (2013).
  */
-export function colourOfLines(lines: readonly { readonly metres: number; readonly share: number }[]): Colour {
+export function colourOfLines(lines: readonly { readonly wave: number; readonly share: number }[]): Colour {
   const [x, y, z] = [0, 1, 2].map((part) => {
-    return lines.reduce((sum, { metres, share }) => sum + share * takenIn(metres * 1e9, part), 0);
+    return lines.reduce((sum, { wave, share }) => sum + share * takenIn(wave * 1e9, part), 0);
   }) as [number, number, number];
   return onScreen(x / y, z / y);
 }

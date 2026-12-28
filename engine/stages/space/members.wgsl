@@ -1,13 +1,6 @@
 // Lays out the members of the cells that a picture shows, and says where each is seen and how bright it is. The rule is
 // that of `contract/members.ts`, and a test holds the two against each other.
 
-struct Picture {
-  // Half the width and half the height of the picture, as shares of its short side.
-  reach: vec2f,
-  // How much wider the view gets for each step away from the eye.
-  perspective: f32,
-}
-
 struct Swarm {
   // 0 is a ball, 1 a disc and 2 a web.
   sort: u32,
@@ -41,6 +34,8 @@ struct Swarm {
   // further off or nearer. That is 0 where all of them show.
   focus: f32,
   blurs: f32,
+  // The radius of the spread, in widths of the view.
+  radius: f32,
 }
 
 // The members of a band go round together. All places here are along its own axes, in shares of the radius of the spread.
@@ -66,53 +61,51 @@ struct Cell {
   swarm: u32,
 }
 
-struct Star {
-  // From the middle of the picture to its edges it goes from -1 to 1.
-  at: vec2f,
-  // How far away it is, in radii of its spread.
-  away: f32,
-  // Its colour and light.
-  light: u32,
-  // Its radius, as a share of the short side of the picture.
-  radius: f32,
-  // Which way it leans, and how round that makes it look.
-  lean: u32,
-  // Thrown for whoever draws it.
-  own: u32,
-}
-
-@group(0) @binding(0) var<uniform> picture: Picture;
+@group(0) @binding(0) var<uniform> eye: Eye;
 @group(0) @binding(1) var<storage, read> swarms: array<Swarm>;
 @group(0) @binding(2) var<storage, read> bands: array<Band>;
 @group(0) @binding(3) var<storage, read> cells: array<Cell>;
 // Which 64 members of which cell are laid out: the cell, times 8, and which eighth of it.
 @group(0) @binding(4) var<storage, read> eighths: array<u32>;
-@group(0) @binding(5) var<storage, read_write> stars: array<Star>;
+// Those of each eighth that are seen stand first among its 64, in their order.
+@group(0) @binding(5) var<storage, read_write> points: array<Point>;
+@group(0) @binding(6) var<storage, read_write> seen_in: array<u32>;
 
 const TOGETHER = 64;
 const THROWS = 16;
 const TURN = 6.283185307179586;
 // Places are counted in whole steps of this grid, so that the way from the eye to a near one is exact.
 const GRID = 1073741824.0;
-const HIDDEN = Star(vec2f(9), 0, 0, 0, 0, 0);
+const HIDDEN = Point(vec2f(), 0, 0, 0, 0, 0);
+
+var<workgroup> laid_out: array<Point, TOGETHER>;
 
 @compute @workgroup_size(TOGETHER)
 fn lay_out(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index) one: u32) {
   let eighth = eighths[group.x];
-  stars[group.x * TOGETHER + one] = seen(cells[eighth / 8], (eighth % 8) * TOGETHER + one);
+  laid_out[one] = seen(cells[eighth / 8], (eighth % 8) * TOGETHER + one);
+  workgroupBarrier();
+  let is_seen = laid_out[one].light > 0;
+  var before = 0u;
+  for (var other = 0u; other < one; other += 1) { before += u32(laid_out[other].light > 0); }
+  if (is_seen) { points[group.x * TOGETHER + before] = laid_out[one]; }
+  if (one == TOGETHER - 1) { seen_in[group.x] = before + u32(is_seen); }
 }
 
-fn seen(cell: Cell, at: u32) -> Star {
+fn seen(cell: Cell, at: u32) -> Point {
   let swarm = swarms[cell.swarm];
   let band = bands[cell.band];
   let throws = THROWS * (at + 1);
   let rank = cell.first + (f32(at) + thrown(cell.seed, throws + 3)) * cell.strip;
   if (rank >= swarm.count) { return HIDDEN; }
+  let gives = swarm.brightest * pow(rank + 1, swarm.falls);
 
   let numbers = cell.low + cell.size * vec3f(
     thrown(cell.seed, throws), thrown(cell.seed, throws + 1), thrown(cell.seed, throws + 2));
-  var place = place_of(swarm, numbers);
+  var place = place_in(swarm, numbers);
   if (swarm.sort == 2) {
+    // To find out where it is gathered takes long, and most of them could not be seen wherever that is.
+    if (is_out_of_reach(swarm, band, place, gives)) { return HIDDEN; }
     place = gathered(swarm, place, thrown(cell.seed, throws + 6), thrown(cell.seed, throws + 7));
     if (dot(place, place) > 1) { return HIDDEN; }
   }
@@ -120,10 +113,10 @@ fn seen(cell: Cell, at: u32) -> Star {
   let way = vec3f(vec3i(place * GRID) - band.eye_steps) / GRID - band.eye_rest;
   let away = -dot(way, band.toward);
   if (away <= 0) { return HIDDEN; }
-  let on = vec2f(dot(way, band.right), dot(way, band.up)) / (picture.perspective * away) / picture.reach;
+  let on = vec2f(dot(way, band.right), dot(way, band.up)) / (eye.perspective * away) / eye.reach;
   if (any(abs(on) > vec2f(1.1))) { return HIDDEN; }
 
-  var light = swarm.brightest * pow(rank + 1, swarm.falls) / dot(way, way);
+  var light = gives / dot(way, way);
   if (swarm.arms > 0) { light *= arms(swarm, place, band.arms_ahead); }
   let off = (away - swarm.focus) * swarm.blurs;
   light *= exp(-off * off);
@@ -133,15 +126,30 @@ fn seen(cell: Cell, at: u32) -> Star {
   light *= smoothstep(swarm.faintest, 2 * swarm.faintest, light);
   if (light <= 0) { return HIDDEN; }
   let colour = colour_at(swarm, thrown(cell.seed, throws + 4));
-  var star = Star(on, away, packed(colour * light * swarm.strength), 0, 0, 0);
+  let widths = away * swarm.radius;
+  let deep = (eye.deep.x + eye.deep.y * (1 / eye.perspective - widths)) / (eye.perspective * widths);
+  var point = Point(on, max(deep, FURTHEST), light_packed(colour * light * swarm.strength), 0, 0, 0);
   if (swarm.wide > 0) {
-    star.radius = swarm.wide * pow(rank + 1, swarm.narrows) / (picture.perspective * away);
+    point.radius = swarm.wide * pow(rank + 1, swarm.narrows) / (eye.perspective * away);
     let up = axis(thrown(cell.seed, throws + 8), thrown(cell.seed, throws + 9));
     let seen_up = vec3f(dot(up, band.right), dot(up, band.up), dot(up, band.toward));
-    star.lean = pack2x16unorm(vec2f(atan2(seen_up.y, seen_up.x) / TURN + 0.5, abs(seen_up.z)));
-    star.own = seed_in(cell.seed, throws + 10);
+    point.lean = pack2x16unorm(vec2f(atan2(seen_up.y, seen_up.x) / TURN + 0.5, abs(seen_up.z)));
+    point.own = seed_in(cell.seed, throws + 10);
   }
-  return star;
+  return point;
+}
+
+// Whether something in a web cannot be seen by whoever stands at the eye, wherever it is gathered from this place.
+fn is_out_of_reach(swarm: Swarm, band: Band, start: vec3f, gives: f32) -> bool {
+  let strays = FURTHEST_GONE * swarm.voids;
+  let way = start - vec3f(band.eye_steps) / GRID - band.eye_rest;
+  let away = -dot(way, band.toward);
+  let slant = eye.perspective * 1.1 * eye.reach;
+  let aside = abs(vec2f(dot(way, band.right), dot(way, band.up))) - slant * away;
+  if (any(aside > strays * sqrt(1 + slant * slant)) || away < -strays) { return true; }
+  let nearest = max(length(way) - strays, 0);
+  let off = max(abs(away - swarm.focus) - strays, 0) * swarm.blurs;
+  return gives * exp(-off * off) < swarm.faintest * nearest * nearest;
 }
 
 // A direction, every one as likely as any other.
@@ -163,19 +171,8 @@ fn arms(swarm: Swarm, place: vec3f, ahead: f32) -> f32 {
   return arm_light(swarm.arms, swarm.gap, round, steps);
 }
 
-// How bright the arms are at a place: a crest for each of them, and a weaker one between every two further out. They
-// fade out toward the middle, and none is quite even.
-fn arm_light(number: f32, gap: f32, round: f32, steps: f32) -> f32 {
-  let uneven = 0.018 * sin(TURN * (3 * round + 0.9 * steps)) + 0.012 * sin(TURN * (7 * round - 1.7 * steps) + 2);
-  let phase = TURN * number * (round + uneven);
-  let crest = exp(2.6 * (cos(phase) - 1));
-  let between = 0.45 * smoothstep(0.0, 0.9, steps) * exp(4 * (cos(phase + 0.5 * TURN + 0.8 * steps) - 1));
-  let shows = smoothstep(-2.2, -0.7, steps);
-  return 1 - gap * shows * (1 - min(crest + between, 1));
-}
-
 // The place that three numbers from 0 to 1 lead to, as `contract/laws.ts` says.
-fn place_of(swarm: Swarm, numbers: vec3f) -> vec3f {
+fn place_in(swarm: Swarm, numbers: vec3f) -> vec3f {
   let across = 2 * numbers.z - 1;
   switch swarm.sort {
     case 0: {
@@ -203,7 +200,6 @@ fn place_of(swarm: Swarm, numbers: vec3f) -> vec3f {
   }
 }
 
-const HIGHEST = 10.0;
 const HALFWAY_UP = 0.9950371902099893;
 
 fn round_by(share: f32) -> vec2f {
@@ -212,7 +208,7 @@ fn round_by(share: f32) -> vec2f {
 
 const LARGER = 0.7;
 const BENT = 0.22;
-const FURTHEST = 0.9;
+const FURTHEST_GONE = 0.9;
 const IN_SHEETS = 0.3;
 const IN_THREADS = 0.42;
 const IN_KNOTS = 0.2;
@@ -264,7 +260,7 @@ fn way_into(seed: u32, place: vec3f, where_to: f32) -> vec3f {
 }
 
 fn kept(way: vec3f, instead: vec3f) -> vec3f {
-  let most = FURTHEST * FURTHEST;
+  let most = FURTHEST_GONE * FURTHEST_GONE;
   if (dot(way, way) <= most) { return way; }
   return select(vec3f(), instead, dot(instead, instead) <= most);
 }
@@ -279,12 +275,4 @@ fn seed_in(seed: u32, part: u32) -> u32 {
 
 fn thrown(seed: u32, at: u32) -> f32 {
   return f32(seed_in(seed, at) >> 8) / 16777216.0;
-}
-
-// Three amounts of light in 32 bits: nine for each, and five for how large all of them are.
-fn packed(light: vec3f) -> u32 {
-  let most = max(max(light.r, light.g), max(light.b, 1e-7));
-  let size = clamp(i32(ceil(log2(most))), -15, 16);
-  let parts = vec3u(clamp(light * exp2(f32(9 - size)), vec3f(0), vec3f(511)));
-  return parts.r | (parts.g << 9) | (parts.b << 18) | (u32(size + 15) << 27);
 }

@@ -12,6 +12,24 @@ flow:
 evidence: [{ source: block:one/made-up, sure: made up }]
 
 ---
+# All the galaxies but one. Nobody tells where any of them lies. That follows from the rule and the seed.
+part: swarm
+name: galaxies
+of: block:one/all
+look: galaxies
+material: plasma
+seed: 21
+count: 60000000000
+each:
+  radius: { least: 3e20, most: 1.5e21 }
+  light: { watts: { least: 3e36, most: 3e41 }, kelvin: { least: 3900, most: 11000 } }
+spread: { web: { radius: 4.4e26, voids: 2e24 } }
+there:
+  - { date: -13500000000, share: 0 }
+  - { date: -10000000000, share: 1 }
+evidence: [{ source: block:one/made-up, sure: made up }]
+
+---
 happening: block:one/bang
 names:
   - { name: The Bang, language: en }
@@ -33,6 +51,96 @@ frame:
   lean: { by: 63, toward: -80 }
 rank: 95
 flow: [{ pace: 20000000 years }]
+evidence: [{ source: block:one/made-up, sure: made up }]
+
+---
+part: swarm
+name: old stars
+of: block:one/galaxy
+look: stars
+material: plasma
+seed: 11
+count: 80000000000
+each: { light: { watts: { least: 1e24, most: 4e30 }, kelvin: { least: 3500, most: 9500 } } }
+spread: { disc: { radius: 5.2e20, half: 1.5e20, thick: 9e18 } }
+rounds: { way: at one speed, period: 230000000 years, radius: 2.5e20 }
+evidence: [{ source: block:one/made-up, sure: made up }]
+
+---
+part: swarm
+name: stars of the middle
+of: block:one/galaxy
+look: stars
+material: plasma
+seed: 12
+count: 500000000
+each: { light: { watts: { least: 4e27, most: 2e30 }, kelvin: { least: 3300, most: 5000 } } }
+spread: { ball: { radius: 1.8e20, half: 3.7e19 } }
+evidence: [{ source: block:one/made-up, sure: made up }]
+
+---
+# The arms are where stars are born, and the brightest of them die before they have left one.
+part: swarm
+name: young stars
+of: block:one/galaxy
+look: stars
+material: plasma
+seed: 13
+count: 200000000
+each: { light: { watts: { least: 2e27, most: 2e32 }, kelvin: { least: 6000, most: 25000 } } }
+spread:
+  disc:
+    radius: 4.9e20
+    hole: 3e19
+    half: 2.2e20
+    thick: 2.5e18
+    arms:
+      { number: 2, pitch: 15, strength: 0.93, turn: { period: 250000000 years, zero: 2000-01-01 00:00 } }
+rounds: { way: at one speed, period: 230000000 years, radius: 2.5e20 }
+there:
+  - { date: -13000000000, share: 0 }
+  - { date: -12000000000, share: 1 }
+evidence: [{ source: block:one/made-up, sure: made up }]
+
+---
+part: cloud
+name: dust
+of: block:one/galaxy
+look: dust
+material: gas
+seed: 14
+rags: 0.75
+dims: 0.9
+spread:
+  disc:
+    radius: 4.9e20
+    half: 2e20
+    thick: 3e18
+    arms:
+      { number: 2, pitch: 15, strength: 0.8, turn: { period: 250000000 years, zero: 2000-01-01 00:00 } }
+evidence: [{ source: block:one/made-up, sure: made up }]
+
+---
+part: cloud
+name: glowing gas
+of: block:one/galaxy
+look: gas
+material: gas
+seed: 15
+rags: 0.95
+light:
+  watts: 8e35
+  lines:
+    - { wave: 6.563e-7, share: 0.8 }
+    - { wave: 4.861e-7, share: 0.2 }
+spread:
+  disc:
+    radius: 4.6e20
+    hole: 4.6e19
+    half: 2.2e20
+    thick: 2e18
+    arms:
+      { number: 2, pitch: 15, strength: 0.97, turn: { period: 250000000 years, zero: 2000-01-01 00:00 } }
 evidence: [{ source: block:one/made-up, sure: made up }]
 
 ---
