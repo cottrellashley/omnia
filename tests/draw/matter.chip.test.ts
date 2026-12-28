@@ -2,12 +2,13 @@ import { resolve } from 'node:path';
 import { PNG } from 'pngjs';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import type { View } from '../../contract/view.ts';
-import { type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
+import type { PinnedBrowser } from '../../tools/browser/browser.ts';
 import type { How } from '../../tools/prove/page/drawer.ts';
 import { cooked } from '../cook/cooked.ts';
 import { apart, meanWhere, mostBetween, type Pixels } from '../specimen/pictures.ts';
 import { worldOfMatter } from '../worlds/worlds.ts';
 import { type DrawnWorld, openDrawing } from './drawn.ts';
+import { startBrowser } from './kept.ts';
 
 /*
  * From the ground of a ball into the brick that it is made of, drawn by the engine itself out of the pages of the cook.

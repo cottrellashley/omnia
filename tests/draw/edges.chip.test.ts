@@ -1,8 +1,9 @@
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import type { Lamp, Spot } from '../../engine/plan/plan.ts';
-import { type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
+import type { PinnedBrowser } from '../../tools/browser/browser.ts';
 import { ballOf, lampOf, openPage } from './hand-made.ts';
+import { startBrowser } from './kept.ts';
 
 /*
  * The edge of a ball that stands before a bright one. A pixel there holds the front one alone, and has to show some of both.
@@ -15,11 +16,9 @@ const [ACROSS, DOWN, FINER] = [160, 120, 3] as const;
 
 let browser: PinnedBrowser;
 let draw: Awaited<ReturnType<typeof openPage>>;
-let drawFiner: typeof draw;
 beforeAll(async () => {
   browser = await startBrowser(REPOSITORY);
   draw = await openPage(browser, { width: ACROSS, height: DOWN });
-  drawFiner = await openPage(browser, { width: ACROSS * FINER, height: DOWN * FINER });
 }, PATIENCE);
 afterAll(() => browser?.close());
 
@@ -43,7 +42,7 @@ describe('no dark line runs round a ball that stands before a bright one', { tim
     const radius = 0.15;
     const ball = { look };
     const things = [ballOf('behind', [0, 0, -0.5], 0.45, { ball }), ballOf('front', at, radius, { ball })];
-    const [own, finer] = [await draw({ things, lamps }), await drawFiner({ things, lamps })];
+    const [own, finer] = [await draw({ things, lamps }), await draw({ things, lamps }, FINER)];
 
     // Where the ball shows, and how large, in pixels.
     const middle = [ACROSS / 2 + at[0] * DOWN, DOWN / 2 - at[1] * DOWN] as const;

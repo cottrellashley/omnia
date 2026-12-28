@@ -92,6 +92,8 @@ export function wire({
   /** Whether that picture lacks something, because what draws it was not built yet. */
   let isLacking = false;
   let isMoving = false;
+  /** Where the flight ends that is under way. */
+  let end: View | undefined;
   /** Whether it was said that there is no release. It is said once, and not again at every picture. */
   let isToldOfNone = false;
   /** The pages that a move asked for and that are not here yet, by their keys, in this turn and in the one before. */
@@ -253,10 +255,12 @@ export function wire({
       const isWhole = on?.isWhole !== false && !(on && isLacking);
       return isSettled(plan) && isWhole ? 'all' : 'still coarse';
     },
-    moved(isOnTheMove, hasJumped) {
+    moved(isOnTheMove, hasJumped, endOfFlight) {
       isMoving = isOnTheMove;
       if (hasJumped) speed.forget();
-      if ([...wishes.keys()].some((key) => !before.has(key))) loader.wantsElse();
+      const isBoundElsewhere = endOfFlight !== undefined && endOfFlight !== end;
+      end = endOfFlight;
+      if (isBoundElsewhere || [...wishes.keys()].some((key) => !before.has(key))) loader.wantsElse();
       loader.moved(isMoving, hasJumped);
     },
   };
@@ -294,7 +298,7 @@ export function wire({
       held.use(key);
       return loader.isComing(wanted);
     };
-    for (const need of nextPages(held.known, shown.view, shown.window, { going, wait }, isComing)) {
+    for (const need of nextPages(held.known, shown.view, shown.window, { going, wait, end }, isComing)) {
       yield need === 'pause' ? need : wantedFor(need);
     }
   }
