@@ -72,3 +72,51 @@ test('a thing may have several swarms and clouds, each by a name of its own', ()
     'There is a part "rubble" of "block:good/ball" already',
   );
 });
+
+/** What is wrong with a swarm of rubble in some spread, round a ball of the good world. */
+function wrongWith(of: string, more: string): string | undefined {
+  const text = RUBBLE.replace('good/ball', `good/${of}`)
+    .replace('most: 10', 'most: 1')
+    .replace(/spread: .*/, more);
+  return readWorld([
+    { path: 'good.yaml', text: GOOD },
+    { path: 'more.yaml', text },
+  ]).faults?.[0]?.said;
+}
+
+test('what lies round a ball is held against it only while both are there', () => {
+  const eleven = 'spread: { ball: { radius: 11 } }';
+  // This one is 10 m large until the year 1200, and 12 m after it. At first it was a cloud of 1e15 m.
+  expect(wrongWith('restless', eleven)).toBeUndefined();
+  expect(wrongWith('restless', `life: { start: 1300 }\n${eleven}`)).toMatch(/radius of 12 m/);
+  expect(wrongWith('restless', `life: { start: 1190, end: 1300 }\n${eleven}`)).toBeUndefined();
+  expect(wrongWith('restless', 'spread: { ball: { radius: 9 } }')).toMatch(/radius of 10 m/);
+  // This one is a ball of 10 m from 600 to 1700, and there from 500 to 1800. Its first phase has a date.
+  const small = (life: string) => wrongWith('gathering', `life: ${life}\nspread: { ball: { radius: 10 } }`);
+  expect(small('{ start: 550, end: 1600 }')).toBeUndefined();
+  expect(small('{ start: 650, end: 1750 }')).toBeUndefined();
+  expect(small('{ start: 650, end: 690 }')).toMatch(/radius of 10 m/);
+  expect(small('{ start: 650, end: 1600 }')).toMatch(/radius of 10 m/);
+});
+
+test('nothing in a swarm goes round faster than light, and all that is slower may', () => {
+  const light = 299_792_458;
+  const disc = 'spread: { disc: { radius: 1e15, hole: 1e13, thick: 1e12 } }';
+  /** The days in which something comes round once at a distance, at so many times the speed of light. */
+  const days = (far: number, times: number) => ((2 * Math.PI * far) / (times * light) / 86_400).toFixed(9);
+  const rounds = (way: string, period: string, radius?: number) => {
+    const held = radius === undefined ? '' : `, radius: ${radius}`;
+    return `${disc}\nrounds: { way: ${way}, period: ${period} days${held} }`;
+  };
+  // As planets do, the speed goes with one over the root of the distance: 100 times as near is 10 times as fast.
+  const ways = [
+    (times: number) => rounds('as one piece', days(1e15, times)),
+    (times: number) => rounds('at one speed', days(3e13, times), 3e13),
+    (times: number) => rounds('as planets do', days(1e15, times / 10), 1e15),
+  ];
+  for (const at of ways) {
+    expect(wrongWith('all', at(0.999))).toBeUndefined();
+    expect(wrongWith('all', at(1.001))).toMatch(/go round faster than light, and nothing can/);
+    expect(wrongWith('all', at(3))).toMatch(/go round 3 times as fast as light, and nothing can/);
+  }
+});

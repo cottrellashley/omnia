@@ -90,6 +90,60 @@ rank: 1
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
+# A reach with a comma for a point
+specimen: block:bad/x
+names: [{ name: X, language: en }]
+reach: 0,001 # says: "reach" is "0,001". Give metres, more than 0. A number has no commas, and a point before its parts. Write 0.001.
+medium: { dark: "#101418", light: "#90989c" }
+pieces: [{ made of: [{ ball: { radius: 0.01 }, wash: "#808080" }] }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A reach with a comma that can be read in two ways
+specimen: block:bad/x
+names: [{ name: X, language: en }]
+reach: 1,234 # says: "reach" is "1,234". Give metres, more than 0. A number has no commas, and a point before its parts. Write 1234 or 1.234.
+medium: { dark: "#101418", light: "#90989c" }
+pieces: [{ made of: [{ ball: { radius: 0.01 }, wash: "#808080" }] }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A reach as a book prints it
+specimen: block:bad/x
+names: [{ name: X, language: en }]
+reach: 1.5 x 10^-10 # says: "reach" is "1.5 x 10^-10". Give metres, more than 0. Write 1.5e-10.
+medium: { dark: "#101418", light: "#90989c" }
+pieces: [{ made of: [{ ball: { radius: 0.01 }, wash: "#808080" }] }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A reach with its unit
+specimen: block:bad/x
+names: [{ name: X, language: en }]
+reach: 1 mm # says: "reach" is "1 mm". Give metres, more than 0. A number stands here without a unit. Write 0.001.
+medium: { dark: "#101418", light: "#90989c" }
+pieces: [{ made of: [{ ball: { radius: 0.01 }, wash: "#808080" }] }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A reach in a unit that nobody here knows
+specimen: block:bad/x
+names: [{ name: X, language: en }]
+reach: 2 fathoms # says: "reach" is "2 fathoms". Give metres, more than 0. Work it out in metres, and write the number alone, in digits.
+medium: { dark: "#101418", light: "#90989c" }
+pieces: [{ made of: [{ ball: { radius: 0.01 }, wash: "#808080" }] }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A reach in quotes
+specimen: block:bad/x
+names: [{ name: X, language: en }]
+reach: "5" # says: "reach" is "5". Give metres, more than 0. Write 5 without quotes.
+medium: { dark: "#101418", light: "#90989c" }
+pieces: [{ made of: [{ ball: { radius: 0.01 }, wash: "#808080" }] }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
 # A sample that nobody has built, in a space that nobody has said anything of
 specimen: block:bad/x # says: "medium" is missing. Give a record with "dark", "light" and "sight". # says: "pieces" is missing. Give a list of 1 or more.
 names: [{ name: X, language: en }]

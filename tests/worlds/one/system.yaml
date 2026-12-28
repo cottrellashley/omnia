@@ -16,7 +16,7 @@ part: body
 of: block:one/sun
 phases:
   - radius: 1.1e9
-    look: young star
+    look: star
     material: plasma
     light: { watts: 6.0e26, kelvin: 4400 }
   - date: -4530000000

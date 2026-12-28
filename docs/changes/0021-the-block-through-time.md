@@ -13,7 +13,7 @@ The owner wants the whole spirit of the earlier repository, Theory Space, in thi
 
 Each piece comes into `main` by itself as soon as it cooks. [status.md](../status.md) says which are in.
 
-1. **The Solar System of today:** the Sun, the planets with Pluto, and 20 moons, with their true sizes, distances, leans and turning, and the Earth with its true coasts.
+1. **The Solar System of today:** the Sun, the planets with Pluto, and 21 moons, with their true sizes, distances, leans and turning, and the Earth with its true coasts.
 2. **One table of scale against time**, in `docs/time-and-scale.md`: what there is to see at each scale in each age, what is there already, and what is missing. With it come the dates, the heat and the size of the first 380,000 years.
 3. **The birth of the Solar System:** the cloud, the young Sun with its disc, the planets as they grow, the great impact, and the Moon.
 4. **The Earth through its ages:** melted, under its first sea, with continents that drift for 1.8 billion years, with ice that comes and goes, and with life, until the picture of the ground takes over in 6000 BC.

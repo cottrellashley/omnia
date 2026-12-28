@@ -113,6 +113,7 @@ function townOn(block: Block, ground: Ground, radius: number): Town {
       life: lasts,
       size: sizeOf(solid),
       sure,
+      ...(building.whole && { whole: building.whole }),
       own: dressOf(building, style),
     });
   }

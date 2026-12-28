@@ -63,7 +63,7 @@ part: ground
 of: block:good/house
 across: 100
 detail: 1
-heights: { apart: 60, rows: [[9, 9, 9], [9, 9, 9], [9, 9, 9]] } # says: In its middle this ground lies at 9.0 m, and "block:good/house" is placed at 2 m. Give that thing the "height" of its ground.
+heights: { apart: 60, rows: [[9, 9, 9], [9, 9, 9], [9, 9, 9]] } # says: In its middle this ground lies at 9.0 m, and "block:good/house" is placed at 0.5 m. Give that thing the "height" of its ground.
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
@@ -150,6 +150,26 @@ buildings: [{ style: hut, outline: [[0, 0], [9, 0], [18, 0]], height: 4 }] # say
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
+# A building that tells of its whole, and not in which of those years it was like this
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+styles: [{ name: hut, walls: planks, roof: { shape: flat, look: tar } }]
+buildings: [{ style: hut, outline: [[0, 0], [9, 0], [0, 9]], height: 4, whole: { start: 1310, end: 1390 } }] # says: Say in "life" in which of these years the building was like this.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A building that is there for longer than the whole of it
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+styles: [{ name: hut, walls: planks, roof: { shape: flat, look: tar } }]
+buildings: [{ style: hut, outline: [[0, 0], [9, 0], [0, 9]], height: 4, life: { start: 1310, end: 1390 }, whole: { start: 1310, end: 1350 } }] # says: The whole of a building is there for all of its "life". Let this start no later, and end no earlier.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
 # A building that is older than the ground it stands on
 part: ground
 of: block:good/house
@@ -157,4 +177,120 @@ across: 100
 detail: 1
 styles: [{ name: hut, walls: planks, roof: { shape: flat, look: tar } }]
 buildings: [{ style: hut, outline: [[0, 0], [9, 0], [0, 9]], height: 4, life: { start: 1200 } }] # says: This starts before the ground that it lies on, which starts on 1300-07-02 12:00:00. Correct one of the two dates. # says: This goes on after the ground that it lies on, which ends on 1400-07-02 12:00:00. Correct one of the two dates.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A well on a town that lies higher, whose author has left the height out
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/town
+place: { ground: [3.001, 3.001], plate: east } # says: The ground of "block:good/town" lies 1.4 m above the ball here. This is placed at 0 m, and so 1.4 m under it. A height counts from the ball, so give this "height: 1.4".
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A lamp that hangs over the ground of a town
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/ball
+place: { ground: [3, 3], height: 7, plate: east } # says: The ground of "block:good/town" lies 0.5 m above the ball here. This is placed at 7 m, and so 6.5 m over it. A height counts from the ball, so give this "height: 0.5".
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Ground of a house within the ground of its town, that is looked at from another side
+part: ground
+of: block:good/house
+across: 20
+detail: 1
+heading: 130 # says: This lies over the ground of "block:good/town" in good.yaml:188, and the two look different ways: this has the heading 130, and that one 20. A piece shows only the walls that its own heading sees, so in a picture of both some would be missing. Give this "heading: 20", or move the two apart.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Ground of a house that lies over that of its town, and far higher at its edge
+part: ground
+of: block:good/house
+across: 40
+detail: 1
+heading: 20
+heights: { apart: 20, rows: [[9, 9, 9], [9, 0.5, 9], [9, 9, 30]] } # says: This lies over the ground of "block:good/town" in good.yaml:188, and the two give different heights: 15 m to the east and 13 m to the south of its middle, this lies at 20 m, and that one at 0.6 m. Give both the same heights where they meet, or move them apart.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A yard that lies outside of its house, one that is larger than it, and a foot that crosses itself
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+styles: [{ name: hut, walls: planks, roof: { shape: gabled, look: tar } }]
+buildings:
+  - style: hut
+    outline: [[0, 0], [9, 0], [9, 9], [0, 9]]
+    yards: [[[2, 2], [4, 2], [4, 4]], [[7, 2], [14, 2], [14, 4], [7, 4]]] # says: More than half of this yard lies outside of its building. A yard is a hole in the building round it. Move it, or leave it out.
+    height: 4
+  - style: hut
+    outline: [[20, 0], [29, 0], [29, 9], [20, 9]]
+    yards: [[[19, -1], [30, -1], [30, 10], [19, 10]]] # says: This yard holds 121 square metres, and the line round the building 81, so nothing would be left to build. Correct one of the two lines.
+    height: 4
+  - { style: hut, outline: [[0, 20], [9, 20], [0, 28], [9, 28]], height: 4 } # says: This line crosses itself at [4.5, 24], so part of the building would be inside out. Give the corners in order, as somebody meets them who walks round it.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A flat roof with a height, as if it had a slope
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+styles: [{ name: hut, walls: planks, roof: { shape: flat, look: tar } }]
+buildings: [{ style: hut, outline: [[0, 0], [9, 0], [0, 9]], height: 4, roof height: 3 }] # says: The style "hut" has a flat roof, and that has no height of its own. Leave "roof height" out, or give a style with another roof.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Walls and a roof made of nothing
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+styles:
+  - name: hut
+    walls: planks
+    material: nothing # says: "material" is "nothing". That word says that nothing is there. A building is made of something. Name that, or leave "material" out.
+    roof: { shape: flat, look: tar, material: nothing } # says: "material" is "nothing". That word says that nothing is there. A building is made of something. Name that, or leave "material" out.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A field whose corners lie in one row
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+layers:
+  - { name: field, look: field, shapes: [{ outline: [[0.1, 0.1], [0.7, 0.7], [30.3, 30.3]] }] } # says: Nothing lies inside this line. Give the corners in order. Something long and thin is given as "along", with a "width".
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Houses with their corners as a longitude and a latitude
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+styles: [{ name: hut, walls: planks, roof: { shape: flat, look: tar } }]
+buildings:
+  - { style: hut, outline: [[0, 0], [9, 0], [0, 9]], height: 4 }
+  - { style: hut, outline: [[3.0001, 3.0001], [3.0003, 3.0001], [3.0003, 3.0002]], height: 4 } # says: This building is 0.00020 m long, one of 2 here that are as small. A place on a ground is [east, north] in metres from its middle, and not a longitude and a latitude.
+  - { style: hut, outline: [[3.0005, 3.0001], [3.0007, 3.0001], [3.0007, 3.0002]], height: 4 }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A park with its corners as a longitude and a latitude
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+layers:
+  - name: parks
+    look: field
+    shapes: [{ outline: [[3.001, 3.001], [3.003, 3.001], [3.003, 3.0025]] }] # says: Nothing in this layer is longer than 0.0020 m. A place on a ground is [east, north] in metres from its middle, and not a longitude and a latitude.
 evidence: [{ source: block:good/source, sure: made up }]

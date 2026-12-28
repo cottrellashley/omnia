@@ -1,8 +1,13 @@
 import { describe, expect, test } from 'vitest';
-import { axesOnGround, TILT } from '../../contract/tilt.ts';
+import { cross, directionOf, dot } from '../../contract/directions.ts';
+import type { Pair } from '../../contract/places.ts';
+import { compassAt, pairOf, wayTo } from '../../contract/plane.ts';
+import type { Direction } from '../../contract/tiles.ts';
+import { axesOnGround, axesOver, TILT } from '../../contract/tilt.ts';
 import { isDuring } from '../../contract/time/dates.ts';
 import { seenFrom } from '../../cook/ground/hidden.ts';
 import type { Standing } from '../../cook/ground/standing.ts';
+import { turned as turnedAbout } from '../../engine/brain/vectors.ts';
 import { firstMet, type Spot } from '../oracles/rays.ts';
 import { randomWholes } from '../random.ts';
 import { blockOn, day, gableOn, randomTown } from './built.ts';
@@ -193,4 +198,82 @@ function spotsOn(corners: readonly Spot[], across: number): Spot[] {
     const axis = (i: 0 | 1 | 2) => (1 - v) * ((1 - u) * a[i] + u * b[i]) + v * ((1 - u) * d[i] + u * c[i]);
     return [axis(0), axis(1), axis(2)];
   });
+}
+
+/*
+ * The cook works a piece of ground as a flat sheet with one heading. The engine draws the same walls on the ball, where
+ * north is another way at every place, and where a plate has carried them round. Both have to mean the same side.
+ */
+describe.each<{ readonly called: string; readonly middle: Pair; readonly turned: number }>([
+  { called: 'near a pole', middle: [70, 89.9901], turned: 0 },
+  { called: 'on a pole', middle: [-30, -90], turned: 0 },
+  { called: 'on a plate that has turned', middle: [12, 41], turned: 28 },
+  { called: 'near a pole, on a plate that has turned', middle: [-100, -89.99], turned: -73 },
+])('a wall is left out only if the picture on the ball shows its back, $called', ({ middle, turned }) => {
+  const radius = 6.371e6;
+  const pole = directionOf([-50, 20]);
+  const carried = (way: Direction) => turnedAbout(way, pole, turned);
+  const random = randomWholes(7n);
+  const walls = Array.from({ length: 300 }, () => {
+    const facing = { heading: random(0, 360), tilt: TILT };
+    const [way, turn] = [random(0, 360), random(0, 90)].map((degrees) => (degrees * Math.PI) / 180);
+    const far = random(0, 3000);
+    const at: Spot = [far * Math.sin(way as number), far * Math.cos(way as number), 0];
+    const [e, n] = [8 * Math.cos(turn as number), 8 * Math.sin(turn as number)];
+    const house = blockOn({
+      at,
+      outline: [
+        [0, 0],
+        [e, n],
+        [e - n, n + e],
+        [-n, e],
+      ],
+      height: 6,
+    });
+    const [seen] = seenFrom(facing, [house]) as [Uint8Array];
+    return house.faces.slice(0, 4).map(({ corners }, wall) => {
+      const onBall = corners.map(([x, y, z]) => {
+        const way = carried(wayTo(compassAt(middle), [at[0] + x, at[1] + y], radius));
+        return way.map((share) => share * (radius + z)) as unknown as Spot;
+      });
+      return {
+        facing,
+        place: onBall[0] as Spot,
+        out: outOf(onBall as [Spot, Spot, Spot]),
+        isSeen: seen[wall] === 1,
+      };
+    });
+  }).flat();
+  /** How many walls would be left out in a picture that shows their front, or kept in one that shows their back. */
+  const wrongFrom = (towardOf: (wall: (typeof walls)[number]) => Direction) => {
+    return walls.filter((wall) => {
+      const shows = dot(wall.out, towardOf(wall));
+      // Nobody sees a wall from its very end, and over a piece this wide the ball bends by a thousandth.
+      return Math.abs(shows) > 0.002 && shows > 0 !== wall.isSeen;
+    }).length;
+  };
+
+  test('as long as the picture keeps to the north of the middle of the piece', () => {
+    expect(wrongFrom(({ facing }) => carried(axesOver({ middle }, facing).toward))).toBe(0);
+  });
+
+  test('and many walls would be missing if it went by the north of the place under the eye', () => {
+    const wrong = wrongFrom(({ facing, place }) => {
+      const length = Math.hypot(...place);
+      return axesOver({ middle: pairOf([place[0] / length, place[1] / length, place[2] / length]) }, facing)
+        .toward;
+    });
+    expect(wrong).toBeGreaterThan(walls.length / 20);
+  });
+});
+
+/** The way that a wall faces, from three of its corners. */
+function outOf([a, b, c]: readonly [Spot, Spot, Spot]): Direction {
+  const [one, other] = [b, c].map((to) => [to[0] - a[0], to[1] - a[1], to[2] - a[2]] as const) as [
+    Spot,
+    Spot,
+  ];
+  const way = cross(one, other);
+  const length = Math.hypot(...way);
+  return [way[0] / length, way[1] / length, way[2] / length];
 }

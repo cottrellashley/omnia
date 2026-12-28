@@ -39,6 +39,7 @@ Where two pages disagree, the higher one in this list wins, and the lower one is
 | [status.md](status.md) | Where the build stands, what is next, and what waits on the owner | What it says is no longer true |
 | [slowest.md](slowest.md) | The slowest places on the way from the universe to a wall, and how they are read | A place gets better or worse |
 | [log/](log/README.md) | One page for each change that came into `main` | Every change |
+| [time-and-scale.md](time-and-scale.md) | What there is to see at each scale in each age, how fast it is best watched, and the first 380,000 years in numbers | A recipe of our own block fills a place in it, or a date turns out wrong |
 | [contract-gaps.md](contract-gaps.md) | What the contract still lacks, and by when each gap must be closed | A gap is found, or closed |
 | [glossary.md](glossary.md) | The words of the project | A new word is needed |
 | [changes/](changes/README.md) | One page for each planned change | A part ends, and the next is planned |

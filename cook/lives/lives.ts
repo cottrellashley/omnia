@@ -1,10 +1,11 @@
 import type { LivesOutside } from '../../contract/lives.ts';
 import type { Release } from '../../contract/release.ts';
 import type { DirectoryPage, PageFile } from '../page.ts';
-import { leavesOf } from './cut.ts';
+import { sharedOut } from './cut.ts';
 import { directoryOfLives } from './directory.ts';
 import { pageOfStays, placed } from './pages.ts';
 import type { Carried } from './standing.ts';
+import { refuseCrowds } from './unfit.ts';
 
 /** All that the cook makes of what stands on one plate of a body. */
 export interface Lives {
@@ -17,11 +18,13 @@ export interface Lives {
 /** Makes the pages of all that stands on a plate, and their directory. On a plate with nothing there is nothing to make. */
 export async function livesOn(
   carried: Carried,
-  release: Pick<Release, 'name' | 'start' | 'present'>,
+  release: Pick<Release, 'name' | 'start' | 'present' | 'calendar'>,
 ): Promise<Lives | undefined> {
   if (carried.standing.length === 0) return undefined;
+  const { leaves, crowds } = sharedOut(placed(carried, release));
+  refuseCrowds(carried.of, crowds, release);
   const onPages = [];
-  for (const leaf of leavesOf(placed(carried, release))) onPages.push(await pageOfStays(carried, leaf));
+  for (const leaf of leaves) onPages.push(await pageOfStays(carried, leaf));
   const { outside, pages } = directoryOfLives(carried, onPages, release);
   return { outside, pages: onPages.map(({ file }) => file), directory: pages };
 }
