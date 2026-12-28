@@ -50,13 +50,18 @@ def even_map(path, across):
     return (even[0] if len(even) == 1 else np.moveaxis(even, 0, -1)), known
 
 
-def filled(even, known, wide=6):
-    """Fills in what a map does not hold: from its nearest pixels, and further in from ever wider surroundings."""
-    whole = even * (known if even.ndim == 2 else known[..., None])
-    left, share = whole.copy(), known.astype(np.float32)
+def filled(even, known, wide=6, soft=0):
+    """
+    Fills in what a map does not hold: from its nearest pixels, and further in from ever wider surroundings. The map goes over
+    into that within `soft` pixels.
+    """
+    share = known.astype(np.float32)
+    if soft:
+        share *= step(0.55, 0.95, blurred(share, soft))
+    left = even * (share if even.ndim == 2 else share[..., None])
     while (share < 0.999).any() and wide < known.shape[1]:
         around = blurred(share, wide)
-        near = blurred(whole, wide)
+        near = blurred(left, wide)
         level = near / np.maximum(around, 1e-6)[(..., *([None] * (even.ndim - 2)))]
         take = np.clip(around * 4, 0, 1) * (1 - share)
         left += level * (take if even.ndim == 2 else take[..., None])
@@ -261,6 +266,90 @@ def jupiter(raw, across):
     return (out / 1.65).astype(np.float32), None, 6.9911e7
 
 
+def ramp(level, stops):
+    """A colour for each number of a map, between those that some numbers have. The colours are given as a screen has them."""
+    at, colours = zip(*stops)
+    light = as_light(np.array(colours, np.float64) / 255)
+    return np.stack([np.interp(level, at, light[:, part]) for part in range(3)], axis=-1).astype(np.float32)
+
+
+def evened(even, wide, share):
+    """Takes off a share of what differs only broadly, because the pictures of a mosaic were not all lit alike."""
+    broad = blurred(even, wide)
+    return even * (np.median(even) / np.maximum(broad, 1)) ** share
+
+
+def io(raw, across):
+    """To an eye the colours of Io are the same as on the map of Galileo, but far paler, says the page of the map."""
+    even, known = even_map(raw / "Io_GalileoSSI-Voyager_Global_Mosaic_ClrMerge_1km.tif", across)
+    natural = as_light_of(filled(even, known))
+    level = natural.mean(axis=2, keepdims=True)
+    hue = 1 + 0.6 * (natural / np.maximum(level, 1e-4) - 1)
+    # What is olive on the map is sulphur, and yellow to an eye.
+    hue[..., 1] = np.minimum(hue[..., 1], 0.8 * hue[..., 0] + 0.02)
+    bright = 0.5 * (level / np.median(level)) ** 0.72
+    tint = np.array([1.13, 1.0, 0.8], np.float32)
+    return (np.clip(bright, 0, 1.1) * hue * tint / 1.65).astype(np.float32), None, 1.82146e6
+
+
+def europa(raw, across):
+    """Pale ice, with long cracks that are the browner the darker they are."""
+    even, known = even_map(raw / "Europa_Voyager_GalileoSSI_global_mosaic_500m.tif", across)
+    one = across / 360
+    even = evened(filled(even, known & (even > 8), 3 * one, 1.2 * one), 30 * one, 0.35)
+    stops = [(40, (92, 64, 46)), (95, (163, 129, 99)), (135, (206, 187, 161)), (160, (226, 214, 195)), (215, (246, 242, 232))]
+    return ramp(even, stops) / 1.65, None, 1.56209e6
+
+
+def ganymede(raw, across):
+    """Dark old ground, brown with dust, and bright young ice in long bands. The colours of the mosaic change from piece to piece."""
+    even, known = even_map(raw / "Ganymede_Voyager_GalileoSSI_Global_ClrMosaic_1435m.tif", across)
+    one = across / 360
+    grey = filled(even.mean(axis=2), known & (even.min(axis=2) > 26), 3 * one, 1.2 * one)
+    grey = evened(grey, 35 * one, 0.35)
+    stops = [(35, (58, 50, 42)), (80, (114, 101, 86)), (115, (158, 146, 130)), (150, (196, 189, 178)), (230, (246, 244, 240))]
+    return ramp(grey, stops) / 1.65, None, 2.632345e6
+
+
+def callisto(raw, across):
+    """The darkest of the four: old ground full of craters, and ice that is bright where something has struck."""
+    even, known = even_map(raw / "Callisto_Voyager_GalileoSSI_global_mosaic_1km.tif", across)
+    one = across / 360
+    even = evened(filled(even, known & (even > 10), 3 * one, 1.2 * one), 25 * one, 0.6)
+    stops = [(20, (44, 37, 31)), (45, (84, 73, 62)), (65, (118, 105, 91)), (110, (176, 165, 150)), (220, (242, 238, 230))]
+    return ramp(even, stops) / 1.65, None, 2.4093e6
+
+
+def triton(raw, across):
+    """
+    Voyager 2 saw the south of Triton, pale with frost of nitrogen and a little pink. Nobody has seen the rest, and there the
+    map goes on in one even tone. Triton goes round backward, so in the recipe of its world it stands on its head.
+    """
+    even, known = even_map(raw / "Triton_Voyager2_ClrMosaic_GlobalFill_600m.tif", across)
+    one = across / 360
+    # Where nobody has seen it, the tone is that of what lies beside it, and further in that of the whole rim.
+    natural = as_light_of(filled(even, known, 6 * one, 3 * one))
+    level = natural.mean(axis=2)
+    hue = blurred(natural / np.maximum(level, 1e-4)[..., None], 0.6 * one)
+    green = np.clip(hue[..., 1] - 1, 0, 1)[..., None]
+    hue = 1 + 0.16 * (hue - green * np.array([-0.5, 1, -0.5], np.float32) - 1)
+    bright = 0.55 * (level / np.median(level[known])) ** 0.62
+    natural = np.clip(bright, 0.05, 1)[..., None] * hue * np.array([1.1, 0.965, 0.9], np.float32)
+    return (natural[::-1, ::-1] / 1.65).astype(np.float32), None, 1.35e6
+
+
+def pluto(raw, across):
+    """
+    The colours are those that New Horizons saw: a heart of pale ice, brown ground, and a belt of dark red tar. The far
+    south lay in the dark, and there the map goes on in one even tone.
+    """
+    even, known = even_map(raw / "Pluto_NewHorizons_Global_Mosaic_300m_Jul2017_8bit.tif", across)
+    one = across / 360
+    even = filled(even, known & (even > 1), 6 * one, 3 * one)
+    stops = [(8, (60, 36, 26)), (45, (104, 68, 50)), (90, (172, 137, 109)), (130, (212, 187, 160)), (165, (235, 220, 200)), (225, (252, 246, 236))]
+    return ramp(even, stops) / 1.65, None, 1.1883e6
+
+
 @dataclass
 class Source:
     file: str
@@ -331,6 +420,54 @@ SOURCES = {
         "Free to use, by the image policy of the Jet Propulsion Laboratory",
         "Map of Jupiter: NASA/JPL/Space Science Institute",
     ),
+    "galileo-io": Source(
+        "Io_GalileoSSI-Voyager_Global_Mosaic_ClrMerge_1km.tif",
+        "Io Galileo SSI / Voyager Global Color Merge Mosaic 1km",
+        "USGS Astrogeology Science Center, from the Planetary Data System",
+        USGS + "io_galileo_ssi_global_color_merge_mosaic_1km",
+        FREE,
+        "Mosaic of Io: USGS Astrogeology Science Center",
+    ),
+    "galileo-europa": Source(
+        "Europa_Voyager_GalileoSSI_global_mosaic_500m.tif",
+        "Europa Voyager - Galileo SSI Global Mosaic 500m",
+        "USGS Astrogeology Science Center",
+        USGS + "europa_voyager_galileo_ssi_global_mosaic_500m",
+        "Free to use. Its page names no limits",
+        "Mosaic of Europa: USGS Astrogeology Science Center",
+    ),
+    "galileo-ganymede": Source(
+        "Ganymede_Voyager_GalileoSSI_Global_ClrMosaic_1435m.tif",
+        "Ganymede Voyager - Galileo SSI Color Global Mosaic 1.4km",
+        "USGS Astrogeology Science Center",
+        USGS + "ganymede_voyager_galileo_ssi_color_global_mosaic_1_4km",
+        FREE,
+        "Mosaic of Ganymede: USGS Astrogeology Science Center",
+    ),
+    "galileo-callisto": Source(
+        "Callisto_Voyager_GalileoSSI_global_mosaic_1km.tif",
+        "Callisto Galileo SSI / Voyager Global Mosaic 1km",
+        "USGS Astrogeology Science Center",
+        USGS + "callisto_galileo_voyager_global_mosaic_1km",
+        FREE,
+        "Mosaic of Callisto: USGS Astrogeology Science Center",
+    ),
+    "voyager-triton": Source(
+        "Triton_Voyager2_ClrMosaic_GlobalFill_600m.tif",
+        "Triton Voyager 2 Global Color Mosaic 600m",
+        "NASA, the Jet Propulsion Laboratory and Paul Schenk",
+        USGS + "triton_voyager_2_global_color_mosaic_600m",
+        NAMED,
+        "Mosaic of Triton: NASA, JPL, Paul Schenk",
+    ),
+    "new-horizons-pluto": Source(
+        "Pluto_NewHorizons_Global_Mosaic_300m_Jul2017_8bit.tif",
+        "Pluto New Horizons LORRI - MVIC Global Mosaic 300m",
+        "NASA, Johns Hopkins Applied Physics Laboratory, Southwest Research Institute and the Lunar and Planetary Institute",
+        USGS + "pluto_new_horizons_lorri_mvic_global_mosaic_300m",
+        "Free to use. Its page asks to name the makers",
+        "Mosaic of Pluto: NASA, Johns Hopkins APL, Southwest Research Institute, Lunar and Planetary Institute",
+    ),
 }
 
 
@@ -372,6 +509,48 @@ BODIES = {
         "The cloud of Jupiter as Cassini saw it in December 2000. Its bands stay, and its spots and curls come and go.",
         "1831",
         ("cassini-jupiter",),
+        2,
+    ),
+    "io": Body(
+        io,
+        "Io as an eye would see it, from the pictures of Galileo and Voyager. Its volcanoes lay new ground all the time.",
+        "1979",
+        ("galileo-io",),
+        2,
+    ),
+    "europa": Body(
+        europa,
+        "Europa as an eye would see it, from the pictures of Galileo and Voyager. Its ice is young, and its colours are ours.",
+        "{ year: -60000000, doubt: 30000000 }",
+        ("galileo-europa",),
+        2,
+    ),
+    "ganymede": Body(
+        ganymede,
+        "Ganymede as an eye would see it, from the pictures of Galileo and Voyager.",
+        "{ year: -2000000000, doubt: 1000000000 }",
+        ("galileo-ganymede",),
+        2,
+    ),
+    "callisto": Body(
+        callisto,
+        "Callisto as an eye would see it, from the pictures of Galileo and Voyager. Its colours are ours.",
+        "{ year: -3800000000, doubt: 400000000 }",
+        ("galileo-callisto",),
+        2,
+    ),
+    "triton": Body(
+        triton,
+        "Triton as an eye would see it, from the pictures of Voyager 2. Nobody has seen its north, which is one even tone here.",
+        "{ year: -10000000, doubt: 5000000 }",
+        ("voyager-triton",),
+        2,
+    ),
+    "pluto": Body(
+        pluto,
+        "Pluto as New Horizons saw it. Its far south lay in the dark, and is one even tone here.",
+        "{ year: -10000000, doubt: 5000000 }",
+        ("new-horizons-pluto",),
         2,
     ),
 }
