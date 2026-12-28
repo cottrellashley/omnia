@@ -1,7 +1,14 @@
 import { type Descent, descent } from './descent.ts';
 import { type Source, source } from './evidence.ts';
 import { misfits } from './fit/fit.ts';
-import { type FaultInFile, type Held, layersToAsk, type Records, startOf } from './fit/records.ts';
+import {
+  type FaultInFile,
+  type Faults,
+  type Held,
+  layersToAsk,
+  type Records,
+  startOf,
+} from './fit/records.ts';
 import { type Happening, happening } from './happenings.ts';
 import { type Journey, journey } from './journeys.ts';
 import { readRecords } from './json.ts';
@@ -49,9 +56,15 @@ export type WorldReading =
   | { readonly world: World; readonly faults?: undefined }
   | { readonly world?: undefined; readonly faults: readonly FaultInFile[] };
 
-/** Reads the recipes of a world, and answers with the world, or with what is wrong, file by file and line by line. */
-export function readWorld(files: readonly RecipeFile[]): WorldReading {
-  const { world, faults } = worldIn(files);
+/** One more check of records that fit together, for a reader that knows more than the contract does. */
+export type OwnCheck = (records: Records) => Faults;
+
+/**
+ * Reads the recipes of a world, and answers with the world, or with what is wrong, file by file and line by line. Whoever
+ * reads it may bring a check of its own, whose faults are told in the same way.
+ */
+export function readWorld(files: readonly RecipeFile[], ownCheck: OwnCheck = () => []): WorldReading {
+  const { world, faults } = worldIn(files, ownCheck);
   if (world) return { world };
   const paths = files.map(({ path }) => path);
   return {
@@ -59,7 +72,7 @@ export function readWorld(files: readonly RecipeFile[]): WorldReading {
   };
 }
 
-function worldIn(files: readonly RecipeFile[]): WorldReading {
+function worldIn(files: readonly RecipeFile[], ownCheck: OwnCheck): WorldReading {
   const faults: FaultInFile[] = [];
   const recipes = files.flatMap(({ path, text }) => {
     const found = path.endsWith('.json') ? readRecords(text) : readRecipes(text);
@@ -108,8 +121,10 @@ function worldIn(files: readonly RecipeFile[]): WorldReading {
     journeys: all('journey', journey(settled.value)),
   };
   if (!released || faults.length > 0) return { faults };
-  const wrong = misfits({ release: released, ...records }, settled.value);
-  return wrong.length > 0 ? { faults: wrong } : { world: worldOf({ release: released, ...records }) };
+  const whole = { release: released, ...records };
+  const misfit = misfits(whole, settled.value);
+  const wrong = misfit.length > 0 ? misfit : [...ownCheck(whole)];
+  return wrong.length > 0 ? { faults: wrong } : { world: worldOf(whole) };
 }
 
 function heldIn(path: string, { given, lineOf, tellOf = (_, said) => said }: Recipe): Held<undefined> {

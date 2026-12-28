@@ -3,6 +3,7 @@ import { join, sep } from 'node:path';
 import { withCommas } from '../../contract/checked.ts';
 import { type RecipeFile, readWorld, type World } from '../../contract/world.ts';
 import { inOrder } from '../block.ts';
+import { looksInTheKit } from '../looks.ts';
 
 /** Every file of recipes in a folder and in the folders under it, in the order of their paths. */
 export function recipesIn(folder: string): RecipeFile[] {
@@ -35,7 +36,7 @@ export function worldAsked(command: string, given: readonly string[]): Asked {
       fault: `The folder "${folder}" holds no recipes. They lie in files that end in ".yaml" or ".json".`,
     };
   }
-  const { world, faults } = readWorld(files);
+  const { world, faults } = readWorld(files, looksInTheKit);
   if (world) return { world, folder };
   const lines = faults
     .slice(0, MOST_TOLD)
