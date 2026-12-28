@@ -4,6 +4,7 @@ import { linkInPage, paceInPage, restInPage, writeInPage, zoomInPage } from './d
 import { CHANNEL, type Gathered, listenInPage, listenInWorker } from './listen.ts';
 import { type Route, ZOOM } from './route.ts';
 import { type Jump, jumpOf, type Told, toldOf, widthInWords } from './told.ts';
+import { CATEGORIES } from './trace.ts';
 
 /** How far one pixel of the wheel goes. It is `WHEEL` in `apps/omnia/hand.ts`. */
 const A_PIXEL = 0.000477;
@@ -22,11 +23,20 @@ export interface Ridden {
   readonly faults: readonly string[];
 }
 
+/** How the ride goes. */
+export interface Way {
+  readonly route: Route;
+  /** The size of the window. Without it, it is as large as the browser makes it. */
+  readonly window?: Window | null;
+  /** A file into which Chrome writes what each of its threads did on the way down. It makes that leg slower. */
+  readonly trace?: string;
+}
+
 /** Opens the page at an address in a browser, and takes it along the whole route. */
 export async function rideAlong(
   browser: Browser,
   address: string,
-  { route, window = null }: { readonly route: Route; readonly window?: Window | null },
+  { route, window = null, trace }: Way,
   say: (line: string) => void,
 ): Promise<Ridden> {
   const context = await browser.newContext({ viewport: window });
@@ -93,7 +103,9 @@ export async function rideAlong(
     const start = first.heard.at(-1)?.width ?? 2.2e7;
     await ride(`Out to ${widthInWords(route.widest)}`, () => zoom(route.widest));
     await ride(`Back in to ${widthInWords(start)}`, () => zoom(start));
+    if (trace) await browser.startTracing(page, { path: trace, categories: CATEGORIES });
     await ride(`In to ${widthInWords(route.narrowest)}`, () => zoom(route.narrowest));
+    if (trace) await browser.stopTracing();
     await ride(`Back out to ${widthInWords(start)}`, () => zoom(start));
     for (const date of route.dates) {
       await jump(`To the date ${date}`, () => page.evaluate(writeInPage, ['when', date] as const));

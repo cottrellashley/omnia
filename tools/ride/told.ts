@@ -1,5 +1,5 @@
 import { type Spread, spreadOf } from '../../apps/rig/spread.ts';
-import type { Gathered, Refresh, Took } from './listen.ts';
+import type { Gathered, Heard, Refresh, Took } from './listen.ts';
 
 /* From all that was gathered on a leg of the ride to the few numbers that say how it felt. */
 
@@ -32,6 +32,19 @@ export interface Told {
   readonly onChip: number;
   /** The fewest pixels that a picture was drawn with. */
   readonly pixels: number;
+  /** The same leg by how wide the view was, in the order of the way. */
+  readonly stretches: readonly Stretch[];
+}
+
+/** The part of a leg in which the view was between one width and the next, which is four times narrower. */
+export interface Stretch {
+  /** The middle of the two widths, in metres. */
+  readonly width: number;
+  readonly pictures: number;
+  /** The longest from one picture to the next. */
+  readonly longest: number;
+  readonly coarse: number;
+  readonly chip?: Spread;
 }
 
 /** A leg that somebody began at an instant. What was there before that is no part of it. */
@@ -61,7 +74,7 @@ export function toldOf(leg: string, began: number, gathered: Gathered): Told | u
     answered: first.at - began,
     pageHeld: longestStep(since(gathered.page)),
     engineHeld: longestStep(since(gathered.engine)),
-    coarse: heard.filter(({ settled }) => /coarse|not here/.test(settled)).length / heard.length,
+    coarse: shareCoarse(heard),
     ...(thread && { thread }),
     ...(onTheChip && { chip: onTheChip }),
     files: files.length,
@@ -69,7 +82,37 @@ export function toldOf(leg: string, began: number, gathered: Gathered): Told | u
     bytesASecond: mostInASecond(files.map(([at, lasted, bytes]) => [at + lasted, bytes])),
     onChip: Math.max(0, ...room.map(([, bytes]) => bytes)),
     pixels: Math.min(...heard.map(({ pixels }) => pixels)),
+    stretches: stretchesOf(heard, chip),
   };
+}
+
+function stretchesOf(heard: readonly Heard[], chip: readonly Took[]): readonly Stretch[] {
+  const stretchAt = (width: number) => Math.floor(Math.log(width) / Math.log(4));
+  const found = new Map<number, { shown: Heard[]; longest: number; chip: number[] }>();
+  heard.forEach((shown, index) => {
+    const stretch = found.get(stretchAt(shown.width)) ?? { shown: [], longest: 0, chip: [] };
+    stretch.shown.push(shown);
+    stretch.longest = Math.max(stretch.longest, shown.at - (heard[index - 1]?.at ?? shown.at));
+    found.set(stretchAt(shown.width), stretch);
+  });
+  // The page hears of a picture just after the chip was given it.
+  let next = 0;
+  for (const [at, lasted] of chip) {
+    while (next < heard.length && (heard[next]?.at ?? at) < at) next += 1;
+    const shown = heard[next];
+    if (shown) found.get(stretchAt(shown.width))?.chip.push(lasted);
+  }
+  return [...found].map(([stretch, { shown, longest, chip: took }]) => ({
+    width: 2 * 4 ** stretch,
+    pictures: shown.length,
+    longest,
+    coarse: shareCoarse(shown),
+    ...(took.length > 0 && { chip: spreadOf(took) }),
+  }));
+}
+
+function shareCoarse(heard: readonly Heard[]): number {
+  return heard.filter(({ settled }) => /coarse|not here/.test(settled)).length / heard.length;
 }
 
 function longestStep(refreshes: readonly Refresh[]): number {
@@ -169,6 +212,20 @@ export function tableOf(legs: readonly Told[]): string {
       'On the chip',
     ],
     rows,
+  );
+}
+
+/** The table of one leg by how wide the view was. */
+export function tableOfStretches({ stretches }: Told): string {
+  return lines(
+    ['Around', 'Pictures', 'Longest gap in ms', 'Still coarse', 'Chip in ms: middle, 95%, most'],
+    stretches.map(({ width, pictures, longest, coarse, chip }) => [
+      widthInWords(width),
+      `${pictures}`,
+      fine(longest),
+      `${Math.round(100 * coarse)}%`,
+      chip ? `${fine(chip.middle)}, ${fine(chip.p95)}, ${fine(chip.most)}` : '',
+    ]),
   );
 }
 
