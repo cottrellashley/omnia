@@ -86,7 +86,7 @@ thing: block:good/house
 names: [{ name: House, language: en }]
 life: { start: 1300, end: 1400 }
 parent: block:good/town
-place: { ground: [3.0001, 3], height: 2, plate: east }
+place: { ground: [3.0001, 3], height: 0.5, plate: east }
 rank: 5
 evidence: [{ source: block:good/source, sure: made up }]
 

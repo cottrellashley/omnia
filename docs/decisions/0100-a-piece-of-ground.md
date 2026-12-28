@@ -13,6 +13,8 @@
 
 **Heights** are a grid of any step, in metres above the ball. Between them the ground goes over smoothly, by the curve of Catmull and Rom. The thing stands on its ground, to within a metre, or the check says so.
 
+**The height of a thing counts from the ball too,** and not from the ground under it. The check holds everything that is placed on a piece of ground against that ground as every picture shows it, also over the outer tenth, where it goes over to the ball ([D-0102](0102-heights-in-tiles.md)). Where one lies more than a metre under it or over it, the author is told by how much, and which height to write. A thing with a ground of its own is held against that one alone.
+
 **Cover** is layers of outlines and of ways with a width. Each shape has a life of its own, so nobody has to repeat a whole layer to add one road.
 
 **A building** is a footprint, with its yards, a height, a shape of roof and a style. A style holds what many buildings share: the look and the colour of walls and roof, how steep the roof is, how high a floor is, and how far one window lies from the next. Each building may differ in height, roof, colour and years. The cook makes the walls and the roof out of that.
@@ -32,6 +34,7 @@ One file for the angle keeps the cook and the engine from ever disagreeing about
 - A piece wider than a tenth of the radius has to be cut in two. At the edge of the widest one, a place lies off by 1 part in 1,200, and a length by up to 1 part in 400.
 - Heights do not change with the date yet. A hill that is dug away waits for the effects of part 1c.
 - A roof has one of six shapes. Anything else is a model.
+- Nothing that can be chosen may lie high over a piece of ground, or deep under it. A room at the top of a tower and a tomb under a hill have to wait for a way to say so.
 
 ## What it changes
 
@@ -41,4 +44,4 @@ One file for the angle keeps the cook and the engine from ever disagreeing about
 
 ## How it is tested
 
-`tests/contract/plane.test.ts`, `tests/contract/tilt.test.ts`, and the bad examples in `tests/contract/bad/grounds.yaml`. Gates 3 and 14.
+`tests/contract/plane.test.ts`, `tests/contract/tilt.test.ts`, `tests/contract/pieces.test.ts`, and the bad examples in `tests/contract/bad/grounds.yaml`. Gates 3 and 14.

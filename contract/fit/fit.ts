@@ -4,7 +4,13 @@ import { onGround, onOrbits, onPlates, roundGlobes, turnsWithGround, withGround 
 import { described, oneOfEach } from './ids.ts';
 import { withHappenings, withHeirs, withNames, withOrigins, withoutCircles, withParents } from './lives.ts';
 import { madeOfWhatIsThere, materialsDescribed, waysLeadDown } from './matter.ts';
-import { fitTheirGlobes, haveMiddles, lastWithTheirGround, standOnTheirGround } from './pieces.ts';
+import {
+  fitTheirGlobes,
+  haveMiddles,
+  lastWithTheirGround,
+  standOnPieces,
+  standOnTheirGround,
+} from './pieces.ts';
 import type { FaultInFile, Faults, Records } from './records.ts';
 import { ballsGiveNone, sharesOfReach, withinSizes } from './sizes.ts';
 import { inSpace, roundTheirBalls } from './space.ts';
@@ -52,6 +58,7 @@ const ROUNDS: readonly (readonly Check[])[] = [
     withinSizes,
     roundTheirBalls,
   ],
+  [standOnPieces],
 ];
 
 /** What is wrong with the records of a world once they are put together. Each of them is sound alone. */

@@ -85,7 +85,7 @@ thing: block:bad/x
 names: [{ name: X, language: en }]
 life: { start: 1200 }
 parent: block:good/ball
-place: { ground: [41.9, 112.5], height: high } # says: "ground" is [41.9,112.5]. Give [longitude, latitude] in degrees, from -180 to 180 and from -90 to 90. # says: "height" is "high". Give metres above the ground, less than 0 for below it.
+place: { ground: [41.9, 112.5], height: high } # says: "ground" is [41.9,112.5]. Give [longitude, latitude] in degrees, from -180 to 180 and from -90 to 90. # says: "height" is "high". Give metres above the ball of the body, less than 0 for below it.
 rank: 1
 evidence: [{ source: block:good/source, sure: made up }]
 

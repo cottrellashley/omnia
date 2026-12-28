@@ -241,8 +241,30 @@ function* placesIn(
   }
 }
 
+/** Over this share of its width, on every side, a piece of ground goes over to the ball round it. */
+export const EDGE = 0.1;
+
 /**
- * How high a piece of ground lies at a place, in metres above the ball. Between four heights it goes over smoothly, by
+ * How high a piece of ground lies at a place as every picture shows it, in metres above the ball. One without heights lies
+ * at the height of its thing. Toward its edge, each goes over to the ball, and beyond that it is the ball.
+ */
+export function heightShownAt(
+  { across, heights }: Pick<Ground, 'across' | 'heights'>,
+  ofThing: number,
+  [east, north]: Offset,
+): number {
+  const inward = (across / 2 - Math.sqrt(east * east + north * north)) / (across * EDGE);
+  if (inward <= 0) return 0;
+  return softly(inward) * (heights ? heightAt(heights, [east, north]) : ofThing);
+}
+
+/** From 0 up to 1, with no bend at either end. */
+function softly(share: number): number {
+  return share >= 1 ? 1 : share * share * (3 - 2 * share);
+}
+
+/**
+ * How high the heights of a recipe lie at a place, in metres above the ball. Between four heights it goes over smoothly, by
  * the curve that comes through each of them (Catmull and Rom, 1974). Past the last row it keeps on level.
  */
 export function heightAt({ apart, rows }: Heights, [east, north]: Offset): number {
