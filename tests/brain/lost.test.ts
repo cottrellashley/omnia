@@ -7,7 +7,7 @@ import type { Phase } from '../../contract/parts.ts';
 import { addSpan, compareDates, type ExactDate, spanBetween, spanOf } from '../../contract/time/dates.ts';
 import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
-import { choose, zoomTo } from '../../engine/brain/moves.ts';
+import { choose } from '../../engine/brain/moves.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
@@ -15,7 +15,7 @@ import { type About, aboutAt } from '../oracles/about.ts';
 import { whatExists } from '../oracles/exists.ts';
 import { groundUnder, isStable, placeOnGround } from '../oracles/ground.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
-import { blockOf, dateTo, knownIn, wayTo } from './known.ts';
+import { blockOf, dateTo, knownIn, wayTo, widthTo } from './known.ts';
 import { instantsOf, lotsOf, roundTick, turningPointsOf, WINDOW } from './views.ts';
 
 /*
@@ -156,14 +156,14 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       const next = choose(known, view, id);
       if (!next) throw new Error(`${id} cannot be chosen from ${JSON.stringify(view)}`);
       // Where the width and the date change in one step, the date goes first.
-      view = zoomTo(known, dateTo(known, world, next, date), width);
+      view = widthTo(known, dateTo(known, world, next, date), width);
       expect([view.chosen, view.date, view.width]).toEqual([id, date, width]);
       expectNotLost(view, planOf(known, view, WINDOW), aboutAt(world, id, date));
       // Whatever a person does, the link of the view opens it again as it is.
       const opened = openedIn(readLink(linkOf(view)).value as View, world.release);
       expect(opened).toEqual({ value: view });
-      const { way = [] } = known.thing(id) as ThingEntry;
-      expect(faultsOnWay(view, way)).toEqual([]);
+      const [way, wayToKept] = [id, view.kept?.thing ?? id].map((id) => (known.thing(id) as ThingEntry).way);
+      expect(faultsOnWay(view, way ?? [], wayToKept)).toEqual([]);
     }
   });
 

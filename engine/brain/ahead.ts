@@ -31,10 +31,14 @@ export interface Going {
 
 export const AT_REST: Going = { zoom: 0, hand: [0, 0] };
 
-/** The view so many ms from now. A view that stands still stays the same one. */
+/**
+ * The view so many ms from now. A view that stands still stays the same one, and so does one of which it is not known yet
+ * what it is about, because no move of it is made before that.
+ */
 export function viewAfter(known: Known, view: View, window: Window, { zoom, hand }: Going, ms: number): View {
-  const { view: later } = runTo(known, view, { from: view.date, pictures: Math.round(ms), aSecond: 1000 });
-  const wide = zoom === 0 ? later : zoomTo(known, later, later.width * 10 ** ((zoom * ms) / 1000));
+  const run = { from: view.date, pictures: Math.round(ms), aSecond: 1000 };
+  const later = runTo(known, view, run)?.view ?? view;
+  const wide = (zoom !== 0 && zoomTo(known, later, later.width * 10 ** ((zoom * ms) / 1000))) || later;
   const [right, up] = [(hand[0] * ms) / 1000, (hand[1] * ms) / 1000];
   return right === 0 && up === 0 ? wide : turnBy(known, wide, window, [right, up]);
 }
@@ -57,7 +61,7 @@ export function* nextPages(
   const planFor = keptBy((view: View) => planOf(known, view, window));
   const after = (ms: number) => planFor(viewAfter(known, view, window, going, wait + ms));
   const first = viewAfter(known, view, window, going, wait);
-  const wider = (times: number) => planFor(zoomTo(known, first, view.width * times));
+  const wider = (times: number) => planFor(zoomTo(known, first, view.width * times) ?? first);
 
   const soon = [after(0), after(STEP), after(2 * STEP)];
   // Until it is known what is there, nobody can say which tiles are wanted.

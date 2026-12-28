@@ -57,7 +57,7 @@ The first honest dates come at the end of part 1a, when one of every part has be
 
 ## The repository
 
-The repository gets one folder for each part of the design, and a test keeps the lines between them. Decision notes [D-0007](decisions/0007-folders-and-threads.md), [D-0014](decisions/0014-the-one-command.md), [D-0018](decisions/0018-the-chip-layer.md), [D-0019](decisions/0019-the-rig.md), [D-0020](decisions/0020-where-the-pages-are-published.md), [D-0045](decisions/0045-what-the-one-command-lets-through.md) and [D-0053](decisions/0053-one-door.md) give the reasons.
+The repository gets one folder for each part of the design, and a test keeps the lines between them. Decision notes [D-0007](decisions/0007-folders-and-threads.md), [D-0014](decisions/0014-the-one-command.md), [D-0018](decisions/0018-the-chip-layer.md), [D-0019](decisions/0019-the-rig.md), [D-0020](decisions/0020-where-the-pages-are-published.md), [D-0045](decisions/0045-what-the-one-command-lets-through.md), [D-0053](decisions/0053-one-door.md) and [D-0054](decisions/0054-the-engine-is-joined.md) give the reasons.
 
 | Folder | Holds | May use |
 |---|---|---|
@@ -65,7 +65,7 @@ The repository gets one folder for each part of the design, and a test keeps the
 | `limits/` | The limits as numbers that code reads, made from [limits.md](limits.md). Data and no code | Nothing |
 | `kit/` | `shaders`: parts of shaders. `looks`: the standard looks that recipes name. `templates`: what turns a subject into parts | `contract` |
 | `cook/` | From recipes and sources to pages: check, expand templates, cut, reduce, join, name, prove cover | `contract`, `kit`, `limits` |
-| `engine/act` | The commands, the questions and the notices. The only door for a page | `contract`, and `engine/run/worker.ts` as the address of a new worker |
+| `engine/act` | The commands, the questions and the notices. The only door for a page | `contract`, and `engine/run/worker.ts` and `engine/load/fetcher/worker.ts` as the addresses of new workers |
 | `engine/plan` | The plan of a picture: the format between the brain and the chip side | `contract` |
 | `engine/brain` | From a view to a plan | `contract`, `limits`, `engine/plan` |
 | `engine/gpu` | A thin layer on WebGPU: the device, pools, passes and their timers | Nothing of ours |
@@ -81,7 +81,7 @@ The repository gets one folder for each part of the design, and a test keeps the
 | `apps/rig` | The measuring page | `engine`, `contract`, `limits`, `apps/look` |
 | `apps/look` | The look tried in motion: two films, a globe and a sky. It is thrown away once the engine draws the look, so only the measuring page may use it | `engine/act`, `engine/gpu`, `engine/run`, `limits` |
 | `tools/browser` | The pinned Chrome on its software chip, with our own pages to open in it | Nothing of ours |
-| `tools/build` | Builds the pages that are published, and serves them on this machine as the host does | Nothing of ours |
+| `tools/build` | Builds the pages that are published and cooks the worlds that they open, and serves them on this machine as the host does | `cook` |
 | `tools/numbers` | Reads a file of numbers from the rig, and says which limits it holds | `apps/rig` |
 | `tools/prove` | Draws both sides of a crossing, and runs the laws that need a picture | `cook`, `engine`, `kit`, `contract`, `limits`, `tools/browser` |
 | `tools/verify` | The one command and its checks | `tools/browser` |
@@ -95,7 +95,7 @@ Six lines are held by a test from the first change.
 3. The brain never touches the chip.
 4. The site, and everything built on top, reaches the engine only through `act`.
 5. The cook never uses the engine. Only `tools/prove` joins them.
-6. Only `engine/run` joins the parts of the engine. `engine/act` starts the worker of `engine/run` by its address, and never imports it.
+6. Only `engine/run` joins the parts of the engine. `engine/act` starts the workers of `engine/run` and `engine/load` by their addresses, and never imports them.
 
 The brain, the loader's swaps and the chip side live in one worker, which draws to a canvas that the page hands over. The same code can run in the page, for a browser that cannot draw from a worker.
 

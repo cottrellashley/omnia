@@ -24,9 +24,11 @@ Everything here goes by doublings of the width, and the date enters none of it. 
 
 **A mark has a sign that is 2% of the width across from its middle,** which is 14 pixels in a picture 720 high. A body is a ball from a disc of 2 pixels on, and its sign goes once the ball is as large as the sign.
 
-**Two globes are drawn from tiles at most,** the two nearest to the middle of the picture. Four lamps light a picture at most, the brightest at its middle.
+**Two globes are drawn from tiles at most,** the two nearest to the middle of the picture. One that lies wholly behind the ground in front is left out, where that ground covers the picture up to its corners. Four lamps light a picture at most, the brightest at its middle.
 
-**All tiles of a layer are read at one level in time.** It is the finest whose keys last at least as long as one picture covers, and whose pages the line can bring at this pace. The layers of a picture share the line evenly.
+**A globe that is seen on edge is read at a coarser level.** Near its edge the tiles lie almost on edge to the eye, and a sharp level has thousands of them there. So the level goes down until no layer has more than 140, which is the ground that the chip is timed with ([limits.md](../limits.md)). A picture with more than 1280 x 720 pixels may have as many more. Ground that is seen from above stays below that, and so does a whole globe.
+
+**All tiles of a layer are read at one level in time.** It is the finest whose keys last at least as long as one picture covers, and whose pages the line can bring at this pace. The layers of a picture share the line evenly. While its grids are on their way, a tile shows what is held of another level ([D-0025](0025-what-a-click-keeps-and-what-a-plan-holds.md)).
 
 ## Why
 
@@ -47,6 +49,7 @@ Everything here goes by doublings of the width, and the date enters none of it. 
 
 ## How it is tested
 
+- `tests/brain/edge.test.ts`: a planet behind the ground of its moon is asked for nothing, no globe is left out that any point of the picture shows, and one seen on edge has a bounded number of tiles.
 - `tests/brain/stand.test.ts`: the top turns by less than 130 degrees in any power of ten, and is there before the ground comes in front. The eye and everything on the way agree with the precise oracle within a thousandth of the limit.
 - `tests/brain/plan.test.ts`: a tiny step of the zoom or of a drag changes what is drawn by as little, so nothing pops.
 - `tests/brain/front.test.ts`, against the oracle `front.ts`: how much shows of what stands in front.

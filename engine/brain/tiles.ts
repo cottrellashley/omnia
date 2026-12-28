@@ -23,12 +23,18 @@ export interface Sight {
 
 /** The tiles of a level that a picture shows any part of, from its middle outward. */
 export function tilesIn(sight: Sight, level: number): readonly Tile[] {
+  return tilesUpTo(sight, level, Number.POSITIVE_INFINITY) ?? [];
+}
+
+/** The same, or nothing where they are more than so many. No more than those are looked for then. */
+export function tilesUpTo(sight: Sight, level: number, most: number): readonly Tile[] | undefined {
   const edges = edgesOf(sight);
   const found: Found[] = [];
   for (const face of FACES.keys()) {
     const side = sideOfCube(sight.axes, face, edges);
-    search({ side, edges, level, found }, { face, level: 0, x: 0, y: 0 }, WHOLE_FACE);
+    search({ side, edges, level, most, found }, { face, level: 0, x: 0, y: 0 }, WHOLE_FACE);
   }
+  if (found.length > most) return undefined;
   return found.sort((a, b) => a.far - b.far).map(({ tile }) => tile);
 }
 
@@ -38,6 +44,8 @@ interface Search {
   readonly edges: Edges;
   /** The level that is looked for. */
   readonly level: number;
+  /** The search ends once it has found more than so many. */
+  readonly most: number;
   readonly found: Found[];
 }
 
@@ -121,8 +129,8 @@ function cornersOf({ left, right, bottom, top }: Edges): Spot[] {
 
 /** Looks for tiles in one tile, whose sides lie along four lines on the side of the cube. */
 function search(on: Search, { face, level, x, y }: Tile, lines: Edges): void {
-  const { side, edges, found } = on;
-  if (!isSeen(side, edges, lines, level)) return;
+  const { side, edges, found, most } = on;
+  if (found.length > most || !isSeen(side, edges, lines, level)) return;
   const across = 2 ** level;
   const { left, right, bottom, top } = lines;
   const [middle, half] = [lineAt((x + 0.5) / across), lineAt((y + 0.5) / across)];
@@ -235,7 +243,8 @@ function crosses(
 /** Where a side of a tile comes to lie at some distance to one side: (start + run * way) = edge * √(least + run²). */
 function runsTo(start: number, way: number, least: number, edge: number): readonly number[] {
   const [square, half, rest] = [way * way - edge * edge, start * way, start * start - edge * edge * least];
-  const under = half * half - square * rest;
+  // This is `half * half - square * rest`. Close to the ground those two are almost one number, and their difference is lost.
+  const under = edge * edge * (start * start + square * least);
   if (under < 0) return [];
   // Of the two answers, one is found by a sum and the other from it, so neither is lost in a difference.
   const sum = -(half + (half < 0 ? -1 : 1) * Math.sqrt(under));

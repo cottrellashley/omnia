@@ -1,5 +1,5 @@
 import type { Id } from '../../contract/names.ts';
-import type { PageAddress } from '../../contract/pages.ts';
+import type { PageAddress, PageName } from '../../contract/pages.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
 import type { Centre, Chosen, Crossing, Eye, Need, Plan } from '../plan/plan.ts';
@@ -9,7 +9,7 @@ import { goneInto, type Here, middleOfSubject, type PageInside, roundOf } from '
 import { fromMiddle, halvesOf, inShares } from './shares.ts';
 import { type Stand, standOf } from './stand.ts';
 import { ballsCloseBy, orbitsSeen, thingsSeen } from './things.ts';
-import { lastOf } from './tree.ts';
+import { lastOf, wayTo } from './tree.ts';
 import { type Along, waysThrough } from './ways.ts';
 import { GROUND_JOIN, leftSince, sizeOf } from './widths.ts';
 
@@ -44,7 +44,13 @@ export function planOf(known: Known, view: View, window: Window): Plan {
     globes: [...read.globes.values()].map(({ globe }) => globe),
     restsOn: {
       directory: [...asked.held, ...read.restsOn.directory],
-      pages: [...pages.filter(({ isHeld }) => isHeld).map(({ page }) => page), ...read.restsOn.pages],
+      pages: [
+        ...new Set([
+          ...asked.outsides,
+          ...pages.filter(({ isHeld }) => isHeld).map(({ page }) => page),
+          ...read.restsOn.pages,
+        ]),
+      ],
     },
     needs: [
       ...asked.missing.map((directory) => ({ directory })),
@@ -58,6 +64,7 @@ export function planOf(known: Known, view: View, window: Window): Plan {
 function planOfNothing(known: Known, view: View, window: Window): Plan {
   const { release, date, width, chosen } = view;
   const isNone = known.thing(chosen) === 'none';
+  const { held, outsides, missing } = pagesOfThings(known, view);
   return {
     release,
     window,
@@ -70,22 +77,39 @@ function planOfNothing(known: Known, view: View, window: Window): Plan {
     lamps: [],
     shadows: [],
     globes: [],
-    restsOn: { directory: [], pages: [] },
-    needs: isNone ? [] : pagesOfThings(known, view).missing.map((directory) => ({ directory })),
+    restsOn: { directory: held, pages: outsides },
+    needs: isNone ? [] : missing.map((directory) => ({ directory })),
   };
 }
 
-/** The pages of the directory that say where the chosen thing lies, and where what a click has kept does. */
-function pagesOfThings(
-  known: Known,
-  { chosen, kept, width }: View,
-): { readonly held: readonly PageAddress[]; readonly missing: readonly PageAddress[] } {
+/** The pages that say where the chosen thing lies, and where what a click has kept does. */
+interface PagesOfThings {
+  readonly held: readonly PageAddress[];
+  /** While the page of a thing itself is missing: the pages with outsides that its way is read from. */
+  readonly outsides: readonly PageName[];
+  readonly missing: readonly PageAddress[];
+}
+
+function pagesOfThings(known: Known, { chosen, kept, width }: View): PagesOfThings {
   const isKept = kept !== undefined && kept.thing !== chosen && leftSince(kept.since, width) > 0;
   const things = isKept ? [chosen, kept.thing] : [chosen];
   const [held, missing] = ['object', 'undefined'].map((sort) => {
-    return things.filter((id) => typeof known.thing(id) === sort).map((id) => pageOfThing(known, id));
-  });
-  return { held: held ?? [], missing: missing ?? [] };
+    return things.filter((id) => typeof known.thing(id) === sort);
+  }) as [Id[], Id[]];
+  // The way to a thing can be known before its own page is here, from the pages of others.
+  const others = missing
+    .flatMap((id) => wayTo(known, id) ?? [])
+    .flatMap(({ id }) => known.outsideFrom(id) ?? []);
+  const directory = [
+    ...held.map((id) => pageOfThing(known, id)),
+    ...others.flatMap((page) => ('directory' in page ? [page.directory] : [])),
+  ];
+  return {
+    // Two ways can be read from one page.
+    held: directory.filter(({ of }, at) => directory.findIndex((page) => page.of === of) === at),
+    outsides: others.flatMap((page) => ('outsides' in page ? [page.outsides] : [])),
+    missing: missing.map((id) => pageOfThing(known, id)),
+  };
 }
 
 /** Where the directory speaks of a thing. The root of the release speaks of the thing of the first view. */

@@ -25,11 +25,12 @@
 - Every length in it is a share of the width of the picture, and every place is counted from the middle of the picture. So what lies near the middle keeps its place in the small numbers of the chip.
 - It names pages, and never slots. It gives no date to the chip: it names two grids, and the share of the way between them that is gone.
 - `restsOn` lists the pages that may not go out while the picture stands. `needs` lists what the picture asks for and what is not held. Without any, the picture is settled.
-- Where a tile is not held, the plan names the coarser one that is drawn there, of the same date. Where there is none, the coarse look shows that the parent holds.
+- Where the grids of a tile are not held, the plan names what is drawn there until they come. First comes the same tile at another level in time, and then the coarser ones over it. A finer level in time is always true. A coarser one is what was shown before a change of pace. It counts only in a layer that grows, because one that changes in a single step could show another age. Where nothing of that is held, the coarse look shows that the parent holds.
+- A ball says whether its coarse looks are held. So "not here yet" is told from "nothing there". It also says what light it gives, because a body shines as well where it is none of the four lamps.
 
-**The brain asks, and nobody waits.** `Known` in `engine/plan/known.ts` is all that it may ask of the block. It is answered at once from what is held, and `undefined` says that a page is not here. A page of the directory that the cook never wrote is answered by an empty list. The same view with the same pages gives the same plan, because the brain remembers nothing from one picture to the next.
+**The brain asks, and nobody waits.** `Known` in `engine/plan/known.ts` is all that it may ask of the block. It is answered at once from what is held, and `undefined` says that a page is not here. A page of the directory that the cook never wrote is answered by an empty list. `Known` also says from which page it reads a thing from outside, so that `restsOn` can name that page. The same view with the same pages gives the same plan, because the brain remembers nothing from one picture to the next.
 
-**The room is a table of slots for each role.** The page that was in use the longest time ago goes out first. A page that has been in use since the picture started never does. So a finer page never drives out the coarser one that is drawn in its place, and the only parent is never dropped. Where all are in use, the table takes nothing in.
+**The room is a table of slots for each role.** The page that was in use the longest time ago goes out first. A page that has been in use since the picture started never does. So a finer page never drives out the coarser one that is drawn in its place, and the only parent is never dropped. Where all are in use, the table takes nothing in. Whoever loads can ask before whether a page would get a slot, and which page would go out for it.
 
 **What to ask for next** follows D-0066 for each map, and the maps take turns. Before any tile come the pages that say what is there at all.
 
@@ -54,6 +55,9 @@
 - `tests/brain/click.test.ts`: a click on anything that is seen changes nothing in the plan but what is chosen, in both tiny worlds, on the way in as well.
 - `tests/brain/routes.test.ts`: three routes to 1,000 random views give plans that are equal field by field. A view opens from its link as it was.
 - `tests/brain/plan.test.ts`: a plan comes back from its text as it was. With nothing held, a plan asks until its picture is settled, and never shows what is not so.
+- `tests/brain/ball-seen.test.ts`: a ball says whether its looks are held, and what light it gives.
+- `tests/brain/pace.test.ts`: after a pause, a start and any other change of pace no tile falls back to a coarser one, and each shows what the directory names for the date.
+- `tests/brain/rests.test.ts`: a plan that is made anew from the pages that it rests on, and from no other, comes out the same, however much is held.
 - `tests/brain/room.test.ts`: the table is never fuller than its room, and a picture that stands still only ever gets finer.
 - `tests/brain/cooked.test.ts`: under any point of a picture, the plan shows what the recipe draws there at the date.
 - It belongs to gates 1, 2, 6 and 8.

@@ -1,7 +1,12 @@
 import type { PageAddress, PageLink, PageName } from '../../contract/pages.ts';
 
 /** A page that is wanted: one of content by its link, or one of the directory by its address. */
-export type Wanted = PageLink | { readonly address: PageAddress };
+export type Wanted = WantedContent | { readonly address: PageAddress };
+
+export interface WantedContent extends PageLink {
+  /** Said of a page with all that lies in a thing, or with the outlines of a map. Every other page of content is a tile. */
+  readonly holds?: 'outsides' | 'outlines';
+}
 
 /** What a page is known by while it is wanted, on its way or here. */
 export function keyOf(wanted: Wanted): string {

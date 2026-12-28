@@ -169,7 +169,7 @@ In another picture it is the same share of the short side. So in a small picture
 | Where the view flattens over a ball | On the way in, between a width of 0.3 and of 0.1 radii |
 | The sharpness of ground on a sharper screen | The level of the tiles counts for a picture no more than 720 pixels high |
 | A screen that can show more than 60 pictures a second | It gets up to 120 while something moves and the chip needs no more than 6.75 ms for one picture |
-| What a click leaves over | It is gone at a 16th of the width of the click, and at 16 times that width |
+| What a click leaves over | It is gone at a 16th of the width of the click, and at 16 times that width. A drag leaves that width as it is, for as long as more than a 16th of it still counts |
 | A drag | What faces the eye goes with the hand. While the hand goes one width, the picture turns by no more than 360 degrees |
 | The wheel | 100 pixels of it change the width by 4.9% |
 | The glide | 63% of a move is done after 0.2 s, and the rest goes on in the same way. The last 0.01% goes at once |

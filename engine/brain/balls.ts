@@ -56,6 +56,11 @@ function between(from: number, to: number, share: number): number {
   return from + share * (to - from);
 }
 
+/** The light that a ball gives. At the very instant at which a light begins to come, it gives nothing yet. */
+export function lightOf({ light }: BallAt): Light | undefined {
+  return light && light.watts > 0 ? light : undefined;
+}
+
 /** Whether a ball has a ground. Its surface is stable then, or it is on its way to such a surface or from one. */
 export function isGround({ phase, from = phase }: BallAt): boolean {
   return isStable(phase) || isStable(from);

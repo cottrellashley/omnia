@@ -4,11 +4,10 @@ import { addSpan, compareDates, spanOf, toNanoseconds } from '../../contract/tim
 import type { View } from '../../contract/view.ts';
 import { AT_REST, type Going, nextPages, viewAfter } from '../../engine/brain/ahead.ts';
 import { pagesOf } from '../../engine/brain/cuts.ts';
-import { zoomTo } from '../../engine/brain/moves.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import { isSettled, type Need, type Plan } from '../../engine/plan/plan.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
-import { blockOf, finelyMapped, type Held, isIn, knownIn, NOTHING_HELD, withAll } from './known.ts';
+import { blockOf, finelyMapped, type Held, isIn, knownIn, NOTHING_HELD, widthTo, withAll } from './known.ts';
 import { type Lots, lotsOf, WINDOW } from './views.ts';
 
 /*
@@ -106,7 +105,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
         [8, 2],
         [16, 2],
       ] as const) {
-        const wider = furthestBehind(planOf(now, zoomTo(known, view, view.width * times), WINDOW));
+        const wider = furthestBehind(planOf(now, widthTo(known, view, view.width * times), WINDOW));
         expect(wider, `${times} times as wide as ${JSON.stringify(view)}`).toBeLessThanOrEqual(levels);
         if (wider > 0) behind += 1;
       }

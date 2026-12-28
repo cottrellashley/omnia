@@ -23,7 +23,9 @@ export function movesIn(world: World): Moves {
     chosen: (view, id) => clicked(world, view, id),
     turned: (view, hand, size) => draggedBy(world, view, hand, windowOf(size)),
     zoomed: (view, width) => zoomed(world, view, width),
-    dated: (view, date) => dated(world, view, date),
+    // The oracles know at once which plate carries a place, so nobody has to ask.
+    dated: (view, date) => ({ view: dated(world, view, date) }),
+    riding: () => undefined,
   };
 }
 
