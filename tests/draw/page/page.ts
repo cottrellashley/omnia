@@ -5,6 +5,7 @@ import type { PictureTimes } from '../../../engine/gpu/timers.ts';
 import { cookedForm } from '../../../engine/load/fetcher/cooked.ts';
 import type { Grid, Plan, Shown } from '../../../engine/plan/plan.ts';
 import { NATURAL, type Style } from '../../../engine/shared/finish.ts';
+import type { CoverOnPage } from '../../../engine/stages/ground/cover.ts';
 
 /** What a test can do with the page, from outside the browser. */
 export interface DrawingPage {
@@ -30,7 +31,7 @@ let built: { readonly drawing: Drawing; readonly look: string } | undefined;
 let times: PictureTimes | undefined;
 const tiles = new Map<PageName, number>();
 const looks = new Map<string, number>();
-const stays = new Map<PageName, { readonly slot: number; readonly seen: number; readonly all: number }>();
+const stays = new Map<PageName, { slot: number; seen: number; all: number; cover: CoverOnPage }>();
 
 globalThis.drawing = {
   async draw(plan, { perspective = 0, style = {} } = {}) {
@@ -63,6 +64,7 @@ globalThis.drawing = {
       look: (page: PageName, grid: number) => looks.get(`${page} ${grid}`),
       stays: (page: PageName) => stays.get(page)?.slot,
       faces: (page: PageName) => stays.get(page),
+      cover: (page: PageName) => stays.get(page)?.cover,
     };
     const context = canvas.getContext('webgpu') as GPUCanvasContext;
     const start = performance.now();
@@ -93,7 +95,7 @@ async function hold(page: PageName, drawing: Drawing): Promise<void> {
     pools.stays.write(slot, value.stays.table);
     pools.faces.write(slot, faces);
     pools.solids.write(slot, solids);
-    stays.set(page, { slot, seen, all: many });
+    stays.set(page, { slot, seen, all: many, cover: { behind: many, layers: value.cover } });
   } else if ('grids' in value) {
     if (looks.has(`${page} 0`)) return;
     for (const [at, grid] of value.grids.entries()) {
