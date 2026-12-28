@@ -17,13 +17,18 @@ import { leftSince } from './widths.ts';
  *
  * None changes what another one sets. The width is changed by a zoom alone, and the date by another date or a run of it.
  * What is chosen is changed by a click, and by a drag that takes a thing on the ground out of the picture.
+ *
+ * A move gives nothing while a page is not here that it needs: the one that says what the view is about. The view then
+ * stays as it is, and whoever asked for the move makes it once that page has come. Made without the page, it would leave
+ * a pair of angles as it was where that has to be set, and nothing would set it later.
  */
 
 /**
  * A click. Another thing is chosen from then on, and the picture stays as it is.
  *
- * It gives nothing while the pages that say where the thing lies are not held, or where the view has no picture yet. What
- * can be seen in a picture can always be chosen at once, because those pages are held for the picture already.
+ * It gives nothing while the pages that say where the thing lies are not held, or where the view has no picture yet. It is
+ * then made once they are here. What can be seen in a picture can always be chosen at once, because those pages are held
+ * for the picture already.
  */
 export function choose(known: Known, view: View, id: Id): View | undefined {
   if (id === view.chosen) return view;
@@ -71,11 +76,15 @@ function leadsThrough(way: Way, other: Way): boolean {
   return inCommon(other, way) === other.length;
 }
 
-/** A zoom to another width, as far as the ruler of the release goes. */
-export function zoomTo(known: Known, view: View, width: number): View {
+/**
+ * A zoom to another width, as far as the ruler of the release goes. It gives nothing while it is not known what the view
+ * is about, because nobody can say then whether it goes over the join. It is made once the page that says so is here.
+ */
+export function zoomTo(known: Known, view: View, width: number): View | undefined {
   const { smallest, largest } = known.release.ruler;
   const wide = Math.min(largest, Math.max(smallest, width));
   const join = joinOf(known, view);
+  if (join === undefined) return undefined;
   const isGround = wide < join;
   if (view.width < join === isGround) return letGo({ ...view, width: wide }, isGround);
   // The two sides of the join are as close as two widths can be.

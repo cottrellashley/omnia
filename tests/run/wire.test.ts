@@ -119,24 +119,32 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     const { smallest, largest } = world.release.ruler;
     const visitor = new Visitor(new Host(pages), release);
     visitor.untilSettled();
-    let { width, date } = visitor.view;
+    // Everything that was asked for, with the number of its action. What was done last of it is what the view holds.
+    const widths = [{ number: 0, width: visitor.view.width }];
+    const dates = [{ number: 0, date: visitor.view.date }];
+    const isDone = ({ number }: { number: number }) => !visitor.isWaiting(number);
+    let atOnce = 0;
     for (let at = 0; at < 1_000; at += 1) {
       for (let more = 0; more < 10; more += 1) {
         const kind = lots.whole(0, 4);
         if (kind === 0) {
           // It stays on the ruler, where a zoom would stop.
-          const zoom = (smallest * (largest / smallest) ** lots.share()) / width;
-          visitor.act({ zoom });
-          width *= zoom;
+          const before = widths.at(-1)?.width ?? 1;
+          const zoom = (smallest * (largest / smallest) ** lots.share()) / before;
+          widths.push({ number: visitor.act({ zoom }), width: before * zoom });
         } else if (kind === 1) {
-          date = lots.date(lots.thing());
-          visitor.act({ date });
+          const date = lots.date(lots.thing());
+          dates.push({ number: visitor.act({ date }), date });
         } else if (kind === 2) visitor.act({ turn: [lots.between(-0.5, 0.5), lots.between(-0.5, 0.5)] });
         else visitor.act({ choose: lots.thing() });
       }
       visitor.goOn(17);
+      const [{ width } = {}, { date } = {}] = [widths.findLast(isDone), dates.findLast(isDone)];
       expect(visitor.view).toMatchObject({ width, date });
+      if (width === widths.at(-1)?.width && date === dates.at(-1)?.date) atOnce += 1;
     }
+    // A move waits only where a page says what becomes of the chosen thing, and that page is not here yet.
+    expect(atOnce).toBeGreaterThan(500);
     // What was chosen while another choice still waited is refused, and nothing else is.
     expect(visitor.refused.filter(({ refused }) => !('choose' in refused))).toEqual([]);
     expect(visitor.untilSettled()).toBeLessThan(2_000);

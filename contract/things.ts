@@ -2,32 +2,13 @@ import { type Effect, effect } from './effects.ts';
 import { type Evidence, evidenceFor } from './evidence.ts';
 import { type Id, id } from './names.ts';
 import { type OwnFrame, ownFrame, type Place, place } from './places.ts';
-import {
-  andThen,
-  list,
-  name,
-  number,
-  optional,
-  type Reader,
-  record,
-  refuse,
-  text,
-  words,
-} from './reading.ts';
+import { list, name, number, optional, type Reader, record, text, words } from './reading.ts';
 import type { Terms } from './release.ts';
 import type { DateWithDoubt } from './time/given.ts';
 import { date, endsLater, type Life, life } from './time/life.ts';
 
 /** What a recipe gives as the material of a thing where nothing is. So nothing that shows can be made of it. */
 export const NOTHING = 'nothing';
-
-/** What something that shows is made of. */
-export function substance(advice: string): Reader<string> {
-  return andThen(name, (name, given) => {
-    if (name !== NOTHING) return name;
-    return refuse(given, `That word says that nothing is there. ${advice}`);
-  });
-}
 
 /** Something that can be in the block: a galaxy, a planet, a town, a building. */
 export interface Thing {

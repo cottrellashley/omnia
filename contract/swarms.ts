@@ -1,20 +1,9 @@
 import { kelvin, type Range, range, type ShareByDate, sharesByDate, watts } from './amounts.ts';
-import type { OfAnyKind } from './parts.ts';
+import { type OfAnyKind, ofAnyKind, substance } from './any-part.ts';
 import { metres } from './places.ts';
-import {
-  andThen,
-  type Fields,
-  inside,
-  name,
-  number,
-  oneOf,
-  optional,
-  type Reader,
-  record,
-  say,
-} from './reading.ts';
+import { andThen, inside, name, number, oneOf, optional, type Reader, record, say } from './reading.ts';
+import type { Terms } from './release.ts';
 import { type Spread, spread } from './spreads.ts';
-import { substance } from './things.ts';
 import type { Span } from './time/dates.ts';
 import { type Dating, duration } from './time/life.ts';
 
@@ -68,17 +57,17 @@ export interface Rounds {
   readonly radius?: number;
 }
 
-export function swarm(ofAnyKind: Fields<OfAnyKind<'swarm'>>, dating: Dating): Reader<Swarm> {
+export function swarm(terms: Terms): Reader<Swarm> {
   return record<Swarm>({
-    ...ofAnyKind,
+    ...ofAnyKind('swarm', terms, 'material', 'count', 'each', 'spread', 'rounds', 'there'),
     look: name,
     material: substance('Say what each of them is made of.'),
     seed,
     count: number('a whole number, 2 or more', (count) => Number.isInteger(count) && count >= 2),
     each: member,
-    spread: spread(dating),
-    rounds: optional(rounds(dating)),
-    there: optional(sharesByDate(dating)),
+    spread: spread(terms),
+    rounds: optional(rounds(terms)),
+    there: optional(sharesByDate(terms)),
   });
 }
 

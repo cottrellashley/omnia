@@ -1,3 +1,4 @@
+import type { Ground } from '../ground.ts';
 import { type MadeOf, type Material, madeOfIn } from '../materials.ts';
 import type { MapKey, Part } from '../parts.ts';
 import type { Path } from '../reading.ts';
@@ -86,6 +87,24 @@ function* usesIn(part: Part, life: Life): Generator<Use> {
       // Where the last keys are bare, the layer is gone from the first of them on.
       const gone = keys[keys.findLastIndex((key) => !isBare(key)) + 1];
       yield { material, path: ['layers', at], lasts: between(keys[first]?.date, gone?.date, life) };
+    }
+  }
+  if (part.kind === 'ground') yield* usesOnGround(part, life);
+}
+
+/** Each shape of a layer and each building has years of its own. The way to it leads to the record of those years. */
+function* usesOnGround({ layers, styles, buildings }: Ground, life: Life): Generator<Use> {
+  for (const [l, { material, shapes }] of layers.entries()) {
+    if (material === undefined) continue;
+    for (const [s, shape] of shapes.entries()) {
+      yield { material, path: ['layers', l, 'shapes', s], lasts: shape.life ?? life };
+    }
+  }
+  const byName = new Map(styles.map((style) => [style.name, style]));
+  for (const [b, { style, life: own = life }] of buildings.entries()) {
+    const { material, roof } = byName.get(style) ?? {};
+    for (const used of new Set([material, roof?.material])) {
+      if (used !== undefined) yield { material: used, path: ['buildings', b], lasts: own };
     }
   }
 }

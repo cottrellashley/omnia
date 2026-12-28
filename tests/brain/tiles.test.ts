@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Pair } from '../../contract/places.ts';
-import { type Direction, directionIn, levelFor, type Tile } from '../../contract/tiles.ts';
+import { type Direction, directionIn, FACES, levelFor, type Tile } from '../../contract/tiles.ts';
 import { type Sight, tilesIn } from '../../engine/brain/tiles.ts';
 import { type Axes, eachInto, lookingFrom, turnedLeft, UPRIGHT } from '../../engine/brain/vectors.ts';
 import { type Sight as SightOfOracle, tilesSeen } from '../oracles/tiles.ts';
@@ -17,13 +17,18 @@ interface Sights {
   readonly level: number;
 }
 
-/** Any globe in any picture: from any side, larger or smaller than the picture, in its middle or beside it. */
-function randomSights(lot: Chances): Sights {
+/** Any side that a globe may be seen from, with the picture turned by any angle. */
+function randomEye(lot: Chances): Axes {
   const side: Pair = [
     lot.isSo(4) ? lot.oneOf([-180, -90, -45, 0, 45, 90]) : lot.between(-180, 180),
     lot.isSo(4) ? lot.oneOf([-90, -45, 0, CORNER, 45, 90]) : (Math.asin(lot.between(-1, 1)) * 180) / Math.PI,
   ];
-  const eye = turnedLeft(lookingFrom(side), lot.isSo(3) ? 0 : lot.between(-180, 180));
+  return turnedLeft(lookingFrom(side), lot.isSo(3) ? 0 : lot.between(-180, 180));
+}
+
+/** Any globe in any picture: from any side, larger or smaller than the picture, in its middle or beside it. */
+function randomSights(lot: Chances): Sights {
+  const eye = randomEye(lot);
   const radius = 10 ** lot.between(-1.7, 4);
   const halves = lot.oneOf<Pair>([
     [8 / 9, 1 / 2],
@@ -31,12 +36,15 @@ function randomSights(lot: Chances): Sights {
     [1 / 2, 1.1],
     [1.2, 1 / 2],
   ]);
-  const [aside, up] = [0, 1].map(() => (lot.isSo() ? 0 : lot.between(-0.6, 0.6))) as [number, number];
-  const pixel = 1 / 720;
+  const at = [0, 1].map(() => (lot.isSo() ? 0 : lot.between(-0.6, 0.6))) as [number, number];
+  return sightsOf(eye, radius, halves, at, Math.min(levelFor(radius, 1 / 720), lot.whole(0, 24)));
+}
+
+function sightsOf(eye: Axes, radius: number, halves: Pair, [aside, up]: Pair, level: number): Sights {
   return {
     mine: { axes: eachInto(eye, UPRIGHT), at: [aside, up, -radius], radius, halves },
     exact: {
-      eye: eye as Axes,
+      eye,
       edges: {
         left: (-halves[0] - aside) / radius,
         right: (halves[0] - aside) / radius,
@@ -44,7 +52,7 @@ function randomSights(lot: Chances): Sights {
         top: (halves[1] - up) / radius,
       },
     },
-    level: Math.min(levelFor(radius, pixel), lot.whole(0, 24)),
+    level,
   };
 }
 
@@ -56,26 +64,112 @@ test('the tiles that a picture shows are those of the oracle, on its own level a
   for (let at = 0; at < 1500; at += 1) {
     const { mine, exact, level } = randomSights(lot);
     for (const one of new Set([level, lot.whole(0, level + 1)])) {
-      const found = tilesIn(mine, one);
-      const [names, others] = [found, tilesSeen(exact, one)].map((all) => new Set(all.map(inShort)));
-      const words = `${JSON.stringify(mine)} at level ${one}`;
-      expect(
-        [...(names ?? [])].filter((name) => !others?.has(name)),
-        words,
-      ).toEqual([]);
-      expect(names?.size).toBe(found.length);
-      for (const tile of tilesSeen(exact, one)) {
-        tiles += 1;
-        if (names?.has(inShort(tile))) continue;
-        // The oracle lists what the picture only touches as well. Nothing of such a tile can be seen.
-        expect(deepest(exact, tile), `${inShort(tile)} of ${words}`).toBeLessThan(1e-9);
-        touched += 1;
-      }
+      const count = expectThoseOfOracle(mine, exact, one, 1e-9);
+      tiles += count.tiles;
+      touched += count.touched;
     }
   }
   expect(tiles).toBeGreaterThan(30_000);
   expect(touched).toBeLessThan(tiles / 100);
 });
+
+/** Compares the tiles of a level. What the brain leaves out reaches less far into the picture than a hair, in radii. */
+function expectThoseOfOracle(mine: Sight, exact: SightOfOracle, level: number, hair: number) {
+  const [found, all] = [tilesIn(mine, level), tilesSeen(exact, level)];
+  const [names, others] = [found, all].map((tiles) => new Set(tiles.map(inShort))) as [
+    Set<string>,
+    Set<string>,
+  ];
+  const words = `${JSON.stringify(mine)} at level ${level}`;
+  expect(
+    [...names].filter((name) => !others.has(name)),
+    words,
+  ).toEqual([]);
+  expect(names.size).toBe(found.length);
+  const left = all.filter((tile) => !names.has(inShort(tile)));
+  // The oracle lists what the picture only touches as well. Nothing of such a tile can be seen.
+  for (const tile of left) expect(deepest(exact, tile), `${inShort(tile)} of ${words}`).toBeLessThan(hair);
+  return { tiles: all.length, touched: left.length };
+}
+
+/** Pictures of a laptop, of a phone that is held upright, and of a screen that is far wider than it is high. */
+const WINDOWS: readonly Pair[] = [
+  [1280, 720],
+  [390, 844],
+  [2560, 1080],
+];
+
+function halvesIn([across, down]: Pair): Pair {
+  const short = 2 * Math.min(across, down);
+  return [across / short, down / short];
+}
+
+test.for(WINDOWS)('close to the ground as well, in a picture of %i x %i', { timeout: 60_000 }, (window) => {
+  const lot = chances(93n);
+  const count = { tiles: 0, touched: 0 };
+  for (let at = 0; at < 1000; at += 1) {
+    const radius = 10 ** lot.between(3, 9);
+    // The middle of the picture may lie anywhere on the globe but near its edge, where the tiles are too many to list.
+    const over = [0, 1].map(() => (lot.isSo() ? 0 : lot.between(-0.6, 0.6) * radius)) as [number, number];
+    const sharp = levelFor(radius, 1 / Math.min(...window));
+    const level = sharp - lot.whole(0, 4);
+    const { mine, exact } = sightsOf(randomEye(lot), radius, halvesIn(window), over, level);
+    // That is a hundredth of a pixel, or less.
+    const { tiles, touched } = expectThoseOfOracle(mine, exact, level, 1e-5 / radius);
+    count.tiles += tiles;
+    count.touched += touched;
+  }
+  expect(count.tiles).toBeGreaterThan(5000);
+  expect(count.touched).toBeLessThan(count.tiles / 100);
+});
+
+test.for(WINDOWS)(
+  'on the way in from 2 km to 30 m no part of a picture of %i x %i is without its tile',
+  (window) => {
+    const lot = chances(94n);
+    const halves = halvesIn(window);
+    for (let zoom = 0; zoom < 30; zoom += 1) {
+      const eye = randomEye(lot);
+      // One power of ten a second, at 60 pictures a second.
+      for (let width = 2000; width > 30; width *= 10 ** (-1 / 60)) {
+        const radius = 6.371e6 / width;
+        const level = levelFor(radius, 1 / Math.min(...window));
+        const { mine } = sightsOf(eye, radius, halves, [0, 0], level);
+        const listed = new Set(tilesIn(mine, level).map(inShort));
+        const bare = pointsOf(mine).filter((point) => !listed.has(inShort(tileUnder(point, level))));
+        expect(bare, `${width} m across at level ${level}, seen as ${JSON.stringify(eye)}`).toEqual([]);
+      }
+    }
+  },
+);
+
+/** Points spread evenly over a picture whose middle is that of a globe, as places of the globe under them. */
+function pointsOf({ axes, radius, halves }: Sight): Direction[] {
+  const shares = Array.from({ length: 9 }, (_, at) => (at - 4) / 4.01);
+  return shares.flatMap((aside) => {
+    return shares.map((up): Direction => {
+      const [x, y] = [(aside * halves[0]) / radius, (up * halves[1]) / radius];
+      const near = Math.sqrt(1 - x * x - y * y);
+      const along = (axis: 0 | 1 | 2) => axes[axis][0] * x + axes[axis][1] * y + axes[axis][2] * near;
+      return [along(0), along(1), along(2)];
+    });
+  });
+}
+
+/** The tile of a level that a place lies in, or right beside. A face is cut into equal angles, each way from its middle. */
+function tileUnder(place: Direction, level: number): Tile {
+  const along = (way: Direction) => place[0] * way[0] + place[1] * way[1] + place[2] * way[2];
+  const face = FACES.reduce((best, { middle }, at) => {
+    return along(middle) > along(FACES[best]?.middle ?? middle) ? at : best;
+  }, 0);
+  const { middle, right, up } = FACES[face] as (typeof FACES)[number];
+  const count = (way: Direction) => {
+    const share = Math.atan2(along(way), along(middle)) / (Math.PI / 2) + 0.5;
+    // What lies right between two faces may come out a hair beyond the one that is taken.
+    return Math.min(2 ** level - 1, Math.max(0, Math.floor(share * 2 ** level)));
+  };
+  return { face, level, x: count(right), y: count(up) };
+}
 
 test('the tiles come from the middle of the picture outward, so what matters most is asked for first', () => {
   const lot = chances(92n);

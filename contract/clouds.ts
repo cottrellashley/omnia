@@ -1,10 +1,10 @@
 import { kelvin, type ShareByDate, share, sharesByDate, watts } from './amounts.ts';
-import type { Light, OfAnyKind } from './parts.ts';
-import { andThen, type Fields, name, optional, type Reader, record, refuse, say } from './reading.ts';
+import { type OfAnyKind, ofAnyKind, substance } from './any-part.ts';
+import type { Light } from './parts.ts';
+import { andThen, name, optional, type Reader, record, refuse, say } from './reading.ts';
+import type { Terms } from './release.ts';
 import { type Spread, spread } from './spreads.ts';
 import { seed } from './swarms.ts';
-import { substance } from './things.ts';
-import type { Dating } from './time/life.ts';
 
 /**
  * Gas, dust, or the light of what is too small and too many to be told apart. It has no surface, and what lies behind it
@@ -26,13 +26,13 @@ export interface Cloud extends OfAnyKind<'cloud'> {
   readonly there?: readonly ShareByDate[];
 }
 
-export function cloud(ofAnyKind: Fields<OfAnyKind<'cloud'>>, dating: Dating): Reader<Cloud> {
+export function cloud(terms: Terms): Reader<Cloud> {
   const fields = record<Cloud>({
-    ...ofAnyKind,
+    ...ofAnyKind('cloud', terms, 'material', 'spread', 'rags', 'light', 'dims', 'there'),
     look: name,
     material: substance('Say what the cloud is made of.'),
     seed,
-    spread: spread(dating),
+    spread: spread(terms),
     rags: optional(share, 0),
     light: optional(record<Light>({ watts, kelvin })),
     dims: optional(
@@ -44,7 +44,7 @@ export function cloud(ofAnyKind: Fields<OfAnyKind<'cloud'>>, dating: Dating): Re
         );
       }),
     ),
-    there: optional(sharesByDate(dating)),
+    there: optional(sharesByDate(terms)),
   });
   return andThen(fields, (cloud, given) => {
     if (cloud.light || cloud.dims) return cloud;
