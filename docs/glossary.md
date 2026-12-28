@@ -38,16 +38,22 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 
 | Word | Means |
 |---|---|
-| A view | The whole state of where a person is: the release, what is chosen, what the pin follows, the angles, what a click or a drag left over, what a click has kept, the width, the date, the pace, the layers and the marks |
-| Chosen | The one thing the view is about. A click chooses |
+| A view | The whole state of where a person is: the release, what is chosen, what is picked, what the pin follows, the angles, what a click or a drag left over, what a click has kept, the width, the date, the pace, the layers and the marks |
+| Chosen | The one thing the view is about |
+| Picked | The thing that was clicked, and is not chosen yet. It has a ring and its name. The first step in chooses it |
 | The pin | Where the chosen thing is at the date, or the place on its ground that the view has taken up |
 | The middle of the picture | The place that the eye looks at. On the way in it goes from the middle of what lies round the chosen thing to the pin |
 | What a click or a drag leaves over | How the picture still differs from the one that the view is on its way to. A click moves nothing, so all of it is left at first. It wears off as the width changes |
 | Kept | Said of what was chosen before a click. It stays in detail for a while, so that nothing goes at once. It wears off as the width changes |
 | Let go | Said of a chosen thing on the ground that a drag takes out of the picture. Its body is chosen from then on |
-| In front | Nearer to the eye than the pin. A body in front goes clear on the way in |
-| The backdrop | The stars behind a body, drawn by their directions and not at their places |
-| The width | The length of the short side of the picture, in metres, measured across the line of sight at the pin |
+| In front | Nearer to the eye than the middle of the picture. A body in front goes clear when the eye would fly into it, and near a ground on the way in |
+| Perspective | What lies further off is smaller. One number says how much of it a picture has: 0.83 in space, and 0 near a ground |
+| Flat | Seen without perspective: a thing has the same size at any distance. The ground is seen flat |
+| The width at a thing | How much the short side of the picture takes in at the depth of that thing |
+| The glide | A move goes on for a moment after the hand has stopped, and ends where the hand asked |
+| A flight | A zoom and a turn that the engine does for a person, from one thing to another or to a width of the ruler |
+| The flow of time of a thing | A short list of dates with a pace at each, which counts until a person sets a pace |
+| The width | The length of the short side of the picture, in metres, measured in the middle of the picture. Over a ball that is on the side that faces the eye |
 | The ruler | The fixed range of widths, from the Planck length to the observable universe |
 | A frame | What the two angles are measured against: the stars, the ground of a body, or a sample |
 | Up | The line that the ground of a thing turns about, toward its north. Each centre has its own |

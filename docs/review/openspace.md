@@ -5,6 +5,8 @@
 - **DSG**: Axelsson and others, [Dynamic Scene Graph](https://immvis.appvis.se/content/publications/2017_axelsson_costa_dynamicscenegraph.pdf), EuroVis 2017.
 - **GB**: Bladin and others, [Globe Browsing](https://immvis.appvis.se/content/publications/2017_bladin_axelsson_globebrowsing.pdf), IEEE VIS 2017.
 
+> **Read this first.** On the same day, after this page was written, the owner chose depth for space and OpenSpace as the main reference. So what this page says of a parallel view holds near a ground alone, and questions 3 and 32 have new answers. [D-0090](../decisions/0090-space-is-seen-in-perspective.md) and [D-0094](../decisions/0094-openspace-is-the-main-reference.md) say how it is now.
+
 This page is advice, as all of this folder is. What was taken stands in decision notes [D-0080](../decisions/0080-how-a-place-is-added-up.md) and [D-0081](../decisions/0081-what-stands-in-front-and-behind.md).
 
 ## The answer

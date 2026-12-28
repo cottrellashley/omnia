@@ -6,7 +6,7 @@ This repository is its engine: a purpose-built engine for space, scale and time,
 
 ## Where it stands
 
-**The engine is being built, and cannot be used yet.** The repository holds the complete plan: what the owner requires, the design, the order of work, the tests that end each step, and the first thirteen changes written out. It also holds the one command that every change must pass, and the first parts of the engine. No speed in it has been measured, and every limit is a proposal.
+**The engine is being built, and cannot be used yet.** The repository holds the complete plan: what the owner requires, the design, the order of work, the tests that end each step, and the first fourteen changes written out. It also holds the one command that every change must pass, and the first parts of the engine. No speed in it has been measured, and every limit is a proposal.
 
 The design was reviewed on 27 December 2026 by three independent reviewers. All three said: start after ten blocking fixes. Those fixes are applied, and [docs/review/](docs/review/README.md) holds the reviews.
 
@@ -41,7 +41,7 @@ Twenty-eight more choices have an answer that the design has taken as assumed, s
 | [docs/plan.md](docs/plan.md) | The order of work, the milestones, and the folders |
 | [docs/gates.md](docs/gates.md) | The twenty-three promises, the test for each, and when each must first pass |
 | [docs/limits.md](docs/limits.md) | Every limit, and whether it has been measured |
-| [docs/changes/](docs/changes/README.md) | The first thirteen changes, one page each |
+| [docs/changes/](docs/changes/README.md) | The first fourteen changes, one page each |
 | [docs/status.md](docs/status.md) | Where the build stands, and what waits on the owner |
 | [docs/decisions/](docs/decisions/README.md) | Why each thing is the way it is |
 | [docs/open-questions.md](docs/open-questions.md) | What the owner still has to decide |

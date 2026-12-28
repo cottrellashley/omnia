@@ -64,7 +64,7 @@ Fixes 1, 3, 4, 5 and 7 decide what the first three changes to the repository con
 | 7 | [D-0001](../decisions/0001-one-source-of-truth.md) and [D-0003](../decisions/0003-exact-time.md) | [../gates.md](../gates.md), [../limits.md](../limits.md), and the design on exact time |
 | 8 | [D-0004](../decisions/0004-fast-time.md) | Design, "When time runs too fast to show" |
 | 9 | [D-0009](../decisions/0009-the-middle-of-the-zoom.md) | Design, "The middle of the zoom" |
-| 10 | [D-0011](../decisions/0011-milestone-1-in-three.md) | Plan, "Milestone 1" and "The first thirteen changes" |
+| 10 | [D-0011](../decisions/0011-milestone-1-in-three.md) | Plan, "Milestone 1" and "The first fourteen changes" |
 
 ## To fix within milestones 0 and 1
 

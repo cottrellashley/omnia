@@ -10,6 +10,7 @@ import { stretchOf } from '../map/keys.ts';
 import { finestLevel } from '../map/sheets.ts';
 import { distanceTo, largestRadius, reachOf } from '../outside/sizes.ts';
 import { type Area, sharedBy, topOf, widthsBetween } from './areas.ts';
+import { type Beside, besideTheMiddleOf, roundOf } from './beside.ts';
 
 /*
  * What the recipes of a world promise: on which dates, and at which widths, there is something true to show while a
@@ -21,14 +22,20 @@ import { type Area, sharedBy, topOf, widthsBetween } from './areas.ts';
 export interface Promised extends Area {
   /** In words, for a message. */
   readonly by: string;
-  /** Where it is drawn from the tiles of a map: which map, and which level. */
-  readonly tiles?: { readonly map: string; readonly level: number };
+  /** Where it is drawn from the tiles of a map: whose map, which one, and which level. */
+  readonly tiles?: { readonly of: Id; readonly map: string; readonly level: number };
 }
 
 const { size, groundJoin, stretch } = limits.pictures;
 
 /** How many pixels a picture is from its bottom to its top, where a mark counts. Its width is measured along these. */
 const PIXELS = size.highPixels;
+
+/**
+ * No corner of a picture lies further from its middle than this, in widths of the picture. In a picture of 16 to 9 it is
+ * 1.02. This is enough for one that is 2.8 times as long as it is high.
+ */
+const CORNER = 1.5;
 
 /** Every date of a thing, and every width at which the picture is about it, and not about what it lies in. */
 export function wholeOf(block: Block, id: Id): Area {
@@ -61,7 +68,9 @@ function bodyShownFor(block: Block, id: Id): Id {
 
 /** Every picture that is promised while a thing is chosen. They may overlap. */
 export function promisedFor(block: Block, id: Id): Promised[] {
-  return within(wholeOf(block, id), ownPictures(block, bodyShownFor(block, id)));
+  const shown = bodyShownFor(block, id);
+  const round = [...roundOf(block, shown)].flatMap((other) => ofRound(block, other));
+  return within(wholeOf(block, id), [...ownPictures(block, shown), ...whileNoBall(block, shown, round)]);
 }
 
 /**
@@ -69,7 +78,21 @@ export function promisedFor(block: Block, id: Id): Promised[] {
  * nothing is somewhere. Where it leaves out what fills a thing, something is there, and it is not made yet.
  */
 export function filledFor(block: Block, id: Id): Area[] {
-  return within(wholeOf(block, id), filledIn(block, bodyShownFor(block, id)));
+  const shown = bodyShownFor(block, id);
+  const filled = filledIn(block, shown);
+  if (block.thing(shown).material === NOTHING) {
+    const beside = [...besideTheMiddleOf(block, shown), ...roundOf(block, shown)];
+    filled.push(...beside.map((other) => reachedFrom(block, other)));
+  }
+  return within(wholeOf(block, id), filled);
+}
+
+/** The widths at which a picture may show something that is not in its middle. A corner comes to it first. */
+function reachedFrom(block: Block, { id, isRound, nearest }: Beside): Area {
+  const ball = block.ball(id);
+  const reach = isRound ? ball && largestRadius(ball) : reachOf(block, id);
+  const from = reach === undefined ? Number.POSITIVE_INFINITY : Math.max(0, nearest - reach) / CORNER;
+  return { dates: datesOf(block, id), widths: { from } };
 }
 
 /** When there is something in the middle of a thing, which is where the zoom leads. */
@@ -77,10 +100,9 @@ function filledIn(block: Block, id: Id): Area[] {
   const whole = wholeOf(block, id);
   if (block.thing(id).material !== NOTHING) return [whole];
   const ball = block.ball(id);
-  const inTheMiddle = block.children(id).filter((child) => distanceTo(block.thing(child).place) === 0);
   return [
     ...(ball ? within(whole, [{ ...whole, dates: stretchOfBall(block, id, ball) }]) : []),
-    ...inTheMiddle.flatMap((child) => filledIn(block, child)),
+    ...inTheMiddleOf(block, id).flatMap((child) => filledIn(block, child)),
   ];
 }
 
@@ -92,23 +114,29 @@ function within<Any extends Area>(whole: Area, areas: readonly Any[]): Any[] {
   });
 }
 
-/**
- * The pictures that a thing gives by itself, and by what lies in it. A ball hides all that is in it, and is in the
- * picture before anything round it is. So what lies in a thing counts only on the dates on which that is no ball.
- */
+/** The pictures that a thing gives by itself, and by what lies in it. */
 function ownPictures(block: Block, id: Id): Promised[] {
   const ofChildren = block.children(id).flatMap((child) => ofChild(block, child));
   const ball = block.ball(id);
-  if (!ball) return ofChildren;
-  const [{ dates }, lasts] = [wholeOf(block, id), stretchOfBall(block, id, ball)];
-  const without = [
+  return [...(ball ? ofBall(block, id, ball) : []), ...whileNoBall(block, id, ofChildren)];
+}
+
+/**
+ * What a thing shows on the dates on which it is no ball itself. A ball hides all that is in it, and is in the picture
+ * before anything round it is.
+ */
+function whileNoBall(block: Block, id: Id, pictures: readonly Promised[]): Promised[] {
+  const ball = block.ball(id);
+  if (!ball) return [...pictures];
+  const [dates, lasts] = [datesOf(block, id), stretchOfBall(block, id, ball)];
+  return [
     { from: dates.from, to: lasts.from },
     { from: lasts.to, to: dates.to },
-  ];
-  return [
-    ...ofBall(block, id, ball),
-    ...without.flatMap((dates) => within({ dates, widths: { from: 0 } }, ofChildren)),
-  ];
+  ].flatMap((dates) => within({ dates, widths: { from: 0 } }, pictures));
+}
+
+function datesOf(block: Block, id: Id): Stretch {
+  return stretchOf(block.thing(id).life, block.release.present);
 }
 
 /** When a ball is there: from its first phase on, for as long as it lasts. */
@@ -119,25 +147,52 @@ function stretchOfBall(block: Block, id: Id, { life, phases }: Body): Stretch {
 
 /** What a thing gives to a picture of what it lies in. */
 function ofChild(block: Block, id: Id): Promised[] {
-  const { life, place } = block.thing(id);
-  const distance = distanceTo(place);
+  const distance = distanceTo(block.thing(id).place);
   // The ground that something lies on is seen from the same widths as the thing.
   if (distance === undefined) return [];
-  const dates = stretchOf(life, block.release.present);
-  const mark = (from: number): Promised => ({ dates, widths: { from }, by: `the mark of "${id}"` });
-  // The middle of the picture is that of the parent, so what lies elsewhere is in it from twice its distance on up.
-  if (distance > 0) return [mark(2 * distance)];
-  const whole = wholeOf(block, id);
-  return [...within(whole, ownPictures(block, id)), mark(topOf(whole.widths))];
+  if (distance === 0) {
+    const whole = wholeOf(block, id);
+    return [...within(whole, ownPictures(block, id)), markOf(block, id, topOf(whole.widths))];
+  }
+  // The middle of the picture is that of the parent, so what lies elsewhere is in it from twice its distance on up. A
+  // picture that lies wholly in the disc of a ball shows no mark of it.
+  const ball = block.ball(id);
+  const mark = markOf(block, id, Math.max(2 * distance, ball ? largestRadius(ball) : 0));
+  return [...ballsIn(block, id, distance), mark];
 }
 
-/** What a ball shows, for each size that it has: itself, and the maps on its ground. */
-function ofBall(block: Block, id: Id, ball: Body): Promised[] {
+/** What something round a thing gives to a picture of that. A mark of it would show nothing of the thing that is chosen. */
+function ofRound(block: Block, { id, isRound, furthest }: Beside): Promised[] {
+  const ball = block.ball(id);
+  if (!isRound) return ballsIn(block, id, furthest);
+  return ball ? ofBall(block, id, ball, furthest) : [];
+}
+
+/** The ball that a thing is, or those in the middle of it, in a picture whose middle lies so far away at the most. */
+function ballsIn(block: Block, id: Id, away: number): Promised[] {
+  const ball = block.ball(id);
+  if (ball) return ofBall(block, id, ball, away);
+  return inTheMiddleOf(block, id).flatMap((child) => ballsIn(block, child, away));
+}
+
+function inTheMiddleOf(block: Block, id: Id): readonly Id[] {
+  return block.children(id).filter((child) => distanceTo(block.thing(child).place) === 0);
+}
+
+function markOf(block: Block, id: Id, from: number): Promised {
+  return { dates: datesOf(block, id), widths: { from }, by: `the mark of "${id}"` };
+}
+
+/**
+ * What a ball shows, for each size that it has: itself, and the maps on its ground. The middle of the picture may lie so
+ * far away from its own, on whichever side.
+ */
+function ofBall(block: Block, id: Id, ball: Body, away = 0): Promised[] {
   const { present } = block.release;
   const { life } = block.thing(id);
   const lasts = stretchOfBall(block, id, ball);
-  return sizesOf(ball, lasts).flatMap(({ dates, radius }) => {
-    return within({ dates, widths: { from: 0 } }, [
+  return sizesOf(ball, lasts).flatMap(({ dates, smallest, radius }) => {
+    return within({ dates, widths: { from: comesIn(away, smallest) } }, [
       // Its edge, its light and its night are in the picture as long as that is no narrower than its radius.
       { dates: lasts, widths: { from: radius }, by: `the ball "${id}"` },
       ...block.maps(id).flatMap((map) => ofMap(block, map, stretchOf(map.life ?? life, present), radius)),
@@ -146,17 +201,37 @@ function ofBall(block: Block, id: Id, ball: Body): Promised[] {
 }
 
 /**
- * How large a ball is, and when. While it goes from one phase to the next, the larger of its two sizes counts. So a
- * picture is promised only where there is one on every date of that change.
+ * The width from which a ball is in the picture from every side: as soon as its near edge is. Where it is only a mark by
+ * then, its middle counts, as that of any other mark does.
  */
-function sizesOf({ phases }: Body, lasts: Stretch): { readonly dates: Stretch; readonly radius: number }[] {
+function comesIn(away: number, radius: number): number {
+  const nearEdge = 2 * (away - radius);
+  return nearEdge < groundJoin.atRadii * radius ? Math.max(0, nearEdge) : 2 * away;
+}
+
+/** The size of a ball for some of its dates. */
+interface Size {
+  readonly dates: Stretch;
+  readonly smallest: number;
+  readonly radius: number;
+}
+
+/**
+ * How large a ball is, and when. While it goes from one phase to the next, the larger of its two sizes counts, and the
+ * smaller one for how close it comes. So a picture is promised only where there is one on every date of that change.
+ */
+function sizesOf({ phases }: Body, lasts: Stretch): Size[] {
   return phases.flatMap(({ date, takes, radius }, at) => {
     const [before = radius, next] = [phases[at - 1]?.radius, phases[at + 1]?.date?.date];
     const from = date?.date ?? lasts.from;
     const settled = takes ? addSpan(from, takes) : from;
     return [
-      { dates: { from, to: settled }, radius: Math.max(before, radius) },
-      { dates: { from: settled, to: next ?? lasts.to }, radius },
+      {
+        dates: { from, to: settled },
+        smallest: Math.min(before, radius),
+        radius: Math.max(before, radius),
+      },
+      { dates: { from: settled, to: next ?? lasts.to }, smallest: radius, radius },
     ];
   });
 }
@@ -167,7 +242,7 @@ function ofMap(block: Block, map: MapOnGlobe, dates: Stretch, radius: number): P
     dates,
     widths: widthsOfLevel(level, finest, radius),
     by: `level ${level} of the map "${map.name}" of "${map.of}"`,
-    tiles: { map: map.name, level },
+    tiles: { of: map.of, map: map.name, level },
   }));
 }
 

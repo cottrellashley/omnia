@@ -87,6 +87,19 @@ Read in full on 28 December 2026, after the owner asked about them. [review/open
 | [Axelsson and others, Dynamic Scene Graph, EuroVis 2017](https://immvis.appvis.se/content/publications/2017_axelsson_costa_dynamicscenegraph.pdf) | Places are added up along the shortest way between two things, and never from the root ([D-0080](decisions/0080-how-a-place-is-added-up.md)). What a camera at a place does by itself, and a parallel view has to say ([D-0081](decisions/0081-what-stands-in-front-and-behind.md)) |
 | [Bladin and others, Globe Browsing, IEEE VIS 2017](https://immvis.appvis.se/content/publications/2017_bladin_axelsson_globebrowsing.pdf) | One level at which tiles go over from the sphere to places counted from the eye, and the mixing of levels ([D-0080](decisions/0080-how-a-place-is-added-up.md)) |
 
+## The feel, and the code of OpenSpace
+
+Read and tried on 28 December 2026, after the owner's words in R37 to R39 and R42.
+
+| Source | Used for |
+|---|---|
+| [Cosmoscope](https://www.cosmoscope.space), tried on the owner's Mac | How moving feels: the wheel, the glide, a drag, a click, a flight, the steps of time and the sharpness ([D-0091](decisions/0091-how-moving-feels.md), [D-0092](decisions/0092-as-sharp-and-as-smooth-as-the-screen.md)). Its numbers were read off the page. Its code is not open, and none of it was taken |
+| [OpenSpace](https://github.com/OpenSpace/OpenSpace), the source code at commit `30d87e4`, MIT licence. For the change of regions on the way to Titan, commit `c506038` of 2017 | The main reference for how the engine is put together. The camera, the flights, the glide and the steps of time, the globe, the air, the stars and more ([D-0094](decisions/0094-openspace-is-the-main-reference.md)) |
+| The owner's research on OpenSpace: a report, a map of 61 places in its source, and a test of the code of 2017 with its results. They are on the owner's Mac | It led to the places in the table of D-0094, and each was read again at the source. The test was run again, with the code fetched from GitHub, and gave the same results |
+| [Emscripten, OpenGL support](https://emscripten.org/docs/porting/multimedia_and_graphics/OpenGL-support.html) | What a browser offers to a program in C++ that draws (D-0094) |
+| [A list of prices for servers with a graphics chip](https://www.doit.com/compute/spot/us-east-1/g4dn.xlarge) | What it costs to draw for one visitor on a server (D-0094). Indicative only |
+| [Universe Simulator](https://universesimulator.org), tried on the owner's Mac | A second view on the wheel and the glide. No licence and no source code was found, and none of it was taken |
+
 ## Precedents named by the second design
 
 The second design names these for precision and for smooth travel across scales. Neither the designer nor the reviewers read them for this plan.
