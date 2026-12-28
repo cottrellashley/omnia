@@ -13,6 +13,7 @@ import { heldIn, onlyGrid, shownIn } from './held.ts';
 import { type GroundTurned, type LayerShown, layerSeen, layersShown } from './layers.ts';
 import { type LayerSaid, levelsInTime } from './pace.ts';
 import { levelThatFits, pixelIn, searchOn } from './sharpness.ts';
+import { tilesUpTo } from './tiles.ts';
 
 /** A ball as the eye sees it, that a view is close to. */
 export interface BallSeen extends GroundTurned {
@@ -88,7 +89,7 @@ export function globesRead(known: Known, view: View, window: Window, balls: read
 function globeFound({ known, window }: Picture, ball: BallSeen, layers: readonly LayerShown[]): GlobeFound {
   const { id, maps } = ball.outside;
   const directories = new Map(maps.map(({ name }) => [name, directoryOf(known, id, name)]));
-  const tilesOf = searchOn(ball, layers, window);
+  const tilesOf = searchOn(ball, layers, window, tilesUpTo);
   const finest = levelThatFits(ball, layers, window, tilesOf);
   const found = layers.flatMap((shown): LayerFound[] => {
     const { map, layer, plate, circle, axes } = shown;
