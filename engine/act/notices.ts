@@ -5,7 +5,7 @@ import type { Quality, View } from '../../contract/view.ts';
 import type { Action } from './actions.ts';
 
 /** What the engine tells a page, as plain data. */
-export type Notice = Opened | Shown | Refused | AboutChip;
+export type Notice = Opened | Shown | Refused | AboutChip | Broken;
 
 /** The root of the release is here. This holds for all that is shown from now on. */
 export interface Opened {
@@ -54,3 +54,8 @@ export interface Refused {
 /** What has become of the chip. While there is none, no picture is drawn. */
 export type AboutChip =
   { readonly chip: 'open' } | { readonly chip: 'lost' | 'missing' | 'misused'; readonly why: string };
+
+/** Something in the engine itself broke. The mistake is in the engine, and not in the machine or in what a person did. */
+export interface Broken {
+  readonly broken: string;
+}

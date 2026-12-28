@@ -1,0 +1,91 @@
+import { expect, test } from 'vitest';
+import { read } from '../../contract/reading.ts';
+import { type Action, action } from '../../engine/act/actions.ts';
+import { tinyWorld } from '../worlds/worlds.ts';
+
+/* What comes from outside as an action: sound ones as they are, and all others refused in words. */
+
+const VIEW = tinyWorld('one').release.firstView;
+
+const SOUND: readonly Action[] = [
+  { open: VIEW },
+  { zoom: 0.5 },
+  { turn: [0.1, -0.25] },
+  { choose: 'block:one/home' },
+  { date: { day: -1_000_000, nanoseconds: 5 } },
+  { pace: { days: 0, nanoseconds: 1_000_000_000 } },
+  { pace: { days: -365, nanoseconds: 0 } },
+];
+
+test.for(SOUND.map((sound) => [Object.keys(sound)[0], sound] as const))(
+  'an action to %s is read as it is, also out of a file',
+  ([, sound]) => {
+    expect(read(action, sound)).toEqual({ value: sound });
+    expect(read(action, JSON.parse(JSON.stringify(sound)))).toEqual({ value: sound });
+  },
+);
+
+test.for([
+  {
+    given: 5,
+    path: [],
+    said: 'What was given is 5. Give a record with "open", "zoom", "turn", "choose", "date" or "pace".',
+  },
+  {
+    given: { fly: 1 },
+    path: [],
+    said: 'What was given is {"fly":1}. Give a record with "open", "zoom", "turn", "choose", "date" or "pace".',
+  },
+  {
+    given: { zoom: 2, pace: { days: 1, nanoseconds: 0 } },
+    path: ['pace'],
+    said: 'There is no "pace" here. The fields are "zoom".',
+  },
+  {
+    given: { zoom: 0 },
+    path: ['zoom'],
+    said: '"zoom" is 0. Give how many times as wide the picture is to be, more than 0.',
+  },
+  {
+    given: { zoom: Number.POSITIVE_INFINITY },
+    path: ['zoom'],
+    said: '"zoom" is Infinity. Give how many times as wide the picture is to be, more than 0.',
+  },
+  {
+    given: { turn: [1] },
+    path: ['turn'],
+    said: '"turn" is [1]. Give two lengths [to the right, upward], in widths of the picture.',
+  },
+  {
+    given: { turn: [1, 2, 3] },
+    path: ['turn'],
+    said: '"turn" is [1,2,3]. Give two lengths [to the right, upward], in widths of the picture.',
+  },
+  {
+    given: { turn: [Number.NaN, 0] },
+    path: ['turn'],
+    said: '"turn" is [null,0]. Give two lengths [to the right, upward], in widths of the picture.',
+  },
+  {
+    given: { choose: 'home' },
+    path: ['choose'],
+    said: '"choose" is "home". Give an id: "block:" and then letters, digits, dots, hyphens and slashes, with no space.',
+  },
+  {
+    given: { pace: { days: 0.5, nanoseconds: 0 } },
+    path: ['pace', 'days'],
+    said: '"days" is 0.5. Give a whole number.',
+  },
+  {
+    given: { open: { ...VIEW, width: 0 } },
+    path: ['open', 'width'],
+    said: '"width" is 0. Give metres, more than 0.',
+  },
+])('$given is refused in words', ({ given, path, said }) => {
+  expect(read(action, given)).toEqual({ faults: [{ path, said }] });
+});
+
+test('a date that cannot be is refused in words', () => {
+  const { faults } = read(action, { date: { day: 0.5, nanoseconds: 0 } });
+  expect(faults).toMatchObject([{ path: ['date'] }]);
+});
