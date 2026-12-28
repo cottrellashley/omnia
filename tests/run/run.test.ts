@@ -124,6 +124,7 @@ describe('the engine', () => {
   test('says nothing before the root is here, then what it opened and what it shows', () => {
     const engine = start({ root: 3 });
     expect(engine.refresh(3)).toEqual([]);
+    const { aroundAt, timeAt } = movesIn(ONE);
     const notices = engine.refresh();
     expect(notices).toEqual([
       { opened: ONE.release },
@@ -135,9 +136,13 @@ describe('the engine', () => {
         pace: { days: 0, nanoseconds: 0 },
         settled: 'yes',
         names: [],
+        around: aroundAt(FIRST),
+        time: timeAt(FIRST),
         done: [],
       },
     ]);
+    expect(aroundAt(FIRST).at(-1)?.thing).toBe(FIRST.chosen);
+    expect(timeAt(FIRST)?.of).toBe(FIRST.chosen);
   });
 
   test('does what was asked for before the root was here, once it is', () => {

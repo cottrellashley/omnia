@@ -155,15 +155,12 @@ A release names the calendar that shows its dates. The first is the Gregorian ca
 
 Scale has a fixed ruler with both ends defined. Time needs the same care, because a plain slider of 1,000 pixels over 13.8 billion years gives 13.8 million years to each pixel.
 
-- **The line is drawn by the page,** from the index of time. It is a control, and no part of the picture.
-- **It has an overview and a window.** The overview shows all of time. The window is the stretch a person works in, and they widen or narrow it. A drag moves the date by the same share of the window, whatever its size.
-- **Zooming the line at the pointer keeps the instant under the pointer.**
-- **It can give each second of watching the same room.** With the same room for each year, the first second after the Bang has none. By the flow of a thing, every stretch of its life gets as much room as it takes to watch ([D-0027](decisions/0027-each-thing-has-a-flow-of-time.md)).
+- **The line is drawn by the page,** from what the engine tells. It is a control, and no part of the picture.
+- **It is the line of the thing in front.** It goes over the life of that thing, so the zoom is also the window on time: over the whole universe it begins with the Bang, and over the Earth with the Earth ([D-0096](decisions/0096-what-stands-round-the-picture.md)). When the picture goes over to another thing, that one's line comes, and the date stays.
+- **It gives each second of watching the same room.** With the same room for each year, the first second after the Bang has none. By the flow of a thing, every stretch of its life gets as much room as it takes to watch ([D-0027](decisions/0027-each-thing-has-a-flow-of-time.md)).
 - **An exact date can be typed.**
 - **The pace runs from a still, through one second a second, to a proposed top** that crosses the whole line in about a minute: about 230 million years a second.
-- **Ticks on the line are happenings,** shown by rank at the width of the window.
-
-The line of time is designed in full before milestone 2. Part 1a needs only the actions that set the date and the pace.
+- **Ticks on the line are round dates for now.** Later they are happenings, by rank. The index of time that they come from is designed in full before milestone 2.
 
 ## When time runs too fast to show
 
@@ -310,7 +307,7 @@ How sure a thing is reaches the picture through the look. An example, a typical 
 
 Names on the picture are a system of their own: letters for every script that places are written in, which names show at a width, how they avoid each other, how they hold still through a zoom, and how a name changes with the date. A name is also how a body smaller than a pixel is picked.
 
-In milestone 1 the page draws at most 40 names, by rank, at positions that the engine gives. Who draws names after that is decided by a note before milestone 2: the engine on the chip, from letters that the cook prepares, or the page over the picture. The trial of the look draws them on the chip, as strokes of an alphabet of its own.
+In milestone 1 the page draws at most 40 names, by rank, at positions that the engine gives. [D-0096](decisions/0096-what-stands-round-the-picture.md) says where each stands and what a click hits. Who draws names after that is decided by a note before milestone 2: the engine on the chip, from letters that the cook prepares, or the page over the picture. The trial of the look draws them on the chip, as strokes of an alphabet of its own.
 
 ## Crossings
 

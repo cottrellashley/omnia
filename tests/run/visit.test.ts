@@ -297,6 +297,8 @@ test('a turn lets go of a thing on the ground that it takes out of the picture',
 const PLAIN: Moves = {
   aboutAt: ({ chosen }) => ({ state: 'there', about: chosen }),
   paceOf: () => STILL,
+  aroundAt: () => [],
+  timeAt: () => undefined,
   chosen: (view, chosen) => ({ ...view, chosen }),
   turned: (view, [right, up]) => ({ ...view, angles: { stars: [90 * right, 45 * up] } }),
   zoomed: (view, width) => ({ ...view, width }),

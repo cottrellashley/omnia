@@ -111,8 +111,19 @@ function runVisit(
         isRunning: Boolean(run),
         isEased,
       });
-      const [chosen, pace, names] = [moves.aboutAt(view), moves.paceOf(view), parts.names ?? []];
-      notice = { picture: next.visit.picture, view, quality, chosen, pace, settled, names, done: next.done };
+      const lineOfTime = moves.timeAt(view);
+      notice = {
+        picture: next.visit.picture,
+        view,
+        quality,
+        chosen: moves.aboutAt(view),
+        pace: moves.paceOf(view),
+        settled,
+        names: parts.names ?? [],
+        around: moves.aroundAt(view),
+        ...(lineOfTime && { time: lineOfTime }),
+        done: next.done,
+      };
       shown = { view: drawing, quality, theme };
     }
     // From here on all of it is done.
