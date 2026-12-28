@@ -120,14 +120,16 @@ function madeOutside(block: Block, ground: Ground): GroundOutside {
   };
 }
 
-/** What the things on a ground are made of. Of the buildings with one look, those count that are made of the same. */
-function builtOn({ styles, buildings, parts }: Ground): { readonly built?: BuiltOutside } {
-  const counts = new Map<string, number>();
-  for (const { style } of buildings) counts.set(style, (counts.get(style) ?? 0) + 1);
-  const used = styles.filter(({ name }) => counts.has(name));
+/**
+ * What the things on a ground are made of. A look says what most of the buildings with it are made of. A ground out of a pack
+ * tells of one building alone, so a style counts a little even where no building has it.
+ */
+export function builtOn({ styles, buildings, parts }: Ground): { readonly built?: BuiltOutside } {
+  const counts = new Map(styles.map(({ name }) => [name, 1 / (styles.length + 1)]));
+  for (const { style } of buildings) counts.set(style, (counts.get(style) as number) + 1);
   const mostOf = (named: (style: Style) => { readonly look: string } & Partial<Substance>) => {
     const looks = new Map<string, Map<string, { readonly of: Substance; many: number }>>();
-    for (const style of used) {
+    for (const style of styles) {
       const { look, material, state } = named(style);
       if (material === undefined) continue;
       const of = { material, ...(state !== undefined && { state }) };

@@ -86,9 +86,34 @@ describe.each<TinyWorld | 'street'>(['street', 'one', 'two'])('in world %s', { t
         }
       }
     }
-    console.log(name, [...seen], left);
+    // Each sort was met often enough to say something, and few places lay too near to an edge.
+    for (const [sort, least] of LEAST[name]) expect(seen.get(sort) ?? 0, sort).toBeGreaterThanOrEqual(least);
+    expect(left).toBeLessThan(110);
   });
 });
+
+/** How often each sort of surface has to be met at least, in 300 looks at a world. */
+const LEAST: Readonly<Record<TinyWorld | 'street', readonly (readonly [UnderMiddle['sort'], number])[]>> = {
+  street: [
+    ['wall', 40],
+    ['slope', 10],
+    ['bare ground', 20],
+    ['cover', 5],
+    ['deck', 5],
+  ],
+  one: [
+    ['wall', 20],
+    ['slope', 5],
+    ['bare ground', 50],
+    ['cover', 1],
+    ['deck', 3],
+  ],
+  two: [
+    ['wall', 30],
+    ['slope', 40],
+    ['bare ground', 40],
+  ],
+};
 
 /** Some dates in the life of a town, and with them the present where it still stands then. */
 function datesOf({ things, release: { present } }: World, { of }: Ground): ExactDate[] {

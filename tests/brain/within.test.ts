@@ -249,7 +249,7 @@ describe('whatever lies under the middle of the picture', { timeout: 60_000 }, (
   ];
   test.each<[string, Offset, number, Id, readonly [number, number, number]]>([
     ['a wall of brick', [-50, 0], 25, BRICK, [0, -Math.SQRT1_2, Math.SQRT1_2]],
-    ['a wall of granite', [25, 7], 40, GRANITE, [-0.196, -0.693, 0.693]],
+    ['a wall of granite', [25, 7], 40, GRANITE, [-0.1961, -0.6934, 0.6934]],
     ['a pavement', [0, -30], 20, GRANITE, [0, Math.SQRT1_2, Math.SQRT1_2]],
     ['a pond', [60, -60], 20, POND, [0, Math.SQRT1_2, Math.SQRT1_2]],
   ])('leads down by the wheel alone, all the way: %s', (_, place, height, specimen, out) => {

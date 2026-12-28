@@ -261,8 +261,10 @@ describe.each(WORLDS)('the land of the town in world %s', { timeout: 60_000 }, (
       expect(showsThrough(plan, [ASIDE, ABOVE]), JSON.stringify(look)).toBe(isPast);
       expect(showsThrough(plan, [ASIDE, ABOVE], land.on)).toBe(isPast);
       expect(showsThrough(plan, [ASIDE, ABOVE], 'block:one/another')).toBe(false);
-      const rising = lands.map((one) => ({ ...one, risen: 0.9 }));
-      expect(showsThrough({ ...plan, lands: rising }, [ASIDE, ABOVE], land.on)).toBe(true);
+      for (const onItsWay of [{ risen: 0.9 }, { covered: 0.9 }]) {
+        const coming = { ...plan, lands: lands.map((one) => ({ ...one, ...onItsWay })) };
+        expect(showsThrough(coming, [ASIDE, ABOVE], land.on)).toBe(true);
+      }
       count[isPast ? 'through' : 'whole'] += 1;
     }
     expect(Math.min(count.through, count.whole)).toBeGreaterThan(30);
