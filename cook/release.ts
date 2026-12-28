@@ -3,7 +3,6 @@ import type { Id } from '../contract/names.ts';
 import type { OutlinesLink } from '../contract/outlines.ts';
 import type { Outside } from '../contract/outside.ts';
 import type { PageName } from '../contract/pages.ts';
-import type { MapOnGlobe } from '../contract/parts.ts';
 import type { Release } from '../contract/release.ts';
 import { calendarOf } from '../contract/time/calendar.ts';
 import type { World } from '../contract/world.ts';
@@ -19,7 +18,8 @@ import { type Made, madeFrom } from './made.ts';
 import { type PagesByDate, pagesByDate } from './map/by-date.ts';
 import { drawn, type MapWithKeys, withKeys } from './map/draw.ts';
 import type { DrawnLayer, TilePage } from './map/entries.ts';
-import { mapsToCut, restsOf } from './map/sheets.ts';
+import { drawnPicture, pictureRestsOn } from './map/pictures.ts';
+import { type MapToCut, mapsToCut, restsOf } from './map/sheets.ts';
 import { outlinesIn, outlinesTooLarge, pageOfOutlines } from './outside/outlines.ts';
 import { naming, outsideOf } from './outside/outside.ts';
 import { type ChildToHold, pageOfChildren, tooLarge } from './outside/page.ts';
@@ -70,15 +70,15 @@ export async function cookWorld(world: World, kitchen: Kitchen): Promise<CookRec
   const levels = await stage('Draw the tiles of the maps', () => {
     return Promise.all(maps.map((map) => drawn(map, memory)));
   });
-  const heights = await stage('Cut the heights of the ground', () => {
-    return Promise.all(maps.map(({ map }) => heightsBeside(block, map, memory)));
+  const beside = await stage('Cut the pictures and the heights of the ground', () => {
+    return Promise.all(maps.map((map) => besideLayers(block, map, memory)));
   });
   const tiles = await stage('List the tiles by date', async () => {
     return maps.map(({ map, lasts }, at): Made<PagesByDate> => {
-      const beside = heights[at] ?? { levels: [], from: [] };
+      const others = beside[at] ?? [];
       return {
-        value: pagesByDate(withHeights(levels[at] ?? [], beside.levels), lasts.from),
-        from: [...sourcesOfTiles(block, map), ...beside.from],
+        value: pagesByDate(withBeside(levels[at] ?? [], others), lasts.from),
+        from: [...new Set([...sourcesOfTiles(block, map), ...others.flatMap(({ from }) => from)])],
       };
     });
   });
@@ -93,8 +93,7 @@ export async function cookWorld(world: World, kitchen: Kitchen): Promise<CookRec
     for (const [at, map] of maps.entries()) {
       const { value: { pages } = { pages: [] }, from = [] } = tiles[at] ?? {};
       makings.push(...makingsOfTiles(block, map, levels[at] ?? [], pages));
-      const beside = heights[at];
-      if (beside && beside.levels.length > 0) makings.push(makingOfHeights(beside));
+      makings.push(...(beside[at] ?? []).map(makingOf));
       for (const page of pages) await directory.put(pageOfTiles(block, map.map, page), from);
     }
     for (const { value, from } of pagesOfBlock(block, outsides)) await directory.put(value, from);
@@ -239,31 +238,37 @@ async function makeOutsides(
   return outsides;
 }
 
-/** The heights of a piece of ground at every level, and what they rest on. Only the map of its cover has any beside it. */
-interface HeightsBeside {
+/** What lies on the tiles of a map beside its layers, at every level, and what it rests on. */
+interface Beside extends Pick<Making, 'from'> {
+  readonly sort: 'picture' | 'heights';
   readonly levels: readonly DrawnLayer[];
-  readonly from: readonly string[];
 }
 
-async function heightsBeside(block: Block, { of, name }: MapOnGlobe, memory: Memory): Promise<HeightsBeside> {
-  const ground = block.ground(of);
-  if (ground?.name !== name) return { levels: [], from: [] };
-  return { levels: await drawnHeights(block, ground, memory), from: heightsRestOn(block, ground) };
+/** The picture of a map. And the heights of a piece of ground, which lie on the map of what covers it. */
+async function besideLayers(block: Block, cut: MapToCut, memory: Memory): Promise<Beside[]> {
+  const { map } = cut;
+  const ground = block.ground(map.of);
+  const beside: Beside[] = [
+    { sort: 'picture', levels: await drawnPicture(cut, memory), from: pictureRestsOn(map) },
+  ];
+  if (ground?.name === map.name) {
+    const levels = await drawnHeights(block, ground, memory);
+    beside.push({ sort: 'heights', levels, from: heightsRestOn(block, ground) });
+  }
+  return beside.filter(({ levels }) => levels.length > 0);
 }
 
-/** The layers of a map at every level, with the heights of its ground after them. One of the two can go further down. */
-function withHeights(
-  levels: readonly (readonly DrawnLayer[])[],
-  heights: readonly DrawnLayer[],
-): DrawnLayer[][] {
-  return Array.from({ length: Math.max(levels.length, heights.length) }, (_, level) => {
-    return [...(levels[level] ?? []), ...heights.slice(level, level + 1)];
+/** The layers of a map at every level, with what lies beside them. Any of these can go further down than the others. */
+function withBeside(levels: readonly (readonly DrawnLayer[])[], beside: readonly Beside[]): DrawnLayer[][] {
+  const count = Math.max(levels.length, ...beside.map(({ levels }) => levels.length));
+  return Array.from({ length: count }, (_, level) => {
+    return [...(levels[level] ?? []), ...beside.flatMap(({ levels }) => levels.slice(level, level + 1))];
   });
 }
 
-function makingOfHeights({ levels, from }: HeightsBeside): Making {
+function makingOf({ sort, levels, from }: Beside): Making {
   const tiles = levels.flatMap(({ drawn }) => drawn.flatMap(({ tiles }) => tiles));
-  return { sort: 'heights', pages: tiles.map(({ page }) => page), from };
+  return { sort, pages: tiles.map(({ page }) => page), from };
 }
 
 /** What the tiles of a map were made from. Those that show one stretch of a layer rest on the same pieces. */

@@ -5,6 +5,7 @@ import type { LivesOutside } from './lives.ts';
 import type { OutlinesLink } from './outlines.ts';
 import type { PageName } from './pages.ts';
 import type { Body, Light, MapLayer, MapOnGlobe, Track } from './parts.ts';
+import type { MapPicture } from './pictures.ts';
 import type { Carrier, Pair } from './places.ts';
 import type { Thing } from './things.ts';
 import type { MapPieces } from './tiles-by-date.ts';
@@ -91,6 +92,8 @@ export interface MapOutside extends Pick<MapOnGlobe, 'name' | 'detail' | 'life' 
    * finds the piece for a date.
    */
   readonly pieces?: MapPieces;
+  /** The picture of the ground that lies under its layers, where it has one. */
+  readonly picture?: PictureOutside;
   readonly layers: readonly LayerOutside[];
   /**
    * The pages with the outlines, whole, of its layers that move and are always shown, in order of date. The first starts
@@ -98,6 +101,15 @@ export interface MapOutside extends Pick<MapOnGlobe, 'name' | 'detail' | 'life' 
    * `pageOfOutlinesAt` finds the page for a date.
    */
   readonly outlines?: readonly OutlinesLink[];
+}
+
+/** What has to be known of the picture of a map to find its tiles and to draw them. */
+export interface PictureOutside extends Pick<MapPicture, 'water'> {
+  /**
+   * The finest level that any of its tiles has. It can be finer than that of the layers. Where a tile of some level is not
+   * there, the ground shows what the nearest tile over it does.
+   */
+  readonly finest: number;
 }
 
 export interface LayerOutside extends Omit<MapLayer, 'keys' | 'state'> {

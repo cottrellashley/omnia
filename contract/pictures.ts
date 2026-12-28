@@ -1,0 +1,424 @@
+import type { Checked } from './checked.ts';
+import { acrossGrid } from './grids.ts';
+import {
+  andThen,
+  type Given,
+  inside,
+  list,
+  name,
+  number,
+  type Reader,
+  record,
+  say,
+  words,
+} from './reading.ts';
+import { FACES, FINEST, TILE_PIXELS, type Tile } from './tiles.ts';
+
+/*
+ * The ground as it is seen from above, as a picture in tiles.
+ *
+ * An outline says where a coast lies. It cannot say how a wood, a field and a town differ all over a globe, and a
+ * satellite can. So a map may have a picture under its layers. A tile of it tells these of the ground:
+ *
+ * | What | How |
+ * |---|---|
+ * | its colour | red, green and blue: the share of the light that it throws back, coded as a screen codes them |
+ * | the shore | how far it is, as a grid of distances has it. Inside is land, and outside is water |
+ * | how it leans | how many metres it rises for each metre to the right on the face, and for each metre up |
+ * | a river, a road | how far the nearest one is, where it is too narrow to have two shores |
+ *
+ * Distances stay clean when they are enlarged. So a shore, a river and a road can be drawn as a line of any width, in
+ * whatever way a look draws them.
+ *
+ * The colour and the shore are told for every pixel of a tile, and the rest for every second one each way. Round the tile
+ * lie as many pixels as round a grid of distances. The rows run from the top down.
+ */
+
+/** The name that the picture of a map goes by in the directory, beside the layers of that map. */
+export const PICTURE = 'picture';
+
+/** How many pixels of colour lie across a tile with what lies round it, and how many of all that is told more coarsely. */
+export const ACROSS_COLOUR = acrossGrid(TILE_PIXELS);
+export const ACROSS_GROUND = ACROSS_COLOUR / 2;
+
+/** The number of a slope that is level, and the most metres that the ground can rise for each metre in a picture. */
+const LEVEL = 128;
+const STEEPEST = 1;
+
+/** A distance to a river or a road counts in eighths of a pixel, as one to an outline does. This one says that none is near. */
+export const NONE_NEAR = 255;
+
+/** A tile of a picture, as the chip reads it. Each pixel is 4 bytes. */
+export interface Picture {
+  /** Red, green, blue, and how far the shore is. */
+  readonly colour: Uint8Array<ArrayBuffer>;
+  /** How the ground leans to the right and up, and how far a river and a road are. */
+  readonly ground: Uint8Array<ArrayBuffer>;
+}
+
+/** How far the ground rises for each metre, out of a number of a picture. Small slopes are told more finely than large ones. */
+export function slopeOf(number: number): number {
+  const root = (number - LEVEL) / 127;
+  return STEEPEST * root * Math.abs(root);
+}
+
+/** The number that tells a slope. */
+export function numberOfSlope(slope: number): number {
+  const root = Math.sqrt(Math.min(1, Math.abs(slope) / STEEPEST));
+  return LEVEL + Math.round(127 * (slope < 0 ? -root : root));
+}
+
+/** The picture of a map, as a recipe gives it: in sheets, which are cut into tiles. */
+export interface MapPicture {
+  /** The look of whatever lies beyond the shore. */
+  readonly water: string;
+  readonly sheets: readonly PictureSheet[];
+}
+
+/**
+ * Some tiles of one level that lie side by side on one face, in two files. As a tile it names the one at the left and the
+ * bottom of them. Each file is a PNG with four numbers of 8 bits for a pixel, laid out as `Picture` has them, with the
+ * same pixels round the whole sheet that lie round a tile.
+ */
+export interface PictureSheet extends Tile {
+  readonly across: number;
+  readonly up: number;
+  /** The file with the colour and the shore. In a recipe it is named from the folder of the recipe. */
+  readonly colour: string;
+  /** The first 32 digits of the SHA-256 of that file. So a recipe says which picture it means. */
+  readonly colourHash: string;
+  /** The file with all that is told more coarsely. */
+  readonly ground: string;
+  readonly groundHash: string;
+}
+
+const file = words(
+  'the name of a PNG file that lies beside this recipe, or in a folder there, as in "pictures/town.png"',
+  /^(?:[\w-][\w.-]*\/)*[\w-][\w.-]*\.png$/,
+);
+const hash = words('the first 32 digits of the SHA-256 of that file', /^[\da-f]{32}$/);
+
+const whole = (least: number, most: number) => {
+  return number(`a whole number from ${least} to ${most}`, (count) => {
+    return Number.isInteger(count) && count >= least && count <= most;
+  });
+};
+
+const sheet: Reader<PictureSheet> = andThen(
+  record<PictureSheet>({
+    face: whole(0, FACES.length - 1),
+    level: whole(0, FINEST),
+    x: whole(0, 2 ** FINEST - 1),
+    y: whole(0, 2 ** FINEST - 1),
+    across: whole(1, 2 ** FINEST),
+    up: whole(1, 2 ** FINEST),
+    colour: file,
+    colourHash: hash,
+    ground: file,
+    groundHash: hash,
+  }),
+  (sheet, given) => {
+    const { level, x, y, across, up } = sheet;
+    const side = 2 ** level;
+    if (x + across <= side && y + up <= side) return sheet;
+    return say(
+      given,
+      `At level ${level} a face is ${side} tiles across, and this sheet goes beyond its edge.`,
+    );
+  },
+);
+
+export const mapPicture: Reader<MapPicture> = record<MapPicture>({
+  water: name,
+  sheets: andThen(list(sheet), eachUnderAnother),
+});
+
+/** Refuses sheets that lie over each other, and those that show ground which no coarser one shows. */
+function eachUnderAnother(sheets: readonly PictureSheet[], given: Given): readonly PictureSheet[] {
+  const held = new Set<string>();
+  const byLevel = [...sheets.entries()].sort(([, one], [, other]) => one.level - other.level);
+  for (const [at, { face, level, x: left, y: bottom, across, up }] of byLevel) {
+    for (let y = bottom; y < bottom + up; y += 1) {
+      for (let x = left; x < left + across; x += 1) {
+        const called = `tile ${x}, ${y} of face ${face} at level ${level}`;
+        if (held.has(called))
+          say(inside(given, at), `Another sheet holds ${called} as well. Let one of them have it.`);
+        const over = `tile ${x >> 1}, ${y >> 1} of face ${face} at level ${level - 1}`;
+        if (level > 0 && !held.has(over)) {
+          say(
+            inside(given, at),
+            `This sheet holds ${called}, and none holds the one over it: ${over}. Give that one too.`,
+          );
+        }
+        held.add(called);
+      }
+    }
+  }
+  return sheets;
+}
+
+/*
+ * How a picture is written.
+ *
+ * A picture is made of eight planes, each with one number for a pixel. The three colours are first turned into how light
+ * a pixel is, and two numbers for its hue, because an eye sees a fault in the light far sooner.
+ *
+ * Each plane is folded: cut into one of half its size that holds what the pixels have in common, and three that hold what
+ * tells each from its neighbours. The small one is folded again, five times in all. This is the wavelet of Cohen,
+ * Daubechies and Feauveau with 9 and 7 numbers, done by lifting. What tells neighbours apart is nearly always small. It
+ * is written in whole steps, and most of it comes out as 0, which takes no room once the page is packed.
+ *
+ * Reading does the same backwards. It only adds and multiplies, so every machine gives the same picture.
+ */
+
+/** How many times a plane is folded. */
+const FOLDS = 5;
+
+/** The shares of its neighbours that a number gets, one after another. They are those of that wavelet. */
+const LIFTS = [-1.586134342059924, -0.052980118572961, 0.882911075530934, 0.443506852043971] as const;
+
+/**
+ * How large the steps are at each fold, as shares of the step of a plane, and in what is left after the last one. A fault
+ * in a coarse fold shows over many pixels, so its steps are far smaller.
+ */
+const SHARES = [1, 0.57, 0.29, 0.17, 0.1, 0.075] as const;
+
+/** What tells a pixel from its neighbours both ways at once matters less, so its steps are so many times as large. */
+const BOTH_WAYS = 2;
+
+/** One plane: how many pixels it is across, and the step of what tells its finest pixels apart. */
+interface Plane {
+  readonly across: number;
+  readonly step: number;
+}
+
+const PLANES = {
+  light: { across: ACROSS_COLOUR, step: 8 },
+  orange: { across: ACROSS_COLOUR, step: 16 },
+  green: { across: ACROSS_COLOUR, step: 16 },
+  shore: { across: ACROSS_COLOUR, step: 8 },
+  right: { across: ACROSS_GROUND, step: 14 },
+  up: { across: ACROSS_GROUND, step: 14 },
+  river: { across: ACROSS_GROUND, step: 8 },
+  road: { across: ACROSS_GROUND, step: 8 },
+} as const satisfies Record<string, Plane>;
+
+type PlaneName = keyof typeof PLANES;
+type Planes = Readonly<Record<PlaneName, Float32Array>>;
+
+const NAMES = Object.keys(PLANES) as PlaneName[];
+
+/** How many numbers a page holds, with those of all planes. Each takes two bytes. */
+const NUMBERS = NAMES.reduce((sum, name) => sum + PLANES[name].across ** 2, 0);
+export const BYTES_IN_PICTURE = 2 * NUMBERS;
+
+/** Where a number is written as so many whole steps, it was as much and some more. This much more is read. */
+const SOME_MORE = 0.4;
+
+/** How many numbers a line of a plane has before each fold, and at last after all of them. */
+function lengthsOf(across: number): number[] {
+  const lengths = [across];
+  for (let fold = 0; fold < FOLDS; fold += 1) lengths.push(((lengths[fold] as number) + 1) >> 1);
+  return lengths;
+}
+
+/**
+ * Adds to each row of one half of a plane a share of its two neighbours, which are rows of the other half. The first half
+ * holds every second row from the first one on. At an end, the one neighbour that is there counts twice.
+ */
+function lift(numbers: Float32Array, across: number, length: number, isFirst: boolean, share: number): void {
+  const half = (length + 1) >> 1;
+  const [own, other] = isFirst ? [0, half] : [half, 0];
+  const [many, last] = isFirst ? [half, length - half - 1] : [length - half, half - 1];
+  for (let at = 0; at < many; at += 1) {
+    const row = (own + at) * across;
+    const before = (other + (isFirst ? Math.max(0, at - 1) : at)) * across;
+    const after = (other + Math.min(last, isFirst ? at : at + 1)) * across;
+    for (let column = 0; column < length; column += 1) {
+      const both = (numbers[before + column] as number) + (numbers[after + column] as number);
+      numbers[row + column] = (numbers[row + column] as number) + share * both;
+    }
+  }
+}
+
+/** Which row of a folded plane a row has gone to. */
+function foldedRow(row: number, length: number): number {
+  return row % 2 === 0 ? row / 2 : ((length + 1) >> 1) + (row - 1) / 2;
+}
+
+/** Folds a corner of a plane from the top down, and lays it on its side. Done twice, it is folded both ways. */
+function foldOnce(from: Float32Array, to: Float32Array, across: number, length: number): void {
+  for (let row = 0; row < length; row += 1) {
+    const at = foldedRow(row, length) * across;
+    for (let column = 0; column < length; column += 1) {
+      to[at + column] = from[column * across + row] as number;
+    }
+  }
+  for (const [at, share] of LIFTS.entries()) lift(to, across, length, at % 2 === 1, share);
+}
+
+/** Undoes that, and lays the corner on its side as well. */
+function unfoldOnce(from: Float32Array, to: Float32Array, across: number, length: number): void {
+  for (const at of [3, 2, 1, 0] as const) lift(from, across, length, at % 2 === 1, -LIFTS[at]);
+  for (let row = 0; row < length; row += 1) {
+    const at = foldedRow(row, length) * across;
+    for (let column = 0; column < length; column += 1) {
+      to[column * across + row] = from[at + column] as number;
+    }
+  }
+}
+
+function fold(numbers: Float32Array, across: number): void {
+  const aside = new Float32Array(numbers.length);
+  for (const length of lengthsOf(across).slice(0, FOLDS)) {
+    foldOnce(numbers, aside, across, length);
+    foldOnce(aside, numbers, across, length);
+  }
+}
+
+function unfold(numbers: Float32Array, across: number): void {
+  const aside = new Float32Array(numbers.length);
+  for (const length of lengthsOf(across).slice(0, FOLDS).reverse()) {
+    unfoldOnce(numbers, aside, across, length);
+    unfoldOnce(aside, numbers, across, length);
+  }
+}
+
+/** A piece of a folded plane whose numbers are written in steps of one size. */
+interface Piece {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly step: number;
+}
+
+/** The pieces of a folded plane in the order in which they are written, the coarsest first. */
+function piecesOf({ across, step }: Plane): Piece[] {
+  const lengths = lengthsOf(across);
+  const least = lengths[FOLDS] as number;
+  const pieces: Piece[] = [{ left: 0, top: 0, right: least, bottom: least, step: SHARES[FOLDS] * step }];
+  for (const at of [4, 3, 2, 1, 0] as const) {
+    const [length, half, own] = [lengths[at] as number, lengths[at + 1] as number, SHARES[at] * step];
+    pieces.push(
+      { left: half, top: 0, right: length, bottom: half, step: own },
+      { left: 0, top: half, right: half, bottom: length, step: own },
+      { left: half, top: half, right: length, bottom: length, step: BOTH_WAYS * own },
+    );
+  }
+  return pieces;
+}
+
+/** Writes a picture as its page holds it. The low bytes of all numbers come first, and then the high ones, nearly all 0. */
+export function asFolded(picture: Picture): Uint8Array<ArrayBuffer> {
+  const written = new Uint8Array(BYTES_IN_PICTURE);
+  const planes = planesOf(picture);
+  let at = 0;
+  for (const name of NAMES) {
+    const [numbers, plane] = [planes[name], PLANES[name]];
+    fold(numbers, plane.across);
+    for (const { left, top, right, bottom, step } of piecesOf(plane)) {
+      for (let row = top * plane.across; row < bottom * plane.across; row += plane.across) {
+        for (let place = row + left; place < row + right; place += 1) {
+          const steps = Math.trunc((numbers[place] as number) / step);
+          const counted = (steps << 1) ^ (steps >> 31);
+          written[at] = counted;
+          written[NUMBERS + at] = counted >> 8;
+          at += 1;
+        }
+      }
+    }
+  }
+  return written;
+}
+
+/** Reads a picture out of its page. */
+export function fromFolded(written: Uint8Array): Checked<Picture> {
+  if (written.length !== BYTES_IN_PICTURE) {
+    const fault = `This page should hold a picture of ${BYTES_IN_PICTURE} bytes, and it holds ${written.length} bytes.`;
+    return { fault };
+  }
+  let at = 0;
+  const planeOf = (name: PlaneName): Float32Array => {
+    const plane = PLANES[name];
+    const numbers = new Float32Array(plane.across ** 2);
+    for (const { left, top, right, bottom, step } of piecesOf(plane)) {
+      for (let row = top * plane.across; row < bottom * plane.across; row += plane.across) {
+        for (let place = row + left; place < row + right; place += 1) {
+          const counted = (written[at] as number) | ((written[NUMBERS + at] as number) << 8);
+          at += 1;
+          if (counted === 0) continue;
+          const steps = (counted >> 1) ^ -(counted & 1);
+          numbers[place] = step * (steps + (steps < 0 ? -SOME_MORE : SOME_MORE));
+        }
+      }
+    }
+    unfold(numbers, plane.across);
+    return numbers;
+  };
+  // They are read in the order in which they were written.
+  const [light, orange, green, shore] = [
+    planeOf('light'),
+    planeOf('orange'),
+    planeOf('green'),
+    planeOf('shore'),
+  ];
+  const [right, up, river, road] = [planeOf('right'), planeOf('up'), planeOf('river'), planeOf('road')];
+  return { value: pictureOf({ light, orange, green, shore, right, up, river, road }) };
+}
+
+/** The middle of what a byte can tell. The numbers of a plane count from there. */
+const MIDDLE = 128;
+
+function planesOf({ colour, ground }: Picture): Planes {
+  const empty = (across: number) => new Float32Array(across ** 2);
+  const planes: Planes = {
+    light: empty(ACROSS_COLOUR),
+    orange: empty(ACROSS_COLOUR),
+    green: empty(ACROSS_COLOUR),
+    shore: empty(ACROSS_COLOUR),
+    right: empty(ACROSS_GROUND),
+    up: empty(ACROSS_GROUND),
+    river: empty(ACROSS_GROUND),
+    road: empty(ACROSS_GROUND),
+  };
+  for (let at = 0; at < ACROSS_COLOUR ** 2; at += 1) {
+    const [red, green, blue] = [
+      colour[4 * at] as number,
+      colour[4 * at + 1] as number,
+      colour[4 * at + 2] as number,
+    ];
+    planes.light[at] = (red + blue) / 4 + green / 2 - MIDDLE;
+    planes.orange[at] = (red - blue) / 2;
+    planes.green[at] = green / 2 - (red + blue) / 4;
+    planes.shore[at] = (colour[4 * at + 3] as number) - MIDDLE;
+  }
+  for (let at = 0; at < ACROSS_GROUND ** 2; at += 1) {
+    planes.right[at] = (ground[4 * at] as number) - MIDDLE;
+    planes.up[at] = (ground[4 * at + 1] as number) - MIDDLE;
+    planes.river[at] = (ground[4 * at + 2] as number) - MIDDLE;
+    planes.road[at] = (ground[4 * at + 3] as number) - MIDDLE;
+  }
+  return planes;
+}
+
+function pictureOf(planes: Planes): Picture {
+  const colour = new Uint8ClampedArray(4 * ACROSS_COLOUR ** 2);
+  const ground = new Uint8ClampedArray(4 * ACROSS_GROUND ** 2);
+  for (let at = 0; at < ACROSS_COLOUR ** 2; at += 1) {
+    const green = planes.green[at] as number;
+    const rest = (planes.light[at] as number) + MIDDLE - green;
+    const orange = planes.orange[at] as number;
+    colour[4 * at] = rest + orange;
+    colour[4 * at + 1] = rest + 2 * green;
+    colour[4 * at + 2] = rest - orange;
+    colour[4 * at + 3] = (planes.shore[at] as number) + MIDDLE;
+  }
+  for (let at = 0; at < ACROSS_GROUND ** 2; at += 1) {
+    ground[4 * at] = (planes.right[at] as number) + MIDDLE;
+    ground[4 * at + 1] = (planes.up[at] as number) + MIDDLE;
+    ground[4 * at + 2] = (planes.river[at] as number) + MIDDLE;
+    ground[4 * at + 3] = (planes.road[at] as number) + MIDDLE;
+  }
+  return { colour: new Uint8Array(colour.buffer), ground: new Uint8Array(ground.buffer) };
+}

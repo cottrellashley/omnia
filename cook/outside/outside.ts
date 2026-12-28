@@ -21,6 +21,7 @@ import type { Block, MapInBlock } from '../block.ts';
 import { circleRound } from '../globe/circle.ts';
 import { highestOn, levelsOfHeights, reliefOf } from '../ground/heights.ts';
 import { carriedBy } from '../map/keys.ts';
+import { finestOfPicture } from '../map/pictures.ts';
 import { finestLevel } from '../map/sheets.ts';
 import { lightIn } from './light.ts';
 import { largestRadius, reachOf } from './sizes.ts';
@@ -95,13 +96,14 @@ export function naming(outside: Outside, { inside, outlines, pieces, lives }: Pa
 }
 
 function mapOutside(block: Block, map: MapInBlock): MapOutside {
-  const { name, detail, plates, layers } = map;
+  const { name, detail, plates, picture, layers } = map;
   return {
     name,
     detail,
     ...lifeAndLook(map),
     plates,
     finest: finestLevel(block, map),
+    ...(picture && { picture: { water: picture.water, finest: finestOfPicture(picture.sheets) } }),
     layers: layers.map((layer): LayerOutside => {
       const { name, look, shown, material, change, carriers } = layer;
       const states = statesIn(layer);

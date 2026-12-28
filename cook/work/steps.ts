@@ -3,6 +3,7 @@ import { stepsBetween } from '../globe/growth.ts';
 import { type BuildingsToLookAt, type LookedAt, lookAt } from '../ground/buildings.ts';
 import { drawHeights, type HeightsToDraw } from '../ground/heights.ts';
 import { drawKey } from '../map/drawing.ts';
+import { cutPicture, type SheetToCut } from '../map/pictures.ts';
 import type { PageFile } from '../page.ts';
 
 /** Two keys of a layer that grows, and the pixels of the grids that show it on the way from one to the other. */
@@ -27,6 +28,10 @@ export const STEPS = {
   },
   'draw heights': async (heights: HeightsToDraw): Promise<Done<Drawn>> => {
     const { drawn, files } = await drawHeights(heights);
+    return { gave: drawn, files };
+  },
+  'cut a picture': async (sheet: SheetToCut): Promise<Done<Drawn>> => {
+    const { drawn, files } = await cutPicture(sheet);
     return { gave: drawn, files };
   },
   'look at buildings': async (buildings: BuildingsToLookAt): Promise<Done<LookedAt>> => {

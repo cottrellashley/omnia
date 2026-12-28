@@ -101,7 +101,7 @@ function worldIn(files: readonly RecipeFile[]): WorldReading {
     sources: all('source', source),
     things: all('thing', thing(settled.value)),
     happenings: all('happening', happening(settled.value)),
-    parts: all('part', part(settled.value)),
+    parts: all('part', part(settled.value)).map(withItsFiles),
     materials: all('material', material(settled.value)),
     specimens: all('specimen', specimen(settled.value)),
     descents: all('descent', descent(settled.value)),
@@ -110,6 +110,18 @@ function worldIn(files: readonly RecipeFile[]): WorldReading {
   if (!released || faults.length > 0) return { faults };
   const wrong = misfits({ release: released, ...records }, settled.value);
   return wrong.length > 0 ? { faults: wrong } : { world: worldOf({ release: released, ...records }) };
+}
+
+/** A recipe names a file from its own folder. From here on it is named from where the recipes are read. */
+function withItsFiles(held: Held<Part>): Held<Part> {
+  const { value } = held;
+  if (value.kind !== 'map on a globe' || !value.picture) return held;
+  const { path } = held.wrong([], '');
+  const folder = path.slice(0, path.lastIndexOf('/') + 1);
+  const sheets = value.picture.sheets.map((sheet) => {
+    return { ...sheet, colour: folder + sheet.colour, ground: folder + sheet.ground };
+  });
+  return { ...held, value: { ...value, picture: { ...value.picture, sheets } } };
 }
 
 function heldIn(path: string, { given, lineOf, tellOf = (_, said) => said }: Recipe): Held<undefined> {

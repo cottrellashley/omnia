@@ -79,11 +79,15 @@ export async function requestsTo(
 }
 
 /**
- * All of a thing that has tiles in the directory, each with the finest level there. The heights of a ground stand under the
- * name of that ground, and so does the map of its cover.
+ * All of a thing that has tiles in the directory, each with the finest level there. The picture of a map can go further
+ * down than its layers. The heights of a ground stand under the name of that ground, and so does the map of its cover.
  */
 function tiledIn({ id: of, maps, ground }: Outside): readonly MapToRead[] {
-  const tiled = new Map(maps.map((map): [string, MapToRead] => [map.name, { ...map, of }]));
+  const tiled = new Map(
+    maps.map((map): [string, MapToRead] => {
+      return [map.name, { ...map, of, finest: Math.max(map.finest, map.picture?.finest ?? 0) }];
+    }),
+  );
   if (ground?.heights) {
     const { name, heights } = ground;
     const cover = tiled.get(name);
