@@ -106,6 +106,26 @@ test.for([
   },
 );
 
+test('a picture and all the coarser tiles over it fit into 256 slots, and those of two dates do not', () => {
+  const random = randomWholes(65n);
+  // A level has just come, so its tiles are as small in the picture as they ever are. That is when they are the most.
+  const size = ((Math.PI / 2 / 2 ** 12 / 256) * 1.999) / 2;
+  const held = Array.from({ length: 200 }, () => {
+    const latitude = Math.asin(random(-1000, 1001) / 1000) / DEGREE;
+    const tiles = tilesSeen(above([random(-180, 180), latitude], 1280 * size, 720 * size, 45), 12);
+    const over = tiles.flatMap(({ face, level, x, y }) => {
+      return Array.from(
+        { length: level },
+        (_, up) => `${face} ${up} ${x >> (level - up)} ${y >> (level - up)}`,
+      );
+    });
+    return tiles.length + new Set(over).size;
+  });
+  expect(Math.max(...held)).toBeGreaterThan(200);
+  expect(Math.max(...held)).toBeLessThanOrEqual(232);
+  expect(2 * Math.min(...held)).toBeGreaterThan(256);
+});
+
 describe.for(WORLDS)('tiny world %s', (name) => {
   const world = tinyWorld(name);
   const map = mapIn(world);

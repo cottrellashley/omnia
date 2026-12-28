@@ -505,6 +505,8 @@ A chip device and its buffers cannot be passed between threads, so this is decid
 
 Everything the engine holds fits in a room of a fixed size, counted from the engine's own pools, because no browser reports the memory in use on the chip. In milestone 1 the room is a table of slots for each role, with two rules: the oldest goes out first, and the only parent is never dropped.
 
+A picture at the fixed tilt reads up to 144 tiles of one level, and 223 with all the coarser ones over them. The room for ground has 384 slots, so the next level and the way back fit as well ([D-0065](decisions/0065-several-slots-in-a-layer.md)).
+
 Pixels go into the room through buffers that lie open for writing, and the chip copies them to their slots at the start of the next picture ([D-0063](decisions/0063-pixels-go-through-open-buffers.md)). That costs the thread of the engine less than half of what the browser's own call does.
 
 ### What a release is
