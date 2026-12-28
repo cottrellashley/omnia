@@ -100,12 +100,24 @@ const SEEN: readonly Away['by'][] = [
 /** Two views that show the same picture, to a billionth of its width. What is drawn where in the one is there in the other. */
 export function expectSame(world: World, view: View, other: View): void {
   const [one, two] = [view, other].map((either) => pictureOf(world, either)) as [Picture, Picture];
+  const digits = Math.min(digitsOf(view, one), digitsOf(other, two));
   for (const at of SEEN) {
     const place = placeAt(one, at);
     const [here, there] = [one, two].map((picture) => drawnAt(picture, place) ?? []);
-    expect(there).toEqual(here?.map((widths) => expect.closeTo(widths, 9)));
+    expect(there).toEqual(here?.map((widths) => expect.closeTo(widths, digits)));
   }
   expectSameEye(world, view, other);
+}
+
+/**
+ * To how many digits a view says where in its picture something is drawn, in widths. There are nine, unless the way to what
+ * a click has chosen is more than half a million widths long. A view holds that way to some 15 digits and to no more.
+ */
+export function digitsOf({ away, width: wide }: View, { width, perspective }: Picture): number {
+  if (!away) return 9;
+  const deeper = perspective > 0 ? Math.abs(wide - width) / perspective : 0;
+  const far = (Math.hypot(...away.by) * away.since + deeper) / width;
+  return Math.min(9, 15 - Math.log10(Math.max(1, 2 * far)));
 }
 
 /** The same right, up and way to the eye. From 2 on, it is the way to the eye alone. */

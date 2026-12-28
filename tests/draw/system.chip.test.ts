@@ -36,7 +36,7 @@ type Place = readonly [right: number, up: number];
 async function drawn(plan: Plan, perspective = 0): Promise<Bright> {
   opened ??= openPage();
   const { page, faults } = await opened;
-  const eye = { frame: 'stars', from: [0, 0], turned: 0, perspective } as const;
+  const eye = { frame: 'stars', from: [0, 0], turned: 0, tilt: 0, perspective } as const;
   await page.evaluate((plan) => globalThis.drawing.draw(plan), { ...plan, eye });
   const { data } = PNG.sync.read(await page.screenshot());
   expect(faults).toEqual([]);

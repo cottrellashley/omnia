@@ -28,7 +28,7 @@ type LightAt = (right: number, up: number) => number;
 
 /** Draws a plan. Light is drawn as it is, and never softened. */
 async function drawn(plan: Plan, perspective = 0): Promise<LightAt> {
-  const eye = { frame: 'stars', from: [0, 0], turned: 0, perspective } as const;
+  const eye = { frame: 'stars', from: [0, 0], turned: 0, tilt: 0, perspective } as const;
   await open.page.evaluate((plan) => globalThis.drawing.draw(plan, { style: { bright: 1 } }), {
     ...plan,
     eye,

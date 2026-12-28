@@ -283,14 +283,14 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
 
   /** The place on the ground that a picture shows at a point, by the precise oracle. Beside the body there is none. */
   function placeUnder(view: View, { body, radius }: Ground): (point: Point) => Direction | undefined {
-    const { width, date } = view;
+    const { date } = view;
     const picture = pictureOf(world, view);
     const [aside, above] = seenAt(picture, middleOf(world, body, date));
     const axes = groundAxes(world, body, date).map((axis) => {
       return picture.eye.map((way) => toNumber(dot(axis, way)));
     });
     return (point) => {
-      const seen = onBall(point, [aside, above], radius / width);
+      const seen = onBall(point, [aside, above], radius / picture.width);
       return seen && (axes.map((axis) => sum(axis, seen)) as unknown as Direction);
     };
   }

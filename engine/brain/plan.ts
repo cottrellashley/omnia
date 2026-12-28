@@ -306,12 +306,13 @@ function chosenIn(stand: Stand, { chosen, date }: View): Chosen {
   return { thing: chosen, state, about: lastOf(way).id, ...(at && { at: inShares(at, stand.width) }) };
 }
 
-function eyeOf({ frame, ground, from: [longitude, latitude], turned, perspective }: Stand): Eye {
+function eyeOf({ frame, ground, from: [longitude, latitude], turned, tilt, perspective }: Stand): Eye {
   return {
     frame,
     ...(frame === 'ground' && ground && { ground: ground.body.id }),
     from: [longitude + 0, latitude + 0],
     turned: turned + 0,
+    tilt,
     perspective,
   };
 }

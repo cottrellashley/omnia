@@ -4,6 +4,7 @@ import type { Away, View } from '../../contract/view.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
 import { type Fixed, fixedAlong, groundAxes } from './fixed.ts';
+import { leant, straightUp } from './lean.ts';
 import { carriedBy, carry } from './over.ts';
 import { lookingAmongStars, measuredAt, plateOfPair, type Stand, standOf } from './stand.ts';
 import { type Way, wayTo } from './tree.ts';
@@ -25,7 +26,7 @@ import {
   turnedLeft,
   type Vector,
 } from './vectors.ts';
-import { leftOver } from './widths.ts';
+import { flatWith, leftOver } from './widths.ts';
 
 /* What a view has to hold so that it shows a picture as that stands: the pairs of angles, and what is left over. */
 
@@ -56,7 +57,25 @@ function isTurn(degrees: number, by: Vector): boolean {
  */
 const FURTHEST = 1e9;
 
-/** The sides that an eye looks from, as a view counts them. It is not known while the way to its chosen thing is not. */
+/**
+ * The sides that a picture is seen from, as another view counts them. Over the ground that this view has in front, the eye
+ * may lean by an angle of its own: by as much of it as the picture is flat. So its pair names the place from which that eye
+ * sees the picture as it stands.
+ */
+export function sidesFor(known: Known, view: View, picture: Stand): Sides | undefined {
+  const stand = standOf(known, view);
+  return stand && sidesOf(known, view, aboveFor(stand.tilt * flatWith(picture.perspective), picture));
+}
+
+/** The eye of a picture before it leaned back, if it had leaned so far. */
+function aboveFor(tilt: number, picture: Stand): Axes {
+  return tilt === picture.tilt ? picture.above : leant(picture.eye, -tilt);
+}
+
+/**
+ * The sides that an eye looks from which does not lean, as a view counts them. It is not known while the way to its chosen
+ * thing is not.
+ */
 export function sidesOf(known: Known, view: View, eye: Axes): Sides | undefined {
   const stand = standOf(known, view);
   const chosenWay = wayTo(known, view.chosen) ?? [];
@@ -97,12 +116,12 @@ export function withSides(known: Known, view: View, picture: Stand, next: View):
  * Right over a pole a pair says which way is up as well. What stands in for the chosen thing may have another up. So the
  * pair of the stars keeps that of the chosen thing, for as long as the eye looks from the same side.
  */
-function eyeAtJoin(known: Known, view: View, { eye, left, fixed }: Stand): Axes {
+function eyeAtJoin(known: Known, view: View, { above, left, fixed }: Stand): Axes {
   const way = wayTo(known, view.chosen) ?? [];
   const [own, other] = [fixedAlong(way).at(-1), fixed.at(-1)];
   const hasOwnUp = own !== undefined && other !== undefined && isSameWay(own.axes[2], other.axes[2]);
   const kept = lookingAmongStars(view.angles.stars, way);
-  return !hasOwnUp && isSameWay(kept[2], eye[2]) ? kept : turnedLeft(eye, -left.turned);
+  return !hasOwnUp && isSameWay(kept[2], above[2]) ? kept : turnedLeft(above, -left.turned);
 }
 
 /** A view with the pair that is given for its ground. */
@@ -133,19 +152,24 @@ export function withLeft(known: Known, { away: _, ...view }: View, picture: Stan
 function leftIn(known: Known, view: View, picture: Stand, on?: Away): Away | undefined {
   const { away: _, ...bare } = view;
   const { width } = view;
-  // The picture that the view gives while nothing is left but the way over the ground, and the one that it goes to.
-  const onItsWay: Away = { ...(on ?? { since: width }), by: NO_WAY, turned: 0 };
-  const [aim, last] = [standOf(known, { ...bare, away: onItsWay }), standOf(known, bare)];
-  if (!aim || !last) return undefined;
+  const last = standOf(known, bare);
+  if (!last) return undefined;
+  // The picture that the view gives while nothing is left but how deep it was and the way over the ground.
+  const deep = on ?? { since: width, ...depthLeft(known, picture, last) };
+  const onItsWay: Away = { ...deep, by: NO_WAY, turned: 0 };
+  const aim = standOf(known, { ...bare, away: onItsWay });
+  if (!aim) return undefined;
   const by = times(1 / width, betweenMiddles(measuredAt(picture, aim.width), aim));
   // The view may have become much wider than the picture is. What the picture shows is told in its own widths.
   const wider = width / picture.width;
-  const deeper = picture.perspective > 0 ? Math.abs(aim.width / picture.width - 1) / picture.perspective : 0;
+  // A click measures the width anew. In perspective that is at a place which lies nearer to the eye or further off.
+  const isElsewhere = !on && picture.perspective > 0;
+  const deeper = isElsewhere ? Math.abs(wider - 1) / picture.perspective : 0;
   if (lengthOf(by) * wider + deeper > FURTHEST) return undefined;
-  const degrees = rightOfTop(aim.eye, picture.eye[1]) ?? 0;
+  const degrees = rightOfTop(aim.above, aboveFor(aim.tilt, picture)[1]) ?? 0;
   const { turn, length } = leftOver(onItsWay, width);
   const away: Away = {
-    ...(on ?? { since: width, ...depthLeft(known, picture, aim) }),
+    ...deep,
     by: times(width / (length * onItsWay.since), withoutHairs(by, HAIR / wider)),
     turned: isTurn(degrees, times(wider, by)) ? degrees / turn : 0,
   };
@@ -156,13 +180,13 @@ function leftIn(known: Known, view: View, picture: Stand, on?: Away): Away | und
  * How deep a picture is, and at how wide a place it is told, where a view does not give that of its own. On its way a
  * picture can be told a little beyond the ends of the ruler. A view names no width that is not on it.
  */
-function depthLeft({ release }: Known, picture: Stand, aim: Stand): Pick<Away, 'perspective' | 'before'> {
+function depthLeft({ release }: Known, picture: Stand, last: Stand): Pick<Away, 'perspective' | 'before'> {
   const { smallest, largest } = release.ruler;
   const { perspective } = picture;
   const before = Math.min(largest, Math.max(smallest, picture.width));
   return {
-    ...(Math.abs(perspective - aim.perspective) > AS_WIDE && { perspective }),
-    ...(Math.abs(before / aim.width - 1) > AS_WIDE && { before }),
+    ...(Math.abs(perspective - last.perspective) > AS_WIDE && { perspective }),
+    ...(Math.abs(before / last.width - 1) > AS_WIDE && { before }),
   };
 }
 
@@ -214,8 +238,8 @@ function hasWayToGo(picture: Stand, last: Stand, width: number): boolean {
 }
 
 /** The way from the place under the eye to that of the thing on the ground, in radii of that ground. */
-function toThing({ ground, eye }: Stand): Vector {
-  return ground ? outOf(eye, minus(ground.near.way, [0, 0, 1])) : NO_WAY;
+function toThing({ ground, eye, tilt }: Stand): Vector {
+  return ground ? outOf(eye, minus(ground.near.way, straightUp(tilt))) : NO_WAY;
 }
 
 /** The way from the middle of one picture to that of another, as the eye of the first sees it. */
@@ -228,7 +252,13 @@ function betweenMiddles(picture: Stand, aim: Stand): Vector {
   });
   const [seen, seenByAim] = [picture, aim].map(({ places }) => places[same]) as [Vector, Vector];
   const between = minus(seen, into(picture.eye, outOf(aim.eye, seenByAim)));
-  return plus(between, [0, 0, aim.high - picture.high]);
+  // Both middles lie straight up from the ground. Where they do so over one place, only how high they lie counts.
+  const [up, other] = [aim.above[2], picture.above[2]];
+  const higher =
+    (picture.tilt === 0 && aim.tilt === 0) || isSameWay(up, other)
+      ? times(aim.high - picture.high, straightUp(picture.tilt))
+      : into(picture.eye, minus(times(aim.high, up), times(picture.high, other)));
+  return plus(plus(between, higher), [0, 0, aim.nearer - picture.nearer]);
 }
 
 /** Whether two directions are the same, up to what is rounded off on the way from one to the other. */
@@ -254,12 +284,13 @@ export function isLeft({ by, turned, perspective, before }: Away): boolean {
 }
 
 /**
- * A picture after its eye has gone to another side. The eye goes round what it looks at. With the ground in front it goes
- * round the middle of the globe, so that turns where it is in the picture.
+ * A picture after its eye has gone to another side, and leans there as it did. The eye goes round what it looks at. With the
+ * ground in front it goes round the middle of the globe, so that turns where it is in the picture.
  */
-export function goneRound(picture: Stand, eye: Axes): Stand {
-  const { frame, ground, places } = picture;
+export function goneRound(picture: Stand, above: Axes): Stand {
+  const { frame, ground, places, tilt } = picture;
+  const eye = leant(above, tilt);
   const still = (frame === 'ground' && ground && places[ground.depth]) || NO_WAY;
   const seen = (place: Vector) => plus(still, into(eye, outOf(picture.eye, minus(place, still))));
-  return { ...picture, eye, places: places.map(seen) };
+  return { ...picture, eye, above, places: places.map(seen) };
 }

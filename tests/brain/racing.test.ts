@@ -39,8 +39,11 @@ const dot = (a: Spot, b: Spot) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const minus = (a: Spot, b: Spot): Spot => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const long = (a: Spot) => Math.hypot(...a);
 
-/** The way to the eye from the middle of a picture. */
-const TO_EYE: Spot = [0, 0, 1];
+/** The way straight up from the place under the eye, as the eye sees it. Where the eye does not lean, that is the way to it. */
+function upIn({ eye }: Plan): Spot {
+  const tilt = (eye?.tilt ?? 0) / DEGREES;
+  return [0, Math.sin(tilt), Math.cos(tilt)];
+}
 
 test('a light that comes to a stand can pass its brightest twice in a round, and even so flashes no more than the gate allows', () => {
   expect(2 * standsStill.toRounds).toBeLessThanOrEqual(brightness.goneByCycles);
@@ -136,9 +139,10 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   function hourIn(plan: Plan, body: Id): number | undefined {
     const seen = bodyAndLamp(plan, body);
     const axes = seen?.it.ball?.axes;
-    if (!seen || !axes || Math.abs(dot(axes[2], TO_EYE)) > 0.999) return undefined;
+    const up = upIn(plan);
+    if (!seen || !axes || Math.abs(dot(axes[2], up)) > 0.999) return undefined;
     const longitude = (way: Spot) => Math.atan2(dot(way, axes[1]), dot(way, axes[0])) * DEGREES;
-    return shorterWay(longitude(TO_EYE) - longitude(seen.lamp));
+    return shorterWay(longitude(up) - longitude(seen.lamp));
   }
 
   /** A view of a ground that fills more than a little of the picture. */
@@ -174,7 +178,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   function lightIn(plan: Plan, body: Id): readonly [under: number, disc: number] | undefined {
     const seen = bodyAndLamp(plan, body);
     if (!seen) return undefined;
-    const rise = dot(seen.lamp, TO_EYE) / long(seen.lamp);
+    const rise = dot(seen.lamp, upIn(plan)) / long(seen.lamp);
     return [Math.max(0, rise), (1 + rise) / 2];
   }
 
@@ -320,7 +324,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
         return things.find(({ thing }) => thing === body)?.ball?.axes;
       });
       for (const [on, axis] of (before ?? []).entries()) {
-        expect(long(minus(axis, after?.[on] ?? TO_EYE)), words).toBeLessThan(1e-5);
+        expect(long(minus(axis, after?.[on] ?? [9, 9, 9])), words).toBeLessThan(1e-5);
       }
       count += 1;
     }
