@@ -5,7 +5,7 @@ import { type FolderTable, folderOf, whyNot } from './folder-table.ts';
 import { type Import, importsIn, pathsIn } from './imports.ts';
 import { FOLDERS, faultsOfMade, GATES, LIMITS } from './made-files.ts';
 import type { Repository } from './repository.ts';
-import { CODE } from './syntax.ts';
+import { CODE, withoutComments } from './syntax.ts';
 
 /** Files that are not code and can still name another file by its path. */
 const NAMES_PATHS = /\.(?:json|geojson|gltf|ya?ml|html|css|svg|wgsl)$/;
@@ -30,9 +30,9 @@ export const folders: Check = {
       files += 1;
       const found = importsOf(path, repository, table);
       imports += found.length;
-      for (const { names, line } of found) {
-        const wrong = faultOfImport(path, names, table, packages);
-        if (wrong) faults.push(`${path}:${line} ${wrong}`);
+      for (const one of found) {
+        const wrong = faultOfImport(path, one, table, packages);
+        if (wrong) faults.push(`${path}:${one.line} ${wrong}`);
       }
     }
     return { said: `${count(imports, 'import')} in ${count(files, 'file')}`, faults };
@@ -58,11 +58,12 @@ function faultOfPlace(path: string, table: FolderTable): string | undefined {
 
 function importsOf(path: string, repository: Repository, table: FolderTable): readonly Import[] {
   if (CODE.test(path)) return importsIn(path, repository.text(path));
-  // A file made from a page holds the words of the page, and those name folders.
-  const made = [LIMITS, GATES, FOLDERS].some(({ file }) => file === path);
-  if (made || !NAMES_PATHS.test(path)) return [];
+  // A file made from a page holds the words of the page, and those name folders. A file in docs/ holds what a laptop
+  // wrote, and that may name whatever it likes.
+  const isMade = [LIMITS, GATES, FOLDERS].some(({ file }) => file === path);
+  if (isMade || path.startsWith('docs/') || !NAMES_PATHS.test(path)) return [];
   const tops = [...new Set(Object.keys(table.mayUse).map((folder) => folder.split('/')[0] ?? folder))];
-  return pathsIn(repository.text(path), tops).flatMap(({ names = '', line }) => {
+  return pathsIn(withoutComments(path, repository.text(path)), tops).flatMap(({ names = '', line }) => {
     const target = names.startsWith('.') ? posix.join(posix.dirname(path), names) : names.replace(/^\//, '');
     const file = repository.files.find((held) => held === target || held.startsWith(`${target}.`));
     return file ? [{ names: `./${posix.relative(posix.dirname(path), file)}`, line }] : [];
@@ -71,7 +72,7 @@ function importsOf(path: string, repository: Repository, table: FolderTable): re
 
 function faultOfImport(
   path: string,
-  names: string | undefined,
+  { names, startsWorker }: Import,
   table: FolderTable,
   packages: ReadonlySet<string>,
 ): string | undefined {
@@ -83,7 +84,7 @@ function faultOfImport(
   }
   if (/^\.\.?(?:\/|$)/.test(names)) {
     const target = posix.join(posix.dirname(path), names);
-    const reason = whyNot(path, target, table);
+    const reason = whyNot(path, target, table, startsWorker);
     return reason && `uses ${target}. ${reason}`;
   }
   if (isBuiltin(names) || packages.has(names.split('/', names.startsWith('@') ? 2 : 1).join('/')))

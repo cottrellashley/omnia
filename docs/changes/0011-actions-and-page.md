@@ -43,4 +43,4 @@ In `engine/act` and `engine/run`, and a plain page in `apps/omnia`.
 
 ## Read first
 
-[design.md](../design.md): "How a person moves", "What the universe tells", "What sits on top". Decision notes [D-0007](../decisions/0007-folders-and-threads.md), [D-0041](../decisions/0041-the-middle-of-the-picture.md) and [D-0043](../decisions/0043-an-opened-link-fits-its-release.md).
+[design.md](../design.md): "How a person moves", "What the universe tells", "What sits on top". Decision notes [D-0007](../decisions/0007-folders-and-threads.md), [D-0041](../decisions/0041-the-middle-of-the-picture.md), [D-0043](../decisions/0043-an-opened-link-fits-its-release.md) and [D-0045](../decisions/0045-what-the-one-command-lets-through.md), which lets `engine/act` start the worker from `engine/run/worker.ts`.

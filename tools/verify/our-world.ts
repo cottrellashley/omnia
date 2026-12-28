@@ -8,13 +8,13 @@ import {
 } from 'typescript/ast';
 import { type Check, count } from './check.ts';
 import { isIn, namesOf } from './repository.ts';
-import { allOf, CODE, lineOf, quotedText, syntaxOf } from './syntax.ts';
+import { allOf, CODE, lineOf, quotedText, syntaxOf, withoutComments } from './syntax.ts';
 
-/**
- * The folders that hold no number of our own world. The contract is not among them: it says how long a day is, and it
- * holds the calendar.
- */
-const WORLDLESS = ['engine', 'cook', 'kit'];
+/** The folders that hold no number of our own world. */
+const WORLDLESS = ['engine', 'cook', 'contract', 'kit'];
+
+/** The one folder among them that does. It says how long a day is, and it holds the calendar. */
+const CALENDAR = 'contract/time/';
 
 const LIST = 'tools/verify/our-world.json';
 const TEXT = /\.(?:wgsl|json|ya?ml)$/;
@@ -32,7 +32,7 @@ export const ourWorld: Check = {
   run(repository) {
     const list: OurNumber[] = JSON.parse(repository.text(LIST));
     const files = repository.files.filter(
-      (path) => isIn(WORLDLESS, path) && (CODE.test(path) || TEXT.test(path)),
+      (path) => isIn(WORLDLESS, path) && !path.startsWith(CALENDAR) && (CODE.test(path) || TEXT.test(path)),
     );
     const faults: string[] = [];
     for (const path of files) {
@@ -51,7 +51,7 @@ export const ourWorld: Check = {
     const said =
       files.length === 0
         ? `nothing to scan yet: no code in ${namesOf(WORLDLESS, 'or')}`
-        : `${count(files.length, 'file')} in ${namesOf(WORLDLESS, 'and')}, for ${count(list.length, 'number')}`;
+        : `${count(files.length, 'file')} in ${namesOf(WORLDLESS, 'and')} but not in ${CALENDAR}, for ${count(list.length, 'number')}`;
     return { said, faults };
   },
 };
@@ -109,19 +109,24 @@ function workedOut(node: Node): number | undefined {
   }
 }
 
-function numbersInWords(words: string, firstLine: number): Written[] {
-  return words.split('\n').flatMap((line, at) =>
-    [...line.matchAll(/(?<![\w.])(?:\d[\d_]*\.?\d*|\.\d+)(?:e[+-]?\d+)?/gi)].map(([number]) => ({
-      value: Number(number.replaceAll('_', '')),
-      line: firstLine + at,
-    })),
-  );
-}
+const NUMBER = String.raw`(?:\d[\d_]*\.?\d*|\.\d+)(?:e[+-]?\d+)?`;
+/**
+ * One number, or several that are multiplied. In a shader a letter may follow each, as in `24.0f * 60.0f`. A colour such
+ * as `#365f91` holds none.
+ */
+const PRODUCT = new RegExp(String.raw`(?<![\w.#])${NUMBER}(?:[fhiu]?\s*\*\s*${NUMBER})*`, 'gi');
 
-/** A comment in a shader is not code. The lines stay where they were. */
-function withoutComments(path: string, text: string): string {
-  if (!path.endsWith('.wgsl')) return text;
-  return text
-    .replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' '))
-    .replace(/\/\/.*/g, '');
+function numbersInWords(words: string, firstLine: number): Written[] {
+  const found: Written[] = [];
+  for (const [at, line] of words.split('\n').entries()) {
+    for (const [product] of line.matchAll(PRODUCT)) {
+      let whole = 1;
+      for (const factor of product.split('*')) {
+        const value = Number.parseFloat(factor.replaceAll('_', ''));
+        whole *= value;
+        for (const number of new Set([value, whole])) found.push({ value: number, line: firstLine + at });
+      }
+    }
+  }
+  return found;
 }

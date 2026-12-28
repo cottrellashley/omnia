@@ -1,9 +1,9 @@
 import { execFile, execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { openRepository, type Repository } from '../../tools/verify/repository.ts';
-import { A_TEST } from '../../tools/verify/tools.ts';
+import { A_TEST } from '../../tools/verify/test-files.ts';
 
 /** This repository, as it stands. */
 export const here = openRepository(realpathSync(resolve(import.meta.dirname, '../..')));
@@ -21,9 +21,15 @@ export function holding(files: Readonly<Record<string, string>>): Repository {
   };
 }
 
-/** What stands in a copy for each file of tests. The real ones would make copies of their own, without end. */
+/** What stands in a copy for a file of tests. The real ones would make copies of their own, without end. */
 const A_TEST_THAT_PASSES =
   "import { test } from 'vitest';\n\ntest('stands in for the real tests', () => {});\n";
+
+/** All the pages in one. A file of tests that no page names is left out of the copies, because each of them takes time. */
+const PAGES = here.files
+  .filter((path) => path.endsWith('.md'))
+  .map((path) => here.text(path))
+  .join('\n');
 
 export interface Answer {
   readonly passed: boolean;
@@ -37,8 +43,8 @@ export async function verifyWith(planted: Readonly<Record<string, string>>): Pro
   const copy = mkdtempSync(join(realpathSync(tmpdir()), 'omnia-copy-'));
   try {
     for (const path of here.files) {
-      if (A_TEST.test(path)) write(copy, path, A_TEST_THAT_PASSES);
-      else cpSync(join(here.root, path), join(copy, path));
+      if (!A_TEST.test(path)) cpSync(join(here.root, path), join(copy, path));
+      else if (PAGES.includes(basename(path))) write(copy, path, A_TEST_THAT_PASSES);
     }
     for (const [path, text] of Object.entries(planted)) write(copy, path, text);
     symlinkSync(join(here.root, 'node_modules'), join(copy, 'node_modules'), 'junction');

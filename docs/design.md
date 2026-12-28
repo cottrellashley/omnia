@@ -430,7 +430,7 @@ The ripple stops early. A page is named by what it holds, so a page that comes o
 Six rules hold this.
 
 - **No id in the code.** Every id in the block carries a prefix. A check stops the build if such an id appears in the engine, the cook, the contract or the kit. It scans for ids and not for plain names, because real towns are called Page and Index.
-- **No number of our world in the code.** A second check scans `engine/` for lengths, years and angles that were not read from the release.
+- **No number of our world in the code.** A second check scans `engine/`, `cook/`, `kit/` and `contract/` for lengths, years and angles that were not read from the release. Only `contract/time` is left out, because it holds the calendar.
 - **Rank is data.** Nothing matters because code says so. Today the collision ranks high, and tomorrow anything may rank beside it or above it.
 - **Adding, changing and removing are one small act.** Edit a recipe and cook. The cook rebuilds the pages that its record of dependencies names, and nothing else.
 - **A link outlives a correction and a removal.** A link names the release it was made in. The site opens it in the newest release, drawn by today's engine, and says where what it shows has been corrected, removed or withdrawn. Where the thing is gone, it opens what lies round it (assumed: question 6).

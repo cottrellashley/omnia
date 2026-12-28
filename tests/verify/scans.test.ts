@@ -37,6 +37,12 @@ test('an id is found in a file of data, on its line', () => {
   ]);
 });
 
+test('a comment in a file of data may name an id, and quoted words may not', () => {
+  const template =
+    '# For a town, such as block:earth.\nkind: town # as block:earth is\nsays: "Look # block:moon"\n';
+  expect(idsIn('kit/templates/town.yaml', template)).toEqual([{ id: 'block:moon', line: 3 }]);
+});
+
 test('ids are looked for in four folders, and may stand anywhere else', async () => {
   const home = "export const home = 'block:earth';";
   const folders = ['engine/brain', 'cook', 'contract', 'kit/looks', 'apps/omnia', 'tests', 'tools/prove'];
@@ -70,6 +76,7 @@ test.for<[number, string]>([
   [31_536_000, 'the length of the year on the Earth in s'],
   [86_164.0905, 'the time that the Earth takes to turn once in s'],
   [7.292_115_9e-5, 'how fast the Earth turns in radians a second'],
+  [23.4, 'the lean of the axis of the Earth in degrees'],
   [23.44, 'the lean of the axis of the Earth in degrees'],
   [0.409_092_8, 'the lean of the axis of the Earth in radians'],
   [13.8e9, 'the age of the universe in years'],
@@ -88,10 +95,25 @@ test.for<[number, string]>([
 
 test('the numbers that any engine needs are not on the list', () => {
   const plain = [
-    0, 1, 2, 3, 4, 8, 10, 12, 16, 20, 24, 30, 32, 60, 64, 90, 100, 120, 128, 180, 256, 270, 360, 512,
+    0, 1, 2, 3, 4, 8, 10, 12, 16, 20, 23.5, 24, 30, 32, 60, 64, 90, 100, 120, 128, 180, 256, 270, 360, 512,
   ];
   const pictures = [720, 1024, 1280, 1440, 1920, 2048, 2160, 2560, 3840, 4096, 8192, 16_384, 65_535, 65_536];
-  const small = [0.1, 0.25, 0.5, 0.299, 0.587, 0.114, 1e-3, 1e-6, 1e-7, 1e-43, Math.PI, Math.E, Math.SQRT2];
+  const small = [
+    0.1,
+    0.25,
+    0.41,
+    0.5,
+    0.299,
+    0.587,
+    0.114,
+    1e-3,
+    1e-6,
+    1e-7,
+    1e-43,
+    Math.PI,
+    Math.E,
+    Math.SQRT2,
+  ];
   const large = [1e3, 1e6, 1e9, 1e12, 1e18, 2 ** 24, 2 ** 31, 2 ** 32, 2 ** 53, 0xffffff, 299_792_458];
   for (const value of [...plain, ...pictures, ...small, ...large])
     expect(whatIs(value, list)).toBeUndefined();
@@ -112,6 +134,16 @@ test.for<[string, number]>([
   expect(numbersIn('engine/run/clock.ts', code).map((found) => found.value)).toContain(value);
 });
 
+test.for<[string, readonly number[]]>([
+  ['const day = 24.0 * 60.0 * 60.0;', [24, 60, 1440, 86_400]],
+  ['const day = 24f*3600f;', [24, 3600, 86_400]],
+  ['const radius = 6.371 * 1e6;', [6.371, 1e6, 6_371_000]],
+  ['let a = 2 * x * 3 + 4 * 5;', [2, 3, 4, 5, 20]],
+])('a shader is read with its products: %s', ([shader, values]) => {
+  const found = numbersIn('engine/shared/light.wgsl', shader).map(({ value }) => value);
+  expect(new Set(found)).toEqual(new Set(values));
+});
+
 test('a shader is read without its comments, and each number keeps its line', () => {
   const shader = '// 6371\n/* 6371\n   6371 */\nconst r = 6371.0; // 1737\nfn f() -> f32 { return .5; }\n';
   expect(numbersIn('engine/shared/light.wgsl', shader)).toEqual([
@@ -120,16 +152,32 @@ test('a shader is read without its comments, and each number keeps its line', ()
   ]);
 });
 
-test('a number is looked for in three folders, and told once for each line', async () => {
+test('a colour holds no number', () => {
+  expect(numbersIn('kit/looks/marble.ts', "const vein = '#365f91';")).toEqual([]);
+  expect(numbersIn('kit/looks/marble.yaml', 'vein: "#365f91"\nwide: 3\n')).toEqual([{ value: 3, line: 2 }]);
+});
+
+test('a number is looked for in four folders, and told once for each line', async () => {
   const year = 'export const year = 365 * 24 * 60 * 60;\nexport const radius = 6371;\n';
-  const folders = ['engine/run', 'cook', 'kit/shaders', 'contract/time', 'tests', 'apps/omnia'];
+  const folders = ['engine/run', 'cook', 'kit/shaders', 'contract', 'contract/time', 'tests', 'apps/omnia'];
   const files = Object.fromEntries(folders.map((folder) => [`${folder}/a.ts`, year]));
   const { said, faults } = await ourWorld.run(holding({ ...files, [LIST]: here.text(LIST) }));
-  expect(said).toBe('3 files in engine/, cook/ and kit/, for 22 numbers');
-  expect(faults).toHaveLength(6);
-  expect(faults[0]).toBe(
+  expect(said).toBe(
+    `4 files in engine/, cook/, contract/ and kit/ but not in contract/time/, for ${list.length} numbers`,
+  );
+  expect(faults.map((fault) => fault.split(' ')[0])).toEqual([
+    'contract/a.ts:1',
+    'contract/a.ts:2',
+    'cook/a.ts:1',
+    'cook/a.ts:2',
+    'engine/run/a.ts:1',
+    'engine/run/a.ts:2',
+    'kit/shaders/a.ts:1',
+    'kit/shaders/a.ts:2',
+  ]);
+  expect(faults[2]).toBe(
     'cook/a.ts:1 holds 31536000, the length of the year on the Earth in s. The engine runs any world, and not only ' +
       'ours. Read the number from the release or from a recipe.',
   );
-  expect(faults[1]).toMatch(/^cook\/a\.ts:2 holds 6371, the radius of the Earth in km\./);
+  expect(faults[3]).toMatch(/^cook\/a\.ts:2 holds 6371, the radius of the Earth in km\./);
 });

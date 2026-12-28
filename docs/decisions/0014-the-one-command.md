@@ -1,7 +1,7 @@
 # D-0014: The one command, its tools, and the files made from pages
 
 - Date: 28 December 2026
-- Status: accepted
+- Status: accepted. [D-0045](0045-what-the-one-command-lets-through.md) takes the scan for numbers into the contract, all but `contract/time`, and says how a file of tests is named
 - Decided by: the agent that built change 0001
 - Raised by: change 0001, which leaves open the tools, the place of the files that code reads, and how far each scan goes
 

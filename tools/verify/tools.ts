@@ -1,17 +1,11 @@
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, sep } from 'node:path';
-import { startBrowser } from '../browser/browser.ts';
 import { CHROME, pinnedChrome } from '../browser/chrome.ts';
 import { type Check, count, type Outcome } from './check.ts';
 import { CODE } from './syntax.ts';
-
-/** A file of tests, by its name. */
-export const A_TEST = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
-
-/** How the name of a file of tests ends when they draw on a software chip. */
-const ON_CHIP = '.chip.test.ts';
+import { filesOfTests, misnamed, ON_CHIP } from './test-files.ts';
 
 /** How the code is laid out, and the common mistakes that Biome knows. */
 export const style: Check = {
@@ -53,12 +47,15 @@ export const types: Check = {
   },
 };
 
-/** Every test that needs no graphics chip. */
+/** Every test that needs no graphics chip, and the name of every file that holds tests. */
 export const tests: Check = {
   name: 'tests',
-  // Each test is a plain sum, so the files can share a worker and need not each start one of their own.
-  run: ({ root, files }) =>
-    runTests(root, filesOfTests(files, false), [`--exclude=**/*${ON_CHIP}`, '--no-isolate']),
+  // Each file of tests has a worker to itself. In a shared one, a file would find every module as the last file left it.
+  async run(repository) {
+    const { root, files } = repository;
+    const { said, faults } = await runTests(root, filesOfTests(files, false), [`--exclude=**/*${ON_CHIP}`]);
+    return { said, faults: [...misnamed(repository), ...faults] };
+  },
 };
 
 /** Every test that draws on a software chip, in the pinned Chrome. */
@@ -71,6 +68,8 @@ export const softwareChip: Check = {
     // One file at a time, because each keeps the whole machine busy.
     const outcome = await runTests(root, filesOfTests(files, true), [ON_CHIP, '--no-file-parallelism']);
     if (outcome.faults.length === 0) return { said: `${outcome.said}, in Chrome ${CHROME}`, faults: [] };
+    // What drives the browser takes half a second to load, and only a failure needs it here.
+    const { startBrowser } = await import('../browser/browser.ts');
     const unstarted = await whyNot(async () => (await startBrowser(root)).close());
     return unstarted === undefined ? outcome : nothingDrawn(unstarted);
   },
@@ -86,11 +85,6 @@ function nothingDrawn(why: string): Outcome {
   };
 }
 
-/** The files that hold tests: those that draw on a software chip, or those that need none. */
-function filesOfTests(files: readonly string[], onChip: boolean): readonly string[] {
-  return files.filter((path) => A_TEST.test(path) && path.endsWith(ON_CHIP) === onChip);
-}
-
 /** Why something cannot be done, or nothing where it can. */
 async function whyNot(done: () => Promise<unknown>): Promise<string | undefined> {
   try {
@@ -101,7 +95,19 @@ async function whyNot(done: () => Promise<unknown>): Promise<string | undefined>
   }
 }
 
-/** Runs some of the tests, and sees that every one of these files was among them. */
+/** What Vitest writes down about a run, as far as it is read here. */
+interface Report {
+  readonly numPassedTests: number;
+  /** The groups that are still to be written. */
+  readonly numPendingTestSuites: number;
+  readonly testResults: readonly {
+    readonly name: string;
+    readonly status: string;
+    readonly assertionResults: readonly { readonly fullName: string; readonly status: string }[];
+  }[];
+}
+
+/** Runs some of the tests. Every one of these files has to be among them, and no test may be passed over. */
 async function runTests(root: string, files: readonly string[], which: readonly string[]): Promise<Outcome> {
   const folder = mkdtempSync(join(tmpdir(), 'omnia-tests-'));
   try {
@@ -120,18 +126,41 @@ async function runTests(root: string, files: readonly string[], which: readonly 
       `--outputFile.json=${report}`,
       ...which,
     ]);
-    if (!passed) return { said: 'a test failed', faults: [output.replace(/^.*JSON report written.*$/m, '')] };
-    const { numPassedTests, numTotalTests, testResults } = JSON.parse(readFileSync(report, 'utf8'));
-    const run = new Set(testResults.map(({ name }: { name: string }) => fromRoot(root, name)));
-    const passes = `${count(numPassedTests, 'test')} passed in ${count(run.size, 'file')}`;
-    const skipped = numTotalTests - numPassedTests;
+    if (!existsSync(report)) return { said: 'no test was run', faults: [output] };
+    const told: Report = JSON.parse(readFileSync(report, 'utf8'));
+    const run = new Set(told.testResults.map(({ name }) => fromRoot(root, name)));
     return {
-      said: skipped > 0 ? `${passes}, and ${skipped} SKIPPED` : passes,
-      faults: files.filter((path) => !run.has(path)).map((path) => `${path} holds tests, and was not run.`),
+      said: passed
+        ? `${count(told.numPassedTests, 'test')} passed in ${count(run.size, 'file')}`
+        : 'a test failed',
+      faults: [
+        ...(passed ? [] : [output.replace(/^.*JSON report written.*$/m, '')]),
+        ...passedOver(root, told),
+        ...files.filter((path) => !run.has(path)).map((path) => `${path} holds tests, and was not run.`),
+      ],
     };
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
+}
+
+/** The tests that were skipped, or are still to be written. */
+function passedOver(root: string, { numPendingTestSuites, testResults }: Report): string[] {
+  const tests = testResults
+    // In a file that failed, whatever comes after the fault is passed over as well, and that is no fault of its own.
+    .filter(({ status }) => status === 'passed')
+    .flatMap(({ name, assertionResults }) =>
+      assertionResults
+        .filter(({ status }) => status !== 'passed')
+        .map(({ fullName }) => `${fromRoot(root, name)} > ${fullName}`),
+    );
+  // Vitest counts these groups, and does not name them.
+  if (numPendingTestSuites > 0) tests.push('A group under describe.todo');
+  return tests.map(
+    (test) =>
+      `${test} was passed over. A test that does not run proves nothing. ` +
+      'Make it run, or take it out and say so in the pull request.',
+  );
 }
 
 function fromRoot(root: string, path: string): string {
