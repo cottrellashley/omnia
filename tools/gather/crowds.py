@@ -99,7 +99,7 @@ class Town:
         self.paved = shapely.STRtree(covered(sum(ways, [])))
 
     def open_water(self):
-        """Where a boat can go: the water of the ground without what is built in it, a little way off from its shores."""
+        """Where a boat can go: the water of the ground without what is built in it, and not too near to its shores."""
         wet = shapely.intersection(self.wet, self.raw.circle())
         built = self.houses[shapely.STRtree(self.houses).query(wet, predicate="intersects")]
         free = shapely.difference(wet, shapely.union_all(built))
@@ -194,7 +194,7 @@ def widths(places, high):
 
 
 def beside(roads, places):
-    """Moves what stands just inside a carriageway to its kerb. Answers with the places, and with whether each is clear."""
+    """Moves what stands just inside a carriageway to its kerb. Answers with all places, and whether each is clear."""
     places = places.copy()
     inside = np.flatnonzero(shapely.contains_xy(roads, places))
     if not len(inside):
@@ -332,15 +332,14 @@ def cars(traffic):
         xy = tidy(corners_of(traffic.streets, line))
         if xy is None:
             continue
-        its = [(traffic.streets[at], ahead) for at, ahead in line]
+        its = [(traffic.streets[at], 1 if ahead else -1) for at, ahead in line]
         # A line has the lanes that fit into the narrowest of its streets. The shortest of them do not count.
         long = [one for one in its if one[0].length > 15] or its
-        sides = [[one.left, one.right][:: 1 if ahead else -1] for one, ahead in long]
-        stand = [parks(one)[:: 1 if ahead else -1] for one, ahead in long]
-        left, right = (
-            min(sides[at][side] for at in range(len(long))) - (PARKED if any(one[side] for one in stand) else KERB)
-            for side in (0, 1)
-        )
+        room = [
+            [reach - (PARKED if is_full else KERB) for reach, is_full in zip((one.left, one.right), parks(one))][::step]
+            for one, step in long
+        ]
+        left, right = np.min(room, axis=0)
         kinds = {}
         for street, _ in its:
             kinds[street.kind] = kinds.get(street.kind, 0) + street.length
@@ -349,15 +348,16 @@ def cars(traffic):
             speed = ON_A_RAMP
         # Some streets are busier than others of their class.
         dense *= 0.4 + 1.3 * chance(marks(xy[:1]), 8)[0]
-        half = left + right if its[0][0].is_one_way else (left + right) / 2
-        count = max(int(half / LANE), 1)
-        lanes = (np.arange(count) + 0.5) * half / count
-        ways = (
-            [(xy, lanes - left)]
-            if its[0][0].is_one_way
-            else [(xy, lanes + half - left), (xy[::-1], lanes + half - right)]
-        )
-        groups += [laid(way, aside, 1 / dense, speed) for way, aside in ways]
+        is_one_way = its[0][0].is_one_way
+        wide = (left + right) / (1 if is_one_way else 2)
+        count = max(int(wide / LANE), 1)
+        lanes = (np.arange(count) + 0.5) * wide / count
+        if is_one_way:
+            groups.append(laid(xy, lanes - left, 1 / dense, speed))
+        else:
+            # The half on the right of the way that they go is theirs.
+            groups.append(laid(xy, lanes + wide - left, 1 / dense, speed))
+            groups.append(laid(xy[::-1], lanes + wide - right, 1 / dense, speed))
     return {"name": "cars", "look": "car", "groups": groups}
 
 
@@ -435,18 +435,18 @@ def pavements(traffic, line):
     The runs of a line on which its pavements lie at one distance from it: the corners of each, the class of its
     street, and the files of people that go along it and back.
     """
-    runs, before = [], None
+    runs, goes_on = [], False
     for at, ahead in line:
         street = traffic.streets[at]
         if street.walk == 0:
-            before = None
+            goes_on = False
             continue
         free = [street.left >= street.width / 2, street.right >= street.width / 2][:: 1 if ahead else -1]
         middle = (street.width + street.walk) / 2
-        if before is None or runs[-1][1] != free or abs(runs[-1][2] - middle) > 0.6:
+        if not goes_on or runs[-1][1] != free or abs(runs[-1][2] - middle) > 0.6:
             runs.append(([], free, middle, street.walk, street.kind))
         runs[-1][0].append((at, ahead))
-        before = at
+        goes_on = True
     for its, (left, right), middle, walk, kind in runs:
         # Everybody keeps to the right half of a pavement.
         files = [0.12 * walk, 0.32 * walk] if walk > WIDE_WALK else [0.2 * walk]

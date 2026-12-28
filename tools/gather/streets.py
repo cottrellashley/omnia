@@ -1,4 +1,4 @@
-"""The streets of a town as lines from end to end, for whatever goes along them: how wide they are, and what they cross."""
+"""The streets of a town as lines from end to end, for all that goes along them: how wide they are, what they cross."""
 
 from collections import defaultdict
 from dataclasses import dataclass
@@ -51,7 +51,7 @@ class Street:
 
 
 def streets_of(raw, houses):
-    """The streets that cars drive through, without their tunnels, and the other ways from which a car can turn into them."""
+    """The streets that cars drive through, without their tunnels, and the other ways that open into them."""
     room = Room(raw, houses)
     # What drives beside a line has to stay on the ground as well.
     rim = shapely.Point(0, 0).buffer(raw.reach - 12, quad_segs=180)
