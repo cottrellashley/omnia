@@ -147,7 +147,7 @@ function stretchOfBall(block: Block, id: Id, { life, phases }: Body): Stretch {
 
 /** What a thing gives to a picture of what it lies in. */
 function ofChild(block: Block, id: Id): Promised[] {
-  const distance = distanceTo(block.thing(id).place);
+  const distance = distanceTo(block, id);
   // The ground that something lies on is seen from the same widths as the thing.
   if (distance === undefined) return [];
   if (distance === 0) {
@@ -176,7 +176,7 @@ function ballsIn(block: Block, id: Id, away: number): Promised[] {
 }
 
 function inTheMiddleOf(block: Block, id: Id): readonly Id[] {
-  return block.children(id).filter((child) => distanceTo(block.thing(child).place) === 0);
+  return block.children(id).filter((child) => distanceTo(block, child) === 0);
 }
 
 function markOf(block: Block, id: Id, from: number): Promised {

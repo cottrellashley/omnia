@@ -5,6 +5,7 @@ import type { World } from '../../contract/world.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from './about.ts';
 import { ballOf, largestRadius, thingIn } from './ground.ts';
+import { furthestByShare } from './growth.ts';
 import {
   between,
   eyeOf,
@@ -91,7 +92,8 @@ function highOver(world: World, id: Id, date: ExactDate, width: number): Precise
 
 /**
  * The middle of something in space, or a place between it and the middle of what lies round it. That one is on its way
- * from what lies round it in turn, and is never behind: as much of its way is done, at least.
+ * from what lies round it in turn, and is never behind: as much of its way is done, at least. What goes outward with the
+ * thing that it lies in counts as far out as it ever is, so nothing slides because that thing grows.
  */
 function middleOnTheWay(world: World, id: Id, date: ExactDate, width: number, atLeast = 0): Vector {
   const { parent } = thingIn(world, id);
@@ -99,7 +101,7 @@ function middleOnTheWay(world: World, id: Id, date: ExactDate, width: number, at
   if (parent === undefined) return middle;
   const away = subtract(middle, middleOf(world, parent, date));
   const { fromTimes, toTimes } = limits.pictures.wayIn;
-  const far = toNumber(lengthOf(away));
+  const far = Math.max(toNumber(lengthOf(away)), furthestByShare(world, id));
   const share = Math.max(atLeast, gone(width, fromTimes * far, toTimes * far));
   return add(middleOnTheWay(world, parent, date, width, share), scaled(away, precise(exactly(share))));
 }
@@ -148,7 +150,8 @@ export function turnsOfTop(world: World, view: View): readonly Turn[] {
  */
 function upOnTheWay(world: World, id: Id, date: ExactDate, width: number): number {
   const { parent = id } = thingIn(world, id);
-  const far = toNumber(lengthOf(subtract(middleOf(world, id, date), middleOf(world, parent, date))));
+  const now = toNumber(lengthOf(subtract(middleOf(world, id, date), middleOf(world, parent, date))));
+  const far = Math.max(now, furthestByShare(world, id));
   const { groundJoin, wayIn } = limits.pictures;
   const last = Math.max(far / wayIn.topAtPartOf, groundJoin.atRadii * largestRadius(world, id));
   return gone(width, wayIn.fromTimes * wayIn.topAtPartOf * last, last);

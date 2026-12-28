@@ -17,7 +17,7 @@ import { allOf, lineOf, syntaxOf } from '../../tools/verify/syntax.ts';
  * machine rounds these alike, and may round the others as it likes. So the cook, and all that it leans on in the
  * contract, uses no other.
  */
-const ALIKE = ['PI', 'abs', 'ceil', 'floor', 'max', 'min', 'round', 'sign', 'sqrt'];
+const ALIKE = ['LN2', 'PI', 'abs', 'ceil', 'floor', 'max', 'min', 'round', 'sign', 'sqrt'];
 
 const ROOT = resolve(import.meta.dirname, '../..');
 
@@ -76,10 +76,11 @@ test('the cook uses only the sums that every machine rounds alike', () => {
   expect(others).toEqual([]);
 });
 
-test('a power of two is exact on this machine', () => {
+test('every power of two that a number can hold is exact on this machine', () => {
   let doubled = 1;
-  for (let power = 0; power <= 60; power += 1) {
+  for (let power = 0; power < 1024; power += 1) {
     expect(2 ** power).toBe(doubled);
     doubled *= 2;
   }
+  expect(doubled).toBe(Number.POSITIVE_INFINITY);
 });

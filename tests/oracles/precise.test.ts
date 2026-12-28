@@ -1,6 +1,19 @@
 import { expect, test } from 'vitest';
 import { randomWholes } from '../random.ts';
-import { exactly, multiply, ONE, onCircle, PI, type Precise, precise, root, toNumber } from './precise.ts';
+import {
+  divide,
+  exactly,
+  logarithm,
+  multiply,
+  ONE,
+  onCircle,
+  PI,
+  type Precise,
+  precise,
+  raised,
+  root,
+  toNumber,
+} from './precise.ts';
 
 /** The first 60 digits after the point. A number holds some 80, and the last of them are lost to rounding. */
 function digits(number: Precise): string {
@@ -43,5 +56,24 @@ test('every point of a circle lies one radius from its middle, and whole turns c
     expect(toNumber(multiply(sine, sine) + multiply(cosine, cosine) - ONE)).toBeCloseTo(0, 75);
     expect(toNumber(onCircle({ over: over + 5n * under, under }).sine - sine)).toBeCloseTo(0, 75);
     expect(toNumber(sine)).toBeCloseTo(Math.sin((2 * Math.PI * Number(over)) / Number(under)), 14);
+  }
+});
+
+test('the logarithms of 2 and 10, and the number e, have the digits that are printed in books', () => {
+  expect(digits(logarithm(2n * ONE))).toBe('0.693147180559945309417232121458176568075500134360255254120680');
+  expect(digits(logarithm(10n * ONE))).toBe('2.302585092994045684017991454684364207601101488628772976033327');
+  expect(digits(raised(ONE))).toBe('2.718281828459045235360287471352662497757247093699959574966967');
+  expect([logarithm(ONE), raised(0n)]).toEqual([0n, ONE]);
+});
+
+test('a logarithm leads back to its number, and that of two numbers multiplied is the sum of theirs', () => {
+  const random = randomWholes(2n);
+  const some = () => precise({ over: BigInt(random(1, 1e9)), under: BigInt(random(1, 1e9)) });
+  for (let round = 0; round < 50; round += 1) {
+    const [one, other] = [some(), some()];
+    expect(toNumber(divide(raised(logarithm(one)), one) - ONE)).toBeCloseTo(0, 60);
+    const apart = logarithm(multiply(one, other)) - logarithm(one) - logarithm(other);
+    expect(toNumber(apart)).toBeCloseTo(0, 60);
+    expect(toNumber(logarithm(one))).toBeCloseTo(Math.log(toNumber(one)), 13);
   }
 });

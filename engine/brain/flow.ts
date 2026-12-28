@@ -40,8 +40,8 @@ export function flowIn(known: Known, { chosen, date, width }: View): Flow | unde
 }
 
 /**
- * Whether the picture has begun to go into a thing on a way. No recipe says how large a town is, or anything else on a
- * ground. The picture goes into such a thing once it is wholly in what that lies in.
+ * Whether the picture has begun to go into a thing on a way. Where no recipe says how large something on a ground is, the
+ * picture goes into it once it is wholly in what that lies in.
  */
 function hasBegun(way: Way, depth: number, width: number): boolean {
   const sized = way.slice(0, depth + 1).findLast((thing) => sizeOf(thing) > 0);

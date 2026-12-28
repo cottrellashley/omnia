@@ -61,13 +61,11 @@ const BY_HAND: Readonly<Record<TinyWorld, Readonly<Record<string, readonly strin
     ],
   },
   two: {
-    // One galaxy lies in its middle, and is a mark from 45 times its reach up. A system lies 4.4e19 m from there.
+    // Its one galaxy goes outward with it, by a share that is 0.25495 long. So it comes to 3.059e20 m from the middle.
     'block:two/παν': [
       'not made yet from -9000000000-07-02 00:00:00 until -8200000000-07-02 00:00:00, where the view is 1e-21 m wide or more',
-      'not made yet from -8200000000-07-02 00:00:00 until -3100000000-07-02 00:00:00, where the view is from 1e-21 m to 1.98e21 m wide',
-      'picture from -8200000000-07-02 00:00:00 until -3100000000-07-02 00:00:00, where the view is 1.98e21 m wide or more',
-      'not made yet from -3100000000-07-02 00:00:00 until 1066-10-14 09:00:00.000000001, where the view is from 1e-21 m to 8.8e19 m wide',
-      'picture from -3100000000-07-02 00:00:00 until 1066-10-14 09:00:00.000000001, where the view is 8.8e19 m wide or more',
+      'not made yet from -8200000000-07-02 00:00:00 until 1066-10-14 09:00:00.000000001, where the view is from 1e-21 m to 6.119e20 m wide',
+      'picture from -8200000000-07-02 00:00:00 until 1066-10-14 09:00:00.000000001, where the view is 6.119e20 m wide or more',
     ],
     // Its recipe says that nothing is between its two suns. The nearer edge of the nearer one is 5.17e9 m away. A corner
     // may come to it from a width of two thirds of that on, and from twice that on it is in the picture from every side.

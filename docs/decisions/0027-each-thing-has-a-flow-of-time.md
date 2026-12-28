@@ -27,7 +27,7 @@ flow:
 **It is the flow of the narrowest thing on the way to the chosen one that the picture has begun to go into.** The thing has to be there at the date, and to have a flow. So over a planet the flow of the planet counts, with its whole system in the picture that of the system, and so on up to the whole universe.
 
 - A picture begins to go into a ball, or into anything that says how far it reaches, where it is 45 of its radii wide. That is where every other rule of the way in begins too.
-- No recipe says how large a town is. Its flow counts once the picture lies wholly in what the town lies in.
+- Where no recipe says how large a town is ([D-0143](0143-how-a-thing-grows.md)), its flow counts once the picture lies wholly in what the town lies in.
 - Where no thing on the way has a flow, the whole release passes in a minute.
 
 ### What a view says

@@ -126,6 +126,30 @@ test('the root of a world lies in nothing', () => {
   ]);
 });
 
+test('a ball says in its phases how large it is, and nowhere else', () => {
+  const text = `
+thing: block:one/stone
+names: [{ name: The stone, language: en }]
+life: { start: 1200 }
+parent: block:one/system
+reach: 5
+rank: 1
+evidence: [{ source: block:one/made-up, sure: made up }]
+---
+part: body
+of: block:one/stone
+phases: [{ radius: 5, look: rock, material: rock }]
+evidence: [{ source: block:one/made-up, sure: made up }]
+`;
+  expect(readWorld([...filesOf('one'), { path: 'stone.yaml', text }]).faults).toEqual([
+    {
+      path: 'stone.yaml',
+      line: 6,
+      said: 'This is a ball, and its phases say how large it is. Leave "reach" out.',
+    },
+  ]);
+});
+
 test('faults are told file by file, and from the top of each', () => {
   const files = filesOf('one').map(({ path, text }) => ({
     path,

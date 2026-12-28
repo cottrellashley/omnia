@@ -3,6 +3,7 @@ import type { View } from '../../contract/view.ts';
 import { type Hand, turnBy } from '../../engine/brain/hand.ts';
 import { choose } from '../../engine/brain/moves.ts';
 import { type Stand, standOf } from '../../engine/brain/stand.ts';
+import { asLongitude, rightOfTop } from '../../engine/brain/vectors.ts';
 import { aboutAt } from '../oracles/about.ts';
 import { groundUnder } from '../oracles/ground.ts';
 import { pictureOf, seenAt } from '../oracles/picture.ts';
@@ -93,25 +94,36 @@ describe.for(WORLDS)('tiny world %s', { timeout: 120_000 }, (name) => {
     });
   }
 
+  /**
+   * Whether the ups of two things, one round the other, point opposite ways in the picture, or as good as. On the way in
+   * its top goes from the one to the other. That is then half a turn, and the least drag sends it round the other way.
+   */
+  function isWhereTopsPart({ eye, fixed, frame }: Stand): boolean {
+    const tops = fixed.map(({ axes: [, , up] }) => rightOfTop(eye, up) ?? 0);
+    return (
+      frame === 'stars' && tops.some((top, at) => Math.abs(asLongitude(top - (tops[at - 1] ?? top))) > 175)
+    );
+  }
+
   test.for(['stars', 'ground'] as const)(
     'with the %s in front, what was clicked comes to the middle though the hand trembles, and the picture is not left turned',
     (frame) => {
       const lots = lotsOf(world, 31n);
       const tremble = (): Hand => [TREMBLES * lots.between(-1, 1), TREMBLES * lots.between(-1, 1)];
-      let freeOfPoles = 0;
+      let free = 0;
       for (const view of clicksOn(lots, frame, CLICKS[frame])) {
         const [alone, trembling] = [zoomedIn(view), zoomedIn(view, tremble)];
         const words = `${JSON.stringify(view)}\nends as ${JSON.stringify(trembling)}`;
         // The hand takes nothing out of the picture that a zoom without it leaves there.
         expect([alone.chosen, trembling.chosen], words).toEqual([view.chosen, view.chosen]);
         expect(seenIn(trembling).far, words).toBeLessThan(seenIn(alone).far + TOO_FAR);
-        const { left } = standOf(known, trembling) as Stand;
-        if (isByPole(standOf(known, view) as Stand)) continue;
+        const [stand, { left }] = [standOf(known, view), standOf(known, trembling)] as [Stand, Stand];
+        if (isByPole(stand) || isWhereTopsPart(stand)) continue;
         expect(Math.abs(left.turned), words).toBeLessThan(ASKEW);
-        freeOfPoles += 1;
+        free += 1;
       }
       // The one town of the second world lies right at the pole of its plate.
-      if (frame === 'stars' || name === 'one') expect(freeOfPoles).toBeGreaterThan(CLICKS[frame] / 2);
+      if (frame === 'stars' || name === 'one') expect(free).toBeGreaterThan(CLICKS[frame] / 2);
     },
   );
 });
