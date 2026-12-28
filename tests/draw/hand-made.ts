@@ -80,9 +80,8 @@ export type Light = (x: number, y: number) => readonly [red: number, green: numb
 export async function openPage(browser: PinnedBrowser, window: Window) {
   const { page, faults } = await browser.open('tests/draw/page/index.html', window);
   await page.waitForFunction(() => 'drawing' in globalThis);
-  return async (shows: Partial<Plan>, perspective = 0): Promise<Light> => {
-    const told = { plan: planOf(window, shows), look: { perspective } };
-    await page.evaluate(({ plan, look }) => globalThis.drawing.draw(plan, look), told);
+  return async (shows: Partial<Plan>): Promise<Light> => {
+    await page.evaluate((plan) => globalThis.drawing.draw(plan), planOf(window, shows));
     const { data } = PNG.sync.read(await page.screenshot());
     expect(faults).toEqual([]);
     return (x, y) => {

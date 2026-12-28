@@ -182,13 +182,16 @@ test.for(WORLDS)(
     const [known, lots, halves] = [knownIn(blockOf(world)), lotsOf(world, 11n), halvesOf(WINDOW)];
     const counted = { 'right under the eye': 0, 'beside the middle': 0 };
     for (let n = 0; n < 400; n += 1) {
-      const { globes } = planOf(known, lots.viewOfGround(), WINDOW);
+      const { globes, eye } = planOf(known, lots.viewOfGround(), WINDOW);
+      const { perspective = 0 } = eye ?? {};
+      // The pixels are found here as a flat picture has them. Close to the ground it is flat.
+      if (perspective > 0) continue;
       for (const { at, radius, layers } of globes) {
         if (!isNear({ at, radius }, sightOf(halves))) continue;
         counted[Math.hypot(at[0], at[1]) > 1e-6 ? 'beside the middle' : 'right under the eye'] += 1;
         for (const { axes, level } of layers) {
           // Those of them that hold nothing of the layer are not in the plan.
-          const names = new Set(tilesIn({ axes, at, radius, halves }, level).map(nameOf));
+          const names = new Set(tilesIn({ axes, at, radius, halves, perspective }, level).map(nameOf));
           for (const pixel of pixelsOf(halves, WINDOW.down)) {
             if (!isUnder(pixel, { at, radius })) continue;
             const [face, place] = byTheNearWay(axes, { at, radius }, level, pixel, () => 0);

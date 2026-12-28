@@ -4,7 +4,7 @@ import { pixelAt, type Tile } from '../../contract/tiles.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
-import type { Globe, Need, RestsOn, Shown, Spot, TiledLayer, TileSeen } from '../plan/plan.ts';
+import type { Globe, Need, RestsOn, Shown, TiledLayer, TileSeen } from '../plan/plan.ts';
 import { nearTo } from './circles.ts';
 import { NOTHING, pagesOf } from './cuts.ts';
 import { type Directory, directoryOf, quarterOf, type Said, type Says } from './entries.ts';
@@ -12,13 +12,13 @@ import { paceOf } from './flow.ts';
 import { heldIn, onlyGrid, shownIn } from './held.ts';
 import { type GroundTurned, type LayerShown, layerSeen, layersShown } from './layers.ts';
 import { type LayerSaid, levelsInTime } from './pace.ts';
-import { levelThatFits, pixelIn, searchOn } from './sharpness.ts';
+import { levelThatFits, type Placed, pixelOn, searchOn } from './sharpness.ts';
 import { tilesUpTo } from './tiles.ts';
 
 /** A ball as the eye sees it, that a view is close to. */
-export interface BallSeen extends GroundTurned {
-  readonly at: Spot;
-  readonly radius: number;
+export interface BallSeen extends GroundTurned, Placed {
+  /** How long a metre is, in widths. */
+  readonly metre: number;
   /** How far the crossing into it has gone. */
   readonly gone: number;
 }
@@ -122,7 +122,7 @@ function globeRead(
   halvedOf: ReadonlyMap<LayerFound, number>,
 ): GlobeRead {
   const { outside, gone, at, radius, axes } = ball;
-  const drawn = layers.flatMap((found) => layerRead(picture, radius, found, halvedOf.get(found) ?? 0));
+  const drawn = layers.flatMap((found) => layerRead(picture, ball, found, halvedOf.get(found) ?? 0));
   return {
     globe: { of: outside.id, gone, at, radius, axes, layers: drawn },
     isWhole: drawn.every(({ tiles }) => tiles.every(({ shown }) => shown)),
@@ -133,11 +133,11 @@ function globeRead(
 /** Plans one layer of a globe. Where the picture shows nothing of it, there is none. */
 function layerRead(
   { date, window, asked }: Picture,
-  radius: number,
+  ball: BallSeen,
   { shown, says, level, tiles }: LayerFound,
   halved: number,
 ): readonly TiledLayer[] {
-  const stretched = pixelAt(radius, level) / pixelIn(window);
+  const stretched = pixelAt(ball.radius, level) / pixelOn(ball, window);
   const counts = countsFor(level, stretched);
   const heldOf = heldIn({
     tiles: tiles.map(({ said }) => said),

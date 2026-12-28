@@ -4,10 +4,11 @@ import type { PageAddress } from '../../contract/pages.ts';
 import type { Pair } from '../../contract/places.ts';
 import { directionIn, levelFor, TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
 import type { View } from '../../contract/view.ts';
-import { nextPages } from '../../engine/brain/ahead.ts';
+import { type Going, nextPages, viewAfter } from '../../engine/brain/ahead.ts';
 import { nearTo, showsAnyOf } from '../../engine/brain/circles.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import { tilesIn } from '../../engine/brain/tiles.ts';
+import { inFull } from '../../engine/brain/widths.ts';
 import type { Known } from '../../engine/plan/known.ts';
 import type { AxesSeen, Need, Spot } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
@@ -89,18 +90,20 @@ test('nothing is left out of a picture that shows a tile near its circle, and mo
       [x, y, z],
     ] as const;
     const axes = [0, 1, 2].map((axis) => columns.map((way) => way[axis as 0 | 1 | 2])) as unknown as AxesSeen;
-    const spot: Spot = [lot.between(-1, 1), lot.between(-1, 1), 0];
+    // The picture is flat, or the eye stands over the front of the globe, as close as in space or further off.
+    const spot: Spot = [lot.between(-1, 1), lot.between(-1, 1), -radius];
+    const perspective = lot.isSo() ? 0 : inFull() * lot.share();
     const level = Math.min(16, levelFor(radius, 1 / WINDOW.quality.down));
     const off = (lot.between(0, 4) / radius) * DEGREES;
     const circle: Circle = {
       middle: placeFrom(middle, Math.min(180, off), lot.between(0, 360)),
       degrees: Math.min(89, (lot.share() ** 2 * DEGREES) / radius),
     };
-    const sight = { axes, at: spot, radius, halves };
+    const sight = { axes, at: spot, radius, halves, perspective };
     const isNear = nearTo(circle);
     const shows = [level, Math.max(0, level - 1)].some((one) => tilesIn(sight, one).some(isNear));
-    const isShown = showsAnyOf(circle, axes, { at: spot, radius, level }, halves);
-    if (shows) expect(isShown, JSON.stringify({ circle, middle, spot, radius })).toBe(true);
+    const isShown = showsAnyOf(circle, axes, { at: spot, radius, perspective, level }, halves);
+    if (shows) expect(isShown, JSON.stringify({ circle, middle, spot, radius, perspective })).toBe(true);
     if (shows) count.shown += 1;
     else if (isShown) count.keptInVain += 1;
     else count.leftOut += 1;
@@ -125,16 +128,22 @@ describe('on a globe of 15 plates', { timeout: 60_000 }, () => {
       expect(plan.globes).toEqual(slow.globes);
       const [asked, askedSlowly] = [eachOf(plan.restsOn.directory), eachOf(slow.restsOn.directory)];
       expect([...asked].filter((address) => !askedSlowly.has(address))).toEqual([]);
+      // A globe that is seen as a whole shows most of its plates. There is little to leave out.
+      if (!plan.globes.some(({ radius }) => radius > 1)) continue;
       some += asked.size;
       all += askedSlowly.size;
     }
+    expect(all).toBeGreaterThan(200);
     expect(some).toBeLessThan(0.9 * all);
   });
 
+  const GOING: Going = { zoom: 0.5, hand: [0, 0] };
+  const WAIT = 170;
+
   /** What the loader would ask for, in the order that it asks for it. */
   const askedFor = (known: Known, view: View) => {
-    const going = { going: { zoom: 0.5, hand: [0, 0] }, wait: 170 } as const;
-    return [...nextPages(known, view, WINDOW, going, () => false)].filter((need) => need !== 'pause');
+    const next = nextPages(known, view, WINDOW, { going: GOING, wait: WAIT }, () => false);
+    return [...next].filter((need) => need !== 'pause');
   };
 
   test('a whole picture needs no more pages of the directory than the limit', () => {
@@ -147,14 +156,25 @@ describe('on a globe of 15 plates', { timeout: 60_000 }, () => {
     expect(Math.max(...counts)).toBeGreaterThan(limits.line.directory.atMostPages);
   });
 
-  test('the loader asks for the same tiles with the circles as without them, in the same order', () => {
-    let all = 0;
+  test('the loader asks for the same tiles in the same order, but for coarse ones of what no picture shows', () => {
+    let [left, all] = [0, 0];
     for (const view of views.slice(0, 15)) {
-      const asked = askedFor(round, view);
-      expect(asked).toEqual(askedFor(bare, view));
-      all += asked.length;
+      const [asked, askedSlowly] = [askedFor(round, view), askedFor(bare, view)];
+      const isAsked = eachOf(asked);
+      const [same, others] = [true, false].map((is) => {
+        return askedSlowly.filter((need) => isAsked.has(JSON.stringify(need)) === is);
+      });
+      expect(asked).toEqual(same);
+      const shown = [0, 150, 300, 450].flatMap((ms) => {
+        const plan = planOf(bare, viewAfter(bare, view, WINDOW, GOING, WAIT + ms), WINDOW);
+        return plan.restsOn.pages;
+      });
+      for (const need of others ?? []) expect(shown).not.toContain('tile' in need ? need.tile : need);
+      left += others?.length ?? 0;
+      all += askedSlowly.length;
     }
     expect(all).toBeGreaterThan(300);
+    expect(left).toBeLessThan(0.02 * all);
   });
 
   test('with no page of the directory held, it asks for fewer of them, and for no other', () => {

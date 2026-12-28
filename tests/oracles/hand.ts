@@ -5,11 +5,11 @@ import type { World } from '../../contract/world.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from './about.ts';
 import { bodyInFront, clicked, dragged, isOverThing, slid } from './moves.ts';
-import { pictureOf, seenAt, turnsOfTop } from './picture.ts';
+import { drawnAt, facesEye, pictureOf, turnsOfTop, widthBeside } from './picture.ts';
 import { groundAxes, groundOf, lookingFrom, middleOf, sideFrom, starAxes } from './pin.ts';
-import { toNumber } from './precise.ts';
+import { exactly, precise, toNumber } from './precise.ts';
 import { inDegrees } from './sides.ts';
-import { type Axes, dot, subtract } from './vectors.ts';
+import { type Axes, add, dot, scaled } from './vectors.ts';
 
 /* What a hand on the picture does. Each step is a sentence of decision note D-0047. */
 
@@ -34,16 +34,20 @@ const TOO_CLOSE = 1e-14;
  * So close to the ground that no pair of angles could follow the hand, a drag changes nothing.
  */
 export function draggedBy(world: World, view: View, hand: Hand, window: Window): View {
-  const { chosen, date, width } = view;
-  const { eye } = pictureOf(world, view);
+  const { chosen, date } = view;
+  const picture = pictureOf(world, view);
+  const { eye } = picture;
   const body = bodyInFront(world, view);
   if (body === undefined) {
     const top = atTheTop(world, view);
     return dragged(world, view, top, sideAfter(starAxes(world, top), eye, hand, AT_MOST));
   }
   const { radius = 0 } = groundOf(world, view) ?? {};
-  if (width < TOO_CLOSE * radius) return view;
-  const place = sideAfter(groundAxes(world, body, date), eye, hand, Math.min(width / radius, AT_MOST));
+  if (view.width < TOO_CLOSE * radius) return view;
+  // The front of the globe goes with the hand. In perspective a hand goes the further there the further off that is.
+  const front = add(middleOf(world, body, date), scaled(eye[2], precise(exactly(radius))));
+  const rate = Math.min(Math.abs(widthBeside(picture, front)) / radius, AT_MOST);
+  const place = sideAfter(groundAxes(world, body, date), eye, hand, rate);
   const after = slid(world, view, place);
   const { about } = aboutAt(world, chosen, date);
   const isLost =
@@ -78,12 +82,12 @@ function longitudeOf(degrees: number): number {
   return ((((degrees + 180) % 360) + 360) % 360) - 180;
 }
 
-/** Whether something on the ground lies in the picture: between its edges, and on the near side of the globe. */
+/** Whether something on the ground lies in the picture: between its edges, and on the side of the globe that the eye sees. */
 function isInPicture(world: World, view: View, id: Id, body: Id, { across, down }: Window): boolean {
   const picture = pictureOf(world, view);
   const place = middleOf(world, id, view.date);
-  const [right, up] = seenAt(picture, view.width, place);
+  const [right, up] = drawnAt(picture, place) ?? [Number.POSITIVE_INFINITY, 0];
   const short = Math.min(across, down);
-  const isNear = dot(subtract(place, middleOf(world, body, view.date)), picture.eye[2]) > 0n;
-  return isNear && Math.abs(right) <= across / short / 2 && Math.abs(up) <= down / short / 2;
+  const isBetween = Math.abs(right) <= across / short / 2 && Math.abs(up) <= down / short / 2;
+  return isBetween && facesEye(picture, place, middleOf(world, body, view.date));
 }

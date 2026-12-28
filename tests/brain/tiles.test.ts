@@ -3,7 +3,8 @@ import type { Pair } from '../../contract/places.ts';
 import { type Direction, directionIn, FACES, levelFor, type Tile } from '../../contract/tiles.ts';
 import { type Among, areFew, type Sight, tilesDownTo, tilesIn, tilesUpTo } from '../../engine/brain/tiles.ts';
 import { type Axes, eachInto, lookingFrom, turnedLeft, UPRIGHT } from '../../engine/brain/vectors.ts';
-import { type Sight as SightOfOracle, tilesSeen } from '../oracles/tiles.ts';
+import { inFull } from '../../engine/brain/widths.ts';
+import { insideOf, type Sight as SightOfOracle, tilesSeen } from '../oracles/tiles.ts';
 import { type Chances, chances } from './views.ts';
 
 /** The latitude at which three faces of the cube round a globe meet, at longitude 45. */
@@ -26,23 +27,44 @@ function randomEye(lot: Chances): Axes {
   return turnedLeft(lookingFrom(side), lot.isSo(3) ? 0 : lot.between(-180, 180));
 }
 
-/** Any globe in any picture: from any side, larger or smaller than the picture, in its middle or beside it. */
+/**
+ * Any globe in any picture: from any side, larger or smaller than the picture, in its middle or beside it. A third of the
+ * pictures are flat, and a third are flattening over the globe. In the others the eye stands anywhere outside the globe, as
+ * close to its ground as a thousandth of its radius.
+ */
 function randomSights(lot: Chances): Sights {
   const eye = randomEye(lot);
-  const radius = 10 ** lot.between(-1.7, 4);
+  const sort = lot.oneOf(['flat', 'flattening', 'deep'] as const);
+  const radius = 10 ** lot.between(-1.7, sort === 'flat' ? 4 : 1);
   const halves = lot.oneOf<Pair>([
     [8 / 9, 1 / 2],
     [1 / 2, 1 / 2],
     [1 / 2, 1.1],
     [1.2, 1 / 2],
   ]);
-  const at = [0, 1].map(() => (lot.isSo() ? 0 : lot.between(-0.6, 0.6))) as [number, number];
-  return sightsOf(eye, radius, halves, at, Math.min(levelFor(radius, 1 / 720), lot.whole(0, 24)));
+  const beside = [0, 1].map(() => (lot.isSo() ? 0 : lot.between(-0.6, 0.6))) as [number, number];
+  const perspective = { flat: 0, flattening: inFull() * 10 ** lot.between(-12, 0), deep: inFull() }[sort];
+  const far = radius * (1 + 10 ** lot.between(-3, 2));
+  const at = sort === 'deep' ? fromEye(1 / perspective, far, lot) : ([...beside, -radius] as const);
+  const [aside, up, toward] = at;
+  /** How wide the picture is at the ground under the eye. */
+  const wide = sort === 'flat' ? 1 : perspective * (Math.hypot(aside, up, 1 / perspective - toward) - radius);
+  const level = Math.min(levelFor(radius, wide / 720), lot.whole(0, 24));
+  return sightsOf(eye, radius, halves, at, level, perspective);
 }
 
-function sightsOf(eye: Axes, radius: number, halves: Pair, [aside, up]: Pair, level: number): Sights {
+/** A globe whose middle lies so far to the right, up and toward the eye. Its picture is flat, or in some perspective. */
+function sightsOf(
+  eye: Axes,
+  radius: number,
+  halves: Pair,
+  [aside, up, toward]: Direction,
+  level: number,
+  perspective = 0,
+): Sights {
+  const stands = [-aside / radius, -up / radius, (1 / perspective - toward) / radius] as const;
   return {
-    mine: { axes: eachInto(eye, UPRIGHT), at: [aside, up, -radius], radius, halves },
+    mine: { axes: eachInto(eye, UPRIGHT), at: [aside, up, toward], radius, halves, perspective },
     exact: {
       eye,
       edges: {
@@ -51,9 +73,17 @@ function sightsOf(eye: Axes, radius: number, halves: Pair, [aside, up]: Pair, le
         bottom: (-halves[1] - up) / radius,
         top: (halves[1] - up) / radius,
       },
+      ...(perspective > 0 && { from: { stands, edgesAt: -toward / radius } }),
     },
     level,
   };
+}
+
+/** A place so far from an eye that stands so many widths before the picture: straight before it, or beside the line of sight. */
+function fromEye(stands: number, far: number, lot: Chances): Direction {
+  const [off, round] = [lot.isSo() ? 0 : lot.between(0, 1.6), lot.between(0, 2 * Math.PI)];
+  const aside = far * Math.sin(off);
+  return [aside * Math.cos(round), aside * Math.sin(round), stands - far * Math.cos(off)];
 }
 
 test('the tiles that a picture shows are those of the oracle, on its own level and on coarser ones', {
@@ -110,10 +140,13 @@ test.for(WINDOWS)('close to the ground as well, in a picture of %i x %i', { time
   for (let at = 0; at < 1000; at += 1) {
     const radius = 10 ** lot.between(3, 9);
     // The middle of the picture may lie anywhere on the globe but near its edge, where the tiles are too many to list.
-    const over = [0, 1].map(() => (lot.isSo() ? 0 : lot.between(-0.6, 0.6) * radius)) as [number, number];
+    const [aside, up] = [0, 1].map(() => (lot.isSo() ? 0 : lot.between(-0.6, 0.6) * radius)) as [
+      number,
+      number,
+    ];
     const sharp = levelFor(radius, 1 / Math.min(...window));
     const level = sharp - lot.whole(0, 4);
-    const { mine, exact } = sightsOf(randomEye(lot), radius, halvesIn(window), over, level);
+    const { mine, exact } = sightsOf(randomEye(lot), radius, halvesIn(window), [aside, up, -radius], level);
     // That is a hundredth of a pixel, or less.
     const { tiles, touched } = expectThoseOfOracle(mine, exact, level, 1e-5 / radius);
     count.tiles += tiles;
@@ -134,7 +167,7 @@ test.for(WINDOWS)(
       for (let width = 2000; width > 30; width *= 10 ** (-1 / 60)) {
         const radius = 6.371e6 / width;
         const level = levelFor(radius, 1 / Math.min(...window));
-        const { mine } = sightsOf(eye, radius, halves, [0, 0], level);
+        const { mine } = sightsOf(eye, radius, halves, [0, 0, -radius], level);
         const listed = new Set(tilesIn(mine, level).map(inShort));
         const bare = pointsOf(mine).filter((point) => !listed.has(inShort(tileUnder(point, level))));
         expect(bare, `${width} m across at level ${level}, seen as ${JSON.stringify(eye)}`).toEqual([]);
@@ -175,12 +208,10 @@ test('the tiles come from the middle of the picture outward, so what matters mos
   const lot = chances(92n);
   for (let at = 0; at < 300; at += 1) {
     const { mine, exact, level } = randomSights(lot);
-    const { left, right, bottom, top } = exact.edges;
-    const far = tilesIn(mine, level).map((tile) => {
-      const [aside, up] = seenFrom(exact, directionIn(tile, 0.5, 0.5));
-      return Math.hypot(aside - (left + right) / 2, up - (bottom + top) / 2);
-    });
-    for (const [at, next] of far.slice(1).entries()) expect(next).toBeGreaterThan((far[at] ?? 0) - 1e-9);
+    const far = tilesIn(mine, level).map((tile) => farFromMiddle(exact, directionIn(tile, 0.5, 0.5)));
+    for (const [at, next] of far.slice(1).entries()) {
+      expect(next).toBeGreaterThan((far[at] ?? 0) * (1 - 1e-9) - 1e-9);
+    }
   }
 });
 
@@ -227,18 +258,19 @@ function inShort({ face, level, x, y }: Tile): string {
   return `${face} ${level} ${x} ${y}`;
 }
 
-/** Where a point of a globe is seen, in radii: to the right, up, and toward the eye. */
-function seenFrom({ eye }: SightOfOracle, point: Direction): Direction {
-  return eye.map((way) => way[0] * point[0] + way[1] * point[1] + way[2] * point[2]) as unknown as Direction;
+/** How far from the middle of the picture a point of a globe is drawn, in radii. What is not before the eye is the furthest. */
+function farFromMiddle({ eye, edges, from }: SightOfOracle, point: Direction): number {
+  const { left, right, bottom, top } = edges;
+  const [aside = 0, up = 0, toward = 0] = eye.map((way) => {
+    return way[0] * point[0] + way[1] * point[1] + way[2] * point[2];
+  });
+  const less = from ? (from.stands[2] - toward) / (from.stands[2] - from.edgesAt) : 1;
+  return less > 0 ? Math.hypot(aside - (left + right) / 2, up - (bottom + top) / 2) / less : 1e50;
 }
 
 /** How far inside a picture the point of a tile lies that lies furthest inside, in radii. Less than 0 is outside. */
 function deepest(sight: SightOfOracle, tile: Tile): number {
-  const { left, right, bottom, top } = sight.edges;
-  const within = (across: number, up: number) => {
-    const [x, y, z] = seenFrom(sight, directionIn(tile, across, up));
-    return Math.min(z, x - left, right - x, y - bottom, top - y);
-  };
+  const within = (across: number, up: number) => insideOf(sight, directionIn(tile, across, up));
   // It is looked for on a net of points, and then on a finer one round the best of them, and so on.
   let [across, up, wide] = [0.5, 0.5, 0.5];
   let best = Number.NEGATIVE_INFINITY;

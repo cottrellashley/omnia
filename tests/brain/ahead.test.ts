@@ -9,15 +9,13 @@ import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import { AT_REST, type Going, nextPages, viewAfter } from '../../engine/brain/ahead.ts';
 import { pagesOf } from '../../engine/brain/cuts.ts';
+import { widthAt } from '../../engine/brain/perspective.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import { halvesOf } from '../../engine/brain/shares.ts';
 import { tilesIn } from '../../engine/brain/tiles.ts';
 import type { Known } from '../../engine/plan/known.ts';
 import { type Globe, isSettled, type Need, type Plan } from '../../engine/plan/plan.ts';
-import { middleOf } from '../oracles/pin.ts';
-import { toNumber } from '../oracles/precise.ts';
 import { levelFor } from '../oracles/tiles.ts';
-import { dot, subtract } from '../oracles/vectors.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import {
   blockOf,
@@ -104,11 +102,18 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     }
   });
 
+  /** A view of a ground as a click can have left it. From close by, that never sends the eye far beyond the ground. */
+  function afterClick(lots: Lots): View {
+    const { away, ...view } = lots.viewOfGround();
+    const [right = 0, up = 0] = away?.by ?? [];
+    return { ...view, ...(away && { away: { ...away, by: [right, up, 0] } }) };
+  }
+
   test('at rest, whoever takes all of it has a settled picture, and one that is true round it and on the way out', () => {
     const lots = lotsOf(world, 102n);
     let [behind, finer] = [0, 0];
-    for (let at = 0; at < 60; at += 1) {
-      const view = lots.viewOfGround();
+    for (let at = 0; at < 80; at += 1) {
+      const view = afterClick(lots);
       const { held, answers } = loaded(view, AT_REST);
       // The page of a thing, then what lies round it with the directory of its maps, and then the tiles.
       expect(answers.length, JSON.stringify(view)).toBeLessThanOrEqual(3);
@@ -199,37 +204,42 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   test('of a planet that is seen on edge past a small moon, no finer tiles are asked for than a picture draws', () => {
     const lots = lotsOf(world, 107n);
     const { planet, moon } = planetAndMoon();
+    const { body, maps } = known.outside(planet) as Outside;
+    // The moon goes round so low that the eye sees the ground of the planet from close by, and its edge from there.
+    const low = 1.1;
+    const radius = low * (body?.phases.at(-1)?.radius ?? 0);
     const small: World = {
       ...world,
+      things: world.things.map((thing) => {
+        const { place } = thing;
+        return thing.id === moon && place && 'orbit' in place
+          ? { ...thing, place: { orbit: { ...place.orbit, radius } } }
+          : thing;
+      }),
       parts: world.parts.map((part) => {
         if (part.kind !== 'body' || part.of !== moon) return part;
         return { ...part, phases: part.phases.map((phase) => ({ ...phase, radius: phase.radius / 1000 })) };
       }),
     };
-    const { known, levels } = notingLevels(knownIn(blockOf(small)));
-    const { body, maps } = known.outside(planet) as Outside;
-    const { radius = 0 } = body?.phases.at(-1) ?? {};
-    const apart = subtract(middleOf(small, planet, present), middleOf(small, moon, present));
+    const { known: noting, levels } = notingLevels(knownIn(blockOf(small)));
     const [longitude, latitude] = sideWith(small, moon, moon, planet, present);
     let coarser = 0;
     for (let at = 0; at < 30; at += 1) {
       const width = 10 ** lots.between(4, 5.5);
-      // The edge of the planet crosses the picture.
-      const off = Math.asin(
-        (radius + width * lots.between(-0.5, 0.5)) / Math.sqrt(toNumber(dot(apart, apart))),
-      );
+      // From straight above, the eye turns so far that the edge of the planet crosses the picture.
+      const off = (Math.asin(1 / low) * 180) / Math.PI + lots.between(-20, 20);
       const view: View = {
         ...world.release.firstView,
         chosen: moon,
         pin: { follows: 'body' },
-        angles: { stars: [longitude, latitude + (off * 180) / Math.PI] },
+        angles: { stars: [longitude, latitude + (latitude > 0 ? -off : off)] },
         width,
         date: present,
         pace: STILL,
         layers: maps.flatMap(({ layers }) => layers.map(({ name }) => name)),
       };
-      const { given } = comparedWithPlans(known, view, AT_REST);
-      const drawn = planOf(known, view, WINDOW).globes.flatMap(({ layers }) => layers);
+      const { given } = comparedWithPlans(noting, view, AT_REST);
+      const drawn = planOf(noting, view, WINDOW).globes.flatMap(({ layers }) => layers);
       if (drawn.length === 0) continue;
       const finest = Math.max(...drawn.map(({ level }) => level));
       for (const page of given) expect(levels.get(page), `at ${width} m`).toBeLessThanOrEqual(finest);
@@ -327,18 +337,20 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     );
     return Array.from(maps, (key) => {
       const [of, map] = JSON.parse(key) as [Id, string];
-      const layersIn = ({ globes }: Plan) => {
+      const layersIn = ({ globes, eye }: Plan) => {
         const globe = globes.find((globe) => globe.of === of) as Globe;
         const layers = globe?.layers.filter((layer) => layer.map === map) ?? [];
         return layers.map((layer) => {
-          return { ...layer, sight: { ...globe, axes: layer.axes, halves: halvesOf(WINDOW) } };
+          const { perspective = 0 } = eye ?? {};
+          return { ...layer, sight: { ...globe, perspective, axes: layer.axes, halves: halvesOf(WINDOW) } };
         });
       };
       const { finest = 0 } = known.outside(of)?.maps.find(({ name }) => name === map) ?? {};
       /** Where a picture shows nothing of the map, it is the level that it would be drawn at there. */
       const levelIn = (plan: Plan) => {
-        const { radius = 0 } = plan.globes.find((globe) => globe.of === of) ?? {};
-        return layersIn(plan)[0]?.level ?? Math.min(finest, levelFor(radius, PIXEL));
+        const { at = [0, 0, 0], radius = 0 } = plan.globes.find((globe) => globe.of === of) ?? {};
+        const wide = widthAt({ width: 1, perspective: plan.eye?.perspective ?? 0 }, at, radius);
+        return layersIn(plan)[0]?.level ?? Math.min(finest, levelFor(radius, PIXEL * wide));
       };
       const own = Math.min(levelIn(now), levelIn(soon));
       const steps: [Plan, number][] = [

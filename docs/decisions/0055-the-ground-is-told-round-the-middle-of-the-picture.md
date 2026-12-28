@@ -58,10 +58,11 @@ So any globe under the eye is told this way from 10.2 widths on, which on the Ea
 
 ## What it changes
 
-[D-0080](0080-how-a-place-is-added-up.md), on how the ground reaches the chip, and the row on a tile in [D-0090](0090-space-is-seen-in-perspective.md). The page of [change 0012](../changes/0012-surface-far.md): what it builds, and its tests. In the code: `engine/plan/near.ts` and `kit/shaders/near.wgsl`. The shader of a globe does not use them yet.
+[D-0080](0080-how-a-place-is-added-up.md), on how the ground reaches the chip, and the row on a tile in [D-0090](0090-space-is-seen-in-perspective.md). The page of [change 0012](../changes/0012-surface-far.md): what it builds, and its tests. In the code: `engine/plan/near.ts` and `kit/shaders/near.wgsl`, and the Surface stage in `engine/stages/surface`, which draws from them. It has the shader of a globe built twice, once for each way, so no pixel asks which one it is.
 
 ## How it is tested
 
 - `tests/plan/near.test.ts` holds both ways against numbers of more than 80 digits, with each step rounded as a chip rounds it: from 10.2 widths up to 10¹¹, on levels 0 to 24. No picture of a near globe shows ground further off than half a radius. The tiles under the pixels are those that the brain looks for, in views of both tiny worlds.
 - `tests/plan/near.chip.test.ts` runs the shader's part on the software chip and holds it against the same exact numbers, for 3,000 random pixels and for 800 on the lines between faces.
+- `tests/draw/close.chip.test.ts` draws the land of a tiny world from a radius of 20 widths up to 10⁷, and holds each pixel against the same grid read in 64 bits. A picture on the last width of the one way is the same as one on the first width of the other.
 - It belongs to gates 4 and 20: a pinned point drifts 0.1 pixel or less.

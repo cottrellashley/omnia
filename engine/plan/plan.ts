@@ -11,9 +11,11 @@ import type { Frame, Window } from '../../contract/view.ts';
  *
  * It is plain data. It can be saved as text, read again and drawn again, and two plans can be compared field by field.
  *
- * Every length in it is a share of the width of the view, so the short side of the picture is 1 however many pixels it
- * has. Every place is counted from the middle of the picture, so what lies near the middle keeps its place even in the
- * small numbers of the chip. With the ground in front, the middle is the place on the ground that lies under the eye.
+ * Every length in it is a share of the width of the picture at its middle, so its short side is 1 however many pixels it
+ * has. Every place is counted from that middle, so what lies near it keeps its place even in the small numbers of the
+ * chip. With the ground in front, the middle is the place on the ground that lies under the eye.
+ *
+ * Every place and every radius is told as it lies in space. The chip brings it into perspective, by `Eye.perspective`.
  */
 
 /** How far something lies from the middle of the picture as the eye sees it: to the right, up, and toward the eye. */
@@ -27,6 +29,10 @@ export interface Plan {
   readonly window: Window;
   /** The date that the picture shows. The page may tell it. The chip gets no date. */
   readonly date: ExactDate;
+  /**
+   * What the short side of the picture takes in at its middle, in metres. After a click it can be another one than that of
+   * the view, which counts at the chosen thing.
+   */
   readonly width: number;
   readonly chosen: Chosen;
   /** Where the eye stands. Nothing is drawn, and this is left out, while the chosen thing is not known. */
@@ -89,6 +95,12 @@ export interface Eye {
   readonly from: Pair;
   /** How far the picture is turned to the left, in degrees, from where the north of that side is at the top. */
   readonly turned: number;
+  /**
+   * How many widths more the picture takes in for each width that one goes further off. The eye stands as many widths
+   * before the middle as this goes into 1. A place so far to the right, up and toward the eye is drawn at
+   * `[right, up] / (1 - perspective * toward)`, and is not drawn where the divisor is 0 or less. With 0 the picture is flat.
+   */
+  readonly perspective: number;
 }
 
 export interface Centre {
@@ -106,7 +118,7 @@ export interface Crossing {
   readonly gone: number;
 }
 
-/** How far the sign of a mark reaches from its middle, as a share of the width of the view. */
+/** How far the sign of a mark reaches from where its middle is drawn, as a share of the short side of the picture. */
 export const SIGN = 0.02;
 
 /** A thing in the picture. */
@@ -206,7 +218,10 @@ export interface TiledLayer extends LayerSeen {
   readonly level: number;
   /** The level in time that is read. The picture asks for the grids of this one. */
   readonly halved: number;
-  /** How many pixels of the picture one pixel of a tile is across, at the size at which colour is worked. */
+  /**
+   * How many pixels of the picture one pixel of a tile is across, where the globe lies nearest to the eye. They count at the
+   * size at which colour is worked, and as those of a picture 720 pixels high where that is higher.
+   */
   readonly stretched: number;
   /**
    * How much this level counts in colour and in light: from 0 as it comes in, up to 1 when its pixels are as large as
@@ -242,6 +257,9 @@ export interface Shown {
 
 /** A grid of a page, by its place in that page. Or no grid, where the layer covers the whole piece or none of it. */
 export type Grid = { readonly page: PageName; readonly grid: number } | 'whole' | 'nothing';
+
+/** The line of an orbit ends close beside the eye: where the divisor of its perspective is less than this. */
+export const LINE_ENDS = 1 / 16;
 
 /**
  * What stands on the ground of a ball and comes and goes: all that one plate carries, or all that none does.

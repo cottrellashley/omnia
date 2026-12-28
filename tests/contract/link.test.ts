@@ -9,8 +9,9 @@ const VIEW: View = {
   chosen: 'block:up/ball',
   pin: { follows: 'place', rides: 'north', substance: 'water' },
   angles: { stars: [30, -20.5], ground: [-0.1, 90] },
-  away: { since: 6e21, by: [0.25, -0.5, 3e22], turned: -45 },
+  away: { since: 6e21, by: [0.25, -0.5, 3e22], turned: -45, perspective: 0.5, before: 5e21 },
   kept: { thing: 'block:up/lid', since: 7e21 },
+  picked: 'block:up/lid',
   width: 4.5e21,
   date: { day: -5_040_347_000_000, nanoseconds: 86_399_999_999_999 },
   pace: STILL,
@@ -20,7 +21,8 @@ const VIEW: View = {
 
 const LINK =
   'release=made%20up%201&chosen=block:up/ball&follows=place&plate=north&substance=water&stars=30,-20.5' +
-  '&ground=-0.1,90&away=6e21,0.25,-0.5,3e22,-45&kept=7e21@block:up/lid&width=4.5e21&date=-5040347000000,86399999999999&layer=borders&layer=votes%201920' +
+  '&ground=-0.1,90&away=6e21,0.25,-0.5,3e22,-45&perspective=0.5&before=5e21&kept=7e21@block:up/lid&picked=block:up/lid' +
+  '&width=4.5e21&date=-5040347000000,86399999999999&layer=borders&layer=votes%201920' +
   '&mark=ring@block:up/%CE%B4';
 
 test('a view is written so that a person can read most of it', () => {
@@ -78,11 +80,18 @@ test.for([
   ],
   [
     LINK.replace(',3e22,-45', ',-45'),
-    '"away" is "6e21,0.25,-0.5,-45". Give a record with "since", "by" and "turned".',
+    '"away" is "6e21,0.25,-0.5,-45". Give a record with "since", "by", "turned", "perspective" and "before".',
   ],
+  [
+    LINK.replace('perspective=0.5', 'perspective=-1'),
+    '"perspective" is -1. Give how many widths more the picture takes in for each width that one goes further off, 0 or more.',
+  ],
+  [LINK.replace('before=5e21', 'before=0'), '"before" is 0. Give metres, more than 0.'],
+  // Without what a click left over, nobody can say what these belong to.
+  [LINK.replace('&away=6e21,0.25,-0.5,3e22,-45', ''), '"since" is missing. Give metres, more than 0.'],
   [LINK.replace('3e22,-45', '3e22,-181'), '"turned" is -181. Give degrees, from -180 to 180.'],
   [
-    LINK.replace('@block:up/lid', ''),
+    LINK.replace('7e21@block:up/lid', '7e21'),
     '"thing" is "". Give an id: "block:" and then letters, digits, dots, hyphens and slashes, with no space.',
   ],
   [LINK.replace('kept=7e21', 'kept=wide'), '"since" is "wide". Give metres, more than 0.'],
@@ -94,7 +103,7 @@ test.for([
 
 test('a word that stands twice in a link is refused, with the same value as well', () => {
   const words = `${LINK}&sample=1,2`.split('&').filter((word) => !/^(?:layer|mark)=/.test(word));
-  expect(words).toHaveLength(12);
+  expect(words).toHaveLength(15);
   for (const word of words) {
     const [field] = word.split('=');
     const said = `"${field}" is given twice here. Keep one of the two.`;
