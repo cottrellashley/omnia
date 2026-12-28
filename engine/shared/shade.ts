@@ -217,7 +217,7 @@ export function buildShade(chip: Chip, casts: readonly Casts[], first: Sight['pi
         Math.min(...spans.map(([low]) => low)),
         Math.max(...spans.map(([, high]) => high)),
       ] as const;
-      const view = spans.length > 0 && sight.drawn > 0 ? viewOfLamp(plan, sight, between, side) : undefined;
+      const view = spans.length > 0 ? viewOfLamp(plan, sight, between, side) : undefined;
       isNeeded = view !== undefined;
       numbers.write(0, numbersOfShade(view, side));
       return isAnother;

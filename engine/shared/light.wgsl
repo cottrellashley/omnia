@@ -46,6 +46,9 @@ struct Shadow {
 @group(0) @binding(9) var lamps_picture: texture_depth_2d;
 @group(0) @binding(10) var plain: sampler;
 
+// Whether anything stands on a ground in this picture. For a globe alone all the work for that falls away.
+override IS_BUILT: bool;
+
 // Where no lamp reaches, the ground shows in a dim and cool light that comes from where the eye is, so hills still have a
 // shape at night. That is a convention, and no source gives it.
 const NIGHT = vec3f(0.024, 0.033, 0.05);
@@ -121,7 +124,7 @@ fn beyond(surface: Surface, pixel: vec2f, place: vec2f, far: f32) -> vec3f {
 // The same spot in ink and colour: a wash in the light of its hour, as the kit lays it on everything near the ground. Of
 // several lamps the brightest gives the hour. What the ground gives by itself stands over the wash.
 fn washed(surface: Surface, point: vec3f) -> vec3f {
-  let stands = surface.thing >= ON_GROUND;
+  let stands = IS_BUILT && surface.thing >= ON_GROUND;
   let body = bodies[thing_under(surface) - 1];
   let up = normalize(point - body.middle);
   var way = -up;
@@ -144,10 +147,10 @@ fn washed(surface: Surface, point: vec3f) -> vec3f {
   let comes = select(normalize(aside + min(rise, length(aside)) * up), way, stands);
   // Level ground is equally light at every hour of the day, as on a map, and a level roof with it.
   let falls = LEVEL * max(dot(surface.faces, comes), 0) / max(dot(up, comes), 0.2);
-  if falls > 0 && seen > 0 {
+  if IS_BUILT && falls > 0 && seen > 0 {
     // The ground is as even as its body here. How it is drawn leans more than it does.
     let even = select(up, surface.faces, stands);
-    seen *= lamp_seen(point, even, pixel_at(point.z, eye), shade, lamps_picture, plain);
+    seen *= lamp_left(surface) * lamp_seen(point, even, pixel_at(point.z, eye), shade, lamps_picture, plain);
   }
   let level = dot(surface.faces, up);
   var wash = wash_of(surface.colour);
@@ -170,10 +173,16 @@ fn washed(surface: Surface, point: vec3f) -> vec3f {
 const IN_SHADE = vec3f(0.62, 0.68, 0.84);
 const LEVEL = 0.52;
 
+// How much of the light of a lamp comes to a shade from all the walls and streets round it.
+const AROUND = vec3f(0.26, 0.22, 0.18);
+
 // The light that a spot of a thing gives toward the eye.
 fn lit(surface: Surface, point: vec3f, toward: vec3f) -> vec3f {
   let body = bodies[thing_under(surface) - 1];
   let up = normalize(point - body.middle);
+  let stands = IS_BUILT && surface.thing >= ON_GROUND;
+  var open = 1.0;
+  if stands { open = sky_seen(surface); }
   var sum = surface.gives;
   var night = 1.0;
   for (var next = 0u; next < body.lamps.y; next += 1) {
@@ -184,8 +193,15 @@ fn lit(surface: Surface, point: vec3f, toward: vec3f) -> vec3f {
     if body.air.high > 0 {
       // Before the lamp comes up, the air over the ground is lit already.
       let sky = (0.02 + 0.5 * (1 - exp(-3.5 * body.air.scatters))) * smoothstep(-0.12, 0.5, rise) * reaches;
-      sum += surface.colour * sky;
+      sum += surface.colour * sky * open;
       reaches *= left_of_lamp(body.air, 1, rise);
+      // Walls and streets throw light at each other. So a shade between them is never only as blue as the sky.
+      if stands { sum += surface.colour * reaches * AROUND * max(rise, 0) * open; }
+    }
+    // What stands on the ground may stand in the way of the brightest lamp, and so may its own shapes.
+    if stands && next == 0 {
+      let pixel = pixel_at(point.z, eye);
+      reaches *= lamp_left(surface) * lamp_seen(point, surface.faces, pixel, shade, lamps_picture, plain);
     }
     // A lamp has a size, so it does not go down all at once.
     let size = lamp.radius / length(lamp.way);

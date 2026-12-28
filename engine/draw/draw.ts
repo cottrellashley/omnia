@@ -2,7 +2,7 @@ import type { Chip } from '../gpu/chip.ts';
 import { type DrawPass, fixPasses } from '../gpu/passes.ts';
 import { type BufferPool, makeBufferPool, type TexturePool } from '../gpu/pools.ts';
 import type { PictureTimes } from '../gpu/timers.ts';
-import { numbersOf, SIGHT_BYTES, sightOf } from '../plan/eye.ts';
+import { nearestOver, numbersOf, SIGHT_BYTES, sightOf } from '../plan/eye.ts';
 import type { HeightsOnChip } from '../plan/land.ts';
 import { TABLE_BYTES, type TablesHeld } from '../plan/lives.ts';
 import type { Plan } from '../plan/plan.ts';
@@ -85,7 +85,9 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     bricks.then((made) => buildSurface(chip, sights.at(0), pools, made, looks)),
     bricks.then((made) => buildCover(chip, sights.at(0), pools, made, slots.stays)),
     buildLand(chip, sights.at(0), pools.heights),
-    bricks.then((made) => buildGround(chip, sights.at(0), pools, slots.stays, shade.numbers, made)),
+    bricks.then((made) =>
+      buildGround(chip, sights.at(0), pools, slots.stays, shade.numbers, made, style.pens),
+    ),
     buildLight(chip, sights.at(0), shade, () => drawn),
     buildSpace(chip, sights.at(0), LIGHT_FORMAT),
     buildInk(chip, sights.at(0)),
@@ -148,12 +150,13 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       drawn = [across, down];
       const sight = sightOf(plan, drawn);
       const onScreen = sightOf(plan, [screen.width, screen.height]);
-      sights.write(0, numbersOf(sight));
-      sights.write(1, numbersOf(onScreen));
+      ground.take(plan, held, drawn);
+      const nearest = nearestOver(plan, sight, ground.between?.[1] ?? 0);
+      sights.write(0, numbersOf(sight, nearest));
+      sights.write(1, numbersOf(onScreen, nearest));
       surface.take(plan, sight, held);
       cover.take(plan, held, drawn);
       land.take(plan, held);
-      ground.take(plan, held);
       if (shade.take(plan, sight)) light.over(picture);
       light.take(plan, (2 * sight.reach[1]) / down);
       space.take(plan, sight);

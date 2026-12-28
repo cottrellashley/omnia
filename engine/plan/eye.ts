@@ -25,15 +25,22 @@ export function sightOf(plan: Plan, pixels: Sight['pixels']): Sight {
 
 /** A globe goes over into ink and colour between these two widths, in radii of it. */
 const [INKED, NATURAL] = [0.1, 0.3] as const;
+/** Before a wall it goes back between these two, in metres, because a sample of a material is seen in natural light. */
+const [WALL, SAMPLE] = [0.45, 0.1] as const;
 
 /**
  * How far the change to ink and colour has gone. It follows from the width alone, against the body in the middle of the
  * picture. So it goes the same way in and out, and stands still where the zoom does.
  */
-function drawnAt({ centre, things }: Plan): number {
+function drawnAt({ centre, things, width }: Plan): number {
   const radius = things.find(({ thing, ball }) => thing === centre?.thing && ball)?.radius ?? 0;
   // A width is felt by how many times it doubles, so the change runs evenly over those.
   const gone = Math.log(NATURAL * radius) / Math.log(NATURAL / INKED);
+  const back = Math.log(width / SAMPLE) / Math.log(WALL / SAMPLE);
+  return eased(gone) * eased(back);
+}
+
+function eased(gone: number): number {
   const share = Math.min(1, Math.max(0, gone));
   return share * share * (3 - 2 * share);
 }
@@ -45,15 +52,29 @@ function drawnAt({ centre, things }: Plan): number {
  */
 const [BEFORE, BEHIND] = [16, 32] as const;
 
-/** The numbers of a sight as the chip reads them. */
-export function numbersOf({ reach, pixels, perspective, drawn }: Sight): Float32Array<ArrayBuffer> {
-  return new Float32Array([...reach, ...pixels, ...depthsFor(perspective), perspective, drawn]);
+/**
+ * How far before the middle of the picture something lies at most that stands so high over the ground there, in widths.
+ * Somebody who looks at a single brick has its whole house before that middle, and that is hundreds of widths.
+ */
+export function nearestOver({ centre, things }: Plan, { reach }: Sight, high: number): number {
+  const at = things.find(({ thing }) => thing === centre?.thing)?.at;
+  if (!at) return 0;
+  const [aside, up, toward] = at.map((part) => -part / Math.hypot(...at)) as [number, number, number];
+  return (high + Math.abs(aside) * reach[0] + Math.abs(up) * reach[1]) / Math.max(toward, 0.2);
+}
+
+/** The numbers of a sight as the chip reads them. Something in the picture lies so far before its middle. */
+export function numbersOf(
+  { reach, pixels, perspective, drawn }: Sight,
+  nearest = 0,
+): Float32Array<ArrayBuffer> {
+  return new Float32Array([...reach, ...pixels, ...depthsFor(perspective, nearest), perspective, drawn]);
 }
 
 /** How deep the picture holds its own middle, and how fast that grows toward the eye. */
-function depthsFor(perspective: number): readonly [middle: number, grows: number] {
-  const behind = Math.min(BEHIND, 1 / perspective);
-  const [all, middle] = [BEFORE + behind, behind / (BEFORE + behind)];
+function depthsFor(perspective: number, nearest = 0): readonly [middle: number, grows: number] {
+  const [before, behind] = [Math.max(BEFORE, nearest), Math.min(BEHIND, 1 / perspective)];
+  const [all, middle] = [before + behind, behind / (before + behind)];
   // Where the last number is 0, no digit is lost however far away something is. So a rounding must not stand there.
   return [middle, behind < BEHIND ? 0 : (1 - behind * perspective) / all];
 }
