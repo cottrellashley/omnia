@@ -131,6 +131,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     baked,
   ]);
   let space: SpaceStage | undefined;
+  let overSpace: readonly Pass[] = [];
   let rings: RingsDrawn | undefined;
   /** All that a ground close by is drawn with. */
   let close:
@@ -159,6 +160,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
           const stage = await buildSpace(chip, sights.at(0), LIGHT_FORMAT);
           stage.over(picture);
           space = stage;
+          overSpace = [...stage.passes, withMore(stage.pass, overLight)];
         },
       },
       {
@@ -199,7 +201,6 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     rings?.draw(pass);
     system.glare(pass);
   }
-  const passesOf = ({ passes, pass }: SpaceStage): readonly Pass[] => [...passes, withMore(pass, overLight)];
   const drawPicture = fixPasses(
     chip,
     [
@@ -219,7 +220,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       withMore(light.pass, (pass) => {
         if (!space?.pass.isNeeded?.()) overLight(pass);
       }),
-      { name: 'deep space', passes: () => (space ? passesOf(space) : []) },
+      ...SPACE.map((name) => ({ name, passes: () => overSpace.filter((pass) => pass.name === name) })),
       ink.pass,
       { name: 'samples of matter', passes: () => samples?.passes ?? [] },
       withMore(finish.pass, system.lines),
@@ -291,6 +292,9 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     },
   };
 }
+
+/** The passes of deep space, which are there once that is built. */
+const SPACE = ['members laid out', 'glow', 'halos', 'space'] as const;
 
 /** Whether the eye is so near to a ball that its places are counted from the middle of the picture. */
 function hasNear(plan: Plan): boolean {
