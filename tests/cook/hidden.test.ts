@@ -138,6 +138,31 @@ describe.each([
     expect(other).toBe(0);
   });
 
+  test('a lamp meets many sides that the eye never sees, so all of them stay for the shadows', () => {
+    const [town] = towns as [Standing[], ...Standing[][]];
+    const before = structuredClone(town);
+    const faces = facesIn(town, seenFrom(facing, town));
+    expect(town).toEqual(before);
+    // The lamp stands behind the town as the eye has it, so it shines on what is turned away.
+    const shines: Spot = [toward[0], toward[1], 0 - toward[2]];
+    let [lit, neverSeen] = [0, 0];
+    for (let ray = 0; ray < 500; ray += 1) {
+      const { at } = town[random(0, town.length)] as Standing;
+      const place = [
+        at[0] + random(0, 12000) / 1000 + 0.0003,
+        at[1] + random(0, 12000) / 1000 + 0.0004,
+        at[2] + 2,
+      ];
+      const lamp = place.map((far, axis) => far - 300 * (shines[axis] as number)) as unknown as Spot;
+      const met = firstMet(faces, lamp, shines);
+      if (!met) continue;
+      lit += 1;
+      if (!met.face.isSeen) neverSeen += 1;
+    }
+    expect(lit).toBeGreaterThan(300);
+    expect(neverSeen / lit).toBeGreaterThan(0.1);
+  });
+
   test('hardly any side is kept that no line from the eye ever meets', () => {
     let [kept, idle] = [0, 0];
     for (const town of towns.slice(0, 2)) {

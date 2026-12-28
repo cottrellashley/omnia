@@ -1,8 +1,8 @@
 import type { Offset } from '../../contract/plane.ts';
 import { axesOnGround, type Facing } from '../../contract/tilt.ts';
 import { compareDates, type Stretch } from '../../contract/time/dates.ts';
-import type { Ring } from '../../kit/templates/building/polygon.ts';
-import type { Corner, Face } from '../../kit/templates/building/solid.ts';
+import { piecesOf, type Ring } from '../../kit/templates/building/polygon.ts';
+import type { Corner, Face, Solid } from '../../kit/templates/building/solid.ts';
 import { inMetres, minus, type Sum } from './sheets.ts';
 
 /*
@@ -35,6 +35,46 @@ export interface Upright {
 
 /** A flat top: its height over the place of the building, and how much it rises for each metre to the east and to the north. */
 export type Top = readonly [height: number, eastward: number, northward: number];
+
+/**
+ * A building as it stands on a ground, out of its solid and of the faces that were made from that. Its bodies are the
+ * convex pieces of its plan. Over each lies its flat roof, or the lowest of the planes on which its slopes lie. What
+ * stands on a roof is a face like any other, but it hides nothing.
+ */
+export function standingOf(
+  { plan, from, height }: Pick<Solid, 'plan' | 'from' | 'height'>,
+  faces: readonly Face[],
+  at: Corner,
+  there: Stretch,
+): Standing {
+  const slopes = new Map<string, Top>();
+  let deck = height;
+  for (const { sort, corners } of faces) {
+    if (sort === 'deck') deck = Math.min(deck, (corners[0] as Corner)[2]);
+    const top = sort === 'slope' ? topThrough(corners) : undefined;
+    // Two pieces of one slope give the same plane, but for the last bits.
+    if (top) slopes.set(top.map((number) => Math.round(number * 1e4)).join(), top);
+  }
+  const tops: readonly Top[] = slopes.size > 0 ? [...slopes.values()] : [[height, 0, 0]];
+  const bodies = piecesOf(plan).map((plan): Upright => ({ plan, from, tops }));
+  return { from: there.from, to: there.to, at, faces, bodies, rim: height - deck };
+}
+
+/** The plane on which a face lies that is no wall, from the largest triangle at its first corner. */
+function topThrough([first, ...others]: readonly Corner[]): Top | undefined {
+  let best: { readonly twice: number; readonly top: Top } | undefined;
+  if (!first) return undefined;
+  for (const [at, b] of others.slice(1).entries()) {
+    const [a, [x, y, up]] = [others[at] as Corner, first];
+    const [aX, aY, aUp] = [a[0] - x, a[1] - y, a[2] - up];
+    const [bX, bY, bUp] = [b[0] - x, b[1] - y, b[2] - up];
+    const twice = aX * bY - bX * aY;
+    if (twice <= (best?.twice ?? 1e-6)) continue;
+    const [eastward, northward] = [(aUp * bY - bUp * aY) / twice, (bUp * aX - aUp * bX) / twice];
+    best = { twice, top: [up - eastward * x - northward * y, eastward, northward] };
+  }
+  return best?.top;
+}
 
 /** The ways on the sheet as the picture has them: to the right, and ahead, which is away from the eye. */
 export interface Sight {
@@ -154,6 +194,20 @@ function most(places: readonly Offset[], axis: 0 | 1): number {
 /** Whether something was there for as long as something else. Only then may it hide the other, or keep the sky from it. */
 export function outlasts(one: Stretch, other: Stretch): boolean {
   return compareDates(one.from, other.from) <= 0 && compareDates(other.to, one.to) <= 0;
+}
+
+/** How far a building reaches over the ground: from west to east, and from south to north. */
+export function placeOf({ at, bodies }: Standing): Reach {
+  const box: [number, number, number, number] = [at[0], at[0], at[1], at[1]];
+  for (const { plan } of bodies) {
+    for (const [east, north] of plan) {
+      box[0] = Math.min(box[0], at[0] + east);
+      box[1] = Math.max(box[1], at[0] + east);
+      box[2] = Math.min(box[2], at[1] + north);
+      box[3] = Math.max(box[3], at[1] + north);
+    }
+  }
+  return box;
 }
 
 /** Finds what reaches into a piece of the sheet. It answers in the order in which it was given everything. */
