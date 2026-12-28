@@ -1,10 +1,11 @@
 import { expect, test } from 'vitest';
 import type { Id } from '../../contract/names.ts';
-import { axesOf, between, cosmos, dateOf, inCosmos, placeUnder, seen } from './sky.ts';
+import type { ExactDate } from '../../contract/time/dates.ts';
+import { axesOf, between, cosmos, dateOf, inCosmos, placeUnder, seen, type Way } from './sky.ts';
 
 /*
  * The recipe of the Solar System, held against the sky: against the elements that its numbers were worked out from, and
- * against days on which anybody could see where the Sun and the Moon stood.
+ * against days on which anybody could look up, or can look them up now.
  */
 
 const { present } = cosmos.release;
@@ -54,32 +55,98 @@ const ASTRONOMICAL_UNIT = 149_597_870_700;
 /** The spring equinox of 2000, as a longitude along the axes of the recipe. */
 const EQUINOX = -96.407;
 
-test.each(planets)('%s stands where its elements put it at the present, at its mean distance', (planet) => {
-  const [first, changes] = ELEMENTS[planet];
-  const centuries = (present.day - 0.5) / 36_525;
-  const at = (which: 0 | 1 | 2 | 3 | 4 | 5) => first[which] + centuries * changes[which];
-  const [nearest, node] = [at(4), at(5)];
-  const [sine, cosine] = onCircle(nearest + fromNearest(at(3) - nearest, at(1)) - node);
-  const [rise, level] = onCircle(at(2));
-  const [nodeY, nodeX] = onCircle(node + EQUINOX);
-  const way = [
-    nodeX * cosine - nodeY * sine * level,
-    nodeY * cosine + nodeX * sine * level,
-    sine * rise,
-  ] as const;
-
-  const { out, distance } = seen('sun', planet, present);
-  expect(between(out, way)).toBeLessThan(0.02);
-  expect(distance / ASTRONOMICAL_UNIT / at(0)).toBeCloseTo(1, 3);
+test.each(planets)('%s stands where its elements put it, on any day from 1800 to 2050', (planet) => {
+  const isAt = (date: ExactDate, degrees: number, share: number) => {
+    const [{ out, distance }, elements] = [seen('sun', planet, date), byElements(planet, date)];
+    expect(between(out, elements.way), `${planet} on day ${date.day}`).toBeLessThan(degrees);
+    expect(Math.abs(distance / ASTRONOMICAL_UNIT / elements.distance - 1)).toBeLessThan(share);
+  };
+  isAt(present, 0.02, 0.0001);
+  // Every seven years and a little, so each day falls in another part of the year.
+  for (let year = 1800, day = 1; year <= 2050; year += 7, day += 10) {
+    isAt({ day: dateOf(`${year}-01-01`).day + day, nanoseconds: 0 }, 0.2, 0.002);
+  }
 });
 
-test('the Sun stands over the tropics on the longest days, and over the equator between them', () => {
-  // The hours are those of 2026. A circle in place of an ellipse is a day or two out between them.
-  expectSunOver('2026-12-21 12:00', [0, -23.4], 0.5);
-  expectSunOver('2026-06-21 12:00', [0, 23.4], 0.6);
-  expectSunOver('2026-06-21 17:00', [-75, 23.4], 0.6);
-  expectSunOver('2026-12-31 12:00', [0, -23.1], 1);
-  expectSunOver('2026-03-20 15:00', [-45, 0], 2.5);
+test('Venus and Mercury stood before the Sun on the days on which people saw them there', () => {
+  // By the tables of transits of Fred Espenak, NASA. In the middle of each, so many seconds of arc lay between the two.
+  for (const [planet, words, apart] of [
+    ['venus', '2004-06-08 08:19', 627],
+    ['venus', '2012-06-06 01:28', 553],
+    ['mercury', '1973-11-10 10:32', 26],
+    ['mercury', '2003-05-07 07:52', 708],
+    ['mercury', '2016-05-09 14:57', 319],
+    ['mercury', '2019-11-11 15:20', 76],
+  ] as const) {
+    const [small, sun] = [seen('earth', planet, dateOf(words)), seen('earth', 'sun', dateOf(words))];
+    expect(small.distance, words).toBeLessThan(sun.distance);
+    expect(Math.abs(between(small.out, sun.out) * 3600 - apart), words).toBeLessThan(60);
+  }
+});
+
+test('Mars came as near as in no other summer, and Jupiter stood beside Saturn', () => {
+  const mars = (words: string) => seen('earth', 'mars', dateOf(words)).distance / 1e9;
+  expect(mars('2003-08-27 09:51')).toBeCloseTo(55.76, 1);
+  expect(mars('2003-08-20 09:51')).toBeGreaterThan(mars('2003-08-27 09:51'));
+  expect(mars('2003-09-03 09:51')).toBeGreaterThan(mars('2003-08-27 09:51'));
+
+  const beside = dateOf('2020-12-21 18:20');
+  expect(between(seen('earth', 'jupiter', beside).out, seen('earth', 'saturn', beside).out)).toBeLessThan(
+    0.2,
+  );
+});
+
+test('Pluto comes nearer to the Sun than Neptune, and did so from 1979 to 1999', () => {
+  const distance = (planet: string, year: number) => {
+    return seen('sun', planet, dateOf(`${year}-09-05`)).distance / ASTRONOMICAL_UNIT;
+  };
+  for (const year of [1981, 1989, 1997])
+    expect(distance('pluto', year)).toBeLessThan(distance('neptune', year));
+  for (const year of [1970, 1977, 2001, 2026]) {
+    expect(distance('pluto', year)).toBeGreaterThan(distance('neptune', year));
+  }
+  expect(distance('pluto', 1989)).toBeCloseTo(29.66, 2);
+});
+
+test('the seasons of the planets begin on their days', () => {
+  // Where the Sun stands overhead. For Mars by the calendar of the Planetary Society, Saturn by the mission Cassini.
+  for (const [planet, words, latitude] of [
+    ['mars', '2024-11-12', 0],
+    ['mars', '2025-05-29', 25.2],
+    ['mars', '2025-11-29', 0],
+    ['mars', '2026-04-25', -25.2],
+    ['saturn', '2009-08-11', 0],
+    ['saturn', '2025-05-06', 0],
+    ['uranus', '2007-12-07', 0],
+  ] as const) {
+    expect(Math.abs(placeUnder(planet, 'sun', dateOf(`${words} 12:00`))[1] - latitude), words).toBeLessThan(
+      0.2,
+    );
+  }
+});
+
+test('Mercury has the Sun over one of the same two places whenever it is nearest to it', () => {
+  const sides = [0, 1, 2, 3].map((rounds) => {
+    const date = dateOf('2026-11-10 08:31');
+    const [longitude] = placeUnder('mercury', 'sun', {
+      ...date,
+      day: date.day - Math.round(rounds * 87.9693),
+    });
+    return Math.abs(longitude);
+  });
+  for (const [round, side] of sides.entries()) expect(Math.abs(side - (round % 2 ? 0 : 180))).toBeLessThan(4);
+});
+
+test('the Sun stands over the tropics on the longest days, and over the equator as spring and autumn begin', () => {
+  // By the formula of the Astronomical Almanac, for days of 2026. In February a sundial runs 14 minutes behind the clock,
+  // and early in November 16 minutes ahead of it.
+  expectSunOver('2026-12-21 12:00', [-0.48, -23.43]);
+  expectSunOver('2026-06-21 12:00', [0.46, 23.44]);
+  expectSunOver('2026-06-21 17:00', [-74.53, 23.43]);
+  expectSunOver('2026-03-20 14:46', [-39.64, 0]);
+  expectSunOver('2026-09-23 00:05', [176.88, 0]);
+  expectSunOver('2026-02-11 12:00', [3.55, -13.92]);
+  expectSunOver('2026-11-03 12:00', [-4.11, -15.15]);
 });
 
 test('the Moon is full and new when it was, and always shows the Earth one face', () => {
@@ -123,6 +190,25 @@ function onCircle(degrees: number): readonly [sine: number, cosine: number] {
   return [Math.sin((degrees * Math.PI) / 180), Math.cos((degrees * Math.PI) / 180)];
 }
 
+/** Which way the elements put a planet from the Sun, and how far, in astronomical units. */
+function byElements(
+  planet: keyof typeof ELEMENTS,
+  { day, nanoseconds }: ExactDate,
+): { readonly way: Way; readonly distance: number } {
+  const [first, changes] = ELEMENTS[planet];
+  const centuries = (day + nanoseconds / 8.64e13 - 0.5) / 36_525;
+  const at = (which: 0 | 1 | 2 | 3 | 4 | 5) => first[which] + centuries * changes[which];
+  const [stretch, nearest, node] = [at(1), at(4), at(5)];
+  const gone = fromNearest(at(3) - nearest, stretch);
+  const [sine, cosine] = onCircle(nearest + gone - node);
+  const [rise, level] = onCircle(at(2));
+  const [nodeY, nodeX] = onCircle(node + EQUINOX);
+  return {
+    way: [nodeX * cosine - nodeY * sine * level, nodeY * cosine + nodeX * sine * level, sine * rise],
+    distance: (at(0) * (1 - stretch ** 2)) / (1 + stretch * onCircle(gone)[1]),
+  };
+}
+
 /** How far a planet has gone from the point nearest to the Sun, from how far it would have at one speed (Kepler). */
 function fromNearest(evenly: number, eccentricity: number): number {
   const mean = (evenly * Math.PI) / 180;
@@ -132,12 +218,8 @@ function fromNearest(evenly: number, eccentricity: number): number {
   return (2 * Math.atan(half) * 180) / Math.PI;
 }
 
-function expectSunOver(
-  words: string,
-  [longitude, latitude]: readonly [number, number],
-  within: number,
-): void {
+function expectSunOver(words: string, [longitude, latitude]: readonly [number, number]): void {
   const [east, north] = placeUnder('earth', 'sun', dateOf(words));
-  expect(Math.abs(east - longitude), `${words}: ${east}`).toBeLessThan(within + 1);
-  expect(Math.abs(north - latitude), `${words}: ${north}`).toBeLessThan(within);
+  expect(Math.abs(east - longitude), `${words}: ${east}`).toBeLessThan(0.1);
+  expect(Math.abs(north - latitude), `${words}: ${north}`).toBeLessThan(0.1);
 }
