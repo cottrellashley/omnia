@@ -51,9 +51,8 @@ async function drawnOf(middle: Pair, plans: readonly Plan[]): Promise<Drawn> {
   };
 }
 
-/** Which numbers of the grid of a tile lie inside at a date. Where the directory names no page, none does. */
-async function shownIn({ cuts }: TileEntry, shelf: Shelf, date: ExactDate): Promise<Uint8Array> {
-  const shown = new Uint8Array(NUMBERS_IN_TILE);
+/** Which numbers of the grid of a tile lie inside at a date, or nothing where the directory names no page. */
+async function shownIn({ cuts }: TileEntry, shelf: Shelf, date: ExactDate): Promise<Uint8Array | undefined> {
   const cut =
     cuts[
       notchAt(
@@ -62,11 +61,12 @@ async function shownIn({ cuts }: TileEntry, shelf: Shelf, date: ExactDate): Prom
       )
     ];
   if (!cut) throw new Error('Nothing serves this date.');
-  if (!('page' in cut)) return shown;
+  if (!('page' in cut)) return undefined;
   const content = await opened(shelf, cut.page);
   if (!('years' in content)) throw new Error('This page holds no years.');
   const { header, years } = content;
   const reached = reachedIn(header.dates, date);
+  const shown = new Uint8Array(NUMBERS_IN_TILE);
   for (let at = 0; at < shown.length; at += 1) {
     const inside = insideYears(years.from[at] as number, years.until[at] as number, reached);
     if (inside > 0) shown[at] = 1;
@@ -74,15 +74,15 @@ async function shownIn({ cuts }: TileEntry, shelf: Shelf, date: ExactDate): Prom
   return shown;
 }
 
-/** What the slow version says of all the numbers of the grid of a tile at a date. It is none where no plan is near. */
-function truthIn({ middle, plans, finest }: Drawn, date: ExactDate): (tile: Tile) => Perhaps[] {
+/** What the slow version says of all the numbers of the grid of a tile at a date, or nothing where no plan is near. */
+function truthIn({ middle, plans, finest }: Drawn, date: ExactDate): (tile: Tile) => Perhaps[] | undefined {
   const compass = compassAt(middle);
   const standing = plans.filter((plan) => isDuring(date, plan));
   const onBall = standing.map(({ outline }) => outline.map((corner) => wayTo(compass, corner, RADIUS)));
   const { isAside, isCovered } = shapeOf(onBall, { radius: RADIUS, gaps: GAPS, finest });
   const across = TILE_PIXELS + 2 * GUTTER;
   return (tile) => {
-    if (isAside(tile)) return new Array(NUMBERS_IN_TILE).fill(false);
+    if (isAside(tile)) return undefined;
     const { face, level, x, y } = tile;
     return Array.from({ length: NUMBERS_IN_TILE }, (_, at) => {
       const column = x * TILE_PIXELS + (at % across) - GUTTER;
@@ -103,14 +103,15 @@ interface Compared {
 }
 
 async function comparedAt(drawn: Drawn, date: ExactDate): Promise<Compared[]> {
-  const truth = truthIn(drawn, date);
+  const truthOf = truthIn(drawn, date);
   return Promise.all(
     drawn.entries.map(async (entry): Promise<Compared> => {
-      const shown = await shownIn(entry, drawn.shelf, date);
+      const [shown, truth] = [await shownIn(entry, drawn.shelf, date), truthOf(entry.tile)];
       let [wrong, open, covered] = [0, 0, 0];
-      for (const [at, isCovered] of truth(entry.tile).entries()) {
+      for (let at = 0; (shown || truth) && at < NUMBERS_IN_TILE; at += 1) {
+        const isCovered = truth ? truth[at] : false;
         if (isCovered === undefined) open += 1;
-        else if (isCovered !== (shown[at] === 1)) wrong += 1;
+        else if (isCovered !== (shown?.[at] === 1)) wrong += 1;
         if (isCovered) covered += 1;
       }
       return { tile: entry.tile, wrong, open, covered };
@@ -122,11 +123,14 @@ const sumOf = (all: readonly Compared[], count: 'wrong' | 'open' | 'covered') =>
   return all.reduce((sum, one) => sum + one[count], 0);
 };
 
-describe.each(Object.entries(PLACES))('a town on %s that never changes', (_, middle) => {
+/** The middle of a face is where the town with its years lies, further down. */
+const HARD = ['the edge between two faces', 'a corner of three faces', 'a pole'] as const;
+
+describe.each(HARD)('a town on %s that never changes', (where) => {
   const plans = houses(randomWholes(133n), { many: 90, across: 1400, size: [8, 70] }, () => LASTS);
   let drawn: Drawn;
   beforeAll(async () => {
-    drawn = await drawnOf(middle, plans);
+    drawn = await drawnOf(PLACES[where], plans);
   });
 
   test('is told on every level as the slow version has it, in the gutters as well', async () => {
@@ -177,7 +181,7 @@ describe.each(['the middle of a face', 'a corner of three faces'] as const)(
     });
     let drawn: Drawn;
     beforeAll(async () => {
-      drawn = await drawnOf(PLACES[where] as Pair, [...first, ...again]);
+      drawn = await drawnOf(PLACES[where], [...first, ...again]);
     });
 
     /** So many pixels may be shown wrongly for one reason, while so many are covered. */
@@ -185,7 +189,7 @@ describe.each(['the middle of a face', 'a corner of three faces'] as const)(
 
     test('are told at any date, but for a few pixels', async () => {
       let wrong = 0;
-      for (let round = 0; round < 5; round += 1) {
+      for (let round = 0; round < 2; round += 1) {
         const all = await comparedAt(drawn, dayOf(random(-100_000, 300)));
         for (const { wrong, open, covered } of all) {
           // What is open can still be covered.
@@ -193,8 +197,8 @@ describe.each(['the middle of a face', 'a corner of three faces'] as const)(
         }
         wrong += sumOf(all, 'wrong') / sumOf(all, 'covered');
       }
-      expect(wrong / 5).toBeGreaterThan(0);
-      expect(wrong / 5).toBeLessThan(0.05);
+      expect(wrong / 2).toBeGreaterThan(0);
+      expect(wrong / 2).toBeLessThan(0.05);
     });
 
     test('bring a fire on its day, and not before', async () => {

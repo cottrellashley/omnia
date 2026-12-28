@@ -397,3 +397,13 @@ detail: 1000
 layers:
   - { name: rim, look: line, material: nothing, change: jumps, keys: [{ shapes: [] }] } # says: "material" is "nothing". That word says that nothing is there. Where a layer is made of nothing, as a border is, leave "material" out.
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A map that has the name of the one that the cook makes out of the buildings
+part: map on a globe
+name: built up # says: A map of this name is made out of the buildings that stand on a globe. Give this one another name.
+of: block:good/ball
+detail: 1000
+layers:
+  - { name: town, look: town, change: jumps, keys: [{ shapes: [] }] }
+evidence: [{ source: block:good/source, sure: made up }]

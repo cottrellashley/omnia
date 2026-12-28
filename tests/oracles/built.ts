@@ -70,7 +70,8 @@ export function shapeOf(plans: readonly PlanOnBall[], { radius, gaps, finest }: 
     // Its own middle is among all that ground. To ask for it first saves the most.
     if (isNear(face, column, row) === false) return false;
     const here = place(face, finest, column, row);
-    const window = Math.ceil((2 * reach) / pixel) + 1;
+    // On a side of a face, a pixel is 0.71 times as large one way as in its middle, and nowhere less.
+    const window = Math.ceil((1.5 * reach) / pixel) + 1;
     let answer: Perhaps = true;
     for (let up = -window; up <= window; up += 1) {
       for (let aside = -window; aside <= window; aside += 1) {

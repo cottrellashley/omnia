@@ -63,10 +63,10 @@ export function buildsOn(
 }
 
 /** The middle of a face, the edge between two of them, two corners of the cube, and a pole. */
-export const PLACES: Readonly<Record<string, Pair>> = {
+export const PLACES = {
   'the middle of a face': [0.01, 0.02],
   'the edge between two faces': [45, 3],
   'a corner of three faces': [-135, -35.264389682754654],
   'another corner': [45, 35.264389682754654],
   'a pole': [17, 90],
-};
+} as const satisfies Readonly<Record<string, Pair>>;
