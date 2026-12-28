@@ -26,25 +26,32 @@ fn top_of(air: Air) -> f32 {
   return 1 + HEIGHTS * max(air.high, air.haze_high);
 }
 
-// How much air lies on the way from a place to a lamp, against a way straight up from the ground. `rise` is the cosine of
-// the angle between that way and straight up. This is the function of Chapman, by the approximation that Christian
-// Schüler gives in "An Approximation to the Chapman Grazing-Incidence Function for Atmospheric Scattering" (2012).
-fn air_to_lamp(far: f32, rise: f32, high: f32) -> f32 {
-  let from_middle = far / high;
+// How much air lies on the way from a place to a lamp, against a way straight up from the ground: the clear air and the haze.
+// `rise` is the cosine of the angle between that way and straight up, `thin` how many times the air gets thinner by 2.718
+// in one radius, and `dense` how much of it there is at the place. This is the function of Chapman, by the approximation
+// that Christian Schüler gives in "An Approximation to the Chapman Grazing-Incidence Function for Atmospheric Scattering"
+// (2012).
+fn air_to_lamp(far: f32, rise: f32, thin: vec2f, dense: vec2f) -> vec2f {
+  let from_middle = far * thin;
   let root = sqrt(from_middle);
-  let level = exp(min(1 / high - from_middle, 0));
-  if rise >= 0 { return root / (root * rise + 1) * level; }
+  if rise >= 0 { return root / (root * rise + 1) * dense; }
   // The way first comes closer to the ground, and is thickest where it is closest.
-  let closest = sqrt(1 - rise * rise) * from_middle;
-  return 2 * sqrt(closest) * exp(min(1 / high - closest, 60)) - root / (1 - root * rise) * level;
+  let closest = sqrt(1 - rise * rise);
+  return root * (2 * sqrt(closest) * exp(min(thin - closest * from_middle, vec2f(60))) - dense / (1 - root * rise));
+}
+
+// How many times each of the two gets thinner by 2.718 in one radius.
+fn thins(air: Air) -> vec2f {
+  return 1 / vec2f(air.high, air.haze_high);
 }
 
 // What is left of the light of a lamp after its way through the air to a place. On a long way some air also swallows
 // light, and green the most, as ozone does. Without that the edge of night would be green, and nobody has seen it so.
 const SWALLOWS = vec3f(0.2, 0.85, 0.03);
 fn left_of_lamp(air: Air, far: f32, rise: f32) -> vec3f {
-  let clear = (air.scatters + air.scatters.g * SWALLOWS) * air_to_lamp(far, rise, air.high);
-  return exp(-clear - air.haze * air_to_lamp(far, rise, air.haze_high));
+  let thin = thins(air);
+  let lies = air_to_lamp(far, rise, thin, exp(min((1 - far) * thin, vec2f(0))));
+  return exp(-(air.scatters + air.scatters.g * SWALLOWS) * lies.x - air.haze * lies.y);
 }
 
 // Goes along a straight way through the air, from one length to another, and gathers what a lamp gives it. It takes
@@ -56,6 +63,11 @@ fn through_air(air: Air, start: vec3f, way: vec3f, first: f32, last: f32, lamp: 
   // Haze throws most light on in the way that it was going. The share follows from one number, here 0.76. The rest goes
   // every way, after many turns. It is what makes the edge of night warm, where the light that is left is red.
   let onward = 0.2 + 0.25 * (1 - 0.5776) / pow(max(1.5776 - 1.52 * along, 0.0001), 1.5);
+  let thin = thins(air);
+  let clear_there = air.scatters * thin.x;
+  let haze_there = air.haze * thin.y;
+  let clear_on = clear_there * (evenly + 0.25 * AGAIN);
+  let stops = air.scatters + air.scatters.g * SWALLOWS;
   var taken = vec3f(0);
   var comes = vec3f(0);
   for (var at = 0u; at < many; at += 1) {
@@ -63,14 +75,15 @@ fn through_air(air: Air, start: vec3f, way: vec3f, first: f32, last: f32, lamp: 
     let closer = pow(ahead, bent - 1);
     let place = start + (last - (last - first) * ahead * closer) * way;
     let step = (last - first) * bent * closer / f32(many);
-    let far = length(place);
-    let over = max(far - 1, 0);
-    let clear = air.scatters / air.high * exp(-over / air.high) * step;
-    let haze = air.haze / air.haze_high * exp(-over / air.haze_high) * step;
-    let lit = left_of_lamp(air, max(far, 1), dot(place, lamp) / far);
-    let left = exp(-taken - 0.5 * (clear + haze));
-    comes += left * lit * (clear * (evenly + 0.25 * AGAIN) + haze * onward);
-    taken += clear + haze;
+    let far = max(length(place), 1);
+    let dense = exp((1 - far) * thin);
+    let here = step * dense;
+    // What the air takes between the lamp and this place, and then between here and the eye.
+    let lies = air_to_lamp(far, dot(place, lamp) / far, thin, dense);
+    let half = 0.5 * (clear_there * here.x + haze_there * here.y);
+    taken += half;
+    comes += exp(-taken - stops * lies.x - air.haze * lies.y) * (clear_on * here.x + haze_there * onward * here.y);
+    taken += half;
   }
   return Way(comes, exp(-taken));
 }
