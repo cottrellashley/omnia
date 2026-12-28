@@ -1,3 +1,4 @@
+import type { Theme } from '../../contract/theme.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Size } from '../act/threads.ts';
 import { buildDrawing, type Held, type Pools } from '../draw/draw.ts';
@@ -16,8 +17,8 @@ export interface Screen {
   drawnAt(size: Size, isMoving?: boolean): Size;
   /** Whether even the fewest pixels are too many, so that pictures are to come half as often. */
   readonly isHalved: boolean;
-  /** Draws a plan. The page shows it at the end of this turn. */
-  draw(plan: Plan, held: Held): void;
+  /** Draws a plan in a theme. The page shows it at the end of this turn. */
+  draw(plan: Plan, held: Held, theme: Theme): void;
 }
 
 /** For so many coarse looks there is room. They take 21 MiB. */
@@ -58,12 +59,12 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
     get isHalved() {
       return ease.isHalved;
     },
-    draw(plan, held) {
+    draw(plan, held, theme) {
       const { across, down } = plan.window;
       // A canvas is wiped when it is given a size. The picture that follows fills it again before anybody sees that.
       if (canvas.width !== across) canvas.width = across;
       if (canvas.height !== down) canvas.height = down;
-      draw(plan, held, context.getCurrentTexture());
+      draw(plan, held, context.getCurrentTexture(), theme);
       const { quality } = plan.window;
       clock.drew(quality.across * quality.down);
     },

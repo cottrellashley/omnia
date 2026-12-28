@@ -1,6 +1,7 @@
 import type { Id } from '../../contract/names.ts';
 import type { Outside } from '../../contract/outside.ts';
 import type { Release } from '../../contract/release.ts';
+import type { Theme } from '../../contract/theme.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Pace } from '../../contract/time/pace.ts';
 import type { View, Window } from '../../contract/view.ts';
@@ -34,8 +35,8 @@ export interface Parts {
   drawnAt(size: Size, isMoving?: boolean): Size;
   /** Whether the chip is so slow that pictures are to come half as often. */
   readonly isHalved?: boolean;
-  /** Works out one picture and draws it, and says how much of what it shows is here. */
-  show(view: View, window: Window): Held;
+  /** Works out one picture and draws it in a theme, and says how much of what it shows is here. */
+  show(view: View, window: Window, theme: Theme): Held;
   /** Told at the end of each turn whether the view is moving, and whether it went somewhere else at once. */
   moved(isMoving: boolean, hasJumped: boolean): void;
 }

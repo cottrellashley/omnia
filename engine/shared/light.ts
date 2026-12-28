@@ -145,6 +145,7 @@ export async function buildLight(
   chip: Chip,
   sight: GPUBufferBinding,
   shade: Pick<ShadePass, 'numbers' | 'picture'>,
+  theme: GPUBufferBinding,
   drawn: () => readonly [width: number, height: number],
 ): Promise<LightPass> {
   const { device } = chip;
@@ -185,7 +186,7 @@ export async function buildLight(
     over({ things, rest, depths, light }) {
       const lists = [bodies, lamps, shadows, withAir].map((pool) => pool.at(0));
       const pictures = [things, rest, depths, shade.numbers, shade.picture, plain];
-      const entries = [sight, ...lists, ...pictures].map((resource, binding) => ({ binding, resource }));
+      const entries = [sight, ...lists, ...pictures, theme].map((resource, binding) => ({ binding, resource }));
       onto = { colorAttachments: [{ view: light, loadOp: 'clear', storeOp: 'store' }] };
       forms = pipelines.map((pipeline) => {
         const layout = pipeline.getBindGroupLayout(0);

@@ -12,6 +12,7 @@ import { buildInk } from '../shared/ink.ts';
 import { buildLight } from '../shared/light.ts';
 import { LIGHT_FORMAT, makeSharedPicture, type Size, shownAs } from '../shared/picture.ts';
 import { buildShade, type Casts } from '../shared/shade.ts';
+import { holdTheme, seenIn, type Theme } from '../shared/theme.ts';
 import { buildGround } from '../stages/ground/buildings.ts';
 import { buildCover, type CoverHeld } from '../stages/ground/cover.ts';
 import { type BuildingPools, type FacesHeld, makeBuildingPools } from '../stages/ground/faces.ts';
@@ -25,7 +26,7 @@ import { buildSystem } from '../stages/system/system.ts';
 export interface Drawing {
   readonly pools: Pools;
   /** Draws a plan on a texture, such as the one that a canvas is about to show. */
-  draw(plan: Plan, held: Held, screen: GPUTexture): void;
+  draw(plan: Plan, held: Held, screen: GPUTexture, theme?: Theme): void;
 }
 
 /** Where the pages that plans name are put on the chip. */
@@ -80,6 +81,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   // Whatever throws shadows joins this list once it is built.
   const casts: Casts[] = [];
   const shade = buildShade(chip, casts, drawn);
+  const themes = holdTheme(chip);
   const [surface, cover, land, ground, light, ink, system, finish] = await Promise.all([
     bricks.then((made) => buildSurface(chip, sights.at(0), pools, made, looks)),
     bricks.then((made) => buildCover(chip, sights.at(0), pools, made, slots.stays)),
@@ -87,7 +89,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     bricks.then((made) =>
       buildGround(chip, sights.at(0), pools, slots.stays, shade.numbers, made, style.pens),
     ),
-    buildLight(chip, sights.at(0), shade, () => drawn),
+    buildLight(chip, sights.at(0), shade, themes.numbers, () => drawn),
     buildInk(chip, sights.at(0)),
     buildSystem(chip, {
       below: sights.at(0),
@@ -141,12 +143,13 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
 
   return {
     pools,
-    draw(plan, held, screen) {
+    draw(plan, held, screen, theme = 'ink') {
       const { across, down } = plan.window.quality;
       makeRoomFor({ width: across, height: down });
       drawn = [across, down];
-      const sight = sightOf(plan, drawn);
-      const onScreen = sightOf(plan, [screen.width, screen.height]);
+      const paints = themes.take(theme);
+      const sight = seenIn(theme, sightOf(plan, drawn));
+      const onScreen = seenIn(theme, sightOf(plan, [screen.width, screen.height]));
       ground.take(plan, held, drawn);
       const nearest = nearestOver(plan, sight, ground.between?.[1] ?? 0);
       sights.write(0, numbersOf(sight, nearest));
@@ -156,9 +159,9 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       land.take(plan, held);
       if (shade.take(plan, sight)) light.over(picture);
       light.take(plan, (2 * sight.reach[1]) / down);
-      ink.take(plan, sight, style);
+      ink.take(plan, sight, style, paints.ink);
       system.take(plan, onScreen);
-      finish.take(style, drawn, [screen.width, screen.height], sight.drawn);
+      finish.take(style, sight, onScreen.pixels, paints.focus);
       drawPicture(screen);
     },
   };

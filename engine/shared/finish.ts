@@ -3,6 +3,7 @@ import type { Chip } from '../gpu/chip.ts';
 import type { DrawPass } from '../gpu/passes.ts';
 import { makeBufferPool } from '../gpu/pools.ts';
 import { buildShader } from '../gpu/shaders.ts';
+import type { Sight } from '../plan/eye.ts';
 import finishCode from './finish.wgsl?raw';
 import type { SharedPicture } from './picture.ts';
 
@@ -25,20 +26,15 @@ export const NATURAL: Style = { ink: 0, line: 1.5, bright: 1.65, pens: 720 };
 
 export interface FinishPass {
   readonly pass: DrawPass;
-  /** `drawn` is how far the picture has gone to ink and colour. */
-  take(
-    style: Style,
-    pixels: readonly [width: number, height: number],
-    screen: readonly [width: number, height: number],
-    drawn: number,
-  ): void;
+  /** `focus` is that of the theme, for a picture that is drawn and not seen by a camera. */
+  take(style: Style, sight: Sight, screen: readonly [width: number, height: number], focus: number): void;
   /** Reads this picture from now on. */
   over(picture: SharedPicture): void;
 }
 
 export async function buildFinish(chip: Chip, format: GPUTextureFormat): Promise<FinishPass> {
   const { device } = chip;
-  const numbers = makeBufferPool(chip, 'finish', { slots: 1, bytes: 32, usage: GPUBufferUsage.UNIFORM });
+  const numbers = makeBufferPool(chip, 'finish', { slots: 1, bytes: 48, usage: GPUBufferUsage.UNIFORM });
   const module = await buildShader(chip, 'engine/shared/finish.wgsl', finishCode, EDGES);
   const pipeline = await device.createRenderPipelineAsync({
     label: 'finish',
@@ -49,8 +45,9 @@ export async function buildFinish(chip: Chip, format: GPUTextureFormat): Promise
   const smooth = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
   let reads: GPUBindGroup;
   return {
-    take({ ink, line, bright }, pixels, screen, drawn) {
-      numbers.write(0, new Float32Array([...pixels, ...screen, ink, line, bright, drawn]));
+    take({ ink, line, bright }, { pixels, drawn }, screen, focus) {
+      const more = [ink, line, bright, drawn, drawn * focus * Math.min(...pixels), 0, 0, 0];
+      numbers.write(0, new Float32Array([...pixels, ...screen, ...more]));
     },
     over({ light, things }) {
       const entries = [numbers.at(0), light, things, smooth].map((resource, binding) => ({

@@ -87,7 +87,7 @@ fn fill(drawn: Drawn) -> Filled {
   // A pixel shows the land or the ball, and never half of each. The line of ink that goes there hides the steps.
   if cover.much < 0.5 { discard; }
   let faces = normalize(drawn.faces);
-  return packed(Surface(drawn.ball | ON_GROUND, vec2f(1, 0), faces, cover.colour, cover.gloss, vec3f(0), 1));
+  return packed(Surface(drawn.ball | ON_GROUND | THE_GROUND, vec2f(1, 0), faces, cover.colour, cover.gloss, vec3f(0), 1));
 }
 
 // What is left of a way once it is laid on ground that goes out this way.

@@ -13,6 +13,8 @@ struct Finish {
   // How far the picture has gone to ink and colour. What is drawn so stands in the picture of light as the screen is to
   // show it, so what a film makes of light goes away with it.
   drawn: f32,
+  // How far the upper and the lower edge of the picture are out of focus, in pixels of the picture of light.
+  focus: f32,
 }
 
 @group(0) @binding(0) var<uniform> finish: Finish;
@@ -35,12 +37,28 @@ fn show(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
   // There may be room for more pixels than are drawn. What lies beyond those is left from another picture.
   let inside = clamp(at + aside_in(cut), vec2f(0.5), finish.pixels - 0.5) / vec2f(textureDimensions(light));
   var sum = textureSampleLevel(light, smooth_out, inside, 0).rgb;
+  let blurred = finish.focus * smoothstep(0.1, 0.5, abs(at.y / finish.pixels.y - 0.5));
+  if blurred > 0.5 { sum = out_of_focus(at, blurred); }
   let filmed = softened(deepened(sum * finish.bright));
   sum = mix(filmed, sum, finish.drawn);
   if finish.ink > 0 { sum = mix(sum, INK, finish.ink * edge_at(at)); }
   let grain = (fine_grain(pixel.xy) - 0.5) / 255;
   return vec4f(as_light(on_screen(clamp(sum, vec3f(0), vec3f(1))) + grain), 1);
 }
+
+// The light round a place, evenly from a disc. A small model that is photographed from close by is sharp in the middle alone.
+fn out_of_focus(at: vec2f, blurred: f32) -> vec3f {
+  let whole = vec2f(textureDimensions(light));
+  var sum = vec3f(0);
+  for (var next = 0u; next < TAPS; next += 1) {
+    let turn = f32(next) * 2.3999632;
+    let far = blurred * sqrt((f32(next) + 0.5) / f32(TAPS));
+    let place = clamp(at + far * vec2f(cos(turn), sin(turn)), vec2f(0.5), finish.pixels - 0.5);
+    sum += textureSampleLevel(light, smooth_out, place / whole, 0).rgb;
+  }
+  return sum / f32(TAPS);
+}
+const TAPS = 20u;
 
 // How much of a pixel the outline between two things covers.
 fn edge_at(at: vec2f) -> f32 {

@@ -22,6 +22,8 @@ struct Surface {
 }
 
 const ON_GROUND = 0x10000u;
+// The ground itself close by has this beside it. What shines there is water, and on all else it is glass.
+const THE_GROUND = 0x20000u;
 
 // The thing that something is, or that it stands on, by its number in the plan.
 fn thing_under(surface: Surface) -> u32 {

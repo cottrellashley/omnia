@@ -135,7 +135,7 @@ fn wall_there(drawn: Drawn, solid: Solid, dress: Dress, moves: mat2x3f) -> Paint
   }
   on.lamp = drawn.lamp;
   on.pen = drawn.middle.z * clamp(min(eye.pixels.x, eye.pixels.y) / PENS, 1, 3.4);
-  on.inked = eye.drawn;
+  on.inked = eye.inked;
   on.edge = drawn.edge.x;
   on.behind = drawn.edge.yz;
   on.area = area_of(solid);
