@@ -111,11 +111,13 @@ These follow by arithmetic, and the cook enforces them as limits on content.
 | What follows | The sum |
 |---|---|
 | At one power of ten a second, 3.3 levels pass each second | The base-2 logarithm of 10 |
-| About 24 KB for each tile, all layers together, during a steady zoom. The 30 heaviest of a level take no more than 30 times that together | 2.4 MB a second, over 3.3 levels of about 30 tiles |
+| About 24 KB for each tile, all layers together, during a steady zoom | 2.4 MB a second, over 3.3 levels of about 30 tiles |
 | A descent of 19 levels lasts 5.7 s and can bring 13.7 MB | 19 over 3.3, times 2.4 MB |
 | A thing that grows from 32 to 256 pixels at three doublings a second leaves 1 s, and at most about 2 MB can arrive in it | The second design's sum, with two round trips of 60 ms and 50 ms to unpack and hand over |
 
 So the outside that a parent holds must carry the first pictures of a thing just chosen, and a steady zoom is coarser at its edges and sharpens when it stops.
+
+The cook holds a map to the second row by what a whole picture needs. The 30 heaviest tiles of one level, on one date, take no more than 30 times 24 KB together. One tile may take more than its share where those beside it take less ([D-0181](decisions/0181-a-tile-is-weighed-with-those-beside-it.md)).
 
 Travelling is what the second row speaks of. While the view rests, or has just jumped, the loader uses the whole line. After a jump a whole picture of up to 144 tiles has to come, and not the 30 of a steady zoom. In a simulation it is true after 0.43 s and sharp after 1.13 s with 24 KB for each tile, and after 0.38 s and 0.75 s with 12 KB, for 95% of jumps ([D-0066](decisions/0066-the-order-of-loading.md)).
 

@@ -24,7 +24,7 @@ The line, the pace of a steady zoom and the 30 tiles in view of [limits.md](../l
 
 ## What it changes
 
-`cook/directory/weights.ts` and `cook/prove.ts`. In `docs/`: `limits.md` and `limits/limits.json`, and `design.md`, "Things, happenings and templates".
+`cook/directory/weights.ts` and `cook/prove.ts`. In `docs/`: `limits.md`, "The line", below the table of what follows, and `design.md`, "Things, happenings and templates". No limit has another number.
 
 ## How it is tested
 
