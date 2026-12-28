@@ -70,7 +70,7 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 - **Glass is a dark blue wash** with two slanted lights across it.
 - **From afar woods and towns get back their own colour.** A satellite sees them through the air, and sees leaves, roofs and streets through each other, so both come out grey. `kit/shaders/living.wgsl` says how much they get back, from space and in ink ([D-0075](decisions/0075-the-ground-round-new-york.md)).
 
-**Water is laid in long strokes in the way of the wind.** Broad ones are about 0.6 of the picture long and fine ones 0.08, at every width. They go between #446E82 and #5F8D9C. Along a shore the water is paler, up to #6796A2, for about ten pixels. A ship draws a white wake.
+**Water is laid in long strokes in the way of the wind.** Broad ones are about 0.6 of the picture long and fine ones 0.08, at every width. They go between #446E82 and #5F8D9C. Along a shore the water is paler, up to #6796A2, for about ten pixels. The strokes move on the beat, in 12 drawings a second as in a film that is drawn by hand: they grow, shrink and give way to others in the place where they lie ([D-0177](decisions/0177-water-moves-on-the-beat.md)). A ship draws a white wake.
 
 ## Shade and the hours
 

@@ -237,6 +237,9 @@ export function wire({
     get leansBack() {
       return on?.leansBack === true;
     },
+    get loops() {
+      return on?.loops;
+    },
     show(view, window, theme) {
       plan = planOf(known(), view, window);
       held.start(plan.restsOn, plan.isComingOut);
