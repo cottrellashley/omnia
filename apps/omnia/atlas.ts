@@ -112,6 +112,12 @@ export function makeAtlas(
   gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
   gl.activeTexture(gl.TEXTURE0);
   let required = new Set<string>();
+  // A picture at rest asks for nothing. So once the line is back, what it did not bring would stay coarse.
+  const askAgain = () => {
+    failed.clear();
+    changed();
+  };
+  window.addEventListener('online', askAgain);
   function space() {
     const fresh = free.pop();
     if (fresh !== undefined) return fresh;
@@ -210,6 +216,7 @@ export function makeAtlas(
   function dispose() {
     closed = true;
     clearTimeout(delay);
+    window.removeEventListener('online', askAgain);
     for (const c of pending.values()) c.abort();
     gl.deleteTexture(atlas);
     gl.deleteTexture(table);

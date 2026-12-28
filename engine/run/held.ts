@@ -8,6 +8,7 @@ import type { Content } from '../../contract/page-file.ts';
 import type { PageAddress, PageName } from '../../contract/pages.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { HearStays } from '../act/stays.ts';
+import { isNamed } from '../brain/named.ts';
 import type { Held, Pools } from '../draw/draw.ts';
 import { type CookedDirectory, type CookedPage, forTheChip, type StaysPage } from '../load/fetcher/cooked.ts';
 import { keyOf, type Wanted } from '../load/fetching.ts';
@@ -65,18 +66,13 @@ const WAITING = limits.memory.page.waitingMiB * 2 ** 20;
 /** And so many of them the heaviest page with what stands on the ground takes. */
 const HEAVIEST_STAYS = STAYS_A_PAGE * STAY_BYTES + MOST_BYTES_OF_FACES;
 
-/** What a page of the directory says, or that nothing lies at its address. */
-type Said =
+/** What a page of the directory says, or that nothing lies at an address. Then that address stands beside it. */
+type Said = { readonly nothingAt?: PageAddress } & (
   | { readonly thing: ThingEntry | 'none' }
   | { readonly tiles: readonly TileEntry[] }
   | { readonly lives: LivesEntry | 'none' }
-  | { readonly other: readonly Entries[keyof Entries][] };
-
-/** Where the cook writes no page for some tiles, each looks like the tile over it. An empty page says so. */
-const NO_TILES: Said = { tiles: [] };
-
-/** The same for what stands in a tile. */
-const NO_LIVES: Said = { lives: 'none' };
+  | { readonly other: readonly Entries[keyof Entries][] }
+);
 
 /** A thing from outside, and the page that says it. */
 interface OutsideOn {
@@ -289,6 +285,7 @@ export class HeldPages implements Room<CookedPage>, Held {
     this.#hasNews = true;
     if ('entries' in page) {
       if ('address' in wanted) this.#letInDirectory(wanted.address, page);
+      this.#doubtNothing();
       return 0;
     }
     // Nothing asks for a specimen before change 0016 has joined its stage to the picture.
@@ -309,6 +306,7 @@ export class HeldPages implements Room<CookedPage>, Held {
       const out = this.#outsides.letIn(key, page);
       if (out && 'children' in out) this.#forget(outsidesOn(out.children));
       if ('children' in page) this.#note({ outsides: key }, outsidesOn(page.children));
+      this.#doubtNothing();
     }
     return forTheChip(page).reduce((sum, { byteLength }) => sum + byteLength, 0);
   }
@@ -354,12 +352,24 @@ export class HeldPages implements Room<CookedPage>, Held {
     this.#waiting += bytesOf(comes) - bytesOf(goes);
   }
 
-  nothingAt(key: string, address: PageAddress): void {
+  nothingAt(key: string, address: PageAddress): boolean {
+    if (this.#known && isNamed(this.#known, address)) return false;
     this.#hasNews = true;
+    const nothingAt = address;
     if (key === this.#root) this.#hasNoRoot = true;
-    else if (address.holds === 'thing') this.#hold(address, { thing: 'none' }, NOTHING);
-    else if (address.holds === 'tiles') this.#hold(address, NO_TILES, NOTHING);
-    else this.#hold(address, address.holds === 'lives' ? NO_LIVES : { other: [] }, NOTHING);
+    else if (address.holds === 'thing') this.#hold(address, { thing: 'none', nothingAt }, NOTHING);
+    // Where the cook writes no page for some tiles, each looks like the tile over it. An empty page says so.
+    else if (address.holds === 'tiles') this.#hold(address, { tiles: [], nothingAt }, NOTHING);
+    else if (address.holds === 'lives') this.#hold(address, { lives: 'none', nothingAt }, NOTHING);
+    else this.#hold(address, { other: [], nothingAt }, NOTHING);
+    return true;
+  }
+
+  /** Lets go of each "nothing" that a page which has come since says is not so. That page is then asked for again. */
+  #doubtNothing(): void {
+    for (const [key, page] of this.#directory.all) {
+      if (page.nothingAt && this.#known && isNamed(this.#known, page.nothingAt)) this.#directory.drop(key);
+    }
   }
 
   #letInDirectory(address: PageAddress, { entries, size }: CookedDirectory): void {

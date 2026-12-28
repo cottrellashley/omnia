@@ -16,9 +16,11 @@ if (!existsSync(join(release, 'journey.json')))
   throw new Error('Prepare this local release with npm run journey first.');
 const folder = mkdtempSync(resolve('cooked', '.visit-'));
 process.on('exit', () => rmSync(folder, { force: true, recursive: true }));
+// A signal ends a process without its exit, unless somebody listens. The window of a terminal that is closed says SIGHUP.
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.once(signal, () => process.exit());
 await buildSite(process.cwd(), folder);
 stageJourney(release, folder);
-const server = await preview({
+await preview({
   configFile: false,
   appType: 'mpa',
   publicDir: false,
@@ -26,7 +28,3 @@ const server = await preview({
   preview: { host: '127.0.0.1', port, strictPort: true, cors: false },
 });
 console.log(`Open http://127.0.0.1:${port}/omnia/?journey=${name}`);
-for (const signal of ['SIGINT', 'SIGTERM'] as const)
-  process.once(signal, () => {
-    void server.close();
-  });

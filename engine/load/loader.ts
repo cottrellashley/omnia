@@ -47,8 +47,11 @@ export interface Room<Unpacked> {
   hasPlaceFor(key: string, wanted: Wanted): boolean;
   /** Takes a page in, and lets others go for it. Says how many bytes went to the chip. */
   letIn(key: string, wanted: Wanted, unpacked: Unpacked): number;
-  /** Takes note that nothing lies at an address. The host says so, and that is an answer and no fault (D-0043). */
-  nothingAt(key: string, address: PageAddress): void;
+  /**
+   * Is told that nothing lies at an address, as the host says. That is an answer and no fault (D-0043), and the room takes
+   * note of it. Only where a page that is held says that there is one, it does not, and gives false.
+   */
+  nothingAt(key: string, address: PageAddress): boolean;
 }
 
 export interface LoaderParts<Unpacked> {
@@ -282,8 +285,7 @@ export class Loader<Unpacked> {
     }
     if (failure === 'not there') {
       this.#lineIsFine();
-      if ('address' in wanted) {
-        this.#parts.room.nothingAt(key, wanted.address);
+      if ('address' in wanted && this.#parts.room.nothingAt(key, wanted.address)) {
         this.#order = undefined;
         return;
       }

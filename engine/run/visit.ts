@@ -8,7 +8,7 @@ import type { Action } from '../act/actions.ts';
 import type { Refused } from '../act/notices.ts';
 import type { Asked, Size } from '../act/threads.ts';
 import type { Run } from '../brain/clock.ts';
-import type { Moved, PlaceTakenUp } from '../brain/time.ts';
+import { type Moved, type PlaceTakenUp, placeAfter } from '../brain/time.ts';
 import type { PictureTime } from './loop.ts';
 import type { Parts } from './parts.ts';
 
@@ -134,8 +134,8 @@ export function nextVisit(visit: Visit, between: Between, known: Known): Next {
   }
 
   /** A view after its date has moved. On the way its pin may have taken up a place. */
-  function goneTo(next: Moved | undefined): View | undefined {
-    place = next?.takenUp ?? place;
+  function goneTo(before: View, next: Moved | undefined): View | undefined {
+    if (next) place = placeAfter(place, before, next);
     return next?.view;
   }
 
@@ -145,7 +145,7 @@ export function nextVisit(visit: Visit, between: Between, known: Known): Next {
     if ('choose' in action) return chosen(view, action.choose, known);
     if ('zoom' in action) return made(moves.zoomed(view, view.width * action.zoom));
     if ('turn' in action) return made(moves.turned(view, action.turn, between.size));
-    if ('date' in action) return made(goneTo(moves.dated(view, action.date)));
+    if ('date' in action) return made(goneTo(view, moves.dated(view, action.date)));
     return made({ ...view, pace: action.pace });
   }
 
@@ -157,7 +157,7 @@ export function nextVisit(visit: Visit, between: Between, known: Known): Next {
       run?.aSecond === aSecond
         ? { ...run, pictures: run.pictures + passed }
         : { from: view.date, aSecond, pictures: run ? passed : 0 };
-    const next = goneTo(moves.ran(view, now));
+    const next = goneTo(view, moves.ran(view, now));
     // While no page says what the view is about, it waits at its date, and the pictures go on to count.
     if (!next) return [view, now];
     return isStill(next.pace) ? [next, undefined] : [next, now];
