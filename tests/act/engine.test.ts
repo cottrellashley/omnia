@@ -93,6 +93,33 @@ describe('the workers that fetch pages', () => {
   });
 });
 
+describe('the theme', () => {
+  test('is the first of all where none is named, and another one is told to the engine that runs', async () => {
+    const page = madeUpPage();
+    const engine = open(page);
+    await settled();
+    engine.paint('diorama');
+    await settled();
+    expect(page.workers[0]?.told.slice(1)).toEqual([{ theme: 'diorama' }]);
+    expect(page.workers[0]?.opening?.theme).toBe('ink');
+  });
+
+  test('is the one that was wanted last when an engine that lost its chip gives way to another', async () => {
+    const page = madeUpPage();
+    const engine = open(page, { theme: 'sunbeam' });
+    await settled();
+    expect(page.workers[0]?.opening?.theme).toBe('sunbeam');
+    engine.paint('nocturne');
+    page.workers[0]?.tells({ chip: 'lost', why: 'The driver broke down.' });
+    await settled();
+    // No worker runs now, and what is said meanwhile counts all the same.
+    engine.paint('survey');
+    await vi.advanceTimersByTimeAsync(5_000);
+    await settled();
+    expect(page.workers[1]?.opening?.theme).toBe('survey');
+  });
+});
+
 describe('the place', () => {
   test('is filled by a canvas in the pixels of the screen, and the engine is told first what is wanted', async () => {
     const page = madeUpPage();
@@ -113,6 +140,7 @@ describe('the place', () => {
           size: { across: 800, down: 600 },
           first: [],
           picture: 0,
+          theme: 'ink',
         },
       },
     ]);
@@ -513,6 +541,7 @@ describe('after its chip is lost', () => {
             { action: { zoom: 6 }, number: 6 },
           ],
           picture: 8,
+          theme: 'ink',
         },
       },
     ]);

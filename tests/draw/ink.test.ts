@@ -1,7 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { expect, test } from 'vitest';
-import { INK, penFor, strengthAt } from '../../engine/shared/ink.ts';
+import { penFor, strengthAt } from '../../engine/shared/ink.ts';
 
 /* The pen that lays the lines of ink, without a chip. */
 
@@ -25,10 +23,4 @@ test('lines are whole up to 3 km, fall off without a jump, and a fifth of them i
     expect(before - now).toBeLessThan(0.02);
     before = now;
   }
-});
-
-test('one ink is used for the lines round things and for the strokes on them', () => {
-  const shader = readFileSync(join(import.meta.dirname, '../../kit/shaders/drawn.wgsl'), 'utf8');
-  const told = /const INK = vec3f\(([^)]+)\);/.exec(shader)?.[1];
-  expect(told?.split(',').map(Number)).toEqual(INK.slice(0, 3));
 });

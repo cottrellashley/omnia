@@ -27,7 +27,12 @@ export const NATURAL: Style = { ink: 0, line: 1.5, bright: 1.65, pens: 720 };
 export interface FinishPass {
   readonly pass: DrawPass;
   /** `focus` is that of the theme, for a picture that is drawn and not seen by a camera. */
-  take(style: Style, sight: Sight, screen: readonly [width: number, height: number], focus: number): void;
+  take(
+    style: Style,
+    sight: Pick<Sight, 'pixels' | 'drawn'>,
+    screen: readonly [width: number, height: number],
+    focus?: number,
+  ): void;
   /** Reads this picture from now on. */
   over(picture: SharedPicture): void;
 }
@@ -45,7 +50,7 @@ export async function buildFinish(chip: Chip, format: GPUTextureFormat): Promise
   const smooth = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
   let reads: GPUBindGroup;
   return {
-    take({ ink, line, bright }, { pixels, drawn }, screen, focus) {
+    take({ ink, line, bright }, { pixels, drawn }, screen, focus = 0) {
       const more = [ink, line, bright, drawn, drawn * focus * Math.min(...pixels), 0, 0, 0];
       numbers.write(0, new Float32Array([...pixels, ...screen, ...more]));
     },

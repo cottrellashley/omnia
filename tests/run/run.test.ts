@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { STILL } from '../../contract/time/pace.ts';
+import type { Theme } from '../../contract/theme.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import type { Notice, Refused, Shown } from '../../engine/act/notices.ts';
@@ -30,8 +31,8 @@ interface MadeUp {
   readonly heard: Notice[];
   /** What the loader was told at the end of each turn. */
   readonly moved: [isMoving: boolean, hasJumped: boolean][];
-  /** What was to be drawn, with its window. */
-  readonly drawn: { readonly view: View; readonly window: Window }[];
+  /** What was to be drawn, with its window and its theme. */
+  readonly drawn: { readonly view: View; readonly window: Window; readonly theme: Theme }[];
   /** What the browser reported as errors. */
   readonly reported: unknown[];
   says(...messages: readonly ToEngine[]): void;
@@ -70,9 +71,9 @@ function start({ opening = {}, parts = {}, show = () => 'all', ...waits }: Setti
   };
   const oracles = partsOn(ONE, {
     ...waits,
-    show(view, window) {
-      drawn.push({ view, window });
-      return show(view, window);
+    show(view, window, theme) {
+      drawn.push({ view, window, theme });
+      return show(view, window, theme);
     },
   });
   // The release is not here at first, so whoever gives it has to be asked each time.
@@ -81,7 +82,7 @@ function start({ opening = {}, parts = {}, show = () => 'all', ...waits }: Setti
     ...Object.getOwnPropertyDescriptors(parts),
   });
   runEngine(port as unknown as MessagePort, () => made);
-  says({ opening: { release: '', size: SIZE, first: [], picture: 0, ...opening } });
+  says({ opening: { release: '', size: SIZE, first: [], picture: 0, theme: 'ink', ...opening } });
   return {
     heard,
     moved,
@@ -163,6 +164,19 @@ describe('the engine', () => {
     const quality = { across: 1024, down: 768, pictures: 60 };
     expect(engine.refresh(5)).toMatchObject([{ view: FIRST, quality, done: [] }]);
     expect(engine.drawn.at(-1)?.window).toEqual({ across: 1024, down: 768, quality, beat: 0 });
+  });
+
+  test('draws the same view once more in another theme, and changes nothing else', () => {
+    const engine = start({ opening: { theme: 'sunbeam' } });
+    engine.refresh();
+    expect(engine.drawn).toMatchObject([{ view: FIRST, theme: 'sunbeam' }]);
+    engine.says({ theme: 'nocturne' });
+    expect(engine.refresh(5)).toMatchObject([{ view: FIRST, settled: 'yes', done: [] }]);
+    expect(engine.drawn.slice(1)).toMatchObject([{ view: FIRST, theme: 'nocturne' }]);
+    expect(engine.moved.slice(1).every(([isMoving]) => !isMoving)).toBe(true);
+    // The theme that stands already is no news.
+    engine.says({ theme: 'nocturne' });
+    expect(engine.refresh(5)).toEqual([]);
   });
 
   test('on a slow chip, draws what moves with fewer pixels, and with all of them once it stands', () => {
