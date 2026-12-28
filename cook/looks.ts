@@ -1,6 +1,7 @@
 import type { Faults, Held, Records } from '../contract/fit/records.ts';
 import { inList, type Path } from '../contract/reading.ts';
 import { NAMES_OF_LOOKS } from '../kit/looks/names.ts';
+import { NAMES_OF_PARTS } from '../kit/looks/parts.ts';
 
 /**
  * Every look that a ball or a map names is one that the kit has. The engine shows any other as plain grey ground, and by
@@ -19,6 +20,21 @@ export function looksInTheKit({ parts }: Pick<Records, 'parts'>): Faults {
           `There is no look "${look}", so this would show as plain grey ground.${maybe} ${all}`,
         ),
       ];
+    });
+  });
+}
+
+/** Every part that a ground says something of is one that the kit draws. Any other would never be met. */
+export function partsInTheKit({ parts }: Pick<Records, 'parts'>): Faults {
+  return parts.flatMap((held) => {
+    if (held.value.kind !== 'ground') return [];
+    return held.value.parts.flatMap(({ name }, at) => {
+      if (NAMES_OF_PARTS.includes(name)) return [];
+      const near = nearTo(name, NAMES_OF_PARTS);
+      const maybe = near.length > 0 ? ` Did you mean ${inList(near, 'or')}?` : '';
+      const all = `The kit draws these: ${inList(NAMES_OF_PARTS, 'and')}.`;
+      const said = `There is no part "${name}", so nobody would ever come to it.${maybe} ${all}`;
+      return [held.wrong(['parts', at, 'name'], said)];
     });
   });
 }

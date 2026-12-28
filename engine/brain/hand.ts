@@ -9,6 +9,7 @@ import { choose } from './moves.ts';
 import { placeOnGround } from './over.ts';
 import { drawnAt, eyeOverPlace, toEyeFrom } from './perspective.ts';
 import { spotOn } from './round.ts';
+import { sceneOf } from './scene.ts';
 import { halvesOf } from './shares.ts';
 import {
   asHigh,
@@ -71,7 +72,9 @@ const TOO_CLOSE = 1e-14;
 export function turnBy(known: Known, view: View, window: Window, hand: Hand): View {
   const picture = standOf(known, view);
   if (!picture) return view;
-  const within = turnWithin(known, view, window, waysThrough(known, view, picture), hand);
+  const ways = waysThrough(known, view, picture);
+  const under = () => sceneOf(known, view, window)?.under();
+  const within = turnWithin(known, view, window, { ways, under }, hand);
   if (within) return within;
   const { frame, ground } = picture;
   if (frame === 'ground' && ground && view.width < TOO_CLOSE * ground.ball.radius) return view;

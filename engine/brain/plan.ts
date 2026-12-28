@@ -7,57 +7,23 @@ import type { Ball, Centre, Chosen, Crossing, Eye, Need, OrbitSeen, Plan, ThingS
 import { pagesOf } from './cuts.ts';
 import { paceOf } from './flow.ts';
 import { type BallSeen, type GlobesRead, globesRead } from './globe.ts';
-import { type GroundOnBall, groundsOn, landsRead } from './land.ts';
+import { type GroundOnBall, landsRead } from './land.ts';
 import { lightIn } from './light.ts';
 import { staysRead } from './lives.ts';
-import { type LooksAsked, looksAsked } from './looks.ts';
+import type { LooksAsked } from './looks.ts';
 import { fromMiddle } from './perspective.ts';
-import { atItsHour } from './racing.ts';
 import { ringsIn } from './rings.ts';
-import { goneInto, type Here, middleOfSubject, type PageInside, roundOf } from './round.ts';
+import { goneInto, type Here, middleOfSubject, type PageInside } from './round.ts';
+import { type Scene, sceneOf } from './scene.ts';
 import { halvesOf, inShares } from './shares.ts';
 import { withClearRings } from './signs.ts';
 import { NO_SPACE, spaceIn } from './space.ts';
-import { type Stand, standOf } from './stand.ts';
-import { ballsCloseBy, ballsWithLooks, orbitsSeen, thingsSeen } from './things.ts';
+import type { Stand } from './stand.ts';
+import { orbitsSeen, thingsSeen } from './things.ts';
 import { bodyUnder, lastOf, wayTo } from './tree.ts';
-import { type Along, waysThrough } from './ways.ts';
-import { GROUND_JOIN, leftSince, sizeOf } from './widths.ts';
+import type { Along } from './ways.ts';
+import { leftSince } from './widths.ts';
 import { type MatterRead, matterRead } from './within.ts';
-
-/** What lies in a picture, before it is said how any of it is drawn. */
-interface Scene {
-  readonly stand: Stand;
-  readonly ways: readonly [Along, ...Along[]];
-  readonly here: readonly Here[];
-  /** Those that give light, from much further away too. */
-  readonly shining: readonly Here[];
-  /** The pages with outsides that the picture asks for. */
-  readonly pages: readonly PageInside[];
-  /** On each of the ways, the narrowest thing that the view is close to. */
-  readonly closest: readonly (Here | undefined)[];
-  /** The balls whose maps are drawn from tiles, from the middle of the picture outward. */
-  readonly balls: readonly BallSeen[];
-  /** The pieces of their ground that are seen from close by. */
-  readonly grounds: readonly GroundOnBall[];
-  /** The pages with coarse looks on dates that the pages with outsides do not tell. */
-  readonly looks: LooksAsked;
-}
-
-/** What lies in a picture, or nothing while it is not known where the chosen thing is. */
-function sceneOf(known: Known, view: View, window: Window): Scene | undefined {
-  const standing = standOf(known, view);
-  if (!standing) return undefined;
-  const stand = atItsHour(standing);
-  const ways = waysThrough(known, view, stand);
-  const { things: here, lamps: shining, pages } = roundOf(known, ways, view);
-  const closest = ways.map((along) => closestOn(along, here));
-  const halves = halvesOf(window);
-  const balls = ballsCloseBy(here, stand, view.date, halves);
-  const grounds = groundsOn(known, here, balls, view.date);
-  const looks = looksAsked(known, ballsWithLooks(here, stand, halves), view);
-  return { stand, ways, here, shining, pages, closest, balls, grounds, looks };
-}
 
 /** What a picture has to be known by before anybody can say which tiles it shows. A plan says far more. */
 export interface Outlook {
@@ -73,7 +39,7 @@ export function outlookOf(known: Known, view: View, window: Window): Outlook {
   const scene = sceneOf(known, view, window);
   const { balls = [], grounds = [], looks: { now, besides } = NO_LOOKS } = scene ?? {};
   const needs = needsOfThings(pagesOfThings(known, view), scene);
-  const matter = matterRead(known, view, window, scene?.ways ?? [], () => []);
+  const matter = scene ? matterRead(known, view, window, { ...scene, lamps: () => [] }) : NO_MATTER;
   return {
     balls,
     grounds,
@@ -83,6 +49,7 @@ export function outlookOf(known: Known, view: View, window: Window): Outlook {
 }
 
 const NO_LOOKS: LooksAsked = { now: [], besides: [] };
+const NO_MATTER: Pick<MatterRead, 'needs' | 'besides'> = { needs: [], besides: [] };
 
 /** Of some pages with coarse looks, those that are not held. */
 function needsOfLooks(known: Known, pages: readonly PageName[]): readonly Need[] {
@@ -105,15 +72,16 @@ function needsOfThings({ missing }: PagesOfThings, scene: Scene | undefined): re
 export function planOf(known: Known, view: View, window: Window): Plan {
   const scene = sceneOf(known, view, window);
   if (!scene) return planOfNothing(known, view, window);
-  const { stand, ways, here, shining, pages, closest, balls, grounds, looks } = scene;
+  const { stand, here, shining, pages, closest, balls, grounds, looks } = scene;
   const { width } = stand;
-  const matter = matterRead(known, view, window, ways, () => lightIn(here, width, () => false).lamps);
+  const lamps = () => lightIn(here, width, () => false).lamps;
+  const matter = matterRead(known, view, window, { ...scene, lamps });
   // Where a sample stands alone nothing of all else is seen, and nothing of it is asked for.
   if (matter.shown && !matter.shown.samples.cut) return planWithin(known, view, window, scene, matter);
   const halves = halvesOf(window);
   const read = globesRead(known, view, window, balls);
   const land = landsRead(known, view, window, grounds);
-  const standing = staysRead(known, view, window, balls);
+  const standing = staysRead(known, view.date, scene.standing());
   const pace = inSeconds(paceOf(known, view));
   const allSeen = signsBeside(matter, thingsSeen(known, here, stand, view, halves, read));
   const extent = { width: 1, perspective: stand.perspective };
@@ -319,13 +287,6 @@ function eyeOf({ frame, ground, from: [longitude, latitude], turned, tilt, persp
     tilt,
     perspective,
   };
-}
-
-/** The narrowest thing on a way that the view is close to. What lies in it fills the picture, or goes beyond that. */
-function closestOn(along: Along, here: readonly Here[]): Here | undefined {
-  return here.findLast((thing) => {
-    return thing.along === along && thing.width < GROUND_JOIN * sizeOf(thing.outside);
-  });
 }
 
 /** What draws the middle of the picture: of the things on the two ways that the view is close to, the one nearer to it. */

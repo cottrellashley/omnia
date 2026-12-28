@@ -1,6 +1,6 @@
 import { sineAndCosine, tangent } from '../../contract/angles.ts';
 import { cross, dot } from '../../contract/directions.ts';
-import { FACES, FINEST, type Tile } from '../../contract/tiles.ts';
+import { type Direction, FACES, type Face, FINEST, type Tile } from '../../contract/tiles.ts';
 import type { AxesSeen, Spot } from '../plan/plan.ts';
 import { horizonOf } from './perspective.ts';
 
@@ -175,6 +175,35 @@ function leastOn([a, b]: Shares, [c, d]: Shares): number {
 
 /** What is nearer to the eye than this counts as no nearer. The picture is that much of a width wide there. */
 export const NEAREST = 1 / 1024;
+
+/**
+ * Where in a tile some direction from the middle of its globe leads to, in shares of the tile from its left and its bottom.
+ * They are less than 0 or more than 1 for a place beside the tile. There is no such place where the face of the tile looks the
+ * other way.
+ */
+export function placeIn(
+  { face, level, x, y }: Tile,
+  way: Direction,
+): readonly [across: number, up: number] | undefined {
+  const { middle, right, up } = FACES[face] as Face;
+  const toward = dot(way, middle);
+  if (toward <= 0) return undefined;
+  const share = (side: Direction) => (Math.atan2(dot(way, side), toward) / (Math.PI / 2) + 0.5) * 2 ** level;
+  return [share(right) - x, share(up) - y];
+}
+
+/** The tile of a level that some direction from the middle of its globe leads to. */
+export function tileUnder(level: number, way: Direction): Tile {
+  const face = FACES.reduce((best, { middle }, at) => {
+    return dot(way, middle) > dot(way, (FACES[best] as Face).middle) ? at : best;
+  }, 0);
+  const place = placeIn({ face, level, x: 0, y: 0 }, way) as readonly [number, number];
+  const [x, y] = place.map((share) => Math.min(2 ** level - 1, Math.max(0, Math.floor(share)))) as [
+    number,
+    number,
+  ];
+  return { face, level, x, y };
+}
 
 function lookedFor(
   sight: Sight,
