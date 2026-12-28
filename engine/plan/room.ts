@@ -18,4 +18,8 @@ export interface Table {
    * out the coarser one that is drawn in its place, and what is let in first never goes out for what comes after it.
    */
   letIn(page: string): number | undefined;
+  /** Whether `letIn` would give a page a slot now. Asking changes nothing. */
+  hasPlaceFor(page: string): boolean;
+  /** The page that goes out if this one is let in now, or nothing where none has to. Asking changes nothing. */
+  wouldGoOut(page: string): string | undefined;
 }

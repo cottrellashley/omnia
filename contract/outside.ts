@@ -1,4 +1,5 @@
 import type { Origin } from './descent.ts';
+import type { Ground } from './ground.ts';
 import type { LivesOutside } from './lives.ts';
 import type { OutlinesLink } from './outlines.ts';
 import type { PageName } from './pages.ts';
@@ -26,8 +27,10 @@ export interface Outside
   readonly reach?: number;
   /** How the line of its orbit is drawn, and when. */
   readonly track?: Pick<Track, 'look'> & { readonly life?: Life; readonly fastLook?: string };
-  /** The maps on its ground. */
+  /** The maps on its ground. The cover of a piece of ground is one of them, and goes by the name of that piece. */
   readonly maps: readonly MapOutside[];
+  /** The piece of ground round it that is seen from close by, where it has one. */
+  readonly ground?: GroundOutside;
   /** What stands on its ground, for each plate that carries any of it. Left out where nothing does. */
   readonly lives?: readonly LivesOutside[];
   /**
@@ -36,6 +39,12 @@ export interface Outside
    * never more than the limit for the first page of a thing just chosen.
    */
   readonly inside?: PageName;
+}
+
+/** What has to be known of a piece of ground to look at it from its side, and to find what stands on it. */
+export interface GroundOutside extends Pick<Ground, 'name' | 'across' | 'heading' | 'life' | 'fastLook'> {
+  /** Nothing on it reaches higher than this, in metres above the ball, at any date. */
+  readonly highest: number;
 }
 
 /** What has to be known of a map to find its tiles, and to find the plate that lies under a place. */

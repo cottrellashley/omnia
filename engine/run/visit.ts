@@ -26,8 +26,8 @@ export interface Visit {
   /** A place that the pin took up as the date moved, until a page has said which plate carries it. */
   readonly place?: PlaceTakenUp;
   /**
-   * What waits for a page that is not here yet. Once there is a view, that is one thing at most, to open or to choose.
-   * All else goes on meanwhile.
+   * What waits for a page that is not here yet. Once there is a view, that is one thing at most, to open or to choose, and
+   * all else goes on meanwhile. Only while it is not known what the view is about do all of its moves wait, in their order.
    */
   readonly waits: readonly Asked[];
 }
@@ -81,8 +81,8 @@ export function nextVisit(visit: Visit, between: Between, known: Known): Next {
     }
     if (!view && !('open' in action)) [view, hasJumped] = [release.firstView, true];
     const reading = view ? after(view, action) : 'open' in action ? opened(action.open, known) : undefined;
-    if (reading === undefined && !view) {
-      waits = line.slice(at);
+    if (reading === undefined && (!view || !('open' in action || 'choose' in action))) {
+      waits = [...waits, ...line.slice(at)];
       break;
     }
     if (reading?.faults) {
@@ -131,20 +131,20 @@ export function nextVisit(visit: Visit, between: Between, known: Known): Next {
     if (riding) [view, place] = [riding, undefined];
   }
 
-  function dated(view: View, date: ExactDate): View {
-    const { view: next, takenUp = place } = moves.dated(view, date);
-    place = takenUp;
-    return next;
+  function dated(view: View, date: ExactDate): View | undefined {
+    const next = moves.dated(view, date);
+    place = next?.takenUp ?? place;
+    return next?.view;
   }
 
   /** The view after an action, or what is wrong with that. Nothing, while a page that says so is not here yet. */
   function after(view: View, action: Action): Reading<View> | undefined {
     if ('open' in action) return opened(action.open, known);
     if ('choose' in action) return chosen(view, action.choose, known);
-    if ('zoom' in action) return { value: moves.zoomed(view, view.width * action.zoom) };
-    if ('turn' in action) return { value: moves.turned(view, action.turn, between.size) };
-    if ('date' in action) return { value: dated(view, action.date) };
-    return { value: { ...view, pace: action.pace } };
+    if ('zoom' in action) return made(moves.zoomed(view, view.width * action.zoom));
+    if ('turn' in action) return made(moves.turned(view, action.turn, between.size));
+    if ('date' in action) return made(dated(view, action.date));
+    return made({ ...view, pace: action.pace });
   }
 
   /** The view once time has gone on. The picture in which it begins to run still shows the date that it runs from. */
@@ -159,6 +159,8 @@ export function nextVisit(visit: Visit, between: Between, known: Known): Next {
         : { from: view.date, pace, aSecond, pictures: run ? passed : 0 };
     const { date, isOver } = dateOf(now, release);
     const next = compareDates(date, view.date) === 0 ? view : dated(view, date);
+    // The view waits at its date, and the pictures go on to count.
+    if (!next) return [view, now];
     return isOver ? [{ ...next, pace: STILL }, undefined] : [next, now];
   }
 }
@@ -168,16 +170,22 @@ function opened(view: View, { release, wayTo }: Known): Reading<View> | undefine
   const reading = openedIn(view, release);
   if (reading.faults) return reading;
   const way = wayTo(view.chosen);
-  if (!way) return undefined;
-  const faults = faultsOnWay(view, way);
+  const wayToKept = view.kept ? wayTo(view.kept.thing) : [];
+  if (!way || !wayToKept) return undefined;
+  const faults = faultsOnWay(view, way, wayToKept);
   return faults.length > 0 ? { faults } : reading;
 }
 
 function chosen(view: View, id: Id, { wayTo, moves }: Known): Reading<View> | undefined {
   const way = wayTo(id);
   if (!way) return undefined;
-  const faults = faultsOnWay({ ...view, chosen: id, pin: { follows: 'body' } }, way);
-  if (faults.length > 0) return { faults };
-  const value = moves.chosen(view, id);
-  return value && { value };
+  // What a click has kept was found in the release when it was kept.
+  const { kept: _, ...bare } = view;
+  const faults = faultsOnWay({ ...bare, chosen: id, pin: { follows: 'body' } }, way);
+  return faults.length > 0 ? { faults } : made(moves.chosen(view, id));
+}
+
+/** What a move has made of a view, or nothing while it cannot be made yet. */
+function made(view: View | undefined): Reading<View> | undefined {
+  return view && { value: view };
 }

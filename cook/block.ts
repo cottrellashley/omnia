@@ -1,4 +1,5 @@
 import type { Origin } from '../contract/descent.ts';
+import type { Ground } from '../contract/ground.ts';
 import type { Happening } from '../contract/happenings.ts';
 import type { Id } from '../contract/names.ts';
 import type { Body, Lines, MapLayer, MapOnGlobe, Track } from '../contract/parts.ts';
@@ -21,6 +22,8 @@ export interface Block {
   ball(of: Id): Body | undefined;
   /** The maps on the ground of a thing, in the order of their names. */
   maps(of: Id): readonly MapInBlock[];
+  /** The piece of ground that lies round a thing, as it is seen from close by. */
+  ground(of: Id): Ground | undefined;
   /** What a thing came from. */
   origins(of: Id): readonly Origin[] | undefined;
   /** How the orbit of a thing is drawn, where a recipe says so. */
@@ -45,6 +48,7 @@ export function blockOf({ release, things, happenings, parts, descents }: World)
   const byId = new Map(things.toSorted(byTheirIds).map((thing) => [thing.id, thing]));
   const children = Map.groupBy(byId.values(), ({ parent }) => parent);
   const balls = new Map(parts.flatMap((part) => (part.kind === 'body' ? [[part.of, part]] : [])));
+  const grounds = new Map(parts.flatMap((part) => (part.kind === 'ground' ? [[part.of, part]] : [])));
   const maps = parts
     .filter((part) => part.kind === 'map on a globe')
     .toSorted((a, b) => inOrder(a.name, b.name))
@@ -74,9 +78,16 @@ export function blockOf({ release, things, happenings, parts, descents }: World)
     children: (of) => (children.get(of) ?? []).map(({ id }) => id),
     ball: (of) => balls.get(of),
     maps: (of) => mapsOf.get(of) ?? [],
+    ground: (of) => grounds.get(of),
     origins: (of) => from.get(of),
     orbit: (of) => orbits.get(of),
   };
+}
+
+/** The ball that a thing is, or the one that it lies on: that of the nearest thing over it in the tree that has one. */
+export function ballUnder(block: Block, of: Id): Body | undefined {
+  const { parent } = block.thing(of);
+  return block.ball(of) ?? (parent === undefined ? undefined : ballUnder(block, parent));
 }
 
 function withCarriers(layer: MapLayer): LayerInBlock {

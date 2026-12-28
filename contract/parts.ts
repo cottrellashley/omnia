@@ -1,4 +1,5 @@
 import { type OfAnyKind, ofAnyKind, substance } from './any-part.ts';
+import { type Ground, ground } from './ground.ts';
 import { type Id, id } from './names.ts';
 import { areOpposite, type Carrier, metres, NO_PLATE, type Pair, pair } from './places.ts';
 import {
@@ -21,16 +22,22 @@ import {
 } from './reading.ts';
 import type { Terms } from './release.ts';
 import { type Outline, outline, row, wayRound } from './shapes.ts';
+import type { Tilting } from './tilt.ts';
 import { addSpan, compareDates, type Span } from './time/dates.ts';
 import type { DateWithDoubt } from './time/given.ts';
 import { date, duration, inOrder } from './time/life.ts';
 
 /** One piece of how a thing or a happening is drawn. */
-export type Part = MapOnGlobe | Body | Lines;
+export type Part = MapOnGlobe | Body | Ground | Lines;
 
 /** A ball, and what it goes through. A thing has no more than one, which its ground lies on. */
 export interface Body extends OfAnyKind<'body'> {
   readonly phases: readonly Phase[];
+  /**
+   * The two widths in metres between which the eye leans back over its ground: at the first it still looks straight down,
+   * and at the second it has come to the fixed tilt. Without them they follow from the radius (`tilt.ts`).
+   */
+  readonly tilt?: Tilting;
 }
 
 /** How a body is from one date until its next phase. A first phase without a date is there from the start. */
@@ -146,7 +153,7 @@ export interface Course {
 /** The ten kinds. One without a reader is known, and cannot be used yet. One with words is told in another way. */
 const KINDS: Readonly<Record<string, ((terms: Terms) => Reader<Part>) | string | undefined>> = {
   'map on a globe': mapOnGlobe,
-  ground: undefined,
+  ground,
   prop: undefined,
   body,
   swarm: undefined,
@@ -176,7 +183,7 @@ function body(terms: Terms): Reader<Body> {
   const moreThanNothing = (unit: string) =>
     number(`a number of ${unit}, more than 0`, (amount) => amount > 0);
   return record<Body>({
-    ...ofAnyKind('body', terms, 'phases'),
+    ...ofAnyKind('body', terms, 'phases', 'tilt'),
     name: (given) => {
       if (given.value === undefined) return 'body';
       return say(
@@ -200,6 +207,12 @@ function body(terms: Terms): Reader<Body> {
         }),
       ),
       oneAfterAnother,
+    ),
+    tilt: optional(
+      andThen(record<Tilting>({ from: metres, to: metres }), (widths, given) => {
+        if (widths.to < widths.from) return widths;
+        return refuse(given, 'The eye leans back on the way in. Give a "to" that is less than the "from".');
+      }),
     ),
   });
 }

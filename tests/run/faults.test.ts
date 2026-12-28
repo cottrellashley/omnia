@@ -4,6 +4,7 @@ import type { View } from '../../contract/view.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import type { Shown } from '../../engine/act/notices.ts';
 import { planOf } from '../../engine/brain/plan.ts';
+import { keyOf } from '../../engine/load/fetching.ts';
 import type { Known } from '../../engine/plan/known.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
 import { PLACES, type Places } from '../../engine/run/held.ts';
@@ -85,7 +86,7 @@ const FAULTS: readonly Fault[] = [
 
 describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   const world = coarser(tinyWorld(name), 4);
-  const { name: release } = world.release;
+  const { name: release, firstView } = world.release;
   let pages: Awaited<ReturnType<typeof pagesOn>>;
   /** What is known by all pages of the release, and by some of them. */
   let whole: Known;
@@ -161,11 +162,14 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     let fullest = 0;
     for (let at = 0; at < 200; at += 1) {
       const action = randomAction(lots, visitor.view);
-      const { waiting } = visitor;
+      const { waiting, view } = visitor;
+      const page = keyOf({ address: { release, holds: 'thing', of: view.chosen } });
+      const isKnown = view.chosen === firstView.chosen || visitor.parts.held.has(page);
       visitor.act(action);
       visitor.goOn(17, () => each?.(host, lots));
-      // Only what needs a page of the directory waits for it, and never a move of the view that is shown.
-      if (!('open' in action || 'choose' in action)) expect(visitor.waiting).toBeLessThanOrEqual(waiting);
+      // Only what needs a page of the directory waits for it. No move does once the page of the chosen thing is here.
+      const isMove = !('open' in action || 'choose' in action);
+      if (isMove && isKnown) expect(visitor.waiting).toBeLessThanOrEqual(waiting);
       visitor.goOn(lots.whole(0, 200), () => each?.(host, lots));
       fullest = Math.max(fullest, visitor.parts.held.count.tiles);
     }

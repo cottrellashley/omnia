@@ -18,7 +18,7 @@ Every later change relies on one command that says whether the repository is sou
 - **The scan for numbers of our world.** A list of forbidden numbers, such as the radius of the Earth and the length of its year, and a scan of `engine/` for them. The list grows whenever one is found.
 - **The limits as a file that code reads**, made from [limits.md](../limits.md), and **the gates as a file that tests read**, made from [gates.md](../gates.md). A check fails if a number or a gate differs between a page and its file.
 - **A check of the links in `docs/`.** Every link points to a file in the repository or to a public web address.
-- A workflow that runs the one command on every push and pull request.
+- A workflow that runs the one command on every pull request, and on `main`.
 - A short `CONTRIBUTING.md` that names the one command and points to `AGENTS.md`.
 
 ## Tests

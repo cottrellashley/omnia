@@ -34,3 +34,9 @@ export function bytesInWords(bytes: number): string {
   if (bytes < 1000) return `${bytes} bytes`;
   return bytes < 1e6 ? `${(bytes / 1000).toFixed(1)} KB` : `${(bytes / 1e6).toFixed(1)} MB`;
 }
+
+/** A cook that goes wrong goes wrong in many places alike, and nobody reads them all. */
+export function inShort(faults: readonly string[]): string {
+  const shown = faults.slice(0, 10).join('\n\n');
+  return faults.length > 10 ? `${shown}\n\nThere are ${faults.length - 10} more like these.` : shown;
+}

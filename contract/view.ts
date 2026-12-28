@@ -87,7 +87,10 @@ export interface Angles {
  * Decision notes D-0041, D-0044 and D-0047 give the rule.
  */
 export interface Away {
-  /** The width of the picture at the click or the drag. All of what follows counts there. */
+  /**
+   * The width of the picture at the click, or at a drag before which nothing was left over. All of what follows counts
+   * there. A drag on the way changes what follows, and leaves this as it is.
+   */
   readonly since: number;
   /**
    * Where the middle that the view is on its way to lay, seen from the middle of the picture: to the right, upward and
