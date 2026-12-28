@@ -7,6 +7,8 @@ import { requestsTo } from './directory/reach.ts';
 import { type Directory, directoryOn } from './directory/reader.ts';
 import { tilePagesOf } from './directory/tiles.ts';
 import { heaviestOf } from './directory/weights.ts';
+import { type Stands, standsOn } from './lives/standing.ts';
+import { firstTiles, platesUntold } from './lives/walk.ts';
 import { mapsToCut } from './map/sheets.ts';
 import type { Shelf } from './shelf.ts';
 import { bytesInWords, datesInWords, widthsInWords } from './words.ts';
@@ -16,12 +18,12 @@ import { bytesInWords, datesInWords, widthsInWords } from './words.ts';
  * is proved that there is something true to show on every date and at every width, that every page is found with few
  * enough requests, and that no tile is too heavy for the line.
  */
-export async function faultsIn(world: World, shelf: Shelf): Promise<string[]> {
+export async function faultsIn(world: World, shelf: Shelf, stands = standsOn): Promise<string[]> {
   const block = blockOf(world);
   const directory = directoryOn(shelf, world.release.name);
   return [
     ...(await holesInWords(block, directory)),
-    ...(await outOfReach(block, directory, shelf)),
+    ...(await outOfReach(block, directory, shelf, stands)),
     ...(await tooHeavy(block, directory)),
   ];
 }
@@ -43,10 +45,18 @@ async function holesInWords(block: Block, directory: Directory): Promise<string[
 const MOST_REQUESTS = limits.line.requests.fromTheRoot;
 
 /** Every page that is there has to be found, and every page that is named has to be there. */
-async function outOfReach(block: Block, directory: Directory, shelf: Shelf): Promise<string[]> {
-  const requests = await requestsTo(directory, block.things);
+async function outOfReach(
+  block: Block,
+  directory: Directory,
+  shelf: Shelf,
+  stands: Stands,
+): Promise<string[]> {
+  const requests = await requestsTo(directory, block.things, (of, lives) => {
+    return firstTiles(block, stands, of, lives);
+  });
   const late = [...requests].filter(([, after]) => after > MOST_REQUESTS);
   return [
+    ...(await platesUntold(block, directory, stands)),
     ...shelf
       .names()
       .flatMap((name) => (requests.has(name) ? [] : [`Nothing in the directory leads to page ${name}.`])),

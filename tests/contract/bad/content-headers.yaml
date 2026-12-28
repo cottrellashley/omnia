@@ -60,5 +60,6 @@ tile: { face: 0, level: 12, x: 9, y: 9 }
 entries: 3
 dates: 5
 first: 12.5 # says: "first" is 12.5. Give a whole number of days.
+base: 0.5 # says: "base" is 0.5. Give a whole number of metres.
 models: [house] # says: Number 1 of "models" is "house". Give the hash of the page, as 32 digits from 0 to 9 and a to f.
 shapes: 0
