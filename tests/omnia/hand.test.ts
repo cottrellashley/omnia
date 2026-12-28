@@ -98,18 +98,23 @@ describe('a pointer', () => {
 
 describe('a wheel', () => {
   test('counts in pixels, in lines or in pages, and a pinch on a trackpad goes with the fingers', () => {
-    expect(doublingsOf({ deltaY: 240, deltaMode: 0, ctrlKey: false }, DOWN)).toBe(1);
-    expect(doublingsOf({ deltaY: -3, deltaMode: 1, ctrlKey: false }, DOWN)).toBeCloseTo(-0.4125, 10);
-    expect(doublingsOf({ deltaY: 1, deltaMode: 2, ctrlKey: false }, DOWN)).toBe(3);
-    const spread = doublingsOf({ deltaY: -100 * Math.log(1.3), deltaMode: 0, ctrlKey: true }, DOWN);
-    expect(2 ** spread).toBeCloseTo(1 / 1.3, 10);
+    const times = (deltaY: number, deltaMode = 0, ctrlKey = false) => {
+      return 2 ** doublingsOf({ deltaY, deltaMode, ctrlKey }, DOWN);
+    };
+    // A notch of a mouse.
+    expect(times(100)).toBeCloseTo(1.0489, 4);
+    expect(times(-100)).toBeCloseTo(1 / 1.0489, 4);
+    expect(times(3, 1)).toBeCloseTo(times(99), 10);
+    expect(times(1, 2)).toBeCloseTo(times(DOWN), 10);
+    // Two fingers that end up 1.3 times as far apart.
+    expect(times(-100 * Math.log(1.3), 0, true)).toBeCloseTo(1 / 1.3, 10);
   });
 
   test.for([60, 120])('spreads a notch over some refreshes of a screen of %i', (hertz) => {
     send('wheel', { deltaY: 120, deltaMode: 0 });
     expect(actions).toEqual([]);
     const each = untilStill(hertz);
-    expect(doubled(each.flat())).toBeCloseTo(0.5, 10);
+    expect(2 ** doubled(each.flat())).toBeCloseTo(Math.exp(0.000477 * 120), 10);
     // Each step is smaller than the one before it. The last one takes what is left, which nobody sees.
     const steps = each.map(doubled);
     const last = steps.pop();

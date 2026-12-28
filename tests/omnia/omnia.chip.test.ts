@@ -80,7 +80,7 @@ describe.for(WORLDS)('in tiny world %s', { timeout: PATIENCE }, (name) => {
     await untilSaid(page, saidOf(name, firstView));
     await page.mouse.move(500, 300);
     await page.mouse.wheel(0, -240);
-    const zoomed = await untilLinked(page, isAsWide(firstView.width / 2));
+    const zoomed = await untilLinked(page, isAsWide(firstView.width * Math.exp(-0.000477 * 240)));
     await untilSaid(page, saidOf(name, zoomed));
     await page.mouse.down();
     await page.mouse.move(560, 270);
@@ -243,6 +243,38 @@ describe('the panel', { timeout: PATIENCE }, () => {
     await untilSaid(page, { pace: 'It stands still.', settled: 'It is settled.' });
     await page.keyboard.press('Space');
     await untilSaid(page, { pace: '1 year back each second.' });
+  });
+
+  test('has buttons for faster and slower, for a pause, and for the present', async () => {
+    const page = await openPage('one', linkOf({ ...FIRST, date: { day: 0, nanoseconds: 0 } }));
+    await untilSaid(page, { pause: 'Go on', pace: 'It stands still.' });
+    expect(await page.isDisabled('#slower')).toBe(true);
+    for (const step of ['1 second', '1 minute', '1 hour']) {
+      await page.click('#faster');
+      await untilSaid(page, { pause: 'Pause', pace: `${step} on each second.` });
+    }
+    await page.click('#slower');
+    await untilSaid(page, { pace: '1 minute on each second.' });
+    await page.click('#pause');
+    await untilSaid(page, { pause: 'Go on', pace: 'It stands still.' });
+    await page.click('#pause');
+    await untilSaid(page, { pause: 'Pause', pace: '1 minute on each second.' });
+    // Nothing is later than the present, so there time stands still.
+    await page.click('#now');
+    await untilSaid(page, { pause: 'Go on', pace: 'It stands still.', end: 'This is the latest date.' });
+    await page.selectOption('#paces', '1 day back each second');
+    await page.click('#faster');
+    await untilSaid(page, { pace: '1 week back each second.', end: '' });
+  });
+
+  test('says nothing of a thing that somebody no longer wants', async () => {
+    // The way to each thing takes a second to come.
+    const page = await openPage('one', '', ON_ORACLES.replace('.ts', '.ts?way=60'));
+    await untilSaid(page, saidOf('one', FIRST));
+    await enter(page, 'thing', 'block:one/town');
+    await enter(page, 'thing', 'block:one/moon');
+    await untilSaid(page, { chosen: 'block:one/moon' });
+    await untilWarned(page);
   });
 
   test('copies the link of the view that stands', async () => {

@@ -5,13 +5,12 @@ import {
   lengthInWords,
   linkRefused,
   paceInWords,
-  pacesOf,
   refusalInWords,
   settledInWords,
   stateInWords,
 } from '../../apps/omnia/words.ts';
 import { type Calendar, calendarOf } from '../../contract/time/calendar.ts';
-import { type Span, spanOf, toNanoseconds } from '../../contract/time/dates.ts';
+import { type Span, spanOf } from '../../contract/time/dates.ts';
 import { STILL } from '../../contract/time/pace.ts';
 import { tinyWorld } from '../worlds/worlds.ts';
 
@@ -46,38 +45,18 @@ test('a date is written as its calendar has it, to the second', () => {
 });
 
 describe('a pace', () => {
-  test('is offered from the fastest one back to the fastest one on, with the still between', () => {
-    expect(pacesOf(CALENDAR).map((pace) => paceInWords(pace, CALENDAR))).toEqual([
-      '1 million years back each second',
-      '1,000 years back each second',
-      '1 year back each second',
-      '1 day back each second',
-      '1 hour back each second',
-      '1 second back each second',
-      'It stands still',
-      '1 second on each second',
-      '1 hour on each second',
-      '1 day on each second',
-      '1 year on each second',
-      '1,000 years on each second',
-      '1 million years on each second',
-    ]);
-  });
-
-  test('back covers exactly as much as the same pace on', () => {
-    const paces = pacesOf(CALENDAR).map(toNanoseconds);
-    expect(paces.toReversed()).toEqual(paces.map((covered) => -covered));
-  });
-
   const seconds = (count: number): Span => spanOf(BigInt(Math.round(count * 1e9)));
   test.for([
     [STILL, 'It stands still'],
     [seconds(90), '1.5 minutes on each second'],
     [seconds(-7200), '2 hours back each second'],
+    [{ days: 6, nanoseconds: 0 }, '6 days on each second'],
+    [{ days: 14, nanoseconds: 0 }, '2 weeks on each second'],
+    [{ days: -61, nanoseconds: 0 }, '2 months back each second'],
     [seconds(0.5), '0.5 seconds on each second'],
     [seconds(2e-6), '2 × 10^-6 seconds on each second'],
     [{ days: 13_800_000_000 * 366, nanoseconds: 0 }, '13.8 billion years on each second'],
-  ] as const)('of its own is told in the longest unit that it fills', ([pace, words]) => {
+  ] as const)('is told in the longest unit that it fills', ([pace, words]) => {
     expect(paceInWords(pace, CALENDAR)).toBe(words);
   });
 });

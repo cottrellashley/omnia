@@ -73,7 +73,7 @@ The repository gets one folder for each part of the design, and a test keeps the
 | `engine/stages` | Deep space, System, Surface, Specimen | `contract`, `kit`, `engine/gpu`, `engine/plan` |
 | `engine/shared` | Light, clear things in order, the look, tone | `contract`, `kit`, `engine/gpu`, `engine/plan` |
 | `engine/draw` | Carries a plan out: a plan goes in, a picture comes out | `engine/gpu`, `engine/stages`, `engine/shared`, `engine/plan` |
-| `engine/run` | The loop, the clock and the wiring, inside the worker | Every folder under `engine/` |
+| `engine/run` | The loop, the clock and the wiring, inside the worker | Every folder under `engine/`, `contract`, `limits` |
 | `content/` | The block itself: recipes, sources, frames. Data and no code | `contract` |
 | `top/` | What is told on top of the block, as data: cues, lenses and stories | `contract` |
 | `apps/omnia` | The site, and what is built on top | `engine/act`, `contract`, `limits`, `top` |

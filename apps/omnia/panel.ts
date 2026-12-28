@@ -6,6 +6,7 @@ import { readGivenDate } from '../../contract/time/given.ts';
 import { type Pace, STILL } from '../../contract/time/pace.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import type { AboutChip, Refused, Shown } from '../../engine/act/notices.ts';
+import { pacesOf, stepped } from './paces.ts';
 import {
   BROKEN,
   chipInWords,
@@ -13,7 +14,6 @@ import {
   lengthInWords,
   linkRefused,
   paceInWords,
-  pacesOf,
   refusalInWords,
   settledInWords,
   stateInWords,
@@ -42,11 +42,15 @@ export interface Panel {
 /** What the panel can ask for. */
 export interface Asks {
   act(action: Action): void;
+  /** Lets time stand still, or run on as it ran before. */
+  stopOrGoOn(): void;
+  /** How time runs, or how it ran before it stood still. */
+  going(): Pace;
   /** The link of the view that stands now. */
   linkNow(): string;
 }
 
-export function makePanel({ act, linkNow }: Asks): Panel {
+export function makePanel({ act, stopOrGoOn, going, linkNow }: Asks): Panel {
   let world: { readonly release: Release; readonly calendar: Calendar } | undefined;
   let paces: readonly Pace[] = [];
   let last: Shown | undefined;
@@ -86,6 +90,22 @@ export function makePanel({ act, linkNow }: Asks): Panel {
     const pace = paces[choice.selectedIndex];
     if (pace) ask({ pace });
   });
+  const steps = (['slower', 'faster'] as const).map((to) => {
+    const button = byId<HTMLButtonElement>(to);
+    const next = () => last && stepped(paces, last.view.pace, to, going());
+    button.addEventListener('click', () => {
+      const pace = next();
+      if (pace) ask({ pace });
+    });
+    return { button, next };
+  });
+  byId('pause').addEventListener('click', () => {
+    forget();
+    stopOrGoOn();
+  });
+  byId('now').addEventListener('click', () => {
+    if (world) ask({ date: world.release.present });
+  });
   byId('copy').addEventListener('click', () => void copy(linkNow()));
 
   return {
@@ -93,6 +113,8 @@ export function makePanel({ act, linkNow }: Asks): Panel {
     forget,
     wrongLink: (faults) => warn(linkRefused(last !== undefined), ...faults.map(({ said }) => said)),
     refused({ refused, why }) {
+      // Something else was asked for before its turn came, and that is what is shown.
+      if (why.length === 0) return;
       warn(refusalInWords(refused, last !== undefined), ...why.map(({ said }) => said));
       if ('choose' in refused) thing.giveBack(refused.choose);
     },
@@ -112,16 +134,19 @@ export function makePanel({ act, linkNow }: Asks): Panel {
       write('date', dateInWords(view.date, calendar));
       write('end', endInWords(view.date, release));
       write('settled', settledInWords(settled));
-      if (!last || compareSpans(last.view.pace, view.pace) !== 0) {
+      const isNewPace = !last || compareSpans(last.view.pace, view.pace) !== 0;
+      if (isNewPace) {
         const words = `${paceInWords(view.pace, calendar)}.`;
         write('pace', words);
         // While time runs nothing more is read aloud.
         if (last && compareSpans(view.pace, STILL) !== 0) write('said', `Time: ${words}`);
         choice.selectedIndex = paces.findIndex((pace) => compareSpans(pace, view.pace) === 0);
+        write('pause', compareSpans(view.pace, STILL) === 0 ? 'Go on' : 'Pause');
       }
       byId('opening').hidden = true;
       byId('shown').hidden = false;
       last = shown;
+      if (isNewPace) for (const { button, next } of steps) button.disabled = next() === undefined;
     },
     sayAloud: () => write('said', accountOf(byId('account'))),
     chip(about) {

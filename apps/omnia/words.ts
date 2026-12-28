@@ -5,14 +5,12 @@ import {
   compareSpans,
   type ExactDate,
   NANOSECONDS_A_SECOND,
-  SECONDS_A_DAY,
-  type Span,
-  spanOf,
   toNanoseconds,
 } from '../../contract/time/dates.ts';
 import { type Pace, STILL } from '../../contract/time/pace.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import type { AboutChip, Settled, StateOfChosen } from '../../engine/act/notices.ts';
+import { unitsOf } from './paces.ts';
 
 /* What the engine tells, in the words of the page. */
 
@@ -52,24 +50,15 @@ export function dateInWords(date: ExactDate, calendar: Calendar): string {
 /** How time runs, to three digits and in the longest unit that it fills: 1 day on each second. */
 export function paceInWords(pace: Pace, calendar: Calendar): string {
   if (compareSpans(pace, STILL) === 0) return 'It stands still';
-  const covered = Number(toNanoseconds(pace));
-  const way = covered < 0 ? 'back' : 'on';
-  const [unit, length] = unitsOf(calendar).find(([, length]) => Math.abs(covered) >= length) ?? [
+  const covered = toNanoseconds(pace);
+  const [way, size] = covered < 0n ? ['back', -covered] : ['on', covered];
+  const units = unitsOf(calendar);
+  const [unit, length] = units.find(([, length]) => size >= length) ?? [
     'second',
-    NANOSECONDS_A_SECOND,
+    BigInt(NANOSECONDS_A_SECOND),
   ];
-  const count = toThreeDigits(Math.abs(covered) / length);
+  const count = toThreeDigits(Number(size) / Number(length));
   return `${countInWords(count)} ${unit}${count === 1 ? '' : 's'} ${way} each second`;
-}
-
-/** What a pace is told in, the longest first, in nanoseconds. */
-function unitsOf(calendar: Calendar): readonly (readonly [unit: string, length: number])[] {
-  return [
-    ['year', Number(toNanoseconds(yearsOf(calendar, 1)))],
-    ['day', SECONDS_A_DAY * NANOSECONDS_A_SECOND],
-    ['hour', 3600 * NANOSECONDS_A_SECOND],
-    ['minute', 60 * NANOSECONDS_A_SECOND],
-  ];
 }
 
 function countInWords(count: number): string {
@@ -77,23 +66,6 @@ function countInWords(count: number): string {
   if (count >= 1e9) return `${withCommas(toThreeDigits(count / 1e9))} billion`;
   if (count >= 1e6) return `${withCommas(toThreeDigits(count / 1e6))} million`;
   return withCommas(count);
-}
-
-/** The paces that the page offers, from the fastest one back to the fastest one on. */
-export function pacesOf(calendar: Calendar): readonly Pace[] {
-  const on: Pace[] = [
-    { days: 0, nanoseconds: NANOSECONDS_A_SECOND },
-    { days: 0, nanoseconds: 3600 * NANOSECONDS_A_SECOND },
-    { days: 1, nanoseconds: 0 },
-    ...[1, 1000, 1_000_000].map((count) => yearsOf(calendar, count)),
-  ];
-  return [...on.map((pace) => spanOf(-toNanoseconds(pace))).reverse(), STILL, ...on];
-}
-
-function yearsOf(calendar: Calendar, count: number): Span {
-  const { value, fault } = calendar.years(count);
-  if (fault !== undefined) throw new Error(fault);
-  return value;
 }
 
 export function stateInWords({ state, about }: StateOfChosen, chosen: Id): string {

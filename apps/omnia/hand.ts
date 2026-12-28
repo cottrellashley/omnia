@@ -61,10 +61,10 @@ function isOnControl(target: EventTarget | null): boolean {
   return target !== null && 'closest' in target && (target as Element).closest(control) !== null;
 }
 
-/** So many pixels of a wheel double the width. One notch of a mouse is 100 or a little more. */
-const WHEEL = 240;
-/** A pinch on a trackpad comes as a wheel. It counts 100 where the picture is to be 2.718 times as wide. */
-const PINCH = 100 * Math.LN2;
+/** For each pixel of a wheel the picture gets e to this power times as wide. A notch of a mouse is 100, and makes 4.9%. */
+const WHEEL = 0.000477;
+/** A pinch on a trackpad comes as a wheel too. It counts in hundredths, so that the picture goes with the fingers. */
+const PINCH = 0.01;
 /** Where a wheel counts in lines, a notch is three of them. */
 const LINE = 33;
 
@@ -74,7 +74,7 @@ export function doublingsOf(
   aPage: number,
 ): number {
   const pixels = deltaY * ([1, LINE, aPage][deltaMode] ?? 1);
-  return pixels / (ctrlKey ? PINCH : WHEEL);
+  return (pixels * (ctrlKey ? PINCH : WHEEL)) / Math.LN2;
 }
 
 /** Where a pointer is, in pixels. */

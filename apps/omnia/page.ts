@@ -22,7 +22,7 @@ const asked = askedFor();
 
 /** The last picture that was told of. */
 let last: Shown | undefined;
-/** How time runs once the space bar lets it run on. */
+/** How time runs once it is let go on. */
 let going: Pace = { days: 0, nanoseconds: NANOSECONDS_A_SECOND };
 
 // Change 0008 settles where a release lies. Until then nothing but this line knows it.
@@ -31,7 +31,14 @@ const place = byId('place');
 const engine = openEngine(place, { release, ...(asked?.value && { view: asked.value }) });
 const act = (action: Action) => engine.act(action);
 
-const panel = makePanel({ act, linkNow: () => (last ? addressOf(last.view) : location.href) });
+const stopOrGoOn = () => act({ pace: last === undefined || isStill(last) ? going : STILL });
+
+const panel = makePanel({
+  act,
+  stopOrGoOn,
+  going: () => going,
+  linkNow: () => (last ? addressOf(last.view) : location.href),
+});
 const address = keepAddress(({ value, faults }) => {
   panel.forget();
   if (value) act({ open: value });
@@ -45,10 +52,7 @@ const atRest = onceStill(({ view }) => {
 if (world !== wanted) panel.warn(`There is no world "${wanted}" here, so this is the world "${world}".`);
 if (asked?.faults) panel.wrongLink(asked.faults);
 engine.listen(hear);
-followHands(place, {
-  act,
-  stopOrGoOn: () => act({ pace: last === undefined || isStill(last) ? going : STILL }),
-});
+followHands(place, { act, stopOrGoOn });
 
 function hear(notice: Notice): void {
   if ('opened' in notice) panel.opened(notice.opened);

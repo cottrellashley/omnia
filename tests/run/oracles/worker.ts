@@ -14,8 +14,8 @@ import { partsOn } from './parts.ts';
 
 /*
  * The worker of the engine, for tests in a browser. All of it is as in the real one, but the oracles stand where the
- * loader and the brain do, and nothing is drawn. The address of the release says which tiny world it is, and how many
- * turns to wait: `/worlds/two/?root=30&way=10`.
+ * loader and the brain do, and nothing is drawn. The address of the release says which tiny world it is. The address of
+ * this file says how many turns to wait: `worker.ts?root=30&way=10`.
  */
 
 const WORLDS = {
@@ -29,8 +29,8 @@ Object.assign(globalThis, { plans });
 
 whenStarted(({ port }) => {
   runEngine(port, ({ release }) => {
-    const { pathname, searchParams } = new URL(release);
-    const recipes = WORLDS[pathname.includes('/two/') ? 'two' : 'one'];
+    const { searchParams } = new URL(import.meta.url);
+    const recipes = WORLDS[release.includes('/two/') ? 'two' : 'one'];
     const { world } = readWorld(recipes.map((text, at) => ({ path: `${at}.yaml`, text })));
     if (!world) throw new Error('The recipes of the tiny world are not sound.');
     return partsOn(world, {

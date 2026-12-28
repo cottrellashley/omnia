@@ -44,7 +44,10 @@ export interface StateOfChosen {
  */
 export type Settled = 'yes' | 'time runs' | 'still coarse' | 'not here yet';
 
-/** An action that changed nothing, and why. */
+/**
+ * An action that changed nothing, and why. No fault is named where nothing was wrong with it: something else was opened
+ * or chosen before its turn came, or the engine broke.
+ */
 export interface Refused {
   readonly refused: Action;
   readonly number: number;
