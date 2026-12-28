@@ -208,3 +208,8 @@ function partedBy<Stay>(stays: readonly Stay[], parts: number, partOf: (stay: St
   for (const stay of stays) (all[partOf(stay)] as Stay[]).push(stay);
   return all;
 }
+
+/** The first instant after a cell. */
+export function endOf({ from, length }: Cell): bigint {
+  return from + length;
+}
