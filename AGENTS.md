@@ -104,7 +104,7 @@ Do not quietly build something else.
 | The whole of Omnia, from the observable universe to a material | `docs/vision.md` |
 | What the owner asked for | `docs/requirements.md` |
 | How the engine works | `docs/design.md` |
-| How everything is drawn: strokes, washes, shade and marks | `docs/look.md` |
+| How everything is drawn: washes, shade, lines and marks | `docs/look.md` |
 | The order of work, and the folders | `docs/plan.md` |
 | What must pass, and when | `docs/gates.md` |
 | Every limit, and whether it is measured | `docs/limits.md` |

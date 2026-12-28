@@ -55,6 +55,7 @@ const WORDS: { readonly [Sort in keyof Entries]: (address: AddressOf<Sort>) => s
   thing: ({ of }) => `"${of}"`,
   tiles: ({ of, part, tile }) => `the tiles in ${placeOf(tile)} of the map "${part}" of "${of}"`,
   lives: ({ of, tile }) => `what stands on "${of}" in ${placeOf(tile)}`,
+  material: ({ part }) => `the material "${part}"`,
   cover: ({ of }) => `what the zoom shows of "${of}"`,
   times: ({ piece = 0 }) => `piece ${piece} of the index of times`,
   names: ({ piece = 0 }) => `piece ${piece} of the index of names`,

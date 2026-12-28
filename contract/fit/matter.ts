@@ -133,3 +133,17 @@ export function* waysLeadDown({ specimens }: Records): Faults {
     }
   }
 }
+
+/** Some way down leads to every sample. Nobody could ever come to one that no recipe names. */
+export function* onSomeWay({ materials, specimens }: Records): Faults {
+  const named = new Set([
+    ...materials.flatMap(({ value }) => value.states.flatMap(({ sample }) => sample ?? [])),
+    ...specimens.flatMap(({ value }) => value.next?.specimen ?? []),
+  ]);
+  for (const held of specimens) {
+    const { id } = held.value;
+    if (named.has(id)) continue;
+    const said = `No way down leads to "${id}", so nobody could ever see it. Name it as the "sample" of a state of a material, or as the "next" of another specimen.`;
+    yield held.wrong(['specimen'], said);
+  }
+}

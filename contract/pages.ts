@@ -37,7 +37,7 @@ const version: Reader<typeof VERSION> = (given) => {
 
 /** What stands at the head of a page of content. */
 export type ContentHeader =
-  TileHeader | HeightsHeader | OutsidesHeader | LooksHeader | OutlinesHeader | StaysHeader;
+  TileHeader | HeightsHeader | OutsidesHeader | LooksHeader | OutlinesHeader | StaysHeader | SpecimenHeader;
 
 /**
  * The head of a page that holds one tile of one layer, as it is at one date. The page does not say when that is. The
@@ -128,7 +128,20 @@ export interface StaysHeader {
   readonly shapes: number;
 }
 
-const contentSort = oneOf('tile', 'heights', 'outsides', 'looks', 'outlines', 'stays');
+/** The head of a page that holds a specimen. `specimen-page.ts` says how. */
+export interface SpecimenHeader {
+  readonly contract: typeof VERSION;
+  readonly holds: 'specimen';
+  readonly of: Id;
+  /** How many of each there are: forms, flat sides, copies, grains, and cells of the block that the grains fill. */
+  readonly forms: number;
+  readonly sides: number;
+  readonly copies: number;
+  readonly grains: number;
+  readonly cells: number;
+}
+
+const contentSort = oneOf('tile', 'heights', 'outsides', 'looks', 'outlines', 'stays', 'specimen');
 
 const tileHeader = record<TileHeader>({
   contract: version,
@@ -190,6 +203,17 @@ const staysHeader = record<StaysHeader>({
   shapes: count,
 });
 
+const specimenHeader = record<SpecimenHeader>({
+  contract: version,
+  holds: oneOf('specimen'),
+  of: id,
+  forms: count,
+  sides: count,
+  copies: count,
+  grains: count,
+  cells: count,
+});
+
 const contentHeaders = {
   tile: tileHeader,
   heights: heightsHeader,
@@ -197,6 +221,7 @@ const contentHeaders = {
   looks: looksHeader,
   outlines: outlinesHeader,
   stays: staysHeader,
+  specimen: specimenHeader,
 };
 
 export const contentHeader: Reader<ContentHeader> = inThisVersion((given) => {
@@ -208,11 +233,12 @@ export interface PageAddress {
   readonly release: string;
   /**
    * The root of the release, one thing in the tree, the tiles of a map, what stands on the ground, what the zoom has to
-   * show of one thing, or a piece of one of the two indexes, which are of times and of names.
+   * show of one thing, the way down into a material, or a piece of one of the two indexes, which are of times and of
+   * names.
    */
-  readonly holds: 'root' | 'thing' | 'tiles' | 'lives' | 'cover' | 'times' | 'names';
+  readonly holds: 'root' | 'thing' | 'tiles' | 'lives' | 'cover' | 'material' | 'times' | 'names';
   readonly of?: Id;
-  /** The map that the tiles are of, or the plate that carries what stands on the ground. */
+  /** The map that the tiles are of, the plate that carries what stands on the ground, or the material by its name. */
   readonly part?: string;
   /** For tiles and for what stands on the ground, the tile that stands over all that the page speaks of. */
   readonly tile?: Tile;
@@ -222,7 +248,7 @@ export interface PageAddress {
 
 const pageAddress = record<PageAddress>({
   release: name,
-  holds: oneOf('root', 'thing', 'tiles', 'lives', 'cover', 'times', 'names'),
+  holds: oneOf('root', 'thing', 'tiles', 'lives', 'cover', 'material', 'times', 'names'),
   of: optional(id),
   part: optional(name),
   tile: optional(tile),

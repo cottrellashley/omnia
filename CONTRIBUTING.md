@@ -31,7 +31,7 @@ These commands help on the way.
 | `npm run journey -- <recipes> <survey> apps/omnia/matter` | Cooks a [local journey](#from-a-survey-to-a-material) with its survey and materials |
 | `npm run visit -- <name> [port]` | Builds and serves a local copy of the app with that release |
 | `npm run pages` | Serves the pages of the repository to your own browser, on your own graphics chip. The lit ball is then at `http://127.0.0.1:5173/tests/gpu/ball/index.html`, and the rig at `http://127.0.0.1:5173/apps/rig/index.html` |
-| `npm run build` | Builds the pages that are published into `dist/`, and cooks both tiny worlds beside them, as the host does at every merge into `main` |
+| `npm run build` | Builds the pages that are published into `dist/`, and cooks the worlds beside them, as the host does at every merge into `main`: our own universe out of `content/cosmos`, as soon as it is there, and both tiny worlds. If one of them cannot be cooked, the build says why and goes on with the others |
 | `npm run ride` | Takes Omnia from the whole universe to a wall in your own Chrome, and says where it is slow. [slowest.md](docs/slowest.md) tells how to read it |
 | `npm run numbers -- <file>` | Reads a file of numbers from the rig, and says which limits it holds and which it misses |
 
@@ -67,6 +67,8 @@ GitHub draws the same pictures on every pull request, so its answer is there eve
 ## Recipes
 
 The two tiny worlds in `tests/worlds` are made of recipes, and show each sort of record in use. `tests/contract/bad` holds the wrong ones. Each stands under a comment that says what is wrong with it, and the message that it must get is written at the end of the line at fault. A new rule for recipes comes with such an example.
+
+Recipes that several worlds share lie in a folder of their own. A world names such a folder in the recipe of its release, by the way to it from the top of the repository: `with: [content/matter]`. Everything that reads the recipes of the world then reads those beside them, as if they lay in its own folder. So no two of them may describe the same thing or the same material.
 
 ## A real place out of open map data
 
@@ -107,7 +109,7 @@ Only buildings change here. The streets, heights and water are one map for all d
 
 ### From a survey to a material
 
-This local trial needs three inputs. Keep the map, its recipes, the survey and the cooked release out of Git. The public build ships only the two tiny worlds.
+This local trial needs three inputs. Keep the map, its recipes, the survey and the cooked release out of Git. The public build ships only what lies in `content/`, and the two tiny worlds.
 
 1. **Recipes.** Give one town on a body, with a ground, building styles and a register of years as above. Use a Gregorian calendar. Choose a release name of letters, digits, underscores or hyphens. Here the release is called `sample`.
 2. **Survey.** Give north-up images in longitude and latitude, from the whole globe down to the town. Put `manifest.json` beside them. Give the centre of the town as longitude then latitude, each image's bounds in degrees, its width (`span`) in metres and its credit. Use local filenames ending in `.jpg`, `.jpeg`, `.png` or `.webp`. This example shows the order and fields for a made-up town on the equator. Add intermediate levels so each closer image can take over while the previous one is still sharp.

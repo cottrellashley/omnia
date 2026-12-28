@@ -8,6 +8,15 @@ Directory, cover block:one/sun: one page, 237b0865ac108fcf
 Directory, cover block:one/system: one page, 4b933825d0633dfb
 Directory, cover block:one/town: one page, b511172d6dfed000
 Directory, lives of block:one/home, plate "north", piece 0, level 9: 2 pages, 352d3da3411a38fe
+Directory, material "basalt": one page, 831cdb2914605c3d
+Directory, material "brick": one page, 3cc5ea158c98f264
+Directory, material "earth": one page, a310a492d4d19e00
+Directory, material "gas": one page, ff9126bdc8220560
+Directory, material "marble": one page, 3ab8012c4311bfd2
+Directory, material "plasma": one page, b9096715ffe50721
+Directory, material "rock": one page, d4fd41640206c488
+Directory, material "steel": one page, f07beceb56e2f0e1
+Directory, material "water": one page, cb71885ecbd8e339
 Directory, names piece 0: one page, e370df3c41703f62
 Directory, root: one page, e6a8f9b50507e376
 Directory, thing block:one/all: one page, adfccbe3908e164f

@@ -31,7 +31,7 @@ Where two pages disagree, the higher one in this list wins, and the lower one is
 | [vision.md](vision.md) | The whole of Omnia in one page: every scale, the way from each to the next, and what is decided, assumed and open | Something that it tells is no longer true |
 | [requirements.md](requirements.md) | What the owner requires, each with a number | The owner says something new |
 | [design.md](design.md) | The design of the engine, and its twenty-three promises | A decision note changes it |
-| [look.md](look.md) | The rules of the ink: how everything in Omnia is drawn, with pictures | A decision note changes a rule |
+| [look.md](look.md) | How everything in Omnia is drawn: ink and colour on the ground, with pictures | A decision note changes a rule |
 | [plan.md](plan.md) | The goals, the milestones, the folders, the risks, the first fourteen changes | A decision note changes it |
 | [gates.md](gates.md) | One gate for each promise: its test, where it runs, its pass mark, and when it must first pass | A decision note changes a mark |
 | [limits.md](limits.md) | Every limit, how it is measured, and a column for each measure laptop | A laptop measures one, or a decision note changes one |

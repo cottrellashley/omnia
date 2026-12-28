@@ -1,11 +1,11 @@
-import { existsSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { type Browser, chromium } from 'playwright-core';
 import { FLAGS } from '../browser/browser.ts';
 import { pinnedChrome } from '../browser/chrome.ts';
 import { buildSite, commitOf, serveSite } from '../build/site.ts';
-import { cookWorlds } from '../build/worlds.ts';
+import { WORLDS } from '../build/worlds.ts';
 import { rideAlong } from './rider.ts';
 import { SHORT, WHOLE } from './route.ts';
 import { tableOf, tableOfJumps } from './told.ts';
@@ -17,8 +17,8 @@ import { tableOf, tableOfJumps } from './told.ts';
 
 const { values: asked } = parseArgs({
   options: {
-    /** The world to open. */
-    world: { type: 'string', default: 'one' },
+    /** The world to open. Without it, it is the one that the page opens by itself. */
+    world: { type: 'string' },
     /** A folder that `npm run cook` made, whose world is not one of the two that are published. */
     cooked: { type: 'string' },
     /** Pages that are served already, such as the public ones. Without it the pages are built and served here. */
@@ -40,7 +40,10 @@ const site = asked.at ?? served?.address ?? '';
 let browser: Browser | undefined;
 try {
   browser = await openChrome();
-  const address = new URL(`/omnia/?world=${world}${asked.link ? `#${asked.link}` : ''}`, site).href;
+  const address = new URL(
+    `/omnia/${world ? `?world=${world}` : ''}${asked.link ? `#${asked.link}` : ''}`,
+    site,
+  ).href;
   console.log(`Riding ${address}`);
   const way = {
     route: asked.short ? SHORT : WHOLE,
@@ -69,10 +72,13 @@ try {
 /** Builds the pages into dist/, with the world beside them, and serves them on this machine as the host does. */
 async function serveHere() {
   const into = join(repository, 'dist');
-  await buildSite(repository, into);
-  await cookWorlds(repository, into);
-  if (asked.cooked && !existsSync(join(into, 'worlds', world))) {
+  await buildSite(repository, into, WORLDS);
+  if (asked.cooked && world) {
     symlinkSync(resolve(asked.cooked), join(into, 'worlds', world), 'junction');
+    // The build writes into the page which worlds lie beside it.
+    const page = join(into, 'omnia/index.html');
+    const told = readFileSync(page, 'utf8');
+    writeFileSync(page, told.replace(/(name="worlds" content=")/, `$1${world} `));
   }
   return serveSite(repository, into);
 }
