@@ -1,4 +1,4 @@
-import { EDGES } from '../../kit/shaders/pieces.ts';
+import { DRAWN, EDGES } from '../../kit/shaders/pieces.ts';
 import type { Chip } from '../gpu/chip.ts';
 import type { DrawPass } from '../gpu/passes.ts';
 import { makeBufferPool } from '../gpu/pools.ts';
@@ -6,6 +6,7 @@ import { buildShader } from '../gpu/shaders.ts';
 import type { Sight } from '../plan/eye.ts';
 import finishCode from './finish.wgsl?raw';
 import type { SharedPicture } from './picture.ts';
+import type { ThemeOnChip } from './theme.ts';
 
 /* The last pass of every picture: from light to what a screen shows, with ink. */
 
@@ -37,10 +38,14 @@ export interface FinishPass {
   over(picture: SharedPicture): void;
 }
 
-export async function buildFinish(chip: Chip, format: GPUTextureFormat): Promise<FinishPass> {
+export async function buildFinish(
+  chip: Chip,
+  format: GPUTextureFormat,
+  theme: ThemeOnChip,
+): Promise<FinishPass> {
   const { device } = chip;
   const numbers = makeBufferPool(chip, 'finish', { slots: 1, bytes: 48, usage: GPUBufferUsage.UNIFORM });
-  const module = await buildShader(chip, 'engine/shared/finish.wgsl', finishCode, EDGES);
+  const module = await buildShader(chip, 'engine/shared/finish.wgsl', finishCode, EDGES, DRAWN);
   const pipeline = await device.createRenderPipelineAsync({
     label: 'finish',
     layout: 'auto',
@@ -55,7 +60,7 @@ export async function buildFinish(chip: Chip, format: GPUTextureFormat): Promise
       numbers.write(0, new Float32Array([...pixels, ...screen, ...more]));
     },
     over({ light, things }) {
-      const entries = [numbers.at(0), light, things, smooth].map((resource, binding) => ({
+      const entries = [numbers.at(0), light, things, smooth, theme.numbers].map((resource, binding) => ({
         binding,
         resource,
       }));

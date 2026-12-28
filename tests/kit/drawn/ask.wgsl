@@ -32,6 +32,13 @@ fn light(@builtin(global_invocation_id) at: vec3u) {
   answers[at.x] = vec4f(lit, 1);
 }
 
+// Light as a camera has it.
+@compute @workgroup_size(64)
+fn space(@builtin(global_invocation_id) at: vec3u) {
+  if at.x >= arrayLength(&questions) { return; }
+  answers[at.x] = vec4f(space_of(questions[at.x].first.rgb, theme), 1);
+}
+
 // How much further what lies behind is, and how wide a pixel is there, in metres.
 @compute @workgroup_size(64)
 fn edge(@builtin(global_invocation_id) at: vec3u) {

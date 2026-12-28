@@ -194,6 +194,23 @@ describe.for(Object.keys(PAINTS) as Painted[])('the theme %s', (theme) => {
     expect(bright(light)).toBeGreaterThan(1.4 * bright(deep));
     expect(bright(deep)).toBeGreaterThan(0.005);
   });
+
+  test('leaves space as a camera sees it, or lifts its dark and keeps the order of its light', async () => {
+    const greys = between(0, 1, 400).map((grey) => [grey ** 3, grey ** 3, grey ** 3]);
+    const seen = [...greys, ...colours.map((colour) => [...colour])];
+    const painted = await ask('space', seen, theme);
+    if (PAINTS[theme].space[3] === 0) {
+      for (const [nth, colour] of painted.entries()) {
+        for (const [part, light] of colour.entries()) expect(light).toBeCloseTo(seen[nth]?.[part] ?? 0, 5);
+      }
+      return;
+    }
+    const told = painted.slice(0, greys.length).map(bright);
+    expect(neverFalls(told)).toBe(true);
+    expect(told[0]).toBeGreaterThan(0.002);
+    expect(told[0]).toBeLessThan(0.04);
+    expect(Math.max(...painted.flat())).toBeLessThan(2);
+  });
 });
 
 describe('a line', () => {

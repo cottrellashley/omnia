@@ -18,7 +18,7 @@ export interface Paints {
    * light it is.
    */
   readonly wash: readonly [full: number, lifts: number, light: number];
-  /** What plants, warm colours and greys are drawn to, on what stands on the ground. */
+  /** What plants, warm colours and greys are drawn to, on what stands on the ground. What is blue goes to `light`. */
   readonly leaf: Drawn;
   readonly warm: Drawn;
   readonly grey: Drawn;
@@ -40,6 +40,8 @@ export interface Paints {
   readonly light: Colour;
   /** A pane of glass by day, and how much lighter it is where it faces the side that the lamp stands on. */
   readonly pane: readonly [...Colour, toward: number];
+  /** What the dark of space is lifted to, and how far the theme goes there. At 0 space stays as a camera sees it. */
+  readonly space: Drawn;
   /** How far the upper and the lower edge of the picture are out of focus, in widths of it. */
   readonly focus: number;
 }
@@ -63,6 +65,7 @@ export const PAINTS: Readonly<Record<Exclude<Theme, 'survey'>, Paints>> = {
     deep: [0.066, 0.178, 0.226],
     light: [0.122, 0.282, 0.318],
     pane: [0.085, 0.15, 0.205, 0.05],
+    space: [0, 0, 0, 0],
     focus: 0,
   },
   sunbeam: {
@@ -82,6 +85,7 @@ export const PAINTS: Readonly<Record<Exclude<Theme, 'survey'>, Paints>> = {
     deep: [0.012, 0.17, 0.42],
     light: [0.03, 0.44, 0.62],
     pane: [0.05, 0.23, 0.44, 0.08],
+    space: [0.012, 0.011, 0.05, 0.85],
     focus: 0,
   },
   diorama: {
@@ -101,6 +105,7 @@ export const PAINTS: Readonly<Record<Exclude<Theme, 'survey'>, Paints>> = {
     deep: [0.03, 0.2, 0.24],
     light: [0.07, 0.34, 0.36],
     pane: [0.06, 0.12, 0.16, 0.03],
+    space: [0.02, 0.013, 0.014, 0.8],
     focus: 0.012,
   },
   nocturne: {
@@ -120,6 +125,7 @@ export const PAINTS: Readonly<Record<Exclude<Theme, 'survey'>, Paints>> = {
     deep: [0.004, 0.014, 0.05],
     light: [0.01, 0.045, 0.11],
     pane: [0.02, 0.03, 0.09, 0.02],
+    space: [0.004, 0.006, 0.02, 0.9],
     focus: 0,
   },
 };
@@ -127,11 +133,11 @@ export const PAINTS: Readonly<Record<Exclude<Theme, 'survey'>, Paints>> = {
 /** The paints as the chip reads them. */
 export function inNumbers(paints: Paints): Float32Array<ArrayBuffer> {
   const { ink, paper, wash, leaf, warm, grey, street, shade, aslant, full, between, night } = paints;
-  const { lamps, deep, light, pane } = paints;
+  const { lamps, deep, light, pane, space } = paints;
   const colours = [ink, paper, wash, leaf, warm, grey, street, shade, aslant, full, between, night];
-  const all = [...colours, lamps, deep, light, pane];
+  const all = [...colours, lamps, deep, light, pane, space];
   return new Float32Array(all.flatMap(([red, green, blue, more = 0]) => [red, green, blue, more]));
 }
 
 /** The size of those numbers in bytes. */
-export const PAINT_BYTES = 16 * 16;
+export const PAINT_BYTES = 17 * 16;

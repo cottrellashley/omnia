@@ -97,7 +97,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       light: LIGHT_FORMAT,
       shown: shownAs(format),
     }),
-    buildFinish(chip, shownAs(format)),
+    buildFinish(chip, shownAs(format), themes),
   ]);
   casts.push(ground);
   /** Tells everything that reads the inner pictures which ones those are. */

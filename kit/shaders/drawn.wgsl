@@ -20,6 +20,7 @@ struct Theme {
   deep: vec4f,
   light: vec4f,
   pane: vec4f,
+  space: vec4f,
 }
 
 // Water close to the shore.
@@ -29,27 +30,45 @@ const SHALLOWS = vec3f(0.160, 0.350, 0.360);
 // `colour` is what the ground throws back of red, green and blue light, each from 0 to 1. `stands` says whether it is the
 // colour of a thing that stands on the ground.
 fn wash_of(colour: vec3f, stands: bool, theme: Theme) -> vec3f {
-  let grey = grey_of(colour);
-  let full = theme.wash.z * pow(max(grey + theme.wash.x * (colour - grey), vec3f(0)), vec3f(theme.wash.y));
-  return mix(in_palette(full, stands, theme), theme.paper.rgb, theme.paper.a);
+  return mix(in_palette(fuller(colour, theme), stands, theme), theme.paper.rgb, theme.paper.a);
 }
+
+fn fuller(colour: vec3f, theme: Theme) -> vec3f {
+  let grey = grey_of(colour);
+  return theme.wash.z * pow(max(grey + theme.wash.x * (colour - grey), vec3f(0)), vec3f(theme.wash.y));
+}
+
+// What a theme makes of a picture of space. Light and shade are those of a camera, so the colours alone are drawn to its
+// palette, and the dark to a dark of its own. It is flat, because nothing there has a paper that it lies on.
+fn space_of(seen: vec3f, theme: Theme) -> vec3f {
+  if theme.space.a <= 0 { return seen; }
+  let painted = in_palette(fuller(seen, theme), true, theme) * theme.full.rgb / FULL_LIGHT;
+  let dark = theme.space.rgb * exp(-grey_of(seen) / 0.02);
+  return mix(seen, painted + dark, theme.space.a);
+}
+// Full light in ink and colour, which every other theme has more or less of.
+const FULL_LIGHT = 1.36;
 
 fn grey_of(colour: vec3f) -> f32 {
   return dot(colour, vec3f(0.3, 0.55, 0.15));
 }
 
-// A wash drawn toward the colours that a theme has for its sort: for plants, for what is warm, and for what is grey. How
-// light it is stays, so whatever could be told apart can still be told apart.
+// A wash drawn toward the colours that a theme has for its sort: for plants, for what is warm, for what is blue, and for
+// what is grey. How light it is stays, so whatever could be told apart can still be told apart.
 fn in_palette(wash: vec3f, stands: bool, theme: Theme) -> vec3f {
   let grey = max(grey_of(wash), 0.0001);
   let leaf = smoothstep(0.08, 0.3, (wash.g - 0.6 * wash.r - 0.4 * wash.b) / grey);
   let warm = smoothstep(0.12, 0.6, (wash.r - wash.b) / grey) * (1 - leaf);
-  let neither = 1 - max(leaf, warm);
+  let blue = smoothstep(0.3, 1.2, (wash.b - wash.r) / grey) * (1 - leaf);
   let greys = select(theme.street, theme.grey, stands);
-  let far = leaf * theme.leaf.a + warm * theme.warm.a + neither * greys.a;
-  if far <= 0 { return wash; }
-  let to = leaf * theme.leaf.a * theme.leaf.rgb + warm * theme.warm.a * theme.warm.rgb + neither * greys.a * greys.rgb;
-  return mix(wash, to * (grey / grey_of(to)), far);
+  // How far each sort goes. What is blue goes to the lighter colour of water, as far as plants go to theirs.
+  let sorts = vec4f(leaf, warm, blue, 1 - max(leaf, max(warm, blue)));
+  let far = sorts * vec4f(theme.leaf.a, theme.warm.a, theme.leaf.a, greys.a);
+  let all = far.x + far.y + far.z + far.w;
+  if all <= 0 { return wash; }
+  let sea = theme.light.rgb / grey_of(theme.light.rgb);
+  let to = far.x * theme.leaf.rgb + far.y * theme.warm.rgb + far.z * sea + far.w * greys.rgb;
+  return mix(wash, to * (grey / grey_of(to)), all);
 }
 
 // A pane of glass by day. It shows the sky, which is a little lighter on the side that the lamp stands on.
