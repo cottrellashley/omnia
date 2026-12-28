@@ -12,7 +12,7 @@ Directory, cover block:two/오른쪽: one page, 986c52e3538fc3e6
 Directory, cover block:two/왼쪽: one page, 0a2095c5213efa86
 Directory, cover block:two/하나: one page, d932b2c046027e84
 Directory, names piece 0: one page, 5b4ef0fe61e3d25a
-Directory, root: one page, 6769d11cb82637cd
+Directory, root: one page, 681f1f470bd31836
 Directory, thing block:two/δίδυμοι: one page, e3d67c9c5da520cc
 Directory, thing block:two/παν: one page, f23b6ccd731f7935
 Directory, thing block:two/месяц: one page, 6ddd5e81c377f980
