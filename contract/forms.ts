@@ -103,6 +103,19 @@ export interface Solid {
   readonly solid: { readonly corners: readonly Point[] };
 }
 
+/** A block that was cut out of something. Its edges and corners are a little worn, each by an amount of its own. */
+export interface Block {
+  readonly block: {
+    /** How far it reaches from its middle along each axis. */
+    readonly box: Point;
+    /** How much is worn off an edge, more or less. */
+    readonly worn: number;
+    /** How much has broken off at one or two of its corners. */
+    readonly broken?: number;
+    readonly seed: number;
+  };
+}
+
 /** A thread that runs smoothly through some places. */
 export interface Thread {
   readonly thread: {
@@ -166,7 +179,7 @@ export interface SortOfGrain extends Surface {
 }
 
 /** One form, and how it looks. */
-export type Form = (Surface & (Ball | Egg | Rod | Solid | Thread | Tangle | Dots)) | Grains;
+export type Form = (Surface & (Ball | Egg | Rod | Solid | Block | Thread | Tangle | Dots)) | Grains;
 
 const FEWEST_CORNERS = 4;
 /** A page names a grain by one byte. */
@@ -206,6 +219,15 @@ export const form: Reader<Form> = oneForm<Form>({
   }),
   solid: record<Surface & Solid>({
     solid: record({ corners: list(place, FEWEST_CORNERS) }),
+    ...surface,
+  }),
+  block: record<Surface & Block>({
+    block: record<Block['block']>({
+      box: sides('how far the block reaches along each axis [x, y, z], in metres'),
+      worn: metres,
+      broken: optional(metres),
+      seed: optional(seed, 1),
+    }),
     ...surface,
   }),
   thread: record<Surface & Thread>({
