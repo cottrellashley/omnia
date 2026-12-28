@@ -1,9 +1,11 @@
 # A page of stays that serves no date at all
 below: [true, false, false, false]
+heights: [2, 30]
 pages:
   - page: 0123456789abcdef0123456789abcdef
     bytes: 8000
     tile: { face: 0, level: 12, x: 9, y: 9 }
+    heights: [2, 30]
     dates: { from: { day: 9, nanoseconds: 0 }, to: { day: 9, nanoseconds: 0 } } # says: This stretch ends before it begins, or as it begins. Give a "to" later than the "from".
     largest: 12
     models: []
@@ -11,10 +13,12 @@ pages:
 ---
 # Stays of no size, that last for a time with no days in it
 below: [true, false, false, false]
+heights: [2, 30]
 pages:
   - page: 0123456789abcdef0123456789abcdef
     bytes: 8000
     tile: { face: 0, level: 12, x: 9, y: 9 }
+    heights: [2, 30]
     dates: { from: { day: 9, nanoseconds: 0 }, to: { day: 90, nanoseconds: 0 } }
     largest: 0 # says: "largest" is 0. Give metres, more than 0.
     longest: { nanoseconds: 5 } # says: "days" is missing. Give a whole number.
@@ -23,10 +27,12 @@ pages:
 ---
 # A model without its page
 below: [true, false, false, false]
+heights: [2, 30]
 pages:
   - page: 0123456789abcdef0123456789abcdef
     bytes: 8000
     tile: { face: 0, level: 12, x: 9, y: 9 }
+    heights: [2, 30]
     dates: { from: { day: 9, nanoseconds: 0 }, to: { day: 90, nanoseconds: 0 } }
     largest: 12
     models:
@@ -35,10 +41,12 @@ pages:
 ---
 # A quarter that is neither there nor not
 below: [true, false, 7, false] # says: Number 3 of "below" is 7. Give true or false.
+heights: [2, 30]
 pages:
   - page: 0123456789abcdef0123456789abcdef
     bytes: 8000
     tile: { face: 0, level: 12, x: 9, y: 9 }
+    heights: [2, 30]
     dates: { from: { day: 9, nanoseconds: 0 }, to: { day: 90, nanoseconds: 0 } }
     largest: 12
     models: []
@@ -46,10 +54,25 @@ pages:
 ---
 # A tile with three quarters
 below: [true, false, false] # says: "below" is [true,false,false]. Give four, one for each quarter of the tile.
+heights: [2, 30]
 pages:
   - page: 0123456789abcdef0123456789abcdef
     bytes: 8000
     tile: { face: 0, level: 12, x: 9, y: 9 }
+    heights: [2, 30]
     dates: { from: { day: 9, nanoseconds: 0 }, to: { day: 90, nanoseconds: 0 } }
     largest: 12
     models: []
+
+---
+# Ground that lies lower at its highest than at its lowest
+below: [true, false, false, false]
+pages:
+  - page: 0123456789abcdef0123456789abcdef
+    bytes: 8000
+    tile: { face: 0, level: 12, x: 9, y: 9 }
+    heights: [2, 30.5] # says: Number 2 of "heights" is 30.5. Give a whole number of metres.
+    dates: { from: { day: 9, nanoseconds: 0 }, to: { day: 90, nanoseconds: 0 } }
+    largest: 12
+    models: []
+heights: [30, 2] # says: "heights" is [30,2]. Give [lowest, highest] in metres over the ball.

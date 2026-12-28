@@ -10,7 +10,7 @@ import type { Host } from './host.ts';
 
 const SIZE: Size = { across: 1280, down: 720 };
 
-interface Arrival {
+export interface Arrival {
   /** What the link of the page opens. */
   readonly first?: View;
   /** How many pages the room of the engine takes. */

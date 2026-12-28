@@ -201,13 +201,18 @@ test('what the directory says of a tile comes back as it was written', () => {
     page: HASH,
     bytes: 9_000,
     tile: TILE,
+    heights: [-3, 41],
     dates: { from: { day: 5, nanoseconds: 0 }, to: { day: 500, nanoseconds: 7 } },
     largest: 41.5,
     longest: { days: 400, nanoseconds: 0 },
     models: [{ page: HASH, bytes: 3_000 }],
   };
   const { longest: _, ...endless } = page;
-  const entry: LivesEntry = { pages: [page, endless], below: [true, false, false, true] };
+  const entry: LivesEntry = {
+    pages: [page, endless],
+    heights: [-3, 60],
+    below: [true, false, false, true],
+  };
   expect(read(livesEntry, JSON.parse(JSON.stringify(entry)))).toEqual({ value: entry });
 });
 

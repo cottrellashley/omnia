@@ -50,12 +50,14 @@ test('a page for what stands on the ground that is too large is told with its pl
     page: 'a'.repeat(32),
     bytes: 100,
     tile,
+    heights: [0, 1],
     dates: { from: date, to: date },
     largest: 1,
     models: [],
-  };
+  } as const;
   const entry = {
     pages: Array.from({ length: 1100 }, () => named),
+    heights: [0, 1],
     below: [false, false, false, false],
   } as const;
   const address = { release, holds: 'lives', of, part: 'none', tile, piece: 0 } as const;

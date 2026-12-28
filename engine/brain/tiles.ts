@@ -81,6 +81,15 @@ interface Levels {
   isWanted?(tile: Tile): boolean;
 }
 
+/** Whether a picture shows any part of one tile. */
+export function isTileSeen(sight: Sight, { face, level, x, y }: Tile): boolean {
+  const edges = edgesOf(sight);
+  const side = sideOfCube(sight.axes, face, edges);
+  const at = (line: number) => lineAt(line / 2 ** level);
+  const lines = { left: at(x), right: at(x + 1), bottom: at(y), top: at(y + 1) };
+  return shareSeen(side, edges, lines, cornersIn(side, lines), level) !== 'none';
+}
+
 function lookedFor(
   sight: Sight,
   among: Among,
@@ -94,13 +103,7 @@ function lookedFor(
     const lookedInto = among.shareOf(tile);
     if (lookedInto === 'none') continue;
     const side = sideOfCube(sight.axes, face, edges);
-    const { left, right, bottom, top } = WHOLE_FACE;
-    const corners = [
-      seenAt(side, left, bottom),
-      seenAt(side, right, bottom),
-      seenAt(side, left, top),
-      seenAt(side, right, top),
-    ] as const;
+    const corners = cornersIn(side, WHOLE_FACE);
     const on = { side, edges, coarsest, finest, among, isWanted, found, count };
     search(on, { tile, lines: WHOLE_FACE, corners, lookedInto, isAllSeen: false });
     if (count.finest > among.most) break;
@@ -201,6 +204,15 @@ function cornersOf({ left, right, bottom, top }: Edges): Spot[] {
 
 /** The corners of a tile as the eye sees them: at its left and right below, and then above. */
 type Corners = readonly [Spot, Spot, Spot, Spot];
+
+function cornersIn(side: Side, { left, right, bottom, top }: Edges): Corners {
+  return [
+    seenAt(side, left, bottom),
+    seenAt(side, right, bottom),
+    seenAt(side, left, top),
+    seenAt(side, right, top),
+  ];
+}
 
 /** A tile that a search has come to, with what is known of it from the tile over it. */
 interface Met {
