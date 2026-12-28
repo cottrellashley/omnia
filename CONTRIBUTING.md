@@ -40,6 +40,8 @@ These commands help on the way.
 
 A file of tests is named like `tests/oracles/pin.test.ts`, and one that draws like `tests/gpu/ball.chip.test.ts`. Under any other name its tests would never run, so the command refuses it. It also refuses a test that is skipped or still to be written.
 
+A file of tests that times something is named like `tests/brain/speed.test.ts`. It runs after the others, with nothing beside it. The files that draw run one after another in one process. A new one in `tests/draw` takes its browser from `tests/draw/kept.ts`. Then it finds the page that draws with everything built already, and that saves about 20 s.
+
 A new check comes with a planted fault in `tests/verify/planted-faults.test.ts`, which proves that the check still catches it. What is sound and could be taken for a fault goes into the first copy there, which has to pass.
 
 ## Merging
@@ -53,7 +55,7 @@ npm run merge -- 105 --wait
 This merges pull request 105 once nothing stands in its way, and says until then what it waits for.
 
 1. It joins `main` without a clash, all its checks are green, and its types fit those of `main` as it is now.
-2. No larger pull request is waiting that would clash with it. The larger one is the one that changes more lines. It goes first for 20 minutes after its last push. It loses its turn if a check fails, or if it is a draft.
+2. No larger pull request is waiting that would clash with it. The larger one is the one that changes more lines. It goes first while its checks run, and for 10 minutes after that. It loses its turn if a check fails, or if it is a draft.
 
 One that clashes with no larger one never waits for others. While you wait, push nothing small to it, because each push starts its checks again. The command reads GitHub with `gh`, which has to be signed in ([D-0058](docs/decisions/0058-the-larger-one-goes-first.md)).
 

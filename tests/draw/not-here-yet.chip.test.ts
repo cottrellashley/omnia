@@ -2,8 +2,9 @@ import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { FACES } from '../../contract/tiles.ts';
 import type { AxesSeen, Need, Plan, TileSeen } from '../../engine/plan/plan.ts';
-import { type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
+import type { PinnedBrowser } from '../../tools/browser/browser.ts';
 import { ballOf, type Light, lampOf, openPage } from './hand-made.ts';
+import { startBrowser } from './kept.ts';
 
 /* What a globe shows while the pages are on their way that say what lies on it, and what lights it. */
 

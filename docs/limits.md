@@ -119,6 +119,8 @@ These follow by arithmetic, and the cook enforces them as limits on content.
 
 So the outside that a parent holds must carry the first pictures of a thing just chosen, and a steady zoom is coarser at its edges and sharpens when it stops.
 
+The cook holds a map to the second row by what a whole picture needs. The 30 heaviest tiles of one level, on one date, take no more than 30 times 24 KB together. One tile may take more than its share where those beside it take less ([D-0184](decisions/0184-a-tile-is-weighed-with-those-beside-it.md)).
+
 Travelling is what the second row speaks of. While the view rests, or has just jumped, the loader uses the whole line. After a jump a whole picture of up to 144 tiles has to come, and not the 30 of a steady zoom. In a simulation it is true after 0.43 s and sharp after 1.13 s with 24 KB for each tile, and after 0.38 s and 0.75 s with 12 KB, for 95% of jumps ([D-0066](decisions/0066-the-order-of-loading.md)).
 
 A link takes three requests in a row: the page of the directory for its thing, the page of the directory for the tiles, and the tiles. The first of them holds the outside of everything on the way to the thing, and so it says which maps lie there ([D-0032](decisions/0032-the-directory-cover-and-the-record.md)). With a round trip of 60 ms the three take 0.18 s of the second that a jump may take.

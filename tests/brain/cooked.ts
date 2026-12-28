@@ -6,6 +6,7 @@ import type { Child, LookEntry, Outside } from '../../contract/outside.ts';
 import type { HeightsHeader, PageLink, PageName } from '../../contract/pages.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import type { WayDown } from '../../contract/way-down.ts';
+import { tiledIn } from '../../cook/directory/reach.ts';
 import { tilePagesOf } from '../../cook/directory/tiles.ts';
 import { standsOn } from '../../cook/lives/stands.ts';
 import { firstTiles, livesPagesOf } from '../../cook/lives/walk.ts';
@@ -56,18 +57,11 @@ export async function knownFrom(
           if ('looks' in content) looks.set(page, content.looks);
         }
       }
-      const { ground } = outside;
-      const raised = ground?.heights ? [{ name: ground.name, finest: ground.heights.finest }] : [];
-      const mapped = outside.maps.map(({ name, finest, picture }) => {
-        return { name, finest: Math.max(finest, picture?.finest ?? 0) };
-      });
-      for (const { name, finest } of [...mapped, ...raised]) {
+      for (const map of tiledIn(outside)) {
+        const { name } = map;
         maps.add(JSON.stringify([outside.id, name]));
-        for (const { over, piece, entries = [] } of await tilePagesOf(directory, {
-          of: outside.id,
-          name,
-          finest,
-        })) {
+        for (const { over, piece, entries, fault } of await tilePagesOf(directory, map)) {
+          if (!entries) throw new Error(fault);
           tiles.set(JSON.stringify([outside.id, name, over, piece]), entries);
           for (const page of entries.flatMap(({ layer, cuts }) => (layer === HEIGHTS ? cuts : []))) {
             const content = 'page' in page ? await opened(shelf, page.page) : undefined;

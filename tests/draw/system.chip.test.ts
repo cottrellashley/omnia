@@ -2,9 +2,10 @@ import { resolve } from 'node:path';
 import { PNG } from 'pngjs';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { LINE_ENDS, type Plan, SIGN, type Spot } from '../../engine/plan/plan.ts';
-import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
+import type { OpenPage, PinnedBrowser } from '../../tools/browser/browser.ts';
 import { randomWholes } from '../random.ts';
 import { ballAt, lampAt, markAt, onOrbit, orbitOf, planByHand, SIDE } from './by-hand.ts';
+import { startBrowser } from './kept.ts';
 
 /*
  * What is thin in space, drawn on the software chip from plans that are written by hand: the lines of orbits, the marks,

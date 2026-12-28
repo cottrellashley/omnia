@@ -24,6 +24,8 @@ export interface Sight {
   readonly halves: readonly [aside: number, up: number];
   /** How many widths more the picture takes in for each width that one goes further off. With 0 it is flat. */
   readonly perspective: number;
+  /** What the picture shows of it, where somebody has worked that out already. It is the same along any axes. */
+  readonly cutOut?: CutOut;
 }
 
 /** How much of a tile something holds for. */
@@ -69,6 +71,8 @@ export function tilesDownTo(
 
 /** Whether the tiles that a search finds of a level are no more than a picture may show. */
 export function areFew(sight: Sight, level: number, among: Among): boolean {
+  // Nobody has to look where the whole globe has no more.
+  if (FACES.length * 4 ** level <= among.most) return true;
   const countOf = (finest: number) => lookedFor(sight, among, { coarsest: finest + 1, finest }).count;
   // A tile has four quarters. So those over them are nearly always enough to know it, and they are found much sooner.
   return (level > 0 && 4 * countOf(level - 1) <= among.most) || countOf(level) <= among.most;
@@ -88,8 +92,8 @@ interface Levels {
 
 /** Whether a picture shows any part of one tile. */
 export function isTileSeen(sight: Sight, { face, level, x, y }: Tile): boolean {
-  const cuts = cutsOf(sight);
-  const side = sideOfCube(sight.axes, face, cornersOf(cuts));
+  const { cuts, corners } = sight.cutOut ?? cutOutOf(sight);
+  const side = sideOfCube(sight.axes, face, corners);
   const at = (line: number) => lineAt(line / 2 ** level);
   const lines = { left: at(x), right: at(x + 1), bottom: at(y), top: at(y + 1) };
   return cutsThrough(side, cuts, lines, cornersIn(side, lines), level) !== undefined;
@@ -100,8 +104,7 @@ function lookedFor(
   among: Among,
   { coarsest, finest, isWanted = () => true }: Levels,
 ): { readonly found: readonly Found[][]; readonly count: number } {
-  const cuts = cutsOf(sight);
-  const seen = cornersOf(cuts);
+  const { cuts, corners: seen } = sight.cutOut ?? cutOutOf(sight);
   const found: Found[][] = Array.from({ length: finest + 1 }, () => []);
   const count = { finest: 0 };
   for (const face of FACES.keys()) {
@@ -154,7 +157,18 @@ interface Cut {
 /** All that cuts out what a picture shows of a globe: the horizon, and the edges of the picture. */
 type Cuts = readonly Cut[];
 
-function cutsOf({ at, radius, halves, perspective }: Sight): Cuts {
+/** What a picture shows of a globe: all that cuts it out, and where its corners are. */
+export interface CutOut {
+  readonly cuts: Cuts;
+  readonly corners: readonly Spot[];
+}
+
+export function cutOutOf(sight: Omit<Sight, 'axes' | 'cutOut'>): CutOut {
+  const cuts = cutsOf(sight);
+  return { cuts, corners: cornersOf(cuts) };
+}
+
+function cutsOf({ at, radius, halves, perspective }: Omit<Sight, 'axes' | 'cutOut'>): Cuts {
   const toward = at[2];
   /** The plane through one edge of the picture and the eye. It leans outward the further off it is. */
   const edge = (axis: 0 | 1, side: 1 | -1): Cut => {

@@ -1,10 +1,11 @@
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import type { Plan } from '../../engine/plan/plan.ts';
-import { type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
+import type { PinnedBrowser } from '../../tools/browser/browser.ts';
 import { coarser, cooked } from '../cook/cooked.ts';
 import { tinyWorld } from '../worlds/worlds.ts';
 import { type DrawnWorld, openDrawing } from './drawn.ts';
+import { startBrowser } from './kept.ts';
 import marked from './marks.json' with { type: 'json' };
 
 /*

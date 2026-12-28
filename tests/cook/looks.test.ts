@@ -6,6 +6,7 @@ import type { PageName } from '../../contract/pages.ts';
 import type { MapOnGlobe } from '../../contract/parts.ts';
 import type { Pair } from '../../contract/places.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
+import type { World } from '../../contract/world.ts';
 import { blockOf } from '../../cook/block.ts';
 import { withKeys } from '../../cook/map/draw.ts';
 import { type MapToCut, mapsToCut } from '../../cook/map/sheets.ts';
@@ -27,8 +28,9 @@ import { type Sheet, sheetsIn } from './truth.ts';
 
 type LayerKey = MapOnGlobe['layers'][number]['keys'][number];
 
+const of = 'block:small/globe';
+
 describe('a globe that changes all over on more dates than the page of its parent has room for', () => {
-  const of = 'block:small/globe';
   const world = drifting(120);
   const sheets = sheetsIn(world);
   let crew: Crew;
@@ -138,12 +140,38 @@ describe('a globe that changes all over on more dates than the page of its paren
     expect([...partly.shelf.names()].sort()).toEqual([...clean.shelf.names()].sort());
     expect(partly.record).toEqual(clean.record);
   });
+});
 
-  /** What the page of the parent holds of the globe. */
-  async function childIn({ directory, shelf }: Cooked): Promise<Child | undefined> {
-    const [entry] = await entriesAt(directory, { holds: 'thing', of });
-    const page = await opened(shelf, entry?.way.at(-2)?.inside ?? '');
-    return 'children' in page ? page.children.find(({ outside }) => outside.id === of) : undefined;
+/** What the page of the parent holds of the globe. */
+async function childIn({ directory, shelf }: Cooked): Promise<Child | undefined> {
+  const [entry] = await entriesAt(directory, { holds: 'thing', of });
+  const page = await opened(shelf, entry?.way.at(-2)?.inside ?? '');
+  return 'children' in page ? page.children.find(({ outside }) => outside.id === of) : undefined;
+}
+
+test('a map that ended before the present is told on pages of its own up to its end, and the page of the parent leaves it out', async () => {
+  const end: ExactDate = { day: 0, nanoseconds: 0 };
+  const world = drifting(12);
+  const parts = world.parts.map((part) => {
+    const life = world.things.find(({ id }) => id === part.of)?.life;
+    if (part.kind !== 'map on a globe' || !life) return part;
+    return { ...part, life: { ...life, end: { date: end, doubt: { days: 0, nanoseconds: 0 } } } };
+  });
+  const past: World = { ...world, parts };
+  const [today, over] = [await cooked(world), await cooked(past)];
+  expect((await childIn(today))?.looks.length).toBeGreaterThan(0);
+  const child = await childIn(over);
+  expect(child?.looks).toEqual([]);
+  expect(child?.earlier?.map(({ until }) => until)).toEqual([end]);
+  expect(await faultsIn(past, over.shelf)).toEqual([]);
+  const random = randomWholes(73n);
+  for (const sheet of sheetsIn(past)) {
+    for (let look = 0; look < 12; look += 1) {
+      const [face, date] = [random(0, 6), randomDate(random, sheet)];
+      const tile = { face, level: 0, x: 0, y: 0 };
+      const shown = await lookAt(over, sheet, face, date);
+      holdToRecipe(random, sheet, date, { tile, pixels: LOOK_PIXELS, ...shown }, 3);
+    }
   }
 });
 

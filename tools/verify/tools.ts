@@ -5,10 +5,13 @@ import { join, relative, sep } from 'node:path';
 import { CHROME, pinnedChrome } from '../browser/chrome.ts';
 import { type Check, count, type Outcome } from './check.ts';
 import { CODE } from './syntax.ts';
-import { filesOfTests, misnamed, ON_CHIP } from './test-files.ts';
+import { filesOfTests, misnamed, ON_CHIP, TIMED } from './test-files.ts';
 
 /** The one file that draws the photographs. Each of its tests is one view on their list. */
 const PHOTOGRAPHS = 'tests/photographs/photographs.chip.test.ts';
+
+/** The files that took the longest are named in the line of their check: at most so many, and none that was quicker. */
+const LONGEST = { files: 4, fromSeconds: 20 };
 
 /** How long the photographs may take, in seconds, before their list has to be split. */
 const TEN_MINUTES = 600;
@@ -56,10 +59,8 @@ export const types: Check = {
 /** Every test that needs no graphics chip, and the name of every file that holds tests. */
 export const tests: Check = {
   name: 'tests',
-  // Each file of tests has a worker to itself. In a shared one, a file would find every module as the last file left it.
   async run(repository) {
-    const { root, files } = repository;
-    const { said, faults } = await runTests(root, filesOfTests(files, false), [`--exclude=**/*${ON_CHIP}`]);
+    const { said, faults } = await runPlainTests(repository.root, filesOfTests(repository.files, false));
     return { said, faults: [...misnamed(repository), ...faults] };
   },
 };
@@ -68,10 +69,21 @@ export const tests: Check = {
 export function testsWhere(isOwn: (path: string) => boolean): Check {
   return {
     ...tests,
-    run({ root, files }) {
-      const own = filesOfTests(files, false).filter(isOwn);
-      return runTests(root, own, own);
-    },
+    run: ({ root, files }) => runPlainTests(root, filesOfTests(files, false).filter(isOwn)),
+  };
+}
+
+/** Runs tests that need no chip, many files at once. Those that time something come after that, with nothing beside them. */
+async function runPlainTests(root: string, files: readonly string[]): Promise<Outcome> {
+  const timed = files.filter((path) => path.endsWith(TIMED));
+  const others = files.filter((path) => !timed.includes(path));
+  // Each file of tests has a worker to itself. In a shared one, a file would find every module as the last file left it.
+  const { said, longest, faults } = await runTests(root, others, others);
+  if (timed.length === 0) return { said: `${said}${longest}`, faults };
+  const alone = await inTurn(() => runTests(root, timed, [...timed, '--no-file-parallelism']));
+  return {
+    said: `${said}, and by itself ${alone.said}${longest}`,
+    faults: [...faults, ...alone.faults],
   };
 }
 
@@ -130,7 +142,10 @@ function inTurn(work: () => Promise<Outcome>): Promise<Outcome> {
   return outcome;
 }
 
-/** Runs tests that draw, one file at a time, and says so loudly where nothing can be drawn. */
+/**
+ * Runs tests that draw, and says so loudly where nothing can be drawn. The files come one after another in one process. So
+ * those that open the same page can hand it on, with all that has been built in it.
+ */
 async function drawTests(
   root: string,
   files: readonly string[],
@@ -140,8 +155,9 @@ async function drawTests(
   // The first run on a machine fetches the browser. That may take minutes, and no test waits so long.
   const unfetched = await whyNot(pinnedChrome);
   if (unfetched !== undefined) return nothingDrawn(unfetched);
-  const outcome = await runTests(root, files, [...which, '--no-file-parallelism'], thing);
-  if (outcome.faults.length === 0) return { said: `${outcome.said}, in Chrome ${CHROME}`, faults: [] };
+  const outcome = await runTests(root, files, [...which, '--no-file-parallelism', '--no-isolate'], thing);
+  const { said, longest, faults } = outcome;
+  if (faults.length === 0) return { said: `${said}, in Chrome ${CHROME}${thing ? '' : longest}`, faults };
   // What drives the browser takes half a second to load, and only a failure needs it here.
   const { startBrowser } = await import('../browser/browser.ts');
   const unstarted = await whyNot(async () => (await startBrowser(root)).close());
@@ -176,6 +192,9 @@ interface Report {
   readonly testResults: readonly {
     readonly name: string;
     readonly status: string;
+    /** When the file began and ended, in milliseconds. */
+    readonly startTime: number;
+    readonly endTime: number;
     readonly assertionResults: readonly { readonly fullName: string; readonly status: string }[];
   }[];
 }
@@ -186,7 +205,7 @@ async function runTests(
   files: readonly string[],
   which: readonly string[],
   thing = 'test',
-): Promise<Outcome> {
+): Promise<Outcome & { readonly longest: string }> {
   const folder = mkdtempSync(join(tmpdir(), 'omnia-tests-'));
   try {
     const report = join(folder, 'report.json');
@@ -204,13 +223,14 @@ async function runTests(
       `--outputFile.json=${report}`,
       ...which,
     ]);
-    if (!existsSync(report)) return { said: 'no test was run', faults: [output] };
+    if (!existsSync(report)) return { said: 'no test was run', longest: '', faults: [output] };
     const told: Report = JSON.parse(readFileSync(report, 'utf8'));
     const run = new Set(told.testResults.map(({ name }) => fromRoot(root, name)));
     return {
       said: passed
         ? `${count(told.numPassedTests, thing)} passed in ${count(run.size, 'file')}`
         : `a ${thing} failed`,
+      longest: longestOf(root, told),
       faults: [
         ...(passed ? [] : [output.replace(/^.*JSON report written.*$/m, '')]),
         ...passedOver(root, told),
@@ -220,6 +240,17 @@ async function runTests(
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
+}
+
+/** Which files took the longest. This shows where a share of the checks can be split, or a test be made quicker. */
+function longestOf(root: string, { testResults }: Report): string {
+  const named = testResults
+    .map(({ name, startTime, endTime }) => ({ name, seconds: (endTime - startTime) / 1000 }))
+    .filter(({ seconds }) => seconds >= LONGEST.fromSeconds)
+    .sort((one, other) => other.seconds - one.seconds)
+    .slice(0, LONGEST.files)
+    .map(({ name, seconds }) => `${fromRoot(root, name)} ${seconds.toFixed(0)} s`);
+  return named.length === 0 ? '' : `. The longest: ${named.join(', ')}`;
 }
 
 /** The tests that were skipped, or are still to be written. */

@@ -10,6 +10,9 @@ export const A_TEST = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 /** How the name of a file of tests ends when they draw on a software chip. */
 export const ON_CHIP = '.chip.test.ts';
 
+/** How it ends when they need no chip and time something. */
+export const TIMED = 'speed.test.ts';
+
 /** The files of tests: those that draw on a software chip, or those that need none. */
 export function filesOfTests(files: readonly string[], onChip: boolean): readonly string[] {
   return files.filter((path) => A_TEST.test(path) && path.endsWith(ON_CHIP) === onChip);
