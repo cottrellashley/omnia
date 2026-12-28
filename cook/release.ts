@@ -5,7 +5,7 @@ import type { Outside } from '../contract/outside.ts';
 import type { PageName } from '../contract/pages.ts';
 import type { MapOnGlobe } from '../contract/parts.ts';
 import type { Release } from '../contract/release.ts';
-import { calendarOf } from '../contract/time/calendar.ts';
+import { type Calendar, calendarOf } from '../contract/time/calendar.ts';
 import type { World } from '../contract/world.ts';
 import { type Block, blockOf, type MapInBlock } from './block.ts';
 import { CannotCook } from './cannot.ts';
@@ -82,7 +82,7 @@ export async function cookWorld(world: World, kitchen: Kitchen): Promise<CookRec
       };
     });
   });
-  const directory = weighing(write);
+  const directory = weighing(write, calendarOf(block.release.calendar).value);
   const lives = await stage('Share out what stands on the ground', () => {
     return writeLives(block, stands, memory, write, directory);
   });
@@ -115,12 +115,12 @@ interface DirectoryWriter {
   end(): void;
 }
 
-function weighing(write: Write): DirectoryWriter {
+function weighing(write: Write, calendar: Calendar | undefined): DirectoryWriter {
   const wrong: string[] = [];
   return {
     async put(page, from) {
       const made = await directoryPage(page);
-      const fault = pageTooLarge(page, made.unpacked);
+      const fault = pageTooLarge(page, made.unpacked, calendar);
       if (fault !== undefined) wrong.push(fault);
       write(page.address.holds, made, from);
     },
