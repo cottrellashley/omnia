@@ -25,7 +25,8 @@ import { tilesPassed } from './passed.ts';
  * outside all of them. So a gap cannot be hidden by the word "nothing".
  *
  * The directory does not say what a page shows. But no page is right both before and after an outline in it has moved, so
- * one that goes on all the same is found as well.
+ * one that goes on all the same is found as well. The recipe also says whether one goes over into the next, or gives way
+ * to it at once.
  */
 
 /** Something that the directory leaves out or says wrongly, of one tile and for some dates. */
@@ -83,6 +84,8 @@ interface Truth {
   of(tile: Tile, date: ExactDate): 'page' | 'whole' | 'nothing';
   /** Whether an outline in a tile lies so far from all that are there at another date that no page is right on both. */
   differs(tile: Tile, date: ExactDate, other: ExactDate): boolean;
+  /** Whether the outlines grow from a date on, and whether they have grown up to it. Of a layer that does not, neither. */
+  grows(date: ExactDate): { readonly from: boolean; readonly upTo: boolean };
 }
 
 /** By how many pixels an outline has moved when its old page is wrong. The numbers of a grid tell far less apart. */
@@ -127,6 +130,17 @@ function truthAt({ lasts }: MapToCut, sheet: Sheet, level: number, entries: read
       const inTile = ({ passed }: Lay) => passed.get(wordOf(tile)) ?? [];
       return inTile(one).some((place) => isFar(place, two)) || inTile(two).some((place) => isFar(place, one));
     },
+    grows(date) {
+      const { change, keys } = sheet.layer;
+      // They set out at the first key, and come to rest at the last.
+      const [first, last] = [keys[0], keys.at(-1)].map((key) => key?.date?.date ?? lasts.from) as [
+        ExactDate,
+        ExactDate,
+      ];
+      const [sinceFirst, untilLast] = [compareDates(first, date), compareDates(date, last)];
+      const isGrowing = change === 'grows' && sinceFirst <= 0 && untilLast <= 0;
+      return { from: isGrowing && untilLast < 0, upTo: isGrowing && sinceFirst < 0 };
+    },
   };
 }
 
@@ -165,7 +179,7 @@ function faultsInTile({ lasts }: MapToCut, sheet: Sheet, { tile, entries }: Told
         const until = next?.from ?? end;
         // A coarser level in time leaves out dates on purpose.
         const passed = halved === 0 ? datesBetween(truth.dates, cut.from, until) : [];
-        const wrong = whatIsWrong(tile, cut, next, passed, truth);
+        const wrong = whatIsWrong(tile, cut, next, passed, truth) ?? howItGoesOver(cut, next, halved, truth);
         return wrong ? [fault(wrong.from, until, wrong.said)] : [];
       }),
     ];
@@ -185,6 +199,41 @@ const HOW_IT_LIES = {
   nothing: 'It lies outside the outlines',
 } as const;
 
+/** What is wrong with a cut, and from when on. */
+interface Wrong {
+  readonly from: ExactDate;
+  readonly said: string;
+}
+
+/**
+ * What is wrong with how a cut goes over into the next one, if anything. While a layer grows, it blends into whatever
+ * else the next one shows. Anywhere else it holds, and the next one takes its place at once.
+ */
+function howItGoesOver(
+  cut: Cut<PageLink>,
+  next: Cut<PageLink> | undefined,
+  halved: number,
+  truth: Truth,
+): Wrong | undefined {
+  const { from, blends } = cut;
+  const isGrowing = truth.grows(from).from;
+  if (blends) {
+    if (isGrowing) return undefined;
+    return { from, said: 'It goes over into what comes next, and its layer does not grow then.' };
+  }
+  if (!next || wordFor(cut) === wordFor(next)) return undefined;
+  // A coarser level in time may leave out the date on which the growth begins, and holds until the next one that it keeps.
+  const hasGrown = halved === 0 && truth.grows(next.from).upTo;
+  if (!isGrowing && !hasGrown) return undefined;
+  return { from, said: 'It jumps to what comes next, and its layer grows on the way there.' };
+}
+
+/** What a cut shows, in one word. */
+function wordFor(cut: Cut<PageLink>): string {
+  if ('page' in cut) return cut.page;
+  return 'whole' in cut ? 'whole' : 'nothing';
+}
+
 /**
  * What is wrong with one cut of a tile, if anything, and from when on. It is looked at on its own date, and on every date
  * that it passes on its way to the next one.
@@ -195,7 +244,7 @@ function whatIsWrong(
   next: Cut<PageLink> | undefined,
   passed: readonly ExactDate[],
   truth: Truth,
-): { readonly from: ExactDate; readonly said: string } | undefined {
+): Wrong | undefined {
   const { from } = cut;
   if (cut.blends) {
     const hasPage = 'page' in cut || (next && 'page' in next);
