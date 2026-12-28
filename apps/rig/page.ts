@@ -72,8 +72,14 @@ function showNumbers(numbers: Numbers): void {
   byId('reasons').replaceChildren(...reasons.map((reason) => element('li', reason)));
 
   byId('trials').replaceChildren(...judgeTrials(numbers).map(rowOf));
-  const journeys = journeysIn(numbers).flatMap((journey) => judgeJourney(numbers, journey));
-  byId('journeys').replaceChildren(...[...journeys, judgeLoss(numbers)].map(rowOf));
+  byId('journeys').replaceChildren(
+    ...journeysIn(numbers).flatMap((journey) => [
+      headOf(`The journey ${journey}`),
+      ...judgeJourney(numbers, journey).map(rowOf),
+    ]),
+    headOf('A lost chip'),
+    rowOf(judgeLoss(numbers)),
+  );
   byId('troubled').hidden = numbers.troubles.length === 0;
   byId('troubles').replaceChildren(...numbers.troubles.map((trouble) => element('li', trouble)));
 
@@ -94,6 +100,16 @@ function rowOf({ what, limit, unit, from }: Verdict): HTMLElement {
   };
   const row = document.createElement('tr');
   row.append(element('td', what), element('td', limit), cellOf(from.worker), cellOf(from.page));
+  return row;
+}
+
+/** A row that says what the rows under it are about. */
+function headOf(words: string): HTMLElement {
+  const head = element('th', words);
+  head.setAttribute('colspan', '4');
+  head.setAttribute('scope', 'rowgroup');
+  const row = document.createElement('tr');
+  row.append(head);
   return row;
 }
 

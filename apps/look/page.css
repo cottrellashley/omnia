@@ -1,0 +1,123 @@
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #fdfbf5;
+  color: #1c1a22;
+  font:
+    16px / 1.5 system-ui,
+    sans-serif;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#stage.held {
+  cursor: grab;
+}
+
+#said {
+  position: fixed;
+  inset: auto 0 45%;
+  margin: 0 auto;
+  max-width: 36rem;
+  padding: 0 1.5rem;
+  text-align: center;
+}
+
+#said:empty {
+  display: none;
+}
+
+#strip {
+  position: fixed;
+  left: 50%;
+  bottom: 1.4rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.6rem;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  padding: 0.6rem 1.1rem;
+  border: 1px solid #1c1a22;
+  border-radius: 3px;
+  background: #fdfbf5;
+  transform: translateX(-50%);
+  transition: opacity 0.4s;
+}
+
+#strip:not([hidden]) {
+  display: flex;
+}
+
+/* While a film plays and the hand rests, only the film is seen. */
+body.quiet {
+  cursor: none;
+}
+
+body.quiet #strip:not(:focus-within) {
+  opacity: 0;
+}
+
+#scenes,
+#film:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+#film:not([hidden]) {
+  gap: 0.9rem;
+}
+
+button {
+  padding: 0.25rem 0.55rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #f1ead9;
+}
+
+button[aria-pressed="true"] {
+  border-bottom-color: #a24a32;
+}
+
+#play {
+  width: 3.6rem;
+}
+
+#at {
+  width: 15rem;
+  accent-color: #1c1a22;
+}
+
+#sharp {
+  white-space: nowrap;
+}
+
+#hint,
+#says {
+  margin: 0;
+}
+
+/* A line of its own. The strip does not ask how long the words are, so it keeps its width while they change. */
+#says {
+  contain: inline-size;
+  flex-basis: 100%;
+  min-height: 1.5em;
+  text-align: center;
+}
