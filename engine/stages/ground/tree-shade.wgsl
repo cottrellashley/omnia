@@ -75,7 +75,7 @@ fn is_fleck(thrown: Cast) -> bool {
   let dice = strewn(vec3u(vec3i(vec3f(cell, thrown.own.y)) + 4096));
   let more = strewn(vec3u(vec3i(vec3f(cell, thrown.own.y)) + 8192));
   let rim = length(thrown.on_crown - 0.5) * 2;
-  let radius = mix(0.12, 0.3, dice.x * dice.x) * smoothstep(8.0, 16.0, thrown.own.x);
+  let radius = mix(0.12, 0.3, dice.x * dice.x) * smoothstep(14.0, 26.0, thrown.own.x);
   let middle = 0.5 + (more.xy - 0.5) * (1 - 2 * radius);
   return dice.y < mix(0.3, 0.75, rim * rim) && distance(thrown.in_cells - cell, middle) < radius;
 }
