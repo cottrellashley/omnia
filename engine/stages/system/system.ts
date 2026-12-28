@@ -1,0 +1,114 @@
+import { EYE } from '../../../kit/shaders/pieces.ts';
+import type { Chip } from '../../gpu/chip.ts';
+import { type BufferPool, makeBufferPool } from '../../gpu/pools.ts';
+import { buildShader } from '../../gpu/shaders.ts';
+import type { Sight } from '../../plan/eye.ts';
+import { type Plan, SIGN } from '../../plan/plan.ts';
+import glareCode from './glare.wgsl?raw';
+import marksCode from './marks.wgsl?raw';
+import { POINT, RING, SystemNumbers } from './numbers.ts';
+import orbitsCode from './orbits.wgsl?raw';
+import thinCode from './thin.wgsl?raw';
+
+/*
+ * The System stage: what is thin in space. That is the circles that things go round on, the marks of what is too small to
+ * be seen, and the glare of lamps. The balls themselves are drawn by the Surface stage, near and far alike.
+ */
+
+export interface SystemStage {
+  /** Takes in the orbits, the marks and the lamps of a plan. They are drawn until the next plan comes. */
+  take(plan: Plan, screen: Sight): void;
+  /** Reads from now on in this picture how deep everything lies. */
+  over(depths: GPUTextureView): void;
+  /** Adds the glare to the light, in the pass that works the light out. */
+  glare(pass: GPURenderPassEncoder): void;
+  /** Lays the lines and the marks over the finished picture, at the size of the screen, in the pass that shows it. */
+  lines(pass: GPURenderPassEncoder): void;
+}
+
+/** What it is built for: how the inner picture and the screen see, and the formats of the light and of the screen. */
+export interface SystemFor {
+  readonly below: GPUBufferBinding;
+  readonly screen: GPUBufferBinding;
+  readonly light: GPUTextureFormat;
+  readonly shown: GPUTextureFormat;
+}
+
+/** What is laid over a picture covers a share of it, and what shines adds to it. Both follow from one rule. */
+const LAID_OVER: GPUBlendComponent = { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' };
+
+const THIN = { file: 'engine/stages/system/thin.wgsl', code: thinCode };
+
+export async function buildSystem(chip: Chip, { below, screen, light, shown }: SystemFor) {
+  const { device } = chip;
+  const numbers = new SystemNumbers();
+  const pool = (name: string, { bytes }: { readonly bytes: number }) => {
+    return makeBufferPool(chip, name, { slots: 1, bytes, usage: GPUBufferUsage.STORAGE });
+  };
+  const orbits = pool('orbits', numbers.orbits);
+  const marks = pool('marks', numbers.marks);
+  const glares = pool('glares', numbers.glares);
+
+  const build = async (
+    label: string,
+    [code, ...pieces]: readonly [string, ...(typeof EYE)[]],
+    format: GPUTextureFormat,
+    constants: Record<string, number>,
+  ) => {
+    const module = await buildShader(chip, `engine/stages/system/${label}.wgsl`, code, ...pieces);
+    return device.createRenderPipelineAsync({
+      label,
+      layout: 'auto',
+      vertex: { module, constants },
+      fragment: { module, constants, targets: [{ format, blend: { color: LAID_OVER, alpha: LAID_OVER } }] },
+      primitive: { topology: 'triangle-strip' },
+    });
+  };
+  const [drawsOrbits, drawsMarks, drawsGlare] = await Promise.all([
+    build('orbits', [orbitsCode, EYE, THIN], shown, { SIGN }),
+    build('marks', [marksCode, EYE, THIN], shown, { SIGN, RING, POINT }),
+    build('glare', [glareCode, EYE], light, {}),
+  ]);
+  const reads = (pipeline: GPURenderPipeline, ...all: readonly GPUBindingResource[]) => {
+    return device.createBindGroup({
+      layout: pipeline.getBindGroupLayout(0),
+      entries: all.map((resource, binding) => ({ binding, resource })),
+    });
+  };
+  let read: Record<'orbits' | 'marks' | 'glare', GPUBindGroup>;
+  const all = ({ at }: BufferPool) => at(0);
+  const stage: SystemStage = {
+    take(plan, sight) {
+      numbers.take(plan, sight);
+      orbits.write(0, numbers.orbits.written);
+      marks.write(0, numbers.marks.written);
+      glares.write(0, numbers.glares.written);
+    },
+    over(depths) {
+      read = {
+        orbits: reads(drawsOrbits, screen, below, depths, all(orbits)),
+        marks: reads(drawsMarks, screen, below, depths, all(marks)),
+        glare: reads(drawsGlare, below, all(glares), depths),
+      };
+    },
+    glare(pass) {
+      if (numbers.glares.count === 0) return;
+      pass.setPipeline(drawsGlare);
+      pass.setBindGroup(0, read.glare);
+      pass.draw(4, numbers.glares.count);
+    },
+    lines(pass) {
+      if (numbers.orbits.count > 0) {
+        pass.setPipeline(drawsOrbits);
+        pass.setBindGroup(0, read.orbits);
+        for (const [at, pieces] of numbers.pieces.entries()) pass.draw(2 * (pieces + 1), 1, 0, at);
+      }
+      if (numbers.marks.count > 0) {
+        pass.setPipeline(drawsMarks);
+        pass.setBindGroup(0, read.marks);
+        pass.draw(4, numbers.marks.count);
+      }
+    },
+  };
+  return stage;
+}

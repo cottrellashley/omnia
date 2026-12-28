@@ -1,5 +1,5 @@
 import type { Chip } from '../gpu/chip.ts';
-import { fixPasses } from '../gpu/passes.ts';
+import { type DrawPass, fixPasses } from '../gpu/passes.ts';
 import { type BufferPool, makeBufferPool } from '../gpu/pools.ts';
 import type { PictureTimes } from '../gpu/timers.ts';
 import { numbersOf, SIGHT_BYTES, sightOf } from '../plan/eye.ts';
@@ -8,9 +8,10 @@ import type { Plan } from '../plan/plan.ts';
 import { buildFinish, NATURAL, type Style } from '../shared/finish.ts';
 import { bakeHills } from '../shared/hills.ts';
 import { buildLight } from '../shared/light.ts';
-import { makeSharedPicture, type Size } from '../shared/picture.ts';
+import { LIGHT_FORMAT, makeSharedPicture, type Size, shownAs } from '../shared/picture.ts';
 import { type GridPools, type GridsHeld, makeGridPools } from '../stages/surface/grids.ts';
 import { buildSurface } from '../stages/surface/surface.ts';
+import { buildSystem } from '../stages/system/system.ts';
 
 /* A plan goes in, and a picture comes out. */
 
@@ -33,7 +34,7 @@ export interface Held extends GridsHeld, TablesHeld {}
 export interface Built {
   /** For how many there is room in each pool. */
   readonly slots: Readonly<Record<keyof Pools, number>>;
-  /** The format of the textures that it draws on. */
+  /** The format of the textures that it draws on. They have to allow a view of `shownAs` this format. */
   readonly format: GPUTextureFormat;
   /** The size that the first picture will have. For one of another size the inner pictures are made anew. */
   readonly first: Size;
@@ -55,21 +56,32 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       usage: GPUBufferUsage.STORAGE,
     }),
   };
+  // How the inner picture sees, and how the screen does, which may have more pixels.
   const sights = makeBufferPool(chip, 'sight', {
-    slots: 1,
+    slots: 2,
     bytes: SIGHT_BYTES,
     usage: GPUBufferUsage.UNIFORM,
   });
   let picture = makeSharedPicture(chip, roomFor(first));
   let drawn: readonly [number, number] = [first.width, first.height];
 
-  const [surface, light, finish] = await Promise.all([
+  const [surface, light, system, finish] = await Promise.all([
     bakeHills(chip).then((bricks) => buildSurface(chip, sights.at(0), pools, bricks)),
     buildLight(chip, sights.at(0), () => drawn),
-    buildFinish(chip, format),
+    buildSystem(chip, {
+      below: sights.at(0),
+      screen: sights.at(1),
+      light: LIGHT_FORMAT,
+      shown: shownAs(format),
+    }),
+    buildFinish(chip, shownAs(format)),
   ]);
-  const later = [light, finish];
-  for (const pass of later) pass.over(picture);
+  /** Tells everything that reads the inner pictures which ones those are. */
+  function readFrom(): void {
+    for (const pass of [light, finish]) pass.over(picture);
+    system.over(picture.depths);
+  }
+  readFrom();
   const drawPicture = fixPasses(
     chip,
     [
@@ -81,10 +93,11 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
           surface.draw(pass);
         },
       },
-      light.pass,
-      finish.pass,
+      withMore(light.pass, system.glare),
+      withMore(finish.pass, system.lines),
     ],
     tell,
+    shownAs(format),
   );
 
   /** Makes the inner pictures anew where one of this size does not fit into them, or leaves most of them empty. */
@@ -94,7 +107,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     if (fits && has.width * has.height <= 2 * room.width * room.height) return;
     picture.giveBack();
     picture = makeSharedPicture(chip, room);
-    for (const pass of later) pass.over(picture);
+    readFrom();
   }
 
   return {
@@ -104,11 +117,25 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       makeRoomFor({ width: across, height: down });
       drawn = [across, down];
       const sight = sightOf(plan, drawn, perspective);
+      const onScreen = sightOf(plan, [screen.width, screen.height], perspective);
       sights.write(0, numbersOf(sight));
+      sights.write(1, numbersOf(onScreen));
       surface.take(plan, sight, held);
       light.take(plan, (2 * sight.reach[1]) / down);
+      system.take(plan, onScreen);
       finish.take(style, drawn, [screen.width, screen.height], sight.drawn);
       drawPicture(screen);
+    },
+  };
+}
+
+/** A pass that draws something more on the same picture. That takes less than a pass of its own. */
+function withMore(pass: DrawPass, more: DrawPass['draw']): DrawPass {
+  return {
+    ...pass,
+    draw(encoder) {
+      pass.draw(encoder);
+      more(encoder);
     },
   };
 }

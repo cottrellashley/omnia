@@ -37,7 +37,7 @@ fn show(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
   sum = mix(filmed, sum, finish.drawn);
   if finish.ink > 0 { sum = mix(sum, INK, finish.ink * edge_at(at)); }
   let grain = (fine_grain(pixel.xy) - 0.5) / 255;
-  return vec4f(on_screen(clamp(sum, vec3f(0), vec3f(1))) + grain, 1);
+  return vec4f(as_light(on_screen(clamp(sum, vec3f(0), vec3f(1))) + grain), 1);
 }
 
 // How much of a pixel the outline between two things covers.
@@ -74,6 +74,11 @@ const SOFT = 0.62;
 // From an amount of light to the number that a screen takes for it, as the standard sRGB has it.
 fn on_screen(light: vec3f) -> vec3f {
   return select(1.055 * pow(light, vec3f(1 / 2.4)) - 0.055, 12.92 * light, light <= vec3f(0.0031308));
+}
+
+// The way back. The chip turns light into those numbers by itself, and only the grain has to be added to them.
+fn as_light(shown: vec3f) -> vec3f {
+  return select(pow((shown + 0.055) / 1.055, vec3f(2.4)), shown / 12.92, shown <= vec3f(0.04045));
 }
 
 // A fine and even pattern, always the same. It hides the steps between neighbouring colours.

@@ -5,6 +5,7 @@ import { type Chip, openChip } from '../../../engine/gpu/chip.ts';
 import type { PictureTimes } from '../../../engine/gpu/timers.ts';
 import type { Grid, Plan, Shown } from '../../../engine/plan/plan.ts';
 import { NATURAL, type Style } from '../../../engine/shared/finish.ts';
+import { shownAs } from '../../../engine/shared/picture.ts';
 
 /** What a test can do with the page, from outside the browser. */
 export interface DrawingPage {
@@ -40,7 +41,12 @@ globalThis.drawing = {
       chip.device.addEventListener('uncapturederror', ({ error }) => console.error(error.message));
       const context = canvas.getContext('webgpu') as GPUCanvasContext;
       const format = navigator.gpu.getPreferredCanvasFormat();
-      context.configure({ device: chip.device, format, alphaMode: 'opaque' });
+      context.configure({
+        device: chip.device,
+        format,
+        viewFormats: [shownAs(format)],
+        alphaMode: 'opaque',
+      });
       const drawing = await buildDrawing(chip, {
         slots: { tiles: 1024, looks: 4096, stays: 1 },
         format,

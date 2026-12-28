@@ -284,7 +284,9 @@ Decision notes [D-0008](decisions/0008-the-look.md) and [D-0026](decisions/0026-
 
 **From space, a globe looks as a camera would see it** (R44): with true light, air, shadow and night, and without ink. How far the ink goes there is one number of the look, so a release can choose otherwise. The owner also wants today's Earth to look real down to its buildings. That is newer than the rules for the ground above, and a note is still to settle how the two go together.
 
-In Deep space nothing has a surface, so there the look lives in the pass for clear things. All of it is ink: strokes along the paths of gas and stars, orbits, and the outlines of bodies.
+**What is thin in space is light.** An orbit is the trail of its body, in the colour that the body has from afar, and it is fainter the longer ago the body was there. A mark is a point of that colour in a thin ring. Both are drawn at the size of the screen, and whatever stands before them hides them. A star has a glare, and that goes as much as something hides the star ([D-0033](decisions/0033-what-is-thin-in-space.md)).
+
+In Deep space nothing has a surface, so there the look lives in the pass for clear things: strokes along the paths of gas and stars.
 
 On the way in to a globe the light of a camera goes over into ink and colour, between the two widths where the view flattens. So the globe lays itself flat and becomes a drawing in one movement. One number, from the width alone, says how far that has gone ([D-0070](decisions/0070-the-picture-that-every-stage-fills.md)).
 
