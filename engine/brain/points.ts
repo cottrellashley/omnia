@@ -2,7 +2,7 @@ import { dot } from '../../contract/directions.ts';
 import type { Light } from '../../contract/parts.ts';
 import type { Lamp, PointSeen } from '../plan/plan.ts';
 import { type BallAt, lightOf } from './balls.ts';
-import type { Here } from './round.ts';
+import type { Here, Round } from './round.ts';
 import { type Halves, inShares, isInPicture } from './shares.ts';
 import { lengthOf, minus, type Vector } from './vectors.ts';
 
@@ -12,6 +12,9 @@ import { lengthOf, minus, type Vector } from './vectors.ts';
  */
 
 type BallHere = Here & { readonly ball: BallAt };
+
+/** What is there of all that can be a point: the things in a picture, and all in it that gives light. */
+type Seen = Pick<Round, 'things' | 'lamps'>;
 
 function ballsIn(here: readonly Here[]): readonly BallHere[] {
   return here.filter((one): one is BallHere => one.ball !== undefined && one.out * one.shown > 0);
@@ -32,7 +35,7 @@ const SHINES = 0.02;
 
 /** Every body that shows as a point, and what a lamp would give that is seen as bright. */
 export function pointsIn(
-  here: readonly Here[],
+  seen: Seen,
   lamps: readonly Lamp[],
   width: number,
   exposure: number,
@@ -40,24 +43,27 @@ export function pointsIn(
   perspective: number,
 ): readonly PointSeen[] {
   if (exposure === 0) return [];
-  return ballsIn(here).flatMap(({ outside, ball, at: place, out, shown }): PointSeen[] => {
-    const at = inShares(place, width);
-    const [right, up, toward] = at;
-    const away = 1 - perspective * toward;
-    if (away <= 0) return [];
-    const [radius, light] = [ball.radius / width, lightOf(ball)];
-    const spot = [right / away, up / away, 0] as const;
-    if (!isInPicture(spot, radius / away + (light ? GLARES : SHINES), halves)) return [];
-    if (!light && radius / away > AS_BALL) return [];
-    const eye: Vector = [0, 0, 1 / perspective];
-    const gives = light ?? thrownBack(outside.id, at, radius, eye, lamps);
-    if (!gives) return [];
-    const strength = out * shown;
-    const seen =
-      (exposure * gives.watts * strength) / (4 * Math.PI * (width * lengthOf(minus(eye, at))) ** 2);
-    if (seen < NO_TRACE) return [];
-    return [{ of: outside.id, at, radius, ...gives, isLamp: light !== undefined, strength }];
-  });
+  const others = seen.things.filter(({ ball }) => ball && !lightOf(ball));
+  return ballsIn([...seen.lamps, ...others]).flatMap(
+    ({ outside, ball, at: place, out, shown }): PointSeen[] => {
+      const at = inShares(place, width);
+      const [right, up, toward] = at;
+      const away = 1 - perspective * toward;
+      if (away <= 0) return [];
+      const [radius, light] = [ball.radius / width, lightOf(ball)];
+      const spot = [right / away, up / away, 0] as const;
+      if (!isInPicture(spot, radius / away + (light ? GLARES : SHINES), halves)) return [];
+      if (!light && radius / away > AS_BALL) return [];
+      const eye: Vector = [0, 0, 1 / perspective];
+      const gives = light ?? thrownBack(outside.id, at, radius, eye, lamps);
+      if (!gives) return [];
+      const strength = out * shown;
+      const bright =
+        (exposure * gives.watts * strength) / (4 * Math.PI * (width * lengthOf(minus(eye, at))) ** 2);
+      if (bright < NO_TRACE) return [];
+      return [{ of: outside.id, at, radius, ...gives, isLamp: light !== undefined, strength }];
+    },
+  );
 }
 
 /** What a body throws back toward the eye of the light of the lamp that is the brightest there. */
@@ -80,9 +86,9 @@ function thrownBack(
 }
 
 /** The exposure at which the brightest lamp of a picture without any swarm looks like a bright star, or 0 without one. */
-export function byBrightest(here: readonly Here[], width: number, perspective: number): number {
+export function byBrightest({ lamps }: Seen, width: number, perspective: number): number {
   const eye: Vector = [0, 0, width / perspective];
-  const brightest = ballsIn(here).reduce((most, { ball, at }) => {
+  const brightest = ballsIn(lamps).reduce((most, { ball, at }) => {
     const light = lightOf(ball);
     return light ? Math.max(most, light.watts / (4 * Math.PI * lengthOf(minus(eye, at)) ** 2)) : most;
   }, 0);
@@ -91,7 +97,7 @@ export function byBrightest(here: readonly Here[], width: number, perspective: n
 
 /** Which share of a picture is taken by balls in the light, or by what gives it. */
 export function litShare(
-  here: readonly Here[],
+  { things }: Seen,
   lamps: readonly Lamp[],
   width: number,
   [aside, up]: Halves,
@@ -100,7 +106,7 @@ export function litShare(
   const [lamp] = lamps;
   if (!lamp) return 0;
   const eye: Vector = [0, 0, 1 / perspective];
-  const shares = ballsIn(here).map(({ at: place, ball, out, shown, outside }) => {
+  const shares = ballsIn(things).map(({ at: place, ball, out, shown, outside }) => {
     const at = inShares(place, width);
     const [right, above, toward] = at;
     const away = 1 - perspective * toward;

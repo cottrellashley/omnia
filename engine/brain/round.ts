@@ -6,7 +6,7 @@ import type { ExactDate } from '../../contract/time/dates.ts';
 import { isThere } from '../../contract/time/life.ts';
 import type { View } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
-import { type BallAt, ballAt } from './balls.ts';
+import { type BallAt, ballAt, lightOf } from './balls.ts';
 import { type Fixed, fixedIn, fromParent } from './fixed.ts';
 import { type PlaceOnGround, placeOnGround, sideAt } from './over.ts';
 import { type GroundSeen, groundSeen, type Stand, seenIn } from './stand.ts';
@@ -55,6 +55,11 @@ export interface PageInside {
 export interface Round {
   /** From the top of the tree down, along one way after the other. */
   readonly things: readonly Here[];
+  /**
+   * Those in space that give light, also while they have not come out of the mark of what they lie in. A sun is a star
+   * among the stars, from much further away than any of its planets is seen.
+   */
+  readonly lamps: readonly Here[];
   /** The pages that the picture asks for. What lies in a thing is not asked for while the thing itself is not seen yet. */
   readonly pages: readonly PageInside[];
 }
@@ -62,10 +67,13 @@ export interface Round {
 export function roundOf(known: Known, ways: readonly [Along, ...Along[]], view: View): Round {
   const { date, width } = view;
   const things: Here[] = [];
+  const lamps: Here[] = [];
   const pages: PageInside[] = [];
-  const add = (here: Here) => {
+  const add = (here: Here, isInSpace = true) => {
     const ball = ballAt(here.outside, date);
-    things.push(ball ? { ...here, ball } : here);
+    const whole = ball ? { ...here, ball } : here;
+    if (here.out > 0) things.push(whole);
+    if (ball && isInSpace && lightOf(ball)) lamps.push({ ...whole, out: here.share });
   };
   const onWays = ways.flatMap((along) => {
     return along.stand.subject.way.slice(along.from).map((outside) => ({ outside, along }));
@@ -104,11 +112,11 @@ export function roundOf(known: Known, ways: readonly [Along, ...Along[]], view: 
         if (!isThere(date, outside.life)) continue;
         const lies = fixedIn(stand.fixed[depth], outside);
         const out = share * comesOut(apartFrom(parent, outside, lies), width);
-        if (out === 0) continue;
+        if (out === 0 && !givesLight(outside)) continue;
         const seen = spot(outside, lies, further === along);
         const isInSpace = seen && seen.high === undefined;
         const shown = isInSpace ? shownAt(outside.id, seen.at[2]) : shownOfParent;
-        if (further) shownOf.set(outside.id, shown);
+        if (further && out > 0) shownOf.set(outside.id, shown);
         if (!seen) continue;
         const { at, high } = seen;
         const held = page !== undefined && 'looks' in child && { held: { child, page } };
@@ -120,11 +128,16 @@ export function roundOf(known: Known, ways: readonly [Along, ...Along[]], view: 
           out: high === undefined ? out : out * fromAbove(high),
           shown,
         };
-        add({ ...here, ...(further && { along: further }), ...held });
+        add({ ...here, ...(further && { along: further }), ...held }, isInSpace);
       }
     }
   }
-  return { things, pages };
+  return { things, lamps, pages };
+}
+
+/** Whether a thing gives light at any date. */
+function givesLight({ body }: Outside): boolean {
+  return body?.phases.some(({ light }) => light) ?? false;
 }
 
 /**

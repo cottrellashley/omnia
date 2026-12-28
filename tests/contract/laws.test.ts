@@ -58,15 +58,12 @@ describe.each(SPREADS)('%s', (_, spread) => {
       };
       const place = at([0, 0, 0]);
       // The room between the places that lie one small step off along each of the numbers.
-      const sides = [
-        [1, 0, 0],
-        [0, 1, 0],
-        [0, 0, 1],
-      ].map((step) => {
-        const [before, after] = [at(step.map((one) => -one) as never), at(step as never)];
-        return after.map((along, axis) => (along - (before[axis] as number)) / 2) as [number, number, number];
-      }) as [Measures, Measures, Measures];
-      const room = Math.abs(volumeOf(sides));
+      const side = (step: Measures): Measures => {
+        const [before, after] = [at(step.map((one) => -one) as never), at(step)];
+        return [after[0] - before[0], after[1] - before[1], after[2] - before[2]];
+      };
+      const sides = [side([1, 0, 0]), side([0, 1, 0]), side([0, 0, 1])] as const;
+      const room = Math.abs(volumeOf(sides)) / 8;
       expect(size ** 3 / room / fullnessAt(law, place)).toBeCloseTo(1, 3);
     }
   });

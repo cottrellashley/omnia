@@ -20,6 +20,8 @@ interface Scene {
   readonly stand: Stand;
   readonly ways: readonly [Along, ...Along[]];
   readonly here: readonly Here[];
+  /** Those that give light, from much further away too. */
+  readonly shining: readonly Here[];
   /** The pages with outsides that the picture asks for. */
   readonly pages: readonly PageInside[];
   /** On each of the ways, the narrowest thing that the view is close to. */
@@ -33,9 +35,10 @@ function sceneOf(known: Known, view: View, window: Window): Scene | undefined {
   const stand = standOf(known, view);
   if (!stand) return undefined;
   const ways = waysThrough(known, view, stand);
-  const { things: here, pages } = roundOf(known, ways, view);
+  const { things: here, lamps: shining, pages } = roundOf(known, ways, view);
   const closest = ways.map((along) => closestOn(along, here, view.width));
-  return { stand, ways, here, pages, closest, balls: ballsCloseBy(here, stand, view, halvesOf(window)) };
+  const balls = ballsCloseBy(here, stand, view, halvesOf(window));
+  return { stand, ways, here, shining, pages, closest, balls };
 }
 
 /** What a picture has to be known by before anybody can say which tiles it shows. A plan says far more. */
@@ -66,7 +69,7 @@ function needsOfThings({ missing }: PagesOfThings, scene: Scene | undefined): re
 export function planOf(known: Known, view: View, window: Window): Plan {
   const scene = sceneOf(known, view, window);
   if (!scene) return planOfNothing(known, view, window);
-  const { stand, here, pages, closest, balls } = scene;
+  const { stand, here, shining, pages, closest, balls } = scene;
   const { width, date } = view;
   const halves = halvesOf(window);
   const read = globesRead(known, view, window, balls);
@@ -88,7 +91,14 @@ export function planOf(known: Known, view: View, window: Window): Plan {
     things,
     orbits: orbitsSeen(here, stand, view, halves),
     ...light,
-    ...spaceIn(here, light.lamps, stand, view, window, perspectiveOver(under?.radius ?? 0, width)),
+    ...spaceIn(
+      { things: here, lamps: shining },
+      light.lamps,
+      stand,
+      view,
+      window,
+      perspectiveOver(under?.radius ?? 0, width),
+    ),
     globes: [...read.globes.values()].map(({ globe }) => globe),
     stays: standing.stays,
     restsOn: {

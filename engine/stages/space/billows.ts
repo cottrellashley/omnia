@@ -4,7 +4,7 @@ import billowsCode from './billows.wgsl?raw';
 import halvedCode from './halved.wgsl?raw';
 
 /** The cube of billows has so many pixels each way, and is halved until so few are left. */
-const SIDE = 128;
+const SIDE = 64;
 const LEAST = 4;
 /** The shaders work out so many pixels each way together. */
 const TOGETHER = 4;

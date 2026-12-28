@@ -2,7 +2,7 @@ import type { View, Window } from '../../contract/view.ts';
 import type { Lamp, Plan } from '../plan/plan.ts';
 import { exposureOf } from './exposure.ts';
 import { byBrightest, litShare, pointsIn } from './points.ts';
-import type { Here } from './round.ts';
+import type { Round } from './round.ts';
 import { type Halves, halvesOf } from './shares.ts';
 import type { Stand } from './stand.ts';
 import { shiningIn, strewnIn, strewnRound } from './strewn.ts';
@@ -20,7 +20,7 @@ export const NO_SPACE: SpaceInPlan = { strewn: [], points: [], exposure: 0 };
 const DAZZLED = 10;
 
 export function spaceIn(
-  here: readonly Here[],
+  seen: Pick<Round, 'things' | 'lamps'>,
   lamps: readonly Lamp[],
   stand: Stand,
   view: View,
@@ -32,14 +32,14 @@ export function spaceIn(
   const { width } = view;
   const { across, down } = window.quality;
   const halves = halvesOf(window);
-  const all = here.flatMap((one) => strewnRound(one, stand, view, perspective));
+  const all = seen.things.flatMap((one) => strewnRound(one, stand, view, perspective));
   const shining = all.flatMap((round) => shiningIn(round, width, perspective));
   const taken = { short: Math.min(across, down), perspective, share: shareTaken(halves, perspective) };
-  const inTheDark = exposureOf(shining, taken) || byBrightest(here, width, perspective);
-  const exposure = inTheDark / (1 + DAZZLED * Math.sqrt(litShare(here, lamps, width, halves, perspective)));
+  const inTheDark = exposureOf(shining, taken) || byBrightest(seen, width, perspective);
+  const exposure = inTheDark / (1 + DAZZLED * Math.sqrt(litShare(seen, lamps, width, halves, perspective)));
   return {
     strewn: strewnIn(all, width, exposure, halves, perspective),
-    points: pointsIn(here, lamps, width, exposure, halves, perspective),
+    points: pointsIn(seen, lamps, width, exposure, halves, perspective),
     exposure,
   };
 }
