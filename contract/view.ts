@@ -34,18 +34,16 @@ export interface View {
 
 /** What stays in the middle of the zoom as the date moves. */
 export interface Pin {
-  /** The middle of the chosen thing, or a place on its ground: the one that the ground pair of the angles names. */
+  /**
+   * The middle of the chosen thing, or a place on its ground: the one that the ground pair of the angles names. After a
+   * click, a drag, and a zoom over the join, it is the middle. Where the eye stands over the ground of a chosen body, the
+   * pin takes up the place under it as the date starts to move. Decision note D-0047 says why.
+   */
   readonly follows: 'body' | 'place';
-  /** For a place, the plate that carries it. Without one, the place keeps its longitude and latitude. */
-  readonly rides?: Ride;
+  /** For a place, the plate that carries it, by name. Without one, the place keeps its longitude and latitude. */
+  readonly rides?: string;
   /** Which substance on the line of sight the pin lands on. Without one, the first that hides what is behind it. */
   readonly substance?: string;
-}
-
-export interface Ride {
-  readonly plate: string;
-  /** The date on which the place lay at the ground pair. Whatever sets that pair anew sets this as well. */
-  readonly on: ExactDate;
 }
 
 /**
@@ -67,7 +65,9 @@ export type Frame = 'stars' | 'ground' | 'sample';
  * front and has no pair, the pair follows from that of the stars at the date. It is written down before the date moves.
  *
  * Both are measured along the axes of the chosen thing, or of the body that it lies on: the stars' pair along those that
- * keep still, and the ground pair along those that turn. Where the pin rides a plate, the eye goes with it.
+ * keep still, and the ground pair along those that turn. Where the pin rides a plate, or the chosen thing lies on one,
+ * that plate carries the place as well. The ground pair then says where the place lies when the plate has turned by 0,
+ * as the outlines of a map do.
  *
  * While the chosen thing is only a mark in the picture of what lies round it, the top of the picture follows that
  * instead. Decision note D-0017 says why.
@@ -82,7 +82,7 @@ export interface Angles {
  * How the picture still differs from the one that the rest of the view gives. A click chooses another thing and moves
  * nothing, so the picture of the new choice is moved and turned until it shows what was seen before. As the width
  * changes, this wears off, and the chosen thing comes to the middle. A drag among the stars can leave a turn over too.
- * Decision notes D-0041 and D-0044 give the rule.
+ * Decision notes D-0041, D-0044 and D-0047 give the rule.
  */
 export interface Away {
   /** The width of the picture at the click or the drag. All of what follows counts there. */
@@ -114,7 +114,7 @@ export function viewIn({ release, date, pace }: Writing): Reader<View> {
   const fields = record<View>({
     release,
     chosen: id,
-    pin: optional(pinIn(date), { follows: 'body' }),
+    pin: optional(pin, { follows: 'body' }),
     angles: record<Angles>({ stars: pair, ground: optional(pair), sample: optional(pair) }),
     away: optional(record<Away>({ since: metres, by: three(BY), turned })),
     width: metres,
@@ -142,20 +142,20 @@ const BY = 'three lengths [to the right, upward, toward the eye], in widths of t
 
 const turned = number('degrees, from -180 to 180', (degrees) => degrees >= -180 && degrees <= 180);
 
-function pinIn(date: Reader<ExactDate>): Reader<Pin> {
-  const fields = record<Omit<Pin, 'follows'> & { follows: Pin['follows'] | 'matter' }>({
+const pin: Reader<Pin> = andThen(
+  record<Omit<Pin, 'follows'> & { follows: Pin['follows'] | 'matter' }>({
     follows: oneOf('body', 'place', 'matter'),
-    rides: optional(record<Ride>({ plate: name, on: date })),
+    rides: optional(name),
     substance: optional(name),
-  });
-  return andThen(fields, ({ follows, ...pin }, given) => {
+  }),
+  ({ follows, ...pin }, given) => {
     if (follows === 'matter')
       return say(given, 'A pin cannot follow a piece of matter yet. Follow a body or a place.');
     if (follows === 'body' && pin.rides)
       return say(given, 'Only a place rides a plate. Let the pin follow a place.');
     return { follows, ...pin };
-  });
-}
+  },
+);
 
 /** Reads a view that is given exactly, as in a link, a saved plan or the list of photographs. */
 export const view = viewIn({

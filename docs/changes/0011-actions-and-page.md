@@ -2,7 +2,7 @@
 
 - Milestone: 1, part 1a
 - Needs: changes 9 and 10
-- Needs the owner: no. Three assumed answers are used: a click chooses and moves nothing, what was clicked keeps its place in the picture while time runs, and a wrong link opens the first view ([open-questions.md](../open-questions.md), questions 5, 27 and 28)
+- Needs the owner: no. Four assumed answers are used: a click chooses and moves nothing, what was clicked keeps its place in the picture while time runs, a wrong link opens the first view, and a drag turns the picture by half a turn for each width ([open-questions.md](../open-questions.md), questions 5, 27, 28 and 29)
 - Gates it moves: 10 in plain form, and 11 in all that needs no picture. What gate 11 asks of a picture passes in [change 0012](0012-surface-far.md), which draws the first plan
 
 ## Why
@@ -13,7 +13,7 @@ Every command is an action, and the engine tells what it shows. A page, a test a
 
 In `engine/act` and `engine/run`, and a plain page in `apps/omnia`.
 
-- **Actions**: open a view, zoom, turn, choose, set the date, set the pace. Each is plain data. One that gives a view outside the release changes nothing, and is answered in plain words.
+- **Actions**: open a view, zoom, turn, choose, set the date, set the pace. Each is plain data. A turn says how far the hand has gone, to the right and upward, in widths of the picture, and the brain works out the rest (D-0047). A zoom and a date stop at the ends of the release. A view that is opened and does not fit the release changes nothing, and is answered in plain words.
 - **Notices**: the view, what is settled and why, and the state of what is chosen: there, not there yet, gone. Each says which picture and which release it belongs to, and leaves after the picture is sent.
 - **`engine/run`**: the loop, the clock and the wiring, inside the worker. It is the only folder that joins the parts of the engine. The loop makes a plan for each picture, and nothing draws it before change 0012.
 - `engine/act` starts the worker of `engine/run`, so the page has one door ([plan.md](../plan.md), "The repository").
@@ -28,7 +28,8 @@ In `engine/act` and `engine/run`, and a plain page in `apps/omnia`.
 - With the page's thread held for a second, plans go on and input waits.
 - A notice from an older picture is never acted on.
 - A recorded session, replayed as actions, gives equal settled plans.
-- 10,000 random actions never change a date or a width that the person set.
+- 10,000 random actions never change a date or a width that the person set. A pace changes by itself in one case only: a run that comes to the start or to the present is over, and the pace is zero.
+- A thing on the ground that a turn takes out of the picture is let go, and a notice says that its body is chosen now.
 - A link with each fault that D-0043 names opens the first view, and the page shows the words for that fault. A link from another release opens, and the view names the release at hand.
 
 ## Done when
@@ -44,4 +45,4 @@ In `engine/act` and `engine/run`, and a plain page in `apps/omnia`.
 
 ## Read first
 
-[design.md](../design.md): "How a person moves", "What the universe tells", "What sits on top". Decision notes [D-0007](../decisions/0007-folders-and-threads.md), [D-0041](../decisions/0041-the-middle-of-the-picture.md), [D-0043](../decisions/0043-an-opened-link-fits-its-release.md) and [D-0045](../decisions/0045-what-the-one-command-lets-through.md), which lets `engine/act` start the worker from `engine/run/worker.ts`.
+[design.md](../design.md): "How a person moves", "What the universe tells", "What sits on top". Decision notes [D-0007](../decisions/0007-folders-and-threads.md), [D-0041](../decisions/0041-the-middle-of-the-picture.md), [D-0043](../decisions/0043-an-opened-link-fits-its-release.md), [D-0047](../decisions/0047-a-drag-and-the-place-under-the-eye.md) and [D-0045](../decisions/0045-what-the-one-command-lets-through.md), which lets `engine/act` start the worker from `engine/run/worker.ts`.

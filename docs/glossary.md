@@ -18,7 +18,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A template | What turns an author's knowledge of one sort of subject, such as a river, into parts |
 | An effect | A change that one recipe declares on another's ground: carve, flatten, cover, veil, gap, crater |
 | Descent | The record of what came from what |
-| A plate | A piece of the ground that turns about a pole, and carries the outlines and the things that lie on it |
+| A plate | A piece of the ground that turns about a pole, and carries the outlines and the things that lie on it. It can carry the place under the eye as well |
 | A phase of a body | What a body is from one date until the next: its size, its look, what it is made of, and the light it gives |
 | The tree | What can be chosen at a date, and what lies inside what |
 | A node | One thing in the tree, with what is hung under it |
@@ -31,11 +31,12 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 
 | Word | Means |
 |---|---|
-| A view | The whole state of where a person is: the release, what is chosen, what the pin follows, the angles, what a click left over, the width, the date, the pace, the layers and the marks |
+| A view | The whole state of where a person is: the release, what is chosen, what the pin follows, the angles, what a click or a drag left over, the width, the date, the pace, the layers and the marks |
 | Chosen | The one thing the view is about. A click chooses |
-| The pin | Where the chosen thing is at the date |
+| The pin | Where the chosen thing is at the date, or the place on its ground that the view has taken up |
 | The middle of the picture | The place that the eye looks at. On the way in it goes from the middle of what lies round the chosen thing to the pin |
-| What a click leaves over | How the picture still differs from the one that the view is on its way to. A click moves nothing, so all of it is left at first. It wears off as the width changes |
+| What a click or a drag leaves over | How the picture still differs from the one that the view is on its way to. A click moves nothing, so all of it is left at first. It wears off as the width changes |
+| Let go | Said of a chosen thing on the ground that a drag takes out of the picture. Its body is chosen from then on |
 | The width | The length of the short side of the picture, in metres, measured across the line of sight at the pin |
 | The ruler | The fixed range of widths, from the Planck length to the observable universe |
 | A frame | What the two angles are measured against: the stars, the ground of a body, or a sample |

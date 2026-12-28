@@ -10,10 +10,11 @@ import { randomWholes } from '../random.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { clicked, zoomed } from './moves.ts';
 import { pictureOf, seenAt } from './picture.ts';
-import { groundAxes, inDegrees, middleOf, onGround, sideFrom } from './pin.ts';
+import { groundAxes, middleOf, sideFrom } from './pin.ts';
+import { carried } from './plates.ts';
 import { toNumber } from './precise.ts';
+import { wayTo } from './sides.ts';
 import { levelFor, type Sight, tilesFor, tilesSeen } from './tiles.ts';
-import { dot, subtract, type Vector } from './vectors.ts';
 
 const DEGREE = Math.PI / 180;
 
@@ -232,16 +233,11 @@ describe.for(WORLDS)('tiny world %s', (name) => {
     const { width, date } = view;
     const picture = pictureOf(world, view);
     const [aside, high] = seenAt(picture, width, middleOf(world, map.of, date));
-    // Each axis of the picture points to a place of the globe. The plate carries that on to a day on which it has turned by 0.
-    const now = { day: present.day - 1, nanoseconds: 0 };
+    // Each axis of the picture points to a place of the globe. The map has it where it lies when its plate has turned by 0.
     const [right, up, toEye] = picture.eye.map((way): Direction => {
-      const ground = inDegrees(
-        sideFrom(groundAxes(world, map.of, date), [picture.eye[0], picture.eye[1], way]),
-      );
-      const place = { ground, ...(plate !== undefined && { plate, on: date }) };
-      const then = subtract(onGround(world, map.of, place, now), middleOf(world, map.of, now));
-      const [x, y, z] = groundAxes(world, map.of, now);
-      return [along(then, x), along(then, y), along(then, z)];
+      const place = sideFrom(groundAxes(world, map.of, date), [picture.eye[0], picture.eye[1], way]);
+      const [x, y, z] = wayTo(carried(world, map.of, place, plate, date, 'back'));
+      return [toNumber(x), toNumber(y), toNumber(z)];
     }) as [Direction, Direction, Direction];
     return (toRight, upward) => {
       const [x, y] = [((toRight - aside) * width) / radius, ((upward - high) * width) / radius];
@@ -249,11 +245,6 @@ describe.for(WORLDS)('tiny world %s', (name) => {
       const far = (axis: 0 | 1 | 2) => x * right[axis] + y * up[axis] + near * toEye[axis];
       return Number.isNaN(near) ? undefined : [far(0), far(1), far(2)];
     };
-  }
-
-  /** How far something on the ground lies along an axis, in radii of the globe. */
-  function along(place: Vector, axis: Vector): number {
-    return toNumber(dot(place, axis)) / radius;
   }
 });
 

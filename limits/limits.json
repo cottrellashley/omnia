@@ -498,6 +498,12 @@
       "partOf": 16,
       "times": 16
     },
+    "drag": {
+      "limit": "A drag",
+      "proposed": "What faces the eye goes with the hand. While the hand goes one width, the picture turns by no more than 180 degrees",
+      "widths": 1,
+      "atMostDegrees": 180
+    },
     "names": {
       "limit": "Names drawn by the page in milestone 1",
       "proposed": "At most 40",

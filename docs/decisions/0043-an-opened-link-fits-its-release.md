@@ -1,7 +1,7 @@
 # D-0043: An opened link is held against its release
 
 - Date: 28 December 2026
-- Status: accepted, for version 0 of the contract. One part is assumed until the owner confirms it: question 28 in [open-questions.md](../open-questions.md)
+- Status: accepted, for version 0 of the contract. [D-0047](0047-a-drag-and-the-place-under-the-eye.md) took the date of a ride out of a view, and so out of the table below. One part is assumed until the owner confirms it: question 28 in [open-questions.md](../open-questions.md)
 - Decided by: the agent that searches for faults
 - Raised by: a search for faults in the merged plan, before the loader and the page were built. A link was read for its form alone, and whatever had the form of a view went on to the brain
 
@@ -12,7 +12,7 @@
 | What is wrong | What shows it |
 |---|---|
 | A width off the ruler. That of a click which is still left over counts too | The root of the release, at once |
-| A date before the start of the release, or after its present. The one on which a place lay on its plate counts too | The root of the release, at once |
+| A date before the start of the release, or after its present | The root of the release, at once |
 | A thing that is not in the release | The directory, which has no page for it |
 | A place where there is no ground, or on a plate that no map of that ground has | The outsides of the things on the way to it |
 

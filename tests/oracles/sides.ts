@@ -1,0 +1,52 @@
+import type { Pair } from '../../contract/places.ts';
+import {
+  divide,
+  exactly,
+  type Fraction,
+  multiply,
+  ONE,
+  type OnCircle,
+  onCircle,
+  root,
+  times,
+  toNumber,
+} from './precise.ts';
+import type { Vector } from './vectors.ts';
+
+/* A longitude and a latitude: a side that something is seen from, or a place on the ground. */
+
+/** A longitude and a latitude, each as a point on a circle. */
+export type Side = readonly [longitude: OnCircle, latitude: OnCircle];
+
+export function side([longitude, latitude]: Pair): Side {
+  return [onCircle(inTurns(longitude)), onCircle(inTurns(latitude))];
+}
+
+export function inDegrees([longitude, latitude]: Side): Pair {
+  const [across, high] = [longitude, latitude].map(({ sine, cosine }) => {
+    return (Math.atan2(toNumber(sine), toNumber(cosine)) * 180) / Math.PI;
+  });
+  return [across === 180 ? -180 : (across ?? 0), high ?? 0];
+}
+
+export function inTurns(degrees: number): Fraction {
+  return times(exactly(degrees), { over: 1n, under: 360n });
+}
+
+/** The way from the middle to a side: longitude 0 lies toward x, longitude 90 toward y, and latitude 90 toward z. */
+export function wayTo([longitude, latitude]: Side): Vector {
+  const { sine, cosine } = latitude;
+  return [multiply(cosine, longitude.cosine), multiply(cosine, longitude.sine), sine];
+}
+
+/** The longitude and the latitude of a direction. At a pole the longitude is that of another direction. */
+export function sideAlong([x, y, z]: Vector, atPole: Vector): Side {
+  const level = root(multiply(x, x) + multiply(y, y));
+  const isPole = level < ONE / 10n ** 30n;
+  const [far, wide] = isPole ? atPole : [x, y];
+  const length = root(multiply(far, far) + multiply(wide, wide));
+  return [
+    { sine: divide(wide, length), cosine: divide(far, length) },
+    { sine: z, cosine: level },
+  ];
+}

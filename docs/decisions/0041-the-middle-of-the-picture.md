@@ -1,7 +1,7 @@
 # D-0041: Where the middle of the picture is, and what a click leaves over
 
 - Date: 28 December 2026
-- Status: accepted, for version 0 of the contract. It adds to [D-0002](0002-the-view.md), gives the widths that the sixth rule of [D-0017](0017-places-up-and-tiles.md) left open, and adds a case to the third rule of [D-0040](0040-what-is-in-front-and-what-stands-in.md). [D-0044](0044-where-two-rules-of-a-view-meet.md) adds what holds where two of these rules meet. One part is assumed until the owner confirms it: question 27 in [open-questions.md](../open-questions.md)
+- Status: accepted, for version 0 of the contract. It adds to [D-0002](0002-the-view.md), gives the widths that the sixth rule of [D-0017](0017-places-up-and-tiles.md) left open, and adds a case to the third rule of [D-0040](0040-what-is-in-front-and-what-stands-in.md). [D-0044](0044-where-two-rules-of-a-view-meet.md) adds what holds where two of these rules meet, and [D-0047](0047-a-drag-and-the-place-under-the-eye.md) how far a drag goes and when a thing is let go. One part is assumed until the owner confirms it: question 27 in [open-questions.md](../open-questions.md)
 - Decided by: the agent that searches for faults
 - Raised by: a search for faults in the merged plan, before the brain was built. "A click moves nothing" and "the middle follows from what is chosen and the width" cannot both hold with the fields that a view had
 
@@ -31,7 +31,7 @@
 - At a drag among the stars. The eye goes round the place in the middle of the picture, and that place stays in the middle.
 - Where a zoom brings the ground in front and the chosen thing lies on it. The eye sets off toward it from where it stands.
 
-A drag on the ground, with a thing on it chosen, is written in the same way. The ground pair names the place that is now under the middle, and the view is on its way back to the thing. Once the thing has left the picture it is let go, as D-0002 says.
+A drag on the ground, with a thing on it chosen, is written in the same way. The ground pair names the place that is now under the middle, and the view is on its way back to the thing. Once the drag takes the thing out of the picture it is let go (D-0047).
 
 **The date leaves it as it is.** So what is chosen keeps its place in the picture while time runs, and what was chosen before moves away (assumed, question 27).
 

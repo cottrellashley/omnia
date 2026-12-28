@@ -41,7 +41,7 @@ export function faultsOnWay(view: View, way: readonly Outside[]): readonly Fault
 
 /** Each width in a view that lies off the ruler of its release, and each date in it that lies outside its time. */
 export function* pastTheEnds(
-  { width, away, date, pin }: View,
+  { width, away, date }: View,
   { calendar, start, present, ruler }: Pick<Release, 'calendar' | 'start' | 'present' | 'ruler'>,
 ): Iterable<Fault> {
   const widths = [
@@ -53,16 +53,10 @@ export function* pastTheEnds(
     const said = `This width lies off the ruler, which runs from ${ruler.smallest} to ${ruler.largest} metres. Give one on it.`;
     yield { path, said };
   }
-  const dates = [
-    { path: ['date'], day: date },
-    { path: ['pin', 'rides', 'on'], day: pin.rides?.on },
-  ];
-  for (const { path, day } of dates) {
-    if (!day || (compareDates(start, day) <= 0 && compareDates(day, present) <= 0)) continue;
-    const { value: words } = calendarOf(calendar);
-    const said = `This date lies outside the release, which runs from ${words?.inWords(start)} to ${words?.inWords(present)}. Give one within it.`;
-    yield { path, said };
-  }
+  if (compareDates(start, date) <= 0 && compareDates(date, present) <= 0) return;
+  const { value: words } = calendarOf(calendar);
+  const said = `This date lies outside the release, which runs from ${words?.inWords(start)} to ${words?.inWords(present)}. Give one within it.`;
+  yield { path: ['date'], said };
 }
 
 /** What is wrong with the pin of a view. A place needs ground to lie on, and rides a plate of that ground or none. */
@@ -76,8 +70,8 @@ export function* offTheGround(
   if (body === undefined) {
     const said = `"${chosen}" has no ground, so the pin can follow no place on it. Let it follow the body.`;
     yield { path: ['pin', 'follows'], said };
-  } else if (pin.rides && !hasPlate(body, pin.rides.plate)) {
-    const said = `No map of "${body}" has a plate "${pin.rides.plate}". Correct the name, or let the place ride none.`;
-    yield { path: ['pin', 'rides', 'plate'], said };
+  } else if (pin.rides && !hasPlate(body, pin.rides)) {
+    const said = `No map of "${body}" has a plate "${pin.rides}". Correct the name, or let the place ride none.`;
+    yield { path: ['pin', 'rides'], said };
   }
 }

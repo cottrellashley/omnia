@@ -290,7 +290,7 @@ stops:
   - leg: 2
     view:
       chosen: block:good/ball
-      pin: { follows: place, rides: { plate: west, on: 1900 } } # says: No map of "block:good/ball" has a plate "west". Correct the name, or let the place ride none.
+      pin: { follows: place, rides: west } # says: No map of "block:good/ball" has a plate "west". Correct the name, or let the place ride none.
       angles: { stars: [0, 0], ground: [0, 0] }
       width: 1e7
       date: -2000000 # says: This date lies outside the release, which runs from -1000000-07-02 00:00:00 to 1950-01-01 12:00:00. Give one within it.
@@ -302,7 +302,7 @@ stops:
       width: 1e7
 
 ---
-# A click that was made off the ruler, and a place that lay somewhere before there was anything
+# A click that was made off the ruler
 journey: left over
 stops:
   - view:
@@ -311,11 +311,7 @@ stops:
       away: { since: 1e21, by: [0, 0, 0], turned: 5 } # says: This width lies off the ruler, which runs from 1e-10 to 100000000000000000000 metres. Give one on it.
       width: 1e8
   - leg: 2
-    view:
-      chosen: block:good/ball
-      pin: { follows: place, rides: { plate: east, on: -2000000 } } # says: This date lies outside the release, which runs from -1000000-07-02 00:00:00 to 1950-01-01 12:00:00. Give one within it.
-      angles: { stars: [0, 0], ground: [0, 0] }
-      width: 1e7
+    view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 1e7 }
 
 ---
 # A journey that asks for a layer which no map has, and for one that is always shown
