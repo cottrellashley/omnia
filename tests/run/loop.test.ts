@@ -140,7 +140,7 @@ test.for([
   expect(new Set(stood(later, to))).toEqual(new Set([everyFor(1000 / to)]));
 });
 
-test('a late picture says how long nothing came, and one after a long rest does not', () => {
+test('a late picture says how long nothing came, up to a second', () => {
   const timeAt = makePace();
   let last = 0;
   const after = (ms: number) => {
@@ -151,9 +151,9 @@ test('a late picture says how long nothing came, and one after a long rest does 
   expect(after(1000 / 60)).toEqual({ aSecond: 60, passed: 1 });
   expect(after(5000 / 60)).toEqual({ aSecond: 60, passed: 5 });
   expect(after(990)).toEqual({ aSecond: 60, passed: 59 });
-  // Nobody saw a picture in such a time, as in a tab that was hidden.
-  expect(after(1010)).toEqual({ aSecond: 60, passed: 1 });
-  expect(after(3_600_000)).toEqual({ aSecond: 60, passed: 1 });
+  expect(after(1010)).toEqual({ aSecond: 60, passed: 60 });
+  // A tab was hidden for an hour, and nobody has missed any of it.
+  expect(after(3_600_000)).toEqual({ aSecond: 60, passed: 60 });
   expect(after(1000 / 60)).toEqual({ aSecond: 60, passed: 1 });
 });
 
