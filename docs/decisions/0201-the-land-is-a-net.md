@@ -34,4 +34,4 @@ One net with one level needs no choice at each place, so nothing can flicker whi
 
 ## How it is tested
 
-`tests/brain/land.test.ts` holds the tiles of a picture against every tile that an oracle sees, and the net against the heights of the recipe. `tests/draw/ground.chip.test.ts` reads a picture back.
+`tests/brain/land.test.ts` takes places of the ground in both tiny worlds one by one, with an eye that looks straight down and one that leans back. An oracle raises each as high as the recipe says. Whatever shows in the picture lies on one tile of the net, whose heights say the same. It also holds what stands in for heights that are missing, and what is asked for. A test that reads the drawn picture back is still owed, and comes with the next piece of change 0020.

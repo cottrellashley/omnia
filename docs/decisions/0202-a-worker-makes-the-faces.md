@@ -28,4 +28,4 @@ The table in [plan.md](../plan.md), "The repository", lets `engine/load` use `ki
 
 ## How it is tested
 
-`tests/kit/building/chip.test.ts` holds the faces of both tiny towns against the solids of their recipes. `tests/load/fetcher.test.ts` opens the pages in a worker.
+`tests/kit/building/chip.test.ts` holds the faces against the solids of the recipe, corner by corner. `tests/run/held.test.ts` holds the slots, and what waits while no chip is open. A page that ends too early is refused, in `tests/kit/cover/packed.test.ts`.

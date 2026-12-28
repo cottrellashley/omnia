@@ -37,4 +37,4 @@ These numbers come from the cook. No laptop has measured what the drawing takes.
 
 ## How it is tested
 
-`tests/cook/patches.test.ts` opens the pages of both tiny worlds as the engine does, and holds every piece against the recipe. `tests/cook/cover.test.ts` holds the map against an oracle that walks along the lines. `tests/draw/ground.chip.test.ts` reads a picture back and finds the highest layer of the recipe under each point.
+`tests/cook/patches.test.ts` opens the pages of both tiny worlds as the engine does. At thousands of places and at every date on which something changes, each layer lies there or not just as an oracle says, which walks along the lines of the recipe. `tests/cook/cover.test.ts` holds the map from afar against the same oracle. `tests/kit/cover` holds the bytes and the triangles. A test that reads the drawn picture back is still owed, and comes with the next piece of change 0020.

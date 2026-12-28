@@ -29,8 +29,8 @@ No laptop has measured what these passes take.
 
 ## What it changes
 
-`engine/shared/shade.ts`, `engine/shared/ink.ts`, `kit/shaders/shade.wgsl` and `kit/shaders/edges.wgsl` are new. `engine/draw/draw.ts` has the passes in their order: the cover, the shadows, the surfaces, the light, the ink and the finish. "Light" in [design.md](../design.md) says it too.
+`engine/shared/shade.ts`, `engine/shared/ink.ts`, `kit/shaders/shade.wgsl` and `kit/shaders/edges.wgsl` are new. `in_light` in `kit/shaders/drawn.wgsl` is told how much of the lamp a place sees. `engine/draw/draw.ts` has the passes in their order: the cover, the shadows, the surfaces, the light, the ink and the finish. "Light" in [design.md](../design.md) says it too.
 
 ## How it is tested
 
-`tests/draw/shade.test.ts` holds the picture of the lamp against rays, and `tests/draw/ink.test.ts` holds the pen and the ink against their numbers. `tests/kit/edges.chip.test.ts` holds what a face tells against the edge itself.
+`tests/draw/shade.test.ts` holds the picture of the lamp against rays: all that the eye sees between two heights lies in it, and so does whatever may stand between that and the lamp. It also shows that the picture of the lamp keeps to whole pixels as the view slides, over hills too. `tests/draw/ink.test.ts` holds the pen, and `tests/kit/drawn.chip.test.ts` asks the chip how strong a line is. A test that reads shadows and lines back from a drawn picture is still owed, and comes with the next piece of change 0020.
