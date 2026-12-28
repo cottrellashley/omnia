@@ -336,6 +336,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
       'pictures.groundRises',
       { 'between a width of # and of # m': ['fromMetres', 'toMetres'] },
     ],
+    'Where what covers that ground takes the place of the picture from above': [
+      'pictures.coverShows',
+      { 'between a width of # and of # m': ['fromMetres', 'toMetres'] },
+    ],
     'The sharpness of ground on a sharper screen': [
       'pictures.groundLevel',
       { 'a picture no more than # pixels high': 'atMostPixels' },

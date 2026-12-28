@@ -10,13 +10,13 @@ import { giants } from './giants/giants.ts';
 import { startBrowser } from './kept.ts';
 
 /*
- * How the ground close by rises out of the picture from above, and how it goes over into its ball along its rim, on the
+ * How the ground close by comes out of the picture from above, and how it goes over into its ball along its rim, on the
  * software chip. Each test draws one view twice, so whatever differs comes from the ground alone, and not from the zoom.
  */
 
 const PATIENCE = 120_000;
 const WINDOW = { width: 320, height: 200 };
-const { fromMetres, toMetres } = limits.pictures.groundRises;
+const { groundRises, coverShows } = limits.pictures;
 
 let browser: PinnedBrowser;
 let town: DrawnWorld;
@@ -58,9 +58,14 @@ const risenTo = (plan: Plan, risen: number): Plan => ({
   stays: plan.stays.map((stays) => ({ ...stays, risen })),
 });
 
+const coveredTo = (plan: Plan, covered: number): Plan => ({
+  ...plan,
+  lands: plan.lands.map((land) => ({ ...land, covered })),
+});
+
 describe('the ground close by', { timeout: PATIENCE }, () => {
   test('begins to rise without a step', async () => {
-    const plan = town.planOf({ width: fromMetres - 1 });
+    const plan = town.planOf({ width: groundRises.fromMetres - 1 });
     const [land] = plan.lands;
     expect(land?.risen).toBeGreaterThan(0);
     expect(land?.risen).toBeLessThan(1e-6);
@@ -71,20 +76,43 @@ describe('the ground close by', { timeout: PATIENCE }, () => {
 
   test('shows more and more of itself on the way', async () => {
     const shares: number[] = [];
-    for (const share of [0.75, 0.5, 0.25]) {
-      const plan = town.planOf({ width: toMetres + share * (fromMetres - toMetres) });
+    for (const width of [10_000, 7000, 5500]) {
+      const plan = town.planOf({ width });
       shares.push(apart(await drawn(withoutGround(plan)), await drawn(plan), 8));
     }
     expect(shares).toEqual(shares.toSorted((one, other) => one - other));
-    expect(shares[0]).toBeGreaterThan(0.01);
+    // At first there are only its houses, and at last its streets as well.
+    expect(shares[0]).toBeGreaterThan(0.002);
+    expect(shares[0]).toBeLessThan(0.05);
     expect(shares[2]).toBeGreaterThan(0.5);
   });
 
   test('ends its rise without a step', async () => {
-    const plan = town.planOf({ width: toMetres });
+    const plan = town.planOf({ width: groundRises.toMetres });
     expect(plan.lands[0]?.risen).toBe(1);
     const [almost, risen] = [await drawn(risenTo(plan, 0.999_99)), await drawn(plan)];
     expect(apart(almost, risen, 3)).toBeLessThan(0.002);
+  });
+
+  // The houses stand in the picture from above by then, and nobody sees yet what covers their ground.
+  test('keeps the picture from above between its houses until its cover is to show', async () => {
+    const plan = town.planOf({ width: coverShows.fromMetres });
+    const [bare, early, late] = [
+      await drawn(coveredTo(plan, 1e-9)),
+      await drawn(plan),
+      await drawn(coveredTo(plan, 1)),
+    ];
+    const [before, after] = [stepsBetween(bare, early), stepsBetween(bare, late)];
+    const mean = (steps: readonly number[]) => steps.reduce((sum, one) => sum + one, 0) / steps.length;
+    expect(mean(before)).toBeLessThan(mean(after) / 4);
+    expect(mean(after)).toBeGreaterThan(8);
+  });
+
+  test('ends the coming of its cover without a step', async () => {
+    const plan = town.planOf({ width: coverShows.toMetres });
+    expect(plan.lands[0]?.covered).toBe(1);
+    const [almost, covered] = [await drawn(coveredTo(plan, 0.999_99)), await drawn(plan)];
+    expect(apart(almost, covered, 3)).toBeLessThan(0.002);
   });
 
   // The ball is 6,000 km from its middle to its ground, and the town reaches 6 km from its own. The eye leans by 45 degrees.

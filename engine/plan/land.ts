@@ -19,22 +19,23 @@ import { Rows } from './rows.ts';
 export const MOST_LANDS = 64;
 
 /**
- * How far the ground has risen out of the picture from above, of all balls in a picture or of one. It is 1 as well where
- * no ground is close by, because then nothing is on its way.
+ * How far the ground has risen out of the picture from above, and how much what covers it counts by then: of all balls in a
+ * picture, or of one. Both are 1 as well where no ground is close by, because then nothing is on its way.
  */
-export function risenIn({ lands, stays }: Pick<Plan, 'lands' | 'stays'>, ball?: Id): number {
-  const on = [
-    ...lands.map(({ on, risen }) => ({ on, risen })),
-    ...stays.map(({ of, risen }) => ({ on: of, risen })),
-  ];
-  return on.reduce(
-    (least, one) => (ball === undefined || one.on === ball ? Math.min(least, one.risen) : least),
-    1,
-  );
+export function comeOutIn(
+  { lands, stays }: Pick<Plan, 'lands' | 'stays'>,
+  ball?: Id,
+): Pick<LandSeen, 'risen' | 'covered'> {
+  const isOn = (id: Id) => ball === undefined || id === ball;
+  const [ground, standing] = [lands.filter(({ on }) => isOn(on)), stays.filter(({ of }) => isOn(of))];
+  return {
+    risen: Math.min(1, ...[...ground, ...standing].map(({ risen }) => risen)),
+    covered: Math.min(1, ...ground.map(({ covered }) => covered)),
+  };
 }
 
 /**
- * Whether anything of the balls in a picture shows through what covers their ground, or of one ball: while that rises out of
+ * Whether anything of the balls in a picture shows through what covers their ground, or of one ball: while that comes out of
  * the picture from above, and where a picture that reaches so far to the right and up has the rim of a piece in it.
  */
 export function showsThrough(
@@ -42,7 +43,8 @@ export function showsThrough(
   reach: Reach,
   ball?: Id,
 ): boolean {
-  if (risenIn(plan, ball) < 1) return true;
+  const { risen, covered } = comeOutIn(plan, ball);
+  if (Math.min(risen, covered) < 1) return true;
   return plan.lands.some(({ on, rim }) => {
     const at = plan.things.find(({ thing }) => thing === on)?.at;
     return at !== undefined && (ball === undefined || on === ball) && isRimIn(rim, at, reach);
@@ -74,7 +76,7 @@ function onLevelGround([x, y]: Reach, [right, up, toward]: Spot): Spot | undefin
 
 /**
  * The pieces of ground of a picture for the chip: how many there are, and then each of them. `cover.wgsl` in the Ground
- * stage reads there how far each has risen, and where it goes over into its ball.
+ * stage reads there how much the cover of each counts, and where it goes over into its ball.
  */
 export class RimNumbers {
   readonly rows = new Rows(1 + MOST_LANDS, 12);
@@ -83,11 +85,11 @@ export class RimNumbers {
     const { rows } = this;
     rows.count = 0;
     const first = rows.add() ?? 0;
-    for (const { on, risen, rim } of lands) {
+    for (const { on, covered, rim } of lands) {
       const ball = things.find(({ thing }) => thing === on)?.at;
       const at = rows.add();
       if (!ball || at === undefined) continue;
-      rows.broken(at, ...rim.middle, rim.begins, ...ball, rim.ends, risen);
+      rows.broken(at, ...rim.middle, rim.begins, ...ball, rim.ends, covered);
     }
     rows.whole(first, rows.count - 1);
   }
@@ -125,7 +127,7 @@ export class LandNumbers {
   }
 
   #tile(
-    { axes, risen, rim }: LandSeen,
+    { axes, covered, rim }: LandSeen,
     { tile, heights, radius, near }: LandTile,
     { slot, ball, flat }: { readonly slot: number; readonly ball: number; readonly flat: number },
   ): void {
@@ -143,7 +145,7 @@ export class LandNumbers {
       return Math.tan(((place + squares / SQUARES) / across - 0.5) * (Math.PI / 2));
     };
     rows.axes(at, [seenBy(axes, right), seenBy(axes, up), seenBy(axes, middle)]);
-    rows.broken(at + 3, risen);
+    rows.broken(at + 3, covered);
     rows.broken(at + 7, rim.ends);
     rows.broken(at + 12, ...near.at, radius);
     rows.broken(at + 16, near.across, near.up, tangent(tile.x, near.across), tangent(tile.y, near.up));
