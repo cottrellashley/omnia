@@ -2,11 +2,17 @@ import { expect, test } from 'vitest';
 import type { MapKey, MapLayer } from '../../contract/parts.ts';
 import { NO_PLATE, type Pair } from '../../contract/places.ts';
 import type { Outline } from '../../contract/shapes.ts';
-import { compareDates, type ExactDate, type Stretch } from '../../contract/time/dates.ts';
+import {
+  compareDates,
+  type ExactDate,
+  STEPS_A_NANOSECOND,
+  type Stretch,
+  spanBetween,
+} from '../../contract/time/dates.ts';
 import { WHOLE_WAY } from '../../cook/globe/growth.ts';
 import { cutsOf } from '../../cook/map/cuts.ts';
 import { endOf, type Kept, keysOf, levelsInTime } from '../../cook/map/keys.ts';
-import { dateIn, inOne } from '../oracles/time.ts';
+import { dateIn, inFinest, inOne } from '../oracles/time.ts';
 import { randomWholes } from '../random.ts';
 
 const day = (day: number, nanoseconds = 0): ExactDate => ({ day, nanoseconds });
@@ -89,22 +95,33 @@ test('a layer that is still growing when its map ends keeps the one key that it 
   expect(endOf(kept, between(30, 60))).toEqual(day(75, 1));
 });
 
-test('two keys that are three nanoseconds apart have no two steps on one date', () => {
+test('two keys that are three nanoseconds apart have their steps between the nanoseconds', () => {
   const growing = layer('grows', key(day(5, 7), outline(1)), key(day(5, 10), outline(2)));
-  const keys = keysOf(growing, NO_PLATE, between(5, 9), [10]);
-  expect(keys.map(({ from }) => from.nanoseconds)).toEqual([0, 7, 8, 9, 10]);
+  const [before, ...keys] = keysOf(growing, NO_PLATE, between(5, 9), [10]);
+  expect(before?.from).toEqual(day(5));
+  expect(keys).toHaveLength(11);
+  for (const [step, { from, shows }] of keys.entries()) {
+    const after = inFinest(spanBetween(day(5, 7), from));
+    expect(Number(after) / Number(STEPS_A_NANOSECOND)).toBeCloseTo((3 * step) / 10, 4);
+    if (step < 10) expect(shows.gone).toBe(Math.round((WHOLE_WAY * step) / 10));
+  }
 });
 
-test('a step that falls on a whole nanosecond shows how far the way is by then', () => {
-  const growing = layer('grows', key(day(0), outline(1)), key(day(0, 4), outline(2)));
-  const keys = keysOf(growing, NO_PLATE, between(0, 1), [3]);
-  // Even steps lie at 1.33 and 2.67 nanoseconds, and exact time is rounded down.
-  expect(keys.map(({ from, shows }) => [from.nanoseconds, shows.gone])).toEqual([
-    [0, 0],
-    [1, WHOLE_WAY / 4],
-    [2, WHOLE_WAY / 2],
-    [4, 0],
-  ]);
+test('two keys with three of the finest steps of time between them have no two steps on one date', () => {
+  const finest = (steps: number): ExactDate => ({ ...day(5, 7), finer: String(steps).padStart(45, '0') });
+  const growing = layer('grows', key(finest(1), outline(1)), key(finest(4), outline(2)));
+  const keys = keysOf(growing, NO_PLATE, between(5, 9), [10]);
+  expect(keys.map(({ from }) => from)).toEqual([day(5), finest(1), finest(2), finest(3), finest(4)]);
+});
+
+test('a step that is rounded to the nanosecond shows how far the way is by then', () => {
+  const growing = layer('grows', key(day(0), outline(1)), key(day(0, 4_000_006), outline(2)));
+  const keys = keysOf(growing, NO_PLATE, between(0, 1), [4]);
+  // From a thousandth of a second on nothing is told that is finer. The even steps lie at 1,000,001.5 and 3,000,004.5.
+  expect(keys.map(({ from }) => from.nanoseconds)).toEqual([0, 1_000_001, 2_000_003, 3_000_004, 4_000_006]);
+  for (const { from, shows } of keys.slice(0, -1)) {
+    expect(shows.gone).toBe(Math.round((WHOLE_WAY * from.nanoseconds) / 4_000_006));
+  }
 });
 
 test('in a layer that moves each plate has only what it carries', () => {

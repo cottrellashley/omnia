@@ -17,11 +17,11 @@ import {
   times,
   toNumber,
 } from './precise.ts';
-import { inOne } from './time.ts';
+import { inFinest } from './time.ts';
 
 /* How often something has gone round, how far out it goes round, and where on an ellipse that brings it. */
 
-/** What something is at an instant, in nanoseconds. */
+/** What something is at an instant, in the finest steps of time. */
 interface At {
   readonly time: bigint;
   readonly is: Fraction;
@@ -39,17 +39,17 @@ function evenly(all: readonly At[], time: bigint): Fraction {
 /** How far out something goes round at a date, in metres. */
 export function radiusAt(orbit: Orbit, date: ExactDate): Fraction {
   if ('radius' in orbit) return exactly(orbit.radius);
-  const radii = orbit.keys.map(({ date, radius }) => ({ time: inOne(date.date), is: exactly(radius) }));
-  return evenly(radii, inOne(date));
+  const radii = orbit.keys.map(({ date, radius }) => ({ time: inFinest(date.date), is: exactly(radius) }));
+  return evenly(radii, inFinest(date));
 }
 
 /** How often something has gone round since it was at its zero. Before that it is less than 0. */
 export function turnsSince(round: Orbit | Turn, date: ExactDate): Fraction {
-  const [zero, now] = [inOne(round.zero), inOne(date)];
-  if ('period' in round) return { over: now - zero, under: inOne(round.period) };
-  /** How many rounds it makes in a nanosecond. */
+  const [zero, now] = [inFinest(round.zero), inFinest(date)];
+  if ('period' in round) return { over: now - zero, under: inFinest(round.period) };
+  /** How many rounds it makes in each of those steps. */
   const speeds = round.keys.map(({ date, period }): At => {
-    return { time: inOne(date.date), is: { over: 1n, under: inOne(period) } };
+    return { time: inFinest(date.date), is: { over: 1n, under: inFinest(period) } };
   });
   const [first, last] = now < zero ? [now, zero] : [zero, now];
   const stops = [

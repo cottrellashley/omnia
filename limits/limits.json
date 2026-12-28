@@ -604,6 +604,12 @@
       "opensAtReaches": 45,
       "hidesAtReaches": 2.2
     },
+    "underMiddle": {
+      "limit": "What lies under the middle of a picture, to go into it",
+      "proposed": "It is asked for from a width of 20 m. So its first sample has a reach of 0.44 m or less",
+      "fromMetres": 20,
+      "reachAtMostMetres": 0.44
+    },
     "beat": {
       "limit": "The loop that samples of matter move on",
       "proposed": "12 s from one beat to the next",
@@ -718,8 +724,9 @@
     },
     "whole": {
       "limit": "The end of the ruler on a date",
-      "proposed": "Where the whole is as large in the picture as at the end of the whole ruler. Over the first 7th of the doublings by which the whole grows, the end stands still. A view within 8 times of the end goes along with it",
+      "proposed": "Where the whole is as large in the picture as at the end of the whole ruler. Over the first 7th of the doublings by which the whole grows, and over 7 of them at most, the end stands still. A view within 8 times of the end goes along with it",
       "standsForPartOf": 7,
+      "standsForDoublings": 7,
       "goesAlongWithin": 8
     },
     "changeOfPace": {

@@ -17,7 +17,7 @@ import {
 import type { Terms } from './release.ts';
 import { radiusOf, type Spread, spread } from './spreads.ts';
 import { inSeconds, type Span } from './time/dates.ts';
-import { type Dating, duration } from './time/life.ts';
+import { type Dating, onceRound } from './time/life.ts';
 
 /**
  * A great many things of one sort in space, such as stars, galaxies or rubble. None of them has a recipe of its own.
@@ -52,10 +52,9 @@ export interface Swarm extends OfAnyKind<'swarm'> {
 export interface Member {
   /**
    * What one of them is, where that is more than one thing by itself. A `crowd` stands for a great many things that are
-   * too far off to be seen one by one, and it melts away before those as they come near. A `wisp` is a bit of the gas of
-   * a web, and runs into the next.
+   * too far off to be seen one by one, and it melts away before those as they come near.
    */
-  readonly is?: 'crowd' | 'wisp';
+  readonly is?: 'crowd';
   /**
    * In metres, and it grows with the thing that the swarm belongs to, as the spread does. What is always too far off to
    * have a size, such as a star among stars, needs none.
@@ -115,12 +114,6 @@ export function swarm(terms: Terms): Reader<Swarm> {
         'Not all of them can be as great as the greatest. Give less than the "count", or two equal ends in "each".',
       );
     }
-    if (swarm.each.is === 'wisp' && !('web' in spread)) {
-      say(
-        inside(given, 'each', 'is'),
-        'Wisps are the gas of a web. Give a "web" in "spread", or write this gas as a cloud.',
-      );
-    }
     withRoom(swarm, inside(given, 'each', 'radius'));
     if (rounds) noFasterThanLight(rounds, spread, inside(given, 'rounds'));
     return swarm;
@@ -173,7 +166,7 @@ export const seed = number('a whole number from 0 to 4,294,967,295', (seed) => {
 
 const member = andThen(
   record<Member>({
-    is: optional(oneOf('crowd', 'wisp')),
+    is: optional(oneOf('crowd')),
     radius: optional(range(metres)),
     light: optional(record<Required<Member>['light']>({ watts: range(watts), kelvin: range(kelvin) })),
   }),
@@ -192,7 +185,7 @@ const member = andThen(
 function rounds(dating: Dating): Reader<Rounds> {
   const fields = record<Rounds>({
     way: oneOf('as one piece', 'at one speed', 'as planets do'),
-    period: duration(dating),
+    period: onceRound(dating),
     radius: optional(metres),
   });
   return andThen(fields, (rounds, given) => {

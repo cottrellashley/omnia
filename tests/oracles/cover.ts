@@ -1,5 +1,5 @@
 import type { ExactDate, Stretch } from '../../contract/time/dates.ts';
-import { inOne } from './time.ts';
+import { isBefore } from './time.ts';
 
 /** A piece of date and scale: a stretch of time, and all widths from one to another, both of them included. */
 export interface Piece {
@@ -50,7 +50,8 @@ function serves({ dates, widths }: Piece, square: Piece): boolean {
 /** Less than 0 where the first comes before the second. */
 type Order<Place> = (first: Place, second: Place) => number;
 
-const inTime: Order<ExactDate> = (first, second) => Number(inOne(first) - inOne(second));
+const inTime: Order<ExactDate> = (first, second) =>
+  Number(isBefore(second, first)) - Number(isBefore(first, second));
 const inWidth: Order<number> = (first, second) => first - second;
 
 /** Cuts a range at every place that lies inside it. */

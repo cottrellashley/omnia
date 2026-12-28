@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'vitest';
-import { addSpan, compareDates, spanBetween, spanOf, toNanoseconds } from '../../contract/time/dates.ts';
+import {
+  addSpan,
+  compareDates,
+  inSeconds,
+  spanBetween,
+  spanOf,
+  toNanoseconds,
+} from '../../contract/time/dates.ts';
 import { dateAfter } from '../../contract/time/flowing.ts';
 import { type Pace, STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
@@ -8,7 +15,7 @@ import { landing } from '../../engine/brain/racing.ts';
 import { runIntoEnd, runToRest } from '../../engine/brain/stopping.ts';
 import { goTo } from '../../engine/brain/time.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
-import { flowOver, paceOn } from '../oracles/flow.ts';
+import { flowOver, paceIn } from '../oracles/flow.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { blockOf, knownIn, made } from './known.ts';
 import { lotsOf } from './views.ts';
@@ -41,12 +48,12 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       const words = JSON.stringify([view, aSecond]);
       expect(run.from, words).toEqual(view.date);
       // Where the picture lands from the end of a stop that takes as long as any, or half as long again, or twice.
-      const inSeconds = [1, 1.5, 2].map((longer) => {
+      const landings = [1, 1.5, 2].map((longer) => {
         const goesOn = (toNanoseconds(pace) * BigInt(1000 * longer * stopsInSeconds)) / 2000n;
         const there = made(goTo(known, view, addSpan(view.date, spanOf(goesOn)))).view;
         return (2 * apart(view.date, landing(known, there))) / Number(toNanoseconds(pace));
       });
-      const wanted = inSeconds.find((seconds) => seconds >= 0.6 * stopsInSeconds);
+      const wanted = landings.find((seconds) => seconds >= 0.6 * stopsInSeconds);
       const { rest, halves = 0 } = run.change ?? {};
       if (wanted === undefined || !rest) {
         // No such date lies ahead, because the release ends before.
@@ -137,11 +144,10 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       const date = dateAfter(flow, end, isBack ? seconds : -seconds);
       const view = { ...any, date };
       if (flowOver(world, view) !== flow) continue;
-      const pace = Number(paceOn(flow, date));
-      if (pace < 1000) continue;
-      const run = runIntoEnd(known, view, spanOf(BigInt(isBack ? -pace : pace)), 60);
+      const speed = paceIn(world, view);
+      const run = runIntoEnd(known, view, speed, 60);
       const words = JSON.stringify([view, seconds]);
-      const wouldTake = (2 * Math.abs(apart(date, end))) / pace;
+      const wouldTake = (2 * inSeconds(spanBetween(date, end))) / inSeconds(speed);
       if (seconds > endsInSeconds / 2 + 1e-6 || wouldTake > endsInSeconds + 1e-6) {
         expect(run, words).toBeUndefined();
         count[wouldTake < endsInSeconds + 1e-6 ? 'slow by itself' : 'still far'] += 1;

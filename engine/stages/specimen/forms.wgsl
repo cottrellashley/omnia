@@ -503,7 +503,7 @@ fn shade(put: Put) -> @builtin(frag_depth) f32 {
 struct Drawn {
   // The colour in white light, as its square root, and how rough it is.
   @location(0) wash: vec4f,
-  // Which way it faces, and how much light it gives of its own.
+  // Which way it faces, and how much light it gives of its own. Less than 0 is how much of it is bare metal.
   @location(1) facing: vec4f,
 }
 
@@ -536,7 +536,8 @@ fn washed(@builtin(position) corner: vec4f) -> Drawn {
   // Where a knife went through, it left a smoother side.
   if (hit.is_cut) { look.rough = mix(look.rough, 0.35, 0.5); }
   let lit = light_of_line(form, point, hit.met.facing);
-  return Drawn(vec4f(sqrt(look.wash * lit), mix(1.0, look.rough, lit)), vec4f(normalize(look.facing), look.glow));
+  let own = select(look.glow, -look.metal, look.metal > 0);
+  return Drawn(vec4f(sqrt(look.wash * lit), mix(1.0, look.rough, lit)), vec4f(normalize(look.facing), own));
 }
 
 // How much of a line of light one pixel gets: all of it on the axis, and none beside it.
@@ -550,8 +551,17 @@ fn light_of_line(form: Form, point: vec2f, facing: vec3f) -> f32 {
   return form.line.y * mix(1.0, saturate(form.line.z - beside), form.line.w);
 }
 
+// How the piece is turned that the pattern at work belongs to.
+var<private> turn_of_piece: vec4f;
+
+// The light that comes to a piece from one way, told in its own axes. What is clear looks out through its sides to this.
+fn light_round(way: vec3f, rough: f32) -> vec3f {
+  return from_way(picture_way(turned(turn_of_piece, way)), rough);
+}
+
 // The speck of a form that lies at a place before the eye, told in the axes of its piece and in shares of the reach.
 fn speck_at(form: Form, point: vec2f, place: vec3f, facing: vec3f) -> Speck {
+  turn_of_piece = form.turn;
   let stuff = stuffs[form.what.y];
   let to_eye = turned_back(form.turn, into_sample(vec3f(-picture.perspective * point, 1)));
   var speck = Speck(stuff, in_piece(form, place), turned_back(form.turn, into_sample(facing)), to_eye, normalize(to_eye), turned_back(form.turn, into_sample(picture.lamp.xyz)), picture.pixel / (samples[which].reach * form.home.w), select(samples[which].each, stuff.wide, stuff.wide > 0), form.what.w, 2 * chances(form.what.w) - 1, vec2u(0), vec3f(0), form.from_end.w / (samples[which].reach * form.home.w));

@@ -32,7 +32,7 @@ export function onceRoundAt(round: Orbit | Turn, date: ExactDate): number {
 }
 
 /** The date at which something has gone round by so many degrees more than at another. That is no more than about a round. */
-export function goneOn(round: Orbit | Turn, from: ExactDate, degrees: number): ExactDate {
+export function whenGone(round: Orbit | Turn, from: ExactDate, degrees: number): ExactDate {
   return addSpan(from, spanOf(BigInt(Math.round((degrees / 360) * onceRoundAt(round, from)))));
 }
 

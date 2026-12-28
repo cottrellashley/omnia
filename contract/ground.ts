@@ -25,7 +25,7 @@ import {
 import type { Terms } from './release.ts';
 import { compareDates } from './time/dates.ts';
 import type { DateWithDoubt } from './time/given.ts';
-import { type Life, life } from './time/life.ts';
+import { type Life, lifeOnGround } from './time/life.ts';
 
 /*
  * A piece of ground, as it is seen from close by: how high it lies, what covers it, and what is built on it.
@@ -47,6 +47,8 @@ export interface Ground extends OfAnyKind<'ground'> {
   /** What the buildings on it have in common, and the buildings. */
   readonly styles: readonly Style[];
   readonly buildings: readonly Building[];
+  /** What the parts are made of that everything of a sort has, whatever its style. Without it, nobody knows. */
+  readonly parts: readonly PartMadeOf[];
   /** Without this, every building comes out by itself, and a picture of a whole city shows only the large ones. */
   readonly clusters?: Clusters;
   /** What is there by the many: its trees, its cars, its boats and its people. */
@@ -67,6 +69,17 @@ export interface Clusters {
    * clusters to its houses at one width, and nowhere is a place left empty.
    */
   readonly size: number;
+}
+
+/**
+ * What a part is made of that everything of a sort has: the pane of any window, or the tank on any roof. The kit says which
+ * there are, because it draws them.
+ */
+export interface PartMadeOf {
+  readonly name: string;
+  readonly material: string;
+  /** Which of its states that is in. Without this, it is in the first one of its record. */
+  readonly state?: string;
 }
 
 /** Heights at even steps both ways, in metres above the ball of the body. Between them the ground goes over smoothly. */
@@ -128,7 +141,7 @@ const patch = andThen(list(offset, 3), (outline, given) => {
 export function groundShape(terms: Terms): Reader<GroundShape> {
   const lasting = {
     bends: optional(oneOf('smoothly', 'sharply'), 'sharply'),
-    life: optional(life(terms)),
+    life: optional(lifeOnGround(terms)),
     state: optional(name),
     sure: optional(sureness),
   };
@@ -167,6 +180,17 @@ export function ground(terms: Terms): Reader<Ground> {
     layers: optional(eachNamed(andThen(layer, inOneState), 0), []),
     styles: optional(styles, []),
     buildings: optional(list(building(terms), 0), []),
+    parts: optional(
+      eachNamed(
+        record<PartMadeOf>({
+          name,
+          material: substance('Where nobody knows what a part is made of, leave the part out.'),
+          state: optional(name),
+        }),
+        0,
+      ),
+      [],
+    ),
     clusters: optional(record<Clusters>({ gaps: metres, upTo: metres, size: metres })),
     crowds: optional(eachNamed(groundCrowd(terms), 0), []),
   });
@@ -371,8 +395,8 @@ export function heightAt({ apart, rows }: Heights, [east, north]: Offset): numbe
   const [left, top] = [Math.floor(column), Math.floor(row)];
   const [toRight, toBottom] = [column - left, row - top];
   // The cook asks this many million times for one city, so it goes by plain counts, and works out each share once.
-  const [first, second] = [part(0, toRight), part(1, toRight)];
-  const [third, fourth] = [part(2, toRight), part(3, toRight)];
+  const [first, second] = [partOfFour(0, toRight), partOfFour(1, toRight)];
+  const [third, fourth] = [partOfFour(2, toRight), partOfFour(3, toRight)];
   const [before, from] = [within(left - 1, lastColumn), within(left, lastColumn)];
   const [to, after] = [within(left + 1, lastColumn), within(left + 2, lastColumn)];
   let height = 0;
@@ -383,7 +407,7 @@ export function heightAt({ apart, rows }: Heights, [east, north]: Offset): numbe
       second * (held[from] as number) +
       third * (held[to] as number) +
       fourth * (held[after] as number);
-    height += part(r, toBottom) * along;
+    height += partOfFour(r, toBottom) * along;
   }
   return height;
 }
@@ -393,7 +417,7 @@ function within(at: number, last: number): number {
 }
 
 /** How much one of four numbers in a row counts at a share of the way from the second to the third. */
-function part(which: number, share: number): number {
+export function partOfFour(which: number, share: number): number {
   const [square, cube] = [share * share, share * share * share];
   if (which === 0) return (2 * square - cube - share) / 2;
   if (which === 1) return (3 * cube - 5 * square + 2) / 2;

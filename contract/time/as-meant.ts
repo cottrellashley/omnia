@@ -110,12 +110,14 @@ export function lengthOfTimeMeant(given: unknown): string | undefined {
     return `One number and one unit are enough. Write ${seconds === undefined ? `${whole} minutes` : `${whole * 60 + Number(seconds)} seconds`}.`;
   }
   if (/ ?months?$/.test(words)) return 'Months are not all of one length. Give days, as in 30 days.';
+  const withPower = words.replace(/^10\^/, '1e').replace(/ ?[x×*] ?10\^/, 'e');
   const { count = '', unit = '' } =
-    /^(?<count>[\d.,' ]*\d(?:e\+?\d+)?) ?(?<unit>[a-z ]+)$/.exec(words)?.groups ?? {};
+    /^(?<count>[\d.,' ]*\d(?:e[+-]?\d+)?) ?(?<unit>[a-z ]+)$/.exec(withPower)?.groups ?? {};
   const [, called, times = 1] = UNITS.find(([pattern]) => pattern.test(unit)) ?? [];
   const [digits] = digitsMeant(count.replace(/e.*$/, ''));
   if (called === undefined || digits === undefined) return undefined;
-  const power = Number(/e\+?(\d+)$/.exec(count)?.[1] ?? 0);
+  const power = Number(/e([+-]?\d+)$/.exec(count)?.[1] ?? 0);
+  if (power < 0) return times === 1 ? `Write ${digits} x 10^${power} ${called}.` : undefined;
   const amount = Number((Number(`${digits}e${power}`) * times).toPrecision(15));
   // A larger number would come out as a power of ten again.
   return amount < 1e15 ? `Write ${amount} ${called}.` : undefined;

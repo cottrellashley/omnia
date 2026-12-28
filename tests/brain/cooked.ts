@@ -1,9 +1,9 @@
 import type { ThingEntry, TileEntry } from '../../contract/directory.ts';
 import { HEIGHTS } from '../../contract/heights.ts';
-import type { LivesEntry } from '../../contract/lives.ts';
+import type { LivesEntry, Stays } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Child, LookEntry, Outside } from '../../contract/outside.ts';
-import type { HeightsHeader, PageLink, PageName } from '../../contract/pages.ts';
+import type { HeightsHeader, PageLink, PageName, StaysHeader } from '../../contract/pages.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import type { WayDown } from '../../contract/way-down.ts';
 import { tiledIn } from '../../cook/directory/reach.ts';
@@ -12,6 +12,8 @@ import { standsOn } from '../../cook/lives/stands.ts';
 import { firstTiles, livesPagesOf } from '../../cook/lives/walk.ts';
 import { keyOf } from '../../engine/load/fetching.ts';
 import type { HeightsHeld, Known, StaysHeld } from '../../engine/plan/known.ts';
+import { shapesOf } from '../../engine/stages/ground/shapes.ts';
+import { reachesIn } from '../../kit/templates/reaches.ts';
 import { type Cooked, entriesAt, noMemory } from '../cook/cooked.ts';
 import { opened } from '../cook/loader.ts';
 
@@ -76,7 +78,7 @@ export async function knownFrom(
           lives.set(keyOfLives(outside.id, on.plate, tile, piece), entry);
           for (const { page } of entry.pages) {
             const content = stays.has(page) ? undefined : await opened(shelf, page);
-            if (content && 'stays' in content) stays.set(page, content);
+            if (content && 'stays' in content) stays.set(page, heldStays(content));
           }
         }
       }
@@ -108,7 +110,15 @@ export function heldHeights({
   numbers,
 }: {
   readonly header: HeightsHeader;
-  readonly numbers: Uint16Array;
+  readonly numbers: Uint16Array<ArrayBuffer>;
 }): HeightsHeld {
-  return { header, most: numbers.reduce((most, number) => Math.max(most, number), 0) };
+  return { header, most: numbers.reduce((most, number) => Math.max(most, number), 0), numbers };
+}
+
+/** What the brain asks about a page of what stands on the ground. */
+export function heldStays<Page extends { readonly header: StaysHeader; readonly stays: Stays }>(
+  page: Page,
+): Page & StaysHeld {
+  const reaches = reachesIn(page.stays);
+  return { ...page, far: reaches.far, high: reaches.high, shapeOf: shapesOf(page.stays, reaches) };
 }

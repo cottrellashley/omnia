@@ -11,7 +11,7 @@ import { blockOf, knownIn } from '../brain/known.ts';
 import { chances } from '../brain/views.ts';
 import { widestOn } from '../oracles/growth.ts';
 import { ran, zoomed } from '../oracles/moves.ts';
-import { dateIn, inOne } from '../oracles/time.ts';
+import { dateIn, inFinest, inOne } from '../oracles/time.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { asked, refusals, type Walk, walk } from './walk.ts';
 
@@ -139,7 +139,7 @@ describe('a glide', () => {
       visit.next();
       const expected = ran(ONE, { ...visit.view, date }, 60, 1);
       expect(visit.view.date).toEqual(expected.date);
-      paces.add(Number(inOne(visit.view.date) - inOne(date)));
+      paces.add(Number(inFinest(visit.view.date) - inFinest(date)));
     }
     expect(paces.size).toBeGreaterThan(5);
   });

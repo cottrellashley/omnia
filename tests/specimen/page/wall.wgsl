@@ -13,6 +13,8 @@ struct Wall {
   // How much light falls on it, and how far it is drawn in ink and colour: flat, and without a grain.
   light: vec3f,
   inked: f32,
+  // The colour of a wall that is of one piece, in white light. The last number is 1 for such a wall, and 0 for one of bricks.
+  plain: vec4f,
 }
 
 @group(0) @binding(0) var<uniform> wall: Wall;
@@ -66,7 +68,9 @@ fn seen(@builtin(position) corner: vec4f) -> @location(0) vec4f {
   }
   var wash = mix(JOINT * (1 + 1.2 * grain), BRICK * one * (1 + grain), brick);
   wash *= 1 - 0.45 * (1 - smoothstep(0.0, 0.004, abs(edge))) * step(own.y, 0.0) * (1 - brick * 0.7);
+  wash = mix(wash, wall.plain.rgb * (1 + grain), wall.plain.w);
   let natural = wash * wall.light;
-  let inked = mix(JOINT, BRICK, brick) * (1 - 0.6 * (1 - smoothstep(0.0, max(0.0012, 1.2 * dot_size), abs(edge))));
+  let lines = mix(JOINT, BRICK, brick) * (1 - 0.6 * (1 - smoothstep(0.0, max(0.0012, 1.2 * dot_size), abs(edge))));
+  let inked = mix(lines, wall.plain.rgb, wall.plain.w);
   return vec4f(mix(natural, inked, wall.inked), 1);
 }

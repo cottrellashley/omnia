@@ -309,6 +309,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
       'pictures.sample',
       { 'a width of # times its reach': 'opensAtReaches', 'hides all of that at # times': 'hidesAtReaches' },
     ],
+    'What lies under the middle of a picture, to go into it': [
+      'pictures.underMiddle',
+      { 'from a width of # m': 'fromMetres', 'a reach of # m or less': 'reachAtMostMetres' },
+    ],
     'The loop that samples of matter move on': [
       'pictures.beat',
       { '# s from one beat to the next': 'seconds' },
@@ -410,7 +414,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
     'The end of the ruler on a date': [
       'pictures.whole',
       {
-        'Over the first #th of the doublings by which the whole grows': 'standsForPartOf',
+        'Over the first #th of the doublings by which the whole grows, and over # of them at most': [
+          'standsForPartOf',
+          'standsForDoublings',
+        ],
         'within # times of the end': 'goesAlongWithin',
       },
     ],

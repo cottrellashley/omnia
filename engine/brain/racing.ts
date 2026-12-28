@@ -20,7 +20,7 @@ import { ballAt, lightOf } from './balls.ts';
 import { secondsInto } from './clock.ts';
 import { type Fixed, farAt, fixedAlong, fixedIn, fromParent, groundAxes } from './fixed.ts';
 import { paceOf } from './flow.ts';
-import { degreesRound, goneOn, onceRoundAt } from './gone-round.ts';
+import { degreesRound, onceRoundAt, whenGone } from './gone-round.ts';
 import {
   atRest,
   type Ending,
@@ -88,7 +88,7 @@ export function roundsIn(known: Known, view: View, way: Way, fixed: readonly Fix
   const hour: Hour = { lamp: over.to, held, ...(comesOver !== undefined && { comesOver }) };
   const { turn } = body.frame;
   if (held < 1 || !turn || grounds.size > 0) return { ...rounds, hour };
-  const told = goneOn(turn, turn.zero, longitudeOf(lies.axes, over.to) - noonOver(0, { ...rounds, hour }));
+  const told = whenGone(turn, turn.zero, longitudeOf(lies.axes, over.to) - noonOver(0, { ...rounds, hour }));
   return { ...rounds, hour, grounds: new Map([[body.id, told]]) };
 }
 
@@ -135,7 +135,7 @@ function groundFacing(body: Outside, { circle, axes }: Fixed, rounds: Rounds): R
   const { date } = rounds;
   if (!orbit || !circle || !showsOneSide(body, date)) return rounds.grounds;
   const by = goneRoundOn(circle, axes[2], body.id, orbit, rounds) - degreesRound(orbit, date);
-  return new Map([[body.id, goneOn(orbit, date, asLongitude(by))]]);
+  return new Map([[body.id, whenGone(orbit, date, asLongitude(by))]]);
 }
 
 /** Whether a body turns once in each of its rounds, at a date. */
@@ -296,7 +296,7 @@ export function landing(known: Known, view: View): ExactDate {
     .toSorted((a, b) => compareSpans(b.period, a.period));
   for (const { orbit, told, period } of slowest) {
     const toGo = asLongitude(told - degreesRound(orbit, date));
-    date = inRelease(known, goneOn(orbit, date, toGo), period);
+    date = inRelease(known, whenGone(orbit, date, toGo), period);
   }
   return atHourOf(known, stand, date);
 }

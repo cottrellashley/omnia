@@ -13,7 +13,7 @@ reach:
     - { date: 2000, metres: 4.4e26 }
 # Right after the start hardly any time passes. The pace grows with the age, and stays once there are galaxies.
 flow:
-  - { pace: 0.000000001 seconds }
+  - { pace: 10^-36 seconds }
   - { after: 300000000 years, pace: 300000000 years }
 evidence: [{ source: block:one/made-up, sure: made up }]
 

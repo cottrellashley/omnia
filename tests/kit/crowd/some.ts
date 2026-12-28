@@ -64,6 +64,8 @@ export interface OnPage {
   /** In metres over the height that the page counts from. */
   readonly ground: number;
   readonly some: readonly TreeStood[] | Stretch;
+  /** Which of every four in a file are not there, as four bits. */
+  readonly out?: number;
 }
 
 /**
@@ -73,7 +75,7 @@ export interface OnPage {
 export function pageOf(all: readonly OnPage[]) {
   const table = new Uint8Array(all.length * STAY_BYTES);
   const into = new DataView(table.buffer);
-  for (const [row, { look, ground }] of all.entries()) {
+  for (const [row, { look, ground, out = 0 }] of all.entries()) {
     const from = row * STAY_BYTES;
     into.setUint16(from + 2, 0xffff, true);
     table[from + 7] = NO_MODEL;
@@ -81,6 +83,7 @@ export function pageOf(all: readonly OnPage[]) {
     // Each counts as large as anything can, so whether it is drawn rests on the picture alone.
     table[from + 22] = 0xff;
     into.setUint32(from + 24, Math.round(ground * 512) + look * 2 ** 24, true);
+    table[from + 28] = out;
   }
   const shapes = all.flatMap(({ some }) => [
     ...('files' in some ? bytesOfStretch(some) : bytesOfTrees(some)),

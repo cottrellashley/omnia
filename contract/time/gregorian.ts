@@ -27,8 +27,8 @@ export function gregorian(dayZero: string): Checked<Calendar> {
     value: {
       name: 'gregorian',
       inWords: (date) => {
-        const { day, nanoseconds } = addSpan(date, { days: from.day, nanoseconds: 0 });
-        return `${dayInWords(day)} ${timeInWords(nanoseconds)}`;
+        const { day, nanoseconds, finer } = addSpan(date, { days: from.day, nanoseconds: 0 });
+        return `${dayInWords(day)} ${timeInWords(nanoseconds, finer)}`;
       },
       read: (words) => stretchOf(words, from.day),
       years,
@@ -90,7 +90,7 @@ function daysBeforeMonths(year: number): number[] {
 }
 
 const WORDS =
-  /^(?<year>-?\d+)(?:-(?<month>\d\d?)(?:-(?<day>\d\d?)(?:[ T](?<hour>\d\d?):(?<minute>\d\d)(?::(?<second>\d\d)(?:\.(?<fraction>\d{1,9}))?)?)?)?)?$/;
+  /^(?<year>-?\d+)(?:-(?<month>\d\d?)(?:-(?<day>\d\d?)(?:[ T](?<hour>\d\d?):(?<minute>\d\d)(?::(?<second>\d\d)(?:\.(?<fraction>\d{1,9}(?<finer>\d{1,45})?))?)?)?)?)?$/;
 
 const AS_IN = 'Write the year first, as in 120, 120-03, 120-03-09 or 120-03-09 14:30:05.25.';
 
@@ -104,7 +104,7 @@ function stretchOf(words: string, dayZero: number): Checked<Stretch> {
     );
     return { fault: `${shown(words)} is no date of this calendar. ${meant ?? AS_IN}` };
   }
-  const { month, day, hour, minute, second = '0', fraction = '' } = parts;
+  const { month, day, hour, minute, second = '0', fraction = '', finer } = parts;
 
   const year = Number(parts.year) + 0;
   if (Math.abs(year) > LAST_YEAR) {
@@ -141,8 +141,10 @@ function stretchOf(words: string, dayZero: number): Checked<Stretch> {
     }
   }
   const seconds = (Number(hour) * MINUTES_AN_HOUR + Number(minute)) * SECONDS_A_MINUTE + Number(second);
-  const nanoseconds = seconds * NANOSECONDS_A_SECOND + Number(fraction.padEnd(9, '0'));
-  return { value: { from: { day: today, nanoseconds }, to: { day: today, nanoseconds } } };
+  const nanoseconds = seconds * NANOSECONDS_A_SECOND + Number(fraction.slice(0, 9).padEnd(9, '0'));
+  // A sum writes it without the zeros at its end.
+  const instant = addSpan({ day: today, nanoseconds }, { days: 0, nanoseconds: 0, ...(finer && { finer }) });
+  return { value: { from: instant, to: instant } };
 }
 
 function wholeDays(from: number, to: number): Checked<Stretch> {
@@ -161,14 +163,13 @@ function dayInWords(day: number): string {
   return `${sign}${padded(Math.abs(year), 4)}-${padded(month + 1, 2)}-${padded(dayOfYear - (before[month] ?? 0) + 1, 2)}`;
 }
 
-function timeInWords(nanoseconds: number): string {
+function timeInWords(nanoseconds: number, finer = ''): string {
   const seconds = Math.floor(nanoseconds / NANOSECONDS_A_SECOND);
   const minutes = Math.floor(seconds / SECONDS_A_MINUTE);
   const hour = Math.floor(minutes / MINUTES_AN_HOUR);
   const parts = [hour, minutes % MINUTES_AN_HOUR, seconds % SECONDS_A_MINUTE];
-  const rest = nanoseconds % NANOSECONDS_A_SECOND;
-  const fraction = rest === 0 ? '' : `.${padded(rest, 9).replace(/0+$/, '')}`;
-  return parts.map((part) => padded(part, 2)).join(':') + fraction;
+  const fraction = `${padded(nanoseconds % NANOSECONDS_A_SECOND, 9)}${finer}`.replace(/0+$/, '');
+  return parts.map((part) => padded(part, 2)).join(':') + (fraction && `.${fraction}`);
 }
 
 function padded(number: number, digits: number): string {

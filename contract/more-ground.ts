@@ -138,11 +138,10 @@ function placeOf(all: readonly { readonly name: string }[], name: string): numbe
 }
 
 /** What a recipe lists under a name: the shapes of a layer, or the groups of a crowd. None, where it does not name it. */
-function entriesIn<Field extends string, Entry>(
-  all: readonly ({ readonly name: string } & Readonly<Record<Field, readonly Entry[]>>)[],
-  name: string,
-  field: Field,
-): readonly Entry[] {
+function entriesIn<
+  Field extends string,
+  Told extends { readonly name: string } & Readonly<Record<Field, readonly unknown[]>>,
+>(all: readonly Told[], name: string, field: Field): Told[Field] | readonly never[] {
   return all[placeOf(all, name)]?.[field] ?? [];
 }
 

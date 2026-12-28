@@ -17,7 +17,7 @@ import {
   times,
 } from './precise.ts';
 import { inTurns, type Side, side, sideAlong, wayTo } from './sides.ts';
-import { inOne } from './time.ts';
+import { inFinest, isBefore } from './time.ts';
 import { add, cross, scaled, subtract, type Vector } from './vectors.ts';
 
 /* What the plates of a body do to the places on its ground. */
@@ -92,14 +92,14 @@ function isAsDrawn([x, y, z]: Lie): boolean {
  * one speed: about their pole where they share it, and otherwise the shortest way from the one lie to the other.
  */
 function lieOfPlate({ turns }: Plate, date: ExactDate): Lie {
-  const before = turns.findLast((turn) => inOne(turn.date.date) <= inOne(date));
-  const after = turns.find((turn) => inOne(turn.date.date) > inOne(date));
+  const before = turns.findLast((turn) => !isBefore(date, turn.date.date));
+  const after = turns.find((turn) => isBefore(date, turn.date.date));
   if (!before || !after) {
     const rests = before ?? after;
     return rests ? lieAfter(rests.pole, inTurns(rests.by)) : AS_DRAWN;
   }
-  const start = inOne(before.date.date);
-  const share = { over: inOne(date) - start, under: inOne(after.date.date) - start };
+  const start = inFinest(before.date.date);
+  const share = { over: inFinest(date) - start, under: inFinest(after.date.date) - start };
   const [from, to] = [inTurns(before.by), inTurns(after.by)];
   const [one, other] = [before.pole, after.pole];
   if (one[0] === other[0] && one[1] === other[1]) {

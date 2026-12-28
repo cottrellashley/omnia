@@ -55,7 +55,7 @@ A step out, a drag and the date leave the pick as it is. A click on nothing take
 
 **The pace has named steps:** 1 second, minute, hour, day, week, month and year in each second of watching, then 10, 100 and 1,000 years and so on up to 100 million. Each runs backward as well. Slower, faster, pause and now are one press each. A release whose first instants are told in less than a second gets steps below real time.
 
-**A new pace comes in over 1 s, and a pause over half a second.** The date runs along a curve on which its speed never jumps (`interpolate` in OpenSpace's `timemanager.cpp`). At speed a pause takes from 0.3 up to some 2 s, because it ends on a date at which the picture looks as it did at speed ([D-0190](0190-one-hour-and-one-day-at-speed.md)). The page shows the pace that was asked for, from the first instant.
+**A new pace comes in over 1 s, and a pause over half a second.** The date runs along a curve on which its speed never jumps (`interpolate` in OpenSpace's `timemanager.cpp`). At speed a pause takes from 0.3 up to some 2 s, because it ends on a date at which the picture looks as it did at speed ([D-0190](0190-one-hour-and-one-day-at-speed.md)). Where time comes to the present or to the first instant, it slows down over 2 s and stops right there. The page shows the pace that was asked for, from the first instant.
 
 **Each thing can carry its own flow of time** (R41): a short list of dates with a pace at each. Between two of them the pace changes by equal shares. Somebody who starts time at the Bang then sees the first instants slowly, and the ages after them faster and faster. It holds until a person sets a pace. From then on theirs counts, and nothing changes it.
 

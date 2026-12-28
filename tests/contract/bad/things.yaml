@@ -151,7 +151,7 @@ thing: block:bad/x
 names: [{ name: X, language: en }]
 life: { start: 1200 }
 parent: block:good/all
-reach: { sizes: [{ metres: 1000 }, { date: 1300, metres: 2000 }] } # says: "grows" is missing. Give one of these: evenly, with its age, in steps.
+reach: { sizes: [{ metres: 1000 }, { date: 1300, metres: 2000 }] } # says: "grows" is missing. Give one of these: evenly, by doubling, with its age, in steps.
 rank: 1
 evidence: [{ source: block:good/source, sure: made up }]
 
@@ -170,6 +170,51 @@ rank: 1
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
+# A last size that is to go on growing
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+reach:
+  grows: with its age
+  sizes:
+    - { metres: 1000, grows: by doubling }
+    - { date: 1300, metres: 2000 }
+    - { date: 1400, metres: 3000, grows: evenly } # says: After the last size nothing grows any more. Leave "grows" out here.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A size that goes on as the others do, and says so once more
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+reach:
+  grows: evenly
+  sizes:
+    - { metres: 1000 }
+    - { date: 1300, metres: 2000, grows: evenly } # says: It grows evenly here without this as well. Leave it out.
+    - { date: 1400, metres: 5000 }
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Sizes that each go on in a way of their own, so that the one for all of them holds for none
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+reach:
+  grows: evenly # says: Each size says by itself how it goes on, so this counts for nothing. Give here how it goes on from one of them, and leave it out there.
+  sizes:
+    - { metres: 1000, grows: by doubling }
+    - { date: 1300, metres: 2000, grows: with its age }
+    - { date: 1400, metres: 5000 }
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
 # Something that grows with its age, and has a size when it has no age
 thing: block:bad/x
 names: [{ name: X, language: en }]
@@ -178,8 +223,52 @@ parent: block:good/all
 reach:
   grows: with its age
   sizes:
-    - { metres: 1000 } # says: At its start a thing has no age, so what grows with its age has no size there to grow from. Give this size a "date" after the start.
+    - { metres: 1000 } # says: At its start a thing has no age, so what grows with its age has no size there to grow from. Say in "after" how long after the start it had this size.
     - { date: 1300, metres: 2000 }
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A size on two dates
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+reach:
+  grows: evenly
+  sizes:
+    - { metres: 1000 }
+    - date: 1300
+      after: 100 years # says: This has a "date" and an "after". Keep one of the two.
+      metres: 2000
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A second size on no date
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+reach:
+  grows: evenly
+  sizes:
+    - { metres: 1000 }
+    - { metres: 3000 } # says: This has no "date" and no "after". Only the first of a list can leave out both.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A size that comes so long after the start that it is later than the next one
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+reach:
+  grows: with its age
+  sizes:
+    - { after: 200 years, metres: 1000 }
+    - { date: 1300, metres: 2000 } # says: This is no later than the one before it. Put the list in order of date.
 rank: 1
 evidence: [{ source: block:good/source, sure: made up }]
 
@@ -195,6 +284,23 @@ reach:
     - { metres: 1000 }
     - { date: 1300, metres: 1000 } # says: Nothing changes with this size. Correct it, or leave it out.
     - { date: 1400, metres: 2000 }
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A step to the size that it has already, after which it grows. The size of the step is needed, and the next one is not
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+reach:
+  grows: evenly
+  sizes:
+    - { metres: 1000, grows: in steps }
+    - { date: 1300, metres: 1000 }
+    - { date: 1400, metres: 2000 }
+    - { date: 1500, metres: 2000 } # says: Nothing changes with this size. Correct it, or leave it out.
+    - { date: 1600, metres: 2000 }
 rank: 1
 evidence: [{ source: block:good/source, sure: made up }]
 
@@ -416,6 +522,19 @@ life: { start: 1200 }
 parent: block:good/all
 place: { orbit: { radius: 1e9, period: 2.5e6 years, zero: 1900-01-01 12:00 } } # says: "period" is "2.5e6 years". Give a length of time in seconds, minutes, hours, days or years, as in 23.5 hours. Write 2500000 years.
 rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Short times as a calculator writes them, and one that is too short for something to come round in
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+place: { orbit: { radius: 1e9, period: 3 x 10^-36 seconds, zero: 1900-01-01 12:00 } } # says: "period" is "3 x 10^-36 seconds". This would come round in less than a nanosecond. Give a longer time, or let it keep still.
+rank: 1
+flow:
+  - { pace: 1.5e-36 s } # says: "pace" is "1.5e-36 s". Give a length of time in seconds, minutes, hours, days or years, as in 23.5 hours. Write 1.5 x 10^-36 seconds.
+  - { after: 10^-3 sec, pace: 1 day } # says: "after" is "10^-3 sec". Give a length of time in seconds, minutes, hours, days or years, as in 23.5 hours. Write 1 x 10^-3 seconds.
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---

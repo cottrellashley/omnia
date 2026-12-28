@@ -1,13 +1,13 @@
 # D-0015: How exact time is written, rounded and refused
 
 - Date: 28 December 2026
-- Status: accepted, for version 0 of the contract. [D-0022](0022-notches-and-addresses.md) replaces how dates reach the chip
+- Status: accepted, for version 0 of the contract. [D-0022](0022-notches-and-addresses.md) replaces how dates reach the chip. [D-0031](0031-time-finer-than-a-nanosecond.md) has a finer step for what lasts less than a thousandth of a second
 - Decided by: the agent that built change 0002
 - Raised by: change 0002, which leaves open how a date is written, which way part of a nanosecond is rounded, and what a doubt in years is worth
 
 ## Decision
 
-**One rule of rounding.** What falls between two nanoseconds is rounded down, to the start of the nanosecond that it falls in, before day 0 as well as after. Only three sums can need it: a tick of a finer clock, the middle of a loose date, and the time that some pictures cover. A tick also says whether its date is exact. Every other sum is exact, or is refused with a message.
+**One rule of rounding.** What falls between two nanoseconds is rounded down, to the start of the nanosecond that it falls in, before day 0 as well as after. A sum that lasts for less than a thousandth of a second is rounded down to the finest step instead (D-0031). Only three sums can need it: a tick of a finer clock, the middle of a loose date, and the time that some pictures cover. A tick also says whether its date is exact. Every other sum is exact, or is refused with a message.
 
 **A date in words.** The Gregorian calendar writes the year first, as in `0120-03-09 14:30:05.25`, with a minus before the years that come before year 0. It writes a year with at least four digits, and reads one with fewer. The time, the day and the month can be left out, in that order.
 

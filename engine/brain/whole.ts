@@ -15,7 +15,7 @@ import { wayTo } from './tree.ts';
  * whole is as large in the picture as at the end of the ruler of the release.
  */
 
-const { standsForPartOf, goesAlongWithin } = limits.pictures.whole;
+const { standsForPartOf, standsForDoublings, goesAlongWithin } = limits.pictures.whole;
 
 /** Where the ruler ends on a date, in metres. */
 export function widestOn(known: Known, chosen: Id, date: ExactDate): number {
@@ -32,7 +32,9 @@ export function roomFor(whole: Outside, date: ExactDate): number {
   const { growth } = whole;
   if (!growth) return sizeAt(whole, date);
   const least = Math.min(...growth.sizes.map(({ metres }) => metres));
-  const stands = least * (largestOf(growth) / least) ** (1 / standsForPartOf);
+  // One that begins far smaller than a pixel would be lost from sight for most of the first part of its growth.
+  const swells = Math.min(2 ** standsForDoublings, (largestOf(growth) / least) ** (1 / standsForPartOf));
+  const stands = least * swells;
   return Math.max(sizeAt(whole, date), stands);
 }
 

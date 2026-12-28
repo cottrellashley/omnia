@@ -218,6 +218,8 @@ describe('a world that takes a pack in', { timeout: 60_000 }, () => {
     for (const [words, instead, isAnother] of [
       ['radius: 1e6', 'radius: 1.1e6', true],
       ['ground: [12, 12], height: 12', 'ground: [12.01, 12], height: 12', true],
+      // The sample goes up and down with the ground that it stands for.
+      ['ground: [12, 12], height: 12', 'ground: [12, 12], height: 30', true],
       ['title: A small world', 'title: The small world', false],
       // The tower and all that stands round it are gone long before this date.
       ['present: 2000-12-31', 'present: 2000-12-30', false],
@@ -226,7 +228,9 @@ describe('a world that takes a pack in', { timeout: 60_000 }, () => {
       const recipes = readFileSync(join(other, 'world.yaml'), 'utf8');
       expect(recipes).toContain(words);
       writeFileSync(join(other, 'world.yaml'), recipes.replace(words, instead));
-      expect((await keyIn(other)) !== key, words).toBe(isAnother);
+      const its = await keyIn(other);
+      expect(its).toMatch(/^[\da-f]{16}$/);
+      expect(its !== key, words).toBe(isAnother);
     }
   });
 });

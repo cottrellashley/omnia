@@ -1,12 +1,12 @@
 import type { Release } from '../../contract/release.ts';
 import {
-  addSpan,
   compareDates,
   compareSpans,
   type ExactDate,
+  goneOn,
+  inSteps,
   spanBetween,
-  spanOf,
-  toNanoseconds,
+  spanOfSteps,
 } from '../../contract/time/dates.ts';
 import { type ByFlow, isStill, type Pace, STILL } from '../../contract/time/pace.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
@@ -59,7 +59,7 @@ export function runInto(
 
 /** How long time takes to come to rest at a date, if its speed goes down evenly. Of a date that lies behind, less than 0. */
 export function secondsInto(from: ExactDate, rest: ExactDate, speed: Pace): number {
-  return (2 * Number(toNanoseconds(spanBetween(from, rest)))) / Number(toNanoseconds(speed));
+  return (2 * Number(inSteps(spanBetween(from, rest)))) / Number(inSteps(speed));
 }
 
 /** How much of a change is still to come at a run, in halves of a picture. */
@@ -78,7 +78,7 @@ export function speedOf(run: Run, pace: Pace): Pace {
   const [left, to] = [BigInt(toCome(run)), change?.rest ? STILL : pace];
   if (!change || left === 0n) return to;
   const halves = BigInt(change.halves);
-  return spanOf(toNanoseconds(change.before) * left + toNanoseconds(to) * (halves - left), halves);
+  return spanOfSteps(inSteps(change.before) * left + inSteps(to) * (halves - left), halves);
 }
 
 /**
@@ -96,19 +96,19 @@ export function countedFrom(run: Run, date: ExactDate, pace: Pace, aSecond = run
 }
 
 /**
- * How many nanoseconds a run has covered at a pace, and what that number still has to be divided by. It follows from the
- * count of its pictures, so a second's worth of them covers the pace exactly.
+ * How many of the finest steps of time a run has covered at a pace, and what that number still has to be divided by. It
+ * follows from the count of its pictures, so a second's worth of them covers the pace exactly.
  */
 function covered(
   { from, pictures, aSecond, change }: Run,
   pace: Pace,
-): readonly [nanoseconds: bigint, dividedBy: bigint] {
-  const [count, second, on] = [BigInt(pictures), BigInt(aSecond), toNanoseconds(pace)];
+): readonly [steps: bigint, dividedBy: bigint] {
+  const [count, second, on] = [BigInt(pictures), BigInt(aSecond), inSteps(pace)];
   if (!change) return [on * count, second];
-  const [before, halves] = [toNanoseconds(change.before), BigInt(change.halves)];
+  const [before, halves] = [inSteps(change.before), BigInt(change.halves)];
   if (change.rest) {
     // What is still to go shrinks with the square of the time that is left. So the speed goes down evenly to nothing.
-    const [all, left] = [toNanoseconds(spanBetween(from, change.rest)), halves - 2n * count];
+    const [all, left] = [inSteps(spanBetween(from, change.rest)), halves - 2n * count];
     return left > 0n ? [all * (halves * halves - left * left), halves * halves] : [all, 1n];
   }
   // Until the change is over, the speed grows by as much with each picture. From there on it stays.
@@ -136,9 +136,9 @@ export function dateOf(
   const { from } = run;
   const [gone, by] = covered(run, pace);
   // Held against the ends before it is a date, because a date far beyond them may not be exact any more.
-  const beyond = (end: ExactDate) => gone - toNanoseconds(spanBetween(from, end)) * by;
+  const beyond = (end: ExactDate) => gone - inSteps(spanBetween(from, end)) * by;
   if (beyond(present) > 0n) return present;
-  return beyond(start) < 0n ? start : addSpan(from, spanOf(gone, by));
+  return beyond(start) < 0n ? start : goneOn(from, spanOfSteps(gone, by));
 }
 
 /** Whether a run is over at a date: at the start of the release on the way back, and at its present on the way on. */

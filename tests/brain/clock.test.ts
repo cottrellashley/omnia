@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { type ExactDate, toNanoseconds as inNanoseconds, type Span } from '../../contract/time/dates.ts';
+import type { ExactDate, Span } from '../../contract/time/dates.ts';
 import { isStill, type Pace, STILL } from '../../contract/time/pace.ts';
 import {
   type Change,
@@ -14,17 +14,20 @@ import {
 } from '../../engine/brain/clock.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { ran } from '../oracles/moves.ts';
-import { dateIn, inOne } from '../oracles/time.ts';
+import { dateIn, dateInFinest, FINEST, inFinest, inOne, toldIn } from '../oracles/time.ts';
 import { randomWholes } from '../random.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 
 /* To which date a run of time comes, by the count of its pictures. */
 
-/** A length of time of so many nanoseconds. */
-function span(nanoseconds: bigint): Span {
-  const { day, nanoseconds: rest } = dateIn(nanoseconds);
-  return { days: day, nanoseconds: rest };
+/** A length of time of so many of the finest steps. */
+function spanInFinest(steps: bigint): Span {
+  const { day: days, ...rest } = dateInFinest(steps);
+  return { days, ...rest };
 }
+
+/** A length of time of so many nanoseconds. */
+const span = (nanoseconds: bigint) => spanInFinest(nanoseconds * FINEST);
 
 const YEAR = 365n * 86_400_000_000_000n;
 const changes = limits.pictures.changeOfPace;
@@ -38,10 +41,11 @@ describe.for(WORLDS)('in tiny world %s', (name) => {
   const whole = randomWholes(81n);
   const share = () => BigInt(whole(0, 1_000_001));
   const dateWithin = () => dateIn(start + ((present - start) * share()) / 1_000_000n);
-  /** A pace of some seconds up to billions of years in each second, on or back. */
+  /** A pace of some seconds up to billions of years in each second, on or back. One in four is far slower than that. */
   const pace = () => {
-    const covered = (BigInt(whole(1, 1000)) * YEAR * 10n ** BigInt(whole(0, 15))) / 10n ** 7n;
-    return span(whole(0, 2) === 0 ? covered : -covered);
+    const power = whole(0, 4) === 0 ? whole(-45, 0) : whole(0, 15);
+    const covered = (BigInt(whole(1, 1000)) * YEAR * FINEST * 10n ** BigInt(power + 45)) / 10n ** 52n;
+    return spanInFinest(whole(0, 2) === 0 ? covered : -covered);
   };
 
   /** To which date a run at a pace has come, and whether it is over there. */
@@ -97,7 +101,7 @@ describe.for(WORLDS)('in tiny world %s', (name) => {
    */
   const coveredSlowly = ({ pictures, aSecond, change }: Run, pace: Pace): readonly [bigint, bigint] => {
     const { before, halves } = change as Change;
-    const [was, on, all] = [inNanoseconds(before), inNanoseconds(pace), BigInt(halves)];
+    const [was, on, all] = [inFinest(before), inFinest(pace), BigInt(halves)];
     let sum = 0n;
     for (let half = 1n; half <= 2n * BigInt(pictures); half += 1n) {
       sum += half <= all ? 2n * all * was + (on - was) * (2n * half - 1n) : 2n * all * on;
@@ -119,17 +123,12 @@ describe.for(WORLDS)('in tiny world %s', (name) => {
       expect(isChanging(run)).toBe(2 * run.pictures < (run.change as Change).halves);
       if (!isChanging(run)) expect(speedOf(run, asked)).toBe(asked);
       const [covered, by] = coveredSlowly(run, asked);
-      const [low, high] = [start - inOne(from), present - inOne(from)];
-      const gone = inOne(dateOf(run, asked, release)) - inOne(from);
-      if (covered <= low * by) expect(gone).toBe(low);
-      else if (covered >= high * by) expect(gone).toBe(high);
-      else {
-        // It is as close as a whole number of nanoseconds can be.
-        expect(gone * by - covered).toBeLessThan(by);
-        expect(covered - gone * by).toBeLessThan(by);
-        continue;
-      }
-      ends += 1;
+      const [low, high] = [start, present].map((end) => (end - inOne(from)) * FINEST) as [bigint, bigint];
+      const gone = inFinest(dateOf(run, asked, release)) - inFinest(from);
+      const isOver = covered <= low * by || covered >= high * by;
+      if (isOver) expect(gone).toBe(covered <= low * by ? low : high);
+      else expect(gone).toBe(toldIn(covered, by));
+      if (isOver) ends += 1;
     }
     expect(ends).toBeLessThan(250);
   });
@@ -152,8 +151,8 @@ describe.for(WORLDS)('in tiny world %s', (name) => {
         dateOf({ ...anew, pictures: second }, asked, release),
       ];
       // The speed in between is rounded to a nanosecond, and so is the date.
-      const lost = inOne(straight) - inOne(inTwo);
-      expect(Number(lost < 0n ? -lost : lost)).toBeLessThanOrEqual(2 + second / aSecond);
+      const lost = Number(inFinest(straight) - inFinest(inTwo)) / Number(FINEST);
+      expect(Math.abs(lost)).toBeLessThanOrEqual(2 + second / aSecond);
     }
   });
 

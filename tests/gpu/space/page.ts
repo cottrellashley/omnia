@@ -10,7 +10,8 @@ import { lensOf } from '../../../engine/stages/space/lens.ts';
 import { buildMembers } from '../../../engine/stages/space/members.ts';
 import { POINT_BYTES } from '../../../engine/stages/space/points.ts';
 import { buildSpace } from '../../../engine/stages/space/space.ts';
-import type { LaidOut, SpaceSeen, Strays } from './told.ts';
+import { buildThreads, THREADS } from '../../../engine/stages/space/threads.ts';
+import type { LaidOut, Pixel, SpaceSeen, Strays } from './told.ts';
 import valuesCode from './values.wgsl?raw';
 import wallCode from './wall.wgsl?raw';
 
@@ -21,7 +22,8 @@ export interface SpacePage {
   /**
    * Has the stage draw into the dark, and gives the light of each pixel, row by row from the top left: red, green, blue,
    * and a fourth number, in 4 bytes each. A wall may stand over the left half of the picture, as deep as is said. Other
-   * pictures can come before it, and then it follows them, with so many `aSecond`.
+   * pictures can come before it, and then it follows them, with so many `aSecond`. The stage has to say whether it took a
+   * part of its glow from there.
    */
   draw(
     seen: SpaceSeen,
@@ -29,9 +31,14 @@ export interface SpacePage {
     wall?: number,
     before?: readonly Before[],
     aSecond?: number,
+    leansBack?: boolean,
   ): Promise<string>;
   /** What each of the four patterns of the billows holds, each time that their cube is halved. */
   billows(): Promise<readonly (readonly Strays[])[]>;
+  /** What some pixels of the two cubes hold that say where the threads of a web lie and where its knots do. */
+  threads(
+    places: readonly (readonly [number, number, number])[],
+  ): Promise<readonly (readonly [Pixel, Pixel])[]>;
 }
 
 /** A picture that comes before the one that is looked at. */
@@ -82,6 +89,7 @@ const drawing = onOneChip(async (chip, sight) => ({
   wall: await buildShader(chip, 'tests/gpu/space/wall.wgsl', wallCode),
 }));
 const billowing = onOneChip(makeBillows);
+const threading = onOneChip(buildThreads);
 
 globalThis.space = {
   async layOut({ strewn, width, exposure }, sight) {
@@ -104,7 +112,7 @@ globalThis.space = {
     };
   },
 
-  async draw(seen, sight, deep, before = [], aSecond = 60) {
+  async draw(seen, sight, deep, before = [], aSecond = 60, leansBack = before.length > 0) {
     const { chip, sights, built } = await drawing();
     const { stage, wall } = built;
     const [width, height] = sight.pixels;
@@ -121,8 +129,10 @@ globalThis.space = {
       const behind = await walled(chip, wall, picture, one.sight, one.wall);
       const glow = { name: 'glow', passes: () => stage.passes };
       fixPasses(chip, [behind, glow, stage.pass], () => {})(light);
-      if (stage.leansBack !== at > 0 && all.length > 1) {
-        throw new Error(`Picture ${at} was to take its glow over from the one before.`);
+      if (at > 0 && stage.leansBack !== leansBack) {
+        throw new Error(
+          `Picture ${at} was ${leansBack ? '' : 'not '}to take its glow over from the one before.`,
+        );
       }
     }
     const drawn = await readTexture(chip, 'of_picture', picture.light, [width, height, 1]);
@@ -140,6 +150,20 @@ globalThis.space = {
       all.push([0, 1, 2, 3].map((pattern) => straysOf(numbers.filter((_, at) => at % 4 === pattern))));
     }
     return all;
+  },
+
+  async threads(places) {
+    const { chip, built } = await threading();
+    const { side } = THREADS;
+    const [threads, knots] = built();
+    const cubes: Float32Array[] = [];
+    for (const view of [threads, knots]) {
+      cubes.push(new Float32Array(await readTexture(chip, 'of_cube', view, [side, side, side])));
+    }
+    return places.map(([x, y, z]) => {
+      const at = 4 * (x + side * (y + side * z));
+      return cubes.map((numbers) => [...numbers.subarray(at, at + 4)]) as unknown as [Pixel, Pixel];
+    });
   },
 };
 
