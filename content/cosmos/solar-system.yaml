@@ -162,12 +162,12 @@ part: body
 of: block:cosmos/sun
 phases:
   # It grows as gas falls onto it, hidden in its cloud. This first light is a guess.
-  - { radius: 3.48e9, look: star, material: plasma, light: { watts: 3.8e24, kelvin: 3000 } }
+  - { radius: 3.48e9, look: young star, material: plasma, light: { watts: 3.8e24, kelvin: 3000 } }
   - {
       date: -4567850000,
       takes: 500000 years,
       radius: 3.48e9,
-      look: star,
+      look: young star,
       material: plasma,
       light: { watts: 7.7e27, kelvin: 3400 },
     }
@@ -176,7 +176,7 @@ phases:
       date: -4567300000,
       takes: 1000000 years,
       radius: 1.88e9,
-      look: star,
+      look: young star,
       material: plasma,
       light: { watts: 1.53e27, kelvin: 4950 },
     }
@@ -184,7 +184,7 @@ phases:
       date: -4566300000,
       takes: 1000000 years,
       radius: 1.39e9,
-      look: star,
+      look: young star,
       material: plasma,
       light: { watts: 7.7e26, kelvin: 4880 },
     }
@@ -192,7 +192,7 @@ phases:
       date: -4565300000,
       takes: 8000000 years,
       radius: 8.35e8,
-      look: star,
+      look: young star,
       material: plasma,
       light: { watts: 1.68e26, kelvin: 4325 },
     }

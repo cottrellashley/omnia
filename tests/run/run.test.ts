@@ -31,6 +31,8 @@ interface MadeUp {
   readonly heard: Notice[];
   /** What the loader was told at the end of each turn. */
   readonly moved: [isMoving: boolean, hasJumped: boolean][];
+  /** And where the flight ends that was under way then. */
+  readonly ends: (View | undefined)[];
   /** What was to be drawn, with its window and its theme. */
   readonly drawn: { readonly view: View; readonly window: Window; readonly theme: Theme }[];
   /** What the browser reported as errors. */
@@ -54,6 +56,7 @@ function start({ opening = {}, parts = {}, show = () => 'all', ...waits }: Setti
     [],
     [],
   ];
+  const ends: MadeUp['ends'] = [];
   let next: ((now: number) => void) | undefined;
   let now = 0;
   let onBroken: ((event: { reason: unknown }) => void) | undefined;
@@ -78,7 +81,12 @@ function start({ opening = {}, parts = {}, show = () => 'all', ...waits }: Setti
   });
   // The release is not here at first, so whoever gives it has to be asked each time.
   const made: Parts = Object.create(oracles, {
-    moved: { value: (isMoving: boolean, hasJumped: boolean) => moved.push([isMoving, hasJumped]) },
+    moved: {
+      value(isMoving: boolean, hasJumped: boolean, end?: View) {
+        moved.push([isMoving, hasJumped]);
+        ends.push(end);
+      },
+    },
     ...Object.getOwnPropertyDescriptors(parts),
   });
   runEngine(port as unknown as MessagePort, () => made);
@@ -86,6 +94,7 @@ function start({ opening = {}, parts = {}, show = () => 'all', ...waits }: Setti
   return {
     heard,
     moved,
+    ends,
     drawn,
     reported,
     says: (...messages) => messages.forEach(says),
@@ -370,6 +379,21 @@ describe('the loader is told', () => {
       [false, true],
       [false, false],
     ]);
+  });
+
+  test('where a flight ends, from its first picture until it is there', () => {
+    const engine = start();
+    engine.refresh(10);
+    engine.says({ action: { fly: { to: 'block:one/giant' } }, number: 1 });
+    engine.ends.length = 0;
+    engine.refresh(10 * 60);
+    const [end] = engine.ends;
+    const isUnderWay = engine.ends.map((told) => told !== undefined);
+    expect(isUnderWay.lastIndexOf(true)).toBeLessThan(isUnderWay.indexOf(false));
+    expect(new Set(engine.ends)).toEqual(new Set([end, undefined]));
+    expect(end?.chosen).toBe('block:one/giant');
+    const there = engine.drawn.at(-1)?.view;
+    expect(there).toMatchObject({ chosen: end?.chosen, width: end?.width });
   });
 
   test('of every turn, also before the root is here', () => {

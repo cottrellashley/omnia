@@ -10,10 +10,11 @@ import type {
   LookEntry,
   MapOutside,
   Outside,
+  PlateOutside,
   StateFrom,
 } from '../../contract/outside.ts';
 import { type PageAddress, type PageLink, type PageName, tilesUnder } from '../../contract/pages.ts';
-import type { MapLayer, MapOnGlobe } from '../../contract/parts.ts';
+import type { MapLayer, MapOnGlobe, Plate } from '../../contract/parts.ts';
 import { NO_PLATE } from '../../contract/places.ts';
 import type { Swarm } from '../../contract/swarms.ts';
 import type { Thing } from '../../contract/things.ts';
@@ -471,7 +472,19 @@ function mapOutside(world: World, { of, name, detail, life, plates, layers }: Ma
   let finest = 0;
   for (let tile = (Math.PI / 2) * largestRadius(world, of); tile / TILE_PIXELS > detail; tile /= 2)
     finest += 1;
-  return { name, detail, plates, finest, layers: layers.map(layerOutside), ...(life && { life }) };
+  return {
+    name,
+    detail,
+    plates: plates.map(withoutDoubt),
+    finest,
+    layers: layers.map(layerOutside),
+    ...(life && { life }),
+  };
+}
+
+/** A plate as an outside holds it: nobody asks there how sure its dates are. */
+function withoutDoubt({ name, turns }: Plate): PlateOutside {
+  return { name, turns: turns.map(({ date, pole, by }) => ({ date: date.date, pole, by })) };
 }
 
 function layerOutside({ keys, state, ...layer }: MapLayer): LayerOutside {

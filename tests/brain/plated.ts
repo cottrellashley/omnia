@@ -1,8 +1,7 @@
 import type { TileEntry } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
-import type { Circle, LayerOutside, MapOutside, Outside } from '../../contract/outside.ts';
+import type { Circle, LayerOutside, MapOutside, Outside, PlateOutside } from '../../contract/outside.ts';
 import { tilesUnder } from '../../contract/pages.ts';
-import type { Plate } from '../../contract/parts.ts';
 import { NO_PLATE, type Pair } from '../../contract/places.ts';
 import { type Direction, directionIn, type Tile } from '../../contract/tiles.ts';
 import type { World } from '../../contract/world.ts';
@@ -38,15 +37,16 @@ export function platedWorld(plates: number, seed: bigint, count = 1): PlatedWorl
   const ground = world.parts.find((part) => part.kind === 'map on a globe');
   if (!ground) throw new Error('Tiny world one has no map.');
   const place = (): Pair => [between(-180, 180), Math.asin(between(-1, 1)) * DEGREES];
-  const date = { date: world.release.present };
-  const all = Array.from({ length: plates }, (_, at): Plate => {
+  const date = world.release.present;
+  const all = Array.from({ length: plates }, (_, at): PlateOutside => {
     const name = ground.plates[at]?.name ?? `plate ${at + 1}`;
-    return { name, pole: place(), turns: [{ date, by: between(-40, 40) } as Plate['turns'][number]] };
+    const pole = place();
+    return { name, turns: [{ date, pole, by: between(-40, 40) }] };
   });
   // Each plate holds what lies nearest to its seat. The seats are given as they lie today.
   const seats = all.map(() => wayTo(place()));
-  const cells = all.map(({ pole, turns }) => {
-    const then = seats.map((seat) => turnedRound(seat, wayTo(pole), -(turns[0]?.by ?? 0)));
+  const cells = all.map(({ turns: [turn] }) => {
+    const then = seats.map((seat) => (turn ? turnedRound(seat, wayTo(turn.pole), -turn.by) : seat));
     return (way: Direction, at: number) => {
       const own = dot(way, then[at] as Direction);
       return then.every((seat) => dot(way, seat) <= own + 1e-12);

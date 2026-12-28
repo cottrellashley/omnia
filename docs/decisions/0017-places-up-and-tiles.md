@@ -29,7 +29,7 @@
 
 ## What it gives up
 
-- A thing keeps one parent, one place and one lean for the whole of its life. An orbit is a circle that is gone round at one speed. A plate turns about one pole. So a moon cannot yet draw away from its planet, and nothing can be captured. A note can lift each of these before version 1 is frozen.
+- A thing keeps one parent, one place and one lean for the whole of its life. An orbit is a circle that is gone round at one speed. So a moon cannot yet draw away from its planet, and nothing can be captured. A note can lift each of these before version 1 is frozen. A plate turned about one pole at first, and [D-0183](0183-a-plate-has-a-new-pole-at-each-date.md) has lifted that.
 - What is in a town cannot be placed in metres from the middle of the town.
 - Equal angles cost a tangent for each point. The flat side of a cube would cost none.
 - A pin cannot follow a piece of matter yet, and the check says so.

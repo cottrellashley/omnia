@@ -43,6 +43,11 @@ detail: 1
 plates:
   - { name: wide, pole: [0, 90], turns: [{ date: 2000-01-01 00:00, by: 0 }, { date: 2000-01-11 00:00, by: 100 }] }
   - { name: small, pole: [0, 90], turns: [{ date: 2000-01-01 00:00, by: 0 }] }
+  - name: rolling
+    turns:
+      - { date: 2000-01-01 00:00, pole: [0, 90], by: 90 }
+      - { date: 2000-01-11 00:00, pole: [90, 0], by: 90 }
+      - { date: 2000-01-21 00:00, pole: [90, 0], by: 290 }
 layers:
   - name: land
     look: land
@@ -95,6 +100,27 @@ test('right at a pole, a longitude says which way is up, and the plate carries t
   expect(at([30, 90], 5)).toEqual(near([80, 90]));
   expect(at([80, 90], 5, 'back')).toEqual(near([30, 90]));
   expect(at([30, -90], 5)).toEqual(near([80, -90]));
+});
+
+test('between two poles a plate goes the shortest way, about a pole of its own', () => {
+  const at = (place: Pair, day: number, way: 'there' | 'back' = 'there') => {
+    return inDegrees(carried(HAND, BALL, side(place), 'rolling', midnight(day), way));
+  };
+  // The first turn takes [0, 0] to [90, 0], and the second takes it to the south pole.
+  expect(at([0, 0], -5)).toEqual(near([90, 0]));
+  expect(at([0, 0], 0)).toEqual(near([90, 0]));
+  expect(at([0, 0], 10)[1]).toBeCloseTo(-90, 6);
+  // From the one to the other it is a third of a turn about the way (1, -1, 1). Halfway, the place lies at (1, 2, -2).
+  const [across, high] = [Math.atan2(2, 1), Math.asin(-2 / 3)].map((angle) => (angle * 180) / Math.PI);
+  expect(at([0, 0], 5)).toEqual(near([across as number, high as number]));
+  expect(at([across as number, high as number], 5, 'back')).toEqual(near([0, 0]));
+  // What lies at the pole of that way keeps still all along.
+  const pole = (Math.asin(Math.sqrt(1 / 3)) * 180) / Math.PI;
+  for (const day of [0, 2, 7, 10]) expect(at([-135, pole], day)).toEqual(near([-45, pole]));
+  // The last two share a pole, so it goes on by the whole 200 degrees, and not by 160 the other way round.
+  expect(at([90, 0], 15)).toEqual(near([90, 0]));
+  expect(at([0, 0], 15)).toEqual(near([-180, 10]));
+  expect(at([0, 0], 20)).toEqual(near([0, 70]));
 });
 
 describe('the plate under a place', () => {

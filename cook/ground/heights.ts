@@ -86,8 +86,22 @@ function radiusUnder(block: Block, { of }: Ground): number {
 export function reliefOf(block: Block, ground: Ground): Heights | undefined {
   const levels = levelsOfHeights(block, ground);
   if (!levels) return undefined;
-  const { across } = ground;
+  const { across, heights } = ground;
   const [apart, flat] = [apartAt(radiusUnder(block, ground), levels.finest), flatOf(block, ground)];
+  const shape = { across, ...(heights && { heights }) };
+  if (!heights) return drawnOut(shape, apart, flat);
+  const [called, known] = [`${across} ${apart} ${flat}`, RELIEFS.get(heights)];
+  if (known?.called === called) return known.relief;
+  const relief = drawnOut(shape, apart, flat);
+  RELIEFS.set(heights, { called, relief });
+  return relief;
+}
+
+/** The relief of each ground with heights. That of a city takes seconds, and is asked for again and again. */
+const RELIEFS = new WeakMap<Heights, { readonly called: string; readonly relief: Heights }>();
+
+function drawnOut(ground: Pick<Ground, 'across' | 'heights'>, apart: number, flat: number): Heights {
+  const { across } = ground;
   // The last row on each side lies past the edge, so it is level with the ball, and so is everything beyond it.
   const half = Math.ceil(across / 2 / apart) + 1;
   const places = Array.from({ length: 2 * half + 1 }, (_, at) => (at - half) * apart);

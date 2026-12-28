@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { GitHub, PullRequest } from './github.ts';
 import { joined, keepsOut } from './joined.ts';
-import { goBefore, MINUTES_OF_A_TURN } from './order.ts';
+import { goBefore, MINUTES_TO_MERGE } from './order.ts';
 
 const MAIN = 'refs/remotes/origin/main';
 const TO_JOIN = 'git fetch origin && git merge origin/main';
@@ -40,7 +40,9 @@ export function hindranceOf(own: PullRequest, github: GitHub, root: string): Hin
   );
   if (before.length > 0) {
     const names = before.map((other) => `${other.number} (${other.title})`).join(', ');
-    const why = `Larger ones that would clash with yours go first, for ${MINUTES_OF_A_TURN} minutes after their last push.`;
+    const why =
+      'Larger ones that would clash with yours go first, while their checks run and for ' +
+      `${MINUTES_TO_MERGE} minutes after that.`;
     return { said: `Before it comes ${names}. ${why}`, passes: true };
   }
 

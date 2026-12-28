@@ -39,6 +39,8 @@ These commands help on the way.
 
 A file of tests is named like `tests/oracles/pin.test.ts`, and one that draws like `tests/gpu/ball.chip.test.ts`. Under any other name its tests would never run, so the command refuses it. It also refuses a test that is skipped or still to be written.
 
+A file of tests that times something is named like `tests/brain/speed.test.ts`. It runs after the others, with nothing beside it. The files that draw run one after another in one process. A new one in `tests/draw` takes its browser from `tests/draw/kept.ts`. Then it finds the page that draws with everything built already, and that saves about 20 s.
+
 A new check comes with a planted fault in `tests/verify/planted-faults.test.ts`, which proves that the check still catches it. What is sound and could be taken for a fault goes into the first copy there, which has to pass.
 
 ## Merging
@@ -52,7 +54,7 @@ npm run merge -- 105 --wait
 This merges pull request 105 once nothing stands in its way, and says until then what it waits for.
 
 1. It joins `main` without a clash, all its checks are green, and its types fit those of `main` as it is now.
-2. No larger pull request is waiting that would clash with it. The larger one is the one that changes more lines. It goes first for 20 minutes after its last push. It loses its turn if a check fails, or if it is a draft.
+2. No larger pull request is waiting that would clash with it. The larger one is the one that changes more lines. It goes first while its checks run, and for 10 minutes after that. It loses its turn if a check fails, or if it is a draft.
 
 One that clashes with no larger one never waits for others. While you wait, push nothing small to it, because each push starts its checks again. The command reads GitHub with `gh`, which has to be signed in ([D-0058](docs/decisions/0058-the-larger-one-goes-first.md)).
 
@@ -104,9 +106,9 @@ The second command folds every drawn sheet of a world into one file that is abou
 
 ## A real place out of open map data
 
-`tools/gather` turns the open map data of a place into recipes: how high its ground lies, what covers it, and its buildings. It is written in Python and names no place. The top of `tools/gather/gather.py` says how to run it, and what the folder with the raw files has to hold. `python tools/gather/test_gather.py` tests it. The one command does not, because it would need more to be set up.
+`tools/gather` turns the open map data of a place into recipes: how high its ground lies, what covers it, and its buildings. It is written in Python and names no place. The top of `tools/gather/gather.py` says how to run it, and what the folder with the raw files has to hold. It works on one square of the place after another, and writes a file for each into the folder `ground`. So a whole city needs no more memory than its fullest squares, and `--square` says how wide they are. `python tools/gather/test_gather.py` tests it. The one command does not, because it would need more to be set up.
 
-It also says where the trees, cars, lamps, boats and people of the place are. These are the `crowds` of its ground. Each tree has a place of its own, and all the others are laid out by rule along streets and shores. To find the trees by their crowns, put `chm.npz` beside `place.json`: a grid `a` with the height of whatever grows, in metres, over the box of the place, its first row in the north. Without it the ground has only the trees that the map knows. Run `python tools/gather/gather.py /path/to/raw /path/to/recipes --only crowds` to put new crowds into a `ground.json` that is there already. Nothing else in it changes.
+It also says where the trees, cars, lamps, boats and people of the place are. These are the `crowds` of its ground. Each tree has a place of its own, and all the others are laid out by rule along streets and shores. To find the trees by their crowns, put `chm.npz` beside `place.json`: a grid `a` with the height of whatever grows, in metres, over the box of the place, its first row in the north. Without it the ground has only the trees that the map knows. Run `python tools/gather/gather.py /path/to/raw /path/to/recipes --only crowds` to put new crowds beside a ground that is there already. Nothing else in it changes. Crowds are laid out for the whole place at once, and that takes more memory than all the rest. `--without crowds` leaves them out.
 
 **The raw data stay out of the repository.** The recipes that are made out of them go in where the makers of the data allow it. Each place then has a folder of its own under `content/`, with its sources, and with a page that says under which terms the map is free to take. [`content/new-york`](content/new-york/README.md) is the first ([D-0210](docs/decisions/0210-a-map-that-is-free-to-take.md)).
 

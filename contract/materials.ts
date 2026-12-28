@@ -94,14 +94,23 @@ export interface MadeOf {
  * a key of a layer can give the state alone.
  */
 export function* madeOfIn(given: unknown, path: Path = [], around?: string): Generator<MadeOf> {
-  if (typeof given !== 'object' || given === null) return;
+  if (!isRecord(given)) return;
   const { material: own, state } = given as { readonly material?: unknown; readonly state?: unknown };
-  const material = read(name, own).value ?? around;
+  const material = nameIn(own) ?? around;
   if (own !== undefined && material !== undefined) yield { material, path: [...path, 'material'] };
-  const named = read(name, state).value;
+  const named = nameIn(state);
   if (named !== undefined) {
     yield { ...(material !== undefined && { material }), state: named, path: [...path, 'state'] };
   }
+  // A city has millions of corners, and nothing is made of a number. So those are passed by without a step to each.
   const steps = Array.isArray(given) ? given.entries() : Object.entries(given);
-  for (const [step, held] of steps) yield* madeOfIn(held, [...path, step], material);
+  for (const [step, held] of steps) if (isRecord(held)) yield* madeOfIn(held, [...path, step], material);
+}
+
+function isRecord(given: unknown): given is object {
+  return typeof given === 'object' && given !== null;
+}
+
+function nameIn(given: unknown): string | undefined {
+  return given === undefined ? undefined : read(name, given).value;
 }

@@ -192,15 +192,15 @@ test('cook does not pass pages that are too heavy for the line, and says what to
   // Two layers on one map, each with an outline like a burr.
   const random = randomWholes(7n);
   const burr = () => {
-    const corners = Array.from({ length: 2000 }, (_, at) => {
-      const [far, angle] = [random(700, 1001) / 100, (at / 1000) * Math.PI];
+    const corners = Array.from({ length: 4000 }, (_, at) => {
+      const [far, angle] = [random(200, 1501) / 100, (at / 2000) * Math.PI];
       return [12 + far * Math.cos(angle), 12 + far * Math.sin(angle)];
     });
     return `change: jumps, keys: [{ shapes: [{ outline: ${JSON.stringify(corners)} }] }]`;
   };
   const own = recipes('burr', (text) => {
     const layers = ['land', 'ice'].map((name) => `{ name: ${name}, look: ${name}, ${burr()} }`);
-    const plain = text.replace('detail: 200', 'detail: 800');
+    const plain = text.replace('detail: 200', 'detail: 400');
     return plain.replace(/layers:\n.*?\nevidence/s, `layers: [${layers.join(', ')}]\nevidence`);
   });
   const { isFine, text } = await cookOnly([own]);
@@ -209,10 +209,10 @@ test('cook does not pass pages that are too heavy for the line, and says what to
     'These pages are not fit to be shown. Where a tile is too heavy, simpler recipes mend that.',
   );
   expect(text).toMatch(
-    /A tile of the map "ground" of "block:small\/globe" takes [34]\d\.\d KB over the line/,
+    /A picture of the map "ground" of "block:small\/globe" can need 1\.\d MB over the line for one level/,
   );
   expect(text).toMatch(
-    /It is tile \d+, \d+ of face \d\n {2}at level \d, on .+\. Its heaviest layer is "(land|snow)", with [12]\d\.\d KB\./,
+    /It is tile \d+, \d+ of face \d at level \d,\n {2}on .+\. Its heaviest layer is "(land|ice)", with 3\d\.\d KB\./,
   );
   expect(text).toContain('Give the map fewer layers, or simpler outlines there.');
 });
