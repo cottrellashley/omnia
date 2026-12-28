@@ -7,6 +7,7 @@ import { NOTHING } from '../../contract/things.ts';
 import { check } from '../../cook/command/check.ts';
 import { cook } from '../../cook/command/cook.ts';
 import { notMadeYet } from '../../cook/command/summary.ts';
+import { NAMES_OF_LOOKS } from '../../kit/looks/names.ts';
 import { randomWholes } from '../random.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 
@@ -14,6 +15,8 @@ import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const SMALL = join(import.meta.dirname, 'small');
+const NAMED = NAMES_OF_LOOKS.map((name) => `"${name}"`);
+const ALL_LOOKS = `The kit has these: ${NAMED.slice(0, -1).join(', ')} and ${NAMED.at(-1)}.`;
 
 let folder: string;
 beforeAll(() => {
@@ -112,26 +115,30 @@ test('both commands refuse recipes with faults, and say where each lies', async 
   }
 });
 
-test('both commands refuse a look that the kit does not have, and name those that are near to it', async () => {
+test('check refuses a look that the kit does not have, and cook says it and goes on', async () => {
   const own = recipes('looks', (text) => {
     return text.replace('look: sea', 'look: open sea').replace('look: land', 'look: lnad');
   });
-  const all =
-    'The kit has these: "plain", "sea", "land", "ice", "bare rock", "molten", "star", "banded gas", "plains", ' +
-    '"heights" and "dust".';
-  for (const run of [checkOnly, cookOnly]) {
-    const { isFine, text } = await run([own]);
-    expect(isFine).toBe(false);
-    expect(text.split('\n')).toEqual([
-      '2 things are wrong in the recipes. Nothing can be cooked until they are mended.',
-      '',
-      `${own}/world.yaml:39`,
-      `  There is no look "open sea", so this would show as plain grey ground. Did you mean "sea"? ${all}`,
-      '',
-      `${own}/world.yaml:49`,
-      `  There is no look "lnad", so this would show as plain grey ground. Did you mean "land"? ${all}`,
-    ]);
-  }
+  const strange = [
+    `${own}/world.yaml:39`,
+    `  There is no look "open sea", so this would show as plain grey ground. Did you mean "sea"? ${ALL_LOOKS}`,
+    '',
+    `${own}/world.yaml:49`,
+    `  There is no look "lnad", so this would show as plain grey ground. Did you mean "land"? ${ALL_LOOKS}`,
+  ];
+  const checked = await checkOnly([own]);
+  expect(checked.isFine).toBe(false);
+  expect(checked.text.split('\n')).toEqual([
+    '2 things are wrong in the recipes. Nothing can be cooked until they are mended.',
+    '',
+    ...strange,
+  ]);
+  // The kit and the recipes are written side by side, and a world with some grey ground is better than none.
+  const cooked = await cookOnly([own]);
+  expect(cooked.isFine).toBe(true);
+  const lines = cooked.text.split('\n');
+  const at = lines.indexOf('They name 2 looks that the kit does not have. They are cooked all the same.');
+  expect(lines.slice(at + 2, at + 2 + strange.length)).toEqual(strange);
 });
 
 test.each(WORLDS)('tiny world %s names no look that the kit does not have', async (name) => {
