@@ -28,8 +28,11 @@ const DEGREES = 180 / Math.PI;
 const FINEST = 16;
 const [ALL_OVER, ON_PLATES] = ['all over', 'on plates'];
 
-/** Tiny world one, whose planet has so many plates. The first two have the names of its own, for the towns on them. */
-export function platedWorld(plates: number, seed: bigint): PlatedWorld {
+/**
+ * Tiny world one, whose planet has so many plates. The first two have the names of its own, for the towns on them. It can
+ * have more maps than one, and then all are alike.
+ */
+export function platedWorld(plates: number, seed: bigint, count = 1): PlatedWorld {
   const { between } = chances(seed);
   const world = tinyWorld('one');
   const ground = world.parts.find((part) => part.kind === 'map on a globe');
@@ -70,7 +73,10 @@ export function platedWorld(plates: number, seed: bigint): PlatedWorld {
       { name: ALL_OVER as string, ...look, carriers: [{ plate: NO_PLATE }] },
       { name: ON_PLATES as string, ...look, carriers: onPlates },
     ];
-    return [{ name: ground.name, detail: ground.detail, plates: all, finest: FINEST, layers }];
+    return Array.from({ length: count }, (_, at) => {
+      const name = at === 0 ? ground.name : `${ground.name} ${at + 1}`;
+      return { name, detail: ground.detail, plates: all, finest: FINEST, layers };
+    });
   };
   const pages = new Map<string, readonly TileEntry[]>();
   const tilesIn = (over: Tile): readonly TileEntry[] => {
