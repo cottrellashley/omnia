@@ -8,7 +8,7 @@ import type { Source } from '../../contract/evidence.ts';
 import type { Ground } from '../../contract/ground.ts';
 import type { RecipeFile, World } from '../../contract/world.ts';
 import { pack, packsAsked } from '../../cook/command/pack.ts';
-import { packOf, readmeOf } from '../../cook/pack/make.ts';
+import { lightRecipes, packOf, readmeOf } from '../../cook/pack/make.ts';
 import { openPack, type Pack, standsWith, writePack } from '../../cook/pack/pack.ts';
 import { fileOf, groundOf, recipesOf, subjectOf, type Told, withOthers } from '../../cook/pack/recipes.ts';
 import { faultsIn } from '../../cook/prove.ts';
@@ -75,7 +75,8 @@ describe.each(WORLDS)('the ground of world %s in a pack', { timeout: 60_000 }, (
 
   beforeAll(async () => {
     own = join(folder, name);
-    const packed = await packOf(world, ground.of, toldOfGround(files, ground), noMemory());
+    const recipes = lightRecipes(world, ground.of, toldOfGround(files, ground));
+    const packed = await packOf(world, ground.of, recipes, noMemory());
     writePack(own, { ...packed, key: KEY }, packed.files, readmeOf(packed, 'the terms of a test'));
     light = await opened(own);
   });
