@@ -1,0 +1,162 @@
+{
+  "says": "How hot the universe was, and how far from us everything lay that we can see today, at each age. docs/time-and-scale.md tells how it is worked out, and from which sources.",
+  "units": {
+    "seconds": "after the Bang",
+    "kelvin": "heat of the glow",
+    "radius": "metres"
+  },
+  "rows": [
+    {
+      "after": "0.00000000000000000000000000000001 seconds at the latest",
+      "seconds": 1e-32,
+      "kelvin": 1.16e28,
+      "radius": 0.0341,
+      "what": "Space has stopped doubling. All is a hot soup of particles. The heat is the most that it can have been",
+      "sure": "untested"
+    },
+    {
+      "after": "0.00000000001 seconds",
+      "seconds": 9.15e-12,
+      "kelvin": 1860000000000000.0,
+      "radius": 213000000000.0,
+      "what": "Particles get their mass",
+      "sure": "worked out"
+    },
+    {
+      "after": "0.00004 seconds",
+      "seconds": 4.12e-5,
+      "kelvin": 1160000000000.0,
+      "radius": 497000000000000.0,
+      "what": "Quarks have joined into protons and neutrons",
+      "sure": "worked out"
+    },
+    {
+      "after": "1 second",
+      "seconds": 1.0,
+      "kelvin": 9970000000.0,
+      "radius": 8.53e16,
+      "what": "Neutrinos go free",
+      "sure": "worked out"
+    },
+    {
+      "after": "10 seconds",
+      "seconds": 10.0,
+      "kelvin": 3580000000.0,
+      "radius": 2.76e17,
+      "what": "Electrons and their opposites destroy each other. One in a billion is left",
+      "sure": "worked out"
+    },
+    {
+      "after": "3 minutes",
+      "seconds": 180.0,
+      "kelvin": 992000000.0,
+      "radius": 1.2e18,
+      "what": "The first nuclei are made",
+      "sure": "measured"
+    },
+    {
+      "after": "20 minutes",
+      "seconds": 1200.0,
+      "kelvin": 384000000.0,
+      "radius": 3.1e18,
+      "what": "A quarter of all matter is helium, by weight. It is too cool to make more",
+      "sure": "measured"
+    },
+    {
+      "after": "1 day",
+      "seconds": 86400.0,
+      "kelvin": 45300000.0,
+      "radius": 2.63e19,
+      "what": "An even glow, of X-rays",
+      "sure": "worked out"
+    },
+    {
+      "after": "1 year",
+      "seconds": 31600000.0,
+      "kelvin": 2370000.0,
+      "radius": 5.03e20,
+      "what": "An even glow, of X-rays",
+      "sure": "worked out"
+    },
+    {
+      "after": "100 years",
+      "seconds": 3160000000.0,
+      "kelvin": 235000.0,
+      "radius": 5.06e21,
+      "what": "An even glow, ultraviolet and blue",
+      "sure": "worked out"
+    },
+    {
+      "after": "10,000 years",
+      "seconds": 316000000000.0,
+      "kelvin": 22300.0,
+      "radius": 5.34e22,
+      "what": "An even glow, blue-white",
+      "sure": "worked out"
+    },
+    {
+      "after": "51,400 years",
+      "seconds": 1620000000000.0,
+      "kelvin": 9230.0,
+      "radius": 1.29e23,
+      "what": "From here on matter outweighs light, and gas can begin to gather",
+      "sure": "measured"
+    },
+    {
+      "after": "371,800 years",
+      "seconds": 11700000000000.0,
+      "kelvin": 2970.0,
+      "radius": 4.01e23,
+      "what": "Whole atoms. The fog clears, and the light of that day still reaches us",
+      "sure": "measured"
+    },
+    {
+      "after": "1000000 years",
+      "seconds": 31600000000000.0,
+      "kelvin": 1630.0,
+      "radius": 7.29e23,
+      "what": "A dull red",
+      "sure": "worked out"
+    },
+    {
+      "after": "10000000 years",
+      "seconds": 316000000000000.0,
+      "kelvin": 380.0,
+      "radius": 3.13e24,
+      "what": "Dark to an eye",
+      "sure": "worked out"
+    },
+    {
+      "after": "100000000 years",
+      "seconds": 3160000000000000.0,
+      "kelvin": 83.9,
+      "radius": 1.42e25,
+      "what": "The first stars",
+      "sure": "worked out"
+    },
+    {
+      "after": "1000000000 years",
+      "seconds": 3.16e16,
+      "kelvin": 18.2,
+      "radius": 6.56e25,
+      "what": "Galaxies, and gas between them that is clear again",
+      "sure": "worked out"
+    },
+    {
+      "after": "4000000000 years",
+      "seconds": 1.26e17,
+      "kelvin": 7.13,
+      "radius": 1.67e26,
+      "what": "The most stars are being made",
+      "sure": "worked out"
+    },
+    {
+      "after": "13787000000 years",
+      "seconds": 4.35e17,
+      "kelvin": 2.73,
+      "radius": 4.37e26,
+      "what": "Now",
+      "sure": "measured"
+    }
+  ]
+}
