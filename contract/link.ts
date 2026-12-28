@@ -7,7 +7,7 @@ import { type View, view } from './view.ts';
  *
  * Each number is written in the fewest digits that give the very same number back.
  */
-export function linkOf({ release, chosen, pin, angles, width, date, layers, marks }: View): string {
+export function linkOf({ release, chosen, pin, angles, away, width, date, layers, marks }: View): string {
   const words: [field: string, word: string | undefined][] = [
     ['release', release],
     ['chosen', chosen],
@@ -15,10 +15,11 @@ export function linkOf({ release, chosen, pin, angles, width, date, layers, mark
     ['plate', pin.rides?.plate],
     ['on', pin.rides && dateIn(pin.rides.on)],
     ['substance', pin.substance],
-    ['stars', angles.stars.join()],
-    ['ground', angles.ground?.join()],
-    ['sample', angles.sample?.join()],
-    ['width', String(width).replace('e+', 'e')],
+    ['stars', inWords(angles.stars)],
+    ['ground', angles.ground && inWords(angles.ground)],
+    ['sample', angles.sample && inWords(angles.sample)],
+    ['away', away && inWords([away.since, ...away.by, away.turned])],
+    ['width', inWords([width])],
     ['date', dateIn(date)],
     ...layers.map((layer): [string, string] => ['layer', layer]),
     ...marks.map(({ thing, style }): [string, string] => ['mark', `${style}@${thing}`]),
@@ -35,6 +36,8 @@ export function readLink(link: string): Reading<View> {
     const [day, nanoseconds, ...more] = numbers(field) ?? [];
     return nanoseconds === undefined || more.length > 0 ? word(field) : { day, nanoseconds };
   };
+  const [since, right, up, nearer, turned, ...more] = numbers('away') ?? [];
+  const isAway = turned !== undefined && more.length === 0;
   const plate = word('plate');
   return read(view, {
     release: word('release'),
@@ -45,6 +48,7 @@ export function readLink(link: string): Reading<View> {
       substance: word('substance'),
     },
     angles: { stars: numbers('stars'), ground: numbers('ground'), sample: numbers('sample') },
+    away: isAway ? { since, by: [right, up, nearer], turned } : word('away'),
     width: numberIn(word('width')),
     date: date('date'),
     layers: words.getAll('layer'),
@@ -56,7 +60,12 @@ export function readLink(link: string): Reading<View> {
 }
 
 function dateIn({ day, nanoseconds }: ExactDate): string {
-  return `${day},${nanoseconds}`;
+  return inWords([day, nanoseconds]);
+}
+
+/** Numbers with a comma between them. A plus sign would mean a space in an address, and a number does without one. */
+function inWords(numbers: readonly number[]): string {
+  return numbers.join().replaceAll('e+', 'e');
 }
 
 /** These four may stand in an address as they are, and a link is easier to read with them. */

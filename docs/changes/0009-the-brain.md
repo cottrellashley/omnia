@@ -16,7 +16,8 @@ In `engine/plan` and `engine/brain`.
 - **The plan**: what to draw for one picture, as a value that can be saved and drawn again. It names which pages, which level and which tiles, which keys in time, how far each crossing has gone, the eye in the frame in front, and the quality in force.
 - The chosen thing and its pin at any date. The tree at a date. What a view shows when the chosen thing is not there yet, or is gone.
 - Places in 64-bit numbers, measured from the eye, each node counting from its own middle.
-- **The frames**: which is in front for a view, the pair of angles that steers, and the conversion between the stars and the ground at the stated width. Also which way is up on the way in, by the sixth rule of the frames, and the two widths between which it turns.
+- **The frames**: which is in front for a view, the pair of angles that steers, and the conversion between the stars and the ground at the stated width.
+- **The middle and the top of the picture** on the way in, and what a click leaves over, by decision note D-0041.
 - The level and the tiles for a view. The tile is found by arithmetic.
 - The level in time for a pace, and which keys a picture reads. The date is found by a short search in a sorted list of the directory.
 - How far a crossing has gone, as a function of the width alone.
@@ -25,7 +26,7 @@ In `engine/plan` and `engine/brain`.
 
 ## Tests
 
-- 10,000 random changes of date, choice and width in each tiny world, against the oracles of change 3. Nothing is lost and nothing is swapped.
+- 10,000 random changes of date, choice and width in each tiny world, against the oracles in `tests/oracles`. Nothing is lost and nothing is swapped. A click moves nothing.
 - Every start and end, one tick before, on and after.
 - For 1,000 random settled views, three routes give plans that are equal field by field.
 - The room: the limit is never passed, the only parent is never dropped, and the same inputs give the same answer.
@@ -44,4 +45,4 @@ In `engine/plan` and `engine/brain`.
 
 ## Read first
 
-[design.md](../design.md): "The view", "Crossings", "The parts of the engine". Decision notes [D-0002](../decisions/0002-the-view.md), [D-0012](../decisions/0012-simplifications.md), [D-0017](../decisions/0017-places-up-and-tiles.md) and [D-0040](../decisions/0040-what-is-in-front-and-what-stands-in.md).
+[design.md](../design.md): "The view", "Crossings", "The parts of the engine". Decision notes [D-0002](../decisions/0002-the-view.md), [D-0012](../decisions/0012-simplifications.md), [D-0017](../decisions/0017-places-up-and-tiles.md), [D-0040](../decisions/0040-what-is-in-front-and-what-stands-in.md) and [D-0041](../decisions/0041-the-middle-of-the-picture.md).

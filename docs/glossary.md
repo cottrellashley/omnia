@@ -31,9 +31,11 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 
 | Word | Means |
 |---|---|
-| A view | The whole state of where a person is: the release, what is chosen, what the pin follows, the angles, the width, the date, the pace, the layers and the marks |
+| A view | The whole state of where a person is: the release, what is chosen, what the pin follows, the angles, what a click left over, the width, the date, the pace, the layers and the marks |
 | Chosen | The one thing the view is about. A click chooses |
 | The pin | Where the chosen thing is at the date |
+| The middle of the picture | The place that the eye looks at. On the way in it goes from the middle of what lies round the chosen thing to the pin |
+| What a click leaves over | How the picture still differs from the one that the view is on its way to. A click moves nothing, so all of it is left at first. It wears off as the width changes |
 | The width | The length of the short side of the picture, in metres, measured across the line of sight at the pin |
 | The ruler | The fixed range of widths, from the Planck length to the observable universe |
 | A frame | What the two angles are measured against: the stars, the ground of a body, or a sample |

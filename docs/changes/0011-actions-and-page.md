@@ -2,7 +2,7 @@
 
 - Milestone: 1, part 1a
 - Needs: changes 9 and 10
-- Needs the owner: no. One assumed answer is used: a click chooses and moves nothing ([open-questions.md](../open-questions.md), question 5)
+- Needs the owner: no. Two assumed answers are used: a click chooses and moves nothing, and what was clicked keeps its place in the picture while time runs ([open-questions.md](../open-questions.md), questions 5 and 27)
 - Gates it moves: 10 and 11, in plain form
 
 ## Why
@@ -18,7 +18,7 @@ In `engine/act` and `engine/run`, and a plain page in `apps/omnia`.
 - **`engine/run`**: the loop, the clock and the wiring, inside the worker. It is the only folder that joins the parts of the engine.
 - The page hands its canvas to the worker, sends actions and listens to notices. It draws nothing into the picture.
 - A link for the view in the address of the page, written when the view settles and read when the page opens.
-- A click chooses and moves nothing. The chosen thing is marked.
+- A click chooses and moves nothing. The chosen thing is marked. A drag straight after a click turns the eye about the place in the middle of the picture (D-0041).
 
 ## Tests
 
@@ -42,4 +42,4 @@ In `engine/act` and `engine/run`, and a plain page in `apps/omnia`.
 
 ## Read first
 
-[design.md](../design.md): "How a person moves", "What the universe tells", "What sits on top". Decision note [D-0007](../decisions/0007-folders-and-threads.md).
+[design.md](../design.md): "How a person moves", "What the universe tells", "What sits on top". Decision notes [D-0007](../decisions/0007-folders-and-threads.md) and [D-0041](../decisions/0041-the-middle-of-the-picture.md).

@@ -59,7 +59,7 @@ What can be chosen depends on the date. The tree at a date is read from the bloc
 
 Where the chosen thing is at the date is worked out from the block, and is called the pin. In space the pin follows a body. On a surface it follows a place, and a place rides its rock through deep time unless the person asks for latitude and longitude (assumed: question 4). Following one piece of matter through time is offered only where a source can trace it.
 
-When the chosen thing is far smaller than the view, the middle of the picture is the middle of what lies round it, and the chosen thing is marked. On the way in, the middle slides to the pin, by the width alone. On the ground, a chosen thing that is slid out of the picture is let go, and its body becomes the chosen thing.
+Far out, the middle of the picture is the middle of what lies round the chosen thing, and the chosen thing is marked. On the way in the middle slides to the pin, by the width alone: between 4 times and 1 times the distance between the two. A click changes what the view is on its way to, and leaves the picture as it is. How the two differ is held in the view, and wears off as the width changes. At a 16th of the width of the click it is gone, and at 16 times that width as well. Until then the clicked thing keeps its place in the picture while time runs (assumed: question 27). Decision note [D-0041](decisions/0041-the-middle-of-the-picture.md) gives the rule. On the ground, a chosen thing that is slid out of the picture is let go, and its body becomes the chosen thing.
 
 The zoom crosses an equal number of powers of ten each second. On a guided journey it may go faster through empty stretches. A speed, a pace or a date that a person has set is never changed for them. The site may offer a pace that suits what is on the screen, and it never sets one (assumed: question 9).
 
@@ -73,6 +73,7 @@ A view is the whole state of where a person is. Links, photographs, saved plans,
 | What is chosen | The id of one thing in the tree |
 | What the pin follows | A body, a place, or a traced piece of matter. For a place, the frame it is fixed in. And which substance on the line of sight the pin lands on: by default the first that hides what is behind it |
 | The angles | One pair for each frame on the path: the stars, the ground of a body, a sample. The pair of the frame in front steers the picture, and the others are kept |
+| What a click left over | How the picture still differs from the one that the rest of the view gives. Most views hold none of it |
 | The width | The length of the short side of the picture, in metres, measured across the line of sight at the pin |
 | The date | An exact date |
 | The pace | How much of the block's time passes in one second of watching. Zero for a still |
@@ -93,18 +94,18 @@ The two angles have to be measured against something, and it differs by stage.
 | The ground | Surface | The ground of the body. The sky and the light move | The place under the middle of the picture |
 | The sample | Specimen | The sample | The turn of the sample |
 
-A pair of angles is a longitude and a latitude: the side from which the middle is seen. The top of the picture lies the way that latitude grows. The pairs of the stars and of the ground are counted along the axes of the chosen thing, or of the body that it lies on, so between those two only the longitude changes. With the ground in front, the eye stands over the place under the middle of the picture. That is the place that the ground pair names, or the chosen thing's own place where the pin follows a thing on the ground. Decision note [D-0017](decisions/0017-places-up-and-tiles.md) says how the axes lie, and [D-0040](decisions/0040-what-is-in-front-and-what-stands-in.md) which frame is in front.
+A pair of angles is a longitude and a latitude: the side from which the middle is seen. The top of the picture lies the way that latitude grows. The pairs of the stars and of the ground are counted along the axes of the chosen thing, or of the body that it lies on, so between those two only the longitude changes. With the ground in front, the eye stands over the place under the middle of the picture. That is the place that the ground pair names, or the chosen thing's own place where the pin follows a thing on the ground. After a click it goes from the one to the other. Decision note [D-0017](decisions/0017-places-up-and-tiles.md) says how the axes lie, and [D-0040](decisions/0040-what-is-in-front-and-what-stands-in.md) which frame is in front.
 
 Each centre's recipe says whether its frame turns, about which axis and how fast, and which way is up. Round a planet the ground must hold still: at the equator the ground moves at 465 m/s, and would cross a view of 54 m in 0.12 s of the block's time. Among the planets the stars must hold still, or the whole system would swing round once a day.
 
 Six rules join the frames.
 
 1. **One frame is in front.** Which one follows from what is chosen, the date and the width, and from nothing of the window. Its pair of angles sets the eye.
-2. **Crossing a join converts.** The pair of the frame that comes in front is set from the eye as it stands, so the picture does not jump. That is so where the width passes the stated width of a crossing, and where the date gives a chosen body its ground or takes it away. Between the stars and the ground the conversion depends on the date.
+2. **Crossing a join converts.** The pair of the frame that comes in front is set from the eye as it stands, so the picture does not jump. That is so where the width passes the stated width of a crossing, and where the date gives a chosen body its ground, takes it away, or puts the ground of another body in its place. Between the stars and the ground the conversion depends on the date.
 3. **The join between the stars and the ground lies at a width of 45 radii of the body.** Its disc is then 32 pixels across in a picture 720 pixels high. That number is a proposal. Inside that width the ground holds still. Outside it the stars hold still and the body turns.
 4. **A return without a zoom restores.** Coming out of a sample returns to the place that was kept. A chosen thing that exists again, after the date left its life, gets its kept pair back.
 5. **A locked angle is freed by the width alone.** The tilt turns between two stated widths. The free turn of a sample counts for nothing at the join and for everything one stated step inside. Going out retraces coming in.
-6. **Up turns on the way in.** While the chosen thing is only a mark in the picture of what lies round it, up is that of what lies round it, so a click turns nothing. On the way in, up turns to that of the chosen thing, between two stated widths and by the width alone. It is done before the ground comes in front (assumed: question 26).
+6. **Up turns on the way in.** While the chosen thing is only a mark in the picture of what lies round it, up is that of what lies round it, so a click turns nothing. On the way in, up turns to that of the chosen thing, by the width alone and together with the middle. Where 45 radii of the ball are more than the distance to what lies round it, up turns between 4 times and 1 times those. So it is done before the ground comes in front (assumed: question 26).
 
 Zooming in from far away therefore arrives over whatever part of a body faces the eye at that date, unless a thing on the body was chosen. At the join between the stars and the ground the picture is the same on both sides, and what moves changes when time runs. Whether that change is seen at a fast pace is judged on the first crossing, in part 1a of the plan.
 

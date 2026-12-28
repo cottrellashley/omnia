@@ -114,6 +114,8 @@ So the outside that a parent holds must carry the first pictures of a thing just
 | The same settled view, twice on one stack | At least 99.9% of pixels within one step in 8 bits |
 | A tile counts as a true picture | Up to four times its own size |
 | The join between the stars and the ground | At a width of 45 radii of the body. Its disc is then 32 pixels across in a picture 720 pixels high |
+| The way in to a thing from what lies round it | The middle of the picture goes from the one to the other between 4 times and 1 times the distance between them |
+| What a click leaves over | It is gone at a 16th of the width of the click, and at 16 times that width |
 | Names drawn by the page in milestone 1 | At most 40 |
 
 ## Still to be given a limit

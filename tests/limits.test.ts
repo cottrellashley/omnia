@@ -48,6 +48,10 @@ test('the join between the stars and the ground is the same as a width and as a 
   expect((2 * highPixels) / discPixels).toBe(atRadii);
 });
 
+test('what a click leaves over takes as many doublings to go on the way in as on the way out', () => {
+  expect(pictures.leftOver.partOf).toBe(pictures.leftOver.times);
+});
+
 test('a number that stands on the page of limits and on the page of gates is the same on both', () => {
   const { jump, pin, light, strokes, sameView, stretch } = pictures;
   const { journeys, lostDevice } = time;
