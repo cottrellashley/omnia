@@ -67,6 +67,12 @@ test('a tiny run does each piece of work once, and times two loads of it', async
   expect(Math.max(...laptop.made.map(({ worked }) => worked))).toBe(2);
 });
 
+test('the chip has nothing left to do when the timing ends', async () => {
+  const laptop = pretendLaptop({ refresh: REFRESH, works: () => 2 });
+  await laptop.live(timeOne(laptop.bench, again(pass('gas'))));
+  expect(laptop.made.at(-1)?.done).toBeLessThanOrEqual(performance.now());
+});
+
 test('a chip is asked for few timers, however often the thread is held up', async () => {
   const laptop = pretendLaptop({ refresh: REFRESH, works: () => 0.3, hears: 1 });
   let sets = 0;

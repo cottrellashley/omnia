@@ -73,13 +73,16 @@ export function makeTimers(
 
   async function read(own: (typeof free)[number], picture: number): Promise<void> {
     const { buffer } = own;
+    let instants: BigInt64Array;
     try {
       await buffer.mapAsync(GPUMapMode.READ);
+      // Whoever holds the chip may give it back between the answer and this line.
+      instants = new BigInt64Array(buffer.getMappedRange());
     } catch {
-      // The chip was lost while the times were on their way, and they were lost with it.
+      // The chip was lost or given back while the times were on their way, and they are gone with it.
       return;
     }
-    const times = timesFrom(new BigInt64Array(buffer.getMappedRange()), passes);
+    const times = timesFrom(instants, passes);
     buffer.unmap();
     free.push(own);
     if (times !== undefined) tell({ picture, ...times });

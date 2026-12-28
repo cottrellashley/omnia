@@ -1,5 +1,7 @@
-import { expect, test } from 'vitest';
-import { timesFrom } from '../../engine/gpu/timers.ts';
+import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
+import { makeTimers, timesFrom } from '../../engine/gpu/timers.ts';
+
+afterEach(() => vi.unstubAllGlobals());
 
 /** An instant far from zero, as a chip gives it, in nanoseconds. */
 const START = 9_123_456_789_012_345n;
@@ -37,3 +39,26 @@ test.for([0, 1, 2, 3])(
     expect(timesFrom(stamps, ['surfaces', 'tone'])).toBeUndefined();
   },
 );
+
+test.for([
+  { what: 'before they came', mapAsync: () => Promise.reject(new Error('The chip is gone.')) },
+  { what: 'just as they came', mapAsync: () => Promise.resolve() },
+])('times go with a chip that is given back $what, and nothing breaks', async ({ mapAsync }) => {
+  const faults: unknown[] = [];
+  const hear = (fault: unknown) => faults.push(fault);
+  process.on('unhandledRejection', hear);
+  onTestFinished(() => void process.off('unhandledRejection', hear));
+  vi.stubGlobal('GPUMapMode', { READ: 1 });
+  vi.stubGlobal('GPUBufferUsage', { QUERY_RESOLVE: 0, COPY_SRC: 0, COPY_DST: 0, MAP_READ: 0 });
+  const getMappedRange = () => {
+    throw new Error('Nothing can be read of a chip that is gone.');
+  };
+  const device = { createQuerySet: () => ({}), createBuffer: () => ({ mapAsync, getMappedRange }) };
+  const tell = vi.fn();
+  const timers = makeTimers(device as unknown as GPUDevice, ['gas'], tell);
+  const encoder = { resolveQuerySet() {}, copyBufferToBuffer() {} } as unknown as GPUCommandEncoder;
+  timers.timersFor(1)?.gather(encoder)();
+  await new Promise((settled) => setImmediate(settled));
+  expect(faults).toEqual([]);
+  expect(tell).not.toHaveBeenCalled();
+});
