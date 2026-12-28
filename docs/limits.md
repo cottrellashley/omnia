@@ -188,6 +188,7 @@ In another picture it is the same share of the short side. So in a small picture
 | What the eye would fly into | It shows whole from 6 of its radii from the eye, and is gone at 1.5. It goes clear in full where the way of the eye passes within 1 radius of its middle, and not at all from 2 radii on. That counts in full once it lies 0.33 of its radius before the middle of the picture |
 | Perspective in space | The short side of the picture takes in 45 degrees |
 | Where the view flattens over a ball | On the way in, between a width of 0.3 and of 0.1 radii |
+| Where the ground close by comes out of the picture from above | On the way in, between a width of 12,000 and of 6,000 m |
 | The sharpness of ground on a sharper screen | The level of the tiles counts for a picture no more than 720 pixels high |
 | The tiles of one layer of a globe | At most 140 where the view is flat, as many as are timed with heights, and 200 where it has all of its depth. A flat picture that is longer for its height than 1280 x 720 pixels may have as many more, up to the number with depth |
 | A screen that can show more than 60 pictures a second | It gets up to 120 while something moves and the chip needs no more than 6.75 ms for one picture |

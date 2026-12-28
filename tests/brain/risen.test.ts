@@ -1,0 +1,77 @@
+import { beforeAll, describe, expect, test } from 'vitest';
+import { planOf } from '../../engine/brain/plan.ts';
+import { risenAt } from '../../engine/brain/widths.ts';
+import type { Known } from '../../engine/plan/known.ts';
+import type { Plan } from '../../engine/plan/plan.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
+import { cooked } from '../cook/cooked.ts';
+import { giants } from '../draw/giants/giants.ts';
+import { knownFrom } from './cooked.ts';
+import { chances, WINDOW } from './views.ts';
+
+/*
+ * How the ground close by rises out of the picture from above on the way in: by the width of the view alone, from nothing
+ * to all of it, with its hills and with all that stands on it.
+ */
+
+const { fromMetres, toMetres } = limits.pictures.groundRises;
+
+test('the ground rises with the width alone, and begins and ends softly', () => {
+  for (const width of [fromMetres, 2 * fromMetres, 1e26]) expect(risenAt(width)).toBe(0);
+  for (const width of [toMetres, toMetres / 2, 1e-9]) expect(risenAt(width)).toBe(1);
+  const lots = chances(20n);
+  for (let at = 0; at < 1000; at += 1) {
+    const wide = lots.between(toMetres, fromMetres);
+    const closer = wide * lots.between(0.9, 1);
+    expect(risenAt(closer)).toBeGreaterThanOrEqual(risenAt(wide));
+    // A picture that is a thousandth closer never differs by more than a few steps of colour.
+    expect(risenAt(wide * 0.999) - risenAt(wide)).toBeLessThan(0.004);
+  }
+  expect(risenAt(fromMetres * 0.999)).toBeLessThan(1e-4);
+  expect(1 - risenAt(toMetres * 1.001)).toBeLessThan(1e-4);
+});
+
+describe('a town with hills and houses', { timeout: 60_000 }, () => {
+  let known: Known;
+  let withoutPages: Known;
+  let firstView: Parameters<typeof planOf>[1];
+  beforeAll(async () => {
+    const whole = await cooked(giants());
+    [known, withoutPages] = await Promise.all([knownFrom(whole), knownFrom(whole, () => true)]);
+    firstView = whole.world.release.firstView;
+  }, 60_000);
+  const planAt = (width: number, by = known): Plan => planOf(by, { ...firstView, width }, WINDOW);
+
+  test('shows nothing of itself and asks for no page of it from further up', () => {
+    for (const width of [fromMetres, 1.01 * fromMetres, 3 * fromMetres]) {
+      const { lands, stays } = planAt(width);
+      expect({ lands, stays }).toEqual({ lands: [], stays: [] });
+      expect(planAt(width, withoutPages).needs).toEqual([]);
+    }
+    expect(planAt(0.99 * fromMetres, withoutPages).needs.length).toBeGreaterThan(0);
+  });
+
+  test('has its hills and houses as high as it has risen', () => {
+    for (const share of [0.9, 0.5, 0.2, 0]) {
+      const width = toMetres + share * (fromMetres - toMetres);
+      const plan = planAt(width);
+      const risen = risenAt(width);
+      expect([...plan.lands, ...plan.stays].map((one) => one.risen)).toEqual([risen, risen]);
+
+      // The pages tell their heights in metres over the ball.
+      const ball = plan.things.find(({ thing }) => thing === plan.lands[0]?.on)?.radius as number;
+      const over = (radius: number) => (radius - ball) * width;
+      const tiles = plan.lands.flatMap(({ tiles }) => tiles);
+      for (const { heights, radius } of tiles) {
+        const { step, lowest } = known.heights(heights?.page as string)?.header ?? { step: 0, lowest: 0 };
+        expect((heights?.step ?? 0) * width).toBeCloseTo(step * risen, 9);
+        expect(over(radius)).toBeCloseTo(lowest * step * risen, 3);
+      }
+      const pages = plan.stays.flatMap(({ pages }) => pages);
+      for (const { page, radius } of pages) {
+        expect(over(radius)).toBeCloseTo((known.stays(page)?.header.base ?? 0) * risen, 3);
+      }
+      expect([tiles.length, pages.length].every((many) => many > 0)).toBe(true);
+    }
+  });
+});

@@ -23,8 +23,13 @@ override PENS: f32;
 @group(0) @binding(7) var brick: texture_3d<f32>;
 // Where the brightest lamp stands.
 @group(0) @binding(8) var<uniform> shade: Shade;
-@group(0) @binding(9) var ranges: texture_3d<f32>;
-@group(0) @binding(10) var cells: texture_3d<f32>;
+// What covers the ground, as `cover.wgsl` in the kit reads it.
+@group(0) @binding(9) var cover_colours: texture_2d<f32>;
+@group(0) @binding(10) var cover_rest: texture_2d<f32>;
+@group(0) @binding(11) var cover_between: sampler;
+// The noise names these two as well. Nothing here reads them, so nothing is bound to them.
+@group(0) @binding(12) var ranges: texture_3d<f32>;
+@group(0) @binding(13) var cells: texture_3d<f32>;
 
 struct Drawn {
   @builtin(position) at: vec4f,
@@ -47,6 +52,9 @@ struct Drawn {
   @location(7) @interpolate(flat) moves: vec4f,
   // The way to the lamp: along the wall, up it, and out of it.
   @location(8) @interpolate(flat) lamp: vec3f,
+  // The place on the ground right under this one, as the cover is drawn: as if all ground lay as high as the middle of the
+  // picture. Then how far the ground has risen out of the picture from above.
+  @location(9) under: vec4f,
 }
 
 @vertex
@@ -69,13 +77,17 @@ fn stand(@builtin(vertex_index) at: u32, @builtin(instance_index) face: u32) -> 
     if next == which { drawn.at = landed; }
   }
   drawn.edges = from_edges(corners, which);
+  let foot = standing.foot + page.metre * (standing.axes * vec3f(corner.xy, 0));
+  drawn.under = vec4f(foot - standing.axes[2] * over_flat(foot, page), page.risen);
 
   let part = edge_of(face);
   drawn.spot = vec4f(corner, mix(part.x, part.y, select(0.0, 1.0, which == 1 || which == 2)));
   let first = corner_of(face, 0);
   let next = corner_of(face, 1);
   drawn.turned = normalize(cross(corner_of(face, 2) - first, corner_of(face, 3) - next));
-  drawn.faces = standing.axes * drawn.turned;
+  // A roof that has not come out all the way lies flatter. A wall stands upright all the same.
+  let lies = vec3f(drawn.turned.xy * grown.z, drawn.turned.z);
+  drawn.faces = standing.axes * select(drawn.turned, normalize(lies), drawn.turned.z > 0.01);
   // Whoever stands outside a wall and looks at it has this on the right.
   let right = cross(standing.axes[2], drawn.faces);
   let behind = vec2f(right.z, standing.axes[2].z) / max(drawn.faces.z, 0.2);
@@ -116,10 +128,21 @@ fn fill(drawn: Drawn) -> Filled {
   } else {
     painted = roof_there(drawn, solid, dress, mat2x3f(across, down));
   }
+  var open = sky_over(face, drawn.spot.z) * painted.open;
+  var faces = drawn.faces;
+  // On the way in it comes up with its ground. So it begins as what lies there already, and turns into what it is.
+  let risen = drawn.under.w;
+  if !CLOSE && risen < 1 {
+    let ground = cover_at(drawn.under.xyz, eye);
+    let root = mix(sqrt(ground.colour), sqrt(painted.colour), risen);
+    let lamp = mix(1, painted.lamp, risen);
+    painted = Painted(root * root, risen * painted.glass, risen * painted.gives, 1, lamp);
+    open = mix(1, open, risen);
+    if sort != WALL && sort != BARE_WALL { faces = leaning(faces, (1 - risen) * ground.leans); }
+  }
   // The rim of a roof is narrow. What counts of it is the edge on its outer side, and that at its foot on the inner one.
-  let seen = sky_and_lamp(sky_over(face, drawn.spot.z) * painted.open, painted.lamp);
-  let spot = vec2f(seen, told_edge(drawn.edges, sort == RIM));
-  return packed(Surface(drawn.of_whom.z | ON_GROUND, spot, drawn.faces, painted.colour, painted.glass, painted.gives, 1));
+  let spot = vec2f(sky_and_lamp(open, painted.lamp), told_edge(drawn.edges, sort == RIM));
+  return packed(Surface(drawn.of_whom.z | ON_GROUND, spot, faces, painted.colour, painted.glass, painted.gives, 1));
 }
 
 fn wall_there(drawn: Drawn, solid: Solid, dress: Dress, moves: mat2x3f) -> Painted {

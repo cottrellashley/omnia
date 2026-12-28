@@ -328,6 +328,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
       'pictures.flattens',
       { 'between a width of # and of # radii': ['fromRadii', 'toRadii'] },
     ],
+    'Where the ground close by comes out of the picture from above': [
+      'pictures.groundRises',
+      { 'between a width of # and of # m': ['fromMetres', 'toMetres'] },
+    ],
     'The sharpness of ground on a sharper screen': [
       'pictures.groundLevel',
       { 'a picture no more than # pixels high': 'atMostPixels' },

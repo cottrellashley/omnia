@@ -22,6 +22,7 @@ In `kit`, `engine/brain`, `engine/plan`, `engine/load`, `engine/run`, `engine/st
 - **Ink.** One pass finds the lines in the picture that all stages have filled: where one thing ends before another, and where two sides meet. It comes after the light and before the finish.
 - **Night.** Windows are lit by chance, and lamps shine once the brightest lamp of the sky is down.
 - **Themes.** One of five draws the whole view, and each is a row of numbers for the same program ([D-0174](../decisions/0174-a-theme-is-a-row-of-numbers.md)).
+- **The way from above.** The ground close by rises out of the picture from above, between a width of 12 and of 6 km ([D-0204](../decisions/0204-the-ground-rises-out-of-the-picture.md)).
 - **Wide views.** Where a house is under three pixels, a page holds blocks with the mean height and colour of their houses, and the towers that still stand out.
 
 ## Tests

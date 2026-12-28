@@ -629,6 +629,12 @@
       "fromRadii": 0.3,
       "toRadii": 0.1
     },
+    "groundRises": {
+      "limit": "Where the ground close by comes out of the picture from above",
+      "proposed": "On the way in, between a width of 12,000 and of 6,000 m",
+      "fromMetres": 12000,
+      "toMetres": 6000
+    },
     "groundLevel": {
       "limit": "The sharpness of ground on a sharper screen",
       "proposed": "The level of the tiles counts for a picture no more than 720 pixels high",

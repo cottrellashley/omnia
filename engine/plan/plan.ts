@@ -292,6 +292,11 @@ export interface LandSeen {
   readonly on: Id;
   /** The axes that its tiles are cut along: those of the ground of the ball, turned with the plate that carries it. */
   readonly axes: AxesSeen;
+  /**
+   * How far it has risen out of the picture from above: more than 0, and up to 1. The heights of its tiles are told as far
+   * as they have. Until it is 1, the look of the ball lies under its cover, and shows through that.
+   */
+  readonly risen: number;
   /** How far under the ball its lowest places lie. It is 0 where none lies lower. */
   readonly under: number;
   /** All of one level, from the middle of the picture outward. */
@@ -341,6 +346,11 @@ export interface StaysSeen {
   readonly axes: AxesSeen;
   /** How long a metre is. */
   readonly metre: number;
+  /**
+   * How far the ground has risen out of the picture from above: more than 0, and up to 1. All that stands on it grows by
+   * that as well. The radius of a page counts it already, and whoever adds the height of a stay to that counts it there.
+   */
+  readonly risen: number;
   /**
    * How large something is as it begins to come out. At twice that it is out in full. So nothing is there all at once as
    * the view comes nearer.

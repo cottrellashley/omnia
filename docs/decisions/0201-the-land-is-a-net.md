@@ -11,6 +11,8 @@
 
 **What is on its way has a stand-in.** While the heights of a tile are not here yet, those of the finest tile over it that is held raise the net. Where nothing is known, the net is flat, as high as the middle of the picture.
 
+**It is there only where the picture is flat.** The net begins at a width of 12 km, where the view has no perspective left on a body as large as the Earth ([D-0204](0204-the-ground-rises-out-of-the-picture.md)).
+
 **No gap shows between two tiles.** Each goes one square further than it reaches, and hangs down there.
 
 **The ball never hides its own land.** Where some of a ground lies lower than the ball, the ball is drawn that much deeper, and the light counts it back.

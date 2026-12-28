@@ -23,10 +23,12 @@ fn tree_in(row: vec4u) -> Tree {
   );
 }
 
-// Where something lies that is told from the place of a stay, in metres. The ground falls away to every side.
+// Where something lies that is told from the place of a stay, in metres. The ground falls away to every side, and it is as
+// high as it has risen out of the picture from above.
 fn from_stay(standing: Placed, at: vec3f, page: StaysPage) -> vec3f {
   let far = at.xy * page.metre;
-  return standing.foot + standing.axes * vec3f(far, at.z * page.metre - dot(far, far) / (2 * page.radius));
+  let high = at.z * page.metre * page.risen - dot(far, far) / (2 * page.radius);
+  return standing.foot + standing.axes * vec3f(far, high);
 }
 
 // One of 256 shares from 0 to 1, out of a number that something has by chance. There are four of them in it.

@@ -16,7 +16,7 @@ import limits from '../../limits/limits.json' with { type: 'json' };
  * give the reasons for the numbers.
  */
 
-const { groundJoin, wayIn, inFront, flattens, leftOver: leaves } = limits.pictures;
+const { groundJoin, wayIn, inFront, flattens, groundRises, leftOver: leaves } = limits.pictures;
 
 /**
  * The ground of a body comes in front where the view is less than so many of its radii wide. What lies in a thing comes
@@ -128,6 +128,14 @@ export function inFull(): number {
 /** How much perspective a view has of its own. It is flat near the ground of a ball. Over what is no ball it never is. */
 export function perspectiveOver(radius: number, width: number): number {
   return inFull() * (1 - softly(goneFrom(flattens.fromRadii * radius, flattens.toRadii * radius, width)));
+}
+
+/**
+ * How far the ground close by has risen out of the picture from above, where a view is so many metres wide: its streets,
+ * its hills and all that is built there. It goes by metres and not by radii, because a house is as large on every body.
+ */
+export function risenAt(width: number): number {
+  return softly(goneFrom(groundRises.fromMetres, groundRises.toMetres, width));
 }
 
 /**

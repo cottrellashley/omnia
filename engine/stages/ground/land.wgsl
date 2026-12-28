@@ -3,8 +3,12 @@
 
 // One tile of the net, as the brain has placed it in the picture. engine/plan/land.ts writes it.
 struct Land {
-  // The face of the cube that the tile lies on, as the eye sees it: right on it, up on it, and out through its middle.
-  face: mat3x3f,
+  // The face of the cube that the tile lies on, as the eye sees it: to the right on it, up on it, and out through its
+  // middle. Between them stands how far the ground has risen out of the picture from above.
+  right: vec3f,
+  risen: f32,
+  up: vec3f,
+  out: vec3f,
   // The corner of the net that lies nearest to the middle of the picture, in widths from there, and how far that is from
   // the middle of the ball. It has the height that the page counts from.
   near: vec3f,
@@ -35,6 +39,8 @@ struct Land {
 @group(0) @binding(3) var cover_colours: texture_2d<f32>;
 @group(0) @binding(4) var cover_rest: texture_2d<f32>;
 @group(0) @binding(5) var cover_between: sampler;
+// How much of the light of the street lamps falls there at night.
+@group(0) @binding(6) var cover_lamps: texture_2d<f32>;
 
 // So many squares a tile is across, and so many rows of heights lie round it, as contract/heights.ts has it.
 override SQUARES: i32;
@@ -51,6 +57,7 @@ struct Drawn {
   // Where the ground would be if all of it lay as high as the middle of the picture.
   @location(1) flat_ground: vec3f,
   @location(2) @interpolate(flat) ball: u32,
+  @location(3) @interpolate(flat) risen: f32,
 }
 
 // Each row of squares is one strip. Its corners come from below and from above in turn.
@@ -61,7 +68,7 @@ fn raise(@builtin(vertex_index) along: u32, @builtin(instance_index) row: u32) -
   let corner = vec2f(vec2u(along >> 1, row % rows + (along & 1))) - 1;
   let on = clamp(corner, vec2f(0), vec2f(f32(SQUARES)));
   let angles = (on - land.near_corner) * land.square;
-  let way = way_on(land.face, land.near_on_face, angles, land.radius);
+  let way = way_on(mat3x3f(land.right, land.up, land.out), land.near_on_face, angles, land.radius);
   let raised = height_at(land, on);
   let hangs = select(0, HANGS * land.square * land.radius, any(on != corner));
   let ground = land.near + way.moved;
@@ -70,14 +77,15 @@ fn raise(@builtin(vertex_index) along: u32, @builtin(instance_index) row: u32) -
   // two do not run square to each other.
   let place = land.near_on_face + on_face(angles, land.near_on_face);
   let wide = land.square * land.radius * (1 + place * place) / sqrt(1 + dot(place, place));
-  let to_right = wide.x * along_ground(land.face[0], way.out) + raised.grows.x * land.share * land.step * way.out;
-  let to_top = wide.y * along_ground(land.face[1], way.out) + raised.grows.y * land.share * land.step * way.out;
+  let to_right = wide.x * along_ground(land.right, way.out) + raised.grows.x * land.share * land.step * way.out;
+  let to_top = wide.y * along_ground(land.up, way.out) + raised.grows.y * land.share * land.step * way.out;
 
   var drawn: Drawn;
   drawn.at = in_picture(ground + way.out * (raised.high * land.step - hangs), eye);
   drawn.faces = normalize(cross(to_right, to_top));
   drawn.flat_ground = ground + way.out * land.flat_at;
   drawn.ball = land.ball;
+  drawn.risen = land.risen;
   return drawn;
 }
 
@@ -85,10 +93,14 @@ fn raise(@builtin(vertex_index) along: u32, @builtin(instance_index) row: u32) -
 fn fill(drawn: Drawn) -> Filled {
   let cover = cover_at(drawn.flat_ground, eye);
   // A pixel shows the land or the ball, and never half of each. The line of ink that goes there hides the steps.
-  if cover.much < 0.5 { discard; }
-  let faces = normalize(drawn.faces);
-  let gives = STREET_LAMP * sqrt(cover.colour) * cover.lamps;
-  return packed(Surface(drawn.ball | ON_GROUND | LAND, vec2f(1, 0), faces, cover.colour, cover.gloss, gives, 1));
+  if cover.own < 0.5 * drawn.risen { discard; }
+  // The look of the ball may lie on it still, and that says by itself how the ground leans.
+  let faces = leaning(normalize(drawn.faces), cover.leans);
+  // Its colours have soft edges already, so no edge of a face runs through it.
+  let spot = vec2f(1, NO_EDGE_TOLD);
+  let lamps = textureSampleLevel(cover_lamps, cover_between, cover.at, 0).r;
+  let gives = STREET_LAMP * sqrt(cover.colour) * lamps;
+  return packed(Surface(drawn.ball | ON_GROUND | LAND, spot, faces, cover.colour, cover.gloss, gives, 1));
 }
 // The light of the lamps in a street.
 const STREET_LAMP = vec3f(0.95, 0.6, 0.28);
