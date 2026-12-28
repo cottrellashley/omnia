@@ -2,7 +2,7 @@ import { join, resolve } from 'node:path';
 import type { Id } from '../../contract/names.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import { gregorian } from '../../contract/time/gregorian.ts';
-import { recipesIn } from '../../cook/command/recipes.ts';
+import { recipesIn, recipesSharedBy } from '../../cook/command/recipes.ts';
 import { groundAxes, middleOf, starAxes } from '../oracles/pin.ts';
 import { toNumber } from '../oracles/precise.ts';
 import { type Axes, dot, subtract, type Vector } from '../oracles/vectors.ts';
@@ -10,7 +10,13 @@ import { worldIn } from '../worlds/worlds.ts';
 
 /* Our own block, and where its bodies stand on a date, as the slow oracles have it. */
 
-export const cosmos = worldIn(recipesIn(join(resolve(import.meta.dirname, '../..'), 'content/cosmos')));
+const own = recipesIn(join(resolve(import.meta.dirname, '../..'), 'content/cosmos'));
+const shared = recipesSharedBy(own).files;
+
+/** All of it but the ground of New York. That takes ten seconds to read, and nothing in the sky rests on it. */
+export const cosmos = worldIn(
+  [...own, ...shared].filter(({ path }) => path !== 'content/new-york/ground.json'),
+);
 
 export type Way = readonly [x: number, y: number, z: number];
 

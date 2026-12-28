@@ -7,9 +7,9 @@ import type { StateOfChosen } from '../act/notices.ts';
 import type { HearStays } from '../act/stays.ts';
 import type { Size } from '../act/threads.ts';
 import { AT_REST, nextPages } from '../brain/ahead.ts';
-import { calledIn } from '../brain/called.ts';
+import { calledAround, calledIn } from '../brain/called.ts';
 import { flightAtPace, flightTo, flownOn } from '../brain/flight.ts';
-import { paceOf } from '../brain/flow.ts';
+import { lineOfTime, paceOf } from '../brain/flow.ts';
 import { turnBy } from '../brain/hand.ts';
 import { choose, stepIn, zoomTo } from '../brain/moves.ts';
 import { planOf } from '../brain/plan.ts';
@@ -110,6 +110,8 @@ export function wire({
   const moves: Moves = {
     aboutAt: (view) => aboutAt(known(), view),
     paceOf: (view) => paceOf(known(), view),
+    aroundAt: (view) => calledAround(known(), view),
+    timeAt: (view) => lineOfTime(known(), view),
     chosen(view, id) {
       const next = choose(known(), view, id);
       if (!next) wishForThing(id);
@@ -200,7 +202,7 @@ export function wire({
       }
       const hasNews = held.takeNews();
       // What the last picture lacked may be here by now. Then the same plan makes another one.
-      if (!on?.hasMore && !isBuilt()) return hasNews;
+      if (!on?.hasMore && !isBuilt() && !(on?.leansBack && !isMoving)) return hasNews;
       drawn = undefined;
       return true;
     },
@@ -218,8 +220,12 @@ export function wire({
       return plan && shown ? calledIn(known(), plan, shown.view) : [];
     },
     drawnAt: (size, isMoving) => on?.drawnAt(size, isMoving) ?? size,
-    get isHalved() {
-      return on?.isHalved ?? false;
+    get often() {
+      return on?.often ?? 'as a rule';
+    },
+    late: () => on?.late(),
+    get leansBack() {
+      return on?.leansBack === true;
     },
     show(view, window, theme) {
       plan = planOf(known(), view, window);
@@ -233,7 +239,7 @@ export function wire({
         isSamePicture(plan, drawn);
       shown = { view, window, theme };
       if (on && !isAsBefore) {
-        on.draw(plan, held, theme);
+        on.draw(plan, held, theme, isMoving);
         drawn = plan;
         isLacking = !on.canDraw(plan);
       }
