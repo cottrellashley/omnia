@@ -117,7 +117,7 @@ The view is parallel in all four stages for the first thread, so the width means
 
 In a parallel view the eye stands nowhere, so two things have to be said that a lens would settle by itself ([D-0081](decisions/0081-what-stands-in-front-and-behind.md)).
 
-- **What stands in front goes clear.** A body or a gas between the eye and the chosen thing shows whole as long as it is no more than one width of the picture nearer. It is gone from four widths on. Its shadow and its light stay (assumed: question 31).
+- **What stands in front goes clear.** A body or a gas between the eye and the chosen thing shows whole as long as it is no more than one width of the picture nearer. It is gone from four widths on. Its shadow and its light stay (assumed: question 32).
 - **The stars behind a body are a backdrop.** No star lies in the thin column that a picture of a planet looks along. So they are drawn by their directions, as part of the sky that a parent gives its child (assumed: question 3).
 
 ### When the date stands still

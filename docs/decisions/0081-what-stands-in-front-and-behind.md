@@ -1,7 +1,7 @@
 # D-0081: What stands in front of the chosen thing, and what lies behind it
 
 - Date: 28 December 2026
-- Status: assumed until the owner confirms: questions 31 and 3 in [open-questions.md](../open-questions.md). The widths are proposals
+- Status: assumed until the owner confirms: questions 32 and 3 in [open-questions.md](../open-questions.md). The widths are proposals
 - Decided by: the agent that read the two OpenSpace papers
 - Raised by: holding the design against the first of those papers ([review/openspace.md](../review/openspace.md)). Its eye stands at a place, so it flies past what is in the way and has the stars behind what it looks at. A parallel view has no such place, and the design did not say what then happens
 

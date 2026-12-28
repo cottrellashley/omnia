@@ -145,6 +145,25 @@ const faults: readonly Fault[] = [
     ],
   },
   {
+    name: 'a wait of each sort on the path of a picture',
+    check: 'waits',
+    files: {
+      'engine/run/planted.ts':
+        'export function planted(shared: Int32Array<SharedArrayBuffer>): void {\n  Atomics.wait(shared, 0, 0);\n}\n',
+      'engine/gpu/planted.ts':
+        'export function planted(device: GPUDevice, told: GPUComputePipelineDescriptor): GPUComputePipeline {\n  return device.createComputePipeline(told);\n}\n',
+      'engine/load/planted.ts':
+        'export async function planted(address: string): Promise<Response> {\n  return await fetch(address);\n}\n',
+    },
+    says: [
+      'engine/run/planted.ts:2 uses Atomics.wait, which can hold up its whole thread',
+      'engine/gpu/planted.ts:2 uses createComputePipeline, and the next picture waits until that shader is built. ' +
+        'Use createComputePipelineAsync',
+      'engine/load/planted.ts:1 uses an async function, where a picture is worked out',
+      'engine/load/planted.ts:2 uses await, where a picture is worked out',
+    ],
+  },
+  {
     name: 'a limit that differs from the page',
     check: 'limits',
     files: changed('docs/limits.md', /(?<=\| Held on the chip \| )\d+/, '1'),
@@ -181,6 +200,9 @@ const sound: Readonly<Record<string, string>> = {
       'export const built = (a) => a.b;\n',
     ]),
   ),
+  // The one folder of the loader that may take its time.
+  'engine/load/fetcher/planted.ts':
+    'export async function planted(address: string): Promise<ArrayBuffer> {\n  return (await fetch(address)).arrayBuffer();\n}\n',
   // More files of tests than there are workers to run them. Each finds the module that they share as if it were alone.
   'tests/planted/room.ts':
     'let held = 0;\n\nexport function take(): number {\n  held += 1;\n  return held;\n}\n',

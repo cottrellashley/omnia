@@ -151,7 +151,7 @@ Changes 8 to 13 are this part.
 |---|---|---|
 | The cook, plain | A map on a globe cut into tiles, levels and pages, for both worlds. Each child reduced to the outside that its parent holds. The directory and the indexes. The proof that date and scale are covered | A planted hole, one tick long and one step of zoom wide, is found. The same inputs give the same names twice |
 | The brain | The chosen thing and its pin at any date. The tree by date. Places in 64-bit numbers, measured from the eye. The frames and their conversion. The level and the tiles for a view, and the level in time for its pace. How far a crossing has gone. What is let into the fixed room. One plan for each picture | 10,000 random changes of date, choice and width, against the oracles. Nothing is lost and nothing is swapped |
-| The loader | Pages fetched by name and checked by hash. The fixed room, as a table of slots. Whole swaps. Faults that can be switched on | A dead line, a wrong or cut-short answer, a late answer and a lost device leave no hole and nothing from another age |
+| The loader | Pages fetched by name and checked by hash. The fixed room, as a table of slots. Whole swaps. Faults that can be switched on. The rule against waiting, as a check in the one command | A dead line, a wrong or cut-short answer, a late answer and a lost device leave no hole and nothing from another age |
 | The actions and a plain page | Open a view, zoom, turn, choose, set the date and the pace. The notices of the view, of what is settled, and of the state of what is chosen | The page uses nothing but `act`. A slow listener delays no picture |
 | The Surface stage, far levels | Tiles of a globe at two dates, with a first look | The photographs |
 | The System stage and the first crossings | Balls on tracks. A mark that grows into the globe and back, with the change of frame. One crossing in time | `tools/prove` draws both sides and compares them against the pass mark |
@@ -243,7 +243,7 @@ The engine will be written mostly by agents, so the rules are few and are checke
 - **One folder, one small change.** An agent changes one part, behind its interface and its oracle.
 - **A change says what it proves.** It carries its tests, the photographs it altered and why, and a decision note if it touches the contract, a limit or a gate.
 - **The limits are one file.** Milliseconds for each pass, bytes for each room, bytes a second on the line. The brain lets work in by it, and the rig fails by it.
-- **The frame never waits.** A rule in the checks forbids waiting on the network, on a shader or on the chip anywhere on the path of a picture. A run with data and shaders made slow backs the rule, because reading code cannot find every wait.
+- **The frame never waits.** A rule in the checks forbids waiting on the network, on a shader or on the chip anywhere on the path of a picture. The check is called `waits`, and it reads all the code under `engine/`. A run with data and shaders made slow backs the rule, because reading code cannot find every wait.
 - **Every fault found becomes a view on the list.** The plan of the picture that went wrong is saved and drawn again in a test.
 
 The agents' machines have no graphics chip, so each kind of proof has a place where it runs.

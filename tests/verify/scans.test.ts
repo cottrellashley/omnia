@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { ids, idsIn } from '../../tools/verify/ids.ts';
 import { numbersIn, type OurNumber, ourWorld, whatIs } from '../../tools/verify/our-world.ts';
+import { waits, waitsIn } from '../../tools/verify/waits.ts';
 import { here, holding } from './repositories.ts';
 
 const LIST = 'tools/verify/our-world.json';
@@ -180,4 +181,140 @@ test('a number is looked for in four folders, and told once for each line', asyn
       'ours. Read the number from the release or from a recipe.',
   );
   expect(faults[3]).toMatch(/^cook\/a\.ts:2 holds 6371, the radius of the Earth in km\./);
+});
+
+test.for<[string, string]>([
+  ['Atomics.wait(shared, 0, 0);', 'Atomics.wait'],
+  ["Atomics['wait'](shared, 0, 0);", 'Atomics.wait'],
+  ['globalThis.Atomics.wait(shared, 0, 0);', 'Atomics.wait'],
+  ['const hold = Atomics.wait;', 'Atomics.wait'],
+  ['const request = new XMLHttpRequest();', 'XMLHttpRequest'],
+  ['const request = new self.XMLHttpRequest();', 'XMLHttpRequest'],
+  ['function read(request: XMLHttpRequest): void {}', 'XMLHttpRequest'],
+  ['const tools = { XMLHttpRequest };', 'XMLHttpRequest'],
+  ['const reader = new FileReaderSync();', 'FileReaderSync'],
+  ["importScripts('unpack.js');", 'importScripts'],
+  ["(self as unknown as WorkerGlobalScope).importScripts('unpack.js');", 'importScripts'],
+  ["alert('No chip.');", 'alert'],
+  ["window.alert?.('No chip.');", 'alert'],
+  ["if (confirm('Go on?')) go();", 'confirm'],
+  ["const date = globalThis.prompt('Which date?');", 'prompt'],
+  ["class Lamp { confirm(): boolean { return confirm('Go on?'); } }", 'confirm'],
+  ["type Ask = (prompt: string) => void; prompt('Which date?');", 'prompt'],
+  ["{ const alert = 1; } alert('No chip.');", 'alert'],
+  ['device.createRenderPipeline(told);', 'createRenderPipeline'],
+  ['chip.device.createComputePipeline(told);', 'createComputePipeline'],
+  ["device['createComputePipeline'](told);", 'createComputePipeline'],
+])('what holds up the next picture is found in: %s', ([code, what]) => {
+  for (const path of ['engine/gpu/a.ts', 'engine/brain/a.ts', 'engine/load/fetcher/a.ts'])
+    expect(waitsIn(path, code)).toEqual([{ what, line: 1, why: expect.any(String) }]);
+});
+
+test.for([
+  '// Atomics.wait(shared, 0, 0), new XMLHttpRequest() and alert(1)',
+  '/** Never `device.createRenderPipeline`, and never {@link XMLHttpRequest}. */\nconst a = 1;',
+  "const words = 'Atomics.wait(shared, 0, 0); importScripts(1); device.createRenderPipeline(told);';",
+  'const words = `new XMLHttpRequest(); alert(1)`;',
+  'const answer = Atomics.waitAsync(shared, 0, 0);',
+  'class Gauge { get wait(): number { return 1; } }',
+  'const later = gauge.wait + this.wait;',
+  'gauge.wait(1);',
+  'const made = device.createRenderPipelineAsync(told);',
+  'const made = device.createComputePipelineAsync(told);',
+  'interface Told { XMLHttpRequest: number; importScripts: boolean }',
+  'const alert = 1;',
+  'lamp.alert(); lamp.window.confirm();',
+  'class Lamp { confirm(): void {} go(): void { this.confirm(); } }',
+  'function ask(confirm: () => void): void { confirm(); }',
+  'const ask = ({ prompt }: Asker) => () => prompt();',
+  "import { confirm } from './ask.ts';\nconfirm();",
+  'go(); function go(): void { alert(); } function alert(): void {}',
+  'function go(window: Lamp): void { window.alert(); }',
+])('nothing that holds up a picture is found in: %s', (code) => {
+  expect(waitsIn('engine/run/a.ts', code)).toEqual([]);
+});
+
+test.for<[string, string]>([
+  ['async function load() {}', 'an async function'],
+  ['const load = async () => 1;', 'an async function'],
+  ['const load = async function () {};', 'an async function'],
+  ['class Loader { async load() {} }', 'an async function'],
+  ['const loader = { async load() {} };', 'an async function'],
+  ['async function* tiles() {}', 'an async function'],
+  ['const page = await coming;', 'await'],
+  ['for await (const page of pages) take(page);', 'await'],
+  ['await using room = take();', 'await'],
+  ['const page = new Promise(ask);', 'Promise'],
+  ['const pages = Promise.all(asked);', 'Promise'],
+  ['const pages = globalThis.Promise.all(asked);', 'Promise'],
+  ['let page: Promise<Page>;', 'Promise'],
+  ['interface Asked { readonly page: Promise<Page> }', 'Promise'],
+  ['class Page extends Promise<void> {}', 'Promise'],
+  ['coming.then(take);', '.then()'],
+  ['coming?.then(take);', '.then()'],
+  ['coming.catch(tell);', '.catch()'],
+  ['ask(tile).finally(leave);', '.finally()'],
+])('what is answered later is found where a picture is worked out, and only there: %s', ([code, what]) => {
+  for (const path of ['engine/plan/a.ts', 'engine/brain/a.ts', 'engine/load/a.ts', 'engine/load/room/a.ts'])
+    expect(waitsIn(path, code)).toEqual([{ what, line: 1, why: expect.any(String) }]);
+  for (const path of ['engine/gpu/a.ts', 'engine/run/a.ts', 'engine/load/fetcher/a.ts'])
+    expect(waitsIn(path, code)).toEqual([]);
+});
+
+test.for([
+  '// await the Promise, and then .then(take)',
+  "const words = 'await new Promise(ask).then(take)';",
+  'const async = 1;',
+  'const told = { async: 1, await: 2, then: 3, Promise: 4 };',
+  'const next = told.then;',
+  'const kept = told.Promise;',
+  'function* tiles(): Generator<Tile> { yield* others(); }',
+  'worker.onmessage = ({ data }) => take(data);',
+  'worker.postMessage({ page }, [page]);',
+  'requestAnimationFrame(turn);',
+])('nothing that is answered later is found in: %s', (code) => {
+  expect(waitsIn('engine/load/a.ts', code)).toEqual([]);
+});
+
+test('each wait is told on its own line, and once for each line', () => {
+  const code =
+    'async function load(): Promise<void> {\n  await fetch(address);\n}\n\nload()\n  .then(take)\n  .catch(tell);\n';
+  expect(waitsIn('engine/load/a.ts', code).map(({ what, line }) => [what, line])).toEqual([
+    ['an async function', 1],
+    ['await', 2],
+    ['.then()', 6],
+    ['.catch()', 7],
+  ]);
+});
+
+test('waits are looked for in the engine alone, and each fault says what to do', async () => {
+  const code = 'alert(1);\ndevice.createRenderPipeline(told);\nawait coming;\n';
+  const folders = ['engine/brain', 'engine/gpu', 'engine/load/fetcher', 'cook', 'apps/omnia', 'tests'];
+  const files = Object.fromEntries(folders.map((folder) => [`${folder}/a.ts`, code]));
+  const { said, faults } = await waits.run(holding({ ...files, 'engine/gpu/a.wgsl': '// alert(1)' }));
+  expect(said).toBe('3 files in engine/, 1 of them where a picture is worked out');
+  expect(faults.map((fault) => fault.split(' ')[0])).toEqual([
+    'engine/brain/a.ts:1',
+    'engine/brain/a.ts:2',
+    'engine/brain/a.ts:3',
+    'engine/gpu/a.ts:1',
+    'engine/gpu/a.ts:2',
+    'engine/load/fetcher/a.ts:1',
+    'engine/load/fetcher/a.ts:2',
+  ]);
+  expect(faults.slice(0, 3)).toEqual([
+    'engine/brain/a.ts:1 uses alert, which can hold up its whole thread, and the next picture with it. ' +
+      'Send the page a message, and let the page show it.',
+    'engine/brain/a.ts:2 uses createRenderPipeline, and the next picture waits until that shader is built. ' +
+      'Use createRenderPipelineAsync, and draw with the plain look of the kind until it is there.',
+    'engine/brain/a.ts:3 uses await, where a picture is worked out and nothing may be answered later. Take what is ' +
+      'there now, and leave what takes time to engine/load/fetcher, a worker of its own, or to engine/gpu.',
+  ]);
+});
+
+test('the check for waits says so when there is no code in the engine yet', async () => {
+  expect(await waits.run(holding({ 'cook/a.ts': 'await coming;' }))).toEqual({
+    said: 'nothing to scan yet: no code in engine/',
+    faults: [],
+  });
 });
