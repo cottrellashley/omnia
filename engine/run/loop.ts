@@ -57,6 +57,8 @@ export function makePace(): (now: number, isHalved: boolean) => PictureTime | un
   const steps: number[] = [];
   let [last, shown] = [Number.NaN, Number.NEGATIVE_INFINITY];
   let aSecond = 60;
+  /** What the whole numbers have left out of the time of late pictures so far, in pictures. */
+  let left = 0;
   return (now, isHalved) => {
     const step = now - last;
     if (step > 0) steps.push(step);
@@ -74,7 +76,13 @@ export function makePace(): (now: number, isHalved: boolean) => PictureTime | un
     const counted = 1000 / (every * meanOf(steps.filter((step) => step < 1.5 * refresh)));
     // The count is a whole number, so it stays as it is until it is more than one off.
     if (Math.abs(counted - aSecond) > 1) aSecond = Math.max(1, Math.round(counted));
-    return { aSecond, passed: waited < UNSEEN ? Math.max(1, Math.round((waited * aSecond) / 1000)) : 1 };
+    if (waited >= UNSEEN) left = 0;
+    if (waited >= UNSEEN || waited < (every + 0.5) * length) return { aSecond, passed: 1 };
+    // A picture may be late by half of one. That is made good at the next late one, or time would run too fast.
+    const gone = (waited * aSecond) / 1000 + left;
+    const passed = Math.max(1, Math.round(gone));
+    left = gone - passed;
+    return { aSecond, passed };
   };
 }
 
