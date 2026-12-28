@@ -25,7 +25,8 @@ import type { GridPools, GridsHeld } from './grids.ts';
 /*
  * The Surface stage: balls, and all that lies on their ground. It fills the shared picture in two draws at most: one for the
  * balls that the eye is near to, and one for all others. Each has a shader for balls with a picture of their ground, and one
- * that knows of none, which is quicker.
+ * that knows of none, which is quicker. They take a machine that has never seen them a second or more to build, so the first
+ * picture waits for one of them alone.
  */
 
 export interface SurfaceStage {
@@ -40,7 +41,15 @@ export interface SurfaceStage {
    * there already.
    */
   lay(pass: GPURenderPassEncoder): void;
+  /**
+   * More shaders, which are built behind the pictures. The first one that is there draws every ball, but not to the pixel
+   * where the eye is near, and `close` does that. With `laid` a ball can be laid under its cover. `quicker` is for
+   * pictures with no ball that has a picture of its ground.
+   */
+  readonly more: Readonly<Record<'close' | 'laid' | 'quicker', () => Promise<void>>>;
 }
+
+type Form = 'far' | 'near' | 'laid';
 
 /** What comes later lies under what is there. The colours are kept times how much they cover. */
 const UNDER = { srcFactor: 'one-minus-dst-alpha', dstFactor: 'one' } as const;
@@ -137,20 +146,30 @@ export async function buildSurface(
       { format: lamps, writeMask: 0 },
     ],
   };
-  /** The ways to draw balls: those with a picture of their ground, and those that know of none. */
-  const ways = await Promise.all(
-    [false, true].map(async (isPictured) => {
-      const [far, near, laid] = await Promise.all([
-        built('balls', { isNear: false, isPictured }, ['box', 'fill'], filling),
-        built('balls close by', { isNear: true, isPictured }, ['box', 'fill'], filling),
-        built('balls under their cover', { isNear: true, isPictured }, ['all_round', 'lay_under'], under),
-      ]);
-      return { isPictured, far, near, laid };
-    }),
-  );
-  /** The one that the balls of the last plan are drawn in. */
-  const way = () => ways.find(({ isPictured }) => isPictured === numbers.isPictured);
+  const build = {
+    far: (isPictured: boolean) => built('balls', { isNear: false, isPictured }, ['box', 'fill'], filling),
+    near: (isPictured: boolean) =>
+      built('balls close by', { isNear: true, isPictured }, ['box', 'fill'], filling),
+    laid: (isPictured: boolean) =>
+      built('balls under their cover', { isNear: true, isPictured }, ['all_round', 'lay_under'], under),
+  } as const;
+  /** The ways to draw balls that are built: those that know of pictures of a ground, and those that know of none. */
+  type Ways = Partial<Record<Form, Awaited<ReturnType<typeof built>>>>;
+  const [pictured, plain]: readonly [Ways, Ways] = [{ far: await build.far(true) }, {}];
+  /** The way for the balls of the last plan. What knows of pictures draws those without one as well. */
+  const way = (form: Form) => (numbers.isPictured ? undefined : plain[form]) ?? pictured[form];
   return {
+    more: {
+      async close() {
+        pictured.near = await build.near(true);
+      },
+      async laid() {
+        pictured.laid = await build.laid(true);
+      },
+      async quicker() {
+        for (const form of ['far', 'near', 'laid'] as const) plain[form] = await build[form](false);
+      },
+    },
     take(plan, sight, held, clouds) {
       numbers.take(plan, sight, held, clouds);
       for (const [at, { written }] of lists.entries()) pools[at]?.write(0, written);
@@ -159,8 +178,8 @@ export async function buildSurface(
     draw(pass) {
       const others = numbers.balls.count - numbers.near;
       for (const [how, count, first] of [
-        [way()?.far, others, 0],
-        [way()?.near, numbers.near, others],
+        [way('far'), others, 0],
+        [way('near') ?? way('far'), numbers.near, others],
       ] as const) {
         if (!how || count === 0) continue;
         pass.setPipeline(how.pipeline);
@@ -169,7 +188,7 @@ export async function buildSurface(
       }
     },
     lay(pass) {
-      const how = way()?.laid;
+      const how = way('laid');
       if (!how) return;
       for (const ball of numbers.rising) {
         pass.setPipeline(how.pipeline);

@@ -1,3 +1,5 @@
+import limits from '../../limits/limits.json' with { type: 'json' };
+
 /** Takes one turn at every refresh of the screen, until it is stopped. It runs in a worker as it does in a page. */
 export function everyRefresh(turn: (now: number) => undefined): { stop(): void } {
   let next = requestAnimationFrame(refresh);
@@ -22,25 +24,34 @@ export interface PictureTime {
 }
 
 /**
- * Takes one turn for each picture, at an even pace: 60 pictures a second, or as few above that as the screen allows.
- * `isHalved` is asked at each refresh, and says whether pictures are to come half as often. A turn gives nothing back, so
- * that one which waits for something is no turn.
+ * How often pictures come. As a rule there are 60 a second, or as few above that as the screen allows. A quick chip gets
+ * up to 120 on a screen that can show them, and one that is far too slow gets half as many as the rule says.
+ */
+export type Often = 'half' | 'as a rule' | 'more';
+
+/**
+ * Takes one turn for each picture, at an even pace. `often` is asked at each refresh. A turn gives nothing back, so that
+ * one which waits for something is no turn.
  */
 export function everyPicture(
   turn: (now: number, time: PictureTime) => undefined,
-  isHalved: () => boolean = () => false,
+  often: () => Often = () => 'as a rule',
 ): { stop(): void } {
   const timeAt = makePace();
   return everyRefresh((now) => {
-    const time = timeAt(now, isHalved());
+    const time = timeAt(now, often());
     if (time) turn(now, time);
   });
 }
 
-/** Of how many refreshes one shows a new picture, so that there are 60 pictures a second or just above. */
-export function everyFor(refresh: number): number {
-  // No screen refreshes at exactly 60, so one that is a little slower counts as well.
-  return Math.max(1, Math.floor(1000 / 60 / refresh + 0.1));
+const { moreThan, upTo } = limits.pictures.fastScreen;
+
+/** Of how many refreshes one shows a new picture. */
+export function everyFor(refresh: number, often: Often = 'as a rule'): number {
+  // No screen refreshes at exactly 60 or 120, so one that is a little off counts as well.
+  if (often === 'more') return Math.max(1, Math.ceil(1000 / upTo / refresh - 0.1));
+  const every = Math.max(1, Math.floor(1000 / moreThan / refresh + 0.1));
+  return often === 'half' ? 2 * every : every;
 }
 
 /** How long a refresh is follows from so many of the last ones. */
@@ -53,20 +64,20 @@ const LONGEST = 1000;
  * window may move to another screen, and a laptop on its battery may slow its own down. So the length of a refresh is
  * found anew all the time.
  */
-export function makePace(): (now: number, isHalved: boolean) => PictureTime | undefined {
+export function makePace(): (now: number, often: Often) => PictureTime | undefined {
   const steps: number[] = [];
   let [last, shown] = [Number.NaN, Number.NEGATIVE_INFINITY];
   let aSecond = 60;
   /** What the whole numbers have left out of the time of late pictures so far, in pictures. */
   let left = 0;
-  return (now, isHalved) => {
+  return (now, often) => {
     const step = now - last;
     if (step > 0) steps.push(step);
     if (steps.length > SEEN) steps.shift();
     last = now;
     // A refresh can only seem too long, where the browser leaves one out. So a short one tells more than the middle one.
     const refresh = steps.toSorted((one, other) => one - other)[Math.floor(steps.length / 4)] ?? 0;
-    const every = everyFor(refresh) * (isHalved ? 2 : 1);
+    const every = everyFor(refresh, often);
     // After slow pictures all the steps of the past are too long. Then one that is far shorter tells more.
     const length = step > 0 && step < 0.75 * refresh ? step : refresh;
     const waited = now - shown;
