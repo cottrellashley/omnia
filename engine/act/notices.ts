@@ -30,6 +30,8 @@ export interface Shown {
   /** How much of the block's time passes in a second of watching. Where the view runs by the flow, the flow says it. */
   readonly pace: Pace;
   readonly settled: Settled;
+  /** What has a name in the picture, the most important first. */
+  readonly names: readonly Named[];
   /** The actions that this picture is the first to show, by their numbers and in the order in which they were done. */
   readonly done: readonly number[];
 }
@@ -42,10 +44,26 @@ export interface StateOfChosen {
 }
 
 /**
- * Whether the picture is the one that its view shows for good, and if not, why. While time runs, the next picture is
- * another one. It is coarse while something finer is on its way, and before that there may be nothing to show at all.
+ * A thing in the picture, and what it is called at the date. The page writes the name beside it, and a click that hits the
+ * one or the other can pick it. Whatever a ball hides is left out.
  */
-export type Settled = 'yes' | 'time runs' | 'still coarse' | 'not here yet';
+export interface Named {
+  readonly thing: Id;
+  readonly name: string;
+  /** Where its middle is drawn: so far to the right of the middle of the picture, and so far up, in widths of the picture. */
+  readonly at: readonly [right: number, up: number];
+  /** How far it reaches from there as it is drawn. It is 0 for what is only a mark. */
+  readonly radius: number;
+  /** How strong it is drawn: more than 0, and up to 1. Its name is to be as strong. */
+  readonly strength: number;
+}
+
+/**
+ * Whether the picture is the one that its view shows for good, and if not, why. A glide or a flight can be under way, and
+ * while time runs the next picture is another one. It is coarse while something finer is on its way, and before that there
+ * may be nothing to show at all.
+ */
+export type Settled = 'yes' | 'on its way' | 'time runs' | 'still coarse' | 'not here yet';
 
 /**
  * An action that changed nothing, and why. No fault is named where nothing was wrong with it: something else was opened

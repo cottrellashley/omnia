@@ -6,9 +6,11 @@ import type { StateOfChosen } from '../act/notices.ts';
 import type { HearStays } from '../act/stays.ts';
 import type { Size } from '../act/threads.ts';
 import { AT_REST, nextPages } from '../brain/ahead.ts';
+import { calledIn } from '../brain/called.ts';
+import { flightAtPace, flightTo, flownOn } from '../brain/flight.ts';
 import { paceOf } from '../brain/flow.ts';
 import { turnBy } from '../brain/hand.ts';
-import { choose, zoomTo } from '../brain/moves.ts';
+import { choose, stepIn, zoomTo } from '../brain/moves.ts';
 import { planOf } from '../brain/plan.ts';
 import { pagesOfPlates, plateUnder } from '../brain/plate.ts';
 import { goTo, runTo, withPlate } from '../brain/time.ts';
@@ -139,6 +141,30 @@ export function wire({
       const plate = plateUnder(body, place, then.date, (page) => held.outlines(page) ?? []);
       return plate === undefined ? view : withPlate(known(), view, taken, plate);
     },
+    steppedIn(view, width) {
+      const next = stepIn(known(), view, width);
+      const { chosen } = next?.view ?? view;
+      if (next && (chosen === view.chosen || known().thing(chosen))) {
+        speed.zoomed(now(), view.width * next.times, next.view.width);
+        return next;
+      }
+      // A view never stands on a thing before its own page is here. Until then the zoom goes on as it was going.
+      wishForThing(chosen);
+      const zoomed = moves.zoomed(view, width);
+      return zoomed && { view: zoomed, times: 1 };
+    },
+    flightTo(view, goal, run) {
+      const flight = flightTo(known(), view, goal, run);
+      if (!flight) wishForThing(view.chosen);
+      return flight;
+    },
+    flownOn(flight, view, before, gone) {
+      const next = flownOn(known(), flight, view, before, gone);
+      if (next) speed.zoomed(now(), view.width, next.width);
+      else wishForThing(view.chosen);
+      return next;
+    },
+    flightAtPace: (flight, view, gone, run) => flightAtPace(known(), flight, view, gone, run),
   };
 
   return {
@@ -176,6 +202,9 @@ export function wire({
       // thing before its own page is here, and nothing that is done after a choice has to wait for one.
       if (!entry) wishForThing(id);
       return entry?.way;
+    },
+    get names() {
+      return plan && shown ? calledIn(known(), plan, shown.view) : [];
     },
     drawnAt: (size, isMoving) => on?.drawnAt(size, isMoving) ?? size,
     get isHalved() {
