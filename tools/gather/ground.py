@@ -229,6 +229,9 @@ class Room:
 
     def __init__(self, raw, houses):
         self.side = int(raw.across / self.GRAIN) + 8
+        if not len(houses):
+            self.far = np.full((self.side, self.side), raw.across, dtype=np.float32)
+            return
         image = Image.new("L", (self.side, self.side), 1)
         draw = ImageDraw.Draw(image)
         rings = shapely.get_exterior_ring(houses)

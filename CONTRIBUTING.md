@@ -71,6 +71,37 @@ The two tiny worlds in `tests/worlds` are made of recipes, and show each sort of
 
 **Neither the raw data nor the recipes made out of it go into the repository.** What may be done with them depends on a licence that the owner has not chosen yet.
 
+### When buildings change
+
+Without dates, every building lasts as long as the town. To give buildings their own dates, put `building-years.json` beside `place.json`. Here a hall gives way to flats on the same plot. Both outlines must be in `building.parquet`, each with its own `id`. Each part in `building_part.parquet` takes its dates from its `building_id`.
+
+```json
+{
+  "observed": 2020,
+  "source": {
+    "title": "Town register",
+    "licence": "Made up for this example",
+    "credit": "Town clerk"
+  },
+  "years": [
+    { "id": "hall", "start": 1880, "end": 1970 },
+    { "id": "flats", "start": 1970 }
+  ]
+}
+```
+
+Use a distinct text id for each lifetime. A year means its middle, with half a year of doubt. At the middle of 1970 the flats are there and the hall is gone. Give years whose middle has passed. A missing end carries through to the present. In a dated import, a missing start or a building absent from the list first appears at `observed`. That is the year of the survey, which can differ from the year of the satellite picture.
+
+Set `--since` to the first year to show. Otherwise the town starts in the year of the picture. The importer cuts the dates to the town and counts ids with no match in the cut. Check that count against the area of the register.
+
+```sh
+python tools/gather/gather.py /path/to/raw /path/to/recipes --across 900 --apart 20 --since 1800
+npm run check -- /path/to/recipes
+npm run cook -- /path/to/recipes
+```
+
+Only buildings change here. The streets, heights and water are one map for all dates. An empty plot means there is no building in the supplied records at that date. See [D-0106](docs/decisions/0106-years-on-the-map.md).
+
 ## The pages of the tiny worlds
 
 The cook gives the same recipes the same pages on every machine. So `tests/cook/names` holds one line for each sort of page of both tiny worlds: how many there are, and a hash of them all. The one command cooks both worlds and compares. GitHub does so once more on another sort of processor.
