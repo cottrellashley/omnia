@@ -3,11 +3,13 @@ import type { Origin } from '../contract/descent.ts';
 import { hasGround, largestGround } from '../contract/fit/ground.ts';
 import type { Ground } from '../contract/ground.ts';
 import type { Happening } from '../contract/happenings.ts';
+import type { Material } from '../contract/materials.ts';
 import type { Id } from '../contract/names.ts';
 import type { Body, Lines, MapKey, MapLayer, MapOnGlobe, Track } from '../contract/parts.ts';
 import { type Carrier, NO_PLATE } from '../contract/places.ts';
 import type { Release } from '../contract/release.ts';
 import type { Outline } from '../contract/shapes.ts';
+import type { Specimen } from '../contract/specimens.ts';
 import type { Swarm } from '../contract/swarms.ts';
 import type { Thing } from '../contract/things.ts';
 import type { World } from '../contract/world.ts';
@@ -35,6 +37,11 @@ export interface Block {
   origins(of: Id): readonly Origin[] | undefined;
   /** How the orbit of a thing is drawn, where a recipe says so. */
   orbit(of: Id): OrbitLine | undefined;
+  /** Every material by its name, and every specimen, each in order. */
+  readonly materials: readonly string[];
+  readonly specimens: readonly Id[];
+  material(name: string): Material;
+  specimen(id: Id): Specimen;
 }
 
 /** A map, with what carries anything in each of its layers. */
@@ -56,7 +63,8 @@ export interface KeyInBlock extends MapKey {
 /** The look of the line, and when it is there. */
 export type OrbitLine = Pick<Track, 'look'> & Pick<Lines, 'life' | 'fastLook'>;
 
-export function blockOf({ release, things, happenings, parts, descents }: World): Block {
+export function blockOf(world: World): Block {
+  const { release, things, happenings, parts, descents } = world;
   const { clocks: _, ...ownWords } = release;
   const byId = new Map(things.toSorted(byTheirIds).map((thing) => [thing.id, thing]));
   const children = Map.groupBy(byId.values(), ({ parent }) => parent);
@@ -81,6 +89,8 @@ export function blockOf({ release, things, happenings, parts, descents }: World)
       return lines.flatMap((line) => ('track' in line ? [[line.track, { look: line.look, ...rest }]] : []));
     }),
   );
+  const materials = new Map(world.materials.map((material) => [material.name, material]));
+  const specimens = new Map(world.specimens.map((specimen) => [specimen.id, specimen]));
   const [root] = children.get(undefined) ?? [];
   if (!root) throw new Error('A world that has been read has a root.');
   const block: Block = {
@@ -88,11 +98,7 @@ export function blockOf({ release, things, happenings, parts, descents }: World)
     root: root.id,
     things: [...byId.keys()],
     happenings: happenings.toSorted(byTheirIds),
-    thing(id) {
-      const thing = byId.get(id);
-      if (thing) return thing;
-      throw new Error(`No recipe describes "${id}". Read the world with readWorld, which finds that.`);
-    },
+    thing: (id) => describedIn(byId, id),
     children: (of) => (children.get(of) ?? []).map(({ id }) => id),
     ball: (of) => balls.get(of),
     matter: (of) => matterOf.get(of) ?? [],
@@ -107,6 +113,10 @@ export function blockOf({ release, things, happenings, parts, descents }: World)
     ground: (of) => grounds.get(of),
     origins: (of) => from.get(of),
     orbit: (of) => orbits.get(of),
+    materials: [...materials.keys()].sort(inOrder),
+    specimens: [...specimens.keys()].sort(inOrder),
+    material: (name) => describedIn(materials, name),
+    specimen: (id) => describedIn(specimens, id),
   };
   return block;
 }
@@ -140,6 +150,12 @@ function coverOf(block: Block, ground: Ground): MapInBlock {
 export function ballUnder(block: Block, of: Id): Body | undefined {
   const { parent } = block.thing(of);
   return block.ball(of) ?? (parent === undefined ? undefined : ballUnder(block, parent));
+}
+
+function describedIn<Recipe>(recipes: ReadonlyMap<string, Recipe>, name: string): Recipe {
+  const recipe = recipes.get(name);
+  if (recipe) return recipe;
+  throw new Error(`No recipe describes "${name}". Read the world with readWorld, which finds that.`);
 }
 
 function withCarriers(layer: MapLayer): LayerInBlock {

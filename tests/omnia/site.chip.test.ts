@@ -76,16 +76,20 @@ test.for(WORLDS)(
     await first.page.close();
 
     const wanted = { ...firstView, width: 2 * firstView.width };
-    const linked = await opened(`omnia/?world=${name}#${linkOf(wanted)}`);
+    // The link says which world it was made in.
+    const linked = await opened(`omnia/#${linkOf(wanted)}`);
     expect(linked.view).toEqual(wanted);
     expect(linked.faults).toEqual([]);
     await linked.page.close();
   },
 );
 
-test('without a name the plain page opens the first tiny world', { timeout: 2 * PATIENCE }, async () => {
+test('without a name the plain page opens the first world of the site', {
+  timeout: 2 * PATIENCE,
+}, async () => {
   const { page, view } = await opened('omnia/');
-  expect(view).toEqual(tinyWorld('one').release.firstView);
+  expect(view?.release).toBe(site.worlds[0]);
+  expect(await page.locator('#wrong').textContent()).toBe('');
   await page.close();
 });
 

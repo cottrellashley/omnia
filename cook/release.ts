@@ -3,7 +3,7 @@ import type { EarlierLooks, LooksLink } from '../contract/looks.ts';
 import type { Id } from '../contract/names.ts';
 import type { OutlinesLink } from '../contract/outlines.ts';
 import type { Outside } from '../contract/outside.ts';
-import type { PageName } from '../contract/pages.ts';
+import type { PageLink, PageName } from '../contract/pages.ts';
 import type { MapOnGlobe } from '../contract/parts.ts';
 import type { Release } from '../contract/release.ts';
 import { calendarOf } from '../contract/time/calendar.ts';
@@ -28,6 +28,7 @@ import { type ChildToHold, pageOfChildren, tooLarge } from './outside/page.ts';
 import { type DirectoryPage, directoryPage, type PageFile } from './page.ts';
 import { calledRelease, fieldsIn, ofWhat, piecesOf } from './pieces.ts';
 import type { Shelf } from './shelf.ts';
+import { toLayOut } from './specimen/page.ts';
 import { inShort } from './words.ts';
 import type { Crew } from './work/crew.ts';
 import { type CookRecord, type Making, type Memory, rememberedBy } from './work/record.ts';
@@ -84,6 +85,10 @@ export async function cookWorld(world: World, kitchen: Kitchen): Promise<CookRec
       };
     });
   });
+  const samples = await stage('Lay out the samples of matter', () => layOutSamples(block, memory));
+  for (const { value, from } of samples.values()) {
+    makings.push({ sort: 'specimen', pages: [value.page], from });
+  }
   const directory = weighing(write);
   const lives = await stage('Share out what stands on the ground', () => {
     return writeLives(block, stands, memory, write, directory);
@@ -99,13 +104,28 @@ export async function cookWorld(world: World, kitchen: Kitchen): Promise<CookRec
       if (beside && beside.levels.length > 0) makings.push(makingOfHeights(beside));
       for (const page of pages) await directory.put(pageOfTiles(block, map.map, page), from);
     }
-    for (const { value, from } of pagesOfBlock(block, outsides)) await directory.put(value, from);
+    for (const { value, from } of pagesOfBlock(block, outsides, samples)) await directory.put(value, from);
     directory.end();
   });
 
   const named = new Set(makings.flatMap(({ pages }) => pages));
   for (const name of shelf.names()) if (!named.has(name)) shelf.take(name);
   return { cook, pieces: piecesOf(world), makings, steps: memory.steps() };
+}
+
+/** Lays out every sample of matter, and gives the page of each. A long step has put that on the shelf already. */
+async function layOutSamples(block: Block, memory: Memory): Promise<ReadonlyMap<Id, Made<PageLink>>> {
+  const all = await Promise.all(
+    block.specimens.map(async (id) => {
+      const { value: sample, from } = madeFrom(block, (block) => toLayOut(block.specimen(id)));
+      return { id, from, laidOut: await memory.work('lay out a sample', sample) };
+    }),
+  );
+  const wrong = all.flatMap(({ laidOut }) => ('fault' in laidOut ? [laidOut.fault] : []));
+  if (wrong.length > 0) throw new CannotCook(wrong.join('\n\n'));
+  return new Map(
+    all.flatMap(({ id, from, laidOut }) => ('fault' in laidOut ? [] : [[id, { value: laidOut, from }]])),
+  );
 }
 
 type Write = (sort: Making['sort'], page: PageFile, from: readonly string[]) => PageName;
