@@ -92,6 +92,9 @@ struct Taken {
   @builtin(position) corner: vec4f,
   // What the light of the sample is multiplied with.
   @location(0) @interpolate(flat) by: vec3f,
+  // The mean of its light on the face, and that of the light of the surface there.
+  @location(1) @interpolate(flat) mean: vec3f,
+  @location(2) @interpolate(flat) around: vec3f,
 }
 
 // How much of the light in a sample of its own reaches the eye.
@@ -104,7 +107,7 @@ const READ = 256;
 @vertex
 fn taken(@builtin(vertex_index) corner: u32) -> Taken {
   let all = corner_of_all(corner);
-  if (picture.kept <= 0) { return Taken(all, vec3f(ALONE)); }
+  if (picture.kept <= 0 && picture.spread <= 0) { return Taken(all, vec3f(ALONE), vec3f(1), vec3f(1)); }
   which = 0;
   // Two ways along the face, and its middle.
   let out = picture.face.xyz;
@@ -125,8 +128,9 @@ fn taken(@builtin(vertex_index) corner: u32) -> Taken {
     own += textureLoad(source, pixel, 0).rgb;
     seen += 1;
   }
-  let same = max(around / f32(READ), vec3f(1e-5)) / max(own / seen, vec3f(1e-4));
-  return Taken(all, exp(mix(vec3f(log(ALONE)), log(same), picture.kept)));
+  let mean = max(own / seen, vec3f(1e-4));
+  around = max(around / f32(READ), vec3f(1e-5));
+  return Taken(all, exp(mix(vec3f(log(ALONE)), log(around / mean), picture.kept)), mean, around);
 }
 
 // The middle of the side that the sample was cut from, as the eye sees it.
@@ -135,29 +139,32 @@ fn middle_of_face() -> vec3f {
   return vec3f(picture.cut.xy, (picture.face.w - dot(picture.cut.xy, out.xy)) / max(out.z, 0.05));
 }
 
-// How much of a pixel the sample takes from the surface that it is cut from.
-fn covered(pixel: vec2i, point: vec2f) -> f32 {
-  if (picture.rest <= 0) { return 1; }
-  let away = distance(point, picture.cut.xy);
-  // The surface goes dark from the edges of the picture inward.
-  let dark = 1 - picture.rest * (1 - smoothstep(0.35, 1.0, away / picture.lit));
-  let depth = textureLoad(depths, pixel, 0);
-  if (depth <= 0) { return dark; }
+// How much of the light of the surface is left at a point. The dusk comes in from the edges of the picture, and what is left is
+// a pool of light round the face.
+fn still_lit(point: vec2f) -> f32 {
+  let away = distance(point, picture.cut.xy) / picture.lit;
+  return picture.rest * (1 - picture.dusk * (1 - exp(-away * away)));
+}
+
+// Where the sample was seen at a pixel: how deep that lies under its face, and how far from the middle of it, in widths.
+struct Seen {
+  deep: f32,
+  far: f32,
+}
+
+fn seen_at(point: vec2f, depth: f32) -> Seen {
   let toward = toward_of(depth);
   let place = vec3f(point * (1 - picture.perspective * toward), toward);
-  // Only its face lies open. The rest of it is inside of what it is cut from.
-  let out = picture.face.xyz;
-  let sunk = (picture.face.w - dot(place, out)) / samples[0].reach;
-  let face = 1 - smoothstep(0.35, 1.0, distance(place, middle_of_face()) / picture.cut.z);
-  return max(dark, picture.shows * face * (1 - smoothstep(0.03, 0.09, sunk)));
+  return Seen(picture.face.w - dot(place, picture.face.xyz), distance(place, middle_of_face()));
 }
+
+// Nearer to the bed than this share of the reach, a place counts as lying in it.
+const IN_THE_BED = 0.002;
 
 @fragment
 fn shown(in: Taken) -> @location(0) vec4f {
   let pixel = vec2i(in.corner.xy);
   let point = (in.corner.xy - picture.size / 2) * vec2f(1, -1) * picture.pixel;
-  let cover = covered(pixel, point);
-  if (cover <= 0) { discard; }
   let sharp = textureLoad(source, pixel, 0).rgb;
   let blurred = textureSampleLevel(soft, between, read_at(in.corner.xy / 2, 2, textureDimensions(soft)), 0);
   // The soft picture has half the size, so it misses thin lines. A pixel that is sharp itself stays so.
@@ -168,9 +175,33 @@ fn shown(in: Taken) -> @location(0) vec4f {
   let glare = textureSampleLevel(bright, between, read_at(in.corner.xy / 4, 4, textureDimensions(bright)), 0).rgb;
   light += glare * 0.55 * alone;
   light *= 1 - 0.32 * alone * smoothstep(0.35, 1.15, length(point));
+  let depth = textureLoad(depths, pixel, 0);
   // What fills the room behind the sample is none of that surface, so it has a light of its own from the start.
-  let by = select(vec3f(ALONE), in.by, textureLoad(depths, pixel, 0) > 0);
-  return vec4f(light * by, 1) * cover;
+  let given = light * select(vec3f(ALONE), in.by, depth > 0);
+  if (picture.rest <= 0) { return vec4f(given, 1); }
+
+  let left = still_lit(point);
+  if (depth <= 0) { return vec4f(given, 1) * (1 - left); }
+  let seen = seen_at(point, depth);
+  if (picture.spread <= 0) {
+    // Only its face lies open. The rest of it is inside of what it is cut from.
+    let sunk = seen.deep / samples[0].reach;
+    let face = picture.shows * (1 - smoothstep(0.35, 1.0, seen.far / picture.cut.z));
+    return vec4f(given, 1) * max(1 - left, face * (1 - smoothstep(0.03, 0.09, sunk)));
+  }
+  // The surface takes on the fine look of the sample, and keeps its own light, its joints and its shadows. What has another
+  // colour than the face, such as a joint, takes on only what is light and dark in it.
+  let there = textureLoad(surface, pixel, 0).rgb;
+  let look = light / in.mean;
+  let other = distance(normalize(there + 1e-5), normalize(in.around + 1e-5));
+  let fine = there * mix(look, vec3f(dot(look, vec3f(0.3, 0.6, 0.1))), smoothstep(0.08, 0.25, other));
+  if (abs(seen.deep - picture.sunk) < IN_THE_BED * samples[0].reach) {
+    which = 0;
+    let shows = picture.shows * (1 - smoothstep(0.35, 1.0, seen.far / picture.spread));
+    let dusk = behind(point) * ALONE * (1 - 0.32 * alone * smoothstep(0.35, 1.15, length(point)));
+    return vec4f(fine * left * shows + dusk * (1 - left), 1 - left * (1 - shows));
+  }
+  return vec4f(mix(given, fine, picture.stays), 1);
 }
 
 // The whole sample, each colour multiplied with how much of the pixel it covers.

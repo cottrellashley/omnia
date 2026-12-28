@@ -130,7 +130,8 @@ fn blow_near(place: vec2f, edge: f32) -> Blow {
   for (var nth = 0; nth < 4; nth += 1) {
     let cell = base + vec2f(vec2i(nth & 1, nth >> 1));
     let some = strewn(vec3i(vec2i(cell), 84203));
-    if (some.z > 0.62) { continue; }
+    // A block is cut out where something has been hit. Elsewhere on the same surface that is rare.
+    if (some.z > select(0.07, 0.62, all(abs(cell + 0.5) < vec2f(2)))) { continue; }
     let middle = (cell + 0.5 * (some.xy - 0.5)) * APART + vec2f(0.45, -0.62);
     let radius = 0.62 + 0.98 * fract(some.x * 7.13 + some.y * 3.77);
     let out = place - middle;
@@ -180,6 +181,7 @@ const IN_METAL = 5u;
 // How deep a place lies under the outer side of its piece, which is the one that looks along z, and how far it is from there to
 // the nearest of the upright sides.
 fn lying_in(speck: Speck) -> vec2f {
+  if (speck.goes_on) { return vec2f(0, 9); }
   let start = speck.place - speck.middle;
   var out = vec4f(0, 0, -1, 0);
   var near = 9 * speck.each;

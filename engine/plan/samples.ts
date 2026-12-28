@@ -31,6 +31,15 @@ export interface SampleSeen {
   /** How far it reaches, in widths. */
   readonly reach: number;
   readonly axes: AxesSeen;
+  /** What the first sample keeps of the surface that it is cut from, for as long as it is seen. */
+  readonly cutFrom?: CutFrom;
+}
+
+/** Whatever of a sample has the colour that its material shows outside takes on that of the very surface it is cut from. */
+export interface CutFrom {
+  readonly wash: Colour;
+  /** What that surface gives back of white light: red, green and blue, as amounts of light. Without it, it is as told. */
+  readonly colour?: Spot;
 }
 
 /**
@@ -52,8 +61,8 @@ export interface Opening {
 
 /**
  * The first sample lies in the surface of something that another stage has drawn. Its face shows in the middle of the
- * picture, in the colour and the light of that surface. Then the surface goes dark round it, from the edges of the picture
- * inward, until the sample stands alone. All shares go from 0 to 1.
+ * picture, in the colour and the light of that surface. Then the surface goes into the dusk round it, from the edges of the
+ * picture inward, until the sample stands alone. All shares go from 0 to 1.
  */
 export interface Cut {
   /** Where the middle of its face lies. */
@@ -63,11 +72,22 @@ export interface Cut {
   /** How far from there the face shows, in widths, and how strong. Toward there it thins out. */
   readonly radius: number;
   readonly shows: number;
-  /** How far from there the surface is still lit, in widths, and how much of its light is left in the middle. */
+  /** How far the dusk has come in at the edges, and how far from the middle of the face the light still reaches, in widths. */
+  readonly dusk: number;
   readonly lit: number;
+  /** How much of the light of the surface is left in the middle. */
   readonly rest: number;
   /** How far the sample is still in the light of the surface. At 0 it is in its own. */
   readonly kept: number;
+  /**
+   * How far the surface has sunk under the face, in widths. A block that was cut out comes out of it by that. At first the
+   * surface lies a hair over the face, so that nothing of the block is seen. What lies in no surface has none of this.
+   */
+  readonly sunk?: number;
+  /** How far from the middle of the face the surface takes on the fine look of the sample, in widths. */
+  readonly spread?: number;
+  /** How far the face still shows the light that the surface has at each place, and not its mean. */
+  readonly stays?: number;
   /** The colour that all of it together gives back in white light, and how rough it is on the whole. */
   readonly wash: Colour;
   readonly rough: number;

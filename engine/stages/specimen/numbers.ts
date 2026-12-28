@@ -10,7 +10,7 @@ import {
   type SurfaceOnPage,
 } from '../../../contract/specimen-page.ts';
 import { numberOfMatter } from '../../../kit/looks/matter/matter.ts';
-import type { Cut, Opening, SampleSeen } from '../../plan/samples.ts';
+import type { Cut, CutFrom, Opening, SampleSeen } from '../../plan/samples.ts';
 
 /* What the shaders of this stage read, laid out as they read it. Each struct stands in `eye.wgsl` or `forms.wgsl`. */
 
@@ -52,7 +52,7 @@ class Written {
 const NOWHERE = [0, 0, 0] as const;
 
 /** The bytes of each struct. */
-export const BYTES = { picture: 176, sample: 176, stuff: 32, piece: 144, dots: 64 } as const;
+export const BYTES = { picture: 192, sample: 208, stuff: 32, piece: 144, dots: 64 } as const;
 /** How many stuffs a specimen has at most, how many sorts of grain, and how many of these stand in one row. */
 export const STUFFS = 64;
 export const SORTS = 64;
@@ -78,10 +78,13 @@ export interface PictureNumbers {
   readonly lamp: Point;
   readonly opening?: Opening | undefined;
   readonly cut?: Cut | undefined;
+  /** Whether the surface that the first sample is cut from goes on round it in the look of the sample. */
+  readonly hasBed?: boolean;
 }
 
 /** The picture as the eye sees it. */
-export function pictureNumbers({ width, height, perspective, beat, lamp, opening, cut }: PictureNumbers) {
+export function pictureNumbers(numbers: PictureNumbers) {
+  const { width, height, perspective, beat, lamp, opening, cut, hasBed } = numbers;
   const short = Math.min(width, height);
   const [middle, out] = [cut?.middle ?? NOWHERE, cut?.out ?? NOWHERE];
   return new Written(BYTES.picture)
@@ -93,7 +96,8 @@ export function pictureNumbers({ width, height, perspective, beat, lamp, opening
     .numbers(opening?.fills ?? 0, cut?.lit ?? 0, cut?.rest ?? 0, cut?.kept ?? 0)
     .numbers(middle[0], middle[1], cut?.radius ?? 0, cut?.shows ?? 0)
     .numbers(...out, dot(middle, out))
-    .numbers(...lightOf(cut?.wash ?? '#000000'), cut?.rough ?? 1).view;
+    .numbers(...lightOf(cut?.wash ?? '#000000'), cut?.rough ?? 1)
+    .numbers(cut?.sunk ?? 0, cut?.stays ?? 0, hasBed ? (cut?.spread ?? 0) : 0, cut?.dusk ?? 0).view;
 }
 
 /** How far to each side of the middle the lamp sees, in widths. */
@@ -141,8 +145,32 @@ export interface Filling {
 }
 type Light = readonly [red: number, green: number, blue: number];
 
-export function fillingOf({ entry: { medium } }: SampleRows, { reach }: SampleSeen): Filling {
+export function fillingOf({ entry: { medium } }: SampleRows, { reach, cutFrom }: SampleSeen): Filling {
+  if (cutFrom) return { ...duskOf(colourOf(cutFrom)), sight: 0 };
   return { dark: lightOf(medium.dark), light: lightOf(medium.light), sight: (medium.sight ?? 0) * reach };
+}
+
+/** The colour of the surface that a sample is cut from: its own where that is told, and else that of its material. */
+function colourOf({ wash, colour }: CutFrom): Light {
+  return colour ?? lightOf(wash);
+}
+
+/*
+ * What lies round a sample that was cut from a surface is that surface in the dusk: its own colour, half gone to grey, and
+ * darker away from the lamp. A pale surface is brighter there than a dark one, but not by as much as in the light.
+ */
+const GREYED = 0.45;
+const DUSKY = { dark: 0.08, light: 0.4 } as const;
+
+function duskOf(colour: Light): Pick<Filling, 'dark' | 'light'> {
+  const [red, green, blue] = colour;
+  const grey = Math.max(0.3 * red + 0.6 * green + 0.1 * blue, 0.02);
+  const even = 1 / Math.sqrt(grey);
+  const at = (share: number): Light => {
+    const part = (one: number) => (one + (grey - one) * GREYED) * even * share;
+    return [part(red), part(green), part(blue)];
+  };
+  return { dark: at(DUSKY.dark), light: at(DUSKY.light) };
 }
 
 /** On the way from one filling to another. How much is lost in a width is what goes over evenly. */
@@ -161,9 +189,11 @@ export function between(one: Filling, other: Filling, share: number): Filling {
 /** A sample as it lies in the picture. */
 export function sampleNumbers(
   { entry, rows: [sides, copies, grains, cells], slot }: SampleRows,
-  { at, reach, axes }: SampleSeen,
+  { at, reach, axes, cutFrom }: SampleSeen,
   { dark, light, sight }: Filling,
 ) {
+  // Without a surface nothing has the colour that is told, because a colour is never less than 0.
+  const [told, takenOn] = cutFrom ? [lightOf(cutFrom.wash), colourOf(cutFrom)] : [NOTHING_HAS, NOTHING_HAS];
   const { middle, block } = entry;
   const [x, y, z] = axes;
   const first = slot * MOST_ROWS;
@@ -176,8 +206,11 @@ export function sampleNumbers(
     .whole(slot * PIECES, slot * STUFFS, (slot * SORTS) / SORTS_A_ROW, slot * CLOUDS)
     .numbers(...middle, 0)
     .numbers(...(block?.box ?? [1, 1, 1]), 0)
-    .whole(...(block?.cells ?? [1, 1, 1]), first).view;
+    .whole(...(block?.cells ?? [1, 1, 1]), first)
+    .numbers(...told, 0, ...takenOn, 0).view;
 }
+
+const NOTHING_HAS = [-1, -1, -1] as const;
 
 export function stuffNumbers(surfaces: readonly SurfaceOnPage[]) {
   const written = new Written(BYTES.stuff * STUFFS);

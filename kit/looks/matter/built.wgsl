@@ -76,9 +76,13 @@ fn fired(speck: Speck, plainly: Looked) -> Looked {
   // The outer face was pressed against a mould that was strewn with sand. The other sides have been sawn.
   let skin = smoothstep(0.80, 0.97, speck.facing.z);
 
-  let broad = hills_on_hills(at / 2.9 + 3, pixel / 2.9, 2, 0.30);
-  let fine = hills_on_hills(at.yzx / 0.31 + 7, pixel / 0.31, 3, 0.55);
-  let hue = hills(at.zxy / 6.1 + 13, pixel / 6.1).w;
+  // The hills come again after a few steps. So they are asked for aslant, or their rows would show on a whole wall.
+  let slanted = TURNED * at;
+  let wide_hills = hills_on_hills(slanted / 2.9 + 3, pixel / 2.9, 2, 0.30);
+  let small_hills = hills_on_hills(TURNED * at.yzx / 0.31 + 7, pixel / 0.31, 3, 0.55);
+  let broad = vec4f(wide_hills.xyz * TURNED, wide_hills.w);
+  let fine = vec4f((small_hills.xyz * TURNED).zxy, small_hills.w);
+  let hue = hills(slanted.zxy / 6.1 + 13, pixel / 6.1).w;
   let bent = at + 0.055 * fine.xyz * 0.25 + 0.05 * broad.xyz;
 
   // The clay itself. Sand and holes take away from its colour, so it is a little redder and lighter than the whole.
