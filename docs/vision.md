@@ -618,7 +618,7 @@ The same function serves everything that is on the ground. For each sort of thin
 
 ### What the first version shows
 
-**It runs on a true city.** It covers 24 km² round the southern tip of Manhattan. It takes the map of today and about 3 KB more, which are the records of the city and its way of building. From these it gives every house, street, pier, field and ship at any date since 1625. All of these dates together take it a second or two (not measured), so it is work for the cook or a worker, and never for a single picture.
+**It runs on a true city.** It covers 24 km² round the southern tip of Manhattan. It takes the map of today and about 3 KB more, which are the records of the city and its way of building. From these it gives every house, street, pier, field and ship at any date since 1625. Each house and pier that ever stood there is one line, 80,967 in all. The trial worked them out in 1.3 seconds on a machine in the cloud, and no laptop has timed it yet. So it is work for the cook or a worker, and never for a single picture.
 
 Three pictures from one eye, in ink and colour, show what comes out:
 
@@ -632,11 +632,26 @@ Three pictures from one eye, in ink and colour, show what comes out:
 |---|---|
 | The buildings and streets of today. The old shores and the size of the town, as well as their sources tell. A few landmarks that are gone, one great fire, the year of the bridge | Each single old house, pier, field, tree and ship |
 
-**One old map would put each house right,** at about 3 to 5 bytes for a house (estimated). So the guess and the truth have the same form, and a place gets truer with every record that somebody adds.
+**The guess and the truth have the same form.** So a place gets truer with every record that somebody adds.
 
-**It is not in the repository yet, and the engine does not draw it yet.** Its city is not published, because of the licences. It is now being tried on towns in other parts of the world, with the rules held still. That is the test that counts (R56).
+**It is not in the repository yet, and the engine does not draw it yet.** Its city is not published, because of the licences. The twelve rules as a whole have been run on this one city only. The test that counts is still to come: other places, with the rules held still (R56).
 
 Two other pieces of the function are in `main`. The importer gives single buildings their years ([D-0106](decisions/0106-years-on-the-map.md)). And the local journey draws one city by the year from a few maps: how far it had grown, its roads and bridges, its shores, and a harbour with boats ([D-0109](decisions/0109-the-city-through-time.md)). What the contract still lacks for the function is being added: a date that a rule may draw, how sure a thing and its dates are, the rule that made it, and a house of five numbers.
+
+### How far a guess can be trusted
+
+Two trials held rules of this sort against a past that is known. The numbers are counts from that research, which is not in the repository yet.
+
+| The trial | What the rule was told | What came out |
+|---|---|---|
+| **London in 1891:** 185 km² and 860,000 houses. The rule sets rows of houses along the streets of today | The map of today, and 24 KB more: which of today's houses already stood, and roughly how densely each hectare was built | Every part of the town comes out nearly as dense as the rule was told. Single houses do not come out right. The built ground fits the truth to 0.47, where 1 is a perfect fit. By chance it would be 0.25, and with one old map that is stored it is 0.87 |
+| **18 towns from 1990 to 2020,** in Europe, Africa, Asia and Australia, as satellites saw them. The rule says where a town grows next | How much was built in every five years. It had learned from five German towns, and was then held still | It did as well as a rule that had learned from the town itself. It explains about a fifth of where the towns grew. The rest is history |
+
+Three things follow.
+
+- **A rule cannot tell which house stood where.** It can keep to how much was built in each part of a town, once that is known. In Vienna the rule from London, held still, brought the single houses no closer to the truth at all. So a guess is always marked as one.
+- **Towns grew in much the same way wherever it was tried.** So one rule may well serve the whole Earth. It still cannot take the place of a record.
+- **Records are cheap, so they are stored.** Where a town grew takes some 18 bytes for each square kilometre and date. Which of today's houses already stood takes half a bit for each. One old map puts the rest right, at about 3 to 5 bytes for a house.
 
 ### What the engine does with the list
 
@@ -1040,7 +1055,7 @@ As of 28 December 2026. [status.md](status.md) is always newer.
 | Systems and planets | Lit balls with maps, air, clouds and night, the trails of their orbits, marks, and the glare of stars, in two made-up worlds | The true Earth, from satellite pictures | Being built: the recipe of the true Solar System. Designed: the histories of the Earth |
 | The bridge | The change from a camera's light to washes | One movement from the globe to the ground | Designed: the proof that both halves agree |
 | The near ground | Heights, cover and buildings in the cook, pages of what stands there, who is there at a date | One neighbourhood of New York through its years | Being built: the drawing in the engine, blocks for wide views, the other boroughs |
-| Facts, records and rules | Years for single buildings, from a register | The function itself, on the tip of Manhattan at any date since 1625. The growth of the whole city, with its shores, bridges and harbour, from a few maps and the year | Being built: a place for the function in the contract, and its trial on towns elsewhere. Designed: a library that chooses by place and date. Not found out yet: how a wood and a river change by rule |
+| Facts, records and rules | Years for single buildings, from a register | The function itself, on the tip of Manhattan at any date since 1625. Two rules, held against the true past of London and of 18 other towns. The growth of the whole city, with its shores, bridges and harbour, from a few maps and the year | Being built: a place for the function in the contract, and a trial of it in the browser, with a slider for the date. Designed: a library that chooses by place and date. Not found out yet: how a wood and a river change by rule |
 | Matter | Records of materials, states and samples | Seven materials on the face that was clicked | Being built: samples that open and turn, down to the last diagram |
 | On top | The actions and the notices | | Designed: the Spotlight, lenses, stories |
 
