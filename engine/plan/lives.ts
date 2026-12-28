@@ -75,7 +75,7 @@ export class StaysNumbers {
 }
 
 /** A way that is told along the axes of a body, as the eye sees it. */
-function seenBy([x, y, z]: AxesSeen, way: Spot): Spot {
+export function seenBy([x, y, z]: AxesSeen, way: Spot): Spot {
   const along = (axis: 0 | 1 | 2) => x[axis] * way[0] + y[axis] * way[1] + z[axis] * way[2];
   return [along(0), along(1), along(2)];
 }

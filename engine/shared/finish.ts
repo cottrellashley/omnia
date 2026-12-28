@@ -1,3 +1,4 @@
+import { EDGES } from '../../kit/shaders/pieces.ts';
 import type { Chip } from '../gpu/chip.ts';
 import type { DrawPass } from '../gpu/passes.ts';
 import { makeBufferPool } from '../gpu/pools.ts';
@@ -15,10 +16,12 @@ export interface Style {
   readonly line: number;
   /** How much light reaches the eye, against what the picture holds. */
   readonly bright: number;
+  /** How many lines of the pen go into the short side of a picture in ink and colour. A pen is never under a pixel wide. */
+  readonly pens: number;
 }
 
 /** No ink, and light as a camera has it. */
-export const NATURAL: Style = { ink: 0, line: 1.5, bright: 1.8 };
+export const NATURAL: Style = { ink: 0, line: 1.5, bright: 1.8, pens: 720 };
 
 export interface FinishPass {
   readonly pass: DrawPass;
@@ -36,7 +39,7 @@ export interface FinishPass {
 export async function buildFinish(chip: Chip, format: GPUTextureFormat): Promise<FinishPass> {
   const { device } = chip;
   const numbers = makeBufferPool(chip, 'finish', { slots: 1, bytes: 32, usage: GPUBufferUsage.UNIFORM });
-  const module = await buildShader(chip, 'engine/shared/finish.wgsl', finishCode);
+  const module = await buildShader(chip, 'engine/shared/finish.wgsl', finishCode, EDGES);
   const pipeline = await device.createRenderPipelineAsync({
     label: 'finish',
     layout: 'auto',

@@ -7,6 +7,7 @@ import type { Ball, Centre, Chosen, Crossing, Eye, Need, Plan } from '../plan/pl
 import { pagesOf } from './cuts.ts';
 import { paceOf } from './flow.ts';
 import { type BallSeen, type GlobesRead, globesRead } from './globe.ts';
+import { type GroundOnBall, groundsOn, landsRead } from './land.ts';
 import { lightIn } from './light.ts';
 import { staysRead } from './lives.ts';
 import { type LooksAsked, looksAsked } from './looks.ts';
@@ -30,6 +31,8 @@ interface Scene {
   readonly closest: readonly (Here | undefined)[];
   /** The balls whose maps are drawn from tiles, from the middle of the picture outward. */
   readonly balls: readonly BallSeen[];
+  /** The pieces of their ground that are seen from close by. */
+  readonly grounds: readonly GroundOnBall[];
   /** The pages with coarse looks on dates that the pages with outsides do not tell. */
   readonly looks: LooksAsked;
 }
@@ -43,13 +46,15 @@ function sceneOf(known: Known, view: View, window: Window): Scene | undefined {
   const closest = ways.map((along) => closestOn(along, here));
   const halves = halvesOf(window);
   const balls = ballsCloseBy(here, stand, view, halves);
+  const grounds = groundsOn(known, here, balls, view.date);
   const looks = looksAsked(known, ballsWithLooks(here, stand, halves), view);
-  return { stand, ways, here, pages, closest, balls, looks };
+  return { stand, ways, here, pages, closest, balls, grounds, looks };
 }
 
 /** What a picture has to be known by before anybody can say which tiles it shows. A plan says far more. */
 export interface Outlook {
   readonly balls: readonly BallSeen[];
+  readonly grounds: readonly GroundOnBall[];
   /** The pages that say what is there, as far as they are not held. */
   readonly needs: readonly Need[];
   /** Pages with coarse looks that are good to have besides, held or not. */
@@ -58,10 +63,11 @@ export interface Outlook {
 
 export function outlookOf(known: Known, view: View, window: Window): Outlook {
   const scene = sceneOf(known, view, window);
-  const { balls = [], looks: { now, besides } = NO_LOOKS } = scene ?? {};
+  const { balls = [], grounds = [], looks: { now, besides } = NO_LOOKS } = scene ?? {};
   const needs = needsOfThings(pagesOfThings(known, view), scene);
   return {
     balls,
+    grounds,
     needs: [...needs, ...needsOfLooks(known, now)],
     besides: [...new Set(besides)].map((page) => ({ looks: page })),
   };
@@ -90,10 +96,11 @@ function needsOfThings({ missing }: PagesOfThings, scene: Scene | undefined): re
 export function planOf(known: Known, view: View, window: Window): Plan {
   const scene = sceneOf(known, view, window);
   if (!scene) return planOfNothing(known, view, window);
-  const { stand, here, pages, closest, balls, looks } = scene;
+  const { stand, here, pages, closest, balls, grounds, looks } = scene;
   const { width } = stand;
   const halves = halvesOf(window);
   const read = globesRead(known, view, window, balls);
+  const land = landsRead(known, view, window, grounds);
   const standing = staysRead(known, view, window, balls);
   const pace = inSeconds(paceOf(known, view));
   const things = thingsSeen(known, here, stand, view, halves, read, pace);
@@ -113,15 +120,22 @@ export function planOf(known: Known, view: View, window: Window): Plan {
     orbits: orbitsSeen(here, stand, view, halves),
     ...lightIn(here, width, (thing) => drawnAsBall.has(thing)),
     globes: [...read.globes.values()].map(({ globe }) => globe),
+    lands: land.lands,
     stays: standing.stays,
     restsOn: {
-      directory: [...asked.held, ...read.restsOn.directory, ...standing.restsOn.directory],
+      directory: [
+        ...asked.held,
+        ...read.restsOn.directory,
+        ...land.restsOn.directory,
+        ...standing.restsOn.directory,
+      ],
       pages: [
         ...new Set([
           ...asked.outsides,
           ...pages.filter(({ isHeld }) => isHeld).map(({ page }) => page),
           ...things.flatMap(({ ball }) => (ball ? pagesOfLooks(ball) : [])),
           ...read.restsOn.pages,
+          ...land.restsOn.pages,
           ...standing.restsOn.pages,
         ]),
       ],
@@ -130,6 +144,7 @@ export function planOf(known: Known, view: View, window: Window): Plan {
       ...needsOfThings(asked, scene),
       ...needsOfLooks(known, looks.now),
       ...read.needs,
+      ...land.needs,
       ...standing.needs,
     ],
   };
@@ -158,6 +173,7 @@ function planOfNothing(known: Known, view: View, window: Window): Plan {
     lamps: [],
     shadows: [],
     globes: [],
+    lands: [],
     stays: [],
     restsOn: { directory: asked.held, pages: asked.outsides },
     needs: needsOfThings(asked, undefined),

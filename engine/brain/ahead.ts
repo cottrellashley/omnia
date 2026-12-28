@@ -1,4 +1,5 @@
 import type { Id } from '../../contract/names.ts';
+import type { PageLink } from '../../contract/pages.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import { shortestAt } from '../../contract/tiles-by-date.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
@@ -8,10 +9,11 @@ import type { Known } from '../plan/known.ts';
 import type { Need } from '../plan/plan.ts';
 import { nearTo } from './circles.ts';
 import { linksAt } from './cuts.ts';
-import { type Directory, directoryOf, type Said, type Says } from './entries.ts';
+import { type Directory, directoryOf, type Said, type Says, saysOfPicture } from './entries.ts';
 import { paceOf } from './flow.ts';
 import { type Hand, turnBy } from './hand.ts';
-import { type LayerShown, layersShown } from './layers.ts';
+import { nextLands } from './land-ahead.ts';
+import { isPicture, type LayerShown, sheetsShown } from './layers.ts';
 import { nextStays, type PictureAhead } from './lives-ahead.ts';
 import { zoomTo } from './moves.ts';
 import { nextTiles, type Picture, STEP } from './order.ts';
@@ -25,8 +27,8 @@ import { runTo } from './time.ts';
  * What to ask for next, first things first.
  *
  * `order.ts` puts the tiles of one map in order, by decision note D-0066. Here stands what it goes by: the pictures that
- * lie ahead of a view, and the pages that each of their tiles is read from. `lives-ahead.ts` does the same for what stands
- * on the ground.
+ * lie ahead of a view, and the pages that each of their tiles is read from. `land-ahead.ts` does the same for the heights of
+ * the ground, and `lives-ahead.ts` for what stands on it.
  */
 
 /** How a view goes on from now, if nobody does anything else. Its date runs at the pace of the view. */
@@ -79,6 +81,9 @@ export function* nextPages(
   );
   const maps = new Set(soon.flatMap(({ sheets }) => sheets.map(({ layer }) => layer.map)));
   const orders = Array.from(maps, (map) => nextOn(map, { after, wider }, isComing));
+  if (soon.some(({ grounds }) => grounds.length > 0)) {
+    orders.push(nextLands(known, window, { after, wider }, isComing));
+  }
   const hasStays = soon.some(({ balls }) => balls.some(({ outside }) => outside.lives?.length));
   if (hasStays) orders.push(nextStays(known, window, { after, wider }, isComing));
   orders.push(
@@ -129,6 +134,8 @@ interface LayerRead {
 }
 
 interface MapRead {
+  /** Whether its pages are the tiles of layers, or those of a picture. */
+  readonly sort: 'tile' | 'picture';
   readonly finest: number;
   readonly isCutByDate: boolean;
   readonly layers: Map<string, LayerRead>;
@@ -149,26 +156,35 @@ function outlooksOn(known: Known, window: Window): (view: View) => Outlook {
   const directories = new Map<string, Directory>();
   const saysOf = new Map<string, Says>();
 
-  function layerRead(of: Id, { map: { name, finest, pieces }, layer, plate }: LayerShown): LayerRead {
-    const map = kept(maps, `${of}\n${name}`, () => {
-      return { finest, isCutByDate: pieces !== undefined, layers: new Map() };
+  function layerRead(of: Id, shown: LayerShown): LayerRead {
+    const {
+      map: { name, finest, pieces },
+      layer,
+      plate,
+    } = shown;
+    // The picture of a map goes down to a level of its own, so it is loaded as a map of its own.
+    const sort = isPicture(shown) ? 'picture' : 'tile';
+    const map = kept(maps, `${of}\n${name}\n${sort}`, () => {
+      return { sort, finest, isCutByDate: pieces !== undefined, layers: new Map() };
     });
     return kept(map.layers, `${layer.name}\n${plate}`, () => ({ map }));
   }
 
-  function saidAt(date: ExactDate, of: Id, { map, layer, plate, circle }: LayerShown): Says {
+  function saidAt(date: ExactDate, of: Id, shown: LayerShown): Says {
+    const { map, layer, plate, circle } = shown;
     const pages = `${of}\n${map.name}\n${shortestAt(map, date)}`;
     const directory = kept(directories, pages, () => directoryOf(known, of, map, date));
     return kept(saysOf, `${pages}\n${layer.name}\n${plate}`, () => {
-      return directory.tilesOf(layer.name, plate, nearTo(circle));
+      const says = directory.tilesOf(layer.name, plate, nearTo(circle));
+      return isPicture(shown) ? saysOfPicture(says) : says;
     });
   }
 
   return keptBy((view: View): Outlook => {
     const { date } = view;
     const pace = paceOf(known, view);
-    const { balls, needs, besides } = outlookOf(known, view, window);
-    const grounds = balls.map((ball) => ({ ball, shown: layersShown(ball, view) }));
+    const { balls, grounds: near, needs, besides } = outlookOf(known, view, window);
+    const grounds = balls.map((ball) => ({ ball, shown: sheetsShown(ball, view) }));
     const read = grounds.flatMap(({ ball, shown }) => {
       if (shown.length === 0) return [];
       const { id } = ball.outside;
@@ -207,7 +223,7 @@ function outlooksOn(known: Known, window: Window): (view: View) => Outlook {
       };
       return { layer, says, level, tilesAt, date, halved };
     });
-    return { view, balls, needs, besides, sheets };
+    return { view, balls, grounds: near, needs, besides, sheets };
   });
 }
 
@@ -292,11 +308,14 @@ function pagesOf({ tile, sheet }: Piece): readonly Need[] {
   const { face, level, x, y } = tile;
   const { date, layer, says } = sheet;
   const { map } = layer;
-  const { of, missing } = says.look(tile);
+  const { of, missing, from } = says.look(tile);
   if (missing.length > 0) return missing.map((directory) => ({ directory }));
   const entry = of && atLevelInTime(of.entries, sheet.halved());
-  const pages: Need[] = entry ? linksAt(entry, date).map(({ page, bytes }) => ({ tile: page, bytes })) : [];
-  if (!of?.isCut || level === map.finest) return pages;
+  const needOf = ({ page, bytes }: PageLink): Need => {
+    return map.sort === 'tile' ? { tile: page, bytes } : { picture: page, bytes };
+  };
+  const pages: Need[] = entry ? linksAt(entry, date).map(needOf) : [];
+  if (!of?.isCut || from || level === map.finest) return pages;
   const quarter = says.look({ face, level: level + 1, x: 2 * x, y: 2 * y });
   return [...pages, ...quarter.missing.map((directory) => ({ directory }))];
 }

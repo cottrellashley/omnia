@@ -1,7 +1,7 @@
 import type { Id } from '../../contract/names.ts';
 import { airRound } from '../../kit/looks/looks.ts';
 import { colourOfWarmth } from '../../kit/looks/warmth.ts';
-import { DRAWN, EYE, FILLED } from '../../kit/shaders/pieces.ts';
+import { DRAWN, EYE, FILLED, SHADE } from '../../kit/shaders/pieces.ts';
 import type { Chip } from '../gpu/chip.ts';
 import type { DrawPass } from '../gpu/passes.ts';
 import { makeBufferPool } from '../gpu/pools.ts';
@@ -11,11 +11,12 @@ import { toldOf } from '../plan/waiting.ts';
 import airCode from './air.wgsl?raw';
 import lightCode from './light.wgsl?raw';
 import { LIGHT_FORMAT, type SharedPicture } from './picture.ts';
+import type { ShadePass } from './shade.ts';
 
 /* The pass that works out light from the picture that the stages have filled. */
 
 /** The words of 4 bytes in each number of `light.wgsl`, and for how many of each there is room. */
-const [BODY, LAMP, SHADOW] = [20, 8, 8] as const;
+const [BODY, LAMP, SHADOW] = [24, 8, 8] as const;
 const [BODIES, LAMPS, SHADOWS] = [4096, 1024, 1024] as const;
 /** So many bodies are drawn with their air at once: those that fill the most of the picture. */
 const WITH_AIR = 8;
@@ -47,6 +48,8 @@ export class LightNumbers {
       const lamps = overYears(lampsOn(thing, middle, plan.lamps), ball);
       this.#counts.set([this.#used.lamps, 0, this.#used.shadows, 0], row + 12);
       this.#bodies.set([...ball.axes[2], meanOf(ball.rhythm?.days ?? 0)], row + 16);
+      const under = plan.lands.filter(({ on }) => on === thing).map((land) => land.under);
+      this.#bodies[row + 20] = Math.max(0, ...under);
       for (const lamp of lamps) this.#lamp(lamp, row);
       this.#shadowsOn(thing, lamps, plan, row);
       const air = airRound(ball.look, ball.from);
@@ -102,6 +105,12 @@ interface LampOn {
   readonly way: Spot;
   readonly radius: number;
   readonly gives: Spot;
+}
+
+/** The lamp that gives a body the most light. It is the first one that the light of the picture asks. */
+export function brightestOn(thing: Id, middle: Spot, lamps: readonly Lamp[]): Lamp | undefined {
+  const [first] = lampsOn(thing, middle, lamps);
+  return lamps.find((lamp) => lamp.thing === first?.of);
 }
 
 /**
@@ -163,7 +172,7 @@ function dimmed([red, green, blue]: Spot, share: number): Spot {
 export interface LightPass {
   readonly pass: DrawPass;
   take(plan: Plan): void;
-  /** Reads this picture from now on, and fills its light. */
+  /** Reads this picture from now on, and that of the lamp as it is now. Fills the light of the picture. */
   over(picture: SharedPicture): void;
 }
 
@@ -171,6 +180,7 @@ export interface LightPass {
 export async function buildLight(
   chip: Chip,
   sight: GPUBufferBinding,
+  shade: Pick<ShadePass, 'numbers' | 'picture'>,
   drawn: () => readonly [width: number, height: number],
 ): Promise<LightPass> {
   const { device } = chip;
@@ -180,7 +190,7 @@ export async function buildLight(
   const lamps = makeBufferPool(chip, 'lamps on bodies', { slots: 1, bytes: 4 * LAMPS * LAMP, usage });
   const shadows = makeBufferPool(chip, 'shadows on bodies', { slots: 1, bytes: 4 * SHADOWS * SHADOW, usage });
   const withAir = makeBufferPool(chip, 'bodies with air', { slots: 1, bytes: 4 * (1 + WITH_AIR), usage });
-  const module = await buildShader(chip, 'engine/shared/light.wgsl', lightCode, EYE, FILLED, DRAWN, {
+  const module = await buildShader(chip, 'engine/shared/light.wgsl', lightCode, EYE, FILLED, DRAWN, SHADE, {
     file: 'engine/shared/air.wgsl',
     code: airCode,
   });
@@ -190,6 +200,7 @@ export async function buildLight(
     vertex: { module },
     fragment: { module, targets: [{ format: LIGHT_FORMAT }] },
   });
+  const plain = device.createSampler();
   let onto: GPURenderPassDescriptor;
   let reads: GPUBindGroup;
   return {
@@ -202,10 +213,8 @@ export async function buildLight(
     },
     over({ things, rest, depths, light }) {
       const lists = [bodies, lamps, shadows, withAir].map((pool) => pool.at(0));
-      const entries = [sight, ...lists, things, rest, depths].map((resource, binding) => ({
-        binding,
-        resource,
-      }));
+      const pictures = [things, rest, depths, shade.numbers, shade.picture, plain];
+      const entries = [sight, ...lists, ...pictures].map((resource, binding) => ({ binding, resource }));
       onto = { colorAttachments: [{ view: light, loadOp: 'clear', storeOp: 'store' }] };
       reads = device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries });
     },

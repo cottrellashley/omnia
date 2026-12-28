@@ -92,7 +92,7 @@ The rules stand as code in `kit/shaders/drawn.wgsl`. Whatever draws on the groun
 
 | Where a line lies | How strong it is |
 |---|---|
-| Where a thing ends before another. The line lies on the nearer of the two | 0.7 for a small step, up to 1 where 20 m or more lie behind |
+| Where a thing ends before another. The line lies beside the nearer of the two, on what is behind it, so it never covers a chimney that is a few pixels wide ([D-0203](decisions/0203-shadows-ink-and-edges.md)) | 0.7 for a small step, up to 1 where 20 m or more lie behind |
 | Where one side of a thing meets another | 0.72, on one of the two sides only |
 | Round a tree | 0.6 |
 | Round a bridge, a car or a ship | 0.85, and 0.4 for its folds |

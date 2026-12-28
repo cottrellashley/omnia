@@ -1,6 +1,15 @@
 import { piecesOfLooks } from '../../../kit/looks/looks.ts';
 import { CLOUDS } from '../../../kit/looks/sky.ts';
-import { CUBE, DEPTH_FORMAT, EYE, FILLED, FILLED_FORMATS, NEAR, NOISE } from '../../../kit/shaders/pieces.ts';
+import {
+  CUBE,
+  DEPTH_FORMAT,
+  EYE,
+  FILLED,
+  FILLED_FORMATS,
+  MAPPED,
+  NEAR,
+  NOISE,
+} from '../../../kit/shaders/pieces.ts';
 import type { Chip } from '../../gpu/chip.ts';
 import { makeBufferPool } from '../../gpu/pools.ts';
 import { buildShader } from '../../gpu/shaders.ts';
@@ -8,6 +17,7 @@ import type { Sight } from '../../plan/eye.ts';
 import type { Plan } from '../../plan/plan.ts';
 import { BallNumbers } from './balls.ts';
 import ballsCode from './balls.wgsl?raw';
+import fromAboveCode from './from-above.wgsl?raw';
 import type { GridPools, GridsHeld } from './grids.ts';
 
 /*
@@ -30,7 +40,7 @@ const SMOOTH = { magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear
 export async function buildSurface(
   chip: Chip,
   sight: GPUBufferBinding,
-  { tiles, looks }: GridPools,
+  { tiles, looks, pictures }: GridPools,
   { bricks, sky }: { readonly bricks: readonly GPUTexture[]; readonly sky: GPUTexture },
   only?: readonly string[],
 ): Promise<SurfaceStage> {
@@ -43,7 +53,8 @@ export async function buildSurface(
     return makeBufferPool(chip, names[at] ?? '', { slots: 1, bytes, usage: GPUBufferUsage.STORAGE });
   });
   const file = 'engine/stages/surface/balls.wgsl';
-  const pieces = [EYE, FILLED, CUBE, NEAR, NOISE, CLOUDS, ...piecesOfLooks(only)];
+  const fromAbove = { file: 'engine/stages/surface/from-above.wgsl', code: fromAboveCode };
+  const pieces = [fromAbove, EYE, FILLED, CUBE, NEAR, NOISE, MAPPED, CLOUDS, ...piecesOfLooks(only)];
   const module = await buildShader(chip, file, ballsCode, ...pieces);
   const all = { dimension: '2d-array' } as const;
   const resources = [
@@ -54,8 +65,15 @@ export async function buildSurface(
     device.createSampler(),
     device.createSampler({ ...ROUND_AGAIN, ...SMOOTH }),
     ...bricks.map((brick) => brick.createView()),
+    pictures.colour.texture.createView(all),
+    pictures.ground.texture.createView(all),
     sky.createView({ dimension: 'cube' }),
   ];
+  const across = {
+    TILES_ACROSS: tiles.across,
+    LOOKS_ACROSS: looks.across,
+    PICTURES_ACROSS: pictures.across,
+  };
   const [far, near] = await Promise.all(
     [false, true].map(async (isNear) => {
       const pipeline = await device.createRenderPipelineAsync({
@@ -65,7 +83,7 @@ export async function buildSurface(
         fragment: {
           module,
           targets: FILLED_FORMATS.map((format) => ({ format })),
-          constants: { TILES_ACROSS: tiles.across, LOOKS_ACROSS: looks.across, NEAR: Number(isNear) },
+          constants: { ...across, NEAR: Number(isNear) },
         },
         primitive: { topology: 'triangle-strip' },
         depthStencil: { format: DEPTH_FORMAT, depthCompare: 'greater', depthWriteEnabled: true },

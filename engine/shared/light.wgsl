@@ -14,6 +14,8 @@ struct Body {
   axis: vec3f,
   // How much of its days is seen as the mean of them, because they pass too fast: from 0 to 1.
   even: f32,
+  // How far under it the lowest of the ground lies that is drawn by itself.
+  under: f32,
 }
 
 struct Lamp {
@@ -43,6 +45,10 @@ struct Shadow {
 @group(0) @binding(5) var things: texture_2d<u32>;
 @group(0) @binding(6) var rest: texture_2d<u32>;
 @group(0) @binding(7) var depths: texture_depth_2d;
+// The ground as its brightest lamp sees it, with all that throws a shadow there.
+@group(0) @binding(8) var<uniform> shade: Shade;
+@group(0) @binding(9) var lamps_picture: texture_depth_2d;
+@group(0) @binding(10) var plain: sampler;
 
 // Where no lamp reaches, the ground shows in a dim and cool light that comes from where the eye is, so hills still have a
 // shape at night. That is a convention, and no source gives it.
@@ -70,6 +76,7 @@ fn light(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
   if thing > 0 {
     let surface = unpacked(thing, textureLoad(rest, at, 0));
     far = -toward_at(textureLoad(depths, at, 0), eye);
+    if thing < ON_GROUND { far -= stands_before(bodies[thing - 1], vec3f(place, 0) + far * way, way); }
     cover = surface.cover;
     let own = given_by(surface, place, far);
     sum = own.seen;
@@ -82,22 +89,30 @@ fn light(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
   }
   // Close to the ground the picture is drawn and no longer seen through air.
   if eye.drawn < 1 {
+    let ground_of = thing & (ON_GROUND - 1);
     for (var next = 1u; next <= with_air[0]; next += 1) {
-      sum = behind_air(sum, with_air[next], thing, cover, place, way, far);
+      sum = behind_air(sum, with_air[next], ground_of, cover, place, way, far);
     }
   }
-  if eye.drawn <= 0 { return vec4f(sum, 1); }
-  if eye.drawn >= 1 { return vec4f(wash, 1); }
+  // The last number is for the ink, which says there how an edge cuts the pixel.
+  if eye.drawn <= 0 { return vec4f(sum, 0); }
+  if eye.drawn >= 1 { return vec4f(wash, 0); }
   // One goes over into the other by the roots of their light, because a screen and an eye tell light by about its root. By
   // the light itself the brighter of the two would take the picture over at once.
   let root = mix(sqrt(sum), sqrt(wash), eye.drawn);
-  return vec4f(root * root, 1);
+  return vec4f(root * root, 0);
 }
 
 // The light of one spot: as a camera sees it, and as a drawing has it.
 struct Given {
   seen: vec3f,
   drawn: vec3f,
+}
+
+// A ball is held deeper than it lies where some of its ground lies under it. This is how much nearer the point is.
+fn stands_before(body: Body, point: vec3f, way: vec3f) -> f32 {
+  if body.under <= 0 { return 0; }
+  return sunk(body.under, -dot(normalize(point - body.middle), way));
 }
 
 // The light that comes from what a pixel holds, as far as that covers it.
@@ -130,11 +145,12 @@ fn beyond(surface: Surface, pixel: vec2f, place: vec2f, far: f32) -> Given {
 // The same spot in ink and colour: a wash in the light of its hour, as the kit lays it on everything near the ground. Of
 // several lamps the brightest gives the hour. What the ground gives by itself stands over the wash.
 fn washed(surface: Surface, point: vec3f) -> vec3f {
-  let body = bodies[surface.thing - 1];
+  let stands = surface.thing >= ON_GROUND;
+  let body = bodies[thing_under(surface) - 1];
   let up = normalize(point - body.middle);
   var way = -up;
   var glow = vec3f(1);
-  var reaches = 0.0;
+  var seen = 0.0;
   if body.lamps.y > 0 {
     let lamp = lamps[body.lamps.x];
     way = normalize(lamp.way - up * body.radius);
@@ -142,25 +158,46 @@ fn washed(surface: Surface, point: vec3f) -> vec3f {
     glow = lamp.gives;
     if body.air.high > 0 { glow *= left_of_lamp(body.air, 1, max(dot(up, way), 0)); }
     glow /= max(max(glow.r, glow.g), max(glow.b, 0.0001));
-    reaches = left_of_shadows(body, 0, point, lamp);
+    seen = left_of_shadows(body, 0, point, lamp);
   }
   let rise = dot(up, way);
-  // Hills show best in a light that comes aslant, so for them the lamp stands no higher than half of the way up. Level
-  // ground is equally light at every hour of the day, as on a map.
+  // As the lamp goes down, its light fades from everything before the shadows grow without an end.
+  seen *= smoothstep(0.03, 0.08, rise);
   let aside = way - rise * up;
-  let slant = normalize(aside + min(rise, length(aside)) * up);
-  let falls = LEVEL * max(dot(surface.faces, slant), 0) / max(dot(up, slant), 0.2) * reaches;
-  let land = in_light(wash_of(surface.colour), falls, 1, dot(surface.faces, up), rise, glow);
+  // Hills show best in a light that comes aslant, so for them the lamp stands no higher than half of the way up. What
+  // stands on the ground has the light as it comes, because its shadows show the way.
+  let comes = select(normalize(aside + min(rise, length(aside)) * up), way, stands);
+  // Level ground is equally light at every hour of the day, as on a map, and a level roof with it.
+  let falls = LEVEL * max(dot(surface.faces, comes), 0) / max(dot(up, comes), 0.2);
+  if falls > 0 && seen > 0 {
+    // The ground is as even as its body here. How it is drawn leans more than it does.
+    let even = select(up, surface.faces, stands);
+    seen *= lamp_seen(point, even, pixel_at(point.z, eye), shade, lamps_picture, plain);
+  }
+  let level = dot(surface.faces, up);
+  var wash = wash_of(surface.colour);
+  if stands {
+    // What shines there is glass, and it says how much of the pixel is.
+    let toward = dot(surface.faces, aside) / max(length(aside), 0.001);
+    wash = mix(wash, pane_wash(toward), 0.74 * surface.gloss);
+    // Windows and lamps are lit as it grows dark.
+    let lit = in_light(wash, falls, seen, sky_seen(surface), level, rise, glow);
+    return lit + surface.gives * (1 - by_day(rise));
+  }
+  let land = in_light(wash, falls, seen, 1, level, rise, glow);
   // Water is what shines. How smooth it is there says how light its wash is, so its look can lay strokes on it.
   let tone = saturate((0.9 - surface.gloss) / 0.35);
-  let water = mix(DEEP_WATER, LIGHT_WATER, tone) * mix(NIGHT_WASH, vec3f(1), smoothstep(-0.02, 0.2, rise));
+  let shaded = mix(IN_SHADE, vec3f(1), seen);
+  let water = mix(DEEP_WATER, LIGHT_WATER, tone) * mix(NIGHT_WASH, shaded, by_day(rise));
   return mix(land, water, smoothstep(0.45, 0.55, surface.gloss)) + surface.gives;
 }
+// What a shadow leaves of the wash of water.
+const IN_SHADE = vec3f(0.62, 0.68, 0.84);
 const LEVEL = 0.52;
 
 // The light that a spot of a thing gives toward the eye.
 fn lit(surface: Surface, point: vec3f, toward: vec3f) -> vec3f {
-  let body = bodies[surface.thing - 1];
+  let body = bodies[thing_under(surface) - 1];
   let up = normalize(point - body.middle);
   // The outermost pixels look past the ground, and a shadow comes to the place that they pass before it comes to the ground.
   let ground = body.middle + up * body.radius;

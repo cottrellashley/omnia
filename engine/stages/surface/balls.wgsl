@@ -27,6 +27,12 @@ struct Ball {
   strength: f32,
   // How much of its ground may be drawn: ALL of it, only WHAT_TILES_TELL, or nothing yet.
   told: u32,
+  // The sheet that holds the picture of its ground, counted from 1. Without a picture this is 0.
+  picture: u32,
+  // How many times as steep as they are the slopes of that picture are told.
+  steeper: f32,
+  // How far under it the lowest of the ground lies that is drawn by itself.
+  under: f32,
   // What lies in the sky over it.
   @align(16) sky: Sky,
 }
@@ -91,7 +97,7 @@ struct Tile {
 @group(0) @binding(11) var brick: texture_3d<f32>;
 @group(0) @binding(12) var ranges: texture_3d<f32>;
 @group(0) @binding(13) var cells: texture_3d<f32>;
-@group(0) @binding(14) var sky_map: texture_cube<f32>;
+@group(0) @binding(16) var sky_map: texture_cube<f32>;
 
 // How many slots of the two pools lie side by side in one layer of their textures.
 override TILES_ACROSS: u32;
@@ -181,7 +187,7 @@ fn fill(seen: Seen) -> Out {
   let faces = normalize(up - (skin.leans - up * dot(skin.leans, up)));
   let spot = on_square(up * ball.axes) * 0.5 + 0.5;
   let filled = packed(Surface(ball.thing, spot, faces, skin.colour, skin.gloss, skin.gives, cover));
-  return Out(filled.thing, filled.rest, depth_of(near, eye));
+  return Out(filled.thing, filled.rest, depth_of(near - sunk(ball.under, -dot(up, way)), eye));
 }
 
 // What stands in the place of ground that is not here yet: a plain and even disc in a dim grey, without a day side or a
@@ -200,12 +206,17 @@ fn is_told(ball: u32, spot: Ground) -> bool {
   for (var at = first; at < first + balls[ball].layers; at += 1) {
     for (var which = layers[at].first; which < layers[at].first + layers[at].sheets; which += 1) {
       if dot(spot.up, sheets[which].round.xyz) < sheets[which].round.w { continue; }
-      let on = on_carrier(sheets[which].carrier, spot);
-      let shown = place_of_tile(which, on.cube.face, on_tiles(which, on).tile);
-      if shown > 0 && tiles[shown - 1].grid == NOT_HELD { return false; }
+      if is_missing(which, spot) { return false; }
     }
   }
-  return true;
+  return balls[ball].picture == 0 || !is_missing(balls[ball].picture - 1, spot);
+}
+
+// Whether a sheet has a tile at a spot, and nothing of it is here yet.
+fn is_missing(which: u32, spot: Ground) -> bool {
+  let on = on_carrier(sheets[which].carrier, spot);
+  let shown = place_of_tile(which, on.cube.face, on_tiles(which, on).tile);
+  return shown > 0 && tiles[shown - 1].grid == NOT_HELD;
 }
 
 // What the ground shows at a spot of a ball. How it leans is told along the axes of the picture.
@@ -253,8 +264,9 @@ fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) ->
   if left <= 0.002 { return skin; }
   let bare = Spot(up * axes, north, seen_at, square);
   let changed = balls[ball].changed;
-  if changed < 1 { skin = added(skin, skin_of(balls[ball].look_before, bare), axes, left * (1 - changed)); }
-  return added(skin, skin_of(balls[ball].look, bare), axes, left * changed);
+  var ground = skin_of(balls[ball].look, bare);
+  if changed < 1 { ground = mixed(skin_of(balls[ball].look_before, bare), ground, changed); }
+  return added(skin, with_picture(ground, ball, spot, toward, square, pixel), axes, left);
 }
 
 // Adds a share of one more skin, which tells how it leans along axes of its own.
@@ -286,10 +298,7 @@ fn cover_of(which: u32, tiled: f32, under: Under) -> f32 {
   if abs(far.x) * square >= 0.5 * under.pixel { return select(0.0, 1.0, far.x > 0); }
 
   // Along the way to the outline a pixel is as long as the ground lies aslant there.
-  let growth = way_up(far.yz, under.own, under.on.cube);
-  let along = dot(growth, under.toward);
-  let size = dot(growth, growth) * square * square;
-  let cover = saturate(0.5 + far.x / (under.pixel * sqrt(1 + select(0.0, along * along / size, size > 1e-9))));
+  let cover = saturate(0.5 + far.x / (under.pixel * aslant(far.yz, under)));
   if far.x <= 0 { return cover; }
 
   // Two outlines of one sheet may share an edge, and there the distance falls to 0 with ground on both sides. So this
@@ -332,6 +341,15 @@ fn place_of_tile(which: u32, face: u32, tile: vec2i) -> u32 {
   return table[window.x + spot.y * size.x + spot.x];
 }
 
+// How many times as long as from straight above a pixel is along the way in which something grows on the ground.
+fn aslant(grows: vec2f, under: Under) -> f32 {
+  let square = max(under.square, 0.05);
+  let growth = way_up(grows, under.own, under.on.cube);
+  let along = dot(growth, under.toward);
+  let size = dot(growth, growth) * square * square;
+  return sqrt(1 + select(0.0, along * along / size, size > 1e-9));
+}
+
 // How far inside the outlines of a sheet a point of the ground lies, in radii of the ball. Outside them it is less than
 // 0. The other two numbers say how fast that grows to the right and up on the face: by about 1, away from the outline.
 fn far_inside(which: u32, tiled: f32, on: Near) -> vec3f {
@@ -359,7 +377,7 @@ fn far_inside(which: u32, tiled: f32, on: Near) -> vec3f {
 }
 
 fn in_tiles(grid: u32, next: u32, gone: f32, level: u32, place: OnTile) -> vec3f {
-  let four = four_round(place);
+  let four = four_round(place, 256);
   var far = read_tile(grid, four);
   if gone > 0 { far = mix(far, read_tile(next, four), gone); }
   return far * vec3f(QUARTER / TILE_PIXELS / f32(1u << level), 1, 1);
