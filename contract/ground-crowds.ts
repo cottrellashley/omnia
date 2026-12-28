@@ -82,29 +82,32 @@ const stood: Reader<Stood> = (given) => {
 };
 
 export function groundCrowd(terms: Terms): Reader<GroundCrowd> {
-  const lasting = { life: optional(life(terms)) };
   return record<GroundCrowd>({
     name,
     look: name,
     material: optional(substance('Where nobody knows what they are made of, leave "material" out.')),
-    ...lasting,
-    groups: list(
-      oneForm<Group>({
-        stand: record<Stand>({ stand: list(stood), ...lasting }),
-        along: andThen(
-          record<File>({
-            along: list(offset, 2),
-            bends: optional(oneOf('smoothly', 'sharply'), 'sharply'),
-            aside: optional(list(number('metres to the right of the line', Number.isFinite)), [0]),
-            apart: metres,
-            speed: optional(
-              number(`metres a second, from 0 up to ${FASTEST}`, (speed) => speed > 0 && speed <= FASTEST),
-            ),
-            ...lasting,
-          }),
-          leadsSomewhere,
+    life: optional(life(terms)),
+    // Without any here, all of them come with further recipes of this ground (`more-ground.ts`).
+    groups: optional(list(group(terms)), []),
+  });
+}
+
+export function group(terms: Terms): Reader<Group> {
+  const lasting = { life: optional(life(terms)) };
+  return oneForm<Group>({
+    stand: record<Stand>({ stand: list(stood), ...lasting }),
+    along: andThen(
+      record<File>({
+        along: list(offset, 2),
+        bends: optional(oneOf('smoothly', 'sharply'), 'sharply'),
+        aside: optional(list(number('metres to the right of the line', Number.isFinite)), [0]),
+        apart: metres,
+        speed: optional(
+          number(`metres a second, from 0 up to ${FASTEST}`, (speed) => speed > 0 && speed <= FASTEST),
         ),
+        ...lasting,
       }),
+      leadsSomewhere,
     ),
   });
 }

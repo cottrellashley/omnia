@@ -6,8 +6,10 @@ import { withHappenings, withHeirs, withNames, withOrigins, withoutCircles, with
 import { facesOfMatter, madeOfWhatIsThere, materialsDescribed, onSomeWay, waysLeadDown } from './matter.ts';
 import { agreeWhereTheyMeet } from './meeting.ts';
 import {
+  fillTheirLists,
   fitTheirGlobes,
   haveMiddles,
+  inOneStateEach,
   lastWithTheirGround,
   standOnPieces,
   standOnTheirGround,
@@ -22,7 +24,7 @@ type Check = (records: Records, terms: Terms) => Faults;
 
 /** Each round rests on the one before it, so the first with a fault is the last. */
 const ROUNDS: readonly (readonly Check[])[] = [
-  [oneOfEach, described, materialsDescribed],
+  [oneOfEach, described, materialsDescribed, fillTheirLists, inOneStateEach],
   [oneTree, waysLeadDown],
   [
     withParents,

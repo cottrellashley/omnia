@@ -47,8 +47,26 @@ export interface Ground extends OfAnyKind<'ground'> {
   /** What the buildings on it have in common, and the buildings. */
   readonly styles: readonly Style[];
   readonly buildings: readonly Building[];
+  /** Without this, every building comes out by itself, and a picture of a whole city shows only the large ones. */
+  readonly clusters?: Clusters;
   /** What is there by the many: its trees, its cars, its boats and its people. */
   readonly crowds: readonly GroundCrowd[];
+}
+
+/**
+ * How the houses of a town are put together for a picture that is too wide to show each of them. Those that stand close to
+ * one another are one cluster: a single solid with a flat roof, as high as they are on average, and in their colours.
+ */
+export interface Clusters {
+  /** Two buildings with no more than so many metres between them belong to one cluster. */
+  readonly gaps: number;
+  /** A building whose walls are higher than this, in metres, is in no cluster and always stands by itself. */
+  readonly upTo: number;
+  /**
+   * The buildings of all clusters come out as if each of them were so many metres large. So a town goes over from its
+   * clusters to its houses at one width, and nowhere is a place left empty.
+   */
+  readonly size: number;
 }
 
 /** Heights at even steps both ways, in metres above the ball of the body. Between them the ground goes over smoothly. */
@@ -107,13 +125,20 @@ const patch = andThen(list(offset, 3), (outline, given) => {
   return say(given, said);
 });
 
-export function ground(terms: Terms): Reader<Ground> {
+export function groundShape(terms: Terms): Reader<GroundShape> {
   const lasting = {
     bends: optional(oneOf('smoothly', 'sharply'), 'sharply'),
     life: optional(life(terms)),
     state: optional(name),
     sure: optional(sureness),
   };
+  return oneForm<GroundShape>({
+    outline: record<Patch>({ outline: patch, ...lasting }),
+    along: record<Way>({ along: list(offset, 2), width: metres, ...lasting }),
+  });
+}
+
+export function ground(terms: Terms): Reader<Ground> {
   const layer = record<GroundLayer>({
     name: andThen(name, (name, given) => {
       if (!TAKEN.includes(name)) return name;
@@ -123,12 +148,8 @@ export function ground(terms: Terms): Reader<Ground> {
     shown: optional(oneOf('always', 'when asked'), 'always'),
     material: optional(substance('Where a layer is made of nothing, leave "material" out.')),
     state: optional(name),
-    shapes: list(
-      oneForm<GroundShape>({
-        outline: record<Patch>({ outline: patch, ...lasting }),
-        along: record<Way>({ along: list(offset, 2), width: metres, ...lasting }),
-      }),
-    ),
+    // Without any here, all of them come with further recipes of this ground (`more-ground.ts`).
+    shapes: optional(list(groundShape(terms)), []),
   });
   const fields = record<Ground>({
     ...ofAnyKind('ground', terms, 'heights', 'layers', 'buildings', 'crowds'),
@@ -146,12 +167,14 @@ export function ground(terms: Terms): Reader<Ground> {
     layers: optional(eachNamed(andThen(layer, inOneState), 0), []),
     styles: optional(styles, []),
     buildings: optional(list(building(terms), 0), []),
+    clusters: optional(record<Clusters>({ gaps: metres, upTo: metres, size: metres })),
     crowds: optional(eachNamed(groundCrowd(terms), 0), []),
   });
   return andThen(fields, (ground, given) => {
     withStyles(ground.buildings, ground.styles, given);
-    inMetres(ground, given);
-    withinIt(ground, given);
+    inMetres(ground.detail, ground, given);
+    withinReach(ground.across, ground, given);
+    overAllOfIt(ground, given);
     return ground;
   });
 }
@@ -180,8 +203,16 @@ const heights: Reader<Heights> = andThen(
 
 /** Refuses a layer that would be in two states at one date, because its pages tell one for all of it. */
 function inOneState(layer: GroundLayer, given: Given): GroundLayer {
+  for (const { at, said } of statesAtOnce(layer)) say(inside(given, 'shapes', at), said);
+  return layer;
+}
+
+/** Every shape of a layer that is there at the same time as another in a different state. */
+export function* statesAtOnce(
+  layer: Pick<GroundLayer, 'state' | 'shapes'>,
+): Generator<{ readonly at: number; readonly said: string }> {
   const { state: usual, shapes } = layer;
-  if (shapes.every(({ state }) => state === undefined)) return layer;
+  if (shapes.every(({ state }) => state === undefined)) return;
   const inOrder = [...shapes.entries()].sort(([, { life: one }], [, { life: other }]) => {
     if (!one || !other) return Number(one !== undefined) - Number(other !== undefined);
     return compareDates(one.start.date, other.start.date);
@@ -197,16 +228,13 @@ function inOneState(layer: GroundLayer, given: Given): GroundLayer {
         state === undefined || other === undefined
           ? ' Where both are meant to be in one, name it for both.'
           : '';
-      say(
-        inside(given, 'shapes', at),
-        `Something else in this layer is there at the same time in ${inWords(other)}, and this is in ${inWords(state)}. A layer is in one state at a date. Give this a layer of its own, or correct the dates.${same}`,
-      );
+      const said = `Something else in this layer is there at the same time in ${inWords(other)}, and this is in ${inWords(state)}. A layer is in one state at a date. Give this a layer of its own, or correct the dates.${same}`;
+      yield { at, said };
     }
     const longest = lasts.get(state);
     const isLonger = !lasts.has(state) || (longest?.end && (!life?.end || isLater(life.end, longest.end)));
     if (isLonger) lasts.set(state, life);
   }
-  return layer;
 }
 
 function inWords(state: string | undefined): string {
@@ -224,7 +252,7 @@ const SHORTEST = 0.1;
  * Refuses corners that are given in degrees, as a longitude and a latitude. Maps of the web have them so. Read as metres,
  * a whole town would be as small as a coin.
  */
-function inMetres({ detail, layers, buildings }: Ground, given: Given): void {
+export function inMetres(detail: number, { layers, buildings }: OnGround, given: Given): void {
   const advice =
     'A place on a ground is [east, north] in metres from its middle, and not a longitude and a latitude.';
   const small = buildings.flatMap(({ outline }, at) => (lengthOf(outline) < SHORTEST ? [at] : []));
@@ -245,10 +273,10 @@ function inMetres({ detail, layers, buildings }: Ground, given: Given): void {
   }
 }
 
-/** Refuses what lies outside of the ground that it is told of, and heights that do not reach over all of it. */
-function withinIt({ across, heights, layers, buildings, crowds }: Ground, given: Given): void {
+/** Refuses what lies outside of the ground that it is told of. */
+export function withinReach(across: number, told: OnGround, given: Given): void {
   const reach = across / 2;
-  for (const { at, path } of placesIn(layers, buildings, crowds)) {
+  for (const { at, path } of placesIn(told)) {
     const far = Math.sqrt(at[0] * at[0] + at[1] * at[1]);
     if (far <= reach) continue;
     say(
@@ -256,6 +284,10 @@ function withinIt({ across, heights, layers, buildings, crowds }: Ground, given:
       `This place lies ${Math.round(far)} m from the middle, and the ground reaches ${reach} m. Move it, or give a wider ground.`,
     );
   }
+}
+
+/** Refuses heights that do not reach over all of the ground. */
+function overAllOfIt({ across, heights }: Ground, given: Given): void {
   if (!heights) return;
   const { apart, rows } = heights;
   for (const [field, count] of [
@@ -270,12 +302,19 @@ function withinIt({ across, heights, layers, buildings, crowds }: Ground, given:
   }
 }
 
-/** Every place that a ground names, with the way to it. */
-function* placesIn(
-  layers: readonly GroundLayer[],
-  buildings: readonly Building[],
-  crowds: readonly GroundCrowd[],
-): Generator<{ readonly at: Offset; readonly path: Path }> {
+/** What a recipe lays on a ground. */
+interface OnGround {
+  readonly layers: readonly Pick<GroundLayer, 'shapes'>[];
+  readonly buildings: readonly Building[];
+  readonly crowds: readonly Pick<GroundCrowd, 'groups'>[];
+}
+
+/** Every place that is named on a ground, with the way to it. */
+function* placesIn({
+  layers,
+  buildings,
+  crowds,
+}: OnGround): Generator<{ readonly at: Offset; readonly path: Path }> {
   for (const [l, { shapes }] of layers.entries()) {
     for (const [s, shape] of shapes.entries()) {
       const [field, line] = 'outline' in shape ? ['outline', shape.outline] : ['along', shape.along];

@@ -1,6 +1,6 @@
 import { withCommas } from '../checked.ts';
 import { directionOf } from '../directions.ts';
-import { type Ground, heightAt } from '../ground.ts';
+import { type Ground, heightAt, statesAtOnce } from '../ground.ts';
 import { NO_PLATE } from '../places.ts';
 import type { Path } from '../reading.ts';
 import type { Terms } from '../release.ts';
@@ -27,6 +27,30 @@ export function* haveMiddles(records: Records): Faults {
     if ((place && 'ground' in place) || under(held.value.of) === undefined) continue;
     const said = `A piece of ground lies round a place on a body, and "${held.value.of}" has none. Give that thing a place on the "ground", or name a thing that has one, such as a town.`;
     yield held.wrong(['of'], said);
+  }
+}
+
+/** Something is in each of its layers and of its crowds, whichever of its recipes tells it. */
+export function* fillTheirLists(records: Records): Faults {
+  for (const held of piecesOfGround(records)) {
+    const { layers, crowds } = held.value;
+    const empty = layers.findIndex(({ shapes }) => shapes.length === 0);
+    if (empty >= 0) yield held.wrong(['layers', empty], `Nothing lies in this layer. ${giveIt('shapes')}`);
+    const nobody = crowds.findIndex(({ groups }) => groups.length === 0);
+    if (nobody >= 0) yield held.wrong(['crowds', nobody], `Nobody is in this crowd. ${giveIt('groups')}`);
+  }
+}
+
+function giveIt(field: string): string {
+  return `Give it "${field}", here or in a recipe that begins with "more ground", or leave it out.`;
+}
+
+/** Each of its layers is in one state at a date, also where several recipes tell of one. */
+export function* inOneStateEach(records: Records): Faults {
+  for (const held of piecesOfGround(records)) {
+    for (const [layer, told] of held.value.layers.entries()) {
+      for (const { at, said } of statesAtOnce(told)) yield held.wrong(['layers', layer, 'shapes', at], said);
+    }
   }
 }
 
@@ -64,11 +88,15 @@ export function* lastWithTheirGround(records: Records, terms: Terms): Faults {
   }
 }
 
-function* livesIn({ layers, buildings }: Ground): Generator<[Path, Life]> {
+function* livesIn({ layers, buildings, crowds }: Ground): Generator<[Path, Life]> {
   for (const [l, { shapes }] of layers.entries()) {
     for (const [s, { life }] of shapes.entries()) if (life) yield [['layers', l, 'shapes', s, 'life'], life];
   }
   for (const [b, { life }] of buildings.entries()) if (life) yield [['buildings', b, 'life'], life];
+  for (const [c, { life, groups }] of crowds.entries()) {
+    if (life) yield [['crowds', c, 'life'], life];
+    for (const [g, { life }] of groups.entries()) if (life) yield [['crowds', c, 'groups', g, 'life'], life];
+  }
 }
 
 /** The thing that a piece of ground belongs to stands on it, and neither over it nor in it. */
