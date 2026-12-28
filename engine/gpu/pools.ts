@@ -14,8 +14,13 @@ const BYTES_A_PIXEL = {
 
 export type Format = keyof typeof BYTES_A_PIXEL;
 
+/** What a pool of pictures can hold. WebGPU lets a pass draw depths, and lets nobody write them. */
+type Writable = Exclude<Format, 'depth32float'>;
+
 /** A slot of a buffer that a shader reads starts at a multiple of this. */
 const STEP = 256;
+/** A buffer is written, and read by a shader, in whole words of so many bytes. */
+const WORD = 4;
 /** The core of WebGPU promises a texture so many layers, and the engine asks for no more than the core. */
 const LAYERS = 256;
 
@@ -28,6 +33,10 @@ export interface BufferPool extends Pool {
   readonly buffer: GPUBuffer;
   /** One slot, in the form that a pass is given it. */
   at(slot: number): GPUBufferBinding;
+  /**
+   * Writes from the start of a slot. What is shorter than the slot leaves the rest as it was, from whoever had the slot
+   * before. So whoever draws from it must know how much was written.
+   */
   write(slot: number, data: ArrayBufferView<ArrayBuffer>): void;
 }
 
@@ -47,17 +56,32 @@ export function makeBufferPool(
   const size = row.slots * step;
   hold(chip, name, size);
   const buffer = chip.device.createBuffer({ label: name, size, usage: row.usage | GPUBufferUsage.COPY_DST });
+  const slots = new Slots(row.slots);
   return {
-    slots: new Slots(row.slots),
+    slots,
     buffer,
-    at: (slot) => ({ buffer, offset: slot * step, size: row.bytes }),
+    at: (slot) => ({ buffer, offset: slot * step, size: inWords(row.bytes) }),
     write(slot, data) {
+      checkSlot(name, slots, slot);
       if (data.byteLength > row.bytes) {
         throw new Error(`A slot of "${name}" holds ${row.bytes} bytes, and was given ${data.byteLength}.`);
       }
-      chip.device.queue.writeBuffer(buffer, slot * step, data);
+      chip.device.queue.writeBuffer(buffer, slot * step, wholeWords(data));
     },
   };
+}
+
+/** So many bytes, and as many more as fill the last word. */
+function inWords(bytes: number): number {
+  return Math.ceil(bytes / WORD) * WORD;
+}
+
+/** The same bytes, with zeros behind them where the last word is not full. */
+function wholeWords(data: ArrayBufferView<ArrayBuffer>): ArrayBufferView<ArrayBuffer> {
+  if (data.byteLength % WORD === 0) return data;
+  const whole = new Uint8Array(inWords(data.byteLength));
+  whole.set(new Uint8Array(data.buffer, data.byteOffset, data.byteLength));
+  return whole;
 }
 
 /**
@@ -72,15 +96,16 @@ export function makeTexturePool(
     readonly across?: number;
     readonly width: number;
     readonly height: number;
-    readonly format: Format;
+    readonly format: Writable;
   },
 ): TexturePool {
-  const { slots, across = 1, width, height, format } = row;
-  const layers = Math.ceil(slots / across ** 2);
+  const { across = 1, width, height, format } = row;
+  const slots = new Slots(row.slots);
+  const layers = Math.ceil(row.slots / across ** 2);
   if (layers > LAYERS) {
-    const enough = Math.ceil(Math.sqrt(slots / LAYERS));
+    const enough = Math.ceil(Math.sqrt(row.slots / LAYERS));
     throw new Error(
-      `"${name}" has ${slots} slots, and a texture has ${LAYERS} layers at most. ` +
+      `"${name}" has ${row.slots} slots, and a texture has ${LAYERS} layers at most. ` +
         `Lay ${enough} slots across in each layer, and let its shader find them there.`,
     );
   }
@@ -94,9 +119,10 @@ export function makeTexturePool(
     usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
   });
   return {
-    slots: new Slots(slots),
+    slots,
     texture,
     write(slot, data) {
+      checkSlot(name, slots, slot);
       if (data.byteLength !== each) {
         throw new Error(`A slot of "${name}" takes ${each} bytes, and was given ${data.byteLength}.`);
       }
@@ -114,13 +140,14 @@ export type Pile = readonly [number, number, number];
 export function makeBrickPool(
   chip: Chip,
   name: string,
-  row: { readonly pile: Pile; readonly side: number; readonly format: Format },
+  row: { readonly pile: Pile; readonly side: number; readonly format: Writable },
 ): TexturePool {
   const { pile, side, format } = row;
   const [across, down, deep] = pile;
+  const slots = new Slots(across * down * deep);
   const bytesPerRow = side * BYTES_A_PIXEL[format];
   const each = bytesPerRow * side * side;
-  hold(chip, name, across * down * deep * each);
+  hold(chip, name, slots.count * each);
   const texture = chip.device.createTexture({
     label: name,
     dimension: '3d',
@@ -129,9 +156,10 @@ export function makeBrickPool(
     usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
   });
   return {
-    slots: new Slots(across * down * deep),
+    slots,
     texture,
     write(slot, data) {
+      checkSlot(name, slots, slot);
       if (data.byteLength !== each) {
         throw new Error(`A slot of "${name}" takes ${each} bytes, and was given ${data.byteLength}.`);
       }
@@ -140,6 +168,12 @@ export function makeBrickPool(
       chip.sending.send({ data, bytesPerRow, rowsPerLayer: side }, { texture, origin }, [side, side, side]);
     },
   };
+}
+
+/** Refuses a slot that a pool does not have. On the chip it would spoil all that is sent for the same picture. */
+function checkSlot(name: string, { count }: Slots, slot: number): void {
+  if (Number.isInteger(slot) && slot >= 0 && slot < count) return;
+  throw new Error(`"${name}" has no slot ${slot}. Its ${count} slots are counted from 0.`);
 }
 
 /** Where a slot lies, in slots: from the left, from the top, and how deep. */
