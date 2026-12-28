@@ -245,14 +245,14 @@ fn stone_there(stone: vec3f, on: OnWall) -> vec3f {
   let stains = hills(vec3f(on.at * vec2f(2.4, 0.5), 3), pixel).w;
   let near = 1 - smoothstep(0.0015, 0.005, pixel);
   if near == 0 { return stone * (1 + 0.13 * stains); }
-  let grains = hills(vec3f(on.at / vec2f(0.05, 0.02), 9), pixel / 0.02);
-  let fine = hills(vec3f(on.at / 0.0035, 15), pixel / 0.0035);
-  let lit = dot(0.04 * grains.xy + 0.06 * fine.xy, -on.lamp.xy);
-  return stone * (1 + 0.13 * stains + near * (0.08 * grains.w + 0.08 * fine.w + lit));
+  let grains = hills_aslant(on.at / vec2f(0.05, 0.02), 9, pixel / 0.02);
+  let fine = hills_aslant(on.at / 0.0035, 15, pixel / 0.0035);
+  let lit = dot(0.05 * grains.xy + 0.08 * fine.xy, -on.lamp.xy);
+  return stone * (1 + 0.13 * stains + near * (0.1 * grains.w + 0.11 * fine.w + lit));
 }
 
-// The ledge that closes a front, in the places that `with_ledge` has: a lid, a moulding under it, a flat band, and small
-// blocks that seem to carry them.
+// The ledge that closes a front, in the place that `with_ledge` has: a lid, a moulding under it, a flat band, and small
+// blocks on it that seem to carry them.
 fn with_deep_ledge(wall: Painted, on: OnWall, stone: vec3f) -> Painted {
   let high = on.walls.y - on.floors.y;
   if on.at.y < on.floors.y - 1.2 { return wall; }
@@ -260,13 +260,12 @@ fn with_deep_ledge(wall: Painted, on: OnWall, stone: vec3f) -> Painted {
   let at = on.at - vec2f(on.edge / 2, on.walls.y);
   let half = on.edge / 2;
   let lid = Block(vec2f(0, -0.07), vec2f(half, 0.07), 0.36);
-  let band_ = Block(vec2f(0, -0.3 * high), vec2f(half, 0.3 * high), 0.07);
-  let moulding = Block(vec2f(0, -0.21), vec2f(half, 0.07), 0.26);
+  let flat = Block(vec2f(0, -high / 2), vec2f(half, high / 2), 0.05);
+  let moulding = Block(vec2f(0, -0.19), vec2f(half, 0.05), 0.27);
   let colour = stone_there(stone * mix(0.95, 1.1, on.own.z), on);
-  var result = shaded_by(shaded_by(wall, at, lid, 1, on), at, band_, 1, on);
-  result = with_block(result, at, band_, colour * 0.96, 1, on);
+  var result = shaded_by(with_block(shaded_by(wall, at, flat, 1, on), at, flat, colour * 0.94, 1, on), at, lid, 1, on);
   // The blocks stand as far apart as from further off. A pixel belongs to the one whose picture lies nearest.
-  let one = Block(vec2f(0.246, -0.8 * high), vec2f(0.126, 0.2 * high), 0.2);
+  let one = Block(vec2f(0.246, -0.24 - 0.24 * high), vec2f(0.075, 0.24 * high), 0.2);
   let shaded = vec2f(from_nearest(on.at.x - one.middle.x, 0.6, one.out * way_to_lamp(on).x) + one.middle.x, at.y);
   let nearest = vec2f(from_nearest(on.at.x - one.middle.x, 0.6, one.out * on.behind.x) + one.middle.x, at.y);
   result = with_block(shaded_by(result, shaded, one, 1, on), nearest, one, colour, 1, on);

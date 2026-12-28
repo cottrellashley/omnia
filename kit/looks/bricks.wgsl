@@ -22,6 +22,9 @@ struct Laid {
   inside: f32,
   // The way from the spot to the nearest edge of the brick: to one side, or up or down.
   way: vec2f,
+  // Where the spot lies from the middle of the brick, and half of the size of the brick.
+  off: vec2f,
+  half: vec2f,
 }
 
 // `at` is a spot of the wall in metres, and `worn` says how much further out the outline of a brick runs there.
@@ -37,10 +40,11 @@ fn laid(at: vec2f, seed: i32, worn: f32) -> Laid {
   let middle = vec2f((number + 0.5) * long - aside, (row + 0.5) * ROW) + 0.0035 * (chance.xy - 0.5);
   let off = at - middle;
   let turned = off + 0.02 * (chance.z - 0.5) * vec2f(off.y, -off.x);
-  let over = abs(turned) - (vec2f(long, ROW) - JOINT) / 2 + ROUND;
+  let size = (vec2f(long, ROW) - JOINT) / 2;
+  let over = abs(turned) - size + ROUND;
   let inside = ROUND + worn - length(max(over, vec2f(0))) - min(max(over.x, over.y), 0);
   let way = select(vec2f(0, sign(turned.y)), vec2f(sign(turned.x), 0), over.x > over.y);
-  return Laid(vec2i(i32(number), i32(row)), inside, way);
+  return Laid(vec2i(i32(number), i32(row)), inside, way, turned, size);
 }
 
 // How much of a pixel lies on a brick.
@@ -57,6 +61,13 @@ fn tone_of_brick(brick: vec2i, seed: i32) -> vec3f {
   return tone;
 }
 
+// Which side of a brick the eye meets that sees past its face to this spot of it: its upper side, or the one end that is
+// turned to the eye.
+fn side_seen(laid: Laid, on: OnWall) -> vec2f {
+  let left = laid.half - laid.off * vec2f(sign(on.behind.x), 1);
+  return select(vec2f(0, 1), vec2f(sign(on.behind.x), 0), left.x * on.behind.y < left.y * abs(on.behind.x));
+}
+
 // Lays bricks over a wall. Only a wall of a warm colour is built of them.
 fn with_bricks(wall: Painted, on: OnWall) -> Painted {
   let warm = smoothstep(0.25, 0.45, (wall.colour.r - wall.colour.b) / max(wall.colour.r, 0.001));
@@ -64,10 +75,10 @@ fn with_bricks(wall: Painted, on: OnWall) -> Painted {
   if much == 0 { return wall; }
   let pixel = max(on.pixel.x, on.pixel.y);
   let near = 1 - smoothstep(0.0012, 0.004, pixel);
-  let grain = hills(vec3f(on.at / 0.045, f32(on.seed & 0xff)), pixel / 0.045).w;
+  let grain = hills_aslant(on.at / 0.045, f32(on.seed & 0xff), pixel / 0.045).w;
   var crumbs = vec4f(0);
-  if near > 0 { crumbs = near * hills(vec3f(on.at / 0.011, 7), pixel / 0.011); }
-  let worn = 0.0018 * grain + 0.0012 * crumbs.w;
+  if near > 0 { crumbs = near * hills_aslant(on.at / 0.011, 7, pixel / 0.011); }
+  let worn = 0.002 * grain + 0.002 * crumbs.w;
 
   // The eye comes down aslant. It meets the face of a brick, or past its edge the side of the next one, or the mortar.
   let face = laid(on.at, on.seed, worn);
@@ -78,9 +89,7 @@ fn with_bricks(wall: Painted, on: OnWall) -> Painted {
   let mortar = 1 - shown - side;
   // The way from the mortar to the lamp may go through a brick.
   let hidden = on_brick(laid(back + BACK * way_to_lamp(on), on.seed, worn), on.pixel);
-  // Of the two sides that may show, one end of a brick is seen only from that end, and all else is its upper side.
-  let faces = select(vec2f(0, 1), next.way, next.way.x * on.behind.x > 0);
-  let lamp = shown + side * lamp_on_side(faces, on) + mortar * (1 - hidden);
+  let lamp = shown + side * lamp_on_side(side_seen(next, on), on) + mortar * (1 - hidden);
 
   // The bricks and what is seen of the mortar have the colour of the wall between them, so nothing changes as they come.
   let pale = mix(vec3f(0.46, 0.42, 0.36), wall.colour * 1.4 + 0.08, 0.3);
@@ -108,11 +117,18 @@ fn with_bricks(wall: Painted, on: OnWall) -> Painted {
 // The pores and the grains of sand in clay or mortar, from about a centimetre down to a tenth of a millimetre. They are lit
 // like small hills, and the deepest are dark. `crumbs` are the largest of them.
 fn roughness(on: OnWall, pixel: f32, crumbs: vec4f, much: f32) -> f32 {
-  let fine = hills(vec3f(on.at / 0.0026, 11), pixel / 0.0026);
-  let sand = hills(vec3f(on.at / 0.0007, 13), pixel / 0.0007);
-  let lit = dot(0.05 * crumbs.xy + 0.06 * fine.xy + 0.05 * sand.xy, -on.lamp.xy);
-  let pores = 0.3 * smoothstep(0.35, 0.65, -crumbs.w) + 0.3 * smoothstep(0.4, 0.7, -fine.w);
-  return much * (lit + 0.07 * crumbs.w + 0.08 * fine.w + 0.08 * sand.w) - pores;
+  let fine = hills_aslant(on.at / 0.0026, 11, pixel / 0.0026);
+  let sand = hills_aslant(on.at / 0.0005, 13, pixel / 0.0005);
+  let lit = dot(0.06 * crumbs.xy + 0.08 * fine.xy + 0.06 * sand.xy, -on.lamp.xy);
+  let pores = 0.26 * smoothstep(0.35, 0.65, -crumbs.w) + 0.32 * smoothstep(0.35, 0.65, -fine.w);
+  return much * (lit + 0.1 * crumbs.w + 0.12 * fine.w + 0.1 * sand.w) - pores;
+}
+
+// Hills on a wall. The pattern begins again after a few steps, and on a wall the eye would find that out. So the wall cuts
+// through it aslant, and no two stretches of it are alike.
+fn hills_aslant(at: vec2f, apart: f32, pixel: f32) -> vec4f {
+  let one = hills(TURNED * vec3f(at, apart), pixel);
+  return vec4f(one.xyz * TURNED, one.w);
 }
 
 // A line round a brick, from where a row is some pens high. The hand lifts the pen here and there.

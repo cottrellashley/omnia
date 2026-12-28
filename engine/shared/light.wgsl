@@ -170,6 +170,9 @@ fn washed(surface: Surface, point: vec3f) -> vec3f {
 const IN_SHADE = vec3f(0.62, 0.68, 0.84);
 const LEVEL = 0.52;
 
+// How much of the light of a lamp comes to a shade from all the walls and streets round it.
+const AROUND = vec3f(0.26, 0.22, 0.18);
+
 // The light that a spot of a thing gives toward the eye.
 fn lit(surface: Surface, point: vec3f, toward: vec3f) -> vec3f {
   let body = bodies[thing_under(surface) - 1];
@@ -186,6 +189,8 @@ fn lit(surface: Surface, point: vec3f, toward: vec3f) -> vec3f {
       let sky = (0.02 + 0.5 * (1 - exp(-3.5 * body.air.scatters))) * smoothstep(-0.12, 0.5, rise) * reaches;
       sum += surface.colour * sky * sky_seen(surface);
       reaches *= left_of_lamp(body.air, 1, rise);
+      // Walls and streets throw light at each other. So a shade between them is never only as blue as the sky.
+      if surface.thing >= ON_GROUND { sum += surface.colour * reaches * AROUND * max(rise, 0) * sky_seen(surface); }
     }
     // What stands on the ground may stand in the way of the brightest lamp, and so may its own shapes.
     if next == 0 && surface.thing >= ON_GROUND {
