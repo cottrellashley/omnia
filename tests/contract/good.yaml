@@ -128,3 +128,46 @@ evidence: [{ source: block:good/source, sure: made up }]
 descent: block:good/town
 from: [{ thing: block:good/old, share: 0.5 }]
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A cloud that was on its way to a ball when this starts. The ground goes in the ten years from 1000, and comes again
+# from 1200 on. How finely a map on it can be cut goes by the ball, and not by the cloud.
+thing: block:good/restless
+names: [{ name: Restless, language: en }]
+life: { start: 500 }
+parent: block:good/all
+rank: 5
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+part: body
+of: block:good/restless
+phases:
+  - { radius: 1e15, look: cloud, material: gas, surface: not stable }
+  - { date: 495, takes: 10 years, radius: 10, look: rock, material: rock }
+  - { date: 1000, takes: 10 years, radius: 10, look: rock, material: rock, surface: not stable }
+  - { date: 1200, takes: 5 years, radius: 12, look: rock, material: rock }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+part: map on a globe
+of: block:good/restless
+life: { start: 500, end: 1010 }
+detail: 0.1
+layers: [{ name: land, look: land, change: jumps, keys: [{ shapes: [] }] }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# This one never has any ground.
+thing: block:good/loose
+names: [{ name: Loose, language: en }]
+life: { start: 500 }
+parent: block:good/all
+rank: 5
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+part: body
+of: block:good/loose
+phases: [{ radius: 10, look: rock, material: rock, surface: not stable }]
+evidence: [{ source: block:good/source, sure: made up }]

@@ -1,14 +1,24 @@
 import type { Id } from '../../contract/names.ts';
+import type { Phase } from '../../contract/parts.ts';
 import type { Lean, Pair } from '../../contract/places.ts';
 import type { ExactDate, Span } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from './about.ts';
-import { bodyUnder, type Ground, groundUnder, type PlaceOnGround, placeOnGround, thingIn } from './ground.ts';
+import {
+  bodyUnder,
+  comeTo,
+  type Ground,
+  groundUnder,
+  isStable,
+  type PlaceOnGround,
+  placeOnGround,
+  thingIn,
+} from './ground.ts';
 import { carried } from './plates.ts';
 import { exactly, type Fraction, minus, NOTHING, type Precise, plus, precise } from './precise.ts';
-import { inDegrees, inTurns, type Side, side, sideAlong, wayTo } from './sides.ts';
+import { gently, inDegrees, inTurns, onTheWay, type Side, side, sideAlong, wayTo } from './sides.ts';
 import { inOne } from './time.ts';
 import {
   type Axes,
@@ -85,8 +95,23 @@ export function groundOf(world: World, { chosen, date }: View): Ground | undefin
 
 /** Which frame is in front. It follows from what is chosen, the date and the width, and from nothing of the window. */
 export function frameOf(world: World, view: View): 'stars' | 'ground' {
-  const { radius = 0 } = groundOf(world, view) ?? {};
-  return view.width < limits.pictures.groundJoin.atRadii * radius ? 'ground' : 'stars';
+  return view.width < joinOf(world, view) ? 'ground' : 'stars';
+}
+
+/**
+ * The width at which the ground comes in front, and 0 where it never does. A body that is on its way from one phase to
+ * another has two such widths. The smaller one counts, so its ground is in front only where that is so before and after.
+ * Where something on the ground is chosen, or stands in, the larger one counts. The eye then has all of that time to go to
+ * the thing, or to come back.
+ */
+export function joinOf(world: World, view: View): number {
+  const { phase, from = phase } = groundOf(world, view) ?? {};
+  const joins = [joinIn(from), joinIn(phase)];
+  return isHeld(world, view) ? Math.max(...joins) : Math.min(...joins);
+}
+
+function joinIn(phase?: Phase): number {
+  return phase && isStable(phase) ? limits.pictures.groundJoin.atRadii * phase.radius : 0;
 }
 
 /** Where the pin of a view is. */
@@ -113,8 +138,39 @@ export function eyeOf(world: World, view: View, frame: 'stars' | 'ground'): Axes
 
 /** The place of a body that lies under the middle of the picture. The eye stands straight above it. */
 export function sideUnder(world: World, view: View, body: Id): Side {
+  const { date } = view;
   const own = ownPlace(world, view);
-  return own ? carried(world, body, side(own.ground), own.plate, view.date) : sideNamed(world, view, body);
+  const place = own ? carried(world, body, side(own.ground), own.plate, date) : sideNamed(world, view, body);
+  const coming = isHeld(world, view) ? comingOf(world, view) : undefined;
+  if (!coming) return place;
+  // The plate under the place carries the whole way, so the way is gone as the globe lies when that has turned by 0.
+  const plate = own ? own.plate : plateOf(world, view, body);
+  const named = (place: Side, date: ExactDate) => inDegrees(carried(world, body, place, plate, date, 'back'));
+  const from = sideFrom(groundAxes(world, body, coming.edge), eyeOf(world, view, 'stars'));
+  const on = onTheWay(named(from, coming.edge), named(place, date), gently(coming.share));
+  return carried(world, body, on, plate, date);
+}
+
+/** Whether the date converts no pair of a view: something on the ground is chosen, or stands in for what is. */
+function isHeld(world: World, { chosen, date }: View): boolean {
+  return [chosen, aboutAt(world, chosen, date).about].some((id) => placeOnGround(world, id) !== undefined);
+}
+
+/**
+ * How far the ground has come in front, from 0 to 1, where it is so on one side only of the change that its body goes
+ * through. The edge is the instant at which it comes or goes. At that instant the eye stands where the pair of the stars
+ * puts it.
+ */
+function comingOf(
+  world: World,
+  view: View,
+): { readonly share: number; readonly edge: ExactDate } | undefined {
+  const { phase, from, share = 1 } = groundOf(world, view) ?? {};
+  if (!phase?.date || !from) return undefined;
+  const [wasInFront, isInFront] = [from, phase].map((phase) => view.width < joinIn(phase));
+  if (wasInFront === isInFront) return undefined;
+  if (isInFront) return { share, edge: phase.date.date };
+  return { share: 1 - share, edge: comeTo(phase) ?? phase.date.date };
 }
 
 /** The own place of what a view is about, where that lies on the ground and the pin follows it. The eye goes there. */

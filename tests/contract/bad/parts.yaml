@@ -68,8 +68,71 @@ part: body
 of: block:good/old
 phases:
   - { radius: 5, look: rock, material: rock }
-  - { date: 1150, radius: 6, look: rock, material: rock }
-  - { date: 1150, radius: 7, look: rock, material: rock } # says: This is no later than the one before it. Put the list in order of date.
+  - { date: 1150, takes: 1 year, radius: 6, look: rock, material: rock }
+  - { date: 1150, takes: 1 year, radius: 7, look: rock, material: rock } # says: This is no later than the one before it. Put the list in order of date.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A ball that comes to its first phase from nothing
+part: body
+of: block:good/old
+phases:
+  - { takes: 5 years, radius: 5, look: rock, material: rock } # says: No phase comes before the first, so nothing leads to it. Leave "takes" out, or give a phase before this one.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A phase that takes no time to come, and one whose surface is neither the one nor the other
+part: body
+of: block:good/old
+phases:
+  - { radius: 5, look: rock, material: rock, surface: wobbly } # says: "surface" is "wobbly". Give one of these: stable, not stable.
+  - { date: 1150, takes: 0 days, radius: 6, look: rock, material: rock } # says: "takes" is "0 days". Give a length of time longer than nothing.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A phase that is still on its way when the next one begins
+part: body
+of: block:good/old
+phases:
+  - { radius: 5, look: rock, material: rock }
+  - { date: 1050, takes: 50.1 years, radius: 6, look: rock, material: rock } # says: The next phase begins before this change is over. Give a shorter time, or a later date for the next phase.
+  - { date: 1100, takes: 50 years, radius: 7, look: rock, material: rock }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A ball that would jump to another size in one step
+part: body
+of: block:good/old
+phases:
+  - { radius: 5, look: rock, material: rock }
+  - { date: 1050, radius: 6, look: rock, material: rock } # says: The body is not as it was in the phase before, and nothing says how long it took to change. Give "takes", such as "takes: 100 years".
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A lamp that would go out in one step
+part: body
+of: block:good/old
+phases:
+  - { radius: 5, look: rock, material: rock, light: { watts: 1e20, kelvin: 3000 } }
+  - { date: 1050, radius: 5, look: rock, material: rock } # says: The body is not as it was in the phase before, and nothing says how long it took to change. Give "takes", such as "takes: 100 years".
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A time for a change of which nothing shows
+part: body
+of: block:good/old
+phases:
+  - { radius: 5, look: rock, material: rock }
+  - { date: 1050, takes: 5 years, radius: 5, look: rock, material: iron } # says: Only what the body is made of changes here, and that changes at the date. Leave "takes" out.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A phase that is the same as the one before it
+part: body
+of: block:good/old
+phases:
+  - { radius: 5, look: rock, material: rock }
+  - { date: 1050, takes: 5 years, radius: 5, look: rock, material: rock } # says: Nothing changes in this phase. Correct it, or leave it out.
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---

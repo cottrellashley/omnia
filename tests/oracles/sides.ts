@@ -33,6 +33,29 @@ export function inTurns(degrees: number): Fraction {
   return times(exactly(degrees), { over: 1n, under: 360n });
 }
 
+/**
+ * A place on the way from one to another, for so much of that way. North stays at the top of the picture, so the globe
+ * turns about its own axis, the shorter way round.
+ */
+export function onTheWay([longitude, latitude]: Pair, [toLongitude, toLatitude]: Pair, share: number): Side {
+  return side([
+    longitude + share * shorterWay(toLongitude - longitude),
+    latitude + share * (toLatitude - latitude),
+  ]);
+}
+
+/** The shorter way round to the same direction, in degrees. Where both ways are as long, it is the one of 180 and not -180. */
+export function shorterWay(degrees: number): number {
+  const turn = ((degrees % 360) + 360) % 360;
+  return turn > 180 ? turn - 360 : turn;
+}
+
+/** A share of a way that is gone at one speed, as one that starts and stops gently. */
+export function gently(share: number): number {
+  const at = Math.min(Math.max(share, 0), 1);
+  return at * at * (3 - 2 * at);
+}
+
 /** The way from the middle to a side: longitude 0 lies toward x, longitude 90 toward y, and latitude 90 toward z. */
 export function wayTo([longitude, latitude]: Side): Vector {
   const { sine, cosine } = latitude;

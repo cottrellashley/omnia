@@ -143,7 +143,7 @@ thing: block:bad/x
 names: [{ name: X, language: en }]
 life: { start: 1200 }
 parent: block:good/all
-place: { ground: [0, 0], plate: east } # says: "block:good/all" has no ground. Name a thing that has a part of the kind "body", or give it one.
+place: { ground: [0, 0], plate: east } # says: "block:good/all" has no ground. Name a thing that has a part of the kind "body" with a stable surface, or give it one.
 rank: 1
 evidence: [{ source: block:good/source, sure: made up }]
 
@@ -193,19 +193,19 @@ evidence: [{ source: block:good/source, sure: made up }]
 happening: block:bad/x
 names: [{ name: X, language: en }]
 moment: 1200
-where: { thing: block:good/all, ground: [0, 0] } # says: "block:good/all" has no ground. Name a thing that has a part of the kind "body", or give it one.
+where: { thing: block:good/all, ground: [0, 0] } # says: "block:good/all" has no ground. Name a thing that has a part of the kind "body" with a stable surface, or give it one.
 rank: 1
 effects:
   - effect: crater
     on: block:good/all
     life: { start: 1200 }
-    within: { circle: { middle: [0, 0], radius: 10 } } # says: "block:good/all" has no ground. Name a thing that has a part of the kind "body", or give it one.
+    within: { circle: { middle: [0, 0], radius: 10 } } # says: "block:good/all" has no ground. Name a thing that has a part of the kind "body" with a stable surface, or give it one.
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
 # A map of such ground
 part: map on a globe
-of: block:good/all # says: "block:good/all" has no ground. Name a thing that has a part of the kind "body", or give it one.
+of: block:good/all # says: "block:good/all" has no ground. Name a thing that has a part of the kind "body" with a stable surface, or give it one.
 detail: 1000
 layers: [{ name: land, look: land, change: jumps, keys: [{ shapes: [] }] }]
 evidence: [{ source: block:good/source, sure: made up }]
@@ -231,7 +231,7 @@ evidence: [{ source: block:good/source, sure: made up }]
 part: lines
 of: block:good/flash
 lines:
-  - { look: road, points: [[0, 0], [1, 1]] } # says: "block:good/all" has no ground. Name a thing that has a part of the kind "body", or give it one.
+  - { look: road, points: [[0, 0], [1, 1]] } # says: "block:good/all" has no ground. Name a thing that has a part of the kind "body" with a stable surface, or give it one.
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
@@ -259,11 +259,31 @@ rank: 1
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
+# A thing that goes on while the ground under it is not there
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 900, end: 1300 } # says: This goes on after the ground under it, which ends on 1010-07-02 22:12:00. Correct one of the two dates.
+parent: block:good/restless
+place: { ground: [0, 0] }
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A thing on a ball whose surface is never stable
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 900, end: 1300 }
+parent: block:good/loose
+place: { ground: [0, 0] } # says: "block:good/loose" has no ground. Name a thing that has a part of the kind "body" with a stable surface, or give it one.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
 # A line along such ground, and the orbit of something that goes round nothing
 part: lines
 of: block:good/all
 lines:
-  - { look: road, points: [[0, 0], [1, 1]] } # says: "block:good/all" has no ground. Name a thing that has a part of the kind "body", or give it one.
+  - { look: road, points: [[0, 0], [1, 1]] } # says: "block:good/all" has no ground. Name a thing that has a part of the kind "body" with a stable surface, or give it one.
   - { look: orbit, track: block:good/ball }
   - { look: orbit, track: block:good/old } # says: "block:good/old" goes round nothing. Give it a "place" with an "orbit", or leave this line out.
 evidence: [{ source: block:good/source, sure: made up }]
@@ -371,9 +391,9 @@ part: body
 of: block:good/old
 phases:
   - { radius: 5, look: rock, material: rock } # says: This counts for nothing: what it shows starts on 1000-07-02 12:00:00, and by then the next one has taken over. Correct the dates, or take this out.
-  - { date: 900, radius: 6, look: rock, material: rock }
-  - { date: 1150, radius: 7, look: rock, material: rock }
-  - { date: 1500, radius: 8, look: rock, material: rock } # says: This counts for nothing: what it shows ends on 1200-07-02 00:00:00, and this comes later. Correct the dates, or take this out.
+  - { date: 900, takes: 1 year, radius: 6, look: rock, material: rock }
+  - { date: 1150, takes: 1 year, radius: 7, look: rock, material: rock }
+  - { date: 1500, takes: 1 year, radius: 8, look: rock, material: rock } # says: This counts for nothing: what it shows ends on 1200-07-02 00:00:00, and this comes later. Correct the dates, or take this out.
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---

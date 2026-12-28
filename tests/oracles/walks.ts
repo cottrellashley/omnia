@@ -7,7 +7,7 @@ import { aboutAt } from './about.ts';
 import { viewOf } from './by-hand.ts';
 import { isDuring } from './exists.ts';
 import { groundUnder, placeOnGround } from './ground.ts';
-import { clicked, zoomed } from './moves.ts';
+import { clicked, instantsOf, zoomed } from './moves.ts';
 import { pictureOf, seenAt } from './picture.ts';
 import { frameOf, middleOf } from './pin.ts';
 import { toNumber } from './precise.ts';
@@ -57,13 +57,7 @@ export function randomViews(world: World): View[] {
   const share = () => whole(0, 2 ** 53) / 2 ** 53;
   const pair = (): Pair => [share() * 360 - 180, share() * 180 - 90];
   const { things, parts, release } = world;
-  const instants = [
-    ...[...things, ...parts].flatMap(({ life }) => [life?.start.date, life?.end?.date]),
-    ...parts.flatMap((part) => (part.kind === 'body' ? part.phases.map(({ date }) => date?.date) : [])),
-    release.present,
-  ]
-    .flatMap((date) => (date ? [inOne(date)] : []))
-    .sort((a, b) => (a < b ? -1 : 1));
+  const instants = [...instantsOf(world), inOne(release.present)].sort((a, b) => (a < b ? -1 : 1));
   const moment = () => {
     const at = whole(1, instants.length);
     const [from = 0n, to = 0n] = instants.slice(at - 1, at + 1);

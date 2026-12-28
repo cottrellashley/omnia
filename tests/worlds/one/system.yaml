@@ -20,6 +20,7 @@ phases:
     material: plasma
     light: { watts: 6.0e26, kelvin: 4400 }
   - date: -4530000000
+    takes: 15000000 years
     radius: 6.957e8
     look: star
     material: plasma
@@ -66,7 +67,7 @@ part: body
 of: block:one/moon
 phases:
   - { radius: 1.70e6, look: molten, material: rock }
-  - { date: -4400000000, radius: 1.7374e6, look: bare rock, material: rock }
+  - { date: -4400000000, takes: 25000000 years, radius: 1.7374e6, look: bare rock, material: rock }
 evidence: [{ source: block:one/made-up, sure: made up }]
 
 ---

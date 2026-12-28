@@ -16,7 +16,8 @@ In `engine/plan` and `engine/brain`.
 - **The plan**: what to draw for one picture, as a value that can be saved and drawn again. It names which pages, which level and which tiles, which keys in time, how far each crossing has gone, the eye in the frame in front, and the quality in force.
 - The chosen thing and its pin at any date. The tree at a date. What a view shows when the chosen thing is not there yet, or is gone.
 - Places in 64-bit numbers, measured from the eye, each node counting from its own middle.
-- **The frames**: which is in front for a view, the pair of angles that steers, and the conversion between the stars and the ground at the stated width.
+- **What a ball is at a date**, by D-0048: its size, its light, and how much of each of its two looks shows while it goes from one phase to the next.
+- **The frames**: which is in front for a view, the pair of angles that steers, and the conversion between the stars and the ground at the stated width. While a body changes, the smaller of its two joins counts, and the larger for something on its ground. The eye goes over to such a thing as its ground comes.
 - **The middle and the top of the picture** on the way in, and what a click or a drag leaves over, by decision notes D-0041 and D-0044.
 - **What each move makes of a view**, by D-0047: a click, a drag by so many widths of the picture, a zoom, another date, and a run of the date. The drag on the ground lets go of what it takes out of the picture. Every move stops at the ends of the ruler and of the release.
 - **The place that the pin takes up** as the date starts to move. The brain is handed the plate that lies under that place, because only the pages of the map can say which it is. While nobody knows yet, the place keeps its longitude and latitude. Once the answer is there, the pin is set as if it had been known from the start.
@@ -36,6 +37,7 @@ In `engine/plan` and `engine/brain`.
 - Another date and back gives the same picture, for every thing of both tiny worlds and each sort of pin, with something left over as well.
 - The place under the eye stays there while the date runs, and so does a thing that was clicked, on a plate as well. An answer about the plate that comes 100 pictures late ends in the same view as one that comes at once. The oracle `plates.ts` gives the answers.
 - What faces the eye goes with the hand, against the oracle `hand.ts`.
+- What each ball is at 1,000 random dates and at both ends of every change, against the oracle `ground.ts`.
 - The brain's time for one plan is recorded, on the build machine, as a number that is not a claim about a laptop.
 
 ## Done when
@@ -50,4 +52,4 @@ In `engine/plan` and `engine/brain`.
 
 ## Read first
 
-[design.md](../design.md): "The view", "Crossings", "The parts of the engine". Decision notes [D-0002](../decisions/0002-the-view.md), [D-0012](../decisions/0012-simplifications.md), [D-0017](../decisions/0017-places-up-and-tiles.md), [D-0040](../decisions/0040-what-is-in-front-and-what-stands-in.md), [D-0041](../decisions/0041-the-middle-of-the-picture.md), [D-0044](../decisions/0044-where-two-rules-of-a-view-meet.md) and [D-0047](../decisions/0047-a-drag-and-the-place-under-the-eye.md).
+[design.md](../design.md): "The view", "Crossings", "The parts of the engine". Decision notes [D-0002](../decisions/0002-the-view.md), [D-0012](../decisions/0012-simplifications.md), [D-0017](../decisions/0017-places-up-and-tiles.md), [D-0040](../decisions/0040-what-is-in-front-and-what-stands-in.md), [D-0041](../decisions/0041-the-middle-of-the-picture.md), [D-0044](../decisions/0044-where-two-rules-of-a-view-meet.md), [D-0047](../decisions/0047-a-drag-and-the-place-under-the-eye.md) and [D-0048](../decisions/0048-how-a-ball-changes-with-time.md).

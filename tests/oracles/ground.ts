@@ -1,12 +1,14 @@
 import type { Id } from '../../contract/names.ts';
+import type { Light, Phase } from '../../contract/parts.ts';
 import type { Place } from '../../contract/places.ts';
 import type { Thing } from '../../contract/things.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { World } from '../../contract/world.ts';
 import { isDuring } from './exists.ts';
-import { inOne } from './time.ts';
+import { exactly, type Fraction, minus, plus, precise, times, toNumber } from './precise.ts';
+import { dateIn, inOne } from './time.ts';
 
-/* Whose ground it is that something lies on, and how large that body is at a date. */
+/* Whose ground it is that something lies on, and what that body is at a date. */
 
 export function thingIn({ things }: World, id: Id): Thing {
   const thing = things.find((thing) => thing.id === id);
@@ -23,41 +25,106 @@ export function placeOnGround(world: World, id: Id): PlaceOnGround | undefined {
   return parent === undefined ? undefined : placeOnGround(world, parent);
 }
 
-/** The ground under something: whose it is, and how large that body is. */
-export interface Ground {
+/** The ground under something: whose it is, and what that body is. */
+export interface Ground extends Ball {
   readonly body: Id;
-  readonly radius: number;
 }
 
-/** The ground that a thing lies on or has at a date. In space there is none, nor before the body under it is a ball. */
+/**
+ * The ground that a thing lies on or has at a date. In space there is none. It is there while the body under it has a
+ * stable surface, or is on its way to one or from one.
+ */
 export function groundUnder(world: World, id: Id, date: ExactDate): Ground | undefined {
   const body = bodyUnder(world, id);
-  const radius = body === undefined ? undefined : radiusOf(world, body, date);
-  return body === undefined || radius === undefined ? undefined : { body, radius };
+  const ball = body === undefined ? undefined : ballAt(world, body, date);
+  if (body === undefined || !ball) return undefined;
+  return isStable(ball.phase) || (ball.from && isStable(ball.from)) ? { body, ...ball } : undefined;
 }
 
-/** The radius of the ground that a thing lies on or has, at its largest. It is the same on every date, and 0 in space. */
+/**
+ * The radius of the ground that a thing lies on or has, at its largest among the phases with a stable surface. It is the
+ * same on every date, and 0 in space.
+ */
 export function largestRadius(world: World, id: Id): number {
   const body = bodyUnder(world, id);
   const phases = world.parts.flatMap((part) => (part.kind === 'body' && part.of === body ? part.phases : []));
-  return Math.max(0, ...phases.map(({ radius }) => radius));
+  return Math.max(0, ...phases.filter(isStable).map(({ radius }) => radius));
 }
 
-/** Whose ground is meant where something lies on a thing: its own, or that of the body under it. */
+/**
+ * Whose ground is meant where something lies on a thing: its own, or that of the body under it. A body has one if its
+ * surface is stable at some date.
+ */
 export function bodyUnder(world: World, id: Id): Id | undefined {
   const { place, parent } = thingIn(world, id);
   const isInSpace = !placeOnGround(world, id);
-  if (isInSpace && world.parts.some(({ kind, of }) => kind === 'body' && of === id)) return id;
+  const hasOwn = world.parts.some(
+    (part) => part.kind === 'body' && part.of === id && part.phases.some(isStable),
+  );
+  if (isInSpace && hasOwn) return id;
   if (parent === undefined || (isInSpace && place)) return undefined;
   return bodyUnder(world, parent);
 }
 
-/** The radius of a body at a date: that of the phase it is in. While it is no ball, it has none. */
-function radiusOf(world: World, body: Id, date: ExactDate): number | undefined {
+/** Whether a body in a phase has a ground. */
+export function isStable({ surface }: Phase): boolean {
+  return surface === 'stable';
+}
+
+/** What a body is at a date. */
+export interface Ball {
+  /** The phase that began last. */
+  readonly phase: Phase;
+  /** The one before it, for as long as the body is still on its way from there. */
+  readonly from?: Phase;
+  /** How much of that way is done, from 0 up to 1. */
+  readonly share: number;
+  readonly radius: number;
+  readonly light?: Light;
+}
+
+/** What a body is at a date. Before its first phase it is no ball, and neither is it while its part is not there. */
+export function ballAt(world: World, body: Id, date: ExactDate): Ball | undefined {
   if (!isDuring(thingIn(world, body).life, date)) return undefined;
   const phases = world.parts.flatMap((part) => {
     const isThere = part.of === body && (!part.life || isDuring(part.life, date));
     return isThere && part.kind === 'body' ? part.phases : [];
   });
-  return phases.findLast((phase) => !phase.date || inOne(phase.date.date) <= inOne(date))?.radius;
+  const at = phases.findLastIndex((phase) => !phase.date || inOne(phase.date.date) <= inOne(date));
+  const [phase, from] = [phases[at], phases[at - 1]];
+  if (!phase) return undefined;
+  const share = shareOf(phase, date);
+  if (!from || share.over >= share.under) return { phase, share: 1, radius: phase.radius, ...lightOf(phase) };
+  /** So much of the way from one amount to another, gone at one speed. */
+  const onTheWay = (start: number, end: number) => {
+    return toNumber(precise(plus(exactly(start), times(minus(exactly(end), exactly(start)), share))));
+  };
+  const [before, after] = [from.light, phase.light];
+  // A light that comes or goes has its own colour all the while.
+  const light = (before || after) && {
+    watts: onTheWay(before?.watts ?? 0, after?.watts ?? 0),
+    kelvin: onTheWay((before ?? after)?.kelvin ?? 0, (after ?? before)?.kelvin ?? 0),
+  };
+  return {
+    phase,
+    from,
+    share: toNumber(precise(share)),
+    radius: onTheWay(from.radius, phase.radius),
+    ...(light && { light }),
+  };
+}
+
+function lightOf({ light }: Phase): Pick<Ball, 'light'> {
+  return light ? { light } : {};
+}
+
+/** How much of the way to a phase is done at a date. Where that takes no time, all of it is. */
+function shareOf({ date: start, takes }: Phase, date: ExactDate): Fraction {
+  if (!start || !takes) return { over: 1n, under: 1n };
+  return { over: inOne(date) - inOne(start.date), under: inOne(takes) };
+}
+
+/** The instant at which a body has come to a phase. */
+export function comeTo({ date, takes }: Phase): ExactDate | undefined {
+  return date && dateIn(inOne(date.date) + (takes ? inOne(takes) : 0n));
 }
