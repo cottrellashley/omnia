@@ -1,7 +1,7 @@
 # D-0015: How exact time is written, rounded and refused
 
 - Date: 28 December 2026
-- Status: accepted, for version 0 of the contract
+- Status: accepted, for version 0 of the contract. [D-0022](0022-notches-and-addresses.md) replaces how dates reach the chip
 - Decided by: the agent that built change 0002
 - Raised by: change 0002, which leaves open how a date is written, which way part of a nanosecond is rounded, and what a doubt in years is worth
 

@@ -15,52 +15,24 @@ import {
   words,
 } from './reading.ts';
 import { type Tile, tile } from './tiles.ts';
-import { compareDates, type ExactDate, type Stretch, toNanoseconds } from './time/dates.ts';
-import { exactDate, exactSpan, stretch } from './time/exact.ts';
-import type { PageTime } from './time/on-chip.ts';
+import { compareDates, type ExactDate, type Stretch } from './time/dates.ts';
+import { exactDate, stretch } from './time/exact.ts';
+import type { Notches } from './time/notches.ts';
+
+/*
+ * There are two sorts of page, and each is one file.
+ *
+ * A page of content is named by the hash of what it holds. It never changes, and it is checked against its name.
+ *
+ * A page of the directory says which pages of content there are, and from when to when each serves. It is named by the
+ * hash of its address: the release, and what it speaks of. Whoever knows what to look up can work out where it lies, so
+ * no page has to list all the others, and the root of a release stays small however much is in the block.
+ */
 
 /** The version of the contract that this code speaks. A page of another version is refused, and never guessed at. */
 export const VERSION = 0;
 
-/** What stands at the head of a page, before its data. */
-export interface PageHeader {
-  readonly contract: typeof VERSION;
-  /**
-   * What the page holds: a tile of a map, the outside that a parent holds of a child, a piece of the directory, or one
-   * of the three indexes, which are of times, of names and of what the zoom has to show.
-   */
-  readonly holds: 'tile' | 'outside' | 'directory' | 'times' | 'names' | 'cover';
-  /** The thing that it belongs to. */
-  readonly of: Id;
-  readonly layer?: string;
-  readonly tile?: Tile;
-  /** The dates that it serves. */
-  readonly dates: Stretch;
-  /** How it counts its dates for the chip. */
-  readonly time: PageTime;
-  /** How many entries follow. */
-  readonly entries: number;
-}
-
-const count = number('a whole number, 0 or more', (count) => Number.isSafeInteger(count) && count >= 0);
-
-export const pageHeader = record<PageHeader>({
-  contract: only(VERSION, `This code reads version ${VERSION}. Cook the page again.`),
-  holds: oneOf('tile', 'outside', 'directory', 'times', 'names', 'cover'),
-  of: id,
-  layer: optional(name),
-  tile: optional(tile),
-  dates: stretch,
-  time: record<PageTime>({
-    epoch: exactDate,
-    unit: andThen(exactSpan, (unit, given) => {
-      return toNanoseconds(unit) > 0n ? unit : refuse(given, 'Give a unit longer than nothing.');
-    }),
-  }),
-  entries: count,
-});
-
-/** The name of a page: the hash of what it holds, by SHA-256. It is also the address of the page. */
+/** The name of a page, which says where it lies: a hash by SHA-256, in 64 digits. */
 export type PageName = string;
 
 export const pageName: Reader<PageName> = words(
@@ -68,38 +40,175 @@ export const pageName: Reader<PageName> = words(
   /^[\da-f]{64}$/,
 );
 
-/** What the directory says of a layer, in one tile where the layer has tiles: which page serves which dates. */
-export interface DirectoryEntry {
+const count = number('a whole number, 0 or more', (count) => Number.isSafeInteger(count) && count >= 0);
+
+const version = only(VERSION, `This code reads version ${VERSION}. Cook the page again.`);
+
+/** What stands at the head of a page of content, before its data. */
+export interface ContentHeader {
+  readonly contract: typeof VERSION;
+  /** One tile of a layer of a map, or the outsides of everything that lies directly in a thing. */
+  readonly holds: 'tile' | 'outsides';
+  /** The thing that it belongs to. */
   readonly of: Id;
-  readonly layer: string;
+  /** The part of that thing, by its name, and what a tile is cut from: a layer, and in one that moves, a plate. */
+  readonly part?: string;
+  readonly layer?: string;
+  readonly plate?: string;
   readonly tile?: Tile;
+  /** The dates that it serves. */
+  readonly dates: Stretch;
+  /** The dates that it speaks of. */
+  readonly notches: Notches;
+  /** How many entries follow. */
+  readonly entries: number;
+}
+
+export const contentHeader = record<ContentHeader>({
+  contract: version,
+  holds: oneOf('tile', 'outsides'),
+  of: id,
+  part: optional(name),
+  layer: optional(name),
+  plate: optional(name),
+  tile: optional(tile),
+  dates: stretch,
+  notches: andThen(list(exactDate, 0), (notches, given) => {
+    const late = firstOutOfOrder(notches);
+    return late < 0 ? notches : say(inside(given, late), 'This is no later than the notch before it.');
+  }),
+  entries: count,
+});
+
+/** What a page of the directory speaks of. Its name follows from this alone. */
+export interface PageAddress {
+  readonly release: string;
+  /**
+   * The root of the release, one thing in the tree, the tiles of a map, or a piece of one of the three indexes, which
+   * are of times, of names and of what the zoom has to show.
+   */
+  readonly holds: 'root' | 'thing' | 'tiles' | 'times' | 'names' | 'cover';
+  readonly of?: Id;
+  readonly part?: string;
+  /** For tiles, the one that stands over all that the page speaks of. */
+  readonly tile?: Tile;
+  /** Which piece of an index, counted from 0. */
+  readonly piece?: number;
+}
+
+const pageAddress = record<PageAddress>({
+  release: name,
+  holds: oneOf('root', 'thing', 'tiles', 'times', 'names', 'cover'),
+  of: optional(id),
+  part: optional(name),
+  tile: optional(tile),
+  piece: optional(count),
+});
+
+/** What stands at the head of a page of the directory. It proves that an answer is what was asked for, and all of it. */
+export interface DirectoryHeader {
+  readonly contract: typeof VERSION;
+  readonly address: PageAddress;
+  /** The hash of everything that follows. */
+  readonly hash: PageName;
+  /** How many entries follow. */
+  readonly entries: number;
+}
+
+export const directoryHeader = record<DirectoryHeader>({
+  contract: version,
+  address: pageAddress,
+  hash: pageName,
+  entries: count,
+});
+
+/** The name of the page that lies at an address. */
+export function nameAt({
+  release,
+  holds,
+  of = '',
+  part = '',
+  tile,
+  piece = 0,
+}: PageAddress): Promise<PageName> {
+  const place = tile ? [tile.face, tile.level, tile.x, tile.y] : [];
+  return hashOf(new TextEncoder().encode(JSON.stringify([release, holds, of, part, place, piece])));
+}
+
+/** The hash of some bytes, by SHA-256. */
+export async function hashOf(bytes: Uint8Array<ArrayBuffer>): Promise<PageName> {
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  return Array.from(hash, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+/** How many levels one page of tiles in the directory speaks of: that of its own tile, and the three below it. */
+const LEVELS_TOGETHER = 4;
+
+/** The tile whose page of the directory speaks of this one. */
+export function tileOver({ face, level, x, y }: Tile): Tile {
+  const above = level % LEVELS_TOGETHER;
+  return { face, level: level - above, x: x >> above, y: y >> above };
+}
+
+/** A page of content, and how many bytes come over the line for it. */
+export interface PageLink {
+  readonly page: PageName;
+  readonly bytes: number;
+}
+
+export const pageLink = record<PageLink>({ page: pageName, bytes: count });
+
+/** What the directory says of a thing: the way to it from the top of the tree. */
+export interface ThingEntry {
+  /** Every thing on the way, from the root of the tree to the thing itself. */
+  readonly way: readonly {
+    readonly thing: Id;
+    /** The page with the outsides of all that lies directly in it, where anything does. */
+    readonly inside?: PageLink;
+  }[];
+}
+
+export const thingEntry = record<ThingEntry>({
+  way: list(record<ThingEntry['way'][number]>({ thing: id, inside: optional(pageLink) })),
+});
+
+/** What the directory says of one tile of a layer: which page serves which dates. */
+export interface TileEntry {
+  readonly layer: string;
+  /** In a layer that moves, the plate that carries this tile. The globe is then cut as it lies when that has turned by 0. */
+  readonly plate?: string;
+  readonly tile: Tile;
+  /** Its level in time: how often the count of its keys was halved, for a pace at which they would pass too fast. */
+  readonly halved: number;
   /** In order of date. Each holds until the next one, and the last until the end. */
   readonly cuts: readonly Cut[];
   /** The first instant that nothing here serves. */
   readonly end: ExactDate;
 }
 
-/** From a date on, a page. Or nothing, where it is known that there is nothing to show. */
+/** From a date on, a page. Or no page, where the layer covers the whole tile, or shows nothing in it. */
 export type Cut =
-  | { readonly from: ExactDate; readonly page: PageName; readonly bytes: number }
+  | ({ readonly from: ExactDate } & PageLink)
+  | { readonly from: ExactDate; readonly whole: true }
   | { readonly from: ExactDate; readonly nothing: true };
 
-export const directoryEntry: Reader<DirectoryEntry> = andThen(
-  record<DirectoryEntry>({
-    of: id,
+export const tileEntry: Reader<TileEntry> = andThen(
+  record<TileEntry>({
     layer: name,
-    tile: optional(tile),
+    plate: optional(name),
+    tile,
+    halved: count,
     cuts: list(
       oneForm<Cut>({
         page: record({ from: exactDate, page: pageName, bytes: count }),
+        whole: record({ from: exactDate, whole: only(true, 'Give true, or name a page.') }),
         nothing: record({ from: exactDate, nothing: only(true, 'Give true, or name a page.') }),
       }),
     ),
     end: exactDate,
   }),
   (entry, given) => {
-    const dates = [...entry.cuts.map(({ from }) => from), entry.end];
-    const late = dates.findIndex((date, at) => at > 0 && compareDates(dates[at - 1] as ExactDate, date) >= 0);
+    const late = firstOutOfOrder([...entry.cuts.map(({ from }) => from), entry.end]);
     if (late < 0) return entry;
     const where = late < entry.cuts.length ? inside(given, 'cuts', late, 'from') : inside(given, 'end');
     return say(
@@ -108,6 +217,11 @@ export const directoryEntry: Reader<DirectoryEntry> = andThen(
     );
   },
 );
+
+/** The place of the first date that is no later than the one before it, or -1 where all are in order. */
+function firstOutOfOrder(dates: readonly ExactDate[]): number {
+  return dates.findIndex((date, at) => at > 0 && compareDates(dates[at - 1] as ExactDate, date) >= 0);
+}
 
 /** Reads the one value that can stand here. */
 function only<const Value>(value: Value, advice: string): Reader<Value> {

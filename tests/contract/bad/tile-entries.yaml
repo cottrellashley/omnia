@@ -1,16 +1,18 @@
-# A cut with neither a page nor a word that there is nothing, and one that says it in the wrong way
-of: block:bad/x
+# A cut that says nothing of what is there, and one that says it in the wrong way
 layer: land
+tile: { face: 0, level: 0, x: 0, y: 0 }
+halved: 0
 cuts:
-  - from: { day: 0, nanoseconds: 0 } # says: Number 1 of "cuts" is {"from":{"day":0,"nanoseconds":0}}. Give a record with "page" or "nothing".
+  - from: { day: 0, nanoseconds: 0 } # says: Number 1 of "cuts" is {"from":{"day":0,"nanoseconds":0}}. Give a record with "page", "whole" or "nothing".
   - from: { day: 9, nanoseconds: 0 }
     nothing: false # says: "nothing" is false. Give true, or name a page.
 end: { day: 20, nanoseconds: 0 }
 
 ---
 # A page that is named by hand
-of: block:bad/x
 layer: land
+tile: { face: 0, level: 0, x: 0, y: 0 }
+halved: 0
 cuts:
   - from: { day: 0, nanoseconds: 0 }
     page: land-0 # says: "page" is "land-0". Give the hash of the page, as 64 digits from 0 to 9 and a to f.
@@ -19,17 +21,19 @@ end: { day: 20, nanoseconds: 0 }
 
 ---
 # Cuts out of order
-of: block:bad/x
 layer: land
+tile: { face: 0, level: 0, x: 0, y: 0 }
+halved: 0
 cuts:
   - { from: { day: 9, nanoseconds: 0 }, nothing: true }
-  - { from: { day: 3, nanoseconds: 0 }, nothing: true } # says: This is no later than the date before it. Put the cuts in order of date, and then the end.
+  - { from: { day: 3, nanoseconds: 0 }, whole: true } # says: This is no later than the date before it. Put the cuts in order of date, and then the end.
 end: { day: 20, nanoseconds: 0 }
 
 ---
 # An end before the last cut
-of: block:bad/x
 layer: land
+tile: { face: 0, level: 0, x: 0, y: 0 }
+halved: 0
 cuts:
   - { from: { day: 3, nanoseconds: 0 }, nothing: true }
 end: { day: 3, nanoseconds: 0 } # says: This is no later than the date before it. Put the cuts in order of date, and then the end.

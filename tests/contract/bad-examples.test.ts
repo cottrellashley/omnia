@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { directoryEntry, pageHeader } from '../../contract/pages.ts';
+import { contentHeader, directoryHeader, tileEntry } from '../../contract/pages.ts';
 import { type Reader, read } from '../../contract/reading.ts';
 import { type LineFault, readRecipes } from '../../contract/recipes.ts';
 import { pictureWindow, view } from '../../contract/view.ts';
@@ -16,9 +16,10 @@ const GOOD = { path: 'good.yaml', text: readFileSync(new URL('./good.yaml', impo
 
 /** The records that no recipe gives. Their examples are read alone, and every other one as a part of a good world. */
 const ALONE: Readonly<Record<string, Reader<unknown>>> = {
-  'directory-entries.yaml': directoryEntry,
+  'content-headers.yaml': contentHeader,
+  'directory-headers.yaml': directoryHeader,
   'exact-views.yaml': view,
-  'page-headers.yaml': pageHeader,
+  'tile-entries.yaml': tileEntry,
   'windows.yaml': pictureWindow,
 };
 
