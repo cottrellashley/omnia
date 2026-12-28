@@ -12,7 +12,17 @@ place: { orbit: { radius: 2.53e20, period: 212000000 years, zero: 2000-01-01 00:
 reach: 1.5e18
 frame: { lean: { by: 119.811, toward: 83.616 } }
 rank: 80
-flow: [{ pace: 1000000 years }]
+# It passes slowly while the Sun is born, together with the stars out of the same cloud.
+flow:
+  - { date: -4700000000, pace: 100000000 years }
+  - { date: -4620000000, pace: 3000000 years }
+  - { date: -4590000000, pace: 3000000 years }
+  - { date: -4572000000, pace: 1000000 years }
+  - { date: -4556000000, pace: 1000000 years }
+  - { date: -4450000000, pace: 20000000 years }
+  - { date: -4300000000, pace: 100000000 years }
+  - { date: -300000000, pace: 100000000 years }
+  - { date: "2027-01-01 00:00", pace: 1000000 years }
 evidence:
   - { source: block:cosmos/bland-hawthorn-2016, sure: worked out }
   - { source: block:cosmos/gravity-2019, sure: measured, facts: [place] }

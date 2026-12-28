@@ -13,7 +13,7 @@ What there is to see at each scale in each age, from the Bang to now, and how fa
 | Dark, to 100 million years | **A red glow that fades out of sight. The gas draws together into threads** | – | – | – |
 | First stars and galaxies, to 1 billion years | **Points of light where the threads meet.** Bubbles of clear gas grow round them and join | Small clumps of stars fall together | – | – |
 | The galaxy grows, to 4,590 million years ago | **A web of galaxies. Space has spread ever faster for the last 6 billion years.** The most stars are made some 10 billion years ago | **A thick disc, then a thin one with arms.** A smaller galaxy falls in some 10 billion years ago | Stars come and go. Few of the ones near us today are there | – |
-| The Sun and its planets are born, 4,590 to 4,350 million years ago | **The same web, a third smaller than today** | **The Sun goes round it once in some 212 million years** | A dark cloud makes some thousand stars, and the Sun is one of them. They drift apart over 100 million years | A knot of the cloud falls in. A disc, with lanes where planets grow. The gas is gone after 5 million years. **The young Sun, large and orange. Small worlds among the planets, which fall into them for 50 million years.** The giant planets change their ways |
+| The Sun and its planets are born, 4,590 to 4,350 million years ago | **The same web, a third smaller than today** | **The Sun goes round it once in some 212 million years** | **A dark cloud makes some thousand stars, and the Sun is one of them. What is left of it glows. They drift apart over 100 million years** | A knot of the cloud falls in. **A disc of gas and dust, with a lane that Jupiter clears. The gas is gone after 5 million years.** **The young Sun, large and orange. Small worlds among the planets, which fall into them for 50 million years.** The giant planets change their ways |
 | The young Earth, to 2,500 million years ago | – | The same | The neighbours change all the time, because every star goes its own way | **The Sun gives 0.7 to 0.8 of today's light** |
 | The long middle, to 540 million years ago | – | The same | The same | **The Sun grows brighter by 1 part in 100 in some 110 million years** |
 | Life on land, to 2.6 million years ago | – | The Sun goes round a little more than twice | The same | – |
@@ -51,6 +51,11 @@ These paces are choices, and no facts. A recipe gives them in the `flow` of a th
 | | 100 million years after | 50 million years | 10 s |
 | | 1 billion years after | 150 million years | 14 s |
 | | 4 billion years after | 300 million years | 33 s |
+| The nearest stars, 2 and a half minutes in all | 8,500 million years ago | 100 million years | 41 s |
+| | 4,620, a dark cloud | 3 million years | 20 s |
+| | 4,572, the Sun and a thousand stars | 1 million years | 16 s |
+| | 4,556, they drift apart | 20 million years, and then more | 20 s |
+| | 4,300 to now, the neighbours change | 100 million years, and less towards the end | 54 s |
 | The Solar System, 2 and a half minutes in all | 4,590 million years ago, a dark cloud | 2 million years | 28 s |
 | | 4,568, it falls in | 200,000 years | 18 s |
 | | 4,562, the gas is gone | 500,000 years | 32 s |
@@ -58,13 +63,15 @@ These paces are choices, and no facts. A recipe gives them in the `flow` of a th
 | | 4,000 to 100, little happens | 100 million years | 61 s |
 | | The present | 10 days | |
 | The Earth, 9 minutes in all | 4,566 million years ago, it gathers | 300,000 years to 3 million | 47 s |
-| | The four days round the great impact | 1 to 6 hours | 43 s |
+| | The day of the great impact | 10 minutes for two hours, and up to 6 hours before and after | 39 s |
 | | 1,000 years later | 1,000 years, and then more and more | 28 s |
 | | 2 million years later, steam | 1 million years | 18 s |
 | | 4,400, the first sea | 20 million years | 12 s |
 | | 4,000 to 2,500, the first lands | 50 million years | 30 s |
 | | 2,500 to 2,300, the first ice from pole to pole | 10 million years | 12 s |
-| | 2,300 to 760, Columbia and Rodinia | 50 million years | 31 s |
+| | 2,300 to 1,300, Columbia | 50 million years | 20 s |
+| | 1,300 to 840, the lands race into Rodinia | 20 million years | 20 s |
+| | 840 to 760, it breaks | 50 million years | 2 s |
 | | 760 to 620, ice from pole to pole twice | 1 to 12 million years | 30 s |
 | | 620 to 540, the first animals | 5 million years | 14 s |
 | | 540 to 40, life on land | 10 million years | 53 s |
