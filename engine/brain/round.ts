@@ -11,7 +11,7 @@ import { type Fixed, fixedIn, fromParent } from './fixed.ts';
 import type { HeldBall } from './looks.ts';
 import { type PlaceOnGround, placeOnGround, sideAt } from './over.ts';
 import { eyeOverPlace, inTheWay, widthAt } from './perspective.ts';
-import { whirls } from './rounds.ts';
+import { goneIntoRing } from './rounds.ts';
 import { type GroundSeen, groundSeen, type Stand, seenIn } from './stand.ts';
 import { groundUnder } from './tree.ts';
 import { into, minus, NO_WAY, outOf, plus, times, type Vector } from './vectors.ts';
@@ -127,9 +127,8 @@ export function roundOf(known: Known, ways: readonly [Along, ...Along[]], view: 
         const own = lit && lit.high === undefined ? inSpace(outside, lit.at, ball) : round;
         // What has neither a place nor a ball of its own lies in the middle of its parent, so the view is as wide at it.
         const seen = outside.place || ball ? own : { ...own, width: round.width };
-        // What the view is about stands still on its way round, and so does all that this lies in.
         const { place } = outside;
-        const whirl = !further && place && 'orbit' in place ? whirls(place.orbit, rounds.pace) : 0;
+        const whirl = place && 'orbit' in place ? goneIntoRing(outside.id, place.orbit, rounds) : 0;
         if (further) seenOf.set(outside.id, seen);
         if (!lit) continue;
         const { at, high } = lit;

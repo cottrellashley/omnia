@@ -1,7 +1,7 @@
 import { reachAt } from '../../contract/growth.ts';
 import type { Outside } from '../../contract/outside.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
-import { dateOfPlace, dateOfTurn, type Rounds } from './rounds.ts';
+import { dateOfTurn, goneRoundOn, type Rounds } from './rounds.ts';
 import type { Way } from './tree.ts';
 import { degreesRound } from './turns.ts';
 import {
@@ -94,12 +94,11 @@ export function fromParent(thing: Outside, fixed: Fixed, rounds: Rounds): Vector
  */
 export function onCircle(
   { id, place }: Outside,
-  { circle, distance }: Fixed,
+  { circle, distance, axes }: Fixed,
   rounds: Rounds,
 ): readonly [out: Vector, along: Vector] {
   if (!circle || !place || !('orbit' in place)) return [NO_WAY, NO_WAY];
-  const { orbit } = place;
-  const [out, along] = turnedOnZ(circle, degreesRound(orbit, dateOfPlace(rounds, id, orbit)));
+  const [out, along] = turnedOnZ(circle, goneRoundOn(circle, axes[2], id, place.orbit, rounds));
   return [times(distance, out), times(distance, along)];
 }
 

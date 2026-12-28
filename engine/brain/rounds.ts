@@ -1,41 +1,51 @@
+import { dot } from '../../contract/directions.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Orbit, Turn } from '../../contract/places.ts';
 import { type ExactDate, toNanoseconds } from '../../contract/time/dates.ts';
 import { type Pace, STILL } from '../../contract/time/pace.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
-import type { Vector } from './vectors.ts';
+import { degreesRound } from './turns.ts';
+import { type Axes, asLongitude, type Vector } from './vectors.ts';
 import { softly } from './widths.ts';
 
 /*
- * At which date of its round a picture tells something that goes round, by decision note D-0190.
+ * Where on its round a picture tells something that goes round, by decision note D-0190.
  *
- * At rest, and as long as a person can follow it, that is the date of the view. At speed one instant would be as wrong as
- * any other, and the picture would flicker. So what the view is about stands still there, and so does all that this lies
- * in. Whatever goes round beside it becomes its ring.
+ * At rest, and as long as a person can follow it, that is where it is at the date of the view. At speed one instant would
+ * be as wrong as any other, and the picture would flicker. So what the view is about stands still there, and so does all
+ * that this lies in. Whatever goes round beside it becomes its ring.
  */
 
 const { standsStill, becomesRing } = limits.fastTime;
 
-/** The date of a view, how fast it runs, and what goes round too fast at that pace to be followed. */
+const DEGREES = 180 / Math.PI;
+
+/** The date of a view, how fast it runs, and what of all that goes round is to stand still at speed. */
 export interface Rounds {
   readonly date: ExactDate;
   readonly pace: Pace;
-  /** What stands still on its way round, by its id, and the date at which it is told. */
-  readonly places: ReadonlyMap<Id, ExactDate>;
-  /** The same for a ground that stands still. */
-  readonly grounds: ReadonlyMap<Id, ExactDate>;
   /**
-   * Where day and night go too fast over the ground under the subject: the way from its middle to the lamp that gives it
-   * the most light, along the axes of the root.
+   * How far the middle of the picture has come to what the view is about, and to each thing that this lies in, from 0 up to
+   * 1. So far they stand still at speed. From further off they are like anything beside them.
    */
-  readonly lamp?: Vector;
+  readonly stands: ReadonlyMap<Id, number>;
+  /** Of a ground that stands still, the date at which it is told. */
+  readonly grounds: ReadonlyMap<Id, ExactDate>;
+  /** Where day and night go too fast over the ground under the subject to be followed, or nearly so. */
+  readonly hour?: Hour;
 }
 
-const NONE: ReadonlyMap<Id, ExactDate> = new Map();
+/** The hour that a picture at speed has over a ground. */
+export interface Hour {
+  /** The way from the middle of the body to the lamp that gives it the most light, along the axes of the root. */
+  readonly lamp: Vector;
+  /** How far that has come to a stand: more than 0, and up to 1. */
+  readonly held: number;
+}
 
 /** Everything as it is at a date. */
 export function atRest(date: ExactDate): Rounds {
-  return { date, pace: STILL, places: NONE, grounds: NONE };
+  return { date, pace: STILL, stands: new Map(), grounds: new Map() };
 }
 
 /** How many times something goes round in a second of watching, on or back. */
@@ -43,24 +53,67 @@ export function roundsASecond({ period }: Pick<Orbit | Turn, 'period'>, pace: Pa
   return Math.abs(Number(toNanoseconds(pace)) / Number(toNanoseconds(period)));
 }
 
-/** Whether something goes round too fast to be followed, by how many times it does in a second of watching. */
-export function isTooFast(aSecond: number): boolean {
-  return aSecond > standsStill.aboveRounds;
+/** How far something has come to a stand, from 0 up to 1, that goes round so many times in a second of watching. */
+export function heldAt(aSecond: number): number {
+  return comesIn(standsStill, aSecond);
 }
 
-/** How far something that goes round has become its ring, from 0 up to 1. */
+/** How far the line of an orbit has become an even ring, from 0 up to 1, because something goes round on it so fast. */
 export function whirls(orbit: Orbit, pace: Pace): number {
-  const { fromRounds, toRounds } = becomesRing;
-  const gone = (roundsASecond(orbit, pace) - fromRounds) / (toRounds - fromRounds);
-  return softly(Math.min(1, Math.max(0, gone)));
+  return comesIn(becomesRing, roundsASecond(orbit, pace));
 }
 
-/** The date at which the place of something on its circle is told. What has become its ring stands where it began. */
-export function dateOfPlace({ date, pace, places }: Rounds, id: Id, orbit: Orbit): ExactDate {
-  return places.get(id) ?? (whirls(orbit, pace) === 1 ? orbit.zero : date);
+/** How far something is gone itself, because only its ring shows. */
+export function goneIntoRing(id: Id, orbit: Orbit, { pace, stands }: Rounds): number {
+  return (1 - (stands.get(id) ?? 0)) * whirls(orbit, pace);
 }
+
+/** How far something has come in that does so over a stretch of rounds in a second. */
+function comesIn({ fromRounds, toRounds }: typeof becomesRing, aSecond: number): number {
+  return softly(Math.min(1, Math.max(0, (aSecond - fromRounds) / (toRounds - fromRounds))));
+}
+
+/**
+ * How far something that goes round is drawn from where it comes to stand, in degrees, once it is so far on its way there:
+ * from 0, where it goes round as it does, up to 1, where it stands.
+ *
+ * On that way it lingers there more and more, and hurries through the far side. From half of the way on it only swings to
+ * and fro. So nothing jumps while the pace grows.
+ */
+export function settling(off: number, held: number): number {
+  const angle = off / DEGREES;
+  return Math.atan2((1 - held) * Math.sin(angle), (1 - held) * Math.cos(angle) + held) * DEGREES;
+}
+
+/**
+ * How far something is told to have gone round on its circle, in degrees. Up is that of the thing itself.
+ *
+ * It stands still where the middle of its circle stands over its own equator. So neither of its poles is turned away from
+ * the light, and it stands at the same place whatever the view is about. What has become its ring lies there as well.
+ */
+export function goneRoundOn(circle: Axes, up: Vector, id: Id, orbit: Orbit, rounds: Rounds): number {
+  const { date, pace, stands } = rounds;
+  const goes = degreesRound(orbit, date);
+  const near = stands.get(id) ?? 0;
+  // What becomes its ring comes to a stand as well, but only once little of itself is left to be seen.
+  const isFaint = softly(Math.max(0, 2 * whirls(orbit, pace) - 1));
+  const held = heldAt(roundsASecond(orbit, pace)) * (near + (1 - near) * isFaint);
+  if (held === 0) return goes;
+  const stop = overEquator(circle, up);
+  return stop + settling(asLongitude(goes - stop), held);
+}
+
+/** How far something has gone round where the middle of its circle stands over its equator, on its way over to the south. */
+function overEquator([x, y]: Axes, up: Vector): number {
+  const [atStart, further] = [dot(x, up), dot(y, up)];
+  // A circle that lies level with the equator has the middle over that all the way round.
+  return Math.hypot(atStart, further) < LEVEL ? 0 : Math.atan2(-atStart, further) * DEGREES;
+}
+
+/** Up leans less than this out of its circle, as a share of its length, where that is as good as none. */
+const LEVEL = 1e-9;
 
 /** The date at which the turn of a ground is told. */
 export function dateOfTurn({ date, pace, grounds }: Rounds, id: Id, turn: Turn): ExactDate {
-  return grounds.get(id) ?? (isTooFast(roundsASecond(turn, pace)) ? turn.zero : date);
+  return grounds.get(id) ?? (heldAt(roundsASecond(turn, pace)) === 1 ? turn.zero : date);
 }

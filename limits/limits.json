@@ -499,9 +499,10 @@
       "goneByCycles": 3
     },
     "standsStill": {
-      "limit": "What a picture is about, and the ground under the eye",
-      "proposed": "Goes round as it does up to 2.5 rounds a second. Beyond that it stands still",
-      "aboveRounds": 2.5
+      "limit": "What a picture is about, and the light over the ground under the eye",
+      "proposed": "Goes round as it does up to 1 round a second, and has come to a stand by 1.5",
+      "fromRounds": 1,
+      "toRounds": 1.5
     },
     "becomesRing": {
       "limit": "Whatever else goes round",
