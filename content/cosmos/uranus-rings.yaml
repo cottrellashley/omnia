@@ -1,0 +1,211 @@
+# The ten narrow rings of Uranus, from the inside out. They are as dark as coal, and most of them are only 2 km wide. So from
+# a distance at which the whole planet shows, no more than one or two are seen, as faint threads.
+#
+# Where they lie, how wide they are and how much light they stop are the numbers of the table of the Ring-Moon Systems Node.
+# Each is told as an even circle. The outermost, the Epsilon ring, is truly a little oval, and up to 96 km wide on one side.
+# The sheets of dust between them stop less than a hundredth of the light, and are left out.
+
+source: block:cosmos/uranus-ring-table
+title: Vital Statistics for Uranus's Rings
+by: NASA's Planetary Data System, Ring-Moon Systems Node
+link: https://pds-rings.seti.org/uranus/uranus_rings_table.html
+licence: Facts. Only the numbers are used.
+credit: NASA/PDS Ring-Moon Systems Node
+
+---
+source: block:cosmos/uranus-rings-age
+title: Creation of the Uranus rings and dust bands
+by: L. W. Esposito and J. E. Colwell
+link: https://doi.org/10.1038/339605a0
+licence: Facts. Only the numbers are used.
+credit: Esposito and Colwell 1989
+
+---
+# It stops 26 of every 100 parts of the light that falls straight on it.
+part: swarm
+name: Ring 6
+of: block:cosmos/uranus
+look: dark rings
+material: rock
+seed: 301
+count: 8.49e10
+greatest: 8.49e7
+each: { radius: { least: 0.2, most: 10 } }
+spread: { disc: { radius: 41838765, hole: 41837235, thick: 20 } }
+rounds: { way: as planets do, period: 8.39 hours, radius: 51149000 }
+there: [{ share: 0 }, { date: -600000000, share: 0 }, { date: -500000000, share: 1 }]
+evidence:
+  - { source: block:cosmos/uranus-ring-table, sure: measured, facts: [spread] }
+  - { source: block:cosmos/uranus-rings-age, sure: disputed, facts: [there] }
+  - { source: block:cosmos/omnia, sure: worked out }
+
+---
+# It stops 39 of every 100 parts of the light that falls straight on it.
+part: swarm
+name: Ring 5
+of: block:cosmos/uranus
+look: dark rings
+material: rock
+seed: 308
+count: 2.13e11
+greatest: 2.13e8
+each: { radius: { least: 0.2, most: 10 } }
+spread: { disc: { radius: 42235140, hole: 42232860, thick: 20 } }
+rounds: { way: as planets do, period: 8.39 hours, radius: 51149000 }
+there: [{ share: 0 }, { date: -600000000, share: 0 }, { date: -500000000, share: 1 }]
+evidence:
+  - { source: block:cosmos/uranus-ring-table, sure: measured, facts: [spread] }
+  - { source: block:cosmos/uranus-rings-age, sure: disputed, facts: [there] }
+  - { source: block:cosmos/omnia, sure: worked out }
+
+---
+# It stops 26 of every 100 parts of the light that falls straight on it.
+part: swarm
+name: Ring 4
+of: block:cosmos/uranus
+look: dark rings
+material: rock
+seed: 315
+count: 1.31e11
+greatest: 1.31e8
+each: { radius: { least: 0.2, most: 10 } }
+spread: { disc: { radius: 42572165, hole: 42569835, thick: 20 } }
+rounds: { way: as planets do, period: 8.39 hours, radius: 51149000 }
+there: [{ share: 0 }, { date: -600000000, share: 0 }, { date: -500000000, share: 1 }]
+evidence:
+  - { source: block:cosmos/uranus-ring-table, sure: measured, facts: [spread] }
+  - { source: block:cosmos/uranus-rings-age, sure: disputed, facts: [there] }
+  - { source: block:cosmos/omnia, sure: worked out }
+
+---
+# It stops 33 of every 100 parts of the light that falls straight on it.
+part: swarm
+name: Alpha ring
+of: block:cosmos/uranus
+look: dark rings
+material: rock
+seed: 322
+count: 6.69e11
+greatest: 6.69e8
+each: { radius: { least: 0.2, most: 10 } }
+spread: { disc: { radius: 44722230, hole: 44713770, thick: 20 } }
+rounds: { way: as planets do, period: 8.39 hours, radius: 51149000 }
+there: [{ share: 0 }, { date: -600000000, share: 0 }, { date: -500000000, share: 1 }]
+evidence:
+  - { source: block:cosmos/uranus-ring-table, sure: measured, facts: [spread] }
+  - { source: block:cosmos/uranus-rings-age, sure: disputed, facts: [there] }
+  - { source: block:cosmos/omnia, sure: worked out }
+
+---
+# It stops 26 of every 100 parts of the light that falls straight on it.
+part: swarm
+name: Beta ring
+of: block:cosmos/uranus
+look: dark rings
+material: rock
+seed: 329
+count: 5.74e11
+greatest: 5.74e8
+each: { radius: { least: 0.2, most: 10 } }
+spread: { disc: { radius: 45665745, hole: 45656255, thick: 20 } }
+rounds: { way: as planets do, period: 8.39 hours, radius: 51149000 }
+there: [{ share: 0 }, { date: -600000000, share: 0 }, { date: -500000000, share: 1 }]
+evidence:
+  - { source: block:cosmos/uranus-ring-table, sure: measured, facts: [spread] }
+  - { source: block:cosmos/uranus-rings-age, sure: disputed, facts: [there] }
+  - { source: block:cosmos/omnia, sure: worked out }
+
+---
+# It stops 33 of every 100 parts of the light that falls straight on it.
+part: swarm
+name: Eta ring
+of: block:cosmos/uranus
+look: dark rings
+material: rock
+seed: 336
+count: 1.33e11
+greatest: 1.33e8
+each: { radius: { least: 0.2, most: 10 } }
+spread: { disc: { radius: 47176800, hole: 47175200, thick: 20 } }
+rounds: { way: as planets do, period: 8.39 hours, radius: 51149000 }
+there: [{ share: 0 }, { date: -600000000, share: 0 }, { date: -500000000, share: 1 }]
+evidence:
+  - { source: block:cosmos/uranus-ring-table, sure: measured, facts: [spread] }
+  - { source: block:cosmos/uranus-rings-age, sure: disputed, facts: [there] }
+  - { source: block:cosmos/omnia, sure: worked out }
+
+---
+# It stops 26 of every 100 parts of the light that falls straight on it.
+part: swarm
+name: Gamma ring
+of: block:cosmos/uranus
+look: dark rings
+material: rock
+seed: 343
+count: 1.36e11
+greatest: 1.36e8
+each: { radius: { least: 0.2, most: 10 } }
+spread: { disc: { radius: 47628075, hole: 47625925, thick: 20 } }
+rounds: { way: as planets do, period: 8.39 hours, radius: 51149000 }
+there: [{ share: 0 }, { date: -600000000, share: 0 }, { date: -500000000, share: 1 }]
+evidence:
+  - { source: block:cosmos/uranus-ring-table, sure: measured, facts: [spread] }
+  - { source: block:cosmos/uranus-rings-age, sure: disputed, facts: [there] }
+  - { source: block:cosmos/omnia, sure: worked out }
+
+---
+# It stops 39 of every 100 parts of the light that falls straight on it.
+part: swarm
+name: Delta ring
+of: block:cosmos/uranus
+look: dark rings
+material: rock
+seed: 350
+count: 4.91e11
+greatest: 4.91e8
+each: { radius: { least: 0.2, most: 10 } }
+spread: { disc: { radius: 48302300, hole: 48297700, thick: 20 } }
+rounds: { way: as planets do, period: 8.39 hours, radius: 51149000 }
+there: [{ share: 0 }, { date: -600000000, share: 0 }, { date: -500000000, share: 1 }]
+evidence:
+  - { source: block:cosmos/uranus-ring-table, sure: measured, facts: [spread] }
+  - { source: block:cosmos/uranus-rings-age, sure: disputed, facts: [there] }
+  - { source: block:cosmos/omnia, sure: worked out }
+
+---
+# It stops 10 of every 100 parts of the light that falls straight on it.
+part: swarm
+name: Lambda ring
+of: block:cosmos/uranus
+look: dark rings
+material: rock
+seed: 357
+count: 5.08e10
+greatest: 5.08e7
+each: { radius: { least: 0.2, most: 10 } }
+spread: { disc: { radius: 50025150, hole: 50022850, thick: 20 } }
+rounds: { way: as planets do, period: 8.39 hours, radius: 51149000 }
+there: [{ share: 0 }, { date: -600000000, share: 0 }, { date: -500000000, share: 1 }]
+evidence:
+  - { source: block:cosmos/uranus-ring-table, sure: measured, facts: [spread] }
+  - { source: block:cosmos/uranus-rings-age, sure: disputed, facts: [there] }
+  - { source: block:cosmos/omnia, sure: worked out }
+
+---
+# It stops 75 of every 100 parts of the light that falls straight on it.
+part: swarm
+name: Epsilon ring
+of: block:cosmos/uranus
+look: dark rings
+material: rock
+seed: 364
+count: 1.84e13
+greatest: 1.84e10
+each: { radius: { least: 0.2, most: 10 } }
+spread: { disc: { radius: 51178050, hole: 51119950, thick: 20 } }
+rounds: { way: as planets do, period: 8.39 hours, radius: 51149000 }
+there: [{ share: 0 }, { date: -600000000, share: 0 }, { date: -500000000, share: 1 }]
+evidence:
+  - { source: block:cosmos/uranus-ring-table, sure: measured, facts: [spread] }
+  - { source: block:cosmos/uranus-rings-age, sure: disputed, facts: [there] }
+  - { source: block:cosmos/omnia, sure: worked out }

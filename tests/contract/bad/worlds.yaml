@@ -154,7 +154,7 @@ names: [{ name: X, language: en }]
 life: { start: 1200 }
 parent: block:good/ball
 place: { ground: [0, 0], plate: none }
-frame: { turn: { period: 1 day, zero: 1900 } } # says: This lies on the ground, and turns with it. Leave its "frame" out.
+frame: { turn: { period: 1 day, zero: 1900-01-01 00:00 } } # says: This lies on the ground, and turns with it. Leave its "frame" out.
 rank: 1
 evidence: [{ source: block:good/source, sure: made up }]
 
@@ -675,7 +675,7 @@ thing: block:bad/x
 names: [{ name: X, language: en }]
 life: { start: 1250, end: 1500 }
 parent: block:good/cloud
-place: { orbit: { radius: 3000, period: 1 day, zero: 1900 } } # says: This lies 3,000 m from the middle of "block:good/cloud", which reaches only 2,000 m on 1250-07-02 12:00:00. Correct one of the two.
+place: { orbit: { radius: 3000, period: 1 day, zero: 1900-01-01 00:00 } } # says: This lies 3,000 m from the middle of "block:good/cloud", which reaches only 2,000 m on 1250-07-02 12:00:00. Correct one of the two.
 rank: 1
 evidence: [{ source: block:good/source, sure: made up }]
 
@@ -696,5 +696,132 @@ names: [{ name: X, language: en }]
 life: { start: 1199, end: 1201 }
 parent: block:good/cloud
 place: { point: [0, 1000.001, 0] } # says: This lies 1,000.001 m from the middle of "block:good/cloud", which reaches only 1,000 m on 1200-07-02 00:00:00. Correct one of the two.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Two leans, each of which could be counted from an orbit or from the axes of the ball
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/ball
+place:
+  orbit:
+    radius: 1e8
+    period: 30 days
+    zero: 1900-01-01 00:00
+    lean: { by: 5 } # says: The axes of "block:good/ball" do not lie along its own orbit, and nothing says which of the two this is counted from. Add "against: orbit" or "against: axes".
+frame:
+  lean: { by: 6 } # says: The orbit of this does not lie along the axes of "block:good/ball", and nothing says which of the two this is counted from. Add "against: orbit" or "against: axes".
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# An orbit that leans against that of its parent, which goes round nothing
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1050, end: 1150 }
+parent: block:good/old
+place: { orbit: { radius: 1, period: 1 day, zero: 1100-01-01 00:00, lean: { by: 5, against: orbit } } } # says: "block:good/old" goes round nothing, so there is no orbit to count from. Give "against: axes".
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A frame that leans against an orbit, of something that keeps still
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/ball
+place: { point: [1e8, 0, 0] }
+frame: { lean: { by: 5, against: orbit } } # says: This goes round nothing, so there is no orbit to count from. Give "against: axes".
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A day on something that goes round where no lamp is
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1050, end: 1150 }
+parent: block:good/old
+place: { orbit: { radius: 1, period: 1 year, zero: 1100-01-01 00:00 } }
+frame: { turn: { day: 24 hours, noon: 1100-01-01 12:00 } } # says: Neither this nor anything that it lies in goes round a lamp, so no noon comes here. Give the turn against the stars, with a "period" and a "zero".
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A day as long as the year, on something that stands upside down
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+place: { orbit: { radius: 1, period: 30 days, zero: 1900-01-01 00:00 } }
+frame:
+  lean: { by: 170 }
+  turn: { day: 30 days, noon: 1900-01-01 12:00 } # says: This stands upside down against its way round the lamp, and goes once round it or more from one noon to the next. So its ground would turn backward, or keep still. Give the turn against the stars, with a "period" and a "zero".
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Keys of an orbit and of a turn that come before a life or after it
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1000, end: 1200 }
+parent: block:good/all
+place:
+  orbit:
+    keys:
+      - { date: 800, radius: 1, period: 1 day } # says: This counts for nothing: this thing starts on 1000-07-02 12:00:00, and by then the next one has taken over. Correct the dates, or take this out.
+      - { date: 900, radius: 2, period: 1 day }
+      - { date: 1100, radius: 3, period: 1 day }
+    zero: 1100-01-01 00:00
+frame:
+  turn:
+    keys:
+      - { date: 1100, period: 1 day }
+      - { date: 1300, period: 2 days }
+      - { date: 1400, period: 3 days } # says: This counts for nothing: this thing ends on 1200-07-02 00:00:00, and this comes later. Correct the dates, or take this out.
+    zero: 1100-01-01 00:00
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# An orbit that grows out of a cloud that draws together
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200, end: 1500 }
+parent: block:good/cloud
+place: # says: This lies 4,500 m from the middle of "block:good/cloud", which reaches only 4,000 m on 1350-07-02 12:00:00. Correct one of the two.
+  orbit:
+    keys: [{ date: 1300, radius: 500, period: 1 day }, { date: 1350, radius: 4500, period: 2 days }]
+    zero: 1900-01-01 00:00
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Days that change where no lamp is
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1050, end: 1150 }
+parent: block:good/old
+place: { orbit: { radius: 1, period: 1 year, zero: 1100-01-01 00:00 } }
+frame:
+  turn:
+    keys: [{ date: 1060, day: 23 hours }, { date: 1140, day: 24 hours }] # says: Neither this nor anything that it lies in goes round a lamp, so no noon comes here. Give the turn against the stars, with a "period" and a "zero".
+    noon: 1100-01-01 12:00
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Days that grow as long as the year, on something that stands upside down
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+place: { orbit: { radius: 1, period: 30 days, zero: 1900-01-01 00:00 } }
+frame:
+  lean: { by: 170 }
+  turn:
+    keys: [{ date: 1300, day: 20 days }, { date: 1400, day: 30 days }] # says: This stands upside down against its way round the lamp, and goes once round it or more from one noon to the next. So its ground would turn backward, or keep still. Give the turn against the stars, with a "period" and a "zero".
+    noon: 1900-01-01 12:00
 rank: 1
 evidence: [{ source: block:good/source, sure: made up }]

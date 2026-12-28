@@ -14,6 +14,7 @@ import limits from '../../limits/limits.json' with { type: 'json' };
 import { type About, aboutAt } from '../oracles/about.ts';
 import { whatExists } from '../oracles/exists.ts';
 import { groundUnder, isStable, placeOnGround } from '../oracles/ground.ts';
+import { widestOn } from '../oracles/growth.ts';
 import { pictureOf } from '../oracles/picture.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { apartFromAbove } from './apart.ts';
@@ -165,7 +166,8 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     let view: View = lots.view();
     for (let step = 0; step < 10_000; step += 1) {
       const id = lots.thing();
-      const [date, width] = [lots.date(id), lots.width(id)];
+      const date = lots.date(id);
+      const width = Math.min(lots.width(id), widestOn(world, id, date) * (1 - 1e-12));
       const next = choose(known, view, id);
       if (!next) throw new Error(`${id} cannot be chosen from ${JSON.stringify(view)}`);
       // Where the width and the date change in one step, the date goes first.

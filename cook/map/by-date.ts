@@ -86,17 +86,20 @@ interface Listed {
 function listingOn(levels: readonly (readonly DrawnLayer[])[], dates: Notches): (entry: TileEntry) => Listed {
   const placeOf = (date: ExactDate) => Math.max(0, notchAt(dates, date));
   /** For each layer at each level of the tiles, the places of the keys that each level in time keeps. */
-  const kept = new Map<string, readonly (readonly number[])[]>();
-  for (const [level, layers] of levels.entries()) {
-    for (const { layer, plate, keys, end } of layers) {
-      const places = keys.map(({ from }) => placeOf(from));
-      const inTime = levelsInTime(keys, end).map((kept) => kept.map(({ at }) => places[at] as number));
-      kept.set(JSON.stringify([layer, plate, level]), inTime);
-    }
-  }
+  const kept = Map.groupBy(
+    levels.flatMap((layers, level) => {
+      return layers.map(({ layer, plate, tells, keys, end }) => {
+        const places = keys.map(({ from }) => placeOf(from));
+        const inTime = levelsInTime(keys, end).map((kept) => kept.map(({ at }) => places[at] as number));
+        return { called: JSON.stringify([layer, plate, level]), tells, inTime };
+      });
+    }),
+    ({ called }) => called,
+  );
   return (entry) => {
     const { layer, plate, tile, halved, cuts } = entry;
-    const finer = kept.get(JSON.stringify([layer, plate, tile.level]))?.[halved - 1];
+    const lots = kept.get(JSON.stringify([layer, plate, tile.level])) ?? [];
+    const finer = lots.find(({ tells }) => !tells || tells(wordOf(tile)))?.inTime[halved - 1];
     const bytes = [0];
     for (const cut of cuts) bytes.push((bytes.at(-1) as number) + sizeOf(cut));
     return {

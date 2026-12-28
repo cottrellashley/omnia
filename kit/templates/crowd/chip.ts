@@ -19,15 +19,16 @@ import { type Stretch, someOfCrowdAt, type TreeStood } from './packed.ts';
  *
  *   one number     in 9 bits the row of its stay, in 7 what they are, in 8 how many corners its stretch has, in 1 whether
  *                  the line is a round, and in 7 which block of its file it is
- *   one number     where its corners begin, in rows from the first row of the crowds
+ *   one number     how many rows further on its corners begin, and how far along them the stretch does, in steps of 1/64 m,
+ *                  each in 16 bits
  *   one number     how many go in the file on the whole line, and a number by chance for the file, each in 16 bits
  *   one number     how many rounds a day each of them goes
  *   four lengths   in metres, as small numbers: the whole line, where on it the stretch begins, how long the stretch is, and
  *                  how far to the right of it the file goes
  *
  * Last are the corners of the stretches, two in a row. Each takes 8 bytes: how far it lies to the right of the place of the
- * stay, how far ahead and how much higher, each in 16 bits and in steps of 1/16 m, and then how far along its stretch it
- * lies, in steps of 1/64 m.
+ * stay, how far ahead and how much higher, each in 16 bits and in steps of 1/16 m, and then how far along the corners of its
+ * stretch it lies, in steps of 1/64 m.
  */
 
 export const BYTES_A_ROW = 16;
@@ -64,9 +65,7 @@ export function rowsOfStretch(stretch: Stretch): number {
 }
 
 /** The files of a stretch, in blocks. */
-function blocksOf(stretch: Stretch): { readonly file: number; readonly block: number }[] {
-  const { long, files } = stretch;
-  const own = lengthOf(stretch);
+function blocksOf({ long, own, files }: Stretch): { readonly file: number; readonly block: number }[] {
   return files.flatMap(({ many }, file) => {
     // Chance shifts them, and they go on, so one more at each end may come in.
     const most = Math.min(many, Math.ceil((own / long) * many + 2 * SHIFTED) + 1);
@@ -74,11 +73,7 @@ function blocksOf(stretch: Stretch): { readonly file: number; readonly block: nu
   });
 }
 
-function lengthOf({ corners }: Stretch): number {
-  return waysAlong(corners).at(-1) ?? 0;
-}
-
-/** How far along its stretch each corner lies, in metres. */
+/** How far along the line through them each corner lies, in metres. */
 function waysAlong(corners: Stretch['corners']): number[] {
   let along = 0;
   return corners.map(({ at: [right, ahead] }, place) => {
@@ -175,14 +170,14 @@ class Rows {
   }
 
   addBlocks({ row, look, some }: OnPage<Stretch>): void {
-    const { long, begins, rounds, isRound, chance, files, corners } = some;
+    const { long, begins, own, lead, rounds, isRound, chance, files, corners } = some;
     const blocks = blocksOf(some).map(({ file, block }) => {
       const at = this.count;
       const { aside, many } = files[file] as Stretch['files'][number];
       const about =
         row + look * 2 ** 9 + corners.length * 2 ** 16 + (isRound ? 2 ** 24 : 0) + block * 2 ** 25;
-      this.#add(about, 0, many + (mixed(chance, file, many) % 2 ** 16) * 2 ** 16, rounds);
-      for (const [place, length] of [long, begins, lengthOf(some), aside].entries()) {
+      this.#add(about, pair(0, lead / SIZE), many + numberOfFile(chance, file, many) * 2 ** 16, rounds);
+      for (const [place, length] of [long, begins, own, aside].entries()) {
         this.#into.setFloat32(this.count * BYTES_A_ROW + 4 * place, length, true);
       }
       this.count += 1;
@@ -193,7 +188,7 @@ class Rows {
 
   addCorners(): void {
     for (const { stretch, blocks } of this.#waiting) {
-      for (const at of blocks) this.#into.setUint32(at * BYTES_A_ROW + 4, this.count, true);
+      for (const at of blocks) this.#into.setUint16(at * BYTES_A_ROW + 4, this.count - at, true);
       const along = waysAlong(stretch.corners);
       for (const [place, { at, up }] of stretch.corners.entries()) {
         const here = this.count * BYTES_A_ROW + 8 * place;
@@ -211,6 +206,11 @@ class Rows {
     }
     this.count += 1;
   }
+}
+
+/** A number of 16 bits that a file of a line has by chance. Whoever goes in it has a number of its own from that one. */
+export function numberOfFile(chance: number, file: number, many: number): number {
+  return mixed(chance, file, many) % 2 ** 16;
 }
 
 /** Two numbers of 16 bits in one of 32. The first has the lower half. */

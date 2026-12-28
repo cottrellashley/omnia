@@ -1,0 +1,200 @@
+# Mimas as an eye would see it, from the pictures of Cassini. Its colours are ours.
+# `tools/bodies` has drawn its sheets, and `npm run fold` has made them light enough to lie here.
+
+source: block:cosmos/cassini-mimas
+title: Mimas Global Map, June 2017, PIA17214
+by: The imaging team of Cassini, and the German Aerospace Center (DLR)
+link: https://science.nasa.gov/resource/mimas-global-map-june-2017/
+licence: Free to use, by the image policy of the Jet Propulsion Laboratory
+credit: "Map of Mimas: NASA/JPL-Caltech/Space Science Institute, DLR"
+
+---
+part: map on a globe
+name: from above
+of: block:cosmos/mimas
+detail: 304
+life: { start: { year: -4000000000, doubt: 400000000 } }
+picture:
+  sheets:
+    - {
+        face: 0,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: mimas/0-0.folded,
+        folded hash: 62a6ec843acf9e38ec0232fa8f596d6e,
+      }
+    - {
+        face: 1,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: mimas/0-1.folded,
+        folded hash: c03db82e5363d35c701e033d3fe63898,
+      }
+    - {
+        face: 2,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: mimas/0-2.folded,
+        folded hash: ea6723dcb564d2b3870279e7fd6f1c5f,
+      }
+    - {
+        face: 3,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: mimas/0-3.folded,
+        folded hash: cae6ab6d0f47bda70e96a123bad5e61b,
+      }
+    - {
+        face: 4,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: mimas/0-4.folded,
+        folded hash: 9924a52c8f2887f29acba2615c98012a,
+      }
+    - {
+        face: 5,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: mimas/0-5.folded,
+        folded hash: 682b2e71cddadefe1242205f0303af7d,
+      }
+    - {
+        face: 0,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: mimas/1-0.folded,
+        folded hash: c467f0ce0e4ab2d05dbd76655fbb67e1,
+      }
+    - {
+        face: 1,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: mimas/1-1.folded,
+        folded hash: dc981b986f4a53c2f5c07efd94823179,
+      }
+    - {
+        face: 2,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: mimas/1-2.folded,
+        folded hash: 2132d204967024fc796c481660e83415,
+      }
+    - {
+        face: 3,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: mimas/1-3.folded,
+        folded hash: 8228a9e6b32500021a93c54541571bf4,
+      }
+    - {
+        face: 4,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: mimas/1-4.folded,
+        folded hash: 8f2009e84ac52ffdf43398e3a9e5fc3a,
+      }
+    - {
+        face: 5,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: mimas/1-5.folded,
+        folded hash: 2213caa31cd83c98491a3d8829354174,
+      }
+    - {
+        face: 0,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: mimas/2-0.folded,
+        folded hash: 1ac7c020b081ffa9cd431d76dd58416c,
+      }
+    - {
+        face: 1,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: mimas/2-1.folded,
+        folded hash: e4c47a1dcc046084b3b347174bd47b88,
+      }
+    - {
+        face: 2,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: mimas/2-2.folded,
+        folded hash: 14a15e9544df55ed0680b4655bd94cc4,
+      }
+    - {
+        face: 3,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: mimas/2-3.folded,
+        folded hash: 3458ffd6c325e5eb3bd88866abc8b1d6,
+      }
+    - {
+        face: 4,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: mimas/2-4.folded,
+        folded hash: b133df4adb0fcaeaf2963fd321ed43c6,
+      }
+    - {
+        face: 5,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: mimas/2-5.folded,
+        folded hash: 41138cb34b5dec6d7028cf2bcc2b9ee2,
+      }
+evidence:
+  - { source: block:cosmos/cassini-mimas, sure: worked out }

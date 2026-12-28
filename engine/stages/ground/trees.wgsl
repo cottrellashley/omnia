@@ -6,14 +6,14 @@
 // The rows of the crowds on a page stand in the slot of its faces, behind those and behind the cover.
 @group(0) @binding(2) var<storage, read> rows: array<vec4u>;
 @group(0) @binding(3) var<storage, read> pages: array<StaysPage>;
-@group(0) @binding(4) var<storage, read> page_of_slot: array<u32>;
+@group(0) @binding(4) var<storage, read> page_of_piece: array<u32>;
 // The crowns: which way each leaf faces and how deep it lies, and then how light it is.
 @group(0) @binding(5) var smoothly: sampler;
 @group(0) @binding(6) var leaves: texture_2d_array<f32>;
 @group(0) @binding(7) var skins: texture_2d_array<f32>;
 
-// How many rows a slot has room for.
-override ROWS_A_SLOT: u32;
+// How many rows a piece of a shelf has room for.
+override ROWS_A_PIECE: u32;
 
 struct Seen {
   @builtin(position) at: vec4f,
@@ -27,7 +27,7 @@ struct Seen {
 
 @vertex
 fn crown(@builtin(vertex_index) corner: u32, @builtin(instance_index) at: u32) -> Seen {
-  let page = pages[page_of_slot[at / ROWS_A_SLOT]];
+  let page = pages[page_of_piece[at / ROWS_A_PIECE]];
   let tree = tree_in(rows[at]);
   let stay = stays[page.first + tree.row];
   var seen: Seen;
@@ -90,7 +90,7 @@ struct Stem {
 // The stem: a strip that gets thinner from the ground up into the crown.
 @vertex
 fn stem(@builtin(vertex_index) corner: u32, @builtin(instance_index) at: u32) -> Stem {
-  let page = pages[page_of_slot[at / ROWS_A_SLOT]];
+  let page = pages[page_of_piece[at / ROWS_A_PIECE]];
   let tree = tree_in(rows[at]);
   let stay = stays[page.first + tree.row];
   var seen: Stem;

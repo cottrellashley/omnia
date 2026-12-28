@@ -3,6 +3,7 @@ import type { Chip } from '../../gpu/chip.ts';
 import type { DrawPass, Pass } from '../../gpu/passes.ts';
 import { giveBackPicture, makeBufferPool, makeInnerPicture } from '../../gpu/pools.ts';
 import { buildShader, type ShaderPiece } from '../../gpu/shaders.ts';
+import { keptWhileNeeded } from '../../gpu/spare.ts';
 import type { Sight } from '../../plan/eye.ts';
 import type { Plan } from '../../plan/plan.ts';
 import { GLARE } from '../../plan/space.ts';
@@ -15,7 +16,7 @@ import laidCode from './laid.wgsl?raw';
 import { lensOf } from './lens.ts';
 import { Matters } from './matters.ts';
 import { buildMembers, FIRST_BODY } from './members.ts';
-import { PARTS_BYTES, Parts, pastOf, type Stand } from './past.ts';
+import { blocksFor, PARTS_BYTES, Parts, pastOf, type Stand } from './past.ts';
 import { ARMS, BEHIND, PARTS, POINTS, SEEN } from './pieces.ts';
 import { POINT_BYTES } from './points.ts';
 import { roomFor } from './room.ts';
@@ -32,10 +33,10 @@ export interface SpaceStage {
   /** Adds light to what was drawn before, and takes some of that away. It comes after all the others. */
   readonly pass: DrawPass;
   /**
-   * Takes in what a plan says of deep space. It is drawn until the next plan comes. A picture that `follows` another one
-   * may take a part of its glow from there.
+   * Takes in what a plan says of deep space. It is drawn until the next plan comes. A picture that follows another one,
+   * with so many of them `aSecond`, may take a part of its glow from there.
    */
-  take(plan: Plan, sight: Sight, follows?: boolean): void;
+  take(plan: Plan, sight: Sight, aSecond?: number): void;
   /** Whether the last picture took a part of its glow from the one before. */
   readonly leansBack: boolean;
   /** Draws onto this picture from now on. */
@@ -137,11 +138,56 @@ export async function buildSpace(
     if (bodies.count > 0) pass.draw(4, bodies.count, 0, FIRST_BODY);
   };
   const isNeeded = () => members.eighths + matters.count.things + bodies.count > 0;
+
+  let onto: LightAndDepth | undefined;
+  /** The pictures of the glow and of the halos are large, and close to a ground nothing needs them. */
+  const isKept = keptWhileNeeded();
+  function keepPictures(): void {
+    const isHere = isKept(isNeeded());
+    if (isHere === (inner !== undefined)) return;
+    inner?.giveBack();
+    stood = undefined;
+    inner = isHere && onto ? innerFor(onto) : undefined;
+  }
+
+  function innerFor({ room, light, depths }: LightAndDepth): Inner {
+    const glowing = [1, 2].map((one) => {
+      return makeInnerPicture(chip, `glow ${one}`, { ...smaller(room, 2), format: INNER });
+    });
+    const fresh = makeInnerPicture(chip, 'new pixels of the glow', { ...smaller(room, 4), format: INNER });
+    const haloed = makeInnerPicture(chip, 'halos', { ...smaller(room, 4), format: INNER });
+    const glows = glowing.map((one) => one.createView()) as [GPUTextureView, GPUTextureView];
+    const [freshView, halosView] = [fresh.createView(), haloed.createView()];
+    const eachOf = (read: (glow: GPUTextureView, before: GPUTextureView) => GPUBindGroup) => {
+      return [read(glows[0], glows[1]), read(glows[1], glows[0])] as const;
+    };
+    const listed = [sight, lens.at(0), members.points.at(0), members.before.at(0), depths];
+    const shining = [things.at(0), allMatters.at(0), billows.view, billows.sampler];
+    return {
+      light,
+      glows,
+      fresh: freshView,
+      halos: halosView,
+      reads: {
+        stars: reading(stars, listed),
+        halos: reading(halos, listed),
+        glow: reading(glow, [sight, ...shining, depths, ofParts.at(0)]),
+        joined: eachOf((_, before) => {
+          return reading(joined, [sight, ofParts.at(0), freshView, before, depths, between]);
+        }),
+        laid: eachOf((glow) => reading(laid, [sight, glow, halosView, depths, between])),
+      },
+      giveBack() {
+        for (const one of [...glowing, fresh, haloed]) giveBackPicture(chip, one);
+      },
+    };
+  }
+
   return {
     get leansBack() {
       return leansBack;
     },
-    take(plan, sight, follows = false) {
+    take(plan, sight, aSecond) {
       // A flat picture is one of the ground, and no sky shows over it.
       const { strewn, points: seen, exposure, width } = sight.perspective > 0 ? plan : { ...plan, ...NO_SKY };
       drawn = sight.pixels;
@@ -153,10 +199,11 @@ export async function buildSpace(
         things.write(0, matters.written.things);
         allMatters.write(0, matters.written.matters);
       }
+      keepPictures();
       const { stand } = matters;
-      const past = follows && stand && stood ? pastOf(stand, stood) : undefined;
+      const past = aSecond && stand && stood ? pastOf(stand, stood) : undefined;
       leansBack = past !== undefined;
-      if (stand && stood && past) parts.some(past, stand, stood);
+      if (aSecond && stand && stood && past) parts.some(past, stand, stood, blocksFor(aSecond));
       else parts.whole(drawn);
       ofParts.write(0, parts.written);
       now = now === 0 ? 1 : 0;
@@ -168,46 +215,12 @@ export async function buildSpace(
         device.queue.writeBuffer(members.points.buffer, FIRST_BODY * POINT_BYTES, bodies.written);
       }
     },
-    over({ room, light, depths }) {
-      inner?.giveBack();
+    over(picture) {
+      onto = picture;
+      if (!inner) return;
+      inner.giveBack();
       stood = undefined;
-      const glowing = [1, 2].map((one) => {
-        return makeInnerPicture(chip, `glow ${one}`, { ...smaller(room, 2), format: INNER });
-      });
-      const fresh = makeInnerPicture(chip, 'new pixels of the glow', { ...smaller(room, 4), format: INNER });
-      const haloed = makeInnerPicture(chip, 'halos', { ...smaller(room, 4), format: INNER });
-      const glows = glowing.map((one) => one.createView()) as [GPUTextureView, GPUTextureView];
-      const [freshView, halosView] = [fresh.createView(), haloed.createView()];
-      const eachOf = (read: (glow: GPUTextureView, before: GPUTextureView) => GPUBindGroup) => {
-        return [read(glows[0], glows[1]), read(glows[1], glows[0])] as const;
-      };
-      const listed = [sight, lens.at(0), members.points.at(0), members.before.at(0), depths];
-      inner = {
-        light,
-        glows,
-        fresh: freshView,
-        halos: halosView,
-        reads: {
-          stars: reading(stars, listed),
-          halos: reading(halos, listed),
-          glow: reading(glow, [
-            sight,
-            things.at(0),
-            allMatters.at(0),
-            billows.view,
-            billows.sampler,
-            depths,
-            ofParts.at(0),
-          ]),
-          joined: eachOf((_, before) => {
-            return reading(joined, [sight, ofParts.at(0), freshView, before, depths, between]);
-          }),
-          laid: eachOf((glow) => reading(laid, [sight, glow, halosView, depths, between])),
-        },
-        giveBack() {
-          for (const one of [...glowing, fresh, haloed]) giveBackPicture(chip, one);
-        },
-      };
+      inner = innerFor(picture);
     },
     passes: [
       members.pass,

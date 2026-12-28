@@ -16,6 +16,7 @@ import { atItsHour } from './racing.ts';
 import { ringsIn } from './rings.ts';
 import { goneInto, type Here, middleOfSubject, type PageInside, roundOf } from './round.ts';
 import { halvesOf, inShares } from './shares.ts';
+import { withClearRings } from './signs.ts';
 import { NO_SPACE, spaceIn } from './space.ts';
 import { type Stand, standOf } from './stand.ts';
 import { ballsCloseBy, ballsWithLooks, orbitsSeen, thingsSeen } from './things.ts';
@@ -52,7 +53,7 @@ function sceneOf(known: Known, view: View, window: Window): Scene | undefined {
   const { things: here, lamps: shining, pages } = roundOf(known, ways, view);
   const closest = ways.map((along) => closestOn(along, here));
   const halves = halvesOf(window);
-  const balls = ballsCloseBy(here, stand, halves);
+  const balls = ballsCloseBy(here, stand, view.date, halves);
   const grounds = groundsOn(known, here, balls, view.date);
   const looks = looksAsked(known, ballsWithLooks(here, stand, halves), view);
   return { stand, ways, here, shining, pages, closest, balls, grounds, looks };
@@ -114,7 +115,9 @@ export function planOf(known: Known, view: View, window: Window): Plan {
   const land = landsRead(known, view, window, grounds);
   const standing = staysRead(known, view, window, balls);
   const pace = inSeconds(paceOf(known, view));
-  const things = signsBeside(matter, thingsSeen(known, here, stand, view, halves, read));
+  const allSeen = signsBeside(matter, thingsSeen(known, here, stand, view, halves, read));
+  const extent = { width: 1, perspective: stand.perspective };
+  const things = withClearRings(allSeen, extent, view, (thing) => known.outside(thing)?.parent);
   const rings = ringsIn(here, stand, view.date, halves);
   const drawnAsBall = new Set(things.flatMap(({ thing, ball }) => (ball ? [thing] : [])));
   const asked = pagesOfThings(known, view);
@@ -166,6 +169,7 @@ export function planOf(known: Known, view: View, window: Window): Plan {
       ...standing.needs,
       ...matter.needs,
     ],
+    ...(read.isComingOut && { isComingOut: true }),
   };
 }
 

@@ -1,5 +1,5 @@
 # A swarm that says nothing of its members
-part: swarm # says: "look" is missing. Give a name, in letters, digits, spaces, dots and hyphens. # says: "material" is missing. Give a name, in letters, digits, spaces, dots and hyphens. # says: "seed" is missing. Give a whole number from 0 to 4,294,967,295. # says: "count" is missing. Give a whole number, from 2 to 9 million billion. # says: "each" is missing. Give a record with "radius" and "light". # says: "spread" is missing. Give a record with "ball", "disc" or "web".
+part: swarm # says: "look" is missing. Give a name, in letters, digits, spaces, dots and hyphens. # says: "material" is missing. Give a name, in letters, digits, spaces, dots and hyphens. # says: "seed" is missing. Give a whole number from 0 to 4,294,967,295. # says: "count" is missing. Give a whole number, from 2 to 9 million billion. # says: "each" is missing. Give a record with "is", "radius" and "light". # says: "spread" is missing. Give a record with "ball", "disc" or "web".
 of: block:good/all
 evidence: [{ source: block:good/source, sure: made up }]
 
@@ -50,6 +50,32 @@ material: gas
 seed: 1
 count: 100
 each: {} # says: Nothing here says how one of them can be seen. Give its "radius", its "light" or both.
+spread: { ball: { radius: 1e10 } }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A crowd without a size, so that nobody can say how near it is
+part: swarm
+of: block:good/all
+look: star
+material: gas
+seed: 1
+count: 100
+each:
+  is: crowd # says: A crowd has a size. Give its "radius" too.
+  light: { watts: { least: 1e20, most: 1e30 }, kelvin: { least: 3000, most: 9000 } }
+spread: { ball: { radius: 1e10 } }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Wisps where there is no web that they could be the gas of
+part: swarm
+of: block:good/all
+look: star
+material: gas
+seed: 1
+count: 100
+each: { is: wisp, radius: { least: 1, most: 2 } } # says: Wisps are the gas of a web. Give a "web" in "spread", or write this gas as a cloud.
 spread: { ball: { radius: 1e10 } }
 evidence: [{ source: block:good/source, sure: made up }]
 
@@ -158,6 +184,22 @@ spread:
       pitch: 90 # says: "pitch" is 90. Give degrees, more than 0 and less than 90.
       strength: 0 # says: "strength" is 0. Arms that take no light away do not show. Leave "arms" out.
       turn: { period: 0 years, zero: 1900 } # says: "period" is "0 years". Give a length of time longer than nothing.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Arms that come round faster than anybody knows where they start
+part: swarm
+of: block:good/all
+look: star
+material: gas
+seed: 1
+count: 100
+each: { radius: { least: 1, most: 2 } }
+spread:
+  disc:
+    radius: 1000
+    thick: 5
+    arms: { number: 2, pitch: 15, strength: 1, turn: { period: 17 years, zero: 1900 } } # says: "zero" is 1900. That is in doubt by more than a 36th of the time in which this comes round, so nobody could say how far round it is at any date. Give an instant. The middle of what is given here is 1900-07-02 12:00:00.
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---

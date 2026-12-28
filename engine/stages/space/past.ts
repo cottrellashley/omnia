@@ -4,7 +4,8 @@ import { roomFor } from './room.ts';
 
 /*
  * Where the matter behind each pixel of the glow lay in the picture before. The glow is soft and changes slowly. So while
- * pictures follow each other, each works out one pixel of it in four, and takes the others from the picture before.
+ * pictures follow each other, each works out one pixel of it in four or in eight, and takes the others from the picture
+ * before.
  */
 
 /** From where a picture sees the thing that fills most of it with its glow. */
@@ -110,10 +111,43 @@ export function wasAt(
 export const PARTS_BYTES = 112;
 
 /**
- * Which pixel of each square of four a picture works out. Every four pictures each of them has had its turn. The order is
- * another one each time, or a glow that moves along with it would never be worked out anew.
+ * A picture works out one pixel of each block, and after as many pictures as a block has pixels each has had its turn. The
+ * order is another one each time, or a glow that moves along with it would never be worked out anew.
  */
-const TURNS = [0, 3, 1, 2, 3, 1, 0, 2, 1, 2, 3, 0, 2, 0, 1, 3] as const;
+interface Blocks {
+  readonly across: number;
+  readonly down: number;
+  /** The pixels of a block by their turns, counted from the left, row after row. */
+  readonly turns: readonly number[];
+}
+
+export const OF_FOUR: Blocks = {
+  across: 2,
+  down: 2,
+  turns: [
+    [0, 3, 1, 2],
+    [3, 1, 0, 2],
+    [1, 2, 3, 0],
+    [2, 0, 1, 3],
+  ].flat(),
+};
+/** For pictures that come twice as fast. Each pixel is then worked out as often in a second. */
+export const OF_EIGHT: Blocks = {
+  across: 4,
+  down: 2,
+  turns: [
+    [0, 6, 1, 7, 2, 4, 3, 5],
+    [6, 0, 7, 2, 5, 1, 4, 3],
+    [2, 5, 0, 7, 3, 6, 1, 4],
+    [7, 2, 4, 1, 6, 3, 5, 0],
+  ].flat(),
+};
+/** From so many pictures a second on, one pixel in eight is enough. */
+const MANY = 90;
+
+export function blocksFor(aSecond: number): Blocks {
+  return aSecond >= MANY ? OF_EIGHT : OF_FOUR;
+}
 
 /** What the shaders are told of the pixels that a picture works out. */
 export class Parts {
@@ -128,17 +162,17 @@ export class Parts {
     this.#room.real.set([0, 0, 1, 1, ...this.size]);
   }
 
-  /** A glow of which one pixel in four is worked out. */
-  some(past: Past, now: Stand, before: Stand): void {
-    this.#turn = (this.#turn + 1) % TURNS.length;
-    const spot = TURNS[this.#turn] as number;
-    const [across, down] = now.pixels.map((all) => Math.ceil(Math.max(1, Math.floor(all / 2)) / 2));
-    this.size = [across as number, down as number];
+  /** A glow of which one pixel of each block is worked out. */
+  some(past: Past, now: Stand, before: Stand, { across, down, turns }: Blocks): void {
+    this.#turn = (this.#turn + 1) % turns.length;
+    const pixel = turns[this.#turn] as number;
+    const [wide, high] = now.pixels.map((all) => Math.max(1, Math.floor(all / 2))) as [number, number];
+    this.size = [Math.ceil(wide / across), Math.ceil(high / down)];
     this.#room.real.set([
-      spot % 2,
-      Math.floor(spot / 2),
-      2,
-      past.brighter,
+      pixel % across,
+      Math.floor(pixel / across),
+      across,
+      down,
       ...this.size,
       ...before.pixels.map((all) => all / 2),
       ...before.leaned,
@@ -147,6 +181,7 @@ export class Parts {
       ...past.up,
       ...past.away,
       ...past.matter,
+      past.brighter,
     ]);
   }
 

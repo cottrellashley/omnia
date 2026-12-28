@@ -46,15 +46,27 @@ export interface Body extends OfAnyKind<'body'> {
   readonly tilt?: Tilting;
 }
 
+/** The most by which a body may be shorter from pole to pole than across, as a share. One that spins faster breaks up. */
+const FLATTEST = 0.5;
+
+function isFlat(share: number): boolean {
+  return share > 0 && share <= FLATTEST;
+}
+
 /** How a body is from one date until its next phase. A first phase without a date is there from the start. */
 export interface Phase {
   readonly date?: DateWithDoubt;
   /**
-   * How long the body takes from its date on to come to this phase. Over that time its size, its light and its look go
+   * How long the body takes from its date on to come to this phase. Over that time its size, its shape, its light and its look go
    * straight from those of the phase before to these. Every phase that changes one of them, or the surface, gives it.
    */
   readonly takes?: Span;
   readonly radius: number;
+  /**
+   * How much shorter it is from pole to pole than across, as a share: 0.1 where it is a tenth shorter. A body that spins
+   * fast is. Its radius is then the one at its equator. Without this the body is round.
+   */
+  readonly flat?: number;
   readonly look: string;
   /** What it is made of, from the date on. That changes in one step. */
   readonly material: string;
@@ -214,6 +226,7 @@ function body(terms: Terms): Reader<Body> {
           date: optional(date(terms)),
           takes: optional(duration(terms)),
           radius: metres,
+          flat: optional(number(`a share more than 0, and ${FLATTEST} at most`, isFlat)),
           look: name,
           material: substance('Say what the ball is made of.'),
           state: optional(name),
@@ -272,8 +285,9 @@ function oneAfterAnother(phases: readonly Phase[], given: Given): readonly Phase
 
 /** Whether a change from one phase to another shows, or gives or takes a ground. */
 function looksOther(one: Phase, other: Phase): boolean {
-  const told = ({ radius, look, light, surface }: Phase) => [
+  const told = ({ radius, flat, look, light, surface }: Phase) => [
     radius,
+    flat,
     look,
     surface,
     light?.watts,
@@ -288,7 +302,7 @@ function mapOnGlobe(terms: Terms): Reader<MapOnGlobe> {
     ...ofAnyKind('map on a globe', terms, 'detail', 'plates', 'picture', 'layers'),
     detail: metres,
     plates: optional(eachNamed(plate(terms), 0), []),
-    picture: optional(mapPicture),
+    picture: optional(mapPicture(terms)),
     layers: optional(eachNamed(layer(terms)), []),
   });
   return andThen(fields, (map, given) => {

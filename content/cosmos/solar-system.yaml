@@ -3,7 +3,7 @@
 # The axes are those of the nearest stars. Up is the north pole of the ecliptic of 2000, and longitude -96.407 is the spring
 # equinox of 2000. So a longitude on the ecliptic, less 96.407, is one in this file.
 #
-# A way round is a circle, because the contract knows no ellipse yet. Each planet stands on its circle in its true direction
+# Every way round is still told as a circle here, and none as an ellipse. Each planet stands on its circle in its true direction
 # from the Sun at the present, the first of January 2027. On another date it can stand to the side of that: Venus, the
 # Earth and Neptune by up to 2 degrees, the others by 10 to 16, and Mercury by up to 34. The moons stand where they do at
 # the present as well. tests/content/solar-system.test.ts holds this file
@@ -248,7 +248,7 @@ place:
     zero: 2026-11-17 10:00
     lean: { by: 7.003, toward: -138.113 }
 frame:
-  lean: { by: 7.037, toward: -138.175 }
+  lean: { by: 7.037, toward: -138.175, against: axes }
   turn: { period: 58.6461459 days, zero: 2026-11-13 10:48 }
 rank: 74
 flow:
@@ -295,7 +295,7 @@ place:
     zero: 2026-12-03 20:11
     lean: { by: 3.394, toward: -109.805 }
 frame:
-  lean: { by: 178.761, toward: 113.787 }
+  lean: { by: 178.761, toward: 113.787, against: axes }
   turn: { period: 243.018484 days, zero: 2026-08-25 21:38 }
 rank: 78
 flow:
@@ -436,7 +436,7 @@ place:
     zero: 2026-10-31 18:25
     lean: { by: 1.847, toward: -136.937 }
 frame:
-  lean: { by: 25.403, toward: -101.564 }
+  lean: { by: 25.403, toward: -101.564, against: axes }
   turn: { period: 24.622962143 hours, zero: 2026-12-31 15:35:53 }
 rank: 82
 flow:
@@ -477,7 +477,7 @@ place:
     zero: 2025-08-12 20:34
     lean: { by: 1.303, toward: -85.877 }
 frame:
-  lean: { by: 2.217, toward: 151.401 }
+  lean: { by: 2.217, toward: 151.401, against: axes }
   turn: { period: 9.9249198195 hours, zero: 2026-12-31 22:24:49 }
 rank: 84
 flow:
@@ -499,11 +499,18 @@ phases:
   - { radius: 6e6, look: ice, material: water, state: frozen }
   - { date: -4566990000, takes: 690000 years, radius: 1.6e7, look: ice, material: water, state: frozen }
   # Gas pours onto it. Then it shrinks, for ever more slowly.
-  - { date: -4564300000, takes: 1500000 years, radius: 1.4e8, look: banded gas, material: gas }
-  - { date: -4562700000, takes: 100000000 years, radius: 7.6e7, look: banded gas, material: gas }
-  - { date: -4462000000, takes: 4460000000 years, radius: 6.9911e7, look: banded gas, material: gas }
+  - { date: -4564300000, takes: 1500000 years, radius: 1.4e8, flat: 0.06, look: banded gas, material: gas }
+  - { date: -4562700000, takes: 100000000 years, radius: 7.6e7, flat: 0.065, look: banded gas, material: gas }
+  - {
+      date: -4462000000,
+      takes: 4460000000 years,
+      radius: 7.1492e7,
+      flat: 0.06487,
+      look: banded gas,
+      material: gas,
+    }
 evidence:
-  - { source: block:cosmos/jpl-planets, sure: measured, facts: [phases] }
+  - { source: block:cosmos/iau-spins, sure: measured, facts: [phases] }
   - { source: block:cosmos/jupiters-birth, sure: disputed, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
 
@@ -520,7 +527,7 @@ place:
     zero: 2004-04-16 01:56
     lean: { by: 2.486, toward: -72.82 }
 frame:
-  lean: { by: 28.052, toward: -16.879 }
+  lean: { by: 28.052, toward: -16.879, against: axes }
   turn: { period: 10.656222222 hours, zero: 2026-12-31 20:33:46 }
 rank: 83
 flow:
@@ -540,11 +547,18 @@ of: block:cosmos/saturn
 phases:
   - { radius: 6e6, look: ice, material: water, state: frozen }
   - { date: -4565990000, takes: 1500000 years, radius: 1.4e7, look: ice, material: water, state: frozen }
-  - { date: -4563900000, takes: 1200000 years, radius: 1.1e8, look: pale gas, material: gas }
-  - { date: -4562600000, takes: 100000000 years, radius: 6.4e7, look: pale gas, material: gas }
-  - { date: -4462000000, takes: 4460000000 years, radius: 5.8232e7, look: pale gas, material: gas }
+  - { date: -4563900000, takes: 1200000 years, radius: 1.1e8, flat: 0.09, look: pale gas, material: gas }
+  - { date: -4562600000, takes: 100000000 years, radius: 6.4e7, flat: 0.098, look: pale gas, material: gas }
+  - {
+      date: -4462000000,
+      takes: 4460000000 years,
+      radius: 6.0268e7,
+      flat: 0.09796,
+      look: pale gas,
+      material: gas,
+    }
 evidence:
-  - { source: block:cosmos/jpl-planets, sure: measured, facts: [phases] }
+  - { source: block:cosmos/iau-spins, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
 
 ---
@@ -561,7 +575,7 @@ place:
     zero: 1950-08-13 06:18
     lean: { by: 0.772, toward: -112.392 }
 frame:
-  lean: { by: 97.722, toward: -18.761 }
+  lean: { by: 97.722, toward: -18.761, against: axes }
   turn: { period: 17.24 hours, zero: 2026-12-31 16:41:27 }
 rank: 72
 flow:
@@ -580,9 +594,16 @@ part: body
 of: block:cosmos/uranus
 phases:
   - { radius: 7e6, look: ice, material: water, state: frozen }
-  - { date: -4563900000, takes: 1500000 years, radius: 2.5362e7, look: hazy gas, material: gas }
+  - {
+      date: -4563900000,
+      takes: 1500000 years,
+      radius: 2.5559e7,
+      flat: 0.02293,
+      look: hazy gas,
+      material: gas,
+    }
 evidence:
-  - { source: block:cosmos/jpl-planets, sure: measured, facts: [phases] }
+  - { source: block:cosmos/iau-spins, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
 
 ---
@@ -598,7 +619,7 @@ place:
     zero: 1904-11-14 06:49
     lean: { by: 1.77, toward: -54.616 }
 frame:
-  lean: { by: 28.026, toward: -137.173 }
+  lean: { by: 28.026, toward: -137.173, against: axes }
   turn: { period: 15.966299999 hours, zero: 2026-12-31 08:33:28 }
 rank: 73
 flow:
@@ -617,9 +638,16 @@ part: body
 of: block:cosmos/neptune
 phases:
   - { radius: 7e6, look: ice, material: water, state: frozen }
-  - { date: -4563900000, takes: 1500000 years, radius: 2.4622e7, look: blue gas, material: gas }
+  - {
+      date: -4563900000,
+      takes: 1500000 years,
+      radius: 2.4764e7,
+      flat: 0.01708,
+      look: blue gas,
+      material: gas,
+    }
 evidence:
-  - { source: block:cosmos/jpl-planets, sure: measured, facts: [phases] }
+  - { source: block:cosmos/iau-spins, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
 
 ---
@@ -635,7 +663,7 @@ place:
     zero: 1883-03-04 18:04
     lean: { by: 17.14, toward: -76.106 }
 frame:
-  lean: { by: 112.816, toward: 40.943 }
+  lean: { by: 112.816, toward: 40.943, against: axes }
   turn: { period: 6.387223 days, zero: 2026-12-30 18:17:32 }
 rank: 68
 flow:
@@ -679,9 +707,9 @@ place:
     radius: 3.844e8
     period: 27.321661547 days
     zero: 2026-12-23 20:36:38
-    lean: { by: 27.687, toward: 166.839 }
+    lean: { by: 27.687, toward: 166.839, against: axes }
 frame:
-  lean: { by: 22.234, toward: 176.078 }
+  lean: { by: 22.234, toward: 176.078, against: axes }
   turn: { period: 27.321661547 days, zero: 2026-12-10 03:29:56 }
 rank: 90
 flow:
@@ -730,9 +758,9 @@ place:
     radius: 9.375e6
     period: 7.6538425049 hours
     zero: 2026-12-31 16:41:41
-    lean: { by: 1.571, toward: -135.623 }
+    lean: { by: 1.571, toward: -135.623, against: axes }
 frame:
-  lean: { by: 1.571, toward: -135.623 }
+  lean: { by: 1.571, toward: -135.623, against: axes }
   turn: { period: 7.6538425049 hours, zero: 2026-12-31 20:31:17 }
 rank: 44
 evidence:
@@ -759,9 +787,9 @@ place:
     radius: 2.3457e7
     period: 30.298578925 hours
     zero: 2026-12-31 23:17:43
-    lean: { by: 0.983, toward: -166.479 }
+    lean: { by: 0.983, toward: -166.479, against: axes }
 frame:
-  lean: { by: 0.983, toward: -166.479 }
+  lean: { by: 0.983, toward: -166.479, against: axes }
   turn: { period: 30.298578925 hours, zero: 2026-12-31 08:08:45 }
 rank: 42
 evidence:
@@ -799,9 +827,9 @@ place:
     radius: 4.218e8
     period: 42.459307194 hours
     zero: 2026-12-30 06:53:38
-    lean: { by: 0.006, toward: 18.605 }
+    lean: { by: 0.006, toward: 18.605, against: axes }
 frame:
-  lean: { by: 0.006, toward: 18.605 }
+  lean: { by: 0.006, toward: 18.605, against: axes }
   turn: { period: 42.459307194 hours, zero: 2026-12-31 04:07:25 }
 rank: 60
 evidence:
@@ -828,9 +856,9 @@ place:
     radius: 6.711e8
     period: 3.55118108 days
     zero: 2026-12-30 23:12:44
-    lean: { by: 0.019, toward: -42.024 }
+    lean: { by: 0.019, toward: -42.024, against: axes }
 frame:
-  lean: { by: 0.019, toward: -42.024 }
+  lean: { by: 0.019, toward: -42.024, against: axes }
   turn: { period: 3.55118108 days, zero: 2026-12-29 04:35:53 }
 rank: 62
 flow:
@@ -860,9 +888,9 @@ place:
     radius: 1.0704e9
     period: 7.15455312 days
     zero: 2026-12-26 23:16:28
-    lean: { by: 0.097, toward: -47.506 }
+    lean: { by: 0.097, toward: -47.506, against: axes }
 frame:
-  lean: { by: 0.097, toward: -47.506 }
+  lean: { by: 0.097, toward: -47.506, against: axes }
   turn: { period: 7.15455312 days, zero: 2026-12-30 13:07:44 }
 rank: 61
 flow:
@@ -892,9 +920,9 @@ place:
     radius: 1.8827e9
     period: 16.689018 days
     zero: 2026-12-17 20:35:44
-    lean: { by: 0.439, toward: -48.157 }
+    lean: { by: 0.439, toward: -48.157, against: axes }
 frame:
-  lean: { by: 0.439, toward: -48.157 }
+  lean: { by: 0.439, toward: -48.157, against: axes }
   turn: { period: 16.689018 days, zero: 2026-12-26 04:51:50 }
 rank: 58
 flow:
@@ -938,9 +966,9 @@ place:
     radius: 1.86e8
     period: 22.618123444 hours
     zero: 2026-12-31 12:18:53
-    lean: { by: 0.019, toward: -31.529 }
+    lean: { by: 0.019, toward: -31.529, against: axes }
 frame:
-  lean: { by: 0.019, toward: -31.529 }
+  lean: { by: 0.019, toward: -31.529, against: axes }
   turn: { period: 22.618123444 hours, zero: 2026-12-31 23:37:25 }
 rank: 45
 evidence:
@@ -951,7 +979,7 @@ evidence:
 part: body
 of: block:cosmos/mimas
 phases:
-  - { radius: 198200, look: ice, material: water, state: frozen }
+  - { radius: 198200, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
@@ -967,9 +995,9 @@ place:
     radius: 2.384e8
     period: 32.885234009 hours
     zero: 2026-12-31 02:58:27
-    lean: { by: 0.019, toward: -31.529 }
+    lean: { by: 0.019, toward: -31.529, against: axes }
 frame:
-  lean: { by: 0.019, toward: -31.529 }
+  lean: { by: 0.019, toward: -31.529, against: axes }
   turn: { period: 32.885234009 hours, zero: 2026-12-31 19:25:00 }
 rank: 57
 evidence:
@@ -996,9 +1024,9 @@ place:
     radius: 2.95e8
     period: 45.307261459 hours
     zero: 2026-12-31 05:10:20
-    lean: { by: 0.019, toward: -31.529 }
+    lean: { by: 0.019, toward: -31.529, against: axes }
 frame:
-  lean: { by: 0.019, toward: -31.529 }
+  lean: { by: 0.019, toward: -31.529, against: axes }
   turn: { period: 45.307261459 hours, zero: 2026-12-30 06:31:07 }
 rank: 46
 evidence:
@@ -1009,7 +1037,7 @@ evidence:
 part: body
 of: block:cosmos/tethys
 phases:
-  - { radius: 531100, look: ice, material: water, state: frozen }
+  - { radius: 531100, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
@@ -1025,9 +1053,9 @@ place:
     radius: 3.777e8
     period: 65.685973261 hours
     zero: 2026-12-30 00:05:39
-    lean: { by: 0.019, toward: -31.529 }
+    lean: { by: 0.019, toward: -31.529, against: axes }
 frame:
-  lean: { by: 0.019, toward: -31.529 }
+  lean: { by: 0.019, toward: -31.529, against: axes }
   turn: { period: 65.685973261 hours, zero: 2026-12-31 08:56:14 }
 rank: 47
 evidence:
@@ -1038,7 +1066,7 @@ evidence:
 part: body
 of: block:cosmos/dione
 phases:
-  - { radius: 561400, look: ice, material: water, state: frozen }
+  - { radius: 561400, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
@@ -1054,9 +1082,9 @@ place:
     radius: 5.272e8
     period: 4.51750262 days
     zero: 2026-12-31 02:27:45
-    lean: { by: 0.027, toward: -176.278 }
+    lean: { by: 0.027, toward: -176.278, against: axes }
 frame:
-  lean: { by: 0.027, toward: -176.278 }
+  lean: { by: 0.027, toward: -176.278, against: axes }
   turn: { period: 4.51750262 days, zero: 2026-12-28 20:15:09 }
 rank: 48
 flow:
@@ -1070,7 +1098,7 @@ evidence:
 part: body
 of: block:cosmos/rhea
 phases:
-  - { radius: 763500, look: ice, material: water, state: frozen }
+  - { radius: 763500, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
@@ -1086,9 +1114,9 @@ place:
     radius: 1.2219e9
     period: 15.9454476 days
     zero: 2026-12-23 01:48:07
-    lean: { by: 0.166, toward: -106.347 }
+    lean: { by: 0.166, toward: -106.347, against: axes }
 frame:
-  lean: { by: 0.166, toward: -106.347 }
+  lean: { by: 0.166, toward: -106.347, against: axes }
   turn: { period: 15.9454476 days, zero: 2026-12-31 01:08:50 }
 rank: 63
 flow:
@@ -1118,9 +1146,9 @@ place:
     radius: 3.5617e9
     period: 79.3308496 days
     zero: 2026-11-09 14:10
-    lean: { by: 15.474, toward: -163.155 }
+    lean: { by: 15.474, toward: -163.155, against: axes }
 frame:
-  lean: { by: 15.474, toward: -163.155 }
+  lean: { by: 15.474, toward: -163.155, against: axes }
   turn: { period: 79.3308496 days, zero: 2026-12-19 06:08 }
 rank: 49
 flow:
@@ -1134,7 +1162,7 @@ evidence:
 part: body
 of: block:cosmos/iapetus
 phases:
-  - { radius: 734300, look: ice, material: water, state: frozen }
+  - { radius: 734300, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
@@ -1162,9 +1190,9 @@ place:
     radius: 1.29846e8
     period: 33.92350159 hours
     zero: 2026-12-30 19:00:03
-    lean: { by: 0.149, toward: 26.782 }
+    lean: { by: 0.149, toward: 26.782, against: axes }
 frame:
-  lean: { by: 0.149, toward: 26.782 }
+  lean: { by: 0.149, toward: 26.782, against: axes }
   turn: { period: 33.92350159 hours, zero: 2026-12-31 11:57:45 }
 rank: 43
 evidence:
@@ -1175,7 +1203,7 @@ evidence:
 part: body
 of: block:cosmos/miranda
 phases:
-  - { radius: 235800, look: ice, material: water, state: frozen }
+  - { radius: 235800, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
@@ -1191,9 +1219,9 @@ place:
     radius: 1.90929e8
     period: 60.48909292 hours
     zero: 2026-12-30 20:27:19
-    lean: { by: 0.137, toward: 33.357 }
+    lean: { by: 0.137, toward: 33.357, against: axes }
 frame:
-  lean: { by: 0.137, toward: 33.357 }
+  lean: { by: 0.137, toward: 33.357, against: axes }
   turn: { period: 60.48909292 hours, zero: 2026-12-29 14:12:39 }
 rank: 44
 evidence:
@@ -1204,7 +1232,7 @@ evidence:
 part: body
 of: block:cosmos/ariel
 phases:
-  - { radius: 578900, look: ice, material: water, state: frozen }
+  - { radius: 578900, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
@@ -1220,9 +1248,9 @@ place:
     radius: 2.65986e8
     period: 4.14417625 days
     zero: 2026-12-29 23:26:46
-    lean: { by: 0.137, toward: 33.357 }
+    lean: { by: 0.137, toward: 33.357, against: axes }
 frame:
-  lean: { by: 0.137, toward: 33.357 }
+  lean: { by: 0.137, toward: 33.357, against: axes }
   turn: { period: 4.14417625 days, zero: 2026-12-27 21:42:58 }
 rank: 41
 evidence:
@@ -1233,7 +1261,7 @@ evidence:
 part: body
 of: block:cosmos/umbriel
 phases:
-  - { radius: 584700, look: ice, material: water, state: frozen }
+  - { radius: 584700, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
@@ -1249,9 +1277,9 @@ place:
     radius: 4.36298e8
     period: 8.70586546 days
     zero: 2026-12-25 19:38:39
-    lean: { by: 0.137, toward: 33.357 }
+    lean: { by: 0.137, toward: 33.357, against: axes }
 frame:
-  lean: { by: 0.137, toward: 33.357 }
+  lean: { by: 0.137, toward: 33.357, against: axes }
   turn: { period: 8.70586546 days, zero: 2026-12-30 04:06:52 }
 rank: 45
 flow:
@@ -1265,7 +1293,7 @@ evidence:
 part: body
 of: block:cosmos/titania
 phases:
-  - { radius: 788900, look: ice, material: water, state: frozen }
+  - { radius: 788900, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
@@ -1281,9 +1309,9 @@ place:
     radius: 5.83511e8
     period: 13.463232 days
     zero: 2026-12-23 08:42:30
-    lean: { by: 0.137, toward: 33.357 }
+    lean: { by: 0.137, toward: 33.357, against: axes }
 frame:
-  lean: { by: 0.137, toward: 33.357 }
+  lean: { by: 0.137, toward: 33.357, against: axes }
   turn: { period: 13.463232 days, zero: 2026-12-30 02:16:01 }
 rank: 43
 flow:
@@ -1297,7 +1325,7 @@ evidence:
 part: body
 of: block:cosmos/oberon
 phases:
-  - { radius: 761400, look: ice, material: water, state: frozen }
+  - { radius: 761400, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
@@ -1321,9 +1349,9 @@ place:
     radius: 3.548e8
     period: 5.87685408 days
     zero: 2026-12-28 16:19:29
-    lean: { by: 156.876, toward: 29.886 }
+    lean: { by: 156.876, toward: 29.886, against: axes }
 frame:
-  lean: { by: 156.876, toward: 29.886 }
+  lean: { by: 156.876, toward: 29.886, against: axes }
   turn: { period: 5.87685408 days, zero: 2026-12-31 14:50:49 }
 rank: 59
 flow:
@@ -1361,7 +1389,7 @@ place:
     radius: 1.96e7
     period: 6.387223 days
     zero: 2026-12-30 18:17:32
-    lean: { by: 0, toward: -90 }
+    lean: { by: 0, toward: -90, against: axes }
 frame:
   lean: { by: 0, toward: -90 }
   turn: { period: 6.387223 days, zero: 2026-12-27 13:38:44 }
@@ -1374,7 +1402,7 @@ evidence:
 part: body
 of: block:cosmos/charon
 phases:
-  - { radius: 606000, look: ice, material: water, state: frozen }
+  - { radius: 606000, look: grey ice, material: water, state: frozen }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }

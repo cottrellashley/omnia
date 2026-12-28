@@ -21,9 +21,10 @@ import {
   starAxes,
   starsToGround,
 } from './pin.ts';
-import { precise, root, toNumber } from './precise.ts';
+import { exactly, precise, root, toNumber } from './precise.ts';
+import { radiusAt } from './rounds.ts';
 import { inDegrees as degreesOf } from './sides.ts';
-import { type Axes, dot, subtract, type Vector } from './vectors.ts';
+import { type Axes, dot, scaled, subtract, type Vector } from './vectors.ts';
 
 /*
  * A world whose places can be worked out by hand. The ball turns once a day, and faces along x at every midnight. All
@@ -59,6 +60,18 @@ credit: Nobody
         `parent: block:hand/mark
 place: { orbit: { radius: 100, period: 4 days, zero: 2000-01-01 00:00, lean: { by: 90, toward: 90 } } }`,
       ),
+      thing(
+        'twice',
+        `parent: block:hand/tipped
+place: { orbit: { radius: 10, period: 4 days, zero: 2000-01-01 00:00, lean: { by: 90, toward: 90, against: orbit } } }`,
+      ),
+      thing(
+        'lying',
+        `parent: block:hand/mark
+place: { orbit: { radius: 100, period: 4 days, zero: 2000-01-01 00:00, lean: { by: 90, toward: 90 } } }
+frame: { lean: { by: 90, toward: 0, against: orbit } }`,
+      ),
+      thing('on-it', 'parent: block:hand/lying\nplace: { point: [5, 6, 7] }'),
       thing('leaning', 'parent: block:hand/all\nframe: { lean: { by: 90, toward: 0 } }'),
       thing('above', 'parent: block:hand/leaning\nplace: { point: [5, 6, 7] }'),
       thing('ball', 'parent: block:hand/all\nframe: { turn: { period: 1 day, zero: 2000-01-01 00:00 } }'),
@@ -120,6 +133,15 @@ test('a lean takes up toward its longitude, and what was toward it goes down', (
   expectAt('tipped', '2000-01-02 00:00', [1000, 20, -103]);
   // Up goes toward x, so x goes down, and y stays.
   expectAt('above', '2000-01-01 00:00', [7, 6, -5]);
+});
+
+test('a lean against an orbit goes on from the circle of that orbit', () => {
+  // The first circle has gone over by a quarter of a turn, and goes from x downward. The second goes over by a quarter
+  // more, and goes from x away from y.
+  expectAt('twice', '2000-01-01 00:00', [1110, 20, -3]);
+  expectAt('twice', '2000-01-02 00:00', [1000, 10, -103]);
+  // The up of the first circle lies toward y. Leaned toward where it starts, up lies toward x, and x lies away from y.
+  expectAt('on-it', '2000-01-01 00:00', [1107, 15, -9]);
 });
 
 test('the ground turns eastward, and carries what lies on it', () => {
@@ -278,16 +300,27 @@ test('what goes round in space has no ground', () => {
 });
 
 /**
- * A body of each world, a date on which longitude 0 of its ground lies toward x, and the date a quarter of a turn later.
- * They are worked out by hand from the recipes.
+ * A body of each world that the views are about. And one that turns against the stars as its recipe says it: a date on
+ * which longitude 0 of its ground lies toward x, and the date a quarter of a turn later. They are worked out by hand from
+ * the recipes.
  *
- * The first body turns once in 23.9345 hours, and its recipe gives the date. A quarter of a turn is 5 hours, 59 minutes
- * and 1.05 seconds. The second turns once in 31.7 hours. Its recipe gives only a day, 14 October 1066, which stands for
- * noon of that day. Ten turns before it are 13 days and 5 hours, and a quarter is 7 hours, 55 minutes and 30 seconds.
+ * The first of these turns once in 9.925 hours, and its recipe gives the date. A quarter of a turn is 2 hours, 28 minutes
+ * and 52.5 seconds. The second turns once in 31.7 hours, and its recipe gives noon of 14 October 1066. Ten turns before
+ * it are 13 days and 5 hours, and a quarter is 7 hours, 55 minutes and 30 seconds.
  */
 const TURNING = {
-  one: { body: 'block:one/home', zero: '2000-01-01 17:19', quarter: '2000-01-01 23:18:01.05' },
-  two: { body: 'block:two/सूखा', zero: '1066-10-01 07:00', quarter: '1066-10-01 14:55:30' },
+  one: {
+    body: 'block:one/home',
+    turning: 'block:one/giant',
+    zero: '2000-01-01 12:00',
+    quarter: '2000-01-01 14:28:52.5',
+  },
+  two: {
+    body: 'block:two/सूखा',
+    turning: 'block:two/सूखा',
+    zero: '1066-10-01 07:00',
+    quarter: '1066-10-01 14:55:30',
+  },
 } as const;
 
 /** Which frame is in front in the first view of each world, and then at each stop of its journeys, by hand. */
@@ -298,16 +331,16 @@ const IN_FRONT = {
 
 describe.for(WORLDS)('tiny world %s', (name) => {
   const world = tinyWorld(name);
-  const { body, ...dates } = TURNING[name];
+  const { body, turning, ...dates } = TURNING[name];
   const [zero, quarter] = [dateIn(world, dates.zero), dateIn(world, dates.quarter)];
 
   test('the stars and the ground agree at the zero of the turn, and lie 90 degrees apart a quarter later', () => {
-    expect(inDegrees(starsToGround(world, body, [30, 20], zero))).toEqual([30, 20]);
-    expect(inDegrees(starsToGround(world, body, [30, 20], quarter))).toEqual([-60, 20]);
-    expect(inDegrees(groundToStars(world, body, [-60, 20], quarter))).toEqual([30, 20]);
+    expect(inDegrees(starsToGround(world, turning, [30, 20], zero))).toEqual([30, 20]);
+    expect(inDegrees(starsToGround(world, turning, [30, 20], quarter))).toEqual([-60, 20]);
+    expect(inDegrees(groundToStars(world, turning, [-60, 20], quarter))).toEqual([30, 20]);
     // The longitudes are counted on past the seam.
-    expect(inDegrees(starsToGround(world, body, [-170, 5], quarter))).toEqual([100, 5]);
-    expect(inDegrees(groundToStars(world, body, [90, 5], quarter))).toEqual([-180, 5]);
+    expect(inDegrees(starsToGround(world, turning, [-170, 5], quarter))).toEqual([100, 5]);
+    expect(inDegrees(groundToStars(world, turning, [90, 5], quarter))).toEqual([-180, 5]);
   });
 
   test('an eye that changes from one frame to the other goes on seeing the same, on any date', () => {
@@ -349,12 +382,21 @@ describe.for(WORLDS)('tiny world %s', (name) => {
     }
   });
 
-  test('what goes round keeps its distance, on any date', () => {
+  test('what goes round keeps the sum of its distances from the two foci of its orbit, on any date', () => {
     for (const { id, parent = '', place } of world.things) {
       if (!place || !('orbit' in place)) continue;
+      const { zero, eccentricity = 0 } = place.orbit;
+      const away = (date: ExactDate) => subtract(middleOf(world, id, date), middleOf(world, parent, date));
+      const long = (way: Vector) => root(dot(way, way));
+      const nearest = away(zero);
       for (const [date] of randomSides(world, body, 5)) {
-        const away = subtract(middleOf(world, id, date), middleOf(world, parent, date));
-        expect(toNumber(root(dot(away, away))) / place.orbit.radius).toBeCloseTo(1, 14);
+        // The parent lies in one focus. The other lies across the middle, away from the nearest place. On a circle both are
+        // the middle, so what goes round keeps its distance.
+        const radius = toNumber(precise(radiusAt(place.orbit, date)));
+        const between = precise(exactly((-2 * eccentricity * radius) / toNumber(long(nearest))));
+        const now = away(date);
+        const both = toNumber(long(now)) + toNumber(long(subtract(now, scaled(nearest, between))));
+        expect(both / (2 * radius), `${id} at ${JSON.stringify(date)}`).toBeCloseTo(1, 14);
       }
     }
   });

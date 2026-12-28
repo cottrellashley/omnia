@@ -13,7 +13,7 @@ export interface RingLook {
 
 /** Where they lie far apart, the pieces of a ring are darker: dust from outside has blackened more of each. */
 const ICE: RingLook = { thin: [0.3, 0.265, 0.23], close: [1.16, 0.99, 0.77], rough: 0.7, dust: 0.05 };
-const DARK: RingLook = { thin: [0.07, 0.07, 0.072], close: [0.1, 0.1, 0.104], rough: 0.2, dust: 0.05 };
+const DARK: RingLook = { thin: [0.055, 0.053, 0.051], close: [0.075, 0.073, 0.071], rough: 0.2, dust: 0.05 };
 
 /** The standard looks of rings, by the names that recipes give them. */
 const RINGS: Readonly<Record<string, RingLook>> = { 'ice rings': ICE, 'dark rings': DARK };

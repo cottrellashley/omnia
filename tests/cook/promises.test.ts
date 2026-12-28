@@ -67,13 +67,14 @@ const BY_HAND: Readonly<Record<TinyWorld, Readonly<Record<string, readonly strin
       'not made yet from -8200000000-07-02 00:00:00 until 1066-10-14 09:00:00.000000001, where the view is from 1e-21 m to 6.623e20 m wide',
       'picture from -8200000000-07-02 00:00:00 until 1066-10-14 09:00:00.000000001, where the view is 6.623e20 m wide or more',
     ],
-    // Its recipe says that nothing is between its two suns. The nearer edge of the nearer one is 5.17e9 m away. A corner
-    // may come to it from a width of two thirds of that on, and from 2.1648 times that on it is in the picture from every side.
+    // Its recipe says that nothing is between its two suns. The nearer edge of the nearer one comes as close as 2.425e9 m to
+    // its middle, and goes out to 7.915e9 m. A corner may come to it from a width of two thirds of the first on, and from
+    // 2.1648 times the second on it is in the picture from every side and at every date.
     'block:two/δίδυμοι': [
       'nothing from -3100000000-07-02 00:00:00 until -3099000000-07-02 00:00:00, where the view is from 1e-21 m to 2.88e13 m wide',
-      'nothing from -3099000000-07-02 00:00:00 until 1066-10-14 09:00:00.000000001, where the view is from 1e-21 m to 3,447,000 km wide',
-      'not made yet from -3099000000-07-02 00:00:00 until 1066-10-14 09:00:00.000000001, where the view is from 3,447,000 km to 1.119e10 m wide',
-      'picture from -3099000000-07-02 00:00:00 until 1066-10-14 09:00:00.000000001, where the view is from 1.119e10 m to 2.88e13 m wide',
+      'nothing from -3099000000-07-02 00:00:00 until 1066-10-14 09:00:00.000000001, where the view is from 1e-21 m to 1,617,000 km wide',
+      'not made yet from -3099000000-07-02 00:00:00 until 1066-10-14 09:00:00.000000001, where the view is from 1,617,000 km to 1.713e10 m wide',
+      'picture from -3099000000-07-02 00:00:00 until 1066-10-14 09:00:00.000000001, where the view is from 1.713e10 m to 2.88e13 m wide',
     ],
     // It shrinks from the middle of 1050 on, for three years and a half.
     'block:two/하나': [

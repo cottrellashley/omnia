@@ -106,7 +106,7 @@ The town through its history has the smallest margin, so it is the first test of
 | Pages of the directory that a picture of 1280 x 720 needs for one level, along one set of axes | 20 or fewer | Counted over random pictures, with the eye straight above and at the fixed tilt ([D-0060](decisions/0060-small-pages-of-the-directory.md)) |
 | Pages of the directory that it needs for the tiles of each map, over both levels that it mixes and all the plates in the map | 64 or fewer | Counted over random pictures of globes that are all plates ([D-0162](decisions/0162-the-circles-and-the-pages-of-a-picture.md), [D-0163](decisions/0163-each-map-has-its-own-pages.md)) |
 | Pages of the directory that it needs besides, for what stands on the ground | 12 or fewer | Counted in the same way ([D-0130](decisions/0130-what-stands-on-the-ground.md)) |
-| Pages with what stands on the ground, for one picture | 192 or fewer. Where a place needs more, the smallest things are left out | The brain lets no more in ([D-0131](decisions/0131-who-is-drawn-and-when.md)) |
+| Pages with what stands on the ground, for one picture | 192 or fewer. Where a place needs more, the smallest things are left out, and sooner toward the edge of the picture | The brain lets no more in ([D-0131](decisions/0131-who-is-drawn-and-when.md), [D-0191](decisions/0191-houses-come-out-from-the-middle.md)) |
 
 These follow by arithmetic, and the cook enforces them as limits on content.
 
@@ -134,9 +134,17 @@ While the view moves, 1 MiB goes to the chip for one picture, which is what the 
 The brain keeps to these, and the memory on the chip is laid out for them ([D-0121](decisions/0121-how-deep-space-is-drawn.md)). All of them are proposals, and no laptop has timed any.
 
 - A picture names up to 4,096 cells of swarms, and lays out up to 524,288 of their members, 64 at a time. They take 17 MB on the chip.
-- Up to 8 things in a picture have something strewn round them, with up to 16 swarms, and 32 swarms and clouds together.
+- Up to 8 things in a picture have something strewn round them, with up to 32 swarms, and 48 swarms and clouds together. The gas of a web takes at most half of the room for members, and three tenths of it where a coarser one stands in for it ([D-0122](decisions/0122-the-gas-of-a-web.md)).
 - Up to 8 balls in a picture have rings, with up to 24 rings and 4 lamps for each ([D-0180](decisions/0180-how-rings-are-drawn.md)). What is narrower than 1/720 of the short side of the picture is left out.
 - A line of sight goes through a cloud in 64 steps at most, at half of the size of the picture.
+
+## What a picture of the ground holds by the many
+
+The stage that draws the ground keeps to these, and the memory on the chip is laid out for them ([D-0136](decisions/0136-whoever-goes-along-a-line.md)). All of them are proposals, and no laptop has timed any.
+
+- A picture looks through up to 8,192 rows of cars, boats, lamps and people, with up to eight of them in a row. Those that it finds take 4 MB on the chip. Where a place has more, the smallest things are left out.
+- A crowd can be one of 16 sorts.
+- From 48 pixels on a thing has its shape for close by, and below 9 pixels its simplest one.
 
 ## The trials
 
@@ -185,6 +193,7 @@ In another picture it is the same share of the short side. So in a small picture
 | A photograph on the software chip, against its last picture | 0 pixels differ, by even one step in 8 bits |
 | The same settled view, reached by different routes on one stack | At least 99.9% of pixels within one step in 8 bits |
 | A tile counts as true in a settled picture | Up to four times its own size. A live picture may stretch what it holds further, and says that it is still coarse |
+| A tile that was not here in time | Begins to come out 0.1 s after it is here, together with whatever has come by then. Comes out over 0.5 s, over what was drawn in its place until then |
 | The join between the stars and the ground | At a width of 45 radii of the body. Its disc is then 32 pixels across in a picture 720 pixels high |
 | The way in to a thing from what lies round it | The middle of the picture goes from the one to the other between 4 times and 1 times the distance between them. The top starts to turn with it, and is done at a 32nd of that distance |
 | A sample of matter that opens in what it lies in | It begins to show at a width of 45 times its reach, and hides all of that at 2.2 times. It never begins before what it lies in has hidden the last one |
@@ -203,8 +212,9 @@ In another picture it is the same share of the short side. So in a small picture
 | The glide | 63% of a move is done after 0.2 s, and the rest goes on in the same way. The last 0.01% goes at once |
 | What was picked | The first step in goes to it where it lies no more than 16 times as far from the eye as the middle of the picture |
 | A flight | It takes 2.6 s, and 1 s more for each 32 doublings of the way, up to 4.5 s |
-| Where a flight arrives | 5.2 radii from the middle of a ball, 30 degrees beside the line to its brightest lamp and 12 degrees over it. What is no ball reaches over 80% of the picture, and is seen from 30 degrees or more over its level |
-| A change of pace | It comes in over 1 s, and a pause over 0.5 s |
+| Where a flight arrives | 5.2 radii from the middle of a ball, 30 degrees beside the line to its brightest lamp and 12 degrees over it. Where rings go round it, 20 degrees over the side of them that the lamp shines on. What is no ball reaches over 80% of the picture, and is seen from 30 degrees or more over its level |
+| The end of the ruler on a date | Where the whole is as large in the picture as at the end of the whole ruler. Over the first 7th of the doublings by which the whole grows, the end stands still. A view within 8 times of the end goes along with it |
+| A change of pace | It comes in over 1 s, and a pause over 0.5 s. At speed a pause takes a little longer or shorter, because it ends on a date that looks the same |
 | Something that stands on the ground | It begins to come out at 2.7 pixels, and is out in full at twice that |
 | Names drawn by the page in milestone 1 | At most 40 |
 

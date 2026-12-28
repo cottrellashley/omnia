@@ -88,7 +88,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     }
   });
 
-  test('a picture asks for the tiles over its own, and while they are missing its own count for all', () => {
+  test('a picture asks for the tiles over its own, and while they are missing what else is held counts for the rest', () => {
     const lots = lotsOf(world, 143n);
     const count = { 'without those over them': 0, 'without its own': 0 };
     for (let at = 0; at < 100; at += 1) {
@@ -115,7 +115,15 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
           return layersOf(plan).flatMap((layer) => layer.tiles)[at];
         });
         const [isOver, isOwn] = [behind, shown].map((shown) => pagesIn([shown]).size > 0);
-        expect(one, words).toEqual({ tile, shown, ...(!isOver && { behind }) });
+        const { meanwhile, ...rest } = one ?? {};
+        expect(rest, words).toEqual({ tile, shown, ...(!isOver && { behind }) });
+        // Else a level that has only just come in, and counts for nearly nothing, would show in full at once.
+        const { counts, level } = layersOf(whole).find(({ tiles }) =>
+          tiles.some((seen) => seen.tile === tile),
+        ) as TiledLayer;
+        if (isOver) expect(meanwhile?.[0], words).toEqual({ shown, of: tile, counts });
+        else expect(meanwhile, words).toBeUndefined();
+        for (const { of } of meanwhile?.slice(1) ?? []) expect(of.level, words).toBeLessThan(level - 1);
         const stands = { tile, shown: behind, over: quarterOver(tile) };
         expect(other, words).toEqual(isOwn ? stands : { tile, shown, behind });
         if (isOver) count['without those over them'] += 1;

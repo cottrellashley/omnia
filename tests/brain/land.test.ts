@@ -4,7 +4,7 @@ import { apartAt, type HeightsOfTile, heightIn } from '../../contract/heights.ts
 import type { GroundOutside, Outside } from '../../contract/outside.ts';
 import type { PageName } from '../../contract/pages.ts';
 import { NO_PLATE } from '../../contract/places.ts';
-import { type Compass, compassAt, type Offset, pairOf, wayTo } from '../../contract/plane.ts';
+import { type Compass, compassAt, type Offset, offsetOf, pairOf, wayTo } from '../../contract/plane.ts';
 import { type Direction, pixelAt, type Tile } from '../../contract/tiles.ts';
 import { axesOver } from '../../contract/tilt.ts';
 import type { Life } from '../../contract/time/life.ts';
@@ -14,8 +14,8 @@ import type { BallSeen } from '../../engine/brain/globe.ts';
 import { type GroundOnBall, landsRead, pagesOfLand } from '../../engine/brain/land.ts';
 import { axesOfPlate } from '../../engine/brain/layers.ts';
 import type { Known } from '../../engine/plan/known.ts';
-import { MOST_LANDS } from '../../engine/plan/land.ts';
-import type { AxesSeen, LandTile, Need, Spot } from '../../engine/plan/plan.ts';
+import { MOST_LANDS, showsThrough } from '../../engine/plan/land.ts';
+import type { AxesSeen, LandTile, Need, Spot, ThingSeen } from '../../engine/plan/plan.ts';
 import { type Cooked, coarser, cooked } from '../cook/cooked.ts';
 import { heightsOn, type Laid, laidIn, randomOffset } from '../cook/laid.ts';
 import { spotUnder } from '../cook/shapes.ts';
@@ -122,16 +122,41 @@ describe.each(WORLDS)('the land of the town in world %s', { timeout: 60_000 }, (
   }
 
   /** Where a place of the ground stands in the picture, as high as the recipe says that it lies. */
-  function inPicture(look: Look, at: Offset): { readonly x: number; readonly y: number } {
+  function inPicture(look: Look, at: Offset): Spot {
     const { ground, flat, radius } = laid;
+    return raisedTo(look, at, radius + heightOf(ground as Ground, flat, at));
+  }
+
+  /** Where a place stands in the picture that lies so many metres from the middle of the ball. */
+  function raisedTo(look: Look, at: Offset, high: number): Spot {
     const { way: middle, far } = middleOf(look);
-    const { right, up } = axesOver({ middle: pairOf(middle) }, look);
-    const way = wayTo(compass, at, radius);
-    const high = radius + heightOf(ground as Ground, flat, at);
+    const { right, up, toward } = axesOver({ middle: pairOf(middle) }, look);
+    const way = wayTo(compass, at, laid.radius);
     const from = [0, 1, 2].map((axis) => {
       return (high * (way[axis] as number) - far * (middle[axis] as number)) / look.width;
     }) as unknown as Direction;
-    return { x: dot(from, right), y: dot(from, up) };
+    return [dot(from, right), dot(from, up), dot(from, toward)];
+  }
+
+  /** The other way round: which place of level ground, as high as the middle of the picture, stands at a place in it. */
+  function shownAt(look: Look, x: number, y: number): Offset {
+    const { way: middle, far } = middleOf(look);
+    const { right, up, toward } = axesOver({ middle: pairOf(middle) }, look);
+    const [aside, above] = [
+      x * look.width + far * dot(middle, right),
+      y * look.width + far * dot(middle, up),
+    ];
+    const nearer = Math.sqrt(far * far - aside * aside - above * above);
+    const way = [0, 1, 2].map((axis) => {
+      return aside * (right[axis] ?? 0) + above * (up[axis] ?? 0) + nearer * (toward[axis] ?? 0);
+    }) as unknown as Direction;
+    return offsetOf(compass, way, laid.radius);
+  }
+
+  /** How far from its middle a ground is whole. From there on it goes over into its ball. */
+  function wholeTo({ width }: Look): number {
+    const edge = laid.ground.across / 2;
+    return edge - Math.min(width / 5, edge / 4);
   }
 
   /** A place on the ground that a picture may show. */
@@ -160,7 +185,7 @@ describe.each(WORLDS)('the land of the town in world %s', { timeout: 60_000 }, (
       for (let place = 0; place < 40; place += 1) {
         const at = placeNear(look, random);
         if (Math.hypot(...at) > laid.ground.across / 2) continue;
-        const { x, y } = inPicture(look, at);
+        const [x, y] = inPicture(look, at);
         if (Math.abs(x) > ASIDE || Math.abs(y) > ABOVE) continue;
         const way = wayTo(compass, at, laid.radius);
         const tile = tiles.get(wordOf(spotUnder(way, level).tile));
@@ -193,6 +218,54 @@ describe.each(WORLDS)('the land of the town in world %s', { timeout: 60_000 }, (
       if (pixels <= 8.1) fine += 1;
     }
     expect(fine).toBeGreaterThan(150);
+  });
+
+  test('the ground ends where the recipe says, all the way round', () => {
+    const [lots, random] = [chances(306n), randomWholes(307n)];
+    let checked = 0;
+    for (let round = 0; round < 300; round += 1) {
+      const look = randomLook(lots, random);
+      const { view, on } = asked(look);
+      const [land] = landsRead(known, view, WINDOW, [on]).lands;
+      if (!land) continue;
+      const { middle, begins, ends } = land.rim;
+      const turn = lots.between(0, 2 * Math.PI);
+      const straight = (metres: number) => {
+        const at: Offset = [metres * Math.sin(turn), metres * Math.cos(turn)];
+        const place = raisedTo(look, at, middleOf(look).far);
+        return Math.hypot(...place.map((part, axis) => part - (middle[axis] ?? 0)));
+      };
+      expect(straight(laid.ground.across / 2) / ends).toBeCloseTo(1, 8);
+      expect(straight(wholeTo(look)) / begins).toBeCloseTo(1, 8);
+      checked += 1;
+    }
+    expect(checked).toBeGreaterThan(200);
+  });
+
+  test('its ball shows through where a picture reaches past the rim, and in no other', () => {
+    const [lots, random] = [chances(308n), randomWholes(309n)];
+    const count = { through: 0, whole: 0 };
+    for (let round = 0; round < 300; round += 1) {
+      const look = randomLook(lots, random);
+      const { view, on } = asked(look);
+      const { lands } = landsRead(known, view, WINDOW, [on]);
+      const [land] = lands;
+      if (!land) continue;
+      const things = [{ thing: land.on, at: on.ball.at } as ThingSeen];
+      const isPast = [-1, -0.5, 0, 0.5, 1].some((aside) => {
+        return [-1, -0.5, 0, 0.5, 1].some((above) => {
+          return Math.hypot(...shownAt(look, aside * ASIDE, above * ABOVE)) > wholeTo(look);
+        });
+      });
+      const plan = { lands, stays: [], things };
+      expect(showsThrough(plan, [ASIDE, ABOVE]), JSON.stringify(look)).toBe(isPast);
+      expect(showsThrough(plan, [ASIDE, ABOVE], land.on)).toBe(isPast);
+      expect(showsThrough(plan, [ASIDE, ABOVE], 'block:one/another')).toBe(false);
+      const rising = lands.map((one) => ({ ...one, risen: 0.9 }));
+      expect(showsThrough({ ...plan, lands: rising }, [ASIDE, ABOVE], land.on)).toBe(true);
+      count[isPast ? 'through' : 'whole'] += 1;
+    }
+    expect(Math.min(count.through, count.whole)).toBeGreaterThan(30);
   });
 
   test('the finest heights that are held stand in for those that are missing, and only those are asked for', async () => {

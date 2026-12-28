@@ -32,12 +32,12 @@ stops:
 # A view with nothing in it, and one of another release
 journey: empty
 stops:
-  - view: {} # says: "chosen" is missing. Give an id: "block:" and then letters, digits, dots, hyphens and slashes, with no space. # says: "angles" is missing. Give a record with "stars", "ground" and "sample". # says: "width" is missing. Give metres, more than 0.
+  - view: {} # says: "chosen" is missing. Give an id: "block:" and then letters, digits, dots, hyphens and slashes, with no space. # says: "angles" is missing. Give a record with "stars", "ground", "height" and "sample". # says: "width" is missing. Give metres, more than 0.
   - leg: 3
     view:
       release: other # says: "release" is "other". Give one of these: good.
       chosen: block:good/ball
-      angles: { stars: [0, 0], sky: [0, 0] } # says: There is no "sky" here. The fields are "stars", "ground" and "sample".
+      angles: { stars: [0, 0], sky: [0, 0] } # says: There is no "sky" here. The fields are "stars", "ground", "height" and "sample".
       width: 1e7
 
 ---

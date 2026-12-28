@@ -1,4 +1,3 @@
-import { FACES_A_PAGE } from '../../../contract/lives.ts';
 import { piecesOfBuildings } from '../../../kit/looks/buildings.ts';
 import {
   COVER,
@@ -17,21 +16,21 @@ import {
   STRIPES,
 } from '../../../kit/shaders/pieces.ts';
 import type { Chip } from '../../gpu/chip.ts';
-import { type BufferPool, makeBufferPool } from '../../gpu/pools.ts';
+import type { BufferPool } from '../../gpu/pools.ts';
 import { buildShader } from '../../gpu/shaders.ts';
 import type { Sight } from '../../plan/eye.ts';
-import { StaysNumbers, type TablesHeld } from '../../plan/lives.ts';
 import type { Plan } from '../../plan/plan.ts';
 import buildingsCode from './buildings.wgsl?raw';
 import castsCode from './casts.wgsl?raw';
-import type { BuildingPools, FacesHeld } from './faces.ts';
+import { type BuildingPools, FACES_A_PIECE, type FacesHeld } from './faces.ts';
 import type { CoverPictures } from './land.ts';
+import { onShelf, type ShelfRead, type Standing } from './standing.ts';
 
 /* The Ground stage, close to the ground: the buildings that stand there. It fills the shared picture. */
 
 export interface GroundStage {
   /** Takes in what stands on the ground in a plan. It is drawn until the next plan comes. */
-  take(plan: Plan, held: TablesHeld & FacesHeld, pixels: Sight['pixels']): void;
+  take(plan: Plan, held: FacesHeld, pixels: Sight['pixels']): void;
   /** Reads what covers the ground from these pictures from now on. */
   over(cover: CoverPictures): void;
   draw(pass: GPURenderPassEncoder): void;
@@ -44,9 +43,10 @@ export interface GroundStage {
   shade(pass: GPURenderPassEncoder): void;
 }
 
-/** One page of the picture: the slot that its faces stand in, and how many of them there are. */
+/** One page of the picture: the shelf that its faces stand on, the first of them there, and how many there are. */
 interface PageDrawn {
-  readonly slot: number;
+  readonly shelf: number;
+  readonly first: number;
   readonly seen: number;
   readonly all: number;
 }
@@ -64,18 +64,13 @@ const SMOOTH = { magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear
 export async function buildGround(
   chip: Chip,
   sight: GPUBufferBinding,
-  { stays, faces, solids }: BuildingPools & { readonly stays: BufferPool },
-  most: number,
+  { stays, solids }: Pick<BuildingPools, 'solids'> & { readonly stays: BufferPool },
+  standing: Standing,
   shade: GPUBufferBinding,
   [brick]: readonly GPUTexture[],
   pens: number,
 ): Promise<GroundStage> {
   const { device } = chip;
-  const usage = GPUBufferUsage.STORAGE;
-  const numbers = new StaysNumbers(most);
-  const slots = stays.slots.count;
-  const pages = makeBufferPool(chip, 'pages of stays', { slots: 1, bytes: numbers.rows.bytes, usage });
-  const pageOfSlot = makeBufferPool(chip, 'page of each slot', { slots: 1, bytes: 4 * slots, usage });
   const file = 'engine/stages/ground/buildings.wgsl';
   const kit = [EYE, FILLED, EDGES, DRAWN, SHADE, LIVES, LAID, COVER, FACES_OF_BUILDINGS, STRIPES, NOISE];
   const pieces = [...kit, ...piecesOfBuildings()];
@@ -83,7 +78,7 @@ export async function buildGround(
     buildShader(chip, file, buildingsCode, ...pieces),
     buildShader(chip, 'engine/stages/ground/casts.wgsl', castsCode, SHADE, LIVES, FACES_OF_BUILDINGS),
   ]);
-  const constants = { FACES_A_SLOT: FACES_A_PAGE };
+  const constants = { FACES_A_PIECE };
   const seenFrom = (isClose: boolean) => {
     const known = { ...constants, CLOSE: isClose ? 1 : 0, PENS: pens };
     return device.createRenderPipelineAsync({
@@ -112,22 +107,38 @@ export async function buildGround(
     const entries = lists.map((resource, binding) => ({ binding, resource }));
     return device.createBindGroup({ layout: from.getBindGroupLayout(0), entries });
   };
-  const ofPages = [pages.at(0), pageOfSlot.at(0)];
   const patterns = [device.createSampler({ ...ROUND_AGAIN, ...SMOOTH }), (brick as GPUTexture).createView()];
-  const lists = [whole(stays), whole(solids), whole(faces), ...ofPages, ...patterns, shade];
+  const lists = ({ faces, pageOfPiece }: ShelfRead) => {
+    return [whole(stays), whole(solids), faces, standing.pages, pageOfPiece, ...patterns, shade];
+  };
   const between = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
-  let forms: readonly { readonly pipeline: GPURenderPipeline; readonly reads: GPUBindGroup }[] = [];
-  const readsToCast = reading(casts, shade, whole(stays), whole(faces), ...ofPages);
-  const rowOfSlot = new Uint32Array(slots);
+  let forms: readonly { readonly pipeline: GPURenderPipeline; reads(): readonly GPUBindGroup[] }[] = [];
+  const readsToCast = standing.onShelves(({ faces, pageOfPiece }) => {
+    return reading(casts, shade, whole(stays), faces, standing.pages, pageOfPiece);
+  });
   let drawn: readonly PageDrawn[] = [];
   let isClose = false;
   let heights: GroundStage['between'];
+  /** Draws so many faces of each page. The pages stand in the order of their shelves. */
+  function drawAll(
+    pass: GPURenderPassEncoder,
+    reads: readonly GPUBindGroup[],
+    manyOf: (page: PageDrawn) => number,
+  ): void {
+    let bound: number | undefined;
+    for (const page of drawn) {
+      const many = manyOf(page);
+      if (many === 0) continue;
+      if (page.shelf !== bound) pass.setBindGroup(0, reads[page.shelf] as GPUBindGroup);
+      bound = page.shelf;
+      pass.draw(4, many, 0, page.first);
+    }
+  }
   return {
     get between() {
       return heights;
     },
     take(plan, held, pixels) {
-      numbers.take(plan, held);
       const metre = plan.stays[0]?.metre ?? 0;
       isClose = 1 / (metre * Math.min(...pixels)) < CLOSE;
       heights = undefined;
@@ -136,36 +147,35 @@ export async function buildGround(
       const ground = Math.hypot(...middle);
       drawn = plan.stays.flatMap(({ of, metre, risen, pages }) => {
         return pages.flatMap(({ page, radius }): PageDrawn[] => {
-          const [slot, row, faces] = [held.stays(page), numbers.rowOf(page), held.faces(page)];
-          if (slot === undefined || row === undefined || !faces) return [];
-          rowOfSlot[slot] = row;
+          const faces = held.faces(page);
+          if (standing.rowOf(page) === undefined || !faces) return [];
           if (of === plan.centre?.thing && faces.all > 0) {
             const [low, high] = [radius - ground, radius - ground + faces.high * metre * risen];
             heights = heights ? [Math.min(heights[0], low), Math.max(heights[1], high)] : [low, high];
           }
-          return [{ slot, seen: faces.seen, all: faces.all }];
+          const { shelf, row } = onShelf(faces.first, FACES_A_PIECE);
+          return [{ shelf, first: row, seen: faces.seen, all: faces.all }];
         });
       });
-      if (drawn.length === 0) return;
-      pages.write(0, numbers.rows.written);
-      pageOfSlot.write(0, rowOfSlot);
+      for (const reads of [readsToCast, ...forms.map(({ reads }) => reads)]) reads();
     },
     over({ colours, rest }) {
       forms = [far, close].map((pipeline) => {
-        return { pipeline, reads: reading(pipeline, sight, ...lists, colours, rest, between) };
+        const reads = standing.onShelves((shelf) => {
+          return reading(pipeline, sight, ...lists(shelf), colours, rest, between);
+        });
+        return { pipeline, reads };
       });
     },
     draw(pass) {
       const form = forms[isClose ? 1 : 0];
       if (drawn.length === 0 || !form) return;
       pass.setPipeline(form.pipeline);
-      pass.setBindGroup(0, form.reads);
-      for (const { slot, seen } of drawn) if (seen > 0) pass.draw(4, seen, 0, slot * FACES_A_PAGE);
+      drawAll(pass, form.reads(), ({ seen }) => seen);
     },
     shade(pass) {
       pass.setPipeline(casts);
-      pass.setBindGroup(0, readsToCast);
-      for (const { slot, all } of drawn) if (all > 0) pass.draw(4, all, 0, slot * FACES_A_PAGE);
+      drawAll(pass, readsToCast(), ({ all }) => all);
     },
   };
 }

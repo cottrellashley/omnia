@@ -75,11 +75,11 @@ struct Drawn {
 
 @vertex
 fn corner(@builtin(vertex_index) corner: u32, @builtin(instance_index) one: u32) -> Drawn {
-  // Where a pixel stands for four, the edge lies one of them further out, so that none is left out there.
-  let more = (parts.wide - 1) * 8 / eye.pixels;
+  // Where a pixel stands for a whole block, the edge lies one block further out, so that none is left out there.
+  let more = (parts.block - 1) * 8 / eye.pixels;
   let at = mix(things[one].least - more, things[one].most + more, vec2f(f32(corner & 1), f32(corner >> 1)));
   // From the pixels of the whole glow to those that are worked out.
-  let pixel = (at * vec2f(1, -1) + 1) / 2 * (eye.pixels / 2) / parts.wide;
+  let pixel = (at * vec2f(1, -1) + 1) / 2 * (eye.pixels / 2) / parts.block;
   return Drawn(vec4f((pixel / parts.size * 2 - 1) * vec2f(1, -1), 0, 1), one);
 }
 
@@ -94,7 +94,7 @@ const STEPS = 64;
 @fragment
 fn followed(seen: Drawn) -> @location(0) vec4f {
   let thing = things[seen.one];
-  let spot = floor(seen.place.xy) * parts.wide + parts.spot;
+  let spot = floor(seen.place.xy) * parts.block + parts.spot;
   let at = ((spot + 0.5) / (eye.pixels / 2) * 2 - 1) * vec2f(1, -1);
   let across = at * eye.reach * eye.perspective;
   let slant = 1 / sqrt(1 + dot(across, across));
@@ -147,6 +147,8 @@ fn stride(thing: Thing, place: vec3f, way: vec3f, away: f32) -> f32 {
     long = min(long, 0.75 * sqrt(height * height + thing.thin * thing.thin) / max(abs(way.z), 1e-6));
   }
   if (thing.narrow > 0) { long = min(long, 0.5 * sqrt(dot(place, place) + thing.narrow * thing.narrow)); }
+  // Each step meets the billows once, and none of the greatest should fall between two.
+  if (thing.thin == 0) { long = min(long, 0.05); }
   return long;
 }
 
@@ -223,8 +225,10 @@ fn cover(matter: Matter, square: f32) -> f32 {
 fn fullness(matter: Matter, square: f32) -> f32 {
   if (square > 1) { return 0; }
   if (matter.core == 0) { return matter.all; }
-  // Its very middle is a little softer than the rule, which would have no end there.
-  let out = sqrt(square + 0.0025 * matter.core * matter.core);
+  // Its very middle is a little softer than the rule, which would have no end there. One that thins out evenly has a core
+  // many times as wide as itself, and is softened by no more than one whose core is as wide as it is.
+  let soft = 0.05 * min(matter.core, 1);
+  let out = min(sqrt(square + soft * soft), 1);
   let whole = out + matter.core;
   let share = out * (1 + matter.core) / whole;
   return matter.all * (1 - share * share) / (out * whole * whole * whole);
@@ -247,8 +251,9 @@ struct Pattern {
 
 // The billows at a place. `long` is how far a line of sight goes through the matter there.
 fn billowing(thing: Thing, place: vec3f, out: f32, round: f32, away: f32, long: f32) -> Pattern {
-  var at = place * 3;
-  var tile = 1 / 3.0;
+  let tiles = select(IN_DISC, IN_BALL, thing.thin == 0);
+  var at = place * tiles;
+  var tile = 1 / tiles;
   if (thing.winding > 0) {
     // They lie along the arms, and are drawn out along them to twice their width. They go round in whole tiles, and are
     // the larger the further out they are.
@@ -277,6 +282,10 @@ fn billowing(thing: Thing, place: vec3f, out: f32, round: f32, away: f32, long: 
 
 // A pixel of the glow is so many pixels of the picture wide.
 const PIXELS = 2.0;
+// So many times the cube of billows is laid along the radius of a thing without arms. A line of sight goes through all of
+// a ball, and small billows behind each other would come to an even fuzz. So those of a ball are great.
+const IN_DISC = 3.0;
+const IN_BALL = 0.8;
 const ACROSS = 2.0;
 const ALONG = 3.0;
 const FLAT = 1.2;

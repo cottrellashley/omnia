@@ -101,6 +101,8 @@ export interface Ball {
   /** How much of that way is done, from 0 up to 1. */
   readonly share: number;
   readonly radius: number;
+  /** How much shorter it is from pole to pole than across, as a share of that. A round ball is 0 shorter. */
+  readonly flat: number;
   readonly light?: Light;
 }
 
@@ -115,7 +117,8 @@ export function ballAt(world: World, body: Id, date: ExactDate): Ball | undefine
   const [phase, from] = [phases[at], phases[at - 1]];
   if (!phase) return undefined;
   const share = shareOf(phase, date);
-  if (!from || share.over >= share.under) return { phase, share: 1, radius: phase.radius, ...lightOf(phase) };
+  const { radius, flat = 0 } = phase;
+  if (!from || share.over >= share.under) return { phase, share: 1, radius, flat, ...lightOf(phase) };
   /** So much of the way from one amount to another, gone at one speed. */
   const onTheWay = (start: number, end: number) => {
     return toNumber(precise(plus(exactly(start), times(minus(exactly(end), exactly(start)), share))));
@@ -130,7 +133,8 @@ export function ballAt(world: World, body: Id, date: ExactDate): Ball | undefine
     phase,
     from,
     share: toNumber(precise(share)),
-    radius: onTheWay(from.radius, phase.radius),
+    radius: onTheWay(from.radius, radius),
+    flat: onTheWay(from.flat ?? 0, flat),
     ...(light && { light }),
   };
 }

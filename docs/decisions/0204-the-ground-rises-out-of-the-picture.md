@@ -29,7 +29,7 @@
 
 - Whatever stands on the ground shows in no picture that is wider than 12 km. A town is its ground there, and the picture from above has to tell its houses by their colour.
 - What the look of a ball gives by itself, such as glowing lava, is not laid under the cover. It is gone as soon as land covers it.
-- Up to 6 km the ground of the ball is worked out once more under the cover. That costs time on the chip, and nobody has measured how much.
+- Up to 6 km the ground of the ball is worked out once more under the cover, and closer by wherever the rim of the ground is in the picture ([D-0206](0206-a-ground-goes-over-into-its-ball.md)). That costs time on the chip, and nobody has measured how much.
 - Hills are told lower than they are until 6 km.
 
 ## What it changes

@@ -330,8 +330,8 @@
     },
     "stays": {
       "limit": "Pages with what stands on the ground, for one picture",
-      "proposed": "192 or fewer. Where a place needs more, the smallest things are left out",
-      "howItIsMeasured": "The brain lets no more in (D-0131)",
+      "proposed": "192 or fewer. Where a place needs more, the smallest things are left out, and sooner toward the edge of the picture",
+      "howItIsMeasured": "The brain lets no more in (D-0131, D-0191)",
       "atMostPages": 192
     }
   },
@@ -578,6 +578,12 @@
       "proposed": "Up to four times its own size. A live picture may stretch what it holds further, and says that it is still coarse",
       "upToTimes": 4
     },
+    "comesOut": {
+      "limit": "A tile that was not here in time",
+      "proposed": "Begins to come out 0.1 s after it is here, together with whatever has come by then. Comes out over 0.5 s, over what was drawn in its place until then",
+      "beginsAfterSeconds": 0.1,
+      "seconds": 0.5
+    },
     "groundJoin": {
       "limit": "The join between the stars and the ground",
       "proposed": "At a width of 45 radii of the body. Its disc is then 32 pixels across in a picture 720 pixels high",
@@ -696,16 +702,23 @@
     },
     "arrival": {
       "limit": "Where a flight arrives",
-      "proposed": "5.2 radii from the middle of a ball, 30 degrees beside the line to its brightest lamp and 12 degrees over it. What is no ball reaches over 80% of the picture, and is seen from 30 degrees or more over its level",
+      "proposed": "5.2 radii from the middle of a ball, 30 degrees beside the line to its brightest lamp and 12 degrees over it. Where rings go round it, 20 degrees over the side of them that the lamp shines on. What is no ball reaches over 80% of the picture, and is seen from 30 degrees or more over its level",
       "radii": 5.2,
       "degreesBesideLamp": 30,
       "degreesOverLamp": 12,
+      "degreesOverRings": 20,
       "percentOfPicture": 80,
       "degreesOverLevel": 30
     },
+    "whole": {
+      "limit": "The end of the ruler on a date",
+      "proposed": "Where the whole is as large in the picture as at the end of the whole ruler. Over the first 7th of the doublings by which the whole grows, the end stands still. A view within 8 times of the end goes along with it",
+      "standsForPartOf": 7,
+      "goesAlongWithin": 8
+    },
     "changeOfPace": {
       "limit": "A change of pace",
-      "proposed": "It comes in over 1 s, and a pause over 0.5 s",
+      "proposed": "It comes in over 1 s, and a pause over 0.5 s. At speed a pause takes a little longer or shorter, because it ends on a date that looks the same",
       "comesInSeconds": 1,
       "stopsInSeconds": 0.5
     },

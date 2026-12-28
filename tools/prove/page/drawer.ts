@@ -9,7 +9,7 @@ import { NATURAL, type Style } from '../../../engine/shared/finish.ts';
 import { shownAs } from '../../../engine/shared/picture.ts';
 import type { CoverOnPage } from '../../../engine/stages/ground/cover.ts';
 import type { CrowdsInSlot } from '../../../engine/stages/ground/crowds.ts';
-import type { FacesOfPage } from '../../../engine/stages/ground/faces.ts';
+import { type FacesOfPage, piecesFor, ROOM_FOR_FACES } from '../../../engine/stages/ground/faces.ts';
 
 /* Draws plans in a page that has no engine: on a chip of its own, from cooked pages that it fetches by their names. */
 
@@ -139,9 +139,12 @@ function written(
   const { seen, many, high } = buildings;
   const put = into(stays.slots);
   stays.write(put.slots[0] as number, page.stays.table);
-  faces.write(put.slots[0] as number, buildings.faces);
+  // Here each page has as many pieces as the fullest one needs. There are no more of these slots than there are blocks.
+  const first = (put.slots[0] as number) * ROOM_FOR_FACES.inBlock;
+  const pieces = piecesFor(buildings.faces);
+  faces.write(first, buildings.faces);
   solids.write(put.slots[0] as number, buildings.solids);
-  return { ...put, stays: { seen, all: many, high, cover: { behind: many, layers }, crowds } };
+  return { ...put, stays: { first, pieces, seen, all: many, high, cover: { behind: many, layers }, crowds } };
 }
 
 /** Takes so many slots. Where too few are free, pages go out that this picture does not need. */
@@ -170,7 +173,9 @@ function* pagesIn({ globes, things, lands, stays, samples }: Plan): Generator<Pa
   };
   for (const { layers, picture } of globes) {
     for (const { tiles } of [...layers, ...(picture ? [picture] : [])]) {
-      for (const { shown, behind } of tiles) yield* [...pages(shown), ...pages(behind)];
+      for (const { shown, behind, meanwhile = [] } of tiles) {
+        yield* [shown, behind, ...meanwhile.map((part) => part.shown)].flatMap((one) => pages(one));
+      }
     }
   }
   for (const { ball } of things) {

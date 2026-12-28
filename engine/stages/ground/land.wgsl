@@ -8,6 +8,8 @@ struct Land {
   right: vec3f,
   risen: f32,
   up: vec3f,
+  // Where the rim of the ground ends, as in Rim.
+  rim_ends: f32,
   out: vec3f,
   // The corner of the net that lies nearest to the middle of the picture, in widths from there, and how far that is from
   // the middle of the ball. It has the height that the page counts from.
@@ -30,6 +32,9 @@ struct Land {
   slot: u32,
   // The ball that the land lies on, by its number among the things of the plan, counted from 1.
   ball: u32,
+  // The middle of the ground, and where its rim begins.
+  middle: vec3f,
+  rim_begins: f32,
 }
 
 @group(0) @binding(0) var<uniform> eye: Eye;
@@ -48,7 +53,8 @@ override ROUND_IT: i32;
 
 const NO_SLOT = 0xffffffffu;
 // Round each tile the net goes one square further, and hangs down there by so many squares. So nobody looks through between
-// two tiles, not even where one of them has coarser heights than the other.
+// two tiles, not even where one of them has coarser heights than the other. Along the rim it hangs less and less, or it would
+// stand out from the ball there.
 const HANGS = 4.0;
 
 struct Drawn {
@@ -58,6 +64,8 @@ struct Drawn {
   @location(1) flat_ground: vec3f,
   @location(2) @interpolate(flat) ball: u32,
   @location(3) @interpolate(flat) risen: f32,
+  // How much there is of the ground: less than 1 along its rim.
+  @location(4) left: f32,
 }
 
 // Each row of squares is one strip. Its corners come from below and from above in turn.
@@ -70,7 +78,6 @@ fn raise(@builtin(vertex_index) along: u32, @builtin(instance_index) row: u32) -
   let angles = (on - land.near_corner) * land.square;
   let way = way_on(mat3x3f(land.right, land.up, land.out), land.near_on_face, angles, land.radius);
   let raised = height_at(land, on);
-  let hangs = select(0, HANGS * land.square * land.radius, any(on != corner));
   let ground = land.near + way.moved;
 
   // How far the ground goes from one corner of the net to the next, to the right and up. Away from the middle of a face the
@@ -81,9 +88,12 @@ fn raise(@builtin(vertex_index) along: u32, @builtin(instance_index) row: u32) -
   let to_top = wide.y * along_ground(land.up, way.out) + raised.grows.y * land.share * land.step * way.out;
 
   var drawn: Drawn;
-  drawn.at = in_picture(ground + way.out * (raised.high * land.step - hangs), eye);
-  drawn.faces = normalize(cross(to_right, to_top));
   drawn.flat_ground = ground + way.out * land.flat_at;
+  drawn.left = left_at(drawn.flat_ground, Rim(land.middle, land.rim_begins, land.rim_ends));
+  let hangs = select(0, HANGS * land.square * land.radius * drawn.left, any(on != corner));
+  drawn.at = in_picture(ground + way.out * (raised.high * land.step - hangs), eye);
+  // At its end the ground is lit as the ball is, and that is even.
+  drawn.faces = mix(way.out, normalize(cross(to_right, to_top)), drawn.left);
   drawn.ball = land.ball;
   drawn.risen = land.risen;
   return drawn;
@@ -92,8 +102,9 @@ fn raise(@builtin(vertex_index) along: u32, @builtin(instance_index) row: u32) -
 @fragment
 fn fill(drawn: Drawn) -> Filled {
   let cover = cover_at(drawn.flat_ground, eye);
-  // A pixel shows the land or the ball, and never half of each. The line of ink that goes there hides the steps.
-  if cover.own < 0.5 * drawn.risen { discard; }
+  // A pixel shows the land or the ball, and never half of each. The line of ink that goes there hides the steps. Along the
+  // rim the land has the look of the ball by then, so nobody sees where it ends.
+  if cover.own <= 0.5 * drawn.risen * drawn.left { discard; }
   // The look of the ball may lie on it still, and that says by itself how the ground leans.
   let faces = leaning(normalize(drawn.faces), cover.leans);
   let laid = textureSampleLevel(cover_lamps, cover_between, cover.at, 0).rg;
@@ -106,7 +117,8 @@ fn fill(drawn: Drawn) -> Filled {
     if shore.near > 0 { gloss = mix(gloss, gloss_near_shore(shore.near), eye.drawn); }
   }
   // It sees all of the sky, and no shape of its own hides the lamp from it.
-  return packed(Surface(drawn.ball | ON_GROUND | LAND, vec2f(1, ink), faces, cover.colour, gloss, gives, 1));
+  let is = drawn.ball | ON_GROUND | LAND | select(0, GOES_OVER, drawn.left < 1);
+  return packed(Surface(is, vec2f(1, ink), faces, cover.colour, gloss, gives, 1));
 }
 // How strong the ink of a shore is.
 const SHORE_INK = 0.9;

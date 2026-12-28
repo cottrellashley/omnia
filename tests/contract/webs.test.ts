@@ -17,9 +17,9 @@ const [SHEET, THREAD, KNOT, NOWHERE] = [0.1, 0.5, 0.8, 0.99];
 describe('something in a web', () => {
   test('stays where it is, or moves by less than one empty place', () => {
     for (const start of STARTS) {
-      expect(gathered(WEB, SEED, start, [NOWHERE, 0])).toEqual(start);
+      expect(gathered(WEB, SEED, start, [NOWHERE, 0]).place).toEqual(start);
       for (const whereTo of [SHEET, THREAD, KNOT]) {
-        const place = gathered(WEB, SEED, start, [whereTo, 0]);
+        const { place } = gathered(WEB, SEED, start, [whereTo, 0]);
         expect(Math.hypot(...minus(place, start))).toBeLessThanOrEqual(FURTHEST * WEB.voids * (1 + 1e-9));
       }
     }
@@ -34,7 +34,8 @@ describe('something in a web', () => {
     for (const start of STARTS) {
       // It moves along the bent grid, and the way there is counted from where that puts its start.
       const from = bent(start.map((along) => along / WEB.voids) as unknown as Point);
-      const way = minus(gathered(WEB, SEED, start, [whereTo, 0]), start).map((along) => along / WEB.voids);
+      const { place: come } = gathered(WEB, SEED, start, [whereTo, 0]);
+      const way = minus(come, start).map((along) => along / WEB.voids);
       if (Math.hypot(...way) === 0) continue;
       const place = from.map((along, axis) => along + (way[axis] as number)) as unknown as Point;
       looked += 1;
@@ -48,8 +49,8 @@ describe('something in a web', () => {
 
   test('never stays far behind', () => {
     for (const start of STARTS.slice(0, 100)) {
-      const all = gathered(WEB, SEED, start, [THREAD, 0]);
-      const least = gathered(WEB, SEED, start, [THREAD, 1]);
+      const { place: all } = gathered(WEB, SEED, start, [THREAD, 0]);
+      const { place: least } = gathered(WEB, SEED, start, [THREAD, 1]);
       const [far, near] = [Math.hypot(...minus(all, start)), Math.hypot(...minus(least, start))];
       expect(near).toBeCloseTo(0.45 * far, 9);
     }
@@ -63,7 +64,7 @@ test('a web has threads and empty places: its fullest tenth holds far more than 
     for (let one = 0; one < many; one += 1) {
       const own = seedIn(9, one);
       const start = [0, 1, 2].map((axis) => 0.24 * thrown(own, axis) - 0.12) as unknown as Point;
-      const place = gathered(WEB, SEED, start, [isGathered ? thrown(own, 3) : NOWHERE, thrown(own, 4)]);
+      const { place } = gathered(WEB, SEED, start, [isGathered ? thrown(own, 3) : NOWHERE, thrown(own, 4)]);
       if (place.some((along) => Math.abs(along) > 0.075)) continue;
       const box = place.map((along) => Math.floor(along / side)).join(' ');
       boxes.set(box, (boxes.get(box) ?? 0) + 1);

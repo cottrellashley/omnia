@@ -1,0 +1,271 @@
+import { execFileSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { inflateRawSync } from 'node:zlib';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import type { Source } from '../../contract/evidence.ts';
+import type { Ground } from '../../contract/ground.ts';
+import type { RecipeFile, World } from '../../contract/world.ts';
+import { pack, packsAsked } from '../../cook/command/pack.ts';
+import { packOf, readmeOf } from '../../cook/pack/make.ts';
+import { openPack, type Pack, standsWith, writePack } from '../../cook/pack/pack.ts';
+import { fileOf, groundOf, recipesOf, subjectOf, type Told, withOthers } from '../../cook/pack/recipes.ts';
+import { faultsIn } from '../../cook/prove.ts';
+import { cookWorld } from '../../cook/release.ts';
+import { shelfInMemory } from '../../cook/shelf.ts';
+import { gatherCrew } from '../../cook/work/crew.ts';
+import type { Fetching } from '../../tools/build/packs.ts';
+import { cookWorlds } from '../../tools/build/worlds.ts';
+import { filesOf, WORLDS, worldIn } from '../worlds/worlds.ts';
+import { fileOf as bytesOf, type Cooked, coarser, cooked, copyOf, noMemory } from './cooked.ts';
+
+/* A piece of ground that was cooked at another time, and comes in a pack. */
+
+const HERE = import.meta.dirname;
+const KEY = 'the key of a test';
+
+let folder: string;
+beforeAll(() => {
+  folder = mkdtempSync(join(tmpdir(), 'omnia-packs-'));
+});
+afterAll(() => rmSync(folder, { recursive: true }));
+
+/** The ground of a world, in the files that tell of it and in no others. */
+function toldOfGround(files: readonly RecipeFile[], { of }: Ground): RecipeFile[] {
+  return files.flatMap((file) => {
+    const own = recipesOf(file).filter((recipe) => subjectOf(recipe) === groundOf(of));
+    return own.length === 0 ? [] : [fileOf(`own-${file.path}`, own)];
+  });
+}
+
+function firstGroundOf({ parts }: World): Ground {
+  const ground = parts.find((part) => part.kind === 'ground');
+  if (ground?.kind === 'ground') return ground;
+  throw new Error('This world has no ground.');
+}
+
+/** The maps of the globes have nothing to do with a pack, and take most of the time. */
+function quick(world: World): World {
+  return coarser(world, 16);
+}
+
+/** The same world as its pack tells it. */
+function worldWith(files: readonly RecipeFile[], { recipes }: Pick<Pack, 'recipes'>): World {
+  return quick(worldIn(withOthers(files, [fileOf('pack.json', recipes)])));
+}
+
+async function cookedWith(world: World, packs: readonly Pack[]): Promise<Pick<Cooked, 'shelf' | 'record'>> {
+  const shelf = shelfInMemory();
+  const record = await cookWorld(world, {
+    shelf,
+    crew: gatherCrew(1),
+    cook: 'the cook of these tests',
+    packs,
+  });
+  return { shelf, record };
+}
+
+describe.each(WORLDS)('the ground of world %s in a pack', { timeout: 60_000 }, (name) => {
+  const files = filesOf(name);
+  const world = quick(worldIn(files));
+  const ground = firstGroundOf(world);
+  let own: string;
+  let light: Pack;
+
+  beforeAll(async () => {
+    own = join(folder, name);
+    const packed = await packOf(world, ground.of, toldOfGround(files, ground), noMemory());
+    writePack(own, { ...packed, key: KEY }, packed.files, readmeOf(packed, 'the terms of a test'));
+    light = await opened(own);
+  });
+
+  async function opened(folder: string): Promise<Pack> {
+    const pack = await openPack(folder, { of: ground.of, key: KEY });
+    if ('fault' in pack) throw new Error(pack.fault);
+    return pack;
+  }
+
+  test('gives the very pages that its whole recipe gives', async () => {
+    const [whole, came] = [await cooked(world), await cookedWith(worldWith(files, light), [light])];
+    expect(came.shelf.names().toSorted()).toEqual(whole.shelf.names().toSorted());
+    for (const name of whole.shelf.names()) {
+      expect(bytesOf(came.shelf, name)).toEqual(bytesOf(whole.shelf, name));
+    }
+  });
+
+  test('is proved like any other, and nothing can be missing from it', async () => {
+    const told = worldWith(files, light);
+    const { shelf } = await cookedWith(told, [light]);
+    const stands = standsWith([light]);
+    expect(await faultsIn(told, shelf, stands)).toEqual([]);
+
+    const [first] = light.lives.list.pages;
+    const without = copyOf(shelf);
+    without.take(first?.entry.page as string);
+    expect(await faultsIn(told, without, stands)).toContainEqual(
+      expect.stringContaining('and there is none'),
+    );
+  });
+
+  test('tells no more than what the wide pictures are made from', () => {
+    const [thin] = light.recipes as [Told];
+    const [whole] = toldOfGround(files, ground).flatMap(recipesOf) as [Told];
+    expect(thin.buildings).toHaveLength(1);
+    expect(thin.crowds).toBeUndefined();
+    expect(thin.heights).toEqual(whole.heights);
+  });
+});
+
+describe('a world that takes a pack in', { timeout: 60_000 }, () => {
+  /** The small world with a hut round its tower, and beside it the file that points to the packs of that ground. */
+  let world: string;
+  /** What the command that made the pack has said, and the pack as a build gets it. */
+  let made: { readonly isFine: boolean; readonly said: string };
+  let file: Uint8Array;
+  let address: string;
+
+  beforeAll(async () => {
+    const repository = join(folder, 'repository');
+    world = join(repository, 'small');
+    mkdirSync(world, { recursive: true });
+    const recipes = readFileSync(join(HERE, 'small/world.yaml'), 'utf8');
+    writeFileSync(join(world, 'world.yaml'), recipes.replace(LOW, HIGH));
+    writeFileSync(join(world, 'ground.yaml'), HUT);
+    cpSync(join(HERE, 'packed/tower.pack'), join(world, 'tower.pack'));
+    const [whole, into] = [join(folder, 'whole'), join(folder, 'cooked')];
+    mkdirSync(whole);
+    cpSync(join(HERE, 'packed/ground.yaml'), join(whole, 'ground.yaml'));
+
+    const lines: string[] = [];
+    made = { isFine: await pack([world, whole], into, (line) => lines.push(line)), said: lines.join('\n') };
+    const [key = ''] = readdirSync(join(into, 'packs'));
+    packedAs(join(folder, 'made.tar'), join(into, 'packs', key));
+    file = new Uint8Array(readFileSync(join(folder, 'made.tar')));
+    address = `https://example.org/packs/${key}.tar`;
+  });
+
+  /** Builds the world for a site, and gives all its pages by their names, with what was said. */
+  async function built(fetching?: Fetching) {
+    const [site, said] = [mkdtempSync(join(folder, 'site-')), [] as string[]];
+    await cookWorlds(join(folder, 'repository'), site, ['small'], (line) => said.push(line), fetching);
+    const pages = join(site, 'small', 'pages');
+    const stays = readdirSync(pages).filter((name) => holds(readFileSync(join(pages, name))) === 'stays');
+    const sources = JSON.parse(readFileSync(join(site, 'small', 'sources.json'), 'utf8')) as Source[];
+    return { stays: stays.length, said: said.join('\n'), credits: sources.map(({ credit }) => credit) };
+  }
+
+  test('says which file has to lie where, once the pack is made and proved', () => {
+    expect(made.isFine, made.said).toBe(true);
+    expect(made.said).toContain(`A build looks for it at ${address}`);
+  });
+
+  test('has the terms and the credits in a file for whoever finds it', () => {
+    const readme = execFileSync('tar', ['-xOf', join(folder, 'made.tar'), './README.txt']).toString();
+    expect(readme).toContain('Anybody may take and use this whole pack on these terms: Free for anybody');
+    expect(readme).toContain('To be named as: Whoever drew the old map');
+  });
+
+  test('shows the ground out of the pack, which was asked for once and by its key', async () => {
+    const asked: string[] = [];
+    const { stays, said, credits } = await built(async (address) => {
+      asked.push(address);
+      return file;
+    });
+    expect(asked).toEqual([address]);
+    expect(said).toMatch(/^The ground of "block:small\/tower" in \S+ comes out of the pack [\da-f]{16}\.\n$/);
+    const without = await built();
+    expect(stays).toBeGreaterThan(without.stays);
+    expect(credits).toEqual([...without.credits, 'Whoever drew the old map']);
+  });
+
+  test.each<[string, string, () => Uint8Array | { fault: string }]>([
+    ['is not there', 'There is none at', () => ({ fault: `There is none at ${address}` })],
+    ['has come only in part', 'It cannot be opened', () => file.slice(0, lastOf(file) - 8)],
+    ['has a page that was changed', 'is damaged', () => changed(file)],
+    ['holds words that nobody can read', 'It cannot be opened', () => withWords('pack.json', '{')],
+    [
+      'has a list that is not the one it was packed with',
+      'is not what was',
+      () => withWords('lives.json', ''),
+    ],
+  ])('keeps its own ground, and says so loudly, where the pack %s', async (_, why, comes) => {
+    const [without, { stays, said }] = [await built(), await built(async () => comes())];
+    expect(without.said).toBe('');
+    expect(said).toMatch(/^NO PACK\. The pack with the ground of "block:small\/tower"/);
+    expect(said).toContain('which keeps the ground that its own recipes tell of');
+    expect(said).toContain(why);
+    expect(stays).toBe(without.stays);
+  });
+
+  /** The pack with other words in one of its files. */
+  function withWords(name: string, words: string): Uint8Array {
+    const [other, path] = [mkdtempSync(join(folder, 'other-')), join(folder, 'other.tar')];
+    execFileSync('tar', ['-xf', join(folder, 'made.tar'), '-C', other]);
+    writeFileSync(join(other, name), words);
+    packedAs(path, other);
+    return new Uint8Array(readFileSync(path));
+  }
+
+  test('has another key as soon as a page could come out otherwise, and only then', async () => {
+    const keyIn = async (folder: string) => {
+      const [asked] = await packsAsked(folder);
+      return asked && 'key' in asked ? asked.key : asked?.fault;
+    };
+    const other = join(folder, 'other');
+    const key = await keyIn(world);
+    expect(address).toContain(key);
+    for (const [words, instead, isAnother] of [
+      ['radius: 1e6', 'radius: 1.1e6', true],
+      ['ground: [12, 12], height: 12', 'ground: [12.01, 12], height: 12', true],
+      ['title: A small world', 'title: The small world', false],
+      // The tower and all that stands round it are gone long before this date.
+      ['present: 2000-12-31', 'present: 2000-12-30', false],
+    ] as const) {
+      cpSync(world, other, { recursive: true });
+      const recipes = readFileSync(join(other, 'world.yaml'), 'utf8');
+      expect(recipes).toContain(words);
+      writeFileSync(join(other, 'world.yaml'), recipes.replace(words, instead));
+      expect((await keyIn(other)) !== key, words).toBe(isAnother);
+    }
+  });
+});
+
+/** The tower of the small world stands on a ground here, so it stands as high as that. */
+const [LOW, HIGH] = ['place: { ground: [12, 12] }', 'place: { ground: [12, 12], height: 12 }'];
+
+/** What the small world tells of that ground by itself. */
+const HUT = `
+part: ground
+of: block:small/tower
+across: 100
+detail: 1
+styles: [{ name: hut, walls: mud, roof: { shape: hipped, look: thatch } }]
+buildings: [{ style: hut, outline: [[0, 0], [6, 0], [6, 6], [0, 6]], height: 3 }]
+evidence: [{ source: block:small/made-up, sure: made up }]
+`;
+
+/** What a page of content says that it holds. */
+function holds(file: Uint8Array): string | undefined {
+  return /"holds":"(\w+)"/.exec(inflateRawSync(file).toString('latin1'))?.[1];
+}
+
+/** Makes one file of a pack, with its pages at the end. The machine alone would choose the order of what is in it. */
+function packedAs(path: string, pack: string) {
+  const names = readdirSync(pack).filter((name) => name !== 'pages');
+  execFileSync('tar', ['-cf', path, '-C', pack, ...[...names.sort(), 'pages'].map((name) => `./${name}`)]);
+}
+
+/** Where the last page in the file of a pack ends. After it come only the empty blocks at the end of an archive. */
+function lastOf(file: Uint8Array): number {
+  let at = file.length;
+  while (file[at - 1] === 0) at -= 1;
+  return at;
+}
+
+/** The file of a pack with another byte in its last page. */
+function changed(file: Uint8Array): Uint8Array {
+  const [other, at] = [file.slice(), lastOf(file) - 9];
+  other[at] = 255 - (other[at] as number);
+  return other;
+}

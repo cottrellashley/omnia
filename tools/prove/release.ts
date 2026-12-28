@@ -26,8 +26,9 @@ export interface OpenRelease {
 export async function openRelease(shelf: Shelf, release: string): Promise<OpenRelease> {
   const held = new HeldPages(release, undefined, undefined, false);
   await letIn({ address: { release, holds: 'root' } });
-  const { known } = held;
-  if (!known) throw new Error(`No release "${release}" lies on this shelf.`);
+  if (!held.known) throw new Error(`No release "${release}" lies on this shelf.`);
+  // Here a picture waits for its pages, so none of them comes late.
+  const known: Known = { ...held.known, late: new Map() };
   return {
     known,
     bring: (of) => letIn({ address: { release, holds: 'thing', of } }),
@@ -62,6 +63,11 @@ export async function openRelease(shelf: Shelf, release: string): Promise<OpenRe
 }
 
 /** The same release while some of its tiles are still on their way. */
-export function whileLate(known: Known, isLate: (page: PageName) => boolean): Known {
-  return { ...known, isHeld: (page) => !isLate(page) && known.isHeld(page) };
+export function without(known: Known, tiles: ReadonlySet<PageName>): Known {
+  return { ...known, isHeld: (page) => !tiles.has(page) && known.isHeld(page) };
+}
+
+/** The same release so many seconds after some of its tiles have come late, all of them at once. */
+export function after(known: Known, seconds: number, tiles: ReadonlySet<PageName>): Known {
+  return { ...known, late: new Map([...tiles].map((page) => [page, seconds])) };
 }

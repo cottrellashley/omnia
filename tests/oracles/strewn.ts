@@ -89,14 +89,18 @@ function ofSwarm(
       }) as [number, number, number];
       const away = 1 / perspective - at[2];
       const metres = Math.hypot(at[0], at[1], away) * width;
-      let light = (exposure * swarm.left * amountAt(fall, member.rank)) / (4 * Math.PI * metres * metres);
+      // In a web, nothing gets brighter within half of the way to the middle of the picture.
+      const counted = Math.max(metres, focus ? 0.5 * focus.away * width : 0);
+      let light = (exposure * swarm.left * amountAt(fall, member.rank)) / (4 * Math.PI * counted * counted);
       light *= inArms(rule.spread, place, swarm.arms);
       if (focus) light *= Math.exp(-(((away - focus.away) / focus.deep) ** 2));
       light *= Math.min(1, Math.max(0, (1.01 * swarm.there - member.comes) * 100));
       light *= rising((light / faintest - 1) / ('web' in rule.spread ? 0.25 : 1));
+      light *= member.gives;
       if (wide) {
         // The light of a point is shared out over so many times more pixels than that of one without a size.
-        const reaches = (amountAt(wide, member.rank) / (away * width * perspective)) * ACROSS;
+        const grown = (radius * width) / radiusOf(rule.spread);
+        const reaches = ((amountAt(wide, member.rank) * grown) / (away * width * perspective)) * ACROSS;
         light *= rising(light / (1 + reaches ** 2 / 4) / 0.002 - 1);
       }
       const on = [at[0] / (perspective * away), at[1] / (perspective * away)] as const;
