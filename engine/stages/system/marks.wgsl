@@ -33,7 +33,10 @@ fn square(@builtin(vertex_index) corner: u32, @builtin(instance_index) which: u3
   var position = in_picture(marks[which].at + vec3f(0, 0, SIGN), eye);
   // It is the place of the thing itself that counts, and not that of the mark which stands before it.
   let middle = marks[which].at.xy / (1 - eye.perspective * marks[which].at.z);
-  position = vec4f((middle + aside) / eye.reach * position.w, position.zw);
+  // The eye sees a mark from right in front, so all four corners lie equally far off. That way is taken out here. In the
+  // numbers of a chip a galaxy would lie so far away that the corners of its mark no longer hold together.
+  let in_front = position.w > 0;
+  position = vec4f((middle + aside) / eye.reach, select(-1, position.z / position.w, in_front), 1);
   return OnMark(position, aside, which);
 }
 
