@@ -43,7 +43,7 @@ describe.for(WORLDS)('tiny world %s', (name) => {
 });
 
 test('a release names each layer that is shown only when asked, and names it once', () => {
-  expect(WORLDS.map((name) => tinyWorld(name).release.layers)).toEqual([['borders'], []]);
+  expect(WORLDS.map((name) => tinyWorld(name).release.layers)).toEqual([['borders'], ['ลาน']]);
   const [borders, dust] = ['borders', 'dust'].map((name) => {
     return `{ name: ${name}, look: border, shown: when asked, change: jumps, keys: [{ shapes: [] }] }`;
   });

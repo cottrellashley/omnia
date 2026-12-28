@@ -82,6 +82,7 @@ The repository gets one folder for each part of the design, and a test keeps the
 | `apps/look` | The look tried in motion: two films, a globe and a sky. It is thrown away once the engine draws the look, so only the measuring page may use it | `engine/act`, `engine/gpu`, `engine/run`, `limits` |
 | `tools/browser` | The pinned Chrome on its software chip, with our own pages to open in it | Nothing of ours |
 | `tools/build` | Builds the pages that are published, and serves them on this machine as the host does | Nothing of ours |
+| `tools/gather` | Turns open map data of a place into recipes: its heights, what covers it, and its buildings. It names no place, and is written in Python | Nothing of ours |
 | `tools/numbers` | Reads a file of numbers from the rig, and says which limits it holds | `apps/rig` |
 | `tools/prove` | Draws both sides of a crossing, and runs the laws that need a picture | `cook`, `engine`, `kit`, `contract`, `limits`, `tools/browser` |
 | `tools/verify` | The one command and its checks | `tools/browser` |

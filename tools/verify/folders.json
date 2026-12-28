@@ -21,6 +21,7 @@
     "apps/look": ["engine/act", "engine/gpu", "engine/run", "limits"],
     "tools/browser": [],
     "tools/build": [],
+    "tools/gather": [],
     "tools/numbers": ["apps/rig"],
     "tools/prove": ["cook", "engine", "kit", "contract", "limits", "tools/browser"],
     "tools/verify": ["tools/browser"],

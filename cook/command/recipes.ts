@@ -27,7 +27,9 @@ export function worldAsked(command: string, given: readonly string[]): Asked {
   }
   const files = recipesIn(folder);
   if (files.length === 0) {
-    return { fault: `The folder "${folder}" holds no recipes. They lie in files that end in ".yaml" or ".json".` };
+    return {
+      fault: `The folder "${folder}" holds no recipes. They lie in files that end in ".yaml" or ".json".`,
+    };
   }
   const { world, faults } = readWorld(files);
   if (world) return { world, folder };

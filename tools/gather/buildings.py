@@ -67,11 +67,11 @@ def buildings_of(raw, heights, habits):
     ahead, long, wide = boxes_of(solids["shape"])
     rise = rises_of(solids, shape, top - start, wide / 2, habits, luck)
     wall, roof = colours_of(raw, solids, area, top, shape, sort, east, north, habits, luck)
-    look = roof_looks(solids, shape)
+    look = roof_looks(solids, shape, sort)
     along = ridges_of(solids, shape, ahead)
 
-    # A town has three sizes of floors and windows for each sort of wall, and one where the roof slopes.
-    step = np.where(shape == "flat", (luck.of(4) * 3).astype(int), 1)
+    # A town has three sizes of floors and windows for each sort of wall, and one where the roof is less usual.
+    step = np.where((look == "gravel") & (sort != "plain"), (luck.of(4) * 3).astype(int), 1)
     styles, records = {}, []
     for at in np.argsort(-top + 1e-4 * np.arange(count) / count, kind="stable"):
         name = f"{sort[at]} {look[at]} {shape[at]} {('low', 'usual', 'high')[step[at]]}"
@@ -240,16 +240,15 @@ def ridges_of(solids, shape, ahead):
     return np.where(is_across, ahead + 90, along)
 
 
-def roof_looks(solids, shape):
-    made_of, is_flat = solids["roof_material"], shape == "flat"
-    is_metal = np.isin(made_of, ("metal", "copper", "zinc", "steel"))
-    flat = np.select([made_of == "grass", made_of == "glass"], ["grass", "glass"], "gravel")
-    return np.where(is_flat, flat, np.where(is_metal, "metal", np.where(made_of == "glass", "glass", "shingles")))
+def roof_looks(solids, shape, sort):
+    """What covers each roof. Few towers have shingles, and few houses have a roof of metal."""
+    is_low = np.isin(sort, ("house", "brick", "works"))
+    return np.select([shape != "flat", solids["roof_material"] == "grass"], [np.where(is_low, "shingles", "metal"), "grass"], "gravel")
 
 
 def style_of(name, sort, look, shape, step, habits):
     wall = habits.walls[sort]
-    material = {"gravel": "gravel", "grass": "earth", "glass": "glass", "metal": "copper", "shingles": "bitumen"}[look]
+    material = {"gravel": "gravel", "grass": "earth", "metal": "steel", "shingles": "bitumen"}[look]
     style = {
         "name": name,
         "walls": sort,

@@ -96,8 +96,12 @@ function worldIn(files: readonly RecipeFile[]): WorldReading {
   return wrong.length > 0 ? { faults: wrong } : { world: worldOf({ release: released, ...records }) };
 }
 
-function heldIn(path: string, { given, lineOf }: Recipe): Held<undefined> {
-  return { value: undefined, given, wrong: (way, said) => ({ path, line: lineOf(way), said }) };
+function heldIn(path: string, { given, lineOf, tellOf = (_, said) => said }: Recipe): Held<undefined> {
+  return {
+    value: undefined,
+    given,
+    wrong: (way, said) => ({ path, line: lineOf(way), said: tellOf(way, said) }),
+  };
 }
 
 function worldOf(records: Records): World {

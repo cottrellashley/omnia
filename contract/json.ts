@@ -15,13 +15,24 @@ export function readRecords(text: string): { recipes: Recipe[]; faults: LineFaul
   if (slip) return { recipes: [], faults: [{ line: places.lineAt(slip.at), said: slip.said }] };
   const given: unknown = JSON.parse(text);
   if (!Array.isArray(given)) {
-    const said = 'A file of JSON holds a list of recipes. Put "[" before the first of them, and "]" after the last.';
+    const said =
+      'A file of JSON holds a list of recipes. Put "[" before the first of them, and "]" after the last.';
     return { recipes: [], faults: [{ line: 1, said }] };
   }
-  const recipes = given.map((recipe, at) => {
-    return { given: recipe, lineOf: (path: Path) => places.lineOf([at, ...path]) };
-  });
+  const recipes = given.map((recipe, at) => ({
+    given: recipe,
+    lineOf: (path: Path) => places.lineOf([at, ...path]),
+    tellOf: (path: Path, said: string) => `${wayTo(at, path, said)}: ${said}`,
+  }));
   return { recipes, faults: [] };
+}
+
+/** The way to a value, because a program may write a whole town on one line. */
+function wayTo(recipe: number, path: Path, said: string): string {
+  // Most messages begin with the name of the field that they are about.
+  const steps = said.startsWith(`"${path.at(-1)}"`) ? path.slice(0, -1) : path;
+  const words = steps.map((step) => (typeof step === 'number' ? `number ${step + 1}` : `"${step}"`));
+  return [`Recipe ${recipe + 1}`, ...words].join(', ');
 }
 
 /** What is wrong at a place in a text. */
@@ -36,7 +47,10 @@ function slipIn(text: string): Slip | undefined {
     walk.pastValue();
     walk.pastSpace();
     if (walk.at === text.length) return undefined;
-    return { at: walk.at, said: 'More stands here after the end of the list. Put all the recipes into one list.' };
+    return {
+      at: walk.at,
+      said: 'More stands here after the end of the list. Put all the recipes into one list.',
+    };
   } catch (slip) {
     if (slip instanceof Slipped) return slip;
     throw slip;
@@ -91,7 +105,8 @@ class Walk {
     else if (code === QUOTE) this.pastWords();
     else {
       VALUE.lastIndex = this.at;
-      if (!VALUE.test(this.text)) this.slip('This is no value. Give a number, words in double quotes, a list or a record.');
+      if (!VALUE.test(this.text))
+        this.slip('This is no value. Give a number, words in double quotes, a list or a record.');
       this.at = VALUE.lastIndex;
     }
   }
@@ -115,7 +130,9 @@ class Walk {
       this.pastValue();
       const next = this.pastSpace();
       if (next !== COMMA && next !== end) {
-        this.slip('A comma is missing before this, or a bracket is closed by the wrong sort. Look here and above.');
+        this.slip(
+          'A comma is missing before this, or a bracket is closed by the wrong sort. Look here and above.',
+        );
       }
       this.at++;
       if (next === end) return;
@@ -147,7 +164,8 @@ class Walk {
       if (code === QUOTE) break;
       if (code === SLASH) {
         ESCAPED.lastIndex = this.at;
-        if (!ESCAPED.test(this.text)) this.slip('A "\\" means nothing before this letter. Write "\\\\" for the sign itself.');
+        if (!ESCAPED.test(this.text))
+          this.slip('A "\\" means nothing before this letter. Write "\\\\" for the sign itself.');
         this.at = ESCAPED.lastIndex;
       } else if (code >= 0x20) {
         this.at++;
@@ -161,7 +179,10 @@ class Walk {
 
   private slip(said: string): never {
     const isOver = this.at >= this.text.length;
-    throw new Slipped(this.at, isOver ? 'The file ends too early. Look for a bracket that is never closed.' : said);
+    throw new Slipped(
+      this.at,
+      isOver ? 'The file ends too early. Look for a bracket that is never closed.' : said,
+    );
   }
 }
 
@@ -191,7 +212,8 @@ class Places {
   lineAt(position: number): number {
     if (!this.lines) {
       this.lines = [0];
-      for (let at = this.text.indexOf('\n'); at >= 0; at = this.text.indexOf('\n', at + 1)) this.lines.push(at + 1);
+      for (let at = this.text.indexOf('\n'); at >= 0; at = this.text.indexOf('\n', at + 1))
+        this.lines.push(at + 1);
     }
     let [low, high] = [0, this.lines.length];
     while (high - low > 1) {
