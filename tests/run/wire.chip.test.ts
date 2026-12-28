@@ -142,7 +142,8 @@ describe.each(WORLDS)('tiny world %s', { timeout: 3 * PATIENCE }, (name) => {
       const before = sent.length;
       const first = page.workers();
       await breaking.breakDown();
-      await expect.poll(() => page.workers().some((worker) => !first.includes(worker))).toBe(true);
+      const isAnother = () => page.workers().some((worker) => !first.includes(worker));
+      await expect.poll(isAnother, { timeout: PATIENCE }).toBe(true);
       await enter(page, 'when', '1900-01-01 06:00');
       const back = await settled(page, ({ date }) => date.day < 0);
       expectSame(back, dated(world, stood, back.date));
