@@ -48,6 +48,12 @@ struct Shadow {
 @group(0) @binding(9) var lamps_picture: texture_depth_2d;
 @group(0) @binding(10) var plain: sampler;
 @group(0) @binding(11) var<uniform> theme: Theme;
+// The paint of ink and colour, and what its patterns are read from.
+@group(0) @binding(12) var<uniform> paint: Paint;
+@group(0) @binding(13) var round_again: sampler;
+@group(0) @binding(14) var brick: texture_3d<f32>;
+@group(0) @binding(15) var ranges: texture_3d<f32>;
+@group(0) @binding(16) var cells: texture_3d<f32>;
 
 // Whether anything stands on a ground in this picture. For a globe alone all the work for that falls away.
 override IS_BUILT: bool;
@@ -191,11 +197,16 @@ fn washed(surface: Surface, point: vec3f) -> vec3f {
   let is_close = IS_BUILT && surface.thing >= ON_GROUND;
   let gives = surface.gives * select(vec3f(1), theme.lamps.rgb * lamps_lit(rise, theme), is_close);
   let lit = in_light(wash, falls, seen, sky_seen(surface), level, rise, glow, theme);
-  if stands { return lit + gives; }
-  // Water is what shines on the ground. How smooth it is there says how light its wash is, so its look can lay strokes on
-  // it.
-  let water = water_wash(saturate((0.9 - surface.gloss) / 0.35), seen, rise, theme);
-  return mix(lit, water, smoothstep(0.45, 0.55, surface.gloss)) + gives;
+  let grain = grain_of(point);
+  if stands { return grain * lit + gives; }
+  var laid = lit;
+  let wet = wet_in(surface.gloss);
+  if wet > 0 {
+    let water = water_wash(strokes_of(point), near_shore_in(surface.gloss), seen, rise, theme);
+    laid = mix(lit, water, wet);
+  }
+  // The ground tells of the ink that lies on it, such as that of a shore.
+  return mix(grain * laid + gives, ink_at(rise, theme), surface.spot.y * theme.ink.a);
 }
 const LEVEL = 0.52;
 

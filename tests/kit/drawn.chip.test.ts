@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { PAINTS } from '../../kit/looks/themes.ts';
+import { inkAt, PAINTS } from '../../kit/looks/themes.ts';
 import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
 import { chances } from '../brain/views.ts';
 import type { Asked, Painted } from './drawn/page.ts';
@@ -182,12 +182,28 @@ describe.for(Object.keys(PAINTS) as Painted[])('the theme %s', (theme) => {
     expect(Math.min(...nights.map(bright))).toBeGreaterThan(0.01);
   });
 
+  test('has ink that stands out from the washes of the night as well', async () => {
+    const hours = between(-0.1, 0.4, 51);
+    const inks = await ask(
+      'ink',
+      hours.map((rise) => [rise]),
+      theme,
+    );
+    for (const [nth, ink] of inks.entries()) {
+      const own = inkAt(hours[nth] ?? 0, PAINTS[theme]);
+      for (const [part, light] of own.entries()) expect(ink[part]).toBeCloseTo(light, 5);
+    }
+    const nights = (await ask('light', sides(-0.1), theme)).map(bright);
+    const ink = bright(inks[0] as Colour);
+    expect(ink < 0.4 * Math.min(...nights) || ink > 2 * Math.max(...nights)).toBe(true);
+  });
+
   test('has water that is lighter in its light strokes, and never black', async () => {
     const [deep, light] = (await ask(
       'water',
       [
-        [0.2, 0.2, 0, 150],
-        [0.9, 0.9, 0, 150],
+        [-0.5, 0, 0],
+        [0.5, 0.5, 0],
       ],
       theme,
     )) as [Colour, Colour];
@@ -268,9 +284,9 @@ test('the ink of things is whole close by, and a fifth of that from far off', as
 
 test('water is blue, paler at the shore, and darker far out', async () => {
   const [shore, near, far] = (await ask('water', [
-    [0.5, 0.5, 0, 0],
-    [0.5, 0.5, 0, 12],
-    [0.5, 0.5, 0, 150],
+    [0, 0, 1],
+    [0, 0, 0.4],
+    [0, 0, 0],
   ])) as [Colour, Colour, Colour];
   for (const [red, green, blue] of [shore, near, far]) {
     expect(green).toBeGreaterThan(red);

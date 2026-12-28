@@ -47,7 +47,19 @@ export interface LampsView {
   readonly from: Spot;
   /** How wide, how high and how deep it is. */
   readonly size: Spot;
+  /** The grids that its pixels may lie on once it is laid over what the eye sees: to the right, and up. */
+  readonly grids: readonly [right: Grids, up: Grids];
 }
+
+/** Four grids on the ground, one for each size that a pixel of the lamp can have between one size and its half. */
+export interface Grids {
+  /** How large a pixel is, from the size in this picture down. */
+  readonly sizes: Four;
+  /** How far before the beginning of this picture the last line of the grid lies. */
+  readonly before: Four;
+}
+
+type Four = readonly [number, number, number, number];
 
 /**
  * How the brightest lamp sees the ground in the middle of the picture, with all that stands between two heights over it
@@ -124,6 +136,7 @@ export function viewOfLamp(
     toward,
     from: [alongRight.from + dot(still, right), alongUp.from + dot(still, up), back - spare],
     size: [alongRight.size, alongUp.size, front - back + 2 * spare],
+    grids: [gridsOf(alongRight), gridsOf(alongUp)],
   };
 }
 
@@ -135,7 +148,13 @@ function onGrid([begins, ends]: readonly [number, number], radius: number, side:
   const least = (ends - begins) / (side - 2 * FREE - 1) / radius;
   const pixel = 2 ** (Math.ceil(4 * Math.log2(least)) / 4) * radius;
   const spare = side - (ends - begins) / pixel;
-  return { from: Math.floor(begins / pixel - spare / 2) * pixel, size: side * pixel };
+  return { from: Math.floor(begins / pixel - spare / 2) * pixel, size: side * pixel, pixel };
+}
+
+/** The grids for the sizes from that of such a pixel down. They all begin at 0. */
+function gridsOf({ from, pixel }: ReturnType<typeof onGrid>): Grids {
+  const sizes = [0, 1, 2, 3].map((step) => pixel * 2 ** (-step / 4)) as [number, number, number, number];
+  return { sizes, before: sizes.map((size) => from - Math.floor(from / size) * size) as typeof sizes };
 }
 
 type Triple = [number, number, number];
@@ -174,10 +193,20 @@ export function numbersOfShade(view: LampsView | undefined, side: number): Float
   ]);
 }
 
+/** The size of `Grids` in `shade-fit.wgsl`, in bytes. */
+const GRIDS_BYTES = 64;
+
+/** The grids of a view of the lamp, as `Grids` in `shade-fit.wgsl` has them. */
+export function numbersOfGrids({ grids }: LampsView): Float32Array<ArrayBuffer> {
+  return new Float32Array(grids.flatMap(({ sizes, before }) => [...sizes, ...before]));
+}
+
 export interface ShadePass {
   readonly pass: DrawPass;
   /** The numbers that whatever throws a shadow and whatever asks for one bind. */
   readonly numbers: GPUBufferBinding;
+  /** The grids that its pixels may lie on. `shade-fit.ts` takes one of them, and writes it into the numbers. */
+  readonly grids: GPUBufferBinding;
   /** The picture of the lamp. It is another one once the size of the window has changed much. */
   readonly picture: GPUTextureView;
   /** Gives whether there is another picture of the lamp now. */
@@ -189,6 +218,12 @@ export function buildShade(chip: Chip, casts: readonly Casts[], first: Sight['pi
   const numbers = makeBufferPool(chip, 'shade', {
     slots: 1,
     bytes: SHADE_BYTES,
+    // The chip lays the picture anew once it knows what the eye sees, so it writes these as well.
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.STORAGE,
+  });
+  const grids = makeBufferPool(chip, 'grids of the lamp', {
+    slots: 1,
+    bytes: GRIDS_BYTES,
     usage: GPUBufferUsage.UNIFORM,
   });
   const make = (side: number) => {
@@ -200,6 +235,7 @@ export function buildShade(chip: Chip, casts: readonly Casts[], first: Sight['pi
   let isNeeded = false;
   return {
     numbers: numbers.at(0),
+    grids: grids.at(0),
     get picture() {
       return picture;
     },
@@ -220,6 +256,7 @@ export function buildShade(chip: Chip, casts: readonly Casts[], first: Sight['pi
       const view = spans.length > 0 ? viewOfLamp(plan, sight, between, side) : undefined;
       isNeeded = view !== undefined;
       numbers.write(0, numbersOfShade(view, side));
+      if (view) grids.write(0, numbersOfGrids(view));
       return isAnother;
     },
     pass: {
