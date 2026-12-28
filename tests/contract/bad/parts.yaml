@@ -397,3 +397,120 @@ detail: 1000
 layers:
   - { name: rim, look: line, material: nothing, change: jumps, keys: [{ shapes: [] }] } # says: "material" is "nothing". That word says that nothing is there. Where a layer is made of nothing, as a border is, leave "material" out.
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A map that shows nothing
+part: map on a globe # says: This map shows nothing. Give it "layers", or a "picture".
+name: second map
+of: block:good/ball
+detail: 1000
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A layer with the name that the picture of a map goes by
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+layers: [{ name: picture, look: land, change: jumps, keys: [{ shapes: [] }] }] # says: "name" is "picture". The picture of a map goes by that word. Give another name.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A picture whose files are no pictures, and lie outside of the folder of the recipe
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+picture:
+  sheets:
+    - face: 0
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      colour: ../colour.png # says: "colour" is "../colour.png". Give the name of a PNG file that lies beside this recipe, or in a folder there, as in "pictures/town.png".
+      colour hash: 12ab # says: "colour hash" is "12ab". Give the first 32 digits of the SHA-256 of that file.
+      ground: ground.jpg # says: "ground" is "ground.jpg". Give the name of a PNG file that lies beside this recipe, or in a folder there, as in "pictures/town.png".
+      ground hash: 0123456789abcdef0123456789abcdef
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A sheet that goes beyond the edge of its face
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+picture:
+  sheets:
+    - face: 0 # says: At level 1 a face is 2 tiles across, and this sheet goes beyond its edge.
+      level: 1
+      x: 1
+      y: 0
+      across: 2
+      up: 1
+      colour: colour.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Two sheets that hold the same tile
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+picture:
+  sheets:
+    - face: 2
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      colour: colour.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
+    - face: 2 # says: Another sheet holds tile 0, 0 of face 2 at level 0 as well. Let one of them have it.
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      colour: other.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A sheet of ground that no coarser one shows
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+picture:
+  sheets:
+    - face: 2
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      colour: colour.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
+    - face: 2 # says: This sheet holds tile 2, 1 of face 2 at level 2, and none holds the one over it: tile 1, 0 of face 2 at level 1. Give that one too.
+      level: 2
+      x: 2
+      y: 1
+      across: 1
+      up: 1
+      colour: other.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
+evidence: [{ source: block:good/source, sure: made up }]

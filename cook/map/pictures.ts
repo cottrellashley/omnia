@@ -1,0 +1,139 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { hashOf, type PictureHeader, VERSION } from '../../contract/pages.ts';
+import type { MapOnGlobe } from '../../contract/parts.ts';
+import {
+  ACROSS_COLOUR,
+  ACROSS_GROUND,
+  asFolded,
+  PICTURE,
+  type Picture,
+  type PictureSheet,
+} from '../../contract/pictures.ts';
+import type { Release } from '../../contract/release.ts';
+import type { Thing } from '../../contract/things.ts';
+import { TILE_PIXELS } from '../../contract/tiles.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
+import { CannotCook } from '../cannot.ts';
+import { contentPage, type PageFile } from '../page.ts';
+import { calledPart, calledRelease, calledThing, fieldsIn } from '../pieces.ts';
+import type { Memory } from '../work/record.ts';
+import type { DrawnKey, DrawnTile } from './drawing.ts';
+import type { DrawnLayer } from './entries.ts';
+import { endOf, type Key } from './keys.ts';
+import { type Raster, rasterIn } from './png.ts';
+import type { MapToCut } from './sheets.ts';
+
+/*
+ * The picture under the layers of a map, cut into tiles.
+ *
+ * A recipe gives it in sheets, and each sheet is some tiles of one level side by side. So the cook only cuts, and makes no
+ * pixel of its own. Whoever makes a sheet has seen to it that each level shows the mean of the next.
+ */
+
+/** The finest level that any tile of a picture has. */
+export function finestOfPicture(sheets: readonly PictureSheet[]): number {
+  return sheets.reduce((finest, { level }) => Math.max(finest, level), 0);
+}
+
+/** Cuts the picture of a map, and gives its tiles at every level from that of a whole face on. */
+export async function drawnPicture({ map, lasts }: MapToCut, memory: Memory): Promise<DrawnLayer[]> {
+  const { of, name: part, picture: { sheets } = { sheets: [] } } = map;
+  if (sheets.length === 0) return [];
+  const keys: Key[] = [{ from: lasts.from, given: 0, shows: { from: [], gone: 0 }, blends: false }];
+  const cut = await Promise.all(sheets.map((sheet) => memory.work('cut a picture', { of, part, sheet })));
+  return Array.from({ length: finestOfPicture(sheets) + 1 }, (_, level): DrawnLayer => {
+    const tiles = cut.flatMap(({ tiles }, at) => (sheets[at]?.level === level ? tiles : []));
+    return { layer: PICTURE, keys, end: endOf(keys, lasts), drawn: [{ tiles, whole: [] }] };
+  });
+}
+
+/** The pieces of recipes that settle the picture of a map on its tiles. A sheet names its files by their hashes. */
+export function pictureRestsOn(map: MapOnGlobe): string[] {
+  return [
+    ...fieldsIn<MapOnGlobe>(calledPart(map), 'picture', 'life'),
+    ...fieldsIn<Thing>(calledThing(map.of), 'life'),
+    ...fieldsIn<Release>(calledRelease(), 'present'),
+  ];
+}
+
+/** A sheet of the picture of a map. */
+export interface SheetToCut extends Pick<PictureHeader, 'of' | 'part'> {
+  readonly sheet: PictureSheet;
+}
+
+/** Cuts a sheet into its tiles, and gives the files of their pages with them. */
+export async function cutPicture({
+  sheet,
+  ...head
+}: SheetToCut): Promise<{ drawn: DrawnKey; files: readonly PageFile[] }> {
+  const { face, level, x, y, across, up } = sheet;
+  const colour = await rasterOf(sheet.colour, sheet.colourHash, sheet, ACROSS_COLOUR);
+  const ground = await rasterOf(sheet.ground, sheet.groundHash, sheet, ACROSS_GROUND);
+  const [tiles, files]: [DrawnTile[], PageFile[]] = [[], []];
+  for (let row = 0; row < up; row += 1) {
+    for (let column = 0; column < across; column += 1) {
+      // The rows of a sheet run from the top down, and tiles are counted from the bottom up.
+      const tile = { face, level, x: x + column, y: y + up - 1 - row };
+      const picture = {
+        colour: squareIn(colour, column, row, ACROSS_COLOUR),
+        ground: squareIn(ground, column, row, ACROSS_GROUND),
+      };
+      const header: PictureHeader = { contract: VERSION, holds: 'picture', ...head, tile };
+      const page = await lightEnough(header, picture);
+      tiles.push({ tile, page: page.name, bytes: page.file.length });
+      files.push(page);
+    }
+  }
+  return { drawn: { tiles, whole: [] }, files };
+}
+
+/** A page with a picture may take so many bytes over the line, so that there is still some room for the layers over it. */
+const MOST_BYTES = 0.9 * limits.content.tile.aboutKB * 1000;
+/** How many steps tell the finest pixels apart, at least, where a page would be too heavy. The first leaves nothing out. */
+const LEAST = [1, 1.5, 2, 3, 4, 6] as const;
+
+/** The page of a tile. Where very many small things lie in it, the faintest of them are left out. */
+async function lightEnough(header: PictureHeader, picture: Picture): Promise<PageFile> {
+  let page: PageFile | undefined;
+  for (const least of LEAST) {
+    page = await contentPage(header, [], [asFolded(picture, least)]);
+    if (page.file.length <= MOST_BYTES) break;
+  }
+  return page as PageFile;
+}
+
+/** How many pixels one tile lies from the next in a sheet that has so many across a tile with what lies round it. */
+function apartIn(acrossOne: number): number {
+  return (TILE_PIXELS * acrossOne) / ACROSS_COLOUR;
+}
+
+/** Copies the pixels of one tile out of a sheet, with those that lie round it. */
+function squareIn({ across, numbers }: Raster, column: number, row: number, acrossOne: number) {
+  const square = new Uint8Array(4 * acrossOne * acrossOne);
+  const [left, top] = [column * apartIn(acrossOne), row * apartIn(acrossOne)];
+  for (let line = 0; line < acrossOne; line += 1) {
+    const from = 4 * ((top + line) * across + left);
+    square.set(numbers.subarray(from, from + 4 * acrossOne), 4 * line * acrossOne);
+  }
+  return square;
+}
+
+/** Opens a file of a sheet, which has to be the very one that the recipe means. */
+async function rasterOf(path: string, hash: string, { across, up }: PictureSheet, acrossOne: number) {
+  const file = existsSync(path) ? new Uint8Array(readFileSync(path)) : undefined;
+  if (!file) throw new CannotCook(`There is no file "${path}", and a map needs it for its picture.`);
+  const own = await hashOf(file);
+  if (own !== hash) {
+    const said = `The file "${path}" is not the one that its recipe means. Its hash is ${own}, and the recipe says ${hash}.`;
+    throw new CannotCook(`${said} Put the right file there, or give the recipe the new hash.`);
+  }
+  const { value: raster, fault } = rasterIn(file);
+  if (!raster) throw new CannotCook(`The file "${path}" cannot be read as a picture. ${fault}`);
+  const [apart, round] = [apartIn(acrossOne), acrossOne - apartIn(acrossOne)];
+  const [wide, high] = [across * apart + round, up * apart + round];
+  if (raster.across === wide && raster.down === high) return raster;
+  const said = `The file "${path}" is ${raster.across} pixels wide and ${raster.down} high.`;
+  throw new CannotCook(
+    `${said} A sheet of ${across} by ${up} tiles needs ${wide} by ${high}: ${apart} for each tile, and ${round} for what lies round them.`,
+  );
+}

@@ -1,0 +1,192 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { distanceOf } from '../../contract/grids.ts';
+import { contentIn, unpacked } from '../../contract/page-file.ts';
+import {
+  ACROSS_COLOUR,
+  ACROSS_GROUND,
+  LINE_STEPS_A_PIXEL,
+  type Picture,
+  type PictureSheet,
+  slopeOf,
+} from '../../contract/pictures.ts';
+import { type Direction, TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
+import type { World } from '../../contract/world.ts';
+import { tilePagesOf } from '../../cook/directory/tiles.ts';
+import { wordOf } from '../../cook/map/entries.ts';
+import { faultsIn } from '../../cook/prove.ts';
+import { gatherCrew } from '../../cook/work/crew.ts';
+import { reachedFrom } from '../../cook/work/record.ts';
+import {
+  angleOfPixel,
+  drawSheets,
+  FACES_WHOLE,
+  type MadeUpGround,
+  type OnSheet,
+  ownFolder,
+  pictureRecipe,
+} from '../sheets.ts';
+import { worldIn } from '../worlds/worlds.ts';
+import { type Cooked, cooked, fileOf } from './cooked.ts';
+import { middleOfPixel } from './shapes.ts';
+
+/* The picture under the layers of a map, from its sheets to the tiles that the directory names. */
+
+const GLOBE = 'block:small/globe';
+const SMALL = readFileSync(new URL('./small/world.yaml', import.meta.url), 'utf8');
+
+/** Land that reaches so far round the middle of the first face, with a river and a road straight across it. */
+const REACH = 0.4;
+const ground: MadeUpGround = ([x, y, z]) => {
+  const shore = REACH - Math.atan2(Math.sqrt(y * y + z * z), x);
+  return {
+    colour: shore > 0 ? [120 + 60 * y, 100 + 60 * z, 60] : [20, 40, 80],
+    shore,
+    river: Math.abs(Math.asin(z)),
+    road: Math.abs(Math.asin(y)),
+    lean: [y / 2, z / 2],
+  };
+};
+
+/** The whole globe at the coarsest level, and a corner of the first face further down. */
+const SHEETS: readonly OnSheet[] = [
+  ...FACES_WHOLE,
+  { face: 0, level: 1, x: 0, y: 0, across: 2, up: 2 },
+  { face: 0, level: 2, x: 1, y: 2, across: 2, up: 1 },
+];
+
+function worldWith(folder: string, sheets: readonly PictureSheet[]): World {
+  const map = { of: GLOBE, source: 'block:small/made-up', detail: 1e4 };
+  return worldIn([{ path: `${folder}/world.yaml`, text: SMALL }, pictureRecipe(folder, map, sheets)]);
+}
+
+describe('a map with a picture', () => {
+  const folder = ownFolder();
+  const sheets = drawSheets(folder, ground, SHEETS);
+  let all: Cooked;
+  beforeAll(async () => {
+    all = await cooked(worldWith(folder, sheets));
+  });
+
+  /** Every tile of the picture that the directory names, by its name in one word. */
+  async function named(): Promise<ReadonlyMap<string, { tile: Tile; page: string }>> {
+    const pages = await tilePagesOf(all.directory, { of: GLOBE, name: 'from above', finest: 2 });
+    const entries = pages.flatMap(({ entries = [] }) => entries).filter(({ layer }) => layer === 'picture');
+    return new Map(
+      entries.flatMap(({ tile, cuts }) => {
+        return cuts.flatMap((cut) =>
+          'page' in cut ? [[wordOf(tile), { tile, page: cut.page }] as const] : [],
+        );
+      }),
+    );
+  }
+
+  test('has a page for each tile of its sheets, and none for any other', async () => {
+    const given = SHEETS.flatMap(({ across, up, ...first }) => {
+      return Array.from({ length: across * up }, (_, at) => {
+        return wordOf({ ...first, x: first.x + (at % across), y: first.y + Math.floor(at / across) });
+      });
+    });
+    expect([...(await named()).keys()].sort()).toEqual(given.sort());
+    expect(await faultsIn(all.world, all.shelf)).toEqual([]);
+  });
+
+  test('shows on each tile what its ground shows in that direction', async () => {
+    for (const { tile, page } of (await named()).values()) {
+      const { value: opened } = await unpacked(fileOf(all.shelf, page));
+      const { value: content } = await contentIn(page, opened as Uint8Array<ArrayBuffer>);
+      if (content?.header.holds !== 'picture') throw new Error(`Page ${page} holds no picture.`);
+      expect(content.header).toMatchObject({ of: GLOBE, part: 'from above', tile });
+      const { picture } = content as { picture: Picture };
+      const angle = angleOfPixel(tile.level);
+      for (let at = 0; at < 200; at += 1) {
+        const [column, row] = [(at * 37) % ACROSS_COLOUR, (at * 101) % ACROSS_COLOUR];
+        const seen = ground(middleOfPixel(tile, TILE_PIXELS, column, row));
+        const place = 4 * (row * ACROSS_COLOUR + column);
+        const shore = seen.shore / angle;
+        // Near a shore the colour jumps, and there a pixel can be a little off.
+        if (Math.abs(shore) > 6) {
+          for (const which of [0, 1, 2]) {
+            expect(
+              Math.abs((picture.colour[place + which] as number) - (seen.colour[which] as number)),
+            ).toBeLessThan(9);
+          }
+        }
+        if (Math.abs(shore) < 12) {
+          expect(Math.abs(distanceOf(picture.colour[place + 3] as number) - shore)).toBeLessThan(1);
+        }
+      }
+      for (let at = 0; at < 200; at += 1) {
+        const [column, row] = [(at * 37) % ACROSS_GROUND, (at * 101) % ACROSS_GROUND];
+        const middle = middleOf(tile, column, row);
+        const place = 4 * (row * ACROSS_GROUND + column);
+        const { lean, river } = ground(middle);
+        expect(Math.abs(slopeOf(picture.ground[place] as number) - lean[0])).toBeLessThan(0.1);
+        expect(Math.abs(slopeOf(picture.ground[place + 1] as number) - lean[1])).toBeLessThan(0.1);
+        const far = river / angle;
+        if (far > 1 && far < 7) {
+          expect(Math.abs((picture.ground[place + 2] as number) / LINE_STEPS_A_PIXEL - far)).toBeLessThan(
+            0.5,
+          );
+        }
+      }
+    }
+  });
+
+  test('is made again only where a file of it is another one', async () => {
+    const [first, ...others] = sheets as [PictureSheet, ...PictureSheet[]];
+    const [again] = drawSheets(folder, (way) => ({ ...ground(way), road: 0 }), [SHEETS[0] as OnSheet]);
+    const after = await cooked(worldWith(folder, [again as PictureSheet, ...others]), undefined, all);
+    const pages = (of: Cooked) => new Set(of.record.makings.flatMap(({ pages }) => pages));
+    const [before, now] = [pages(all), pages(after)];
+    const added = [...now].filter((page) => !before.has(page));
+    // Its own page. The others are the same to the last bit, and so is the name of each.
+    expect(added).toHaveLength(1);
+    const changed = Object.keys(after.record.pieces).filter((piece) => {
+      return after.record.pieces[piece] !== all.record.pieces[piece];
+    });
+    expect(changed).toEqual([`part "from above" of ${GLOBE}: picture`]);
+    expect(reachedFrom(after.record, changed)).toContain(added[0]);
+    expect(first.colourHash).toBe((again as PictureSheet).colourHash);
+  });
+});
+
+/** The middle of a pixel of what is told more coarsely. */
+function middleOf(tile: Tile, column: number, row: number): Direction {
+  const [one, other] = [
+    middleOfPixel(tile, TILE_PIXELS, 2 * column, 2 * row),
+    middleOfPixel(tile, TILE_PIXELS, 2 * column + 1, 2 * row + 1),
+  ];
+  const sum = one.map((part, axis) => part + (other[axis] as number)) as [number, number, number];
+  const length = Math.sqrt(sum[0] ** 2 + sum[1] ** 2 + sum[2] ** 2);
+  return [sum[0] / length, sum[1] / length, sum[2] / length];
+}
+
+describe('a sheet that is not as its recipe says', () => {
+  const folder = ownFolder();
+  const [sheet, ...others] = drawSheets(folder, ground, FACES_WHOLE) as [PictureSheet, ...PictureSheet[]];
+  const crew = gatherCrew(2);
+  afterAll(() => crew.dismiss());
+  const cookWith = (other: Partial<PictureSheet>) => {
+    return cooked(worldWith(folder, [{ ...sheet, ...other }, ...others]), crew);
+  };
+
+  test('is told by its name, whoever of the crew found it', async () => {
+    await expect(cookWith({ colour: 'nowhere.png' })).rejects.toThrow(
+      `There is no file "${folder}/nowhere.png"`,
+    );
+    await expect(cookWith({ colourHash: '0'.repeat(32) })).rejects.toThrow(
+      'is not the one that its recipe means',
+    );
+    await expect(cookWith({ ground: sheet.colour, groundHash: sheet.colourHash })).rejects.toThrow(
+      '264 pixels wide and 264 high. A sheet of 1 by 1 tiles needs 132 by 132: 128 for each tile, and 4 for what lies round them.',
+    );
+    const text = new TextEncoder().encode('no picture');
+    writeFileSync(join(folder, 'text.png'), text);
+    const hash = Buffer.from(await crypto.subtle.digest('SHA-256', text))
+      .toString('hex')
+      .slice(0, 32);
+    await expect(cookWith({ colour: 'text.png', colourHash: hash })).rejects.toThrow('It is no PNG file.');
+  });
+});

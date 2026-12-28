@@ -17,7 +17,7 @@ import { townsfolk } from '../cook/town.ts';
 
 /* The room for the pages. The pools on the chip are made up, and keep whatever is written to them. */
 
-const PLACES = { tiles: 1024, outsides: 4, stays: 8, directory: 2 ** 20 };
+const PLACES = { tiles: 1024, pictures: 192, outsides: 4, stays: 8, directory: 2 ** 20 };
 
 /** What was written to the slots of some pools. */
 interface Written {

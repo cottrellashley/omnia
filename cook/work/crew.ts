@@ -1,5 +1,6 @@
 import { availableParallelism } from 'node:os';
 import { Worker } from 'node:worker_threads';
+import { CannotCook } from '../cannot.ts';
 import type { Answer, Task } from './hand.ts';
 import { type Done, doStep, type Gave, type Given, type StepName } from './steps.ts';
 
@@ -26,7 +27,7 @@ export function gatherCrew(size = availableParallelism()): Crew {
         worker.once('message', (answer: Answer) => {
           worker.off('error', reject);
           if ('done' in answer) resolve(answer.done);
-          else reject(answer.wrong);
+          else reject('cannot' in answer ? new CannotCook(answer.cannot) : answer.wrong);
         });
         worker.postMessage(task);
       });
