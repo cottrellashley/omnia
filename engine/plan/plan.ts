@@ -307,8 +307,22 @@ export interface LandSeen {
   readonly risen: number;
   /** How far under the ball its lowest places lie. It is 0 where none lies lower. */
   readonly under: number;
+  /** Where it ends. */
+  readonly rim: RimSeen;
   /** All of one level, from the middle of the picture outward. */
   readonly tiles: readonly LandTile[];
+}
+
+/**
+ * The rim of a piece of ground, which is round. What covers the ground goes over there into the look of the ball. All of it
+ * is told on level ground that lies as high as the middle of the picture, and straight from one place to the other.
+ */
+export interface RimSeen {
+  /** Where the middle of that ground lies in the picture. */
+  readonly middle: Spot;
+  /** How far from there the ground begins to go over, and how far off nothing of it is left. */
+  readonly begins: number;
+  readonly ends: number;
 }
 
 /** One tile of a piece of ground. Its net has the corners at which `contract/heights.ts` gives the heights. */
