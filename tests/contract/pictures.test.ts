@@ -1,0 +1,128 @@
+import { expect, test } from 'vitest';
+import { contentIn, layOut, unpacked } from '../../contract/page-file.ts';
+import { hashOf, type PictureHeader } from '../../contract/pages.ts';
+import {
+  ACROSS_COLOUR,
+  ACROSS_GROUND,
+  asFolded,
+  BYTES_IN_PICTURE,
+  fromFolded,
+  numberOfSlope,
+  type Picture,
+  slopeOf,
+} from '../../contract/pictures.ts';
+import { contentPage } from '../../cook/page.ts';
+import { randomWholes } from '../random.ts';
+
+const HEADER: PictureHeader = {
+  contract: 0,
+  holds: 'picture',
+  of: 'block:up/ball',
+  part: 'from above',
+  tile: { face: 0, level: 3, x: 5, y: 6 },
+};
+
+/** Four numbers for each pixel of a square, by its column from the left and its row from the top. */
+function pixels(across: number, read: (column: number, row: number) => readonly number[]) {
+  const all = Array.from({ length: across * across }, (_, at) => read(at % across, Math.floor(at / across)));
+  return Uint8Array.from(all.flat());
+}
+
+/** Hills, a shore and a wood, as smooth as real ones are. */
+function smooth(seed: bigint): Picture {
+  const random = randomWholes(seed);
+  const waves = Array.from({ length: 8 }, () => {
+    return [random(-40, 41) / 400, random(-40, 41) / 400, random(0, 628) / 100] as const;
+  });
+  const wave = (which: number, column: number, row: number, high: number) => {
+    const [right, down, start] = waves[which] as (typeof waves)[number];
+    return 128 + high * Math.sin(right * column + down * row + start);
+  };
+  return {
+    colour: pixels(ACROSS_COLOUR, (column, row) => [0, 1, 2, 3].map((at) => wave(at, column, row, 100))),
+    ground: pixels(ACROSS_GROUND, (column, row) => [4, 5, 6, 7].map((at) => wave(at, column, row, 100))),
+  };
+}
+
+/** The mean of how far each number of a picture lies from the same number of another, and the furthest that any does. */
+function apart(one: Uint8Array, other: Uint8Array) {
+  let [sum, most] = [0, 0];
+  for (const [at, number] of one.entries()) {
+    const far = Math.abs(number - (other[at] as number));
+    [sum, most] = [sum + far, Math.max(most, far)];
+  }
+  return { mean: sum / one.length, most };
+}
+
+function readBack(picture: Picture): Picture {
+  const { value, fault } = fromFolded(asFolded(picture));
+  if (value) return value;
+  throw new Error(fault);
+}
+
+test('a picture is read nearly as it was written', () => {
+  for (const seed of [81n, 82n, 83n]) {
+    const [picture, read] = [smooth(seed), readBack(smooth(seed))];
+    for (const what of ['colour', 'ground'] as const) {
+      const { mean, most } = apart(picture[what], read[what]);
+      expect(mean).toBeLessThan(2);
+      // The largest step that any plane is written in.
+      expect(most).toBeLessThanOrEqual(16);
+    }
+  }
+});
+
+test('ground that is the same everywhere is read just as it was written, and packs to nearly nothing', async () => {
+  const even: Picture = {
+    colour: pixels(ACROSS_COLOUR, () => [90, 110, 70, 255]),
+    ground: pixels(ACROSS_GROUND, () => [128, 128, 255, 255]),
+  };
+  const { mean, most } = apart(even.colour, readBack(even).colour);
+  expect(most).toBeLessThanOrEqual(1);
+  expect(mean).toBeLessThan(0.6);
+  expect(apart(even.ground, readBack(even).ground).most).toBeLessThanOrEqual(1);
+  const { file } = await contentPage(HEADER, [], [asFolded(even)]);
+  expect(file.length).toBeLessThan(1500);
+});
+
+test('any numbers at all are read without running over at either end', () => {
+  const random = randomWholes(84n);
+  const wild: Picture = {
+    colour: pixels(ACROSS_COLOUR, () => [0, 1, 2, 3].map(() => 255 * random(0, 2))),
+    ground: pixels(ACROSS_GROUND, () => [0, 1, 2, 3].map(() => 255 * random(0, 2))),
+  };
+  const read = readBack(wild);
+  // Were a number to run over, black would come out as white. Nothing here may lie further off than halfway.
+  expect(apart(wild.colour, read.colour).most).toBeLessThan(128);
+  expect(apart(wild.ground, read.ground).most).toBeLessThan(128);
+});
+
+test('a page with a picture comes back as it was written', async () => {
+  const picture = smooth(85n);
+  const { name, file } = await contentPage(HEADER, [], [asFolded(picture)]);
+  const { value: page } = await unpacked(file);
+  const { value: content } = await contentIn(name, page as Uint8Array<ArrayBuffer>);
+  expect(content).toEqual({ header: HEADER, picture: readBack(picture) });
+});
+
+test('a page that holds more or less than a picture is refused', async () => {
+  for (const length of [0, BYTES_IN_PICTURE - 1, BYTES_IN_PICTURE + 1]) {
+    const page = layOut(HEADER, [], [new Uint8Array(length)]);
+    const { value, fault } = await contentIn(await hashOf(page), page);
+    expect(value).toBeUndefined();
+    expect(fault).toContain('picture');
+  }
+});
+
+test('a slope is told finely where it is small, and level ground is told exactly', () => {
+  expect(slopeOf(numberOfSlope(0))).toBe(0);
+  for (const slope of [0.001, 0.01, 0.1, 0.5, 1]) {
+    for (const way of [slope, -slope]) {
+      // Half a step of the root is 1/254, and a slope is the square of that root.
+      expect(Math.abs(slopeOf(numberOfSlope(way)) - way)).toBeLessThan(Math.sqrt(slope) / 100);
+      expect(Math.sign(slopeOf(numberOfSlope(way)))).toBe(Math.sign(way));
+    }
+  }
+  expect(numberOfSlope(5)).toBe(numberOfSlope(1));
+  expect(numberOfSlope(-5)).toBe(1);
+});

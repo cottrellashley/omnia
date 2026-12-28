@@ -132,6 +132,11 @@ fn over_tile(place: OnTile, first: vec2u, levels: u32) -> OnTile {
   );
 }
 
+// The same place on a grid that has half as many pixels for each tile.
+fn halved(place: OnTile) -> OnTile {
+  return OnTile(place.tile, place.pixel >> vec2u(1), 0.5 * (vec2f(place.pixel & vec2i(1)) + place.share));
+}
+
 // The four pixels of a grid whose middles lie round a place, and where between them it lies.
 struct Four {
   // The upper left one of them, counted from the upper left of the tile, because the rows of a grid run from the top
@@ -141,10 +146,11 @@ struct Four {
   share: vec2f,
 }
 
-fn four_round(place: OnTile) -> Four {
+// `pixels`: how many of them the grid of a tile has across.
+fn four_round(place: OnTile, pixels: i32) -> Four {
   let corner = vec2f(place.share.x - 0.5, 0.5 - place.share.y);
   let whole = floor(corner);
-  return Four(vec2i(place.pixel.x, 255 - place.pixel.y) + vec2i(whole), corner - whole);
+  return Four(vec2i(place.pixel.x, pixels - 1 - place.pixel.y) + vec2i(whole), corner - whole);
 }
 
 // What a grid says there, in its own steps: how far inside, and how fast that grows for each pixel to the right and up.

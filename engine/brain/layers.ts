@@ -1,4 +1,5 @@
 import type { Circle, LayerOutside, MapOutside, Outside } from '../../contract/outside.ts';
+import { PICTURE } from '../../contract/pictures.ts';
 import { NO_PLATE } from '../../contract/places.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import { isThere } from '../../contract/time/life.ts';
@@ -63,6 +64,35 @@ export function layersShown({ outside, axes }: GroundTurned, view: View): readon
       });
     });
   });
+}
+
+/**
+ * The picture of the ground that lies under all those layers, as if it were one of them: that of the last map that has one
+ * at the date. A map with a picture has no coarse looks of it, and until its tiles are here the body itself shows.
+ */
+export function pictureShown({ outside, axes }: GroundTurned, { date }: View): LayerShown | undefined {
+  const map = outside.maps.findLast(({ picture, life }) => picture && isThere(date, life ?? outside.life));
+  if (!map?.picture) return undefined;
+  const { finest } = map.picture;
+  const layer: LayerOutside = {
+    name: PICTURE,
+    look: PICTURE,
+    shown: 'always',
+    change: 'jumps',
+    carriers: [{ plate: NO_PLATE }],
+  };
+  return { map: { ...map, finest }, layer, axes };
+}
+
+/** Whether something that a view shows is such a picture. */
+export function isPicture({ layer }: LayerShown): boolean {
+  return layer.name === PICTURE;
+}
+
+/** All that a view shows on a ball and that is cut into tiles, from the lowest up. */
+export function sheetsShown(ground: GroundTurned, view: View): readonly LayerShown[] {
+  const picture = pictureShown(ground, view);
+  return [...(picture ? [picture] : []), ...layersShown(ground, view)];
 }
 
 /** The state that the material of a layer is in at a date. */

@@ -13,6 +13,7 @@
     "tables": "node tools/verify/make-tables.ts",
     "check": "node cook/check.ts",
     "cook": "node cook/cook.ts",
+    "fold": "node cook/fold.ts",
     "pages": "vite --host 127.0.0.1",
     "visit": "node tools/build/visit.ts",
     "journey": "node tools/build/journey.ts",
