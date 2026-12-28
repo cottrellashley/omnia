@@ -4,6 +4,7 @@ import { onGround, onOrbits, onPlates, roundGlobes, turnsWithGround, withGround 
 import { described, oneOfEach } from './ids.ts';
 import { withHappenings, withHeirs, withNames, withOrigins, withoutCircles, withParents } from './lives.ts';
 import { madeOfWhatIsThere, materialsDescribed, waysLeadDown } from './matter.ts';
+import { agreeWhereTheyMeet } from './meeting.ts';
 import {
   fitTheirGlobes,
   haveMiddles,
@@ -58,7 +59,7 @@ const ROUNDS: readonly (readonly Check[])[] = [
     withinSizes,
     roundTheirBalls,
   ],
-  [standOnPieces],
+  [standOnPieces, agreeWhereTheyMeet],
 ];
 
 /** What is wrong with the records of a world once they are put together. Each of them is sound alone. */

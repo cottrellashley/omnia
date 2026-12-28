@@ -66,6 +66,99 @@ describe('what is placed on a piece of ground', () => {
   });
 });
 
+describe('two pieces that share ground', () => {
+  /** A town with a piece of ground, at some place of the ball. */
+  const town = (name: string, middle: Pair, more: object = {}, place: object = {}) => [
+    thing(name, { ground: middle, ...place }),
+    piece(name, { across: 1000, ...more }),
+  ];
+  /** Whether two headings say the same, and if not, which one the second piece is told to have. */
+  const toldHeading = (records: readonly object[]) => {
+    const said = faultsIn(records);
+    expect(said.length).toBeLessThan(2);
+    return said[0] === undefined ? undefined : Number(/Give this "heading: ([\d.]+)"/.exec(said[0])?.[1]);
+  };
+
+  test('look the same way, to within 5 degrees', () => {
+    const random = randomWholes(1001n);
+    for (let round = 0; round < 60; round += 1) {
+      const [middle, heading, off] = [randomPlace(random), random(0, 360), random(-180, 180)];
+      const near = placeFrom(middle, random(0, 360), 0.001);
+      if (Math.abs(middle[1]) > 89.9 || Math.abs(off) === 5) continue;
+      const told = toldHeading([
+        ...town('one', middle, { heading }),
+        ...town('two', near, { heading: (heading + off + 360) % 360 }),
+      ]);
+      if (Math.abs(off) < 5) expect(told).toBeUndefined();
+      else expect(Math.abs((told as number) - heading) % 360).toBeLessThan(0.2);
+    }
+  });
+
+  test('look the same way over a pole only where their headings differ', () => {
+    // North of the one is south of the other.
+    const over = (heading: number) =>
+      toldHeading([...town('one', [20, 89.997]), ...town('two', [-160, 89.997], { heading })]);
+    expect(over(0)).toBe(180);
+    expect(over(180)).toBeUndefined();
+  });
+
+  test('may be anything where they do not meet: beside each other, at other dates, or on another plate', () => {
+    const wrong = { heading: 90, heights: { apart: 500, rows: Array(3).fill([99, 99, 99]) } };
+    // A thousandth of a degree is 105 m here, so a place 0.0096 degrees off lies 1,005 m away.
+    expect(faultsIn([...town('one', [10, 0]), ...town('two', [10.0096, 0], wrong, { height: 99 })])).toEqual(
+      [],
+    );
+    expect(
+      faultsIn([...town('one', [10, 0]), ...town('two', [10.0095, 0], wrong, { height: 99 })]),
+    ).toHaveLength(1);
+    const lives = [{ life: { start: 1000, end: 1500 } }, { ...wrong, life: { start: 1500 } }] as const;
+    expect(
+      faultsIn([...town('one', [10, 0], lives[0]), ...town('two', [10, 0], lives[1], { height: 99 })]),
+    ).toEqual([]);
+  });
+
+  test('cover a wide ground without a gap, hill or plain, and are told of the one that lies too high', () => {
+    // As wide as a piece may be, and so near to each other that the corners between four of them are covered.
+    const [across, apart, step] = [6e5, 4.2e5, 2e4];
+    const half = Math.ceil(across / 2 / step);
+    for (const latitude of [0, 44, -40]) {
+      const middle: Pair = [30, latitude];
+      const places = [-1, 0, 1].flatMap((east) =>
+        [-1, 0, 1].map((north) => [east * apart, north * apart] as const),
+      );
+      const middles = places.map(([east, north]) => {
+        return onBall(middle, {
+          way: (Math.atan2(east, north) * 180) / Math.PI,
+          far: Math.hypot(east, north),
+        });
+      });
+      /** One wide hill, told by how far a place lies from the middle of all, over ground that goes up and down. */
+      const hill = ([longitude, latitude]: Pair) => {
+        return 90 + 70 * Math.sin(latitude * 9) + 40 * Math.cos(longitude * 7);
+      };
+      const records = (lift: number) =>
+        middles.flatMap((own, at) => {
+          const rows = Array.from({ length: 2 * half + 1 }, (_, row) => {
+            return Array.from({ length: 2 * half + 1 }, (_, column) => {
+              const [east, north] = [(column - half) * step, (half - row) * step];
+              const place = onBall(own, {
+                way: (Math.atan2(east, north) * 180) / Math.PI,
+                far: Math.hypot(east, north),
+              });
+              return hill(place) + (at === 8 ? lift : 0);
+            });
+          });
+          const more = { across, heights: { apart: step, rows } };
+          return town(`t${at}`, own, more, { height: rows[half]?.[half] });
+        });
+      expect(faultsIn(records(0)), `${latitude}`).toEqual([]);
+      const told = faultsIn(records(100));
+      expect(told).toHaveLength(1);
+      expect(told[0]).toContain('the two give different heights');
+    }
+  });
+});
+
 /** What the check says of a ball with some things on it. All of them are there from the year 1000 on. */
 function faultsIn(records: readonly object[]): string[] {
   const { faults = [] } = readWorld([

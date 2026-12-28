@@ -198,3 +198,22 @@ parent: block:good/ball
 place: { ground: [3, 3], height: 7, plate: east } # says: The ground of "block:good/town" lies 0.5 m above the ball here. This is placed at 7 m, and so 6.5 m over it. A height counts from the ball, so give this "height: 0.5".
 rank: 1
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Ground of a house within the ground of its town, that is looked at from another side
+part: ground
+of: block:good/house
+across: 20
+detail: 1
+heading: 130 # says: This lies over the ground of "block:good/town" in good.yaml:188, and the two look different ways: this has the heading 130, and that one 20. A piece shows only the walls that its own heading sees, so in a picture of both some would be missing. Give this "heading: 20", or move the two apart.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Ground of a house that lies over that of its town, and far higher at its edge
+part: ground
+of: block:good/house
+across: 40
+detail: 1
+heading: 20
+heights: { apart: 20, rows: [[9, 9, 9], [9, 0.5, 9], [9, 9, 30]] } # says: This lies over the ground of "block:good/town" in good.yaml:188, and the two give different heights: 15 m to the east and 13 m to the south of its middle, this lies at 20 m, and that one at 0.6 m. Give both the same heights where they meet, or move them apart.
+evidence: [{ source: block:good/source, sure: made up }]

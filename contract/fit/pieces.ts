@@ -7,7 +7,7 @@ import type { Terms } from '../release.ts';
 import { finestPixel } from '../tiles.ts';
 import type { Life } from '../time/life.ts';
 import { groundsIn, largestGround } from './ground.ts';
-import { areThereTogether, heightOf, piecesLaid, within } from './laid.ts';
+import { areThereTogether, heightOf, inTenths, NEAR, piecesLaid, within } from './laid.ts';
 import { keepsWithin } from './lives.ts';
 import { type Faults, type Held, type Records, thingsById } from './records.ts';
 
@@ -85,9 +85,6 @@ export function* standOnTheirGround(records: Records): Faults {
   }
 }
 
-/** So many metres off, a thing still counts as standing on its ground. */
-const NEAR = 1;
-
 /**
  * All else that is placed on a piece of ground stands on it too. The middle of a picture goes to the height that a thing
  * gives. So one that lies in a hill or over it would leave the picture as somebody zooms in on it.
@@ -113,9 +110,4 @@ export function* standOnPieces(records: Records): Faults {
       break;
     }
   }
-}
-
-/** A height as a recipe would give it, to a tenth of a metre. */
-function inTenths(metres: number): number {
-  return Math.round(metres * 10) / 10 + 0;
 }

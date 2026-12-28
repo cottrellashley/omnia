@@ -21,17 +21,22 @@
 
 **From which side it is seen** is told in one file for the cook and the engine (`contract/tilt.ts`). The eye leans back between two widths. A body may give them as its `tilt`, and otherwise they follow from its radius: from 0.3 of it down to 0.015. Close in it looks down at 45 degrees. A ground gives its `heading`, which way is up in the picture. Without one, north is up. On a pole, north is the way that the longitude of the place gives it.
 
+**Pieces may lie over each other, and are one ground where they do.** Pieces are round, so several that cover a wide ground without a gap always overlap. Where two of one body and one plate share ground at one date, they have to look the same way, to within 5 degrees, and give the same heights. The check names both pieces and says which heading to write, or where their heights differ the most. Two heights may differ by a metre, and by a quarter of what the ground rises among the heights round that place, because two grids of one hill hold it at other places. Two pieces that only lie side by side may look any way they like.
+
 ## Why
 
 Open maps know most buildings as a footprint, and many of them with a height. So the form that every place on the Earth can fill comes first, and a whole model stays for the few that deserve one.
 
 A town in degrees would need ten digits for each corner, and nobody could write or read it. D-0017 had left open how a town is told in metres.
 
+The cook leaves out the walls that the heading of a piece never shows. Two pieces with the headings 0 and 45 in one picture lack 15% of the walls in sight, and with 0 and 180 all of them. With 5 degrees between them it is 1 wall in 500.
+
 One file for the angle keeps the cook and the engine from ever disagreeing about which wall is seen.
 
 ## What it gives up
 
 - A piece wider than a tenth of the radius has to be cut in two. At the edge of the widest one, a place lies off by 1 part in 1,200, and a length by up to 1 part in 400.
+- Two pieces on two plates can come to lie over each other as the plates move. Nothing tells of that.
 - Heights do not change with the date yet. A hill that is dug away waits for the effects of part 1c.
 - A roof has one of six shapes. Anything else is a model.
 - Nothing that can be chosen may lie high over a piece of ground, or deep under it. A room at the top of a tower and a tomb under a hill have to wait for a way to say so.

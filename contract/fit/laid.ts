@@ -64,3 +64,11 @@ export function areThereTogether(one: Life, other: Life): boolean {
   const startsBefore = ({ start }: Life, { end }: Life) => !end || compareDates(start.date, end.date) < 0;
   return startsBefore(one, other) && startsBefore(other, one);
 }
+
+/** So many metres off, a thing still counts as standing on its ground, and two grounds as lying equally high. */
+export const NEAR = 1;
+
+/** A number as a recipe would give it, to a tenth. */
+export function inTenths(number: number): number {
+  return Math.round(number * 10) / 10 + 0;
+}
