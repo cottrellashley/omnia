@@ -13,18 +13,24 @@ struct Finish {
   // How far the picture has gone to ink and colour. What is drawn so stands in the picture of light as the screen is to
   // show it, so what a film makes of light goes away with it.
   drawn: f32,
+  // How far the upper and the lower edge of the picture are out of focus, in pixels of the picture of light.
+  focus: f32,
 }
+
+// Whether they are out of focus at all. Any other picture is spared the work.
+override IS_SOFT: bool;
 
 @group(0) @binding(0) var<uniform> finish: Finish;
 @group(0) @binding(1) var light: texture_2d<f32>;
 @group(0) @binding(2) var things: texture_2d<u32>;
 @group(0) @binding(3) var smooth_out: sampler;
-@group(0) @binding(4) var<uniform> theme: Theme;
 
 @vertex
 fn whole(@builtin(vertex_index) corner: u32) -> @builtin(position) vec4f {
   return vec4f(vec2f(vec2u(corner << 1, corner) & vec2u(2)) * 2 - 1, 0, 1);
 }
+
+const INK = vec3f(0.012, 0.011, 0.01);
 
 @fragment
 fn show(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
@@ -34,16 +40,13 @@ fn show(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
   // There may be room for more pixels than are drawn. What lies beyond those is left from another picture.
   let inside = clamp(at + aside_in(cut), vec2f(0.5), finish.pixels - 0.5) / vec2f(textureDimensions(light));
   var sum = textureSampleLevel(light, smooth_out, inside, 0).rgb;
-  if HAS_PALETTE {
-    let blurred = theme.focus * finish.drawn * min(finish.pixels.x, finish.pixels.y);
-    let edge = smoothstep(0.1, 0.5, abs(at.y / finish.pixels.y - 0.5));
-    if blurred * edge > 0.5 { sum = out_of_focus(at, blurred * edge); }
+  if IS_SOFT {
+    let blurred = finish.focus * smoothstep(0.1, 0.5, abs(at.y / finish.pixels.y - 0.5));
+    if blurred > 0.5 { sum = out_of_focus(at, blurred); }
   }
-  let filmed = space_of(softened(deepened(sum * finish.bright)), theme);
+  let filmed = softened(deepened(sum * finish.bright));
   sum = mix(filmed, sum, finish.drawn);
-  // A theme that paints space draws a line round each body there, in its own ink. Near the ground the pass of ink does that.
-  let line = max(finish.ink, theme.space.a * theme.ink.a * (1 - finish.drawn));
-  if line > 0 { sum = mix(sum, theme.ink.rgb, line * edge_at(at)); }
+  if finish.ink > 0 { sum = mix(sum, INK, finish.ink * edge_at(at)); }
   let grain = (fine_grain(pixel.xy) - 0.5) / 255;
   return vec4f(as_light(on_screen(clamp(sum, vec3f(0), vec3f(1))) + grain), 1);
 }

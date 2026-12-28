@@ -13,15 +13,13 @@ struct Theme {
   street: vec4f,
   shade: vec4f,
   aslant: vec4f,
-  full: vec3f,
-  focus: f32,
+  full: vec4f,
   between: vec4f,
   night: vec4f,
   lamps: vec4f,
   deep: vec4f,
   light: vec4f,
   pane: vec4f,
-  space: vec4f,
 }
 
 // Whether the theme has colours of its own that it draws things to. Ink and colour has none, so its pictures are spared
@@ -35,24 +33,10 @@ const SHALLOWS = vec3f(0.160, 0.350, 0.360);
 // `colour` is what the ground throws back of red, green and blue light, each from 0 to 1. `stands` says whether it is the
 // colour of a thing that stands on the ground.
 fn wash_of(colour: vec3f, stands: bool, theme: Theme) -> vec3f {
-  return mix(in_palette(fuller(colour, theme), stands, theme), theme.paper.rgb, theme.paper.a);
-}
-
-fn fuller(colour: vec3f, theme: Theme) -> vec3f {
   let grey = grey_of(colour);
-  return theme.wash.z * pow(max(grey + theme.wash.x * (colour - grey), vec3f(0)), vec3f(theme.wash.y));
+  let full = theme.wash.z * pow(max(grey + theme.wash.x * (colour - grey), vec3f(0)), vec3f(theme.wash.y));
+  return mix(in_palette(full, stands, theme), theme.paper.rgb, theme.paper.a);
 }
-
-// What a theme makes of a picture of space. Light and shade are those of a camera, so the colours alone are drawn to its
-// palette, and the dark to a dark of its own. It is flat, because nothing there has a paper that it lies on.
-fn space_of(seen: vec3f, theme: Theme) -> vec3f {
-  if !HAS_PALETTE { return seen; }
-  let painted = in_palette(fuller(seen, theme), true, theme) * theme.full / FULL_LIGHT;
-  let dark = theme.space.rgb * exp(-grey_of(seen) / 0.02);
-  return mix(seen, painted + dark, theme.space.a);
-}
-// Full light in ink and colour, which every other theme has more or less of.
-const FULL_LIGHT = 1.36;
 
 fn grey_of(colour: vec3f) -> f32 {
   return dot(colour, vec3f(0.3, 0.55, 0.15));
@@ -103,7 +87,7 @@ fn in_light(
   let soft = theme.shade.a;
   let lit = smoothstep(0.10 * (1 - soft), mix(0.34, 0.62, soft), falls) * seen;
   let full = smoothstep(mix(0.42, 0.2, soft), mix(0.60, 0.95, soft), falls);
-  let light = mix(theme.shade.rgb, pow(glow, vec3f(0.6)) * mix(theme.aslant.rgb, theme.full, full), lit);
+  let light = mix(theme.shade.rgb, pow(glow, vec3f(0.6)) * mix(theme.aslant.rgb, theme.full.rgb, full), lit);
   // Between walls that stand close it is a little darker.
   let day = wash * light * mix(theme.between.rgb, vec3f(1), smoothstep(0.2, 0.95, open));
   let night = wash * theme.night.rgb * mix(0.6, 1.15, 0.5 + 0.5 * up);

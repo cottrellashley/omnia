@@ -124,7 +124,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       light: LIGHT_FORMAT,
       shown: shownAs(format),
     }),
-    buildFinish(chip, shownAs(format), themes),
+    buildFinish(chip, shownAs(format)),
   ]);
   casts.push(ground, crowds);
   let samples: SpecimenStage | undefined;
@@ -211,12 +211,12 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       cover.take(plan, held, drawn);
       land.take(plan, held);
       if (shade.take(plan, sight)) light.over(picture);
-      light.take(plan);
+      light.take(plan, sight.drawn > 0);
       space.take(plan, sight);
       ink.take(plan, sight, style, paints.ink);
       system.take(plan, onScreen);
       samples?.take(plan, held, { width: across, height: down });
-      finish.take(style, sight, onScreen.pixels);
+      finish.take(style, sight, onScreen.pixels, paints.focus);
       drawPicture(screen);
     },
   };

@@ -135,7 +135,8 @@ function lampsOn(thing: Id, middle: Spot, lamps: readonly Lamp[]): readonly Lamp
 
 export interface LightPass {
   readonly pass: DrawPass;
-  take(plan: Plan): void;
+  /** `isDrawn`: whether anything in the picture is in ink and colour. What a camera sees is the same in every theme. */
+  take(plan: Plan, isDrawn: boolean): void;
   /** Reads this picture from now on, and that of the lamp as it is now. Fills the light of the picture. */
   over(picture: SharedPicture): void;
 }
@@ -159,7 +160,7 @@ export async function buildLight(
     file: 'engine/shared/air.wgsl',
     code: airCode,
   });
-  // A globe alone is spared the work for what stands on a ground, and a theme without a palette the work for that.
+  // A globe alone is spared the work for what stands on a ground, and whatever has no palette the work for that.
   const pipelines = await Promise.all(
     [0, 1, 2, 3].map((which) => {
       const constants = { IS_BUILT: which & 1, HAS_PALETTE: which >> 1 };
@@ -175,9 +176,11 @@ export async function buildLight(
   let onto: GPURenderPassDescriptor;
   let forms: readonly { readonly pipeline: GPURenderPipeline; readonly reads: GPUBindGroup }[];
   let isBuilt = false;
+  let isPainted = false;
   return {
-    take(plan) {
+    take(plan, isDrawn) {
       isBuilt = plan.stays.length > 0 || plan.lands.length > 0;
+      isPainted = isDrawn && theme.hasPalette;
       numbers.take(plan);
       bodies.write(0, numbers.bodies);
       lamps.write(0, numbers.lamps);
@@ -202,7 +205,7 @@ export async function buildLight(
       onto: () => onto,
       draw(pass) {
         pass.setViewport(0, 0, ...drawn(), 0, 1);
-        const form = forms[(isBuilt ? 1 : 0) + (theme.hasPalette ? 2 : 0)];
+        const form = forms[(isBuilt ? 1 : 0) + (isPainted ? 2 : 0)];
         if (!form) return;
         pass.setPipeline(form.pipeline);
         pass.setBindGroup(0, form.reads);

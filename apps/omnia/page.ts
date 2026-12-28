@@ -24,7 +24,7 @@ const { wanted, world } = worldFor(new URLSearchParams(location.search).get('wor
 let last: Shown | undefined;
 /** How time runs once it is let go on. Until somebody sets a pace, it runs by the flow of what is shown. */
 let going: Pace | ByFlow = 'flow';
-/** What the whole view is drawn in. A link that names a theme shows it, and leaves alone what somebody has chosen here. */
+/** The theme of every picture. A link that names one shows it, and leaves alone what somebody has chosen here. */
 let theme = asked.theme ?? keptTheme();
 
 // The build cooks the worlds into the site, each into a folder under the name of its release.
