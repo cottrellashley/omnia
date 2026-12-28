@@ -5,18 +5,20 @@ import { compareDates, compareSpans, type ExactDate } from '../../contract/time/
 import { readGivenDate } from '../../contract/time/given.ts';
 import { type ByFlow, isByFlow, isStill, type Pace } from '../../contract/time/pace.ts';
 import type { Action } from '../../engine/act/actions.ts';
-import type { AboutChip, Refused, Shown } from '../../engine/act/notices.ts';
+import type { AboutChip, AboutLine, Refused, Shown } from '../../engine/act/notices.ts';
 import { pacesOf, stepped } from './paces.ts';
 import {
   BROKEN,
   chipInWords,
   dateInWords,
   lengthInWords,
+  lineInWords,
   linkRefused,
   paceInWords,
   refusalInWords,
   settledInWords,
   stateInWords,
+  waitInWords,
 } from './words.ts';
 
 /* The one panel of the page. It says what is shown, and has a field for whatever a hand on the picture cannot say. */
@@ -28,6 +30,7 @@ export interface Panel {
   /** Gives a program that reads the page aloud what the panel says now. */
   sayAloud(): void;
   chip(about: AboutChip): void;
+  line(about: AboutLine): void;
   /** Something in the engine itself broke, in the words of the engine. */
   broken(words: string): void;
   refused(refused: Refused): void;
@@ -50,6 +53,9 @@ export interface Asks {
   linkNow(): string;
 }
 
+/** The page says what it waits for if its first picture is not here after so long, in milliseconds. */
+const LONG = 4_000;
+
 /** Time runs by the flow of what is shown, on or back. The page offers both before all paces that can be set. */
 const BY_FLOW = [
   ['flow', 'By itself'],
@@ -60,11 +66,30 @@ export function makePanel({ act, stopOrGoOn, going, linkNow }: Asks): Panel {
   let world: { readonly release: Omit<Release, 'clocks'>; readonly calendar: Calendar } | undefined;
   let paces: readonly Pace[] = [];
   let last: Shown | undefined;
+  /** Whether there is a chip to draw with, whether the engine broke, and whether the first picture takes long. */
+  let [hasChip, isBroken, isLate] = [false, false, false];
+  setTimeout(() => {
+    isLate = true;
+    sayOpening();
+  }, LONG);
+  /** Says that the world is being opened, until there is a picture. Where something is wrong, that is said instead. */
+  const sayOpening = () => {
+    const hasPicture = last !== undefined && last.settled !== 'not here yet';
+    const isWrong = isBroken || byId('chip').textContent !== '' || byId('line').textContent !== '';
+    byId('opening').hidden = hasPicture || isWrong;
+    if (isLate) write('opening', waitInWords({ chip: hasChip, world: world !== undefined }));
+  };
 
   const forget = () => byId('wrong').replaceChildren();
   const warn = (...sentences: readonly string[]) => {
     byId('wrong').append(...sentences.map((words) => element('p', words)));
     unfold();
+  };
+  /** Says what is wrong with something that the page has a line for, or takes it back. */
+  const sayWrong = (id: string, words = '') => {
+    write(id, words);
+    sayOpening();
+    if (words !== '') unfold();
   };
   const ask = (action: Action) => {
     forget();
@@ -153,20 +178,20 @@ export function makePanel({ act, stopOrGoOn, going, linkNow }: Asks): Panel {
         choice.selectedIndex = offered().findIndex((pace) => isSamePace(pace, view.pace));
         write('pause', isStill(view.pace) ? 'Go on' : 'Pause');
       }
-      byId('opening').hidden = true;
       byId('shown').hidden = false;
       last = shown;
+      sayOpening();
       for (const { button, next } of steps) button.disabled = next() === undefined;
     },
     sayAloud: () => write('said', accountOf(byId('account'))),
     chip(about) {
-      const words = chipInWords(about) ?? '';
-      write('chip', words);
-      byId('opening').hidden = last !== undefined || words !== '';
-      if (words !== '') unfold();
+      hasChip = about.chip === 'open';
+      sayWrong('chip', chipInWords(about));
     },
+    line: (about) => sayWrong('line', lineInWords(about)),
     broken(words) {
-      byId('opening').hidden = true;
+      isBroken = true;
+      sayOpening();
       // An engine may break again and again.
       forget();
       warn(BROKEN, words);

@@ -9,7 +9,7 @@
 
 **`engine/act` is the only door.** A page opens the engine on a place of its own, and gets three things to call: `act`, `listen` and `end`. An action is plain data: open a view, zoom, turn, choose, set the date, and set the pace or let time run by the flow of what is shown. A session that was written down, a test and an agent use the same six.
 
-**There is one notice for each picture that differs from the one before.** It holds the number of the picture, the view, the quality, what has become of the chosen thing, whether the picture is settled, and the numbers of the actions that it is the first to show. While nothing changes nothing is drawn and nothing is told. Other notices say that the release is open, that an action was refused, how the chip does, and that the engine itself broke.
+**There is one notice for each picture that differs from the one before.** It holds the number of the picture, the view, the quality, what has become of the chosen thing, whether the picture is settled, and the numbers of the actions that it is the first to show. While nothing changes nothing is drawn and nothing is told. Other notices say that the release is open, that an action was refused, how the chip and the line do, and that the engine itself broke.
 
 **Pictures are numbered by the time that they take.** The number grows by one in each picture's time, also where a picture was left out or was not drawn. So what a run of time shows follows from the numbers, and a session can be played again without a clock. The page numbers the actions from 1.
 

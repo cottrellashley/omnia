@@ -139,6 +139,8 @@ export interface ThingSeen {
   readonly sign: number;
   readonly rank: number;
   readonly ball?: Ball;
+  /** While only the mark of a body is drawn: what is seen of the body itself. A thing that is no body has none. */
+  readonly afar?: Afar;
   /** The styles in which the view marks it. */
   readonly marks: readonly string[];
 }
@@ -171,6 +173,9 @@ export interface Ball {
   /** The coarse looks of the layers on its ground, from the lowest up. Where tiles cover all of it, they are left out. */
   readonly layers: readonly LookSeen[];
 }
+
+/** What is seen of a body from so far off that it is no more than a point: the colour of its look, and its light. */
+export type Afar = Pick<Ball, 'look' | 'from' | 'light'>;
 
 /** One layer on a ball, or what one plate carries in it, cut from the six faces of its globe. */
 export interface LookSeen extends LayerSeen {
@@ -302,6 +307,8 @@ export interface StaysPageSeen {
 export interface OrbitSeen {
   readonly of: Id;
   readonly look: string;
+  /** What is seen from afar of the body that goes round on it, so that its line can have its colour. */
+  readonly afar?: Afar;
   /** Where the thing is on it. The rest of the circle is counted from here, so it is exact where the thing is. */
   readonly at: Spot;
   /** From the middle of the circle to the thing, and as far again the way it goes. Both are as long as the radius. */
@@ -316,6 +323,11 @@ export interface Lamp extends Light {
   readonly thing: Id;
   readonly at: Spot;
   readonly radius: number;
+  /**
+   * How much of the body itself is drawn, from 0 to 1. It gives its light all the same, but the glare round it goes with
+   * the body, as when that comes too near to the eye.
+   */
+  readonly shows: number;
 }
 
 /** A body that may stand between a lamp and another body in the picture. */

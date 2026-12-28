@@ -36,7 +36,7 @@
 | A page comes after the view has gone elsewhere, and finds no place | It is dropped. The fetcher still has it packed |
 | The chip loses what it held | It asks for all of it again, and the fetchers have it packed. No line is needed |
 
-Of each page that does not come, the loader says why in plain words. The notice of what is settled can pass that on.
+Of each page that does not come, the loader says why in plain words. A notice passes on what is wrong with the line ([D-0056](0056-the-page-says-what-it-waits-for.md)).
 
 **Faults can be switched on while the engine runs.** They sit in the source, below every check, so an answer that is made wrong has to be found out like a real one. A line can be cut or silent. Answers can be late, changed, cut short or out of date, all of them or one in so many. A page can be missing at the host.
 

@@ -19,12 +19,14 @@ export type Pass = DrawPass | WorkPass;
 
 /**
  * Fixes the passes of a picture, in the order they run. Gives back what draws one picture on a texture, such as the one
- * that a canvas is about to show. It only hands work over to the chip, so it never waits.
+ * that a canvas is about to show. It only hands work over to the chip, so it never waits. The passes may see that texture
+ * in another format than its own, where it allows that one.
  */
 export function fixPasses(
   chip: Chip,
   passes: readonly Pass[],
   tell: (times: PictureTimes) => void,
+  seenAs?: GPUTextureFormat,
 ): (screen: GPUTexture) => void {
   const { device, about } = chip;
   const names = passes.map(({ name }) => name);
@@ -34,7 +36,7 @@ export function fixPasses(
   return (screen) => {
     chip.drawing(() => {
       picture += 1;
-      const view = screen.createView();
+      const view = screen.createView(seenAs && { format: seenAs });
       chip.sending.carry();
       const encoder = device.createCommandEncoder({ label: `picture ${picture}` });
       const timed = timers?.timersFor(picture);

@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import type { Id } from '../../contract/names.ts';
 import type { LayerOutside, MapOutside, Outside } from '../../contract/outside.ts';
 import type { MapKey, MapLayer, MapOnGlobe } from '../../contract/parts.ts';
+import type { Place } from '../../contract/places.ts';
 import type { Outline } from '../../contract/shapes.ts';
 import type { Thing } from '../../contract/things.ts';
 import { calendarOf } from '../../contract/time/calendar.ts';
@@ -29,12 +30,37 @@ test('a thing without a ball reaches as far as the farthest that lies in it, wit
   // Its stars lie further out than its one system, and those of the web of galaxies further than that.
   expect(reachOf(one, 'block:one/galaxy')).toBe(5.2e20);
   expect(reachOf(one, 'block:one/all')).toBe(4.4e26);
-  // Only what has no ball needs to say so.
+  // A ball says so as well where something goes round it.
   const said = (id: Id) => outsideOf(one, id).reach;
-  expect(said('block:one/home')).toBeUndefined();
+  expect(said('block:one/home')).toBe(3.844e8 + 1.7374e6);
+  expect(said('block:one/moon')).toBeUndefined();
   expect(said('block:one/system')).toBe(7.785e11 + 6.9911e7);
   // A town holds nothing, so there is nothing to say.
   expect(said('block:one/town')).toBeUndefined();
+});
+
+test('a thing on the ground reaches as far as what lies round it there', () => {
+  const world = tinyWorld('one');
+  const town = world.things.find(({ id }) => id === 'block:one/town') as Thing;
+  const place = town.place as Extract<Place, { readonly ground: unknown }>;
+  const [longitude, latitude] = place.ground;
+  const near = (name: string, parent: Id, more: Partial<Thing>): Thing => {
+    const { place: _, reach: __, ...rest } = town;
+    return { ...rest, id: `block:one/${name}`, parent, ...more };
+  };
+  const reachIn = (...things: readonly Thing[]) => {
+    return reachOf(blockOf({ ...world, things: [...world.things, ...things] }), 'block:one/town');
+  };
+  const north: Place = { ...place, ground: [longitude, latitude - 1] };
+  // One degree of the ground, straight through the ball, where that is largest.
+  const degree = 2 * 6.371e6 * Math.sin(Math.PI / 360);
+  const port = near('port', 'block:one/town', { place: north });
+  expect(reachIn(port) / degree).toBeCloseTo(1, 9);
+  // What lies in that, in the same place, reaches as far on.
+  const yard = near('yard', 'block:one/port', { reach: { sizes: [{ metres: 500 }] } });
+  expect(reachIn(port, yard) / (degree + 500)).toBeCloseTo(1, 9);
+  // Another plate goes its own way, so nobody can say how far off it is.
+  expect(reachIn({ ...port, place: { ...north, plate: 'none' } })).toBe(0);
 });
 
 test('a thing whose recipe gives its reach goes that far, whatever lies in it', () => {

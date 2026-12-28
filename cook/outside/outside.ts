@@ -24,7 +24,8 @@ import { circleRound } from '../globe/circle.ts';
 import { highestOn, levelsOfHeights, reliefOf } from '../ground/heights.ts';
 import { carriedBy } from '../map/keys.ts';
 import { finestLevel } from '../map/sheets.ts';
-import { reachOf } from './sizes.ts';
+import { lightIn } from './light.ts';
+import { largestRadius, reachOf } from './sizes.ts';
 
 /** What a parent holds of a thing, made out of the recipes of that thing. The pages that it is to name come after. */
 export function outsideOf(block: Block, id: Id): Outside {
@@ -32,8 +33,7 @@ export function outsideOf(block: Block, id: Id): Outside {
   const { names, life, parent, place, reach: growth, frame, material, state, becomes, rank, flow } = thing;
   const [ball, orbit, cameFrom] = [block.ball(id), block.orbit(id), block.origins(id)];
   const ground = block.ground(id);
-  const reach = ball ? 0 : reachOf(block, id);
-  const matter = block.matter(id);
+  const [reach, light, matter] = [reachOf(block, id), lightIn(block, id), block.matter(id)];
   const swarms = matter.flatMap((part) => (part.kind === 'swarm' ? [withoutSources(part)] : []));
   const clouds = matter.flatMap((part) => (part.kind === 'cloud' ? [withoutSources(part)] : []));
   return {
@@ -50,8 +50,9 @@ export function outsideOf(block: Block, id: Id): Outside {
     ...(flow && { flow }),
     ...(cameFrom && { cameFrom }),
     ...(ball && { body: { ...lifeAndLook(ball), phases: ball.phases } }),
-    ...(reach > 0 && { reach }),
+    ...(reach > (ball ? largestRadius(ball) : 0) && { reach }),
     ...(growth && growth.sizes.length > 1 && { growth }),
+    ...(light && { light }),
     ...(orbit && { track: orbit }),
     maps: block.maps(id).map((map) => mapOutside(block, map)),
     ...(swarms.length > 0 && { swarms }),
