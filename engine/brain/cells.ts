@@ -1,10 +1,8 @@
 import type { Range } from '../../contract/amounts.ts';
-import { dot } from '../../contract/directions.ts';
 import type { Law, Measures } from '../../contract/laws.ts';
 import {
   amountAt,
   type Cell,
-  type Cut,
   cellsUnder,
   cutOf,
   firstCells,
@@ -14,7 +12,7 @@ import {
   type Rule,
 } from '../../contract/members.ts';
 import { FURTHEST } from '../../contract/webs.ts';
-import type { CellSeen } from '../plan/plan.ts';
+import type { CellSeen, Focus } from '../plan/plan.ts';
 import { lengthOf, type Vector } from './vectors.ts';
 
 /*
@@ -30,6 +28,8 @@ export interface Eye {
   readonly at: Vector;
   /** The sides of what it sees, each as the way inward: to the left, the right, above, below and in front. */
   readonly sides: readonly Vector[];
+  /** Where it sees only what lies about so far off, the way that it looks, and how much of that it takes in. */
+  readonly focus?: Focus & { readonly way: Vector };
 }
 
 /**
@@ -44,35 +44,27 @@ export function cellsInSight(
   seenFrom: number,
 ): readonly CellSeen[] {
   const tree = treeOf(rule);
-  const { cut } = tree;
-  const { count } = cut;
-  const found: CellSeen[] = [];
+  const { firsts, count } = tree;
   /** How far away the greatest member of each level is seen. Where a level has none, that is nowhere. */
-  const reach = (level: number) => {
-    const first = greaterThan(cut, level);
+  const reaches = firsts.map((first) => {
     return first < count ? seenFrom * Math.sqrt(amountAt(watts, count, first)) : 0;
-  };
-  const reaches: number[] = [];
-  const reachOf = (level: number) => {
-    reaches[level] ??= reach(level);
-    return reaches[level];
-  };
+  });
+  const found: CellSeen[] = [];
   const look = (node: Node, eye: Eye) => {
-    const { cell, holder } = node;
-    const [from, next] = [reachOf(cell.level), reachOf(cell.level + 1)];
-    if (!mayBeInSight(holder, eye, from)) return;
-    const away = distanceTo(holder, eye.at);
+    const { cell } = node;
+    const { level } = cell;
+    const [from, next] = [reaches[level] as number, reaches[level + 1] as number];
+    const away = awayInSight(node.holder, eye, from);
     if (away >= from) return;
-    if (away >= next) {
-      const first = greaterThan(cut, cell.level);
-      const all = greaterThan(cut, cell.level + 1) - first;
-      const over = howManyOver(watts, count, (away / seenFrom) ** 2) - first;
-      const members = Math.min(IN_CELL, Math.ceil((over / all) * IN_CELL));
-      if (members > 0) found.push({ cell, members });
+    if (away < next) {
+      found.push({ cell, members: IN_CELL });
+      for (const under of tree.under(node)) look(under, eye);
       return;
     }
-    found.push({ cell, members: IN_CELL });
-    for (const under of tree.under(node)) look(under, eye);
+    const first = firsts[level] as number;
+    const over = howManyOver(watts, count, (away / seenFrom) ** 2) - first;
+    const share = over / ((firsts[level + 1] as number) - first);
+    if (share > 0) found.push({ cell, members: Math.min(IN_CELL, Math.ceil(share * IN_CELL)) });
   };
   tree.begin();
   for (const [band, eye] of eyes.entries()) look(tree.first[band] as Node, eye);
@@ -89,30 +81,51 @@ interface Holder {
 }
 
 /**
- * Whether any part of what holds a cell lies in the picture, and near enough. Most cells are turned down by the ball round
- * them, so that comes first.
+ * How far away a cell counts as lying, at its nearest, for the light that arrives of it. What is out of focus is dimmed,
+ * so it counts as further away. What lies beside the picture, or further off than `from`, is nowhere.
  */
-function mayBeInSight({ middle, along, reach, radius }: Holder, { at, sides }: Eye, from: number): boolean {
-  const way: Vector = [middle[0] - at[0], middle[1] - at[1], middle[2] - at[2]];
-  if (dot(way, way) >= (from + radius) ** 2) return false;
-  for (const side of sides) if (dot(way, side) <= -radius) return false;
+function awayInSight(holder: Holder, { at, sides, focus }: Eye, from: number): number {
+  const { middle, reach, radius } = holder;
+  const x = middle[0] - at[0];
+  const y = middle[1] - at[1];
+  const z = middle[2] - at[2];
+  // Most cells are turned down by the ball round them.
+  if (x * x + y * y + z * z >= (from + radius) * (from + radius)) return NOWHERE;
   for (const side of sides) {
-    const wide =
-      Math.abs(dot(along[0], side)) * reach[0] +
-      Math.abs(dot(along[1], side)) * reach[1] +
-      Math.abs(dot(along[2], side)) * reach[2];
-    if (dot(way, side) <= -wide) return false;
+    const inward = x * side[0] + y * side[1] + z * side[2];
+    if (inward <= -radius || (inward <= 0 && inward <= -reachToward(holder, side))) return NOWHERE;
   }
-  return true;
+  let left = 1;
+  if (focus) {
+    const { way, away, deep } = focus;
+    const off = Math.abs(x * way[0] + y * way[1] + z * way[2] - away);
+    if (off > OUT_OF_FOCUS * deep + radius) return NOWHERE;
+    const nearest = Math.max(0, off - reachToward(holder, way)) / deep;
+    if (nearest > OUT_OF_FOCUS) return NOWHERE;
+    left = Math.exp((-nearest * nearest) / 2);
+  }
+  let square = 0;
+  for (let axis = 0; axis < 3; axis += 1) {
+    const way = holder.along[axis] as Vector;
+    const over = Math.abs(way[0] * x + way[1] * y + way[2] * z) - (reach[axis] as number);
+    if (over > 0) square += over * over;
+  }
+  return Math.sqrt(square) / left;
 }
 
-/** How near a place comes to a box. */
-function distanceTo({ middle, along, reach }: Holder, at: Vector): number {
-  const way: Vector = [at[0] - middle[0], at[1] - middle[1], at[2] - middle[2]];
-  const x = Math.max(0, Math.abs(dot(along[0], way)) - reach[0]);
-  const y = Math.max(0, Math.abs(dot(along[1], way)) - reach[1]);
-  const z = Math.max(0, Math.abs(dot(along[2], way)) - reach[2]);
-  return Math.sqrt(x * x + y * y + z * z);
+const NOWHERE = Number.POSITIVE_INFINITY;
+
+/** So many times `deep` from the focus nothing shows any more. */
+const OUT_OF_FOCUS = 2.5;
+
+/** How far a box reaches from its middle toward a direction. */
+function reachToward({ along, reach }: Holder, way: Vector): number {
+  let sum = 0;
+  for (let axis = 0; axis < 3; axis += 1) {
+    const one = along[axis] as Vector;
+    sum += Math.abs(one[0] * way[0] + one[1] * way[1] + one[2] * way[2]) * (reach[axis] as number);
+  }
+  return sum;
 }
 
 /** A cell, with what holds it. The cells under it are cut the first time that somebody looks at them. */
@@ -129,12 +142,18 @@ interface Node {
  * nothing but the time that a picture takes.
  */
 interface Tree {
-  readonly cut: Cut;
+  /** The cells of the first level, one for each band. */
   readonly first: readonly Node[];
+  /** How many members there are, and how many of them are greater than all those of each level. */
+  readonly count: number;
+  readonly firsts: readonly number[];
   /** Tells that another picture begins. */
   begin(): void;
   under(node: Node): readonly Node[];
 }
+
+/** No swarm has so many members that it has more levels than this. */
+const LEVELS = 48;
 
 /** So many cells of one swarm are kept at most, before those go that no picture has shown for a while. */
 const KEPT = 30_000;
@@ -155,7 +174,7 @@ function plant(rule: Rule): Tree {
   const cut = cutOf(rule);
   const nodeOf = (cell: Cell): Node => ({ cell, holder: holderOf(cut.law, cell), last: 0 });
   const first = firstCells(rule, cut).map(nodeOf);
-  let [kept, now] = [first.length, 0];
+  let [kept, now, pruned] = [first.length, 0, 0];
   /** Forgets what lies under each cell that no picture has looked under for a while, and counts what is left. */
   const prune = (nodes: readonly Node[]): number => {
     return nodes.reduce((sum, node) => {
@@ -164,11 +183,14 @@ function plant(rule: Rule): Tree {
     }, 0);
   };
   return {
-    cut,
     first,
+    count: cut.count,
+    firsts: Array.from({ length: LEVELS }, (_, level) => greaterThan(cut, level)),
     begin() {
       now += 1;
-      if (kept > KEPT) kept = prune(first);
+      if (kept <= KEPT || now < pruned + A_WHILE) return;
+      kept = prune(first);
+      pruned = now;
     },
     under(node) {
       node.last = now;

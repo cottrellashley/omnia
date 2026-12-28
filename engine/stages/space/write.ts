@@ -44,12 +44,12 @@ export function written(seen: SpaceSeen, size: Size): { readonly buffers: Writte
   const sight = roomFor(BYTES.sight);
   // The glow has half as many pixels each way.
   const pixel = (2 * seen.perspective) / Math.min(size.across, size.down);
-  sight.real.set([...lens.reach, seen.perspective, pixel, FAINTEST]);
+  sight.real.set([...lens.reach, seen.perspective, pixel, FAINTEST.star]);
   return {
     things: count,
     buffers: {
       ...laying(seen.strewn, seen.width, lens),
-      picture: new Float32Array([...lens.reach, seen.perspective, FAINTEST]),
+      picture: new Float32Array([...lens.reach, seen.perspective, 0]),
       lens: new Float32Array([size.across / 2, size.down / 2, lens.core, GLARE.bright]),
       sight: sight.bytes,
       things,

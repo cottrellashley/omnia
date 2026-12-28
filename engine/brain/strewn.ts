@@ -9,7 +9,7 @@ import { compareDates, type ExactDate, spanBetween, toNanoseconds } from '../../
 import { isThere } from '../../contract/time/life.ts';
 import { shareGone } from '../../contract/time/notches.ts';
 import type { View, Window } from '../../contract/view.ts';
-import type { AxesSeen, CellSeen, CloudSeen, Plan, Strewn, SwarmSeen } from '../plan/plan.ts';
+import type { AxesSeen, CellSeen, CloudSeen, Focus, Plan, Strewn, SwarmSeen } from '../plan/plan.ts';
 import { eyeFrom, FAINTEST, ROOM, TOGETHER } from '../plan/space.ts';
 import { lightOf } from './balls.ts';
 import { cellsInSight, type Eye } from './cells.ts';
@@ -76,7 +76,12 @@ function allRound(here: Here, { eye }: Stand, { date, width }: View, perspective
     there: isThere(date, part.life ?? outside.life) ? shareThere(part.there, date) : 0,
   });
   const seen = {
-    swarms: swarms.map((rule, at) => ({ ...part(rule, at), rule, rounds: roundsAt(rule, date) })),
+    swarms: swarms.map((rule, at) => ({
+      ...part(rule, at),
+      rule,
+      rounds: roundsAt(rule, date),
+      ...focusOn(rule.spread, width, perspective),
+    })),
     clouds: clouds.map((rule, at) => ({ ...part(rule, at), rule })),
   };
   const there = {
@@ -90,6 +95,20 @@ function allRound(here: Here, { eye }: Stand, { date, width }: View, perspective
   const away = lengthOf([at[0], at[1], at[2] - 1 / perspective]);
   return [{ thing: { of: outside.id, at, axes: [x, y, z], strength }, ...there, radius, away }];
 }
+
+/**
+ * How deep a picture looks into a swarm. A web shows its threads only where the picture looks through few of them, so all
+ * that shows lies about as deep as the middle.
+ */
+function focusOn(spread: Spread, width: number, perspective: number): Pick<SwarmSeen, 'faintest' | 'focus'> {
+  if (!('web' in spread)) return { faintest: FAINTEST.star };
+  const { voids } = spread.web;
+  const deep = (DEEP.voids * voids) / width + DEEP.widths;
+  return { faintest: FAINTEST.inWeb, focus: { away: 1 / perspective, deep } };
+}
+
+/** So deep a picture looks into a web: so many empty places, and so many widths besides. */
+const DEEP = { voids: 1.2, widths: 0.08 } as const;
 
 /** The share of a swarm or a cloud that is there. It goes evenly from each of the dates to the next. */
 function shareThere(keys: readonly ShareByDate[] | undefined, date: ExactDate): number {
@@ -152,7 +171,15 @@ function shiningIn({ thing, swarms, clouds }: Round, width: number, perspective:
       const { count, each } = swarm.rule;
       if (!each.light) return [];
       const { watts } = each.light;
-      return [{ ...lies(swarm), watts: amountOfAll(watts, count), members: { watts, count } }];
+      const { focus, radius } = swarm;
+      return [
+        {
+          ...lies(swarm),
+          watts: amountOfAll(watts, count),
+          members: { watts, count },
+          ...(focus && { focus: { away: focus.away / radius, deep: focus.deep / radius } }),
+        },
+      ];
     }),
     ...clouds.flatMap((cloud): Shining[] => {
       const { light } = cloud.rule;
@@ -177,6 +204,7 @@ function eyeOn(
   degrees: number,
   [aside, up]: Halves,
   perspective: number,
+  focus?: Focus,
 ): Eye {
   const turned = turnedBy(axes, degrees);
   const along = (side: 0 | 1 | 2): Vector => [turned[0][side], turned[1][side], turned[2][side]];
@@ -194,6 +222,7 @@ function eyeOn(
       side(times(-1, above), up),
       times(-1, back),
     ],
+    ...(focus && { focus: { away: focus.away / radius, deep: focus.deep / radius, way: times(-1, back) } }),
   };
 }
 
@@ -241,8 +270,8 @@ function withCells(
   perspective: number,
 ): readonly Strewn[] {
   const eyes = all.map(({ thing, swarms }) => {
-    return swarms.map(({ radius, rounds }) => {
-      return rounds.map((degrees) => eyeOn(thing, radius, degrees, halves, perspective));
+    return swarms.map(({ radius, rounds, focus }) => {
+      return rounds.map((degrees) => eyeOn(thing, radius, degrees, halves, perspective, focus));
     });
   });
   for (let brighter = 1; ; brighter /= 2) {
@@ -265,13 +294,13 @@ function withCells(
 }
 
 function seenOf(
-  { rule, radius }: Omit<SwarmSeen, 'cells'>,
+  { rule, radius, faintest }: Omit<SwarmSeen, 'cells'>,
   eyes: readonly Eye[],
   width: number,
   exposure: number,
 ): readonly CellSeen[] {
   if (!rule.each.light) return [];
-  const seenFrom = Math.sqrt(exposure / (4 * Math.PI * FAINTEST)) / (radius * width);
+  const seenFrom = Math.sqrt(exposure / (4 * Math.PI * faintest)) / (radius * width);
   return cellsInSight(rule, eyes, rule.each.light.watts, seenFrom);
 }
 

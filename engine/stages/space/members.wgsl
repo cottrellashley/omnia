@@ -6,8 +6,6 @@ struct Picture {
   reach: vec2f,
   // How much wider the view gets for each step away from the eye.
   perspective: f32,
-  // The least light that a point needs to be seen.
-  faintest: f32,
 }
 
 struct Swarm {
@@ -37,6 +35,12 @@ struct Swarm {
   // From the coolest to the hottest, in even steps of 1 / kelvin.
   colours: array<vec4f, 4>,
   narrows: f32,
+  // The least light that a member needs to be seen.
+  faintest: f32,
+  // How far from the eye those lie that show in their full light, and by how much less the others show for each step
+  // further off or nearer. That is 0 where all of them show.
+  focus: f32,
+  blurs: f32,
 }
 
 // The members of a band go round together. All places here are along its own axes, in shares of the radius of the spread.
@@ -121,10 +125,12 @@ fn seen(cell: Cell, at: u32) -> Star {
 
   var light = swarm.brightest * pow(rank + 1, swarm.falls) / dot(way, way);
   if (swarm.arms > 0) { light *= arms(swarm, place, band.arms_ahead); }
+  let off = (away - swarm.focus) * swarm.blurs;
+  light *= exp(-off * off);
   // Each comes at a share of its own, and grows bright over the next hundredth of all.
   light *= saturate((swarm.share * 1.01 - thrown(cell.seed, throws + 5)) * 100);
   // What is fainter than this belongs to the glow.
-  light *= smoothstep(picture.faintest, 2 * picture.faintest, light);
+  light *= smoothstep(swarm.faintest, 2 * swarm.faintest, light);
   if (light <= 0) { return HIDDEN; }
   let colour = colour_at(swarm, thrown(cell.seed, throws + 4));
   var star = Star(on, away, packed(colour * light * swarm.strength), 0, 0, 0);

@@ -11,8 +11,11 @@ export const ROOM = { things: 8, matters: 32, swarms: 16, bands: 256, cells: 409
 /** So many members are laid out together. */
 export const TOGETHER = 64;
 
-/** The least light that a point needs to be seen, where 1 is the light of one whose middle is white. */
-export const FAINTEST = 0.05;
+/**
+ * The least light that a point needs to be seen, where 1 is the light of one whose middle is white. Nearly all galaxies of
+ * a web are about as bright as each other, so there the least has to be more, or all of them would hardly show.
+ */
+export const FAINTEST = { star: 0.05, inWeb: 0.2 } as const;
 
 /** How far the core of a point reaches, in pixels of a picture that is 720 pixels high. It is never less than one half. */
 const CORE = 0.6;

@@ -305,6 +305,19 @@ export interface SwarmSeen extends Part {
   readonly rounds: readonly number[];
   /** Its cells of which the picture shows anything. */
   readonly cells: readonly CellSeen[];
+  /** The least light that one of its members needs to be seen, where 1 is that of a point whose middle is white. */
+  readonly faintest: number;
+  /** Where only those show that lie about as deep as the middle of the picture. */
+  readonly focus?: Focus;
+}
+
+/**
+ * How deep a picture looks into a web, in widths. What lies as far from the eye as `away` shows in its full light, and so
+ * much further off or nearer that shares out over `deep`, less and less of it.
+ */
+export interface Focus {
+  readonly away: number;
+  readonly deep: number;
 }
 
 export interface CellSeen {

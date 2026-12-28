@@ -81,7 +81,16 @@ function writeSwarm(
     start + 2,
   );
   for (const [step, colour] of coloursOf(swarm.rule).entries()) into.real.set(colour, start + 16 + 4 * step);
-  into.real[start + 32] = fall(each.radius, count);
+  const { focus } = swarm;
+  into.real.set(
+    [
+      fall(each.radius, count),
+      swarm.faintest,
+      focus ? focus.away / swarm.radius : 0,
+      focus ? swarm.radius / focus.deep : 0,
+    ],
+    start + 32,
+  );
 }
 
 /** The colours of a swarm from its coolest member to its hottest, in even steps of 1 / kelvin. */
