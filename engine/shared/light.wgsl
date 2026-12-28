@@ -98,6 +98,13 @@ fn washed(surface: Surface, point: vec3f) -> vec3f {
   let aside = way - rise * up;
   let slant = normalize(aside + min(rise, length(aside)) * up);
   let falls = LEVEL * max(dot(surface.faces, slant), 0) / max(dot(up, slant), 0.2) * reaches;
+  if surface.thing >= ON_GROUND {
+    let pane = vec3f(0.085, 0.150, 0.205) + 0.05 * surface.faces.x;
+    let wash = mix(wash_of(surface.colour), pane, 0.74 * surface.gloss);
+    let straight = max(dot(surface.faces, way), 0) * reaches;
+    let shown = in_light(wash, straight, sky_seen(surface), dot(surface.faces, up), rise, glow);
+    return shown + surface.gives * (1 - smoothstep(-0.05, 0.12, rise));
+  }
   let land = in_light(wash_of(surface.colour), falls, sky_seen(surface), dot(surface.faces, up), rise, glow);
   // Water is what shines. How smooth it is there says how light its wash is, so its look can lay strokes on it.
   let tone = saturate((0.9 - surface.gloss) / 0.35);

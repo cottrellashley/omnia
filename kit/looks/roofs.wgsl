@@ -109,19 +109,23 @@ fn glass_roof(on: OnRoof) -> Painted {
 
 // The rim round a flat roof is closed with stone or metal, in long pieces.
 fn rim_of(on: OnRoof) -> Painted {
-  let stone = mix(on.walls * 1.08, vec3f(0.44, 0.43, 0.41), 0.35 + 0.4 * on.own.x);
-  return Painted(stone * 1.04, 0, vec3f(0), 1);
+  let stone = mix(on.walls * 0.95, vec3f(0.36, 0.35, 0.33), 0.35 + 0.4 * on.own.x);
+  let joints = stripe(on.at.x / 1.2, 0, 0.03, on.pixel.x / 1.2) * (1 - lost(on.pixel.x / 1.2));
+  return Painted(stone * (1 - 0.3 * joints), 0, vec3f(0), 1);
 }
 
 // The houses of lifts and the machines on a roof. Most are of pale metal, and some are walled like the house. The sides
 // have slits for the air, and the lid is a little lighter.
-fn unit_of(on: OnRoof, is_lid: bool, high: f32) -> Painted {
-  let grey = mix(vec3f(0.33, 0.335, 0.33), vec3f(0.47, 0.465, 0.44), on.own.y);
-  var colour = select(grey, mix(on.walls, vec3f(0.4), 0.12), on.own.z > 0.72);
-  if is_lid { return Painted(colour * 1.12, 0, vec3f(0), 1); }
-  let slits = stripe(on.at.y / 0.22, 0, 0.4, on.pixel.y / 0.22) * select(0.0, 1.0, on.own.z <= 0.72);
-  colour *= 1 - 0.14 * slits;
-  return Painted(colour, 0, vec3f(0), 1);
+fn unit_of(on: OnRoof, is_lid: bool) -> Painted {
+  let is_walled = on.own.z > 0.72;
+  let metal = mix(vec3f(0.17, 0.175, 0.175), vec3f(0.36, 0.355, 0.335), on.own.y);
+  let colour = select(metal, mix(on.walls, vec3f(0.3), 0.12), is_walled);
+  if is_lid {
+    // A lid lies a little over the sides, and its edge is folded down.
+    return Painted(colour * 1.08, 0, vec3f(0), 1);
+  }
+  let slits = stripe(on.at.y / 0.24, 0, 0.42, on.pixel.y / 0.24) * stripe(on.at.x / 1.1, 0.1, 0.9, on.pixel.x / 1.1);
+  return Painted(colour * (1 - select(0.24 * slits, 0, is_walled)), 0, vec3f(0), 1);
 }
 
 // A water tank: staves of wood in iron hoops, under a lid that comes to a point, on dark legs.

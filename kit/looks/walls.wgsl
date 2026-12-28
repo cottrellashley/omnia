@@ -129,7 +129,7 @@ fn glass_wall(on: OnWall) -> Painted {
   let shown = parts.pane * inside;
   let lit = lamplight(on, OFFICES) * shown * (1 - 0.7 * plate);
   let wall = Painted(mix(frame, pane, shown), shown * (0.95 - 0.35 * plate), lit, 1);
-  return with_shops(with_crown(wall, on), on);
+  return with_shops(with_crown(with_sheen(wall, on), on), on);
 }
 
 // A band of glass for every floor, and a band of wall between one and the next.

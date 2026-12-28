@@ -43,7 +43,7 @@ globalThis.drawing = {
       const format = navigator.gpu.getPreferredCanvasFormat();
       context.configure({ device: chip.device, format, alphaMode: 'opaque' });
       const drawing = await buildDrawing(chip, {
-        slots: { tiles: 1024, looks: 4096, stays: 192 },
+        slots: { tiles: 1024, looks: 4096, stays: 96 },
         format,
         first: canvas,
         perspective,

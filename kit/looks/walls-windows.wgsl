@@ -80,6 +80,15 @@ fn with_lintels(wall: Painted, on: OnWall, window: Window, stone: vec3f) -> Pain
   return covered_by(wall, stone * 1.08, 0.75 * across * bars * is_one);
 }
 
+// Broad streaks of a brighter sky lie aslant over a wall of glass. Each side of a building has them in places of its own.
+fn with_sheen(wall: Painted, on: OnWall) -> Painted {
+  let slant = fract((on.at.x + 0.85 * on.at.y) / 46 + 0.37 * f32(on.side) + on.own.x);
+  let streak = smoothstep(0.62, 0.68, slant) * (1 - smoothstep(0.8, 0.86, slant)) * wall.glass;
+  // What is smooth as glass is given one even wash. So a streak is a little rougher, and lighter by itself.
+  return Painted(mix(wall.colour, BRIGHT_SKY, streak), wall.glass * (1 - 0.47 * streak), wall.gives, wall.open);
+}
+const BRIGHT_SKY = vec3f(0.07, 0.114, 0.163);
+
 // Who is behind the windows. In homes one lamp burns here and another there. In offices whole floors stay lit, or parts
 // of them, and the rest is dark.
 const HOMES = 0u;

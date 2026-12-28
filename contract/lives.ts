@@ -29,7 +29,7 @@ import type { Notches } from './time/notches.ts';
 /** How many stays a page holds at most, how many bytes their own shapes take in it, and how many faces they have. */
 export const STAYS_A_PAGE = 512;
 export const SHAPES_A_PAGE = 65_536;
-export const FACES_A_PAGE = 8_192;
+export const FACES_A_PAGE = 32_768;
 
 /**
  * How high the ground lies under some of what stands on it: the lowest and the highest, in whole metres over the ball. The

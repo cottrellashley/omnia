@@ -132,7 +132,7 @@ fn roof_there(drawn: Drawn, solid: Solid, dress: Dress, moves: mat2x3f) -> Paint
   on.own = strewn(vec3i(on.seed, 1, 1));
   let is_lid = faces.z > 0.3;
   if sort == RIM { return rim_of(on); }
-  if sort == UNIT { return unit_of(on, is_lid, drawn.edge.x); }
+  if sort == UNIT { return unit_of(on, is_lid); }
   // The legs of a tank are far thinner than any of its sides.
   if sort == TANK { return tank_of(on, is_lid, drawn.edge.x < 0.4); }
   return roof_of(dress.roofing, on);

@@ -173,7 +173,7 @@ export function solidAt(
   const hasMore = has(FLAGS.onRoof);
   const [rim, lifts, plant, tanks] = hasMore
     ? [byte() * STEP, byte() / MOST, byte() / MOST, byte() / MOST]
-    : [0, 0, 0, 0];
+    : isFlat && height > 5 ? [0.9, 0.9, 0.6, 0.45] : [0, 0, 0, 0];
   const yardCount = has(FLAGS.yards) ? whole() : 0;
   const outline = ring();
   const plan = { outline, yards: Array.from({ length: yardCount }, ring) };
