@@ -2,6 +2,8 @@ import type { Outline } from '../../contract/shapes.ts';
 import { stepsBetween } from '../globe/growth.ts';
 import { drawKey } from '../map/drawing.ts';
 import type { PageFile } from '../page.ts';
+import { type LaidOutSample, layOut } from '../specimen/lay-out.ts';
+import type { SampleToLayOut } from '../specimen/page.ts';
 
 /** Two keys of a layer that grows, and the pixels of the grids that show it on the way from one to the other. */
 export interface Growth {
@@ -22,6 +24,10 @@ export const STEPS = {
   'draw a key': async (key: Parameters<typeof drawKey>[0]): Promise<Done<Drawn>> => {
     const { drawn, files } = await drawKey(key);
     return { gave: drawn, files };
+  },
+  'lay out a sample': async (sample: SampleToLayOut): Promise<Done<LaidOutSample>> => {
+    const { laidOut, files } = await layOut(sample);
+    return { gave: laidOut, files };
   },
 };
 
