@@ -93,6 +93,7 @@ look: stars
 material: plasma
 seed: 13
 count: 200000000
+greatest: 20
 each: { light: { watts: { least: 2e27, most: 2e32 }, kelvin: { least: 6000, most: 25000 } } }
 spread:
   disc:
