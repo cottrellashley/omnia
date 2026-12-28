@@ -5,6 +5,7 @@ import { buildShader } from '../../../engine/gpu/shaders.ts';
 import { numbersOf, SIGHT_BYTES, type Sight } from '../../../engine/plan/eye.ts';
 import { StaysNumbers, TABLE_BYTES } from '../../../engine/plan/lives.ts';
 import type { Plan, Spot, StaysSeen } from '../../../engine/plan/plan.ts';
+import { PLACES } from '../../../engine/run/held.ts';
 import { ROWS_A_SLOT } from '../../../engine/stages/ground/crowds.ts';
 import { type BlocksDrawn, buildWho } from '../../../engine/stages/ground/who.ts';
 import { A_BLOCK, BYTES_A_ROW } from '../../../kit/templates/crowd/chip.ts';
@@ -49,17 +50,20 @@ const chip = await openChip();
 const { device } = chip;
 device.addEventListener('uncapturederror', ({ error }) => console.error(error.message));
 const { STORAGE, UNIFORM, COPY_SRC, COPY_DST, MAP_READ } = GPUBufferUsage;
-const pool = (name: string, bytes: number, usage: GPUBufferUsageFlags = STORAGE) => {
-  return makeBufferPool(chip, name, { slots: 1, bytes, usage });
+const pool = (name: string, bytes: number, usage: GPUBufferUsageFlags = STORAGE, slots = 1) => {
+  return makeBufferPool(chip, name, { slots, bytes, usage });
 };
+/** The page lies in the last of all the slots that the engine has. The rows there have the highest numbers. */
+const SLOT = PLACES.stays - 1;
+const FIRST_ROW = SLOT * ROWS_A_SLOT;
 const numbers = new StaysNumbers(1);
 const [sight, table, rows] = [
   pool('sight', SIGHT_BYTES, UNIFORM),
-  pool('stays', TABLE_BYTES),
-  pool('rows', ROWS_A_SLOT * BYTES_A_ROW),
+  pool('stays', TABLE_BYTES, STORAGE, PLACES.stays),
+  pool('rows', ROWS_A_SLOT * BYTES_A_ROW, STORAGE, PLACES.stays),
 ];
-const [pages, pageOfSlot] = [pool('pages', numbers.rows.bytes), pool('page of each slot', 4)];
-const resources = [table, rows, pages, pageOfSlot].map((pool) => pool.at(0));
+const [pages, pageOfSlot] = [pool('pages', numbers.rows.bytes), pool('page of each slot', 4 * PLACES.stays)];
+const resources = [table, rows, pages, pageOfSlot].map(({ buffer }) => ({ buffer }));
 const finder = await buildWho(chip, sight.at(0), { constants: { ROWS_A_SLOT }, resources }, 1);
 
 /** The shader that tells gives rows of 16 bytes: those of the moment, those of what is drawn, and four for each one. */
@@ -83,14 +87,15 @@ const group = device.createBindGroup({
 
 globalThis.who = {
   hold(page) {
-    table.write(0, bytesOf(page.table));
-    rows.write(0, bytesOf(page.rows));
+    table.write(SLOT, bytesOf(page.table));
+    rows.write(SLOT, bytesOf(page.rows));
   },
   async find({ stays, date, sight: seen, blocks }) {
     sight.write(0, numbersOf(seen));
-    numbers.take({ stays: [stays], things: [{ thing: stays.of }] } as unknown as Plan, { stays: () => 0 });
+    numbers.take({ stays: [stays], things: [{ thing: stays.of }] } as unknown as Plan, { stays: () => SLOT });
     pages.write(0, numbers.rows.written);
-    const sorts = finder.take(blocks, date, stays.metre * seen.pixels[1]);
+    const inSlot = blocks.map((some) => ({ ...some, first: FIRST_ROW + some.first }));
+    const sorts = finder.take(inSlot, date, stays.metre * seen.pixels[1]);
     const places = blocks.reduce((sum, { many }) => sum + many * A_BLOCK, 0);
     const used = HEAD + places * ROWS_OF_ONE;
     const work = device.createCommandEncoder();
@@ -123,7 +128,7 @@ globalThis.who = {
           right: spot(row + 1),
           chance: whole(row + 1, 3),
           ahead: spot(row + 2),
-          block: whole(row + 2, 3) % 2 ** 22,
+          block: 2 * (whole(row + 2, 3) % 2 ** 22) - FIRST_ROW,
           ball: Math.floor(whole(row + 2, 3) / 2 ** 22),
           up: spot(row + 3),
           speed: small(row + 3, 3),

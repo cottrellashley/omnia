@@ -24,7 +24,8 @@ struct Goer {
   right: vec3f,
   chance: u32,
   ahead: vec3f,
-  // The row of its block, and in the ten highest bits the ball that it stands on, by its number in the plan.
+  // Half of the row of its block, which is an even one, and in the ten highest bits the ball that it stands on, by its
+  // number in the plan. There are more rows in all slots together than 22 bits can tell apart.
   block_and_ball: u32,
   up: vec3f,
   // How fast it goes, in metres a second. Whoever stands has 0.
@@ -46,7 +47,7 @@ fn begins_of(sort: u32) -> u32 {
 }
 
 fn block_of(goer: Goer) -> u32 {
-  return goer.block_and_ball & 0x3fffff;
+  return 2 * (goer.block_and_ball & 0x3fffff);
 }
 
 fn ball_of(goer: Goer) -> u32 {
