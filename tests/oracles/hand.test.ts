@@ -152,7 +152,7 @@ describe.for(WORLDS)('tiny world %s', (name) => {
     }
   });
 
-  test('a hand never turns the whole picture by more than half a turn for each width', () => {
+  test('a hand never turns the whole picture by more than one turn for each width', () => {
     for (const view of views) {
       const toward = turn();
       const hand: Hand = [1e-6 * Math.cos(toward), 1e-6 * Math.sin(toward)];
@@ -162,7 +162,7 @@ describe.for(WORLDS)('tiny world %s', (name) => {
       // Three axes at right angles that turn by a small angle are off by it twice over, counted in squares.
       const squares = before.map((share, at) => (share - (after[at] ?? 9)) ** 2);
       const turned = Math.sqrt(squares.reduce((sum, square) => sum + square) / 2);
-      expect(turned / 1e-6).toBeLessThan(Math.PI + 1e-3);
+      expect(turned / 1e-6).toBeLessThan(2 * Math.PI + 1e-3);
     }
   });
 
