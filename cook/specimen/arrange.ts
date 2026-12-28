@@ -175,7 +175,9 @@ function inCrowd({ crowd }: Crowd, called: string): Laid {
     room.add(best as Point, places.length);
     places.push(best as Point);
   }
-  if (!pushedApart(places, crowd, within !== undefined)) {
+  // In a box that is narrower than that, each copy would come too close to itself in the box beside it.
+  const isTooNarrow = within !== undefined && box.some((side) => side < apart);
+  if (isTooNarrow || !pushedApart(places, crowd, within !== undefined)) {
     const said = `${called} is a crowd of ${count} copies that lie ${apart} m apart, and its box has no room for so many. Give a larger "box", a smaller "apart", or fewer.`;
     throw new CannotCook(said);
   }
