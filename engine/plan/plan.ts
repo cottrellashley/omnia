@@ -455,7 +455,10 @@ export interface SwarmSeen extends Part {
   readonly faintest: number;
   /** Where only those show that lie about as deep as the middle of the picture. */
   readonly focus?: Focus;
-  /** The share of their light that is left. Where they stand for much that is smaller, they melt away before that. */
+  /**
+   * The share of their light that is left. Where they stand for much that is smaller, they melt away before that. The gas
+   * of a web has a brightness of its own, so there it may be any number of times their light.
+   */
   readonly left: number;
 }
 

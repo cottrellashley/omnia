@@ -50,7 +50,10 @@ export interface Swarm extends OfAnyKind<'swarm'> {
  * one before, and always as many times more.
  */
 export interface Member {
-  /** In metres. What is always too far off to have a size, such as a star among stars, needs none. */
+  /**
+   * In metres, and it grows with the thing that the swarm belongs to, as the spread does. What is always too far off to
+   * have a size, such as a star among stars, needs none.
+   */
   readonly radius?: Range;
   /** What it gives out by itself. Without this, it is seen by the light that falls on it. */
   readonly light?: {

@@ -73,6 +73,7 @@ const SWARMS: readonly (readonly [string, SwarmOutside, readonly Looking[]])[] =
   [
     'a web of galaxies',
     lights({
+      look: 'galaxies',
       seed: 3,
       count: 2e12,
       greatest: 1e10,
@@ -85,6 +86,24 @@ const SWARMS: readonly (readonly [string, SwarmOutside, readonly Looking[]])[] =
     [
       { width: 1.2e25, from: [30, 30] },
       { width: 2e24, from: [120, -10], at: [3e25, 0, 1e25] },
+    ],
+  ],
+  [
+    'the gas of a web',
+    lights({
+      look: 'gas',
+      seed: 4,
+      count: 8e7,
+      greatest: 4e7,
+      each: {
+        radius: { least: 5e23, most: 1.5e24 },
+        light: { watts: { least: 1e35, most: 2e35 }, kelvin: { least: 3200, most: 40_000 } },
+      },
+      spread: { web: { radius: 4.4e26, voids: 9e24 } },
+    }),
+    [
+      { width: 5e25, from: [30, 30] },
+      { width: 1e25, from: [120, -10], at: [3e25, 0, 1e25] },
     ],
   ],
 ];

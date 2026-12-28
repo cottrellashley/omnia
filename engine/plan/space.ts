@@ -1,4 +1,4 @@
-import type { AxesSeen, Spot } from './plan.ts';
+import type { AxesSeen, Spot, SwarmSeen } from './plan.ts';
 
 /*
  * What the brain and the stage that draws deep space both go by: where the eye stands, how a point of light looks, and
@@ -8,8 +8,8 @@ import type { AxesSeen, Spot } from './plan.ts';
 /** So much of each has room on the chip in one picture. Members are laid out 64 at a time, which is one eighth of a cell. */
 export const ROOM = {
   things: 8,
-  matters: 32,
-  swarms: 16,
+  matters: 48,
+  swarms: 32,
   bands: 256,
   cells: 4096,
   eighths: 8192,
@@ -24,6 +24,15 @@ export const TOGETHER = 64;
  * a web are about as bright as each other, so there the least has to be more, or all of them would hardly show.
  */
 export const FAINTEST = { star: 0.05, inWeb: 0.4 } as const;
+
+/** A wisp of the gas in a web is seen while it has more than this share of the light of one in the middle of the picture. */
+export const GAS_SEEN = 0.15;
+
+/**
+ * What lies in a web gets no brighter once it is nearer to the eye than this share of the way to the middle of the picture.
+ * So none that passes the eye outshines all the others.
+ */
+export const NEAREST = 0.5;
 
 /** One that is so many times brighter than that shows in its full light. Fainter ones fade, so that none comes at once. */
 export const FULL = { star: 2, inWeb: 1.25 } as const;
@@ -49,6 +58,11 @@ export function coreOf(short: number): number {
  * away before those as they come near.
  */
 export const LOOKS = { disc: 'galaxies', crowd: 'crowds' } as const;
+
+/** Whether the members of a web are neither galaxies nor crowds of them, but wisps of the gas that lies between those. */
+export function isGasOfWeb({ look, spread, each }: SwarmSeen['rule']): boolean {
+  return 'web' in spread && each.radius !== undefined && look !== LOOKS.disc && look !== LOOKS.crowd;
+}
 
 /** What shares out its light over so much that less than this arrives at any pixel is left out. */
 export const THINNEST = 0.002;

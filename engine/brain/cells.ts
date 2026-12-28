@@ -13,7 +13,7 @@ import {
 } from '../../contract/members.ts';
 import { FURTHEST } from '../../contract/webs.ts';
 import type { CellSeen, Focus } from '../plan/plan.ts';
-import { ROOM, TOGETHER } from '../plan/space.ts';
+import { NEAREST, ROOM, TOGETHER } from '../plan/space.ts';
 import { lengthOf, type Vector } from './vectors.ts';
 
 /*
@@ -237,7 +237,8 @@ function awayInSight(holder: Holder, { at, sides, focus }: Eye, from: number): n
     const over = Math.abs(way[0] * x + way[1] * y + way[2] * z) - (reach[axis] as number);
     if (over > 0) square += over * over;
   }
-  return Math.sqrt(square) / left;
+  const nearest = focus ? NEAREST * focus.away : 0;
+  return Math.max(nearest, Math.sqrt(square)) / left;
 }
 
 const NOWHERE = Number.POSITIVE_INFINITY;

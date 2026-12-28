@@ -27,6 +27,15 @@ fn corner(@builtin(vertex_index) corner: u32, @builtin(instance_index) one: u32)
   let radius = radius_of(point);
   // Reaches of the core, from the middle of the picture to its edges.
   let step = 2 * lens.core / eye.pixels;
+  if (point.own == SOFT) {
+    let share = 1 - in_small(radius);
+    if (share == 0) { return Drawn(vec4f(9, 9, 0, 1), vec2f(), vec3f(), vec3f(), vec3f(), vec4f()); }
+    // Its light is shared out over all of it, and thins out toward its edge.
+    let lies = softly(point, 1);
+    let way = SOFT_REACH * (off.x * lies.long_way + off.y * lies.short_way);
+    let core = light * share * lies.middle;
+    return Drawn(vec4f(point.at + way * step, 0, 1), SOFT_REACH * off, core, vec3f(), vec3f(0, 1, 0), vec4f());
+  }
   if (point.lean > 0 && radius > 2) {
     let lean = unpack2x16unorm(point.lean);
     // Even from its edge a galaxy looks as thick as an eighth of its width.
@@ -44,13 +53,6 @@ fn corner(@builtin(vertex_index) corner: u32, @builtin(instance_index) one: u32)
     shared_out *= min(1, 1.6 / max(shared_out.r, max(shared_out.g, shared_out.b)));
     let is_disc = smoothstep(2.0, 4.0, radius);
     return Drawn(vec4f(point.at + way * step, 0, 1), reaches, shared_out, vec3f(), vec3f(), vec4f(is_disc, round, wound, armed));
-  }
-  if (point.lean == 0 && point.own == SOFT) {
-    // Its light is shared out over all of it, and thins out toward its edge.
-    let spread = 1 + radius * radius / 4;
-    let way = 3.5 * off;
-    let core = light * min(1, MOST_CORE / bright) / spread;
-    return Drawn(vec4f(point.at + sqrt(spread) * way * step, 0, 1), way, core, vec3f(), vec3f(0, 1, 0), vec4f());
   }
   // The brighter a point is, the wider its glare: as much wider again for each tenfold of its light.
   let edge = select(radius, 0.0, point.lean > 0);

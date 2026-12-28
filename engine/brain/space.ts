@@ -1,7 +1,7 @@
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Window } from '../../contract/view.ts';
 import type { Lamp, Plan } from '../plan/plan.ts';
-import { exposureOf, type Shining } from './exposure.ts';
+import { exposureOf } from './exposure.ts';
 import { byBrightest, litShare, pointsIn } from './points.ts';
 import type { Round } from './round.ts';
 import { type Halves, halvesOf } from './shares.ts';
@@ -43,9 +43,13 @@ export function spaceIn(
   const inTheDark = exposureOf([...shining.values()], taken, byBrightest(seen, stand));
   const dazzled = 1 + DAZZLED * Math.sqrt(litShare(seen, lamps, stand, halves));
   const exposure = (sky * inTheDark.all) / dazzled;
-  const held = (swarm: Swarm) => inTheDark.held(shining.get(swarm) as Shining);
+  const light = (swarm: Swarm) => {
+    const one = shining.get(swarm);
+    if (!one) return { times: 1, held: 1 };
+    return { times: inTheDark.times(one), held: inTheDark.held(one) };
+  };
   return {
-    strewn: strewnIn(all, stand, exposure, halves, held),
+    strewn: strewnIn(all, stand, exposure, halves, light),
     points: pointsIn(seen, lamps, stand, exposure, halves),
     exposure,
   };

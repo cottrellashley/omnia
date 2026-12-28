@@ -4,7 +4,7 @@ import type { WorkPass } from '../../gpu/passes.ts';
 import { type BufferPool, makeBufferPool } from '../../gpu/pools.ts';
 import { buildShader } from '../../gpu/shaders.ts';
 import type { Strewn } from '../../plan/plan.ts';
-import { FULL, ROOM, THINNEST, TOGETHER } from '../../plan/space.ts';
+import { FULL, NEAREST, ROOM, THINNEST, TOGETHER } from '../../plan/space.ts';
 import countedCode from './counted.wgsl?raw';
 import { Laying } from './laying.ts';
 import type { Lens } from './lens.ts';
@@ -43,7 +43,7 @@ export async function buildMembers(
         name: 'members',
         code: membersCode,
         pieces: [EYE, POINTS, ARMS],
-        constants: { THINNEST, FULL_OF_STAR: FULL.star, FULL_IN_WEB: FULL.inWeb },
+        constants: { THINNEST, NEAREST, FULL_OF_STAR: FULL.star, FULL_IN_WEB: FULL.inWeb },
       },
       { name: 'counted', code: countedCode, pieces: [POINTS], constants: {} },
     ].map(async ({ name, code, pieces, constants }) => {

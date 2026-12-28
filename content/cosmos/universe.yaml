@@ -55,8 +55,9 @@ of: block:cosmos/universe
 look: gas
 material: plasma
 seed: 1
+rags: 1
 light: { watts: 1.0e55, kelvin: 20000 }
-spread: { ball: { radius: 4.4e26 } }
+spread: { ball: { radius: 4.4e26, half: 2.3e26 } }
 there:
   - { share: 1 }
   - { date: -13786980000, share: 1 }
@@ -70,8 +71,9 @@ of: block:cosmos/universe
 look: gas
 material: plasma
 seed: 1
+rags: 1
 light: { watts: 1.0e55, kelvin: 6500 }
-spread: { ball: { radius: 4.4e26 } }
+spread: { ball: { radius: 4.4e26, half: 2.3e26 } }
 there:
   - { date: -13786980000, share: 0 }
   - { date: -13786930000, share: 1 }
@@ -87,8 +89,9 @@ of: block:cosmos/universe
 look: gas
 material: plasma
 seed: 1
+rags: 1
 light: { watts: 1.0e55, kelvin: 3400 }
-spread: { ball: { radius: 4.4e26 } }
+spread: { ball: { radius: 4.4e26, half: 2.3e26 } }
 there:
   - { date: -13786860000, share: 0 }
   - { date: -13786720000, share: 1 }
@@ -103,8 +106,9 @@ of: block:cosmos/universe
 look: gas
 material: gas
 seed: 1
+rags: 1
 light: { watts: 1.0e55, kelvin: 1800 }
-spread: { ball: { radius: 4.4e26 } }
+spread: { ball: { radius: 4.4e26, half: 2.3e26 } }
 there:
   - { date: -13786600000, share: 0 }
   - { date: -13786200000, share: 1 }
@@ -112,31 +116,134 @@ there:
 evidence:
   - { source: block:cosmos/fixsen-2009, sure: worked out }
 ---
-# The dark ages. The gas that fills everything draws together into threads and knots. It gives next to no light that an eye
-# could see, and it is drawn all the same, so that one can see what happens.
+# The dark ages. The gas that fills everything draws together into threads and knots, large ones and small ones. It gives
+# next to no light that an eye could see, and it is drawn all the same, so that one can see what happens.
 part: swarm
-name: gathering gas
+name: dark gas in the great threads
 of: block:cosmos/universe
 look: gas
 material: gas
-seed: 21
-count: 2000000000000
-greatest: 20000000000
+seed: 5
+count: 156000
+greatest: 78000
 each:
-  radius: { least: 1e22, most: 6e22 }
-  light: { watts: { least: 1e33, most: 1e38 }, kelvin: { least: 1300, most: 2300 } }
-spread: { web: { radius: 4.4e26, voids: 1.6e24 } }
+  radius: { least: 3.5e24, most: 1.2e25 }
+  light: { watts: { least: 1e36, most: 2e36 }, kelvin: { least: 1500, most: 2600 } }
+spread: { web: { radius: 4.4e26, voids: 7e25 } }
 there:
-  - { date: -13785000000, share: 0 }
-  - { date: -13740000000, share: 1 }
-  - { date: -13640000000, share: 1 }
-  - { date: -13300000000, share: 0 }
+  - { date: -13786400000, share: 0 }
+  - { date: -13780000000, share: 0.25 }
+  - { date: -13700000000, share: 0.8 }
+  - { date: -13500000000, share: 0.8 }
+  - { date: -12900000000, share: 0 }
 evidence:
   - { source: block:cosmos/klessen-2023, sure: worked out }
 ---
+part: swarm
+name: dark gas in the threads between
+of: block:cosmos/universe
+look: gas
+material: gas
+seed: 13
+count: 80000000
+greatest: 40000000
+each:
+  radius: { least: 4.4e23, most: 1.5e24 }
+  light: { watts: { least: 1e33, most: 2e33 }, kelvin: { least: 1500, most: 2600 } }
+spread: { web: { radius: 4.4e26, voids: 8.8e24 } }
+there:
+  - { date: -13786400000, share: 0 }
+  - { date: -13780000000, share: 0.25 }
+  - { date: -13700000000, share: 0.8 }
+  - { date: -13500000000, share: 0.8 }
+  - { date: -12900000000, share: 0 }
+evidence:
+  - { source: block:cosmos/klessen-2023, sure: worked out }
+---
+# Half of all the matter that stars are made of still lies between the galaxies, as a thin hot gas along the threads of the
+# web. It too is too faint for an eye, and is drawn so that one can see how all of this hangs together.
+part: swarm
+name: gas of the great threads
+of: block:cosmos/universe
+look: gas
+material: plasma
+seed: 5
+count: 156000
+greatest: 78000
+each:
+  radius: { least: 3.5e24, most: 1.2e25 }
+  light: { watts: { least: 1e38, most: 2e38 }, kelvin: { least: 3200, most: 40000 } }
+spread: { web: { radius: 4.4e26, voids: 7e25 } }
+there:
+  - { date: -13600000000, share: 0 }
+  - { date: -13100000000, share: 0.7 }
+  - { date: -9000000000, share: 1 }
+evidence:
+  - { source: block:cosmos/driver-2016, sure: worked out }
+---
+part: swarm
+name: gas of the threads between
+of: block:cosmos/universe
+look: gas
+material: plasma
+seed: 13
+count: 80000000
+greatest: 40000000
+each:
+  radius: { least: 4.4e23, most: 1.5e24 }
+  light: { watts: { least: 1e35, most: 2e35 }, kelvin: { least: 3200, most: 40000 } }
+spread: { web: { radius: 4.4e26, voids: 8.8e24 } }
+there:
+  - { date: -13600000000, share: 0 }
+  - { date: -13100000000, share: 0.7 }
+  - { date: -9000000000, share: 1 }
+evidence:
+  - { source: block:cosmos/driver-2016, sure: worked out }
+---
+part: swarm
+name: gas of the small threads
+of: block:cosmos/universe
+look: gas
+material: plasma
+seed: 21
+count: 5140000000
+greatest: 2570000000
+each:
+  radius: { least: 1e23, most: 3.4e23 }
+  light: { watts: { least: 1e33, most: 2e33 }, kelvin: { least: 3200, most: 40000 } }
+spread: { web: { radius: 4.4e26, voids: 2e24 } }
+there:
+  - { date: -13600000000, share: 0 }
+  - { date: -13100000000, share: 0.7 }
+  - { date: -9000000000, share: 1 }
+evidence:
+  - { source: block:cosmos/driver-2016, sure: worked out }
+---
 # The greatest walls of galaxies, and the empty places between them, are all that shows of the universe seen whole. Each
 # member is a crowd of many thousand galaxies. As one comes nearer, it thins out, and the galaxies themselves are seen.
-# Walls so large have been found, and they stand out less than they do here.
+# Walls so large have been found, and they stand out less than they do here. The first stars were hot and blue. Most of
+# those that shine today are small and golden. So each crowd is there twice, young and old, in the same place.
+part: swarm
+name: young stars of the great walls
+of: block:cosmos/universe
+look: crowds
+material: plasma
+seed: 5
+count: 10000000
+greatest: 20
+each:
+  radius: { least: 4e23, most: 2e24 }
+  light: { watts: { least: 3e40, most: 2e42 }, kelvin: { least: 7000, most: 30000 } }
+spread: { web: { radius: 4.4e26, voids: 7e25 } }
+there:
+  - { date: -13680000000, share: 0 }
+  - { date: -13500000000, share: 0.12 }
+  - { date: -13000000000, share: 0.5 }
+  - { date: -11000000000, share: 1 }
+  - { date: -6000000000, share: 0.2 }
+evidence:
+  - { source: block:cosmos/klessen-2023, sure: worked out }
+---
 part: swarm
 name: great walls
 of: block:cosmos/universe
@@ -147,11 +254,12 @@ count: 10000000
 greatest: 20
 each:
   radius: { least: 4e23, most: 2e24 }
-  light: { watts: { least: 3e40, most: 2e42 }, kelvin: { least: 3900, most: 9500 } }
-spread: { web: { radius: 4.4e26, voids: 2.6e25 } }
+  light: { watts: { least: 3e40, most: 2e42 }, kelvin: { least: 3900, most: 8000 } }
+spread: { web: { radius: 4.4e26, voids: 7e25 } }
 there:
-  - { date: -13000000000, share: 0 }
-  - { date: -9000000000, share: 1 }
+  - { date: -12800000000, share: 0 }
+  - { date: -9000000000, share: 0.7 }
+  - { date: -5000000000, share: 1 }
 evidence:
   - { source: block:cosmos/tully-2014, sure: worked out }
   - { source: block:cosmos/driver-2016, sure: worked out, facts: [count] }
@@ -159,6 +267,27 @@ evidence:
 
 ---
 # Between the two, what is seen of a picture are the clusters of galaxies, which lie where the threads meet.
+part: swarm
+name: young stars of the clusters
+of: block:cosmos/universe
+look: crowds
+material: plasma
+seed: 13
+count: 400000000
+greatest: 100
+each:
+  radius: { least: 2.5e22, most: 1e23 }
+  light: { watts: { least: 3e38, most: 3e40 }, kelvin: { least: 7000, most: 30000 } }
+spread: { web: { radius: 4.4e26, voids: 8.8e24 } }
+there:
+  - { date: -13680000000, share: 0 }
+  - { date: -13500000000, share: 0.12 }
+  - { date: -13000000000, share: 0.5 }
+  - { date: -11000000000, share: 1 }
+  - { date: -6000000000, share: 0.2 }
+evidence:
+  - { source: block:cosmos/klessen-2023, sure: worked out }
+---
 part: swarm
 name: clusters of galaxies
 of: block:cosmos/universe
@@ -170,11 +299,11 @@ greatest: 100
 each:
   radius: { least: 2.5e22, most: 1e23 }
   light: { watts: { least: 3e38, most: 3e40 }, kelvin: { least: 3900, most: 8000 } }
-spread: { web: { radius: 4.4e26, voids: 6.5e24 } }
+spread: { web: { radius: 4.4e26, voids: 8.8e24 } }
 there:
-  - { date: -13180000000, share: 0 }
-  - { date: -11000000000, share: 0.2 }
-  - { date: -7000000000, share: 1 }
+  - { date: -12800000000, share: 0 }
+  - { date: -9000000000, share: 0.7 }
+  - { date: -5000000000, share: 1 }
 evidence:
   - { source: block:cosmos/pan-2012, sure: example }
 ---
@@ -191,7 +320,7 @@ greatest: 500
 each:
   radius: { least: 3e20, most: 1.2e21 }
   light: { watts: { least: 1.5e37, most: 2.2e38 }, kelvin: { least: 3900, most: 11000 } }
-spread: { web: { radius: 4.4e26, voids: 1.6e24 } }
+spread: { web: { radius: 4.4e26, voids: 2e24 } }
 there:
   - { date: -13504000000, share: 0 }
   - { date: -12600000000, share: 0.1 }
@@ -212,7 +341,7 @@ greatest: 40000000000
 each:
   radius: { least: 1.5e19, most: 3e20 }
   light: { watts: { least: 1e33, most: 1.5e37 }, kelvin: { least: 3900, most: 11000 } }
-spread: { web: { radius: 4.4e26, voids: 1.6e24 } }
+spread: { web: { radius: 4.4e26, voids: 2e24 } }
 there:
   - { date: -13688000000, share: 0 }
   - { date: -13500000000, share: 0.02 }
