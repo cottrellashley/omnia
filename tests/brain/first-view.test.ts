@@ -5,14 +5,14 @@ import { blockOf, knownIn, NOTHING_HELD, withAll } from './known.ts';
 import { WINDOW } from './views.ts';
 
 /*
- * One plan, worked out by hand from the recipes and the design. It is the first view of tiny world one: the planet, from
- * over 30 degrees north and 12 east, 40,000 km wide.
+ * One plan, worked out by hand from the recipes and the design. It is the first view of tiny world one, seen from further
+ * away: the planet, from over 30 degrees north and 12 east, 40,000 km wide. There it has not quite become a globe yet.
  */
 
 const world = tinyWorld('one');
 const known = knownIn(blockOf(world));
 const { firstView } = world.release;
-const plan = planOf(known, firstView, WINDOW);
+const plan = planOf(known, { ...firstView, width: 4e7 }, WINDOW);
 
 const [sin, cos] = [Math.sin, Math.cos].map((of) => (degrees: number) => of((degrees * Math.PI) / 180)) as [
   (degrees: number) => number,

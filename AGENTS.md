@@ -69,7 +69,7 @@ You have no graphics chip. Three kinds of proof are therefore not yours.
 | That a picture is right on a real chip | The same run | The same way |
 | That the look is beautiful | The owner's eye | Say which stills or films to look at, and where |
 
-While you wait, go on with work that needs no laptop. Do not claim the exit of a milestone or of a part until the numbers are in, and do not start milestones 2 to 6 before milestone 1 has ended.
+While you wait, go on with work that needs no laptop. Do not claim the exit of a milestone or of a part until the numbers are in. Milestones 2 to 4 may start before milestone 1 has ended, each in its own half of the engine (`docs/plan.md`, "Two halves and the join"). Milestones 5 and 6 may not.
 
 The owner is not an engineer. When you ask the owner for something, use plain words, give exact steps, and ask for one thing at a time.
 

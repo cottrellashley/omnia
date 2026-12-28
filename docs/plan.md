@@ -44,9 +44,22 @@ Milestone 0 builds what will tell us whether the engine is right, fast and beaut
 | 5. Everywhere | The library of specimens, and typical ground for every kind of cover | The check of "always" passes for the whole block, and nothing in it is "not made yet" |
 | 6. Open to all | The guide, the templates and the bench, for strangers | A stranger adds one subject from each template and one bare part of each kind |
 
-A part does not claim its exit before its numbers are in from both laptops. The build does not stop for them. The changes of a part are written and begun as soon as the part before it is built. If a number comes back bad, what it blames is mended before more is built on that ([D-0052](decisions/0052-the-build-goes-on.md)). Nothing in milestones 2 to 6 starts before milestone 1 has ended.
+A part does not claim its exit before its numbers are in from both laptops. The build does not stop for them. The changes of a part are written and begun as soon as the part before it is built. If a number comes back bad, what it blames is mended before more is built on that ([D-0052](decisions/0052-the-build-goes-on.md)). Milestones 2 to 4 may start before milestone 1 has ended, each in its own half of the engine. Milestones 5 and 6 may not.
 
 The first honest dates come at the end of part 1a, when one of every part has been built once.
+
+### Two halves and the join
+
+The engine is made smooth in two halves, side by side, and then they are connected (R48, R49). [D-0030](decisions/0030-two-halves-that-meet.md) gives the reasons.
+
+| Half | From, and down to | Parts and milestones | Its first contents |
+|---|---|---|---|
+| The upper half | The observable universe, down to the satellite view of the Earth | 1a, the sky of 1c, 2 and 3 | The Solar System as it is, with the real Earth |
+| The lower half | The satellite view, down to a plane's view, an eagle's view, one thing close up, its material, and the last diagram | 1b, the lives of 1c, and 4 | All of New York. The rest of the Earth is there as it is seen from orbit |
+
+- **The join is the satellite view,** between a width of 1,900 and of 640 km over the Earth (proposed). Both halves draw it: it is the last picture of the one and the first of the other.
+- **Each half opens on its own** and is made smooth on its own. Then the join is proved as every crossing is, by `tools/prove` and the mark of gate 4.
+- **What both share is one:** the contract, the cook, the plan, the brain, the loader, the chip layer, and the picture that every stage fills.
 
 ## Four rules for building it well
 
