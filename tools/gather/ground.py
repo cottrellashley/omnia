@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 from shapely.ops import substring
 
-from raw import corners, numbers, polygons, words
+from raw import corners, cut, numbers, polygons, words
 
 # How wide a street of each class is at least and at most, in metres, from kerb to kerb.
 STREETS = {
@@ -58,14 +58,14 @@ LAYERS = {
 }
 
 
-def layers_of(raw, houses):
-    """The layers of the ground as records of a recipe, and what was left out on the way."""
+def layers_of(square, greenness, years=None):
+    """What covers a square, as the shapes of each layer, and what was left out on the way."""
     found = {name: [] for name in LAYERS}
-    circle = raw.circle()
+    circle = square.raw.circle()
 
     def patch(layer, shapes, grain=0.3):
-        cut = shapely.intersection(shapely.make_valid(shapes), circle)
-        for piece in polygons(shapely.set_precision(shapely.simplify(cut, grain), STEP))[0]:
+        within = shapely.intersection(shapely.make_valid(shapes), circle)
+        for piece in polygons(shapely.set_precision(shapely.simplify(within, grain), STEP))[0]:
             if piece.area > 1:
                 found[layer] += [{"outline": corners(whole.exterior, 1)} for whole in without_holes(piece)]
 
@@ -75,27 +75,26 @@ def layers_of(raw, houses):
                 along = np.round(shapely.get_coordinates(shapely.simplify(piece, 0.15)), 1).tolist()
                 found[layer].append({"along": along, "width": round(float(width), 1)})
 
-    patch("floor", [circle], grain=0)
-    land_use(raw, patch)
-    wet, piers = water(raw, patch, way)
-    left_out = streets(raw, houses, wet, piers, way)
-    records = [
-        {"name": name, "look": look, "material": material, "shapes": found[name]}
-        for name, (look, material) in LAYERS.items()
-        if found[name]
-    ]
-    return records, left_out
+    land_use(square, greenness, patch)
+    water(square, patch, way)
+    left_out = streets(square, way, years)
+    return {name: shapes for name, shapes in found.items() if shapes}, left_out
 
 
-def land_use(raw, patch):
-    shapes, held = raw.table("land_use", "class", "surface", "level")
+def floor_of(circle):
+    """The floor under all else, which reaches over the whole ground."""
+    return {"outline": corners(circle.exterior, 1)}
+
+
+def land_use(square, greenness, patch):
+    shapes, held = square.patches("land_use", "class", "surface", "level")
     kind, surface = words(held["class"]), words(held["surface"])
     is_there = (shapely.get_dimensions(shapes) == 2) & ~(numbers(held["level"]) < 0)
     area = shapely.area(shapes)
     is_turf = (kind == "pitch") & (
         np.isin(surface, ("grass", "artificial_turf", "turf")) | ((surface == "") & (area > 1500))
     )
-    is_green = np.isin(kind, GREEN) | (np.isin(kind, OFTEN_GREEN) & (greenness(raw, shapes, is_there) > 0.3))
+    is_green = np.isin(kind, GREEN) | (np.isin(kind, OFTEN_GREEN) & (greenness[held["row"]] > 0.3))
     for layer, belongs in {
         "bare soil": np.isin(kind, ("construction", "brownfield", "railway", "landfill", "quarry")),
         "sand": np.isin(kind, ("bunker", "beach")),
@@ -105,7 +104,7 @@ def land_use(raw, patch):
         "pavements": np.isin(kind, ("pedestrian", "plaza")),
     }.items():
         patch(layer, shapes[belongs & is_there])
-    shapes, held = raw.table("land", "class")
+    shapes, held = square.patches("land", "class")
     kind, is_there = words(held["class"]), shapely.get_dimensions(shapes) == 2
     for layer, kinds in {
         "sand": ("sand", "beach", "shingle", "dune"),
@@ -117,13 +116,19 @@ def land_use(raw, patch):
         patch(layer, shapes[np.isin(kind, kinds) & is_there])
 
 
-def greenness(raw, shapes, is_there):
-    """How green the satellite saw each shape in summer, from -1 to 1. Smaller shapes on top of it do not count."""
+def greenness_of(raw):
+    """
+    How green the satellite saw each piece of land use in summer, from -1 to 1. Smaller ones on top of it do not count.
+    It goes by whole pieces, so a park that reaches over many squares is green in all of them or in none.
+    """
     red, near_red = raw.grid(f"s2_{raw.summer}_B04"), raw.grid(f"s2_{raw.summer}_B08")
-    green = (near_red.values * 1.0 - red.values) / np.maximum(near_red.values * 1.0 + red.values, 1)
+    green = (near_red.values * np.float32(1) - red.values) / np.maximum(near_red.values * np.float32(1) + red.values, 1)
     down, over = green.shape
     image = Image.new("I", (over, down))
     draw = ImageDraw.Draw(image)
+    rows = np.arange(len(raw.tables["land_use"]))
+    shapes, held = raw.shapes("land_use", rows, "level")
+    is_there = (shapely.get_dimensions(shapes) == 2) & ~(numbers(held["level"]) < 0)
     order = np.argsort(-shapely.area(shapes))
     for at in order[is_there[order]]:
         for part in shapely.get_parts(shapes[at]):
@@ -134,37 +139,58 @@ def greenness(raw, shapes, is_there):
             draw.polygon([tuple(cell) for cell in cells], fill=int(at) + 1)
     # A shape too small for a cell of its own has no light to go by, and comes out as NaN.
     with np.errstate(invalid="ignore"):
-        return ndimage.mean(green, np.asarray(image), np.arange(len(shapes)) + 1)
+        return ndimage.mean(green, np.asarray(image), rows + 1)
 
 
-def water(raw, patch, way):
-    """Lays water, and what stands in it. Answers with the open water and with the piers."""
-    shapes, held = raw.table("water", "class", "level")
-    kind = words(held["class"])
-    is_there = (shapely.get_dimensions(shapes) == 2) & ~(numbers(held["level"]) < 0)
-    sea = shapely.union_all(shapely.make_valid(shapes[is_there & ~np.isin(kind, NOT_WATER)]))
-    patch("water", [sea])
-    patch("pools", shapes[is_there & (kind == "swimming_pool")])
-    shapes, held = raw.table("infrastructure", "class")
-    is_pier = np.isin(words(held["class"]), ("pier", "breakwater", "groyne", "quay"))
-    is_wide = shapely.get_dimensions(shapes) == 2
-    patch("piers", shapes[is_pier & is_wide])
-    for line in shapes[is_pier & (shapely.get_dimensions(shapes) == 1)]:
+def is_water(shapes, held):
+    return (
+        (shapely.get_dimensions(shapes) == 2)
+        & ~(numbers(held["level"]) < 0)
+        & ~np.isin(words(held["class"]), NOT_WATER)
+    )
+
+
+def is_pier(held):
+    return np.isin(words(held["class"]), ("pier", "breakwater", "groyne", "quay"))
+
+
+def water(square, patch, way):
+    """Lays water, and what stands in it."""
+    shapes, held = square.patches("water", "class", "level")
+    patch("water", [shapely.union_all(shapely.make_valid(shapes[is_water(shapes, held)]))])
+    is_pool = (shapely.get_dimensions(shapes) == 2) & ~(numbers(held["level"]) < 0)
+    patch("pools", shapes[is_pool & (words(held["class"]) == "swimming_pool")])
+    shapes, held = square.patches("infrastructure", "class")
+    stands, is_wide = is_pier(held), shapely.get_dimensions(shapes) == 2
+    patch("piers", shapes[stands & is_wide])
+    for line in shapes[stands & (shapely.get_dimensions(shapes) == 1)]:
         way("piers", line, 3)
     patch("carriageways", shapes[is_wide & (words(held["class"]) == "parking")])
     decks = np.isin(words(held["class"]), ("bridge", "viaduct", "boardwalk", "movable", "aqueduct"))
     patch("bridges", shapes[is_wide & decks])
-    piers = shapely.union_all(shapely.make_valid(shapes[is_pier & is_wide]))
-    wet = shapely.difference(sea, piers)
+
+
+def open_water(square, box):
+    """The water in a box on which nothing stands."""
+    shapes, held = square.raw.near("water", box, "class", "level")
+    sea = shapely.union_all(cut(shapes[is_water(shapes, held)], box))
+    shapes, held = square.raw.near("infrastructure", box, "class")
+    is_wide = shapely.get_dimensions(shapes) == 2
+    wet = shapely.difference(sea, shapely.union_all(shapely.make_valid(shapes[is_pier(held) & is_wide])))
     shapely.prepare(wet)
-    return wet, piers
+    return wet
 
 
-def streets(raw, houses, wet, piers, way):
+def streets(square, way, years):
     """Lays streets, paths and rails. What crosses water is a deck, whether or not somebody has said so."""
-    shapes, held = raw.table("segment", "subtype", "class", "subclass", "road_flags", "level_rules", "width_rules")
-    room = Room(raw, houses)
+    columns = ("subtype", "class", "subclass", "road_flags", "level_rules", "width_rules")
+    shapes, held = square.own("segment", *columns)
     left_out = {"ferries": 0, "tunnels": 0, "pavements that a street has": 0}
+    if len(shapes) == 0:
+        return left_out
+    room = Room(square, years)
+    west, south, east, north = shapely.total_bounds(shapes)
+    wet = open_water(square, (west - 1, south - 1, east + 1, north + 1))
     for at in np.lexsort((words(held["class"]), words(held["subtype"]))):
         line, sort, kind, part = shapes[at], held["subtype"][at], held["class"][at] or "unknown", held["subclass"][at]
         if sort not in ("road", "rail"):
@@ -226,20 +252,34 @@ class Room:
     """How much room there is between the houses along a line."""
 
     GRAIN = 2.0
+    # So far round its square it knows the houses, in metres. A street that goes on further is judged by what lies within.
+    ROUND = 600
 
-    def __init__(self, raw, houses):
-        self.side = int(raw.across / self.GRAIN) + 8
-        if not len(houses):
-            self.far = np.full((self.side, self.side), raw.across, dtype=np.float32)
-            return
+    def __init__(self, square, years):
+        west, south, east, north = square.box
+        self.west, self.north = west - self.ROUND, north + self.ROUND
+        self.side = int((east - west + 2 * self.ROUND) / self.GRAIN)
+        box = (self.west, south - self.ROUND, east + self.ROUND, self.north)
+        shapes, held = square.raw.near("building", box, "id", "is_underground")
+        # The streets are the streets of today. A vanished wall cannot narrow one of them.
+        stands = ~held["is_underground"].astype(bool)
+        if years:
+            stands &= ~np.array([years.is_gone(name) for name in held["id"]], dtype=bool)
         image = Image.new("L", (self.side, self.side), 1)
         draw = ImageDraw.Draw(image)
-        rings = shapely.get_exterior_ring(houses)
+        rings = shapely.get_exterior_ring(polygons(shapes[stands])[0])
         xy, whose = shapely.get_coordinates(rings, return_index=True)
-        cells = np.stack([xy[:, 0], -xy[:, 1]], 1) / self.GRAIN + self.side / 2
-        for ring in np.split(cells, np.flatnonzero(np.diff(whose)) + 1):
+        cells = self.cells_of(xy)
+        for ring in np.split(cells, np.flatnonzero(np.diff(whose)) + 1) if len(cells) else []:
             draw.polygon(ring.ravel().tolist(), fill=0)
-        self.far = ndimage.distance_transform_edt(np.asarray(image)).astype(np.float32) * self.GRAIN
+        free = np.asarray(image)
+        # With no house near, there is as much room as anybody could ask for.
+        self.far = (
+            ndimage.distance_transform_edt(free).astype(np.float32) * self.GRAIN if not free.all() else free * 100.0
+        )
+
+    def cells_of(self, xy):
+        return np.stack([xy[:, 0] - self.west, self.north - xy[:, 1]], 1) / self.GRAIN
 
     def for_street(self, line, kind, part, is_link, given):
         """The width of a street, that of the pavement on each side of it, and the gap between the houses, in metres."""
@@ -247,9 +287,9 @@ class Room:
             return PATHS[kind], 0, 0
         count = max(int(line.length / 6), 2)
         shares = (np.arange(count) + 0.5) / count
-        xy = shapely.get_coordinates(shapely.line_interpolate_point(line, shares, normalized=True))
-        cells = np.clip(np.stack([-xy[:, 1], xy[:, 0]], 1) / self.GRAIN + self.side / 2, 0, self.side - 1).astype(int)
-        gap = 2 * float(np.percentile(self.far[cells[:, 0], cells[:, 1]], 40))
+        cells = self.cells_of(shapely.get_coordinates(shapely.line_interpolate_point(line, shares, normalized=True)))
+        cells = cells[((cells >= 0) & (cells < self.side)).all(1)].astype(int)
+        gap = 2 * float(np.percentile(self.far[cells[:, 1], cells[:, 0]], 40)) if len(cells) else 100.0
         least, most = LANES.get(part) or STREETS.get(kind, (5, 9))
         if is_link:
             most = min(most, 7.5)

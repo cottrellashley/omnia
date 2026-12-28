@@ -50,12 +50,13 @@ TOLD_BY_PARTS = 0.6
 NARROW = 12
 
 
-def buildings_of(raw, heights, habits, years=None):
-    """The styles of a town and its buildings as records of a recipe, and a few counts of what was found."""
-    solids, counts = solids_of(raw, years)
+def buildings_of(square, heights, habits, years=None):
+    """The buildings of a square as records of a recipe, the styles that they use, and a few counts of what was found."""
+    raw = square.raw
+    solids, counts = solids_of(square, years)
     whose, area = solids["whose"], shapely.area(solids["shape"])
     if not len(area):
-        return [], [], counts
+        return {}, [], counts
     luck = Luck(solids["seeds"])
     middle = shapely.centroid(solids["shape"])
     east, north = shapely.get_x(middle), shapely.get_y(middle)
@@ -101,7 +102,7 @@ def buildings_of(raw, heights, habits, years=None):
             record["along"] = round(float(along[at]) % 360, 1) % 360
         record["wall colour"], record["roof colour"] = wall[at], roof[at]
         records.append(record)
-    return [styles[name] for name in sorted(styles)], records, counts
+    return styles, records, counts
 
 
 class Luck:
@@ -114,13 +115,33 @@ class Luck:
         return chance(self.whose, sort)
 
 
-def solids_of(raw, years=None):
-    """Each building, or the parts that stand for it: the shape, what a map says of it, and whose it is."""
-    whole, held = raw.table("building", "id", "class", "subtype", *COLUMNS)
-    parts, of_parts = raw.table("building_part", "building_id", *COLUMNS)
-    number = {name: at for at, name in enumerate(held["id"])}
-    if years and (len(number) != len(whole) or any(not isinstance(key, str) or not key.strip() for key in number)):
+def with_ids(raw):
+    """Refuses tables in which a dated building could not be told from another one."""
+    ids = raw.column("building", "id")
+    if len(set(ids)) != len(ids) or not all(map(is_id, ids)):
         raise SystemExit("In building.parquet, give every dated building a distinct, non-empty map id.")
+    under = raw.column("building_part", "is_underground")
+    if not all(is_id(name) or is_under for name, is_under in zip(raw.column("building_part", "building_id"), under)):
+        raise SystemExit("In building_part.parquet, give each part the map id of the building it belongs to.")
+
+
+def is_id(name):
+    return isinstance(name, str) and bool(name.strip())
+
+
+def dated_in(square, years):
+    """The ids with dates of their own that a building or a part in a square has."""
+    _, whole = square.own("building", "id")
+    _, parts = square.own("building_part", "building_id")
+    return years.intervals.keys() & {*whole["id"], *parts["building_id"]}
+
+
+def solids_of(square, years=None):
+    """Each building, or the parts that stand for it: the shape, what a map says of it, and whose it is."""
+    raw = square.raw
+    whole, held = square.own("building", "id", "class", "subtype", *COLUMNS)
+    parts, of_parts = square.own("building_part", "building_id", *COLUMNS)
+    number = {name: at for at, name in enumerate(held["id"])}
     owner = np.array([number.get(name, -1) for name in of_parts["building_id"]], int)
     whole, parts = shapely.make_valid(whole), shapely.make_valid(parts)
 
@@ -140,8 +161,6 @@ def solids_of(raw, years=None):
     whose = np.concatenate([keep, own])
     # The same map id follows all parts, even where the whole outline is outside the cut.
     ids = np.concatenate([held["id"][keep], of_parts["building_id"][keep_parts]])
-    if years and any(not isinstance(key, str) or not key.strip() for key in of_parts["building_id"][keep_parts]):
-        raise SystemExit("In building_part.parquet, give each part the map id of the building it belongs to.")
     columns = {name: np.concatenate([held[name][keep], of_parts[name][keep_parts]]) for name in COLUMNS}
     for name in ("class", "subtype"):
         columns[name] = np.concatenate(
@@ -184,11 +203,6 @@ def solids_of(raw, years=None):
         "solids": len(shape),
         "of these parts": int((place >= len(keep)).sum()),
     }
-    if years:
-        # A register may be larger than the cut. Make a missed join visible as well.
-        counts["dated ids with no outline or part in this cut"] = len(
-            years.intervals.keys() - number.keys() - set(of_parts["building_id"])
-        )
     return {"shape": shape, "whose": whose, **solids}, counts
 
 

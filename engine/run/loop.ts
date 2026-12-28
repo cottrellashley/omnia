@@ -17,8 +17,8 @@ export interface PictureTime {
   /** How many pictures a second there are, as a whole number. */
   readonly aSecond: number;
   /**
-   * How many pictures' time has gone by since the last one. It is more than 1 after a picture that came late, and 1 after
-   * a long rest in which nobody saw any, such as one in a tab that was hidden.
+   * How many pictures' time has gone by since the last one. It is more than 1 for a picture that came late, and never more
+   * than a second's worth.
    */
   readonly passed: number;
 }
@@ -56,8 +56,8 @@ export function everyFor(refresh: number, often: Often = 'as a rule'): number {
 
 /** How long a refresh is follows from so many of the last ones. */
 const SEEN = 16;
-/** Whatever takes longer than this was not a late picture, in milliseconds. Nobody was watching. */
-const UNSEEN = 1000;
+/** A late picture covers so much time at the most, in milliseconds. While a tab is hidden, nobody misses any of it. */
+const LONGEST = 1000;
 
 /**
  * Says at each refresh whether a picture is due, and then what time it has, by the instants of the refreshes alone. A
@@ -87,10 +87,10 @@ export function makePace(): (now: number, often: Often) => PictureTime | undefin
     const counted = 1000 / (every * meanOf(steps.filter((step) => step < 1.5 * refresh)));
     // The count is a whole number, so it stays as it is until it is more than one off.
     if (Math.abs(counted - aSecond) > 1) aSecond = Math.max(1, Math.round(counted));
-    if (waited >= UNSEEN) left = 0;
-    if (waited >= UNSEEN || waited < (every + 0.5) * length) return { aSecond, passed: 1 };
+    // Nothing went by before the first one.
+    if (waited === Number.POSITIVE_INFINITY || waited < (every + 0.5) * length) return { aSecond, passed: 1 };
     // A picture may be late by half of one. That is made good at the next late one, or time would run too fast.
-    const gone = (waited * aSecond) / 1000 + left;
+    const gone = (Math.min(waited, LONGEST) * aSecond) / 1000 + left;
     const passed = Math.max(1, Math.round(gone));
     left = gone - passed;
     return { aSecond, passed };

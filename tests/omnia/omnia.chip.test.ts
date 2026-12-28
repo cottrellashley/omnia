@@ -10,7 +10,6 @@ import type { Notice } from '../../engine/act/notices.ts';
 import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
 import { draggedBy } from '../oracles/hand.ts';
 import { clicked } from '../oracles/moves.ts';
-import { expectSame } from '../oracles/walks.ts';
 import { type TinyWorld, tinyWorld, WORLDS } from '../worlds/worlds.ts';
 
 /*
@@ -23,6 +22,8 @@ const WINDOW = { width: 800, height: 600 };
 /** What the oracles take the window for. */
 const SIZE = { across: WINDOW.width, down: WINDOW.height };
 const PICTURE = { ...SIZE, quality: { ...SIZE, pictures: 60 }, beat: 0 };
+/** Where the worker says that a mark stands in every picture of the first world, in pixels of the page. */
+const MARK = [400 - 0.2 * WINDOW.height, 300 + 0.1 * WINDOW.height] as const;
 /** How long a page may take on a busy machine, in milliseconds. */
 const PATIENCE = 20_000;
 
@@ -73,8 +74,11 @@ describe.for(WORLDS)('in tiny world %s', { timeout: PATIENCE }, (name) => {
     const page = await openPage(name);
     await untilSaid(page, saidOf(name, firstView));
     await untilSaid(page, { state: 'It is there.', settled: 'It is settled.' });
-    expect(await page.isVisible('#shown')).toBe(true);
     expect(await page.isVisible('#opening')).toBe(false);
+    // What the panel tells is folded away until somebody asks for it.
+    expect(await page.isVisible('#width')).toBe(false);
+    await page.click('#panel > summary');
+    expect(await page.isVisible('#width')).toBe(true);
   });
 
   test('the wheel zooms, and a drag takes the picture with the hand', async () => {
@@ -88,7 +92,14 @@ describe.for(WORLDS)('in tiny world %s', { timeout: PATIENCE }, (name) => {
     await page.mouse.move(560, 270);
     await page.mouse.up();
     const turned = await untilLinked(page, (view) => linkOf(view) !== linkOf(zoomed));
-    expectSame(world, turned, draggedBy(world, zoomed, [0.1, 0.05], PICTURE));
+    // It glides there by some turns, which come to nearly the same as a single one. How many, the machine decides.
+    const wanted = draggedBy(world, zoomed, [0.1, 0.05], PICTURE);
+    for (const at of [0, 1] as const) {
+      const [from = 0, to = 0, is = 0] = [zoomed, wanted, turned].map(({ angles }) => {
+        return (angles.ground ?? angles.stars)[at];
+      });
+      expect(Math.abs(is - to), `from ${from} to ${to}`).toBeLessThan(0.1 * Math.abs(to - from));
+    }
   });
 
   test('the fields choose a thing, go to a date and set a pace', async () => {
@@ -98,13 +109,13 @@ describe.for(WORLDS)('in tiny world %s', { timeout: PATIENCE }, (name) => {
     await untilSaid(page, { ...saidOf(name, clicked(world, firstView, thing)), state: now });
     await enter(page, 'when', date);
     await untilSaid(page, { chosen: thing, state: once, date: `${date}:00`, end: '' });
-    await page.selectOption('#paces', '1 day on each second');
+    await runAt(page, '1 day on each second');
     await untilSaid(page, {
       pace: '1 day on each second.',
       settled: 'It is not settled, because time runs.',
     });
     await until(() => said(page, 'date')).not.toBe(`${date}:00`);
-    await page.selectOption('#paces', 'It stands still');
+    await runAt(page, 'It stands still');
     await untilSaid(page, { pace: 'It stands still.', settled: 'It is settled.' });
   });
 
@@ -202,6 +213,102 @@ describe('a link', { timeout: PATIENCE }, () => {
   });
 });
 
+describe('round the picture', { timeout: PATIENCE }, () => {
+  test('a click on a thing picks it, and its card flies there', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    // The name of the globe would stand right on the steps at the head of the page, so it has none.
+    await until(() => page.locator('#names span').allTextContents()).toEqual(['A mark']);
+    expect(await page.isVisible('#ring')).toBe(false);
+    await page.mouse.click(...MARK);
+    await until(() => page.isVisible('#card')).toBe(true);
+    await untilSaid(page, { 'card-name': 'A mark' });
+    // Its card says what it is called, so its name does not stand there twice.
+    expect(await page.locator('#names span').count()).toBe(0);
+    const { x = 0, y = 0, width = 0, height = 0 } = (await page.locator('#ring').boundingBox()) ?? {};
+    expect([x + width / 2, y + height / 2]).toEqual([expect.closeTo(MARK[0], 0), expect.closeTo(MARK[1], 0)]);
+    // A pick moves nothing.
+    await untilSaid(page, saidOf('one', FIRST));
+    await page.click('#fly');
+    await untilSaid(page, { chosen: 'block:one/moon', settled: 'It is settled.' });
+    expect(await page.isVisible('#card')).toBe(false);
+  });
+
+  test('a click on nothing, the cross and Escape let go of what is picked', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    for (const letGo of [
+      () => page.mouse.click(200, 480),
+      () => page.click('#let-go'),
+      () => page.keyboard.press('Escape'),
+    ]) {
+      await page.mouse.click(...MARK);
+      await until(() => page.isVisible('#card')).toBe(true);
+      await letGo();
+      await until(() => page.isVisible('#card')).toBe(false);
+    }
+    await untilSaid(page, saidOf('one', FIRST));
+  });
+
+  test('two clicks fly to a thing at once', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    await page.mouse.dblclick(...MARK);
+    await untilSaid(page, { chosen: 'block:one/moon', settled: 'It is settled.' });
+  });
+
+  test('the steps at its head lead out to all that lies round it', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    const steps = page.locator('#steps-around button');
+    const names = await steps.allTextContents();
+    expect(names.length).toBeGreaterThan(2);
+    await untilSaid(page, { title: names.at(-1) ?? '' });
+    await steps.first().click();
+    await untilSaid(page, { title: names[0] ?? '', settled: 'It is settled.', chosen: FIRST.chosen });
+    await until(() => steps.first().getAttribute('aria-pressed')).toBe('true');
+    // The way back in is still there.
+    await steps.last().click();
+    await untilSaid(page, { title: names.at(-1) ?? '', settled: 'It is settled.' });
+  });
+
+  test('a click on the ruler flies to a width, and a drag takes the picture along', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    const { x = 0, y = 0, height = 0 } = (await page.locator('#ruler').boundingBox()) ?? {};
+    await page.mouse.click(x + 60, y + 0.25 * height);
+    const { smallest, largest } = tinyWorld('one').release.ruler;
+    const wanted = largest * (smallest / largest) ** 0.25;
+    const flown = await untilLinked(page, ({ width }) => Math.abs(Math.log2(width / wanted)) < 0.6);
+    await page.mouse.move(x + 60, y + 0.25 * height);
+    await page.mouse.down();
+    await page.mouse.move(x + 60, y + 0.25 * height + 20);
+    await page.mouse.up();
+    // One pixel of the ruler is as many doublings everywhere.
+    const doublings = (20 / height) * Math.log2(largest / smallest);
+    await untilLinked(page, ({ width }) => Math.abs(Math.log2(flown.width / width) - doublings) < 0.1);
+  });
+
+  test('the line of time goes to a date, and its ends are those of what is shown', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    const line = page.locator('#ages');
+    const { x = 0, y = 0, width = 0 } = (await line.boundingBox()) ?? {};
+    const latest = await said(page, 'moment');
+    await page.mouse.click(x + 0.5 * width, y + 12);
+    await until(() => said(page, 'moment')).not.toBe(latest);
+    const { left = 0 } = await page.evaluate(() => {
+      return { left: document.querySelector('#date-here')?.getBoundingClientRect().left };
+    });
+    expect(left).toBeCloseTo(x + 0.5 * width, -1);
+    await line.press('End');
+    await untilSaid(page, { end: 'This is the latest date.' });
+    expect(await page.isVisible('#now')).toBe(false);
+    const words = await page.locator('#ticks span').allTextContents();
+    expect(words.at(-1)).toBe('Now');
+  });
+});
+
 describe('the panel', { timeout: PATIENCE }, () => {
   test('says what is wrong with a date or an id, and leaves it to be put right', async () => {
     const page = await openPage('one');
@@ -222,7 +329,7 @@ describe('the panel', { timeout: PATIENCE }, () => {
   test('leaves alone a field that somebody types in, and is not read aloud while time runs', async () => {
     const page = await openPage('one', linkOf({ ...FIRST, date: { day: 0, nanoseconds: 0 } }));
     await until(() => said(page, 'said')).toMatch('Date: 2000-01-01 00:00:00.');
-    await page.selectOption('#paces', '1 day on each second');
+    await runAt(page, '1 day on each second');
     await untilSaid(page, { settled: 'It is not settled, because time runs.' });
     await page.focus('#when');
     expect(await page.inputValue('#when')).toMatch(/^2000-01-0/);
@@ -239,9 +346,9 @@ describe('the panel', { timeout: PATIENCE }, () => {
     // Over the first view of the world, the flow of time is that of its planet.
     await page.keyboard.press('Space');
     await until(() => said(page, 'pace')).toMatch(/ on each second, by itself\.$/);
-    await page.selectOption('#paces', 'By itself, back');
+    await runAt(page, 'By itself, back');
     await until(() => said(page, 'pace')).toMatch(/ back each second, by itself\.$/);
-    await page.selectOption('#paces', '1 year back each second');
+    await runAt(page, '1 year back each second');
     await untilSaid(page, { pace: '1 year back each second.' });
     await page.focus('#place');
     await page.keyboard.press('Space');
@@ -267,7 +374,8 @@ describe('the panel', { timeout: PATIENCE }, () => {
     // Nothing is later than the present, so there time stands still.
     await page.click('#now');
     await untilSaid(page, { pause: 'Go on', pace: 'It stands still.', end: 'This is the latest date.' });
-    await page.selectOption('#paces', '1 day back each second');
+    await runAt(page, '1 day back each second');
+    await fold(page);
     await page.click('#faster');
     await untilSaid(page, { pace: '1 week back each second.', end: '' });
   });
@@ -288,6 +396,7 @@ describe('the panel', { timeout: PATIENCE }, () => {
     const themes = ['Ink and colour', 'Survey', 'Sunbeam', 'Diorama', 'Nocturne'];
     expect(await page.locator('#themes option').allTextContents()).toEqual(themes);
     expect(await themeOf(page)).toBe('ink');
+    await unfold(page);
     await page.selectOption('#themes', 'Sunbeam');
     await until(() => new URL(page.url()).hash).toMatch(/&style=sunbeam$/);
     // The view is the same one. A link names the theme that somebody saw, and it changes no choice.
@@ -306,6 +415,7 @@ describe('the panel', { timeout: PATIENCE }, () => {
     const page = await openPage('one', linkOf({ ...FIRST, width: 2e7 }));
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await untilSaid(page, saidOf('one', { ...FIRST, width: 2e7 }));
+    await unfold(page);
     await page.click('#copy');
     await untilSaid(page, { copy: 'The link is copied' });
     // The address holds the same link once the view has stood for a moment.
@@ -427,6 +537,23 @@ function isAsWide(width: number): (view: View) => boolean {
 }
 
 async function enter(page: Page, id: string, words: string): Promise<void> {
+  await unfold(page);
   await page.fill(`#${id}`, words);
   await page.press(`#${id}`, 'Enter');
+}
+
+/** Sets a pace in the list of the details. */
+async function runAt(page: Page, pace: string): Promise<void> {
+  await unfold(page);
+  await page.selectOption('#paces', pace);
+}
+
+/** Opens the details, where they are folded. */
+async function unfold(page: Page): Promise<void> {
+  if (await page.locator('#panel:not([open])').count()) await page.click('#panel > summary');
+}
+
+/** Folds the details, so that nothing of them lies over the rest of the page. */
+async function fold(page: Page): Promise<void> {
+  if (await page.locator('#panel[open]').count()) await page.click('#panel > summary');
 }
