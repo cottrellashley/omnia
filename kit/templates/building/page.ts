@@ -67,7 +67,11 @@ function placeOf(told: DataView, at: number): Corner {
   return [across * cosine - up * sine, across * sine + up * cosine, 0];
 }
 
-function writeSolid(into: DataView, at: number, { plan, floor, bay, chance, roof, height, from }: Solid): void {
+function writeSolid(
+  into: DataView,
+  at: number,
+  { plan, floor, bay, chance, roof, height, from }: Solid,
+): void {
   const steps = (length: number) => Math.min(65_535, Math.round(length / STEP));
   const [east, north] = longestEdge(plan);
   const area = linesOf(plan).reduce((sum, ring) => sum + areaOf(ring), 0);

@@ -55,14 +55,9 @@ export async function buildGround(
   const whole = ({ buffer }: BufferPool) => ({ buffer });
   const reads = device.createBindGroup({
     layout: pipeline.getBindGroupLayout(0),
-    entries: [
-      sight,
-      whole(stays),
-      whole(solids),
-      whole(faces),
-      pages.at(0),
-      pageOfSlot.at(0),
-    ].map((resource, binding) => ({ binding, resource })),
+    entries: [sight, whole(stays), whole(solids), whole(faces), pages.at(0), pageOfSlot.at(0)].map(
+      (resource, binding) => ({ binding, resource }),
+    ),
   });
   const rowOfSlot = new Uint32Array(slots);
   let drawn: readonly PageDrawn[] = [];
