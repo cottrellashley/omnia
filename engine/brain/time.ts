@@ -7,7 +7,7 @@ import { dateOf, isOverAt, type Run } from './clock.ts';
 import { flownTo, paceOf } from './flow.ts';
 import { instantsBetween } from './instants.ts';
 import { isSamePair, pairNaming, sidesOf, withGroundPair, withSides } from './showing.ts';
-import { lookingAmongStars, type Stand, standOf } from './stand.ts';
+import { joinOf, lookingAmongStars, type Stand, standOf } from './stand.ts';
 import { isOnGround, lastOf, subjectAt, wayTo } from './tree.ts';
 import { isPole } from './vectors.ts';
 
@@ -23,6 +23,8 @@ export interface Moved {
   readonly view: View;
   /** The place that the pin took up on the way, if it did. Until somebody says what carries it, it rides no plate. */
   readonly takenUp?: PlaceTakenUp;
+  /** Whether the date went over an instant at which something else can come in front, at this width or at another. */
+  readonly isOver?: boolean;
 }
 
 /** A place under the eye that a pin has taken up. Only the pages of a map can say which plate carries it. */
@@ -31,6 +33,21 @@ export interface PlaceTakenUp {
   readonly of: Id;
   /** The view as the pin took it up. Its ground pair is the longitude and the latitude of the place at its date. */
   readonly view: View;
+  /**
+   * From where the date has set out since then, each time that it went over an instant at which something else can come in
+   * front. There the pairs are set from the eye as it stands, so it counts how wide the picture was.
+   */
+  readonly from?: readonly Pick<View, 'date' | 'width'>[];
+}
+
+/** The place whose plate is still to be said, once the date has moved on from a view. */
+export function placeAfter(
+  place: PlaceTakenUp | undefined,
+  { date, width }: View,
+  { takenUp, isOver }: Moved,
+): PlaceTakenUp | undefined {
+  if (takenUp || !place || !isOver) return takenUp ?? place;
+  return { ...place, from: [...(place.from ?? []), { date, width }] };
 }
 
 /**
@@ -48,11 +65,13 @@ export function goTo(known: Known, view: View, date: ExactDate): Moved | undefin
   if (!subjectAt(known, view.chosen, view.date)) return undefined;
   let now = withPlaceTakenUp(known, completed(known, view));
   for (const instant of instantsBetween(known, view.chosen, view.date, to)) {
-    const before = addSpan(instant, ONE_BACK);
-    const [last, first] = way > 0 ? [before, instant] : [instant, before];
-    const over = overInstant(known, { ...now.view, date: last }, { ...now.view, date: first });
+    const earlier = addSpan(instant, ONE_BACK);
+    const [last, first] = way > 0 ? [earlier, instant] : [instant, earlier];
+    const [before, there] = [last, first].map((date) => ({ ...now.view, date })) as [View, View];
+    const over = overInstant(known, before, there);
     if (!over) return undefined;
-    now = { ...now, ...withPlaceTakenUp(known, over) };
+    const isOver = now.isOver || over !== there || joinOf(known, before) !== joinOf(known, there);
+    now = { ...now, ...withPlaceTakenUp(known, over), ...(isOver && { isOver }) };
   }
   return { ...now, view: { ...now.view, date: to } };
 }
@@ -116,12 +135,18 @@ function withPlaceTakenUp(known: Known, view: View): Moved {
 /**
  * The view once it is known which plate carries a place that the pin took up. It is the view that would stand here if that
  * had been known from the start, however many pictures have gone by since. So the date goes the same way once more, and now
- * with the plate. On that way the plate moves the eye, and each instant sets the pairs from the eye as it stands.
+ * with the plate, through pictures as wide as they were then. On that way the plate moves the eye, and each instant sets
+ * the pairs from the eye as it stands.
  *
  * The answer changes nothing where the pin has let go of that place in the meantime. Nor does it while a page of that way
  * is not here. The pin then rides no plate yet, and whoever asked gives the answer again once the page has come.
  */
-export function withPlate(known: Known, now: View, { of, view: then }: PlaceTakenUp, plate: string): View {
+export function withPlate(
+  known: Known,
+  now: View,
+  { of, view: then, from = [] }: PlaceTakenUp,
+  plate: string,
+): View {
   const way = wayTo(known, then.chosen) ?? [];
   const body = way.find(({ id }) => id === of);
   const place = then.angles.ground;
@@ -129,9 +154,12 @@ export function withPlate(known: Known, now: View, { of, view: then }: PlaceTake
   if (!body || !place || hasLetGo) return now;
   const onPlate: View = { ...then, pin: { ...then.pin, rides: plate } };
   const start = withGroundPair(onPlate, pairNaming(onPlate, way, body, place));
-  const [again, right] = [then, start].map(
-    (view) => goTo(known, { ...view, width: now.width }, now.date)?.view,
-  );
+  const [again, right] = [then, start].map((view) => {
+    return [...from, now].reduce<View | undefined>((at, { date, width }) => {
+      const next = at && goTo(known, at, date);
+      return next && { ...next.view, width };
+    }, view);
+  });
   const [named, expected] = [now.angles.ground, again?.angles.ground];
   // The ground pair alone says whether the pin still holds that place. A way there and back over the start or the end of a
   // ground sets the pair of the stars anew.
