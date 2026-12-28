@@ -121,7 +121,7 @@ function runVisit(
     [visit, asked] = [next.visit, []];
     for (const refusal of next.refused) tell(refusal);
     if (notice) tell(notice);
-    parts.moved(stood < A_MOMENT * time.aSecond, next.hasJumped);
+    parts.moved(stood < A_MOMENT * time.aSecond, next.hasJumped, flight?.flight.end);
   }
 }
 

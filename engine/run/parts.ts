@@ -41,8 +41,11 @@ export interface Parts {
   show(view: View, window: Window, theme: Theme): Held;
   /** What has a name in the picture that was shown last. */
   readonly names?: readonly Named[];
-  /** Told at the end of each turn whether the view is moving, and whether it went somewhere else at once. */
-  moved(isMoving: boolean, hasJumped: boolean): void;
+  /**
+   * Told at the end of each turn whether the view is moving, and whether it went somewhere else at once. While a flight is
+   * under way, it is told the view at which that ends.
+   */
+  moved(isMoving: boolean, hasJumped: boolean, end?: View): void;
 }
 
 export type Held = 'all' | 'still coarse' | 'not here yet';
