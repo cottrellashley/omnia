@@ -26,7 +26,7 @@ In this order. A form here is a plan. The decision note of each gap settles it.
 |---|---|
 | Which map of a body lies over which | `lies over: map` on every map of a body but the lowest |
 | That a layer covers the whole globe | `shapes: everywhere` in a key |
-| How a thing grows | `reach:` with dates and a size in metres at each. Between two of them it grows evenly, with its age, or in steps |
+| How a thing grows | `reach:` with dates and a size in metres at each. Between two of them it grows evenly, by doubling, with its age, or in steps |
 | Where a thing lies as what holds it grows | `place: { share: [0.07, -0.02, 0.03] }`, in shares of the reach of its parent |
 | A day as people count it | `turn: { day: 24 hours, noon: 2000-01-01 12:00 }`, in place of a period against the stars |
 | What a lean is counted from | `lean: { by: 5.1, toward: 90, against: orbit }`, or `against: axes` |

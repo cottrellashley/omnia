@@ -28,26 +28,24 @@ import { inFinest } from './time.ts';
 /** How far a thing reaches at a date. The recipe has to give its reach. */
 export function sizeAt(world: World, id: Id, date: ExactDate): Precise {
   const { life } = thingIn(world, id);
-  const { grows, sizes } = growthOf(world, id);
+  const growth = growthOf(world, id);
   const [born, now] = [inFinest(life.start.date), inFinest(date)];
-  const all = sizes.map(({ date, metres }) => {
-    return { from: date ? inFinest(date.date) : born, metres: exactly(metres) };
+  const all = growth.sizes.map(({ date, metres, grows = growth.grows }) => {
+    return { from: date ? inFinest(date.date) : born, metres: exactly(metres), grows };
   });
   const last = all.findLast(({ from }) => from <= now);
   const next = all.find(({ from }) => from > now);
   // Nothing comes before the first size or after the last, so there it stays as it is.
-  if (!last || !next || grows === 'in steps') return precise((last ?? next ?? NOWHERE).metres);
-  if (grows === 'evenly') {
-    const gone = { over: now - last.from, under: next.from - last.from };
+  if (!last || !next || last.grows === 'in steps') return precise((last ?? next ?? NOWHERE).metres);
+  const gone = { over: now - last.from, under: next.from - last.from };
+  if (last.grows === 'evenly') {
     return precise(plus(last.metres, times(gone, minus(next.metres, last.metres))));
   }
+  const larger = logarithm(precise(dividedBy(next.metres, last.metres)));
   // How often the age has doubled since the last size, against how often it does until the next one.
   const doublings = (until: bigint) => logarithm(precise({ over: until - born, under: last.from - born }));
-  const larger = logarithm(precise(dividedBy(next.metres, last.metres)));
-  return multiply(
-    precise(last.metres),
-    raised(divide(multiply(doublings(now), larger), doublings(next.from))),
-  );
+  const share = last.grows === 'by doubling' ? precise(gone) : divide(doublings(now), doublings(next.from));
+  return multiply(precise(last.metres), raised(multiply(share, larger)));
 }
 
 const NOWHERE = { metres: exactly(0) };

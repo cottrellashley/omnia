@@ -1,4 +1,5 @@
 import { withCommas } from '../checked.ts';
+import { growsFrom } from '../growth.ts';
 import type { MapLayer } from '../parts.ts';
 import type { Terms } from '../release.ts';
 import { finestPixel } from '../tiles.ts';
@@ -101,13 +102,14 @@ export function* sizesCount({ things }: Records, terms: Terms): Faults {
   for (const held of things) {
     const { life, reach } = held.value;
     if (!reach) continue;
-    const { grows, sizes } = reach;
+    const { sizes } = reach;
     const path = ['reach', 'sizes'];
-    const from = (at: number) => sizes[grows === 'in steps' ? at : Math.max(at - 1, 0)]?.date;
+    const isInSteps = (at: number) => growsFrom(reach, at) === 'in steps';
+    const from = (at: number) => sizes[at === 0 || isInSteps(at - 1) ? at : at - 1]?.date;
     yield* everyOne(held, path, sizes, from, { life, called: 'this thing' }, terms);
     const { date } = life.start;
     const ageless = sizes.findLastIndex((size) => size.date && compareDates(size.date.date, date) <= 0);
-    if (grows !== 'with its age' || ageless < 0) continue;
+    if (ageless < 0 || growsFrom(reach, ageless) !== 'with its age') continue;
     const said = `This thing starts on ${terms.calendar.inWords(date)}, and what grows with its age has a size to grow from only after that. Give this size a later date.`;
     yield held.wrong([...path, ageless, 'date'], said);
   }

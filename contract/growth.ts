@@ -21,35 +21,42 @@ import { dateOf, eachIsLater, eachSaysWhen, type When, whenIn } from './time/whe
 
 /** How large something is on each date of its life. */
 export interface Growth {
-  /** How it goes from each size to the next. What has one size for its whole life leaves this out. */
+  /** How it goes from each size to the next that says nothing of that. What has one size for its whole life leaves it out. */
   readonly grows?: Grows;
   /** In order of date. It has the first of them before that date as well, and it keeps the last. */
   readonly sizes: readonly Size[];
 }
 
 /**
- * `evenly` goes from one size to the next at one speed. `with its age` multiplies the size by the same number each time
- * that the age of the thing doubles. `in steps` keeps each size until the date of the next.
+ * `evenly` goes from one size to the next at one speed. `by doubling` takes the same time for each doubling. `with its age`
+ * multiplies the size by the same number each time that the age of the thing doubles. `in steps` keeps each size until the
+ * date of the next.
  */
-export type Grows = 'evenly' | 'with its age' | 'in steps';
+export type Grows = 'evenly' | 'by doubling' | 'with its age' | 'in steps';
 
 /** So many metres from the middle, on one date. A first size without a date is the one that something starts with. */
 export interface Size {
   readonly date?: DateWithDoubt;
   readonly metres: number;
+  /** How it goes on to the next size from here, where that is another way than for the others. */
+  readonly grows?: Grows;
 }
 
-const grows = oneOf<Grows>('evenly', 'with its age', 'in steps');
+const grows = oneOf<Grows>('evenly', 'by doubling', 'with its age', 'in steps');
 
 /** The same as a recipe gives it. A size may say how long after the start of the thing it comes. */
 export interface GrowthInRecipe {
   readonly grows?: Grows;
-  readonly sizes: readonly (When & { readonly metres: number })[];
+  readonly sizes: readonly (When & Omit<Size, 'date'>)[];
 }
 
 /** Reads one size for a whole life, or two sizes and more by date, with the way from each of them to the next. */
 export function growthInRecipe(dating: Dating): Reader<GrowthInRecipe> {
-  const size = record<GrowthInRecipe['sizes'][number]>({ ...whenIn(dating), metres });
+  const size = record<GrowthInRecipe['sizes'][number]>({
+    ...whenIn(dating),
+    metres,
+    grows: optional(grows),
+  });
   const byDate = record<GrowthInRecipe>({
     grows: optional(grows),
     sizes: andThen(list(size), eachSaysWhen),
@@ -63,9 +70,9 @@ export function growthInRecipe(dating: Dating): Reader<GrowthInRecipe> {
 
 /** How a thing with this start grows, as its recipe gives it. */
 export function growthOf(start: DateWithDoubt, { grows, sizes }: GrowthInRecipe, given: Given): Growth {
-  const dated = sizes.map(({ metres, ...when }): Size => {
+  const dated = sizes.map(({ metres, grows, ...when }): Size => {
     const date = dateOf(when, start);
-    return { ...(date && { date }), metres };
+    return { ...(date && { date }), metres, ...(grows && { grows }) };
   });
   const inOrder = eachIsLater(dated, start, under(given, 'sizes'));
   // What is written as one number is one size for the whole life.
@@ -81,7 +88,8 @@ function eachCounts({ sizes }: Growth, given: Given): Growth {
     say(under(given, 'sizes'), said);
   }
   const growth: Growth = { grows: grows(under(given, 'grows')), sizes };
-  if (growth.grows === 'with its age' && !first?.date) {
+  eachWayCounts(growth, given);
+  if (growsFrom(growth, 0) === 'with its age' && !first?.date) {
     const said =
       'At its start a thing has no age, so what grows with its age has no size there to grow from. Say in "after" how long after the start it had this size.';
     say(inside(given, 'sizes', 0), said);
@@ -91,11 +99,33 @@ function eachCounts({ sizes }: Growth, given: Given): Growth {
   return say(inside(given, 'sizes', idle), 'Nothing changes with this size. Correct it, or leave it out.');
 }
 
+/** Refuses a way from one size to the next that says nothing beside the others. */
+function eachWayCounts({ grows, sizes }: Growth, given: Given): void {
+  const last = sizes.length - 1;
+  for (const [at, size] of sizes.entries()) {
+    if (size.grows === undefined) continue;
+    const there = inside(given, 'sizes', at, 'grows');
+    if (at === last) say(there, 'After the last size nothing grows any more. Leave "grows" out here.');
+    if (size.grows === grows) say(there, `It grows ${grows} here without this as well. Leave it out.`);
+  }
+  if (sizes.slice(0, last).some((size) => size.grows === undefined)) return;
+  const said =
+    'Each size says by itself how it goes on, so this counts for nothing. Give here how it goes on from one of them, and leave it out there.';
+  say(under(given, 'grows'), said);
+}
+
+/** How something goes on from one of its sizes to the next. */
+export function growsFrom({ grows, sizes }: Growth, at: number): Grows | undefined {
+  return sizes[at]?.grows ?? grows;
+}
+
 /** Whether something would be as large on every date without one of its sizes. */
-function isIdle({ grows, sizes }: Growth, at: number): boolean {
+function isIdle(growth: Growth, at: number): boolean {
+  const { sizes } = growth;
   const own = sizes[at]?.metres;
   const [before = own, next = own] = [sizes[at - 1]?.metres, sizes[at + 1]?.metres];
-  return own === before && (grows === 'in steps' ? at > 0 : own === next);
+  const isInSteps = [Math.max(at - 1, 0), at].every((from) => growsFrom(growth, from) === 'in steps');
+  return own === before && (isInSteps ? at > 0 : own === next);
 }
 
 /** The largest of the sizes that a recipe gives. */
@@ -104,22 +134,25 @@ export function largestOf({ sizes }: Growth): number {
 }
 
 /** How large something is at a date, where its life starts at another. */
-export function reachAt({ grows, sizes }: Growth, start: ExactDate, date: ExactDate): number {
+export function reachAt(growth: Growth, start: ExactDate, date: ExactDate): number {
+  const { sizes } = growth;
   const dates = sizes.map((size) => size.date?.date ?? start);
   const at = Math.max(0, notchAt(dates, date));
   const [{ metres }, next] = [sizes[at], sizes[at + 1]] as [Size, Size?];
   const [from, to] = [dates[at], dates[at + 1]] as [ExactDate, ExactDate?];
+  const grows = growsFrom(growth, at);
   if (!next || !to || grows === 'in steps' || compareDates(date, from) <= 0) return metres;
-  const isEven = grows === 'evenly';
   const [gone, left] = [timeBetween(from, date), timeBetween(date, to)];
-  const [since, until] = isEven ? [gone, left] : byAge(timeBetween(start, from), gone, left);
+  const [since, until] =
+    grows === 'with its age' ? byAge(timeBetween(start, from), gone, left) : [gone, left];
   // The way is counted from the smaller size up. So that one keeps its digits, however much larger the other is.
   const [small, large, up] =
     metres < next.metres ? [metres, next.metres, since] : [next.metres, metres, until];
   const share = up / (since + until);
-  const size = isEven
-    ? small + share * (large - small)
-    : small * exponential(share * logarithmPast1((large - small) / small));
+  const size =
+    grows === 'evenly'
+      ? small + share * (large - small)
+      : small * exponential(share * logarithmPast1((large - small) / small));
   return Math.min(large, size);
 }
 
