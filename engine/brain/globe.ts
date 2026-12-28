@@ -6,10 +6,11 @@ import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
 import type { Globe, Need, PictureSeen, RestsOn, Shown, TiledLayer, TileSeen } from '../plan/plan.ts';
 import { nearTo } from './circles.ts';
+import { bothOf, cameOut, heldFor, type Source } from './coming.ts';
 import { NOTHING, pagesOf } from './cuts.ts';
 import { type Directory, directoryOf, quarterOf, type Said, type Says, saysOfPicture } from './entries.ts';
 import { paceOf } from './flow.ts';
-import { heldIn, onlyGrid, shownIn } from './held.ts';
+import { type HeldOf, heldIn, type LayerInTime, onlyGrid, shownIn } from './held.ts';
 import { comeIn, type GroundTurned, isPicture, type LayerShown, layerSeen, sheetsShown } from './layers.ts';
 import { type LayerSaid, levelsInTime } from './pace.ts';
 import { levelThatFits, type Placed, pixelOn, searchOn } from './sharpness.ts';
@@ -19,8 +20,9 @@ import { tilesUpTo } from './tiles.ts';
 export interface BallSeen extends GroundTurned, Placed {
   /** How long a metre is, in widths. */
   readonly metre: number;
-  /** How far the crossing into it has gone. */
+  /** How far the crossing into it has gone, and how far the picture of its ground has come out. */
   readonly gone: number;
+  readonly pictured: number;
 }
 
 /** A globe that is drawn from tiles. */
@@ -38,6 +40,8 @@ export interface GlobesRead {
   readonly restsOn: RestsOn;
   /** What is not held of all that the globes ask for. */
   readonly needs: readonly Need[];
+  /** Whether a tile that came late is still coming out. */
+  readonly isComingOut: boolean;
 }
 
 /** What goes for every globe of a picture. */
@@ -83,6 +87,7 @@ export function globesRead(known: Known, view: View, window: Window, balls: read
       ...directories.flatMap((page) => page.asked(false)).map((directory) => ({ directory })),
       ...asked.needs(),
     ],
+    isComingOut: asked.isComingOut,
   };
 }
 
@@ -124,7 +129,7 @@ function globeRead(
   { ball, layers, directories }: GlobeFound,
   halvedOf: ReadonlyMap<LayerFound, number>,
 ): GlobeRead {
-  const { outside, gone, at, radius, axes } = ball;
+  const { outside, gone, pictured, at, radius, axes } = ball;
   const read = (found: LayerFound) => layerRead(picture, ball, found, halvedOf.get(found) ?? 0);
   const fromAbove = layers
     .filter(({ shown }) => isPicture(shown))
@@ -135,22 +140,39 @@ function globeRead(
   const [seen] = fromAbove;
   const drawn = layers.filter(({ shown }) => !isPicture(shown)).flatMap(read);
   return {
-    globe: { of: outside.id, gone, at, radius, axes, ...(seen && { picture: seen }), layers: drawn },
-    isWhole: drawn.every(({ tiles }) => tiles.every(({ shown }) => shown)),
+    globe: {
+      of: outside.id,
+      gone,
+      at,
+      radius,
+      axes,
+      ...(seen && { picture: seen, pictured }),
+      layers: drawn,
+    },
+    isWhole: drawn.every(({ tiles }) => tiles.every(isCovered)),
     directories,
   };
 }
 
+/** Whether nothing of the coarse look shows in the place of a tile any more. */
+function isCovered({ shown, meanwhile }: TileSeen): boolean {
+  const counts = meanwhile?.reduce((sum, { counts }) => sum + counts, 0) ?? 1;
+  return shown !== undefined && counts > 1 - 1e-9;
+}
+
+const NONE_LATE: ReadonlyMap<PageName, number> = new Map();
+
 /** Plans one layer of a globe. Where the picture shows nothing of it, there is none. */
 function layerRead(
-  { date, window, asked }: Picture,
+  { known, date, window, asked }: Picture,
   ball: BallSeen,
   { shown, says, level, tiles }: LayerFound,
   halved: number,
 ): readonly TiledLayer[] {
   const stretched = pixelAt(ball.radius, level) / pixelOn(ball, window);
   const counts = countsFor(level, stretched);
-  const heldOf = heldIn({
+  const late = known.late ?? NONE_LATE;
+  const inTime: LayerInTime = {
     tiles: tiles.map(({ said }) => said),
     halved,
     date,
@@ -158,10 +180,28 @@ function layerRead(
     isPicture: isPicture(shown),
     isHeld: (page) => asked.isHeld(page),
     hold: (page) => asked.held.add(page),
-  });
+  };
+  const heldOf = heldIn(inTime);
   /** What the picture asks for, or else what is held of the same tile. */
   const drawn = (said: Said, shown: Shown | undefined) => {
     return shown && asked.isReady(shown) ? shown : heldOf(said);
+  };
+  /** What more is read to know what was drawn before something came. It counts only until that is out. */
+  const besides = new Set<PageName>();
+  const sourcesOf = sourcesIn({ ...inTime, hold: (page) => besides.add(page) }, says, late);
+  /** What is drawn in the place of a tile right now, and whether that will do for good. */
+  const outOf = (tile: Tile) => {
+    const sources = sourcesOf(tile);
+    const parts = cameOut(sources);
+    return { parts, isOut: parts[0]?.shown === sources[0]?.shown && (parts[0]?.counts ?? 1) === 1 };
+  };
+  /** The same of the tiles over those of the picture. Each lies over four of them. */
+  const parents = new Map<number, ReturnType<typeof outOf>>();
+  const outOfParent = (tile: Tile) => {
+    const name = (tile.face * 2 ** 24 + tile.x) * 2 ** 24 + tile.y;
+    const known = parents.get(name) ?? outOf(tile);
+    parents.set(name, known);
+    return known;
   };
   const sort = isPicture(shown) ? 'picture' : 'tile';
   const seen = tiles.flatMap(({ tile, said }): TileSeen[] => {
@@ -173,11 +213,23 @@ function layerRead(
     // The edge of an outline is softer in the tile over it, so it may reach over the side of this one.
     if (own === NOTHING && (over === undefined || over === NOTHING)) return [];
     const shown = drawn(said, own);
-    if (!shown) return [{ tile, ...heldOver(said.from ?? tile, says, heldOf) }];
-    if (said.from) return [{ tile, shown, over: said.from }];
-    const mixed = behind && drawn(behind, over);
-    return [{ tile, shown, ...(mixed && { behind: mixed }) }];
+    const mixed = shown && behind && drawn(behind, over);
+    const seen = shown
+      ? { tile, shown, ...(said.from && { over: said.from }), ...(mixed && { behind: mixed }) }
+      : { tile, ...heldOver(said.from ?? tile, says, heldOf) };
+    const isLate = [seen.shown, mixed].some((shown) => shown && heldFor(shown, late) < Infinity);
+    // Without the tile over it, a level that has only just come in would show in full at once.
+    const isAlone = shown !== undefined && parent !== undefined && !mixed;
+    if (!isLate && !isAlone) return [seen];
+    const [now, rest] = [outOf(tile), parent && outOfParent(parent)];
+    if (!now.isOut || rest?.isOut === false) asked.isComingOut = true;
+    else if (!isAlone) return [seen];
+    const meanwhile = rest ? bothOf(now.parts, counts, rest.parts) : now.parts;
+    // What says that this is true may not go out while the picture stands, just as what is drawn.
+    for (const { of } of meanwhile) says.ask(of);
+    return [{ ...seen, meanwhile }];
   });
+  if (seen.some(({ meanwhile }) => meanwhile)) for (const page of besides) asked.held.add(page);
   if (seen.length === 0) return [];
   return [{ ...layerSeen(shown), level, halved, stretched, counts, tiles: seen }];
 }
@@ -190,18 +242,43 @@ function countsFor(level: number, stretched: number): number {
   return level === 0 ? 1 : Math.min(1, 1 + Math.log2(stretched));
 }
 
-/** What is held of the coarser tiles over a tile, the finest of them first. */
-function heldOver(
-  tile: Tile,
+/**
+ * Finds what can be drawn in the place of a tile: the tile itself or a coarser one over it, as it is at the date. The best
+ * comes first, and the list ends with what was there all along.
+ */
+function sourcesIn(
+  layer: LayerInTime,
   says: Says,
-  heldOf: (said: Said) => Shown | undefined,
-): Pick<TileSeen, 'shown' | 'over'> {
+  late: ReadonlyMap<PageName, number>,
+): (tile: Tile) => readonly Source[] {
+  const heldOf = heldIn(layer);
+  return (tile) => {
+    const sources: Source[] = [];
+    for (let next: Tile | undefined = tile; next; ) {
+      const said = says.look(next);
+      const of: Tile = said.from ?? next;
+      for (let shown = heldOf(said); shown; ) {
+        const held = heldFor(shown, late);
+        sources.push({ shown, of, held });
+        if (held === Infinity) return sources;
+        // What stood there before that came.
+        shown = heldOf(said, (page) => layer.isHeld(page) && (late.get(page) ?? Infinity) > held);
+      }
+      next = quarterOf(of);
+    }
+    return sources;
+  };
+}
+
+/** What is held of the coarser tiles over a tile, the finest of them first. */
+function heldOver(tile: Tile, says: Says, heldOf: HeldOf): Pick<TileSeen, 'shown' | 'over'> {
   for (let over = quarterOf(tile); over; over = quarterOf(over)) {
-    const shown = heldOf(says.look(over));
+    const said = says.look(over);
+    const shown = heldOf(said);
     if (!shown) continue;
     // What says that this is true may not go out while the picture stands, just as what is drawn.
     says.ask(over);
-    return { shown, over };
+    return { shown, over: said.from ?? over };
   }
   return {};
 }
@@ -209,6 +286,8 @@ function heldOver(
 /** The pages of tiles that a picture asks for: those that are held, and those that are not. */
 class Asked {
   readonly held = new Set<PageName>();
+  /** Whether any of them came late and is still coming out. */
+  isComingOut = false;
   readonly #known: Known;
   readonly #needs = new Map<PageName, Need>();
 

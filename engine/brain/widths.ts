@@ -105,6 +105,15 @@ export function crossedInto(thing: Outside, width: number): number {
 }
 
 /**
+ * How far the picture of a ground has come out on its ball. It has from where the disc is a dozen pixels wide, long before
+ * the crossing begins. So a body is seen from afar with its lands on it, and the crossing changes nothing there.
+ */
+export function picturedOn(thing: Outside, width: number): number {
+  const starts = 8 * GROUND_JOIN * sizeOf(thing);
+  return softly(goneFrom(starts, starts / 3, width));
+}
+
+/**
  * How far a thing lies from the mark of what it lies in, at so many metres from its middle. All that lies in what is no
  * ball comes out together.
  */

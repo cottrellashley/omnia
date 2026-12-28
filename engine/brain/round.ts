@@ -16,7 +16,7 @@ import { type GroundSeen, groundSeen, type Stand, seenIn } from './stand.ts';
 import { groundUnder } from './tree.ts';
 import { into, minus, NO_WAY, outOf, plus, times, type Vector } from './vectors.ts';
 import { type Along, staysInSight } from './ways.ts';
-import { cameOut, crossedInto, flatWith, fromAbove, shownInFront } from './widths.ts';
+import { cameOut, crossedInto, flatWith, fromAbove, picturedOn, shownInFront } from './widths.ts';
 
 /* What is there in a picture: everything on the ways that it is planned along, and everything beside them. */
 
@@ -179,6 +179,11 @@ type Seen = Pick<Here, 'width' | 'shown'>;
  */
 export function goneInto({ outside, along, width }: Here): number {
   return along ? along.share * crossedInto(outside, width) : 0;
+}
+
+/** How far the picture of its ground has come out on a ball, in the same way. */
+export function picturedOnBall({ outside, along, width }: Here): number {
+  return along ? along.share * picturedOn(outside, width) : 0;
 }
 
 /** Where a thing is seen, and the sine of how high the eye stands over the ground that it lies on. In space there is none. */

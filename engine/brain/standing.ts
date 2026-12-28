@@ -89,9 +89,9 @@ export function standingOn(
   // The table of a page tells how long something lasts as a small number, so the two are held against each other as such.
   const shortest = Math.fround(TOO_SHORT * Math.abs(inSeconds(paceOf(known, view))));
   return balls.flatMap((ball) => {
-    const { outside, at, radius, perspective, wide, metre } = ball;
+    const { outside, at, radius, perspective, wide, metre, gone } = ball;
     const risen = risenAt(wide / metre);
-    if (risen === 0) return [];
+    if (gone === 0 || risen === 0) return [];
     // What is so large in metres begins to come out, where the ground is nearest to the eye.
     const comesOut = (COMES_OUT * wide) / metre;
     return (outside.lives ?? []).flatMap((lives): Standing[] => {

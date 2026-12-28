@@ -51,7 +51,7 @@ export interface Wired extends Parts {
   /** What was worked out last. */
   readonly plan: Plan | undefined;
   /** The room, with every page in it. */
-  readonly held: Pick<HeldPages, 'has' | 'count' | 'places'>;
+  readonly held: Pick<HeldPages, 'has' | 'count' | 'places' | 'known'>;
 }
 
 /**
@@ -198,6 +198,7 @@ export function wire({
     moves,
     takeIn() {
       [before, wishes] = [wishes, new Map()];
+      held.begin(now());
       if (on !== screen?.()) {
         on = screen?.();
         drawn = undefined;
@@ -209,7 +210,7 @@ export function wire({
         isToldOfNone = true;
         throw new Error(`No release "${release}" lies at the address that was given.`);
       }
-      const hasNews = held.takeNews();
+      const hasNews = held.takeNews() || (plan?.isComingOut ?? false);
       // What the last picture lacked may be here by now. Then the same plan makes another one.
       if (!on?.hasMore && !isBuilt() && !(on?.leansBack && !isMoving)) return hasNews;
       drawn = undefined;
@@ -238,7 +239,7 @@ export function wire({
     },
     show(view, window, theme) {
       plan = planOf(known(), view, window);
-      held.start(plan.restsOn);
+      held.start(plan.restsOn, plan.isComingOut);
       if (shown && !isSameWindow(shown.window, window)) loader.wantsElse();
       const isAsBefore =
         view === shown?.view &&
@@ -366,6 +367,7 @@ function windowOf({ across, down }: Size): Window {
  * Most pages that come are for a picture which lies ahead, and change nothing in this one.
  */
 function isSamePicture(one: Plan, other: Plan): boolean {
+  if (one.isComingOut || other.isComingOut) return false;
   const [a, b] = [one.restsOn, other.restsOn];
   if (!isSameSize(one.window, other.window) || one.window.beat !== other.window.beat) return false;
   if (a.pages.length !== b.pages.length || a.directory.length !== b.directory.length) return false;

@@ -578,6 +578,12 @@
       "proposed": "Up to four times its own size. A live picture may stretch what it holds further, and says that it is still coarse",
       "upToTimes": 4
     },
+    "comesOut": {
+      "limit": "A tile that was not here in time",
+      "proposed": "Begins to come out 0.1 s after it is here, together with whatever has come by then. Comes out over 0.5 s, over what was drawn in its place until then",
+      "beginsAfterSeconds": 0.1,
+      "seconds": 0.5
+    },
     "groundJoin": {
       "limit": "The join between the stars and the ground",
       "proposed": "At a width of 45 radii of the body. Its disc is then 32 pixels across in a picture 720 pixels high",

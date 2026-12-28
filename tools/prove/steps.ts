@@ -17,7 +17,7 @@ import type { Known } from '../../engine/plan/known.ts';
 import type { LayerSeen, Plan, Shown } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { inPlacesOf, partOf, spotsIn, together } from './places.ts';
-import { type OpenRelease, whileLate } from './release.ts';
+import { after, type OpenRelease, without } from './release.ts';
 
 /*
  * What there is to compare. Each step is one picture and the next, seen from one and the same place. Whatever only moves
@@ -124,21 +124,30 @@ export function sidesAt(plan: Plan, view: View): Step | undefined {
   return { where: atWidth(view), before: as(0), after: as(1), mayJump: JUMP };
 }
 
-/** What the last tiles of a picture change if they come late, all of them at once. */
-export function lateAt(known: Known, plan: Plan, view: View): Step | undefined {
+/**
+ * The steps in which the tiles of a picture come out that were not here in time, all of them at once. The way from what was
+ * drawn before to what they show is even, so the first step, the last one and some between them are enough.
+ */
+export function* lateSteps(known: Known, plan: Plan, view: View): Generator<Step> {
   const late = new Set(tilesIn(plan));
-  if (late.size === 0) return undefined;
-  const before = planOf(
-    whileLate(known, (page) => late.has(page)),
-    view,
-    WINDOW,
-  );
-  return { where: atWidth(view), before, after: plan, mayJump: JUMP };
+  if (late.size === 0) return;
+  const { beginsAfterSeconds, seconds } = limits.pictures.comesOut;
+  const steps = Math.ceil(seconds * A_SECOND);
+  const planAfter = (step: number) => {
+    const here = after(known, beginsAfterSeconds + step / A_SECOND, late);
+    return planOf(step === 0 ? without(known, late) : here, view, WINDOW);
+  };
+  for (let step = 1; step <= steps; step += 1) {
+    if (step > 1 && step < steps && step % SOME !== 0) continue;
+    yield { where: atWidth(view), before: planAfter(step - 1), after: planAfter(step), mayJump: JUMP };
+  }
 }
 
 function* tilesIn({ globes }: Plan): Generator<PageName> {
-  for (const { layers } of globes) {
-    for (const { shown } of layers.flatMap(({ tiles }) => tiles)) yield* pagesOf(shown);
+  for (const { picture, layers } of globes) {
+    for (const { tiles } of picture ? [picture, ...layers] : layers) {
+      for (const { shown } of tiles) yield* pagesOf(shown);
+    }
   }
 }
 
@@ -148,11 +157,19 @@ function pagesOf(shown: Shown | undefined): PageName[] {
   });
 }
 
-/** Between two instants at which something is known to change, so many more dates are looked at. */
-const LOOKS = 8;
+/**
+ * Between two instants at which something is known to change, at least so many more dates are looked at, and at least so
+ * many in all. Moons go round and come in and out of the picture at dates that no recipe names.
+ */
+const [LOOKS, IN_ALL] = [8, 200];
 
 /** Things come into the picture and go out of it, and the faces of a globe turn to the eye and away. Two of each are enough. */
 const ENOUGH = 2;
+
+/** Where a picture changes at more dates than this, so many of them are looked at, spread evenly over all that time. */
+const MOST = 48;
+/** Most changes are of a kind that was looked at already. So the search is over once it has found so many of any kind. */
+const FOUND = 2 * MOST;
 
 /**
  * The steps from one tick to the next at which something else is drawn: another grid, another look, one thing more or one
@@ -165,35 +182,39 @@ export async function* dateSteps(
   inWords: (date: ExactDate) => string,
 ): AsyncGenerator<Step> {
   const planAt = (date: ExactDate) => release.planned({ ...view, date }, WINDOW);
+  const looks = Math.max(LOOKS, Math.ceil(IN_ALL / Math.max(1, instants.length - 1)));
   const dates = instants.flatMap((from, at) => {
     const to = instants[at + 1];
     return to
-      ? Array.from({ length: LOOKS }, (_, look) => between(from, to, BigInt(look), BigInt(LOOKS)))
+      ? Array.from({ length: looks }, (_, look) => between(from, to, BigInt(look), BigInt(looks)))
       : [from];
   });
-  const drawn = new Map<string, number>();
-  for (const [at, to] of dates.entries()) {
-    let from = dates[at - 1];
-    if (!from) continue;
-    const last = bonesOf(await planAt(to));
-    // There may be more than one change between the two, so this goes on from each that it finds.
-    for (let bones = bonesOf(await planAt(from)); bones !== last; ) {
-      const [same, other] = await lastWith(bones, from, to);
-      const before = await planAt(same);
-      const after = await planAt(other);
-      [from, bones] = [other, bonesOf(after)];
-      const moves = comesAndGoes(before, after);
-      const times = drawn.get(moves ?? '') ?? 0;
-      if (moves !== undefined) drawn.set(moves, times + 1);
-      if (times >= ENOUGH) continue;
-      const [was, is] = withoutSwitches(release.known, before, after);
-      yield* stepsOf(
-        release.known,
-        `On ${inWords(other)}`,
-        [{ ...view, date: same }, was],
-        [{ ...view, date: other }, is],
-      );
-    }
+  const seen = new Map<string, number>();
+  const changes: { readonly same: ExactDate; readonly other: ExactDate }[] = [];
+  const stretches = spread(dates.slice(1).map((to, at) => ({ from: dates[at] as ExactDate, to })));
+  let found = 0;
+  for (const { from, to } of stretches) {
+    if (found >= FOUND || changes.length >= MOST) break;
+    const bones = bonesOf(await planAt(from));
+    if (bones === bonesOf(await planAt(to))) continue;
+    found += 1;
+    const [same, other] = await lastWith(bones, from, to);
+    // There may be more than one change between the two. So what is left waits until all others have had their turn.
+    stretches.push({ from: other, to });
+    const moves = comesAndGoes(await planAt(same), await planAt(other));
+    const times = seen.get(moves ?? '') ?? 0;
+    if (moves !== undefined) seen.set(moves, times + 1);
+    if (times < ENOUGH) changes.push({ same, other });
+  }
+  changes.sort((one, next) => compareDates(one.other, next.other));
+  for (const { same, other } of changes) {
+    const [was, is] = withoutSwitches(release.known, await planAt(same), await planAt(other));
+    yield* stepsOf(
+      release.known,
+      `On ${inWords(other)}`,
+      [{ ...view, date: same }, was],
+      [{ ...view, date: other }, is],
+    );
   }
 
   /** The last tick between two dates that still has these bones, and the one after it. */
@@ -206,6 +227,13 @@ export async function* dateSteps(
       else other = middle;
     }
   }
+}
+
+/** The same list in an order in which the first few are spread evenly over all of it, however many one takes. */
+function spread<One>(all: readonly One[]): One[] {
+  const golden = (Math.sqrt(5) - 1) / 2;
+  const places = all.map((one, at) => ({ one, place: (at * golden) % 1 }));
+  return places.sort((one, next) => one.place - next.place).map(({ one }) => one);
 }
 
 function between(from: ExactDate, to: ExactDate, share: bigint, of: bigint): ExactDate {
@@ -245,6 +273,8 @@ function withoutSwitches(known: Known, before: Plan, after: Plan): readonly [Pla
     orbits: plan.orbits.filter(({ of }) => stays(of)),
     lamps: plan.lamps.filter(({ thing }) => stays(thing)),
     shadows: plan.shadows.filter(({ of, on }) => stays(of) && stays(on)),
+    ...(plan.rings && { rings: plan.rings.filter(({ of }) => stays(of)) }),
+    points: plan.points.filter(({ of }) => stays(of)),
     globes: plan.globes.map((globe) => {
       return { ...globe, layers: globe.layers.filter((layer) => !isSwitched(globe.of, layer)) };
     }),
@@ -278,20 +308,35 @@ function nameOf(of: Id, { map, layer, plate }: LayerSeen): string {
   return JSON.stringify([of, map, layer, plate]);
 }
 
-/** Everything of a plan that is drawn, as one word. Two plans with the same word make the same picture. */
-export function drawnBy({ window, width, things, orbits, lamps, shadows, globes, stays, eye }: Plan): string {
-  const { perspective } = eye ?? {};
-  return JSON.stringify({ window, width, things, orbits, lamps, shadows, globes, stays, perspective });
+/** Everything of a plan that is drawn before the stars, as one word. Two plans with the same word make the same picture. */
+export function drawnBy(plan: Plan): string {
+  const { window, width, things, orbits, lamps, shadows, rings, globes, points, exposure, lands, stays } =
+    plan;
+  const { perspective } = plan.eye ?? {};
+  const bodies = {
+    things,
+    orbits,
+    lamps,
+    shadows,
+    rings,
+    globes,
+    ...(points.length > 0 && { points, exposure }),
+  };
+  return JSON.stringify({ window, width, perspective, ...bodies, lands, stays });
 }
 
 /** The numbers of a plan that name something. All others say where something is, or how much of it. */
 const NAMES = new Set(['grid', 'level', 'halved', 'reached', 'least', 'face', 'x', 'y']);
 
 /** What of a plan can only change at once: which things there are, and what each of them is drawn from. */
-function bonesOf({ things, orbits, lamps, shadows, globes, stays }: Partial<Plan>): string {
-  return JSON.stringify([things, orbits, lamps, shadows, globes, stays], (name, value) => {
-    return typeof value === 'number' && !NAMES.has(name) ? 0 : value;
-  });
+function bonesOf(plan: Partial<Plan>): string {
+  const { things, orbits, lamps, shadows, rings, globes, points, lands, stays } = plan;
+  return JSON.stringify(
+    [things, orbits, lamps, shadows, rings, globes, points, lands, stays],
+    (name, value) => {
+      return typeof value === 'number' && !NAMES.has(name) ? 0 : value;
+    },
+  );
 }
 
 /** Which parts of a picture come, and which go. Without an answer, some part of it is drawn from something else. */
@@ -308,14 +353,16 @@ function comesAndGoes(before: Plan, after: Plan): string | undefined {
 }
 
 /** All that a picture is made of, each part under a name of its own. */
-function partsOf({ things, orbits, lamps, shadows, globes }: Plan): Map<string, string> {
+function partsOf({ things, orbits, lamps, shadows, rings = [], globes, points }: Plan): Map<string, string> {
   return new Map([
     ...things.map((one) => [one.thing, bonesOf({ things: [one] })] as const),
     ...orbits.map((one) => [`the orbit of ${one.of}`, bonesOf({ orbits: [one] })] as const),
     ...lamps.map((one) => [`the light of ${one.thing}`, ''] as const),
     ...shadows.map(({ of, on, lamp }) => [`the shadow of ${of} on ${on} from ${lamp}`, ''] as const),
-    ...globes.flatMap(({ of, layers }) => {
-      return layers.flatMap(({ map, layer, plate, tiles }) => {
+    ...rings.map((one) => [`the rings of ${one.of}`, bonesOf({ rings: [one] })] as const),
+    ...points.map(({ of }) => [`the point of light of ${of}`, ''] as const),
+    ...globes.flatMap(({ of, layers, picture }) => {
+      return (picture ? [picture, ...layers] : layers).flatMap(({ map, layer, plate, tiles }) => {
         return tiles.map(({ tile, ...rest }) => {
           return [JSON.stringify([of, map, layer, plate, tile]), JSON.stringify(rest)] as const;
         });

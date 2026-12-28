@@ -80,11 +80,16 @@ export interface Plan {
    * the pictures that come next is more than that, and `ahead.ts` in the brain says it in order.
    */
   readonly needs: readonly Need[];
+  /** Whether something that came late is still coming out. Then the next picture differs, even if nobody does anything. */
+  readonly isComingOut?: boolean;
 }
 
-/** Whether everything that a picture asks for is there. Only then is the picture promised to follow from the view alone. */
-export function isSettled({ needs }: Plan): boolean {
-  return needs.length === 0;
+/**
+ * Whether everything that a picture asks for is there, and has come out in full. Only then is the picture promised to follow
+ * from the view alone.
+ */
+export function isSettled({ needs, isComingOut = false }: Plan): boolean {
+  return needs.length === 0 && !isComingOut;
 }
 
 /** The chosen thing at the date, and what the picture is about. */
@@ -247,7 +252,10 @@ export interface LayerSeen {
 /** A whole globe that is drawn from tiles. */
 export interface Globe {
   readonly of: Id;
-  /** How far the crossing from its ball to its tiles has gone: more than 0, and up to 1. */
+  /**
+   * How far the crossing from its ball to its tiles has gone, up to 1. Before that begins it is 0, and nothing but the
+   * picture is drawn from tiles.
+   */
   readonly gone: number;
   /** Its middle. */
   readonly at: Spot;
@@ -260,6 +268,8 @@ export interface Globe {
    * `whole`.
    */
   readonly picture?: PictureSeen;
+  /** How far that picture has come out: more than 0, and up to 1. Without this it has. */
+  readonly pictured?: number;
   /** The layers that are shown, from the lowest up. Where none lies, the picture shows, or else the body itself. */
   readonly layers: readonly TiledLayer[];
 }
@@ -302,6 +312,21 @@ export interface TileSeen {
    * counts in full, and while that other tile is not held. Then what is drawn counts for all.
    */
   readonly behind?: Shown;
+  /**
+   * What is drawn in place of all that while something is still on its way or has only just come: four parts at most. It
+   * goes over evenly from what was drawn there before. Where the parts come to less than 1, the coarse look counts for the
+   * rest.
+   */
+  readonly meanwhile?: readonly PartOfTile[];
+}
+
+/** One of the things that a tile is drawn from, side by side. */
+export interface PartOfTile {
+  readonly shown: Shown;
+  /** Whose grids those are: those of the tile itself, or of a coarser one that lies over it. */
+  readonly of: Tile;
+  /** How much it counts: more than 0, and up to 1. */
+  readonly counts: number;
 }
 
 /** What a piece of a layer shows at the date: one grid, or a blend of two. */

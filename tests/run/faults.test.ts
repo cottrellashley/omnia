@@ -9,7 +9,7 @@ import { AT_REST, nextPages } from '../../engine/brain/ahead.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import { keyOf } from '../../engine/load/fetching.ts';
 import type { Known } from '../../engine/plan/known.ts';
-import type { Plan } from '../../engine/plan/plan.ts';
+import { isSettled, type Plan } from '../../engine/plan/plan.ts';
 import { PLACES, type Places } from '../../engine/run/held.ts';
 import type { Wired } from '../../engine/run/wire.ts';
 import { knownFrom } from '../brain/cooked.ts';
@@ -24,7 +24,8 @@ import { Visitor } from './visitor.ts';
  * The engine as it is wired, while things go wrong: with its line, with the answers, and with a room that is too small.
  *
  * Whatever happens, each plan has to be the one that follows from the pages that are held, by all that is known of the
- * release. So nothing in it is from another date or another release, and nothing is drawn from a page that is not here.
+ * release, and from which of them came late. So nothing in it is from another date or another release, and nothing is drawn
+ * from a page that is not here.
  */
 
 afterEach(() => vi.unstubAllGlobals());
@@ -155,7 +156,7 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     places: Places,
   ): void {
     const own = planOf(
-      partly((key) => held.has(key)),
+      { ...partly((key) => held.has(key)), late: held.known?.late ?? new Map() },
       view,
       window,
     );
@@ -215,9 +216,7 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       expect(visitor.waiting).toBe(0);
       const words = shown.map(({ settled }) => settled);
       expect(words).not.toContain('not here yet');
-      expect(
-        plans.slice(-shown.length).every(({ needs }, at) => needs.length > 0 === (words[at] !== 'yes')),
-      ).toBe(true);
+      expect(plans.slice(-shown.length).map(isSettled)).toEqual(words.map((word) => word === 'yes'));
       if (words.at(-1) === 'still coarse') coarse += 1;
       host.line = 'sound';
       expect(visitor.untilSettled()).toBeLessThan(3_000);

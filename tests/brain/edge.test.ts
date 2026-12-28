@@ -177,6 +177,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       wide,
       metre: 1e-6,
       gone: 1,
+      pictured: 1,
     };
     return { ball, view: { ...overMoon(1), chosen: planet, layers } };
   }

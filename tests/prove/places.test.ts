@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import { shelfInMemory } from '../../cook/shelf.ts';
 import { zoomTo } from '../../engine/brain/moves.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
-import { inPlacesOf, spotsIn } from '../../tools/prove/places.ts';
+import { inPlacesOf, partOf, spotsIn, together } from '../../tools/prove/places.ts';
 import { type OpenRelease, openRelease } from '../../tools/prove/release.ts';
 import { drawnBy, WINDOW } from '../../tools/prove/steps.ts';
 import { coarser, cooked } from '../cook/cooked.ts';
@@ -31,6 +31,16 @@ describe.for(WORLDS)('the pictures of world %s in the places of others', (name) 
     for (const nearer of [0.01, 0.3, 1, 1.7]) {
       const [held, after] = await inPlaces(nearer, nearer);
       expect(drawnBy(held)).toBe(drawnBy(after));
+    }
+  });
+
+  test('a picture with nothing new in it is itself, and in two parts it is whole', async () => {
+    for (const nearer of [0.01, 0.3, 1, 1.7]) {
+      const [, plan] = await inPlaces(nearer, nearer);
+      const nothing = partOf(plan, plan, 'here alone');
+      expect(drawnBy(together(plan, nothing))).toBe(drawnBy(plan));
+      const none = { ...nothing, globes: [], things: [] };
+      expect(drawnBy(together(none, plan))).toBe(drawnBy(plan));
     }
   });
 

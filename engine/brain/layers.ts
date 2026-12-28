@@ -54,7 +54,7 @@ export function layersShown({ outside, axes }: GroundTurned, view: View): readon
     turned.set(plate, seen);
     return seen;
   };
-  const pictured = mapWithPicture(outside, date);
+  const pictured = pictureOn(outside, date);
   const shown = mapsShown(outside, view).flatMap(({ map, shown }) => {
     const isBeneath = pictured !== undefined && beganBefore(map, pictured, outside);
     return shown.flatMap((layer) => {
@@ -73,8 +73,8 @@ export function layersShown({ outside, axes }: GroundTurned, view: View): readon
   return [...shown.filter(({ isBeneath }) => isBeneath), ...shown.filter(({ isBeneath }) => !isBeneath)];
 }
 
-/** The map whose picture of the ground shows at a date. Of several, it is the one that began last. */
-function mapWithPicture(outside: Outside, date: ExactDate): MapOutside | undefined {
+/** The map of a body whose picture of the ground shows at a date. Of several, it is the one that began last. */
+export function pictureOn(outside: Outside, date: ExactDate): MapOutside | undefined {
   const there = outside.maps.filter(({ picture, life = outside.life }) => picture && isThere(date, life));
   return there.reduce<MapOutside | undefined>((last, map) => {
     return last && beganBefore(map, last, outside) ? last : map;
@@ -88,11 +88,11 @@ function beganBefore(one: MapOutside, other: MapOutside, { life }: Outside): boo
 }
 
 /**
- * The picture of the ground at a date, as if it were a layer. A map with a picture has no coarse looks of it, and until
- * its tiles are here what lies under it shows.
+ * That picture as if it were a layer. A map with a picture has no coarse looks of it, and until its tiles are here what lies
+ * under it shows.
  */
 export function pictureShown({ outside, axes }: GroundTurned, { date }: View): LayerShown | undefined {
-  const map = mapWithPicture(outside, date);
+  const map = pictureOn(outside, date);
   if (!map?.picture) return undefined;
   const { finest, goesOver } = map.picture;
   const layer: LayerOutside = {
@@ -118,10 +118,16 @@ export function isPicture({ layer }: LayerShown): boolean {
   return layer.name === PICTURE;
 }
 
-/** All that a view shows on a ball and that is cut into tiles, from the lowest up. */
-export function sheetsShown(ground: GroundTurned, view: View): readonly LayerShown[] {
-  const picture = pictureShown(ground, view);
-  return [...(picture ? [picture] : []), ...layersShown(ground, view)];
+/**
+ * All that a view shows on a ball and that is cut into tiles, from the lowest up. Until the crossing into the ball begins,
+ * that is its picture alone, and its layers are coarse looks.
+ */
+export function sheetsShown(
+  ball: GroundTurned & { readonly gone: number },
+  view: View,
+): readonly LayerShown[] {
+  const picture = pictureShown(ball, view);
+  return [...(picture ? [picture] : []), ...(ball.gone > 0 ? layersShown(ball, view) : [])];
 }
 
 /** The state that the material of a layer is in at a date. */

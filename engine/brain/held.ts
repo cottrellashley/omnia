@@ -45,6 +45,9 @@ export interface LayerInTime {
   hold(page: PageName): void;
 }
 
+/** What is held of a tile, or what was, where `isHeld` says of each page whether it was here then. */
+export type HeldOf = (said: Said, isHeld?: LayerInTime['isHeld']) => Shown | undefined;
+
 /**
  * Finds what is held of a tile: at the level in time that is asked for, or else at the nearest one that is here.
  *
@@ -54,19 +57,19 @@ export interface LayerInTime {
  * Where one picture goes over into the next and only one of them is here, that one shows alone. It was there a moment ago,
  * or is about to be, and a coarser tile would be a blur in its place.
  */
-export function heldIn(layer: LayerInTime): (said: Said) => Shown | undefined {
-  const { tiles, halved, date, grows, isPicture, isHeld, hold } = layer;
+export function heldIn(layer: LayerInTime): HeldOf {
+  const { tiles, halved, date, grows, isPicture, hold } = layer;
   const coarsest = grows
     ? Math.max(halved, ...tiles.map(({ of }) => of?.entries.at(-1)?.halved ?? 0))
     : halved;
   const levels = Array.from({ length: coarsest + 1 }, (_, at) => (at <= halved ? halved - at : at));
   const wasShown = levelsShown(layer);
-  return (said) => {
+  return (said, isHeld = layer.isHeld) => {
     for (const level of levels) {
       const shown = shownIn(said, level, date);
       const pages = shown ? [...pagesOf(shown)] : [];
       if (!shown || !pages.every((page) => isHeld(page))) continue;
-      if (level > halved && pages.length === 0 && !wasShown(level)) continue;
+      if (level > halved && pages.length === 0 && !wasShown(level, isHeld)) continue;
       for (const page of pages) hold(page);
       return shown;
     }
@@ -88,10 +91,12 @@ function oneOf(shown: Shown | undefined, isHeld: LayerInTime['isHeld']) {
  * It matters for a tile that the level covers or leaves empty. No page tells of that, so without a word from its
  * neighbours an empty tile would stand where the coarse look knows better.
  */
-function levelsShown({ tiles, date, isHeld, hold }: LayerInTime): (level: number) => boolean {
+function levelsShown(layer: LayerInTime): (level: number, isHeld: LayerInTime['isHeld']) => boolean {
+  const { tiles, date, hold } = layer;
   const known = new Map<number, boolean>();
-  return (level) => {
-    const found = known.get(level);
+  return (level, isHeld) => {
+    const isNow = isHeld === layer.isHeld;
+    const found = isNow ? known.get(level) : undefined;
     if (found !== undefined) return found;
     const pages = tiles.flatMap((said) => {
       const shown = shownIn(said, level, date);
@@ -99,7 +104,7 @@ function levelsShown({ tiles, date, isHeld, hold }: LayerInTime): (level: number
     });
     const isShown = pages.length > 0 && pages.every((page) => isHeld(page));
     if (isShown) for (const page of pages) hold(page);
-    known.set(level, isShown);
+    if (isNow) known.set(level, isShown);
     return isShown;
   };
 }

@@ -173,7 +173,9 @@ function* pagesIn({ globes, things, lands, stays, samples }: Plan): Generator<Pa
   };
   for (const { layers, picture } of globes) {
     for (const { tiles } of [...layers, ...(picture ? [picture] : [])]) {
-      for (const { shown, behind } of tiles) yield* [...pages(shown), ...pages(behind)];
+      for (const { shown, behind, meanwhile = [] } of tiles) {
+        yield* [shown, behind, ...meanwhile.map((part) => part.shown)].flatMap((one) => pages(one));
+      }
     }
   }
   for (const { ball } of things) {
