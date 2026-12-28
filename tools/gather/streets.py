@@ -8,7 +8,7 @@ import numpy as np
 import shapely
 from shapely.ops import substring
 
-from ground import STREETS, Room, stretches
+from ground import PATHS, STREETS, Room, stretches
 
 # The sort of each class of street that cars drive through. A line goes on only into a street of its own sort.
 SORTS = {
@@ -21,6 +21,7 @@ SORTS = {
     "unclassified": "side",
     "living_street": "side",
 }
+WALKS = ("footway", "path", "pedestrian")
 # How far a line turns at most where it goes on into the next street, in degrees.
 TURN = 35
 # How much wider one street of a line is at most than another, in metres.
@@ -78,6 +79,29 @@ def streets_of(raw, houses):
                 (streets if kind in SORTS and way is not None else others).append(street)
     share_the_way(streets, others)
     return streets, others
+
+
+def walks_of(raw, houses):
+    """The ways on which only people go, under the open sky. The pavements beside streets are not among them."""
+    tree = shapely.STRtree(houses)
+    rim = shapely.Point(0, 0).buffer(raw.reach - 3, quad_segs=180)
+    shapes, held = raw.table("segment", "subtype", "class", "subclass", "road_flags", "level_rules")
+    walks = []
+    for at in np.flatnonzero(np.isin(held["class"], WALKS) & (held["subtype"] == "road")):
+        if held["subclass"][at] in ("sidewalk", "crosswalk", "cycle_crossing"):
+            continue
+        kind = held["class"][at]
+        for run in open_runs(shapes[at], held["road_flags"][at], held["level_rules"][at]):
+            whole = shapely.LineString(np.concatenate([shapely.get_coordinates(piece) for piece, _ in run]))
+            through = houses[tree.query(whole, predicate="intersects")]
+            walks += [
+                Street(shapely.get_coordinates(piece), kind, kind, False, PATHS[kind], 0, 0)
+                for piece in shapely.get_parts(
+                    shapely.difference(shapely.intersection(whole, rim), shapely.union_all(through))
+                )
+                if piece.geom_type == "LineString" and piece.length > 0.5
+            ]
+    return walks
 
 
 def way_of(rules):

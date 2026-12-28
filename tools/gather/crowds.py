@@ -7,8 +7,8 @@ from scipy import ndimage
 from scipy.spatial import cKDTree
 
 from plane import Grid, chance
-from raw import outlines, polygons, words
-from streets import blocks_of, lines_of, streets_of
+from raw import numbers, outlines, polygons, words
+from streets import blocks_of, lines_of, streets_of, walks_of
 
 # How high the crowns are from and up to, and how far from its top such a crown has no other. All in metres.
 CROWNS = ((3, 6, 2), (6, 10, 3), (10, 16, 4), (16, 60, 5))
@@ -38,6 +38,25 @@ WIDE_FOR_BOTH = 8.4
 # A street has lamps on one side only up to this width, and more of them if it is of one of these classes.
 ONE_SIDE = 9
 BRIGHT = ("primary", "secondary", "trunk", "motorway")
+# How far it is from one to the next in a file of people, in metres, where the houses are as high as BUILT. People keep
+# closer together among higher houses, and further apart among lower ones, within these limits.
+PEOPLE = {
+    "primary": 16,
+    "secondary": 20,
+    "tertiary": 28,
+    "residential": 45,
+    "unclassified": 45,
+    "living_street": 30,
+    "pedestrian": 16,
+    "footway": 60,
+    "path": 80,
+    "square": 24,
+}
+BUILT, CLOSEST, FURTHEST, PACE = 8, 6, 90, 1.35
+# A pavement that is wider than this has two files of people each way.
+WIDE_WALK = 4.5
+# Paths that are shorter than this lie empty.
+LONG_WALK = 60
 
 # How near the course of a boat comes to land and to piers, in metres.
 SHORE = 26
@@ -50,6 +69,14 @@ FAR, GREAT_HALL = 5000, 3000
 ROUNDS = (70, 130, 210, 320, 480, 700, 1000)
 # How many of a hundred rounds each sort of boat has, how fast it goes, and how far it is from one to the next.
 BOATS = {"tug": (20, 4.5, 1600), "barge": (12, 3, 1900), "yacht": (36, 6, 1300), "sail": (32, 3.5, 1100)}
+
+
+def crowds_of(raw, buildings, layers):
+    """The crowds of a town as records of a recipe. The buildings and the layers are those of its ground."""
+    town = Town(raw, buildings, layers)
+    traffic = Traffic(town)
+    crowds = [trees(town), *boats(town), cars(traffic), parked_cars(traffic), lamps(traffic), people(town, traffic)]
+    return [crowd for crowd in crowds if crowd["groups"]]
 
 
 class Town:
@@ -131,8 +158,8 @@ def trees(town):
     places, high = places[stays], high[stays]
     wide, high = widths(places, high)
     order = by_neighbourhood(places)
-    stand = np.round(np.column_stack([places, high, wide])[order], 1).tolist()
-    return {"name": "trees", "look": "broadleaf", "material": "wood", "groups": [{"stand": stand}]}
+    stand = rounded(np.column_stack([places, high, wide])[order])
+    return {"name": "trees", "look": "broadleaf", "material": "wood", "groups": [{"stand": stand}] if stand else []}
 
 
 def tops(grid, bare):
@@ -247,7 +274,7 @@ def ferries(town, water):
         lands = shapely.distance(shapely.points(line.coords[:: len(line.coords) - 1])[:, None], halls) < 25
         look = "great ferry" if lands.any() and (within > FAR or within < line.length - 1) else "ferry"
         room = shapely.buffer(water, -FERRIES[look][1])
-        for piece in shapely.get_parts(shapely.line_merge(shapely.intersection(rounded(line), room))):
+        for piece in shapely.get_parts(shapely.line_merge(shapely.intersection(without_corners(line), room))):
             if piece.length > 300:
                 found.append((look, piece))
     courses, taken = [], shapely.Polygon()
@@ -265,7 +292,7 @@ def there_and_back(line, side, turn):
     return shapely.orient_polygons(shapely.buffer(shapely.buffer(whole, turn), -turn)).exterior
 
 
-def rounded(line):
+def without_corners(line):
     """A line that goes round its corners, each of them cut off three times (Chaikin, 1974)."""
     xy = shapely.get_coordinates(line)
     for _ in range(3):
@@ -276,7 +303,7 @@ def rounded(line):
 
 def round_of(ring, speed, apart):
     """A group that goes round and round, with as many of them as come nearest to the distance that they should have."""
-    along = np.round(shapely.get_coordinates(shapely.simplify(ring, 0.3)), 1).tolist()
+    along = rounded(shapely.get_coordinates(shapely.simplify(ring, 0.3)))
     count = max(round(ring.length / apart), 1)
     return {"along": along, "bends": "smoothly", "apart": round(ring.length / count, 1), "speed": speed}
 
@@ -287,10 +314,6 @@ class Traffic:
     def __init__(self, town):
         self.streets, self.others = streets_of(town.raw, outlines(town.buildings))
         self.lines = lines_of(self.streets)
-
-    def line(self, line):
-        """The corners of a line of streets."""
-        return np.concatenate([self.streets[at].xy[:: 1 if ahead else -1] for at, ahead in line])
 
 
 def parks(street):
@@ -305,7 +328,7 @@ def cars(traffic):
     """The cars that drive, in the lanes that each line of streets has room for. They keep to the right."""
     groups = []
     for line in traffic.lines:
-        xy = tidy(traffic.line(line))
+        xy = tidy(corners_of(traffic.streets, line))
         if xy is None:
             continue
         its = [(traffic.streets[at], ahead) for at, ahead in line]
@@ -367,13 +390,108 @@ def lamps(traffic):
     return {"name": "lamps", "look": "lamp", "groups": groups}
 
 
+def people(town, traffic):
+    """The people on the pavements of streets, on ways of their own and on squares. They go both ways."""
+    built = built_up(town)
+    groups = []
+
+    def walk(xy, kind, there, back):
+        """People who go along a line there and back, each in files so far to the right of the way that they go."""
+        xy = tidy(xy)
+        if xy is None or not there + back:
+            return
+        middle = shapely.get_coordinates(shapely.LineString(xy).interpolate(0.5, normalized=True))
+        busy = max(float(built.at(*middle.T)[0]), 0.1) / BUILT
+        apart = min(max(PEOPLE[kind] / np.sqrt(busy), CLOSEST), FURTHEST)
+        groups.extend(laid(way, files, apart, PACE) for way, files in ((xy, there), (xy[::-1], back)) if files)
+
+    for line in traffic.lines:
+        for run in pavements(traffic, line):
+            walk(*run)
+    walks = walks_of(town.raw, outlines(town.buildings))
+    for line in lines_of(walks):
+        kind, aside, xy = walks[line[0][0]].kind, walks[line[0][0]].width / 5, corners_of(walks, line)
+        if kind == "pedestrian":
+            walk(xy, kind, [aside], [aside])
+        elif shapely.LineString(xy).length > LONG_WALK:
+            # So few people are on a path that all of them can go one way.
+            walk(xy if chance(marks(xy[:1]), 9)[0] < 0.5 else xy[::-1], kind, [aside], [])
+    for ring in squares(town):
+        walk(shapely.get_coordinates(ring), "square", [0.7], [0.7])
+    return {"name": "people", "look": "person", "groups": groups}
+
+
+def pavements(traffic, line):
+    """
+    The runs of a line on which its pavements lie at one distance from it: the corners of each, the class of its
+    street, and the files of people that go along it and back.
+    """
+    runs, before = [], None
+    for at, ahead in line:
+        street = traffic.streets[at]
+        if street.walk == 0:
+            before = None
+            continue
+        free = [street.left >= street.width / 2, street.right >= street.width / 2][:: 1 if ahead else -1]
+        middle = (street.width + street.walk) / 2
+        if before is None or runs[-1][1] != free or abs(runs[-1][2] - middle) > 0.6:
+            runs.append(([], free, middle, street.walk, street.kind))
+        runs[-1][0].append((at, ahead))
+        before = at
+    for its, (left, right), middle, walk, kind in runs:
+        # Everybody keeps to the right half of a pavement.
+        files = [0.12 * walk, 0.32 * walk] if walk > WIDE_WALK else [0.2 * walk]
+        there = [side * middle + file for side, is_free in ((-1, left), (1, right)) if is_free for file in files]
+        back = [side * middle + file for side, is_free in ((-1, right), (1, left)) if is_free for file in files]
+        yield corners_of(traffic.streets, its), kind, there, back
+
+
+def squares(town):
+    """Rounds on the squares of a town, one inside the other, clear of the houses."""
+    shapes, held = town.raw.table("land_use", "class", "level")
+    is_square = np.isin(words(held["class"]), ("pedestrian", "plaza")) & (shapely.get_dimensions(shapes) == 2)
+    shapes = shapely.make_valid(shapes[is_square & ~(numbers(held["level"]) < 0)])
+    houses = outlines(town.buildings)
+    tree = shapely.STRtree(houses)
+    rounds = []
+    for shape in shapely.intersection(shapes, town.raw.circle()):
+        free = shapely.difference(shape, shapely.union_all(houses[tree.query(shape, predicate="intersects")]))
+        for depth in (3, 9):
+            pieces = polygons([shapely.buffer(free, -depth)])[0]
+            rounds += [piece.exterior for piece in pieces if piece.exterior.length > 40]
+    return rounds
+
+
+def built_up(town, side=100):
+    """How high the houses round each place would be if they were spread out over all of its ground, in metres."""
+    houses, reach = outlines(town.buildings), town.raw.reach
+    count = int(2 * reach / side) + 1
+    volume = np.zeros((count, count))
+    if len(houses):
+        high = np.array([one["height"] - one.get("from", 0) for one in town.buildings])
+        middle = shapely.centroid(houses)
+        row, column = ((at / side).astype(int) for at in (reach - shapely.get_y(middle), shapely.get_x(middle) + reach))
+        np.add.at(volume, (row, column), shapely.area(houses) * high)
+    return Grid(ndimage.gaussian_filter(volume / side**2, 1), side, -reach, reach)
+
+
+def corners_of(streets, line):
+    """The corners of a line of streets."""
+    return np.concatenate([streets[at].xy[:: 1 if ahead else -1] for at, ahead in line])
+
+
 def tidy(xy, least=20):
     """The corners of a line without those that it can do without, or nothing if the line is short."""
     line = shapely.simplify(shapely.LineString(xy), 0.3)
     return np.round(shapely.get_coordinates(line), 1) if line.length >= least else None
 
 
+def rounded(values):
+    """Values to a tenth, as they stand in a recipe. There is no zero below zero."""
+    return (np.round(values, 1) + 0.0).tolist()
+
+
 def laid(xy, aside, apart, speed=None):
     """A group that is laid out by rule along a line."""
-    group = {"along": xy.tolist(), "aside": np.round(aside, 1).tolist(), "apart": round(float(apart), 1)}
+    group = {"along": rounded(xy), "aside": rounded(aside), "apart": round(float(apart), 1)}
     return group if speed is None else {**group, "speed": speed}
