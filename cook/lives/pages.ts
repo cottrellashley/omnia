@@ -1,7 +1,6 @@
 import {
   asColumns,
   FACES_A_PAGE,
-  levelOfStay,
   OWN_BYTES,
   SHAPES_A_PAGE,
   STEPS_A_METRE,
@@ -19,7 +18,7 @@ import { CannotCook } from '../cannot.ts';
 import { stretchOf } from '../map/keys.ts';
 import { contentPage, type PageFile } from '../page.ts';
 import { bandOf, type Cuttable, type Leaf } from './cut.ts';
-import { placeOnFace, turnOnFace } from './place.ts';
+import { levelKept, placeOnFace, turnOnFace } from './place.ts';
 import type { Carried, Standing } from './standing.ts';
 
 /** Something that stands, once its place and its years are whole numbers. */
@@ -48,7 +47,7 @@ export function placed({ of, radius, standing }: Carried, { start, present }: Ti
         `Something on "${of}" has a shape of ${bytes.length} bytes with ${faces} faces. A page holds ${SHAPES_A_PAGE} bytes and ${FACES_A_PAGE} faces. Make it simpler, or cut it in two.`,
       );
     }
-    const level = levelOfStay(radius, one.size);
+    const level = levelKept(radius, one.size, one.reach);
     const place = placeOnFace(one.way, level);
     return {
       ...one,
