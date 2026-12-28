@@ -13,7 +13,8 @@ struct Theme {
   street: vec4f,
   shade: vec4f,
   aslant: vec4f,
-  full: vec4f,
+  full: vec3f,
+  focus: f32,
   between: vec4f,
   night: vec4f,
   lamps: vec4f,
@@ -22,6 +23,10 @@ struct Theme {
   pane: vec4f,
   space: vec4f,
 }
+
+// Whether the theme has colours of its own that it draws things to. Ink and colour has none, so its pictures are spared
+// the work.
+override HAS_PALETTE: bool = true;
 
 // Water close to the shore.
 const SHALLOWS = vec3f(0.160, 0.350, 0.360);
@@ -41,8 +46,8 @@ fn fuller(colour: vec3f, theme: Theme) -> vec3f {
 // What a theme makes of a picture of space. Light and shade are those of a camera, so the colours alone are drawn to its
 // palette, and the dark to a dark of its own. It is flat, because nothing there has a paper that it lies on.
 fn space_of(seen: vec3f, theme: Theme) -> vec3f {
-  if theme.space.a <= 0 { return seen; }
-  let painted = in_palette(fuller(seen, theme), true, theme) * theme.full.rgb / FULL_LIGHT;
+  if !HAS_PALETTE { return seen; }
+  let painted = in_palette(fuller(seen, theme), true, theme) * theme.full / FULL_LIGHT;
   let dark = theme.space.rgb * exp(-grey_of(seen) / 0.02);
   return mix(seen, painted + dark, theme.space.a);
 }
@@ -56,6 +61,7 @@ fn grey_of(colour: vec3f) -> f32 {
 // A wash drawn toward the colours that a theme has for its sort: for plants, for what is warm, for what is blue, and for
 // what is grey. How light it is stays, so whatever could be told apart can still be told apart.
 fn in_palette(wash: vec3f, stands: bool, theme: Theme) -> vec3f {
+  if !HAS_PALETTE { return wash; }
   let grey = max(grey_of(wash), 0.0001);
   let leaf = smoothstep(0.08, 0.3, (wash.g - 0.6 * wash.r - 0.4 * wash.b) / grey);
   let warm = smoothstep(0.12, 0.6, (wash.r - wash.b) / grey) * (1 - leaf);
@@ -65,7 +71,6 @@ fn in_palette(wash: vec3f, stands: bool, theme: Theme) -> vec3f {
   let sorts = vec4f(leaf, warm, blue, 1 - max(leaf, max(warm, blue)));
   let far = sorts * vec4f(theme.leaf.a, theme.warm.a, theme.leaf.a, greys.a);
   let all = far.x + far.y + far.z + far.w;
-  if all <= 0 { return wash; }
   let sea = theme.light.rgb / grey_of(theme.light.rgb);
   let to = far.x * theme.leaf.rgb + far.y * theme.warm.rgb + far.z * sea + far.w * greys.rgb;
   return mix(wash, to * (grey / grey_of(to)), all);
@@ -98,7 +103,7 @@ fn in_light(
   let soft = theme.shade.a;
   let lit = smoothstep(0.10 * (1 - soft), mix(0.34, 0.62, soft), falls) * seen;
   let full = smoothstep(mix(0.42, 0.2, soft), mix(0.60, 0.95, soft), falls);
-  let light = mix(theme.shade.rgb, pow(glow, vec3f(0.6)) * mix(theme.aslant.rgb, theme.full.rgb, full), lit);
+  let light = mix(theme.shade.rgb, pow(glow, vec3f(0.6)) * mix(theme.aslant.rgb, theme.full, full), lit);
   // Between walls that stand close it is a little darker.
   let day = wash * light * mix(theme.between.rgb, vec3f(1), smoothstep(0.2, 0.95, open));
   let night = wash * theme.night.rgb * mix(0.6, 1.15, 0.5 + 0.5 * up);

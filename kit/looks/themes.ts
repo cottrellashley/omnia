@@ -130,10 +130,16 @@ export const PAINTS: Readonly<Record<Exclude<Theme, 'survey'>, Paints>> = {
   },
 };
 
+/** Whether a theme draws things to colours of its own. It then paints space as well. */
+export function hasPalette({ leaf, warm, grey, street, space }: Paints): boolean {
+  return [leaf, warm, grey, street, space].some(([, , , far]) => far > 0);
+}
+
 /** The paints as the chip reads them. */
 export function inNumbers(paints: Paints): Float32Array<ArrayBuffer> {
-  const { ink, paper, wash, leaf, warm, grey, street, shade, aslant, full, between, night } = paints;
+  const { ink, paper, wash, leaf, warm, grey, street, shade, aslant, between, night } = paints;
   const { lamps, deep, light, pane, space } = paints;
+  const full = [...paints.full, paints.focus] as const;
   const colours = [ink, paper, wash, leaf, warm, grey, street, shade, aslant, full, between, night];
   const all = [...colours, lamps, deep, light, pane, space];
   return new Float32Array(all.flatMap(([red, green, blue, more = 0]) => [red, green, blue, more]));

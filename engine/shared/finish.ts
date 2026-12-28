@@ -27,15 +27,19 @@ export const NATURAL: Style = { ink: 0, line: 1.5, bright: 1.65, pens: 720 };
 
 export interface FinishPass {
   readonly pass: DrawPass;
-  /** `focus` is that of the theme, for a picture that is drawn and not seen by a camera. */
   take(
     style: Style,
     sight: Pick<Sight, 'pixels' | 'drawn'>,
     screen: readonly [width: number, height: number],
-    focus?: number,
   ): void;
   /** Reads this picture from now on. */
   over(picture: SharedPicture): void;
+}
+
+/** One way to draw the pass, with what it reads. */
+interface Form {
+  readonly pipeline: GPURenderPipeline;
+  readonly reads: GPUBindGroup;
 }
 
 export async function buildFinish(
@@ -44,34 +48,41 @@ export async function buildFinish(
   theme: ThemeOnChip,
 ): Promise<FinishPass> {
   const { device } = chip;
-  const numbers = makeBufferPool(chip, 'finish', { slots: 1, bytes: 48, usage: GPUBufferUsage.UNIFORM });
+  const numbers = makeBufferPool(chip, 'finish', { slots: 1, bytes: 32, usage: GPUBufferUsage.UNIFORM });
   const module = await buildShader(chip, 'engine/shared/finish.wgsl', finishCode, EDGES, DRAWN);
-  const pipeline = await device.createRenderPipelineAsync({
-    label: 'finish',
-    layout: 'auto',
-    vertex: { module },
-    fragment: { module, targets: [{ format }] },
-  });
+  const pipelines = await Promise.all(
+    [0, 1].map((HAS_PALETTE) => {
+      return device.createRenderPipelineAsync({
+        label: HAS_PALETTE ? 'finish in a theme' : 'finish',
+        layout: 'auto',
+        vertex: { module },
+        fragment: { module, constants: { HAS_PALETTE }, targets: [{ format }] },
+      });
+    }),
+  );
   const smooth = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
-  let reads: GPUBindGroup;
+  let forms: readonly Form[];
   return {
-    take({ ink, line, bright }, { pixels, drawn }, screen, focus = 0) {
-      const more = [ink, line, bright, drawn, drawn * focus * Math.min(...pixels), 0, 0, 0];
-      numbers.write(0, new Float32Array([...pixels, ...screen, ...more]));
+    take({ ink, line, bright }, { pixels, drawn }, screen) {
+      numbers.write(0, new Float32Array([...pixels, ...screen, ink, line, bright, drawn]));
     },
     over({ light, things }) {
       const entries = [numbers.at(0), light, things, smooth, theme.numbers].map((resource, binding) => ({
         binding,
         resource,
       }));
-      reads = device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries });
+      forms = pipelines.map((pipeline) => {
+        const layout = pipeline.getBindGroupLayout(0);
+        return { pipeline, reads: device.createBindGroup({ layout, entries }) };
+      });
     },
     pass: {
       name: 'finish',
       onto: (view) => ({ colorAttachments: [{ view, loadOp: 'clear', storeOp: 'store' }] }),
       draw(pass) {
-        pass.setPipeline(pipeline);
-        pass.setBindGroup(0, reads);
+        const form = forms[theme.hasPalette ? 1 : 0] as Form;
+        pass.setPipeline(form.pipeline);
+        pass.setBindGroup(0, form.reads);
         pass.draw(3);
       },
     },

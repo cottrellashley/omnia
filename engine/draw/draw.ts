@@ -89,7 +89,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     bricks.then((made) =>
       buildGround(chip, sights.at(0), pools, slots.stays, shade.numbers, made, style.pens),
     ),
-    buildLight(chip, sights.at(0), shade, themes.numbers, () => drawn),
+    buildLight(chip, sights.at(0), shade, themes, () => drawn),
     buildInk(chip, sights.at(0)),
     buildSystem(chip, {
       below: sights.at(0),
@@ -161,7 +161,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       light.take(plan, (2 * sight.reach[1]) / down);
       ink.take(plan, sight, style, paints.ink);
       system.take(plan, onScreen);
-      finish.take(style, sight, onScreen.pixels, paints.focus);
+      finish.take(style, sight, onScreen.pixels);
       drawPicture(screen);
     },
   };
