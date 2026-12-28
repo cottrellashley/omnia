@@ -3,7 +3,7 @@
 - Milestone: 1, part 1a
 - Needs: changes 4, 8 and 9
 - Needs the owner: no
-- Gates it moves: 7, 8, 9, 19
+- Gates it moves: 7, 8, 9 and 19, in all that needs no picture. What they ask of a picture passes in [change 0012](0012-surface-far.md), which draws the first plan
 
 ## Why
 
@@ -19,20 +19,23 @@ In `engine/load`.
 - **Whole swaps.** A group of pages replaces another all at once, between two pictures. A picture is never drawn from half of each.
 - One interface to where pages come from, so that files and later packs sit behind it unseen.
 - **Faults that can be switched on**: a dead line, a late answer, a wrong or cut-short answer, a packet that is out of date, a page that others need and that never comes, a full list of things to draw, a lost device.
-- What is shown after a jump with nothing held: a plain "not here yet", with the ruler and the date right.
+- What a plan says after a jump with nothing held: a plain "not here yet", with the ruler and the date right.
 
 ## Tests
 
-- With each fault switched on, in both tiny worlds: no hole, nothing from another age, nothing from another release, input never blocked, and the room never passed.
-- The line is cut for 2 s during a zoom and a change of date together.
-- A page that arrives after the view has moved on is dropped and never drawn.
-- A wrong hash is refused, and the picture stays as it was.
-- After a lost device, the same view returns.
+No plan can be drawn before change 0012. So these tests look at the plans, and at what is asked for, held and let go.
+
+- With each fault switched on, in both tiny worlds: every plan can be drawn from what is held, with nothing from another age and nothing from another release. A change of the view never waits, and the room is never passed.
+- The line is cut for 2 s during a zoom and a change of date together. The plans go on, stretch what is held, and say that they are still coarse.
+- A page that arrives after the view has moved on is dropped, and no plan names it.
+- A wrong hash is refused, and the plan stays as it was.
+- After a lost device, the room holds the same pages again, and the view has the same plan.
 
 ## Done when
 
-- Gates 7, 8 and 19 pass on the software chip, in both tiny worlds.
-- The rule against waiting on the path of a picture is in the one command, and a run with data made slow shows no late picture.
+- Gate 8 passes on any machine, on the journeys of both tiny worlds. Gates 7 and 19 hold there in all that needs no picture.
+- The rule against waiting on the path of a picture is in the one command. With data made slow, there is still a plan for every picture.
+- The one command is green.
 
 ## Do not
 

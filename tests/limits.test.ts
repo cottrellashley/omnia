@@ -2,9 +2,12 @@ import { describe, expect, test } from 'vitest';
 import inkCode from '../apps/rig/shapes/ink.wgsl?raw';
 import { FIELD, TRIANGLES_A_COPY } from '../apps/rig/shapes/surfaces.ts';
 import limits from '../limits/limits.json' with { type: 'json' };
+import { readPage } from '../tools/verify/markdown.ts';
 import gates from './gates.json' with { type: 'json' };
+import { here } from './verify/repositories.ts';
 
-const { time, chipShares, memory, chipPeaks, line, content, fastTime, pictures, trials } = limits;
+const { time, givesWay, slowerMode, chipShares, memory, chipPeaks } = limits;
+const { line, content, fastTime, pictures, trials } = limits;
 
 /** A number as docs/limits.md writes it, with so many places after the point. */
 const written = (value: number, places: number) => Number(value.toFixed(places));
@@ -43,6 +46,48 @@ test('the marks of fast time are the same as shares and as cycles', () => {
   for (const { cycles, atPicturesPerSecond, ...share } of [fastTime.motionKept, fastTime.motionGone]) {
     expect('upToShare' in share ? share.upToShare : share.aboveShare).toBe(cycles / atPicturesPerSecond);
   }
+});
+
+describe('the mode with fewer pictures', () => {
+  /** How long the screen shows one picture, where it refreshes as often as the first mode draws. */
+  const refreshMs = 1000 / time.journeys.picturesPerSecond;
+
+  test('it draws at every second refresh, and its four limits follow from that', () => {
+    const { interval, longestGap, chip } = slowerMode;
+    expect(givesWay.slowerMode.picturesPerSecond).toBe(time.journeys.picturesPerSecond / 2);
+    expect(interval).toMatchObject({
+      atMostMs: written(time.interval.atMostMs + refreshMs, 1),
+      forPercent: time.interval.forPercent,
+    });
+    expect(longestGap.atMostMs).toBe(written(time.longestGap.atMostMs + refreshMs, 1));
+    expect(chip).toMatchObject({
+      atMostMs: 2 * time.chip.atMostMs,
+      forPercent: time.chip.forPercent,
+      hardestAtMostMs: 2 * time.chip.hardestAtMostMs,
+      hardestForPercent: time.chip.hardestForPercent,
+    });
+  });
+
+  test.for([
+    { picturesPerSecond: time.journeys.picturesPerSecond, chip: time.chip, answer: time.answer },
+    {
+      picturesPerSecond: givesWay.slowerMode.picturesPerSecond,
+      chip: slowerMode.chip,
+      answer: slowerMode.answer,
+    },
+  ])('an input is answered in the next picture to start, at $picturesPerSecond a second', (mode) => {
+    const { picturesPerSecond, chip, answer } = mode;
+    // The work of a picture, one part after another, is done by the second refresh after it started.
+    expect(time.brain.atMostMs + time.pageThread.atMostMs + chip.atMostMs).toBeLessThanOrEqual(2 * refreshMs);
+    // So an answer takes the wait for the next picture to start, and those two refreshes.
+    expect(answer.atMostMs).toBe(written(1000 / picturesPerSecond + 2 * refreshMs, 1));
+    expect(answer.forPercent).toBe(time.answer.forPercent);
+  });
+});
+
+test('every mark in pixels counts in the picture in which the work of the chip counts', () => {
+  expect(pictures.size.highPixels).toBe(time.chip.heightPixels);
+  expect(pictures.size.highPixels).toBe(pictures.groundJoin.highPixels);
 });
 
 test('the join between the stars and the ground is the same as a width and as a disc', () => {
@@ -88,6 +133,23 @@ test('a number that stands on the page of limits and on the page of gates is the
     requests: line.requests.fromTheRoot,
     firstPageRequests: line.requests.forTheFirstPage,
     firstPageKiB: line.firstPage.atMostKiB,
+  });
+});
+
+describe('each part ends on the gates that fall due in it', () => {
+  const tables = readPage(here.text('docs/gates.md')).sections.flatMap((section) => section.tables);
+  const exits = tables.find(({ columns }) => columns[0] === 'Exit')?.rows ?? [];
+
+  test.for([
+    { exit: 'Milestone 0', due: /Milestone 0|Change/ },
+    { exit: 'Part 1a', due: /Part 1a/ },
+    { exit: 'Part 1b', due: /Part 1b/ },
+    { exit: 'Part 1c', due: /Part 1c/ },
+    { exit: 'Milestone 2', due: /Milestone 2/ },
+  ])('$exit', ({ exit, due }) => {
+    const list = exits.find(({ cells }) => cells[0]?.words === exit)?.cells[1]?.words ?? '';
+    const falling = Object.entries(gates).filter(([, gate]) => due.test(gate.firstMustPass));
+    expect(list.match(/\d+/g)).toEqual(falling.map(([number]) => number));
   });
 });
 

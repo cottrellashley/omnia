@@ -24,7 +24,7 @@
     "theTest": "The cook cuts date and scale at every start and end, and looks in every piece. Then a sweep from the top of the ruler to the bottom at 100 random things and dates, settled",
     "runsOn": "Any machine",
     "passesWhen": "Every piece holds a true picture, typical ground, a labelled diagram, or a plain \"nothing here\". No tile is stretched beyond four times its size. A planted hole one tick long and one step of zoom wide is found",
-    "firstMustPass": "Part 1a for cover. Part 1b for the sweep",
+    "firstMustPass": "Part 1a for cover. Part 1b for the sweep from a system down. Part 1c for the whole sweep",
     "sweeps": 100,
     "stretchTimes": 4
   },
@@ -33,7 +33,7 @@
     "theTest": "tools/prove draws both sides of every sort of crossing and compares outline, place and brightness. Each is filmed going in, coming out, with its tiles arriving late, and with the date run forward and back across every birth, end and change of stage, at three widths",
     "runsOn": "Software chip. Laptops for the films",
     "passesWhen": "A jump of 0.25 pixel or less at the handover. A pinned point drifts 0.1 pixel or less. Light agrees within 2%. No light is counted twice, and nothing hidden is drawn in front",
-    "firstMustPass": "Part 1a for one crossing in scale and one in time. Part 1c for every row",
+    "firstMustPass": "Part 1a for one crossing in scale and one in time. Part 1b for those that it builds. Part 1c for every row",
     "widths": 3,
     "jumpPixels": 0.25,
     "driftPixels": 0.1,
@@ -44,7 +44,7 @@
     "theTest": "Withhold every page of the Earth and run the Solar System. Repeat with a moon crossing the planet, a body that throws a shadow without being chosen, and the flash of a collision. Then choose the planet when it is 32, 128, 192 and 256 pixels across",
     "runsOn": "Any machine for requests. Software chip for pictures",
     "passesWhen": "Nothing of an unchosen inside is asked for. The mark, the light and the shadow are right. A late choice always has a dated picture to show",
-    "firstMustPass": "Part 1a",
+    "firstMustPass": "Part 1a for all but the flash of a collision. Part 1c for that flash",
     "chosenAtPixels": [32, 128, 192, 256]
   },
   "6": {
@@ -59,7 +59,7 @@
     "promise": "There is always something true to draw",
     "theTest": "Cut the line for 2 s during a zoom and a change of date together. Lose a page that others need, reverse, deliver a packet that is out of date, return a wrong or cut-short answer, and overflow the list of things to draw",
     "runsOn": "Any machine, then software chip",
-    "passesWhen": "No hole, and nothing from another age or another release. Input is never blocked, and memory stays inside the room. After a cold jump with nothing held, the view shows a plain \"not here yet\" with the ruler and the date right",
+    "passesWhen": "No hole, and nothing from another age or another release. What is held may be stretched until finer tiles come, and the notice says that the picture is still coarse. Input is never blocked, and memory stays inside the room. After a cold jump with nothing held, the view shows a plain \"not here yet\" with the ruler and the date right",
     "firstMustPass": "Part 1a",
     "cutSeconds": 2
   },
@@ -83,7 +83,7 @@
     "theTest": "A scan of the site for calls into the engine. A person's session, recorded and replayed as actions",
     "runsOn": "Any machine",
     "passesWhen": "The site calls nothing but act. The replay gives equal settled plans",
-    "firstMustPass": "Part 1c"
+    "firstMustPass": "Part 1a in plain form. Part 1c in full"
   },
   "11": {
     "promise": "The universe tells what it shows",
@@ -128,7 +128,7 @@
     "theTest": "Four 20-minute journeys after warm-up, at 60 pictures a second, on each measure laptop, with synthetic content at the full proposed weight. From milestone 2, with the site on top. 100 cold starts for each pair of laptop and browser",
     "runsOn": "Laptops",
     "passesWhen": "Every limit of limits.md. A laptop that cannot hold them reports the lower quality it can hold, as a result of its own",
-    "firstMustPass": "The exit of every part from 1a",
+    "firstMustPass": "Part 1a on a stretch of one journey. Part 1b on two journeys. Part 1c on all four. Milestone 2 with the site on top",
     "journeys": 4,
     "minutesEach": 20,
     "picturesPerSecond": 60,
@@ -146,7 +146,7 @@
     "promise": "Nothing flashes",
     "theTest": "A flash meter over every journey of the rig and every story the site ships. Day and night at a town at every pace from an hour a second to a year a second",
     "runsOn": "Software chip, then laptops",
-    "passesWhen": "Brightness over a quarter of the picture never alternates more than three times a second, at any pace",
+    "passesWhen": "Brightness over a quarter of the picture never rises and falls again more than three times a second, at any pace",
     "firstMustPass": "Part 1c",
     "overShare": 0.25,
     "timesPerSecond": 3

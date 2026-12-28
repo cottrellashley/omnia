@@ -23,8 +23,14 @@ const PEAKS: Reading = {
   'Spare to 512: #': 'spareMiB',
 };
 
-/** The number of a trial. */
+/** The most time that something may take, and for how many of every hundred. */
 const AT_MOST: Reading = { '# ms or less, for #%': ['atMostMs', 'forPercent'] };
+
+/** The same for the work of the chip, which has a second number for its hardest pictures. */
+const FOR_THE_CHIP: Reading = {
+  ': # ms or less for #%': ['atMostMs', 'forPercent'],
+  'and # ms or less for #%': ['hardestAtMostMs', 'hardestForPercent'],
+};
 
 /**
  * For each heading on docs/limits.md, the rows and the sentences that hold a limit. A row is known by the words in
@@ -37,19 +43,12 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
       { 'over # #-minute journeys': ['count', 'minutesEach'], 'at # pictures a second': 'picturesPerSecond' },
     ],
     'Pictures that arrive on time': ['time.onTime', { 'At least #%': 'atLeastPercent' }],
-    'From one picture to the next': ['time.interval', { '# ms or less, for #%': ['atMostMs', 'forPercent'] }],
+    'From one picture to the next': ['time.interval', AT_MOST],
     'The longest gap': ['time.longestGap', { 'None above # ms': 'atMostMs' }],
-    'From an input to a change that is seen': [
-      'time.answer',
-      { '# ms or less, for #%': ['atMostMs', 'forPercent'] },
-    ],
+    'From an input to a change that is seen': ['time.answer', AT_MOST],
     'Chip work for one picture, at # x #': [
       'time.chip',
-      {
-        'at # x #': ['widthPixels', 'heightPixels'],
-        ': # ms or less for #%': ['atMostMs', 'forPercent'],
-        'and # ms or less for #%': ['hardestAtMostMs', 'hardestForPercent'],
-      },
+      { 'at # x #': ['widthPixels', 'heightPixels'], ...FOR_THE_CHIP },
     ],
     'The brain, for one picture': ['time.brain', { '# ms': 'atMostMs' }],
     "The page's own thread, for one picture": ['time.pageThread', { '# ms': 'atMostMs' }],
@@ -78,6 +77,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
       'givesWay.slowerMode',
       { 'at # pictures a second': 'picturesPerSecond' },
     ],
+    'From one picture to the next': ['slowerMode.interval', AT_MOST],
+    'The longest gap': ['slowerMode.longestGap', { 'None above # ms': 'atMostMs' }],
+    'From an input to a change that is seen': ['slowerMode.answer', AT_MOST],
+    'Chip work for one picture': ['slowerMode.chip', FOR_THE_CHIP],
   },
   Memory: {
     'Held on the chip': ['memory.chip', { '# MiB': 'atMostMiB' }],
@@ -199,6 +202,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
     ],
   },
   Pictures: {
+    'Every mark in pixels counts in a picture # pixels high.': [
+      'pictures.size',
+      { 'in a picture # pixels high': 'highPixels' },
+    ],
     'A jump at the handover of a crossing': ['pictures.jump', { '# pixel or less': 'atMostPixels' }],
     'A pinned point, against a high-precision answer': [
       'pictures.pin',
@@ -212,11 +219,18 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
         'None jumps more than # pixel': 'jumpAtMostPixels',
       },
     ],
-    'The same settled view, twice on one stack': [
+    'A photograph on the software chip, against its last picture': [
+      'pictures.photograph',
+      { '# pixels differ': 'differingPixels', 'by even # step in # bits': ['bySteps', 'bits'] },
+    ],
+    'The same settled view, reached by different routes on one stack': [
       'pictures.sameView',
       { 'At least #% of pixels within # step in # bits': ['atLeastPercent', 'withinSteps', 'bits'] },
     ],
-    'A tile counts as a true picture': ['pictures.stretch', { 'Up to # times its own size': 'upToTimes' }],
+    'A tile counts as true in a settled picture': [
+      'pictures.stretch',
+      { 'Up to # times its own size': 'upToTimes' },
+    ],
     'The join between the stars and the ground': [
       'pictures.groundJoin',
       {

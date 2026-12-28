@@ -14,12 +14,13 @@ A picture has no oracle. It is held by comparing it with its last approved pictu
 In `tests/photographs`.
 
 - A list of views. Each entry is a view, a window, and a reason for being on the list.
-- Each view is drawn settled, on the software chip, at phase zero of the beat, and compared with its last picture.
-- Pictures are drawn small at every change: 320 x 180. They are drawn at full size on a measure laptop at the end of each part.
-- A set of last pictures is kept for each stack, and pictures are compared only within a stack.
+- Each view is drawn settled, on the software chip, at phase zero of the beat, and compared with its last picture. The mark is that 0 pixels differ, by even one step in 8 bits. Code reads it from `limits/limits.json`, as `pictures.photograph`. The wider mark in the row below it in [limits.md](../limits.md) is for two routes to one view, and would let the second planted fault below pass ([D-0046](../decisions/0046-marks-and-when-gates-fall-due.md)).
+- Pictures are drawn small at every change: 320 x 180. A mark in pixels is a quarter of its number there, because it counts in a picture 720 pixels high. Pictures are drawn at full size on a measure laptop at the end of each part.
+- A set of last pictures is kept for each stack, and pictures are compared only within a stack. A stack is one build of a browser, on one graphics chip with its driver. Two machines that do not give the same picture are two stacks, even with the same browser.
+- The mark is for the software chip alone. A laptop gets one once the same view has been drawn there twice.
 - A change that alters a picture replaces it on purpose, with one command, and its pull request shows the old and the new.
 - The time the photographs take is printed by the one command. If it passes ten minutes, the list is split by a decision note.
-- Try the screenshot comparison of the test tool already in use before writing a harness.
+- Try the screenshot comparison of the test tool already in use before writing a harness. Whatever difference in colour it allows by itself is set to nothing.
 
 ## Tests
 

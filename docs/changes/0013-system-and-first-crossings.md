@@ -3,7 +3,7 @@
 - Milestone: 1, part 1a. This change ends the part
 - Needs: change 12
 - Needs the owner: yes, to run both laptops. Two assumed answers are used: a parallel view in space, and north that comes to the top on the way in ([open-questions.md](../open-questions.md), questions 3 and 26)
-- Gates it moves: 4 for two crossings, 5, 16, and the exit of part 1a
+- Gates it moves: 4 for two crossings, 5 for all but the flash of a collision, 16 on a stretch of one journey, and the exit of part 1a
 
 ## Why
 
@@ -18,8 +18,8 @@ In `engine/stages/system` and `tools/prove`.
 - **The crossing in scale**: a mark grows into the globe of change 12, and back. The inner thing owns every pixel inside its own outline. The frame of the angles changes at a width of 45 radii of the body.
 - **The crossing in time**: a body that gains its surface, or a thing that is born while it is chosen. An overlap in time, with both sides prepared. Where a body itself is chosen and its ground comes in front by the date, the eye stays as it stands.
 - **`tools/prove`**: draws both sides of a crossing at the same view and compares outline, place and brightness against the pass mark. It draws only for entries that changed. The seconds it takes are recorded.
-- Synthetic content at the full proposed weight, so that the numbers from the laptops mean something.
-- A journey for the rig through both crossings, in both tiny worlds.
+- Synthetic content at the full proposed weight, so that the numbers from the laptops mean something. The weight is the one that [limits.md](../limits.md) gives "A globe to a town".
+- A journey for the rig through both crossings, in both tiny worlds. It is the first stretch of "A globe to a town", and gate 16 plays it for 20 minutes ([gates.md](../gates.md), "Which gates end which part").
 
 ## Tests
 
