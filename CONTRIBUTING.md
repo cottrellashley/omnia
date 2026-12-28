@@ -35,10 +35,26 @@ These commands help on the way.
 | `npm run build` | Builds the pages that are published into `dist/`, and cooks the worlds beside them, as the host does at every merge into `main`: our own universe out of `content/cosmos`, as soon as it is there, and both tiny worlds. If one of them cannot be cooked, the build says why and goes on with the others |
 | `npm run ride` | Takes Omnia from the whole universe to a wall in your own Chrome, and says where it is slow. [slowest.md](docs/slowest.md) tells how to read it |
 | `npm run numbers -- <file>` | Reads a file of numbers from the rig, and says which limits it holds and which it misses |
+| `npm run merge -- 105 --wait` | Merges pull request 105 into `main` as soon as its turn has come. "Merging" below says when that is. With `--look` in place of `--wait` it only says so, and merges nothing |
 
 A file of tests is named like `tests/oracles/pin.test.ts`, and one that draws like `tests/gpu/ball.chip.test.ts`. Under any other name its tests would never run, so the command refuses it. It also refuses a test that is skipped or still to be written.
 
 A new check comes with a planted fault in `tests/verify/planted-faults.test.ts`, which proves that the check still catches it. What is sound and could be taken for a fault goes into the first copy there, which has to pass.
+
+## Merging
+
+Many pull requests are open at once, and each one that goes in can make others clash. A large one takes the longest to join again. So where two clash, the larger goes first.
+
+```
+npm run merge -- 105 --wait
+```
+
+This merges pull request 105 once nothing stands in its way, and says until then what it waits for.
+
+1. It joins `main` without a clash, all its checks are green, and its types fit those of `main` as it is now.
+2. No larger pull request is waiting that would clash with it. The larger one is the one that changes more lines. It goes first for 20 minutes after its last push. It loses its turn if a check fails, or if it is a draft.
+
+One that clashes with no larger one never waits for others. While you wait, push nothing small to it, because each push starts its checks again. The command reads GitHub with `gh`, which has to be signed in ([D-0058](docs/decisions/0058-the-larger-one-goes-first.md)).
 
 ## The software chip
 
