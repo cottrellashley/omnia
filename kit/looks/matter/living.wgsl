@@ -94,8 +94,8 @@ fn rimmed(speck: Speck, plainly: Looked) -> Looked {
   let rim = rim_of(facing, eye);
   out.glow += 0.55 * rim;
   if (stuff.clear <= 0) {
-    // It is drawn as solid and seems clear: its middle takes on the colour of what fills the sample.
-    let through = mix(sample.dark, sample.light, 0.5) + stuff.wash * 0.20;
+    // It is drawn as solid and seems clear: its middle takes on the colour of what fills the samples[which].
+    let through = mix(samples[which].dark, samples[which].light, 0.5) + stuff.wash * 0.20;
     let aside = 1 - abs(dot(facing, eye));
     out.wash = mix(through, stuff.wash, saturate(0.12 + 1.2 * aside * aside));
   }

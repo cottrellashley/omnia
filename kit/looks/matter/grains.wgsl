@@ -36,16 +36,16 @@ fn growth_to(out: vec3f, own: u32, look: u32) -> f32 {
 }
 
 fn grain_at(place: vec3f, each: f32) -> Grown {
-  let cells = sample.cells.xyz;
-  let share = clamp((place / sample.box.xyz + 1) / 2, vec3f(0), vec3f(0.99999));
+  let cells = samples[which].cells.xyz;
+  let share = clamp((place / samples[which].box.xyz + 1) / 2, vec3f(0), vec3f(0.99999));
   let cell = vec3u(share * vec3f(cells));
-  let near = rows[sample.rows.w + (cell.z * cells.y + cell.y) * cells.x + cell.x];
+  let near = rows[samples[which].rows.w + (cell.z * cells.y + cell.y) * cells.x + cell.x];
   var least = 1e9;
   var second = 1e9;
   var out = Grown(0, 0, 0);
   for (var nth = 0u; nth < 12; nth += 1) {
     let seed = (near[nth / 4] >> (8 * (nth % 4))) & 0xffu;
-    let at = bitcast<vec4f>(rows[sample.rows.z + 2 * seed]);
+    let at = bitcast<vec4f>(rows[samples[which].rows.z + 2 * seed]);
     let stuff = stuff_of(seed);
     let away = growth_to(place - at.xyz, seed, stuffs[stuff].look) - at.w;
     if (away < least) {
@@ -67,7 +67,7 @@ fn grain_at(place: vec3f, each: f32) -> Grown {
     let own = corner_seed(vec3i(cell) + 500);
     let some = chances(own);
     // A dark flake is found among the small ones twice as often as among the large.
-    let many = (sample.rows.w - sample.rows.z) / 2;
+    let many = (samples[which].rows.w - samples[which].rows.z) / 2;
     var stuff = stuff_of(own % many);
     if (stuffs[stuff].look != FLAKY) {
       stuff = stuff_of((own >> 9) % many);
@@ -89,8 +89,8 @@ fn grain_at(place: vec3f, each: f32) -> Grown {
 
 // The stuff that a grain of the block is made of.
 fn stuff_of(grain: u32) -> u32 {
-  let sort = rows[sample.rows.z + 2 * grain + 1].x;
-  return sorts[sort / 4][sort % 4];
+  let sort = rows[samples[which].rows.z + 2 * grain + 1].x;
+  return samples[which].firsts.y + sorts[samples[which].firsts.z + sort / 4][sort % 4];
 }
 
 // Small things strewn about, one in each cell or none. It tells how deep in one of them a place lies: 1 in its middle, 0

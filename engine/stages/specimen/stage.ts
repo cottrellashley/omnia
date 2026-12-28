@@ -1,10 +1,14 @@
 import type { PageName, SpecimenHeader } from '../../../contract/pages.ts';
-import type { DotsOnPage } from '../../../contract/specimen-page.ts';
-import { BYTES_A_ROW, MOST_ROWS, type OpenSpecimen } from '../../../contract/specimen-page.ts';
+import {
+  BYTES_A_ROW,
+  MOST_ROWS,
+  type OpenSpecimen,
+  type PieceOnPage,
+} from '../../../contract/specimen-page.ts';
 import { piecesOfMatter } from '../../../kit/looks/matter/matter.ts';
 import type { Chip } from '../../gpu/chip.ts';
 import type { DrawPass, Pass } from '../../gpu/passes.ts';
-import { type BufferPool, makeBufferPool, makeInnerPicture } from '../../gpu/pools.ts';
+import { makeBufferPool, makeInnerPicture } from '../../gpu/pools.ts';
 import { buildShader, type ShaderPiece } from '../../gpu/shaders.ts';
 import type { SampleSeen, SamplesSeen } from '../../plan/samples.ts';
 import clearCode from './clear.wgsl?raw';
@@ -17,11 +21,16 @@ import lampCode from './lamp.wgsl?raw';
 import lightCode from './light.wgsl?raw';
 import {
   BYTES,
+  between,
+  CLOUDS,
+  type Cloud,
+  cloudNumbers,
   copiesOf,
-  dotsNumbers,
+  fillingOf,
   lampNumbers,
+  PIECES,
   pictureNumbers,
-  pieceNumbers,
+  piecesNumbers,
   rowsOf,
   type SampleRows,
   SORTS,
@@ -30,14 +39,16 @@ import {
   sortNumbers,
   stuffNumbers,
 } from './numbers.ts';
+import { type InnerPictures, makePictures, type Size, type Views } from './pictures.ts';
 import shownCode from './shown.wgsl?raw';
 
 /*
  * The Specimen stage. It draws one sample of matter, or one that has begun to open inside another.
  *
- * First everything solid goes into a picture of washes, of the ways it faces, and of depth. The lamp sees the same forms
- * from its own side, for the shadows. Then light falls on all of it at once. What is clear and what glows is laid over
- * that, and the last steps are those of a camera.
+ * First it finds which form is nearest behind each pixel, and then it asks that one how it looks there. The lamp sees the
+ * same forms from its own side, for the shadows. Then light falls on all of it at once. What is clear and what glows is
+ * laid over that. Where a second sample opens inside the first, the same is done for it, and its light is laid over that
+ * of the first. The last steps are those of a camera.
  */
 
 /** A file of this stage. */
@@ -52,19 +63,16 @@ const EVERYWHERE = own('everywhere', everywhereCode);
 
 /** How many specimens are held: the two that a picture can show, and the next one on the way in or out. */
 export const HELD = 4;
-/** The most pieces of one specimen, and the most clouds of dots. */
-const PIECES = 32;
-const CLOUDS = 16;
-/** A struct that is chosen by its offset starts at a multiple of this. */
-const STEP = 256;
 /** The picture that the lamp sees of one sample is so many pixels across. */
 const SHADE_PIXELS = 1_024;
 /** The two samples that a picture can show. */
 const TWO = 2;
 
+/** Whatever is drawn says in one number whose it is, which of its pieces, and which of the many of that piece. */
+const [SAMPLE_AT, PIECE_AT] = [31, 26];
+
 interface Held extends SampleRows {
-  readonly slot: number;
-  readonly dots: readonly (DotsOnPage & { readonly copies: readonly [number, number] })[];
+  readonly clouds: readonly Cloud[];
 }
 
 /** One sample in the picture, with the page of it that is held. */
@@ -77,65 +85,43 @@ export interface SpecimenStage {
   /** Puts a specimen on the chip. Says no where every place is taken by one that `keep` names. */
   letIn(page: PageName, header: SpecimenHeader, specimen: OpenSpecimen, keep: ReadonlySet<PageName>): boolean;
   has(page: PageName): boolean;
+  /** Makes room for pictures of another size. No picture may be on its way while it does. */
+  resize(size: Size): void;
   /** Sets what the next picture shows. What is not held is left out. */
   show(seen: SamplesSeen, beat: number): void;
   readonly passes: readonly Pass[];
 }
 
-/** Builds the stage for a picture of one size, and the passes that draw it on the screen. */
+/** Builds the stage and the passes that draw it on the screen. The first picture has the size that is given here. */
 export async function buildSpecimenStage(
   chip: Chip,
-  {
-    width,
-    height,
-    format,
-  }: { readonly width: number; readonly height: number; readonly format: GPUTextureFormat },
+  { format, ...first }: Size & { readonly format: GPUTextureFormat },
 ): Promise<SpecimenStage> {
   const { device } = chip;
   const { UNIFORM, STORAGE } = GPUBufferUsage;
-  const pool = (name: string, slots: number, bytes: number, usage: number): BufferPool => {
+  const pool = (name: string, slots: number, bytes: number, usage: number) => {
     return makeBufferPool(chip, `specimen: ${name}`, { slots, bytes, usage });
   };
   const pictures = pool('the picture and the lamp', 2, BYTES.picture, UNIFORM);
-  const samples = pool('where the samples lie', TWO, BYTES.sample, UNIFORM);
-  const both = pool('both samples', 1, 2 * BYTES.sample, UNIFORM);
+  const samples = pool('where the samples lie', 1, TWO * BYTES.sample, UNIFORM);
   const rows = pool('rows', HELD, MOST_ROWS * BYTES_A_ROW, STORAGE);
   const stuffs = pool('stuffs', HELD, STUFFS * BYTES.stuff, UNIFORM);
   const sorts = pool('sorts of grain', HELD, 4 * SORTS, UNIFORM);
-  const pieces = pool('pieces', HELD, PIECES * STEP, UNIFORM);
-  const clouds = pool('clouds of dots', HELD, CLOUDS * STEP, UNIFORM);
+  const pieces = pool('pieces', HELD, PIECES * BYTES.piece, UNIFORM);
+  const clouds = pool('clouds of dots', HELD, CLOUDS * BYTES.dots, UNIFORM);
 
-  const inner = (name: string, format: 'rgba8unorm' | 'rgba16float' | 'depth32float', part = 1) => {
-    return makeInnerPicture(chip, `specimen: ${name}`, {
-      width: Math.ceil(width / part),
-      height: Math.ceil(height / part),
-      format,
-    }).createView();
-  };
-  const washes = inner('washes', 'rgba8unorm');
-  const facings = inner('the ways it faces', 'rgba16float');
-  const depths = inner('depth', 'depth32float');
   const shades = makeInnerPicture(chip, 'specimen: what the lamp sees', {
     width: TWO * SHADE_PIXELS,
     height: SHADE_PIXELS,
     format: 'depth32float',
   }).createView();
-  const darkRough = inner('the dark, uneven', 'rgba16float', 2);
-  const dark = inner('the dark', 'rgba16float', 2);
-  const light = inner('light', 'rgba16float');
-  const glows = inner('dots that glow', 'rgba16float');
-  const soft = inner('what is soft', 'rgba16float', 2);
-  const brightRough = inner('what is bright', 'rgba16float', 4);
-  const brightAcross = inner('what is bright, spread across', 'rgba16float', 4);
-  const bright = inner('what is bright, spread', 'rgba16float', 4);
-  const flat = inner('the picture before its edges are smooth', 'rgba8unorm');
 
   const shaderOf = ({ file, code }: ShaderPiece, ...parts: readonly ShaderPiece[]) => {
     return buildShader(chip, file, code, EYE, ...parts);
   };
   const matter = piecesOfMatter();
   const [formShader, clearShader, darkShader, lightShader, dotShader, shownShader] = await Promise.all([
-    shaderOf(FORMS, ...matter),
+    shaderOf(FORMS, EVERYWHERE, ...matter),
     shaderOf(own('clear', clearCode), FORMS, LAMP, ...matter),
     shaderOf(own('dark', darkCode), EVERYWHERE),
     shaderOf(own('light', lightCode), EVERYWHERE, LAMP),
@@ -145,26 +131,27 @@ export async function buildSpecimenStage(
 
   const { VERTEX, FRAGMENT } = GPUShaderStage;
   const anywhere = VERTEX | FRAGMENT;
-  const uniform = { type: 'uniform' } as const;
   const layout = (entries: Omit<GPUBindGroupLayoutEntry, 'binding'>[]) => {
     return device.createBindGroupLayout({
       entries: entries.map((entry, binding) => ({ binding, ...entry })),
     });
   };
-  const pictureLayout = layout([{ visibility: anywhere, buffer: uniform }]);
-  const sampleLayout = layout([
-    { visibility: anywhere, buffer: uniform },
+  const uniform = { visibility: anywhere, buffer: { type: 'uniform' } } as const;
+  const pictureLayout = layout([uniform]);
+  // The samples, their rows, stuffs, sorts of grain and pieces, and their clouds of dots.
+  const matterLayout = layout([
+    uniform,
     { visibility: anywhere, buffer: { type: 'read-only-storage' } },
-    { visibility: anywhere, buffer: uniform },
-    { visibility: FRAGMENT, buffer: uniform },
+    uniform,
+    uniform,
+    uniform,
+    uniform,
   ]);
-  const chosen = { type: 'uniform', hasDynamicOffset: true } as const;
-  const pieceLayout = layout([{ visibility: anywhere, buffer: chosen }]);
-  const cloudLayout = layout([{ visibility: VERTEX, buffer: chosen }]);
-  const depthTexture = { visibility: FRAGMENT, texture: { sampleType: 'depth' } } as const;
-  const behindLayout = layout([depthTexture, depthTexture]);
-  const layoutOf = (...groups: GPUBindGroupLayout[]) =>
-    device.createPipelineLayout({ bindGroupLayouts: groups });
+  const nearestLayout = layout([{ visibility: FRAGMENT, texture: { sampleType: 'uint' } }]);
+  const depthLayout = layout([{ visibility: FRAGMENT, texture: { sampleType: 'depth' } }]);
+  const layoutOf = (...groups: GPUBindGroupLayout[]) => {
+    return device.createPipelineLayout({ bindGroupLayouts: groups });
+  };
 
   const depthStencil = {
     format: 'depth32float',
@@ -172,22 +159,45 @@ export async function buildSpecimenStage(
     depthCompare: 'greater',
   } as const satisfies GPUDepthStencilState;
   const strip = { topology: 'triangle-strip' } as const;
-  const everywhere = (label: string, shader: GPUShaderModule, entry: string, onto: GPUTextureFormat) => {
+  const everywhere = (
+    label: string,
+    shader: GPUShaderModule,
+    entryPoint: string,
+    targets: readonly GPUColorTargetState[],
+  ) => {
     return device.createRenderPipelineAsync({
       label: `specimen: ${label}`,
       layout: 'auto',
       vertex: { module: shader, entryPoint: 'everywhere' },
-      fragment: { module: shader, entryPoint: entry, targets: [{ format: onto }] },
+      fragment: { module: shader, entryPoint, targets: [...targets] },
     });
   };
+  const washed = (hasGrains: boolean) => {
+    return device.createRenderPipelineAsync({
+      label: `specimen: washed${hasGrains ? ', with grains' : ''}`,
+      layout: layoutOf(pictureLayout, matterLayout, nearestLayout),
+      vertex: { module: formShader, entryPoint: 'everywhere' },
+      fragment: {
+        module: formShader,
+        entryPoint: 'washed',
+        targets: [{ format: 'rgba8unorm' }, { format: 'rgba16float' }],
+        constants: { has_grains: hasGrains ? 1 : 0 },
+      },
+      // It lies as far away as anything can, so it leaves out every pixel behind which there is no form.
+      depthStencil: { format: 'depth32float', depthWriteEnabled: false, depthCompare: 'less' },
+    });
+  };
+  const wide = { format: 'rgba16float' } as const;
   const [
-    solidPipeline,
+    foundPipeline,
     shadePipeline,
+    [washedPipeline, grainsPipeline],
     clearPipeline,
     dotPipeline,
     darkPipeline,
     evenPipeline,
     lightPipeline,
+    lightOverPipeline,
     softPipeline,
     brightPipeline,
     acrossPipeline,
@@ -196,53 +206,58 @@ export async function buildSpecimenStage(
     edgesPipeline,
   ] = await Promise.all([
     device.createRenderPipelineAsync({
-      label: 'specimen: solid',
-      layout: layoutOf(pictureLayout, sampleLayout, pieceLayout),
+      label: 'specimen: nearest',
+      layout: layoutOf(pictureLayout, matterLayout),
       vertex: { module: formShader, entryPoint: 'put' },
-      fragment: {
-        module: formShader,
-        entryPoint: 'solid',
-        targets: [{ format: 'rgba8unorm' }, { format: 'rgba16float' }],
-      },
+      fragment: { module: formShader, entryPoint: 'found', targets: [{ format: 'r32uint' }] },
       primitive: strip,
       depthStencil,
     }),
     device.createRenderPipelineAsync({
       label: 'specimen: shade',
-      layout: layoutOf(pictureLayout, sampleLayout, pieceLayout),
+      layout: layoutOf(pictureLayout, matterLayout),
       vertex: { module: formShader, entryPoint: 'put' },
       fragment: { module: formShader, entryPoint: 'shade', targets: [] },
       primitive: strip,
       depthStencil,
     }),
+    Promise.all([washed(false), washed(true)]),
     device.createRenderPipelineAsync({
       label: 'specimen: clear',
-      layout: layoutOf(pictureLayout, sampleLayout, pieceLayout, behindLayout),
+      layout: layoutOf(pictureLayout, matterLayout, depthLayout),
       vertex: { module: clearShader, entryPoint: 'put', constants: { draws_clear: 1 } },
       fragment: {
         module: clearShader,
         entryPoint: 'clear',
-        targets: [{ format: 'rgba16float', blend: OVER }],
+        targets: [
+          { ...wide, blend: OVER },
+          { format: 'r16float', blend: OVER },
+        ],
       },
       primitive: strip,
     }),
     device.createRenderPipelineAsync({
       label: 'specimen: dots',
-      layout: layoutOf(pictureLayout, sampleLayout, cloudLayout),
+      layout: layoutOf(pictureLayout, matterLayout),
       vertex: { module: dotShader, entryPoint: 'put_dot' },
-      fragment: { module: dotShader, entryPoint: 'glow', targets: [{ format: 'rgba16float', blend: ADDED }] },
+      fragment: { module: dotShader, entryPoint: 'glow', targets: [{ ...wide, blend: ADDED }] },
       primitive: strip,
       depthStencil: { ...depthStencil, depthWriteEnabled: false },
     }),
-    everywhere('dark', darkShader, 'dark', 'rgba16float'),
-    everywhere('even', darkShader, 'even', 'rgba16float'),
-    everywhere('light', lightShader, 'light', 'rgba16float'),
-    everywhere('soften', shownShader, 'soften', 'rgba16float'),
-    everywhere('brightest', shownShader, 'brightest', 'rgba16float'),
-    everywhere('spread across', shownShader, 'spread_across', 'rgba16float'),
-    everywhere('spread down', shownShader, 'spread_down', 'rgba16float'),
-    everywhere('shown', shownShader, 'shown', 'rgba8unorm'),
-    everywhere('smooth edges', shownShader, 'smooth_edges', format),
+    everywhere('dark', darkShader, 'dark', [wide]),
+    everywhere('even', darkShader, 'even', [wide]),
+    everywhere('light', lightShader, 'light', [wide, { format: 'r16float' }]),
+    everywhere('light over', lightShader, 'light_over', [
+      { ...wide, blend: OVER },
+      { format: 'r16float', blend: OVER },
+      { ...wide, blend: OVER },
+    ]),
+    everywhere('soften', shownShader, 'soften', [wide]),
+    everywhere('brightest', shownShader, 'brightest', [wide]),
+    everywhere('spread across', shownShader, 'spread_across', [wide]),
+    everywhere('spread down', shownShader, 'spread_down', [wide]),
+    everywhere('shown', shownShader, 'shown', [{ format: 'rgba8unorm' }]),
+    everywhere('smooth edges', shownShader, 'smooth_edges', [{ format }]),
   ]);
 
   const [eyeSlot, lampSlot] = [0, 1];
@@ -257,26 +272,16 @@ export async function buildSpecimenStage(
   };
   const eye = group(pictureLayout, { 0: pictures.at(eyeSlot) });
   const lamp = group(pictureLayout, { 0: pictures.at(lampSlot) });
-  const inPlace = Array.from({ length: TWO }, (_, place) => {
-    return Array.from({ length: HELD }, (_, slot) => {
-      return group(sampleLayout, {
-        0: samples.at(place),
-        1: rows.at(slot),
-        2: stuffs.at(slot),
-        3: sorts.at(slot),
-      });
-    });
+  const all = ({ buffer }: { readonly buffer: GPUBuffer }) => ({ buffer });
+  const matterGroup = group(matterLayout, {
+    0: samples.at(0),
+    1: all(rows),
+    2: all(stuffs),
+    3: all(sorts),
+    4: all(pieces),
+    5: all(clouds),
   });
-  const part = (pool: BufferPool, slot: number, bytes: number) => ({ ...pool.at(slot), size: bytes });
-  const pieceGroups = Array.from({ length: HELD }, (_, slot) => {
-    return group(pieceLayout, { 0: part(pieces, slot, BYTES.piece) });
-  });
-  const cloudGroups = Array.from({ length: HELD }, (_, slot) => {
-    return group(cloudLayout, { 0: part(clouds, slot, BYTES.dots) });
-  });
-  const behind = group(behindLayout, { 0: depths, 1: shades });
-  const between = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
-  const both0 = both.at(0);
+  const smooth = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
   const groupsOf = (
     pipeline: GPURenderPipeline,
     ...groups: Readonly<Record<number, GPUBindingResource>>[]
@@ -285,35 +290,161 @@ export async function buildSpecimenStage(
   };
   const picture = { 0: pictures.at(eyeSlot) };
 
+  /** The pictures of one size, and what the passes read of them. */
+  const on = (inner: InnerPictures) => {
+    const { nearest, depths, washes, facings, darkRough, dark, light, lenses, glows } = inner.views;
+    const { soft, brightRough, brightAcross, bright, flat } = inner.views;
+    const lit = (pipeline: GPURenderPipeline) => {
+      const forms = { 0: washes, 1: facings, 2: depths, 3: dark, 4: shades, 5: nearest };
+      return groupsOf(
+        pipeline,
+        { 0: pictures.at(eyeSlot), 1: pictures.at(lampSlot) },
+        { 0: samples.at(0) },
+        forms,
+      );
+    };
+    return {
+      ...inner,
+      groups: {
+        washed: [eye, matterGroup, group(nearestLayout, { 0: nearest })],
+        dark: groupsOf(darkPipeline, picture, { 0: facings, 1: depths }),
+        even: groupsOf(evenPipeline, {}, { 2: darkRough }),
+        light: lit(lightPipeline),
+        lightOver: lit(lightOverPipeline),
+        clear: [eye, matterGroup, group(depthLayout, { 0: depths })],
+        dots: [eye, matterGroup],
+        soften: groupsOf(softPipeline, picture, { 0: light, 1: lenses }),
+        brightest: groupsOf(brightPipeline, {}, { 0: light, 2: smooth, 6: glows }),
+        across: groupsOf(acrossPipeline, picture, { 0: brightRough, 2: smooth }),
+        down: groupsOf(downPipeline, picture, { 0: brightAcross, 2: smooth }),
+        shown: groupsOf(shownPipeline, picture, {
+          0: light,
+          1: lenses,
+          2: smooth,
+          3: soft,
+          4: bright,
+          6: glows,
+        }),
+        edges: groupsOf(edgesPipeline, picture, { 2: smooth, 5: flat, 6: glows }),
+      },
+    };
+  };
+  let now = on(makePictures(chip, first));
+
   const held = new Map<PageName, Held>();
   let shown: readonly Shown[] = [];
+
+  type Groups = keyof typeof now.groups;
+  type Onto = keyof Views | 'screen';
+  const onto = (views: readonly Onto[], loadOp: GPULoadOp) => (screen: GPUTextureView) => ({
+    colorAttachments: views.map((name) => ({
+      view: name === 'screen' ? screen : now.views[name],
+      loadOp,
+      storeOp: 'store' as const,
+    })),
+  });
+  const start = (pass: GPURenderPassEncoder, pipeline: GPURenderPipeline, groups: Groups) => {
+    pass.setPipeline(pipeline);
+    for (const [at, group] of now.groups[groups].entries()) pass.setBindGroup(at, group);
+  };
 
   /** Runs a pass that works on every pixel. */
   const step = (
     name: string,
     pipeline: GPURenderPipeline,
-    groups: readonly GPUBindGroup[],
-    onto: GPUTextureView | 'screen',
+    groups: Groups,
+    views: readonly Onto[],
+    { loadOp = 'clear', idle }: { readonly loadOp?: GPULoadOp; idle?(): boolean } = {},
   ): DrawPass => ({
-    name,
-    onto: (screen) => ({
-      colorAttachments: [{ view: onto === 'screen' ? screen : onto, loadOp: 'clear', storeOp: 'store' }],
-    }),
+    name: `specimen: ${name}`,
+    ...(idle && { idle }),
+    onto: onto(views, loadOp),
     draw(pass) {
-      pass.setPipeline(pipeline);
-      for (const [at, group] of groups.entries()) pass.setBindGroup(at, group);
+      start(pass, pipeline, groups);
       pass.draw(3);
     },
   });
 
-  function drawPieces(pass: GPURenderPassEncoder, place: number, which: 'hasSolid' | 'hasClear'): void {
-    const { held: sample } = shown[place] as Shown;
-    pass.setBindGroup(1, (inPlace[place] as GPUBindGroup[])[sample.slot] as GPUBindGroup);
-    for (const [nth, piece] of sample.entry.pieces.entries()) {
-      if (!piece[which] || piece.forms[1] === 0) continue;
-      pass.setBindGroup(2, pieceGroups[sample.slot] as GPUBindGroup, [nth * STEP]);
-      pass.draw(4, piece.forms[1] * copiesOf(piece));
+  function drawPieces(
+    pass: GPURenderPassEncoder,
+    place: number,
+    which: (piece: PieceOnPage) => boolean,
+  ): void {
+    for (const [nth, piece] of (shown[place]?.held.entry.pieces ?? []).entries()) {
+      if (which(piece)) pass.draw(4, piece.forms[1] * copiesOf(piece), 0, firstOf(place, nth));
     }
+  }
+  const isSolid = ({ hasSolid, forms }: PieceOnPage) => hasSolid && forms[1] > 0;
+  const isClear = ({ hasClear, forms }: PieceOnPage) => hasClear && forms[1] > 0;
+
+  /** Draws one of the samples: the first one over the whole picture, and the second one where it has opened. */
+  function passesFor(place: 0 | 1): Pass[] {
+    const isInner = place === 1;
+    const over = isInner ? ', of the inner one' : '';
+    const idle = () => shown.length <= place;
+    const loadOp = isInner ? 'load' : 'clear';
+    return [
+      {
+        name: `specimen: nearest${over}`,
+        idle,
+        onto: () => ({
+          colorAttachments: [{ view: now.views.nearest, loadOp: 'clear', storeOp: 'store' }],
+          depthStencilAttachment: {
+            view: now.views.depths,
+            depthLoadOp: 'clear',
+            depthClearValue: 0,
+            depthStoreOp: 'store',
+          },
+        }),
+        draw(pass) {
+          pass.setPipeline(foundPipeline);
+          pass.setBindGroup(0, eye);
+          pass.setBindGroup(1, matterGroup);
+          drawPieces(pass, place, isSolid);
+        },
+      },
+      {
+        name: `specimen: washed${over}`,
+        idle,
+        onto: (screen) => ({
+          ...onto(['washes', 'facings'], 'clear')(screen),
+          depthStencilAttachment: { view: now.views.depths, depthReadOnly: true },
+        }),
+        draw(pass) {
+          const { block } = (shown[place] as Shown).held.entry;
+          start(pass, block ? grainsPipeline : washedPipeline, 'washed');
+          pass.draw(3);
+        },
+      },
+      step(`dark${over}`, darkPipeline, 'dark', ['darkRough'], { idle }),
+      step(`even${over}`, evenPipeline, 'even', ['dark'], { idle }),
+      isInner
+        ? step('light over', lightOverPipeline, 'lightOver', ['light', 'lenses', 'glows'], { idle, loadOp })
+        : step('light', lightPipeline, 'light', ['light', 'lenses']),
+      {
+        name: `specimen: clear${over}`,
+        idle,
+        onto: onto(['light', 'lenses'], 'load'),
+        draw(pass) {
+          start(pass, clearPipeline, 'clear');
+          drawPieces(pass, place, isClear);
+        },
+      },
+      {
+        name: `specimen: dots${over}`,
+        idle,
+        onto: (screen) => ({
+          ...onto(['glows'], loadOp)(screen),
+          depthStencilAttachment: { view: now.views.depths, depthReadOnly: true },
+        }),
+        draw(pass) {
+          start(pass, dotPipeline, 'dots');
+          for (const [nth, { count, copies }] of (shown[place] as Shown).held.clouds.entries()) {
+            pass.draw(4, count * copies[1], 0, firstOf(place, nth));
+          }
+        },
+      },
+    ];
   }
 
   const passes: Pass[] = [
@@ -331,109 +462,21 @@ export async function buildSpecimenStage(
       draw(pass) {
         pass.setPipeline(shadePipeline);
         pass.setBindGroup(0, lamp);
+        pass.setBindGroup(1, matterGroup);
         for (const place of shown.keys()) {
           pass.setViewport(place * SHADE_PIXELS, 0, SHADE_PIXELS, SHADE_PIXELS, 0, 1);
-          drawPieces(pass, place, 'hasSolid');
+          drawPieces(pass, place, isSolid);
         }
       },
     },
-    {
-      name: 'specimen: forms',
-      onto: () => ({
-        colorAttachments: [
-          { view: washes, loadOp: 'clear', storeOp: 'store' },
-          { view: facings, loadOp: 'clear', storeOp: 'store' },
-        ],
-        depthStencilAttachment: {
-          view: depths,
-          depthLoadOp: 'clear',
-          depthClearValue: 0,
-          depthStoreOp: 'store',
-        },
-      }),
-      draw(pass) {
-        pass.setPipeline(solidPipeline);
-        pass.setBindGroup(0, eye);
-        for (const place of shown.keys()) drawPieces(pass, place, 'hasSolid');
-      },
-    },
-    step(
-      'specimen: dark',
-      darkPipeline,
-      groupsOf(darkPipeline, picture, { 0: facings, 1: depths }),
-      darkRough,
-    ),
-    step('specimen: even', evenPipeline, groupsOf(evenPipeline, {}, { 2: darkRough }), dark),
-    step(
-      'specimen: light',
-      lightPipeline,
-      groupsOf(
-        lightPipeline,
-        { 0: pictures.at(eyeSlot), 1: pictures.at(lampSlot) },
-        { 0: both0 },
-        { 0: washes, 1: facings, 2: depths, 3: dark, 4: shades },
-      ),
-      light,
-    ),
-    {
-      name: 'specimen: clear',
-      onto: () => ({ colorAttachments: [{ view: light, loadOp: 'load', storeOp: 'store' }] }),
-      draw(pass) {
-        pass.setPipeline(clearPipeline);
-        pass.setBindGroup(0, eye);
-        pass.setBindGroup(3, behind);
-        for (const place of shown.keys()) drawPieces(pass, place, 'hasClear');
-      },
-    },
-    {
-      name: 'specimen: dots',
-      onto: () => ({
-        colorAttachments: [{ view: glows, loadOp: 'clear', storeOp: 'store' }],
-        depthStencilAttachment: { view: depths, depthReadOnly: true },
-      }),
-      draw(pass) {
-        pass.setPipeline(dotPipeline);
-        pass.setBindGroup(0, eye);
-        for (const [place, { held: sample }] of shown.entries()) {
-          pass.setBindGroup(1, (inPlace[place] as GPUBindGroup[])[sample.slot] as GPUBindGroup);
-          for (const [nth, { count, copies }] of sample.dots.entries()) {
-            pass.setBindGroup(2, cloudGroups[sample.slot] as GPUBindGroup, [nth * STEP]);
-            pass.draw(4, count * copies[1]);
-          }
-        }
-      },
-    },
-    step('specimen: soften', softPipeline, groupsOf(softPipeline, picture, { 0: light, 1: depths }), soft),
-    step(
-      'specimen: brightest',
-      brightPipeline,
-      groupsOf(brightPipeline, {}, { 0: light, 2: between, 6: glows }),
-      brightRough,
-    ),
-    step(
-      'specimen: spread across',
-      acrossPipeline,
-      groupsOf(acrossPipeline, picture, { 0: brightRough, 2: between }),
-      brightAcross,
-    ),
-    step(
-      'specimen: spread down',
-      downPipeline,
-      groupsOf(downPipeline, picture, { 0: brightAcross, 2: between }),
-      bright,
-    ),
-    step(
-      'specimen: shown',
-      shownPipeline,
-      groupsOf(shownPipeline, picture, { 0: light, 1: depths, 2: between, 3: soft, 4: bright, 6: glows }),
-      flat,
-    ),
-    step(
-      'specimen: smooth edges',
-      edgesPipeline,
-      groupsOf(edgesPipeline, picture, { 2: between, 5: flat, 6: glows }),
-      'screen',
-    ),
+    ...passesFor(0),
+    ...passesFor(1),
+    step('soften', softPipeline, 'soften', ['soft']),
+    step('brightest', brightPipeline, 'brightest', ['brightRough']),
+    step('spread across', acrossPipeline, 'across', ['brightAcross']),
+    step('spread down', downPipeline, 'down', ['bright']),
+    step('shown', shownPipeline, 'shown', ['flat']),
+    step('smooth edges', edgesPipeline, 'edges', ['screen']),
   ];
 
   return {
@@ -447,48 +490,45 @@ export async function buildSpecimenStage(
         held.delete(out[0]);
         slot = out[1].slot;
       }
-      const dots = entry.pieces.flatMap(({ dots, copies }) => dots.map((cloud) => ({ ...cloud, copies })));
+      const own = entry.pieces.flatMap(({ dots, copies }) => dots.map((cloud) => ({ ...cloud, copies })));
       rows.write(slot, written);
       stuffs.write(slot, stuffNumbers(entry.surfaces));
       sorts.write(slot, sortNumbers(entry.block?.sorts ?? []));
-      pieces.write(slot, inSteps(entry.pieces.map((piece, nth) => pieceNumbers(piece, 1 + nth * 9_973))));
-      const surfaceOf = (nth: number) => entry.surfaces[nth] as (typeof entry.surfaces)[number];
-      clouds.write(
-        slot,
-        inSteps(dots.map((cloud) => dotsNumbers(cloud, surfaceOf(cloud.surface), cloud.copies))),
-      );
-      held.set(page, { slot, entry, rows: rowsOf(header), dots });
+      pieces.write(slot, piecesNumbers(entry.pieces));
+      clouds.write(slot, cloudNumbers(own, entry.surfaces));
+      held.set(page, { slot, entry, rows: rowsOf(header), clouds: own });
       return true;
     },
-    show({ samples: seen, perspective, lamp }, beat) {
+    resize(size) {
+      if (size.width === now.size.width && size.height === now.size.height) return;
+      now.giveBack();
+      now = on(makePictures(chip, size));
+    },
+    show({ samples: seen, opening, perspective, lamp }, beat) {
       shown = seen.flatMap((sample) => {
         const known = held.get(sample.page);
         return known ? [{ held: known, seen: sample }] : [];
       });
-      const numbers = { width, height, perspective, beat, lamp };
+      const numbers = { ...now.size, perspective, beat, lamp, opening };
       pictures.write(eyeSlot, pictureNumbers(numbers));
       pictures.write(lampSlot, lampNumbers(numbers, SHADE_PIXELS));
-      const window = shown[1]?.seen.window;
-      const placed = shown.map(({ held, seen }, nth) => {
-        const side = window ? (nth === 0 ? -1 : 1) : 0;
-        return sampleNumbers(held, seen, window, side);
-      });
-      const together = new Uint8Array(2 * BYTES.sample);
-      for (const [nth, written] of placed.entries()) {
-        samples.write(nth, written);
-        together.set(written, nth * BYTES.sample);
+      const [outer, inner] = shown.map(({ held, seen }) => fillingOf(held, seen));
+      if (!outer) return;
+      // One thing fills the whole picture, so there is no line where the one sample ends and the other begins.
+      const filling = inner ? between(outer, inner, opening?.mixed ?? 1) : outer;
+      const placed = new Uint8Array(TWO * BYTES.sample);
+      for (const [place, { held, seen }] of shown.entries()) {
+        placed.set(sampleNumbers(held, seen, filling), place * BYTES.sample);
       }
-      both.write(0, together);
+      samples.write(0, placed);
     },
     passes,
   };
 }
 
-/** Structs one after another, each at a step of its own, so that a pass can choose one by its offset. */
-function inSteps(structs: readonly Uint8Array[]): Uint8Array<ArrayBuffer> {
-  const all = new Uint8Array(Math.max(1, structs.length) * STEP);
-  for (const [nth, struct] of structs.entries()) all.set(struct, nth * STEP);
-  return all;
+/** The number of the first of what one piece of a sample is drawn as. The others follow it. */
+function firstOf(place: number, nth: number): number {
+  return ((place << SAMPLE_AT) | (nth << PIECE_AT)) >>> 0;
 }
 
 /** Lays a colour over what is there, by how much of the pixel it covers. */

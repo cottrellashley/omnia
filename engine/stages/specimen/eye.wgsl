@@ -19,6 +19,11 @@ struct Picture {
   toward: vec4f,
   // The way to the lamp.
   lamp: vec4f,
+  // Where one sample opens inside another: the middle of the opening, and its radius in widths.
+  opening: vec3f,
+  // How much shows of what the inner one is made of, and how much of what fills it.
+  things: f32,
+  fills: f32,
 }
 
 struct Sample {
@@ -29,10 +34,6 @@ struct Sample {
   // Where its pin lies, and how many widths it reaches.
   at: vec3f,
   reach: f32,
-  // The window that it shows in: its middle, its radius, and 1 for inside it, -1 for outside, or 0 for everywhere.
-  window: vec2f,
-  opened: f32,
-  side: f32,
   // What fills it: the colour away from the lamp and toward it, and how many widths away something is half lost.
   dark: vec3f,
   sight: f32,
@@ -41,12 +42,23 @@ struct Sample {
   each: f32,
   // Where its rows begin: flat sides, copies, grains and cells.
   rows: vec4u,
+  // The first of its pieces, of its stuffs, of its sorts of grain and of its clouds of dots.
+  firsts: vec4u,
   // Where its middle lies in it, counted from the pin.
   middle: vec4f,
   // The block of grains: how far it reaches, and how many cells it has along each axis.
   box: vec4f,
-  cells: vec4u,
+  cells: vec3u,
+  // The row at which its forms begin.
+  forms: u32,
 }
+
+// A picture shows two samples at most. Whatever is drawn says in one number whose it is, which of its pieces, and which
+// of the many of that piece.
+const PIECE_AT = 26u;
+const NTH = 0x3ffffffu;
+// The sample that a pass is at work on, from its first line on.
+var<private> which: u32;
 
 const TURN = 6.283185307;
 
@@ -81,9 +93,20 @@ fn chances(seed: u32) -> vec3f {
   return vec3f(chance(seed * 3), chance(seed * 3 + 1), chance(seed * 3 + 2));
 }
 
-// Whether a window lets a point of the picture show what lies in it.
-fn shows_at(sample: Sample, point: vec2f) -> bool {
-  return (sample.opened - distance(point, sample.window)) * sample.side >= 0;
+// How much of the inner sample shows at a point of the picture. What it is made of comes first, and hides what the outer one
+// shows there. What fills it spreads out from its middle later.
+fn opened_at(point: vec2f, is_thing: bool) -> f32 {
+  if (is_thing) { return picture.things; }
+  let away = distance(point, picture.opening.xy) / max(picture.opening.z, 1e-6);
+  return picture.fills * (1 - smoothstep(0.25, 1.0, away));
+}
+
+// The radius over which the lens spreads a point, in widths. It is less than 0 behind the middle of the picture, and more
+// before it, so what lies nearer always has the higher number. Far away it comes close to a limit, as with any lens.
+const LENS = 0.011;
+
+fn lens_at(toward: f32) -> f32 {
+  return LENS * picture.perspective * toward / max(1 - picture.perspective * toward, 0.1);
 }
 
 fn turned(turn: vec4f, way: vec3f) -> vec3f {

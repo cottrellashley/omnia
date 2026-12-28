@@ -1,5 +1,8 @@
 // The forms of a specimen. Each is drawn as a flat piece of the picture that is large enough to hold it, and for each
 // pixel of that the line of sight is followed through the form itself. So a ball is round at any size.
+//
+// Many forms lie behind one pixel, and only the first of them is seen. So what is solid is drawn in two steps. The first
+// keeps no more than which form is nearest. The second goes over the picture once, and asks that form alone how it looks.
 
 struct Stuff {
   wash: vec3f,
@@ -35,14 +38,25 @@ struct Piece {
 }
 
 @group(0) @binding(0) var<uniform> picture: Picture;
-@group(1) @binding(0) var<uniform> sample: Sample;
+@group(1) @binding(0) var<uniform> samples: array<Sample, 2>;
+// All that is held of any specimen lies in one row each.
 @group(1) @binding(1) var<storage, read> rows: array<vec4u>;
-@group(1) @binding(2) var<uniform> stuffs: array<Stuff, 64>;
-// The stuff of each sort of grain.
-@group(1) @binding(3) var<uniform> sorts: array<vec4u, 4>;
-@group(2) @binding(0) var<uniform> piece: Piece;
+@group(1) @binding(2) var<uniform> stuffs: array<Stuff, 256>;
+// The stuff of each sort of grain, four to a row.
+@group(1) @binding(3) var<uniform> sorts: array<vec4u, 64>;
+@group(1) @binding(4) var<uniform> pieces: array<Piece, 128>;
 // Whether this pass draws what is clear, or what is not. A piece can have forms of both sorts.
 override draws_clear = false;
+// Whether the specimen is one of those with a block of grains. The others are drawn without the long way of finding one.
+override has_grains = false;
+// The piece that a pass is at work on.
+var<private> part: u32;
+
+// Takes up the sample and the piece that a number speaks of.
+fn take_up(who: u32) {
+  which = who >> 31;
+  part = samples[which].firsts.x + ((who >> PIECE_AT) & 31);
+}
 
 const BALL = 0u;
 const EGG = 1u;
@@ -77,19 +91,40 @@ const LINE = 0.004;
 const LINE_BEGINS = 0.10;
 const LINE_ENDS = 0.48;
 
+// One form as the picture sees it. Whatever is drawn of it follows from this and from the pixel.
+struct Form {
+  // Its two ends, each with its radius.
+  from_end: vec4f,
+  to_end: vec4f,
+  // Its sort, its stuff, its sides, and a number of its own.
+  what: vec4u,
+  // The copy that it is part of: how it is turned, where it lies in the sample, and how large it is.
+  turn: vec4f,
+  home: vec4f,
+  // For a fine line: how much of it stands, how bright that is, its radius in pixels, and how smooth its sides are.
+  line: vec4f,
+}
+
+const NO_FORM = Form(vec4f(0), vec4f(0), vec4u(0), vec4f(0), vec4f(0), vec4f(0));
+
 struct Put {
   @builtin(position) corner: vec4f,
-  @location(0) point: vec2f,
-  // The form as the picture sees it: its two ends, each with its radius.
-  @location(1) @interpolate(flat) from_end: vec4f,
-  @location(2) @interpolate(flat) to_end: vec4f,
-  // Its sort, its stuff, its sides, and a number of its own.
-  @location(3) @interpolate(flat) what: vec4u,
-  // The copy that it is part of: how it is turned, where it lies in the sample, and how large it is.
-  @location(4) @interpolate(flat) turn: vec4f,
-  @location(5) @interpolate(flat) home: vec4f,
-  // For a fine line: how much of it stands, how bright that is, its radius in pixels, and how smooth its sides are.
-  @location(6) @interpolate(flat) line: vec4f,
+  @location(0) @interpolate(flat) from_end: vec4f,
+  @location(1) @interpolate(flat) to_end: vec4f,
+  @location(2) @interpolate(flat) what: vec4u,
+  @location(3) @interpolate(flat) turn: vec4f,
+  @location(4) @interpolate(flat) home: vec4f,
+  @location(5) @interpolate(flat) line: vec4f,
+  @location(6) @interpolate(flat) who: u32,
+}
+
+// The point of the picture at which a pixel lies. Both steps get it in the same way, so that they meet the same form.
+fn point_at(corner: vec2f) -> vec2f {
+  return (corner - picture.size / 2) * vec2f(1, -1) * picture.pixel;
+}
+
+fn form_of(put: Put) -> Form {
+  return Form(put.from_end, put.to_end, put.what, put.turn, put.home, put.line);
 }
 
 // How much of a line the lens leaves at one of its ends: before the middle, and behind it.
@@ -100,18 +135,18 @@ fn left_of_line(end: vec4f) -> vec2f {
 
 // Where a point of the sample lies, along the three ways in which the picture is seen.
 fn seen(place: vec3f) -> vec3f {
-  let to_eye = sample.x.xyz * place.x + sample.y.xyz * place.y + sample.z.xyz * place.z;
-  return along_ways(to_eye * sample.reach + sample.at);
+  let to_eye = samples[which].x.xyz * place.x + samples[which].y.xyz * place.y + samples[which].z.xyz * place.z;
+  return along_ways(to_eye * samples[which].reach + samples[which].at);
 }
 
 fn along_ways(place: vec3f) -> vec3f {
   return vec3f(dot(picture.right.xyz, place), dot(picture.up.xyz, place), dot(picture.toward.xyz, place));
 }
 
-// The other way round, for a way and not for a place: from the picture into the sample.
+// The other way round, for a way and not for a place: from the picture into the samples[which].
 fn into_sample(way: vec3f) -> vec3f {
   let to_eye = picture.right.xyz * way.x + picture.up.xyz * way.y + picture.toward.xyz * way.z;
-  return vec3f(dot(sample.x.xyz, to_eye), dot(sample.y.xyz, to_eye), dot(sample.z.xyz, to_eye));
+  return vec3f(dot(samples[which].x.xyz, to_eye), dot(samples[which].y.xyz, to_eye), dot(samples[which].z.xyz, to_eye));
 }
 
 // How far before the middle of the picture a place lies for the eye, whoever sees it.
@@ -127,72 +162,72 @@ fn reached(end: vec4f, least: ptr<function, vec2f>, most: ptr<function, vec2f>) 
   *most = max(*most, max((end.xy + end.w) / near, (end.xy + end.w) / far));
 }
 
-@vertex
-fn put(@builtin(vertex_index) corner: u32, @builtin(instance_index) nth: u32) -> Put {
-  var out: Put;
-  out.corner = vec4f(0, 0, 0, 1);
-  let form = nth % piece.forms.y;
-  let copy = (nth / piece.forms.y) % piece.copies.y;
-  let again = nth / (piece.forms.y * piece.copies.y);
-  let one_way = vec3u(again % piece.counts.x, (again / piece.counts.x) % piece.counts.y, again / (piece.counts.x * piece.counts.y));
-  let shift = vec3f(vec3i(one_way) - vec3i(piece.counts / 2));
+// Where a form stands at this moment, as whoever looks at the picture sees it. What does not show has no size.
+fn placed(who: u32) -> Form {
+  let nth = who & NTH;
+  let form = nth % pieces[part].forms.y;
+  let copy = (nth / pieces[part].forms.y) % pieces[part].copies.y;
+  let again = nth / (pieces[part].forms.y * pieces[part].copies.y);
+  let one_way = vec3u(again % pieces[part].counts.x, (again / pieces[part].counts.x) % pieces[part].counts.y, again / (pieces[part].counts.x * pieces[part].counts.y));
+  let shift = vec3f(vec3i(one_way) - vec3i(pieces[part].counts / 2));
 
-  let first = bitcast<vec4f>(rows[sample.rows.y + 2 * (piece.copies.x + copy)]);
-  let own_turn = bitcast<vec4f>(rows[sample.rows.y + 2 * (piece.copies.x + copy) + 1]);
-  var place = first.xyz + piece.step_a * shift.x + piece.step_b * shift.y + piece.step_c * shift.z;
+  let first = bitcast<vec4f>(rows[samples[which].rows.y + 2 * (pieces[part].copies.x + copy)]);
+  let own_turn = bitcast<vec4f>(rows[samples[which].rows.y + 2 * (pieces[part].copies.x + copy) + 1]);
+  var place = first.xyz + pieces[part].step_a * shift.x + pieces[part].step_b * shift.y + pieces[part].step_c * shift.z;
   var size = first.w;
 
   // How it moves. Every path comes back to its start after one beat.
-  let seed = stirred(piece.seed + copy + 4099 * again);
-  let own = select(chances(seed), vec3f(0), piece.in_step > 0);
-  let more = select(chances(seed + 1), vec3f(0), piece.in_step > 0);
-  place += piece.stray * (0.72 * sin(TURN * (picture.beat + own)) + 0.28 * sin(TURN * (2 * picture.beat + more)));
+  let seed = stirred(pieces[part].seed + copy + 4099 * again);
+  let own = select(chances(seed), vec3f(0), pieces[part].in_step > 0);
+  let more = select(chances(seed + 1), vec3f(0), pieces[part].in_step > 0);
+  place += pieces[part].stray * (0.72 * sin(TURN * (picture.beat + own)) + 0.28 * sin(TURN * (2 * picture.beat + more)));
   var turn = own_turn;
-  let swing = piece.rock.w * sin(TURN * (vec3f(1, 1, 2) * picture.beat + more.yzx));
-  if (piece.rock.w != 0) {
-    let has_axis = dot(piece.rock.xyz, piece.rock.xyz) > 0;
-    let about = select(swing * vec3f(0.62, 0.62, 0.48), piece.rock.xyz * swing.x, has_axis);
+  let swing = pieces[part].rock.w * sin(TURN * (vec3f(1, 1, 2) * picture.beat + more.yzx));
+  if (pieces[part].rock.w != 0) {
+    let has_axis = dot(pieces[part].rock.xyz, pieces[part].rock.xyz) > 0;
+    let about = select(swing * vec3f(0.62, 0.62, 0.48), pieces[part].rock.xyz * swing.x, has_axis);
     let angle = max(length(about), 1e-6);
     turn = both_turns(turn, turn_about(about / angle, angle));
   }
-  if (piece.spin.w != 0) {
-    turn = both_turns(turn, turn_about(piece.spin.xyz, TURN * (piece.spin.w * picture.beat + own.x)));
+  if (pieces[part].spin.w != 0) {
+    turn = both_turns(turn, turn_about(pieces[part].spin.xyz, TURN * (pieces[part].spin.w * picture.beat + own.x)));
   }
-  size *= 1 + piece.swell * sin(TURN * (picture.beat + own.y));
+  size *= 1 + pieces[part].swell * sin(TURN * (picture.beat + own.y));
 
   let middle = seen(place);
-  if (piece.within > 0) {
+  if (pieces[part].within > 0) {
     // A frame or a crowd that goes on without end thins out at the last, and has no edge.
-    size *= 1 - smoothstep(0.82, 1.0, distance(place, sample.middle.xyz) / piece.within);
+    size *= 1 - smoothstep(0.82, 1.0, distance(place, samples[which].middle.xyz) / pieces[part].within);
   }
-  if (piece.way == MAKES_WAY) {
+  if (pieces[part].way == MAKES_WAY) {
     size *= 1 - smoothstep(WAY_BEGINS, WAY_ENDS, before_the_eye(middle));
   }
-  if (size <= 0) { return out; }
+  if (size <= 0) { return NO_FORM; }
 
-  let row = 3 * (piece.forms.x + form);
+  let row = samples[which].forms + 3 * (pieces[part].forms.x + form);
   var from_end = bitcast<vec4f>(rows[row]);
   var to_end = bitcast<vec4f>(rows[row + 1]);
   let last = rows[row + 2];
   let sort = last.z & 0xffu;
-  if (sort != GRAINS && (stuffs[last.z >> 8].clear > 0) != draws_clear) { return out; }
-  if (piece.wave.w != 0 && sort == ROD) {
+  let stuff = samples[which].firsts.y + (last.z >> 8);
+  if (sort != GRAINS && (stuffs[stuff].clear > 0) != draws_clear) { return NO_FORM; }
+  if (pieces[part].wave.w != 0 && sort == ROD) {
     let along = bitcast<vec2f>(last.xy);
-    let phase = TURN * (along / piece.long - piece.runs * picture.beat + own.z);
+    let phase = TURN * (along / pieces[part].long - pieces[part].runs * picture.beat + own.z);
     // At its root a thread holds still. Further along the wave is as wide as it gets.
-    let wide = piece.wave.w * smoothstep(vec2f(0), vec2f(1.2 * piece.long), along);
-    from_end = vec4f(from_end.xyz + piece.wave.xyz * wide.x * sin(phase.x), from_end.w);
-    to_end = vec4f(to_end.xyz + piece.wave.xyz * wide.y * sin(phase.y), to_end.w);
+    let wide = pieces[part].wave.w * smoothstep(vec2f(0), vec2f(1.2 * pieces[part].long), along);
+    from_end = vec4f(from_end.xyz + pieces[part].wave.xyz * wide.x * sin(phase.x), from_end.w);
+    to_end = vec4f(to_end.xyz + pieces[part].wave.xyz * wide.y * sin(phase.y), to_end.w);
   }
 
-  let grown = size * sample.reach;
+  let grown = size * samples[which].reach;
   var one = vec4f(seen(place + size * turned(turn, from_end.xyz)), from_end.w * grown);
   var two = vec4f(seen(place + size * turned(turn, to_end.xyz)), to_end.w * grown);
   var line = vec4f(1, 1, 0, 0);
   if (sort == ROD && picture.toward.z > 0.999) {
     let pixel = picture.pixel * max(1 - picture.perspective * vec2f(one.z, two.z), vec2f(0.04));
     var wide = vec2f(one.w, two.w) / pixel;
-    if (stuffs[last.z >> 8].glow > 0) {
+    if (stuffs[stuff].glow > 0) {
       let left_one = left_of_line(one);
       let left_two = left_of_line(two);
       wide *= vec2f(left_one.x * left_one.y, left_two.x * left_two.y);
@@ -206,10 +241,24 @@ fn put(@builtin(vertex_index) corner: u32, @builtin(instance_index) nth: u32) ->
       line.x = min(wide.x + wide.y, 1.0);
       wide = max(wide, vec2f(0.5));
     }
-    if (line.x < 0.04) { return out; }
+    if (line.x < 0.04) { return NO_FORM; }
     one.w = wide.x * pixel.x;
     two.w = wide.y * pixel.y;
   }
+  return Form(one, two, vec4u(sort, stuff, last.w, seed + form), turn, vec4f(place, size), line);
+}
+
+@vertex
+fn put(@builtin(vertex_index) corner: u32, @builtin(instance_index) who: u32) -> Put {
+  var out: Put;
+  out.corner = vec4f(0, 0, 0, 1);
+  take_up(who);
+  let form = placed(who);
+  if (form.home.w <= 0) { return out; }
+
+  let one = form.from_end;
+  let two = form.to_end;
+  let sort = form.what.x;
   var least = vec2f(1e9);
   var most = vec2f(-1e9);
   if (sort == ROD) {
@@ -228,21 +277,17 @@ fn put(@builtin(vertex_index) corner: u32, @builtin(instance_index) nth: u32) ->
 
   least = max(least - picture.pixel, -picture.half);
   most = min(most + picture.pixel, picture.half);
-  if (sample.side > 0 && picture.perspective >= 0 && picture.toward.z > 0.999) {
-    least = max(least, sample.window - sample.opened);
-    most = min(most, sample.window + sample.opened);
-  }
   if (any(least >= most)) { return out; }
 
   let point = mix(least, most, vec2f(vec2u(corner & 1, corner >> 1)));
   out.corner = vec4f(point / picture.half, 0, 1);
-  out.point = point;
   out.from_end = one;
   out.to_end = two;
-  out.what = vec4u(sort, last.z >> 8, last.w, seed + form);
-  out.turn = turn;
-  out.home = vec4f(place, size);
-  out.line = line;
+  out.what = form.what;
+  out.turn = form.turn;
+  out.home = form.home;
+  out.line = form.line;
+  out.who = who;
   return out;
 }
 
@@ -329,7 +374,7 @@ fn through_solid(start: vec3f, way: vec3f, sides: vec2u, edge: f32) -> Met {
   var leaves = 1e9;
   var front = 0u;
   for (var side = 0u; side < sides.y; side += 1) {
-    let flat = bitcast<vec4f>(rows[sample.rows.x + sides.x + side]);
+    let flat = bitcast<vec4f>(rows[samples[which].rows.x + sides.x + side]);
     let away = flat.w - dot(start, flat.xyz);
     let toward = dot(way, flat.xyz);
     if (abs(toward) < 1e-9) {
@@ -352,11 +397,11 @@ fn through_solid(start: vec3f, way: vec3f, sides: vec2u, edge: f32) -> Met {
 
 // Which way a flat side faces. Close to an edge it turns toward the side beyond, as a worn edge does.
 fn rounded_side(place: vec3f, sides: vec2u, front: u32, edge: f32) -> vec3f {
-  let own = bitcast<vec4f>(rows[sample.rows.x + sides.x + front]).xyz;
+  let own = bitcast<vec4f>(rows[samples[which].rows.x + sides.x + front]).xyz;
   var facing = own;
   for (var side = 0u; side < sides.y; side += 1) {
     if (side == front) { continue; }
-    let flat = bitcast<vec4f>(rows[sample.rows.x + sides.x + side]);
+    let flat = bitcast<vec4f>(rows[samples[which].rows.x + sides.x + side]);
     let same = dot(own, flat.xyz);
     let away = (flat.w - dot(place, flat.xyz)) / sqrt(max(1 - same * same, 1e-6));
     facing += flat.xyz * (1 - smoothstep(0.0, edge, away));
@@ -382,8 +427,8 @@ struct Hit {
   place: vec3f,
 }
 
-fn hit_at(form: Put) -> Hit {
-  let sight = sight_at(form.point);
+fn hit_at(form: Form, point: vec2f) -> Hit {
+  let sight = sight_at(point);
   var met: Met;
   let sort = form.what.x;
   if (sort == BALL) {
@@ -393,8 +438,8 @@ fn hit_at(form: Put) -> Hit {
   } else if (sort == ROD) {
     met = through_rod(sight.start, sight.way, form.from_end, form.to_end);
   } else {
-    // Its sides are told in the axes of the piece. So the line of sight goes there.
-    let scale = sample.reach * form.home.w;
+    // Its sides are told in the axes of the pieces[part]. So the line of sight goes there.
+    let scale = samples[which].reach * form.home.w;
     let start = turned_back(form.turn, into_sample(sight.start - form.from_end.xyz)) / scale;
     let way = turned_back(form.turn, into_sample(sight.way)) / scale;
     let sides = vec2u(form.what.z & 0xffffu, form.what.z >> 16);
@@ -404,9 +449,9 @@ fn hit_at(form: Put) -> Hit {
   var hit = Hit(met, false, vec3f(0));
   if (met.enters > met.leaves) { return hit; }
   // Nothing shows that is nearer than the knife, or than the eye can see.
-  let knife = -select(TOO_NEAR, KNIFE, piece.way == IS_CUT);
+  let knife = -select(TOO_NEAR, KNIFE, pieces[part].way == IS_CUT);
   if (picture.toward.z > 0.999 && met.enters < knife) {
-    if (met.leaves < knife || piece.way != IS_CUT) {
+    if (met.leaves < knife || pieces[part].way != IS_CUT) {
       hit.met = MISSED;
       return hit;
     }
@@ -419,7 +464,40 @@ fn hit_at(form: Put) -> Hit {
 
 // A way in the sample, along the ways of the picture.
 fn picture_way(way: vec3f) -> vec3f {
-  return along_ways(sample.x.xyz * way.x + sample.y.xyz * way.y + sample.z.xyz * way.z);
+  return along_ways(samples[which].x.xyz * way.x + samples[which].y.xyz * way.y + samples[which].z.xyz * way.z);
+}
+
+struct Nearest {
+  // Which form it is. The second step works out all the rest from that.
+  @location(0) who: u32,
+  @builtin(frag_depth) nearness: f32,
+}
+
+// The first step: which form is nearest behind each pixel.
+@fragment
+fn found(put: Put) -> Nearest {
+  take_up(put.who);
+  let form = form_of(put);
+  if (form.line.x < 1 && chance(u32(put.corner.x) + 8191 * u32(put.corner.y) + 131 * form.what.w) > form.line.x) { discard; }
+  let hit = hit_at(form, point_at(put.corner.xy));
+  if (hit.met.enters > hit.met.leaves) { discard; }
+  // A line of sight goes one width further away for each width that it is followed.
+  return Nearest(put.who, nearness(-hit.met.enters));
+}
+
+// The picture that the lamp sees. It keeps only how near everything is.
+@fragment
+fn shade(put: Put) -> @builtin(frag_depth) f32 {
+  take_up(put.who);
+  // The picture of the lamp is one of two that lie side by side.
+  let corner = put.corner.xy - vec2f(f32(which) * picture.size.x, 0);
+  let point = point_at(corner);
+  let hit = hit_at(form_of(put), point);
+  if (hit.met.enters > hit.met.leaves) { discard; }
+  let sight = sight_at(point);
+  let place = sight.start + hit.met.enters * sight.way;
+  if (pieces[part].way == IS_CUT && before_the_eye(place) > KNIFE) { discard; }
+  return nearness(place.z);
 }
 
 struct Drawn {
@@ -427,49 +505,56 @@ struct Drawn {
   @location(0) wash: vec4f,
   // Which way it faces, and how much light it gives of its own.
   @location(1) facing: vec4f,
-  @builtin(frag_depth) nearness: f32,
+}
+
+@group(2) @binding(0) var nearest: texture_2d<u32>;
+
+// The second step: how that form looks there.
+@fragment
+fn washed(@builtin(position) corner: vec4f) -> Drawn {
+  let who = textureLoad(nearest, vec2i(corner.xy), 0).x;
+  take_up(who);
+  let form = placed(who);
+  let point = point_at(corner.xy);
+  var hit = hit_at(form, point);
+  if (hit.met.enters > hit.met.leaves) {
+    // Right at its rim a chip may find a form in the one step and miss it in the other. There it is seen from the side.
+    hit.met = Met(-form.from_end.z, -form.from_end.z, normalize(vec3f(point, 0) - vec3f(form.from_end.xy, 0) + vec3f(0, 0, 1e-6)));
+  }
+  let sight = sight_at(point);
+  let place = sight.start + hit.met.enters * sight.way;
+  var look: Looked;
+  if (has_grains && form.what.x == GRAINS) {
+    let in_sample = into_sample(place - along_ways(samples[which].at)) / samples[which].reach;
+    let to_eye = into_sample(vec3f(-picture.perspective * point, 1));
+    look = grains_looked(in_sample - form.home.xyz, samples[which].each, picture.pixel / samples[which].reach, into_sample(hit.met.facing), to_eye);
+    look.facing = picture_way(look.facing);
+  } else {
+    look = looked(speck_at(form, point, place, hit.met.facing));
+    look.facing = picture_way(turned(form.turn, look.facing));
+  }
+  // Where a knife went through, it left a smoother side.
+  if (hit.is_cut) { look.rough = mix(look.rough, 0.35, 0.5); }
+  let lit = light_of_line(form, point, hit.met.facing);
+  return Drawn(vec4f(sqrt(look.wash * lit), mix(1.0, look.rough, lit)), vec4f(normalize(look.facing), look.glow));
 }
 
 // How much of a line of light one pixel gets: all of it on the axis, and none beside it.
-fn light_of_line(form: Put, facing: vec3f) -> f32 {
+fn light_of_line(form: Form, point: vec2f, facing: vec3f) -> f32 {
   if (form.line.w <= 0) { return form.line.y; }
   let axis = normalize(form.to_end.xyz - form.from_end.xyz + vec3f(0, 0, 1e-9));
-  let eye = vec3f(-picture.perspective * form.point, 1);
+  let eye = vec3f(-picture.perspective * point, 1);
   let across = eye - axis * dot(eye, axis);
   let straight = saturate(dot(facing, across) / max(length(across), 1e-6));
   let beside = form.line.z * sqrt(1 - straight * straight);
   return form.line.y * mix(1.0, saturate(form.line.z - beside), form.line.w);
 }
 
-@fragment
-fn solid(form: Put) -> Drawn {
-  if (form.line.x < 1 && chance(u32(form.corner.x) + 8191 * u32(form.corner.y) + 131 * form.what.w) > form.line.x) { discard; }
-  if (sample.side != 0 && !shows_at(sample, form.point)) { discard; }
-  let hit = hit_at(form);
-  if (hit.met.enters > hit.met.leaves) { discard; }
-  let sight = sight_at(form.point);
-  let place = sight.start + hit.met.enters * sight.way;
-  var look: Looked;
-  if (form.what.x == GRAINS) {
-    let in_sample = into_sample(place - along_ways(sample.at)) / sample.reach;
-    let to_eye = into_sample(vec3f(-picture.perspective * form.point, 1));
-    look = grains_looked(in_sample - form.home.xyz, sample.each, picture.pixel / sample.reach, into_sample(hit.met.facing), to_eye);
-    look.facing = picture_way(look.facing);
-  } else {
-    look = looked(speck_at(form, place, hit.met.facing));
-    look.facing = picture_way(turned(form.turn, look.facing));
-  }
-  // Where a knife went through, it left a smoother side.
-  if (hit.is_cut) { look.rough = mix(look.rough, 0.35, 0.5); }
-  let lit = light_of_line(form, hit.met.facing);
-  return Drawn(vec4f(sqrt(look.wash * lit), mix(1.0, look.rough, lit)), vec4f(normalize(look.facing), look.glow), nearness(place.z));
-}
-
 // The speck of a form that lies at a place before the eye, told in the axes of its piece and in shares of the reach.
-fn speck_at(form: Put, place: vec3f, facing: vec3f) -> Speck {
+fn speck_at(form: Form, point: vec2f, place: vec3f, facing: vec3f) -> Speck {
   let stuff = stuffs[form.what.y];
-  let to_eye = turned_back(form.turn, into_sample(vec3f(-picture.perspective * form.point, 1)));
-  var speck = Speck(stuff, in_piece(form, place), turned_back(form.turn, into_sample(facing)), to_eye, normalize(to_eye), picture.pixel / (sample.reach * form.home.w), select(sample.each, stuff.wide, stuff.wide > 0), form.what.w, 2 * chances(form.what.w) - 1, vec2u(0), vec3f(0), form.from_end.w / (sample.reach * form.home.w));
+  let to_eye = turned_back(form.turn, into_sample(vec3f(-picture.perspective * point, 1)));
+  var speck = Speck(stuff, in_piece(form, place), turned_back(form.turn, into_sample(facing)), to_eye, normalize(to_eye), picture.pixel / (samples[which].reach * form.home.w), select(samples[which].each, stuff.wide, stuff.wide > 0), form.what.w, 2 * chances(form.what.w) - 1, vec2u(0), vec3f(0), form.from_end.w / (samples[which].reach * form.home.w));
   if (form.what.x == SOLID) {
     speck.sides = vec2u(form.what.z & 0xffffu, form.what.z >> 16);
     speck.middle = in_piece(form, form.from_end.xyz);
@@ -478,18 +563,7 @@ fn speck_at(form: Put, place: vec3f, facing: vec3f) -> Speck {
 }
 
 // A place before the eye, in the axes of the piece that a form belongs to.
-fn in_piece(form: Put, place: vec3f) -> vec3f {
-  let in_sample = into_sample(place - along_ways(sample.at)) / sample.reach;
+fn in_piece(form: Form, place: vec3f) -> vec3f {
+  let in_sample = into_sample(place - along_ways(samples[which].at)) / samples[which].reach;
   return turned_back(form.turn, in_sample - form.home.xyz) / form.home.w;
-}
-
-// The picture that the lamp sees. It keeps only how near everything is.
-@fragment
-fn shade(form: Put) -> @builtin(frag_depth) f32 {
-  let hit = hit_at(form);
-  if (hit.met.enters > hit.met.leaves) { discard; }
-  let sight = sight_at(form.point);
-  let place = sight.start + hit.met.enters * sight.way;
-  if (piece.way == IS_CUT && before_the_eye(place) > KNIFE) { discard; }
-  return nearness(place.z);
 }

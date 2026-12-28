@@ -1,0 +1,48 @@
+# A small world of lumps of matter, floating in nothing. Each leads down through its samples to the end of the ruler. The
+# samples are the real ones, which the block uses too. The lumps are made up.
+
+release: matter
+calendar: { name: gregorian, day zero: 1970-01-01 }
+present: 2026-01-01
+ruler: { smallest: 1.6e-35, largest: 1e3 }
+account: measured
+with: [content/matter]
+first view:
+  chosen: block:samples/granite
+  angles: { stars: [-60, 25], ground: [0, 45] }
+  date: 2026-01-01
+  width: 0.02
+
+---
+source: block:samples/made-up
+title: A table with lumps of matter
+licence: None has been chosen yet. It is part of Omnia, and falls under whatever its owner chooses.
+credit: Omnia
+
+---
+thing: block:samples/table
+names: [{ name: Table of samples, language: en }]
+life: { start: 1970-01-01 }
+reach: 0.5
+rank: 100
+evidence: [{ source: block:samples/made-up, sure: made up }]
+
+---
+thing: block:samples/granite
+names: [{ name: Lump of granite, language: en }]
+life: { start: 1970-01-01 }
+parent: block:samples/table
+place: { point: [0.1, 0, 0] }
+material: granite
+rank: 90
+evidence: [{ source: block:samples/made-up, sure: made up }]
+
+---
+thing: block:samples/water
+names: [{ name: Glass of a pond, language: en }]
+life: { start: 1970-01-01 }
+parent: block:samples/table
+place: { point: [-0.1, 0, 0] }
+material: water
+rank: 80
+evidence: [{ source: block:samples/made-up, sure: made up }]

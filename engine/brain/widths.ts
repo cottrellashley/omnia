@@ -137,7 +137,7 @@ export function strengthOfOrbit(radius: number, width: number): number {
 }
 
 /** How far a zoom has gone from one width to a narrower one. Each time that the view halves counts the same. */
-function goneFrom(from: number, to: number, width: number): number {
+export function goneFrom(from: number, to: number, width: number): number {
   if (width >= from) return 0;
   return width <= to ? 1 : Math.log2(from / width) / Math.log2(from / to);
 }

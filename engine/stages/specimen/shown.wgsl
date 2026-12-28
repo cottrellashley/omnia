@@ -3,28 +3,20 @@
 
 @group(0) @binding(0) var<uniform> picture: Picture;
 @group(1) @binding(0) var source: texture_2d<f32>;
-@group(1) @binding(1) var depths: texture_depth_2d;
+// How far the lens spreads what is seen at each pixel.
+@group(1) @binding(1) var lenses: texture_2d<f32>;
 @group(1) @binding(2) var between: sampler;
 @group(1) @binding(3) var soft: texture_2d<f32>;
 @group(1) @binding(4) var bright: texture_2d<f32>;
 // The dots that glow. Each has been spread already by how far it lies from the middle, so the lens leaves them alone.
 @group(1) @binding(6) var glows: texture_2d<f32>;
 
-// The radius over which a point is spread, in widths. Far away it comes close to a limit, as with any lens.
-const LENS = 0.011;
-
-fn spread_at(depth: f32) -> f32 {
-  if (depth <= 0) { return LENS; }
-  let toward = toward_of(depth);
-  return LENS * abs(picture.perspective * toward) / max(1 - picture.perspective * toward, 0.1);
-}
-
 // Half the size of the picture is enough for what is soft.
 @fragment
 fn soften(@builtin(position) corner: vec4f) -> @location(0) vec4f {
   let pixel = vec2i(corner.xy) * 2;
-  let own_depth = textureLoad(depths, pixel, 0);
-  let own = spread_at(own_depth);
+  let own_lens = textureLoad(lenses, pixel, 0).x;
+  let own = abs(own_lens);
   var sum = textureLoad(source, pixel, 0).rgb;
   var weight = 1.0;
   if (own < 0.7 * picture.pixel) { return vec4f(sum, 0); }
@@ -36,9 +28,9 @@ fn soften(@builtin(position) corner: vec4f) -> @location(0) vec4f {
     let away = own * share;
     let there = corner.xy * 2 + vec2f(cos(angle), sin(angle)) * away / picture.pixel;
     let at = clamp(vec2i(there), vec2i(0), vec2i(picture.size) - 1);
-    let depth = textureLoad(depths, at, 0);
+    let lens = textureLoad(lenses, at, 0).x;
     // What is sharp and lies in front does not run out into what is soft behind it.
-    let counts = select(0.0, 1.0, spread_at(depth) >= 0.8 * away || depth < own_depth);
+    let counts = select(0.0, 1.0, abs(lens) >= 0.8 * away || lens < own_lens);
     sum += textureLoad(source, at, 0).rgb * counts;
     weight += counts;
   }
@@ -103,7 +95,7 @@ fn shown(@builtin(position) corner: vec4f) -> @location(0) vec4f {
   let sharp = textureLoad(source, vec2i(corner.xy), 0).rgb;
   let blurred = textureSampleLevel(soft, between, at, 0);
   // The soft picture has half the size, so it misses thin lines. A pixel that is sharp itself stays so.
-  let own = smoothstep(0.7, 2.2, spread_at(textureLoad(depths, vec2i(corner.xy), 0)) / picture.pixel);
+  let own = smoothstep(0.7, 2.2, abs(textureLoad(lenses, vec2i(corner.xy), 0).x) / picture.pixel);
   var light = mix(sharp, blurred.rgb, min(blurred.a, own)) + textureLoad(glows, vec2i(corner.xy), 0).rgb;
   light += textureSampleLevel(bright, between, at, 0).rgb * 0.55;
   let point = (corner.xy - picture.size / 2) * picture.pixel;
