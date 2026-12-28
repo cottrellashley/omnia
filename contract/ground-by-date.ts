@@ -13,7 +13,7 @@ import type { Dating } from './time/life.ts';
  * |---|---|
  * | `snow` | From where on the lamp stands too low, so that snow lies there, or ice on water |
  * | `leaves` | In which half of the year it is green there, and how much of that it loses in the other half |
- * | `deep` | Under water how deep that is, and on land how many lamps are lit there by night |
+ * | `deep` | Under water how deep that is, and on land how much light its lamps give by night |
  * | `ice` | How much of the most ice there ever was has to lie on the world before some of it lies there |
  *
  * So one picture serves every date. Nothing is drawn beforehand for a month, and whatever changes does so evenly.
@@ -46,9 +46,9 @@ export function numberOfLeaves(loses: number): number {
   return Math.round(MIDDLE + 127 * bounded(loses, -1, 1));
 }
 
-/** The deepest water that is told, in metres. What lies deeper looks no other. */
-const DEEPEST = 11_000;
-/** Of a number of depth this root is taken, so that a shore is told to the metre and the open sea to the hundred metres. */
+/** The deepest water that is told, in metres. No light comes back from a floor that lies deeper. */
+const DEEPEST = 600;
+/** Of a number of depth this root is taken, so that a shore is told to a few centimetres and a shelf to a few metres. */
 const ROOT = 3;
 
 /** The number of water that is so many metres deep. */
@@ -60,9 +60,12 @@ export function depthOf(number: number): number {
   return DEEPEST * bounded((MIDDLE - number) / 127, 0, 1) ** ROOT;
 }
 
-/** The number of land where this share is lit of the most lamps that any place has. */
-export function numberOfLamps(share: number): number {
-  return Math.round(MIDDLE + 127 * bounded(share, 0, 1));
+/**
+ * The number of land that gives this share of the most light that lamps give anywhere. It tells the root of the light, so
+ * that a village is told as well as a city. A bridge is told in the same way, though there is water under it.
+ */
+export function numberOfLamps(light: number): number {
+  return Math.round(MIDDLE + 127 * Math.sqrt(bounded(light, 0, 1)));
 }
 
 /** The number of a place that ice covers once this share of the most ice lies on the world. None ever does at 1. */

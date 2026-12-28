@@ -37,6 +37,8 @@ struct Ball {
   living: f32,
   // What lies in the sky over it.
   @align(16) sky: Sky,
+  // What the date does to the ground of that picture.
+  @align(16) dated: Dated,
 }
 
 // The sheets of one layer: the first in the list, and how many.
@@ -311,6 +313,7 @@ fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) ->
   if left <= 0.002 { return skin; }
   var seen = FromAbove();
   if PICTURED { seen = picture_at(ball, spot, toward, square, pixel); }
+  if PICTURED && seen.share > 0 { seen = at_its_date(seen, balls[ball].dated, up * axes, pixel); }
   var ground = matt(vec3f(0));
   // Land in a picture hides the body, so nobody works out how that one looks there.
   if !hides_body(seen) {
@@ -318,8 +321,12 @@ fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) ->
     let changed = balls[ball].changed;
     ground = skin_of(balls[ball].look, bare);
     if changed < 1 { ground = mixed(skin_of(balls[ball].look_before, bare), ground, changed); }
+    if PICTURED && seen.share > 0 { ground = water_at_its_date(ground, seen, balls[ball].dated, up * axes, pixel); }
   }
-  if PICTURED && seen.share > 0 { ground = with_picture(ground, seen, up * axes, pixel, balls[ball].living); }
+  if PICTURED && seen.share > 0 {
+    ground = with_picture(ground, seen, up * axes, pixel, balls[ball].living);
+    ground.gives += seen.share * seen.gives;
+  }
   return added(skin, ground, axes, left);
 }
 

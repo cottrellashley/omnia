@@ -1,0 +1,97 @@
+// The ground of a picture at its date: how much snow and ice lies there, how green it is, how deep its water is, and how its
+// lamps shine. All of that follows from four numbers of a place, which `contract/ground-by-date.ts` explains, and from what
+// `Dated` says of the date. A shader that uses it needs the noise and `living.wgsl` as well.
+
+// What the date does to a ground.
+struct Dated {
+  // The way to its brightest lamp, along its own axes.
+  lamp: vec3f,
+  // How many of its lamps are lit by night, as a share.
+  lit: f32,
+  // The sine of how high that lamp stands over the equator, to the north, and that of a quarter of its round before.
+  season: vec2f,
+  // How far the rounds pass too fast to be followed, from 0 to 1. Then all of a round is seen as one.
+  evened: f32,
+  // How much of the most ice lies on it, as a share.
+  ice: f32,
+  // How many metres its sea stands over where the picture has it.
+  sea: f32,
+}
+
+// Snow and leaves follow the lamp a twelfth of a round later, and ice on water a sixth. These are the cosine and the sine of
+// those angles, so together with the two numbers of a season they give the height that the lamp had then.
+const SNOW_LAGS = vec2f(0.8660254, 0.5);
+const ICE_LAGS = vec2f(0.5, 0.8660254);
+
+// How high the lamp stood, toward the pole on the side of a place. `north`: the sine of its latitude. Close to the equator
+// the one side goes over into the other.
+fn lamp_stood(dated: Dated, lags: vec2f, north: f32) -> f32 {
+  return dot(dated.season, lags) * clamp(12 * north, -1, 1);
+}
+
+// How far something is from lying at a spot that lies there while the lamp stands low: more than 0 where it does. `number`:
+// that of the place, from 0 to 1. A world with old ice on it is colder, so snow comes sooner and goes later.
+fn lies_by(number: f32, stood: f32, dated: Dated) -> f32 {
+  return 2 * number - 1 + COLDER * dated.ice - stood;
+}
+const COLDER = 0.18;
+
+// How much of a spot that covers. `ragged`: from -1 to 1, what breaks its edge up. Where rounds pass too fast to be followed,
+// a place is as white as the share of its round in which it is covered.
+fn covers(by: f32, ragged: f32, much: f32, dated: Dated) -> f32 {
+  let wide = mix(EDGE, 0.42, dated.evened);
+  return smoothstep(-wide, wide, by + much * (1 - dated.evened) * ragged);
+}
+const EDGE = 0.025;
+// Beyond this no raggedness reaches the edge, so nobody has to work it out.
+fn is_at_edge(by: f32, much: f32) -> bool {
+  return abs(by) < EDGE + 1.3 * much;
+}
+
+// The colour of land by the season, from the one that it has at its greenest. What withers turns to straw: a dry stem is as
+// yellow as the leaf was green, and a little lighter. `number`: that of the place, from 0 to 1.
+fn by_season(colour: vec3f, number: f32, dated: Dated) -> vec3f {
+  let loses = (255 * number - 128) / 127;
+  let stood = dot(dated.season, SNOW_LAGS);
+  let far = abs(loses) * saturate(0.5 - sign(loses) * stood / 0.72);
+  return mix(colour, greyness(colour) * exp(0.87 * far) * vec3f(1.36, 0.905, 0.628), far);
+}
+
+// Land with snow on it. Woods stand out of it and stay dark, and what is white already stays as it is.
+fn snowed(colour: vec3f, much: f32) -> vec3f {
+  let grey = greyness(colour);
+  let open = smoothstep(0.025, 0.09, grey);
+  let snow = mix(vec3f(0.27, 0.30, 0.33), vec3f(0.80, 0.855, 0.91), open);
+  return mix(colour, mix(snow, max(colour, snow), smoothstep(0.3, 0.6, grey)), much * mix(0.82, 0.95, open));
+}
+
+// How deep water is, in metres, out of the number of a place, from 0 to 1. A place that tells of lamps does not say how deep
+// it is, and then this is as deep as water is told.
+fn depth_of_water(number: f32) -> f32 {
+  let root = (128 - 255 * number) / 127;
+  if root < 0 { return DEEPEST; }
+  return DEEPEST * root * root * root;
+}
+const DEEPEST = 600.0;
+
+// The light that the floor of shallow water throws back through it, for red, green and blue. Light goes down through the
+// water and up again, and loses the red first. Water that is full of mud is told as deep, because no floor is seen in it.
+fn floor_shows(depth: f32) -> vec3f {
+  return vec3f(0.30, 0.30, 0.24) * exp(-2 * vec3f(0.35, 0.07, 0.045) * depth);
+}
+
+// How pale a wash of water is over a floor that shines through it, from 0 to 1.
+fn shoal(depth: f32) -> f32 {
+  return exp(-0.055 * depth);
+}
+
+// The light of the lamps of a place by night. `number`: that of the place, from 0 to 1. It tells the root of the light.
+// `rise`: the sine of how high the brightest lamp in the sky stands there. While only few are lit, those are in the largest
+// towns.
+fn lamps_by_night(number: f32, rise: f32, dated: Dated) -> vec3f {
+  let night = 1 - smoothstep(-0.12, 0.03, rise);
+  let few = 0.85 * (1 - dated.lit);
+  let root = saturate(((255 * number - 128) / 127 - 0.025 - few) / (0.975 - few));
+  let colour = mix(vec3f(1, 0.50, 0.19), vec3f(1, 0.74, 0.44), root);
+  return night * smoothstep(0, 0.06, dated.lit) * root * root * 1.9 * colour;
+}

@@ -1,6 +1,7 @@
 import { piecesOfLooks } from '../../../kit/looks/looks.ts';
 import { CLOUDS } from '../../../kit/looks/sky.ts';
 import {
+  BY_DATE,
   CUBE,
   DEPTH_FORMAT,
   EYE,
@@ -19,6 +20,7 @@ import type { Sight } from '../../plan/eye.ts';
 import type { Plan } from '../../plan/plan.ts';
 import { BallNumbers } from './balls.ts';
 import ballsCode from './balls.wgsl?raw';
+import datedCode from './dated.wgsl?raw';
 import fromAboveCode from './from-above.wgsl?raw';
 import type { GridPools, GridsHeld } from './grids.ts';
 
@@ -74,8 +76,11 @@ export async function buildSurface(
   });
   const file = 'engine/stages/surface/balls.wgsl';
   const fromAbove = { file: 'engine/stages/surface/from-above.wgsl', code: fromAboveCode };
+  const dated = { file: 'engine/stages/surface/dated.wgsl', code: datedCode };
   const pieces = [
     fromAbove,
+    dated,
+    BY_DATE,
     EYE,
     FILLED,
     LAID,
@@ -100,6 +105,7 @@ export async function buildSurface(
     pictures.colour.texture.createView(all),
     pictures.ground.texture.createView(all),
     sky.createView({ dimension: 'cube' }),
+    pictures.times.texture.createView(all),
   ];
   const across = {
     TILES_ACROSS: tiles.across,

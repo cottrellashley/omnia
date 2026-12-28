@@ -26,6 +26,11 @@ struct FromAbove {
   leans: vec3f,
   // How strong the line of a river is there, and that of a road.
   lines: vec2f,
+  // What of it changes with the date, in the four numbers that `contract/ground-by-date.ts` explains, each from 0 to 1. Then
+  // what follows from them: the light that its lamps give, and how pale its water is over a floor that shines through.
+  dated: vec4f,
+  gives: vec3f,
+  shoal: f32,
 }
 
 // What the picture of a ball says of a spot. A ball without one has no sheet for it, and then nothing shows.
@@ -61,7 +66,9 @@ fn with_picture(ground: Skin, seen: FromAbove, own: vec3f, pixel: f32, living: f
   let road = seen.lines.y;
   let ink = seen.ink * (1 - road);
   var tone = 0.0;
-  if land < 1 || river > 0 { tone = strokes(own, across, pixel, -seen.off / max(1, short / 720)); }
+  if land < 1 || river > 0 {
+    tone = max(strokes(own, across, pixel, -seen.off / max(1, short / 720)), seen.shoal * (1 - river));
+  }
   var dry = mix(seen.colour, land_in_ink(seen.colour), living);
   if land > 0 { dry *= wash_lies(own, across, pixel); }
   let water = select(ground.colour, mix(DEEP, LIGHT, tone), ground.gloss > 0.5);
@@ -112,6 +119,7 @@ fn add_tile(sum: ptr<function, FromAbove>, slot: u32, level: u32, place: OnTile,
   (*sum).land += counts * saturate(0.5 + off);
   (*sum).ink += counts * shore_line(off, pen);
   (*sum).off += counts * off;
+  (*sum).dated += counts * textureSampleLevel(by_date, round_again, past_shore(pixel, shore) / size, layer, 0);
   // Small rises are told more finely than great ones.
   let roots = (textureSampleLevel(grounds, round_again, pixel / size, layer, 0).xy * 255 - 128) / 127;
   (*sum).rises += counts * roots * abs(roots);

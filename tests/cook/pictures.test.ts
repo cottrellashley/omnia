@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { distanceOf } from '../../contract/grids.ts';
+import { UNCHANGING } from '../../contract/ground-by-date.ts';
 import type { Id } from '../../contract/names.ts';
 import { contentIn, unpacked } from '../../contract/page-file.ts';
 import { hashOf } from '../../contract/pages.ts';
@@ -20,7 +21,6 @@ import type { World } from '../../contract/world.ts';
 import { tilePagesOf } from '../../cook/directory/tiles.ts';
 import { wordOf } from '../../cook/map/entries.ts';
 import { foldSheet } from '../../cook/map/pictures.ts';
-import type { PageFile } from '../../cook/page.ts';
 import { faultsIn } from '../../cook/prove.ts';
 import { gatherCrew } from '../../cook/work/crew.ts';
 import { reachedFrom } from '../../cook/work/record.ts';
@@ -52,6 +52,8 @@ const ground: MadeUpGround = ([x, y, z]) => {
     river: Math.abs(Math.asin(z)),
     road: Math.abs(Math.asin(y)),
     lean: [y / 2, z / 2],
+    // Snow toward the poles, leaves that fall on the one side of the equator or the other, deep water, and old ice.
+    dated: [128 + 90 * z, 128 + 60 * y, shore > 0 ? 128 + 40 * x : 60, 200 * Math.max(0, z)],
   };
 };
 
@@ -127,7 +129,7 @@ describe('a map with a picture', () => {
         const [column, row] = [(at * 37) % ACROSS_GROUND, (at * 101) % ACROSS_GROUND];
         const middle = middleOf(tile, column, row);
         const place = 4 * (row * ACROSS_GROUND + column);
-        const { lean, river } = ground(middle);
+        const { lean, river, shore, dated = UNCHANGING } = ground(middle);
         expect(Math.abs(slopeOf(picture.ground[place] as number) - lean[0])).toBeLessThan(0.1);
         expect(Math.abs(slopeOf(picture.ground[place + 1] as number) - lean[1])).toBeLessThan(0.1);
         const far = river / angle;
@@ -135,6 +137,11 @@ describe('a map with a picture', () => {
           expect(Math.abs((picture.ground[place + 2] as number) / LINE_STEPS_A_PIXEL - far)).toBeLessThan(
             0.5,
           );
+        }
+        // At the shore the third of these jumps, and there it can be further off.
+        if (Math.abs(shore / angle) < 12) continue;
+        for (const [which, number] of dated.entries()) {
+          expect(Math.abs((picture.times?.[place + which] as number) - number)).toBeLessThan(12);
         }
       }
     }
@@ -203,18 +210,21 @@ describe('a sheet that is folded', () => {
   let folded: FoldedSheet[];
   beforeAll(async () => {
     folded = await Promise.all(
-      drawn.map(async ({ colour, colourHash, ground, groundHash, ...tiles }) => {
+      drawn.map(async ({ colour, colourHash, ground, groundHash, times = '', timesHash, ...tiles }) => {
         const sheet = {
           ...tiles,
           colour: join(folder, colour),
           colourHash,
           ground: join(folder, ground),
           groundHash,
+          times: join(folder, times),
+          timesHash: timesHash ?? '',
         };
-        const { files } = await foldSheet({ of: GLOBE as Id, part: 'from above', sheet });
-        const [{ name, file }] = files as readonly [PageFile];
-        writeFileSync(join(folder, `${name}.folded`), file);
-        return { ...tiles, folded: `${name}.folded`, foldedHash: name };
+        const { now, files } = await foldSheet({ of: GLOBE as Id, part: 'from above', sheet });
+        for (const { name, file } of files) writeFileSync(join(folder, `${name}.folded`), file);
+        const [own = '', dated = ''] = [now.ground, now.times];
+        const named = { times: `${dated}.folded`, timesHash: dated };
+        return { ...tiles, folded: `${own}.folded`, foldedHash: own, ...named };
       }),
     );
   });
@@ -227,6 +237,16 @@ describe('a sheet that is folded', () => {
     const pages = await pagesOf(folded);
     expect(pages).toHaveLength(6 + 4 + 2);
     expect(pages).toEqual(await pagesOf(drawn));
+    // What changes with the date can come later, drawn anew beside ground that lies there folded.
+    const later = folded.map((sheet, at) => {
+      const { times, timesHash } = drawn[at] as Required<DrawnSheet>;
+      return { ...sheet, times, timesHash };
+    });
+    expect(await pagesOf(later)).toEqual(pages);
+    // Without it a page tells less, so each has a name of its own.
+    const without = await pagesOf(folded.map(({ times: _, timesHash: __, ...sheet }) => sheet));
+    expect(without).toHaveLength(pages.length);
+    for (const page of without) expect(pages).not.toContain(page);
   });
 
   test('is refused where its file is broken off, or holds other tiles than its recipe says', async () => {

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
 import { GUTTER, STEPS_A_PIXEL } from '../contract/grids.ts';
+import { type GroundByDate, UNCHANGING } from '../contract/ground-by-date.ts';
 import {
   type DrawnSheet,
   LINE_STEPS_A_PIXEL,
@@ -26,6 +27,8 @@ export interface Seen {
   readonly road: number;
   /** How many metres the ground rises for each metre to the right on its face, and for each metre up. */
   readonly lean: readonly [right: number, up: number];
+  /** What of it changes with the date, in the four numbers that a file tells it in. */
+  readonly dated?: readonly [snow: number, leaves: number, deep: number, ice: number];
 }
 
 export type MadeUpGround = (way: Direction) => Seen;
@@ -38,7 +41,7 @@ export function angleOfPixel(level: number): number {
   return Math.PI / 2 / TILE_PIXELS / 2 ** level;
 }
 
-/** The two files of a sheet, as numbers: four for a pixel, in rows from the top down. */
+/** The files of a sheet, as numbers: four for a pixel, in rows from the top down. */
 function drawnOn({ across, up, ...first }: OnSheet, ground: MadeUpGround) {
   const angle = angleOfPixel(first.level);
   const inBytes = (distance: number) => Math.min(255, Math.max(0, Math.round(distance)));
@@ -64,6 +67,9 @@ function drawnOn({ across, up, ...first }: OnSheet, ground: MadeUpGround) {
       (LINE_STEPS_A_PIXEL * river) / angle,
       (LINE_STEPS_A_PIXEL * road) / angle,
     ]),
+    ...(ground(directionIn(first, 0, 0)).dated && {
+      times: inPixels(2, ({ dated = UNCHANGING }) => dated),
+    }),
   };
 }
 
@@ -73,13 +79,16 @@ export function drawSheets(folder: string, ground: MadeUpGround, sheets: readonl
   return sheets.map((sheet) => {
     const files = drawnOn(sheet, ground);
     const { face, level, x, y } = sheet;
-    const put = (what: keyof typeof files) => {
+    const put = (what: string, file: Uint8Array) => {
       const name = `${level}-${face}-${x}-${y}-${what}.png`;
-      writeFileSync(join(folder, name), files[what]);
-      return [name, createHash('sha256').update(files[what]).digest('hex').slice(0, 32)] as const;
+      writeFileSync(join(folder, name), file);
+      return [name, createHash('sha256').update(file).digest('hex').slice(0, 32)] as const;
     };
-    const [[colour, colourHash], [own, groundHash]] = [put('colour'), put('ground')];
-    return { ...sheet, colour, colourHash, ground: own, groundHash };
+    const [colour, colourHash] = put('colour', files.colour);
+    const [own, groundHash] = put('ground', files.ground);
+    const [times, timesHash] = files.times ? put('times', files.times) : [];
+    const drawn = { ...sheet, colour, colourHash, ground: own, groundHash };
+    return times && timesHash ? { ...drawn, times, timesHash } : drawn;
   });
 }
 
@@ -88,28 +97,30 @@ export function ownFolder(): string {
   return mkdtempSync(join(tmpdir(), 'omnia-'));
 }
 
-/** A recipe that lies in a folder, for a map with nothing but a picture. */
+/** A recipe that lies in a folder, for a map with nothing but a picture, and what of that goes by date. */
 export function pictureRecipe(
   folder: string,
   map: { readonly of: string; readonly source: string; readonly detail: number },
   sheets: readonly PictureSheet[],
+  byDate: GroundByDate = {},
 ): RecipeFile {
   const { of, source, detail } = map;
   const evidence = [{ source, sure: 'made up' }];
-  const inWords = sheets.map((sheet) => {
+  const inWords = sheets.map(({ times, timesHash, ...sheet }) => {
+    const dated = times && timesHash ? { times, 'times hash': timesHash } : {};
     if ('folded' in sheet) {
       const { foldedHash, ...rest } = sheet;
-      return { ...rest, 'folded hash': foldedHash };
+      return { ...rest, 'folded hash': foldedHash, ...dated };
     }
     const { colourHash, groundHash, ...rest } = sheet;
-    return { ...rest, 'colour hash': colourHash, 'ground hash': groundHash };
+    return { ...rest, 'colour hash': colourHash, 'ground hash': groundHash, ...dated };
   });
   const part = {
     part: 'map on a globe',
     name: 'from above',
     of,
     detail,
-    picture: { sheets: inWords },
+    picture: { sheets: inWords, ...byDate },
     evidence,
   };
   return { path: `${folder}/from-above.json`, text: JSON.stringify([part]) };

@@ -1,13 +1,12 @@
 import type { Entries, RootEntry, ThingEntry, TileEntry } from '../../contract/directory.ts';
 import { NUMBERS_IN_TILE } from '../../contract/grids.ts';
-import { UNCHANGING } from '../../contract/ground-by-date.ts';
 import { type LivesEntry, STAY_BYTES, STAYS_A_PAGE } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
 import type { LayerOutlines } from '../../contract/outlines.ts';
 import type { Child, Outside } from '../../contract/outside.ts';
 import type { Content } from '../../contract/page-file.ts';
 import type { PageAddress, PageName } from '../../contract/pages.ts';
-import { ACROSS_GROUND, BYTES_ON_CHIP, type Picture, partsOf } from '../../contract/pictures.ts';
+import { BYTES_ON_CHIP, type Picture, partsOf } from '../../contract/pictures.ts';
 import type { WayDown } from '../../contract/way-down.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { HearStays } from '../act/stays.ts';
@@ -23,6 +22,7 @@ import type { CoverOnPage } from '../stages/ground/cover.ts';
 import type { CrowdsInSlot } from '../stages/ground/crowds.ts';
 import { MOST_BYTES_OF_FACES } from '../stages/ground/faces.ts';
 import { formsOf } from '../stages/ground/forms.ts';
+import { NOTHING_CHANGES } from '../stages/surface/grids.ts';
 import { type Grid, LooksOnChip } from './looks.ts';
 import { Pool, WeighedPool } from './pool.ts';
 
@@ -72,9 +72,6 @@ const AS_OBJECTS = 1.8;
 const HEAVIEST = AS_OBJECTS * limits.line.pageOfDirectory.atMostKiB * 1024;
 /** And so many the word that nothing lies at an address. */
 const NOTHING = 1024;
-
-/** What stands on the chip beside a tile of a picture that does not tell what changes with the date. */
-const NOTHING_CHANGES = new Uint8Array(4 * ACROSS_GROUND ** 2).map((_, at) => UNCHANGING[at % 4] as number);
 
 /** So many bytes may wait in the memory of the page while no chip is open. */
 const WAITING = limits.memory.page.waitingMiB * 2 ** 20;

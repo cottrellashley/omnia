@@ -6,10 +6,12 @@ import {
   ACROSS_GROUND,
   asFolded,
   BYTES_IN_PICTURE,
+  BYTES_IN_TIMES,
   fromFolded,
   numberOfSlope,
   type Picture,
   slopeOf,
+  timesAsFolded,
 } from '../../contract/pictures.ts';
 import { contentPage } from '../../cook/page.ts';
 import { randomWholes } from '../random.ts';
@@ -105,8 +107,41 @@ test('a page with a picture comes back as it was written', async () => {
   expect(content).toEqual({ header: HEADER, picture: readBack(picture) });
 });
 
+/** What of a ground changes with the date, as smooth as it really is. */
+function dated(seed: bigint): Uint8Array<ArrayBuffer> {
+  return smooth(seed).ground;
+}
+
+test('what changes with the date is read nearly as it was written, beside the picture', () => {
+  for (const seed of [86n, 87n]) {
+    const [picture, times] = [smooth(seed), dated(seed + 10n)];
+    const { value: read } = fromFolded(together([asFolded(picture), timesAsFolded(times)]));
+    expect({ ...read, times: undefined }).toEqual({ ...readBack(picture), times: undefined });
+    const { mean, most } = apart(times, read?.times as Uint8Array);
+    expect(mean).toBeLessThan(3);
+    // The largest step that any plane is written in.
+    expect(most).toBeLessThanOrEqual(24);
+  }
+});
+
+test('a page with what changes with the date comes back as it was written, and one without tells nothing of it', async () => {
+  const [picture, times] = [smooth(88n), dated(98n)];
+  const parts = [asFolded(picture), timesAsFolded(times)];
+  const { name, file } = await contentPage(HEADER, [], parts);
+  const { value: page } = await unpacked(file);
+  const { value: content } = await contentIn(name, page as Uint8Array<ArrayBuffer>);
+  expect(content).toEqual({ header: HEADER, picture: fromFolded(together(parts)).value });
+  expect(readBack(picture).times).toBeUndefined();
+});
+
+/** Some bytes, one behind the other. */
+function together(parts: readonly Uint8Array[]): Uint8Array<ArrayBuffer> {
+  return Uint8Array.from(parts.flatMap((part) => [...part]));
+}
+
 test('a page that holds more or less than a picture is refused', async () => {
-  for (const length of [0, BYTES_IN_PICTURE - 1, BYTES_IN_PICTURE + 1]) {
+  const both = BYTES_IN_PICTURE + BYTES_IN_TIMES;
+  for (const length of [0, BYTES_IN_PICTURE - 1, BYTES_IN_PICTURE + 1, both - 1, both + 1]) {
     const page = layOut(HEADER, [], [new Uint8Array(length)]);
     const { value, fault } = await contentIn(await hashOf(page), page);
     expect(value).toBeUndefined();

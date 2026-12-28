@@ -1,4 +1,3 @@
-import type { ShareByDate } from '../../contract/amounts.ts';
 import { sineAndCosine } from '../../contract/angles.ts';
 import { amountOfAll, crowdOf, fallOf } from '../../contract/crowds.ts';
 import { dot } from '../../contract/directions.ts';
@@ -6,11 +5,11 @@ import { lawOf } from '../../contract/laws.ts';
 import { periodsOf, type Rule } from '../../contract/members.ts';
 import type { CloudOutside, Outside, SwarmOutside } from '../../contract/outside.ts';
 import { radiusOf, type Spread } from '../../contract/spreads.ts';
-import { compareDates, type ExactDate, spanBetween, toNanoseconds } from '../../contract/time/dates.ts';
+import { type ExactDate, spanBetween, toNanoseconds } from '../../contract/time/dates.ts';
 import { isThere } from '../../contract/time/life.ts';
-import { shareGone } from '../../contract/time/notches.ts';
 import type { CloudSeen, Focus, Strewn, SwarmSeen } from '../plan/plan.ts';
 import { coreOf, eyeFrom, FAINTEST, LOOKS, ROOM, THINNEST } from '../plan/space.ts';
+import { shareThere } from './by-date.ts';
 import {
   cellsInSight,
   type Eye,
@@ -115,17 +114,6 @@ const HALF_LEFT = 1 / 300;
 
 /** So deep a picture looks into a web: so many empty places, and so many widths besides. */
 const DEEP = { voids: 0.8, widths: 0.015 } as const;
-
-/** The share of a swarm or a cloud that is there. It goes evenly from each of the dates to the next. */
-export function shareThere(keys: readonly ShareByDate[] | undefined, date: ExactDate): number {
-  if (!keys) return 1;
-  const after = keys.findIndex((key) => key.date && compareDates(key.date.date, date) > 0);
-  const [before, next] = [keys[after < 0 ? keys.length - 1 : after - 1], keys[after]];
-  if (!before || !next) return (before ?? next)?.share ?? 1;
-  // Before the first that has a date, all is as it was from the start.
-  if (!before.date || !next.date) return before.share;
-  return before.share + (next.share - before.share) * shareGone(before.date.date, next.date.date, date);
-}
 
 function armsRound(spread: Spread, date: ExactDate): number {
   const arms = 'disc' in spread && spread.disc.arms;

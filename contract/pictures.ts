@@ -391,6 +391,9 @@ function piecesOf({ across, step }: Plane): Piece[] {
   return pieces;
 }
 
+/** What tells pixels apart that are twice as large as the finest stays in for so many times longer than what tells those. */
+const NEXT = 6;
+
 /**
  * Writes planes as a page holds them. The low bytes of all numbers come first, and then the high ones, nearly all 0. What
  * tells the finest pixels apart is left out where it is less than `least` steps.
@@ -408,11 +411,12 @@ function written<Name extends string>(
     fold(own, plane.across);
     const finest = Math.ceil(plane.across / 2);
     for (const { left, top, right, bottom, step } of piecesOf(plane)) {
-      const isFinest = Math.max(left, top) >= finest;
+      const place = Math.max(left, top);
+      const needs = place >= finest ? least : place >= Math.ceil(finest / 2) ? least / NEXT : 1;
       for (let row = top * plane.across; row < bottom * plane.across; row += plane.across) {
-        for (let place = row + left; place < row + right; place += 1) {
-          const share = (own[place] as number) / step;
-          const steps = isFinest && Math.abs(share) < least ? 0 : Math.trunc(share);
+        for (let pixel = row + left; pixel < row + right; pixel += 1) {
+          const share = (own[pixel] as number) / step;
+          const steps = Math.abs(share) < needs ? 0 : Math.trunc(share);
           const counted = (steps << 1) ^ (steps >> 31);
           written[at] = counted;
           written[many + at] = counted >> 8;

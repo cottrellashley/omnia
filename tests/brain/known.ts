@@ -466,12 +466,25 @@ function withoutSources<Strewn extends Swarm | Cloud>(part: Strewn) {
   return rest;
 }
 
-function mapOutside(world: World, { of, name, detail, life, plates, layers }: MapOnGlobe): MapOutside {
+function mapOutside(
+  world: World,
+  { of, name, detail, life, plates, picture, layers }: MapOnGlobe,
+): MapOutside {
   // The pixels of the finest level are no larger than the detail of the map, where the ground is largest.
   let finest = 0;
   for (let tile = (Math.PI / 2) * largestRadius(world, of); tile / TILE_PIXELS > detail; tile /= 2)
     finest += 1;
-  return { name, detail, plates, finest, layers: layers.map(layerOutside), ...(life && { life }) };
+  const { sheets = [], ...byDate } = picture ?? {};
+  const drawn = picture && { finest: Math.max(...sheets.map(({ level }) => level)), ...byDate };
+  return {
+    name,
+    detail,
+    plates,
+    finest,
+    layers: layers.map(layerOutside),
+    ...(drawn && { picture: drawn }),
+    ...(life && { life }),
+  };
 }
 
 function layerOutside({ keys, state, ...layer }: MapLayer): LayerOutside {

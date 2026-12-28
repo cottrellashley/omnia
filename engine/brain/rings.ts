@@ -4,10 +4,10 @@ import type { SwarmOutside } from '../../contract/outside.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import { isThere } from '../../contract/time/life.ts';
 import type { RingSeen, RingsSeen } from '../plan/rings.ts';
+import { shareThere } from './by-date.ts';
 import type { Here } from './round.ts';
 import { type Halves, inShares, isInPicture } from './shares.ts';
 import type { Stand } from './stand.ts';
-import { shareThere } from './strewn.ts';
 import { into, plain } from './vectors.ts';
 import { inFull } from './widths.ts';
 

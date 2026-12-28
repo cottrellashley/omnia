@@ -239,8 +239,29 @@ export interface Globe {
    * shows. A grid of it is a page with a picture, and never `whole`.
    */
   readonly picture?: TiledLayer;
+  /** What that ground is like at the date. It is given wherever there is a picture. */
+  readonly dated?: GroundAtDate;
   /** The layers that are shown, from the lowest up. Where none lies, the picture shows, or else the body itself. */
   readonly layers: readonly TiledLayer[];
+}
+
+/** All that says how the ground of a picture differs at the date from what its tiles show. */
+export interface GroundAtDate {
+  /** The way to the lamp that gives it the most light, along the axes of the ground. It is 1 long, or 0 without a lamp. */
+  readonly lamp: Spot;
+  /**
+   * The sine of how high that lamp stands over the equator, to the north, and that of a quarter of its round before. How it
+   * was at any time before follows from the two, because it goes up and down as a wave.
+   */
+  readonly season: readonly [now: number, before: number];
+  /** How far the rounds pass too fast to be followed: from 0, where each has its seasons, up to 1, where all are as one. */
+  readonly evened: number;
+  /** How many of its lamps are lit by night, as a share. */
+  readonly lit: number;
+  /** How much of the most ice there ever was lies on it, as a share. */
+  readonly ice: number;
+  /** How high its sea stands, in metres over where the picture has it. */
+  readonly sea: number;
 }
 
 export interface TiledLayer extends LayerSeen {

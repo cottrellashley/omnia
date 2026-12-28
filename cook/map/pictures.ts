@@ -233,7 +233,7 @@ const MOST_OF_TIMES = 0.2 * limits.content.tile.aboutKB * 1000;
 /** And so many a page may take where its ground was folded before, and cannot be made any lighter. */
 const MOST_BESIDE = 0.98 * limits.content.tile.aboutKB * 1000;
 /** How many steps tell the finest pixels apart, at least, where a page would be too heavy. The first leaves nothing out. */
-const LEAST = [1, 1.5, 2, 3, 4, 6] as const;
+const LEAST = [1, 1.5, 2, 3, 4, 6, 9, 14, 20] as const;
 
 /** Folds a part of a tile so that its page is light enough. Where very many small things lie in it, the faintest go. */
 async function lightEnough(
