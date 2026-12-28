@@ -14,6 +14,7 @@ import { holdPaint } from '../shared/paint.ts';
 import { LIGHT_FORMAT, makeSharedPicture, type Size, shownAs } from '../shared/picture.ts';
 import { buildRings } from '../shared/rings.ts';
 import { buildShade, type Casts } from '../shared/shade.ts';
+import { buildFit } from '../shared/shade-fit.ts';
 import { SkyMap } from '../shared/sky.ts';
 import { holdTheme, seenIn, type Theme } from '../shared/theme.ts';
 import { buildGround } from '../stages/ground/buildings.ts';
@@ -109,7 +110,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   const casts: Casts[] = [];
   const shade = buildShade(chip, casts, drawn);
   const [themes, paint] = [holdTheme(chip), holdPaint(chip)];
-  const [surface, cover, land, ground, crowds, light, space, rings, ink, system, finish] = await Promise.all([
+  const [surface, cover, land, ground, crowds, fit, light, space, rings, ink, system, finish] = await Promise.all([
     bricks.then((made) => buildSurface(chip, sights.at(0), pools, { bricks: made, sky: sky.map }, looks)),
     bricks.then((made) => buildCover(chip, sights.at(0), pools, made, slots.stays)),
     buildLand(chip, sights.at(0), pools.heights),
@@ -117,6 +118,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       buildGround(chip, sights.at(0), pools, slots.stays, shade.numbers, made, style.pens),
     ),
     buildCrowds(chip, sights.at(0), pools, slots.stays, shade.numbers),
+    buildFit(chip, sights.at(0), shade),
     bricks.then(([brick]) => {
       if (!brick) throw new Error('The brick of soft hills is missing.');
       return buildLight(chip, sights.at(0), shade, { theme: themes, paint, brick }, () => drawn);
@@ -137,7 +139,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   let prepared: Promise<void> | undefined;
   /** Tells everything that reads the inner pictures which ones those are. */
   function readFrom(): void {
-    for (const pass of [light, space, rings, ink, finish]) pass.over(picture);
+    for (const pass of [fit, light, space, rings, ink, finish]) pass.over(picture);
     system.over(picture.depths);
     cover.makeRoomFor(picture.room);
     for (const stage of [land, ground]) stage.over(cover);
@@ -153,7 +155,6 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     chip,
     [
       withMore(cover.pass, surface.lay),
-      shade.pass,
       {
         name: 'surfaces',
         onto: () => picture.onto,
@@ -165,6 +166,9 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
           surface.draw(pass);
         },
       },
+      // The lamp gets its picture after the eye, because its pixels are laid over what the eye sees.
+      fit.pass,
+      shade.pass,
       withMore(light.pass, (pass) => {
         if (!space.pass.isNeeded?.()) overLight(pass);
       }),
@@ -225,6 +229,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       cover.take(plan, held, drawn);
       land.take(plan, held);
       if (shade.take(plan, sight)) light.over(picture);
+      fit.take(sight);
       paint.take(plan, sight);
       light.take(plan, sight.drawn > 0);
       space.take(plan, sight);

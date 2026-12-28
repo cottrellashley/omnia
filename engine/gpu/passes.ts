@@ -15,6 +15,8 @@ export interface DrawPass {
 export interface WorkPass {
   readonly name: string;
   work(pass: GPUComputePassEncoder): void;
+  /** Whether this picture needs it. Without this, every picture does. */
+  isNeeded?(): boolean;
 }
 
 export type Pass = DrawPass | WorkPass;
@@ -65,7 +67,7 @@ function runAll(
   writes: GPURenderPassTimestampWrites | undefined,
 ): void {
   const all = 'passes' in pass ? pass.passes() : [pass];
-  const needed = all.filter((one) => !('draw' in one) || one.isNeeded?.() !== false);
+  const needed = all.filter((one) => one.isNeeded?.() !== false);
   for (const [at, one] of needed.entries()) {
     const [isFirst, isLast] = [at === 0, at === needed.length - 1];
     run(encoder, one, screen, isFirst || isLast ? partOf(writes, isFirst, isLast) : undefined);
