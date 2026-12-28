@@ -17,6 +17,7 @@ A change is one small piece of work that leaves the one command green. This fold
 | [0011](0011-actions-and-page.md) | The actions, the first notices and a plain page | 1a | No |
 | [0012](0012-surface-far.md) | The Surface stage at its far levels | 1a | No |
 | [0013](0013-system-and-first-crossings.md) | The System stage and the first crossings | 1a | Only for the exit of the part: to run both laptops |
+| [0015](0015-the-near-ground.md) | The near ground, in the cook | 1b | No |
 
 ## How a change is done
 

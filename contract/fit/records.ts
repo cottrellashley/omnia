@@ -51,7 +51,7 @@ export function startOf({ release, things }: Pick<Records, 'release' | 'things'>
 /** The names of the layers that are shown only when a view asks for them, each once and in order. */
 export function layersToAsk({ parts }: Pick<Records, 'parts'>): readonly string[] {
   const names = parts.flatMap(({ value }) => {
-    if (value.kind !== 'map on a globe') return [];
+    if (value.kind !== 'map on a globe' && value.kind !== 'ground') return [];
     return value.layers.flatMap(({ name, shown }) => (shown === 'when asked' ? [name] : []));
   });
   return [...new Set(names)].sort();

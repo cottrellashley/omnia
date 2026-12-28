@@ -1,0 +1,161 @@
+import { type Offset, offset } from './plane.ts';
+import {
+  andThen,
+  eachNamed,
+  type Given,
+  inside,
+  list,
+  name,
+  number,
+  oneOf,
+  optional,
+  type Reader,
+  record,
+  refuse,
+  say,
+  words,
+} from './reading.ts';
+import type { Terms } from './release.ts';
+import { type Life, life } from './time/life.ts';
+
+/*
+ * A building, by what somebody can know of it who has only a map: the line round its foot, how high it stands, what its
+ * roof is like, and when it was there. The walls and the roof are made out of that, in the same way for every building
+ * of every town. A building that deserves more is handed in as a whole model.
+ */
+
+/** How the roof of a building is shaped. */
+export const ROOFS = ['flat', 'gabled', 'hipped', 'pyramid', 'shed', 'dome'] as const;
+export type RoofShape = (typeof ROOFS)[number];
+
+/** A colour as a screen shows it, in white light: how much red, green and blue, in six digits from 0 to 9 and a to f. */
+export type Colour = string;
+
+/** What many buildings of a town have in common. Each building names its style, and may differ from it. */
+export interface Style {
+  readonly name: string;
+  /** The look of the walls, and what they are made of. */
+  readonly walls: string;
+  readonly material?: string;
+  readonly colour?: Colour;
+  readonly roof: RoofStyle;
+  /** How high a floor is, and how far one window lies from the next, in metres. Without them the walls have no windows. */
+  readonly floor?: number;
+  readonly bay?: number;
+}
+
+export interface RoofStyle {
+  readonly shape: RoofShape;
+  readonly look: string;
+  readonly material?: string;
+  readonly colour?: Colour;
+  /** How steep it is, in degrees. A flat roof has none, and nor has a dome. */
+  readonly pitch?: number;
+}
+
+export interface Building {
+  readonly style: string;
+  /** The corners of its foot, in order, whichever way round. */
+  readonly outline: readonly Offset[];
+  /** The lines round the yards inside it, which are open to the sky. */
+  readonly yards?: readonly (readonly Offset[])[];
+  /** How high its walls reach over the ground, up to where the roof begins. */
+  readonly height: number;
+  /** How high over the ground it begins, for a piece that stands on another, or that hangs over a street. */
+  readonly from?: number;
+  /** How far the highest line of its roof lies over the walls. Without it, that follows from how steep the style is. */
+  readonly roofHeight?: number;
+  /** The way that the highest line of its roof runs, in degrees from north toward east. Without it, the longer way. */
+  readonly along?: number;
+  /** Its own colours, where they differ from those of its style. */
+  readonly wallColour?: Colour;
+  readonly roofColour?: Colour;
+  /** When it was there. Without this, for as long as the ground is. */
+  readonly life?: Life;
+}
+
+export const colour: Reader<Colour> = words(
+  'a colour as "#" and six digits from 0 to 9 and a to f, as in "#c8b69a"',
+  /^#[\da-f]{6}$/,
+);
+
+const moreThanNothing = number('metres, more than 0', (length) => length > 0);
+const degrees = number('degrees, from 0 up to 360', (angle) => angle >= 0 && angle < 360);
+const pitch = number('degrees, more than 0 and less than 85', (angle) => angle > 0 && angle < 85);
+
+const roofStyle: Reader<RoofStyle> = andThen(
+  record<RoofStyle>({
+    shape: oneOf(...ROOFS),
+    look: name,
+    material: optional(name),
+    colour: optional(colour),
+    pitch: optional(pitch),
+  }),
+  (roof, given) => {
+    const isSloped = roof.shape !== 'flat' && roof.shape !== 'dome';
+    if (isSloped || roof.pitch === undefined) return roof;
+    return refuse(inside(given, 'pitch'), `A roof that is ${roof.shape} has no slope. Leave "pitch" out.`);
+  },
+);
+
+/** The styles of a town, each under a name of its own. */
+export const styles: Reader<readonly Style[]> = eachNamed(
+  record<Style>({
+    name,
+    walls: name,
+    material: optional(name),
+    colour: optional(colour),
+    roof: roofStyle,
+    floor: optional(moreThanNothing),
+    bay: optional(moreThanNothing),
+  }),
+  0,
+);
+
+export function building(terms: Terms): Reader<Building> {
+  const fields = record<Building>({
+    style: name,
+    outline: list(offset, 3),
+    yards: optional(list(list(offset, 3), 0)),
+    height: moreThanNothing,
+    from: optional(moreThanNothing),
+    roofHeight: optional(moreThanNothing),
+    along: optional(degrees),
+    wallColour: optional(colour),
+    roofColour: optional(colour),
+    life: optional(life(terms)),
+  });
+  return andThen(fields, (building, given) => {
+    const { from = 0, height, outline } = building;
+    if (from >= height) {
+      say(inside(given, 'from'), `This begins at ${from} m, and its walls end at ${height} m. Give less.`);
+    }
+    if (areaOf(outline) === 0) {
+      say(inside(given, 'outline'), 'Nothing lies inside this line. Give the corners in order.');
+    }
+    return building;
+  });
+}
+
+/** The area inside a line of corners, in square metres: more than 0 where it goes round leftward. */
+export function areaOf(outline: readonly Offset[]): number {
+  let sum = 0;
+  let [x, y] = outline.at(-1) as Offset;
+  for (const [nextX, nextY] of outline) {
+    sum += x * nextY - nextX * y;
+    [x, y] = [nextX, nextY];
+  }
+  return sum / 2;
+}
+
+/** Refuses a building whose style nobody describes. */
+export function withStyles(buildings: readonly Building[], styles: readonly Style[], given: Given): void {
+  const known = new Set(styles.map((style) => style.name));
+  for (const [at, { style }] of buildings.entries()) {
+    if (known.has(style)) continue;
+    say(
+      inside(given, 'buildings', at, 'style'),
+      `This ground has no style "${style}". Correct the name, or add it to its "styles".`,
+    );
+  }
+}

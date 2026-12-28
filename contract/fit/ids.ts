@@ -26,8 +26,7 @@ function* namedIn({ sources, things, happenings, parts, descents, journeys }: Re
   }
   for (const held of parts) {
     const { kind, name, of } = held.value;
-    const otherwise = kind === 'body' ? 'and let its phases say how it changes' : undefined;
-    yield [held, ['name'], `part "${name}" of "${of}"`, otherwise];
+    yield [held, ['name'], `part "${name}" of "${of}"`, ONE_OF_A_THING[kind]];
   }
   for (const held of parts) {
     if (held.value.kind !== 'map on a globe') continue;
@@ -51,6 +50,12 @@ function* namedIn({ sources, things, happenings, parts, descents, journeys }: Re
   }
   for (const held of journeys) yield [held, [], `journey "${held.value.name}"`];
 }
+
+/** What to do with a second part of a kind of which a thing has only one. */
+const ONE_OF_A_THING: Readonly<Record<string, string>> = {
+  body: 'and let its phases say how it changes',
+  ground: 'and put all that lies on it into that one',
+};
 
 /** Each id that a recipe mentions is described, and as what the recipe takes it for. */
 export function* described(records: Records): Faults {
