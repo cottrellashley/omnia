@@ -1,4 +1,3 @@
-import { directionOf } from '../../contract/directions.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Outside } from '../../contract/outside.ts';
 import type { PageName } from '../../contract/pages.ts';
@@ -9,12 +8,13 @@ import type { Known } from '../plan/known.ts';
 import { type BallAt, ballAt, lightOf } from './balls.ts';
 import { type Fixed, farAt, fixedIn, fromParent } from './fixed.ts';
 import type { HeldBall } from './looks.ts';
-import { type PlaceOnGround, placeOnGround, sideAt } from './over.ts';
+import { placeOnGround } from './over.ts';
 import { eyeOverPlace, inTheWay, widthAt } from './perspective.ts';
+import { spotOn } from './places.ts';
 import { goneIntoRing } from './rounds.ts';
 import { type GroundSeen, groundSeen, type Stand, seenIn } from './stand.ts';
 import { groundUnder } from './tree.ts';
-import { into, minus, NO_WAY, outOf, plus, times, type Vector } from './vectors.ts';
+import { into, NO_WAY, plus, type Vector } from './vectors.ts';
 import { type Along, staysInSight } from './ways.ts';
 import { cameOut, crossedInto, flatWith, fromAbove, picturedOn, shownInFront } from './widths.ts';
 
@@ -48,6 +48,8 @@ export interface Here {
   readonly whirl: number;
   /** The way that it lies on. Of a thing beside the ways, nobody knows what lies in it. */
   readonly along?: Along;
+  /** How much shows of all that lies in it, where it lies on a way: more than 0, and up to 1. */
+  readonly opened?: number;
   /** The record that its parent holds of it, and the page that this is on. */
   readonly held?: HeldBall;
 }
@@ -81,11 +83,9 @@ export function roundOf(known: Known, ways: readonly [Along, ...Along[]], view: 
   const lamps: Here[] = [];
   const pages: PageInside[] = [];
   const lit = (here: Here): Here[] => (here.ball && lightOf(here.ball) ? [{ ...here, out: here.share }] : []);
-  const onWays = ways.flatMap((along) => {
-    return along.stand.subject.way.slice(along.from).map((outside) => ({ outside, along }));
-  });
   /** What lies on a way is read as it stands there, also where another page speaks of it as well. */
-  const onWayOf = new Map(onWays.map((thing) => [thing.outside.id, thing]));
+  const onWayOf = thingsOn(ways);
+  const onWays = [...onWayOf.values()];
   const stays = staysInSight(known, view, picture);
   const flat = flatWith(picture.perspective);
   /** What the picture shows of something in space whose middle is seen at some place. */
@@ -105,16 +105,18 @@ export function roundOf(known: Known, ways: readonly [Along, ...Along[]], view: 
     const at = seenIn(picture, 0) ?? NO_WAY;
     const ball = ballAt(root, date);
     const seen = inSpace(root, at, ball);
-    const lies = { outside: root, fixed: fixed[0] as Fixed, at, widthRound: seen.width, along: ways[0] };
+    const along = { along: ways[0], opened: 1 };
+    const lies = { outside: root, fixed: fixed[0] as Fixed, at, widthRound: seen.width, ...along };
     const here = { ...lies, ...seen, share: 1, out: 1, whirl: 0, ...(ball && { ball }) };
     things.push(here);
     lamps.push(...lit(here));
     seenOf.set(root.id, seen);
   }
   for (const along of ways) {
-    const { stand, from, share } = along;
+    const { stand } = along;
     for (const [depth, parent] of stand.subject.way.entries()) {
-      if (depth < from) continue;
+      const { along: first, opened: share = 0 } = onWayOf.get(parent.id) ?? {};
+      if (first !== along) continue;
       const round = seenOf.get(parent.id);
       // Where a thing is not there, neither is anything in it.
       if (round === undefined) break;
@@ -130,7 +132,7 @@ export function roundOf(known: Known, ways: readonly [Along, ...Along[]], view: 
         if (!isThere(date, outside.life)) continue;
         const lies = fixedIn(stand.fixed[depth], outside, parent);
         const far = farAt(outside, lies, date);
-        const out = share * cameOut(parent, outside, far, round.width, further?.share ?? 0);
+        const out = share * cameOut(parent, outside, far, round.width, meantBy(further));
         if (out === 0 && !givesLight(outside)) continue;
         const spotted = spot(outside, lies, further === along);
         const ball = ballAt(outside, date);
@@ -154,7 +156,7 @@ export function roundOf(known: Known, ways: readonly [Along, ...Along[]], view: 
           ...(ball && { ball }),
           share,
           out: high === undefined ? out : out * fromAbove(high),
-          ...(further && { along: further }),
+          ...(onWay && { along: onWay.along, opened: onWay.opened }),
           ...held,
         };
         if (out > 0) things.push(here);
@@ -163,6 +165,33 @@ export function roundOf(known: Known, ways: readonly [Along, ...Along[]], view: 
     }
   }
   return { things, lamps, pages };
+}
+
+/** Something that lies on a way, the first way that leads to it, and how much shows of what lies in it. */
+interface OnWay {
+  readonly outside: Outside;
+  readonly along: Along;
+  readonly opened: number;
+}
+
+/** Everything that some ways lead to. Where two lead to one thing, it opens as far as either of them says. */
+function thingsOn(ways: readonly Along[]): ReadonlyMap<Id, OnWay> {
+  const things = new Map<Id, OnWay>();
+  for (const along of ways) {
+    for (const outside of along.stand.subject.way.slice(along.from)) {
+      const { opened = 0, ...first } = things.get(outside.id) ?? { outside, along };
+      things.set(outside.id, { ...first, opened: Math.max(opened, along.share) });
+    }
+  }
+  return things;
+}
+
+/**
+ * How much something counts as lying on the way to what a view is about. A place that has only opened because the middle of
+ * the picture lies in it does not, so it comes out no sooner than the others of its size.
+ */
+function meantBy(along: Along | undefined): number {
+  return !along || along.isUnder ? 0 : along.share;
 }
 
 /** Whether a thing gives light at any date. */
@@ -177,13 +206,13 @@ type Seen = Pick<Here, 'width' | 'shown'>;
  * How far the crossing into a thing has gone. It goes with the width, and back again as what a click has kept wears off.
  * Beside the ways there is none, because nobody knows what lies there.
  */
-export function goneInto({ outside, along, width }: Here): number {
-  return along ? along.share * crossedInto(outside, width) : 0;
+export function goneInto({ outside, opened = 0, width }: Here): number {
+  return opened === 0 ? 0 : opened * crossedInto(outside, width);
 }
 
 /** How far the picture of its ground has come out on a ball, in the same way. */
-export function picturedOnBall({ outside, along, width }: Here): number {
-  return along ? along.share * picturedOn(outside, width) : 0;
+export function picturedOnBall({ outside, opened = 0, width }: Here): number {
+  return opened === 0 ? 0 : opened * picturedOn(outside, width);
 }
 
 /** Where a thing is seen, and the sine of how high the eye stands over the ground that it lies on. In space there is none. */
@@ -229,21 +258,4 @@ export function middleOfSubject(stand: Stand, date: ExactDate): Vector | undefin
   const { subject, places, ground } = stand;
   const place = placeOnGround(subject.way);
   return place && ground ? spotOn(ground, place, date).at : seenIn(stand, places.length - 1);
-}
-
-/** Which way up is at a place on the ground, and where the place is seen. */
-export interface SpotOnGround {
-  readonly way: Vector;
-  readonly at: Vector;
-}
-
-/**
- * Where a place on the ground is seen. Near the middle of the picture its digits are kept. It rises to its own height with
- * the ground that it lies on.
- */
-export function spotOn(ground: GroundSeen, place: PlaceOnGround, date: ExactDate): SpotOnGround {
-  const { body, ball, axes, near, risen, of } = ground;
-  const way = place === of ? near.way : outOf(axes, directionOf(sideAt(place, body, date)));
-  const asHigh = plus(near.at, times(ball.radius + near.height, minus(way, near.way)));
-  return { way, at: plus(asHigh, times(risen * (place.height ?? 0) - near.height, way)) };
 }

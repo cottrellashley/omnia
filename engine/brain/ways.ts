@@ -1,32 +1,74 @@
 import type { Id } from '../../contract/names.ts';
+import type { ExactDate } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
-import { fixedAlong, fromParent } from './fixed.ts';
+import { fixedAlong, fromParent, sizeAt } from './fixed.ts';
+import { placesUnder } from './places.ts';
 import { groundSeen, type Stand, seenIn } from './stand.ts';
-import { bodyUnder, groundUnder, isOnGround, type Subject, subjectAt, type Way } from './tree.ts';
+import { bodyUnder, groundUnder, isOnGround, lastOf, type Subject, subjectAt, type Way } from './tree.ts';
 import { into, plus } from './vectors.ts';
-import { leftSince } from './widths.ts';
+import { GROUND_JOIN, leftSince } from './widths.ts';
 
 /*
  * The ways through the tree that a picture is planned along. All that lies directly in the things on them is known. Of
  * everything beside them, only the outside is.
  *
  * One way leads to what the picture is about. After a click another one leads to what was chosen before, because the
- * picture still shows what lies in that. So at most two things are in detail at once.
+ * picture still shows what lies in that. So at most two globes are in detail at once.
+ *
+ * Over a ground there is one more for each place that has the middle of the picture in it. So whoever only zooms in sees
+ * what lies in a town, as if the town had been chosen.
  */
 
 export interface Along {
   /** The picture as it stands, told along this way. */
   readonly stand: Stand;
-  /** How many things on this way lie on the first one as well. */
+  /** How many things on this way lie on another one as well, which comes before it. */
   readonly from: number;
-  /** How much still shows of what lies in the others: more than 0, and up to 1. */
+  /** How much shows of what lies in the others: more than 0, and up to 1. */
   readonly share: number;
+  /** Whether it leads to a place that nobody has chosen, because the middle of the picture lies in that. */
+  readonly isUnder?: true;
 }
 
+/** The way to what the picture is about, and that to what was chosen before the last click. */
 export function waysThrough(known: Known, view: View, stand: Stand): readonly [Along, ...Along[]] {
   const kept = wayKept(known, view, stand);
   return [{ stand, from: 0, share: 1 }, ...(kept ? [kept] : [])];
+}
+
+/**
+ * The ways to the places that have the middle of the picture in them, each after those to all that the place lies in. They
+ * lie on the grounds that the other ways lead to. What a click has kept lies on a ground that is on its way out, and so do
+ * the places on that.
+ */
+export function waysUnder(
+  known: Known,
+  ways: readonly [Along, ...Along[]],
+  date: ExactDate,
+): readonly Along[] {
+  // Two ways over one ground have the same places under the middle.
+  const places = new Map(ways.flatMap((along) => placesAlong(known, along, date)));
+  for (const { id } of ways[0].stand.subject.way) places.delete(id);
+  return [...places.values()];
+}
+
+/** One is there only while the view is so close to the place that something in it may have come out. */
+function placesAlong(
+  known: Known,
+  { stand, from, share }: Along,
+  date: ExactDate,
+): readonly (readonly [Id, Along])[] {
+  const { ground, width } = stand;
+  if (!ground) return [];
+  const left = ground.depth < from ? 1 : share;
+  return placesUnder(known, stand, date).flatMap((under): (readonly [Id, Along])[] => {
+    const { way } = under;
+    const place = lastOf(way);
+    if (width >= GROUND_JOIN * sizeAt(place, date)) return [];
+    const along = standAlong(stand, { state: 'there', way }, inCommon(way, stand.subject.way));
+    return [[place.id, { stand: along, from: way.length - 1, share: left * under.share, isUnder: true }]];
+  });
 }
 
 /** The way to what was chosen before the last click. It is left out where the first way leads through all of it. */

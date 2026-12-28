@@ -57,5 +57,6 @@ All of this follows from the date, the pace and the width. The line of time alwa
 
 - `tests/brain/racing.test.ts`, on both tiny worlds. It is the same hour at any speed. No light rises and falls more than three times a second, at any pace, on or back. Nothing jumps as the pace grows, or where a ground comes in front. What has become a ring is the same at every date. A stop at the landing moves nothing.
 - `tests/brain/stopping.test.ts`: a pause ends right on a landing, on both tiny worlds, and its speed never jumps on the way.
+- `tests/brain/landing.test.ts`: the hour is right as well over a planet like Mercury, whose lamp goes unevenly over the ground and even back for a while.
 - `tests/draw/system.test.ts`: an even ring gives as much light in all as the trail.
 - Gate 12 and gate 18.

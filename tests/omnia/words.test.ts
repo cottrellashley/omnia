@@ -68,8 +68,9 @@ describe('a pace', () => {
     [{ days: 6, nanoseconds: 0 }, '6 days on each second'],
     [{ days: 14, nanoseconds: 0 }, '2 weeks on each second'],
     [{ days: -61, nanoseconds: 0 }, '2 months back each second'],
-    [seconds(0.5), '0.5 seconds on each second'],
-    [seconds(2e-6), '2 × 10⁻⁶ seconds on each second'],
+    [seconds(0.5), '500 milliseconds on each second'],
+    [seconds(2e-6), '2 microseconds on each second'],
+    [seconds(-1e-9), '1 nanosecond back each second'],
     [{ days: 13_800_000_000 * 366, nanoseconds: 0 }, '13.8 billion years on each second'],
   ] as const)('is told in the longest unit that it fills', ([pace, words]) => {
     expect(paceInWords(pace, CALENDAR)).toBe(words);

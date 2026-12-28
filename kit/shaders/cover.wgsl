@@ -10,8 +10,8 @@
 struct Covered {
   // How much of the ground is covered here, from 0 to 1. All else is true only where this is more than 0.
   much: f32,
-  // How much of that is no look of the ball. While the ground rises, what covers it counts as far as it has risen, and at
-  // the rim of a ground less and less of it is left.
+  // How much of that is no look of the ball. On the way in the cover counts more and more over that look, and at the rim of
+  // a ground less and less of it is left.
   own: f32,
   // How much of the light it throws back, for red, green and blue.
   colour: vec3f,

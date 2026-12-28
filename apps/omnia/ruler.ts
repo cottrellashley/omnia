@@ -28,7 +28,12 @@ const NAMED = [
 /** A step on the way that the picture has come: the one that shows as wide a stretch as the picture, or nearly. */
 export function stepAt(around: readonly Around[], width: number): Around | undefined {
   const farFrom = (step: Around) => Math.abs(Math.log(step.width / width));
-  return around.toSorted((one, other) => farFrom(one) - farFrom(other))[0];
+  return underMiddle(around).sort((one, other) => farFrom(one) - farFrom(other))[0];
+}
+
+/** The steps that a zoom comes to, without the one that lies elsewhere on the globe. */
+function underMiddle(around: readonly Around[]): Around[] {
+  return around.filter(({ isElsewhere }) => !isElsewhere);
 }
 
 /** A length that is named so close to the width that the picture has makes room for that, in pixels. */
@@ -115,8 +120,9 @@ export function makeRuler(act: (action: Action) => void): RulerShown {
       for (const [at, mark] of [...marks.children].entries()) {
         mark.classList.toggle('under', Math.abs((shares[at] ?? 0) - share) * line.clientHeight < UNDER);
       }
-      for (const [at, notch] of fitted(steps, around.length, () => document.createElement('i')).entries()) {
-        place(notch, around[at]?.width ?? width);
+      const under = underMiddle(around);
+      for (const [at, notch] of fitted(steps, under.length, () => document.createElement('i')).entries()) {
+        place(notch, under[at]?.width ?? width);
       }
     },
   };

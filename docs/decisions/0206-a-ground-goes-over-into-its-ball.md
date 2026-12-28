@@ -9,13 +9,13 @@
 
 **Along its rim a ground takes on the look of its ball.** A ground is round. What covers it counts in full inside, and for nothing at its rim, and softly in between. That goes on along a fifth of the width of the view, and along no more than a quarter of the way from the rim to the middle. So from high up the change is wide, and close by the streets are whole almost to the last.
 
-**It counts by the same share as the ground that rises** ([D-0204](0204-the-ground-rises-out-of-the-picture.md)). The look of the ball lies under the cover, and shows as far as that is gone. The slopes of the land are lit less and less as slopes, because the ball is lit as even ground there. No line of ink runs between the two.
+**It is taken off the share by which the cover counts anyway** ([D-0208](0208-the-streets-come-out-after-the-houses.md)). The look of the ball lies under the cover, and shows as far as that is gone. The slopes of the land are lit less and less as slopes, because the ball is lit as even ground there. No line of ink runs between the two.
 
 **Hills and buildings keep their height up to the rim,** and buildings keep their colours. Whoever comes close to the last house of a town sees it whole.
 
 **Where the rim lies is worked out on level ground,** as high as the middle of the picture. So a hill does not bend it.
 
-**The ball is laid under its cover only where that shows.** That is while the ground rises, and in a picture that has some of the soft rim in it.
+**The ball is laid under its cover only where that shows.** That is until the cover counts in full, and in a picture that has some of the soft rim in it.
 
 ## Why
 

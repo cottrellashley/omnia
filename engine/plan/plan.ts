@@ -346,11 +346,13 @@ export interface LandSeen {
   readonly on: Id;
   /** The axes that its tiles are cut along: those of the ground of the ball, turned with the plate that carries it. */
   readonly axes: AxesSeen;
-  /**
-   * How far it has risen out of the picture from above: more than 0, and up to 1. The heights of its tiles are told as far
-   * as they have. Until it is 1, the look of the ball lies under its cover, and shows through that.
-   */
+  /** How far it has risen out of the picture from above: more than 0, and up to 1. Its heights are told as far as that. */
   readonly risen: number;
+  /**
+   * How much what covers it counts: more than 0, and up to 1. Until it is 1, the look of the ball lies under its cover, and
+   * shows through that.
+   */
+  readonly covered: number;
   /** How far under the ball its lowest places lie. It is 0 where none lies lower. */
   readonly under: number;
   /** Where it ends. */
