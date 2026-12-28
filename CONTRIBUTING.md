@@ -72,6 +72,17 @@ Recipes that several worlds share lie in a folder of their own. A world names su
 
 The `evidence` of a ground says how sure all of its buildings and all of its cover are. One building, or one shape of a layer, may differ from that: give it a `sure` of its own, as in `sure: example` for a house that a rule has put there. See [D-0180](docs/decisions/0180-how-sure-one-building-is.md).
 
+## The real map of a planet
+
+`tools/bodies` turns the open maps of whole planets and moons into recipes. It gives each the colours that an eye would see, and lays it out in sheets, as the recipe of a [map with a picture](docs/decisions/0172-the-ground-as-seen-from-above.md) wants them. It is written in Python. The top of `tools/bodies/bodies.py` says what it needs, and where the raw maps lie.
+
+```
+python tools/bodies/bodies.py /path/to/raw content/cosmos mars --look /path/for/small/pictures
+npm run fold -- content/cosmos
+```
+
+The second command folds every drawn sheet of a world into one file that is about a tenth as heavy, and writes its name into the recipe. Commit those. The drawn PNG files stay on your machine, and git leaves them out. Each map stays in the history of the repository for good, so look at it from near and far before you commit it. `python tools/bodies/test_bodies.py` tests the tool, and the one command does not.
+
 ## A real place out of open map data
 
 `tools/gather` turns the open map data of a place into recipes: how high its ground lies, what covers it, and its buildings. It is written in Python and names no place. The top of `tools/gather/gather.py` says how to run it, and what the folder with the raw files has to hold. `python tools/gather/test_gather.py` tests it. The one command does not, because it would need more to be set up.

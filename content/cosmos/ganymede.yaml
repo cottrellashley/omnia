@@ -1,0 +1,200 @@
+# Ganymede as an eye would see it, from the pictures of Galileo and Voyager.
+# `tools/bodies` has drawn its sheets, and `npm run fold` has made them light enough to lie here.
+
+source: block:cosmos/galileo-ganymede
+title: Ganymede Voyager - Galileo SSI Color Global Mosaic 1.4km
+by: USGS Astrogeology Science Center
+link: https://astrogeology.usgs.gov/search/map/ganymede_voyager_galileo_ssi_color_global_mosaic_1_4km
+licence: In the public domain
+credit: "Mosaic of Ganymede: USGS Astrogeology Science Center"
+
+---
+part: map on a globe
+name: from above
+of: block:cosmos/ganymede
+detail: 4038
+life: { start: { year: -2000000000, doubt: 1000000000 } }
+picture:
+  sheets:
+    - {
+        face: 0,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: ganymede/0-0.folded,
+        folded hash: 3982065170b40f80b9ec727aa23ce8c6,
+      }
+    - {
+        face: 1,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: ganymede/0-1.folded,
+        folded hash: 8e3aa9caedfb13ed8c4c74d80d34af3f,
+      }
+    - {
+        face: 2,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: ganymede/0-2.folded,
+        folded hash: 41420d5be69177578e9ed5ca306438af,
+      }
+    - {
+        face: 3,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: ganymede/0-3.folded,
+        folded hash: b1f88167a62bc07207083787dfc3b8b7,
+      }
+    - {
+        face: 4,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: ganymede/0-4.folded,
+        folded hash: cfd59b1dcd0cfa851ed613fc68dfe1b0,
+      }
+    - {
+        face: 5,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: ganymede/0-5.folded,
+        folded hash: 579a7bcbbaf68aeb7f004e5dce3bf419,
+      }
+    - {
+        face: 0,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: ganymede/1-0.folded,
+        folded hash: b2f17d4464efb261cd433ace112f4a48,
+      }
+    - {
+        face: 1,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: ganymede/1-1.folded,
+        folded hash: 17e1045c0cc41a332770ef20ae8f91fe,
+      }
+    - {
+        face: 2,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: ganymede/1-2.folded,
+        folded hash: b2a95511bb6d3e8327a00630f02f2189,
+      }
+    - {
+        face: 3,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: ganymede/1-3.folded,
+        folded hash: d20223880a2f2219dc916c3c28c3b527,
+      }
+    - {
+        face: 4,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: ganymede/1-4.folded,
+        folded hash: ce9ec3c5ae2b6bc7001bfaab258b79e9,
+      }
+    - {
+        face: 5,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: ganymede/1-5.folded,
+        folded hash: 3ca710fcee0f10f61c831adef8e6517d,
+      }
+    - {
+        face: 0,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: ganymede/2-0.folded,
+        folded hash: 29e207dced5d092bc3c5df50be108d51,
+      }
+    - {
+        face: 1,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: ganymede/2-1.folded,
+        folded hash: ecf420e4891a89e96310eebdc1b4bba3,
+      }
+    - {
+        face: 2,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: ganymede/2-2.folded,
+        folded hash: 95952de9010fd8403a6d1c04e09a0cad,
+      }
+    - {
+        face: 3,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: ganymede/2-3.folded,
+        folded hash: 0cf2a6983e370cf9b9492eb86f44de56,
+      }
+    - {
+        face: 4,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: ganymede/2-4.folded,
+        folded hash: c32ac4bdc806260908d696f3bb29f09b,
+      }
+    - {
+        face: 5,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: ganymede/2-5.folded,
+        folded hash: 6a09d75fa6a7e2674af389f8c9234fa7,
+      }
+evidence:
+  - { source: block:cosmos/galileo-ganymede, sure: worked out }

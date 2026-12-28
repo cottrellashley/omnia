@@ -1,0 +1,269 @@
+# Mars as an eye would see it, from the pictures of the Viking orbiters and the heights of Mars Global Surveyor.
+# `tools/bodies` has drawn its sheets, and `npm run fold` has made them light enough to lie here.
+
+source: block:cosmos/viking-mosaic
+title: Mars Viking Global Color Mosaic 925m
+by: USGS Astrogeology Science Center, from the Planetary Data System
+link: https://astrogeology.usgs.gov/search/map/mars_viking_global_color_mosaic_925m
+licence: In the public domain
+credit: "Viking mosaic of Mars: USGS Astrogeology Science Center"
+
+---
+source: block:cosmos/mola-heights
+title: Mars MGS MOLA DEM 463m
+by: Goddard Space Flight Center
+link: https://astrogeology.usgs.gov/search/map/mars_mgs_mola_dem_463m
+licence: In the public domain. Its page asks to name the makers
+credit: "Heights of Mars: NASA Goddard Space Flight Center, MOLA"
+
+---
+part: map on a globe
+name: from above
+of: block:cosmos/mars
+detail: 2600
+life: { start: { year: -3000000000, doubt: 500000000 } }
+picture:
+  sheets:
+    - {
+        face: 0,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: mars/0-0.folded,
+        folded hash: 39306a17fe9a197773cee9dcd14a417e,
+      }
+    - {
+        face: 1,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: mars/0-1.folded,
+        folded hash: 9f60333a11238b910ac833f17abbfb80,
+      }
+    - {
+        face: 2,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: mars/0-2.folded,
+        folded hash: 9c3164c80508304d89109d8a3640f037,
+      }
+    - {
+        face: 3,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: mars/0-3.folded,
+        folded hash: 62dc5ad12c7fd31ac61f629288a1e6a0,
+      }
+    - {
+        face: 4,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: mars/0-4.folded,
+        folded hash: f0ddbabe1e04b3f52b6044800bed1815,
+      }
+    - {
+        face: 5,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: mars/0-5.folded,
+        folded hash: a5ea21c42a0ff8e155ee6066cd8ff271,
+      }
+    - {
+        face: 0,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: mars/1-0.folded,
+        folded hash: 78a7d91394b814730072ec0a1b9b3900,
+      }
+    - {
+        face: 1,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: mars/1-1.folded,
+        folded hash: 84c03577274aab2f0e5f18d11eb1d601,
+      }
+    - {
+        face: 2,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: mars/1-2.folded,
+        folded hash: d38d90fab29b209c0b58a220e7b241ab,
+      }
+    - {
+        face: 3,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: mars/1-3.folded,
+        folded hash: 68769a24ada90bc340309f990e3c3e1b,
+      }
+    - {
+        face: 4,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: mars/1-4.folded,
+        folded hash: 13381c338b1483f50769e06260aea419,
+      }
+    - {
+        face: 5,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: mars/1-5.folded,
+        folded hash: f80c711abd56659ab01c1f3639d5d2a4,
+      }
+    - {
+        face: 0,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: mars/2-0.folded,
+        folded hash: 447807926319fe0b3b0f77ad7d60dc64,
+      }
+    - {
+        face: 1,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: mars/2-1.folded,
+        folded hash: 03649938a2990ce5a2f8ec9ed7a07007,
+      }
+    - {
+        face: 2,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: mars/2-2.folded,
+        folded hash: c450fc721c5fa0b78852ddf761ce4784,
+      }
+    - {
+        face: 3,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: mars/2-3.folded,
+        folded hash: b9fe480c61bab069223b53d3eeef25b7,
+      }
+    - {
+        face: 4,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: mars/2-4.folded,
+        folded hash: 4a5f34e48114e7ddc841eb2d6f3755e5,
+      }
+    - {
+        face: 5,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: mars/2-5.folded,
+        folded hash: f26ba118b2f8f2778d0b9bceb428115a,
+      }
+    - {
+        face: 0,
+        level: 3,
+        x: 0,
+        y: 0,
+        across: 8,
+        up: 8,
+        folded: mars/3-0.folded,
+        folded hash: 41edb689f6d99039fd5dc36ec7c7c60c,
+      }
+    - {
+        face: 1,
+        level: 3,
+        x: 0,
+        y: 0,
+        across: 8,
+        up: 8,
+        folded: mars/3-1.folded,
+        folded hash: 872e9f6a6e3a0bb46757fcda5f2028fa,
+      }
+    - {
+        face: 2,
+        level: 3,
+        x: 0,
+        y: 0,
+        across: 8,
+        up: 8,
+        folded: mars/3-2.folded,
+        folded hash: fc8d196931079c0f7e4bf350288e1726,
+      }
+    - {
+        face: 3,
+        level: 3,
+        x: 0,
+        y: 0,
+        across: 8,
+        up: 8,
+        folded: mars/3-3.folded,
+        folded hash: d7b97d4058828195f77dd1c50ead42c8,
+      }
+    - {
+        face: 4,
+        level: 3,
+        x: 0,
+        y: 0,
+        across: 8,
+        up: 8,
+        folded: mars/3-4.folded,
+        folded hash: 3ad2929c3d5eb5c1ed2d7488094ab7ce,
+      }
+    - {
+        face: 5,
+        level: 3,
+        x: 0,
+        y: 0,
+        across: 8,
+        up: 8,
+        folded: mars/3-5.folded,
+        folded hash: c1868d618edb82a667688ef3bc093a3f,
+      }
+evidence:
+  - { source: block:cosmos/viking-mosaic, sure: worked out }
+  - { source: block:cosmos/mola-heights, sure: measured, facts: [picture] }

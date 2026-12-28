@@ -1,0 +1,200 @@
+# Triton as an eye would see it, from the pictures of Voyager 2. Nobody has seen its north, which is one even tone here.
+# `tools/bodies` has drawn its sheets, and `npm run fold` has made them light enough to lie here.
+
+source: block:cosmos/voyager-triton
+title: Triton Voyager 2 Global Color Mosaic 600m
+by: NASA, the Jet Propulsion Laboratory and Paul Schenk
+link: https://astrogeology.usgs.gov/search/map/triton_voyager_2_global_color_mosaic_600m
+licence: In the public domain. Its page asks to name the makers
+credit: "Mosaic of Triton: NASA, JPL, Paul Schenk"
+
+---
+part: map on a globe
+name: from above
+of: block:cosmos/triton
+detail: 2071
+life: { start: { year: -10000000, doubt: 5000000 } }
+picture:
+  sheets:
+    - {
+        face: 0,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: triton/0-0.folded,
+        folded hash: ffef1620fe6aaff792042ac65de7dcaa,
+      }
+    - {
+        face: 1,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: triton/0-1.folded,
+        folded hash: 1a3bc683c85fbab67696aecac156f107,
+      }
+    - {
+        face: 2,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: triton/0-2.folded,
+        folded hash: 1053f181359775c06744173cf479bcc6,
+      }
+    - {
+        face: 3,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: triton/0-3.folded,
+        folded hash: c1ca89cf6d20278546f03726b26be3c6,
+      }
+    - {
+        face: 4,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: triton/0-4.folded,
+        folded hash: c2e167d1fa1c541ee3150f9728b81405,
+      }
+    - {
+        face: 5,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: triton/0-5.folded,
+        folded hash: dc79d1c63832d2bde3aea18a4ff8816c,
+      }
+    - {
+        face: 0,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: triton/1-0.folded,
+        folded hash: 9f206f9f0f96232bdbda1e98b554374b,
+      }
+    - {
+        face: 1,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: triton/1-1.folded,
+        folded hash: 6b9c19465544fb9a799e8bee85a12602,
+      }
+    - {
+        face: 2,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: triton/1-2.folded,
+        folded hash: 599685d3245589f2183857844a5d7257,
+      }
+    - {
+        face: 3,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: triton/1-3.folded,
+        folded hash: 927e90145b66e665af0bae22c67f4bab,
+      }
+    - {
+        face: 4,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: triton/1-4.folded,
+        folded hash: 2e510eeaf4178387dea2d0e0a8bf8c08,
+      }
+    - {
+        face: 5,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: triton/1-5.folded,
+        folded hash: 95c7dd63df7fee51ab8f9aa391fb1315,
+      }
+    - {
+        face: 0,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: triton/2-0.folded,
+        folded hash: d7a75382034e1f4a3f44338eb4568e23,
+      }
+    - {
+        face: 1,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: triton/2-1.folded,
+        folded hash: 78b102786b740027914f77ec922640fa,
+      }
+    - {
+        face: 2,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: triton/2-2.folded,
+        folded hash: d1c29677ccdb60e2a329899c1e88944e,
+      }
+    - {
+        face: 3,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: triton/2-3.folded,
+        folded hash: 7681ed03574f3bf84775dafcd7f45967,
+      }
+    - {
+        face: 4,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: triton/2-4.folded,
+        folded hash: df7edbb19611f711ed8b02376c7ba2d0,
+      }
+    - {
+        face: 5,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: triton/2-5.folded,
+        folded hash: 17633a145820b3ca016e6030e7cf7b2c,
+      }
+evidence:
+  - { source: block:cosmos/voyager-triton, sure: worked out }

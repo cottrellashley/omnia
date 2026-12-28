@@ -263,13 +263,13 @@
       "withinMB": 1.5
     },
     "travelling": {
-      "limit": "Bytes a second while travelling, on a 30 Mbit/s line",
-      "proposed": "2.4 MB, and at most 48 MB over any 20 s",
-      "howItIsMeasured": "The loader's own count",
-      "lineMbitPerSecond": 30,
-      "perSecondMB": 2.4,
+      "limit": "Bytes that are asked for while travelling",
+      "proposed": "At most 48 MB over any 20 s, which is 2.4 MB a second. Up to 8 MB of them may come at once, as fast as the line brings them",
+      "howItIsMeasured": "The loader's own count (D-0165)",
       "burstMB": 48,
-      "burstSeconds": 20
+      "burstSeconds": 20,
+      "perSecondMB": 2.4,
+      "atOnceMB": 8
     },
     "firstPage": {
       "limit": "The first page of a thing just chosen",
@@ -673,9 +673,18 @@
     },
     "arrival": {
       "limit": "Where a flight arrives",
-      "proposed": "5.2 radii from the middle of a ball, 30 degrees beside the line to its brightest lamp",
+      "proposed": "5.2 radii from the middle of a ball, 30 degrees beside the line to its brightest lamp and 12 degrees over it. What is no ball reaches over 80% of the picture, and is seen from 30 degrees or more over its level",
       "radii": 5.2,
-      "degreesBesideLamp": 30
+      "degreesBesideLamp": 30,
+      "degreesOverLamp": 12,
+      "percentOfPicture": 80,
+      "degreesOverLevel": 30
+    },
+    "changeOfPace": {
+      "limit": "A change of pace",
+      "proposed": "It comes in over 1 s, and a pause over 0.5 s",
+      "comesInSeconds": 1,
+      "stopsInSeconds": 0.5
     },
     "standing": {
       "limit": "Something that stands on the ground",

@@ -1,7 +1,7 @@
 # D-0069: How pages are fetched, taken in and asked for again
 
 - Date: 28 December 2026
-- Status: accepted. Its times come from a simulation, and the rig has to confirm them
+- Status: accepted. Its times come from a simulation, and the rig has to confirm them. [D-0165](0165-a-zoom-out-that-stays-sharp.md) lets a quick machine take in 2 MiB for a picture while the view moves
 - Decided by: the agent that measures the engine
 - Raised by: change 0010, whose page says what the loader has to do and leaves open how
 

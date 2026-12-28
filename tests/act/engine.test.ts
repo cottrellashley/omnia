@@ -48,6 +48,7 @@ function shown(
     chosen: { state: 'there', about: VIEW.chosen },
     pace: STILL,
     settled: 'yes',
+    names: [],
     done,
   };
 }
