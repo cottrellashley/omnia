@@ -8,8 +8,8 @@ import { finderOf, outlasts, placeOf, type Reach, type Standing } from './standi
  *
  * In a narrow street the foot of a wall gets little light from the sky, and its upper end gets much. That is the same for
  * all of its time, so it is worked out beforehand. Two numbers say it for every height of a wall: how high what stands
- * opposite rises over the ground of the building, and how far off it is, as if the street went on for ever. At a height
- * z, all in metres, the wall then sees this share of what it would see with nothing opposite:
+ * opposite rises over the foot of the wall, and how far off it is, as if the street went on for ever. At z metres over its
+ * foot the wall then sees this share of what it would see with nothing opposite:
  *
  *     over = max(0, rise - z)
  *     sky  = 1 - over / sqrt(over * over + gap * gap)
@@ -51,7 +51,7 @@ type Rises = number[];
 /**
  * For each of some buildings two bytes for each of its sides, in their order. A side that is not seen has 0 and 0.
  *
- * - A wall has the rise and the gap. A byte b stands for b * b / 100 metres. With a rise of 0 nothing takes sky away.
+ * - A wall has the rise and the gap, as `lengthOf` reads them. With a rise of 0 nothing takes sky away.
  * - Anything else has the share of the sky over it, from 0 to 255, and then 0.
  *
  * As with what hides a side, only what was there for as long as the building takes sky away from it.
@@ -83,9 +83,14 @@ export function skyOver(
   });
 }
 
-/** The share of the sky that a wall sees at a height over the ground of its building, by its two bytes. */
+/** What a byte stands for, in metres. It is exact to a few centimetres close by, and reaches 508 m. */
+export function lengthOf(byte: number): number {
+  return (byte * byte) / 128;
+}
+
+/** The share of the sky that a wall sees at a height over its foot, by its two bytes. */
 export function skyAt([rise, gap]: readonly [rise: number, gap: number], height: number): number {
-  const [over, off] = [Math.max(0, (rise * rise) / 100 - height), (gap * gap) / 100];
+  const [over, off] = [Math.max(0, lengthOf(rise) - height), lengthOf(gap)];
   return over === 0 ? 1 : 1 - over / Math.sqrt(over * over + off * off);
 }
 
@@ -128,7 +133,7 @@ function onWall({ at }: Standing, { corners }: Face, blocks: readonly Block[]): 
   const [east, north] = [toE - fromE, toN - fromN];
   const long = Math.sqrt(east * east + north * north);
   if (long === 0) return [0, 0];
-  // A wall runs leftward as seen from outside, so outside lies to the right of its foot.
+  // A wall runs leftward as seen from outside, so outside lies to the right of its foot. What lies in the ground is no wall.
   const [outE, outN] = [north / long, (0 - east) / long];
   const [foot, top] = [
     Math.max(0, Math.min(...corners.map(([, , up]) => up))),
@@ -163,7 +168,7 @@ function onWall({ at }: Standing, { corners }: Face, blocks: readonly Block[]): 
   if (1 - below < HARDLY) return [0, 0];
   const steep = steepnessOf(below);
   const gap = Math.min(2 * FAR_OFF, (middle - low) / Math.max(1e-6, steep - steepnessOf(above)));
-  return [byteOf(low - at[2] + steep * gap), byteOf(gap)];
+  return [byteOf(low - at[2] - foot + steep * gap), byteOf(gap)];
 }
 
 /** How steeply one looks up over a long street to the upper edge of what is opposite, where this share of the sky is left. */
@@ -173,7 +178,7 @@ function steepnessOf(sky: number): number {
 }
 
 function byteOf(metres: number): number {
-  return Math.min(255, Math.max(1, Math.round(10 * Math.sqrt(metres))));
+  return Math.min(255, Math.max(1, Math.round(Math.sqrt(metres * 128))));
 }
 
 /** The share of the sky that a wall sees from a height, by what rises along each of the ways ahead. */

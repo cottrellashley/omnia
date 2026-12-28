@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { TILT } from '../../contract/tilt.ts';
 import { seenFrom } from '../../cook/ground/hidden.ts';
-import { skyAt, skyOver } from '../../cook/ground/sky.ts';
+import { lengthOf, skyAt, skyOver } from '../../cook/ground/sky.ts';
 import { outlasts, type Standing } from '../../cook/ground/standing.ts';
 import type { Corner, Face } from '../../kit/templates/building/solid.ts';
 import type { Spot } from '../oracles/rays.ts';
@@ -27,7 +27,6 @@ const skyOf = (town: readonly Standing[], of: number, side: number) => {
   const bytes = skyOver(town, seenFrom(NORTH_UP, town))[of] as Uint8Array;
   return [bytes[2 * side], bytes[2 * side + 1]] as [number, number];
 };
-const metres = (byte: number) => (byte * byte) / 100;
 
 describe('the sky that a side of a building sees', () => {
   test('is whole where nothing stands opposite', () => {
@@ -38,10 +37,10 @@ describe('the sky that a side of a building sees', () => {
 
   test('in a long street, the two bytes say how high the other side is and how far off', () => {
     const [rise, gap] = skyOf([house(0, 0, 400, 10, 15), house(0, 22, 400, 10, 20)], 1, 0);
-    expect(metres(rise)).toBeGreaterThan(14);
-    expect(metres(rise)).toBeLessThan(16);
-    expect(metres(gap)).toBeGreaterThan(11);
-    expect(metres(gap)).toBeLessThan(13);
+    expect(lengthOf(rise)).toBeGreaterThan(14);
+    expect(lengthOf(rise)).toBeLessThan(16);
+    expect(lengthOf(gap)).toBeGreaterThan(11);
+    expect(lengthOf(gap)).toBeLessThan(13);
     // At the foot 15 m rise over a wall that is 12 m off, and over the other side the wall sees everything.
     expect(skyAt([rise, gap], 0)).toBeCloseTo(1 - 15 / Math.sqrt(15 * 15 + 12 * 12), 1);
     expect(skyAt([rise, gap], 17)).toBe(1);
