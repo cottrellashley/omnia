@@ -46,11 +46,16 @@ function mapOf(body: string, wide = 2): (lon: number, lat: number) => readonly n
       number,
     ];
     const tile = faces.get(face)?.[row * SIDE + column] ?? new Uint8Array();
-    const pixel = (share: number, at: number) => GUTTER + Math.floor((share * SIDE - at) * TILE_PIXELS);
+    const pixel = (share: number, at: number, off: number) => {
+      return Math.min(
+        ACROSS_COLOUR - 1,
+        Math.max(0, GUTTER + Math.floor((share * SIDE - at) * TILE_PIXELS) + off),
+      );
+    };
     const sum = [0, 0, 0, 0];
     for (let y = -wide; y <= wide; y += 1) {
       for (let x = -wide; x <= wide; x += 1) {
-        const at = (pixel(down, row) + y) * ACROSS_COLOUR + pixel(right, column) + x;
+        const at = pixel(down, row, y) * ACROSS_COLOUR + pixel(right, column, x);
         for (const part of [0, 1, 2, 3]) sum[part] = (sum[part] as number) + (tile[4 * at + part] as number);
       }
     }
@@ -168,4 +173,43 @@ test('the Earth has its land and its sea where they are', () => {
   for (const [name, [lon = 0, lat = 0]] of Object.entries({ ...sea, ...also })) {
     expect(isLand(lon, lat), name).toBe(false);
   }
+});
+
+test('Io has the red ring of Pele round a paler middle, and the dark lake of Loki', () => {
+  const at = mapOf('io');
+  const redness = ([red = 0, green = 0]: readonly number[]) => red / Math.max(1, green);
+  // Pele lies at 19 degrees south and 105 east. Its ring is some 20 degrees wide.
+  const ring = [at(94, -19), at(105, -29), at(105, -8)].map(redness);
+  const far = [at(60, -19), at(150, -19), at(0, 0)].map(redness);
+  expect(Math.min(...ring)).toBeGreaterThan(Math.max(...far) + 0.05);
+  // Loki is a dark horseshoe, open to the north, round 13 degrees north and 52 east.
+  expect(light(at(51, 10))).toBeLessThan(light(at(42, 10)) - 18);
+  expect(light(at(51, 10))).toBeLessThan(light(at(51, 5)) - 18);
+});
+
+test('the bright marks of the three moons of ice round Jupiter lie where they are known to be', () => {
+  // The rays of Pwyll on Europa, Osiris on Ganymede, and the middle of Valhalla on Callisto, beside ground near them.
+  for (const [body, [lon, lat], [east, north]] of [
+    ['europa', [89, -25], [89, 5]],
+    ['ganymede', [-166, -38], [-138, 36]],
+    ['callisto', [-56, 15], [-90, 15]],
+  ] as const) {
+    const at = mapOf(body, 5);
+    expect(light(at(lon, lat)), body).toBeGreaterThan(light(at(east, north)) + 12);
+  }
+});
+
+test('Pluto has its pale heart, and its dark belt beside it', () => {
+  const at = mapOf('pluto', 4);
+  expect(light(at(178, 22))).toBeGreaterThan(light(at(120, -8)) + 100);
+  // The belt is dark red, and the heart nearly white.
+  const [red = 0, , blue = 0] = at(120, -8);
+  expect(red).toBeGreaterThan(1.6 * blue);
+});
+
+test('Triton stands on its head, with its pale south on top', () => {
+  const at = mapOf('triton', 8);
+  const cap = [-150, -90, -30, 30, 90, 150].map((lon) => light(at(lon, 45)));
+  const rest = [-150, -90, -30, 30, 90, 150].map((lon) => light(at(lon, -45)));
+  expect(Math.min(...cap)).toBeGreaterThan(Math.max(...rest) + 10);
 });
