@@ -48,7 +48,7 @@ From the second design, in milliseconds, for four journeys. Each row sums to 13.
 
 When load rises, the engine gives up these in order (assumed: question 7).
 
-1. The pictures above 60 a second.
+1. The pictures above 60 a second, once 2 steps of pixels are not enough for them.
 2. In space, the size at which colour and light are worked, from that of the screen down to 1280 x 720.
 3. Detail. The whole picture is drawn one level coarser, and gas in fewer steps. A settled picture is drawn at one level, so detail cannot give way in one part of it alone.
 4. Pixels inside the picture, down to 960 x 540. Ink and names stay at the size of the screen.
@@ -56,7 +56,7 @@ When load rises, the engine gives up these in order (assumed: question 7).
 
 The size falls by a fifth of the pixels at a time, and only while something moves. It falls when the middle one of the last five pictures took the chip longer than its limit, or more than four of the last 40 did. It goes back up after 2 s with room to spare. A step up that proves wrong within 5 s doubles that wait, up to 64 s. A view that has stood for 0.3 s is drawn with all its pixels. The third step is not built yet ([D-0164](decisions/0164-how-pixels-give-way.md)).
 
-The pictures above 60 a second come and go by the same rule. They come once a picture with all its pixels has left the chip that room for 2 s, or for 0.5 s after a hard stretch that ended them. They go at once, before any pixel does, when the chip no longer has it, or when more than four of the last 40 pictures came late.
+The pictures above 60 a second come and go by the same rule. They come once the chip has had room for them for 2 s, or for 0.5 s after a hard stretch that ended them. It may have that room only with one or two steps fewer pixels, and then it begins with those. When it no longer has it, pixels give way first, down to two steps. If that is not enough, or if more than four of the last 40 pictures came late, the pictures above 60 go at once, and the others get all their pixels back ([D-0215](decisions/0215-a-few-pixels-before-the-pictures.md)).
 
 The first two hold only what a fast screen and a view of space get on top ([D-0092](decisions/0092-as-sharp-and-as-smooth-as-the-screen.md)). Every limit below is for the picture that is left without them.
 
