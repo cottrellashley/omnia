@@ -48,6 +48,7 @@ export function partlyOf(world: World, whole: Known): Partly {
     outside: (id) => (pageSaying(id, has) ? whole.outside(id) : undefined),
     outsideFrom: (id) => pageSaying(id, has),
     children: (inside) => (has(inside) ? whole.children(inside) : undefined),
+    looks: (page) => (has(page) ? whole.looks(page) : undefined),
     tiles(of, part, tile, piece) {
       const dated = piece !== undefined && { piece };
       const page = keyOf({ address: { release, holds: 'tiles', of, part, tile, ...dated } });

@@ -1,4 +1,5 @@
 import type { ShareByDate } from '../../contract/amounts.ts';
+import type { PureLight } from '../../contract/clouds.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Light } from '../../contract/parts.ts';
 import type { Swarm } from '../../contract/swarms.ts';
@@ -35,25 +36,42 @@ export function lampsOf(world: World, id: Id, date: ExactDate): Light[] {
   const ofMatter = world.parts.flatMap((part): Light[] => {
     if (part.of !== id || (part.kind !== 'swarm' && part.kind !== 'cloud')) return [];
     if (part.life && !isDuring(part.life, date)) return [];
-    const all = part.kind === 'swarm' ? lightOfAll(part) : part.light;
+    const all = part.kind === 'swarm' ? lightOfAll(part) : part.light && inKelvin(part.light);
     const share = part.there ? shareThere(part.there, (part.life ?? life).start.date, date) : 1;
     return all ? [{ ...all, watts: share * all.watts }] : [];
   });
   return [...(ofBall ? [ofBall] : []), ...ofMatter];
 }
 
-/** All of a swarm, counted one by one from the greatest down (D-0120). */
-export function lightOfAll({ count, each: { light } }: Swarm): Light | undefined {
+/**
+ * All of a swarm, counted from the greatest down (D-0120). The first few thousand count one by one. Further down, so many
+ * are taken at once that they are alike to the last digits that count.
+ */
+export function lightOfAll({ count, greatest = 1, each: { light } }: Swarm): Light | undefined {
   if (!light) return undefined;
   const { watts, kelvin } = light;
-  let [sum, colours] = [0, 0];
-  for (let n = 1; n <= count; n += 1) {
-    sum += watts.most * (watts.least / watts.most) ** (Math.log(n) / Math.log(count));
+  let [sum, colours, many] = [0, 0, 1];
+  for (let first = 0; first < count; first += many) {
+    many = Math.min(count - first, Math.max(1, Math.floor(first / 4000)));
+    const before = first + (many - 1) / 2;
+    // Of the way from the most to the least, as logarithms, so much is gone for the one with so many before it.
+    const gone = Math.log(1 + before / greatest) / Math.log(1 + (count - 1) / greatest);
+    sum += many * watts.most * (watts.least / watts.most) ** gone;
     // The colours lie evenly by 1 / kelvin, each in the middle of its own piece of the way.
     const [low, high] = [1 / kelvin.most, 1 / kelvin.least];
-    colours += 1 / (low + ((n - 0.5) / count) * (high - low));
+    colours += many / (low + ((before + 0.5) / count) * (high - low));
   }
   return { watts: sum, kelvin: colours / count };
+}
+
+/** A light in pure colours as that of one glowing body. A line of 500 nm counts as a body of 5,796 K (D-0120). */
+function inKelvin(light: Light | PureLight): Light {
+  if ('kelvin' in light) return light;
+  const [shares, all] = light.lines.reduce(
+    ([shares, all], { wave, share }) => [shares + share, all + (share * 5795.54 * 500e-9) / wave],
+    [0, 0],
+  );
+  return { watts: light.watts, kelvin: all / shares };
 }
 
 /** The share that is there at a date. It goes evenly from each to the next, and one without a date is there at the start. */

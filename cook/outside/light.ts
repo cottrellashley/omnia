@@ -1,9 +1,10 @@
 import type { ShareByDate } from '../../contract/amounts.ts';
-import type { Cloud } from '../../contract/clouds.ts';
+import type { Cloud, PureLight } from '../../contract/clouds.ts';
+import { amountOfAll, crowdOf, fallOf } from '../../contract/crowds.ts';
 import type { Id } from '../../contract/names.ts';
 import type { LightFrom } from '../../contract/outside.ts';
 import { type Body, comeTo } from '../../contract/parts.ts';
-import { exponential, logarithmPast1 } from '../../contract/powers.ts';
+import { logarithmPast1 } from '../../contract/powers.ts';
 import type { Swarm } from '../../contract/swarms.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import type { Life } from '../../contract/time/life.ts';
@@ -75,48 +76,32 @@ function ofMatter(part: Swarm | Cloud, { start }: Life): Course {
   });
 }
 
-function glowOf(light: LightFrom['light']): Glow {
-  return light ? { watts: light.watts, warmth: light.watts * light.kelvin } : DARK;
+function glowOf(light: LightFrom['light'] | PureLight): Glow {
+  if (!light) return DARK;
+  return { watts: light.watts, warmth: light.watts * ('lines' in light ? kelvinOf(light) : light.kelvin) };
+}
+
+/** By the law of Wien, a glowing body is brightest at a wave of so many metres, divided by its kelvin. */
+const BRIGHTEST_AT = 2.897772e-3;
+
+/** A pure colour counts for as many kelvin as the body has that is brightest at its wave. */
+function kelvinOf({ lines }: PureLight): number {
+  const all = lines.reduce((sum, { share }) => sum + share, 0);
+  return lines.reduce((sum, { wave, share }) => sum + (share / all) * (BRIGHTEST_AT / wave), 0);
 }
 
 /** All the light of a swarm, once all of it is there. Its members are as D-0120 says. */
-function ofSwarm({ count, each: { light } }: Swarm): Glow {
+function ofSwarm(swarm: Swarm): Glow {
+  const { light } = swarm.each;
   if (!light) return DARK;
   const { watts, kelvin } = light;
-  const total = watts.most * sumOfPowers(count, logarithm(watts.most / watts.least) / logarithm(count));
+  const total = amountOfAll(fallOf(watts, crowdOf(swarm)));
   // The colours are shared out evenly by 1 / kelvin, so this is the mean of them.
   const mean =
     kelvin.least < kelvin.most
-      ? logarithm(kelvin.most / kelvin.least) / (1 / kelvin.least - 1 / kelvin.most)
+      ? logarithmPast1(kelvin.most / kelvin.least - 1) / (1 / kelvin.least - 1 / kelvin.most)
       : kelvin.most;
   return { watts: total, warmth: total * mean };
-}
-
-/** So many of the greatest are added up one by one. From there on the sum goes as smoothly as the surface under a line. */
-const ONE_BY_ONE = 64;
-
-/** The sum of 1 / n to a power, for every whole number n from 1 up to a last one. */
-function sumOfPowers(last: number, power: number): number {
-  const at = (n: number) => exponential(-power * logarithm(n));
-  const first = Math.min(last, ONE_BY_ONE);
-  let sum = 0;
-  for (let n = first; n > 0; n -= 1) sum += at(n);
-  if (first === last) return sum;
-  const doublings = logarithm(last / first);
-  const under = first * at(first) * doublings * meanOfPowers((1 - power) * doublings);
-  const steepness = (n: number) => (power * at(n)) / n;
-  // The rule of Euler and Maclaurin, as far as its second term.
-  return sum + under + (at(last) - at(first)) / 2 + (steepness(first) - steepness(last)) / 12;
-}
-
-/** The mean of e to every power between 0 and this one. */
-function meanOfPowers(most: number): number {
-  if (Math.abs(most) > 1e-3) return (exponential(most) - 1) / most;
-  return 1 + most / 2 + (most * most) / 6;
-}
-
-function logarithm(number: number): number {
-  return logarithmPast1(number - 1);
 }
 
 /** A course as an outside gives it. */

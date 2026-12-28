@@ -1,11 +1,14 @@
+import type { Cloud } from './clouds.ts';
 import type { Origin } from './descent.ts';
 import type { Ground } from './ground.ts';
 import type { Growth } from './growth.ts';
 import type { LivesOutside } from './lives.ts';
+import type { EarlierLooks } from './looks.ts';
 import type { OutlinesLink } from './outlines.ts';
 import type { PageName } from './pages.ts';
 import type { Body, Light, MapLayer, MapOnGlobe, Track } from './parts.ts';
 import type { Carrier, Pair } from './places.ts';
+import type { Swarm } from './swarms.ts';
 import type { Thing } from './things.ts';
 import type { MapPieces } from './tiles-by-date.ts';
 import type { ExactDate } from './time/dates.ts';
@@ -58,12 +61,23 @@ export interface Outside
   /** What stands on its ground, for each plate that carries any of it. Left out where nothing does. */
   readonly lives?: readonly LivesOutside[];
   /**
+   * The swarms and the clouds that are parts of it. All of them follows from these few words and the date, so nothing
+   * more is ever asked for. Left out where it has none.
+   */
+  readonly swarms?: readonly SwarmOutside[];
+  readonly clouds?: readonly CloudOutside[];
+  /**
    * The page with the outsides of all that lies directly in it, where anything does. Its size is not given, because an
    * outside is itself in a page that is named by what it holds, and two machines may pack one page to two sizes. It is
    * never more than the limit for the first page of a thing just chosen.
    */
   readonly inside?: PageName;
 }
+
+export type SwarmOutside = Omit<Swarm, OfAnyPart>;
+export type CloudOutside = Omit<Cloud, OfAnyPart>;
+/** What a part says of itself that no picture needs. */
+type OfAnyPart = 'kind' | 'of' | 'evidence' | 'account';
 
 /** What has to be known of a piece of ground to look at it from its side, and to find what stands on it. */
 export interface GroundOutside extends Pick<Ground, 'name' | 'across' | 'heading' | 'life' | 'fastLook'> {
@@ -143,7 +157,10 @@ export interface Circle {
 /** A child as the page of its parent holds it: its outside, and the coarse looks of its maps. */
 export interface Child {
   readonly outside: Outside;
+  /** The looks of each map on all of its dates, or only on the last ones where this page has no room for more. */
   readonly looks: readonly LookEntry[];
+  /** For each map of which this page tells only the last dates: since when it does, and the pages with all before that. */
+  readonly earlier?: readonly EarlierLooks[];
 }
 
 /**
@@ -155,9 +172,12 @@ export interface LookEntry {
   readonly layer: string;
   readonly plate?: string;
   readonly face: number;
-  /** In order of date. A cut that names a grid gives its place among the grids of the page, counted from 0. */
+  /**
+   * In order of date. A cut that names a grid gives its place among the grids of the page, counted from 0. On a page that
+   * tells some of the dates, the first of them may have begun long before those.
+   */
   readonly cuts: readonly Cut<{ readonly grid: number }>[];
-  /** The first instant that nothing here serves. */
+  /** The first instant that nothing here serves. On a page for some of the dates it may lie after them. */
   readonly end: ExactDate;
 }
 

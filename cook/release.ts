@@ -1,4 +1,5 @@
 import type { LivesOutside } from '../contract/lives.ts';
+import type { EarlierLooks, LooksLink } from '../contract/looks.ts';
 import type { Id } from '../contract/names.ts';
 import type { OutlinesLink } from '../contract/outlines.ts';
 import type { Outside } from '../contract/outside.ts';
@@ -20,6 +21,7 @@ import { type PagesByDate, pagesByDate } from './map/by-date.ts';
 import { drawn, type MapWithKeys, withKeys } from './map/draw.ts';
 import type { DrawnLayer, TilePage } from './map/entries.ts';
 import { mapsToCut, restsOf } from './map/sheets.ts';
+import { type Looks, looksOf, looksTooLarge, pageOfLooks } from './outside/looks.ts';
 import { outlinesIn, outlinesTooLarge, pageOfOutlines } from './outside/outlines.ts';
 import { naming, outsideOf } from './outside/outside.ts';
 import { type ChildToHold, pageOfChildren, tooLarge } from './outside/page.ts';
@@ -197,9 +199,35 @@ async function makeOutsides(
       ...(standing?.from ?? []),
     ];
     outsides.set(id, { value, from: rests });
-    // A piece of ground is far smaller than a pixel of the coarse look of a globe, so only a ball has any.
-    const isBall = block.ball(id) !== undefined;
-    return { outside: value, maps: isBall ? maps.filter(({ map }) => map.of === id) : [] };
+    return { outside: value, ...(await looksOn(id)) };
+  }
+  /** The coarse looks of the maps on a ball, as its parent holds them. It writes the pages with those of earlier dates. */
+  async function looksOn(id: Id): Promise<Pick<ChildToHold, 'looks' | 'earlier'>> {
+    // Nothing holds the root of the tree. A piece of ground is far smaller than a pixel of the coarse look of a globe.
+    if (id === block.root || !block.ball(id)) return { looks: [], earlier: [] };
+    const looks: Looks[] = [];
+    const pages: EarlierLooks[] = [];
+    for (const map of maps.filter(({ map }) => map.of === id)) {
+      const { inside, earlier } = looksOf(map);
+      looks.push(inside);
+      if (!earlier) continue;
+      const levels: LooksLink[][] = [];
+      for (const ofLevel of earlier.levels) {
+        const links: LooksLink[] = [];
+        for (const onPage of ofLevel) {
+          const page = await pageOfLooks(map.map, onPage);
+          const fault = looksTooLarge(map.map, onPage.from, page, calendar);
+          if (fault !== undefined) wrong.push(fault);
+          links.push({ from: onPage.from, page: write('looks', page, sourcesOfLooks(map.map)) });
+        }
+        levels.push(links);
+      }
+      pages.push({ map: map.map.name, until: earlier.until, levels });
+    }
+    return { looks, earlier: pages };
+  }
+  function sourcesOfLooks(map: MapOnGlobe): string[] {
+    return map.layers.flatMap((layer) => restsOf(block, map, layer));
   }
   /** Writes the outlines of each map of a thing that has any to tell, and gives those pages by the name of the map. */
   async function writeOutlines(id: Id): Promise<ReadonlyMap<string, readonly OutlinesLink[]>> {
@@ -228,11 +256,10 @@ async function makeOutsides(
       from: cut.flatMap(({ from = [] }) => from),
     };
   }
-  function sourcesOfChild({ outside, maps }: ChildToHold): string[] {
-    return [
-      ...(outsides.get(outside.id)?.from ?? []),
-      ...maps.flatMap(({ map }) => map.layers.flatMap((layer) => restsOf(block, map, layer))),
-    ];
+  function sourcesOfChild({ outside: { id }, earlier }: ChildToHold): string[] {
+    const ofLooks = block.ball(id) ? block.maps(id).flatMap(sourcesOfLooks) : [];
+    const pages = earlier.flatMap(({ levels }) => levels.flat().map(({ page }) => page));
+    return [...(outsides.get(id)?.from ?? []), ...ofLooks, ...pages];
   }
   await make(block.root);
   if (wrong.length > 0) throw new CannotCook(inShort(wrong));

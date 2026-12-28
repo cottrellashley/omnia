@@ -22,7 +22,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A swarm | A great many things of one sort that have no recipes of their own, such as the stars of a galaxy. They are laid out by rule |
 | A member | One of a swarm. It is typical, and cannot be chosen |
 | A seed | A whole number that a rule starts from. The same seed always lays out the same members |
-| A cloud | Gas, dust, or the light of what is too small to be told apart. It has no surface, and what lies behind it shows through |
+| A cloud | Gas or dust. It has no surface, and what lies behind it shows through. It never stands for stars: also those too faint to be told apart shine as their swarm does |
 | A piece of ground | A round piece of the surface of a body, told in metres round the place of a thing such as a town: its heights, what covers it, and what is built on it |
 | A footprint | The line round the foot of a building |
 | A style | What many buildings of one place share: the look of walls and roof, how high a floor is, and how far one window lies from the next |
@@ -137,7 +137,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A band of lives | All stays whose lives are of like length. The longest in it lasts up to eight times as long as the shortest |
 | A crossing | A change of what draws the centre: in scale, into a thing inside another, or in time, when the date changes what a thing is drawn from |
 | The outside | What a parent holds of a child: its mark, track, size, light and a coarse look |
-| A coarse look | A small grid for each side of the globe of a child, at each of its keys |
+| A coarse look | A small grid for each side of the globe of a child, at each of its keys. A parent holds the last ones, and names the pages with those of earlier dates |
 | A stand-in | What a view shows while the chosen thing is not there |
 | A mark | The small sign of a thing that is too far away, or passed too fast, to be drawn in full. Also a ring of light round a thing that the page asked to have marked |
 | The look | How every picture is drawn. In space it is the light that a camera has, and on the ground it is ink and colour |
