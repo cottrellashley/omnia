@@ -1,9 +1,9 @@
 # A page from another version of the contract, that holds something unknown
 contract: 1 # says: "contract" is 1. This code reads version 0. Cook the page again.
-holds: sounds # says: "holds" is "sounds". Give one of these: tile, outside, directory, times, names, cover.
+holds: sounds # says: "holds" is "sounds". Give one of these: tile, outsides.
 of: block:bad/x
 dates: { from: { day: 0, nanoseconds: 0 }, to: { day: 1, nanoseconds: 0 } }
-time: { epoch: { day: 0, nanoseconds: 0 }, unit: { days: 0, nanoseconds: 1 } }
+notches: []
 entries: 1
 
 ---
@@ -14,7 +14,7 @@ of: block:bad/x
 layer: land
 tile: { face: 6, level: 2, x: 0, y: 0 } # says: "face" is 6. Give a whole number from 0 to 5.
 dates: { from: { day: 0, nanoseconds: 0 }, to: { day: 1, nanoseconds: 0 } }
-time: { epoch: { day: 0, nanoseconds: 0 }, unit: { days: 0, nanoseconds: 1 } }
+notches: []
 entries: 1
 
 ---
@@ -25,23 +25,26 @@ of: block:bad/x
 layer: land
 tile: { face: 5, level: 2, x: 3, y: 4 } # says: "tile" is {"face":5,"level":2,"x":3,"y":4}. At level 2 a face is 4 tiles across, so count from 0 to 3.
 dates: { from: { day: 0, nanoseconds: 0 }, to: { day: 1, nanoseconds: 0 } }
-time: { epoch: { day: 0, nanoseconds: 0 }, unit: { days: 0, nanoseconds: 1 } }
+notches: []
 entries: 1
 
 ---
-# Dates that end as they begin, a unit of no length, and fewer entries than none
+# Dates that end as they begin, notches out of order, and fewer entries than none
 contract: 0
-holds: outside
+holds: outsides
 of: block:bad/x
 dates: { from: { day: 5, nanoseconds: 0 }, to: { day: 5, nanoseconds: 0 } } # says: This stretch ends before it begins, or as it begins. Give a "to" later than the "from".
-time: { epoch: { day: 0, nanoseconds: 0 }, unit: { days: 0, nanoseconds: 0 } } # says: "unit" is {"days":0,"nanoseconds":0}. Give a unit longer than nothing.
+notches:
+  - { day: 5, nanoseconds: 0 }
+  - { day: 5, nanoseconds: 1 }
+  - { day: 5, nanoseconds: 1 } # says: This is no later than the notch before it.
 entries: -1 # says: "entries" is -1. Give a whole number, 0 or more.
 
 ---
 # Dates that are no whole numbers
 contract: 0
-holds: outside
+holds: outsides
 of: block:bad/x
 dates: { from: { day: 0.5, nanoseconds: 0 }, to: { day: 5, nanoseconds: -1 } } # says: The day is 0.5. Give a whole number of days, counted from day 0 of the release. # says: The nanoseconds are -1. Give a whole number from 0 to 86,399,999,999,999, counted from the start of the day.
-time: { epoch: { day: 0, nanoseconds: 0 }, unit: { days: 0.5, nanoseconds: 0 } } # says: "days" is 0.5. Give a whole number.
+notches: []
 entries: 0

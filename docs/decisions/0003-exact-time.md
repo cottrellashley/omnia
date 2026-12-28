@@ -1,7 +1,7 @@
 # D-0003: Exact time as a day number and nanoseconds
 
 - Date: 28 December 2026
-- Status: accepted, for version 0 of the contract. It may change before version 1 is frozen at the end of milestone 1. [D-0015](0015-exact-time-in-words-and-numbers.md) adds how a date is written, rounded and refused
+- Status: accepted, for version 0 of the contract. It may change before version 1 is frozen at the end of milestone 1. [D-0015](0015-exact-time-in-words-and-numbers.md) adds how a date is written, rounded and refused. [D-0022](0022-notches-and-addresses.md) replaces how dates reach the chip
 - Decided by: the designer
 - Raised by: review, blocking fix 7. The three reviewers differ: two ask for one uniform line, one for whole ticks in named stretches
 

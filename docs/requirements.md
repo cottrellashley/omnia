@@ -78,6 +78,7 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R32 | The owner is not an expert in engines, and asks the builders to improve the picture where they know better, and to say so |
 | R33 | The whole plan is set up in this repository, so that an agent can be set on it and the build begins |
 | R34 | The build goes on from one change to the next: "Do not stop until it is all complete." The agent may merge its own work: "You can merege whatever you need to in main". Given on 28 December 2026 |
+| R35 | The build goes wide: "i think you are being too conservative.... we have no token sortage, find issues, find optimizations, measure things". Given on 28 December 2026 |
 
 ## Where each requirement is answered
 
@@ -96,7 +97,7 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R27 | Design: "Lives long and short". Promise 15 |
 | R28 | Design: "When time runs too fast to show". Promises 12 and 18 |
 | R29, R33 | This repository, and [status.md](status.md) |
-| R34 | [AGENTS.md](../AGENTS.md): "How to do a change" |
+| R34, R35 | [AGENTS.md](../AGENTS.md): "How to do a change" |
 | R30 | [sources.md](sources.md), [review/](review/README.md) and [decisions/](decisions/README.md) |
 | R32 | [open-questions.md](open-questions.md) |
 

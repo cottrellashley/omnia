@@ -125,7 +125,7 @@ Time is kept exact everywhere except on the chip. Decision notes [D-0003](decisi
 - **A recipe may give a date as loosely as its source does.** A year, a year with a doubt, a span. The cook turns each into one exact date for deciding what is there, and keeps the doubt beside it as evidence. A bare year becomes the middle of that year, and a span becomes its own middle where the recipe gives no best date. The doubt reaches both ends of what the source says.
 - **A release names its present instant.** Nothing in the block is later, and a link saved at "now" holds the date itself.
 - **Whether a thing is there is settled exactly, before anything is blended.** An entry is there or not there at an exact tick: there from its first, and gone at the one where it ends.
-- **The chip gets small numbers,** counted from an epoch of its page. A date that such a number cannot hold exactly is refused, and never rounded. One 32-bit number for the age of the universe could not tell apart two dates less than 1,024 years from each other.
+- **The chip gets no dates.** A page lists the dates that it speaks of, exactly and in order. These are its notches, and what it holds names a date by the count of its notch. The brain hands over the notch that the date has reached, and for a blend the share that is gone between two keys. So the chip compares small whole numbers, and nothing is refused or rounded. One 32-bit number for the age of the universe could not tell apart two dates less than 1,024 years from each other ([D-0022](decisions/0022-notches-and-addresses.md)).
 
 A release names the calendar that shows its dates. The first is the Gregorian calendar, carried back before its invention, with a year 0. It writes the year first, as in `0120-03-09 14:30:05.25`. Leap seconds are not modelled.
 
@@ -218,7 +218,7 @@ The Surface stage is a pyramid of tiles on a sphere, and the whole picture is al
 - **What a level holds.** Far levels hold pictures and outlines with dates: land and sea, ice, plates, borders. Near levels add heights, cover, roads, rivers and props. This is why the Earth through its ages is simple. It is two dimensions on a sphere, as several histories laid over each other, each with its own sources and its own pace. Each layer says how it changes with the date. Land moves, carried on plates that turn. Ice grows and shrinks. A border jumps at its date and is never blended. Blending two maps of a coast would show two faint coasts, and no coast that moves.
 - **Detail is drawn for each band, as a map-maker does it.** A town is a mark and a name, then a built-up shape, then blocks, then houses. The cook makes each band so that it reads well at its own scale. Going in, the finer strokes grow out of the coarser ones. Making a smaller-scale map from a larger one by machine is an old and hard problem. It begins with the plainest rule that the bands allow, and has a bar of its own in milestone 4.
 - **Props.** An author hands in a model, and the cook prepares it for the one fixed angle. Plain shared models come first. Hidden faces are removed only from things that are always placed at the same turn. A picture with depth is used where it costs fewer bytes for the same look, which is decided in milestone 4. A picture alone cannot show the yard that appears when the house next door is pulled down.
-- **Time.** Every entry carries the years it stood. Time is kept exact, and whether a thing is there is settled exactly before anything is blended. The chip gets small numbers counted from an epoch of its page.
+- **Time.** Every entry carries the years it stood. Time is kept exact, and whether a thing is there is settled exactly before anything is blended. The chip gets the notch that the date has reached in the page.
 - **Light.** The lamps of a place are data: which bodies light it, and from where, follows from the date and the place. Near buildings, bridges and anything that moves are drawn into a small depth picture from the lamp. Far ground uses relief shading prepared with the tile. Both look outside the picture, toward the lamp, for what throws a shadow into it. Below a stated height of the lamp, sharp shadows give way to the soft light alone, because a tower of 50 m throws a shadow of 571 m at 5°.
 - **Fast time.** When days go by in a second the Sun is averaged, and only the soft light prepared with the tile is used. Two shadow pictures are never blended, because at a low Sun their edges lie tens of metres apart.
 - **Data.** Sets of data, such as emigration and votes, are layers on the same tiles, shown or hidden by an action. Changing a layer never sends for the ground again.
@@ -483,12 +483,13 @@ The brain ends in one plan for each picture. The chip side carries the plan out 
 
 ### The directory
 
-- Each release has a small root. It is fetched first and always held.
-- One directory page covers a tile and the three levels below it. For each layer it lists the dates where pages are cut, with the name and the size of each page.
+- Each release has a small root. It is fetched first and always held, and it does not grow with what is in the block.
+- A page of the directory is found by its address: the release, and what it speaks of. Its name is the hash of that, so nobody has to be told it ([D-0022](decisions/0022-notches-and-addresses.md)).
+- One directory page covers a tile and the three levels below it. For each layer it lists the dates where pages are cut, with the name and the size of each page. Where the layer covers a whole tile, or shows nothing in it, it says so and there is no page.
 - The mark that a parent holds of a child carries the address of the child's first page.
 - Three more indexes are pages under the same root: the index of time (happenings by date and rank), the list of names, and the map of where the zoom has something to show.
 
-A page is one file in milestone 1, named by the SHA-256 of what it holds. Packs and reading by byte range are decided after the hosting test, before milestone 2, behind the loader's one interface.
+A page is one file in milestone 1. A page of content is named by the SHA-256 of what it holds. Packs and reading by byte range are decided after the hosting test, before milestone 2, behind the loader's one interface.
 
 ### One engine worker
 

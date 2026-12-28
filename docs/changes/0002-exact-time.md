@@ -19,7 +19,7 @@ In `contract/time`, with no use of any other folder.
 - **A date with a doubt**, as recipes give them: a year, a year with a doubt, a span, a full date. Each becomes one exact date and a doubt. A bare year becomes the middle of that year.
 - **A calendar**: a named way to turn a date into words and back, for showing and for typing. A release names the one it uses. The first is the Gregorian calendar, carried back before its invention, with a year 0, anchored where the release says day 0 falls.
 - **A pace**: how much of the block's time passes in one second of watching, and the time that one picture covers at a given count of pictures a second.
-- **Small numbers for the chip**: a date as an offset from the epoch of a page, in the units of that page, with a check that the offset is exact in a 32-bit number.
+- **Small numbers for the chip**: the notch that a date has reached among the dates of a page, and the share that is gone between two of them. Decision note [D-0022](../decisions/0022-notches-and-addresses.md) put these in the place of offsets from an epoch.
 
 ## Tests
 

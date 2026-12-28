@@ -13,7 +13,7 @@ There must always be something true to draw, whatever the line does. The loader 
 
 In `engine/load`.
 
-- Fetch a page by its name, check it against its hash, unpack it in a worker of its own, and hand it to the chip in whole groups.
+- Fetch a page by its name, check it against its hash, or a page of the directory against its address and the hash it gives, unpack it in a worker of its own, and hand it to the chip in whole groups.
 - The root of a release, fetched first and always held. A directory page, then content: never more than two requests one after another.
 - **The fixed room**: pools of a fixed size on the chip and in the page, filled by the brain's table of slots, and counted from the engine's own pools.
 - **Whole swaps.** A group of pages replaces another all at once, between two pictures. A picture is never drawn from half of each.
@@ -41,4 +41,4 @@ In `engine/load`.
 
 ## Read first
 
-[design.md](../design.md): "The parts of the engine", promises 7, 8 and 9. Decision note [D-0006](../decisions/0006-the-directory.md). [limits.md](../limits.md): "Memory" and "The line".
+[design.md](../design.md): "The parts of the engine", promises 7, 8 and 9. Decision notes [D-0006](../decisions/0006-the-directory.md) and [D-0022](../decisions/0022-notches-and-addresses.md). [limits.md](../limits.md): "Memory" and "The line".

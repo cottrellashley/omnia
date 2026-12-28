@@ -46,7 +46,7 @@ If two pages disagree, the higher one wins. Fix the lower one in the same change
 6. Update `docs/status.md` in the same pull request.
 7. Merge the pull request yourself once its checks are green on GitHub, and go on to the next change (R34).
 
-Do one change at a time, in order. When a change waits on the owner, say what it waits for, and go on with the next one that does not need it.
+Changes that do not need each other are built side by side, each in a worktree of its own (R35). They are brought into `main` one at a time and in order, each by a pull request of its own on top of the newest `main`. When a change waits on the owner, say what it waits for, and go on with the next one that does not need it.
 
 A change is done when everything under "Done when" on its page holds. If something does not hold, say so plainly in the pull request. Never report a change as done when a test is failing or a part is missing.
 

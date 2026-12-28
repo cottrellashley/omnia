@@ -188,7 +188,7 @@
     "promise": "Any page is two requests away",
     "theTest": "The cook reads the directory of both tiny worlds",
     "runsOn": "Any machine",
-    "passesWhen": "From the root, every page is reached in at most two requests one after another. The first page of a thing just chosen needs one, and is 128 KiB or less",
+    "passesWhen": "From the root, every page is reached in at most two requests one after another. The first page of a thing just chosen needs one, and is 128 KiB or less. The root is no larger for a globe with four times as many tiles",
     "firstMustPass": "Part 1a",
     "requests": 2,
     "firstPageRequests": 1,

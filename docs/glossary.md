@@ -61,7 +61,9 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | Word | Means |
 |---|---|
 | The cook | The program that turns recipes into pages, before anyone visits |
-| A page | One unit of prepared data that can be fetched and unpacked alone. It is named by the hash of what it holds |
+| A page | One unit of prepared data that can be fetched and unpacked alone. A page of content is named by the hash of what it holds, and a page of the directory by the hash of its address |
+| An address | What a page of the directory speaks of: the release, and a thing, some tiles or a piece of an index in it |
+| A notch | One of the dates that a page speaks of, in order. What the page holds names a date by the count of its notch |
 | A pack | A file that holds many pages, read by byte range. Not used in milestone 1 |
 | The directory | What says where every page is |
 | The brain | The part that turns a view into a plan. It runs with no graphics chip |

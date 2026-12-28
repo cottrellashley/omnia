@@ -1,0 +1,11 @@
+# A page that speaks of something unknown, with a hash that was cut short
+contract: 0
+address: { release: bad, holds: everything } # says: "holds" is "everything". Give one of these: root, thing, tiles, times, names, cover.
+hash: 01ab # says: "hash" is "01ab". Give the hash of the page, as 64 digits from 0 to 9 and a to f.
+entries: 3
+
+---
+# An answer that does not say what it answers
+contract: 0 # says: "address" is missing. Give a record with "release", "holds", "of", "part", "tile" and "piece".
+hash: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+entries: 3
