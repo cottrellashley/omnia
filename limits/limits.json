@@ -1,0 +1,351 @@
+{
+  "time": {
+    "journeys": {
+      "words": "These hold over four 20-minute journeys after warm-up, at 60 pictures a second, on each laptop.",
+      "count": 4,
+      "minutesEach": 20,
+      "picturesPerSecond": 60
+    },
+    "onTime": {
+      "limit": "Pictures that arrive on time",
+      "proposed": "At least 99%",
+      "howItIsMeasured": "The rig counts pictures shown against refreshes of the screen",
+      "laptopA": "Not measured",
+      "laptopB": "Not measured",
+      "atLeastPercent": 99
+    },
+    "interval": {
+      "limit": "From one picture to the next",
+      "proposed": "20 ms or less, for 99%",
+      "howItIsMeasured": "The interval between pictures as shown, and not as scheduled",
+      "laptopA": "Not measured",
+      "laptopB": "Not measured",
+      "atMostMs": 20,
+      "forPercent": 99
+    },
+    "longestGap": {
+      "limit": "The longest gap",
+      "proposed": "None above 33.4 ms that the rig attributes to the engine. Every gap is reported, and a stall of the system is logged apart",
+      "howItIsMeasured": "The rig marks each gap with what the engine was doing",
+      "laptopA": "Not measured",
+      "laptopB": "Not measured",
+      "atMostMs": 33.4
+    },
+    "answer": {
+      "limit": "From an input to a change that is seen",
+      "proposed": "50 ms or less, for 95%",
+      "howItIsMeasured": "From the input event to the first picture that shows its effect",
+      "laptopA": "Not measured",
+      "laptopB": "Not measured",
+      "atMostMs": 50,
+      "forPercent": 95
+    },
+    "chip": {
+      "limit": "Chip work for one picture, at 1280 x 720",
+      "proposed": "13.5 ms or less for 95%, and 16 ms or less for 99%",
+      "howItIsMeasured": "The whole picture, timed on the chip where the browser offers a timer, over many pictures. Each pass is timed as well",
+      "laptopA": "Not measured",
+      "laptopB": "Not measured",
+      "widthPixels": 1280,
+      "heightPixels": 720,
+      "atMostMs": 13.5,
+      "forPercent": 95,
+      "hardestAtMostMs": 16,
+      "hardestForPercent": 99
+    },
+    "brain": {
+      "limit": "The brain, for one picture",
+      "proposed": "2 ms",
+      "howItIsMeasured": "In the worker, on a warm view",
+      "laptopA": "Not measured",
+      "laptopB": "Not measured",
+      "atMostMs": 2
+    },
+    "pageThread": {
+      "limit": "The page's own thread, for one picture",
+      "proposed": "2 ms",
+      "howItIsMeasured": "Handing over and the page's own drawing",
+      "laptopA": "Not measured",
+      "laptopB": "Not measured",
+      "atMostMs": 2
+    },
+    "lowestQuality": {
+      "limit": "The lowest quality in force",
+      "proposed": "Under 5% of the time of a journey",
+      "howItIsMeasured": "The rig logs the quality in force for each picture",
+      "laptopA": "Not measured",
+      "laptopB": "Not measured",
+      "underPercent": 5
+    },
+    "lostDevice": {
+      "limit": "A lost device",
+      "proposed": "The same view is back within 3 s of getting a device again",
+      "howItIsMeasured": "A fault that the rig switches on",
+      "laptopA": "Not measured",
+      "laptopB": "Not measured",
+      "withinSeconds": 3
+    },
+    "coldJump": {
+      "limit": "After a jump with nothing held",
+      "proposed": "A true picture replaces \"not here yet\" within 1 s, for 95% of jumps",
+      "howItIsMeasured": "On a 30 Mbit/s line with a 60 ms round trip",
+      "laptopA": "Not measured",
+      "laptopB": "Not measured",
+      "withinSeconds": 1,
+      "forPercent": 95,
+      "lineMbitPerSecond": 30,
+      "roundTripMs": 60
+    }
+  },
+  "chipShares": {
+    "gasToImpact": {
+      "journey": "A disc of gas to an impact",
+      "selectionMs": 1.4,
+      "surfacesMs": 2.1,
+      "gasMs": 5.5,
+      "inkMs": 2.5,
+      "reserveMs": 2
+    },
+    "globeToTown": {
+      "journey": "A globe to a town",
+      "selectionMs": 2.2,
+      "surfacesMs": 4.8,
+      "gasMs": 1.6,
+      "inkMs": 2.8,
+      "reserveMs": 2.1
+    },
+    "townThroughHistory": {
+      "journey": "A town through its history",
+      "selectionMs": 2.3,
+      "surfacesMs": 5,
+      "gasMs": 1.2,
+      "inkMs": 3,
+      "reserveMs": 2
+    },
+    "groundToSpecimen": {
+      "journey": "The ground into a specimen",
+      "selectionMs": 1.8,
+      "surfacesMs": 3,
+      "gasMs": 4,
+      "inkMs": 2.7,
+      "reserveMs": 2
+    }
+  },
+  "givesWay": {
+    "fewerPixels": {
+      "words": "Pixels inside the picture, down to 960 x 540. Ink and names stay at the size of the screen.",
+      "widthPixels": 960,
+      "heightPixels": 540
+    },
+    "slowerMode": {
+      "words": "A named mode at 30 pictures a second, reported as a result of its own.",
+      "picturesPerSecond": 30
+    }
+  },
+  "memory": {
+    "chip": {
+      "limit": "Held on the chip",
+      "proposed": "512 MiB",
+      "madeOf": "The candidate peaks below",
+      "atMostMiB": 512
+    },
+    "page": {
+      "limit": "Held in the page",
+      "proposed": "256 MiB",
+      "madeOf": "80 packed pages, 64 workers and scratch, 48 the directory and indexes, 32 waiting to be handed over, 32 passing",
+      "atMostMiB": 256,
+      "packedPagesMiB": 80,
+      "workersMiB": 64,
+      "indexesMiB": 48,
+      "waitingMiB": 32,
+      "passingMiB": 32
+    }
+  },
+  "chipPeaks": {
+    "gasToImpact": {
+      "journey": "A disc of gas to an impact",
+      "picturesMiB": 96,
+      "parentMiB": 24,
+      "mainMiB": 196,
+      "arrivingMiB": 64,
+      "lightMiB": 32,
+      "indexesMiB": 32,
+      "inFlightMiB": 32,
+      "totalMiB": 476,
+      "spareMiB": 36
+    },
+    "globeToTown": {
+      "journey": "A globe to a town",
+      "picturesMiB": 96,
+      "parentMiB": 24,
+      "mainMiB": 100,
+      "arrivingMiB": 152,
+      "lightMiB": 40,
+      "indexesMiB": 36,
+      "inFlightMiB": 32,
+      "totalMiB": 480,
+      "spareMiB": 32
+    },
+    "townThroughHistory": {
+      "journey": "A town through its history",
+      "picturesMiB": 96,
+      "parentMiB": 24,
+      "mainMiB": 176,
+      "arrivingMiB": 72,
+      "lightMiB": 40,
+      "indexesMiB": 56,
+      "inFlightMiB": 32,
+      "totalMiB": 496,
+      "spareMiB": 16
+    },
+    "groundToSpecimen": {
+      "journey": "The ground into a specimen",
+      "picturesMiB": 96,
+      "parentMiB": 24,
+      "mainMiB": 128,
+      "arrivingMiB": 100,
+      "lightMiB": 32,
+      "indexesMiB": 32,
+      "inFlightMiB": 32,
+      "totalMiB": 444,
+      "spareMiB": 68
+    }
+  },
+  "line": {
+    "firstPicture": {
+      "limit": "First useful picture, on a 15 Mbit/s line with a 60 ms round trip",
+      "proposed": "3 s for 95% of cold starts, within 1.5 MB",
+      "howItIsMeasured": "100 cold starts on a clean profile, for each pair of laptop and browser. Building the first shaders is inside the 3 s",
+      "lineMbitPerSecond": 15,
+      "roundTripMs": 60,
+      "withinSeconds": 3,
+      "forPercent": 95,
+      "withinMB": 1.5
+    },
+    "travelling": {
+      "limit": "Bytes a second while travelling, on a 30 Mbit/s line",
+      "proposed": "2.4 MB, and at most 48 MB over any 20 s",
+      "howItIsMeasured": "The loader's own count",
+      "lineMbitPerSecond": 30,
+      "perSecondMB": 2.4,
+      "burstMB": 48,
+      "burstSeconds": 20
+    },
+    "firstPage": {
+      "limit": "The first page of a thing just chosen",
+      "proposed": "128 KiB or less, with everything it needs inside it",
+      "howItIsMeasured": "The cook refuses a larger one",
+      "atMostKiB": 128
+    },
+    "requests": {
+      "limit": "Requests in a row to reach any page",
+      "proposed": "Two from the root. One for the first page of a thing just chosen",
+      "howItIsMeasured": "The cook proves it from the directory",
+      "fromTheRoot": 2,
+      "forTheFirstPage": 1
+    }
+  },
+  "content": {
+    "levels": {
+      "whatFollows": "At one power of ten a second, 3.3 levels pass each second",
+      "theSum": "The base-2 logarithm of 10",
+      "perSecond": 3.3
+    },
+    "tile": {
+      "whatFollows": "About 24 KB for each tile, all layers together, during a steady zoom",
+      "theSum": "2.4 MB a second, over 3.3 levels of about 30 tiles",
+      "aboutKB": 24,
+      "tilesInView": 30
+    },
+    "descent": {
+      "whatFollows": "A descent of 19 levels lasts 5.7 s and can bring 13.7 MB",
+      "theSum": "19 over 3.3, times 2.4 MB",
+      "levels": 19,
+      "seconds": 5.7,
+      "bringsMB": 13.7
+    },
+    "growing": {
+      "whatFollows": "A thing that grows from 32 to 256 pixels at three doublings a second leaves 1 s, and at most about 2 MB can arrive in it",
+      "theSum": "The second design's sum, with two round trips of 60 ms and 50 ms to unpack and hand over",
+      "fromPixels": 32,
+      "toPixels": 256,
+      "doublingsPerSecond": 3,
+      "leavesSeconds": 1,
+      "bringsMB": 2
+    }
+  },
+  "fastTime": {
+    "motionKept": {
+      "limit": "Motion keeps its strength",
+      "proposed": "Up to 0.3 of the pictures shown each second: 18 cycles at 60 pictures a second",
+      "upToShare": 0.3,
+      "cycles": 18,
+      "atPicturesPerSecond": 60
+    },
+    "motionGone": {
+      "limit": "Motion is gone",
+      "proposed": "Above 0.5 of the pictures shown each second: 30 cycles at 60",
+      "aboveShare": 0.5,
+      "cycles": 30,
+      "atPicturesPerSecond": 60
+    },
+    "brightness": {
+      "limit": "A change of brightness over more than a quarter of the picture",
+      "proposed": "Fades from 2 cycles a second, and is gone by 3",
+      "overShare": 0.25,
+      "fadesFromCycles": 2,
+      "goneByCycles": 3
+    },
+    "passedMark": {
+      "limit": "A mark for a passed happening",
+      "proposed": "Shown while the date is within half a second of watching of it",
+      "withinSeconds": 0.5
+    }
+  },
+  "pictures": {
+    "jump": {
+      "limit": "A jump at the handover of a crossing",
+      "proposed": "0.25 pixel or less",
+      "atMostPixels": 0.25
+    },
+    "pin": {
+      "limit": "A pinned point, against a high-precision answer",
+      "proposed": "Drifts 0.1 pixel or less",
+      "atMostPixels": 0.1
+    },
+    "light": {
+      "limit": "Light on the two sides of a crossing",
+      "proposed": "Within 2%",
+      "withinPercent": 2
+    },
+    "strokes": {
+      "limit": "Strokes, through a zoom and a change of band",
+      "proposed": "Stray 0.5 pixel or less for 95% of cases. None jumps more than 1 pixel without a cause",
+      "strayAtMostPixels": 0.5,
+      "forPercent": 95,
+      "jumpAtMostPixels": 1
+    },
+    "sameView": {
+      "limit": "The same settled view, twice on one stack",
+      "proposed": "At least 99.9% of pixels within one step in 8 bits",
+      "atLeastPercent": 99.9,
+      "withinSteps": 1,
+      "bits": 8
+    },
+    "stretch": {
+      "limit": "A tile counts as a true picture",
+      "proposed": "Up to four times its own size",
+      "upToTimes": 4
+    },
+    "groundJoin": {
+      "limit": "The join between the stars and the ground",
+      "proposed": "Where the body's disc is 32 pixels across",
+      "discPixels": 32
+    },
+    "names": {
+      "limit": "Names drawn by the page in milestone 1",
+      "proposed": "At most 40",
+      "atMost": 40
+    }
+  }
+}

@@ -2,7 +2,7 @@
 
 Omnia is a browser engine that lets a person zoom from the Planck length to the observable universe, at any date from the Big Bang to now. It draws a block universe: everything is prepared beforehand, nothing is simulated while a person watches, and the person only moves the view.
 
-**Nothing is built yet.** The plan is complete, and your job is to build it one change at a time.
+**The engine is not built yet.** The plan is complete, and your job is to build it one change at a time.
 
 ## Start here, every session
 
@@ -41,7 +41,7 @@ If two pages disagree, the higher one wins. Fix the lower one in the same change
 1. Work on a branch named `change/NNNN-short-name`.
 2. Write the tests with the code. Test every decision against its oracle, or against properties that must always hold.
 3. If you alter the contract, a limit or a pass mark, write a decision note from `docs/decisions/0000-template.md`, and update the pages it changes in the same change.
-4. Run the one command, `npm run verify`. It must be green on a clean copy.
+4. Run the one command, `npm run verify`. It must be green on a clean copy. [CONTRIBUTING.md](CONTRIBUTING.md) says how to set it up.
 5. Open one pull request for the change. Say what it proves, which gates it moves, which photographs it altered and why, and what is left for the owner.
 6. Update `docs/status.md` in the same pull request.
 

@@ -2,7 +2,7 @@
 
 **No number on this page has been measured.** Each is a proposal, taken from the second design of 27 December 2026 and from the Astra research, or worked out here by arithmetic. Milestone 0 measures them on the two measure laptops, and this page is then rewritten from the numbers by a decision note.
 
-Change 1 turns this page into one file that code reads. The brain lets work in by it, and the rig fails by it. A limit changes only by a decision note that says what was given up.
+Code reads these limits from one file, `limits/limits.json`, which is made from this page. The one command fails if the two differ. The brain lets work in by that file, and the rig fails by it. A limit changes only by a decision note that says what was given up.
 
 ## The two measure laptops
 

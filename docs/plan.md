@@ -1,6 +1,6 @@
 # Omnia engine: the build plan
 
-Revised on 28 December 2026, after three independent reviews. Nothing in it is built, and every limit in it is a proposal until a laptop has measured it. It sets an order and the test that ends each step, and gives no dates.
+Revised on 28 December 2026, after three independent reviews. Every limit in it is a proposal until a laptop has measured it. It sets an order and the test that ends each step, and gives no dates.
 
 Build one thin thread through the whole engine first, then make one stage rich at a time. From the first day, every asset enters through the recipes that a stranger will later use, and every decision is tested without a graphics chip. Speed is claimed only from real laptops, and the look is tried in motion before any limit is set.
 
@@ -68,28 +68,30 @@ The first honest dates come at the end of part 1a, when one of every part has be
 
 ## The repository
 
-The repository gets one folder for each part of the design, and a test keeps the lines between them. Decision note [D-0007](decisions/0007-folders-and-threads.md) gives the reasons.
+The repository gets one folder for each part of the design, and a test keeps the lines between them. Decision notes [D-0007](decisions/0007-folders-and-threads.md) and [D-0014](decisions/0014-the-one-command.md) give the reasons.
 
 | Folder | Holds | May use |
 |---|---|---|
 | `contract/` | The shared words: the release, the view, exact time, things, happenings, parts, effects, descent, a journey, the directory and the header of a page, evidence. Checks that answer in plain words | Nothing |
+| `limits/` | The limits as numbers that code reads, made from [limits.md](limits.md). Data and no code | Nothing |
 | `kit/` | `shaders`: parts of shaders. `looks`: the standard looks that recipes name. `templates`: what turns a subject into parts | `contract` |
-| `cook/` | From recipes and sources to pages: check, expand templates, cut, reduce, join, name, prove cover | `contract`, `kit` |
+| `cook/` | From recipes and sources to pages: check, expand templates, cut, reduce, join, name, prove cover | `contract`, `kit`, `limits` |
 | `engine/act` | The commands, the questions and the notices. The only door for a page | `contract` |
 | `engine/plan` | The plan of a picture: the format between the brain and the chip side | `contract` |
-| `engine/brain` | From a view to a plan | `contract`, `engine/plan` |
+| `engine/brain` | From a view to a plan | `contract`, `limits`, `engine/plan` |
 | `engine/gpu` | A thin layer on WebGPU: the device, pools, passes and their timers | Nothing of ours |
-| `engine/load` | Fetch, check, unpack, the fixed room, whole swaps | `contract`, `engine/gpu`, `engine/plan` |
+| `engine/load` | Fetch, check, unpack, the fixed room, whole swaps | `contract`, `limits`, `engine/gpu`, `engine/plan` |
 | `engine/stages` | Deep space, System, Surface, Specimen | `contract`, `kit`, `engine/gpu`, `engine/plan` |
 | `engine/shared` | Light, clear things in order, the look, tone | `contract`, `kit`, `engine/gpu`, `engine/plan` |
 | `engine/draw` | Carries a plan out: a plan goes in, a picture comes out | `engine/gpu`, `engine/stages`, `engine/shared`, `engine/plan` |
 | `engine/run` | The loop, the clock and the wiring, inside the worker | Every folder under `engine/` |
 | `content/` | The block itself: recipes, sources, frames. Data and no code | `contract` |
 | `top/` | What is told on top of the block, as data: cues, lenses and stories | `contract` |
-| `apps/omnia` | The site, and what is built on top | `engine/act`, `contract`, `top` |
-| `apps/bench`, `apps/rig` | One asset alone, and the measuring page | `engine`, `contract` |
-| `tools/prove` | Draws both sides of a crossing, and runs the laws that need a picture | `cook`, `engine`, `kit`, `contract` |
-| `tests/` | The oracles, the list of photographed views, the faults, the two tiny worlds | Everything |
+| `apps/omnia` | The site, and what is built on top | `engine/act`, `contract`, `limits`, `top` |
+| `apps/bench`, `apps/rig` | One asset alone, and the measuring page | `engine`, `contract`, `limits` |
+| `tools/prove` | Draws both sides of a crossing, and runs the laws that need a picture | `cook`, `engine`, `kit`, `contract`, `limits` |
+| `tools/verify` | The one command and its checks | Nothing |
+| `tests/` | The oracles, the list of photographed views, the faults, the two tiny worlds, and the gates as a file that tests read | Everything |
 | `docs/` | This plan, the decisions, the numbers from laptops | Nothing |
 
 Six lines are held by a test from the first change.
@@ -105,7 +107,7 @@ The brain, the loader's swaps and the chip side live in one worker, which draws 
 
 Tools that read the world's data may be written in any language: a simulation in C++, plates of the Earth in Python. Each hands the cook plain files in an agreed form, and the cook itself reads nothing else.
 
-The proposed tools are TypeScript in strict mode, Vite for the pages, Vitest for the tests that need no chip, Playwright to drive Chrome for the photographs, and plain WGSL files joined by a small build step. All sit behind the one command, so any of them can be swapped without touching the rest. The versions of the cook's tools, and of the browser that draws the photographs, are pinned.
+The tools are TypeScript in strict mode, Biome for the style of the code, and Vitest for the tests that need no chip. Those still proposed are Vite for the pages, Playwright to drive Chrome for the photographs, and plain WGSL files joined by a small build step. All sit behind the one command, so any of them can be swapped without touching the rest. The versions of the cook's tools, and of the browser that draws the photographs, are pinned.
 
 ## Milestone 0: the instruments
 

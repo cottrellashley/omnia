@@ -1,0 +1,2 @@
+# Every copy has the same line ends, so a check gives the same answer on every machine
+* text=auto eol=lf

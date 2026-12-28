@@ -1,0 +1,13 @@
+import type { Check } from './check.ts';
+import { folders } from './folders.ts';
+import { ids } from './ids.ts';
+import { links } from './links.ts';
+import { gates, limits } from './made-files.ts';
+import { ourWorld } from './our-world.ts';
+import { style, tests, types } from './tools.ts';
+
+/**
+ * Everything that the one command looks at, in the order of its lines. A new check comes with a planted fault in
+ * tests/verify/planted-faults.test.ts, which proves that the check still catches it.
+ */
+export const checks: readonly Check[] = [style, types, folders, ids, ourWorld, limits, gates, links, tests];

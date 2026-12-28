@@ -1,0 +1,235 @@
+import type { Page } from './markdown.ts';
+import { type Entry, type Reading, type Result, readRow, readSentence, withoutNumbers } from './readings.ts';
+
+/** The candidate shares of the chip's time, in milliseconds. */
+const SHARES: Reading = {
+  'Selection and depth: #': 'selectionMs',
+  'Surfaces and direct light: #': 'surfacesMs',
+  'Gas, glass and things that glow: #': 'gasMs',
+  "Ink, the final picture, the page's own drawing: #": 'inkMs',
+  'Reserve for a crossing: #': 'reserveMs',
+};
+
+/** The candidate peaks of what is held on the chip, in MiB. */
+const PEAKS: Reading = {
+  'The pictures drawn into: #': 'picturesMiB',
+  'The parent and the way back: #': 'parentMiB',
+  'Main data: #': 'mainMiB',
+  'Data arriving: #': 'arrivingMiB',
+  'Light: #': 'lightMiB',
+  'Indexes: #': 'indexesMiB',
+  'In flight: #': 'inFlightMiB',
+  'Total: #': 'totalMiB',
+  'Spare to 512: #': 'spareMiB',
+};
+
+/**
+ * For each heading on docs/limits.md, the rows and the sentences that hold a limit. A row is known by the words in
+ * its first cell, with `#` for each number. Beside it stand the place where code finds it, and its numbers.
+ */
+const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, Reading]>>>> = {
+  Time: {
+    'These hold over four #-minute journeys after warm-up, at # pictures a second, on each laptop.': [
+      'time.journeys',
+      { 'over # #-minute journeys': ['count', 'minutesEach'], 'at # pictures a second': 'picturesPerSecond' },
+    ],
+    'Pictures that arrive on time': ['time.onTime', { 'At least #%': 'atLeastPercent' }],
+    'From one picture to the next': ['time.interval', { '# ms or less, for #%': ['atMostMs', 'forPercent'] }],
+    'The longest gap': ['time.longestGap', { 'None above # ms': 'atMostMs' }],
+    'From an input to a change that is seen': [
+      'time.answer',
+      { '# ms or less, for #%': ['atMostMs', 'forPercent'] },
+    ],
+    'Chip work for one picture, at # x #': [
+      'time.chip',
+      {
+        'at # x #': ['widthPixels', 'heightPixels'],
+        ': # ms or less for #%': ['atMostMs', 'forPercent'],
+        'and # ms or less for #%': ['hardestAtMostMs', 'hardestForPercent'],
+      },
+    ],
+    'The brain, for one picture': ['time.brain', { '# ms': 'atMostMs' }],
+    "The page's own thread, for one picture": ['time.pageThread', { '# ms': 'atMostMs' }],
+    'The lowest quality in force': ['time.lowestQuality', { 'Under #% of the time': 'underPercent' }],
+    'A lost device': ['time.lostDevice', { 'back within # s': 'withinSeconds' }],
+    'After a jump with nothing held': [
+      'time.coldJump',
+      {
+        'within # s, for #% of jumps': ['withinSeconds', 'forPercent'],
+        'a # Mbit/s line with a # ms round trip': ['lineMbitPerSecond', 'roundTripMs'],
+      },
+    ],
+  },
+  "Candidate shares of the chip's time": {
+    'A disc of gas to an impact': ['chipShares.gasToImpact', SHARES],
+    'A globe to a town': ['chipShares.globeToTown', SHARES],
+    'A town through its history': ['chipShares.townThroughHistory', SHARES],
+    'The ground into a specimen': ['chipShares.groundToSpecimen', SHARES],
+  },
+  'What gives way, and in what order': {
+    'Pixels inside the picture, down to # x #. Ink and names stay at the size of the screen.': [
+      'givesWay.fewerPixels',
+      { 'down to # x #': ['widthPixels', 'heightPixels'] },
+    ],
+    'A named mode at # pictures a second, reported as a result of its own.': [
+      'givesWay.slowerMode',
+      { 'at # pictures a second': 'picturesPerSecond' },
+    ],
+  },
+  Memory: {
+    'Held on the chip': ['memory.chip', { '# MiB': 'atMostMiB' }],
+    'Held in the page': [
+      'memory.page',
+      {
+        '# MiB': 'atMostMiB',
+        '# packed pages': 'packedPagesMiB',
+        '# workers and scratch': 'workersMiB',
+        '# the directory and indexes': 'indexesMiB',
+        '# waiting to be handed over': 'waitingMiB',
+        '# passing': 'passingMiB',
+      },
+    ],
+    'A disc of gas to an impact': ['chipPeaks.gasToImpact', PEAKS],
+    'A globe to a town': ['chipPeaks.globeToTown', PEAKS],
+    'A town through its history': ['chipPeaks.townThroughHistory', PEAKS],
+    'The ground into a specimen': ['chipPeaks.groundToSpecimen', PEAKS],
+  },
+  'The line': {
+    'First useful picture, on a # Mbit/s line with a # ms round trip': [
+      'line.firstPicture',
+      {
+        'on a # Mbit/s line with a # ms round trip': ['lineMbitPerSecond', 'roundTripMs'],
+        '# s for #% of cold starts, within # MB': ['withinSeconds', 'forPercent', 'withinMB'],
+      },
+    ],
+    'Bytes a second while travelling, on a # Mbit/s line': [
+      'line.travelling',
+      {
+        'on a # Mbit/s line': 'lineMbitPerSecond',
+        '# MB, and at most # MB over any # s': ['perSecondMB', 'burstMB', 'burstSeconds'],
+      },
+    ],
+    'The first page of a thing just chosen': ['line.firstPage', { '# KiB or less': 'atMostKiB' }],
+    'Requests in a row to reach any page': [
+      'line.requests',
+      { '# from the root': 'fromTheRoot', '# for the first page': 'forTheFirstPage' },
+    ],
+    'At one power of ten a second, # levels pass each second': [
+      'content.levels',
+      { '# levels pass each second': 'perSecond' },
+    ],
+    'About # KB for each tile, all layers together, during a steady zoom': [
+      'content.tile',
+      { 'About # KB for each tile': 'aboutKB', 'levels of about # tiles': 'tilesInView' },
+    ],
+    'A descent of # levels lasts # s and can bring # MB': [
+      'content.descent',
+      { 'of # levels lasts # s and can bring # MB': ['levels', 'seconds', 'bringsMB'] },
+    ],
+    'A thing that grows from # to # pixels at three doublings a second leaves # s, and at most about # MB can arrive in it':
+      [
+        'content.growing',
+        {
+          'from # to # pixels at # doublings': ['fromPixels', 'toPixels', 'doublingsPerSecond'],
+          'leaves # s, and at most about # MB': ['leavesSeconds', 'bringsMB'],
+        },
+      ],
+  },
+  'Fast time, and flashing': {
+    'Motion keeps its strength': [
+      'fastTime.motionKept',
+      {
+        'Up to # of the pictures shown each second': 'upToShare',
+        '# cycles at # pictures a second': ['cycles', 'atPicturesPerSecond'],
+      },
+    ],
+    'Motion is gone': [
+      'fastTime.motionGone',
+      {
+        'Above # of the pictures shown each second': 'aboveShare',
+        '# cycles at #': ['cycles', 'atPicturesPerSecond'],
+      },
+    ],
+    'A change of brightness over more than a quarter of the picture': [
+      'fastTime.brightness',
+      {
+        'over more than a # of the picture': 'overShare',
+        'Fades from # cycles a second, and is gone by #': ['fadesFromCycles', 'goneByCycles'],
+      },
+    ],
+    'A mark for a passed happening': [
+      'fastTime.passedMark',
+      { 'within # second of watching': 'withinSeconds' },
+    ],
+  },
+  Pictures: {
+    'A jump at the handover of a crossing': ['pictures.jump', { '# pixel or less': 'atMostPixels' }],
+    'A pinned point, against a high-precision answer': [
+      'pictures.pin',
+      { 'Drifts # pixel or less': 'atMostPixels' },
+    ],
+    'Light on the two sides of a crossing': ['pictures.light', { 'Within #%': 'withinPercent' }],
+    'Strokes, through a zoom and a change of band': [
+      'pictures.strokes',
+      {
+        'Stray # pixel or less for #% of cases': ['strayAtMostPixels', 'forPercent'],
+        'None jumps more than # pixel': 'jumpAtMostPixels',
+      },
+    ],
+    'The same settled view, twice on one stack': [
+      'pictures.sameView',
+      { 'At least #% of pixels within # step in # bits': ['atLeastPercent', 'withinSteps', 'bits'] },
+    ],
+    'A tile counts as a true picture': ['pictures.stretch', { 'Up to # times its own size': 'upToTimes' }],
+    'The join between the stars and the ground': [
+      'pictures.groundJoin',
+      { 'disc is # pixels across': 'discPixels' },
+    ],
+    'Names drawn by the page in milestone 1': ['pictures.names', { 'At most #': 'atMost' }],
+  },
+};
+
+/** The columns that say how a limit is worked out, how it is measured, and what was measured. Code reads no number there. */
+const EXPLAINS = ['How it is measured', 'Made of', 'The sum', 'Laptop A', 'Laptop B'];
+
+/** The headings with a table that holds no limit. */
+const NO_LIMITS = ['The two measure laptops', 'Still to be given a limit'];
+
+const WHERE = 'The words that code knows a limit by are in tools/verify/limits.ts.';
+
+/** Reads docs/limits.md into the names that code uses. */
+export function limitsFrom(page: Page): Result<Record<string, Record<string, Entry>>> {
+  const value: Record<string, Record<string, Entry>> = {};
+  const faults: string[] = [];
+  const add = (place: string, line: number, { value: entry, faults: wrong }: Result<Entry>) => {
+    const [table = '', name = ''] = place.split('.');
+    value[table] = { ...value[table], [name]: entry };
+    faults.push(...wrong.map((fault) => `:${line} ${fault} ${WHERE}`));
+  };
+
+  const missing = new Set(
+    Object.entries(LIMITS).flatMap(([heading, rows]) =>
+      Object.keys(rows).map((row) => `${heading} | ${row}`),
+    ),
+  );
+  for (const { heading, passages, tables } of page.sections) {
+    const known = LIMITS[heading] ?? {};
+    for (const { words, line } of passages) {
+      const limit = known[withoutNumbers(words)];
+      if (limit) add(limit[0], line, readSentence(words, limit[1]));
+      missing.delete(`${heading} | ${withoutNumbers(words)}`);
+    }
+    if (NO_LIMITS.includes(heading)) continue;
+    for (const table of tables) {
+      for (const row of table.rows) {
+        const name = withoutNumbers(row.cells[0]?.words ?? '');
+        const limit = known[name];
+        if (limit) add(limit[0], row.line, readRow(table, row, limit[1], EXPLAINS));
+        else faults.push(`:${row.line} has the limit "${name}", which has no name in code. ${WHERE}`);
+        missing.delete(`${heading} | ${name}`);
+      }
+    }
+  }
+  for (const limit of missing) faults.push(` has lost the limit "${limit}". ${WHERE}`);
+  return { value, faults };
+}

@@ -42,3 +42,4 @@ Notes 0001 to 0013 were written on 28 December 2026. They apply the ten blocking
 | [0011](0011-milestone-1-in-three.md) | Milestone 1 is built in three parts, on a contract at version 0 |
 | [0012](0012-simplifications.md) | The simplifications taken now, and those left open |
 | [0013](0013-owner-answers-assumed.md) | The owner's choices that are assumed until the owner confirms them |
+| [0014](0014-the-one-command.md) | The one command, its tools, and the files that code reads from the pages |
