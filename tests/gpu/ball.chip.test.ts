@@ -76,6 +76,25 @@ describe('the lit ball', { timeout: PATIENCE }, () => {
   });
 });
 
+test.for(THREADS)(
+  'the lit ball comes back the same after the graphics process of the browser broke down, drawn from the %s',
+  { timeout: 2 * PATIENCE },
+  async (thread) => {
+    const own = await startBrowser(REPOSITORY);
+    try {
+      const ball = await openBall(thread, own);
+      const before = await pictureOf(ball);
+      await own.breakDown();
+      // The browser itself complains of what it has lost. Some pictures may still come from a worker that is given up.
+      const happened = await gather(ball, (all) => drawnIn(sinceOpen(all)).length > 20, { isBroken: true });
+      expect(noticesIn(happened)).toMatchObject([{ chip: 'lost' }, { chip: 'open' }]);
+      expect(sameBytes(await ball.page.screenshot(), before)).toBe(true);
+    } finally {
+      await own.close();
+    }
+  },
+);
+
 describe('the thread that draws', { timeout: PATIENCE }, () => {
   /** For how long something keeps the page busy, in milliseconds. */
   const HELD = 1_000;
@@ -148,15 +167,25 @@ async function pictureOf(ball: OpenPage): Promise<Buffer> {
 }
 
 /** Gathers what happens on the page until there is enough of it. A fault there fails the test at once. */
-async function gather(ball: OpenPage, isEnough: (all: readonly Happened[]) => boolean): Promise<Happened[]> {
+async function gather(
+  ball: OpenPage,
+  isEnough: (all: readonly Happened[]) => boolean,
+  { isBroken = false } = {},
+): Promise<Happened[]> {
   const all: Happened[] = [];
   for (const end = performance.now() + PATIENCE / 2; !isEnough(all); ) {
     all.push(...(await ball.page.evaluate(() => globalThis.ball.whatHappened())));
     const wrong = noticesIn(all).filter(({ chip }) => chip === 'misused' || chip === 'missing');
-    expect([...ball.faults, ...wrong]).toEqual([]);
+    expect([...(isBroken ? [] : ball.faults), ...wrong]).toEqual([]);
     if (performance.now() > end) throw new Error(`The page told only this: ${JSON.stringify(all)}`);
   }
   return all;
+}
+
+/** What happened since a chip was last told to be open. */
+function sinceOpen(all: readonly Happened[]): readonly Happened[] {
+  const at = all.findLastIndex((one) => 'chip' in one && one.chip === 'open');
+  return at < 0 ? [] : all.slice(at);
 }
 
 function noticesIn(all: readonly Happened[]): ChipNotice[] {

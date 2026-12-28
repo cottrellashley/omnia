@@ -21,7 +21,7 @@ In `engine/load`.
 - **The fixed room**: pools of a fixed size on the chip and in the page, filled by the brain's table of slots, and counted from the engine's own pools.
 - **Whole swaps.** A group of pages replaces another all at once, between two pictures. A picture is never drawn from half of each.
 - One interface to where pages come from, so that files and later packs sit behind it unseen.
-- **Faults that can be switched on**: a dead line, a late answer, a wrong or cut-short answer, a packet that is out of date, a page that others need and that never comes, a full list of things to draw, a lost device.
+- **Faults that can be switched on**: a dead line, a late answer, a wrong or cut-short answer, a packet that is out of date, a page that others need and that never comes, a full list of things to draw, a lost device, and a lost device with its worker (D-0051).
 - What a plan says after a jump with nothing held: a plain "not here yet", with the ruler and the date right.
 
 ## Tests
@@ -33,7 +33,7 @@ No plan can be drawn before change 0012. So these tests look at the plans, and a
 - The loader rides over the imitated line of `tests/home-line.ts`, in place of the small loader in `tests/brain/ride.ts`, and is held to the marks of `tests/brain/order.test.ts`.
 - A page that arrives after the view has moved on is dropped, and no plan names it.
 - A wrong hash is refused, and the plan stays as it was.
-- After a lost device, the room holds the same pages again, and the view has the same plan.
+- After a lost device, the room holds the same pages again, and the view has the same plan. So it is when the worker is lost too, and another starts with nothing but the view that stood.
 
 ## Done when
 
@@ -48,4 +48,4 @@ No plan can be drawn before change 0012. So these tests look at the plans, and a
 
 ## Read first
 
-[design.md](../design.md): "The parts of the engine", promises 7, 8 and 9. Decision notes [D-0006](../decisions/0006-the-directory.md), [D-0022](../decisions/0022-notches-and-addresses.md), [D-0066](../decisions/0066-the-order-of-loading.md) and [D-0067](../decisions/0067-how-much-is-under-way.md). [limits.md](../limits.md): "Memory" and "The line".
+[design.md](../design.md): "The parts of the engine", promises 7, 8 and 9. Decision notes [D-0006](../decisions/0006-the-directory.md), [D-0022](../decisions/0022-notches-and-addresses.md), [D-0051](../decisions/0051-when-the-chip-breaks-down.md), [D-0066](../decisions/0066-the-order-of-loading.md) and [D-0067](../decisions/0067-how-much-is-under-way.md). [limits.md](../limits.md): "Memory" and "The line".

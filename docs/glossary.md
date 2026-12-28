@@ -84,6 +84,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A slot | One place in a pool. What is in it changes, and the pool never does |
 | The chip | The graphics chip of the visitor's machine |
 | A software chip | A graphics chip imitated in software, which a machine with no graphics chip can use to draw a picture slowly |
+| A breakdown | The loss of the chip together with the process of the browser that drives it, as when a driver hangs |
 | A stage | One of the four programs that draw a kind of centre: Deep space, System, Surface, Specimen |
 | The shared half | What is worked once for all four stages: light, tone and the look |
 | A pass | One step of work on the chip, with a name and a timer |

@@ -30,11 +30,16 @@ export function drawFirst({ canvas, port }: Start): void {
 
 async function draw(canvas: Start['canvas'], { isTiny, rhythm }: FirstWanted): Promise<FirstDrawn> {
   const chip = await openChip();
+  const wrong: string[] = [];
+  chip.device.addEventListener('uncapturederror', ({ error }) => wrong.push(error.message));
   const { screen, format } = openScreen(chip, canvas);
   const looks = await buildLooks(chip, format, isTiny ? 2 : limits.trials.first.shaders);
   const pictures = await film({ chip, screen }, { passes: [looks], enough: (drawn) => drawn > 0 });
+  // The chip tells of a mistake no later than of the work that comes after it.
+  await chip.device.queue.onSubmittedWorkDone();
   // The next page of this kind finds the chip as empty as this one did.
   chip.device.destroy();
+  if (wrong.length > 0) throw new Error(`The chip was asked for something wrong. ${wrong[0]}`);
   const [seen] = shown(pictures, rhythm);
   if (seen === undefined) throw new Error('No picture was drawn.');
   return { seen: toShared(seen.at), fetches: fetchesHere() };

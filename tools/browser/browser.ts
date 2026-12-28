@@ -31,6 +31,11 @@ export interface OpenPage {
 export interface PinnedBrowser {
   /** Opens a page by its path. `first` runs in the page before anything of ours does. */
   open(path: string, window: Window, first?: () => void): Promise<OpenPage>;
+  /**
+   * Ends the process of the browser that drives the chip, as a driver that breaks down does. After a second time in a row
+   * Chrome gives no chip for a while, so a test that does this starts a browser of its own.
+   */
+  breakDown(): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -53,7 +58,9 @@ export async function startBrowser(pages: string): Promise<PinnedBrowser> {
       address = server.resolvedUrls?.local[0] ?? '';
     }
     const chip = await chipOf(browser, address);
-    if (chip === 'swiftshader') return { open: pagesOf(browser, address), close };
+    if (chip === 'swiftshader') {
+      return { open: pagesOf(browser, address), breakDown: () => breakDown(browser), close };
+    }
     throw new Error(
       `Chrome ${CHROME} started, and offered ${chip ?? 'no chip'} in place of its software chip.`,
     );
@@ -76,6 +83,12 @@ function pagesOf(browser: Browser, address: string): PinnedBrowser['open'] {
     await page.goto(new URL(path, address).href);
     return { page, faults };
   };
+}
+
+async function breakDown(browser: Browser): Promise<void> {
+  const session = await browser.newBrowserCDPSession();
+  await session.send('Browser.crashGpuProcess');
+  await session.detach();
 }
 
 async function startChrome(): Promise<Browser> {

@@ -54,6 +54,26 @@ describe.for(SCREENS)('a screen that refreshes $hertz times a second', ({ hertz,
     expect(new Set(seen.slice(4))).toEqual(new Set([every]));
   });
 
+  test('keeps its pace where the instants are a little off', () => {
+    const random = randomWholes(64n);
+    // Up to a fifth of a millisecond, to either side.
+    const instants = screen(hertz, 4000).map((now) => now + random(-200, 201) / 1000);
+    const seen = stood(picturesAt(instants), hertz);
+    expect(new Set(seen.slice(4))).toEqual(new Set([every]));
+  });
+
+  test.for([2, 3, 5, 12])(
+    'leaves no refresh out once pictures are quick again, after some that took %i refreshes each',
+    (slow) => {
+      const all = screen(hertz, 80 + 20 * slow);
+      const [from, until] = [40, 40 + 20 * slow];
+      // While a picture is slow the browser leaves out every refresh that comes meanwhile.
+      const refreshes = all.filter((_, at) => at < from || at >= until || (at - from) % slow === 0);
+      const quick = picturesAt(refreshes).filter((now) => now >= (all[until - slow] ?? 0));
+      expect(Math.max(...stood(quick, hertz).slice(1))).toBeLessThanOrEqual(every);
+    },
+  );
+
   test('has one long wait where refreshes are left out, and then its pace again', () => {
     const random = randomWholes(63n);
     const all = screen(hertz, 4000);

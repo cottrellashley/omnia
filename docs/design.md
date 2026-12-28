@@ -501,6 +501,8 @@ The brain, the loader's swaps and the chip side live in one worker. It draws to 
 
 The worker draws 60 pictures a second, or as few above that as the screen allows. A picture that would come out as the one that stands is not drawn ([D-0064](decisions/0064-when-a-picture-is-drawn.md)).
 
+When the worker loses its chip, the page ends it, starts another on a fresh canvas, and hands it the view that stood. After a real breakdown of the chip a new one is not enough, because Chrome gives the old worker no refresh any more ([D-0051](decisions/0051-when-the-chip-breaks-down.md)).
+
 A chip device and its buffers cannot be passed between threads, so this is decided before the chip layer is built. The rig confirms it in milestone 0. It runs every trial both ways, and holds the page's thread for one second in one of them ([D-0019](decisions/0019-the-rig.md)).
 
 ### The fixed room
@@ -651,7 +653,7 @@ A test knows the answer without the engine wherever the answer is a decision. Pi
 | 16 | It is on time | Four 20-minute journeys on each measure laptop, inside every limit of [limits.md](limits.md) |
 | 17 | What is shown says how sure it is | For 1,000 random pixels of settled views, "ask what is there" returns a source or one of the marks: an example, typical, slowed, untested |
 | 18 | Nothing flashes | A flash meter runs over every journey of the rig and every story. Brightness over a quarter of the picture never rises and falls again more than three times a second, at any pace |
-| 19 | A lost device comes back | Lose the device in mid-journey. The same view returns within 3 s of getting a device again |
+| 19 | A lost device comes back | Lose the device in mid-journey, once alone and once with the process of the browser that drives it. The same view returns within 3 s of getting a device again |
 | 20 | Lines and places hold still | Through a zoom and a change of band, strokes stray at most 0.5 pixel for 95% of cases, and none jumps more than 1 pixel without a cause. A pinned point drifts at most 0.1 pixel |
 | 21 | A link outlives a correction and a removal | Cook a release and make links. Cook a second with one correction and one removal. Each link opens the same view in the second, and says what changed |
 | 22 | The cook repeats itself | The same inputs give the same page names on two machines. A partial cook gives exactly what a clean cook gives |

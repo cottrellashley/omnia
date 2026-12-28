@@ -39,7 +39,7 @@ Changes 0010 and 0011 proved these on plans. Here each is proved on pictures of 
 - With each fault switched on: no hole, nothing from another age, and nothing from another release. The room is never passed, with the pictures that are drawn into counted.
 - The line is cut for 2 s during a zoom and a change of date together. What is held is stretched, and the notice says that the picture is still coarse.
 - With data and shaders made slow, no picture is late because something was waited for. A shader that is not built yet is replaced by the plain look of its kind.
-- After a lost device, the same picture returns within 3 s of getting a device again.
+- After a lost device, the same picture returns within 3 s of getting a device again. So it does after the graphics process of the browser has ended, which a test brings about with `breakDown` of `tools/browser` (D-0051).
 - Three routes to one settled view give the same picture, by the mark of gate 1.
 - A listener that takes a second to answer makes no picture late. With the page's thread held for a second, pictures go on and input waits.
 
@@ -57,4 +57,4 @@ Changes 0010 and 0011 proved these on plans. Here each is proved on pictures of 
 
 ## Read first
 
-[design.md](../design.md): "Four stages draw everything", "One surface, from orbit to a street", "The look", and promises 1, 7, 8, 9, 11 and 19. Decision notes [D-0008](../decisions/0008-the-look.md), [D-0010](../decisions/0010-the-real-scope.md), [D-0041](../decisions/0041-the-middle-of-the-picture.md), [D-0047](../decisions/0047-a-drag-and-the-place-under-the-eye.md), [D-0048](../decisions/0048-how-a-ball-changes-with-time.md) and [D-0049](../decisions/0049-what-lies-on-a-plate-goes-with-it.md).
+[design.md](../design.md): "Four stages draw everything", "One surface, from orbit to a street", "The look", and promises 1, 7, 8, 9, 11 and 19. Decision notes [D-0008](../decisions/0008-the-look.md), [D-0010](../decisions/0010-the-real-scope.md), [D-0041](../decisions/0041-the-middle-of-the-picture.md), [D-0047](../decisions/0047-a-drag-and-the-place-under-the-eye.md), [D-0048](../decisions/0048-how-a-ball-changes-with-time.md), [D-0049](../decisions/0049-what-lies-on-a-plate-goes-with-it.md) and [D-0051](../decisions/0051-when-the-chip-breaks-down.md).

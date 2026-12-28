@@ -43,6 +43,7 @@ export function makeTimers(
     size,
     usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC,
   });
+  const none = new Uint8Array(size);
   // A chip may start on a picture before it has handed out the times of the last one. So each picture on its way has
   // stamps of its own, and none is written over.
   const free = Array.from({ length: WAITING }, (_, at) => {
@@ -53,7 +54,7 @@ export function makeTimers(
 
   return {
     timersFor(picture) {
-      const own = free.pop();
+      const own = free.at(-1);
       if (own === undefined) return undefined;
       const { first, buffer } = own;
       return {
@@ -65,7 +66,11 @@ export function makeTimers(
         gather(encoder) {
           encoder.resolveQuerySet(stamps, first, count, resolved, 0);
           encoder.copyBufferToBuffer(resolved, 0, buffer, 0, size);
-          return () => void read(own, picture);
+          return () => {
+            // They are taken only now, so a picture that breaks before it is sent keeps none.
+            free.pop();
+            void read(own, picture);
+          };
         },
       };
     },
@@ -84,6 +89,8 @@ export function makeTimers(
     }
     const times = timesFrom(instants, passes);
     buffer.unmap();
+    // A picture that the chip refuses writes nothing here. It has to find no times, and not those of this one.
+    device.queue.writeBuffer(buffer, 0, none);
     free.push(own);
     if (times !== undefined) tell({ picture, ...times });
   }
