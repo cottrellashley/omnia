@@ -24,16 +24,26 @@ interface Room {
 const LIFT = 110;
 const SECOND_LIFT = 420;
 const PLANT = 70;
-const MORE_PLANT = 45;
+const MORE_PLANT = 110;
 const TANK = 130;
 
-/** The most pieces of plant on one roof. */
-const MOST_PLANT = 16;
+/** The most rows of plant on one roof, and the most pieces in one row. */
+const MOST_ROWS = 6;
+const MOST_IN_A_ROW = 5;
+
+/** Over this height a building has larger machines for its lifts, in metres. */
+const TOWER = 60;
+
+/**
+ * Water from the street rises about 20 m by itself, so a lower building needs no tank. A tower has several, on floors
+ * inside it. And a very wide roof has other ways.
+ */
+const [LOWEST_WITH_TANK, HIGHEST_WITH_TANK, WIDEST_WITH_TANK] = [19, 75, 2600];
 
 /** How far anything that these rules set down on a roof can rise over it, in metres. */
 export function mostStandingOn({ lifts = 0, plant = 0, tanks = 0 }: Partial<Solid['roof']>): number {
   if (tanks > 0) return LEGS + MORE_LEGS + TALL + MORE_TALL + LID * (WIDTH + MORE_WIDTH);
-  if (lifts > 0) return 4.2;
+  if (lifts > 0) return 6.8;
   return plant > 0 ? 2.7 : 0;
 }
 
@@ -70,7 +80,8 @@ export function standingOn(deck: Plan, high: number, solid: Solid): Face[] {
     const length = Math.min(between(1.6, across * (0.12 + 0.1 * chance(2)), 11), long * 0.7);
     const width = Math.min(length * (0.55 + 0.4 * chance(3)), wide * 0.62);
     const first = { middle: at(long * (chance(4) - 0.5) * 0.5, 0), along, long: length, wide: width };
-    if (isFree(first)) faces.push(...boxOver(first, high, high + 2.6 + 1.6 * chance(5)));
+    const tall = solid.height > TOWER ? 3.6 + 3.2 * chance(5) : 2.6 + 1.6 * chance(5);
+    if (isFree(first)) faces.push(...boxOver(first, high, high + tall));
     const second = {
       middle: at(0 - long * (0.35 + 0.2 * chance(6)), 0),
       along,
@@ -80,7 +91,8 @@ export function standingOn(deck: Plan, high: number, solid: Solid): Face[] {
     if (area > SECOND_LIFT && isFree(second))
       faces.push(...boxOver(second, high, high + 2 + 1.6 * chance(7)));
   }
-  if (area > TANK && chance(8) < tanks) {
+  const canHaveTank = solid.height > LOWEST_WITH_TANK && solid.height < HIGHEST_WITH_TANK;
+  if (canHaveTank && area > TANK && area < WIDEST_WITH_TANK && chance(8) < tanks) {
     const far = WIDTH + MORE_WIDTH * chance(9);
     const middle = at(long * (chance(10) - 0.5) * 1.1, wide * (chance(11) - 0.5) * 1.1);
     if (isFree({ middle, along, long: far * 1.1, wide: far * 1.1 })) {
@@ -90,18 +102,24 @@ export function standingOn(deck: Plan, high: number, solid: Solid): Face[] {
     }
   }
   const size = between(0.6, across / 18, 1.7);
-  for (let piece = 0; piece < MOST_PLANT && area > PLANT + MORE_PLANT * piece; piece += 1) {
-    const own = (which: number) => chance(20 + 8 * piece + which);
+  for (let row = 0; row < MOST_ROWS && area > PLANT + MORE_PLANT * row; row += 1) {
+    const own = (which: number) => chance(20 + 8 * row + which);
     if (own(0) >= plant) continue;
-    const wideness = 0.45 + 1.25 * own(1) * own(1) * size;
-    const room = {
-      middle: at(long * (own(2) - 0.5) * 1.7, wide * (own(3) - 0.5) * 1.7),
-      along,
-      long: wideness * (1 + 0.7 * own(4)),
-      wide: wideness,
-    };
-    if (isFree(room)) {
-      faces.push(...boxOver(room, high, high + 0.6 + 1.5 * own(5) * between(0.5, wideness, 1.4)));
+    const half = 0.45 + 1.25 * own(1) * own(1) * size;
+    const piece = { long: half * (1 + 0.7 * own(2)), wide: half };
+    const top = high + 0.6 + 1.5 * own(3) * between(0.5, half, 1.4);
+    // Most rows lie along the roof, and some across it.
+    const way: Offset = own(4) < 0.3 ? [0 - along[1], along[0]] : along;
+    const start = at(long * (own(5) - 0.5) * 1.7, wide * (own(6) - 0.5) * 1.7);
+    const count = 1 + Math.floor(MOST_IN_A_ROW * own(7));
+    for (let one = 0; one < count; one += 1) {
+      const far = (one - (count - 1) / 2) * (2 * piece.long + 0.6 * half + 0.3);
+      const room = {
+        ...piece,
+        along: way,
+        middle: [start[0] + far * way[0], start[1] + far * way[1]] as const,
+      };
+      if (isFree(room)) faces.push(...boxOver(room, high, top));
     }
   }
   return faces;

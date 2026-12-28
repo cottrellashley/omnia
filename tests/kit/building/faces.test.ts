@@ -4,6 +4,7 @@ import type { Offset } from '../../../contract/plane.ts';
 import { facesOf } from '../../../kit/templates/building/faces.ts';
 import { areaOf, isOn, linesOf, type Plan, planOf } from '../../../kit/templates/building/polygon.ts';
 import type { Corner, Face, Solid } from '../../../kit/templates/building/solid.ts';
+import { mostStandingOn } from '../../../kit/templates/building/standing.ts';
 import { randomWholes } from '../../random.ts';
 import { openEdges, randomSolids } from './forms.ts';
 
@@ -110,14 +111,25 @@ describe('the outside of 1,000 random buildings', () => {
     }
   });
 
-  test('has nothing on its roof that hangs over an edge or runs into another thing', () => {
+  test('has boxes on its roof that are closed everywhere but where they stand on it', () => {
+    for (const solid of solids) {
+      const boxes = facesOf(solid).filter(({ sort }) => sort === 'unit');
+      const deck = Math.min(...boxes.flatMap(({ corners }) => corners.map(([, , up]) => up)));
+      const open = openEdges(boxes).filter(([a, b]) => a[2] !== deck || b[2] !== deck);
+      expect(open, JSON.stringify(solid)).toEqual([]);
+    }
+  });
+
+  test('has nothing on its roof that hangs over an edge or rises further than it may', () => {
     let count = 0;
     for (const solid of solids) {
       for (const face of facesOf(solid).filter(isOnRoof)) {
         count += 1;
         for (const [x, y, up] of face.corners) {
           expect(isOn(solid.plan, [x, y]), JSON.stringify(solid)).toBe(true);
-          expect(up).toBeGreaterThan(solid.height - solid.roof.rim - 1e-9);
+          const over = up - (solid.height - solid.roof.rim);
+          expect(over).toBeGreaterThan(-1e-9);
+          expect(over).toBeLessThan(mostStandingOn(solid.roof) + 1e-9);
         }
       }
     }
