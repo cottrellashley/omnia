@@ -34,6 +34,8 @@ interface Look {
   readonly air?: Air;
   /** How much steeper its hills are told, beside those of the land under clear air. Without it, as much. */
   readonly hills?: number;
+  /** Whether plants grow on its land. Then the colours in a picture of it are told fuller than they are. */
+  readonly living?: boolean;
   /** Its colour from so far off that nothing else of it is seen. The most of the three is 1, as a mark is always bright. */
   readonly afar: Colour;
 }
@@ -48,8 +50,8 @@ const [BARE, DUSTY] = [0.06, 0.1] as const;
 const LOOKS: Readonly<Record<string, Look>> = {
   // The first one stands in for every look that the kit does not have.
   plain: { code: plainCode, afar: PALE },
-  sea: { code: seaCode, air: CLEAR_AIR, afar: [0.3, 0.55, 1] },
-  land: { code: landCode, air: CLEAR_AIR, afar: [1, 0.86, 0.52] },
+  sea: { code: seaCode, air: CLEAR_AIR, living: true, afar: [0.3, 0.55, 1] },
+  land: { code: landCode, air: CLEAR_AIR, living: true, afar: [1, 0.86, 0.52] },
   ice: { code: iceCode, hills: BARE, afar: [0.84, 0.94, 1] },
   'bare rock': { code: bareRockCode, hills: BARE, afar: [1, 0.93, 0.86] },
   molten: { code: moltenCode, air: THICK_AIR, afar: [1, 0.4, 0.14] },
@@ -89,6 +91,11 @@ export function airRound(
 /** How much steeper the hills of a body with a look are told, beside those of the land under clear air. */
 export function hillsOf(name: string): number {
   return LOOKS[name]?.hills ?? 1;
+}
+
+/** Whether plants grow on the land of a body with a look. */
+export function isLiving(name: string): boolean {
+  return LOOKS[name]?.living ?? false;
 }
 
 /** The colour of a look from very far off. */

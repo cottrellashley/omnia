@@ -46,10 +46,11 @@ fn hides_body(seen: FromAbove) -> bool {
 }
 
 // The ground of a body with its picture over it. `ground`: what the body is like by itself, `own`: the place on a ball of
-// radius 1, and `pixel`: how large a pixel is there.
-fn with_picture(ground: Skin, seen: FromAbove, own: vec3f, pixel: f32) -> Skin {
+// radius 1, `pixel`: how large a pixel is there, and `living`: whether plants grow on its land, 1 or 0.
+fn with_picture(ground: Skin, seen: FromAbove, own: vec3f, pixel: f32, living: f32) -> Skin {
   let land = seen.land;
-  let natural = mixed(ground, Skin(seen.colour, 0, seen.leans, 1, vec3f(0)), land);
+  let from_space = mix(seen.colour, land_from_space(seen.colour), living);
+  let natural = mixed(ground, Skin(from_space, 0, seen.leans, 1, vec3f(0)), land);
   let skin = mixed(ground, natural, seen.share);
   if eye.drawn <= 0 { return skin; }
 
@@ -61,7 +62,7 @@ fn with_picture(ground: Skin, seen: FromAbove, own: vec3f, pixel: f32) -> Skin {
   let ink = seen.ink * (1 - road);
   var tone = 0.0;
   if land < 1 || river > 0 { tone = strokes(own, across, pixel, -seen.off / max(1, short / 720)); }
-  var dry = seen.colour;
+  var dry = mix(seen.colour, land_in_ink(seen.colour), living);
   if land > 0 { dry *= wash_lies(own, across, pixel); }
   let water = select(ground.colour, mix(DEEP, LIGHT, tone), ground.gloss > 0.5);
   var colour = mix(water, mix(dry, water, river), land);
