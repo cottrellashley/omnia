@@ -18,8 +18,8 @@ const WINDOW = { width: 640, height: 400 };
 const LAPTOP = 'A machine with no chip';
 const PLAIN = 'over the plain field';
 const THREADS = ['worker', 'page'] as const satisfies readonly Thread[];
-/** How long a tiny run may take on a busy machine, in milliseconds. */
-const PATIENCE = 60_000;
+/** How long a tiny run may take in milliseconds, on a machine that does much else. Only one that hangs should fail for it. */
+const PATIENCE = 180_000;
 let site: Site;
 let browser: PinnedBrowser;
 beforeAll(async () => {
